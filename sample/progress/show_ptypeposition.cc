@@ -36,8 +36,8 @@ class StandardProgressAnazyzer : public ProgressAnazyzer
 {
   ProgressType progress;
 public:
-  StandardProgressAnazyzer(const char *filename)
-    : progress(filename)
+  StandardProgressAnazyzer(bool raw_output, const char *filename)
+    : ProgressAnazyzer(raw_output), progress(filename)
   {
     if (verbose)
       std::cerr << "initial " << progress.getVal() << "\n";
@@ -66,11 +66,12 @@ public:
 };
 
 template <class ProgressType>
-void analyze(const char *weights_filename, const char *kisenFilename,
+void analyze(bool raw_output, 
+	     const char *weights_filename, const char *kisenFilename,
 	     int argc, char **argv, size_t skip, size_t num_records)
 {
   size_t record_processed = 0;
-  StandardProgressAnazyzer<ProgressType> analyzer(weights_filename);
+  StandardProgressAnazyzer<ProgressType> analyzer(raw_output, weights_filename);
       
   //最初は Kisenファイルを処理
   if (kisenFilename)
@@ -105,13 +106,14 @@ int main(int argc, char **argv)
   const char *kisenFilename = 0;
   const char *weights_filename = "weights.txt";
   bool use_ptype_rank = false;
+  bool raw_output = false;
 
   extern char *optarg;
   extern int optind;
   char c;
   size_t num_records = 1;
   size_t skip = 0;
-  while ((c = getopt(argc, argv, "gN:S:k:w:vh")) != EOF)
+  while ((c = getopt(argc, argv, "grN:S:k:w:vh")) != EOF)
   {
     switch(c)
     {
@@ -120,6 +122,8 @@ int main(int argc, char **argv)
     case 'k': kisenFilename = optarg;
       break;
     case 'N': num_records = atoi(optarg);
+      break;
+    case 'r': raw_output = true;
       break;
     case 'S': skip = atoi(optarg);
       break;
@@ -140,10 +144,12 @@ int main(int argc, char **argv)
   {
     nice(20);
     if (use_ptype_rank)
-      analyze<PtypeRank>(weights_filename, kisenFilename, argc, argv,
+      analyze<PtypeRank>(raw_output, 
+			 weights_filename, kisenFilename, argc, argv,
 			 skip, num_records);
     else
-      analyze<PtypeOPosition>(weights_filename, kisenFilename, argc, argv,
+      analyze<PtypeOPosition>(raw_output,
+			      weights_filename, kisenFilename, argc, argv,
 			      skip, num_records);
   }
 

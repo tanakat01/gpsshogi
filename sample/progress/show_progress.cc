@@ -21,15 +21,19 @@ using namespace osl::progress;
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-N atmost-N-games] [-S skip] [-k kisenFileName] csa-filenames "
+  cerr << "Usage: " << prog << " [-r] [-N atmost-N-games] [-S skip] [-k kisenFileName] csa-filenames "
+       << "-r raw output\n"
        << endl;
-  // kisenファイル と csaファイル を再生
   exit(1);
 }
 
 class StandardProgressAnazyzer : public ProgressAnazyzer
 {
 public:
+  explicit StandardProgressAnazyzer(bool raw_output) 
+    : ProgressAnazyzer(raw_output)
+  {
+  }
   void processRecord(osl::vector<Move> const& moves)
   {
     NumEffectState state((SimpleState(HIRATE)));
@@ -54,16 +58,16 @@ public:
 int main(int argc, char **argv)
 {
   const char *program_name = argv[0];
-  bool error_flag = false;
-  bool verbose;
   const char *kisenFilename = 0;
-  
+  bool error_flag = false;
+  bool raw_output=false;
+  size_t num_records = 1;
+  size_t skip = 0;
+
   extern char *optarg;
   extern int optind;
   char c;
-  size_t num_records = 1;
-  size_t skip = 0;
-  while ((c = getopt(argc, argv, "N:S:k:vh")) != EOF)
+  while ((c = getopt(argc, argv, "N:S:rk:vh")) != EOF)
   {
     switch(c)
     {
@@ -73,7 +77,7 @@ int main(int argc, char **argv)
       break;
     case 'S': skip = atoi(optarg);
       break;
-    case 'v': verbose = true;
+    case 'r': raw_output = true;
       break;
     default:	error_flag = true;
     }
@@ -89,7 +93,7 @@ int main(int argc, char **argv)
     nice(20);
     size_t record_processed = 0;
 
-    StandardProgressAnazyzer analyzer;
+    StandardProgressAnazyzer analyzer(raw_output);
       
     //最初は Kisenファイルを処理
     if (kisenFilename)

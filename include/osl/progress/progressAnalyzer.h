@@ -22,26 +22,13 @@ namespace osl
       stat::Histogram last_val, last_moves;
       stat::Variance last_val_var, last_moves_var;
       int prevVal;
+      int move_id;
+      const bool raw_output;
     public:
-      ProgressAnazyzer();
+      explicit ProgressAnazyzer(bool show_raw_output);
       ~ProgressAnazyzer();
-      void endRecond(size_t moves)
-      {
-	last_val.add(prevVal);
-	last_val_var.add(prevVal);
-	last_moves.add(moves);
-	last_moves_var.add(moves);
-	prevVal = 0;
-      }
-      void processMove(int newVal)
-      {
-	ratio00.add( newVal     > prevVal);
-	ratio01.add( newVal     >=prevVal);
-	ratio05.add((newVal+5)  > prevVal);
-	ratio10.add((newVal+10) > prevVal);
-	ratio20.add((newVal+20) > prevVal);
-	prevVal = newVal;
-      }
+      void endRecond(size_t moves);
+      void processMove(int newVal);
     };
   } // namespace progress
 } // namespace osl
