@@ -23,6 +23,7 @@
 #endif
 
 #include <boost/static_assert.hpp>
+#include <ext/hash_map>
 #include <iostream>
 #include <fstream>
 #include <iomanip>
@@ -310,13 +311,11 @@ void play(int argc,char **argv) {
 	  /** 王手つきの千日手 */
 	  SimpleHashRecord *record = table.allocate(myLastMoveStateHash,limit);
 	  if (issente)
-	    record->setData(BLACK, limit,
-			    MoveLogProb(MOVE_INVALID, 100),
-			    mtdf_t::template winValue<WHITE>(), false);
+	    record->setUpperBound<BLACK>(limit, MoveLogProb(MOVE_INVALID, 100),
+					 mtdf_t::template winValue<WHITE>());
 	  else
-	    record->setData(WHITE, limit,
-			    MoveLogProb(MOVE_INVALID, 100),
-			    mtdf_t::template winValue<BLACK>(), false);
+	    record->setUpperBound<WHITE>(limit, MoveLogProb(MOVE_INVALID, 100),
+					 mtdf_t::template winValue<BLACK>());
 	}
       }
 
