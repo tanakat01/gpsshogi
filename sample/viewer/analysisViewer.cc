@@ -532,9 +532,6 @@ void AnalysisViewer::getBestMoves(const osl::search::SimpleHashRecord *record,
 {
   if (! record)
     return;
-  if (dejavu.find(record) != dejavu.end())
-    return;
-  dejavu.insert(record);
   osl::Move best_move;
   const osl::search::SimpleHashRecord *next_record = 0;
   for (osl::search::SearchMoveSet::const_iterator it = record->moves().begin();
@@ -544,11 +541,12 @@ void AnalysisViewer::getBestMoves(const osl::search::SimpleHashRecord *record,
       continue;
     const int v = 
       is_lower ? it->record->lowerBound() : it->record->upperBound();
-    if (v == value)
+    if (v == value)		// select next move based on its'value
     {
       best_move = it->getMove();
       next_record = it->record;
-      break;
+      if (best_move == record->bestMove().getMove())
+	break; // prefer bestMove if multiple moves have the same value
     }
   }
   if (best_move.isInvalid())
@@ -556,8 +554,10 @@ void AnalysisViewer::getBestMoves(const osl::search::SimpleHashRecord *record,
   if (current != "")
     current.append(", ");
   current.append(gpsshogi::gui::Util::moveToString(best_move));
-  if (next_record)
-    getBestMoves(next_record, dejavu, value, !is_lower, current);
+  if (dejavu.find(record) != dejavu.end())
+    return;
+  dejavu.insert(record);
+  getBestMoves(next_record, dejavu, value, !is_lower, current);
 }
 
 const osl::search::SimpleHashRecord *AnalysisViewer::selectedRecord()
