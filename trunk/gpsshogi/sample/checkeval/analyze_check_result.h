@@ -30,14 +30,14 @@ namespace osl
       }
       else
       {
-	if (isCheckmateFail(record->proofDisProof) || record->findLoop(path))
+	if (isCheckmateFail(record->proofDisproof) || record->findLoop(path))
 	{
 	  output_property(node_limit, 1, os);
 	}
 	else
 	{
-	  output_property(std::min(node_limit, getProof(record->proofDisProof)), 
-			  std::min(node_limit, getDisProof(record->proofDisProof)), 
+	  output_property(std::min(node_limit, getProof(record->proofDisproof)), 
+			  std::min(node_limit, getDisproof(record->proofDisproof)), 
 			  os);
 	}
       }
