@@ -1,5 +1,10 @@
 #include "osl/category/standardMoveGenerator.h"
 #include "osl/category/fWMoveGen.h"
+#ifdef NDEBUG
+// guard against optimization out
+#  include "osl/category/categoryListUtil.tcc"
+#  include "osl/category/classify.tcc"
+#endif
 #include "osl/mtdf.h"
 #include "osl/mtdf.tcc"
 #include "osl/csa.h"
