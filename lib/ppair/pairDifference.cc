@@ -6,7 +6,6 @@
 #include "osl/ppair/activity.h"
 #include "osl/bitSimpleState.h"
 #include "osl/piecePairEval.h"
-#include "osl/pieceEval.h"
 
 int osl::ppair::
 PairDifference::applyDifference(int value, 
@@ -55,11 +54,6 @@ PairDifference::computeDifference(const NumEffectState& state, int progress,
   {
     addIf(*p, -progress, activities, out);
   }
-
-  const int pieceVal 
-    = PieceEval::computeDiffAfterMove(state.getTurn(), state, m);
-  // FIXME: 0番目が PiecePairEvalTable で使われないことに依存
-  out.data.push_back(Element(0, pieceVal));
 }
 
 void osl::ppair::
