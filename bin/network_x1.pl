@@ -64,7 +64,8 @@ sub remote_read ($)
     my $line = <$sock>;
     print STDERR "RECV:$line";
     print LOGFILE "RECV:$line";
-
+    die "read failed! $!"
+	unless $line;
     return $line;
 }
 
