@@ -84,12 +84,12 @@ PairDifference::diffWithMove(const BitSimpleState& state, Move m,
 	// (target == indexFrom) の時で最初にでてきたものだけ
 	// continue する
       }
-      added.push_front(PiecePairEvalTable::indexOf(target, indexTo));
-      removed.push_front(PiecePairEvalTable::indexOf(target, indexFrom));
+      added.push_back(PiecePairEvalTable::indexOf(target, indexTo));
+      removed.push_back(PiecePairEvalTable::indexOf(target, indexFrom));
     }
     assert(foundFrom);
-    added.push_front(PiecePairEvalTable::indexOf(indexTo, indexTo));
-    removed.push_front(PiecePairEvalTable::indexOf(indexFrom, indexFrom));
+    added.push_back(PiecePairEvalTable::indexOf(indexTo, indexTo));
+    removed.push_back(PiecePairEvalTable::indexOf(indexFrom, indexFrom));
   }
   else
   {
@@ -112,18 +112,18 @@ PairDifference::diffWithMove(const BitSimpleState& state, Move m,
       }
       if (target == indexVictim)
 	continue;
-      added.push_front(PiecePairEvalTable::indexOf(target, indexTo));
-      added.push_front(PiecePairEvalTable::indexOf(target, indexCaptured));
-      removed.push_front(PiecePairEvalTable::indexOf(target, indexFrom));
-      removed.push_front(PiecePairEvalTable::indexOf(target, indexVictim));
+      added.push_back(PiecePairEvalTable::indexOf(target, indexTo));
+      added.push_back(PiecePairEvalTable::indexOf(target, indexCaptured));
+      removed.push_back(PiecePairEvalTable::indexOf(target, indexFrom));
+      removed.push_back(PiecePairEvalTable::indexOf(target, indexVictim));
     }
     assert(foundFrom);
-    removed.push_front(PiecePairEvalTable::indexOf(indexFrom, indexFrom));
-    removed.push_front(PiecePairEvalTable::indexOf(indexFrom, indexVictim));
-    removed.push_front(PiecePairEvalTable::indexOf(indexVictim, indexVictim));
-    added.push_front(PiecePairEvalTable::indexOf(indexTo, indexTo));
-    added.push_front(PiecePairEvalTable::indexOf(indexTo, indexCaptured));
-    added.push_front(PiecePairEvalTable::indexOf(indexCaptured, indexCaptured));
+    removed.push_back(PiecePairEvalTable::indexOf(indexFrom, indexFrom));
+    removed.push_back(PiecePairEvalTable::indexOf(indexFrom, indexVictim));
+    removed.push_back(PiecePairEvalTable::indexOf(indexVictim, indexVictim));
+    added.push_back(PiecePairEvalTable::indexOf(indexTo, indexTo));
+    added.push_back(PiecePairEvalTable::indexOf(indexTo, indexCaptured));
+    added.push_back(PiecePairEvalTable::indexOf(indexCaptured, indexCaptured));
   }
 }
 
