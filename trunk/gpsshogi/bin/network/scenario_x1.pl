@@ -1,20 +1,20 @@
 #!/usr/bin/perl -w
 
-# - $B%m%0%$%s$9$k(B
-# - $B0z?t$GM?$($?%U%!%$%k$b$7$/$O(BSTDIN$B$+$i!$L?Na$rFI$_$3$s$G<B9T$9$k(B
-# - $B%m%0%"%&%H$9$k(B
+# - ¥í¥°¥¤¥ó¤¹¤ë
+# - °ú¿ô¤ÇÍ¿¤¨¤¿¥Õ¥¡¥¤¥ë¤â¤·¤¯¤ÏSTDIN¤«¤é¡¤Ì¿Îá¤òÆÉ¤ß¤³¤ó¤Ç¼Â¹Ô¤¹¤ë
+# - ¥í¥°¥¢¥¦¥È¤¹¤ë
 
-# $BL?Na(B
-# - $B%5!<%P$KAw$k$b$N(B: /^%+-/, LOGOUT $B$=$N$^$^Aw$k(B
-# - $B3HD%L?Na(B
-#   read 1$B9TFI$`(B ($B$J$1$l$P(Bblock$B$9$k(B)
-#   read_all block$B$;$:$KFI$a$k$@$1FI$`(B
+# Ì¿Îá
+# - ¥µ¡¼¥Ð¤ËÁ÷¤ë¤â¤Î: /^%+-/, LOGOUT ¤½¤Î¤Þ¤ÞÁ÷¤ë
+# - ³ÈÄ¥Ì¿Îá
+#   read 1¹ÔÆÉ¤à (¤Ê¤±¤ì¤Ðblock¤¹¤ë)
+#   read_all block¤»¤º¤ËÆÉ¤á¤ë¤À¤±ÆÉ¤à
 #   sleep x
 
 # TODO:
-# - LOGOUT $B$7$J$$$G(B disconnect $B$9$k$h$&$J9T57$N0-$$%W%m%0%i%`$N%5%]!<%H(B
+# - LOGOUT ¤·¤Ê¤¤¤Ç disconnect ¤¹¤ë¤è¤¦¤Ê¹Ôµ·¤Î°­¤¤¥×¥í¥°¥é¥à¤Î¥µ¥Ý¡¼¥È
 
-# $B<B9TNc(B
+# ¼Â¹ÔÎã
 # (echo '%%CHAT hello'; echo 'sleep 10'; echo '%%CHAT hello2'; echo 'read_all' echo 'LOGOUT') | ./scenario_x1.pl
 
 
