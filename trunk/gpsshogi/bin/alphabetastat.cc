@@ -58,27 +58,27 @@ bool selfPlay=false;
 #ifdef USE_FULL_WIDTH
 // Á´ÉýÃµº÷
 typedef AlphaBeta<EvalHashEffectState,FWMoveGen,
-	     SimpleHashTable,MtdfRecorder,
+	     SimpleHashTable,SearchRecorder,
 	     FullWidthMoveProbability> AlphaBetaFullLog;
 typedef AlphaBeta<EvalHashEffectState,FWMoveGen,
-	     SimpleHashTable,MtdfCountRecorder,
+	     SimpleHashTable,CountRecorder,
 	     FullWidthMoveProbability> AlphaBetaCount;
 // Á´ÉýÃµº÷ + PiecePairEvalTable
 typedef AlphaBeta<CompositEvalHashEffectState,FWMoveGen,
-	     SimpleHashTable,MtdfRecorder> AlphaBetaPairFullLog;
+	     SimpleHashTable,SearchRecorder> AlphaBetaPairFullLog;
 typedef AlphaBeta<CompositEvalHashEffectState,FWMoveGen,
-	     SimpleHashTable,MtdfCountRecorder> AlphaBetaPairCount;
+	     SimpleHashTable,CountRecorder> AlphaBetaPairCount;
 #endif
 // ¥«¥Æ¥´¥ê
 typedef AlphaBeta<EvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,MtdfRecorder,RealizationProbability> AlphaBetaCaptureCheckFullLog;
+	     SimpleHashTable,SearchRecorder,RealizationProbability> AlphaBetaCaptureCheckFullLog;
 typedef AlphaBeta<EvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,MtdfCountRecorder,RealizationProbability> AlphaBetaCaptureCheckCount;
+	     SimpleHashTable,CountRecorder,RealizationProbability> AlphaBetaCaptureCheckCount;
 // ¥«¥Æ¥´¥ê + PiecePairEvalTable
 typedef AlphaBeta<CompositEvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,MtdfRecorder,RealizationProbability> AlphaBetaPairCaptureCheckFullLog;
+	     SimpleHashTable,SearchRecorder,RealizationProbability> AlphaBetaPairCaptureCheckFullLog;
 typedef AlphaBeta<CompositEvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,MtdfCountRecorder,RealizationProbability> AlphaBetaPairCaptureCheckCount;
+	     SimpleHashTable,CountRecorder,RealizationProbability> AlphaBetaPairCaptureCheckCount;
 
 boost::scoped_ptr<HtmlPerformanceLog> logger;
 int main(int argc, char **argv)
@@ -193,7 +193,7 @@ int main(int argc, char **argv)
 template <class AlphaBetaType, class State>
 void processFile(const char *filename)
 {
-  static osl::MtdfRecorder recorder(logFileName);
+  static osl::SearchRecorder recorder(logFileName);
   KanjiPrint printer(std::cout);
   
   recorder.setLogMargin(logMargin);
