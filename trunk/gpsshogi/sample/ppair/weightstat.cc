@@ -2,6 +2,8 @@
 // 棋譜(kisen or csa)を眺めて評価関数を評価する
 #include "osl/ppair/captureAnnotations.h"
 #include "osl/search/quiescenceSearch.h"
+#include "osl/search/quiescenceSearch.tcc"
+#include "osl/search/simpleHashTable.h"
 #include "osl/move_generator/allMoves.h"
 #include "osl/move_action/store.h"
 #include "osl/record/kisen.h"
@@ -10,7 +12,7 @@
 #include "osl/stat/average.h"
 #include "osl/search/quiescenceSearch.h"
 #include "osl/moveVector.h"
-#include "osl/numEffectState.h"
+#include "osl/hashEffectState.h"
 #include "osl/piecePairEval.h"
 #include "osl/effectUtil.h"
 #include "osl/moveVector.h"
@@ -144,16 +146,17 @@ public:
   void processRecord(const osl::vector<Move>& moves, 
 		     const CaptureAnnotations& annotations);
   /** recorded が何番目に高得点だったかを返す */
-  void getOrder(NumEffectState& state, Move recorded, int val);
-  bool isQuietMove(NumEffectState& state, Move m, int ref) 
+  void getOrder(HashEffectState& state, Move recorded, int val);
+  bool isQuietMove(HashEffectState& state, Move m, int ref) 
   {
     return evalAfterMove(state, m, ref) == ref;
   }
   
-  int evalAfterMove(NumEffectState& state, Move m, int ref)
+  int evalAfterMove(HashEffectState& state, Move m, int ref)
   {
     typedef QuiescenceSearch<state_t,PieceEval> qsearch_t;
-    qsearch_t searcher(state);
+    SimpleHashTable table;
+    qsearch_t searcher(state, table);
     DoUndoMoveLock lock(state, m);
     PieceEval ev(state);
     const int val = (state.getTurn() == BLACK) 
@@ -164,12 +167,12 @@ public:
   }
 };
 
-void OrderTest::getOrder(NumEffectState& state, Move recorded, int val)
+void OrderTest::getOrder(HashEffectState& state, Move recorded, int val)
 {
   const Player turn = state.getTurn();
   MoveVector moves;
   move_action::Store store(moves);
-  move_generator::AllMoves<SimpleState,move_action::Store>::
+  move_generator::AllMoves<NumEffectState,move_action::Store>::
     generateMoves(turn, state, store);
   this->allMoves.add(moves.size());
 
@@ -226,7 +229,7 @@ void OrderTest::getOrder(NumEffectState& state, Move recorded, int val)
 void OrderTest::processRecord(const osl::vector<Move>& moves, 
 			      const CaptureAnnotations& annotations)
 {
-  NumEffectState state((PawnMaskState(HIRATE)));
+  HashEffectState state((SimpleState(HIRATE)));
   Progress progress(state);
   PiecePairEval ev(state);
   int valWithSearch = 0;
@@ -399,8 +402,9 @@ void csaTest(RecordTest& tester, const char *csaFileName)
   const osl::vector<osl::Move> moves=r.getMoves();
   CaptureAnnotations annotations;
 
-  NumEffectState nstate((PawnMaskState(HIRATE)));
-  qsearcher_t qs(nstate);
+  HashEffectState nstate((PawnMaskState(HIRATE)));
+  SimpleHashTable table;
+  qsearcher_t qs(nstate,table);
   PieceEval ev(nstate);
   int prevVal = 0;
   for (size_t i=0; i<std::min((size_t)256, moves.size()); ++i)

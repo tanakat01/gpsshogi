@@ -1,8 +1,10 @@
 // findQuiescence
 #include "osl/search/quiescenceSearch.h"
+#include "osl/search/quiescenceSearch.tcc"
+#include "osl/search/simpleHashTable.h"
 #include "osl/record/kisen.h"
 #include "osl/stat/histogram.h"
-#include "osl/numEffectState.h"
+#include "osl/hashEffectState.h"
 #include "osl/pieceEval.h"
 #include "osl/progress.h"
 #include <iostream>
@@ -17,7 +19,7 @@ void usage(const char *program_name)
   exit(1);
 }
 
-typedef QuiescenceSearch<NumEffectState,PieceEval> qsearcher_t;
+typedef QuiescenceSearch<HashEffectState,PieceEval> qsearcher_t;
 int qsearch(qsearcher_t& qs, Player P, int prevVal,
 	     PieceEval ev, Position lastTo)
 {
@@ -31,8 +33,9 @@ bool useCurVal = false;
 
 void processRecord(const osl::vector<Move>& moves)
 {
-  NumEffectState state((PawnMaskState(HIRATE)));
-  qsearcher_t qs(state);
+  HashEffectState state((SimpleState(HIRATE)));
+  SimpleHashTable table;
+  qsearcher_t qs(state,table);
   PieceEval ev(state);
   Progress progress(state);
   int prevVal = 0;
