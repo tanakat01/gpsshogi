@@ -15,6 +15,7 @@ public:
   int moveCount() const {
     return numMoves;
   }
+  osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves);
 private slots:
   void updateBoardSlot(QListViewItem *item);
 protected:

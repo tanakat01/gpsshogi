@@ -18,6 +18,8 @@ public:
   int moveCount() const {
     return index + 1;
   }
+  osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves);
+
 private slots:
   void updateIndex(int i) {
     index = i;

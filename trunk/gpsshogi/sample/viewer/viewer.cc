@@ -128,7 +128,9 @@ osl::Player Viewer::turn() const
 void Viewer::analyze()
 {
   TabChild *child = (TabChild *)currentPage();
-  bool success = analysisViewer->analyze(child->getState());
+  osl::stl::vector<osl::Move> moves;
+  osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
+  bool success = analysisViewer->analyze(state, moves);
   if (success)
     showPage(analysisViewer);
 }
