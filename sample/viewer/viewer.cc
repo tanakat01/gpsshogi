@@ -113,6 +113,7 @@ void Viewer::open()
     
   dialog->addFilter("Kisen (*.kif)");
   dialog->addFilter("CSA (*.csa)");
+  dialog->addFilter("Shogi files (*.csa *.kif)");
   if (dialog->exec() == QDialog::Accepted)
   {
     const QString& selectedFile = dialog->selectedFile();
