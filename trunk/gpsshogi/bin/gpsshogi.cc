@@ -30,7 +30,7 @@ void usage(const char *program_name)
 	    << "-b black-name\n"
 	    << "-w white-name\n"
 	    << "-c csa mode (default gnushogi compatible mode)\n"
-	    << "-f csa file of initiaal position\n"
+	    << "-f csa file of initial position\n"
 	    << "-s computer plays sente (default gote)\n"
 	    << "-k id of kisen record for opening book\n"
 	    << "-K filename of kisen record for opening book\n"
