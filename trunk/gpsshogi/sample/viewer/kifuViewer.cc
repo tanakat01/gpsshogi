@@ -33,6 +33,7 @@ void KifuViewer::forward()
   if (index >= (int) list->numMoves() - 1)
     return;
 
+  moves.clear();
   osl::Move move = list->getMove(++index);
 
   if (!move.isPass())
@@ -47,6 +48,8 @@ void KifuViewer::backward()
 {
   if (index < 0)
     return;
+
+  moves.clear();
   updateStateToIndex(--index);
   list->setSelected(index, true);
   list->ensureCurrentVisible();
@@ -70,6 +73,10 @@ void KifuViewer::boardMoved(osl::Move move)
   if (move == list->getMove(index + 1))
   {
     index++;
+  }
+  else
+  {
+    moves.push_back(move);
   }
 }
 
@@ -106,11 +113,15 @@ void KifuViewer::open(const std::string& filename, int index)
   index = -1;
 }
 
-osl::state::SimpleState KifuViewer::getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves)
+osl::state::SimpleState KifuViewer::getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &m)
 {
   for (int i = 0; i <= index; i++)
   {
-    moves.push_back(list->getMove(i));
+    m.push_back(list->getMove(i));
+  }
+  for (int i = 0; i < (int)moves.size(); i++)
+  {
+    m.push_back(moves[i]);
   }
   return initialState;
 }

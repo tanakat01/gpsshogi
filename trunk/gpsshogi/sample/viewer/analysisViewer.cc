@@ -62,7 +62,7 @@ class SearchMoveTreeItem : public MoveTreeItem
 {
 public:
   SearchMoveTreeItem(MoveTree *parent, osl::Move m, int v,
-		     bool bestMove,
+		     bool bestMove, int winState,
 		     const osl::search::SimpleHashRecord *record)
     : MoveTreeItem(parent, m,
 		   Util::moveToString(m), QString("%1").arg(v),
@@ -74,9 +74,10 @@ public:
 		   "*",
 		   record ? QString("%1").arg(record->lowerLimit) : "*",
 		   record ? QString("%1").arg(record->upperLimit) : "*"),
-      value(v), bestMove(bestMove), record(record) {
+      value(v), bestMove(bestMove), winState(winState), record(record) {
   }
   SearchMoveTreeItem(MoveTreeItem *parent, osl::Move m, int v, bool bestMove,
+		     int winState,
 		     const osl::search::SimpleHashRecord *record)
     : MoveTreeItem(parent, m,
 		   Util::moveToString(m), QString("%1").arg(v),
@@ -88,7 +89,7 @@ public:
 		   "*",
 		   record ? QString("%1").arg(record->lowerLimit) : "*",
 		   record ? QString("%1").arg(record->upperLimit) : "*"),
-      value(v), bestMove(bestMove), record(record) {
+      value(v), bestMove(bestMove), winState(winState), record(record) {
   }
   void setOpen(bool);
   bool isBestMove() const {
@@ -101,7 +102,12 @@ public:
 private:
   int value;
   bool bestMove;
+  int winState;
   const osl::search::SimpleHashRecord *record;
+public:
+  static const int CHECKMATE_WIN = 0;
+  static const int CHECKMATE_LOSE = 1;
+  static const int NO_CHECKMATE = 2;
 };
 
 void SearchMoveTreeItem::setOpen(bool open)
@@ -119,11 +125,22 @@ void SearchMoveTreeItem::setOpen(bool open)
 	   = record->moves.begin();
 	 it != record->moves.end(); it++)
     {
+      int winState = NO_CHECKMATE;
+      if (record->lowerLimit == osl::search::SearchTable::CheckmateSpecialDepth &&
+	  !record->bestMove.getMove().isPass() &&
+	  it->getMove() == record->bestMove.getMove())
+	winState = CHECKMATE_WIN;
+      else if (it->record &&
+	       it->record->lowerLimit == osl::search::SearchTable::CheckmateSpecialDepth &&
+	       it->record->bestMove.getMove().isPass())
+	winState = CHECKMATE_LOSE;
+
       QListViewItem *item =
 	new SearchMoveTreeItem(this,
 			       it->getMove(),
 			       it->getLogProb(),
 			       it->getMove() == record->bestMove.getMove(),
+			       winState,
 			       it->record);
       if (it->record && it->record->moves.size() > 0)
 	item->setExpandable(true);
@@ -137,10 +154,22 @@ void SearchMoveTreeItem::setOpen(bool open)
 void SearchMoveTreeItem::paintCell(QPainter *p, const QColorGroup &cg,
 				   int column, int width, int align)
 {
-  if (column == 0 && bestMove)
+  if (column == 0)
   {
-    QColor bestColor("blue");
     QColorGroup colorGroup(cg);
+    QColor bestColor(colorGroup.text());
+    if (winState == CHECKMATE_WIN)
+    {
+      bestColor =  QColor("red");
+    }
+    else if (winState == CHECKMATE_LOSE)
+    {
+      bestColor = QColor("gray");
+    }
+    else if (bestMove)
+    {
+      bestColor =  QColor("blue");
+    }
     colorGroup.setColor(QColorGroup::Text, bestColor);
     QListViewItem::paintCell(p, colorGroup, column, width, align);
   }
@@ -206,11 +235,22 @@ void AnalysisViewer::addItem(const osl::search::SimpleHashRecord *record)
 	 = record->moves.begin();
        it != record->moves.end(); it++)
   {
+    int winState = SearchMoveTreeItem::NO_CHECKMATE;
+    if (record->lowerLimit == osl::search::SearchTable::CheckmateSpecialDepth &&
+	!record->bestMove.getMove().isPass() &&
+	it->getMove() == record->bestMove.getMove())
+      winState = SearchMoveTreeItem::CHECKMATE_WIN;
+    else if (it->record &&
+	     it->record->lowerLimit == osl::search::SearchTable::CheckmateSpecialDepth &&
+	     it->record->bestMove.getMove().isPass())
+      winState = SearchMoveTreeItem::CHECKMATE_LOSE;
+
     QListViewItem *item =
       new SearchMoveTreeItem(moveTree,
 			     it->getMove(),
 			     it->getLogProb(),
 			     it->getMove() == record->bestMove.getMove(),
+			     winState,
 			     it->record);
     if (it->record && it->record->moves.size() > 0)
       item->setExpandable(true);
