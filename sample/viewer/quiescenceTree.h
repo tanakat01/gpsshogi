@@ -17,10 +17,15 @@ class QuiescenceItem;
 
 class QuiescenceTree : public MoveTree
 {
+  Q_OBJECT
 public:
   QuiescenceTree(QWidget *parent = 0, const char *name = 0);
   void showRecord(const osl::hash::HashKey& key, 
 		  const osl::search::SimpleHashTable *table);
+protected:
+  void showContextMenu(QPopupMenu *);
+private slots:
+  void showRecord();
 private:
   void addItem(QuiescenceItem *parent,
 	       const osl::hash::HashKey& key,

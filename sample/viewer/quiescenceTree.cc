@@ -5,34 +5,45 @@
 
 #include "gpsshogi/gui/util.h"
 
+#include <qaction.h>
+#include <qmessagebox.h>
+#include <qpopupmenu.h>
+#include <sstream>
+
 class QuiescenceItem : public MoveTreeItem
 {
 public:
   QuiescenceItem(MoveTree *parent, osl::Move m,
 		 bool bestMove,
+		 const osl::search::SimpleHashRecord *record,
 		 QString str1 = QString::null, QString str2 = QString::null,
 		 QString str3 = QString::null, QString str4 = QString::null,
 		 QString str5 = QString::null, QString str6 = QString::null,
 		 QString str7 = QString::null, QString str8 = QString::null)
     : MoveTreeItem(parent, m, str1, str2, str3, str4, str5, str6, str7, str8),
-      bestMove(bestMove) {
+      bestMove(bestMove), record(record) {
   }
   QuiescenceItem(QuiescenceItem *parent, osl::Move m,
 		 bool bestMove,
+		 const osl::search::SimpleHashRecord *record,
 		 QString str1 = QString::null, QString str2 = QString::null,
 		 QString str3 = QString::null, QString str4 = QString::null,
 		 QString str5 = QString::null, QString str6 = QString::null,
 		 QString str7 = QString::null, QString str8 = QString::null)
     : MoveTreeItem(parent, m, str1, str2, str3, str4, str5, str6, str7, str8),
-      bestMove(bestMove) {
+      bestMove(bestMove), record(record) {
   }
   void paintCell(QPainter *p, const QColorGroup &cg,
 		 int column, int width, int align);
   bool isBestMove() const {
     return bestMove;
   }
+  const osl::search::SimpleHashRecord *getRecord() const {
+    return record;
+  }
 private:
   bool bestMove;
+  const osl::search::SimpleHashRecord *record;
 };
 
 void QuiescenceItem::paintCell(QPainter *p, const QColorGroup &cg,
@@ -102,6 +113,7 @@ void QuiescenceTree::showRecord(const osl::hash::HashKey& key,
     new QuiescenceItem(this,
 		       osl::Move::PASS(),
 		       false,
+		       record,
 		       "ROOT",
 		       record->qrecord.lowerDepth() >= 0 ?
 		       QString("%1").arg(record->qrecord.lowerBound()) :
@@ -133,6 +145,7 @@ void QuiescenceTree::addItem(QuiescenceItem *parent,
     if (parent)
       item = new QuiescenceItem(parent, move,
 				qrecord.bestMove() == move,
+				newRecord,
 				gpsshogi::gui::Util::moveToString(move),
 				(newRecord && newRecord->qrecord.lowerDepth() >= 0) ?
 				QString("%1").arg(newRecord->qrecord.lowerBound()) :
@@ -147,6 +160,7 @@ void QuiescenceTree::addItem(QuiescenceItem *parent,
     else
       item = new QuiescenceItem(this, move,
 				qrecord.bestMove() == move,
+				newRecord,
 				gpsshogi::gui::Util::moveToString(move),
 				(newRecord && newRecord->qrecord.lowerDepth() >= 0) ?
 				QString("%1").arg(newRecord->qrecord.lowerBound()) :
@@ -160,4 +174,27 @@ void QuiescenceTree::addItem(QuiescenceItem *parent,
 				staticValue(newRecord));
     addItem(item, newKey, table, newRecord);
   }
+}
+
+void QuiescenceTree::showContextMenu(QPopupMenu * contextMenu)
+{
+  contextMenu->insertSeparator();
+  QAction *showRecordAction = new QAction("Dump Record Data", 0,
+					   contextMenu);
+  showRecordAction->addTo(contextMenu);
+  connect(showRecordAction, SIGNAL(activated()),
+	  this, SLOT(showRecord()));
+}
+
+void QuiescenceTree::showRecord()
+{
+  QuiescenceItem *item = (QuiescenceItem *) selectedItem();
+  if (!item || !item->getRecord())
+    return;
+
+  std::ostringstream oss(std::ostringstream::out);
+  const osl::search::QuiescenceRecord& record = item->getRecord()->qrecord;
+  record.dump(oss);
+  QMessageBox::information(this, "QuiescenceRecord Dump",
+			   QString(oss.str()), QMessageBox::Ok);
 }
