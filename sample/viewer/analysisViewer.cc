@@ -402,7 +402,7 @@ int AnalysisViewer::getLeafValue(const osl::search::SimpleHashRecord *r,
   }
   if (prevRecord)
   {
-    return prevRecord->qrecord.lower_bound;
+    return prevRecord->qrecord.lowerBound();
   }
   else
   {

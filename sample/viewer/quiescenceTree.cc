@@ -78,16 +78,16 @@ void QuiescenceTree::showRecord(const osl::hash::HashKey& key,
 		       osl::Move::PASS(),
 		       false,
 		       "ROOT",
-		       record->qrecord.lower_depth >= 0 ?
-		       QString("%1").arg(record->qrecord.lower_bound) :
+		       record->qrecord.lowerDepth() >= 0 ?
+		       QString("%1").arg(record->qrecord.lowerBound()) :
 		       "*",
-		       record->qrecord.upper_depth >= 0 ?
-		       QString("%1").arg(record->qrecord.upper_bound) :
+		       record->qrecord.upperDepth() >= 0 ?
+		       QString("%1").arg(record->qrecord.upperBound()) :
 		       "*",
-		       QString("%1").arg(record->qrecord.lower_depth),
-		       QString("%1").arg(record->qrecord.upper_depth),
-		       QString("%1").arg(record->qrecord.static_value_type),
-		       QString("%1").arg(record->qrecord.static_value));
+		       QString("%1").arg(record->qrecord.lowerDepth()),
+		       QString("%1").arg(record->qrecord.upperDepth()),
+		       QString("%1").arg(record->qrecord.staticValueType()),
+		       QString("%1").arg(record->qrecord.staticValue()));
   }
 }
 
@@ -100,40 +100,40 @@ void QuiescenceTree::addItem(QuiescenceItem *parent,
     return;
 
   const osl::search::QuiescenceRecord& qrecord = record->qrecord;
-  for (size_t i = 0; i < qrecord.moves.size(); i++)
+  for (size_t i = 0; i < qrecord.moves().size(); i++)
   {
     QuiescenceItem *item;
-    const osl::Move move = qrecord.moves[i];
+    const osl::Move move = qrecord.moves()[i];
     const osl::hash::HashKey newKey = key.newHashWithMove(move);
     const osl::search::SimpleHashRecord *newRecord = table->find(newKey);
     if (parent)
       item = new QuiescenceItem(parent, move,
-				qrecord.bestMove == move,
+				qrecord.bestMove() == move,
 				gpsshogi::gui::Util::moveToString(move),
-				(newRecord && newRecord->qrecord.lower_depth >= 0) ?
-				QString("%1").arg(newRecord->qrecord.lower_bound) :
+				(newRecord && newRecord->qrecord.lowerDepth() >= 0) ?
+				QString("%1").arg(newRecord->qrecord.lowerBound()) :
 				"*",
-				(newRecord && qrecord.upper_depth >= 0) ?
-				QString("%1").arg(newRecord->qrecord.upper_bound) :
+				(newRecord && qrecord.upperDepth() >= 0) ?
+				QString("%1").arg(newRecord->qrecord.upperBound()) :
 				"*",
-				newRecord ? QString("%1").arg(newRecord->qrecord.lower_depth) : "*",
-				newRecord ? QString("%1").arg(newRecord->qrecord.upper_depth) : "*",
-				newRecord ? QString("%1").arg(newRecord->qrecord.static_value_type) : "*",
-				newRecord ? QString("%1").arg(newRecord->qrecord.static_value) : "*");
+				newRecord ? QString("%1").arg(newRecord->qrecord.lowerDepth()) : "*",
+				newRecord ? QString("%1").arg(newRecord->qrecord.upperDepth()) : "*",
+				newRecord ? QString("%1").arg(newRecord->qrecord.staticValueType()) : "*",
+				newRecord ? QString("%1").arg(newRecord->qrecord.staticValue()) : "*");
     else
       item = new QuiescenceItem(this, move,
-				qrecord.bestMove == move,
+				qrecord.bestMove() == move,
 				gpsshogi::gui::Util::moveToString(move),
-				(newRecord && newRecord->qrecord.lower_depth >= 0) ?
-				QString("%1").arg(newRecord->qrecord.lower_bound) :
+				(newRecord && newRecord->qrecord.lowerDepth() >= 0) ?
+				QString("%1").arg(newRecord->qrecord.lowerBound()) :
 				"*",
-				(newRecord && qrecord.upper_depth >= 0) ?
-				QString("%1").arg(newRecord->qrecord.upper_bound) :
+				(newRecord && qrecord.upperDepth() >= 0) ?
+				QString("%1").arg(newRecord->qrecord.upperBound()) :
 				"*",
-				newRecord ? QString("%1").arg(newRecord->qrecord.lower_depth) : "*",
-				newRecord ? QString("%1").arg(newRecord->qrecord.upper_depth) : "*",
-				newRecord ? QString("%1").arg(newRecord->qrecord.static_value_type) : "*",
-				newRecord ? QString("%1").arg(newRecord->qrecord.static_value) : "*");
+				newRecord ? QString("%1").arg(newRecord->qrecord.lowerDepth()) : "*",
+				newRecord ? QString("%1").arg(newRecord->qrecord.upperDepth()) : "*",
+				newRecord ? QString("%1").arg(newRecord->qrecord.staticValueType()) : "*",
+				newRecord ? QString("%1").arg(newRecord->qrecord.staticValue()) : "*");
     addItem(item, newKey, table, newRecord);
   }
 }
