@@ -1,7 +1,7 @@
 #!/usr/bin/perl
 $line = "/dev/ttyS0";
 $speed = "1200";
-$cmd="./sente -issente 0 -limit 1600 -usedatabase 1 2> logs/`date +%Y%m%d%H%M.log`";
+$cmd="./sente -issente 0 -limit 1600 2> logs/`date +%Y%m%d%H%M.log`";
 use IPC::Open2;
 $pid=open2(\*RDR,\*WTR,$cmd);
 open(IN,"$line",);
@@ -11,9 +11,9 @@ while(1){
   my $cominput=<IN>;
   print "$cominput";
   print WTR $cominput;
-  break if $cominput =~ /^%/ ;
+  if( $cominput =~ /\%/ ){ exit; }
   my $yourinput=<RDR>;
   print  "$yourinput";
   print OUT "$yourinput";
-  break if $yourinput =~ /^%/ ;
+  if( $yourinput =~ /\%/ ){ exit; }
 }
