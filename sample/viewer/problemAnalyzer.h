@@ -1,6 +1,7 @@
 #ifndef _PROBLEM_ANALIZER_H
 #define _PROBLEM_ANALIZER_H
 #include "tabchild.h"
+#include "gpsshogi/gui/board.h"
 
 class AnalysisViewer;
 class QPushButton;
@@ -28,12 +29,14 @@ signals:
 private slots:
   bool analyzeOne();
   void skip();
+  void showProblem();
 private:
-
+  gpsshogi::gui::Board *board;
   AnalysisViewer *analysisViewer;
   QListView *moveTree;
   QPushButton *button;
   QPushButton *skipButton;
+  QPushButton *showButton;
   QString dirName;
   QStringList files;
   int index;

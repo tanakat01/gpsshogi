@@ -183,7 +183,6 @@ BaseMove *ProblemMove::parse(QDomNode& node, const osl::state::SimpleState& stat
     type = BAD;
 
   move = osl::record::csa::strToMove(element.text(), state);
-  std::cout << move << " " << type << std::endl;
   return this;
 }
 
@@ -433,6 +432,7 @@ ProblemItem::ProblemItem(QListViewItem *parent, osl::Move m, int type, bool succ
 ProblemAnalyzer::ProblemAnalyzer(QWidget *parent, const char *name)
   : TabChild(parent, name), analyzed(false)
 {
+  board = new gpsshogi::gui::Board(osl::state::SimpleState(osl::HIRATE), this);
   analysisViewer = new AnalysisViewer(this);
 
   moveTree = new QListView(this);
@@ -441,22 +441,29 @@ ProblemAnalyzer::ProblemAnalyzer(QWidget *parent, const char *name)
   moveTree->setSorting(moveTree->columns() + 1);
   moveTree->setRootIsDecorated(true);
   button = new QPushButton(this);
-  button->setText("Next");
+  button->setText("Search");
   skipButton = new QPushButton(this);
   skipButton->setText("Skip");
+  showButton = new QPushButton(this);
+  showButton->setText("Show Problem");
 
   QVBoxLayout *leftLayout = new QVBoxLayout;
   leftLayout->addWidget(moveTree);
   leftLayout->addWidget(button);
   leftLayout->addWidget(skipButton);
+  leftLayout->addWidget(showButton);
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addLayout(leftLayout);
+  mainLayout->addWidget(board);
   mainLayout->addWidget(analysisViewer, 1);
+  board->hide();
 
   connect(button, SIGNAL(clicked()),
 	  this, SLOT(analyzeOne()));
   connect(skipButton, SIGNAL(clicked()),
 	  this, SLOT(skip()));
+  connect(showButton, SIGNAL(clicked()),
+	  this, SLOT(showProblem()));
   connect(analysisViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
 }
@@ -531,6 +538,8 @@ bool ProblemAnalyzer::analyzeOne()
   {
     index++;
     analyzed = true;
+    board->hide();
+    analysisViewer->show();
     if (index == (int)files.size())
       button->setDisabled(true);
     moveTree->clear();
@@ -552,13 +561,13 @@ bool ProblemAnalyzer::analyze()
   dirName = directory;
   QDir dir(directory);
 
-  std::cout << dirName.ascii();
   files = dir.entryList("*.xml");
 
   if (files.size() == 0)
     return false;
 
   index = 0;
+  showProblem();
 
   return true;
 }
@@ -567,6 +576,7 @@ void ProblemAnalyzer::skip()
 {
   if (index < (int) files.size())
     index++;
+  showProblem();
   emit statusChanged();
 }
 
@@ -576,4 +586,20 @@ QString ProblemAnalyzer::getFilename()
     return files[index];
   else
     return QString();
+}
+
+void ProblemAnalyzer::showProblem()
+{
+  QDomDocument d;
+  QFile file(dirName + files[index]);
+  d.setContent(&file);
+  QDomNode n = d.firstChild();
+  Problem p;
+  p.parse(n);
+
+  moveTree->clear();
+  board->setState(p.getState());
+  board->show();
+  analysisViewer->hide();
+  emit statusChanged();
 }
