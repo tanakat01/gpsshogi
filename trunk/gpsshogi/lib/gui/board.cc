@@ -9,7 +9,8 @@
 
 gpsshogi::gui::Board::Board(osl::state::SimpleState state,
 			    QWidget *parent, const char *name)
-  : QWidget(parent, name), state(state), selectedPiece(osl::Piece::EMPTY()),
+  : QWidget(parent, name, WNoAutoErase), state(state),
+    selectedPiece(osl::Piece::EMPTY()),
     senteView(true), allowManualMovement(true)
 {
   setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
@@ -103,7 +104,11 @@ Board::pieceToImage(osl::Piece p) const
 void gpsshogi::gui::
 Board::paintEvent(QPaintEvent *)
 {
-  QPainter painter(this);
+  QPixmap pixmap(width(), height());
+
+  QPainter painter(&pixmap);
+  QBrush brush(backgroundColor());
+  painter.fillRect(0, 0, width(), height(), brush);
   
   for (int i = 0; i < 10; i++)
   {
@@ -160,6 +165,7 @@ Board::paintEvent(QPaintEvent *)
 	painter.drawText(x + 20, y + 30, QString(" %1").arg(count));
     }
   }
+  bitBlt(this, 0, 0, &pixmap, 0, 0, width(), height());
 }
 
 bool gpsshogi::gui::
