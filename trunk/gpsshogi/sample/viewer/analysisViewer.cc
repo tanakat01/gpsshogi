@@ -159,7 +159,15 @@ int SearchMoveTreeItem::compare(QListViewItem *i, int col, bool ascending) const
 }
 
 AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
-  : BoardAndListTabChild(parent, name)
+  : BoardAndListTabChild(parent, name),
+    algorithmIndex(0),
+    depthLimit(SearchDialogImpl::DEFAULT_NODE_DEPTH_LIMIT),
+    initialDepthLimit(SearchDialogImpl::DEFAULT_NODE_INITIAL_DEPTH_LIMIT),
+    deepningStep(SearchDialogImpl::DEFAULT_NODE_DEEPNING_STEP),
+    nodeLimit(SearchDialogImpl::DEFAULT_NODE_LIMIT),
+    tableSizeLimit(SearchDialogImpl::DEFAULT_TABLE_SIZE_LIMIT),
+    tableRecordLimit(SearchDialogImpl::DEFAULT_TABLE_RECORD_LIMIT),
+    searchTime(SearchDialogImpl::DEFAULT_TIME)
 {
   moveTree = new MoveTree(this);
   connect(moveTree, SIGNAL(clicked(QListViewItem *, const QPoint&, int)),
@@ -223,6 +231,18 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
   return analyze(gameState);
 }
 
+void AnalysisViewer::saveSearchValue(const SearchDialogImpl& dialog)
+{
+  algorithmIndex = dialog.searchPlayerComboBox->currentItem();
+  depthLimit = dialog.depthLimitBox->value();
+  initialDepthLimit = dialog.initialDepthLimitBox->value();
+  deepningStep = dialog.deepningStepBox->value();
+  nodeLimit = dialog.nodeLimitBox->value();
+  tableSizeLimit = dialog.tableSizeLimitBox->value();
+  tableRecordLimit = dialog.tableRecordLimitBox->value();
+  searchTime = dialog.searchTimeBox->value();
+}
+
 bool AnalysisViewer::analyze(const osl::game_playing::GameState& gameState)
 {
   QStrList strList;
@@ -232,13 +252,23 @@ bool AnalysisViewer::analyze(const osl::game_playing::GameState& gameState)
   strList.insert(0, PAIR_MTDF);
   strList.insert(0, COMPOSITE_MTDF);
 
-  boost::scoped_ptr<SearchDialog> dialog(new SearchDialogImpl(&strList));
+  boost::scoped_ptr<SearchDialogImpl>
+    dialog(new SearchDialogImpl(&strList,
+				algorithmIndex,
+				depthLimit,
+				initialDepthLimit,
+				deepningStep,
+				nodeLimit,
+				tableSizeLimit,
+				tableRecordLimit,
+				searchTime));
   int result = dialog->exec();
   if (result != QDialog::Accepted)
   {
     return false;
   }
 
+  saveSearchValue(*dialog);
   const QString &searchAlgorithm = dialog->searchPlayerComboBox->currentText();
   if (searchAlgorithm == COMPOSITE_MTDF)
   {

@@ -8,8 +8,8 @@
         <rect>
             <x>0</x>
             <y>0</y>
-            <width>557</width>
-            <height>196</height>
+            <width>559</width>
+            <height>198</height>
         </rect>
     </property>
     <property name="caption">
@@ -17,12 +17,12 @@
     </property>
     <widget class="QLayoutWidget">
         <property name="name">
-            <cstring>layout8</cstring>
+            <cstring>layout22</cstring>
         </property>
         <property name="geometry">
             <rect>
-                <x>0</x>
-                <y>10</y>
+                <x>2</x>
+                <y>12</y>
                 <width>557</width>
                 <height>176</height>
             </rect>
@@ -244,7 +244,7 @@
             </widget>
             <widget class="QLayoutWidget">
                 <property name="name">
-                    <cstring>layout7</cstring>
+                    <cstring>layout16</cstring>
                 </property>
                 <hbox>
                     <property name="name">
@@ -290,12 +290,28 @@
             </widget>
             <widget class="QLayoutWidget">
                 <property name="name">
-                    <cstring>layout5</cstring>
+                    <cstring>layout21</cstring>
                 </property>
                 <hbox>
                     <property name="name">
                         <cstring>unnamed</cstring>
                     </property>
+                    <widget class="QPushButton">
+                        <property name="name">
+                            <cstring>defaultButton</cstring>
+                        </property>
+                        <property name="text">
+                            <string>Default</string>
+                        </property>
+                    </widget>
+                    <widget class="QPushButton">
+                        <property name="name">
+                            <cstring>resetButton</cstring>
+                        </property>
+                        <property name="text">
+                            <string>Reset</string>
+                        </property>
+                    </widget>
                     <spacer>
                         <property name="name">
                             <cstring>spacer1</cstring>
@@ -308,7 +324,7 @@
                         </property>
                         <property name="sizeHint">
                             <size>
-                                <width>261</width>
+                                <width>237</width>
                                 <height>21</height>
                             </size>
                         </property>
