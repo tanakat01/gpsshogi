@@ -29,18 +29,21 @@
 using namespace osl;
 using namespace osl::checkmate;
 using record::ICsaRecordStream;
+
+/**
+ * csa-filenames を再生しながら，局面に対して詰将棋を呼ぶ.
+ * 棋譜番号 手数: defense-proof, defense-disproof, attack-proof, attack-disproof, tumero-proof, tsumero-disproof
+ * 証明(反証)されたら disproof(proof) は 0.
+ * 王手でなければ defense proof/disproof は 0.
+ * 自分に王手がかかっていればつめろは読まない.
+ * 解けなければ -1 -1.
+ */
 void usage(const char *prog)
 {
   using namespace std;
   cerr << "Usage: " << prog << " [-o out] [-l nodelimit] [-k kisenFileName] "
        << "[-f skip-first-n-records] csa-filenames "
        << endl;
-  // csa-filenames を再生しながら，局面に対して詰将棋を呼ぶ
-  // 棋譜番号 手数: defense-proof, defense-disproof, attack-proof, attack-disproof, tumero-proof, tsumero-disproof
-  // 証明(反証)されたら disproof(proof) は 0
-  // 王手でなければ defense proof/disproof は 0
-  // 自分に王手がかかっていればつめろは読まない
-  // 解けなければ -1 -1
   exit(1);
 }
 
