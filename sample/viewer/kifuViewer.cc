@@ -8,16 +8,19 @@
 #include "osl/apply_move/applyMove.h"
 
 #include <qlayout.h>
+#include <qlistbox.h>
 
 KifuViewer::KifuViewer(QWidget *parent, const char *name)
   : BoardTabChild(parent, name),
     index(-1)
 {
   list = new MoveList(this);
+  players = new QListBox(this);
 
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(list);
   mainLayout->addWidget(board);
+  mainLayout->addWidget(players);
 
   connect(list, SIGNAL(selected(int)),
 	  this, SLOT(updateIndex(int)));
@@ -72,18 +75,25 @@ void KifuViewer::boardMoved(osl::Move move)
 
 void KifuViewer::open(const std::string& filename)
 {
+  players->clear();
   osl::record::csa::CsaFile csaFile(filename);
 
   initialState = csaFile.getInitialState();
-  osl::vector<osl::Move> moves = csaFile.getRecord().getMoves();
+  const osl::record::Record &record = csaFile.getRecord();
+  osl::vector<osl::Move> moves = record.getMoves();
   board->setState(initialState);
   list->setState(initialState, moves);
+  players->insertItem(new QListBoxText(QString::fromUtf8("先手: ") +
+				       record.getPlayer(osl::BLACK)));
+  players->insertItem(new QListBoxText(QString::fromUtf8("後手: ") +
+				       record.getPlayer(osl::WHITE)));
   index = -1;
 }
 
 
 void KifuViewer::open(const std::string& filename, int index)
 {
+  players->clear();
   osl::record::KisenFile kisenFile(filename);
 
   initialState = kisenFile.getInitialState();

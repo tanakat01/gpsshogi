@@ -4,6 +4,7 @@
 #include "osl/state/simpleState.h"
 
 class MoveList;
+class QListBox;
 
 class KifuViewer : public BoardTabChild
 {
@@ -30,6 +31,7 @@ private:
   void updateStateToIndex(int n);
 
   MoveList *list;
+  QListBox *players;
   int index;
 };
 
