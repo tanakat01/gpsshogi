@@ -26,7 +26,6 @@ my $xSek_out = "tsumero-$xbase-Sek.txt";
 my $xSekc_out = "tsumero-$xbase-Sekc.txt";
 my $y_out = "tsumero-$ybase.txt";
 my $logy_out = "tsumero-$ybase-log.txt";
-#print STDERR "$logy_out\n";
 
 die "pleas specify pdp_filename and property_filename"
     unless $pdp_filename && $property_filename;

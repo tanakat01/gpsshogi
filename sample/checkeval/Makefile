@@ -67,7 +67,7 @@ distclean: clean
 ### 実験
 # time ./evalrecord-r -N 40000 -l 200000 -k ../../data/kisen/01.kif -o pdp40k-r.txt
 # などで，証明木と反証木の大きさを得る
-# time ./analyzerecord -N 40000 -k ../../data/kisen/01.kif -o property40k.txt
+# time ./analyzerecord -N 10000 -k ../../data/kisen/01.kif -o property10k.txt
 # などで，予測材料を集める
 
 ## 基礎データ
