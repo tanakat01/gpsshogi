@@ -20,14 +20,17 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 
   QPopupMenu *editMenu = new QPopupMenu(this);
 
+  QPopupMenu *goMenu = new QPopupMenu(this);
+
   QAction *forwardAction = new QAction("&Forward", 0, this);
   connect(forwardAction, SIGNAL(activated()), editor, SLOT(forward()));
-  forwardAction->addTo(editMenu);
+  forwardAction->addTo(goMenu);
 
   QAction *backAction = new QAction("&Back", 0, this);
   connect(backAction, SIGNAL(activated()), editor, SLOT(back()));
-  backAction->addTo(editMenu);
+  backAction->addTo(goMenu);
 
   menuBar()->insertItem("&File", fileMenu);
   menuBar()->insertItem("&Edit", editMenu);
+  menuBar()->insertItem("&Go", goMenu);
 }
