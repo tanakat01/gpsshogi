@@ -5,7 +5,7 @@
  * あまり出現しないものは重みの計算から除く
  */
 
-#include "osl/kisen.h"
+#include "osl/record/kisen.h"
 #include "osl/numEffectState.h"
 #include "osl/effectUtil.h"
 #include "osl/piecePairEval.h"
