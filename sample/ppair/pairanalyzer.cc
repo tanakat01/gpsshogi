@@ -112,7 +112,7 @@ void showProbability(std::ostream& os, const Probability& p)
 	      << p.probability()*100;
   if (showLogFraction)
     std::cout << std::fixed << std::setprecision(2) << std::setw(6) 
-	      << log(p.probability()+1.0)/log(2.0)*100;
+	      << -log(p.badShapeProbability())/log(2.0)*50;
 }
 
 void showPieceStat(Player player, Ptype ptype)
