@@ -2,8 +2,11 @@
  */
 #include "osl/ppair/pairDifference.h"
 #include "osl/ppair/indexList.h"
+#include "osl/ppair/discriminationInstance.h"
+#include "osl/ppair/activity.h"
 #include "osl/bitSimpleState.h"
 #include "osl/piecePairEval.h"
+#include "osl/pieceEval.h"
 
 int osl::ppair::
 PairDifference::applyDifference(int value, 
@@ -16,6 +19,42 @@ PairDifference::applyDifference(int value,
     value -= piecePairEvalTable.value(*p);
   return value;
 }
+
+/**
+ * state に m を指した後との局面の差分を取り out に出力する
+ */
+void osl::ppair::
+PairDifference::computeDifference(const NumEffectState& state, int progress, 
+				  Move m, 
+				  bool supported, const Activity& activities,
+				  DiscriminationInstance& out)
+{
+  const Player turn = state.getTurn();
+  out.clear();
+  out.positiveExample = (supported ^ (turn == WHITE));
+  
+  IndexList added, removed;
+  PairDifference::diffWithMove(state, m, added, removed);
+  const size_t size = activities.cleanUp(added) 
+    + activities.cleanUp(removed)
+    + 1;
+  
+  out.data.reserve(size);
+  for (IndexList::const_iterator p=added.begin(); p!=added.end(); ++p)
+  {
+    out.data.push_back(Element(*p, progress));
+  }
+  for (IndexList::const_iterator p=removed.begin(); p!=removed.end(); ++p)
+  {
+    out.data.push_back(Element(*p, -progress));
+  }
+
+  const int pieceVal 
+    = PieceEval::computeDiffAfterMove(state.getTurn(), state, m);
+  // FIXME: 0番目が PiecePairEvalTable で使われないことに依存
+  out.data.push_back(Element(0, pieceVal));
+}
+
 
 void osl::ppair::
 PairDifference::diffWithMove(const BitSimpleState& state, Move m,

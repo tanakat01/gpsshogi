@@ -2,24 +2,17 @@
 #include "osl/ppair/indexList.h"
 #include "osl/ppair/pairDifference.h"
 #include "osl/ppair/activity.h"
+#include "osl/ppair/discriminationInstance.h"
+#include "osl/ppair/siblingUtil.h"
 #include "osl/numEffectState.h"
 #include "osl/piecePairEval.h"
-#include "osl/generateAllMoves.h"
-#include "osl/generateEscapeMoves.h"
 #include "osl/effectUtil.h"
 #include "osl/moveVector.h"
-#include "osl/storeMoveAction.h"
-#include "osl/eval.h"
 #include "osl/pieceEval.h"
 #include "osl/progress.h"
-#include <boost/scoped_array.hpp>
-#include <boost/scoped_ptr.hpp>
-#include <bitset>
 #include <cstdlib>
 #include <cstdio>
 #include <unistd.h>
-
-// todo: count
 
 void usage(const char *prog)
 {
@@ -42,84 +35,25 @@ int infinite_loop = false;
 typedef NumEffectState state_t;
 Activity activities;
 
-size_t count_and_clean_up(IndexList& added, IndexList& removed)
-{
-  return activities.cleanUp(added) + activities.cleanUp(removed);
-}
-
-/**
- * sparse_regression 用のデータを出力
- */
-inline void showIndex(unsigned int index, int val)
-{
-  printf(" %d %d", index, val);
-}
-
-/**
- * state に m を指した後との局面の差分を取り出力する
- */
-void computeDifference(const state_t& state, int progress, Move m, 
-		       bool supported)
-{
-  IndexList added, removed;
-  PairDifference::diffWithMove(state, m, added, removed);
-  const Player turn = state.getTurn();
-
-  printf("%d %d", (supported ^ (turn == BLACK) ? -1 : 1),
-	 count_and_clean_up(added, removed)+1);
-  for (IndexList::const_iterator p=added.begin(); p!=added.end(); ++p)
-  {
-    showIndex(*p, progress);
-  }
-  for (IndexList::const_iterator p=removed.begin(); p!=removed.end(); ++p)
-  {
-    showIndex(*p, -progress);
-  }
-
-  const int pieceVal 
-    = PieceEval::computeDiffAfterMove(state.getTurn(), state, m);
-  // FIXME: 0番目が PiecePairEvalTable で使われないことに依存
-  showIndex(0, pieceVal);	
-
-  printf("\n");
-  // fflush(stdout);
-}
-
-void generateSiblings(const state_t& state, 
-		      MoveVector& siblings)
-{
-  const Player turn = state.getTurn();
-  StoreMoveAction store(siblings);
-  if (EffectUtil::isKingInCheck(turn, state))
-  {
-    if (turn == BLACK)
-      GenerateEscapeMoves<BLACK,NumEffectState,StoreMoveAction>::
-	generateMoves(state, state.getKingPiece<BLACK>(), store);
-    else
-      GenerateEscapeMoves<WHITE,NumEffectState,StoreMoveAction>::
-	generateMoves(state, state.getKingPiece<WHITE>(), store);
-  }
-  else
-  {
-    GenerateAllMoves<SimpleBoard,StoreMoveAction>::
-      generateMoves(state.getTurn(), state, store);
-  }
-}
-
 void processState(const state_t& state, int progress, Move nextMove)
 {
   MoveVector siblings;
-  generateSiblings(state, siblings);
+  SiblingUtil::generateSiblings(state, siblings);
   if (siblings.size() == 1) // only nextMove
     return;
 
-  computeDifference(state, progress, nextMove, true);
+  DiscriminationInstance example;
+  PairDifference::computeDifference(state, progress, nextMove, true, 
+				    activities, example);
+  example.show();
   for (size_t k=0; k<siblings.size(); ++k)
   {
     const Move m = siblings[k];
     if (m == nextMove)
       continue;
-    computeDifference(state, progress, m, false);
+    PairDifference::computeDifference(state, progress, m, false, 
+				      activities, example);
+    example.show();
   }
 }
 
