@@ -16,7 +16,7 @@ clean:
 tags:
 	-rm TAGS
 	for d in include/osl lib; do \
-          find $$d \( -name "*.h" -o -name "*.cc" \) -exec $(ETAGS) --append --language=c++ {} \;; \
+          find $$d \( -name "*.h" -o -name "*.cc" -o -name "*.tcc" \) -exec $(ETAGS) --append --language=c++ {} \;; \
 	done
 html:
 	cd doc; $(DOXYGEN)
