@@ -7,6 +7,7 @@
 #include "quiescenceViewer.h"
 #include "piecePairDialog.h"
 #include "moveGeneratorDialog.h"
+#include "kisendialog.h"
 
 #include "osl/search/simpleHashTable.h"
 #include "osl/category/standardMoveGenerator.h"
@@ -21,6 +22,10 @@
 #include <qtabwidget.h>
 #include <qinputdialog.h>
 #include <qmessagebox.h>
+#include <qtextcodec.h>
+#include <qlistview.h>
+
+#include <boost/scoped_ptr.hpp>
 
 #include <stdexcept>
 #include <iostream>
@@ -102,6 +107,20 @@ void Viewer::open(std::string &fileName, int index)
   showPage(kifuViewer);
 }
 
+class KisenItem : QListViewItem
+{
+public:
+  KisenItem(QListView *parent, int index, QString str1, QString str2,
+	    QString str3, QString str4)
+    : QListViewItem(parent, str1, str2, str3, str4), index(index) {
+  }
+  int getIndex() const {
+    return index;
+  }
+private:
+  int index;
+};
+
 void Viewer::open()
 {
   QFileDialog *dialog = new QFileDialog(this, 0, true);
@@ -124,15 +143,49 @@ void Viewer::open()
     }
     else if (selectedFile.endsWith(".kif"))
     {
-      bool ok;
       std::string fileName(dialog->selectedFile().ascii());
-      osl::record::KisenFile kisenFile(fileName);
-      int index = QInputDialog::getInteger("Kisen Index",
-					   QString("Choose Kisen Index %1").arg(kisenFile.size()),
-					   0, 0, kisenFile.size(), 1, &ok, this);
-      if (ok)
+      QString ipxFile(selectedFile);
+      ipxFile.replace(ipxFile.length() - 3, 3, "ipx");
+      osl::record::KisenIpxFile ipx(ipxFile.ascii());
+      if (ipx.size() > 1000)
       {
-	open(fileName, index);
+	bool ok;
+	std::string fileName(dialog->selectedFile().ascii());
+	int index = QInputDialog::getInteger("Kisen Index",
+					     QString("Choose Kisen Index %1").arg(ipx.size()),
+					     0, 0, ipx.size(), 1, &ok, this);
+	if (ok)
+	{
+	  open(fileName, index);
+	}
+      }
+      else
+      {
+	boost::scoped_ptr<KisenDialog> dialog(new KisenDialog(this));
+	dialog->player->setSorting(dialog->player->columns() + 1);
+	QTextCodec *codec = QTextCodec::codecForName("Shift-JIS");
+	for (size_t i = 0; i < ipx.size(); i++)
+	{
+	  std::string black = ipx.getPlayer(i, osl::BLACK);
+	  std::string white = ipx.getPlayer(i, osl::WHITE);
+	  std::string black_title = ipx.getTitle(i, osl::BLACK);
+	  std::string white_title = ipx.getTitle(i, osl::WHITE);
+	  new KisenItem(dialog->player,
+			i,
+			codec->toUnicode(black_title.c_str(),
+					 black_title.length()),
+			codec->toUnicode(black.c_str(), black.length()),
+			codec->toUnicode(white_title.c_str(),
+					 white_title.length()),
+			codec->toUnicode(white.c_str(), white.length()));
+	}
+	int ret = dialog->exec();
+	if (ret == QDialog::Accepted)
+	{
+	  KisenItem *item = (KisenItem *)dialog->player->selectedItem();
+	  if (item)
+	    open(fileName, item->getIndex());
+	}
       }
     }
     else
