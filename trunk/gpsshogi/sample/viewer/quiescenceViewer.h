@@ -20,8 +20,10 @@ class QuiescenceViewer : public BoardAndListTabChild
 {
 public:
   QuiescenceViewer(QWidget *parent = 0, const char *name = 0);
-  void analyze(const osl::state::SimpleState& s,
+  bool analyze(const osl::state::SimpleState& s,
 	       const osl::stl::vector<osl::Move>& moves);
+  template <class Eval>
+  void analyze(const osl::state::SimpleState& state, const osl::Move last_move);
   const osl::search::SimpleHashRecord *selectedRecord();
 private:
   void addItem(MoveTreeItem *parent,
