@@ -221,9 +221,9 @@ void processFileMain(SearchPlayer& player, const char *filename)
     if (record)
     {
       if (record->hasUpperBound(100))
-	std::cout << "<= " << record->upperBound << "\n";
+	std::cout << "<= " << record->upperBound() << "\n";
       if (record->hasLowerBound(100))
-	std::cout << ">= " << record->lowerBound << "\n";
+	std::cout << ">= " << record->lowerBound() << "\n";
     }
     else
       std::cout << "value is not available\n";

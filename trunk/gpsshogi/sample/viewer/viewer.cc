@@ -226,8 +226,8 @@ void Viewer::moveGenerateDialog()
     const osl::search::SimpleHashRecord *record = analysisViewer->selectedRecord();
     if (record)
     {
-      defaultValue = ((record->lowerLimit > record->upperLimit) ?
-		      record->lowerLimit : record->upperLimit);
+      defaultValue = ((record->lowerLimit() > record->upperLimit()) 
+		      ? record->lowerLimit() : record->upperLimit());
     }
   }
   int value = QInputDialog::getInteger("View Generated Moves",
