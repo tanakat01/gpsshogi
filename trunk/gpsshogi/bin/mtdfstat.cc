@@ -1,10 +1,5 @@
 #include "osl/category/standardMoveGenerator.h"
 #include "osl/category/fWMoveGen.h"
-#ifdef NDEBUG
-// guard against optimization out
-// #  include "osl/category/categoryListUtil.tcc"
-// #  include "osl/category/classify.tcc"
-#endif
 #include "osl/mtdf.h"
 #include "osl/mtdf.tcc"
 #include "osl/csa.h"
@@ -17,11 +12,14 @@
 #include "osl/moveLogProb.h"
 #include "osl/kanjiPrint.h"
 #include "osl/tableAnalyzer.h"
+#include "htmlPerformanceLog.h"
 
+#include <boost/scoped_ptr.hpp>
 #include <iostream>
 #include <fstream>
 #include <cstdlib>
 #include <unistd.h>
+#include <libgen.h>
 
 using namespace osl;
 
@@ -40,38 +38,6 @@ void usage(const char *prog)
   cerr << "e.g. ./mtdfstat -P -C -i 600 -s 200  -d 600 -a 3 -l 1600 -t 300 -L 1 -n 200000 ../data/www/tanase/2.csa\n";
   exit(1);
 }
-
-struct HtmlPerformanceLog
-{
-  std::ofstream os;
-  HtmlPerformanceLog(const char *filename, const char *title)
-    : os(filename)
-  {
-    os << "<html><head><title>" << title << "</title></head>\n<body>\n";
-    os << "<table border=1>\n";
-    os << "<tr><td></td><td>search result</td><td>correct move</td><td>cycles</td></tr>\n";
-  }
-  ~HtmlPerformanceLog()
-  {
-    os << "</table>\n";
-    os << "</body>\n";
-  }
-  void record(const char *name, Move correctMove, Move result, 
-	      unsigned long long clocks)
-  {
-    os << "<tr><td>" << name << "</td><td>";
-    if (correctMove == result)
-      os << "OK";
-    else
-    {
-      csaShow(os, result);
-    }
-    os << "</td><td>";
-    csaShow(os, correctMove);
-    os << "</td>\n\t<td>" << clocks << "</td></tr>\n";
-  }
-};
-
 
 template <class MtdfType, class State>
 void search(const char *filename);
@@ -114,13 +80,15 @@ typedef MTDF<CompositEvalHashEffectState,StandardMoveGenerator,
 typedef MTDF<CompositEvalHashEffectState,StandardMoveGenerator,
 	     SimpleHashTable,MtdfCountRecorder,RealizationProbability> MtdfPairCaptureCheckCount;
 
-HtmlPerformanceLog logger("mtdfstat.html", "mtdfstat");
+boost::scoped_ptr<HtmlPerformanceLog> logger;
 int main(int argc, char **argv)
 {
   const char *program_name = argv[0];
   bool error_flag = false;
   bool useCaptureCheck = false;
   bool usePiecePair = false;
+  std::string htmlFileName = "mtdfstat";
+
   extern char *optarg;
   extern int optind;
     
@@ -144,6 +112,7 @@ int main(int argc, char **argv)
     case 's':	idStep = atoi(optarg);
       break;
     case 'l':	searchLimit = atoi(optarg);
+      htmlFileName += optarg;
       break;
     case 'L':	hashLimit = atoi(optarg);
       break;
@@ -167,11 +136,16 @@ int main(int argc, char **argv)
     usage(program_name);
 
   if (usePiecePair)
+  {
     if (! piecePairEvalTable.loadFromBinaryFile(pairTableFileName))
     {
       std::cerr << pairTableFileName << " read error\n";
       return 1;
     }
+  }
+  
+  htmlFileName += ".html";
+  logger.reset(new HtmlPerformanceLog(htmlFileName.c_str(), "mtdfstat"));
 
   for (int i=0; i<argc; ++i)
   {
@@ -242,6 +216,8 @@ void search(const char *filename)
   Move lastMove = (goForward ? moves[goForward-1] : MOVE_INVALID);
   Move bestMove;
   unsigned long long cycles;
+  unsigned int nodes;
+
   do
   {
     SimpleHashTable table(tableSize,hashLimit);
@@ -250,12 +226,13 @@ void search(const char *filename)
     bestMove = mtdfSearcher.computeBestMoveIteratively
       (searchLimit, lastMove,idStep,idInitialLimit, maximumNumberOfSearchNodes);
     cycles = clock_stop();
-    clock_message(cycles, "search finished",recorder.currentNodeCount()
+    nodes = recorder.currentNodeCount()
 #if 0
       + mtdfSearcher.getCheckMateSearcher().black().getTotalNodeCount()
       + mtdfSearcher.getCheckMateSearcher().white().getTotalNodeCount()
 #endif
-      );
+      ;
+    clock_message(cycles, "search finished", nodes);
     std::cout << bestMove << "\n";
     const SimpleHashRecord *record = table.find(eState.getHash());
     if (record)
@@ -290,7 +267,7 @@ void search(const char *filename)
   {
     std::cout << " correct move: " << moves[goForward] << "\n";
     std::cout << "search result: " << bestMove << "\n";
-    logger.record(filename, moves[goForward], bestMove, cycles);
+    logger->record(basename(filename), moves[goForward], bestMove, nodes, cycles);
     if (bestMove == moves[goForward])
       ++numCorrect;
     ++numTotal;

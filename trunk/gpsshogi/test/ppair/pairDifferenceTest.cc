@@ -3,9 +3,9 @@
 #include "../recursiveDoUndoMove.h"
 #include "osl/ppair/pairDifference.h"
 #include "osl/ppair/indexList.h"
-#include "osl/csaString.h"
+#include "osl/record/csaString.h"
+#include "osl/record/csa.h"
 #include "osl/pairEvalHashEffectState.h"
-#include "osl/csa.h"
 
 #include <cppunit/TestCase.h>
 #include <cppunit/extensions/HelperMacros.h>
