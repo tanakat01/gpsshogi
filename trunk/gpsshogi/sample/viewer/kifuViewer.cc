@@ -130,7 +130,7 @@ void KifuViewer::updateState()
 
 void KifuViewer::boardMoved(osl::Move move)
 {
-  if (move == list->getMove(index + 1))
+  if (move == list->getMove(index + 1) && manualMoves.size() == 0)
   {
     index++;
   }
