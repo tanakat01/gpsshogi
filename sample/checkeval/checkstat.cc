@@ -265,6 +265,7 @@ void testWinOrLose(const char *curFilename,
   typedef typename Searcher::table_t table_t;
   HashEffectState state((NumEffectState(sstate)));
   const PathEncoding path(state.getTurn());
+  const HashKey& key = state.getHash();
   if ((! forceAttack) 
       && state.hasEffectBy(alt(P),state.template getKingPosition<P>()))
   {
@@ -278,13 +279,13 @@ void testWinOrLose(const char *curFilename,
     if (verbose)
     {
       const table_t& table = searcher.getTable(alt(P));
-      const CheckHashRecord *record = table.find(state.getHash());
+      const CheckHashRecord *record = table.find(key);
       CheckTableAnalyzer analyzer(useOutlineFormat);
       dumpTree(analyzer, record);
       if (lose)
       {
 	++numCheckmate;
-	const size_t tree_size = analyzer.proofTreeSize(record,path,false);
+	const size_t tree_size = analyzer.proofTreeSize(record,key,path,false);
 	std::cerr << "lose\n";
 	std::cerr << "proof tree " << tree_size << "\n";
 	if (tree_sizeOut)
@@ -294,7 +295,7 @@ void testWinOrLose(const char *curFilename,
 	  *tree_sizeOut << tree_size << " " << table.size() << "\n";
 	}
 	if (showProofTree)
-	  analyzer.showProofTree(record,path,false,*treeOut);
+	  analyzer.showProofTree(record,key,path,false,*treeOut);
 	return;
       }
       else
@@ -306,7 +307,7 @@ void testWinOrLose(const char *curFilename,
 	    || record->findLoop(path))
 	{
 	  ++numEscape;
-	  const size_t tree_size = analyzer.disproofTreeSize(record,path,true);
+	  const size_t tree_size = analyzer.disproofTreeSize(record,key,path,true);
 	  std::cerr << "escape\n";
 	  std::cerr << "disproof tree " << tree_size << "\n";
 	  if (tree_sizeOut)
@@ -317,7 +318,7 @@ void testWinOrLose(const char *curFilename,
 	  }
 
 	  if (showProofTree)
-	    analyzer.showProofTree(record,path,true,*treeOut);
+	    analyzer.showProofTree(record,key,path,true,*treeOut);
 	  return;
 	}
 	else
@@ -353,7 +354,7 @@ void testWinOrLose(const char *curFilename,
       if (win)
       {
 	++numCheckmate;
-	const size_t tree_size = analyzer.proofTreeSize(record,path,true);
+	const size_t tree_size = analyzer.proofTreeSize(record,key,path,true);
 	std::cerr << "win by " << checkmateMove << "\n";
 	std::cerr << "proof tree " << tree_size << "\n";
 	if (tree_sizeOut)
@@ -363,7 +364,7 @@ void testWinOrLose(const char *curFilename,
 	  *tree_sizeOut << tree_size << " " << table.size() << "\n";
 	}
 	if (showProofTree)
-	  analyzer.showProofTree(record,path,true,*treeOut);
+	  analyzer.showProofTree(record,key,path,true,*treeOut);
 	return;
       }
       else
@@ -373,7 +374,7 @@ void testWinOrLose(const char *curFilename,
 	    || record->findLoop(path))
 	{
 	  ++numEscape;
-	  const size_t tree_size = analyzer.disproofTreeSize(record,path,false);
+	  const size_t tree_size = analyzer.disproofTreeSize(record,key,path,false);
 	  std::cerr << "no checkmate\n";
 	  std::cerr << "disproof tree " << tree_size << "\n";
 	  if (tree_sizeOut)
@@ -383,7 +384,7 @@ void testWinOrLose(const char *curFilename,
 	    *tree_sizeOut << tree_size << " " << table.size() << "\n";
 	  }
 	  if (showProofTree)
-	    analyzer.showProofTree(record,path,false,*treeOut);
+	    analyzer.showProofTree(record,key,path,false,*treeOut);
 	  return;
 	}
 	else

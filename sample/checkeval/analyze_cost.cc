@@ -1,3 +1,5 @@
+// BROKEN
+
 #include "osl/checkmate/dualCheckmateSearcher.h"
 #include "osl/checkmate/dualCheckmateSearcher.tcc"
 #include "osl/checkmate/checkmateSearcher.tcc"
@@ -132,7 +134,7 @@ struct SacrificeAnalyzer
 	  TreeWriter w;
 	  ProofTreeTraverser traverser(w);
 	  PathEncoding path(attacker);
-	  traverser.traverseOrNode(MOVE_INVALID, from, path);
+	  traverser.traverseOrNode(MOVE_INVALID, from, key, path);
 	  const int tree_size = traverser.getVisited().size();
 	  const int leaf_size = traverser.getLeaves();
 	  sacrifice(move, attack_effect, defense_effect, tree_size, leaf_size);
