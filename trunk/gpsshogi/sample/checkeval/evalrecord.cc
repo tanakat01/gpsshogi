@@ -143,7 +143,7 @@ void output_property(ResultType result, int tree_size,
      << " "  << std::setw(4) << tree_size 
      << " "  << std::setw(4) << proof 
      << " "  << std::setw(4) << disproof
-     << "  " << std::flush;
+     << "  ";
 }
 void output_invalid(std::ostream& os) 
 {
@@ -236,7 +236,7 @@ void evalState(std::ostream& os, size_t recordid, size_t moveid,
 
     state.changeTurn();
   }
-  os << "\n";
+  os << "\n" << std::flush;
 }
 
 void search(size_t id, const osl::vector<osl::Move>& moves)
