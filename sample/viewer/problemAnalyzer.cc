@@ -21,6 +21,8 @@
 #include <qpopupmenu.h>
 #include <qaction.h>
 #include <qlabel.h>
+#include <qdialog.h>
+#include <qlistbox.h>
 
 #include <qdom.h>
 #include <qfile.h>
@@ -535,6 +537,8 @@ void ProblemAnalyzer::contextMenuEvent(QContextMenuEvent *)
   QPopupMenu* contextMenu = new QPopupMenu(this);
   contextMenu->insertItem("Reset Search Parameters", this,
 			  SLOT(resetSearchParameters()));
+  contextMenu->insertItem("Choose Next Problem", this,
+			  SLOT(chooseProblem()));
   contextMenu->exec();
   delete contextMenu;
 }
@@ -637,4 +641,57 @@ void ProblemAnalyzer::showProblem()
 void ProblemAnalyzer::resetSearchParameters()
 {
   analyzed = false;
+}
+
+class ProblemSelectDialog : public QDialog
+{
+public:
+  ProblemSelectDialog(const QStringList& files,
+		      QWidget *parent = 0, const char *name = 0);
+  int getIndex() const {
+    return list->currentItem();
+  }
+private:
+  QListBox *list;
+};
+
+ProblemSelectDialog::ProblemSelectDialog(const QStringList& files,
+					 QWidget *parent, const char *name)
+  : QDialog(parent, name, true)
+{
+  list = new QListBox(this);
+
+  for (size_t i = 0; i < files.size(); i++)
+  {
+    list->insertItem(new QListBoxText(files[i]));
+  }
+
+  QVBoxLayout *layout = new QVBoxLayout(this);
+  layout->addWidget(list);
+  QPushButton *button = new QPushButton(this);
+  button->setText("&OK");
+  QPushButton *cancelButton = new QPushButton(this);
+  cancelButton->setText("&Cancel");
+  QHBoxLayout *hLayout = new QHBoxLayout;
+  hLayout->addWidget(button);
+  hLayout->addWidget(cancelButton);
+  layout->addLayout(hLayout);
+  connect(button, SIGNAL(clicked()), this, SLOT(accept()));
+  connect(cancelButton, SIGNAL(clicked()), this, SLOT(reject()));
+  connect(list, SIGNAL(doubleClicked(QListBoxItem *)), this, SLOT(accept()));
+  resize(layout->sizeHint());
+}
+
+void ProblemAnalyzer::chooseProblem()
+{
+  boost::scoped_ptr<ProblemSelectDialog> dialog(new ProblemSelectDialog(files,
+									this));
+  if (dialog->exec() == QDialog::Accepted)
+  {
+    if (dialog->getIndex() >= 0 && dialog->getIndex() != index)
+    {
+      index = dialog->getIndex();
+      showProblem();
+    }
+  }
 }

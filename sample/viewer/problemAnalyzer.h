@@ -34,6 +34,7 @@ private slots:
   void skip();
   void showProblem();
   void resetSearchParameters();
+  void chooseProblem();
 private:
   gpsshogi::gui::Board *board;
   AnalysisViewer *analysisViewer;
