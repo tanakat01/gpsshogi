@@ -52,7 +52,7 @@ void MoveListView::update(QListViewItem *item)
     return;
 
   MoveItem *m = (MoveItem *)item;
-  emit selected(m->getMove());
+  emit selected(m->getMove(), m->getWeight());
 }
 
 void MoveListView::update(osl::vector<osl::record::opening::WMove> moves)
@@ -83,7 +83,7 @@ void MoveListView::renamed(QListViewItem *item, int column, const QString& text)
   }
 }
 
-void MoveListView::startEdit(QListViewItem *item, const QPoint& p, int c)
+void MoveListView::startEdit(QListViewItem *item, const QPoint&, int c)
 {
   if (item && c == 1)
   {

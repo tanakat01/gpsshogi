@@ -4,16 +4,21 @@
 #include "osl/stl/vector.h"
 #include "osl/move.h"
 #include "osl/state/simpleState.h"
+#include "osl/record/opening/openingBook.h"
 
 class MoveHistItem : public QListBoxText
 {
 public:
-  MoveHistItem(osl::Move m);
+  MoveHistItem(osl::Move m, int weight);
   osl::Move getMove() const {
     return move;
   }
+  int getWeight() const {
+    return weight;
+  }
 private:
   osl::Move move;
+  int weight;
 };
 
 class MoveHist : public QListBox
@@ -24,7 +29,7 @@ public:
 signals:
   void selected(osl::SimpleState state);
 public slots:
-  void add(osl::Move m);
+  void add(osl::Move m, int weight);
   void back();
   void forward();
   void initialState();
@@ -33,7 +38,7 @@ private slots:
 private:
   void updateToEnd();
 
-  osl::vector<osl::Move> redo;
+  osl::vector<osl::record::opening::WMove> redo;
 };
 
 #endif // _MOVEHIST_H

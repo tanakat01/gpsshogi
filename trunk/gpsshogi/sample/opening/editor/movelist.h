@@ -33,7 +33,7 @@ public:
 	       QWidget *parent = 0, const char *name = 0, WFlags f = 0);
   void update(osl::vector<osl::record::opening::WMove> moves);
 signals:
-  void selected(osl::Move m);
+  void selected(osl::Move m, int weight);
   void updated(MoveItem *item);
 private slots:
   void update(QListViewItem *item);
