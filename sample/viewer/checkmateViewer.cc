@@ -59,7 +59,6 @@ void MoveCountTip::maybeTip(const QPoint &pos)
 CheckMoveViewer::CheckMoveViewer(QWidget *parent, const char *name)
   : MoveTree(parent, name)
 {
-  searcher = new searcher_t(20000000);
   setRootIsDecorated(true);
   addColumn("Move");
   tip = new MoveCountTip(viewport(), this);
@@ -67,7 +66,6 @@ CheckMoveViewer::CheckMoveViewer(QWidget *parent, const char *name)
 
 CheckMoveViewer::~CheckMoveViewer()
 {
-  delete searcher;
   delete tip;
 }
 
@@ -118,6 +116,7 @@ bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate,
 			      int limit, bool change_turn)
 {
   clear();
+  searcher.reset(new searcher_t(20000000));
   osl::Move checkmateMove;
   osl::checkmate::AttackOracleAges age;
   osl::state::HashEffectState state(sstate);
