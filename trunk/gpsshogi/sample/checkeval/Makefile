@@ -75,5 +75,9 @@ pdp2-20.txt:
 	time ./evalrecord -N 2 -l 20 -k $(KIF_FILE) -o $@
 pdp40k-20.txt:
 	time ./evalrecord -N 40000 -l 20 -k $(KIF_FILE) -o $@
+pdp40k-10.txt:
+	time ./evalrecord -N 40000 -l 10 -k $(KIF_FILE) -o $@
+pdp40k-40.txt:
+	time ./evalrecord -N 40000 -l 40 -k $(KIF_FILE) -o $@
 # (2) 以下fitting で．
 

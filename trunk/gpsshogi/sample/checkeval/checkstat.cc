@@ -71,7 +71,7 @@ const char *proof_weights_filename = 0;
 const char *disproof_weights_filename = 0;
 
 std::ostream *treeOut = 0;
-std::ostream *treeSizeOut = 0;
+std::ostream *tree_sizeOut = 0;
 
 double sum_tree_size = 0;
 double sum_nodes = 0;
@@ -128,7 +128,7 @@ int main(int argc, char **argv)
     case 't':	forceAttack = true;
       break;
     case 'T':	treesizefs.reset(new std::ofstream(optarg));
-      treeSizeOut = &*treesizefs;
+      tree_sizeOut = &*treesizefs;
       break;
     case 'v':	verbose = true;
       break;
@@ -164,10 +164,10 @@ int main(int argc, char **argv)
       size_t count=0;
       while (is >> filename)
       {
-	if (treeSizeOut && (++count % 512) == 0)
+	if (tree_sizeOut && (++count % 512) == 0)
 	{
 	  std::cerr << sum_tree_size / sum_nodes << "\n";
-	  *treeSizeOut << std::flush;
+	  *tree_sizeOut << std::flush;
 	}
 	searchFile(filename.c_str());
 	totalCycles = 0;
@@ -175,7 +175,7 @@ int main(int argc, char **argv)
     }
     std::cerr << "check " << numCheckMate << " escape " << numEscape
 	      << " unknown " << numUnkown << "\n";
-    if (treeSizeOut)
+    if (tree_sizeOut)
     {
       std::cerr << "tree ratio " << sum_tree_size << " / " 
 		<< sum_nodes << " = " << sum_tree_size / sum_nodes << "\n";
@@ -287,14 +287,14 @@ void testWinOrLose(const char *curFilename,
       if (lose)
       {
 	++numCheckMate;
-	const size_t treeSize = analyzer.proofTreeSize(record,path,false);
+	const size_t tree_size = analyzer.proofTreeSize(record,path,false);
 	std::cerr << "lose\n";
-	std::cerr << "proof tree " << treeSize << "\n";
-	if (treeSizeOut)
+	std::cerr << "proof tree " << tree_size << "\n";
+	if (tree_sizeOut)
 	{
-	  sum_tree_size += treeSize;
+	  sum_tree_size += tree_size;
 	  sum_nodes += table.size();
-	  *treeSizeOut << treeSize << " " << table.size() << "\n";
+	  *tree_sizeOut << tree_size << " " << table.size() << "\n";
 	}
 	if (showProofTree)
 	  analyzer.showProofTree(record,path,false,*treeOut);
@@ -309,14 +309,14 @@ void testWinOrLose(const char *curFilename,
 	    || record->findLoop(path))
 	{
 	  ++numEscape;
-	  const size_t treeSize = analyzer.disproofTreeSize(record,path,true);
+	  const size_t tree_size = analyzer.disproofTreeSize(record,path,true);
 	  std::cerr << "escape\n";
-	  std::cerr << "disproof tree " << treeSize << "\n";
-	  if (treeSizeOut)
+	  std::cerr << "disproof tree " << tree_size << "\n";
+	  if (tree_sizeOut)
 	  {
-	    sum_tree_size += treeSize;
+	    sum_tree_size += tree_size;
 	    sum_nodes += table.size();
-	    *treeSizeOut << treeSize << " " << table.size() << "\n";
+	    *tree_sizeOut << tree_size << " " << table.size() << "\n";
 	  }
 
 	  if (showProofTree)
@@ -356,14 +356,14 @@ void testWinOrLose(const char *curFilename,
       if (win)
       {
 	++numCheckMate;
-	const size_t treeSize = analyzer.proofTreeSize(record,path,true);
+	const size_t tree_size = analyzer.proofTreeSize(record,path,true);
 	std::cerr << "win by " << checkMateMove << "\n";
-	std::cerr << "proof tree " << treeSize << "\n";
-	if (treeSizeOut)
+	std::cerr << "proof tree " << tree_size << "\n";
+	if (tree_sizeOut)
 	{
-	  sum_tree_size += treeSize;
+	  sum_tree_size += tree_size;
 	  sum_nodes += table.size();	  
-	  *treeSizeOut << treeSize << " " << table.size() << "\n";
+	  *tree_sizeOut << tree_size << " " << table.size() << "\n";
 	}
 	if (showProofTree)
 	  analyzer.showProofTree(record,path,true,*treeOut);
@@ -376,14 +376,14 @@ void testWinOrLose(const char *curFilename,
 	    || record->findLoop(path))
 	{
 	  ++numEscape;
-	  const size_t treeSize = analyzer.disproofTreeSize(record,path,false);
+	  const size_t tree_size = analyzer.disproofTreeSize(record,path,false);
 	  std::cerr << "no checkmate\n";
-	  std::cerr << "disproof tree " << treeSize << "\n";
-	  if (treeSizeOut)
+	  std::cerr << "disproof tree " << tree_size << "\n";
+	  if (tree_sizeOut)
 	  {
-	    sum_tree_size += treeSize;
+	    sum_tree_size += tree_size;
 	    sum_nodes += table.size();	    
-	    *treeSizeOut << treeSize << " " << table.size() << "\n";
+	    *tree_sizeOut << tree_size << " " << table.size() << "\n";
 	  }
 	  if (showProofTree)
 	    analyzer.showProofTree(record,path,false,*treeOut);
