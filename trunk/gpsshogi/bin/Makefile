@@ -19,29 +19,24 @@ LOADLIBES = $(OSL_LIB_DIR)/libosl.a -lm
 ifeq ($(CXX),icc)
 INCLUDES += -I/usr/local/include
 ifdef DEBUG
-CXXOPTFLAGS = -O
-PROF = -w1 $(CXXOPTFLAGS)  -DDEBUG
+CXXOPTFLAGS = -O -w1  -DDEBUG
 else
-CXXOPTFLAGS = -O3
-PROF = -w1 $(CXXOPTFLAGS) -ipo_c -ipo_obj -unroll8 -DNDEBUG #-wp_ipo -prof_use
+CXXOPTFLAGS = -O3 -w1 -ipo_c -ipo_obj -unroll8 -DNDEBUG #-wp_ipo -prof_use
 endif
 LDFLAGS +=  -L/opt/intel/compiler70/ia32/lib
 else
 ifdef DEBUG
-CXXOPTFLAGS = -O
-PROF = -pipe -Wall $(CXXOPTFLAGS) -g -DDEBUG
+CXXOPTFLAGS =-pipe -Wall  -O -pipe -Wall -g -DDEBUG
 else
-CXXOPTFLAGS = -O2 -frename-registers -funroll-loops 
-#
-PROF = -pipe -Wall $(CXXOPTFLAGS) -march=athlon -fomit-frame-pointer -finline-limit=2000 -DNDEBUG
+CXXOPTFLAGS = -pipe -Wall -O3 -frename-registers -funroll-loops -march=athlon -fomit-frame-pointer -finline-limit=4000 -DNDEBUG
 endif
 LDFLAGS =  -L/usr/local/lib  -Wl,-rpath,/usr/local/lib
 endif
 
 ifdef PROFILE
-PROF = -Wall -O6 -march=athlon -finline-limit=600 -DNDEBUG -pg
+PROF = -pg -g
 endif
-CXXFLAGS =  $(PROF) $(INCLUDES)
+CXXFLAGS =  $(PROF) $(CXXOPTFLAGS) $(INCLUDES)
 
 OBJS = simpleMtdfstat.o mtdfstat.o pairstat.o printMove.o generatorstat.o
 SRCS = $(patsubst %.o,%.cc,$(OBJS))
