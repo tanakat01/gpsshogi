@@ -64,7 +64,7 @@ clean:
 distclean: clean 
 	rm -f *~
 
--include $(patsubst %.cc,.deps/%.d,$(SRCS))
+-include $(patsubst %.cc,.deps/%.cc.d,$(SRCS))
 
 ### ¼Â¸³
 # time ./evalrecord-r -N 40000 -l 200000 -k ../../data/kisen/01.kif -o pdp40k-r.txt
