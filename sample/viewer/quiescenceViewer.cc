@@ -24,6 +24,8 @@ QuiescenceViewer::QuiescenceViewer(QWidget *parent, const char *name)
   moveTree->addColumn("Upper Bound");
   moveTree->addColumn("Lower Limit");
   moveTree->addColumn("Upper Limit");
+  moveTree->addColumn("Static Value Type");
+  moveTree->addColumn("Static Value");
 
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(board);
@@ -113,7 +115,9 @@ void QuiescenceViewer::addItem(MoveTreeItem *parent,
 			      QString("%1").arg(newRecord->qrecord.upper_bound) :
 			      "*",
 			      newRecord ? QString("%1").arg(newRecord->qrecord.lower_depth) : "*",
-			      newRecord ? QString("%1").arg(newRecord->qrecord.upper_depth) : "*");
+			      newRecord ? QString("%1").arg(newRecord->qrecord.upper_depth) : "*",
+			      newRecord ? QString("%1").arg(newRecord->qrecord.static_value_type) : "*",
+			      newRecord ? QString("%1").arg(newRecord->qrecord.static_value) : "*");
     else
       item = new MoveTreeItem(moveTree, move,
 			      gpsshogi::gui::Util::moveToString(move),
@@ -124,7 +128,9 @@ void QuiescenceViewer::addItem(MoveTreeItem *parent,
 			      QString("%1").arg(newRecord->qrecord.upper_bound) :
 			      "*",
 			      newRecord ? QString("%1").arg(newRecord->qrecord.lower_depth) : "*",
-			      newRecord ? QString("%1").arg(newRecord->qrecord.upper_depth) : "*");
+			      newRecord ? QString("%1").arg(newRecord->qrecord.upper_depth) : "*",
+			      newRecord ? QString("%1").arg(newRecord->qrecord.static_value_type) : "*",
+			      newRecord ? QString("%1").arg(newRecord->qrecord.static_value) : "*");
     addItem(item, newKey, table, newRecord);
   }
 }

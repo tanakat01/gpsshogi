@@ -24,48 +24,20 @@ protected:
 class MoveTreeItem : public QListViewItem
 {
 public:
-  MoveTreeItem(MoveTree *parent, osl::Move m, const QString &str)
-    : QListViewItem((QListView *)parent, str), move(m) {
-  }
-  MoveTreeItem(MoveTreeItem *parent, osl::Move m, const QString &str)
-    : QListViewItem((QListViewItem *)parent, str), move(m) {
-  }
   MoveTreeItem(MoveTree *parent, osl::Move m,
-	       QString str1, QString str2,
-	       QString str3, QString str4)
-    : QListViewItem((QListView *)parent, str1, str2, str3, str4), move(m) {
-  }
-  MoveTreeItem(MoveTreeItem *parent, osl::Move m,
-	       QString str1, QString str2,
-	       QString str3, QString str4)
-    : QListViewItem((QListViewItem *)parent, str1, str2, str3, str4), move(m) {
-  }
-  MoveTreeItem(MoveTree *parent, osl::Move m,
-	       QString str1, QString str2,
-	       QString str3, QString str4,
-	       QString str5)
-    : QListViewItem(parent, str1, str2, str3, str4, str5),
+	       QString str1 = QString::null, QString str2 = QString::null,
+	       QString str3 = QString::null, QString str4 = QString::null,
+	       QString str5 = QString::null, QString str6 = QString::null,
+	       QString str7 = QString::null, QString str8 = QString::null)
+    : QListViewItem(parent, str1, str2, str3, str4, str5, str6, str7, str8),
       move(m) {
   }
   MoveTreeItem(MoveTreeItem *parent, osl::Move m,
-	       QString str1, QString str2,
-	       QString str3, QString str4,
-	       QString str5)
-    : QListViewItem(parent, str1, str2, str3, str4, str5),
-      move(m) {
-  }
-  MoveTreeItem(MoveTree *parent, osl::Move m,
-	       QString str1, QString str2,
-	       QString str3, QString str4,
-	       QString str5, QString str6)
-    : QListViewItem(parent, str1, str2, str3, str4, str5, str6),
-      move(m) {
-  }
-  MoveTreeItem(MoveTreeItem *parent, osl::Move m,
-	       QString str1, QString str2,
-	       QString str3, QString str4,
-	       QString str5, QString str6)
-    : QListViewItem(parent, str1, str2, str3, str4, str5, str6),
+	       QString str1 = QString::null, QString str2 = QString::null,
+	       QString str3 = QString::null, QString str4 = QString::null,
+	       QString str5 = QString::null, QString str6 = QString::null,
+	       QString str7 = QString::null, QString str8 = QString::null)
+    : QListViewItem(parent, str1, str2, str3, str4, str5, str6, str7, str8),
       move(m) {
   }
   osl::Move getMove() const {
