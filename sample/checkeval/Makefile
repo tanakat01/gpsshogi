@@ -45,7 +45,7 @@ LDFLAGS += $(PROF)
 
 CXXFLAGS =  $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(INCLUDES) $(ADDITIONALFLAGS)
 
-SRCS = evalrecord.cc
+SRCS = evalrecord.cc analyzerecord.cc
 
 PROGRAMS = $(SRCS:.cc=)
 CC = $(CXX)
@@ -63,3 +63,31 @@ distclean: clean
 	rm -f *~
 
 -include $(patsubst %.cc,.deps/%.d,$(SRCS))
+
+### 実験
+# time ./evalrecord-r -N 40000 -l 200000 -k ../../data/kisen/01.kif -o pdp40k-r.txt
+# などで，証明木と反証木の大きさを得る
+# time ./analyzerecord -N 40000 -k ../../data/kisen/01.kif -o property40k.txt
+# などで，予測材料を集める
+
+## 基礎データ
+# - 詰まない木の大きさ $6>1 の時だけ収集
+disproof-log2.hist: pdp40k-r.txt
+	awk '$$6 > 1 {print log($$6)/log(2)}' $< | histogram.pl 1 > $@
+disproof.hist: pdp40k-r.txt
+	awk '$$6 > 1 {print $$6}' $< | histogram.pl 16 > $@
+disproof.eps: disproof-log2.hist
+	echo "set term postscript eps 22; set out '$@'; set format x '2^%g'; \
+	set xlabel 'size of trees'; \
+	set ylabel 'frequencies'; \
+	plot '$<' t 'histogram of size of disproof trees' w steps " | gnuplot 
+# - 詰めろの木の大きさ $7>0 の時だけ収集
+tsumero-log2.hist: pdp40k-r.txt
+	awk '$$7 > 0 {print log($$7)/log(2)}' $< | histogram.pl 1 > $@
+tsumero.hist: pdp40k-r.txt
+	awk '$$7 > 0 {print $$7}' $< | histogram.pl 16 > $@
+tsumero.eps: tsumero-log2.hist
+	echo "set term postscript eps 22; set out '$@'; set format x '2^%g'; \
+	set xlabel 'size of trees'; \
+	set ylabel 'frequencies'; \
+	plot '$<' t 'histogram of size of proof trees' w steps " | gnuplot 
