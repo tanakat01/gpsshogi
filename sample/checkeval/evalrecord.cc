@@ -31,6 +31,7 @@ using namespace osl::checkmate;
 using record::ICsaRecordStream;
 
 /**
+ * @file
  * csa-filenames を再生しながら，局面に対して詰将棋を呼ぶ.
  * 棋譜番号 手数: defense-proof, defense-disproof, attack-proof, attack-disproof, tumero-proof, tsumero-disproof
  * 証明(反証)されたら disproof(proof) は 0.
@@ -132,6 +133,34 @@ int main(int argc, char **argv)
   }
 }
 
+void analyze(bool is_checkmate, const CheckHashRecord *record,
+	     bool attack_turn, const PathEncoding& path,
+	     std::ostream& os)
+{
+  CheckTableAnalyzer analyzer;
+  if (is_checkmate)
+  {
+    size_t leaf_size;
+    const size_t treeSize = 
+      analyzer.proofTreeSize(record,path,attack_turn, &leaf_size);
+    os << treeSize << " " << leaf_size << "\t0\t";
+  }
+  else
+  {
+    if (isCheckmateFail(record->proofDisProof) || record->findLoop(path))
+    {
+      size_t leaf_size;
+      const size_t treeSize =	
+	analyzer.disproofTreeSize(record,path,!attack_turn,false,&leaf_size);
+      os << "0\t" << treeSize << " " << leaf_size << "\t";
+    }
+    else
+    {
+      os << "-1\t-1\t";
+    }
+  }
+}
+
 void evalState(std::ostream& os, size_t recordid, size_t moveid, 
 	       const SimpleState& sstate, Move lastMove)
 {
@@ -155,27 +184,7 @@ void evalState(std::ostream& os, size_t recordid, size_t moveid,
     const bool lose = searcher.isLosingStateSlow(limit, state, path, lastMove);
     const table_t& table = searcher.getTable(alt(turn));
     const CheckHashRecord *record = table.find(state.getHash());
-
-    CheckTableAnalyzer analyzer;
-    if (lose)
-    {
-      size_t leaf_size;
-      const size_t treeSize = analyzer.proofTreeSize(record,path,false, &leaf_size);
-      os << treeSize << "\t0\t";
-    }
-    else
-    {
-      if (isCheckmateFail(record->proofDisProof) || record->findLoop(path))
-      {
-	size_t leaf_size;
-	const size_t treeSize =	analyzer.disproofTreeSize(record,path,true,false,&leaf_size);
-	os << "0\t" << treeSize << "\t";
-      }
-      else
-      {
-	os << "-1\t-1\t";
-      }
-    }
+    analyze(lose, record, false, path, os);
   }
 
   // 相手をつめる
@@ -183,27 +192,8 @@ void evalState(std::ostream& os, size_t recordid, size_t moveid,
   const bool win = searcher.isWinningStateSlow(limit, state, path, checkMateMove);
   const table_t& table = searcher.getTable(turn);
   const CheckHashRecord *record = table.find(state.getHash());
-  CheckTableAnalyzer analyzer;
 
-  if (win)
-  {
-    size_t leaf_size;
-    const size_t treeSize = analyzer.proofTreeSize(record,path,true,&leaf_size);
-    os << treeSize << "\t0\t";
-  }
-  else
-  {
-    if (isFinal(record->proofDisProof) || record->findLoop(path))
-    {
-      size_t leaf_size;
-      const size_t treeSize = analyzer.disproofTreeSize(record,path,false,false,&leaf_size);
-      os << "0\t" << treeSize << "\t";
-    }
-    else
-    {
-      os << "-1\t-1\t";
-    }
-  }
+  analyze(win, record, true, path, os);
 
   // 自分がつめろか?
   if (state.hasEffectBy(alt(turn), state.getKingPosition(turn)))
@@ -220,27 +210,9 @@ void evalState(std::ostream& os, size_t recordid, size_t moveid,
     const table_t& tumeroTable = searcher.getTable(alt(turn));
     const CheckHashRecord *tsumeroRecord = tumeroTable.find(state.getHash());
     assert(tsumeroRecord);
-    CheckTableAnalyzer analyzer;
 
-    if (tsumero)
-    {
-      size_t leaf_size;
-      const size_t treeSize = analyzer.proofTreeSize(tsumeroRecord,tsumeroPath,true, &leaf_size);
-      os << treeSize << "\t0\t";
-    }
-    else
-    {
-      if (isFinal(tsumeroRecord->proofDisProof) || tsumeroRecord->findLoop(tsumeroPath))
-      {
-	size_t leaf_size;
-	const size_t treeSize = analyzer.disproofTreeSize(tsumeroRecord,tsumeroPath,false,false,&leaf_size);
-	os << "0\t" << treeSize << "\t";
-      }
-      else
-      {
-	os << "-1\t-1\t";
-      }
-    }
+    analyze(tsumero, tsumeroRecord, true, tsumeroPath, os);
+
     state.changeTurn();
   }
   os << "\n";
