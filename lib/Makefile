@@ -12,11 +12,13 @@ all : phony-mkdir libgpsshogi.a
 PPAIR_OBJS = probability.o table.o pairDifference.o activity.o \
 	discriminationInstance.o siblingUtil.o siblingUtilGenerator.o \
 	quiescenceGenerator.o captureAnnotations.o
+PROGRESS_OBJS = ptypeoPosition.o progressAnalyzer.o
 STAT_OBJS = valarrayMatrixMultiplier.o
 EXPERIMENTAL_OBJS = rotBitmapEffect.o xmmEffect.o effect.o 
 
 OBJS = 	$(patsubst %.o,stat/%.o,$(STAT_OBJS)) \
-	$(patsubst %.o,ppair/%.o,$(PPAIR_OBJS))
+	$(patsubst %.o,ppair/%.o,$(PPAIR_OBJS)) \
+	$(patsubst %.o,progress/%.o,$(PROGRESS_OBJS))
 SRCS = $(OBJS:.o=.cc)
 
 -include $(patsubst %.cc,.deps/%.d,$(SRCS))
@@ -24,7 +26,6 @@ SRCS = $(OBJS:.o=.cc)
 phony-mkdir:
 	-mkdir stat ppair > /dev/null 2>&1 
 libgpsshogi.a : $(OBJS)
-	-rm $@
 	$(ARC) $@ $(OBJS)
 	-$(RANLIB) $@
 
