@@ -27,12 +27,9 @@ void MoveTree::expandAll()
   if (!item)
     return;
 
-  QListViewItemIterator it(item);
-  while (it.current())
+  for (QListViewItemIterator it(item); it.current(); it++)
   {
-    if (it.current()->isExpandable())
-      it.current()->setOpen(true);
-    ++it;
+    it.current()->setOpen(true);
   }
 }
 
@@ -42,11 +39,9 @@ void MoveTree::closeAll()
   if (!item)
     return;
 
-  for (QListViewItemIterator it(item);
-       it.current(); it++)
+  for (QListViewItemIterator it(item); it.current(); it++)
   {
-    if (it.current()->isExpandable())
-      it.current()->setOpen(false);
+    it.current()->setOpen(false);
   }
 }
 
