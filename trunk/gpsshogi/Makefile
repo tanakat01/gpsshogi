@@ -4,6 +4,7 @@ DOXYGEN ?= doxygen
 all : 
 	$(MAKE) -j 4 -C lib
 	$(MAKE) -j 4 -C test
+	$(MAKE) -j 4 -C sample
 prof : 
 	$(MAKE) PROFILE=true -j 4 -C lib
 	$(MAKE) PROFILE=true -j 4 -C test mtdfTest
@@ -12,6 +13,7 @@ prof :
 clean:
 	$(MAKE) -C lib clean
 	$(MAKE) -C test clean
+	$(MAKE) -C sample clean
 
 tags:
 	-rm TAGS
