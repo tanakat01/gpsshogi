@@ -84,6 +84,10 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(ntesukiAction, SIGNAL(activated()), viewer, SLOT(ntesukiSearch()));
   ntesukiAction->addTo(analysisMenu);
 
+  QAction *quiescenceAction = new QAction("&Quiescence Search", 0, this);
+  connect(quiescenceAction, SIGNAL(activated()), viewer, SLOT(quiescenceSearch()));
+  quiescenceAction->addTo(analysisMenu);
+
   QAction *piecePairAction = new QAction("Show &PiecePair Dialog", 0, this);
   connect(piecePairAction, SIGNAL(activated()), viewer, SLOT(piecePairDialog()));
   piecePairAction->addTo(analysisMenu);

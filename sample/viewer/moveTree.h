@@ -10,6 +10,7 @@ class MoveTree : public QListView
 Q_OBJECT
 public:
   MoveTree(QWidget *parent = 0, const char *name = 0) : QListView(parent, name) {
+    setRootIsDecorated(true);
   }
   void contextMenuEvent(QContextMenuEvent *event);
 protected slots:
@@ -56,7 +57,9 @@ public:
   osl::Move getMove() const {
     return move;
   }
-  virtual bool isBestMove() const = 0;
+  virtual bool isBestMove() const {
+    return true;
+  }
 private:
   osl::Move move;
 };
