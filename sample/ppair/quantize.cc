@@ -2,8 +2,10 @@
 
 #include "osl/compositEval.h"
 #include "osl/stat/histogram.h"
+#include "showRelation.h"
 #include <boost/scoped_array.hpp>
-#include <iostream>
+#include <map>
+#include <iomanip>
 #include <cstdlib>
 #include <cstdio>
 #include <unistd.h>
@@ -11,12 +13,14 @@
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " -o output -w weights -s scaling"
+  cerr << "Usage: " << prog << " -T #showtop -o output -w weights -s scaling"
        << endl;
   exit(1);
 }
 
 using namespace osl;
+
+void showLargeRelations(const double *weights, size_t showTopN);
 
 int main(int argc, char **argv)
 {
@@ -30,12 +34,15 @@ int main(int argc, char **argv)
 
   const char *weightsFileName = 0;
   const char *outputFileName = 0;
+  size_t showTopN = 0;
   size_t scaling = 4096 * 4;
-  while ((c = getopt(argc, argv, "o:s:w:vh")) != EOF)
+  while ((c = getopt(argc, argv, "o:T:s:w:vh")) != EOF)
   {
     switch(c)
     {
     case 'o':   outputFileName = optarg;
+      break;
+    case 'T':   showTopN = atoi(optarg);
       break;
     case 'w':   weightsFileName = optarg;
       break;
@@ -46,7 +53,7 @@ int main(int argc, char **argv)
   }
   argc -= optind;
   argv += optind;
-  if (error_flag || (! outputFileName) || (! weightsFileName))
+  if (error_flag || (! (showTopN || outputFileName)) || (! weightsFileName))
     usage(program_name);
 
   std::cerr << "start reading\n";
@@ -61,6 +68,11 @@ int main(int argc, char **argv)
     fclose(fp);
   }
 
+  if (showTopN)
+    showLargeRelations(&weights[0], showTopN);
+
+  if (! outputFileName)
+    return 0;
   std::cerr << "start conversion\n";
 
   boost::scoped_array<signed char>
@@ -117,6 +129,62 @@ int main(int argc, char **argv)
   return 0;
 }
 
+void showRelation(size_t index)
+{
+  unsigned int i1, i2;
+  PiecePairEvalTable::meltIndex(index, i1, i2);
+
+  PtypeO ptypeo1, ptypeo2;
+  Position pos1, pos2;
+  PiecePairEvalTable::meltIndex(i1, pos1, ptypeo1);
+  PiecePairEvalTable::meltIndex(i2, pos2, ptypeo2);
+
+  showPiece(ptypeo1, pos1);
+  std::cout << " ";
+  showPiece(ptypeo2, pos2);
+}
+
+typedef std::multimap<double, size_t, std::greater<double> > map_t;
+struct TopHolder : public map_t
+{
+  size_t topN;
+  explicit TopHolder(size_t n) : topN(n)
+  {
+  }
+  void add(size_t id, double w)
+  {
+    // w = fabs(w);
+    const double threshold = 0.1;
+    if (w > threshold)
+    {
+      insert(std::make_pair(w, id));
+      if (size() > topN)
+      {
+	const double lowest = rbegin()->first;
+	erase(lowest);
+      }
+    }
+  }
+  void show()
+  {
+    for (const_iterator p=begin(); p!=end(); ++p)
+    {
+      std::cout << std::setw(9) << p->second << " ";
+      showRelation(p->second);
+      std::cout << " " << p->first << "\n";
+    }
+  }
+};
+
+void showLargeRelations(const double *weights, size_t showTopN)
+{
+  TopHolder holder(showTopN);
+  for (size_t i=0; i<PiecePairEvalTable::maxPairIndex; ++i)
+  {
+    holder.add(i, weights[i]);
+  }
+  holder.show();
+}
 
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
