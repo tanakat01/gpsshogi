@@ -49,7 +49,7 @@ MoveGeneratorDialog::MoveGeneratorDialog(const osl::state::SimpleState &state,
   list->addColumn("Category");
   list->addColumn("Move");
   list->addColumn("Porbability");
-  list->setColumnAlignment(1, Qt::AlignRight);
+  list->setColumnAlignment(0, Qt::AlignRight);
   list->setColumnAlignment(3, Qt::AlignRight);
 
   osl::container::MoveStack history;
@@ -62,7 +62,7 @@ MoveGeneratorDialog::MoveGeneratorDialog(const osl::state::SimpleState &state,
     history.push(moves[i]);
   }
   osl::category::analyzer::CategoryMoveVector categoryMoves;
-  categoryMoves.generateAndSet<osl::category::StandardMoveGenerator>(env);
+  categoryMoves.generateAndSetDetailed<osl::category::StandardMoveGenerator>(env);
   int count = 0;
   for (osl::category::analyzer::CategoryMoveVector::const_iterator p = categoryMoves.begin();
        p != categoryMoves.end(); p++)
