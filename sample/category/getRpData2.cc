@@ -4,9 +4,10 @@
 #include "osl/move_generator/allMoves.h"
 #include "osl/stat/probability.h"
 #include "osl/record/kisen.h"
-#include "osl/numEffectState.h"
-#include "osl/moveStack.h"
-#include "osl/effectUtil.h"
+#include "osl/state/numEffectState.h"
+#include "osl/container/moveStack.h"
+#include "osl/effect_util/effectUtil.h"
+#include "osl/apply_move/applyMove.h"
 
 #include <boost/scoped_array.hpp>
 #include <map>
@@ -164,7 +165,7 @@ struct CategoryTable
 			   Move recorded)
   {
     MoveLogProbVector moves;	
-    vector<int> indices(MoveMax);
+    vector<int> indices(Move::MaxUniqMoves);
     CategoryUtil<Head>::generateWithIndex(env, moves, &*indices.begin());
     bool found = false;
     for (size_t i=0; i<moves.size(); ++i)
@@ -270,7 +271,7 @@ void analyze(const char *output_prefix,
 	goto next;
       table.analyze(state, history, moves[j]);
     next:
-      state.doMove(moves[j]);
+      ApplyMoveOfTurn::doMove(state, moves[j]);
       history.push(moves[j]);
     }
   }
