@@ -1,15 +1,11 @@
 #include "analysisViewer.h"
+#include "moveTree.h"
 #include "searchdialog.h"
 
-#include "osl/search/mtdf.h"
-#include "osl/search/mtdf.tcc"
-#include "osl/search/nullWindowSearch.tcc"
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
-#include "osl/category/standardMoveGenerator.h"
 #include "osl/eval/compositEval.h"
 #include "osl/apply_move/applyMove.h"
-#include "osl/move_generator/allMoves.h"
 #include "osl/game_playing/mtdfPlayer.h"
 #include "osl/game_playing/gameState.h"
 
@@ -54,12 +50,38 @@ int MoveListItem::compare(QListViewItem *i, int col, bool ascending) const
     return key(col, ascending).compare(i->key(col, ascending));
 }
 
+class MoveTreeItem : public QListViewItem
+{
+public:
+  MoveTreeItem(QListView *parent, osl::Move m, int v, bool bestMove)
+    : QListViewItem(parent, toString(m, bestMove), QString("%1").arg(v)),
+      move(m), value(v), bestMove(bestMove) {
+  }
+  MoveTreeItem(QListViewItem *parent, osl::Move m, int v, bool bestMove)
+    : QListViewItem(parent, toString(m, bestMove), QString("%1").arg(v)),
+      move(m), value(v), bestMove(bestMove) {
+  }
+  osl::Move getMove() const {
+    return move;
+  }
+private:
+  QString toString(osl::Move m, bool bestMove) {
+    QString str = gpsshogi::gui::Util::moveToString(m);
+    if (bestMove)
+      str = "! " + str;
+    return str;
+  }
+  osl::Move move;
+  int value;
+  bool bestMove;
+};
+
 AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
   : TabChild(parent, name)
 {
   board = new gpsshogi::gui::Board(osl::state::SimpleState(osl::HIRATE), this);
 
-  moveTree = new QListView(this);
+  moveTree = new MoveTree(this);
   moveTree->addColumn("Move");
   moveTree->addColumn("Probability");
   moveTree->setRootIsDecorated(true);
@@ -75,11 +97,32 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(board);
   mainLayout->addLayout(moveLayout);
+
+  connect(moveTree, SIGNAL(clicked(MoveTreeItem *, const QPoint&, int)),
+	  this, SLOT(updateBoard(MoveTreeItem *)));
 }
 
 QSize AnalysisViewer::sizeHint() const
 {
   return moveTree->sizeHint();
+}
+
+void AnalysisViewer::updateBoard(MoveTreeItem *item)
+{
+  if (!item)
+    return;
+
+  osl::stl::vector<osl::Move> moves;
+  for (; item; item = (MoveTreeItem *)item->parent())
+  {
+    moves.push_back(item->getMove());
+  }
+  osl::state::SimpleState newState(state);
+  for (int i = moves.size() - 1; i >= 0; i--)
+  {
+    osl::ApplyMoveOfTurn::doMove(newState, moves[i]);
+  }
+  board->setState(newState); 
 }
 
 void AnalysisViewer::addItem(QListViewItem *parent,
@@ -92,17 +135,17 @@ void AnalysisViewer::addItem(QListViewItem *parent,
 
   if (!parent)
   {
-    item = new QListViewItem(moveTree,
-			     "! " +
-			     Util::moveToString(record->bestMove.getMove()),
-			     QString("%1").arg(record->bestMove.getLogProb()));
+    item = new MoveTreeItem(moveTree,
+			    record->bestMove.getMove(),
+			    record->bestMove.getLogProb(),
+			    true);
   }
   else
   {
-    item = new QListViewItem(parent,
-			     "! " +
-			     Util::moveToString(record->bestMove.getMove()),
-			     QString("%1").arg(record->bestMove.getLogProb()));
+    item = new MoveTreeItem(parent,
+			    record->bestMove.getMove(),
+			    record->bestMove.getLogProb(),
+			    true);
   }
 
   if (record->bestMove.record)
@@ -115,13 +158,15 @@ void AnalysisViewer::addItem(QListViewItem *parent,
        it != record->moves.end(); it++)
     {
       if (parent)
-	item = new QListViewItem(parent,
-				 Util::moveToString(it->getMove()),
-				 QString("%1").arg(it->getLogProb()));
+	item = new MoveTreeItem(parent,
+				record->bestMove.getMove(),
+				record->bestMove.getLogProb(),
+				false);
       else
-	item = new QListViewItem(moveTree,
-				 Util::moveToString(it->getMove()),
-				 QString("%1").arg(it->getLogProb()));
+	item = new MoveTreeItem(moveTree,
+				record->bestMove.getMove(),
+				record->bestMove.getLogProb(),
+				false);
       addItem(item, it->record);
     }
 }
