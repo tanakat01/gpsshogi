@@ -40,6 +40,7 @@ public slots:
   void toInitialState();
   void analyze();
   void checkmateSearch();
+  void altCheckmateSearch();
   void checkmateSimulation();
   void ntesukiSearch();
   void quiescenceSearch();

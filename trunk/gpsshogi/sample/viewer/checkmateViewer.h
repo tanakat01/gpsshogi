@@ -14,7 +14,8 @@ class CheckMoveViewer : public MoveTree
 public:
   CheckMoveViewer(QWidget *parent = 0, const char *name = 0);
   ~CheckMoveViewer();
-  bool analyze(const osl::state::SimpleState &state, int node_limit);
+  bool analyze(const osl::state::SimpleState &state, int node_limit,
+	       bool change_turn);
 private:
   void addItem(CheckMoveItem *parent, const osl::CheckHashRecord *record);
   typedef osl::checkmate::DualCheckmateSearcher<osl::state::HashEffectState, osl::checkmate::DominanceTable, osl::checkmate::LibertyEstimator,osl::checkmate::PieceCost> searcher_t;
@@ -26,7 +27,8 @@ class CheckmateViewer : public BoardAndListTabChild
 {
 public:
   CheckmateViewer(QWidget *parent = 0, const char *name = 0);
-  bool analyze(const osl::state::SimpleState &state, int node_limit);
+  bool analyze(const osl::state::SimpleState &state, int node_limit,
+	       bool change_turn=false);
 };
 #endif // _CHECKMATE_VIEWER_H
 // ;;; Local Variables:
