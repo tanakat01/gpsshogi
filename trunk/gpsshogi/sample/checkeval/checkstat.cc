@@ -12,6 +12,7 @@
 #include "osl/checkmate/checkHashRecord.h"
 #include "osl/checkmate/checkMateRecorder.h"
 #include "osl/checkmate/h_estimator/attackStand.h"
+#include "osl/checkmate/h_estimator/functions.h"
 #include "osl/checkmate/libertyEstimator.h"
 #include "osl/checkmate/nullCost.h"
 #include "osl/record/csaString.h"
@@ -215,14 +216,61 @@ void searchFile(const char *filename)
 	AttackStand::disproofWeights.readText(isd);
 	assert(isd);
       }
-      if (heuristicsType == "am")
+      if (heuristicsType == "aml")
+      {
+	search<DominanceTable,Truncate<Inverse<Pow2<Intercept<AttackStand> > > >,NullCost>
+	  (filename);
+      }
+      else if (heuristicsType == "am")
       {
 	search<DominanceTable,Truncate<Inverse<Intercept<AttackStand> > >,NullCost>
+	  (filename);
+      }
+      else if (heuristicsType == "al")
+      {
+	search<DominanceTable,Truncate<Pow2<Intercept<AttackStand> > >,NullCost>
 	  (filename);
       }
       else
       {
 	search<DominanceTable,Truncate<Intercept<AttackStand> >,NullCost>
+	  (filename);
+      }
+    }
+    else if (heuristicsType[0] == 'A')
+    {
+      if (proofWeightsFilename)
+      {
+	std::ifstream isp(proofWeightsFilename);
+	isp >> Intercept<AttackStandFirstPieceImportance>::proof;
+	AttackStandFirstPieceImportance::proofWeights.readText(isp);
+	assert(isp);
+      }
+      if (disproofWeightsFilename)
+      {
+	std::ifstream isd(disproofWeightsFilename);
+	isd >> Intercept<AttackStandFirstPieceImportance>::disproof;
+	AttackStandFirstPieceImportance::disproofWeights.readText(isd);
+	assert(isd);
+      }
+      if (heuristicsType == "Aml")
+      {
+	search<DominanceTable,Truncate<Inverse<Pow2<Intercept<AttackStandFirstPieceImportance> > > >,NullCost>
+	  (filename);
+      }
+      else if (heuristicsType == "Am")
+      {
+	search<DominanceTable,Truncate<Inverse<Intercept<AttackStandFirstPieceImportance> > >,NullCost>
+	  (filename);
+      }
+      else if (heuristicsType == "Al")
+      {
+	search<DominanceTable,Truncate<Pow2<Intercept<AttackStandFirstPieceImportance> > >,NullCost>
+	  (filename);
+      }
+      else
+      {
+	search<DominanceTable,Truncate<Intercept<AttackStandFirstPieceImportance> >,NullCost>
 	  (filename);
       }
     }
