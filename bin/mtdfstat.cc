@@ -55,7 +55,7 @@ int tableSize=5000000;
 int logMargin=0;
 int dotLimit=0;
 size_t goForward=0;
-int hashLimit=-6;
+int hashLimit=-5;
 int numCorrect=0, numTotal=0;
 int idInitialLimit = 600, idStep=200;
 int maximumNumberOfSearchNodes = 1600000;
