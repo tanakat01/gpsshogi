@@ -23,6 +23,7 @@ SRCS = count.cc showDifferences.cc learn.cc quantize.cc
 PROGRAMS = $(SRCS:.cc=)
 
 all: $(PROGRAMS)
+$(PROGRAMS): $(OSL_LIB_DIR)/libosl.a
 
 CC = $(CXX)
 
@@ -36,17 +37,24 @@ learn: learn.o
 
 count200000-20.txt:
 	time ./count -m 20 -N 200000 -o $@
-weights10000-20.txt:
-	time ./learn -m 20 -N 10000 -a count200000-20.txt -o $@
-weights10000W-20.txt:
-	time ./learn -W -m 20 -N 10000 -a count200000-20.txt -o $@
-weights80000W-20.txt:
-	time ./learn -W -m 20 -N 80000 -a count200000-20.txt -o $@
+# weights10000-20.txt:
+# 	time ./learn -m 20 -N 10000 -a count200000-20.txt -o $@
+# weights10000W-20.txt:
+# 	time ./learn -W -m 20 -N 10000 -a count200000-20.txt -o $@
+# weights80000W-20.txt:
+# 	time ./learn -W -m 20 -N 80000 -a count200000-20.txt -o $@
 
 weights200000I-20.txt:
 	time ./learn -I -m 20 -N 200000 -a count200000-20.txt -o $@
 
 weights%.dat: weights%.txt
 	./quantize -w $< -o $@
+
+count235000-50-150.txt:
+	time ./count -m 20 -M 150 -o $@
+weights235000I-50-150.txt:
+	time ./learn -I -m 50 -M 150 -N 235000 -a count235000-50-150.txt -o $@
+weights235000W-50-150.txt:
+	time ./learn -W -m 50 -M 150 -N 235000 -a count235000-50-150.txt -o $@
 
 -include $(patsubst %.cc,.deps/%.d,$(SRCS))
