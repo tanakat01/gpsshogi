@@ -18,9 +18,10 @@ void usage(const char *prog)
 {
   using namespace std;
   cerr << "Usage: " << prog << " [-N#games] "
-       << " [-m min] [-M max] [-S skip-first-n-matches] "
-       << " [-w weights.dat] \n"
+       << " [-m min] [-M max] [-D] [-S skip-first-n-matches] "
+       << " [-w weights.dat] "
        << " -q annotation-file-name\n"
+       << " -D differential output"
        << endl;
   exit(1);
 }
@@ -30,7 +31,7 @@ using namespace osl::ppair;
 
 int progressMin = 0;
 int progressMax = 10000;
-
+bool differentialMode = false;
 typedef NumEffectState state_t;
 
 stat::TwoDimensionalStatistics stat_ev, stat_pair;
@@ -46,6 +47,8 @@ void processRecord(const std::vector<Move>& moves,
   for (size_t i=0; i<moves.size(); ++i)
   {
     const Player turn = state.getTurn();
+    const int prevPieceVal = ev.getVal();
+    const int prevPairVal = pair_ev.getRawVal();
     ApplyMoveOfTurn::doMove(ev, state, moves[i]);
     ApplyMoveOfTurn::doMove(pair_ev, state, moves[i]);
     captureVal += annotations.getAnnotation(i);
@@ -61,11 +64,24 @@ void processRecord(const std::vector<Move>& moves,
       break;
     if (annotations.isTerminal(i))
       break;
-    stat_ev.addInstance(ev.getVal(), captureVal);
-    stat_pair.addInstance(pair_ev.getRawVal(), captureVal);
-    
-    std::cout << i << " " << progress.getVal() << " " << captureVal << " "
-	      << ev.getVal() << " " << pair_ev.getRawVal() << "\n";
+    if (differentialMode)
+    {
+      const int ref = annotations.getAnnotation(i);
+      const int piece = ev.getVal() - prevPieceVal;
+      const int pair  = pair_ev.getRawVal() - prevPairVal;
+      std::cout << i << " " << progress.getVal() << " "
+		<< ref << " "
+		<< piece << " " << pair << "\n";
+      stat_ev.addInstance(piece, ref);
+      stat_pair.addInstance(pair, ref);
+    }
+    else
+    {
+      std::cout << i << " " << progress.getVal() << " " << captureVal << " "
+		<< ev.getVal() << " " << pair_ev.getRawVal() << "\n";
+      stat_ev.addInstance(ev.getVal(), captureVal);
+      stat_pair.addInstance(pair_ev.getRawVal(), captureVal);
+    }
   next:
     ApplyMoveOfTurn::doMove(progress, state, moves[i]);
     state.doMove(moves[i]);
@@ -87,10 +103,12 @@ int main(int argc, char **argv)
   size_t maxGames = 0;
   size_t skipFirstNMatches = 0;
   const char *annotationFileName = 0;
-  while ((c = getopt(argc, argv, "N:m:M:q:S:w:vh")) != EOF)
+  while ((c = getopt(argc, argv, "DN:m:M:q:S:w:vh")) != EOF)
   {
     switch(c)
     {
+    case 'D':   differentialMode = true;
+      break;
     case 'N':   maxGames = atoi(optarg);
       break;
     case 'm':   progressMin = atoi(optarg);
