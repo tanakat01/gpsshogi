@@ -35,8 +35,7 @@ void convertToOpening(const char *db_name, const char *opening_name)
     std::ostringstream oss_val(std::ostringstream::out);
     osl::record::writeInt(oss_val, n_states);
     const std::string& val_string = oss_val.str();
-    record.dptr = malloc(sizeof(char) * val_string.length());
-    memcpy(record.dptr, val_string.data(), val_string.length());
+    record.dptr = (void *)val_string.data();
     record.dsize = val_string.length();
     if (dbm_store(tmp_db, key, record, DBM_REPLACE) != 0)
       throw std::runtime_error("Failed to Write status");
@@ -66,8 +65,7 @@ void convertToOpening(const char *db_name, const char *opening_name)
   for (unsigned int i = 0; i < boards.size(); i++)
   {
     datum key;
-    key.dptr = malloc(sizeof(char) * boards[i].length());
-    memcpy(key.dptr, boards[i].data(), boards[i].length());
+    key.dptr = (void *)boards[i].data();
     key.dsize = boards[i].length();
     datum val = dbm_fetch(db, key);
     assert(val.dptr != NULL);
@@ -92,8 +90,7 @@ void convertToOpening(const char *db_name, const char *opening_name)
   for (unsigned int i = 0; i < boards.size(); i++)
   {
     datum key;
-    key.dptr = malloc(sizeof(char) * boards[i].length());
-    memcpy(key.dptr, boards[i].data(), boards[i].length());
+    key.dptr = (void *)boards[i].data();
     key.dsize = boards[i].length();
     datum val = dbm_fetch(db, key);
 
@@ -113,8 +110,7 @@ void convertToOpening(const char *db_name, const char *opening_name)
 
       datum key;
       const std::string& key_string = oss.str();
-      key.dptr = malloc(sizeof(char) * key_string.length());
-      memcpy(key.dptr, key_string.data(), key_string.length());
+      key.dptr = (void *)key_string.data();
       key.dsize = key_string.length();
 
       datum val = dbm_fetch(tmp_db, key);
