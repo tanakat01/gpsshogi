@@ -86,11 +86,11 @@ int MoveTreeItem::compare(QListViewItem *i, int col, bool ascending) const
   if (col == 0)
   {
     osl::Move m2 = ((MoveTreeItem *)i)->getMove();
-    if (move.isPass() && m2.isPass())
+    if ((! move.isNormal()) && (! m2.isNormal()))
       return 0;
-    else if (move.isPass())
+    else if (! move.isNormal())
       return -1;
-    else if (m2.isPass())
+    else if (! m2.isNormal())
       return 1;
 
     if (move.to().x() < m2.to().x())

@@ -307,7 +307,7 @@ void SearchMoveTree::showQuiscenceRecord()
   osl::state::HashEffectState newState(initialState);
   for (int i = moves.size() - 1; i >= 0; i--)
   {
-    if (moves[i].isNormal())
+    if (! moves[i].isNormal())
       break;
     osl::ApplyMoveOfTurn::doMove(newState, moves[i]);
   }
