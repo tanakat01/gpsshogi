@@ -1,6 +1,3 @@
-#define USE_COMPOSIT_EVAL
-#define CHECKMATE_DEFAULT_TOTAL_NODE_LIMIT 3000000
-
 #include "osl/game_playing/gameState.h"
 #include "osl/game_playing/gnuShogiClient.h"
 #include "osl/game_playing/csaClient.h"
@@ -8,7 +5,9 @@
 #include "osl/game_playing/mtdfPlayer.h"
 #include "osl/game_playing/csaLogger.h"
 #include "osl/game_playing/winCountTracer.h"
+#include "osl/game_playing/recordTracer.h"
 #include "osl/record/openingBook.h"
+#include "osl/piecePairEval.h"
 
 #include <iostream>
 #include <fstream>
@@ -20,76 +19,113 @@ using namespace osl;
 using namespace osl::record::opening;
 using namespace osl::game_playing;
 
-/**
-   Global Params
- */
-int limit = 2000;
-bool usedatabase = true;
+void usage(const char *program_name)
+{
+  std::cerr << "usage: " << program_name << " -vc -k [kisen-record]"
+	    << "-c csa mode (default gnushogi compatible mode)\n"
+	    << "-k using kisen record for opening book\n"
+	    << "\n";
+  exit(1);
+}
 
-int searchNodeLimit = 1000000;
+const char *pair_table_filename = OSL_DATADIR "sibling-attack.pair";
 
-#if 0
-// カテゴリ
-#ifndef USE_COMPOSIT_EVAL
-typedef MTDF<EvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,CountRecorder,RealizationProbability> mtdf_t;
-	     SimpleHashTable,CountRecorder,RealizationProbability> Count;
-typedef Count mtdf_t;
-#else /* USE_COMPOSIT_EVAL */
-// カテゴリ + CompositEval
-typedef MTDF<CompositEvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,CountRecorder,RealizationProbability> MtdfPairCount;
-typedef MtdfPairCount mtdf_t;
-#endif /* USE_COMPOSIT_EVAL */
-#endif
-
-#ifdef USE_COMPOSIT_EVAL
-std::string pairTableFilename = OSL_DATADIR "sibling-attack.pair";
-//typedef CompositEvalHashEffectState state_t;
-#else
-//typedef EvalHashEffectState state_t;
-#endif
-
+WinCountBook& makeWinCountBook()
+{
+  static const char *book_filename = OSL_DATADIR "joseki.dat";
+  static WinCountBook book(book_filename);
+  return book;
+}
 
 void play(int argc,char **argv) 
 {
-  /** Set output csa file */
+  const char *program_name = argv[0];
+  bool error_flag = false;
+  extern char *optarg;
+  extern int optind;
+  char c;
 
-  std::string csa_output="gpsshogi.csa";
-  CsaTime csaTime(1500);		// TODO
-  std::string output_filename = "gpsshogi"+csaTime.getStart()+csa_output;
+  // options
+  bool verbose = false;
+  bool csa_mode = false;	// default: gnushogi mode
+  int kisen_id = -1;		// default: don't use
+
+  while ((c = getopt(argc, argv, "ck:vh")) != EOF)
+  {
+    switch(c)
+    {
+    case 'c':	csa_mode = true;
+      break;
+    case 'k':	kisen_id = atoi(optarg);
+      assert(kisen_id >= 0);
+      break;
+    case 'v':	verbose = true;
+      break;
+    default:	error_flag = true;
+    }
+  }
+  if (error_flag)
+    usage(program_name);
+  argc -= optind;
+  argv += optind;
+
+  /** Set output csa file */
+  const std::string csa_output="gpsshogi.csa";
+  const std::string output_filename = "gpsshogi"+CsaTime::curruntTime()+csa_output;
   std::ofstream output(output_filename.c_str());
 
   CsaLogger logger(output);
   SimpleState sstate;		// TODO
   logger.init("sente", "gote", sstate);
-  
-  std::string bookfilename = OSL_DATADIR;
-  bookfilename += "joseki.dat";
-  WinCountBook book(bookfilename.c_str());
 
-  BookPlayer black(new WinCountTracer(book, 100, true), new MtdfPlayer());
-  BookPlayer white(new WinCountTracer(book, 100, true), new MtdfPlayer());
+  OpeningBookTracer *black_book=0, *white_book=0;
 
+  if (kisen_id >= 0)
+  {
+    const char *kisen_filename = OSL_DATADIR "kisen/01.kif";
+    const RecordTracer tracer = 
+      RecordTracer::kisenRecord(kisen_filename, kisen_id, 30, verbose);
+    black_book = new RecordTracer(tracer);
+    white_book = new RecordTracer(tracer);
+  }
+  else
+  {
+    // normal book
+    black_book = new WinCountTracer(makeWinCountBook(), 100, verbose);
+    white_book = new WinCountTracer(makeWinCountBook(), 100, verbose);
+  }
+  BookPlayer black(black_book, new PairMtdfPlayer());
+  BookPlayer white(white_book, new PairMtdfPlayer());
+
+  boost::scoped_ptr<CuiClient> client;
   GameState state;
-  GnuShogiClient client(&black, &white, state, logger, std::cin, std::cout);
+  if (csa_mode)
+  {
+    client.reset(new CsaClient(&black, &white, state, logger, 
+			       std::cin, std::cout));
+  }
+  else
+  {
+    std::cout << "gpsshogi (compatible with GNU Shogi)\n" << std::flush;
+    // signal(SIGTERM, SIG_IGN);
+    client.reset(new GnuShogiClient(&black, &white, state, logger, 
+				    std::cin, std::cout));
+  }
 
-#ifdef USE_COMPOSIT_EVAL
-  Piece_Pair_Eval_Table.loadFromBinaryFile(pairTableFilename.c_str());
-#endif
+  Piece_Pair_Eval_Table.loadFromBinaryFile(pair_table_filename);
   
   /** Ready */
   while (1)
   {
-    client.run();
+    client->run();
+    if (csa_mode)
+      break;
   }
 }
 
 
 int main(int argc, char **argv)
 {
-  std::cout << "gpsshogi (compatible with GNU Shogi)\n" << std::flush;
-  // signal(SIGTERM, SIG_IGN);
 
   try
   {
