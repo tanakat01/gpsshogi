@@ -236,9 +236,13 @@ Board::mouseReleaseEvent(QMouseEvent *e)
       osl::Ptype piece = selectedPiece.ptype();
       if (osl::isBasic(piece) && piece != osl::KING && piece != osl::GOLD
 	  && selectedPiece.position() != osl::Position::STAND()
-	  && ((state.getTurn() == osl::BLACK && 1 <= pos.y() && pos.y() <= 3)
+	  && (((state.getTurn() == osl::BLACK && 1 <= pos.y() && pos.y() <= 3)
 	      || (state.getTurn() == osl::WHITE
-		  && 7 <= pos.y() && pos.y() <= 9)))
+		  && 7 <= pos.y() && pos.y() <= 9))
+	      || ((state.getTurn() == osl::BLACK
+		   && 1 <= selectedPiece.y() && selectedPiece.y() <= 3)
+		  || (state.getTurn() == osl::WHITE
+		      && 7 <= selectedPiece.y() && selectedPiece.y() <= 9))))
       {
 	osl::Move promote_move(selectedPiece.position(), pos,
 			       osl::promote(selectedPiece.ptype()),
