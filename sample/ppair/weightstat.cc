@@ -1,5 +1,5 @@
 // weightstat.cc
-
+// 作りかけの重み評価コード
 #include "osl/kisen.h"
 #include "osl/numEffectState.h"
 #include "osl/piecePairEval.h"

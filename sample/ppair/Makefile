@@ -3,7 +3,7 @@ OSL_HOME = ../..
 -include makefile.local
 include $(OSL_HOME)/makefile.conf
 
-LOADLIBES = -losl -lm 
+LOADLIBES = 
 
 ifdef DEBUG
 CXXOPTFLAGS += -O
@@ -18,7 +18,7 @@ endif
 
 CXXFLAGS += -ffast-math  -DJOSEKIFILE=\"`pwd`/joseki.dat\" $(PROF) $(INCLUDES) $(OTHERFLAGS)
 
-SRCS = count.cc showDifferences.cc learn.cc quantize.cc
+SRCS = count.cc showDifferences.cc learn.cc quantize.cc annotate.cc
 # weightanalyzer.cc 
 PROGRAMS = $(SRCS:.cc=)
 
@@ -57,4 +57,6 @@ weights235000I-50-150.txt:
 weights235000W-50-150.txt:
 	time ./learn -W -m 50 -M 150 -N 235000 -a count235000-50-150.txt -o $@
 
+annotate.dat:
+	time ./annotate  -o $@
 -include $(patsubst %.cc,.deps/%.d,$(SRCS))

@@ -3,7 +3,7 @@
 #ifndef _MOVECACHE_H
 #define _MOVECACHE_H
 
-#include "osl/kisen.h"
+#include "osl/record/kisen.h"
 #include "osl/numEffectState.h"
 #include "osl/effectUtil.h"
 #include "osl/progress.h"
