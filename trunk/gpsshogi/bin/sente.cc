@@ -2,6 +2,7 @@
 #define CHECKMATE_DEFAULT_TOTAL_NODE_LIMIT 3000000
 
 #include "config.h"
+#include "osl/game_playing/winCountTracer.h"
 #include "osl/search/mtdf.h"
 #include "osl/search/mtdf.tcc"
 #include "osl/search/timeControl.h"
@@ -42,6 +43,7 @@
 using namespace osl;
 using namespace osl::record;
 using namespace osl::record::opening;
+using namespace osl::game_playing;
 
 /**
    Global Params
@@ -201,8 +203,7 @@ playWithDatabase (OpeningBookTracer& tracer,
 {
   for(;;)
     {
-      const Move nextMove = tracer.selectMove((issente ? BLACK : WHITE),
-					      true, random_opening);
+      const Move nextMove = tracer.selectMove();
       if (nextMove == Move::PASS())
 	break;
       doMyMove(nextMove, output, state, csaTime);
@@ -296,7 +297,7 @@ play(int argc,char **argv)
   
   showConfig(std::cerr);
   WinCountBook book(OSL_DATADIR "joseki.dat");
-  OpeningBookTracer tracer(book);
+  WinCountTracer tracer(book, true, random_opening);
 
 #ifdef USE_COMPOSIT_EVAL
   Piece_Pair_Eval_Table.loadFromBinaryFile(pairTableFilename);

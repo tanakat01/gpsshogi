@@ -2,9 +2,11 @@
 #define CHECKMATE_DEFAULT_TOTAL_NODE_LIMIT 3000000
 
 #include "osl/game_playing/gameState.h"
-#include "osl/game_playing/gameManager.h"
+#include "osl/game_playing/gnuShogiClient.h"
+#include "osl/game_playing/csaClient.h"
 #include "osl/game_playing/computerPlayer.h"
 #include "osl/game_playing/csaLogger.h"
+#include "osl/game_playing/winCountTracer.h"
 #include "osl/record/openingBook.h"
 
 #ifdef USE_COMPOSIT_EVAL
@@ -85,7 +87,7 @@ void play(int argc,char **argv)
 			       new MtdfPlayer());
 
   GameState state;
-  GnuShogiClient client(&black, &white, state, logger, std::cin);
+  GnuShogiClient client(&black, &white, state, logger, std::cin, std::cout);
 
 #ifdef USE_COMPOSIT_EVAL
   Piece_Pair_Eval_Table.loadFromBinaryFile(pairTableFilename.c_str());
