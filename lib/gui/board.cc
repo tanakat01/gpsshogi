@@ -9,7 +9,8 @@
 
 gpsshogi::gui::Board::Board(osl::state::SimpleState state,
 			    QWidget *parent, const char *name)
-  : QWidget(parent, name), state(state), selectedPiece(osl::Piece::EMPTY())
+  : QWidget(parent, name), state(state), selectedPiece(osl::Piece::EMPTY()),
+    senteView(true)
 {
   setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 }
@@ -23,7 +24,8 @@ Board::sizeHint() const
 const QPixmap gpsshogi::gui::
 Board::pieceToImage(osl::Piece p) const
 {
-  if (p.owner() == osl::BLACK)
+  if ((p.owner() == osl::BLACK && senteView)
+      || (p.owner() == osl::WHITE && !senteView))
   {
     switch (p.ptype())
     {
@@ -117,6 +119,10 @@ Board::paintEvent(QPaintEvent *)
     if (p.isOnBoard())
     {
       osl::Position pos = p.position();
+      if (!senteView)
+      {
+	pos = osl::Position(10 - pos.x(), 10 - pos.y());
+      }
       int x = STAND_SIZE + BOX_SIZE * (9 - pos.x()) + 10; // magic number to center pieces
       int y = BOX_SIZE * (pos.y() - 1) + 10;
 
@@ -128,10 +134,11 @@ Board::paintEvent(QPaintEvent *)
   {
     int y = BOX_SIZE * 2 + i * BOX_SIZE;
     osl::Ptype pt = osl::PieceStand::order[i];
-    int count = state.countPiecesOnStand(osl::BLACK, pt);
+    osl::Player player = senteView ? osl::BLACK : osl::WHITE;
+    int count = state.countPiecesOnStand(player, pt);
     if (count != 0)
     {
-      osl::Piece p(osl::BLACK, pt, 0, osl::Position::STAND());
+      osl::Piece p(player, pt, 0, osl::Position::STAND());
       painter.drawPixmap(BLACK_STAND_X + 10, y + 10, pieceToImage(p));
       if (count != 1)
 	painter.drawText(BLACK_STAND_X + 20, y + 30, QString(" %1").arg(count));
@@ -143,10 +150,11 @@ Board::paintEvent(QPaintEvent *)
     int x = 0;
     int y = BOX_SIZE * 9 - i * BOX_SIZE;
     osl::Ptype pt = osl::PieceStand::order[i];
-    int count = state.countPiecesOnStand(osl::WHITE, pt);
+    osl::Player player = senteView ? osl::WHITE : osl::BLACK;
+    int count = state.countPiecesOnStand(player, pt);
     if (count != 0)
     {
-      osl::Piece p(osl::WHITE, pt, 0, osl::Position::STAND());
+      osl::Piece p(player, pt, 0, osl::Position::STAND());
       painter.drawPixmap(x + 10, y + 10, pieceToImage(p));
       if (count != 1)
 	painter.drawText(x + 20, y + 30, QString(" %1").arg(count));
@@ -171,6 +179,11 @@ Board::getPosition(int x, int y)
   {
     int board_x = 9 - (x - STAND_SIZE) / BOX_SIZE;
     int board_y = y / BOX_SIZE + 1;
+    if (!senteView)
+    {
+      board_x = 10 - board_x;
+      board_y = 10 - board_y;
+    }
     return osl::Position(board_x, board_y);
   }
   else
@@ -289,3 +302,9 @@ Board::setState(osl::state::SimpleState sstate)
   }
 }
 
+void gpsshogi::gui::
+Board::toggleOrientation()
+{
+  senteView = !senteView;
+  repaint();
+}
