@@ -83,6 +83,12 @@ struct NormalEndOfGame
 };
 
 #ifdef USE_COMPOSIT_EVAL
+typedef CompositEvalHashEffectState::HashType HashType;
+#else
+typedef EvalHashEffectState::HashType HashType;
+#endif
+
+#ifdef USE_COMPOSIT_EVAL
 inline void showState( CompositEvalHashEffectState& state ){
 #else
 inline void showState( EvalHashEffectState& state ){
@@ -91,6 +97,29 @@ inline void showState( EvalHashEffectState& state ){
   std::cerr << "evaluated value = " << state.getVal() << std::endl;
 }
 
+typedef  __gnu_cxx::hash_map< HashKey ,int,__gnu_cxx::hash<HashKey> > st_type;
+st_type stateTable; 
+#ifdef USE_COMPOSIT_EVAL
+inline int checkOccurence( CompositEvalHashEffectState& state ){
+#else
+inline int checkOccurence( EvalHashEffectState& state ){
+#endif
+  HashType key = state.getHash();
+  st_type::iterator cit = stateTable.find( key );
+  if( cit == stateTable.end() ){
+    stateTable[ key ] = 1;
+    std::cerr << key << "\t" << 1;
+    return 1;
+  }
+  else{
+    int val = stateTable[ key ];
+    val++;
+    stateTable[ key ] = val;
+    std::cerr << key << "\t" << val;
+    return val;
+  }
+}
+ 
 #ifdef USE_COMPOSIT_EVAL
 inline Move getOpMove( std::ostream& output , CompositEvalHashEffectState& state , CsaTime& csaTime ){
 #else
@@ -101,11 +130,19 @@ inline Move getOpMove( std::ostream& output , EvalHashEffectState& state , CsaTi
   long opThinkTime = csaTime.makeOpMove();
   output << line 
 	 << "\nT" << opThinkTime << std::endl;
+  std::cerr << line 
+	    << "\nOp used:\t" << opThinkTime << std::endl;
   if( line == "%TORYO" ){
     std::cerr << "勝ちました" << std::endl;
     throw NormalEndOfGame();
   }
   Move opMove=csaStrToMove(line,state);
+  if( checkOccurence( state ) == 3 ){
+    std::cout << "%SENNICHITE" << std::endl;
+    output << "%SENNICHITE" << std::endl;
+    std::cerr << "千日手" << std::endl;
+    throw NormalEndOfGame();
+  }
   if (! state.isValidMove(opMove, true)){
     std::cerr << "相手の違法手 " << std::endl;
     throw NormalEndOfGame();
@@ -129,6 +166,8 @@ inline void doMyMove( Move bestMove , std::ostream& output , EvalHashEffectState
   state.doMove(bestMove);
   long myThinkTime = csaTime.makeMyMove();
   output << "T" << myThinkTime << std::endl;
+  std::cerr << "Used:\t" << myThinkTime << std::endl;
+  std::cerr << "Time Left:\t" << csaTime.getMyLeft() << std::endl;
 }
 
 void play(int argc,char **argv) {
@@ -262,10 +301,24 @@ void play(int argc,char **argv) {
   /** Out of openning book */
   std::cerr << "No more openbook database" << std::endl;
 
+  HashType myLastMoveStateHash;
+  bool myLastMoveThreatKing = false;
+
   for(;;){
     showState( state );
     {
+      //sennnichite
       SimpleHashTable table(10000000,50);
+      if( checkOccurence( state ) == 2 ){
+	if( myLastMoveThreatKing ){
+	  /** 王手つきの千日手 */
+	  if( issente ){ table.recordUpperBound( myLastMoveStateHash , limit ,
+						 MoveLogProb(MOVE_INVALID,0) , -21000 ); }
+	  else{ table.recordLowerBound( myLastMoveStateHash , limit ,
+					MoveLogProb(MOVE_INVALID,0), -21000 ); }
+	}
+      }
+
       MtdfCountRecorder recorder;
 #ifdef USE_COMPOSIT_EVAL
       MtdfPairCaptureCheckCount mtdfSearcher(state,recorder,&table);
@@ -283,6 +336,9 @@ void play(int argc,char **argv) {
 	  throw NormalEndOfGame();
 	}
       doMyMove( bestMove , output , state , csaTime );
+      if( issente ){ myLastMoveThreatKing = state.template kingCanBeCaptured<WHITE>(); }
+      else{ myLastMoveThreatKing = state.template kingCanBeCaptured<BLACK>(); }
+      myLastMoveStateHash = state.getHash();
     }// 敵の指手を待つ間にテーブルのdestruct をしておくためのblock
 
     // opponent
