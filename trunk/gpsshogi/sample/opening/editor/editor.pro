@@ -6,12 +6,12 @@ TEMPLATE = app
 CONFIG += qt warn_on debug 
 INCLUDEPATH += . ../../../../osl/include ../../../include
 DEFINES += USE_GPL_POOL_ALLOCATOR
-LIBS += -L../../../../osl/lib/ -losl -lqdbm
+LIBS += -L../../../../osl/lib/ -losl -L../../../lib/gui -lgpsshogigui -lqdbm
 
 # Input
-HEADERS += board.h mainwindow.h movelist.h openingEditor.h util.h ../editor.h moveHist.h
-#INTERFACES += openingbookeditor.ui
-SOURCES += board.cc main.cc mainwindow.cc movelist.cc openingEditor.cc util.cc ../editor.cc moveHist.cc
+HEADERS += mainwindow.h movelist.h openingEditor.h util.h ../editor.h moveHist.h
+#INTERFACES += openingbookeditor.uioar
+SOURCES += main.cc mainwindow.cc movelist.cc openingEditor.cc util.cc ../editor.cc moveHist.cc
 IMAGES = images/fu.png     images/ngin.png    images/rkaku.png  images/rryu.png \
 	images/gin.png    images/nkei.png    images/rkei.png   images/rto.png \
 	images/gyoku.png  images/nkyo.png    images/rkin.png   images/ruma.png \
