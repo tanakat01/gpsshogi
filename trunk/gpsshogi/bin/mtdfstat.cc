@@ -200,7 +200,7 @@ void processFile(const char *filename)
   recorder.setLogMargin(logMargin);
   std::cout << "\n\nloading " << filename;
   CsaFile file(filename);
-  PawnMaskState state = file.getInitialState();
+  SimpleState state = file.getInitialState();
   Record r = file.getRecord();
   std::vector<osl::Move> moves=r.getMoves();
   goForward = std::min(goForward, moves.size());

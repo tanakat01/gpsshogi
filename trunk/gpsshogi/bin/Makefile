@@ -23,7 +23,7 @@ OTHERFLAGS =  -w1 -DNDEBUG #-wp_ipo -prof_use
 endif
 LDFLAGS +=  -L/opt/intel/compiler70/ia32/lib
 else
-OTHERFLAGS = -pipe -Wall -march=$(CPUTYPE)
+OTHERFLAGS = -pipe -Wall $(CPUOPTION)
 ifdef DEBUG
 CXXOPTFLAGS = -O
 OTHERFLAGS += -g -DDEBUG 
