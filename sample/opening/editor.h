@@ -7,16 +7,24 @@
 class State
 {
 public:
-  State(osl::SimpleState state, osl::vector<osl::record::opening::WMove> moves)
-    : sstate(state), next_moves(moves) {}
+  State(osl::SimpleState state,
+	int whiteCount, int blackCount,
+	osl::vector<osl::record::opening::WMove> moves)
+    : whiteWinCount(whiteCount), blackWinCount(blackCount),
+    sstate(state), next_moves(moves) {}
   State() {}
   friend std::ostream& operator<<(std::ostream& os, const State& s);
   friend std::istream& operator>>(std::istream& is, State& s);
+
+  int getWhiteWinCount() const { return whiteWinCount; }
+  int getBlackWinCount() const { return blackWinCount; }
   const osl::SimpleState getState() const { return sstate; }
   osl::vector<osl::record::opening::WMove> getMoves() const {
     return next_moves;
   }
 private:
+  int whiteWinCount;
+  int blackWinCount;
   osl::SimpleState sstate;
   osl::vector<osl::record::opening::WMove> next_moves;
 };
