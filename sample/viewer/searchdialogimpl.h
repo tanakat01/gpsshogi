@@ -30,8 +30,8 @@ private:
   int searchTime;
 
 public:
-  static const int DEFAULT_NODE_DEPTH_LIMIT = 2000;
-  static const int DEFAULT_NODE_INITIAL_DEPTH_LIMIT = 600;
+  static const int DEFAULT_NODE_DEPTH_LIMIT = 1200;
+  static const int DEFAULT_NODE_INITIAL_DEPTH_LIMIT = 400;
   static const int DEFAULT_NODE_DEEPNING_STEP = 200;
   static const int DEFAULT_NODE_LIMIT = 1600000;
 
