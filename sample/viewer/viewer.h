@@ -41,6 +41,7 @@ public slots:
   void checkmateSimulation();
   void ntesukiSearch();
   void piecePairDialog();
+  void moveGenerateDialog();
   void toggleOrientation();
   void saveMovesToCurrent();
   void exportCurrent();
