@@ -16,7 +16,7 @@ OTHERFLAGS += -DNDEBUG
 endif
 endif
 
-CXXFLAGS =   -DJOSEKIFILE=\"`pwd`/joseki.dat\" $(PROF) $(INCLUDES) $(OTHERFLAGS)
+CXXFLAGS += -ffast-math  -DJOSEKIFILE=\"`pwd`/joseki.dat\" $(PROF) $(INCLUDES) $(OTHERFLAGS)
 
 SRCS = count.cc showDifferences.cc learn.cc
 # weightanalyzer.cc 
@@ -36,5 +36,7 @@ learn: learn.o
 
 count200000-20.txt:
 	time ./count -m 20 -N 200000 -o $@
+weights10000-20.txt:
+	time ./learn -l -m 20 -N 10000 -a count200000-20.txt -o $@
 
 -include $(patsubst %.cc,.deps/%.d,$(SRCS))

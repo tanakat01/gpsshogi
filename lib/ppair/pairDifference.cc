@@ -39,7 +39,6 @@ PairDifference::computeDifference(const NumEffectState& state, int progress,
     + activities.cleanUp(removed)
     + 1;
   
-  out.data.reserve(size);
   for (IndexList::const_iterator p=added.begin(); p!=added.end(); ++p)
   {
     out.data.push_back(Element(*p, progress));
@@ -53,6 +52,7 @@ PairDifference::computeDifference(const NumEffectState& state, int progress,
     = PieceEval::computeDiffAfterMove(state.getTurn(), state, m);
   // FIXME: 0番目が PiecePairEvalTable で使われないことに依存
   out.data.push_back(Element(0, pieceVal));
+  assert(out.data.size() == size);
 }
 
 
@@ -79,7 +79,10 @@ PairDifference::diffWithMove(const BitSimpleState& state, Move m,
       if ((! foundFrom) && (target == indexFrom))
       {
 	foundFrom = true;
-	continue; // drop の場合複数の駒がindexFrom にマッチすることがある
+	continue; 
+        // drop の場合複数の駒がindexFrom にマッチすることがあるので
+	// (target == indexFrom) の時で最初にでてきたものだけ
+	// continue する
       }
       added.push_front(PiecePairEvalTable::indexOf(target, indexTo));
       removed.push_front(PiecePairEvalTable::indexOf(target, indexFrom));

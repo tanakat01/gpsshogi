@@ -14,7 +14,7 @@
 class pairDifferenceTest : public CppUnit::TestFixture 
 {
   CPPUNIT_TEST_SUITE(pairDifferenceTest);
-  CPPUNIT_TEST(testLoad);
+  // CPPUNIT_TEST(testLoad);
   CPPUNIT_TEST(testConsistent);
   CPPUNIT_TEST_SUITE_END();
 public:
@@ -35,6 +35,9 @@ void pairDifferenceTest::testLoad()
 
 void pairDifferenceTest::testConsistent()
 {
+  const char *filename = "../nodist/data/sibling.pair";
+  CPPUNIT_ASSERT(piecePairEvalTable.loadFromBinaryFile(filename));
+
   extern bool isShortTest;
   std::ifstream ifs("./kifdat/FILES");
   std::string fileName;
@@ -57,6 +60,11 @@ void pairDifferenceTest::testConsistent()
       eState.doMove(move);
       CPPUNIT_ASSERT(eState.isConsistent(true));
       CPPUNIT_ASSERT_EQUAL(eState.getEval().getRawVal(), nextValue);
+      const size_t diffElements = added.size() + removed.size();
+      if (getCapturePtype(move) == PTYPE_EMPTY)
+	CPPUNIT_ASSERT_EQUAL(80u, diffElements);
+      else
+	CPPUNIT_ASSERT_EQUAL(158u, diffElements);
     }
   }
 }
