@@ -22,12 +22,15 @@ using namespace osl::game_playing;
 
 void usage(const char *program_name)
 {
-  std::cerr << "usage: " << program_name << " -vcsO [-l limit (search depth)] [-t table entry size] [-f initial-csafile] -k [kisen-record]"
+  std::cerr << "usage: " << program_name << " -vcsO [-o outputfile] [-l limit (search depth)] [-n node limit] [-t table entry size] [-T timeleft] [-f initial-csafile] [-k kisen-record]"
+	    << "-b black-name\n"
+	    << "-w white-name\n"
 	    << "-c csa mode (default gnushogi compatible mode)\n"
 	    << "-f csa file of initiaal position\n"
 	    << "-s computer plays sente (default gote)\n"
 	    << "-k using kisen record for opening book\n"
 	    << "-O don't use opening book\n"
+	    << "-o output csa file (default /tmp/gpshsogi.csa)]\n"
 	    << "-v verbose\n"
 	    << "\n";
   exit(1);
@@ -62,11 +65,19 @@ void play(int argc,char **argv)
   int node_limit = 1600000;
   int table_size = 10000000;	// for 6GB
   int table_record_limit = -5;
+  const char *output_filename = "/tmp/gpsshogi.csa";
+  const char *black_name = "sente";
+  const char *white_name = "gote";
+  int time_left = 1500;
 
-  while ((c = getopt(argc, argv, "cf:l:k:Ost:vh")) != EOF)
+  while ((c = getopt(argc, argv, "b:cf:l:n:k:Oo:st:T:w:vh")) != EOF)
   {
     switch(c)
     {
+    case 'b':	black_name = optarg;
+      break;
+    case 'w':	white_name = optarg;
+      break;
     case 'c':	csa_mode = true;
       break;
     case 'f':	initial_csa_file = optarg;
@@ -79,12 +90,22 @@ void play(int argc,char **argv)
       if (limit <= 0)
 	error_flag = true;
       break;
+    case 'n':	node_limit = atoi(optarg);
+      if (node_limit <= 0)
+	error_flag = true;
+      break;
     case 'O':	use_opening_book = false;
+      break;
+    case 'o':	output_filename = optarg;
       break;
     case 's':	sente = true;
       break;
     case 't':	table_size = atoi(optarg);
       if (table_size <= 0)
+	error_flag = true;
+      break;
+    case 'T':	time_left = atoi(optarg);
+      if (time_left <= 0)
 	error_flag = true;
       break;
     case 'v':	verbose = true;
@@ -115,16 +136,18 @@ void play(int argc,char **argv)
   else
   {
     // normal book
-    black_book.reset(new WinCountTracer(makeWinCountBook(), 100, verbose));
-    white_book.reset(new WinCountTracer(makeWinCountBook(), 100, verbose));
+    black_book.reset(new WinCountTracer(makeWinCountBook(), 100, 
+					verbose && sente));
+    white_book.reset(new WinCountTracer(makeWinCountBook(), 100, 
+					verbose && (! sente)));
   }
   std::auto_ptr<PairMtdfPlayer> black_mtdf(new PairMtdfPlayer());
   std::auto_ptr<PairMtdfPlayer> white_mtdf(new PairMtdfPlayer());
-  black_mtdf->setVerbose(verbose);
+  black_mtdf->setVerbose(verbose && sente);
   black_mtdf->setDepthLimit(limit, initial_limit, deepening_step);
   black_mtdf->setNodeLimit(node_limit);
   black_mtdf->setTableLimit(table_size, table_record_limit);
-  white_mtdf->setVerbose(verbose);
+  white_mtdf->setVerbose(verbose && (! sente));
   white_mtdf->setDepthLimit(limit, initial_limit, deepening_step);
   white_mtdf->setNodeLimit(node_limit);
   white_mtdf->setTableLimit(table_size, table_record_limit);
@@ -132,8 +155,12 @@ void play(int argc,char **argv)
   BookPlayer black(black_book.release(), black_mtdf.release());
   BookPlayer white(white_book.release(), white_mtdf.release());
 
-  const char *output_filename = "/tmp/gpsshogi.csa";
   std::ofstream output(output_filename);
+  if (! output)
+  {
+    std::cerr << "cannot write " << output_filename << "\n";
+    return;
+  }
   CsaLogger logger(output);
 
   boost::scoped_ptr<CuiClient> client;
@@ -151,6 +178,7 @@ void play(int argc,char **argv)
   }
   if (initial_csa_file)
     client->load(initial_csa_file, verbose);
+  client->setTimeLeft(time_left, time_left);
 
   if (sente)
   {
@@ -168,7 +196,7 @@ void play(int argc,char **argv)
   /** Ready */
   while (1)
   {
-    client->run("sente", "gote");
+    client->run(black_name, white_name);
     if (csa_mode)
       break;
   }
