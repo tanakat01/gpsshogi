@@ -8,3 +8,4 @@ player1: gps1_400
 player1_command: ~/gpsshogi/bin/gpsshogi -c -l 400
 record_first: 0
 record_last: 9
+record_file: 絶対パスでキセンファイル名を指定
