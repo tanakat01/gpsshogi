@@ -65,9 +65,11 @@ int main(int argc,char **argv){
   issente=config.get_int("issente" , true );
 
   /** Set up state */
+#if 0
   csa_filename=config.get_string("csafilename" , "" );
   CsaFile csa_file(csa_filename);
-  BitSimpleState bsState();
+#endif
+  BitSimpleState bsState( HIRATE );
   NumEffectState neState(bsState);
   HashEffectState hState(neState);
   EvalHashEffectState state(hState);
