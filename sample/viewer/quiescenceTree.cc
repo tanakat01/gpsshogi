@@ -150,7 +150,7 @@ void QuiescenceTree::addItem(QuiescenceItem *parent,
 				(newRecord && newRecord->qrecord.lowerDepth() >= 0) ?
 				QString("%1").arg(newRecord->qrecord.lowerBound()) :
 				"*",
-				(newRecord && qrecord.upperDepth() >= 0) ?
+				(newRecord && newRecord->qrecord.upperDepth() >= 0) ?
 				QString("%1").arg(newRecord->qrecord.upperBound()) :
 				"*",
 				newRecord ? QString("%1").arg(newRecord->qrecord.lowerDepth()) : "*",
@@ -165,7 +165,7 @@ void QuiescenceTree::addItem(QuiescenceItem *parent,
 				(newRecord && newRecord->qrecord.lowerDepth() >= 0) ?
 				QString("%1").arg(newRecord->qrecord.lowerBound()) :
 				"*",
-				(newRecord && qrecord.upperDepth() >= 0) ?
+				(newRecord && newRecord->qrecord.upperDepth() >= 0) ?
 				QString("%1").arg(newRecord->qrecord.upperBound()) :
 				"*",
 				newRecord ? QString("%1").arg(newRecord->qrecord.lowerDepth()) : "*",
