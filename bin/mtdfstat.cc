@@ -29,7 +29,7 @@ using namespace osl;
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-a num-analyze-moves=3] [-C] [-c] [-P] [-f #moves] [-l search-limit=2000] [-L hash-limit=0] [-t table-size=500 (*10000)] "
+  cerr << "Usage: " << prog << " [-a num-analyze-moves=3] [-C] [-c] [-P] [-f #moves] [-l search-limit=2000] [-L hash-limit=-6] [-t table-size=500 (*10000)] "
        << "[-o log-file=mtdfstat.log] [-d log-margin=0] "
        << "[-i iterative-deeepening-initial-limit=600] [-s iterative-deeepening-step=200] "
        << "[-p pairTableFilename=../data/sibling.pair] "
@@ -55,7 +55,7 @@ int tableSize=5000000;
 int logMargin=0;
 int dotLimit=0;
 size_t goForward=0;
-int hashLimit=0;
+int hashLimit=-6;
 int numCorrect=0, numTotal=0;
 int idInitialLimit = 600, idStep=200;
 int maximumNumberOfSearchNodes = 1600000;
