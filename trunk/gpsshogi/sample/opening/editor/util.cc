@@ -1,4 +1,5 @@
 #include "util.h"
+#include <string>
 
 QString
 Util::getKanjiPiece(osl::Ptype p)
