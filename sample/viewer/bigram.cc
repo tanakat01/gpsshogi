@@ -8,6 +8,7 @@
 #include <fstream>
 #include <map>
 #include <iostream>
+#include <boost/scoped_ptr.hpp>
 
 struct FreqEntry
 {
@@ -38,36 +39,28 @@ public:
       x2 = positions[i].m2 / 10;
       y2 = positions[i].m2 % 10;
 
-      // no piece stand for now
-      if (x1 == 0 && y1 == 0)
-	continue;
-#if 0
-      if (x1 == 0 && y1 == 0)
+      if (x1 == 0)
       {
 	osl::Position dest(x2, y2);
 	if (!state.getPieceAt(dest).isEmpty())
 	  continue;
 
-	for (unsigned int i = 0; i < osl::PieceStand::order.capacity(); i++)
+	osl::Ptype pt = osl::PieceStand::order[y1];
+	osl::Player player = state.getTurn();
+	int count = state.countPiecesOnStand(player, pt);
+	if (count > 0)
 	{
-	  osl::Ptype pt = osl::PieceStand::order[i];
-	  osl::Player player = state.getTurn();
-	  int count = state.countPiecesOnStand(player, pt);
-	  if (count > 0)
+	  osl::Move move(osl::Position::STAND(), dest,
+			 pt, osl::PTYPE_EMPTY,
+			 false, state.getTurn());
+	  if (state.isValidMove(move, false))
 	  {
-	    osl::Move move(osl::Position::STAND(), dest,
-			   pt, osl::PTYPE_EMPTY,
-			   false, state.getTurn());
-	    if (state.isValidMove(move, false))
-	    {
-	      moves.push_back(move);
-	      frequencies.push_back(positions[i].frequency);
-	    }
+	    moves.push_back(move);
+	    frequencies.push_back(positions[i].frequency);
 	  }
 	}
 	continue;
       }
-#endif
 
       osl::Position p1(x1, y1);
       osl::Position p2(x2, y2);
@@ -94,7 +87,12 @@ private:
 class BigramMove
 {
 public:
-  BigramMove(const char *filename) {
+  BigramMove(const char *filename) :
+    data(new std::map<int, BigramEntry>) {
+    for (size_t i = 0; i < osl::PieceStand::order.capacity(); i++)
+    {
+      pieceMap[osl::PieceStand::order[i]] = i;
+    }
     std::ifstream is(filename);
     while (true)
     {
@@ -115,7 +113,8 @@ public:
 		osl::stl::vector<int>& frequencies);
 private:
   void add(int p1, int p2, int p3, int p4, int freqency);
-  std::map<int, BigramEntry> data;
+  boost::scoped_ptr<std::map<int, BigramEntry> >data;
+  int pieceMap[osl::PTYPE_MAX];
 };
 
 BigramList::BigramList(const char *filename, QWidget *parent, const char *name)
@@ -158,7 +157,7 @@ int BigramItem::compare(QListViewItem *i, int col, bool ascending) const
 
 void BigramMove::add(int p1, int p2, int p3, int p4, int frequency)
 {
-  data[p1 * 100 + p2].add(p3, p4, frequency);
+  (*data)[p1 * 100 + p2].add(p3, p4, frequency);
 }
 
 void BigramMove::getMoves(const osl::state::SimpleState& state,
@@ -169,7 +168,8 @@ void BigramMove::getMoves(const osl::state::SimpleState& state,
   int x1, y1, x2, y2;
   if (prevMove.from().isPieceStand())
   {
-    x1 = y1 = 0;
+    x1 = 0;
+    y1 = pieceMap[osl::unpromote(prevMove.ptype())];
   }
   else {
     x1 = prevMove.from().x();
@@ -183,7 +183,7 @@ void BigramMove::getMoves(const osl::state::SimpleState& state,
   p1 = x1 * 10 + y1;
   p2 = x2 * 10 + y2;
 
-  data[p1 * 100 + p2].getMoves(state, moves, frequencies);
+  (*data)[p1 * 100 + p2].getMoves(state, moves, frequencies);
 }
 
 void BigramList::update(const osl::state::SimpleState& state,
