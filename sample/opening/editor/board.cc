@@ -103,7 +103,7 @@ void Board::mousePressEvent(QMouseEvent *e)
   if (! pos.isPieceStand())
   {
     osl::Piece piece = state.getPieceAt(pos);
-    if (!piece.isEmpty() && piece.owner() == state.getTurn())
+    if (piece.isPiece() && piece.owner() == state.getTurn())
       selectedPiece = state.getPieceAt(pos);
   }
 }
