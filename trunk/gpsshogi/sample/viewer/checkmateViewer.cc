@@ -139,8 +139,8 @@ bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate,
   assert(record);
   if (win)
   {
-    // FIXME: insert PASS here if change_turn && (!king_in_check)
-    addItem(NULL, record);
+    if (!change_turn && !king_in_check)
+      addItem(NULL, record);
   }
 
   QString message = "Unknown";
