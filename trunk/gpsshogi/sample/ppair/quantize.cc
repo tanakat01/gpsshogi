@@ -3,6 +3,7 @@
 #include "osl/compositEval.h"
 #include "osl/stat/histogram.h"
 #include <boost/scoped_array.hpp>
+#include <iostream>
 #include <cstdlib>
 #include <cstdio>
 #include <unistd.h>
@@ -70,8 +71,7 @@ int main(int argc, char **argv)
   {
     if (! weights[i])
       continue;
-    int result = static_cast<int>(weights[i] / weights[0]
-				  / CompositEval::piecePairBias);
+    int result = static_cast<int>(weights[i] * 4096 * 4);
     if (result < -127)
     {
       ++numOutOfRanges;
