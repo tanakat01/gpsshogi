@@ -19,18 +19,23 @@ LDFLAGS +=  -L/usr/local/lib -Wl,-rpath,/usr/local/lib
 
 CXXFLAGS =   -DJOSEKIFILE=\"`pwd`/joseki.dat\" $(PROF) $(INCLUDES) $(OTHERFLAGS)
 
-SRCS = count.cc showDifferences.cc weightanalyzer.cc 
+SRCS = count.cc showDifferences.cc learn.cc
+# weightanalyzer.cc 
+PROGRAMS = $(SRCS:.cc=)
 
-all: pairanalyzer
+all: $(PROGRAMS)
 
 CC = $(CXX)
 
 clean: 
-	rm -f core *.o $(PROGNAME) nohup.out *~
+	rm -f core *.o $(PROGRAMS) nohup.out *~
 distclean: clean 
 	rm -f *~
 
-count200000.txt:
-	time ./count -N 200000 -o $@
+learn: learn.o
+	$(GXX) -pthread $(CXXFLAGS) $(LDFLAGS) -o $@ $< $(LOADLIBES) -lboost_thread
+
+count200000-20.txt:
+	time ./count -m 20 -N 200000 -o $@
 
 -include $(patsubst %.cc,.deps/%.d,$(SRCS))

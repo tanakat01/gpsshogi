@@ -16,8 +16,6 @@
 #include <cstdio>
 #include <unistd.h>
 
-// todo: count
-
 void usage(const char *prog)
 {
   using namespace std;

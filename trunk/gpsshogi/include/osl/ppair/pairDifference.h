@@ -3,12 +3,15 @@
 #ifndef _PAIRDIFFERENCE_H
 #define _PAIRDIFFERENCE_H
 #include "osl/move.h"
+#include "osl/numEffectState.h"
 namespace osl
 {
   class BitSimpleState;
   namespace ppair
   {
     class IndexList;
+    class Activity;
+    class DiscriminationInstance;
     struct PairDifference
     {
       /**
@@ -17,6 +20,15 @@ namespace osl
        */
       static void diffWithMove(const BitSimpleState& state, Move m,
 			       IndexList& added, IndexList& removed);
+
+     /**
+      * state に m を指した後との局面の差分を取り out に出力する
+      */
+      static void computeDifference(const NumEffectState& state, 
+				    int progress, Move m,
+				    bool supported, const Activity&,
+				    DiscriminationInstance& out);
+
       /** value に差分を足し込む */
       static int applyDifference(int value, 
 				 const IndexList& added, 
