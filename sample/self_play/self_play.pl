@@ -61,14 +61,15 @@ my $pass = $user;
 my $client = new CsaClient($user, $pass);
 my $original_command
     = $player_zero ? $config->{player0_command} : $config->{player1_command};
-sub make_command($$) {
-    my ($sente_string, $id) = @_;
+
+sub make_command($$$) {
+    my ($sente_string, $id, $time_left) = @_;
     my $sente = ($sente_string eq "+");
     my $black = ( $sente ? $user : $opponent);
     my $white = (!$sente ? $user : $opponent);
     my $output = ($player_zero ? "0" : "1")."/$id$sente_string.csa";
     my $cmd = "$original_command -o '$output' -b $black -w $white "
-	. ($sente ? "-s" : "") . " -k $id ";
+	. ($sente ? "-s" : "") . " -k $id -T $timeleft ";
     return $cmd;
 }
 
@@ -87,7 +88,7 @@ sub play ($$) {
 	die "rejected";
     }
 
-    my $command = make_command($sente_string, $id);
+    my $command = make_command($sente_string, $id, $timeleft);
     my $program = new GpsShogi($command);
 
     $client->play($program);
