@@ -3,12 +3,12 @@
 <<<<<<<	senterc
 =======	csafilename
 csa/network_2004-6-30-10:44:13.log	issente
-csafilename	csa/network_2004-7-12-19:44:31.log
+csafilename	csa/network_2004-7-13-1:20:47.log
 issente	0
-limit	300
+limit	1600
 myname	GPS1
 nodelimit	1600000
-opname	x1_yowai_sentegps
+opname	x1_asdzx
 timeleft	1500
 usekanjiprint	true
 x1_yowai_gotegps	>>>>>>>
