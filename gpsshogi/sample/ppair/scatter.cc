@@ -1,0 +1,178 @@
+// scatter.cc
+// ´ýÉè¤òÄ¯¤á¤ÆÉ¾²Á´Ø¿ô¤ÎÉ¾²ÁÃÍ¤ò½ÐÎÏ
+#include "osl/ppair/captureAnnotations.h"
+#include "osl/search/quiescenceSearch.h"
+#include "osl/record/kisen.h"
+#include "osl/stat/twoDimensionalStatistics.h"
+#include "osl/numEffectState.h"
+#include "osl/effectUtil.h"
+#include "osl/piecePairEval.h"
+#include "osl/pieceEval.h"
+#include "osl/progress.h"
+#include <iostream>
+#include <cstdlib>
+#include <cstdio>
+#include <unistd.h>
+
+void usage(const char *prog)
+{
+  using namespace std;
+  cerr << "Usage: " << prog << " [-N#games] "
+       << " [-m min] [-M max] [-D] [-S skip-first-n-matches] "
+       << " [-w weights.dat] "
+       << " -q annotation-file-name\n"
+       << " -D differential output"
+       << endl;
+  exit(1);
+}
+
+using namespace osl;
+using namespace osl::ppair;
+
+int progressMin = 0;
+int progressMax = 10000;
+bool differentialMode = false;
+typedef NumEffectState state_t;
+
+stat::TwoDimensionalStatistics stat_ev, stat_pair;
+
+void processRecord(const std::vector<Move>& moves, 
+		   const CaptureAnnotations& annotations)
+{
+  NumEffectState state((PawnMaskState(HIRATE)));
+  Progress progress(state);
+  PieceEval ev(state);
+  PiecePairEval pair_ev(state);
+  int captureVal = 0;
+  for (size_t i=0; i<moves.size(); ++i)
+  {
+    const Player turn = state.getTurn();
+    const int prevPieceVal = ev.getVal();
+    const int prevPairVal = pair_ev.getRawVal();
+    ApplyMoveOfTurn::doMove(ev, state, moves[i]);
+    ApplyMoveOfTurn::doMove(pair_ev, state, moves[i]);
+    captureVal += annotations.getAnnotation(i);
+    if (EffectUtil::isKingInCheck(alt(turn), state)
+	|| (! state.isValidMove(moves[i]))) 
+    {
+      std::cerr << "e"; // eState;
+      break;
+    }
+    if (progress.getVal() < progressMin)
+      goto next;
+    if (progress.getVal() >= progressMax)
+      break;
+    if (annotations.isTerminal(i))
+      break;
+    if (differentialMode)
+    {
+      const int ref = annotations.getAnnotation(i);
+      const int piece = ev.getVal() - prevPieceVal;
+      const int pair  = pair_ev.getRawVal() - prevPairVal;
+      std::cout << i << " " << progress.getVal() << " "
+		<< ref << " "
+		<< piece << " " << pair << "\n";
+      stat_ev.addInstance(piece, ref);
+      stat_pair.addInstance(pair, ref);
+    }
+    else
+    {
+      std::cout << i << " " << progress.getVal() << " " << captureVal << " "
+		<< ev.getVal() << " " << pair_ev.getRawVal() << "\n";
+      stat_ev.addInstance(ev.getVal(), captureVal);
+      stat_pair.addInstance(pair_ev.getRawVal(), captureVal);
+    }
+  next:
+    ApplyMoveOfTurn::doMove(progress, state, moves[i]);
+    state.doMove(moves[i]);
+  }
+}
+
+int main(int argc, char **argv)
+{
+  nice(20);
+
+  const char *program_name = argv[0];
+  bool error_flag = false;
+  extern char *optarg;
+  extern int optind;
+  char c;
+
+  const char *input_filename = "weights.txt";
+  KisenFile kisenFile("../../data/kisen/01.kif");
+  size_t maxGames = 0;
+  size_t skipFirstNMatches = 0;
+  const char *annotationFileName = 0;
+  while ((c = getopt(argc, argv, "DN:m:M:q:S:w:vh")) != EOF)
+  {
+    switch(c)
+    {
+    case 'D':   differentialMode = true;
+      break;
+    case 'N':   maxGames = atoi(optarg);
+      break;
+    case 'm':   progressMin = atoi(optarg);
+      break;
+    case 'M':   progressMax = atoi(optarg);
+      break;
+    case 'q':   annotationFileName = optarg;
+      break;
+    case 'S':   skipFirstNMatches = atoi(optarg);
+      break;
+    case 'w':   input_filename = optarg;
+      break;
+    default:	error_flag = true;
+    }
+  }
+  argc -= optind;
+  argv += optind;
+  if (error_flag || (! input_filename) || (! annotationFileName))
+    usage(program_name);
+
+  if (! maxGames)
+    maxGames = kisenFile.size();
+  else
+    maxGames += skipFirstNMatches;
+
+  std::ifstream annotationIn(annotationFileName);
+  CaptureAnnotations annotations;
+  const bool success = piecePairEvalTable.loadFromBinaryFile(input_filename);
+  assert(success);
+  if (! success)
+    abort();
+  
+  for (size_t i=0;i<maxGames;i++)
+  {
+    annotations.loadFrom(annotationIn);
+    if (annotationFileName && (! annotationIn))
+      std::cerr << "cannot read " << annotationFileName << "\n";
+
+    if (i < skipFirstNMatches)
+      continue;
+    if (i % 1000 == 0)
+      std::cerr << "\nprocessing " << i << "-" << i+1000 << " th record\n";
+    if ((i % 100) == 0) 
+      std::cerr << '.';
+    
+    const std::vector<Move> moves=kisenFile.getMoves(i);
+
+    processRecord(moves, annotations);
+  }
+  std::cerr << "piece " << sqrt(stat_ev.meanSquaredErrorsAdjustConstant()) 
+	    << "\n";
+  std::cerr << "piece " << stat_ev.correlation()
+	    << "\n";
+  std::cerr << "pair  " << sqrt(stat_pair.meanSquaredErrorsAdjustConstant()) 
+	    << "\n";
+  std::cerr << "pair  " << stat_pair.correlation()
+	    << "\n";
+
+  return 0;
+}
+
+
+/* ------------------------------------------------------------------------- */
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
