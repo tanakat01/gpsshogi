@@ -179,6 +179,8 @@ QString Viewer::getFilenameToSave()
     if (button == QMessageBox::No)
       return QString();
   }
+
+  return s;
 }
 
 void Viewer::saveMovesToCurrent()
@@ -195,4 +197,14 @@ void Viewer::saveMovesToCurrent()
   {
     os << osl::record::csa::show(moves[i]) << std::endl;
   }
+}
+
+void Viewer::exportCurrent()
+{
+  QString s = getFilenameToSave();
+  if (s.isNull())
+    return;
+  TabChild *child = (TabChild *)currentPage();
+  std::ofstream os(s.ascii());
+  os << child->getState();
 }
