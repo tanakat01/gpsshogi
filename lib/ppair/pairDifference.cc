@@ -20,9 +20,20 @@ PairDifference::applyDifference(int value,
   return value;
 }
 
-/**
- * state に m を指した後との局面の差分を取り out に出力する
- */
+void osl::ppair::
+PairDifference::addIf(size_t id, int progress, const Activity& activity, 
+		      DiscriminationInstance& out) 
+{
+  unsigned int i1, i2;
+  PiecePairEvalTable::meltIndex(id, i1, i2);
+  const unsigned int canon = 
+    PiecePairEvalTable::canonicalIndexOf(i1, i2);
+  if (activity.isEnough(canon))
+  {
+    out.data.push_back(Element(canon, progress));
+  }
+}
+
 void osl::ppair::
 PairDifference::computeDifference(const NumEffectState& state, int progress, 
 				  Move m, 
@@ -35,26 +46,21 @@ PairDifference::computeDifference(const NumEffectState& state, int progress,
   
   IndexList added, removed;
   PairDifference::diffWithMove(state, m, added, removed);
-  const size_t size = activities.cleanUp(added) 
-    + activities.cleanUp(removed)
-    + 1;
   
   for (IndexList::const_iterator p=added.begin(); p!=added.end(); ++p)
   {
-    out.data.push_back(Element(*p, progress));
+    addIf(*p, progress, activities, out);
   }
   for (IndexList::const_iterator p=removed.begin(); p!=removed.end(); ++p)
   {
-    out.data.push_back(Element(*p, -progress));
+    addIf(*p, -progress, activities, out);
   }
 
   const int pieceVal 
     = PieceEval::computeDiffAfterMove(state.getTurn(), state, m);
   // FIXME: 0番目が PiecePairEvalTable で使われないことに依存
   out.data.push_back(Element(0, pieceVal));
-  assert(out.data.size() == size);
 }
-
 
 void osl::ppair::
 PairDifference::diffWithMove(const BitSimpleState& state, Move m,

@@ -28,7 +28,7 @@ using namespace osl;
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-a num-analyze-moves=3] [-C] [-c] [-P num] [-f #moves] [-l search-limit=1400] [-L hash-limit=1] [-t table-size=300 (*10000)] "
+  cerr << "Usage: " << prog << " [-a num-analyze-moves=3] [-C] [-c] [-P] [-f #moves] [-l search-limit=1400] [-L hash-limit=1] [-t table-size=300 (*10000)] "
        << "[-o log-file=mtdfstat.log] [-d log-margin=0] [-i iterative-deeepening-initial-limit=600] [-s iterative-deeepening-step=200] csa-filenames "
        << "[-p pairTableFilename=../data/sibling.pair] "
        << "[-n maximum-number-of-search-nodes] "
@@ -37,7 +37,7 @@ void usage(const char *prog)
        << "-c play continuously by self-play\n"
        << "-P use PiecePairEvalTable instead of PieceEval\n"
        << endl;
-  cerr << "e.g. ./mtdfstat -P 8 -C -i 600 -s 200  -d 600 -a 3 -l 1600 -t 300 -L 1 -n 200000 ../data/www/tanase/2.csa\n";
+  cerr << "e.g. ./mtdfstat -P -C -i 600 -s 200  -d 600 -a 3 -l 1600 -t 300 -L 1 -n 200000 ../data/www/tanase/2.csa\n";
   exit(1);
 }
 
@@ -90,7 +90,7 @@ int main(int argc, char **argv)
   extern int optind;
     
   char c;
-  while ((c = getopt(argc, argv, "a:cCP:f:d:i:n:s:l:L:t:p:o:vh")) != EOF)
+  while ((c = getopt(argc, argv, "a:cCPf:d:i:n:s:l:L:t:p:o:vh")) != EOF)
   {
     switch(c)
     {
@@ -121,7 +121,6 @@ int main(int argc, char **argv)
     case 'o':	logFileName = optarg;
       break;
     case 'P':	usePiecePair = true;
-      osl::CompositEval::pieceBias = atoi(optarg);
       break;
     default:	error_flag = true;
     }

@@ -18,7 +18,7 @@ endif
 
 CXXFLAGS += -ffast-math  -DJOSEKIFILE=\"`pwd`/joseki.dat\" $(PROF) $(INCLUDES) $(OTHERFLAGS)
 
-SRCS = count.cc showDifferences.cc learn.cc
+SRCS = count.cc showDifferences.cc learn.cc quantize.cc
 # weightanalyzer.cc 
 PROGRAMS = $(SRCS:.cc=)
 
@@ -45,5 +45,8 @@ weights80000W-20.txt:
 
 weights200000I-20.txt:
 	time ./learn -I -m 20 -N 200000 -a count200000-20.txt -o $@
+
+weights%.dat: weights%.txt
+	./quantize -w $< -o $@
 
 -include $(patsubst %.cc,.deps/%.d,$(SRCS))
