@@ -40,6 +40,7 @@ public slots:
   void ntesukiSearch();
   void toggleOrientation();
   void saveMovesToCurrent();
+  void exportCurrent();
 private:
   QString getFilenameToSave();
 
