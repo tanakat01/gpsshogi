@@ -25,7 +25,7 @@ using namespace osl::game_playing;
 
 void usage(const char *program_name)
 {
-  std::cerr << "usage: " << program_name << " -avcsO [-o outputfile] [-l limit (search depth)] [-n node limit] [-t table entry size] [-T timeleft] [-f initial-csafile] [-k kisen-record]"
+  std::cerr << "usage: " << program_name << " -avcsO [-e eval(pair,composit)] [-o outputfile] [-l limit (search depth)] [-n node limit] [-t table entry size] [-T timeleft] [-f initial-csafile] [-k kisen-record]"
 	    << "-a use alpha beta instead of mtdf\n"
 	    << "-b black-name\n"
 	    << "-w white-name\n"
@@ -62,10 +62,18 @@ boost::shared_ptr<std::ofstream> makeOutput(bool ignore_id,
   boost::shared_ptr<std::ofstream> result(new std::ofstream(filename.c_str()));
   return result;
 }
-SearchPlayer *makePlayer(bool use_alpha_beta)
+SearchPlayer *makePlayer(const char *eval_type, bool use_alpha_beta)
 {
   if (use_alpha_beta)
+  {
+    if (std::string("pair") != eval_type)
+      std::cerr << "unsupported eval type " << eval_type << "\n";
     return new PairAlphaBetaPlayer();
+  }
+  if (std::string("composit") != eval_type)
+    return new CompositMtdfPlayer();
+  if (std::string("pair") != eval_type)
+    std::cerr << "unsupported eval type " << eval_type << "\n";
   return new PairMtdfPlayer();
 }
 
@@ -93,15 +101,18 @@ void play(int argc,char **argv)
   const char *output_filename = "/tmp/gpsshogi.csa";
   const char *black_name = "sente";
   const char *white_name = "gote";
+  const char *eval_type = "pair";
   int time_left = 1500;
 
-  while ((c = getopt(argc, argv, "ab:cf:l:n:k:Oo:st:T:w:vh")) != EOF)
+  while ((c = getopt(argc, argv, "ab:ce:f:l:n:k:Oo:st:T:w:vh")) != EOF)
   {
     switch(c)
     {
     case 'a':	use_alpha_beta = true;
       break;
     case 'b':	black_name = optarg;
+      break;
+    case 'e':	eval_type = optarg;
       break;
     case 'w':	white_name = optarg;
       break;
@@ -168,8 +179,8 @@ void play(int argc,char **argv)
     white_book.reset(new WeightTracer(makeWeightedBook(),
 				      verbose && (! sente)));
   }
-  std::auto_ptr<SearchPlayer> black_search(makePlayer(use_alpha_beta));
-  std::auto_ptr<SearchPlayer> white_search(makePlayer(use_alpha_beta));
+  std::auto_ptr<SearchPlayer> black_search(makePlayer(eval_type, use_alpha_beta));
+  std::auto_ptr<SearchPlayer> white_search(makePlayer(eval_type, use_alpha_beta));
 
   black_search->setVerbose(verbose && sente);
   black_search->setDepthLimit(limit, initial_limit, deepening_step);
