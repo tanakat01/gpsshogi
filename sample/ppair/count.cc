@@ -15,6 +15,7 @@
 #include "osl/effectUtil.h"
 #include "osl/piecePairEval.h"
 #include "osl/progress.h"
+#include "osl/applyMove.h"
 #include <iostream>
 #include <cstdlib>
 #include <cstdio>
@@ -141,7 +142,7 @@ void processRecord(state_t& state, const osl::vector<Move>& moves,
 
     processState(state, moves[j]);
   next:
-    state.doMove(moves[j]);
+    ApplyMoveOfTurn::doMove(state, moves[j]);
   }
 }
 

@@ -9,6 +9,7 @@
 #include "osl/piecePairEval.h"
 #include "osl/pieceEval.h"
 #include "osl/progress.h"
+#include "osl/applyMove.h"
 #include <iostream>
 #include <cmath>
 #include <cstdlib>
@@ -85,7 +86,7 @@ void processRecord(const osl::vector<Move>& moves,
     }
   next:
     ApplyMoveOfTurn::doMove(progress, state, moves[i]);
-    state.doMove(moves[i]);
+    ApplyMoveOfTurn::doMove(state, moves[i]);
   }
 }
 

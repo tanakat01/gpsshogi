@@ -18,6 +18,7 @@
 #include "osl/moveVector.h"
 #include "osl/pieceEval.h"
 #include "osl/progress.h"
+#include "osl/doUndoMoveLock.h"
 #include <boost/scoped_ptr.hpp>
 #include <map>
 #include <iostream>
@@ -113,7 +114,7 @@ processRecord(const osl::vector<Move>& moves,
     ++numTotal;
   next:
     ApplyMoveOfTurn::doMove(progress, state, moves[i]);
-    state.doMove(moves[i]);
+    ApplyMoveOfTurn::doMove(state, moves[i]);
   }
 }
 
@@ -266,7 +267,7 @@ void OrderTest::processRecord(const osl::vector<Move>& moves,
     
   next:
     ApplyMoveOfTurn::doMove(progress, state, moves[i]);
-    state.doMove(moves[i]);
+    ApplyMoveOfTurn::doMove(state, moves[i]);
   }
 }
 
