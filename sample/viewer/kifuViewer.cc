@@ -33,7 +33,11 @@ void KifuViewer::forward()
   if (index >= (int) list->numMoves() - 1)
     return;
 
-  moves.clear();
+  if (moves.size() > 0)
+  {
+    updateStateToIndex(index);
+  }
+
   osl::Move move = list->getMove(++index);
 
   if (!move.isPass())
@@ -42,17 +46,27 @@ void KifuViewer::forward()
     list->ensureCurrentVisible();
     board->move(move);
   }
+  moves.clear(); // beware of the order.  boardMoved is called from
+		 // above board->move.
 }
 
 void KifuViewer::backward()
 {
   if (index < 0)
-    return;
+  {
+    if (moves.size() > 0)
+    {
+      updateStateToIndex(index);
+      moves.clear();
+    }
 
-  moves.clear();
+    return;
+  }
+
   updateStateToIndex(--index);
   list->setSelected(index, true);
   list->ensureCurrentVisible();
+  moves.clear();
 }
 
 void KifuViewer::updateStateToIndex(int n)
@@ -124,4 +138,11 @@ osl::state::SimpleState KifuViewer::getStateAndMovesToCurrent(osl::stl::vector<o
     m.push_back(moves[i]);
   }
   return initialState;
+}
+
+void KifuViewer::toInitialState()
+{
+  moves.clear();
+  index = -1;
+  BoardTabChild::toInitialState();
 }

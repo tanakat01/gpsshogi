@@ -15,6 +15,7 @@ public:
   void backward();
   void open(const std::string &filename);
   void open(const std::string &filename, int index);
+  void toInitialState();
 
   int moveCount() const {
     return index + 1;
