@@ -61,25 +61,30 @@ struct CategoryTable
 
   template <class Head, class Tail>
   void analyzeSubCategoryList(CategoryList<Head,Tail>, const CategoryEnv& env, 
-			  Move cur, Move recorded, int pieceValue)
+			      Move cur, Move recorded, int pieceValue, int alreadyMatch)
   {
-    const std::pair<bool,size_t> r 
-      = CategoryUtil<Head>::getIndexIf(env, cur, pieceValue);
-    if (r.first)
+    if ((! Head::firstMatchOnly)
+	|| (alreadyMatch == 0))
     {
-      stat::Probability& target = 
-	table[Head::getName()]->data[r.second];
-      target.denominator++;
-      if (cur == recorded)
+      const std::pair<bool,size_t> r 
+	= CategoryUtil<Head>::getIndexIf(env, cur, pieceValue);
+      if (r.first)
       {
-	target.numerator++;
-	// return;
+	stat::Probability& target = 
+	  table[Head::getName()]->data[r.second];
+	target.denominator++;
+	if (cur == recorded)
+	{
+	  target.numerator++;
+	  ++alreadyMatch;
+	  // return;
+	}
       }
     }
-    analyzeSubCategoryList(Tail(), env, cur, recorded, pieceValue);
+    analyzeSubCategoryList(Tail(), env, cur, recorded, pieceValue, alreadyMatch);
   }
   void analyzeSubCategoryList(NullCategory, const CategoryEnv& env, 
-			      Move cur, Move recorded, int pieceValue)
+			      Move cur, Move recorded, int pieceValue, int)
   {
   }
   template <class SubCategories>
@@ -95,7 +100,7 @@ struct CategoryTable
     {
       const int diff = PieceEval::
 	computeDiffAfterMoveForRP(*env.state, env.state->getTurn(), moves[i]);
-      analyzeSubCategoryList(SubCategories(), env, moves[i], recorded, diff);
+      analyzeSubCategoryList(SubCategories(), env, moves[i], recorded, diff, 0);
     }
   }
   template <class Head, class Tail>
