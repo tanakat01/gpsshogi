@@ -2,6 +2,7 @@
 #define _PROBLEM_ANALIZER_H
 #include "tabchild.h"
 #include "gpsshogi/gui/board.h"
+#include <boost/scoped_array.hpp>
 
 class AnalysisViewer;
 class QPushButton;
@@ -35,7 +36,14 @@ private slots:
   void showProblem();
   void resetSearchParameters();
   void chooseProblem();
+  void viewResult();
 private:
+  enum problem_result
+  {
+    NOT_TRYED,
+    SUCCESS,
+    FAILURE
+  };
   gpsshogi::gui::Board *board;
   AnalysisViewer *analysisViewer;
   QListView *moveTree;
@@ -47,6 +55,7 @@ private:
   QStringList files;
   int index;
   bool analyzed;
+  boost::scoped_array<problem_result> results;
 };
 
 #endif // _PROBLEM_ANALIZER_H
