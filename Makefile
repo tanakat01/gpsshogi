@@ -1,10 +1,6 @@
-all : lib test
 
-lib :
-	cd lib
-	make
+all : 
+	+cd lib ; make all
+	+cd test ; make all
 
-test :
-	cd test
-	make
 
