@@ -2,6 +2,7 @@
 #include "gpsshogi/gui/util.h"
 #include "gpsshogi/gui/board.h"
 #include "osl/checkmate/analyzer/proofTreeDepth.h"
+#include "osl/apply_move/applyMove.h"
 
 #include <qmessagebox.h>
 #include <qtooltip.h>
@@ -12,16 +13,22 @@ using gpsshogi::gui::Util;
 class CheckMoveItem : public QListViewItem
 {
 public:
-  CheckMoveItem(QListView *parent, QString text, int moves) :
-    QListViewItem(parent, text), numMoves(moves) {
+  CheckMoveItem(QListView *parent, osl::Move move, int moves) :
+    QListViewItem(parent, Util::moveToString(move)),
+    move(move), numMoves(moves) {
   }
-  CheckMoveItem(QListViewItem *parent, QString text, int moves) :
-    QListViewItem(parent, text), numMoves(moves) {
+  CheckMoveItem(QListViewItem *parent, osl::Move move, int moves) :
+    QListViewItem(parent, Util::moveToString(move)),
+    move(move), numMoves(moves) {
+  }
+  osl::Move getMove() const {
+    return move;
   }
   int getNumMoves() const {
     return numMoves;
   }
 private:
+  osl::Move move;
   int numMoves;
 };
 
@@ -79,11 +86,11 @@ void CheckMoveViewer::addItem(CheckMoveItem *parent,
       numMoves = depth_analyzer.depth(record->bestMove->record, false) + 1;
     if (parent)
       item = new CheckMoveItem(parent,
-			       Util::moveToString(record->bestMove->move),
+			       record->bestMove->move,
 			       numMoves);
     else
       item = new CheckMoveItem(this,
-			       Util::moveToString(record->bestMove->move),
+			       record->bestMove->move,
 			       numMoves);
   }
 
@@ -99,7 +106,7 @@ void CheckMoveViewer::addItem(CheckMoveItem *parent,
     if (i->record)
       defenseMoves = depth_analyzer.depth(i->record, true) + 1;
     CheckMoveItem *newItem = new CheckMoveItem(item,
-					       Util::moveToString(i->move),
+					       i->move,
 					       defenseMoves);
     if (i->record)
       addItem(newItem, i->record);
@@ -132,7 +139,7 @@ bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate)
 }
 
 CheckmateViewer::CheckmateViewer(QWidget *parent, const char *name)
-  : TabChild(parent, name)
+  : TabChild(parent, name), numMoves(0)
 {
   board = new gpsshogi::gui::Board(osl::state::SimpleState(osl::HIRATE), this);
   moveViewer = new CheckMoveViewer(this);
@@ -141,12 +148,33 @@ CheckmateViewer::CheckmateViewer(QWidget *parent, const char *name)
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(board);
   mainLayout->addWidget(moveViewer);
+
+  connect(moveViewer, SIGNAL(clicked(QListViewItem *, const QPoint&, int)),
+	  this, SLOT(updateBoard(QListViewItem *)));
 }
 
 bool CheckmateViewer::analyze(const osl::state::SimpleState &state)
 {
+  initialState = state;
   board->setState(state);
   return moveViewer->analyze(state);
+}
+
+void CheckmateViewer::updateBoard(QListViewItem *i)
+{
+  CheckMoveItem *item = (CheckMoveItem *)i;
+  osl::stl::vector<osl::Move> moves;
+  for (; item; item = (CheckMoveItem *)item->parent())
+  {
+    moves.push_back(item->getMove());
+  }
+  osl::state::SimpleState newState(initialState);
+  for (int i = moves.size() - 1; i >= 0; i--)
+  {
+    osl::ApplyMoveOfTurn::doMove(newState, moves[i]);
+  }
+  numMoves = moves.size();
+  board->setState(newState); 
 }
 
 const osl::state::SimpleState& CheckmateViewer::getState() const
