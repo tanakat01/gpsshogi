@@ -89,6 +89,37 @@ void OpeningEditor::forward()
   hist->forward();
 }
 
+void OpeningEditor::addMove()
+{
+  if (hist->count() == 0)
+    return;
+
+  osl::Move move = ((MoveHistItem *)hist->item(hist->count() - 1))->getMove();
+  hist->back();
+
+  osl::vector<osl::record::opening::WMove> moves;
+  try
+  {
+    State state = editor->getState(sstate);
+    moves = state.getMoves();
+    for (unsigned int i = 0; i < moves.size(); i++)
+    {
+      // already exists
+      if (moves[i].getMove() == move)
+	return;
+    }
+  } catch (KeyNotFoundException e)
+  {
+  }
+
+  osl::record::opening::WMove wm(move, 0, 0);
+  moves.push_back(wm);
+
+  State newState(sstate, moves);
+  editor->setState(newState);
+  updateState();
+}
+
 void OpeningEditor::deleteMove()
 {
   assert(list->selectionMode() == QListView::Single);
@@ -133,7 +164,6 @@ void OpeningEditor::updateWeight(MoveItem *item)
     else
       newMoves.push_back(moves[i]);
   }
-  list->update(newMoves);
   State newState(sstate, newMoves);
   editor->setState(newState);
   updateState();

@@ -16,6 +16,7 @@ public:
   explicit OpeningEditor(QWidget *parent = 0, const char *name = 0);
   ~OpeningEditor();
 public slots:
+  void addMove();
   void deleteMove();
 private slots:
   void move(osl::Move m);
