@@ -19,7 +19,6 @@
 #  include "osl/fullWidth.tcc"
 #  include "osl/eval.tcc"
 #  include "osl/pieceEval.tcc"
-#  include "osl/piecePairEval.tcc"
 #  include "osl/numSimpleEffect.tcc"
 #endif
 // compositEval はまだ lib で instantiate していないので必要
