@@ -1,4 +1,5 @@
 #!/usr/bin/perl -w
+# 展開する価値からpdp へのmapping
 use strict;
 use POSIX;
 

@@ -12,6 +12,7 @@
 #include <valarray>
 #include <cstdlib>
 #include <cstdio>
+#include <cmath>
 #include <iostream>
 #include <fstream>
 #include <unistd.h>
@@ -165,7 +166,7 @@ void read(const char *x_filename, const char *y_filename)
       target.push_back(log((mode == PROOF) ? proof : disproof));
     }
   }
-  assert(reserve_for_validation*10 < instances.size());
+  // assert(reserve_for_validation*10 < instances.size());
 }
 
 double validate(valarray_t& weights, size_t num_instances, bool verbose)
@@ -260,7 +261,7 @@ struct InstanceMultiplier : public SparseRegressionMultiplier
     printCurrentDate();
     const double correlation 
       = validate(weights, reserve_for_validation, false);
-    if ((!isnan(correlation)) && (best_correlation < correlation))
+    if (/*(! isnan(correlation)) &&*/ (best_correlation < correlation))
     {
       best_correlation = correlation;
       best_iteration = cur_iteration;

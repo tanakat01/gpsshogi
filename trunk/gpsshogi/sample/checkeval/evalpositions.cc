@@ -1,3 +1,6 @@
+/**
+ * テスト実行
+ */
 #include "nearKing24.h"
 #include "kisen_position.h"
 #include "analyze_check_result.h"
@@ -29,6 +32,7 @@ using namespace osl::checkmate;
 using namespace osl::checkeval;
 using record::ICsaRecordStream;
 
+#if 0
 struct ValueMapping
 {
   enum { STEPS = 20};
@@ -57,7 +61,6 @@ struct ValueMapping
     assert(is);
   }
 };
-
 struct NearKing24Estimator
 {
   /** 攻撃側の move に対する proofNumber と disProofNumber を予想する */
@@ -76,7 +79,6 @@ struct NearKing24Estimator
     estimate(attacker, state, move, proofNumber, disProofNumber);
   }
   static CArray<double,NearKing24::MAX_INDEX> weights;
-  static ValueMapping mapping;
   static void estimate(Player attacker, SimpleState& state, Move move, 
 		       unsigned int& proofNumber, unsigned int& disProofNumber)
   {
@@ -99,9 +101,72 @@ struct NearKing24Estimator
     mapping.load(mapping_filename);
   }
 };
-
 CArray<double,NearKing24::MAX_INDEX> NearKing24Estimator::weights;
 ValueMapping NearKing24Estimator::mapping;
+#endif
+struct NearKing24Estimator2
+{
+  /** 攻撃側の move に対する proofNumber と disProofNumber を予想する */
+  static void attackH(Player attacker, SimpleState& state, Move move, 
+		      unsigned int& proofNumber, unsigned int& disProofNumber)
+  {
+    proofNumber = 1;
+    disProofNumber = 1;
+#if 0
+    estimate(attacker, state, move, proofNumber, disProofNumber);
+#endif
+  }
+      
+  /** 防御側の move に対する proofNumber と disProofNumber を予想する */
+  static void defenseH(Player attacker, SimpleState& state, Move move, 
+		       unsigned int& proofNumber, unsigned int& disProofNumber)
+  {
+    proofNumber = 1;
+    disProofNumber = 1;
+#if 1
+    estimate(attacker, state, move, proofNumber, disProofNumber);
+#endif
+  }
+  enum { wlength = NearKing24::MAX_INDEX*NearKing24::MAX_INDEX };
+  typedef CArray<double,wlength> weights_t;
+  static weights_t proof_weights;
+  static weights_t disproof_weights;
+  static void estimate(Player attacker, SimpleState& state, Move move, 
+		       unsigned int& proofNumber, unsigned int& disProofNumber)
+  {
+    DoUndoMoveLock lock(state, move);
+    NearKing24 castle(state, alt(attacker));
+    const NearKing24::instance_t a = castle.make_instance();
+    const NearKing24::instance2_t a2 = castle.make_instance2(a);
+    const double proof_log = NearKing24::dot_product(a2, &proof_weights[0]);
+    const double proof_log_safe = proof_log*3-23;
+    proofNumber = (unsigned int)exp(std::min(10.0, std::max(0.0, proof_log_safe)));
+    const double disproof_log
+      = NearKing24::dot_product(a2, &disproof_weights[0]);
+    const double disproof_log_safe = disproof_log*2.3-16;
+    disProofNumber = (unsigned int)exp(std::min(10.0, std::max(0.0, disproof_log_safe)));
+  }
+
+  static void load(const char *filename, weights_t& w)
+  {
+    std::ifstream is(filename);
+    assert(is);
+    for (int i=0; i<wlength; ++i)
+    {
+      is >> w[i];
+    }
+    assert(is);
+  }
+  static void init(const char *proof_weights_filename, 
+		   const char *disproof_weights_filename)
+  {
+    load(proof_weights_filename, proof_weights);
+    load(disproof_weights_filename, disproof_weights);
+  }
+};
+
+CArray<double,NearKing24Estimator2::wlength> NearKing24Estimator2::proof_weights;
+CArray<double,NearKing24Estimator2::wlength> NearKing24Estimator2::disproof_weights;
 
 /**
  * @file
@@ -121,6 +186,7 @@ std::ostream *output = 0;
 bool verbose = true;
 void process_position(KisenFile&, int record_id, int move_id);
 size_t limit = 400000;
+bool null_mode = false;
 
 int main(int argc, char **argv)
 {
@@ -128,12 +194,12 @@ int main(int argc, char **argv)
   bool error_flag = false;
   const char *kisen_filename = 0;
   const char *output_filename = 0;
-  const char *weights = 0, *mapping = 0;
+  const char *proof = 0, *disproof = 0;
 
   extern char *optarg;
   extern int optind;
   char c;
-  while ((c = getopt(argc, argv, "k:o:w:m:vh")) != EOF)
+  while ((c = getopt(argc, argv, "k:o:p:d:vh")) != EOF)
   {
     switch(c)
     {
@@ -145,9 +211,9 @@ int main(int argc, char **argv)
     case 'o':	output_filename = optarg;
       assert(output_filename);
       break;
-    case 'm':	mapping = optarg;
+    case 'p':	proof = optarg;
       break;
-    case 'w':	weights = optarg;
+    case 'd':	disproof = optarg;
       break;
     default:	error_flag = true;
     }
@@ -158,9 +224,15 @@ int main(int argc, char **argv)
   if (error_flag || (! kisen_filename))
     usage(program_name);
 
-  if (weights && mapping) 
+  if (proof && disproof)
   {
-    NearKing24Estimator::init(weights, mapping);
+    NearKing24Estimator2::init(proof, disproof);
+    null_mode = false;
+  }
+  else
+  {
+    null_mode = true;
+    std::cerr << "null eval mode\n";
   }
 
   boost::scoped_ptr<std::ostream> os;
@@ -204,9 +276,10 @@ void process_position(KisenFile& kisen_file, int record_id, int move_id)
   const SimpleState sstate = kisen_position(kisen_file, record_id, move_id);
 
   HashEffectState state(sstate);
-  // typedef DualCheckMateSearcher<HashEffectState,DominanceTable,NullEstimator,NullCost>
-  typedef DualCheckMateSearcher<HashEffectState,DominanceTable,NearKing24Estimator,NullCost>
+  typedef DualCheckMateSearcher<HashEffectState,DominanceTable,NullEstimator,NullCost> null_searcher_t;
+  typedef DualCheckMateSearcher<HashEffectState,DominanceTable,NearKing24Estimator2,NullCost>
     searcher_t;
+  searcher_t null_searcher(20000000, false);
   searcher_t searcher(20000000, false);
 
   typedef searcher_t::table_t table_t;
@@ -220,13 +293,20 @@ void process_position(KisenFile& kisen_file, int record_id, int move_id)
     Move checkMateMove;
     const Player tsumero_turn = state.getTurn();
     const PathEncoding tsumeroPath(tsumero_turn);
-    const bool tsumero 
-      = searcher.isWinningStateSlow(limit, state, tsumeroPath, checkMateMove);
-    const table_t& tumeroTable = searcher.getTable(tsumero_turn);
-    const CheckHashRecord *tsumeroRecord = tumeroTable.find(state.getHash());
+    bool tsumero;
+    if (null_mode) 
+      tsumero = null_searcher.isWinningStateSlow(limit, state, tsumeroPath, checkMateMove);
+    else
+      tsumero = searcher.isWinningStateSlow(limit, state, tsumeroPath, checkMateMove);
+    const table_t& tsumero_table 
+      = (null_mode 
+	 ? null_searcher.getTable(tsumero_turn)
+	 : searcher.getTable(tsumero_turn));
+    const CheckHashRecord *tsumeroRecord = tsumero_table.find(state.getHash());
     assert(tsumeroRecord);
 
     analyze_check_result(tsumero, tsumeroRecord, true, tsumeroPath, *output);
+    *output << "\t" << tsumero_table.size();
   }
   *output << "\n" << std::flush;
 
