@@ -38,7 +38,8 @@ Viewer::Viewer(QWidget *parent, const char *name)
 
 int Viewer::evalState()
 {
-  osl::state::NumEffectState nState(kifuViewer->getState());
+  TabChild *child = (TabChild *)currentPage();
+  osl::state::NumEffectState nState(child->getState());
   osl::eval::CompositEval eval(nState);
   return eval.value();
 }
@@ -89,29 +90,32 @@ osl::Player Viewer::turn() const
   return child->turn();
 }
 
-// FIXME use board position in current tab
 void Viewer::analyze()
 {
-  bool success = analysisViewer->analyze(kifuViewer->getState());
+  TabChild *child = (TabChild *)currentPage();
+  bool success = analysisViewer->analyze(child->getState());
   if (success)
     showPage(analysisViewer);
 }
 
 void Viewer::checkmateSearch()
 {
-  bool success = checkmateViewer->analyze(kifuViewer->getState());
+  TabChild *child = (TabChild *)currentPage();
+  bool success = checkmateViewer->analyze(child->getState());
   if (success)
     showPage(checkmateViewer);
 }
 
 void Viewer::ntesukiSearch()
 {
-  bool success = ntesukiViewer->analyze(kifuViewer->getState());
+  TabChild *child = (TabChild *)currentPage();
+  bool success = ntesukiViewer->analyze(child->getState());
   if (success)
     showPage(ntesukiViewer);
 }
 
 void Viewer::toggleOrientation()
 {
-  kifuViewer->toggleOrientation();
+  TabChild *child = (TabChild *)currentPage();
+  child->toggleOrientation();
 }
