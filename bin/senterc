@@ -1,4 +1,4 @@
 issente	1
-limit	1600
-myname	GPS2
-opname	GPS1
+limit	1800
+myname	GPS
+opname	RS232

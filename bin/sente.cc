@@ -8,7 +8,9 @@
 #include "osl/rpMoveGen.h"
 #include "osl/mtdf.h"
 #include "osl/moveLogProb.h"
-#include "osl/fullWidth.h"
+//#include "osl/fullWidth.h"
+#include "osl/otherMoveGen.h"
+#include "osl/otherMoveGen.tcc"
 #include "osl/simpleHashTable.h"
 #include "osl/csa.h"
 #include "osl/csa_time.h"
@@ -41,12 +43,12 @@ const char* tf_string[] = { "false" , "true" };
 // カテゴリ
 #ifndef USE_COMPOSIT_EVAL
 # ifdef USE_FULL_LOG
-typedef MTDF<EvalHashEffectState,FWMoveGen,
+typedef MTDF<EvalHashEffectState,OtherAction,
 	     SimpleHashTable,MtdfRecorder,RealizationProbability,
 	     KingEscapeMoves,
 	     CaptureCheckAction> MtdfCaptureCheckFullLog;
 # else
-typedef MTDF<EvalHashEffectState,FWMoveGen,
+typedef MTDF<EvalHashEffectState,OtherAction,
 	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
 	     KingEscapeMoves,
 	     CaptureCheckAction> MtdfCaptureCheckCount;
@@ -55,12 +57,12 @@ typedef MTDF<EvalHashEffectState,FWMoveGen,
 // カテゴリ + CompositEval
 const char *pairTableFilename = "../nodist/data/sibling.pair";
 # ifdef USE_FULL_LOG
-typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
+typedef MTDF<CompositEvalHashEffectState,OtherAction,
 	     SimpleHashTable,MtdfRecorder,RealizationProbability,
 	     KingEscapeMoves,
 	     CaptureCheckAction> MtdfPairCaptureCheckFullLog;
 # else
-typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
+typedef MTDF<CompositEvalHashEffectState,OtherAction,
 	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
 	     KingEscapeMoves,
 	     CaptureCheckAction> MtdfPairCaptureCheckCount;
@@ -108,14 +110,14 @@ inline int checkOccurence( EvalHashEffectState& state ){
   st_type::iterator cit = stateTable.find( key );
   if( cit == stateTable.end() ){
     stateTable[ key ] = 1;
-    std::cerr << key << "\t" << 1;
+    //std::cerr << key << "\t" << 1 << std;
     return 1;
   }
   else{
     int val = stateTable[ key ];
     val++;
     stateTable[ key ] = val;
-    std::cerr << key << "\t" << val;
+    //std::cerr << key << "\t" << val;
     return val;
   }
 }
@@ -137,7 +139,7 @@ inline Move getOpMove( std::ostream& output , EvalHashEffectState& state , CsaTi
     throw NormalEndOfGame();
   }
   Move opMove=csaStrToMove(line,state);
-  if( checkOccurence( state ) == 3 ){
+  if( checkOccurence( state ) == 4 ){
     std::cout << "%SENNICHITE" << std::endl;
     output << "%SENNICHITE" << std::endl;
     std::cerr << "千日手" << std::endl;
@@ -309,13 +311,15 @@ void play(int argc,char **argv) {
     {
       //sennnichite
       SimpleHashTable table(10000000,50);
-      if( checkOccurence( state ) == 2 ){
+      if( checkOccurence( state ) == 3 ){
 	if( myLastMoveThreatKing ){
 	  /** 王手つきの千日手 */
 	  if( issente ){ table.recordUpperBound( myLastMoveStateHash , limit ,
-						 MoveLogProb(MOVE_INVALID,0) , -21000 ); }
+						 MoveLogProb(MOVE_INVALID,0) ,
+						 -4000000 ); }
 	  else{ table.recordLowerBound( myLastMoveStateHash , limit ,
-					MoveLogProb(MOVE_INVALID,0), -21000 ); }
+					MoveLogProb(MOVE_INVALID,0),
+					4000000 ); }
 	}
       }
 
@@ -327,7 +331,7 @@ void play(int argc,char **argv) {
 #endif
       
       Move bestMove =
-	mtdfSearcher.computeBestMoveIteratively(limit,opMove,200,600);
+	mtdfSearcher.computeBestMoveIteratively(limit,opMove,200,600,2000000);
       if ((bestMove == MOVE_INVALID)
 	  || (! state.isValidMove(bestMove, true)))
 	{
