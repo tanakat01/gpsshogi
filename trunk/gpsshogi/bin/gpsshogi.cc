@@ -21,8 +21,10 @@ using namespace osl::game_playing;
 
 void usage(const char *program_name)
 {
-  std::cerr << "usage: " << program_name << " -vc -k [kisen-record]"
+  std::cerr << "usage: " << program_name << " -vcs -k [kisen-record]"
+	    << "-v verbose\n"
 	    << "-c csa mode (default gnushogi compatible mode)\n"
+	    << "-s computer plays sente (default gote)\n"
 	    << "-k using kisen record for opening book\n"
 	    << "\n";
   exit(1);
@@ -49,8 +51,9 @@ void play(int argc,char **argv)
   bool verbose = false;
   bool csa_mode = false;	// default: gnushogi mode
   int kisen_id = -1;		// default: don't use
+  bool sente = false;
 
-  while ((c = getopt(argc, argv, "ck:vh")) != EOF)
+  while ((c = getopt(argc, argv, "ck:svh")) != EOF)
   {
     switch(c)
     {
@@ -58,6 +61,8 @@ void play(int argc,char **argv)
       break;
     case 'k':	kisen_id = atoi(optarg);
       assert(kisen_id >= 0);
+      break;
+    case 's':	sente = true;
       break;
     case 'v':	verbose = true;
       break;
@@ -110,6 +115,17 @@ void play(int argc,char **argv)
     // signal(SIGTERM, SIG_IGN);
     client.reset(new GnuShogiClient(&black, &white, state, logger, 
 				    std::cin, std::cout));
+  }
+
+  if (sente)
+  {
+    client->setComputerPlayer(BLACK, true);
+    client->setComputerPlayer(WHITE, false);
+  }
+  else
+  {
+    client->setComputerPlayer(BLACK, false);
+    client->setComputerPlayer(WHITE, true);
   }
 
   Piece_Pair_Eval_Table.loadFromBinaryFile(pair_table_filename);
