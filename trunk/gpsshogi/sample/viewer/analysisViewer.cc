@@ -226,7 +226,7 @@ int SearchMoveTreeItem::compare(QListViewItem *i, int col, bool ascending) const
   else if (col == 0 && ((SearchMoveTreeItem *)i)->isBestMove())
     return 1;
   else
-    return key(col, ascending).compare(i->key(col, ascending));
+    return MoveTreeItem::compare(i, col, ascending);
 }
 
 SearchMoveTree::SearchMoveTree(QWidget *parent, const char *name)

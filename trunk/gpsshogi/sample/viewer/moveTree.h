@@ -26,6 +26,7 @@ protected:
 
 class MoveTreeItem : public QListViewItem
 {
+  // Str1 must correspond to m.
 public:
   MoveTreeItem(MoveTree *parent, osl::Move m,
 	       QString str1 = QString::null, QString str2 = QString::null,
@@ -49,6 +50,7 @@ public:
   virtual bool isBestMove() const {
     return true;
   }
+  int compare(QListViewItem *i, int col, bool ascending) const;
 private:
   osl::Move move;
 };
