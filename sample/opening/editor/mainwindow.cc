@@ -1,9 +1,28 @@
+#include <qpopupmenu.h>
+#include <qmenubar.h>
+#include <qaction.h>
+#include <qapplication.h>
+
 #include "mainwindow.h"
 #include "openingEditor.h"
 
 MainWindow::MainWindow(QWidget *parent, const char *name)
   : QMainWindow(parent, name)
 {
-  setCentralWidget(new OpeningEditor(this));
+  editor = new OpeningEditor(this);
+  setCentralWidget(editor);
   resize(QSize(800, 600));
+
+  QPopupMenu *fileMenu = new QPopupMenu(this);
+  QAction *exitAction = new QAction("&Quit", QKeySequence("Ctrl+q"), this);
+  connect(exitAction, SIGNAL(activated()), qApp, SLOT(quit()));
+  exitAction->addTo(fileMenu);
+
+  QPopupMenu *editMenu = new QPopupMenu(this);
+  QAction *backAction = new QAction("&Back", 0, this);
+  connect(backAction, SIGNAL(activated()), editor, SLOT(back()));
+  backAction->addTo(editMenu);
+
+  menuBar()->insertItem("&File", fileMenu);
+  menuBar()->insertItem("&Edit", editMenu);
 }

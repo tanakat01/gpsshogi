@@ -13,6 +13,7 @@ signals:
   void selected(osl::SimpleState state);
 public slots:
   void add(osl::Move m);
+  void back();
 private slots:
   void update(int index);
 };
