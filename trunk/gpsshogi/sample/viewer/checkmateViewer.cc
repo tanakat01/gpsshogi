@@ -162,6 +162,8 @@ CheckmateViewer::CheckmateViewer(QWidget *parent, const char *name)
 
   connect(moveTree, SIGNAL(clicked(QListViewItem *, const QPoint&, int)),
 	  this, SLOT(updateBoardSlot(QListViewItem *)));
+  connect(moveTree, SIGNAL(returnPressed(QListViewItem *)),
+	  this, SLOT(updateBoardSlot(QListViewItem *)));
 }
 
 bool CheckmateViewer::analyze(const osl::state::SimpleState &state,
