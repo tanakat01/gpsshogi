@@ -1,8 +1,8 @@
 1	-1
-csafilename	csa/network_2004-5-28-12:55:49.log
-issente	1
+csafilename	csa/network_2004-6-28-16:29:51.log
+issente	0
 limit	300
 myname	GPS1
 nodelimit	2000000
-opname	GPS2
+opname	kaneko
 usekanjiprint	true
