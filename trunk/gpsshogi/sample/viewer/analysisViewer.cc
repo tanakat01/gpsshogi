@@ -46,6 +46,9 @@ public:
       move(m), value(v) {
   }
   int compare(QListViewItem *i, int col, bool ascending) const;
+  osl::Move getMove() const {
+    return move;
+  }
 private:
   osl::Move move;
   int value;
@@ -377,6 +380,9 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
   mainLayout->addWidget(board);
   mainLayout->addLayout(moveLayout);
 
+  connect(moveList, SIGNAL(doubleClicked(QListViewItem *, const QPoint&, int)),
+	  this, SLOT(openMoves(QListViewItem *)));
+
   init();
 }
 
@@ -563,6 +569,27 @@ const osl::search::SimpleHashRecord *AnalysisViewer::selectedRecord()
   }
 
   return 0;
+}
+
+void AnalysisViewer::openMoves(QListViewItem *i)
+{
+  SearchMoveTreeItem *item = (SearchMoveTreeItem *)i;
+  if (!item)
+    return;
+
+  osl::Move move = item->getMove();
+
+  for (SearchMoveTreeItem *child = (SearchMoveTreeItem *)moveTree->firstChild();
+       child; child = (SearchMoveTreeItem *)child->nextSibling())
+  {
+    if (child->getMove() == move)
+    {
+      moveTree->setSelected(child, true);
+      moveTree->expandBest();
+      moveTree->ensureItemVisible(child);
+      return;
+    }
+  }
 }
 
 // ;;; Local Variables:

@@ -7,6 +7,7 @@
 #include "osl/state/hashEffectState.h"
 #include "osl/search/simpleHashTable.h"
 #include "osl/game_playing/gameState.h"
+#include "osl/game_playing/searchPlayer.h"
 
 #include <boost/scoped_ptr.hpp>
 
@@ -20,10 +21,6 @@ namespace osl
       class RecordSet;
     } // namespace analyzer
   }
-  namespace game_playing
-  {
-    class SearchPlayer;
-  }
 }
 
 class QListView;
@@ -35,12 +32,15 @@ class QPopupMenu;
 
 class AnalysisViewer : public BoardAndListTabChild
 {
+Q_OBJECT
 public:
   AnalysisViewer(QWidget *parent = 0, const char *name = 0);
   virtual QSize sizeHint() const;
   bool analyze(const osl::state::SimpleState& s,
 	       const osl::stl::vector<osl::Move>& moves);
   const osl::search::SimpleHashRecord *selectedRecord();
+private slots:
+  void openMoves(QListViewItem *item);
 private:
   void bestMoves(const osl::search::SimpleHashRecord *record);
   int getRecordValue(const osl::search::SimpleHashRecord *r,

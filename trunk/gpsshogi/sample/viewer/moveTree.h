@@ -14,7 +14,7 @@ public:
     setRootIsDecorated(true);
   }
   void contextMenuEvent(QContextMenuEvent *event);
-protected slots:
+public slots:
   void expandBest();
   void expandAll();
   void closeAll();
