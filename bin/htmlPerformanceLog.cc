@@ -36,7 +36,8 @@ record(const char *name, Move correctMove, Move result,
   os << "</td><td>";
   csaShow(os, correctMove);
   os << "</td><td align=right>" << nodes << "</td>\n"
-     << "\t<td align=right>" << clocks << "</td></tr>\n";
+     << "\t<td align=right>" << clocks << "</td></tr>\n"
+     << std::flush;
 }
 
 /* ------------------------------------------------------------------------- */
