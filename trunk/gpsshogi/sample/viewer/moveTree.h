@@ -3,7 +3,22 @@
 #include <qlistview.h>
 #include "osl/move.h"
 
-class MoveTree;
+class MoveTreeItem;
+
+class MoveTree : public QListView
+{
+Q_OBJECT
+public:
+  MoveTree(QWidget *parent = 0, const char *name = 0) : QListView(parent, name) {
+  }
+  void contextMenuEvent(QContextMenuEvent *event);
+protected slots:
+  void expandBest();
+  void expandAll();
+  void closeAll();
+protected:
+  void expandBestChildren(MoveTreeItem *item);
+};
 
 class MoveTreeItem : public QListViewItem
 {
@@ -24,27 +39,26 @@ public:
 	       QString str3, QString str4)
     : QListViewItem((QListViewItem *)parent, str1, str2, str3, str4), move(m) {
   }
+  MoveTreeItem(MoveTree *parent, osl::Move m,
+	       QString str1, QString str2,
+	       QString str3, QString str4,
+	       QString str5, QString str6)
+    : QListViewItem(parent, str1, str2, str3, str4, str5, str6),
+      move(m) {
+  }
+  MoveTreeItem(MoveTreeItem *parent, osl::Move m,
+	       QString str1, QString str2,
+	       QString str3, QString str4,
+	       QString str5, QString str6)
+    : QListViewItem(parent, str1, str2, str3, str4, str5, str6),
+      move(m) {
+  }
   osl::Move getMove() const {
     return move;
   }
   virtual bool isBestMove() const = 0;
 private:
   osl::Move move;
-};
-
-class MoveTree : public QListView
-{
-Q_OBJECT
-public:
-  MoveTree(QWidget *parent = 0, const char *name = 0) : QListView(parent, name) {
-  }
-  void contextMenuEvent(QContextMenuEvent *event);
-protected slots:
-  void expandBest();
-  void expandAll();
-  void closeAll();
-protected:
-  void expandBestChildren(MoveTreeItem *item);
 };
 
 #endif // _MOVE_TREE_H

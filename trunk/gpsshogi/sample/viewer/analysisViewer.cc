@@ -58,16 +58,28 @@ public:
 		     const osl::search::SimpleHashRecord *record)
     : MoveTreeItem(parent, m,
 		   Util::moveToString(m), QString("%1").arg(v),
-		   QString("%1").arg(record ? record->lowerBound : 0),
-		   QString("%1").arg(record ? record->upperBound : 0)),
+		   (record && record->lowerLimit >= 0) ?
+		   QString("%1").arg(record->lowerBound) :
+		   "*",
+		   (record && record->upperLimit >= 0) ?
+		   QString("%1").arg(record->upperBound) :
+		   "*",
+		   record ? QString("%1").arg(record->lowerLimit) : "*",
+		   record ? QString("%1").arg(record->upperLimit) : "*"),
       value(v), bestMove(bestMove), record(record) {
   }
   SearchMoveTreeItem(MoveTreeItem *parent, osl::Move m, int v, bool bestMove,
 		     const osl::search::SimpleHashRecord *record)
     : MoveTreeItem(parent, m,
 		   Util::moveToString(m), QString("%1").arg(v),
-		   QString("%1").arg(record ? record->lowerBound : 0),
-		   QString("%1").arg(record ? record->upperBound : 0)),
+		   (record && record->lowerLimit >= 0) ?
+		   QString("%1").arg(record->lowerBound) :
+		   "*",
+		   (record && record->upperLimit >= 0) ?
+		   QString("%1").arg(record->upperBound) :
+		   "*",
+		   record ? QString("%1").arg(record->lowerLimit) : "*",
+		   record ? QString("%1").arg(record->upperLimit) : "*"),
       value(v), bestMove(bestMove), record(record) {
   }
   void setOpen(bool);
@@ -150,6 +162,8 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
   moveTree->addColumn("Probability");
   moveTree->addColumn("Lower Bound");
   moveTree->addColumn("Upper Bound");
+  moveTree->addColumn("Lower Limit");
+  moveTree->addColumn("Upper Limit");
   moveTree->setRootIsDecorated(true);
 
   moveList = new QListView(this);
