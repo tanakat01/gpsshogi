@@ -187,7 +187,7 @@ void search(const char *filename)
   SimpleHashTable table(tableSize,hashLimit);
   MtdfType mtdfSearcher(eState,recorder,&table);
   const Move lastMove = (goForward ? moves[goForward-1] : MOVE_INVALID);
-  const Move bestMove = mtdfSearcher.computeBestMoveIteratively(searchLimit,lastMove,idInitialLimit,idStep);
+  const Move bestMove = mtdfSearcher.computeBestMoveIteratively(searchLimit,lastMove,idStep,idInitialLimit);
   std::cout << bestMove << "\n";
   int value;
   clock_start();

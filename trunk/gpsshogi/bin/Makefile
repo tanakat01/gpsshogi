@@ -14,7 +14,8 @@ L_POSTFLAGS = -lm
 ifdef RELEASE
 PROF = -O3 -march=athlon -finline-limit=2400 -DNDEBUG
 else
-PROF = -O -march=athlon -finline-limit=600
+CXXOPTFLAGS = -O
+PROF = $(CXXOPTFLAGS) -march=athlon -finline-limit=600
 endif
 CXXFLAGS =  $(PROF) $(INCLUDES)
 
