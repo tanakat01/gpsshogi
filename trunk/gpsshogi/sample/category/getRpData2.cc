@@ -94,12 +94,12 @@ struct CategoryTable
   {
     MoveVector moves;
     StoreMoveAction store(moves);
-    GenerateAllMoves<BitSimpleState,StoreMoveAction>::
+    GenerateAllMoves<SimpleBoard,StoreMoveAction>::
       generateMoves(env.state->getTurn(), *env.state, store);
     for (size_t i=0; i<moves.size(); ++i)
     {
       const int diff = PieceEval::
-	computeDiffAfterMoveForRP(*env.state, env.state->getTurn(), moves[i]);
+	computeDiffAfterMoveForRP(*env.state, moves[i]);
       analyzeSubCategoryList(SubCategories(), env, moves[i], recorded, diff, 0);
     }
   }
