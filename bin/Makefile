@@ -46,7 +46,7 @@ PROF = -Wall -O6 -march=athlon -finline-limit=600 -DNDEBUG -pg
 endif
 CXXFLAGS =  $(PROF) $(INCLUDES)
 
-OBJS = simpleMtdfstat.o mtdfstat.o pairstat.o
+OBJS = simpleMtdfstat.o mtdfstat.o pairstat.o printMove.o
 SRCS = $(patsubst %.o,%.cc,$(OBJS))
 
 GXX?=g++
