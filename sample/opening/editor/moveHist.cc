@@ -41,7 +41,7 @@ void MoveHist::update(int index)
   redo.clear();
   // count() reduces in each loop.
   // This has to be done in this order to record redo stack correctly.
-  for (int i = index + 1; i < count();)
+  for (unsigned int i = index + 1; i < count();)
   {
     redo.push_back(((MoveHistItem *)item(index + 1))->getMove());
     removeItem(i);
