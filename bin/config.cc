@@ -1,6 +1,7 @@
 /*
-  $Id: config.cc,v 1.3 2003/04/18 08:24:47 shnsk Exp $
+  $Id: config.cc,v 1.4 2003/04/21 12:57:18 kaneko Exp $
  */
+#include <string>
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -14,7 +15,7 @@ Config::Config( int argc , char *argv[] )
   rcfilename += "rc";
 
   std::ifstream rcfile( rcfilename.c_str() );
-  while(! rcfile.eof() )
+  while(! rcfile)
     {
       string key , val;
       rcfile >> key >> val;
@@ -68,7 +69,7 @@ Config::getval( string const& key )
 }
 
 string
-Config::get_string( const string& key , string const& default )
+Config::get_string( const string& key , string const& defaultValue )
 {
   val_t::iterator cur = values.find( key );
   if( cur != values.end() )
@@ -77,7 +78,7 @@ Config::get_string( const string& key , string const& default )
     }
   else
     {
-      return default;
+      return defaultValue;
 #if 0
       string value = getval( key );
       values[ key ] = value;
@@ -87,7 +88,7 @@ Config::get_string( const string& key , string const& default )
 }
 
 int
-Config::get_int( const string& key , int default )
+Config::get_int( const string& key , int defaultValue )
 {
   val_t::iterator cur = values.find( key );
   if( cur != values.end() )
@@ -98,7 +99,7 @@ Config::get_int( const string& key , int default )
     }
   else
     {
-      return default;
+      return defaultValue;
 #if 0
       string value = getval( key );
       values[ key ] = value;
