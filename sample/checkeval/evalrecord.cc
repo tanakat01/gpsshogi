@@ -1,10 +1,10 @@
 #include "analyze_check_result.h"
-#include "osl/checkmate/dualCheckMateSearcher.h"
-#include "osl/checkmate/dualCheckMateSearcher.tcc"
+#include "osl/checkmate/dualCheckmateSearcher.h"
+#include "osl/checkmate/dualCheckmateSearcher.tcc"
 #include "osl/checkmate/checkmateSearcher.tcc"
 
 #include "osl/checkmate/dominanceTable.h"
-#include "osl/checkmate/checkMateRecorder.h"
+#include "osl/checkmate/checkmateRecorder.h"
 #include "osl/checkmate/libertyEstimator.h"
 #include "osl/checkmate/pieceCost.h"
 #include "osl/checkmate/nullCost.h"
@@ -133,8 +133,8 @@ void evalState(std::ostream& os, size_t record_id, size_t move_id,
 	       const SimpleState& sstate, Move lastMove)
 {
   HashEffectState state(sstate);
-  // typedef DualCheckMateSearcher<HashEffectState,DominanceTable,PureLibertyEstimator,NullCost>
-  typedef DualCheckMateSearcher<HashEffectState,DominanceTable,NullEstimator,NullCost>
+  // typedef DualCheckmateSearcher<HashEffectState,DominanceTable,PureLibertyEstimator,NullCost>
+  typedef DualCheckmateSearcher<HashEffectState,DominanceTable,NullEstimator,NullCost>
     searcher_t;
   searcher_t searcher(20000000, false);
 
@@ -156,8 +156,8 @@ void evalState(std::ostream& os, size_t record_id, size_t move_id,
   }
 
   // 相手をつめる
-  Move checkMateMove;
-  const bool win = searcher.isWinningStateSlow(limit, state, path, checkMateMove);
+  Move checkmateMove;
+  const bool win = searcher.isWinningStateSlow(limit, state, path, checkmateMove);
   const table_t& table = searcher.getTable(turn);
   const CheckHashRecord *record = table.find(state.getHash());
 
@@ -174,7 +174,7 @@ void evalState(std::ostream& os, size_t record_id, size_t move_id,
     const PathEncoding tsumero_path(state.getTurn());
   
     const bool tsumero 
-      = searcher.isWinningStateSlow(limit, state, tsumero_path, checkMateMove);
+      = searcher.isWinningStateSlow(limit, state, tsumero_path, checkmateMove);
     const table_t& tsumero_table = searcher.getTable(alt(turn));
     const CheckHashRecord *tsumero_record = tsumero_table.find(state.getHash());
     assert(tsumero_record);

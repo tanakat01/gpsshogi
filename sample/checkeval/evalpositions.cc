@@ -8,8 +8,8 @@
 
 #include "osl/checkmate/h_seed/seedMap.h"
 #include "osl/checkmate/h_estimator/slowEval.h"
-#include "osl/checkmate/dualCheckMateSearcher.h"
-#include "osl/checkmate/dualCheckMateSearcher.tcc"
+#include "osl/checkmate/dualCheckmateSearcher.h"
+#include "osl/checkmate/dualCheckmateSearcher.tcc"
 #include "osl/checkmate/checkmateSearcher.tcc"
 #include "osl/checkmate/dominanceTable.h"
 #include "osl/checkmate/nullCost.h"
@@ -149,15 +149,15 @@ void analyze(const table_t& table, const HashKey& key,
   const CheckHashRecord *record = table.find(key);
   assert(record);
 
-  analyze_check_result(isCheckmateSuccess(record->proofDisProof),
+  analyze_check_result(isCheckmateSuccess(record->proofDisproof),
 		       record, path, limit, os);
   size_t tree_size = 0;
   CheckTableAnalyzer analyzer;
-  if (isCheckmateSuccess(record->proofDisProof))
+  if (isCheckmateSuccess(record->proofDisproof))
   {
     tree_size = analyzer.proofTreeSize(record, path, ! is_escape);
   }
-  else if (isCheckmateFail(record->proofDisProof) || record->findLoop(path))
+  else if (isCheckmateFail(record->proofDisproof) || record->findLoop(path))
   {
     tree_size = analyzer.disproofTreeSize(record, path, is_escape);
   }
@@ -170,7 +170,7 @@ void analyze(const table_t& table, const HashKey& key,
 template <class H, class Cost>
 void search(HashEffectState& state, bool is_escape)
 {
-  typedef DualCheckMateSearcher<HashEffectState,table_t,H,Cost> searcher_t;
+  typedef DualCheckmateSearcher<HashEffectState,table_t,H,Cost> searcher_t;
   searcher_t searcher(20000000, false);
   const Player turn = state.getTurn();
   const PathEncoding path(turn);
