@@ -47,10 +47,11 @@ SiblingUtil::generateInstances(NumEffectState& state,
     const Move nextMove = moves[j];
 
     out.push_back();
-    DiscriminationInstance& example = out[out.size()-1];
-  
-    PairDifference::computeDifference(state, progress.getVal(), 
-				      nextMove, true, activities, example);
+    {
+      DiscriminationInstance& example = out[out.size()-1];
+      PairDifference::computeDifference(state, progress.getVal(), 
+					nextMove, true, activities, example);
+    }
     MoveVector siblings;
     if (policy == IGNORE)
       goto next;
@@ -58,10 +59,12 @@ SiblingUtil::generateInstances(NumEffectState& state,
     generateSiblings(state, siblings);
     if (policy == DIVIDE)
     {
+      const size_t exampleIndex = out.size()-1;
       // 棋譜の指手を重視 正例と負例の数が同じになるように調整
       for (size_t i=2; i<siblings.size(); ++i)
       {
-	out.push_back(example);
+	out.push_back(out[exampleIndex]); 
+        // reference が無効になるので example は使えない
       }
     }
       
