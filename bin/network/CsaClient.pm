@@ -150,6 +150,25 @@ sub login_x1 ($)
     while ($line !~ /\#\#\[LOGIN\] \+OK x1/);
     die "ERR :$line" 
 	unless $line =~ /OK/;
+    print STDERR "SYSTEM:login ok\n";
+}
+
+sub login ($)
+{
+    my ($this) = @_;
+    my $user = $this->{name};
+    my $pass = $this->{password};
+    $this->send("LOGIN $user $pass\n");
+
+    my $line;
+    do
+    {
+	$line = $this->read();
+    }
+    while ($line !~ /LOGIN:$user/);
+
+    die "ERR :$line" 
+	unless $line =~ /OK/;
 }
 
 sub logout($)
