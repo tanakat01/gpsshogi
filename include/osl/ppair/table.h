@@ -4,7 +4,7 @@
 #define _TABLE_H
 
 #include "osl/ppair/probability.h"
-#include "osl/eval/piecePairEval.h"
+#include "osl/eval/ppair/piecePairEval.h"
 #include <utility>
 #include <boost/scoped_array.hpp>
 namespace osl
@@ -31,7 +31,7 @@ namespace osl
       }
       static unsigned int indexOf(unsigned int i1, unsigned int i2)
       {
-	return PiecePairEvalTable::indexOf(i1, i2);
+	return PiecePairIndex::indexOf(i1, i2);
       }
       /**
        * index1 と index2 の順番には無頓着。あとで makeSymmetric で調整する
