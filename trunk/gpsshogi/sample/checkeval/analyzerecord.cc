@@ -1,5 +1,6 @@
 #include "kisen_position.h"
-#include "osl/checkmate/h_estimator/nearKing24.h"
+#include "osl/checkmate/h_seed/seedMap.h"
+#include "osl/checkmate/h_seed/features.h"
 #include "osl/record/csaRecord.h"
 #include "osl/numEffectState.h"
 #include "osl/perfmon.h"
@@ -13,7 +14,7 @@
 #include <unistd.h>
 
 using namespace osl;
-using namespace osl::checkmate::h_estimator;
+using namespace osl::checkmate::h_seed;
 using record::csa::ICsaRecordStream;
 
 /**
@@ -25,30 +26,36 @@ using record::csa::ICsaRecordStream;
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-o out] [-k kisen_file_name] "
+  cerr << "Usage: " << prog << " -H heuristic_type [-o out] [-k kisen_file_name] "
        << endl;
   exit(1);
 }
 
 std::ostream *output = 0;
+Features *features=0;
 
 bool verbose = true;
 void process_position(KisenFile&, int record_id, int move_id);
 
 int main(int argc, char **argv)
 {
+  nice(20);
+
   const char *program_name = argv[0];
   bool error_flag = false;
   const char *kisen_filename = 0;
   const char *output_filename = 0;
+  SeedMap seeds;
 
   extern char *optarg;
   extern int optind;
   char c;
-  while ((c = getopt(argc, argv, "k:o:vh")) != EOF)
+  while ((c = getopt(argc, argv, "H:k:o:vh")) != EOF)
   {
     switch(c)
     {
+    case 'H':	features = seeds.find(optarg);
+      break;
     case 'k':	kisen_filename = optarg;
       break;
     case 'o':	output_filename = optarg;
@@ -60,7 +67,7 @@ int main(int argc, char **argv)
   argc -= optind;
   argv += optind;
 
-  if (error_flag || (! kisen_filename))
+  if (error_flag || (! kisen_filename) || (! features))
     usage(program_name);
 
   boost::scoped_ptr<std::ostream> os;
@@ -76,7 +83,6 @@ int main(int argc, char **argv)
 
   try
   {
-    nice(20);
     if (kisen_filename)
     {
       KisenFile kisen_file(kisen_filename);
@@ -107,8 +113,8 @@ void analyzeState(std::ostream& os, int record_id, int move_id,
   const Player attacker = (move_id < 0) ? state.getTurn() : alt(state.getTurn());
   const Player defender = alt(attacker);
   // std::cerr << state.getTurn() << " " << attacker << "\n";
-  NearKing24 castle(state, defender);
-  os << castle << "\n";
+  features->init(state, defender);
+  os << *features << "\n";
 }
 
 void process_position(KisenFile& kisen_file, int record_id, int move_id)

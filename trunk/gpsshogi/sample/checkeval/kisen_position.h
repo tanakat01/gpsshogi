@@ -4,6 +4,7 @@
 #define _KISEN_POSITION_H
 
 #include "osl/record/kisen.h"
+#include "osl/applyMove.h"
 namespace osl
 {
   SimpleState kisen_position(KisenFile& kisen_file,
@@ -19,7 +20,7 @@ namespace osl
     SimpleState state(HIRATE);
     for (int i=0; i<=abs(move_id); ++i)
     {
-      state.doMove(moves[i]);
+      ApplyMoveOfTurn::doMove(state, moves[i]);
     }
     if (move_id < 0)
       state.changeTurn();

@@ -3,13 +3,15 @@
  * @file
  * 証明数と反証数を予想する関数の学習.
  */
-#include "osl/checkmate/h_estimator/nearKing24.h"
+#include "osl/checkmate/h_seed/seedMap.h"
+#include "osl/checkmate/h_seed/features.h"
 #include "osl/stat/instanceMultiplier.h"
 #include "osl/stat/activityCount.h"
 #include "osl/stat/diagonalPreconditioner.h"
 #include "osl/stat/iterativeLinearSolver.h"
 #include "osl/stat/twoDimensionalStatistics.h"
 #include "osl/stat/average.h"
+#include "osl/stat/sparseInstance.h"
 #include <deque>
 #include <cstdlib>
 #include <cstdio>
@@ -20,28 +22,18 @@
 
 using namespace osl;
 using namespace osl::stat;
-using namespace osl::checkmate::h_estimator;
-
-#define USE_SECOND_ORDER
-
-#ifdef USE_SECOND_ORDER
-static const int DIMENSION = (NearKing24::MAX_INDEX*NearKing24::MAX_INDEX);
-#else
-static const int DIMENSION = NearKing24::MAX_INDEX;
-#endif
+using namespace osl::checkmate::h_seed;
 
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-VC] [-E eps] [-I instances] [-P positions] [-T threshold]"
+  cerr << "Usage: " << prog << " -H heuristic_type [-VC] [-E eps] [-I instances] [-P positions] [-T threshold]"
        << " [-w weights filename] [-s size] [-S saturation] [-M [pd]] \n"
        << " -V validate\n"
        << " -C count\n"
        << endl;
   exit(1);
 }
-
-
 
 void read(const char *x_filename, const char *y_filename);
 void learn(const char *output_filename);
@@ -56,6 +48,8 @@ double eps = 0.00001;
 int threshold = 250;
 const unsigned int reserve_for_validation = 1024;
 
+Features *features=0;
+
 enum TargetMode { PROOF, DISPROOF };
 TargetMode mode = PROOF;
 unsigned int max_instances = static_cast<unsigned int>(-1);
@@ -65,23 +59,25 @@ int main(int argc, char **argv)
 {
   nice(20);
 
+  const char *weights_filename = "weights.txt";
+  bool count_mode = false;
+  bool validation_mode = false;
+  SeedMap seeds;
+
   const char *program_name = argv[0];
   bool error_flag = false;
   extern char *optarg;
   extern int optind;
   char c;
-
-  const char *weights_filename = "weights.txt";
-  bool count_mode = false;
-  bool validation_mode = false;
-
-  while ((c = getopt(argc, argv, "CE:I:M:P:w:s:S:T:Vvh")) != EOF)
+  while ((c = getopt(argc, argv, "CH:E:I:M:P:w:s:S:T:Vvh")) != EOF)
   {
     switch(c)
     {
     case 'C':   count_mode = true;
       break;
     case 'E':	eps = atof(optarg);
+      break;
+    case 'H':	features = seeds.find(optarg);
       break;
     case 'I':   instance_filename = optarg;
       break;
@@ -113,7 +109,7 @@ int main(int argc, char **argv)
   }
   argc -= optind;
   argv += optind;
-  if (error_flag)
+  if (error_flag || (! features))
     usage(program_name);
   read(instance_filename, position_filename);
   if (validation_mode)
@@ -127,7 +123,7 @@ int main(int argc, char **argv)
 }
 
 
-static InstanceMultiplier::instance_vector_t instances;
+static SparseInstanceVector instances;
 typedef std::deque<double> target_t;
 static target_t target;
 
@@ -138,8 +134,7 @@ void read(const char *x_filename, const char *y_filename)
   
   int x_record_id, x_move_id;
   int y_record_id, y_move_id, proof, disproof;
-  NearKing24 n;
-  while ((xs >> x_record_id >> x_move_id >> n)
+  while ((xs >> x_record_id >> x_move_id >> (*features))
 	 && (ys >> y_record_id >> y_move_id >> proof >> disproof)
 	 && (instances.size() < max_instances))
   {
@@ -148,9 +143,8 @@ void read(const char *x_filename, const char *y_filename)
     proof = std::min(proof, saturation);
     disproof = std::min(disproof, saturation);
 
-    const NearKing24::instance_t a = n.make_instance();
-    const InstanceMultiplier::instance_t a2 = NearKing24::make_instance2(a);
-    instances.push_back(a2);
+    const SparseInstance a = features->makeInstance();
+    instances.push_back(a);
     target.push_back((mode == PROOF) ? proof : disproof);
   }
   // assert(reserve_for_validation*10 < instances.size());
@@ -164,7 +158,7 @@ validate(valarray_t& weights, size_t num_instances, bool verbose)
   num_instances = std::min(instances.size(), num_instances);
   for (size_t i=0; i<num_instances; ++i)
   {
-    const double x = NearKing24::dot_product(instances[i], &weights[0]);
+    const double x = instances[i].dot_product(&weights[0]);
     const double y = target[i];
     if (verbose)
       std::cout << x << " " << y << "\n";
@@ -174,14 +168,14 @@ validate(valarray_t& weights, size_t num_instances, bool verbose)
   const double correlation = stat.correlation();
   std::cerr << correlation << "\n";
   std::cerr << intercept.getAverage() << "\n";
-  return CorrelationIntercept(correlation, intercept.getAverage());
+  return InstanceMultiplier::CorrelationIntercept(correlation, intercept.getAverage());
 }
 
 double validate(const char *weights_filename)
 {
-  valarray_t weights(DIMENSION);
+  valarray_t weights(features->maxIndex());
   std::ifstream is(weights_filename);
-  for (int i=0; i<DIMENSION; ++i)
+  for (int i=0; i<features->maxIndex(); ++i)
   {
     is >> weights[i];
   }
@@ -190,27 +184,37 @@ double validate(const char *weights_filename)
 }
 
 
-ActivityCount counts(DIMENSION);
+boost::scoped_ptr<ActivityCount> counts;
 void count(const char *count_filename, unsigned int begin)
 {
-  counts = 0;
+  counts.reset(new ActivityCount(features->maxIndex()));
   for (size_t i=begin; i<instances.size(); ++i)
   {
-    const InstanceMultiplier::instance_t& a = instances[i];
-    for (unsigned int j=0; j<a2.size(); ++j)
+    const SparseInstance& a = instances[i];
+    for (unsigned int j=0; j<a.size(); ++j)
     {
-      counts.add(a[j].index);
+      counts->add(a[j].index);
     }
   }
-  counts.show(count_filename);
-  counts.makeBinary(count_filename);
+  counts->show(count_filename);
+  counts->setBinary(threshold);
 }
 
 struct MyInstanceMultiplier : public InstanceMultiplier
 {
+  MyInstanceMultiplier(unsigned int dimension, 
+		       unsigned int reserve_for_validation,
+		       const SparseInstanceVector& instances,
+		       const ActivityCount& activity,
+		       valarray_t& w, int t, const char *f)
+    : InstanceMultiplier(dimension, reserve_for_validation, instances,
+			 activity, w, t, f)
+
+  {
+  }
   CorrelationIntercept validate() const
   {
-    ::validate(weights, reserve_for_validation, false);
+    return ::validate(weights, reserve_for_validation, false);
   }
 };
 
@@ -219,14 +223,14 @@ void learn(const char *weights_filename)
   std::cerr << instances.size() << "\n";
   count(count_filename, reserve_for_validation);
 
-  const size_t dim = DIMENSION;
+  const size_t dim = features->maxIndex();
   valarray_t result(0.0, dim);
   {
     std::ifstream is(weights_filename);
-    for (int i=0; i<DIMENSION; ++i)
+    for (size_t i=0; i<dim; ++i)
     {
       is >> result[i];
-      if (! counts.isActive(i))
+      if (! counts->isActive(i))
 	result[i] = 0.0;
     }
     if (! is)
@@ -235,9 +239,8 @@ void learn(const char *weights_filename)
   valarray_t b(dim);
   valarray_t diag_inv(dim);
 
-  InstanceMultiplier prodA(DIMENSION, reserve_for_validation,
-			   instances, counts,
-			   result, threshold, weights_filename);
+  MyInstanceMultiplier prodA(dim, reserve_for_validation, instances, *counts,
+			     result, threshold, weights_filename);
 
   std::cerr << "computing x^t y\n";
   DoubleIteratorReader<target_t::const_iterator> y(target.begin());

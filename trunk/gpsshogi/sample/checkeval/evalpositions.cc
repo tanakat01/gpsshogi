@@ -1,10 +1,13 @@
 /**
- * テスト実行
+ * @file
+ * 学習した評価関数のテストをする.
+ * 指定された局面の詰具合を表示
  */
 #include "kisen_position.h"
 #include "analyze_check_result.h"
 
-#include "osl/checkmate/h_estimator/nearKing24.h"
+#include "osl/checkmate/h_seed/seedMap.h"
+#include "osl/checkmate/h_estimator/slowEval.h"
 #include "osl/checkmate/dualCheckMateSearcher.h"
 #include "osl/checkmate/dualCheckMateSearcher.tcc"
 #include "osl/checkmate/checkmateSearcher.tcc"
@@ -30,22 +33,20 @@
 using namespace osl;
 using namespace osl::checkmate;
 using namespace osl::checkmate::h_estimator;
+using namespace osl::checkmate::h_seed;
 using record::csa::ICsaRecordStream;
 
-/**
- * @file
- * 指定された局面の詰具合を表示
- */
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-o out] [-l nodelimit] [-k kisen_file_name] "
+  cerr << "Usage: " << prog << " [-H heuristic-type] [-o out] [-l nodelimit] [-k kisen_file_name] "
        << " -w weights " << " -m mapping "
        << endl;
   exit(1);
 }
 
 std::ostream *output = 0;
+Features *features=0;
 
 bool verbose = true;
 void process_position(KisenFile&, int record_id, int move_id);
@@ -60,14 +61,17 @@ int main(int argc, char **argv)
   const char *kisen_filename = 0;
   const char *output_filename = 0;
   const char *proof = 0, *disproof = 0;
+  SeedMap seeds;
 
   extern char *optarg;
   extern int optind;
   char c;
-  while ((c = getopt(argc, argv, "k:o:p:d:Pvh")) != EOF)
+  while ((c = getopt(argc, argv, "H:k:o:p:d:Pvh")) != EOF)
   {
     switch(c)
     {
+    case 'H':	features = seeds.find(optarg);
+      break;
     case 'k':	kisen_filename = optarg;
       break;
     case 'l':	limit = atoi(optarg);
@@ -88,12 +92,12 @@ int main(int argc, char **argv)
   argc -= optind;
   argv += optind;
 
-  if (error_flag || (! kisen_filename))
+  if (error_flag || (! kisen_filename) || (! features))
     usage(program_name);
 
   if (proof && disproof)
   {
-    NearKing24Estimator2::init(proof, disproof);
+    SlowEval::init(proof, disproof, 0, 0);
     null_mode = false;
   }
   else
@@ -195,12 +199,6 @@ void process_position(KisenFile& kisen_file, int record_id, int move_id)
   const SimpleState sstate = kisen_position(kisen_file, record_id, move_id);
 
   HashEffectState state(sstate);
-  typedef DominanceTable table_t;
-  typedef DualCheckMateSearcher<HashEffectState,table_t,NullEstimator,NullCost> null_searcher_t;
-  typedef DualCheckMateSearcher<HashEffectState,table_t,NearKing24Estimator2,NullCost>
-    searcher_t;
-  null_searcher_t null_searcher(20000000, false);
-  searcher_t searcher(20000000, false);
 
   *output << std::setw(7) << record_id << " " 
 	  << std::setw(3) << move_id << " ";
@@ -219,9 +217,9 @@ void process_position(KisenFile& kisen_file, int record_id, int move_id)
   else
   {
     if (use_piece_cost)
-      search<NearKing24Estimator2, PieceCost>(state, is_escape);
+      search<SlowEval, PieceCost>(state, is_escape);
     else
-      search<NearKing24Estimator2, NullCost>(state, is_escape);
+      search<SlowEval, NullCost>(state, is_escape);
   }
 }
 
