@@ -8,6 +8,7 @@ void osl::ppair::
 Activity::load(const char *filename, int threshold)
 {
   FILE *fp = fopen(filename, "r");
+  assert(fp);
   for (size_t i=0; i<PiecePairEvalTable::maxPairIndex; ++i)
   {
     int occur;

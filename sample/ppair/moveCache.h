@@ -8,6 +8,7 @@
 #include "osl/effectUtil.h"
 #include "osl/progress.h"
 #include <deque>
+#include <iostream>
 
 namespace osl
 {

@@ -1,9 +1,12 @@
 // findQuiescence
-#include "osl/quiescenceSearch.h"
-#include "osl/kisen.h"
+#include "osl/search/quiescenceSearch.h"
+#include "osl/record/kisen.h"
+#include "osl/stat/histogram.h"
 #include "osl/numEffectState.h"
 #include "osl/pieceEval.h"
+#include "osl/progress.h"
 #include <iostream>
+#include <iomanip>
 #include <cstddef>
 #include <unistd.h>
 using namespace osl;
@@ -15,53 +18,62 @@ void usage(const char *program_name)
 }
 
 typedef QuiescenceSearch<NumEffectState,PieceEval> qsearcher_t;
-int search(qsearcher_t& qs, Player P, int prevVal,
-	   PieceEval ev, Position lastTo)
+int qsearch(qsearcher_t& qs, Player P, int prevVal,
+	     PieceEval ev, Position lastTo)
 {
-  if (P == BLACK)
-  {
-    AlphaBetaWindow w(prevVal-1, prevVal+1);
-    return qs.search<BLACK>(w, ev, lastTo);
-  }
-  else
-  {
-    AlphaBetaWindow w(prevVal+1, prevVal-1);
-    return qs.search<WHITE>(w, ev, lastTo);
-  }
+  return qs.search(P, ev, lastTo);
 }
+
+stat::Histogram progress0(10,30), progressTotal(10,30);
+stat::Histogram moves0(10,30), movesTotal(10,30);
+
+bool useCurVal = false;
 
 void processRecord(const std::vector<Move>& moves)
 {
   NumEffectState state((BitSimpleState(HIRATE)));
   qsearcher_t qs(state);
   PieceEval ev(state);
+  Progress progress(state);
+  int prevVal = 0;
   for (size_t i=0; i<moves.size(); ++i)
   {
+    const Player turn = state.getTurn();
     const Position opKingPosition 
-      = state.getKingPosition(alt(state.getTurn()));
+      = state.getKingPosition(alt(turn));
     // 自分の手番で相手の王が利きがある => 直前の手が非合法手
-    if (state.hasEffectBy(state.getTurn(),opKingPosition))
+    if (state.hasEffectBy(turn,opKingPosition))
     {
       std::cerr << "e"; // state;
       break;
     }
 
-    const int prevVal = ev.getVal();
+    const int curVal = ev.getVal();
 
     ApplyMoveOfTurn::doMove(ev, state, moves[i]);
+    ApplyMoveOfTurn::doMove(progress, state, moves[i]);
     ApplyMoveOfTurn::doMove(state, moves[i]);
 
-    const int newVal = search(qs, state.getTurn(), prevVal,
-			      ev, getTo(moves[i]));
-    if (prevVal == newVal)
+    const int newVal = qsearch(qs, alt(turn), curVal,
+			       ev, getTo(moves[i]));
+#ifdef SHOW_RAW_DATA
+    std::cout << std::setw(3) << i 
+	      << std::setw(4) << progress.getVal()
+	      << std::setw(5) << playerToMul(turn)*(newVal - curVal)
+	      << std::setw(5) << playerToMul(turn)*(newVal - prevVal) 
+	      << "\n";
+#endif
+    const int diff = (useCurVal ? newVal - curVal : newVal - prevVal);
+    if (diff == 0)
     {
-      // std::cout << "\n" << state;
-      std::cout << i << " ";
-      // csaShow(std::cout, moves[i]);
-      // std::cout << " ";
+      moves0.add(i);
+      progress0.add(progress.getVal());
     }
+    movesTotal.add(i);
+    progressTotal.add(progress.getVal());
+
+    prevVal = newVal;
   }
-  std::cout << "\n";
 }
 
 int main(int argc, char **argv)
@@ -75,10 +87,12 @@ int main(int argc, char **argv)
   char c;
 
   size_t maxGames = 0;
-  while ((c = getopt(argc, argv, "N:vh")) != EOF)
+  while ((c = getopt(argc, argv, "cN:vh")) != EOF)
   {
     switch(c)
     {
+    case 'c':	useCurVal = true;
+      break;
     case 'N':   maxGames = atoi(optarg);
       break;
     default:	error_flag = true;
@@ -102,6 +116,12 @@ int main(int argc, char **argv)
     const std::vector<Move>& moves=kisenFile.getMoves(i);
     processRecord(moves);
   }
+
+  std::cerr << "progress\n";
+  progressTotal.showRatio(std::cerr,progress0);
+  std::cerr << "moves\n";
+  movesTotal.showRatio(std::cerr,moves0);
+  
 
   return 0;
 }

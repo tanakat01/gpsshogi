@@ -18,7 +18,8 @@ endif
 
 CXXFLAGS += -ffast-math  -DJOSEKIFILE=\"`pwd`/joseki.dat\" $(PROF) $(INCLUDES) $(OTHERFLAGS)
 
-SRCS = count.cc showDifferences.cc learn.cc quantize.cc annotate.cc
+SRCS = count.cc showDifferences.cc learn.cc quantize.cc annotate.cc \
+	findQuiescence.cc
 # weightanalyzer.cc 
 PROGRAMS = $(SRCS:.cc=)
 
@@ -44,10 +45,16 @@ count200000-20.txt:
 # weights80000W-20.txt:
 # 	time ./learn -W -m 20 -N 80000 -a count200000-20.txt -o $@
 
-weights200000Iq-20.txt:
-	time ./learn -q annotate.dat -I -m 20 -N 200000 -a count200000-20.txt -o $@
-weights200000IHq-20.txt:
-	time ./learn -q annotate.dat -H -I -m 20 -N 200000 -a count200000-20.txt -o $@
+# weights200000Iq-20.txt:
+# 	time ./learn -q annotate.dat -I -m 20 -N 200000 -a count200000-20.txt -o $@
+# weights200000IHq-20.txt:
+# 	time ./learn -q annotate.dat -H -I -m 20 -N 200000 -a count200000-20.txt -o $@
+
+count200000qH.txt:
+	time ./count -H -q annotate.dat -N 200000 -o $@
+weights200000IHq.txt:
+	time ./learn -q annotate.dat -H -I -N 200000 -a count200000qH.txt -o $@
+
 
 weights%.dat: weights%.txt
 	./quantize -w $< -o $@
@@ -61,4 +68,6 @@ weights235000W-50-150.txt:
 
 annotate.dat:
 	time ./annotate  -o $@
+annotate-c.dat:
+	time ./annotate -c -o $@
 -include $(patsubst %.cc,.deps/%.d,$(SRCS))

@@ -28,6 +28,7 @@ void usage(const char *prog)
        << " -W weighted siblings\n"
        << " -I ignore siblings\n"
        << " -H ignore hot moves\n"
+       << " -P multiply progress\n"
        << " -q annotation-file-name\t using quiescence search annotated in file instead of simple takeback analyses\n"
        << endl;
   exit(1);
@@ -85,8 +86,9 @@ int main(int argc, char **argv)
   size_t threshold=20;
   const char *quiescenceSearchAnnotation = 0;
   bool ignoreHotMove = false;
-
-  while ((c = getopt(argc, argv, "a:HIN:m:M:q:T:t:o:Wvh")) != EOF)
+  bool multiplyProgress = false;
+  
+  while ((c = getopt(argc, argv, "a:HIN:m:M:q:T:t:o:PWvh")) != EOF)
   {
     switch(c)
     {
@@ -108,6 +110,8 @@ int main(int argc, char **argv)
       break;
     case 'o':   output_filename = optarg;
       break;
+    case 'P':   multiplyProgress = true;
+      break;
     case 'q':   quiescenceSearchAnnotation = optarg;
       break;
     case 'W':   policy = DIVIDE;
@@ -128,9 +132,14 @@ int main(int argc, char **argv)
   if (quiescenceSearchAnnotation)
     generator.reset(new QuiescenceGenerator
 		    (activities, policy, maxGames, 
-		     quiescenceSearchAnnotation, ignoreHotMove));
-  else
+		     quiescenceSearchAnnotation, ignoreHotMove, 
+		     multiplyProgress));
+  else				
+  {
+    std::cerr << "fixme! cannot control ignoreHotMove and multiplyProgress yet\n";
     generator.reset(new SiblingUtilGenerator(activities, policy));
+  }
+  
 
   boost::thread producer(produce), consumer(consume);
   producer.join();

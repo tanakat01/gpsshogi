@@ -2,9 +2,10 @@
  * count
  *
  * piece pair のエントリが何回出現したかを数える
- * あまり出現しないものは重みの計算から除く
+ * あまり出現しないものは重みの計算から除くため
  */
 
+#include "osl/ppair/captureAnnotations.h"
 #include "osl/record/kisen.h"
 #include "osl/numEffectState.h"
 #include "osl/effectUtil.h"
@@ -12,6 +13,7 @@
 #include "osl/progress.h"
 #include <boost/scoped_array.hpp>
 #include <boost/scoped_ptr.hpp>
+#include <iostream>
 #include <cstdlib>
 #include <cstdio>
 #include <unistd.h>
@@ -21,11 +23,14 @@ void usage(const char *prog)
   using namespace std;
   cerr << "Usage: " << prog << " [-N#games] -o output-filename"
        << " [-m min] [-M max] \n"
+       << " -q annotation-file-name\n"
+       << " -H ignore hot moves\n"
        << endl;
   exit(1);
 }
 
 using namespace osl;
+using namespace osl::ppair;
 
 int progressMin = 0;
 int progressMax = 10000;
@@ -175,7 +180,10 @@ void processState(state_t& state, Move nextMove)
   }
 }
 
-void processRecord(state_t& state, const std::vector<Move>& moves)
+bool ignoreHotMove = false;
+const char *annotationFileName = 0;
+void processRecord(state_t& state, const std::vector<Move>& moves,
+		   const CaptureAnnotations& annotations)
 {
   for(size_t j=0;j<moves.size();j++)
   {
@@ -190,6 +198,10 @@ void processRecord(state_t& state, const std::vector<Move>& moves)
       break;
     }
 
+    if (annotationFileName && annotations.isTerminal(j))
+      break;
+    if (annotationFileName && ignoreHotMove && annotations.getAnnotation(j))
+      goto next;
     if (progress < progressMin)
       goto next;
     if (progress >= progressMax)
@@ -213,10 +225,12 @@ int main(int argc, char **argv)
 
   size_t maxGames = 0;
   const char *countFileName = 0;
-  while ((c = getopt(argc, argv, "N:m:M:o:vh")) != EOF)
+  while ((c = getopt(argc, argv, "HN:m:M:o:q:vh")) != EOF)
   {
     switch(c)
     {
+    case 'H':   ignoreHotMove = true;
+      break;
     case 'N':   maxGames = atoi(optarg);
       break;
     case 'm':   progressMin = atoi(optarg);
@@ -224,6 +238,8 @@ int main(int argc, char **argv)
     case 'M':   progressMax = atoi(optarg);
       break;
     case 'o':   countFileName = optarg;
+      break;
+    case 'q':   annotationFileName = optarg;
       break;
     default:	error_flag = true;
     }
@@ -237,17 +253,24 @@ int main(int argc, char **argv)
   if (! maxGames)
     maxGames = kisenFile.size();
 
+  std::ifstream annotationIn(annotationFileName 
+			     ? annotationFileName
+			     : "/dev/null");
+  CaptureAnnotations annotations;
   for (size_t i=0;i<maxGames;i++)
   {
-    if(i==172518) 
-      continue;
     if (i % 1000 == 0)
       std::cerr << "\nprocessing " << i << "-" << i+1000 << " th record\n";
     if ((i % 100) == 0) 
       std::cerr << '.';
+
+    annotations.loadFrom(annotationIn);
+    if (annotationFileName && (! annotationIn))
+      std::cerr << "cannot read " << annotationFileName << "\n";
+
     NumEffectState state(kisenFile.getInitialState());
     const std::vector<Move> moves=kisenFile.getMoves(i);
-    processRecord(state, moves);
+    processRecord(state, moves, annotations);
   }
 
   activities.show(countFileName);

@@ -11,8 +11,8 @@
 osl::ppair::QuiescenceGenerator::
 QuiescenceGenerator(const Activity& a, SiblingPolicy p,
 		    size_t numMatches, const char *annotationFilename,
-		    bool ignore)
-  : activities(a), policy(p), ignoreHotMove(ignore)
+		    bool ignore, bool use)
+  : activities(a), policy(p), ignoreHotMove(ignore), useProgress(use)
 {
   annotations.reset(new CaptureAnnotations[numMatches]);
   std::ifstream is(annotationFilename);
@@ -47,20 +47,18 @@ generate(size_t matchID,
   {
     const Move nextMove = moves[j];
     siblings.clear();
+    if (annotation.isTerminal(j))
+      return;
     const int pieceVal = annotation.getAnnotation(j);
-    if (pieceVal == CaptureAnnotations::winValue)
-      return;
-    if (pieceVal == -CaptureAnnotations::winValue)
-      return;
-
     if (ignoreHotMove && pieceVal)
       goto next;
     
     out.push_back();
     {
       DiscriminationInstance& example = out[out.size()-1];
-      PairDifference::computeDifference(state, progress.getVal(), 
-					nextMove, true, activities, example);
+      PairDifference::computeDifference
+	(state, (useProgress ? progress.getVal() : 1), 
+	 nextMove, true, activities, example);
       example.value -= pieceVal; // 駒損得の重みを1に固定
     }
 #if 0
