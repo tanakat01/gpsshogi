@@ -1,4 +1,4 @@
-csafilename	ROBOT1052483878.csa
 limit	1600
-usedatabase	0
+nodelimit	150000
+nodolimit	150000
 usekanjiprint	1
