@@ -6,8 +6,6 @@
 #include "kisen_position.h"
 #include "analyze_check_result.h"
 
-#include "osl/checkmate/h_seed/seedMap.h"
-#include "osl/checkmate/h_estimator/slowEval.h"
 #include "osl/checkmate/dualCheckmateSearcher.h"
 #include "osl/checkmate/dualCheckmateSearcher.tcc"
 #include "osl/checkmate/checkmateSearcher.tcc"
@@ -15,6 +13,9 @@
 #include "osl/checkmate/nullCost.h"
 #include "osl/checkmate/nullEstimator.h"
 #include "osl/checkmate/analyzer/checkTableAnalyzer.h"
+#include "osl/checkmate/h_estimator/effectKing24.h"
+#include "osl/checkmate/h_estimator/nearKing24.h"
+#include "osl/checkmate/h_estimator/nearKing24Squared.h"
 
 #include "osl/record/csaRecord.h"
 #include "osl/hashEffectState.h"
@@ -33,7 +34,6 @@
 using namespace osl;
 using namespace osl::checkmate;
 using namespace osl::checkmate::h_estimator;
-using namespace osl::checkmate::h_seed;
 using record::csa::ICsaRecordStream;
 
 void usage(const char *prog)
@@ -46,7 +46,7 @@ void usage(const char *prog)
 }
 
 std::ostream *output = 0;
-Features *features=0;
+std::string features;
 
 bool verbose = true;
 void process_position(KisenFile&, int record_id, int move_id);
@@ -61,7 +61,6 @@ int main(int argc, char **argv)
   const char *kisen_filename = 0;
   const char *output_filename = 0;
   const char *proof = 0, *disproof = 0;
-  SeedMap seeds;
 
   extern char *optarg;
   extern int optind;
@@ -70,7 +69,8 @@ int main(int argc, char **argv)
   {
     switch(c)
     {
-    case 'H':	features = seeds.find(optarg);
+    case 'H':	features = optarg;
+      std::cerr << features << " mode\n";
       break;
     case 'k':	kisen_filename = optarg;
       break;
@@ -92,12 +92,28 @@ int main(int argc, char **argv)
   argc -= optind;
   argv += optind;
 
-  if (error_flag || (! kisen_filename) || (! features))
+  if (error_flag || (! kisen_filename))
     usage(program_name);
 
   if (proof && disproof)
   {
-    SlowEval::init(proof, disproof, 0, 0);
+    assert(features != "");
+    if (features == "e")
+    {
+      EffectKing24::init(proof, disproof);
+    }
+    else if (features == "n")
+    {
+      NearKing24::init(proof, disproof);
+    }
+    else if (features == "n2")
+    {
+      NearKing24Squared::init(proof, disproof);
+    }
+    else
+    {
+      assert(0);
+    }
     null_mode = false;
   }
   else
@@ -144,7 +160,7 @@ int main(int argc, char **argv)
 typedef DominanceTable table_t;
 void analyze(const table_t& table, const HashKey& key, 
 	     const PathEncoding& path, size_t limit, std::ostream& os, 
-	     bool is_escape, size_t cycles)
+	     bool is_escape, unsigned long long cycles, size_t node_count)
 {
   const CheckHashRecord *record = table.find(key);
   assert(record);
@@ -163,7 +179,8 @@ void analyze(const table_t& table, const HashKey& key,
   }
   os << " " << std::setw(7) << tree_size
      << std::setw(9) << table.size()
-     << " " << std::setw(14) << cycles;
+     << " " << std::setw(14) << cycles
+     << " " << std::setw(10) << node_count;
   *output << "\n" << std::flush;
 }
 
@@ -174,11 +191,10 @@ void search(HashEffectState& state, bool is_escape)
   searcher_t searcher(20000000, false);
   const Player turn = state.getTurn();
   const PathEncoding path(turn);
-
   clock_start();
   if (is_escape)
   {
-      searcher.isLosingStateSlow(limit, state, path);
+    searcher.isLosingStateSlow(limit, state, path);
   }
   else
   {
@@ -186,13 +202,22 @@ void search(HashEffectState& state, bool is_escape)
     Move checkmate_move;
     searcher.isWinningStateSlow(limit, state, path, checkmate_move);
   }
-  const size_t cycles = clock_stop();
-
+  const unsigned long long cycles = clock_stop();
   const Player attacker = (is_escape ? alt(turn) : turn);
+  const size_t node_count = searcher.searcher(attacker).getTotalNodeCount();
   const table_t& table = searcher.getTable(attacker);
-  analyze(table, state.getHash(), path, limit, *output, is_escape, cycles);
+  analyze(table, state.getHash(), path, limit, *output, is_escape, cycles, node_count);
 }
 
+
+template <class H>
+void search(bool use_piece_cost, HashEffectState& state, bool is_escape)
+{
+  if (use_piece_cost)
+    search<H, PieceCost>(state, is_escape);
+  else
+    search<H, NullCost>(state, is_escape);
+}
 
 void process_position(KisenFile& kisen_file, int record_id, int move_id)
 {
@@ -209,17 +234,26 @@ void process_position(KisenFile& kisen_file, int record_id, int move_id)
 
   if (null_mode) 
   {
-    if (use_piece_cost)
-      search<NullEstimator, PieceCost>(state, is_escape);
-    else
-      search<NullEstimator, NullCost>(state, is_escape);
+      search<NullEstimator>(use_piece_cost, state, is_escape);
   }
   else
   {
-    if (use_piece_cost)
-      search<SlowEval, PieceCost>(state, is_escape);
+    if (features == "e")
+    {
+      search<EffectKing24>(use_piece_cost, state, is_escape);
+    }
+    else if (features == "n")
+    {
+      search<NearKing24>(use_piece_cost, state, is_escape);
+    }
+    else if (features == "n2")
+    {
+      search<NearKing24Squared>(use_piece_cost, state, is_escape);
+    }
     else
-      search<SlowEval, NullCost>(state, is_escape);
+    {
+      assert(0);
+    }
   }
 }
 
