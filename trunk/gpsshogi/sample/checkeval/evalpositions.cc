@@ -155,11 +155,11 @@ void analyze(const table_t& table, const HashKey& key,
   CheckTableAnalyzer analyzer;
   if (isCheckmateSuccess(record->proofDisproof))
   {
-    tree_size = analyzer.proofTreeSize(record, path, ! is_escape);
+    tree_size = analyzer.proofTreeSize(record, key, path, ! is_escape);
   }
   else if (isCheckmateFail(record->proofDisproof) || record->findLoop(path))
   {
-    tree_size = analyzer.disproofTreeSize(record, path, is_escape);
+    tree_size = analyzer.disproofTreeSize(record, key, path, is_escape);
   }
   os << " " << std::setw(7) << tree_size
      << std::setw(9) << table.size()
