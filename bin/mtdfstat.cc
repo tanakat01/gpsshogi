@@ -8,6 +8,7 @@
 #include "osl/otherMoveGen.h"
 #include "osl/mtdfRecorder.h"
 #include "osl/simpleHashTable.h"
+#include "osl/simpleHashRecord.h"
 #include "osl/perfmon.h"
 #include "osl/moveLogProb.h"
 #include "osl/kanjiPrint.h"
@@ -224,15 +225,17 @@ void search(const char *filename)
 #endif
       );
     std::cout << bestMove << "\n";
-    int lowerBound, upperBound;
-    const SearchTable::ResultType result 
-      = table.isRecorded(eState.getHash(), 100, lowerBound, upperBound);
-    if (result & SearchTable::UpperBound)
-      std::cout << "<= " << upperBound << "\n";
-    if (result & SearchTable::LowerBound)
-      std::cout << ">= " << lowerBound << "\n";
-    if (! result)
+    const SimpleHashRecord *record = table.find(eState.getHash());
+    if (record)
+    {
+      if (record->hasUpperBound(100))
+	std::cout << "<= " << record->upperBound << "\n";
+      if (record->hasLowerBound(100))
+	std::cout << ">= " << record->lowerBound << "\n";
+    }
+    else
       std::cout << "value is not available\n";
+
     {
       TableAnalyzer analyzer(table,std::cerr);
       analyzer.examineTopLevel(eState, numPrintBestMoves);

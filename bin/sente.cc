@@ -8,6 +8,7 @@
 #include "osl/mtdf.h"
 #include "osl/moveLogProb.h"
 #include "osl/simpleHashTable.h"
+#include "osl/simpleHashRecord.h"
 #include "osl/csa.h"
 #include "osl/csa_time.h"
 #include "osl/kanjiPrint.h"
@@ -44,24 +45,32 @@ int searchNodeLimit = 1600000;
 const char* tf_string[] = { "false" , "true" };
 
 
+#ifdef USE_COMPOSIT_EVAL
+#else
+#endif
+
 // カテゴリ
 #ifndef USE_COMPOSIT_EVAL
 # ifdef USE_FULL_LOG
 typedef MTDF<EvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,MtdfRecorder,RealizationProbability> MtdfCaptureCheckFullLog;
+	     SimpleHashTable,MtdfRecorder,RealizationProbability> MtdfFullLog;
+typedef MtdfFullLog mtdf_t;
 # else
 typedef MTDF<EvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,MtdfCountRecorder,RealizationProbability> MtdfCaptureCheckCount;
+	     SimpleHashTable,MtdfCountRecorder,RealizationProbability> MtdfCount;
+typedef MtdfCount mtdf_t;
 # endif
 #else /* USE_COMPOSIT_EVAL */
 // カテゴリ + CompositEval
 const char *pairTableFilename = "../nodist/data/sibling.pair";
 # ifdef USE_FULL_LOG
 typedef MTDF<CompositEvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,MtdfRecorder,RealizationProbability> MtdfPairCaptureCheckFullLog;
+	     SimpleHashTable,MtdfRecorder,RealizationProbability> MtdfPairFullLog;
+typedef MtdfPairFullLog mtdf_t;
 # else
 typedef MTDF<CompositEvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,MtdfCountRecorder,RealizationProbability> MtdfPairCaptureCheckCount;
+	     SimpleHashTable,MtdfCountRecorder,RealizationProbability> MtdfPairCount;
+typedef MtdfPairCount mtdf_t;
 # endif
 #endif /* USE_COMPOSIT_EVAL */
 
@@ -298,21 +307,20 @@ void play(int argc,char **argv) {
       if( checkOccurence( state ) == 3 ){
 	if( myLastMoveThreatKing ){
 	  /** 王手つきの千日手 */
-	  if( issente ){ table.recordUpperBound( myLastMoveStateHash , limit ,
-						 MoveLogProb(MOVE_INVALID,0) ,
-						 -4000000 ); }
-	  else{ table.recordLowerBound( myLastMoveStateHash , limit ,
-					MoveLogProb(MOVE_INVALID,0),
-					4000000 ); }
+	  SimpleHashRecord *record = table.allocate(myLastMoveStateHash,limit);
+	  if (issente)
+	    record->setData(BLACK, limit,
+			    MoveLogProb(MOVE_INVALID, 100),
+			    mtdf_t::template winValue<WHITE>(), false);
+	  else
+	    record->setData(WHITE, limit,
+			    MoveLogProb(MOVE_INVALID, 100),
+			    mtdf_t::template winValue<BLACK>(), false);
 	}
       }
 
       MtdfCountRecorder recorder;
-#ifdef USE_COMPOSIT_EVAL
-      MtdfPairCaptureCheckCount mtdfSearcher(state,recorder,&table);
-#else
-      MtdfCaptureCheckCount mtdfSearcher(state,recorder,&table);
-#endif
+      mtdf_t mtdfSearcher(state,recorder,&table);
       
       Move bestMove =
 	mtdfSearcher.computeBestMoveIteratively(limit,opMove,200,600,searchNodeLimit);
