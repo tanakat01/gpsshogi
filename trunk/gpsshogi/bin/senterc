@@ -1,4 +1,6 @@
-issente	0
+csafilename	csa/network_2004-5-24-0:2:15.log
+issente	1
+limit	800
 myname	GPS1
 nodelimit	2000000
 opname	GPS2
