@@ -16,6 +16,7 @@ public slots:
   void add(osl::Move m);
   void back();
   void forward();
+  void initialState();
 private slots:
   void update(int index);
 private:
