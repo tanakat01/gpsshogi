@@ -7,6 +7,7 @@ class AnalysisViewer;
 class QPushButton;
 class QListView;
 class QTextBrowser;
+class QContextMenuEvent;
 
 class ProblemAnalyzer : public TabChild
 {
@@ -23,6 +24,7 @@ public:
   void toggleOrientation();
   osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves);
 
+  void contextMenuEvent(QContextMenuEvent *);
   bool analyze();
   QString getFilename();
 signals:
@@ -31,6 +33,7 @@ private slots:
   bool analyzeOne();
   void skip();
   void showProblem();
+  void resetSearchParameters();
 private:
   gpsshogi::gui::Board *board;
   AnalysisViewer *analysisViewer;
