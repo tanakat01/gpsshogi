@@ -56,8 +56,8 @@ typedef MTDF<EvalHashEffectState,StandardMoveGenerator,
 typedef MtdfFullLog mtdf_t;
 # else
 typedef MTDF<EvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,MtdfCountRecorder,RealizationProbability> MtdfCount;
-typedef MtdfCount mtdf_t;
+	     SimpleHashTable,CountRecorder,RealizationProbability> Count;
+typedef Count mtdf_t;
 # endif
 #else /* USE_COMPOSIT_EVAL */
 // ¥«¥Æ¥´¥ê + CompositEval
@@ -68,7 +68,7 @@ typedef MTDF<CompositEvalHashEffectState,StandardMoveGenerator,
 typedef MtdfPairFullLog mtdf_t;
 # else
 typedef MTDF<CompositEvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,MtdfCountRecorder,RealizationProbability> MtdfPairCount;
+	     SimpleHashTable,CountRecorder,RealizationProbability> MtdfPairCount;
 typedef MtdfPairCount mtdf_t;
 # endif
 #endif /* USE_COMPOSIT_EVAL */
@@ -314,7 +314,7 @@ void play(int argc,char **argv) {
 	}
       }
 
-      MtdfCountRecorder recorder;
+      CountRecorder recorder;
       mtdf_t mtdfSearcher(state,recorder,&table);
       
       Move bestMove =
