@@ -12,8 +12,9 @@
 #include "osl/record/csaRecord.h"
 #include "osl/misc/perfmon.h"
 #include "osl/record/kanjiPrint.h"
-#include "osl/state/evalHashEffectState.h"
-#include "osl/state/compositEvalHashEffectState.h"
+#include "osl/state/hashEffectState.h"
+#include "osl/eval/pieceEval.h"
+#include "osl/eval/compositEval.h"
 #include "osl/moveLogProb.h"
 #include "htmlPerformanceLog.h"
 
@@ -44,7 +45,7 @@ void usage(const char *prog)
   exit(1);
 }
 
-template <class MtdfType, class State>
+template <class MtdfType>
 void processFile(const char *filename);
 
 int searchLimit=2000;
@@ -66,37 +67,35 @@ bool selfPlay=false;
 #ifdef USE_FULL_WIDTH
 // Á´ÉýÃµº÷
 #  ifndef NDEBUG
-typedef MTDF<EvalHashEffectState,FWMoveGen,
-	     SimpleHashTable,SearchRecorder,
+typedef MTDF<PieceEval,FWMoveGen,SimpleHashTable,SearchRecorder,
 	     FullWidthMoveProbability> Mtdf;
 #  else
-typedef MTDF<EvalHashEffectState,FWMoveGen,
-	     SimpleHashTable,CountRecorder,
+typedef MTDF<PieceEval,FWMoveGen,SimpleHashTable,CountRecorder,
 	     FullWidthMoveProbability> Mtdf;
 #  endif
 // Á´ÉýÃµº÷ + PiecePairEvalTable
 #  ifndef NDEBUG
-typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
-	     SimpleHashTable,SearchRecorder> MtdfPair;
+typedef MTDF<eval::CompositEval,FWMoveGen,SimpleHashTable,SearchRecorder,
+	     FullWidthMoveProbability> MtdfPair;
 #  else
-typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
-	     SimpleHashTable,CountRecorder> MtdfPair;
+typedef MTDF<eval::CompositEval,FWMoveGen,SimpleHashTable,CountRecorder,
+	     FullWidthMoveProbability> MtdfPair;
 #  endif
 #endif
 // ¥«¥Æ¥´¥ê
 #ifndef NDEBUG
-typedef MTDF<EvalHashEffectState,StandardMoveGenerator,
+typedef MTDF<PieceEval,StandardMoveGenerator,
 	     SimpleHashTable,SearchRecorder,RealizationProbability> MtdfCaptureCheck;
 #else 
-typedef MTDF<EvalHashEffectState,StandardMoveGenerator,
+typedef MTDF<PieceEval,StandardMoveGenerator,
 	     SimpleHashTable,CountRecorder,RealizationProbability> MtdfCaptureCheck;
 #endif
 // ¥«¥Æ¥´¥ê + PiecePairEvalTable
 #ifndef NDEBUG
-typedef MTDF<CompositEvalHashEffectState,StandardMoveGenerator,
+typedef MTDF<eval::CompositEval,StandardMoveGenerator,
 	     SimpleHashTable,SearchRecorder,RealizationProbability> MtdfPairCaptureCheck;
 #else
-typedef MTDF<CompositEvalHashEffectState,StandardMoveGenerator,
+typedef MTDF<eval::CompositEval,StandardMoveGenerator,
 	     SimpleHashTable,CountRecorder,RealizationProbability> MtdfPairCaptureCheck;
 #endif
 
@@ -179,11 +178,11 @@ int main(int argc, char **argv)
 #endif
       if (usePiecePair)
       {
-	processFile<MtdfPairCaptureCheck,CompositEvalHashEffectState>(argv[i]);
+	processFile<MtdfPairCaptureCheck>(argv[i]);
       }
       else
       {
-	processFile<MtdfCaptureCheck,EvalHashEffectState>(argv[i]);
+	processFile<MtdfCaptureCheck>(argv[i]);
       }
 #ifdef USE_FULL_WIDTH
     }
@@ -191,11 +190,11 @@ int main(int argc, char **argv)
     {
       if (usePiecePair)
       {
-	processFile<MtdfPair,CompositEvalHashEffectState>(argv[i]);
+	processFile<MtdfPair>(argv[i]);
       }
       else
       {
-	processFile<Mtdf,EvalHashEffectState>(argv[i]);
+	processFile<Mtdf>(argv[i]);
       }
     }
 #endif
@@ -203,14 +202,14 @@ int main(int argc, char **argv)
   }
 }
 
-template <class MtdfType, class State>
+template <class MtdfType>
 void processFileMain(const char *filename);
-template <class MtdfType, class State>
+template <class MtdfType>
 void processFile(const char *filename)
 {
   try
   {
-    processFileMain<MtdfType,State>(filename);
+    processFileMain<MtdfType>(filename);
   }
   catch (std::exception& e)
   {
@@ -224,7 +223,7 @@ void processFile(const char *filename)
   }
 }
 
-template <class MtdfType, class State>
+template <class MtdfType>
 void processFileMain(const char *filename)
 {
   static osl::SearchRecorder recorder(logFileName);
@@ -240,7 +239,7 @@ void processFileMain(const char *filename)
   for (unsigned int i=0; i<goForward; ++i)
     ApplyMoveOfTurn::doMove(state, moves[i]);
   
-  State eState(state);
+  HashEffectState eState(state);
   std::cout << " done\n";
   recorder.stream() << "\nTesting" << filename
 		    << " with limit " << searchLimit 

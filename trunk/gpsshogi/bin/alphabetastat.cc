@@ -9,8 +9,9 @@
 #include "osl/misc/perfmon.h"
 #include "osl/record/kanjiPrint.h"
 #include "osl/record/csaRecord.h"
-#include "osl/state/evalHashEffectState.h"
-#include "osl/state/compositEvalHashEffectState.h"
+#include "osl/state/hashEffectState.h"
+#include "osl/eval/pieceEval.h"
+#include "osl/eval/compositEval.h"
 #include "osl/moveLogProb.h"
 #include "osl/apply_move/applyMove.h"
 #include "htmlPerformanceLog.h"
@@ -40,7 +41,7 @@ void usage(const char *prog)
   exit(1);
 }
 
-template <class AlphaBetaType, class State>
+template <class AlphaBetaType>
 void processFile(const char *filename);
 
 int searchLimit=2000;
@@ -59,38 +60,36 @@ bool selfPlay=false;
 #ifdef USE_FULL_WIDTH
 // Á´ÉýÃµº÷
 #  ifndef NDEBUG
-typedef AlphaBeta<EvalHashEffectState,FWMoveGen,
-	     SimpleHashTable,SearchRecorder,
-	     FullWidthMoveProbability> AlphaBeta;
+typedef AlphaBeta<PieceEval,FWMoveGen,SimpleHashTable,SearchRecorder,
+		  FullWidthMoveProbability> AlphaBeta;
 #  else
-typedef AlphaBeta<EvalHashEffectState,FWMoveGen,
-	     SimpleHashTable,CountRecorder,
-	     FullWidthMoveProbability> AlphaBeta;
+typedef AlphaBeta<PieceEval,FWMoveGen,SimpleHashTable,CountRecorder,
+		  FullWidthMoveProbability> AlphaBeta;
 #  endif
 // Á´ÉýÃµº÷ + PiecePairEvalTable
 #  ifndef NDEBUG
-typedef AlphaBeta<CompositEvalHashEffectState,FWMoveGen,
-	     SimpleHashTable,SearchRecorder> AlphaBetaPair;
+typedef AlphaBeta<eval::CompositEval,FWMoveGen,SimpleHashTable,SearchRecorder,
+		  FullWidthMoveProbability> AlphaBetaPair;
 #  else
-typedef AlphaBeta<CompositEvalHashEffectState,FWMoveGen,
-	     SimpleHashTable,CountRecorder> AlphaBetaPair;
+typedef AlphaBeta<eval::CompositEval,FWMoveGen,SimpleHashTable,CountRecorder,
+		  FullWidthMoveProbability> AlphaBetaPair;
 #  endif
 #endif
 // ¥«¥Æ¥´¥ê
 #ifndef NDEBUG
-typedef AlphaBeta<EvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,SearchRecorder,RealizationProbability> AlphaBetaCaptureCheck;
+typedef AlphaBeta<PieceEval,StandardMoveGenerator,SimpleHashTable,SearchRecorder,
+		  RealizationProbability> AlphaBetaCaptureCheck;
 #else
-typedef AlphaBeta<EvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,CountRecorder,RealizationProbability> AlphaBetaCaptureCheck;
+typedef AlphaBeta<PieceEval,StandardMoveGenerator,SimpleHashTable,CountRecorder,
+		  RealizationProbability> AlphaBetaCaptureCheck;
 #endif
 // ¥«¥Æ¥´¥ê + PiecePairEvalTable
 #ifndef NDEBUG
-typedef AlphaBeta<CompositEvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,SearchRecorder,RealizationProbability> AlphaBetaPairCaptureCheck;
+typedef AlphaBeta<eval::CompositEval,StandardMoveGenerator,
+		  SimpleHashTable,SearchRecorder,RealizationProbability> AlphaBetaPairCaptureCheck;
 #else
-typedef AlphaBeta<CompositEvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,CountRecorder,RealizationProbability> AlphaBetaPairCaptureCheck;
+typedef AlphaBeta<eval::CompositEval,StandardMoveGenerator,
+		  SimpleHashTable,CountRecorder,RealizationProbability> AlphaBetaPairCaptureCheck;
 #endif
 
 boost::scoped_ptr<HtmlPerformanceLog> logger;
@@ -167,11 +166,11 @@ int main(int argc, char **argv)
 #endif
       if (usePiecePair)
       {
-	processFile<AlphaBetaPairCaptureCheck,CompositEvalHashEffectState>(argv[i]);
+	processFile<AlphaBetaPairCaptureCheck>(argv[i]);
       }
       else
       {
-	processFile<AlphaBetaCaptureCheck,EvalHashEffectState>(argv[i]);
+	processFile<AlphaBetaCaptureCheck>(argv[i]);
       }
 #ifdef USE_FULL_WIDTH
     }
@@ -179,11 +178,11 @@ int main(int argc, char **argv)
     {
       if (usePiecePair)
       {
-	processFile<AlphaBetaPair,CompositEvalHashEffectState>(argv[i]);
+	processFile<AlphaBetaPair>(argv[i]);
       }
       else
       {
-	processFile<AlphaBeta,EvalHashEffectState>(argv[i]);
+	processFile<AlphaBeta>(argv[i]);
       }
     }
 #endif
@@ -191,7 +190,7 @@ int main(int argc, char **argv)
   }
 }
 
-template <class AlphaBetaType, class State>
+template <class AlphaBetaType>
 void processFile(const char *filename)
 {
   static osl::SearchRecorder recorder(logFileName);
@@ -201,7 +200,7 @@ void processFile(const char *filename)
   std::cout << "\n\nloading " << filename;
 
   CsaFile file(filename);
-  SimpleState state = file.getInitialState();
+  SimpleState sstate = file.getInitialState();
   Record r = file.getRecord();
   const vector<osl::Move> moves=r.getMoves();
 
@@ -210,24 +209,24 @@ void processFile(const char *filename)
   for (unsigned int i=0; i<goForward; ++i)
   {
     history.push(moves[i]);
-    ApplyMoveOfTurn::doMove(state, moves[i]);
+    ApplyMoveOfTurn::doMove(sstate, moves[i]);
   }
   
-  State eState(state);
+  HashEffectState state(sstate);
   std::cout << " done\n";
   recorder.stream() << "\nTesting" << filename
 		    << " with limit " << searchLimit 
 		    << " tableSize " << tableSize << "\n"
-		    << eState << "\n";
+		    << state << "\n";
   Move bestMove;
-  DualCheckmateSearcher<typename State::hash_state_t> checker;
+  DualCheckmateSearcher<HashEffectState> checker;
   unsigned long long cycles;
   unsigned int nodes;
 
   do
   {
     SimpleHashTable table(tableSize,hashLimit);
-    AlphaBetaType abSearcher(eState,checker,history,&table,recorder);
+    AlphaBetaType abSearcher(state,checker,history,&table,recorder);
     misc::PerfMon clock;
     bestMove = abSearcher.computeBestMoveIteratively
       (searchLimit, idStep, idInitialLimit, maximumNumberOfSearchNodes);
@@ -241,7 +240,7 @@ void processFile(const char *filename)
     misc::PerfMon::message(cycles, "search finished", nodes);
 
     std::cout << bestMove << "\n";
-    const SimpleHashRecord *record = table.find(eState.getHash());
+    const SimpleHashRecord *record = table.find(state.getHash());
     if (record)
     {
       if (record->hasUpperBound(100))
@@ -254,17 +253,17 @@ void processFile(const char *filename)
 
     {
       TableAnalyzer analyzer(table,std::cout);
-      analyzer.examineTopLevel(eState, numPrintBestMoves);
+      analyzer.examineTopLevel(state, numPrintBestMoves);
     }
     
     if (bestMove != Move::PASS())
     {
-      ApplyMoveOfTurn::doMove(eState, bestMove);
+      ApplyMoveOfTurn::doMove(state, bestMove);
       history.push(bestMove);
-      printer.print(eState);
+      printer.print(state);
 
       TableAnalyzer analyzer(table,std::cout);
-      analyzer.examineUpperBounds(eState, numPrintBestMoves);
+      analyzer.examineUpperBounds(state, numPrintBestMoves);
     }
     else
       break;
