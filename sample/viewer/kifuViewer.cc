@@ -38,6 +38,8 @@ void KifuViewer::forward()
 
   if (!move.isPass())
   {
+    list->setSelected(index, true);
+    list->ensureCurrentVisible();
     board->move(move);
   }
 }
@@ -47,6 +49,8 @@ void KifuViewer::backward()
   if (index < 0)
     return;
   updateStateToIndex(--index);
+  list->setSelected(index, true);
+  list->ensureCurrentVisible();
 }
 
 void KifuViewer::toInitialState()
