@@ -221,7 +221,7 @@ void processFile(const char *filename)
 		    << " tableSize " << tableSize << "\n"
 		    << state << "\n";
   Move bestMove;
-  DualCheckmateSearcher<HashEffectState> checker;
+  DualCheckmateSearcher<> checker;
   unsigned long long cycles;
   unsigned int nodes;
 
