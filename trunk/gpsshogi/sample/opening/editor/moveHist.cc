@@ -47,7 +47,7 @@ void MoveHist::update(int index)
 
 void MoveHist::updateToEnd()
 {
-  osl::SimpleState state(osl::HIRATE);
+  osl::state::SimpleState state(osl::HIRATE);
   for (unsigned int i = 0; i < count() ; i++)
   {
     MoveHistItem *histItem = (MoveHistItem *) item(i);

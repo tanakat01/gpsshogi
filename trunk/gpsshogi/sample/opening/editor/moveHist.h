@@ -27,7 +27,7 @@ Q_OBJECT
 public:
   MoveHist(QWidget *parent = 0, const char *name = 0, WFlags f = 0);
 signals:
-  void selected(osl::SimpleState state);
+  void selected(osl::state::SimpleState state);
 public slots:
   void add(osl::Move m, int weight);
   void back();
