@@ -6,7 +6,7 @@
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
 #include "osl/search/analyzer/tableAnalyzer.h"
-#include "osl/search/analyzer/dotAnalyzerAll.h"
+#include "osl/search/analyzer/dotAnalyzerProof.h"
 #include "osl/category/standardMoveGenerator.h"
 #include "osl/category/fWMoveGen.h"
 #include "osl/record/csa.h"
@@ -288,7 +288,7 @@ void processFileMain(const char *filename)
     if (dotLimit) 
     {
       std::ofstream os(dotFileName);
-      search::analyzer::DotAnalyzerAll analyzer(table, os);
+      search::analyzer::DotAnalyzerProof analyzer(table, os);
       if ((! selfPlay) && (goForward < moves.size()))
       {
 	analyzer.analyze(eState.getHash(), dotLimit,

@@ -96,11 +96,13 @@ sub csa_handle_message ($$)
 	do
 	{
 	    $line = $client->read_skip_chat();
-	    if ($line =~ /^\#(WIN|LOSE)/) {
+	    if ($line =~ /^\#(WIN|LOSE|DRAW)/) {
 		if ($line =~ /^\#WIN/) {
-		    $client->chat_com("kachi-masita");
+		    $client->chat_com("kachi-mashita");
+		} elsif ($line =~ /^\#DRAW/) {
+		    $client->chat_com("hikiwake-deshita");
 		} else {
-		    $client->chat_com("make-masita");
+		    $client->chat_com("make-mashita");
 		}
 		return 1;
 	    }
