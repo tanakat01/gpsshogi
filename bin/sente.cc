@@ -274,7 +274,7 @@ void play(int argc,char **argv)
   for(;;){
     showState(state);
     {
-      SimpleHashTable table(10000000,1,true);
+      SimpleHashTable table(10000000,0,true);
       const Player turn = state.getTurn();
       assert(turn == (issente ? BLACK : WHITE));
       //sennnichite
@@ -292,7 +292,8 @@ void play(int argc,char **argv)
       mtdf_t mtdfSearcher(state,table,recorder);
       
       Move bestMove =
-	mtdfSearcher.computeBestMoveIteratively(limit,opMove,200,600,searchNodeLimit);
+	mtdfSearcher.computeBestMoveIteratively(limit,opMove,200,600,searchNodeLimit,
+						RealTime(45));
       if ((bestMove == MOVE_INVALID)
 	  || (! state.isValidMove(bestMove, true)))
       {
