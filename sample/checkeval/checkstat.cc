@@ -1,7 +1,7 @@
 // 評価関数の成績確認用
 // osl/sample/checkstat とほぼ同じコードだが，
-// PieceCost を使わない点と， h_estimator が色々選べる点が違う
-// dominance は必ず使う default
+// PieceCost を使わない点と， h_estimator を色々選べる点が違う
+// また dominance は必ず使う
 #include "osl/checkmate/dualCheckMateSearcher.h"
 #include "osl/checkmate/dualCheckMateSearcher.tcc"
 #include "osl/checkmate/checkmateSearcher.tcc"
@@ -13,6 +13,7 @@
 #include "osl/checkmate/checkMateRecorder.h"
 #include "osl/checkmate/h_estimator/attackStand.h"
 #include "osl/checkmate/h_estimator/functions.h"
+#include "osl/checkmate/h_estimator/slowEval.h"
 #include "osl/checkmate/libertyEstimator.h"
 #include "osl/checkmate/nullCost.h"
 #include "osl/record/csaString.h"
@@ -73,8 +74,6 @@ double sumTreeSize = 0.0;
 double sumNodes = 0.0;
 
 
-template <class Table, class H, class Cost>
-void search(const char *filename);
 void searchFile(const char *filename);
 
 int main(int argc, char **argv)
@@ -154,6 +153,7 @@ int main(int argc, char **argv)
     if (FILES)
     {
       std::ifstream is(FILES);
+      assert(is);
       std::string filename;
       size_t count=0;
       while (is >> filename)
@@ -170,8 +170,13 @@ int main(int argc, char **argv)
     std::cerr << "check " << numCheckMate << " escape " << numEscape
 	      << " unknown " << numUnkown << "\n";
     if (treeSizeOut)
+    {
       std::cerr << "tree ratio " << sumTreeSize << " / " 
 		<< sumNodes << " = " << sumTreeSize / sumNodes << "\n";
+      std::cerr << "tree ratio " << (unsigned long long)sumTreeSize << " / " 
+		<< (unsigned long long)sumNodes 
+		<< " = " << sumTreeSize / sumNodes << "\n";
+    }
   }
   catch (std::exception& e)
   {
@@ -193,6 +198,50 @@ void dumpTree(const CheckTableAnalyzer& analyzer,
   }
 }
 
+template <class Eval>
+void search(const char *filename);
+
+// TODO: 評価関数の読み込みは1回で充分
+template <class PrimitiveEval>
+void readEvalAndSearch(const char *filename,
+		       bool inverse, bool pow2)
+{
+  Intercept<PrimitiveEval>::proof = 0.0;
+  Intercept<PrimitiveEval>::disproof = 0.0;
+  
+  if (proofWeightsFilename)
+  {
+    std::ifstream isp(proofWeightsFilename);
+    isp >> Intercept<PrimitiveEval>::proof;
+    PrimitiveEval::readProof(isp);
+    assert(isp);
+  }
+  if (disproofWeightsFilename)
+  {
+    std::ifstream isd(disproofWeightsFilename);
+    isd >> Intercept<PrimitiveEval>::disproof;
+    PrimitiveEval::readDisproof(isd);
+    assert(isd);
+  }
+  if (inverse && pow2)
+  {
+    search<Inverse<Pow2<Intercept<PrimitiveEval> > > >(filename);
+  }
+  else if (inverse)
+  {
+    search<Inverse<Intercept<PrimitiveEval> > >(filename);
+  }
+  else if (pow2)
+  {
+    search<Pow2<Intercept<PrimitiveEval> > >(filename);
+  }
+  else
+  {
+    search<Intercept<PrimitiveEval> >(filename);
+  }
+}
+
+
 void searchFile(const char *filename)
 {
   if (verbose)
@@ -202,77 +251,24 @@ void searchFile(const char *filename)
     assert(proofWeightsFilename || disproofWeightsFilename);
     if (heuristicsType[0] == 'a')
     {
-      if (proofWeightsFilename)
-      {
-	std::ifstream isp(proofWeightsFilename);
-	isp >> Intercept<AttackStand>::proof;
-	AttackStand::proofWeights.readText(isp);
-	assert(isp);
-      }
-      if (disproofWeightsFilename)
-      {
-	std::ifstream isd(disproofWeightsFilename);
-	isd >> Intercept<AttackStand>::disproof;
-	AttackStand::disproofWeights.readText(isd);
-	assert(isd);
-      }
-      if (heuristicsType == "aml")
-      {
-	search<DominanceTable,Truncate<Inverse<Pow2<Intercept<AttackStand> > > >,NullCost>
-	  (filename);
-      }
-      else if (heuristicsType == "am")
-      {
-	search<DominanceTable,Truncate<Inverse<Intercept<AttackStand> > >,NullCost>
-	  (filename);
-      }
-      else if (heuristicsType == "al")
-      {
-	search<DominanceTable,Truncate<Pow2<Intercept<AttackStand> > >,NullCost>
-	  (filename);
-      }
-      else
-      {
-	search<DominanceTable,Truncate<Intercept<AttackStand> >,NullCost>
-	  (filename);
-      }
+      bool inverse = false;
+      bool pow2 = false;
+      if ((heuristicsType == "aml") || (heuristicsType == "am"))
+	inverse = true;
+      if ((heuristicsType == "aml") || (heuristicsType == "al"))
+	pow2 = true;
+      readEvalAndSearch<AttackStand>(filename, inverse, pow2);
     }
     else if (heuristicsType[0] == 'A')
     {
-      if (proofWeightsFilename)
-      {
-	std::ifstream isp(proofWeightsFilename);
-	isp >> Intercept<AttackStandFirstPieceImportance>::proof;
-	AttackStandFirstPieceImportance::proofWeights.readText(isp);
-	assert(isp);
-      }
-      if (disproofWeightsFilename)
-      {
-	std::ifstream isd(disproofWeightsFilename);
-	isd >> Intercept<AttackStandFirstPieceImportance>::disproof;
-	AttackStandFirstPieceImportance::disproofWeights.readText(isd);
-	assert(isd);
-      }
-      if (heuristicsType == "Aml")
-      {
-	search<DominanceTable,Truncate<Inverse<Pow2<Intercept<AttackStandFirstPieceImportance> > > >,NullCost>
-	  (filename);
-      }
-      else if (heuristicsType == "Am")
-      {
-	search<DominanceTable,Truncate<Inverse<Intercept<AttackStandFirstPieceImportance> > >,NullCost>
-	  (filename);
-      }
-      else if (heuristicsType == "Al")
-      {
-	search<DominanceTable,Truncate<Pow2<Intercept<AttackStandFirstPieceImportance> > >,NullCost>
-	  (filename);
-      }
-      else
-      {
-	search<DominanceTable,Truncate<Intercept<AttackStandFirstPieceImportance> >,NullCost>
-	  (filename);
-      }
+      bool inverse = false;
+      bool pow2 = false;
+      if ((heuristicsType == "Aml") || (heuristicsType == "Am"))
+	inverse = true;
+      if ((heuristicsType == "Aml") || (heuristicsType == "Al"))
+	pow2 = true;
+      readEvalAndSearch<AttackStandFirstPieceImportance>
+	(filename, inverse, pow2);
     }
     else
     {
@@ -281,7 +277,7 @@ void searchFile(const char *filename)
   }
   else
   {
-    search<DominanceTable,PureLibertyEstimator,NullCost>(filename);
+    search<Unsigned2Double<PureLibertyEstimator> >(filename);
   }
 }
 
@@ -437,11 +433,14 @@ void testWinOrLose(const char *curFilename,
   }
 }
 
-template <class Table, class H, class Cost>
+template <class Eval>
 void search(const char *filename)
 {
+  SlowEval::eval.reset(new Wrapper<Truncate<Eval> >());
+
   std::ifstream is(filename);
-  typedef DualCheckMateSearcher<HashEffectState, Table, H, Cost> searcher_t;
+  typedef DualCheckMateSearcher<HashEffectState, DominanceTable, 
+    SlowEval, NullCost> searcher_t;
   searcher_t searcher(20000000, verbose);
 
   SimpleState state;
