@@ -7,6 +7,6 @@ LFLAGS += -Wl,-rpath,../../lib/gui
 
 # Input
 HEADERS += mainwindow.h viewer.h moveList.h analysisViewer.h checkmateViewer.h \
-	tabchild.h
+	tabchild.h kifuViewer.h
 SOURCES += main.cc mainwindow.cc viewer.cc moveList.cc analysisViewer.cc \
-	checkmateViewer.cc
+	checkmateViewer.cc kifuViewer.cc
