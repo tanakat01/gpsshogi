@@ -285,11 +285,11 @@ void play(int argc,char **argv)
       assert(turn == (issente ? BLACK : WHITE));
       //sennnichite
       if(checkOccurence(state) == 3){
-	if(myLastMoveThreatKing){
+	if (myLastMoveThreatKing) {
 	  /** 王手つきの千日手 */
 	  SimpleHashRecord *record = table.allocate(myLastMoveStateHash,limit);
 	  record->setUpperBound(turn, limit, MoveLogProb(MOVE_INVALID, 100),
-				mtdf_t::winValue(turn));
+				mtdf_t::winValue(alt(turn)));
 	}
       }
 
