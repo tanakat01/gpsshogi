@@ -18,6 +18,7 @@ void MoveTree::contextMenuEvent(QContextMenuEvent *event)
   connect(closeAllAction, SIGNAL(activated()),
 	  this, SLOT(closeAll()));
   closeAllAction->addTo(&contextMenu);
+  showContextMenu(&contextMenu);
   contextMenu.exec(event->globalPos());
 }
 
