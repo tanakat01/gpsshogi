@@ -3,7 +3,7 @@
 #ifndef _INDEXLIST_H
 #define _INDEXLIST_H
 
-#include <slist>
+#include <ext/slist>
 
 namespace osl
 {
