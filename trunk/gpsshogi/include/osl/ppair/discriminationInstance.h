@@ -46,7 +46,7 @@ namespace osl
       {
 	reserve(256);
       }
-      void push_back(DiscriminationInstance e)
+      void push_back(const DiscriminationInstance& e)
       {
 	base_t::push_back(e);
       }
