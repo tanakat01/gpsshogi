@@ -17,7 +17,7 @@
 
 KifuViewer::KifuViewer(QWidget *parent, const char *name)
   : BoardTabChild(parent, name),
-    index(-1)
+    index(-1), manualIndex(-1)
 {
   list = new MoveList(this);
 #ifdef VIEW_BIGRAM_MOVES
@@ -72,25 +72,33 @@ void KifuViewer::forward()
   }
   manualMoves.clear(); // beware of the order.  boardMoved is called from
 		 // above board->move.
+  manualIndex = -1;
 }
 
 void KifuViewer::backward()
 {
+  if (manualIndex > 0)
+  {
+    manualIndex--;
+    updateState();
+    return;
+  }
+  else if (manualIndex == 0)
+  {
+    manualIndex = -1;
+    manualMoves.clear();
+    updateState();
+    return;
+  }
+
   if (index < 0)
   {
-    if (manualMoves.size() > 0)
-    {
-      updateStateToIndex(index);
-      manualMoves.clear();
-    }
-
     return;
   }
 
   updateStateToIndex(--index);
   list->setSelected(index, true);
   list->ensureCurrentVisible();
-  manualMoves.clear();
 }
 
 void KifuViewer::updateStateToIndex(int n)
@@ -106,6 +114,20 @@ void KifuViewer::updateStateToIndex(int n)
   }
 }
 
+void KifuViewer::updateState()
+{
+  osl::state::SimpleState state(initialState);
+  for (int i = 0; i <= index; i++)
+  {
+    osl::ApplyMoveOfTurn::doMove(state, list->getMove(i));
+  }
+  for (int i = 0; i <= manualIndex && i < (int)manualMoves.size(); i++)
+  {
+    osl::ApplyMoveOfTurn::doMove(state, manualMoves[i]);
+  }
+  board->setState(state);
+}
+
 void KifuViewer::boardMoved(osl::Move move)
 {
   if (move == list->getMove(index + 1))
@@ -115,6 +137,7 @@ void KifuViewer::boardMoved(osl::Move move)
   else
   {
     manualMoves.push_back(move);
+    manualIndex = manualMoves.size() - 1;
   }
 }
 
@@ -192,6 +215,7 @@ void KifuViewer::open(const std::string& filename)
   players->insertItem(new QListBoxText(QString::fromUtf8("後手: ") +
 				       record.getPlayer(osl::WHITE)));
   index = -1;
+  manualIndex = -1;
 }
 
 
@@ -229,6 +253,7 @@ void KifuViewer::open(const std::string& filename, int kisenIndex)
   board->setState(initialState);
   list->setState(initialState, allMove, t);
   index = -1;
+  manualIndex = -1;
 }
 
 void KifuViewer::open(const osl::state::SimpleState& state,
@@ -241,6 +266,7 @@ void KifuViewer::open(const osl::state::SimpleState& state,
   osl::stl::vector<int> t(board_moves.size(), 1);
   list->setState(initialState, board_moves, t);
   index = -1;
+  manualIndex = -1;
 }
 
 osl::state::SimpleState KifuViewer::getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &m)
@@ -249,7 +275,7 @@ osl::state::SimpleState KifuViewer::getStateAndMovesToCurrent(osl::stl::vector<o
   {
     m.push_back(list->getMove(i));
   }
-  for (int i = 0; i < (int)manualMoves.size(); i++)
+  for (int i = 0; i < manualIndex; i++)
   {
     m.push_back(manualMoves[i]);
   }
@@ -260,12 +286,14 @@ void KifuViewer::toInitialState()
 {
   manualMoves.clear();
   index = -1;
+  manualIndex = -1;
   BoardTabChild::toInitialState();
 }
 
 void KifuViewer::updateIndex(int i)
 {
   manualMoves.clear();
+  manualIndex = -1;
   index = i;
   updateStateToIndex(i);
 }
