@@ -2,6 +2,8 @@
 // 多変量解析の学習
 #include "osl/ppair/captureAnnotations.h"
 #include "osl/ppair/activity.h"
+#include "osl/ppair/indexList.h"
+#include "osl/ppair/pairDifference.h"
 #include "osl/stat/sparseRegressionMultiplier.h"
 #include "osl/stat/diagonalPreconditioner.h"
 #include "osl/stat/iterativeLinearSolver.h"
@@ -106,6 +108,9 @@ void show_output(const char *filename, size_t length, const double *data)
   fclose(fp);
 }
 
+/**
+ * 棋譜を再生しながら annotation の値を出力する
+ */
 struct RecordPlayer
 {
   /** 1ループで処理する試合数 */
@@ -116,7 +121,6 @@ struct RecordPlayer
   size_t curPositionIndex;
   NumEffectState state;
   std::vector<Move> moves;
-  int curValue;
   boost::scoped_array<CaptureAnnotations> annotations;
   /** 読みこんだ試合数．何周もするので numMatches を越えうる */
   mutable size_t numMatchesLoaded;
@@ -128,7 +132,6 @@ struct RecordPlayer
     curPositionIndex = 0;
     numMatchesLoaded = 1;
     moves = kisenFile.getMoves(0);
-    curValue = 0;
     std::ifstream is(fileName);
     annotations.reset(new CaptureAnnotations[numMatches]);
     for (size_t i=0; i<numMatches; ++i)
@@ -142,7 +145,6 @@ struct RecordPlayer
       curMatch = (curMatch + 1) % numMatches;
       ++numMatchesLoaded;
       moves = kisenFile.getMoves(curMatch);
-      curValue = 0;
       curPositionIndex = 0;
       state = NumEffectState((BitSimpleState(HIRATE)));
 
@@ -153,33 +155,42 @@ struct RecordPlayer
 	std::cerr << '.';
     }
   }
-  size_t getVector(double& y, size_t *non_zero_indices)
+  void addIf(unsigned int index, double val, size_t& nonZeros,
+	     size_t *non_zero_indices,
+	     double *non_zero_values)
   {
-    y = static_cast<double>(curValue);
+    unsigned int i1, i2;
+    PiecePairEvalTable::meltIndex(index, i1, i2);
+    const unsigned int canon = 
+      PiecePairEvalTable::canonicalIndexOf(i1, i2);
+    if (activities.isEnough(canon))
+    {
+      non_zero_indices[nonZeros] = index;
+      non_zero_values[nonZeros] = val;
+      ++nonZeros;
+    }
+  }
+  size_t getVector(double& y, size_t *non_zero_indices,
+		   double *non_zero_values)
+  {
+    y = annotations[curMatch].getAnnotation(curPositionIndex);
     size_t nonZeros = 0;
     // ここで y を差分にして， PairDifference を使えば良いはず
-    for (int i=0;i<PIECE_SIZE;i++)
-    {
-      for (int j=i;j<PIECE_SIZE;j++)
-      {
-	const size_t index = PiecePairEvalTable::canonicalIndexOf
-	  (PiecePairEvalTable::getIndexOfPieceNum(state, i), 
-	   PiecePairEvalTable::getIndexOfPieceNum(state, j));
-	if (! activities.isEnough(index))
-	  continue;
-	
-	non_zero_indices[nonZeros] = index;
-	++nonZeros;
-      }
-    }
-    curValue += annotations[curMatch].getAnnotation(curPositionIndex);
+    IndexList added, removed;
+    PairDifference::diffWithMove(state, moves[curPositionIndex], 
+				 added, removed);
+    for (IndexList::const_iterator p=added.begin(); p!=added.end(); ++p)
+      addIf(*p,  1.0, nonZeros, non_zero_indices, non_zero_values);
+    for (IndexList::const_iterator p=removed.begin(); p!=removed.end(); ++p)
+      addIf(*p, -1.0, nonZeros, non_zero_indices, non_zero_values);
+
     state.doMove(moves[curPositionIndex++]);
     setUpData();
     return nonZeros;
   }
 };
 
-struct PPairMultiplier : public stat::BinarySparseRegressionMultiplier
+struct PPairMultiplier : public stat::SparseRegressionMultiplier
 {
   mutable RecordPlayer player;
 
@@ -191,7 +202,7 @@ struct PPairMultiplier : public stat::BinarySparseRegressionMultiplier
   const char *tmp_filename;
   PPairMultiplier(size_t dimA, size_t numMatches, 
 		  size_t skipHead, const double *w, const char *tmp_out)
-    : stat::BinarySparseRegressionMultiplier(dimA),
+    : stat::SparseRegressionMultiplier(dimA),
       player(numMatches, quiescenceSearchAnnotation),
       skipHead(skipHead), weights(w), iteration(0), tmp_filename(tmp_out)
   {
@@ -199,19 +210,21 @@ struct PPairMultiplier : public stat::BinarySparseRegressionMultiplier
   /** dotProduct between sparse vector a and dense vector b */
   static double dotProduct(const size_t a_non_zeros, 
 			   const size_t *a_indices, 
+			   const double *a_values,
 			   const double *b)
   {
     double result = 0.0;
     for (size_t i=0; i<a_non_zeros; ++i)
     {
-      result += b[a_indices[i]];
+      result += a_values[i]*b[a_indices[i]];
     }
     return result;
   }
-  bool getVectorX(size_t& non_zeros, size_t *non_zero_indices) const
+  bool getVectorX(size_t& non_zeros, size_t *non_zero_indices,
+		  double *non_zero_values) const
   {
     double y;
-    non_zeros = player.getVector(y, non_zero_indices);
+    non_zeros = player.getVector(y, non_zero_indices, non_zero_values);
     return (player.numMatchesLoaded % player.numMatches) != 0;
   }
   void newIteration() const
@@ -221,15 +234,16 @@ struct PPairMultiplier : public stat::BinarySparseRegressionMultiplier
 
     show_output(tmp_filename, dim(), weights);
     boost::scoped_array<size_t> indices(new size_t[dim()]);
+    boost::scoped_array<double> values(new double[dim()]);
 
     stat::TwoDimensionalStatistics stat;
     do 
     {
       double y;
       const size_t non_zeros =
-	player.getVector(y, &indices[0]);
+	player.getVector(y, &indices[0], &values[0]);
       const double prediction 
-	= dotProduct(non_zeros, &indices[0], weights);
+	= dotProduct(non_zeros, &indices[0], &values[0], weights);
       stat.addInstance(prediction, y);
     } while ((player.numMatchesLoaded % player.numMatches) < skipHead);
     
@@ -246,6 +260,7 @@ struct PPairMultiplier : public stat::BinarySparseRegressionMultiplier
   void computeXtY(double *xty, double *diag_inv)
   {
     boost::scoped_array<size_t> indices(new size_t[dim()]);
+    boost::scoped_array<double> values(new double[dim()]);
 	
     std::fill(&xty[0], &xty[dim()], 0.0);
     std::fill(&diag_inv[0], &diag_inv[dim()], 0.0);
@@ -255,21 +270,22 @@ struct PPairMultiplier : public stat::BinarySparseRegressionMultiplier
     {
       // skip test data
       double y;
-      player.getVector(y, &indices[0]);
+      player.getVector(y, &indices[0], &values[0]);
     }
 
     size_t numInstances = 0;
     while (player.numMatchesLoaded < player.numMatches)
     {
       double y;
-      const size_t non_zeros = player.getVector(y, &indices[0]);
+      const size_t non_zeros = player.getVector(y, &indices[0], &values[0]);
       ++numInstances;
       for (size_t ip=0; ip<non_zeros; ++ip)
       {
-	const size_t p = indices[ip];
+	const size_t p  = indices[ip];
+	const double vp = values[ip];
 	assert(p < dim());
-	xty[p] += y;
-	diag_inv[p] += 1.0;
+	xty[p] += vp*y;
+	diag_inv[p] += vp*vp;
       }
     }
     std::cerr << "instances " << numInstances << "\n";

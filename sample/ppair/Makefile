@@ -57,8 +57,8 @@ weights200000IHq.txt:
 weights200000Hq.txt:
 	time ./learn -q annotate.dat -H -N 200000 -a count200000qH.txt -o $@
 
-capturew1000.txt:
-	time ./learn2 -q annotate.dat -N 1000 -a count200000qH.txt -o $@
+capturew10000.txt:
+	time ./learn2 -q annotate.dat -N 100000 -a count200000qH.txt -o $@
 
 
 weights%.dat: weights%.txt
