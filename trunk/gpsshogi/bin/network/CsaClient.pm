@@ -163,9 +163,14 @@ sub offer_game_x1 ($)
     print STDERR "SYSTEM:offer_game ($year-$mon-$mday $hour:$min)\n";
 
     my $gamename = ($ENV{'GAMENAME'} ? $ENV{'GAMENAME'} : "testgps");
-    my $game_string = "%%GAME $gamename +\n"; # default SENTE
-    $game_string = "%%GAME $gamename -\n"
-	if ((! $ENV{'ISSENTE'}) && $ENV{'ISGOTE'});
+    my $sente_string = "*"; # dont care
+    if ($ENV{'ISSENTE'}) {
+	$sente_string = "+";
+    }
+    elsif ($ENV{'ISGOTE'}) {
+	$sente_string = "-";
+    }
+    my $game_string = "%%GAME $gamename $sente_string\n"; 
     $this->send($game_string);
 }
 

@@ -1,11 +1,9 @@
+#include "analyze_check_result.h"
 #include "osl/checkmate/dualCheckMateSearcher.h"
 #include "osl/checkmate/dualCheckMateSearcher.tcc"
 #include "osl/checkmate/checkmateSearcher.tcc"
 
-#include "osl/checkmate/analyzer/checkTableAnalyzer.h"
-#include "osl/checkmate/simpleCheckHashTable.h"
 #include "osl/checkmate/dominanceTable.h"
-#include "osl/checkmate/checkHashRecord.h"
 #include "osl/checkmate/checkMateRecorder.h"
 #include "osl/checkmate/libertyEstimator.h"
 #include "osl/checkmate/pieceCost.h"
@@ -21,8 +19,6 @@
 #include <boost/scoped_ptr.hpp>
 #include <sstream>
 #include <string>
-#include <iostream>
-#include <iomanip>
 #include <fstream>
 #include <cstdlib>
 #include <unistd.h>
@@ -134,55 +130,7 @@ int main(int argc, char **argv)
   }
 }
 
-enum ResultType { PROOF=0, DISPROOF=1, UNKNOWN=2, INVALID=3 };
-
-void output_property(ResultType result, int tree_size, 
-		     int proof, int disproof, std::ostream& os) 
-{
-  os << std::setw(4) << result 
-     << " "  << std::setw(4) << tree_size 
-     << " "  << std::setw(4) << proof 
-     << " "  << std::setw(4) << disproof
-     << "  ";
-}
-void output_invalid(std::ostream& os) 
-{
-  output_property(INVALID, 0, 0, 0, os);
-}
-
-void analyze(bool is_checkmate, const CheckHashRecord *record,
-	     bool attack_turn, const PathEncoding& path,
-	     std::ostream& os)
-{
-  CheckTableAnalyzer analyzer;
-  if (is_checkmate)
-  {
-    size_t leaf_size, fake_disproof;
-    const size_t tree_size = 
-      analyzer.proofTreeSize(record,path,attack_turn, leaf_size, fake_disproof);
-    output_property(PROOF, tree_size, leaf_size, fake_disproof, os);
-  }
-  else
-  {
-    if (isCheckmateFail(record->proofDisProof) || record->findLoop(path))
-    {
-      size_t leaf_size, fake_proof;
-      const size_t tree_size =	
-	analyzer.disproofTreeSize(record,path,!attack_turn,leaf_size, fake_proof);
-      output_property(DISPROOF, tree_size, 
-		      fake_proof, leaf_size, os);
-    }
-    else
-    {
-      const size_t tree_size = analyzer.treeSize(record);
-      output_property(UNKNOWN, tree_size, 
-		      getProof(record->proofDisProof), 
-		      getDisProof(record->proofDisProof), os);
-    }
-  }
-}
-
-void evalState(std::ostream& os, size_t recordid, size_t moveid, 
+void evalState(std::ostream& os, size_t record_id, size_t move_id, 
 	       const SimpleState& sstate, Move lastMove)
 {
   HashEffectState state(sstate);
@@ -194,7 +142,7 @@ void evalState(std::ostream& os, size_t recordid, size_t moveid,
   typedef searcher_t::table_t table_t;
   const Player turn = state.getTurn();
   const PathEncoding path(state.getTurn());
-  os << recordid << " " << moveid << " ";
+  os << record_id << " " << move_id << " ";
   if (! state.hasEffectBy(alt(turn), state.getKingPosition(turn)))
   {
     output_invalid(os);
@@ -205,7 +153,7 @@ void evalState(std::ostream& os, size_t recordid, size_t moveid,
     const bool lose = searcher.isLosingStateSlow(limit, state, path, lastMove);
     const table_t& table = searcher.getTable(alt(turn));
     const CheckHashRecord *record = table.find(state.getHash());
-    analyze(lose, record, false, path, os);
+    analyze_check_result(lose, record, false, path, os);
   }
 
   // 相手をつめる
@@ -214,7 +162,7 @@ void evalState(std::ostream& os, size_t recordid, size_t moveid,
   const table_t& table = searcher.getTable(turn);
   const CheckHashRecord *record = table.find(state.getHash());
 
-  analyze(win, record, true, path, os);
+  analyze_check_result(win, record, true, path, os);
 
   // 自分がつめろか?
   if (state.hasEffectBy(alt(turn), state.getKingPosition(turn)))
@@ -232,7 +180,7 @@ void evalState(std::ostream& os, size_t recordid, size_t moveid,
     const CheckHashRecord *tsumeroRecord = tumeroTable.find(state.getHash());
     assert(tsumeroRecord);
 
-    analyze(tsumero, tsumeroRecord, true, tsumeroPath, os);
+    analyze_check_result(tsumero, tsumeroRecord, true, tsumeroPath, os);
 
     state.changeTurn();
   }

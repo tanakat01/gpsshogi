@@ -2,6 +2,9 @@
  */
 #include "osl/simpleState.h"
 #include "osl/pieceStand.h"
+#include "osl/pieceEval.h"
+#include "osl/carray.h"
+#include "osl/stl/vector.h"
 #include <iostream>
 namespace osl
 {
@@ -23,13 +26,15 @@ namespace osl
 	ATTACK_STAND_SIZE = 7,
 	DEFENSE_STAND_INDEX = ATTACK_STAND_INDEX + ATTACK_STAND_SIZE,
 	DEFENSE_STAND_SIZE = 7,
-	MAX_INDEX = DEFENSE_STAND_INDEX + DEFENSE_STAND_SIZE,
+	MATERIAL_INDEX = DEFENSE_STAND_INDEX + DEFENSE_STAND_SIZE,
+	MAX_INDEX = MATERIAL_INDEX + 1,
       };
       
       PtypeO castle[24];
       bool attack_effect[24];
       Position king_position;
       PieceStand attack_stand, defense_stand;
+      int material_balance;
       Player defender;
       
       NearKing24() {}
@@ -43,6 +48,10 @@ namespace osl
       void init(const SimpleState& state, const Player defender)
       {
 	this->defender = defender;
+	PieceEval eval(state);
+	material_balance = eval.getVal();
+	if (defender == BLACK)
+	  material_balance = -material_balance;
 	set_stands(state);
 	set_castle(state);
       }
@@ -185,6 +194,82 @@ namespace osl
 	if (is >> val) stand.add(BISHOP, val);
 	if (is >> val) stand.add(ROOK, val);
       }
+      typedef CArray<signed char, NearKing24::MAX_INDEX> instance_t;
+      typedef vector<std::pair<int,int> > instance2_t;
+
+      /**
+       * 1次のベクトル
+       */
+      instance_t make_instance() const
+      {
+	instance_t a = {0};
+	for (int i=0; i<24; ++i)
+	{
+	  const PtypeO ptypeo = castle[i];
+	  const int castle_index = (ptypeo - PTYPEO_MIN) + i*PTYPEO_SIZE;
+	  assert(castle_index < NearKing24::EFFECT_INDEX);
+	  a[castle_index] = 1;
+	  const int effect_index = NearKing24::EFFECT_INDEX + i;
+	  assert(effect_index < NearKing24::KING_INDEX);
+	  a[effect_index] = attack_effect[i];
+	}
+	const int x = getX(king_position);
+	const int y = getY(king_position);
+	a[KING_INDEX + (x-1)*9+y-1] = 1;
+	a[ATTACK_STAND_INDEX + 0]  = attack_stand.get(PAWN);
+	a[ATTACK_STAND_INDEX + 1]  = attack_stand.get(LANCE);
+	a[ATTACK_STAND_INDEX + 2]  = attack_stand.get(KNIGHT);
+	a[ATTACK_STAND_INDEX + 3]  = attack_stand.get(SILVER);
+	a[ATTACK_STAND_INDEX + 4]  = attack_stand.get(GOLD);
+	a[ATTACK_STAND_INDEX + 5]  = attack_stand.get(BISHOP);
+	a[ATTACK_STAND_INDEX + 6]  = attack_stand.get(ROOK);
+	a[DEFENSE_STAND_INDEX + 0] = defense_stand.get(PAWN);
+	a[DEFENSE_STAND_INDEX + 1] = defense_stand.get(LANCE);
+	a[DEFENSE_STAND_INDEX + 2] = defense_stand.get(KNIGHT);
+	a[DEFENSE_STAND_INDEX + 3] = defense_stand.get(SILVER);
+	a[DEFENSE_STAND_INDEX + 4] = defense_stand.get(GOLD);
+	a[DEFENSE_STAND_INDEX + 5] = defense_stand.get(BISHOP);
+	a[DEFENSE_STAND_INDEX + 6] = defense_stand.get(ROOK);
+	a[MATERIAL_INDEX] = material_balance;
+	return a;
+      }
+      static double dot_product(const instance_t& a, const double *w)
+      {
+	double sum = 0;
+	for (int i=0; i<NearKing24::MAX_INDEX; ++i)
+	  sum += a[i]*w[i];
+	return sum;
+      }
+      /**
+       * 2次
+       */
+      static instance2_t make_instance2(const instance_t& a)
+      {
+	instance2_t result;
+	for (int i=0; i<MAX_INDEX; ++i)
+	{
+	  if (! a[i])
+	    continue;
+	  for (int j=i; j<MAX_INDEX; ++j)
+	  {
+	    if (! a[j])
+	      continue;
+	    const int index = i*MAX_INDEX+j;
+	    const int value = a[i]*a[j];
+	    result.push_back(std::make_pair(index, value));
+	  }
+	}
+	return result;
+      }
+      static double dot_product2(const instance_t& a, const double *w)
+      {
+	const instance2_t a2 = make_instance2(a);
+	double sum = 0;
+	for (unsigned int i=0; i<a2.size(); ++i)
+	  sum += a2[i].second*w[a2[i].first];
+	return sum;
+      }
+      
     };
     inline std::ostream& operator<<(std::ostream& os, const NearKing24& n)
     {
@@ -197,6 +282,7 @@ namespace osl
       {
 	os << (int)n.castle[i] << " " << n.attack_effect[i] << "  ";
       }
+      os << n.material_balance << " ";
       return os;
     }
     inline std::istream& operator>>(std::istream& is, NearKing24& n)
@@ -213,10 +299,11 @@ namespace osl
 	n.castle[i] = static_cast<PtypeO>(ptypeo);
 	n.attack_effect[i] = effect;
       }
+      is >> n.material_balance;
       return is;
     }
-  }
-}
+  } // namespace checkeval
+} // namespace osl
 
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:

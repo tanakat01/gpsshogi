@@ -1,8 +1,8 @@
 #include "nearKing24.h"
+#include "kisen_position.h"
 #include "osl/record/csaString.h"
 #include "osl/record/csa.h"
 #include "osl/record/record.h"
-#include "osl/record/kisen.h"
 #include "osl/simpleState.h"
 #include "osl/perfmon.h"
 
@@ -20,7 +20,7 @@ using record::ICsaRecordStream;
 
 /**
  * @file
- * kisen file を再生しながら，局面の観測値を表示.
+ * 指定された局面の観測値を表示.
  * 持駒 先手 歩香桂銀金角飛 後手 歩香桂銀金角飛
  * 玉の位置, 周りの駒 PtypeO*8 (先手/後手)
  */
@@ -115,20 +115,7 @@ void analyzeState(std::ostream& os, int record_id, int move_id,
 
 void process_position(KisenFile& kisen_file, int record_id, int move_id)
 {
-  static osl::vector<Move> moves;
-  static int last_record_id = -1;
-  if (record_id != last_record_id)
-  {
-    moves = kisen_file.getMoves(record_id);
-    last_record_id = record_id;
-  }
-  SimpleState state(HIRATE);
-  for (int i=0; i<=abs(move_id); ++i)
-  {
-    state.doMove(moves[i]);
-  }
-  if (move_id < 0)
-    state.changeTurn();
+  const SimpleState state = kisen_position(kisen_file, record_id, move_id);
   analyzeState(*output, record_id, move_id, state);
 }
 
