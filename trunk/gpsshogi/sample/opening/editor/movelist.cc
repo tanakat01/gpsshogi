@@ -1,20 +1,6 @@
 #include "movelist.h"
 #include "util.h"
 
-class MoveItem : public QListViewItem
-{
-public:
-  MoveItem(osl::Move m, int weight, QListView *parent);
-  osl::Move getMove() const {
-    return move;
-  }
-  int compare(QListViewItem *i, int col, bool ascending) const;
-private:
-  QString moveToString(osl::Move m);
-  osl::Move move;
-  int weight;
-};
-
 MoveItem::MoveItem(osl::Move m, int weight, QListView *parent)
   : QListViewItem(parent, Util::moveToString(m), QString("%1").arg(weight)),
     move(m), weight(weight)

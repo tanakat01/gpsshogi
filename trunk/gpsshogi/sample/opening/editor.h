@@ -29,9 +29,12 @@ public:
   State getState(const osl::SimpleState& sstate);
   // returns true upon success
   bool addState(const State& state);
+  bool setState(const State& state);
 private:
   Editor(const Editor&);
   DBM *db;
+
+  bool updateState(const State& state, bool update);
 };
 
 class KeyNotFoundException

@@ -45,7 +45,7 @@ Editor::~Editor()
   dbm_close(db);
 }
 
-bool Editor::addState(const State& state)
+bool Editor::updateState(const State& state, bool update)
 {
   std::ostringstream oss(std::ostringstream::out);
   oss << state;
@@ -63,11 +63,23 @@ bool Editor::addState(const State& state)
   val.dptr = (void *)state_string.data();
   val.dsize = state_string.length();
 
-  fetch_val = dbm_fetch(db, val);
-  if (fetch_val.dptr)
+  fetch_val = dbm_fetch(db, key);
+  if (!update && fetch_val.dptr)
     throw KeyAlreadyExistsException();
+  else if (update && !fetch_val.dptr)
+    throw KeyNotFoundException();
 
   return dbm_store(db, key, val, DBM_REPLACE) == 0;
+}
+
+bool Editor::addState(const State& state)
+{
+  return updateState(state, false);
+}
+
+bool Editor::setState(const State& state)
+{
+  return updateState(state, true);
 }
 
 State Editor::getState(const osl::SimpleState& sstate)

@@ -14,6 +14,8 @@ Q_OBJECT
 public:
   explicit OpeningEditor(QWidget *parent = 0, const char *name = 0);
   ~OpeningEditor();
+public slots:
+  void deleteMove();
 private slots:
   void move(osl::Move m);
   void back();
@@ -33,3 +35,7 @@ private:
 };
 
 #endif // _OPENING_BOOK_OPENINGEDITOR_H
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
