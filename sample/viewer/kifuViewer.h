@@ -6,6 +6,7 @@
 class MoveList;
 class QListBox;
 class QListView;
+class BigramList;
 
 class KifuViewer : public BoardTabChild
 {
@@ -34,6 +35,10 @@ private:
   void updateStateToIndex(int n);
 
   MoveList *list;
+#ifdef VIEW_BIGRAM_MOVES
+  BigramList *turnList;
+  BigramList *noturnList;
+#endif
   QListView *timeView;
   QListBox *players;
   int index;
