@@ -8,6 +8,7 @@
 #include "osl/game_playing/weightTracer.h"
 #include "osl/game_playing/recordTracer.h"
 #include "osl/record/opening/openingBook.h"
+#include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/compositEval.h"
 
 #include <boost/shared_ptr.hpp>
@@ -215,7 +216,7 @@ void play(int argc,char **argv)
     client->setComputerPlayer(WHITE, true);
   }
 
-  eval::PiecePairRawTable::Table.loadFromBinaryOnce(pair_table_filename);
+  eval::PiecePairRawEval::setUp(pair_table_filename);
   
   /** Ready */
   while (std::cin)
