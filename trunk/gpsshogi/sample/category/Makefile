@@ -33,4 +33,5 @@ clean:
 distclean: clean 
 	rm -f *~
 
--include $(patsubst %.cc,.deps/%.d,$(SRCS))
+-include $(patsubst %.cc,.deps/%.cc.d,$(SRCS))
+

@@ -85,4 +85,5 @@ annotate.dat:
 	time ./annotate  -o $@
 annotate-c.dat:
 	time ./annotate -c -o $@
--include $(patsubst %.cc,.deps/%.d,$(SRCS))
+
+-include $(patsubst %.cc,.deps/%.cc.d,$(SRCS))
