@@ -24,6 +24,7 @@
 #include <qmessagebox.h>
 #include <qtextcodec.h>
 #include <qlistview.h>
+#include <qpushbutton.h>
 
 #include <boost/scoped_ptr.hpp>
 
@@ -45,6 +46,10 @@ Viewer::Viewer(QWidget *parent, const char *name)
   quiescenceViewer = new QuiescenceViewer(this);
   addTab(quiescenceViewer, "Quiescence Search");
 
+  QPushButton *closeButton = new QPushButton(QPixmap::fromMimeSource("close.png"),
+					     "", this);
+  setCornerWidget(closeButton);
+
   connect(this, SIGNAL(currentChanged(QWidget *)),
 	  this, SIGNAL(statusChanged()));
   connect(kifuViewer, SIGNAL(statusChanged()),
@@ -57,6 +62,8 @@ Viewer::Viewer(QWidget *parent, const char *name)
 	  this, SIGNAL(statusChanged()));
   connect(quiescenceViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
+  connect(closeButton, SIGNAL(clicked()),
+	  this, SLOT(closeTab()));
 }
 
 int Viewer::evalState()
@@ -383,4 +390,8 @@ QString Viewer::getFilename()
 
   QFileInfo fi(filename);
   return fi.fileName();
+}
+
+void Viewer::closeTab()
+{
 }

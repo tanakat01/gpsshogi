@@ -51,6 +51,8 @@ public slots:
   void toggleOrientation();
   void saveMovesToCurrent();
   void exportCurrent();
+private slots:
+  void closeTab();
 private:
   QString getFilenameToSave();
   QString filename;
