@@ -517,7 +517,9 @@ int AnalysisViewer::getLeafValue(const osl::search::SimpleHashRecord *r,
        record && record->bestMove().getMove().isNormal();
        record = record->bestMove().record)
   {
-    osl::ApplyMoveOfTurn::doMove(state, record->bestMove().getMove());
+    const osl::Move move = record->bestMove().getMove();
+    assert(state.isAlmostValidMove(move));
+    osl::ApplyMoveOfTurn::doMove(state, move);
     prevRecord = record;
   }
   if (prevRecord)
@@ -542,3 +544,8 @@ const osl::search::SimpleHashRecord *AnalysisViewer::selectedRecord()
 
   return 0;
 }
+
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
