@@ -26,12 +26,14 @@ signals:
   void statusChanged();
 private slots:
   void analyzeSlot();
+  void skip();
 private:
   bool analyzeOne(bool show_dialog);
 
   AnalysisViewer *analysisViewer;
   QListView *moveTree;
   QPushButton *button;
+  QPushButton *skipButton;
   QString dirName;
   QStringList files;
   int index;
