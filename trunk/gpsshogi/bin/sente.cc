@@ -32,6 +32,7 @@
 #include <stdexcept>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <sys/time.h>
 #include <unistd.h>
 #include <errno.h>
 
@@ -378,6 +379,7 @@ play(int argc,char **argv)
 
 int main(int argc, char **argv)
 {
+  srandom(time(0));
   // instance の destructor 呼出を保証するため，
   // exit は使わずに return で帰るのが基本
   // その分深いところからの脱出は面倒になるが，

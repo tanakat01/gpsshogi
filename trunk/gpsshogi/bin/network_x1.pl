@@ -22,6 +22,8 @@ my $host = "wdoor.c.u-tokyo.ac.jp";
 #$host = '192.168.0.1'; #for GPW2003 cup
 #$host = 'localhost'; #for GPW2003 cup
 my $port = '4081';
+$port = $ENV{PORT}
+    if $ENV{PORT};
 my $user = $test ? 'teamgps' : 'testgps';
 my $pass = $test ? 'os4QRTvls' : 'hogetaro';
 $user = $ENV{SHOGIUSER}
