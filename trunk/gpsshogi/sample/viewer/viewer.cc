@@ -375,3 +375,12 @@ void Viewer::moveTo(int index)
     kifuViewer->updateIndex(index);
   }
 }
+
+QString Viewer::getFilename()
+{
+  if (filename.isNull())
+    return "";
+
+  QFileInfo fi(filename);
+  return fi.fileName();
+}
