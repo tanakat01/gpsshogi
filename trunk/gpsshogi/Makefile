@@ -1,6 +1,6 @@
 
 all : 
-	make -C lib
-	make -C test
+	make -j 4 -C lib
+	make -j 4 -C test
 
 
