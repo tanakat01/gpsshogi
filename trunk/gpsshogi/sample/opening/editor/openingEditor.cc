@@ -42,6 +42,40 @@ OpeningEditor::~OpeningEditor()
   delete editor;
 }
 
+int OpeningEditor::moveCount() const
+{
+  return hist->count();
+}
+
+osl::Player OpeningEditor::turn() const
+{
+  return sstate.getTurn();
+}
+
+int OpeningEditor::blackWinCount()
+{
+  try
+  {
+    State state = editor->getState(sstate);
+    return state.getBlackWinCount();
+  } catch (KeyNotFoundException e)
+  {
+    return 0;
+  }
+}
+
+int OpeningEditor::whiteWinCount()
+{
+  try
+  {
+    State state = editor->getState(sstate);
+    return state.getWhiteWinCount();
+  } catch (KeyNotFoundException e)
+  {
+    return 0;
+  }
+}
+
 void OpeningEditor::move(osl::Move m)
 {
   osl::ApplyMoveOfTurn::doMove(sstate, m);
@@ -61,17 +95,16 @@ void OpeningEditor::setState(osl::SimpleState s)
 void OpeningEditor::updateState()
 {
   State state;
+  osl::vector<osl::record::opening::WMove> moves;
   try
   {
     state = editor->getState(sstate);
+    moves = state.getMoves();
   } catch (KeyNotFoundException e)
   {
-    osl::vector<osl::record::opening::WMove> moves;
-    list->update(moves);
-    return;
   }
-  osl::vector<osl::record::opening::WMove> moves = state.getMoves();
   list->update(moves);
+  emit statusChanged();
 }
 
 void OpeningEditor::initialState()

@@ -15,6 +15,12 @@ Q_OBJECT
 public:
   explicit OpeningEditor(QWidget *parent = 0, const char *name = 0);
   ~OpeningEditor();
+  int moveCount() const;
+  osl::Player turn() const;
+  int blackWinCount();
+  int whiteWinCount();
+signals:
+  void statusChanged();
 public slots:
   void addMove();
   void deleteMove();

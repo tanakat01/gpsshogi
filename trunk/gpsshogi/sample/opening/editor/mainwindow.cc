@@ -1,9 +1,12 @@
+#include "mainwindow.h"
+
 #include <qpopupmenu.h>
 #include <qmenubar.h>
 #include <qaction.h>
 #include <qapplication.h>
+#include <qlabel.h>
+#include <qstatusbar.h>
 
-#include "mainwindow.h"
 #include "openingEditor.h"
 
 MainWindow::MainWindow(QWidget *parent, const char *name)
@@ -55,4 +58,39 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   menuBar()->insertItem("&File", fileMenu);
   menuBar()->insertItem("&Edit", editMenu);
   menuBar()->insertItem("&Go", goMenu);
+
+  moveLabel = new QLabel(QString::fromUtf8(" 1234手 "), this);
+  moveLabel->setAlignment(AlignHCenter);
+  moveLabel->setMinimumSize(moveLabel->sizeHint());
+  statusBar()->addWidget(moveLabel);
+
+  turnLabel = new QLabel(QString::fromUtf8(" 先手 "), this);
+  turnLabel->setAlignment(AlignHCenter);
+  turnLabel->setMinimumSize(turnLabel->sizeHint());
+  statusBar()->addWidget(turnLabel);
+
+  winCountLabel = new QLabel(QString::fromUtf8(" 先手: 1234567890 後手 1234567890 "),
+			 this);
+  winCountLabel->setAlignment(AlignHCenter);
+  winCountLabel->setMinimumSize(winCountLabel->sizeHint());
+  statusBar()->addWidget(winCountLabel);
+
+  connect(editor, SIGNAL(statusChanged()),
+	  this, SLOT(updateStatusBar()));
+
+  updateStatusBar();
 }
+
+void MainWindow::updateStatusBar()
+{
+  moveLabel->setText(QString::fromUtf8(" %1手 ").arg(editor->moveCount()));
+  if (editor->turn() == osl::BLACK)
+    turnLabel->setText(QString::fromUtf8("先手"));
+  else
+    turnLabel->setText(QString::fromUtf8("後手"));
+
+  winCountLabel->setText(QString::fromUtf8("先手: %1 後手: %2").
+			 arg(editor->blackWinCount()).
+			 arg(editor->whiteWinCount()));
+}
+
