@@ -45,7 +45,7 @@ LDFLAGS += $(PROF)
 
 CXXFLAGS =  $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(INCLUDES) $(ADDITIONALFLAGS)
 
-SRCS = evalrecord.cc analyzerecord.cc
+SRCS = evalrecord.cc analyzerecord.cc extract.cc
 
 PROGRAMS = $(SRCS:.cc=)
 CC = $(CXX)
@@ -91,3 +91,26 @@ tsumero.eps: tsumero-log2.hist
 	set xlabel 'size of trees'; \
 	set ylabel 'frequencies'; \
 	plot '$<' t 'histogram of size of proof trees' w steps " | gnuplot 
+
+# テスト用データ
+test/tsumero:
+	-mkdir -p $@
+	./extract.pl -t -o "$@/" -N 2000 < data/pdp0-2146.txt
+test/disproof:
+	-mkdir -p $@
+	./extract.pl -d -o "$@/" -N 500 < data/pdp0-2146.txt
+#test/disproof.plain
+# cd test/disproof
+# $(OSL_HOME)/sample/checkstat-r -P -D -v -l 4000000 -F FILES -T ../disproof.plain
+test/tsumero.plain.eps: test/tsumero.plain
+	echo "set term postscript eps 22; set out '$@'; \
+	set logscale xy; set xlabel 'size of proof trees'; \
+	set ylabel 'number of nodes searched'; \
+	plot '$<' every 8 t 'proof trees size v.s. #nodes' \
+	" | gnuplot 
+test/disproof.plain.eps: test/disproof.plain
+	echo "set term postscript eps 22; set out '$@'; \
+	set logscale xy; set xlabel 'size of disproof trees'; \
+	set ylabel 'number of nodes searched'; \
+	plot '$<' every 8 t 'disproof trees size v.s. #nodes' \
+	" | gnuplot 
