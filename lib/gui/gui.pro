@@ -4,7 +4,7 @@
 
 TEMPLATE = lib
 CONFIG -= moc
-CONFIG += thread
+CONFIG += thread debug
 INCLUDEPATH += . ../../../osl/include ../../include
 DEFINES += USE_GPL_POOL_ALLOCATOR
 TARGET = gpsshogigui
