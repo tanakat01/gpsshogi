@@ -67,12 +67,27 @@ QuiescenceTree::QuiescenceTree(QWidget *parent, const char *name)
 
   for (int i = 1; i < columns(); i++)
   {
-    // skip static value type
-    if (i == 5)
-      continue;
-
     setColumnAlignment(i, Qt::AlignRight);
   }
+}
+
+const char *QuiescenceTree::
+staticValueType(const osl::search::SimpleHashRecord *record)
+{
+  if (! record)
+    return "*";
+  return osl::search::QuiescenceRecord::
+    toString(record->qrecord.staticValueType());
+}
+
+QString QuiescenceTree::
+staticValue(const osl::search::SimpleHashRecord *record)
+{
+  if (! record)
+    return "*";
+  return (record->qrecord.hasStaticValue()
+	  ? QString("%1").arg(record->qrecord.staticValue()) 
+	  : "*");
 }
 
 void QuiescenceTree::showRecord(const osl::hash::HashKey& key, 
@@ -96,8 +111,7 @@ void QuiescenceTree::showRecord(const osl::hash::HashKey& key,
 		       "*",
 		       QString("%1").arg(record->qrecord.lowerDepth()),
 		       QString("%1").arg(record->qrecord.upperDepth()),
-		       QString("%1").arg(record->qrecord.staticValueType()),
-		       QString("%1").arg(record->qrecord.staticValue()));
+		       staticValueType(record), staticValue(record));
   }
 }
 
@@ -128,8 +142,8 @@ void QuiescenceTree::addItem(QuiescenceItem *parent,
 				"*",
 				newRecord ? QString("%1").arg(newRecord->qrecord.lowerDepth()) : "*",
 				newRecord ? QString("%1").arg(newRecord->qrecord.upperDepth()) : "*",
-				newRecord ? QString("%1").arg(newRecord->qrecord.staticValueType()) : "*",
-				newRecord ? QString("%1").arg(newRecord->qrecord.staticValue()) : "*");
+				staticValueType(newRecord),
+				staticValue(newRecord));
     else
       item = new QuiescenceItem(this, move,
 				qrecord.bestMove() == move,
@@ -142,8 +156,8 @@ void QuiescenceTree::addItem(QuiescenceItem *parent,
 				"*",
 				newRecord ? QString("%1").arg(newRecord->qrecord.lowerDepth()) : "*",
 				newRecord ? QString("%1").arg(newRecord->qrecord.upperDepth()) : "*",
-				newRecord ? QString("%1").arg(newRecord->qrecord.staticValueType()) : "*",
-				newRecord ? QString("%1").arg(newRecord->qrecord.staticValue()) : "*");
+				staticValueType(newRecord),
+				staticValue(newRecord));
     addItem(item, newKey, table, newRecord);
   }
 }
