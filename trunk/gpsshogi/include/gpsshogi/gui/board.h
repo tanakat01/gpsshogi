@@ -1,37 +1,42 @@
-#ifndef _OPENING_EDITOR_BOARD_H
-#define _OPENING_EDITOR_BOARD_H
+#ifndef GPSSHOGI_GUI_OPENING_EDITOR_BOARD_H
+#define GPSSHOGI_GUI_OPENING_EDITOR_BOARD_H
 #include <qwidget.h>
 #include <qpixmap.h>
 #include "osl/state/simpleState.h"
 
-class Board : public QWidget
+namespace gpsshogi
 {
-Q_OBJECT
-public:
-  Board(osl::SimpleState state, QWidget *parent = 0, const char *name = 0);
-  QSize sizeHint() const;
-protected:
-  void paintEvent(QPaintEvent *);
-  void mousePressEvent(QMouseEvent *);
-  void mouseReleaseEvent(QMouseEvent *);
-public slots:
-  void move(osl::Move m);
-  void setState(osl::SimpleState state);
-signals:
-  void moved(osl::Move);
-private:
-  osl::SimpleState state;
-  static const int STAND_SIZE = 80;
-  static const int BOX_SIZE = 40;
-  static const int BLACK_STAND_X = STAND_SIZE + BOX_SIZE * 9 + 20;
-  osl::Piece selectedPiece;
+  namespace gui
+  {
+    class Board : public QWidget
+    {
+      Q_OBJECT
+    public:
+      Board(osl::SimpleState state, QWidget *parent = 0, const char *name = 0);
+      QSize sizeHint() const;
+    protected:
+      void paintEvent(QPaintEvent *);
+      void mousePressEvent(QMouseEvent *);
+      void mouseReleaseEvent(QMouseEvent *);
+	    public slots:
+	    void move(osl::Move m);
+      void setState(osl::SimpleState state);
+      signals:
+      void moved(osl::Move);
+    private:
+      osl::SimpleState state;
+      static const int STAND_SIZE = 80;
+      static const int BOX_SIZE = 40;
+      static const int BLACK_STAND_X = STAND_SIZE + BOX_SIZE * 9 + 20;
+      osl::Piece selectedPiece;
 
-  bool isOnBoard(int x, int f) const;
-  osl::Position getPosition(int x, int y);
-  const QPixmap pieceToImage(osl::Piece) const;
-};
-
-#endif // _OPENING_EDITOR_BOARD_H
+      bool isOnBoard(int x, int f) const;
+      osl::Position getPosition(int x, int y);
+      const QPixmap pieceToImage(osl::Piece) const;
+    };
+  }
+}
+#endif // GPSSHOGI_GUI_OPENING_EDITOR_BOARD_H
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2

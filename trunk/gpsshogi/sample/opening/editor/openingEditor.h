@@ -4,9 +4,16 @@
 #include "osl/stl/vector.h"
 #include "../editor.h"
 
+namespace gpsshogi
+{
+  namespace gui
+  {
+    class Board;
+  }
+}
+
 class MoveListView;
 class MoveHist;
-class Board;
 class MoveItem;
 
 class OpeningEditor : public QWidget
@@ -40,7 +47,7 @@ private:
   Editor *editor;
   MoveListView *list;
   MoveHist *hist;
-  Board *board;
+  gpsshogi::gui::Board *board;
   osl::SimpleState sstate;
   OpeningEditor(const OpeningEditor&);
 
