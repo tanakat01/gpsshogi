@@ -16,7 +16,7 @@ using namespace osl::ppair;
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-NDFL] [-f table-file-name] [-P player(0 for black, 1 for white)] [-p position(e.g. 11)] [-t ptype(e.g. 7 for PROOK)]"
+  cerr << "Usage: " << prog << " [-NDFL] [-f table-file-name] [-P player(0 for black, 1 for white)] [-Q viewpointPlayer] [-p position(e.g. 11)] [-t ptype(e.g. 7 for PROOK)]"
        << endl
        << "if any of -Ppt options are specified, relation of [<specified-pieace*specified-pos>,<other-pieace*other-pos>] will be shown \n"
        << "otherwise, relation of [<same-piece*same-pos>,<same-piece*same-pos>] will be shown \n"
@@ -29,7 +29,7 @@ void usage(const char *prog)
 }
 
 void showPieceStat(Player, Ptype);
-void showPairStat(Player, Position, Ptype);
+void showPairStat(Player, Player, Position, Ptype);
 
 Table table;
 bool showNumerator=false;
@@ -45,12 +45,13 @@ int main(int argc, char **argv)
   int ptype = PROOK;
   Position pos = newPosition(1,1);
   Player player = BLACK;
+  Player viewPlayer = BLACK;
   int singleStateMode = true;
   
   extern char *optarg;
   extern int optind;
   char c;
-  while ((c = getopt(argc, argv, "DNFLf:p:P:t:vh")) != EOF)
+  while ((c = getopt(argc, argv, "DNFLf:p:P:Q:t:vh")) != EOF)
   {
     switch(c)
     {
@@ -68,6 +69,9 @@ int main(int argc, char **argv)
       singleStateMode = false;
       break;
     case 'P':	player = (atoi(optarg) ? WHITE : BLACK);
+      singleStateMode = false;
+      break;
+    case 'Q':	viewPlayer = (atoi(optarg) ? WHITE : BLACK);
       singleStateMode = false;
       break;
     case 't':	ptype = atoi(optarg);
@@ -94,7 +98,7 @@ int main(int argc, char **argv)
     }
   }
   else
-    showPairStat(player,pos,static_cast<Ptype>(ptype));
+    showPairStat(viewPlayer,player,pos,static_cast<Ptype>(ptype));
 }
 
 void showProbability(std::ostream& os, const Probability& p)
@@ -104,11 +108,11 @@ void showProbability(std::ostream& os, const Probability& p)
   if (showDenominator)
     std::cout << std::setw(8) << p.denominator;
   if (showFraction)
-    std::cout << std::fixed << std::setprecision(3) << std::setw(8) 
+    std::cout << std::fixed << std::setprecision(2) << std::setw(6) 
 	      << p.probability()*100;
   if (showLogFraction)
-    std::cout << std::fixed << std::setprecision(3) << std::setw(8) 
-	      << -log(p.badShapeProbability())/log(2.0)*100;
+    std::cout << std::fixed << std::setprecision(2) << std::setw(6) 
+	      << log(p.probability()+1.0)/log(2.0)*100;
 }
 
 void showPieceStat(Player player, Ptype ptype)
@@ -155,7 +159,7 @@ void showPairStatAgainst(Player player,
   std::cout << "\n";
 }
 
-void showPairStat(Player player, Position pos1, Ptype ptype1)
+void showPairStat(Player viewPlayer, Player player, Position pos1, Ptype ptype1)
 {
   const PtypeO ptypeo1 = newPtypeO(player, ptype1);
   std::cout << player << ", " << pos1 << ", " << ptype1 << "\n";
@@ -164,9 +168,9 @@ void showPairStat(Player player, Position pos1, Ptype ptype1)
   {
     Ptype ptype2 = static_cast<Ptype>(p2);
     std::cout << player << ptype2 << " (<=> " << player << ptype1 << ", " << pos1 << ")\n";
-    showPairStatAgainst(player, player, ptype2, index1);
+    showPairStatAgainst(viewPlayer, player, ptype2, index1);
     std::cout << alt(player) << ptype2 << " (<=> " << player << ptype1 << ", " << pos1 << ")\n";
-    showPairStatAgainst(player, alt(player), ptype2, index1);
+    showPairStatAgainst(viewPlayer, alt(player), ptype2, index1);
   }
 }
 
