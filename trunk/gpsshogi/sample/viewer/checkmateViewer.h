@@ -1,7 +1,7 @@
 #ifndef _CHECKMATE_VIEWER_H
 #define _CHECKMATE_VIEWER_H
-#include "boardTabChild.h"
-#include <qlistview.h>
+#include "boardAndListTabChild.h"
+#include "moveTree.h"
 
 #include "osl/state/hashEffectState.h"
 #include "osl/checkmate/dualCheckmateSearcher.h"
@@ -9,7 +9,7 @@
 class CheckMoveItem;
 class MoveCountTip;
 
-class CheckMoveViewer : public QListView
+class CheckMoveViewer : public MoveTree
 {
 public:
   CheckMoveViewer(QWidget *parent = 0, const char *name = 0);
@@ -22,21 +22,11 @@ private:
   MoveCountTip *tip;
 };
 
-class CheckmateViewer : public BoardTabChild
+class CheckmateViewer : public BoardAndListTabChild
 {
-Q_OBJECT
 public:
   CheckmateViewer(QWidget *parent = 0, const char *name = 0);
   bool analyze(const osl::state::SimpleState &state);
-  // FIXME dummies
-  void forward() {}
-  void backward() {}
-  int moveCount() const {return 0;}
-private slots:
-  void updateBoard(QListViewItem *i);
-private:
-  CheckMoveViewer *moveViewer;
-  int numMoves;
 };
 #endif // _CHECKMATE_VIEWER_H
 // ;;; Local Variables:
