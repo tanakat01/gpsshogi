@@ -15,11 +15,10 @@ int main(){
   BitSimpleState state(HIRATE);
   OpeningBook book("/home/ktanaka/work/osl/sample/joseki.dat");
   int stateIndex=0;
-  PieceEval pieceEval;
   for(;;){
     {
       std::cerr << state << std::endl;
-      std::cerr << "É¾²ÁÃÍ = " << pieceEval.eval(state) << std::endl;
+      std::cerr << "É¾²ÁÃÍ = " << PieceEval(state).getVal() << std::endl;
       int maxWin= -1,maxIndex=0;
       std::vector<OBMove> moves=book.getMoves(stateIndex);
       if(moves.size()==0) break;
@@ -39,7 +38,7 @@ int main(){
     }
     {
       std::cerr << state << std::endl;
-      std::cerr << "É¾²ÁÃÍ = " << pieceEval.eval(state) << std::endl;
+      std::cerr << "É¾²ÁÃÍ = " << PieceEval(state).getVal() << std::endl;
       std::vector<OBMove> moves=book.getMoves(stateIndex);
       std::string line;
       std::cin >> line;
