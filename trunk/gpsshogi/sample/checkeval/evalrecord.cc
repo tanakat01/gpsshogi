@@ -251,6 +251,7 @@ void search(size_t id, const std::vector<osl::Move>& moves)
     std::cerr << id << " " << i << "\n" << state << "\n";
     throw;
   }
+  *output << std::flush;
 }
 
 void search(size_t id, const char *filename)
