@@ -121,13 +121,28 @@ private:
 		 const osl::search::SimpleHashRecord *record) {
     setText(0, Util::moveToString(m));
     setText(1, QString("%1").arg(v));
-    setText(2, (record && record->lowerLimit() >= 0) ?
-	    QString("%1").arg(record->lowerBound()) :
-	    "*");
-    setText(3, (record && record->upperLimit() >= 0) ?
-	    QString("%1").arg(record->upperBound()) : "*");
-    setText(4, record ? QString("%1").arg(record->lowerLimit()) : "*");
-    setText(5, record ? QString("%1").arg(record->upperLimit()) : "*");
+
+    if (m.player() == osl::BLACK)
+    {
+      setText(2, (record && record->upperLimit() >= 0) ?
+	      QString("%1").arg(record->upperBound()) : "*");
+      setText(3, (record && record->lowerLimit() >= 0) ?
+	      QString("%1").arg(record->lowerBound()) :
+	      "*");
+      setText(4, record ? QString("%1").arg(record->upperLimit()) : "*");
+      setText(5, record ? QString("%1").arg(record->lowerLimit()) : "*");
+
+    }
+    else
+    {
+      setText(2, (record && record->lowerLimit() >= 0) ?
+	      QString("%1").arg(record->lowerBound()) :
+	      "*");
+      setText(3, (record && record->upperLimit() >= 0) ?
+	      QString("%1").arg(record->upperBound()) : "*");
+      setText(4, record ? QString("%1").arg(record->lowerLimit()) : "*");
+      setText(5, record ? QString("%1").arg(record->upperLimit()) : "*");
+    }
   }
   int value;
   bool bestMove;
