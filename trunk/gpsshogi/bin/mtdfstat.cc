@@ -1,12 +1,10 @@
-#include "osl/captureEscapeMoveGen.h"
+#include "osl/category/standardMoveGenerator.h"
+#include "osl/category/fWMoveGen.h"
 #include "osl/mtdf.h"
 #include "osl/mtdf.tcc"
-#include "osl/fullWidth.h"
-#include "osl/standardMoveGenerator.h"
 #include "osl/csa.h"
 #include "osl/evalHashEffectState.h"
 #include "osl/compositEvalHashEffectState.h"
-#include "osl/otherMoveGen.h"
 #include "osl/mtdfRecorder.h"
 #include "osl/simpleHashTable.h"
 #include "osl/simpleHashRecord.h"
@@ -192,9 +190,7 @@ void search(const char *filename)
   for (unsigned int i=0; i<goForward; ++i)
     state.doMove(moves[i]);
   
-  NumEffectState neState(state);
-  HashEffectState hState(neState);
-  State eState(hState);
+  State eState(state);
   std::cerr << " done\n";
   recorder.stream() << "\nTesting" << filename
 		    << " with limit " << searchLimit 
