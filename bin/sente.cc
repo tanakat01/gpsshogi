@@ -175,9 +175,9 @@ int main(int argc,char **argv){
 #ifdef USE_COMPOSIT_EVAL
   /** Adjustments must be a even number */
   // 実は 0 が一番良い気がしてきた．可能性としては [0-14] くらい
-  const int sameOwnerAdjustment = 0;
+  const int sameOwnerAdjustment = 2;
   const int sameOwnerAdjustmentOffBoard = 0;
-  const int differentOwnerAdjustment = 0;
+  const int differentOwnerAdjustment = 2;
   const int differentOwnerAdjustmentOffBoard = 0;
   BOOST_STATIC_ASSERT( ( sameOwnerAdjustment & 0x1 ) == 0 );
   BOOST_STATIC_ASSERT( ( sameOwnerAdjustmentOffBoard & 0x1 ) == 0 );
