@@ -52,6 +52,14 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(openAction, SIGNAL(activated()), viewer, SLOT(open()));
   openAction->addTo(fileMenu);
 
+  QAction *nextAction = new QAction("Open &Next", 0, this);
+  connect(nextAction, SIGNAL(activated()), viewer, SLOT(nextFile()));
+  nextAction->addTo(fileMenu);
+
+  QAction *prevAction = new QAction("Open &Previous", 0, this);
+  connect(prevAction, SIGNAL(activated()), viewer, SLOT(prevFile()));
+  prevAction->addTo(fileMenu);
+
   QAction *hirateAction = new QAction("&Hirate", 0, this);
   connect(hirateAction, SIGNAL(activated()), viewer, SLOT(hirate()));
   hirateAction->addTo(fileMenu);
