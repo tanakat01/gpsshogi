@@ -1,5 +1,5 @@
 /*
-  $Id: config.cc,v 1.4 2003/04/21 12:57:18 kaneko Exp $
+  $Id: config.cc,v 1.5 2003/04/21 15:05:22 kaneko Exp $
  */
 #include <string>
 #include <iostream>
@@ -15,11 +15,9 @@ Config::Config( int argc , char *argv[] )
   rcfilename += "rc";
 
   std::ifstream rcfile( rcfilename.c_str() );
-  while(! rcfile)
+  string key , val;
+  while (rcfile >> key >> val)
     {
-      string key , val;
-      rcfile >> key >> val;
-
       if( key[ 0 ] == ';' ){ continue; }
       put( key , val );
     }
