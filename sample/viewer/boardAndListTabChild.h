@@ -17,16 +17,18 @@ public:
   }
   osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves);
   void toLastState();
+public slots:
+  void moveGenerateDialog();
 private slots:
   void updateBoardSlot(QListViewItem *item);
 protected:
   virtual void updateBoard(QListViewItem *item);
   void init();
-protected:
   bool tryForward();
 
   MoveTree *moveTree;
   int numMoves;
+  int moveGenerateLimit;
 };
 
 #endif // _BOARD_AND_LIST_TABCHILD_H

@@ -404,18 +404,15 @@ void Viewer::piecePairDialog()
 
 void Viewer::moveGenerateDialog()
 {
+  if (currentPage()->inherits("BoardAndListTabChild"))
+  {
+    ((BoardAndListTabChild *)currentPage())->moveGenerateDialog();
+    return;
+  }
+
   bool ok;
   int defaultValue = 1000;
 
-  if (currentPage() == analysisViewer)
-  {
-    const osl::search::SimpleHashRecord *record = analysisViewer->selectedRecord();
-    if (record)
-    {
-      defaultValue = ((record->lowerLimit() > record->upperLimit()) 
-		      ? record->lowerLimit() : record->upperLimit());
-    }
-  }
   int value = QInputDialog::getInteger("View Generated Moves",
 				       "Generator Limit",
 				       defaultValue, 0, 2147483647, 1, &ok, this);
@@ -429,7 +426,6 @@ void Viewer::moveGenerateDialog()
     dialog->show();
     dialog->raise();
   }
-
 }
 
 void Viewer::toggleOrientation()

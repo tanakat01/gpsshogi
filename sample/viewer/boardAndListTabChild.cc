@@ -5,9 +5,11 @@
 #include "osl/apply_move/applyMove.h"
 
 #include "gpsshogi/gui/board.h"
+#include "moveGeneratorDialog.h"
+#include <qinputdialog.h>
 
 BoardAndListTabChild::BoardAndListTabChild(QWidget *parent, const char *name)
-  : BoardTabChild(parent, name), numMoves(0)
+  : BoardTabChild(parent, name), numMoves(0), moveGenerateLimit(1000)
 {
 }
 
@@ -19,6 +21,8 @@ void BoardAndListTabChild::init()
 	  this, SLOT(updateBoardSlot(QListViewItem *)));
   connect(moveTree, SIGNAL(returnPressed(QListViewItem *)),
 	  this, SLOT(updateBoardSlot(QListViewItem *)));
+  connect(moveTree, SIGNAL(moveGenerate()),
+	  this, SLOT(moveGenerateDialog()));
 }
 
 void BoardAndListTabChild::updateBoardSlot(QListViewItem *item)
@@ -114,4 +118,24 @@ void BoardAndListTabChild::toLastState()
 {
   while (tryForward())
     ;
+}
+
+void BoardAndListTabChild::moveGenerateDialog()
+{
+  bool ok;
+
+  int value = QInputDialog::getInteger("View Generated Moves",
+				       "Generator Limit",
+				       moveGenerateLimit,
+				       0, 2147483647, 1, &ok, this);
+  if (ok)
+  {
+    osl::stl::vector<osl::Move> moves;
+    osl::state::SimpleState state = getStateAndMovesToCurrent(moves);
+    MoveGeneratorDialog *dialog = new MoveGeneratorDialog(state, moves,
+							  value, this);
+    dialog->show();
+    dialog->raise();
+  }
+
 }

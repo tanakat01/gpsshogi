@@ -618,5 +618,6 @@ void ProblemAnalyzer::showProblem()
   board->show();
   analysisViewer->hide();
   commentView->setText(p.getComment());
+  p.verifyAndAddItems(moveTree, 0);
   emit statusChanged();
 }

@@ -18,6 +18,8 @@ public slots:
   void expandBest();
   void expandAll();
   void closeAll();
+signals:
+  void moveGenerate();
 protected:
   void expandBestChildren(MoveTreeItem *item);
   virtual void showContextMenu(QPopupMenu *) {
