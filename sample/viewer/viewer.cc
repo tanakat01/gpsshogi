@@ -85,11 +85,13 @@ void Viewer::toInitialState()
 void Viewer::open(std::string &fileName)
 {
   kifuViewer->open(fileName);
+  showPage(kifuViewer);
 }
 
 void Viewer::open(std::string &fileName, int index)
 {
   kifuViewer->open(fileName, index);
+  showPage(kifuViewer);
 }
 
 void Viewer::open()
