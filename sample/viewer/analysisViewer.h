@@ -41,6 +41,9 @@ public:
   bool analyzeWithSavedValue(const osl::state::SimpleState& s,
 			     const osl::stl::vector<osl::Move>& moves);
   const osl::search::SimpleHashRecord *selectedRecord();
+  const osl::search::SimpleHashRecord *getRecord() {
+    return record;
+  }
 private slots:
   void openMoves(QListViewItem *item);
 private:
@@ -54,6 +57,7 @@ private:
 
   QListView *moveList;
   boost::scoped_ptr<osl::game_playing::SearchPlayer> player;
+  const osl::search::SimpleHashRecord *record;
 
   QString algorithm;
   int algorithmIndex;

@@ -423,7 +423,8 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
     tableSizeLimit(SearchDialogImpl::DEFAULT_TABLE_SIZE_LIMIT),
     tableRecordLimit(SearchDialogImpl::DEFAULT_TABLE_RECORD_LIMIT),
     checkmateNodeLimit(SearchDialogImpl::DEFAULT_CHECKMATE_NODE_LIMIT),
-    searchTime(SearchDialogImpl::DEFAULT_TIME)
+    searchTime(SearchDialogImpl::DEFAULT_TIME),
+    record(0)
 {
   moveTree = new SearchMoveTree(this);
 
@@ -561,7 +562,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
 
   const osl::search::SimpleHashTable& table = *player->table();
   const osl::HashKey& key = gameState.state().getHash();
-  const osl::search::SimpleHashRecord *record = table.find(key);
+  record = table.find(key);
   
   if (record)
   {

@@ -1,0 +1,545 @@
+#include "problemAnalyzer.h"
+#include "analysisViewer.h"
+
+#include "osl/apply_move/applyMove.h"
+#include "osl/record/csa.h"
+#include "osl/record/csaString.h"
+#include "osl/search/simpleHashRecord.h"
+#include "osl/state/simpleState.h"
+#include "osl/stl/vector.h"
+
+#include "gpsshogi/gui/util.h"
+
+#include <boost/scoped_ptr.hpp>
+
+#include <qlayout.h>
+#include <qpushbutton.h>
+#include <qfiledialog.h>
+#include <qdir.h>
+#include <qlistview.h>
+
+#include <qdom.h>
+#include <qfile.h>
+
+#include <iostream>
+
+class ProblemItem : public QListViewItem
+{
+public:
+  ProblemItem(QListView *parent, osl::Move m, int type, bool success);
+  ProblemItem(QListViewItem *parent, osl::Move m, int type, bool success);
+  void paintCell(QPainter *p, const QColorGroup &cg,
+		 int column, int width, int align);
+private:
+  osl::Move move;
+  int type;
+  bool success;
+};
+
+
+void ProblemItem::paintCell(QPainter *p, const QColorGroup &cg,
+			    int column, int width, int align)
+{
+  if (column == 0 && !success)
+  {
+    QColorGroup colorGroup(cg);
+    colorGroup.setColor(QColorGroup::Text, QColor("red"));
+    QListViewItem::paintCell(p, colorGroup, column, width, align);
+  }
+  else
+    QListViewItem::paintCell(p, cg, column, width, align);
+}
+
+class BaseMove
+{
+public:
+  virtual ~BaseMove() {
+  }
+  virtual BaseMove *parse(QDomNode& node,
+			  const osl::state::SimpleState& state) = 0;
+  virtual osl::Move getMove() const {
+    return osl::Move::INVALID();
+  }
+  virtual QListViewItem *addItem(QListView *view,
+				 const osl::search::SimpleHashRecord *record,
+				 bool& success) = 0;
+  virtual QListViewItem *addItem(QListViewItem *item,
+				 const osl::search::SimpleHashRecord *record,
+				 bool& success) = 0;
+  static BaseMove *parseMove(QDomNode& node, const osl::state::SimpleState& state);
+};
+
+class ProblemMove : public BaseMove
+{
+public:
+  ProblemMove() : move(osl::Move::INVALID()), type(NORMAL) {
+  }
+  BaseMove *parse(QDomNode &node, const osl::state::SimpleState& state);
+  osl::Move getMove() const {
+    return move;
+  }
+  QListViewItem *addItem(QListView *view,
+			 const osl::search::SimpleHashRecord *record,
+			 bool& success);
+  QListViewItem *addItem(QListViewItem *item,
+			 const osl::search::SimpleHashRecord *record,
+			 bool& success);
+  enum move_type
+  {
+    NORMAL,
+    GOOD,
+    BAD
+  };
+
+  move_type getType() const {
+    return type;
+  }
+private:
+  osl::Move move;
+  move_type type;
+};
+
+class ProblemMoveSet : public BaseMove
+{
+public:
+  ProblemMoveSet() : BaseMove() {
+  }
+  ~ProblemMoveSet() {
+    for (size_t i = 0; i < moves.size(); i++)
+    {
+      delete moves[i];
+    }
+  }
+  BaseMove *parse(QDomNode &node, const osl::state::SimpleState& state);
+  QListViewItem *addItem(QListView *view,
+			 const osl::search::SimpleHashRecord *record,
+			 bool& success);
+  QListViewItem *addItem(QListViewItem *item,
+			 const osl::search::SimpleHashRecord *record,
+			 bool& success);
+private:
+  osl::stl::vector<BaseMove *> moves;
+};
+
+class ProblemMoveList : public BaseMove
+{
+public:
+  ProblemMoveList() : BaseMove() {
+  }
+  ~ProblemMoveList() {
+    for (size_t i = 0; i < moves.size(); i++)
+    {
+      delete moves[i];
+    }
+  }
+  BaseMove *parse(QDomNode &node, const osl::state::SimpleState& state);
+  QListViewItem *addItem(QListView *view,
+			 const osl::search::SimpleHashRecord *record,
+			 bool& success);
+  QListViewItem *addItem(QListViewItem *item,
+			 const osl::search::SimpleHashRecord *record,
+			 bool& success);
+private:
+  osl::stl::vector<BaseMove *> moves;
+};
+
+BaseMove *BaseMove::parseMove(QDomNode& node,
+			      const osl::state::SimpleState& state)
+{
+  const QString& tagName = node.toElement().tagName();
+  BaseMove *move;
+  if (tagName == "move")
+    move = new ProblemMove();
+  else if (tagName == "moveSet")
+    move = new ProblemMoveSet();
+  else if (tagName == "moveList")
+    move = new ProblemMoveList();
+  else abort();
+
+  return move->parse(node, state);
+}
+
+BaseMove *ProblemMove::parse(QDomNode& node, const osl::state::SimpleState& state)
+{
+  QDomElement element = node.toElement();
+  assert(element.tagName() == "move");
+  if (!element.attributeNode("good_move").isNull())
+    type = GOOD;
+  else if (!element.attributeNode("bad_move").isNull())
+    type = BAD;
+
+  move = osl::record::csa::strToMove(element.text(), state);
+  std::cout << move << " " << type << std::endl;
+  return this;
+}
+
+QListViewItem *ProblemMove::addItem(QListView *view,
+				    const osl::search::SimpleHashRecord *record,
+				    bool& success)
+{
+  if (type == NORMAL)
+    success = true;
+  else if (type == GOOD)
+    success = (record->bestMove().getMove() == move);
+  else if (type == BAD)
+    success = (record->bestMove().getMove() != move);
+
+  return new ProblemItem(view, move, type, success);
+}
+
+QListViewItem *ProblemMove::addItem(QListViewItem *item,
+				    const osl::search::SimpleHashRecord *record,
+				    bool& success)
+{
+  if (type == NORMAL)
+    success = true;
+  else if (type == GOOD)
+    success = (record->bestMove().getMove() == move);
+  else if (type == BAD)
+    success = (record->bestMove().getMove() != move);
+
+  return new ProblemItem(item, move, type, success);
+}
+
+BaseMove *ProblemMoveList::parse(QDomNode &node, const osl::state::SimpleState& s)
+{
+  // MoveList can contain <move>s and <moveSet> at the end.
+  // Otherwise, follwing doMove will fail.
+  osl::state::SimpleState state(s);
+  for (QDomNode n = node.firstChild(); !n.isNull(); n = n.nextSibling())
+  {
+    BaseMove *move = BaseMove::parseMove(n, state);
+    moves.push_back(move);
+    if (!move->getMove().isInvalid())
+    {
+      osl::apply_move::ApplyMoveOfTurn::doMove(state, move->getMove());
+    }
+  }
+  return this;
+}
+
+BaseMove *ProblemMoveSet::parse(QDomNode &node,
+				const osl::state::SimpleState& state)
+{
+  // moveSet can contain <move>s and <moveList>s.
+  for (QDomNode n = node.firstChild(); !n.isNull(); n = n.nextSibling())
+  {
+    BaseMove *move = BaseMove::parseMove(n, state);
+    moves.push_back(move);
+  }
+  return this;
+}
+
+QListViewItem *ProblemMoveSet::addItem(QListView *view,
+				       const osl::search::SimpleHashRecord *record,
+				       bool& success)
+{
+  success = true;
+  bool bestMoveMatches = false;
+  bool goodMoveExists = false;
+
+  for (size_t i = 0; i < moves.size(); i ++)
+  {
+    bool result;
+    QListViewItem *item = moves[i]->addItem(view, record, result);
+    // If one of the good moves is the best move, it is OK.
+    if (item)
+    {
+      ProblemMove *move = (ProblemMove *)moves[i];
+      if (move->getType() == ProblemMove::GOOD)
+      {
+	goodMoveExists = true;
+	if (result)
+	{
+	  bestMoveMatches = true;
+	}
+      }
+    }
+    success = success && result;
+  }
+  if (goodMoveExists)
+    success = success && bestMoveMatches;
+  return 0;
+}
+
+QListViewItem *ProblemMoveSet::addItem(QListViewItem *viewItem,
+				       const osl::search::SimpleHashRecord *record,
+				       bool& success)
+{
+  success = true;
+  bool bestMoveMatches = false;
+  bool goodMoveExists = false;
+
+  for (size_t i = 0; i < moves.size(); i ++)
+  {
+    bool result;
+    QListViewItem *item = moves[i]->addItem(viewItem, record, result);
+    // If one of the good moves is the best move, it is OK.
+    if (item)
+    {
+      ProblemMove *move = (ProblemMove *)moves[i];
+      if (move->getType() == ProblemMove::GOOD)
+      {
+	goodMoveExists = true;
+	if (result)
+	{
+	  bestMoveMatches = true;
+	}
+      }
+    }
+    success = success && result;
+  }
+  if (goodMoveExists)
+    success = success && bestMoveMatches;
+  return 0;
+}
+
+QListViewItem *ProblemMoveList::addItem(QListView *view,
+					const osl::search::SimpleHashRecord *record,
+					bool& success)
+{
+  success = true;
+  if (moves.size() == 0)
+    return 0;
+
+  bool result;
+  QListViewItem *item = moves[0]->addItem(view, record, result);
+  success = success && result;
+  for (size_t i = 1; i < moves.size(); i ++)
+  {
+    item = moves[i]->addItem(item, record, result);
+    success = success && result;
+  }
+  return 0;
+}
+
+QListViewItem *
+ProblemMoveList::addItem(QListViewItem *i,
+			 const osl::search::SimpleHashRecord *record,
+			 bool& success)
+{
+  QListViewItem *item = i;
+  success = true;
+  bool result;
+  for (size_t i = 0; i < moves.size(); i ++)
+  {
+    item = moves[i]->addItem(item, record, result);
+    success = success && result;
+  }
+  return 0;
+}
+
+class Problem
+{
+public:
+  Problem() : state(osl::HIRATE), move(0) {
+  }
+  const osl::state::SimpleState& getState() const {
+    return state;
+  }
+  void parse(QDomNode &node);
+  bool verifyAndAddItems(QListView *view,
+			 const osl::search::SimpleHashRecord *record);
+
+private:
+  osl::state::SimpleState state;
+  boost::scoped_ptr<BaseMove> move;
+};
+
+void Problem::parse(QDomNode &n)
+{
+  for (QDomNode node = n; !node.isNull(); node = node.nextSibling())
+  {
+    if (node.isElement() && node.toElement().tagName() == "problem")
+    {
+      for (QDomNode child = node.firstChild();
+	   !child.isNull(); child = child.nextSibling())
+      {
+	if (child.isElement())
+	{
+	  QDomElement element = child.toElement();
+	  if (element.tagName() == "state" && element.text() != "")
+	  {
+	    state = osl::record::csa::CsaString(element.text()).getInitialState();
+	  }
+	  else if (element.tagName() == "moves")
+	  {
+	    QDomNode moveNode = child.firstChild();
+	    move.reset(BaseMove::parseMove(moveNode, state));
+	  }
+	}
+      }
+      return;
+    }
+  }
+  std::cerr << "<problem> not found" << std::endl;
+}
+
+bool Problem::verifyAndAddItems(QListView *view,
+				const osl::search::SimpleHashRecord *record)
+{
+  bool result;
+  move->addItem(view, record, result);
+  return result;
+}
+
+ProblemItem::ProblemItem(QListView *parent, osl::Move m, int type, bool success)
+  : QListViewItem(parent, gpsshogi::gui::Util::moveToString(m), ""),
+    move(m), type(type), success(success)
+{
+  if (type == ProblemMove::GOOD)
+  {
+    setText(1, "GOOD");
+  }
+  else if (type == ProblemMove::BAD)
+  {
+    setText(1, "BAD");
+  }
+}
+
+ProblemItem::ProblemItem(QListViewItem *parent, osl::Move m, int type, bool success)
+  : QListViewItem(parent, gpsshogi::gui::Util::moveToString(m), ""),
+    move(m), type(type), success(success)
+{
+  if (type == ProblemMove::GOOD)
+  {
+    setText(1, "GOOD");
+  }
+  else if (type == ProblemMove::BAD)
+  {
+    setText(1, "BAD");
+  }
+}
+
+ProblemAnalyzer::ProblemAnalyzer(QWidget *parent, const char *name)
+  : TabChild(parent, name)
+{
+  analysisViewer = new AnalysisViewer(this);
+
+  moveTree = new QListView(this);
+  moveTree->addColumn("Move");
+  moveTree->addColumn("Type");
+  moveTree->setSorting(moveTree->columns() + 1);
+  moveTree->setRootIsDecorated(true);
+  button = new QPushButton(this);
+  button->setText("Next");
+
+  QVBoxLayout *leftLayout = new QVBoxLayout;
+  leftLayout->addWidget(moveTree);
+  leftLayout->addWidget(button);
+  QHBoxLayout *mainLayout = new QHBoxLayout(this);
+  mainLayout->addLayout(leftLayout);
+  mainLayout->addWidget(analysisViewer, 1);
+
+  connect(button, SIGNAL(clicked()),
+	  this, SLOT(analyzeSlot()));
+  connect(analysisViewer, SIGNAL(statusChanged()),
+	  this, SIGNAL(statusChanged()));
+}
+
+void ProblemAnalyzer::forward()
+{
+  analysisViewer->forward();
+}
+
+void ProblemAnalyzer::backward()
+{
+  analysisViewer->backward();
+}
+
+void ProblemAnalyzer::toInitialState()
+{
+  analysisViewer->toInitialState();
+}
+
+void ProblemAnalyzer::toLastState()
+{
+  analysisViewer->toLastState();
+}
+
+int ProblemAnalyzer::moveCount() const
+{
+  return analysisViewer->moveCount();
+}
+
+osl::Player ProblemAnalyzer::turn() const
+{
+  return analysisViewer->turn();
+}
+
+const osl::state::SimpleState& ProblemAnalyzer::getState() const
+{
+  return analysisViewer->getState();
+}
+
+void ProblemAnalyzer::toggleOrientation()
+{
+  return analysisViewer->toggleOrientation();
+}
+
+osl::state::SimpleState
+ProblemAnalyzer::getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves)
+{
+  return analysisViewer->getStateAndMovesToCurrent(moves);
+}
+
+bool ProblemAnalyzer::analyzeOne(bool show_dialog)
+{
+  if (index >= (int)files.size())
+    return false;
+
+  QDomDocument d;
+  QFile file(dirName + files[index]);
+  d.setContent(&file);
+  QDomNode n = d.firstChild();
+  Problem p;
+  p.parse(n);
+
+  osl::stl::vector<osl::Move> moves;
+  bool ret;
+
+  if (show_dialog)
+    ret = analysisViewer->analyze(p.getState(), moves);
+  else
+    ret = analysisViewer->analyzeWithSavedValue(p.getState(), moves);
+
+  if (ret)
+  {
+    index++;
+    if (index == (int)files.size())
+      button->setDisabled(true);
+    moveTree->clear();
+    return p.verifyAndAddItems(moveTree, analysisViewer->getRecord());
+  }
+
+  return false;
+}
+
+bool ProblemAnalyzer::analyze()
+{
+  QString directory =
+    QFileDialog::getExistingDirectory(dirName, this,
+				      "Problems",
+				      "Choose directory wih problems");
+  if (directory.isNull())
+    return false;
+
+  dirName = directory;
+  QDir dir(directory);
+
+  std::cout << dirName.ascii();
+  files = dir.entryList("*.xml");
+
+  if (files.size() == 0)
+    return false;
+
+  index = 0;
+
+  analyzeOne(true);
+  return true;
+}
+
+void ProblemAnalyzer::analyzeSlot()
+{
+  analyzeOne(false);
+}
