@@ -43,29 +43,29 @@ const char* tf_string[] = { "false" , "true" };
 // カテゴリ
 #ifndef USE_COMPOSIT_EVAL
 # ifdef USE_FULL_LOG
-typedef MTDF<EvalHashEffectState,OtherAction,
+typedef MTDF<EvalHashEffectState,OtherMoveGenerator,
 	     SimpleHashTable,MtdfRecorder,RealizationProbability,
 	     KingEscapeMoves,
-	     CaptureCheckAction> MtdfCaptureCheckFullLog;
+	     CaptureCheckMoveGenerator> MtdfCaptureCheckFullLog;
 # else
-typedef MTDF<EvalHashEffectState,OtherAction,
+typedef MTDF<EvalHashEffectState,OtherMoveGenerator,
 	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
 	     KingEscapeMoves,
-	     CaptureCheckAction> MtdfCaptureCheckCount;
+	     CaptureCheckMoveGenerator> MtdfCaptureCheckCount;
 # endif
 #else /* USE_COMPOSIT_EVAL */
 // カテゴリ + CompositEval
 const char *pairTableFilename = "../nodist/data/sibling.pair";
 # ifdef USE_FULL_LOG
-typedef MTDF<CompositEvalHashEffectState,OtherAction,
+typedef MTDF<CompositEvalHashEffectState,OtherMoveGenerator,
 	     SimpleHashTable,MtdfRecorder,RealizationProbability,
 	     KingEscapeMoves,
-	     CaptureCheckAction> MtdfPairCaptureCheckFullLog;
+	     CaptureCheckMoveGenerator> MtdfPairCaptureCheckFullLog;
 # else
-typedef MTDF<CompositEvalHashEffectState,OtherAction,
+typedef MTDF<CompositEvalHashEffectState,OtherMoveGenerator,
 	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
 	     KingEscapeMoves,
-	     CaptureCheckAction> MtdfPairCaptureCheckCount;
+	     CaptureCheckMoveGenerator> MtdfPairCaptureCheckCount;
 # endif
 #endif /* USE_COMPOSIT_EVAL */
 

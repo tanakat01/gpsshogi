@@ -76,23 +76,23 @@ typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
 // カテゴリ
 typedef MTDF<EvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfRecorder,RealizationProbability,
-	     KingEscapeMoves, CaptureCheckAction> MtdfCaptureCheckFullLog;
+	     KingEscapeMoves, CaptureCheckMoveGenerator> MtdfCaptureCheckFullLog;
 #if 0
 typedef MTDF<EvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
 	     KingEscapeMoves,
-	     CaptureCheckAction> MtdfCaptureCheckCount;
+	     CaptureCheckMoveGenerator> MtdfCaptureCheckCount;
 #endif
 // カテゴリ + PiecePairEvalTable
 typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfRecorder,RealizationProbability,
 	     KingEscapeMoves,
-	     CaptureCheckAction> MtdfPairCaptureCheckFullLog;
+	     CaptureCheckMoveGenerator> MtdfPairCaptureCheckFullLog;
 #if 0
 typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
 	     KingEscapeMoves,
-	     CaptureCheckAction> MtdfPairCaptureCheckCount;
+	     CaptureCheckMoveGenerator> MtdfPairCaptureCheckCount;
 #endif
 
 int main(int argc, char **argv)
