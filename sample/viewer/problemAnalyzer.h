@@ -50,7 +50,7 @@ private:
 };
 
 #endif // _PROBLEM_ANALIZER_H
-			// ;;; Local Variables:
-			// ;;; mode:c++
-			// ;;; c-basic-offset:2
-			// ;;; End:
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
