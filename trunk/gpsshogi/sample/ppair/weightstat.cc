@@ -80,7 +80,7 @@ void ParentTest::
 processRecord(const std::vector<Move>& moves, 
 	      const CaptureAnnotations& annotations)
 {
-  NumEffectState state((BitSimpleState(HIRATE)));
+  NumEffectState state((PawnMaskState(HIRATE)));
   Progress progress(state);
   PiecePairEval ev(state);
   for (size_t i=0; i<moves.size(); ++i)
@@ -169,7 +169,7 @@ void OrderTest::getOrder(NumEffectState& state, Move recorded, int val)
   const Player turn = state.getTurn();
   MoveVector moves;
   move_action::Store store(moves);
-  move_generator::AllMoves<SimpleBoard,move_action::Store>::
+  move_generator::AllMoves<SimpleState,move_action::Store>::
     generateMoves(turn, state, store);
   this->allMoves.add(moves.size());
 
@@ -226,7 +226,7 @@ void OrderTest::getOrder(NumEffectState& state, Move recorded, int val)
 void OrderTest::processRecord(const std::vector<Move>& moves, 
 			      const CaptureAnnotations& annotations)
 {
-  NumEffectState state((BitSimpleState(HIRATE)));
+  NumEffectState state((PawnMaskState(HIRATE)));
   Progress progress(state);
   PiecePairEval ev(state);
   int valWithSearch = 0;
@@ -361,7 +361,7 @@ void kisenTest(RecordTest& tester,
 	       size_t maxGames, size_t skipFirstNMatches, 
 	       const char *annotationFileName)
 {
-  KisenFile kisenFile("../../nodist/data/kisen/01.kif");
+  KisenFile kisenFile("../../data/kisen/01.kif");
 
   if (! maxGames)
     maxGames = kisenFile.size();
@@ -394,12 +394,12 @@ typedef QuiescenceSearch<NumEffectState,PieceEval> qsearcher_t;
 void csaTest(RecordTest& tester, const char *csaFileName)
 {
   CsaFile file(csaFileName);
-  BitSimpleState state = file.getInitialState();
+  SimpleState state = file.getInitialState();
   const Record r = file.getRecord();
   const std::vector<osl::Move> moves=r.getMoves();
   CaptureAnnotations annotations;
 
-  NumEffectState nstate((BitSimpleState(HIRATE)));
+  NumEffectState nstate((PawnMaskState(HIRATE)));
   qsearcher_t qs(nstate);
   PieceEval ev(nstate);
   int prevVal = 0;

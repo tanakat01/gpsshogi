@@ -137,7 +137,7 @@ int main(int argc, char **argv)
   std::ifstream is(tableFileName);
   table.binaryLoad(is);
 
-  KisenFile kisenFile("../nodist/data/kisen/01.kif");
+  KisenFile kisenFile("../nodist/kisen/01.kif");
   if (! maxGames)
     maxGames = kisenFile.size();
   
@@ -148,7 +148,7 @@ int main(int argc, char **argv)
       std::cerr << "\nprocessing " << i << "-" << i+1000 << " th record\n";
     if ((i % 100) == 0) 
       std::cerr << '.';
-    BitSimpleState state=kisenFile.getInitialState();
+    PawnMaskState state=kisenFile.getInitialState();
     NumEffectState nState(state);
     state_t eState(nState);
     const std::vector<Move> moves=kisenFile.getMoves(i);

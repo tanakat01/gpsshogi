@@ -39,7 +39,7 @@ stat::TwoDimensionalStatistics stat_ev, stat_pair;
 void processRecord(const std::vector<Move>& moves, 
 		   const CaptureAnnotations& annotations)
 {
-  NumEffectState state((BitSimpleState(HIRATE)));
+  NumEffectState state((PawnMaskState(HIRATE)));
   Progress progress(state);
   PieceEval ev(state);
   PiecePairEval pair_ev(state);
@@ -99,7 +99,7 @@ int main(int argc, char **argv)
   char c;
 
   const char *input_filename = "weights.txt";
-  KisenFile kisenFile("../../nodist/data/kisen/01.kif");
+  KisenFile kisenFile("../../data/kisen/01.kif");
   size_t maxGames = 0;
   size_t skipFirstNMatches = 0;
   const char *annotationFileName = 0;

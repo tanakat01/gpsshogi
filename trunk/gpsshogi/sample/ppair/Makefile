@@ -1,7 +1,6 @@
-OSL_HOME = ../..
--include $(OSL_HOME)/makefile.local
+GPSSHOGI_HOME = ../..
+include $(GPSSHOGI_HOME)/makefile.conf
 -include makefile.local
-include $(OSL_HOME)/makefile.conf
 
 LOADLIBES = 
 
@@ -10,21 +9,22 @@ CXXOPTFLAGS += -O
 OTHERFLAGS += -pipe -Wall $(CXXOPTFLAGS) -g -DDEBUG
 else
 CXXOPTFLAGS += -O2 -frename-registers -funroll-loops 
-OTHERFLAGS += -pipe -Wall $(CXXOPTFLAGS) -march=$(CPUTYPE) -fomit-frame-pointer -finline-limit=2000
+OTHERFLAGS += -pipe -Wall $(CXXOPTFLAGS) $(CPUOPTION) -fomit-frame-pointer -finline-limit=2000
 ifdef RELEASE
 OTHERFLAGS += -DNDEBUG
 endif
 endif
 
-CXXFLAGS += -ffast-math  -DJOSEKIFILE=\"`pwd`/joseki.dat\" $(PROF) $(INCLUDES) $(OTHERFLAGS)
+CXXFLAGS += -ffast-math $(PROF) $(INCLUDES) $(OTHERFLAGS)
 
 SRCS = count.cc showDifferences.cc learn.cc quantize.cc annotate.cc \
 	findQuiescence.cc weightstat.cc weightanalyzer.cc \
 	learn2.cc scatter.cc akukei.cc
 PROGRAMS = $(SRCS:.cc=)
+LIBS = $(GPSSHOGI_LIB_DIR)/libgpsshogi.a $(OSL_LIB_DIR)/libosl.a 
 
 all: $(PROGRAMS)
-$(PROGRAMS): $(OSL_LIB_DIR)/libosl.a
+$(PROGRAMS): $(LIBS)
 
 CC = $(CXX)
 
@@ -34,7 +34,7 @@ distclean: clean
 	rm -f *~
 
 learn: learn.o
-	$(GXX) -pthread $(CXXFLAGS) $(LDFLAGS) -o $@ $< $(LOADLIBES) -losl -lboost_thread
+	$(GXX) -pthread $(CXXFLAGS) $(LDFLAGS) -o $@ $< $(LIBS) -lboost_thread
 
 count200000-20.txt:
 	time ./count -m 20 -N 200000 -o $@
@@ -50,7 +50,7 @@ count200000-20.txt:
 # weights200000IHq-20.txt:
 # 	time ./learn -q annotate.dat -H -I -m 20 -N 200000 -a count200000-20.txt -o $@
 
-count200000qH.txt:
+count200000qH.txt:  # annotate.dat
 	time ./count -H -q annotate.dat -N 200000 -o $@
 count200000q.txt:
 	time ./count -q annotate.dat -N 200000 -o $@

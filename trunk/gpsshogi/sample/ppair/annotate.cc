@@ -29,7 +29,7 @@ bool useCurVal = false;
 void processRecord(const std::vector<Move>& moves, std::ostream& out)
 {
   CaptureAnnotations annotations;
-  NumEffectState state((BitSimpleState(HIRATE)));
+  NumEffectState state((PawnMaskState(HIRATE)));
   qsearcher_t qs(state);
   PieceEval ev(state);
   int prevVal = 0;
@@ -106,7 +106,7 @@ int main(int argc, char **argv)
 
   std::ofstream os(outputFilename);
   
-  KisenFile kisenFile("../../nodist/data/kisen/01.kif");
+  KisenFile kisenFile("../../data/kisen/01.kif");
   if (! maxGames)
     maxGames = kisenFile.size();
   

@@ -37,7 +37,7 @@ int infinite_loop = true;
 typedef NumEffectState state_t;
 Activity activities;
 
-KisenFile kisenFile("../../nodist/data/kisen/01.kif");
+KisenFile kisenFile("../../data/kisen/01.kif");
 size_t maxGames = 0;
 
 void produce();
@@ -103,7 +103,7 @@ void produce()
 	std::cerr << "\nprocessing " << i << "-" << i+1000 << " th record\n";
       if ((i % 100) == 0) 
 	std::cerr << '.';
-      NumEffectState initial((BitSimpleState(HIRATE)));
+      NumEffectState initial((PawnMaskState(HIRATE)));
       const std::vector<Move>& moves=matches.getMoves(initial, i);
       DiscriminationInstanceArray data;
       // oops, SiblingUtil is not maintained now (2003-10-05)

@@ -27,7 +27,7 @@ namespace osl
       std::vector<Move>& cur = this->moves[this->moves.size()-1];
       cur.clear();		// 空をいれて reserve したのと同じ
 
-      NumEffectState state((BitSimpleState(HIRATE)));
+      NumEffectState state((PawnMaskState(HIRATE)));
       Progress progress(state);
       for (size_t j=0; j<moves.size(); j++)
       {

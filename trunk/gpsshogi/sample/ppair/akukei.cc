@@ -2,7 +2,7 @@
 // 悪形チェック の項目を評価関数がどの程度みたしているか
 // http://plaza9.mbn.or.jp/~kfend/inside_kfend/bad_shape.html
 #include "osl/piecePairEval.h"
-#include "osl/bitSimpleState.h"
+#include "osl/pawnMaskState.h"
 #include "osl/record/csaString.h"
 #include "showRelation.h"
 #include <map>
@@ -92,7 +92,7 @@ struct Relations : public map_t
 
 
 template <class PositionSelect>
-void relationsInArea(const BitSimpleState& state, PositionSelect selector,
+void relationsInArea(const PawnMaskState& state, PositionSelect selector,
 		     Relations& out)
 {
   for (int i=0;i<PIECE_SIZE;i++)
@@ -141,7 +141,7 @@ struct RangeSelector
 
 
 template <class PositionSelect>
-int diffWithMove(BitSimpleState& state, Move m, PositionSelect selector,
+int diffWithMove(PawnMaskState& state, Move m, PositionSelect selector,
 		 const Relations& prev)
 {
   DoUndoMoveLock lock(state, m);
@@ -154,7 +154,7 @@ int diffWithMove(BitSimpleState& state, Move m, PositionSelect selector,
 }
 
 void showMove(const Relations& cur,
-	      BitSimpleState& state, Move m, const RangeSelector& range)
+	      PawnMaskState& state, Move m, const RangeSelector& range)
 {
   csaShow(std::cout, m);
   std::cout << " " << diffWithMove(state, m, range, cur) << "\n";
@@ -162,7 +162,7 @@ void showMove(const Relations& cur,
 
 void testfig1()
 {
-  BitSimpleState state(CsaString(
+  PawnMaskState state(CsaString(
 			 "P1-OU *  *  *  *  *  * -KE-KY\n"
 			 "P2 *  *  *  *  *  * -KI *  * \n"
 			 "P3 *  *  *  * -FU-FU-GI-FU-FU\n"
@@ -203,7 +203,7 @@ void testfig1()
 
 void testfig2()
 {
-  BitSimpleState state(CsaString(
+  PawnMaskState state(CsaString(
 			 "P1-OU *  *  *  *  *  *  *  * \n"
 			 "P2 *  *  *  *  *  *  *  *  * \n"
 			 "P3 *  *  *  *  *  *  *  *  * \n"
@@ -232,7 +232,7 @@ void testfig2()
 
 void testfig3common(const char *title, const RangeSelector& range)
 {
-  BitSimpleState state(HIRATE);  
+  PawnMaskState state(HIRATE);  
   Relations cur;
   relationsInArea(state, range, cur);
   std::cout << "\n" << title << " " << cur.val() << "\n";
@@ -265,7 +265,7 @@ void testfig3all()
 
 void testfig4()
 {
-  BitSimpleState state(CsaString(
+  PawnMaskState state(CsaString(
 			 "P1-OU *  *  *  *  *  *  *  * \n"
 			 "P2 *  *  *  *  *  *  *  *  * \n"
 			 "P3 *  *  *  *  *  *  *  *  * \n"
@@ -297,7 +297,7 @@ void testfig4()
 
 void test1()
 {
-  BitSimpleState state(CsaString(
+  PawnMaskState state(CsaString(
 			 "P1-KY-KE *  *  *  * -KI-KE-OU\n"
 			 "P2 * -HI *  *  *  * -KI-GI-KY\n"
 			 "P3 *  * +NG *  * -FU * -FU-FU\n"
