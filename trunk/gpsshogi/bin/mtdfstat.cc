@@ -198,7 +198,28 @@ int main(int argc, char **argv)
 }
 
 template <class MtdfType, class State>
+void processFileMain(const char *filename);
+template <class MtdfType, class State>
 void processFile(const char *filename)
+{
+  try
+  {
+    processFileMain<MtdfType,State>(filename);
+  }
+  catch (std::exception& e)
+  {
+    std::cerr << e.what() << "\n";
+    throw;
+  }
+  catch (...)
+  {
+    std::cerr << "unkown exception\n";
+    throw;
+  }
+}
+
+template <class MtdfType, class State>
+void processFileMain(const char *filename)
 {
   static osl::SearchRecorder recorder(logFileName);
   KanjiPrint printer(std::cout);
