@@ -6,12 +6,12 @@
 #include "osl/checkmate/checkHashRecord.h"
 #include "osl/checkmate/checkMateRecorder.h"
 #include "osl/checkmate/libertyEstimator.h"
-#include "osl/checkmate/nullEstimator.h"
 #include "osl/checkmate/pieceCost.h"
 #include "osl/checkmate/nullCost.h"
 #include "osl/record/csaString.h"
 #include "osl/record/csa.h"
 #include "osl/record/record.h"
+#include "osl/record/kisen.h"
 #include "osl/hashEffectState.h"
 #include "osl/perfmon.h"
 
@@ -29,7 +29,7 @@ using record::ICsaRecordStream;
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-l nodelimit] csa-filenames "
+  cerr << "Usage: " << prog << " [-o out] [-l nodelimit] [-k kisenFileName] csa-filenames "
        << endl;
   // csa-filenames を再生しながら，局面に対して詰将棋を呼ぶ
   // 手数: defense-proof, defense-proof, attack-proof, attack-disproof
@@ -40,24 +40,36 @@ void usage(const char *prog)
 }
 
 size_t limit = 400000;
+std::ostream *output = 0;
 
 bool verbose = true;
-void search(const char *filename);
+void search(size_t id, const char *filename);
+void search(size_t id, const std::vector<osl::Move>& moves);
 
 int main(int argc, char **argv)
 {
   const char *program_name = argv[0];
   bool error_flag = false;
+  const char *kisenFilename = 0;
+  size_t numRecords = 10;
+  const char *outputFilename = 0;
+
   extern char *optarg;
   extern int optind;
-
   char c;
-  while ((c = getopt(argc, argv, "l:vh")) != EOF)
+  while ((c = getopt(argc, argv, "N:k:l:o:vh")) != EOF)
   {
     switch(c)
     {
+    case 'N':	numRecords = atoi(optarg);
+      break;
+    case 'k':	kisenFilename = optarg;
+      break;
     case 'l':	limit = atoi(optarg);
       assert(limit);
+      break;
+    case 'o':	outputFilename = optarg;
+      assert(outputFilename);
       break;
     default:	error_flag = true;
     }
@@ -65,16 +77,39 @@ int main(int argc, char **argv)
   argc -= optind;
   argv += optind;
 
-  if (error_flag || (argc < 1))
+  if (error_flag || ((! kisenFilename) && (argc < 1)))
     usage(program_name);
+
+  boost::scoped_ptr<std::ostream> os;
+  if (outputFilename)
+  {
+    os.reset(new std::ofstream(outputFilename));
+    output = &*os;
+  }
+  else
+  {
+    output = &std::cout;
+  }
 
   try
   {
+    nice(20);
+    if (kisenFilename)
+    {
+      KisenFile kisenFile(kisenFilename);
+      if (numRecords == 0)
+	numRecords = kisenFile.size();
+      for (size_t i=0; i<numRecords; i++)
+      {
+	const std::vector<Move> moves=kisenFile.getMoves(i);
+	search(i, moves);
+      }
+    }
     for (int i=0; i<argc; ++i)
     {
       if (verbose)
 	std::cerr << "\nsolving " << argv[i] << "\n";
-      search(argv[i]);
+      search(i, argv[i]);
     }
   }
   catch (std::exception& e)
@@ -84,17 +119,17 @@ int main(int argc, char **argv)
   }
 }
 
-void evalState(std::ostream& os, size_t moveid, 
+void evalState(std::ostream& os, size_t recordid, size_t moveid, 
 	       HashEffectState& state, Move lastMove)
 {
-  typedef DualCheckMateSearcher<HashEffectState,DominanceTable,NullEstimator,NullCost>
+  typedef DualCheckMateSearcher<HashEffectState,DominanceTable,PureLibertyEstimator,NullCost>
     searcher_t;
   searcher_t searcher(20000000, false);
 
   typedef searcher_t::table_t table_t;
   const Player turn = state.getTurn();
   const PathEncoding path(state.getTurn());
-  os << moveid << " ";
+  os << recordid << " " << moveid << " \t ";
   if (! state.hasEffectBy(alt(turn), state.getKingPosition(turn)))
   {
     os << "0 0 ";
@@ -114,8 +149,7 @@ void evalState(std::ostream& os, size_t moveid,
     }
     else
     {
-      if (isCheckmateFail(record->proofDisProof)
-	  || record->isLoopDetection(path))
+      if (isCheckmateFail(record->proofDisProof) || record->findLoop(path))
       {
 	const size_t treeSize =	analyzer.proofTreeSize(record,path,true);
 	os << "0 " << treeSize << " ";
@@ -140,7 +174,7 @@ void evalState(std::ostream& os, size_t moveid,
   }
   else
   {
-    if (isFinal(record->proofDisProof) || record->isLoopDetection(path))
+    if (isFinal(record->proofDisProof) || record->findLoop(path))
     {
       const size_t treeSize = analyzer.proofTreeSize(record,path,false);
       os << "0 " << treeSize << " ";
@@ -153,20 +187,25 @@ void evalState(std::ostream& os, size_t moveid,
   os << "\n";
 }
 
-void search(const char *filename)
+void search(size_t id, const std::vector<osl::Move>& moves)
 {
-  Record rec=CsaFile(filename).getRecord();
-  std::vector<osl::Move> moves=rec.getMoves();
-  SimpleState sstate=rec.getInitialState();
+  SimpleState sstate(HIRATE);
   HashEffectState state(sstate);
 
   for (size_t i=0; i<moves.size(); i++)
   {
     ApplyMoveOfTurn::doMove(state, moves[i]);
-    if (i < 20)
+    if (i < 40)
       continue;
-    evalState(std::cout, i, state, moves[i-1]);
+    evalState(*output, id, i, state, moves[i-1]);
   }
+}
+
+void search(size_t id, const char *filename)
+{
+  Record rec=CsaFile(filename).getRecord();
+  std::vector<osl::Move> moves=rec.getMoves();
+  search(id, moves);
 }
 
 
