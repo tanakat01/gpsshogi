@@ -16,12 +16,12 @@
 #include "osl/move_classifier/pawnDropCheckmate.h"
 #include "osl/move_classifier/moveAdaptor.h"
 #include "osl/record/kanjiPrint.h"
-#include "osl/evalHashEffectState.h"
-#include "osl/csa_time.h"
-#include "osl/effectUtil.h"
+#include "osl/state/evalHashEffectState.h"
+#include "osl/game_playing/csaTime.h"
+#include "osl/effect_util/effectUtil.h"
 
 #ifdef USE_COMPOSIT_EVAL
-#  include "osl/compositEvalHashEffectState.h"
+#  include "osl/state/compositEvalHashEffectState.h"
 #endif
 
 #include "osl/stl/hash_map.h"
@@ -300,7 +300,7 @@ play(int argc,char **argv)
   WinCountTracer tracer(book, true, random_opening);
 
 #ifdef USE_COMPOSIT_EVAL
-  Piece_Pair_Eval_Table.loadFromBinaryFile(pairTableFilename);
+  eval::Piece_Pair_Eval_Table.loadFromBinaryFile(pairTableFilename);
 #endif
   
   /* 途中で中断して，再開した時には不利になるが，後で全面的に書き直し予定なので気にしない */

@@ -7,7 +7,7 @@
 #include "osl/game_playing/winCountTracer.h"
 #include "osl/game_playing/recordTracer.h"
 #include "osl/record/openingBook.h"
-#include "osl/piecePairEval.h"
+#include "osl/eval/piecePairEval.h"
 
 #include <memory>
 #include <iostream>

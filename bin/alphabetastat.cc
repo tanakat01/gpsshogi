@@ -9,10 +9,10 @@
 #include "osl/misc/perfmon.h"
 #include "osl/record/kanjiPrint.h"
 #include "osl/record/csaRecord.h"
-#include "osl/evalHashEffectState.h"
-#include "osl/compositEvalHashEffectState.h"
+#include "osl/state/evalHashEffectState.h"
+#include "osl/state/compositEvalHashEffectState.h"
 #include "osl/moveLogProb.h"
-#include "osl/applyMove.h"
+#include "osl/apply_move/applyMove.h"
 #include "htmlPerformanceLog.h"
 
 #include <boost/scoped_ptr.hpp>
@@ -149,7 +149,7 @@ int main(int argc, char **argv)
 
   if (usePiecePair)
   {
-    if (! Piece_Pair_Eval_Table.loadFromBinaryFile(pairTableFileName))
+    if (! eval::Piece_Pair_Eval_Table.loadFromBinaryFile(pairTableFileName))
     {
       std::cerr << pairTableFileName << " read error\n";
       return 1;
