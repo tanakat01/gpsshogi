@@ -138,16 +138,64 @@ enum ResultType { PROOF=0, DISPROOF=1, UNKNOWN=2, INVALID=3 };
 void output_property(ResultType result, int tree_size, 
 		     int proof, int disproof, std::ostream& os) 
 {
-  os << std::width(5) << result 
-     << " " << std::width(5) << tree_size 
-     << " " << std::width(5) << proof 
-     << " " << std::width(5) << disproof
-     << "\t";
+  os << std::setw(4) << result 
+     << " " << std::setw(4) << tree_size 
+     << " " << std::setw(4) << proof 
+     << " " << std::setw(4) << disproof
+     << "  ";
 }
 void output_invalid(std::ostream& os) 
 {
   output_property(INVALID, 0, 0, 0, os);
 }
+
+/**
+ * disproof が分かったノードで仮に反証木を無視した時の証明数.
+ * 受方ノード: 反証木以外の子供の証明数の和
+ * 攻方ノード: 全ての指手がdisproof になっているはずなので0
+ */
+int fake_proof_number_in_disproof_tree(const CheckHashRecord *record, const PathEncoding& path)
+{
+  assert(record);
+  const ProofDisProof& pdp = record->proofDisProof;
+  assert(isCheckmateFail(pdp) || record->findLoop(path));
+
+  int sum = 0;
+  for (CheckMoveList::const_iterator p=record->moves.begin(); 
+       p!= record->moves.end(); ++p)
+  {
+    if (! p->record)
+      continue;
+    const ProofDisProof& child_pdp = p->record->proofDisProof;
+    if (isCheckmateFail(child_pdp))
+      sum += getProof(child_pdp);
+  }
+  return sum;
+}
+/**
+ * proof が分かったノードで仮に証明木を無視した時の反証数.
+ * 攻方ノード: 証明木以外の子供の反証数の和
+ * 受方ノード: 全ての指手がproof になっているはずなので0
+ */
+int fake_disproof_number_in_proof_tree(const CheckHashRecord *record)
+{
+  assert(record);
+  const ProofDisProof& pdp = record->proofDisProof;
+  assert(isCheckmateSuccess(pdp));
+
+  int sum = 0;
+  for (CheckMoveList::const_iterator p=record->moves.begin(); 
+       p!= record->moves.end(); ++p)
+  {
+    if (! p->record)
+      continue;
+    const ProofDisProof& child_pdp = p->record->proofDisProof;
+    if (isCheckmateSuccess(child_pdp))
+      sum += getDisProof(child_pdp);
+  }
+  return sum;
+}
+
 
 void analyze(bool is_checkmate, const CheckHashRecord *record,
 	     bool attack_turn, const PathEncoding& path,
@@ -159,7 +207,9 @@ void analyze(bool is_checkmate, const CheckHashRecord *record,
     size_t leaf_size;
     const size_t tree_size = 
       analyzer.proofTreeSize(record,path,attack_turn, &leaf_size);
-    output_property(PROOF, tree_size, leaf_size, 0, os);
+    const size_t fake_disproof
+      = fake_disproof_number_in_proof_tree(record) + leaf_size;
+    output_property(PROOF, tree_size, leaf_size, fake_disproof, os);
   }
   else
   {
@@ -168,11 +218,15 @@ void analyze(bool is_checkmate, const CheckHashRecord *record,
       size_t leaf_size;
       const size_t tree_size =	
 	analyzer.disproofTreeSize(record,path,!attack_turn,false,&leaf_size);
-      output_property(DISPROOF, tree_size, 0, leaf_size, os);
+      const size_t fake_proof
+	= fake_proof_number_in_disproof_tree(record, path) + leaf_size;
+      output_property(DISPROOF, tree_size, 
+		      fake_proof, leaf_size, os);
     }
     else
     {
-      output_property(UNKNOWN, 0, 
+      const size_t tree_size = analyzer.treeSize(record);
+      output_property(UNKNOWN, tree_size, 
 		      getProof(record->proofDisProof), 
 		      getDisProof(record->proofDisProof), os);
     }
@@ -191,7 +245,7 @@ void evalState(std::ostream& os, size_t recordid, size_t moveid,
   typedef searcher_t::table_t table_t;
   const Player turn = state.getTurn();
   const PathEncoding path(state.getTurn());
-  os << recordid << " " << moveid << " \t ";
+  os << recordid << " " << moveid << " ";
   if (! state.hasEffectBy(alt(turn), state.getKingPosition(turn)))
   {
     output_invalid(os);
