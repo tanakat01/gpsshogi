@@ -547,7 +547,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
 
     if (progress.wasCanceled())
     {
-      thread.terminate();
+      player->stopSearchNow();
       progress.setProgress(time);
       moveTree->clear();
       moveList->clear();
