@@ -30,6 +30,7 @@
 #define SHOW_ANALYSES_OF_SEARCH
 
 using namespace osl;
+using namespace osl::record;
 
 /**
    Global Params
