@@ -14,6 +14,7 @@ namespace gpsshogi
     public:
       Board(osl::SimpleState state, QWidget *parent = 0, const char *name = 0);
       QSize sizeHint() const;
+      void toggleOrientation();
     protected:
       void paintEvent(QPaintEvent *);
       void mousePressEvent(QMouseEvent *);
@@ -29,6 +30,7 @@ namespace gpsshogi
       static const int BOX_SIZE = 40;
       static const int BLACK_STAND_X = STAND_SIZE + BOX_SIZE * 9 + 20;
       osl::Piece selectedPiece;
+      bool senteView;
 
       bool isOnBoard(int x, int f) const;
       osl::Position getPosition(int x, int y);
