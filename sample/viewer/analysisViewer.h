@@ -38,7 +38,6 @@ public:
 	       const osl::stl::vector<osl::Move>& moves);
   const osl::search::SimpleHashRecord *selectedRecord();
 private:
-  bool analyze(const osl::game_playing::GameState& s);
   void bestMoves(const osl::search::SimpleHashRecord *record);
   int getLeafValue(const osl::search::SimpleHashRecord *r,
 		   const osl::state::SimpleState& s);

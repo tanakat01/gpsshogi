@@ -386,34 +386,6 @@ QSize AnalysisViewer::sizeHint() const
 bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
 			     const osl::stl::vector<osl::Move> &moves)
 {
-  initialState = s;
-  osl::game_playing::GameState gameState(s);
-  for (int i = 0; i < (int)moves.size(); i++)
-  {
-    if (!moves[i].isNormal())
-      break;
-    gameState.pushMove(moves[i]);
-    osl::ApplyMoveOfTurn::doMove(initialState, moves[i]);
-  }
-  board->setState(initialState);
-  return analyze(gameState);
-}
-
-void AnalysisViewer::saveSearchValue(const SearchDialogImpl& dialog)
-{
-  algorithmIndex = dialog.searchPlayerComboBox->currentItem();
-  depthLimit = dialog.depthLimitBox->value();
-  initialDepthLimit = dialog.initialDepthLimitBox->value();
-  deepningStep = dialog.deepningStepBox->value();
-  nodeLimit = dialog.nodeLimitBox->value();
-  tableSizeLimit = dialog.tableSizeLimitBox->value();
-  tableRecordLimit = dialog.tableRecordLimitBox->value();
-  checkmateNodeLimit = dialog.checkmateNodeLimitBox->value();
-  searchTime = dialog.searchTimeBox->value();
-}
-
-bool AnalysisViewer::analyze(const osl::game_playing::GameState& gameState)
-{
   QStrList strList;
   strList.insert(0, PLAIN_ALPHA_BETA);
   strList.insert(0, PAIR_ALPHA_BETA);
@@ -438,6 +410,17 @@ bool AnalysisViewer::analyze(const osl::game_playing::GameState& gameState)
   {
     return false;
   }
+
+  initialState = s;
+  osl::game_playing::GameState gameState(s);
+  for (int i = 0; i < (int)moves.size(); i++)
+  {
+    if (!moves[i].isNormal())
+      break;
+    gameState.pushMove(moves[i]);
+    osl::ApplyMoveOfTurn::doMove(initialState, moves[i]);
+  }
+  board->setState(initialState);
 
   saveSearchValue(*dialog);
   const QString &searchAlgorithm = dialog->searchPlayerComboBox->currentText();
@@ -492,6 +475,19 @@ bool AnalysisViewer::analyze(const osl::game_playing::GameState& gameState)
   bestMoves(record);
 
   return true;
+}
+
+void AnalysisViewer::saveSearchValue(const SearchDialogImpl& dialog)
+{
+  algorithmIndex = dialog.searchPlayerComboBox->currentItem();
+  depthLimit = dialog.depthLimitBox->value();
+  initialDepthLimit = dialog.initialDepthLimitBox->value();
+  deepningStep = dialog.deepningStepBox->value();
+  nodeLimit = dialog.nodeLimitBox->value();
+  tableSizeLimit = dialog.tableSizeLimitBox->value();
+  tableRecordLimit = dialog.tableRecordLimitBox->value();
+  checkmateNodeLimit = dialog.checkmateNodeLimitBox->value();
+  searchTime = dialog.searchTimeBox->value();
 }
 
 void AnalysisViewer::bestMoves(const osl::search::SimpleHashRecord *record)
