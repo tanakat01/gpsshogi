@@ -5,8 +5,8 @@
 #include "ntesukiViewer.h"
 #include "kifuViewer.h"
 #include "piecePairDialog.h"
+#include "moveGeneratorDialog.h"
 
-#include "osl/apply_move/applyMove.h"
 #include "osl/search/simpleHashTable.h"
 #include "osl/category/standardMoveGenerator.h"
 #include "osl/eval/compositEval.h"
@@ -14,6 +14,7 @@
 #include "osl/progress/effect5x3.h"
 #include "osl/record/kisen.h"
 #include "osl/record/csa.h"
+#include "osl/search/simpleHashRecord.h"
 #include <qlayout.h>
 #include <qfiledialog.h>
 #include <qtabwidget.h>
@@ -189,6 +190,36 @@ void Viewer::piecePairDialog()
   PiecePairDialog *dialog = new PiecePairDialog(child->getState(), this);
   dialog->show();
   dialog->raise();
+}
+
+void Viewer::moveGenerateDialog()
+{
+  bool ok;
+  int defaultValue = 1000;
+
+  if (currentPage() == analysisViewer)
+  {
+    const osl::search::SimpleHashRecord *record = analysisViewer->selectedRecord();
+    if (record)
+    {
+      defaultValue = ((record->lowerLimit > record->upperLimit) ?
+		      record->lowerLimit : record->upperLimit);
+    }
+  }
+  int value = QInputDialog::getInteger("View Generated Moves",
+				       "Generator Limit",
+				       defaultValue, 0, 2147483647, 1, &ok, this);
+  if (ok)
+  {
+    TabChild *child = (TabChild *)currentPage();
+    osl::stl::vector<osl::Move> moves;
+    osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
+    MoveGeneratorDialog *dialog = new MoveGeneratorDialog(state, moves,
+							  value, this);
+    dialog->show();
+    dialog->raise();
+  }
+
 }
 
 void Viewer::toggleOrientation()
