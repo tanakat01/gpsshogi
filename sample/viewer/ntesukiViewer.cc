@@ -51,28 +51,28 @@ void NtesukiMoveViewer::addItem(NtesukiMoveItem *parent,
   const osl::ntesuki::PdNtesukiRecord *record
     = table.find(key, osl::Position::STAND());
   assert(record);
-  assert(! record->bestMove.isPass());
+  assert(! record->getBestMove().isPass());
 
-  if (record->bestMove.isPass())
+  if (record->getBestMove().isPass())
   {
     QMessageBox::information(this, "???",
 			     QString("best move is a pass for attack?"));
     new NtesukiMoveItem(parent,
-			record->bestMove,
-			Util::moveToString(record->bestMove)
+			record->getBestMove(),
+			Util::moveToString(record->getBestMove())
 			.append(QString(", ???")));
     return;
   }
   
-  osl::hash::HashKey key_child = key.newHashWithMove(record->bestMove);
+  osl::hash::HashKey key_child = key.newHashWithMove(record->getBestMove());
   const osl::ntesuki::PdNtesukiRecord *record_child = table.find(key_child, osl::Position::STAND());
   if (!record_child)
   {
     QMessageBox::information(this, "???",
 			     QString("record child not found"));
     new NtesukiMoveItem(parent,
-			record->bestMove,
-			Util::moveToString(record->bestMove)
+			record->getBestMove(),
+			Util::moveToString(record->getBestMove())
 			.append(QString(", ???")));
     return;
   }
@@ -92,14 +92,14 @@ void NtesukiMoveViewer::addItem(NtesukiMoveItem *parent,
   NtesukiMoveItem *item = NULL;
   if (parent)
     item =  new NtesukiMoveItem(parent,
-				record->bestMove,
-				Util::moveToString(record->bestMove)
+				record->getBestMove(),
+				Util::moveToString(record->getBestMove())
 				.prepend("A ")
 				.append(QString(", n=%1").arg(ntesuki)));
   else
     item =  new NtesukiMoveItem(this,
-				record->bestMove,
-				Util::moveToString(record->bestMove)
+				record->getBestMove(),
+				Util::moveToString(record->getBestMove())
 				.prepend("A ")
 				.append(QString(", n=%1").arg(ntesuki)));
 
