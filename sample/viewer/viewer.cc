@@ -217,6 +217,18 @@ void Viewer::open()
   }
 }
 
+void Viewer::hirate()
+{
+  TabChild *child = (TabChild *)currentPage();
+  if (child != kifuViewer)
+    return;
+
+  osl::stl::vector<osl::Move> moves;
+  osl::state::SimpleState state(osl::HIRATE);
+  kifuViewer->open(state, moves);
+  showPage(kifuViewer);
+}
+
 void Viewer::view()
 {
   TabChild *child = (TabChild *)currentPage();

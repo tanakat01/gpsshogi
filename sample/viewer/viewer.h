@@ -36,6 +36,7 @@ signals:
   void statusChanged();
 public slots:
   void open();
+  void hirate();
   void view();
   void forward();
   void backward();
