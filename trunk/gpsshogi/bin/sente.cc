@@ -17,8 +17,6 @@
 
 #ifdef USE_COMPOSIT_EVAL
 #  include "osl/compositEvalHashEffectState.h"
-#  include "osl/captureCheckMoveGen.tcc"
-#  include "osl/captureEscapeMoveGen.tcc"
 #endif
 
 #include <boost/static_assert.hpp>
