@@ -68,7 +68,7 @@ SiblingUtil::generateInstances(NumEffectState& state,
     const Move nextMove = moves[j];
     siblings.clear();
     const int pieceVal 
-      = PieceEval::computeDiffAfterMove(state.getTurn(), state, nextMove);
+      = PieceEval::computeDiffAfterMoveMulti(state.getTurn(), state, nextMove);
     if (isHotMove(state.getTurn(), pieceVal))
       goto next;
     
@@ -101,7 +101,7 @@ SiblingUtil::generateInstances(NumEffectState& state,
 	continue;
 
       const int siblingPieceVal 
-	= PieceEval::computeDiffAfterMove(state.getTurn(), state, m);
+	= PieceEval::computeDiffAfterMoveMulti(state.getTurn(), state, m);
       if (abs(siblingPieceVal - pieceVal) > hotnessThreshold)
 	continue;
       
