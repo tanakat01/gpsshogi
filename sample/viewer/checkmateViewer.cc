@@ -119,7 +119,7 @@ bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate,
 {
   clear();
   osl::Move checkmateMove;
-  unsigned short age = 0;
+  osl::checkmate::AttackOracleAges age;
   osl::state::HashEffectState state(sstate);
   const bool king_in_check
     = osl::EffectUtil::isKingInCheck(state.getTurn(), state);
@@ -129,9 +129,8 @@ bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate,
   const bool is_defense = king_in_check && change_turn;
   const bool win 
     = (is_defense
-       ? searcher->isLosingStateSlow(limit, state, path, age)
-       : searcher->isWinningStateSlow(limit, state, path,
-				      checkmateMove, age));
+       ? searcher->isLosingState(limit, state, path)
+       : searcher->isWinningState(limit, state, path, checkmateMove, age));
 
   const searcher_t::table_t& table
     = searcher->getTable(is_defense ? alt(state.getTurn()) : state.getTurn());
