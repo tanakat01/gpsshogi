@@ -21,7 +21,6 @@ MoveHistItem::MoveHistItem(osl::Move m)
 MoveHist::MoveHist(QWidget *parent, const char *name, WFlags f)
   : QListBox(parent, name, f)
 {
-  insertItem(new QListBoxText(QString::fromUtf8("開始")));
   connect(this, SIGNAL(selected(int)), SLOT(update(int)));
 }
 
@@ -43,7 +42,7 @@ void MoveHist::update(int index)
 {
   osl::SimpleState state(osl::HIRATE);
   // skip initial state
-  for (int i = 1; i <= index; i++)
+  for (int i = 0; i <= index; i++)
   {
     MoveHistItem *histItem = (MoveHistItem *) item(i);
     osl::ApplyMoveOfTurn::doMove(state, histItem->getMove());
@@ -57,6 +56,5 @@ void MoveHist::update(int index)
 
 void MoveHist::back()
 {
-  if (count() > 1)
-    update(count() - 2);
+  update(count() - 2);
 }
