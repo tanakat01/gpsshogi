@@ -268,3 +268,7 @@ void AnalysisViewer::toInitialState()
   board->setState(state);
 }
 
+osl::Player AnalysisViewer::turn() const
+{
+  return board->getState().getTurn();
+}
