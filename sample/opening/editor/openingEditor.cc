@@ -126,28 +126,25 @@ void OpeningEditor::addMove()
 
 void OpeningEditor::deleteMove()
 {
-  assert(list->selectionMode() == QListView::Single);
-  MoveItem *item = (MoveItem *)list->selectedItem();
-  if (item != 0)
+  State state = editor->getState(sstate);
+  QListViewItemIterator it(list);
+  osl::vector<osl::record::opening::WMove> moves;
+  while (it.current())
   {
-    osl::Move move = item->getMove();
+    MoveItem *mi = (MoveItem *) it.current();
 
-    State state = editor->getState(sstate);
-    osl::vector<osl::record::opening::WMove> moves = state.getMoves();
-    for (osl::vector<osl::record::opening::WMove>::iterator it = moves.begin();
-	 it != moves.end(); it++)
+    if (!it.current()->isSelected())
     {
-      if (it->getMove() == move)
-      {
-	moves.erase(it);
-	break;
-      }
+      osl::record::opening::WMove wmove(mi->getMove(), 0, mi->getWeight());
+      moves.push_back(wmove);
     }
-    State newState(sstate, state.getBlackWinCount(),
-		   state.getWhiteWinCount(),moves);
-    editor->setState(newState);
-    updateState();
+    ++it;
   }
+  State newState(sstate, state.getBlackWinCount(),
+		 state.getWhiteWinCount(), moves);
+  editor->setState(newState);
+  updateState();
+
 }
 
 void OpeningEditor::updateWeight(MoveItem *item)

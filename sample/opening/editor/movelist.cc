@@ -28,6 +28,7 @@ MoveListView::MoveListView(osl::vector<osl::record::opening::WMove>& moves,
 			   QWidget *parent, const char *name, WFlags f)
   : QListView(parent, name, f)
 {
+  setSelectionMode(Extended);
   addColumn(tr("Move"));
   addColumn(tr("Weight"));
 
