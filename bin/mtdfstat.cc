@@ -186,7 +186,7 @@ void search(const char *filename)
   KanjiPrint printer(std::cout);
   
   recorder.setLogMargin(logMargin);
-  std::cerr << "\n\nloading " << filename;
+  std::cout << "\n\nloading " << filename;
   CsaFile file(filename);
   BitSimpleState state = file.getInitialState();
   Record r = file.getRecord();
@@ -196,7 +196,7 @@ void search(const char *filename)
     state.doMove(moves[i]);
   
   State eState(state);
-  std::cerr << " done\n";
+  std::cout << " done\n";
   recorder.stream() << "\nTesting" << filename
 		    << " with limit " << searchLimit 
 		    << " tableSize " << tableSize << "\n"
@@ -229,7 +229,7 @@ void search(const char *filename)
       std::cout << "value is not available\n";
 
     {
-      TableAnalyzer analyzer(table,std::cerr);
+      TableAnalyzer analyzer(table,std::cout);
       analyzer.examineTopLevel(eState, numPrintBestMoves);
     }
     
@@ -239,7 +239,7 @@ void search(const char *filename)
       lastMove = bestMove;
       printer.print(eState);
 
-      TableAnalyzer analyzer(table,std::cerr);
+      TableAnalyzer analyzer(table,std::cout);
       analyzer.examineUpperBounds(eState, numPrintBestMoves);
     }
     else
