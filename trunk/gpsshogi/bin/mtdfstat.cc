@@ -224,11 +224,11 @@ void search(const char *filename)
     clock_stop("search finished",1);
     std::cout << bestMove << "\n";
     int lowerBound, upperBound;
-    const MtdfTable::ResultType result 
+    const SearchTable::ResultType result 
       = table.isRecorded(eState.getHash(), 100, lowerBound, upperBound);
-    if (result & MtdfTable::UpperBound)
+    if (result & SearchTable::UpperBound)
       std::cout << "<= " << upperBound << "\n";
-    if (result & MtdfTable::LowerBound)
+    if (result & SearchTable::LowerBound)
       std::cout << ">= " << lowerBound << "\n";
     if (! result)
       std::cout << "value is not available\n";
