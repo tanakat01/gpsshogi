@@ -2,6 +2,7 @@
 #include "gpsshogi/gui/util.h"
 #include "gpsshogi/gui/board.h"
 #include "osl/checkmate/analyzer/proofTreeDepth.h"
+#include "osl/effect_util/effectUtil.h"
 #include "osl/apply_move/applyMove.h"
 
 #include <qmessagebox.h>
@@ -120,33 +121,39 @@ bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate,
   osl::Move checkmateMove;
   unsigned short age = 0;
   osl::state::HashEffectState state(sstate);
-  if (change_turn)
-      state.changeTurn();
+  const bool king_in_check
+    = osl::EffectUtil::isKingInCheck(state.getTurn(), state);
+  if (change_turn && (!king_in_check))
+    state.changeTurn();
   const osl::PathEncoding path(state.getTurn());
-  const bool win = searcher->isWinningStateSlow(limit, state, path,
-						checkmateMove, age);
+  const bool is_defense = king_in_check && change_turn;
+  const bool win 
+    = (is_defense
+       ? searcher->isLosingStateSlow(limit, state, path, age)
+       : searcher->isWinningStateSlow(limit, state, path,
+				      checkmateMove, age));
 
-  const searcher_t::table_t& table = searcher->getTable(state.getTurn());
+  const searcher_t::table_t& table
+    = searcher->getTable(is_defense ? alt(state.getTurn()) : state.getTurn());
   const osl::checkmate::CheckHashRecord *record = table.find(state.getHash());
+  assert(record);
   if (win)
   {
-      // FIXME: insert PASS here if change_turn
+    // FIXME: insert PASS here if change_turn && (!king_in_check)
     addItem(NULL, record);
   }
 
-  QString message;
+  QString message = "Unknown";
   if (record->proofDisproof().isCheckmateSuccess())
-    message = QString("Checkmate ").append(Util::moveToString(checkmateMove));
+  {
+    message = QString("Checkmate ");
+    if (! is_defense)
+      message.append(Util::moveToString(checkmateMove));
+  }
   else if (record->proofDisproof().isCheckmateFail())
-  {
     message = "No Checkmate";
-  }
   else if (record->findLoop(path, table.getTwinTable()))
-  {
     message = "No Checkmate (loop)";
-  }
-  else
-    message = "Unknown";
   QMessageBox::information(this, "Checkmate State", message);
 
   return win;
