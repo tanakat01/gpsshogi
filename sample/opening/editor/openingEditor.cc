@@ -86,3 +86,28 @@ void OpeningEditor::forward()
 {
   hist->forward();
 }
+
+void OpeningEditor::deleteMove()
+{
+  assert(list->selectionMode() == QListView::Single);
+  MoveItem *item = (MoveItem *)list->selectedItem();
+  if (item != 0)
+  {
+    osl::Move move = item->getMove();
+
+    State state = editor->getState(sstate);
+    osl::vector<osl::record::opening::WMove> moves = state.getMoves();
+    for (osl::vector<osl::record::opening::WMove>::iterator it = moves.begin();
+	 it != moves.end(); it++)
+    {
+      if (it->getMove() == move)
+      {
+	moves.erase(it);
+	break;
+      }
+    }
+    State newState(sstate, moves);
+    editor->setState(newState);
+    updateState();
+  }
+}

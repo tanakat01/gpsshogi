@@ -4,6 +4,21 @@
 #include <osl/stl/vector.h>
 #include <osl/record/opening/openingBook.h>
 
+
+class MoveItem : public QListViewItem
+{
+public:
+  MoveItem(osl::Move m, int weight, QListView *parent);
+  osl::Move getMove() const {
+    return move;
+  }
+  int compare(QListViewItem *i, int col, bool ascending) const;
+private:
+  QString moveToString(osl::Move m);
+  osl::Move move;
+  int weight;
+};
+
 class MoveListView : public QListView
 {
 Q_OBJECT
