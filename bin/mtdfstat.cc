@@ -284,7 +284,7 @@ public:
       FullWidthMoveProbability> mtdf_t;
     setUpTable(gs, mtdf_t::winValue(BLACK), 0, mtdf_t::winValue(WHITE));
     mtdf_t searcher(gs.state(), *table_ptr, *recorder_ptr);
-    return search(gs, searcher, seconds);
+    return searchWithSecondsForThisMove(gs, searcher, seconds);
   }
 };
 #  else
@@ -300,7 +300,7 @@ public:
       FullWidthMoveProbability> mtdf_t;
     setUpTable(gs, mtdf_t::winValue(BLACK), 0, mtdf_t::winValue(WHITE));
     mtdf_t searcher(gs.state(), *table_ptr, *recorder_ptr);
-    return search(gs, searcher, seconds);
+    return searchWithSecondsForThisMove(gs, searcher, seconds);
   }
 };
 #  endif
@@ -317,7 +317,7 @@ public:
       FullWidthMoveProbability> mtdf_t;
     setUpTable(gs, mtdf_t::winValue(BLACK), 0, mtdf_t::winValue(WHITE));
     mtdf_t searcher(gs.state(), *table_ptr, *recorder_ptr);
-    return search(gs, searcher, seconds);
+    return searchWithSecondsForThisMove(gs, searcher, seconds);
   }
 };
 #  else
@@ -333,7 +333,7 @@ public:
       FullWidthMoveProbability> mtdf_t;
     setUpTable(gs, mtdf_t::winValue(BLACK), 0, mtdf_t::winValue(WHITE));
     mtdf_t searcher(gs.state(), *table_ptr, *recorder_ptr);
-    return search(gs, searcher, seconds);
+    return searchWithSecondsForThisMove(gs, searcher, seconds);
   }
 };
 #  endif
@@ -352,7 +352,7 @@ public:
       SimpleHashTable,SearchRecorder,RealizationProbability> mtdf_t;
     setUpTable(gs, mtdf_t::winValue(BLACK), 0, mtdf_t::winValue(WHITE));
     mtdf_t searcher(gs.state(), *table_ptr, *recorder_ptr);
-    return search(gs, searcher, seconds);
+    return searchWithSecondsForThisMove(gs, searcher, seconds);
   }
 };
 #endif
@@ -369,7 +369,7 @@ public:
       SimpleHashTable,SearchRecorder,RealizationProbability> mtdf_t;
     setUpTable(gs, mtdf_t::winValue(BLACK), 0, mtdf_t::winValue(WHITE));
     mtdf_t searcher(gs.state(), *table_ptr, *recorder_ptr);
-    return search(gs, searcher, seconds);
+    return searchWithSecondsForThisMove(gs, searcher, seconds);
   }
 };
 #endif
