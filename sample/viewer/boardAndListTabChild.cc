@@ -62,6 +62,7 @@ void BoardAndListTabChild::forward()
     {
       updateBoard(child);
       moveTree->setSelected(child, true);
+      moveTree->ensureItemVisible(child);
       break;
     }
   }
@@ -74,12 +75,16 @@ void BoardAndListTabChild::backward()
   {
     updateBoard((MoveTreeItem *)item->parent());
     moveTree->setSelected(item->parent(), true);
+    moveTree->ensureItemVisible(item->parent());
   }
   else
   {
     updateBoard(0);
     if (item)
+    {
       moveTree->setSelected(item, false);
+      moveTree->ensureItemVisible(item);
+    }
   }
 }
 
