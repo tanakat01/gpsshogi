@@ -15,20 +15,25 @@ class QuiescenceItem : public MoveTreeItem
 public:
   QuiescenceItem(MoveTree *parent, osl::Move m,
 		 bool bestMove,
-		 const osl::search::SimpleHashRecord *record)
+		 const osl::search::SimpleHashRecord *record,
+		 const osl::hash::HashKey& key,
+		 const osl::search::SimpleHashTable *table)
     : MoveTreeItem(parent, m),
-      bestMove(bestMove), record(record) {
+      bestMove(bestMove), record(record), key(key), table(table) {
     setUpText(m, record);
   }
   QuiescenceItem(QuiescenceItem *parent, osl::Move m,
 		 bool bestMove,
-		 const osl::search::SimpleHashRecord *record)
+		 const osl::search::SimpleHashRecord *record,
+		 const osl::hash::HashKey& key,
+		 const osl::search::SimpleHashTable *table)
     : MoveTreeItem(parent, m),
-      bestMove(bestMove), record(record) {
+      bestMove(bestMove), record(record), key(key), table(table) {
     setUpText(m, record);
   }
   void paintCell(QPainter *p, const QColorGroup &cg,
 		 int column, int width, int align);
+  void setOpen(bool);
   bool isBestMove() const {
     return bestMove;
   }
@@ -42,6 +47,8 @@ private:
 
   bool bestMove;
   const osl::search::SimpleHashRecord *record;
+  const osl::hash::HashKey key;
+  const osl::search::SimpleHashTable *table;
 };
 
 void QuiescenceItem::paintCell(QPainter *p, const QColorGroup &cg,
@@ -99,6 +106,44 @@ staticValue()
 	  : "*");
 }
 
+void QuiescenceItem::setOpen(bool open)
+{
+  if (open && depth() >= 32)
+  {
+    setExpandable(false);
+    return;
+  }
+
+  if (open && ! childCount() && record)
+  {
+    if (record->moves().size() == 0)
+    {
+      setExpandable(false);
+    }
+
+    listView()->setUpdatesEnabled(false);
+    const osl::search::QuiescenceRecord& qrecord = record->qrecord;
+
+    for (size_t i = 0; i < qrecord.moves().size(); i++)
+    {
+      QuiescenceItem *item;
+      const osl::Move move = qrecord.moves()[i];
+      const osl::hash::HashKey newKey = key.newHashWithMove(move);
+      const osl::search::SimpleHashRecord *newRecord = table->find(newKey);
+      item = new QuiescenceItem(this, move,
+				qrecord.bestMove() == move,
+				newRecord,
+				newKey,
+				table);
+
+      if (newRecord && newRecord->qrecord.moves().size() > 0)
+	item->setExpandable(true);
+    }
+    listView()->setUpdatesEnabled(true);
+  }
+  QListViewItem::setOpen(open);
+}
+
 
 QuiescenceTree::QuiescenceTree(QWidget *parent, const char *name)
   : MoveTree(parent, name)
@@ -129,7 +174,9 @@ void QuiescenceTree::showRecord(const osl::hash::HashKey& key,
     new QuiescenceItem(this,
 		       osl::Move::INVALID(),
 		       false,
-		       record);
+		       record,
+		       key,
+		       table); // dummy key
   }
 }
 
@@ -151,12 +198,17 @@ void QuiescenceTree::addItem(QuiescenceItem *parent,
     if (parent)
       item = new QuiescenceItem(parent, move,
 				qrecord.bestMove() == move,
-				newRecord);
+				newRecord,
+				newKey,
+				table);
     else
       item = new QuiescenceItem(this, move,
 				qrecord.bestMove() == move,
-				newRecord);
-    addItem(item, newKey, table, newRecord);
+				newRecord,
+				newKey,
+				table);
+    if (newRecord && newRecord->qrecord.moves().size() > 0)
+      item->setExpandable(true);
   }
 }
 
