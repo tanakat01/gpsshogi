@@ -34,6 +34,8 @@ Viewer::Viewer(QWidget *parent, const char *name)
   ntesukiViewer = new NtesukiViewer(this);
   addTab(ntesukiViewer, "Ntesuki Search");
 
+  connect(this, SIGNAL(currentChanged(QWidget *)),
+	  this, SIGNAL(statusChanged()));
   connect(kifuViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
   connect(analysisViewer, SIGNAL(statusChanged()),
