@@ -6,6 +6,8 @@ BoardTabChild::BoardTabChild(QWidget *parent, const char *name)
  : TabChild(parent, name), initialState(osl::HIRATE)
 {
   board = new gpsshogi::gui::Board(initialState, this);
+  connect(board, SIGNAL(statusChanged()),
+	  this, SIGNAL(statusChanged()));
 }
 
 

@@ -18,8 +18,6 @@ public:
   int moveCount() const {
     return index + 1;
   }
-signals:
-  void statusChanged();
 private slots:
   void updateIndex(int i) {
     index = i;

@@ -24,14 +24,11 @@ class SearchMoveTreeItem;
 
 class AnalysisViewer : public BoardAndListTabChild
 {
-Q_OBJECT
 public:
   AnalysisViewer(QWidget *parent = 0, const char *name = 0);
   ~AnalysisViewer();
   virtual QSize sizeHint() const;
   bool analyze(const osl::state::SimpleState& s);
-signals:
-  void statusChanged();
 private:
   void bestMoves(const osl::search::SimpleHashRecord *record,
 		 const osl::state::SimpleState& state);

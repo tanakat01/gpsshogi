@@ -37,6 +37,10 @@ Viewer::Viewer(QWidget *parent, const char *name)
 	  this, SIGNAL(statusChanged()));
   connect(analysisViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
+  connect(checkmateViewer, SIGNAL(statusChanged()),
+	  this, SIGNAL(statusChanged()));
+  connect(ntesukiViewer, SIGNAL(statusChanged()),
+	  this, SIGNAL(statusChanged()));
 }
 
 int Viewer::evalState()
