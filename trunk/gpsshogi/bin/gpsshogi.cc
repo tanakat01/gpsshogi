@@ -46,12 +46,16 @@ WeightedBook& makeWeightedBook()
   return book;
 }
 
-boost::shared_ptr<std::ofstream> makeOutput(const char *basename, int id)
+boost::shared_ptr<std::ofstream> makeOutput(bool ignore_id,
+					    const char *basename, int id)
 {
-  const std::string base = basename;
-  std::string number = "00";
-  sprintf(&number[0], "%02d", id % 100);
-  const std::string filename = base+number+".csa";
+  std::string filename = basename;
+  if (! ignore_id)
+  {
+    std::string number = ".00";
+    sprintf(&number[0], ".%02d", id % 100);
+    filename += number;
+  }
   boost::shared_ptr<std::ofstream> result(new std::ofstream(filename.c_str()));
   return result;
 }
@@ -76,7 +80,7 @@ void play(int argc,char **argv)
   int node_limit = 1600000;
   int table_size = 10000000;	// for 6GB
   int table_record_limit = -5;
-  const char *output_filename = "/tmp/gpsshogi";
+  const char *output_filename = "/tmp/gpsshogi.csa";
   const char *black_name = "sente";
   const char *white_name = "gote";
   int time_left = 1500;
@@ -168,7 +172,7 @@ void play(int argc,char **argv)
 
   int record_id = 0;
   boost::shared_ptr<std::ofstream> 
-    output = makeOutput(output_filename,record_id);
+    output = makeOutput(csa_mode, output_filename,record_id);
   std::auto_ptr<CsaLogger> logger(new CsaLogger(*output));
 
   boost::scoped_ptr<CuiClient> client;
@@ -211,7 +215,7 @@ void play(int argc,char **argv)
     // log 取り替え
     ++record_id;
     boost::shared_ptr<std::ofstream> 
-      new_output = makeOutput(output_filename,record_id);
+      new_output = makeOutput(csa_mode, output_filename,record_id);
     client->resetLogger(new CsaLogger(*new_output)); // 古いloggerを利用不可にしてから
     output = new_output;	// destructor を呼ぶ
   }
