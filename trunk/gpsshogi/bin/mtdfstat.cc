@@ -395,7 +395,8 @@ SearchPlayer *make_player(bool use_rp, const char *eval_type)
     else if (eval_type == std::string("composit"))
     {
 #ifndef NDEBUG
-      // return new CompositMtdfPlayer();
+      // return new CompositMtdfDebug();
+      return new CompositMtdfPlayer();
 #else
       return new CompositMtdfPlayer();
 #endif
@@ -422,7 +423,7 @@ SearchPlayer *make_player(bool use_rp, const char *eval_type)
     }
   }
 #endif
-  throw std::runtime_error("unspported eval_type");
+  throw std::runtime_error("unsupported eval_type");
 }
 
 
