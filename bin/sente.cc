@@ -20,6 +20,7 @@
 #include "osl/game_playing/csaTime.h"
 #include "osl/effect_util/effectUtil.h"
 
+#include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/eval/compositEval.h"
 
@@ -70,14 +71,14 @@ SimpleHashTable,CountRecorder,RealizationProbability> Count;
 typedef Count mtdf_t;
 # endif
 #else /* USE_COMPOSIT_EVAL */
-// カテゴリ + CompositEval
+// カテゴリ + PiecePairPieceEval
 const char *pairTableFilename = OSL_DATADIR "sibling-defense.pair";
 # ifdef USE_FULL_LOG
-typedef MTDF<eval::CompositEval,StandardMoveGenerator,
+typedef MTDF<eval::PiecePairPieceEval,StandardMoveGenerator,
 	     SimpleHashTable,MtdfRecorder,RealizationProbability> MtdfPairFullLog;
 typedef MtdfPairFullLog mtdf_t;
 # else
-typedef MTDF<eval::CompositEval,StandardMoveGenerator,
+typedef MTDF<eval::PiecePairPieceEval,StandardMoveGenerator,
 	     SimpleHashTable,CountRecorder,RealizationProbability> MtdfPairCount;
 typedef MtdfPairCount mtdf_t;
 # endif
@@ -293,7 +294,7 @@ play(int argc,char **argv)
   WeightTracer tracer(book, true);
 
 #ifdef USE_COMPOSIT_EVAL
-  eval::PiecePairRawTable::Table.loadFromBinaryOnce(pairTableFilename);
+  eval::PiecePairRawEval::setUp(pairTableFilename);
 #endif
   
   /* 途中で中断して，再開した時には不利になるが，後で全面的に書き直し予定なので気にしない */
@@ -346,8 +347,11 @@ play(int argc,char **argv)
       mtdf_t mtdfSearcher(state,table,recorder);
       const int curTimeLimit = 
 	search::TimeControl::secondsForThisMove(csaTime.getMyLeft());
+      MoveStack history;
+      history.push(opMove);
+      mtdfSearcher.setHistory(history);
       Move bestMove =
-	mtdfSearcher.computeBestMoveIteratively(limit,opMove,200,600,searchNodeLimit,
+	mtdfSearcher.computeBestMoveIteratively(limit,200,600,searchNodeLimit,
 						misc::RealTime(curTimeLimit));
       if ((bestMove == Move::PASS())
 	  || (! state.isValidMove(bestMove, true)))

@@ -10,6 +10,7 @@
 #include "osl/record/kanjiPrint.h"
 #include "osl/record/csaRecord.h"
 #include "osl/state/hashEffectState.h"
+#include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/eval/compositEval.h"
 #include "osl/moveLogProb.h"
@@ -68,10 +69,10 @@ typedef AlphaBeta<PieceEval,FWMoveGen,SimpleHashTable,CountRecorder,
 #  endif
 // Á´ÉýÃµº÷ + PiecePairEvalTable
 #  ifndef NDEBUG
-typedef AlphaBeta<eval::CompositEval,FWMoveGen,SimpleHashTable,SearchRecorder,
+typedef AlphaBeta<eval::PiecePairPieceEval,FWMoveGen,SimpleHashTable,SearchRecorder,
 		  FullWidthMoveProbability> AlphaBetaPair;
 #  else
-typedef AlphaBeta<eval::CompositEval,FWMoveGen,SimpleHashTable,CountRecorder,
+typedef AlphaBeta<eval::PiecePairPieceEval,FWMoveGen,SimpleHashTable,CountRecorder,
 		  FullWidthMoveProbability> AlphaBetaPair;
 #  endif
 #endif
@@ -85,10 +86,10 @@ typedef AlphaBeta<PieceEval,StandardMoveGenerator,SimpleHashTable,CountRecorder,
 #endif
 // ¥«¥Æ¥´¥ê + PiecePairEvalTable
 #ifndef NDEBUG
-typedef AlphaBeta<eval::CompositEval,StandardMoveGenerator,
+typedef AlphaBeta<eval::PiecePairPieceEval,StandardMoveGenerator,
 		  SimpleHashTable,SearchRecorder,RealizationProbability> AlphaBetaPairCaptureCheck;
 #else
-typedef AlphaBeta<eval::CompositEval,StandardMoveGenerator,
+typedef AlphaBeta<eval::PiecePairPieceEval,StandardMoveGenerator,
 		  SimpleHashTable,CountRecorder,RealizationProbability> AlphaBetaPairCaptureCheck;
 #endif
 
@@ -148,7 +149,7 @@ int main(int argc, char **argv)
 
   if (usePiecePair)
   {
-    if (! eval::PiecePairRawTable::Table.loadFromBinaryOnce(pairTableFileName))
+    if (! eval::PiecePairRawEval::setUp(pairTableFileName))
     {
       std::cerr << pairTableFileName << " read error\n";
       return 1;

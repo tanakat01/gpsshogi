@@ -17,6 +17,7 @@
 #include "osl/misc/perfmon.h"
 #include "osl/record/kanjiPrint.h"
 #include "osl/state/hashEffectState.h"
+#include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/eval/compositEval.h"
 #include "osl/moveLogProb.h"
@@ -51,8 +52,8 @@ void usage(const char *prog)
   exit(1);
 }
 
-void processFile(MtdfPlayer& player, const char *filename);
-MtdfPlayer *make_player(bool use_rp, bool use_piece_pair);
+void processFile(SearchPlayer& player, const char *filename);
+SearchPlayer *make_player(bool use_rp, bool use_piece_pair);
 
 const char *log_filename="mtdfstat.log";
 const char *dot_filename="mtdfstat.dot";
@@ -131,14 +132,14 @@ int main(int argc, char **argv)
 
   if (use_piece_pair)
   {
-    if (! eval::PiecePairRawTable::Table.loadFromBinaryOnce(pair_table_filename))
+    if (! eval::PiecePairRawEval::setUp(pair_table_filename))
     {
       std::cerr << pair_table_filename << " read error\n";
       return 1;
     }
   }
 
-  boost::scoped_ptr<MtdfPlayer> player(make_player(use_rp, use_piece_pair));
+  boost::scoped_ptr<SearchPlayer> player(make_player(use_rp, use_piece_pair));
 
   htmlFileName += ".html";
   logger.reset(new HtmlPerformanceLog(htmlFileName.c_str(), "mtdfstat"));
@@ -163,8 +164,8 @@ int main(int argc, char **argv)
   }
 }
 
-void processFileMain(MtdfPlayer& player, const char *filename);
-void processFile(MtdfPlayer& player, const char *filename)
+void processFileMain(SearchPlayer& player, const char *filename);
+void processFile(SearchPlayer& player, const char *filename)
 {
   try
   {
@@ -182,7 +183,7 @@ void processFile(MtdfPlayer& player, const char *filename)
   }
 }
 
-void processFileMain(MtdfPlayer& player, const char *filename)
+void processFileMain(SearchPlayer& player, const char *filename)
 {
   record::KanjiPrint printer(std::cout);
 
@@ -275,7 +276,7 @@ void processFileMain(MtdfPlayer& player, const char *filename)
 /**
  * Á´ÉýÃµº÷ + ¶ð³ä (debug)
  */
-class FullWidthPlainMtdf : public MtdfPlayer
+class FullWidthPlainMtdf : public SearchPlayer
 {
 public:
   const Move selectBestMove(const GameState& gs, int seconds)
@@ -291,7 +292,7 @@ public:
 /**
  * Á´ÉýÃµº÷ + ¶ð³ä
  */
-class FullWidthPlainMtdf : public MtdfPlayer
+class FullWidthPlainMtdf : public SearchPlayer
 {
 public:
   const Move selectBestMove(const GameState& gs, int seconds)
@@ -308,12 +309,12 @@ public:
 /**
  * Á´ÉýÃµº÷ + PiecePair (debug)
  */
-class FullWidthPairMtdf : public MtdfPlayer
+class FullWidthPairMtdf : public SearchPlayer
 {
 public:
   const Move selectBestMove(const GameState& gs, int seconds)
   {
-    typedef MTDF<eval::CompositEval,FWMoveGen,SimpleHashTable,SearchRecorder,
+    typedef MTDF<eval::PiecePairPieceEval,FWMoveGen,SimpleHashTable,SearchRecorder,
       FullWidthMoveProbability> mtdf_t;
     setUpTable(gs, mtdf_t::winValue(BLACK), 0, mtdf_t::winValue(WHITE));
     mtdf_t searcher(gs.state(), *table_ptr, *recorder_ptr);
@@ -324,12 +325,12 @@ public:
 /**
  * Á´ÉýÃµº÷ + PiecePair
  */
-class FullWidthPairMtdf : public MtdfPlayer
+class FullWidthPairMtdf : public SearchPlayer
 {
 public:
   const Move selectBestMove(const GameState& gs, int seconds)
   {
-    typedef MTDF<eval::CompositEval,FWMoveGen,SimpleHashTable,CountRecorder,
+    typedef MTDF<eval::PiecePairPieceEval,FWMoveGen,SimpleHashTable,CountRecorder,
       FullWidthMoveProbability> mtdf_t;
     setUpTable(gs, mtdf_t::winValue(BLACK), 0, mtdf_t::winValue(WHITE));
     mtdf_t searcher(gs.state(), *table_ptr, *recorder_ptr);
@@ -343,7 +344,7 @@ public:
 /**
  * ¼Â¸½³ÎÎ¨Ãµº÷ + ¶ð³ä (debug)
  */
-class PlainMtdfDebug : public MtdfPlayer
+class PlainMtdfDebug : public SearchPlayer
 {
 public:
   const Move selectBestMove(const GameState& gs, int seconds)
@@ -360,12 +361,12 @@ public:
 /**
  * ¼Â¸½³ÎÎ¨Ãµº÷ + PiecePair (debug)
  */
-class PairMtdfDebug : public MtdfPlayer
+class PairMtdfDebug : public SearchPlayer
 {
 public:
   const Move selectBestMove(const GameState& gs, int seconds)
   {
-    typedef MTDF<eval::CompositEval,StandardMoveGenerator,
+    typedef MTDF<eval::PiecePairPieceEval,StandardMoveGenerator,
       SimpleHashTable,SearchRecorder,RealizationProbability> mtdf_t;
     setUpTable(gs, mtdf_t::winValue(BLACK), 0, mtdf_t::winValue(WHITE));
     mtdf_t searcher(gs.state(), *table_ptr, *recorder_ptr);
@@ -374,7 +375,7 @@ public:
 };
 #endif
 
-MtdfPlayer *make_player(bool use_rp, bool use_piece_pair)
+SearchPlayer *make_player(bool use_rp, bool use_piece_pair)
 {
 #ifdef USE_FULL_WIDTH
   if (use_rp)
