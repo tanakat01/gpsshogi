@@ -80,6 +80,7 @@ void KifuViewer::backward()
   if (manualIndex > 0)
   {
     manualIndex--;
+    manualMoves.pop_back();
     updateState();
     return;
   }
