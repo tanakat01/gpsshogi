@@ -5,6 +5,7 @@
 #include "osl/record/kisen.h"
 #include "osl/numEffectState.h"
 #include "osl/moveStack.h"
+#include "osl/effectUtil.h"
 
 #include <boost/scoped_array.hpp>
 #include <map>
@@ -124,8 +125,15 @@ struct CategoryTable
 	found = true;
       }
     }
-    if (! found)
-      analyzeCategoryList(Tail(), env, recorded);
+    if (found)
+      return;
+    if (Head::isKingEscape)
+    {
+      const Player turn = env.state->getTurn();
+      if (EffectUtil::isKingInCheck(turn, *env.state))
+	return;
+    }
+    analyzeCategoryList(Tail(), env, recorded);
   }
   void analyze(const NumEffectState& state, const MoveStack& history, Move m);
   void show(const std::string& output) const;

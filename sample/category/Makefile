@@ -15,7 +15,7 @@ ifdef RELEASE
 OTHERFLAGS += -DNDEBUG
 endif
 endif
-LDFLAGS +=  -L/usr/local/lib -Wl,-rpath,/usr/local/lib
+LDFLAGS +=  -L$(CXX_HOME)/lib -Wl,-rpath,$(CXX_HOME)/lib
 
 CXXFLAGS = $(PROF) $(INCLUDES) $(OTHERFLAGS)
 
