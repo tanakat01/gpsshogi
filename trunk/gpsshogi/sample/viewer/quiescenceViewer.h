@@ -15,7 +15,7 @@ namespace osl
   }
 }
 
-class MoveTreeItem;
+class QuiescenceItem;
 class QuiescenceViewer : public BoardAndListTabChild
 {
 public:
@@ -26,7 +26,7 @@ public:
   void analyze(const osl::state::SimpleState& state, const osl::Move last_move);
   const osl::search::SimpleHashRecord *selectedRecord();
 private:
-  void addItem(MoveTreeItem *parent,
+  void addItem(QuiescenceItem *parent,
 	       const osl::hash::HashKey& key,
 	       const osl::search::SimpleHashTable *table,
 	       const osl::search::SimpleHashRecord *record);
