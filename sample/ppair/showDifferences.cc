@@ -104,7 +104,7 @@ void produce()
       if ((i % 100) == 0) 
 	std::cerr << '.';
       NumEffectState initial((PawnMaskState(HIRATE)));
-      const std::vector<Move>& moves=matches.getMoves(initial, i);
+      const osl::vector<Move>& moves=matches.getMoves(initial, i);
       DiscriminationInstanceArray data;
       // oops, SiblingUtil is not maintained now (2003-10-05)
       SiblingUtil::generateInstances(initial, moves, activities, policy, data);

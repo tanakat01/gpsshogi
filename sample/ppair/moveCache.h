@@ -15,16 +15,16 @@ namespace osl
   class MoveCache
   {
     /** moves of all mathes */
-    std::deque<std::vector<Move> > moves;
-    std::deque<std::vector<Move> > preMoves;
+    std::deque<osl::vector<Move> > moves;
+    std::deque<osl::vector<Move> > preMoves;
   public:
-    void registerMatch(const std::vector<Move>& moves,
+    void registerMatch(const osl::vector<Move>& moves,
 		       int progressMin, int progressMax)
     {
-      preMoves.push_back(std::vector<Move>());
-      std::vector<Move>& pre = preMoves[preMoves.size()-1];
+      preMoves.push_back(osl::vector<Move>());
+      osl::vector<Move>& pre = preMoves[preMoves.size()-1];
       this->moves.push_back(moves);
-      std::vector<Move>& cur = this->moves[this->moves.size()-1];
+      osl::vector<Move>& cur = this->moves[this->moves.size()-1];
       cur.clear();		// 空をいれて reserve したのと同じ
 
       NumEffectState state((PawnMaskState(HIRATE)));
@@ -53,7 +53,7 @@ namespace osl
 	state.doMove(moves[j]);
       }
     }
-    const std::vector<Move>& getMoves(NumEffectState& state, size_t matchID) const
+    const osl::vector<Move>& getMoves(NumEffectState& state, size_t matchID) const
     {
       assert(matchID < moves.size());
       for (size_t i=0; i<preMoves[matchID].size(); ++i)
@@ -77,7 +77,7 @@ namespace osl
 	  std::cerr << "\ncaching " << i << "-" << i+10000 << " th record\n";
 	if ((i % 1000) == 0) 
 	  std::cerr << '.';
-	const std::vector<Move>& moves=kisenFile.getMoves(i);
+	const osl::vector<Move>& moves=kisenFile.getMoves(i);
 	registerMatch(moves, progressMin, progressMax);
       }
       size_t numInstances = 0;

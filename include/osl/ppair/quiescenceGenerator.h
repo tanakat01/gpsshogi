@@ -25,7 +25,7 @@ namespace osl
       ~QuiescenceGenerator();
       void generate(size_t matchID,
 		    NumEffectState& initial, size_t positionID, 
-		    const std::vector<Move>& moves,
+		    const osl::vector<Move>& moves,
 		    DiscriminationInstanceArray& out);
       
     };

@@ -171,7 +171,7 @@ void produce()
       if ((i % 100) == 0) 
 	std::cerr << '.';
       NumEffectState initial((PawnMaskState(HIRATE)));
-      const std::vector<Move>& moves=matches.getMoves(initial, i);
+      const osl::vector<Move>& moves=matches.getMoves(initial, i);
       DiscriminationInstanceArray& data = data_pool[count % data_pool_size];
       generator->generate(i, initial, matches.getPositionID(i), moves, data);
       ++count;

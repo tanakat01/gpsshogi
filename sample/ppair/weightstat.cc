@@ -54,7 +54,7 @@ public:
   virtual ~RecordTest()
   {
   }
-  virtual void processRecord(const std::vector<Move>& moves, 
+  virtual void processRecord(const osl::vector<Move>& moves, 
 			     const CaptureAnnotations& annotations) = 0;
 };
 
@@ -73,11 +73,11 @@ public:
     std::cout << "success " << numSuccess << " total " << numTotal << "\n"
 	      << "ratio " << numSuccess/numTotal << "\n";
   }
-  void processRecord(const std::vector<Move>& moves, 
+  void processRecord(const osl::vector<Move>& moves, 
 		     const CaptureAnnotations& annotations);
 };
 void ParentTest::
-processRecord(const std::vector<Move>& moves, 
+processRecord(const osl::vector<Move>& moves, 
 	      const CaptureAnnotations& annotations)
 {
   NumEffectState state((PawnMaskState(HIRATE)));
@@ -141,7 +141,7 @@ public:
     std::cout << "total  " << numTotal << " " << (double)numTested/numTotal 
 	      << "\n";
   }
-  void processRecord(const std::vector<Move>& moves, 
+  void processRecord(const osl::vector<Move>& moves, 
 		     const CaptureAnnotations& annotations);
   /** recorded が何番目に高得点だったかを返す */
   void getOrder(NumEffectState& state, Move recorded, int val);
@@ -223,7 +223,7 @@ void OrderTest::getOrder(NumEffectState& state, Move recorded, int val)
 #endif
 }
 
-void OrderTest::processRecord(const std::vector<Move>& moves, 
+void OrderTest::processRecord(const osl::vector<Move>& moves, 
 			      const CaptureAnnotations& annotations)
 {
   NumEffectState state((PawnMaskState(HIRATE)));
@@ -384,7 +384,7 @@ void kisenTest(RecordTest& tester,
     if ((i % 100) == 0) 
       std::cerr << '.';
     
-    const std::vector<Move> moves=kisenFile.getMoves(i);
+    const osl::vector<Move> moves=kisenFile.getMoves(i);
 
     tester.processRecord(moves, annotations);
   }
@@ -396,7 +396,7 @@ void csaTest(RecordTest& tester, const char *csaFileName)
   CsaFile file(csaFileName);
   SimpleState state = file.getInitialState();
   const Record r = file.getRecord();
-  const std::vector<osl::Move> moves=r.getMoves();
+  const osl::vector<osl::Move> moves=r.getMoves();
   CaptureAnnotations annotations;
 
   NumEffectState nstate((PawnMaskState(HIRATE)));

@@ -5,7 +5,7 @@
 
 #include "osl/numEffectState.h"
 #include "osl/ppair/siblingPolicy.h"
-#include <vector>
+#include "osl/stl/vector.h"
 namespace osl
 {
   class MoveVector;
@@ -24,7 +24,7 @@ namespace osl
        *   最初に clear される．
        */
       static void generateInstances(NumEffectState& initial,
-				    const std::vector<Move>& moves,
+				    const osl::vector<Move>& moves,
 				    const Activity& activities,
 				    SiblingPolicy policy,
 				    DiscriminationInstanceArray& out);

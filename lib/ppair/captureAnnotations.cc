@@ -10,13 +10,13 @@ CaptureAnnotations::CaptureAnnotations()
 void osl::ppair::
 CaptureAnnotations::dumpTo(std::ostream& os)
 {
-    os.write(reinterpret_cast<const char*>(annotations.begin()), 
+    os.write(reinterpret_cast<const char*>(&*annotations.begin()), 
 	     sizeof(annotations));
 }
 bool osl::ppair::
 CaptureAnnotations::loadFrom(std::istream& is)
 {
-    is.read(reinterpret_cast<char*>(annotations.begin()), 
+    is.read(reinterpret_cast<char*>(&*annotations.begin()), 
 	    sizeof(annotations));
     return is;
 }

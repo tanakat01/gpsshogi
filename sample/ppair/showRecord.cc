@@ -76,7 +76,7 @@ std::pair<int,int> findPriorityOfMove(state_t& state, Move nextMove)
   abort();
 }
 
-void processRecord(state_t& state, const std::vector<Move>& moves)
+void processRecord(state_t& state, const osl::vector<Move>& moves)
 {
   for(size_t j=0;j<moves.size();j++){
     const Player turn = state.getTurn();
@@ -151,7 +151,7 @@ int main(int argc, char **argv)
     PawnMaskState state=kisenFile.getInitialState();
     NumEffectState nState(state);
     state_t eState(nState);
-    const std::vector<Move> moves=kisenFile.getMoves(i);
+    const osl::vector<Move> moves=kisenFile.getMoves(i);
     processRecord(eState, moves);
   }
 }

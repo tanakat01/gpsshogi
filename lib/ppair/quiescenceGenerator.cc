@@ -37,7 +37,7 @@ osl::ppair::QuiescenceGenerator::
 void osl::ppair::QuiescenceGenerator::
 generate(size_t matchID,
 	 NumEffectState& state, size_t positionID, 
-	 const std::vector<Move>& moves,
+	 const osl::vector<Move>& moves,
 	 DiscriminationInstanceArray& out)
 {
   out.clear();
