@@ -69,6 +69,7 @@ QuiescenceTree::QuiescenceTree(QWidget *parent, const char *name)
 void QuiescenceTree::showRecord(const osl::hash::HashKey& key, 
 				const osl::search::SimpleHashTable *table)
 {
+  clear();
   const osl::search::SimpleHashRecord *record = table->find(key);
   addItem(0, key, table, record);
   // Root
