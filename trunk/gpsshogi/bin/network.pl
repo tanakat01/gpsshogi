@@ -4,12 +4,13 @@ use Socket;
 use IO::Handle;
 
 #--- Global Variables
+$test = shift || 0;
 $host = "gserver.computer-shogi.org";
 #$host = '192.168.0.1'; #for GPW2003 cup
 #$host = 'localhost'; #for GPW2003 cup
 $port = '4081';
-$user = 'teamgps';
-$pass = 'os4QRTvls';
+$user = $test ? 'teamgps' : 'testgps';
+$pass = $test ? 'os4QRTvls' : 'hogetaro';
 $logfile_basename = "logs/network_";
 $csafile_basename = "csa/network_";
 
@@ -154,6 +155,9 @@ sub csa_get_sente ($)
 	}
     }
     while (! ($line =~ /END Game_Summary/));
+
+    remote_send $sock, "AGREE\n";
+    $line = remote_read $sock;
 
     return $sente;
 }
