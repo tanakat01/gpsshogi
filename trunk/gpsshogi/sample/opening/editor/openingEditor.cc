@@ -1,14 +1,18 @@
 #include <qlayout.h>
+#include <stdexcept>
 
 #include "openingEditor.h"
 #include "movelist.h"
 #include "moveHist.h"
 #include "board.h"
-#include "osl/record/compactBoard.h"
-#include "osl/apply_move/applyMove.h"
 #include "util.h"
 
+#include "osl/record/compactBoard.h"
+#include "osl/apply_move/applyMove.h"
+#include "osl/record/csaRecord.h"
+
 OpeningEditor::OpeningEditor(const std::string& openingFile,
+			     const char *csaFile,
 			     QWidget *parent, const char *name)
   : QWidget(parent, name)
 {
@@ -29,6 +33,7 @@ OpeningEditor::OpeningEditor(const std::string& openingFile,
   mainLayout->addWidget(hist);
   mainLayout->addWidget(board);
   mainLayout->addWidget(list);
+
   connect(list, SIGNAL(selected(osl::Move, int)),
 	  board, SLOT(move(osl::Move)));
   connect(list, SIGNAL(updated(MoveItem *)),
@@ -39,6 +44,21 @@ OpeningEditor::OpeningEditor(const std::string& openingFile,
 	  board, SLOT(setState(osl::SimpleState)));
   connect(board, SIGNAL(moved(osl::Move)),
 	  this, SLOT(move(osl::Move)));
+
+  if (csaFile != NULL)
+  {
+    std::string file(csaFile);
+    osl::record::csa::CsaFile csa_file(file);
+
+    if (!(csa_file.getInitialState() == initialState))
+      throw std::runtime_error("Only hirate is supported as starting state");
+
+    osl::vector<osl::Move> moves = csa_file.getRecord().getMoves();
+
+    for (unsigned int i = 0; i < moves.size(); i++)
+      move(moves[i]);
+    board->setState(sstate);
+  }
 }
 
 OpeningEditor::~OpeningEditor()
