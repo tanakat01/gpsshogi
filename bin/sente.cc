@@ -340,7 +340,7 @@ play(int argc,char **argv)
 	    {
 	      /** 王手つきの千日手 */
 	      SimpleHashRecord *record = table.allocate(myLastMoveStateHash,limit);
-	      record->setUpperBound(turn, search::SearchTable::CheckMateSpecialDepth,
+	      record->setUpperBound(turn, search::SearchTable::CheckmateSpecialDepth,
 				    MoveLogProb(MOVE_INVALID, 100),
 				    mtdf_t::winValue(alt(turn)));
 	    }
