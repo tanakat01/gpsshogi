@@ -4,7 +4,7 @@
 #include "osl/kingEscapeMoves.h"
 #include "osl/csa.h"
 #include "osl/evalHashEffectState.h"
-#include "osl/pairEvalHashEffectState.h"
+#include "osl/compositEvalHashEffectState.h"
 #include "osl/mtdfRecorder.h"
 #include "osl/simpleHashTable.h"
 #include "osl/perfmon.h"
@@ -15,6 +15,7 @@
 #include "osl/eval.tcc"
 #include "osl/pieceEval.tcc"
 #include "osl/numSimpleEffect.tcc"
+#include "osl/captureCheckMoveGen.tcc"
 
 #include <cppunit/TestCase.h>
 #include <cppunit/extensions/HelperMacros.h>
@@ -28,7 +29,7 @@ using namespace osl;
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-C] [-P] [-f #moves] [-l search-limit=2000] [-L hash-limit=1500] [-t table-size=100 (*10000)] "
+  cerr << "Usage: " << prog << " [-C num] [-P] [-f #moves] [-l search-limit=2000] [-L hash-limit=1500] [-t table-size=100 (*10000)] "
        << "[-o log-file=mtdfstat.log] [-d log-margin=500] [-i iterative-deeepening-initial-limit=500] [-s iterative-deeepening-step=500] csa-filenames"
        << endl
        << "-C use captureCheckMoveGen\n"
@@ -50,33 +51,32 @@ int numCorrect=0, numTotal=0;
 int idInitialLimit = 500, idStep=500;
 
 // Á´ÉýÃµº÷
-typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,SimpleHashTable,MtdfRecorder,
+typedef MTDF<EvalHashEffectState,FWMoveGen,SimpleHashTable,MtdfRecorder,
 	     FullWidthMoveProbability> MtdfFullLog;
-typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,SimpleHashTable,MtdfCountRecorder,
+typedef MTDF<EvalHashEffectState,FWMoveGen,SimpleHashTable,MtdfCountRecorder,
 	     FullWidthMoveProbability> MtdfCount;
 // Á´ÉýÃµº÷ + PiecePairEvalTable
-typedef MTDF<PairEvalHashEffectState,FWMoveGen<PairEvalHashEffectState>,
+typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfRecorder> MtdfPairFullLog;
-typedef MTDF<PairEvalHashEffectState,FWMoveGen<PairEvalHashEffectState>,
+typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfCountRecorder> MtdfPairCount;
 // ¥«¥Æ¥´¥ê
-typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,
+typedef MTDF<EvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfRecorder,RealizationProbability,
-	     KingEscapeMoves<EvalHashEffectState>,
-	     CaptureCheckAction<EvalHashEffectState> > MtdfCaptureCheckFullLog;
-typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,
+	     KingEscapeMoves, CaptureCheckAction> MtdfCaptureCheckFullLog;
+typedef MTDF<EvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
-	     KingEscapeMoves<EvalHashEffectState>,
-	     CaptureCheckAction<EvalHashEffectState> > MtdfCaptureCheckCount;
+	     KingEscapeMoves,
+	     CaptureCheckAction> MtdfCaptureCheckCount;
 // ¥«¥Æ¥´¥ê + PiecePairEvalTable
-typedef MTDF<PairEvalHashEffectState,FWMoveGen<PairEvalHashEffectState>,
+typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfRecorder,RealizationProbability,
-	     KingEscapeMoves<PairEvalHashEffectState>,
-	     CaptureCheckAction<PairEvalHashEffectState> > MtdfPairCaptureCheckFullLog;
-typedef MTDF<PairEvalHashEffectState,FWMoveGen<PairEvalHashEffectState>,
+	     KingEscapeMoves,
+	     CaptureCheckAction> MtdfPairCaptureCheckFullLog;
+typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
-	     KingEscapeMoves<PairEvalHashEffectState>,
-	     CaptureCheckAction<PairEvalHashEffectState> > MtdfPairCaptureCheckCount;
+	     KingEscapeMoves,
+	     CaptureCheckAction> MtdfPairCaptureCheckCount;
 
 int main(int argc, char **argv)
 {
@@ -88,7 +88,7 @@ int main(int argc, char **argv)
   extern int optind;
     
   char c;
-  while ((c = getopt(argc, argv, "CPf:d:i:s:l:L:t:o:vh")) != EOF)
+  while ((c = getopt(argc, argv, "CP:f:d:i:s:l:L:t:o:vh")) != EOF)
   {
     switch(c)
     {
@@ -111,6 +111,9 @@ int main(int argc, char **argv)
     case 'o':	logFileName = optarg;
       break;
     case 'P':	usePiecePair = true;
+#ifdef DEBUG
+      osl::CompositEval::pieceBias = atoi(optarg);
+#endif
       break;
     default:	error_flag = true;
     }
@@ -128,9 +131,9 @@ int main(int argc, char **argv)
       if (usePiecePair)
       {
 	if (logMargin > 0)
-	  search<MtdfPairCaptureCheckFullLog,PairEvalHashEffectState>(argv[i]);
+	  search<MtdfPairCaptureCheckFullLog,CompositEvalHashEffectState>(argv[i]);
 	else
-	  search<MtdfPairCaptureCheckCount,PairEvalHashEffectState>(argv[i]);
+	  search<MtdfPairCaptureCheckCount,CompositEvalHashEffectState>(argv[i]);
       }
       else
       {
@@ -145,9 +148,9 @@ int main(int argc, char **argv)
       if (usePiecePair)
       {
 	if (logMargin > 0)
-	  search<MtdfPairFullLog,PairEvalHashEffectState>(argv[i]);
+	  search<MtdfPairFullLog,CompositEvalHashEffectState>(argv[i]);
 	else
-	  search<MtdfPairCount,PairEvalHashEffectState>(argv[i]);
+	  search<MtdfPairCount,CompositEvalHashEffectState>(argv[i]);
       }
       else
       {
