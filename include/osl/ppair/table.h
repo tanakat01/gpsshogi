@@ -75,6 +75,12 @@ namespace osl
 	else
 	  return whiteProbabilities[indexOf(i1,i2)];
       }
+      size_t occurrence(unsigned int index) const
+      {
+	// 生成確率テーブルが前提
+	return blackProbabilities[index].denominator
+	  + whiteProbabilities[index].denominator;
+      }
     };
   }
 }
