@@ -38,6 +38,7 @@ mkdir (dirname($csafile_basename));
 
 my $limit = ($ENV{LIMIT}
 	     ? $ENV{LIMIT} : 1600);
+my $nodelimit = ($ENV{NODELIMIT} ? $ENV{NODELIMIT} : 1600000);
 
 my ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst) = localtime(time);
 $year += 1900; $mon += 1;
@@ -157,11 +158,11 @@ sub remote_disconnect ($)
 sub prog_start ($$$)
 {
     my ($sente, $csafilename, $opname) = @_;
-
     my $cmd = "./sente -csafilename '$csafilename'"
 	." -opname x1_$opname"
-	    ." -issente $sente -limit $limit $timeleft $timeleft"
-		." 2> logs/`date +%Y%m%d%H%M.log`";
+	    ." -issente $sente -limit $limit -timeleft $timeleft"
+		. " -nodelimit $nodelimit"
+		    ." 2> logs/`date +%Y%m%d%H%M.log`";
     print STDERR "SYSTEM:execute '$cmd'\n";
     my $pid = open2 (\*PROG_RDR,\*PROG_WTR,$cmd);
     return $pid;
@@ -224,7 +225,7 @@ sub csa_get_sente ($)
 	    $sente = 0 if $line =~ /\-/;
 	    print STDERR "SYSTEM: we are $sente\n";
 	}
-	elsif ($line =~ /Total_Time:(\+)/)
+	elsif ($line =~ /Total_Time:(.+)/)
 	{
 	    #we assume that Time_Unit is 1sec
 	    $timeleft = $1;
@@ -248,6 +249,8 @@ sub csa_get_sente ($)
 
     remote_send $sock, "AGREE\n";
     $line = remote_read $sock;
+    $sente = -2
+	if ($line =~ /REJECT/);
 
     return ($sente, $csafilename, ($sente ? $gote_name : $sente_name));
 }
@@ -271,7 +274,7 @@ sub csa_handle_message ($$)
 #--- Main routine
 my $sock = remote_connect ($host, $port);
 
-do
+while (1)
 {
     start_game ($sock);
     my ($sente, $csafilename, $opname) = csa_get_sente ($sock);
@@ -280,6 +283,11 @@ do
     {
 	remote_disconnect ($sock);
 	die "ERR: error in reading csa initial strings";
+    }
+    if ($sente == -2)
+    {
+	warn "rejected";
+	next;
     }
 
     prog_start ($sente, $csafilename, $opname);
@@ -324,9 +332,9 @@ do
     }
 
     print "end game\n";
-    sleep 10			# cpu cool down
-	if ($ENV{'LOOP'});
+    last 
+	unless ($ENV{'LOOP'});
+    sleep 10;			# cpu cool down
 }
-while ($ENV{'LOOP'});
 
 remote_disconnect ($sock);
