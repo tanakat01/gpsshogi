@@ -110,7 +110,7 @@ while (1) {
     print STDERR "end game\n";
     last
 	unless ($ENV{'LOOP'});
-    sleep 10;			# cpu cool down
+    sleep 30;			# cpu cool down
 }
 
 $client->logout();
