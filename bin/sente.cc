@@ -68,8 +68,7 @@ typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
 # endif
 #endif /* USE_COMPOSIT_EVAL */
 
-void showConfig( std::ostream& os )
-{
+inline void showConfig( std::ostream& os ){
   os << "\nlimit:\t"<< limit
      << "\ndatabase:\t" << tf_string[ usedatabase ]
      << "\nfrom csa:\t" << csa_filename
@@ -78,6 +77,23 @@ void showConfig( std::ostream& os )
      << "\nmy name:\t" << myname
      << "\nopponent:\t" << opname
      << std::endl;
+}
+
+inline void showState(){
+    std::cerr << state << std::endl;
+    std::cerr << "evaluated value = " << state.getVal() << std::endl;
+}
+
+inline Move getOpMove( ostream& output ){
+  std::string line;
+  std::cin >> line;
+  output << line << std::endl;
+  if( line == "%TORYO" ){
+    std::cerr << "勝ちました" << std::endl;
+    exit(0);
+  }
+  Move opMove=csaStrToMove(line,state);
+  return opMove;
 }
 
 int main(int argc,char **argv){
@@ -108,15 +124,15 @@ int main(int argc,char **argv){
   opname=config.get_string("opname" , "ROBOT" );
 
   if( issente ){
-    output << "+" << myname
-	   << "\n-" << opname << std::endl;
+    output << "N+" << myname
+	   << "\nN-" << opname << std::endl;
   }
   else{
-    output << "+" << opname
-	   << "\n-" << myname << std::endl;
+    output << "N+" << opname
+	   << "\nN-" << myname << std::endl;
   }
 
-  output << state;
+  output << bsState;
   
   showConfig( std::cerr );
   OpeningBook book(JOSEKIFILE);
@@ -141,20 +157,14 @@ int main(int argc,char **argv){
 #endif
   
   int stateIndex=0;
-  Move lastMove = MOVE_INVALID;
+  Move opMove = MOVE_INVALID;
   /** Ready */
 
   /** If gote, wait for opponent move */
   if( !issente ){
-    std::cerr << state << std::endl;
-    std::cerr << "evaluated value = " << state.getVal() << std::endl;
+    showState();
     std::vector<OBMove> moves=book.getMoves(stateIndex);
-    std::string line;
-    std::cin >> line;
-    output << line;
-    Move opMove=csaStrToMove(line,state);
-    lastMove = opMove;
-    state.doMove(opMove);
+    opMove = getOpMove( output );
     for(size_t i=0;i<moves.size();i++){
       Move move=moves[i].getMove();
       if(move==opMove){
@@ -166,12 +176,11 @@ int main(int argc,char **argv){
   first_move_found:;
   }
 
+  /** Start with openning book database */
   if( usedatabase ){
     for(;;){
       {
-	std::cerr << state << std::endl;
-	std::cerr << "evaluated value =" << state.getVal() << std::endl;
-
+	showState();
 	int maxWin= -1,maxIndex=0;
 	std::vector<OBMove> moves = book.getMoves( stateIndex );
 	if( moves.empty() ) break;
@@ -204,11 +213,7 @@ int main(int argc,char **argv){
 	std::cerr << state << std::endl;
 	std::cerr << "evaluated value = " << state.getVal() << std::endl;
 	std::vector<OBMove> moves=book.getMoves(stateIndex);
-	std::string line;
-	std::cin >> line;
-	output << line;
-	Move opMove=csaStrToMove(line,state);
-	lastMove = opMove;
+	opMove = getOpMove( output );
 	state.doMove(opMove);
 	for(size_t i=0;i<moves.size();i++){
 	  Move move=moves[i].getMove();
@@ -222,10 +227,14 @@ int main(int argc,char **argv){
     found:;
     }// for(;;)
   }// if( usedatabase )
+
+  /** Out of openning book */
   std::cerr << "No more openbook database" << std::endl;
+
   for(;;){
-    std::cerr << state << std::endl;
-    std::cerr << "evaluated value =" << state.getVal() << std::endl;
+    showState();
+    SimpleHashTable table(10000000,50);
+    MtdfCountRecorder recorder;
     {
       SimpleHashTable table(10000000,50);
       MtdfCountRecorder recorder;
@@ -234,41 +243,42 @@ int main(int argc,char **argv){
 #else
       MtdfCaptureCheckCount mtdfSearcher(state,recorder,&table);
 #endif
+
       Move bestMove =
-	mtdfSearcher.computeBestMoveIteratively(limit,lastMove,200,1000);
+	mtdfSearcher.computeBestMoveIteratively(limit,opMove,200,1000);
       if ((bestMove == MOVE_INVALID)
 	  || (! state.isValidMove(bestMove, true)))
-      {
-	std::cout << "%TORYO" << std::endl;
-	std::cerr << "負けました" << std::endl;
-	exit(0);
-      }
+	{
+	  std::cout << "%TORYO" << std::endl;
+	  std::cerr << "負けました" << std::endl;
+	  exit(0);
+	  
+	  std::cerr << "Chose:\t";
+	  csaShow(std::cerr,bestMove);
+	  std::cerr << std::endl;
+	  csaShow(std::cout,bestMove);
+	  std::cout << std::endl;
+	  csaShow(output,bestMove);
+	  
+	  state.doMove(bestMove);
+	  std::cerr << state << std::endl;
+	  std::cerr << "evaluated value =" << state.getVal() << std::endl;
+	  
+	  // 敵の指手を待つ間にテーブルのdestruct をしておくためのblock
+	}
       std::cerr << "Chose:\t";
       csaShow(std::cerr,bestMove);
       std::cerr << std::endl;
       csaShow(std::cout,bestMove);
       std::cout << std::endl;
       csaShow(output,bestMove);
-
+      
       state.doMove(bestMove);
-      std::cerr << state << std::endl;
-      std::cerr << "evaluated value =" << state.getVal() << std::endl;
-
-      // 敵の指手を待つ間にテーブルのdestruct をしておくためのblock
     }
     // opponent
-    std::string line;
-    std::cin >> line;
-    output << line;
-    std::cerr << "Got:\t" << line << std::endl;
-    if( line == "%TORYO" ){
-      std::cerr << "勝ちました" << std::endl;
-      exit(0);
-    }
-    Move opMove=csaStrToMove(line,state);
-    lastMove = opMove;
-    if (! state.isValidMove(opMove, true))
-      return 1;
+    showState();
+    opMove = getOpMove( output );
+    if (! state.isValidMove(opMove, true)){ return 1; }
     state.doMove(opMove);
   }
 }
