@@ -154,7 +154,7 @@ struct RecordPlayer
 	     size_t *non_zero_indices,
 	     double *non_zero_values)
   {
-    unsigned int i1, i2;
+    size_t i1, i2;
     PiecePairEvalTable::meltIndex(index, i1, i2);
     const unsigned int canon = 
       PiecePairEvalTable::canonicalIndexOf(i1, i2);
@@ -299,7 +299,7 @@ struct ValueInitializer
   }
   void operator()(size_t i)
   {
-    unsigned int i1, i2;
+    size_t i1, i2;
     PiecePairEvalTable::meltIndex(i, i1, i2);
     if (i1 == i2)
     {
