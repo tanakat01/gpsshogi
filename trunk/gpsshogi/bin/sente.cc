@@ -6,7 +6,7 @@
 #include "osl/search/mtdf.tcc"
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
-#include "osl/search/tableAnalyzer.h"
+#include "osl/search/analyzer/tableAnalyzer.h"
 #include "osl/category/standardMoveGenerator.h"
 #include "osl/record/openingBook.h"
 #include "osl/record/csa.h"

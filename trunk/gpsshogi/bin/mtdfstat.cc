@@ -3,8 +3,8 @@
 #include "osl/search/searchRecorder.h"
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
-#include "osl/search/tableAnalyzer.h"
-#include "osl/search/dotAnalyzer.h"
+#include "osl/search/analyzer/tableAnalyzer.h"
+#include "osl/search/analyzer/dotAnalyzer.h"
 #include "osl/category/standardMoveGenerator.h"
 #include "osl/category/fWMoveGen.h"
 #include "osl/record/csa.h"
@@ -280,7 +280,7 @@ void processFileMain(const char *filename)
     if (dotLimit) 
     {
       std::ofstream os(dotFileName);
-      search::DotAnalyzer analyzer(table, os);
+      search::analyzer::DotAnalyzer analyzer(table, os);
       analyzer.analyze(eState.getHash(), dotLimit);
     }
     
