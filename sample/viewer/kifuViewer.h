@@ -33,6 +33,7 @@ private:
   MoveList *list;
   QListBox *players;
   int index;
+  osl::stl::vector<osl::Move> moves;
 };
 
 #endif // _KIFU_VIEWER_H
