@@ -28,6 +28,18 @@ public:
   int getNumMoves() const {
     return numMoves;
   }
+  int compare(QListViewItem *i, int col, bool ascending) const {
+    if (col == 1)
+    {
+      CheckMoveItem *item = (CheckMoveItem *)i;
+      if (numMoves < item->getNumMoves())
+	return 1;
+      else if (numMoves > item->getNumMoves())
+	return -1;
+    }
+
+    return MoveTreeItem::compare(i, col, ascending);
+  }
 private:
   osl::Move move;
   int numMoves;
