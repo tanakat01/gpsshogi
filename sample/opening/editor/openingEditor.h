@@ -7,6 +7,7 @@
 class MoveListView;
 class MoveHist;
 class Board;
+class MoveItem;
 
 class OpeningEditor : public QWidget
 {
@@ -22,6 +23,7 @@ private slots:
   void forward();
   void initialState();
   void setState(osl::SimpleState sstate);
+  void updateWeight(MoveItem *item);
 
 private:
   Editor *editor;

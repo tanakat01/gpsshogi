@@ -25,6 +25,8 @@ OpeningEditor::OpeningEditor(QWidget *parent, const char *name)
   mainLayout->addWidget(list);
   connect(list, SIGNAL(selected(osl::Move)),
 	  board, SLOT(move(osl::Move)));
+  connect(list, SIGNAL(updated(MoveItem *)),
+	  this, SLOT(updateWeight(MoveItem *)));
   connect(hist, SIGNAL(selected(osl::SimpleState)),
 	  this, SLOT(setState(osl::SimpleState)));
   connect(hist, SIGNAL(selected(osl::SimpleState)),
@@ -110,4 +112,29 @@ void OpeningEditor::deleteMove()
     editor->setState(newState);
     updateState();
   }
+}
+
+void OpeningEditor::updateWeight(MoveItem *item)
+{
+  osl::Move move = item->getMove();
+
+  State state = editor->getState(sstate);
+  osl::vector<osl::record::opening::WMove> moves = state.getMoves();
+  osl::vector<osl::record::opening::WMove> newMoves;
+  newMoves.reserve(moves.size());
+  for (unsigned int i = 0; i < moves.size(); i++)
+  {
+    if (moves[i].getMove() == move)
+    {
+      osl::record::opening::WMove wm(move, moves[i].getStateIndex(),
+				     item->getWeight());
+      newMoves.push_back(wm);
+    }
+    else
+      newMoves.push_back(moves[i]);
+  }
+  list->update(newMoves);
+  State newState(sstate, newMoves);
+  editor->setState(newState);
+  updateState();
 }
