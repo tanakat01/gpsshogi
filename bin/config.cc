@@ -1,5 +1,5 @@
 /*
-  $Id: config.cc,v 1.6 2004/04/27 11:21:10 kaneko Exp $
+  $Id: config.cc,v 1.7 2004/05/09 10:14:46 kaneko Exp $
  */
 #include <iostream>
 #include <fstream>
@@ -65,22 +65,17 @@ Config::getval( string const& key )
   return value;
 }
 
-static osl::string convert(const std::string& s)
-{
-    return osl::string(s.c_str());
-}
-
-osl::string
+std::string
 Config::get_string( const string& key , string const& defaultValue )
 {
   val_t::iterator cur = values.find( key );
   if( cur != values.end() )
     {
-      return convert(cur->second);
+      return cur->second;
     }
   else
     {
-      return convert(defaultValue);
+      return defaultValue;
 #if 0
       string value = getval( key );
       values[ key ] = value;
@@ -118,3 +113,7 @@ Config::put( const string& key , const string& value )
 {
   values[ key ] = value;
 }
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

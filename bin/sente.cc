@@ -46,7 +46,7 @@ using namespace osl::record;
 */
 int limit;
 bool usedatabase;
-osl::string csa_filename, csa_output, myname, opname;
+std::string csa_filename, csa_output, myname, opname;
 bool issente;
 bool useKanjiPrint = false;
 int searchNodeLimit = 600000;
@@ -125,7 +125,7 @@ int checkOccurence(state_t& state)
  
 Move getOpMove(std::ostream& output, state_t& state, CsaTime& csaTime)
 {
-  osl::string line;
+  std::string line;
   std::cin >> line;
   long opThinkTime = csaTime.makeOpMove();
   output << line 
@@ -262,7 +262,7 @@ play(int argc,char **argv)
       std::cerr << "hoge\n";
     }
 
-  osl::string output_filename(opname+"/"+csaTime.getStart()+csa_output);
+  std::string output_filename(opname+"/"+csaTime.getStart()+csa_output);
   std::ofstream output(output_filename.c_str());
 
   if(issente)
