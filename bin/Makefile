@@ -12,14 +12,14 @@ L_FLAGS =  -L$(OSL_LIB_DIR) -Wl,-rpath,/usr/local/lib
 L_POSTFLAGS = -lm 
 
 ifdef RELEASE
-PROF = -O3 -march=athlon -finline-limit=2400 -DNDEBUG
+PROF = -pipe -O3 -march=athlon -finline-limit=2400 -DNDEBUG
 else
 CXXOPTFLAGS = -O
-PROF = $(CXXOPTFLAGS) -march=athlon -finline-limit=600
+PROF = $(CXXOPTFLAGS) -pipe -march=athlon -finline-limit=600
 endif
 CXXFLAGS =  $(PROF) $(INCLUDES)
 
-OBJS = mtdfstat.o pairstat.o
+OBJS = simpleMtdfstat.o mtdfstat.o pairstat.o
 SRCS = $(patsubst %.o,%.cc,$(OBJS))
 
 GXX?=g++
@@ -29,6 +29,7 @@ LDFLAGS = $(L_FLAGS)
 LOADLIBES = $(OSL_LIB_DIR)/libosl.a $(L_POSTFLAGS)
 
 mtdfstat: $(OSL_LIB_DIR)/libosl.a
+simpleMtdfstat: $(OSL_LIB_DIR)/libosl.a
 pairstat: $(OSL_LIB_DIR)/libosl.a
 
 .deps/%.d: %.cc
