@@ -298,6 +298,7 @@ SearchMoveTree::SearchMoveTree(QWidget *parent, const char *name)
   for (int i = 1; i < columns(); i++)
   {
     setColumnAlignment(i, Qt::AlignRight);
+    setColumnWidth(i, columnWidth(i) / 2);
   }
 }
 
