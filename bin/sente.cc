@@ -11,7 +11,7 @@
 #include "osl/search/analyzer/tableAnalyzer.h"
 #include "osl/category/standardMoveGenerator.h"
 #include "osl/record/openingBook.h"
-#include "osl/record/csa.h"
+#include "osl/record/csaRecord.h"
 #include "osl/move_classifier/pawnDropCheckmate.h"
 #include "osl/move_classifier/moveAdaptor.h"
 #include "osl/evalHashEffectState.h"
@@ -143,7 +143,7 @@ Move getOpMove(std::ostream& output, state_t& state, CsaTime& csaTime)
     std::cerr << "勝ちました" << std::endl;
     throw NormalEndOfGame();
   }
-  Move opMove=csaStrToMove(line,state);
+  Move opMove=csa::strToMove(line,state);
   if (! state.isValidMove(opMove, true)) {
     std::cout << "%KACHI" << std::endl << std::flush;
     output << "%KACHI" << std::endl << std::flush;
