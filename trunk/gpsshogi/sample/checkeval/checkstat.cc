@@ -12,6 +12,7 @@
 #include "osl/checkmate/checkHashRecord.h"
 #include "osl/checkmate/checkMateRecorder.h"
 #include "osl/checkmate/h_estimator/attackStand.h"
+#include "osl/checkmate/h_estimator/weightedLiberty.h"
 #include "osl/checkmate/h_estimator/functions.h"
 #include "osl/checkmate/h_estimator/slowEval.h"
 #include "osl/checkmate/libertyEstimator.h"
@@ -37,6 +38,8 @@ void usage(const char *prog)
   using namespace std;
   cerr << "Usage: " << prog << " [-vpEOt] [-H heuristic-type] "
        << "[-w proof-weightfilename] [-W disproof-weightfilename] "
+       << "[-C optimicity=1]"
+       << "[-P limit-pair-tolerance=1024]"
        << "[-T tree-size-out] [-F FILES] "
        << "[-l nodelimit] [-L loglimit] [-o tree-output-filename] "
        << "[-d logdepth] [-A depth(>0)] [-a depth(>0)] csa-filenames "
@@ -63,7 +66,6 @@ bool forceAttack = false;
 int numCheckMate=0, numEscape=0, numUnkown=0;
 bool useOutlineFormat = false;
 size_t logThreshold = 0;
-bool useHeuristics = true;
 std::string heuristicsType;
 const char *proofWeightsFilename = 0;
 const char *disproofWeightsFilename = 0;
@@ -72,7 +74,8 @@ std::ostream *treeOut = 0;
 std::ostream *treeSizeOut = 0;
 double sumTreeSize = 0.0;
 double sumNodes = 0.0;
-
+unsigned int optimicity = 1;	// TODO: ±Ñ¸ì
+unsigned int tolerance = 1024;
 
 void searchFile(const char *filename);
 
@@ -88,7 +91,7 @@ int main(int argc, char **argv)
   boost::scoped_ptr<std::ofstream> treefs, treesizefs;
     
   char c;
-  while ((c = getopt(argc, argv, "A:a:d:H:F:EL:l:Oo:T:ptw:W:vh")) != EOF)
+  while ((c = getopt(argc, argv, "A:a:C:d:H:F:EL:l:Oo:T:P:ptw:W:vh")) != EOF)
   {
     switch(c)
     {
@@ -97,6 +100,9 @@ int main(int argc, char **argv)
       break;
     case 'a':	showTreeDepth = atoi(optarg);
       assert(showTreeDepth);
+      break;
+    case 'C':	optimicity = atoi(optarg);
+      assert(optimicity);
       break;
     case 'd':	checkmate::CheckMateRecorder::DepthTracer::maxVerboseLogDepth 
 							     = atoi(optarg);
@@ -118,9 +124,10 @@ int main(int argc, char **argv)
     case 'o':	treefs.reset(new std::ofstream(optarg));
       treeOut = &*treefs;
       break;
-    case 'P':	useHeuristics = false;
-      break;
     case 'p':	showProofTree = true;
+      break;
+    case 'P':	tolerance = atoi(optarg);
+      assert(tolerance);
       break;
     case 't':	forceAttack = true;
       break;
@@ -215,6 +222,13 @@ void readEvalAndSearch(const char *filename,
     isp >> Intercept<PrimitiveEval>::proof;
     PrimitiveEval::readProof(isp);
     assert(isp);
+    double dummy;
+    if (isp >> dummy)
+    {
+      std::cerr << "additional data found in proof weights\n"
+		<< dummy << "\n";
+      exit(1);
+    }
   }
   if (disproofWeightsFilename)
   {
@@ -222,6 +236,13 @@ void readEvalAndSearch(const char *filename,
     isd >> Intercept<PrimitiveEval>::disproof;
     PrimitiveEval::readDisproof(isd);
     assert(isd);
+    double dummy;
+    if (isd >> dummy)
+    {
+      std::cerr << "additional data found in proof weights\n"
+		<< dummy << "\n";
+      exit(1);
+    }
   }
   if (inverse && pow2)
   {
@@ -269,6 +290,18 @@ void searchFile(const char *filename)
 	pow2 = true;
       readEvalAndSearch<AttackStandFirstPieceImportance>
 	(filename, inverse, pow2);
+    }
+    else if (heuristicsType[0] == 'e')
+    {
+      bool inverse = false;
+      bool pow2 = false;
+      if ((heuristicsType == "eml") || (heuristicsType == "em"))
+	inverse = true;
+      if ((heuristicsType == "eml") || (heuristicsType == "el"))
+	pow2 = true;
+      typedef Sum<AttackStandFirstPieceImportance,WeightedLiberty3x3>
+	eval_t;
+      readEvalAndSearch<eval_t>(filename, inverse, pow2);
     }
     else
     {
@@ -436,7 +469,9 @@ void testWinOrLose(const char *curFilename,
 template <class Eval>
 void search(const char *filename)
 {
-  SlowEval::eval.reset(new Wrapper<Truncate<Eval> >());
+  Truncate<Eval>::divide = optimicity;
+  LimitPair<Truncate<Eval> >::tolerance = tolerance;
+  SlowEval::eval.reset(new Wrapper<LimitPair<Truncate<Eval> > >());
 
   std::ifstream is(filename);
   typedef DualCheckMateSearcher<HashEffectState, DominanceTable, 
