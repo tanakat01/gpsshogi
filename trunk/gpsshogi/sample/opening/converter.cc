@@ -38,7 +38,7 @@ void convertToOpening(const char *db_name, const char *opening_name)
   while (key.dptr != NULL)
   {
     datum val = dbm_fetch(db, key);
-    assert(key.dptr != NULL);
+    assert(val.dptr != NULL);
 
     std::string key_string((char *)key.dptr, key.dsize);
 
