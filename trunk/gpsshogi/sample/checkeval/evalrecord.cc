@@ -50,7 +50,7 @@ std::ostream *output = 0;
 
 bool verbose = true;
 void search(size_t id, const char *filename);
-void search(size_t id, const std::vector<osl::Move>& moves);
+void search(size_t id, const osl::vector<osl::Move>& moves);
 
 int main(int argc, char **argv)
 {
@@ -111,7 +111,7 @@ int main(int argc, char **argv)
       {
 	if (i % 1000 == 0)
 	  std::cerr << "\nprocessing " << i << "-" << i+1000 << " th record\n";
-	const std::vector<Move> moves=kisenFile.getMoves(i);
+	const osl::vector<Move> moves=kisenFile.getMoves(i);
 	search(i, moves);
       }
     }
@@ -237,7 +237,7 @@ void evalState(std::ostream& os, size_t recordid, size_t moveid,
   os << "\n";
 }
 
-void search(size_t id, const std::vector<osl::Move>& moves)
+void search(size_t id, const osl::vector<osl::Move>& moves)
 {
   SimpleState state(HIRATE);
   size_t i=0;
@@ -270,7 +270,7 @@ void search(size_t id, const std::vector<osl::Move>& moves)
 void search(size_t id, const char *filename)
 {
   Record rec=CsaFile(filename).getRecord();
-  std::vector<osl::Move> moves=rec.getMoves();
+  osl::vector<osl::Move> moves=rec.getMoves();
   search(id, moves);
 }
 

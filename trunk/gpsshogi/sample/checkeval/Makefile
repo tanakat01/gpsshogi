@@ -5,7 +5,7 @@ include $(GPSSHOGI_HOME)/makefile.conf
 # type make RELEASE=yes to build optimized programs
 # type make DEBUG=yes to build programs for debugging
 
-LDFLAGS =  -L$(OSL_LIB_DIR)
+LDFLAGS +=  -L$(OSL_LIB_DIR)
 LOADLIBES = -losl -lm 
 
 ifeq ($(CXX),icc)
@@ -30,11 +30,12 @@ CXXOPTFLAGS = -O0
 OTHERFLAGS += -g -DDEBUG
 else
 CXXOPTFLAGS = -O2 
-OTHERFLAGS += -frename-registers -funroll-loops -Winline -finline-limit=12000
+OTHERFLAGS += -frename-registers -funroll-loops -finline-limit=12000
 ifndef PROF
 OTHERFLAGS += -fomit-frame-pointer
 endif
 ifdef RELEASE
+CXXOPTFLAGS = $(RELEASE_CXX_OPTFLAGS)
 OTHERFLAGS += -DNDEBUG
 endif
 endif
@@ -47,6 +48,7 @@ CXXFLAGS =  $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(INCLUDES) $(ADDITIONALFLAGS)
 
 SRCS = evalrecord.cc analyzerecord.cc extract.cc checkstat.cc
 
+OBJS = $(SRCS:.cc=.o)
 PROGRAMS = $(SRCS:.cc=)
 CC = $(CXX)
 
@@ -54,7 +56,7 @@ CC = $(CXX)
 # %.o から % を勝手に作ってくれるので
 # 特別なもの以外は書く必要がない
 
-all: $(PROGRAMS)
+all: $(OBJS) $(PROGRAMS)
 $(PROGRAMS): $(OSL_LIB_DIR)/libosl.a 
 
 clean: 
