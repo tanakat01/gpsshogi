@@ -255,7 +255,7 @@ namespace osl
 	    if (! a[j])
 	      continue;
 	    const int index = i*MAX_INDEX+j;
-	    const int value = a[i]*a[j];
+	    const int value = (i==j) ? a[i] : a[i]*a[j];
 	    result.push_back(std::make_pair(index, value));
 	  }
 	}

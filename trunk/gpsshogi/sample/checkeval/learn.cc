@@ -53,7 +53,7 @@ const char *position_filename = "positions-l.txt";
 const char *count_filename = "count.txt";
 
 double eps = 0.00001;
-int threshold = 100;
+int threshold = 150;
 const unsigned int reserve_for_validation = 1024;
 
 enum TargetMode { PROOF, DISPROOF, EXPANSION_VALUE };
