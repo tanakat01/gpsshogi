@@ -139,6 +139,8 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
 
   connect(moveTree, SIGNAL(clicked(MoveTreeItem *, const QPoint&, int)),
 	  this, SLOT(updateBoard(MoveTreeItem *)));
+  connect(board, SIGNAL(statusChanged()),
+	  this, SIGNAL(statusChanged()));
 }
 
 AnalysisViewer::~AnalysisViewer()
