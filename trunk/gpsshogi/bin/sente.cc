@@ -274,7 +274,7 @@ void play(int argc,char **argv) {
 #endif
       
       Move bestMove =
-	mtdfSearcher.computeBestMoveIteratively(limit,opMove,200,1000);
+	mtdfSearcher.computeBestMoveIteratively(limit,opMove,200,600);
       if ((bestMove == MOVE_INVALID)
 	  || (! state.isValidMove(bestMove, true)))
 	{
