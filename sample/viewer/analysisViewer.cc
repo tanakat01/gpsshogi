@@ -1,5 +1,5 @@
 #include "analysisViewer.h"
-#include "moveTree.h"
+#include "searchMoveTree.h"
 #include "searchdialog.h"
 
 #include "osl/search/simpleHashTable.h"
@@ -52,19 +52,19 @@ int MoveListItem::compare(QListViewItem *i, int col, bool ascending) const
     return key(col, ascending).compare(i->key(col, ascending));
 }
 
-class MoveTreeItem : public QListViewItem
+class SearchMoveTreeItem : public QListViewItem
 {
 public:
-  MoveTreeItem(QListView *parent, osl::Move m, int v,
-	       bool bestMove,
-	       const osl::search::SimpleHashRecord *record)
+  SearchMoveTreeItem(QListView *parent, osl::Move m, int v,
+		     bool bestMove,
+		     const osl::search::SimpleHashRecord *record)
     : QListViewItem(parent, Util::moveToString(m), QString("%1").arg(v),
 		    QString("%1").arg(record ? record->lowerBound : 0),
 		    QString("%1").arg(record ? record->upperBound : 0)),
       move(m), value(v), bestMove(bestMove), record(record) {
   }
-  MoveTreeItem(QListViewItem *parent, osl::Move m, int v, bool bestMove,
-	       const osl::search::SimpleHashRecord *record)
+  SearchMoveTreeItem(QListViewItem *parent, osl::Move m, int v, bool bestMove,
+		     const osl::search::SimpleHashRecord *record)
     : QListViewItem(parent, Util::moveToString(m), QString("%1").arg(v),
 		    QString("%1").arg(record ? record->lowerBound : 0),
 		    QString("%1").arg(record ? record->upperBound : 0)),
@@ -87,7 +87,7 @@ private:
   const osl::search::SimpleHashRecord *record;
 };
 
-void MoveTreeItem::setOpen(bool open)
+void SearchMoveTreeItem::setOpen(bool open)
 {
   if (open && ! childCount() && record)
   {
@@ -103,11 +103,11 @@ void MoveTreeItem::setOpen(bool open)
 	 it != record->moves.end(); it++)
     {
       QListViewItem *item =
-	new MoveTreeItem(this,
-			 it->getMove(),
-			 it->getLogProb(),
-			 it->getMove() == record->bestMove.getMove(),
-			 it->record);
+	new SearchMoveTreeItem(this,
+			       it->getMove(),
+			       it->getLogProb(),
+			       it->getMove() == record->bestMove.getMove(),
+			       it->record);
       if (it->record && it->record->moves.size() > 0)
 	item->setExpandable(true);
     }
@@ -117,8 +117,8 @@ void MoveTreeItem::setOpen(bool open)
   QListViewItem::setOpen(open);
 }
 
-void MoveTreeItem::paintCell(QPainter *p, const QColorGroup &cg,
-		 int column, int width, int align)
+void SearchMoveTreeItem::paintCell(QPainter *p, const QColorGroup &cg,
+				   int column, int width, int align)
 {
   if (column == 0 && bestMove)
   {
@@ -131,17 +131,17 @@ void MoveTreeItem::paintCell(QPainter *p, const QColorGroup &cg,
     QListViewItem::paintCell(p, cg, column, width, align);
 }
 
-int MoveTreeItem::compare(QListViewItem *i, int col, bool ascending) const
+int SearchMoveTreeItem::compare(QListViewItem *i, int col, bool ascending) const
 {
   if (col == 0 && isBestMove())
     return -1;
-  else if (col == 0 && ((MoveTreeItem *)i)->isBestMove())
+  else if (col == 0 && ((SearchMoveTreeItem *)i)->isBestMove())
     return 1;
   else
     return key(col, ascending).compare(i->key(col, ascending));
 }
 
-void MoveTree::contextMenuEvent(QContextMenuEvent *event)
+void SearchMoveTree::contextMenuEvent(QContextMenuEvent *event)
 {
   QPopupMenu contextMenu(this);
   QAction *expandBestAction = new QAction("Expand Best", 0, &contextMenu);
@@ -159,9 +159,9 @@ void MoveTree::contextMenuEvent(QContextMenuEvent *event)
   contextMenu.exec(event->globalPos());
 }
 
-void MoveTree::expandAll()
+void SearchMoveTree::expandAll()
 {
-  MoveTreeItem *item = (MoveTreeItem *) selectedItem();
+  SearchMoveTreeItem *item = (SearchMoveTreeItem *) selectedItem();
   if (!item)
     return;
 
@@ -174,9 +174,9 @@ void MoveTree::expandAll()
   }
 }
 
-void MoveTree::closeAll()
+void SearchMoveTree::closeAll()
 {
-  MoveTreeItem *item = (MoveTreeItem *) selectedItem();
+  SearchMoveTreeItem *item = (SearchMoveTreeItem *) selectedItem();
   if (!item)
     return;
 
@@ -188,20 +188,20 @@ void MoveTree::closeAll()
   }
 }
 
-void MoveTree::expandBest()
+void SearchMoveTree::expandBest()
 {
-  expandBestChildren((MoveTreeItem *) selectedItem());
+  expandBestChildren((SearchMoveTreeItem *) selectedItem());
 }
 
-void MoveTree::expandBestChildren(MoveTreeItem *item)
+void SearchMoveTree::expandBestChildren(SearchMoveTreeItem *item)
 {
   if (!item)
     return;
 
   item->setOpen(true);
-  for (MoveTreeItem *child = (MoveTreeItem *)item->firstChild();
+  for (SearchMoveTreeItem *child = (SearchMoveTreeItem *)item->firstChild();
        child;
-       child = (MoveTreeItem *)child->nextSibling())
+       child = (SearchMoveTreeItem *)child->nextSibling())
   {
     if (child->isBestMove())
     {
@@ -217,7 +217,7 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
 {
   board->setManualMovement(false);
 
-  moveTree = new MoveTree(this);
+  moveTree = new SearchMoveTree(this);
   moveTree->addColumn("Move");
   moveTree->addColumn("Probability");
   moveTree->addColumn("Lower Bound");
@@ -238,8 +238,8 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
 
   player = new osl::game_playing::CompositMtdfPlayer;
 
-  connect(moveTree, SIGNAL(clicked(MoveTreeItem *, const QPoint&, int)),
-	  this, SLOT(updateBoard(MoveTreeItem *)));
+  connect(moveTree, SIGNAL(clicked(SearchMoveTreeItem *, const QPoint&, int)),
+	  this, SLOT(updateBoard(SearchMoveTreeItem *)));
   connect(board, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
 }
@@ -254,10 +254,10 @@ QSize AnalysisViewer::sizeHint() const
   return moveTree->sizeHint();
 }
 
-void AnalysisViewer::updateBoard(MoveTreeItem *item)
+void AnalysisViewer::updateBoard(SearchMoveTreeItem *item)
 {
   osl::stl::vector<osl::Move> moves;
-  for (; item; item = (MoveTreeItem *)item->parent())
+  for (; item; item = (SearchMoveTreeItem *)item->parent())
   {
     moves.push_back(item->getMove());
   }
@@ -277,11 +277,11 @@ void AnalysisViewer::addItem(const osl::search::SimpleHashRecord *record)
        it != record->moves.end(); it++)
   {
     QListViewItem *item =
-      new MoveTreeItem(moveTree,
-		       it->getMove(),
-		       it->getLogProb(),
-		       it->getMove() == record->bestMove.getMove(),
-		       it->record);
+      new SearchMoveTreeItem(moveTree,
+			     it->getMove(),
+			     it->getLogProb(),
+			     it->getMove() == record->bestMove.getMove(),
+			     it->record);
     if (it->record && it->record->moves.size() > 0)
       item->setExpandable(true);
   }
@@ -300,11 +300,11 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s)
   }
   // TODO: Provide a way to change algorithm from search dialog
   player->setDepthLimit(dialog->depthLimitBox->value(),
-		       dialog->initialDepthLimitBox->value(),
-		       dialog->deepningStepBox->value());
+			dialog->initialDepthLimitBox->value(),
+			dialog->deepningStepBox->value());
   player->setNodeLimit(dialog->nodeLimitBox->value());
   player->setTableLimit(dialog->tableSizeLimitBox->value(),
-		       dialog->tableRecordLimitBox->value());
+			dialog->tableRecordLimitBox->value());
   osl::game_playing::GameState gameState(s);
   const osl::Move bestMove =
     player->searchWithSecondsForThisMove(gameState,
@@ -331,11 +331,11 @@ void AnalysisViewer::bestMoves(const osl::search::SimpleHashRecord *record,
   for (osl::search::SearchMoveSet::const_iterator it
 	 = record->moves.begin();
        it != record->moves.end(); it++)
-    {
-      osl::state::SimpleState s(state);
-      osl::ApplyMoveOfTurn::doMove(s, it->getMove());
-      new MoveListItem(moveList, it->getMove(), getLeafValue(it->record, s));
-    }
+  {
+    osl::state::SimpleState s(state);
+    osl::ApplyMoveOfTurn::doMove(s, it->getMove());
+    new MoveListItem(moveList, it->getMove(), getLeafValue(it->record, s));
+  }
 }
 
 int AnalysisViewer::getLeafValue(const osl::search::SimpleHashRecord *r,
@@ -369,15 +369,15 @@ int AnalysisViewer::moveCount() const
 
 void AnalysisViewer::forward()
 {
-  MoveTreeItem *item = (MoveTreeItem *)moveTree->selectedItem();
+  SearchMoveTreeItem *item = (SearchMoveTreeItem *)moveTree->selectedItem();
   if (item)
   {
     item->setOpen(true);
   }
-  for (MoveTreeItem *child =
-	 (MoveTreeItem *)(item ? item->firstChild() : moveTree->firstChild());
+  for (SearchMoveTreeItem *child =
+	 (SearchMoveTreeItem *)(item ? item->firstChild() : moveTree->firstChild());
        child;
-       child = (MoveTreeItem *)child->nextSibling())
+       child = (SearchMoveTreeItem *)child->nextSibling())
   {
     if (child->isBestMove())
     {
@@ -390,10 +390,10 @@ void AnalysisViewer::forward()
 
 void AnalysisViewer::backward()
 {
-  MoveTreeItem *item = (MoveTreeItem *)moveTree->selectedItem();
+  SearchMoveTreeItem *item = (SearchMoveTreeItem *)moveTree->selectedItem();
   if (item && item->parent())
   {
-    updateBoard((MoveTreeItem *)item->parent());
+    updateBoard((SearchMoveTreeItem *)item->parent());
     moveTree->setSelected(item->parent(), true);
   }
   else

@@ -1,5 +1,5 @@
-#ifndef _MOVE_TREE_H
-#define _MOVE_TREE_H
+#ifndef _SEARCH_MOVE_TREE_H
+#define _SEARCH_MOVE_TREE_H
 
 // This class is private to analysisViewer.cc
 // This is in its own header file so that it appropriate meta object
@@ -7,30 +7,30 @@
 
 #include <qlistview.h>
 
-class MoveTreeItem;
-class MoveTree : public QListView
+class SearchMoveTreeItem;
+class SearchMoveTree : public QListView
 {
 Q_OBJECT
 public:
-  MoveTree(QWidget *parent) : QListView(parent) {
+  SearchMoveTree(QWidget *parent) : QListView(parent) {
     connect(this, SIGNAL(clicked(QListViewItem *, const QPoint&, int)),
 	    this, SLOT(clicked(QListViewItem *, const QPoint&, int)));
   }
   void contextMenuEvent(QContextMenuEvent *event);
 private slots:
   void clicked(QListViewItem *item, const QPoint &p, int i) {
-    emit clicked((MoveTreeItem *)item, p, i);
+    emit clicked((SearchMoveTreeItem *)item, p, i);
   }
   void expandBest();
   void expandAll();
   void closeAll();
 signals:
-  void clicked(MoveTreeItem *, const QPoint&, int);
+  void clicked(SearchMoveTreeItem *, const QPoint&, int);
  private:
-  void expandBestChildren(MoveTreeItem *item);
+  void expandBestChildren(SearchMoveTreeItem *item);
 };
 
-#endif // _MOVE_TREE_H
+#endif // _SEARCH_MOVE_TREE_H
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2

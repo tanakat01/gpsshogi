@@ -19,8 +19,8 @@ namespace osl
 
 class QListView;
 class QListViewItem;
-class MoveTree;
-class MoveTreeItem;
+class SearchMoveTree;
+class SearchMoveTreeItem;
 
 class AnalysisViewer : public BoardTabChild
 {
@@ -36,7 +36,7 @@ public:
 signals:
   void statusChanged();
 private slots:
-  void updateBoard(MoveTreeItem *item);
+  void updateBoard(SearchMoveTreeItem *item);
 private:
   void bestMoves(const osl::search::SimpleHashRecord *record,
 		 const osl::state::SimpleState& state);
@@ -46,7 +46,7 @@ private:
 
   int numMoves;
   QListView *moveList;
-  MoveTree *moveTree;
+  SearchMoveTree *moveTree;
   osl::game_playing::SearchPlayer *player;
 };
 
