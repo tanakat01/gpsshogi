@@ -2,6 +2,7 @@
 
 #include "osl/eval/ppair/piecePairPieceEval.h"
 #include "osl/eval/endgame/attackDefense.h"
+#include "osl/eval/progressEval.h"
 
 #include <qpainter.h>
 
@@ -17,8 +18,11 @@ void PiecePair::paintEvent(QPaintEvent *e)
 {
   if (type == ENDING)
     osl::eval::endgame::AttackDefense::setValues(state, values);
-  else
+  else if (type == OPENING)
     osl::eval::ppair::PiecePairPieceEval::setValues(state, values);
+  else
+    osl::eval::ProgressEval::setValues(state, values);
+
   gpsshogi::gui::Board::paintEvent(e);
 }
 

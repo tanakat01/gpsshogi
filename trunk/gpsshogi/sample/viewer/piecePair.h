@@ -19,6 +19,7 @@ private:
 public:
   static const int OPENING = 0;
   static const int ENDING = 1;
+  static const int PROGRESS = 2;
 };
 
 #endif //_PIECE_PAIR_H
