@@ -20,6 +20,10 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 
   QPopupMenu *editMenu = new QPopupMenu(this);
 
+  QAction *addAction = new QAction("&Add", 0, this);
+  connect(addAction, SIGNAL(activated()), editor, SLOT(addMove()));
+  addAction->addTo(editMenu);
+
   QAction *deleteAction = new QAction("&Delete", 0, this);
   connect(deleteAction, SIGNAL(activated()), editor, SLOT(deleteMove()));
   deleteAction->addTo(editMenu);

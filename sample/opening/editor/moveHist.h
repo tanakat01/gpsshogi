@@ -5,6 +5,17 @@
 #include "osl/move.h"
 #include "osl/state/simpleState.h"
 
+class MoveHistItem : public QListBoxText
+{
+public:
+  MoveHistItem(osl::Move m);
+  osl::Move getMove() const {
+    return move;
+  }
+private:
+  osl::Move move;
+};
+
 class MoveHist : public QListBox
 {
 Q_OBJECT

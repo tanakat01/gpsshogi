@@ -2,17 +2,6 @@
 #include "moveHist.h"
 #include "util.h"
 
-class MoveHistItem : public QListBoxText
-{
-public:
-  MoveHistItem(osl::Move m);
-  osl::Move getMove() const {
-    return move;
-  }
-private:
-  osl::Move move;
-};
-
 MoveHistItem::MoveHistItem(osl::Move m)
   : QListBoxText(Util::moveToString(m)), move(m)
 {
