@@ -15,6 +15,7 @@ namespace gpsshogi
 class MoveList;
 class AnalysisViewer;
 class CheckmateViewer;
+class NtesukiViewer;
 class KifuViewer;
 
 class Viewer : public QTabWidget
@@ -35,10 +36,12 @@ public slots:
   void toInitialState();
   void analyze();
   void checkmateSearch();
+  void ntesukiSearch();
   void toggleOrientation();
 private:
   AnalysisViewer *analysisViewer;
   CheckmateViewer *checkmateViewer;
+  NtesukiViewer *ntesukiViewer;
   KifuViewer *kifuViewer;
 };
 #endif // _VIEWER_H

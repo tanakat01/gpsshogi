@@ -61,6 +61,10 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(checkmateAction, SIGNAL(activated()), viewer, SLOT(checkmateSearch()));
   checkmateAction->addTo(analysisMenu);
 
+  QAction *ntesukiAction = new QAction("&Ntesuki Search", 0, this);
+  connect(ntesukiAction, SIGNAL(activated()), viewer, SLOT(ntesukiSearch()));
+  ntesukiAction->addTo(analysisMenu);
+
   QPopupMenu *viewMenu = new QPopupMenu(this);
 
   QAction *toggleOrderAction = new QAction("&Flip View", 0, this);

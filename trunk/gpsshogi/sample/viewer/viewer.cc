@@ -2,6 +2,7 @@
 #include "tabchild.h"
 #include "analysisViewer.h"
 #include "checkmateViewer.h"
+#include "ntesukiViewer.h"
 #include "kifuViewer.h"
 
 #include "osl/apply_move/applyMove.h"
@@ -26,6 +27,8 @@ Viewer::Viewer(QWidget *parent, const char *name)
   addTab(analysisViewer, "Analyze position");
   checkmateViewer = new CheckmateViewer(this);
   addTab(checkmateViewer, "Check Search");
+  ntesukiViewer = new NtesukiViewer(this);
+  addTab(ntesukiViewer, "Ntesuki Search");
 #if 0
   connect(list, SIGNAL(selected(osl::state::SimpleState)),
 	  this, SLOT(setState(osl::state::SimpleState)));
@@ -104,6 +107,13 @@ void Viewer::checkmateSearch()
   bool success = checkmateViewer->analyze(kifuViewer->getState());
   if (success)
     showPage(checkmateViewer);
+}
+
+void Viewer::ntesukiSearch()
+{
+  bool success = ntesukiViewer->analyze(kifuViewer->getState());
+  if (success)
+    showPage(ntesukiViewer);
 }
 
 void Viewer::toggleOrientation()
