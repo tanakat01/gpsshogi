@@ -160,8 +160,7 @@ bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate,
 
       QString nodeCount;
       nodeCount.sprintf("\n%s %ld", "ノード数",
-			searcher->searcher(osl::BLACK).getTotalNodeCount()
-			+ searcher->searcher(osl::WHITE).getTotalNodeCount());
+			searcher->totalNodeCount());
       message.append(nodeCount);
       QMessageBox::information(this, "Checkmate State", message);
     }
