@@ -1,4 +1,5 @@
 #!/usr/bin/perl -w -I../../bin
+# "config" を作ったディレクトリで実行
 use strict;
 use network::CsaClient;
 use network::GpsShogi;
