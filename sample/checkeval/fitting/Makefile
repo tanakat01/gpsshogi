@@ -8,12 +8,10 @@ LEARN_PDP = ../pdp40k-20.txt
 
 VALIDATION_POSITIONS = $(POSITIONS:.txt=)-v.txt
 VALIDATION_INSTANCES = $(INSTANCES:.txt=)-v.txt
-#VALIDATION_PDP = ../pdp2056-200k.txt
 
 KIF_FILE = ../../../data/kisen/01.kif
 
 positions: $(LEARN_POSITIONS) # $(VALIDATION_POSITIONS)
-#instances: $(LEARN_INSTANCES) # $(VALIDATION_INSTANCES)
 
 $(POSITIONS): $(LEARN_PDP)
 	../tools/extract.pl $(LEARN_PDP) > $@
