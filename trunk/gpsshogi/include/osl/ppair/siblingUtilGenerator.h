@@ -9,19 +9,21 @@
 #include <vector>
 namespace osl
 {
+  namespace stat
+  {
+    class ActivityCount;
+  }
   namespace ppair
   {
-    class Activity;
-    
     /**
      * 少し昔の直後の取り返ししか考えないバージョン
      */
     class SiblingUtilGenerator : public InstanceGenerator
     {
-      const Activity& activities;
+      const stat::ActivityCount& activities;
       SiblingPolicy policy;
     public:
-      SiblingUtilGenerator(const Activity& a, SiblingPolicy p);
+      SiblingUtilGenerator(const stat::ActivityCount& a, SiblingPolicy p);
       ~SiblingUtilGenerator();
       void generate(size_t matchID,
 		    NumEffectState& initial, size_t positionID, 

@@ -34,24 +34,24 @@ namespace osl
       void show(std::ostream&) const;
       static size_t maxIndex()
       {
-	return PTYPEO_SIZE * POSITION_SIZE;
+	return PTYPEO_SIZE * Position::SIZE;
       }
       static size_t index(PtypeO ptypeo, Position pos)
       {
-	const size_t result = pos*PTYPEO_SIZE + ptypeo - PTYPEO_MIN;
+	const size_t result = pos.uintValue()*PTYPEO_SIZE + ptypeo - PTYPEO_MIN;
 	assert(result < maxIndex());
 	return result;
       }
       static void diff(Move m, Instance& e)
       {
-	e.add(index(getOldPtypeO(m), getFrom(m)), false);
-	e.add(index(getPtypeO(m), getTo(m)), true);
-	if (const Ptype captured = getCapturePtype(m))
+	e.add(index(m.oldPtypeO(), m.from()), false);
+	e.add(index(m.ptypeO(), m.to()), true);
+	if (const Ptype captured = m.capturePtype())
 	{
-	  const Player opponent = alt(getPlayer(m));
+	  const Player opponent = alt(m.player());
 	  const PtypeO capturedo = newPtypeO(opponent, captured);
-	  e.add(index(capturedo, getTo(m)), false);
-	  e.add(index(::osl::captured(capturedo), OFFBOARD), true);
+	  e.add(index(capturedo, m.to()), false);
+	  e.add(index(::osl::captured(capturedo), Position::STAND()), true);
 	}
       }
     };

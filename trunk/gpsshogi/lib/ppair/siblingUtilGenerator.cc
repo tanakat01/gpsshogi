@@ -4,7 +4,7 @@
 #include "osl/ppair/siblingUtil.h"
 
 osl::ppair::SiblingUtilGenerator::
-SiblingUtilGenerator(const Activity& a, SiblingPolicy p)
+SiblingUtilGenerator(const stat::ActivityCount& a, SiblingPolicy p)
     : activities(a), policy(p)
 {
 }

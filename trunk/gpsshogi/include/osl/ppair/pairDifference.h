@@ -7,10 +7,13 @@
 namespace osl
 {
   class PawnMaskState;
+  namespace stat
+  {
+    class ActivityCount;
+  }
   namespace ppair
   {
     class IndexList;
-    class Activity;
     class DiscriminationInstance;
     struct PairDifference
     {
@@ -26,12 +29,13 @@ namespace osl
       */
       static void computeDifference(const NumEffectState& state, 
 				    int progress, Move m,
-				    bool supported, const Activity&,
+				    bool supported, const stat::ActivityCount&,
 				    DiscriminationInstance& out);
       /** 
        * index が閾値以上なら out に加える
        */
-      static void addIf(size_t index, int progress, const Activity&, 
+      static void addIf(size_t index, int progress, 
+			const stat::ActivityCount&, 
 			DiscriminationInstance& out);
 
 

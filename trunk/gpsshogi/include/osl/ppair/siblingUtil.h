@@ -10,10 +10,13 @@ namespace osl
 {
   class MoveVector;
   class PawnMaskState;
+  namespace stat
+  {
+    class ActivityCount;
+  }
   namespace ppair
   {
     struct DiscriminationInstanceArray;
-    struct Activity;
     struct SiblingUtil
     {
       static void generateSiblings(const NumEffectState& state, 
@@ -25,7 +28,7 @@ namespace osl
        */
       static void generateInstances(NumEffectState& initial,
 				    const osl::vector<Move>& moves,
-				    const Activity& activities,
+				    const stat::ActivityCount& activities,
 				    SiblingPolicy policy,
 				    DiscriminationInstanceArray& out);
     };
