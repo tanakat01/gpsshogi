@@ -29,23 +29,24 @@ using record::ICsaRecordStream;
 
 /**
  * @file
- * 棋譜を再生しながら，局面に対して詰将棋を呼ぶ.
- *     1        2    3 4 5 6    7 8 9 10  11 12 13 14
+ * 棋譜を再生しながら，局面に対してNノード限定で詰将棋を呼ぶ.
+ *     1        2    3 4        5 6       7 8 
  * 行: 棋譜番号 手数 [王手回避] [即詰]    [詰めろ]
- * 詰将棋のプロパティ: 種類 木の大きさ proof disproof
- * 種類: 0 詰, 1 不詰, 2 不明, 3 不適
- * 不適は，王手でない時の王手回避や，自分に王手がかかっている時の詰めろ
+ * 詰将棋のプロパティ: proof disproof
+ * 詰(不詰)の時の proof, disproof は 1,N (N,1)
+ * 不適の場合は，(-1,-1)
+ * (王手でない時の王手回避や，自分に王手がかかっている時の詰めろ)
  */
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-o out] [-l nodelimit] [-k kisenFileName] "
+  cerr << "Usage: " << prog << " [-o out] [-l nodelimit] [-k kisen_file_name] "
        << "[-F skip-first-n-records] csa-filenames "
        << endl;
   exit(1);
 }
 
-size_t limit = 400000;
+size_t limit = 20;
 std::ostream *output = 0;
 void search(size_t id, const char *filename);
 void search(size_t id, const osl::vector<osl::Move>& moves);
@@ -56,10 +57,10 @@ int main(int argc, char **argv)
   bool error_flag = false;
 
   bool verbose = true;
-  const char *kisenFilename = 0;
-  size_t numRecords = 10;
-  const char *outputFilename = 0;
-  size_t skipFirst = 0;
+  const char *kisen_filename = 0;
+  size_t num_records = 10;
+  const char *output_filename = 0;
+  size_t skip_head = 0;
 
   extern char *optarg;
   extern int optind;
@@ -68,17 +69,17 @@ int main(int argc, char **argv)
   {
     switch(c)
     {
-    case 'F':	skipFirst = atoi(optarg);
+    case 'F':	skip_head = atoi(optarg);
       break;
-    case 'N':	numRecords = atoi(optarg);
+    case 'N':	num_records = atoi(optarg);
       break;
-    case 'k':	kisenFilename = optarg;
+    case 'k':	kisen_filename = optarg;
       break;
     case 'l':	limit = atoi(optarg);
       assert(limit);
       break;
-    case 'o':	outputFilename = optarg;
-      assert(outputFilename);
+    case 'o':	output_filename = optarg;
+      assert(output_filename);
       break;
     default:	error_flag = true;
     }
@@ -86,13 +87,13 @@ int main(int argc, char **argv)
   argc -= optind;
   argv += optind;
 
-  if (error_flag || ((! kisenFilename) && (argc < 1)))
+  if (error_flag || ((! kisen_filename) && (argc < 1)))
     usage(program_name);
 
   boost::scoped_ptr<std::ostream> os;
-  if (outputFilename)
+  if (output_filename)
   {
-    os.reset(new std::ofstream(outputFilename));
+    os.reset(new std::ofstream(output_filename));
     output = &*os;
   }
   else
@@ -103,20 +104,20 @@ int main(int argc, char **argv)
   try
   {
     nice(20);
-    if (kisenFilename)
+    if (kisen_filename)
     {
-      KisenFile kisenFile(kisenFilename);
-      if (numRecords == 0)
-	numRecords = kisenFile.size();
-      for (size_t i=skipFirst; i<numRecords+skipFirst; i++)
+      KisenFile kisen_file(kisen_filename);
+      if (num_records == 0)
+	num_records = kisen_file.size();
+      for (size_t i=skip_head; i<num_records+skip_head; i++)
       {
 	if (i % 1000 == 0)
 	  std::cerr << "\nprocessing " << i << "-" << i+1000 << " th record\n";
-	const osl::vector<Move> moves=kisenFile.getMoves(i);
+	const osl::vector<Move> moves=kisen_file.getMoves(i);
 	search(i, moves);
       }
     }
-    for (int i=skipFirst; i<argc; ++i)
+    for (int i=skip_head; i<argc; ++i)
     {
       if (verbose)
 	std::cerr << "\nsolving " << argv[i] << "\n";
@@ -153,7 +154,7 @@ void evalState(std::ostream& os, size_t record_id, size_t move_id,
     const bool lose = searcher.isLosingStateSlow(limit, state, path, lastMove);
     const table_t& table = searcher.getTable(alt(turn));
     const CheckHashRecord *record = table.find(state.getHash());
-    analyze_check_result(lose, record, false, path, os);
+    analyze_check_result(lose, record, path, limit, os);
   }
 
   // 相手をつめる
@@ -162,7 +163,7 @@ void evalState(std::ostream& os, size_t record_id, size_t move_id,
   const table_t& table = searcher.getTable(turn);
   const CheckHashRecord *record = table.find(state.getHash());
 
-  analyze_check_result(win, record, true, path, os);
+  analyze_check_result(win, record, path, limit, os);
 
   // 自分がつめろか?
   if (state.hasEffectBy(alt(turn), state.getKingPosition(turn)))
@@ -172,15 +173,15 @@ void evalState(std::ostream& os, size_t record_id, size_t move_id,
   else
   {
     state.changeTurn();
-    const PathEncoding tsumeroPath(state.getTurn());
+    const PathEncoding tsumero_path(state.getTurn());
   
     const bool tsumero 
-      = searcher.isWinningStateSlow(limit, state, tsumeroPath, checkMateMove);
-    const table_t& tumeroTable = searcher.getTable(alt(turn));
-    const CheckHashRecord *tsumeroRecord = tumeroTable.find(state.getHash());
-    assert(tsumeroRecord);
+      = searcher.isWinningStateSlow(limit, state, tsumero_path, checkMateMove);
+    const table_t& tsumero_table = searcher.getTable(alt(turn));
+    const CheckHashRecord *tsumero_record = tsumero_table.find(state.getHash());
+    assert(tsumero_record);
 
-    analyze_check_result(tsumero, tsumeroRecord, true, tsumeroPath, os);
+    analyze_check_result(tsumero, tsumero_record, tsumero_path, limit, os);
 
     state.changeTurn();
   }
@@ -204,7 +205,7 @@ void search(size_t id, const osl::vector<osl::Move>& moves)
 	std::cerr << "e"; // state;
 	break;
       }
-      if (i < 40)
+      if (i < 50)
 	continue;
       evalState(*output, id, i, state, moves[i-1]);
     }

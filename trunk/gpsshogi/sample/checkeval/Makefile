@@ -47,7 +47,7 @@ LDFLAGS += $(PROF)
 CXXFLAGS =  $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(INCLUDES) $(ADDITIONALFLAGS)
 
 SRCS = evalrecord.cc analyzerecord.cc extract.cc checkstat.cc learn.cc \
-	evalpositions.cc
+	evalpositions.cc analyze_cost.cc
 
 OBJS = $(SRCS:.cc=.o)
 PROGRAMS = $(SRCS:.cc=)
@@ -67,55 +67,13 @@ distclean: clean
 
 -include $(patsubst %.cc,.deps/%.cc.d,$(SRCS))
 
-### 実験
-# time ./evalrecord-r -N 40000 -l 200000 -k ../../data/kisen/01.kif -o pdp40k-r.txt
-pdp2-2k.txt:
-	time ./evalrecord -N 2 -l 2000 -k ../../data/kisen/01.kif -o $@
-pdp40k-2k.txt:
-	time ./evalrecord -N 40000 -l 2000 -k ../../data/kisen/01.kif -o $@
-pdp40k-20k.txt:
-	time ./evalrecord -N 40000 -l 20000 -k ../../data/kisen/01.kif -o $@
-pdp40k-200k.txt:
-	time ./evalrecord -N 40000 -l 200000 -k ../../data/kisen/01.kif -o $@
-pdp40k-4m.txt:
-	time ./evalrecord -N 40000 -l 4000000 -k ../../data/kisen/01.kif -o $@
-# などで，証明木と反証木の大きさを得る
-# time ./analyzerecord -N 10000 -k ../../data/kisen/01.kif -o property10k.txt
-# などで，予測材料を集める
+KIF_FILE = ../../data/kisen/01.kif
 
-## テスト用データ
-#test/tsumero:
-#	-mkdir -p $@
-#	./extract.pl -t -o "$@/" -N 2000 -F 100000 < pdp-100000-r.txt
-## (pure) data/pdp0-2146.txt
-#test/disproof:
-#	-mkdir -p $@
-#	./extract.pl -d -o "$@/" -N 500 -F 100000 <  pdp-100000-r.txt
-## (pure) data/pdp0-2146.txt
-##test/disproof.plain
-## cd test/disproof
-## $(OSL_HOME)/sample/checkstat-r -P -D -v -l 4000000 -F FILES -T ../disproof.plain
-#test/tsumero.plain.eps: test/tsumero.plain
-#	echo "set term postscript eps 22; set out '$@'; \
-#	set logscale xy; set xlabel 'size of proof trees'; \
-#	set ylabel 'number of nodes searched'; \
-#	plot '$<' every 8 t 'proof trees size v.s. #nodes' \
-#	" | gnuplot 
-#test/disproof.plain.eps: test/disproof.plain
-#	echo "set term postscript eps 22; set out '$@'; \
-#	set logscale xy; set xlabel 'size of disproof trees'; \
-#	set ylabel 'number of nodes searched'; \
-#	plot '$<' every 8 t 'disproof trees size v.s. #nodes' \
-#	" | gnuplot 
-#test/p500-null-null.eps: test/p500-null-null.txt
-#	echo "set term postscript eps 22; set out '$@'; \
-#	set logscale xy; set xlabel 'size of proof trees'; \
-#	set ylabel 'number of nodes searched'; \
-#	plot '$<' every 8 t 'proof trees size v.s. #nodes' \
-#	" | gnuplot 
-#test/d500-null.eps: test/d500-null.txt
-#	echo "set term postscript eps 22; set out '$@'; \
-#	set logscale xy; set xlabel 'size of disproof trees'; \
-#	set ylabel 'number of nodes searched'; \
-#	plot '$<' every 8 t 'disproof trees size v.s. #nodes' \
-#	" | gnuplot 
+### 実験
+# (1) 教師例 (proof, disproof)を集める
+pdp2-20.txt:
+	time ./evalrecord -N 2 -l 20 -k $(KIF_FILE) -o $@
+pdp40k-20.txt:
+	time ./evalrecord -N 40000 -l 20 -k $(KIF_FILE) -o $@
+# (2) 以下fitting で．
+

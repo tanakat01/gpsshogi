@@ -292,20 +292,20 @@ void process_position(KisenFile& kisen_file, int record_id, int move_id)
   {
     Move checkMateMove;
     const Player tsumero_turn = state.getTurn();
-    const PathEncoding tsumeroPath(tsumero_turn);
+    const PathEncoding tsumero_path(tsumero_turn);
     bool tsumero;
     if (null_mode) 
-      tsumero = null_searcher.isWinningStateSlow(limit, state, tsumeroPath, checkMateMove);
+      tsumero = null_searcher.isWinningStateSlow(limit, state, tsumero_path, checkMateMove);
     else
-      tsumero = searcher.isWinningStateSlow(limit, state, tsumeroPath, checkMateMove);
+      tsumero = searcher.isWinningStateSlow(limit, state, tsumero_path, checkMateMove);
     const table_t& tsumero_table 
       = (null_mode 
 	 ? null_searcher.getTable(tsumero_turn)
 	 : searcher.getTable(tsumero_turn));
-    const CheckHashRecord *tsumeroRecord = tsumero_table.find(state.getHash());
-    assert(tsumeroRecord);
+    const CheckHashRecord *tsumero_record = tsumero_table.find(state.getHash());
+    assert(tsumero_record);
 
-    analyze_check_result(tsumero, tsumeroRecord, true, tsumeroPath, *output);
+    analyze_check_result(tsumero, tsumero_record, tsumero_path, limit, *output);
     *output << "\t" << tsumero_table.size();
   }
   *output << "\n" << std::flush;

@@ -4,21 +4,23 @@ INSTANCES = instances.txt
 LEARN_POSITIONS = $(POSITIONS:.txt=)-l.txt
 LEARN_INSTANCES = $(INSTANCES:.txt=)-l.txt
 
-LEARN_PDP = ../pdp2057-40k-200k.txt
+LEARN_PDP = ../pdp40k-20.txt
 
 VALIDATION_POSITIONS = $(POSITIONS:.txt=)-v.txt
 VALIDATION_INSTANCES = $(INSTANCES:.txt=)-v.txt
 #VALIDATION_PDP = ../pdp2056-200k.txt
 
+KIF_FILE = ../../../data/kisen/01.kif
+
 positions: $(LEARN_POSITIONS) # $(VALIDATION_POSITIONS)
 #instances: $(LEARN_INSTANCES) # $(VALIDATION_INSTANCES)
 
-$(POSITIONS):
+$(POSITIONS): $(LEARN_PDP)
 	../tools/extract.pl $(LEARN_PDP) > $@
 $(LEARN_POSITIONS): $(POSITIONS) $(INSTANCES)
 	../tools/shuffle.pl $(POSITIONS:.txt=) $(INSTANCES:.txt=)
 $(INSTANCES): $(POSITIONS)
-	../analyzerecord -k ../../../data/kisen/01.kif < $< > $@
+	../analyzerecord -k $(KIF_FILE) < $< > $@
 
 proof-weights.txt: $(LEARN_POSITIONS)
 	../learn -M p -w $@
