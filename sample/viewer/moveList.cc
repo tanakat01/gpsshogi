@@ -6,17 +6,19 @@
 MoveList::MoveList(QWidget *parent, const char *name, WFlags flags)
   : QListBox(parent, name, flags), state(osl::state::SimpleState(osl::HIRATE))
 {
-  connect(this, SIGNAL(selected(int)), SLOT(update(int)));
 }
 
-void MoveList::update(int index)
+size_t MoveList::numMoves() const
 {
-  osl::state::SimpleState newState(state);
-  for (int i = 0; i <= index; i++)
-  {
-    osl::ApplyMoveOfTurn::doMove(newState, moves[i]);
-  }
-  emit selected(newState);
+  return moves.size();
+}
+
+osl::Move MoveList::getMove(unsigned int n) const
+{
+  if (n < moves.size())
+    return moves[n];
+  else
+    return osl::Move::PASS();
 }
 
 void MoveList::setState(const osl::state::SimpleState& initialState,
