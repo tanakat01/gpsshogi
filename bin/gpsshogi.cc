@@ -9,7 +9,7 @@
 #include "osl/game_playing/recordTracer.h"
 #include "osl/record/opening/openingBook.h"
 #include "osl/eval/ppair/piecePairRawEval.h"
-#include "osl/eval/compositEval.h"
+#include "osl/eval/progressEval.h"
 
 #include <boost/shared_ptr.hpp>
 #include <memory>
@@ -25,7 +25,7 @@ using namespace osl::game_playing;
 
 void usage(const char *program_name)
 {
-  std::cerr << "usage: " << program_name << " -avcsO [-e eval(pair,composit)] [-o outputfile] [-l limit (search depth)] [-n node limit] [-t table entry size] [-T timeleft] [-f initial-csafile] [-k kisen-record]"
+  std::cerr << "usage: " << program_name << " -avcsO [-e eval(pair,progress)] [-o outputfile] [-l limit (search depth)] [-n node limit] [-t table entry size] [-T timeleft] [-f initial-csafile] [-k kisen-record]"
 	    << "-a use alpha beta instead of mtdf\n"
 	    << "-b black-name\n"
 	    << "-w white-name\n"
@@ -71,8 +71,8 @@ SearchPlayer *makePlayer(const char *eval_type, bool use_alpha_beta)
       std::cerr << "unsupported eval type " << eval_type << "\n";
     return new PairAlphaBetaPlayer();
   }
-  if (std::string("composit") == eval_type)
-    return new CompositMtdfPlayer();
+  if (std::string("progress") == eval_type)
+    return new ProgressMtdfPlayer();
   if (std::string("pair") != eval_type)
     std::cerr << "unsupported eval type " << eval_type << "\n";
   return new PairMtdfPlayer();
@@ -157,7 +157,7 @@ void play(int argc,char **argv)
   argc -= optind;
   argv += optind;
 
-  if (! eval::CompositEval::setUp(pair_table_filename))
+  if (! eval::ProgressEval::setUp(pair_table_filename))
     throw std::runtime_error("evaluation function setup failure");
   // 現在は PiecePairPieceEval と EndgameEval がついでに初期化される
 

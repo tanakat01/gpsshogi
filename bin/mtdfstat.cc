@@ -19,7 +19,7 @@
 #include "osl/state/hashEffectState.h"
 #include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/pieceEval.h"
-#include "osl/eval/compositEval.h"
+#include "osl/eval/progressEval.h"
 #include "osl/moveLogProb.h"
 #include "osl/sennichite.h"
 #include "htmlPerformanceLog.h"
@@ -37,7 +37,7 @@ using namespace osl::game_playing;
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-a num-analyze-moves=3] [-C] [-c] [-e pair=default,piece,composit] [-f #moves] [-l search-limit=2000] [-L hash-limit=-6] [-t table-size=500 (*10000)] "
+  cerr << "Usage: " << prog << " [-a num-analyze-moves=3] [-C] [-c] [-e pair=default,piece,progress] [-f #moves] [-l search-limit=2000] [-L hash-limit=-6] [-t table-size=500 (*10000)] "
        << "[-o log-file=mtdfstat.log] [-d log-margin=0] "
        << "[-i iterative-deeepening-initial-limit=600] [-s iterative-deeepening-step=200] "
        << "[-p pair_table_filename=../data/sibling.pair] "
@@ -134,9 +134,9 @@ int main(int argc, char **argv)
   {
     load_success = eval::PiecePairPieceEval::setUp(pair_table_filename);
   }
-  else if (eval_type == std::string("composit"))
+  else if (eval_type == std::string("progress"))
   {
-    load_success = eval::CompositEval::setUp(pair_table_filename);
+    load_success = eval::ProgressEval::setUp(pair_table_filename);
   }
   if (! load_success)
   {
@@ -392,13 +392,13 @@ SearchPlayer *make_player(bool use_rp, const char *eval_type)
       return new PairMtdfPlayer();
 #endif
     }
-    else if (eval_type == std::string("composit"))
+    else if (eval_type == std::string("progress"))
     {
 #ifndef NDEBUG
-      // return new CompositMtdfDebug();
-      return new CompositMtdfPlayer();
+      // return new ProgressMtdfDebug();
+      return new ProgressMtdfPlayer();
 #else
-      return new CompositMtdfPlayer();
+      return new ProgressMtdfPlayer();
 #endif
     }
     else if (eval_type == std::string("piece"))
