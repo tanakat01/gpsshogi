@@ -1,6 +1,6 @@
 // showDifferences
 
-#include "osl/kisen.h"
+#include "osl/record/kisen.h"
 #include "osl/ppair/indexList.h"
 #include "osl/ppair/pairDifference.h"
 #include "osl/ppair/activity.h"

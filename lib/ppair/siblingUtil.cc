@@ -54,7 +54,7 @@ void osl::ppair::
 SiblingUtil::generateInstances(NumEffectState& state,
 			       const std::vector<Move>& moves,
 			       const Activity& activities,
-			       SiblingWeight policy,
+			       SiblingPolicy policy,
 			       DiscriminationInstanceArray& out)
 {
   // FIXME: 0番目が PiecePairEvalTable で使われないことに依存

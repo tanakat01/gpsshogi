@@ -61,16 +61,17 @@ namespace osl
       }
       return moves[matchID];
     }
+    /** getMoves が返す第一手目が実際の棋譜の何手目かを調べる */
+    size_t getPositionID(size_t matchID) const
+    {
+      assert(matchID < moves.size());
+      return preMoves[matchID].size();
+    }
     void getAllMoves(KisenFile& kisenFile, size_t maxGames,
 		     int progressMin, int progressMax)
     {
       for (size_t i=0;i<maxGames;i++)
       {
-	if(i==172518) 
-	{
-	  registerMatch(std::vector<Move>(), progressMin, progressMax);
-	  continue;
-	}
 	if (i % 10000 == 0)
 	  std::cerr << "\ncaching " << i << "-" << i+10000 << " th record\n";
 	if ((i % 1000) == 0) 

@@ -33,7 +33,7 @@ distclean: clean
 	rm -f *~
 
 learn: learn.o
-	$(GXX) -pthread $(CXXFLAGS) $(LDFLAGS) -o $@ $< $(LOADLIBES) -lboost_thread
+	$(GXX) -pthread $(CXXFLAGS) $(LDFLAGS) -o $@ $< $(LOADLIBES) -losl -lboost_thread
 
 count200000-20.txt:
 	time ./count -m 20 -N 200000 -o $@
@@ -44,8 +44,10 @@ count200000-20.txt:
 # weights80000W-20.txt:
 # 	time ./learn -W -m 20 -N 80000 -a count200000-20.txt -o $@
 
-weights200000I-20.txt:
-	time ./learn -I -m 20 -N 200000 -a count200000-20.txt -o $@
+weights200000Iq-20.txt:
+	time ./learn -q annotate.dat -I -m 20 -N 200000 -a count200000-20.txt -o $@
+weights200000IHq-20.txt:
+	time ./learn -q annotate.dat -H -I -m 20 -N 200000 -a count200000-20.txt -o $@
 
 weights%.dat: weights%.txt
 	./quantize -w $< -o $@
