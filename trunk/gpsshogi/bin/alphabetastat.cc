@@ -1,6 +1,8 @@
 #include "osl/search/alphaBeta.h"
 #include "osl/search/alphaBeta.tcc"
 #include "osl/search/nullWindowSearch.tcc"
+#include "osl/search/quiescenceSearch.tcc"
+#include "osl/search/quiescenceWindow.tcc"
 #include "osl/search/searchRecorder.h"
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
@@ -12,6 +14,7 @@
 #include "osl/record/csaRecord.h"
 #include "osl/state/hashEffectState.h"
 #include "osl/eval/ppair/piecePairRawEval.h"
+#include "osl/eval/ppair/piecePairPieceEval.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/eval/progressEval.h"
 #include "osl/moveLogProb.h"
@@ -283,6 +286,44 @@ void processFile(const char *filename)
   }
 }
 
+#if 0
+/* ------------------------------------------------------------------------- */
+    /**
+     * PiecePairEval を使うもの
+     */
+    class PairAlphaBetaPlayer : public SearchPlayer
+    {
+    public:
+      PairAlphaBetaPlayer();
+      ~PairAlphaBetaPlayer();
+      const Move searchWithSecondsForThisMove(const GameState&, int seconds);
+    };
+
+osl::game_playing::
+PairAlphaBetaPlayer::PairAlphaBetaPlayer()
+{
+}
+
+osl::game_playing::
+PairAlphaBetaPlayer::~PairAlphaBetaPlayer()
+{
+}
+
+
+const osl::Move osl::game_playing::
+PairAlphaBetaPlayer::searchWithSecondsForThisMove(const GameState& gs, int seconds)
+{
+  typedef AlphaBeta<eval::PiecePairPieceEval,StandardMoveGenerator,
+    SimpleHashTable,CountRecorder,RealizationProbability> searcher_t;
+
+  setUpTable(gs, 0);
+
+  DualCheckmateSearcher<> checker(total_checkmate_limit);
+  searcher_t searcher(gs.state(), checker, 
+		      table_ptr.get(), *recorder_ptr);
+  return SearchPlayer::searchWithSecondsForThisMove(gs, searcher, seconds);
+}
+#endif
 
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:

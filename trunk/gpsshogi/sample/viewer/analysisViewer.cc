@@ -35,11 +35,9 @@ using gpsshogi::gui::Util;
 
 const QString AnalysisViewer::EACH_PROGRESS_MTDF = QString("Each Progress MTDF");
 const QString AnalysisViewer::PROGRESS_MTDF = QString("Progress MTDF");
-const QString AnalysisViewer::PAIR_MTDF = QString("Pair MTDF");
 const QString AnalysisViewer::PLAIN_MTDF = QString("Piece Only MTDF");
 const QString AnalysisViewer::EACH_PROGRESS_ALPHA_BETA = QString("Each Progress Alpha Beta");
 const QString AnalysisViewer::PROGRESS_ALPHA_BETA = QString("Progress Alpha Beta");
-const QString AnalysisViewer::PAIR_ALPHA_BETA = QString("Pair Alpha Beta");
 const QString AnalysisViewer::PLAIN_ALPHA_BETA = QString("Piece Only Alpha Beta");
 
 
@@ -460,11 +458,9 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
 {
   QStrList strList;
   strList.insert(0, PLAIN_ALPHA_BETA);
-  strList.insert(0, PAIR_ALPHA_BETA);
   strList.insert(0, PROGRESS_ALPHA_BETA);
   strList.insert(0, EACH_PROGRESS_ALPHA_BETA);
   strList.insert(0, PLAIN_MTDF);
-  strList.insert(0, PAIR_MTDF);
   strList.insert(0, PROGRESS_MTDF);
   strList.insert(0, EACH_PROGRESS_MTDF);
 
@@ -510,10 +506,6 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   {
     player.reset(new osl::game_playing::ProgressMtdfPlayer);
   }
-  else if (algorithm == PAIR_MTDF)
-  {
-    player.reset(new osl::game_playing::PairMtdfPlayer);
-  }
   else if (algorithm == PLAIN_MTDF)
   {
     player.reset(new osl::game_playing::PlainMtdfPlayer);
@@ -525,10 +517,6 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   else if (algorithm == PROGRESS_ALPHA_BETA)
   {
     player.reset(new osl::game_playing::ProgressAlphaBetaPlayer);
-  }
-  else if (algorithm == PAIR_ALPHA_BETA)
-  {
-    player.reset(new osl::game_playing::PairAlphaBetaPlayer);
   }
   else if (algorithm == PLAIN_ALPHA_BETA)
   {
@@ -547,6 +535,9 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   player->setTableLimit(tableSizeLimit,
 			tableRecordLimit);
   const int time = searchTime;
+#ifdef __FreeBSD__
+  player->searchWithSecondsForThisMove(gameState, time);
+#else
   SearchThread thread(*player, gameState, time);
   thread.start();
   QProgressDialog progress("Searching...", "Abort Search", time,
@@ -572,7 +563,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
 
   thread.wait();
   progress.setProgress(time);
-
+#endif
   const osl::search::SimpleHashTable& table = *player->table();
   const osl::HashKey& key = gameState.state().getHash();
   record = table.find(key);
