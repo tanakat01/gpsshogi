@@ -16,11 +16,13 @@
 #  include "osl/compositEvalHashEffectState.h"
 #  include "osl/eval.tcc"
 #  include "osl/pieceEval.tcc"
+#  include "osl/piecePairEval.tcc"
 #  include "osl/captureCheckMoveGen.tcc"
 #endif
 
 #include <iostream>
 #include <iomanip>
+#include <boost/static_assert.hpp>
 
 using namespace osl;
 
@@ -98,7 +100,10 @@ int main(int argc,char **argv){
   OpeningBook book(JOSEKIFILE);
 
 #ifdef USE_COMPOSIT_EVAL
-  piecePairEvalTable.loadFromTextFile(pairTableFilename, 15);
+  /** Same Owner Adjustment must be a even number */
+  const int sameOwnerAdjustment = 8;
+  BOOST_STATIC_ASSERT( ( sameOwnerAdjustment & 0x1 ) == 0 );
+  piecePairEvalTable.loadFromTextFile(pairTableFilename, sameOwnerAdjustment);
 #endif
   
   int stateIndex=0;
