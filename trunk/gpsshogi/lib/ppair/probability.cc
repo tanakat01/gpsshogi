@@ -1,11 +1,12 @@
 /* probability.cc
  */
 #include "osl/ppair/probability.h"
-#include "osl/piecePairEval.h"
+#include "osl/eval/piecePairEval.h"
 #include <iostream>
 
 namespace osl
 {
+  using namespace eval;
   namespace ppair
   {
     const unsigned int Probability::stabilizer;

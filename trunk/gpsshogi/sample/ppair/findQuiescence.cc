@@ -4,9 +4,9 @@
 #include "osl/search/simpleHashTable.h"
 #include "osl/record/kisen.h"
 #include "osl/stat/histogram.h"
-#include "osl/hashEffectState.h"
-#include "osl/pieceEval.h"
-#include "osl/progress.h"
+#include "osl/state/hashEffectState.h"
+#include "osl/eval/pieceEval.h"
+#include "osl/progress/ptypeProgress.h"
 #include <iostream>
 #include <iomanip>
 #include <cstddef>
@@ -37,7 +37,7 @@ void processRecord(const osl::vector<Move>& moves)
   SimpleHashTable table;
   qsearcher_t qs(state,table);
   PieceEval ev(state);
-  Progress progress(state);
+  PtypeProgress progress(state);
   int prevVal = 0;
   for (size_t i=0; i<moves.size(); ++i)
   {
@@ -51,7 +51,7 @@ void processRecord(const osl::vector<Move>& moves)
       break;
     }
 
-    const int curVal = ev.getVal();
+    const int curVal = ev.value();
 
     ApplyMoveOfTurn::doMove(ev, state, moves[i]);
     ApplyMoveOfTurn::doMove(progress, state, moves[i]);
@@ -70,10 +70,10 @@ void processRecord(const osl::vector<Move>& moves)
     if (diff == 0)
     {
       moves0.add(i);
-      progress0.add(progress.getVal());
+      progress0.add(progress.progress());
     }
     movesTotal.add(i);
-    progressTotal.add(progress.getVal());
+    progressTotal.add(progress.progress());
 
     prevVal = newVal;
   }

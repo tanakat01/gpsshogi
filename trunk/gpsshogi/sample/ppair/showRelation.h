@@ -3,7 +3,7 @@
 #ifndef _SHOWRELATION_H
 #define _SHOWRELATION_H
 
-#include "osl/kanjiPrint.h"
+#include "osl/record/kanjiPrint.h"
 #include "osl/ptype.h"
 #include "osl/position.h"
 #include <iostream>
@@ -17,7 +17,7 @@ namespace osl
 
     std::cout << ((player == BLACK) ? "ве" : "вд")
 	      << pos.x() << pos.y()
-	      << KanjiPrint::kanji(newPtypeO(BLACK, ptype));
+	      << record::KanjiPrint::kanji(newPtypeO(BLACK, ptype));
   }
 }
 

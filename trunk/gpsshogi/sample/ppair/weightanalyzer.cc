@@ -4,7 +4,7 @@
 // pair のweight を解析する
 // pairanalyzer と枠組みは似ているが中身が違う
 
-#include "osl/piecePairEval.h"
+#include "osl/eval/piecePairEval.h"
 #include <boost/scoped_array.hpp>
 #include <iostream>
 #include <iomanip>
@@ -13,6 +13,7 @@
 #include <unistd.h>
 
 using namespace osl;
+using namespace osl::eval;
 
 void usage(const char *prog)
 {

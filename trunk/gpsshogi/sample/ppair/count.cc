@@ -11,11 +11,11 @@
 #include "osl/ppair/pairDifference.h"
 #include "osl/stat/activityCount.h"
 #include "osl/record/kisen.h"
-#include "osl/numEffectState.h"
-#include "osl/effectUtil.h"
-#include "osl/piecePairEval.h"
-#include "osl/progress.h"
-#include "osl/applyMove.h"
+#include "osl/state/numEffectState.h"
+#include "osl/effect_util/effectUtil.h"
+#include "osl/eval/piecePairEval.h"
+#include "osl/progress/ptypeProgress.h"
+#include "osl/apply_move/applyMove.h"
 #include <iostream>
 #include <cstdlib>
 #include <cstdio>
@@ -33,6 +33,7 @@ void usage(const char *prog)
 }
 
 using namespace osl;
+using namespace osl::eval;
 using namespace osl::ppair;
 
 int progressMin = 0;
@@ -121,7 +122,7 @@ void processRecord(state_t& state, const osl::vector<Move>& moves,
   for(size_t j=0;j<moves.size();j++)
   {
     const Player turn = state.getTurn();
-    const int progress = Progress::getProgress(state);
+    const int progress = PtypeProgress::getProgress(state);
 
     // 自分の手番で相手の王が利きがある => 直前の手が非合法手
     if (EffectUtil::isKingInCheck(alt(turn), state)

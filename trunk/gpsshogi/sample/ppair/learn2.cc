@@ -8,8 +8,8 @@
 #include "osl/stat/diagonalPreconditioner.h"
 #include "osl/stat/iterativeLinearSolver.h"
 #include "osl/stat/twoDimensionalStatistics.h"
-#include "osl/piecePairEval.h"
-#include "osl/pieceEval.h"
+#include "osl/eval/piecePairEval.h"
+#include "osl/eval/pieceEval.h"
 #include "moveCache.h"
 #include "weightRecorder.h"
 #include <valarray>
@@ -31,6 +31,7 @@ void usage(const char *prog)
 
 
 using namespace osl;
+using namespace osl::eval;
 using namespace osl::ppair;
 
 int progressMin = 0;
@@ -306,7 +307,7 @@ struct ValueInitializer
       Position pos;
       PtypeO ptypeo;
       PiecePairEvalTable::meltIndex(i1, pos, ptypeo);
-      weights[i] = Ptype_Eval_Table.getVal(ptypeo);
+      weights[i] = Ptype_Eval_Table.value(ptypeo);
     }
   }
 };

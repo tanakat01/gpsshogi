@@ -3,7 +3,7 @@
 #ifndef _PAIRDIFFERENCE_H
 #define _PAIRDIFFERENCE_H
 #include "osl/move.h"
-#include "osl/numEffectState.h"
+#include "osl/state/numEffectState.h"
 namespace osl
 {
   class PawnMaskState;

@@ -3,7 +3,7 @@
 #ifndef _DISCRIMINATIONINSTANCE_H
 #define _DISCRIMINATIONINSTANCE_H
 
-#include "osl/fixedCapacityVector.h"
+#include "osl/misc/fixedCapacityVector.h"
 #include "osl/stl/vector.h"
 namespace osl
 {

@@ -4,12 +4,12 @@
 #include "osl/search/quiescenceSearch.h"
 #include "osl/record/kisen.h"
 #include "osl/stat/twoDimensionalStatistics.h"
-#include "osl/numEffectState.h"
-#include "osl/effectUtil.h"
-#include "osl/piecePairEval.h"
-#include "osl/pieceEval.h"
-#include "osl/progress.h"
-#include "osl/applyMove.h"
+#include "osl/state/numEffectState.h"
+#include "osl/effect_util/effectUtil.h"
+#include "osl/eval/piecePairEval.h"
+#include "osl/eval/pieceEval.h"
+#include "osl/progress/ptypeProgress.h"
+#include "osl/apply_move/applyMove.h"
 #include <iostream>
 #include <cmath>
 #include <cstdlib>
@@ -29,6 +29,7 @@ void usage(const char *prog)
 }
 
 using namespace osl;
+using namespace osl::eval;
 using namespace osl::ppair;
 
 int progressMin = 0;
@@ -42,15 +43,15 @@ void processRecord(const osl::vector<Move>& moves,
 		   const CaptureAnnotations& annotations)
 {
   NumEffectState state((PawnMaskState(HIRATE)));
-  Progress progress(state);
+  PtypeProgress progress(state);
   PieceEval ev(state);
   PiecePairEval pair_ev(state);
   int captureVal = 0;
   for (size_t i=0; i<moves.size(); ++i)
   {
     const Player turn = state.getTurn();
-    const int prevPieceVal = ev.getVal();
-    const int prevPairVal = pair_ev.getRawVal();
+    const int prevPieceVal = ev.value();
+    const int prevPairVal = pair_ev.rawValue();
     ApplyMoveOfTurn::doMove(ev, state, moves[i]);
     ApplyMoveOfTurn::doMove(pair_ev, state, moves[i]);
     captureVal += annotations.getAnnotation(i);
@@ -60,18 +61,18 @@ void processRecord(const osl::vector<Move>& moves,
       std::cerr << "e"; // eState;
       break;
     }
-    if (progress.getVal() < progressMin)
+    if (progress.progress() < progressMin)
       goto next;
-    if (progress.getVal() >= progressMax)
+    if (progress.progress() >= progressMax)
       break;
     if (annotations.isTerminal(i))
       break;
     if (differentialMode)
     {
       const int ref = annotations.getAnnotation(i);
-      const int piece = ev.getVal() - prevPieceVal;
-      const int pair  = pair_ev.getRawVal() - prevPairVal;
-      std::cout << i << " " << progress.getVal() << " "
+      const int piece = ev.value() - prevPieceVal;
+      const int pair  = pair_ev.rawValue() - prevPairVal;
+      std::cout << i << " " << progress.progress() << " "
 		<< ref << " "
 		<< piece << " " << pair << "\n";
       stat_ev.addInstance(piece, ref);
@@ -79,10 +80,10 @@ void processRecord(const osl::vector<Move>& moves,
     }
     else
     {
-      std::cout << i << " " << progress.getVal() << " " << captureVal << " "
-		<< ev.getVal() << " " << pair_ev.getRawVal() << "\n";
-      stat_ev.addInstance(ev.getVal(), captureVal);
-      stat_pair.addInstance(pair_ev.getRawVal(), captureVal);
+      std::cout << i << " " << progress.progress() << " " << captureVal << " "
+		<< ev.value() << " " << pair_ev.rawValue() << "\n";
+      stat_ev.addInstance(ev.value(), captureVal);
+      stat_pair.addInstance(pair_ev.rawValue(), captureVal);
     }
   next:
     ApplyMoveOfTurn::doMove(progress, state, moves[i]);

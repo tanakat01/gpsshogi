@@ -11,7 +11,7 @@
 #include "osl/stat/diagonalPreconditioner.h"
 #include "osl/stat/iterativeLinearSolver.h"
 #include "osl/stat/twoDimensionalStatistics.h"
-#include "osl/piecePairEval.h"
+#include "osl/eval/piecePairEval.h"
 #include "jobBuffer.h"
 #include "moveCache.h"
 #include "weightRecorder.h"
@@ -36,6 +36,7 @@ void usage(const char *prog)
 
 
 using namespace osl;
+using namespace osl::eval;
 using namespace osl::ppair;
 
 typedef JobBuffer<const DiscriminationInstanceArray*,6> buffer_t;

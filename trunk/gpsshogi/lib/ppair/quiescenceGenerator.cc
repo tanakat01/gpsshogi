@@ -6,10 +6,10 @@
 #include "osl/ppair/pairDifference.h"
 #include "osl/ppair/siblingUtil.h"
 #include "osl/ppair/indexList.h"
-#include "osl/progress.h"
-#include "osl/pieceEval.h"
-#include "osl/moveVector.h"
-#include "osl/applyMove.h"
+#include "osl/progress/ptypeProgress.h"
+#include "osl/eval/pieceEval.h"
+#include "osl/container/moveVector.h"
+#include "osl/apply_move/applyMove.h"
 #include <fstream>
 #include <iostream>
 osl::ppair::QuiescenceGenerator::
@@ -45,11 +45,11 @@ generate(size_t matchID,
 
   const CaptureAnnotations& annotation = annotations[matchID];
 
-  Progress progress(state);
+  PtypeProgress progress(state);
   MoveVector siblings;
   for (size_t j=0;j<moves.size();j++)
   {
-    const int progressVal = (useProgress ? progress.getVal() : 1);
+    const int progressVal = (useProgress ? progress.progress() : 1);
     const Move nextMove = moves[j];
     siblings.clear();
     if (annotation.isTerminal(j))

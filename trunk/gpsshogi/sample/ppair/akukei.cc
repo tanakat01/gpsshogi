@@ -3,12 +3,12 @@
  * 悪形チェック の項目を評価関数がどの程度みたしているか
  * http://plaza9.mbn.or.jp/~kfend/inside_kfend/bad_shape.html
  */
-#include "osl/piecePairEval.h"
-#include "osl/pawnMaskState.h"
+#include "osl/eval/piecePairEval.h"
+#include "osl/state/pawnMaskState.h"
 #include "osl/record/csaString.h"
 #include "osl/record/csa.h"
-#include "osl/doUndoMoveLock.h"
-#include "osl/applyMove.h"
+#include "osl/apply_move/doUndoMoveLock.h"
+#include "osl/apply_move/applyMove.h"
 #include "showRelation.h"
 #include <map>
 #include <iostream>
@@ -26,6 +26,7 @@ void usage(const char *prog)
 }
 
 using namespace osl;
+using namespace osl::eval;
 #define POS(x,y) Position(x,y)
 
 bool verbose = false;

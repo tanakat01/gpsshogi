@@ -3,13 +3,21 @@
 #ifndef _SIBLINGUTIL_H
 #define _SIBLINGUTIL_H
 
-#include "osl/numEffectState.h"
+#include "osl/state/numEffectState.h"
 #include "osl/ppair/siblingPolicy.h"
 #include "osl/stl/vector.h"
 namespace osl
 {
-  class MoveVector;
-  class PawnMaskState;
+  namespace container
+  {
+    class MoveVector;
+  }
+  using container::MoveVector;
+  namespace state
+  {
+    class PawnMaskState;
+  }
+  using state::PawnMaskState;
   namespace stat
   {
     class ActivityCount;
