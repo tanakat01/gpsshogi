@@ -124,16 +124,28 @@ bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate)
   const osl::PathEncoding path(state.getTurn());
   const bool win = searcher->isWinningStateSlow(limit, state, path,
 						checkmateMove, age);
+
+  const searcher_t::table_t& table = searcher->getTable(state.getTurn());
+  const osl::checkmate::CheckHashRecord *record = table.find(state.getHash());
   if (win)
   {
-    const searcher_t::table_t& table = searcher->getTable(state.getTurn());
-    const osl::checkmate::CheckHashRecord *record = table.find(state.getHash());
     addItem(NULL, record);
   }
 
-  // check record->proofDisproof
-  QMessageBox::information(this, "Checkmate State",
-			   (win ? QString("Checkmate ").append(Util::moveToString(checkmateMove)) : QString("No Checkmate")));
+  QString message;
+  if (record->proofDisproof().isCheckmateSuccess())
+    message = QString("Checkmate ").append(Util::moveToString(checkmateMove));
+  else if (record->proofDisproof().isCheckmateFail())
+  {
+    message = "No Checkmate";
+  }
+  else if (record->findLoop(path, table.getTwinTable()))
+  {
+    message = "No Checkmate (loop)";
+  }
+  else
+    message = "Unknown";
+  QMessageBox::information(this, "Checkmate State", message);
 
   return win;
 }
