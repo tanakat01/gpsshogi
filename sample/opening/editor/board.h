@@ -16,6 +16,8 @@ protected:
 public slots:
   void move(osl::Move m);
   void setState(osl::SimpleState state);
+signals:
+  void moved(osl::Move);
 private:
   osl::SimpleState state;
   static const int STAND_SIZE = 80;
@@ -27,3 +29,7 @@ private:
 };
 
 #endif // _OPENING_EDITOR_BOARD_H
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

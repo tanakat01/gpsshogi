@@ -131,12 +131,16 @@ void Board::mouseReleaseEvent(QMouseEvent *e)
 void Board::move(osl::Move m)
 {
   osl::ApplyMoveOfTurn::doMove(state, m);
+  emit moved(m);
   update();
 }
 
 void Board::setState(osl::SimpleState sstate)
 {
-  state = sstate;
-  update();
+  if (!(state == sstate))
+  {
+    state = sstate;
+    update();
+  }
 }
 

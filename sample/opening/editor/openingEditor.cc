@@ -33,6 +33,10 @@ OpeningEditor::OpeningEditor(QWidget *parent, const char *name)
 	  this, SLOT(setState(osl::SimpleState)));
   connect(hist, SIGNAL(selected(osl::SimpleState)),
 	  board, SLOT(setState(osl::SimpleState)));
+  connect(board, SIGNAL(moved(osl::Move)),
+	  hist, SLOT(add(osl::Move)));
+  connect(board, SIGNAL(moved(osl::Move)),
+	  this, SLOT(update(osl::Move)));
 }
 
 OpeningEditor::~OpeningEditor()
@@ -50,10 +54,13 @@ void OpeningEditor::update(osl::Move m)
 
 void OpeningEditor::setState(osl::SimpleState s)
 {
-  sstate = s;
-  State state = editor->getState(sstate);
-  osl::vector<osl::record::opening::WMove> moves = state.getMoves();
-  list->update(moves);
+  if (! (sstate == s))
+  {
+    sstate = s;
+    State state = editor->getState(sstate);
+    osl::vector<osl::record::opening::WMove> moves = state.getMoves();
+    list->update(moves);
+  }
 }
 
 void OpeningEditor::back()
