@@ -46,7 +46,6 @@ void usage(const char *prog)
        << "csa-filenames" << endl
        << "-C use captureCheckMoveGen\n"
        << "-c play continuously by self-play\n"
-       << "-P use PiecePairEvalTable instead of PieceEval\n"
        << endl;
   cerr << "e.g. ./mtdfstat -P -C -i 600 -s 200  -d 600 -a 3 -l 1600 -t 600 -L 0 -n 200000 ../data/www/tanase/2.csa\n";
   exit(1);
@@ -232,8 +231,7 @@ void processFileMain(SearchPlayer& player, const char *filename)
     if (num_print_bestmoves)
     {
       TableAnalyzer analyzer(table,std::cout);
-      HashEffectState copy = state.state();
-      analyzer.examineTopLevel(copy, num_print_bestmoves);
+      analyzer.examineTopLevel(state.state().getHash(), num_print_bestmoves);
     }
     if (dot_limit) 
     {
@@ -258,8 +256,7 @@ void processFileMain(SearchPlayer& player, const char *filename)
       printer.print(state.state());
 
       TableAnalyzer analyzer(table, std::cout);
-      HashEffectState copy = state.state();
-      analyzer.examineUpperBounds(copy, num_print_bestmoves);
+      analyzer.examineUpperBounds(state.state().getHash(), num_print_bestmoves);
     }
 
     if ((! self_play) && (go_forward < moves.size()))
