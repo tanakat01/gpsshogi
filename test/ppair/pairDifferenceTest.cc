@@ -38,7 +38,7 @@ void pairDifferenceTest::testConsistent()
   extern bool isShortTest;
   std::ifstream ifs("./kifdat/FILES");
   std::string fileName;
-  for(int i=0;i<(isShortTest ? 100 : 10) && (ifs >> fileName) ; i++){
+  for(int i=0;i<(isShortTest ? 200 : 50) && (ifs >> fileName) ; i++){
     if(fileName == "") 
       break;
     fileName = "./kifdat/" + fileName;
@@ -52,14 +52,11 @@ void pairDifferenceTest::testConsistent()
       const Move move=moves[i];
       IndexList added, removed;
       PairDifference::diffWithMove(eState, move, added, removed);
-      const int nextValue = PairDifference::applyDifference(eState.getVal(),
-							    added, removed);
+      const int nextValue = PairDifference::applyDifference
+	(eState.getEval().getRawVal(), added, removed);
       eState.doMove(move);
-      std::cerr << i << " ";
-      csaShow(std::cerr, move);
-      std::cerr << " " << eState.getVal() << " " << nextValue << "\n";
       CPPUNIT_ASSERT(eState.isConsistent(true));
-      CPPUNIT_ASSERT_EQUAL(eState.getVal(), nextValue);
+      CPPUNIT_ASSERT_EQUAL(eState.getEval().getRawVal(), nextValue);
     }
   }
 }
