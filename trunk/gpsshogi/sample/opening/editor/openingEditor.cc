@@ -8,10 +8,11 @@
 #include "osl/apply_move/applyMove.h"
 #include "util.h"
 
-OpeningEditor::OpeningEditor(QWidget *parent, const char *name)
+OpeningEditor::OpeningEditor(const std::string& openingFile,
+			     QWidget *parent, const char *name)
   : QWidget(parent, name)
 {
-  editor = new Editor("../opening");
+  editor = new Editor(openingFile.c_str());
   osl::SimpleState initialState(osl::HIRATE);
   State state = editor->getState(initialState);
   osl::vector<osl::record::opening::WMove> moves = state.getMoves();
