@@ -13,14 +13,15 @@
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " -T #showtop -o output -w weights -s scaling"
+  cerr << "Usage: " << prog << " [-a count] [-t threshold] -T #showtop -o output -w weights -s scaling"
        << endl;
   exit(1);
 }
 
 using namespace osl;
 
-void showLargeRelations(const double *weights, size_t showTopN);
+void showLargeRelations(const char *activityFileName, size_t threshold,
+			const double *weights, size_t showTopN);
 
 int main(int argc, char **argv)
 {
@@ -34,13 +35,21 @@ int main(int argc, char **argv)
 
   const char *weightsFileName = 0;
   const char *outputFileName = 0;
-  size_t showTopN = 0;
   size_t scaling = 4096 * 4;
-  while ((c = getopt(argc, argv, "o:T:s:w:vh")) != EOF)
+
+  // この辺は showTopN で使う
+  const char *activityFileName = 0;
+  size_t threshold = 0;
+  size_t showTopN = 0;
+  while ((c = getopt(argc, argv, "a:o:t:T:s:w:vh")) != EOF)
   {
     switch(c)
     {
+    case 'a':   activityFileName = optarg;
+      break;
     case 'o':   outputFileName = optarg;
+      break;
+    case 't':   threshold = atoi(optarg);
       break;
     case 'T':   showTopN = atoi(optarg);
       break;
@@ -69,7 +78,8 @@ int main(int argc, char **argv)
   }
 
   if (showTopN)
-    showLargeRelations(&weights[0], showTopN);
+    showLargeRelations(activityFileName, threshold, 
+		       &weights[0], showTopN);
 
   if (! outputFileName)
     return 0;
@@ -165,25 +175,48 @@ struct TopHolder : public map_t
       }
     }
   }
-  void show()
+  void show(const size_t *count)
   {
     for (const_iterator p=begin(); p!=end(); ++p)
     {
       std::cout << std::setw(9) << p->second << " ";
+      std::cout << std::setw(9) << count[p->second] << " ";
       showRelation(p->second);
       std::cout << " " << p->first << "\n";
     }
   }
 };
 
-void showLargeRelations(const double *weights, size_t showTopN)
+void showLargeRelations(const char *activityFileName, size_t threshold,
+			const double *weights, size_t showTopN)
 {
+  boost::scoped_array<size_t> 
+    count(new size_t[PiecePairEvalTable::maxPairIndex]);
+  if (activityFileName)
+  {
+    FILE *fp = fopen(activityFileName, "r");
+    assert(fp);
+    for (size_t i=0; i<PiecePairEvalTable::maxPairIndex; ++i)
+    {
+      int occur;
+      fscanf(fp, "%d", &occur);
+      count[i] = occur;
+    }
+    fclose(fp);
+  }
+  else
+  {
+    for (size_t i=0; i<PiecePairEvalTable::maxPairIndex; ++i)
+      count[i] = 7777777;
+  }
+
   TopHolder holder(showTopN);
   for (size_t i=0; i<PiecePairEvalTable::maxPairIndex; ++i)
   {
-    holder.add(i, weights[i]);
+    if (count[i] >= threshold)
+      holder.add(i, weights[i]);
   }
-  holder.show();
+  holder.show(&count[0]);
 }
 
 /* ------------------------------------------------------------------------- */
