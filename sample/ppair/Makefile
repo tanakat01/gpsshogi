@@ -1,7 +1,7 @@
 OSL_HOME = ../..
-include $(OSL_HOME)/makefile.conf
 -include $(OSL_HOME)/makefile.local
 -include makefile.local
+include $(OSL_HOME)/makefile.conf
 
 LOADLIBES = -losl -lm 
 
@@ -15,7 +15,6 @@ ifdef RELEASE
 OTHERFLAGS += -DNDEBUG
 endif
 endif
-LDFLAGS +=  -L/usr/local/lib -Wl,-rpath,/usr/local/lib
 
 CXXFLAGS =   -DJOSEKIFILE=\"`pwd`/joseki.dat\" $(PROF) $(INCLUDES) $(OTHERFLAGS)
 
