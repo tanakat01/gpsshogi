@@ -1,3 +1,6 @@
+ETAGS ?= etags
+DOXYGEN ?= doxygen
+
 all : 
 	$(MAKE) -j 4 -C lib
 	$(MAKE) -j 4 -C test
@@ -10,9 +13,10 @@ clean:
 	$(MAKE) -C lib clean
 	$(MAKE) -C test clean
 
-ETAGS = etags
 tags:
 	-rm TAGS
 	for d in include/osl lib; do \
           find $$d \( -name "*.h" -o -name "*.cc" \) -exec $(ETAGS) --append --language=c++ {} \;; \
 	done
+html:
+	cd doc; $(DOXYGEN)
