@@ -575,9 +575,11 @@ bool ProblemAnalyzer::analyze()
 void ProblemAnalyzer::skip()
 {
   if (index < (int) files.size())
+  {
     index++;
-  showProblem();
-  emit statusChanged();
+    showProblem();
+    emit statusChanged();
+  }
 }
 
 QString ProblemAnalyzer::getFilename()
