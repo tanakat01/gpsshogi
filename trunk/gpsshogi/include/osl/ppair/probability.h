@@ -1,10 +1,9 @@
 /* probability.h
  */
-#ifndef _PROBABILITY_H
-#define _PROBABILITY_H
+#ifndef _PPAIR_PROBABILITY_H
+#define _PPAIR_PROBABILITY_H
 
-#include <algorithm>
-#include <cmath>
+#include "osl/stat/probability.h"
 #include <iosfwd>
 namespace osl
 {
@@ -14,25 +13,19 @@ namespace osl
     /**
      * PiecePairEvalTable の評価関数用の統計情報
      */
-    struct Probability
+    struct Probability : public stat::Probability
     {
       static double upper_limit;
       static double unknown_shape_value;
       static const unsigned int stabilizer = 100u;
-
-      unsigned int numerator, denominator;
+      typedef stat::Probability base_t;
       explicit Probability(unsigned int n=0, unsigned int d=0)
-	: numerator(n), denominator(d)
+	: base_t(n,d)
       {
       }
       double probability() const
       {
-	return std::max(0.0,static_cast<double>(numerator)-stabilizer)
-	  / (std::max(stabilizer,denominator));
-      }
-      double minusLogProbability() const
-      {
-	return -log(probability())/log(2.0);
+	return base_t::probability(stabilizer);
       }
       /** 悪形の(指されなかった)確率 */
       double badShapeProbability() const
@@ -60,7 +53,7 @@ namespace osl
   } // namespace ppair
 } // namespace osl
 
-#endif /* _PROBABILITY_H */
+#endif /* _PPAIR_PROBABILITY_H */
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2
