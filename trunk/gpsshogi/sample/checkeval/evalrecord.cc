@@ -29,7 +29,8 @@ using record::ICsaRecordStream;
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-o out] [-l nodelimit] [-k kisenFileName] [-f skip-first-n-records] csa-filenames "
+  cerr << "Usage: " << prog << " [-o out] [-l nodelimit] [-k kisenFileName] "
+       << "[-f skip-first-n-records] csa-filenames "
        << endl;
   // csa-filenames を再生しながら，局面に対して詰将棋を呼ぶ
   // 棋譜番号 手数: defense-proof, defense-disproof, attack-proof, attack-disproof, tumero-proof, tsumero-disproof
@@ -158,7 +159,7 @@ void evalState(std::ostream& os, size_t recordid, size_t moveid,
     {
       if (isCheckmateFail(record->proofDisProof) || record->findLoop(path))
       {
-	const size_t treeSize =	analyzer.proofTreeSize(record,path,true);
+	const size_t treeSize =	analyzer.disproofTreeSize(record,path,true);
 	os << "0\t" << treeSize << "\t";
       }
       else
@@ -184,7 +185,7 @@ void evalState(std::ostream& os, size_t recordid, size_t moveid,
   {
     if (isFinal(record->proofDisProof) || record->findLoop(path))
     {
-      const size_t treeSize = analyzer.proofTreeSize(record,path,false);
+      const size_t treeSize = analyzer.disproofTreeSize(record,path,false);
       os << "0\t" << treeSize << "\t";
     }
     else
@@ -219,7 +220,7 @@ void evalState(std::ostream& os, size_t recordid, size_t moveid,
     {
       if (isFinal(tsumeroRecord->proofDisProof) || tsumeroRecord->findLoop(tsumeroPath))
       {
-	const size_t treeSize = analyzer.proofTreeSize(tsumeroRecord,tsumeroPath,false);
+	const size_t treeSize = analyzer.disproofTreeSize(tsumeroRecord,tsumeroPath,false);
 	os << "0\t" << treeSize << "\t";
       }
       else
