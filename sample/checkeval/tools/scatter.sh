@@ -15,15 +15,20 @@ if [ $kind = "disproven" ]; then
 fi
 
 title="$kind positions"
-xlabel="total nodes ($xmethod)"
-ylabel="total nodes ($ymethod)"
+xlabel_uniq="unique nodes ($xmethod)"
+ylabel_uniq="unique nodes ($ymethod)"
+xlabel_cycles="cycles ($xmethod)"
+ylabel_cycles="cycles ($ymethod)"
 gnuplot <<EOF
+set key left top
 set term postscript eps 22
-set out '$output'
+set out 'uniq-$output'
 set logscale xy
-set xlabel '$xlabel'
-set ylabel '$ylabel'
-plot '$input' $every using 3:4 t '$title', x t 'y=x'
+set xlabel '$xlabel_uniq'
+set ylabel '$ylabel_uniq'
+plot '$input' $every using 1:2 t '$title', x t 'y=x'
+set out 'cycles-$output'
+set xlabel '$xlabel_cycles'
+set ylabel '$ylabel_cycles'
+plot '$input' $every using 5:6 t '$title', x t 'y=x'
 EOF
-
-

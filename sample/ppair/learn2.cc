@@ -150,8 +150,8 @@ struct RecordPlayer
 	std::cerr << '.';
     }
   }
-  void addIf(unsigned int index, double val, size_t& nonZeros,
-	     size_t *non_zero_indices,
+  void addIf(unsigned int index, double val, unsigned int& nonZeros,
+	     unsigned int *non_zero_indices,
 	     double *non_zero_values)
   {
     size_t i1, i2;
@@ -165,11 +165,11 @@ struct RecordPlayer
       ++nonZeros;
     }
   }
-  size_t getVector(double& y, size_t *non_zero_indices,
+  size_t getVector(double& y, unsigned int *non_zero_indices,
 		   double *non_zero_values)
   {
     y = annotations[curMatch].getAnnotation(curPositionIndex);
-    size_t nonZeros = 0;
+    unsigned int nonZeros = 0;
     // ここで y を差分にして， PairDifference を使えば良いはず
     IndexList added, removed;
     PairDifference::diffWithMove(state, moves[curPositionIndex], 
@@ -203,8 +203,8 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
   {
   }
   /** dotProduct between sparse vector a and dense vector b */
-  static double dotProduct(const size_t a_non_zeros, 
-			   const size_t *a_indices, 
+  static double dotProduct(const unsigned int a_non_zeros, 
+			   const unsigned int *a_indices, 
 			   const double *a_values,
 			   const double *b)
   {
@@ -215,7 +215,7 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
     }
     return result;
   }
-  bool getVectorX(size_t& non_zeros, size_t *non_zero_indices,
+  bool getVectorX(unsigned int& non_zeros, unsigned int *non_zero_indices,
 		  double *non_zero_values) const
   {
     double y;
@@ -228,7 +228,7 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
     assert(player.numMatchesLoaded % player.numMatches == 0);
 
     recorder.write(iteration, dim(), weights);
-    boost::scoped_array<size_t> indices(new size_t[dim()]);
+    boost::scoped_array<unsigned int> indices(new unsigned int[dim()]);
     boost::scoped_array<double> values(new double[dim()]);
 
     stat::TwoDimensionalStatistics stat;
@@ -254,7 +254,7 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
    */
   void computeXtY(double *xty, double *diag_inv)
   {
-    boost::scoped_array<size_t> indices(new size_t[dim()]);
+    boost::scoped_array<unsigned int> indices(new unsigned int[dim()]);
     boost::scoped_array<double> values(new double[dim()]);
 	
     std::fill(&xty[0], &xty[dim()], 0.0);
