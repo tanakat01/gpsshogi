@@ -16,6 +16,9 @@ EXPERIMENTAL_OBJS = rotBitmapEffect.o xmmEffect.o effect.o
 
 OBJS = 	\
 	$(patsubst %.o,ppair/%.o,$(PPAIR_OBJS))
+SRCS = $(OBJS:.o=.cc)
+
+-include $(patsubst %.cc,.deps/%.d,$(SRCS))
 
 phony-mkdir:
 	-mkdir stat ppair > /dev/null 2>&1 

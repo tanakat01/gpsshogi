@@ -41,7 +41,7 @@ int infinite_loop = true;
 typedef NumEffectState state_t;
 Activity activities;
 
-KisenFile kisenFile("../../nodist/data/kisen/01.kif");
+KisenFile kisenFile("../../data/kisen/01.kif");
 size_t maxGames = 0;
 const char *quiescenceSearchAnnotation = 0;
 bool initByPieceValue = false;
@@ -129,7 +129,7 @@ struct RecordPlayer
   /** 読みこんだ試合数．何周もするので numMatches を越えうる */
   mutable size_t numMatchesLoaded;
   RecordPlayer(size_t matches, const char *fileName) 
-    : numMatches(matches), state((BitSimpleState(HIRATE)))
+    : numMatches(matches), state((PawnMaskState(HIRATE)))
 
   {
     curMatch = 0;
@@ -151,7 +151,7 @@ struct RecordPlayer
       ++numMatchesLoaded;
       moves = kisenFile.getMoves(curMatch);
       curPositionIndex = 0;
-      state = NumEffectState((BitSimpleState(HIRATE)));
+      state = NumEffectState((PawnMaskState(HIRATE)));
 
       if (curMatch % 1000 == 0)
 	std::cerr << "\nprocessing " << curMatch << "-" << curMatch+1000

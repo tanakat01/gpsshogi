@@ -84,7 +84,7 @@ struct CountHelper
   void operator()(unsigned int index)
   {
     assert(index < PiecePairEvalTable::maxPairIndex);
-    if (data[index] > 20)
+    if (data[index] > 200)
       ++count;
     ++total;
   }
@@ -193,7 +193,7 @@ int main(int argc, char **argv)
   if (error_flag || (! countFileName))
     usage(program_name);
 
-  KisenFile kisenFile("../../nodist/data/kisen/01.kif");
+  KisenFile kisenFile("../../data/kisen/01.kif");
   if (! maxGames)
     maxGames = kisenFile.size();
 
