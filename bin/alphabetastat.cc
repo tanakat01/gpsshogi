@@ -1,17 +1,17 @@
+#include "osl/search/alphaBeta.h"
+#include "osl/search/alphaBeta.tcc"
+#include "osl/search/searchRecorder.h"
+#include "osl/search/simpleHashTable.h"
+#include "osl/search/simpleHashRecord.h"
+#include "osl/search/tableAnalyzer.h"
 #include "osl/category/standardMoveGenerator.h"
 #include "osl/category/fWMoveGen.h"
-#include "osl/alphaBeta.h"
-#include "osl/alphaBeta.tcc"
-#include "osl/csa.h"
+#include "osl/record/csa.h"
 #include "osl/evalHashEffectState.h"
 #include "osl/compositEvalHashEffectState.h"
-#include "osl/mtdfRecorder.h"
-#include "osl/simpleHashTable.h"
-#include "osl/simpleHashRecord.h"
 #include "osl/perfmon.h"
 #include "osl/moveLogProb.h"
 #include "osl/kanjiPrint.h"
-#include "osl/tableAnalyzer.h"
 #include "htmlPerformanceLog.h"
 
 #include <boost/scoped_ptr.hpp>
@@ -40,7 +40,7 @@ void usage(const char *prog)
 }
 
 template <class AlphaBetaType, class State>
-void search(const char *filename);
+void processFile(const char *filename);
 
 int searchLimit=2000;
 const char *logFileName="abstat.log";
@@ -155,16 +155,16 @@ int main(int argc, char **argv)
       if (usePiecePair)
       {
 	if (logMargin > 0)
-	  search<AlphaBetaPairCaptureCheckFullLog,CompositEvalHashEffectState>(argv[i]);
+	  processFile<AlphaBetaPairCaptureCheckFullLog,CompositEvalHashEffectState>(argv[i]);
 	else
-	  search<AlphaBetaPairCaptureCheckCount,CompositEvalHashEffectState>(argv[i]);
+	  processFile<AlphaBetaPairCaptureCheckCount,CompositEvalHashEffectState>(argv[i]);
       }
       else
       {
 	if (logMargin > 0)
-	  search<AlphaBetaCaptureCheckFullLog,EvalHashEffectState>(argv[i]);
+	  processFile<AlphaBetaCaptureCheckFullLog,EvalHashEffectState>(argv[i]);
 	else
-	  search<AlphaBetaCaptureCheckCount,EvalHashEffectState>(argv[i]);
+	  processFile<AlphaBetaCaptureCheckCount,EvalHashEffectState>(argv[i]);
       }
 #ifdef USE_FULL_WIDTH
     }
@@ -173,16 +173,16 @@ int main(int argc, char **argv)
       if (usePiecePair)
       {
 	if (logMargin > 0)
-	  search<AlphaBetaPairFullLog,CompositEvalHashEffectState>(argv[i]);
+	  processFile<AlphaBetaPairFullLog,CompositEvalHashEffectState>(argv[i]);
 	else
-	  search<AlphaBetaPairCount,CompositEvalHashEffectState>(argv[i]);
+	  processFile<AlphaBetaPairCount,CompositEvalHashEffectState>(argv[i]);
       }
       else
       {
 	if (logMargin > 0)
-	  search<AlphaBetaFullLog,EvalHashEffectState>(argv[i]);
+	  processFile<AlphaBetaFullLog,EvalHashEffectState>(argv[i]);
 	else
-	  search<AlphaBetaCount,EvalHashEffectState>(argv[i]);
+	  processFile<AlphaBetaCount,EvalHashEffectState>(argv[i]);
       }
     }
 #endif
@@ -191,7 +191,7 @@ int main(int argc, char **argv)
 }
 
 template <class AlphaBetaType, class State>
-void search(const char *filename)
+void processFile(const char *filename)
 {
   static osl::MtdfRecorder recorder(logFileName);
   KanjiPrint printer(std::cout);

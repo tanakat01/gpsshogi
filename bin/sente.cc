@@ -2,18 +2,17 @@
 #define CHECKMATE_DEFAULT_TOTAL_NODE_LIMIT 3000000
 
 #include "config.h"
+#include "osl/search/mtdf.h"
+#include "osl/search/mtdf.tcc"
+#include "osl/search/simpleHashTable.h"
+#include "osl/search/simpleHashRecord.h"
+#include "osl/search/tableAnalyzer.h"
 #include "osl/category/standardMoveGenerator.h"
-#include "osl/openingBook.h"
+#include "osl/record/openingBook.h"
+#include "osl/record/csa.h"
 #include "osl/evalHashEffectState.h"
-#include "osl/mtdf.h"
-#include "osl/mtdf.tcc"
-#include "osl/moveLogProb.h"
-#include "osl/simpleHashTable.h"
-#include "osl/simpleHashRecord.h"
-#include "osl/csa.h"
 #include "osl/csa_time.h"
 #include "osl/kanjiPrint.h"
-#include "osl/tableAnalyzer.h"
 #include "osl/effectUtil.h"
 
 #ifdef USE_COMPOSIT_EVAL
