@@ -499,9 +499,12 @@ void AnalysisViewer::bestMoves(const osl::search::SimpleHashRecord *record)
 	 = record->moves().begin();
        it != record->moves().end(); it++)
   {
-    osl::state::SimpleState s(initialState);
-    osl::ApplyMoveOfTurn::doMove(s, it->getMove());
-    new MoveListItem(moveList, it->getMove(), getLeafValue(it->record, s));
+    if (it->getMove.isNormal())
+    {
+      osl::state::SimpleState s(initialState);
+      osl::ApplyMoveOfTurn::doMove(s, it->getMove());
+      new MoveListItem(moveList, it->getMove(), getLeafValue(it->record, s));
+    }
   }
 }
 
