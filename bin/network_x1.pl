@@ -1,4 +1,4 @@
-#!/usr/bin/perl -w -I./network
+#!/usr/bin/perl -w -I.
 #
 #Some environments that this programs looks
 #
@@ -10,11 +10,10 @@
 #SHOGIPASS
 
 use strict;
-use IPC::Open2;
-use Socket;
 use IO::Handle;
 use File::Basename;
-use CsaClient;
+use network::CsaClient;
+use network::GpsShogi;
 
 ### TODO: select を使って，長考中にもサーバから来る通信を読み流す
 
@@ -45,14 +44,13 @@ my $nodelimit = ($ENV{NODELIMIT} ? $ENV{NODELIMIT} : 1600000);
 my ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst) = localtime(time);
 $year += 1900; $mon += 1;
 my $logfilename = "$logfile_basename$year-$mon-$mday-$hour:$min:$sec.log";
-open LOGFILE, "> $logfilename" || die "could not open $logfilename";
-print LOGFILE "log start - $logfilename\n";
+my $log_handle;
+open $log_handle, "> $logfilename" || die "could not open $logfilename";
+print $log_handle "log start - $logfilename\n";
 
 $| = 1;
 #--- Subroutines
-#-- for remote communication
-#-- Program related
-sub prog_start ($$$$)
+sub make_command ($$$$)
 {
     my ($sente, $csafilename, $opname, $timeleft) = @_;
     my $cmd = "./sente -csafilename '$csafilename'"
@@ -60,78 +58,36 @@ sub prog_start ($$$$)
 	    ." -issente $sente -limit $limit -timeleft $timeleft"
 		. " -nodelimit $nodelimit"
 		    ." 2> logs/`date +%Y%m%d%H%M.log`";
-    print STDERR "SYSTEM:execute '$cmd'\n";
-    my $pid = open2 (\*PROG_RDR,\*PROG_WTR,$cmd);
-    return $pid;
+    return $cmd;
 }
 
-sub prog_start_new ($$$$)
+sub make_command_new ($$$$)
 {
     my ($sente, $csafilename, $opname, $timeleft) = @_;
     my $black = ( $sente ? "gps" : "x1_" . $opname);
     my $white = (!$sente ? "gps" : "x1_" . $opname);
-    my $cmd = "./gpsshogi -c -o '$csafilename' -b $black -w $white "
+    my $cmd = "./gpsshogi -c -f '$csafilename' -b $black -w $white "
 	. ($sente ? "-s" : "") . " -l $limit -T $timeleft"
 	    . " -n $nodelimit 2> logs/`date +%Y%m%d%H%M.log`";
-
-    print STDERR "SYSTEM:execute '$cmd'\n";
-    my $pid = open2 (\*PROG_RDR,\*PROG_WTR,$cmd);
-    return $pid;
+    return $cmd;
 }
 
-sub prog_send ($)
-{
-    my $message = shift;
-
-    print PROG_WTR "$message";
-    print STDERR "TGPS:$message";
-    print LOGFILE "TGPS:$message";
-}
-
-sub prog_read ()
-{
-    my $line = <PROG_RDR>;
-    if (defined $line) {
-	print STDERR "FGPS:$line";
-	print LOGFILE "FGPS:$line";
-    } else {
-	warn "prog_read failed";
-    }
-    return $line;
-}
-
-#-- CSA protocol
-
-sub csa_handle_message ($$)
-{
-    my $line = shift;
-    my $client = shift;
-    if ($line =~ /\#/) {
-	do
-	{
-	    $line = $client->read_skip_chat();
-	    if ($line =~ /^\#(WIN|LOSE|DRAW)/) {
-		if ($line =~ /^\#WIN/) {
-		    $client->chat_com("kachi-mashita");
-		} elsif ($line =~ /^\#DRAW/) {
-		    $client->chat_com("hikiwake-deshita");
-		} else {
-		    $client->chat_com("make-mashita");
-		}
-		return 1;
-	    }
-	} while ($line =~ /\#/);
-	return 1;
-    }
-    return 0;
-}
 #--- Main routine
 my $client = new CsaClient($user, $pass);
 $client->connect($host, $port);
 $client->login_x1();
 
+my $gamename = ($ENV{'GAMENAME'} ? $ENV{'GAMENAME'} : "testgps");
+my $sente_string = "*"; # dont care
+if ($ENV{'ISSENTE'}) {
+    $sente_string = "+";
+}
+elsif ($ENV{'ISGOTE'}) {
+    $sente_string = "-";
+}
+
 while (1) {
-    $client->offer_game_x1();
+    $client->offer_game_x1($gamename, $sente_string);
     my ($sente, $csafilename, $opname, $timeleft)
 	= $client->wait_opponent($csafile_basename);
     $client->chat_com("yoroshiku-onegai-simasu > $opname-san");
@@ -145,36 +101,13 @@ while (1) {
 	next;
     }
 
-    prog_start ($sente, $csafilename, $opname, $timeleft);
+    my $command = make_command_new($sente, $csafilename, $opname, $timeleft);
+    my $program = new GpsShogi($command);
+    $program->set_logger($log_handle);
 
-    if ($sente == 0) {
-	my $line;
-	# op turn
-	$line = $client->read_skip_chat();
-	last if (csa_handle_message ($line, $client));
-	$line =~ s/,T(\d+)$//;
-	prog_send ($line);
-    }
+    $client->play($program);
 
-    while (1) {
-	# my turn
-	my $line = prog_read;
-	last
-	    if (! defined $line);
-
-	$client->send($line)
-	    if (defined $line);	# %TORYOの時は undefined
-	$line = $client->read_skip_chat();
-	last if (csa_handle_message ($line, $client));
-
-	# op turn
-	$line = $client->read_skip_chat();
-	last if (csa_handle_message ($line, $client));
-	$line =~ s/,T(\d+)$//;
-	prog_send ($line);
-    }
-
-    print "end game\n";
+    print STDERR "end game\n";
     last
 	unless ($ENV{'LOOP'});
     sleep 10;			# cpu cool down
