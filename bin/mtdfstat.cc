@@ -29,10 +29,12 @@ using namespace osl;
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-C num] [-P] [-f #moves] [-l search-limit=2000] [-L hash-limit=1500] [-t table-size=100 (*10000)] "
+  cerr << "Usage: " << prog << " [-C num] [-c] [-P] [-f #moves] [-l search-limit=2000] [-L hash-limit=1500] [-t table-size=100 (*10000)] "
        << "[-o log-file=mtdfstat.log] [-d log-margin=500] [-i iterative-deeepening-initial-limit=500] [-s iterative-deeepening-step=500] csa-filenames"
+       << "[-p pairTableFilename=../data/sibling.pair"
        << endl
        << "-C use captureCheckMoveGen\n"
+       << "-c play continuously by self-play\n"
        << "-P use PiecePairEvalTable instead of PieceEval\n"
        << endl;
   exit(1);
@@ -43,12 +45,14 @@ void search(const char *filename);
 
 int searchLimit=2000;
 const char *logFileName="mtdfstat.log";
+const char *pairTableFileName="../data/sibling.pair";
 int tableSize=1000000;
 int logMargin=500;
 size_t goForward=0;
 int hashLimit=1500;
 int numCorrect=0, numTotal=0;
 int idInitialLimit = 500, idStep=500;
+bool selfPlay=false;
 
 // Á´ÉýÃµº÷
 typedef MTDF<EvalHashEffectState,FWMoveGen,SimpleHashTable,MtdfRecorder,
@@ -88,10 +92,12 @@ int main(int argc, char **argv)
   extern int optind;
     
   char c;
-  while ((c = getopt(argc, argv, "CP:f:d:i:s:l:L:t:o:vh")) != EOF)
+  while ((c = getopt(argc, argv, "cCP:f:d:i:s:l:L:t:p:o:vh")) != EOF)
   {
     switch(c)
     {
+    case 'c':	selfPlay = true;
+      break;
     case 'C':	useCaptureCheck = true;
       break;
     case 'f':	goForward = atoi(optarg);
@@ -108,6 +114,8 @@ int main(int argc, char **argv)
       break;
     case 't':	tableSize = atoi(optarg)*10000;
       break;
+    case 'p':	pairTableFileName = optarg;
+      break;
     case 'o':	logFileName = optarg;
       break;
     case 'P':	usePiecePair = true;
@@ -123,6 +131,13 @@ int main(int argc, char **argv)
 
   if (error_flag || (argc < 1))
     usage(program_name);
+
+  if (usePiecePair)
+    if (! piecePairEvalTable.loadFromTextFile(pairTableFileName))
+    {
+      std::cerr << pairTableFileName << " read error\n";
+      return 1;
+    }
 
   for (int i=0; i<argc; ++i)
   {
@@ -186,35 +201,47 @@ void search(const char *filename)
 		    << " with limit " << searchLimit 
 		    << " tableSize " << tableSize << "\n"
 		    << eState << "\n";
-  
-  SimpleHashTable table(tableSize,hashLimit);
-  MtdfType mtdfSearcher(eState,recorder,&table);
-  const Move lastMove = (goForward ? moves[goForward-1] : MOVE_INVALID);
-  const Move bestMove = mtdfSearcher.computeBestMoveIteratively(searchLimit,lastMove,idStep,idInitialLimit);
-  std::cout << bestMove << "\n";
-  int value;
-  clock_start();
-  clock_stop("search finished",1);
-  const MtdfTable::ResultType result = table.isRecorded(eState.getHash(), 0, value);
-  switch (result)
+  Move lastMove = (goForward ? moves[goForward-1] : MOVE_INVALID);
+  Move bestMove;
+  do
   {
-  case MtdfTable::UpperBound:
-    std::cout << "<= " << value << "\n";
-    break;
-  case MtdfTable::LowerBound:
-    std::cout << ">= " << value << "\n";
-    break;
-  case MtdfTable::NotFound:
-    std::cout << "value is not available\n";
-  }
-  if (goForward < moves.size())
+    SimpleHashTable table(tableSize,hashLimit);
+    MtdfType mtdfSearcher(eState,recorder,&table);
+    bestMove = mtdfSearcher.computeBestMoveIteratively(searchLimit,lastMove,idStep,idInitialLimit);
+    std::cout << bestMove << "\n";
+    int value;
+    clock_start();
+    clock_stop("search finished",1);
+    const MtdfTable::ResultType result = table.isRecorded(eState.getHash(), 0, value);
+    switch (result)
+    {
+    case MtdfTable::UpperBound:
+      std::cout << "<= " << value << "\n";
+      break;
+    case MtdfTable::LowerBound:
+      std::cout << ">= " << value << "\n";
+      break;
+    case MtdfTable::NotFound:
+      std::cout << "value is not available\n";
+    }
+    if (bestMove != MOVE_INVALID)
+    {
+      eState.doMove(bestMove);
+      lastMove = bestMove;
+      std::cout << static_cast<BitSimpleState&>(eState);
+    }
+    else
+      break;
+  } while (selfPlay);
+  
+  if ((! selfPlay) && (goForward < moves.size()))
   {
     std::cout << " correct move: " << moves[goForward] << "\n";
     std::cout << "search result: " << bestMove << "\n";
     if (bestMove == moves[goForward])
       ++numCorrect;
+    ++numTotal;
   }
-  ++numTotal;
 }
 
 
