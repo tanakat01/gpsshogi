@@ -1,5 +1,4 @@
 ETAGS ?= etags
-DOXYGEN ?= doxygen
 
 all : 
 	$(MAKE) -j 4 -C lib
@@ -21,4 +20,4 @@ tags:
           find $$d \( -name "*.h" -o -name "*.cc" -o -name "*.tcc" \) -exec $(ETAGS) --append --language=c++ {} \;; \
 	done
 html:
-	cd doc; $(DOXYGEN)
+	cd doc; $(MAKE)
