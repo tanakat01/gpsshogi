@@ -97,8 +97,6 @@ void KifuViewer::backward()
   }
 
   updateStateToIndex(--index);
-  list->setSelected(index, true);
-  list->ensureCurrentVisible();
 }
 
 void KifuViewer::updateStateToIndex(int n)
@@ -111,6 +109,8 @@ void KifuViewer::updateStateToIndex(int n)
       osl::ApplyMoveOfTurn::doMove(state, list->getMove(i));
     }
     board->setState(state);
+    list->setSelected(index, true);
+    list->ensureCurrentVisible();
   }
 }
 
