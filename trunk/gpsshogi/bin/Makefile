@@ -24,6 +24,8 @@ OTHERFLAGS =  -w1 -DNDEBUG #-wp_ipo -prof_use
 endif
 LDFLAGS +=  -L/opt/intel/compiler70/ia32/lib
 else
+#gcc
+#GCH_INCLUDES = -I$(OSL_LIB_DIR)/.gch -Winvalid-pch
 OTHERFLAGS = -pipe -Wall $(CPUOPTION)
 ifdef DEBUG
 CXXOPTFLAGS = -O
@@ -59,4 +61,4 @@ clean:
 	-rm *.o $(PROGRAMS)
 	-rm -rf .deps
 
--include $(patsubst %.cc,.deps/%.d,$(SRCS))
+-include $(patsubst %.cc,.deps/%.cc.d,$(SRCS))
