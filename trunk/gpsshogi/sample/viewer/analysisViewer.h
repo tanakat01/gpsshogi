@@ -40,10 +40,9 @@ public:
   bool analyze(const osl::state::SimpleState& s);
   void toInitialState();
   osl::Player turn() const;
-  // FIXME dummies
-  void forward() {}
-  void backward() {}
-  int moveCount() const {return 0;}
+  void forward();
+  void backward();
+  int moveCount() const;
 signals:
   void statusChanged();
 private slots:
@@ -55,6 +54,7 @@ private:
 		   const osl::state::SimpleState& s);
   void addItem(const osl::search::SimpleHashRecord *record);
 
+  int numMoves;
   gpsshogi::gui::Board *board;
   QListView *moveList;
   MoveTree *moveTree;

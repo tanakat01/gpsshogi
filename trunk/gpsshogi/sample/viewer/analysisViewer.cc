@@ -213,7 +213,7 @@ void MoveTree::expandBestChildren(MoveTreeItem *item)
 }
 
 AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
-  : TabChild(parent, name)
+  : TabChild(parent, name), numMoves(0)
 {
   board = new gpsshogi::gui::Board(osl::state::SimpleState(osl::HIRATE), this);
   board->setManualMovement(false);
@@ -257,9 +257,6 @@ QSize AnalysisViewer::sizeHint() const
 
 void AnalysisViewer::updateBoard(MoveTreeItem *item)
 {
-  if (!item)
-    return;
-
   osl::stl::vector<osl::Move> moves;
   for (; item; item = (MoveTreeItem *)item->parent())
   {
@@ -270,6 +267,7 @@ void AnalysisViewer::updateBoard(MoveTreeItem *item)
   {
     osl::ApplyMoveOfTurn::doMove(newState, moves[i]);
   }
+  numMoves = moves.size();
   board->setState(newState); 
 }
 
@@ -373,4 +371,46 @@ void AnalysisViewer::toInitialState()
 osl::Player AnalysisViewer::turn() const
 {
   return board->getState().getTurn();
+}
+
+int AnalysisViewer::moveCount() const
+{
+  return numMoves;
+}
+
+void AnalysisViewer::forward()
+{
+  MoveTreeItem *item = (MoveTreeItem *)moveTree->selectedItem();
+  if (item)
+  {
+    item->setOpen(true);
+  }
+  for (MoveTreeItem *child =
+	 (MoveTreeItem *)(item ? item->firstChild() : moveTree->firstChild());
+       child;
+       child = (MoveTreeItem *)child->nextSibling())
+  {
+    if (child->isBestMove())
+    {
+      updateBoard(child);
+      moveTree->setSelected(child, true);
+      break;
+    }
+  }
+}
+
+void AnalysisViewer::backward()
+{
+  MoveTreeItem *item = (MoveTreeItem *)moveTree->selectedItem();
+  if (item && item->parent())
+  {
+    updateBoard((MoveTreeItem *)item->parent());
+    moveTree->setSelected(item->parent(), true);
+  }
+  else
+  {
+    updateBoard(0);
+    if (item)
+      moveTree->setSelected(item, false);
+  }
 }
