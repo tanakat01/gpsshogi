@@ -34,6 +34,7 @@ private:
   int consumedTime(osl::Player player) const;
   QString secondToTime(int time);
   void updateStateToIndex(int n);
+  void updateState();
 
   MoveList *list;
 #ifdef VIEW_BIGRAM_MOVES
@@ -44,6 +45,7 @@ private:
   QListBox *players;
   int index;
   osl::stl::vector<osl::Move> manualMoves;
+  int manualIndex;
 };
 
 #endif // _KIFU_VIEWER_H
