@@ -309,7 +309,7 @@ public:
     typedef MTDF<eval::PiecePairPieceEval,FWMoveGen,SimpleHashTable,SearchRecorder,
       FullWidthMoveProbability> mtdf_t;
     setUpTable(gs, mtdf_t::winValue(BLACK), 0, mtdf_t::winValue(WHITE));
-    DualCheckmateSearcher<HashEffectState> checker(total_checkmate_limit);
+    DualCheckmateSearcher<> checker(total_checkmate_limit);
     mtdf_t searcher(gs.state(), checker, *table_ptr, *recorder_ptr);
     return searchWithSecondsForThisMove(gs, searcher, seconds);
   }
@@ -326,7 +326,7 @@ public:
     typedef MTDF<eval::PiecePairPieceEval,FWMoveGen,SimpleHashTable,CountRecorder,
       FullWidthMoveProbability> mtdf_t;
     setUpTable(gs, mtdf_t::winValue(BLACK), 0, mtdf_t::winValue(WHITE));
-    DualCheckmateSearcher<HashEffectState> checker(total_checkmate_limit);
+    DualCheckmateSearcher<> checker(total_checkmate_limit);
     mtdf_t searcher(gs.state(), checker, *table_ptr, *recorder_ptr);
     return searchWithSecondsForThisMove(gs, searcher, seconds);
   }
@@ -346,7 +346,7 @@ public:
     typedef MTDF<PieceEval,StandardMoveGenerator,
       SimpleHashTable,SearchRecorder,RealizationProbability> mtdf_t;
     setUpTable(gs, 0);
-    DualCheckmateSearcher<HashEffectState> checker(total_checkmate_limit);
+    DualCheckmateSearcher<> checker(total_checkmate_limit);
     mtdf_t searcher(gs.state(), checker, *table_ptr, *recorder_ptr);
     return SearchPlayer::searchWithSecondsForThisMove(gs, searcher, seconds);
   }
@@ -364,7 +364,7 @@ public:
     typedef MTDF<eval::PiecePairPieceEval,StandardMoveGenerator,
       SimpleHashTable,SearchRecorder,RealizationProbability> mtdf_t;
     setUpTable(gs, 0);
-    DualCheckmateSearcher<HashEffectState> checker(total_checkmate_limit);
+    DualCheckmateSearcher<> checker(total_checkmate_limit);
     mtdf_t searcher(gs.state(), checker, *table_ptr, *recorder_ptr);
     return SearchPlayer::searchWithSecondsForThisMove(gs, searcher, seconds);
   }
