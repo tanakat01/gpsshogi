@@ -1,6 +1,50 @@
 #include "checkmateViewer.h"
 #include "gpsshogi/gui/util.h"
+#include "osl/checkmate/analyzer/proofTreeDepth.h"
+
 #include <qmessagebox.h>
+#include <qtooltip.h>
+
+using gpsshogi::gui::Util;
+
+class CheckMoveItem : public QListViewItem
+{
+public:
+  CheckMoveItem(QListView *parent, QString text, int moves) :
+    QListViewItem(parent, text), numMoves(moves) {
+  }
+  CheckMoveItem(QListViewItem *parent, QString text, int moves) :
+    QListViewItem(parent, text), numMoves(moves) {
+  }
+  int getNumMoves() const {
+    return numMoves;
+  }
+private:
+  int numMoves;
+};
+
+class MoveCountTip : public QToolTip
+{
+public:
+  MoveCountTip(QWidget *parent, QListView *w) : QToolTip(parent), listView(w) {
+  }
+protected:
+  virtual void maybeTip(const QPoint &pos);
+private:
+  QListView *listView;
+};
+
+void MoveCountTip::maybeTip(const QPoint &pos)
+{
+  CheckMoveItem *item = (CheckMoveItem *)listView->itemAt(pos);
+  if (item)
+  {
+    QRect r = listView->itemRect(item);
+    QString s;
+    s.sprintf("%d %s", item->getNumMoves(), "手");
+    tip(r, s);
+  }
+}
 
 CheckmateViewer::CheckmateViewer(QWidget *parent, const char *name)
   : QListView(parent, name)
@@ -8,28 +52,39 @@ CheckmateViewer::CheckmateViewer(QWidget *parent, const char *name)
   searcher = new searcher_t(20000000, false);
   setRootIsDecorated(true);
   addColumn("Move");
+  tip = new MoveCountTip(viewport(), this);
 }
 
 CheckmateViewer::~CheckmateViewer()
 {
   delete searcher;
+  delete tip;
 }
 
 // This method assumes that record is in attacking state
-void CheckmateViewer::addItem(QListViewItem *parent,
+void CheckmateViewer::addItem(CheckMoveItem *parent,
 			      const osl::CheckHashRecord *record)
 {
-  QListViewItem *item;
-  
-  if (parent)
-    item = new QListViewItem(parent,
-			     gpsshogi::gui::Util::moveToString(record->bestMove->move));
-  else
-    item = new QListViewItem(this,
-			     gpsshogi::gui::Util::moveToString(record->bestMove->move));
-
   if (!record->bestMove)
     return;
+
+  CheckMoveItem *item;
+
+  {
+    osl::checkmate::analyzer::ProofTreeDepth depth_analyzer;
+    int numMoves = 0;
+    if (record->bestMove->record)
+      numMoves = depth_analyzer.depth(record->bestMove->record, false) + 1;
+    if (parent)
+      item = new CheckMoveItem(parent,
+			       Util::moveToString(record->bestMove->move),
+			       numMoves);
+    else
+      item = new CheckMoveItem(this,
+			       Util::moveToString(record->bestMove->move),
+			       numMoves);
+  }
+
   const osl::CheckHashRecord *defenseRecord = record->bestMove->record;
   if (!defenseRecord)
     return;
@@ -37,7 +92,13 @@ void CheckmateViewer::addItem(QListViewItem *parent,
   for (osl::checkmate::CheckMoveList::const_iterator i = defenseRecord->moves.begin();
        i != defenseRecord->moves.end(); i++)
   {
-    QListViewItem *newItem = new QListViewItem(item, gpsshogi::gui::Util::moveToString(i->move));
+    osl::checkmate::analyzer::ProofTreeDepth depth_analyzer;
+    int defenseMoves = 0;
+    if (i->record)
+      defenseMoves = depth_analyzer.depth(i->record, true) + 1;
+    CheckMoveItem *newItem = new CheckMoveItem(item,
+					       Util::moveToString(i->move),
+					       defenseMoves);
     if (i->record)
       addItem(newItem, i->record);
   }
@@ -63,6 +124,6 @@ void CheckmateViewer::analyze(const osl::state::SimpleState &sstate)
 
   // check record->proofDisproof
   QMessageBox::information(this, "Checkmate State",
-			   (win ? QString("Checkmate ").append(gpsshogi::gui::Util::moveToString(checkmateMove)) : QString("No Checkmate")));
+			   (win ? QString("Checkmate ").append(Util::moveToString(checkmateMove)) : QString("No Checkmate")));
 
 }
