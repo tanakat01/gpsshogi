@@ -38,26 +38,56 @@ sub position ($$) {
 }
 
 my ($line1, $line2) = (undef, undef);
+
+my $tsumero_proof;
+my $tsumero_disproof;
+
+sub output() {
+    my $count = 0;
+    foreach my $proof (keys %$tsumero_proof) {
+	my $line = $tsumero_proof->{$proof};
+	show_property($line->{tsumero}, &position($line,1));
+	++$count;
+    }
+    my $width = 2;
+    my %written;
+    while ($count) {
+	foreach my $start (keys %$tsumero_proof) {
+	    my $index = $start - $width;
+	    if ((! $written{$index}) && $tsumero_disproof->{$index}) {
+		show_property($tsumero_disproof->{$index}->{tsumero},
+			      &position($tsumero_disproof->{$index},1));
+		$written{$index} = 1;
+		last
+		    if (--$count <= 0);
+	    }
+	    $index = $start + $width;
+	    if ((! $written{$index}) && $tsumero_disproof->{$index}) {
+		show_property($tsumero_disproof->{$index}->{tsumero},
+			      &position($tsumero_disproof->{$index},1));
+		$written{$index} = 1;
+		last
+		    if (--$count <= 0);
+	    }
+	}
+	$width += 2;
+	last
+	    if ($width > 20);
+    }
+    $tsumero_proof = {};
+    $tsumero_disproof = {};
+}
+
+
 while (<>) {
     my $line = &parse($_);
     if ($line->{moves} == 40) {
-	$line1 = undef;
-	$line2 = undef;
+	output();
     }
-
-    if (defined $line2) {
-	if (($line->{tsumero}->{result} == 0)
-	    && ($line2->{tsumero}->{result} == 1)) {
-	    show_property($line2->{tsumero}, &position($line2,1));
-	    show_property($line->{tsumero}, &position($line,1));
-	}
-#	if (($line->{escape}->{result} == 0)
-#	    && ($line2->{escape}->{result} == 1)) {
-#	    show_property($line2->{escape}, &position($line2,0));
-#	    show_property($line->{escape}, &position($line,0));
-#	}
+    if ($line->{tsumero}->{result} == 0) {
+	$tsumero_proof->{$line->{moves}} = $line;
+    } elsif ($line->{tsumero}->{result} == 1) {
+	$tsumero_disproof->{$line->{moves}} = $line;
     }
-
-    $line2 = $line1;
-    $line1 = $line;
 }
+output();
