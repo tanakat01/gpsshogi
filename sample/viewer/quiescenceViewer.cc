@@ -33,7 +33,6 @@ bool QuiescenceViewer::analyze(const osl::state::SimpleState& s,
   int result = dialog->exec();
   if (result != QDialog::Accepted)
     return false;
-  moveTree->clear();
   initialState = s;
   for (size_t i = 0; i < moves.size(); i++)
   {
