@@ -9,8 +9,8 @@ DEFINES += USE_GPL_POOL_ALLOCATOR
 TARGET = gpsshogigui
 
 # Input
-HEADERS += ../../include/gpsshogi/gui/board.h
-SOURCES += board.cc
+HEADERS += ../../include/gpsshogi/gui/board.h ../../include/gpsshogi/gui/util.h
+SOURCES += board.cc util.cc
 IMAGES = images/fu.png     images/ngin.png    images/rkaku.png  images/rryu.png \
 	images/gin.png    images/nkei.png    images/rkei.png   images/rto.png \
 	images/gyoku.png  images/nkyo.png    images/rkin.png   images/ruma.png \

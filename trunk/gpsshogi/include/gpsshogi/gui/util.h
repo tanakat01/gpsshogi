@@ -1,0 +1,24 @@
+#ifndef GPSSHOGI_GUI_UTIL_H
+#define GPSSHOGI_GUI_UTIL_H
+#include "osl/ptype.h"
+#include "osl/move.h"
+#include <qstring.h>
+
+namespace gpsshogi
+{
+  namespace gui
+  {
+    class Util
+    {
+    public:
+      static QString getKanjiPiece(osl::Ptype p);
+      static QString moveToString(osl::Move m);
+    };
+  }
+}
+
+#endif // GPSSHOGI_GUI_UTIL_H
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
