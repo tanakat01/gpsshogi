@@ -41,6 +41,7 @@ public slots:
   void backward();
   void toInitialState();
   void analyze();
+  void analyzeInNewTab();
   void checkmateSearch();
   void altCheckmateSearch();
   void checkmateSimulation();
@@ -54,6 +55,7 @@ public slots:
 private slots:
   void closeTab();
 private:
+  void analyze(bool newTab);
   QString getFilenameToSave();
   QString filename;
 

@@ -226,30 +226,53 @@ osl::Player Viewer::turn() const
 
 void Viewer::analyze()
 {
+  analyze(false);
+}
+
+void Viewer::analyzeInNewTab()
+{
+  analyze(true);
+}
+
+void Viewer::analyze(bool newTab)
+{
   bool tabCreated = false;
   TabChild *child = (TabChild *)currentPage();
   osl::stl::vector<osl::Move> moves;
   osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
-  if (!analysisViewer)
+  AnalysisViewer *av;
+
+  if (!analysisViewer || newTab)
   {
     tabCreated = true;
-    analysisViewer = new AnalysisViewer(this);
-    connect(analysisViewer, SIGNAL(statusChanged()),
+    av = new AnalysisViewer(this);
+    connect(av, SIGNAL(statusChanged()),
 	    this, SIGNAL(statusChanged()));
   }
-  bool success = analysisViewer->analyze(state, moves);
+  else if (child->inherits("AnalysisViewer"))
+  {
+    av = (AnalysisViewer *)child;
+  }
+  else
+    av = analysisViewer;
+
+  bool success = av->analyze(state, moves);
+
   if (success)
   {
     if (tabCreated)
-      addTab(analysisViewer, "Analyze position");
-    showPage(analysisViewer);
+    {
+      if (!analysisViewer)
+	analysisViewer = av;
+      addTab(av, "Analyze position");
+    }
+    showPage(av);
   }
   else
   {
     if (tabCreated)
     {
-      delete analysisViewer;
-      analysisViewer = 0;
+      delete av;
     }
   }
 }
@@ -418,6 +441,15 @@ void Viewer::closeTab()
     if (widget == analysisViewer)
     {
       analysisViewer = 0;
+      for (int i = 0; i < count(); i++)
+      {
+	QWidget *child = page(i);
+	if (child->inherits("AnalysisViewer"))
+	{
+	  analysisViewer = (AnalysisViewer *)child;
+	  break;
+	}
+      }
     }
     delete widget;
   }
