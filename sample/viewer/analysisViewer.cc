@@ -15,6 +15,8 @@
 #include <qlayout.h>
 #include <qlistview.h>
 #include <qspinbox.h>
+#include <qpopupmenu.h>
+#include <qaction.h>
 
 #include <boost/scoped_ptr.hpp>
 
@@ -87,7 +89,7 @@ private:
 
 void MoveTreeItem::setOpen(bool open)
 {
-  if (open && ! childCount())
+  if (open && ! childCount() && record)
   {
     if (record->moves.size() == 0)
     {
@@ -113,6 +115,31 @@ void MoveTreeItem::setOpen(bool open)
     listView()->setUpdatesEnabled(true);
   }
   QListViewItem::setOpen(open);
+}
+
+void MoveTree::contextMenuEvent(QContextMenuEvent *event)
+{
+  QPopupMenu contextMenu(this);
+  QAction *expandAllAction = new QAction("Expand All", 0, &contextMenu);
+  connect(expandAllAction, SIGNAL(activated()),
+	  this, SLOT(expandAll()));
+  expandAllAction->addTo(&contextMenu);
+  contextMenu.exec(event->globalPos());
+}
+
+void MoveTree::expandAll()
+{
+  MoveTreeItem *item = (MoveTreeItem *) selectedItem();
+  if (!item)
+    return;
+
+  QListViewItemIterator it(item);
+  while (it.current())
+  {
+    if (it.current()->isExpandable())
+      it.current()->setOpen(true);
+    ++it;
+  }
 }
 
 AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)

@@ -16,10 +16,12 @@ public:
     connect(this, SIGNAL(clicked(QListViewItem *, const QPoint&, int)),
 	    this, SLOT(clicked(QListViewItem *, const QPoint&, int)));
   }
+  void contextMenuEvent(QContextMenuEvent *event);
 private slots:
   void clicked(QListViewItem *item, const QPoint &p, int i) {
     emit clicked((MoveTreeItem *)item, p, i);
   }
+  void expandAll();
 signals:
   void clicked(MoveTreeItem *, const QPoint&, int);
 };
