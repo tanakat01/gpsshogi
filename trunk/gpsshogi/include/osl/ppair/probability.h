@@ -18,6 +18,7 @@ namespace osl
     {
       static double upper_limit;
       static double unknown_shape_value;
+      static const unsigned int stabilizer = 100u;
 
       unsigned int numerator, denominator;
       explicit Probability(unsigned int n=0, unsigned int d=0)
@@ -26,8 +27,8 @@ namespace osl
       }
       double probability() const
       {
-	return std::max(0.0,static_cast<double>(numerator)-100)
-	  / (std::max(100u,denominator));
+	return std::max(0.0,static_cast<double>(numerator)-stabilizer)
+	  / (std::max(stabilizer,denominator));
       }
       double minusLogProbability() const
       {
