@@ -1,4 +1,4 @@
-// #define USE_COMPOSIT_EVAL
+#define USE_COMPOSIT_EVAL
 #define CHECKMATE_DEFAULT_TOTAL_NODE_LIMIT 3000000
 
 #include "config.h"
@@ -57,6 +57,7 @@ typedef MTDF<EvalHashEffectState,StandardMoveGenerator,
 typedef MtdfFullLog mtdf_t;
 # else
 typedef MTDF<EvalHashEffectState,StandardMoveGenerator,
+	     SimpleHashTable,CountRecorder,RealizationProbability> mtdf_t;
 	     SimpleHashTable,CountRecorder,RealizationProbability> Count;
 typedef Count mtdf_t;
 # endif
