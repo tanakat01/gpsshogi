@@ -3,12 +3,12 @@
 #include "osl/ppair/siblingUtil.h"
 #include "osl/ppair/discriminationInstance.h"
 #include "osl/ppair/pairDifference.h"
+#include "osl/move_generator/allMoves.h"
+#include "osl/move_generator/escape.h"
+#include "osl/move_action/store.h"
 #include "osl/simpleBoard.h"
 #include "osl/moveVector.h"
-#include "osl/generateAllMoves.h"
-#include "osl/generateEscapeMoves.h"
 #include "osl/effectUtil.h"
-#include "osl/storeMoveAction.h"
 #include "osl/progress.h"
 #include "osl/pieceEval.h"
 
@@ -16,20 +16,22 @@ void osl::ppair::
 SiblingUtil::generateSiblings(const NumEffectState& state, 
 			      MoveVector& siblings)
 {
+  using namespace move_generator;
+  
   const Player turn = state.getTurn();
-  StoreMoveAction store(siblings);
+  move_action::Store store(siblings);
   if (EffectUtil::isKingInCheck(turn, state))
   {
     if (turn == BLACK)
-      GenerateEscapeMoves<BLACK,NumEffectState,StoreMoveAction>::
+      Escape<BLACK,NumEffectState,move_action::Store>::
 	generateMoves(state, state.getKingPiece<BLACK>(), store);
     else
-      GenerateEscapeMoves<WHITE,NumEffectState,StoreMoveAction>::
+      Escape<WHITE,NumEffectState,move_action::Store>::
 	generateMoves(state, state.getKingPiece<WHITE>(), store);
   }
   else
   {
-    GenerateAllMoves<SimpleBoard,StoreMoveAction>::
+    AllMoves<SimpleBoard,move_action::Store>::
       generateMoves(turn, state, store);
   }
 }
