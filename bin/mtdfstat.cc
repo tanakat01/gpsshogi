@@ -125,13 +125,22 @@ int main(int argc, char **argv)
   {
     if (useCaptureCheck)
     {
-      if (logMargin > 0)
-	search<MtdfCaptureCheckFullLog,EvalHashEffectState>(argv[i]);
+      if (usePiecePair)
+      {
+	if (logMargin > 0)
+	  search<MtdfPairCaptureCheckFullLog,PairEvalHashEffectState>(argv[i]);
+	else
+	  search<MtdfPairCaptureCheckCount,PairEvalHashEffectState>(argv[i]);
+      }
       else
-	search<MtdfCaptureCheckCount,EvalHashEffectState>(argv[i]);
-      // ¥«¥Æ¥´¥ê + PairEvalHashEffectState ¤Ï¸å¤Ç
+      {
+	if (logMargin > 0)
+	  search<MtdfCaptureCheckFullLog,EvalHashEffectState>(argv[i]);
+	else
+	  search<MtdfCaptureCheckCount,EvalHashEffectState>(argv[i]);
+      }
     }
-    else
+    else			// Á´ÉýÃµº÷
     {
       if (usePiecePair)
       {
