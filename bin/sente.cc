@@ -1,9 +1,6 @@
-#include <iostream>
-#include <fstream>
-#include <iomanip>
-#include <map>
-#include <set>
-#include <algorithm>
+#define USE_COMPOSIT_EVAL
+
+#include "config.h"
 #include "osl/kingEscapeMoves.h"
 #include "osl/captureCheckMoveGen.h"
 #include "osl/openingBook.h"
@@ -14,7 +11,17 @@
 #include "osl/fullWidth.h"
 #include "osl/simpleHashTable.h"
 #include "osl/csa.h"
-#include "config.h"
+
+#ifdef USE_COMPOSIT_EVAL
+#  include "osl/compositEvalHashEffectState.h"
+#  include "osl/eval.tcc"
+#  include "osl/pieceEval.tcc"
+#  include "osl/captureCheckMoveGen.tcc"
+#endif
+
+#include <iostream>
+#include <iomanip>
+
 using namespace osl;
 
 
@@ -28,14 +35,35 @@ bool issente;
 
 const char* tf_string[] = { "false" , "true" };
 
-typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,
+
+// カテゴリ
+#ifndef USE_COMPOSIT_EVAL
+# ifdef USE_FULL_LOG
+typedef MTDF<EvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfRecorder,RealizationProbability,
-	     KingEscapeMoves<EvalHashEffectState>,
-	     CaptureCheckAction<EvalHashEffectState> > MtdfCaptureCheckFullLog;
-typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,
+	     KingEscapeMoves,
+	     CaptureCheckAction> MtdfCaptureCheckFullLog;
+# else
+typedef MTDF<EvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
-	     KingEscapeMoves<EvalHashEffectState>,
-	     CaptureCheckAction<EvalHashEffectState> > MtdfCaptureCheckCount;
+	     KingEscapeMoves,
+	     CaptureCheckAction> MtdfCaptureCheckCount;
+# endif
+#else /* USE_COMPOSIT_EVAL */
+// カテゴリ + CompositEval
+const char *pairTableFilename = "../nodist/data/sibling.pair";
+# ifdef USE_FULL_LOG
+typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
+	     SimpleHashTable,MtdfRecorder,RealizationProbability,
+	     KingEscapeMoves,
+	     CaptureCheckAction> MtdfPairCaptureCheckFullLog;
+# else
+typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
+	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
+	     KingEscapeMoves,
+	     CaptureCheckAction> MtdfPairCaptureCheckCount;
+# endif
+#endif /* USE_COMPOSIT_EVAL */
 
 void showConfig( std::ostream& os )
 {
@@ -61,10 +89,17 @@ int main(int argc,char **argv){
 
   NumEffectState neState(bsState);
   HashEffectState hState(neState);
+#ifdef USE_COMPOSIT_EVAL
+  CompositEvalHashEffectState state(hState);
+#else
   EvalHashEffectState state(hState);
-
+#endif
   showConfig( std::cerr );
   OpeningBook book(JOSEKIFILE);
+
+#ifdef USE_COMPOSIT_EVAL
+  piecePairEvalTable.loadFromTextFile(pairTableFilename);
+#endif
   
   int stateIndex=0;
   Move lastMove = MOVE_INVALID;
@@ -150,10 +185,16 @@ int main(int argc,char **argv){
     std::cerr << "evaluated value =" << state.getVal() << std::endl;
     SimpleHashTable table(10000000,50);
     MtdfCountRecorder recorder;
+#ifdef USE_COMPOSIT_EVAL
+    MtdfPairCaptureCheckCount mtdfSearcher(state,recorder,&table);
+#else
     MtdfCaptureCheckCount mtdfSearcher(state,recorder,&table);
+#endif
     Move bestMove =
       mtdfSearcher.computeBestMoveIteratively(limit,lastMove,1000,200);
-    if( bestMove == MOVE_INVALID ){
+    if ((bestMove == MOVE_INVALID)
+	|| (! state.isValidMove(bestMove, true)))
+    {
       std::cout << "%TORYO" << std::endl;
       std::cerr << "Makechai Masita" << std::endl;
       exit(0);
@@ -173,6 +214,7 @@ int main(int argc,char **argv){
     std::cerr << "Got:\t" << line << std::endl;
     Move opMove=csaStrToMove(line,state);
     lastMove = opMove;
+    // ここでも isValidMove をよんだほうがよいと思う
     state.doMove(opMove);
   }
 }

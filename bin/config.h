@@ -1,7 +1,8 @@
 /*
-  $Id: config.h,v 1.3 2003/04/18 08:24:47 shnsk Exp $
+  $Id: config.h,v 1.4 2003/04/30 00:06:19 kaneko Exp $
  */
 #include <map>
+#include <string>
 
 class Config
 {
