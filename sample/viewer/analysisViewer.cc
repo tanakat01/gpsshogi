@@ -236,6 +236,10 @@ SearchMoveTree::SearchMoveTree(QWidget *parent, const char *name)
   addColumn("Upper Bound");
   addColumn("Lower Limit");
   addColumn("Upper Limit");
+  for (int i = 1; i < columns(); i++)
+  {
+    setColumnAlignment(i, Qt::AlignRight);
+  }
 }
 
 void SearchMoveTree::addRecord(const osl::state::SimpleState& state,
