@@ -98,7 +98,7 @@ int main(int argc,char **argv){
   OpeningBook book(JOSEKIFILE);
 
 #ifdef USE_COMPOSIT_EVAL
-  piecePairEvalTable.loadFromTextFile(pairTableFilename);
+  piecePairEvalTable.loadFromTextFile(pairTableFilename, 15);
 #endif
   
   int stateIndex=0;
