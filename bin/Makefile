@@ -56,4 +56,8 @@ $(PROGRAMS): htmlPerformanceLog.o $(OSL_LIB_DIR)/libosl.a
 sente : sente.o config.o $(OSL_LIB_DIR)/libosl.a 
 	$(CXX) $(LDFLAGS) -o $@ sente.o config.o $(LOADLIBES) 
 
+clean:
+	rm *.o $(PROGRAMS)
+	rm -rf .deps
+
 -include $(patsubst %.cc,.deps/%.d,$(SRCS))
