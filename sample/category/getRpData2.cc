@@ -55,7 +55,7 @@ struct CategoryTable
   template <class Category>
   void initCategory(Category)
   {
-    table[Category::getName()] = new CategoryHistogram(Category::indexMax());
+    table[Category::getName()] = new CategoryHistogram(Category::probTable.indexMax());
   }
   void initCategoryList(NullCategory) {}
 
@@ -133,7 +133,7 @@ CategoryTable::CategoryTable()
 void CategoryTable::analyze(const NumEffectState& state, 
 			    const MoveStack& history, Move recorded)
 {
-  const CategoryEnv env(&state, CategoryTraits::maxProb, &history);
+  const CategoryEnv env(&state, CategoryTraits::maxProb(), &history);
   analyzeCategoryList(StandardMoveGenerator(), env, recorded);
 }
 
@@ -191,7 +191,7 @@ int main(int argc, char **argv)
     if(i==172518) 
       continue;
     if (i % 10000 == 0)
-      std::cerr << "processing " << i << "-" << i+10000 << " th record\n";
+      std::cerr << "\nprocessing " << i << "-" << i+10000 << " th record\n";
 
     NumEffectState state(kisenFile.getInitialState());
     const std::vector<Move> moves=kisenFile.getMoves(i);
