@@ -76,6 +76,10 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(checkmateAction, SIGNAL(activated()), viewer, SLOT(checkmateSearch()));
   checkmateAction->addTo(analysisMenu);
 
+  QAction *altCheckmateAction = new QAction("C&heckmate Search (alt)", 0, this);
+  connect(altCheckmateAction, SIGNAL(activated()), viewer, SLOT(altCheckmateSearch()));
+  altCheckmateAction->addTo(analysisMenu);
+
   QAction *simulationAction = new QAction("&Simulation Search", 0, this);
   connect(simulationAction, SIGNAL(activated()), viewer, SLOT(checkmateSimulation()));
   simulationAction->addTo(analysisMenu);

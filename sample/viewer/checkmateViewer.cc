@@ -114,13 +114,14 @@ void CheckMoveViewer::addItem(CheckMoveItem *parent,
 }
 
 bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate,
-			      int limit)
+			      int limit, bool change_turn)
 {
   clear();
   osl::Move checkmateMove;
   unsigned short age = 0;
   osl::state::HashEffectState state(sstate);
-  // if searching for non-turn player, call state.changeTurn here.
+  if (change_turn)
+      state.changeTurn();
   const osl::PathEncoding path(state.getTurn());
   const bool win = searcher->isWinningStateSlow(limit, state, path,
 						checkmateMove, age);
@@ -129,6 +130,7 @@ bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate,
   const osl::checkmate::CheckHashRecord *record = table.find(state.getHash());
   if (win)
   {
+      // FIXME: insert PASS here if change_turn
     addItem(NULL, record);
   }
 
@@ -167,9 +169,10 @@ CheckmateViewer::CheckmateViewer(QWidget *parent, const char *name)
 }
 
 bool CheckmateViewer::analyze(const osl::state::SimpleState &state,
-			      int node_limit)
+			      int node_limit, bool change_turn)
 {
   initialState = state;
   board->setState(state);
-  return ((CheckMoveViewer *)moveTree)->analyze(state, node_limit);
+  return ((CheckMoveViewer *)moveTree)->analyze(state, node_limit,
+						change_turn);
 }
