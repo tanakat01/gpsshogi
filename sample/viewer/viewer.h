@@ -38,6 +38,7 @@ public slots:
   void open();
   void hirate();
   void view();
+  void viewInNewTab();
   void forward();
   void backward();
   void toInitialState();
