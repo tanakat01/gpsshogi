@@ -2,8 +2,7 @@
 #include <qpainter.h>
 #include <qmessagebox.h>
 
-#include "board.h"
-#include "util.h"
+#include "gpsshogi/gui/board.h"
 #include "osl/position.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/pieceStand.h"
