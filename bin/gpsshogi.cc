@@ -7,7 +7,7 @@
 #include "osl/game_playing/weightTracer.h"
 #include "osl/game_playing/recordTracer.h"
 #include "osl/record/opening/openingBook.h"
-#include "osl/eval/piecePairEval.h"
+#include "osl/eval/compositEval.h"
 
 #include <memory>
 #include <iostream>
