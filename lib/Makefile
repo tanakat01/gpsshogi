@@ -14,7 +14,7 @@ PPAIR_OBJS = probability.o table.o pairDifference.o activity.o \
 	quiescenceGenerator.o captureAnnotations.o
 PROGRESS_OBJS = ptypeoPosition.o progressAnalyzer.o progressWeights.o \
 	ptypeRank.o
-STAT_OBJS = valarrayMatrixMultiplier.o
+STAT_OBJS = valarrayMatrixMultiplier.o activityCount.o
 EXPERIMENTAL_OBJS = rotBitmapEffect.o xmmEffect.o effect.o 
 
 OBJS = 	$(patsubst %.o,stat/%.o,$(STAT_OBJS)) \

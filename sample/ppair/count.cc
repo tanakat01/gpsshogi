@@ -1,4 +1,5 @@
 /**
+ * @file
  * count
  *
  * piece pair のエントリが何回出現したかを数える
@@ -8,13 +9,12 @@
 #include "osl/ppair/captureAnnotations.h"
 #include "osl/ppair/indexList.h"
 #include "osl/ppair/pairDifference.h"
+#include "osl/stat/activityCount.h"
 #include "osl/record/kisen.h"
 #include "osl/numEffectState.h"
 #include "osl/effectUtil.h"
 #include "osl/piecePairEval.h"
 #include "osl/progress.h"
-#include <boost/scoped_array.hpp>
-#include <boost/scoped_ptr.hpp>
 #include <iostream>
 #include <cstdlib>
 #include <cstdio>
@@ -39,13 +39,12 @@ int progressMax = 10000;
 
 typedef NumEffectState state_t;
 
-class ActivityCount
+class PairCount : private stat::ActivityCount
 {
-  boost::scoped_array<int> counts;
+  typedef stat::ActivityCount base_t;
 public:
-  ActivityCount() : counts(new int[PiecePairEvalTable::maxPairIndex])
+  PairCount() : base_t(PiecePairEvalTable::maxPairIndex)
   {
-    std::fill(&counts[0], &counts[PiecePairEvalTable::maxPairIndex], 0);
   }
   void add(size_t index)
   {
@@ -56,22 +55,12 @@ public:
   
   void add(size_t i1, size_t i2)
   {
-    counts[PiecePairEvalTable::indexOf(i1,i2)]++;
-    counts[PiecePairEvalTable::indexOf(i2,i1)]++;
+    base_t::add(PiecePairEvalTable::indexOf(i1,i2));
+    base_t::add(PiecePairEvalTable::indexOf(i2,i1));
   }
-  void show(const char *filename);
+  using base_t::show;
   void stat();
 };
-
-void ActivityCount::show(const char *filename)
-{
-  FILE *fp = fopen(filename, "w");
-  for (unsigned int i=0; i<PiecePairEvalTable::maxPairIndex; ++i)
-  {
-    fprintf(fp, "%d\n", counts[i]);
-  }
-  fclose(fp);
-}
 
 struct CountHelper
 {
@@ -90,15 +79,14 @@ struct CountHelper
   }
 };
 
-
-void ActivityCount::stat()
+void PairCount::stat()
 {
   int count = 0, total = 0;
   PiecePairEvalTable::forEachRelation(CountHelper(&counts[0], count, total));
   std::cerr << count << " / " << total << " = " << (double)count/total << "\n";
 }
 
-ActivityCount activities;
+PairCount activities;
 
 void processState(state_t& state, Move nextMove)
 {

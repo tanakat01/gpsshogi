@@ -17,7 +17,7 @@ endif
 
 CXXFLAGS += $(PROF) $(INCLUDES) $(OTHERFLAGS)
 
-SRCS = show_progress.cc learn.cc show_ptypeposition.cc show_weights.cc
+SRCS = show_progress.cc learn.cc show_ptypeposition.cc show_weights.cc count.cc
 OBJS = $(SRCS:.cc=.o)
 PROGRAMS = $(SRCS:.cc=)
 LIBS = $(GPSSHOGI_LIB_DIR)/libgpsshogi.a $(OSL_LIB_DIR)/libosl.a 
