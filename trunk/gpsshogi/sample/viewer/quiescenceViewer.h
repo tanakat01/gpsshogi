@@ -23,8 +23,6 @@ public:
   void analyze(const osl::state::SimpleState& s,
 	       const osl::stl::vector<osl::Move>& moves);
   const osl::search::SimpleHashRecord *selectedRecord();
-protected:
-  void updateBoard(QListViewItem *item);
 private:
   void addItem(MoveTreeItem *parent,
 	       const osl::hash::HashKey& key,
