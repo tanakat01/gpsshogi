@@ -13,6 +13,8 @@ Util::getKanjiPiece(osl::Ptype p)
 QString gpsshogi::gui::
 Util::moveToString(osl::Move m)
 {
+  if (m.isPass())
+    return "PASS";
   const osl::Position pos = m.to();
   const osl::Position fromPos = m.from();
   std::string kanjiNumber[] =
