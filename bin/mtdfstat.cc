@@ -10,6 +10,7 @@
 #include "osl/perfmon.h"
 #include "osl/moveLogProb.h"
 #include "osl/rpMoveGen.h"
+#include "osl/kanjiPrint.h"
 #if 0
 // O2 なら以下は不要
 #  include "osl/fullWidth.tcc"
@@ -198,6 +199,7 @@ template <class MtdfType, class State>
 void search(const char *filename)
 {
   static osl::MtdfRecorder recorder(logFileName);
+  KanjiPrint printer(std::cout);
   
   recorder.setLogMargin(logMargin);
   std::cerr << "\n\nloading " << filename;
@@ -243,7 +245,7 @@ void search(const char *filename)
     {
       eState.doMove(bestMove);
       lastMove = bestMove;
-      std::cout << static_cast<BitSimpleState&>(eState);
+      printer.print(eState);
     }
     else
       break;

@@ -14,6 +14,7 @@
 #include "osl/simpleHashTable.h"
 #include "osl/csa.h"
 #include "osl/csa_time.h"
+#include "osl/kanjiPrint.h"
 
 #ifdef USE_COMPOSIT_EVAL
 #  include "osl/compositEvalHashEffectState.h"
@@ -36,6 +37,7 @@ int limit;
 bool usedatabase;
 std::string csa_filename , csa_output , myname , opname;
 bool issente;
+bool useKanjiPrint = false;
 
 const char* tf_string[] = { "false" , "true" };
 
@@ -85,27 +87,26 @@ struct NormalEndOfGame
 };
 
 #ifdef USE_COMPOSIT_EVAL
-typedef CompositEvalHashEffectState::HashType HashType;
+  typedef CompositEvalHashEffectState state_t;
 #else
-typedef EvalHashEffectState::HashType HashType;
+  typedef EvalHashEffectState state_t;
 #endif
+typedef state_t::HashType HashType;
 
-#ifdef USE_COMPOSIT_EVAL
-inline void showState( CompositEvalHashEffectState& state ){
-#else
-inline void showState( EvalHashEffectState& state ){
-#endif
-  std::cerr << state << std::endl;
+inline void showState( state_t& state ){
+  if (useKanjiPrint)
+  {
+    KanjiPrint printer(std::cerr);
+    printer.print(state);
+  }
+  else
+    std::cerr << state << std::endl;
   std::cerr << "evaluated value = " << state.getVal() << std::endl;
 }
 
 typedef  __gnu_cxx::hash_map< HashKey ,int,__gnu_cxx::hash<HashKey> > st_type;
 st_type stateTable; 
-#ifdef USE_COMPOSIT_EVAL
-inline int checkOccurence( CompositEvalHashEffectState& state ){
-#else
-inline int checkOccurence( EvalHashEffectState& state ){
-#endif
+inline int checkOccurence( state_t& state ){
   HashType key = state.getHash();
   st_type::iterator cit = stateTable.find( key );
   if( cit == stateTable.end() ){
@@ -122,11 +123,7 @@ inline int checkOccurence( EvalHashEffectState& state ){
   }
 }
  
-#ifdef USE_COMPOSIT_EVAL
-inline Move getOpMove( std::ostream& output , CompositEvalHashEffectState& state , CsaTime& csaTime ){
-#else
-inline Move getOpMove( std::ostream& output , EvalHashEffectState& state , CsaTime& csaTime ){
-#endif
+inline Move getOpMove( std::ostream& output , state_t& state , CsaTime& csaTime ){
   std::string line;
   std::cin >> line;
   long opThinkTime = csaTime.makeOpMove();
@@ -155,11 +152,7 @@ inline Move getOpMove( std::ostream& output , EvalHashEffectState& state , CsaTi
 }
 
 
-#ifdef USE_COMPOSIT_EVAL
-inline void doMyMove( Move bestMove ,std::ostream& output , CompositEvalHashEffectState& state , CsaTime& csaTime ){
-#else
-inline void doMyMove( Move bestMove , std::ostream& output , EvalHashEffectState& state , CsaTime& csaTime ){
-#endif
+inline void doMyMove( Move bestMove , std::ostream& output , state_t& state , CsaTime& csaTime ){
   std::cerr << "Chose:\t";
   csaShow(std::cerr,bestMove);    std::cerr << std::endl;
   csaShow(std::cout,bestMove);	  std::cout << std::endl;
@@ -179,6 +172,7 @@ void play(int argc,char **argv) {
   limit=config.get_int("limit" , 1400 );
   usedatabase=config.get_int("usedatabase" , true );
   issente=config.get_int("issente" , true );
+  useKanjiPrint = config.get_int("usekanjiprint", false);
 
   /** Set up state */
   csa_filename=config.get_string("csafilename" , "hirate.csa" );
@@ -187,11 +181,7 @@ void play(int argc,char **argv) {
 
   NumEffectState neState(bsState);
   HashEffectState hState(neState);
-#ifdef USE_COMPOSIT_EVAL
-  CompositEvalHashEffectState state(hState);
-#else
-  EvalHashEffectState state(hState);
-#endif
+  state_t state(hState);
   /** Set output csa file */
   CsaTime csaTime =
     ( config.get_int("timeleft" , 1500 ) );  /** default: 25 min  */
