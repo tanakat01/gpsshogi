@@ -13,30 +13,39 @@ DEBUG = true
 OSL_LIB_DIR=$(OSL_HOME)/lib
 endif
 
-LDFLAGS =  -L$(OSL_LIB_DIR) -Wl,-rpath,/usr/local/lib
+ifdef PROFILE
+PROF = -pg -g
+LDFLAGS += $(PROF)
+endif
+
+LDFLAGS +=  -L$(OSL_LIB_DIR)
 LOADLIBES = $(OSL_LIB_DIR)/libosl.a -lm
 
 ifeq ($(CXX),icc)
 INCLUDES += -I/usr/local/include
 ifdef DEBUG
-CXXOPTFLAGS = -O -w1  -DDEBUG
+CXXOPTFLAGS = -O
+OTHERFLAGS = -w1  -DDEBUG
 else
-CXXOPTFLAGS = -O3 -w1 -ipo_c -ipo_obj -unroll8 -DNDEBUG #-wp_ipo -prof_use
+CXXOPTFLAGS = -O3 -ipo_c -ipo_obj -unroll8
+OTHERFLAGS =  -w1 -DNDEBUG #-wp_ipo -prof_use
 endif
 LDFLAGS +=  -L/opt/intel/compiler70/ia32/lib
 else
 ifdef DEBUG
-CXXOPTFLAGS =-pipe -Wall  -O -pipe -Wall -g -DDEBUG
+CXXOPTFLAGS =  -O -pipe 
+OTHERFLAGS = -pipe -Wall -g -DDEBUG 
 else
-CXXOPTFLAGS = -pipe -Wall -O3 -frename-registers -funroll-loops -march=athlon -fomit-frame-pointer -finline-limit=4000 -DNDEBUG
+CXXOPTFLAGS = -O3 -frename-registers -funroll-loops -march=athlon -finline-limit=4000
+OTHERFLAGS = -pipe -Wall -DNDEBUG
+ifndef PROF
+CXXOPTFLAGS += -fomit-frame-pointer
 endif
-LDFLAGS =  -L/usr/local/lib  -Wl,-rpath,/usr/local/lib
+endif
+LDFLAGS +=  -L/usr/local/lib  -Wl,-rpath,/usr/local/lib
 endif
 
-ifdef PROFILE
-PROF = -pg -g
-endif
-CXXFLAGS =  $(PROF) $(CXXOPTFLAGS) $(INCLUDES)
+CXXFLAGS =  $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(INCLUDES)
 
 OBJS = simpleMtdfstat.o mtdfstat.o pairstat.o printMove.o generatorstat.o
 SRCS = $(patsubst %.o,%.cc,$(OBJS))
