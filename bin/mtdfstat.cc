@@ -57,6 +57,7 @@ int maximumNumberOfSearchNodes = 1600000;
 int numPrintBestMoves = 3;
 bool selfPlay=false;
 
+#ifdef USE_FULL_WIDTH
 // Á´ÉýÃµº÷
 typedef MTDF<EvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfRecorder,
@@ -69,6 +70,7 @@ typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfRecorder> MtdfPairFullLog;
 typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfCountRecorder> MtdfPairCount;
+#endif
 // ¥«¥Æ¥´¥ê
 typedef MTDF<EvalHashEffectState,StandardMoveGenerator,
 	     SimpleHashTable,MtdfRecorder,RealizationProbability> MtdfCaptureCheckFullLog;
@@ -140,8 +142,10 @@ int main(int argc, char **argv)
 
   for (int i=0; i<argc; ++i)
   {
+#ifdef USE_FULL_WIDTH
     if (useCaptureCheck)
     {
+#endif
       if (usePiecePair)
       {
 	if (logMargin > 0)
@@ -156,6 +160,7 @@ int main(int argc, char **argv)
 	else
 	  search<MtdfCaptureCheckCount,EvalHashEffectState>(argv[i]);
       }
+#ifdef USE_FULL_WIDTH
     }
     else			// Á´ÉýÃµº÷
     {
@@ -174,6 +179,7 @@ int main(int argc, char **argv)
 	  search<MtdfCount,EvalHashEffectState>(argv[i]);
       }
     }
+#endif
     std::cout << "performance " << numCorrect << " / " << numTotal << "\n";
   }
 }
