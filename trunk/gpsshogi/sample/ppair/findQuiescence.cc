@@ -29,7 +29,7 @@ stat::Histogram moves0(10,30), movesTotal(10,30);
 
 bool useCurVal = false;
 
-void processRecord(const std::vector<Move>& moves)
+void processRecord(const osl::vector<Move>& moves)
 {
   NumEffectState state((PawnMaskState(HIRATE)));
   qsearcher_t qs(state);
@@ -113,7 +113,7 @@ int main(int argc, char **argv)
       std::cerr << "\nprocessing " << i << "-" << i+1000 << " th record\n";
     if ((i % 100) == 0) 
       std::cerr << '.';
-    const std::vector<Move>& moves=kisenFile.getMoves(i);
+    const osl::vector<Move>& moves=kisenFile.getMoves(i);
     processRecord(moves);
   }
 

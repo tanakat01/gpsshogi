@@ -2,6 +2,7 @@ akukei
 annotate
 count
 count200000.txt
+findQuiescence
 learn
 learn2
 makefile.local

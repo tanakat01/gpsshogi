@@ -3,7 +3,7 @@
 
 #include "osl/numEffectState.h"
 #include "osl/move.h"
-#include <vector>
+#include "osl/stl/vector.h"
 namespace osl
 {
   namespace ppair
@@ -20,7 +20,7 @@ namespace osl
       virtual ~InstanceGenerator() {}
       virtual void generate(size_t matchID,
 			    NumEffectState& initial, size_t positionID, 
-			    const std::vector<Move>& moves,
+			    const vector<Move>& moves,
 			    DiscriminationInstanceArray& out) = 0;
     };
   } // namespace ppair

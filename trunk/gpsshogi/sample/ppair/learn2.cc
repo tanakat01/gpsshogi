@@ -114,7 +114,7 @@ struct RecordPlayer
   /** 現在処理中の試合の局面番号 */
   size_t curPositionIndex;
   NumEffectState state;
-  std::vector<Move> moves;
+  osl::vector<Move> moves;
   boost::scoped_array<CaptureAnnotations> annotations;
   /** 読みこんだ試合数．何周もするので numMatches を越えうる */
   mutable size_t numMatchesLoaded;

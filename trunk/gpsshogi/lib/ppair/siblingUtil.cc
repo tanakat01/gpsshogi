@@ -54,7 +54,7 @@ namespace osl
 
 void osl::ppair::
 SiblingUtil::generateInstances(NumEffectState& state,
-			       const std::vector<Move>& moves,
+			       const osl::vector<Move>& moves,
 			       const Activity& activities,
 			       SiblingPolicy policy,
 			       DiscriminationInstanceArray& out)

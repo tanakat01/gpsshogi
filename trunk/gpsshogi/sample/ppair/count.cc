@@ -126,7 +126,7 @@ void processState(state_t& state, Move nextMove)
 
 bool ignoreHotMove = false;
 const char *annotationFileName = 0;
-void processRecord(state_t& state, const std::vector<Move>& moves,
+void processRecord(state_t& state, const osl::vector<Move>& moves,
 		   const CaptureAnnotations& annotations)
 {
   for(size_t j=0;j<moves.size();j++)
@@ -213,7 +213,7 @@ int main(int argc, char **argv)
       std::cerr << "cannot read " << annotationFileName << "\n";
 
     NumEffectState state(kisenFile.getInitialState());
-    const std::vector<Move> moves=kisenFile.getMoves(i);
+    const osl::vector<Move> moves=kisenFile.getMoves(i);
     processRecord(state, moves, annotations);
   }
 

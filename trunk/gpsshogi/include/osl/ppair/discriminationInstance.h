@@ -4,7 +4,7 @@
 #define _DISCRIMINATIONINSTANCE_H
 
 #include "osl/fixedCapacityVector.h"
-#include <vector>
+#include "osl/stl/vector.h"
 namespace osl
 {
   namespace ppair
@@ -40,9 +40,9 @@ namespace osl
      * 手数以上はうちきり
      */
     struct DiscriminationInstanceArray
-      : public std::vector<DiscriminationInstance>
+      : public osl::vector<DiscriminationInstance>
     {
-      typedef std::vector<DiscriminationInstance> base_t;
+      typedef osl::vector<DiscriminationInstance> base_t;
       DiscriminationInstanceArray()
       {
 	reserve(256);

@@ -26,7 +26,7 @@ stat::Histogram histogram(200, 40, -4000);
 size_t numWin = 0, numLose = 0;
 bool useCurVal = false;
 
-void processRecord(const std::vector<Move>& moves, std::ostream& out)
+void processRecord(const osl::vector<Move>& moves, std::ostream& out)
 {
   CaptureAnnotations annotations;
   NumEffectState state((PawnMaskState(HIRATE)));
@@ -124,7 +124,7 @@ int main(int argc, char **argv)
     }
     if ((i % 100) == 0) 
       std::cerr << '.';
-    const std::vector<Move>& moves=kisenFile.getMoves(i);
+    const osl::vector<Move>& moves=kisenFile.getMoves(i);
     processRecord(moves, os);
   }
   std::cerr << "\n";

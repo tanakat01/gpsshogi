@@ -1,6 +1,6 @@
 /* pairDifferenceTest.cc
  */
-#include "../recursiveDoUndoMove.h"
+#include "recursiveDoUndoMove.h"
 #include "osl/ppair/pairDifference.h"
 #include "osl/ppair/indexList.h"
 #include "osl/record/csaString.h"
@@ -29,13 +29,13 @@ using namespace osl::ppair;
 
 void pairDifferenceTest::testLoad()
 {
-  const char *filename = "../nodist/data/sibling.pair";
+  const char *filename = OSL_HOME "/data/sibling.pair";
   CPPUNIT_ASSERT(piecePairEvalTable.loadFromBinaryFile(filename));
 }
 
 void pairDifferenceTest::testConsistent()
 {
-  const char *filename = "../nodist/data/sibling.pair";
+  const char *filename = OSL_HOME "/data/sibling.pair";
   CPPUNIT_ASSERT(piecePairEvalTable.loadFromBinaryFile(filename));
 
   extern bool isShortTest;
@@ -49,7 +49,7 @@ void pairDifferenceTest::testConsistent()
     Record rec=CsaFile(fileName).getRecord();
     NumEffectState neState(rec.getInitialState());
     PairEvalHashEffectState eState((HashEffectState(neState)));
-    std::vector<osl::Move> moves=rec.getMoves();
+    osl::vector<osl::Move> moves=rec.getMoves();
     for(unsigned int i=0;i<moves.size();i++)
     {
       const Move move=moves[i];

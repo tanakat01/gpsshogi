@@ -10,6 +10,7 @@
 #include "osl/pieceEval.h"
 #include "osl/progress.h"
 #include <iostream>
+#include <cmath>
 #include <cstdlib>
 #include <cstdio>
 #include <unistd.h>
@@ -36,7 +37,7 @@ typedef NumEffectState state_t;
 
 stat::TwoDimensionalStatistics stat_ev, stat_pair;
 
-void processRecord(const std::vector<Move>& moves, 
+void processRecord(const osl::vector<Move>& moves, 
 		   const CaptureAnnotations& annotations)
 {
   NumEffectState state((PawnMaskState(HIRATE)));
@@ -154,7 +155,7 @@ int main(int argc, char **argv)
     if ((i % 100) == 0) 
       std::cerr << '.';
     
-    const std::vector<Move> moves=kisenFile.getMoves(i);
+    const osl::vector<Move> moves=kisenFile.getMoves(i);
 
     processRecord(moves, annotations);
   }
