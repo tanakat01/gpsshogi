@@ -39,6 +39,7 @@ public slots:
   void checkmateSearch();
   void ntesukiSearch();
   void toggleOrientation();
+  void saveMovesToCurrent();
 private:
   AnalysisViewer *analysisViewer;
   CheckmateViewer *checkmateViewer;
