@@ -21,6 +21,7 @@
 #endif
 
 #include <iostream>
+#include <fstream>
 #include <iomanip>
 #include <boost/static_assert.hpp>
 
@@ -32,7 +33,7 @@ using namespace osl;
  */
 int limit;
 bool usedatabase;
-std::string csa_filename;
+std::string csa_filename , csa_output , myname , opname;
 bool issente;
 
 const char* tf_string[] = { "false" , "true" };
@@ -72,7 +73,10 @@ void showConfig( std::ostream& os )
   os << "\nlimit:\t"<< limit
      << "\ndatabase:\t" << tf_string[ usedatabase ]
      << "\nfrom csa:\t" << csa_filename
+     << "\noutput:\t" << csa_output
      << "\nsentegote:\t" << tf_string[ issente ]
+     << "\nmy name:\t" << myname
+     << "\nopponent:\t" << opname
      << std::endl;
 }
 
@@ -96,6 +100,24 @@ int main(int argc,char **argv){
 #else
   EvalHashEffectState state(hState);
 #endif
+  /** Set output csa file */
+  csa_output=config.get_string("csaoutput" , "output.csa" );
+  std::ofstream output( csa_output.c_str() );
+
+  myname=config.get_string("myname" , "GPSSHOGI" );
+  opname=config.get_string("opname" , "ROBOT" );
+
+  if( issente ){
+    output << "+" << myname
+	   << "\n-" << opname << std::endl;
+  }
+  else{
+    output << "+" << opname
+	   << "\n-" << myname << std::endl;
+  }
+
+  output << state;
+  
   showConfig( std::cerr );
   OpeningBook book(JOSEKIFILE);
 
@@ -117,6 +139,7 @@ int main(int argc,char **argv){
     std::vector<OBMove> moves=book.getMoves(stateIndex);
     std::string line;
     std::cin >> line;
+    output << line;
     Move opMove=csaStrToMove(line,state);
     lastMove = opMove;
     state.doMove(opMove);
@@ -159,7 +182,9 @@ int main(int argc,char **argv){
 	}
 	std::cerr << std::endl;
 	Move bestMove=moves[maxIndex].getMove();
-	csaShow(std::cout,bestMove); std::cout << std::endl;
+	csaShow(std::cout,bestMove);
+	csaShow(output,bestMove);
+	std::cout << std::endl;
 	stateIndex=moves[maxIndex].getStateIndex();
 	state.doMove(bestMove);
       }
@@ -169,6 +194,7 @@ int main(int argc,char **argv){
 	std::vector<OBMove> moves=book.getMoves(stateIndex);
 	std::string line;
 	std::cin >> line;
+	output << line;
 	Move opMove=csaStrToMove(line,state);
 	lastMove = opMove;
 	state.doMove(opMove);
@@ -201,22 +227,28 @@ int main(int argc,char **argv){
 	|| (! state.isValidMove(bestMove, true)))
     {
       std::cout << "%TORYO" << std::endl;
-      std::cerr << "Makechai Masita" << std::endl;
+      std::cerr << "負けました" << std::endl;
       exit(0);
     }
     std::cerr << "Chose:\t";
     csaShow(std::cerr,bestMove);
     std::cerr << std::endl;
-
     csaShow(std::cout,bestMove);
     std::cout << std::endl;
+    csaShow(output,bestMove);
+
     state.doMove(bestMove);
     std::cerr << state << std::endl;
     std::cerr << "evaluated value =" << state.getVal() << std::endl;
     // opponent
     std::string line;
     std::cin >> line;
+    output << line;
     std::cerr << "Got:\t" << line << std::endl;
+    if( line == "%TORYO" ){
+      std::cerr << "勝ちました" << std::endl;
+      exit(0);
+    }
     Move opMove=csaStrToMove(line,state);
     lastMove = opMove;
     // ここでも isValidMove をよんだほうがよいと思う
