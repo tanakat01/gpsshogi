@@ -26,7 +26,6 @@ Viewer::Viewer(QWidget *parent, const char *name)
   board = new gpsshogi::gui::Board(sstate, this);
   list = new MoveList(this);
   analysisViewer = new AnalysisViewer(this);
-  analysisViewer->setShown(true);
   checkmateViewer = new CheckmateViewer(this);
   checkmateViewer->setShown(false);
 
@@ -127,9 +126,4 @@ void Viewer::checkmateSearch()
   checkmateViewer->setShown(true);
   analysisViewer->setShown(false);
   checkmateViewer->analyze(sstate);
-#if 0
-  // see checkstate.cc:300
-  ProofTreeDepth depth_analyzer;
-  const unsigned int depth = depth_analyzer.depth(record, false);
-#endif
 }
