@@ -6,12 +6,12 @@
 #include "osl/search/analyzer/tableAnalyzer.h"
 #include "osl/category/standardMoveGenerator.h"
 #include "osl/category/fWMoveGen.h"
+#include "osl/misc/perfmon.h"
+#include "osl/record/kanjiPrint.h"
 #include "osl/record/csaRecord.h"
 #include "osl/evalHashEffectState.h"
 #include "osl/compositEvalHashEffectState.h"
-#include "osl/perfmon.h"
 #include "osl/moveLogProb.h"
-#include "osl/kanjiPrint.h"
 #include "osl/applyMove.h"
 #include "htmlPerformanceLog.h"
 
@@ -195,7 +195,7 @@ template <class AlphaBetaType, class State>
 void processFile(const char *filename)
 {
   static osl::SearchRecorder recorder(logFileName);
-  KanjiPrint printer(std::cout);
+  record::KanjiPrint printer(std::cout);
   
   recorder.setLogMargin(logMargin);
   std::cout << "\n\nloading " << filename;
@@ -228,17 +228,17 @@ void processFile(const char *filename)
   {
     SimpleHashTable table(tableSize,hashLimit);
     AlphaBetaType abSearcher(eState,checker,history,&table,recorder);
-    clock_start();
+    misc::PerfMon clock;
     bestMove = abSearcher.computeBestMoveIteratively
       (searchLimit, idStep, idInitialLimit, maximumNumberOfSearchNodes);
-    cycles = clock_stop();
+    cycles = clock.stop();
     nodes = recorder.currentNodeCount()
 #if 0
       + abSearcher.getCheckmateSearcher().black().getTotalNodeCount()
       + abSearcher.getCheckmateSearcher().white().getTotalNodeCount()
 #endif
       ;
-    clock_message(cycles, "search finished", nodes);
+    misc::PerfMon::message(cycles, "search finished", nodes);
 
     std::cout << bestMove << "\n";
     const SimpleHashRecord *record = table.find(eState.getHash());
