@@ -1,7 +1,6 @@
 /*
-  $Id: config.cc,v 1.5 2003/04/21 15:05:22 kaneko Exp $
+  $Id: config.cc,v 1.6 2004/04/27 11:21:10 kaneko Exp $
  */
-#include <string>
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -66,17 +65,22 @@ Config::getval( string const& key )
   return value;
 }
 
-string
+static osl::string convert(const std::string& s)
+{
+    return osl::string(s.c_str());
+}
+
+osl::string
 Config::get_string( const string& key , string const& defaultValue )
 {
   val_t::iterator cur = values.find( key );
   if( cur != values.end() )
     {
-      return cur->second;
+      return convert(cur->second);
     }
   else
     {
-      return defaultValue;
+      return convert(defaultValue);
 #if 0
       string value = getval( key );
       values[ key ] = value;

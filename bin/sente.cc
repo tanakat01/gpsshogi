@@ -11,6 +11,8 @@
 #include "osl/category/standardMoveGenerator.h"
 #include "osl/record/openingBook.h"
 #include "osl/record/csa.h"
+#include "osl/move_classifier/pawnDropCheckmate.h"
+#include "osl/move_classifier/moveAdaptor.h"
 #include "osl/evalHashEffectState.h"
 #include "osl/csa_time.h"
 #include "osl/kanjiPrint.h"
@@ -39,7 +41,7 @@ using namespace osl::record;
  */
 int limit;
 bool usedatabase;
-std::string csa_filename, csa_output, myname, opname;
+osl::string csa_filename, csa_output, myname, opname;
 bool issente;
 bool useKanjiPrint = false;
 int searchNodeLimit = 600000;
@@ -118,7 +120,7 @@ int checkOccurence(state_t& state)
  
 Move getOpMove(std::ostream& output, state_t& state, CsaTime& csaTime)
 {
-  std::string line;
+  osl::string line;
   std::cin >> line;
   long opThinkTime = csaTime.makeOpMove();
   output << line 
@@ -130,8 +132,13 @@ Move getOpMove(std::ostream& output, state_t& state, CsaTime& csaTime)
     throw NormalEndOfGame();
   }
   Move opMove=csaStrToMove(line,state);
-  if (! state.isValidMove(opMove, true)){
-    std::cerr << "相手の違法手 " << std::endl;
+  if (! state.isValidMove(opMove, true)) {
+    std::cerr << "相手の違法手" << std::endl;
+    throw NormalEndOfGame();
+  }
+  if (move_classifier::PlayerMoveAdaptor<move_classifier::PawnDropCheckmate>
+      ::isMember(state, opMove)) {
+    std::cerr << "相手の打歩詰反則" << std::endl;
     throw NormalEndOfGame();
   }
 
@@ -200,7 +207,7 @@ void play(int argc,char **argv)
   opname=config.get_string("opname", "ROBOT");
 
   csa_output=config.get_string("csaoutput", ".csa");
-  std::string output_filename(opname+csaTime.getStart()+csa_output);
+  osl::string output_filename(opname+csaTime.getStart()+csa_output);
   std::ofstream output(output_filename.c_str());
 
   if(issente){
@@ -226,9 +233,10 @@ void play(int argc,char **argv)
   Move opMove = MOVE_INVALID;
   /** Ready */
 
-  /** If gote, wait for opponent move */
-  if (! issente)
+  /** If gote (and sente turn), wait for opponent move */
+  if (issente ^ (state.getTurn() == BLACK))
   {
+    showState(state);
     opMove = getOpMove(output, state, csaTime);
     tracer.update(opMove);
     if (tracer.isOutOfBook())

@@ -1,5 +1,6 @@
-csafilename	../data/hirate.csa
-issente	1
+csafilename	../data/shoudan/229-4-2b.csa
+issente	0
 limit	2000
 nodelimit	20000
-usedatabase	1
+usedatabase	0
+usekanjiprint	1
