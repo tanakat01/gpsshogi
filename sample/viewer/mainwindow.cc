@@ -59,10 +59,12 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   initialAction->addTo(goMenu);
 
   QAction *forwardAction = new QAction("&Forward", QKeySequence("Ctrl+f"), this);
+  forwardAction->setIconSet(QPixmap::fromMimeSource("forward.png"));
   connect(forwardAction, SIGNAL(activated()), viewer, SLOT(forward()));
   forwardAction->addTo(goMenu);
 
   QAction *backAction = new QAction("&Backward", QKeySequence("Ctrl+b"), this);
+  backAction->setIconSet(QPixmap::fromMimeSource("backward.png"));
   connect(backAction, SIGNAL(activated()), viewer, SLOT(backward()));
   backAction->addTo(goMenu);
 
@@ -111,6 +113,10 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   menuBar()->insertItem("&Go", goMenu);
   menuBar()->insertItem("&Analysis", analysisMenu);
   menuBar()->insertItem("&View", viewMenu);
+
+  QToolBar *toolbar = new QToolBar("Go", this);
+  backAction->addTo(toolbar);
+  forwardAction->addTo(toolbar);
 
   moveLabel = new QLabel(QString::fromUtf8(" 1234手 "), this);
   moveLabel->setAlignment(AlignHCenter);
