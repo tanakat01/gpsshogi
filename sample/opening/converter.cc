@@ -13,10 +13,8 @@ void convertToOpening(const char *db_name, const char *opening_name)
   DBM *db = dbm_open(const_cast<char *>(db_name), O_RDONLY, 00644);
   if (!db)
     throw std::runtime_error("Failed to open DBM");
-  osl::vector<std::string> boards;
   std::map<std::string, int> indices;
 
-  int n_states = 0;
   int n_moves = 0;
   datum key = dbm_firstkey(db);
 
@@ -27,18 +25,23 @@ void convertToOpening(const char *db_name, const char *opening_name)
     assert(key.dptr != NULL);
 
     std::string key_string((char *)key.dptr, key.dsize);
-    boards.push_back(key_string);
-    indices[key_string] = n_states;
+    indices[key_string] = 0;
 
     std::string str((char *)val.dptr, val.dsize);
     std::istringstream iss(str);
     State state;
     iss >> state;
 
-    n_states++;
     n_moves += state.getMoves().size();
 
     key = dbm_nextkey(db);
+  }
+
+  int n_states = 0;
+  for (std::map<std::string, int>::iterator it = indices.begin();
+       it != indices.end(); it++)
+  {
+    it->second = n_states++;
   }
 
   int start_index;
@@ -60,11 +63,12 @@ void convertToOpening(const char *db_name, const char *opening_name)
 
   n_moves = 0;
   // Write states
-  for (unsigned int i = 0; i < boards.size(); i++)
+  for (std::map<std::string, int>::const_iterator it = indices.begin();
+       it != indices.end(); it++)
   {
     datum key;
-    key.dptr = (void *)boards[i].data();
-    key.dsize = boards[i].length();
+    key.dptr = (void *)it->first.data();
+    key.dsize = it->first.length();
     datum val = dbm_fetch(db, key);
     assert(val.dptr != NULL);
 
@@ -80,18 +84,17 @@ void convertToOpening(const char *db_name, const char *opening_name)
     osl::record::writeInt(ofs, state.getWhiteWinCount());
 
     n_moves += moves;
-
-    key = dbm_nextkey(db);
   }
 
   // Write moves
-  for (unsigned int i = 0; i < boards.size(); i++)
+  for (std::map<std::string, int>::const_iterator it = indices.begin();
+       it != indices.end(); it++)
   {
     State state;
     {
       datum key;
-      key.dptr = (void *)boards[i].data();
-      key.dsize = boards[i].length();
+      key.dptr = (void *)it->first.data();
+      key.dsize = it->first.length();
       datum val = dbm_fetch(db, key);
 
       std::string str((char *)val.dptr, val.dsize);
@@ -125,9 +128,10 @@ void convertToOpening(const char *db_name, const char *opening_name)
   }
 
   // Write compactBoard
-  for (unsigned int i = 0; i < boards.size(); i++)
+  for (std::map<std::string, int>::const_iterator it = indices.begin();
+       it != indices.end(); it++)
   {
-    ofs.write(boards[i].data(), boards[i].length());
+    ofs.write(it->first.data(), it->first.length());
   }
 
   dbm_close(db);
