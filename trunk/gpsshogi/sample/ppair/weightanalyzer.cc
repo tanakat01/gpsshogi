@@ -36,7 +36,7 @@ int main(int argc, char **argv)
   bool error_flag = false;
   const char *weightFileName = 0;
   int ptype = PROOK;
-  Position pos = newPosition(1,1);
+  Position pos(1,1);
   Player player = BLACK;
   Player viewPlayer = BLACK;
   int singleStateMode = true;
@@ -50,7 +50,7 @@ int main(int argc, char **argv)
     {
     case 'f':	weightFileName = optarg;
       break;
-    case 'p':	pos = newPosition(atoi(optarg)/10, atoi(optarg)%10);
+    case 'p':	pos = Position(atoi(optarg)/10, atoi(optarg)%10);
       singleStateMode = false;
       break;
     case 'P':	player = (atoi(optarg) ? WHITE : BLACK);
@@ -107,13 +107,13 @@ void showPieceStat(Player player, Ptype ptype)
   {
     for (int x=9; x>=1; --x)
     {
-      const Position pos1 = newPosition(x,y);
+      const Position pos1(x,y);
       const unsigned int index1 = PiecePairEvalTable::indexOf(pos1,ptypeo);
       showValue(std::cout, index1, index1);
     }
     std::cout << "\n";
   }
-  const Position pos1 = OFFBOARD;
+  const Position pos1 = Position::STAND();
   const unsigned int index1 = PiecePairEvalTable::indexOf(pos1,ptypeo);
   std::cout << pos1;
   showValue(std::cout, index1,index1);
@@ -129,13 +129,13 @@ void showPairStatAgainst(Player player,
   {
     for (int x=9; x>=1; --x)
     {
-      const Position pos2 = newPosition(x,y);
+      const Position pos2(x,y);
       const unsigned int index2 = PiecePairEvalTable::indexOf(pos2,ptypeo2);
       showValue(std::cout, index1,index2);
     }
     std::cout << "\n";
   }
-  const Position pos2 = OFFBOARD;
+  const Position pos2 = Position::STAND();
   const unsigned int index2 = PiecePairEvalTable::indexOf(pos2,ptypeo2);
   std::cout << pos2;
   showValue(std::cout, index1,index2);

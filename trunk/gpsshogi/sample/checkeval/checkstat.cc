@@ -271,7 +271,7 @@ void testWinOrLose(const char *curFilename,
   {
     // 相手から王手がかかっている
     clock_start();
-    const bool lose = searcher.template isLosingState<P>(limit, state, path);
+    const bool lose = searcher.isLosingStateSlow(limit, state, path);
     totalCycles += clock_stop();
 #if 0
     std::cerr << " done\n";
@@ -280,7 +280,7 @@ void testWinOrLose(const char *curFilename,
     {
       const table_t& table = searcher.getTable(alt(P));
       const CheckHashRecord *record = table.find(key);
-      CheckTableAnalyzer analyzer(useOutlineFormat);
+      CheckTableAnalyzer analyzer(table.getTwinTable(), useOutlineFormat);
       dumpTree(analyzer, record);
       if (lose)
       {
@@ -303,8 +303,8 @@ void testWinOrLose(const char *curFilename,
 	assert(record);
 	if (showEscapeFilename)
 	  std::cerr << curFilename << "\n";
-	if (isCheckmateFail(record->proofDisproof)
-	    || record->findLoop(path))
+	if (record->proofDisproof().isCheckmateFail()
+	    || record->findLoop(path, table.getTwinTable()))
 	{
 	  ++numEscape;
 	  const size_t tree_size = analyzer.disproofTreeSize(record,key,path,true);
@@ -323,9 +323,9 @@ void testWinOrLose(const char *curFilename,
 	}
 	else
 	{
-	  assert(! isFinal(record->proofDisproof));
+	  assert(! record->proofDisproof().isFinal());
 	  ++numUnkown;
-	  std::cerr << "unknown " << record->proofDisproof << "\n";
+	  std::cerr << "unknown " << record->proofDisproof() << "\n";
 	  return;
 	}
       }
@@ -336,7 +336,7 @@ void testWinOrLose(const char *curFilename,
     Move checkmateMove;
     clock_start();
     const bool win = searcher.
-      template isWinningState<P>(limit, state, path, checkmateMove);
+      template isWinningStateSlow(limit, state, path, checkmateMove);
     totalCycles += clock_stop();
 #if 0
     std::cerr << " done\n";
@@ -345,10 +345,10 @@ void testWinOrLose(const char *curFilename,
     {
       const table_t& table = searcher.getTable(P);
       const CheckHashRecord *record = table.find(state.getHash());
-      CheckTableAnalyzer analyzer(useOutlineFormat);
-      if ((record->proofDisproof != Checkmate)
-	  && (record->proofDisproof != NoCheckmate))
-	std::cerr << record->proofDisproof << "\n";
+      CheckTableAnalyzer analyzer(table.getTwinTable(), useOutlineFormat);
+      if ((record->proofDisproof() != ProofDisproof::Checkmate())
+	  && (record->proofDisproof() != ProofDisproof::NoCheckmate()))
+	std::cerr << record->proofDisproof() << "\n";
       // std::cerr << record->bestResultInSolved << "\n";
       dumpTree(analyzer, record);
       if (win)
@@ -370,8 +370,8 @@ void testWinOrLose(const char *curFilename,
       else
       {
 	assert(record);
-	if (isFinal(record->proofDisproof)
-	    || record->findLoop(path))
+	if (record->proofDisproof().isFinal()
+	    || record->findLoop(path, table.getTwinTable()))
 	{
 	  ++numEscape;
 	  const size_t tree_size = analyzer.disproofTreeSize(record,key,path,false);
@@ -390,7 +390,7 @@ void testWinOrLose(const char *curFilename,
 	else
 	{
 	  ++numUnkown;
-	  std::cerr << "unknown " << record->proofDisproof << "\n";
+	  std::cerr << "unknown " << record->proofDisproof() << "\n";
 	  return;
 	}
       }

@@ -1,7 +1,7 @@
 // learn2.cc
 // Â¿ÊÑÎÌ²òÀÏ¤Î³Ø½¬
 #include "osl/ppair/captureAnnotations.h"
-#include "osl/ppair/activity.h"
+#include "osl/stat/activityCount.h"
 #include "osl/ppair/indexList.h"
 #include "osl/ppair/pairDifference.h"
 #include "osl/stat/sparseRegressionMultiplier.h"
@@ -40,7 +40,7 @@ const char *tmp_filename = "tmp_weights2.txt";
 int infinite_loop = true;
 
 typedef NumEffectState state_t;
-Activity activities;
+stat::ActivityCount activities(PiecePairEvalTable::maxPairIndex);
 
 KisenFile kisenFile("../../data/kisen/01.kif");
 size_t maxGames = 0;
@@ -93,7 +93,7 @@ int main(int argc, char **argv)
   if (error_flag || (! activityFileName) || (! quiescenceSearchAnnotation))
     usage(program_name);
 
-  activities.load(activityFileName, threshold);
+  activities.loadBinary(activityFileName, threshold);
 
   if (! maxGames)
     maxGames = kisenFile.size();
@@ -158,7 +158,7 @@ struct RecordPlayer
     PiecePairEvalTable::meltIndex(index, i1, i2);
     const unsigned int canon = 
       PiecePairEvalTable::canonicalIndexOf(i1, i2);
-    if (activities.isEnough(canon))
+    if (activities.isActive(canon))
     {
       non_zero_indices[nonZeros] = index;
       non_zero_values[nonZeros] = val;
@@ -306,7 +306,7 @@ struct ValueInitializer
       Position pos;
       PtypeO ptypeo;
       PiecePairEvalTable::meltIndex(i1, pos, ptypeo);
-      weights[i] = ptypeEvalTable.getVal(ptypeo);
+      weights[i] = Ptype_Eval_Table.getVal(ptypeo);
     }
   }
 };

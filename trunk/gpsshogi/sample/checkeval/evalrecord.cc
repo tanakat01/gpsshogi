@@ -152,7 +152,7 @@ void evalState(std::ostream& os, size_t record_id, size_t move_id,
     const bool lose = searcher.isLosingStateSlow(limit, state, path, lastMove);
     const table_t& table = searcher.getTable(alt(turn));
     const CheckHashRecord *record = table.find(state.getHash());
-    analyze_check_result(lose, record, path, limit, os);
+    analyze_check_result(lose, record, path, table.getTwinTable(), limit, os);
   }
 
   // 相手をつめる
@@ -161,7 +161,7 @@ void evalState(std::ostream& os, size_t record_id, size_t move_id,
   const table_t& table = searcher.getTable(turn);
   const CheckHashRecord *record = table.find(state.getHash());
 
-  analyze_check_result(win, record, path, limit, os);
+  analyze_check_result(win, record, path, table.getTwinTable(), limit, os);
 
   // 自分がつめろか?
   if (state.hasEffectBy(alt(turn), state.getKingPosition(turn)))
@@ -179,7 +179,8 @@ void evalState(std::ostream& os, size_t record_id, size_t move_id,
     const CheckHashRecord *tsumero_record = tsumero_table.find(state.getHash());
     assert(tsumero_record);
 
-    analyze_check_result(tsumero, tsumero_record, tsumero_path, limit, os);
+    analyze_check_result(tsumero, tsumero_record, tsumero_path,
+			 table.getTwinTable(), limit, os);
 
     state.changeTurn();
   }
