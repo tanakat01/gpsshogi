@@ -32,7 +32,7 @@ void usage(const char *prog)
 {
   using namespace std;
   cerr << "Usage: " << prog << " [-VC] [-E eps] [-I instances] [-P positions] [-T threshold]"
-       << " [-o weights filename] [-s] [-t tmp weights filename] [-M [pdv]] \n"
+       << " [-w weights filename] [-s] [-M [pdv]] \n"
        << " -V validate\n"
        << " -C count\n"
        << endl;
@@ -43,16 +43,17 @@ void usage(const char *prog)
 typedef std::valarray<double> valarray_t;
 
 void read(const char *x_filename, const char *y_filename);
-void learn(const char *output_filename, const char *tmp_filename);
-void validate(const char *weights_filename);
-void count(const char *count_filename);
+void learn(const char *output_filename);
+double validate(const char *weights_filename);
+void count(const char *count_filename, unsigned int begin=0);
 
-const char *instance_filename = "instances.txt";
-const char *position_filename = "positions.txt";
+const char *instance_filename = "instances-l.txt";
+const char *position_filename = "positions-l.txt";
 const char *count_filename = "count.txt";
 
-double eps = 0.01;
-int threshold = 40;
+double eps = 0.00001;
+int threshold = 100;
+const unsigned int reserve_for_validation = 1024;
 
 enum TargetMode { PROOF, DISPROOF, EXPANSION_VALUE };
 TargetMode mode = EXPANSION_VALUE;
@@ -67,12 +68,11 @@ int main(int argc, char **argv)
   extern int optind;
   char c;
 
-  const char *output_filename = "weights.txt";
-  const char *tmp_filename = "tmp_weights.txt";
+  const char *weights_filename = "weights.txt";
   bool count_mode = false;
   bool validation_mode = false;
 
-  while ((c = getopt(argc, argv, "CE:I:M:P:o:t:T:Vvh")) != EOF)
+  while ((c = getopt(argc, argv, "CE:I:M:P:w:T:Vvh")) != EOF)
   {
     switch(c)
     {
@@ -97,11 +97,9 @@ int main(int argc, char **argv)
       break;
     case 'P':   position_filename = optarg;
       break;
-    case 't':   tmp_filename = optarg;
-      break;
     case 'T':	threshold = atoi(optarg);
       break;
-    case 'o':   output_filename = optarg;
+    case 'w':   weights_filename = optarg;
       break;
     case 'V':   validation_mode = true;
       break;
@@ -114,11 +112,11 @@ int main(int argc, char **argv)
     usage(program_name);
   read(instance_filename, position_filename);
   if (validation_mode)
-    validate(output_filename);
+    validate(weights_filename);
   else if (count_mode)
     count(count_filename);
   else
-    learn(output_filename, tmp_filename);
+    learn(weights_filename);
 
   return 0;
 }
@@ -167,24 +165,27 @@ void read(const char *x_filename, const char *y_filename)
       target.push_back(log((mode == PROOF) ? proof : disproof));
     }
   }
+  assert(reserve_for_validation*10 < instances.size());
 }
 
-void validate(valarray_t& weights, size_t num_instances, bool verbose)
+double validate(valarray_t& weights, size_t num_instances, bool verbose)
 {
   TwoDimensionalStatistics stat;
   num_instances = std::min(instances.size(), num_instances);
   for (size_t i=0; i<num_instances; ++i)
   {
-    const double x = target[i];
-    const double y = NearKing24::dot_product(instances[i], &weights[0]);
+    const double x = NearKing24::dot_product(instances[i], &weights[0]);
+    const double y = target[i];
     if (verbose)
       std::cout << x << " " << y << "\n";
     stat.addInstance(x, y);
   }
-  std::cerr << stat.correlation() << "\n";
+  const double correlation = stat.correlation();
+  std::cerr << correlation << "\n";
+  return correlation;
 }
 
-void validate(const char *weights_filename)
+double validate(const char *weights_filename)
 {
   valarray_t weights(DIMENSION);
   std::ifstream is(weights_filename);
@@ -193,15 +194,15 @@ void validate(const char *weights_filename)
     is >> weights[i];
   }
   assert(is);
-  validate(weights, instances.size(), true);
+  return validate(weights, instances.size(), true);
 }
 
 
 std::valarray<int> counts(0, DIMENSION);
-void count(const char *count_filename)
+void count(const char *count_filename, unsigned int begin)
 {
   counts = 0;
-  for (size_t i=0; i<instances.size(); ++i)
+  for (size_t i=begin; i<instances.size(); ++i)
   {
 #ifdef USE_SECOND_ORDER
     const instance2_t& a2 = instances[i];
@@ -210,7 +211,7 @@ void count(const char *count_filename)
       ++counts[a2[j].first];
     }
 #else
-    for (int j=0; j<DIMENSION; ++j)
+    for (int j=begin; j<DIMENSION; ++j)
     {
       if (instances[i][j])
 	++counts[j];
@@ -227,19 +228,22 @@ void count(const char *count_filename)
 
 struct InstanceMultiplier : public SparseRegressionMultiplier
 {
-  mutable size_t cur;
+  mutable unsigned int cur;
   const int threshold;
   valarray_t& weights;
-  const char *tmp_filename;
-  explicit InstanceMultiplier(valarray_t& w, int t, const char *tmp) 
+  mutable double best_correlation;
+  mutable unsigned int cur_iteration;
+  mutable unsigned int best_iteration;
+  const char *filename;
+  explicit InstanceMultiplier(valarray_t& w, int t, const char *f) 
     : SparseRegressionMultiplier(DIMENSION), cur(0), 
-      threshold(t), weights(w), tmp_filename(tmp)
+      threshold(t), weights(w), best_correlation(0.0),
+      cur_iteration(0), best_iteration(0), filename(f)
   {
   }
   ~InstanceMultiplier()
   {
-    printCurrentDate();
-    validate(weights, 200, false);
+    newIteration();
   }
   void printCurrentDate() const
   {
@@ -252,16 +256,21 @@ struct InstanceMultiplier : public SparseRegressionMultiplier
   }
   void newIteration() const
   {
+    ++cur_iteration;
     printCurrentDate();
-    validate(weights, 200, false);
-    if (tmp_filename)
+    const double correlation 
+      = validate(weights, reserve_for_validation, false);
+    if ((!isnan(correlation)) && (best_correlation < correlation))
     {
-      std::ofstream os(tmp_filename);
+      best_correlation = correlation;
+      best_iteration = cur_iteration;
+      std::ofstream os(filename);
       for (int i=0; i<DIMENSION; ++i)
       {
 	os << weights[i] << "\n";
       }
     }
+    std::cerr << "best " << best_iteration << " " << best_correlation << "\n";
   }
   bool getVectorX(size_t& num_elements, size_t *non_zero_indices, 
 		  double *non_zero_values) const
@@ -290,24 +299,40 @@ struct InstanceMultiplier : public SparseRegressionMultiplier
       }
     }
 #endif
-    cur = (cur+1) % instances.size();
-    return cur;
+    ++cur;
+    if (cur >= instances.size())
+    {
+      cur = reserve_for_validation;
+      return false;
+    }
+    return true;
   }
 };
 
 
 
-void learn(const char *output_filename, const char *tmp_filename)
+void learn(const char *weights_filename)
 {
   std::cerr << instances.size() << "\n";
-  count(count_filename);
+  count(count_filename, reserve_for_validation);
 
   const size_t dim = DIMENSION;
   valarray_t result(0.0, dim);
+  {
+    std::ifstream is(weights_filename);
+    for (int i=0; i<DIMENSION; ++i)
+    {
+      is >> result[i];
+      if (counts[i] <= threshold)
+	result[i] = 0.0;
+    }
+    if (! is)
+      std::cerr << "warning: initial weights read failure\n";
+  }
   valarray_t b(dim);
   valarray_t diag_inv(dim);
 
-  InstanceMultiplier prodA(result, threshold, tmp_filename);
+  InstanceMultiplier prodA(result, threshold, weights_filename);
 
   std::cerr << "computing x^t y\n";
   DoubleIteratorReader<target_t::const_iterator> y(target.begin());
@@ -329,9 +354,6 @@ void learn(const char *output_filename, const char *tmp_filename)
   err = solver.solve_by_CG(b, result, &iter, &tol);
 #endif
   std::cerr << "tolerance achieved " << tol << "\n";
-  std::ofstream os(output_filename);
-  for (size_t i=0; i<dim; ++i)
-    os << result[i] << "\n";
 }
 
 /* ------------------------------------------------------------------------- */

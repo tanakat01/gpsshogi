@@ -9,10 +9,10 @@
 =======	csafilename
 GPS1	nodelimit
 csa/network_2004-6-30-10:44:13.log	issente
-csafilename	csa/network_2004-7-19-9:16:22.log
+csafilename	csa/network_2004-7-20-16:33:33.log
 issente	1
 limit	1600
 nodelimit	1600000
-opname	x1_asdzx
+opname	x1_kame
 timeleft	1500
 x1_	timeleft
