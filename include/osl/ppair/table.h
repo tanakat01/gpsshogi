@@ -68,7 +68,7 @@ namespace osl
       /** bug: endian unsafe */
       void binaryLoad(std::istream& is);
 
-      const Probability& probability(Player P, unsigned int i1, unsigned int i2)
+      const Probability& probability(Player P, unsigned int i1, unsigned int i2) const
       {
 	if (P == BLACK)
 	  return blackProbabilities[indexOf(i1,i2)];
