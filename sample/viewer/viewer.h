@@ -31,6 +31,7 @@ public:
   void open(std::string& fileName); // csa
   void open(std::string& fileName, int index); // kisen
   void moveTo(int index); // only works on kifuView for now
+  QString getFilename();
 signals:
   void statusChanged();
 public slots:

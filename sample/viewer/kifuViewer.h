@@ -24,6 +24,7 @@ public:
     return index + 1;
   }
   osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves);
+  QString filename();
 
 public slots:
   void updateIndex(int i);

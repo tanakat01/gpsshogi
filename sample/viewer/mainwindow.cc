@@ -157,6 +157,12 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   progressLabel->setMinimumSize(progressLabel->sizeHint());
   statusBar()->addWidget(progressLabel);
 
+  filenameLabel = new QLabel(QString::fromUtf8("12345678901234567890"),
+			 this);
+  filenameLabel->setAlignment(AlignHCenter);
+  filenameLabel->setMinimumSize(filenameLabel->sizeHint());
+  statusBar()->addWidget(filenameLabel);
+
   connect(viewer, SIGNAL(statusChanged()),
 	  this, SLOT(updateStatusBar()));
   updateStatusBar();
@@ -172,5 +178,6 @@ void MainWindow::updateStatusBar()
 
   evalLabel->setText(QString::fromUtf8("評価値: %1").arg(viewer->evalState()));
   progressLabel->setText(QString::fromUtf8("進行度: %1").arg(viewer->progressOfState()));
+  filenameLabel->setText(viewer->getFilename());
 }
 
