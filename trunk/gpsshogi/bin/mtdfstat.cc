@@ -37,7 +37,7 @@ using namespace osl::game_playing;
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-a num-analyze-moves=3] [-C] [-c] [-e pair=default,piece,progress] [-f #moves] [-l search-limit=2000] [-L hash-limit=-6] [-t table-size=500 (*10000)] "
+  cerr << "Usage: " << prog << " [-a num-analyze-moves=3] [-C] [-c] [-e pair=default,piece,progress] [-f #moves] [-l search-limit=2000] [-L hash-limit=-6] [-t table-size=500 (*10000) -t check-table-size=500 (*10000)] "
        << "[-o log-file=mtdfstat.log] [-d log-margin=0] "
        << "[-i iterative-deeepening-initial-limit=600] [-s iterative-deeepening-step=200] "
        << "[-p pair_table_filename=../data/sibling.pair] "
@@ -69,11 +69,12 @@ int main(int argc, char **argv)
   const char *program_name = argv[0];
   bool error_flag = false;
   bool use_rp = false;
-  const char *eval_type = "pair";
-  const char *pair_table_filename="../data/sibling.pair";
+  const char *eval_type = "progress";
+  const char *pair_table_filename="../data/sibling-attack.pair";
   std::string htmlFileName = "mtdfstat";
   int search_limit=2000;
   int table_size=5000000;
+  int check_table_size=5000000;
   int logMargin=0;
   int record_limit=-5;
   int initial_limit = 600, deepening_step=200;
@@ -83,7 +84,7 @@ int main(int argc, char **argv)
   extern int optind;
     
   char c;
-  while ((c = getopt(argc, argv, "a:cCD:e:f:d:i:n:s:S:l:L:t:p:o:vh")) != EOF)
+  while ((c = getopt(argc, argv, "a:cCD:e:f:d:i:n:s:S:l:L:t:T:p:o:vh")) != EOF)
   {
     switch(c)
     {
@@ -113,6 +114,8 @@ int main(int argc, char **argv)
     case 'n':	node_limit = atoi(optarg);
       break;
     case 't':	table_size = atoi(optarg)*10000;
+      break;
+    case 'T':	check_table_size = atoi(optarg)*10000;
       break;
     case 'p':	pair_table_filename = optarg;
       break;
@@ -161,6 +164,7 @@ int main(int argc, char **argv)
     player->setVerbose();
     player->setDepthLimit(search_limit, initial_limit, deepening_step);
     player->setNodeLimit(node_limit);
+    player->setTotalCheckmateLimit(check_table_size);
     player->setTableLimit(table_size, record_limit);
 
     processFile(*player, argv[i]);
@@ -230,7 +234,7 @@ void processFile(SearchPlayer& player, const char *filename)
     
     if (num_print_bestmoves)
     {
-      if (best_move.isNormal())	
+      if (!best_move.isNormal())	
 	break;
       state.pushMove(best_move);
       printer.print(state.state());
