@@ -145,6 +145,9 @@ while (1) {
     while (1) {
 	# my turn
 	my $line = prog_read;
+	last
+	    if (! defined $line);
+
 	$client->send($line)
 	    if (defined $line);	# %TORYO¤Î»ş¤Ï undefined
 	$line = $client->read_skip_chat();
