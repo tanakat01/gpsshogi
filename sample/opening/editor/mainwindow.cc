@@ -62,11 +62,11 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(initialAction, SIGNAL(activated()), editor, SLOT(initialState()));
   initialAction->addTo(goMenu);
 
-  QAction *forwardAction = new QAction("&Forward", 0, this);
+  QAction *forwardAction = new QAction("&Forward", QKeySequence("Ctrl+f"), this);
   connect(forwardAction, SIGNAL(activated()), editor, SLOT(forward()));
   forwardAction->addTo(goMenu);
 
-  QAction *backAction = new QAction("&Back", 0, this);
+  QAction *backAction = new QAction("&Back", QKeySequence("Ctrl+b"), this);
   connect(backAction, SIGNAL(activated()), editor, SLOT(back()));
   backAction->addTo(goMenu);
 
