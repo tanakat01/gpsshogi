@@ -293,7 +293,7 @@ play(int argc,char **argv)
   WeightTracer tracer(book, true);
 
 #ifdef USE_COMPOSIT_EVAL
-  eval::Piece_Pair_Eval_Table.loadFromBinaryFile(pairTableFilename);
+  eval::PiecePairRawTable::Table.loadFromBinaryOnce(pairTableFilename);
 #endif
   
   /* 途中で中断して，再開した時には不利になるが，後で全面的に書き直し予定なので気にしない */

@@ -148,7 +148,7 @@ int main(int argc, char **argv)
 
   if (usePiecePair)
   {
-    if (! eval::Piece_Pair_Eval_Table.loadFromBinaryFile(pairTableFileName))
+    if (! eval::PiecePairRawTable::Table.loadFromBinaryOnce(pairTableFileName))
     {
       std::cerr << pairTableFileName << " read error\n";
       return 1;
