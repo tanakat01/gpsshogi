@@ -1,5 +1,5 @@
 /*
-  $Id: config.cc,v 1.2 2003/04/18 04:43:43 shnsk Exp $
+  $Id: config.cc,v 1.3 2003/04/18 08:24:47 shnsk Exp $
  */
 #include <iostream>
 #include <fstream>
@@ -56,7 +56,7 @@ Config::~Config()
 }
 
 string
-Config::getval( const string& key )
+Config::getval( string const& key )
 {
   cout << "The value for " << key << "?" << endl;
   cout << ">";
@@ -68,7 +68,7 @@ Config::getval( const string& key )
 }
 
 string
-Config::get_string( const string& key )
+Config::get_string( const string& key , string const& default )
 {
   val_t::iterator cur = values.find( key );
   if( cur != values.end() )
@@ -77,14 +77,17 @@ Config::get_string( const string& key )
     }
   else
     {
+      return default;
+#if 0
       string value = getval( key );
       values[ key ] = value;
       return value;
+#endif
     }
 }
 
 int
-Config::get_int( const string& key )
+Config::get_int( const string& key , int default )
 {
   val_t::iterator cur = values.find( key );
   if( cur != values.end() )
@@ -95,11 +98,14 @@ Config::get_int( const string& key )
     }
   else
     {
+      return default;
+#if 0
       string value = getval( key );
       values[ key ] = value;
       int ret;
       std::istringstream( value ) >> ret;
       return ret;
+#endif
     }
 }
 
