@@ -194,6 +194,10 @@ public:
       const std::vector<Move>& moves=kisenFile.getMoves(i);
       registerMatch(moves, progressMin, progressMax);
     }
+    size_t numInstances = 0;
+    for (size_t i=0; i<moves.size(); ++i)
+      numInstances += moves[i].size();
+    std::cerr << numInstances << " instances registered\n";
   }
 };
 

@@ -15,9 +15,11 @@ namespace osl
       size_t id;
       /** 値 (0/1 または progress) */
       int val;
-      explicit Element(size_t i=0, int v=0) : id(i), val(v)
+      Element(size_t i, int v) : id(i), val(v)
       {
       }
+      /** 初期化しない constructor */
+      Element() {}
     };
     /**
      * 判別関数学習用データ
@@ -37,9 +39,13 @@ namespace osl
      * 手数以上はうちきり
      */
     struct DiscriminationInstanceArray
-      : public FixedCapacityVector<DiscriminationInstance,256>
+      : public std::vector<DiscriminationInstance>
     {
-      typedef FixedCapacityVector<DiscriminationInstance,256> base_t;
+      typedef std::vector<DiscriminationInstance> base_t;
+      DiscriminationInstanceArray()
+      {
+	reserve(256);
+      }
       void push_back(DiscriminationInstance e)
       {
 	base_t::push_back(e);
@@ -47,9 +53,8 @@ namespace osl
       /** 末尾にエントリを一つ増やして初期化する */
       void push_back()
       {
-	assert(size() < capacity());
-	++index;
-	operator[](size()-1).clear();
+	base_t::push_back(DiscriminationInstance());
+	base_t::back().data.clear();
       }
     };
   } // namespace ppair
