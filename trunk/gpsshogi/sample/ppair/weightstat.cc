@@ -15,6 +15,8 @@
 #include "osl/pieceEval.h"
 #include "osl/progress.h"
 #include <boost/scoped_ptr.hpp>
+#include <map>
+#include <iostream>
 #include <cstdlib>
 #include <cstdio>
 #include <unistd.h>
@@ -96,7 +98,7 @@ processRecord(const std::vector<Move>& moves,
     if (ignoreHotMove && annotations.getAnnotation(i))
       goto next;
     
-    if (playerToMul(turn)*(ev.getVal() - prevVal) > 0)
+    if (playerToMul(turn)*(ev.getVal() - prevVal) >= 0)
       ++numSuccess;
     ++numTotal;
   next:
@@ -113,18 +115,30 @@ class OrderTest : public RecordTest
   stat::Average allMoves;
   stat::Average quietMoves;
   stat::Average order;
+  stat::Average plus;
+  size_t numTested;
 public:
+  OrderTest() : numTested(0)
+  {
+  }
   ~OrderTest()
   {
-    std::cout << allMoves.getAverage() << "\n";
-    std::cout << quietMoves.getAverage() << "\n";
-    std::cout << order.getAverage() << "\n";
+    std::cout << "all    " << allMoves.getAverage() << "\n";
+    std::cout << "quiet  " << quietMoves.getAverage() << "\n";
+    std::cout << "order  " << order.getAverage() << "\n";
+    std::cout << "plus   " << plus.getAverage() << "\n";
+    std::cout << "tested " << numTested << "\n";
   }
   void processRecord(const std::vector<Move>& moves, 
 		     const CaptureAnnotations& annotations);
   /** recorded が何番目に高得点だったかを返す */
   void getOrder(NumEffectState& state, Move recorded, int val);
   bool isQuietMove(NumEffectState& state, Move m, int ref) 
+  {
+    return evalAfterMove(state, m, ref) == ref;
+  }
+  
+  int evalAfterMove(NumEffectState& state, Move m, int ref)
   {
     typedef QuiescenceSearch<state_t,PieceEval> qsearch_t;
     qsearch_t searcher(state);
@@ -134,36 +148,54 @@ public:
       ? searcher.search<BLACK>(ref-2, ref+2, 0, ev, getTo(m))
       : searcher.search<WHITE>(ref+2, ref-2, 0, ev, getTo(m));
 
-    return (val == ref);
+    return val;
   }
 };
 
 void OrderTest::getOrder(NumEffectState& state, Move recorded, int val)
 {
-  MoveVector allMoves;
-  move_action::Store store(allMoves);
-  move_generator::AllMoves<SimpleBoard,move_action::Store>::
-    generateMoves(state.getTurn(), state, store);
-  this->allMoves.add(allMoves.size());
-
+  const Player turn = state.getTurn();
   MoveVector moves;
-  for (size_t i=0; i<allMoves.size(); ++i)
-  {
-    if (isQuietMove(state, allMoves[i], val))
-      moves.push_back(allMoves[i]);
-  }
-  this->quietMoves.add(moves.size());
-    
-  // std::map<int,Move> MoveOrder;  
+  move_action::Store store(moves);
+  move_generator::AllMoves<SimpleBoard,move_action::Store>::
+    generateMoves(turn, state, store);
+  this->allMoves.add(moves.size());
+
+  typedef std::multimap<int,Move,std::greater<int> > sorter_t;
+  sorter_t sorted;  
   for (size_t i=0; i<moves.size(); ++i)
   {
-    if (moves[i] == recorded)
+    if (isQuietMove(state, moves[i], val))
     {
-      order.add(i);
+      const int val 
+	= playerToMul(turn)*PiecePairEval::diffWithMove(state, moves[i]);
+      sorted.insert(std::make_pair(val,moves[i]));
+    }
+  }
+  this->quietMoves.add(sorted.size());
+  
+  int order = 0;
+  for (sorter_t::const_iterator p=sorted.begin(); p!=sorted.end(); ++p,++order)
+  {
+    if (p->second == recorded)
+    {
+      this->order.add(order);
+      plus.add((p->first >= 0) ? 1 : 0);
       return;
     }
   }
+  std::cerr << "recorded move not found (broken annotation?)\n";
+#if 0  
+  // std::cerr << moves;
+  for (sorter_t::const_iterator p=sorted.begin(); p!=sorted.end(); ++p)
+  {
+    std::cerr << p->first << "\t" << p->second << "\n";
+  }
+  std::cerr << "target was " << recorded << "\n";
+  std::cerr << val << "\t" << isQuietMove(state, recorded, val) << "\n";
+  std::cerr << state << "\n";
   abort();
+#endif
 }
 
 void OrderTest::processRecord(const std::vector<Move>& moves, 
@@ -176,7 +208,7 @@ void OrderTest::processRecord(const std::vector<Move>& moves,
   for (size_t i=0; i<moves.size(); ++i)
   {
     const Player turn = state.getTurn();
-    const int prevVal = ev.getVal();
+    // const int prevVal = ev.getVal();
     ApplyMoveOfTurn::doMove(ev, state, moves[i]);
     valWithSearch += annotations.getAnnotation(i);
     
@@ -194,7 +226,8 @@ void OrderTest::processRecord(const std::vector<Move>& moves,
       break;
     if (annotations.getAnnotation(i))
       goto next;
-    
+
+    ++numTested;
     getOrder(state, moves[i], valWithSearch);
     
   next:
