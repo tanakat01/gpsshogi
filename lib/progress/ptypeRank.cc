@@ -27,13 +27,13 @@ PtypeRank::show(std::ostream& os) const
     os << ptype << "\n";
     for (int y=1; y<=9; ++y)
     {
-      const Position position = newPosition(5,y);
+      const Position position(5,y);
       os << std::fixed << std::setprecision(2) << std::setw(6) 
 	 << (adjust*weights[index(newPtypeO(BLACK,ptype),position)]) << " ";
     }
     os << "\n";
     os << std::fixed << std::setprecision(2) << std::setw(6) 
-       << adjust*weights[index(newPtypeO(BLACK,ptype),OFFBOARD)] << " ";
+       << adjust*weights[index(newPtypeO(BLACK,ptype),Position::STAND())] << " ";
     os << "\n";
   }
 }

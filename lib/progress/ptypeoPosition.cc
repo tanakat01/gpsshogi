@@ -29,14 +29,14 @@ PtypeOPosition::show(std::ostream& os) const
     {
       for (int x=1; x<=9; ++x)
       {
-	const Position position = newPosition(x,y);
+	const Position position(x,y);
 	os << std::fixed << std::setprecision(2) << std::setw(6) 
 	   << (adjust*weights[index(ptypeo,position)]) << " ";
       }
       os << "\n";
     }
     os << std::fixed << std::setprecision(2) << std::setw(6) 
-       << adjust*weights[index(ptypeo,OFFBOARD)] << " ";
+       << adjust*weights[index(ptypeo,Position::STAND())] << " ";
     os << "\n";
   }
 }

@@ -9,10 +9,11 @@
 #include "osl/progress.h"
 #include "osl/pieceEval.h"
 #include "osl/moveVector.h"
+#include "osl/applyMove.h"
 #include <fstream>
 #include <iostream>
 osl::ppair::QuiescenceGenerator::
-QuiescenceGenerator(const Activity& a, SiblingPolicy p,
+QuiescenceGenerator(const stat::ActivityCount& a, SiblingPolicy p,
 		    size_t numMatches, const char *annotationFilename,
 		    bool ignore, bool use)
   : activities(a), policy(p), ignoreHotMove(ignore), useProgress(use)
@@ -109,7 +110,7 @@ generate(size_t matchID,
     }
   next:
     ApplyMoveOfTurn::doMove(progress, state, moves[j]);
-    state.doMove(moves[j]);
+    ApplyMoveOfTurn::doMove(state, moves[j]);
   }
 }
 

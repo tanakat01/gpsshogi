@@ -3,7 +3,7 @@
 #include "osl/record/kisen.h"
 #include "osl/ppair/indexList.h"
 #include "osl/ppair/pairDifference.h"
-#include "osl/ppair/activity.h"
+#include "osl/stat/activityCount.h"
 #include "osl/ppair/discriminationInstance.h"
 #include "osl/ppair/siblingUtil.h"
 #include "osl/numEffectState.h"
@@ -35,7 +35,7 @@ int progressMax = 10000;
 int infinite_loop = true;
 
 typedef NumEffectState state_t;
-Activity activities;
+stat::ActivityCount activities(PiecePairEvalTable::maxPairIndex);
 
 KisenFile kisenFile("../../data/kisen/01.kif");
 size_t maxGames = 0;
@@ -80,7 +80,7 @@ int main(int argc, char **argv)
   if (error_flag || (! activityFileName))
     usage(program_name);
 
-  activities.load(activityFileName, threshold);
+  activities.loadBinary(activityFileName, threshold);
 
   if (! maxGames)
     maxGames = kisenFile.size();

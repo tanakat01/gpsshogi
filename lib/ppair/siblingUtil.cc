@@ -11,6 +11,7 @@
 #include "osl/effectUtil.h"
 #include "osl/progress.h"
 #include "osl/pieceEval.h"
+#include "osl/applyMove.h"
 #include <iostream>
 void osl::ppair::
 SiblingUtil::generateSiblings(const NumEffectState& state, 
@@ -55,7 +56,7 @@ namespace osl
 void osl::ppair::
 SiblingUtil::generateInstances(NumEffectState& state,
 			       const osl::vector<Move>& moves,
-			       const Activity& activities,
+			       const stat::ActivityCount& activities,
 			       SiblingPolicy policy,
 			       DiscriminationInstanceArray& out)
 {
@@ -106,7 +107,7 @@ SiblingUtil::generateInstances(NumEffectState& state,
     }
   next:
     ApplyMoveOfTurn::doMove(progress, state, moves[j]);
-    state.doMove(moves[j]);
+    ApplyMoveOfTurn::doMove(state, moves[j]);
   }
 }
 
