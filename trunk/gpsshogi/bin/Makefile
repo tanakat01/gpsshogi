@@ -6,22 +6,11 @@ include $(OSL_HOME)/makefile.conf
 #
 all: mtdfstat checkstat
 
-OSL_ADD_INCLUDE_DIR=$(OSL_HOME)/include
-OSL_INCLUDE_DIR=$(OSL_ADD_INCLUDE_DIR)/osl
-INCLUDES = -I$(OSL_ADD_INCLUDE_DIR)
-ifdef RELEASE
-OSL_LIB_DIR=$(OSL_HOME)/release
-else
-DEBUG = true
-OSL_LIB_DIR=$(OSL_HOME)/lib
-endif
-
 ifdef PROFILE
 PROF = -pg -g
 LDFLAGS += $(PROF)
 endif
 
-LDFLAGS +=  -L$(OSL_LIB_DIR)
 LOADLIBES = $(OSL_LIB_DIR)/libosl.a -lm
 
 ifeq ($(CXX),icc)
@@ -42,7 +31,10 @@ OTHERFLAGS += -g -DDEBUG
 else
 # -O3 と -Winline の組み合わせは無用の警告がでるようだ (gcc 3.3)
 CXXOPTFLAGS = -O2 -frename-registers -funroll-loops -finline-limit=8000
-OTHERFLAGS += -Winline -DNDEBUG
+OTHERFLAGS += -Winline
+ifdef RELEASE
+OTHERFLAGS +=  -DNDEBUG
+endif
 ifndef PROF
 CXXOPTFLAGS += -fomit-frame-pointer
 endif
@@ -57,7 +49,8 @@ OBJS = simpleMtdfstat.o mtdfstat.o pairstat.o printMove.o generatorstat.o \
 SRCS = $(patsubst %.o,%.cc,$(OBJS))
 
 CC = $(CXX)
+PROGRAMS = $(OBJS:.o=)
 
-$(OBJS:.o=): $(OSL_LIB_DIR)/libosl.a
+$(PROGRAMS): $(OSL_LIB_DIR)/libosl.a
 
 -include $(patsubst %.cc,.deps/%.d,$(SRCS))
