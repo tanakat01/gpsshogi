@@ -20,13 +20,13 @@ my $ybase = "y";
 $xbase = $options{'Y'}
     if $options{'Y'};
 
-my $x_out = $mixed."tsumero-$xbase.txt";
-my $xS_out = $mixed."tsumero-$xbase-S.txt";
-my $xSe_out = $mixed."tsumero-$xbase-Se.txt";
-my $xSek_out = $mixed."tsumero-$xbase-Sek.txt";
+my $x_out     = $mixed."tsumero-$xbase.txt";
+my $xS_out    = $mixed."tsumero-$xbase-S.txt";
+my $xSe_out   = $mixed."tsumero-$xbase-Se.txt";
+my $xSek_out  = $mixed."tsumero-$xbase-Sek.txt";
 my $xSekc_out = $mixed."tsumero-$xbase-Sekc.txt";
-my $y_out = $mixed."tsumero-$ybase.txt";
-my $logy_out = $mixed."tsumero-$ybase-log.txt";
+my $y_out     = $mixed."tsumero-$ybase.txt";
+my $logy_out  = $mixed."tsumero-$ybase-log.txt";
 
 die "pleas specify pdp_filename and property_filename"
     unless $pdp_filename && $property_filename;
@@ -76,16 +76,16 @@ while (<PDP>) {
     if ($tsumero_p > 0) {
 	next
 	    unless ($state_id % 2==0); # 後手に詰めろがかかった局面だけ使う (後手番)
-	print STDERR "$record_id, $state_id\n";
+	# print STDERR "$record_id, $state_id\n";
 	my $y = ($mixed ? 1.0/$tsumero_p : $tsumero_p);
 	print Y "$y\n";
 	print LOGY log($y)/log(2)."\n";
 	&print_x($record_id, $state_id);
     }
-    if ($mixed && ($attack_d > 1) && ($disproof_counter++ % 8 == 0)) {
+    elsif ($mixed && ($attack_d > 1) && ($disproof_counter++ % 16 == 0)) {
 	next
 	    unless ($state_id % 2==1); # 後手を詰められなかった局面だけ使う (先手番)
-	print STDERR "$record_id, $state_id\n";
+	# print STDERR "$record_id, $state_id\n";
 	print Y "0\n";
 	print LOGY log(1.0/65536)/log(2)."\n";
 	&print_x($record_id, $state_id);

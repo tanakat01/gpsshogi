@@ -45,7 +45,7 @@ LDFLAGS += $(PROF)
 
 CXXFLAGS =  $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(INCLUDES) $(ADDITIONALFLAGS)
 
-SRCS = evalrecord.cc analyzerecord.cc extract.cc
+SRCS = evalrecord.cc analyzerecord.cc extract.cc checkstat.cc
 
 PROGRAMS = $(SRCS:.cc=)
 CC = $(CXX)
