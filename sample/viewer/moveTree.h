@@ -13,7 +13,7 @@ class MoveTree : public QListView
 Q_OBJECT
 public:
   MoveTree(QWidget *parent) : QListView(parent) {
-    connect(this, SIGNAL(doubleClicked(QListViewItem *, const QPoint&, int)),
+    connect(this, SIGNAL(clicked(QListViewItem *, const QPoint&, int)),
 	    this, SLOT(clicked(QListViewItem *, const QPoint&, int)));
   }
 private slots:
