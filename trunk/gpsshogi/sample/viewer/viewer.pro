@@ -3,7 +3,8 @@ CONFIG += qt warn_on debug
 INCLUDEPATH += . ../../../osl/include ../../include
 DEFINES += USE_GPL_POOL_ALLOCATOR OSL_DATA_DIR OSL_DATADIR=\"`pwd`/../../data/\"
 LIBS += -L../../lib/gui -lgpsshogigui -L../../../osl/lib -losl
+LFLAGS += -Wl,-rpath,../../lib/gui
 
 # Input
-HEADERS += mainwindow.h viewer.h moveList.h
-SOURCES += main.cc mainwindow.cc viewer.cc moveList.cc
+HEADERS += mainwindow.h viewer.h moveList.h analysisViewer.h
+SOURCES += main.cc mainwindow.cc viewer.cc moveList.cc analysisViewer.cc

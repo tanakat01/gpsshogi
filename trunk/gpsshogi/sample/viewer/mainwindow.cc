@@ -14,7 +14,7 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 {
   viewer = new Viewer(this);
   setCentralWidget(viewer);
-  resize(QSize(800, 600));
+  resize(QSize(1000, 600));
   for (int i = 0; i < qApp->argc(); i++)
   {
     if (strcmp("-csa", qApp->argv()[i]) == 0)
@@ -51,8 +51,15 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(backAction, SIGNAL(activated()), viewer, SLOT(backward()));
   backAction->addTo(goMenu);
 
+  QPopupMenu *analysisMenu = new QPopupMenu(this);
+
+  QAction *analyzeAction = new QAction("&Analyze", 0, this);
+  connect(analyzeAction, SIGNAL(activated()), viewer, SLOT(analyze()));
+  analyzeAction->addTo(analysisMenu);
+
   menuBar()->insertItem("&File", fileMenu);
   menuBar()->insertItem("&Go", goMenu);
+  menuBar()->insertItem("&Analysis", analysisMenu);
 
   moveLabel = new QLabel(QString::fromUtf8(" 1234手 "), this);
   moveLabel->setAlignment(AlignHCenter);
