@@ -1,0 +1,267 @@
+#include "osl/mtdf.h"
+#include "osl/fullWidth.h"
+#include "osl/captureCheckMoveGen.h"
+#include "osl/kingEscapeMoves.h"
+#include "osl/csa.h"
+#include "osl/evalHashEffectState.h"
+#include "osl/compositEvalHashEffectState.h"
+#include "osl/mtdfRecorder.h"
+#include "osl/simpleHashTable.h"
+#include "osl/perfmon.h"
+#include "osl/moveLogProb.h"
+#include "osl/rpMoveGen.h"
+#if 0
+// O2 ¤Ê¤é°Ê²¼¤ÏÉÔÍ×
+#  include "osl/fullWidth.tcc"
+#  include "osl/eval.tcc"
+#  include "osl/pieceEval.tcc"
+#  include "osl/piecePairEval.tcc"
+#  include "osl/numSimpleEffect.tcc"
+#endif
+#include "osl/captureCheckMoveGen.tcc"
+
+#include <cppunit/TestCase.h>
+#include <cppunit/extensions/HelperMacros.h>
+#include <iostream>
+#include <fstream>
+#include <cstdlib>
+#include <unistd.h>
+
+using namespace osl;
+
+void usage(const char *prog)
+{
+  using namespace std;
+  cerr << "Usage: " << prog << " [-C] [-c] [-P num] [-f #moves] [-l search-limit=2000] [-L hash-limit=1500] [-t table-size=100 (*10000)] "
+       << "[-o log-file=mtdfstat.log] [-d log-margin=500] [-i iterative-deeepening-initial-limit=500] [-s iterative-deeepening-step=500] csa-filenames "
+       << "[-p pairTableFilename=../data/sibling.pair] "
+       << "[-n maximum-number-of-search-nodes] "
+       << endl
+       << "-C use captureCheckMoveGen\n"
+       << "-c play continuously by self-play\n"
+       << "-P use PiecePairEvalTable instead of PieceEval\n"
+       << endl;
+  exit(1);
+}
+
+template <class MtdfType, class State>
+void search(const char *filename);
+
+int searchLimit=2000;
+const char *logFileName="mtdfstat.log";
+const char *pairTableFileName="../data/sibling.pair";
+int tableSize=1000000;
+int logMargin=500;
+size_t goForward=0;
+int hashLimit=1500;
+int numCorrect=0, numTotal=0;
+int idInitialLimit = 500, idStep=500;
+int maximumNumberOfSearchNodes = 10000000;
+bool selfPlay=false;
+
+// Á´ÉýÃµº÷
+typedef MTDF<EvalHashEffectState,FWMoveGen,SimpleHashTable,MtdfRecorder,
+	     FullWidthMoveProbability> MtdfFullLog;
+#if 0
+typedef MTDF<EvalHashEffectState,FWMoveGen,SimpleHashTable,MtdfCountRecorder,
+	     FullWidthMoveProbability> MtdfCount;
+#endif
+// Á´ÉýÃµº÷ + PiecePairEvalTable
+typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
+	     SimpleHashTable,MtdfRecorder> MtdfPairFullLog;
+#if 0
+typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
+	     SimpleHashTable,MtdfCountRecorder> MtdfPairCount;
+#endif
+// ¥«¥Æ¥´¥ê
+typedef MTDF<EvalHashEffectState,FWMoveGen,
+	     SimpleHashTable,MtdfRecorder,RealizationProbability,
+	     KingEscapeMoves, CaptureCheckAction> MtdfCaptureCheckFullLog;
+#if 0
+typedef MTDF<EvalHashEffectState,FWMoveGen,
+	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
+	     KingEscapeMoves,
+	     CaptureCheckAction> MtdfCaptureCheckCount;
+#endif
+// ¥«¥Æ¥´¥ê + PiecePairEvalTable
+typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
+	     SimpleHashTable,MtdfRecorder,RealizationProbability,
+	     KingEscapeMoves,
+	     CaptureCheckAction> MtdfPairCaptureCheckFullLog;
+#if 0
+typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
+	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
+	     KingEscapeMoves,
+	     CaptureCheckAction> MtdfPairCaptureCheckCount;
+#endif
+
+int main(int argc, char **argv)
+{
+  const char *program_name = argv[0];
+  bool error_flag = false;
+  bool useCaptureCheck = false;
+  bool usePiecePair = false;
+  extern char *optarg;
+  extern int optind;
+    
+  char c;
+  while ((c = getopt(argc, argv, "cCP:f:d:i:n:s:l:L:t:p:o:vh")) != EOF)
+  {
+    switch(c)
+    {
+    case 'c':	selfPlay = true;
+      break;
+    case 'C':	useCaptureCheck = true;
+      break;
+    case 'f':	goForward = atoi(optarg);
+      break;
+    case 'd':	logMargin = atoi(optarg);
+      break;
+    case 'i':	idInitialLimit = atoi(optarg);
+      break;
+    case 's':	idStep = atoi(optarg);
+      break;
+    case 'l':	searchLimit = atoi(optarg);
+      break;
+    case 'L':	hashLimit = atoi(optarg);
+      break;
+    case 'n':	maximumNumberOfSearchNodes = atoi(optarg);
+      break;
+    case 't':	tableSize = atoi(optarg)*10000;
+      break;
+    case 'p':	pairTableFileName = optarg;
+      break;
+    case 'o':	logFileName = optarg;
+      break;
+    case 'P':	usePiecePair = true;
+#ifdef DEBUG
+      osl::CompositEval::pieceBias = atoi(optarg);
+#endif
+      break;
+    default:	error_flag = true;
+    }
+  }
+  argc -= optind;
+  argv += optind;
+
+  if (error_flag || (argc < 1))
+    usage(program_name);
+
+  if (usePiecePair)
+    if (! piecePairEvalTable.loadFromTextFile(pairTableFileName, 2, 0, 2, 0))
+    {
+      std::cerr << pairTableFileName << " read error\n";
+      return 1;
+    }
+
+  for (int i=0; i<argc; ++i)
+  {
+    if (useCaptureCheck)
+    {
+      if (usePiecePair)
+      {
+	//if (logMargin > 0)
+	  search<MtdfPairCaptureCheckFullLog,CompositEvalHashEffectState>(argv[i]);
+	//else
+	 // search<MtdfPairCaptureCheckCount,CompositEvalHashEffectState>(argv[i]);
+      }
+      else
+      {
+	//if (logMargin > 0)
+	  search<MtdfCaptureCheckFullLog,EvalHashEffectState>(argv[i]);
+	//else
+	//  search<MtdfCaptureCheckCount,EvalHashEffectState>(argv[i]);
+      }
+    }
+    else			// Á´ÉýÃµº÷
+    {
+      if (usePiecePair)
+      {
+	// if (logMargin > 0)
+	  search<MtdfPairFullLog,CompositEvalHashEffectState>(argv[i]);
+	//else
+	//  search<MtdfPairCount,CompositEvalHashEffectState>(argv[i]);
+      }
+      else
+      {
+	// if (logMargin > 0)
+	  search<MtdfFullLog,EvalHashEffectState>(argv[i]);
+	// else
+	//  search<MtdfCount,EvalHashEffectState>(argv[i]);
+      }
+    }
+    std::cout << "performance " << numCorrect << " / " << numTotal << "\n";
+  }
+}
+
+template <class MtdfType, class State>
+void search(const char *filename)
+{
+  static osl::MtdfRecorder recorder(logFileName);
+  
+  recorder.setLogMargin(logMargin);
+  std::cerr << "\n\nloading " << filename;
+  CsaFile file(filename);
+  BitSimpleState state = file.getInitialState();
+  Record r = file.getRecord();
+  std::vector<osl::Move> moves=r.getMoves();
+  for (unsigned int i=0; i<std::min(goForward, moves.size()); ++i)
+    state.doMove(moves[i]);
+  
+  NumEffectState neState(state);
+  HashEffectState hState(neState);
+  State eState(hState);
+  std::cerr << " done\n";
+  recorder.stream() << "\nTesting" << filename
+		    << " with limit " << searchLimit 
+		    << " tableSize " << tableSize << "\n"
+		    << eState << "\n";
+  Move lastMove = (goForward ? moves[goForward-1] : MOVE_INVALID);
+  Move bestMove;
+  do
+  {
+    SimpleHashTable table(tableSize,hashLimit);
+    MtdfType mtdfSearcher(eState,recorder,&table);
+    bestMove = mtdfSearcher.computeBestMoveIteratively(searchLimit, lastMove,idStep,idInitialLimit, maximumNumberOfSearchNodes);
+    std::cout << bestMove << "\n";
+    int value;
+    clock_start();
+    clock_stop("search finished",1);
+    const MtdfTable::ResultType result = table.isRecorded(eState.getHash(), 0, value);
+    switch (result)
+    {
+    case MtdfTable::UpperBound:
+      std::cout << "<= " << value << "\n";
+      break;
+    case MtdfTable::LowerBound:
+      std::cout << ">= " << value << "\n";
+      break;
+    case MtdfTable::NotFound:
+      std::cout << "value is not available\n";
+    }
+    if (bestMove != MOVE_INVALID)
+    {
+      eState.doMove(bestMove);
+      lastMove = bestMove;
+      std::cout << static_cast<BitSimpleState&>(eState);
+    }
+    else
+      break;
+  } while (selfPlay);
+  
+  if ((! selfPlay) && (goForward < moves.size()))
+  {
+    std::cout << " correct move: " << moves[goForward] << "\n";
+    std::cout << "search result: " << bestMove << "\n";
+    if (bestMove == moves[goForward])
+      ++numCorrect;
+    ++numTotal;
+  }
+}
+
+
+/* ------------------------------------------------------------------------- */
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
