@@ -241,6 +241,21 @@ void Viewer::view()
   showPage(kifuViewer);
 }
 
+void Viewer::viewInNewTab()
+{
+  TabChild *child = (TabChild *)currentPage();
+  if (child->inherits("KifuViewer"))
+    return;
+
+  KifuViewer *viewer = new KifuViewer(this);
+  connect(viewer, SIGNAL(statusChanged()), this, SIGNAL(statusChanged()));
+  osl::stl::vector<osl::Move> moves;
+  osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
+  viewer->open(state, moves);
+  addTab(viewer, "Kifu");
+  showPage(viewer);
+}
+
 int Viewer::moveCount() const
 {
   TabChild *child = (TabChild *)currentPage();
@@ -480,6 +495,11 @@ void Viewer::closeTab()
 	}
       }
     }
+    delete widget;
+  }
+  else if (widget != kifuViewer && widget->inherits("KifuViewer"))
+  {
+    removePage(widget);
     delete widget;
   }
 }
