@@ -56,12 +56,16 @@ public:
   MoveTreeItem(QListView *parent, osl::Move m, int v,
 	       bool bestMove,
 	       const osl::search::SimpleHashRecord *record)
-    : QListViewItem(parent, toString(m, bestMove), QString("%1").arg(v)),
+    : QListViewItem(parent, toString(m, bestMove), QString("%1").arg(v),
+		    QString("%1").arg(record ? record->lowerBound : 0),
+		    QString("%1").arg(record ? record->upperBound : 0)),
       move(m), value(v), bestMove(bestMove), record(record) {
   }
   MoveTreeItem(QListViewItem *parent, osl::Move m, int v, bool bestMove,
 	       const osl::search::SimpleHashRecord *record)
-    : QListViewItem(parent, toString(m, bestMove), QString("%1").arg(v)),
+    : QListViewItem(parent, toString(m, bestMove), QString("%1").arg(v),
+		    QString("%1").arg(record ? record->lowerBound : 0),
+		    QString("%1").arg(record ? record->upperBound : 0)),
       move(m), value(v), bestMove(bestMove), record(record) {
   }
   void setOpen(bool);
@@ -85,7 +89,7 @@ void MoveTreeItem::setOpen(bool open)
 {
   if (open && ! childCount())
   {
-    if (record->bestMove.getMove().isPass() && record->moves.size() == 0)
+    if (record->moves.size() == 0)
     {
       setExpandable(false);
     }
@@ -102,9 +106,7 @@ void MoveTreeItem::setOpen(bool open)
 			 it->getLogProb(),
 			 it->getMove() == record->bestMove.getMove(),
 			 it->record);
-      if (it->record &&
-	  (!it->record->bestMove.getMove().isPass() ||
-	   it->record->moves.size() > 0))
+      if (it->record && it->record->moves.size() > 0)
 	item->setExpandable(true);
     }
 
@@ -122,6 +124,8 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
   moveTree = new MoveTree(this);
   moveTree->addColumn("Move");
   moveTree->addColumn("Probability");
+  moveTree->addColumn("Lower Bound");
+  moveTree->addColumn("Upper Bound");
   moveTree->setRootIsDecorated(true);
 
   moveList = new QListView(this);
@@ -184,9 +188,7 @@ void AnalysisViewer::addItem(const osl::search::SimpleHashRecord *record)
 		       it->getLogProb(),
 		       it->getMove() == record->bestMove.getMove(),
 		       it->record);
-    if (it->record &&
-	(!it->record->bestMove.getMove().isPass() ||
-	 it->record->moves.size() > 0))
+    if (it->record && it->record->moves.size() > 0)
       item->setExpandable(true);
   }
 }
