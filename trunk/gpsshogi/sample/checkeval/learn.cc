@@ -32,7 +32,7 @@ void usage(const char *prog)
 {
   using namespace std;
   cerr << "Usage: " << prog << " [-VC] [-E eps] [-I instances] [-P positions] [-T threshold]"
-       << " [-o weights filename] [-s] [-t tmp weights filename] \n"
+       << " [-o weights filename] [-s] [-t tmp weights filename] [-M [pdv]] \n"
        << " -V validate\n"
        << " -C count\n"
        << endl;
@@ -53,6 +53,10 @@ const char *count_filename = "count.txt";
 
 double eps = 0.01;
 int threshold = 40;
+
+enum TargetMode { PROOF, DISPROOF, EXPANSION_VALUE };
+TargetMode mode = EXPANSION_VALUE;
+
 int main(int argc, char **argv)
 {
   nice(20);
@@ -68,7 +72,7 @@ int main(int argc, char **argv)
   bool count_mode = false;
   bool validation_mode = false;
 
-  while ((c = getopt(argc, argv, "CE:I:P:o:t:T:Vvh")) != EOF)
+  while ((c = getopt(argc, argv, "CE:I:M:P:o:t:T:Vvh")) != EOF)
   {
     switch(c)
     {
@@ -77,6 +81,19 @@ int main(int argc, char **argv)
     case 'E':	eps = atof(optarg);
       break;
     case 'I':   instance_filename = optarg;
+      break;
+    case 'M':	
+      switch (optarg[0])
+      {
+      case 'p': mode = PROOF;
+	break;
+      case 'd': mode = DISPROOF;
+	break;
+      case 'v': mode = EXPANSION_VALUE;
+	break;
+      default:
+	assert(0);
+      }
       break;
     case 'P':   position_filename = optarg;
       break;
@@ -107,8 +124,13 @@ int main(int argc, char **argv)
 }
 
 typedef NearKing24::instance_t instance_t;
+typedef NearKing24::instance2_t instance2_t;
 
+#ifdef USE_SECOND_ORDER
+static std::deque<instance2_t> instances;
+#else
 static std::deque<instance_t> instances;
+#endif
 typedef std::deque<double> target_t;
 static target_t target;
 
@@ -129,12 +151,21 @@ void read(const char *x_filename, const char *y_filename)
     assert(x_move_id == y_move_id);
 
     const instance_t a = n.make_instance();
+#ifdef USE_SECOND_ORDER
+    const instance2_t a2 = NearKing24::make_instance2(a);
+    instances.push_back(a2);
+#else
     instances.push_back(a);
-#if 0
-    const double value = 1.0/sqrt(sqrt(tree_size));
-    target.push_back((result==0) ? value : -value);
 #endif
-    target.push_back(log(disproof));
+    if (mode == EXPANSION_VALUE)
+    {
+      const double value = 1.0/sqrt(sqrt(tree_size));
+      target.push_back((result==0) ? value : -value);
+    }
+    else
+    {
+      target.push_back(log((mode == PROOF) ? proof : disproof));
+    }
   }
 }
 
@@ -153,21 +184,6 @@ void validate(valarray_t& weights, size_t num_instances, bool verbose)
   std::cerr << stat.correlation() << "\n";
 }
 
-void validate2(valarray_t& weights, size_t num_instances, bool verbose)
-{
-  TwoDimensionalStatistics stat;
-  num_instances = std::min(instances.size(), num_instances);
-  for (size_t i=0; i<num_instances; ++i)
-  {
-    const double x = target[i];
-    const double y = NearKing24::dot_product2(instances[i], &weights[0]);
-    if (verbose)
-      std::cout << x << " " << y << "\n";
-    stat.addInstance(x, y);
-  }
-  std::cerr << stat.correlation() << "\n";
-}
-
 void validate(const char *weights_filename)
 {
   valarray_t weights(DIMENSION);
@@ -177,11 +193,7 @@ void validate(const char *weights_filename)
     is >> weights[i];
   }
   assert(is);
-#ifdef USE_SECOND_ORDER
-  validate2(weights, instances.size(), true);
-#else
   validate(weights, instances.size(), true);
-#endif
 }
 
 
@@ -192,8 +204,7 @@ void count(const char *count_filename)
   for (size_t i=0; i<instances.size(); ++i)
   {
 #ifdef USE_SECOND_ORDER
-    const NearKing24::instance2_t a2
-      = NearKing24::make_instance2(instances[i]);
+    const instance2_t& a2 = instances[i];
     for (unsigned int j=0; j<a2.size(); ++j)
     {
       ++counts[a2[j].first];
@@ -219,14 +230,16 @@ struct InstanceMultiplier : public SparseRegressionMultiplier
   mutable size_t cur;
   const int threshold;
   valarray_t& weights;
-  explicit InstanceMultiplier(valarray_t& w, int t) 
+  const char *tmp_filename;
+  explicit InstanceMultiplier(valarray_t& w, int t, const char *tmp) 
     : SparseRegressionMultiplier(DIMENSION), cur(0), 
-      threshold(t), weights(w)
+      threshold(t), weights(w), tmp_filename(tmp)
   {
   }
   ~InstanceMultiplier()
   {
-    newIteration();
+    printCurrentDate();
+    validate(weights, 200, false);
   }
   void printCurrentDate() const
   {
@@ -240,18 +253,22 @@ struct InstanceMultiplier : public SparseRegressionMultiplier
   void newIteration() const
   {
     printCurrentDate();
-#ifdef USE_SECOND_ORDER
-    validate2(weights, 200, false);
-#else
     validate(weights, 200, false);
-#endif
+    if (tmp_filename)
+    {
+      std::ofstream os(tmp_filename);
+      for (int i=0; i<DIMENSION; ++i)
+      {
+	os << weights[i] << "\n";
+      }
+    }
   }
   bool getVectorX(size_t& num_elements, size_t *non_zero_indices, 
 		  double *non_zero_values) const
   {
     num_elements = 0;
 #ifdef USE_SECOND_ORDER
-    NearKing24::instance2_t a2 = NearKing24::make_instance2(instances[cur]);
+    const instance2_t& a2 = instances[cur];
     for (size_t i=0; i<a2.size(); ++i)
     {
       if (counts[a2[i].first] > threshold)
@@ -290,7 +307,7 @@ void learn(const char *output_filename, const char *tmp_filename)
   valarray_t b(dim);
   valarray_t diag_inv(dim);
 
-  InstanceMultiplier prodA(result, threshold);
+  InstanceMultiplier prodA(result, threshold, tmp_filename);
 
   std::cerr << "computing x^t y\n";
   DoubleIteratorReader<target_t::const_iterator> y(target.begin());

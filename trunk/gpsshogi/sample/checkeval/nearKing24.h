@@ -261,9 +261,8 @@ namespace osl
 	}
 	return result;
       }
-      static double dot_product2(const instance_t& a, const double *w)
+      static double dot_product(const instance2_t& a2, const double *w)
       {
-	const instance2_t a2 = make_instance2(a);
 	double sum = 0;
 	for (unsigned int i=0; i<a2.size(); ++i)
 	  sum += a2[i].second*w[a2[i].first];
