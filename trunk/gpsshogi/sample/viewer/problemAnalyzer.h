@@ -37,6 +37,7 @@ private:
   QString dirName;
   QStringList files;
   int index;
+  bool analyzed;
 };
 
 #endif // _PROBLEM_ANALIZER_H
