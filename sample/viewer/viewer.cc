@@ -84,12 +84,14 @@ void Viewer::toInitialState()
 
 void Viewer::open(std::string &fileName)
 {
+  filename = QString(fileName);
   kifuViewer->open(fileName);
   showPage(kifuViewer);
 }
 
 void Viewer::open(std::string &fileName, int index)
 {
+  filename = QString(fileName);
   kifuViewer->open(fileName, index);
   showPage(kifuViewer);
 }
@@ -97,6 +99,12 @@ void Viewer::open(std::string &fileName, int index)
 void Viewer::open()
 {
   QFileDialog *dialog = new QFileDialog(this, 0, true);
+  if (!filename.isNull())
+  {
+    QFileInfo fileInfo(filename);
+    dialog->setDir(fileInfo.dir());
+  }
+    
   dialog->addFilter("Kisen (*.kif)");
   dialog->addFilter("CSA (*.csa)");
   if (dialog->exec() == QDialog::Accepted)
