@@ -1,6 +1,7 @@
 #include "osl/kisen.h"
 #include "osl/ppair/indexList.h"
 #include "osl/ppair/pairDifference.h"
+#include "osl/ppair/activity.h"
 #include "osl/numEffectState.h"
 #include "osl/piecePairEval.h"
 #include "osl/generateAllMoves.h"
@@ -9,7 +10,6 @@
 #include "osl/moveVector.h"
 #include "osl/storeMoveAction.h"
 #include "osl/eval.h"
-#include "osl/eval.tcc"
 #include "osl/pieceEval.h"
 #include "osl/progress.h"
 #include <boost/scoped_array.hpp>
@@ -39,58 +39,12 @@ int progressMax = 10000;
 
 int infinite_loop = false;
 
-typedef EvalState<NumEffectState,PieceEval> state_t;
+typedef NumEffectState state_t;
+Activity activities;
 
-typedef std::bitset<PiecePairEvalTable::maxPairIndex> activity_t;
-activity_t activities;
-
-void load(const char *filename, int threshold)
-{
-  FILE *fp = fopen(filename, "r");
-  for (size_t i=0; i<PiecePairEvalTable::maxPairIndex; ++i)
-  {
-    int occur;
-    fscanf(fp, "%d", &occur);
-    if (occur > threshold)
-      activities.set(i);
-  }
-  fclose(fp);
-}
-
-inline bool enoughOccurrence(unsigned int index)
-{
-  return activities[index];
-}
-
-/**
- * 出現回数がある程度あるものだけを出力
- */
-size_t clean_up(IndexList& target)
-{
-  IndexList cleaned;
-  size_t num = 0;
-  while (! target.empty())
-  {
-    unsigned int i1, i2;
-    PiecePairEvalTable::meltIndex(target.front(), i1, i2);
-    target.pop_front();
-    const unsigned int index = 
-      PiecePairEvalTable::canonicalIndexOf(i1, i2);
-    if (enoughOccurrence(index))
-    {
-      ++num;
-      cleaned.push_front(index);
-    }
-  }
-  target.swap(cleaned);
-  return num;
-}
-
-/**
- */
 size_t count_and_clean_up(IndexList& added, IndexList& removed)
 {
-  return clean_up(added) + clean_up(removed);
+  return activities.cleanUp(added) + activities.cleanUp(removed);
 }
 
 /**
@@ -104,47 +58,46 @@ inline void showIndex(unsigned int index, int val)
 /**
  * state に m を指した後との局面の差分を取り出力する
  */
-void computeDifference(state_t& state, Move m, bool supported)
+void computeDifference(const state_t& state, int progress, Move m, 
+		       bool supported)
 {
   IndexList added, removed;
   PairDifference::diffWithMove(state, m, added, removed);
   const Player turn = state.getTurn();
 
   printf("%d %d", (supported ^ (turn == BLACK) ? -1 : 1),
-	 count_and_clean_up(added, removed));
+	 count_and_clean_up(added, removed)+1);
   for (IndexList::const_iterator p=added.begin(); p!=added.end(); ++p)
   {
-    showIndex(*p, 1);
+    showIndex(*p, progress);
   }
   for (IndexList::const_iterator p=removed.begin(); p!=removed.end(); ++p)
   {
-    showIndex(*p, -1);
+    showIndex(*p, -progress);
   }
-  printf("\n");
-  fflush(stdout);
-}
 
-// 駒の損得がある手かどうかの判定
-// 0 なし
-// + 得
-// - 損
-int valueOfMove(state_t& state, Move nextMove)
-{
-  return PieceEval::computeDiffAfterMoveForRP(state, nextMove);
+  const int pieceVal 
+    = PieceEval::computeDiffAfterMove(state.getTurn(), state, m);
+  // FIXME: 0番目が PiecePairEvalTable で使われないことに依存
+  showIndex(0, pieceVal);	
+
+  printf("\n");
+  // fflush(stdout);
 }
 
 void generateSiblings(const state_t& state, 
 		      MoveVector& siblings)
 {
+  const Player turn = state.getTurn();
   StoreMoveAction store(siblings);
-  if (EffectUtil::isKingInCheck(state.getTurn(), state))
+  if (EffectUtil::isKingInCheck(turn, state))
   {
-    if (player == BLACK)
+    if (turn == BLACK)
       GenerateEscapeMoves<BLACK,NumEffectState,StoreMoveAction>::
 	generateMoves(state, state.getKingPiece<BLACK>(), store);
     else
-      GenerateEscapeMoves<WHILE,NumEffectState,StoreMoveAction>::
-	generateMoves(state, state.getKingPiece<WHILE>(), store);
+      GenerateEscapeMoves<WHITE,NumEffectState,StoreMoveAction>::
+	generateMoves(state, state.getKingPiece<WHITE>(), store);
   }
   else
   {
@@ -153,50 +106,46 @@ void generateSiblings(const state_t& state,
   }
 }
 
-void processState(state_t& state, Move nextMove)
+void processState(const state_t& state, int progress, Move nextMove)
 {
   MoveVector siblings;
   generateSiblings(state, siblings);
   if (siblings.size() == 1) // only nextMove
     return;
 
-  computeDifference(state, nextMove, true);
+  computeDifference(state, progress, nextMove, true);
   for (size_t k=0; k<siblings.size(); ++k)
   {
     const Move m = siblings[k];
     if (m == nextMove)
       continue;
-    computeDifference(state, m, false);
+    computeDifference(state, progress, m, false);
   }
 }
 
 void processRecord(state_t& state, const std::vector<Move>& moves)
 {
-  for(size_t j=0;j<moves.size();j++){
+  Progress progress(state);
+  for(size_t j=0;j<moves.size();j++)
+  {
     const Player turn = state.getTurn();
-    const int myKingIndex=ptypeTable.getKingIndex(turn);
-    const int opKingIndex=ptypeTable.getKingIndex(alt(turn));
-    const Position myKingPosition=getPosition(state.getPieceOf(myKingIndex));
-    const Position opKingPosition=getPosition(state.getPieceOf(opKingIndex));
-    const int progress = Progress::getProgress(state);
 
     // 自分の手番で相手の王が利きがある => 直前の手が非合法手
-    if (state.hasEffectBy(turn,opKingPosition) 
-	|| (! state.isAlmostValidMove(moves[j]))) {
+    if (EffectUtil::isKingInCheck(alt(turn), state)
+	|| (! state.isValidMove(moves[j]))) 
+    {
       std::cerr << "e"; // eState;
       break;
     }
-    // 王手から逃げることしかできないので統計からは外す
-    if (state.hasEffectBy(alt(turn),myKingPosition))
-      goto next;
 
-    if (progress < progressMin)
+    if (progress.getVal() < progressMin)
       goto next;
-    if (progress >= progressMax)
+    if (progress.getVal() >= progressMax)
       break;
 
-    processState(state, moves[j]);
+    processState(state, progress.getVal(), moves[j]);
   next:
+    ApplyMoveOfTurn::doMove(progress, state, moves[j]);
     state.doMove(moves[j]);
   }
 }
@@ -238,7 +187,7 @@ int main(int argc, char **argv)
   if (error_flag || (! activityFileName))
     usage(program_name);
 
-  load(activityFileName, threshold);
+  activities.load(activityFileName, threshold);
 
   KisenFile kisenFile("../../nodist/data/kisen/01.kif");
   if (! maxGames)

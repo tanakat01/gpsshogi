@@ -8,7 +8,6 @@ namespace osl
   class BitSimpleState;
   namespace ppair
   {
-    
     class IndexList;
     struct PairDifference
     {
