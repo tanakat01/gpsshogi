@@ -195,7 +195,12 @@ void processFile(SearchPlayer& player, const char *filename)
     const Move best_move = player.searchWithSecondsForThisMove(state, seconds); // ¤È¤¯
     const unsigned long long cycles = clock.stop();
 
-    const unsigned int nodes = recorder.currentNodeCount();
+    const unsigned int nodes 
+      = recorder.nodeCount() + recorder.quiescenceCount()
+#if 0
+      + recorder.checkmateCount()
+#endif
+      ;
     misc::PerfMon::message(cycles, "search finished", nodes);
     std::cout << best_move << "\n";
     
