@@ -37,8 +37,6 @@ generate(size_t matchID,
 	 const std::vector<Move>& moves,
 	 DiscriminationInstanceArray& out)
 {
-  // FIXME: 0番目が PiecePairEvalTable で使われないことに依存
-  const size_t PieceEvalIndex = 0;
   out.clear();
 
   const CaptureAnnotations& annotation = annotations[matchID];
@@ -63,7 +61,7 @@ generate(size_t matchID,
       DiscriminationInstance& example = out[out.size()-1];
       PairDifference::computeDifference(state, progress.getVal(), 
 					nextMove, true, activities, example);
-      example.data.push_back(Element(PieceEvalIndex, pieceVal));
+      example.value -= pieceVal; // 駒損得の重みを1に固定
     }
 #if 0
     if (policy == IGNORE)
