@@ -150,6 +150,7 @@ int KisenItem::compare(QListViewItem *i, int col, bool ascending) const
 void Viewer::open()
 {
   QFileDialog *dialog = new QFileDialog(this, 0, true);
+  QString filename = kifuViewer->getFilename();
   if (!filename.isNull())
   {
     QFileInfo fileInfo(filename);
