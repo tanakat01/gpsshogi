@@ -273,7 +273,8 @@ void processFile(const char *filename)
   {
     std::cout << " correct move: " << moves[goForward] << "\n";
     std::cout << "search result: " << bestMove << "\n";
-    logger->record(basename(filename), moves[goForward], bestMove, nodes, cycles);
+    logger->record(basename(const_cast<char*>(filename)), 
+		   moves[goForward], bestMove, nodes, cycles);
     if (bestMove == moves[goForward])
       ++numCorrect;
     ++numTotal;
