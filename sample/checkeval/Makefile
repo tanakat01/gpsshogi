@@ -95,10 +95,12 @@ tsumero.eps: tsumero-log2.hist
 # テスト用データ
 test/tsumero:
 	-mkdir -p $@
-	./extract.pl -t -o "$@/" -N 2000 < data/pdp0-2146.txt
+	./extract.pl -t -o "$@/" -N 2000 -F 100000 < pdp-100000-r.txt
+# (pure) data/pdp0-2146.txt
 test/disproof:
 	-mkdir -p $@
-	./extract.pl -d -o "$@/" -N 500 < data/pdp0-2146.txt
+	./extract.pl -d -o "$@/" -N 500 -F 100000 <  pdp-100000-r.txt
+# (pure) data/pdp0-2146.txt
 #test/disproof.plain
 # cd test/disproof
 # $(OSL_HOME)/sample/checkstat-r -P -D -v -l 4000000 -F FILES -T ../disproof.plain
@@ -109,6 +111,18 @@ test/tsumero.plain.eps: test/tsumero.plain
 	plot '$<' every 8 t 'proof trees size v.s. #nodes' \
 	" | gnuplot 
 test/disproof.plain.eps: test/disproof.plain
+	echo "set term postscript eps 22; set out '$@'; \
+	set logscale xy; set xlabel 'size of disproof trees'; \
+	set ylabel 'number of nodes searched'; \
+	plot '$<' every 8 t 'disproof trees size v.s. #nodes' \
+	" | gnuplot 
+test/p500-null-null.eps: test/p500-null-null.txt
+	echo "set term postscript eps 22; set out '$@'; \
+	set logscale xy; set xlabel 'size of proof trees'; \
+	set ylabel 'number of nodes searched'; \
+	plot '$<' every 8 t 'proof trees size v.s. #nodes' \
+	" | gnuplot 
+test/d500-null.eps: test/d500-null.txt
 	echo "set term postscript eps 22; set out '$@'; \
 	set logscale xy; set xlabel 'size of disproof trees'; \
 	set ylabel 'number of nodes searched'; \

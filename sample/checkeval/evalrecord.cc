@@ -1,4 +1,6 @@
 #include "osl/checkmate/dualCheckMateSearcher.h"
+#include "osl/checkmate/dualCheckMateSearcher.tcc"
+#include "osl/checkmate/checkmateSearcher.tcc"
 
 #include "osl/checkmate/checkTableAnalyzer.h"
 #include "osl/checkmate/simpleCheckHashTable.h"
@@ -8,6 +10,7 @@
 #include "osl/checkmate/libertyEstimator.h"
 #include "osl/checkmate/pieceCost.h"
 #include "osl/checkmate/nullCost.h"
+#include "osl/checkmate/nullEstimator.h"
 #include "osl/record/csaString.h"
 #include "osl/record/csa.h"
 #include "osl/record/record.h"
@@ -130,7 +133,8 @@ void evalState(std::ostream& os, size_t recordid, size_t moveid,
 	       const SimpleState& sstate, Move lastMove)
 {
   HashEffectState state(sstate);
-  typedef DualCheckMateSearcher<HashEffectState,DominanceTable,PureLibertyEstimator,NullCost>
+  // typedef DualCheckMateSearcher<HashEffectState,DominanceTable,PureLibertyEstimator,NullCost>
+  typedef DualCheckMateSearcher<HashEffectState,DominanceTable,NullEstimator,NullCost>
     searcher_t;
   searcher_t searcher(20000000, false);
 

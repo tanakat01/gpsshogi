@@ -3,7 +3,7 @@ use strict;
 use Getopt::Std;
 
 my %options;
-getopts('dto:N:', \%options);
+getopts('dto:F:N:', \%options);
 my $tsumero_mode = $options{'t'};
 my $disproof_mode = $options{'d'};
 my $output_base = "tmp/";
@@ -12,6 +12,10 @@ $output_base = $options{'o'}
 my $max_id = 240000;
 $max_id = $options{'N'}
     if $options{'N'};
+my $skip_first = 0;
+$skip_first = $options{'F'}
+    if $options{'F'};
+$max_id += $skip_first;
 
 sub make_filename ($$) {
     my ($record_id, $state_id) = @_;
