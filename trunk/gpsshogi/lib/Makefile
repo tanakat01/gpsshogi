@@ -12,9 +12,10 @@ all : phony-mkdir libgpsshogi.a
 PPAIR_OBJS = probability.o table.o pairDifference.o activity.o \
 	discriminationInstance.o siblingUtil.o siblingUtilGenerator.o \
 	quiescenceGenerator.o captureAnnotations.o
+STAT_OBJS = valarrayMatrixMultiplier.o
 EXPERIMENTAL_OBJS = rotBitmapEffect.o xmmEffect.o effect.o 
 
-OBJS = 	\
+OBJS = 	$(patsubst %.o,stat/%.o,$(STAT_OBJS)) \
 	$(patsubst %.o,ppair/%.o,$(PPAIR_OBJS))
 SRCS = $(OBJS:.o=.cc)
 
