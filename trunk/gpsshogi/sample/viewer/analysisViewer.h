@@ -46,7 +46,7 @@ private:
 
   gpsshogi::gui::Board *board;
   QListView *moveList;
-  QListView *bestList;
+  QListView *moveTree;
   osl::state::SimpleState state;
 };
 

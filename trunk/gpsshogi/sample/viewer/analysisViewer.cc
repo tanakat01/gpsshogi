@@ -59,17 +59,17 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
 {
   board = new gpsshogi::gui::Board(osl::state::SimpleState(osl::HIRATE), this);
 
-  bestList = new QListView(this);
-  bestList->addColumn("Move");
-  bestList->addColumn("Probability");
-  bestList->setRootIsDecorated(true);
+  moveTree = new QListView(this);
+  moveTree->addColumn("Move");
+  moveTree->addColumn("Probability");
+  moveTree->setRootIsDecorated(true);
 
   moveList = new QListView(this);
   moveList->addColumn("Move");
   moveList->addColumn("Value");
 
   QVBoxLayout *moveLayout = new QVBoxLayout;
-  moveLayout->addWidget(bestList);
+  moveLayout->addWidget(moveTree);
   moveLayout->addWidget(moveList);
 
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
@@ -79,7 +79,7 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
 
 QSize AnalysisViewer::sizeHint() const
 {
-  return bestList->sizeHint();
+  return moveTree->sizeHint();
 }
 
 void AnalysisViewer::addItem(QListViewItem *parent,
@@ -92,7 +92,7 @@ void AnalysisViewer::addItem(QListViewItem *parent,
 
   if (!parent)
   {
-    item = new QListViewItem(bestList,
+    item = new QListViewItem(moveTree,
 			     "! " +
 			     Util::moveToString(record->bestMove.getMove()),
 			     QString("%1").arg(record->bestMove.getLogProb()));
@@ -119,7 +119,7 @@ void AnalysisViewer::addItem(QListViewItem *parent,
 				 Util::moveToString(it->getMove()),
 				 QString("%1").arg(it->getLogProb()));
       else
-	item = new QListViewItem(bestList,
+	item = new QListViewItem(moveTree,
 				 Util::moveToString(it->getMove()),
 				 QString("%1").arg(it->getLogProb()));
       addItem(item, it->record);
@@ -156,7 +156,7 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s)
   const osl::HashKey& key = gameState.state().getHash();
   const osl::search::SimpleHashRecord *record = table.find(key);
 
-  bestList->clear();
+  moveTree->clear();
   
   if (record)
   {
