@@ -17,6 +17,7 @@ public:
   void backward();
   void open(const std::string &filename);
   void open(const std::string &filename, int index);
+  void open(const osl::state::SimpleState& state, const osl::stl::vector<osl::Move>& board_moves);
   void toInitialState();
 
   int moveCount() const {

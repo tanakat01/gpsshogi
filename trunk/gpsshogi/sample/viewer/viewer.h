@@ -35,6 +35,7 @@ signals:
   void statusChanged();
 public slots:
   void open();
+  void view();
   void forward();
   void backward();
   void toInitialState();

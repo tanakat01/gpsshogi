@@ -231,6 +231,18 @@ void KifuViewer::open(const std::string& filename, int kisenIndex)
   index = -1;
 }
 
+void KifuViewer::open(const osl::state::SimpleState& state,
+		      const osl::stl::vector<osl::Move>& board_moves)
+{
+  players->clear();
+  moves.clear();
+  initialState = state;
+  board->setState(initialState);
+  osl::stl::vector<int> t(board_moves.size(), 1);
+  list->setState(initialState, board_moves, t);
+  index = -1;
+}
+
 osl::state::SimpleState KifuViewer::getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &m)
 {
   for (int i = 0; i <= index; i++)
