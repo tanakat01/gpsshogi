@@ -36,6 +36,8 @@ signals:
   void statusChanged();
 public slots:
   void open();
+  void nextFile();
+  void prevFile();
   void hirate();
   void view();
   void viewInNewTab();

@@ -223,6 +223,56 @@ void Viewer::open()
   }
 }
 
+void Viewer::nextFile()
+{
+  QString filename = kifuViewer->getFilename();
+  if (filename.isNull() || !filename.endsWith(".csa"))
+    return;
+
+  std::cerr << filename.ascii() << std::endl;
+  QFileInfo fileInfo(filename);
+  QDir dir = fileInfo.dir();
+
+  QString name = fileInfo.fileName();
+  QStringList files = dir.entryList("*.csa");
+
+  for (size_t i = 0; i < files.size(); i++)
+  {
+    if (files[i] == name && i + 1 < files.size())
+    {
+      std::string file((dir.dirName() + "/" + files[i+1]).ascii());
+      open(file);
+      emit statusChanged();
+      break;
+    }
+  }
+}
+
+void Viewer::prevFile()
+{
+  QString filename = kifuViewer->getFilename();
+  if (filename.isNull() || !filename.endsWith(".csa"))
+    return;
+
+  QFileInfo fileInfo(filename);
+  QDir dir = fileInfo.dir();
+
+  QString name = fileInfo.fileName();
+  QStringList files = dir.entryList("*.csa");
+
+  for (size_t i = 0; i < files.size(); i++)
+  {
+    std::cerr << name << " " << files[i] << std::endl;
+    if (files[i] == name && i > 0)
+    {
+      std::string file((dir.dirName() + "/" + files[i-1]).ascii());
+      open(file);
+      emit statusChanged();
+      break;
+    }
+  }
+}
+
 void Viewer::hirate()
 {
   TabChild *child = (TabChild *)currentPage();
