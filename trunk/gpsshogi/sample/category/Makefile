@@ -1,7 +1,6 @@
-OSL_HOME = ../..
--include $(OSL_HOME)/makefile.local
+GPSSHOGI_HOME = ../..
+include $(GPSSHOGI_HOME)/makefile.conf
 -include makefile.local
-include $(OSL_HOME)/makefile.conf
 
 # type make RELEASE=yes to build optimized programs
 # type make DEBUG=true to build programs for debugging
@@ -11,7 +10,7 @@ CXXOPTFLAGS = -O0
 OTHERFLAGS = -pipe -Wall $(CXXOPTFLAGS) -g -DDEBUG
 else
 CXXOPTFLAGS = -O2 -frename-registers -funroll-loops 
-OTHERFLAGS = -pipe -Wall $(CXXOPTFLAGS) -march=$(CPUTYPE) -fomit-frame-pointer -finline-limit=2000
+OTHERFLAGS = -pipe -Wall $(CXXOPTFLAGS) $(CPUOPTION) -fomit-frame-pointer -finline-limit=2000
 ifdef RELEASE
 OTHERFLAGS += -DNDEBUG
 endif
