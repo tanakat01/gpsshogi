@@ -59,37 +59,67 @@ struct CategoryTable
   }
   void initCategoryList(NullCategory) {}
 
-  template <class Category>
-  void analyzeCategory(Category, const CategoryEnv& env, 
-		       Move cur, Move recorded, int pieceValue)
+  template <class Head, class Tail>
+  void analyzeSubCategoryList(CategoryList<Head,Tail>, const CategoryEnv& env, 
+			  Move cur, Move recorded, int pieceValue)
   {
     const std::pair<bool,size_t> r 
-      = CategoryUtil<Category>::getIndexIf(env, cur, pieceValue);
+      = CategoryUtil<Head>::getIndexIf(env, cur, pieceValue);
     if (r.first)
     {
       stat::Probability& target = 
-	table[Category::getName()]->data[r.second];
+	table[Head::getName()]->data[r.second];
       target.denominator++;
       if (cur == recorded)
+      {
 	target.numerator++;
+	// return;
+      }
     }
+    analyzeSubCategoryList(Tail(), env, cur, recorded, pieceValue);
+  }
+  void analyzeSubCategoryList(NullCategory, const CategoryEnv& env, 
+			      Move cur, Move recorded, int pieceValue)
+  {
   }
   template <class SubCategories>
-  void analyzeCategory(Classify<SubCategories>, const CategoryEnv& env, 
-		       Move cur, Move recorded, int pieceValue)
+  void analyzeCategoryList(CategoryList<Classify<SubCategories>,NullCategory>,
+			   const CategoryEnv& env, 
+			   Move recorded)
   {
-    analyzeCategoryList(SubCategories(), env, cur, recorded, pieceValue);
+    MoveVector moves;
+    StoreMoveAction store(moves);
+    GenerateAllMoves<BitSimpleState,StoreMoveAction>::
+      generateMoves(env.state->getTurn(), *env.state, store);
+    for (size_t i=0; i<moves.size(); ++i)
+    {
+      const int diff = PieceEval::
+	computeDiffAfterMoveForRP(*env.state, env.state->getTurn(), moves[i]);
+      analyzeSubCategoryList(SubCategories(), env, moves[i], recorded, diff);
+    }
   }
   template <class Head, class Tail>
   void analyzeCategoryList(CategoryList<Head,Tail>, const CategoryEnv& env, 
-			   Move cur, Move recorded, int pieceValue)
+			   Move recorded)
   {
-    analyzeCategory(Head(), env, cur, recorded, pieceValue);
-    analyzeCategoryList(Tail(), env, cur, recorded, pieceValue);
-  }
-  void analyzeCategoryList(NullCategory, const CategoryEnv& env, 
-			   Move cur, Move recorded, int pieceValue)
-  {
+    MoveLogProbVector moves;	
+    std::vector<int> indices(MoveMax);
+    CategoryUtil<Head>::generateWithIndex(env, moves, &*indices.begin());
+    bool found = false;
+    for (size_t i=0; i<moves.size(); ++i)
+    {
+      const Move cur = moves[i].getMove();
+      stat::Probability& target = 
+	table[Head::getName()]->data[indices[i]];
+      target.denominator++;
+      if (cur == recorded)
+      {
+	target.numerator++;
+	found = true;
+      }
+    }
+    if (! found)
+      analyzeCategoryList(Tail(), env, recorded);
   }
   void analyze(const NumEffectState& state, const MoveStack& history, Move m);
   void show(const std::string& output) const;
@@ -101,20 +131,10 @@ CategoryTable::CategoryTable()
 }
 
 void CategoryTable::analyze(const NumEffectState& state, 
-			    const MoveStack& history, Move m)
+			    const MoveStack& history, Move recorded)
 {
-  const CategoryEnv env(&state, 2000, &history);
-  MoveVector moves;
-  StoreMoveAction store(moves);
-  GenerateAllMoves<BitSimpleState,StoreMoveAction>::
-    generateMoves(state.getTurn(), state, store);
-  for (size_t i=0; i<moves.size(); ++i)
-  {
-    const int diff = PieceEval::
-      computeDiffAfterMoveForRP(state, state.getTurn(), moves[i]);
-    analyzeCategory(TakeBack(), env, moves[i], m, diff);
-    // analyzeCategoryList(StandardMoveGenerator(), env, moves[i], m, diff);
-  }
+  const CategoryEnv env(&state, CategoryTraits::maxProb, &history);
+  analyzeCategoryList(StandardMoveGenerator(), env, recorded);
 }
 
 void CategoryTable::show(const std::string& output) const
@@ -130,7 +150,8 @@ void CategoryTable::show(const std::string& output) const
     for (size_t i=0; i<histo.length; ++i)
     {
       const int logProb = static_cast<int>(histo.data[i].logProb());
-      os << i << "\t" << std::min(2000, logProb) << "\n";
+      // os << i << "\t" <<;
+      os << std::min(2000, logProb) << "\n";
     }
   }
 }
