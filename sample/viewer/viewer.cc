@@ -276,3 +276,12 @@ void Viewer::exportCurrent()
   std::ofstream os(s.ascii());
   os << child->getState();
 }
+
+void Viewer::moveTo(int index)
+{
+  TabChild *child = (TabChild *)currentPage();
+  if (child == kifuViewer)
+  {
+    kifuViewer->updateIndex(index);
+  }
+}
