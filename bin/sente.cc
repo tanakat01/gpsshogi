@@ -2,7 +2,7 @@
 #define CHECKMATE_DEFAULT_TOTAL_NODE_LIMIT 3000000
 
 #include "config.h"
-#include "osl/game_playing/winCountTracer.h"
+#include "osl/game_playing/weightTracer.h"
 #include "osl/search/mtdf.h"
 #include "osl/search/mtdf.tcc"
 #include "osl/search/timeControl.h"
@@ -54,7 +54,6 @@ std::string csa_filename, csa_output, myname, opname;
 bool issente;
 bool useKanjiPrint = false;
 int searchNodeLimit = 600000;
-int random_opening = 10;
 
 const char* tf_string[] = { "false", "true" };
 
@@ -230,7 +229,6 @@ play(int argc,char **argv)
   issente=config.get_int("issente", true);
   useKanjiPrint = config.get_int("usekanjiprint", false);
   searchNodeLimit = config.get_int("nodelimit", 1600000);
-  random_opening = config.get_int("random_opening", 10);
 
   /** Set up state */
   csa_filename=config.get_string("csafilename", OSL_DATADIR "hirate.csa");
@@ -296,8 +294,8 @@ play(int argc,char **argv)
   output << bsState;
   
   showConfig(std::cerr);
-  WinCountBook book(OSL_DATADIR "joseki.dat");
-  WinCountTracer tracer(book, true, random_opening);
+  WeightedBook book(OSL_DATADIR "joseki.dat");
+  WeightTracer tracer(book, true);
 
 #ifdef USE_COMPOSIT_EVAL
   eval::Piece_Pair_Eval_Table.loadFromBinaryFile(pairTableFilename);
