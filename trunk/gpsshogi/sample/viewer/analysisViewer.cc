@@ -499,7 +499,7 @@ void AnalysisViewer::bestMoves(const osl::search::SimpleHashRecord *record)
 	 = record->moves().begin();
        it != record->moves().end(); it++)
   {
-    if (it->getMove.isNormal())
+    if (it->getMove().isNormal())
     {
       osl::state::SimpleState s(initialState);
       osl::ApplyMoveOfTurn::doMove(s, it->getMove());
