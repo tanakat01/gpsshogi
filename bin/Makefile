@@ -47,7 +47,8 @@ endif
 
 CXXFLAGS =  $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(INCLUDES)
 
-OBJS = simpleMtdfstat.o mtdfstat.o pairstat.o printMove.o generatorstat.o
+OBJS = simpleMtdfstat.o mtdfstat.o pairstat.o printMove.o generatorstat.o \
+	checkstate.o
 SRCS = $(patsubst %.o,%.cc,$(OBJS))
 
 GXX?=g++

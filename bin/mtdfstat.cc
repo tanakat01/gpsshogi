@@ -24,8 +24,6 @@
 #include "osl/captureCheckMoveGen.tcc"
 #include "osl/captureEscapeMoveGen.tcc"
 
-#include <cppunit/TestCase.h>
-#include <cppunit/extensions/HelperMacros.h>
 #include <iostream>
 #include <fstream>
 #include <cstdlib>
