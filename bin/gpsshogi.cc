@@ -338,7 +338,7 @@ void GamePlayer::makeMyMove()
       }
 #endif
       CountRecorder recorder;
-      mtdf_t mtdfSearcher(state_t(state.getState()),recorder,&table);
+      mtdf_t mtdfSearcher(state_t(state.getState()),table,recorder);
       
       Move bestMove =
 	mtdfSearcher.computeBestMoveIteratively(limit,/*opMove*/

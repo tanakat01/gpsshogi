@@ -225,7 +225,19 @@ void play(int argc,char **argv)
   /** Ready */
 
   /** If gote, wait for opponent move */
-  if (! issente){
+  if (! issente)
+  {
+    opMove = getOpMove(output, state, csaTime);
+    tracer.update(opMove);
+    if (tracer.isOutOfBook())
+      usedatabase = false;
+  }
+
+  /** Start with openning book database */
+  if (usedatabase)
+  {
+    for(;;)
+    {
       const Move nextMove = tracer.selectMove((issente ? BLACK : WHITE),
 					      true, false);
       if (nextMove == MOVE_INVALID)
@@ -267,7 +279,7 @@ void play(int argc,char **argv)
 
       /* USE_FULL_LOGでも問題ないかどうか要チェック */
       CountRecorder recorder;
-      mtdf_t mtdfSearcher(state,recorder,&table);
+      mtdf_t mtdfSearcher(state,table,recorder);
       
       Move bestMove =
 	mtdfSearcher.computeBestMoveIteratively(limit,opMove,200,600,searchNodeLimit);
