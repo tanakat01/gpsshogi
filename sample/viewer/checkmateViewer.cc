@@ -113,10 +113,10 @@ void CheckMoveViewer::addItem(CheckMoveItem *parent,
   }
 }
 
-bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate)
+bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate,
+			      int limit)
 {
   clear();
-  int limit = 100000;
   osl::Move checkmateMove;
   unsigned short age = 0;
   osl::state::HashEffectState state(sstate);
@@ -164,9 +164,10 @@ CheckmateViewer::CheckmateViewer(QWidget *parent, const char *name)
 	  this, SLOT(updateBoardSlot(QListViewItem *)));
 }
 
-bool CheckmateViewer::analyze(const osl::state::SimpleState &state)
+bool CheckmateViewer::analyze(const osl::state::SimpleState &state,
+			      int node_limit)
 {
   initialState = state;
   board->setState(state);
-  return ((CheckMoveViewer *)moveTree)->analyze(state);
+  return ((CheckMoveViewer *)moveTree)->analyze(state, node_limit);
 }

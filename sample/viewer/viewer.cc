@@ -161,7 +161,16 @@ void Viewer::analyze()
 void Viewer::checkmateSearch()
 {
   TabChild *child = (TabChild *)currentPage();
-  bool success = checkmateViewer->analyze(child->getState());
+  const int node_limit = 100000;
+  bool success = checkmateViewer->analyze(child->getState(), node_limit);
+  if (success)
+    showPage(checkmateViewer);
+}
+
+void Viewer::checkmateSimulation()
+{
+  TabChild *child = (TabChild *)currentPage();
+  bool success = checkmateViewer->analyze(child->getState(), 0);
   if (success)
     showPage(checkmateViewer);
 }

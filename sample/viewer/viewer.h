@@ -38,6 +38,7 @@ public slots:
   void toInitialState();
   void analyze();
   void checkmateSearch();
+  void checkmateSimulation();
   void ntesukiSearch();
   void piecePairDialog();
   void toggleOrientation();
