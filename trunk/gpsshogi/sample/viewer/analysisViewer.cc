@@ -33,9 +33,11 @@
 
 using gpsshogi::gui::Util;
 
+const QString AnalysisViewer::EACH_PROGRESS_MTDF = QString("Each Progress MTDF");
 const QString AnalysisViewer::PROGRESS_MTDF = QString("Progress MTDF");
 const QString AnalysisViewer::PAIR_MTDF = QString("Pair MTDF");
 const QString AnalysisViewer::PLAIN_MTDF = QString("Piece Only MTDF");
+const QString AnalysisViewer::EACH_PROGRESS_ALPHA_BETA = QString("Each Progress Alpha Beta");
 const QString AnalysisViewer::PROGRESS_ALPHA_BETA = QString("Progress Alpha Beta");
 const QString AnalysisViewer::PAIR_ALPHA_BETA = QString("Pair Alpha Beta");
 const QString AnalysisViewer::PLAIN_ALPHA_BETA = QString("Piece Only Alpha Beta");
@@ -460,9 +462,11 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
   strList.insert(0, PLAIN_ALPHA_BETA);
   strList.insert(0, PAIR_ALPHA_BETA);
   strList.insert(0, PROGRESS_ALPHA_BETA);
+  strList.insert(0, EACH_PROGRESS_ALPHA_BETA);
   strList.insert(0, PLAIN_MTDF);
   strList.insert(0, PAIR_MTDF);
   strList.insert(0, PROGRESS_MTDF);
+  strList.insert(0, EACH_PROGRESS_MTDF);
 
   boost::scoped_ptr<SearchDialogImpl>
     dialog(new SearchDialogImpl(&strList,
@@ -498,7 +502,11 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   }
   board->setState(initialState);
 
-  if (algorithm == PROGRESS_MTDF)
+  if (algorithm == EACH_PROGRESS_MTDF)
+  {
+    player.reset(new osl::game_playing::EachPlayerProgressMtdfPlayer);
+  }
+  else if (algorithm == PROGRESS_MTDF)
   {
     player.reset(new osl::game_playing::ProgressMtdfPlayer);
   }
@@ -509,6 +517,10 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   else if (algorithm == PLAIN_MTDF)
   {
     player.reset(new osl::game_playing::PlainMtdfPlayer);
+  }
+  else if (algorithm == EACH_PROGRESS_ALPHA_BETA)
+  {
+    player.reset(new osl::game_playing::EachPlayerProgressAlphaBetaPlayer);
   }
   else if (algorithm == PROGRESS_ALPHA_BETA)
   {

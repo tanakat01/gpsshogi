@@ -72,9 +72,11 @@ private:
   int checkmateNodeLimit;
   int searchTime;
 
+  static const QString EACH_PROGRESS_MTDF;
   static const QString PROGRESS_MTDF;
   static const QString PAIR_MTDF;
   static const QString PLAIN_MTDF;
+  static const QString EACH_PROGRESS_ALPHA_BETA;
   static const QString PROGRESS_ALPHA_BETA;
   static const QString PAIR_ALPHA_BETA;
   static const QString PLAIN_ALPHA_BETA;
