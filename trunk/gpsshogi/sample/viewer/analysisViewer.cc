@@ -124,6 +124,10 @@ void MoveTree::contextMenuEvent(QContextMenuEvent *event)
   connect(expandAllAction, SIGNAL(activated()),
 	  this, SLOT(expandAll()));
   expandAllAction->addTo(&contextMenu);
+  QAction *closeAllAction = new QAction("Close All", 0, &contextMenu);
+  connect(closeAllAction, SIGNAL(activated()),
+	  this, SLOT(closeAll()));
+  closeAllAction->addTo(&contextMenu);
   contextMenu.exec(event->globalPos());
 }
 
@@ -139,6 +143,20 @@ void MoveTree::expandAll()
     if (it.current()->isExpandable())
       it.current()->setOpen(true);
     ++it;
+  }
+}
+
+void MoveTree::closeAll()
+{
+  MoveTreeItem *item = (MoveTreeItem *) selectedItem();
+  if (!item)
+    return;
+
+  for (QListViewItemIterator it(item);
+       it.current(); it++)
+  {
+    if (it.current()->isExpandable())
+      it.current()->setOpen(false);
   }
 }
 
