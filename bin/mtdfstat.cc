@@ -58,27 +58,27 @@ bool selfPlay=false;
 #ifdef USE_FULL_WIDTH
 // Á´ÉýÃµº÷
 typedef MTDF<EvalHashEffectState,FWMoveGen,
-	     SimpleHashTable,MtdfRecorder,
+	     SimpleHashTable,SearchRecorder,
 	     FullWidthMoveProbability> MtdfFullLog;
 typedef MTDF<EvalHashEffectState,FWMoveGen,
-	     SimpleHashTable,MtdfCountRecorder,
+	     SimpleHashTable,CountRecorder,
 	     FullWidthMoveProbability> MtdfCount;
 // Á´ÉýÃµº÷ + PiecePairEvalTable
 typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
-	     SimpleHashTable,MtdfRecorder> MtdfPairFullLog;
+	     SimpleHashTable,SearchRecorder> MtdfPairFullLog;
 typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
-	     SimpleHashTable,MtdfCountRecorder> MtdfPairCount;
+	     SimpleHashTable,CountRecorder> MtdfPairCount;
 #endif
 // ¥«¥Æ¥´¥ê
 typedef MTDF<EvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,MtdfRecorder,RealizationProbability> MtdfCaptureCheckFullLog;
+	     SimpleHashTable,SearchRecorder,RealizationProbability> MtdfCaptureCheckFullLog;
 typedef MTDF<EvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,MtdfCountRecorder,RealizationProbability> MtdfCaptureCheckCount;
+	     SimpleHashTable,CountRecorder,RealizationProbability> MtdfCaptureCheckCount;
 // ¥«¥Æ¥´¥ê + PiecePairEvalTable
 typedef MTDF<CompositEvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,MtdfRecorder,RealizationProbability> MtdfPairCaptureCheckFullLog;
+	     SimpleHashTable,SearchRecorder,RealizationProbability> MtdfPairCaptureCheckFullLog;
 typedef MTDF<CompositEvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,MtdfCountRecorder,RealizationProbability> MtdfPairCaptureCheckCount;
+	     SimpleHashTable,CountRecorder,RealizationProbability> MtdfPairCaptureCheckCount;
 
 boost::scoped_ptr<HtmlPerformanceLog> logger;
 int main(int argc, char **argv)
@@ -194,7 +194,7 @@ int main(int argc, char **argv)
 template <class MtdfType, class State>
 void processFile(const char *filename)
 {
-  static osl::MtdfRecorder recorder(logFileName);
+  static osl::SearchRecorder recorder(logFileName);
   KanjiPrint printer(std::cout);
   
   recorder.setLogMargin(logMargin);
