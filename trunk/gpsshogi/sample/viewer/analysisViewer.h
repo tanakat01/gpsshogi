@@ -44,6 +44,8 @@ public:
   void forward() {}
   void backward() {}
   int moveCount() const {return 0;}
+signals:
+  void statusChanged();
 private slots:
   void updateBoard(MoveTreeItem *item);
 private:

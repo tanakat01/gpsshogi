@@ -29,16 +29,11 @@ Viewer::Viewer(QWidget *parent, const char *name)
   addTab(checkmateViewer, "Check Search");
   ntesukiViewer = new NtesukiViewer(this);
   addTab(ntesukiViewer, "Ntesuki Search");
-#if 0
-  connect(list, SIGNAL(selected(osl::state::SimpleState)),
-	  this, SLOT(setState(osl::state::SimpleState)));
-  connect(list, SIGNAL(selected(int)),
-	  this, SLOT(updateIndex(int)));
-  connect(list, SIGNAL(selected(osl::state::SimpleState)),
-	  board, SLOT(setState(osl::state::SimpleState)));
-  connect(board, SIGNAL(moved(osl::Move)),
-	  this, SLOT(move(osl::Move)));
-#endif
+
+  connect(kifuViewer, SIGNAL(statusChanged()),
+	  this, SIGNAL(statusChanged()));
+  connect(analysisViewer, SIGNAL(statusChanged()),
+	  this, SIGNAL(statusChanged()));
 }
 
 int Viewer::evalState()

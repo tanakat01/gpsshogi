@@ -29,6 +29,8 @@ public:
     return index + 1;
   }
   osl::Player turn() const;
+signals:
+  void statusChanged();
 private slots:
   void updateIndex(int i) {
     index = i;
