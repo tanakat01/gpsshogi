@@ -12,7 +12,6 @@
 #include "osl/moveVector.h"
 #include "osl/pieceEval.h"
 #include "osl/progress.h"
-#include <boost/shared_ptr.hpp>
 #include <boost/thread/thread.hpp>
 #include <boost/thread/xtime.hpp>
 #include <boost/thread/mutex.hpp>
@@ -36,59 +35,74 @@ using namespace osl;
 using namespace osl::ppair;
 
 /**
- * thread safe な学習用データのキュー
+ * thread safe な学習用データの受け渡しbuffer
+ *
+ * 入れた順で消費することは仕様
+ * 余計なnsleep は不安定な FreeBSD の libthr のために必要 
  */
-struct InstanceQueue
+struct InstanceBuffer
 {
 public:
-  typedef boost::shared_ptr<DiscriminationInstance> data_t;
-  typedef std::deque<data_t> que_t;
+  typedef DiscriminationInstance *data_t;
+  static const size_t max_buf_size = 1024;
 private:
-  que_t q;
+  data_t circular_buf[max_buf_size];
+  int begin, end, buffered;
   boost::mutex monitor;
   boost::condition buffer_not_full, buffer_not_empty;
-  static const size_t max_q_size = 128*1024;
-  size_t count;
+  size_t in, out;
 public:
-  InstanceQueue() : count(0)
+  InstanceBuffer() : begin(0), end(0), buffered(0), in(0), out(0)
   {
   }
-  ~InstanceQueue()
+  ~InstanceBuffer()
   {
-    std::cerr << "q count " << count << "\n";
+    std::cerr << "buffer in " << in << " out " << out << "\n";
   }
-  void push(data_t e)
+  static void nsleep(int nsec)
+  {
+    boost::xtime xt;
+    boost::xtime_get(&xt, boost::TIME_UTC);
+    xt.nsec += nsec;
+    boost::thread::sleep(xt);
+  }
+  void send(data_t e)
   {
     {
+      nsleep(1000281);
       boost::mutex::scoped_lock lk(monitor);
-      while (q.size() > max_q_size)
+      while (buffered == max_buf_size)
 	buffer_not_full.wait(lk);
-      q.push_back(e);
+      circular_buf[end] = e;
+      end = (end+1) % max_buf_size;
+      ++buffered;
     }
+    nsleep(410);
     buffer_not_empty.notify_one();
+    nsleep(255);
+    ++in;
   }
-  /** 番兵用 */
-  void push()
-  {
-    push(data_t());
-  }
-  data_t pop()
+  data_t receive()
   {
     data_t result;
     {
+      nsleep(503);
       boost::mutex::scoped_lock lk(monitor);
-      while (q.empty())
+      while (buffered == 0)
 	buffer_not_empty.wait(lk);
-      result = q.front();
-      q.pop_front();
-      ++count;
+      result = circular_buf[begin];
+      begin = (begin+1) % max_buf_size;
+      --buffered;
     }
+    nsleep(287);
     buffer_not_full.notify_one();
+    nsleep(127);
+    ++out;
     return result;
   }
 };
 
-InstanceQueue queue;
+InstanceBuffer buf;
 
 int progressMin = 0;
 int progressMax = 10000;
@@ -181,28 +195,39 @@ void produce()
     }
   } while (infinite_loop);
   std::cerr << "produce " << count << " data\n";
-  queue.push();
+  buf.send(0);
 }
+
+
+/** サイズを揃えておけば buffer にあって消費していないメモリを上書きし
+ * てしまうことはない．consumer が一つずつ消費するなら receive して
+ * 使っている途中のものを上書きしないように，一つ余裕をみておけば良い
+ */
+const size_t data_pool_size = InstanceBuffer::max_buf_size+1;
+DiscriminationInstance data_pool[data_pool_size];
 
 size_t processState(const state_t& state, int progress, Move nextMove)
 {
   MoveVector siblings;
   SiblingUtil::generateSiblings(state, siblings);
 
-  boost::shared_ptr<DiscriminationInstance> 
-    example(new DiscriminationInstance());
+  size_t next_data = 0;
+  DiscriminationInstance *example = &data_pool[next_data];
+  next_data = (next_data + 1) % data_pool_size;
+  
   PairDifference::computeDifference(state, progress, nextMove, true, 
 				    activities, *example);
-  queue.push(example);
+  buf.send(example);
   for (size_t k=0; k<siblings.size(); ++k)
   {
     const Move m = siblings[k];
     if (m == nextMove)
       continue;
-    example.reset(new DiscriminationInstance());
+    example = &data_pool[next_data];
+    next_data = (next_data + 1) % data_pool_size;
     PairDifference::computeDifference(state, progress, m, false, 
 				      activities, *example);
-    queue.push(example);
+    buf.send(example);
   }
   return siblings.size();
 }
@@ -329,10 +354,11 @@ struct PPairMultiplier : public Training::SparseRegressionMultiplier
 #endif
 void consume()
 {
-  InstanceQueue::data_t result;
+  InstanceBuffer::data_t result;
   do
   {
-    result = queue.pop();
+    result = buf.receive();
+    InstanceBuffer::nsleep(1000281);
   } while (result);
 #if 0
   const size_t dimX = 1000;
