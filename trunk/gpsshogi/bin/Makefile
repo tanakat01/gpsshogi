@@ -11,8 +11,11 @@ INCLUDES = -I$(OSL_ADD_INCLUDE_DIR)
 L_FLAGS =  -L$(OSL_LIB_DIR) -Wl,-rpath,/usr/local/lib
 L_POSTFLAGS = -lm 
 
-PROF = -O2 -march=athlon -finline-limit=2400 -DNDEBUG
-#PROF = -O3 -march=athlon -finline-limit=2400 -DNDEBUG
+ifdef RELEASE
+PROF = -O3 -march=athlon -finline-limit=2400 -DNDEBUG
+else
+PROF = -O -march=athlon -finline-limit=600
+endif
 CXXFLAGS =  $(PROF) $(INCLUDES)
 
 OBJS = mtdfstat.o

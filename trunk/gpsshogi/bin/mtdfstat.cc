@@ -1,9 +1,10 @@
 #include "osl/mtdf.h"
+#include "osl/fullWidth.h"
+#include "osl/captureCheckMoveGen.h"
 #include "osl/csa.h"
 #include "osl/evalHashEffectState.h"
 #include "osl/mtdfRecorder.h"
 #include "osl/simpleHashTable.h"
-#include "osl/fullWidth.h"
 #include "osl/perfmon.h"
 #include "osl/moveLogProb.h"
 #include "osl/rpMoveGen.h"
@@ -43,21 +44,32 @@ size_t goForward=0;
 int hashLimit=1500;
 int numCorrect=0, numTotal=0;
 
-typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,SimpleHashTable,MtdfRecorder> MtdfFullLog;
-typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,SimpleHashTable,MtdfCountRecorder> MtdfCount;
+typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,SimpleHashTable,MtdfRecorder,
+	     FullWidthMoveProbability> MtdfFullLog;
+typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,SimpleHashTable,MtdfCountRecorder,
+	     FullWidthMoveProbability> MtdfCount;
+typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,
+	     SimpleHashTable,MtdfRecorder,RealizationProbability,
+	     CaptureCheckAction<EvalHashEffectState> > MtdfCaptureCheckFullLog;
+typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,
+	     SimpleHashTable,MtdfRecorder,RealizationProbability,
+	     CaptureCheckAction<EvalHashEffectState> > MtdfCaptureCheckCount;
 
 int main(int argc, char **argv)
 {
   const char *program_name = argv[0];
   bool error_flag = false;
+  bool useCaptureCheck = false;
   extern char *optarg;
   extern int optind;
     
   char c;
-  while ((c = getopt(argc, argv, "f:d:l:L:t:o:vh")) != EOF)
+  while ((c = getopt(argc, argv, "Cf:d:l:L:t:o:vh")) != EOF)
   {
     switch(c)
     {
+    case 'C':	useCaptureCheck = true;
+      break;
     case 'f':	goForward = atoi(optarg);
       break;
     case 'd':	logMargin = atoi(optarg);
@@ -81,10 +93,20 @@ int main(int argc, char **argv)
 
   for (int i=0; i<argc; ++i)
   {
-    if (logMargin > 0)
-      search<MtdfFullLog>(argv[i]);
+    if (useCaptureCheck)
+    {
+      if (logMargin > 0)
+	search<MtdfFullLog>(argv[i]);
+      else
+	search<MtdfCount>(argv[i]);
+    }
     else
-      search<MtdfCount>(argv[i]);
+    {
+      if (logMargin > 0)
+	search<MtdfFullLog>(argv[i]);
+      else
+	search<MtdfCount>(argv[i]);
+    }
     std::cout << "performance " << numCorrect << " / " << numTotal << "\n";
   }
 }
