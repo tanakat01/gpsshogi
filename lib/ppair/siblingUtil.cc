@@ -59,7 +59,7 @@ SiblingUtil::generateInstances(NumEffectState& state,
     if (policy == DIVIDE)
     {
       // 棋譜の指手を重視 正例と負例の数が同じになるように調整
-      for (size_t i=1; i<siblings.size(); ++i)
+      for (size_t i=2; i<siblings.size(); ++i)
       {
 	out.push_back(example);
       }
