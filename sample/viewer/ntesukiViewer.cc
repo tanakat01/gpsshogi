@@ -159,6 +159,7 @@ NtesukiViewer::NtesukiViewer(QWidget *parent, const char *name)
 {
   board = new gpsshogi::gui::Board(initialState, this);
   moveViewer = new NtesukiMoveViewer(this);
+  board->setManualMovement(false);
 
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(board);

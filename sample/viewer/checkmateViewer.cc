@@ -136,6 +136,7 @@ CheckmateViewer::CheckmateViewer(QWidget *parent, const char *name)
 {
   board = new gpsshogi::gui::Board(osl::state::SimpleState(osl::HIRATE), this);
   moveViewer = new CheckMoveViewer(this);
+  board->setManualMovement(false);
 
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(board);

@@ -117,6 +117,7 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
   : TabChild(parent, name)
 {
   board = new gpsshogi::gui::Board(osl::state::SimpleState(osl::HIRATE), this);
+  board->setManualMovement(false);
 
   moveTree = new MoveTree(this);
   moveTree->addColumn("Move");
