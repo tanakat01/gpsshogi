@@ -2,7 +2,7 @@
 #define CHECKMATE_DEFAULT_TOTAL_NODE_LIMIT 3000000
 
 #include "config.h"
-#include "osl/standardMoveGenerator.h"
+#include "osl/category/standardMoveGenerator.h"
 #include "osl/openingBook.h"
 #include "osl/evalHashEffectState.h"
 #include "osl/mtdf.h"
