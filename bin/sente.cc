@@ -2,15 +2,11 @@
 #define CHECKMATE_DEFAULT_TOTAL_NODE_LIMIT 3000000
 
 #include "config.h"
-#include "osl/kingEscapeMoves.h"
-#include "osl/captureCheckMoveGen.h"
-#include "osl/captureEscapeMoveGen.h"
+#include "osl/standardMoveGenerator.h"
 #include "osl/openingBook.h"
 #include "osl/evalHashEffectState.h"
 #include "osl/mtdf.h"
 #include "osl/moveLogProb.h"
-//#include "osl/fullWidth.h"
-#include "osl/otherMoveGen.h"
 #include "osl/simpleHashTable.h"
 #include "osl/csa.h"
 #include "osl/csa_time.h"
@@ -21,7 +17,6 @@
 #  include "osl/compositEvalHashEffectState.h"
 #  include "osl/piecePairEval.tcc"
 #  include "osl/captureCheckMoveGen.tcc"
-#  include "osl/otherMoveGen.tcc"
 #  include "osl/captureEscapeMoveGen.tcc"
 #endif
 
@@ -52,29 +47,21 @@ const char* tf_string[] = { "false" , "true" };
 // カテゴリ
 #ifndef USE_COMPOSIT_EVAL
 # ifdef USE_FULL_LOG
-typedef MTDF<EvalHashEffectState,OtherMoveGenerator,
-	     SimpleHashTable,MtdfRecorder,RealizationProbability,
-	     KingEscapeMoves,
-	     CaptureCheckMoveGenerator,CaptureEscapeMoveGenerator> MtdfCaptureCheckFullLog;
+typedef MTDF<EvalHashEffectState,StandardMoveGenerator,
+	     SimpleHashTable,MtdfRecorder,RealizationProbability> MtdfCaptureCheckFullLog;
 # else
-typedef MTDF<EvalHashEffectState,OtherMoveGenerator,
-	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
-	     KingEscapeMoves,
-	     CaptureCheckMoveGenerator,CaptureEscapeMoveGenerator> MtdfCaptureCheckCount;
+typedef MTDF<EvalHashEffectState,StandardMoveGenerator,
+	     SimpleHashTable,MtdfCountRecorder,RealizationProbability> MtdfCaptureCheckCount;
 # endif
 #else /* USE_COMPOSIT_EVAL */
 // カテゴリ + CompositEval
 const char *pairTableFilename = "../nodist/data/sibling.pair";
 # ifdef USE_FULL_LOG
-typedef MTDF<CompositEvalHashEffectState,OtherMoveGenerator,
-	     SimpleHashTable,MtdfRecorder,RealizationProbability,
-	     KingEscapeMoves,
-	     CaptureCheckMoveGenerator,CaptureEscapeMoveGenerator> MtdfPairCaptureCheckFullLog;
+typedef MTDF<CompositEvalHashEffectState,StandardMoveGenerator,
+	     SimpleHashTable,MtdfRecorder,RealizationProbability> MtdfPairCaptureCheckFullLog;
 # else
-typedef MTDF<CompositEvalHashEffectState,/*FWMoveGen*/OtherMoveGenerator,
-	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
-	     KingEscapeMoves,
-	     CaptureCheckMoveGenerator,CaptureEscapeMoveGenerator> MtdfPairCaptureCheckCount;
+typedef MTDF<CompositEvalHashEffectState,StandardMoveGenerator,
+	     SimpleHashTable,MtdfCountRecorder,RealizationProbability> MtdfPairCaptureCheckCount;
 # endif
 #endif /* USE_COMPOSIT_EVAL */
 

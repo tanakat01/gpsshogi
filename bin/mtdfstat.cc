@@ -1,8 +1,7 @@
 #include "osl/captureEscapeMoveGen.h"
 #include "osl/mtdf.h"
 #include "osl/fullWidth.h"
-#include "osl/captureCheckMoveGen.h"
-#include "osl/kingEscapeMoves.h"
+#include "osl/standardMoveGenerator.h"
 #include "osl/csa.h"
 #include "osl/evalHashEffectState.h"
 #include "osl/compositEvalHashEffectState.h"
@@ -24,7 +23,6 @@
 // compositEval はまだ lib で instantiate していないので必要
 #include "osl/captureCheckMoveGen.tcc"
 #include "osl/captureEscapeMoveGen.tcc"
-#include "osl/otherMoveGen.tcc"
 
 #include <cppunit/TestCase.h>
 #include <cppunit/extensions/HelperMacros.h>
@@ -67,37 +65,27 @@ int numPrintBestMoves = 3;
 bool selfPlay=false;
 
 // 全幅探索
-typedef MTDF<EvalHashEffectState,FWMoveGen,SimpleHashTable,MtdfRecorder,
+typedef MTDF<EvalHashEffectState,CategoryList<FWMoveGen>,
+	     SimpleHashTable,MtdfRecorder,
 	     FullWidthMoveProbability> MtdfFullLog;
-typedef MTDF<EvalHashEffectState,FWMoveGen,SimpleHashTable,MtdfCountRecorder,
+typedef MTDF<EvalHashEffectState,CategoryList<FWMoveGen>,
+	     SimpleHashTable,MtdfCountRecorder,
 	     FullWidthMoveProbability> MtdfCount;
 // 全幅探索 + PiecePairEvalTable
-typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
+typedef MTDF<CompositEvalHashEffectState,CategoryList<FWMoveGen>,
 	     SimpleHashTable,MtdfRecorder> MtdfPairFullLog;
-typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
+typedef MTDF<CompositEvalHashEffectState,CategoryList<FWMoveGen>,
 	     SimpleHashTable,MtdfCountRecorder> MtdfPairCount;
 // カテゴリ
-typedef MTDF<EvalHashEffectState,OtherMoveGenerator,
-	     SimpleHashTable,MtdfRecorder,RealizationProbability,
-	     KingEscapeMoves, 
-	     CaptureCheckMoveGenerator,
-	     CaptureEscapeMoveGenerator> MtdfCaptureCheckFullLog;
-typedef MTDF<EvalHashEffectState,OtherMoveGenerator,
-	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
-	     KingEscapeMoves,
-	     CaptureCheckMoveGenerator,
-	     CaptureEscapeMoveGenerator> MtdfCaptureCheckCount;
+typedef MTDF<EvalHashEffectState,StandardMoveGenerator,
+	     SimpleHashTable,MtdfRecorder,RealizationProbability> MtdfCaptureCheckFullLog;
+typedef MTDF<EvalHashEffectState,StandardMoveGenerator,
+	     SimpleHashTable,MtdfCountRecorder,RealizationProbability> MtdfCaptureCheckCount;
 // カテゴリ + PiecePairEvalTable
-typedef MTDF<CompositEvalHashEffectState,OtherMoveGenerator,
-	     SimpleHashTable,MtdfRecorder,RealizationProbability,
-	     KingEscapeMoves,
-	     CaptureCheckMoveGenerator,
-	     CaptureEscapeMoveGenerator> MtdfPairCaptureCheckFullLog;
-typedef MTDF<CompositEvalHashEffectState,OtherMoveGenerator,
-	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
-	     KingEscapeMoves,
-	     CaptureCheckMoveGenerator,
-	     CaptureEscapeMoveGenerator> MtdfPairCaptureCheckCount;
+typedef MTDF<CompositEvalHashEffectState,StandardMoveGenerator,
+	     SimpleHashTable,MtdfRecorder,RealizationProbability> MtdfPairCaptureCheckFullLog;
+typedef MTDF<CompositEvalHashEffectState,StandardMoveGenerator,
+	     SimpleHashTable,MtdfCountRecorder,RealizationProbability> MtdfPairCaptureCheckCount;
 
 int main(int argc, char **argv)
 {
