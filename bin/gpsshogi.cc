@@ -8,11 +8,14 @@
 #include "osl/search/simpleHashRecord.h"
 #include "osl/search/analyzer/tableAnalyzer.h"
 #include "osl/category/standardMoveGenerator.h"
+#include "osl/move_classifier/moveAdaptor.h"
+#include "osl/move_classifier/safeMove.h"
 #include "osl/record/openingBook.h"
 #include "osl/record/psn.h"
 #include "osl/record/csa.h"
 #include "osl/evalHashEffectState.h"
 #include "osl/csa_time.h"
+#include "osl/real_time.h"
 #include "osl/effectUtil.h"
 #include "osl/doUndoMoveStack.h"
 #include "osl/stl/hash_map.h"
@@ -31,6 +34,7 @@
 
 using namespace osl;
 using namespace osl::record;
+using namespace osl::move_classifier;
 
 /**
    Global Params
@@ -54,7 +58,7 @@ typedef MTDF<EvalHashEffectState,StandardMoveGenerator,
 typedef Count mtdf_t;
 #else /* USE_COMPOSIT_EVAL */
 // カテゴリ + CompositEval
-std::string pairTableFilename = OSL_DATADIR "sibling.pair";
+std::string pairTableFilename = OSL_DATADIR "sibling-attack.pair";
 typedef MTDF<CompositEvalHashEffectState,StandardMoveGenerator,
 	     SimpleHashTable,CountRecorder,RealizationProbability> MtdfPairCount;
 typedef MtdfPairCount mtdf_t;
@@ -288,6 +292,15 @@ ignore:
 
 void GamePlayer::doMyMove(Move bestMove)
 {
+  if ((bestMove == MOVE_INVALID)
+      || (! state.getState().isValidMove(bestMove, true)))
+  {
+    std::cout << ((alt(state.getState().getTurn()) == BLACK) ? "Black" : "White")
+	      << " mates!\n";
+    logger.writeLine("%TORYO");
+    return;
+  }
+
   std::cerr << "Chose:\t" << psn::show(bestMove) << std::endl;
   const int ply = state.ply();
   const long myThinkTime = csaTime.makeMyMove();
@@ -342,15 +355,8 @@ void GamePlayer::makeMyMove()
       
       Move bestMove =
 	mtdfSearcher.computeBestMoveIteratively(limit,/*opMove*/
-						MOVE_INVALID,200,600,searchNodeLimit);
-      if ((bestMove == MOVE_INVALID)
-	  || (! state.getState().isValidMove(bestMove, true)))
-      {
-	std::cout << "%TORYO" << std::endl;
-	std::cerr << "負けました" << std::endl;
-	throw NormalEndOfGame();
-      }
-
+						MOVE_INVALID,200,600,searchNodeLimit,
+						RealTime(5));
       doMyMove(bestMove);
 #if 0
       myLastMoveThreatKing = 
@@ -368,7 +374,8 @@ void play(int argc,char **argv)
 
   csa_output="gpsshogi.csa";
   CsaTime csaTime(1500);		// TODO
-  std::ofstream output((opname+csaTime.getStart()+csa_output).c_str());
+  std::string output_filename = opname+csaTime.getStart()+csa_output;
+  std::ofstream output(output_filename.c_str());
 
   const std::string& blackName = (issente ? myname : opname);
   const std::string& whiteName = (issente ? opname : myname);
