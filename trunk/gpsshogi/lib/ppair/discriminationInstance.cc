@@ -2,10 +2,6 @@
  */
 #include "osl/ppair/discriminationInstance.h"
 
-void osl::ppair::DiscriminationInstance::clear()
-{
-    data.clear();
-}
 void osl::ppair::DiscriminationInstance::show()
 {
     printf("%d %d", (positiveExample ? 1 : -1),
