@@ -2,6 +2,10 @@
 
 #include "gpsshogi/gui/board.h"
 
+#include <qclipboard.h>
+#include <qapplication.h>
+#include <sstream>
+
 BoardTabChild::BoardTabChild(QWidget *parent, const char *name)
  : TabChild(parent, name), initialState(osl::HIRATE)
 {
@@ -29,4 +33,18 @@ const osl::state::SimpleState& BoardTabChild::getState() const
 void BoardTabChild::toggleOrientation()
 {
   board->toggleOrientation();
+}
+
+void BoardTabChild::copyBoard()
+{
+  std::ostringstream oss(std::ostringstream::out);
+  oss << board;
+  QString boardString (oss.str());
+
+  QClipboard *clipboard = QApplication::clipboard();
+  clipboard->setText(boardString, QClipboard::Clipboard);
+  if (clipboard->supportsSelection())
+  {
+    clipboard->setText(boardString, QClipboard::Selection);
+  }
 }

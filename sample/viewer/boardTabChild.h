@@ -19,6 +19,7 @@ public:
   osl::Player turn() const;
   const osl::state::SimpleState& getState() const;
   void toggleOrientation();
+  void copyBoard();
 signals:
   void statusChanged();
 protected:

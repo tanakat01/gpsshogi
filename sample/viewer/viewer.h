@@ -56,6 +56,7 @@ public slots:
   void toggleOrientation();
   void saveMovesToCurrent();
   void exportCurrent();
+  void copy();
 private slots:
   void closeTab();
 private:

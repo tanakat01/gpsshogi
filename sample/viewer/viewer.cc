@@ -492,6 +492,13 @@ void Viewer::moveTo(int index)
   }
 }
 
+void Viewer::copy()
+{
+  TabChild *child = (TabChild *)currentPage();
+  child->copy();
+}
+
+
 QString Viewer::getFilename()
 {
   TabChild *child = (TabChild *)currentPage();
