@@ -15,12 +15,6 @@ void convertToOpening(const char *db_name, const char *opening_name)
     throw std::runtime_error("Failed to open DBM");
   osl::vector<std::string> boards;
 
-  osl::SimpleState hirateState(osl::HIRATE);
-  osl::record::CompactBoard hirateBoard(hirateState);
-  std::ostringstream oss(std::ostringstream::out);
-  oss << hirateBoard;
-
-  int start_index = 0;
   int n_states = 0;
   int n_moves = 0;
   datum key = dbm_firstkey(db);
@@ -52,6 +46,25 @@ void convertToOpening(const char *db_name, const char *opening_name)
     n_moves += state.getMoves().size();
 
     key = dbm_nextkey(db);
+  }
+
+  int start_index;
+  {
+    osl::SimpleState hirateState(osl::HIRATE);
+    osl::record::CompactBoard hirateBoard(hirateState);
+    std::ostringstream oss(std::ostringstream::out);
+    oss << hirateBoard;
+    const std::string& key_string = oss.str();
+
+    datum key;
+    key.dptr = (void *)key_string.data();
+    key.dsize = key_string.length();
+
+    datum val = dbm_fetch(tmp_db, key);
+    assert(val.dptr != NULL);
+    std::string str((char *)val.dptr, val.dsize);
+    std::istringstream iss(str);
+    start_index = osl::record::readInt(iss);
   }
 
   std::ofstream ofs(opening_name);
@@ -89,15 +102,17 @@ void convertToOpening(const char *db_name, const char *opening_name)
   // Write moves
   for (unsigned int i = 0; i < boards.size(); i++)
   {
-    datum key;
-    key.dptr = (void *)boards[i].data();
-    key.dsize = boards[i].length();
-    datum val = dbm_fetch(db, key);
-
-    std::string str((char *)val.dptr, val.dsize);
-    std::istringstream iss(str);
     State state;
-    iss >> state;
+    {
+      datum key;
+      key.dptr = (void *)boards[i].data();
+      key.dsize = boards[i].length();
+      datum val = dbm_fetch(db, key);
+
+      std::string str((char *)val.dptr, val.dsize);
+      std::istringstream iss(str);
+      iss >> state;
+    }
 
     osl::vector<osl::record::opening::WMove> moves = state.getMoves();
     for (unsigned int i = 0; i < moves.size(); i++)
@@ -113,14 +128,18 @@ void convertToOpening(const char *db_name, const char *opening_name)
       key.dptr = (void *)key_string.data();
       key.dsize = key_string.length();
 
+      int nextIndex = -1; 
+
       datum val = dbm_fetch(tmp_db, key);
-      if (val.dptr == NULL)
-	throw std::runtime_error("Failed to get status");
-      std::string str((char *)val.dptr, val.dsize);
-      std::istringstream iss(str);
+      if (val.dptr != NULL)
+      {
+	std::string str((char *)val.dptr, val.dsize);
+	std::istringstream iss(str);
+	nextIndex = osl::record::readInt(iss);
+      }
   
       osl::record::opening::WMove wmove(moves[i].getMove(),
-					osl::record::readInt(iss),
+					nextIndex,
 					moves[i].getWeight());
       ofs << wmove;
     }
