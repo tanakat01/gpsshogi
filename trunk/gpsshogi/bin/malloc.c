@@ -9,7 +9,7 @@
 #define FILE_NAME "/mnt/huge/test"
 //#define FILE_NAME "/dev/zero"
 
-#define LENGTH (400* 1024 * 1024)
+#define LENGTH (size_t)(5000ul* 1024ul * 1024ul)
 #define PROTECTION (PROT_READ | PROT_WRITE)
 #define FLAGS   MAP_SHARED
 
