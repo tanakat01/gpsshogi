@@ -39,11 +39,11 @@ int ProgressPieces::progress16()
 {
   osl::state::NumEffectState nState(state);
   osl::eval::ProgressEval eval(nState);
-  return eval.progress16();
+  return eval.progress16().value();
 }
 
 void ProgressPieces::setProgress(int progress)
 {
-  osl::eval::ProgressEval::setValues(state, progress, values);
+  osl::eval::ProgressEval::setValues(state, osl::Progress16(progress), values);
   update();
 }

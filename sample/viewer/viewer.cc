@@ -67,7 +67,7 @@ int Viewer::progressOfState()
   TabChild *child = (TabChild *)currentPage();
   osl::state::NumEffectState nState(child->getState());
   osl::progress::Effect5x3 progress(nState);
-  return progress.progress16();
+  return progress.progress16().value();
 }
 
 void Viewer::forward()
