@@ -12,11 +12,14 @@
 #include "osl/moveLogProb.h"
 #include "osl/kanjiPrint.h"
 #include "osl/tableAnalyzer.h"
+#include "htmlPerformanceLog.h"
 
+#include <boost/scoped_ptr.hpp>
 #include <iostream>
 #include <fstream>
 #include <cstdlib>
 #include <unistd.h>
+#include <libgen.h>
 
 using namespace osl;
 
@@ -77,12 +80,14 @@ typedef AlphaBeta<CompositEvalHashEffectState,StandardMoveGenerator,
 typedef AlphaBeta<CompositEvalHashEffectState,StandardMoveGenerator,
 	     SimpleHashTable,MtdfCountRecorder,RealizationProbability> AlphaBetaPairCaptureCheckCount;
 
+boost::scoped_ptr<HtmlPerformanceLog> logger;
 int main(int argc, char **argv)
 {
   const char *program_name = argv[0];
   bool error_flag = false;
   bool useCaptureCheck = false;
   bool usePiecePair = false;
+  std::string htmlFileName = "alphabetastat";
   extern char *optarg;
   extern int optind;
     
@@ -106,6 +111,7 @@ int main(int argc, char **argv)
     case 's':	idStep = atoi(optarg);
       break;
     case 'l':	searchLimit = atoi(optarg);
+      htmlFileName += optarg;
       break;
     case 'L':	hashLimit = atoi(optarg);
       break;
@@ -129,11 +135,16 @@ int main(int argc, char **argv)
     usage(program_name);
 
   if (usePiecePair)
+  {
     if (! piecePairEvalTable.loadFromBinaryFile(pairTableFileName))
     {
       std::cerr << pairTableFileName << " read error\n";
       return 1;
     }
+  }
+  
+  htmlFileName += ".html";
+  logger.reset(new HtmlPerformanceLog(htmlFileName.c_str(), "alphabetastat"));
 
   for (int i=0; i<argc; ++i)
   {
@@ -209,6 +220,9 @@ void search(const char *filename)
 		    << eState << "\n";
   Move bestMove;
   DualCheckMateSearcher<typename State::hash_state_t> checker;
+  unsigned long long cycles;
+  unsigned int nodes;
+
   do
   {
     SimpleHashTable table(tableSize,hashLimit);
@@ -216,12 +230,15 @@ void search(const char *filename)
     clock_start();
     bestMove = abSearcher.computeBestMoveIteratively
       (searchLimit, idStep, idInitialLimit, maximumNumberOfSearchNodes);
-    clock_stop("search finished",recorder.currentNodeCount()
+    cycles = clock_stop();
+    nodes = recorder.currentNodeCount()
 #if 0
       + abSearcher.getCheckMateSearcher().black().getTotalNodeCount()
       + abSearcher.getCheckMateSearcher().white().getTotalNodeCount()
 #endif
-      );
+      ;
+    clock_message(cycles, "search finished", nodes);
+
     std::cout << bestMove << "\n";
     const SimpleHashRecord *record = table.find(eState.getHash());
     if (record)
@@ -256,6 +273,7 @@ void search(const char *filename)
   {
     std::cout << " correct move: " << moves[goForward] << "\n";
     std::cout << "search result: " << bestMove << "\n";
+    logger->record(basename(filename), moves[goForward], bestMove, nodes, cycles);
     if (bestMove == moves[goForward])
       ++numCorrect;
     ++numTotal;

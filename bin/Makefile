@@ -11,7 +11,7 @@ PROF = -pg -g
 LDFLAGS += $(PROF)
 endif
 
-LOADLIBES = $(OSL_LIB_DIR)/libosl.a -lm
+LOADLIBES = 
 
 ifeq ($(CXX),icc)
 INCLUDES += -I/usr/local/include
@@ -51,6 +51,6 @@ SRCS = $(patsubst %.o,%.cc,$(OBJS))
 CC = $(CXX)
 PROGRAMS = $(OBJS:.o=)
 
-$(PROGRAMS): $(OSL_LIB_DIR)/libosl.a
+$(PROGRAMS): $(OSL_LIB_DIR)/libosl.a htmlPerformanceLog.o
 
 -include $(patsubst %.cc,.deps/%.d,$(SRCS))
