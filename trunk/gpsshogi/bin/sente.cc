@@ -8,19 +8,16 @@
 //#include <ext/hash_map>
 //#include <ext/hash_set>
 #include <osl/openingBook.h>
-#include <osl/eval.h>
-#include <osl/hash.h>
-#include <osl/numSimpleEffect.h>
+#include <osl/evalHashEffectState.h>
 #include <osl/rpMoveGen.h>
-#include <osl/doAllMoves.h>
 #include <osl/mtdf.h>
+#include <osl/moveLogProb.h>
+#include <osl/fullWidth.h>
+#include <osl/simpleHashTable.h>
 #include <osl/csa.h>
 #include "config.h"
 using namespace osl;
 
-typedef EffectState<BitSimpleState,NumSimpleEffectTable<BitSimpleState> > NumEffectState;
-typedef HashState<NumEffectState,HashKey> HashEffectState;
-typedef EvalState<HashEffectState,PieceEval> EvalHashEffectState;
 
 /**
    Global Params
@@ -29,20 +26,6 @@ int limit;
 bool usedatabase;
 std::string csa_filename;
 bool issente;
-
-template<class State>
-class FWMoveGen{
-  FWAction<State> action;
-public:
-  FWMoveGen(State & state,int limit):action(limit){
-    DoAllMoves<State,FWAction>::doMoves(state,state.getTurn(),action);
-  }
-  MoveLogProb* begin() { return action.begin(); }
-  MoveLogProb* end() { return action.end(); }
-  size_t size() const { return action.size(); }
-  const MoveLogProb& operator[]( size_t index ){ return action[index]; }
-  
-};
 
 const char* tf_string[] = { "false" , "true" };
 
@@ -124,8 +107,9 @@ int main(int argc,char **argv){
   for(;;){
     std::cerr << state << std::endl;
     std::cerr << "evaluated value =" << state.getVal() << std::endl;
-    MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState> > mtdfSearcher(state);
-    Move bestMove=mtdfSearcher.getBestMove(limit);
+    SimpleHashTable table(1000000,1500);
+    MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,SimpleHashTable> mtdfSearcher(state,MtdfNullRecorder(),&table);
+    Move bestMove=mtdfSearcher.computeBestMoveIteratively(limit);
     csaShow(std::cout,bestMove); std::cout << std::endl;
     state.doMove(bestMove);
     // opponent
