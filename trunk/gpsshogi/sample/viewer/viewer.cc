@@ -10,6 +10,7 @@
 #include "osl/category/standardMoveGenerator.h"
 #include "osl/eval/compositEval.h"
 #include "osl/state/numEffectState.h"
+#include "osl/progress/effect5x3.h"
 #include "osl/record/kisen.h"
 #include "osl/record/csa.h"
 #include <qlayout.h>
@@ -52,6 +53,14 @@ int Viewer::evalState()
   osl::state::NumEffectState nState(child->getState());
   osl::eval::CompositEval eval(nState);
   return eval.value();
+}
+
+int Viewer::progressOfState()
+{
+  TabChild *child = (TabChild *)currentPage();
+  osl::state::NumEffectState nState(child->getState());
+  osl::progress::Effect5x3 progress(nState);
+  return progress.progress16();
 }
 
 void Viewer::forward()

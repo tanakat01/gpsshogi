@@ -24,6 +24,7 @@ Q_OBJECT
 public:
   Viewer(QWidget *parent = 0, const char *name = 0);
   int evalState();
+  int progressOfState();
   int moveCount() const;
   osl::Player turn() const;
   void open(std::string& fileName); // csa
