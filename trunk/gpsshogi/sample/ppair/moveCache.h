@@ -7,6 +7,7 @@
 #include "osl/numEffectState.h"
 #include "osl/effectUtil.h"
 #include "osl/progress.h"
+#include "osl/applyMove.h"
 #include <deque>
 #include <iostream>
 
@@ -50,7 +51,7 @@ namespace osl
 	cur.push_back(moves[j]);
       next:
 	ApplyMoveOfTurn::doMove(progress, state, moves[j]);
-	state.doMove(moves[j]);
+	ApplyMoveOfTurn::doMove(state, moves[j]);
       }
     }
     const osl::vector<Move>& getMoves(NumEffectState& state, size_t matchID) const
@@ -58,7 +59,7 @@ namespace osl
       assert(matchID < moves.size());
       for (size_t i=0; i<preMoves[matchID].size(); ++i)
       {
-	state.doMove(preMoves[matchID][i]);
+	ApplyMoveOfTurn::doMove(state, preMoves[matchID][i]);
       }
       return moves[matchID];
     }

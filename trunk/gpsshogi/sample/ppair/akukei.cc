@@ -7,6 +7,8 @@
 #include "osl/pawnMaskState.h"
 #include "osl/record/csaString.h"
 #include "osl/record/csa.h"
+#include "osl/doUndoMoveLock.h"
+#include "osl/applyMove.h"
 #include "showRelation.h"
 #include <map>
 #include <iostream>
@@ -245,7 +247,7 @@ void testfig3common(const char *title, const RangeSelector& range)
   const Move m26fu = newMove(POS(2,7),POS(2,6),PAWN,PTYPE_EMPTY,false,BLACK);
   showMove(cur, state, m26fu, range);
 
-  state.doMove(m18hi);
+  ApplyMoveOfTurn::doMove(state, m18hi);
   state.changeTurn();
   cur.clear();
   relationsInArea(state, range, cur);

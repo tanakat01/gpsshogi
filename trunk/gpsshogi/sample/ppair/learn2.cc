@@ -179,7 +179,7 @@ struct RecordPlayer
     for (IndexList::const_iterator p=removed.begin(); p!=removed.end(); ++p)
       addIf(*p, -1.0, nonZeros, non_zero_indices, non_zero_values);
 
-    state.doMove(moves[curPositionIndex++]);
+    ApplyMoveOfTurn::doMove(state, moves[curPositionIndex++]);
     setUpData();
     return nonZeros;
   }
