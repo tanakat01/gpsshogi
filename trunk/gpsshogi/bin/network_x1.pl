@@ -157,7 +157,7 @@ sub prog_start ($$$)
     my ($sente, $csafilename, $opname) = @_;
 
     my $cmd = "./sente -csafilename '$csafilename'"
-	." -opname $opname"
+	." -opname x1_$opname"
 	    ." -issente $sente -limit $limit $timeleft $timeleft"
 		." 2> logs/`date +%Y%m%d%H%M.log`";
     print STDERR "SYSTEM:execute '$cmd'\n";
@@ -177,12 +177,15 @@ sub prog_send ($)
 sub prog_read ()
 {
     my $line = <PROG_RDR>;
-    die "read from program failed! $!"
-	unless defined $line;
-
-    print STDERR "FGPS:$line";
-    print LOGFILE "FGPS:$line";
-
+    if (defined $line) 
+    {
+	print STDERR "FGPS:$line";
+	print LOGFILE "FGPS:$line";
+    }
+    else
+    {
+	warn "prog_read failed";
+    }
     return $line;
 }
 
@@ -297,7 +300,8 @@ do
     {
 	# my turn
 	my $line = prog_read;
-	remote_send ($sock, $line);
+	remote_send ($sock, $line)
+	    if (defined $line);	# %TORYO¤Î»þ¤Ï undefined
 	do
 	{
 	    $line = remote_read ($sock);
