@@ -12,7 +12,16 @@
 MainWindow::MainWindow(QWidget *parent, const char *name)
   : QMainWindow(parent, name)
 {
-  editor = new OpeningEditor(this);
+  std::string fileName("../opening");
+  for (int i = 0; i < qApp->argc(); i++)
+  {
+    if (strcmp("-file", qApp->argv()[i]) == 0)
+    {
+      if (i < qApp->argc() && qApp->argv()[i + 1][0] != '-')
+	fileName = std::string(qApp->argv()[i + 1]);
+    }
+  }
+  editor = new OpeningEditor(fileName, this);
   setCentralWidget(editor);
   resize(QSize(800, 600));
 
