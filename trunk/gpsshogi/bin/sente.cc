@@ -23,7 +23,7 @@
 
 #include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/pieceEval.h"
-#include "osl/eval/compositEval.h"
+#include "osl/eval/progressEval.h"
 
 #include "osl/stl/hash_map.h"
 

@@ -4,7 +4,7 @@
 
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
-#include "osl/eval/compositEval.h"
+#include "osl/eval/progressEval.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/game_playing/mtdfPlayer.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
@@ -22,10 +22,10 @@
 
 using gpsshogi::gui::Util;
 
-const QString AnalysisViewer::COMPOSITE_MTDF = QString("Composite MTDF");
+const QString AnalysisViewer::PROGRESS_MTDF = QString("Progress MTDF");
 const QString AnalysisViewer::PAIR_MTDF = QString("Pair MTDF");
 const QString AnalysisViewer::PLAIN_MTDF = QString("Piece Only MTDF");
-const QString AnalysisViewer::COMPOSITE_ALPHA_BETA = QString("Composite Alpha Beta");
+const QString AnalysisViewer::PROGRESS_ALPHA_BETA = QString("Progress Alpha Beta");
 const QString AnalysisViewer::PAIR_ALPHA_BETA = QString("Pair Alpha Beta");
 const QString AnalysisViewer::PLAIN_ALPHA_BETA = QString("Piece Only Alpha Beta");
 
@@ -299,10 +299,10 @@ bool AnalysisViewer::analyze(const osl::game_playing::GameState& gameState)
   QStrList strList;
   strList.insert(0, PLAIN_ALPHA_BETA);
   strList.insert(0, PAIR_ALPHA_BETA);
-  strList.insert(0, COMPOSITE_ALPHA_BETA);
+  strList.insert(0, PROGRESS_ALPHA_BETA);
   strList.insert(0, PLAIN_MTDF);
   strList.insert(0, PAIR_MTDF);
-  strList.insert(0, COMPOSITE_MTDF);
+  strList.insert(0, PROGRESS_MTDF);
 
   boost::scoped_ptr<SearchDialogImpl>
     dialog(new SearchDialogImpl(&strList,
@@ -322,9 +322,9 @@ bool AnalysisViewer::analyze(const osl::game_playing::GameState& gameState)
 
   saveSearchValue(*dialog);
   const QString &searchAlgorithm = dialog->searchPlayerComboBox->currentText();
-  if (searchAlgorithm == COMPOSITE_MTDF)
+  if (searchAlgorithm == PROGRESS_MTDF)
   {
-    player.reset(new osl::game_playing::CompositMtdfPlayer);
+    player.reset(new osl::game_playing::ProgressMtdfPlayer);
   }
   else if (searchAlgorithm == PAIR_MTDF)
   {
@@ -334,9 +334,9 @@ bool AnalysisViewer::analyze(const osl::game_playing::GameState& gameState)
   {
     player.reset(new osl::game_playing::PlainMtdfPlayer);
   }
-  else if (searchAlgorithm == COMPOSITE_ALPHA_BETA)
+  else if (searchAlgorithm == PROGRESS_ALPHA_BETA)
   {
-    player.reset(new osl::game_playing::CompositAlphaBetaPlayer);
+    player.reset(new osl::game_playing::ProgressAlphaBetaPlayer);
   }
   else if (searchAlgorithm == PAIR_ALPHA_BETA)
   {
@@ -407,7 +407,7 @@ int AnalysisViewer::getLeafValue(const osl::search::SimpleHashRecord *r,
   else
   {
     osl::state::HashEffectState hState(state);
-    osl::eval::CompositEval eval(hState);
+    osl::eval::ProgressEval eval(hState);
     return eval.value();
   }
 }

@@ -12,7 +12,7 @@
 #include "osl/state/hashEffectState.h"
 #include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/pieceEval.h"
-#include "osl/eval/compositEval.h"
+#include "osl/eval/progressEval.h"
 #include "osl/moveLogProb.h"
 #include "osl/apply_move/applyMove.h"
 #include "htmlPerformanceLog.h"

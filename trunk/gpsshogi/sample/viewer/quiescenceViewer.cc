@@ -6,7 +6,7 @@
 #include "gpsshogi/gui/util.h"
 
 #include "osl/eval/pieceEval.h"
-#include "osl/eval/compositEval.h"
+#include "osl/eval/progressEval.h"
 #include "osl/eval/ppair/piecePairEval.h"
 #include "osl/search/quiescenceSearch.h"
 #include "osl/search/quiescenceSearch.tcc"
@@ -110,9 +110,9 @@ bool QuiescenceViewer::analyze(const osl::state::SimpleState& s,
   board->setState(initialState);
   const osl::Move last_move = (moves.size() > 0) ? moves[moves.size() - 1] : osl::Move::PASS();
  
-  if (dialog->algorithmComboBox->currentText() == "Composite Eval")
+  if (dialog->algorithmComboBox->currentText() == "Progress Eval")
   {
-    analyze<osl::eval::CompositEval>(initialState, last_move);
+    analyze<osl::eval::ProgressEval>(initialState, last_move);
   }
   else if (dialog->algorithmComboBox->currentText() == "Piece Eval")
   {

@@ -1,6 +1,6 @@
 // quantize.cc
 
-#include "osl/eval/compositEval.h"
+#include "osl/eval/progressEval.h"
 #include "osl/stat/histogram.h"
 #include "showRelation.h"
 #include <boost/scoped_array.hpp>

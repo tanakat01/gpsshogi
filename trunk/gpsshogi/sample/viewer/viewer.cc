@@ -10,7 +10,7 @@
 
 #include "osl/search/simpleHashTable.h"
 #include "osl/category/standardMoveGenerator.h"
-#include "osl/eval/compositEval.h"
+#include "osl/eval/progressEval.h"
 #include "osl/state/numEffectState.h"
 #include "osl/progress/effect5x3.h"
 #include "osl/record/kisen.h"
@@ -28,7 +28,7 @@
 Viewer::Viewer(QWidget *parent, const char *name)
   : QTabWidget(parent, name)
 {
-  osl::eval::CompositEval::setUp(OSL_DATADIR "sibling-attack.pair");
+  osl::eval::ProgressEval::setUp(OSL_DATADIR "sibling-attack.pair");
   kifuViewer = new KifuViewer(this);
   addTab(kifuViewer, "Kifu");
   analysisViewer = new AnalysisViewer(this);
@@ -58,7 +58,7 @@ int Viewer::evalState()
 {
   TabChild *child = (TabChild *)currentPage();
   osl::state::NumEffectState nState(child->getState());
-  osl::eval::CompositEval eval(nState);
+  osl::eval::ProgressEval eval(nState);
   return eval.value();
 }
 
