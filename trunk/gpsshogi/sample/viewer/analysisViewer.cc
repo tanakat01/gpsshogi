@@ -113,6 +113,7 @@ public:
   static const int NO_CHECKMATE = 2;
 };
 
+#include <iostream>
 void SearchMoveTreeItem::setOpen(bool open)
 {
   if (open && ! childCount() && record)
@@ -128,6 +129,11 @@ void SearchMoveTreeItem::setOpen(bool open)
 	   = record->moves.begin();
 	 it != record->moves.end(); it++)
     {
+      if (record->threatmate && it->record &&
+	  it->record->lowerLimit == osl::search::SearchTable::CheckmateSpecialDepth &&
+	  !it->record->bestMove.getMove().isPass())
+	continue;
+
       int winState = NO_CHECKMATE;
       if (record->lowerLimit == osl::search::SearchTable::CheckmateSpecialDepth &&
 	  !record->bestMove.getMove().isPass() &&
@@ -135,7 +141,7 @@ void SearchMoveTreeItem::setOpen(bool open)
 	winState = CHECKMATE_WIN;
       else if (it->record &&
 	       it->record->lowerLimit == osl::search::SearchTable::CheckmateSpecialDepth &&
-	       it->record->bestMove.getMove().isPass())
+	       !it->record->bestMove.getMove().isPass())
 	winState = CHECKMATE_LOSE;
 
       QListViewItem *item =
@@ -168,6 +174,10 @@ void SearchMoveTreeItem::paintCell(QPainter *p, const QColorGroup &cg,
     else if (winState == CHECKMATE_LOSE)
     {
       bestColor = QColor("gray");
+    }
+    else if (record && record->threatmate)
+    {
+      bestColor = QColor("purple");
     }
     else if (bestMove)
     {
