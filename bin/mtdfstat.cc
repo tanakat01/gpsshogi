@@ -10,11 +10,11 @@
 #include "osl/category/standardMoveGenerator.h"
 #include "osl/category/fWMoveGen.h"
 #include "osl/record/csaRecord.h"
+#include "osl/misc/perfmon.h"
+#include "osl/record/kanjiPrint.h"
 #include "osl/evalHashEffectState.h"
 #include "osl/compositEvalHashEffectState.h"
-#include "osl/perfmon.h"
 #include "osl/moveLogProb.h"
-#include "osl/kanjiPrint.h"
 #include "htmlPerformanceLog.h"
 
 #include <boost/scoped_ptr.hpp>
@@ -228,7 +228,7 @@ template <class MtdfType, class State>
 void processFileMain(const char *filename)
 {
   static osl::SearchRecorder recorder(logFileName);
-  KanjiPrint printer(std::cout);
+  record::KanjiPrint printer(std::cout);
   
   recorder.setLogMargin(logMargin);
   std::cout << "\n\nloading " << filename;
@@ -255,19 +255,19 @@ void processFileMain(const char *filename)
   {
     SimpleHashTable table(tableSize,hashLimit,true);
     MtdfType mtdfSearcher(eState,table,recorder);
-    RealTime timer(seconds);
-    clock_start();
+    misc::RealTime timer(seconds);
+    misc::PerfMon clock;
     bestMove = mtdfSearcher.computeBestMoveIteratively
       (searchLimit, lastMove,idStep,idInitialLimit, maximumNumberOfSearchNodes,
        timer);
-    cycles = clock_stop();
+    cycles = clock.stop();
     nodes = recorder.currentNodeCount()
 #if 0
       + mtdfSearcher.getCheckmateSearcher().black().getTotalNodeCount()
       + mtdfSearcher.getCheckmateSearcher().white().getTotalNodeCount()
 #endif
       ;
-    clock_message(cycles, "search finished", nodes);
+    misc::PerfMon::message(cycles, "search finished", nodes);
     std::cout << bestMove << "\n";
     const SimpleHashRecord *record = table.find(eState.getHash());
     if (record)

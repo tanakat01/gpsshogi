@@ -1,6 +1,7 @@
 /* htmlPerformanceLog.cc
  */
 #include "htmlPerformanceLog.h"
+#include "osl/record/csa.h"
 
 osl::HtmlPerformanceLog::
 HtmlPerformanceLog(const char *filename, const char *title)

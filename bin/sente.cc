@@ -15,9 +15,9 @@
 #include "osl/record/csaRecord.h"
 #include "osl/move_classifier/pawnDropCheckmate.h"
 #include "osl/move_classifier/moveAdaptor.h"
+#include "osl/record/kanjiPrint.h"
 #include "osl/evalHashEffectState.h"
 #include "osl/csa_time.h"
-#include "osl/kanjiPrint.h"
 #include "osl/effectUtil.h"
 
 #ifdef USE_COMPOSIT_EVAL
@@ -355,7 +355,7 @@ play(int argc,char **argv)
 	search::TimeControl::secondsForThisMove(csaTime.getMyLeft());
       Move bestMove =
 	mtdfSearcher.computeBestMoveIteratively(limit,opMove,200,600,searchNodeLimit,
-						RealTime(curTimeLimit));
+						misc::RealTime(curTimeLimit));
       if ((bestMove == Move::PASS())
 	  || (! state.isValidMove(bestMove, true)))
 	{
