@@ -18,6 +18,9 @@ namespace gpsshogi
       const osl::state::SimpleState& getState() const {
 	return state;
       }
+      void setManualMovement(bool enable) {
+	allowManualMovement = enable;
+      }
     protected:
       void paintEvent(QPaintEvent *);
       void mousePressEvent(QMouseEvent *);
@@ -25,8 +28,9 @@ namespace gpsshogi
     public slots:
       void move(osl::Move m);
       void setState(osl::state::SimpleState state);
-      signals:
+    signals:
       void moved(osl::Move);
+      void statusChanged();
     private:
       osl::state::SimpleState state;
       static const int STAND_SIZE = 80;
@@ -34,6 +38,7 @@ namespace gpsshogi
       static const int BLACK_STAND_X = STAND_SIZE + BOX_SIZE * 9 + 20;
       osl::Piece selectedPiece;
       bool senteView;
+      bool allowManualMovement;
 
       bool isOnBoard(int x, int f) const;
       osl::Position getPosition(int x, int y);

@@ -193,6 +193,8 @@ Board::getPosition(int x, int y)
 void gpsshogi::gui::
 Board::mousePressEvent(QMouseEvent *e)
 {
+  if (!allowManualMovement)
+    return;
   osl::Position pos = getPosition(e->x(), e->y());
   if (! pos.isPieceStand())
   {
@@ -289,6 +291,7 @@ Board::move(osl::Move m)
 {
   osl::ApplyMoveOfTurn::doMove(state, m);
   emit moved(m);
+  emit statusChanged();
   update();
 }
 
@@ -299,6 +302,7 @@ Board::setState(osl::state::SimpleState sstate)
   {
     state = sstate;
     update();
+    emit statusChanged();
   }
 }
 
