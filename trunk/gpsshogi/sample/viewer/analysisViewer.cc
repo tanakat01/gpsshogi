@@ -94,32 +94,16 @@ public:
   SearchMoveTreeItem(MoveTree *parent, osl::Move m, int v,
 		     bool bestMove, int winState,
 		     const osl::search::SimpleHashRecord *record)
-    : MoveTreeItem(parent, m,
-		   Util::moveToString(m), QString("%1").arg(v),
-		   (record && record->lowerLimit() >= 0) ?
-		   QString("%1").arg(record->lowerBound()) :
-		   "*",
-		   (record && record->upperLimit() >= 0) ?
-		   QString("%1").arg(record->upperBound()) :
-		   "*",
-		   record ? QString("%1").arg(record->lowerLimit()) : "*",
-		   record ? QString("%1").arg(record->upperLimit()) : "*"),
+    : MoveTreeItem(parent, m),
       value(v), bestMove(bestMove), winState(winState), record(record) {
+    setupText(m, v, record);
   }
   SearchMoveTreeItem(MoveTreeItem *parent, osl::Move m, int v, bool bestMove,
 		     int winState,
 		     const osl::search::SimpleHashRecord *record)
-    : MoveTreeItem(parent, m,
-		   Util::moveToString(m), QString("%1").arg(v),
-		   (record && record->lowerLimit() >= 0) ?
-		   QString("%1").arg(record->lowerBound()) :
-		   "*",
-		   (record && record->upperLimit() >= 0) ?
-		   QString("%1").arg(record->upperBound()) :
-		   "*",
-		   record ? QString("%1").arg(record->lowerLimit()) : "*",
-		   record ? QString("%1").arg(record->upperLimit()) : "*"),
+    : MoveTreeItem(parent, m),
       value(v), bestMove(bestMove), winState(winState), record(record) {
+    setupText(m, v, record);
   }
   void setOpen(bool);
   bool isBestMove() const {
@@ -133,6 +117,18 @@ public:
     return record;
   }
 private:
+  void setupText(osl::Move m, int v,
+		 const osl::search::SimpleHashRecord *record) {
+    setText(0, Util::moveToString(m));
+    setText(1, QString("%1").arg(v));
+    setText(2, (record && record->lowerLimit() >= 0) ?
+	    QString("%1").arg(record->lowerBound()) :
+	    "*");
+    setText(3, (record && record->upperLimit() >= 0) ?
+	    QString("%1").arg(record->upperBound()) : "*");
+    setText(4, record ? QString("%1").arg(record->lowerLimit()) : "*");
+    setText(5, record ? QString("%1").arg(record->upperLimit()) : "*");
+  }
   int value;
   bool bestMove;
   int winState;
