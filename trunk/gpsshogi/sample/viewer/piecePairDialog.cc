@@ -5,6 +5,7 @@
 #include <qlayout.h>
 #include <qpushbutton.h>
 #include <qlabel.h>
+#include <qslider.h>
 
 class PiecePairView : public QWidget
 {
@@ -14,7 +15,7 @@ public:
     : QWidget(parent, name) {
     PiecePair *pair = new OpeningPair(state, this);
     PiecePair *endPair = new EndingPieces(state, this);
-    PiecePair *progressPair = new ProgressPieces(state, this);
+    ProgressPieces *progressPair = new ProgressPieces(state, this);
     openingLayout = new QVBoxLayout;
     openingLayout->addWidget(new QLabel("Opening", this));
     openingLayout->addWidget(pair);
@@ -24,6 +25,15 @@ public:
     progressLayout = new QVBoxLayout;
     progressLayout->addWidget(new QLabel("Progress", this));
     progressLayout->addWidget(progressPair);
+    QSlider *slider = new QSlider(0, 15, 1,
+				  progressPair->progress16(),
+				  Qt::Horizontal,
+				  this);
+    slider->setTickInterval(4);
+    slider->setTickmarks(QSlider::Below);
+    progressLayout->addWidget(slider);
+    connect(slider, SIGNAL(valueChanged(int)),
+	    progressPair, SLOT(setProgress(int)));
   
     QHBoxLayout *layout = new QHBoxLayout(this);
     layout->addLayout(openingLayout);

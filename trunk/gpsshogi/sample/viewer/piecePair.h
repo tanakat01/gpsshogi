@@ -40,12 +40,16 @@ protected:
 
 class ProgressPieces : public PiecePair
 {
+Q_OBJECT
 public:
   ProgressPieces(const osl::state::SimpleState& state,
 		 QWidget *parent = 0, const char *name = 0)
     : PiecePair(state, parent, name) {
     updateValues();
   }
+  int progress16();
+public slots:
+  void setProgress(int progress);
 protected:
   void updateValues();
 };

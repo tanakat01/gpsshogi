@@ -3,6 +3,7 @@
 #include "osl/eval/ppair/piecePairPieceEval.h"
 #include "osl/eval/endgame/attackDefense.h"
 #include "osl/eval/progressEval.h"
+#include "osl/state/numEffectState.h"
 
 #include <qpainter.h>
 
@@ -32,4 +33,17 @@ void EndingPieces::updateValues()
 void ProgressPieces::updateValues()
 {
   osl::eval::ProgressEval::setValues(state, values);
+}
+
+int ProgressPieces::progress16()
+{
+  osl::state::NumEffectState nState(state);
+  osl::eval::ProgressEval eval(nState);
+  return eval.progress16();
+}
+
+void ProgressPieces::setProgress(int progress)
+{
+  osl::eval::ProgressEval::setValues(state, progress, values);
+  update();
 }
