@@ -8,7 +8,7 @@
 void usage(char *program_name)
 {
   std::cerr << "Usage: " << program_name << " -edit PLAIN-FILE DATABASE-FILE\n"
-	    << "       " << program_name <<"-opening DATABASE-FILE PLAIN-FILE"
+	    << "       " << program_name << " -opening DATABASE-FILE PLAIN-FILE"
 	    << std::endl;
 }
 
