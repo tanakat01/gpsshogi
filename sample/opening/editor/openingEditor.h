@@ -14,6 +14,7 @@ class OpeningEditor : public QWidget
 Q_OBJECT
 public:
   explicit OpeningEditor(const std::string& fileName,
+			 const char *csaFile,
 			 QWidget *parent = 0, const char *name = 0);
   ~OpeningEditor();
   int moveCount() const;

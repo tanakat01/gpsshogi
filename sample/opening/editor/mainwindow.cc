@@ -13,6 +13,7 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   : QMainWindow(parent, name)
 {
   std::string fileName("opening");
+  char *csaFile = NULL;
   for (int i = 0; i < qApp->argc(); i++)
   {
     if (strcmp("-file", qApp->argv()[i]) == 0)
@@ -20,8 +21,13 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
       if (i < qApp->argc() && qApp->argv()[i + 1][0] != '-')
 	fileName = std::string(qApp->argv()[i + 1]);
     }
+    if (strcmp("-csa", qApp->argv()[i]) == 0)
+    {
+      if (i < qApp->argc() && qApp->argv()[i + 1][0] != '-')
+	csaFile = qApp->argv()[i + 1];
+    }
   }
-  editor = new OpeningEditor(fileName, this);
+  editor = new OpeningEditor(fileName, csaFile, this);
   setCentralWidget(editor);
   resize(QSize(800, 600));
 
