@@ -32,15 +32,16 @@ void usage(const char *prog)
   cerr << "Usage: " << prog << " [-o out] [-l nodelimit] [-k kisenFileName] [-f skip-first-n-records] csa-filenames "
        << endl;
   // csa-filenames を再生しながら，局面に対して詰将棋を呼ぶ
-  // 手数: defense-proof, defense-proof, attack-proof, attack-disproof
+  // 手数: defense-proof, defense-proof, attack-proof, attack-disproof, tumero-proof, tsumero-disproof
   // 証明(反証)されたら disproof(proof) は 0
   // 王手でなければ defense proof/disproof は 0
+  // 自分に王手がかかっていればつめろは読まない
   // 解けなければ -1 -1
   exit(1);
 }
 
 size_t limit = 400000;
-size_t skiFirst = 0;
+size_t skipFirst = 0;
 std::ostream *output = 0;
 
 bool verbose = true;
@@ -62,7 +63,7 @@ int main(int argc, char **argv)
   {
     switch(c)
     {
-    case 'F':	skiFirst = atoi(optarg);
+    case 'F':	skipFirst = atoi(optarg);
       break;
     case 'N':	numRecords = atoi(optarg);
       break;
@@ -102,7 +103,7 @@ int main(int argc, char **argv)
       KisenFile kisenFile(kisenFilename);
       if (numRecords == 0)
 	numRecords = kisenFile.size();
-      for (size_t i=skiFirst; i<numRecords+skiFirst; i++)
+      for (size_t i=skipFirst; i<numRecords+skipFirst; i++)
       {
 	if (i % 1000 == 0)
 	  std::cerr << "\nprocessing " << i << "-" << i+1000 << " th record\n";
@@ -110,7 +111,7 @@ int main(int argc, char **argv)
 	search(i, moves);
       }
     }
-    for (int i=skiFirst; i<argc; ++i)
+    for (int i=skipFirst; i<argc; ++i)
     {
       if (verbose)
 	std::cerr << "\nsolving " << argv[i] << "\n";
@@ -125,8 +126,9 @@ int main(int argc, char **argv)
 }
 
 void evalState(std::ostream& os, size_t recordid, size_t moveid, 
-	       HashEffectState& state, Move lastMove)
+	       const SimpleState& sstate, Move lastMove)
 {
+  HashEffectState state(sstate);
   typedef DualCheckMateSearcher<HashEffectState,DominanceTable,PureLibertyEstimator,NullCost>
     searcher_t;
   searcher_t searcher(20000000, false);
@@ -137,7 +139,7 @@ void evalState(std::ostream& os, size_t recordid, size_t moveid,
   os << recordid << " " << moveid << " \t ";
   if (! state.hasEffectBy(alt(turn), state.getKingPosition(turn)))
   {
-    os << "0 0 ";
+    os << "0\t0\t";
   }
   else
   {
@@ -150,22 +152,23 @@ void evalState(std::ostream& os, size_t recordid, size_t moveid,
     if (lose)
     {
       const size_t treeSize = analyzer.proofTreeSize(record,path,false);
-      os << treeSize << " 0 ";
+      os << treeSize << "\t0\t";
     }
     else
     {
       if (isCheckmateFail(record->proofDisProof) || record->findLoop(path))
       {
 	const size_t treeSize =	analyzer.proofTreeSize(record,path,true);
-	os << "0 " << treeSize << " ";
+	os << "0\t" << treeSize << "\t";
       }
       else
       {
-	os << "-1 -1 ";
+	os << "-1\t-1\t";
       }
     }
   }
 
+  // 相手をつめる
   Move checkMateMove;
   const bool win = searcher.isWinningStateSlow(limit, state, path, checkMateMove);
   const table_t& table = searcher.getTable(turn);
@@ -175,34 +178,78 @@ void evalState(std::ostream& os, size_t recordid, size_t moveid,
   if (win)
   {
     const size_t treeSize = analyzer.proofTreeSize(record,path,true);
-    os << treeSize << " 0 ";
+    os << treeSize << "\t0\t";
   }
   else
   {
     if (isFinal(record->proofDisProof) || record->findLoop(path))
     {
       const size_t treeSize = analyzer.proofTreeSize(record,path,false);
-      os << "0 " << treeSize << " ";
+      os << "0\t" << treeSize << "\t";
     }
     else
     {
-      os << "-1 -1 ";
+      os << "-1\t-1\t";
     }
+  }
+
+  // 自分がつめろか?
+  if (state.hasEffectBy(alt(turn), state.getKingPosition(turn)))
+  {
+    os << "0\t0\t";
+  }
+  else
+  {
+    state.changeTurn();
+    const PathEncoding tsumeroPath(state.getTurn());
+  
+    const bool tsumero 
+      = searcher.isWinningStateSlow(limit, state, tsumeroPath, checkMateMove);
+    const table_t& tumeroTable = searcher.getTable(alt(turn));
+    const CheckHashRecord *tsumeroRecord = tumeroTable.find(state.getHash());
+    assert(tsumeroRecord);
+    CheckTableAnalyzer analyzer;
+
+    if (tsumero)
+    {
+      const size_t treeSize = analyzer.proofTreeSize(tsumeroRecord,tsumeroPath,true);
+      os << treeSize << "\t0\t";
+    }
+    else
+    {
+      if (isFinal(tsumeroRecord->proofDisProof) || tsumeroRecord->findLoop(tsumeroPath))
+      {
+	const size_t treeSize = analyzer.proofTreeSize(tsumeroRecord,tsumeroPath,false);
+	os << "0\t" << treeSize << "\t";
+      }
+      else
+      {
+	os << "-1\t-1\t";
+      }
+    }
+    state.changeTurn();
   }
   os << "\n";
 }
 
 void search(size_t id, const std::vector<osl::Move>& moves)
 {
-  SimpleState sstate(HIRATE);
-  HashEffectState state(sstate);
-
-  for (size_t i=0; i<moves.size(); i++)
+  SimpleState state(HIRATE);
+  size_t i=0;
+  try
   {
-    ApplyMoveOfTurn::doMove(state, moves[i]);
-    if (i < 40)
-      continue;
-    evalState(*output, id, i, state, moves[i-1]);
+    for (; i<moves.size(); i++)
+    {
+      ApplyMoveOfTurn::doMove(state, moves[i]);
+      if (i < 40)
+	continue;
+      evalState(*output, id, i, state, moves[i-1]);
+    }
+  }
+  catch (...)
+  {
+    std::cerr << id << " " << i << "\n" << state << "\n";
+    throw;
   }
 }
 
