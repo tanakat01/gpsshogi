@@ -6,12 +6,13 @@
 #include "osl/search/analyzer/tableAnalyzer.h"
 #include "osl/category/standardMoveGenerator.h"
 #include "osl/category/fWMoveGen.h"
-#include "osl/record/csa.h"
+#include "osl/record/csaRecord.h"
 #include "osl/evalHashEffectState.h"
 #include "osl/compositEvalHashEffectState.h"
 #include "osl/perfmon.h"
 #include "osl/moveLogProb.h"
 #include "osl/kanjiPrint.h"
+#include "osl/applyMove.h"
 #include "htmlPerformanceLog.h"
 
 #include <boost/scoped_ptr.hpp>
@@ -209,7 +210,7 @@ void processFile(const char *filename)
   for (unsigned int i=0; i<goForward; ++i)
   {
     history.push(moves[i]);
-    state.doMove(moves[i]);
+    ApplyMoveOfTurn::doMove(state, moves[i]);
   }
   
   State eState(state);
@@ -258,7 +259,7 @@ void processFile(const char *filename)
     
     if (bestMove != MOVE_INVALID)
     {
-      eState.doMove(bestMove);
+      ApplyMoveOfTurn::doMove(eState, bestMove);
       history.push(bestMove);
       printer.print(eState);
 
