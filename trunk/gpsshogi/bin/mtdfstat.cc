@@ -7,6 +7,12 @@
 #include "osl/perfmon.h"
 #include "osl/moveLogProb.h"
 #include "osl/rpMoveGen.h"
+// lib を最適化つきでコンパイルすると消えてしまうメソッドがあるのでやむなくinclude
+#include "osl/fullWidth.tcc"
+#include "osl/eval.tcc"
+#include "osl/pieceEval.tcc"
+#include "osl/numSimpleEffect.tcc"
+
 #include <cppunit/TestCase.h>
 #include <cppunit/extensions/HelperMacros.h>
 #include <iostream>
