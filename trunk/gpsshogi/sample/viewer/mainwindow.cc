@@ -29,7 +29,7 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 	bool ok;
 	int index = QString(qApp->argv()[i + 2]).toInt(&ok);
 	if (ok)
-	  viewer->moveTo(index);
+	  viewer->moveTo(index - 1);
       }
     }
   }
