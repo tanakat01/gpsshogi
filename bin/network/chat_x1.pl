@@ -1,5 +1,7 @@
 #!/usr/bin/perl -w
 
+# ログインして fortune をチャットする
+
 use CsaClient;
 use IO::Handle;
 use strict;
@@ -11,7 +13,6 @@ my $pass = $ENV{SHOGIPASS} ? $ENV{SHOGIPASS} : "chatboys$$";
 
 $| = 1;
 
-#--- Main routine
 my $client = new CsaClient($user, $pass);
 $client->connect($host, $port);
 $client->login_x1();

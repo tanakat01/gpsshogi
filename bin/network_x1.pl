@@ -207,30 +207,31 @@ sub csa_get_sente ($)
     $year += 1900; $mon += 1;
     my $csafilename = "$csafile_basename$year-$mon-$mday-$hour:$min:$sec.log";
 
-    do
+    while (1)
     {
 	$line = remote_read $sock;
-
-	if ($line =~ /Name\+:(.+)/) 
+	next
+	    if ($line =~ /^\#/); # ignore ##[CHAT]
+	if ($line =~ /^Name\+:(.+)/)
 	{
 	    $sente_name = $1;
 	}
-	elsif ($line =~ /Name\-:(.+)/) 
+	elsif ($line =~ /^Name\-:(.+)/)
 	{
 	    $gote_name = $1;
 	}
-	elsif ($line =~ /Your_Turn:(?)/)
+	elsif ($line =~ /^Your_Turn:(?)/)
 	{
 	    $sente = 1 if $line =~ /\+/;
 	    $sente = 0 if $line =~ /\-/;
 	    print STDERR "SYSTEM: we are $sente\n";
 	}
-	elsif ($line =~ /Total_Time:(.+)/)
+	elsif ($line =~ /^Total_Time:(.+)/)
 	{
 	    #we assume that Time_Unit is 1sec
 	    $timeleft = $1;
 	}
-	elsif ($line =~ /BEGIN Position/)
+	elsif ($line =~ /^BEGIN Position/)
 	{
 	    $line = remote_read $sock;
 
@@ -239,18 +240,19 @@ sub csa_get_sente ($)
 	    while (1)
 	    {
 		$line = remote_read $sock;
-		last if ($line =~ /END Position/);
+		last if ($line =~ /^END Position/);
 		print CSAFILE $line unless $line =~ /P[\+|\-]/;
 	    }
 	    close CSAFILE;
 	}
+	last
+	    if ($line =~ /^END Game_Summary/);
     }
-    while (! ($line =~ /END Game_Summary/));
 
     remote_send $sock, "AGREE\n";
     $line = remote_read $sock;
     $sente = -2
-	if ($line =~ /REJECT/);
+	if ($line =~ /^REJECT/);
 
     return ($sente, $csafilename, ($sente ? $gote_name : $sente_name));
 }
