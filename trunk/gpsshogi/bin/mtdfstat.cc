@@ -25,7 +25,7 @@ using namespace osl;
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-f #moves] [-l search-limit=2000] [-t table-size=1000000] "
+  cerr << "Usage: " << prog << " [-f #moves] [-l search-limit=2000] [-l hash-limit=1500] [-t table-size=1000000] "
        << "[-o log-file=mtdfstat.log] [-d log-margin=500] csa-filenames"
        << endl
        << endl;
@@ -39,6 +39,7 @@ const char *logFileName="mtdfstat.log";
 int tableSize=1000000;
 int logMargin=500;
 size_t goForward=0;
+int hashLimit=1500;
 int numCorrect=0, numTotal=0;
 
 int main(int argc, char **argv)
@@ -49,7 +50,7 @@ int main(int argc, char **argv)
   extern int optind;
     
   char c;
-  while ((c = getopt(argc, argv, "f:d:l:t:o:vh")) != EOF)
+  while ((c = getopt(argc, argv, "f:d:l:L:t:o:vh")) != EOF)
   {
     switch(c)
     {
@@ -58,6 +59,8 @@ int main(int argc, char **argv)
     case 'd':	logMargin = atoi(optarg);
       break;
     case 'l':	searchLimit = atoi(optarg);
+      break;
+    case 'L':	hashLimit = atoi(optarg);
       break;
     case 't':	tableSize = atoi(optarg);
       break;
@@ -101,7 +104,7 @@ void search(const char *filename)
 		    << " tableSize " << tableSize << "\n"
 		    << eState << "\n";
   
-  SimpleHashTable table(tableSize,1500);
+  SimpleHashTable table(tableSize,hashLimit);
   MtdfWithTable mtdfSearcher(eState,recorder,&table);
   const Move bestMove = mtdfSearcher.computeBestMoveIteratively(searchLimit);
   std::cout << bestMove << "\n";
