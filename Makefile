@@ -4,3 +4,6 @@ all :
 	make -j 4 -C test
 
 
+clean:
+	make -C lib clean
+	make -C test clean
