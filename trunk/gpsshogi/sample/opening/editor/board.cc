@@ -124,16 +124,15 @@ void Board::paintEvent(QPaintEvent *)
   // Black
   for (unsigned int i = 0; i < osl::PieceStand::order.capacity(); i++)
   {
-    int x = STAND_SIZE + BOX_SIZE * 9 + 20;
     int y = BOX_SIZE * 2 + i * BOX_SIZE;
     osl::Ptype pt = osl::PieceStand::order[i];
     int count = state.countPiecesOnStand(osl::BLACK, pt);
     if (count != 0)
     {
       osl::Piece p(osl::BLACK, pt, 0, osl::Position::STAND());
-      painter.drawPixmap(x + 10, y + 10, pieceToImage(p));
+      painter.drawPixmap(BLACK_STAND_X + 10, y + 10, pieceToImage(p));
       if (count != 1)
-	painter.drawText(x + 20, y + 30, QString(" %1").arg(count));
+	painter.drawText(BLACK_STAND_X + 20, y + 30, QString(" %1").arg(count));
     }
   }
   // White
@@ -171,7 +170,7 @@ osl::Position Board::getPosition(int x, int y)
     return osl::Position(board_x, board_y);
   }
   else
-    return osl::Position();
+    return osl::Position::STAND();
 }
 
 void Board::mousePressEvent(QMouseEvent *e)
@@ -182,6 +181,34 @@ void Board::mousePressEvent(QMouseEvent *e)
     osl::Piece piece = state.getPieceAt(pos);
     if (piece.isPiece() && piece.owner() == state.getTurn())
       selectedPiece = state.getPieceAt(pos);
+  }
+  else
+  {
+    int pieceNum = -1;
+    if (state.getTurn() == osl::BLACK
+	&& BLACK_STAND_X <= e->x() && e->x() <= BLACK_STAND_X + BOX_SIZE)
+    {
+      pieceNum = (e->y() - BOX_SIZE * 2) / BOX_SIZE;
+    }
+    if (state.getTurn() == osl::WHITE
+	&& 0 <= e->x() && e->x() <= 0 + BOX_SIZE)
+    {
+      pieceNum = 9 - (e->y() / BOX_SIZE);
+    }
+    if (0 <= pieceNum && pieceNum <= (int)osl::PieceStand::order.capacity())
+    {
+      osl::Ptype pt = osl::PieceStand::order[pieceNum];
+      for (int i = 0; i < 40; i++)
+      {
+	const osl::Piece p = state.getPieceOf(i);
+	if (p.ptype() == pt && p.position() == osl::Position::STAND()
+	    && p.owner() == state.getTurn())
+	{
+	  selectedPiece = p;
+	  break;
+	}
+      }
+    }
   }
 }
 
@@ -200,6 +227,7 @@ void Board::mouseReleaseEvent(QMouseEvent *e)
       {
 	osl::Ptype piece = selectedPiece.ptype();
 	if (osl::isBasic(piece) && piece != osl::KING && piece != osl::GOLD
+	    && selectedPiece.position() != osl::Position::STAND()
 	    && ((state.getTurn() == osl::BLACK && 1 <= pos.y() && pos.y() <= 3)
 		|| (state.getTurn() == osl::WHITE
 		    && 7 <= pos.y() && pos.y() <= 9)))
