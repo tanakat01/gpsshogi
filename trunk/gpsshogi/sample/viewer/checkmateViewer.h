@@ -6,6 +6,8 @@
 #include "osl/state/hashEffectState.h"
 #include "osl/checkmate/dualCheckmateSearcher.h"
 
+#include <boost/scoped_ptr.hpp>
+
 class CheckMoveItem;
 class MoveCountTip;
 
@@ -19,7 +21,7 @@ public:
 private:
   void addItem(CheckMoveItem *parent, const osl::CheckHashRecord *record);
   typedef osl::checkmate::DualCheckmateSearcher<osl::state::HashEffectState, osl::checkmate::DominanceTable, osl::checkmate::LibertyEstimator,osl::checkmate::PieceCost> searcher_t;
-  searcher_t *searcher;
+  boost::scoped_ptr<searcher_t> searcher;
   MoveCountTip *tip;
 };
 
