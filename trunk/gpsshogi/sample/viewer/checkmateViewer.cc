@@ -59,7 +59,7 @@ void MoveCountTip::maybeTip(const QPoint &pos)
 CheckMoveViewer::CheckMoveViewer(QWidget *parent, const char *name)
   : MoveTree(parent, name)
 {
-  searcher = new searcher_t(20000000, false);
+  searcher = new searcher_t(20000000);
   setRootIsDecorated(true);
   addColumn("Move");
   tip = new MoveCountTip(viewport(), this);
