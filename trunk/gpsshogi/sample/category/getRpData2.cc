@@ -214,7 +214,6 @@ int main(int argc, char **argv)
       }
       if (j<2)
 	goto next;
-      std::cerr << j << "," << moves[j] << std::endl;
       table.analyze(state, history, moves[j]);
     next:
       state.doMove(moves[j]);
