@@ -11,7 +11,7 @@
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " -o output -w weights "
+  cerr << "Usage: " << prog << " -o output -w weights -s scaling"
        << endl;
   exit(1);
 }
@@ -30,13 +30,16 @@ int main(int argc, char **argv)
 
   const char *weightsFileName = 0;
   const char *outputFileName = 0;
-  while ((c = getopt(argc, argv, "o:w:vh")) != EOF)
+  size_t scaling = 4096 * 4;
+  while ((c = getopt(argc, argv, "o:s:w:vh")) != EOF)
   {
     switch(c)
     {
     case 'o':   outputFileName = optarg;
       break;
     case 'w':   weightsFileName = optarg;
+      break;
+    case 's':   scaling = atoi(optarg);
       break;
     default:	error_flag = true;
     }
@@ -71,7 +74,7 @@ int main(int argc, char **argv)
   {
     if (! weights[i])
       continue;
-    int result = static_cast<int>(weights[i] * 4096 * 4);
+    int result = static_cast<int>(weights[i] * scaling);
     if (result < -127)
     {
       ++numOutOfRanges;
