@@ -2,10 +2,9 @@
  */
 #include "osl/ppair/pairDifference.h"
 #include "osl/ppair/indexList.h"
-#include "osl/eval.tcc"
-#include "osl/pieceEval.h"
+#include "osl/bitSimpleState.h"
 #include "osl/piecePairEval.h"
-
+#include <iostream>
 int osl::ppair::
 PairDifference::applyDifference(int value, 
 				const IndexList& added, 
@@ -19,7 +18,7 @@ PairDifference::applyDifference(int value,
 }
 
 void osl::ppair::
-PairDifference::diffWithMove(const state_t& state, Move m,
+PairDifference::diffWithMove(const BitSimpleState& state, Move m,
 			     IndexList& added, IndexList& removed)
 {
   const Position from = getFrom(m);
@@ -29,7 +28,7 @@ PairDifference::diffWithMove(const state_t& state, Move m,
   const Position to = getTo(m);
   const PtypeO toPtypeO = promoteWithMask(getPtypeO(fromPiece), 
 					  getPromoteMask(m));
-  const int indexTo  = PiecePairEvalTable::indexOf(to, toPtypeO);
+  const unsigned int indexTo  = PiecePairEvalTable::indexOf(to, toPtypeO);
 
   const Piece victim = state.getPieceAt(to); // maybe empty
   if (victim == PIECE_EMPTY)
@@ -45,11 +44,15 @@ PairDifference::diffWithMove(const state_t& state, Move m,
 	continue; // drop の場合複数の駒がindexFrom にマッチすることがある
       }
       added.push_front(PiecePairEvalTable::indexOf(target, indexTo));
+      std::cerr << "d+" << target << " " << indexTo << "\n";
       removed.push_front(PiecePairEvalTable::indexOf(target, indexFrom));
+      std::cerr << "d-" << target << " " << indexFrom << "\n";
     }
     assert(foundFrom);
     added.push_front(PiecePairEvalTable::indexOf(indexTo, indexTo));
+    std::cerr << "d-" << indexTo << " " << indexTo << "\n";
     removed.push_front(PiecePairEvalTable::indexOf(indexFrom, indexFrom));
+    std::cerr << "d-" << indexFrom << " " << indexFrom << "\n";
   }
   else
   {
