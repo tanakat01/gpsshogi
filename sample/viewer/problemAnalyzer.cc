@@ -67,6 +67,20 @@ public:
 				 const osl::search::SimpleHashRecord *record,
 				 bool& success) = 0;
   static BaseMove *parseMove(QDomNode& node, const osl::state::SimpleState& state);
+protected:
+  const osl::search::SimpleHashRecord *nextRecord(const osl::search::SimpleHashRecord *record, osl::Move move) {
+    if (move.isInvalid() || ! record)
+      return 0;
+
+    for (osl::search::SearchMoveSet::const_iterator it
+	   = record->moves().begin();
+	 it != record->moves().end(); it++)
+    {
+      if (it->getMove() == move)
+	return it->record;
+    }
+    return 0;
+  }
 };
 
 class ProblemMove : public BaseMove
@@ -180,9 +194,9 @@ QListViewItem *ProblemMove::addItem(QListView *view,
   if (type == NORMAL)
     success = true;
   else if (type == GOOD)
-    success = (record->bestMove().getMove() == move);
+    success = (record && record->bestMove().getMove() == move);
   else if (type == BAD)
-    success = (record->bestMove().getMove() != move);
+    success = (record && record->bestMove().getMove() != move);
 
   return new ProblemItem(view, move, type, success);
 }
@@ -194,9 +208,9 @@ QListViewItem *ProblemMove::addItem(QListViewItem *item,
   if (type == NORMAL)
     success = true;
   else if (type == GOOD)
-    success = (record->bestMove().getMove() == move);
+    success = (record && record->bestMove().getMove() == move);
   else if (type == BAD)
-    success = (record->bestMove().getMove() != move);
+    success = (record && record->bestMove().getMove() != move);
 
   return new ProblemItem(item, move, type, success);
 }
@@ -302,13 +316,16 @@ QListViewItem *ProblemMoveList::addItem(QListView *view,
   if (moves.size() == 0)
     return 0;
 
+  const osl::search::SimpleHashRecord *r = record;
   bool result;
-  QListViewItem *item = moves[0]->addItem(view, record, result);
+  QListViewItem *item = moves[0]->addItem(view, r, result);
   success = success && result;
+  r = nextRecord(r, moves[0]->getMove());
   for (size_t i = 1; i < moves.size(); i ++)
   {
-    item = moves[i]->addItem(item, record, result);
+    item = moves[i]->addItem(item, r, result);
     success = success && result;
+    r = nextRecord(r, moves[0]->getMove());
   }
   return 0;
 }
@@ -320,11 +337,13 @@ ProblemMoveList::addItem(QListViewItem *i,
 {
   QListViewItem *item = i;
   success = true;
+  const osl::search::SimpleHashRecord *r = record;
   bool result;
   for (size_t i = 0; i < moves.size(); i ++)
   {
     item = moves[i]->addItem(item, record, result);
     success = success && result;
+    r = nextRecord(r, moves[0]->getMove());
   }
   return 0;
 }
@@ -423,16 +442,21 @@ ProblemAnalyzer::ProblemAnalyzer(QWidget *parent, const char *name)
   moveTree->setRootIsDecorated(true);
   button = new QPushButton(this);
   button->setText("Next");
+  skipButton = new QPushButton(this);
+  skipButton->setText("Skip");
 
   QVBoxLayout *leftLayout = new QVBoxLayout;
   leftLayout->addWidget(moveTree);
   leftLayout->addWidget(button);
+  leftLayout->addWidget(skipButton);
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addLayout(leftLayout);
   mainLayout->addWidget(analysisViewer, 1);
 
   connect(button, SIGNAL(clicked()),
 	  this, SLOT(analyzeSlot()));
+  connect(skipButton, SIGNAL(clicked()),
+	  this, SLOT(skip()));
   connect(analysisViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
 }
@@ -542,4 +566,10 @@ bool ProblemAnalyzer::analyze()
 void ProblemAnalyzer::analyzeSlot()
 {
   analyzeOne(false);
+}
+
+void ProblemAnalyzer::skip()
+{
+  if (index < (int) files.size())
+    index++;
 }
