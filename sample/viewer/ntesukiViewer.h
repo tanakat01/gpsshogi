@@ -1,6 +1,6 @@
 #ifndef _NTESUKI_VIEWER_H
 #define _NTESUKI_VIEWER_H
-#include "tabchild.h"
+#include "boardTabChild.h"
 #include <qlistview.h>
 
 #include "osl/state/hashEffectState.h"
@@ -8,14 +8,6 @@
 #include "osl/ntesuki/dfpnNtesuki.h"
 #include "osl/ntesuki/ntesukiMoveGenerator.h"
 #include "osl/state/hashEffectState.h"
-
-namespace gpsshogi
-{
-  namespace gui
-  {
-    class Board;
-  }
-}
 
 class NtesukiMoveItem;
 
@@ -38,23 +30,18 @@ private:
 	       const osl::MoveVector moves_to_here);
 };
 
-class NtesukiViewer : public TabChild
+class NtesukiViewer : public BoardTabChild
 {
 Q_OBJECT
   osl::state::SimpleState initialState;
 public:
   NtesukiViewer(QWidget *parent = 0, const char *name = 0);
   bool analyze(const osl::state::SimpleState &state);
-  void toInitialState();
-  const osl::state::SimpleState& getState() const;
-  void toggleOrientation();
   // FIXME dummies
   void forward() {}
   void backward() {}
   int moveCount() const {return 0;}
-  osl::Player turn() const { return osl::BLACK; }
 private:
-  gpsshogi::gui::Board *board;
   NtesukiMoveViewer *moveViewer;
 public slots:
   void setStateFromListItem(QListViewItem* item);

@@ -139,9 +139,8 @@ bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate)
 }
 
 CheckmateViewer::CheckmateViewer(QWidget *parent, const char *name)
-  : TabChild(parent, name), numMoves(0)
+  : BoardTabChild(parent, name), numMoves(0)
 {
-  board = new gpsshogi::gui::Board(osl::state::SimpleState(osl::HIRATE), this);
   moveViewer = new CheckMoveViewer(this);
   board->setManualMovement(false);
 
@@ -175,15 +174,5 @@ void CheckmateViewer::updateBoard(QListViewItem *i)
   }
   numMoves = moves.size();
   board->setState(newState); 
-}
-
-const osl::state::SimpleState& CheckmateViewer::getState() const
-{
-  return board->getState();
-}
-
-void CheckmateViewer::toggleOrientation()
-{
-  board->toggleOrientation();
 }
 
