@@ -10,19 +10,19 @@
 #include <iostream>
 osl::ppair::QuiescenceGenerator::
 QuiescenceGenerator(const Activity& a, SiblingPolicy p,
-		    size_t numMatches, const char *annotation,
+		    size_t numMatches, const char *annotationFilename,
 		    bool ignore)
   : activities(a), policy(p), ignoreHotMove(ignore)
 {
   annotations.reset(new CaptureAnnotations[numMatches]);
-  std::ifstream is(annotation);
+  std::ifstream is(annotationFilename);
   for (size_t i=0; i<numMatches; ++i)
   {
     annotations[i].loadFrom(is);
   }
   if (! is)
   {
-    std::cerr << "cannot read " << annotations << "\n";
+    std::cerr << "cannot read " << annotationFilename << "\n";
   }
 }
 
