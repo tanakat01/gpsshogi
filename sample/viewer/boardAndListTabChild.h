@@ -16,12 +16,15 @@ public:
     return numMoves;
   }
   osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves);
+  void toLastState();
 private slots:
   void updateBoardSlot(QListViewItem *item);
 protected:
   virtual void updateBoard(QListViewItem *item);
   void init();
 protected:
+  bool tryForward();
+
   MoveTree *moveTree;
   int numMoves;
 };

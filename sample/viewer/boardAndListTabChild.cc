@@ -48,6 +48,12 @@ void BoardAndListTabChild::updateBoard(QListViewItem *li)
 
 void BoardAndListTabChild::forward()
 {
+  tryForward();
+  return;
+}
+
+bool BoardAndListTabChild::tryForward()
+{
   MoveTreeItem *item = (MoveTreeItem *)moveTree->selectedItem();
   if (item)
   {
@@ -63,9 +69,10 @@ void BoardAndListTabChild::forward()
       updateBoard(child);
       moveTree->setSelected(child, true);
       moveTree->ensureItemVisible(child);
-      break;
+      return true;
     }
   }
+  return false;
 }
 
 void BoardAndListTabChild::backward()
@@ -103,3 +110,8 @@ osl::state::SimpleState BoardAndListTabChild::getStateAndMovesToCurrent(osl::stl
   return initialState;
 }
 
+void BoardAndListTabChild::toLastState()
+{
+  while (tryForward())
+    ;
+}

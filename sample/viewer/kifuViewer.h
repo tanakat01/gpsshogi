@@ -19,6 +19,7 @@ public:
   void open(const std::string &filename, int index);
   void open(const osl::state::SimpleState& state, const osl::stl::vector<osl::Move>& board_moves);
   void toInitialState();
+  void toLastState();
 
   int moveCount() const {
     return index + 1;

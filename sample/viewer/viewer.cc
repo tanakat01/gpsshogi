@@ -97,6 +97,12 @@ void Viewer::toInitialState()
   child->toInitialState();
 }
 
+void Viewer::toLastState()
+{
+  TabChild *child = (TabChild *)currentPage();
+  child->toLastState();
+}
+
 void Viewer::open(std::string &fileName)
 {
   filename = QString(fileName);

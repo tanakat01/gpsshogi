@@ -18,4 +18,4 @@ SOURCES += main.cc mainwindow.cc viewer.cc moveList.cc analysisViewer.cc \
 	piecePairDialog.cc moveGeneratorDialog.cc quiescenceViewer.cc \
 	quiescenceTree.cc bigram.cc
 IMAGES += images/forward.png images/backward.png images/beginning.png \
-	images/close.png
+	images/close.png images/end.png
