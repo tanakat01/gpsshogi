@@ -29,7 +29,7 @@ using record::ICsaRecordStream;
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-o out] [-l nodelimit] [-k kisenFileName] csa-filenames "
+  cerr << "Usage: " << prog << " [-o out] [-l nodelimit] [-k kisenFileName] [-f skip-first-n-records] csa-filenames "
        << endl;
   // csa-filenames を再生しながら，局面に対して詰将棋を呼ぶ
   // 手数: defense-proof, defense-proof, attack-proof, attack-disproof
@@ -40,6 +40,7 @@ void usage(const char *prog)
 }
 
 size_t limit = 400000;
+size_t skiFirst = 0;
 std::ostream *output = 0;
 
 bool verbose = true;
@@ -57,10 +58,12 @@ int main(int argc, char **argv)
   extern char *optarg;
   extern int optind;
   char c;
-  while ((c = getopt(argc, argv, "N:k:l:o:vh")) != EOF)
+  while ((c = getopt(argc, argv, "F:N:k:l:o:vh")) != EOF)
   {
     switch(c)
     {
+    case 'F':	skiFirst = atoi(optarg);
+      break;
     case 'N':	numRecords = atoi(optarg);
       break;
     case 'k':	kisenFilename = optarg;
@@ -99,7 +102,7 @@ int main(int argc, char **argv)
       KisenFile kisenFile(kisenFilename);
       if (numRecords == 0)
 	numRecords = kisenFile.size();
-      for (size_t i=0; i<numRecords; i++)
+      for (size_t i=skiFirst; i<numRecords+skiFirst; i++)
       {
 	if (i % 1000 == 0)
 	  std::cerr << "\nprocessing " << i << "-" << i+1000 << " th record\n";
@@ -107,7 +110,7 @@ int main(int argc, char **argv)
 	search(i, moves);
       }
     }
-    for (int i=0; i<argc; ++i)
+    for (int i=skiFirst; i<argc; ++i)
     {
       if (verbose)
 	std::cerr << "\nsolving " << argv[i] << "\n";
