@@ -17,6 +17,7 @@ class AnalysisViewer;
 class CheckmateViewer;
 class NtesukiViewer;
 class KifuViewer;
+class QuiescenceViewer;
 
 class Viewer : public QTabWidget
 {
@@ -41,6 +42,7 @@ public slots:
   void checkmateSearch();
   void checkmateSimulation();
   void ntesukiSearch();
+  void quiescenceSearch();
   void piecePairDialog();
   void moveGenerateDialog();
   void toggleOrientation();
@@ -53,6 +55,7 @@ private:
   AnalysisViewer *analysisViewer;
   CheckmateViewer *checkmateViewer;
   NtesukiViewer *ntesukiViewer;
+  QuiescenceViewer *quiescenceViewer;
   KifuViewer *kifuViewer;
 };
 #endif // _VIEWER_H

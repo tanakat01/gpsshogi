@@ -19,7 +19,7 @@ public:
 private slots:
   void updateBoardSlot(QListViewItem *item);
 protected:
-  void updateBoard(QListViewItem *item);
+  virtual void updateBoard(QListViewItem *item);
 protected:
   MoveTree *moveTree;
   int numMoves;

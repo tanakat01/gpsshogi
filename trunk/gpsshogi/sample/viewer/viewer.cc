@@ -4,6 +4,7 @@
 #include "checkmateViewer.h"
 #include "ntesukiViewer.h"
 #include "kifuViewer.h"
+#include "quiescenceViewer.h"
 #include "piecePairDialog.h"
 #include "moveGeneratorDialog.h"
 
@@ -36,6 +37,8 @@ Viewer::Viewer(QWidget *parent, const char *name)
   addTab(checkmateViewer, "Check Search");
   ntesukiViewer = new NtesukiViewer(this);
   addTab(ntesukiViewer, "Ntesuki Search");
+  quiescenceViewer = new QuiescenceViewer(this);
+  addTab(quiescenceViewer, "Quiescence Search");
 
   connect(this, SIGNAL(currentChanged(QWidget *)),
 	  this, SIGNAL(statusChanged()));
@@ -46,6 +49,8 @@ Viewer::Viewer(QWidget *parent, const char *name)
   connect(checkmateViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
   connect(ntesukiViewer, SIGNAL(statusChanged()),
+	  this, SIGNAL(statusChanged()));
+  connect(quiescenceViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
 }
 
@@ -182,6 +187,15 @@ void Viewer::ntesukiSearch()
   bool success = ntesukiViewer->analyze(child->getState());
   if (success)
     showPage(ntesukiViewer);
+}
+
+void Viewer::quiescenceSearch()
+{
+  TabChild *child = (TabChild *)currentPage();
+  osl::stl::vector<osl::Move> moves;
+  osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
+  quiescenceViewer->analyze(state, moves);
+  showPage(quiescenceViewer);
 }
 
 void Viewer::piecePairDialog()
