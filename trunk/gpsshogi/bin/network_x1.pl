@@ -65,6 +65,20 @@ sub prog_start ($$$$)
     return $pid;
 }
 
+sub prog_start_new ($$$$)
+{
+    my ($sente, $csafilename, $opname, $timeleft) = @_;
+    my $black = ( $sente ? "gps" : "x1_" . $opname);
+    my $white = (!$sente ? "gps" : "x1_" . $opname);
+    my $cmd = "./gpsshogi -c -o '$csafilename' -b $black -w $white "
+	. ($sente ? "-s" : "") . " -l $limit -T $timeleft"
+	    . " -n $nodelimit 2> logs/`date +%Y%m%d%H%M.log`";
+
+    print STDERR "SYSTEM:execute '$cmd'\n";
+    my $pid = open2 (\*PROG_RDR,\*PROG_WTR,$cmd);
+    return $pid;
+}
+
 sub prog_send ($)
 {
     my $message = shift;
