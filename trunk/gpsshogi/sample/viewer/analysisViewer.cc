@@ -56,7 +56,39 @@ private:
 
 int MoveListItem::compare(QListViewItem *i, int col, bool ascending) const
 {
-  if (col == 1)
+  if (col == 0)
+  {
+    osl::Move m2 = ((MoveListItem *)i)->getMove();
+    if ((! move.isNormal()) && (! m2.isNormal()))
+      return 0;
+    else if (! move.isNormal())
+      return -1;
+    else if (! m2.isNormal())
+      return 1;
+
+    if (move.to().x() < m2.to().x())
+      return -1;
+    else if (move.to().x() > m2.to().x())
+      return 1;
+    else
+    {
+      if (move.to().y() < m2.to().y())
+	return -1;
+      else if (move.to().y() > m2.to().y())
+	return 1;
+      else
+      {
+	int x1 = osl::eval::Ptype_Eval_Table.value(move.ptype()) + osl::eval::Ptype_Eval_Table.value(osl::unpromote(move.ptype()));
+	int x2 = osl::eval::Ptype_Eval_Table.value(m2.ptype()) + osl::eval::Ptype_Eval_Table.value(osl::unpromote(m2.ptype()));
+	if (x1 < x2)
+	  return -1;
+	else if (x1 > x2)
+	  return 1;
+	else return 0;
+      }
+    }
+  }
+  else if (col == 1)
   {
     MoveListItem *mi = (MoveListItem *)i;
     if (value == mi->value)
@@ -377,6 +409,7 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
   moveList->addColumn("Move");
   moveList->addColumn("Value");
   moveList->addColumn("Principal Variation");
+  moveList->setColumnAlignment(1, Qt::AlignRight);
 
   QVBoxLayout *moveLayout = new QVBoxLayout;
   moveLayout->addWidget(moveTree);
