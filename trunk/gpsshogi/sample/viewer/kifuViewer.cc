@@ -300,6 +300,14 @@ void KifuViewer::toInitialState()
   BoardTabChild::toInitialState();
 }
 
+void KifuViewer::toLastState()
+{
+  manualMoves.clear();
+  manualIndex = -1;
+  index = list->numMoves() - 1;
+  updateState();
+}
+
 void KifuViewer::updateIndex(int i)
 {
   manualMoves.clear();

@@ -14,6 +14,7 @@ public:
   virtual void forward() = 0;
   virtual void backward() = 0;
   virtual void toInitialState() = 0;
+  virtual void toLastState() = 0;
   virtual int moveCount() const = 0;
   virtual osl::Player turn() const = 0;
   virtual const osl::state::SimpleState& getState() const = 0;

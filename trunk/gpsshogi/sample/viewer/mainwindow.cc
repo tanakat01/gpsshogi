@@ -92,6 +92,11 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(backAction, SIGNAL(activated()), viewer, SLOT(backward()));
   backAction->addTo(goMenu);
 
+  QAction *lastAction = new QAction("&Last", 0, this);
+  lastAction->setIconSet(QPixmap::fromMimeSource("end.png"));
+  connect(lastAction, SIGNAL(activated()), viewer, SLOT(toLastState()));
+  lastAction->addTo(goMenu);
+
   QPopupMenu *analysisMenu = new QPopupMenu(this);
 
   QAction *analyzeAction = new QAction("&Analyze", 0, this);
@@ -147,6 +152,7 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   initialAction->addTo(toolbar);
   backAction->addTo(toolbar);
   forwardAction->addTo(toolbar);
+  lastAction->addTo(toolbar);
 
   moveLabel = new QLabel(QString::fromUtf8(" 1234手 "), this);
   moveLabel->setAlignment(AlignHCenter);

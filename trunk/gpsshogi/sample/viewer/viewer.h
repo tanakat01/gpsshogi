@@ -42,6 +42,7 @@ public slots:
   void forward();
   void backward();
   void toInitialState();
+  void toLastState();
   void analyze();
   void analyzeInNewTab();
   void checkmateSearch();
