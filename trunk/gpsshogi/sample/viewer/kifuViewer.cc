@@ -23,8 +23,6 @@ KifuViewer::KifuViewer(QWidget *parent, const char *name)
 	  this, SLOT(updateIndex(int)));
   connect(board, SIGNAL(moved(osl::Move)),
 	  this, SLOT(boardMoved(osl::Move)));
-  connect(board, SIGNAL(statusChanged()),
-	  this, SIGNAL(statusChanged()));
 }
 
 void KifuViewer::forward()

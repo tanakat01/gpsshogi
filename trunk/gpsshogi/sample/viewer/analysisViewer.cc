@@ -165,9 +165,6 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
   mainLayout->addLayout(moveLayout);
 
   player = new osl::game_playing::CompositMtdfPlayer;
-
-  connect(board, SIGNAL(statusChanged()),
-	  this, SIGNAL(statusChanged()));
 }
 
 AnalysisViewer::~AnalysisViewer()

@@ -13,7 +13,6 @@ class NtesukiMoveItem;
 
 class NtesukiMoveViewer : public MoveTree
 {
-Q_OBJECT
 public:
   NtesukiMoveViewer(QWidget *parent = 0, const char *name = 0);
   ~NtesukiMoveViewer();
