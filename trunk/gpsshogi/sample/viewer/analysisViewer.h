@@ -38,6 +38,8 @@ public:
   virtual QSize sizeHint() const;
   bool analyze(const osl::state::SimpleState& s,
 	       const osl::stl::vector<osl::Move>& moves);
+  bool analyzeWithSavedValue(const osl::state::SimpleState& s,
+			     const osl::stl::vector<osl::Move>& moves);
   const osl::search::SimpleHashRecord *selectedRecord();
 private slots:
   void openMoves(QListViewItem *item);
@@ -53,6 +55,7 @@ private:
   QListView *moveList;
   boost::scoped_ptr<osl::game_playing::SearchPlayer> player;
 
+  QString algorithm;
   int algorithmIndex;
   int depthLimit;
   int initialDepthLimit;
