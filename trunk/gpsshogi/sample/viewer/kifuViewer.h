@@ -36,6 +36,7 @@ private:
   QString secondToTime(int time);
   void updateStateToIndex(int n);
   void updateState();
+  void resetState();
 
   MoveList *list;
 #ifdef VIEW_BIGRAM_MOVES
