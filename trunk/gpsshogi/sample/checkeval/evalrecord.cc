@@ -22,6 +22,7 @@
 #include <sstream>
 #include <string>
 #include <iostream>
+#include <iomanip>
 #include <fstream>
 #include <cstdlib>
 #include <unistd.h>
@@ -32,12 +33,11 @@ using record::ICsaRecordStream;
 
 /**
  * @file
- * csa-filenames を再生しながら，局面に対して詰将棋を呼ぶ.
- * 棋譜番号 手数: defense-proof, defense-disproof, attack-proof, attack-disproof, tumero-proof, tsumero-disproof
- * 証明(反証)されたら disproof(proof) は 0.
- * 王手でなければ defense proof/disproof は 0.
- * 自分に王手がかかっていればつめろは読まない.
- * 解けなければ -1 -1.
+ * 棋譜を再生しながら，局面に対して詰将棋を呼ぶ.
+ * 行: 棋譜番号 手数 [王手回避] [即詰] [詰めろ]
+ * 詰将棋のプロパティ: 種類 木の大きさ proof disproof
+ * 種類: 0 詰, 1 不詰, 2 不明, 3 不適
+ * 不適は，王手でない時の王手回避や，自分に王手がかかっている時の詰めろ
  */
 void usage(const char *prog)
 {
@@ -49,10 +49,7 @@ void usage(const char *prog)
 }
 
 size_t limit = 400000;
-size_t skipFirst = 0;
 std::ostream *output = 0;
-
-bool verbose = true;
 void search(size_t id, const char *filename);
 void search(size_t id, const osl::vector<osl::Move>& moves);
 
@@ -60,9 +57,12 @@ int main(int argc, char **argv)
 {
   const char *program_name = argv[0];
   bool error_flag = false;
+
+  bool verbose = true;
   const char *kisenFilename = 0;
   size_t numRecords = 10;
   const char *outputFilename = 0;
+  size_t skipFirst = 0;
 
   extern char *optarg;
   extern int optind;
@@ -133,6 +133,22 @@ int main(int argc, char **argv)
   }
 }
 
+enum ResultType { PROOF=0, DISPROOF=1, UNKNOWN=2, INVALID=3 };
+
+void output_property(ResultType result, int tree_size, 
+		     int proof, int disproof, std::ostream& os) 
+{
+  os << std::width(5) << result 
+     << " " << std::width(5) << tree_size 
+     << " " << std::width(5) << proof 
+     << " " << std::width(5) << disproof
+     << "\t";
+}
+void output_invalid(std::ostream& os) 
+{
+  output_property(INVALID, 0, 0, 0, os);
+}
+
 void analyze(bool is_checkmate, const CheckHashRecord *record,
 	     bool attack_turn, const PathEncoding& path,
 	     std::ostream& os)
@@ -141,22 +157,24 @@ void analyze(bool is_checkmate, const CheckHashRecord *record,
   if (is_checkmate)
   {
     size_t leaf_size;
-    const size_t treeSize = 
+    const size_t tree_size = 
       analyzer.proofTreeSize(record,path,attack_turn, &leaf_size);
-    os << treeSize << " " << leaf_size << "\t0\t";
+    output_property(PROOF, tree_size, leaf_size, 0, os);
   }
   else
   {
     if (isCheckmateFail(record->proofDisProof) || record->findLoop(path))
     {
       size_t leaf_size;
-      const size_t treeSize =	
+      const size_t tree_size =	
 	analyzer.disproofTreeSize(record,path,!attack_turn,false,&leaf_size);
-      os << "0\t" << treeSize << " " << leaf_size << "\t";
+      output_property(DISPROOF, tree_size, 0, leaf_size, os);
     }
     else
     {
-      os << "-1\t-1\t";
+      output_property(UNKNOWN, 0, 
+		      getProof(record->proofDisProof), 
+		      getDisProof(record->proofDisProof), os);
     }
   }
 }
@@ -176,7 +194,7 @@ void evalState(std::ostream& os, size_t recordid, size_t moveid,
   os << recordid << " " << moveid << " \t ";
   if (! state.hasEffectBy(alt(turn), state.getKingPosition(turn)))
   {
-    os << "0\t0\t";
+    output_invalid(os);
   }
   else
   {
@@ -198,7 +216,7 @@ void evalState(std::ostream& os, size_t recordid, size_t moveid,
   // 自分がつめろか?
   if (state.hasEffectBy(alt(turn), state.getKingPosition(turn)))
   {
-    os << "0\t0\t";
+    output_invalid(os);
   }
   else
   {
