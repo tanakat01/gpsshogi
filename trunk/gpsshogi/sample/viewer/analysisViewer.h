@@ -33,6 +33,7 @@ public:
   virtual QSize sizeHint() const;
   bool analyze(const osl::state::SimpleState& s,
 	       const osl::stl::vector<osl::Move>& moves);
+  const osl::search::SimpleHashRecord *selectedRecord();
 private:
   bool analyze(const osl::game_playing::GameState& s);
   void bestMoves(const osl::search::SimpleHashRecord *record);
