@@ -4,6 +4,7 @@
 #include "config.h"
 #include "osl/search/mtdf.h"
 #include "osl/search/mtdf.tcc"
+#include "osl/search/nullWindowSearch.tcc"
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
 #include "osl/search/analyzer/tableAnalyzer.h"
