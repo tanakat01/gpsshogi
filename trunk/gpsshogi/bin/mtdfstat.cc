@@ -31,7 +31,7 @@ void usage(const char *prog)
        << "[-o log-file=mtdfstat.log] [-d log-margin=0] "
        << "[-i iterative-deeepening-initial-limit=600] [-s iterative-deeepening-step=200] "
        << "[-p pairTableFilename=../data/sibling.pair] "
-       << "[-n maximum-number-of-search-nodes] [-D dot-depth] "
+       << "[-n maximum-number-of-search-nodes] [-D dot-limit] "
        << "csa-filenames" << endl
        << "-C use captureCheckMoveGen\n"
        << "-c play continuously by self-play\n"
@@ -50,7 +50,7 @@ const char *dotFileName="mtdfstat.dot";
 const char *pairTableFileName="../data/sibling.pair";
 int tableSize=3000000;
 int logMargin=0;
-int dotDepth=0;
+int dotLimit=0;
 size_t goForward=0;
 int hashLimit=1;
 int numCorrect=0, numTotal=0;
@@ -121,7 +121,7 @@ int main(int argc, char **argv)
       break;
     case 'd':	logMargin = atoi(optarg);
       break;
-    case 'D':	dotDepth = atoi(optarg);
+    case 'D':	dotLimit = atoi(optarg);
       break;
     case 'f':	goForward = atoi(optarg);
       break;
@@ -256,11 +256,11 @@ void processFile(const char *filename)
       TableAnalyzer analyzer(table,std::cout);
       analyzer.examineTopLevel(eState, numPrintBestMoves);
     }
-    if (dotDepth) 
+    if (dotLimit) 
     {
       std::ofstream os(dotFileName);
       search::DotAnalyzer analyzer(table, os);
-      analyzer.analyze(eState.getHash(), dotDepth);
+      analyzer.analyze(eState.getHash(), dotLimit);
     }
     
     if (numPrintBestMoves && (bestMove != MOVE_INVALID))
