@@ -34,9 +34,6 @@ else
 CXXOPTFLAGS = -O2 -frename-registers -funroll-loops 
 #
 PROF = -pipe -Wall $(CXXOPTFLAGS) -march=athlon -fomit-frame-pointer -finline-limit=2000 -DNDEBUG
-#-finline-limit=600
-# PROF = -Wall -Wno-non-template-friend -O6 -march=athlon -fomit-frame-pointer -freg-struct-return -DNDEBUG
-# PROF = -Wall -Wno-non-template-friend -O3 -finline-limit=9600 -DNDEBUG
 endif
 LDFLAGS =  -L/usr/local/lib  -Wl,-rpath,/usr/local/lib
 endif
@@ -46,7 +43,7 @@ PROF = -Wall -O6 -march=athlon -finline-limit=600 -DNDEBUG -pg
 endif
 CXXFLAGS =  $(PROF) $(INCLUDES)
 
-OBJS = simpleMtdfstat.o mtdfstat.o pairstat.o printMove.o
+OBJS = simpleMtdfstat.o mtdfstat.o pairstat.o printMove.o generatorstat.o
 SRCS = $(patsubst %.o,%.cc,$(OBJS))
 
 GXX?=g++
