@@ -32,6 +32,17 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 	  viewer->moveTo(index - 1);
       }
     }
+    else if (strcmp("-kisen", qApp->argv()[i]) == 0)
+    {
+      if (i + 2 < qApp->argc() && qApp->argv()[i + 2][0] != '-')
+      {
+	std::string fileName(qApp->argv()[i + 1]);
+	bool ok;
+	int index = QString(qApp->argv()[i + 2]).toInt(&ok);
+	if (ok)
+	  viewer->open(fileName, index);
+      }
+    }
   }
 
   QPopupMenu *fileMenu = new QPopupMenu(this);
