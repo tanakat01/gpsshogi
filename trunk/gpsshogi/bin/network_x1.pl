@@ -38,9 +38,8 @@ my $limit = ($ENV{LIMIT}
 	     ? $ENV{LIMIT} : 1600);
 
 my ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst) = localtime(time);
-$year += 1900;
+$year += 1900; $mon += 1;
 my $logfilename = "$logfile_basename$year-$mon-$mday-$hour:$min:$sec.log";
-my $csafilename = "$csafile_basename$year-$mon-$mday-$hour:$min:$sec.log";
 open LOGFILE, "> $logfilename" || die "could not open $logfilename";
 print LOGFILE "log start - $logfilename\n";
 
@@ -62,10 +61,12 @@ sub remote_read ($)
     my $sock = shift;
 
     my $line = <$sock>;
+    die "read from server failed! $!"
+	unless defined $line;
+
     print STDERR "RECV:$line";
     print LOGFILE "RECV:$line";
-    die "read from server failed! $!"
-	unless $line;
+
     return $line;
 }
 
@@ -116,7 +117,7 @@ sub remote_connect ($$)
 sub start_game ($)
 {
     my ($sec,$min,$hour,$mday,$mon,$year) = localtime(time);
-    $year += 1900;
+    $year += 1900; $mon += 1;
     print STDERR "SYSTEM:start_game $year-$mon-$mday $hour:$min\n";
 
     my $sock = shift;
@@ -151,10 +152,14 @@ sub remote_disconnect ($)
 }
 
 #-- Program related
-sub prog_start ($)
+sub prog_start ($$$)
 {
-    my $sente = shift;
-    my $cmd="./sente -csafilename '$csafilename' -issente $sente -limit $limit $timeleft $timeleft 2> logs/`date +%Y%m%d%H%M.log`";
+    my ($sente, $csafilename, $opname) = @_;
+
+    my $cmd = "./sente -csafilename '$csafilename'"
+	." -opname $opname"
+	    ." -issente $sente -limit $limit $timeleft $timeleft"
+		." 2> logs/`date +%Y%m%d%H%M.log`";
     print STDERR "SYSTEM:execute '$cmd'\n";
     my $pid = open2 (\*PROG_RDR,\*PROG_WTR,$cmd);
     return $pid;
@@ -172,12 +177,12 @@ sub prog_send ($)
 sub prog_read ()
 {
     my $line = <PROG_RDR>;
+    die "read from program failed! $!"
+	unless defined $line;
 
     print STDERR "FGPS:$line";
     print LOGFILE "FGPS:$line";
 
-    die "read from program failed! $!"
-	unless $line;
     return $line;
 }
 
@@ -189,12 +194,26 @@ sub csa_get_sente ($)
     my $sente = -1;
     my $line;
     $timeleft = -1;
+    my $sente_name = "unknown";
+    my $gote_name  = "unknown";
+
+    my ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst) = localtime(time);
+    $year += 1900; $mon += 1;
+    my $csafilename = "$csafile_basename$year-$mon-$mday-$hour:$min:$sec.log";
 
     do
     {
 	$line = remote_read $sock;
 
-	if ($line =~ /Your_Turn:(?)/)
+	if ($line =~ /Name\+:(.+)/) 
+	{
+	    $sente_name = $1;
+	}
+	elsif ($line =~ /Name\-:(.+)/) 
+	{
+	    $gote_name = $1;
+	}
+	elsif ($line =~ /Your_Turn:(?)/)
 	{
 	    $sente = 1 if $line =~ /\+/;
 	    $sente = 0 if $line =~ /\-/;
@@ -225,7 +244,7 @@ sub csa_get_sente ($)
     remote_send $sock, "AGREE\n";
     $line = remote_read $sock;
 
-    return $sente;
+    return ($sente, $csafilename, ($sente ? $gote_name : $sente_name));
 }
 
 sub csa_handle_message ($$)
@@ -250,7 +269,7 @@ my $sock = remote_connect ($host, $port);
 do
 {
     start_game ($sock);
-    my $sente = csa_get_sente ($sock);
+    my ($sente, $csafilename, $opname) = csa_get_sente ($sock);
 
     if ($sente == -1)
     {
@@ -258,7 +277,7 @@ do
 	die "ERR: error in reading csa initial strings";
     }
 
-    prog_start ($sente);
+    prog_start ($sente, $csafilename, $opname);
 
     if ($sente == 0)
     {

@@ -345,6 +345,7 @@ play(int argc,char **argv)
 	  || (! state.isValidMove(bestMove, true)))
 	{
 	  std::cout << "%TORYO" << std::endl << std::flush;
+	  output << "%TORYO" << std::endl << std::flush;
 	  std::cerr << "負けました" << std::endl;
 	  throw NormalEndOfGame();
 	}
