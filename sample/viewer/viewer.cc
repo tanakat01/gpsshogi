@@ -11,7 +11,7 @@
 #include "osl/eval/compositEval.h"
 #include "osl/state/numEffectState.h"
 #include "osl/record/kisen.h"
-
+#include "osl/record/csa.h"
 #include <qlayout.h>
 #include <qfiledialog.h>
 #include <qtabwidget.h>
@@ -19,6 +19,7 @@
 #include <qmessagebox.h>
 
 #include <stdexcept>
+#include <iostream>
 
 Viewer::Viewer(QWidget *parent, const char *name)
   : QTabWidget(parent, name)
@@ -155,4 +156,35 @@ void Viewer::toggleOrientation()
 {
   TabChild *child = (TabChild *)currentPage();
   child->toggleOrientation();
+}
+
+void Viewer::saveMovesToCurrent()
+{
+  QString s = QFileDialog::getSaveFileName(0,
+					   "CSA (*.csa)",
+					   this,
+					   "save file",
+					   "Save moves up to current state");
+  if (s.isNull())
+    return;
+
+  if (QFile(s).exists())
+  {
+    int button = QMessageBox::question(this, "Overwrite?",
+				       "File " + s + " exists, overwrite?",
+				       QMessageBox::Yes,
+				       QMessageBox::No | QMessageBox::Default);
+    if (button == QMessageBox::No)
+      return;
+  }
+
+  TabChild *child = (TabChild *)currentPage();
+  osl::stl::vector<osl::Move> moves;
+  osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
+  std::ofstream os(s.ascii());
+  os << state;
+  for (int i = 0; i < (int)moves.size(); i++)
+  {
+    os << osl::record::csa::show(moves[i]) << std::endl;
+  }
 }

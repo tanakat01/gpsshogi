@@ -33,6 +33,10 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(openAction, SIGNAL(activated()), viewer, SLOT(open()));
   openAction->addTo(fileMenu);
 
+  QAction *saveToAction = new QAction("Save &Moves To Now", 0, this);
+  connect(saveToAction, SIGNAL(activated()), viewer, SLOT(saveMovesToCurrent()));
+  saveToAction->addTo(fileMenu);
+
   QAction *exitAction = new QAction("&Quit", QKeySequence("Ctrl+q"), this);
   connect(exitAction, SIGNAL(activated()), qApp, SLOT(quit()));
   exitAction->addTo(fileMenu);
