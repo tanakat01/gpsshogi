@@ -1,6 +1,5 @@
 // learn.cc
 
-#include "osl/kisen.h"
 #include "osl/ppair/indexList.h"
 #include "osl/ppair/pairDifference.h"
 #include "osl/ppair/activity.h"
@@ -10,12 +9,9 @@
 #include "osl/stat/diagonalPreconditioner.h"
 #include "osl/stat/iterativeLinearSolver.h"
 #include "osl/stat/twoDimensionalStatistics.h"
-#include "osl/numEffectState.h"
-#include "osl/effectUtil.h"
 #include "osl/piecePairEval.h"
-#include "osl/progress.h"
 #include "jobBuffer.h"
-#include <deque>
+#include "moveCache.h"
 #include <valarray>
 #include <cstdlib>
 #include <cstdio>
@@ -126,80 +122,6 @@ int main(int argc, char **argv)
 /* ------------------------------------------------------------------------- */
 // produce 関係
 /* ------------------------------------------------------------------------- */
-
-class MoveCache
-{
-  /** moves of all mathes */
-  std::deque<std::vector<Move> > moves;
-  std::deque<std::vector<Move> > preMoves;
-public:
-  void registerMatch(const std::vector<Move>& moves,
-		     int progressMin, int progressMax)
-  {
-    preMoves.push_back(std::vector<Move>());
-    std::vector<Move>& pre = preMoves[preMoves.size()-1];
-    this->moves.push_back(moves);
-    std::vector<Move>& cur = this->moves[this->moves.size()-1];
-    cur.clear();		// 空をいれて reserve したのと同じ
-
-    NumEffectState state((BitSimpleState(HIRATE)));
-    Progress progress(state);
-    for (size_t j=0; j<moves.size(); j++)
-    {
-      const Player turn = state.getTurn();
-      // 自分の手番で相手の王が利きがある => 直前の手が非合法手
-      if (EffectUtil::isKingInCheck(alt(turn), state)
-	  || (! state.isValidMove(moves[j]))) 
-      {
-	std::cerr << "e"; // eState;
-	break;
-      }
-      if ((progress.getVal() < progressMin)
-	  && cur.empty())
-      {
-	pre.push_back(moves[j]);
-	goto next;
-      }
-      if (progress.getVal() >= progressMax)
-	break;
-      cur.push_back(moves[j]);
-    next:
-      ApplyMoveOfTurn::doMove(progress, state, moves[j]);
-      state.doMove(moves[j]);
-    }
-  }
-  const std::vector<Move>& getMoves(NumEffectState& state, size_t matchID) const
-  {
-    assert(matchID < moves.size());
-    for (size_t i=0; i<preMoves[matchID].size(); ++i)
-    {
-      state.doMove(preMoves[matchID][i]);
-    }
-    return moves[matchID];
-  }
-  void getAllMoves(KisenFile& kisenFile, size_t maxGames,
-		   int progressMin, int progressMax)
-  {
-    for (size_t i=0;i<maxGames;i++)
-    {
-      if(i==172518) 
-      {
-	registerMatch(std::vector<Move>(), progressMin, progressMax);
-	continue;
-      }
-      if (i % 10000 == 0)
-	std::cerr << "\ncaching " << i << "-" << i+10000 << " th record\n";
-      if ((i % 1000) == 0) 
-	std::cerr << '.';
-      const std::vector<Move>& moves=kisenFile.getMoves(i);
-      registerMatch(moves, progressMin, progressMax);
-    }
-    size_t numInstances = 0;
-    for (size_t i=0; i<moves.size(); ++i)
-      numInstances += moves[i].size();
-    std::cerr << numInstances << " instances registered\n";
-  }
-};
 
 
 /**
