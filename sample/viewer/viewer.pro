@@ -17,4 +17,5 @@ SOURCES += main.cc mainwindow.cc viewer.cc moveList.cc analysisViewer.cc \
 	moveTree.cc boardAndListTabChild.cc searchdialogimpl.cc piecePair.cc \
 	piecePairDialog.cc moveGeneratorDialog.cc quiescenceViewer.cc \
 	quiescenceTree.cc bigram.cc
-IMAGES += images/forward.png images/backward.png images/beginning.png
+IMAGES += images/forward.png images/backward.png images/beginning.png \
+	images/close.png
