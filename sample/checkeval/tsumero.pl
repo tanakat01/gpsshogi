@@ -10,12 +10,18 @@ my $property_filename = $options{'x'};
 my $max_id = 240000;
 $max_id = $options{'N'}
     if $options{'N'};
-my $x_out = "x.txt";
+my $x_out = "tsumero-x.txt";
 $x_out = $options{'X'}
     if $options{'X'};
-my $y_out = "y.txt";
+my $y_out = "tsumero-y.txt";
 $y_out = $options{'Y'}
     if $options{'Y'};
+my $dir = `dirname $y_out`;
+chop $dir;
+my $logy_out = ($dir ne "."
+  ? $dir."/log-".(`basename $y_out`)
+  : "log-$y_out");
+#print STDERR "$logy_out\n";
 
 die "pleas specify pdp_filename and property_filename"
     unless $pdp_filename && $property_filename;
@@ -27,6 +33,8 @@ open (PROP, "$property_filename")
 open (X, "> $x_out")
     || die $!;
 open (Y, "> $y_out")
+    || die $!;
+open (LOGY, "> $logy_out")
     || die $!;
 
 sub print_x ($$) {
@@ -56,6 +64,7 @@ while (<PDP>) {
     if ($tsumero_p > 0) {
 	#print STDERR "$record_id, $state_id\n";
 	print Y "$tsumero_p\n";
+	print LOGY log($tsumero_p)/log(2)."\n";
 	&print_x($record_id, $state_id);
     }
 }

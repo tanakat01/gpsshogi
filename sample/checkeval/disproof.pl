@@ -10,13 +10,18 @@ my $property_filename = $options{'x'};
 my $max_id = 240000;
 $max_id = $options{'N'}
     if $options{'N'};
-my $x_out = "x.txt";
+my $x_out = "disproof-x.txt";
 $x_out = $options{'X'}
     if $options{'X'};
-my $y_out = "y.txt";
+my $y_out = "disproof-y.txt";
 $y_out = $options{'Y'}
     if $options{'Y'};
-my $log_y_out = "log-".$y_out;
+my $dir = `dirname $y_out`;
+chop $dir;
+my $logy_out = ($dir ne "."
+  ? $dir."/log-".(`basename $y_out`)
+  : "log-$y_out");
+#print STDERR "$logy_out\n";
 
 die "pleas specify pdp_filename and property_filename"
     unless $pdp_filename && $property_filename;
@@ -29,7 +34,7 @@ open (X, "> $x_out")
     || die $!;
 open (Y, "> $y_out")
     || die $!;
-open (LOGY, "> $log_y_out")
+open (LOGY, "> $logy_out")
     || die $!;
 
 sub print_x ($$) {
