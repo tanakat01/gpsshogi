@@ -19,6 +19,11 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   exitAction->addTo(fileMenu);
 
   QPopupMenu *editMenu = new QPopupMenu(this);
+
+  QAction *forwardAction = new QAction("&Forward", 0, this);
+  connect(forwardAction, SIGNAL(activated()), editor, SLOT(forward()));
+  forwardAction->addTo(editMenu);
+
   QAction *backAction = new QAction("&Back", 0, this);
   connect(backAction, SIGNAL(activated()), editor, SLOT(back()));
   backAction->addTo(editMenu);
