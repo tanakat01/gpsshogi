@@ -181,7 +181,7 @@ void play(int argc,char **argv) {
   searchNodeLimit = config.get_int("nodelimit", 1600000);
 
   /** Set up state */
-  csa_filename=config.get_string("csafilename" , "hirate.csa");
+  csa_filename=config.get_string("csafilename" , "../data/hirate.csa");
   CsaFile csa_file(csa_filename);
   PawnMaskState bsState = csa_file.getInitialState();
   {

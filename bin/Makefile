@@ -1,10 +1,10 @@
-OSL_HOME = ../..
+OSL_HOME = ../../../osl
 include $(OSL_HOME)/makefile.conf
 -include $(OSL_HOME)/makefile.local
 -include makefile.local
 
 #
-all: mtdfstat checkstat alphabetastat
+all: mtdfstat alphabetastat sente
 
 ifdef PROFILE
 PROF = -pg -g
@@ -42,15 +42,18 @@ endif
 LDFLAGS +=  -L/usr/local/lib  -Wl,-rpath,/usr/local/lib
 endif
 
-CXXFLAGS =  $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(INCLUDES)
+CXXFLAGS = -DJOSEKIFILE=\"`pwd`/../data/joseki.dat\"  \
+	 $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(INCLUDES)
 
-OBJS = mtdfstat.o pairstat.o printMove.o generatorstat.o \
-	checkstat.o alphabetastat.o
-SRCS = $(patsubst %.o,%.cc,$(OBJS))
+SRCS = sente.cc mtdfstat.cc alphabetastat.cc
+OBJS = $(patsubst %.cc,%.o,$(SRCS))
 
 CC = $(CXX)
 PROGRAMS = $(OBJS:.o=)
 
 $(PROGRAMS): htmlPerformanceLog.o $(OSL_LIB_DIR)/libosl.a
+
+sente : sente.o config.o $(OSL_LIB_DIR)/libosl.a 
+	$(CXX) $(LDFLAGS) -o $@ sente.o config.o $(LOADLIBES) 
 
 -include $(patsubst %.cc,.deps/%.d,$(SRCS))
