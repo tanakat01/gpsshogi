@@ -431,7 +431,7 @@ ProblemItem::ProblemItem(QListViewItem *parent, osl::Move m, int type, bool succ
 }
 
 ProblemAnalyzer::ProblemAnalyzer(QWidget *parent, const char *name)
-  : TabChild(parent, name)
+  : TabChild(parent, name), analyzed(false)
 {
   analysisViewer = new AnalysisViewer(this);
 
@@ -522,7 +522,7 @@ bool ProblemAnalyzer::analyzeOne()
   osl::stl::vector<osl::Move> moves;
   bool ret;
 
-  if (index == 0)
+  if (!analyzed)
     ret = analysisViewer->analyze(p.getState(), moves);
   else
     ret = analysisViewer->analyzeWithSavedValue(p.getState(), moves);
@@ -530,6 +530,7 @@ bool ProblemAnalyzer::analyzeOne()
   if (ret)
   {
     index++;
+    analyzed = true;
     if (index == (int)files.size())
       button->setDisabled(true);
     moveTree->clear();
