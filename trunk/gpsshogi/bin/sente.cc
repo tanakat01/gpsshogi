@@ -198,7 +198,8 @@ void play(int argc,char **argv)
   opname=config.get_string("opname", "ROBOT");
 
   csa_output=config.get_string("csaoutput", ".csa");
-  std::ofstream output((opname+csaTime.getStart()+csa_output).c_str());
+  std::string output_filename(opname+csaTime.getStart()+csa_output);
+  std::ofstream output(output_filename.c_str());
 
   if(issente){
     output << "N+" << myname
@@ -212,32 +213,19 @@ void play(int argc,char **argv)
   output << bsState;
   
   showConfig(std::cerr);
-  std::string bookfilename = OSL_DATADIR;
-  bookfilename += "joseki.dat";
-  OpeningBook book(bookfilename.c_str());
+  OpeningBook book(OSL_DATADIR "joseki.dat");
   OpeningBookTracer tracer(book);
 
 #ifdef USE_COMPOSIT_EVAL
   piecePairEvalTable.loadFromBinaryFile(pairTableFilename);
 #endif
   
+  /* 途中で中断して，再開した時には不利になるが，後で全面的に書き直し予定なので気にしない */
   Move opMove = MOVE_INVALID;
   /** Ready */
 
   /** If gote, wait for opponent move */
-  if (! issente)
-  {
-    opMove = getOpMove(output, state, csaTime);
-    tracer.update(opMove);
-    if (tracer.isOutOfBook())
-      usedatabase = false;
-  }
-
-  /** Start with openning book database */
-  if (usedatabase)
-  {
-    for(;;)
-    {
+  if (! issente){
       const Move nextMove = tracer.selectMove((issente ? BLACK : WHITE),
 					      true, false);
       if (nextMove == MOVE_INVALID)
@@ -245,11 +233,11 @@ void play(int argc,char **argv)
       doMyMove(nextMove, output, state, csaTime);
       tracer.update(nextMove);
 
-      /** Check if the opponent move is in OB */
       showState(state);
 
       opMove = getOpMove(output, state, csaTime);
       tracer.update(opMove);
+      /** Check if the opponent move is in OB */
       if (tracer.isOutOfBook())
 	break;
     }
@@ -277,6 +265,7 @@ void play(int argc,char **argv)
 	}
       }
 
+      /* USE_FULL_LOGでも問題ないかどうか要チェック */
       CountRecorder recorder;
       mtdf_t mtdfSearcher(state,recorder,&table);
       
