@@ -539,6 +539,8 @@ void ProblemAnalyzer::contextMenuEvent(QContextMenuEvent *e)
 			  SLOT(resetSearchParameters()));
   contextMenu->insertItem("Choose Next Problem", this,
 			  SLOT(chooseProblem()));
+  contextMenu->insertItem("View the result", this,
+			  SLOT(viewResult()));
   contextMenu->exec(e->globalPos());
   delete contextMenu;
 }
@@ -565,7 +567,6 @@ bool ProblemAnalyzer::analyzeOne()
 
   if (ret)
   {
-    index++;
     analyzed = true;
     board->hide();
     analysisViewer->show();
@@ -573,7 +574,10 @@ bool ProblemAnalyzer::analyzeOne()
       button->setDisabled(true);
     commentView->setText(p.getComment());
     moveTree->clear();
-    return p.verifyAndAddItems(moveTree, analysisViewer->getRecord());
+    bool result = p.verifyAndAddItems(moveTree, analysisViewer->getRecord());
+    results[index] = result ? SUCCESS : FAILURE;
+    index++;
+    return result;
   }
 
   return false;
@@ -597,6 +601,8 @@ bool ProblemAnalyzer::analyze()
     return false;
 
   index = 0;
+  results.reset(new problem_result[files.size()]);
+  std::fill(&results[0], &results[files.size()], NOT_TRYED);
   showProblem();
 
   return true;
@@ -694,4 +700,32 @@ void ProblemAnalyzer::chooseProblem()
       showProblem();
     }
   }
+}
+
+void ProblemAnalyzer::viewResult()
+{
+  QDialog *dialog = new QDialog(this);
+  QVBoxLayout *layout = new QVBoxLayout(dialog);
+  QListView *view = new QListView(dialog);
+  view->addColumn("Problem");
+  view->addColumn("Result");
+  for (size_t i = 0; i < files.size(); i++)
+  {
+    QString result = "";
+    if (results[i] == SUCCESS)
+      result = "Success";
+    else if (results[i] == FAILURE)
+      result = "Failure";
+    new QListViewItem(view, files[i], result); 
+  }
+
+  QPushButton *button = new QPushButton(dialog);
+  button->setText("&OK");
+  connect(button, SIGNAL(clicked()), dialog, SLOT(accept()));
+  layout->addWidget(view);
+  layout->addWidget(button);
+
+  dialog->show();
+  dialog->raise();
+  dialog->resize(layout->sizeHint());
 }
