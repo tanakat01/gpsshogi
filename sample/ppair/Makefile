@@ -1,29 +1,19 @@
-# Makefile.mf
+OSL_HOME = ../..
+include $(OSL_HOME)/makefile.conf
+-include $(OSL_HOME)/makefile.local
+-include makefile.local
 
-CXX      = g++
-GXX	 = g++
-# type make RELEASE=yes to build optimized programs
-OSL_ROOT = ../..
-ifdef RELEASE
-OSL_LIB_DIR=$(OSL_ROOT)/release
-else
-DEBUG = true
-OSL_LIB_DIR=$(OSL_ROOT)/lib
-endif
-
-OSL_ADD_INCLUDE_DIR=$(OSL_ROOT)/include
-OSL_INCLUDE_DIR=$(OSL_ADD_INCLUDE_DIR)/osl
-INCLUDES = -I$(OSL_ADD_INCLUDE_DIR)
-
-LDFLAGS =  -L$(OSL_LIB_DIR)
-LOADLIBES = $(OSL_LIB_DIR)/libosl.a -lm 
+LOADLIBES = -losl -lm 
 
 ifdef DEBUG
-CXXOPTFLAGS = -O
-OTHERFLAGS = -pipe -Wall $(CXXOPTFLAGS) -g -DDEBUG
+CXXOPTFLAGS += -O
+OTHERFLAGS += -pipe -Wall $(CXXOPTFLAGS) -g -DDEBUG
 else
-CXXOPTFLAGS = -O2 -frename-registers -funroll-loops 
-OTHERFLAGS = -pipe -Wall $(CXXOPTFLAGS) -march=athlon -fomit-frame-pointer -finline-limit=2000 -DNDEBUG
+CXXOPTFLAGS += -O2 -frename-registers -funroll-loops 
+OTHERFLAGS += -pipe -Wall $(CXXOPTFLAGS) -march=$(CPUTYPE) -fomit-frame-pointer -finline-limit=2000
+ifdef RELEASE
+OTHERFLAGS += -DNDEBUG
+endif
 endif
 LDFLAGS +=  -L/usr/local/lib -Wl,-rpath,/usr/local/lib
 
@@ -40,9 +30,7 @@ clean:
 distclean: clean 
 	rm -f *~
 
-.deps/%.d: %.cc
-	if [ ! -d .deps ]; then mkdir .deps; fi; \
-	set -e; $(GXX) -MM $(CXXFLAGS) $< \
-		| sed 's/\($$*\)\.o[ :]*/\1.o $(subst /,\/,$@) : /g' > $@; \
-		  [ -r $@ ] || rm -f $@
+count200000.txt:
+	time ./count -N 200000 -o $@
+
 -include $(patsubst %.cc,.deps/%.d,$(SRCS))

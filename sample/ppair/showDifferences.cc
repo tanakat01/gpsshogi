@@ -1,20 +1,20 @@
 #include "osl/kisen.h"
-#include "osl/ppair/probability.h"
-#include "osl/ppair/table.h"
 #include "osl/ppair/indexList.h"
 #include "osl/ppair/pairDifference.h"
 #include "osl/numEffectState.h"
 #include "osl/piecePairEval.h"
 #include "osl/generateAllMoves.h"
+#include "osl/generateEscapeMoves.h"
+#include "osl/effectUtil.h"
 #include "osl/moveVector.h"
 #include "osl/storeMoveAction.h"
 #include "osl/eval.h"
 #include "osl/eval.tcc"
 #include "osl/pieceEval.h"
-#include "osl/pieceEval.tcc"
 #include "osl/progress.h"
 #include <boost/scoped_array.hpp>
 #include <boost/scoped_ptr.hpp>
+#include <bitset>
 #include <cstdlib>
 #include <cstdio>
 #include <unistd.h>
@@ -24,8 +24,8 @@
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-N#games] -t table_file_name"
-       << " [-m min] [-M max] [-l]\n"
+  cerr << "Usage: " << prog << " [-N#games] -a occurrence-filename"
+       << " [-m min] [-M max] [-l] [-T threshold=20] \n"
        << "-l loop endlessly\n"
        << endl;
   exit(1);
@@ -41,44 +41,25 @@ int infinite_loop = false;
 
 typedef EvalState<NumEffectState,PieceEval> state_t;
 
-struct Activity
-{
-  boost::scoped_array<char> flags;
-  Activity()
-    : flags(new char[PiecePairEvalTable::maxPairIndex])
-  {
-    std::fill(&flags[0], &flags[PiecePairEvalTable::maxPairIndex], 0);
-  }
-  void load(size_t threshold, const char *filename);
-};
-void Activity::load(size_t threshold, const char *filename)
-{
-  std::ifstream is(filename);
-  Table table;
-  table.binaryLoad(is);
-  size_t total=0, active=0;
-  for (size_t i=0; i<PiecePairEvalTable::maxPieceIndex; ++i)
-  {
-    for (size_t j=i; j<PiecePairEvalTable::maxPieceIndex; ++j)
-    {
-      ++total;
-      const size_t index = PiecePairEvalTable::canonicalIndexOf(i,j);
-      if (table.occurrence(index) > threshold)
-      {
-	++active;
-	flags[index] = 1;
-      }
-    }
-  }
-  std::cerr << "active relations " << active << " / " << total 
-	    << " / " << PiecePairEvalTable::maxPairIndex << "\n";
-}
+typedef std::bitset<PiecePairEvalTable::maxPairIndex> activity_t;
+activity_t activities;
 
-Activity activity;
+void load(const char *filename, int threshold)
+{
+  FILE *fp = fopen(filename, "r");
+  for (size_t i=0; i<PiecePairEvalTable::maxPairIndex; ++i)
+  {
+    int occur;
+    fscanf(fp, "%d", &occur);
+    if (occur > threshold)
+      activities.set(i);
+  }
+  fclose(fp);
+}
 
 inline bool enoughOccurrence(unsigned int index)
 {
-  return activity.flags[index];
+  return activities[index];
 }
 
 /**
@@ -149,48 +130,42 @@ void computeDifference(state_t& state, Move m, bool supported)
 // - 損
 int valueOfMove(state_t& state, Move nextMove)
 {
-  return state.computeDiffAfterMoveForRP(state.getTurn(), nextMove);
+  return PieceEval::computeDiffAfterMoveForRP(state, nextMove);
 }
 
-const int hotMoveThreshold = -PtypeEvalTraits<PAWN>::val*2;	// 歩の丸損
-
-void computeComparableSiblings(state_t& state, 
-			       Move bestMove, int valueOfBestMove,
-			       MoveVector& comparableSiblings)
+void generateSiblings(const state_t& state, 
+		      MoveVector& siblings)
 {
-  MoveVector siblings;
   StoreMoveAction store(siblings);
-  GenerateAllMoves<BitSimpleState,StoreMoveAction>::
-    generateMoves(state.getTurn(), state, store);
-  for (size_t k=0; k<siblings.size(); ++k)
+  if (EffectUtil::isKingInCheck(state.getTurn(), state))
   {
-    const Move m = siblings[k];
-    if (m == bestMove)
-      continue;
-
-    // 実際には指さなかった手
-    const int value = valueOfMove(state, m);
-    if (value >= valueOfBestMove)
-      comparableSiblings.add(m);
+    if (player == BLACK)
+      GenerateEscapeMoves<BLACK,NumEffectState,StoreMoveAction>::
+	generateMoves(state, state.getKingPiece<BLACK>(), store);
+    else
+      GenerateEscapeMoves<WHILE,NumEffectState,StoreMoveAction>::
+	generateMoves(state, state.getKingPiece<WHILE>(), store);
+  }
+  else
+  {
+    GenerateAllMoves<SimpleBoard,StoreMoveAction>::
+      generateMoves(state.getTurn(), state, store);
   }
 }
 
 void processState(state_t& state, Move nextMove)
 {
-  const int valueOfNextMove = valueOfMove(state, nextMove);
-  if (valueOfNextMove <= hotMoveThreshold)
+  MoveVector siblings;
+  generateSiblings(state, siblings);
+  if (siblings.size() == 1) // only nextMove
     return;
-  
-  MoveVector comparableSiblings;
-  computeComparableSiblings(state, nextMove, valueOfNextMove, comparableSiblings);
-  
-  if (comparableSiblings.size() == 0)
-    return;
-  
+
   computeDifference(state, nextMove, true);
-  for (size_t k=0; k<comparableSiblings.size(); ++k)
+  for (size_t k=0; k<siblings.size(); ++k)
   {
-    const Move m = comparableSiblings[k];
+    const Move m = siblings[k];
+    if (m == nextMove)
+      continue;
     computeDifference(state, m, false);
   }
 }
@@ -237,9 +212,9 @@ int main(int argc, char **argv)
   char c;
 
   size_t maxGames = 0;
-  const char *tableFileName = 0;
+  const char *activityFileName = 0;
   size_t threshold=20;
-  while ((c = getopt(argc, argv, "N:m:M:t:T:lvh")) != EOF)
+  while ((c = getopt(argc, argv, "N:m:M:t:a:lvh")) != EOF)
   {
     switch(c)
     {
@@ -251,7 +226,7 @@ int main(int argc, char **argv)
       break;
     case 'M':   progressMax = atoi(optarg);
       break;
-    case 't':   tableFileName = optarg;
+    case 'a':   activityFileName = optarg;
       break;
     case 'T':   threshold = atoi(optarg);
       break;
@@ -260,10 +235,10 @@ int main(int argc, char **argv)
   }
   argc -= optind;
   argv += optind;
-  if (error_flag || (! tableFileName))
+  if (error_flag || (! activityFileName))
     usage(program_name);
 
-  activity.load(threshold, tableFileName);
+  load(activityFileName, threshold);
 
   KisenFile kisenFile("../../nodist/data/kisen/01.kif");
   if (! maxGames)
