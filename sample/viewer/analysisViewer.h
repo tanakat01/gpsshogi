@@ -24,6 +24,7 @@ class QListView;
 class QListViewItem;
 class SearchMoveTree;
 class SearchMoveTreeItem;
+class SearchDialogImpl;
 
 class AnalysisViewer : public BoardAndListTabChild
 {
@@ -38,9 +39,20 @@ private:
   int getLeafValue(const osl::search::SimpleHashRecord *r,
 		   const osl::state::SimpleState& s);
   void addItem(const osl::search::SimpleHashRecord *record);
+  void saveSearchValue(const SearchDialogImpl& dialog);
 
   QListView *moveList;
   boost::scoped_ptr<osl::game_playing::SearchPlayer> player;
+
+  int algorithmIndex;
+  int depthLimit;
+  int initialDepthLimit;
+  int deepningStep;
+  int nodeLimit;
+  int tableSizeLimit;
+  int tableRecordLimit;
+  int searchTime;
+
   static const QString COMPOSITE_MTDF;
   static const QString PAIR_MTDF;
   static const QString PLAIN_MTDF;
