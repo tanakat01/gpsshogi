@@ -147,23 +147,11 @@ void testfig2()
   showMove(state, m77ke, range);
 }
 
-void testfig3()
+void testfig3common(const char *title, const RangeSelector& range)
 {
-  BitSimpleState state(CsaString(
-			 "P1-OU *  *  *  *  *  *  *  * \n"
-			 "P2 *  *  *  *  *  *  *  *  * \n"
-			 "P3 *  *  *  *  *  *  *  *  * \n"
-			 "P4 *  *  *  *  *  *  *  *  * \n"
-			 "P5 *  *  *  *  *  *  *  *  * \n"
-			 "P6 *  *  *  *  *  *  *  *  * \n"
-			 "P7 *  *  *  *  * +FU+FU+FU+FU\n"
-			 "P8 *  *  *  *  *  *  * +HI * \n"
-			 "P9+OU *  *  *  * +KI+GI+KE+KY\n"
-			 "P+00AL\n"
-			 "+\n").getInitialState());  
-  RangeSelector range(1,6,4,9,false);
-  std::cout << "\ntestfig3 "  << diffWithMove(state, MOVE_INVALID, range) << "\n";
-
+  BitSimpleState state(HIRATE);  
+  std::cout << "\n" << title << " "  
+	    << diffWithMove(state, MOVE_INVALID, range) << "\n";
   const Move m18hi = newMove(POS(2,8),POS(1,8),ROOK,PTYPE_EMPTY,false,BLACK);
   showMove(state, m18hi, range);
 
@@ -176,6 +164,18 @@ void testfig3()
   
   const Move m28gi = newMove(POS(3,9),POS(2,8),SILVER,PTYPE_EMPTY,false,BLACK);
   showMove(state, m28gi, range);
+}
+
+void testfig3()
+{
+  RangeSelector range(1,6,4,9,false);
+  testfig3common("testfig3", range);
+}
+
+void testfig3all()
+{
+  RangeSelector range(1,1,9,9,false);
+  testfig3common("testfig3all", range);
 }
 
 void testfig4()
@@ -271,6 +271,7 @@ int main(int argc, char **argv)
   testfig1();
   testfig2();
   testfig3();
+  testfig3all();
   testfig4();
   // test1();
   return 0;

@@ -25,7 +25,7 @@ void usage(const char *prog)
 {
   using namespace std;
   cerr << "Usage: " << prog << " [-N#games] [-OH] "
-       << " [-m min] [-M max] [-S skip-first-n-matches] "
+       << " [-r min] [-R max] [-S skip-first-n-matches] "
        << " [-w weights.dat] \n"
        << " [-t goodness threshold] \n"
        << " -q annotation-file-name\n"
@@ -39,6 +39,8 @@ using namespace osl::ppair;
 
 int progressMin = 0;
 int progressMax = 10000;
+size_t movesMin = 0;
+size_t movesMax = 10000;
 bool ignoreHotMove = false;
 int threshold = 0;
 
@@ -120,9 +122,9 @@ class OrderTest : public RecordTest
   stat::Average quietMoves;
   stat::Average order;
   stat::Average plus;
-  size_t numTested;
+  size_t numTested, numTotal;
 public:
-  OrderTest() : numTested(0)
+  OrderTest() : numTested(0), numTotal(0)
   {
   }
   ~OrderTest()
@@ -133,6 +135,8 @@ public:
     std::cout << "plus   " << plus.getAverage() << "\n";
     std::cout << "plus   " << plus.numElements() << "\n";
     std::cout << "tested " << numTested << "\n";
+    std::cout << "total  " << numTotal << " " << (double)numTested/numTotal 
+	      << "\n";
   }
   void processRecord(const std::vector<Move>& moves, 
 		     const CaptureAnnotations& annotations);
@@ -223,12 +227,18 @@ void OrderTest::processRecord(const std::vector<Move>& moves,
       std::cerr << "e"; // eState;
       break;
     }
+    if (i < movesMin)
+      goto next;
+    if (i >= movesMax)
+      break;
     if (progress.getVal() < progressMin)
       goto next;
     if (progress.getVal() >= progressMax)
       break;
     if (annotations.isTerminal(i))
       break;
+
+    ++numTotal;
     if (annotations.getAnnotation(i))
       goto next;
 
@@ -257,7 +267,7 @@ int main(int argc, char **argv)
   size_t skipFirstNMatches = 0;
   const char *annotationFileName = 0;
   bool isOrderTest = false;
-  while ((c = getopt(argc, argv, "HN:m:M:Oq:S:t:w:vh")) != EOF)
+  while ((c = getopt(argc, argv, "HN:m:M:Oq:r:R:S:t:w:vh")) != EOF)
   {
     switch(c)
     {
@@ -272,6 +282,10 @@ int main(int argc, char **argv)
     case 'O':   isOrderTest = true;
       break;
     case 'q':   annotationFileName = optarg;
+      break;
+    case 'r':   movesMin = atoi(optarg);
+      break;
+    case 'R':   movesMax = atoi(optarg);
       break;
     case 'S':   skipFirstNMatches = atoi(optarg);
       break;
