@@ -78,7 +78,7 @@ void search(const char *filename)
   static osl::MtdfRecorder recorder(logFileName);
   
   recorder.setLogMargin(logMargin);
-  std::cerr << "loading " << filename;
+  std::cerr << "\n\nloading " << filename;
   CsaFile file(filename);
   BitSimpleState state = file.getInitialState();
   Record r = file.getRecord();
