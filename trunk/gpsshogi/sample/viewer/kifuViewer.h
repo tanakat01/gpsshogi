@@ -43,7 +43,7 @@ private:
   QListView *timeView;
   QListBox *players;
   int index;
-  osl::stl::vector<osl::Move> moves;
+  osl::stl::vector<osl::Move> manualMoves;
 };
 
 #endif // _KIFU_VIEWER_H
