@@ -292,9 +292,7 @@ int main(int argc, char **argv)
   else
     maxGames += skipFirstNMatches;
 
-  std::ifstream annotationIn(annotationFileName 
-			     ? annotationFileName
-			     : "/dev/null");
+  std::ifstream annotationIn(annotationFileName);
   CaptureAnnotations annotations;
   const bool success = piecePairEvalTable.loadFromBinaryFile(input_filename);
   assert(success);
