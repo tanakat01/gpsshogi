@@ -4,6 +4,7 @@
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
 #include "osl/search/tableAnalyzer.h"
+#include "osl/search/dotAnalyzer.h"
 #include "osl/category/standardMoveGenerator.h"
 #include "osl/category/fWMoveGen.h"
 #include "osl/record/csa.h"
@@ -27,10 +28,11 @@ void usage(const char *prog)
 {
   using namespace std;
   cerr << "Usage: " << prog << " [-a num-analyze-moves=3] [-C] [-c] [-P] [-f #moves] [-l search-limit=2000] [-L hash-limit=1] [-t table-size=300 (*10000)] "
-       << "[-o log-file=mtdfstat.log] [-d log-margin=0] [-i iterative-deeepening-initial-limit=600] [-s iterative-deeepening-step=200] csa-filenames "
+       << "[-o log-file=mtdfstat.log] [-d log-margin=0] "
+       << "[-i iterative-deeepening-initial-limit=600] [-s iterative-deeepening-step=200] "
        << "[-p pairTableFilename=../data/sibling.pair] "
-       << "[-n maximum-number-of-search-nodes] "
-       << endl
+       << "[-n maximum-number-of-search-nodes] [-D dot-depth] "
+       << "csa-filenames" << endl
        << "-C use captureCheckMoveGen\n"
        << "-c play continuously by self-play\n"
        << "-P use PiecePairEvalTable instead of PieceEval\n"
@@ -44,9 +46,11 @@ void processFile(const char *filename);
 
 int searchLimit=2000;
 const char *logFileName="mtdfstat.log";
+const char *dotFileName="mtdfstat.dot";
 const char *pairTableFileName="../data/sibling.pair";
 int tableSize=3000000;
 int logMargin=0;
+int dotDepth=0;
 size_t goForward=0;
 int hashLimit=1;
 int numCorrect=0, numTotal=0;
@@ -57,28 +61,40 @@ bool selfPlay=false;
 
 #ifdef USE_FULL_WIDTH
 // Á´ÉýÃµº÷
+#  ifndef NDEBUG
 typedef MTDF<EvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,SearchRecorder,
-	     FullWidthMoveProbability> MtdfFullLog;
+	     FullWidthMoveProbability> Mtdf;
+#  else
 typedef MTDF<EvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,CountRecorder,
-	     FullWidthMoveProbability> MtdfCount;
+	     FullWidthMoveProbability> Mtdf;
+#  endif
 // Á´ÉýÃµº÷ + PiecePairEvalTable
+#  ifndef NDEBUG
 typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
-	     SimpleHashTable,SearchRecorder> MtdfPairFullLog;
+	     SimpleHashTable,SearchRecorder> MtdfPair;
+#  else
 typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
-	     SimpleHashTable,CountRecorder> MtdfPairCount;
+	     SimpleHashTable,CountRecorder> MtdfPair;
+#  endif
 #endif
 // ¥«¥Æ¥´¥ê
+#ifndef NDEBUG
 typedef MTDF<EvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,SearchRecorder,RealizationProbability> MtdfCaptureCheckFullLog;
+	     SimpleHashTable,SearchRecorder,RealizationProbability> MtdfCaptureCheck;
+#else 
 typedef MTDF<EvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,CountRecorder,RealizationProbability> MtdfCaptureCheckCount;
+	     SimpleHashTable,CountRecorder,RealizationProbability> MtdfCaptureCheck;
+#endif
 // ¥«¥Æ¥´¥ê + PiecePairEvalTable
+#ifndef NDEBUG
 typedef MTDF<CompositEvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,SearchRecorder,RealizationProbability> MtdfPairCaptureCheckFullLog;
+	     SimpleHashTable,SearchRecorder,RealizationProbability> MtdfPairCaptureCheck;
+#else
 typedef MTDF<CompositEvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,CountRecorder,RealizationProbability> MtdfPairCaptureCheckCount;
+	     SimpleHashTable,CountRecorder,RealizationProbability> MtdfPairCaptureCheck;
+#endif
 
 boost::scoped_ptr<HtmlPerformanceLog> logger;
 int main(int argc, char **argv)
@@ -93,7 +109,7 @@ int main(int argc, char **argv)
   extern int optind;
     
   char c;
-  while ((c = getopt(argc, argv, "a:cCPf:d:i:n:s:l:L:t:p:o:vh")) != EOF)
+  while ((c = getopt(argc, argv, "a:cCD:Pf:d:i:n:s:l:L:t:p:o:vh")) != EOF)
   {
     switch(c)
     {
@@ -103,9 +119,11 @@ int main(int argc, char **argv)
       break;
     case 'C':	useCaptureCheck = true;
       break;
-    case 'f':	goForward = atoi(optarg);
-      break;
     case 'd':	logMargin = atoi(optarg);
+      break;
+    case 'D':	dotDepth = atoi(optarg);
+      break;
+    case 'f':	goForward = atoi(optarg);
       break;
     case 'i':	idInitialLimit = atoi(optarg);
       break;
@@ -155,17 +173,11 @@ int main(int argc, char **argv)
 #endif
       if (usePiecePair)
       {
-	if (logMargin > 0)
-	  processFile<MtdfPairCaptureCheckFullLog,CompositEvalHashEffectState>(argv[i]);
-	else
-	  processFile<MtdfPairCaptureCheckCount,CompositEvalHashEffectState>(argv[i]);
+	processFile<MtdfPairCaptureCheck,CompositEvalHashEffectState>(argv[i]);
       }
       else
       {
-	if (logMargin > 0)
-	  processFile<MtdfCaptureCheckFullLog,EvalHashEffectState>(argv[i]);
-	else
-	  processFile<MtdfCaptureCheckCount,EvalHashEffectState>(argv[i]);
+	processFile<MtdfCaptureCheck,EvalHashEffectState>(argv[i]);
       }
 #ifdef USE_FULL_WIDTH
     }
@@ -173,17 +185,11 @@ int main(int argc, char **argv)
     {
       if (usePiecePair)
       {
-	if (logMargin > 0)
-	  processFile<MtdfPairFullLog,CompositEvalHashEffectState>(argv[i]);
-	else
-	  processFile<MtdfPairCount,CompositEvalHashEffectState>(argv[i]);
+	processFile<MtdfPair,CompositEvalHashEffectState>(argv[i]);
       }
       else
       {
-	if (logMargin > 0)
-	  processFile<MtdfFullLog,EvalHashEffectState>(argv[i]);
-	else
-	  processFile<MtdfCount,EvalHashEffectState>(argv[i]);
+	processFile<Mtdf,EvalHashEffectState>(argv[i]);
       }
     }
 #endif
@@ -221,7 +227,7 @@ void processFile(const char *filename)
   do
   {
     SimpleHashTable table(tableSize,hashLimit);
-    MtdfType mtdfSearcher(eState,recorder,&table);
+    MtdfType mtdfSearcher(eState,table,recorder);
     clock_start();
     bestMove = mtdfSearcher.computeBestMoveIteratively
       (searchLimit, lastMove,idStep,idInitialLimit, maximumNumberOfSearchNodes);
@@ -245,12 +251,19 @@ void processFile(const char *filename)
     else
       std::cout << "value is not available\n";
 
+    if (numPrintBestMoves)
     {
       TableAnalyzer analyzer(table,std::cout);
       analyzer.examineTopLevel(eState, numPrintBestMoves);
     }
+    if (dotDepth) 
+    {
+      std::ofstream os(dotFileName);
+      search::DotAnalyzer analyzer(table, os);
+      analyzer.analyze(eState.getHash(), dotDepth);
+    }
     
-    if (bestMove != MOVE_INVALID)
+    if (numPrintBestMoves && (bestMove != MOVE_INVALID))
     {
       eState.doMove(bestMove);
       lastMove = bestMove;
