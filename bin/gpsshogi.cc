@@ -9,6 +9,7 @@
 #include "osl/record/openingBook.h"
 #include "osl/piecePairEval.h"
 
+#include <memory>
 #include <iostream>
 #include <fstream>
 #include <stdexcept>
@@ -21,11 +22,12 @@ using namespace osl::game_playing;
 
 void usage(const char *program_name)
 {
-  std::cerr << "usage: " << program_name << " -vcs [-f initial-csafile] -k [kisen-record]"
+  std::cerr << "usage: " << program_name << " -vcsO [-l limit (search depth)] [-t table entry size] [-f initial-csafile] -k [kisen-record]"
 	    << "-c csa mode (default gnushogi compatible mode)\n"
 	    << "-f csa file of initiaal position\n"
 	    << "-s computer plays sente (default gote)\n"
 	    << "-k using kisen record for opening book\n"
+	    << "-O don't use opening book\n"
 	    << "-v verbose\n"
 	    << "\n";
   exit(1);
@@ -52,10 +54,16 @@ void play(int argc,char **argv)
   bool verbose = false;
   bool csa_mode = false;	// default: gnushogi mode
   int kisen_id = -1;		// default: don't use
+  bool use_opening_book = true;
   bool sente = false;
   const char *initial_csa_file = 0;
+  // search options
+  int limit = 1200, initial_limit = 600, deepening_step = 200;
+  int node_limit = 1600000;
+  int table_size = 10000000;	// for 6GB
+  int table_record_limit = -5;
 
-  while ((c = getopt(argc, argv, "cf:k:svh")) != EOF)
+  while ((c = getopt(argc, argv, "cf:l:k:Ost:vh")) != EOF)
   {
     switch(c)
     {
@@ -64,9 +72,20 @@ void play(int argc,char **argv)
     case 'f':	initial_csa_file = optarg;
       break;
     case 'k':	kisen_id = atoi(optarg);
-      assert(kisen_id >= 0);
+      if (kisen_id < 0)
+	error_flag = true;
+      break;
+    case 'l':	limit = atoi(optarg);
+      if (limit <= 0)
+	error_flag = true;
+      break;
+    case 'O':	use_opening_book = false;
       break;
     case 's':	sente = true;
+      break;
+    case 't':	table_size = atoi(optarg);
+      if (table_size <= 0)
+	error_flag = true;
       break;
     case 'v':	verbose = true;
       break;
@@ -78,24 +97,40 @@ void play(int argc,char **argv)
   argc -= optind;
   argv += optind;
 
-  OpeningBookTracer *black_book=0, *white_book=0;
+  std::auto_ptr<OpeningBookTracer> black_book, white_book;
 
-  if (kisen_id >= 0)
+  if (! use_opening_book)
+  {
+    black_book.reset(new NullBook());
+    white_book.reset(new NullBook());
+  }
+  else if (kisen_id >= 0)
   {
     const char *kisen_filename = OSL_DATADIR "kisen/01.kif";
     const RecordTracer tracer = 
       RecordTracer::kisenRecord(kisen_filename, kisen_id, 30, verbose);
-    black_book = new RecordTracer(tracer);
-    white_book = new RecordTracer(tracer);
+    black_book.reset(new RecordTracer(tracer));
+    white_book.reset(new RecordTracer(tracer));
   }
   else
   {
     // normal book
-    black_book = new WinCountTracer(makeWinCountBook(), 100, verbose);
-    white_book = new WinCountTracer(makeWinCountBook(), 100, verbose);
+    black_book.reset(new WinCountTracer(makeWinCountBook(), 100, verbose));
+    white_book.reset(new WinCountTracer(makeWinCountBook(), 100, verbose));
   }
-  BookPlayer black(black_book, new PairMtdfPlayer());
-  BookPlayer white(white_book, new PairMtdfPlayer());
+  std::auto_ptr<PairMtdfPlayer> black_mtdf(new PairMtdfPlayer());
+  std::auto_ptr<PairMtdfPlayer> white_mtdf(new PairMtdfPlayer());
+  black_mtdf->setVerbose(verbose);
+  black_mtdf->setDepthLimit(limit, initial_limit, deepening_step);
+  black_mtdf->setNodeLimit(node_limit);
+  black_mtdf->setTableLimit(table_size, table_record_limit);
+  white_mtdf->setVerbose(verbose);
+  white_mtdf->setDepthLimit(limit, initial_limit, deepening_step);
+  white_mtdf->setNodeLimit(node_limit);
+  white_mtdf->setTableLimit(table_size, table_record_limit);
+  
+  BookPlayer black(black_book.release(), black_mtdf.release());
+  BookPlayer white(white_book.release(), white_mtdf.release());
 
   const char *output_filename = "/tmp/gpsshogi.csa";
   std::ofstream output(output_filename);
