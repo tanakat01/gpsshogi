@@ -132,19 +132,27 @@ bool NtesukiMoveViewer::analyze(const osl::state::SimpleState &sstate)
   osl::state::HashEffectState state(sstate);
   // if searching for non-turn player, call state.changeTurn here.
   searcher_t searcher(state, 1000000, false, 3);
-  int ntesukiNum = searcher.searchSlow(state.getTurn(), limit);
-  const bool win = (ntesukiNum != -1);
-
-  if (win)
+  try
   {
-    const osl::ntesuki::PdNtesukiTable& table = searcher.getTable();
-    addItem(NULL, table, state.getHash());
+    int ntesukiNum = searcher.searchSlow(state.getTurn(), limit);
+    const bool win = (ntesukiNum != -1);
+
+    if (win)
+    {
+      const osl::ntesuki::PdNtesukiTable& table = searcher.getTable();
+      addItem(NULL, table, state.getHash());
+    }
+
+    QMessageBox::information(this, "Ntesuki State",
+			     (win ? QString("%1 tesuki").arg(ntesukiNum) : QString("No Ntesuki")));
+    return win;
   }
-
-  QMessageBox::information(this, "Ntesuki State",
-			   (win ? QString("%1 tesuki").arg(ntesukiNum) : QString("No Ntesuki")));
-
-  return win;
+  catch (std::runtime_error& e)
+  {
+    QMessageBox::information(this, "Ntesuki State", 
+			     QString("failed ") + e.what());
+    return false;
+  }
 }
 
 /* ======================================================================
@@ -171,3 +179,7 @@ bool NtesukiViewer::analyze(const osl::state::SimpleState &state)
   board->setState(initialState);
   return ((NtesukiMoveViewer *)moveTree)->analyze(state);
 }
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
