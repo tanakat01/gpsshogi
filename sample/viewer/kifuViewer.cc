@@ -22,6 +22,8 @@ KifuViewer::KifuViewer(QWidget *parent, const char *name)
 
   connect(list, SIGNAL(selected(int)),
 	  this, SLOT(updateIndex(int)));
+  connect(board, SIGNAL(moved(osl::Move)),
+	  this, SLOT(boardMoved(osl::Move)));
 }
 
 void KifuViewer::forward()
@@ -30,9 +32,7 @@ void KifuViewer::forward()
 
   if (!move.isPass())
   {
-    osl::state::SimpleState state(board->getState());
-    osl::ApplyMoveOfTurn::doMove(state, move);
-    board->setState(state);
+    board->move(move);
   }
 }
 
@@ -57,6 +57,14 @@ void KifuViewer::updateStateToIndex(int n)
       osl::ApplyMoveOfTurn::doMove(state, list->getMove(i));
     }
     board->setState(state);
+  }
+}
+
+void KifuViewer::boardMoved(osl::Move move)
+{
+  if (move == list->getMove(index + 1))
+  {
+    index++;
   }
 }
 

@@ -34,6 +34,7 @@ private slots:
     index = i;
     updateStateToIndex(i);
   }
+  void boardMoved(osl::Move move);
 private:
   void updateStateToIndex(int n);
 
