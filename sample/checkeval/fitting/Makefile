@@ -38,3 +38,22 @@ disproof-validate-l.scat:
 
 clean:
 	rm $(POSITIONS) $(INSTANCES)
+
+### 検証用
+validation-null-null.txt:
+	../evalpositions -o $@ -P -k $(KIF_FILE) < $(VALIDATION_POSITIONS)
+validation-null-piece.txt:
+	../evalpositions -o $@ -k $(KIF_FILE) < $(VALIDATION_POSITIONS)
+validation-pd-null.txt:
+	../evalpositions -o $@ -P -k $(KIF_FILE) -p proof-weights.txt -d disproof-weights.txt < $(VALIDATION_POSITIONS)
+validation-pd-piece.txt:
+	../evalpositions -o $@ -k $(KIF_FILE) -p proof-weights.txt -d disproof-weights.txt < $(VALIDATION_POSITIONS)
+
+### 集計
+# *.scat 作成
+#  ../tools/validation_summary.pl validation-*.txt  
+# グラフ描画
+# ../tools/scatter.sh validation-proof+null-null+pd-null.scat   proven null+null ev+null
+# ../tools/scatter.sh validation-proof+null-piece+pd-piece.scat proven null+cost ev+cost
+# ../tools/scatter.sh validation-disproof+null-null+pd-null.scat   disproven null+null ev+null
+# ../tools/scatter.sh validation-disproof+null-piece+pd-piece.scat disproven null+cost ev+cost

@@ -13,7 +13,7 @@ namespace osl
     enum ResultType { PROOF=0, DISPROOF=1, UNKNOWN=2, INVALID=3 };
     void output_property(int proof, int disproof, std::ostream& os) 
     {
-      os << std::setw(4) << proof << " "  << std::setw(4) << disproof
+      os << std::setw(7) << proof << " "  << std::setw(7) << disproof
 	 << "  ";
     }
     void output_invalid(std::ostream& os) 
@@ -22,7 +22,7 @@ namespace osl
     }
     void analyze_check_result(bool is_checkmate, const CheckHashRecord *record,
 			      const PathEncoding& path,
-			      int node_limit, std::ostream& os)
+			      unsigned int node_limit, std::ostream& os)
     {
       if (is_checkmate)
       {
@@ -36,8 +36,9 @@ namespace osl
 	}
 	else
 	{
-	  output_property(getProof(record->proofDisProof), 
-			  getDisProof(record->proofDisProof), os);
+	  output_property(std::min(node_limit, getProof(record->proofDisProof)), 
+			  std::min(node_limit, getDisProof(record->proofDisProof)), 
+			  os);
 	}
       }
     }

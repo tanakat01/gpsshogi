@@ -11,10 +11,12 @@
 #include "osl/checkmate/dominanceTable.h"
 #include "osl/checkmate/nullCost.h"
 #include "osl/checkmate/nullEstimator.h"
+#include "osl/checkmate/analyzer/checkTableAnalyzer.h"
 
 #include "osl/record/csaRecord.h"
 #include "osl/hashEffectState.h"
 #include "osl/effectUtil.h"
+#include "osl/perfmon.h"
 
 #include <boost/scoped_ptr.hpp>
 #include <sstream>
@@ -29,79 +31,6 @@ using namespace osl;
 using namespace osl::checkmate;
 using namespace osl::checkmate::h_estimator;
 using record::csa::ICsaRecordStream;
-
-#if 0
-struct ValueMapping
-{
-  enum { STEPS = 20};
-  
-  CArray<int, STEPS> proofs;
-  CArray<int, STEPS> disproofs;
-  static int index(const double& val) 
-  {
-    const int result = static_cast<int>(floor((val+1.0)*10));
-    return std::max(0, std::min(STEPS-1, result));
-  }
-  void mapTo(const double& value, unsigned int& proof, unsigned int& disproof)
-  {
-    const int index = ValueMapping::index(value);
-    proof = proofs[index];
-    disproof = disproofs[index];
-  }
-  void load(const char *filename)
-  {
-    std::ifstream is(filename);
-    assert(is);
-    for (int i=0; i<STEPS; ++i)
-    {
-      is >> proofs[i] >> disproofs[i];
-    }
-    assert(is);
-  }
-};
-struct NearKing24Estimator
-{
-  /** 攻撃側の move に対する proof_number と disproof_number を予想する */
-  static void attackH(Player attacker, SimpleState& state, Move move, 
-		      unsigned int& proof_number, unsigned int& disproof_number)
-  {
-    proof_number = 1;
-    disproof_number = 1;
-    // estimate(attacker, state, move, proof_number, disproof_number);
-  }
-      
-  /** 防御側の move に対する proof_number と disproof_number を予想する */
-  static void defenseH(Player attacker, SimpleState& state, Move move, 
-		       unsigned int& proof_number, unsigned int& disproof_number)
-  {
-    estimate(attacker, state, move, proof_number, disproof_number);
-  }
-  static CArray<double,NearKing24::MAX_INDEX> weights;
-  static void estimate(Player attacker, SimpleState& state, Move move, 
-		       unsigned int& proof_number, unsigned int& disproof_number)
-  {
-    DoUndoMoveLock lock(state, move);
-    NearKing24 castle(state, alt(attacker));
-    NearKing24::instance_t a = castle.make_instance();
-    const double value = NearKing24::dot_product(a, &weights[0]);
-    mapping.mapTo(value, proof_number, disproof_number);
-  }
-
-  static void init(const char *weights_filename, const char *mapping_filename)
-  {
-    std::ifstream is(weights_filename);
-    assert(is);
-    for (int i=0; i<NearKing24::MAX_INDEX; ++i)
-    {
-      is >> weights[i];
-    }
-    assert(is);
-    mapping.load(mapping_filename);
-  }
-};
-CArray<double,NearKing24::MAX_INDEX> NearKing24Estimator::weights;
-ValueMapping NearKing24Estimator::mapping;
-#endif
 
 /**
  * @file
@@ -122,6 +51,7 @@ bool verbose = true;
 void process_position(KisenFile&, int record_id, int move_id);
 size_t limit = 400000;
 bool null_mode = false;
+bool use_piece_cost = true;
 
 int main(int argc, char **argv)
 {
@@ -134,7 +64,7 @@ int main(int argc, char **argv)
   extern char *optarg;
   extern int optind;
   char c;
-  while ((c = getopt(argc, argv, "k:o:p:d:vh")) != EOF)
+  while ((c = getopt(argc, argv, "k:o:p:d:Pvh")) != EOF)
   {
     switch(c)
     {
@@ -145,6 +75,8 @@ int main(int argc, char **argv)
       break;
     case 'o':	output_filename = optarg;
       assert(output_filename);
+      break;
+    case 'P':	use_piece_cost = false;
       break;
     case 'p':	proof = optarg;
       break;
@@ -205,54 +137,92 @@ int main(int argc, char **argv)
   }
 }
 
+typedef DominanceTable table_t;
+void analyze(const table_t& table, const HashKey& key, 
+	     const PathEncoding& path, size_t limit, std::ostream& os, 
+	     bool is_escape, size_t cycles)
+{
+  const CheckHashRecord *record = table.find(key);
+  assert(record);
+
+  analyze_check_result(isCheckmateSuccess(record->proofDisProof),
+		       record, path, limit, os);
+  size_t tree_size = 0;
+  CheckTableAnalyzer analyzer;
+  if (isCheckmateSuccess(record->proofDisProof))
+  {
+    tree_size = analyzer.proofTreeSize(record, path, ! is_escape);
+  }
+  else if (isCheckmateFail(record->proofDisProof) || record->findLoop(path))
+  {
+    tree_size = analyzer.disproofTreeSize(record, path, is_escape);
+  }
+  os << " " << std::setw(7) << tree_size
+     << std::setw(9) << table.size()
+     << " " << std::setw(14) << cycles;
+  *output << "\n" << std::flush;
+}
+
+template <class H, class Cost>
+void search(HashEffectState& state, bool is_escape)
+{
+  typedef DualCheckMateSearcher<HashEffectState,table_t,H,Cost> searcher_t;
+  searcher_t searcher(20000000, false);
+  const Player turn = state.getTurn();
+  const PathEncoding path(turn);
+
+  clock_start();
+  if (is_escape)
+  {
+      searcher.isLosingStateSlow(limit, state, path);
+  }
+  else
+  {
+    // 詰めろの場合のchangeTurn は済んでいるはず
+    Move checkmate_move;
+    searcher.isWinningStateSlow(limit, state, path, checkmate_move);
+  }
+  const size_t cycles = clock_stop();
+
+  const Player attacker = (is_escape ? alt(turn) : turn);
+  const table_t& table = searcher.getTable(attacker);
+  analyze(table, state.getHash(), path, limit, *output, is_escape, cycles);
+}
+
 
 void process_position(KisenFile& kisen_file, int record_id, int move_id)
 {
   const SimpleState sstate = kisen_position(kisen_file, record_id, move_id);
 
   HashEffectState state(sstate);
-  typedef DualCheckMateSearcher<HashEffectState,DominanceTable,NullEstimator,NullCost> null_searcher_t;
-  typedef DualCheckMateSearcher<HashEffectState,DominanceTable,NearKing24Estimator2,NullCost>
+  typedef DominanceTable table_t;
+  typedef DualCheckMateSearcher<HashEffectState,table_t,NullEstimator,NullCost> null_searcher_t;
+  typedef DualCheckMateSearcher<HashEffectState,table_t,NearKing24Estimator2,NullCost>
     searcher_t;
   null_searcher_t null_searcher(20000000, false);
   searcher_t searcher(20000000, false);
 
-  typedef searcher_t::table_t table_t;
-  // const Player turn = state.getTurn();
-  // const PathEncoding path(state.getTurn());
-  *output << record_id << " " << move_id << " ";
+  *output << std::setw(7) << record_id << " " 
+	  << std::setw(3) << move_id << " ";
 
   // escape か sokudumi かは本当は判別がつかない
   const Player turn = state.getTurn();
   const bool is_escape = EffectUtil::isKingInCheck(turn, state);
 
-  const PathEncoding path(turn);
-  bool checkmate;
-  if (is_escape)
+  if (null_mode) 
   {
-    if (null_mode) 
-      checkmate = null_searcher.isLosingStateSlow(limit, state, path);
+    if (use_piece_cost)
+      search<NullEstimator, PieceCost>(state, is_escape);
     else
-      checkmate = searcher.isLosingStateSlow(limit, state, path);
+      search<NullEstimator, NullCost>(state, is_escape);
   }
   else
   {
-    // 詰めろの場合のchangeTurn は済んでいるはず
-    Move checkmate_move;
-    if (null_mode) 
-      checkmate = null_searcher.isWinningStateSlow(limit, state, path, checkmate_move);
+    if (use_piece_cost)
+      search<NearKing24Estimator2, PieceCost>(state, is_escape);
     else
-      checkmate = searcher.isWinningStateSlow(limit, state, path, checkmate_move);
+      search<NearKing24Estimator2, NullCost>(state, is_escape);
   }
-  const Player attacker = (is_escape ? alt(turn) : turn);
-  const table_t& table 
-    = (null_mode ? null_searcher.getTable(attacker) : searcher.getTable(attacker));
-  const CheckHashRecord *record = table.find(state.getHash());
-  assert(record);
-
-  analyze_check_result(checkmate, record, path, limit, *output);
-  *output << "\t" << table.size();
-  *output << "\n" << std::flush;
 }
 
 
