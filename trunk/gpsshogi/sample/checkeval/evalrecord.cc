@@ -101,6 +101,8 @@ int main(int argc, char **argv)
 	numRecords = kisenFile.size();
       for (size_t i=0; i<numRecords; i++)
       {
+	if (i % 1000 == 0)
+	  std::cerr << "\nprocessing " << i << "-" << i+1000 << " th record\n";
 	const std::vector<Move> moves=kisenFile.getMoves(i);
 	search(i, moves);
       }
