@@ -532,14 +532,14 @@ ProblemAnalyzer::getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves)
   return analysisViewer->getStateAndMovesToCurrent(moves);
 }
 
-void ProblemAnalyzer::contextMenuEvent(QContextMenuEvent *)
+void ProblemAnalyzer::contextMenuEvent(QContextMenuEvent *e)
 {
   QPopupMenu* contextMenu = new QPopupMenu(this);
   contextMenu->insertItem("Reset Search Parameters", this,
 			  SLOT(resetSearchParameters()));
   contextMenu->insertItem("Choose Next Problem", this,
 			  SLOT(chooseProblem()));
-  contextMenu->exec();
+  contextMenu->exec(e->globalPos());
   delete contextMenu;
 }
 
