@@ -129,6 +129,23 @@ void printStand(std::ostream& os, PieceStand stand)
   os << stand.get(ROOK) << " ";
 }
 
+int packPtypeO(PtypeO ptypeo)
+{
+  const Ptype ptype = getPtype(ptypeo);
+  switch (ptype)
+  {
+  case PTYPE_EMPTY: 
+  case PTYPE_EDGE: 
+    return ptype;
+  default:
+    assert(isPiece(ptype));
+  }
+  if (getOwner(ptypeo) == BLACK)
+    return ptype;
+  return ptype - PTYPE_PIECE_MIN + PTYPE_MAX + 1;
+}
+
+
 /**
  * @param pl 守備側
  */
@@ -138,12 +155,12 @@ void printLocation(std::ostream& os, Player pl, const SimpleState& state,
   const Position target = pos + directionTable.getOffset(pl, dir);
   if (isOnBoard(target))
   {
-    os << (int)getPtypeO(state.getPieceAt(target))
+    os << packPtypeO(getPtypeO(state.getPieceAt(target)))
        << " " << state.hasEffectBy(alt(pl), target) << " ";
   }
   else
   {
-    os << (int)getPtypeO(PIECE_EDGE) << " " << 0 << " ";
+    os << packPtypeO(getPtypeO(PIECE_EDGE)) << " " << 0 << " ";
   }
 }
 
@@ -197,6 +214,14 @@ void search(size_t id, const std::vector<osl::Move>& moves)
     for (; i<moves.size(); i++)
     {
       ApplyMoveOfTurn::doMove(state, moves[i]);
+      const Position opKingPosition 
+	= state.getKingPosition(alt(state.getTurn()));
+      // 自分の手番で相手の王が利きがある => 直前の手が非合法手
+      if (state.hasEffectBy(state.getTurn(),opKingPosition))
+      {
+	std::cerr << "e"; // state;
+	break;
+      }
       if (i < 40)
 	continue;
       analyzeState(*output, id, i, state, moves[i-1]);

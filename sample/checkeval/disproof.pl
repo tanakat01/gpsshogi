@@ -1,9 +1,11 @@
 #!/usr/bin/perl -w
 use strict;
 use Getopt::Std;
+use IO::File;
+use CheckEval;
 
 my %options;
-getopt('x:y:X:Y:N:', \%options);
+getopts('x:y:X:Y:N:', \%options);
 
 my $pdp_filename = $options{'y'};
 my $property_filename = $options{'x'};
@@ -28,8 +30,6 @@ die "pleas specify pdp_filename and property_filename"
 
 open (PDP, "$pdp_filename")
     || die $!;
-open (PROP, "$property_filename")
-    || die $!;
 open (X, "> $x_out")
     || die $!;
 open (Y, "> $y_out")
@@ -37,20 +37,14 @@ open (Y, "> $y_out")
 open (LOGY, "> $logy_out")
     || die $!;
 
+my $prop_io = new IO::File("< $property_filename")
+    || die $!;
+
 sub print_x ($$) {
-    my ($target_record_id, $target_state_id) = @_;
-    while (my $line = <PROP>) {
-	my ($record_id, $state_id, @properties) = split(/\s+/, $line);
-	next
-	    unless ($record_id == $target_record_id)
-		&& ($state_id == $target_state_id);
-	foreach my $i (0..6) {
-	    print X "$properties[$i] ";
-	}
-	print X "\n";
-	return;
-    }
-    die "oops";
+    my ($record_id, $state_id) = @_;
+    my @properties = CheckEval::getProperties($prop_io, $record_id, $state_id);
+    my $blackStand = &CheckEval::makeBlackStand(@_);
+    print X "$blackStand\n";
 }
 
 
@@ -61,7 +55,7 @@ while (<PDP>) {
 	unless ($state_id % 2==1); # 後手を詰められなかった局面だけ使う (先手番)
     last
 	if ($record_id >= $max_id);
-    if ($attack_d > 0) {
+    if ($attack_d > 1) {
 	#print STDERR "$record_id, $state_id\n";
 	print Y "$attack_d\n";
 	print LOGY log($attack_d)/log(2)."\n";
