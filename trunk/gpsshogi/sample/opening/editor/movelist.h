@@ -12,6 +12,12 @@ public:
   osl::Move getMove() const {
     return move;
   }
+  int getWeight() const {
+    return weight;
+  }
+  void setWeight(int newWeight) {
+    weight = newWeight;
+  }
   int compare(QListViewItem *i, int col, bool ascending) const;
 private:
   QString moveToString(osl::Move m);
@@ -28,8 +34,10 @@ public:
   void update(osl::vector<osl::record::opening::WMove> moves);
 signals:
   void selected(osl::Move m);
+  void updated(MoveItem *item);
 private slots:
   void update(QListViewItem *item);
+  void renamed(QListViewItem *item, int column, const QString& text);
 };
 
 #endif // _MOVELIST_H
