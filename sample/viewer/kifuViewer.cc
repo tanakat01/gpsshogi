@@ -161,15 +161,16 @@ QString KifuViewer::secondToTime(int time)
 void KifuViewer::open(const std::string& filename)
 {
   players->clear();
+  moves.clear();
   osl::record::csa::CsaFile csaFile(filename);
 
   initialState = csaFile.getInitialState();
   const osl::record::Record &record = csaFile.getRecord();
-  osl::stl::vector<osl::Move> moves;
+  osl::stl::vector<osl::Move> allMove;
   osl::stl::vector<int> time;
-  record.getMoves(moves, time);
+  record.getMoves(allMove, time);
   board->setState(initialState);
-  list->setState(initialState, moves, time);
+  list->setState(initialState, allMove, time);
   players->insertItem(new QListBoxText(QString::fromUtf8("先手: ") +
 				       record.getPlayer(osl::BLACK)));
   players->insertItem(new QListBoxText(QString::fromUtf8("後手: ") +
@@ -178,16 +179,17 @@ void KifuViewer::open(const std::string& filename)
 }
 
 
-void KifuViewer::open(const std::string& filename, int index)
+void KifuViewer::open(const std::string& filename, int kisenIndex)
 {
   players->clear();
+  moves.clear();
   osl::record::KisenFile kisenFile(filename);
 
   initialState = kisenFile.getInitialState();
-  osl::stl::vector<osl::Move> moves = kisenFile.getMoves(index);
-  osl::stl::vector<int> t(moves.size(), 1);
+  osl::stl::vector<osl::Move> allMove = kisenFile.getMoves(kisenIndex);
+  osl::stl::vector<int> t(allMove.size(), 1);
   board->setState(initialState);
-  list->setState(initialState, moves, t);
+  list->setState(initialState, allMove, t);
   index = -1;
 }
 
