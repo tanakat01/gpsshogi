@@ -17,6 +17,7 @@ private:
   QLabel *moveLabel;
   QLabel *turnLabel;
   QLabel *evalLabel;
+  QLabel *progressLabel;
 };
 
 #endif // _MAINWINDOW_H

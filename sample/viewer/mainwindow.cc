@@ -101,6 +101,12 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   evalLabel->setMinimumSize(evalLabel->sizeHint());
   statusBar()->addWidget(evalLabel);
 
+  progressLabel = new QLabel(QString::fromUtf8("進行度: 12"),
+			 this);
+  progressLabel->setAlignment(AlignHCenter);
+  progressLabel->setMinimumSize(progressLabel->sizeHint());
+  statusBar()->addWidget(progressLabel);
+
   connect(viewer, SIGNAL(statusChanged()),
 	  this, SLOT(updateStatusBar()));
   updateStatusBar();
@@ -115,5 +121,6 @@ void MainWindow::updateStatusBar()
     turnLabel->setText(QString::fromUtf8("後手"));
 
   evalLabel->setText(QString::fromUtf8("評価値: %1").arg(viewer->evalState()));
+  progressLabel->setText(QString::fromUtf8("進行度: %1").arg(viewer->progressOfState()));
 }
 
