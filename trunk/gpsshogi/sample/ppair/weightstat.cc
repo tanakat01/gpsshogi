@@ -7,7 +7,7 @@
 #include "osl/move_generator/allMoves.h"
 #include "osl/move_action/store.h"
 #include "osl/record/kisen.h"
-#include "osl/record/csa.h"
+#include "osl/record/csaRecord.h"
 #include "osl/stat/histogram.h"
 #include "osl/stat/average.h"
 #include "osl/search/quiescenceSearch.h"
@@ -160,8 +160,8 @@ public:
     DoUndoMoveLock lock(state, m);
     PieceEval ev(state);
     const int val = (state.getTurn() == BLACK) 
-      ? searcher.search<BLACK>(ref-2, ref+2, 0, ev, getTo(m))
-      : searcher.search<WHITE>(ref+2, ref-2, 0, ev, getTo(m));
+      ? searcher.search<BLACK>(ref-2, ref+2, ev, m)
+      : searcher.search<WHITE>(ref+2, ref-2, ev, m);
 
     return val;
   }
@@ -421,7 +421,7 @@ void csaTest(RecordTest& tester, const char *csaFileName)
 
     ApplyMoveOfTurn::doMove(ev, nstate, moves[i]);
     ApplyMoveOfTurn::doMove(nstate, moves[i]);
-    const int newVal = qs.search(alt(turn), ev, getTo(moves[i]));
+    const int newVal = qs.search(alt(turn), ev, moves[i]);
     if (qsearcher_t::isWinValue(turn, newVal))
     {
       annotations.setWin(i);

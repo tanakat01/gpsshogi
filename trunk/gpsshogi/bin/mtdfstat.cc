@@ -238,7 +238,7 @@ void processFileMain(const char *filename)
   vector<osl::Move> moves=r.getMoves();
   goForward = std::min(goForward, moves.size());
   for (unsigned int i=0; i<goForward; ++i)
-    state.doMove(moves[i]);
+    ApplyMoveOfTurn::doMove(state, moves[i]);
   
   State eState(state);
   std::cout << " done\n";
@@ -304,7 +304,7 @@ void processFileMain(const char *filename)
     {
       if (bestMove == MOVE_INVALID)	
 	break;
-      eState.doMove(bestMove);
+      ApplyMoveOfTurn::doMove(eState, bestMove);
       lastMove = bestMove;
       printer.print(eState);
 

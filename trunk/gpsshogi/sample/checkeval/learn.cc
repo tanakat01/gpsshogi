@@ -1,16 +1,16 @@
 // learn.cc
 /**
  * @file
- * 判別関数による展開する価値の学習.
+ * 証明数と反証数を予想する関数の学習.
  */
 #include "osl/checkmate/h_estimator/nearKing24.h"
-#include "osl/stat/sparseRegressionMultiplier.h"
+#include "osl/stat/instanceMultiplier.h"
+#include "osl/stat/activityCount.h"
 #include "osl/stat/diagonalPreconditioner.h"
 #include "osl/stat/iterativeLinearSolver.h"
 #include "osl/stat/twoDimensionalStatistics.h"
 #include "osl/stat/average.h"
 #include <deque>
-#include <valarray>
 #include <cstdlib>
 #include <cstdio>
 #include <cmath>
@@ -42,7 +42,6 @@ void usage(const char *prog)
 }
 
 
-typedef std::valarray<double> valarray_t;
 
 void read(const char *x_filename, const char *y_filename);
 void learn(const char *output_filename);
@@ -127,14 +126,8 @@ int main(int argc, char **argv)
   return 0;
 }
 
-typedef NearKing24::instance_t instance_t;
-typedef NearKing24::instance2_t instance2_t;
 
-#ifdef USE_SECOND_ORDER
-static std::deque<instance2_t> instances;
-#else
-static std::deque<instance_t> instances;
-#endif
+static InstanceMultiplier::instance_vector_t instances;
 typedef std::deque<double> target_t;
 static target_t target;
 
@@ -146,7 +139,6 @@ void read(const char *x_filename, const char *y_filename)
   int x_record_id, x_move_id;
   int y_record_id, y_move_id, proof, disproof;
   NearKing24 n;
-  assert(NearKing24::MAX_INDEX == 24*PTYPEO_SIZE + 24 + 81 + 7*2 +1);
   while ((xs >> x_record_id >> x_move_id >> n)
 	 && (ys >> y_record_id >> y_move_id >> proof >> disproof)
 	 && (instances.size() < max_instances))
@@ -156,19 +148,16 @@ void read(const char *x_filename, const char *y_filename)
     proof = std::min(proof, saturation);
     disproof = std::min(disproof, saturation);
 
-    const instance_t a = n.make_instance();
-#ifdef USE_SECOND_ORDER
-    const instance2_t a2 = NearKing24::make_instance2(a);
+    const NearKing24::instance_t a = n.make_instance();
+    const InstanceMultiplier::instance_t a2 = NearKing24::make_instance2(a);
     instances.push_back(a2);
-#else
-    instances.push_back(a);
-#endif
     target.push_back((mode == PROOF) ? proof : disproof);
   }
   // assert(reserve_for_validation*10 < instances.size());
 }
 
-double validate(valarray_t& weights, size_t num_instances, bool verbose)
+InstanceMultiplier::CorrelationIntercept
+validate(valarray_t& weights, size_t num_instances, bool verbose)
 {
   TwoDimensionalStatistics stat;
   Average intercept;
@@ -185,7 +174,7 @@ double validate(valarray_t& weights, size_t num_instances, bool verbose)
   const double correlation = stat.correlation();
   std::cerr << correlation << "\n";
   std::cerr << intercept.getAverage() << "\n";
-  return correlation;
+  return CorrelationIntercept(correlation, intercept.getAverage());
 }
 
 double validate(const char *weights_filename)
@@ -197,122 +186,33 @@ double validate(const char *weights_filename)
     is >> weights[i];
   }
   assert(is);
-  return validate(weights, instances.size(), true);
+  return validate(weights, instances.size(), true).correlation;
 }
 
 
-std::valarray<int> counts(0, DIMENSION);
+ActivityCount counts(DIMENSION);
 void count(const char *count_filename, unsigned int begin)
 {
   counts = 0;
   for (size_t i=begin; i<instances.size(); ++i)
   {
-#ifdef USE_SECOND_ORDER
-    const instance2_t& a2 = instances[i];
+    const InstanceMultiplier::instance_t& a = instances[i];
     for (unsigned int j=0; j<a2.size(); ++j)
     {
-      ++counts[a2[j].first];
+      counts.add(a[j].index);
     }
-#else
-    for (int j=begin; j<DIMENSION; ++j)
-    {
-      if (instances[i][j])
-	++counts[j];
-    }
-#endif
   }
-
-  std::ofstream os(count_filename);
-  for (int j=0; j<DIMENSION; ++j)
-  {
-    os << counts[j] << "\n";
-  }
+  counts.show(count_filename);
+  counts.makeBinary(count_filename);
 }
 
-struct InstanceMultiplier : public SparseRegressionMultiplier
+struct MyInstanceMultiplier : public InstanceMultiplier
 {
-  mutable unsigned int cur;
-  const int threshold;
-  valarray_t& weights;
-  mutable double best_correlation;
-  mutable unsigned int cur_iteration;
-  mutable unsigned int best_iteration;
-  const char *filename;
-  explicit InstanceMultiplier(valarray_t& w, int t, const char *f) 
-    : SparseRegressionMultiplier(DIMENSION), cur(0), 
-      threshold(t), weights(w), best_correlation(0.0),
-      cur_iteration(0), best_iteration(0), filename(f)
+  CorrelationIntercept validate() const
   {
-  }
-  ~InstanceMultiplier()
-  {
-    newIteration();
-  }
-  void printCurrentDate() const
-  {
-   struct tm *cur;
-   time_t ct;
-   time(&ct);
-   cur=localtime(&ct);
-   std::cerr << cur->tm_hour << ":" << cur->tm_min << ":" << cur->tm_sec
-	     << "\n";
-  }
-  void newIteration() const
-  {
-    ++cur_iteration;
-    printCurrentDate();
-    const double correlation 
-      = validate(weights, reserve_for_validation, false);
-    if (/*(! isnan(correlation)) &&*/ (best_correlation < correlation))
-    {
-      best_correlation = correlation;
-      best_iteration = cur_iteration;
-      std::ofstream os(filename);
-      for (int i=0; i<DIMENSION; ++i)
-      {
-	os << weights[i] << "\n";
-      }
-    }
-    std::cerr << "best " << best_iteration << " " << best_correlation << "\n";
-  }
-  bool getVectorX(size_t& num_elements, size_t *non_zero_indices, 
-		  double *non_zero_values) const
-  {
-    num_elements = 0;
-#ifdef USE_SECOND_ORDER
-    const instance2_t& a2 = instances[cur];
-    for (size_t i=0; i<a2.size(); ++i)
-    {
-      if (counts[a2[i].first] > threshold)
-      {
-	non_zero_indices[num_elements] = a2[i].first;
-	non_zero_values[num_elements] = a2[i].second;
-	++num_elements;
-      }
-    }
-#else
-    for (size_t i=0; i<instances[cur].capacity(); ++i)
-    {
-      if (instances[cur][i] && (counts[i] > threshold))
-      {
-	non_zero_indices[num_elements] = i;
-	non_zero_values[num_elements] = instances[cur][i];
-	++num_elements;
-	// TODO: instances を sparse に
-      }
-    }
-#endif
-    ++cur;
-    if (cur >= instances.size())
-    {
-      cur = reserve_for_validation;
-      return false;
-    }
-    return true;
+    ::validate(weights, reserve_for_validation, false);
   }
 };
-
-
 
 void learn(const char *weights_filename)
 {
@@ -326,7 +226,7 @@ void learn(const char *weights_filename)
     for (int i=0; i<DIMENSION; ++i)
     {
       is >> result[i];
-      if (counts[i] <= threshold)
+      if (! counts.isActive(i))
 	result[i] = 0.0;
     }
     if (! is)
@@ -335,7 +235,9 @@ void learn(const char *weights_filename)
   valarray_t b(dim);
   valarray_t diag_inv(dim);
 
-  InstanceMultiplier prodA(result, threshold, weights_filename);
+  InstanceMultiplier prodA(DIMENSION, reserve_for_validation,
+			   instances, counts,
+			   result, threshold, weights_filename);
 
   std::cerr << "computing x^t y\n";
   DoubleIteratorReader<target_t::const_iterator> y(target.begin());
