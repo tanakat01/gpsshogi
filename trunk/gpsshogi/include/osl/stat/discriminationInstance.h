@@ -14,7 +14,7 @@ namespace osl
     struct DiscriminationInstance
     {
       enum { MAX_ELEMENTS = max_elements };
-      size_t indices[MAX_ELEMENTS];
+      unsigned int indices[MAX_ELEMENTS];
       bool values[MAX_ELEMENTS];		// true: +1, false: -1
       unsigned char size;
       DiscriminationInstance() : size(0)

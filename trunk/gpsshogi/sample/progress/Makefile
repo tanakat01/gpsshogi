@@ -17,7 +17,7 @@ endif
 
 CXXFLAGS += $(PROF) $(INCLUDES) $(OTHERFLAGS)
 
-SRCS = show_progress.cc learn.cc show_ptypeposition.cc
+SRCS = show_progress.cc learn.cc show_ptypeposition.cc show_weights.cc
 OBJS = $(SRCS:.cc=.o)
 PROGRAMS = $(SRCS:.cc=)
 LIBS = $(GPSSHOGI_LIB_DIR)/libgpsshogi.a $(OSL_LIB_DIR)/libosl.a 
@@ -31,5 +31,16 @@ clean:
 	rm -f core *.o $(PROGRAMS) nohup.out *~
 distclean: clean 
 	rm -f *~
+
+# for experiments
+weights200k-size.txt:
+	./learn -s -o $@ -N 200000
+weights200k.txt:
+	./learn -o $@ -N 200000
+
+weights-ptype-rank200k.txt:
+	./learn -g -o $@ -N 200000
+weights-ptype-rank200k-size.txt:
+	./learn -s -g -o $@ -N 200000
 
 -include $(patsubst %.cc,.deps/%.cc.d,$(SRCS))
