@@ -15,8 +15,6 @@
 
 #ifdef USE_COMPOSIT_EVAL
 #  include "osl/compositEvalHashEffectState.h"
-#  include "osl/eval.tcc"
-#  include "osl/pieceEval.tcc"
 #  include "osl/piecePairEval.tcc"
 #  include "osl/captureCheckMoveGen.tcc"
 #endif

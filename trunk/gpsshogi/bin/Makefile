@@ -30,7 +30,8 @@ ifdef DEBUG
 CXXOPTFLAGS = -O0
 PROF = -pipe -Wall $(CXXOPTFLAGS) -g -DDEBUG # -Wno-non-template-friend
 else
-CXXOPTFLAGS = -O6
+CXXOPTFLAGS = -O2 -frename-registers -funroll-loops 
+#
 PROF = -pipe -Wall $(CXXOPTFLAGS) -march=athlon -fomit-frame-pointer -finline-limit=2000 -DNDEBUG
 #-finline-limit=600
 # PROF = -Wall -Wno-non-template-friend -O6 -march=athlon -fomit-frame-pointer -freg-struct-return -DNDEBUG
