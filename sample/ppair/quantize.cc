@@ -111,7 +111,7 @@ int main(int argc, char **argv)
     histogram.add(output[i]+127);
     if (output[i])
     {
-      unsigned int i1, i2;
+      size_t i1, i2;
       PiecePairEvalTable::meltIndex(i, i1, i2);
       if (i1 != i2)
       {
@@ -141,7 +141,7 @@ int main(int argc, char **argv)
 
 void showRelation(size_t index)
 {
-  unsigned int i1, i2;
+  size_t i1, i2;
   PiecePairEvalTable::meltIndex(index, i1, i2);
 
   PtypeO ptypeo1, ptypeo2;

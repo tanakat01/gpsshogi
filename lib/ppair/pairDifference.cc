@@ -23,7 +23,7 @@ void osl::ppair::
 PairDifference::addIf(size_t id, int progress, const Activity& activity, 
 		      DiscriminationInstance& out) 
 {
-  unsigned int i1, i2;
+  size_t i1, i2;
   PiecePairEvalTable::meltIndex(id, i1, i2);
   const unsigned int canon = 
     PiecePairEvalTable::canonicalIndexOf(i1, i2);

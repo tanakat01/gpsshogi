@@ -4,10 +4,9 @@
 
 void osl::ppair::DiscriminationInstance::show()
 {
-    printf("%d %d", value,
-	   data.size());
+    printf("%d %u", value, data.size());
     for (size_t i=0; i<data.size(); ++i)
-	printf(" %d %d", data[i].id, data[i].val);
+	printf(" %u %d", data[i].id, data[i].val);
     printf("\n");
     // fflush(stdout);
 }

@@ -33,7 +33,7 @@ void processRecord(const osl::vector<Move>& moves, std::ostream& out)
   qsearcher_t qs(state);
   PieceEval ev(state);
   int prevVal = 0;
-  for (size_t i=0; i<std::min(256u, moves.size()); ++i)
+  for (size_t i=0; i<std::min((size_t)256, moves.size()); ++i)
   {
     const Player turn = state.getTurn();
     const Position opKingPosition 

@@ -49,7 +49,7 @@ public:
   }
   void add(size_t index)
   {
-    unsigned int i1, i2;
+    size_t i1, i2;
     PiecePairEvalTable::meltIndex(index, i1, i2);
     add(i1, i2);
   }
