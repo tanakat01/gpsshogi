@@ -61,7 +61,6 @@ private slots:
 private:
   void analyze(bool newTab);
   QString getFilenameToSave();
-  QString filename;
 
   AnalysisViewer *analysisViewer;
   CheckmateViewer *checkmateViewer;
