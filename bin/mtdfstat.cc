@@ -10,12 +10,14 @@
 #include "osl/perfmon.h"
 #include "osl/moveLogProb.h"
 #include "osl/rpMoveGen.h"
-// lib を最適化つきでコンパイルすると消えてしまうメソッドがあるのでやむなくinclude
-#include "osl/fullWidth.tcc"
-#include "osl/eval.tcc"
-#include "osl/pieceEval.tcc"
-#include "osl/piecePairEval.tcc"
-#include "osl/numSimpleEffect.tcc"
+#if 0
+// O2 なら以下は不要
+#  include "osl/fullWidth.tcc"
+#  include "osl/eval.tcc"
+#  include "osl/pieceEval.tcc"
+#  include "osl/piecePairEval.tcc"
+#  include "osl/numSimpleEffect.tcc"
+#endif
 #include "osl/captureCheckMoveGen.tcc"
 
 #include <cppunit/TestCase.h>
@@ -199,7 +201,7 @@ void search(const char *filename)
   BitSimpleState state = file.getInitialState();
   Record r = file.getRecord();
   std::vector<osl::Move> moves=r.getMoves();
-  for (int i=0; i<std::min(goForward, moves.size()); ++i)
+  for (unsigned int i=0; i<std::min(goForward, moves.size()); ++i)
     state.doMove(moves[i]);
   
   NumEffectState neState(state);
