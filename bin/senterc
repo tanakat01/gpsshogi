@@ -1,3 +1,5 @@
-issente	1
-limit	2200
+issente	0
+myname	GPS1
 nodelimit	2000000
+opname	GPS2
+usekanjiprint	true
