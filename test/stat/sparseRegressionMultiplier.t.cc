@@ -50,6 +50,7 @@ public:
 class SparseRegressionMultiplierTest : public CppUnit::TestFixture 
 {
   CPPUNIT_TEST_SUITE(SparseRegressionMultiplierTest);
+  CPPUNIT_TEST(testReader);
   CPPUNIT_TEST(testMakeVector);
   CPPUNIT_TEST(testInstance);
   CPPUNIT_TEST(testProd2);
@@ -59,6 +60,14 @@ class SparseRegressionMultiplierTest : public CppUnit::TestFixture
   static const int max_loop = 10;
   static const double eps = 0.01;
 public:
+  void testReader()
+  {
+    const double array[] = {1,2,3};
+    DoubleArrayReader reader(array);
+    CPPUNIT_ASSERT_EQUAL(1.0, reader.read());
+    CPPUNIT_ASSERT_EQUAL(2.0, reader.read());
+    CPPUNIT_ASSERT_EQUAL(3.0, reader.read());
+  }
   static valarray_t makeVector(const char *Y)
   {
     size_t length;
@@ -137,7 +146,9 @@ public:
 
     valarray_t xty(y);
     valarray_t diag(y);
-    prodA.computeXtY(&y[0], &xty[0], &diag[0]);
+    DoubleArrayReader y_reader(&y[0]);
+    prodA.computeXtY(y_reader, &xty[0], &diag[0]);
+    // std::cerr << xty;
     DiagonalPreconditioner preconditioner(dim);
     preconditioner.setInverseDiagonals(&diag[0]);
     
