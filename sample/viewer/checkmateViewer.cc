@@ -148,3 +148,14 @@ bool CheckmateViewer::analyze(const osl::state::SimpleState &state)
   board->setState(state);
   return moveViewer->analyze(state);
 }
+
+const osl::state::SimpleState& CheckmateViewer::getState() const
+{
+  return board->getState();
+}
+
+void CheckmateViewer::toggleOrientation()
+{
+  board->toggleOrientation();
+}
+

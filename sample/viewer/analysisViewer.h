@@ -43,6 +43,8 @@ public:
   void forward();
   void backward();
   int moveCount() const;
+  const osl::state::SimpleState& getState() const;
+  void toggleOrientation();
 signals:
   void statusChanged();
 private slots:

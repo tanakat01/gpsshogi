@@ -196,3 +196,13 @@ setStateFromListItem(QListViewItem* item)
   board->setState(state);
 }
   
+const osl::state::SimpleState& NtesukiViewer::getState() const
+{
+  return board->getState();
+}
+
+void NtesukiViewer::toggleOrientation()
+{
+  board->toggleOrientation();
+}
+

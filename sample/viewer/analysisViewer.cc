@@ -414,3 +414,14 @@ void AnalysisViewer::backward()
       moveTree->setSelected(item, false);
   }
 }
+
+const osl::state::SimpleState& AnalysisViewer::getState() const
+{
+  return board->getState();
+}
+
+void AnalysisViewer::toggleOrientation()
+{
+  board->toggleOrientation();
+}
+

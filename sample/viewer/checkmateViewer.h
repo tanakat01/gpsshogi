@@ -35,6 +35,8 @@ class CheckmateViewer : public TabChild
 public:
   CheckmateViewer(QWidget *parent = 0, const char *name = 0);
   bool analyze(const osl::state::SimpleState &state);
+  const osl::state::SimpleState& getState() const;
+  void toggleOrientation();
   // FIXME dummies
   void forward() {}
   void backward() {}
