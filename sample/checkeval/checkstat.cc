@@ -1,7 +1,10 @@
-// 評価関数の成績確認用
-// osl/sample/checkstat とほぼ同じコードだが，
-// PieceCost を使わない点と， h_estimator を色々選べる点が違う
-// また dominance は必ず使う
+/**
+ * @file
+ * 評価関数の成績確認用.
+ * osl/sample/checkstat とほぼ同じコードだが，
+ * PieceCost を使わない点と， h_estimator を色々選べる点が違う
+ * また dominance は必ず使う
+ */
 #include "osl/checkmate/dualCheckMateSearcher.h"
 #include "osl/checkmate/dualCheckMateSearcher.tcc"
 #include "osl/checkmate/checkmateSearcher.tcc"
