@@ -183,7 +183,7 @@ void play(int argc,char **argv) {
   /** Set up state */
   csa_filename=config.get_string("csafilename" , "../data/hirate.csa");
   CsaFile csa_file(csa_filename);
-  PawnMaskState bsState = csa_file.getInitialState();
+  SimpleState bsState = csa_file.getInitialState();
   {
     std::vector<Move> moves = csa_file.getRecord().getMoves();
     for (size_t i=0; i<moves.size(); ++i)
