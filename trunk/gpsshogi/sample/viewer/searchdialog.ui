@@ -104,7 +104,7 @@
                             <cstring>textLabel2</cstring>
                         </property>
                         <property name="text">
-                            <string>Initil Depth Limit</string>
+                            <string>Initial Depth Limit</string>
                         </property>
                     </widget>
                     <widget class="QSpinBox">
