@@ -21,8 +21,10 @@
 #include <qpopupmenu.h>
 #include <qaction.h>
 #include <qpushbutton.h>
+#include <qmessagebox.h>
 
 #include <boost/scoped_ptr.hpp>
+#include <sstream>
 
 using gpsshogi::gui::Util;
 
@@ -304,6 +306,19 @@ void SearchMoveTree::showQuiscenceRecord()
   dialog->exec();
 }
 
+void SearchMoveTree::showRecord()
+{
+  SearchMoveTreeItem *item = (SearchMoveTreeItem *) selectedItem();
+  if (!item || !item->getRecord())
+    return;
+
+  std::ostringstream oss(std::ostringstream::out);
+  const osl::search::SimpleHashRecord& record = *item->getRecord();
+  record.dump(oss);
+  QMessageBox::information(this, "SimpleHashRecord Dump",
+			   QString(oss.str()), QMessageBox::Ok);
+}
+
 void SearchMoveTree::showContextMenu(QPopupMenu * contextMenu)
 {
   contextMenu->insertSeparator();
@@ -312,6 +327,13 @@ void SearchMoveTree::showContextMenu(QPopupMenu * contextMenu)
   showQRecordAction->addTo(contextMenu);
   connect(showQRecordAction, SIGNAL(activated()),
 	  this, SLOT(showQuiscenceRecord()));
+
+  contextMenu->insertSeparator();
+  QAction *showRecordAction = new QAction("Dump Record Data", 0,
+					   contextMenu);
+  showRecordAction->addTo(contextMenu);
+  connect(showRecordAction, SIGNAL(activated()),
+	  this, SLOT(showRecord()));
 }
 
 
