@@ -8,6 +8,7 @@ namespace osl
 {
   namespace ppair
   {
+    const unsigned int Probability::stabilizer;
     double Probability::upper_limit = 40.0;
     double Probability::unknown_shape_value = 0.0;
     void Probability::printIfNonZero(int i, std::ostream& os) const
