@@ -25,7 +25,7 @@ void usage(const char *prog)
 {
   using namespace std;
   cerr << "Usage: " << prog << " [-N#games] -a occurrence-filename"
-       << " [-m min] [-M max] [-l] [-T threshold=20] "
+       << " [-m min] [-M max] [-T threshold=20] "
        << " [-o weights filename] [-t tmp weights filename] \n"
        << endl;
   exit(1);
@@ -35,15 +35,18 @@ void usage(const char *prog)
 using namespace osl;
 using namespace osl::ppair;
 
-typedef JobBuffer<const DiscriminationInstanceArray*,8> buffer_t;
+typedef JobBuffer<const DiscriminationInstanceArray*,6> buffer_t;
 buffer_t buf;
 
 /** 
- * サイズを揃えておけば buffer にあって消費していないメモリを上書きし
- * てしまうことはない．consumer が一つずつ消費するなら receive して
- * 使っている途中のものを上書きしないように，一つ余裕をみておけば良い
+ * buffer 以上のサイズがあれば buffer にあって消費していないメモリを上
+ * 書きしてしまうことはない．consumer が一つずつ消費するなら，receive 
+ * して使っている途中のものを上書きしないためには，さらに一つ余裕をみ
+ * ておけば良い．
+ *
+ * 念のため+2 に．
  */
-const size_t data_pool_size = buffer_t::max_buf_size+1;
+const size_t data_pool_size = buffer_t::max_buf_size+2;
 DiscriminationInstanceArray data_pool[data_pool_size];
 volatile bool terminate=false;
 
@@ -51,7 +54,7 @@ int progressMin = 0;
 int progressMax = 10000;
 const char *output_filename = "weights.txt";
 const char *tmp_filename = "tmp_weights.txt";
-int infinite_loop = false;
+int infinite_loop = true;
 
 typedef NumEffectState state_t;
 Activity activities;
@@ -74,12 +77,10 @@ int main(int argc, char **argv)
 
   const char *activityFileName = 0;
   size_t threshold=20;
-  while ((c = getopt(argc, argv, "a:lN:m:M:T:t:o:vh")) != EOF)
+  while ((c = getopt(argc, argv, "a:N:m:M:T:t:o:vh")) != EOF)
   {
     switch(c)
     {
-    case 'l':   infinite_loop = true;
-      break;
     case 'N':   maxGames = atoi(optarg);
       break;
     case 'm':   progressMin = atoi(optarg);
@@ -168,19 +169,40 @@ void show_output(const char *filename, size_t length, const double *data)
 struct PPairMultiplier : public stat::SparseRegressionMultiplier
 {
   buffer_t& buf;
-  mutable const DiscriminationInstanceArray *cur_array;
-  mutable size_t cur_array_index;
+  /** 現在処理中の試合 */
+  mutable const DiscriminationInstanceArray *curMatch;
+  /** 現在処理中の試合の局面番号 */
+  mutable size_t curPositionIndex;
 
-  size_t m_skip_head;
+  /** 読みこんだ試合数．何周もするので numMatches を越えうる */
+  mutable size_t numMatchesLoaded;
+
+  /** 1ループで処理する試合数 */
+  const size_t numMatches;
+  /** テストに用いる試合数 */
+  const size_t skipHead;
+
   const double *weights;
   mutable size_t iteration;
   const char *tmp_filename;
-  PPairMultiplier(buffer_t& b, size_t dimA, size_t dimX, size_t skipHead, 
-		  const double *w, const char *tmp_out)
-    : stat::SparseRegressionMultiplier(dimA,dimX-skipHead),
-      buf(b), cur_array(0), cur_array_index(0),
-      m_skip_head(skipHead), weights(w), iteration(0), tmp_filename(tmp_out)
+  PPairMultiplier(buffer_t& b, size_t dimA, size_t numMatches, 
+		  size_t skipHead, const double *w, const char *tmp_out)
+    : stat::SparseRegressionMultiplier(dimA),
+      buf(b), curMatch(0), curPositionIndex(0), numMatchesLoaded(0),
+      numMatches(numMatches), skipHead(skipHead), 
+      weights(w), iteration(0), tmp_filename(tmp_out)
   {
+    setUpData();
+  }
+  void setUpData() const
+  {
+    while ((! curMatch)
+	   || (curPositionIndex >= curMatch->size()))
+    {
+      curMatch = buf.receive(); // may block
+      curPositionIndex = 0;
+      ++numMatchesLoaded;
+    }
   }
   /** dotProduct between sparse vector a and dense vector b */
   static double dotProduct(const size_t a_non_zeros, 
@@ -198,13 +220,7 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
   size_t getVector(double& y,
 		   size_t *non_zero_indices, double *non_zero_values) const
   {
-    while ((! cur_array)
-	|| (cur_array_index >= cur_array->size()))
-    {
-      cur_array = buf.receive(); // may block
-      cur_array_index = 0;
-    }
-    const DiscriminationInstance& instance = (*cur_array)[cur_array_index++];
+    const DiscriminationInstance& instance = (*curMatch)[curPositionIndex++];
     
     for (size_t i=0; i<instance.data.size(); ++i)
     {
@@ -212,22 +228,27 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
       non_zero_values[i] = instance.data[i].val;
     }
     y = (instance.positiveExample ? 1 : -1);
+    setUpData();
     return instance.data.size();
   }
-  size_t getVectorX(size_t *non_zero_indices, 
-		    double *non_zero_values) const
+  bool getVectorX(size_t& non_zeros, size_t *non_zero_indices, 
+		  double *non_zero_values) const
   {
     double y;
-    return getVector(y, non_zero_indices, non_zero_values);
+    non_zeros = getVector(y, non_zero_indices, non_zero_values);
+    return (numMatchesLoaded % numMatches) != 0;
   }
   void newIteration() const
   {
+    assert(curPositionIndex == 0);
+    assert(numMatchesLoaded % numMatches == 0);
+
     show_output(tmp_filename, dim(), weights);
     boost::scoped_array<size_t> indices(new size_t[dim()]);
     boost::scoped_array<double> values(new double[dim()]);
 
     stat::TwoDimensionalStatistics stat;
-    for (size_t i=0; i<m_skip_head; ++i)
+    do 
     {
       double y;
       const size_t non_zeros =
@@ -235,9 +256,11 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
       const double prediction 
 	= dotProduct(non_zeros, &indices[0], &values[0], weights);
       stat.addInstance(prediction, y);
-    }
+    } while ((numMatchesLoaded % numMatches) < skipHead);
+    
     const double mse = stat.meanSquaredErrorsAdjustConstant();
     std::cerr << "At " << iteration++ << " iteration\n";
+    std::cerr << "matches " << numMatchesLoaded << "\n";
     std::cerr << "Cross Validation: " << sqrt(mse) << "\n" << std::flush;
   }
   /**
@@ -251,11 +274,15 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
 	
     std::fill(&xty[0], &xty[dim()], 0.0);
     std::fill(&diag_inv[0], &diag_inv[dim()], 0.0);
-    for (size_t i=0; i<m_skip_head; ++i)
+
+    assert(numMatchesLoaded == 1);
+    while (numMatchesLoaded < skipHead)
     {
-      getVectorX(&indices[0], &values[0]);
+      // skip test data
+      double y;
+      getVector(y, &indices[0], &values[0]);
     }
-    for (size_t i=0; i<dimX(); ++i)
+    while (numMatchesLoaded < numMatches)
     {
       double y;
       const size_t non_zeros = getVector(y, &indices[0], &values[0]);
@@ -279,18 +306,18 @@ void consume()
 {
   buffer_t::redundantNsleep(8000);
 
-  const size_t dimX = maxGames*70;
+  const size_t numMatches = maxGames;
   const size_t dimA = PiecePairEvalTable::maxPairIndex;
   
-  const size_t skip_head = static_cast<size_t>(dimX * 0.05);
+  const size_t skip_head = numMatches / 128;
   const size_t max_loop = 100;
   const double eps = 0.001;
   std::valarray<double> result(0.0, dimA);
   int iter;
   double tol;
 
-  PPairMultiplier prodA(buf, dimA, dimX, skip_head, &result[0],
-			tmp_filename);
+  PPairMultiplier prodA(buf, dimA, numMatches, skip_head, 
+			&result[0], tmp_filename);
   std::valarray<double> b(dimA);
   std::valarray<double> diag_inv(dimA);
   std::cerr << "computing x^t y\n";
@@ -303,7 +330,7 @@ void consume()
     
   std::cerr << "solver started ";
   int err = 0;
-#if 1
+#if 0
   std::cerr << "using bicgstab\n";
   err = solver.solve_by_BiCGSTAB(b, result, &iter, &tol);
 #else
