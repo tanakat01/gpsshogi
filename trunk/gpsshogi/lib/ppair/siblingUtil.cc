@@ -11,7 +11,7 @@
 #include "osl/effectUtil.h"
 #include "osl/progress.h"
 #include "osl/pieceEval.h"
-
+#include <iostream>
 void osl::ppair::
 SiblingUtil::generateSiblings(const NumEffectState& state, 
 			      MoveVector& siblings)
@@ -59,6 +59,8 @@ SiblingUtil::generateInstances(NumEffectState& state,
 			       SiblingPolicy policy,
 			       DiscriminationInstanceArray& out)
 {
+  std::cerr << "2003-10-05 this code is not maintained and will be removed soon\n";
+  
   out.clear();
   Progress progress(state);
   MoveVector siblings;
@@ -81,18 +83,9 @@ SiblingUtil::generateInstances(NumEffectState& state,
     if (policy == IGNORE)
       goto next;
 
+    assert(policy == CHAIN);
     generateSiblings(state, siblings);
-    if (policy == DIVIDE)
-    {
-      const size_t exampleIndex = out.size()-1;
-      // 棋譜の指手を重視 正例と負例の数が同じになるように調整
-      for (size_t i=2; i<siblings.size(); ++i)
-      {
-	out.push_back(out[exampleIndex]); 
-        // reference が無効になるので example は使えない
-      }
-    }
-      
+
     for (size_t k=0; k<siblings.size(); ++k)
     {
       const Move m = siblings[k];
@@ -105,6 +98,7 @@ SiblingUtil::generateInstances(NumEffectState& state,
 	continue;
       
       out.push_back();
+      // 棋譜の正例を足す部分をここにいれる必要がある．
       DiscriminationInstance& example = out[out.size()-1];
       PairDifference::computeDifference
 	(state, progress.getVal(), m, false, activities, example);

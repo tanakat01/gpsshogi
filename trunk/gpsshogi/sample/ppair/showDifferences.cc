@@ -20,9 +20,8 @@ void usage(const char *prog)
 {
   using namespace std;
   cerr << "Usage: " << prog << " [-N#games] -a occurrence-filename"
-       << " [-WI] [-m min] [-M max] [-T threshold=20] "
-       << " -W weighted siblings\n"
-       << " -I ignore siblings\n"
+       << " [-I] [-m min] [-M max] [-T threshold=20] "
+       << " -I ignore siblings instead of using chain of sibsings\n"
        << endl;
   exit(1);
 }
@@ -43,7 +42,7 @@ size_t maxGames = 0;
 
 void produce();
 
-SiblingPolicy policy = ONE;
+SiblingPolicy policy = CHAIN;
 
 int main(int argc, char **argv)
 {
@@ -57,7 +56,7 @@ int main(int argc, char **argv)
 
   const char *activityFileName = 0;
   size_t threshold=20;
-  while ((c = getopt(argc, argv, "a:IN:m:M:T:t:o:Wvh")) != EOF)
+  while ((c = getopt(argc, argv, "a:IN:m:M:T:t:o:vh")) != EOF)
   {
     switch(c)
     {
@@ -72,8 +71,6 @@ int main(int argc, char **argv)
     case 'a':   activityFileName = optarg;
       break;
     case 'T':   threshold = atoi(optarg);
-      break;
-    case 'W':   policy = DIVIDE;
       break;
     default:	error_flag = true;
     }
@@ -109,6 +106,7 @@ void produce()
       NumEffectState initial((BitSimpleState(HIRATE)));
       const std::vector<Move>& moves=matches.getMoves(initial, i);
       DiscriminationInstanceArray data;
+      // oops, SiblingUtil is not maintained now (2003-10-05)
       SiblingUtil::generateInstances(initial, moves, activities, policy, data);
       ++count;
       for (size_t i=0; i<data.size(); ++i)

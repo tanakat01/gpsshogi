@@ -13,10 +13,8 @@ namespace osl
     enum SiblingPolicy { 
       /** sibling は無視 (instance を作らない) */
       IGNORE, 
-      /** sibling は棋譜の指手と同じ重み */
-      ONE, 
-      /** sibling の重みの合計が棋譜の指手と同じ */
-      DIVIDE
+      /** 棋譜の指手の結果-sibling をそれぞれ評価 */
+      CHAIN,
     };
   } // namespace ppair
 } // namespace osl

@@ -23,10 +23,9 @@ void usage(const char *prog)
 {
   using namespace std;
   cerr << "Usage: " << prog << " [-N#games] -a occurrence-filename"
-       << " [-WI] [-m min] [-M max] [-T threshold=20] "
+       << " [-I] [-m min] [-M max] [-T threshold=20] "
        << " [-o weights filename] [-t tmp weights filename] \n"
-       << " -W weighted siblings\n"
-       << " -I ignore siblings\n"
+       << " -I ignore siblings instead of using chains of siblings\n"
        << " -H ignore hot moves\n"
        << " -P multiply progress\n"
        << " -q annotation-file-name\t using quiescence search annotated in file instead of simple takeback analyses\n"
@@ -68,7 +67,7 @@ size_t maxGames = 0;
 void produce();
 void consume();
 
-SiblingPolicy policy = ONE;
+SiblingPolicy policy = CHAIN;
 
 boost::scoped_ptr<InstanceGenerator> generator;
 
@@ -88,7 +87,7 @@ int main(int argc, char **argv)
   bool ignoreHotMove = false;
   bool multiplyProgress = false;
   
-  while ((c = getopt(argc, argv, "a:HIN:m:M:q:T:t:o:PWvh")) != EOF)
+  while ((c = getopt(argc, argv, "a:HIN:m:M:q:T:t:o:Pvh")) != EOF)
   {
     switch(c)
     {
@@ -113,8 +112,6 @@ int main(int argc, char **argv)
     case 'P':   multiplyProgress = true;
       break;
     case 'q':   quiescenceSearchAnnotation = optarg;
-      break;
-    case 'W':   policy = DIVIDE;
       break;
     default:	error_flag = true;
     }
@@ -316,10 +313,13 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
       double y;
       getVector(y, &indices[0], &values[0]);
     }
+
+    size_t numInstances = 0;
     while (numMatchesLoaded < numMatches)
     {
       double y;
       const size_t non_zeros = getVector(y, &indices[0], &values[0]);
+      ++numInstances;
       for (size_t ip=0; ip<non_zeros; ++ip)
       {
 	const size_t p = indices[ip];
@@ -329,6 +329,7 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
 	diag_inv[p] += vp*vp;
       }
     }
+    std::cerr << "instances " << numInstances << "\n";
     for (size_t i=0; i<dim(); ++i)
     {
       diag_inv[i] = diag_inv[i] ? 1.0/diag_inv[i] : 1.0;	    

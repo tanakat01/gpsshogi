@@ -27,6 +27,7 @@ void usage(const char *prog)
   cerr << "Usage: " << prog << " [-N#games] "
        << " [-m min] [-M max] [-S skip-first-n-matches] "
        << " [-w weights.dat] \n"
+       << " [-t goodness threshold] \n"
        << " -q annotation-file-name\n"
        << endl;
   exit(1);
@@ -39,6 +40,7 @@ using namespace osl::ppair;
 int progressMin = 0;
 int progressMax = 10000;
 bool ignoreHotMove = true;
+int threshold = 0;
 
 typedef NumEffectState state_t;
 
@@ -80,7 +82,7 @@ processRecord(const std::vector<Move>& moves,
   for (size_t i=0; i<moves.size(); ++i)
   {
     const Player turn = state.getTurn();
-    const int prevVal = ev.getVal();
+    const int prevVal = ev.getRawVal();
     ApplyMoveOfTurn::doMove(ev, state, moves[i]);
     
     if (EffectUtil::isKingInCheck(alt(turn), state)
@@ -98,8 +100,10 @@ processRecord(const std::vector<Move>& moves,
     if (ignoreHotMove && annotations.getAnnotation(i))
       goto next;
     
-    if (playerToMul(turn)*(ev.getVal() - prevVal) >= 0)
+    if (playerToMul(turn)*(ev.getRawVal() - prevVal) > threshold)
+    {
       ++numSuccess;
+    }
     ++numTotal;
   next:
     ApplyMoveOfTurn::doMove(progress, state, moves[i]);
@@ -127,6 +131,7 @@ public:
     std::cout << "quiet  " << quietMoves.getAverage() << "\n";
     std::cout << "order  " << order.getAverage() << "\n";
     std::cout << "plus   " << plus.getAverage() << "\n";
+    std::cout << "plus   " << plus.numElements() << "\n";
     std::cout << "tested " << numTested << "\n";
   }
   void processRecord(const std::vector<Move>& moves, 
@@ -180,7 +185,7 @@ void OrderTest::getOrder(NumEffectState& state, Move recorded, int val)
     if (p->second == recorded)
     {
       this->order.add(order);
-      plus.add((p->first >= 0) ? 1 : 0);
+      plus.add((p->first > threshold) ? 1 : 0);
       return;
     }
   }
@@ -251,7 +256,8 @@ int main(int argc, char **argv)
   size_t maxGames = 0;
   size_t skipFirstNMatches = 0;
   const char *annotationFileName = 0;
-  while ((c = getopt(argc, argv, "N:m:M:q:S:t:w:vh")) != EOF)
+  bool isOrderTest = false;
+  while ((c = getopt(argc, argv, "N:m:M:Oq:S:t:w:vh")) != EOF)
   {
     switch(c)
     {
@@ -261,11 +267,15 @@ int main(int argc, char **argv)
       break;
     case 'M':   progressMax = atoi(optarg);
       break;
+    case 'O':   isOrderTest = true;
+      break;
     case 'q':   annotationFileName = optarg;
       break;
-    case 'w':   input_filename = optarg;
-      break;
     case 'S':   skipFirstNMatches = atoi(optarg);
+      break;
+    case 't':   threshold = atoi(optarg);
+      break;
+    case 'w':   input_filename = optarg;
       break;
     default:	error_flag = true;
     }
@@ -289,7 +299,7 @@ int main(int argc, char **argv)
   if (! success)
     abort();
   boost::scoped_ptr<RecordTest> tester;
-  if (true)
+  if (isOrderTest)
     tester.reset(new OrderTest());
   else
     tester.reset(new ParentTest());

@@ -28,7 +28,8 @@ namespace osl
     {
       /** 多変量解析での目標値. 通常の判別関数では 1/-1 */
       int value;
-      FixedCapacityVector<Element, 159> data;
+      /** 兄弟ノードの比較に充分な数 */
+      FixedCapacityVector<Element, 159*2> data;
       void clear() { data.clear(); }
       void show();
     };
