@@ -2,14 +2,18 @@
 // 棋譜を眺めて評価関数を評価する
 #include "osl/ppair/captureAnnotations.h"
 #include "osl/record/kisen.h"
+#include "osl/search/quiescenceSearch.h"
+#include "osl/stat/histogram.h"
+#include "osl/stat/average.h"
+#include "osl/generateAllMoves.h"
+#include "osl/storeMoveAction.h"
+#include "osl/moveVector.h"
 #include "osl/numEffectState.h"
 #include "osl/piecePairEval.h"
 #include "osl/effectUtil.h"
 #include "osl/moveVector.h"
 #include "osl/pieceEval.h"
 #include "osl/progress.h"
-#include "osl/stat/histogram.h"
-#include "osl/stat/average.h"
 #include <boost/scoped_ptr.hpp>
 #include <cstdlib>
 #include <cstdio>
@@ -32,7 +36,6 @@ using namespace osl::ppair;
 
 int progressMin = 0;
 int progressMax = 10000;
-const char *annotationFileName = 0;
 bool ignoreHotMove = true;
 
 typedef NumEffectState state_t;
@@ -88,9 +91,9 @@ processRecord(const std::vector<Move>& moves,
       goto next;
     if (progress.getVal() >= progressMax)
       break;
-    if (annotationFileName && annotations.isTerminal(i))
+    if (annotations.isTerminal(i))
       break;
-    if (annotationFileName && ignoreHotMove && annotations.getAnnotation(i))
+    if (ignoreHotMove && annotations.getAnnotation(i))
       goto next;
     
     if (playerToMul(turn)*(ev.getVal() - prevVal) > 0)
@@ -107,24 +110,60 @@ processRecord(const std::vector<Move>& moves,
  */
 class OrderTest : public RecordTest
 {
-  stat::Average average;
+  stat::Average allMoves;
+  stat::Average quietMoves;
+  stat::Average order;
 public:
   ~OrderTest()
   {
-    std::cout << average.getAverage() << "\n";
+    std::cout << allMoves.getAverage() << "\n";
+    std::cout << quietMoves.getAverage() << "\n";
+    std::cout << order.getAverage() << "\n";
   }
   void processRecord(const std::vector<Move>& moves, 
 		     const CaptureAnnotations& annotations);
   /** recorded が何番目に高得点だったかを返す */
-  int getOrder(NumEffectState& state, Move recorded);
+  void getOrder(NumEffectState& state, Move recorded, int val);
+  bool isQuietMove(NumEffectState& state, Move m, int ref) 
+  {
+    typedef QuiescenceSearch<state_t,PieceEval> qsearch_t;
+    qsearch_t searcher(state);
+    DoUndoMoveLock lock(state, m);
+    PieceEval ev(state);
+    const int val = (state.getTurn() == BLACK) 
+      ? searcher.search<BLACK>(ref-2, ref+2, 0, ev, getTo(m))
+      : searcher.search<WHITE>(ref+2, ref-2, 0, ev, getTo(m));
+
+    return (val == ref);
+  }
 };
 
-int OrderTest::getOrder(NumEffectState& state, Move recorded)
+void OrderTest::getOrder(NumEffectState& state, Move recorded, int val)
 {
-  // GenerateAllMoves
-  // QuiescenceGenerator
-  // std::map<int,Move> MoveOrder;
-  return 0;
+  MoveVector allMoves;
+  StoreMoveAction store(allMoves);
+  GenerateAllMoves<SimpleBoard,StoreMoveAction>::
+    generateMoves(state.getTurn(), state, store);
+  this->allMoves.add(allMoves.size());
+
+  MoveVector moves;
+  for (size_t i=0; i<allMoves.size(); ++i)
+  {
+    if (isQuietMove(state, allMoves[i], val))
+      moves.push_back(allMoves[i]);
+  }
+  this->quietMoves.add(moves.size());
+    
+  // std::map<int,Move> MoveOrder;  
+  for (size_t i=0; i<moves.size(); ++i)
+  {
+    if (moves[i] == recorded)
+    {
+      order.add(i);
+      return;
+    }
+  }
+  abort();
 }
 
 void OrderTest::processRecord(const std::vector<Move>& moves, 
@@ -133,11 +172,13 @@ void OrderTest::processRecord(const std::vector<Move>& moves,
   NumEffectState state((BitSimpleState(HIRATE)));
   Progress progress(state);
   PiecePairEval ev(state);
+  int valWithSearch = 0;
   for (size_t i=0; i<moves.size(); ++i)
   {
     const Player turn = state.getTurn();
     const int prevVal = ev.getVal();
     ApplyMoveOfTurn::doMove(ev, state, moves[i]);
+    valWithSearch += annotations.getAnnotation(i);
     
     if (EffectUtil::isKingInCheck(alt(turn), state)
 	|| (! state.isValidMove(moves[i]))) 
@@ -149,15 +190,12 @@ void OrderTest::processRecord(const std::vector<Move>& moves,
       goto next;
     if (progress.getVal() >= progressMax)
       break;
-    if (annotationFileName && annotations.isTerminal(i))
+    if (annotations.isTerminal(i))
       break;
-    if (annotationFileName && ignoreHotMove && annotations.getAnnotation(i))
+    if (annotations.getAnnotation(i))
       goto next;
     
-    {
-      const int order = getOrder(state, moves[i]);
-      average.add(order);
-    }
+    getOrder(state, moves[i], valWithSearch);
     
   next:
     ApplyMoveOfTurn::doMove(progress, state, moves[i]);
@@ -179,6 +217,7 @@ int main(int argc, char **argv)
   KisenFile kisenFile("../../nodist/data/kisen/01.kif");
   size_t maxGames = 0;
   size_t skipFirstNMatches = 0;
+  const char *annotationFileName = 0;
   while ((c = getopt(argc, argv, "N:m:M:q:S:t:w:vh")) != EOF)
   {
     switch(c)
@@ -200,7 +239,7 @@ int main(int argc, char **argv)
   }
   argc -= optind;
   argv += optind;
-  if (error_flag || (! input_filename))
+  if (error_flag || (! input_filename) || (! annotationFileName))
     usage(program_name);
 
   if (! maxGames)
@@ -212,7 +251,10 @@ int main(int argc, char **argv)
 			     ? annotationFileName
 			     : "/dev/null");
   CaptureAnnotations annotations;
-  piecePairEvalTable.loadFromBinaryFile(input_filename);
+  const bool success = piecePairEvalTable.loadFromBinaryFile(input_filename);
+  assert(success);
+  if (! success)
+    abort();
   boost::scoped_ptr<RecordTest> tester;
   if (true)
     tester.reset(new OrderTest());
