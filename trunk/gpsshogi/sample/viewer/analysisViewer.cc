@@ -20,6 +20,8 @@
 #include <qlistview.h>
 #include <qspinbox.h>
 
+#include <boost/scoped_ptr.hpp>
+
 using gpsshogi::gui::Util;
 
 class MoveListItem : public QListViewItem
@@ -129,11 +131,10 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s)
   board->setState(s);
   state = s;
 
-  SearchDialog *dialog = new SearchDialog;
+  boost::scoped_ptr<SearchDialog> dialog(new SearchDialog);
   int result = dialog->exec();
   if (result != QDialog::Accepted)
   {
-    delete dialog;
     return false;
   }
   // TODO: Provide a way to change algorithm from search dialog
@@ -163,7 +164,6 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s)
   }
   bestMoves(record, s);
 
-  delete dialog;
   return true;
 }
 
