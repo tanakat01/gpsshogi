@@ -76,6 +76,12 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(exitAction, SIGNAL(activated()), qApp, SLOT(quit()));
   exitAction->addTo(fileMenu);
 
+  QPopupMenu *editMenu = new QPopupMenu(this);
+
+  QAction *copyAction = new QAction("&Copy", QKeySequence("Ctrl+o"), this);
+  connect(copyAction, SIGNAL(activated()), viewer, SLOT(copy()));
+  copyAction->addTo(editMenu);
+
   QPopupMenu *goMenu = new QPopupMenu(this);
 
   QAction *initialAction = new QAction("&Initial State", 0, this);
@@ -149,6 +155,7 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   toggleOrderAction->addTo(viewMenu);
 
   menuBar()->insertItem("&File", fileMenu);
+  menuBar()->insertItem("&Edit", editMenu);
   menuBar()->insertItem("&Go", goMenu);
   menuBar()->insertItem("&Analysis", analysisMenu);
   menuBar()->insertItem("&View", viewMenu);

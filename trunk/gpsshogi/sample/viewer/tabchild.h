@@ -23,7 +23,8 @@ public:
   virtual QString getFilename() {
     return QString();
   }
-
+  virtual void copy() {
+  }
 };
 
 #endif // _TABCHILD_H
