@@ -259,7 +259,7 @@ void processFile(const char *filename)
       analyzer.examineTopLevel(state.getHash(), numPrintBestMoves);
     }
     
-    if (bestMove != Move::PASS())
+    if (bestMove.isNormal())
     {
       ApplyMoveOfTurn::doMove(state, bestMove);
       history.push(bestMove);

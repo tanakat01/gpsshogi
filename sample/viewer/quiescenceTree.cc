@@ -111,7 +111,7 @@ void QuiescenceTree::showRecord(const osl::hash::HashKey& key,
   if (record)
   {
     new QuiescenceItem(this,
-		       osl::Move::PASS(),
+		       osl::Move::INVALID(),
 		       false,
 		       record,
 		       "ROOT",

@@ -39,7 +39,7 @@ bool QuiescenceViewer::analyze(const osl::state::SimpleState& s,
     osl::ApplyMoveOfTurn::doMove(initialState, moves[i]);
   }
   board->setState(initialState);
-  const osl::Move last_move = (moves.size() > 0) ? moves[moves.size() - 1] : osl::Move::PASS();
+  const osl::Move last_move = (moves.size() > 0) ? moves[moves.size() - 1] : osl::Move::INVALID();
  
   if (dialog->algorithmComboBox->currentText() == "Progress Eval")
   {

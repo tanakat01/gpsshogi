@@ -51,9 +51,9 @@ void NtesukiMoveViewer::addItem(NtesukiMoveItem *parent,
   const osl::ntesuki::PdNtesukiRecord *record
     = table.find(key, osl::Position::STAND());
   assert(record);
-  assert(record->bestMove != osl::Move::PASS());
+  assert(! record->bestMove.isPass());
 
-  if (record->bestMove == osl::Move::PASS())
+  if (record->bestMove.isPass())
   {
     QMessageBox::information(this, "???",
 			     QString("best move is a pass for attack?"));

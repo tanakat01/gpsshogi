@@ -144,7 +144,7 @@ bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate,
     else if (change_turn && !king_in_check)
     {
       CheckMoveItem *item = new CheckMoveItem(this,
-					      osl::Move::PASS(),
+					      osl::Move::PASS(osl::alt(path.turn())),
 					      0);
       addItem(item, record);
     }
