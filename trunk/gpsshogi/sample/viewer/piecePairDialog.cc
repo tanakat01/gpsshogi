@@ -12,9 +12,9 @@ public:
   PiecePairView(const osl::state::SimpleState &state,
 		QWidget *parent = 0, const char *name = 0)
     : QWidget(parent, name) {
-    PiecePair *pair = new PiecePair(state, PiecePair::OPENING, this);
-    PiecePair *endPair = new PiecePair(state, PiecePair::ENDING, this);
-    PiecePair *progressPair = new PiecePair(state, PiecePair::PROGRESS, this);
+    PiecePair *pair = new OpeningPair(state, this);
+    PiecePair *endPair = new EndingPieces(state, this);
+    PiecePair *progressPair = new ProgressPieces(state, this);
     openingLayout = new QVBoxLayout;
     openingLayout->addWidget(new QLabel("Opening", this));
     openingLayout->addWidget(pair);
