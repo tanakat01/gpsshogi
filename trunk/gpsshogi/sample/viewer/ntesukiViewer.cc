@@ -12,17 +12,18 @@ using gpsshogi::gui::Util;
 /* ======================================================================
  * NtesukiMoveItem
  */
-class NtesukiMoveItem : public QListViewItem
+class NtesukiMoveItem : public MoveTreeItem
 {
 public:
-  osl::MoveVector moves;
-
-  NtesukiMoveItem(QListView *parent, QString text, const osl::MoveVector moves) :
-    QListViewItem(parent, text), moves(moves)
+  NtesukiMoveItem(MoveTree *parent, osl::Move move, QString text) :
+    MoveTreeItem(parent, move, text)
   {}
-  NtesukiMoveItem(QListViewItem *parent, QString text, const osl::MoveVector moves) :
-    QListViewItem(parent, text), moves(moves)
+  NtesukiMoveItem(MoveTreeItem *parent, osl::Move move, QString text) :
+    MoveTreeItem(parent, move, text)
   {}
+  bool isBestMove() const {
+    return true;
+  }
 };
 
 /* ======================================================================
@@ -30,7 +31,7 @@ public:
  * -- the tree of moves
  */
 NtesukiMoveViewer::NtesukiMoveViewer(QWidget *parent, const char *name)
-  : QListView(parent, name)
+  : MoveTree(parent, name)
 {
   setRootIsDecorated(true);
   addColumn("Move");
@@ -42,8 +43,7 @@ NtesukiMoveViewer::~NtesukiMoveViewer()
 
 void NtesukiMoveViewer::addItem(NtesukiMoveItem *parent,
 				const osl::ntesuki::PdNtesukiTable& table,
-				osl::hash::HashKey key,
-				const osl::MoveVector moves_to_here)
+				osl::hash::HashKey key)
 {
   // *me* is an attack node
   // *child* is a defender node
@@ -53,16 +53,14 @@ void NtesukiMoveViewer::addItem(NtesukiMoveItem *parent,
   assert(record);
   assert(record->bestMove != osl::Move::PASS());
 
-  osl::MoveVector moves1(moves_to_here);
-  moves1.push_back(record->bestMove);
   if (record->bestMove == osl::Move::PASS())
   {
     QMessageBox::information(this, "???",
 			     QString("best move is a pass for attack?"));
     new NtesukiMoveItem(parent,
+			record->bestMove,
 			Util::moveToString(record->bestMove)
-			.append(QString(", ???")),
-			moves1);    return;
+			.append(QString(", ???")));
     return;
   }
   
@@ -73,9 +71,10 @@ void NtesukiMoveViewer::addItem(NtesukiMoveItem *parent,
     QMessageBox::information(this, "???",
 			     QString("record child not found"));
     new NtesukiMoveItem(parent,
+			record->bestMove,
 			Util::moveToString(record->bestMove)
-			.append(QString(", ???")),
-			moves1);    return;
+			.append(QString(", ???")));
+    return;
   }
   assert(record_child);
 
@@ -93,16 +92,16 @@ void NtesukiMoveViewer::addItem(NtesukiMoveItem *parent,
   NtesukiMoveItem *item = NULL;
   if (parent)
     item =  new NtesukiMoveItem(parent,
+				record->bestMove,
 				Util::moveToString(record->bestMove)
 				.prepend("A ")
-				.append(QString(", n=%1").arg(ntesuki)),
-				moves1);
+				.append(QString(", n=%1").arg(ntesuki)));
   else
     item =  new NtesukiMoveItem(this,
+				record->bestMove,
 				Util::moveToString(record->bestMove)
 				.prepend("A ")
-				.append(QString(", n=%1").arg(ntesuki)),
-				moves1);
+				.append(QString(", n=%1").arg(ntesuki)));
 
   for (size_t i = 0; i < moves.size(); ++i)
   {
@@ -117,14 +116,12 @@ void NtesukiMoveViewer::addItem(NtesukiMoveItem *parent,
 	 !((*record_child)[n].isCheckmateSuccess());
 	 ++n)
     {}
-    moves1.push_back(m);
     NtesukiMoveItem *newItem = new NtesukiMoveItem(item,
+						   m,
 						   Util::moveToString(m)
 						   .prepend("D")
-						   .append(QString(", n=%1").arg(n)),
-						   moves1);
-    addItem(newItem, table, key_grandchild, moves1);
-    moves1.pop_back();
+						   .append(QString(", n=%1").arg(n)));
+    addItem(newItem, table, key_grandchild);
   }
 }
 
@@ -141,7 +138,7 @@ bool NtesukiMoveViewer::analyze(const osl::state::SimpleState &sstate)
   if (win)
   {
     const osl::ntesuki::PdNtesukiTable& table = searcher.getTable();
-    addItem(NULL, table, state.getHash(), osl::MoveVector());
+    addItem(NULL, table, state.getHash());
   }
 
   QMessageBox::information(this, "Ntesuki State",
@@ -155,37 +152,22 @@ bool NtesukiMoveViewer::analyze(const osl::state::SimpleState &sstate)
  *  the viewer, with the board on the left and the tree on the right
  */
 NtesukiViewer::NtesukiViewer(QWidget *parent, const char *name)
-  : BoardTabChild(parent, name)
+  : BoardAndListTabChild(parent, name)
 {
-  moveViewer = new NtesukiMoveViewer(this);
+  moveTree = new NtesukiMoveViewer(this);
   board->setManualMovement(false);
 
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(board);
-  mainLayout->addWidget(moveViewer);
+  mainLayout->addWidget(moveTree);
 
-  connect(moveViewer, SIGNAL(clicked(QListViewItem*)),
-	  this, SLOT(setStateFromListItem(QListViewItem*)));
+  connect(moveTree, SIGNAL(clicked(QListViewItem*)),
+	  this, SLOT(updateBoardSlot(QListViewItem*)));
 }
 
 bool NtesukiViewer::analyze(const osl::state::SimpleState &state)
 {
   initialState = state;
   board->setState(initialState);
-  return moveViewer->analyze(state);
-}
-
-void NtesukiViewer::
-setStateFromListItem(QListViewItem* item)
-{
-  if (NULL == item) return;
-  osl::state::SimpleState state = initialState;
-  
-  const osl::MoveVector& moves = ((NtesukiMoveItem *)item)->moves;
-  for (size_t i = 0; i < moves.size(); ++i)
-  {
-    osl::ApplyMoveOfTurn::doMove(state, moves[i]);
-  }
-
-  board->setState(state);
+  return ((NtesukiMoveViewer *)moveTree)->analyze(state);
 }
