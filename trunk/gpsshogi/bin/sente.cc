@@ -7,7 +7,6 @@
 #include "osl/captureEscapeMoveGen.h"
 #include "osl/openingBook.h"
 #include "osl/evalHashEffectState.h"
-#include "osl/rpMoveGen.h"
 #include "osl/mtdf.h"
 #include "osl/moveLogProb.h"
 //#include "osl/fullWidth.h"

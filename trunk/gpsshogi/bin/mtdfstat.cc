@@ -11,7 +11,6 @@
 #include "osl/simpleHashTable.h"
 #include "osl/perfmon.h"
 #include "osl/moveLogProb.h"
-#include "osl/rpMoveGen.h"
 #include "osl/kanjiPrint.h"
 #include "osl/tableAnalyzer.h"
 #if 0
