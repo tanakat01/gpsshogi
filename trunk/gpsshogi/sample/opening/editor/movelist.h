@@ -18,9 +18,8 @@ public:
   void setWeight(int newWeight) {
     weight = newWeight;
   }
-  int compare(QListViewItem *i, int col, bool ascending) const;
+  virtual int compare(QListViewItem *i, int col, bool ascending) const;
 private:
-  QString moveToString(osl::Move m);
   osl::Move move;
   int weight;
 };

@@ -35,9 +35,7 @@ MoveListView::MoveListView(osl::vector<osl::record::opening::WMove>& moves,
 
   for (size_t i = 0; i < moves.size(); i++)
   {
-    MoveItem *item = new MoveItem(moves[i].getMove(),
-				  moves[i].getWeight(), this);
-    insertItem(item);
+    new MoveItem(moves[i].getMove(), moves[i].getWeight(), this);
   }
   connect(this, SIGNAL(doubleClicked(QListViewItem *, const QPoint&, int)),
 	  SLOT(update(QListViewItem *)));
@@ -61,9 +59,7 @@ void MoveListView::update(osl::vector<osl::record::opening::WMove> moves)
   clear();
   for (size_t i = 0; i < moves.size(); i++)
   {
-    MoveItem *item = new MoveItem(moves[i].getMove(),
-				  moves[i].getWeight(), this);
-    insertItem(item);
+    new MoveItem(moves[i].getMove(), moves[i].getWeight(), this);
   }
 }
 
