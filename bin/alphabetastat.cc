@@ -1,5 +1,6 @@
 #include "osl/search/alphaBeta.h"
 #include "osl/search/alphaBeta.tcc"
+#include "osl/search/nullWindowSearch.tcc"
 #include "osl/search/searchRecorder.h"
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
