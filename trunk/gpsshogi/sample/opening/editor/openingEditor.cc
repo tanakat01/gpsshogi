@@ -14,11 +14,16 @@ OpeningEditor::OpeningEditor(const std::string& openingFile,
 {
   editor = new Editor(openingFile.c_str());
   osl::SimpleState initialState(osl::HIRATE);
-  State state = editor->getState(initialState);
-  osl::vector<osl::record::opening::WMove> moves = state.getMoves();
+  osl::vector<osl::record::opening::WMove> moves;
+  try
+  {
+    State state = editor->getState(initialState);
+    moves = state.getMoves();
+  } catch (KeyNotFoundException) {
+  }
   hist = new MoveHist(this);
   list = new MoveListView(moves, this);
-  sstate = state.getState();
+  sstate = initialState;
   board = new Board(sstate, this);
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(hist);
