@@ -76,14 +76,14 @@ void Activity::load(size_t threshold, const char *filename)
 
 Activity activity;
 
-/**
- * 出現回数がある程度あるものだけを出力
- */
 inline bool enoughOccurrence(unsigned int index)
 {
   return activity.flags[index];
 }
 
+/**
+ * 出現回数がある程度あるものだけを出力
+ */
 size_t clean_up(IndexList& target)
 {
   IndexList cleaned;

@@ -3,7 +3,6 @@
 
 // pair のweight を解析する
 // pairanalyzer と枠組みは似ているが中身が違う
-// 共通にするのは締切前なのでパス
 
 #include "osl/piecePairEval.h"
 #include <boost/scoped_array.hpp>

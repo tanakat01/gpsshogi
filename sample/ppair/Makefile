@@ -29,10 +29,9 @@ LDFLAGS +=  -L/usr/local/lib -Wl,-rpath,/usr/local/lib
 
 CXXFLAGS =   -DJOSEKIFILE=\"`pwd`/joseki.dat\" $(PROF) $(INCLUDES) $(OTHERFLAGS)
 
-SRCS = pairanalyzer.cc makeProbTable.cc evalState.cc showDifferences.cc \
-	weightanalyzer.cc evalStatesByWeights.cc
+SRCS = count.cc showDifferences.cc weightanalyzer.cc 
 
-all: pairanalyzer makeProbTable evalState
+all: pairanalyzer
 
 CC = $(CXX)
 
