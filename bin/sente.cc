@@ -23,7 +23,7 @@ using namespace osl;
  */
 int limit;
 bool usedatabase;
-std::string csa_filename , myname;
+std::string csa_filename;
 bool issente;
 
 const char* tf_string[] = { "false" , "true" };
@@ -41,7 +41,6 @@ void showConfig( std::ostream& os )
 {
   os << "\nlimit:\t"<< limit
      << "\ndatabase:\t" << tf_string[ usedatabase ]
-     << "\nmy name:\t"  << myname
      << "\nfrom csa:\t" << csa_filename
      << "\nsentegote:\t" << tf_string[ issente ]
      << std::endl;
@@ -54,16 +53,12 @@ int main(int argc,char **argv){
   limit=config.get_int("limit" , 1400 );
   usedatabase=config.get_int("usedatabase" , true );
   issente=config.get_int("issente" , true );
-  myname=config.get_string("myname" , "GPSSHOGI");
 
   /** Set up state */
-#if 1
   csa_filename=config.get_string("csafilename" , "hirate.csa" );
   CsaFile csa_file(csa_filename);
   BitSimpleState bsState = csa_file.getInitialState();
-#else
-  BitSimpleState bsState( HIRATE );
-#endif
+
   NumEffectState neState(bsState);
   HashEffectState hState(neState);
   EvalHashEffectState state(hState);
@@ -72,7 +67,7 @@ int main(int argc,char **argv){
   OpeningBook book(JOSEKIFILE);
   
   int stateIndex=0;
-
+  Move lastMove = MOVE_INVALID;
   /** Ready */
 
   /** If gote, wait for opponent move */
@@ -83,6 +78,7 @@ int main(int argc,char **argv){
     std::string line;
     std::cin >> line;
     Move opMove=csaStrToMove(line,state);
+    lastMove = opMove;
     state.doMove(opMove);
     for(size_t i=0;i<moves.size();i++){
       Move move=moves[i].getMove();
@@ -134,6 +130,7 @@ int main(int argc,char **argv){
 	std::string line;
 	std::cin >> line;
 	Move opMove=csaStrToMove(line,state);
+	lastMove = opMove;
 	state.doMove(opMove);
 	for(size_t i=0;i<moves.size();i++){
 	  Move move=moves[i].getMove();
@@ -155,7 +152,7 @@ int main(int argc,char **argv){
     MtdfCountRecorder recorder;
     MtdfCaptureCheckCount mtdfSearcher(state,recorder,&table);
     Move bestMove =
-      mtdfSearcher.computeBestMoveIteratively(limit,MOVE_INVALID,1000,200);
+      mtdfSearcher.computeBestMoveIteratively(limit,lastMove,1000,200);
     if( bestMove == MOVE_INVALID ){
       std::cout << "%TORYO" << std::endl;
       std::cerr << "Makechai Masita" << std::endl;
@@ -169,6 +166,7 @@ int main(int argc,char **argv){
     std::string line;
     std::cin >> line;
     Move opMove=csaStrToMove(line,state);
+    lastMove = opMove;
     state.doMove(opMove);
   }
 }
