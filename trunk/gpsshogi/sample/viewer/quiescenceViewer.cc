@@ -39,7 +39,9 @@ bool QuiescenceViewer::analyze(const osl::state::SimpleState& s,
     osl::ApplyMoveOfTurn::doMove(initialState, moves[i]);
   }
   board->setState(initialState);
-  const osl::Move last_move = (moves.size() > 0) ? moves[moves.size() - 1] : osl::Move::INVALID();
+  const osl::Move last_move = (moves.size() > 0) 
+      ? moves[moves.size() - 1] 
+      : osl::Move::PASS(osl::alt(initialState.getTurn()));
  
   if (dialog->algorithmComboBox->currentText() == "Progress Eval")
   {
@@ -72,6 +74,7 @@ void QuiescenceViewer::analyze(const osl::state::SimpleState& s,
   qsearch_t qs(state, *table, &checkmate_searcher);
 
   Eval ev(state);
+  assert(! last_move.isInvalid());
   qs.search(state.getTurn(), ev, last_move);
 
   const osl::hash::HashKey& key = state.getHash();
