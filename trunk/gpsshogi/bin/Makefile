@@ -55,9 +55,7 @@ GXX?=g++
 
 CC = $(CXX)
 
-mtdfstat: $(OSL_LIB_DIR)/libosl.a
-simpleMtdfstat: $(OSL_LIB_DIR)/libosl.a
-pairstat: $(OSL_LIB_DIR)/libosl.a
+$(OBJS:.o=): $(OSL_LIB_DIR)/libosl.a
 
 .deps/%.d: %.cc
 	if [ ! -d .deps ]; then mkdir .deps; fi; \
