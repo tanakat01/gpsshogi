@@ -1,9 +1,10 @@
 #include "osl/apply_move/applyMove.h"
 #include "moveHist.h"
-#include "util.h"
+#include "gpsshogi/gui/util.h"
 
 MoveHistItem::MoveHistItem(osl::Move m, int weight)
-  : QListBoxText(QString("%1 %2").arg(Util::moveToString(m)).arg(weight)),
+  : QListBoxText(QString("%1 %2").
+		 arg(gpsshogi::gui::Util::moveToString(m)).arg(weight)),
     move(m), weight(weight)
 {
 }

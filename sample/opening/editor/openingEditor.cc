@@ -4,7 +4,6 @@
 #include "openingEditor.h"
 #include "movelist.h"
 #include "moveHist.h"
-#include "util.h"
 #include "gpsshogi/gui/board.h"
 
 #include "osl/record/compactBoard.h"

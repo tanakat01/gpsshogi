@@ -1,8 +1,9 @@
 #include "movelist.h"
-#include "util.h"
+#include "gpsshogi/gui/util.h"
 
 MoveItem::MoveItem(osl::Move m, int weight, QListView *parent)
-  : QListViewItem(parent, Util::moveToString(m), QString("%1").arg(weight)),
+  : QListViewItem(parent, gpsshogi::gui::Util::moveToString(m),
+		  QString("%1").arg(weight)),
     move(m), weight(weight)
 {
   setRenameEnabled(1, true);

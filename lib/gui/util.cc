@@ -1,7 +1,7 @@
-#include "util.h"
+#include "gpsshogi/gui/util.h"
 #include <string>
 
-QString
+QString gpsshogi::gui::
 Util::getKanjiPiece(osl::Ptype p)
 {
   std::string kanjiPiece[] =
@@ -10,7 +10,7 @@ Util::getKanjiPiece(osl::Ptype p)
   return QString::fromUtf8(kanjiPiece[p].c_str(), kanjiPiece[p].length());
 }
 
-QString
+QString gpsshogi::gui::
 Util::moveToString(osl::Move m)
 {
   const osl::Position pos = m.to();

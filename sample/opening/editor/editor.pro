@@ -9,6 +9,6 @@ DEFINES += USE_GPL_POOL_ALLOCATOR
 LIBS += -L../../../../osl/lib/ -losl -L../../../lib/gui -lgpsshogigui -lqdbm
 
 # Input
-HEADERS += mainwindow.h movelist.h openingEditor.h util.h ../editor.h moveHist.h
+HEADERS += mainwindow.h movelist.h openingEditor.h ../editor.h moveHist.h
 #INTERFACES += openingbookeditor.uioar
-SOURCES += main.cc mainwindow.cc movelist.cc openingEditor.cc util.cc ../editor.cc moveHist.cc
+SOURCES += main.cc mainwindow.cc movelist.cc openingEditor.cc ../editor.cc moveHist.cc
