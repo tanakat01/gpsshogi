@@ -23,6 +23,7 @@ private:
   osl::SimpleState state;
   static const int STAND_SIZE = 80;
   static const int BOX_SIZE = 40;
+  static const int BLACK_STAND_X = STAND_SIZE + BOX_SIZE * 9 + 20;
   osl::Piece selectedPiece;
 
   bool isOnBoard(int x, int f) const;
