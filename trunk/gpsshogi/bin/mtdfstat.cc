@@ -221,7 +221,12 @@ void search(const char *filename)
     clock_start();
     bestMove = mtdfSearcher.computeBestMoveIteratively
       (searchLimit, lastMove,idStep,idInitialLimit, maximumNumberOfSearchNodes);
-    clock_stop("search finished",1);
+    clock_stop("search finished",recorder.currentNodeCount()
+#if 1
+      + mtdfSearcher.getCheckMateSearcher().black().getTotalNodeCount()
+      + mtdfSearcher.getCheckMateSearcher().white().getTotalNodeCount()
+#endif
+      );
     std::cout << bestMove << "\n";
     int lowerBound, upperBound;
     const SearchTable::ResultType result 
