@@ -64,14 +64,12 @@ template <class Eval>
 void QuiescenceViewer::analyze(const osl::state::SimpleState& s,
 			       const osl::Move last_move)
 {
-  typedef osl::checkmate::DualCheckmateSearcher<osl::state::HashEffectState>
-    checkmate_t;
-  typedef osl::search::QuiescenceSearch<osl::state::HashEffectState,Eval,
-    checkmate_t> qsearch_t;
+  typedef osl::search::QuiescenceSearch<Eval> qsearch_t;
   osl::state::HashEffectState state(s);
   table.reset(new osl::search::SimpleHashTable(100000, -16, false));
-  checkmate_t checkmate_searcher;
-  qsearch_t qs(state, *table, &checkmate_searcher);
+  osl::search::SearchStateCore::checkmate_t checkmate_searcher;
+  osl::search::SearchStateCore core(state, checkmate_searcher);
+  qsearch_t qs(core, *table);
 
   Eval ev(state);
   assert(! last_move.isInvalid());
