@@ -6,6 +6,7 @@
 class AnalysisViewer;
 class QPushButton;
 class QListView;
+class QTextBrowser;
 
 class ProblemAnalyzer : public TabChild
 {
@@ -37,6 +38,7 @@ private:
   QPushButton *button;
   QPushButton *skipButton;
   QPushButton *showButton;
+  QTextBrowser *commentView;
   QString dirName;
   QStringList files;
   int index;
