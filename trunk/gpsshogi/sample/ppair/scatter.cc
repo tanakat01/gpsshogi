@@ -160,11 +160,11 @@ int main(int argc, char **argv)
   }
   std::cerr << "piece " << sqrt(stat_ev.meanSquaredErrorsAdjustConstant()) 
 	    << "\n";
-  std::cerr << "piece " << sqrt(stat_ev.correlation()) 
+  std::cerr << "piece " << stat_ev.correlation()
 	    << "\n";
   std::cerr << "pair  " << sqrt(stat_pair.meanSquaredErrorsAdjustConstant()) 
 	    << "\n";
-  std::cerr << "pair  " << sqrt(stat_pair.correlation()) 
+  std::cerr << "pair  " << stat_pair.correlation()
 	    << "\n";
 
   return 0;
