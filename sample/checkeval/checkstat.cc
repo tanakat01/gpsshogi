@@ -15,7 +15,9 @@
 #include "osl/checkmate/checkHashRecord.h"
 #include "osl/checkmate/checkMateRecorder.h"
 
-#include "osl/checkmate/h_estimator/nearKing24.h"
+#include "osl/checkmate/h_seed/features.h"
+#include "osl/checkmate/h_seed/seedMap.h"
+#include "osl/checkmate/h_estimator/slowEval.h"
 
 #include "osl/checkmate/libertyEstimator.h"
 #include "osl/checkmate/nullEstimator.h"
@@ -34,6 +36,7 @@
 using namespace osl;
 using namespace osl::checkmate;
 using namespace osl::checkmate::h_estimator;
+using namespace osl::checkmate::h_seed;
 using record::csa::ICsaRecordStream;
 void usage(const char *prog)
 {
@@ -66,12 +69,12 @@ bool forceAttack = false;
 int numCheckMate=0, numEscape=0, numUnkown=0;
 bool useOutlineFormat = false;
 size_t logThreshold = 0;
-std::string heuristics_type;
 const char *proof_weights_filename = 0;
 const char *disproof_weights_filename = 0;
 
 std::ostream *treeOut = 0;
 std::ostream *tree_sizeOut = 0;
+Features *features=0;
 
 double sum_tree_size = 0;
 double sum_nodes = 0;
@@ -89,6 +92,7 @@ int main(int argc, char **argv)
   const char *FILES = 0;
   treeOut = &std::cout;
   boost::scoped_ptr<std::ofstream> treefs, treesizefs;
+  SeedMap seeds;
     
   char c;
   while ((c = getopt(argc, argv, "A:a:d:EF:H:L:l:Oo:ptT:w:W:vh")) != EOF)
@@ -108,7 +112,7 @@ int main(int argc, char **argv)
       break;
     case 'F':	FILES = optarg;
       break;
-    case 'H':	heuristics_type = optarg;
+    case 'H':	features = seeds.find(optarg);
       break;
     case 'L':	logThreshold = atoi(optarg);
       assert(logThreshold);
@@ -145,7 +149,7 @@ int main(int argc, char **argv)
   if (error_flag || ((argc < 1) && (! FILES)))
     usage(program_name);
 
-  if (! heuristics_type.empty())
+  if (features)
     assert(proof_weights_filename || disproof_weights_filename);
 
   std::cerr << "limit " << limit << "\n";
@@ -212,7 +216,7 @@ void readEvalAndSearch(const char *filename)
 {
   if (proof_weights_filename && disproof_weights_filename)
   {
-    Eval::init(proof_weights_filename, disproof_weights_filename);
+    Eval::init(proof_weights_filename, disproof_weights_filename, 0, 0);
     // 評価関数の読み込みは1回で充分
     proof_weights_filename = 0;
     disproof_weights_filename = 0;
@@ -224,19 +228,12 @@ void searchFile(const char *filename)
 {
   if (verbose)
     std::cerr << "\nsolving " << filename << "\n";
-  if (! heuristics_type.empty())
+  if (features)
   {
-    if (heuristics_type[0] == 'n')
-    {
-      if (use_piece_cost)
-	readEvalAndSearch<NearKing24Estimator2, PieceCost>(filename);
-      else
-	readEvalAndSearch<NearKing24Estimator2, NullCost>(filename);
-    }
+    if (use_piece_cost)
+      readEvalAndSearch<SlowEval, PieceCost>(filename);
     else
-    {
-      assert("unknown heuristics type" == 0);
-    }
+      readEvalAndSearch<SlowEval, NullCost>(filename);
   }
   else
   {
