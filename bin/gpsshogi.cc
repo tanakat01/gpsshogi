@@ -9,6 +9,7 @@
 #include "osl/record/opening/openingBook.h"
 #include "osl/eval/compositEval.h"
 
+#include <boost/shared_ptr.hpp>
 #include <memory>
 #include <iostream>
 #include <fstream>
@@ -45,6 +46,16 @@ WeightedBook& makeWeightedBook()
   return book;
 }
 
+boost::shared_ptr<std::ofstream> makeOutput(const char *basename, int id)
+{
+  const std::string base = basename;
+  std::string number = "00";
+  sprintf(&number[0], "%02d", id % 100);
+  const std::string filename = base+number+".csa";
+  boost::shared_ptr<std::ofstream> result(new std::ofstream(filename.c_str()));
+  return result;
+}
+
 void play(int argc,char **argv) 
 {
   const char *program_name = argv[0];
@@ -65,7 +76,7 @@ void play(int argc,char **argv)
   int node_limit = 1600000;
   int table_size = 10000000;	// for 6GB
   int table_record_limit = -5;
-  const char *output_filename = "/tmp/gpsshogi.csa";
+  const char *output_filename = "/tmp/gpsshogi";
   const char *black_name = "sente";
   const char *white_name = "gote";
   int time_left = 1500;
@@ -155,25 +166,22 @@ void play(int argc,char **argv)
   BookPlayer black(black_book.release(), black_mtdf.release());
   BookPlayer white(white_book.release(), white_mtdf.release());
 
-  std::ofstream output(output_filename);
-  if (! output)
-  {
-    std::cerr << "cannot write " << output_filename << "\n";
-    return;
-  }
-  CsaLogger logger(output);
+  int record_id = 0;
+  boost::shared_ptr<std::ofstream> 
+    output = makeOutput(output_filename,record_id);
+  std::auto_ptr<CsaLogger> logger(new CsaLogger(*output));
 
   boost::scoped_ptr<CuiClient> client;
   if (csa_mode)
   {
-    client.reset(new CsaClient(&black, &white, logger, 
+    client.reset(new CsaClient(&black, &white, logger.release(), 
 			       std::cin, std::cout));
   }
   else
   {
     std::cout << "gpsshogi (compatible with GNU Shogi)\n" << std::flush;
     // signal(SIGTERM, SIG_IGN);
-    client.reset(new GnuShogiClient(&black, &white, logger, 
+    client.reset(new GnuShogiClient(&black, &white, logger.release(), 
 				    std::cin, std::cout));
   }
   if (initial_csa_file)
@@ -194,11 +202,18 @@ void play(int argc,char **argv)
   eval::PiecePairRawTable::Table.loadFromBinaryOnce(pair_table_filename);
   
   /** Ready */
-  while (1)
+  while (std::cin)
   {
     client->run(black_name, white_name);
     if (csa_mode)
       break;
+    
+    // log 取り替え
+    ++record_id;
+    boost::shared_ptr<std::ofstream> 
+      new_output = makeOutput(output_filename,record_id);
+    client->resetLogger(new CsaLogger(*new_output)); // 古いloggerを利用不可にしてから
+    output = new_output;	// destructor を呼ぶ
   }
 }
 
