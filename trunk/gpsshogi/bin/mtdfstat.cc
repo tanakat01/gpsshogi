@@ -1,5 +1,6 @@
 #include "osl/captureEscapeMoveGen.h"
 #include "osl/mtdf.h"
+#include "osl/mtdf.tcc"
 #include "osl/fullWidth.h"
 #include "osl/standardMoveGenerator.h"
 #include "osl/csa.h"
