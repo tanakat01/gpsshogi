@@ -566,4 +566,13 @@ void ProblemAnalyzer::skip()
 {
   if (index < (int) files.size())
     index++;
+  emit statusChanged();
+}
+
+QString ProblemAnalyzer::getFilename()
+{
+  if (index >= 0 && index < (int)files.size())
+    return files[index];
+  else
+    return QString();
 }

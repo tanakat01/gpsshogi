@@ -216,9 +216,10 @@ void KifuViewer::resetState()
   manualIndex = -1;
 }
 
-void KifuViewer::open(const std::string& filename)
+void KifuViewer::open(const std::string& name)
 {
   resetState();
+  filename = QString(name);
   osl::record::csa::CsaFile csaFile(filename);
 
   initialState = csaFile.getInitialState();
@@ -235,26 +236,27 @@ void KifuViewer::open(const std::string& filename)
 }
 
 
-void KifuViewer::open(const std::string& filename, int kisenIndex)
+void KifuViewer::open(const std::string& name, int kisenIndex)
 {
   resetState();
+  filename = QString(name);
   osl::stl::vector<osl::Move> allMove;
   osl::stl::vector<int> t;
 
-  if (filename.substr(filename.length() - 4) == ".kpf")
+  if (name.substr(name.length() - 4) == ".kpf")
   {
-    osl::record::KisenPlusFile kisenPlusFile(filename);
+    osl::record::KisenPlusFile kisenPlusFile(name);
     kisenPlusFile.getMoves(kisenIndex, allMove, t);
     initialState = kisenPlusFile.getInitialState();
   }
   else
   {
-    osl::record::KisenFile kisenFile(filename);
+    osl::record::KisenFile kisenFile(name);
     allMove = kisenFile.getMoves(kisenIndex);
     t = osl::stl::vector<int>(allMove.size(), 1);
     initialState = kisenFile.getInitialState();
   }
-  osl::record::KisenIpxFile ipx(filename.substr(0, filename.length() - 3) + "ipx");
+  osl::record::KisenIpxFile ipx(name.substr(0, name.length() - 3) + "ipx");
   QTextCodec *codec = QTextCodec::codecForName("Shift-JIS");
   std::string black = ipx.getPlayer(kisenIndex, osl::BLACK);
   std::string white = ipx.getPlayer(kisenIndex, osl::WHITE);
@@ -274,6 +276,7 @@ void KifuViewer::open(const osl::state::SimpleState& state,
 {
   resetState();
   initialState = state;
+  filename = "";
   board->setState(initialState);
   osl::stl::vector<int> t(board_moves.size(), 1);
   list->setState(initialState, board_moves, t);
