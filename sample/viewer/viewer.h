@@ -26,7 +26,8 @@ public:
   int evalState();
   int moveCount() const;
   osl::Player turn() const;
-  void open(std::string& fileName);
+  void open(std::string& fileName); // csa
+  void open(std::string& fileName, int index); // kisen
 signals:
   void statusChanged();
 public slots:

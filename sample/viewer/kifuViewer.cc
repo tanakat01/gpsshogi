@@ -4,6 +4,7 @@
 #include "gpsshogi/gui/board.h"
 
 #include "osl/record/csaRecord.h"
+#include "osl/record/kisen.h"
 #include "osl/apply_move/applyMove.h"
 
 #include <qlayout.h>
@@ -30,6 +31,9 @@ KifuViewer::KifuViewer(QWidget *parent, const char *name)
 
 void KifuViewer::forward()
 {
+  if (index >= (int) list->numMoves())
+    return;
+
   osl::Move move = list->getMove(++index);
 
   if (!move.isPass())
@@ -40,6 +44,8 @@ void KifuViewer::forward()
 
 void KifuViewer::backward()
 {
+  if (index < 0)
+    return;
   updateStateToIndex(--index);
 }
 
@@ -76,6 +82,18 @@ void KifuViewer::open(const std::string& filename)
 
   initialState = csaFile.getInitialState();
   osl::vector<osl::Move> moves = csaFile.getRecord().getMoves();
+  board->setState(initialState);
+  list->setState(initialState, moves);
+  index = -1;
+}
+
+
+void KifuViewer::open(const std::string& filename, int index)
+{
+  osl::record::KisenFile kisenFile(filename);
+
+  initialState = kisenFile.getInitialState();
+  osl::vector<osl::Move> moves = kisenFile.getMoves(index);
   board->setState(initialState);
   list->setState(initialState, moves);
   index = -1;
