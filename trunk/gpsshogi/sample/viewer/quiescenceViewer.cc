@@ -89,13 +89,8 @@ QuiescenceViewer::QuiescenceViewer(QWidget *parent, const char *name)
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(board);
   mainLayout->addLayout(eastLayout);
-  moveTree->setRootIsDecorated(true);
 
-  connect(moveTree, SIGNAL(clicked(QListViewItem *, const QPoint&, int)),
-	  this, SLOT(updateBoardSlot(QListViewItem *)));
-  connect(moveTree, SIGNAL(returnPressed(QListViewItem *)),
-	  this, SLOT(updateBoardSlot(QListViewItem *)));
-  board->setManualMovement(false);
+  init();
 }
 
 bool QuiescenceViewer::analyze(const osl::state::SimpleState& s,

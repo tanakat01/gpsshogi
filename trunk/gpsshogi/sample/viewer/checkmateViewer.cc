@@ -163,16 +163,12 @@ CheckmateViewer::CheckmateViewer(QWidget *parent, const char *name)
   : BoardAndListTabChild(parent, name)
 {
   moveTree = new CheckMoveViewer(this);
-  board->setManualMovement(false);
 
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(board);
   mainLayout->addWidget(moveTree);
 
-  connect(moveTree, SIGNAL(clicked(QListViewItem *, const QPoint&, int)),
-	  this, SLOT(updateBoardSlot(QListViewItem *)));
-  connect(moveTree, SIGNAL(returnPressed(QListViewItem *)),
-	  this, SLOT(updateBoardSlot(QListViewItem *)));
+  init();
 }
 
 bool CheckmateViewer::analyze(const osl::state::SimpleState &state,

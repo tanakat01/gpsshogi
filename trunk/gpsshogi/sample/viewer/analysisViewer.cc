@@ -114,7 +114,6 @@ public:
   static const int NO_CHECKMATE = 2;
 };
 
-#include <iostream>
 void SearchMoveTreeItem::setOpen(bool open)
 {
   if (open && ! childCount() && record)
@@ -213,11 +212,6 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
     searchTime(SearchDialogImpl::DEFAULT_TIME)
 {
   moveTree = new MoveTree(this);
-  connect(moveTree, SIGNAL(clicked(QListViewItem *, const QPoint&, int)),
-	  this, SLOT(updateBoardSlot(QListViewItem *)));
-  connect(moveTree, SIGNAL(returnPressed(QListViewItem *)),
-	  this, SLOT(updateBoardSlot(QListViewItem *)));
-  board->setManualMovement(false);
 
   moveTree->addColumn("Move");
   moveTree->addColumn("Probability");
@@ -225,7 +219,6 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
   moveTree->addColumn("Upper Bound");
   moveTree->addColumn("Lower Limit");
   moveTree->addColumn("Upper Limit");
-  moveTree->setRootIsDecorated(true);
 
   moveList = new QListView(this);
   moveList->addColumn("Move");
@@ -238,6 +231,8 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(board);
   mainLayout->addLayout(moveLayout);
+
+  init();
 }
 
 QSize AnalysisViewer::sizeHint() const

@@ -11,6 +11,16 @@ BoardAndListTabChild::BoardAndListTabChild(QWidget *parent, const char *name)
 {
 }
 
+void BoardAndListTabChild::init()
+{
+  board->setManualMovement(false);
+  moveTree->setRootIsDecorated(true);
+  connect(moveTree, SIGNAL(clicked(QListViewItem *, const QPoint&, int)),
+	  this, SLOT(updateBoardSlot(QListViewItem *)));
+  connect(moveTree, SIGNAL(returnPressed(QListViewItem *)),
+	  this, SLOT(updateBoardSlot(QListViewItem *)));
+}
+
 void BoardAndListTabChild::updateBoardSlot(QListViewItem *item)
 {
   if (item)

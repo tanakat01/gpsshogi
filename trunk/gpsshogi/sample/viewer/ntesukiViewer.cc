@@ -163,16 +163,12 @@ NtesukiViewer::NtesukiViewer(QWidget *parent, const char *name)
   : BoardAndListTabChild(parent, name)
 {
   moveTree = new NtesukiMoveViewer(this);
-  board->setManualMovement(false);
 
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(board);
   mainLayout->addWidget(moveTree);
 
-  connect(moveTree, SIGNAL(clicked(QListViewItem*)),
-	  this, SLOT(updateBoardSlot(QListViewItem*)));
-  connect(moveTree, SIGNAL(returnPressed(QListViewItem*)),
-	  this, SLOT(updateBoardSlot(QListViewItem*)));
+  init();
 }
 
 bool NtesukiViewer::analyze(const osl::state::SimpleState &state)
