@@ -29,7 +29,7 @@ class AnalysisViewer : public TabChild
 public:
   AnalysisViewer(QWidget *parent = 0, const char *name = 0);
   virtual QSize sizeHint() const;
-  void analyze(const osl::state::SimpleState& s);
+  bool analyze(const osl::state::SimpleState& s);
   // FIXME dummies
   void forward() {}
   void backward() {}
