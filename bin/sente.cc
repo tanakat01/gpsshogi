@@ -41,6 +41,7 @@
 
 using namespace osl;
 using namespace osl::record;
+using namespace osl::record::opening;
 
 /**
    Global Params
@@ -202,7 +203,7 @@ playWithDatabase (OpeningBookTracer& tracer,
     {
       const Move nextMove = tracer.selectMove((issente ? BLACK : WHITE),
 					      true, random_opening);
-      if (nextMove == MOVE_INVALID)
+      if (nextMove == Move::PASS())
 	break;
       doMyMove(nextMove, output, state, csaTime);
       tracer.update(nextMove);
@@ -294,15 +295,15 @@ play(int argc,char **argv)
   output << bsState;
   
   showConfig(std::cerr);
-  OpeningBook book(OSL_DATADIR "joseki.dat");
+  WinCountBook book(OSL_DATADIR "joseki.dat");
   OpeningBookTracer tracer(book);
 
 #ifdef USE_COMPOSIT_EVAL
-  piecePairEvalTable.loadFromBinaryFile(pairTableFilename);
+  Piece_Pair_Eval_Table.loadFromBinaryFile(pairTableFilename);
 #endif
   
   /* 途中で中断して，再開した時には不利になるが，後で全面的に書き直し予定なので気にしない */
-  Move opMove = MOVE_INVALID;
+  Move opMove = Move::PASS();
   /** Ready */
 
   /** If gote (and sente turn), wait for opponent move */
@@ -341,7 +342,7 @@ play(int argc,char **argv)
 	      /** 王手つきの千日手 */
 	      SimpleHashRecord *record = table.allocate(myLastMoveStateHash,limit);
 	      record->setUpperBound(turn, search::SearchTable::CheckmateSpecialDepth,
-				    MoveLogProb(MOVE_INVALID, 100),
+				    MoveLogProb(Move::PASS(), 100),
 				    mtdf_t::winValue(alt(turn)));
 	    }
 	}
@@ -354,7 +355,7 @@ play(int argc,char **argv)
       Move bestMove =
 	mtdfSearcher.computeBestMoveIteratively(limit,opMove,200,600,searchNodeLimit,
 						RealTime(curTimeLimit));
-      if ((bestMove == MOVE_INVALID)
+      if ((bestMove == Move::PASS())
 	  || (! state.isValidMove(bestMove, true)))
 	{
 	  std::cout << "%TORYO" << std::endl << std::flush;

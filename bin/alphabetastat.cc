@@ -149,7 +149,7 @@ int main(int argc, char **argv)
 
   if (usePiecePair)
   {
-    if (! piecePairEvalTable.loadFromBinaryFile(pairTableFileName))
+    if (! Piece_Pair_Eval_Table.loadFromBinaryFile(pairTableFileName))
     {
       std::cerr << pairTableFileName << " read error\n";
       return 1;
@@ -257,7 +257,7 @@ void processFile(const char *filename)
       analyzer.examineTopLevel(eState, numPrintBestMoves);
     }
     
-    if (bestMove != MOVE_INVALID)
+    if (bestMove != Move::PASS())
     {
       ApplyMoveOfTurn::doMove(eState, bestMove);
       history.push(bestMove);
