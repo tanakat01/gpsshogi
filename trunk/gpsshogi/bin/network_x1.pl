@@ -6,6 +6,8 @@
 #GAMENAME "testgps"
 #ISSENTE, ISGOTE
 #LOOP
+#SHOGIUSER
+#SHOGIPASS
 
 use strict;
 use IPC::Open2;
@@ -22,6 +24,10 @@ my $host = "wdoor.c.u-tokyo.ac.jp";
 my $port = '4081';
 my $user = $test ? 'teamgps' : 'testgps';
 my $pass = $test ? 'os4QRTvls' : 'hogetaro';
+$user = $ENV{SHOGIUSER}
+    if ($ENV{SHOGIUSER});
+$pass = $ENV{SHOGIPASS}
+    if ($ENV{SHOGIPASS});
 my $logfile_basename = "logs/network_";
 my $csafile_basename = "csa/network_";
 my $timeleft = 1500;
@@ -71,7 +77,7 @@ sub remote_connect ($$)
     die "No port" unless $port;
     my $iaddr   = inet_aton($remote)               || die "no host: $remote";
     my $paddr   = sockaddr_in($port, $iaddr);
-    
+
     my $proto   = getprotobyname('tcp');
     my $sock;
 
@@ -108,7 +114,9 @@ sub remote_connect ($$)
 
 sub start_game ($)
 {
-    print STDERR "SYSTEM:start_game\n";
+    my ($sec,$min,$hour,$mday,$mon,$year) = localtime(time);
+    $year += 1900;
+    print STDERR "SYSTEM:start_game $year-$mon-$mday $hour:$min\n";
 
     my $sock = shift;
     my $gamename = ($ENV{'GAMENAME'} 
@@ -240,15 +248,15 @@ do
 {
     start_game ($sock);
     my $sente = csa_get_sente ($sock);
-    
+
     if ($sente == -1)
     {
 	remote_disconnect ($sock);
 	die "ERR: error in reading csa initial strings";
     }
-    
+
     prog_start ($sente);
-    
+
     if ($sente == 0)
     {
 	my $line;
@@ -262,7 +270,7 @@ do
 	$line =~ s/,T(\d+)$//;
 	prog_send ($line);
     }
-    
+
     while (1)
     {
 	# my turn
@@ -273,9 +281,9 @@ do
 	    $line = remote_read ($sock);
 	}
 	while ($line =~ /^\#\#/);
-	
+
 	last if (csa_handle_message ($line, $sock));
-	
+
 	# op turn
 	do
 	{
@@ -286,8 +294,10 @@ do
 	$line =~ s/,T(\d+)$//;
 	prog_send ($line);
     }
-    
+
     print "end game\n";
+    sleep 10			# cpu cool down
+	if ($ENV{'LOOP'});
 }
 while ($ENV{'LOOP'});
 
