@@ -17,6 +17,7 @@
 #include <qfiledialog.h>
 #include <qdir.h>
 #include <qlistview.h>
+#include <qtextbrowser.h>
 
 #include <qdom.h>
 #include <qfile.h>
@@ -358,10 +359,14 @@ public:
   void parse(QDomNode &node);
   bool verifyAndAddItems(QListView *view,
 			 const osl::search::SimpleHashRecord *record);
+  QString getComment() const {
+    return comment;
+  }
 
 private:
   osl::state::SimpleState state;
   boost::scoped_ptr<BaseMove> move;
+  QString comment;
 };
 
 void Problem::parse(QDomNode &n)
@@ -384,6 +389,10 @@ void Problem::parse(QDomNode &n)
 	  {
 	    QDomNode moveNode = child.firstChild();
 	    move.reset(BaseMove::parseMove(moveNode, state));
+	  }
+	  if (element.tagName() == "comment")
+	  {
+	    comment = element.text().stripWhiteSpace();
 	  }
 	}
       }
@@ -446,16 +455,20 @@ ProblemAnalyzer::ProblemAnalyzer(QWidget *parent, const char *name)
   skipButton->setText("Skip");
   showButton = new QPushButton(this);
   showButton->setText("Show Problem");
+  commentView = new QTextBrowser(this);
 
   QVBoxLayout *leftLayout = new QVBoxLayout;
   leftLayout->addWidget(moveTree);
   leftLayout->addWidget(button);
   leftLayout->addWidget(skipButton);
   leftLayout->addWidget(showButton);
+  QVBoxLayout *centerLayout = new QVBoxLayout;
+  centerLayout->addWidget(board);
+  centerLayout->addWidget(analysisViewer, 1);
+  centerLayout->addWidget(commentView);
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addLayout(leftLayout);
-  mainLayout->addWidget(board);
-  mainLayout->addWidget(analysisViewer, 1);
+  mainLayout->addLayout(centerLayout, 1);
   board->hide();
 
   connect(button, SIGNAL(clicked()),
@@ -542,6 +555,7 @@ bool ProblemAnalyzer::analyzeOne()
     analysisViewer->show();
     if (index == (int)files.size())
       button->setDisabled(true);
+    commentView->setText(p.getComment());
     moveTree->clear();
     return p.verifyAndAddItems(moveTree, analysisViewer->getRecord());
   }
@@ -603,5 +617,6 @@ void ProblemAnalyzer::showProblem()
   board->setState(p.getState());
   board->show();
   analysisViewer->hide();
+  commentView->setText(p.getComment());
   emit statusChanged();
 }
