@@ -1,5 +1,5 @@
 #
-all: mtdfstat
+all: mtdfstat checkstat
 
 CXX      ?= g++
 OSL_HOME=../..
