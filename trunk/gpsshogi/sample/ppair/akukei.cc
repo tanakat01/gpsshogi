@@ -4,6 +4,7 @@
 #include "osl/piecePairEval.h"
 #include "osl/bitSimpleState.h"
 #include "osl/record/csaString.h"
+#include "osl/kanjiPrint.h"
 #include <iostream>
 #include <cstdlib>
 #include <cstdio>
@@ -12,7 +13,7 @@
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " -w weight-filename \n"
+  cerr << "Usage: " << prog << " [-v] -w weight-filename \n"
        << endl;
   exit(1);
 }
@@ -20,8 +21,28 @@ void usage(const char *prog)
 using namespace osl;
 #define POS(x,y) newPosition(x,y)
 
+void showPiece(Piece piece)
+{
+  const Player player = getOwner(piece);
+  const Ptype ptype = getPtype(piece);
+  const Position pos = getPosition(piece);
+  std::cout << ((player == BLACK) ? "ве" : "вд")
+	    << getX(pos) << getY(pos)
+	    << KanjiPrint::kanji(newPtypeO(BLACK, ptype));
+}
+
+bool verbose = false;
+void showRelation(Piece pi,Piece pj,int val)
+{
+  showPiece(pi);
+  std::cout << " ";
+  showPiece(pj);
+  std::cout << " " << val << "\n";
+}
+
 template <class PositionSelect>
-int restrictedValue(const BitSimpleState& state, PositionSelect selector)
+int restrictedValue(const BitSimpleState& state, PositionSelect selector,
+		    bool show=false)
 {
   int val = 0;
   for (int i=0;i<PIECE_SIZE;i++)
@@ -36,7 +57,10 @@ int restrictedValue(const BitSimpleState& state, PositionSelect selector)
       const Position posj = getPosition(pj);
       if (! selector(posj))
 	continue;
-      val += piecePairEvalTable.valueOf(pi,pj);
+      const int rval = piecePairEvalTable.valueOf(pi,pj);
+      if (show)
+	showRelation(pi,pj,rval);
+      val += rval;
     }
   }
   return val;
@@ -74,7 +98,7 @@ int diffWithMove(BitSimpleState& state, Move m, PositionSelect selector)
   if (! m)			// MOVE_INVALID
     return prevVal;
   DoUndoMoveLock lock(state, m);
-  const int newVal  = restrictedValue(state, selector);
+  const int newVal  = restrictedValue(state, selector, verbose);
   return newVal - prevVal;
 }
 
@@ -118,6 +142,9 @@ void testfig1()
 
   const Move m36fu = newMove(POS(3,7),POS(3,6),PAWN,PTYPE_EMPTY,false,BLACK);
   showMove(state, m36fu, range);
+
+  const Move m46fu = newMove(POS(4,7),POS(4,6),PAWN,PTYPE_EMPTY,false,BLACK);
+  showMove(state, m46fu, range);
 }
 
 void testfig2()
@@ -128,23 +155,26 @@ void testfig2()
 			 "P3 *  *  *  *  *  *  *  *  * \n"
 			 "P4 *  *  *  *  *  *  *  *  * \n"
 			 "P5 *  *  *  *  *  *  *  *  * \n"
-			 "P6 *  * -FU *  *  *  *  *  * \n"
+			 "P6 *  * +FU *  *  *  *  *  * \n"
 			 "P7+FU+FU-UM+FU+FU *  *  *  * \n"
 			 "P8 * +GI+KI *  *  *  *  *  * \n"
 			 "P9+KY+KE * +OU *  *  *  *  * \n"
 			 "P+00AL\n"
 			 "+\n").getInitialState());  
   RangeSelector range(5,6,9,9,false);
-  std::cout << "\ntestfig2 " << diffWithMove(state, MOVE_INVALID, range) << "\n";
+  if (! verbose)
+    std::cout << "\ntestfig2 " << diffWithMove(state, MOVE_INVALID, range) << "\n";
 
   const Move m77gi = newMove(POS(8,8),POS(7,7),SILVER,PBISHOP,false,BLACK);
   showMove(state, m77gi, range);
-  
-  const Move m77ki = newMove(POS(7,8),POS(7,7),GOLD,PBISHOP,false,BLACK);
-  showMove(state, m77ki, range);
+  if (! verbose)
+  {
+    const Move m77ki = newMove(POS(7,8),POS(7,7),GOLD,PBISHOP,false,BLACK);
+    showMove(state, m77ki, range);
 
-  const Move m77ke = newMove(POS(8,9),POS(7,7),KNIGHT,PBISHOP,false,BLACK);
-  showMove(state, m77ke, range);
+    const Move m77ke = newMove(POS(8,9),POS(7,7),KNIGHT,PBISHOP,false,BLACK);
+    showMove(state, m77ke, range);
+  }
 }
 
 void testfig3common(const char *title, const RangeSelector& range)
@@ -256,6 +286,8 @@ int main(int argc, char **argv)
     {
     case 'w':   input_filename = optarg;
       break;
+    case 'v':   verbose = true;
+      break;
     default:	error_flag = true;
     }
   }
@@ -268,12 +300,16 @@ int main(int argc, char **argv)
   assert(success);
   if (! success)
     abort();
-  testfig1();
+  if (! verbose)
+    testfig1();
   testfig2();
-  testfig3();
-  testfig3all();
-  testfig4();
-  // test1();
+  if (! verbose)
+  {
+    testfig3();
+    testfig3all();
+    testfig4();
+    test1();
+  }
   return 0;
 }
 /* ------------------------------------------------------------------------- */
