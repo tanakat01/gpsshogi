@@ -1,0 +1,31 @@
+#ifndef _BOARD_AND_LIST_TABCHILD_H
+#define _BOARD_AND_LIST_TABCHILD_H
+#include "boardTabChild.h"
+
+class MoveTree;
+class QListViewItem;
+
+class BoardAndListTabChild : public BoardTabChild
+{
+Q_OBJECT
+public:
+  BoardAndListTabChild(QWidget *parent = 0, const char *name = 0);
+  void forward();
+  void backward();
+  int moveCount() const {
+    return numMoves;
+  }
+private slots:
+  void updateBoardSlot(QListViewItem *item);
+protected:
+  void updateBoard(QListViewItem *item);
+protected:
+  MoveTree *moveTree;
+  int numMoves;
+};
+
+#endif // _BOARD_AND_LIST_TABCHILD_H
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

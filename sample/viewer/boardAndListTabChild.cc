@@ -1,0 +1,72 @@
+#include "boardAndListTabChild.h"
+#include "moveTree.h"
+
+#include "osl/stl/vector.h"
+#include "osl/apply_move/applyMove.h"
+
+#include "gpsshogi/gui/board.h"
+
+BoardAndListTabChild::BoardAndListTabChild(QWidget *parent, const char *name)
+  : BoardTabChild(parent, name), numMoves(0)
+{
+}
+
+void BoardAndListTabChild::updateBoardSlot(QListViewItem *item)
+{
+  if (item)
+    updateBoard(item);
+}
+
+void BoardAndListTabChild::updateBoard(QListViewItem *li)
+{
+  MoveTreeItem *item = (MoveTreeItem *)li;
+  osl::stl::vector<osl::Move> moves;
+  for (; item; item = (MoveTreeItem *)item->parent())
+  {
+    moves.push_back(item->getMove());
+  }
+  osl::state::SimpleState newState(initialState);
+  for (int i = moves.size() - 1; i >= 0; i--)
+  {
+    osl::ApplyMoveOfTurn::doMove(newState, moves[i]);
+  }
+  numMoves = moves.size();
+  board->setState(newState); 
+}
+
+void BoardAndListTabChild::forward()
+{
+  MoveTreeItem *item = (MoveTreeItem *)moveTree->selectedItem();
+  if (item)
+  {
+    item->setOpen(true);
+  }
+  for (MoveTreeItem *child =
+	 (MoveTreeItem *)(item ? item->firstChild() : moveTree->firstChild());
+       child;
+       child = (MoveTreeItem *)child->nextSibling())
+  {
+    if (child->isBestMove())
+    {
+      updateBoard(child);
+      moveTree->setSelected(child, true);
+      break;
+    }
+  }
+}
+
+void BoardAndListTabChild::backward()
+{
+  MoveTreeItem *item = (MoveTreeItem *)moveTree->selectedItem();
+  if (item && item->parent())
+  {
+    updateBoard((MoveTreeItem *)item->parent());
+    moveTree->setSelected(item->parent(), true);
+  }
+  else
+  {
+    updateBoard(0);
+    if (item)
+      moveTree->setSelected(item, false);
+  }
+}
