@@ -25,7 +25,7 @@ using namespace osl::game_playing;
 
 void usage(const char *program_name)
 {
-  std::cerr << "usage: " << program_name << " -avcsO [-e eval(pair,progress)] [-o outputfile] [-l limit (search depth)] [-n node limit] [-t table entry size] [-T timeleft] [-f initial-csafile] [-k kisen-record]"
+  std::cerr << "usage: " << program_name << " -avcsO [-e eval(each,progress,piece)] [-o outputfile] [-l limit (search depth)] [-n node limit] [-t table entry size] [-T timeleft] [-f initial-csafile] [-k kisen-record]"
 	    << "-a use alpha beta instead of mtdf\n"
 	    << "-b black-name\n"
 	    << "-w white-name\n"
@@ -70,19 +70,15 @@ SearchPlayer *makePlayer(const char *eval_type, bool use_alpha_beta)
     std::cerr << "using alpha beta\n";
     if (std::string("progress") == eval_type)
       return new ProgressAlphaBetaPlayer();
-    if (std::string("each") == eval_type)
-      return new EachPlayerProgressAlphaBetaPlayer();
-    if (std::string("pair") != eval_type)
+    if (std::string("each") != eval_type)
       std::cerr << "unsupported eval type " << eval_type << "\n";
-    return new PairAlphaBetaPlayer();
+    return new EachPlayerProgressAlphaBetaPlayer();
   }
   if (std::string("progress") == eval_type)
     return new ProgressMtdfPlayer();
-  if (std::string("each") == eval_type)
-    return new EachPlayerProgressMtdfPlayer();
-  if (std::string("pair") != eval_type)
+  if (std::string("each") != eval_type)
     std::cerr << "unsupported eval type " << eval_type << "\n";
-  return new PairMtdfPlayer();
+  return new EachPlayerProgressMtdfPlayer();
 }
 
 void play(int argc,char **argv) 

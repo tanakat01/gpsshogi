@@ -54,11 +54,6 @@
                             <string>Piece Eval</string>
                         </property>
                     </item>
-                    <item>
-                        <property name="text">
-                            <string>Piece Pair Eval</string>
-                        </property>
-                    </item>
                     <property name="name">
                         <cstring>algorithmComboBox</cstring>
                     </property>

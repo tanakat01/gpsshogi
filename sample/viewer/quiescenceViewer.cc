@@ -14,6 +14,7 @@
 
 #include <qcombobox.h>
 #include <qlayout.h>
+#include <iostream>
 
 QuiescenceViewer::QuiescenceViewer(QWidget *parent, const char *name)
   : BoardAndListTabChild(parent, name)
@@ -56,10 +57,6 @@ bool QuiescenceViewer::analyze(const osl::state::SimpleState& s,
   {
     analyze<osl::eval::PieceEval>(initialState, last_move);
   }
-  else if (dialog->algorithmComboBox->currentText() == "Piece Pair Eval")
-  {
-    analyze<osl::eval::PiecePairPieceEval>(initialState, last_move);
-  }
   else
     abort(); // shouldn't happen
   return true;
@@ -78,8 +75,8 @@ void QuiescenceViewer::analyze(const osl::state::SimpleState& s,
 
   Eval ev(state);
   assert(! last_move.isInvalid());
-  qs.search(state.getTurn(), ev, last_move);
-
+  qs.searchIteratively(state.getTurn(), ev, last_move);
+  std::cerr << "#quiescence " << qs.nodeCount() << "\n";
   const osl::hash::HashKey& key = state.getHash();
   ((QuiescenceTree *)moveTree)->showRecord(key, &*table);
 }
