@@ -1,8 +1,14 @@
+OSL_HOME = ../..
+-include $(OSL_HOME)/makefile.local
+-include makefile.local
 #
 all: mtdfstat checkstat
 
-CXX      ?= g++
-OSL_HOME=../..
+CPUTYPE  ?= athlon
+GXX	 ?= g++
+CXX      ?= $(GXX)
+CXX_HOME ?= /usr/local
+
 OSL_ADD_INCLUDE_DIR=$(OSL_HOME)/include
 OSL_INCLUDE_DIR=$(OSL_ADD_INCLUDE_DIR)/osl
 INCLUDES = -I$(OSL_ADD_INCLUDE_DIR)
@@ -36,8 +42,9 @@ ifdef DEBUG
 CXXOPTFLAGS =  -O -pipe 
 OTHERFLAGS = -pipe -Wall -g -DDEBUG 
 else
-CXXOPTFLAGS = -O3 -frename-registers -funroll-loops -march=athlon -finline-limit=4000
-OTHERFLAGS = -pipe -Wall -DNDEBUG
+# -O3 と -Winline の組み合わせは無用の警告がでるようだ (gcc 3.3)
+CXXOPTFLAGS = -O2 -frename-registers -funroll-loops -march=athlon -finline-limit=8000
+OTHERFLAGS = -pipe -Wall -Winline -DNDEBUG
 ifndef PROF
 CXXOPTFLAGS += -fomit-frame-pointer
 endif
@@ -50,8 +57,6 @@ CXXFLAGS =  $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(INCLUDES)
 OBJS = simpleMtdfstat.o mtdfstat.o pairstat.o printMove.o generatorstat.o \
 	checkstat.o
 SRCS = $(patsubst %.o,%.cc,$(OBJS))
-
-GXX?=g++
 
 CC = $(CXX)
 
