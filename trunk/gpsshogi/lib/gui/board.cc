@@ -252,7 +252,7 @@ Board::mouseReleaseEvent(QMouseEvent *e)
     osl::Position pos = getPosition(e->x(), e->y());
     if (! pos.isPieceStand() && state.getPieceAt(pos).ptype() != osl::KING)
     {
-      osl::Move mv = osl::Move::PASS();
+      osl::Move mv = osl::Move::INVALID();
       osl::Move m(selectedPiece.position(), pos,
 		  selectedPiece.ptype(),
 		  state.getPieceAt(pos).ptype(),
@@ -278,7 +278,7 @@ Board::mouseReleaseEvent(QMouseEvent *e)
 	if (state.isValidMove(promote_move, false))
 	{
 	  // non-promote move is invalid
-	  if (mv.isPass())
+	  if (! mv.isNormal())
 	    mv = promote_move;
 	  else
 	  {
@@ -290,7 +290,7 @@ Board::mouseReleaseEvent(QMouseEvent *e)
 	  }
 	}
       }
-      if (!mv.isPass())
+      if (mv.isNormal())
 	move(mv);
     }
     selectedPiece = osl::Piece::EMPTY();
