@@ -63,30 +63,30 @@ struct ValueMapping
 };
 struct NearKing24Estimator
 {
-  /** 攻撃側の move に対する proofNumber と disProofNumber を予想する */
+  /** 攻撃側の move に対する proof_number と disproof_number を予想する */
   static void attackH(Player attacker, SimpleState& state, Move move, 
-		      unsigned int& proofNumber, unsigned int& disProofNumber)
+		      unsigned int& proof_number, unsigned int& disproof_number)
   {
-    proofNumber = 1;
-    disProofNumber = 1;
-    // estimate(attacker, state, move, proofNumber, disProofNumber);
+    proof_number = 1;
+    disproof_number = 1;
+    // estimate(attacker, state, move, proof_number, disproof_number);
   }
       
-  /** 防御側の move に対する proofNumber と disProofNumber を予想する */
+  /** 防御側の move に対する proof_number と disproof_number を予想する */
   static void defenseH(Player attacker, SimpleState& state, Move move, 
-		       unsigned int& proofNumber, unsigned int& disProofNumber)
+		       unsigned int& proof_number, unsigned int& disproof_number)
   {
-    estimate(attacker, state, move, proofNumber, disProofNumber);
+    estimate(attacker, state, move, proof_number, disproof_number);
   }
   static CArray<double,NearKing24::MAX_INDEX> weights;
   static void estimate(Player attacker, SimpleState& state, Move move, 
-		       unsigned int& proofNumber, unsigned int& disProofNumber)
+		       unsigned int& proof_number, unsigned int& disproof_number)
   {
     DoUndoMoveLock lock(state, move);
     NearKing24 castle(state, alt(attacker));
     NearKing24::instance_t a = castle.make_instance();
     const double value = NearKing24::dot_product(a, &weights[0]);
-    mapping.mapTo(value, proofNumber, disProofNumber);
+    mapping.mapTo(value, proof_number, disproof_number);
   }
 
   static void init(const char *weights_filename, const char *mapping_filename)
@@ -106,45 +106,57 @@ ValueMapping NearKing24Estimator::mapping;
 #endif
 struct NearKing24Estimator2
 {
-  /** 攻撃側の move に対する proofNumber と disProofNumber を予想する */
+  /** 攻撃側の move に対する proof_number と disproof_number を予想する */
   static void attackH(Player attacker, SimpleState& state, Move move, 
-		      unsigned int& proofNumber, unsigned int& disProofNumber)
+		      unsigned int& proof_number, unsigned int& disproof_number)
   {
-    proofNumber = 1;
-    disProofNumber = 1;
+    proof_number = 1;
+    disproof_number = 1;
 #if 0
-    estimate(attacker, state, move, proofNumber, disProofNumber);
+    estimate(attacker, state, move, proof_number, disproof_number);
 #endif
   }
       
-  /** 防御側の move に対する proofNumber と disProofNumber を予想する */
+  /** 防御側の move に対する proof_number と disproof_number を予想する */
   static void defenseH(Player attacker, SimpleState& state, Move move, 
-		       unsigned int& proofNumber, unsigned int& disProofNumber)
+		       unsigned int& proof_number, unsigned int& disproof_number)
   {
-    proofNumber = 1;
-    disProofNumber = 1;
+    proof_number = 1;
+    disproof_number = 1;
 #if 1
-    estimate(attacker, state, move, proofNumber, disProofNumber);
+    estimate(attacker, state, move, proof_number, disproof_number);
 #endif
   }
   enum { wlength = NearKing24::MAX_INDEX*NearKing24::MAX_INDEX };
   typedef CArray<double,wlength> weights_t;
   static weights_t proof_weights;
   static weights_t disproof_weights;
+  static int saturate(double v)
+  {
+    const int val = static_cast<int>(v);
+    return std::max(1, std::min(10, val));
+  }
   static void estimate(Player attacker, SimpleState& state, Move move, 
-		       unsigned int& proofNumber, unsigned int& disProofNumber)
+		       unsigned int& proof_number, unsigned int& disproof_number)
   {
     DoUndoMoveLock lock(state, move);
     NearKing24 castle(state, alt(attacker));
     const NearKing24::instance_t a = castle.make_instance();
     const NearKing24::instance2_t a2 = castle.make_instance2(a);
+
+    // direct mapping
+    proof_number = saturate(NearKing24::dot_product(a2, &proof_weights[0]));
+    disproof_number = saturate(NearKing24::dot_product(a2, &disproof_weights[0]));
+#if 0
+    // log mapping
     const double proof_log = NearKing24::dot_product(a2, &proof_weights[0]);
     const double proof_log_safe = proof_log*3-23;
-    proofNumber = (unsigned int)exp(std::min(10.0, std::max(0.0, proof_log_safe)));
+    proof_number = (unsigned int)exp(std::min(10.0, std::max(0.0, proof_log_safe)));
     const double disproof_log
       = NearKing24::dot_product(a2, &disproof_weights[0]);
     const double disproof_log_safe = disproof_log*2.3-16;
-    disProofNumber = (unsigned int)exp(std::min(10.0, std::max(0.0, disproof_log_safe)));
+    disproof_number = (unsigned int)exp(std::min(10.0, std::max(0.0, disproof_log_safe)));
+#endif
   }
 
   static void load(const char *filename, weights_t& w)
@@ -279,7 +291,7 @@ void process_position(KisenFile& kisen_file, int record_id, int move_id)
   typedef DualCheckMateSearcher<HashEffectState,DominanceTable,NullEstimator,NullCost> null_searcher_t;
   typedef DualCheckMateSearcher<HashEffectState,DominanceTable,NearKing24Estimator2,NullCost>
     searcher_t;
-  searcher_t null_searcher(20000000, false);
+  null_searcher_t null_searcher(20000000, false);
   searcher_t searcher(20000000, false);
 
   typedef searcher_t::table_t table_t;
@@ -290,14 +302,14 @@ void process_position(KisenFile& kisen_file, int record_id, int move_id)
   // 取り合えず詰めろだけ
   // changeTurn は済んでいるはず
   {
-    Move checkMateMove;
+    Move checkmate_move;
     const Player tsumero_turn = state.getTurn();
     const PathEncoding tsumero_path(tsumero_turn);
     bool tsumero;
     if (null_mode) 
-      tsumero = null_searcher.isWinningStateSlow(limit, state, tsumero_path, checkMateMove);
+      tsumero = null_searcher.isWinningStateSlow(limit, state, tsumero_path, checkmate_move);
     else
-      tsumero = searcher.isWinningStateSlow(limit, state, tsumero_path, checkMateMove);
+      tsumero = searcher.isWinningStateSlow(limit, state, tsumero_path, checkmate_move);
     const table_t& tsumero_table 
       = (null_mode 
 	 ? null_searcher.getTable(tsumero_turn)
