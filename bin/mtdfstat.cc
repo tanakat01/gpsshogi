@@ -41,6 +41,38 @@ void usage(const char *prog)
   exit(1);
 }
 
+struct HtmlPerformanceLog
+{
+  std::ofstream os;
+  HtmlPerformanceLog(const char *filename, const char *title)
+    : os(filename)
+  {
+    os << "<html><head><title>" << title << "</title></head>\n<body>\n";
+    os << "<table border=1>\n";
+    os << "<tr><td></td><td>search result</td><td>correct move</td><td>cycles</td></tr>\n";
+  }
+  ~HtmlPerformanceLog()
+  {
+    os << "</table>\n";
+    os << "</body>\n";
+  }
+  void record(const char *name, Move correctMove, Move result, 
+	      unsigned long long clocks)
+  {
+    os << "<tr><td>" << name << "</td><td>";
+    if (correctMove == result)
+      os << "OK";
+    else
+    {
+      csaShow(os, result);
+    }
+    os << "</td><td>";
+    csaShow(os, correctMove);
+    os << "</td>\n\t<td>" << clocks << "</td></tr>\n";
+  }
+};
+
+
 template <class MtdfType, class State>
 void search(const char *filename);
 
@@ -82,6 +114,7 @@ typedef MTDF<CompositEvalHashEffectState,StandardMoveGenerator,
 typedef MTDF<CompositEvalHashEffectState,StandardMoveGenerator,
 	     SimpleHashTable,MtdfCountRecorder,RealizationProbability> MtdfPairCaptureCheckCount;
 
+HtmlPerformanceLog logger("mtdfstat.html", "mtdfstat");
 int main(int argc, char **argv)
 {
   const char *program_name = argv[0];
@@ -208,6 +241,7 @@ void search(const char *filename)
 		    << eState << "\n";
   Move lastMove = (goForward ? moves[goForward-1] : MOVE_INVALID);
   Move bestMove;
+  unsigned long long cycles;
   do
   {
     SimpleHashTable table(tableSize,hashLimit);
@@ -215,7 +249,8 @@ void search(const char *filename)
     clock_start();
     bestMove = mtdfSearcher.computeBestMoveIteratively
       (searchLimit, lastMove,idStep,idInitialLimit, maximumNumberOfSearchNodes);
-    clock_stop("search finished",recorder.currentNodeCount()
+    cycles = clock_stop();
+    clock_message(cycles, "search finished",recorder.currentNodeCount()
 #if 0
       + mtdfSearcher.getCheckMateSearcher().black().getTotalNodeCount()
       + mtdfSearcher.getCheckMateSearcher().white().getTotalNodeCount()
@@ -255,6 +290,7 @@ void search(const char *filename)
   {
     std::cout << " correct move: " << moves[goForward] << "\n";
     std::cout << "search result: " << bestMove << "\n";
+    logger.record(filename, moves[goForward], bestMove, cycles);
     if (bestMove == moves[goForward])
       ++numCorrect;
     ++numTotal;
