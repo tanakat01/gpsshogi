@@ -106,14 +106,12 @@ void Viewer::toLastState()
 
 void Viewer::open(std::string &fileName)
 {
-  filename = QString(fileName);
   kifuViewer->open(fileName);
   showPage(kifuViewer);
 }
 
 void Viewer::open(std::string &fileName, int index)
 {
-  filename = QString(fileName);
   kifuViewer->open(fileName, index);
   showPage(kifuViewer);
 }
@@ -499,6 +497,8 @@ void Viewer::moveTo(int index)
 
 QString Viewer::getFilename()
 {
+  TabChild *child = (TabChild *)currentPage();
+  QString filename = child->getFilename();
   if (filename.isNull())
     return "";
 

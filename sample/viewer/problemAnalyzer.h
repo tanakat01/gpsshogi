@@ -22,6 +22,7 @@ public:
   osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves);
 
   bool analyze();
+  QString getFilename();
 signals:
   void statusChanged();
 private slots:

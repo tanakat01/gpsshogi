@@ -25,7 +25,9 @@ public:
     return index + 1;
   }
   osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves);
-  QString filename();
+  QString getFilename() {
+    return filename;
+  }
 
 public slots:
   void updateIndex(int i);
@@ -49,6 +51,7 @@ private:
   int index;
   osl::stl::vector<osl::Move> manualMoves;
   int manualIndex;
+  QString filename;
 };
 
 #endif // _KIFU_VIEWER_H

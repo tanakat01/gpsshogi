@@ -20,6 +20,9 @@ public:
   virtual const osl::state::SimpleState& getState() const = 0;
   virtual void toggleOrientation() = 0;
   virtual osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves) = 0;
+  virtual QString getFilename() {
+    return QString();
+  }
 
 };
 
