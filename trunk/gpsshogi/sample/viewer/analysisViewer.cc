@@ -265,7 +265,6 @@ bool AnalysisViewer::analyze(const osl::game_playing::GameState& gameState)
     abort(); // shouldn't happen;
   }
 
-  // TODO: Provide a way to change algorithm from search dialog
   player->setDepthLimit(dialog->depthLimitBox->value(),
 			dialog->initialDepthLimitBox->value(),
 			dialog->deepningStepBox->value());
