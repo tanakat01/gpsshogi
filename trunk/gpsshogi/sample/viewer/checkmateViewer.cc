@@ -141,14 +141,16 @@ bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate,
       QString nodeCount;
       nodeCount.sprintf("%s %ld\n", "ノード数",
 			searcher->totalNodeCount());
+      limit *= 2;
+      if (table_size < limit)
+	table_size *= 2;
       int ret = QMessageBox::question(this, "Checkmate Search",
 				      nodeCount +
-				      QString("Unknown, Search again with size %1 ?").arg(table_size * 2),
+				      QString("Unknown, Search again with limit %1 size %2 ?").arg(limit).arg(table_size),
 				      QMessageBox::Yes,
 				      QMessageBox::No | QMessageBox::Default);
       if (ret == QMessageBox::Yes)
       {
-	table_size *= 2;
 	search_again = true;
       }
     }
