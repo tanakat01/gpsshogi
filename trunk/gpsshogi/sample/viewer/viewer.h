@@ -45,6 +45,7 @@ public slots:
   void exportCurrent();
 private:
   QString getFilenameToSave();
+  QString filename;
 
   AnalysisViewer *analysisViewer;
   CheckmateViewer *checkmateViewer;
