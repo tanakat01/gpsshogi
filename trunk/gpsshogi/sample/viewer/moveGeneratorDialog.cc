@@ -50,6 +50,8 @@ MoveGeneratorDialog::MoveGeneratorDialog(const osl::state::SimpleState &state,
   list->addColumn("Move");
   list->addColumn("Porbability");
   list->setSorting(list->columns() + 1);
+  list->setColumnAlignment(1, Qt::AlignRight);
+  list->setColumnAlignment(3, Qt::AlignRight);
 
   osl::container::MoveStack history;
   osl::state::NumEffectState newState(state);

@@ -64,6 +64,15 @@ QuiescenceTree::QuiescenceTree(QWidget *parent, const char *name)
   addColumn("Upper Limit");
   addColumn("Static Value Type");
   addColumn("Static Value");
+
+  for (int i = 1; i < columns(); i++)
+  {
+    // skip static value type
+    if (i == 5)
+      continue;
+
+    setColumnAlignment(i, Qt::AlignRight);
+  }
 }
 
 void QuiescenceTree::showRecord(const osl::hash::HashKey& key, 
