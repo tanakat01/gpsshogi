@@ -9,6 +9,7 @@
 #include "osl/search/simpleHashTable.h"
 #include "osl/category/standardMoveGenerator.h"
 #include "osl/eval/compositEval.h"
+#include "osl/state/numEffectState.h"
 
 #include <qlayout.h>
 #include <qfiledialog.h>
@@ -19,7 +20,7 @@ Viewer::Viewer(QWidget *parent, const char *name)
   : QWidget(parent, name),
     initialState(osl::state::SimpleState(osl::HIRATE)), index(-1)
 {
-  osl::eval::PiecePairRawTable::Table.loadFromBinaryOnce(OSL_DATADIR "sibling-attack.pair");
+  osl::eval::CompositEval::setUp(OSL_DATADIR "sibling-attack.pair");
   sstate = initialState;
   board = new gpsshogi::gui::Board(sstate, this);
   list = new MoveList(this);
@@ -42,7 +43,8 @@ Viewer::Viewer(QWidget *parent, const char *name)
 
 int Viewer::evalState()
 {
-  osl::eval::CompositEval eval(sstate);
+  osl::state::NumEffectState nState(sstate);
+  osl::eval::CompositEval eval(nState);
   return eval.value();
 }
 
