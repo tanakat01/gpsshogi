@@ -378,7 +378,7 @@ public:
 class PairMtdfPlayer : public SearchPlayer
 {
 public:
-  const Move searchWithSecondsForThisMove(const GameState&, int seconds);
+  const Move searchWithSecondsForThisMove(const GameState& gs, int seconds)
   {
     typedef MTDF<eval::PiecePairPieceEval,StandardMoveGenerator,
       SimpleHashTable,CountRecorder,RealizationProbability> mtdf_t;
