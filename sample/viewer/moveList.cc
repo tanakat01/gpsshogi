@@ -22,13 +22,15 @@ osl::Move MoveList::getMove(unsigned int n) const
 }
 
 void MoveList::setState(const osl::state::SimpleState& initialState,
-			const osl::vector<osl::Move>& m)
+			const osl::vector<osl::Move>& m,
+			const osl::vector<int>& t)
 {
   clear();
   state = initialState;
   moves = m;
   for (unsigned int i = 0; i < m.size(); i++)
   {
-    insertItem(new QListBoxText(gpsshogi::gui::Util::moveToString(m[i])));
+    insertItem(new QListBoxText(gpsshogi::gui::Util::moveToString(m[i])
+				+ ",          " + QString("%1").arg(t[i])));
   }
 }
