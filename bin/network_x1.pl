@@ -64,7 +64,7 @@ sub remote_read ($)
     my $line = <$sock>;
     print STDERR "RECV:$line";
     print LOGFILE "RECV:$line";
-    die "read failed! $!"
+    die "read from server failed! $!"
 	unless $line;
     return $line;
 }
@@ -176,6 +176,8 @@ sub prog_read ()
     print STDERR "FGPS:$line";
     print LOGFILE "FGPS:$line";
 
+    die "read from program failed! $!"
+	unless $line;
     return $line;
 }
 
