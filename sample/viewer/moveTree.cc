@@ -1,4 +1,5 @@
 #include "moveTree.h"
+#include "viewer.h"
 #include "osl/eval/pieceEval.h"
 
 #include <qpopupmenu.h>
@@ -20,6 +21,24 @@ void MoveTree::contextMenuEvent(QContextMenuEvent *event)
   connect(closeAllAction, SIGNAL(activated()),
 	  this, SLOT(closeAll()));
   closeAllAction->addTo(&contextMenu);
+
+  QWidget *widget;
+  for (widget = parentWidget(); widget; widget = widget->parentWidget())
+  {
+    if (widget->inherits("Viewer"))
+    {
+      break;
+    }
+  }
+  if (widget)
+  {
+    contextMenu.insertSeparator();
+    QAction *moveGenerateAction = new QAction("Show Generated &Moves", 0, this);
+    connect(moveGenerateAction, SIGNAL(activated()),
+	    (Viewer *) widget, SLOT(moveGenerateDialog()));
+    moveGenerateAction->addTo(&contextMenu);
+  }
+
   showContextMenu(&contextMenu);
   if (! selectedItem())
   {
