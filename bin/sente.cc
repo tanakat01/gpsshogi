@@ -265,10 +265,10 @@ void play(int argc,char **argv)
   for(;;){
     showState(state);
     {
-      //sennnichite
-      SimpleHashTable table(10000000,50);
+      SimpleHashTable table(10000000,1,true);
       const Player turn = state.getTurn();
       assert(turn == (issente ? BLACK : WHITE));
+      //sennnichite
       if(checkOccurence(state) == 3){
 	if(myLastMoveThreatKing){
 	  /** 王手つきの千日手 */
@@ -279,7 +279,7 @@ void play(int argc,char **argv)
       }
 
       /* USE_FULL_LOGでも問題ないかどうか要チェック */
-      CountRecorder recorder;
+      SearchRecorder recorder;
       mtdf_t mtdfSearcher(state,table,recorder);
       
       Move bestMove =

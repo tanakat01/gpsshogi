@@ -29,8 +29,7 @@ ifdef DEBUG
 CXXOPTFLAGS = -O
 OTHERFLAGS += -g -DDEBUG 
 else
-# -O3 と -Winline の組み合わせは無用の警告がでるようだ (gcc 3.3)
-CXXOPTFLAGS = -O2 -frename-registers -funroll-loops -finline-limit=18000
+CXXOPTFLAGS = $(RELEASE_CXX_OPTFLAGS)
 OTHERFLAGS += -Winline
 ifdef RELEASE
 OTHERFLAGS +=  -DNDEBUG

@@ -249,7 +249,7 @@ void processFileMain(const char *filename)
 
   do
   {
-    SimpleHashTable table(tableSize,hashLimit);
+    SimpleHashTable table(tableSize,hashLimit,true);
     MtdfType mtdfSearcher(eState,table,recorder);
     clock_start();
     bestMove = mtdfSearcher.computeBestMoveIteratively
