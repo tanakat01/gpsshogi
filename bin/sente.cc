@@ -16,13 +16,12 @@
 #include "osl/move_classifier/pawnDropCheckmate.h"
 #include "osl/move_classifier/moveAdaptor.h"
 #include "osl/record/kanjiPrint.h"
-#include "osl/state/evalHashEffectState.h"
+#include "osl/state/hashEffectState.h"
 #include "osl/game_playing/csaTime.h"
 #include "osl/effect_util/effectUtil.h"
 
-#ifdef USE_COMPOSIT_EVAL
-#  include "osl/state/compositEvalHashEffectState.h"
-#endif
+#include "osl/eval/pieceEval.h"
+#include "osl/eval/compositEval.h"
 
 #include "osl/stl/hash_map.h"
 
@@ -61,11 +60,11 @@ const char* tf_string[] = { "false", "true" };
 // カテゴリ
 #ifndef USE_COMPOSIT_EVAL
 # ifdef USE_FULL_LOG
-typedef MTDF<EvalHashEffectState,StandardMoveGenerator,
+typedef MTDF<PieceEval,StandardMoveGenerator,
 	     SimpleHashTable,MtdfRecorder,RealizationProbability> MtdfFullLog;
 typedef MtdfFullLog mtdf_t;
 # else
-typedef MTDF<EvalHashEffectState,StandardMoveGenerator,
+typedef MTDF<PieceEval,StandardMoveGenerator,
 	     SimpleHashTable,CountRecorder,RealizationProbability> mtdf_t;
 SimpleHashTable,CountRecorder,RealizationProbability> Count;
 typedef Count mtdf_t;
@@ -74,11 +73,11 @@ typedef Count mtdf_t;
 // カテゴリ + CompositEval
 const char *pairTableFilename = OSL_DATADIR "sibling-defense.pair";
 # ifdef USE_FULL_LOG
-typedef MTDF<CompositEvalHashEffectState,StandardMoveGenerator,
+typedef MTDF<eval::CompositEval,StandardMoveGenerator,
 	     SimpleHashTable,MtdfRecorder,RealizationProbability> MtdfPairFullLog;
 typedef MtdfPairFullLog mtdf_t;
 # else
-typedef MTDF<CompositEvalHashEffectState,StandardMoveGenerator,
+typedef MTDF<eval::CompositEval,StandardMoveGenerator,
 	     SimpleHashTable,CountRecorder,RealizationProbability> MtdfPairCount;
 typedef MtdfPairCount mtdf_t;
 # endif
@@ -100,11 +99,7 @@ struct NormalEndOfGame
 {
 };
 
-#ifdef USE_COMPOSIT_EVAL
-typedef CompositEvalHashEffectState state_t;
-#else
-typedef EvalHashEffectState state_t;
-#endif
+typedef HashEffectState state_t;
 typedef state_t::HashType HashType;
 
 void showState(state_t& state)
@@ -116,7 +111,7 @@ void showState(state_t& state)
     }
   else
     std::cerr << state << std::endl;
-  std::cerr << "evaluated value = " << state.getVal() << std::endl;
+  // std::cerr << "evaluated value = " << state.getVal() << std::endl;
 }
 
 typedef hash_map<HashKey,int> st_type;
