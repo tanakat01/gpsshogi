@@ -108,6 +108,10 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 	  SLOT(analyzeInNewTab()));
   analyzeInNewTabAction->addTo(analysisMenu);
 
+  QAction *analyzeProblemsAction = new QAction("Analy&ze Problems", 0, this);
+  connect(analyzeProblemsAction, SIGNAL(activated()), viewer, SLOT(analyzeProblems()));
+  analyzeProblemsAction->addTo(analysisMenu);
+
   QAction *checkmateAction = new QAction("&Checkmate Search", 0, this);
   connect(checkmateAction, SIGNAL(activated()), viewer, SLOT(checkmateSearch()));
   checkmateAction->addTo(analysisMenu);

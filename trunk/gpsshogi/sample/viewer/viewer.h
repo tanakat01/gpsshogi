@@ -45,6 +45,7 @@ public slots:
   void toLastState();
   void analyze();
   void analyzeInNewTab();
+  void analyzeProblems();
   void checkmateSearch();
   void altCheckmateSearch();
   void checkmateSimulation();
