@@ -1,0 +1,29 @@
+#ifndef _OPENING_BOOK_OPENINGEDITOR_H
+#define _OPENING_BOOK_OPENINGEDITOR_H
+#include <qwidget.h>
+#include "../editor.h"
+
+class MoveListView;
+class MoveHist;
+class Board;
+
+class OpeningEditor : public QWidget
+{
+Q_OBJECT
+public:
+  explicit OpeningEditor(QWidget *parent = 0, const char *name = 0);
+  ~OpeningEditor();
+private slots:
+  void update(osl::Move m);
+  void setState(osl::SimpleState sstate);
+
+private:
+  Editor *editor;
+  MoveListView *list;
+  MoveHist *hist;
+  Board *board;
+  osl::SimpleState sstate;
+  OpeningEditor(const OpeningEditor&);
+};
+
+#endif // _OPENING_BOOK_OPENINGEDITOR_H
