@@ -62,9 +62,9 @@ void pairDifferenceTest::testConsistent()
       CPPUNIT_ASSERT_EQUAL(eState.getEval().getRawVal(), nextValue);
       const size_t diffElements = added.size() + removed.size();
       if (getCapturePtype(move) == PTYPE_EMPTY)
-	CPPUNIT_ASSERT_EQUAL(80u, diffElements);
+	CPPUNIT_ASSERT_EQUAL(static_cast<size_t>(80u), diffElements);
       else
-	CPPUNIT_ASSERT_EQUAL(158u, diffElements);
+	CPPUNIT_ASSERT_EQUAL(static_cast<size_t>(158u), diffElements);
     }
   }
 }
