@@ -127,3 +127,8 @@ void Viewer::checkmateSearch()
   analysisViewer->setShown(false);
   checkmateViewer->analyze(sstate);
 }
+
+void Viewer::toggleOrientation()
+{
+  board->toggleOrientation();
+}

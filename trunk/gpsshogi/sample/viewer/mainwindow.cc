@@ -61,9 +61,17 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(checkmateAction, SIGNAL(activated()), viewer, SLOT(checkmateSearch()));
   checkmateAction->addTo(analysisMenu);
 
+  QPopupMenu *viewMenu = new QPopupMenu(this);
+
+  QAction *toggleOrderAction = new QAction("&Flip View", 0, this);
+  connect(toggleOrderAction, SIGNAL(activated()), viewer,
+	  SLOT(toggleOrientation()));
+  toggleOrderAction->addTo(viewMenu);
+
   menuBar()->insertItem("&File", fileMenu);
   menuBar()->insertItem("&Go", goMenu);
   menuBar()->insertItem("&Analysis", analysisMenu);
+  menuBar()->insertItem("&View", viewMenu);
 
   moveLabel = new QLabel(QString::fromUtf8(" 1234手 "), this);
   moveLabel->setAlignment(AlignHCenter);

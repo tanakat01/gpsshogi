@@ -36,6 +36,7 @@ public slots:
   void toInitialState();
   void analyze();
   void checkmateSearch();
+  void toggleOrientation();
 private slots:
   void updateIndex(int i);
 private:
