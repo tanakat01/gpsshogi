@@ -31,7 +31,7 @@ private:
   check_state analyze(const osl::state::SimpleState &state, int table_size,
 		      int node_limit, bool change_turn);
 
-  typedef osl::checkmate::DualCheckmateSearcher<osl::state::HashEffectState, osl::checkmate::DominanceTable, osl::checkmate::LibertyEstimator,osl::checkmate::PieceCost> searcher_t;
+  typedef osl::checkmate::DualCheckmateSearcher<osl::checkmate::DominanceTable> searcher_t;
   boost::scoped_ptr<searcher_t> searcher;
   MoveCountTip *tip;
 };
