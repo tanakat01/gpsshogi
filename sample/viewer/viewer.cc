@@ -2,6 +2,7 @@
 #include "moveList.h"
 #include "analysisViewer.h"
 #include "checkmateViewer.h"
+#include "tabchild.h"
 
 #include "gpsshogi/gui/board.h"
 
@@ -14,27 +15,95 @@
 
 #include <qlayout.h>
 #include <qfiledialog.h>
+#include <qtabwidget.h>
 
 #include <stdexcept>
 
-Viewer::Viewer(QWidget *parent, const char *name)
-  : QWidget(parent, name),
-    initialState(osl::state::SimpleState(osl::HIRATE)), index(-1)
+class KifuViewer : public TabChild
 {
-  osl::eval::CompositEval::setUp(OSL_DATADIR "sibling-attack.pair");
-  sstate = initialState;
-  board = new gpsshogi::gui::Board(sstate, this);
+public:
+  KifuViewer(QWidget *parent = 0, const char *name = 0);
+  void forward();
+  void backward();
+  void toInitialState();
+  void open(const std::string &filename);
+  const osl::state::SimpleState& getState() const {
+    return board->getState();
+  }
+  void toggleOrientation() {
+    board->toggleOrientation();
+  }
+
+  int moveCount() const {
+    return index + 1;
+  }
+  osl::Player turn() const {
+    return board->getState().getTurn();
+  }
+private:
+  gpsshogi::gui::Board *board;
+  MoveList *list;
+  osl::state::SimpleState initialState;
+  int index;
+};
+
+KifuViewer::KifuViewer(QWidget *parent, const char *name)
+  : TabChild(parent, name),
+    initialState(osl::state::SimpleState(osl::HIRATE)),
+    index(-1)
+{
+  board = new gpsshogi::gui::Board(osl::state::SimpleState(osl::HIRATE), this);
   list = new MoveList(this);
-  analysisViewer = new AnalysisViewer(this);
-  checkmateViewer = new CheckmateViewer(this);
-  checkmateViewer->setShown(false);
 
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(list);
   mainLayout->addWidget(board);
-  mainLayout->addWidget(analysisViewer);
-  mainLayout->addWidget(checkmateViewer);
 
+  connect(list, SIGNAL(selected(osl::state::SimpleState)),
+	  board, SLOT(setState(osl::state::SimpleState)));
+}
+
+void KifuViewer::forward()
+{
+  if (list->count() > 0
+      && index < (int)list->count() - 1) // silence compiler
+    list->update(++index);
+}
+
+void KifuViewer::backward()
+{
+  if (index >= 0)
+    list->update(--index);
+}
+
+void KifuViewer::toInitialState()
+{
+  index = -1;
+  list->update(index);
+}
+
+void KifuViewer::open(const std::string& filename)
+{
+  osl::record::csa::CsaFile csaFile(filename);
+
+  initialState = csaFile.getInitialState();
+  osl::vector<osl::Move> moves = csaFile.getRecord().getMoves();
+  board->setState(initialState);
+  list->setState(initialState, moves);
+  index = -1;
+}
+
+Viewer::Viewer(QWidget *parent, const char *name)
+  : QTabWidget(parent, name)
+{
+  osl::eval::CompositEval::setUp(OSL_DATADIR "sibling-attack.pair");
+  kifuViewer = new KifuViewer(this);
+  addTab(kifuViewer, "Kifu");
+  analysisViewer = new AnalysisViewer(this);
+  addTab(analysisViewer, "Analyze position");
+  checkmateViewer = new CheckmateViewer(this);
+  addTab(checkmateViewer, "Check Search");
+#if 0
   connect(list, SIGNAL(selected(osl::state::SimpleState)),
 	  this, SLOT(setState(osl::state::SimpleState)));
   connect(list, SIGNAL(selected(int)),
@@ -43,64 +112,37 @@ Viewer::Viewer(QWidget *parent, const char *name)
 	  board, SLOT(setState(osl::state::SimpleState)));
   connect(board, SIGNAL(moved(osl::Move)),
 	  this, SLOT(move(osl::Move)));
+#endif
 }
 
 int Viewer::evalState()
 {
-  osl::state::NumEffectState nState(sstate);
+  osl::state::NumEffectState nState(kifuViewer->getState());
   osl::eval::CompositEval eval(nState);
   return eval.value();
 }
 
-void Viewer::move(osl::Move m)
-{
-  osl::ApplyMoveOfTurn::doMove(sstate, m);
-  emit statusChanged();
-}
-
-void Viewer::setState(osl::SimpleState s)
-{
-  if (! (sstate == s))
-  {
-    sstate = s;
-    emit statusChanged();
-  }
-}
-
 void Viewer::forward()
 {
-  if (list->count() > 0
-      && index < (int)list->count() - 1) // silence compiler
-    list->update(++index);
+  TabChild *child = (TabChild *)currentPage();
+  child->forward();
 }
 
 void Viewer::backward()
 {
-  if (index >= 0)
-    list->update(--index);
+  TabChild *child = (TabChild *)currentPage();
+  child->backward();
 }
 
 void Viewer::toInitialState()
 {
-  index = -1;
-  list->update(index);
-}
-
-void Viewer::updateIndex(int i)
-{
-  index = i;
+  TabChild *child = (TabChild *)currentPage();
+  child->toInitialState();
 }
 
 void Viewer::open(std::string &fileName)
 {
-  osl::record::csa::CsaFile csaFile(fileName);
-
-  initialState = csaFile.getInitialState();
-  sstate = initialState;
-  moves = csaFile.getRecord().getMoves();
-  board->setState(sstate);
-  list->setState(initialState, moves);
-  index = -1;
+  kifuViewer->open(fileName);
 }
 
 void Viewer::open()
@@ -114,21 +156,33 @@ void Viewer::open()
   }
 }
 
+int Viewer::moveCount() const
+{
+  TabChild *child = (TabChild *)currentPage();
+  return child->moveCount();
+}
+
+osl::Player Viewer::turn() const
+{
+  TabChild *child = (TabChild *)currentPage();
+  return child->turn();
+}
+
+// FIXME use board position in current tab
 void Viewer::analyze()
 {
-  checkmateViewer->setShown(false);
-  analysisViewer->setShown(true);
-  analysisViewer->analyze(sstate);
+  analysisViewer->analyze(kifuViewer->getState());
+  showPage(analysisViewer);
 }
 
 void Viewer::checkmateSearch()
 {
-  checkmateViewer->setShown(true);
-  analysisViewer->setShown(false);
-  checkmateViewer->analyze(sstate);
+  bool success = checkmateViewer->analyze(kifuViewer->getState());
+  if (success)
+    showPage(checkmateViewer);
 }
 
 void Viewer::toggleOrientation()
 {
-  board->toggleOrientation();
+  kifuViewer->toggleOrientation();
 }

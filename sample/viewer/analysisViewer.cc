@@ -11,6 +11,7 @@
 #include "osl/move_generator/allMoves.h"
 
 #include "gpsshogi/gui/util.h"
+#include "gpsshogi/gui/board.h"
 
 #include <qlayout.h>
 #include <qlistview.h>
@@ -46,9 +47,11 @@ int MoveListItem::compare(QListViewItem *i, int col, bool ascending) const
 }
 
 AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
-  : QWidget(parent, name), tableSize(5000000),
+  : TabChild(parent, name), tableSize(5000000),
     hashLimit(-5), searchLimit(2000)
 {
+  board = new gpsshogi::gui::Board(osl::state::SimpleState(osl::HIRATE), this);
+
   bestList = new QListView(this);
   bestList->addColumn("Move");
   bestList->addColumn("Probability");
@@ -61,9 +64,13 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
   moveList->addColumn("Move");
   moveList->addColumn("Value");
 
-  QVBoxLayout *mainLayout = new QVBoxLayout(this);
-  mainLayout->addWidget(bestList);
-  mainLayout->addWidget(moveList);
+  QVBoxLayout *moveLayout = new QVBoxLayout;
+  moveLayout->addWidget(bestList);
+  moveLayout->addWidget(moveList);
+
+  QHBoxLayout *mainLayout = new QHBoxLayout(this);
+  mainLayout->addWidget(board);
+  mainLayout->addLayout(moveLayout);
 }
 
 QSize AnalysisViewer::sizeHint() const
@@ -79,6 +86,7 @@ typedef osl::search::MTDF<osl::eval::CompositEval,
 
 void AnalysisViewer::analyze(const osl::state::SimpleState& s)
 {
+  board->setState(s);
   state = s;
   osl::search::SimpleHashTable table(tableSize, hashLimit, false);
   osl::state::HashEffectState hState(state);

@@ -10,7 +10,8 @@ Q_OBJECT
 public:
   MoveList(QWidget *parent = 0,
 	   const char *name = 0, WFlags flags = 0);
-  void setState(osl::state::SimpleState initialState, osl::vector<osl::Move> m);
+  void setState(const osl::state::SimpleState& initialState,
+		const osl::vector<osl::Move>& m);
 signals:
  void selected(osl::state::SimpleState state);
 public slots:

@@ -1,6 +1,6 @@
 #ifndef _VIEWER_H
 #define _VIEWER_H
-#include <qwidget.h>
+#include <qtabwidget.h>
 #include "osl/state/simpleState.h"
 #include "osl/stl/vector.h"
 
@@ -15,41 +15,31 @@ namespace gpsshogi
 class MoveList;
 class AnalysisViewer;
 class CheckmateViewer;
+class KifuViewer;
 
-class Viewer : public QWidget
+class Viewer : public QTabWidget
 {
 Q_OBJECT
 public:
   Viewer(QWidget *parent = 0, const char *name = 0);
   int evalState();
-  int moveCount() const { return index + 1; }
-  osl::Player turn() const { return sstate.getTurn(); }
+  int moveCount() const;
+  osl::Player turn() const;
+  void open(std::string& fileName);
 signals:
   void statusChanged();
 public slots:
-  void open(std::string& fileName);
   void open();
-  void move(osl::Move m);
-  void setState(osl::state::SimpleState state);
   void forward();
   void backward();
   void toInitialState();
   void analyze();
   void checkmateSearch();
   void toggleOrientation();
-private slots:
-  void updateIndex(int i);
 private:
-  gpsshogi::gui::Board *board;
-  MoveList *list;
   AnalysisViewer *analysisViewer;
   CheckmateViewer *checkmateViewer;
-
-  osl::SimpleState initialState;
-  osl::vector<osl::Move> moves;
-
-  osl::SimpleState sstate;
-  int index;
+  KifuViewer *kifuViewer;
 };
 #endif // _VIEWER_H
 // ;;; Local Variables:
