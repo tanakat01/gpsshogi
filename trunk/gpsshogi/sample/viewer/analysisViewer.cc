@@ -1,5 +1,5 @@
 #include "analysisViewer.h"
-#include "searchMoveTree.h"
+#include "moveTree.h"
 #include "searchdialog.h"
 
 #include "osl/search/simpleHashTable.h"
@@ -141,7 +141,7 @@ int SearchMoveTreeItem::compare(QListViewItem *i, int col, bool ascending) const
 AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
   : BoardAndListTabChild(parent, name)
 {
-  moveTree = new SearchMoveTree(this);
+  moveTree = new MoveTree(this);
   connect(moveTree, SIGNAL(clicked(QListViewItem *, const QPoint&, int)),
 	  this, SLOT(updateBoardSlot(QListViewItem *)));
   board->setManualMovement(false);
