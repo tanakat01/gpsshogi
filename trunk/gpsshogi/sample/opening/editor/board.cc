@@ -1,5 +1,6 @@
 #include <qsizepolicy.h>
 #include <qpainter.h>
+#include <qmessagebox.h>
 
 #include "board.h"
 #include "util.h"
@@ -119,9 +120,29 @@ void Board::mouseReleaseEvent(QMouseEvent *e)
 		  selectedPiece.ptype(),
 		  state.getPieceAt(pos).ptype(),
 		  false, state.getTurn());
-      // fixme check promote
-      if (state.isValidMove(m))
+      if (state.isValidMove(m, false))
+      {
+	osl::Ptype piece = selectedPiece.ptype();
+	if (osl::isBasic(piece) && piece != osl::KING && piece != osl::GOLD
+	    && ((state.getTurn() == osl::BLACK && 1 <= pos.y() && pos.y() <= 3)
+		|| (state.getTurn() == osl::WHITE
+		    && 7 <= pos.y() && pos.y() <= 9)))
+	{
+	  osl::Move promote_move(selectedPiece.position(), pos,
+				 osl::promote(selectedPiece.ptype()),
+				 state.getPieceAt(pos).ptype(),
+				 true, state.getTurn());
+	  if (state.isValidMove(promote_move, false))
+	  {
+	    int ret = QMessageBox::question(this, "Promote", "Promote?",
+					    QMessageBox::Yes | QMessageBox::Default,
+					    QMessageBox::No);
+	    if (ret == QMessageBox::Yes)
+	      m = promote_move;
+	  }
+	}
 	move(m);
+      }
     }
     selectedPiece = osl::Piece::EMPTY();
   }
