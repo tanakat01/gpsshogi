@@ -5,7 +5,7 @@
 #include "moveHist.h"
 #include "board.h"
 #include "osl/record/compactBoard.h"
-#include "osl/applyMove.h"
+#include "osl/apply_move/applyMove.h"
 #include "util.h"
 
 OpeningEditor::OpeningEditor(QWidget *parent, const char *name)

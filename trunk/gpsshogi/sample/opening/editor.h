@@ -1,7 +1,7 @@
 #ifndef _EDITOR_H
 #define _EDITOR_H
 #include "osl/stl/vector.h"
-#include "osl/record/openingBook.h"
+#include "osl/record/opening/openingBook.h"
 #include <relic.h>
 
 class State

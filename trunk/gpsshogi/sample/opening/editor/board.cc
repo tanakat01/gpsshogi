@@ -4,7 +4,7 @@
 #include "board.h"
 #include "util.h"
 #include "osl/position.h"
-#include "osl/applyMove.h"
+#include "osl/apply_move/applyMove.h"
 #include "osl/pieceStand.h"
 
 Board::Board(osl::SimpleState state, QWidget *parent, const char *name)

@@ -1,4 +1,4 @@
-#include "osl/applyMove.h"
+#include "osl/apply_move/applyMove.h"
 #include "moveHist.h"
 #include "util.h"
 

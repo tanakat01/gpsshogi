@@ -2,7 +2,7 @@
 #define _MOVELIST_H
 #include <qlistview.h>
 #include <osl/stl/vector.h>
-#include <osl/record/openingBook.h>
+#include <osl/record/opening/openingBook.h>
 
 class MoveListView : public QListView
 {
@@ -18,3 +18,7 @@ private slots:
 };
 
 #endif // _MOVELIST_H
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

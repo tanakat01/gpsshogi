@@ -3,7 +3,7 @@
 #include <qlistbox.h>
 #include "osl/stl/vector.h"
 #include "osl/move.h"
-#include "osl/simpleState.h"
+#include "osl/state/simpleState.h"
 
 class MoveHist : public QListBox
 {
