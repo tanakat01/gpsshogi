@@ -226,7 +226,7 @@ void processFile(const char *filename)
   do
   {
     SimpleHashTable table(tableSize,hashLimit);
-    AlphaBetaType abSearcher(eState,checker,history,recorder,&table);
+    AlphaBetaType abSearcher(eState,checker,history,&table,recorder);
     clock_start();
     bestMove = abSearcher.computeBestMoveIteratively
       (searchLimit, idStep, idInitialLimit, maximumNumberOfSearchNodes);
