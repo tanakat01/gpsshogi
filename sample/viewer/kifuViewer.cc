@@ -21,8 +21,8 @@ KifuViewer::KifuViewer(QWidget *parent, const char *name)
 {
   list = new MoveList(this);
 #ifdef VIEW_BIGRAM_MOVES
-  turnList = new BigramList("turn.txt", this);
-  noturnList = new BigramList("noturn.txt", this);
+  turnList = new BigramList(false, this);
+  noturnList = new BigramList(true, this);
 #endif
   players = new QListBox(this);
   timeView = new QListView(this);
@@ -149,8 +149,17 @@ void KifuViewer::updateTime()
   new QListViewItem(timeView, QString::fromUtf8("先手  "),
 		    secondToTime(consumedTime(osl::BLACK)));
 #ifdef VIEW_BIGRAM_MOVES
-  turnList->update(board->getState(), list->getMove(index));
-  noturnList->update(board->getState(), list->getMove(index - 1));
+  {
+    osl::container::MoveStack history;
+    osl::stl::vector<osl::Move> moves;
+    getStateAndMovesToCurrent(moves);
+    for (size_t i = 0; i < moves.size(); i++)
+    {
+      history.push(moves[i]);
+    }
+    turnList->update(board->getState(), history);
+    noturnList->update(board->getState(), history);
+  }
 #endif
 }
 
