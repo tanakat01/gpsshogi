@@ -23,10 +23,7 @@ public:
   osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves);
 
 private slots:
-  void updateIndex(int i) {
-    index = i;
-    updateStateToIndex(i);
-  }
+  void updateIndex(int i);
   void boardMoved(osl::Move move);
 private:
   void updateStateToIndex(int n);

@@ -146,3 +146,10 @@ void KifuViewer::toInitialState()
   index = -1;
   BoardTabChild::toInitialState();
 }
+
+void KifuViewer::updateIndex(int i)
+{
+  moves.clear();
+  index = i;
+  updateStateToIndex(i);
+}
