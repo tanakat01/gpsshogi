@@ -39,11 +39,11 @@ public:
   virtual QSize sizeHint() const;
   bool analyze(const osl::state::SimpleState& s);
   void toInitialState();
+  osl::Player turn() const;
   // FIXME dummies
   void forward() {}
   void backward() {}
   int moveCount() const {return 0;}
-  osl::Player turn() const { return osl::BLACK; }
 private slots:
   void updateBoard(MoveTreeItem *item);
 private:
