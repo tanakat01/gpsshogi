@@ -4,6 +4,7 @@
 #include "osl/kingEscapeMoves.h"
 #include "osl/csa.h"
 #include "osl/evalHashEffectState.h"
+#include "osl/pairEvalHashEffectState.h"
 #include "osl/mtdfRecorder.h"
 #include "osl/simpleHashTable.h"
 #include "osl/perfmon.h"
@@ -27,15 +28,16 @@ using namespace osl;
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-C} [-f #moves] [-l search-limit=2000] [-L hash-limit=1500] [-t table-size=100 (*10000)] "
+  cerr << "Usage: " << prog << " [-C] [-P] [-f #moves] [-l search-limit=2000] [-L hash-limit=1500] [-t table-size=100 (*10000)] "
        << "[-o log-file=mtdfstat.log] [-d log-margin=500] [-i iterative-deeepening-initial-limit=500] [-s iterative-deeepening-step=500] csa-filenames"
        << endl
-       << "-C use captureCheckMoveGen\n";
+       << "-C use captureCheckMoveGen\n"
+       << "-P use PiecePairEvalTable instead of PieceEval\n"
        << endl;
   exit(1);
 }
 
-template <class MtdfType>
+template <class MtdfType, class State>
 void search(const char *filename);
 
 int searchLimit=2000;
@@ -47,10 +49,17 @@ int hashLimit=1500;
 int numCorrect=0, numTotal=0;
 int idInitialLimit = 500, idStep=500;
 
+// Á´ÉýÃµº÷
 typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,SimpleHashTable,MtdfRecorder,
 	     FullWidthMoveProbability> MtdfFullLog;
 typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,SimpleHashTable,MtdfCountRecorder,
 	     FullWidthMoveProbability> MtdfCount;
+// Á´ÉýÃµº÷ + PiecePairEvalTable
+typedef MTDF<PairEvalHashEffectState,FWMoveGen<PairEvalHashEffectState>,
+	     SimpleHashTable,MtdfRecorder> MtdfPairFullLog;
+typedef MTDF<PairEvalHashEffectState,FWMoveGen<PairEvalHashEffectState>,
+	     SimpleHashTable,MtdfCountRecorder> MtdfPairCount;
+// ¥«¥Æ¥´¥ê
 typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,
 	     SimpleHashTable,MtdfRecorder,RealizationProbability,
 	     KingEscapeMoves<EvalHashEffectState>,
@@ -59,17 +68,27 @@ typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,
 	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
 	     KingEscapeMoves<EvalHashEffectState>,
 	     CaptureCheckAction<EvalHashEffectState> > MtdfCaptureCheckCount;
+// ¥«¥Æ¥´¥ê + PiecePairEvalTable
+typedef MTDF<PairEvalHashEffectState,FWMoveGen<PairEvalHashEffectState>,
+	     SimpleHashTable,MtdfRecorder,RealizationProbability,
+	     KingEscapeMoves<PairEvalHashEffectState>,
+	     CaptureCheckAction<PairEvalHashEffectState> > MtdfPairCaptureCheckFullLog;
+typedef MTDF<PairEvalHashEffectState,FWMoveGen<PairEvalHashEffectState>,
+	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
+	     KingEscapeMoves<PairEvalHashEffectState>,
+	     CaptureCheckAction<PairEvalHashEffectState> > MtdfPairCaptureCheckCount;
 
 int main(int argc, char **argv)
 {
   const char *program_name = argv[0];
   bool error_flag = false;
   bool useCaptureCheck = false;
+  bool usePiecePair = false;
   extern char *optarg;
   extern int optind;
     
   char c;
-  while ((c = getopt(argc, argv, "Cf:d:i:s:l:L:t:o:vh")) != EOF)
+  while ((c = getopt(argc, argv, "CPf:d:i:s:l:L:t:o:vh")) != EOF)
   {
     switch(c)
     {
@@ -91,6 +110,8 @@ int main(int argc, char **argv)
       break;
     case 'o':	logFileName = optarg;
       break;
+    case 'P':	usePiecePair = true;
+      break;
     default:	error_flag = true;
     }
   }
@@ -105,22 +126,33 @@ int main(int argc, char **argv)
     if (useCaptureCheck)
     {
       if (logMargin > 0)
-	search<MtdfCaptureCheckFullLog>(argv[i]);
+	search<MtdfCaptureCheckFullLog,EvalHashEffectState>(argv[i]);
       else
-	search<MtdfCaptureCheckCount>(argv[i]);
+	search<MtdfCaptureCheckCount,EvalHashEffectState>(argv[i]);
+      // ¥«¥Æ¥´¥ê + PairEvalHashEffectState ¤Ï¸å¤Ç
     }
     else
     {
-      if (logMargin > 0)
-	search<MtdfFullLog>(argv[i]);
+      if (usePiecePair)
+      {
+	if (logMargin > 0)
+	  search<MtdfPairFullLog,PairEvalHashEffectState>(argv[i]);
+	else
+	  search<MtdfPairCount,PairEvalHashEffectState>(argv[i]);
+      }
       else
-	search<MtdfCount>(argv[i]);
+      {
+	if (logMargin > 0)
+	  search<MtdfFullLog,EvalHashEffectState>(argv[i]);
+	else
+	  search<MtdfCount,EvalHashEffectState>(argv[i]);
+      }
     }
     std::cout << "performance " << numCorrect << " / " << numTotal << "\n";
   }
 }
 
-template <class MtdfType>
+template <class MtdfType, class State>
 void search(const char *filename)
 {
   static osl::MtdfRecorder recorder(logFileName);
@@ -136,7 +168,7 @@ void search(const char *filename)
   
   NumEffectState neState(state);
   HashEffectState hState(neState);
-  EvalHashEffectState eState(hState);
+  State eState(hState);
   std::cerr << " done\n";
   recorder.stream() << "\nTesting" << filename
 		    << " with limit " << searchLimit 
