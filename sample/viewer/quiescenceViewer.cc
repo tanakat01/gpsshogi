@@ -6,6 +6,7 @@
 
 #include "osl/eval/pieceEval.h"
 #include "osl/eval/progressEval.h"
+#include "osl/eval/eachPlayerProgressEval.h"
 #include "osl/eval/ppair/piecePairEval.h"
 #include "osl/search/quiescenceSearch.h"
 #include "osl/checkmate/dualCheckmateSearcher.h"
@@ -43,7 +44,11 @@ bool QuiescenceViewer::analyze(const osl::state::SimpleState& s,
       ? moves[moves.size() - 1] 
       : osl::Move::PASS(osl::alt(initialState.getTurn()));
  
-  if (dialog->algorithmComboBox->currentText() == "Progress Eval")
+  if (dialog->algorithmComboBox->currentText() == "Each Progress Eval")
+  {
+    analyze<osl::eval::EachPlayerProgressEval>(initialState, last_move);
+  }
+  else if (dialog->algorithmComboBox->currentText() == "Progress Eval")
   {
     analyze<osl::eval::ProgressEval>(initialState, last_move);
   }

@@ -68,12 +68,18 @@ SearchPlayer *makePlayer(const char *eval_type, bool use_alpha_beta)
   if (use_alpha_beta)
   {
     std::cerr << "using alpha beta\n";
+    if (std::string("progress") == eval_type)
+      return new ProgressAlphaBetaPlayer();
+    if (std::string("each") == eval_type)
+      return new EachPlayerProgressAlphaBetaPlayer();
     if (std::string("pair") != eval_type)
       std::cerr << "unsupported eval type " << eval_type << "\n";
     return new PairAlphaBetaPlayer();
   }
   if (std::string("progress") == eval_type)
     return new ProgressMtdfPlayer();
+  if (std::string("each") == eval_type)
+    return new EachPlayerProgressMtdfPlayer();
   if (std::string("pair") != eval_type)
     std::cerr << "unsupported eval type " << eval_type << "\n";
   return new PairMtdfPlayer();
