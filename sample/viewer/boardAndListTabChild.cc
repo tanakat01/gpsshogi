@@ -70,3 +70,19 @@ void BoardAndListTabChild::backward()
       moveTree->setSelected(item, false);
   }
 }
+
+osl::state::SimpleState BoardAndListTabChild::getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves)
+{
+  MoveTreeItem *item = (MoveTreeItem *)moveTree->selectedItem();
+  osl::stl::vector<osl::Move> movesOnTree;
+  for (; item; item = (MoveTreeItem *)item->parent())
+  {
+    movesOnTree.push_back(item->getMove());
+  }
+  for (int i = movesOnTree.size() - 1; i >= 0; i--)
+  {
+    moves.push_back(movesOnTree[i]);
+  }
+  return initialState;
+}
+

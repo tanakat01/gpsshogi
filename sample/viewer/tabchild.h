@@ -3,6 +3,7 @@
 #include <qwidget.h>
 #include "osl/player.h"
 #include "osl/state/simpleState.h"
+#include "osl/stl/vector.h"
 
 class TabChild : public QWidget
 {
@@ -17,6 +18,8 @@ public:
   virtual osl::Player turn() const = 0;
   virtual const osl::state::SimpleState& getState() const = 0;
   virtual void toggleOrientation() = 0;
+  virtual osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves) = 0;
+
 };
 
 #endif // _TABCHILD_H

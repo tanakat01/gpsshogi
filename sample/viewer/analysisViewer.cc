@@ -7,7 +7,7 @@
 #include "osl/eval/compositEval.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/game_playing/mtdfPlayer.h"
-#include "osl/game_playing/gameState.h"
+#include "osl/sennichite.h"
 
 #include "gpsshogi/gui/util.h"
 #include "gpsshogi/gui/board.h"
@@ -194,11 +194,22 @@ void AnalysisViewer::addItem(const osl::search::SimpleHashRecord *record)
   }
 }
 
-bool AnalysisViewer::analyze(const osl::state::SimpleState& s)
+bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
+			     const osl::stl::vector<osl::Move> &moves)
 {
-  board->setState(s);
   initialState = s;
+  osl::game_playing::GameState gameState(s);
+  for (int i = 0; i < (int)moves.size(); i++)
+  {
+    gameState.pushMove(moves[i]);
+    osl::ApplyMoveOfTurn::doMove(initialState, moves[i]);
+  }
+  board->setState(initialState);
+  return analyze(gameState);
+}
 
+bool AnalysisViewer::analyze(const osl::game_playing::GameState& gameState)
+{
   boost::scoped_ptr<SearchDialog> dialog(new SearchDialog);
   int result = dialog->exec();
   if (result != QDialog::Accepted)
@@ -212,7 +223,6 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s)
   player->setNodeLimit(dialog->nodeLimitBox->value());
   player->setTableLimit(dialog->tableSizeLimitBox->value(),
 			dialog->tableRecordLimitBox->value());
-  osl::game_playing::GameState gameState(s);
   const osl::Move bestMove =
     player->searchWithSecondsForThisMove(gameState,
 					 dialog->searchTimeBox->value());
@@ -227,19 +237,18 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s)
   {
     addItem(record);
   }
-  bestMoves(record, s);
+  bestMoves(record);
 
   return true;
 }
 
-void AnalysisViewer::bestMoves(const osl::search::SimpleHashRecord *record,
-			       const osl::state::SimpleState& state)
+void AnalysisViewer::bestMoves(const osl::search::SimpleHashRecord *record)
 {
   for (osl::search::SearchMoveSet::const_iterator it
 	 = record->moves.begin();
        it != record->moves.end(); it++)
   {
-    osl::state::SimpleState s(state);
+    osl::state::SimpleState s(initialState);
     osl::ApplyMoveOfTurn::doMove(s, it->getMove());
     new MoveListItem(moveList, it->getMove(), getLeafValue(it->record, s));
   }

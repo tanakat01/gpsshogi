@@ -92,3 +92,12 @@ void KifuViewer::open(const std::string& filename, int index)
   list->setState(initialState, moves);
   index = -1;
 }
+
+osl::state::SimpleState KifuViewer::getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves)
+{
+  for (int i = 0; i <= index; i++)
+  {
+    moves.push_back(list->getMove(i));
+  }
+  return initialState;
+}

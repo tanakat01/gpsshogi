@@ -4,6 +4,7 @@
 #include "osl/state/simpleState.h"
 #include "osl/state/hashEffectState.h"
 #include "osl/search/simpleHashTable.h"
+#include "osl/game_playing/gameState.h"
 
 namespace osl
 {
@@ -28,10 +29,11 @@ public:
   AnalysisViewer(QWidget *parent = 0, const char *name = 0);
   ~AnalysisViewer();
   virtual QSize sizeHint() const;
-  bool analyze(const osl::state::SimpleState& s);
+  bool analyze(const osl::state::SimpleState& s,
+	       const osl::stl::vector<osl::Move>& moves);
 private:
-  void bestMoves(const osl::search::SimpleHashRecord *record,
-		 const osl::state::SimpleState& state);
+  bool analyze(const osl::game_playing::GameState& s);
+  void bestMoves(const osl::search::SimpleHashRecord *record);
   int getLeafValue(const osl::search::SimpleHashRecord *r,
 		   const osl::state::SimpleState& s);
   void addItem(const osl::search::SimpleHashRecord *record);
