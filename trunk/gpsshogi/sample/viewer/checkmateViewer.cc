@@ -192,8 +192,8 @@ CheckMoveViewer::check_state CheckMoveViewer::analyze(const osl::state::SimpleSt
   const bool is_defense = king_in_check && change_turn;
   const bool win 
     = (is_defense
-       ? searcher->isLosingState(limit, state, path)
-       : searcher->isWinningState(limit, state, path, checkmateMove, age));
+       ? searcher->isLosingState(limit, state, state.getHash(), path)
+       : searcher->isWinningState(limit, state, state.getHash(), path, checkmateMove, age));
 
   const searcher_t::table_t& table
     = searcher->getTable(is_defense ? alt(state.getTurn()) : state.getTurn());
