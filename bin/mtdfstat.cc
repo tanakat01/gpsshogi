@@ -233,7 +233,7 @@ void search(const char *filename)
     if (! result)
       std::cout << "value is not available\n";
     {
-      TableAnalyzer analyzer(table);
+      TableAnalyzer analyzer(table,std::cerr);
       analyzer.examineTopLevel(eState, numPrintBestMoves);
     }
     
@@ -243,7 +243,7 @@ void search(const char *filename)
       lastMove = bestMove;
       printer.print(eState);
 
-      TableAnalyzer analyzer(table);
+      TableAnalyzer analyzer(table,std::cerr);
       analyzer.examineUpperBounds(eState, numPrintBestMoves);
     }
     else
