@@ -51,6 +51,10 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(openAction, SIGNAL(activated()), viewer, SLOT(open()));
   openAction->addTo(fileMenu);
 
+  QAction *viewAction = new QAction("&View", 0, this);
+  connect(viewAction, SIGNAL(activated()), viewer, SLOT(view()));
+  viewAction->addTo(fileMenu);
+
   QAction *saveToAction = new QAction("Save &Moves To Now", 0, this);
   connect(saveToAction, SIGNAL(activated()), viewer, SLOT(saveMovesToCurrent()));
   saveToAction->addTo(fileMenu);

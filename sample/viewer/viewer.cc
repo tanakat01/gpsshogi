@@ -196,6 +196,18 @@ void Viewer::open()
   }
 }
 
+void Viewer::view()
+{
+  TabChild *child = (TabChild *)currentPage();
+  if (child == kifuViewer)
+    return;
+
+  osl::stl::vector<osl::Move> moves;
+  osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
+  kifuViewer->open(state, moves);
+  showPage(kifuViewer);
+}
+
 int Viewer::moveCount() const
 {
   TabChild *child = (TabChild *)currentPage();
