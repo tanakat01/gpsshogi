@@ -19,12 +19,12 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   {
     if (strcmp("-csa", qApp->argv()[i]) == 0)
     {
-      if (i < qApp->argc() && qApp->argv()[i + 1][0] != '-')
+      if (i + 1 < qApp->argc() && qApp->argv()[i + 1][0] != '-')
       {
 	std::string fileName(qApp->argv()[i + 1]);
 	viewer->open(fileName);
       }
-      if (i + 1 < qApp->argc() && qApp->argv()[i + 2][0] != '-')
+      if (i + 2 < qApp->argc() && qApp->argv()[i + 2][0] != '-')
       {
 	bool ok;
 	int index = QString(qApp->argv()[i + 2]).toInt(&ok);
