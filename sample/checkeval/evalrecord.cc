@@ -167,7 +167,7 @@ int fake_proof_number_in_disproof_tree(const CheckHashRecord *record, const Path
     if (! p->record)
       continue;
     const ProofDisProof& child_pdp = p->record->proofDisProof;
-    if (isCheckmateFail(child_pdp))
+    if (! isFinal(child_pdp))
       sum += getProof(child_pdp);
   }
   return sum;
@@ -190,7 +190,7 @@ int fake_disproof_number_in_proof_tree(const CheckHashRecord *record)
     if (! p->record)
       continue;
     const ProofDisProof& child_pdp = p->record->proofDisProof;
-    if (isCheckmateSuccess(child_pdp))
+    if (! isFinal(child_pdp))
       sum += getDisProof(child_pdp);
   }
   return sum;

@@ -68,8 +68,8 @@ distclean: clean
 
 ### ¼Â¸³
 # time ./evalrecord-r -N 40000 -l 200000 -k ../../data/kisen/01.kif -o pdp40k-r.txt
-pdp1-2k.txt:
-	time ./evalrecord -N 1 -l 2000 -k ../../data/kisen/01.kif -o $@
+pdp2-2k.txt:
+	time ./evalrecord -N 2 -l 2000 -k ../../data/kisen/01.kif -o $@
 pdp40k-2k.txt:
 	time ./evalrecord -N 40000 -l 2000 -k ../../data/kisen/01.kif -o $@
 pdp40k-20k.txt:

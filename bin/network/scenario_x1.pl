@@ -23,7 +23,7 @@ use IO::Handle;
 use strict;
 
 my $host = "wdoor.c.u-tokyo.ac.jp";
-my $port = $ENV{PORT} ? $ENV{PORT} : '5081';
+my $port = $ENV{PORT} ? $ENV{PORT} : '4081';
 my $user = $ENV{SHOGIUSER} ? $ENV{SHOGIUSER} : "scenario$$";
 my $pass = $ENV{SHOGIPASS} ? $ENV{SHOGIPASS} : "scenario$$";
 
