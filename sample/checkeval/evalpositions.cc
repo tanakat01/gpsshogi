@@ -17,6 +17,7 @@
 #include "osl/record/record.h"
 #include "osl/simpleState.h"
 #include "osl/hashEffectState.h"
+#include "osl/effectUtil.h"
 
 #include <boost/scoped_ptr.hpp>
 #include <sstream>
@@ -107,23 +108,23 @@ ValueMapping NearKing24Estimator::mapping;
 struct NearKing24Estimator2
 {
   /** 攻撃側の move に対する proof_number と disproof_number を予想する */
-  static void attackH(Player attacker, SimpleState& state, Move move, 
+  static void attackH(Player attacker, NumEffectState& state, Move move, 
 		      unsigned int& proof_number, unsigned int& disproof_number)
   {
     proof_number = 1;
     disproof_number = 1;
-#if 0
+#if 1
     estimate(attacker, state, move, proof_number, disproof_number);
 #endif
   }
       
   /** 防御側の move に対する proof_number と disproof_number を予想する */
-  static void defenseH(Player attacker, SimpleState& state, Move move, 
+  static void defenseH(Player attacker, NumEffectState& state, Move move, 
 		       unsigned int& proof_number, unsigned int& disproof_number)
   {
     proof_number = 1;
     disproof_number = 1;
-#if 1
+#if 0
     estimate(attacker, state, move, proof_number, disproof_number);
 #endif
   }
@@ -136,7 +137,7 @@ struct NearKing24Estimator2
     const int val = static_cast<int>(v);
     return std::max(1, std::min(10, val));
   }
-  static void estimate(Player attacker, SimpleState& state, Move move, 
+  static void estimate(Player attacker, NumEffectState& state, Move move, 
 		       unsigned int& proof_number, unsigned int& disproof_number)
   {
     DoUndoMoveLock lock(state, move);
@@ -299,37 +300,37 @@ void process_position(KisenFile& kisen_file, int record_id, int move_id)
   // const PathEncoding path(state.getTurn());
   *output << record_id << " " << move_id << " ";
 
-  // 取り合えず詰めろだけ
-  // changeTurn は済んでいるはず
+  // escape か sokudumi かは本当は判別がつかない
+  const Player turn = state.getTurn();
+  const bool is_escape = EffectUtil::isKingInCheck(turn, state);
+
+  const PathEncoding path(turn);
+  bool checkmate;
+  if (is_escape)
   {
-    Move checkmate_move;
-    const Player tsumero_turn = state.getTurn();
-    const PathEncoding tsumero_path(tsumero_turn);
-    bool tsumero;
     if (null_mode) 
-      tsumero = null_searcher.isWinningStateSlow(limit, state, tsumero_path, checkmate_move);
+      checkmate = null_searcher.isLosingStateSlow(limit, state, path);
     else
-      tsumero = searcher.isWinningStateSlow(limit, state, tsumero_path, checkmate_move);
-    const table_t& tsumero_table 
-      = (null_mode 
-	 ? null_searcher.getTable(tsumero_turn)
-	 : searcher.getTable(tsumero_turn));
-    const CheckHashRecord *tsumero_record = tsumero_table.find(state.getHash());
-    assert(tsumero_record);
-
-    analyze_check_result(tsumero, tsumero_record, tsumero_path, limit, *output);
-    *output << "\t" << tsumero_table.size();
+      checkmate = searcher.isLosingStateSlow(limit, state, path);
   }
+  else
+  {
+    // 詰めろの場合のchangeTurn は済んでいるはず
+    Move checkmate_move;
+    if (null_mode) 
+      checkmate = null_searcher.isWinningStateSlow(limit, state, path, checkmate_move);
+    else
+      checkmate = searcher.isWinningStateSlow(limit, state, path, checkmate_move);
+  }
+  const Player attacker = (is_escape ? alt(turn) : turn);
+  const table_t& table 
+    = (null_mode ? null_searcher.getTable(attacker) : searcher.getTable(attacker));
+  const CheckHashRecord *record = table.find(state.getHash());
+  assert(record);
+
+  analyze_check_result(checkmate, record, path, limit, *output);
+  *output << "\t" << table.size();
   *output << "\n" << std::flush;
-
-
-#if 0
-  assert((move_id < 0) ^ ((abs(move_id) % 2) == (state.getTurn() == BLACK)));
-  const Player attacker = (move_id < 0) ? state.getTurn() : alt(state.getTurn());
-  const Player defender = alt(attacker);
-  // std::cerr << state.getTurn() << " " << attacker << "\n";
-  NearKing24 castle(state, defender);
-#endif
 }
 
 

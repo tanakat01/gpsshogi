@@ -3,7 +3,7 @@
 #include "osl/record/csaString.h"
 #include "osl/record/csa.h"
 #include "osl/record/record.h"
-#include "osl/simpleState.h"
+#include "osl/numEffectState.h"
 #include "osl/perfmon.h"
 
 #include <boost/scoped_ptr.hpp>
@@ -102,7 +102,7 @@ int main(int argc, char **argv)
 
 
 void analyzeState(std::ostream& os, int record_id, int move_id, 
-		  const SimpleState& state)
+		  const NumEffectState& state)
 {
   assert((move_id < 0) ^ ((abs(move_id) % 2) == (state.getTurn() == BLACK)));
   os << record_id << " " << move_id << "\t ";
@@ -115,7 +115,7 @@ void analyzeState(std::ostream& os, int record_id, int move_id,
 
 void process_position(KisenFile& kisen_file, int record_id, int move_id)
 {
-  const SimpleState state = kisen_position(kisen_file, record_id, move_id);
+  const NumEffectState state(kisen_position(kisen_file, record_id, move_id));
   analyzeState(*output, record_id, move_id, state);
 }
 

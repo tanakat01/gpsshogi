@@ -1,6 +1,9 @@
 /* nearKing24.h
  */
-#include "osl/simpleState.h"
+#ifndef CHECKEVAL_NEARKING24
+#define CHECKEVAL_NEARKING24
+
+#include "osl/numEffectState.h"
 #include "osl/pieceStand.h"
 #include "osl/pieceEval.h"
 #include "osl/carray.h"
@@ -31,21 +34,21 @@ namespace osl
       };
       
       PtypeO castle[24];
-      bool attack_effect[24];
+      char attack_effect[24];
       Position king_position;
       PieceStand attack_stand, defense_stand;
       int material_balance;
       Player defender;
       
       NearKing24() {}
-      NearKing24(const SimpleState& state, Player defender)
+      NearKing24(const NumEffectState& state, Player defender)
       {
 	init(state, defender);
       }
       
       ~NearKing24() {}
       
-      void init(const SimpleState& state, const Player defender)
+      void init(const NumEffectState& state, const Player defender)
       {
 	this->defender = defender;
 	PieceEval eval(state);
@@ -55,7 +58,7 @@ namespace osl
 	set_stands(state);
 	set_castle(state);
       }
-      void set_stands(const SimpleState& state)
+      void set_stands(const NumEffectState& state)
       {
 	const Player attacker = alt(defender);
 	attack_stand  = PieceStand();
@@ -73,7 +76,7 @@ namespace osl
 	}
       }
       
-      void set_castle(const SimpleState& state)
+      void set_castle(const NumEffectState& state)
       {
 	const Position pos = state.getKingPosition(defender);
 	king_position = positionForBlack(pos, defender);
@@ -103,7 +106,7 @@ namespace osl
 	set_location(state, -1,-2);
 	set_location(state, -2,-2);
       }
-      void set_location(const SimpleState& state, int dx, int dy)
+      void set_location(const NumEffectState& state, int dx, int dy)
       {
 	const Offset offset = newOffset(dx, dy);
 	const Position target = king_position + offset;
@@ -114,12 +117,12 @@ namespace osl
 	  const Position real_target = positionForBlack(target, defender);
 	  castle[index] = 
 	    relative_ptypeo(getPtypeO(state.getPieceAt(real_target)));
-	  attack_effect[index] = state.hasEffectBy(alt(defender), real_target);
+	  attack_effect[index] = state.countEffect2(alt(defender), real_target);
 	}
 	else
 	{
 	  castle[index] = PTYPEO_EDGE;
-	  attack_effect[index] = false;
+	  attack_effect[index] = 0;
 	}
       }
       /**
@@ -279,7 +282,7 @@ namespace osl
       os << getX(n.king_position) << getY(n.king_position) << "  ";
       for (int i=0; i<24; ++i) 
       {
-	os << (int)n.castle[i] << " " << n.attack_effect[i] << "  ";
+	os << (int)n.castle[i] << " " << (int)n.attack_effect[i] << "  ";
       }
       os << n.material_balance << " ";
       return os;
@@ -304,6 +307,7 @@ namespace osl
   } // namespace checkeval
 } // namespace osl
 
+#endif /* CHECKEVAL_NEARKING24 */
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
 // ;;; mode:c++
