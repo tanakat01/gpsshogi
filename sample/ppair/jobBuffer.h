@@ -65,8 +65,11 @@ public:
     redundantNsleep(255);
     ++in;
   }
-  data_t receive()
+  data_t receive(bool block=true)
   {
+    if ((buffered == 0)
+	&& (! block))
+      return 0;
     data_t result;
     {
       redundantNsleep(503);

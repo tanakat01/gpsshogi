@@ -12,9 +12,6 @@
 #include "osl/stat/twoDimensionalStatistics.h"
 #include "osl/numEffectState.h"
 #include "osl/piecePairEval.h"
-#include "osl/effectUtil.h"
-#include "osl/moveVector.h"
-#include "osl/pieceEval.h"
 #include "jobBuffer.h"
 #include <valarray>
 #include <cstdlib>
@@ -350,7 +347,7 @@ void consume()
   if (err)
     std::cerr << "solver failed " <<  err << "\n";
   terminate = true;
-  buf.receive();
+  buf.receive(false);		// salvage possible blocking sender
 }
 
 /* ------------------------------------------------------------------------- */
