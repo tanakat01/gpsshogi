@@ -1,6 +1,6 @@
 #ifndef _ANALYSIS_VIEWER_H
 #define _ANALYSIS_VIEWER_H
-#include "boardTabChild.h"
+#include "boardAndListTabChild.h"
 #include "osl/state/simpleState.h"
 #include "osl/state/hashEffectState.h"
 #include "osl/search/simpleHashTable.h"
@@ -22,7 +22,7 @@ class QListViewItem;
 class SearchMoveTree;
 class SearchMoveTreeItem;
 
-class AnalysisViewer : public BoardTabChild
+class AnalysisViewer : public BoardAndListTabChild
 {
 Q_OBJECT
 public:
@@ -30,13 +30,8 @@ public:
   ~AnalysisViewer();
   virtual QSize sizeHint() const;
   bool analyze(const osl::state::SimpleState& s);
-  void forward();
-  void backward();
-  int moveCount() const;
 signals:
   void statusChanged();
-private slots:
-  void updateBoard(SearchMoveTreeItem *item);
 private:
   void bestMoves(const osl::search::SimpleHashRecord *record,
 		 const osl::state::SimpleState& state);
@@ -44,9 +39,7 @@ private:
 		   const osl::state::SimpleState& s);
   void addItem(const osl::search::SimpleHashRecord *record);
 
-  int numMoves;
   QListView *moveList;
-  SearchMoveTree *moveTree;
   osl::game_playing::SearchPlayer *player;
 };
 
