@@ -25,12 +25,6 @@ public:
 	       const osl::stl::vector<osl::Move>& moves);
   template <class Eval>
   void analyze(const osl::state::SimpleState& state, const osl::Move last_move);
-  const osl::search::SimpleHashRecord *selectedRecord();
-private:
-  void addItem(QuiescenceItem *parent,
-	       const osl::hash::HashKey& key,
-	       const osl::search::SimpleHashTable *table,
-	       const osl::search::SimpleHashRecord *record);
 };
 #endif // _QUIESCENCE_VIEWER_H
 // ;;; Local Variables:
