@@ -288,7 +288,8 @@ void play(int argc,char **argv)
 	if (myLastMoveThreatKing) {
 	  /** 王手つきの千日手 */
 	  SimpleHashRecord *record = table.allocate(myLastMoveStateHash,limit);
-	  record->setUpperBound(turn, limit, MoveLogProb(MOVE_INVALID, 100),
+	  record->setUpperBound(turn, SearchTable::CheckMateSpecialDepth,
+				MoveLogProb(MOVE_INVALID, 100),
 				mtdf_t::winValue(alt(turn)));
 	}
       }
