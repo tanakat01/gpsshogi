@@ -10,7 +10,7 @@
 gpsshogi::gui::Board::Board(osl::state::SimpleState state,
 			    QWidget *parent, const char *name)
   : QWidget(parent, name), state(state), selectedPiece(osl::Piece::EMPTY()),
-    senteView(true)
+    senteView(true), allowManualMovement(true)
 {
   setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 }
