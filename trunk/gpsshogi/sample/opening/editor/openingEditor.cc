@@ -24,7 +24,7 @@ OpeningEditor::OpeningEditor(QWidget *parent, const char *name)
   mainLayout->addWidget(board);
   mainLayout->addWidget(list);
   connect(list, SIGNAL(selected(osl::Move)),
-	  SLOT(update(osl::Move)));
+	  SLOT(move(osl::Move)));
   connect(list, SIGNAL(selected(osl::Move)),
 	  board, SLOT(move(osl::Move)));
   connect(list, SIGNAL(selected(osl::Move)),
@@ -36,7 +36,7 @@ OpeningEditor::OpeningEditor(QWidget *parent, const char *name)
   connect(board, SIGNAL(moved(osl::Move)),
 	  hist, SLOT(add(osl::Move)));
   connect(board, SIGNAL(moved(osl::Move)),
-	  this, SLOT(update(osl::Move)));
+	  this, SLOT(move(osl::Move)));
 }
 
 OpeningEditor::~OpeningEditor()
@@ -44,12 +44,10 @@ OpeningEditor::~OpeningEditor()
   delete editor;
 }
 
-void OpeningEditor::update(osl::Move m)
+void OpeningEditor::move(osl::Move m)
 {
   osl::ApplyMoveOfTurn::doMove(sstate, m);
-  State state = editor->getState(sstate);
-  osl::vector<osl::record::opening::WMove> moves = state.getMoves();
-  list->update(moves);
+  updateState();
 }
 
 void OpeningEditor::setState(osl::SimpleState s)
@@ -57,10 +55,16 @@ void OpeningEditor::setState(osl::SimpleState s)
   if (! (sstate == s))
   {
     sstate = s;
-    State state = editor->getState(sstate);
-    osl::vector<osl::record::opening::WMove> moves = state.getMoves();
-    list->update(moves);
+    updateState();
   }
+}
+
+// update() is taken by QWidget...
+void OpeningEditor::updateState()
+{
+  State state = editor->getState(sstate);
+  osl::vector<osl::record::opening::WMove> moves = state.getMoves();
+  list->update(moves);
 }
 
 void OpeningEditor::back()

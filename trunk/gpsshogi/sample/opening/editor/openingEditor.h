@@ -14,7 +14,7 @@ public:
   explicit OpeningEditor(QWidget *parent = 0, const char *name = 0);
   ~OpeningEditor();
 private slots:
-  void update(osl::Move m);
+  void move(osl::Move m);
   void back();
   void setState(osl::SimpleState sstate);
 
@@ -25,6 +25,8 @@ private:
   Board *board;
   osl::SimpleState sstate;
   OpeningEditor(const OpeningEditor&);
+
+  void updateState();
 };
 
 #endif // _OPENING_BOOK_OPENINGEDITOR_H
