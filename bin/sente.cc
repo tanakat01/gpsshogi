@@ -178,6 +178,19 @@ void play(int argc,char **argv) {
   csa_filename=config.get_string("csafilename" , "hirate.csa" );
   CsaFile csa_file(csa_filename);
   BitSimpleState bsState = csa_file.getInitialState();
+  {
+    std::vector<Move> moves = csa_file.getRecord().getMoves();
+    for (size_t i=0; i<moves.size(); ++i)
+    {
+      if (bsState.isValidMove(moves[i]))
+	bsState.doMove(moves[i]);
+      else
+      {
+	std::cerr << "invalid move " << i << " " << moves[i] << "\n";
+	break;
+      }
+    }
+  }
 
   NumEffectState neState(bsState);
   HashEffectState hState(neState);
