@@ -1,10 +1,10 @@
 /**
  * テスト実行
  */
-#include "nearKing24.h"
 #include "kisen_position.h"
 #include "analyze_check_result.h"
 
+#include "osl/checkmate/h_estimator/nearKing24.h"
 #include "osl/checkmate/dualCheckMateSearcher.h"
 #include "osl/checkmate/dualCheckMateSearcher.tcc"
 #include "osl/checkmate/checkmateSearcher.tcc"
@@ -12,10 +12,7 @@
 #include "osl/checkmate/nullCost.h"
 #include "osl/checkmate/nullEstimator.h"
 
-#include "osl/record/csaString.h"
-#include "osl/record/csa.h"
-#include "osl/record/record.h"
-#include "osl/simpleState.h"
+#include "osl/record/csaRecord.h"
 #include "osl/hashEffectState.h"
 #include "osl/effectUtil.h"
 
@@ -30,8 +27,8 @@
 
 using namespace osl;
 using namespace osl::checkmate;
-using namespace osl::checkeval;
-using record::ICsaRecordStream;
+using namespace osl::checkmate::h_estimator;
+using record::csa::ICsaRecordStream;
 
 #if 0
 struct ValueMapping
@@ -105,81 +102,6 @@ struct NearKing24Estimator
 CArray<double,NearKing24::MAX_INDEX> NearKing24Estimator::weights;
 ValueMapping NearKing24Estimator::mapping;
 #endif
-struct NearKing24Estimator2
-{
-  /** 攻撃側の move に対する proof_number と disproof_number を予想する */
-  static void attackH(Player attacker, NumEffectState& state, Move move, 
-		      unsigned int& proof_number, unsigned int& disproof_number)
-  {
-    proof_number = 1;
-    disproof_number = 1;
-#if 1
-    estimate(attacker, state, move, proof_number, disproof_number);
-#endif
-  }
-      
-  /** 防御側の move に対する proof_number と disproof_number を予想する */
-  static void defenseH(Player attacker, NumEffectState& state, Move move, 
-		       unsigned int& proof_number, unsigned int& disproof_number)
-  {
-    proof_number = 1;
-    disproof_number = 1;
-#if 0
-    estimate(attacker, state, move, proof_number, disproof_number);
-#endif
-  }
-  enum { wlength = NearKing24::MAX_INDEX*NearKing24::MAX_INDEX };
-  typedef CArray<double,wlength> weights_t;
-  static weights_t proof_weights;
-  static weights_t disproof_weights;
-  static int saturate(double v)
-  {
-    const int val = static_cast<int>(v);
-    return std::max(1, std::min(10, val));
-  }
-  static void estimate(Player attacker, NumEffectState& state, Move move, 
-		       unsigned int& proof_number, unsigned int& disproof_number)
-  {
-    DoUndoMoveLock lock(state, move);
-    NearKing24 castle(state, alt(attacker));
-    const NearKing24::instance_t a = castle.make_instance();
-    const NearKing24::instance2_t a2 = castle.make_instance2(a);
-
-    // direct mapping
-    proof_number = saturate(NearKing24::dot_product(a2, &proof_weights[0]));
-    disproof_number = saturate(NearKing24::dot_product(a2, &disproof_weights[0]));
-#if 0
-    // log mapping
-    const double proof_log = NearKing24::dot_product(a2, &proof_weights[0]);
-    const double proof_log_safe = proof_log*3-23;
-    proof_number = (unsigned int)exp(std::min(10.0, std::max(0.0, proof_log_safe)));
-    const double disproof_log
-      = NearKing24::dot_product(a2, &disproof_weights[0]);
-    const double disproof_log_safe = disproof_log*2.3-16;
-    disproof_number = (unsigned int)exp(std::min(10.0, std::max(0.0, disproof_log_safe)));
-#endif
-  }
-
-  static void load(const char *filename, weights_t& w)
-  {
-    std::ifstream is(filename);
-    assert(is);
-    for (int i=0; i<wlength; ++i)
-    {
-      is >> w[i];
-    }
-    assert(is);
-  }
-  static void init(const char *proof_weights_filename, 
-		   const char *disproof_weights_filename)
-  {
-    load(proof_weights_filename, proof_weights);
-    load(disproof_weights_filename, disproof_weights);
-  }
-};
-
-CArray<double,NearKing24Estimator2::wlength> NearKing24Estimator2::proof_weights;
-CArray<double,NearKing24Estimator2::wlength> NearKing24Estimator2::disproof_weights;
 
 /**
  * @file

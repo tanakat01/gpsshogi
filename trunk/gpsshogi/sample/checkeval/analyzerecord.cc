@@ -1,8 +1,6 @@
-#include "nearKing24.h"
 #include "kisen_position.h"
-#include "osl/record/csaString.h"
-#include "osl/record/csa.h"
-#include "osl/record/record.h"
+#include "osl/checkmate/h_estimator/nearKing24.h"
+#include "osl/record/csaRecord.h"
 #include "osl/numEffectState.h"
 #include "osl/perfmon.h"
 
@@ -15,8 +13,8 @@
 #include <unistd.h>
 
 using namespace osl;
-using namespace osl::checkeval;
-using record::ICsaRecordStream;
+using namespace osl::checkmate::h_estimator;
+using record::csa::ICsaRecordStream;
 
 /**
  * @file

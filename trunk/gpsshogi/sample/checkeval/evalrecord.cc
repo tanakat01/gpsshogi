@@ -9,9 +9,7 @@
 #include "osl/checkmate/pieceCost.h"
 #include "osl/checkmate/nullCost.h"
 #include "osl/checkmate/nullEstimator.h"
-#include "osl/record/csaString.h"
-#include "osl/record/csa.h"
-#include "osl/record/record.h"
+#include "osl/record/csaRecord.h"
 #include "osl/record/kisen.h"
 #include "osl/hashEffectState.h"
 #include "osl/perfmon.h"
@@ -25,7 +23,7 @@
 
 using namespace osl;
 using namespace osl::checkmate;
-using record::ICsaRecordStream;
+using record::csa::ICsaRecordStream;
 
 /**
  * @file
