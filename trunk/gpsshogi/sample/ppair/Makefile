@@ -40,6 +40,9 @@ weights10000-20.txt:
 	time ./learn -m 20 -N 10000 -a count200000-20.txt -o $@
 weights10000W-20.txt:
 	time ./learn -W -m 20 -N 10000 -a count200000-20.txt -o $@
+weights80000W-20.txt:
+	time ./learn -W -m 20 -N 80000 -a count200000-20.txt -o $@
+
 weights200000I-20.txt:
 	time ./learn -I -m 20 -N 200000 -a count200000-20.txt -o $@
 
