@@ -8,7 +8,7 @@
 #include "osl/eval/progressEval.h"
 #include "osl/eval/ppair/piecePairEval.h"
 #include "osl/search/quiescenceSearch.h"
-#include "osl/search/quiescenceSearch.tcc"
+#include "osl/checkmate/dualCheckmateSearcher.h"
 #include "osl/apply_move/applyMove.h"
 
 #include <qcombobox.h>
@@ -51,7 +51,7 @@ bool QuiescenceViewer::analyze(const osl::state::SimpleState& s,
   }
   else if (dialog->algorithmComboBox->currentText() == "Piece Pair Eval")
   {
-    analyze<osl::eval::PieceEval>(initialState, last_move);
+    analyze<osl::eval::PiecePairPieceEval>(initialState, last_move);
   }
   else
     abort(); // shouldn't happen
@@ -62,11 +62,14 @@ template <class Eval>
 void QuiescenceViewer::analyze(const osl::state::SimpleState& s,
 			       const osl::Move last_move)
 {
-  typedef osl::search::QuiescenceSearch<osl::state::HashEffectState,Eval> qsearch_t;
-
+  typedef osl::checkmate::DualCheckmateSearcher<osl::state::HashEffectState>
+    checkmate_t;
+  typedef osl::search::QuiescenceSearch<osl::state::HashEffectState,Eval,
+    checkmate_t> qsearch_t;
   osl::state::HashEffectState state(s);
   table.reset(new osl::search::SimpleHashTable(100000, -16, false));
-  qsearch_t qs(state, *table);
+  checkmate_t checkmate_searcher;
+  qsearch_t qs(state, *table, &checkmate_searcher);
 
   Eval ev(state);
   qs.search(state.getTurn(), ev, last_move);
