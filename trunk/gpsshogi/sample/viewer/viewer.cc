@@ -115,15 +115,32 @@ class KisenItem : QListViewItem
 {
 public:
   KisenItem(QListView *parent, int index, QString str1, QString str2,
-	    QString str3, QString str4)
-    : QListViewItem(parent, str1, str2, str3, str4), index(index) {
+	    QString str3, QString str4, QString str5)
+    : QListViewItem(parent, str1, str2, str3, str4, str5), index(index) {
   }
   int getIndex() const {
     return index;
   }
+  int compare(QListViewItem *i, int col, bool ascending) const;
 private:
   int index;
 };
+
+int KisenItem::compare(QListViewItem *i, int col, bool ascending) const
+{
+  KisenItem *item = (KisenItem *)i;
+  if (col == 0)
+  {
+    if (getIndex() < item->getIndex())
+      return -1;
+    else if (getIndex() == item->getIndex())
+      return 0;
+    else
+      return 1;
+  }
+  else
+    return key(col, ascending).compare(i->key(col, ascending));
+}
 
 void Viewer::open()
 {
@@ -166,7 +183,6 @@ void Viewer::open()
       else
       {
 	boost::scoped_ptr<KisenDialog> dialog(new KisenDialog(this));
-	dialog->player->setSorting(dialog->player->columns() + 1);
 	QTextCodec *codec = QTextCodec::codecForName("Shift-JIS");
 	for (size_t i = 0; i < ipx.size(); i++)
 	{
@@ -176,6 +192,7 @@ void Viewer::open()
 	  std::string white_title = ipx.getTitle(i, osl::WHITE);
 	  new KisenItem(dialog->player,
 			i,
+			QString("%1").arg(i),
 			codec->toUnicode(black_title.c_str(),
 					 black_title.length()),
 			codec->toUnicode(black.c_str(), black.length()),

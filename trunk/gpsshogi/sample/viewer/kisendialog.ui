@@ -34,6 +34,17 @@
             <widget class="QListView">
                 <column>
                     <property name="text">
+                        <string>局番号</string>
+                    </property>
+                    <property name="clickable">
+                        <bool>true</bool>
+                    </property>
+                    <property name="resizable">
+                        <bool>true</bool>
+                    </property>
+                </column>
+                <column>
+                    <property name="text">
                         <string>段位</string>
                     </property>
                     <property name="clickable">
