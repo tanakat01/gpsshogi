@@ -234,10 +234,9 @@ void processFile(const char *filename)
     bestMove = abSearcher.computeBestMoveIteratively
       (searchLimit, idStep, idInitialLimit, maximumNumberOfSearchNodes);
     cycles = clock.stop();
-    nodes = recorder.currentNodeCount()
+    nodes = recorder.nodeCount() + recorder.quiescenceCount()
 #if 0
-      + abSearcher.getCheckmateSearcher().black().getTotalNodeCount()
-      + abSearcher.getCheckmateSearcher().white().getTotalNodeCount()
+      + recorder.checkmateCount()
 #endif
       ;
     misc::PerfMon::message(cycles, "search finished", nodes);
