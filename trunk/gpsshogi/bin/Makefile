@@ -38,7 +38,7 @@ ifndef PROF
 CXXOPTFLAGS += -fomit-frame-pointer
 endif
 endif
-LDFLAGS +=  -L/usr/local/lib  -Wl,-rpath,/usr/local/lib
+LDFLAGS +=  -L$(CXX_HOME)/lib -Wl,-rpath,$(CXX_HOME)/lib
 endif
 
 CXXFLAGS = -DOSL_DATADIR=\"`pwd`/../data/\"  \
@@ -56,7 +56,7 @@ sente : sente.o config.o $(OSL_LIB_DIR)/libosl.a
 	$(CXX) $(LDFLAGS) -o $@ sente.o config.o $(LOADLIBES) $(OSL_LIB_DIR)/libosl.a
 
 clean:
-	rm *.o $(PROGRAMS)
-	rm -rf .deps
+	-rm *.o $(PROGRAMS)
+	-rm -rf .deps
 
 -include $(patsubst %.cc,.deps/%.d,$(SRCS))
