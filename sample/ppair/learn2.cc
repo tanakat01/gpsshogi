@@ -11,6 +11,7 @@
 #include "osl/piecePairEval.h"
 #include "osl/pieceEval.h"
 #include "moveCache.h"
+#include "weightRecorder.h"
 #include <valarray>
 #include <cstdlib>
 #include <cstdio>
@@ -20,7 +21,7 @@ void usage(const char *prog)
 {
   using namespace std;
   cerr << "Usage: " << prog << " [-N#games] -a occurrence-filename"
-       << " [-m min] [-M max] [-T threshold=20] "
+       << " [-m min] [-M max] [-T threshold=200] "
        << " [-o weights filename] [-t tmp weights filename] [-I] \n"
        << " -q annotation-file-name\n"
        << " -I init by piece val\n"
@@ -58,7 +59,7 @@ int main(int argc, char **argv)
   char c;
 
   const char *activityFileName = 0;
-  size_t threshold=20;
+  size_t threshold=200;
   
   while ((c = getopt(argc, argv, "a:IN:m:M:q:T:t:o:Pvh")) != EOF)
   {
@@ -99,17 +100,6 @@ int main(int argc, char **argv)
   learn();
 
   return 0;
-}
-
-void show_output(const char *filename, size_t length, const double *data)
-{
-  FILE *fp = fopen(filename, "w");
-  assert(fp);
-  for (size_t i=0; i<length; ++i)
-  {
-    fprintf(fp, "%f\n", data[i]);
-  }
-  fclose(fp);
 }
 
 /**
@@ -204,12 +194,12 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
 
   const double *weights;
   mutable size_t iteration;
-  const char *tmp_filename;
+  WeightRecorder recorder;
   PPairMultiplier(size_t dimA, size_t numMatches, 
 		  size_t skipHead, const double *w, const char *tmp_out)
     : stat::SparseRegressionMultiplier(dimA),
       player(numMatches, quiescenceSearchAnnotation),
-      skipHead(skipHead), weights(w), iteration(0), tmp_filename(tmp_out)
+      skipHead(skipHead), weights(w), iteration(0), recorder(tmp_out)
   {
   }
   /** dotProduct between sparse vector a and dense vector b */
@@ -237,7 +227,7 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
     assert(player.curPositionIndex == 0);
     assert(player.numMatchesLoaded % player.numMatches == 0);
 
-    show_output(tmp_filename, dim(), weights);
+    recorder.write(iteration, dim(), weights);
     boost::scoped_array<size_t> indices(new size_t[dim()]);
     boost::scoped_array<double> values(new double[dim()]);
 
@@ -361,7 +351,7 @@ void learn()
   std::cerr << "using cg\n";
   err = solver.solve_by_CG(b, result, &iter, &tol);
 #endif
-  show_output(output_filename, dimA, &result[0]);
+  WeightRecorder::write(output_filename, dimA, &result[0]);
 
   if (err)
     std::cerr << "solver failed " <<  err << "\n";

@@ -14,6 +14,7 @@
 #include "osl/piecePairEval.h"
 #include "jobBuffer.h"
 #include "moveCache.h"
+#include "weightRecorder.h"
 #include <valarray>
 #include <cstdlib>
 #include <cstdio>
@@ -186,17 +187,6 @@ void produce()
 // consume ดุทธ
 /* ------------------------------------------------------------------------- */
 
-void show_output(const char *filename, size_t length, const double *data)
-{
-  FILE *fp = fopen(filename, "w");
-  assert(fp);
-  for (size_t i=0; i<length; ++i)
-  {
-    fprintf(fp, "%f\n", data[i]);
-  }
-  fclose(fp);
-}
-
 struct PPairMultiplier : public stat::SparseRegressionMultiplier
 {
   buffer_t& buf;
@@ -215,13 +205,13 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
 
   const double *weights;
   mutable size_t iteration;
-  const char *tmp_filename;
+  WeightRecorder recorder;
   PPairMultiplier(buffer_t& b, size_t dimA, size_t numMatches, 
 		  size_t skipHead, const double *w, const char *tmp_out)
     : stat::SparseRegressionMultiplier(dimA),
       buf(b), curMatch(0), curPositionIndex(0), numMatchesLoaded(0),
       numMatches(numMatches), skipHead(skipHead), 
-      weights(w), iteration(0), tmp_filename(tmp_out)
+      weights(w), iteration(0), recorder(tmp_out)
   {
     setUpData();
   }
@@ -274,7 +264,7 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
     assert(curPositionIndex == 0);
     assert(numMatchesLoaded % numMatches == 0);
 
-    show_output(tmp_filename, dim(), weights);
+    recorder.write(iteration, dim(), weights);
     boost::scoped_array<size_t> indices(new size_t[dim()]);
     boost::scoped_array<double> values(new double[dim()]);
 
@@ -373,7 +363,7 @@ void consume()
   std::cerr << "using cg\n";
   err = solver.solve_by_CG(b, result, &iter, &tol);
 #endif
-  show_output(output_filename, dimA, &result[0]);
+  WeightRecorder::write(output_filename, dimA, &result[0]);
 
   if (err)
     std::cerr << "solver failed " <<  err << "\n";
