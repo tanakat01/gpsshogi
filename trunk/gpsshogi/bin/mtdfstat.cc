@@ -9,7 +9,7 @@
 #include "osl/search/analyzer/dotAnalyzerProof.h"
 #include "osl/category/standardMoveGenerator.h"
 #include "osl/category/fWMoveGen.h"
-#include "osl/record/csa.h"
+#include "osl/record/csaRecord.h"
 #include "osl/evalHashEffectState.h"
 #include "osl/compositEvalHashEffectState.h"
 #include "osl/perfmon.h"
