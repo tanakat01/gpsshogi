@@ -681,6 +681,20 @@ void AnalysisViewer::openMoves(QListViewItem *i)
   }
 }
 
+void AnalysisViewer::moveGenerateDialog()
+{
+  const osl::search::SimpleHashRecord *record = selectedRecord();
+  if (record)
+  {
+    moveGenerateLimit = ((record->lowerLimit() > record->upperLimit()) 
+		    ? record->lowerLimit() : record->upperLimit());
+  }
+  else
+    moveGenerateLimit = 1000;
+
+  BoardAndListTabChild::moveGenerateDialog();
+}
+
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2

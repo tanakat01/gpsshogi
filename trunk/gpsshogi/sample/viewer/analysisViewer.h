@@ -44,6 +44,8 @@ public:
   const osl::search::SimpleHashRecord *getRecord() {
     return record;
   }
+public slots:
+  void moveGenerateDialog();
 private slots:
   void openMoves(QListViewItem *item);
 private:
