@@ -59,14 +59,14 @@ sub print_x ($$) {
     my $blackBinaryStand = &CheckEval::makeBinaryBlackStand(@properties);
     my $whiteCastleEffect = &CheckEval::makeWhiteCastleEffect(@properties);
     my $whiteKingPos = &CheckEval::makeWhiteKingPosition(@properties);
-    my $whiteCastle = &CheckEval::makeWhiteCastle(@properties);
+    my $whiteCastlePieces = &CheckEval::makeWhiteCastlePieces(@properties);
     print X "$blackStand\n";
     print XS "$blackBinaryStand $blackStand\n";
     print XSE "$blackBinaryStand $blackStand $whiteCastleEffect\n";
     print XSEK "$blackBinaryStand $blackStand $whiteCastleEffect".
 	" $whiteKingPos\n";
     print XSEKC "$blackBinaryStand $blackStand $whiteCastleEffect".
-	" $whiteKingPos $whiteCastle\n";
+	" $whiteKingPos $whiteCastlePieces\n";
 }
 
 my $num_proofs = 0;
