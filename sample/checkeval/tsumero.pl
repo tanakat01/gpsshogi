@@ -5,8 +5,9 @@ use IO::File;
 use CheckEval;
 
 my %options;
-getopts('x:y:X:Y:N:', \%options);
+getopts('mx:y:X:Y:N:', \%options);
 
+my $mixed = $options{'m'} ? "mixed-" : "";
 my $pdp_filename = $options{'y'};
 my $property_filename = $options{'x'};
 my $max_id = 240000;
@@ -19,13 +20,13 @@ my $ybase = "y";
 $xbase = $options{'Y'}
     if $options{'Y'};
 
-my $x_out = "tsumero-$xbase.txt";
-my $xS_out = "tsumero-$xbase-S.txt";
-my $xSe_out = "tsumero-$xbase-Se.txt";
-my $xSek_out = "tsumero-$xbase-Sek.txt";
-my $xSekc_out = "tsumero-$xbase-Sekc.txt";
-my $y_out = "tsumero-$ybase.txt";
-my $logy_out = "tsumero-$ybase-log.txt";
+my $x_out = $mixed."tsumero-$xbase.txt";
+my $xS_out = $mixed."tsumero-$xbase-S.txt";
+my $xSe_out = $mixed."tsumero-$xbase-Se.txt";
+my $xSek_out = $mixed."tsumero-$xbase-Sek.txt";
+my $xSekc_out = $mixed."tsumero-$xbase-Sekc.txt";
+my $y_out = $mixed."tsumero-$ybase.txt";
+my $logy_out = $mixed."tsumero-$ybase-log.txt";
 
 die "pleas specify pdp_filename and property_filename"
     unless $pdp_filename && $property_filename;
@@ -66,17 +67,27 @@ sub print_x ($$) {
 	" $whiteKingPos $whiteCastle\n";
 }
 
+my $disproof_counter = 0;
 while (<PDP>) {
     my ($record_id, $state_id, $defense_p, $defense_d,
 	$attack_p, $attack_d, $tsumero_p, $tsumero_d) = split(/\s+/);
-    next
-	unless ($state_id % 2==0); # 後手に詰めろがかかった局面だけ使う (後手番)
     last
 	if ($record_id >= $max_id);
     if ($tsumero_p > 0) {
-	#print STDERR "$record_id, $state_id\n";
-	print Y "$tsumero_p\n";
-	print LOGY log($tsumero_p)/log(2)."\n";
+	next
+	    unless ($state_id % 2==0); # 後手に詰めろがかかった局面だけ使う (後手番)
+	print STDERR "$record_id, $state_id\n";
+	my $y = ($mixed ? 1.0/$tsumero_p : $tsumero_p);
+	print Y "$y\n";
+	print LOGY log($y)/log(2)."\n";
+	&print_x($record_id, $state_id);
+    }
+    if ($mixed && ($attack_d > 1) && ($disproof_counter++ % 8 == 0)) {
+	next
+	    unless ($state_id % 2==1); # 後手を詰められなかった局面だけ使う (先手番)
+	print STDERR "$record_id, $state_id\n";
+	print Y "0\n";
+	print LOGY log(1.0/65536)/log(2)."\n";
 	&print_x($record_id, $state_id);
     }
 }
