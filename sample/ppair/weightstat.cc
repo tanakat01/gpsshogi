@@ -24,7 +24,7 @@
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-N#games] "
+  cerr << "Usage: " << prog << " [-N#games] [-OH] "
        << " [-m min] [-M max] [-S skip-first-n-matches] "
        << " [-w weights.dat] \n"
        << " [-t goodness threshold] \n"
@@ -39,7 +39,7 @@ using namespace osl::ppair;
 
 int progressMin = 0;
 int progressMax = 10000;
-bool ignoreHotMove = true;
+bool ignoreHotMove = false;
 int threshold = 0;
 
 typedef NumEffectState state_t;
@@ -170,7 +170,7 @@ void OrderTest::getOrder(NumEffectState& state, Move recorded, int val)
   sorter_t sorted;  
   for (size_t i=0; i<moves.size(); ++i)
   {
-    if (isQuietMove(state, moves[i], val))
+    if ((! ignoreHotMove) || isQuietMove(state, moves[i], val))
     {
       const int val 
 	= playerToMul(turn)*PiecePairEval::diffWithMove(state, moves[i]);
@@ -257,10 +257,12 @@ int main(int argc, char **argv)
   size_t skipFirstNMatches = 0;
   const char *annotationFileName = 0;
   bool isOrderTest = false;
-  while ((c = getopt(argc, argv, "N:m:M:Oq:S:t:w:vh")) != EOF)
+  while ((c = getopt(argc, argv, "HN:m:M:Oq:S:t:w:vh")) != EOF)
   {
     switch(c)
     {
+    case 'H':	ignoreHotMove = true;
+      break;
     case 'N':   maxGames = atoi(optarg);
       break;
     case 'm':   progressMin = atoi(optarg);
