@@ -15,11 +15,11 @@ class CheckMoveItem : public MoveTreeItem
 {
 public:
   CheckMoveItem(MoveTree *parent, osl::Move move, int moves) :
-    MoveTreeItem(parent, move, Util::moveToString(move)),
+    MoveTreeItem(parent, move, move.isPass() ? "PASS" : Util::moveToString(move)),
     numMoves(moves) {
   }
   CheckMoveItem(MoveTreeItem *parent, osl::Move move, int moves) :
-    MoveTreeItem(parent, move, Util::moveToString(move)),
+    MoveTreeItem(parent, move, move.isPass() ? "PASS" : Util::moveToString(move)),
     numMoves(moves) {
   }
   bool isBestMove() const {
@@ -141,6 +141,13 @@ bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate,
   {
     if (!change_turn && !king_in_check)
       addItem(NULL, record);
+    else if (change_turn && !king_in_check)
+    {
+      CheckMoveItem *item = new CheckMoveItem(this,
+					      osl::Move::PASS(),
+					      0);
+      addItem(item, record);
+    }
   }
 
   QString message = "Unknown";
