@@ -14,10 +14,12 @@ public:
 		const osl::vector<osl::Move>& m,
 		const osl::vector<int>& t);
   osl::Move getMove(unsigned int n) const;
+  int getTime(unsigned int n) const;
   size_t numMoves() const;
 private:
   osl::SimpleState state;
   osl::vector<osl::Move> moves;
+  osl::vector<int> timeList;
 };
 
 #endif // _MOVELIST_H

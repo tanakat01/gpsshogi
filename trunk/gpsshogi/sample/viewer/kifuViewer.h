@@ -5,6 +5,7 @@
 
 class MoveList;
 class QListBox;
+class QListView;
 
 class KifuViewer : public BoardTabChild
 {
@@ -26,10 +27,14 @@ public slots:
   void updateIndex(int i);
 private slots:
   void boardMoved(osl::Move move);
+  void updateTime();
 private:
+  int consumedTime(osl::Player player) const;
+  QString secondToTime(int time);
   void updateStateToIndex(int n);
 
   MoveList *list;
+  QListView *timeView;
   QListBox *players;
   int index;
   osl::stl::vector<osl::Move> moves;

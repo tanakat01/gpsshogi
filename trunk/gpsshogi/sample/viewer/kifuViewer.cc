@@ -9,6 +9,7 @@
 
 #include <qlayout.h>
 #include <qlistbox.h>
+#include <qlistview.h>
 
 KifuViewer::KifuViewer(QWidget *parent, const char *name)
   : BoardTabChild(parent, name),
@@ -16,16 +17,27 @@ KifuViewer::KifuViewer(QWidget *parent, const char *name)
 {
   list = new MoveList(this);
   players = new QListBox(this);
+  timeView = new QListView(this);
+  timeView->addColumn("");
+  timeView->addColumn(QString::fromUtf8("消費時間"));
+  timeView->setColumnAlignment(1, Qt::AlignRight);
+  timeView->setSorting(-1);
+  updateTime();
 
+  QVBoxLayout *eastLayout = new QVBoxLayout;
+  eastLayout->addWidget(players);
+  eastLayout->addWidget(timeView);
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(list);
   mainLayout->addWidget(board);
-  mainLayout->addWidget(players);
+  mainLayout->addLayout(eastLayout);
 
   connect(list, SIGNAL(selected(int)),
 	  this, SLOT(updateIndex(int)));
   connect(board, SIGNAL(moved(osl::Move)),
 	  this, SLOT(boardMoved(osl::Move)));
+  connect(board, SIGNAL(statusChanged()),
+	  this, SLOT(updateTime()));
 }
 
 void KifuViewer::forward()
@@ -92,6 +104,58 @@ void KifuViewer::boardMoved(osl::Move move)
   {
     moves.push_back(move);
   }
+}
+
+void KifuViewer::updateTime()
+{
+  timeView->clear();
+  new QListViewItem(timeView, QString::fromUtf8("後手  "),
+		    secondToTime(consumedTime(osl::WHITE)));
+  new QListViewItem(timeView, QString::fromUtf8("先手  "),
+		    secondToTime(consumedTime(osl::BLACK)));
+}
+
+int KifuViewer::consumedTime(osl::Player player) const
+{
+  int time = 0;
+  for (int i = (player == osl::BLACK) ? 0 : 1; i <= index; i += 2)
+  {
+    time += list->getTime(i);
+  }
+  return time;
+}
+
+QString KifuViewer::secondToTime(int time)
+{
+  int hour = 0;
+  int min = 0;
+  int second = time;
+
+  if (second >= 60)
+  {
+    min = second / 60;
+    second = second % 60;
+    if (min >= 60)
+    {
+      hour = min / 60;
+      min = min % 60;
+    }
+  }
+  QString str;
+  str.sprintf("%2d %s", second, "秒");
+  if (min > 0 || hour > 0)
+  {
+    QString minStr;
+    minStr.sprintf("%2d %s ", min, "分");
+    str.prepend(minStr);
+    if (hour > 0)
+    {
+      QString hourStr;
+      hourStr.sprintf("%2d %s ", hour, "時間");
+      str.prepend(hourStr);
+    }
+  }
+  return str;
 }
 
 void KifuViewer::open(const std::string& filename)
