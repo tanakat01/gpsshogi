@@ -16,29 +16,43 @@
 #include <fstream>
 #include <unistd.h>
 
+using namespace osl;
+using namespace osl::stat;
+using namespace osl::checkeval;
+
+#define USE_SECOND_ORDER
+
+#ifdef USE_SECOND_ORDER
+static const int DIMENSION = (NearKing24::MAX_INDEX*NearKing24::MAX_INDEX);
+#else
+static const int DIMENSION = NearKing24::MAX_INDEX;
+#endif
+
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-V] [-I instances] [-P positions]"
+  cerr << "Usage: " << prog << " [-VC] [-E eps] [-I instances] [-P positions] [-T threshold]"
        << " [-o weights filename] [-s] [-t tmp weights filename] \n"
+       << " -V validate\n"
+       << " -C count\n"
        << endl;
   exit(1);
 }
 
-
-using namespace osl;
-using namespace osl::stat;
-using namespace osl::checkeval;
 
 typedef std::valarray<double> valarray_t;
 
 void read(const char *x_filename, const char *y_filename);
 void learn(const char *output_filename, const char *tmp_filename);
 void validate(const char *weights_filename);
+void count(const char *count_filename);
 
 const char *instance_filename = "instances.txt";
 const char *position_filename = "positions.txt";
+const char *count_filename = "count.txt";
 
+double eps = 0.01;
+int threshold = 40;
 int main(int argc, char **argv)
 {
   nice(20);
@@ -51,17 +65,24 @@ int main(int argc, char **argv)
 
   const char *output_filename = "weights.txt";
   const char *tmp_filename = "tmp_weights.txt";
+  bool count_mode = false;
   bool validation_mode = false;
 
-  while ((c = getopt(argc, argv, "I:P:o:t:Vvh")) != EOF)
+  while ((c = getopt(argc, argv, "CE:I:P:o:t:T:Vvh")) != EOF)
   {
     switch(c)
     {
+    case 'C':   count_mode = true;
+      break;
+    case 'E':	eps = atof(optarg);
+      break;
     case 'I':   instance_filename = optarg;
       break;
     case 'P':   position_filename = optarg;
       break;
     case 't':   tmp_filename = optarg;
+      break;
+    case 'T':	threshold = atoi(optarg);
       break;
     case 'o':   output_filename = optarg;
       break;
@@ -77,17 +98,19 @@ int main(int argc, char **argv)
   read(instance_filename, position_filename);
   if (validation_mode)
     validate(output_filename);
+  else if (count_mode)
+    count(count_filename);
   else
     learn(output_filename, tmp_filename);
 
   return 0;
 }
 
-typedef CArray<signed char, NearKing24::MAX_INDEX> instance_t;
+typedef NearKing24::instance_t instance_t;
 
 static std::deque<instance_t> instances;
-typedef std::deque<double> trees_t;
-static trees_t trees;
+typedef std::deque<double> target_t;
+static target_t target;
 
 void read(const char *x_filename, const char *y_filename)
 {
@@ -97,83 +120,113 @@ void read(const char *x_filename, const char *y_filename)
   int x_record_id, x_move_id;
   int y_record_id, y_move_id, result, tree_size, proof, disproof;
   NearKing24 n;
-  assert(NearKing24::MAX_INDEX == 24*PTYPEO_SIZE + 24 + 81 + 7*2);
+  assert(NearKing24::MAX_INDEX == 24*PTYPEO_SIZE + 24 + 81 + 7*2 +1);
   while ((xs >> x_record_id >> x_move_id >> n)
 	 && (ys >> y_record_id >> y_move_id >> result >> tree_size
 	     >> proof >> disproof))
   {
     assert(x_record_id == y_record_id);
     assert(x_move_id == y_move_id);
-    instance_t a = {0};
-    for (int i=0; i<24; ++i)
-    {
-      const PtypeO ptypeo = n.castle[i];
-      const int castle_index = (ptypeo - PTYPEO_MIN) + i*PTYPEO_SIZE;
-      assert(castle_index < NearKing24::EFFECT_INDEX);
-      a[castle_index] = 1;
-      const int effect_index = NearKing24::EFFECT_INDEX + i;
-      assert(effect_index < NearKing24::KING_INDEX);
-      a[effect_index] = n.attack_effect[i];
-    }
-    const int x = getX(n.king_position);
-    const int y = getY(n.king_position);
-    a[NearKing24::KING_INDEX + (x-1)*9+y-1] = 1;
-    a[NearKing24::ATTACK_STAND_INDEX + 0]  = n.attack_stand.get(PAWN);
-    a[NearKing24::ATTACK_STAND_INDEX + 1]  = n.attack_stand.get(LANCE);
-    a[NearKing24::ATTACK_STAND_INDEX + 2]  = n.attack_stand.get(KNIGHT);
-    a[NearKing24::ATTACK_STAND_INDEX + 3]  = n.attack_stand.get(SILVER);
-    a[NearKing24::ATTACK_STAND_INDEX + 4]  = n.attack_stand.get(GOLD);
-    a[NearKing24::ATTACK_STAND_INDEX + 5]  = n.attack_stand.get(BISHOP);
-    a[NearKing24::ATTACK_STAND_INDEX + 6]  = n.attack_stand.get(ROOK);
-    a[NearKing24::DEFENSE_STAND_INDEX + 0] = n.defense_stand.get(PAWN);
-    a[NearKing24::DEFENSE_STAND_INDEX + 1] = n.defense_stand.get(LANCE);
-    a[NearKing24::DEFENSE_STAND_INDEX + 2] = n.defense_stand.get(KNIGHT);
-    a[NearKing24::DEFENSE_STAND_INDEX + 3] = n.defense_stand.get(SILVER);
-    a[NearKing24::DEFENSE_STAND_INDEX + 4] = n.defense_stand.get(GOLD);
-    a[NearKing24::DEFENSE_STAND_INDEX + 5] = n.defense_stand.get(BISHOP);
-    a[NearKing24::DEFENSE_STAND_INDEX + 6] = n.defense_stand.get(ROOK);
 
+    const instance_t a = n.make_instance();
     instances.push_back(a);
-    trees.push_back((result==0) 
-		    ? (1.0/sqrt(sqrt(tree_size))) 
-		    : (-1.0/sqrt(sqrt(tree_size))));
+#if 0
+    const double value = 1.0/sqrt(sqrt(tree_size));
+    target.push_back((result==0) ? value : -value);
+#endif
+    target.push_back(log(disproof));
   }
 }
 
-double dot_product(const instance_t& a, const valarray_t& w)
+void validate(valarray_t& weights, size_t num_instances, bool verbose)
 {
-  double sum = 0;
-  for (int i=0; i<NearKing24::MAX_INDEX; ++i)
-    sum += a[i]*w[i];
-  return sum;
-}
-
-void validate(const char *weights_filename)
-{
-  valarray_t weights(NearKing24::MAX_INDEX);
-  std::ifstream is(weights_filename);
-  for (int i=0; i<NearKing24::MAX_INDEX; ++i)
-  {
-    is >> weights[i];
-  }
-  assert(is);
   TwoDimensionalStatistics stat;
-  for (size_t i=0; i<instances.size(); ++i)
+  num_instances = std::min(instances.size(), num_instances);
+  for (size_t i=0; i<num_instances; ++i)
   {
-    const double x = trees[i];
-    const double y = dot_product(instances[i], weights);
-    std::cout << x << " " << y << "\n";
+    const double x = target[i];
+    const double y = NearKing24::dot_product(instances[i], &weights[0]);
+    if (verbose)
+      std::cout << x << " " << y << "\n";
     stat.addInstance(x, y);
   }
   std::cerr << stat.correlation() << "\n";
 }
 
+void validate2(valarray_t& weights, size_t num_instances, bool verbose)
+{
+  TwoDimensionalStatistics stat;
+  num_instances = std::min(instances.size(), num_instances);
+  for (size_t i=0; i<num_instances; ++i)
+  {
+    const double x = target[i];
+    const double y = NearKing24::dot_product2(instances[i], &weights[0]);
+    if (verbose)
+      std::cout << x << " " << y << "\n";
+    stat.addInstance(x, y);
+  }
+  std::cerr << stat.correlation() << "\n";
+}
+
+void validate(const char *weights_filename)
+{
+  valarray_t weights(DIMENSION);
+  std::ifstream is(weights_filename);
+  for (int i=0; i<DIMENSION; ++i)
+  {
+    is >> weights[i];
+  }
+  assert(is);
+#ifdef USE_SECOND_ORDER
+  validate2(weights, instances.size(), true);
+#else
+  validate(weights, instances.size(), true);
+#endif
+}
+
+
+std::valarray<int> counts(0, DIMENSION);
+void count(const char *count_filename)
+{
+  counts = 0;
+  for (size_t i=0; i<instances.size(); ++i)
+  {
+#ifdef USE_SECOND_ORDER
+    const NearKing24::instance2_t a2
+      = NearKing24::make_instance2(instances[i]);
+    for (unsigned int j=0; j<a2.size(); ++j)
+    {
+      ++counts[a2[j].first];
+    }
+#else
+    for (int j=0; j<DIMENSION; ++j)
+    {
+      if (instances[i][j])
+	++counts[j];
+    }
+#endif
+  }
+
+  std::ofstream os(count_filename);
+  for (int j=0; j<DIMENSION; ++j)
+  {
+    os << counts[j] << "\n";
+  }
+}
+
 struct InstanceMultiplier : public SparseRegressionMultiplier
 {
   mutable size_t cur;
-  InstanceMultiplier() 
-    : SparseRegressionMultiplier(NearKing24::MAX_INDEX), cur(0)
+  const int threshold;
+  valarray_t& weights;
+  explicit InstanceMultiplier(valarray_t& w, int t) 
+    : SparseRegressionMultiplier(DIMENSION), cur(0), 
+      threshold(t), weights(w)
   {
+  }
+  ~InstanceMultiplier()
+  {
+    newIteration();
   }
   void printCurrentDate() const
   {
@@ -187,14 +240,31 @@ struct InstanceMultiplier : public SparseRegressionMultiplier
   void newIteration() const
   {
     printCurrentDate();
+#ifdef USE_SECOND_ORDER
+    validate2(weights, 200, false);
+#else
+    validate(weights, 200, false);
+#endif
   }
   bool getVectorX(size_t& num_elements, size_t *non_zero_indices, 
 		  double *non_zero_values) const
   {
     num_elements = 0;
+#ifdef USE_SECOND_ORDER
+    NearKing24::instance2_t a2 = NearKing24::make_instance2(instances[cur]);
+    for (size_t i=0; i<a2.size(); ++i)
+    {
+      if (counts[a2[i].first] > threshold)
+      {
+	non_zero_indices[num_elements] = a2[i].first;
+	non_zero_values[num_elements] = a2[i].second;
+	++num_elements;
+      }
+    }
+#else
     for (size_t i=0; i<instances[cur].capacity(); ++i)
     {
-      if (instances[cur][i])
+      if (instances[cur][i] && (counts[i] > threshold))
       {
 	non_zero_indices[num_elements] = i;
 	non_zero_values[num_elements] = instances[cur][i];
@@ -202,7 +272,7 @@ struct InstanceMultiplier : public SparseRegressionMultiplier
 	// TODO: instances ¤ò sparse ¤Ë
       }
     }
-
+#endif
     cur = (cur+1) % instances.size();
     return cur;
   }
@@ -213,21 +283,23 @@ struct InstanceMultiplier : public SparseRegressionMultiplier
 void learn(const char *output_filename, const char *tmp_filename)
 {
   std::cerr << instances.size() << "\n";
-  const size_t dim = NearKing24::MAX_INDEX;
+  count(count_filename);
+
+  const size_t dim = DIMENSION;
   valarray_t result(0.0, dim);
   valarray_t b(dim);
   valarray_t diag_inv(dim);
 
-  InstanceMultiplier prodA;
+  InstanceMultiplier prodA(result, threshold);
 
   std::cerr << "computing x^t y\n";
-  DoubleIteratorReader<trees_t::const_iterator> y(trees.begin());
+  DoubleIteratorReader<target_t::const_iterator> y(target.begin());
   prodA.computeXtY(y, &b[0], &diag_inv[0]);
   DiagonalPreconditioner preconditioner(dim);
   preconditioner.setInverseDiagonals(&diag_inv[0]);
   std::cerr << "preconditioner\n";
 
-  IterativeLinearSolver solver(prodA, &preconditioner, 20, 0.01);
+  IterativeLinearSolver solver(prodA, &preconditioner, 40, eps);
   std::cerr << "solver started ";
   int err = 0;
   int iter;

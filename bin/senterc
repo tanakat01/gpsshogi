@@ -1,6 +1,7 @@
 -limit	opname
 -nodelimit	x1_
 1	-1
+1600	nodelimit
 1600000	opname
 200	opname
 300	nodelimit
@@ -8,10 +9,10 @@
 =======	csafilename
 GPS1	nodelimit
 csa/network_2004-6-30-10:44:13.log	issente
-csafilename	csa/network_2004-7-18-9:59:1.log
+csafilename	csa/network_2004-7-19-17:53:52.log
 issente	0
-limit	300
+limit	450
 nodelimit	1600000
-opname	x1_testb
+opname	x1_rei
 timeleft	1500
 x1_	timeleft
