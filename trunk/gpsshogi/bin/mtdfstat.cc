@@ -29,17 +29,18 @@ using namespace osl;
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-a num-analyze-moves=3] [-C] [-c] [-P] [-f #moves] [-l search-limit=2000] [-L hash-limit=1] [-t table-size=300 (*10000)] "
+  cerr << "Usage: " << prog << " [-a num-analyze-moves=3] [-C] [-c] [-P] [-f #moves] [-l search-limit=2000] [-L hash-limit=0] [-t table-size=300 (*10000)] "
        << "[-o log-file=mtdfstat.log] [-d log-margin=0] "
        << "[-i iterative-deeepening-initial-limit=600] [-s iterative-deeepening-step=200] "
        << "[-p pairTableFilename=../data/sibling.pair] "
        << "[-n maximum-number-of-search-nodes] [-D dot-limit] "
+       << "[-S seconds=120] "
        << "csa-filenames" << endl
        << "-C use captureCheckMoveGen\n"
        << "-c play continuously by self-play\n"
        << "-P use PiecePairEvalTable instead of PieceEval\n"
        << endl;
-  cerr << "e.g. ./mtdfstat -P -C -i 600 -s 200  -d 600 -a 3 -l 1600 -t 300 -L 1 -n 200000 ../data/www/tanase/2.csa\n";
+  cerr << "e.g. ./mtdfstat -P -C -i 600 -s 200  -d 600 -a 3 -l 1600 -t 300 -L 0 -n 200000 ../data/www/tanase/2.csa\n";
   exit(1);
 }
 
@@ -54,11 +55,12 @@ int tableSize=3000000;
 int logMargin=0;
 int dotLimit=0;
 size_t goForward=0;
-int hashLimit=1;
+int hashLimit=0;
 int numCorrect=0, numTotal=0;
 int idInitialLimit = 600, idStep=200;
 int maximumNumberOfSearchNodes = 1600000;
 int numPrintBestMoves = 3;
+int seconds = 120;
 bool selfPlay=false;
 
 #ifdef USE_FULL_WIDTH
@@ -111,7 +113,7 @@ int main(int argc, char **argv)
   extern int optind;
     
   char c;
-  while ((c = getopt(argc, argv, "a:cCD:Pf:d:i:n:s:l:L:t:p:o:vh")) != EOF)
+  while ((c = getopt(argc, argv, "a:cCD:Pf:d:i:n:s:S:l:L:t:p:o:vh")) != EOF)
   {
     switch(c)
     {
@@ -145,6 +147,8 @@ int main(int argc, char **argv)
     case 'o':	logFileName = optarg;
       break;
     case 'P':	usePiecePair = true;
+      break;
+    case 'S':	seconds = atoi(optarg);
       break;
     default:	error_flag = true;
     }
@@ -251,9 +255,11 @@ void processFileMain(const char *filename)
   {
     SimpleHashTable table(tableSize,hashLimit,true);
     MtdfType mtdfSearcher(eState,table,recorder);
+    RealTime timer(seconds);
     clock_start();
     bestMove = mtdfSearcher.computeBestMoveIteratively
-      (searchLimit, lastMove,idStep,idInitialLimit, maximumNumberOfSearchNodes);
+      (searchLimit, lastMove,idStep,idInitialLimit, maximumNumberOfSearchNodes,
+       timer);
     cycles = clock_stop();
     nodes = recorder.currentNodeCount()
 #if 0
