@@ -191,7 +191,7 @@ void play(int argc,char **argv)
     client->setComputerPlayer(WHITE, true);
   }
 
-  eval::Piece_Pair_Eval_Table.loadFromBinaryFile(pair_table_filename);
+  eval::PiecePairRawTable::Table.loadFromBinaryOnce(pair_table_filename);
   
   /** Ready */
   while (1)
