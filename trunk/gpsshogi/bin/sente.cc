@@ -79,8 +79,9 @@ typedef MTDF<CompositEvalHashEffectState,/*FWMoveGen*/OtherMoveGenerator,
 # endif
 #endif /* USE_COMPOSIT_EVAL */
 
-inline void showConfig( std::ostream& os ){
+void showConfig( std::ostream& os ){
   os << "\nlimit:\t"<< limit
+     << "\nnodelimit:\t"<< searchNodeLimit
      << "\ndatabase:\t" << tf_string[ usedatabase ]
      << "\nfrom csa:\t" << csa_filename
      << "\noutput:\t" << csa_output
@@ -338,12 +339,10 @@ void play(int argc,char **argv) {
       }
 
 #ifdef SHOW_ANALYSES_OF_SEARCH
-      {
-	// 相手の応手の予想を表示
-	// 読みぬけが無いか役に立つ
-	TableAnalyzer analyzer(table);
-	analyzer.examineState(state, 5);
-      }
+      // 自分の候補手をを表示
+      // 読みぬけが無いか確認
+      TableAnalyzer analyzer(table);
+      analyzer.examineTopLevel(state, 5);
 #endif
 
       doMyMove( bestMove , output , state , csaTime );
@@ -356,12 +355,9 @@ void play(int argc,char **argv) {
       myLastMoveStateHash = state.getHash();
 
 #ifdef SHOW_ANALYSES_OF_SEARCH
-      {
-	// 相手の応手の予想を表示
-	// 読みぬけが無いか役に立つ
-	TableAnalyzer analyzer(table);
-	analyzer.examineState(state, 5);
-      }
+      // 相手の応手の予想を表示
+      // 読みぬけが無いか確認
+      analyzer.examineUpperBounds(state, 5);
 #endif
     }// 敵の指手を待つ間にテーブルのdestruct をしておくためのblock
 
