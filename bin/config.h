@@ -1,8 +1,7 @@
 /*
-  $Id: config.h,v 1.1 2003/04/11 05:48:57 shnsk Exp $
+  $Id: config.h,v 1.2 2003/04/18 04:43:43 shnsk Exp $
  */
 #include <map>
-
 
 class Config
 {
@@ -10,8 +9,10 @@ class Config
   val_t values;
 
   std::string getval( const std::string& );
+  std::string rcfilename;
  public:
   Config( int , char* [] );
+  ~Config();
 
   std::string get_string( const std::string& key );
   int get_int( const std::string& key );

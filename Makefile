@@ -1,7 +1,6 @@
-
 all : 
-	$(MAKE) -j 4 -C lib
-	$(MAKE) -j 4 -C test
+	$(MAKE) DEBUG=$(DEBUG) -j 4 -C lib
+	$(MAKE) DEBUG=$(DEBUG) -j 4 -C test
 prof : 
 	$(MAKE) PROFILE=true -j 4 -C lib
 	$(MAKE) PROFILE=true -j 4 -C test mtdfTest
