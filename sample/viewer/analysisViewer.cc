@@ -262,3 +262,9 @@ int AnalysisViewer::getLeafValue(const osl::search::SimpleHashRecord *r,
     return eval.value();
   }
 }
+
+void AnalysisViewer::toInitialState()
+{
+  board->setState(state);
+}
+
