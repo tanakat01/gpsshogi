@@ -24,6 +24,13 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 	std::string fileName(qApp->argv()[i + 1]);
 	viewer->open(fileName);
       }
+      if (i + 1 < qApp->argc() && qApp->argv()[i + 2][0] != '-')
+      {
+	bool ok;
+	int index = QString(qApp->argv()[i + 2]).toInt(&ok);
+	if (ok)
+	  viewer->moveTo(index);
+      }
     }
   }
 

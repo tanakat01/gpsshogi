@@ -29,6 +29,7 @@ public:
   osl::Player turn() const;
   void open(std::string& fileName); // csa
   void open(std::string& fileName, int index); // kisen
+  void moveTo(int index); // only works on kifuView for now
 signals:
   void statusChanged();
 public slots:
