@@ -128,9 +128,7 @@ int main(int argc, char **argv)
     case 'o':	logFileName = optarg;
       break;
     case 'P':	usePiecePair = true;
-#ifdef DEBUG
       osl::CompositEval::pieceBias = atoi(optarg);
-#endif
       break;
     default:	error_flag = true;
     }
