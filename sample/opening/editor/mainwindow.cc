@@ -12,7 +12,7 @@
 MainWindow::MainWindow(QWidget *parent, const char *name)
   : QMainWindow(parent, name)
 {
-  std::string fileName("../opening");
+  std::string fileName("opening");
   for (int i = 0; i < qApp->argc(); i++)
   {
     if (strcmp("-file", qApp->argv()[i]) == 0)
