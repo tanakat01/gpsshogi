@@ -1,0 +1,9 @@
+TEMPLATE = app
+CONFIG += qt warn_on debug 
+INCLUDEPATH += . ../../../osl/include ../../include
+DEFINES += USE_GPL_POOL_ALLOCATOR OSL_DATA_DIR OSL_DATADIR=\"`pwd`/../../data/\"
+LIBS += -L../../lib/gui -lgpsshogigui -L../../../osl/lib -losl
+
+# Input
+HEADERS += mainwindow.h viewer.h moveList.h
+SOURCES += main.cc mainwindow.cc viewer.cc moveList.cc

@@ -1,0 +1,88 @@
+#include "mainwindow.h"
+
+#include <qpopupmenu.h>
+#include <qmenubar.h>
+#include <qaction.h>
+#include <qapplication.h>
+#include <qlabel.h>
+#include <qstatusbar.h>
+
+#include "viewer.h"
+
+MainWindow::MainWindow(QWidget *parent, const char *name)
+  : QMainWindow(parent, name)
+{
+  viewer = new Viewer(this);
+  setCentralWidget(viewer);
+  resize(QSize(800, 600));
+  for (int i = 0; i < qApp->argc(); i++)
+  {
+    if (strcmp("-csa", qApp->argv()[i]) == 0)
+    {
+      if (i < qApp->argc() && qApp->argv()[i + 1][0] != '-')
+      {
+	std::string fileName(qApp->argv()[i + 1]);
+	viewer->open(fileName);
+      }
+    }
+  }
+
+  QPopupMenu *fileMenu = new QPopupMenu(this);
+
+  QAction *openAction = new QAction("&Open", QKeySequence("Ctrl+o"), this);
+  connect(openAction, SIGNAL(activated()), viewer, SLOT(open()));
+  openAction->addTo(fileMenu);
+
+  QAction *exitAction = new QAction("&Quit", QKeySequence("Ctrl+q"), this);
+  connect(exitAction, SIGNAL(activated()), qApp, SLOT(quit()));
+  exitAction->addTo(fileMenu);
+
+  QPopupMenu *goMenu = new QPopupMenu(this);
+
+  QAction *initialAction = new QAction("&Initial State", 0, this);
+  connect(initialAction, SIGNAL(activated()), viewer, SLOT(toInitialState()));
+  initialAction->addTo(goMenu);
+
+  QAction *forwardAction = new QAction("&Forward", QKeySequence("Ctrl+f"), this);
+  connect(forwardAction, SIGNAL(activated()), viewer, SLOT(forward()));
+  forwardAction->addTo(goMenu);
+
+  QAction *backAction = new QAction("&Backward", QKeySequence("Ctrl+b"), this);
+  connect(backAction, SIGNAL(activated()), viewer, SLOT(backward()));
+  backAction->addTo(goMenu);
+
+  menuBar()->insertItem("&File", fileMenu);
+  menuBar()->insertItem("&Go", goMenu);
+
+  moveLabel = new QLabel(QString::fromUtf8(" 1234手 "), this);
+  moveLabel->setAlignment(AlignHCenter);
+  moveLabel->setMinimumSize(moveLabel->sizeHint());
+  statusBar()->addWidget(moveLabel);
+
+  turnLabel = new QLabel(QString::fromUtf8(" 先手 "), this);
+  turnLabel->setAlignment(AlignHCenter);
+  turnLabel->setMinimumSize(turnLabel->sizeHint());
+  statusBar()->addWidget(turnLabel);
+
+  evalLabel = new QLabel(QString::fromUtf8("評価値: 1234567890"),
+			 this);
+  evalLabel->setAlignment(AlignHCenter);
+  evalLabel->setMinimumSize(evalLabel->sizeHint());
+  statusBar()->addWidget(evalLabel);
+
+  connect(viewer, SIGNAL(statusChanged()),
+	  this, SLOT(updateStatusBar()));
+  updateStatusBar();
+}
+
+void MainWindow::updateStatusBar()
+{
+  moveLabel->setText(QString::fromUtf8(" %1手 ").arg(viewer->moveCount()));
+  if (viewer->turn() == osl::BLACK)
+    turnLabel->setText(QString::fromUtf8("先手"));
+  else
+    turnLabel->setText(QString::fromUtf8("後手"));
+
+  evalLabel->setText(QString::fromUtf8("評価値: %1").arg(viewer->evalState()));
+}
+
