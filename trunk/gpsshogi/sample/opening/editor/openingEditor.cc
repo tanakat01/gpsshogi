@@ -74,6 +74,11 @@ void OpeningEditor::updateState()
   list->update(moves);
 }
 
+void OpeningEditor::initialState()
+{
+  hist->initialState();
+}
+
 void OpeningEditor::back()
 {
   hist->back();

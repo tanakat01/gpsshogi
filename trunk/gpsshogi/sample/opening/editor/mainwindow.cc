@@ -22,6 +22,10 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 
   QPopupMenu *goMenu = new QPopupMenu(this);
 
+  QAction *initialAction = new QAction("&Initial State", 0, this);
+  connect(initialAction, SIGNAL(activated()), editor, SLOT(initialState()));
+  initialAction->addTo(goMenu);
+
   QAction *forwardAction = new QAction("&Forward", 0, this);
   connect(forwardAction, SIGNAL(activated()), editor, SLOT(forward()));
   forwardAction->addTo(goMenu);

@@ -36,14 +36,17 @@ void MoveHist::add(osl::Move m)
   insertItem(new MoveHistItem(m));
 }
 
+void MoveHist::initialState()
+{
+  update(-1);
+}
+
 void MoveHist::update(int index)
 {
   redo.clear();
-  // count() reduces in each loop.
-  // This has to be done in this order to record redo stack correctly.
-  for (unsigned int i = index + 1; i < count();)
+  for (int i = count() - 1; i > index; i--)
   {
-    redo.push_back(((MoveHistItem *)item(index + 1))->getMove());
+    redo.push_back(((MoveHistItem *)item(i))->getMove());
     removeItem(i);
   }
   updateToEnd();

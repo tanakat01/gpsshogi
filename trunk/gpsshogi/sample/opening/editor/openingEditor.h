@@ -18,6 +18,7 @@ private slots:
   void move(osl::Move m);
   void back();
   void forward();
+  void initialState();
   void setState(osl::SimpleState sstate);
 
 private:
