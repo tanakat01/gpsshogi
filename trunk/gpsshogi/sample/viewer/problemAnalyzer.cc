@@ -574,7 +574,7 @@ bool ProblemAnalyzer::analyze()
 
 void ProblemAnalyzer::skip()
 {
-  if (index < (int) files.size())
+  if (index < (int) files.size() - 1)
   {
     index++;
     showProblem();
