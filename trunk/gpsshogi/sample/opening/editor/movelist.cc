@@ -42,6 +42,8 @@ MoveListView::MoveListView(osl::vector<osl::record::opening::WMove>& moves,
 	  SLOT(update(QListViewItem *)));
   connect(this, SIGNAL(itemRenamed(QListViewItem *, int, const QString&)),
 	  SLOT(renamed(QListViewItem *, int, const QString&)));
+  connect(this, SIGNAL(clicked(QListViewItem *, const QPoint&, int)),
+	  SLOT(startEdit(QListViewItem *, const QPoint&, int)));
 }
 
 void MoveListView::update(QListViewItem *item)
@@ -78,5 +80,13 @@ void MoveListView::renamed(QListViewItem *item, int column, const QString& text)
   {
     mi->setWeight(newValue);
     emit updated((MoveItem *)item);
+  }
+}
+
+void MoveListView::startEdit(QListViewItem *item, const QPoint& p, int c)
+{
+  if (item && c == 1)
+  {
+    item->startRename(c);
   }
 }
