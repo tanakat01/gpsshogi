@@ -10,19 +10,19 @@
 
 using gpsshogi::gui::Util;
 
-class CheckMoveItem : public QListViewItem
+class CheckMoveItem : public MoveTreeItem
 {
 public:
-  CheckMoveItem(QListView *parent, osl::Move move, int moves) :
-    QListViewItem(parent, Util::moveToString(move)),
-    move(move), numMoves(moves) {
+  CheckMoveItem(MoveTree *parent, osl::Move move, int moves) :
+    MoveTreeItem(parent, move, Util::moveToString(move)),
+    numMoves(moves) {
   }
-  CheckMoveItem(QListViewItem *parent, osl::Move move, int moves) :
-    QListViewItem(parent, Util::moveToString(move)),
-    move(move), numMoves(moves) {
+  CheckMoveItem(MoveTreeItem *parent, osl::Move move, int moves) :
+    MoveTreeItem(parent, move, Util::moveToString(move)),
+    numMoves(moves) {
   }
-  osl::Move getMove() const {
-    return move;
+  bool isBestMove() const {
+    return true;
   }
   int getNumMoves() const {
     return numMoves;
@@ -56,7 +56,7 @@ void MoveCountTip::maybeTip(const QPoint &pos)
 }
 
 CheckMoveViewer::CheckMoveViewer(QWidget *parent, const char *name)
-  : QListView(parent, name)
+  : MoveTree(parent, name)
 {
   searcher = new searcher_t(20000000, false);
   setRootIsDecorated(true);
@@ -139,40 +139,22 @@ bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate)
 }
 
 CheckmateViewer::CheckmateViewer(QWidget *parent, const char *name)
-  : BoardTabChild(parent, name), numMoves(0)
+  : BoardAndListTabChild(parent, name)
 {
-  moveViewer = new CheckMoveViewer(this);
+  moveTree = new CheckMoveViewer(this);
   board->setManualMovement(false);
 
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(board);
-  mainLayout->addWidget(moveViewer);
+  mainLayout->addWidget(moveTree);
 
-  connect(moveViewer, SIGNAL(clicked(QListViewItem *, const QPoint&, int)),
-	  this, SLOT(updateBoard(QListViewItem *)));
+  connect(moveTree, SIGNAL(clicked(QListViewItem *, const QPoint&, int)),
+	  this, SLOT(updateBoardSlot(QListViewItem *)));
 }
 
 bool CheckmateViewer::analyze(const osl::state::SimpleState &state)
 {
   initialState = state;
   board->setState(state);
-  return moveViewer->analyze(state);
+  return ((CheckMoveViewer *)moveTree)->analyze(state);
 }
-
-void CheckmateViewer::updateBoard(QListViewItem *i)
-{
-  CheckMoveItem *item = (CheckMoveItem *)i;
-  osl::stl::vector<osl::Move> moves;
-  for (; item; item = (CheckMoveItem *)item->parent())
-  {
-    moves.push_back(item->getMove());
-  }
-  osl::state::SimpleState newState(initialState);
-  for (int i = moves.size() - 1; i >= 0; i--)
-  {
-    osl::ApplyMoveOfTurn::doMove(newState, moves[i]);
-  }
-  numMoves = moves.size();
-  board->setState(newState); 
-}
-
