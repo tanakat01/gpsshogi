@@ -6,7 +6,7 @@
 #include "osl/move_generator/allMoves.h"
 #include "osl/move_generator/escape.h"
 #include "osl/move_action/store.h"
-#include "osl/simpleBoard.h"
+#include "osl/simpleState.h"
 #include "osl/moveVector.h"
 #include "osl/effectUtil.h"
 #include "osl/progress.h"
@@ -31,7 +31,7 @@ SiblingUtil::generateSiblings(const NumEffectState& state,
   }
   else
   {
-    AllMoves<SimpleBoard,move_action::Store>::
+    AllMoves<SimpleState,move_action::Store>::
       generateMoves(turn, state, store);
   }
 }
