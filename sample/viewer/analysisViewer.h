@@ -48,10 +48,6 @@ private:
   QListView *moveList;
   QListView *bestList;
   osl::state::SimpleState state;
-
-  int tableSize;
-  int hashLimit;
-  int searchLimit;
 };
 
 #endif // _ANALYSIS_VIEWER_H

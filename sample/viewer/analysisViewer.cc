@@ -53,8 +53,7 @@ int MoveListItem::compare(QListViewItem *i, int col, bool ascending) const
 }
 
 AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
-  : TabChild(parent, name), tableSize(5000000),
-    hashLimit(-5), searchLimit(2000)
+  : TabChild(parent, name)
 {
   board = new gpsshogi::gui::Board(osl::state::SimpleState(osl::HIRATE), this);
 
@@ -137,6 +136,7 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s)
     delete dialog;
     return false;
   }
+  // TODO: Provide a way to change algorithm from search dialog
   osl::game_playing::CompositMtdfPlayer player;
   //player.resetRecorder(recorder);
   //player->setVerbose();
