@@ -1,4 +1,5 @@
 #include "osl/category/standardMoveGenerator.h"
+#include "osl/category/fWMoveGen.h"
 #include "osl/category/categoryUtil.h"
 #include "osl/move_generator/allMoves.h"
 #include "osl/stat/probability.h"
@@ -25,6 +26,55 @@ void usage(const char *prog)
 using namespace osl;
 using namespace osl::category;
 
+template <class MoveGeneratorList>
+void analyze(const char *output_prefix, 
+	     size_t loopCount, const char *kisen_file_name);
+
+int main(int argc, char **argv)
+{
+  const char *program_name = argv[0];
+  bool error_flag = false;
+  size_t loopCount = 0;
+  const char *output_prefix = "";
+  int category_list = 0;
+
+  extern char *optarg;
+  extern int optind;
+  char c;
+  while ((c = getopt(argc, argv, "C:N:o:vh")) != EOF)
+  {
+    switch(c)
+    {
+    case 'C':	category_list = atoi(optarg);
+      break;
+    case 'N':   loopCount= atoi(optarg);
+      break;
+    case 'o':	output_prefix = optarg;
+      break;
+    default:	error_flag = true;
+    }
+  }
+  argc -= optind;
+  argv += optind;
+  if (error_flag)
+    usage(program_name);
+  const char *kisen_file_name = "../../data/kisen/01.kif";
+  switch (category_list)
+  {
+  case 0:
+    analyze<StandardMoveGenerator>(output_prefix, loopCount,kisen_file_name);
+    break;
+  case 1:
+    analyze<FWMoveGen>(output_prefix, loopCount, kisen_file_name);
+    break;
+  default:
+    std::cerr << "unknown category list number " << category_list << "\n";
+    return 1;
+  }
+}
+
+// ------
+// TODO: 以下は libgpsshogi.a に移動してテストケースを書くべき
 /**
  * 各カテゴリ毎のデータ
  */
@@ -38,6 +88,10 @@ struct CategoryHistogram
   }
 };
 
+/**
+ * 実現確率調査
+ */
+template <class MoveGeneratorList>
 struct CategoryTable
 {
   typedef std::map<std::string,CategoryHistogram*> map_t;
@@ -135,23 +189,31 @@ struct CategoryTable
     }
     analyzeCategoryList(Tail(), env, recorded);
   }
+  void analyzeCategoryList(NullCategory, const CategoryEnv&, Move)
+  {
+    // StandardMoveGenerator の場合はここにこないが，
+    // FWMoveGen の場合は来る
+  }
   void analyze(const NumEffectState& state, const MoveStack& history, Move m);
   void show(const std::string& output) const;
 };
 
-CategoryTable::CategoryTable()
+template <class MoveGeneratorList>
+CategoryTable<MoveGeneratorList>::CategoryTable()
 {
-  initCategoryList(StandardMoveGenerator());
+  initCategoryList(MoveGeneratorList());
 }
 
-void CategoryTable::analyze(const NumEffectState& state, 
-			    const MoveStack& history, Move recorded)
+template <class MoveGeneratorList>
+void CategoryTable<MoveGeneratorList>::
+analyze(const NumEffectState& state, const MoveStack& history, Move recorded)
 {
   const CategoryEnv env(&state, CategoryTraits::maxProb(), &history);
-  analyzeCategoryList(StandardMoveGenerator(), env, recorded);
+  analyzeCategoryList(MoveGeneratorList(), env, recorded);
 }
 
-void CategoryTable::show(const std::string& output) const
+template <class MoveGeneratorList>
+void CategoryTable<MoveGeneratorList>::show(const std::string& output) const
 {
   for (map_t::const_iterator p=table.begin(); p!=table.end(); ++p)
   {
@@ -170,34 +232,12 @@ void CategoryTable::show(const std::string& output) const
   }
 }
 
-
-int main(int argc, char **argv)
+template <class MoveGeneratorList>
+void analyze(const char *output_prefix, 
+	     size_t loopCount, const char *kisen_file_name)
 {
-  const char *program_name = argv[0];
-  bool error_flag = false;
-  extern char *optarg;
-  extern int optind;
-  size_t loopCount = 0;
-  const char *output_prefix = "";
-  char c;
-  while ((c = getopt(argc, argv, "N:o:vh")) != EOF)
-  {
-    switch(c)
-    {
-    case 'N':   loopCount= atoi(optarg);
-      break;
-    case 'o':	output_prefix = optarg;
-      break;
-    default:	error_flag = true;
-    }
-  }
-  argc -= optind;
-  argv += optind;
-  if (error_flag)
-    usage(program_name);
-
-  CategoryTable table;
-  KisenFile kisenFile("../../data/kisen/01.kif");
+  CategoryTable<MoveGeneratorList> table;
+  KisenFile kisenFile(kisen_file_name);
   if (loopCount==0)
     loopCount=kisenFile.size();
   for (size_t i=0;i<loopCount;i++)
@@ -237,6 +277,7 @@ int main(int argc, char **argv)
   std::cerr <<"\n";
   table.show(output_prefix);
 }
+
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2
