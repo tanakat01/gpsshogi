@@ -57,7 +57,8 @@ count200000q.txt:
 count100000q.txt:
 	time ./count -q annotate.dat -N 100000 -o $@
 weights200000IHq.txt:
-	time ./learn -q annotate.dat -H -I -N 200000 -a count200000qH.txt -o $@
+	-mkdir weights200000IHq
+	time ./learn -t "weights200000IHq/tmp-" -q annotate.dat -H -I -N 200000 -a count200000qH.txt -o $@
 weights200000Hq.txt:
 	time ./learn -q annotate.dat -H -N 200000 -a count200000qH.txt -o $@
 
