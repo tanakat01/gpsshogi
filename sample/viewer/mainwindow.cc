@@ -81,6 +81,10 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(piecePairAction, SIGNAL(activated()), viewer, SLOT(piecePairDialog()));
   piecePairAction->addTo(analysisMenu);
 
+  QAction *moveGenerateAction = new QAction("Show Generated &Moves Dialog", 0, this);
+  connect(moveGenerateAction, SIGNAL(activated()), viewer, SLOT(moveGenerateDialog()));
+  moveGenerateAction->addTo(analysisMenu);
+
   QPopupMenu *viewMenu = new QPopupMenu(this);
 
   QAction *toggleOrderAction = new QAction("&Flip View", 0, this);
