@@ -19,11 +19,6 @@ namespace osl
       void load(const char *filename, int threshold);
       bool isEnough(size_t i) const { return counts[i]; }
 
-      /** 
-       * l から閾値未満の要素を取り除く 
-       * @return number of elements left
-       */
-      size_t cleanUp(IndexList& l) const;
     };
   }
 }

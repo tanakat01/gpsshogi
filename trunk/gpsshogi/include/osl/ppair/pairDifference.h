@@ -28,6 +28,13 @@ namespace osl
 				    int progress, Move m,
 				    bool supported, const Activity&,
 				    DiscriminationInstance& out);
+      /** 
+       * index が閾値以上なら out に加える
+       */
+      static void addIf(size_t index, int progress, const Activity&, 
+			DiscriminationInstance& out);
+
+
 
       /** value に差分を足し込む */
       static int applyDifference(int value, 
