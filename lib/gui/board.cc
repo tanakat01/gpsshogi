@@ -7,7 +7,7 @@
 #include "osl/apply_move/applyMove.h"
 #include "osl/pieceStand.h"
 
-gpsshogi::gui::Board::Board(osl::SimpleState state,
+gpsshogi::gui::Board::Board(osl::state::SimpleState state,
 			    QWidget *parent, const char *name)
   : QWidget(parent, name), state(state), selectedPiece(osl::Piece::EMPTY())
 {
@@ -276,7 +276,7 @@ Board::move(osl::Move m)
 }
 
 void gpsshogi::gui::
-Board::setState(osl::SimpleState sstate)
+Board::setState(osl::state::SimpleState sstate)
 {
   if (!(state == sstate))
   {

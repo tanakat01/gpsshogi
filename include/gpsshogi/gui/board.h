@@ -18,13 +18,13 @@ namespace gpsshogi
       void paintEvent(QPaintEvent *);
       void mousePressEvent(QMouseEvent *);
       void mouseReleaseEvent(QMouseEvent *);
-	    public slots:
-	    void move(osl::Move m);
-      void setState(osl::SimpleState state);
+    public slots:
+      void move(osl::Move m);
+      void setState(osl::state::SimpleState state);
       signals:
       void moved(osl::Move);
     private:
-      osl::SimpleState state;
+      osl::state::SimpleState state;
       static const int STAND_SIZE = 80;
       static const int BOX_SIZE = 40;
       static const int BLACK_STAND_X = STAND_SIZE + BOX_SIZE * 9 + 20;

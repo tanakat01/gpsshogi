@@ -16,7 +16,7 @@ OpeningEditor::OpeningEditor(const std::string& openingFile,
   : QWidget(parent, name)
 {
   editor = new Editor(openingFile.c_str());
-  osl::SimpleState initialState(osl::HIRATE);
+  osl::state::SimpleState initialState(osl::HIRATE);
   osl::vector<osl::record::opening::WMove> moves;
   try
   {
@@ -37,10 +37,10 @@ OpeningEditor::OpeningEditor(const std::string& openingFile,
 	  board, SLOT(move(osl::Move)));
   connect(list, SIGNAL(updated(MoveItem *)),
 	  this, SLOT(updateWeight(MoveItem *)));
-  connect(hist, SIGNAL(selected(osl::SimpleState)),
-	  this, SLOT(setState(osl::SimpleState)));
-  connect(hist, SIGNAL(selected(osl::SimpleState)),
-	  board, SLOT(setState(osl::SimpleState)));
+  connect(hist, SIGNAL(selected(osl::state::SimpleState)),
+	  this, SLOT(setState(osl::state::SimpleState)));
+  connect(hist, SIGNAL(selected(osl::state::SimpleState)),
+	  board, SLOT(setState(osl::state::SimpleState)));
   connect(board, SIGNAL(moved(osl::Move)),
 	  this, SLOT(move(osl::Move)));
 
@@ -122,7 +122,7 @@ void OpeningEditor::move(osl::Move m)
   updateState();
 }
 
-void OpeningEditor::setState(osl::SimpleState s)
+void OpeningEditor::setState(osl::state::SimpleState s)
 {
   if (! (sstate == s))
   {

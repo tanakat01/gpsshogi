@@ -40,7 +40,7 @@ private slots:
   void back();
   void forward();
   void initialState();
-  void setState(osl::SimpleState sstate);
+  void setState(osl::state::SimpleState sstate);
   void updateWeight(MoveItem *item);
 
 private:
@@ -48,7 +48,7 @@ private:
   MoveListView *list;
   MoveHist *hist;
   gpsshogi::gui::Board *board;
-  osl::SimpleState sstate;
+  osl::state::SimpleState sstate;
   OpeningEditor(const OpeningEditor&);
 
   void updateState();
