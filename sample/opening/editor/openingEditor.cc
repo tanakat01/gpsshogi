@@ -17,15 +17,24 @@ OpeningEditor::OpeningEditor(const std::string& openingFile,
 {
   editor = new Editor(openingFile.c_str());
   osl::state::SimpleState initialState(osl::HIRATE);
-  osl::vector<osl::record::opening::WMove> moves;
+  osl::vector<osl::record::opening::WMove> wmoves;
+
+  if (csaFile != NULL)
+  {
+    std::string file(csaFile);
+    osl::record::csa::CsaFile csa_file(file);
+
+    initialState = csa_file.getInitialState();
+  }
+
   try
   {
     State state = editor->getState(initialState);
-    moves = state.getMoves();
+    wmoves = state.getMoves();
   } catch (KeyNotFoundException) {
   }
   hist = new MoveHist(this);
-  list = new MoveListView(moves, this);
+  list = new MoveListView(wmoves, this);
   sstate = initialState;
   board = new gpsshogi::gui::Board(sstate, this);
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
@@ -43,21 +52,6 @@ OpeningEditor::OpeningEditor(const std::string& openingFile,
 	  board, SLOT(setState(osl::state::SimpleState)));
   connect(board, SIGNAL(moved(osl::Move)),
 	  this, SLOT(move(osl::Move)));
-
-  if (csaFile != NULL)
-  {
-    std::string file(csaFile);
-    osl::record::csa::CsaFile csa_file(file);
-
-    if (!(csa_file.getInitialState() == initialState))
-      throw std::runtime_error("Only hirate is supported as starting state");
-
-    osl::vector<osl::Move> moves = csa_file.getRecord().getMoves();
-
-    for (unsigned int i = 0; i < moves.size(); i++)
-      move(moves[i]);
-    board->setState(sstate);
-  }
 }
 
 OpeningEditor::~OpeningEditor()
