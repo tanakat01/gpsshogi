@@ -8,6 +8,8 @@
 std::ostream& operator<<(std::ostream& os, const State& s)
 {
   os << osl::record::CompactBoard(s.sstate);
+  osl::record::writeInt(os, s.getWhiteWinCount());
+  osl::record::writeInt(os, s.getBlackWinCount());
   osl::record::writeInt(os, s.next_moves.size());
   for (size_t i = 0; i < s.next_moves.size(); i++)
   {
@@ -21,6 +23,8 @@ std::istream& operator>>(std::istream& is, State& s)
   osl::record::CompactBoard board;
   is >> board;
   s.sstate = board.getState();
+  s.whiteWinCount = osl::record::readInt(is);
+  s.blackWinCount = osl::record::readInt(is);
   int size = osl::record::readInt(is);
   s.next_moves.reserve(size);
   

@@ -23,7 +23,7 @@ SRCS = convert.cc
 PROGRAMS = $(SRCS:.cc=)
 
 all: convert
-convert: convert.o editor.o
+convert: convert.o editor.o converter.o
 $(PROGRAMS): $(OSL_LIB_DIR)/libosl.a
 
 CC = $(CXX)
