@@ -189,12 +189,12 @@ int main(int argc, char **argv)
     usage(program_name);
 
   CategoryTable table;
-  KisenFile kisenFile("../../nodist/data/kisen/01.kif");
+  KisenFile kisenFile("../../data/kisen/01.kif");
   if (loopCount==0)
     loopCount=kisenFile.size();
   for (size_t i=0;i<loopCount;i++)
   {
-    if(i==172518) 
+    if (i==172518) 
       continue;
     if (i % 10000 == 0)
       std::cerr << "\nprocessing " << i << "-" << i+10000 << " th record\n";
