@@ -479,6 +479,7 @@ bool AnalysisViewer::analyze(const osl::game_playing::GameState& gameState)
 
 void AnalysisViewer::bestMoves(const osl::search::SimpleHashRecord *record)
 {
+  moveList->clear();
   for (osl::search::SearchMoveSet::const_iterator it
 	 = record->moves().begin();
        it != record->moves().end(); it++)
