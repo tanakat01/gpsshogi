@@ -17,11 +17,11 @@ namespace osl
       Activity activities;
       boost::scoped_array<CaptureAnnotations> annotations;
       SiblingPolicy policy;
-      bool ignoreHotMove;
+      bool ignoreHotMove, useProgress;
     public:
       QuiescenceGenerator(const Activity& a, SiblingPolicy policy,
 			  size_t numMatches, const char *annotation,
-			  bool ignoreHotMove);
+			  bool ignoreHotMove, bool useProgress);
       ~QuiescenceGenerator();
       void generate(size_t matchID,
 		    NumEffectState& initial, size_t positionID, 

@@ -11,7 +11,7 @@
 #include "osl/piecePairEval.h"
 #include "osl/progress.h"
 #include "moveCache.h"
-#include <deque>
+#include <iostream>
 #include <cstdlib>
 #include <cstdio>
 #include <unistd.h>
@@ -43,7 +43,7 @@ size_t maxGames = 0;
 
 void produce();
 
-SiblingUtil::SiblingWeight policy = SiblingUtil::ONE;
+SiblingPolicy policy = ONE;
 
 int main(int argc, char **argv)
 {
@@ -61,7 +61,7 @@ int main(int argc, char **argv)
   {
     switch(c)
     {
-    case 'I':   policy = SiblingUtil::IGNORE;
+    case 'I':   policy = IGNORE;
       break;
     case 'N':   maxGames = atoi(optarg);
       break;
@@ -73,7 +73,7 @@ int main(int argc, char **argv)
       break;
     case 'T':   threshold = atoi(optarg);
       break;
-    case 'W':   policy = SiblingUtil::DIVIDE;
+    case 'W':   policy = DIVIDE;
       break;
     default:	error_flag = true;
     }

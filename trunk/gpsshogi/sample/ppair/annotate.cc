@@ -10,11 +10,13 @@
 #include <fstream>
 #include <cstddef>
 #include <unistd.h>
+
 using namespace osl;
+using namespace osl::ppair;
 
 void usage(const char *program_name)
 {
-  std::cerr << program_name << " [-N maxGames]\n";
+  std::cerr << program_name << " [-N maxGames][-c]\n";
   exit(1);
 }
 
@@ -22,6 +24,7 @@ typedef QuiescenceSearch<NumEffectState,PieceEval> qsearcher_t;
 
 stat::Histogram histogram(200, 40, -4000);
 size_t numWin = 0, numLose = 0;
+bool useCurVal = false;
 
 void processRecord(const std::vector<Move>& moves, std::ostream& out)
 {
@@ -29,6 +32,7 @@ void processRecord(const std::vector<Move>& moves, std::ostream& out)
   NumEffectState state((BitSimpleState(HIRATE)));
   qsearcher_t qs(state);
   PieceEval ev(state);
+  int prevVal = 0;
   for (size_t i=0; i<std::min(256u, moves.size()); ++i)
   {
     const Player turn = state.getTurn();
@@ -41,12 +45,11 @@ void processRecord(const std::vector<Move>& moves, std::ostream& out)
       break;
     }
 
-    const int prevVal = ev.getVal();
+    const int curVal = ev.getVal();
 
     ApplyMoveOfTurn::doMove(ev, state, moves[i]);
     ApplyMoveOfTurn::doMove(state, moves[i]);
     const int newVal = qs.search(alt(turn), ev, getTo(moves[i]));
-    int diff = newVal - prevVal;
     if (qsearcher_t::isWinValue(turn, newVal))
     {
       annotations.setWin(i);
@@ -61,9 +64,11 @@ void processRecord(const std::vector<Move>& moves, std::ostream& out)
     }
     else
     {
+      const int diff = (useCurVal ? newVal - curVal : newVal - prevVal);
       annotations.setAnnotation(i, diff);
       histogram.add(diff);
     }
+    prevVal = newVal;
   }
   annotations.dumpTo(out);
 }
@@ -81,10 +86,12 @@ int main(int argc, char **argv)
   size_t maxGames = 0;
   const char *outputFilename=0;
   
-  while ((c = getopt(argc, argv, "N:o:vh")) != EOF)
+  while ((c = getopt(argc, argv, "cN:o:vh")) != EOF)
   {
     switch(c)
     {
+    case 'c':	useCurVal = true;
+      break;
     case 'N':   maxGames = atoi(optarg);
       break;
     case 'o':   outputFilename = optarg;
