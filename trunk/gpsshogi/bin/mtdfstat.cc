@@ -12,8 +12,8 @@
 #include "osl/record/csaRecord.h"
 #include "osl/misc/perfmon.h"
 #include "osl/record/kanjiPrint.h"
-#include "osl/evalHashEffectState.h"
-#include "osl/compositEvalHashEffectState.h"
+#include "osl/state/evalHashEffectState.h"
+#include "osl/state/compositEvalHashEffectState.h"
 #include "osl/moveLogProb.h"
 #include "htmlPerformanceLog.h"
 
@@ -161,7 +161,7 @@ int main(int argc, char **argv)
 
   if (usePiecePair)
   {
-    if (! Piece_Pair_Eval_Table.loadFromBinaryFile(pairTableFileName))
+    if (! eval::Piece_Pair_Eval_Table.loadFromBinaryFile(pairTableFileName))
     {
       std::cerr << pairTableFileName << " read error\n";
       return 1;
