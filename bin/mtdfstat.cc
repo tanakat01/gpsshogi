@@ -36,8 +36,8 @@ using namespace osl;
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-a num-analyze-moves=3] [-C] [-c] [-P num] [-f #moves] [-l search-limit=2000] [-L hash-limit=1500] [-t table-size=100 (*10000)] "
-       << "[-o log-file=mtdfstat.log] [-d log-margin=500] [-i iterative-deeepening-initial-limit=500] [-s iterative-deeepening-step=500] csa-filenames "
+  cerr << "Usage: " << prog << " [-a num-analyze-moves=3] [-C] [-c] [-P num] [-f #moves] [-l search-limit=1400] [-L hash-limit=1] [-t table-size=300 (*10000)] "
+       << "[-o log-file=mtdfstat.log] [-d log-margin=0] [-i iterative-deeepening-initial-limit=600] [-s iterative-deeepening-step=200] csa-filenames "
        << "[-p pairTableFilename=../data/sibling.pair] "
        << "[-n maximum-number-of-search-nodes] "
        << endl
@@ -55,12 +55,12 @@ void search(const char *filename);
 int searchLimit=2000;
 const char *logFileName="mtdfstat.log";
 const char *pairTableFileName="../data/sibling.pair";
-int tableSize=1000000;
-int logMargin=500;
+int tableSize=3000000;
+int logMargin=0;
 size_t goForward=0;
-int hashLimit=1500;
+int hashLimit=1;
 int numCorrect=0, numTotal=0;
-int idInitialLimit = 500, idStep=500;
+int idInitialLimit = 600, idStep=200;
 int maximumNumberOfSearchNodes = 1600000;
 int numPrintBestMoves = 3;
 bool selfPlay=false;
