@@ -98,6 +98,8 @@ void OpeningEditor::addMove()
   hist->back();
 
   osl::vector<osl::record::opening::WMove> moves;
+  int black = 0;
+  int white = 0;
   try
   {
     State state = editor->getState(sstate);
@@ -108,6 +110,8 @@ void OpeningEditor::addMove()
       if (moves[i].getMove() == move)
 	return;
     }
+    black = state.getBlackWinCount();
+    white = state.getWhiteWinCount();
   } catch (KeyNotFoundException e)
   {
   }
@@ -115,7 +119,7 @@ void OpeningEditor::addMove()
   osl::record::opening::WMove wm(move, 0, 0);
   moves.push_back(wm);
 
-  State newState(sstate, moves);
+  State newState(sstate, black, white, moves);
   editor->setState(newState);
   updateState();
 }
@@ -139,7 +143,8 @@ void OpeningEditor::deleteMove()
 	break;
       }
     }
-    State newState(sstate, moves);
+    State newState(sstate, state.getBlackWinCount(),
+		   state.getWhiteWinCount(),moves);
     editor->setState(newState);
     updateState();
   }
@@ -164,7 +169,8 @@ void OpeningEditor::updateWeight(MoveItem *item)
     else
       newMoves.push_back(moves[i]);
   }
-  State newState(sstate, newMoves);
+  State newState(sstate, state.getBlackWinCount(),
+		 state.getWhiteWinCount(), newMoves);
   editor->setState(newState);
   updateState();
 }
