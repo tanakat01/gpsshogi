@@ -79,12 +79,20 @@ inline void showConfig( std::ostream& os ){
      << std::endl;
 }
 
-inline void showState(){
-    std::cerr << state << std::endl;
-    std::cerr << "evaluated value = " << state.getVal() << std::endl;
+#ifdef USE_COMPOSIT_EVAL
+inline void showState( CompositEvalHashEffectState& state ){
+#else
+inline void showState( EvalHashEffectState& state ){
+#endif
+  std::cerr << state << std::endl;
+  std::cerr << "evaluated value = " << state.getVal() << std::endl;
 }
 
-inline Move getOpMove( ostream& output ){
+#ifdef USE_COMPOSIT_EVAL
+inline Move getOpMove( std::ostream& output , CompositEvalHashEffectState& state ){
+#else
+inline Move getOpMove( std::ostream& output , EvalHashEffectState& state ){
+#endif
   std::string line;
   std::cin >> line;
   output << line << std::endl;
@@ -162,9 +170,9 @@ int main(int argc,char **argv){
 
   /** If gote, wait for opponent move */
   if( !issente ){
-    showState();
+    showState( state );
     std::vector<OBMove> moves=book.getMoves(stateIndex);
-    opMove = getOpMove( output );
+    opMove = getOpMove( output , state );
     for(size_t i=0;i<moves.size();i++){
       Move move=moves[i].getMove();
       if(move==opMove){
@@ -180,7 +188,7 @@ int main(int argc,char **argv){
   if( usedatabase ){
     for(;;){
       {
-	showState();
+	showState( state );
 	int maxWin= -1,maxIndex=0;
 	std::vector<OBMove> moves = book.getMoves( stateIndex );
 	if( moves.empty() ) break;
@@ -213,7 +221,7 @@ int main(int argc,char **argv){
 	std::cerr << state << std::endl;
 	std::cerr << "evaluated value = " << state.getVal() << std::endl;
 	std::vector<OBMove> moves=book.getMoves(stateIndex);
-	opMove = getOpMove( output );
+	opMove = getOpMove( output , state );
 	state.doMove(opMove);
 	for(size_t i=0;i<moves.size();i++){
 	  Move move=moves[i].getMove();
@@ -232,9 +240,7 @@ int main(int argc,char **argv){
   std::cerr << "No more openbook database" << std::endl;
 
   for(;;){
-    showState();
-    SimpleHashTable table(10000000,50);
-    MtdfCountRecorder recorder;
+    showState( state );
     {
       SimpleHashTable table(10000000,50);
       MtdfCountRecorder recorder;
@@ -243,7 +249,7 @@ int main(int argc,char **argv){
 #else
       MtdfCaptureCheckCount mtdfSearcher(state,recorder,&table);
 #endif
-
+      
       Move bestMove =
 	mtdfSearcher.computeBestMoveIteratively(limit,opMove,200,1000);
       if ((bestMove == MOVE_INVALID)
@@ -252,19 +258,6 @@ int main(int argc,char **argv){
 	  std::cout << "%TORYO" << std::endl;
 	  std::cerr << "負けました" << std::endl;
 	  exit(0);
-	  
-	  std::cerr << "Chose:\t";
-	  csaShow(std::cerr,bestMove);
-	  std::cerr << std::endl;
-	  csaShow(std::cout,bestMove);
-	  std::cout << std::endl;
-	  csaShow(output,bestMove);
-	  
-	  state.doMove(bestMove);
-	  std::cerr << state << std::endl;
-	  std::cerr << "evaluated value =" << state.getVal() << std::endl;
-	  
-	  // 敵の指手を待つ間にテーブルのdestruct をしておくためのblock
 	}
       std::cerr << "Chose:\t";
       csaShow(std::cerr,bestMove);
@@ -272,12 +265,14 @@ int main(int argc,char **argv){
       csaShow(std::cout,bestMove);
       std::cout << std::endl;
       csaShow(output,bestMove);
-      
+      output << std::endl;
+
       state.doMove(bestMove);
-    }
+    }// 敵の指手を待つ間にテーブルのdestruct をしておくためのblock
+
     // opponent
-    showState();
-    opMove = getOpMove( output );
+    showState( state );
+    opMove = getOpMove( output , state );
     if (! state.isValidMove(opMove, true)){ return 1; }
     state.doMove(opMove);
   }
