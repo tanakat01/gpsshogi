@@ -32,7 +32,7 @@ void showRelation(size_t index, int diff, Move focus)
     return;
 #endif
   std::cout << std::setw(3) << diff << " ";
-  unsigned int i1, i2;
+  size_t i1, i2;
   PiecePairEvalTable::meltIndex(index, i1, i2);
 
   PtypeO ptypeo1, ptypeo2;
