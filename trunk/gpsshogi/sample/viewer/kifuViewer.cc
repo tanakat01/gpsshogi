@@ -80,9 +80,11 @@ void KifuViewer::open(const std::string& filename)
 
   initialState = csaFile.getInitialState();
   const osl::record::Record &record = csaFile.getRecord();
-  osl::vector<osl::Move> moves = record.getMoves();
+  osl::stl::vector<osl::Move> moves;
+  osl::stl::vector<int> time;
+  record.getMoves(moves, time);
   board->setState(initialState);
-  list->setState(initialState, moves);
+  list->setState(initialState, moves, time);
   players->insertItem(new QListBoxText(QString::fromUtf8("先手: ") +
 				       record.getPlayer(osl::BLACK)));
   players->insertItem(new QListBoxText(QString::fromUtf8("後手: ") +
@@ -97,9 +99,10 @@ void KifuViewer::open(const std::string& filename, int index)
   osl::record::KisenFile kisenFile(filename);
 
   initialState = kisenFile.getInitialState();
-  osl::vector<osl::Move> moves = kisenFile.getMoves(index);
+  osl::stl::vector<osl::Move> moves = kisenFile.getMoves(index);
+  osl::stl::vector<int> t(moves.size(), 1);
   board->setState(initialState);
-  list->setState(initialState, moves);
+  list->setState(initialState, moves, t);
   index = -1;
 }
 
