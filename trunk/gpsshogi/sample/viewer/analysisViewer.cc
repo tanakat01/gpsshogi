@@ -58,14 +58,14 @@ public:
   MoveTreeItem(QListView *parent, osl::Move m, int v,
 	       bool bestMove,
 	       const osl::search::SimpleHashRecord *record)
-    : QListViewItem(parent, toString(m, bestMove), QString("%1").arg(v),
+    : QListViewItem(parent, Util::moveToString(m), QString("%1").arg(v),
 		    QString("%1").arg(record ? record->lowerBound : 0),
 		    QString("%1").arg(record ? record->upperBound : 0)),
       move(m), value(v), bestMove(bestMove), record(record) {
   }
   MoveTreeItem(QListViewItem *parent, osl::Move m, int v, bool bestMove,
 	       const osl::search::SimpleHashRecord *record)
-    : QListViewItem(parent, toString(m, bestMove), QString("%1").arg(v),
+    : QListViewItem(parent, Util::moveToString(m), QString("%1").arg(v),
 		    QString("%1").arg(record ? record->lowerBound : 0),
 		    QString("%1").arg(record ? record->upperBound : 0)),
       move(m), value(v), bestMove(bestMove), record(record) {
@@ -77,13 +77,10 @@ public:
   bool isBestMove() const {
     return bestMove;
   }
+  void paintCell(QPainter *p, const QColorGroup &cg,
+		 int column, int width, int align);
+  int compare(QListViewItem *i, int col, bool ascending) const;
 private:
-  QString toString(osl::Move m, bool bestMove) {
-    QString str = gpsshogi::gui::Util::moveToString(m);
-    if (bestMove)
-      str = "! " + str;
-    return str;
-  }
   osl::Move move;
   int value;
   bool bestMove;
@@ -118,6 +115,30 @@ void MoveTreeItem::setOpen(bool open)
     listView()->setUpdatesEnabled(true);
   }
   QListViewItem::setOpen(open);
+}
+
+void MoveTreeItem::paintCell(QPainter *p, const QColorGroup &cg,
+		 int column, int width, int align)
+{
+  if (column == 0 && bestMove)
+  {
+    QColor bestColor("blue");
+    QColorGroup colorGroup(cg);
+    colorGroup.setColor(QColorGroup::Text, bestColor);
+    QListViewItem::paintCell(p, colorGroup, column, width, align);
+  }
+  else
+    QListViewItem::paintCell(p, cg, column, width, align);
+}
+
+int MoveTreeItem::compare(QListViewItem *i, int col, bool ascending) const
+{
+  if (col == 0 && isBestMove())
+    return -1;
+  else if (col == 0 && ((MoveTreeItem *)i)->isBestMove())
+    return 1;
+  else
+    return key(col, ascending).compare(i->key(col, ascending));
 }
 
 void MoveTree::contextMenuEvent(QContextMenuEvent *event)
