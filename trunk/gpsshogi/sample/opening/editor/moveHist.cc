@@ -45,3 +45,9 @@ void MoveHist::update(int index)
   }
   emit selected(state);
 }
+
+void MoveHist::back()
+{
+  if (count() > 1)
+    update(count() - 2);
+}

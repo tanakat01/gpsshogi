@@ -15,6 +15,7 @@ public:
   ~OpeningEditor();
 private slots:
   void update(osl::Move m);
+  void back();
   void setState(osl::SimpleState sstate);
 
 private:

@@ -55,3 +55,8 @@ void OpeningEditor::setState(osl::SimpleState s)
   osl::vector<osl::record::opening::WMove> moves = state.getMoves();
   list->update(moves);
 }
+
+void OpeningEditor::back()
+{
+  hist->back();
+}
