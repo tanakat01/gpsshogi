@@ -160,7 +160,7 @@ sub offer_game_x1 ($)
     my ($this) = @_;
     my ($sec,$min,$hour,$mday,$mon,$year) = localtime(time);
     $year += 1900; $mon += 1;
-    print STDERR "SYSTEM:start_game $year-$mon-$mday $hour:$min\n";
+    print STDERR "SYSTEM:offer_game ($year-$mon-$mday $hour:$min)\n";
 
     my $gamename = ($ENV{'GAMENAME'} ? $ENV{'GAMENAME'} : "testgps");
     my $game_string = "%%GAME $gamename +\n"; # default SENTE
