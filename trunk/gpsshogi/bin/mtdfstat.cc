@@ -1,0 +1,111 @@
+#include "osl/mtdf.h"
+#include "osl/csa.h"
+#include "osl/evalHashEffectState.h"
+#include "osl/mtdfRecorder.h"
+#include "osl/simpleHashTable.h"
+#include "osl/fullWidth.h"
+#include "osl/perfmon.h"
+#include "osl/moveLogProb.h"
+#include "osl/rpMoveGen.h"
+#include <cppunit/TestCase.h>
+#include <cppunit/extensions/HelperMacros.h>
+#include <iostream>
+#include <fstream>
+#include <cstdlib>
+#include <unistd.h>
+
+using namespace osl;
+
+void usage(const char *prog)
+{
+  using namespace std;
+  cerr << "Usage: " << prog << " [-l search-limit=2000] [-t table-size=1000000] "
+       << "[-o log-file=mtdfstat.log] [-d log-margin=500] csa-filenames"
+       << endl
+       << endl;
+  exit(1);
+}
+
+void search(const char *filename);
+
+int searchLimit=2000;
+const char *logFileName="mtdfstat.log";
+int tableSize=1000000;
+int logMargin=500;
+
+int main(int argc, char **argv)
+{
+  const char *program_name = argv[0];
+  bool error_flag = false;
+  extern char *optarg;
+  extern int optind;
+    
+  char c;
+  while ((c = getopt(argc, argv, "d:l:t:o:vh")) != EOF)
+  {
+    switch(c)
+    {
+    case 'd':	logMargin = atoi(optarg);
+      break;
+    case 'l':	searchLimit = atoi(optarg);
+      break;
+    case 't':	tableSize = atoi(optarg);
+      break;
+    case 'o':	logFileName = optarg;
+      break;
+    default:	error_flag = true;
+    }
+  }
+  argc -= optind;
+  argv += optind;
+
+  if (error_flag || (argc < 1))
+    usage(program_name);
+
+  for (int i=0; i<argc; ++i)
+    search(argv[i]);
+}
+
+typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,SimpleHashTable,MtdfRecorder> MtdfWithTable;
+
+void search(const char *filename)
+{
+  static osl::MtdfRecorder recorder(logFileName);
+  recorder.setLogMargin(logMargin);
+  std::cerr << "loading " << filename;
+  CsaFile file(filename);
+  const BitSimpleState& state = file.getInitialState();
+  NumEffectState neState(state);
+  HashEffectState hState(neState);
+  EvalHashEffectState eState(hState);
+  std::cerr << " done\n";
+  recorder.stream() << "\nTesting" << filename
+		    << " with limit " << searchLimit 
+		    << " tableSize " << tableSize << "\n"
+		    << eState << "\n";
+  
+  SimpleHashTable table(tableSize,1500);
+  MtdfWithTable mtdfSearcher(eState,recorder,&table);
+  const Move bestMove = mtdfSearcher.computeBestMoveIteratively(searchLimit);
+  std::cout << bestMove << "\n";
+  int value;
+  clock_start();
+  clock_stop("search finished",1);
+  const MtdfTable::ResultType result = table.isRecorded(eState.getHash(), 0, value);
+  switch (result)
+  {
+  case MtdfTable::UpperBound:
+    std::cout << "<= " << value << "\n";
+  case MtdfTable::LowerBound:
+    std::cout << ">= " << value << "\n";
+  case MtdfTable::NotFound:
+    std::cout << "value is not available\n";
+  }
+}
+
+
+/* ------------------------------------------------------------------------- */
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
