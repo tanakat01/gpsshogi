@@ -28,7 +28,7 @@ my $xSekc_out = $mixed."tsumero-$xbase-Sekc.txt";
 my $y_out     = $mixed."tsumero-$ybase.txt";
 my $logy_out  = $mixed."tsumero-$ybase-log.txt";
 
-die "pleas specify pdp_filename and property_filename"
+die "please specify pdp_filename and property_filename"
     unless $pdp_filename && $property_filename;
 
 open (PDP, "$pdp_filename")

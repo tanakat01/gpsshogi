@@ -15,6 +15,8 @@
 #include "osl/checkmate/h_estimator/weightedLiberty.h"
 #include "osl/checkmate/h_estimator/functions.h"
 #include "osl/checkmate/h_estimator/slowEval.h"
+#include "osl/checkmate/h_estimator/kingPosition.h"
+#include "osl/checkmate/h_estimator/discriminant.h"
 #include "osl/checkmate/libertyEstimator.h"
 #include "osl/checkmate/nullCost.h"
 #include "osl/record/csaString.h"
@@ -76,6 +78,7 @@ double sumTreeSize = 0.0;
 double sumNodes = 0.0;
 unsigned int optimicity = 1;	// TODO: 英語
 unsigned int tolerance = 1024;
+bool discriminantMode = true;
 
 void searchFile(const char *filename);
 
@@ -91,7 +94,7 @@ int main(int argc, char **argv)
   boost::scoped_ptr<std::ofstream> treefs, treesizefs;
     
   char c;
-  while ((c = getopt(argc, argv, "A:a:C:d:H:F:EL:l:Oo:T:P:ptw:W:vh")) != EOF)
+  while ((c = getopt(argc, argv, "A:a:C:d:DH:F:EL:l:Oo:T:P:ptw:W:vh")) != EOF)
   {
     switch(c)
     {
@@ -103,6 +106,8 @@ int main(int argc, char **argv)
       break;
     case 'C':	optimicity = atoi(optarg);
       assert(optimicity);
+      break;
+    case 'D':	discriminantMode = true;
       break;
     case 'd':	checkmate::CheckMateRecorder::DepthTracer::maxVerboseLogDepth 
 							     = atoi(optarg);
@@ -239,7 +244,7 @@ void readEvalAndSearch(const char *filename,
     double dummy;
     if (isd >> dummy)
     {
-      std::cerr << "additional data found in proof weights\n"
+      std::cerr << "additional data found in disproof weights\n"
 		<< dummy << "\n";
       exit(1);
     }
@@ -262,6 +267,32 @@ void readEvalAndSearch(const char *filename,
   }
 }
 
+// TODO: 評価関数の読み込みは1回で充分
+template <class PrimitiveEval>
+void readDiscriminantAndSearch(const char *filename)
+{
+  using namespace osl::checkmate::discriminant;
+  discriminant::Intercept<PrimitiveEval>::intercept = 0.0;
+  
+  assert(proofWeightsFilename);	// 流用
+  {
+    std::ifstream isp(proofWeightsFilename);
+    isp >> discriminant::Intercept<PrimitiveEval>::intercept;
+    PrimitiveEval::readText(isp);
+    assert(isp);
+    double dummy;
+    if (isp >> dummy)
+    {
+      std::cerr << "additional data found in discriminant weights\n"
+		<< dummy << "\n";
+      exit(1);
+    }
+  }
+  assert(! disproofWeightsFilename);
+  typedef MapDiscriminant<discriminant::Intercept<PrimitiveEval> > discriminant_t;
+  search<Unsigned2Double<discriminant_t> >(filename);
+}
+
 
 void searchFile(const char *filename)
 {
@@ -278,7 +309,10 @@ void searchFile(const char *filename)
 	inverse = true;
       if ((heuristicsType == "aml") || (heuristicsType == "al"))
 	pow2 = true;
-      readEvalAndSearch<AttackStand>(filename, inverse, pow2);
+      if (discriminantMode)
+	readDiscriminantAndSearch<discriminant::AttackStand>(filename);
+      else
+	readEvalAndSearch<AttackStand>(filename, inverse, pow2);
     }
     else if (heuristicsType[0] == 'A')
     {
@@ -300,6 +334,19 @@ void searchFile(const char *filename)
       if ((heuristicsType == "eml") || (heuristicsType == "el"))
 	pow2 = true;
       typedef Sum<AttackStandFirstPieceImportance,WeightedLiberty3x3>
+	eval_t;
+      readEvalAndSearch<eval_t>(filename, inverse, pow2);
+    }
+    else if (heuristicsType[0] == 'k')
+    {
+      bool inverse = false;
+      bool pow2 = false;
+      if ((heuristicsType == "kml") || (heuristicsType == "km"))
+	inverse = true;
+      if ((heuristicsType == "kml") || (heuristicsType == "kl"))
+	pow2 = true;
+      typedef Sum<AttackStandFirstPieceImportance,
+	Sum<WeightedLiberty3x3, KingPosition> >
 	eval_t;
       readEvalAndSearch<eval_t>(filename, inverse, pow2);
     }
