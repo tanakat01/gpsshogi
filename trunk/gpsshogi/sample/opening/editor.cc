@@ -93,8 +93,7 @@ State Editor::getState(const osl::SimpleState& sstate)
   oss_key << board;
 
   const std::string& key_string = oss_key.str();
-  key.dptr = malloc(sizeof(char) * key_string.length());
-  memcpy(key.dptr, key_string.data(), key_string.length());
+  key.dptr = (void *)key_string.data();
   key.dsize = key_string.length();
   val = dbm_fetch(db, key);
 
