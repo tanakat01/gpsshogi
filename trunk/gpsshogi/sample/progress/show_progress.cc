@@ -2,13 +2,12 @@
  * show_progress
  */
 
+#include "osl/progress/progressAnalyzer.h"
 #include "osl/record/record.h"
 #include "osl/record/csa.h"
 #include "osl/record/kisen.h"
-#include "osl/stat/ratio.h"
-#include "osl/stat/histogram.h"
-#include "osl/stat/variance.h"
-#include "osl/simpleState.h"
+#include "osl/effectUtil.h"
+#include "osl/numEffectState.h"
 #include "osl/progress.h"
 #include "osl/applyMove.h"
 
@@ -17,6 +16,7 @@
 #include <unistd.h>
 
 using namespace osl;
+using namespace osl::progress;
 
 void usage(const char *prog)
 {
@@ -27,52 +27,27 @@ void usage(const char *prog)
   exit(1);
 }
 
-class ProgressAnazyzer
+class StandardProgressAnazyzer : public ProgressAnazyzer
 {
-  stat::Ratio ratio01;
-  stat::Ratio ratio05;
-  stat::Ratio ratio10;
-  stat::Ratio ratio20;
-  stat::Histogram last_val, last_moves;
-  stat::Variance last_val_var, last_moves_var;
 public:
-  ProgressAnazyzer()
-    : ratio01("progress01"),
-      ratio05("progress05"),
-      ratio10("progress10"),
-      ratio20("progress20"),
-      last_val(20,15,100), last_moves(20,10,50)
+  void processRecord(osl::vector<Move> const& moves)
   {
-  }
-  ~ProgressAnazyzer()
-  {
-    std::cout << "progress " << last_val_var.getAverage() 
-	      << " " << last_val_var.variance() << "\n";
-    last_val.show(std::cout);
-    std::cout << "moves " << last_moves_var.getAverage() 
-	      << " " << last_moves_var.variance() << "\n";
-    last_moves.show(std::cout);
-  }
-  void processKifu(osl::vector<Move> const& moves)
-  {
-    SimpleState state(HIRATE);
+    NumEffectState state((SimpleState(HIRATE)));
     Progress progress(state);
     for (size_t i=0; i<moves.size(); ++i)
     {
-      const int prev = progress.getVal();
+      if (EffectUtil::isKingInCheck(alt(state.getTurn()), state))
+      {
+	// 自分の手番で相手の王が利きがある => 直前の手が非合法手
+	std::cerr << "e"; // state;
+	break;
+      }
       ApplyMoveOfTurn::doMove(progress, state, moves[i]);
       state.doMove(moves[i]);
       const int cur = progress.getVal();
-      // std::cout << i << " " << cur << "\n";
-      ratio01.add(cur > prev);
-      ratio05.add((cur+5) > prev);
-      ratio10.add((cur+10) > prev);
-      ratio20.add((cur+20) > prev);
+      processMove(cur);
     }
-    last_val.add(progress.getVal());
-    last_val_var.add(progress.getVal());
-    last_moves.add(moves.size());
-    last_moves_var.add(moves.size());
+    endRecond(moves.size());
   }
 };
 
@@ -88,18 +63,18 @@ int main(int argc, char **argv)
   char c;
   size_t num_records = 1;
   while ((c = getopt(argc, argv, "N:k:vh")) != EOF)
+  {
+    switch(c)
     {
-      switch(c)
-	{
-	case 'k': kisenFilename = optarg;
-	  break;
-	case 'N': num_records = atoi(optarg);
-	  break;
-	case 'v': verbose = true;
-	  break;
-	default:	error_flag = true;
-	}
+    case 'k': kisenFilename = optarg;
+      break;
+    case 'N': num_records = atoi(optarg);
+      break;
+    case 'v': verbose = true;
+      break;
+    default:	error_flag = true;
     }
+  }
   argc -= optind;
   argv += optind;
 
@@ -107,43 +82,43 @@ int main(int argc, char **argv)
     usage(program_name);
 
   try
-    {
-      nice(20);
-      size_t record_processed = 0;
+  {
+    nice(20);
+    size_t record_processed = 0;
 
-      ProgressAnazyzer analyzer;
+    StandardProgressAnazyzer analyzer;
       
-      //最初は Kisenファイルを処理
-      if (kisenFilename)
-	{
-	  KisenFile kisenFile(kisenFilename);
+    //最初は Kisenファイルを処理
+    if (kisenFilename)
+    {
+      KisenFile kisenFile(kisenFilename);
 	  
-	  for (size_t i=0; i<kisenFile.size(); i++)
-	    {
-	      if (++record_processed > num_records)
-		break;
-	      const vector<Move> moves=kisenFile.getMoves(i);
-	      analyzer.processKifu (moves);
-	    }
-	}
-
-      //次に CSAファイルを処理
-      for (int i=0; i<argc; ++i)
-	{
-	  if (++record_processed > num_records)
-	    break;
-	  CsaFile file(argv [i]);
-	  const vector<Move> moves=file.getRecord().getMoves();
-
-	  analyzer.processKifu (moves);
-	}
+      for (size_t i=0; i<kisenFile.size(); i++)
+      {
+	if (++record_processed > num_records)
+	  break;
+	const vector<Move> moves=kisenFile.getMoves(i);
+	analyzer.processRecord(moves);
+      }
     }
+
+    //次に CSAファイルを処理
+    for (int i=0; i<argc; ++i)
+    {
+      if (++record_processed > num_records)
+	break;
+      CsaFile file(argv [i]);
+      const vector<Move> moves=file.getRecord().getMoves();
+
+      analyzer.processRecord(moves);
+    }
+  }
 
   catch (std::exception& e)
-    {
-      std::cerr << e.what() << "\n";
-      return 1;
-    }
+  {
+    std::cerr << e.what() << "\n";
+    return 1;
+  }
 }
 
 // ;;; Local Variables:

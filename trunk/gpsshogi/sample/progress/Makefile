@@ -17,9 +17,12 @@ endif
 
 CXXFLAGS += $(PROF) $(INCLUDES) $(OTHERFLAGS)
 
-SRCS = show_progress.cc learn.cc
+SRCS = show_progress.cc learn.cc show_ptypeposition.cc
+OBJS = $(SRCS:.cc=.o)
 PROGRAMS = $(SRCS:.cc=)
 LIBS = $(GPSSHOGI_LIB_DIR)/libgpsshogi.a $(OSL_LIB_DIR)/libosl.a 
+
+CC = $(CXX)
 
 all: $(PROGRAMS)
 $(PROGRAMS): $(LIBS)
@@ -29,4 +32,4 @@ clean:
 distclean: clean 
 	rm -f *~
 
--include $(patsubst %.cc,.deps/%.d,$(SRCS))
+-include $(patsubst %.cc,.deps/%.cc.d,$(SRCS))

@@ -1,5 +1,6 @@
 // learn.cc
-// 判別関数の学習
+// 判別関数による進行度の学習
+#include "osl/progress/ptypeoPosition.h"
 #include "osl/stat/sparseRegressionMultiplier.h"
 #include "osl/stat/diagonalPreconditioner.h"
 #include "osl/stat/iterativeLinearSolver.h"
@@ -25,6 +26,7 @@ void usage(const char *prog)
 
 
 using namespace osl;
+using namespace osl::progress;
 using namespace osl::stat;
 
 typedef NumEffectState state_t;
@@ -79,63 +81,8 @@ int main(int argc, char **argv)
   return 0;
 }
 
-// 棋譜からXの1行を作る
-struct Instance
-{
-  enum { MAX_ELEMENTS = 4 };
-  size_t indices[MAX_ELEMENTS];
-  bool values[MAX_ELEMENTS];		// true: +1, false: -1
-  unsigned char size;
-  Instance() : size(0)
-  {
-  }
-  void add(size_t index, bool added)
-  {
-    assert(size < MAX_ELEMENTS);
-    indices[size] = index;
-    values[size] = added;
-    ++size;
-  }
-  void clear() { size = 0; }
-};
-
-std::ostream& operator<<(std::ostream& os, const Instance& e)
-{
-  for (size_t i=0; i<e.size; ++i)
-    os << e.indices[i] << " " << e.values[i] << "  ";
-  return os;
-}
-
+typedef DiscriminationInstance<4> Instance;
 static std::deque<Instance> instances;
-
-/**
- * ptypeo * position に重みがあると考えた場合の進行度
- */
-struct PtypeOPosition
-{
-  static size_t maxIndex()
-  {
-    return PTYPEO_SIZE * POSITION_SIZE;
-  }
-  static size_t index(PtypeO ptypeo, Position pos)
-  {
-    const size_t result = pos*PTYPEO_SIZE + ptypeo - PTYPEO_MIN;
-    assert(result < maxIndex());
-    return result;
-  }
-  static void diff(Move m, Instance& e)
-  {
-    e.add(index(getOldPtypeO(m), getFrom(m)), false);
-    e.add(index(getPtypeO(m), getTo(m)), true);
-    if (const Ptype captured = getCapturePtype(m))
-    {
-      const Player opponent = alt(getPlayer(m));
-      const PtypeO capturedo = newPtypeO(opponent, captured);
-      e.add(index(capturedo, getTo(m)), false);
-      e.add(index(::osl::captured(capturedo), OFFBOARD), true);
-    }
-  }
-};
 
 void processRecord(osl::vector<Move> const& moves)
 {
