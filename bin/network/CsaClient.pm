@@ -186,6 +186,9 @@ sub wait_opponent ($$)
     while (1)
     {
 	$line = $this->read_skip_chat();
+	return
+	    if (! defined $line);
+
 	if ($line =~ /^\#/) {
 	    warn "unexpected $line";
 	    next;
