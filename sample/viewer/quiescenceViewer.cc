@@ -1,14 +1,18 @@
 #include "quiescenceViewer.h"
 #include "moveTree.h"
+#include "quiescencesearchdialog.h"
 
 #include "gpsshogi/gui/board.h"
 #include "gpsshogi/gui/util.h"
 
 #include "osl/eval/pieceEval.h"
+#include "osl/eval/compositEval.h"
+#include "osl/eval/ppair/piecePairEval.h"
 #include "osl/search/quiescenceSearch.h"
 #include "osl/search/quiescenceSearch.tcc"
 #include "osl/apply_move/applyMove.h"
 
+#include <qcombobox.h>
 #include <qlayout.h>
 
 QuiescenceViewer::QuiescenceViewer(QWidget *parent, const char *name)
@@ -33,9 +37,13 @@ QuiescenceViewer::QuiescenceViewer(QWidget *parent, const char *name)
   board->setManualMovement(false);
 }
 
-void QuiescenceViewer::analyze(const osl::state::SimpleState& s,
+bool QuiescenceViewer::analyze(const osl::state::SimpleState& s,
 			       const osl::stl::vector<osl::Move>& moves)
 {
+  boost::scoped_ptr<QuiescenceSearchDialog> dialog(new QuiescenceSearchDialog(this));
+  int result = dialog->exec();
+  if (result != QDialog::Accepted)
+    return false;
   moveTree->clear();
   initialState = s;
   for (size_t i = 0; i < moves.size(); i++)
@@ -43,14 +51,36 @@ void QuiescenceViewer::analyze(const osl::state::SimpleState& s,
     osl::ApplyMoveOfTurn::doMove(initialState, moves[i]);
   }
   board->setState(initialState);
-  typedef osl::search::QuiescenceSearch<osl::state::HashEffectState,osl::eval::PieceEval> qsearch_t;
+  const osl::Move last_move = (moves.size() > 0) ? moves[moves.size() - 1] : osl::Move::PASS();
+ 
+  if (dialog->algorithmComboBox->currentText() == "Composite Eval")
+  {
+    analyze<osl::eval::CompositEval>(initialState, last_move);
+  }
+  else if (dialog->algorithmComboBox->currentText() == "Piece Eval")
+  {
+    analyze<osl::eval::PieceEval>(initialState, last_move);
+  }
+  else if (dialog->algorithmComboBox->currentText() == "Piece Pair Eval")
+  {
+    analyze<osl::eval::PieceEval>(initialState, last_move);
+  }
+  else
+    abort(); // shouldn't happen
+  return true;
+}
 
-  osl::state::HashEffectState state(initialState);
-  osl::eval::PieceEval ev(state);
+template <class Eval>
+void QuiescenceViewer::analyze(const osl::state::SimpleState& s,
+			       const osl::Move last_move)
+{
+  typedef osl::search::QuiescenceSearch<osl::state::HashEffectState,Eval> qsearch_t;
+
+  osl::state::HashEffectState state(s);
   osl::search::SimpleHashTable table(100000, -4, false);
   qsearch_t qs(state, table);
-  const osl::Move last_move = (moves.size() > 0) ? moves[moves.size() - 1] : osl::Move::PASS();
 
+  Eval ev(state);
   qs.search(state.getTurn(), ev, last_move);
 
   const osl::hash::HashKey& key = state.getHash();

@@ -203,8 +203,9 @@ void Viewer::quiescenceSearch()
   TabChild *child = (TabChild *)currentPage();
   osl::stl::vector<osl::Move> moves;
   osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
-  quiescenceViewer->analyze(state, moves);
-  showPage(quiescenceViewer);
+  bool success = quiescenceViewer->analyze(state, moves);
+  if (success)
+    showPage(quiescenceViewer);
 }
 
 void Viewer::piecePairDialog()
