@@ -195,7 +195,7 @@ void Board::mousePressEvent(QMouseEvent *e)
     {
       pieceNum = 9 - (e->y() / BOX_SIZE);
     }
-    if (0 <= pieceNum && pieceNum <= (int)osl::PieceStand::order.capacity())
+    if (0 <= pieceNum && pieceNum < (int)osl::PieceStand::order.capacity())
     {
       osl::Ptype pt = osl::PieceStand::order[pieceNum];
       for (int i = 0; i < 40; i++)
