@@ -335,7 +335,7 @@ void SearchMoveTree::addItem(const osl::search::SimpleHashRecord *record)
   }
 }
 
-void SearchMoveTree::showQuiscenceRecord()
+void SearchMoveTree::showQuiescenceRecord()
 {
   SearchMoveTreeItem *item = (SearchMoveTreeItem *) selectedItem();
   if (!item)
@@ -349,7 +349,7 @@ void SearchMoveTree::showQuiscenceRecord()
   osl::state::HashEffectState newState(initialState);
   for (int i = moves.size() - 1; i >= 0; i--)
   {
-    if (! moves[i].isNormal())
+    if (moves[i].isInvalid())
       break;
     osl::ApplyMoveOfTurn::doMove(newState, moves[i]);
   }
@@ -379,7 +379,7 @@ void SearchMoveTree::showContextMenu(QPopupMenu * contextMenu)
 					   contextMenu);
   showQRecordAction->addTo(contextMenu);
   connect(showQRecordAction, SIGNAL(activated()),
-	  this, SLOT(showQuiscenceRecord()));
+	  this, SLOT(showQuiescenceRecord()));
 
   contextMenu->insertSeparator();
   QAction *showRecordAction = new QAction("Dump Record Data", 0,
@@ -462,7 +462,7 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
   osl::game_playing::GameState gameState(s);
   for (int i = 0; i < (int)moves.size(); i++)
   {
-    if (!moves[i].isNormal())
+    if (moves[i].isInvalid())
       break;
     gameState.pushMove(moves[i]);
     osl::ApplyMoveOfTurn::doMove(initialState, moves[i]);
