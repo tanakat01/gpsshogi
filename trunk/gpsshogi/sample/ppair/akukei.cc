@@ -4,8 +4,10 @@
 #include "osl/piecePairEval.h"
 #include "osl/bitSimpleState.h"
 #include "osl/record/csaString.h"
-#include "osl/kanjiPrint.h"
+#include "showRelation.h"
+#include <map>
 #include <iostream>
+#include <iomanip>
 #include <cstdlib>
 #include <cstdio>
 #include <unistd.h>
@@ -21,49 +23,96 @@ void usage(const char *prog)
 using namespace osl;
 #define POS(x,y) newPosition(x,y)
 
-void showPiece(Piece piece)
-{
-  const Player player = getOwner(piece);
-  const Ptype ptype = getPtype(piece);
-  const Position pos = getPosition(piece);
-  std::cout << ((player == BLACK) ? "▲" : "△")
-	    << getX(pos) << getY(pos)
-	    << KanjiPrint::kanji(newPtypeO(BLACK, ptype));
-}
-
 bool verbose = false;
-void showRelation(Piece pi,Piece pj,int val)
+void showRelation(size_t index, int diff, Move focus)
 {
-  showPiece(pi);
-  std::cout << " ";
-  showPiece(pj);
+  const int val = piecePairEvalTable.value(index);
+#if 0
+  if (val == 0)
+    return;
+#endif
+  std::cout << std::setw(3) << diff << " ";
+  unsigned int i1, i2;
+  PiecePairEvalTable::meltIndex(index, i1, i2);
+
+  PtypeO ptypeo1, ptypeo2;
+  Position pos1, pos2;
+  PiecePairEvalTable::meltIndex(i1, pos1, ptypeo1);
+  PiecePairEvalTable::meltIndex(i2, pos2, ptypeo2);
+
+  if ((pos1 == getFrom(focus))
+      || (pos1 == getTo(focus)))
+  {
+    showPiece(ptypeo1, pos1);
+    std::cout << " ";
+    showPiece(ptypeo2, pos2);
+  }
+  else
+  {
+    showPiece(ptypeo2, pos2);
+    std::cout << " ";
+    showPiece(ptypeo1, pos1);
+  }
   std::cout << " " << val << "\n";
 }
 
-template <class PositionSelect>
-int restrictedValue(const BitSimpleState& state, PositionSelect selector,
-		    bool show=false)
+typedef std::map<size_t,int> map_t;
+/** 関係の乱暴な管理 関係ID->出現数 */
+struct Relations : public map_t
 {
-  int val = 0;
+  int val(size_t index) const
+  {
+    const_iterator p = find(index);
+    if (p == end())
+      return 0;
+    return p->second;
+  }
+  int val(bool verbose=false, Move focus=MOVE_INVALID) const
+  {
+    int sum = 0;
+    for (const_iterator p=begin(); p!=end(); ++p)
+    {
+      if (verbose)
+	showRelation(p->first, p->second, focus);
+      sum += p->second*piecePairEvalTable.value(p->first);
+    }
+    return sum;
+  }
+  void subtract(const Relations& r, Relations& out) const
+  {
+    out = *this;
+    for (const_iterator p=r.begin(); p!=r.end(); ++p)
+    {
+      out[p->first] -= p->second;
+      if (out[p->first] == 0)
+	out.erase(p->first);
+    }
+  }
+};
+
+
+template <class PositionSelect>
+void relationsInArea(const BitSimpleState& state, PositionSelect selector,
+		     Relations& out)
+{
   for (int i=0;i<PIECE_SIZE;i++)
   {
     const Piece pi = state.getPieceOf(i);
     const Position posi = getPosition(pi);
     if (! selector(posi))
       continue;
+    const size_t index1 = piecePairEvalTable.indexOf(pi);
     for (int j=i;j<PIECE_SIZE;j++)
     {
       const Piece pj = state.getPieceOf(j);
       const Position posj = getPosition(pj);
       if (! selector(posj))
 	continue;
-      const int rval = piecePairEvalTable.valueOf(pi,pj);
-      if (show)
-	showRelation(pi,pj,rval);
-      val += rval;
+      const size_t index2 = piecePairEvalTable.indexOf(pj);
+      const size_t index = piecePairEvalTable.canonicalIndexOf(index1,index2);
+      out[index]++;
     }
   }
-  return val;
 }
 
 struct RangeSelector
@@ -92,20 +141,23 @@ struct RangeSelector
 
 
 template <class PositionSelect>
-int diffWithMove(BitSimpleState& state, Move m, PositionSelect selector)
+int diffWithMove(BitSimpleState& state, Move m, PositionSelect selector,
+		 const Relations& prev)
 {
-  const int prevVal = restrictedValue(state, selector);
-  if (! m)			// MOVE_INVALID
-    return prevVal;
   DoUndoMoveLock lock(state, m);
-  const int newVal  = restrictedValue(state, selector, verbose);
-  return newVal - prevVal;
+  Relations next;
+  relationsInArea(state, selector, next);
+  
+  Relations diff;
+  next.subtract(prev, diff);
+  return diff.val(verbose, m);
 }
 
-void showMove(BitSimpleState& state, Move m, const RangeSelector& range)
+void showMove(const Relations& cur,
+	      BitSimpleState& state, Move m, const RangeSelector& range)
 {
   csaShow(std::cout, m);
-  std::cout << " " << diffWithMove(state, m, range) << "\n";
+  std::cout << " " << diffWithMove(state, m, range, cur) << "\n";
 }
 
 void testfig1()
@@ -123,28 +175,30 @@ void testfig1()
 			 "P+00AL\n"
 			 "+\n").getInitialState());  
   RangeSelector range(1,1,5,9,false);
-  std::cout << "\ntestfig1 " << diffWithMove(state, MOVE_INVALID, range) << "\n";
+  Relations cur;
+  relationsInArea(state, range, cur);
+  std::cout << "\ntestfig1 " << cur.val() << "\n";
 
   const Move m36hi = newMove(POS(2,6),POS(3,6),ROOK,PTYPE_EMPTY,false,BLACK);
-  showMove(state, m36hi, range);
+  showMove(cur, state, m36hi, range);
   
   const Move m46hi = newMove(POS(2,6),POS(4,6),ROOK,PTYPE_EMPTY,false,BLACK);
-  showMove(state, m46hi, range);
+  showMove(cur, state, m46hi, range);
 
   const Move m27hi = newMove(POS(2,6),POS(2,7),ROOK,PTYPE_EMPTY,false,BLACK);
-  showMove(state, m27hi, range);
+  showMove(cur, state, m27hi, range);
 
   const Move m25fu = newDrop(POS(2,5),PAWN,BLACK);
-  showMove(state, m25fu, range);
+  showMove(cur, state, m25fu, range);
 
   const Move m16fu = newMove(POS(1,7),POS(1,6),PAWN,PTYPE_EMPTY,false,BLACK);
-  showMove(state, m16fu, range);
+  showMove(cur, state, m16fu, range);
 
   const Move m36fu = newMove(POS(3,7),POS(3,6),PAWN,PTYPE_EMPTY,false,BLACK);
-  showMove(state, m36fu, range);
+  showMove(cur, state, m36fu, range);
 
   const Move m46fu = newMove(POS(4,7),POS(4,6),PAWN,PTYPE_EMPTY,false,BLACK);
-  showMove(state, m46fu, range);
+  showMove(cur, state, m46fu, range);
 }
 
 void testfig2()
@@ -162,38 +216,39 @@ void testfig2()
 			 "P+00AL\n"
 			 "+\n").getInitialState());  
   RangeSelector range(5,6,9,9,false);
-  if (! verbose)
-    std::cout << "\ntestfig2 " << diffWithMove(state, MOVE_INVALID, range) << "\n";
+  Relations cur;
+  relationsInArea(state, range, cur);
+  std::cout << "\ntestfig2 " << cur.val() << "\n";
 
   const Move m77gi = newMove(POS(8,8),POS(7,7),SILVER,PBISHOP,false,BLACK);
-  showMove(state, m77gi, range);
-  if (! verbose)
-  {
-    const Move m77ki = newMove(POS(7,8),POS(7,7),GOLD,PBISHOP,false,BLACK);
-    showMove(state, m77ki, range);
+  showMove(cur, state, m77gi, range);
 
-    const Move m77ke = newMove(POS(8,9),POS(7,7),KNIGHT,PBISHOP,false,BLACK);
-    showMove(state, m77ke, range);
-  }
+  const Move m77ki = newMove(POS(7,8),POS(7,7),GOLD,PBISHOP,false,BLACK);
+  showMove(cur, state, m77ki, range);
+
+  const Move m77ke = newMove(POS(8,9),POS(7,7),KNIGHT,PBISHOP,false,BLACK);
+  showMove(cur, state, m77ke, range);
 }
 
 void testfig3common(const char *title, const RangeSelector& range)
 {
   BitSimpleState state(HIRATE);  
-  std::cout << "\n" << title << " "  
-	    << diffWithMove(state, MOVE_INVALID, range) << "\n";
+  Relations cur;
+  relationsInArea(state, range, cur);
+  std::cout << "\n" << title << " " << cur.val() << "\n";
   const Move m18hi = newMove(POS(2,8),POS(1,8),ROOK,PTYPE_EMPTY,false,BLACK);
-  showMove(state, m18hi, range);
+  showMove(cur, state, m18hi, range);
 
   const Move m26fu = newMove(POS(2,7),POS(2,6),PAWN,PTYPE_EMPTY,false,BLACK);
-  showMove(state, m26fu, range);
+  showMove(cur, state, m26fu, range);
 
-  
   state.doMove(m18hi);
   state.changeTurn();
+  cur.clear();
+  relationsInArea(state, range, cur);
   
   const Move m28gi = newMove(POS(3,9),POS(2,8),SILVER,PTYPE_EMPTY,false,BLACK);
-  showMove(state, m28gi, range);
+  showMove(cur, state, m28gi, range);
 }
 
 void testfig3()
@@ -223,19 +278,21 @@ void testfig4()
 			 "P+00AL\n"
 			 "+\n").getInitialState());  
   RangeSelector range(1,6,5,9,false);
-  std::cout << "\ntestfig4 "  << diffWithMove(state, MOVE_INVALID, range) << "\n";
+  Relations cur;
+  relationsInArea(state, range, cur);
+  std::cout << "\ntestfig4 "  << cur.val() << "\n";
 
   const Move m39ou = newMove(POS(2,8),POS(3,9),KING,PTYPE_EMPTY,false,BLACK);
-  showMove(state, m39ou, range);
+  showMove(cur, state, m39ou, range);
 
   const Move m26fu = newMove(POS(2,7),POS(2,6),PAWN,PTYPE_EMPTY,false,BLACK);
-  showMove(state, m26fu, range);
+  showMove(cur, state, m26fu, range);
 
   const Move m56fu = newMove(POS(5,7),POS(5,6),PAWN,PTYPE_EMPTY,false,BLACK);
-  showMove(state, m56fu, range);
+  showMove(cur, state, m56fu, range);
 
   const Move m46fu = newMove(POS(4,7),POS(4,6),PAWN,PTYPE_EMPTY,false,BLACK);
-  showMove(state, m46fu, range);
+  showMove(cur, state, m46fu, range);
 }
 
 void test1()
@@ -254,18 +311,20 @@ void test1()
 			 "P-00FU\n"
 			 "-\n").getInitialState());  
   RangeSelector allRange(1,1,9,9,true);
-  std::cout << "\ntest1 " << diffWithMove(state, MOVE_INVALID, allRange) << "\n";
+  Relations cur;
+  relationsInArea(state, allRange, cur);
+  std::cout << "\ntest1 " << cur.val() << "\n";
 
   const Move m92hi = newMove(POS(8,2),POS(9,2),ROOK,PTYPE_EMPTY,false,WHITE);
   // 結果は同じ std::cout << PiecePairEval::diffWithMove(state, m92hi) << "\n";
-  showMove(state, m92hi, allRange);
+  showMove(cur, state, m92hi, allRange);
   
   const Move m42hi = newMove(POS(8,2),POS(4,2),ROOK,PTYPE_EMPTY,false,WHITE);
-  showMove(state, m42hi, allRange);
+  showMove(cur, state, m42hi, allRange);
 
   // hot move なので参考記録
   const Move m38fu = newDrop(POS(3,8),PAWN,WHITE);
-  showMove(state, m38fu, allRange);
+  showMove(cur, state, m38fu, allRange);
 }
 
 
@@ -308,7 +367,7 @@ int main(int argc, char **argv)
     testfig3();
     testfig3all();
     testfig4();
-    test1();
+    // test1();
   }
   return 0;
 }

@@ -1,12 +1,14 @@
 // weightstat.cc
-// 棋譜を眺めて評価関数を評価する
+// 棋譜(kisen or csa)を眺めて評価関数を評価する
 #include "osl/ppair/captureAnnotations.h"
 #include "osl/search/quiescenceSearch.h"
 #include "osl/move_generator/allMoves.h"
 #include "osl/move_action/store.h"
 #include "osl/record/kisen.h"
+#include "osl/record/csa.h"
 #include "osl/stat/histogram.h"
 #include "osl/stat/average.h"
+#include "osl/search/quiescenceSearch.h"
 #include "osl/moveVector.h"
 #include "osl/numEffectState.h"
 #include "osl/piecePairEval.h"
@@ -24,7 +26,7 @@
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-N#games] [-OH] "
+  cerr << "Usage: " << prog << " [-c csafile] [-N#games] [-OH] "
        << " [-r min] [-R max] [-S skip-first-n-matches] "
        << " [-w weights.dat] \n"
        << " [-t goodness threshold] \n"
@@ -123,8 +125,9 @@ class OrderTest : public RecordTest
   stat::Average order;
   stat::Average plus;
   size_t numTested, numTotal;
+  bool verbose;
 public:
-  OrderTest() : numTested(0), numTotal(0)
+  explicit OrderTest(bool v) : numTested(0), numTotal(0), verbose(v)
   {
   }
   ~OrderTest()
@@ -184,10 +187,23 @@ void OrderTest::getOrder(NumEffectState& state, Move recorded, int val)
   this->quietMoves.add(sorted.size());
   
   int order = 0;
-  for (sorter_t::const_iterator p=sorted.begin(); p!=sorted.end(); ++p,++order)
+  sorter_t::const_iterator p=sorted.begin();
+  if (verbose)
+  {
+    std::cout << "top  ";
+    csaShow(std::cout, p->second);
+    std::cout << " " << p->first << "\n";
+  }
+  for (; p!=sorted.end(); ++p,++order)
   {
     if (p->second == recorded)
     {
+      if (verbose)
+      {
+	std::cout << "real ";
+	csaShow(std::cout, p->second);
+	std::cout << " " << p->first << " " << order << "\n\n";
+      }
       this->order.add(order);
       plus.add((p->first > threshold) ? 1 : 0);
       return;
@@ -251,6 +267,11 @@ void OrderTest::processRecord(const std::vector<Move>& moves,
   }
 }
 
+void kisenTest(RecordTest& tester,
+	       size_t maxGames, size_t skipFirstNMatches, 
+	       const char *annotationFileName);
+void csaTest(RecordTest& tester, const char *csaFileName);
+
 int main(int argc, char **argv)
 {
   nice(20);
@@ -262,15 +283,18 @@ int main(int argc, char **argv)
   char c;
 
   const char *input_filename = "weights.txt";
-  KisenFile kisenFile("../../nodist/data/kisen/01.kif");
   size_t maxGames = 0;
   size_t skipFirstNMatches = 0;
   const char *annotationFileName = 0;
   bool isOrderTest = false;
-  while ((c = getopt(argc, argv, "HN:m:M:Oq:r:R:S:t:w:vh")) != EOF)
+  bool verbose = false;
+  const char *csaFileName = 0;
+  while ((c = getopt(argc, argv, "c:HN:m:M:Oq:r:R:S:t:w:vh")) != EOF)
   {
     switch(c)
     {
+    case 'c':	csaFileName = optarg;
+      break;
     case 'H':	ignoreHotMove = true;
       break;
     case 'N':   maxGames = atoi(optarg);
@@ -291,6 +315,8 @@ int main(int argc, char **argv)
       break;
     case 't':   threshold = atoi(optarg);
       break;
+    case 'v':   verbose = true;
+      break;
     case 'w':   input_filename = optarg;
       break;
     default:	error_flag = true;
@@ -298,8 +324,44 @@ int main(int argc, char **argv)
   }
   argc -= optind;
   argv += optind;
-  if (error_flag || (! input_filename) || (! annotationFileName))
+  if (error_flag || (! input_filename))
     usage(program_name);
+  if (csaFileName)
+  {
+    if (skipFirstNMatches || maxGames)
+    {
+      std::cerr << "options conflict\n";
+      usage(program_name);
+    }
+  }
+  else
+  {
+    if (! annotationFileName)
+      usage(program_name);
+  }
+
+  const bool success = piecePairEvalTable.loadFromBinaryFile(input_filename);
+  assert(success);
+  if (! success)
+    abort();
+  boost::scoped_ptr<RecordTest> tester;
+  if (isOrderTest)
+    tester.reset(new OrderTest(verbose));
+  else
+    tester.reset(new ParentTest());
+
+  if (csaFileName)
+    csaTest(*tester, csaFileName);
+  else
+    kisenTest(*tester, maxGames, skipFirstNMatches, annotationFileName);
+  return 0;
+}
+
+void kisenTest(RecordTest& tester,
+	       size_t maxGames, size_t skipFirstNMatches, 
+	       const char *annotationFileName)
+{
+  KisenFile kisenFile("../../nodist/data/kisen/01.kif");
 
   if (! maxGames)
     maxGames = kisenFile.size();
@@ -308,16 +370,7 @@ int main(int argc, char **argv)
 
   std::ifstream annotationIn(annotationFileName);
   CaptureAnnotations annotations;
-  const bool success = piecePairEvalTable.loadFromBinaryFile(input_filename);
-  assert(success);
-  if (! success)
-    abort();
-  boost::scoped_ptr<RecordTest> tester;
-  if (isOrderTest)
-    tester.reset(new OrderTest());
-  else
-    tester.reset(new ParentTest());
-  
+
   for (size_t i=0;i<maxGames;i++)
   {
     annotations.loadFrom(annotationIn);
@@ -333,12 +386,58 @@ int main(int argc, char **argv)
     
     const std::vector<Move> moves=kisenFile.getMoves(i);
 
-    tester->processRecord(moves, annotations);
+    tester.processRecord(moves, annotations);
   }
-
-  return 0;
 }
 
+typedef QuiescenceSearch<NumEffectState,PieceEval> qsearcher_t;
+void csaTest(RecordTest& tester, const char *csaFileName)
+{
+  CsaFile file(csaFileName);
+  BitSimpleState state = file.getInitialState();
+  const Record r = file.getRecord();
+  const std::vector<osl::Move> moves=r.getMoves();
+  CaptureAnnotations annotations;
+
+  NumEffectState nstate((BitSimpleState(HIRATE)));
+  qsearcher_t qs(nstate);
+  PieceEval ev(nstate);
+  int prevVal = 0;
+  for (size_t i=0; i<std::min(256u, moves.size()); ++i)
+  {
+    const Player turn = nstate.getTurn();
+    const Position opKingPosition 
+      = nstate.getKingPosition(alt(turn));
+    // 自分の手番で相手の王が利きがある => 直前の手が非合法手
+    if (nstate.hasEffectBy(turn, opKingPosition))
+    {
+      std::cerr << "e"; // nstate;
+      break;
+    }
+
+    ApplyMoveOfTurn::doMove(ev, nstate, moves[i]);
+    ApplyMoveOfTurn::doMove(nstate, moves[i]);
+    const int newVal = qs.search(alt(turn), ev, getTo(moves[i]));
+    if (qsearcher_t::isWinValue(turn, newVal))
+    {
+      annotations.setWin(i);
+      break;
+    }
+    else if (qsearcher_t::isWinValue(alt(turn), newVal))
+    {
+      annotations.setLose(i);
+      break;
+    }
+    else
+    {
+      const int diff = newVal - prevVal;
+      annotations.setAnnotation(i, diff);
+    }
+    prevVal = newVal;
+  }
+
+  tester.processRecord(moves, annotations);
+}
 
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
