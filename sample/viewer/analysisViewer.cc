@@ -358,6 +358,7 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
     nodeLimit(SearchDialogImpl::DEFAULT_NODE_LIMIT),
     tableSizeLimit(SearchDialogImpl::DEFAULT_TABLE_SIZE_LIMIT),
     tableRecordLimit(SearchDialogImpl::DEFAULT_TABLE_RECORD_LIMIT),
+    checkmateNodeLimit(SearchDialogImpl::DEFAULT_CHECKMATE_NODE_LIMIT),
     searchTime(SearchDialogImpl::DEFAULT_TIME)
 {
   moveTree = new SearchMoveTree(this);
@@ -405,6 +406,7 @@ void AnalysisViewer::saveSearchValue(const SearchDialogImpl& dialog)
   nodeLimit = dialog.nodeLimitBox->value();
   tableSizeLimit = dialog.tableSizeLimitBox->value();
   tableRecordLimit = dialog.tableRecordLimitBox->value();
+  checkmateNodeLimit = dialog.checkmateNodeLimitBox->value();
   searchTime = dialog.searchTimeBox->value();
 }
 
@@ -427,6 +429,7 @@ bool AnalysisViewer::analyze(const osl::game_playing::GameState& gameState)
 				nodeLimit,
 				tableSizeLimit,
 				tableRecordLimit,
+				checkmateNodeLimit,
 				searchTime));
   int result = dialog->exec();
   if (result != QDialog::Accepted)
@@ -469,6 +472,7 @@ bool AnalysisViewer::analyze(const osl::game_playing::GameState& gameState)
 			dialog->initialDepthLimitBox->value(),
 			dialog->deepningStepBox->value());
   player->setNodeLimit(dialog->nodeLimitBox->value());
+  player->setTotalCheckmateLimit(dialog->checkmateNodeLimitBox->value());
   player->setTableLimit(dialog->tableSizeLimitBox->value(),
 			dialog->tableRecordLimitBox->value());
   const osl::Move bestMove =

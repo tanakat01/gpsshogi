@@ -9,6 +9,7 @@ SearchDialogImpl::SearchDialogImpl(const QStrList *list,
 				   int depthLimit, int initialDepthLimit,
 				   int deepningStep, int nodeLimit,
 				   int tableSizeLimit, int tableRecordLimit,
+				   int checkmateNodeLimit,
 				   int searchTime,
 				   QWidget *parent, const char *name)
   : SearchDialog(parent, name),
@@ -16,6 +17,7 @@ SearchDialogImpl::SearchDialogImpl(const QStrList *list,
     depthLimit(depthLimit), initialDepthLimit(initialDepthLimit),
     deepningStep(deepningStep), nodeLimit(nodeLimit),
     tableSizeLimit(tableSizeLimit), tableRecordLimit(tableRecordLimit),
+    checkmateNodeLimit(checkmateNodeLimit),
     searchTime(searchTime)
 {
   searchPlayerComboBox->insertStrList(list);
@@ -33,6 +35,7 @@ void SearchDialogImpl::setDefaultValue()
   nodeLimitBox->setValue(DEFAULT_NODE_LIMIT);
   tableSizeLimitBox->setValue(DEFAULT_TABLE_SIZE_LIMIT);
   tableRecordLimitBox->setValue(DEFAULT_TABLE_RECORD_LIMIT);
+  checkmateNodeLimitBox->setValue(DEFAULT_CHECKMATE_NODE_LIMIT);
   searchTimeBox->setValue(DEFAULT_TIME);
 }
 
@@ -45,5 +48,6 @@ void SearchDialogImpl::resetValue()
   nodeLimitBox->setValue(nodeLimit);
   tableSizeLimitBox->setValue(tableSizeLimit);
   tableRecordLimitBox->setValue(tableRecordLimit);
+  checkmateNodeLimitBox->setValue(checkmateNodeLimit);
   searchTimeBox->setValue(searchTime);
 }
