@@ -7,9 +7,12 @@
 #include <fstream>
 #include <cstdlib>
 #include <unistd.h>
-// 標準入力から読み込んだ 局面ID と 手数の局面を出力
-// 0 なら初期局面の次．すなわちその手を指した後．
-// evalrecord の手数と同じ
+
+/**
+ * 標準入力から読み込んだ 局面ID と 手数の局面を出力.
+ * 0 なら初期局面の次．すなわちその手を指した後．
+ * evalrecord の手数と同じ
+ */
 using namespace osl;
 
 void usage(const char *prog)

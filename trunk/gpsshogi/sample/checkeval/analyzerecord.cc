@@ -26,14 +26,18 @@
 using namespace osl;
 using namespace osl::checkmate;
 using record::ICsaRecordStream;
+
+/**
+ * @file
+ * csa-filenames を再生しながら，局面の観測値を表示
+ * 持駒 先手 歩香桂銀金角飛 後手 歩香桂銀金角飛
+ * 玉の位置, 周りの駒 PtypeO*8 (先手/後手)
+ */
 void usage(const char *prog)
 {
   using namespace std;
   cerr << "Usage: " << prog << " [-o out] [-k kisenFileName] [-f skip-first-n-records] csa-filenames "
        << endl;
-  // csa-filenames を再生しながら，局面の観測値を表示
-  // 持駒 先手 歩香桂銀金角飛 後手 歩香桂銀金角飛
-  // 玉の位置, 周りの駒 PtypeO*8 (先手/後手)
   exit(1);
 }
 
