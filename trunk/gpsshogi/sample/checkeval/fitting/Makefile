@@ -23,13 +23,13 @@ $(INSTANCES): $(POSITIONS)
 proof-weights.txt: $(LEARN_POSITIONS)
 	../learn -M p -w $@
 proof-validate.scat: $(LEARN_POSITIONS)
-	../learn -w proof-weights.txt -V -I $(VALIDATION_INSTANCES) \
+	../learn -M p -w proof-weights.txt -V -I $(VALIDATION_INSTANCES) \
 	   -P $(VALIDATION_POSITIONS) > $@
 
 disproof-weights.txt: $(LEARN_POSITIONS)
-	../learn -M p -w $@
+	../learn -M d -w $@
 disproof-validate.scat: $(LEARN_POSITIONS)
-	../learn -w disproof-weights.txt -V -I $(VALIDATION_INSTANCES) \
+	../learn -M d -w disproof-weights.txt -V -I $(VALIDATION_INSTANCES) \
 	   -P $(VALIDATION_POSITIONS) > $@
 
 clean:
