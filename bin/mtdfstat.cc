@@ -14,6 +14,7 @@
 #include "osl/fullWidth.tcc"
 #include "osl/eval.tcc"
 #include "osl/pieceEval.tcc"
+#include "osl/piecePairEval.tcc"
 #include "osl/numSimpleEffect.tcc"
 #include "osl/captureCheckMoveGen.tcc"
 
