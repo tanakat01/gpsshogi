@@ -123,9 +123,20 @@ int main(int argc,char **argv){
 
 #ifdef USE_COMPOSIT_EVAL
   /** Same Owner Adjustment must be a even number */
-  const int sameOwnerAdjustment = 8;
+  const int sameOwnerAdjustment = 4;
+  const int sameOwnerAdjustmentOffBoard = 0;
+  const int differentOwnerAdjustment = 4;
+  const int differentOwnerAdjustmentOffBoard = 0;
   BOOST_STATIC_ASSERT( ( sameOwnerAdjustment & 0x1 ) == 0 );
-  piecePairEvalTable.loadFromTextFile(pairTableFilename, sameOwnerAdjustment);
+  BOOST_STATIC_ASSERT( ( sameOwnerAdjustmentOffBoard & 0x1 ) == 0 );
+  BOOST_STATIC_ASSERT( ( differentOwnerAdjustment & 0x1 ) == 0 );
+  BOOST_STATIC_ASSERT( ( differentOwnerAdjustmentOffBoard & 0x1 ) == 0 );
+  piecePairEvalTable.loadFromTextFile(pairTableFilename, 
+				      sameOwnerAdjustment,
+				      sameOwnerAdjustmentOffBoard,
+				      differentOwnerAdjustment,
+				      differentOwnerAdjustmentOffBoard
+				      );
 #endif
   
   int stateIndex=0;
@@ -222,7 +233,7 @@ int main(int argc,char **argv){
     MtdfCaptureCheckCount mtdfSearcher(state,recorder,&table);
 #endif
     Move bestMove =
-      mtdfSearcher.computeBestMoveIteratively(limit,lastMove,1000,200);
+      mtdfSearcher.computeBestMoveIteratively(limit,lastMove,200,1000);
     if ((bestMove == MOVE_INVALID)
 	|| (! state.isValidMove(bestMove, true)))
     {
@@ -251,7 +262,8 @@ int main(int argc,char **argv){
     }
     Move opMove=csaStrToMove(line,state);
     lastMove = opMove;
-    // ここでも isValidMove をよんだほうがよいと思う
+    if (! state.isValidMove(opMove, true))
+      return 1;
     state.doMove(opMove);
   }
 }
