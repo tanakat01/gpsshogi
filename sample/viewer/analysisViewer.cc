@@ -99,6 +99,9 @@ public:
 		 int column, int width, int align);
   int compare(QListViewItem *i, int col, bool ascending) const;
   MoveTreeItem *bestChild() const;
+  const osl::search::SimpleHashRecord *getRecord() const {
+    return record;
+  }
 private:
   int value;
   bool bestMove;
@@ -200,6 +203,8 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
 {
   moveTree = new MoveTree(this);
   connect(moveTree, SIGNAL(clicked(QListViewItem *, const QPoint&, int)),
+	  this, SLOT(updateBoardSlot(QListViewItem *)));
+  connect(moveTree, SIGNAL(returnPressed(QListViewItem *)),
 	  this, SLOT(updateBoardSlot(QListViewItem *)));
   board->setManualMovement(false);
 
@@ -394,4 +399,15 @@ int AnalysisViewer::getLeafValue(const osl::search::SimpleHashRecord *r,
     osl::eval::CompositEval eval(hState);
     return eval.value();
   }
+}
+
+const osl::search::SimpleHashRecord *AnalysisViewer::selectedRecord()
+{
+  SearchMoveTreeItem *item = (SearchMoveTreeItem *)moveTree->selectedItem();
+  if (item)
+  {
+    return item->getRecord();
+  }
+
+  return 0;
 }
