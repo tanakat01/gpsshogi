@@ -623,11 +623,11 @@ void search(const char *filename)
 
 
   clock_message(totalCycles, "total ", 
-		searcher.black().getTotalNodeCount()
-		+ searcher.white().getTotalNodeCount());
+		searcher.searcher(BLACK).getTotalNodeCount()
+		+ searcher.searcher(WHITE).getTotalNodeCount());
   clock_message(totalCycles, "unique", 
-		searcher.getTableBlack().size()
-		+ searcher.getTableWhite().size());
+		searcher.getTable(BLACK).size()
+		+ searcher.getTable(WHITE).size());
 }
 
 

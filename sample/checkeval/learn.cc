@@ -33,7 +33,7 @@ void usage(const char *prog)
 {
   using namespace std;
   cerr << "Usage: " << prog << " [-VC] [-E eps] [-I instances] [-P positions] [-T threshold]"
-       << " [-w weights filename] [-s] [-M [pdv]] \n"
+       << " [-w weights filename] [-s size] [-S saturation] [-M [pd]] \n"
        << " -V validate\n"
        << " -C count\n"
        << endl;
@@ -56,8 +56,10 @@ double eps = 0.00001;
 int threshold = 150;
 const unsigned int reserve_for_validation = 1024;
 
-enum TargetMode { PROOF, DISPROOF, EXPANSION_VALUE };
-TargetMode mode = EXPANSION_VALUE;
+enum TargetMode { PROOF, DISPROOF };
+TargetMode mode = PROOF;
+unsigned int max_instances = static_cast<unsigned int>(-1);
+int saturation = 1024;
 
 int main(int argc, char **argv)
 {
@@ -73,7 +75,7 @@ int main(int argc, char **argv)
   bool count_mode = false;
   bool validation_mode = false;
 
-  while ((c = getopt(argc, argv, "CE:I:M:P:w:T:Vvh")) != EOF)
+  while ((c = getopt(argc, argv, "CE:I:M:P:w:s:S:T:Vvh")) != EOF)
   {
     switch(c)
     {
@@ -90,13 +92,15 @@ int main(int argc, char **argv)
 	break;
       case 'd': mode = DISPROOF;
 	break;
-      case 'v': mode = EXPANSION_VALUE;
-	break;
       default:
 	assert(0);
       }
       break;
     case 'P':   position_filename = optarg;
+      break;
+    case 's':	max_instances = atoi(optarg);
+      break;
+    case 'S':	saturation = atoi(optarg);
       break;
     case 'T':	threshold = atoi(optarg);
       break;
@@ -139,15 +143,17 @@ void read(const char *x_filename, const char *y_filename)
   std::ifstream ys(y_filename);
   
   int x_record_id, x_move_id;
-  int y_record_id, y_move_id, result, tree_size, proof, disproof;
+  int y_record_id, y_move_id, proof, disproof;
   NearKing24 n;
   assert(NearKing24::MAX_INDEX == 24*PTYPEO_SIZE + 24 + 81 + 7*2 +1);
   while ((xs >> x_record_id >> x_move_id >> n)
-	 && (ys >> y_record_id >> y_move_id >> result >> tree_size
-	     >> proof >> disproof))
+	 && (ys >> y_record_id >> y_move_id >> proof >> disproof)
+	 && (instances.size() < max_instances))
   {
     assert(x_record_id == y_record_id);
     assert(x_move_id == y_move_id);
+    proof = std::min(proof, saturation);
+    disproof = std::min(disproof, saturation);
 
     const instance_t a = n.make_instance();
 #ifdef USE_SECOND_ORDER
@@ -156,15 +162,7 @@ void read(const char *x_filename, const char *y_filename)
 #else
     instances.push_back(a);
 #endif
-    if (mode == EXPANSION_VALUE)
-    {
-      const double value = 1.0/sqrt(sqrt(tree_size));
-      target.push_back((result==0) ? value : -value);
-    }
-    else
-    {
-      target.push_back(log((mode == PROOF) ? proof : disproof));
-    }
+    target.push_back(log((mode == PROOF) ? proof : disproof));
   }
   // assert(reserve_for_validation*10 < instances.size());
 }
