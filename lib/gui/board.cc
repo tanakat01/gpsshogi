@@ -9,9 +9,9 @@
 
 gpsshogi::gui::Board::Board(osl::state::SimpleState state,
 			    QWidget *parent, const char *name)
-  : QWidget(parent, name, WNoAutoErase), state(state),
+  : QWidget(parent, name, WNoAutoErase),
     selectedPiece(osl::Piece::EMPTY()),
-    senteView(true), allowManualMovement(true)
+    senteView(true), state(state), allowManualMovement(true)
 {
   setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 }
@@ -102,6 +102,12 @@ Board::pieceToImage(osl::Piece p) const
 }
 
 void gpsshogi::gui::
+Board::paintPiece(QPainter *painter, int x, int y, osl::Piece piece)
+{
+  painter->drawPixmap(x, y, pieceToImage(piece));
+}
+
+void gpsshogi::gui::
 Board::paintEvent(QPaintEvent *)
 {
   QPixmap pixmap(width(), height());
@@ -131,7 +137,7 @@ Board::paintEvent(QPaintEvent *)
       int x = STAND_SIZE + BOX_SIZE * (9 - pos.x()) + 10; // magic number to center pieces
       int y = BOX_SIZE * (pos.y() - 1) + 10;
 
-      painter.drawPixmap(x, y, pieceToImage(p));
+      paintPiece(&painter, x, y, p);
     }
   }
   // Black

@@ -31,13 +31,15 @@ namespace gpsshogi
     signals:
       void moved(osl::Move);
       void statusChanged();
-    private:
+    protected:
+      virtual void paintPiece(QPainter *painter, int x, int y, osl::Piece piece);
+      osl::Piece selectedPiece;
+      bool senteView;
       osl::state::SimpleState state;
+    private:
       static const int STAND_SIZE = 80;
       static const int BOX_SIZE = 40;
       static const int BLACK_STAND_X = STAND_SIZE + BOX_SIZE * 9 + 20;
-      osl::Piece selectedPiece;
-      bool senteView;
       bool allowManualMovement;
 
       bool isOnBoard(int x, int f) const;
