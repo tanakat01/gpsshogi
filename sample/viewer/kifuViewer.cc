@@ -206,10 +206,18 @@ QString KifuViewer::secondToTime(int time)
   return str;
 }
 
-void KifuViewer::open(const std::string& filename)
+void KifuViewer::resetState()
 {
   players->clear();
+  list->clear();
   manualMoves.clear();
+  index = -1;
+  manualIndex = -1;
+}
+
+void KifuViewer::open(const std::string& filename)
+{
+  resetState();
   osl::record::csa::CsaFile csaFile(filename);
 
   initialState = csaFile.getInitialState();
@@ -223,15 +231,12 @@ void KifuViewer::open(const std::string& filename)
 				       record.getPlayer(osl::BLACK)));
   players->insertItem(new QListBoxText(QString::fromUtf8("後手: ") +
 				       record.getPlayer(osl::WHITE)));
-  index = -1;
-  manualIndex = -1;
 }
 
 
 void KifuViewer::open(const std::string& filename, int kisenIndex)
 {
-  players->clear();
-  manualMoves.clear();
+  resetState();
   osl::stl::vector<osl::Move> allMove;
   osl::stl::vector<int> t;
 
@@ -261,21 +266,16 @@ void KifuViewer::open(const std::string& filename, int kisenIndex)
 
   board->setState(initialState);
   list->setState(initialState, allMove, t);
-  index = -1;
-  manualIndex = -1;
 }
 
 void KifuViewer::open(const osl::state::SimpleState& state,
 		      const osl::stl::vector<osl::Move>& board_moves)
 {
-  players->clear();
-  manualMoves.clear();
+  resetState();
   initialState = state;
   board->setState(initialState);
   osl::stl::vector<int> t(board_moves.size(), 1);
   list->setState(initialState, board_moves, t);
-  index = -1;
-  manualIndex = -1;
 }
 
 osl::state::SimpleState KifuViewer::getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &m)
