@@ -52,7 +52,7 @@ void processRecord(const osl::vector<Move>& moves, std::ostream& out)
 
     ApplyMoveOfTurn::doMove(ev, state, moves[i]);
     ApplyMoveOfTurn::doMove(state, moves[i]);
-    const int newVal = qs.search(alt(turn), ev, getTo(moves[i]));
+    const int newVal = qs.search(alt(turn), ev, moves[i]);
     if (qsearcher_t::isWinValue(turn, newVal))
     {
       annotations.setWin(i);

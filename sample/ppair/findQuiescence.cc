@@ -21,9 +21,9 @@ void usage(const char *program_name)
 
 typedef QuiescenceSearch<HashEffectState,PieceEval> qsearcher_t;
 int qsearch(qsearcher_t& qs, Player P, int prevVal,
-	     PieceEval ev, Position lastTo)
+	     PieceEval ev, Move last_move)
 {
-  return qs.search(P, ev, lastTo);
+  return qs.search(P, ev, last_move);
 }
 
 stat::Histogram progress0(10,30), progressTotal(10,30);
@@ -58,7 +58,7 @@ void processRecord(const osl::vector<Move>& moves)
     ApplyMoveOfTurn::doMove(state, moves[i]);
 
     const int newVal = qsearch(qs, alt(turn), curVal,
-			       ev, getTo(moves[i]));
+			       ev, moves[i]);
 #ifdef SHOW_RAW_DATA
     std::cout << std::setw(3) << i 
 	      << std::setw(4) << progress.getVal()

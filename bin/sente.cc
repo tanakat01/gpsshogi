@@ -157,7 +157,7 @@ Move getOpMove(std::ostream& output, state_t& state, CsaTime& csaTime)
     throw NormalEndOfGame();
   }
 
-  state.doMove(opMove);
+  ApplyMoveOfTurn::doMove(state, opMove);
 
   if (EffectUtil::isKingInCheck(alt(state.getTurn()), state))
   {
@@ -184,7 +184,7 @@ void doMyMove(Move bestMove, std::ostream& output, state_t& state, CsaTime& csaT
   csaShow(std::cout,bestMove);	  std::cout << std::endl << std::flush;
   csaShow(output,bestMove);	  output << std::endl << std::flush;
 
-  state.doMove(bestMove);
+  ApplyMoveOfTurn::doMove(state, bestMove);
   long myThinkTime = csaTime.makeMyMove();
   output << "T" << myThinkTime << std::endl << std::flush;
   std::cerr << "Used:\t" << myThinkTime << std::endl;
@@ -239,7 +239,7 @@ play(int argc,char **argv)
     for (size_t i=0; i<moves.size(); ++i)
       {
 	if (bsState.isValidMove(moves[i]))
-	  bsState.doMove(moves[i]);
+	  ApplyMoveOfTurn::doMove(bsState, moves[i]);
 	else
 	  {
 	    std::cerr << "invalid move " << i << " " << moves[i] << "\n";

@@ -9,12 +9,12 @@ OTHERFLAGS = -pipe -Wall -g $(CPUOPTION)
 CXXFLAGS = -DOSL_HOME=\"`pwd`/..\" $(CXXOPTFLAGS) $(OTHERFLAGS) $(PROF) $(INCLUDES)
 all : phony-mkdir libgpsshogi.a
 
-PPAIR_OBJS = probability.o table.o pairDifference.o activity.o \
+PPAIR_OBJS = probability.o table.o pairDifference.o \
 	discriminationInstance.o siblingUtil.o siblingUtilGenerator.o \
 	quiescenceGenerator.o captureAnnotations.o
 PROGRESS_OBJS = ptypeoPosition.o progressAnalyzer.o progressWeights.o \
 	ptypeRank.o
-STAT_OBJS = valarrayMatrixMultiplier.o activityCount.o
+STAT_OBJS = valarrayMatrixMultiplier.o 
 EXPERIMENTAL_OBJS = rotBitmapEffect.o xmmEffect.o effect.o 
 
 OBJS = 	$(patsubst %.o,stat/%.o,$(STAT_OBJS)) \
