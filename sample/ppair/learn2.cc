@@ -140,7 +140,8 @@ struct RecordPlayer
   }
   void setUpData()
   {
-    while (curPositionIndex >= moves.size())
+    while ((curPositionIndex >= moves.size())
+	   || annotations[curMatch].isTerminal(curPositionIndex))
     {
       curMatch = (curMatch + 1) % numMatches;
       ++numMatchesLoaded;

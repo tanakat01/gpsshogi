@@ -6,6 +6,8 @@
  */
 
 #include "osl/ppair/captureAnnotations.h"
+#include "osl/ppair/indexList.h"
+#include "osl/ppair/pairDifference.h"
 #include "osl/record/kisen.h"
 #include "osl/numEffectState.h"
 #include "osl/effectUtil.h"
@@ -37,15 +39,22 @@ int progressMax = 10000;
 
 typedef NumEffectState state_t;
 
-class Activity
+class ActivityCount
 {
   boost::scoped_array<int> counts;
 public:
-  Activity() : counts(new int[PiecePairEvalTable::maxPairIndex])
+  ActivityCount() : counts(new int[PiecePairEvalTable::maxPairIndex])
   {
     std::fill(&counts[0], &counts[PiecePairEvalTable::maxPairIndex], 0);
   }
-  void add(int i1, int i2)
+  void add(size_t index)
+  {
+    unsigned int i1, i2;
+    PiecePairEvalTable::meltIndex(index, i1, i2);
+    add(i1, i2);
+  }
+  
+  void add(size_t i1, size_t i2)
   {
     counts[PiecePairEvalTable::indexOf(i1,i2)]++;
     counts[PiecePairEvalTable::indexOf(i2,i1)]++;
@@ -54,7 +63,7 @@ public:
   void stat();
 };
 
-void Activity::show(const char *filename)
+void ActivityCount::show(const char *filename)
 {
   FILE *fp = fopen(filename, "w");
   for (unsigned int i=0; i<PiecePairEvalTable::maxPairIndex; ++i)
@@ -82,26 +91,37 @@ struct CountHelper
 };
 
 
-void Activity::stat()
+void ActivityCount::stat()
 {
   int count = 0, total = 0;
   PiecePairEvalTable::forEachRelation(CountHelper(&counts[0], count, total));
   std::cerr << count << " / " << total << " = " << (double)count/total << "\n";
 }
 
-Activity activities;
+ActivityCount activities;
 
 void processState(state_t& state, Move nextMove)
 {
+#ifdef PPAIR_COUNT_NO_INCREMENTAL
+  // 多分このコードは使えない (差分でないと学習時間が現実的でないため)
   for(int i=0;i<PIECE_SIZE;i++)
   {
-    const int index1 = PiecePairEvalTable::getIndexOfPieceNum(state, i);
+    const size_t index1 = PiecePairEvalTable::getIndexOfPieceNum(state, i);
     for(int j=i;j<PIECE_SIZE;j++)
     {
-      const int index2 = PiecePairEvalTable::getIndexOfPieceNum(state, j);
+      const size_t index2 = PiecePairEvalTable::getIndexOfPieceNum(state, j);
       activities.add(index1, index2);
     }
   }
+#else
+    IndexList added, removed;
+    PairDifference::diffWithMove(state, nextMove, 
+				 added, removed);
+    for (IndexList::const_iterator p=added.begin(); p!=added.end(); ++p)
+      activities.add(*p);
+    for (IndexList::const_iterator p=removed.begin(); p!=removed.end(); ++p)
+      activities.add(*p);
+#endif
 }
 
 bool ignoreHotMove = false;
