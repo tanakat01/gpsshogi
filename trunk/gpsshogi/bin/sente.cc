@@ -7,6 +7,8 @@
 //#include <boost/thread/thead.hpp>
 //#include <ext/hash_map>
 //#include <ext/hash_set>
+#include "osl/kingEscapeMoves.h"
+#include "osl/captureCheckMoveGen.h"
 #include <osl/openingBook.h>
 #include <osl/evalHashEffectState.h>
 #include <osl/rpMoveGen.h>
@@ -29,6 +31,18 @@ bool issente;
 
 const char* tf_string[] = { "false" , "true" };
 
+typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,SimpleHashTable,MtdfRecorder,
+	     FullWidthMoveProbability> MtdfFullLog;
+typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,SimpleHashTable,MtdfCountRecorder,
+	     FullWidthMoveProbability> MtdfCount;
+typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,
+	     SimpleHashTable,MtdfRecorder,RealizationProbability,
+	     KingEscapeMoves<EvalHashEffectState>,
+	     CaptureCheckAction<EvalHashEffectState> > MtdfCaptureCheckFullLog;
+typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,
+	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
+	     KingEscapeMoves<EvalHashEffectState>,
+	     CaptureCheckAction<EvalHashEffectState> > MtdfCaptureCheckCount;
 
 void showConfig( std::ostream& os )
 {
@@ -107,9 +121,15 @@ int main(int argc,char **argv){
   for(;;){
     std::cerr << state << std::endl;
     std::cerr << "evaluated value =" << state.getVal() << std::endl;
-    SimpleHashTable table(1000000,1500);
-    MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,SimpleHashTable> mtdfSearcher(state,MtdfNullRecorder(),&table);
-    Move bestMove=mtdfSearcher.computeBestMoveIteratively(limit);
+    SimpleHashTable table(10000000,50);
+    MtdfCountRecorder recorder;
+    MtdfCaptureCheckCount mtdfSearcher(state,recorder,&table);
+    Move bestMove=mtdfSearcher.computeBestMoveIteratively(limit,MOVE_INVALID,1000,200);
+    if( bestMove == MOVE_INVALID ){
+      std::cout << "%TORYO" << std::endl;
+      std::cerr << "Makechai Masita" << std::endl;
+      exit(0);
+    }
     csaShow(std::cout,bestMove); std::cout << std::endl;
     state.doMove(bestMove);
     // opponent

@@ -104,9 +104,9 @@ int main(int argc, char **argv)
     if (useCaptureCheck)
     {
       if (logMargin > 0)
-	search<MtdfFullLog>(argv[i]);
+	search<MtdfCaptureCheckFullLog>(argv[i]);
       else
-	search<MtdfCount>(argv[i]);
+	search<MtdfCaptureCheckCount>(argv[i]);
     }
     else
     {
