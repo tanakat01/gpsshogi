@@ -34,6 +34,8 @@
 
 using namespace osl;
 using namespace osl::record;
+using namespace osl::record::opening;
+;
 using namespace osl::move_classifier;
 
 /**
@@ -112,7 +114,7 @@ private:
   std::stack<HashKey> hashStack;
   int moves;
 public:
-  GameState(OpeningBook& book);
+  GameState(WinCountBook& book);
   ~GameState();
   
   void pushMove(Move m);
@@ -131,7 +133,7 @@ public:
   }
 };
 
-GameState::GameState(OpeningBook& book) 
+GameState::GameState(WinCountBook& book) 
   : state(SimpleState(HIRATE)), tracer(book), moves(0)
 {
 }
@@ -386,7 +388,7 @@ void play(int argc,char **argv)
   
   std::string bookfilename = OSL_DATADIR;
   bookfilename += "joseki.dat";
-  OpeningBook book(bookfilename.c_str());
+  WinCountBook book(bookfilename.c_str());
 
   GameState state(book);
   GamePlayer player(state, logger);
