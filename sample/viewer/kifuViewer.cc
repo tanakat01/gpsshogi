@@ -127,6 +127,13 @@ void KifuViewer::updateState()
     osl::ApplyMoveOfTurn::doMove(state, manualMoves[i]);
   }
   board->setState(state);
+  if (index == -1)
+  {
+    list->setSelected(0, true);
+    list->ensureCurrentVisible();
+  }
+  list->setSelected(index, true);
+  list->ensureCurrentVisible();
 }
 
 void KifuViewer::boardMoved(osl::Move move)
@@ -300,7 +307,7 @@ void KifuViewer::toInitialState()
   manualMoves.clear();
   index = -1;
   manualIndex = -1;
-  BoardTabChild::toInitialState();
+  updateState();
 }
 
 void KifuViewer::toLastState()
