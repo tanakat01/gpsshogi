@@ -32,6 +32,7 @@ private:
 
 class CheckmateViewer : public TabChild
 {
+Q_OBJECT
 public:
   CheckmateViewer(QWidget *parent = 0, const char *name = 0);
   bool analyze(const osl::state::SimpleState &state);
@@ -43,9 +44,13 @@ public:
   void toInitialState() {}
   int moveCount() const {return 0;}
   osl::Player turn() const { return osl::BLACK; }
+private slots:
+  void updateBoard(QListViewItem *i);
 private:
   gpsshogi::gui::Board *board;
+  osl::state::SimpleState initialState;
   CheckMoveViewer *moveViewer;
+  int numMoves;
 };
 #endif // _CHECKMATE_VIEWER_H
 // ;;; Local Variables:
