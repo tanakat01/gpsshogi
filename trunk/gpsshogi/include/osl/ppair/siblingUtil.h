@@ -9,7 +9,7 @@
 namespace osl
 {
   class MoveVector;
-  class BitSimpleState;
+  class PawnMaskState;
   namespace ppair
   {
     struct DiscriminationInstanceArray;

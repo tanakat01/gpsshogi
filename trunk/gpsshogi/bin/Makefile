@@ -11,7 +11,7 @@ PROF = -pg -g
 LDFLAGS += $(PROF)
 endif
 
-LOADLIBES = 
+LOADLIBES = -losl
 
 ifeq ($(CXX),icc)
 INCLUDES += -I/usr/local/include

@@ -6,7 +6,7 @@
 #include "osl/numEffectState.h"
 namespace osl
 {
-  class BitSimpleState;
+  class PawnMaskState;
   namespace ppair
   {
     class IndexList;
@@ -18,7 +18,7 @@ namespace osl
        * 増えるもの: 動いた先の駒 と他の(動かなかった)駒の関係
        * 減るもの  : 動いた元の駒 取られた駒 と他の駒の関係
        */
-      static void diffWithMove(const BitSimpleState& state, Move m,
+      static void diffWithMove(const PawnMaskState& state, Move m,
 			       IndexList& added, IndexList& removed);
 
      /**
