@@ -43,6 +43,20 @@ public:
   MoveTreeItem(MoveTree *parent, osl::Move m,
 	       QString str1, QString str2,
 	       QString str3, QString str4,
+	       QString str5)
+    : QListViewItem(parent, str1, str2, str3, str4, str5),
+      move(m) {
+  }
+  MoveTreeItem(MoveTreeItem *parent, osl::Move m,
+	       QString str1, QString str2,
+	       QString str3, QString str4,
+	       QString str5)
+    : QListViewItem(parent, str1, str2, str3, str4, str5),
+      move(m) {
+  }
+  MoveTreeItem(MoveTree *parent, osl::Move m,
+	       QString str1, QString str2,
+	       QString str3, QString str4,
 	       QString str5, QString str6)
     : QListViewItem(parent, str1, str2, str3, str4, str5, str6),
       move(m) {

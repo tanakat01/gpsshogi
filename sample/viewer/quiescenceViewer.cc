@@ -16,10 +16,15 @@ QuiescenceViewer::QuiescenceViewer(QWidget *parent, const char *name)
 {
   moveTree = new MoveTree(this);
   moveTree->addColumn("Move");
+  moveTree->addColumn("Lower Bound");
+  moveTree->addColumn("Upper Bound");
+  moveTree->addColumn("Lower Limit");
+  moveTree->addColumn("Upper Limit");
 
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(board);
   mainLayout->addWidget(moveTree);
+  moveTree->setRootIsDecorated(true);
 
   connect(moveTree, SIGNAL(clicked(QListViewItem *, const QPoint&, int)),
 	  this, SLOT(updateBoardSlot(QListViewItem *)));
@@ -66,13 +71,30 @@ void QuiescenceViewer::addItem(MoveTreeItem *parent,
   {
     MoveTreeItem *item;
     const osl::Move move = qrecord.moves[i];
+    const osl::hash::HashKey newKey = key.newHashWithMove(move);
+    const osl::search::SimpleHashRecord *newRecord = table->find(newKey);
     if (parent)
       item = new MoveTreeItem(parent, move,
-			      gpsshogi::gui::Util::moveToString(move));
+			      gpsshogi::gui::Util::moveToString(move),
+			      (newRecord && newRecord->qrecord.lower_depth >= 0) ?
+			      QString("%1").arg(newRecord->qrecord.lower_bound) :
+			      "*",
+			      (newRecord && qrecord.upper_depth >= 0) ?
+			      QString("%1").arg(newRecord->qrecord.upper_bound) :
+			      "*",
+			      newRecord ? QString("%1").arg(newRecord->qrecord.lower_depth) : "*",
+			      newRecord ? QString("%1").arg(newRecord->qrecord.upper_depth) : "*");
     else
       item = new MoveTreeItem(moveTree, move,
-			      gpsshogi::gui::Util::moveToString(move));
-    const osl::hash::HashKey newKey = key.newHashWithMove(move);
-    addItem(item, newKey, table, table->find(newKey));
+			      gpsshogi::gui::Util::moveToString(move),
+			      (newRecord && newRecord->qrecord.lower_depth >= 0) ?
+			      QString("%1").arg(newRecord->qrecord.lower_bound) :
+			      "*",
+			      (newRecord && qrecord.upper_depth >= 0) ?
+			      QString("%1").arg(newRecord->qrecord.upper_bound) :
+			      "*",
+			      newRecord ? QString("%1").arg(newRecord->qrecord.lower_depth) : "*",
+			      newRecord ? QString("%1").arg(newRecord->qrecord.upper_depth) : "*");
+    addItem(item, newKey, table, newRecord);
   }
 }
