@@ -339,7 +339,7 @@ bool AnalysisViewer::analyze(const osl::game_playing::GameState& gameState)
   {
     abort(); // shouldn't happen;
   }
-
+  player->setVerbose(true);
   player->setDepthLimit(dialog->depthLimitBox->value(),
 			dialog->initialDepthLimitBox->value(),
 			dialog->deepningStepBox->value());
