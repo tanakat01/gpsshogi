@@ -1,5 +1,5 @@
 #include "editor.h"
-#include "osl/record/openingBook.h"
+#include "osl/record/opening/openingBook.h"
 #include "osl/record/compactBoard.h"
 
 #include <iostream>

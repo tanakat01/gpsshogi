@@ -1,7 +1,7 @@
 #ifndef _OPENING_EDITOR_BOARD_H
 #define _OPENING_EDITOR_BOARD_H
 #include <qwidget.h>
-#include "osl/simpleState.h"
+#include "osl/state/simpleState.h"
 
 class Board : public QWidget
 {
