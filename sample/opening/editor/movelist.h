@@ -1,9 +1,9 @@
 #ifndef _MOVELIST_H
 #define _MOVELIST_H
 #include <qlistview.h>
+#include <qpoint.h>
 #include <osl/stl/vector.h>
 #include <osl/record/opening/openingBook.h>
-
 
 class MoveItem : public QListViewItem
 {
@@ -38,6 +38,7 @@ signals:
 private slots:
   void update(QListViewItem *item);
   void renamed(QListViewItem *item, int column, const QString& text);
+  void startEdit(QListViewItem *item, const QPoint& p, int c);
 };
 
 #endif // _MOVELIST_H
