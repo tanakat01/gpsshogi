@@ -390,6 +390,8 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
   osl::game_playing::GameState gameState(s);
   for (int i = 0; i < (int)moves.size(); i++)
   {
+    if (!moves[i].isNormal())
+      break;
     gameState.pushMove(moves[i]);
     osl::ApplyMoveOfTurn::doMove(initialState, moves[i]);
   }
