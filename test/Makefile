@@ -8,12 +8,20 @@ LOADLIBES = -lgpsshogi -losl -lcppunit -lm
 
 Q_PPAIR_OBJS = $(patsubst %.o,ppair/%.o,$(PPAIR_OBJS))
 PPAIR_OBJS = pairDifferenceTest.o
-#$(Q_PPAIR_OBJS) 
 
-OBJS = testAll.o $(Q_PPAIR_OBJS)
+Q_STAT_OBJS = $(patsubst %.o,stat/%.o,$(STAT_OBJS))
+STAT_OBJS = iterativeLinearSolver.t.o
+
+OBJS = testAll.o $(Q_PPAIR_OBJS) $(Q_STAT_OBJS)
 SRCS = $(patsubst %.o,%.cc,$(OBJS))
 
-testPPair: $(Q_PPAIR_OBJS) testAll.o $(GPSSHOGI_HOME)/lib/libgpsshogi.a $(OSL_LIB_DIR)/libosl.a
+TEST_DEPENDS = testAll.o $(GPSSHOGI_HOME)/lib/libgpsshogi.a \
+	$(OSL_LIB_DIR)/libosl.a
+
+all: testPPair testStat
+testPPair: $(Q_PPAIR_OBJS) $(TEST_DEPENDS)
 	$(CXX) $(LDFLAGS) -o $@ $(Q_PPAIR_OBJS) testAll.o $(LOADLIBES) 
+testStat: $(Q_STAT_OBJS)   $(TEST_DEPENDS)
+	$(CXX) $(LDFLAGS) -o $@ $(Q_STAT_OBJS) testAll.o $(LOADLIBES) 
 
 -include $(patsubst %.cc,.deps/%.cc.d,$(SRCS))
