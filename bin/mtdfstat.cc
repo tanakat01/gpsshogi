@@ -1,7 +1,10 @@
+#include "osl/game_playing/gameState.h"
+#include "osl/game_playing/mtdfPlayer.h"
+#include "osl/game_playing/mtdfPlayer.tcc"
+
 #include "osl/search/mtdf.h"
 #include "osl/search/mtdf.tcc"
 #include "osl/search/nullWindowSearch.tcc"
-
 #include "osl/search/searchRecorder.h"
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
@@ -9,6 +12,7 @@
 #include "osl/search/analyzer/dotAnalyzerProof.h"
 #include "osl/category/standardMoveGenerator.h"
 #include "osl/category/fWMoveGen.h"
+
 #include "osl/record/csaRecord.h"
 #include "osl/misc/perfmon.h"
 #include "osl/record/kanjiPrint.h"
@@ -16,6 +20,7 @@
 #include "osl/eval/pieceEval.h"
 #include "osl/eval/compositEval.h"
 #include "osl/moveLogProb.h"
+#include "osl/sennichite.h"
 #include "htmlPerformanceLog.h"
 
 #include <boost/scoped_ptr.hpp>
@@ -26,6 +31,7 @@
 #include <libgen.h>
 
 using namespace osl;
+using namespace osl::game_playing;
 
 void usage(const char *prog)
 {
@@ -33,7 +39,7 @@ void usage(const char *prog)
   cerr << "Usage: " << prog << " [-a num-analyze-moves=3] [-C] [-c] [-P] [-f #moves] [-l search-limit=2000] [-L hash-limit=-6] [-t table-size=500 (*10000)] "
        << "[-o log-file=mtdfstat.log] [-d log-margin=0] "
        << "[-i iterative-deeepening-initial-limit=600] [-s iterative-deeepening-step=200] "
-       << "[-p pairTableFilename=../data/sibling.pair] "
+       << "[-p pair_table_filename=../data/sibling.pair] "
        << "[-n maximum-number-of-search-nodes] [-D dot-limit] "
        << "[-S seconds=120] "
        << "csa-filenames" << endl
@@ -45,68 +51,33 @@ void usage(const char *prog)
   exit(1);
 }
 
-template <class MtdfType>
-void processFile(const char *filename);
+void processFile(MtdfPlayer& player, const char *filename);
+MtdfPlayer *make_player(bool use_rp, bool use_piece_pair);
 
-int searchLimit=2000;
-const char *logFileName="mtdfstat.log";
-const char *dotFileName="mtdfstat.dot";
-const char *pairTableFileName="../data/sibling.pair";
-int tableSize=5000000;
-int logMargin=0;
-int dotLimit=0;
-size_t goForward=0;
-int hashLimit=-5;
-int numCorrect=0, numTotal=0;
-int idInitialLimit = 600, idStep=200;
-int maximumNumberOfSearchNodes = 1600000;
-int numPrintBestMoves = 3;
+const char *log_filename="mtdfstat.log";
+const char *dot_filename="mtdfstat.dot";
+int dot_limit=0;
+size_t go_forward=0;
+int num_correct=0, num_total=0;
+int num_print_bestmoves = 3;
 int seconds = 120;
-bool selfPlay=false;
-
-#ifdef USE_FULL_WIDTH
-// Á´ÉýÃµº÷
-#  ifndef NDEBUG
-typedef MTDF<PieceEval,FWMoveGen,SimpleHashTable,SearchRecorder,
-	     FullWidthMoveProbability> Mtdf;
-#  else
-typedef MTDF<PieceEval,FWMoveGen,SimpleHashTable,CountRecorder,
-	     FullWidthMoveProbability> Mtdf;
-#  endif
-// Á´ÉýÃµº÷ + PiecePairEvalTable
-#  ifndef NDEBUG
-typedef MTDF<eval::CompositEval,FWMoveGen,SimpleHashTable,SearchRecorder,
-	     FullWidthMoveProbability> MtdfPair;
-#  else
-typedef MTDF<eval::CompositEval,FWMoveGen,SimpleHashTable,CountRecorder,
-	     FullWidthMoveProbability> MtdfPair;
-#  endif
-#endif
-// ¥«¥Æ¥´¥ê
-#ifndef NDEBUG
-typedef MTDF<PieceEval,StandardMoveGenerator,
-	     SimpleHashTable,SearchRecorder,RealizationProbability> MtdfCaptureCheck;
-#else 
-typedef MTDF<PieceEval,StandardMoveGenerator,
-	     SimpleHashTable,CountRecorder,RealizationProbability> MtdfCaptureCheck;
-#endif
-// ¥«¥Æ¥´¥ê + PiecePairEvalTable
-#ifndef NDEBUG
-typedef MTDF<eval::CompositEval,StandardMoveGenerator,
-	     SimpleHashTable,SearchRecorder,RealizationProbability> MtdfPairCaptureCheck;
-#else
-typedef MTDF<eval::CompositEval,StandardMoveGenerator,
-	     SimpleHashTable,CountRecorder,RealizationProbability> MtdfPairCaptureCheck;
-#endif
+bool self_play=false;
 
 boost::scoped_ptr<HtmlPerformanceLog> logger;
 int main(int argc, char **argv)
 {
   const char *program_name = argv[0];
   bool error_flag = false;
-  bool useCaptureCheck = false;
-  bool usePiecePair = false;
+  bool use_rp = false;
+  bool use_piece_pair = false;
+  const char *pair_table_filename="../data/sibling.pair";
   std::string htmlFileName = "mtdfstat";
+  int search_limit=2000;
+  int table_size=5000000;
+  int logMargin=0;
+  int record_limit=-5;
+  int initial_limit = 600, deepening_step=200;
+  int node_limit = 1600000;
 
   extern char *optarg;
   extern int optind;
@@ -116,36 +87,36 @@ int main(int argc, char **argv)
   {
     switch(c)
     {
-    case 'a':	numPrintBestMoves = atoi(optarg);
+    case 'a':	num_print_bestmoves = atoi(optarg);
       break;
-    case 'c':	selfPlay = true;
+    case 'c':	self_play = true;
       break;
-    case 'C':	useCaptureCheck = true;
+    case 'C':	use_rp = true;
       break;
     case 'd':	logMargin = atoi(optarg);
       break;
-    case 'D':	dotLimit = atoi(optarg);
+    case 'D':	dot_limit = atoi(optarg);
       break;
-    case 'f':	goForward = atoi(optarg);
+    case 'f':	go_forward = atoi(optarg);
       break;
-    case 'i':	idInitialLimit = atoi(optarg);
+    case 'i':	initial_limit = atoi(optarg);
       break;
-    case 's':	idStep = atoi(optarg);
+    case 's':	deepening_step = atoi(optarg);
       break;
-    case 'l':	searchLimit = atoi(optarg);
+    case 'l':	search_limit = atoi(optarg);
       htmlFileName += optarg;
       break;
-    case 'L':	hashLimit = atoi(optarg);
+    case 'L':	record_limit = atoi(optarg);
       break;
-    case 'n':	maximumNumberOfSearchNodes = atoi(optarg);
+    case 'n':	node_limit = atoi(optarg);
       break;
-    case 't':	tableSize = atoi(optarg)*10000;
+    case 't':	table_size = atoi(optarg)*10000;
       break;
-    case 'p':	pairTableFileName = optarg;
+    case 'p':	pair_table_filename = optarg;
       break;
-    case 'o':	logFileName = optarg;
+    case 'o':	log_filename = optarg;
       break;
-    case 'P':	usePiecePair = true;
+    case 'P':	use_piece_pair = true;
       break;
     case 'S':	seconds = atoi(optarg);
       break;
@@ -158,58 +129,46 @@ int main(int argc, char **argv)
   if (error_flag || (argc < 1))
     usage(program_name);
 
-  if (usePiecePair)
+  if (use_piece_pair)
   {
-    if (! eval::Piece_Pair_Eval_Table.loadFromBinaryFile(pairTableFileName))
+    if (! eval::Piece_Pair_Eval_Table.loadFromBinaryFile(pair_table_filename))
     {
-      std::cerr << pairTableFileName << " read error\n";
+      std::cerr << pair_table_filename << " read error\n";
       return 1;
     }
   }
-  
+
+  boost::scoped_ptr<MtdfPlayer> player(make_player(use_rp, use_piece_pair));
+
   htmlFileName += ".html";
   logger.reset(new HtmlPerformanceLog(htmlFileName.c_str(), "mtdfstat"));
 
+  SearchRecorder *recorder = new SearchRecorder(log_filename);
+  recorder->setLogMargin(logMargin);
+
+  player->resetRecorder(recorder);
+  player->setVerbose();
+  player->setDepthLimit(search_limit, initial_limit, deepening_step);
+  player->setNodeLimit(node_limit);
+  player->setTableLimit(table_size, record_limit);
+
+  recorder->stream() << "test started"
+		     << " with limit " << search_limit 
+		     << " table_size " << table_size << "\n";
+
   for (int i=0; i<argc; ++i)
   {
-#ifdef USE_FULL_WIDTH
-    if (useCaptureCheck)
-    {
-#endif
-      if (usePiecePair)
-      {
-	processFile<MtdfPairCaptureCheck>(argv[i]);
-      }
-      else
-      {
-	processFile<MtdfCaptureCheck>(argv[i]);
-      }
-#ifdef USE_FULL_WIDTH
-    }
-    else			// Á´ÉýÃµº÷
-    {
-      if (usePiecePair)
-      {
-	processFile<MtdfPair>(argv[i]);
-      }
-      else
-      {
-	processFile<Mtdf>(argv[i]);
-      }
-    }
-#endif
-    std::cout << "performance " << numCorrect << " / " << numTotal << "\n";
+    processFile(*player, argv[i]);
+    std::cout << "performance " << num_correct << " / " << num_total << "\n";
   }
 }
 
-template <class MtdfType>
-void processFileMain(const char *filename);
-template <class MtdfType>
-void processFile(const char *filename)
+void processFileMain(MtdfPlayer& player, const char *filename);
+void processFile(MtdfPlayer& player, const char *filename)
 {
   try
   {
-    processFileMain<MtdfType>(filename);
+    processFileMain(player, filename);
   }
   catch (std::exception& e)
   {
@@ -223,52 +182,36 @@ void processFile(const char *filename)
   }
 }
 
-template <class MtdfType>
-void processFileMain(const char *filename)
+void processFileMain(MtdfPlayer& player, const char *filename)
 {
-  static osl::SearchRecorder recorder(logFileName);
   record::KanjiPrint printer(std::cout);
-  
-  recorder.setLogMargin(logMargin);
+
   std::cout << "\n\nloading " << filename;
   CsaFile file(filename);
-  SimpleState state = file.getInitialState();
-  Record r = file.getRecord();
-  vector<osl::Move> moves=r.getMoves();
-  goForward = std::min(goForward, moves.size());
-  for (unsigned int i=0; i<goForward; ++i)
-    ApplyMoveOfTurn::doMove(state, moves[i]);
+  const vector<osl::Move> moves = file.getRecord().getMoves();
+  GameState state(file.getInitialState());
   
-  HashEffectState eState(state);
+  go_forward = std::min(go_forward, moves.size());
+  for (unsigned int i=0; i<go_forward; ++i)
+    state.pushMove(moves[i]);
   std::cout << " done\n";
-  recorder.stream() << "\nTesting" << filename
-		    << " with limit " << searchLimit 
-		    << " tableSize " << tableSize << "\n"
-		    << eState << "\n";
-  Move lastMove = (goForward ? moves[goForward-1] : Move::PASS());
-  Move bestMove;
-  unsigned long long cycles;
-  unsigned int nodes;
 
+  const SearchRecorder& recorder = player.recorder();
+  recorder.stream() << "\nTesting" << filename
+		    << state.state() << "\n";
   do
   {
-    SimpleHashTable table(tableSize,hashLimit,true);
-    MtdfType mtdfSearcher(eState,table,recorder);
-    misc::RealTime timer(seconds);
     misc::PerfMon clock;
-    bestMove = mtdfSearcher.computeBestMoveIteratively
-      (searchLimit, lastMove,idStep,idInitialLimit, maximumNumberOfSearchNodes,
-       timer);
-    cycles = clock.stop();
-    nodes = recorder.currentNodeCount()
-#if 0
-      + mtdfSearcher.getCheckmateSearcher().black().getTotalNodeCount()
-      + mtdfSearcher.getCheckmateSearcher().white().getTotalNodeCount()
-#endif
-      ;
+    const Move best_move = player.selectBestMove(state, seconds); // ¤È¤¯
+    const unsigned long long cycles = clock.stop();
+
+    const unsigned int nodes = recorder.currentNodeCount();
     misc::PerfMon::message(cycles, "search finished", nodes);
-    std::cout << bestMove << "\n";
-    const SimpleHashRecord *record = table.find(eState.getHash());
+    std::cout << best_move << "\n";
+    
+    const SimpleHashTable& table = *player.table();
+    const HashKey& key = state.state().getHash();
+    const SimpleHashRecord *record = table.find(key);
     if (record)
     {
       if (record->hasUpperBound(100))
@@ -279,49 +222,194 @@ void processFileMain(const char *filename)
     else
       std::cout << "value is not available\n";
 
-    if (numPrintBestMoves)
+    if (num_print_bestmoves)
     {
       TableAnalyzer analyzer(table,std::cout);
-      analyzer.examineTopLevel(eState, numPrintBestMoves);
+      HashEffectState copy = state.state();
+      analyzer.examineTopLevel(copy, num_print_bestmoves);
     }
-    if (dotLimit) 
+    if (dot_limit) 
     {
-      std::ofstream os(dotFileName);
+      std::ofstream os(dot_filename);
       search::analyzer::DotAnalyzerProof analyzer(table, os);
-      if ((! selfPlay) && (goForward < moves.size()))
+      if ((! self_play) && (go_forward < moves.size()))
       {
-	analyzer.analyze(eState.getHash(), dotLimit,
-			 &moves[goForward], &moves[moves.size()]);
+	analyzer.analyze(key, dot_limit,
+			 &moves[go_forward], &moves[moves.size()]);
       }
       else
       {
-	analyzer.analyze(eState.getHash(), dotLimit);
+	analyzer.analyze(key, dot_limit);
       }
     }
     
-    if (numPrintBestMoves)
+    if (num_print_bestmoves)
     {
-      if (bestMove == Move::PASS())	
+      if (best_move == Move::PASS())	
 	break;
-      ApplyMoveOfTurn::doMove(eState, bestMove);
-      lastMove = bestMove;
-      printer.print(eState);
+      state.pushMove(best_move);
+      printer.print(state.state());
 
-      TableAnalyzer analyzer(table,std::cout);
-      analyzer.examineUpperBounds(eState, numPrintBestMoves);
+      TableAnalyzer analyzer(table, std::cout);
+      HashEffectState copy = state.state();
+      analyzer.examineUpperBounds(copy, num_print_bestmoves);
     }
-  } while (selfPlay);
-  
-  if ((! selfPlay) && (goForward < moves.size()))
+
+    if ((! self_play) && (go_forward < moves.size()))
+    {
+      std::cout << " correct move: " << moves[go_forward] << "\n";
+      std::cout << "search result: " << best_move << "\n";
+      logger->record(basename(const_cast<char*>(filename)), 
+		     moves[go_forward], best_move, nodes, cycles);
+      if (best_move == moves[go_forward])
+	++num_correct;
+      ++num_total;
+    }
+  } while (self_play);
+}
+
+/* ------------------------------------------------------------------------- */
+
+#ifdef USE_FULL_WIDTH
+#  ifndef NDEBUG
+/**
+ * Á´ÉýÃµº÷ + ¶ð³ä (debug)
+ */
+class FullWidthPlainMtdf : public MtdfPlayer
+{
+public:
+  const Move selectBestMove(const GameState& gs, int seconds)
   {
-    std::cout << " correct move: " << moves[goForward] << "\n";
-    std::cout << "search result: " << bestMove << "\n";
-    logger->record(basename(const_cast<char*>(filename)), 
-		   moves[goForward], bestMove, nodes, cycles);
-    if (bestMove == moves[goForward])
-      ++numCorrect;
-    ++numTotal;
+    typedef MTDF<PieceEval,FWMoveGen,SimpleHashTable,SearchRecorder,
+      FullWidthMoveProbability> mtdf_t;
+    setUpTable(gs, mtdf_t::winValue(BLACK), 0, mtdf_t::winValue(WHITE));
+    mtdf_t searcher(gs.state(), *table_ptr, *recorder_ptr);
+    return search(gs, searcher, seconds);
   }
+};
+#  else
+/**
+ * Á´ÉýÃµº÷ + ¶ð³ä
+ */
+class FullWidthPlainMtdf : public MtdfPlayer
+{
+public:
+  const Move selectBestMove(const GameState& gs, int seconds)
+  {
+    typedef MTDF<PieceEval,FWMoveGen,SimpleHashTable,CountRecorder,
+      FullWidthMoveProbability> mtdf_t;
+    setUpTable(gs, mtdf_t::winValue(BLACK), 0, mtdf_t::winValue(WHITE));
+    mtdf_t searcher(gs.state(), *table_ptr, *recorder_ptr);
+    return search(gs, searcher, seconds);
+  }
+};
+#  endif
+#  ifndef NDEBUG
+/**
+ * Á´ÉýÃµº÷ + PiecePair (debug)
+ */
+class FullWidthPairMtdf : public MtdfPlayer
+{
+public:
+  const Move selectBestMove(const GameState& gs, int seconds)
+  {
+    typedef MTDF<eval::CompositEval,FWMoveGen,SimpleHashTable,SearchRecorder,
+      FullWidthMoveProbability> mtdf_t;
+    setUpTable(gs, mtdf_t::winValue(BLACK), 0, mtdf_t::winValue(WHITE));
+    mtdf_t searcher(gs.state(), *table_ptr, *recorder_ptr);
+    return search(gs, searcher, seconds);
+  }
+};
+#  else
+/**
+ * Á´ÉýÃµº÷ + PiecePair
+ */
+class FullWidthPairMtdf : public MtdfPlayer
+{
+public:
+  const Move selectBestMove(const GameState& gs, int seconds)
+  {
+    typedef MTDF<eval::CompositEval,FWMoveGen,SimpleHashTable,CountRecorder,
+      FullWidthMoveProbability> mtdf_t;
+    setUpTable(gs, mtdf_t::winValue(BLACK), 0, mtdf_t::winValue(WHITE));
+    mtdf_t searcher(gs.state(), *table_ptr, *recorder_ptr);
+    return search(gs, searcher, seconds);
+  }
+};
+#  endif
+#endif
+
+#ifndef NDEBUG
+/**
+ * ¼Â¸½³ÎÎ¨Ãµº÷ + ¶ð³ä (debug)
+ */
+class PlainMtdfDebug : public MtdfPlayer
+{
+public:
+  const Move selectBestMove(const GameState& gs, int seconds)
+  {
+    typedef MTDF<PieceEval,StandardMoveGenerator,
+      SimpleHashTable,SearchRecorder,RealizationProbability> mtdf_t;
+    setUpTable(gs, mtdf_t::winValue(BLACK), 0, mtdf_t::winValue(WHITE));
+    mtdf_t searcher(gs.state(), *table_ptr, *recorder_ptr);
+    return search(gs, searcher, seconds);
+  }
+};
+#endif
+#ifndef NDEBUG
+/**
+ * ¼Â¸½³ÎÎ¨Ãµº÷ + PiecePair (debug)
+ */
+class PairMtdfDebug : public MtdfPlayer
+{
+public:
+  const Move selectBestMove(const GameState& gs, int seconds)
+  {
+    typedef MTDF<eval::CompositEval,StandardMoveGenerator,
+      SimpleHashTable,SearchRecorder,RealizationProbability> mtdf_t;
+    setUpTable(gs, mtdf_t::winValue(BLACK), 0, mtdf_t::winValue(WHITE));
+    mtdf_t searcher(gs.state(), *table_ptr, *recorder_ptr);
+    return search(gs, searcher, seconds);
+  }
+};
+#endif
+
+MtdfPlayer *make_player(bool use_rp, bool use_piece_pair)
+{
+#ifdef USE_FULL_WIDTH
+  if (use_rp)
+  {
+#endif
+    if (use_piece_pair)
+    {
+#ifndef NDEBUG
+      return new PairMtdfDebug();
+#else
+      return new PairMtdfPlayer();
+#endif
+    }
+    else
+    {
+#ifndef NDEBUG
+      return new PlainMtdfDebug();
+#else
+      return new PlainMtdfPlayer();
+#endif
+    }
+#ifdef USE_FULL_WIDTH
+  }
+  else			// Á´ÉýÃµº÷
+  {
+    if (use_piece_pair)
+    {
+      return new FullWidthPlainMtdf();
+    }
+    else
+    {
+      return new FullWidthPairMtdf();
+    }
+  }
+#endif
 }
 
 
