@@ -127,6 +127,7 @@ int checkOccurence(state_t& state)
  
 Move getOpMove(std::ostream& output, state_t& state, CsaTime& csaTime)
 {
+  using namespace osl::move_classifier;
   std::string line;
   std::cin >> line;
   long opThinkTime = csaTime.makeOpMove();
@@ -144,16 +145,27 @@ Move getOpMove(std::ostream& output, state_t& state, CsaTime& csaTime)
   }
   Move opMove=csaStrToMove(line,state);
   if (! state.isValidMove(opMove, true)) {
+    std::cout << "%KACHI" << std::endl << std::flush;
+    output << "%KACHI" << std::endl << std::flush;
     std::cerr << "相手の違法手" << std::endl;
     throw NormalEndOfGame();
   }
-  if (move_classifier::PlayerMoveAdaptor<move_classifier::PawnDropCheckmate>
-      ::isMember(state, opMove)) {
+  if (PlayerMoveAdaptor<PawnDropCheckmate>::isMember(state, opMove)) {
+    std::cout << "%KACHI" << std::endl << std::flush;
+    output << "%KACHI" << std::endl << std::flush;
     std::cerr << "相手の打歩詰反則" << std::endl;
     throw NormalEndOfGame();
   }
 
   state.doMove(opMove);
+
+  if (EffectUtil::isKingInCheck(alt(state.getTurn()), state))
+  {
+    std::cout << "%KACHI" << std::endl << std::flush;
+    output << "%KACHI" << std::endl << std::flush;
+    std::cerr << "相手の王手非回避" << std::endl;
+    throw NormalEndOfGame();
+  }
 
   if(checkOccurence(state) == 4){
     std::cout << "%SENNICHITE" << std::endl << std::flush;

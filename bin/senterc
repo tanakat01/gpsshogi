@@ -1,5 +1,13 @@
 1	-1
-csafilename	csa/network_2004-6-30-10:44:13.log
-issente	1
-limit	200
-opname	x1_yowai_gotegps
+200	opname
+<<<<<<<	senterc
+=======	csafilename
+csa/network_2004-6-30-10:44:13.log	issente
+csafilename	csa/network_2004-7-1-17:7:48.log
+issente	0
+limit	300
+myname	GPS1
+nodelimit	2000000
+opname	x1_kaneko
+usekanjiprint	true
+x1_yowai_gotegps	>>>>>>>
