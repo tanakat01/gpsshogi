@@ -10,14 +10,16 @@
 #include <osl/openingBook.h>
 #include <osl/eval.h>
 #include <osl/hash.h>
+#include <osl/numSimpleEffect.h>
 #include <osl/rpMoveGen.h>
 #include <osl/doAllMoves.h>
 #include <osl/mtdf.h>
 #include "config.h"
 using namespace osl;
 
-typedef HashState<BitSimpleState,HashKey> SimpleHashState;
-typedef EvalState<SimpleHashState,PieceEval<SimpleHashState> > SimpleEvalState;
+typedef EffectState<BitSimpleState,NumSimpleEffectTable<BitSimpleState> > NumEffectState;
+typedef HashState<NumEffectState,HashKey> HashEffectState;
+typedef EvalState<HashEffectState,PieceEval> EvalHashEffectState;
 
 template<class State>
 class FWMoveGen{
@@ -35,8 +37,9 @@ public:
 int main(int argc,char **argv){
   Config config(argc,argv);
   BitSimpleState state(HIRATE);
-  SimpleHashState hState(state);
-  SimpleEvalState eState(hState);
+  NumEffectState neState(state);
+  HashEffectState hState(neState);
+  EvalHashEffectState eState(hState);
 
   int limit=config.get_int("limit");
   bool usedatabase=(config.get_int("usedatabase")!=0);
@@ -89,7 +92,7 @@ int main(int argc,char **argv){
   for(;;){
     std::cerr << eState << std::endl;
     std::cerr << "evaluated value =" << eState.getVal() << std::endl;
-    MTDF<SimpleEvalState,FWMoveGen<SimpleEvalState> > mtdfSearcher(eState);
+    MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState> > mtdfSearcher(eState);
     Move bestMove=mtdfSearcher.getBestMove(limit);
     csaShow(std::cout,bestMove); std::cout << std::endl;
     eState.doMove(bestMove);
