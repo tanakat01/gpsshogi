@@ -3,6 +3,7 @@
 #include "osl/game_playing/csaClient.h"
 #include "osl/game_playing/bookPlayer.h"
 #include "osl/game_playing/mtdfPlayer.h"
+#include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/game_playing/csaLogger.h"
 #include "osl/game_playing/weightTracer.h"
 #include "osl/game_playing/recordTracer.h"
@@ -23,7 +24,8 @@ using namespace osl::game_playing;
 
 void usage(const char *program_name)
 {
-  std::cerr << "usage: " << program_name << " -vcsO [-o outputfile] [-l limit (search depth)] [-n node limit] [-t table entry size] [-T timeleft] [-f initial-csafile] [-k kisen-record]"
+  std::cerr << "usage: " << program_name << " -avcsO [-o outputfile] [-l limit (search depth)] [-n node limit] [-t table entry size] [-T timeleft] [-f initial-csafile] [-k kisen-record]"
+	    << "-a use alpha beta instead of mtdf\n"
 	    << "-b black-name\n"
 	    << "-w white-name\n"
 	    << "-c csa mode (default gnushogi compatible mode)\n"
@@ -59,6 +61,12 @@ boost::shared_ptr<std::ofstream> makeOutput(bool ignore_id,
   boost::shared_ptr<std::ofstream> result(new std::ofstream(filename.c_str()));
   return result;
 }
+SearchPlayer *makePlayer(bool use_alpha_beta)
+{
+  if (use_alpha_beta)
+    return new PairAlphaBetaPlayer();
+  return new PairMtdfPlayer();
+}
 
 void play(int argc,char **argv) 
 {
@@ -73,6 +81,7 @@ void play(int argc,char **argv)
   bool csa_mode = false;	// default: gnushogi mode
   int kisen_id = -1;		// default: don't use
   bool use_opening_book = true;
+  bool use_alpha_beta = false;
   bool sente = false;
   const char *initial_csa_file = 0;
   // search options
@@ -85,10 +94,12 @@ void play(int argc,char **argv)
   const char *white_name = "gote";
   int time_left = 1500;
 
-  while ((c = getopt(argc, argv, "b:cf:l:n:k:Oo:st:T:w:vh")) != EOF)
+  while ((c = getopt(argc, argv, "ab:cf:l:n:k:Oo:st:T:w:vh")) != EOF)
   {
     switch(c)
     {
+    case 'a':	use_alpha_beta = true;
+      break;
     case 'b':	black_name = optarg;
       break;
     case 'w':	white_name = optarg;
@@ -152,23 +163,24 @@ void play(int argc,char **argv)
   {
     // normal book
     black_book.reset(new WeightTracer(makeWeightedBook(),
-					verbose && sente));
+				      verbose && sente));
     white_book.reset(new WeightTracer(makeWeightedBook(),
-					verbose && (! sente)));
+				      verbose && (! sente)));
   }
-  std::auto_ptr<PairMtdfPlayer> black_mtdf(new PairMtdfPlayer());
-  std::auto_ptr<PairMtdfPlayer> white_mtdf(new PairMtdfPlayer());
-  black_mtdf->setVerbose(verbose && sente);
-  black_mtdf->setDepthLimit(limit, initial_limit, deepening_step);
-  black_mtdf->setNodeLimit(node_limit);
-  black_mtdf->setTableLimit(table_size, table_record_limit);
-  white_mtdf->setVerbose(verbose && (! sente));
-  white_mtdf->setDepthLimit(limit, initial_limit, deepening_step);
-  white_mtdf->setNodeLimit(node_limit);
-  white_mtdf->setTableLimit(table_size, table_record_limit);
+  std::auto_ptr<SearchPlayer> black_search(makePlayer(use_alpha_beta));
+  std::auto_ptr<SearchPlayer> white_search(makePlayer(use_alpha_beta));
+
+  black_search->setVerbose(verbose && sente);
+  black_search->setDepthLimit(limit, initial_limit, deepening_step);
+  black_search->setNodeLimit(node_limit);
+  black_search->setTableLimit(table_size, table_record_limit);
+  white_search->setVerbose(verbose && (! sente));
+  white_search->setDepthLimit(limit, initial_limit, deepening_step);
+  white_search->setNodeLimit(node_limit);
+  white_search->setTableLimit(table_size, table_record_limit);
   
-  BookPlayer black(black_book.release(), black_mtdf.release());
-  BookPlayer white(white_book.release(), white_mtdf.release());
+  BookPlayer black(black_book.release(), black_search.release());
+  BookPlayer white(white_book.release(), white_search.release());
 
   int record_id = 0;
   boost::shared_ptr<std::ofstream> 
