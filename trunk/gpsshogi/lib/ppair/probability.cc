@@ -1,7 +1,8 @@
 /* probability.cc
  */
 #include "osl/ppair/probability.h"
-#include "osl/eval/piecePairEval.h"
+#include "osl/eval/ppair/piecePairEval.h"
+#include "osl/eval/ppair/piecePairIndex.h"
 #include <iostream>
 
 namespace osl
@@ -19,14 +20,14 @@ namespace osl
       if ((denominator > 10) && (numerator == denominator))
       {
 	size_t i1, i2;
-	PiecePairEvalTable::meltIndex(i,i1,i2);
+	PiecePairIndex::meltIndex(i,i1,i2);
 	// std::cerr << i << "\t" << i1 << "\t" << i2 << "\t";
 	std::cerr << numerator << "\t" << denominator << "\t";
 	PtypeO ptypeo;
 	Position pos;
-	PiecePairEvalTable::meltIndex(i1,pos,ptypeo);
+	PiecePairIndex::meltIndex(i1,pos,ptypeo);
 	std::cerr << ptypeo << " " << pos << "\t";
-	PiecePairEvalTable::meltIndex(i2,pos,ptypeo);
+	PiecePairIndex::meltIndex(i2,pos,ptypeo);
 	std::cerr << ptypeo << " " << pos << "\n";
       }
       os << i << "\t" << numerator << "\t" << denominator << "\t"

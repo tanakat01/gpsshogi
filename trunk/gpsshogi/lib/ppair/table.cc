@@ -8,8 +8,8 @@ namespace osl
   namespace ppair
   {
     Table::Table() 
-      : blackProbabilities(new Probability[PiecePairEvalTable::maxPairIndex]),
-	whiteProbabilities(new Probability[PiecePairEvalTable::maxPairIndex])
+      : blackProbabilities(new Probability[PiecePairIndex::maxPairIndex]),
+	whiteProbabilities(new Probability[PiecePairIndex::maxPairIndex])
     {
     }
     Table::~Table()
@@ -19,9 +19,9 @@ namespace osl
     {
       double minProbability = 1.0;
       double maxProbability = 0;
-      for (unsigned int i=0; i<PiecePairEvalTable::maxPieceIndex; ++i)
+      for (unsigned int i=0; i<PiecePairIndex::maxPieceIndex; ++i)
       {
-	for (unsigned int j=i+1; j<PiecePairEvalTable::maxPieceIndex; ++j)
+	for (unsigned int j=i+1; j<PiecePairIndex::maxPieceIndex; ++j)
 	{
 	  const unsigned int index1 = indexOf(i,j);
 	  const unsigned int index2 = indexOf(j,i);
@@ -45,12 +45,12 @@ namespace osl
     
     void Table::printAll(std::ostream& os)
     {
-      for (size_t i=0; i<PiecePairEvalTable::maxPairIndex; ++i)
+      for (size_t i=0; i<PiecePairIndex::maxPairIndex; ++i)
       {
 	const Probability& p = blackProbabilities[i];
 	p.printIfNonZero(i,os);
       }
-      for (size_t i=0; i<PiecePairEvalTable::maxPairIndex; ++i)
+      for (size_t i=0; i<PiecePairIndex::maxPairIndex; ++i)
       {
 	const Probability& p = whiteProbabilities[i];
 	p.printIfNonZero(i,os);
@@ -59,17 +59,17 @@ namespace osl
     void Table::binaryDump(std::ostream& os) const
     {
       os.write(reinterpret_cast<const char*>(&blackProbabilities[0]), 
-	       sizeof(Probability)*PiecePairEvalTable::maxPairIndex);
+	       sizeof(Probability)*PiecePairIndex::maxPairIndex);
       os.write(reinterpret_cast<const char*>(&whiteProbabilities[0]), 
-	       sizeof(Probability)*PiecePairEvalTable::maxPairIndex);
+	       sizeof(Probability)*PiecePairIndex::maxPairIndex);
     }
     
     void Table::binaryLoad(std::istream& is)
     {
       is.read(reinterpret_cast<char*>(&blackProbabilities[0]), 
-	      sizeof(Probability)*PiecePairEvalTable::maxPairIndex);
+	      sizeof(Probability)*PiecePairIndex::maxPairIndex);
       is.read(reinterpret_cast<char*>(&whiteProbabilities[0]), 
-	      sizeof(Probability)*PiecePairEvalTable::maxPairIndex);
+	      sizeof(Probability)*PiecePairIndex::maxPairIndex);
     }
     
   } // namespace ppair

@@ -5,7 +5,7 @@
 #include "osl/ppair/discriminationInstance.h"
 #include "osl/stat/activityCount.h"
 #include "osl/state/pawnMaskState.h"
-#include "osl/eval/piecePairEval.h"
+#include "osl/eval/ppair/piecePairEval.h"
 
 using namespace osl::eval;
 
