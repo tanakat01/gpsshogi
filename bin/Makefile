@@ -14,7 +14,6 @@ endif
 LOADLIBES = 
 
 ## #gcc
-#GCH_INCLUDES = -I$(OSL_LIB_DIR)/.gch -Winvalid-pch
 OTHERFLAGS = -pipe -Wall $(CPUOPTION)
 ifdef DEBUG
 CXXOPTFLAGS = -O
