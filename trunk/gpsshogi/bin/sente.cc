@@ -30,6 +30,10 @@
 #include <fstream>
 #include <iomanip>
 #include <stdexcept>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <unistd.h>
+#include <errno.h>
 
 // 相手の考慮時間に読む時は外したほうがよいかもしれない
 #define SHOW_ANALYSES_OF_SEARCH
@@ -39,7 +43,7 @@ using namespace osl::record;
 
 /**
    Global Params
- */
+*/
 int limit;
 bool usedatabase;
 osl::string csa_filename, csa_output, myname, opname;
@@ -59,7 +63,7 @@ typedef MtdfFullLog mtdf_t;
 # else
 typedef MTDF<EvalHashEffectState,StandardMoveGenerator,
 	     SimpleHashTable,CountRecorder,RealizationProbability> mtdf_t;
-	     SimpleHashTable,CountRecorder,RealizationProbability> Count;
+SimpleHashTable,CountRecorder,RealizationProbability> Count;
 typedef Count mtdf_t;
 # endif
 #else /* USE_COMPOSIT_EVAL */
@@ -93,19 +97,19 @@ struct NormalEndOfGame
 };
 
 #ifdef USE_COMPOSIT_EVAL
-  typedef CompositEvalHashEffectState state_t;
+typedef CompositEvalHashEffectState state_t;
 #else
-  typedef EvalHashEffectState state_t;
+typedef EvalHashEffectState state_t;
 #endif
 typedef state_t::HashType HashType;
 
 void showState(state_t& state)
 {
   if (useKanjiPrint)
-  {
-    KanjiPrint printer(std::cerr);
-    printer.print(state);
-  }
+    {
+      KanjiPrint printer(std::cerr);
+      printer.print(state);
+    }
   else
     std::cerr << state << std::endl;
   std::cerr << "evaluated value = " << state.getVal() << std::endl;
@@ -173,7 +177,34 @@ void doMyMove(Move bestMove, std::ostream& output, state_t& state, CsaTime& csaT
   std::cerr << "Time Left:\t" << csaTime.getMyLeft() << std::endl;
 }
 
-void play(int argc,char **argv) 
+void
+playWithDatabase (OpeningBookTracer& tracer,
+		  std::ostream& output,
+		  state_t& state,
+		  CsaTime& csaTime,
+		  Move& opMove)
+{
+  for(;;)
+    {
+      const Move nextMove = tracer.selectMove((issente ? BLACK : WHITE),
+					      true, false);
+      if (nextMove == MOVE_INVALID)
+	break;
+      doMyMove(nextMove, output, state, csaTime);
+      tracer.update(nextMove);
+      
+      showState(state);
+      
+      opMove = getOpMove(output, state, csaTime);
+      tracer.update(opMove);
+      /** Check if the opponent move is in OB */
+      if (tracer.isOutOfBook())
+	break;
+    }
+}
+
+void
+play(int argc,char **argv) 
 {
   Config config(argc,argv);
 
@@ -191,15 +222,15 @@ void play(int argc,char **argv)
   {
     vector<Move> moves = csa_file.getRecord().getMoves();
     for (size_t i=0; i<moves.size(); ++i)
-    {
-      if (bsState.isValidMove(moves[i]))
-	bsState.doMove(moves[i]);
-      else
       {
-	std::cerr << "invalid move " << i << " " << moves[i] << "\n";
-	break;
+	if (bsState.isValidMove(moves[i]))
+	  bsState.doMove(moves[i]);
+	else
+	  {
+	    std::cerr << "invalid move " << i << " " << moves[i] << "\n";
+	    break;
+	  }
       }
-    }
   }
 
   NumEffectState neState(bsState);
@@ -213,17 +244,37 @@ void play(int argc,char **argv)
   opname=config.get_string("opname", "ROBOT");
 
   csa_output=config.get_string("csaoutput", ".csa");
-  osl::string output_filename(opname+csaTime.getStart()+csa_output);
+
+  struct stat outDirState;
+  if (stat (opname.c_str (), &outDirState))
+    {
+      if (errno == ENOENT)
+	{
+	  if (mkdir (opname.c_str (), 0777))
+	    {
+	      perror("could not create directory for kifu");
+	      exit (1);
+	    }
+	}
+    }
+  if (!S_ISDIR (outDirState.st_mode))
+    {
+      std::cerr << "hoge\n";
+    }
+
+  osl::string output_filename(opname+"/"+csaTime.getStart()+csa_output);
   std::ofstream output(output_filename.c_str());
 
-  if(issente){
-    output << "N+" << myname
-	   << "\nN-" << opname << std::endl;
-  }
-  else{
-    output << "N+" << opname
-	   << "\nN-" << myname << std::endl;
-  }
+  if(issente)
+    {
+      output << "N+" << myname
+	     << "\nN-" << opname << std::endl;
+    }
+  else
+    {
+      output << "N+" << opname
+	     << "\nN-" << myname << std::endl;
+    }
 
   output << bsState;
   
@@ -241,35 +292,19 @@ void play(int argc,char **argv)
 
   /** If gote (and sente turn), wait for opponent move */
   if (issente ^ (state.getTurn() == BLACK))
-  {
-    showState(state);
-    opMove = getOpMove(output, state, csaTime);
-    tracer.update(opMove);
-    if (tracer.isOutOfBook())
-      usedatabase = false;
-  }
+    {
+      showState(state);
+      opMove = getOpMove(output, state, csaTime);
+      tracer.update(opMove);
+      if (tracer.isOutOfBook())
+	usedatabase = false;
+    }
 
   /** Start with openning book database */
   if (usedatabase)
-  {
-    for(;;)
     {
-      const Move nextMove = tracer.selectMove((issente ? BLACK : WHITE),
-					      true, false);
-      if (nextMove == MOVE_INVALID)
-	break;
-      doMyMove(nextMove, output, state, csaTime);
-      tracer.update(nextMove);
-
-      showState(state);
-
-      opMove = getOpMove(output, state, csaTime);
-      tracer.update(opMove);
-      /** Check if the opponent move is in OB */
-      if (tracer.isOutOfBook())
-	break;
-    }
-  }// if(usedatabase)
+      playWithDatabase (tracer, output, state, csaTime, opMove);
+    }// if(usedatabase)
 
   /** Out of openning book */
   std::cerr << "No more openbook database" << std::endl;
@@ -284,16 +319,18 @@ void play(int argc,char **argv)
       const Player turn = state.getTurn();
       assert(turn == (issente ? BLACK : WHITE));
       //sennnichite
-      if(checkOccurence(state) == 3){
-	if (myLastMoveThreatKing) {
-	  /** 王手つきの千日手 */
-	  SimpleHashRecord *record = table.allocate(myLastMoveStateHash,limit);
-	  record->setUpperBound(turn, search::SearchTable::CheckMateSpecialDepth,
-				MoveLogProb(MOVE_INVALID, 100),
-				mtdf_t::winValue(alt(turn)));
+      if(checkOccurence(state) == 3)
+	{
+	  if (myLastMoveThreatKing)
+	    {
+	      /** 王手つきの千日手 */
+	      SimpleHashRecord *record = table.allocate(myLastMoveStateHash,limit);
+	      record->setUpperBound(turn, search::SearchTable::CheckMateSpecialDepth,
+				    MoveLogProb(MOVE_INVALID, 100),
+				    mtdf_t::winValue(alt(turn)));
+	    }
 	}
-      }
-
+      
       /* USE_FULL_LOGでも問題ないかどうか要チェック */
       SearchRecorder recorder;
       mtdf_t mtdfSearcher(state,table,recorder);
@@ -304,19 +341,19 @@ void play(int argc,char **argv)
 						RealTime(curTimeLimit));
       if ((bestMove == MOVE_INVALID)
 	  || (! state.isValidMove(bestMove, true)))
-      {
-	std::cout << "%TORYO" << std::endl;
-	std::cerr << "負けました" << std::endl;
-	throw NormalEndOfGame();
-      }
-
+	{
+	  std::cout << "%TORYO" << std::endl;
+	  std::cerr << "負けました" << std::endl;
+	  throw NormalEndOfGame();
+	}
+      
 #ifdef SHOW_ANALYSES_OF_SEARCH
       // 自分の候補手をを表示
       // 読みぬけが無いか確認
       TableAnalyzer analyzer(table,std::cerr);
       analyzer.examineTopLevel(state, 5);
 #endif
-
+      
       doMyMove(bestMove, output, state, csaTime);
       myLastMoveThreatKing = 
 	EffectUtil::isKingInCheck(state.getTurn(), state);
@@ -343,22 +380,22 @@ int main(int argc, char **argv)
   // その分深いところからの脱出は面倒になるが，
   // この場合は例外を使えば良い。
   try
-  {
-    play(argc, argv);
-  }
+    {
+      play(argc, argv);
+    }
   catch (NormalEndOfGame&)
-  {
-  }
+    {
+    }
   catch (std::exception& e)
-  {
-    std::cerr << e.what() << "\n";
-    return 1;
-  }
+    {
+      std::cerr << e.what() << "\n";
+      return 1;
+    }
   catch (...)
-  {
-    std::cerr << "unknown exception \n";
-    return 1;
-  }
+    {
+      std::cerr << "unknown exception \n";
+      return 1;
+    }
   return 0;
 }
 
