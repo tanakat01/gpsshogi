@@ -64,7 +64,7 @@ typedef Count mtdf_t;
 # endif
 #else /* USE_COMPOSIT_EVAL */
 // ¥«¥Æ¥´¥ê + CompositEval
-const char *pairTableFilename = OSL_DATADIR "sibling.pair";
+const char *pairTableFilename = OSL_DATADIR "sibling-defense.pair";
 # ifdef USE_FULL_LOG
 typedef MTDF<CompositEvalHashEffectState,StandardMoveGenerator,
 	     SimpleHashTable,MtdfRecorder,RealizationProbability> MtdfPairFullLog;
