@@ -5,11 +5,12 @@ CXX      ?= g++
 OSL_HOME=../..
 OSL_ADD_INCLUDE_DIR=$(OSL_HOME)/include
 OSL_INCLUDE_DIR=$(OSL_ADD_INCLUDE_DIR)/osl
-OSL_LIB_DIR=$(OSL_HOME)/lib
 INCLUDES = -I$(OSL_ADD_INCLUDE_DIR)
 ifdef RELEASE
+OSL_LIB_DIR=$(OSL_HOME)/release
 else
 DEBUG = true
+OSL_LIB_DIR=$(OSL_HOME)/lib
 endif
 
 L_FLAGS =  -L$(OSL_LIB_DIR) -Wl,-rpath,/usr/local/lib
