@@ -9,6 +9,7 @@
 #include "osl/stat/iterativeLinearSolver.h"
 #include "osl/stat/twoDimensionalStatistics.h"
 #include "osl/piecePairEval.h"
+#include "osl/pieceEval.h"
 #include "moveCache.h"
 #include <valarray>
 #include <cstdlib>
@@ -20,8 +21,9 @@ void usage(const char *prog)
   using namespace std;
   cerr << "Usage: " << prog << " [-N#games] -a occurrence-filename"
        << " [-m min] [-M max] [-T threshold=20] "
-       << " [-o weights filename] [-t tmp weights filename] \n"
+       << " [-o weights filename] [-t tmp weights filename] [-I] \n"
        << " -q annotation-file-name\n"
+       << " -I init by piece val\n"
        << endl;
   exit(1);
 }
@@ -42,7 +44,7 @@ Activity activities;
 KisenFile kisenFile("../../nodist/data/kisen/01.kif");
 size_t maxGames = 0;
 const char *quiescenceSearchAnnotation = 0;
-
+bool initByPieceValue = false;
 void learn();
 
 int main(int argc, char **argv)
@@ -58,10 +60,14 @@ int main(int argc, char **argv)
   const char *activityFileName = 0;
   size_t threshold=20;
   
-  while ((c = getopt(argc, argv, "a:HIN:m:M:q:T:t:o:Pvh")) != EOF)
+  while ((c = getopt(argc, argv, "a:IN:m:M:q:T:t:o:Pvh")) != EOF)
   {
     switch(c)
     {
+    case 'a':   activityFileName = optarg;
+      break;
+    case 'I':   initByPieceValue = true;
+      break;
     case 'N':   maxGames = atoi(optarg);
       break;
     case 'm':   progressMin = atoi(optarg);
@@ -69,8 +75,6 @@ int main(int argc, char **argv)
       break;
     case 'M':   progressMax = atoi(optarg);
       std::cerr << "progress control not supported yet\n";
-      break;
-    case 'a':   activityFileName = optarg;
       break;
     case 'T':   threshold = atoi(optarg);
       break;
@@ -297,6 +301,27 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
   }
 };
 
+struct ValueInitializer
+{
+  double *weights;
+  explicit ValueInitializer(double *w) : weights(w)
+  {
+  }
+  void operator()(size_t i)
+  {
+    unsigned int i1, i2;
+    PiecePairEvalTable::meltIndex(i, i1, i2);
+    if (i1 == i2)
+    {
+      Position pos;
+      PtypeO ptypeo;
+      PiecePairEvalTable::meltIndex(i1, pos, ptypeo);
+      weights[i] = ptypeEvalTable.getVal(ptypeo);
+    }
+  }
+};
+
+
 void learn()
 {
   const size_t numMatches = maxGames;
@@ -306,9 +331,13 @@ void learn()
   const size_t max_loop = 100;
   const double eps = 0.001;
   std::valarray<double> result(0.0, dimA);
-  int iter;
-  double tol;
-
+  if (initByPieceValue)
+  {
+    std::cerr << "initByPieceValue\n";
+    ValueInitializer init(&result[0]);
+    PiecePairEvalTable::forEachRelation(init);
+  }
+  
   PPairMultiplier prodA(dimA, numMatches, skip_head, 
 			&result[0], tmp_filename);
   std::valarray<double> b(dimA);
@@ -323,6 +352,8 @@ void learn()
     
   std::cerr << "solver started ";
   int err = 0;
+  int iter;
+  double tol;
 #if 0
   std::cerr << "using bicgstab\n";
   err = solver.solve_by_BiCGSTAB(b, result, &iter, &tol);

@@ -65,6 +65,9 @@ capturew100000.txt:
 	time ./learn2 -q annotate.dat -N 100000 -a count100000q.txt -o $@
 capturew100000-t40.txt:
 	time ./learn2 -q annotate.dat -t tmp_weights2_t40.txt -T 40 -N 100000 -a count100000q.txt -o $@
+# I: ここでは initByPieceValue
+capturew200000I.txt:
+	time ./learn2 -I -q annotate.dat -N 200000 -a count200000q.txt -o $@
 
 
 weights%.dat: weights%.txt
