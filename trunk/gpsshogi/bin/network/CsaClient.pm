@@ -12,6 +12,7 @@ sub new ($$$) {
     my $this = { name => $name,
 		 password => $password,
 		 verbose => 0,
+		 in_game => 0,
 	       };
     bless $this;
     return $this;
@@ -76,6 +77,32 @@ sub read_skip_chat ($)
 	    }
 	}
     }
+}
+
+sub read_or_gameend ($)
+{
+    my ($this) = @_;
+    my $line = $this->read_skip_chat();
+    if ($line =~ /\#/) {
+	do
+	{
+	    if ($line =~ /^\#(WIN|LOSE|DRAW)/) {
+		if ($line =~ /^\#WIN/) {
+		    $this->chat_com("kachi-mashita");
+		} elsif ($line =~ /^\#DRAW/) {
+		    $this->chat_com("hikiwake-deshita");
+		} else {
+		    $this->chat_com("make-mashita");
+		}
+		$this->{in_game} = 0;
+		return (1,$line);
+	    }
+	    $line = $this->read_skip_chat();
+	} while ($line =~ /\#/);
+	print STDERR "CsaClient: unknown path $line\n";
+	return (1, $line);	# このパスなんだろう
+    }
+    return (0, $line);
 }
 
 sub connect ($$$)
@@ -155,21 +182,13 @@ sub chat_com ($$)
 	if ($this->{verbose});
 }
 
-sub offer_game_x1 ($)
+sub offer_game_x1 ($$$)
 {
-    my ($this) = @_;
+    my ($this,$gamename,$sente_string) = @_;
     my ($sec,$min,$hour,$mday,$mon,$year) = localtime(time);
     $year += 1900; $mon += 1;
     print STDERR "SYSTEM:offer_game ($year-$mon-$mday $hour:$min)\n";
 
-    my $gamename = ($ENV{'GAMENAME'} ? $ENV{'GAMENAME'} : "testgps");
-    my $sente_string = "*"; # dont care
-    if ($ENV{'ISSENTE'}) {
-	$sente_string = "+";
-    }
-    elsif ($ENV{'ISGOTE'}) {
-	$sente_string = "-";
-    }
     my $game_string = "%%GAME $gamename $sente_string\n"; 
     $this->send($game_string);
 }
@@ -220,13 +239,14 @@ sub wait_opponent ($$)
 	}
 	elsif ($line =~ /^BEGIN Position/)
 	{
-	    $line = $this->read_skip_chat();
-
 	    print STDERR "SYSTEM:$line";
-	    open CSAFILE, "> $csafilename";
+	    open CSAFILE, "> $csafilename"
+		|| die "CsaClient: open $!";
 	    while (1)
 	    {
 		$line = $this->read_skip_chat();
+		next
+		    if ($line =~ /^Jishogi_Declaration:/);
 		last
 		    if ($line =~ /^END Position/);
 		print CSAFILE $line
@@ -243,8 +263,50 @@ sub wait_opponent ($$)
     $sente = -2
 	if ($line =~ /^REJECT/);
 
+    $this->{in_game} = 1
+	if ($sente >= 0);
+    $this->{sente} = $sente;
     return ($sente, $csafilename, ($sente ? $gote_name : $sente_name),
 	   $timeleft);
+}
+
+#
+# $program : new GpsShogi したもの(など)
+sub play ($$) {
+    my ($this, $program) = @_;
+    if (! $this->{in_game}) {
+	warn "CsaClient: cannot play not in_game status\n";
+	return;
+    }
+    if ($this->{sente} == 0) {
+	# op turn
+	my ($gameend,$line) = $this->read_or_gameend();
+	last
+	    if ($gameend);
+	$line =~ s/,T(\d+)$//;
+	$program->send ($line);
+    }
+
+    while (1) {
+	# my turn
+	my ($line,$gameend);
+	$line = $program->read();
+	last
+	    if (! defined $line);
+
+	$this->send($line)
+	    if (defined $line);	# %TORYOの時は undefined
+	($gameend,$line) = $this->read_or_gameend();
+	last
+	    if ($gameend);
+
+	# op turn
+	($gameend,$line) = $this->read_or_gameend();
+	last
+	    if ($gameend);
+	$line =~ s/,T(\d+)$//;
+	$program->send ($line);
+    }
 }
 
 # END
