@@ -18,7 +18,7 @@ PROF = -O -march=athlon -finline-limit=600
 endif
 CXXFLAGS =  $(PROF) $(INCLUDES)
 
-OBJS = mtdfstat.o
+OBJS = mtdfstat.o pairstat.o
 SRCS = $(patsubst %.o,%.cc,$(OBJS))
 
 GXX?=g++
@@ -28,6 +28,7 @@ LDFLAGS = $(L_FLAGS)
 LOADLIBES = $(OSL_LIB_DIR)/libosl.a $(L_POSTFLAGS)
 
 mtdfstat: $(OSL_LIB_DIR)/libosl.a
+pairstat: $(OSL_LIB_DIR)/libosl.a
 
 .deps/%.d: %.cc
 	mkdir .deps > /dev/null 2>&1; \
