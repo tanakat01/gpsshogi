@@ -4,6 +4,7 @@
 #include "osl/move.h"
 
 class MoveTreeItem;
+class QPopupMenu;
 
 class MoveTree : public QListView
 {
@@ -19,6 +20,8 @@ protected slots:
   void closeAll();
 protected:
   void expandBestChildren(MoveTreeItem *item);
+  virtual void showContextMenu(QPopupMenu *) {
+  }
 };
 
 class MoveTreeItem : public QListViewItem
