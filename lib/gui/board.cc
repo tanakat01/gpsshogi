@@ -7,19 +7,21 @@
 #include "osl/apply_move/applyMove.h"
 #include "osl/pieceStand.h"
 
-#include <iostream>
-Board::Board(osl::SimpleState state, QWidget *parent, const char *name)
+gpsshogi::gui::Board::Board(osl::SimpleState state,
+			    QWidget *parent, const char *name)
   : QWidget(parent, name), state(state), selectedPiece(osl::Piece::EMPTY())
 {
   setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 }
 
-QSize Board::sizeHint() const
+QSize gpsshogi::gui::
+Board::sizeHint() const
 {
   return QSize(520, 520);
 }
 
-const QPixmap Board::pieceToImage(osl::Piece p) const
+const QPixmap gpsshogi::gui::
+Board::pieceToImage(osl::Piece p) const
 {
   if (p.owner() == osl::BLACK)
   {
@@ -96,7 +98,8 @@ const QPixmap Board::pieceToImage(osl::Piece p) const
   }
 }
 
-void Board::paintEvent(QPaintEvent *)
+void gpsshogi::gui::
+Board::paintEvent(QPaintEvent *)
 {
   QPainter painter(this);
   
@@ -151,7 +154,8 @@ void Board::paintEvent(QPaintEvent *)
   }
 }
 
-bool Board::isOnBoard(int x, int y) const
+bool gpsshogi::gui::
+Board::isOnBoard(int x, int y) const
 {
   if ((STAND_SIZE <= x && x <= STAND_SIZE + 9 * BOX_SIZE)
       && (0 <= y && y <= BOX_SIZE * 9))
@@ -160,7 +164,8 @@ bool Board::isOnBoard(int x, int y) const
     return false;
 }
 
-osl::Position Board::getPosition(int x, int y)
+osl::Position gpsshogi::gui::
+Board::getPosition(int x, int y)
 {
   if (isOnBoard(x, y))
   {
@@ -172,7 +177,8 @@ osl::Position Board::getPosition(int x, int y)
     return osl::Position::STAND();
 }
 
-void Board::mousePressEvent(QMouseEvent *e)
+void gpsshogi::gui::
+Board::mousePressEvent(QMouseEvent *e)
 {
   osl::Position pos = getPosition(e->x(), e->y());
   if (! pos.isPieceStand())
@@ -211,7 +217,8 @@ void Board::mousePressEvent(QMouseEvent *e)
   }
 }
 
-void Board::mouseReleaseEvent(QMouseEvent *e)
+void gpsshogi::gui::
+Board::mouseReleaseEvent(QMouseEvent *e)
 {
   if (!selectedPiece.isEmpty())
   {
@@ -260,14 +267,16 @@ void Board::mouseReleaseEvent(QMouseEvent *e)
 }
 
 
-void Board::move(osl::Move m)
+void gpsshogi::gui::
+Board::move(osl::Move m)
 {
   osl::ApplyMoveOfTurn::doMove(state, m);
   emit moved(m);
   update();
 }
 
-void Board::setState(osl::SimpleState sstate)
+void gpsshogi::gui::
+Board::setState(osl::SimpleState sstate)
 {
   if (!(state == sstate))
   {

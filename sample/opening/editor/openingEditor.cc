@@ -28,7 +28,7 @@ OpeningEditor::OpeningEditor(const std::string& openingFile,
   hist = new MoveHist(this);
   list = new MoveListView(moves, this);
   sstate = initialState;
-  board = new Board(sstate, this);
+  board = new gpsshogi::gui::Board(sstate, this);
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(hist);
   mainLayout->addWidget(board);
