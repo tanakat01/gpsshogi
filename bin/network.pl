@@ -1,11 +1,13 @@
-#!/usr/bin/perl
+#!/usr/bin/perl -w
 use IPC::Open2;
 use Socket;
 use IO::Handle;
+use File::Basename;
 
 #--- Global Variables
 $test = shift || 0;
-$host = "gserver.computer-shogi.org";
+$host = "wdoor.c.u-tokyo.ac.jp";
+#$host = "gserver.computer-shogi.org";
 #$host = '192.168.0.1'; #for GPW2003 cup
 #$host = 'localhost'; #for GPW2003 cup
 $port = '4081';
@@ -13,6 +15,15 @@ $user = $test ? 'teamgps' : 'testgps';
 $pass = $test ? 'os4QRTvls' : 'hogetaro';
 $logfile_basename = "logs/network_";
 $csafile_basename = "csa/network_";
+mkdir (dirname($logfile_basename));
+mkdir (dirname($csafile_basename));
+
+$timeleft = 1500;
+$timeleft = $ENV{TIMELEFT}
+    if ($ENV{TIMELEFT});
+$limit = 1600;
+$limit = $ENV{LIMIT}
+    if ($ENV{LIMIT});
 
 my ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst) = localtime(time);
 $year += 1900;
@@ -96,7 +107,7 @@ sub remote_disconnect ($)
 sub prog_start ($)
 {
     my $sente = shift;
-    my $cmd="./sente -csafilename '$csafilename' -issente $sente -limit 1600 2> logs/`date +%Y%m%d%H%M.log`";
+    my $cmd="./sente -csafilename '$csafilename' -issente $sente -limit $limit $timeleft $timeleft 2> logs/`date +%Y%m%d%H%M.log`";
     print STDERR "SYSTEM:execute '$cmd'\n";
     $pid = open2 (\*PROG_RDR,\*PROG_WTR,$cmd);
     return $pid;
