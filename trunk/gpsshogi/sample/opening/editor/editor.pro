@@ -12,3 +12,11 @@ LIBS += -L../../../../osl/lib/ -losl -lqdbm
 HEADERS += board.h mainwindow.h movelist.h openingEditor.h util.h ../editor.h moveHist.h
 #INTERFACES += openingbookeditor.ui
 SOURCES += board.cc main.cc mainwindow.cc movelist.cc openingEditor.cc util.cc ../editor.cc moveHist.cc
+IMAGES = images/fu.png     images/ngin.png    images/rkaku.png  images/rryu.png \
+	images/gin.png    images/nkei.png    images/rkei.png   images/rto.png \
+	images/gyoku.png  images/nkyo.png    images/rkin.png   images/ruma.png \
+	images/hi.png     images/o.png       images/rkyo.png   images/ryu.png \
+	images/kaku.png   images/rfu.png     images/rngin.png  images/to.png \
+	images/kei.png    images/rgin.png    images/rnkei.png  images/uma.png \
+	images/kin.png    images/rgyoku.png  images/rnkyo.png \
+	images/kyo.png    images/rhi.png     images/ro.png

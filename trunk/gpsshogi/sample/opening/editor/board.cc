@@ -8,6 +8,7 @@
 #include "osl/apply_move/applyMove.h"
 #include "osl/pieceStand.h"
 
+#include <iostream>
 Board::Board(osl::SimpleState state, QWidget *parent, const char *name)
   : QWidget(parent, name), state(state), selectedPiece(osl::Piece::EMPTY())
 {
@@ -17,6 +18,83 @@ Board::Board(osl::SimpleState state, QWidget *parent, const char *name)
 QSize Board::sizeHint() const
 {
   return QSize(520, 520);
+}
+
+const QPixmap Board::pieceToImage(osl::Piece p) const
+{
+  if (p.owner() == osl::BLACK)
+  {
+    switch (p.ptype())
+    {
+    case osl::PAWN:
+      return QPixmap::fromMimeSource("fu.png");
+    case osl::LANCE:
+      return QPixmap::fromMimeSource("kyo.png");
+    case osl::KNIGHT:
+      return QPixmap::fromMimeSource("kei.png");
+    case osl::SILVER:
+      return QPixmap::fromMimeSource("gin.png");
+    case osl::GOLD:
+      return QPixmap::fromMimeSource("kin.png");
+    case osl::BISHOP:
+      return QPixmap::fromMimeSource("kaku.png");
+    case osl::ROOK:
+      return QPixmap::fromMimeSource("hi.png");
+    case osl::KING:
+      return QPixmap::fromMimeSource("gyoku.png");
+    case osl::PPAWN:
+      return QPixmap::fromMimeSource("to.png");
+    case osl::PLANCE:
+      return QPixmap::fromMimeSource("nkyo.png");
+    case osl::PKNIGHT:
+      return QPixmap::fromMimeSource("nkei.png");
+    case osl::PSILVER:
+      return QPixmap::fromMimeSource("ngin.png");
+    case osl::PBISHOP:
+      return QPixmap::fromMimeSource("uma.png");
+    case osl::PROOK:
+      return QPixmap::fromMimeSource("ryu.png");
+    default:
+      abort();
+    }
+    
+  }
+  else
+  {
+    switch (p.ptype())
+    {
+    case osl::PAWN:
+      return QPixmap::fromMimeSource("rfu.png");
+    case osl::LANCE:
+      return QPixmap::fromMimeSource("rkyo.png");
+    case osl::KNIGHT:
+      return QPixmap::fromMimeSource("rkei.png");
+    case osl::SILVER:
+      return QPixmap::fromMimeSource("rgin.png");
+    case osl::GOLD:
+      return QPixmap::fromMimeSource("rkin.png");
+    case osl::BISHOP:
+      return QPixmap::fromMimeSource("rkaku.png");
+    case osl::ROOK:
+      return QPixmap::fromMimeSource("rhi.png");
+    case osl::KING:
+      return QPixmap::fromMimeSource("ro.png");
+    case osl::PPAWN:
+      return QPixmap::fromMimeSource("rto.png");
+    case osl::PLANCE:
+      return QPixmap::fromMimeSource("rnkyo.png");
+    case osl::PKNIGHT:
+      return QPixmap::fromMimeSource("rnkei.png");
+    case osl::PSILVER:
+      return QPixmap::fromMimeSource("rngin.png");
+    case osl::PBISHOP:
+      return QPixmap::fromMimeSource("ruma.png");
+    case osl::PROOK:
+      return QPixmap::fromMimeSource("rryu.png");
+    default:
+      abort();
+    }
+  }
 }
 
 void Board::paintEvent(QPaintEvent *)
@@ -37,14 +115,10 @@ void Board::paintEvent(QPaintEvent *)
     if (p.isOnBoard())
     {
       osl::Position pos = p.position();
-      int x = STAND_SIZE + BOX_SIZE * (9 - pos.x()) + 12; // magic number to center pieces
-      int y = BOX_SIZE * pos.y();
-      if (p.owner() == osl::WHITE)
-      {
-	y -= 24;
-      }
-      painter.drawText(x, y,
-		       Util::getKanjiPiece(p.ptype()));
+      int x = STAND_SIZE + BOX_SIZE * (9 - pos.x()) + 10; // magic number to center pieces
+      int y = BOX_SIZE * (pos.y() - 1) + 10;
+
+      painter.drawPixmap(x, y, pieceToImage(p));
     }
   }
   // Black
@@ -56,9 +130,10 @@ void Board::paintEvent(QPaintEvent *)
     int count = state.countPiecesOnStand(osl::BLACK, pt);
     if (count != 0)
     {
-      painter.drawText(x, y, Util::getKanjiPiece(pt));
+      osl::Piece p(osl::BLACK, pt, 0, osl::Position::STAND());
+      painter.drawPixmap(x + 10, y + 10, pieceToImage(p));
       if (count != 1)
-	painter.drawText(x + 20, y, QString(" %1").arg(count));
+	painter.drawText(x + 20, y + 30, QString(" %1").arg(count));
     }
   }
   // White
@@ -70,9 +145,10 @@ void Board::paintEvent(QPaintEvent *)
     int count = state.countPiecesOnStand(osl::WHITE, pt);
     if (count != 0)
     {
-      painter.drawText(x, y, Util::getKanjiPiece(pt));
+      osl::Piece p(osl::WHITE, pt, 0, osl::Position::STAND());
+      painter.drawPixmap(x + 10, y + 10, pieceToImage(p));
       if (count != 1)
-	painter.drawText(x + 20, y, QString(" %1").arg(count));
+	painter.drawText(x + 20, y + 30, QString(" %1").arg(count));
     }
   }
 }
