@@ -11,6 +11,7 @@
 #include "osl/fullWidth.h"
 #include "osl/simpleHashTable.h"
 #include "osl/csa.h"
+#include "osl/csa_time.h"
 
 #ifdef USE_COMPOSIT_EVAL
 #  include "osl/compositEvalHashEffectState.h"
@@ -89,21 +90,45 @@ inline void showState( EvalHashEffectState& state ){
 }
 
 #ifdef USE_COMPOSIT_EVAL
-inline Move getOpMove( std::ostream& output , CompositEvalHashEffectState& state ){
+inline Move getOpMove( std::ostream& output , CompositEvalHashEffectState& state , CsaTime& csaTime ){
 #else
-inline Move getOpMove( std::ostream& output , EvalHashEffectState& state ){
+inline Move getOpMove( std::ostream& output , EvalHashEffectState& state , CsaTime& csaTime ){
 #endif
   std::string line;
   std::cin >> line;
-  output << line << std::endl;
+  long opThinkTime = csaTime.makeOpMove();
+  output << line 
+	 << "\nT" << opThinkTime << std::endl;
   if( line == "%TORYO" ){
     std::cerr << "勝ちました" << std::endl;
     exit(0);
   }
   Move opMove=csaStrToMove(line,state);
+  if (! state.isValidMove(opMove, true)){
+    std::cerr << "相手の違法手" << std::endl;
+    exit(0);
+  }
+
+  state.doMove( opMove );
   return opMove;
 }
 
+
+#ifdef USE_COMPOSIT_EVAL
+inline void doMyMove( Move bestMove ,std::ostream& output , CompositEvalHashEffectState& state , CsaTime& csaTime ){
+#else
+inline void doMyMove( Move bestMove , std::ostream& output , EvalHashEffectState& state , CsaTime& csaTime ){
+#endif
+  std::cerr << "Chose:\t";
+  csaShow(std::cerr,bestMove);    std::cerr << std::endl;
+  csaShow(std::cout,bestMove);	  std::cout << std::endl;
+  csaShow(output,bestMove);	  output << std::endl;
+
+  state.doMove(bestMove);
+  long myThinkTime = csaTime.makeMyMove();
+  output << "T" << myThinkTime << std::endl;
+}
+ 
 int main(int argc,char **argv){
   Config config(argc,argv);
 
@@ -125,11 +150,13 @@ int main(int argc,char **argv){
   EvalHashEffectState state(hState);
 #endif
   /** Set output csa file */
-  csa_output=config.get_string("csaoutput" , "output.csa" );
-  std::ofstream output( csa_output.c_str() );
-
+  CsaTime csaTime =
+    ( config.get_int("timeleft" , 1500 ) );  /** default: 25 min  */
   myname=config.get_string("myname" , "GPSSHOGI" );
   opname=config.get_string("opname" , "ROBOT" );
+
+  csa_output=config.get_string("csaoutput" , ".csa" );
+  std::ofstream output( ( opname+csaTime.getStart()+csa_output ).c_str() );
 
   if( issente ){
     output << "N+" << myname
@@ -172,7 +199,7 @@ int main(int argc,char **argv){
   if( !issente ){
     showState( state );
     std::vector<OBMove> moves=book.getMoves(stateIndex);
-    opMove = getOpMove( output , state );
+    opMove = getOpMove( output , state , csaTime );
     for(size_t i=0;i<moves.size();i++){
       Move move=moves[i].getMove();
       if(move==opMove){
@@ -202,7 +229,6 @@ int main(int argc,char **argv){
 	  if( issente ) {
 	    if( winNum >= maxWin ){
 	      maxWin=winNum ; maxIndex=index;
-	      std::cerr << "best!\t" << winNum << "\t" << index << std::endl;
 	    }
 	  }
 	  else {
@@ -211,18 +237,13 @@ int main(int argc,char **argv){
 	}
 	std::cerr << std::endl;
 	Move bestMove=moves[maxIndex].getMove();
-	csaShow(std::cout,bestMove);
-	csaShow(output,bestMove);
-	std::cout << std::endl;
 	stateIndex=moves[maxIndex].getStateIndex();
-	state.doMove(bestMove);
+	doMyMove( bestMove , output , state , csaTime );
       }
       {/** Check if the opponent move is in OB */
-	std::cerr << state << std::endl;
-	std::cerr << "evaluated value = " << state.getVal() << std::endl;
+	showState( state );
 	std::vector<OBMove> moves=book.getMoves(stateIndex);
-	opMove = getOpMove( output , state );
-	state.doMove(opMove);
+	opMove = getOpMove( output , state , csaTime );
 	for(size_t i=0;i<moves.size();i++){
 	  Move move=moves[i].getMove();
 	  if(move==opMove){
@@ -259,22 +280,12 @@ int main(int argc,char **argv){
 	  std::cerr << "負けました" << std::endl;
 	  exit(0);
 	}
-      std::cerr << "Chose:\t";
-      csaShow(std::cerr,bestMove);
-      std::cerr << std::endl;
-      csaShow(std::cout,bestMove);
-      std::cout << std::endl;
-      csaShow(output,bestMove);
-      output << std::endl;
-
-      state.doMove(bestMove);
+      doMyMove( bestMove , output , state , csaTime );
     }// 敵の指手を待つ間にテーブルのdestruct をしておくためのblock
 
     // opponent
     showState( state );
-    opMove = getOpMove( output , state );
-    if (! state.isValidMove(opMove, true)){ return 1; }
-    state.doMove(opMove);
+    opMove = getOpMove( output , state , csaTime );
   }
 }
 // ;;; Local Variables:
