@@ -4,13 +4,13 @@
 #define _INDEXLIST_H
 
 #include <ext/slist>
-
 namespace osl
 {
   namespace ppair
   {
-    struct IndexList : public __gnu_cxx::slist<int>
+    struct IndexList : public __gnu_cxx::slist<unsigned int>
     {
+      typedef __gnu_cxx::slist<unsigned int> base_t;
     };
   }
 }
