@@ -9,12 +9,16 @@
 #include "osl/eval/compositEval.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/move_generator/allMoves.h"
+#include "osl/game_playing/mtdfPlayer.h"
+#include "osl/game_playing/gameState.h"
 
 #include "gpsshogi/gui/util.h"
 #include "gpsshogi/gui/board.h"
 
 #include <qlayout.h>
 #include <qlistview.h>
+
+using gpsshogi::gui::Util;
 
 class MoveListItem : public QListViewItem
 {
@@ -55,10 +59,7 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
   bestList = new QListView(this);
   bestList->addColumn("Move");
   bestList->addColumn("Probability");
-  bestList->addColumn("Lower Bound");
-  bestList->addColumn("Upper Bound");
-  bestList->addColumn("Value");
-  bestList->setSorting(-1);
+  bestList->setRootIsDecorated(true);
 
   moveList = new QListView(this);
   moveList->addColumn("Move");
@@ -78,82 +79,102 @@ QSize AnalysisViewer::sizeHint() const
   return bestList->sizeHint();
 }
 
-typedef osl::search::MTDF<osl::eval::CompositEval,
-			  osl::category::StandardMoveGenerator,
-			  osl::search::SimpleHashTable,
-			  osl::search::NullRecorder,
-			  osl::search::RealizationProbability> Mtdf;
+void AnalysisViewer::addItem(QListViewItem *parent,
+			     const osl::search::SimpleHashRecord *record)
+{
+  if (!record || record->bestMove.getMove().isPass())
+    return;
+
+  QListViewItem *item;
+
+  if (!parent)
+  {
+    item = new QListViewItem(bestList,
+			     "! " +
+			     Util::moveToString(record->bestMove.getMove()),
+			     QString("%1").arg(record->bestMove.getLogProb()));
+  }
+  else
+  {
+    item = new QListViewItem(parent,
+			     "! " +
+			     Util::moveToString(record->bestMove.getMove()),
+			     QString("%1").arg(record->bestMove.getLogProb()));
+  }
+
+  if (record->bestMove.record)
+  {
+    addItem(item, record->bestMove.record);
+  }
+
+  for (osl::search::SearchMoveSet::const_iterator it
+	 = record->moves.begin();
+       it != record->moves.end(); it++)
+    {
+      if (parent)
+	item = new QListViewItem(parent,
+				 Util::moveToString(it->getMove()),
+				 QString("%1").arg(it->getLogProb()));
+      else
+	item = new QListViewItem(bestList,
+				 Util::moveToString(it->getMove()),
+				 QString("%1").arg(it->getLogProb()));
+      addItem(item, it->record);
+    }
+}
 
 void AnalysisViewer::analyze(const osl::state::SimpleState& s)
 {
   board->setState(s);
   state = s;
-  osl::search::SimpleHashTable table(tableSize, hashLimit, false);
-  osl::state::HashEffectState hState(state);
-  osl::search::NullRecorder recorder;
-  Mtdf mtdfSearcher(hState, table, recorder);
 
-  osl::Move bestMove = mtdfSearcher.computeBestMoveIteratively(searchLimit);
-  const osl::search::SimpleHashRecord *record = table.find(hState.getHash());
-  osl::state::HashEffectState tmpState(hState);
+  osl::game_playing::CompositMtdfPlayer player;
+  //player.resetRecorder(recorder);
+  //player->setVerbose();
+  player.setDepthLimit(2000, 600, 200);
+  player.setNodeLimit(1600000);
+  player.setTableLimit(tableSize, -5);
+  osl::game_playing::GameState gameState(s);
+  // for test
+  const osl::Move bestMove = player.searchWithSecondsForThisMove(gameState, 120);
 
-  osl::vector<std::pair<const osl::search::SimpleHashRecord *, int> > records;
-  while (record && !record->bestMove.getMove().isPass())
-  {
-    osl::eval::CompositEval eval(tmpState);
-    osl::ApplyMoveOfTurn::doMove(tmpState, record->bestMove.getMove());
-    records.push_back(std::pair<const osl::search::SimpleHashRecord *, int>(record, eval.value()));
-    record = table.find(tmpState.getHash());
-  }
+  const osl::search::SimpleHashTable& table = *player.table();
+  const osl::HashKey& key = gameState.state().getHash();
+  const osl::search::SimpleHashRecord *record = table.find(key);
 
   bestList->clear();
-  // We need to add items in reverse order because QListView shows them
-  // in reverse order.
-  while (!records.empty())
+  
+  if (record)
   {
-    // FIXME Need to flip lower and upper bound depending on the
-    // turns
-    const osl::search::SimpleHashRecord *record = records.back().first;
-    const int evalValue = records.back().second;
-    new QListViewItem(bestList,
-		      gpsshogi::gui::Util::moveToString(record->bestMove.getMove()),
-		      QString("%1").arg(record->bestMove.getLogProb()),
-		      QString("%1").arg(record->lowerBound),
-		      QString("%1").arg(record->upperBound),
-		      QString("%1").arg(evalValue));
-    records.pop_back();
+    addItem(NULL, record);
   }
-  bestMoves(table, hState);
+  bestMoves(record, s);
 }
 
-// FIXME show only top moves
-void AnalysisViewer::bestMoves(osl::search::SimpleHashTable& table,
-			       osl::state::HashEffectState& hState)
+void AnalysisViewer::bestMoves(const osl::search::SimpleHashRecord *record,
+			       const osl::state::SimpleState& state)
 {
-  osl::MoveVector moves;
-  osl::move_action::Store store(moves);
-  osl::move_generator::AllMoves<osl::NumEffectState, osl::move_action::Store>::
-    generateMoves(state.getTurn(), hState, store);
-
-  for (unsigned int i = 0; i < moves.size(); i++)
-  {
-    osl::state::HashEffectState state(hState);
-    osl::ApplyMoveOfTurn::doMove(state, moves[i]);
-    new MoveListItem(moveList, moves[i], getLeafValue(table, state));
-  }
+  for (osl::search::SearchMoveSet::const_iterator it
+	 = record->moves.begin();
+       it != record->moves.end(); it++)
+    {
+      osl::state::SimpleState s(state);
+      osl::ApplyMoveOfTurn::doMove(s, it->getMove());
+      new MoveListItem(moveList, it->getMove(), getLeafValue(it->record, s));
+    }
 }
 
-int AnalysisViewer::getLeafValue(osl::search::SimpleHashTable& table,
-				 osl::state::HashEffectState& hState)
+int AnalysisViewer::getLeafValue(const osl::search::SimpleHashRecord *r,
+				 const osl::state::SimpleState& s)
 {
-  osl::state::HashEffectState state(hState);
-  osl::search::SimpleHashRecord *prevRecord = 0;
-  for (osl::search::SimpleHashRecord *record = table.find(state.getHash());
-       record && !record->bestMove.getMove().isPass();)
+  osl::state::SimpleState state(s);
+  const osl::search::SimpleHashRecord *prevRecord = 0;
+  for (const osl::search::SimpleHashRecord *record = r;
+       record && !record->bestMove.getMove().isPass();
+       record = record->bestMove.record)
   {
     osl::ApplyMoveOfTurn::doMove(state, record->bestMove.getMove());
     prevRecord = record;
-    record = table.find(state.getHash());
   }
   if (prevRecord)
   {
@@ -161,7 +182,8 @@ int AnalysisViewer::getLeafValue(osl::search::SimpleHashTable& table,
   }
   else
   {
-    osl::eval::CompositEval eval(state);
+    osl::state::HashEffectState hState(state);
+    osl::eval::CompositEval eval(hState);
     return eval.value();
   }
 }

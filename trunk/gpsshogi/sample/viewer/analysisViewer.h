@@ -13,7 +13,16 @@ namespace gpsshogi
   }
 }
 
+namespace osl
+{
+  namespace search
+  {
+    class SimpleHashRecord;
+  }
+}
+
 class QListView;
+class QListViewItem;
 
 class AnalysisViewer : public TabChild
 {
@@ -28,10 +37,12 @@ public:
   int moveCount() const {return 0;}
   osl::Player turn() const { return osl::BLACK; }
 private:
-  void bestMoves(osl::search::SimpleHashTable& table,
-		 osl::state::HashEffectState& hState);
-  int getLeafValue(osl::search::SimpleHashTable& table,
-		   osl::state::HashEffectState& hState);
+  void bestMoves(const osl::search::SimpleHashRecord *record,
+		 const osl::state::SimpleState& state);
+  int getLeafValue(const osl::search::SimpleHashRecord *r,
+		   const osl::state::SimpleState& s);
+  void addItem(QListViewItem *parent,
+	       const osl::search::SimpleHashRecord *record);
 
   gpsshogi::gui::Board *board;
   QListView *moveList;
