@@ -27,7 +27,7 @@ KifuViewer::KifuViewer(QWidget *parent, const char *name)
 
 void KifuViewer::forward()
 {
-  if (index >= (int) list->numMoves())
+  if (index >= (int) list->numMoves() - 1)
     return;
 
   osl::Move move = list->getMove(++index);
