@@ -1,6 +1,6 @@
 #include "osl/checkmate/dualCheckMateSearcher.h"
 
-#include "osl/checkmate/checkTableAnalyzer.h"
+#include "osl/checkmate/analyzer/checkTableAnalyzer.h"
 #include "osl/checkmate/simpleCheckHashTable.h"
 #include "osl/checkmate/dominanceTable.h"
 #include "osl/checkmate/checkHashRecord.h"

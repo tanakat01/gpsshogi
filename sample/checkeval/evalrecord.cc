@@ -2,7 +2,7 @@
 #include "osl/checkmate/dualCheckMateSearcher.tcc"
 #include "osl/checkmate/checkmateSearcher.tcc"
 
-#include "osl/checkmate/checkTableAnalyzer.h"
+#include "osl/checkmate/analyzer/checkTableAnalyzer.h"
 #include "osl/checkmate/simpleCheckHashTable.h"
 #include "osl/checkmate/dominanceTable.h"
 #include "osl/checkmate/checkHashRecord.h"
@@ -159,14 +159,16 @@ void evalState(std::ostream& os, size_t recordid, size_t moveid,
     CheckTableAnalyzer analyzer;
     if (lose)
     {
-      const size_t treeSize = analyzer.proofTreeSize(record,path,false);
+      size_t leaf_size;
+      const size_t treeSize = analyzer.proofTreeSize(record,path,false, &leaf_size);
       os << treeSize << "\t0\t";
     }
     else
     {
       if (isCheckmateFail(record->proofDisProof) || record->findLoop(path))
       {
-	const size_t treeSize =	analyzer.disproofTreeSize(record,path,true);
+	size_t leaf_size;
+	const size_t treeSize =	analyzer.disproofTreeSize(record,path,true,false,&leaf_size);
 	os << "0\t" << treeSize << "\t";
       }
       else
@@ -185,14 +187,16 @@ void evalState(std::ostream& os, size_t recordid, size_t moveid,
 
   if (win)
   {
-    const size_t treeSize = analyzer.proofTreeSize(record,path,true);
+    size_t leaf_size;
+    const size_t treeSize = analyzer.proofTreeSize(record,path,true,&leaf_size);
     os << treeSize << "\t0\t";
   }
   else
   {
     if (isFinal(record->proofDisProof) || record->findLoop(path))
     {
-      const size_t treeSize = analyzer.disproofTreeSize(record,path,false);
+      size_t leaf_size;
+      const size_t treeSize = analyzer.disproofTreeSize(record,path,false,false,&leaf_size);
       os << "0\t" << treeSize << "\t";
     }
     else
@@ -220,14 +224,16 @@ void evalState(std::ostream& os, size_t recordid, size_t moveid,
 
     if (tsumero)
     {
-      const size_t treeSize = analyzer.proofTreeSize(tsumeroRecord,tsumeroPath,true);
+      size_t leaf_size;
+      const size_t treeSize = analyzer.proofTreeSize(tsumeroRecord,tsumeroPath,true, &leaf_size);
       os << treeSize << "\t0\t";
     }
     else
     {
       if (isFinal(tsumeroRecord->proofDisProof) || tsumeroRecord->findLoop(tsumeroPath))
       {
-	const size_t treeSize = analyzer.disproofTreeSize(tsumeroRecord,tsumeroPath,false);
+	size_t leaf_size;
+	const size_t treeSize = analyzer.disproofTreeSize(tsumeroRecord,tsumeroPath,false,false,&leaf_size);
 	os << "0\t" << treeSize << "\t";
       }
       else
