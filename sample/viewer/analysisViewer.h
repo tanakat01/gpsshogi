@@ -15,6 +15,10 @@ namespace osl
   namespace search
   {
     class SimpleHashRecord;
+    namespace analyzer
+    {
+      class RecordSet;
+    } // namespace analyzer
   }
   namespace game_playing
   {
@@ -41,6 +45,9 @@ private:
   void bestMoves(const osl::search::SimpleHashRecord *record);
   int getRecordValue(const osl::search::SimpleHashRecord *r,
 		     bool is_best_move);
+  void getBestMoves(const osl::search::SimpleHashRecord *r,
+		    osl::search::analyzer::RecordSet& dejavu,
+		    int value, bool is_lower, QString& current);
   void saveSearchValue(const SearchDialogImpl& dialog);
 
   QListView *moveList;
