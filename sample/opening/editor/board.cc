@@ -8,7 +8,7 @@
 #include "osl/pieceStand.h"
 
 Board::Board(osl::SimpleState state, QWidget *parent, const char *name)
-  : QWidget(parent, name), state(state)
+  : QWidget(parent, name), state(state), selectedPiece(osl::Piece::EMPTY())
 {
   setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 }
@@ -75,6 +75,58 @@ void Board::paintEvent(QPaintEvent *)
     }
   }
 }
+
+bool Board::isOnBoard(int x, int y) const
+{
+  if ((STAND_SIZE <= x && x <= STAND_SIZE + 9 * BOX_SIZE)
+      && (0 <= y && y <= BOX_SIZE * 9))
+    return true;
+  else
+    return false;
+}
+
+osl::Position Board::getPosition(int x, int y)
+{
+  if (isOnBoard(x, y))
+  {
+    int board_x = 9 - (x - STAND_SIZE) / BOX_SIZE;
+    int board_y = y / BOX_SIZE + 1;
+    return osl::Position(board_x, board_y);
+  }
+  else
+    return osl::Position();
+}
+
+void Board::mousePressEvent(QMouseEvent *e)
+{
+  osl::Position pos = getPosition(e->x(), e->y());
+  if (! pos.isPieceStand())
+  {
+    osl::Piece piece = state.getPieceAt(pos);
+    if (!piece.isEmpty() && piece.owner() == state.getTurn())
+      selectedPiece = state.getPieceAt(pos);
+  }
+}
+
+void Board::mouseReleaseEvent(QMouseEvent *e)
+{
+  if (!selectedPiece.isEmpty())
+  {
+    osl::Position pos = getPosition(e->x(), e->y());
+    if (! pos.isPieceStand())
+    {
+      osl::Move m(selectedPiece.position(), pos,
+		  selectedPiece.ptype(),
+		  state.getPieceAt(pos).ptype(),
+		  false, state.getTurn());
+      // fixme check promote
+      if (state.isValidMove(m))
+	move(m);
+    }
+    selectedPiece = osl::Piece::EMPTY();
+  }
+}
+
 
 void Board::move(osl::Move m)
 {

@@ -8,8 +8,11 @@ class Board : public QWidget
 Q_OBJECT
 public:
   Board(osl::SimpleState state, QWidget *parent = 0, const char *name = 0);
-  QSize Board::sizeHint() const;
-  void Board::paintEvent(QPaintEvent *);
+  QSize sizeHint() const;
+protected:
+  void paintEvent(QPaintEvent *);
+  void mousePressEvent(QMouseEvent *);
+  void mouseReleaseEvent(QMouseEvent *);
 public slots:
   void move(osl::Move m);
   void setState(osl::SimpleState state);
@@ -17,6 +20,10 @@ private:
   osl::SimpleState state;
   static const int STAND_SIZE = 80;
   static const int BOX_SIZE = 40;
+  osl::Piece selectedPiece;
+
+  bool isOnBoard(int x, int f) const;
+  osl::Position getPosition(int x, int y);
 };
 
 #endif // _OPENING_EDITOR_BOARD_H
