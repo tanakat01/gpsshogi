@@ -96,6 +96,7 @@ void play(int argc,char **argv)
   bool use_opening_book = true;
   bool use_alpha_beta = false;
   bool sente = false;
+  bool opponent_time = false;
   const char *initial_csa_file = 0;
   // search options
   int limit = 1200, initial_limit = 400, deepening_step = 200;
@@ -109,7 +110,7 @@ void play(int argc,char **argv)
   const char *kisen_filename = OSL_DATADIR "kisen/01.kif";
   int time_left = 1500;
 
-  while ((c = getopt(argc, argv, "ab:ce:f:l:n:k:K:Oo:st:T:w:vh")) != EOF)
+  while ((c = getopt(argc, argv, "ab:ce:f:l:n:k:K:Oo:pst:T:w:vh")) != EOF)
   {
     switch(c)
     {
@@ -142,6 +143,8 @@ void play(int argc,char **argv)
     case 'O':	use_opening_book = false;
       break;
     case 'o':	output_filename = optarg;
+      break;
+    case 'p':	opponent_time = true;
       break;
     case 's':	sente = true;
       break;
@@ -213,7 +216,7 @@ void play(int argc,char **argv)
   if (csa_mode)
   {
     client.reset(new CsaClient(&black, &white, logger.release(), 
-			       std::cin, std::cout));
+			       std::cin, std::cout, opponent_time));
   }
   else
   {
