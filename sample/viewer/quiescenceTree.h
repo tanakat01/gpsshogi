@@ -27,7 +27,7 @@ protected:
 private slots:
   void showRecord();
 private:
-  void addItem(QuiescenceItem *parent,
+  void addItem(int depth, QuiescenceItem *parent,
 	       const osl::hash::HashKey& key,
 	       const osl::search::SimpleHashTable *table,
 	       const osl::search::SimpleHashRecord *record);

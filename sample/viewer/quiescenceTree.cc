@@ -167,7 +167,7 @@ void QuiescenceTree::showRecord(const osl::hash::HashKey& key,
 {
   clear();
   const osl::search::SimpleHashRecord *record = table->find(key);
-  addItem(0, key, table, record);
+  addItem(0, 0, key, table, record);
   // Root
   if (record)
   {
@@ -180,11 +180,13 @@ void QuiescenceTree::showRecord(const osl::hash::HashKey& key,
   }
 }
 
-void QuiescenceTree::addItem(QuiescenceItem *parent,
+void QuiescenceTree::addItem(int depth, QuiescenceItem *parent,
 			     const osl::hash::HashKey& key,
 			     const osl::search::SimpleHashTable *table,
 			     const osl::search::SimpleHashRecord *record)
 {
+  if (depth > osl::search::QSearchTraits::MaxDepth)
+    return;
   if (!record)
     return;
 
