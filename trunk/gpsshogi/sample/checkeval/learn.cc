@@ -8,6 +8,7 @@
 #include "osl/stat/diagonalPreconditioner.h"
 #include "osl/stat/iterativeLinearSolver.h"
 #include "osl/stat/twoDimensionalStatistics.h"
+#include "osl/stat/average.h"
 #include <deque>
 #include <valarray>
 #include <cstdlib>
@@ -53,7 +54,7 @@ const char *position_filename = "positions-l.txt";
 const char *count_filename = "count.txt";
 
 double eps = 0.00001;
-int threshold = 150;
+int threshold = 250;
 const unsigned int reserve_for_validation = 1024;
 
 enum TargetMode { PROOF, DISPROOF };
@@ -162,7 +163,7 @@ void read(const char *x_filename, const char *y_filename)
 #else
     instances.push_back(a);
 #endif
-    target.push_back(log((mode == PROOF) ? proof : disproof));
+    target.push_back((mode == PROOF) ? proof : disproof);
   }
   // assert(reserve_for_validation*10 < instances.size());
 }
@@ -170,6 +171,7 @@ void read(const char *x_filename, const char *y_filename)
 double validate(valarray_t& weights, size_t num_instances, bool verbose)
 {
   TwoDimensionalStatistics stat;
+  Average intercept;
   num_instances = std::min(instances.size(), num_instances);
   for (size_t i=0; i<num_instances; ++i)
   {
@@ -177,10 +179,12 @@ double validate(valarray_t& weights, size_t num_instances, bool verbose)
     const double y = target[i];
     if (verbose)
       std::cout << x << " " << y << "\n";
+    intercept.add(y - x);
     stat.addInstance(x, y);
   }
   const double correlation = stat.correlation();
   std::cerr << correlation << "\n";
+  std::cerr << intercept.getAverage() << "\n";
   return correlation;
 }
 

@@ -9,10 +9,10 @@
 =======	csafilename
 GPS1	nodelimit
 csa/network_2004-6-30-10:44:13.log	issente
-csafilename	csa/network_2004-7-30-15:52:3.log
-issente	1
-limit	300
+csafilename	csa/network_2004-9-14-3:25:56.log
+issente	0
+limit	1600
 nodelimit	1600000
-opname	x1_kaneko
+opname	x1_tameshi
 timeleft	1500
 x1_	timeleft

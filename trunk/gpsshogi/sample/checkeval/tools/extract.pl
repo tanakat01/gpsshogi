@@ -1,5 +1,17 @@
 #!/usr/bin/perl -w
+use Getopt::Std;
 use strict;
+
+my %options;
+getopts('est', \%options);
+my $mode = "escape";
+if ($options{e}) {
+    $mode = "escape";
+} elsif ($options{s}) {
+    $mode = "sokudumi";
+} elsif ($options{t}) {
+    $mode = "tsumero";
+}
 
 sub parse ($) {
     my ($line) = @_;
@@ -27,20 +39,22 @@ sub position ($$) {
     return ($line->{id}, $line->{moves});
 }
 
-my $tsumero_instances = {};
+my $instances = {};
 
 sub output() {
-    foreach my $tsumero (keys %$tsumero_instances) {
-	my $line = $tsumero_instances->{$tsumero};
-	show_property($line->{tsumero}, &position($line,1));
+    my $negative = ($mode eq "tsumero");
+    foreach my $tsumero (keys %{$instances->{$mode}}) {
+	my $line = $instances->{$mode}->{$tsumero};
+	show_property($line->{$mode}, &position($line, $negative));
     }
-    $tsumero_instances = {};
+    $instances->{$mode} = {};
 }
 
 sub good_property ($) {
     my ($property) = @_;
     return ($property->{proof} > 0);
 }
+
 sub property_key ($$) {
     my ($moves,$property) = @_;
     return "" . $moves % 2 . "-"
@@ -55,9 +69,9 @@ while (<>) {
     }
     $last_move = $line->{moves};
 
-    if (&good_property($line->{tsumero})) {
-	my $key = &property_key($line->{moves}, $line->{tsumero});
-	$tsumero_instances->{$key} = $line; # overwrite
+    if (&good_property($line->{$mode})) {
+	my $key = &property_key($line->{moves}, $line->{$mode});
+	$instances->{$mode}->{$key} = $line; # overwrite
     }
 }
 output();
