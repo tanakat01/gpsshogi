@@ -110,7 +110,7 @@ struct CategoryTable
 			   Move recorded)
   {
     MoveLogProbVector moves;	
-    std::vector<int> indices(MoveMax);
+    vector<int> indices(MoveMax);
     CategoryUtil<Head>::generateWithIndex(env, moves, &*indices.begin());
     bool found = false;
     for (size_t i=0; i<moves.size(); ++i)
@@ -213,7 +213,7 @@ int main(int argc, char **argv)
       std::cerr << "\nprocessing " << i << "-" << i+10000 << " th record\n";
 
     NumEffectState state(kisenFile.getInitialState());
-    const std::vector<Move> moves=kisenFile.getMoves(i);
+    const vector<Move> moves=kisenFile.getMoves(i);
     MoveStack history;
     for (size_t j=0;j<moves.size();j++)
     {

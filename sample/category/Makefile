@@ -10,7 +10,7 @@ CXXOPTFLAGS = -O0
 OTHERFLAGS = -pipe -Wall $(CXXOPTFLAGS) -g -DDEBUG
 else
 CXXOPTFLAGS = -O2 -frename-registers -funroll-loops 
-OTHERFLAGS = -pipe -Wall $(CXXOPTFLAGS) $(CPUOPTION) -fomit-frame-pointer -finline-limit=2000
+OTHERFLAGS = -pipe -Wall $(RELEASE_CXX_OPTFLAGS)
 ifdef RELEASE
 OTHERFLAGS += -DNDEBUG
 endif

@@ -231,7 +231,7 @@ void processFileMain(const char *filename)
   CsaFile file(filename);
   SimpleState state = file.getInitialState();
   Record r = file.getRecord();
-  std::vector<osl::Move> moves=r.getMoves();
+  vector<osl::Move> moves=r.getMoves();
   goForward = std::min(goForward, moves.size());
   for (unsigned int i=0; i<goForward; ++i)
     state.doMove(moves[i]);
