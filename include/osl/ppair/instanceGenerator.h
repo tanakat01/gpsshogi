@@ -1,7 +1,7 @@
 #ifndef _INSTANCEGENERATOR_H
 #define _INSTANCEGENERATOR_H
 
-#include "osl/numEffectState.h"
+#include "osl/state/numEffectState.h"
 #include "osl/move.h"
 #include "osl/stl/vector.h"
 namespace osl

@@ -6,8 +6,8 @@
 #include "osl/search/simpleHashTable.h"
 #include "osl/record/kisen.h"
 #include "osl/stat/histogram.h"
-#include "osl/hashEffectState.h"
-#include "osl/pieceEval.h"
+#include "osl/state/hashEffectState.h"
+#include "osl/eval/pieceEval.h"
 #include <iostream>
 #include <fstream>
 #include <cstddef>
@@ -48,7 +48,7 @@ void processRecord(const osl::vector<Move>& moves, std::ostream& out)
       break;
     }
 
-    const int curVal = ev.getVal();
+    const int curVal = ev.value();
 
     ApplyMoveOfTurn::doMove(ev, state, moves[i]);
     ApplyMoveOfTurn::doMove(state, moves[i]);

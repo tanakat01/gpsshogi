@@ -1,7 +1,7 @@
 #ifndef _CAPTUREANNOTATIONS_H
 #define _CAPTUREANNOTATIONS_H
 
-#include "osl/carray.h"
+#include "osl/misc/carray.h"
 #include <iosfwd>
 namespace osl
 {

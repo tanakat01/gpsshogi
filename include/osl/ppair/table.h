@@ -4,13 +4,14 @@
 #define _TABLE_H
 
 #include "osl/ppair/probability.h"
-#include "osl/piecePairEval.h"
+#include "osl/eval/piecePairEval.h"
 #include <utility>
 #include <boost/scoped_array.hpp>
 namespace osl
 {
   namespace ppair
   {
+    using namespace osl::eval;
     /**
      * PiecePairEvalTable の評価関数用の統計情報
      * 先手後手それぞれの立場から見た，ペアの生成確率の表

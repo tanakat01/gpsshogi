@@ -4,8 +4,10 @@
 #include "osl/ppair/indexList.h"
 #include "osl/ppair/discriminationInstance.h"
 #include "osl/stat/activityCount.h"
-#include "osl/pawnMaskState.h"
-#include "osl/piecePairEval.h"
+#include "osl/state/pawnMaskState.h"
+#include "osl/eval/piecePairEval.h"
+
+using namespace osl::eval;
 
 int osl::ppair::
 PairDifference::applyDifference(int value, 

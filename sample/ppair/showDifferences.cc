@@ -6,10 +6,10 @@
 #include "osl/stat/activityCount.h"
 #include "osl/ppair/discriminationInstance.h"
 #include "osl/ppair/siblingUtil.h"
-#include "osl/numEffectState.h"
-#include "osl/effectUtil.h"
-#include "osl/piecePairEval.h"
-#include "osl/progress.h"
+#include "osl/state/numEffectState.h"
+#include "osl/effect_util/effectUtil.h"
+#include "osl/eval/piecePairEval.h"
+#include "osl/progress/ptypeProgress.h"
 #include "moveCache.h"
 #include <iostream>
 #include <cstdlib>
@@ -28,6 +28,7 @@ void usage(const char *prog)
 
 
 using namespace osl;
+using namespace osl::eval;
 using namespace osl::ppair;
 
 int progressMin = 0;

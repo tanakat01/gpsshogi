@@ -1,6 +1,6 @@
 // quantize.cc
 
-#include "osl/compositEval.h"
+#include "osl/eval/compositEval.h"
 #include "osl/stat/histogram.h"
 #include "showRelation.h"
 #include <boost/scoped_array.hpp>
@@ -19,6 +19,7 @@ void usage(const char *prog)
 }
 
 using namespace osl;
+using namespace osl::eval;
 
 void showLargeRelations(const char *activityFileName, size_t threshold,
 			const double *weights, size_t showTopN);

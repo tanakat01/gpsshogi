@@ -6,12 +6,12 @@
 #include "osl/move_generator/allMoves.h"
 #include "osl/move_generator/escape.h"
 #include "osl/move_action/store.h"
-#include "osl/simpleState.h"
-#include "osl/moveVector.h"
-#include "osl/effectUtil.h"
-#include "osl/progress.h"
-#include "osl/pieceEval.h"
-#include "osl/applyMove.h"
+#include "osl/state/simpleState.h"
+#include "osl/container/moveVector.h"
+#include "osl/effect_util/effectUtil.h"
+#include "osl/progress/ptypeProgress.h"
+#include "osl/eval/pieceEval.h"
+#include "osl/apply_move/applyMove.h"
 #include <iostream>
 void osl::ppair::
 SiblingUtil::generateSiblings(const NumEffectState& state, 
@@ -63,7 +63,7 @@ SiblingUtil::generateInstances(NumEffectState& state,
   std::cerr << "2003-10-05 this code is not maintained and will be removed soon\n";
   
   out.clear();
-  Progress progress(state);
+  PtypeProgress progress(state);
   MoveVector siblings;
   for (size_t j=0;j<moves.size();j++)
   {
@@ -77,7 +77,7 @@ SiblingUtil::generateInstances(NumEffectState& state,
     out.push_back();
     {
       DiscriminationInstance& example = out[out.size()-1];
-      PairDifference::computeDifference(state, progress.getVal(), 
+      PairDifference::computeDifference(state, progress.progress(), 
 					nextMove, true, activities, example);
       example.value -= pieceVal; // 駒損得の重みを1に固定
     }
@@ -102,7 +102,7 @@ SiblingUtil::generateInstances(NumEffectState& state,
       // 棋譜の正例を足す部分をここにいれる必要がある．
       DiscriminationInstance& example = out[out.size()-1];
       PairDifference::computeDifference
-	(state, progress.getVal(), m, false, activities, example);
+	(state, progress.progress(), m, false, activities, example);
       example.value -= siblingPieceVal;	// 駒損得の重みを1に固定
     }
   next:

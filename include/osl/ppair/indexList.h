@@ -3,7 +3,7 @@
 #ifndef _INDEXLIST_H
 #define _INDEXLIST_H
 
-#include "osl/fixedCapacityVector.h"
+#include "osl/misc/fixedCapacityVector.h"
 namespace osl
 {
   namespace ppair

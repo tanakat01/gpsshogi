@@ -11,14 +11,13 @@
 #include "osl/stat/histogram.h"
 #include "osl/stat/average.h"
 #include "osl/search/quiescenceSearch.h"
-#include "osl/moveVector.h"
-#include "osl/hashEffectState.h"
-#include "osl/piecePairEval.h"
-#include "osl/effectUtil.h"
-#include "osl/moveVector.h"
-#include "osl/pieceEval.h"
-#include "osl/progress.h"
-#include "osl/doUndoMoveLock.h"
+#include "osl/container/moveVector.h"
+#include "osl/state/hashEffectState.h"
+#include "osl/eval/piecePairEval.h"
+#include "osl/eval/pieceEval.h"
+#include "osl/effect_util/effectUtil.h"
+#include "osl/progress/ptypeProgress.h"
+#include "osl/apply_move/doUndoMoveLock.h"
 #include <boost/scoped_ptr.hpp>
 #include <map>
 #include <iostream>
@@ -40,6 +39,7 @@ void usage(const char *prog)
 
 
 using namespace osl;
+using namespace osl::eval;
 using namespace osl::ppair;
 
 int progressMin = 0;
@@ -84,12 +84,12 @@ processRecord(const osl::vector<Move>& moves,
 	      const CaptureAnnotations& annotations)
 {
   NumEffectState state((PawnMaskState(HIRATE)));
-  Progress progress(state);
+  PtypeProgress progress(state);
   PiecePairEval ev(state);
   for (size_t i=0; i<moves.size(); ++i)
   {
     const Player turn = state.getTurn();
-    const int prevVal = ev.getRawVal();
+    const int prevVal = ev.rawValue();
     ApplyMoveOfTurn::doMove(ev, state, moves[i]);
     
     if (EffectUtil::isKingInCheck(alt(turn), state)
@@ -98,16 +98,16 @@ processRecord(const osl::vector<Move>& moves,
       std::cerr << "e"; // eState;
       break;
     }
-    if (progress.getVal() < progressMin)
+    if (progress.progress() < progressMin)
       goto next;
-    if (progress.getVal() >= progressMax)
+    if (progress.progress() >= progressMax)
       break;
     if (annotations.isTerminal(i))
       break;
     if (ignoreHotMove && annotations.getAnnotation(i))
       goto next;
     
-    if (playerToMul(turn)*(ev.getRawVal() - prevVal) > threshold)
+    if (playerToMul(turn)*(ev.rawValue() - prevVal) > threshold)
     {
       ++numSuccess;
     }
@@ -231,7 +231,7 @@ void OrderTest::processRecord(const osl::vector<Move>& moves,
 			      const CaptureAnnotations& annotations)
 {
   HashEffectState state((SimpleState(HIRATE)));
-  Progress progress(state);
+  PtypeProgress progress(state);
   PiecePairEval ev(state);
   int valWithSearch = 0;
   for (size_t i=0; i<moves.size(); ++i)
@@ -251,9 +251,9 @@ void OrderTest::processRecord(const osl::vector<Move>& moves,
       goto next;
     if (i >= movesMax)
       break;
-    if (progress.getVal() < progressMin)
+    if (progress.progress() < progressMin)
       goto next;
-    if (progress.getVal() >= progressMax)
+    if (progress.progress() >= progressMax)
       break;
     if (annotations.isTerminal(i))
       break;

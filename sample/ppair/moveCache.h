@@ -4,10 +4,10 @@
 #define _MOVECACHE_H
 
 #include "osl/record/kisen.h"
-#include "osl/numEffectState.h"
-#include "osl/effectUtil.h"
-#include "osl/progress.h"
-#include "osl/applyMove.h"
+#include "osl/state/numEffectState.h"
+#include "osl/effect_util/effectUtil.h"
+#include "osl/progress/ptypeProgress.h"
+#include "osl/apply_move/applyMove.h"
 #include <deque>
 #include <iostream>
 
@@ -29,7 +29,7 @@ namespace osl
       cur.clear();		// 空をいれて reserve したのと同じ
 
       NumEffectState state((PawnMaskState(HIRATE)));
-      Progress progress(state);
+      PtypeProgress progress(state);
       for (size_t j=0; j<moves.size(); j++)
       {
 	const Player turn = state.getTurn();
@@ -40,13 +40,13 @@ namespace osl
 	  std::cerr << "e"; // eState;
 	  break;
 	}
-	if ((progress.getVal() < progressMin)
+	if ((progress.progress() < progressMin)
 	    && cur.empty())
 	{
 	  pre.push_back(moves[j]);
 	  goto next;
 	}
-	if (progress.getVal() >= progressMax)
+	if (progress.progress() >= progressMax)
 	  break;
 	cur.push_back(moves[j]);
       next:
