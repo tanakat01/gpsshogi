@@ -200,7 +200,7 @@ void processFile(const char *filename)
   std::cout << "\n\nloading " << filename;
 
   CsaFile file(filename);
-  BitSimpleState state = file.getInitialState();
+  PawnMaskState state = file.getInitialState();
   Record r = file.getRecord();
   const std::vector<osl::Move> moves=r.getMoves();
 

@@ -9,6 +9,7 @@
 #include <boost/scoped_array.hpp>
 #include <map>
 #include <string>
+#include <iostream>
 #include <cstdlib>
 #include <unistd.h>
 
@@ -94,7 +95,7 @@ struct CategoryTable
   {
     MoveVector moves;
     move_action::Store store(moves);
-    move_generator::AllMoves<SimpleBoard,move_action::Store>::
+    move_generator::AllMoves<SimpleState,move_action::Store>::
       generateMoves(env.state->getTurn(), *env.state, store);
     for (size_t i=0; i<moves.size(); ++i)
     {
