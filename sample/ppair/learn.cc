@@ -101,6 +101,8 @@ Activity activities;
 KisenFile kisenFile("../../nodist/data/kisen/01.kif");
 size_t maxGames = 0;
 
+void produce();
+void consume();
 
 int main(int argc, char **argv)
 {
@@ -236,6 +238,7 @@ size_t processRecord(state_t& state, const std::vector<Move>& moves)
 // consume ดุทธ
 /* ------------------------------------------------------------------------- */
 
+#if 0
 struct PPairMultiplier : public Training::SparseRegressionMultiplier
 {
     size_t m_skip_head;
@@ -323,9 +326,15 @@ struct PPairMultiplier : public Training::SparseRegressionMultiplier
 	}
     }
 };
-
+#endif
 void consume()
 {
+  InstanceQueue::data_t result;
+  do
+  {
+    result = queue.pop();
+  } while (result);
+#if 0
   const size_t dimX = 1000;
   const size_t dimA = PiecePairEvalTable::maxPairIndex;
   
@@ -357,6 +366,7 @@ void consume()
 
   if (err)
     std::cerr << "solver failed " <<  err << "\n";
+#endif
 }
 
 /* ------------------------------------------------------------------------- */
