@@ -57,28 +57,40 @@ bool selfPlay=false;
 
 #ifdef USE_FULL_WIDTH
 // Á´ÉýÃµº÷
+#  ifndef NDEBUG
 typedef AlphaBeta<EvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,SearchRecorder,
-	     FullWidthMoveProbability> AlphaBetaFullLog;
+	     FullWidthMoveProbability> AlphaBeta;
+#  else
 typedef AlphaBeta<EvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,CountRecorder,
-	     FullWidthMoveProbability> AlphaBetaCount;
+	     FullWidthMoveProbability> AlphaBeta;
+#  endif
 // Á´ÉýÃµº÷ + PiecePairEvalTable
+#  ifndef NDEBUG
 typedef AlphaBeta<CompositEvalHashEffectState,FWMoveGen,
-	     SimpleHashTable,SearchRecorder> AlphaBetaPairFullLog;
+	     SimpleHashTable,SearchRecorder> AlphaBetaPair;
+#  else
 typedef AlphaBeta<CompositEvalHashEffectState,FWMoveGen,
-	     SimpleHashTable,CountRecorder> AlphaBetaPairCount;
+	     SimpleHashTable,CountRecorder> AlphaBetaPair;
+#  endif
 #endif
 // ¥«¥Æ¥´¥ê
+#ifndef NDEBUG
 typedef AlphaBeta<EvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,SearchRecorder,RealizationProbability> AlphaBetaCaptureCheckFullLog;
+	     SimpleHashTable,SearchRecorder,RealizationProbability> AlphaBetaCaptureCheck;
+#else
 typedef AlphaBeta<EvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,CountRecorder,RealizationProbability> AlphaBetaCaptureCheckCount;
+	     SimpleHashTable,CountRecorder,RealizationProbability> AlphaBetaCaptureCheck;
+#endif
 // ¥«¥Æ¥´¥ê + PiecePairEvalTable
+#ifndef NDEBUG
 typedef AlphaBeta<CompositEvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,SearchRecorder,RealizationProbability> AlphaBetaPairCaptureCheckFullLog;
+	     SimpleHashTable,SearchRecorder,RealizationProbability> AlphaBetaPairCaptureCheck;
+#else
 typedef AlphaBeta<CompositEvalHashEffectState,StandardMoveGenerator,
-	     SimpleHashTable,CountRecorder,RealizationProbability> AlphaBetaPairCaptureCheckCount;
+	     SimpleHashTable,CountRecorder,RealizationProbability> AlphaBetaPairCaptureCheck;
+#endif
 
 boost::scoped_ptr<HtmlPerformanceLog> logger;
 int main(int argc, char **argv)
@@ -154,17 +166,11 @@ int main(int argc, char **argv)
 #endif
       if (usePiecePair)
       {
-	if (logMargin > 0)
-	  processFile<AlphaBetaPairCaptureCheckFullLog,CompositEvalHashEffectState>(argv[i]);
-	else
-	  processFile<AlphaBetaPairCaptureCheckCount,CompositEvalHashEffectState>(argv[i]);
+	processFile<AlphaBetaPairCaptureCheck,CompositEvalHashEffectState>(argv[i]);
       }
       else
       {
-	if (logMargin > 0)
-	  processFile<AlphaBetaCaptureCheckFullLog,EvalHashEffectState>(argv[i]);
-	else
-	  processFile<AlphaBetaCaptureCheckCount,EvalHashEffectState>(argv[i]);
+	processFile<AlphaBetaCaptureCheck,EvalHashEffectState>(argv[i]);
       }
 #ifdef USE_FULL_WIDTH
     }
@@ -172,17 +178,11 @@ int main(int argc, char **argv)
     {
       if (usePiecePair)
       {
-	if (logMargin > 0)
-	  processFile<AlphaBetaPairFullLog,CompositEvalHashEffectState>(argv[i]);
-	else
-	  processFile<AlphaBetaPairCount,CompositEvalHashEffectState>(argv[i]);
+	processFile<AlphaBetaPair,CompositEvalHashEffectState>(argv[i]);
       }
       else
       {
-	if (logMargin > 0)
-	  processFile<AlphaBetaFullLog,EvalHashEffectState>(argv[i]);
-	else
-	  processFile<AlphaBetaCount,EvalHashEffectState>(argv[i]);
+	processFile<AlphaBeta,EvalHashEffectState>(argv[i]);
       }
     }
 #endif
