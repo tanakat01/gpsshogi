@@ -1,5 +1,6 @@
 #include "viewer.h"
 #include "moveList.h"
+#include "analysisViewer.h"
 
 #include "gpsshogi/gui/board.h"
 
@@ -18,17 +19,16 @@ Viewer::Viewer(QWidget *parent, const char *name)
   : QWidget(parent, name),
     initialState(osl::state::SimpleState(osl::HIRATE)), index(-1)
 {
-  if (! osl::eval::Piece_Pair_Eval_Table.loadFromBinaryFile(OSL_DATADIR "sibling.pair"))
-  {
-    throw std::runtime_error("Failed to read piece pair table");
-  }
+  osl::eval::PiecePairRawTable::Table.loadFromBinaryOnce(OSL_DATADIR "sibling-attack.pair");
   sstate = initialState;
   board = new gpsshogi::gui::Board(sstate, this);
   list = new MoveList(this);
+  analysisViewer = new AnalysisViewer(this);
 
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(list);
   mainLayout->addWidget(board);
+  mainLayout->addWidget(analysisViewer);
 
   connect(list, SIGNAL(selected(osl::state::SimpleState)),
 	  this, SLOT(setState(osl::state::SimpleState)));
@@ -106,4 +106,9 @@ void Viewer::open()
     std::string fileName(dialog->selectedFile().ascii());
     open(fileName);
   }
+}
+
+void Viewer::analyze()
+{
+  analysisViewer->analyze(sstate);
 }

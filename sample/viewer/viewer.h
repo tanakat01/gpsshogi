@@ -13,13 +13,13 @@ namespace gpsshogi
 }
 
 class MoveList;
+class AnalysisViewer;
 
 class Viewer : public QWidget
 {
 Q_OBJECT
 public:
   Viewer(QWidget *parent = 0, const char *name = 0);
-  void analyze();
   int evalState();
   int moveCount() const { return index + 1; }
   osl::Player turn() const { return sstate.getTurn(); }
@@ -33,11 +33,13 @@ public slots:
   void forward();
   void backward();
   void toInitialState();
+  void analyze();
 private slots:
   void updateIndex(int i);
 private:
   gpsshogi::gui::Board *board;
   MoveList *list;
+  AnalysisViewer *analysisViewer;
 
   osl::SimpleState initialState;
   osl::vector<osl::Move> moves;
