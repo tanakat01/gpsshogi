@@ -57,30 +57,38 @@ bool selfPlay=false;
 // Á´ÉýÃµº÷
 typedef MTDF<EvalHashEffectState,FWMoveGen,SimpleHashTable,MtdfRecorder,
 	     FullWidthMoveProbability> MtdfFullLog;
+#if 0
 typedef MTDF<EvalHashEffectState,FWMoveGen,SimpleHashTable,MtdfCountRecorder,
 	     FullWidthMoveProbability> MtdfCount;
+#endif
 // Á´ÉýÃµº÷ + PiecePairEvalTable
 typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfRecorder> MtdfPairFullLog;
+#if 0
 typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfCountRecorder> MtdfPairCount;
+#endif
 // ¥«¥Æ¥´¥ê
 typedef MTDF<EvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfRecorder,RealizationProbability,
 	     KingEscapeMoves, CaptureCheckAction> MtdfCaptureCheckFullLog;
+#if 0
 typedef MTDF<EvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
 	     KingEscapeMoves,
 	     CaptureCheckAction> MtdfCaptureCheckCount;
+#endif
 // ¥«¥Æ¥´¥ê + PiecePairEvalTable
 typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfRecorder,RealizationProbability,
 	     KingEscapeMoves,
 	     CaptureCheckAction> MtdfPairCaptureCheckFullLog;
+#if 0
 typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
 	     KingEscapeMoves,
 	     CaptureCheckAction> MtdfPairCaptureCheckCount;
+#endif
 
 int main(int argc, char **argv)
 {
@@ -145,34 +153,34 @@ int main(int argc, char **argv)
     {
       if (usePiecePair)
       {
-	if (logMargin > 0)
+	//if (logMargin > 0)
 	  search<MtdfPairCaptureCheckFullLog,CompositEvalHashEffectState>(argv[i]);
-	else
-	  search<MtdfPairCaptureCheckCount,CompositEvalHashEffectState>(argv[i]);
+	//else
+	 // search<MtdfPairCaptureCheckCount,CompositEvalHashEffectState>(argv[i]);
       }
       else
       {
-	if (logMargin > 0)
+	//if (logMargin > 0)
 	  search<MtdfCaptureCheckFullLog,EvalHashEffectState>(argv[i]);
-	else
-	  search<MtdfCaptureCheckCount,EvalHashEffectState>(argv[i]);
+	//else
+	//  search<MtdfCaptureCheckCount,EvalHashEffectState>(argv[i]);
       }
     }
     else			// Á´ÉýÃµº÷
     {
       if (usePiecePair)
       {
-	if (logMargin > 0)
+	// if (logMargin > 0)
 	  search<MtdfPairFullLog,CompositEvalHashEffectState>(argv[i]);
-	else
-	  search<MtdfPairCount,CompositEvalHashEffectState>(argv[i]);
+	//else
+	//  search<MtdfPairCount,CompositEvalHashEffectState>(argv[i]);
       }
       else
       {
-	if (logMargin > 0)
+	// if (logMargin > 0)
 	  search<MtdfFullLog,EvalHashEffectState>(argv[i]);
-	else
-	  search<MtdfCount,EvalHashEffectState>(argv[i]);
+	// else
+	//  search<MtdfCount,EvalHashEffectState>(argv[i]);
       }
     }
     std::cout << "performance " << numCorrect << " / " << numTotal << "\n";
