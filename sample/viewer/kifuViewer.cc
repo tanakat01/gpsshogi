@@ -13,6 +13,7 @@
 #include <qlayout.h>
 #include <qlistbox.h>
 #include <qlistview.h>
+#include <qtextcodec.h>
 
 KifuViewer::KifuViewer(QWidget *parent, const char *name)
   : BoardTabChild(parent, name),
@@ -198,11 +199,33 @@ void KifuViewer::open(const std::string& filename, int kisenIndex)
 {
   players->clear();
   moves.clear();
-  osl::record::KisenFile kisenFile(filename);
+  osl::stl::vector<osl::Move> allMove;
+  osl::stl::vector<int> t;
 
-  initialState = kisenFile.getInitialState();
-  osl::stl::vector<osl::Move> allMove = kisenFile.getMoves(kisenIndex);
-  osl::stl::vector<int> t(allMove.size(), 1);
+  if (filename.substr(filename.length() - 4) == ".kpf")
+  {
+    osl::record::KisenPlusFile kisenPlusFile(filename);
+    kisenPlusFile.getMoves(kisenIndex, allMove, t);
+    initialState = kisenPlusFile.getInitialState();
+  }
+  else
+  {
+    osl::record::KisenFile kisenFile(filename);
+    allMove = kisenFile.getMoves(kisenIndex);
+    t = osl::stl::vector<int>(allMove.size(), 1);
+    initialState = kisenFile.getInitialState();
+  }
+  osl::record::KisenIpxFile ipx(filename.substr(0, filename.length() - 3) + "ipx");
+  QTextCodec *codec = QTextCodec::codecForName("Shift-JIS");
+  std::string black = ipx.getPlayer(kisenIndex, osl::BLACK);
+  std::string white = ipx.getPlayer(kisenIndex, osl::WHITE);
+  players->insertItem(new QListBoxText(QString::fromUtf8("先手: ") +
+				       codec->toUnicode(black.c_str(),
+							black.length())));
+  players->insertItem(new QListBoxText(QString::fromUtf8("後手: ") +
+				       codec->toUnicode(white.c_str(),
+							white.length())));
+
   board->setState(initialState);
   list->setState(initialState, allMove, t);
   index = -1;

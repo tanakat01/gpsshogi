@@ -130,9 +130,9 @@ void Viewer::open()
     dialog->setDir(fileInfo.dir());
   }
     
-  dialog->addFilter("Kisen (*.kif)");
+  dialog->addFilter("Kisen (*.kpf *.kif)");
   dialog->addFilter("CSA (*.csa)");
-  dialog->addFilter("Shogi files (*.csa *.kif)");
+  dialog->addFilter("Shogi files (*.csa *.kpf *.kif)");
   if (dialog->exec() == QDialog::Accepted)
   {
     const QString& selectedFile = dialog->selectedFile();
@@ -141,7 +141,7 @@ void Viewer::open()
       std::string fileName(dialog->selectedFile().ascii());
       open(fileName);
     }
-    else if (selectedFile.endsWith(".kif"))
+    else if (selectedFile.endsWith(".kif") || selectedFile.endsWith(".kpf"))
     {
       std::string fileName(dialog->selectedFile().ascii());
       QString ipxFile(selectedFile);
