@@ -1,6 +1,7 @@
 #include "analysisViewer.h"
 #include "moveTree.h"
 #include "searchdialogimpl.h"
+#include "quiescenceTree.h"
 
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
@@ -17,6 +18,9 @@
 #include <qlistview.h>
 #include <qspinbox.h>
 #include <qcombobox.h>
+#include <qpopupmenu.h>
+#include <qaction.h>
+#include <qpushbutton.h>
 
 #include <boost/scoped_ptr.hpp>
 
@@ -29,6 +33,7 @@ const QString AnalysisViewer::PROGRESS_ALPHA_BETA = QString("Progress Alpha Beta
 const QString AnalysisViewer::PAIR_ALPHA_BETA = QString("Pair Alpha Beta");
 const QString AnalysisViewer::PLAIN_ALPHA_BETA = QString("Piece Only Alpha Beta");
 
+
 class MoveListItem : public QListViewItem
 {
 public:
@@ -58,6 +63,28 @@ int MoveListItem::compare(QListViewItem *i, int col, bool ascending) const
   else
     return key(col, ascending).compare(i->key(col, ascending));
 }
+
+
+class QuiescenceDialog : public QDialog
+{
+public:
+  QuiescenceDialog(const osl::hash::HashKey& key, 
+		   const osl::search::SimpleHashTable *table,
+		   QWidget *parent = 0, const char *name = 0)
+    : QDialog(parent, name) {
+    QuiescenceTree *tree = new QuiescenceTree(this);
+    tree->showRecord(key, table);
+    QVBoxLayout *layout = new QVBoxLayout(this);
+    layout->addWidget(tree);
+    QPushButton *button = new QPushButton(this);
+    button->setText("&OK");
+    layout->addWidget(button);
+    connect(button, SIGNAL(clicked()), this, SLOT(accept()));
+    resize(layout->sizeHint());
+  }
+};
+
+
 
 class SearchMoveTreeItem : public MoveTreeItem
 {
@@ -200,6 +227,91 @@ int SearchMoveTreeItem::compare(QListViewItem *i, int col, bool ascending) const
     return key(col, ascending).compare(i->key(col, ascending));
 }
 
+SearchMoveTree::SearchMoveTree(QWidget *parent, const char *name)
+    : MoveTree(parent, name)
+{
+  addColumn("Move");
+  addColumn("Probability");
+  addColumn("Lower Bound");
+  addColumn("Upper Bound");
+  addColumn("Lower Limit");
+  addColumn("Upper Limit");
+}
+
+void SearchMoveTree::addRecord(const osl::state::SimpleState& state,
+			       const osl::search::SimpleHashTable *t,
+			       const osl::search::SimpleHashRecord *record)
+{
+  initialState = state;
+  table = t;
+  clear();
+  addItem(record);
+}
+
+void SearchMoveTree::addItem(const osl::search::SimpleHashRecord *record)
+{
+  for (osl::search::SearchMoveSet::const_iterator it
+	 = record->moves.begin();
+       it != record->moves.end(); it++)
+  {
+    int winState = SearchMoveTreeItem::NO_CHECKMATE;
+    if (record->lowerLimit == osl::search::SearchTable::CheckmateSpecialDepth &&
+	!record->bestMove.getMove().isPass() &&
+	it->getMove() == record->bestMove.getMove())
+      winState = SearchMoveTreeItem::CHECKMATE_WIN;
+    else if (it->record &&
+	     it->record->lowerLimit == osl::search::SearchTable::CheckmateSpecialDepth &&
+	     it->record->bestMove.getMove().isPass())
+      winState = SearchMoveTreeItem::CHECKMATE_LOSE;
+
+    QListViewItem *item =
+      new SearchMoveTreeItem(this,
+			     it->getMove(),
+			     it->getLogProb(),
+			     it->getMove() == record->bestMove.getMove(),
+			     winState,
+			     it->record);
+    if (it->record && it->record->moves.size() > 0)
+      item->setExpandable(true);
+  }
+}
+
+void SearchMoveTree::showQuiscenceRecord()
+{
+  SearchMoveTreeItem *item = (SearchMoveTreeItem *) selectedItem();
+  if (!item)
+    return;
+
+  osl::stl::vector<osl::Move> moves;
+  for (; item; item = (SearchMoveTreeItem *)item->parent())
+  {
+    moves.push_back(item->getMove());
+  }
+  osl::state::HashEffectState newState(initialState);
+  for (int i = moves.size() - 1; i >= 0; i--)
+  {
+    if (moves[i].isPass())
+      break;
+    osl::ApplyMoveOfTurn::doMove(newState, moves[i]);
+  }
+  QuiescenceDialog *dialog = new QuiescenceDialog(newState.getHash(),
+						  table,
+						  this);
+  dialog->exec();
+}
+
+void SearchMoveTree::showContextMenu(QPopupMenu * contextMenu)
+{
+  contextMenu->insertSeparator();
+  QAction *showQRecordAction = new QAction("Show Quiescence Record", 0,
+					   contextMenu);
+  showQRecordAction->addTo(contextMenu);
+  connect(showQRecordAction, SIGNAL(activated()),
+	  this, SLOT(showQuiscenceRecord()));
+}
+
+
+
 AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
   : BoardAndListTabChild(parent, name),
     algorithmIndex(0),
@@ -211,14 +323,7 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
     tableRecordLimit(SearchDialogImpl::DEFAULT_TABLE_RECORD_LIMIT),
     searchTime(SearchDialogImpl::DEFAULT_TIME)
 {
-  moveTree = new MoveTree(this);
-
-  moveTree->addColumn("Move");
-  moveTree->addColumn("Probability");
-  moveTree->addColumn("Lower Bound");
-  moveTree->addColumn("Upper Bound");
-  moveTree->addColumn("Lower Limit");
-  moveTree->addColumn("Upper Limit");
+  moveTree = new SearchMoveTree(this);
 
   moveList = new QListView(this);
   moveList->addColumn("Move");
@@ -238,34 +343,6 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
 QSize AnalysisViewer::sizeHint() const
 {
   return moveTree->sizeHint();
-}
-
-void AnalysisViewer::addItem(const osl::search::SimpleHashRecord *record)
-{
-  for (osl::search::SearchMoveSet::const_iterator it
-	 = record->moves.begin();
-       it != record->moves.end(); it++)
-  {
-    int winState = SearchMoveTreeItem::NO_CHECKMATE;
-    if (record->lowerLimit == osl::search::SearchTable::CheckmateSpecialDepth &&
-	!record->bestMove.getMove().isPass() &&
-	it->getMove() == record->bestMove.getMove())
-      winState = SearchMoveTreeItem::CHECKMATE_WIN;
-    else if (it->record &&
-	     it->record->lowerLimit == osl::search::SearchTable::CheckmateSpecialDepth &&
-	     it->record->bestMove.getMove().isPass())
-      winState = SearchMoveTreeItem::CHECKMATE_LOSE;
-
-    QListViewItem *item =
-      new SearchMoveTreeItem(moveTree,
-			     it->getMove(),
-			     it->getLogProb(),
-			     it->getMove() == record->bestMove.getMove(),
-			     winState,
-			     it->record);
-    if (it->record && it->record->moves.size() > 0)
-      item->setExpandable(true);
-  }
 }
 
 bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
@@ -364,12 +441,10 @@ bool AnalysisViewer::analyze(const osl::game_playing::GameState& gameState)
   const osl::search::SimpleHashTable& table = *player->table();
   const osl::HashKey& key = gameState.state().getHash();
   const osl::search::SimpleHashRecord *record = table.find(key);
-
-  moveTree->clear();
   
   if (record)
   {
-    addItem(record);
+    ((SearchMoveTree *)moveTree)->addRecord(initialState, &table, record);
   }
   bestMoves(record);
 

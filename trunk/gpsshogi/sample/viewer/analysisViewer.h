@@ -1,6 +1,8 @@
 #ifndef _ANALYSIS_VIEWER_H
 #define _ANALYSIS_VIEWER_H
 #include "boardAndListTabChild.h"
+#include "moveTree.h"
+
 #include "osl/state/simpleState.h"
 #include "osl/state/hashEffectState.h"
 #include "osl/search/simpleHashTable.h"
@@ -25,6 +27,7 @@ class QListViewItem;
 class SearchMoveTree;
 class SearchMoveTreeItem;
 class SearchDialogImpl;
+class QPopupMenu;
 
 class AnalysisViewer : public BoardAndListTabChild
 {
@@ -39,7 +42,6 @@ private:
   void bestMoves(const osl::search::SimpleHashRecord *record);
   int getLeafValue(const osl::search::SimpleHashRecord *r,
 		   const osl::state::SimpleState& s);
-  void addItem(const osl::search::SimpleHashRecord *record);
   void saveSearchValue(const SearchDialogImpl& dialog);
 
   QListView *moveList;
@@ -60,6 +62,25 @@ private:
   static const QString PROGRESS_ALPHA_BETA;
   static const QString PAIR_ALPHA_BETA;
   static const QString PLAIN_ALPHA_BETA;
+};
+
+class SearchMoveTree : public MoveTree
+{
+  Q_OBJECT
+public:
+  SearchMoveTree(QWidget *parent = 0, const char *name = 0);
+  void addRecord(const osl::state::SimpleState& state,
+		 const osl::search::SimpleHashTable *table,
+		 const osl::search::SimpleHashRecord *record);
+protected:
+  void showContextMenu(QPopupMenu *);
+private slots:
+  void showQuiscenceRecord();
+private:
+  void addItem(const osl::search::SimpleHashRecord *record);
+
+  osl::state::SimpleState initialState;
+  const osl::search::SimpleHashTable *table;
 };
 #endif // _ANALYSIS_VIEWER_H
 // ;;; Local Variables:
