@@ -8,6 +8,7 @@
 #include <qstatusbar.h>
 
 #include "viewer.h"
+#include "copyLabel.h"
 
 MainWindow::MainWindow(QWidget *parent, const char *name)
   : QMainWindow(parent, name)
@@ -175,13 +176,13 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   statusBar()->addWidget(evalLabel);
 
   progressLabel = new QLabel(QString::fromUtf8("進行度: 12"),
-			 this);
+			     this);
   progressLabel->setAlignment(AlignHCenter);
   progressLabel->setMinimumSize(progressLabel->sizeHint());
   statusBar()->addWidget(progressLabel);
 
-  filenameLabel = new QLabel(QString::fromUtf8("12345678901234567890"),
-			 this);
+  filenameLabel = new CopyLabel(QString::fromUtf8("12345678901234567890"),
+				this);
   filenameLabel->setAlignment(AlignHCenter);
   filenameLabel->setMinimumSize(filenameLabel->sizeHint());
   statusBar()->addWidget(filenameLabel);
