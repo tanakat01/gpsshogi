@@ -65,16 +65,16 @@ int numPrintBestMoves = 3;
 bool selfPlay=false;
 
 // Á´ÉýÃµº÷
-typedef MTDF<EvalHashEffectState,CategoryList<FWMoveGen>,
+typedef MTDF<EvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfRecorder,
 	     FullWidthMoveProbability> MtdfFullLog;
-typedef MTDF<EvalHashEffectState,CategoryList<FWMoveGen>,
+typedef MTDF<EvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfCountRecorder,
 	     FullWidthMoveProbability> MtdfCount;
 // Á´ÉýÃµº÷ + PiecePairEvalTable
-typedef MTDF<CompositEvalHashEffectState,CategoryList<FWMoveGen>,
+typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfRecorder> MtdfPairFullLog;
-typedef MTDF<CompositEvalHashEffectState,CategoryList<FWMoveGen>,
+typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfCountRecorder> MtdfPairCount;
 // ¥«¥Æ¥´¥ê
 typedef MTDF<EvalHashEffectState,StandardMoveGenerator,
