@@ -230,7 +230,7 @@ void processFile(SearchPlayer& player, const char *filename)
     
     if (num_print_bestmoves)
     {
-      if (best_move == Move::PASS())	
+      if (best_move.isNormal())	
 	break;
       state.pushMove(best_move);
       printer.print(state.state());

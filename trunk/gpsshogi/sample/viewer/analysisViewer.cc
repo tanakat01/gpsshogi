@@ -122,7 +122,7 @@ private:
     setText(0, Util::moveToString(m));
     setText(1, QString("%1").arg(v));
 
-    if (m.isPass() || /* FIXME!!! */m.player() == osl::BLACK)
+    if (m.player() == osl::BLACK)
     {
       setText(2, (record && record->upperLimit() >= 0) ?
 	      QString("%1").arg(record->upperBound()) : "*");

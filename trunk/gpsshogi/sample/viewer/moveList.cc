@@ -18,7 +18,7 @@ osl::Move MoveList::getMove(unsigned int n) const
   if (n < moves.size())
     return moves[n];
   else
-    return osl::Move::PASS();
+    return osl::Move::INVALID();
 }
 
 int MoveList::getTime(unsigned int n) const
