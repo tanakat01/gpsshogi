@@ -25,7 +25,7 @@ using namespace osl;
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-f #moves] [-l search-limit=2000] [-L hash-limit=1500] [-t table-size=1000000] "
+  cerr << "Usage: " << prog << " [-f #moves] [-l search-limit=2000] [-L hash-limit=1500] [-t table-size=100 (*10000)] "
        << "[-o log-file=mtdfstat.log] [-d log-margin=500] csa-filenames"
        << endl
        << endl;
@@ -66,7 +66,7 @@ int main(int argc, char **argv)
       break;
     case 'L':	hashLimit = atoi(optarg);
       break;
-    case 't':	tableSize = atoi(optarg);
+    case 't':	tableSize = atoi(optarg)*10000;
       break;
     case 'o':	logFileName = optarg;
       break;
