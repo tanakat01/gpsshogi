@@ -144,7 +144,7 @@ int main(int argc, char **argv)
     usage(program_name);
 
   if (usePiecePair)
-    if (! piecePairEvalTable.loadFromTextFile(pairTableFileName, 16))
+    if (! piecePairEvalTable.loadFromTextFile(pairTableFileName, 2, 0, 2, 0))
     {
       std::cerr << pairTableFileName << " read error\n";
       return 1;

@@ -19,13 +19,13 @@
 #  include "osl/captureCheckMoveGen.tcc"
 #endif
 
+#include <boost/static_assert.hpp>
 #include <iostream>
 #include <fstream>
 #include <iomanip>
-#include <boost/static_assert.hpp>
+#include <stdexcept>
 
 using namespace osl;
-
 
 /**
    Global Params
@@ -78,6 +78,10 @@ inline void showConfig( std::ostream& os ){
      << std::endl;
 }
 
+struct NormalEndOfGame
+{
+};
+
 #ifdef USE_COMPOSIT_EVAL
 inline void showState( CompositEvalHashEffectState& state ){
 #else
@@ -99,12 +103,12 @@ inline Move getOpMove( std::ostream& output , EvalHashEffectState& state , CsaTi
 	 << "\nT" << opThinkTime << std::endl;
   if( line == "%TORYO" ){
     std::cerr << "勝ちました" << std::endl;
-    exit(0);
+    throw NormalEndOfGame();
   }
   Move opMove=csaStrToMove(line,state);
   if (! state.isValidMove(opMove, true)){
-    std::cerr << "相手の違法手" << std::endl;
-    exit(0);
+    std::cerr << "相手の違法手 " << std::endl;
+    throw NormalEndOfGame();
   }
 
   state.doMove( opMove );
@@ -126,8 +130,8 @@ inline void doMyMove( Move bestMove , std::ostream& output , EvalHashEffectState
   long myThinkTime = csaTime.makeMyMove();
   output << "T" << myThinkTime << std::endl;
 }
- 
-int main(int argc,char **argv){
+
+void play(int argc,char **argv) {
   Config config(argc,argv);
 
   /** Set up arguemnts */
@@ -276,7 +280,7 @@ int main(int argc,char **argv){
 	{
 	  std::cout << "%TORYO" << std::endl;
 	  std::cerr << "負けました" << std::endl;
-	  exit(0);
+	  throw NormalEndOfGame();
 	}
       doMyMove( bestMove , output , state , csaTime );
     }// 敵の指手を待つ間にテーブルのdestruct をしておくためのblock
@@ -286,6 +290,35 @@ int main(int argc,char **argv){
     opMove = getOpMove( output , state , csaTime );
   }
 }
+
+
+int main(int argc, char **argv)
+{
+  // instance の destructor 呼出を保証するため，
+  // exit は使わずに return で帰るのが基本
+  // その分深いところからの脱出は面倒になるが，
+  // この場合は例外を使えば良い。
+  try
+  {
+    play(argc, argv);
+  }
+  catch (NormalEndOfGame&)
+  {
+  }
+  catch (std::exception& e)
+  {
+    std::cerr << e.what() << "\n";
+    return 1;
+  }
+  catch (...)
+  {
+    std::cerr << "unknown exception \n";
+    return 1;
+  }
+  return 0;
+}
+
+
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2
