@@ -57,7 +57,7 @@ void KifuViewer::forward()
   if (index >= (int) list->numMoves() - 1)
     return;
 
-  if (moves.size() > 0)
+  if (manualMoves.size() > 0)
   {
     updateStateToIndex(index);
   }
@@ -70,7 +70,7 @@ void KifuViewer::forward()
     list->ensureCurrentVisible();
     board->move(move);
   }
-  moves.clear(); // beware of the order.  boardMoved is called from
+  manualMoves.clear(); // beware of the order.  boardMoved is called from
 		 // above board->move.
 }
 
@@ -78,10 +78,10 @@ void KifuViewer::backward()
 {
   if (index < 0)
   {
-    if (moves.size() > 0)
+    if (manualMoves.size() > 0)
     {
       updateStateToIndex(index);
-      moves.clear();
+      manualMoves.clear();
     }
 
     return;
@@ -90,7 +90,7 @@ void KifuViewer::backward()
   updateStateToIndex(--index);
   list->setSelected(index, true);
   list->ensureCurrentVisible();
-  moves.clear();
+  manualMoves.clear();
 }
 
 void KifuViewer::updateStateToIndex(int n)
@@ -114,7 +114,7 @@ void KifuViewer::boardMoved(osl::Move move)
   }
   else
   {
-    moves.push_back(move);
+    manualMoves.push_back(move);
   }
 }
 
@@ -177,7 +177,7 @@ QString KifuViewer::secondToTime(int time)
 void KifuViewer::open(const std::string& filename)
 {
   players->clear();
-  moves.clear();
+  manualMoves.clear();
   osl::record::csa::CsaFile csaFile(filename);
 
   initialState = csaFile.getInitialState();
@@ -198,7 +198,7 @@ void KifuViewer::open(const std::string& filename)
 void KifuViewer::open(const std::string& filename, int kisenIndex)
 {
   players->clear();
-  moves.clear();
+  manualMoves.clear();
   osl::stl::vector<osl::Move> allMove;
   osl::stl::vector<int> t;
 
@@ -235,7 +235,7 @@ void KifuViewer::open(const osl::state::SimpleState& state,
 		      const osl::stl::vector<osl::Move>& board_moves)
 {
   players->clear();
-  moves.clear();
+  manualMoves.clear();
   initialState = state;
   board->setState(initialState);
   osl::stl::vector<int> t(board_moves.size(), 1);
@@ -249,23 +249,23 @@ osl::state::SimpleState KifuViewer::getStateAndMovesToCurrent(osl::stl::vector<o
   {
     m.push_back(list->getMove(i));
   }
-  for (int i = 0; i < (int)moves.size(); i++)
+  for (int i = 0; i < (int)manualMoves.size(); i++)
   {
-    m.push_back(moves[i]);
+    m.push_back(manualMoves[i]);
   }
   return initialState;
 }
 
 void KifuViewer::toInitialState()
 {
-  moves.clear();
+  manualMoves.clear();
   index = -1;
   BoardTabChild::toInitialState();
 }
 
 void KifuViewer::updateIndex(int i)
 {
-  moves.clear();
+  manualMoves.clear();
   index = i;
   updateStateToIndex(i);
 }
