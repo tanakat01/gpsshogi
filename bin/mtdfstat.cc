@@ -25,7 +25,7 @@ using namespace osl;
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-f #moves] [-l search-limit=2000] [-l hash-limit=1500] [-t table-size=1000000] "
+  cerr << "Usage: " << prog << " [-f #moves] [-l search-limit=2000] [-L hash-limit=1500] [-t table-size=1000000] "
        << "[-o log-file=mtdfstat.log] [-d log-margin=500] csa-filenames"
        << endl
        << endl;
