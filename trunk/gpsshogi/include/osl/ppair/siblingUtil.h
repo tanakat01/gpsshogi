@@ -4,6 +4,7 @@
 #define _SIBLINGUTIL_H
 
 #include "osl/numEffectState.h"
+#include "osl/ppair/siblingPolicy.h"
 #include <vector>
 namespace osl
 {
@@ -19,24 +20,13 @@ namespace osl
 				   MoveVector& siblings);
 
       /**
-       * generateInstances で sibling に与える重み
-       */
-      enum SiblingWeight { 
-	/** sibling は無視 (instance を作らない) */
-	IGNORE, 
-	/** sibling は棋譜の指手と同じ重み */
-	ONE, 
-	/** sibling の重みの合計が棋譜の指手と同じ */
-	DIVIDE
-      };
-      /**
        * @param out DiscriminationInstance を書き込む．
        *   最初に clear される．
        */
       static void generateInstances(NumEffectState& initial,
 				    const std::vector<Move>& moves,
 				    const Activity& activities,
-				    SiblingWeight policy,
+				    SiblingPolicy policy,
 				    DiscriminationInstanceArray& out);
     };
   } // namespace ppair
@@ -47,6 +37,3 @@ namespace osl
 // ;;; mode:c++
 // ;;; c-basic-offset:2
 // ;;; End:
-
-
-

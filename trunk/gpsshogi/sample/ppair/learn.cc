@@ -5,6 +5,8 @@
 #include "osl/ppair/activity.h"
 #include "osl/ppair/discriminationInstance.h"
 #include "osl/ppair/siblingUtil.h"
+#include "osl/ppair/siblingUtilGenerator.h"
+#include "osl/ppair/quiescenceGenerator.h"
 #include "osl/stat/sparseRegressionMultiplier.h"
 #include "osl/stat/diagonalPreconditioner.h"
 #include "osl/stat/iterativeLinearSolver.h"
@@ -25,6 +27,8 @@ void usage(const char *prog)
        << " [-o weights filename] [-t tmp weights filename] \n"
        << " -W weighted siblings\n"
        << " -I ignore siblings\n"
+       << " -H ignore hot moves\n"
+       << " -q annotation-file-name\t using quiescence search annotated in file instead of simple takeback analyses\n"
        << endl;
   exit(1);
 }
@@ -63,7 +67,9 @@ size_t maxGames = 0;
 void produce();
 void consume();
 
-SiblingUtil::SiblingWeight policy = SiblingUtil::ONE;
+SiblingPolicy policy = ONE;
+
+boost::scoped_ptr<InstanceGenerator> generator;
 
 int main(int argc, char **argv)
 {
@@ -77,11 +83,16 @@ int main(int argc, char **argv)
 
   const char *activityFileName = 0;
   size_t threshold=20;
-  while ((c = getopt(argc, argv, "a:IN:m:M:T:t:o:Wvh")) != EOF)
+  const char *quiescenceSearchAnnotation = 0;
+  bool ignoreHotMove = false;
+
+  while ((c = getopt(argc, argv, "a:HIN:m:M:q:T:t:o:Wvh")) != EOF)
   {
     switch(c)
     {
-    case 'I':   policy = SiblingUtil::IGNORE;
+    case 'H':   ignoreHotMove = true;
+      break;
+    case 'I':   policy = IGNORE;
       break;
     case 'N':   maxGames = atoi(optarg);
       break;
@@ -97,7 +108,9 @@ int main(int argc, char **argv)
       break;
     case 'o':   output_filename = optarg;
       break;
-    case 'W':   policy = SiblingUtil::DIVIDE;
+    case 'q':   quiescenceSearchAnnotation = optarg;
+      break;
+    case 'W':   policy = DIVIDE;
       break;
     default:	error_flag = true;
     }
@@ -112,6 +125,13 @@ int main(int argc, char **argv)
   if (! maxGames)
     maxGames = kisenFile.size();
 
+  if (quiescenceSearchAnnotation)
+    generator.reset(new QuiescenceGenerator
+		    (activities, policy, maxGames, 
+		     quiescenceSearchAnnotation, ignoreHotMove));
+  else
+    generator.reset(new SiblingUtilGenerator(activities, policy));
+
   boost::thread producer(produce), consumer(consume);
   producer.join();
   consumer.join();
@@ -122,7 +142,6 @@ int main(int argc, char **argv)
 /* ------------------------------------------------------------------------- */
 // produce 関係
 /* ------------------------------------------------------------------------- */
-
 
 /**
  * 棋譜から学習用データを作り，キューにためる．
@@ -147,7 +166,7 @@ void produce()
       NumEffectState initial((BitSimpleState(HIRATE)));
       const std::vector<Move>& moves=matches.getMoves(initial, i);
       DiscriminationInstanceArray& data = data_pool[count % data_pool_size];
-      SiblingUtil::generateInstances(initial, moves, activities, policy, data);
+      generator->generate(i, initial, matches.getPositionID(i), moves, data);
       ++count;
       buf.send(&data);
     }

@@ -1,11 +1,11 @@
 // annotate.cc
 // ´ýÉè¤Î»Ø¼ê¤Ë¡¤¼è¤ê¹ç¤¤Ãµº÷¤Ë¤è¤ë¶ð²ÁÃÍ¤ÎÁý¸º¤òÃí¼á¤¹¤ë
+#include "osl/ppair/captureAnnotations.h"
 #include "osl/search/quiescenceSearch.h"
 #include "osl/record/kisen.h"
 #include "osl/stat/histogram.h"
 #include "osl/numEffectState.h"
 #include "osl/pieceEval.h"
-#include "osl/carray.h"
 #include <iostream>
 #include <fstream>
 #include <cstddef>
@@ -17,50 +17,6 @@ void usage(const char *program_name)
   std::cerr << program_name << " [-N maxGames]\n";
   exit(1);
 }
-
-/**
- * 1»î¹ç¤Îannotation
- */
-struct CaptureAnnotations
-{
-  CArray<signed char, 256> annotations;
-  static const int granularity = 50;
-  static const int winValue = 127;
-  CaptureAnnotations()
-  {
-    std::fill(annotations.begin(), annotations.end(), (signed char)0);
-  }
-  void setAnnotation(size_t i, int val)
-  {
-    annotations[i] = val / granularity;
-    assert(annotations[i] < winValue);
-    assert(annotations[i] > -winValue);
-  }
-  void setWin(size_t i)
-  {
-    annotations[i] = winValue;
-  }
-  void setLose(size_t i)
-  {
-    annotations[i] = -winValue;
-  }
-  
-  int getAnnotation(size_t i) const
-  {
-    return annotations[i] * granularity;
-  }  
-  void dumpTo(std::ostream& os)
-  {
-    os.write(reinterpret_cast<const char*>(annotations.begin()), 
-	     sizeof(annotations));
-  }
-  bool loadFrom(std::istream& is)
-  {
-    is.read(reinterpret_cast<char*>(annotations.begin()), 
-	    sizeof(annotations));
-    return is;
-  }
-};
 
 typedef QuiescenceSearch<NumEffectState,PieceEval> qsearcher_t;
 
@@ -95,11 +51,13 @@ void processRecord(const std::vector<Move>& moves, std::ostream& out)
     {
       annotations.setWin(i);
       ++numWin;
+      break;
     }
     else if (qsearcher_t::isWinValue(alt(turn), newVal))
     {
       annotations.setLose(i);
       ++numLose;
+      break;
     }
     else
     {
@@ -162,6 +120,9 @@ int main(int argc, char **argv)
     const std::vector<Move>& moves=kisenFile.getMoves(i);
     processRecord(moves, os);
   }
+  std::cerr << "\n";
+  histogram.show(std::cerr);
+  std::cerr << "win " << numWin << " lose " << numLose << "\n";
 
   return 0;
 }
