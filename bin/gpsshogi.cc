@@ -157,6 +157,10 @@ void play(int argc,char **argv)
   argc -= optind;
   argv += optind;
 
+  if (! eval::CompositEval::setUp(pair_table_filename))
+    throw std::runtime_error("evaluation function setup failure");
+  // 現在は PiecePairPieceEval と EndgameEval がついでに初期化される
+
   std::auto_ptr<OpeningBookTracer> black_book, white_book;
 
   if (! use_opening_book)
@@ -227,9 +231,6 @@ void play(int argc,char **argv)
     client->setComputerPlayer(BLACK, false);
     client->setComputerPlayer(WHITE, true);
   }
-
-  eval::CompositEval::setUp(pair_table_filename);
-  // 現在は PiecePairPieceEval と EndgameEval がついでに初期化される
 
   /** Ready */
   while (std::cin)
