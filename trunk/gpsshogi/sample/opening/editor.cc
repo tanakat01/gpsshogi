@@ -66,8 +66,6 @@ bool Editor::updateState(const State& state, bool update)
   fetch_val = dbm_fetch(db, key);
   if (!update && fetch_val.dptr)
     throw KeyAlreadyExistsException();
-  else if (update && !fetch_val.dptr)
-    throw KeyNotFoundException();
 
   return dbm_store(db, key, val, DBM_REPLACE) == 0;
 }
