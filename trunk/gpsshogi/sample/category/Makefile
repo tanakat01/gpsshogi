@@ -20,7 +20,7 @@ LDFLAGS +=  -L/usr/local/lib -Wl,-rpath,/usr/local/lib
 
 CXXFLAGS = $(PROF) $(INCLUDES) $(OTHERFLAGS)
 
-SRCS = getRpData.cc
+SRCS = getRpData2.cc
 PROGRAMS = $(SRCS:.cc=)
 
 all: $(PROGRAMS)

@@ -1,0 +1,203 @@
+#include "osl/category/standardMoveGenerator.h"
+#include "osl/category/categoryUtil.h"
+#include "osl/stat/probability.h"
+#include "osl/kisen.h"
+#include "osl/numEffectState.h"
+#include "osl/moveStack.h"
+#include "osl/generateAllMoves.h"
+
+#include <boost/scoped_array.hpp>
+#include <map>
+#include <string>
+#include <cstdlib>
+#include <unistd.h>
+
+void usage(const char *prog)
+{
+  using namespace std;
+  cerr << "Usage: " << prog << " [-N #records] [-o output_prefix] "
+       << endl;
+  exit(1);
+}
+
+using namespace osl;
+using namespace osl::category;
+
+/**
+ * 各カテゴリ毎のデータ
+ */
+struct CategoryHistogram
+{
+  boost::scoped_array<stat::Probability> data;
+  size_t length;
+  explicit CategoryHistogram(size_t len) 
+    : data(new stat::Probability[len]), length(len)
+  {
+  }
+};
+
+struct CategoryTable
+{
+  typedef std::map<std::string,CategoryHistogram*> map_t;
+  map_t table;
+  CategoryTable();
+  template <class Head,class Tail>
+  void initCategoryList(CategoryList<Head,Tail>)
+  {
+    initCategory(Head());
+    initCategoryList(Tail());
+  }
+  template <class SubCategories>
+  void initCategory(Classify<SubCategories>)
+  {
+    initCategoryList(SubCategories());
+  }
+  template <class Category>
+  void initCategory(Category)
+  {
+    table[Category::getName()] = new CategoryHistogram(Category::indexMax());
+  }
+  void initCategoryList(NullCategory) {}
+
+  template <class Category>
+  void analyzeCategory(Category, const CategoryEnv& env, 
+		       Move cur, Move recorded, int pieceValue)
+  {
+    const std::pair<bool,size_t> r 
+      = CategoryUtil<Category>::getIndexIf(env, cur, pieceValue);
+    if (r.first)
+    {
+      stat::Probability& target = 
+	table[Category::getName()]->data[r.second];
+      target.denominator++;
+      if (cur == recorded)
+	target.numerator++;
+    }
+  }
+  template <class SubCategories>
+  void analyzeCategory(Classify<SubCategories>, const CategoryEnv& env, 
+		       Move cur, Move recorded, int pieceValue)
+  {
+    analyzeCategoryList(SubCategories(), env, cur, recorded, pieceValue);
+  }
+  template <class Head, class Tail>
+  void analyzeCategoryList(CategoryList<Head,Tail>, const CategoryEnv& env, 
+			   Move cur, Move recorded, int pieceValue)
+  {
+    analyzeCategory(Head(), env, cur, recorded, pieceValue);
+    analyzeCategoryList(Tail(), env, cur, recorded, pieceValue);
+  }
+  void analyzeCategoryList(NullCategory, const CategoryEnv& env, 
+			   Move cur, Move recorded, int pieceValue)
+  {
+  }
+  void analyze(const NumEffectState& state, const MoveStack& history, Move m);
+  void show(const std::string& output) const;
+};
+
+CategoryTable::CategoryTable()
+{
+  initCategoryList(StandardMoveGenerator());
+}
+
+void CategoryTable::analyze(const NumEffectState& state, 
+			    const MoveStack& history, Move m)
+{
+  const CategoryEnv env(&state, 2000, &history);
+  MoveVector moves;
+  StoreMoveAction store(moves);
+  GenerateAllMoves<BitSimpleState,StoreMoveAction>::
+    generateMoves(state.getTurn(), state, store);
+  for (size_t i=0; i<moves.size(); ++i)
+  {
+    const int diff = PieceEval::
+      computeDiffAfterMoveForRP(state, state.getTurn(), moves[i]);
+    analyzeCategory(TakeBack(), env, moves[i], m, diff);
+    // analyzeCategoryList(StandardMoveGenerator(), env, moves[i], m, diff);
+  }
+}
+
+void CategoryTable::show(const std::string& output) const
+{
+  for (map_t::const_iterator p=table.begin(); p!=table.end(); ++p)
+  {
+    std::string filename = output;
+    filename += p->first;
+    filename += ".txt";
+    std::ofstream os(filename.c_str());
+    std::cerr << p->first << "\n";
+    const CategoryHistogram& histo = *(p->second);
+    for (size_t i=0; i<histo.length; ++i)
+    {
+      const int logProb = static_cast<int>(histo.data[i].logProb());
+      os << i << "\t" << std::min(2000, logProb) << "\n";
+    }
+  }
+}
+
+
+int main(int argc, char **argv)
+{
+  const char *program_name = argv[0];
+  bool error_flag = false;
+  extern char *optarg;
+  extern int optind;
+  size_t loopCount = 0;
+  const char *output_prefix = "";
+  char c;
+  while ((c = getopt(argc, argv, "N:o:vh")) != EOF)
+  {
+    switch(c)
+    {
+    case 'N':   loopCount= atoi(optarg);
+      break;
+    case 'o':	output_prefix = optarg;
+      break;
+    default:	error_flag = true;
+    }
+  }
+  argc -= optind;
+  argv += optind;
+  if (error_flag)
+    usage(program_name);
+
+  CategoryTable table;
+  KisenFile kisenFile("../../nodist/data/kisen/01.kif");
+  if (loopCount==0)
+    loopCount=kisenFile.size();
+  for (size_t i=0;i<loopCount;i++)
+  {
+    if(i==172518) 
+      continue;
+    if (i % 10000 == 0)
+      std::cerr << "processing " << i << "-" << i+10000 << " th record\n";
+
+    NumEffectState state(kisenFile.getInitialState());
+    const std::vector<Move> moves=kisenFile.getMoves(i);
+    MoveStack history;
+    for(size_t j=0;j<moves.size();j++)
+    {
+      const Position opKingPosition 
+	= state.getKingPosition(alt(state.getTurn()));
+
+      // 自分の手番で相手の王が利きがある => 直前の手が非合法手
+      if (state.hasEffectBy(state.getTurn(),opKingPosition))
+      {
+	std::cerr << "e"; // state;
+	break;
+      }
+      if (j<2)
+	goto next;
+      table.analyze(state, history, moves[j]);
+    next:
+      state.doMove(moves[j]);
+      history.push(moves[j]);
+    }
+  }
+  std::cerr <<"\n";
+  table.show(output_prefix);
+}
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
