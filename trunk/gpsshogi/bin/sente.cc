@@ -4,6 +4,7 @@
 #include "config.h"
 #include "osl/search/mtdf.h"
 #include "osl/search/mtdf.tcc"
+#include "osl/search/timeControl.h"
 #include "osl/search/nullWindowSearch.tcc"
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
@@ -126,8 +127,12 @@ Move getOpMove(std::ostream& output, state_t& state, CsaTime& csaTime)
   output << line 
 	 << "\nT" << opThinkTime << std::endl;
   std::cerr << line 
-	    << "\nOp used:\t" << opThinkTime << std::endl;
-  if(line == "%TORYO"){
+	    << "\nOp used:\t" << opThinkTime 
+	    << " (" << csaTime.getOpLeft() << ")"
+	    << std::endl;
+  if (csaTime.getOpLeft() <= 0)
+    std::cerr << "相手の時間切れ?" << std::endl;
+  if (line == "%TORYO") {
     std::cerr << "勝ちました" << std::endl;
     throw NormalEndOfGame();
   }
@@ -201,8 +206,9 @@ void play(int argc,char **argv)
   HashEffectState hState(neState);
   state_t state(hState);
   /** Set output csa file */
-  CsaTime csaTime =
-    (config.get_int("timeleft", 1500));  /** default: 25 min  */
+  CsaTime csaTime
+    (config.get_int("timeleft", 1500),
+     config.get_int("optimeleft", 1500));  /** default: 25 min  */
   myname=config.get_string("myname", "GPSSHOGI");
   opname=config.get_string("opname", "ROBOT");
 
@@ -290,10 +296,11 @@ void play(int argc,char **argv)
       /* USE_FULL_LOGでも問題ないかどうか要チェック */
       SearchRecorder recorder;
       mtdf_t mtdfSearcher(state,table,recorder);
-      
+      const int curTimeLimit = 
+	search::TimeControl::secondsForThisMove(csaTime.getMyLeft());
       Move bestMove =
 	mtdfSearcher.computeBestMoveIteratively(limit,opMove,200,600,searchNodeLimit,
-						RealTime(45));
+						RealTime(curTimeLimit));
       if ((bestMove == MOVE_INVALID)
 	  || (! state.isValidMove(bestMove, true)))
       {
