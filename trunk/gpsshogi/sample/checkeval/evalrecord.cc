@@ -32,7 +32,7 @@ void usage(const char *prog)
   cerr << "Usage: " << prog << " [-o out] [-l nodelimit] [-k kisenFileName] [-f skip-first-n-records] csa-filenames "
        << endl;
   // csa-filenames を再生しながら，局面に対して詰将棋を呼ぶ
-  // 手数: defense-proof, defense-proof, attack-proof, attack-disproof, tumero-proof, tsumero-disproof
+  // 棋譜番号 手数: defense-proof, defense-disproof, attack-proof, attack-disproof, tumero-proof, tsumero-disproof
   // 証明(反証)されたら disproof(proof) は 0
   // 王手でなければ defense proof/disproof は 0
   // 自分に王手がかかっていればつめろは読まない
@@ -241,6 +241,14 @@ void search(size_t id, const std::vector<osl::Move>& moves)
     for (; i<moves.size(); i++)
     {
       ApplyMoveOfTurn::doMove(state, moves[i]);
+      const Position opKingPosition 
+	= state.getKingPosition(alt(state.getTurn()));
+      // 自分の手番で相手の王が利きがある => 直前の手が非合法手
+      if (state.hasEffectBy(state.getTurn(),opKingPosition))
+      {
+	std::cerr << "e"; // state;
+	break;
+      }
       if (i < 40)
 	continue;
       evalState(*output, id, i, state, moves[i-1]);
