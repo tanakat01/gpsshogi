@@ -5,6 +5,7 @@
 
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
+#include "osl/search/analyzer/recordSet.h"
 #include "osl/eval/progressEval.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/game_playing/mtdfPlayer.h"
@@ -39,9 +40,9 @@ const QString AnalysisViewer::PLAIN_ALPHA_BETA = QString("Piece Only Alpha Beta"
 class MoveListItem : public QListViewItem
 {
 public:
-  MoveListItem(QListView *parent, osl::Move m, int v)
+  MoveListItem(QListView *parent, osl::Move m, int v, QString best_moves)
     : QListViewItem(parent, gpsshogi::gui::Util::moveToString(m),
-		    QString("%1").arg(v)),
+		    QString("%1").arg(v), best_moves),
       move(m), value(v) {
   }
   int compare(QListViewItem *i, int col, bool ascending) const;
@@ -366,6 +367,7 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
   moveList = new QListView(this);
   moveList->addColumn("Move");
   moveList->addColumn("Value");
+  moveList->addColumn("Principal Variation");
 
   QVBoxLayout *moveLayout = new QVBoxLayout;
   moveLayout->addWidget(moveTree);
@@ -500,17 +502,56 @@ void AnalysisViewer::bestMoves(const osl::search::SimpleHashRecord *record)
     if (! it->getMove().isNormal())
       continue;
     const bool is_best = (it->getMove() == record->bestMove().getMove());
-    new MoveListItem(moveList, it->getMove(), 
-		     getRecordValue(it->record, is_best));
+    const int value = getRecordValue(it->record, is_best);
+    QString best_moves = "";
+    osl::search::analyzer::RecordSet dejavu;
+    getBestMoves(it->record, dejavu, value, is_best, best_moves);
+    new MoveListItem(moveList, it->getMove(), value, best_moves);
   }
 }
 
 int AnalysisViewer::getRecordValue(const osl::search::SimpleHashRecord *r,
 				   bool is_best_move)
 {
+  if (! r)
+    return 0;			// FIXME
   if (is_best_move)
     return r->upperBound();
   return r->lowerBound();
+}
+
+void AnalysisViewer::getBestMoves(const osl::search::SimpleHashRecord *record,
+				  osl::search::analyzer::RecordSet& dejavu,
+				  int value, bool is_lower, QString& current)
+{
+  if (! record)
+    return;
+  if (dejavu.find(record) != dejavu.end())
+    return;
+  dejavu.insert(record);
+  osl::Move best_move;
+  const osl::search::SimpleHashRecord *next_record = 0;
+  for (osl::search::SearchMoveSet::const_iterator it = record->moves().begin();
+       it != record->moves().end(); it++)
+  {
+    if (! it->record)
+      continue;
+    const int v = 
+      is_lower ? it->record->lowerBound() : it->record->upperBound();
+    if (v == value)
+    {
+      best_move = it->getMove();
+      next_record = it->record;
+      break;
+    }
+  }
+  if (best_move.isInvalid())
+    return;
+  if (current != "")
+    current.append(", ");
+  current.append(gpsshogi::gui::Util::moveToString(best_move));
+  if (next_record)
+    getBestMoves(next_record, dejavu, value, !is_lower, current);
 }
 
 const osl::search::SimpleHashRecord *AnalysisViewer::selectedRecord()
