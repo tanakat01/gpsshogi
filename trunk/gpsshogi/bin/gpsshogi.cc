@@ -3,6 +3,7 @@
 
 #include "osl/search/mtdf.h"
 #include "osl/search/mtdf.tcc"
+#include "osl/search/nullWindowSearch.tcc"
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
 #include "osl/search/analyzer/tableAnalyzer.h"
@@ -166,7 +167,7 @@ public:
   }
   ~CsaLogger() {}
 
-  void init(const char *blackName, const char *whiteName,
+  void init(const std::string& blackName, const std::string& whiteName,
 	    const SimpleState& state)
   {
     output << "N+" << blackName << std::endl
@@ -262,9 +263,7 @@ void GamePlayer::readAndProcessCommand()
   {
     std::cerr << line 
 	      << "\nOp used:\t" << opThinkTime << std::endl;
-    // const Move opMove=csaStrToMove(line,state);
-    osl::string oslline(line.c_str());
-    const Move opMove=psn::strToMove(oslline, state.getState());
+    const Move opMove=psn::strToMove(line, state.getState());
     if (! state.getState().isValidMove(opMove, true))
     {
       std::cerr << "Illegal move " << std::endl;
@@ -371,8 +370,8 @@ void play(int argc,char **argv)
   CsaTime csaTime(1500);		// TODO
   std::ofstream output((opname+csaTime.getStart()+csa_output).c_str());
 
-  const char *blackName = (issente ? myname : opname);
-  const char *whiteName = (issente ? opname : myname);
+  const std::string& blackName = (issente ? myname : opname);
+  const std::string& whiteName = (issente ? opname : myname);
 
   CsaLogger logger(output);
   SimpleState sstate;		// TODO
