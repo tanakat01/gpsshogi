@@ -129,6 +129,7 @@ void printStand(std::ostream& os, PieceStand stand)
   os << stand.get(ROOK) << " ";
 }
 
+// 0..29 ¤Ëpack
 int packPtypeO(PtypeO ptypeo)
 {
   const Ptype ptype = getPtype(ptypeo);

@@ -62,6 +62,7 @@ sub makeWhiteKingPosition (@) {
     return $result;
 }
 
+# 3x3 のどの場所かを含む
 my %castleOccur;
 sub makeWhiteCastle (@) {
     # king を考えないと線形独立にはできない．
@@ -87,6 +88,30 @@ sub makeWhiteCastle (@) {
     return $result;
 }
 
+# 3x3 場所は含まず枚数
+my @castlePiecesOccur;
+sub makeWhiteCastlePieces (@) {
+    # king を考えないと線形独立にはできない．
+    my @properties = @_;
+    my @pieces;
+    my $result = "";
+    foreach my $i (32..47) {
+	next
+	    if (($i % 2) == 1);
+	my $ptypeo = $properties[$i];
+	$pieces[$ptypeo]++;
+    }
+    foreach my $j (0..29) {
+	if ($pieces[$j]) {
+	    $result .= "$pieces[$j] ";
+	    $castlePiecesOccur[$j]++;
+	} else {
+	    $result .= "0 ";
+	}
+    }
+    return $result;
+}
+
 END {
     foreach my $i (0, 11..99) {
 	next
@@ -97,6 +122,12 @@ END {
     foreach my $keys (sort keys %castleOccur) {
 	print STDERR "$keys $castleOccur{$keys}\n"
 	    if ($castleOccur{$keys} < 20);
+    }
+    foreach my $i (0..29) {
+	$castlePiecesOccur[$i] = 0
+	    unless ($castlePiecesOccur[$i]);
+	print STDERR "$i $castlePiecesOccur[$i]\n"
+	    if ($castlePiecesOccur[$i] < 20);
     }
 }
 ###
