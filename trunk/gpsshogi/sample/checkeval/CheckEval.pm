@@ -48,10 +48,10 @@ sub makeWhiteKingPosition (@) {
     # 先手玉 14
     # 後手玉 31
     my $kingPosition = $properties[31];
-    $kingPosition = 0
+    $kingPosition = 0		# その他
 	if (($kingPosition % 10) >= 6);
     my $result = "";
-    foreach my $i (0, 11..99) {
+    foreach my $i (0, 11..99) {	# 2/7 0 は次でnextされてしまい無意味だが線形結合では問題ない
 	next
 	    if (($i % 10) == 0);
 	next

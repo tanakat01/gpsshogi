@@ -31,7 +31,7 @@ my $xSekc_out = $mixed."disproof-$xbase-Sekc.txt";
 my $y_out     = $mixed."disproof-$ybase.txt";
 my $logy_out  = $mixed."disproof-$ybase-log.txt";
 
-die "pleas specify pdp_filename and property_filename"
+die "please specify pdp_filename and property_filename"
     unless $pdp_filename && $property_filename;
 
 open (PDP, "$pdp_filename")
