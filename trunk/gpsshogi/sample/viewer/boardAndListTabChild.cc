@@ -38,7 +38,7 @@ void BoardAndListTabChild::updateBoard(QListViewItem *li)
   osl::state::SimpleState newState(initialState);
   for (int i = moves.size() - 1; i >= 0; i--)
   {
-    if (moves[i].isPass())
+    if (! moves[i].isNormal())
       break;
     osl::ApplyMoveOfTurn::doMove(newState, moves[i]);
   }

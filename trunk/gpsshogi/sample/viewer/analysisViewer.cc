@@ -171,17 +171,17 @@ void SearchMoveTreeItem::setOpen(bool open)
     {
       if (record->threatmate.maybeThreatmate() && it->record &&
 	  it->record->lowerLimit() == osl::search::SearchTable::CheckmateSpecialDepth &&
-	  !it->record->bestMove().getMove().isPass())
+	  it->record->bestMove().getMove().isNormal())
 	continue;
 
       int winState = NO_CHECKMATE;
       if (record->lowerLimit() == osl::search::SearchTable::CheckmateSpecialDepth &&
-	  !record->bestMove().getMove().isPass() &&
+	  record->bestMove().getMove().isNormal() &&
 	  it->getMove() == record->bestMove().getMove())
 	winState = CHECKMATE_WIN;
       else if (it->record &&
 	       it->record->lowerLimit() == osl::search::SearchTable::CheckmateSpecialDepth &&
-	       !it->record->bestMove().getMove().isPass())
+	       it->record->bestMove().getMove().isNormal())
 	winState = CHECKMATE_LOSE;
 
       QListViewItem *item =
@@ -273,7 +273,7 @@ void SearchMoveTree::addItem(const osl::search::SimpleHashRecord *record)
   {
     int winState = SearchMoveTreeItem::NO_CHECKMATE;
     if (record->lowerLimit() == osl::search::SearchTable::CheckmateSpecialDepth &&
-	!record->bestMove().getMove().isPass() &&
+	record->bestMove().getMove().isNormal() &&
 	it->getMove() == record->bestMove().getMove())
       winState = SearchMoveTreeItem::CHECKMATE_WIN;
     else if (it->record &&
@@ -307,7 +307,7 @@ void SearchMoveTree::showQuiscenceRecord()
   osl::state::HashEffectState newState(initialState);
   for (int i = moves.size() - 1; i >= 0; i--)
   {
-    if (moves[i].isPass())
+    if (! moves[i].isNormal())
       break;
     osl::ApplyMoveOfTurn::doMove(newState, moves[i]);
   }
@@ -511,7 +511,7 @@ int AnalysisViewer::getLeafValue(const osl::search::SimpleHashRecord *r,
   osl::state::SimpleState state(s);
   const osl::search::SimpleHashRecord *prevRecord = 0;
   for (const osl::search::SimpleHashRecord *record = r;
-       record && !record->bestMove().getMove().isPass();
+       record && record->bestMove().getMove().isNormal();
        record = record->bestMove().record)
   {
     osl::ApplyMoveOfTurn::doMove(state, record->bestMove().getMove());
