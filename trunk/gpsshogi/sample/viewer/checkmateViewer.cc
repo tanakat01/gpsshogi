@@ -115,8 +115,55 @@ void CheckMoveViewer::addItem(CheckMoveItem *parent,
 bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate,
 			      int limit, bool change_turn)
 {
+  int table_size = 20000000;
+  check_state result;
+  bool search_again = true;
+
+  while (search_again)
+  {
+    result = analyze(sstate, table_size, limit, change_turn);
+    search_again = false;
+
+    if (result == UNKNOWN)
+    {
+      int ret = QMessageBox::question(this, "Checkmate Search",
+				      "Unknown, Search again?",
+				      QMessageBox::Yes,
+				      QMessageBox::No | QMessageBox::Default);
+      if (ret == QMessageBox::Yes)
+      {
+	table_size *= 2;
+	search_again = true;
+      }
+    }
+    else
+    {
+      QString message;
+      if (result == CHECKMATE)
+	message = "Checkmate";
+      else if (result == NO_CHECKMATE)
+	message = "No Checkmate";
+      else if (result == NO_CHECKMATE_LOOP)
+	message = "No Checkmate (loop)";
+
+      QString nodeCount;
+      nodeCount.sprintf("\n%s %ld", "ノード数",
+			searcher->searcher(osl::BLACK).getTotalNodeCount()
+			+ searcher->searcher(osl::WHITE).getTotalNodeCount());
+      message.append(nodeCount);
+      QMessageBox::information(this, "Checkmate State", message);
+    }
+  }
+  return result == CHECKMATE;
+}
+
+CheckMoveViewer::check_state CheckMoveViewer::analyze(const osl::state::SimpleState &sstate,
+						      int table_size,
+						      int limit, bool change_turn)
+{
   clear();
-  searcher.reset(new searcher_t(20000000));
+  searcher.reset(new searcher_t(table_size));
+
   osl::Move checkmateMove;
   osl::checkmate::AttackOracleAges age;
   osl::state::HashEffectState state(sstate);
@@ -148,26 +195,21 @@ bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate,
     }
   }
 
-  QString message = "Unknown";
+  check_state result = UNKNOWN;
   if (record->proofDisproof().isCheckmateSuccess())
   {
-    message = QString("Checkmate ");
-    if (! is_defense)
-      message.append(Util::moveToString(checkmateMove));
+    result = CHECKMATE;
   }
   else if (record->proofDisproof().isCheckmateFail())
-    message = "No Checkmate";
+  {
+    result = NO_CHECKMATE;
+  }
   else if (record->findLoop(path, table.getTwinTable()))
-    message = "No Checkmate (loop)";
+  {
+    result = NO_CHECKMATE_LOOP;
+  }
   
-  QString nodeCount;
-  nodeCount.sprintf("\n%s %ld", "ノード数",
-		    searcher->searcher(osl::BLACK).getTotalNodeCount()
-		    + searcher->searcher(osl::WHITE).getTotalNodeCount());
-  message.append(nodeCount);
-  QMessageBox::information(this, "Checkmate State", message);
-
-  return win;
+  return result;
 }
 
 CheckmateViewer::CheckmateViewer(QWidget *parent, const char *name)
