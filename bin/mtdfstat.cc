@@ -27,9 +27,10 @@ using namespace osl;
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-f #moves] [-l search-limit=2000] [-L hash-limit=1500] [-t table-size=100 (*10000)] "
+  cerr << "Usage: " << prog << " [-C} [-f #moves] [-l search-limit=2000] [-L hash-limit=1500] [-t table-size=100 (*10000)] "
        << "[-o log-file=mtdfstat.log] [-d log-margin=500] [-i iterative-deeepening-initial-limit=500] [-s iterative-deeepening-step=500] csa-filenames"
        << endl
+       << "-C use captureCheckMoveGen\n";
        << endl;
   exit(1);
 }
@@ -55,7 +56,7 @@ typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,
 	     KingEscapeMoves<EvalHashEffectState>,
 	     CaptureCheckAction<EvalHashEffectState> > MtdfCaptureCheckFullLog;
 typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,
-	     SimpleHashTable,MtdfRecorder,RealizationProbability,
+	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
 	     KingEscapeMoves<EvalHashEffectState>,
 	     CaptureCheckAction<EvalHashEffectState> > MtdfCaptureCheckCount;
 
