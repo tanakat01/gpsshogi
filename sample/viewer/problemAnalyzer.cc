@@ -454,7 +454,7 @@ ProblemAnalyzer::ProblemAnalyzer(QWidget *parent, const char *name)
   mainLayout->addWidget(analysisViewer, 1);
 
   connect(button, SIGNAL(clicked()),
-	  this, SLOT(analyzeSlot()));
+	  this, SLOT(analyzeOne()));
   connect(skipButton, SIGNAL(clicked()),
 	  this, SLOT(skip()));
   connect(analysisViewer, SIGNAL(statusChanged()),
@@ -507,7 +507,7 @@ ProblemAnalyzer::getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves)
   return analysisViewer->getStateAndMovesToCurrent(moves);
 }
 
-bool ProblemAnalyzer::analyzeOne(bool show_dialog)
+bool ProblemAnalyzer::analyzeOne()
 {
   if (index >= (int)files.size())
     return false;
@@ -522,7 +522,7 @@ bool ProblemAnalyzer::analyzeOne(bool show_dialog)
   osl::stl::vector<osl::Move> moves;
   bool ret;
 
-  if (show_dialog)
+  if (index == 0)
     ret = analysisViewer->analyze(p.getState(), moves);
   else
     ret = analysisViewer->analyzeWithSavedValue(p.getState(), moves);
@@ -559,13 +559,7 @@ bool ProblemAnalyzer::analyze()
 
   index = 0;
 
-  analyzeOne(true);
   return true;
-}
-
-void ProblemAnalyzer::analyzeSlot()
-{
-  analyzeOne(false);
 }
 
 void ProblemAnalyzer::skip()

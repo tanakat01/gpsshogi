@@ -25,10 +25,9 @@ public:
 signals:
   void statusChanged();
 private slots:
-  void analyzeSlot();
+  bool analyzeOne();
   void skip();
 private:
-  bool analyzeOne(bool show_dialog);
 
   AnalysisViewer *analysisViewer;
   QListView *moveTree;
