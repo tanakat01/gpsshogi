@@ -1,40 +1,57 @@
-POSITIONS = positions.txt
-INSTANCES = instances.txt
+# PREDICTION_SCALE
+PS ?= 20
+# attack or defense
+AD ?= attack
+# evaluation function
+EVAL ?= e
+THRESHOLD ?= 500
 
-LEARN_POSITIONS = $(POSITIONS:.txt=)-l.txt
-LEARN_INSTANCES = $(INSTANCES:.txt=)-l.txt
-
-LEARN_PDP = ../pdp40k-20.txt
-
-VALIDATION_POSITIONS = $(POSITIONS:.txt=)-v.txt
-VALIDATION_INSTANCES = $(INSTANCES:.txt=)-v.txt
-
+LEARN_PDP = ../pdp40k-$(PS).txt
 KIF_FILE = ../../../data/kisen/01.kif
 
+POSITIONS = ps$(PS)-$(AD)-positions.txt
+
+LEARN_POSITIONS = $(POSITIONS:.txt=)-l.txt
+LEARN_INSTANCES = ps$(PS)-$(AD)-$(EVAL)-instances-l.txt
+
+VALIDATION_POSITIONS = $(POSITIONS:.txt=)-v.txt
+VALIDATION_INSTANCES = $(LEARN_INSTANCES:-l.txt=)-v.txt
+
+PROOF_WEIGHTS = ps$(PS)-$(AD)-$(EVAL)-proof.txt
+PROOF_VALIDATE = $(PROOF_WEIGHTS:.txt=.scat)
+DISPROOF_WEIGHTS =  $(subst proof,disproof,$(PROOF_WEIGHTS))
+DISPROOF_VALIDATE = $(subst proof,disproof,$(PROOF_VALIDATE))
+
+# programs
+LEARN = ../learn -T $(THRESHOLD) -H $(EVAL)
+
 positions: $(LEARN_POSITIONS) # $(VALIDATION_POSITIONS)
+instances: $(LEARN_INSTANCES) $(VALIDATION_INSTANCES)
+proof-weights:  $(PROOF_WEIGHTS) 
+proof-validate: $(PROOF_VALIDATE)
+disproof-weights:  $(DISPROOF_WEIGHTS)
+disproof-validate: $(DISPROOF_VALIDATE)
 
 $(POSITIONS): $(LEARN_PDP)
 	../tools/extract.pl $(LEARN_PDP) > $@
-$(LEARN_POSITIONS): $(POSITIONS) $(INSTANCES)
-	../tools/shuffle.pl $(POSITIONS:.txt=) $(INSTANCES:.txt=)
-$(INSTANCES): $(POSITIONS)
-	../analyzerecord -k $(KIF_FILE) < $< > $@
+$(LEARN_POSITIONS): $(POSITIONS) 
+	../tools/shuffle.pl $(POSITIONS:.txt=) 
+$(LEARN_INSTANCES): $(LEARN_POSITIONS)
+	../analyzerecord -H $(EVAL) -k $(KIF_FILE) < $< > $@
+$(VALIDATION_INSTANCES): $(VALIDATION_POSITIONS)
+	../analyzerecord -H $(EVAL)  -k $(KIF_FILE) < $< > $@
 
-proof-weights.txt: $(LEARN_POSITIONS)
-	../learn -M p -w $@
-proof-validate.scat: $(LEARN_POSITIONS)
-	../learn -M p -w proof-weights.txt -V -I $(VALIDATION_INSTANCES) \
+$(PROOF_WEIGHTS): $(LEARN_POSITIONS) $(LEARN_INSTANCES)
+	$(LEARN) -M p -w $@ -I $(LEARN_INSTANCES) -P $(LEARN_POSITIONS)
+$(PROOF_VALIDATE): $(VALIDATION_POSITIONS) $(VALIDATION_INSTANCES)
+	$(LEARN) -M p -w $(PROOF_WEIGHTS) -V -I $(VALIDATION_INSTANCES) \
 	   -P $(VALIDATION_POSITIONS) > $@
-proof-validate-l.scat:
-	../learn -M p -w proof-weights.txt -V -I instances-l.txt -P positions-l.txt > proof-validate-l.scat
 
-disproof-weights.txt: $(LEARN_POSITIONS)
-	../learn -M d -w $@
-disproof-validate.scat: $(LEARN_POSITIONS)
-	../learn -M d -w disproof-weights.txt -V -I $(VALIDATION_INSTANCES) \
+$(DISPROOF_WEIGHTS): $(LEARN_POSITIONS)
+	$(LEARN) -M d -w $@ -I $(LEARN_INSTANCES) -P $(LEARN_POSITIONS)
+$(DISPROOF_VALIDATE): $(LEARN_POSITIONS)
+	$(LEARN) -M d -w $(DISPROOF_WEIGHTS) -V -I $(VALIDATION_INSTANCES) \
 	   -P $(VALIDATION_POSITIONS) > $@
-disproof-validate-l.scat:
-	../learn -M d -w disproof-weights.txt -V -I instances-l.txt -P positions-l.txt > disproof-validate-l.scat
 
 clean:
 	rm $(POSITIONS) $(INSTANCES)

@@ -129,6 +129,7 @@ static target_t target;
 
 void read(const char *x_filename, const char *y_filename)
 {
+  std::cerr << "reading " << x_filename << ", " << y_filename << "\n";
   std::ifstream xs(x_filename);
   std::ifstream ys(y_filename);
   
@@ -150,44 +151,44 @@ void read(const char *x_filename, const char *y_filename)
   // assert(reserve_for_validation*10 < instances.size());
 }
 
-InstanceMultiplier::CorrelationIntercept
-validate(valarray_t& weights, size_t num_instances, bool verbose)
+double validate(valarray_t& weights, size_t num_instances, bool verbose)
 {
   TwoDimensionalStatistics stat;
-  Average intercept;
+  Average errors;
   num_instances = std::min(instances.size(), num_instances);
+  const double intercept = weights[features->maxIndex()];
   for (size_t i=0; i<num_instances; ++i)
   {
-    const double x = instances[i].dot_product(&weights[0]);
+    const double x = instances[i].dot_product(&weights[0], intercept);
     const double y = target[i];
     if (verbose)
       std::cout << x << " " << y << "\n";
-    intercept.add(y - x);
+    errors.add((y - x)*(y - x));
     stat.addInstance(x, y);
   }
   const double correlation = stat.correlation();
   std::cerr << correlation << "\n";
-  std::cerr << intercept.getAverage() << "\n";
-  return InstanceMultiplier::CorrelationIntercept(correlation, intercept.getAverage());
+  std::cerr << errors.getAverage() << "\n";
+  return correlation;
 }
 
 double validate(const char *weights_filename)
 {
-  valarray_t weights(features->maxIndex());
+  valarray_t weights(features->maxIndex()+1);
   std::ifstream is(weights_filename);
-  for (int i=0; i<features->maxIndex(); ++i)
+  for (unsigned int i=0; i<weights.size(); ++i)
   {
     is >> weights[i];
   }
   assert(is);
-  return validate(weights, instances.size(), true).correlation;
+  return validate(weights, instances.size(), true);
 }
 
 
 boost::scoped_ptr<ActivityCount> counts;
 void count(const char *count_filename, unsigned int begin)
 {
-  counts.reset(new ActivityCount(features->maxIndex()));
+  counts.reset(new ActivityCount(features->maxIndex()+1));
   for (size_t i=begin; i<instances.size(); ++i)
   {
     const SparseInstance& a = instances[i];
@@ -196,6 +197,7 @@ void count(const char *count_filename, unsigned int begin)
       counts->add(a[j].index);
     }
   }
+  counts->add(features->maxIndex(), instances.size());
   counts->show(count_filename);
   counts->setBinary(threshold);
 }
@@ -212,7 +214,11 @@ struct MyInstanceMultiplier : public InstanceMultiplier
 
   {
   }
-  CorrelationIntercept validate() const
+  ~MyInstanceMultiplier()
+  {
+    newIteration();
+  }
+  double validate() const
   {
     return ::validate(weights, reserve_for_validation, false);
   }
@@ -223,7 +229,7 @@ void learn(const char *weights_filename)
   std::cerr << instances.size() << "\n";
   count(count_filename, reserve_for_validation);
 
-  const size_t dim = features->maxIndex();
+  const size_t dim = features->maxIndex()+1;
   valarray_t result(0.0, dim);
   {
     std::ifstream is(weights_filename);

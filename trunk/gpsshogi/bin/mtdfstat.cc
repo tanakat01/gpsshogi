@@ -263,8 +263,8 @@ void processFileMain(const char *filename)
     cycles = clock_stop();
     nodes = recorder.currentNodeCount()
 #if 0
-      + mtdfSearcher.getCheckMateSearcher().black().getTotalNodeCount()
-      + mtdfSearcher.getCheckMateSearcher().white().getTotalNodeCount()
+      + mtdfSearcher.getCheckmateSearcher().black().getTotalNodeCount()
+      + mtdfSearcher.getCheckmateSearcher().white().getTotalNodeCount()
 #endif
       ;
     clock_message(cycles, "search finished", nodes);

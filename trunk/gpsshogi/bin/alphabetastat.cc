@@ -219,7 +219,7 @@ void processFile(const char *filename)
 		    << " tableSize " << tableSize << "\n"
 		    << eState << "\n";
   Move bestMove;
-  DualCheckMateSearcher<typename State::hash_state_t> checker;
+  DualCheckmateSearcher<typename State::hash_state_t> checker;
   unsigned long long cycles;
   unsigned int nodes;
 
@@ -233,8 +233,8 @@ void processFile(const char *filename)
     cycles = clock_stop();
     nodes = recorder.currentNodeCount()
 #if 0
-      + abSearcher.getCheckMateSearcher().black().getTotalNodeCount()
-      + abSearcher.getCheckMateSearcher().white().getTotalNodeCount()
+      + abSearcher.getCheckmateSearcher().black().getTotalNodeCount()
+      + abSearcher.getCheckmateSearcher().white().getTotalNodeCount()
 #endif
       ;
     clock_message(cycles, "search finished", nodes);
