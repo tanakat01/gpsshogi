@@ -154,6 +154,12 @@ bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate,
     message = "No Checkmate";
   else if (record->findLoop(path, table.getTwinTable()))
     message = "No Checkmate (loop)";
+  
+  QString nodeCount;
+  nodeCount.sprintf("\n%s %d", "ノード数",
+		    searcher->searcher(osl::BLACK).getTotalNodeCount()
+		    + searcher->searcher(osl::WHITE).getTotalNodeCount());
+  message.append(nodeCount);
   QMessageBox::information(this, "Checkmate State", message);
 
   return win;
