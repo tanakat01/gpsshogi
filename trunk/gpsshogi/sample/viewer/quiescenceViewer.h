@@ -6,6 +6,8 @@
 #include "osl/search/simpleHashTable.h"
 #include "osl/game_playing/gameState.h"
 
+#include <boost/scoped_ptr.hpp>
+
 namespace osl
 {
   namespace search
@@ -25,6 +27,8 @@ public:
 	       const osl::stl::vector<osl::Move>& moves);
   template <class Eval>
   void analyze(const osl::state::SimpleState& state, const osl::Move last_move);
+private:
+  boost::scoped_ptr<osl::search::SimpleHashTable> table;
 };
 #endif // _QUIESCENCE_VIEWER_H
 // ;;; Local Variables:

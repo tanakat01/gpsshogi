@@ -65,12 +65,12 @@ void QuiescenceViewer::analyze(const osl::state::SimpleState& s,
   typedef osl::search::QuiescenceSearch<osl::state::HashEffectState,Eval> qsearch_t;
 
   osl::state::HashEffectState state(s);
-  osl::search::SimpleHashTable table(100000, -16, false);
-  qsearch_t qs(state, table);
+  table.reset(new osl::search::SimpleHashTable(100000, -16, false));
+  qsearch_t qs(state, *table);
 
   Eval ev(state);
   qs.search(state.getTurn(), ev, last_move);
 
   const osl::hash::HashKey& key = state.getHash();
-  ((QuiescenceTree *)moveTree)->showRecord(key, &table);
+  ((QuiescenceTree *)moveTree)->showRecord(key, &*table);
 }
