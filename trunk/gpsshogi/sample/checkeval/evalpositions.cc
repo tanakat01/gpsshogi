@@ -53,6 +53,7 @@ void process_position(KisenFile&, int record_id, int move_id);
 size_t limit = 400000;
 bool null_mode = false;
 bool use_piece_cost = true;
+int saturate = 20;
 
 int main(int argc, char **argv)
 {
@@ -65,7 +66,7 @@ int main(int argc, char **argv)
   extern char *optarg;
   extern int optind;
   char c;
-  while ((c = getopt(argc, argv, "H:k:o:p:d:Pvh")) != EOF)
+  while ((c = getopt(argc, argv, "H:k:l:o:p:d:PS:vh")) != EOF)
   {
     switch(c)
     {
@@ -86,6 +87,8 @@ int main(int argc, char **argv)
       break;
     case 'd':	disproof = optarg;
       break;
+    case 'S':	saturate = atoi(optarg);
+      break;
     default:	error_flag = true;
     }
   }
@@ -101,14 +104,17 @@ int main(int argc, char **argv)
     if (features == "e")
     {
       EffectKing24::init(proof, disproof);
+      EffectKing24::max = saturate;
     }
     else if (features == "n")
     {
       NearKing24::init(proof, disproof);
+      EffectKing24::max = saturate;
     }
     else if (features == "n2")
     {
       NearKing24Squared::init(proof, disproof);
+      EffectKing24::max = saturate;
     }
     else
     {

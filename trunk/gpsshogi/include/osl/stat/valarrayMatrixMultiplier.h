@@ -27,7 +27,7 @@ namespace osl
       // MANIPULATORS
       // ACCESSORS
       void prod(const double *p, double *out) const;
-      size_t dim() const { return matrix.ncols(); }
+      unsigned int dim() const { return matrix.ncols(); }
     };    
     
   } // namespace stat

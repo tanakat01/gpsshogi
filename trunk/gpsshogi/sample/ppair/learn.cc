@@ -226,8 +226,8 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
     }
   }
   /** dotProduct between sparse vector a and dense vector b */
-  static double dotProduct(const size_t a_non_zeros, 
-			   const size_t *a_indices, 
+  static double dotProduct(const unsigned int a_non_zeros, 
+			   const unsigned int *a_indices, 
 			   const double *a_values,
 			   const double *b)
   {
@@ -238,8 +238,8 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
     }
     return result;
   }
-  size_t getVector(double& y,
-		   size_t *non_zero_indices, double *non_zero_values) const
+  size_t getVector(double& y, unsigned int *non_zero_indices, 
+		   double *non_zero_values) const
   {
     const DiscriminationInstance& instance = (*curMatch)[curPositionIndex++];
     
@@ -252,7 +252,7 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
     setUpData();
     return instance.data.size();
   }
-  bool getVectorX(size_t& non_zeros, size_t *non_zero_indices, 
+  bool getVectorX(unsigned int& non_zeros, unsigned int *non_zero_indices, 
 		  double *non_zero_values) const
   {
     double y;
@@ -265,14 +265,14 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
     assert(numMatchesLoaded % numMatches == 0);
 
     recorder.write(iteration, dim(), weights);
-    boost::scoped_array<size_t> indices(new size_t[dim()]);
+    boost::scoped_array<unsigned int> indices(new unsigned int[dim()]);
     boost::scoped_array<double> values(new double[dim()]);
 
     stat::TwoDimensionalStatistics stat;
     do 
     {
       double y;
-      const size_t non_zeros =
+      const unsigned int non_zeros =
 	getVector(y, &indices[0], &values[0]);
       const double prediction 
 	= dotProduct(non_zeros, &indices[0], &values[0], weights);
@@ -291,7 +291,7 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
    */
   void computeXtY(double *xty, double *diag_inv)
   {
-    boost::scoped_array<size_t> indices(new size_t[dim()]);
+    boost::scoped_array<unsigned int> indices(new unsigned int[dim()]);
     boost::scoped_array<double> values(new double[dim()]);
 	
     std::fill(&xty[0], &xty[dim()], 0.0);
