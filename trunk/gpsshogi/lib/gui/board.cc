@@ -250,7 +250,7 @@ Board::mouseReleaseEvent(QMouseEvent *e)
   if (!selectedPiece.isEmpty())
   {
     osl::Position pos = getPosition(e->x(), e->y());
-    if (! pos.isPieceStand())
+    if (! pos.isPieceStand() && state.getPieceAt(pos).ptype() != osl::KING)
     {
       osl::Move mv = osl::Move::PASS();
       osl::Move m(selectedPiece.position(), pos,
