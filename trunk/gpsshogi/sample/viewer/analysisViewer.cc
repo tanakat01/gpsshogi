@@ -1,12 +1,13 @@
 #include "analysisViewer.h"
 #include "moveTree.h"
-#include "searchdialog.h"
+#include "searchdialogimpl.h"
 
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
 #include "osl/eval/compositEval.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/game_playing/mtdfPlayer.h"
+#include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/sennichite.h"
 
 #include "gpsshogi/gui/util.h"
@@ -15,10 +16,17 @@
 #include <qlayout.h>
 #include <qlistview.h>
 #include <qspinbox.h>
+#include <qcombobox.h>
 
 #include <boost/scoped_ptr.hpp>
 
 using gpsshogi::gui::Util;
+
+const QString AnalysisViewer::COMPOSITE_MTDF = QString("Composite MTDF");
+const QString AnalysisViewer::PAIR_MTDF = QString("Pair MTDF");
+const QString AnalysisViewer::PLAIN_MTDF = QString("Piece Only MTDF");
+const QString AnalysisViewer::PAIR_ALPHA_BETA = QString("Pair Alpha Beta");
+const QString AnalysisViewer::PLAIN_ALPHA_BETA = QString("Piece Only Alpha Beta");
 
 class MoveListItem : public QListViewItem
 {
@@ -151,8 +159,7 @@ int SearchMoveTreeItem::compare(QListViewItem *i, int col, bool ascending) const
 }
 
 AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
-  : BoardAndListTabChild(parent, name),
-    player(new osl::game_playing::CompositMtdfPlayer)
+  : BoardAndListTabChild(parent, name)
 {
   moveTree = new MoveTree(this);
   connect(moveTree, SIGNAL(clicked(QListViewItem *, const QPoint&, int)),
@@ -218,12 +225,46 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
 
 bool AnalysisViewer::analyze(const osl::game_playing::GameState& gameState)
 {
-  boost::scoped_ptr<SearchDialog> dialog(new SearchDialog);
+  QStrList strList;
+  strList.insert(0, PLAIN_ALPHA_BETA);
+  strList.insert(0, PAIR_ALPHA_BETA);
+  strList.insert(0, PLAIN_MTDF);
+  strList.insert(0, PAIR_MTDF);
+  strList.insert(0, COMPOSITE_MTDF);
+
+  boost::scoped_ptr<SearchDialog> dialog(new SearchDialogImpl(&strList));
   int result = dialog->exec();
   if (result != QDialog::Accepted)
   {
     return false;
   }
+
+  const QString &searchAlgorithm = dialog->searchPlayerComboBox->currentText();
+  if (searchAlgorithm == COMPOSITE_MTDF)
+  {
+    player.reset(new osl::game_playing::CompositMtdfPlayer);
+  }
+  else if (searchAlgorithm == PAIR_MTDF)
+  {
+    player.reset(new osl::game_playing::PairMtdfPlayer);
+  }
+  else if (searchAlgorithm == PLAIN_MTDF)
+  {
+    player.reset(new osl::game_playing::PlainMtdfPlayer);
+  }
+  else if (searchAlgorithm == PAIR_ALPHA_BETA)
+  {
+    player.reset(new osl::game_playing::PairAlphaBetaPlayer);
+  }
+  else if (searchAlgorithm == PLAIN_ALPHA_BETA)
+  {
+    player.reset(new osl::game_playing::PlainAlphaBetaPlayer);
+  }
+  else
+  {
+    abort(); // shouldn't happen;
+  }
+
   // TODO: Provide a way to change algorithm from search dialog
   player->setDepthLimit(dialog->depthLimitBox->value(),
 			dialog->initialDepthLimitBox->value(),

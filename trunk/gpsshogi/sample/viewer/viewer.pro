@@ -8,8 +8,8 @@ LFLAGS += -Wl,-rpath,../../lib/gui
 # Input
 HEADERS += mainwindow.h viewer.h moveList.h analysisViewer.h checkmateViewer.h \
 	tabchild.h kifuViewer.h ntesukiViewer.h boardTabChild.h \
-	moveTree.h boardAndListTabChild.h
+	moveTree.h boardAndListTabChild.h searchdialogimpl.h
 INTERFACES += searchdialog.ui
 SOURCES += main.cc mainwindow.cc viewer.cc moveList.cc analysisViewer.cc \
 	checkmateViewer.cc kifuViewer.cc ntesukiViewer.cc boardTabChild.cc \
-	moveTree.cc boardAndListTabChild.cc
+	moveTree.cc boardAndListTabChild.cc searchdialogimpl.cc
