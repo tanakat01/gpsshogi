@@ -2,9 +2,11 @@
 // 棋譜の指手に，取り合い探索による駒価値の増減を注釈する
 #include "osl/ppair/captureAnnotations.h"
 #include "osl/search/quiescenceSearch.h"
+#include "osl/search/quiescenceSearch.tcc"
+#include "osl/search/simpleHashTable.h"
 #include "osl/record/kisen.h"
 #include "osl/stat/histogram.h"
-#include "osl/numEffectState.h"
+#include "osl/hashEffectState.h"
 #include "osl/pieceEval.h"
 #include <iostream>
 #include <fstream>
@@ -20,7 +22,7 @@ void usage(const char *program_name)
   exit(1);
 }
 
-typedef QuiescenceSearch<NumEffectState,PieceEval> qsearcher_t;
+typedef QuiescenceSearch<HashEffectState,PieceEval> qsearcher_t;
 
 stat::Histogram histogram(200, 40, -4000);
 size_t numWin = 0, numLose = 0;
@@ -29,8 +31,9 @@ bool useCurVal = false;
 void processRecord(const osl::vector<Move>& moves, std::ostream& out)
 {
   CaptureAnnotations annotations;
-  NumEffectState state((PawnMaskState(HIRATE)));
-  qsearcher_t qs(state);
+  HashEffectState state((SimpleState(HIRATE)));
+  SimpleHashTable table;
+  qsearcher_t qs(state, table);
   PieceEval ev(state);
   int prevVal = 0;
   for (size_t i=0; i<std::min((size_t)256, moves.size()); ++i)

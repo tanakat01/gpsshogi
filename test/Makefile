@@ -13,7 +13,7 @@ PPAIR_OBJS = pairDifferenceTest.o
 OBJS = testAll.o $(Q_PPAIR_OBJS)
 SRCS = $(patsubst %.o,%.cc,$(OBJS))
 
-testPPair: $(Q_PPAIR_OBJS) testAll.o $(OSL_LIB_DIR)/libosl.a
+testPPair: $(Q_PPAIR_OBJS) testAll.o $(GPSSHOGI_HOME)/lib/libgpsshogi.a $(OSL_LIB_DIR)/libosl.a
 	$(CXX) $(LDFLAGS) -o $@ $(Q_PPAIR_OBJS) testAll.o $(LOADLIBES) 
 
 -include $(patsubst %.cc,.deps/%.cc.d,$(SRCS))

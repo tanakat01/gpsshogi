@@ -31,7 +31,7 @@ SiblingUtil::generateSiblings(const NumEffectState& state,
   }
   else
   {
-    AllMoves<SimpleState,move_action::Store>::
+    AllMoves<NumEffectState,move_action::Store>::
       generateMoves(turn, state, store);
   }
 }
