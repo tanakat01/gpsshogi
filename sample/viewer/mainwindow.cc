@@ -56,6 +56,7 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 
   QAction *initialAction = new QAction("&Initial State", 0, this);
   connect(initialAction, SIGNAL(activated()), viewer, SLOT(toInitialState()));
+  initialAction->setIconSet(QPixmap::fromMimeSource("beginning.png"));
   initialAction->addTo(goMenu);
 
   QAction *forwardAction = new QAction("&Forward", QKeySequence("Ctrl+f"), this);
@@ -115,6 +116,7 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   menuBar()->insertItem("&View", viewMenu);
 
   QToolBar *toolbar = new QToolBar("Go", this);
+  initialAction->addTo(toolbar);
   backAction->addTo(toolbar);
   forwardAction->addTo(toolbar);
 
