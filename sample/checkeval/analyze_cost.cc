@@ -12,8 +12,7 @@
 #include "osl/checkmate/nullCost.h"
 #include "osl/checkmate/nullEstimator.h"
 
-#include "osl/record/csaString.h"
-#include "osl/record/csa.h"
+#include "osl/record/csaRecord.h"
 #include "osl/record/record.h"
 #include "osl/record/kisen.h"
 #include "osl/utility/pin.h"
@@ -30,7 +29,7 @@
 using namespace osl;
 using namespace osl::checkmate;
 using namespace osl::checkmate::analyzer;
-using record::ICsaRecordStream;
+using record::csa::ICsaRecordStream;
 
 /**
  * @file
@@ -133,7 +132,7 @@ struct SacrificeAnalyzer
 	  TreeWriter w;
 	  ProofTreeTraverser traverser(w);
 	  PathEncoding path(attacker);
-	  traverser.traverseOrNode(MOVE_INVALID, from, path, false);
+	  traverser.traverseOrNode(MOVE_INVALID, from, path);
 	  const int tree_size = traverser.getVisited().size();
 	  const int leaf_size = traverser.getLeaves();
 	  sacrifice(move, attack_effect, defense_effect, tree_size, leaf_size);
@@ -152,9 +151,9 @@ struct SacrificeAnalyzer
     assert(record && isCheckmateSuccess(record->proofDisProof));
     ProofTreeTraverser traverser(*callback);
     if (callback->state.getTurn() == callback->attacker)
-      traverser.traverseOrNode(MOVE_INVALID, record, path, false);
+      traverser.traverseOrNode(MOVE_INVALID, record, path);
     else
-      traverser.traverseAndNode(MOVE_INVALID, record, path, false);
+      traverser.traverseAndNode(MOVE_INVALID, record, path);
   }
 };
 
@@ -251,7 +250,7 @@ void searchFile(const char *filename)
 void readCsaState(std::istream& is, SimpleState& state)
 {
   record::Record rec;
-  record::ICsaRecordStream irs(is);
+  record::csa::ICsaRecordStream irs(is);
   irs.load(&rec);
   state = rec.getInitialState();
 }

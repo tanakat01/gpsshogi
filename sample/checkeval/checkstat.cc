@@ -14,17 +14,13 @@
 #include "osl/checkmate/dominanceTable.h"
 #include "osl/checkmate/checkHashRecord.h"
 #include "osl/checkmate/checkMateRecorder.h"
-#include "osl/checkmate/h_estimator/attackStand.h"
-#include "osl/checkmate/h_estimator/weightedLiberty.h"
-#include "osl/checkmate/h_estimator/functions.h"
-#include "osl/checkmate/h_estimator/slowEval.h"
-#include "osl/checkmate/h_estimator/kingPosition.h"
-#include "osl/checkmate/h_estimator/discriminant.h"
+
+#include "osl/checkmate/h_estimator/nearKing24.h"
+
 #include "osl/checkmate/libertyEstimator.h"
 #include "osl/checkmate/nullEstimator.h"
 #include "osl/checkmate/nullCost.h"
-#include "osl/record/csaString.h"
-#include "osl/record/csa.h"
+#include "osl/record/csaRecord.h"
 #include "osl/hashEffectState.h"
 #include "osl/perfmon.h"
 
@@ -38,14 +34,12 @@
 using namespace osl;
 using namespace osl::checkmate;
 using namespace osl::checkmate::h_estimator;
-using record::ICsaRecordStream;
+using record::csa::ICsaRecordStream;
 void usage(const char *prog)
 {
   using namespace std;
   cerr << "Usage: " << prog << " [-vpEOt] [-H heuristic-type] "
        << "[-w proof-weightfilename] [-W disproof-weightfilename] "
-       << "[-C optimicity=1]"
-       << "[-P limit-pair-tolerance=1024]"
        << "[-T tree-size-out] [-F FILES] "
        << "[-l nodelimit] [-L loglimit] [-o tree-output-filename] "
        << "[-d logdepth] [-A depth(>0)] [-a depth(>0)] csa-filenames "
@@ -72,20 +66,16 @@ bool forceAttack = false;
 int numCheckMate=0, numEscape=0, numUnkown=0;
 bool useOutlineFormat = false;
 size_t logThreshold = 0;
-std::string heuristicsType;
-const char *proofWeightsFilename = 0;
-const char *disproofWeightsFilename = 0;
+std::string heuristics_type;
+const char *proof_weights_filename = 0;
+const char *disproof_weights_filename = 0;
 
 std::ostream *treeOut = 0;
 std::ostream *treeSizeOut = 0;
-double sumTreeSize = 0.0;
-double sumNodes = 0.0;
-unsigned int optimicity = 1;	// TODO: 英語
-unsigned int tolerance = 1024;
-bool discriminantMode = false;
-unsigned int discriminantProofRange = 16;
-unsigned int discriminantDisproofRange = 32;
-unsigned int libertyMode = 0;
+
+double sum_tree_size = 0;
+double sum_nodes = 0;
+bool use_piece_cost = true;
 
 void searchFile(const char *filename);
 
@@ -101,7 +91,7 @@ int main(int argc, char **argv)
   boost::scoped_ptr<std::ofstream> treefs, treesizefs;
     
   char c;
-  while ((c = getopt(argc, argv, "A:a:C:d:D:H:F:EL:l:Oo:T:P:pR:r:tw:W:vh")) != EOF)
+  while ((c = getopt(argc, argv, "A:a:d:EF:H:L:l:Oo:ptT:w:W:vh")) != EOF)
   {
     switch(c)
     {
@@ -111,22 +101,6 @@ int main(int argc, char **argv)
     case 'a':	showTreeDepth = atoi(optarg);
       assert(showTreeDepth);
       break;
-    case 'C':	optimicity = atoi(optarg);
-      assert(optimicity);
-      break;
-    case 'D':	discriminantMode = true;
-      switch (optarg[0])
-      {
-      case 'A': libertyMode = discriminant::ASSIGN;
-	break;
-      case 'S': libertyMode = discriminant::SUBSTITUTE;
-	break;
-      case 'M': libertyMode = discriminant::MAX;
-	break;
-      default:
-	;
-      }
-      break;
     case 'd':	checkmate::CheckMateRecorder::DepthTracer::maxVerboseLogDepth 
 							     = atoi(optarg);
       break;
@@ -134,7 +108,7 @@ int main(int argc, char **argv)
       break;
     case 'F':	FILES = optarg;
       break;
-    case 'H':	heuristicsType = optarg;
+    case 'H':	heuristics_type = optarg;
       break;
     case 'L':	logThreshold = atoi(optarg);
       assert(logThreshold);
@@ -149,14 +123,7 @@ int main(int argc, char **argv)
       break;
     case 'p':	showProofTree = true;
       break;
-    case 'P':	tolerance = atoi(optarg);
-      assert(tolerance);
-      break;
-    case 'r':	discriminantProofRange = atoi(optarg);
-      assert(discriminantProofRange);
-      break;
-    case 'R':	discriminantDisproofRange = atoi(optarg);
-      assert(discriminantDisproofRange);
+    case 'P':	use_piece_cost = false;
       break;
     case 't':	forceAttack = true;
       break;
@@ -165,9 +132,9 @@ int main(int argc, char **argv)
       break;
     case 'v':	verbose = true;
       break;
-    case 'w':	proofWeightsFilename = optarg;
+    case 'w':	proof_weights_filename = optarg;
       break;
-    case 'W':	disproofWeightsFilename = optarg;
+    case 'W':	disproof_weights_filename = optarg;
       break;
     default:	error_flag = true;
     }
@@ -177,6 +144,9 @@ int main(int argc, char **argv)
 
   if (error_flag || ((argc < 1) && (! FILES)))
     usage(program_name);
+
+  if (! heuristics_type.empty())
+    assert(proof_weights_filename || disproof_weights_filename);
 
   std::cerr << "limit " << limit << "\n";
   try
@@ -196,7 +166,7 @@ int main(int argc, char **argv)
       {
 	if (treeSizeOut && (++count % 512) == 0)
 	{
-	  std::cerr << sumTreeSize / sumNodes << "\n";
+	  std::cerr << sum_tree_size / sum_nodes << "\n";
 	  *treeSizeOut << std::flush;
 	}
 	searchFile(filename.c_str());
@@ -207,11 +177,11 @@ int main(int argc, char **argv)
 	      << " unknown " << numUnkown << "\n";
     if (treeSizeOut)
     {
-      std::cerr << "tree ratio " << sumTreeSize << " / " 
-		<< sumNodes << " = " << sumTreeSize / sumNodes << "\n";
-      std::cerr << "tree ratio " << (unsigned long long)sumTreeSize << " / " 
-		<< (unsigned long long)sumNodes 
-		<< " = " << sumTreeSize / sumNodes << "\n";
+      std::cerr << "tree ratio " << sum_tree_size << " / " 
+		<< sum_nodes << " = " << sum_tree_size / sum_nodes << "\n";
+      std::cerr << "tree ratio " << (unsigned long long)sum_tree_size << " / " 
+		<< (unsigned long long)sum_nodes 
+		<< " = " << sum_tree_size / sum_nodes << "\n";
     }
   }
   catch (std::exception& e)
@@ -234,208 +204,34 @@ void dumpTree(const CheckTableAnalyzer& analyzer,
   }
 }
 
-template <class Eval>
+template <class Eval, class Cost>
 void search(const char *filename);
 
-// TODO: 評価関数の読み込みは1回で充分
-template <class PrimitiveEval>
-void readEvalAndSearch(const char *filename,
-		       bool inverse, bool pow2)
+template <class Eval, class Cost>
+void readEvalAndSearch(const char *filename)
 {
-  Intercept<PrimitiveEval>::proof = 0.0;
-  Intercept<PrimitiveEval>::disproof = 0.0;
-  
-  if (proofWeightsFilename)
+  if (proof_weights_filename && disproof_weights_filename)
   {
-    std::ifstream isp(proofWeightsFilename);
-    isp >> Intercept<PrimitiveEval>::proof;
-    PrimitiveEval::readProof(isp);
-    assert(isp);
-    double dummy;
-    if (isp >> dummy)
-    {
-      std::cerr << "additional data found in proof weights\n"
-		<< dummy << "\n";
-      exit(1);
-    }
+    Eval::init(proof_weights_filename, disproof_weights_filename);
+    // 評価関数の読み込みは1回で充分
+    proof_weights_filename = 0;
+    disproof_weights_filename = 0;
   }
-  if (disproofWeightsFilename)
-  {
-    std::ifstream isd(disproofWeightsFilename);
-    isd >> Intercept<PrimitiveEval>::disproof;
-    PrimitiveEval::readDisproof(isd);
-    assert(isd);
-    double dummy;
-    if (isd >> dummy)
-    {
-      std::cerr << "additional data found in disproof weights\n"
-		<< dummy << "\n";
-      exit(1);
-    }
-  }
-  if (inverse && pow2)
-  {
-    search<Inverse<Pow2<Intercept<PrimitiveEval> > > >(filename);
-  }
-  else if (inverse)
-  {
-    search<Inverse<Intercept<PrimitiveEval> > >(filename);
-  }
-  else if (pow2)
-  {
-    search<Pow2<Intercept<PrimitiveEval> > >(filename);
-  }
-  else
-  {
-    search<Intercept<PrimitiveEval> >(filename);
-  }
+  search<Eval, Cost>(filename);
 }
-
-// TODO: 評価関数の読み込みは1回で充分
-template <class PrimitiveEval>
-void readDiscriminantAndSearch(const char *filename,
-			       bool logInv2Inv)
-{
-  using namespace osl::checkmate::discriminant;
-  typedef discriminant::Intercept<PrimitiveEval> intercept_t;
-  intercept_t::intercept = 0.0;
-  
-  assert(proofWeightsFilename);	// 流用
-  {
-    std::ifstream isp(proofWeightsFilename);
-    isp >> discriminant::Intercept<PrimitiveEval>::intercept;
-    PrimitiveEval::readText(isp);
-    assert(isp);
-    double dummy;
-    if (isp >> dummy)
-    {
-      std::cerr << "additional data found in discriminant weights\n"
-		<< dummy << "\n";
-      exit(1);
-    }
-  }
-  assert(! disproofWeightsFilename);
-  if (logInv2Inv)
-  {
-    typedef MapDiscriminant<LogInv2Inv<intercept_t> > discriminant_t;
-    discriminant_t::proofRange    = discriminantProofRange;
-    discriminant_t::disproofRange = discriminantDisproofRange;
-    discriminant_t::libertyMode   = libertyMode;
-    search<Unsigned2Double<discriminant_t> >(filename);
-  }
-  else
-  {
-    typedef MapDiscriminant<intercept_t> discriminant_t;
-    discriminant_t::proofRange    = discriminantProofRange;
-    discriminant_t::disproofRange = discriminantDisproofRange;
-    discriminant_t::libertyMode   = libertyMode;
-    search<Unsigned2Double<discriminant_t> >(filename);
-  }
-}
-
 
 void searchFile(const char *filename)
 {
   if (verbose)
     std::cerr << "\nsolving " << filename << "\n";
-  if (! heuristicsType.empty())
+  if (! heuristics_type.empty())
   {
-    assert(proofWeightsFilename || disproofWeightsFilename);
-    if (heuristicsType[0] == 'a')
+    if (heuristics_type[0] == 'n')
     {
-      bool inverse = false;
-      bool pow2 = false;
-      if ((heuristicsType == "aml") || (heuristicsType == "am"))
-	inverse = true;
-      if ((heuristicsType == "aml") || (heuristicsType == "al"))
-	pow2 = true;
-      if (discriminantMode)
-	readDiscriminantAndSearch<discriminant::AttackStand>(filename, pow2);
+      if (use_piece_cost)
+	readEvalAndSearch<NearKing24Estimator2, PieceCost>(filename);
       else
-	readEvalAndSearch<AttackStand>(filename, inverse, pow2);
-    }
-    else if (heuristicsType[0] == 'A')
-    {
-      bool inverse = false;
-      bool pow2 = false;
-      if ((heuristicsType == "Aml") || (heuristicsType == "Am"))
-	inverse = true;
-      if ((heuristicsType == "Aml") || (heuristicsType == "Al"))
-	pow2 = true;
-      if (discriminantMode)
-	readDiscriminantAndSearch<discriminant::AttackStandFirstPieceImportance>
-	  (filename, pow2);
-      else
-	readEvalAndSearch<AttackStandFirstPieceImportance>
-	  (filename, inverse, pow2);
-    }
-    else if (heuristicsType[0] == 'e')
-    {
-      bool inverse = false;
-      bool pow2 = false;
-      if ((heuristicsType == "eml") || (heuristicsType == "em"))
-	inverse = true;
-      if ((heuristicsType == "eml") || (heuristicsType == "el"))
-	pow2 = true;
-      if (discriminantMode)
-      {
-	typedef discriminant::Sum<discriminant::AttackStandFirstPieceImportance,
-	  discriminant::WeightedLiberty3x3> eval_t;
-	readDiscriminantAndSearch<eval_t>(filename, pow2);
-      }
-      else
-      {
-	typedef Sum<AttackStandFirstPieceImportance,WeightedLiberty3x3>
-	  eval_t;
-	readEvalAndSearch<eval_t>(filename, inverse, pow2);
-      }
-    }
-    else if (heuristicsType[0] == 'k')
-    {
-      bool inverse = false;
-      bool pow2 = false;
-      if ((heuristicsType == "kml") || (heuristicsType == "km"))
-	inverse = true;
-      if ((heuristicsType == "kml") || (heuristicsType == "kl"))
-	pow2 = true;
-      if (discriminantMode)
-      {
-	typedef discriminant::Sum<discriminant::AttackStandFirstPieceImportance,
-	  discriminant::Sum<discriminant::WeightedLiberty3x3,
-	  discriminant::KingPosition> > eval_t;
-	readDiscriminantAndSearch<eval_t>(filename, pow2);
-      }
-      else
-      {
-	typedef Sum<AttackStandFirstPieceImportance,
-	  Sum<WeightedLiberty3x3, KingPosition> >
-	  eval_t;
-	readEvalAndSearch<eval_t>(filename, inverse, pow2);
-      }
-    }
-    else if (heuristicsType[0] == 'C')
-    {
-      bool inverse = false;
-      bool pow2 = false;
-      if ((heuristicsType == "Cml") || (heuristicsType == "Cm"))
-	inverse = true;
-      if ((heuristicsType == "Cml") || (heuristicsType == "Cl"))
-	pow2 = true;
-      if (discriminantMode)
-      {
-	typedef discriminant::Sum<discriminant::AttackStandFirstPieceImportance,
-	  discriminant::Sum<discriminant::WeightedLiberty3x3,
-	  discriminant::Sum<discriminant::KingPosition, 
-	  discriminant::PtypeO3x3> > > eval_t;
-	readDiscriminantAndSearch<eval_t>(filename, pow2);
-      }
-      else
-      {
-	typedef Sum<AttackStandFirstPieceImportance,
-	  Sum<WeightedLiberty3x3, Sum<KingPosition, PtypeO3x3> > >
-	  eval_t;
-	readEvalAndSearch<eval_t>(filename, inverse, pow2);
-      }
+	readEvalAndSearch<NearKing24Estimator2, NullCost>(filename);
     }
     else
     {
@@ -444,8 +240,11 @@ void searchFile(const char *filename)
   }
   else
   {
-    // search<Unsigned2Double<PureLibertyEstimator> >(filename);
-    search<Unsigned2Double<NullEstimator> >(filename);
+    // search<PureLibertyEstimator>(filename);
+    if (use_piece_cost)
+      search<NullEstimator, PieceCost>(filename);
+    else
+      search<NullEstimator, NullCost>(filename);
   }
 }
 
@@ -455,7 +254,7 @@ void searchFile(const char *filename)
 void readCsaState(std::istream& is, SimpleState& state)
 {
   record::Record rec;
-  record::ICsaRecordStream irs(is);
+  record::csa::ICsaRecordStream irs(is);
   irs.load(&rec);
   state = rec.getInitialState();
 }
@@ -493,8 +292,8 @@ void testWinOrLose(const char *curFilename,
 	std::cerr << "proof tree " << treeSize << "\n";
 	if (treeSizeOut)
 	{
-	  sumTreeSize += treeSize;
-	  sumNodes += table.size();
+	  sum_tree_size += treeSize;
+	  sum_nodes += table.size();
 	  *treeSizeOut << treeSize << " " << table.size() << "\n";
 	}
 	if (showProofTree)
@@ -515,8 +314,8 @@ void testWinOrLose(const char *curFilename,
 	  std::cerr << "disproof tree " << treeSize << "\n";
 	  if (treeSizeOut)
 	  {
-	    sumTreeSize += treeSize;
-	    sumNodes += table.size();
+	    sum_tree_size += treeSize;
+	    sum_nodes += table.size();
 	    *treeSizeOut << treeSize << " " << table.size() << "\n";
 	  }
 
@@ -562,8 +361,8 @@ void testWinOrLose(const char *curFilename,
 	std::cerr << "proof tree " << treeSize << "\n";
 	if (treeSizeOut)
 	{
-	  sumTreeSize += treeSize;
-	  sumNodes += table.size();	  
+	  sum_tree_size += treeSize;
+	  sum_nodes += table.size();	  
 	  *treeSizeOut << treeSize << " " << table.size() << "\n";
 	}
 	if (showProofTree)
@@ -582,8 +381,8 @@ void testWinOrLose(const char *curFilename,
 	  std::cerr << "disproof tree " << treeSize << "\n";
 	  if (treeSizeOut)
 	  {
-	    sumTreeSize += treeSize;
-	    sumNodes += table.size();	    
+	    sum_tree_size += treeSize;
+	    sum_nodes += table.size();	    
 	    *treeSizeOut << treeSize << " " << table.size() << "\n";
 	  }
 	  if (showProofTree)
@@ -601,16 +400,12 @@ void testWinOrLose(const char *curFilename,
   }
 }
 
-template <class Eval>
+template <class Eval, class Cost>
 void search(const char *filename)
 {
-  Truncate<Eval>::divide = optimicity;
-  LimitPair<Truncate<Eval> >::tolerance = tolerance;
-  SlowEval::eval.reset(new Wrapper<LimitPair<Truncate<Eval> > >());
-
   std::ifstream is(filename);
   typedef DualCheckMateSearcher<HashEffectState, DominanceTable, 
-    SlowEval, NullCost> searcher_t;
+    Eval, Cost> searcher_t;
   searcher_t searcher(20000000, verbose);
 
   SimpleState state;

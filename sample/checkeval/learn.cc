@@ -3,7 +3,7 @@
  * @file
  * 判別関数による展開する価値の学習.
  */
-#include "nearKing24.h"
+#include "osl/checkmate/h_estimator/nearKing24.h"
 #include "osl/stat/sparseRegressionMultiplier.h"
 #include "osl/stat/diagonalPreconditioner.h"
 #include "osl/stat/iterativeLinearSolver.h"
@@ -20,7 +20,7 @@
 
 using namespace osl;
 using namespace osl::stat;
-using namespace osl::checkeval;
+using namespace osl::checkmate::h_estimator;
 
 #define USE_SECOND_ORDER
 
