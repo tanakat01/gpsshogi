@@ -6,6 +6,7 @@
 #include "osl/openingBook.h"
 #include "osl/evalHashEffectState.h"
 #include "osl/mtdf.h"
+#include "osl/mtdf.tcc"
 #include "osl/moveLogProb.h"
 #include "osl/simpleHashTable.h"
 #include "osl/simpleHashRecord.h"
