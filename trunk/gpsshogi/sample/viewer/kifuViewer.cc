@@ -284,7 +284,7 @@ osl::state::SimpleState KifuViewer::getStateAndMovesToCurrent(osl::stl::vector<o
   {
     m.push_back(list->getMove(i));
   }
-  for (int i = 0; i < manualIndex; i++)
+  for (int i = 0; i <= manualIndex; i++)
   {
     m.push_back(manualMoves[i]);
   }
