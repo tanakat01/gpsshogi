@@ -25,9 +25,18 @@ MoveHist::MoveHist(QWidget *parent, const char *name, WFlags f)
   connect(this, SIGNAL(selected(int)), SLOT(update(int)));
 }
 
+osl::Move MoveHist::getMove(int index)
+{
+  MoveHistItem *histItem = (MoveHistItem *) item(index);
+  if (histItem == 0)
+    return osl::Move();
+  else
+    return histItem->getMove();
+}
+
 void MoveHist::add(osl::Move m)
 {
-    insertItem(new MoveHistItem(m));
+  insertItem(new MoveHistItem(m));
 }
 
 void MoveHist::update(int index)

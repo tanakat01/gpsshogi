@@ -9,6 +9,7 @@ class MoveHist : public QListBox
 Q_OBJECT
 public:
   MoveHist(QWidget *parent = 0, const char *name = 0, WFlags f = 0);
+  osl::Move getMove(int index);
 signals:
   void selected(osl::SimpleState state);
 public slots:
