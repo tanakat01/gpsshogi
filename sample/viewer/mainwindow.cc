@@ -90,6 +90,11 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(analyzeAction, SIGNAL(activated()), viewer, SLOT(analyze()));
   analyzeAction->addTo(analysisMenu);
 
+  QAction *analyzeInNewTabAction = new QAction("Analyze In New &Tab", 0, this);
+  connect(analyzeInNewTabAction, SIGNAL(activated()), viewer,
+	  SLOT(analyzeInNewTab()));
+  analyzeInNewTabAction->addTo(analysisMenu);
+
   QAction *checkmateAction = new QAction("&Checkmate Search", 0, this);
   connect(checkmateAction, SIGNAL(activated()), viewer, SLOT(checkmateSearch()));
   checkmateAction->addTo(analysisMenu);
