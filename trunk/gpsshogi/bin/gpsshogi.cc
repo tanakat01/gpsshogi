@@ -96,7 +96,7 @@ void play(int argc,char **argv)
   bool sente = false;
   const char *initial_csa_file = 0;
   // search options
-  int limit = 1200, initial_limit = 600, deepening_step = 200;
+  int limit = 1200, initial_limit = 400, deepening_step = 200;
   int node_limit = 1600000;
   int table_size = 10000000;	// for 6GB
   int table_record_limit = -5;
