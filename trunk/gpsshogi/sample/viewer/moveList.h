@@ -12,10 +12,8 @@ public:
 	   const char *name = 0, WFlags flags = 0);
   void setState(const osl::state::SimpleState& initialState,
 		const osl::vector<osl::Move>& m);
-signals:
- void selected(osl::state::SimpleState state);
-public slots:
-  void update(int index);
+  osl::Move getMove(unsigned int n) const;
+  size_t numMoves() const;
 private:
   osl::SimpleState state;
   osl::vector<osl::Move> moves;

@@ -15,6 +15,7 @@ class MoveList;
 
 class KifuViewer : public TabChild
 {
+Q_OBJECT
 public:
   KifuViewer(QWidget *parent = 0, const char *name = 0);
   void forward();
@@ -28,7 +29,14 @@ public:
     return index + 1;
   }
   osl::Player turn() const;
+private slots:
+  void updateIndex(int i) {
+    index = i;
+    updateStateToIndex(i);
+  }
 private:
+  void updateStateToIndex(int n);
+
   gpsshogi::gui::Board *board;
   MoveList *list;
   osl::state::SimpleState initialState;

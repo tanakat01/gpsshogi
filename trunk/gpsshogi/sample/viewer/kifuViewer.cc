@@ -1,7 +1,10 @@
 #include "kifuViewer.h"
 #include "moveList.h"
+
 #include "gpsshogi/gui/board.h"
+
 #include "osl/record/csaRecord.h"
+#include "osl/apply_move/applyMove.h"
 
 #include <qlayout.h>
 
@@ -17,27 +20,44 @@ KifuViewer::KifuViewer(QWidget *parent, const char *name)
   mainLayout->addWidget(list);
   mainLayout->addWidget(board);
 
-  connect(list, SIGNAL(selected(osl::state::SimpleState)),
-	  board, SLOT(setState(osl::state::SimpleState)));
+  connect(list, SIGNAL(selected(int)),
+	  this, SLOT(updateIndex(int)));
 }
 
 void KifuViewer::forward()
 {
-  if (list->count() > 0
-      && index < (int)list->count() - 1) // silence compiler
-    list->update(++index);
+  osl::Move move = list->getMove(++index);
+
+  if (!move.isPass())
+  {
+    osl::state::SimpleState state(board->getState());
+    osl::ApplyMoveOfTurn::doMove(state, move);
+    board->setState(state);
+  }
 }
 
 void KifuViewer::backward()
 {
-  if (index >= 0)
-    list->update(--index);
+  updateStateToIndex(--index);
 }
 
 void KifuViewer::toInitialState()
 {
   index = -1;
-  list->update(index);
+  board->setState(initialState);
+}
+
+void KifuViewer::updateStateToIndex(int n)
+{
+  if (n < (int)list->numMoves())
+  {
+    osl::state::SimpleState state(initialState);
+    for (int i = 0; i <= n; i++)
+    {
+      osl::ApplyMoveOfTurn::doMove(state, list->getMove(i));
+    }
+    board->setState(state);
+  }
 }
 
 void KifuViewer::open(const std::string& filename)
