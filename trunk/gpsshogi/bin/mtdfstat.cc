@@ -1,6 +1,6 @@
 #include "osl/game_playing/gameState.h"
 #include "osl/game_playing/mtdfPlayer.h"
-#include "osl/game_playing/mtdfPlayer.tcc"
+#include "osl/game_playing/searchPlayer.tcc"
 
 #include "osl/search/mtdf.h"
 #include "osl/search/mtdf.tcc"
