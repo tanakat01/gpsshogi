@@ -19,6 +19,7 @@ public slots:
   void addMove();
   void deleteMove();
   void clearWeight();
+  void normalizeWeight();
 private slots:
   void move(osl::Move m);
   void back();
