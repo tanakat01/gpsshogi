@@ -220,7 +220,7 @@ void search(const char *filename)
     bestMove = mtdfSearcher.computeBestMoveIteratively
       (searchLimit, lastMove,idStep,idInitialLimit, maximumNumberOfSearchNodes);
     clock_stop("search finished",recorder.currentNodeCount()
-#if 1
+#if 0
       + mtdfSearcher.getCheckMateSearcher().black().getTotalNodeCount()
       + mtdfSearcher.getCheckMateSearcher().white().getTotalNodeCount()
 #endif
