@@ -37,8 +37,7 @@ Viewer::Viewer(QWidget *parent, const char *name)
   osl::eval::ProgressEval::setUp(OSL_DATADIR "sibling-attack.pair");
   kifuViewer = new KifuViewer(this);
   addTab(kifuViewer, "Kifu");
-  analysisViewer = new AnalysisViewer(this);
-  addTab(analysisViewer, "Analyze position");
+  analysisViewer = 0;
   checkmateViewer = new CheckmateViewer(this);
   addTab(checkmateViewer, "Check Search");
   ntesukiViewer = new NtesukiViewer(this);
@@ -53,8 +52,6 @@ Viewer::Viewer(QWidget *parent, const char *name)
   connect(this, SIGNAL(currentChanged(QWidget *)),
 	  this, SIGNAL(statusChanged()));
   connect(kifuViewer, SIGNAL(statusChanged()),
-	  this, SIGNAL(statusChanged()));
-  connect(analysisViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
   connect(checkmateViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
@@ -229,12 +226,32 @@ osl::Player Viewer::turn() const
 
 void Viewer::analyze()
 {
+  bool tabCreated = false;
   TabChild *child = (TabChild *)currentPage();
   osl::stl::vector<osl::Move> moves;
   osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
+  if (!analysisViewer)
+  {
+    tabCreated = true;
+    analysisViewer = new AnalysisViewer(this);
+    connect(analysisViewer, SIGNAL(statusChanged()),
+	    this, SIGNAL(statusChanged()));
+  }
   bool success = analysisViewer->analyze(state, moves);
   if (success)
+  {
+    if (tabCreated)
+      addTab(analysisViewer, "Analyze position");
     showPage(analysisViewer);
+  }
+  else
+  {
+    if (tabCreated)
+    {
+      delete analysisViewer;
+      analysisViewer = 0;
+    }
+  }
 }
 
 void Viewer::checkmateSearch()
@@ -394,4 +411,14 @@ QString Viewer::getFilename()
 
 void Viewer::closeTab()
 {
+  QWidget *widget = currentPage();
+  if (widget->inherits("AnalysisViewer"))
+  {
+    removePage(widget);
+    if (widget == analysisViewer)
+    {
+      analysisViewer = 0;
+    }
+    delete widget;
+  }
 }
