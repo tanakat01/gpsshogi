@@ -60,7 +60,16 @@ void OpeningEditor::setState(osl::SimpleState s)
 // update() is taken by QWidget...
 void OpeningEditor::updateState()
 {
-  State state = editor->getState(sstate);
+  State state;
+  try
+  {
+    state = editor->getState(sstate);
+  } catch (KeyNotFoundException e)
+  {
+    osl::vector<osl::record::opening::WMove> moves;
+    list->update(moves);
+    return;
+  }
   osl::vector<osl::record::opening::WMove> moves = state.getMoves();
   list->update(moves);
 }
