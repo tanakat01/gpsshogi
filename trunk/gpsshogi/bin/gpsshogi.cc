@@ -4,7 +4,7 @@
 #include "osl/game_playing/bookPlayer.h"
 #include "osl/game_playing/mtdfPlayer.h"
 #include "osl/game_playing/csaLogger.h"
-#include "osl/game_playing/winCountTracer.h"
+#include "osl/game_playing/weightTracer.h"
 #include "osl/game_playing/recordTracer.h"
 #include "osl/record/opening/openingBook.h"
 #include "osl/eval/piecePairEval.h"
@@ -38,10 +38,10 @@ void usage(const char *program_name)
 
 const char *pair_table_filename = OSL_DATADIR "sibling-attack.pair";
 
-WinCountBook& makeWinCountBook()
+WeightedBook& makeWeightedBook()
 {
   static const char *book_filename = OSL_DATADIR "joseki.dat";
-  static WinCountBook book(book_filename);
+  static WeightedBook book(book_filename);
   return book;
 }
 
@@ -136,9 +136,9 @@ void play(int argc,char **argv)
   else
   {
     // normal book
-    black_book.reset(new WinCountTracer(makeWinCountBook(), 100, 
+    black_book.reset(new WeightTracer(makeWeightedBook(),
 					verbose && sente));
-    white_book.reset(new WinCountTracer(makeWinCountBook(), 100, 
+    white_book.reset(new WeightTracer(makeWeightedBook(),
 					verbose && (! sente)));
   }
   std::auto_ptr<PairMtdfPlayer> black_mtdf(new PairMtdfPlayer());
