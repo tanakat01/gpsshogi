@@ -94,14 +94,14 @@ public:
 		     const osl::search::SimpleHashRecord *record)
     : MoveTreeItem(parent, m,
 		   Util::moveToString(m), QString("%1").arg(v),
-		   (record && record->lowerLimit >= 0) ?
-		   QString("%1").arg(record->lowerBound) :
+		   (record && record->lowerLimit() >= 0) ?
+		   QString("%1").arg(record->lowerBound()) :
 		   "*",
-		   (record && record->upperLimit >= 0) ?
-		   QString("%1").arg(record->upperBound) :
+		   (record && record->upperLimit() >= 0) ?
+		   QString("%1").arg(record->upperBound()) :
 		   "*",
-		   record ? QString("%1").arg(record->lowerLimit) : "*",
-		   record ? QString("%1").arg(record->upperLimit) : "*"),
+		   record ? QString("%1").arg(record->lowerLimit()) : "*",
+		   record ? QString("%1").arg(record->upperLimit()) : "*"),
       value(v), bestMove(bestMove), winState(winState), record(record) {
   }
   SearchMoveTreeItem(MoveTreeItem *parent, osl::Move m, int v, bool bestMove,
@@ -109,14 +109,14 @@ public:
 		     const osl::search::SimpleHashRecord *record)
     : MoveTreeItem(parent, m,
 		   Util::moveToString(m), QString("%1").arg(v),
-		   (record && record->lowerLimit >= 0) ?
-		   QString("%1").arg(record->lowerBound) :
+		   (record && record->lowerLimit() >= 0) ?
+		   QString("%1").arg(record->lowerBound()) :
 		   "*",
-		   (record && record->upperLimit >= 0) ?
-		   QString("%1").arg(record->upperBound) :
+		   (record && record->upperLimit() >= 0) ?
+		   QString("%1").arg(record->upperBound()) :
 		   "*",
-		   record ? QString("%1").arg(record->lowerLimit) : "*",
-		   record ? QString("%1").arg(record->upperLimit) : "*"),
+		   record ? QString("%1").arg(record->lowerLimit()) : "*",
+		   record ? QString("%1").arg(record->upperLimit()) : "*"),
       value(v), bestMove(bestMove), winState(winState), record(record) {
   }
   void setOpen(bool);
@@ -145,7 +145,7 @@ void SearchMoveTreeItem::setOpen(bool open)
 {
   if (open && ! childCount() && record)
   {
-    if (record->moves.size() == 0)
+    if (record->moves().size() == 0)
     {
       setExpandable(false);
     }
@@ -153,32 +153,32 @@ void SearchMoveTreeItem::setOpen(bool open)
     listView()->setUpdatesEnabled(false);
 
     for (osl::search::SearchMoveSet::const_iterator it
-	   = record->moves.begin();
-	 it != record->moves.end(); it++)
+	   = record->moves().begin();
+	 it != record->moves().end(); it++)
     {
       if (record->threatmate.maybeThreatmate() && it->record &&
-	  it->record->lowerLimit == osl::search::SearchTable::CheckmateSpecialDepth &&
-	  !it->record->bestMove.getMove().isPass())
+	  it->record->lowerLimit() == osl::search::SearchTable::CheckmateSpecialDepth &&
+	  !it->record->bestMove().getMove().isPass())
 	continue;
 
       int winState = NO_CHECKMATE;
-      if (record->lowerLimit == osl::search::SearchTable::CheckmateSpecialDepth &&
-	  !record->bestMove.getMove().isPass() &&
-	  it->getMove() == record->bestMove.getMove())
+      if (record->lowerLimit() == osl::search::SearchTable::CheckmateSpecialDepth &&
+	  !record->bestMove().getMove().isPass() &&
+	  it->getMove() == record->bestMove().getMove())
 	winState = CHECKMATE_WIN;
       else if (it->record &&
-	       it->record->lowerLimit == osl::search::SearchTable::CheckmateSpecialDepth &&
-	       !it->record->bestMove.getMove().isPass())
+	       it->record->lowerLimit() == osl::search::SearchTable::CheckmateSpecialDepth &&
+	       !it->record->bestMove().getMove().isPass())
 	winState = CHECKMATE_LOSE;
 
       QListViewItem *item =
 	new SearchMoveTreeItem(this,
 			       it->getMove(),
 			       it->getLogProb(),
-			       it->getMove() == record->bestMove.getMove(),
+			       it->getMove() == record->bestMove().getMove(),
 			       winState,
 			       it->record);
-      if (it->record && it->record->moves.size() > 0)
+      if (it->record && it->record->moves().size() > 0)
 	item->setExpandable(true);
     }
 
@@ -255,27 +255,27 @@ void SearchMoveTree::addRecord(const osl::state::SimpleState& state,
 void SearchMoveTree::addItem(const osl::search::SimpleHashRecord *record)
 {
   for (osl::search::SearchMoveSet::const_iterator it
-	 = record->moves.begin();
-       it != record->moves.end(); it++)
+	 = record->moves().begin();
+       it != record->moves().end(); it++)
   {
     int winState = SearchMoveTreeItem::NO_CHECKMATE;
-    if (record->lowerLimit == osl::search::SearchTable::CheckmateSpecialDepth &&
-	!record->bestMove.getMove().isPass() &&
-	it->getMove() == record->bestMove.getMove())
+    if (record->lowerLimit() == osl::search::SearchTable::CheckmateSpecialDepth &&
+	!record->bestMove().getMove().isPass() &&
+	it->getMove() == record->bestMove().getMove())
       winState = SearchMoveTreeItem::CHECKMATE_WIN;
     else if (it->record &&
-	     it->record->lowerLimit == osl::search::SearchTable::CheckmateSpecialDepth &&
-	     it->record->bestMove.getMove().isPass())
+	     it->record->lowerLimit() == osl::search::SearchTable::CheckmateSpecialDepth &&
+	     it->record->bestMove().getMove().isPass())
       winState = SearchMoveTreeItem::CHECKMATE_LOSE;
 
     QListViewItem *item =
       new SearchMoveTreeItem(this,
 			     it->getMove(),
 			     it->getLogProb(),
-			     it->getMove() == record->bestMove.getMove(),
+			     it->getMove() == record->bestMove().getMove(),
 			     winState,
 			     it->record);
-    if (it->record && it->record->moves.size() > 0)
+    if (it->record && it->record->moves().size() > 0)
       item->setExpandable(true);
   }
 }
@@ -458,8 +458,8 @@ bool AnalysisViewer::analyze(const osl::game_playing::GameState& gameState)
 void AnalysisViewer::bestMoves(const osl::search::SimpleHashRecord *record)
 {
   for (osl::search::SearchMoveSet::const_iterator it
-	 = record->moves.begin();
-       it != record->moves.end(); it++)
+	 = record->moves().begin();
+       it != record->moves().end(); it++)
   {
     osl::state::SimpleState s(initialState);
     osl::ApplyMoveOfTurn::doMove(s, it->getMove());
@@ -473,10 +473,10 @@ int AnalysisViewer::getLeafValue(const osl::search::SimpleHashRecord *r,
   osl::state::SimpleState state(s);
   const osl::search::SimpleHashRecord *prevRecord = 0;
   for (const osl::search::SimpleHashRecord *record = r;
-       record && !record->bestMove.getMove().isPass();
-       record = record->bestMove.record)
+       record && !record->bestMove().getMove().isPass();
+       record = record->bestMove().record)
   {
-    osl::ApplyMoveOfTurn::doMove(state, record->bestMove.getMove());
+    osl::ApplyMoveOfTurn::doMove(state, record->bestMove().getMove());
     prevRecord = record;
   }
   if (prevRecord)
