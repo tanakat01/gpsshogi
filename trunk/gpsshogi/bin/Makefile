@@ -44,7 +44,7 @@ endif
 CXXFLAGS = -DOSL_DATADIR=\"`pwd`/../data/\"  \
 	 $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(INCLUDES)
 
-SRCS = sente.cc mtdfstat.cc alphabetastat.cc gpsshogi.cc
+SRCS = sente.cc mtdfstat.cc alphabetastat.cc gpsshogi.cc config.cc
 OBJS = $(patsubst %.cc,%.o,$(SRCS))
 
 CC = $(CXX)
