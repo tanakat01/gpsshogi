@@ -4,6 +4,7 @@
 #include "checkmateViewer.h"
 #include "ntesukiViewer.h"
 #include "kifuViewer.h"
+#include "piecePairDialog.h"
 
 #include "osl/apply_move/applyMove.h"
 #include "osl/search/simpleHashTable.h"
@@ -161,6 +162,14 @@ void Viewer::ntesukiSearch()
   bool success = ntesukiViewer->analyze(child->getState());
   if (success)
     showPage(ntesukiViewer);
+}
+
+void Viewer::piecePairDialog()
+{
+  TabChild *child = (TabChild *)currentPage();
+  PiecePairDialog *dialog = new PiecePairDialog(child->getState(), this);
+  dialog->show();
+  dialog->raise();
 }
 
 void Viewer::toggleOrientation()

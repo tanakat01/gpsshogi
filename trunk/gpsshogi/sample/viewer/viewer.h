@@ -39,6 +39,7 @@ public slots:
   void analyze();
   void checkmateSearch();
   void ntesukiSearch();
+  void piecePairDialog();
   void toggleOrientation();
   void saveMovesToCurrent();
   void exportCurrent();
