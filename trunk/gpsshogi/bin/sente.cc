@@ -158,13 +158,19 @@ int main(int argc,char **argv){
       std::cerr << "Makechai Masita" << std::endl;
       exit(0);
     }
-    csaShow(std::cout,bestMove); std::cout << std::endl;
+    std::cerr << "Chose:\t";
+    csaShow(std::cerr,bestMove);
+    std::cerr << std::endl;
+
+    csaShow(std::cout,bestMove);
+    std::cout << std::endl;
     state.doMove(bestMove);
     std::cerr << state << std::endl;
     std::cerr << "evaluated value =" << state.getVal() << std::endl;
     // opponent
     std::string line;
     std::cin >> line;
+    std::cerr << "Got:\t" << line << std::endl;
     Move opMove=csaStrToMove(line,state);
     lastMove = opMove;
     state.doMove(opMove);
