@@ -25,6 +25,7 @@ using gpsshogi::gui::Util;
 const QString AnalysisViewer::COMPOSITE_MTDF = QString("Composite MTDF");
 const QString AnalysisViewer::PAIR_MTDF = QString("Pair MTDF");
 const QString AnalysisViewer::PLAIN_MTDF = QString("Piece Only MTDF");
+const QString AnalysisViewer::COMPOSITE_ALPHA_BETA = QString("Composite Alpha Beta");
 const QString AnalysisViewer::PAIR_ALPHA_BETA = QString("Pair Alpha Beta");
 const QString AnalysisViewer::PLAIN_ALPHA_BETA = QString("Piece Only Alpha Beta");
 
@@ -129,7 +130,7 @@ void SearchMoveTreeItem::setOpen(bool open)
 	   = record->moves.begin();
 	 it != record->moves.end(); it++)
     {
-      if (record->threatmate && it->record &&
+      if (record->threatmate.maybeThreatmate() && it->record &&
 	  it->record->lowerLimit == osl::search::SearchTable::CheckmateSpecialDepth &&
 	  !it->record->bestMove.getMove().isPass())
 	continue;
@@ -175,7 +176,7 @@ void SearchMoveTreeItem::paintCell(QPainter *p, const QColorGroup &cg,
     {
       bestColor = QColor("gray");
     }
-    else if (record && record->threatmate)
+    else if (record && record->threatmate.maybeThreatmate())
     {
       bestColor = QColor("purple");
     }
@@ -303,6 +304,7 @@ bool AnalysisViewer::analyze(const osl::game_playing::GameState& gameState)
   QStrList strList;
   strList.insert(0, PLAIN_ALPHA_BETA);
   strList.insert(0, PAIR_ALPHA_BETA);
+  strList.insert(0, COMPOSITE_ALPHA_BETA);
   strList.insert(0, PLAIN_MTDF);
   strList.insert(0, PAIR_MTDF);
   strList.insert(0, COMPOSITE_MTDF);
@@ -336,6 +338,10 @@ bool AnalysisViewer::analyze(const osl::game_playing::GameState& gameState)
   else if (searchAlgorithm == PLAIN_MTDF)
   {
     player.reset(new osl::game_playing::PlainMtdfPlayer);
+  }
+  else if (searchAlgorithm == COMPOSITE_ALPHA_BETA)
+  {
+    player.reset(new osl::game_playing::CompositAlphaBetaPlayer);
   }
   else if (searchAlgorithm == PAIR_ALPHA_BETA)
   {
