@@ -5,6 +5,7 @@
 #include "osl/game_playing/weightTracer.h"
 #include "osl/search/mtdf.h"
 #include "osl/search/mtdf.tcc"
+#include "osl/search/searchMove.h"
 #include "osl/search/timeControl.h"
 #include "osl/search/nullWindowSearch.tcc"
 #include "osl/search/simpleHashTable.h"
@@ -41,6 +42,7 @@
 #define SHOW_ANALYSES_OF_SEARCH
 
 using namespace osl;
+using namespace osl::search;
 using namespace osl::record;
 using namespace osl::record::opening;
 using namespace osl::game_playing;
@@ -337,7 +339,7 @@ play(int argc,char **argv)
 	      /** 王手つきの千日手 */
 	      SimpleHashRecord *record = table.allocate(myLastMoveStateHash,limit);
 	      record->setUpperBound(turn, search::SearchTable::CheckmateSpecialDepth,
-				    MoveLogProb(Move::PASS(), 100),
+				    SearchMove(MoveLogProb(Move::PASS(), 100)),
 				    mtdf_t::winValue(alt(turn)));
 	    }
 	}
@@ -366,7 +368,7 @@ play(int argc,char **argv)
       // 自分の候補手をを表示
       // 読みぬけが無いか確認
       TableAnalyzer analyzer(table,std::cerr);
-      analyzer.examineTopLevel(state, 5);
+      analyzer.examineTopLevel(state.getHash(), 5);
 #endif
       
       doMyMove(bestMove, output, state, csaTime);
@@ -377,7 +379,7 @@ play(int argc,char **argv)
 #ifdef SHOW_ANALYSES_OF_SEARCH
       // 相手の応手の予想を表示
       // 読みぬけが無いか確認
-      analyzer.examineUpperBounds(state, 5);
+      analyzer.examineUpperBounds(state.getHash(), 5);
 #endif
     }// 敵の指手を待つ間にテーブルのdestruct をしておくためのblock
 

@@ -255,7 +255,7 @@ void processFile(const char *filename)
 
     {
       TableAnalyzer analyzer(table,std::cout);
-      analyzer.examineTopLevel(state, numPrintBestMoves);
+      analyzer.examineTopLevel(state.getHash(), numPrintBestMoves);
     }
     
     if (bestMove != Move::PASS())
@@ -265,7 +265,7 @@ void processFile(const char *filename)
       printer.print(state);
 
       TableAnalyzer analyzer(table,std::cout);
-      analyzer.examineUpperBounds(state, numPrintBestMoves);
+      analyzer.examineUpperBounds(state.getHash(), numPrintBestMoves);
     }
     else
       break;
