@@ -17,7 +17,7 @@ namespace osl
 	return;
       if ((denominator > 10) && (numerator == denominator))
       {
-	unsigned int i1, i2;
+	size_t i1, i2;
 	PiecePairEvalTable::meltIndex(i,i1,i2);
 	// std::cerr << i << "\t" << i1 << "\t" << i2 << "\t";
 	std::cerr << numerator << "\t" << denominator << "\t";

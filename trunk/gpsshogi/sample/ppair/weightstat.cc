@@ -403,7 +403,7 @@ void csaTest(RecordTest& tester, const char *csaFileName)
   qsearcher_t qs(nstate);
   PieceEval ev(nstate);
   int prevVal = 0;
-  for (size_t i=0; i<std::min(256u, moves.size()); ++i)
+  for (size_t i=0; i<std::min((size_t)256, moves.size()); ++i)
   {
     const Player turn = nstate.getTurn();
     const Position opKingPosition 
