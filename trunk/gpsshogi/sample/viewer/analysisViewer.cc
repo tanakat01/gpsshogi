@@ -1,4 +1,5 @@
 #include "analysisViewer.h"
+#include "searchdialog.h"
 
 #include "osl/search/mtdf.h"
 #include "osl/search/mtdf.tcc"
@@ -17,6 +18,7 @@
 
 #include <qlayout.h>
 #include <qlistview.h>
+#include <qspinbox.h>
 
 using gpsshogi::gui::Util;
 
@@ -123,20 +125,31 @@ void AnalysisViewer::addItem(QListViewItem *parent,
     }
 }
 
-void AnalysisViewer::analyze(const osl::state::SimpleState& s)
+bool AnalysisViewer::analyze(const osl::state::SimpleState& s)
 {
   board->setState(s);
   state = s;
 
+  SearchDialog *dialog = new SearchDialog;
+  int result = dialog->exec();
+  if (result != QDialog::Accepted)
+  {
+    delete dialog;
+    return false;
+  }
   osl::game_playing::CompositMtdfPlayer player;
   //player.resetRecorder(recorder);
   //player->setVerbose();
-  player.setDepthLimit(2000, 600, 200);
-  player.setNodeLimit(1600000);
-  player.setTableLimit(tableSize, -5);
+  player.setDepthLimit(dialog->depthLimitBox->value(),
+		       dialog->initialDepthLimitBox->value(),
+		       dialog->deepningStepBox->value());
+  player.setNodeLimit(dialog->nodeLimitBox->value());
+  player.setTableLimit(dialog->tableSizeLimitBox->value(),
+		       dialog->tableRecordLimitBox->value());
   osl::game_playing::GameState gameState(s);
-  // for test
-  const osl::Move bestMove = player.searchWithSecondsForThisMove(gameState, 120);
+  const osl::Move bestMove =
+    player.searchWithSecondsForThisMove(gameState,
+					dialog->searchTimeBox->value());
 
   const osl::search::SimpleHashTable& table = *player.table();
   const osl::HashKey& key = gameState.state().getHash();
@@ -149,6 +162,9 @@ void AnalysisViewer::analyze(const osl::state::SimpleState& s)
     addItem(NULL, record);
   }
   bestMoves(record, s);
+
+  delete dialog;
+  return true;
 }
 
 void AnalysisViewer::bestMoves(const osl::search::SimpleHashRecord *record,

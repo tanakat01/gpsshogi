@@ -94,8 +94,9 @@ osl::Player Viewer::turn() const
 // FIXME use board position in current tab
 void Viewer::analyze()
 {
-  analysisViewer->analyze(kifuViewer->getState());
-  showPage(analysisViewer);
+  bool success = analysisViewer->analyze(kifuViewer->getState());
+  if (success)
+    showPage(analysisViewer);
 }
 
 void Viewer::checkmateSearch()
