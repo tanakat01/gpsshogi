@@ -24,7 +24,8 @@ namespace osl
      */
     struct DiscriminationInstance
     {
-      bool positiveExample;
+      /** 多変量解析での目標値. 通常の判別関数では 1/-1 */
+      int value;
       FixedCapacityVector<Element, 159> data;
       void clear() { data.clear(); }
       void show();

@@ -7,9 +7,9 @@
 #include "osl/piecePairEval.h"
 #include <boost/scoped_array.hpp>
 #include <iostream>
-#include <fstream>
 #include <iomanip>
 #include <cstdlib>
+#include <cstdio>
 #include <unistd.h>
 
 using namespace osl;
@@ -72,13 +72,14 @@ int main(int argc, char **argv)
     usage(program_name);
 
   weights.reset(new double[PiecePairEvalTable::maxPairIndex]);
-  std::ifstream is(weightFileName);
+  FILE *fp = fopen(weightFileName, "r");
+  assert(fp);
   for (size_t i=0; i<PiecePairEvalTable::maxPairIndex; ++i)
   {
-    is >> weights[i];
-    assert(is);
+    fscanf(fp, "%lf", &weights[i]);
   }
-
+  fclose(fp);
+  
   if (singleStateMode)
   {
     for (int i=PPAWN; i<=PTYPE_MAX; ++i)
@@ -119,6 +120,7 @@ void showPieceStat(Player player, Ptype ptype)
   std::cout << "\n";
 }
 
+// この player と player2 の使い分けは obsolete ?
 void showPairStatAgainst(Player player, 
 			 Player player2, Ptype ptype2, unsigned int index1)
 {

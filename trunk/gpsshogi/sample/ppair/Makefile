@@ -38,5 +38,9 @@ count200000-20.txt:
 	time ./count -m 20 -N 200000 -o $@
 weights10000-20.txt:
 	time ./learn -m 20 -N 10000 -a count200000-20.txt -o $@
+weights10000W-20.txt:
+	time ./learn -W -m 20 -N 10000 -a count200000-20.txt -o $@
+weights200000I-20.txt:
+	time ./learn -I -m 20 -N 200000 -a count200000-20.txt -o $@
 
 -include $(patsubst %.cc,.deps/%.d,$(SRCS))

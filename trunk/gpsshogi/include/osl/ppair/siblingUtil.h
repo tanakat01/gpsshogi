@@ -16,6 +16,18 @@ namespace osl
     {
       static void generateSiblings(const NumEffectState& state, 
 				   MoveVector& siblings);
+
+      /**
+       * generateInstances で sibling に与える重み
+       */
+      enum SiblingWeight { 
+	/** sibling は無視 (instance を作らない) */
+	IGNORE, 
+	/** sibling は棋譜の指手と同じ重み */
+	ONE, 
+	/** sibling の重みの合計が棋譜の指手と同じ */
+	DIVIDE
+      };
       /**
        * @param out DiscriminationInstance を書き込む．
        *   最初に clear される．
@@ -23,6 +35,7 @@ namespace osl
       static void generateInstances(NumEffectState& initial, 
 				    const std::vector<Move>& moves,
 				    const Activity& activities,
+				    SiblingWeight policy,
 				    int progressMin, int progressMax,
 				    DiscriminationInstanceArray& out);
     };

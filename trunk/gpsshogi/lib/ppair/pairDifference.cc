@@ -31,7 +31,7 @@ PairDifference::computeDifference(const NumEffectState& state, int progress,
 {
   const Player turn = state.getTurn();
   out.clear();
-  out.positiveExample = (supported ^ (turn == WHITE));
+  out.value = ((supported ^ (turn == WHITE)) ? 1 : -1);
   
   IndexList added, removed;
   PairDifference::diffWithMove(state, m, added, removed);
