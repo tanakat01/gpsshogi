@@ -5,6 +5,7 @@
 class Viewer;
 class MoveListView;
 class QLabel;
+class CopyLabel;
 class MainWindow : public QMainWindow
 {
 Q_OBJECT
@@ -18,7 +19,7 @@ private:
   QLabel *turnLabel;
   QLabel *evalLabel;
   QLabel *progressLabel;
-  QLabel *filenameLabel;
+  CopyLabel *filenameLabel;
 };
 
 #endif // _MAINWINDOW_H
