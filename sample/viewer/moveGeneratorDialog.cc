@@ -49,7 +49,6 @@ MoveGeneratorDialog::MoveGeneratorDialog(const osl::state::SimpleState &state,
   list->addColumn("Category");
   list->addColumn("Move");
   list->addColumn("Porbability");
-  list->setSorting(list->columns() + 1);
   list->setColumnAlignment(1, Qt::AlignRight);
   list->setColumnAlignment(3, Qt::AlignRight);
 
