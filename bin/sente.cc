@@ -1,8 +1,10 @@
 #define USE_COMPOSIT_EVAL
+#define CHECKMATE_DEFAULT_TOTAL_NODE_LIMIT 3000000
 
 #include "config.h"
 #include "osl/kingEscapeMoves.h"
 #include "osl/captureCheckMoveGen.h"
+#include "osl/captureEscapeMoveGen.h"
 #include "osl/openingBook.h"
 #include "osl/evalHashEffectState.h"
 #include "osl/rpMoveGen.h"
@@ -10,16 +12,18 @@
 #include "osl/moveLogProb.h"
 //#include "osl/fullWidth.h"
 #include "osl/otherMoveGen.h"
-#include "osl/otherMoveGen.tcc"
 #include "osl/simpleHashTable.h"
 #include "osl/csa.h"
 #include "osl/csa_time.h"
 #include "osl/kanjiPrint.h"
+#include "osl/tableAnalyzer.h"
 
 #ifdef USE_COMPOSIT_EVAL
 #  include "osl/compositEvalHashEffectState.h"
 #  include "osl/piecePairEval.tcc"
 #  include "osl/captureCheckMoveGen.tcc"
+#  include "osl/otherMoveGen.tcc"
+#  include "osl/captureEscapeMoveGen.tcc"
 #endif
 
 #include <boost/static_assert.hpp>
@@ -27,6 +31,9 @@
 #include <fstream>
 #include <iomanip>
 #include <stdexcept>
+
+// 相手の考慮時間に読む時は外したほうがよいかもしれない
+#define SHOW_ANALYSES_OF_SEARCH
 
 using namespace osl;
 
@@ -38,6 +45,7 @@ bool usedatabase;
 std::string csa_filename , csa_output , myname , opname;
 bool issente;
 bool useKanjiPrint = false;
+int searchNodeLimit = 1600000;
 
 const char* tf_string[] = { "false" , "true" };
 
@@ -48,12 +56,12 @@ const char* tf_string[] = { "false" , "true" };
 typedef MTDF<EvalHashEffectState,OtherMoveGenerator,
 	     SimpleHashTable,MtdfRecorder,RealizationProbability,
 	     KingEscapeMoves,
-	     CaptureCheckMoveGenerator> MtdfCaptureCheckFullLog;
+	     CaptureCheckMoveGenerator,CaptureEscapeMoveGenerator> MtdfCaptureCheckFullLog;
 # else
 typedef MTDF<EvalHashEffectState,OtherMoveGenerator,
 	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
 	     KingEscapeMoves,
-	     CaptureCheckMoveGenerator> MtdfCaptureCheckCount;
+	     CaptureCheckMoveGenerator,CaptureEscapeMoveGenerator> MtdfCaptureCheckCount;
 # endif
 #else /* USE_COMPOSIT_EVAL */
 // カテゴリ + CompositEval
@@ -62,12 +70,12 @@ const char *pairTableFilename = "../nodist/data/sibling.pair";
 typedef MTDF<CompositEvalHashEffectState,OtherMoveGenerator,
 	     SimpleHashTable,MtdfRecorder,RealizationProbability,
 	     KingEscapeMoves,
-	     CaptureCheckMoveGenerator> MtdfPairCaptureCheckFullLog;
+	     CaptureCheckMoveGenerator,CaptureEscapeMoveGenerator> MtdfPairCaptureCheckFullLog;
 # else
-typedef MTDF<CompositEvalHashEffectState,OtherMoveGenerator,
+typedef MTDF<CompositEvalHashEffectState,/*FWMoveGen*/OtherMoveGenerator,
 	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
 	     KingEscapeMoves,
-	     CaptureCheckMoveGenerator> MtdfPairCaptureCheckCount;
+	     CaptureCheckMoveGenerator,CaptureEscapeMoveGenerator> MtdfPairCaptureCheckCount;
 # endif
 #endif /* USE_COMPOSIT_EVAL */
 
@@ -173,6 +181,7 @@ void play(int argc,char **argv) {
   usedatabase=config.get_int("usedatabase" , true );
   issente=config.get_int("issente" , true );
   useKanjiPrint = config.get_int("usekanjiprint", false);
+  searchNodeLimit = config.get_int("nodelimit", 1600000);
 
   /** Set up state */
   csa_filename=config.get_string("csafilename" , "hirate.csa" );
@@ -219,22 +228,7 @@ void play(int argc,char **argv) {
   OpeningBook book(JOSEKIFILE);
 
 #ifdef USE_COMPOSIT_EVAL
-  /** Adjustments must be a even number */
-  // 実は 0 が一番良い気がしてきた．可能性としては [0-14] くらい
-  const int sameOwnerAdjustment = 2;
-  const int sameOwnerAdjustmentOffBoard = 0;
-  const int differentOwnerAdjustment = 2;
-  const int differentOwnerAdjustmentOffBoard = 0;
-  BOOST_STATIC_ASSERT( ( sameOwnerAdjustment & 0x1 ) == 0 );
-  BOOST_STATIC_ASSERT( ( sameOwnerAdjustmentOffBoard & 0x1 ) == 0 );
-  BOOST_STATIC_ASSERT( ( differentOwnerAdjustment & 0x1 ) == 0 );
-  BOOST_STATIC_ASSERT( ( differentOwnerAdjustmentOffBoard & 0x1 ) == 0 );
-  piecePairEvalTable.loadFromTextFile(pairTableFilename, 
-				      sameOwnerAdjustment,
-				      sameOwnerAdjustmentOffBoard,
-				      differentOwnerAdjustment,
-				      differentOwnerAdjustmentOffBoard
-    );
+  piecePairEvalTable.loadFromBinaryFile(pairTableFilename);
 #endif
   
   int stateIndex=0;
@@ -334,18 +328,41 @@ void play(int argc,char **argv) {
 #endif
       
       Move bestMove =
-	mtdfSearcher.computeBestMoveIteratively(limit,opMove,200,600,2000000);
+	mtdfSearcher.computeBestMoveIteratively(limit,opMove,200,600,searchNodeLimit);
       if ((bestMove == MOVE_INVALID)
 	  || (! state.isValidMove(bestMove, true)))
-	{
-	  std::cout << "%TORYO" << std::endl;
-	  std::cerr << "負けました" << std::endl;
-	  throw NormalEndOfGame();
-	}
+      {
+	std::cout << "%TORYO" << std::endl;
+	std::cerr << "負けました" << std::endl;
+	throw NormalEndOfGame();
+      }
+
+#ifdef SHOW_ANALYSES_OF_SEARCH
+      {
+	// 相手の応手の予想を表示
+	// 読みぬけが無いか役に立つ
+	TableAnalyzer analyzer(table);
+	analyzer.examineState(state, 5);
+      }
+#endif
+
       doMyMove( bestMove , output , state , csaTime );
-      if( issente ){ myLastMoveThreatKing = state.template kingCanBeCaptured<WHITE>(); }
-      else{ myLastMoveThreatKing = state.template kingCanBeCaptured<BLACK>(); }
+      if( issente ){ 
+	myLastMoveThreatKing = state.template kingCanBeCaptured<WHITE>(); 
+      }
+      else{ 
+	myLastMoveThreatKing = state.template kingCanBeCaptured<BLACK>(); 
+      }
       myLastMoveStateHash = state.getHash();
+
+#ifdef SHOW_ANALYSES_OF_SEARCH
+      {
+	// 相手の応手の予想を表示
+	// 読みぬけが無いか役に立つ
+	TableAnalyzer analyzer(table);
+	analyzer.examineState(state, 5);
+      }
+#endif
     }// 敵の指手を待つ間にテーブルのdestruct をしておくためのblock
 
     // opponent

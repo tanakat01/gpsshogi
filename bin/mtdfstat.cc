@@ -1,3 +1,4 @@
+#include "osl/captureEscapeMoveGen.h"
 #include "osl/mtdf.h"
 #include "osl/fullWidth.h"
 #include "osl/captureCheckMoveGen.h"
@@ -5,6 +6,7 @@
 #include "osl/csa.h"
 #include "osl/evalHashEffectState.h"
 #include "osl/compositEvalHashEffectState.h"
+#include "osl/otherMoveGen.h"
 #include "osl/mtdfRecorder.h"
 #include "osl/simpleHashTable.h"
 #include "osl/perfmon.h"
@@ -20,7 +22,10 @@
 #  include "osl/piecePairEval.tcc"
 #  include "osl/numSimpleEffect.tcc"
 #endif
+// compositEval はまだ lib で instantiate していないので必要
 #include "osl/captureCheckMoveGen.tcc"
+#include "osl/captureEscapeMoveGen.tcc"
+#include "osl/otherMoveGen.tcc"
 
 #include <cppunit/TestCase.h>
 #include <cppunit/extensions/HelperMacros.h>
@@ -58,7 +63,7 @@ size_t goForward=0;
 int hashLimit=1500;
 int numCorrect=0, numTotal=0;
 int idInitialLimit = 500, idStep=500;
-int maximumNumberOfSearchNodes = 10000000;
+int maximumNumberOfSearchNodes = 1600000;
 int numPrintBestMoves = 3;
 bool selfPlay=false;
 
@@ -73,22 +78,27 @@ typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
 typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfCountRecorder> MtdfPairCount;
 // カテゴリ
-typedef MTDF<EvalHashEffectState,FWMoveGen,
+typedef MTDF<EvalHashEffectState,OtherMoveGenerator,
 	     SimpleHashTable,MtdfRecorder,RealizationProbability,
-	     KingEscapeMoves, CaptureCheckMoveGenerator> MtdfCaptureCheckFullLog;
-typedef MTDF<EvalHashEffectState,FWMoveGen,
+	     KingEscapeMoves, 
+	     CaptureCheckMoveGenerator,
+	     CaptureEscapeMoveGenerator> MtdfCaptureCheckFullLog;
+typedef MTDF<EvalHashEffectState,OtherMoveGenerator,
 	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
 	     KingEscapeMoves,
-	     CaptureCheckMoveGenerator> MtdfCaptureCheckCount;
+	     CaptureCheckMoveGenerator,
+	     CaptureEscapeMoveGenerator> MtdfCaptureCheckCount;
 // カテゴリ + PiecePairEvalTable
-typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
+typedef MTDF<CompositEvalHashEffectState,OtherMoveGenerator,
 	     SimpleHashTable,MtdfRecorder,RealizationProbability,
 	     KingEscapeMoves,
-	     CaptureCheckMoveGenerator> MtdfPairCaptureCheckFullLog;
-typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
+	     CaptureCheckMoveGenerator,
+	     CaptureEscapeMoveGenerator> MtdfPairCaptureCheckFullLog;
+typedef MTDF<CompositEvalHashEffectState,OtherMoveGenerator,
 	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
 	     KingEscapeMoves,
-	     CaptureCheckMoveGenerator> MtdfPairCaptureCheckCount;
+	     CaptureCheckMoveGenerator,
+	     CaptureEscapeMoveGenerator> MtdfPairCaptureCheckCount;
 
 int main(int argc, char **argv)
 {
@@ -145,7 +155,7 @@ int main(int argc, char **argv)
     usage(program_name);
 
   if (usePiecePair)
-    if (! piecePairEvalTable.loadFromTextFile(pairTableFileName, 2, 0, 2, 0))
+    if (! piecePairEvalTable.loadFromBinaryFile(pairTableFileName))
     {
       std::cerr << pairTableFileName << " read error\n";
       return 1;
@@ -203,7 +213,8 @@ void search(const char *filename)
   BitSimpleState state = file.getInitialState();
   Record r = file.getRecord();
   std::vector<osl::Move> moves=r.getMoves();
-  for (unsigned int i=0; i<std::min(goForward, moves.size()); ++i)
+  goForward = std::min(goForward, moves.size());
+  for (unsigned int i=0; i<goForward; ++i)
     state.doMove(moves[i]);
   
   NumEffectState neState(state);
@@ -234,14 +245,19 @@ void search(const char *filename)
       std::cout << ">= " << lowerBound << "\n";
     if (! result)
       std::cout << "value is not available\n";
-    TableAnalyzer analyzer(table);
-    analyzer.examineState(eState, numPrintBestMoves);
+    {
+      TableAnalyzer analyzer(table);
+      analyzer.examineState(eState, numPrintBestMoves);
+    }
     
     if (bestMove != MOVE_INVALID)
     {
       eState.doMove(bestMove);
       lastMove = bestMove;
       printer.print(eState);
+
+      TableAnalyzer analyzer(table);
+      analyzer.examineState(eState, numPrintBestMoves);
     }
     else
       break;
