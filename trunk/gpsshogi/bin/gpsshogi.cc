@@ -66,11 +66,12 @@ SearchPlayer *makePlayer(const char *eval_type, bool use_alpha_beta)
 {
   if (use_alpha_beta)
   {
+    std::cerr << "using alpha beta\n";
     if (std::string("pair") != eval_type)
       std::cerr << "unsupported eval type " << eval_type << "\n";
     return new PairAlphaBetaPlayer();
   }
-  if (std::string("composit") != eval_type)
+  if (std::string("composit") == eval_type)
     return new CompositMtdfPlayer();
   if (std::string("pair") != eval_type)
     std::cerr << "unsupported eval type " << eval_type << "\n";
@@ -227,8 +228,9 @@ void play(int argc,char **argv)
     client->setComputerPlayer(WHITE, true);
   }
 
-  eval::PiecePairRawEval::setUp(pair_table_filename);
-  
+  eval::CompositEval::setUp(pair_table_filename);
+  // 現在は PiecePairPieceEval と EndgameEval がついでに初期化される
+
   /** Ready */
   while (std::cin)
   {
