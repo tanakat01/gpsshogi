@@ -47,4 +47,7 @@ clean:
 	-rm *.o $(PROGRAMS)
 	-rm -rf .deps
 
+light-clean:
+	-rm -rf .deps .objs .gch 
+
 -include $(patsubst %.cc,.deps/%.cc.d,$(SRCS))
