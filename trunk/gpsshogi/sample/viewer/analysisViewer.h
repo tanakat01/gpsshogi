@@ -38,10 +38,10 @@ public:
   ~AnalysisViewer();
   virtual QSize sizeHint() const;
   bool analyze(const osl::state::SimpleState& s);
+  void toInitialState();
   // FIXME dummies
   void forward() {}
   void backward() {}
-  void toInitialState() {}
   int moveCount() const {return 0;}
   osl::Player turn() const { return osl::BLACK; }
 private slots:
