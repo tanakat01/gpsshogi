@@ -31,7 +31,7 @@ CXXFLAGS =   -DJOSEKIFILE=\"`pwd`/joseki.dat\" $(PROF) $(INCLUDES) $(OTHERFLAGS)
 
 SRCS = pairanalyzer.cc makeProbTable.cc evalState.cc
 
-all: pairanalyzer
+all: pairanalyzer makeProbTable evalState
 
 CC = $(CXX)
 
