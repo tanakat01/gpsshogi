@@ -31,8 +31,6 @@ private:
 	       const osl::hash::HashKey& key,
 	       const osl::search::SimpleHashTable *table,
 	       const osl::search::SimpleHashRecord *record);
-  static const char *staticValueType(const osl::search::SimpleHashRecord*);
-  static QString staticValue(const osl::search::SimpleHashRecord*);
 };
 
 
