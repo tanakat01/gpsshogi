@@ -96,8 +96,10 @@ void search(const char *filename)
   {
   case MtdfTable::UpperBound:
     std::cout << "<= " << value << "\n";
+    break;
   case MtdfTable::LowerBound:
     std::cout << ">= " << value << "\n";
+    break;
   case MtdfTable::NotFound:
     std::cout << "value is not available\n";
   }
