@@ -547,6 +547,8 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
       moveList->clear();
       return false;
     }
+    if (thread.finished())
+      break;
   }
 
   thread.wait();
