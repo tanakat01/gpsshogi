@@ -65,7 +65,7 @@ void QuiescenceViewer::analyze(const osl::state::SimpleState& s,
   typedef osl::search::QuiescenceSearch<osl::state::HashEffectState,Eval> qsearch_t;
 
   osl::state::HashEffectState state(s);
-  osl::search::SimpleHashTable table(100000, -4, false);
+  osl::search::SimpleHashTable table(100000, -16, false);
   qsearch_t qs(state, table);
 
   Eval ev(state);
