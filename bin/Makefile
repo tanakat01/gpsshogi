@@ -7,15 +7,40 @@ OSL_ADD_INCLUDE_DIR=$(OSL_HOME)/include
 OSL_INCLUDE_DIR=$(OSL_ADD_INCLUDE_DIR)/osl
 OSL_LIB_DIR=$(OSL_HOME)/lib
 INCLUDES = -I$(OSL_ADD_INCLUDE_DIR)
+ifdef RELEASE
+else
+DEBUG = true
+endif
 
 L_FLAGS =  -L$(OSL_LIB_DIR) -Wl,-rpath,/usr/local/lib
 L_POSTFLAGS = -lm 
 
-ifdef RELEASE
-PROF = -pipe -O3 -march=athlon -finline-limit=2400 -DNDEBUG
-else
+ifeq ($(CXX),icc)
+INCLUDES += -I/usr/local/include
+ifdef DEBUG
 CXXOPTFLAGS = -O
-PROF = $(CXXOPTFLAGS) -pipe -march=athlon -finline-limit=600
+PROF = -w1 $(CXXOPTFLAGS)  -DDEBUG
+else
+CXXOPTFLAGS = -O3
+PROF = -w1 $(CXXOPTFLAGS) -ipo_c -ipo_obj -unroll8 -DNDEBUG #-wp_ipo -prof_use
+endif
+L_FLAGS +=  -L/opt/intel/compiler70/ia32/lib
+else
+ifdef DEBUG
+CXXOPTFLAGS = -O0
+PROF = -pipe -Wall $(CXXOPTFLAGS) -g -DDEBUG # -Wno-non-template-friend
+else
+CXXOPTFLAGS = -O6
+PROF = -pipe -Wall $(CXXOPTFLAGS) -march=athlon -fomit-frame-pointer -finline-limit=2000 -DNDEBUG
+#-finline-limit=600
+# PROF = -Wall -Wno-non-template-friend -O6 -march=athlon -fomit-frame-pointer -freg-struct-return -DNDEBUG
+# PROF = -Wall -Wno-non-template-friend -O3 -finline-limit=9600 -DNDEBUG
+endif
+L_FLAGS =  -L/usr/local/lib
+endif
+
+ifdef PROFILE
+PROF = -Wall -Wno-non-template-friend -O6 -march=athlon -finline-limit=600 -DNDEBUG -pg
 endif
 CXXFLAGS =  $(PROF) $(INCLUDES)
 
