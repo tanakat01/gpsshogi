@@ -1,6 +1,7 @@
 // learn.cc
 // 判別関数による進行度の学習
 #include "osl/progress/ptypeoPosition.h"
+#include "osl/progress/ptypeRank.h"
 #include "osl/stat/sparseRegressionMultiplier.h"
 #include "osl/stat/diagonalPreconditioner.h"
 #include "osl/stat/iterativeLinearSolver.h"
@@ -18,8 +19,10 @@
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-N#games]"
-       << " [-o weights filename] [-t tmp weights filename] \n"
+  cerr << "Usage: " << prog << " [-N#games] [-g]"
+       << " [-o weights filename] [-s] [-t tmp weights filename] \n"
+       << " -s consider moves.size()\n"
+       << " -g gekisashi simulation\n"
        << endl;
   exit(1);
 }
@@ -32,8 +35,12 @@ using namespace osl::stat;
 typedef NumEffectState state_t;
 typedef std::valarray<double> valarray_t;
 
+template <class ProgressType>
 void processRecord(osl::vector<Move> const& moves);
+template <class ProgressType>
 void learn(const char *output_filename, const char *tmp_filename);
+
+bool experimental_size_consideration = false;
 
 int main(int argc, char **argv)
 {
@@ -48,13 +55,18 @@ int main(int argc, char **argv)
   size_t maxGames = 0;
   const char *output_filename = "weights.txt";
   const char *tmp_filename = "tmp_weights.txt";
+  bool use_ptype_rank = false;
   // int infinite_loop = true;
 
-  while ((c = getopt(argc, argv, "N:o:t:vh")) != EOF)
+  while ((c = getopt(argc, argv, "gN:o:st:vh")) != EOF)
   {
     switch(c)
     {
+    case 'g':   use_ptype_rank = true;
+      break;
     case 'N':   maxGames = atoi(optarg);
+      break;
+    case 's':   experimental_size_consideration = true;
       break;
     case 't':   tmp_filename = optarg;
       break;
@@ -75,15 +87,23 @@ int main(int argc, char **argv)
   for (size_t i=0; i<maxGames; ++i)
   {
     const vector<Move> moves=kisenFile.getMoves(i);
-    processRecord(moves);
+    if (use_ptype_rank)
+      processRecord<PtypeRank>(moves);
+    else
+      processRecord<PtypeOPosition>(moves);
   }
-  learn(output_filename, tmp_filename);
+  if (use_ptype_rank)
+    learn<PtypeRank>(output_filename, tmp_filename);
+  else
+    learn<PtypeOPosition>(output_filename, tmp_filename);
   return 0;
 }
 
 typedef DiscriminationInstance<4> Instance;
 static std::deque<Instance> instances;
+static std::deque<unsigned short> sizes;
 
+template <class ProgressType>
 void processRecord(osl::vector<Move> const& moves)
 {
   NumEffectState state((SimpleState(HIRATE)));
@@ -97,20 +117,35 @@ void processRecord(osl::vector<Move> const& moves)
     }
 
     Instance e;
-    PtypeOPosition::diff(moves[i], e);
+    ProgressType::diff(moves[i], e);
     // std::cerr << e << "\n";
     instances.push_back(e);
+    sizes.push_back(moves.size());
 
     state.doMove(moves[i]);
   }
 }
 
+template <class ProgressType>
 struct InstanceMultiplier : public SparseRegressionMultiplier
 {
   mutable size_t cur;
   InstanceMultiplier() 
-    : SparseRegressionMultiplier(PtypeOPosition::maxIndex()), cur(0)
+    : SparseRegressionMultiplier(ProgressType::maxIndex()), cur(0)
   {
+  }
+  void printCurrentDate() const
+  {
+   struct tm *cur;
+   time_t ct;
+   time(&ct);
+   cur=localtime(&ct);
+   std::cerr << cur->tm_hour << ":" << cur->tm_min << ":" << cur->tm_sec
+	     << "\n";
+  }
+  void newIteration() const
+  {
+    printCurrentDate();
   }
   bool getVectorX(size_t& num_elements, size_t *non_zero_indices, 
 		  double *non_zero_values) const
@@ -120,7 +155,9 @@ struct InstanceMultiplier : public SparseRegressionMultiplier
     {
       non_zero_indices[i] = instances[cur].indices[i];
       assert(non_zero_indices[i] < dim());
-      non_zero_values[i]  = (instances[cur].values[i] ? 1.0 : -1.0);
+      const double value = experimental_size_consideration 
+	? 100.0/sizes[cur] : 1.0;
+      non_zero_values[i]  = (instances[cur].values[i] ? value : -value);
     }
     cur = (cur+1) % instances.size();
     return cur;
@@ -128,15 +165,16 @@ struct InstanceMultiplier : public SparseRegressionMultiplier
 };
 
 
+template <class ProgressType>
 void learn(const char *output_filename, const char *tmp_filename)
 {
   std::cerr << instances.size() << "\n";
-  const size_t dim = PtypeOPosition::maxIndex();
+  const size_t dim = ProgressType::maxIndex();
   valarray_t result(0.0, dim);
   valarray_t b(dim);
   valarray_t diag_inv(dim);
 
-  InstanceMultiplier prodA;
+  InstanceMultiplier<ProgressType> prodA;
 
   std::cerr << "computing x^t y\n";
   DoubleConstReader y(1.0);
@@ -157,7 +195,7 @@ void learn(const char *output_filename, const char *tmp_filename)
   std::cerr << "using cg\n";
   err = solver.solve_by_CG(b, result, &iter, &tol);
 #endif
-  
+  std::cerr << "tolerance achieved " << tol << "\n";
   std::ofstream os(output_filename);
   for (size_t i=0; i<dim; ++i)
     os << result[i] << "\n";

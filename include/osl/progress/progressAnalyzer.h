@@ -14,6 +14,7 @@ namespace osl
 	
     class ProgressAnazyzer
     {
+      stat::Ratio ratio00;
       stat::Ratio ratio01;
       stat::Ratio ratio05;
       stat::Ratio ratio10;
@@ -34,7 +35,8 @@ namespace osl
       }
       void processMove(int newVal)
       {
-	ratio01.add( newVal     > prevVal);
+	ratio00.add( newVal     > prevVal);
+	ratio01.add( newVal     >=prevVal);
 	ratio05.add((newVal+5)  > prevVal);
 	ratio10.add((newVal+10) > prevVal);
 	ratio20.add((newVal+20) > prevVal);

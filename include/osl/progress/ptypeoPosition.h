@@ -4,8 +4,8 @@
 #define _PROGRESS_PTYPEOPOSITION_H
 
 #include "osl/move.h"
-#include "osl/stat/discriminationInstance.h"
-#include <boost/scoped_array.hpp>
+#include "osl/progress/progressWeights.h"
+#include <iosfwd>
 namespace osl
 {
   namespace progress
@@ -13,34 +13,25 @@ namespace osl
     /**
      * ptypeo * position に重みがあると考えた場合の進行度
      */
-    class PtypeOPosition
+    class PtypeOPosition : ProgressWeights
     {
-      boost::scoped_array<double> weights;
-      double val;
+      typedef ProgressWeights base_t;
+      static const int adjust = 6;
     public:
       typedef stat::DiscriminationInstance<4> Instance;
 
       PtypeOPosition(const char *filename);
       ~PtypeOPosition();
-      int getVal() const { return static_cast<int>(val/16); }
-
-      void apply(const Instance& e)
-      {
-	for (size_t i=0; i<e.size; ++i)
-	{
-	  if (e.values[i])
-	    val += weights[e.indices[i]];
-	  else
-	    val -= weights[e.indices[i]];
-	}
-      }
+      int getVal() const { return base_t::getVal(adjust); }
+      using base_t::reset;
       void apply(Move m)
       {
 	// slow implementation
 	Instance e;
 	diff(m, e);
-	apply(e);
+	base_t::apply(e);
       }
+      void show(std::ostream&) const;
       static size_t maxIndex()
       {
 	return PTYPEO_SIZE * POSITION_SIZE;

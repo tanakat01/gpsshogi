@@ -5,7 +5,8 @@
 
 osl::progress::
 ProgressAnazyzer::ProgressAnazyzer()
-  : ratio01("progress01"),
+  : ratio00("progress00"),
+    ratio01("progress01"),
     ratio05("progress05"),
     ratio10("progress10"),
     ratio20("progress20"),

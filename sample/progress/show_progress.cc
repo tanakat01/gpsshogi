@@ -21,7 +21,7 @@ using namespace osl::progress;
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-N atmost-N-games] [-k kisenFileName] csa-filenames "
+  cerr << "Usage: " << prog << " [-N atmost-N-games] [-S skip] [-k kisenFileName] csa-filenames "
        << endl;
   // kisenファイル と csaファイル を再生
   exit(1);
@@ -62,13 +62,16 @@ int main(int argc, char **argv)
   extern int optind;
   char c;
   size_t num_records = 1;
-  while ((c = getopt(argc, argv, "N:k:vh")) != EOF)
+  size_t skip = 0;
+  while ((c = getopt(argc, argv, "N:S:k:vh")) != EOF)
   {
     switch(c)
     {
     case 'k': kisenFilename = optarg;
       break;
     case 'N': num_records = atoi(optarg);
+      break;
+    case 'S': skip = atoi(optarg);
       break;
     case 'v': verbose = true;
       break;
@@ -93,7 +96,7 @@ int main(int argc, char **argv)
     {
       KisenFile kisenFile(kisenFilename);
 	  
-      for (size_t i=0; i<kisenFile.size(); i++)
+      for (size_t i=skip; i<kisenFile.size(); i++)
       {
 	if (++record_processed > num_records)
 	  break;

@@ -1,9 +1,10 @@
 /*
- * show progress::PtypeOPosition
+ * show progress::PtypeOPosition, PtypeRank
  */
 
 #include "osl/progress/progressAnalyzer.h"
 #include "osl/progress/ptypeoPosition.h"
+#include "osl/progress/ptypeRank.h"
 #include "osl/record/record.h"
 #include "osl/record/csa.h"
 #include "osl/record/kisen.h"
@@ -22,19 +23,29 @@ using namespace osl::progress;
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-N atmost-N-games] [-S skip] [-k kisenFileName] csa-filenames "
+  cerr << "Usage: " << prog << " [-g] [-N atmost-N-games] [-w weights.txt] [-S skip] [-k kisenFileName] csa-filenames "
        << endl;
   // kisenファイル と csaファイル を再生
   exit(1);
 }
 
+bool verbose = false;
+
+template <class ProgressType>
 class StandardProgressAnazyzer : public ProgressAnazyzer
 {
+  ProgressType progress;
 public:
+  StandardProgressAnazyzer(const char *filename)
+    : progress(filename)
+  {
+    if (verbose)
+      std::cerr << "initial " << progress.getVal() << "\n";
+  }
   void processRecord(osl::vector<Move> const& moves)
   {
+    progress.reset();
     NumEffectState state((SimpleState(HIRATE)));
-    PtypeOPosition progress("weights.txt");
     for (size_t i=0; i<moves.size(); ++i)
     {
       if (EffectUtil::isKingInCheck(alt(state.getTurn()), state))
@@ -46,33 +57,73 @@ public:
       progress.apply(moves[i]);
       state.doMove(moves[i]);
       const int cur = progress.getVal();
+      if (verbose)
+	std::cerr << cur << "\n";
       processMove(cur);
     }
     endRecond(moves.size());
   }
 };
 
+template <class ProgressType>
+void analyze(const char *weights_filename, const char *kisenFilename,
+	     int argc, char **argv, size_t skip, size_t num_records)
+{
+  size_t record_processed = 0;
+  StandardProgressAnazyzer<ProgressType> analyzer(weights_filename);
+      
+  //最初は Kisenファイルを処理
+  if (kisenFilename)
+  {
+    KisenFile kisenFile(kisenFilename);
+	  
+    for (size_t i=skip; i<kisenFile.size(); i++)
+    {
+      if (++record_processed > num_records)
+	break;
+      const vector<Move> moves=kisenFile.getMoves(i);
+      analyzer.processRecord(moves);
+    }
+  }
+
+  //次に CSAファイルを処理
+  for (int i=0; i<argc; ++i)
+  {
+    if (++record_processed > num_records)
+      break;
+    CsaFile file(argv [i]);
+    const vector<Move> moves=file.getRecord().getMoves();
+
+    analyzer.processRecord(moves);
+  }
+}
+
 int main(int argc, char **argv)
 {
   const char *program_name = argv[0];
   bool error_flag = false;
-  bool verbose;
   const char *kisenFilename = 0;
-  
+  const char *weights_filename = "weights.txt";
+  bool use_ptype_rank = false;
+
   extern char *optarg;
   extern int optind;
   char c;
   size_t num_records = 1;
   size_t skip = 0;
-  while ((c = getopt(argc, argv, "N:S:k:vh")) != EOF)
+  while ((c = getopt(argc, argv, "gN:S:k:w:vh")) != EOF)
   {
     switch(c)
     {
+    case 'g': use_ptype_rank = true;
+      break;
     case 'k': kisenFilename = optarg;
       break;
     case 'N': num_records = atoi(optarg);
       break;
     case 'S': skip = atoi(optarg);
+      break;
+    case 'w': weights_filename = optarg;
       break;
     case 'v': verbose = true;
       break;
@@ -88,34 +139,12 @@ int main(int argc, char **argv)
   try
   {
     nice(20);
-    size_t record_processed = 0;
-
-    StandardProgressAnazyzer analyzer;
-      
-    //最初は Kisenファイルを処理
-    if (kisenFilename)
-    {
-      KisenFile kisenFile(kisenFilename);
-	  
-      for (size_t i=skip; i<kisenFile.size(); i++)
-      {
-	if (++record_processed > num_records)
-	  break;
-	const vector<Move> moves=kisenFile.getMoves(i);
-	analyzer.processRecord(moves);
-      }
-    }
-
-    //次に CSAファイルを処理
-    for (int i=0; i<argc; ++i)
-    {
-      if (++record_processed > num_records)
-	break;
-      CsaFile file(argv [i]);
-      const vector<Move> moves=file.getRecord().getMoves();
-
-      analyzer.processRecord(moves);
-    }
+    if (use_ptype_rank)
+      analyze<PtypeRank>(weights_filename, kisenFilename, argc, argv,
+			 skip, num_records);
+    else
+      analyze<PtypeOPosition>(weights_filename, kisenFilename, argc, argv,
+			      skip, num_records);
   }
 
   catch (std::exception& e)
