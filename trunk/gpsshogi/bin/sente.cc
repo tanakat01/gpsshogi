@@ -327,7 +327,7 @@ void play(int argc,char **argv) {
 #ifdef SHOW_ANALYSES_OF_SEARCH
       // 自分の候補手をを表示
       // 読みぬけが無いか確認
-      TableAnalyzer analyzer(table);
+      TableAnalyzer analyzer(table,std::cerr);
       analyzer.examineTopLevel(state, 5);
 #endif
 
