@@ -497,39 +497,20 @@ void AnalysisViewer::bestMoves(const osl::search::SimpleHashRecord *record)
 	 = record->moves().begin();
        it != record->moves().end(); it++)
   {
-    if (it->getMove().isNormal())
-    {
-      osl::state::SimpleState s(initialState);
-      osl::ApplyMoveOfTurn::doMove(s, it->getMove());
-      new MoveListItem(moveList, it->getMove(), getLeafValue(it->record, s));
-    }
+    if (! it->getMove().isNormal())
+      continue;
+    const bool is_best = (it->getMove() == record->bestMove().getMove());
+    new MoveListItem(moveList, it->getMove(), 
+		     getRecordValue(it->record, is_best));
   }
 }
 
-int AnalysisViewer::getLeafValue(const osl::search::SimpleHashRecord *r,
-				 const osl::state::SimpleState& s)
+int AnalysisViewer::getRecordValue(const osl::search::SimpleHashRecord *r,
+				   bool is_best_move)
 {
-  osl::state::SimpleState state(s);
-  const osl::search::SimpleHashRecord *prevRecord = 0;
-  for (const osl::search::SimpleHashRecord *record = r;
-       record && record->bestMove().getMove().isNormal();
-       record = record->bestMove().record)
-  {
-    const osl::Move move = record->bestMove().getMove();
-    assert(state.isAlmostValidMove(move));
-    osl::ApplyMoveOfTurn::doMove(state, move);
-    prevRecord = record;
-  }
-  if (prevRecord)
-  {
-    return prevRecord->qrecord.lowerBound();
-  }
-  else
-  {
-    osl::state::HashEffectState hState(state);
-    osl::eval::ProgressEval eval(hState);
-    return eval.value();
-  }
+  if (is_best_move)
+    return r->upperBound();
+  return r->lowerBound();
 }
 
 const osl::search::SimpleHashRecord *AnalysisViewer::selectedRecord()
