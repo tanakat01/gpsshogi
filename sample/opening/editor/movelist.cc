@@ -8,15 +8,33 @@ public:
   osl::Move getMove() const {
     return move;
   }
+  int compare(QListViewItem *i, int col, bool ascending) const;
 private:
   QString moveToString(osl::Move m);
   osl::Move move;
+  int weight;
 };
 
 MoveItem::MoveItem(osl::Move m, int weight, QListView *parent)
   : QListViewItem(parent, Util::moveToString(m), QString("%1").arg(weight)),
-    move(m)
+    move(m), weight(weight)
 {
+}
+
+int MoveItem::compare(QListViewItem *i, int col, bool ascending) const
+{
+  if (col == 1)
+  {
+    MoveItem *mi = (MoveItem *)i;
+    if (weight == mi->weight)
+      return 0;
+    else if (weight < mi->weight)
+      return -1;
+    else
+      return 1;
+  }
+  else
+    return key(col, ascending).compare(i->key(col, ascending));
 }
 
 MoveListView::MoveListView(osl::vector<osl::record::opening::WMove>& moves,
