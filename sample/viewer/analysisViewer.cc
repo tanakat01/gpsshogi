@@ -53,14 +53,18 @@ int MoveListItem::compare(QListViewItem *i, int col, bool ascending) const
 class MoveTreeItem : public QListViewItem
 {
 public:
-  MoveTreeItem(QListView *parent, osl::Move m, int v, bool bestMove)
+  MoveTreeItem(QListView *parent, osl::Move m, int v,
+	       bool bestMove,
+	       const osl::search::SimpleHashRecord *record)
     : QListViewItem(parent, toString(m, bestMove), QString("%1").arg(v)),
-      move(m), value(v), bestMove(bestMove) {
+      move(m), value(v), bestMove(bestMove), record(record) {
   }
-  MoveTreeItem(QListViewItem *parent, osl::Move m, int v, bool bestMove)
+  MoveTreeItem(QListViewItem *parent, osl::Move m, int v, bool bestMove,
+	       const osl::search::SimpleHashRecord *record)
     : QListViewItem(parent, toString(m, bestMove), QString("%1").arg(v)),
-      move(m), value(v), bestMove(bestMove) {
+      move(m), value(v), bestMove(bestMove), record(record) {
   }
+  void setOpen(bool);
   osl::Move getMove() const {
     return move;
   }
@@ -74,7 +78,40 @@ private:
   osl::Move move;
   int value;
   bool bestMove;
+  const osl::search::SimpleHashRecord *record;
 };
+
+void MoveTreeItem::setOpen(bool open)
+{
+  if (open && ! childCount())
+  {
+    if (record->bestMove.getMove().isPass() && record->moves.size() == 0)
+    {
+      setExpandable(false);
+    }
+
+    listView()->setUpdatesEnabled(false);
+
+    for (osl::search::SearchMoveSet::const_iterator it
+	   = record->moves.begin();
+	 it != record->moves.end(); it++)
+    {
+      QListViewItem *item =
+	new MoveTreeItem(this,
+			 it->getMove(),
+			 it->getLogProb(),
+			 it->getMove() == record->bestMove.getMove(),
+			 it->record);
+      if (it->record &&
+	  (!it->record->bestMove.getMove().isPass() ||
+	   it->record->moves.size() > 0))
+	item->setExpandable(true);
+    }
+
+    listView()->setUpdatesEnabled(true);
+  }
+  QListViewItem::setOpen(open);
+}
 
 AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
   : TabChild(parent, name)
@@ -98,8 +135,15 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
   mainLayout->addWidget(board);
   mainLayout->addLayout(moveLayout);
 
+  player = new osl::game_playing::CompositMtdfPlayer;
+
   connect(moveTree, SIGNAL(clicked(MoveTreeItem *, const QPoint&, int)),
 	  this, SLOT(updateBoard(MoveTreeItem *)));
+}
+
+AnalysisViewer::~AnalysisViewer()
+{
+  delete player;
 }
 
 QSize AnalysisViewer::sizeHint() const
@@ -125,50 +169,23 @@ void AnalysisViewer::updateBoard(MoveTreeItem *item)
   board->setState(newState); 
 }
 
-void AnalysisViewer::addItem(QListViewItem *parent,
-			     const osl::search::SimpleHashRecord *record)
+void AnalysisViewer::addItem(const osl::search::SimpleHashRecord *record)
 {
-  if (!record || record->bestMove.getMove().isPass())
-    return;
-
-  QListViewItem *item;
-
-  if (!parent)
-  {
-    item = new MoveTreeItem(moveTree,
-			    record->bestMove.getMove(),
-			    record->bestMove.getLogProb(),
-			    true);
-  }
-  else
-  {
-    item = new MoveTreeItem(parent,
-			    record->bestMove.getMove(),
-			    record->bestMove.getLogProb(),
-			    true);
-  }
-
-  if (record->bestMove.record)
-  {
-    addItem(item, record->bestMove.record);
-  }
-
   for (osl::search::SearchMoveSet::const_iterator it
 	 = record->moves.begin();
        it != record->moves.end(); it++)
-    {
-      if (parent)
-	item = new MoveTreeItem(parent,
-				record->bestMove.getMove(),
-				record->bestMove.getLogProb(),
-				false);
-      else
-	item = new MoveTreeItem(moveTree,
-				record->bestMove.getMove(),
-				record->bestMove.getLogProb(),
-				false);
-      addItem(item, it->record);
-    }
+  {
+    QListViewItem *item =
+      new MoveTreeItem(moveTree,
+		       it->getMove(),
+		       it->getLogProb(),
+		       it->getMove() == record->bestMove.getMove(),
+		       it->record);
+    if (it->record &&
+	(!it->record->bestMove.getMove().isPass() ||
+	 it->record->moves.size() > 0))
+      item->setExpandable(true);
+  }
 }
 
 bool AnalysisViewer::analyze(const osl::state::SimpleState& s)
@@ -183,21 +200,18 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s)
     return false;
   }
   // TODO: Provide a way to change algorithm from search dialog
-  osl::game_playing::CompositMtdfPlayer player;
-  //player.resetRecorder(recorder);
-  //player->setVerbose();
-  player.setDepthLimit(dialog->depthLimitBox->value(),
+  player->setDepthLimit(dialog->depthLimitBox->value(),
 		       dialog->initialDepthLimitBox->value(),
 		       dialog->deepningStepBox->value());
-  player.setNodeLimit(dialog->nodeLimitBox->value());
-  player.setTableLimit(dialog->tableSizeLimitBox->value(),
+  player->setNodeLimit(dialog->nodeLimitBox->value());
+  player->setTableLimit(dialog->tableSizeLimitBox->value(),
 		       dialog->tableRecordLimitBox->value());
   osl::game_playing::GameState gameState(s);
   const osl::Move bestMove =
-    player.searchWithSecondsForThisMove(gameState,
-					dialog->searchTimeBox->value());
+    player->searchWithSecondsForThisMove(gameState,
+					 dialog->searchTimeBox->value());
 
-  const osl::search::SimpleHashTable& table = *player.table();
+  const osl::search::SimpleHashTable& table = *player->table();
   const osl::HashKey& key = gameState.state().getHash();
   const osl::search::SimpleHashRecord *record = table.find(key);
 
@@ -205,7 +219,7 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s)
   
   if (record)
   {
-    addItem(NULL, record);
+    addItem(record);
   }
   bestMoves(record, s);
 

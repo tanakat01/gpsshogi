@@ -19,6 +19,10 @@ namespace osl
   {
     class SimpleHashRecord;
   }
+  namespace game_playing
+  {
+    class SearchPlayer;
+  }
 }
 
 class QListView;
@@ -31,6 +35,7 @@ class AnalysisViewer : public TabChild
 Q_OBJECT
 public:
   AnalysisViewer(QWidget *parent = 0, const char *name = 0);
+  ~AnalysisViewer();
   virtual QSize sizeHint() const;
   bool analyze(const osl::state::SimpleState& s);
   // FIXME dummies
@@ -46,13 +51,13 @@ private:
 		 const osl::state::SimpleState& state);
   int getLeafValue(const osl::search::SimpleHashRecord *r,
 		   const osl::state::SimpleState& s);
-  void addItem(QListViewItem *parent,
-	       const osl::search::SimpleHashRecord *record);
+  void addItem(const osl::search::SimpleHashRecord *record);
 
   gpsshogi::gui::Board *board;
   QListView *moveList;
   MoveTree *moveTree;
   osl::state::SimpleState state;
+  osl::game_playing::SearchPlayer *player;
 };
 
 #endif // _ANALYSIS_VIEWER_H
