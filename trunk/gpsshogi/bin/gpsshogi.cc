@@ -14,13 +14,13 @@
 #include "osl/csa_time.h"
 #include "osl/effectUtil.h"
 #include "osl/doUndoMoveStack.h"
+#include "osl/stl/hash_map.h"
 
 #ifdef USE_COMPOSIT_EVAL
 #  include "osl/compositEvalHashEffectState.h"
 #endif
 
 #include <boost/static_assert.hpp>
-#include <ext/hash_map>
 #include <iostream>
 #include <fstream>
 #include <iomanip>
@@ -37,8 +37,8 @@ using namespace osl::record;
 int limit = 2000;
 bool usedatabase = true;
 std::string csa_output;
-const char *myname="GPSSHOGI";
-const char *opname="HUMAN";
+std::string myname="GPSSHOGI";
+std::string opname="HUMAN";
 
 bool issente = false;
 int searchNodeLimit = 1000000;
@@ -72,7 +72,7 @@ struct NormalEndOfGame
 class RepetitionCount
 {
 public:
-  typedef  __gnu_cxx::hash_map<HashKey,int> table_t;
+  typedef  osl::hash_map<HashKey,int> table_t;
 private:
   table_t table;
 public:
@@ -263,7 +263,8 @@ void GamePlayer::readAndProcessCommand()
     std::cerr << line 
 	      << "\nOp used:\t" << opThinkTime << std::endl;
     // const Move opMove=csaStrToMove(line,state);
-    const Move opMove=psn::strToMove(line, state.getState());
+    osl::string oslline(line.c_str());
+    const Move opMove=psn::strToMove(oslline, state.getState());
     if (! state.getState().isValidMove(opMove, true))
     {
       std::cerr << "Illegal move " << std::endl;

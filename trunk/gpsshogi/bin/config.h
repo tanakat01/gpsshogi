@@ -1,6 +1,6 @@
 /*
  */
-#include "osl/stl/string.h"
+#include <string>
 #include <map>
 
 class Config
@@ -14,7 +14,11 @@ class Config
   Config( int , char* [] );
   ~Config();
 
-  osl::string get_string( const std::string& key , std::string const& );
+  std::string get_string( const std::string& key , std::string const& );
   int get_int( const std::string& key , int );
   void put( const std::string& key , const std::string& value );
 };
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
