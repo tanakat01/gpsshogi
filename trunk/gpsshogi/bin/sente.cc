@@ -50,6 +50,7 @@ std::string csa_filename, csa_output, myname, opname;
 bool issente;
 bool useKanjiPrint = false;
 int searchNodeLimit = 600000;
+bool random_opening = true;
 
 const char* tf_string[] = { "false", "true" };
 
@@ -129,7 +130,7 @@ Move getOpMove(std::ostream& output, state_t& state, CsaTime& csaTime)
   std::cin >> line;
   long opThinkTime = csaTime.makeOpMove();
   output << line 
-	 << "\nT" << opThinkTime << std::endl;
+	 << "\nT" << opThinkTime << std::endl << std::flush;
   std::cerr << line 
 	    << "\nOp used:\t" << opThinkTime 
 	    << " (" << csaTime.getOpLeft() << ")"
@@ -154,8 +155,8 @@ Move getOpMove(std::ostream& output, state_t& state, CsaTime& csaTime)
   state.doMove(opMove);
 
   if(checkOccurence(state) == 4){
-    std::cout << "%SENNICHITE" << std::endl;
-    output << "%SENNICHITE" << std::endl;
+    std::cout << "%SENNICHITE" << std::endl << std::flush;
+    output << "%SENNICHITE" << std::endl << std::flush;
     std::cerr << "千日手" << std::endl;
     throw NormalEndOfGame();
   }
@@ -167,12 +168,12 @@ void doMyMove(Move bestMove, std::ostream& output, state_t& state, CsaTime& csaT
 {
   std::cerr << "Chose:\t";
   csaShow(std::cerr,bestMove);    std::cerr << std::endl;
-  csaShow(std::cout,bestMove);	  std::cout << std::endl;
-  csaShow(output,bestMove);	  output << std::endl;
+  csaShow(std::cout,bestMove);	  std::cout << std::endl << std::flush;
+  csaShow(output,bestMove);	  output << std::endl << std::flush;
 
   state.doMove(bestMove);
   long myThinkTime = csaTime.makeMyMove();
-  output << "T" << myThinkTime << std::endl;
+  output << "T" << myThinkTime << std::endl << std::flush;
   std::cerr << "Used:\t" << myThinkTime << std::endl;
   std::cerr << "Time Left:\t" << csaTime.getMyLeft() << std::endl;
 }
@@ -187,7 +188,7 @@ playWithDatabase (OpeningBookTracer& tracer,
   for(;;)
     {
       const Move nextMove = tracer.selectMove((issente ? BLACK : WHITE),
-					      true, false);
+					      true, random_opening);
       if (nextMove == MOVE_INVALID)
 	break;
       doMyMove(nextMove, output, state, csaTime);
@@ -214,6 +215,7 @@ play(int argc,char **argv)
   issente=config.get_int("issente", true);
   useKanjiPrint = config.get_int("usekanjiprint", false);
   searchNodeLimit = config.get_int("nodelimit", 1600000);
+  random_opening = config.get_int("random_opening", true);
 
   /** Set up state */
   csa_filename=config.get_string("csafilename", OSL_DATADIR "hirate.csa");
@@ -342,7 +344,7 @@ play(int argc,char **argv)
       if ((bestMove == MOVE_INVALID)
 	  || (! state.isValidMove(bestMove, true)))
 	{
-	  std::cout << "%TORYO" << std::endl;
+	  std::cout << "%TORYO" << std::endl << std::flush;
 	  std::cerr << "負けました" << std::endl;
 	  throw NormalEndOfGame();
 	}
