@@ -21,11 +21,12 @@ using namespace osl::game_playing;
 
 void usage(const char *program_name)
 {
-  std::cerr << "usage: " << program_name << " -vcs -k [kisen-record]"
-	    << "-v verbose\n"
+  std::cerr << "usage: " << program_name << " -vcs [-f initial-csafile] -k [kisen-record]"
 	    << "-c csa mode (default gnushogi compatible mode)\n"
+	    << "-f csa file of initiaal position\n"
 	    << "-s computer plays sente (default gote)\n"
 	    << "-k using kisen record for opening book\n"
+	    << "-v verbose\n"
 	    << "\n";
   exit(1);
 }
@@ -52,12 +53,15 @@ void play(int argc,char **argv)
   bool csa_mode = false;	// default: gnushogi mode
   int kisen_id = -1;		// default: don't use
   bool sente = false;
+  const char *initial_csa_file = 0;
 
-  while ((c = getopt(argc, argv, "ck:svh")) != EOF)
+  while ((c = getopt(argc, argv, "cf:k:svh")) != EOF)
   {
     switch(c)
     {
     case 'c':	csa_mode = true;
+      break;
+    case 'f':	initial_csa_file = optarg;
       break;
     case 'k':	kisen_id = atoi(optarg);
       assert(kisen_id >= 0);
@@ -73,15 +77,6 @@ void play(int argc,char **argv)
     usage(program_name);
   argc -= optind;
   argv += optind;
-
-  /** Set output csa file */
-  const std::string csa_output="gpsshogi.csa";
-  const std::string output_filename = "gpsshogi"+CsaTime::curruntTime()+csa_output;
-  std::ofstream output(output_filename.c_str());
-
-  CsaLogger logger(output);
-  SimpleState sstate;		// TODO
-  logger.init("sente", "gote", sstate);
 
   OpeningBookTracer *black_book=0, *white_book=0;
 
@@ -102,20 +97,25 @@ void play(int argc,char **argv)
   BookPlayer black(black_book, new PairMtdfPlayer());
   BookPlayer white(white_book, new PairMtdfPlayer());
 
+  const char *output_filename = "/tmp/gpsshogi.csa";
+  std::ofstream output(output_filename);
+  CsaLogger logger(output);
+
   boost::scoped_ptr<CuiClient> client;
-  GameState state;
   if (csa_mode)
   {
-    client.reset(new CsaClient(&black, &white, state, logger, 
+    client.reset(new CsaClient(&black, &white, logger, 
 			       std::cin, std::cout));
   }
   else
   {
     std::cout << "gpsshogi (compatible with GNU Shogi)\n" << std::flush;
     // signal(SIGTERM, SIG_IGN);
-    client.reset(new GnuShogiClient(&black, &white, state, logger, 
+    client.reset(new GnuShogiClient(&black, &white, logger, 
 				    std::cin, std::cout));
   }
+  if (initial_csa_file)
+    client->load(initial_csa_file, verbose);
 
   if (sente)
   {
@@ -133,7 +133,7 @@ void play(int argc,char **argv)
   /** Ready */
   while (1)
   {
-    client->run();
+    client->run("sente", "gote");
     if (csa_mode)
       break;
   }
