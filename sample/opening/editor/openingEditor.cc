@@ -23,7 +23,7 @@ OpeningEditor::OpeningEditor(QWidget *parent, const char *name)
   mainLayout->addWidget(hist);
   mainLayout->addWidget(board);
   mainLayout->addWidget(list);
-  connect(list, SIGNAL(selected(osl::Move)),
+  connect(list, SIGNAL(selected(osl::Move, int)),
 	  board, SLOT(move(osl::Move)));
   connect(list, SIGNAL(updated(MoveItem *)),
 	  this, SLOT(updateWeight(MoveItem *)));
@@ -31,8 +31,6 @@ OpeningEditor::OpeningEditor(QWidget *parent, const char *name)
 	  this, SLOT(setState(osl::SimpleState)));
   connect(hist, SIGNAL(selected(osl::SimpleState)),
 	  board, SLOT(setState(osl::SimpleState)));
-  connect(board, SIGNAL(moved(osl::Move)),
-	  hist, SLOT(add(osl::Move)));
   connect(board, SIGNAL(moved(osl::Move)),
 	  this, SLOT(move(osl::Move)));
 }
@@ -78,6 +76,23 @@ int OpeningEditor::whiteWinCount()
 
 void OpeningEditor::move(osl::Move m)
 {
+  int weight = 0;
+  try
+  {
+    State state = editor->getState(sstate);
+    osl::vector<osl::record::opening::WMove> moves = state.getMoves();
+    for (unsigned int i = 0; i < moves.size(); i++)
+    {
+      if (moves[i].getMove() == m)
+      {
+	weight = moves[i].getWeight();
+	break;
+      }
+    }
+  } catch (KeyNotFoundException e)
+  {
+  }
+  hist->add(m, weight);
   osl::ApplyMoveOfTurn::doMove(sstate, m);
   updateState();
 }
