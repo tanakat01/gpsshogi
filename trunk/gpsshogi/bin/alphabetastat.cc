@@ -202,7 +202,7 @@ void processFile(const char *filename)
   CsaFile file(filename);
   SimpleState state = file.getInitialState();
   Record r = file.getRecord();
-  const std::vector<osl::Move> moves=r.getMoves();
+  const vector<osl::Move> moves=r.getMoves();
 
   MoveStack history;
   goForward = std::min(goForward, moves.size());

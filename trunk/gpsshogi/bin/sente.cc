@@ -20,8 +20,9 @@
 #  include "osl/compositEvalHashEffectState.h"
 #endif
 
+#include "osl/stl/hash_map.h"
+
 #include <boost/static_assert.hpp>
-#include <ext/hash_map>
 #include <iostream>
 #include <fstream>
 #include <iomanip>
@@ -107,7 +108,7 @@ void showState(state_t& state)
   std::cerr << "evaluated value = " << state.getVal() << std::endl;
 }
 
-typedef  __gnu_cxx::hash_map<HashKey,int> st_type;
+typedef hash_map<HashKey,int> st_type;
 st_type stateTable; 
 int checkOccurence(state_t& state)
 {
@@ -176,7 +177,7 @@ void play(int argc,char **argv)
   CsaFile csa_file(csa_filename);
   SimpleState bsState = csa_file.getInitialState();
   {
-    std::vector<Move> moves = csa_file.getRecord().getMoves();
+    vector<Move> moves = csa_file.getRecord().getMoves();
     for (size_t i=0; i<moves.size(); ++i)
     {
       if (bsState.isValidMove(moves[i]))
