@@ -61,7 +61,7 @@ sub read_skip_chat ($)
     while (1) {
 	my $line = $this->read();
 	return $line
-	    unless ($line =~ /^\#\#\[CHAT\]/);
+	    unless ((defined $line) && ($line =~ /^\#\#\[CHAT\]/));
 	$line =~ s/\#\#\[CHAT\]\[[A-Za-z0-9_@-]+\]\s+//;
 	if ($line =~ /^([A-Za-z0-9_@-])+\s+(verbose|silent)/) {
 	    my $command = $2;
