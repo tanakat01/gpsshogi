@@ -1,5 +1,6 @@
-csafilename	/home/ktanaka/work/osl/sample/hirate.csa
+csafilename	../data/hirate.csa
 issente	1
 limit	2000
-nodelimit	300000
+nodelimit	20000
 usedatabase	1
+
