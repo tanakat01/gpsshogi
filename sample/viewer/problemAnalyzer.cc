@@ -18,6 +18,9 @@
 #include <qdir.h>
 #include <qlistview.h>
 #include <qtextbrowser.h>
+#include <qpopupmenu.h>
+#include <qaction.h>
+#include <qlabel.h>
 
 #include <qdom.h>
 #include <qfile.h>
@@ -527,6 +530,15 @@ ProblemAnalyzer::getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves)
   return analysisViewer->getStateAndMovesToCurrent(moves);
 }
 
+void ProblemAnalyzer::contextMenuEvent(QContextMenuEvent *)
+{
+  QPopupMenu* contextMenu = new QPopupMenu(this);
+  contextMenu->insertItem("Reset Search Parameters", this,
+			  SLOT(resetSearchParameters()));
+  contextMenu->exec();
+  delete contextMenu;
+}
+
 bool ProblemAnalyzer::analyzeOne()
 {
   if (index >= (int)files.size())
@@ -620,4 +632,9 @@ void ProblemAnalyzer::showProblem()
   commentView->setText(p.getComment());
   p.verifyAndAddItems(moveTree, 0);
   emit statusChanged();
+}
+
+void ProblemAnalyzer::resetSearchParameters()
+{
+  analyzed = false;
 }
