@@ -23,9 +23,13 @@
 #include <qaction.h>
 #include <qpushbutton.h>
 #include <qmessagebox.h>
+#include <qthread.h>
+#include <qprogressdialog.h>
+#include <qapplication.h>
 
 #include <boost/scoped_ptr.hpp>
 #include <sstream>
+#include <unistd.h>
 
 using gpsshogi::gui::Util;
 
@@ -391,6 +395,22 @@ void SearchMoveTree::showContextMenu(QPopupMenu * contextMenu)
 
 
 
+class SearchThread : public QThread
+{
+public:
+  SearchThread(osl::game_playing::SearchPlayer& player,
+	       const osl::game_playing::GameState& gameState, const int time)
+    : player(player), gameState(gameState), time(time) {
+  }
+  virtual void run() {
+    player.searchWithSecondsForThisMove(gameState, time);
+  }
+private:
+  osl::game_playing::SearchPlayer& player;
+  const osl::game_playing::GameState& gameState;
+  const int time;
+};
+
 AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
   : BoardAndListTabChild(parent, name),
     algorithmIndex(0),
@@ -507,9 +527,29 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
   player->setTotalCheckmateLimit(dialog->checkmateNodeLimitBox->value());
   player->setTableLimit(dialog->tableSizeLimitBox->value(),
 			dialog->tableRecordLimitBox->value());
-  const osl::Move bestMove =
-    player->searchWithSecondsForThisMove(gameState,
-					 dialog->searchTimeBox->value());
+  const int time = dialog->searchTimeBox->value();
+  SearchThread thread(*player, gameState, time);
+  thread.start();
+  QProgressDialog progress("Searching...", "Abort Search", time,
+			   this, 0, true);
+  for (int i = 0; i < time; i++)
+  {
+    sleep(1);
+    progress.setProgress(i);
+    qApp->processEvents();
+
+    if (progress.wasCanceled())
+    {
+      thread.terminate();
+      progress.setProgress(time);
+      moveTree->clear();
+      moveList->clear();
+      return false;
+    }
+  }
+
+  thread.wait();
+  progress.setProgress(time);
 
   const osl::search::SimpleHashTable& table = *player->table();
   const osl::HashKey& key = gameState.state().getHash();
