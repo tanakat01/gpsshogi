@@ -160,6 +160,12 @@ public:
 
 void SearchMoveTreeItem::setOpen(bool open)
 {
+  if (open && depth() >= 32)
+  {
+    setExpandable(false);
+    return;
+  }
+
   if (open && ! childCount() && record)
   {
     if (record->moves().size() == 0)
