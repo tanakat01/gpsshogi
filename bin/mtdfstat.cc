@@ -32,6 +32,7 @@ void usage(const char *prog)
   exit(1);
 }
 
+template <class MtdfType>
 void search(const char *filename);
 
 int searchLimit=2000;
@@ -41,6 +42,9 @@ int logMargin=500;
 size_t goForward=0;
 int hashLimit=1500;
 int numCorrect=0, numTotal=0;
+
+typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,SimpleHashTable,MtdfRecorder> MtdfFullLog;
+typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,SimpleHashTable,MtdfCountRecorder> MtdfCount;
 
 int main(int argc, char **argv)
 {
@@ -76,12 +80,16 @@ int main(int argc, char **argv)
     usage(program_name);
 
   for (int i=0; i<argc; ++i)
-    search(argv[i]);
-  std::cout << "performance " << numCorrect << " / " << numTotal << "\n";
+  {
+    if (logMargin > 0)
+      search<MtdfFullLog>(argv[i]);
+    else
+      search<MtdfCount>(argv[i]);
+    std::cout << "performance " << numCorrect << " / " << numTotal << "\n";
+  }
 }
 
-typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,SimpleHashTable,MtdfRecorder> MtdfWithTable;
-
+template <class MtdfType>
 void search(const char *filename)
 {
   static osl::MtdfRecorder recorder(logFileName);
@@ -105,7 +113,7 @@ void search(const char *filename)
 		    << eState << "\n";
   
   SimpleHashTable table(tableSize,hashLimit);
-  MtdfWithTable mtdfSearcher(eState,recorder,&table);
+  MtdfType mtdfSearcher(eState,recorder,&table);
   const Move bestMove = mtdfSearcher.computeBestMoveIteratively(searchLimit);
   std::cout << bestMove << "\n";
   int value;
