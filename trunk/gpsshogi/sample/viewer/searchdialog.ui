@@ -8,8 +8,8 @@
         <rect>
             <x>0</x>
             <y>0</y>
-            <width>559</width>
-            <height>198</height>
+            <width>557</width>
+            <height>176</height>
         </rect>
     </property>
     <property name="caption">
@@ -17,12 +17,12 @@
     </property>
     <widget class="QLayoutWidget">
         <property name="name">
-            <cstring>layout22</cstring>
+            <cstring>layout9</cstring>
         </property>
         <property name="geometry">
             <rect>
-                <x>2</x>
-                <y>12</y>
+                <x>0</x>
+                <y>0</y>
                 <width>557</width>
                 <height>176</height>
             </rect>
@@ -244,7 +244,7 @@
             </widget>
             <widget class="QLayoutWidget">
                 <property name="name">
-                    <cstring>layout16</cstring>
+                    <cstring>layout8</cstring>
                 </property>
                 <hbox>
                     <property name="name">
@@ -255,7 +255,10 @@
                             <cstring>textLabel7</cstring>
                         </property>
                         <property name="text">
-                            <string>Search Time</string>
+                            <string>Search &amp;Time</string>
+                        </property>
+                        <property name="buddy" stdset="0">
+                            <cstring>searchTimeBox</cstring>
                         </property>
                     </widget>
                     <widget class="QSpinBox">
@@ -281,7 +284,7 @@
                         </property>
                         <property name="sizeHint">
                             <size>
-                                <width>410</width>
+                                <width>330</width>
                                 <height>20</height>
                             </size>
                         </property>
