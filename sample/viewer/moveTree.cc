@@ -2,6 +2,7 @@
 
 #include <qpopupmenu.h>
 #include <qaction.h>
+#include <qheader.h>
 
 void MoveTree::contextMenuEvent(QContextMenuEvent *event)
 {
@@ -19,6 +20,15 @@ void MoveTree::contextMenuEvent(QContextMenuEvent *event)
 	  this, SLOT(closeAll()));
   closeAllAction->addTo(&contextMenu);
   showContextMenu(&contextMenu);
+  if (! selectedItem())
+  {
+    QPoint pos(event->x(), event->y() - header()->height());
+    QListViewItem *item = itemAt(pos);
+    if (item)
+    {
+      setSelected(item, true);
+    }
+  }
   contextMenu.exec(event->globalPos());
 }
 
