@@ -1,6 +1,7 @@
 #include "viewer.h"
 #include "moveList.h"
 #include "analysisViewer.h"
+#include "checkmateViewer.h"
 
 #include "gpsshogi/gui/board.h"
 
@@ -25,11 +26,15 @@ Viewer::Viewer(QWidget *parent, const char *name)
   board = new gpsshogi::gui::Board(sstate, this);
   list = new MoveList(this);
   analysisViewer = new AnalysisViewer(this);
+  analysisViewer->setShown(true);
+  checkmateViewer = new CheckmateViewer(this);
+  checkmateViewer->setShown(false);
 
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(list);
   mainLayout->addWidget(board);
   mainLayout->addWidget(analysisViewer);
+  mainLayout->addWidget(checkmateViewer);
 
   connect(list, SIGNAL(selected(osl::state::SimpleState)),
 	  this, SLOT(setState(osl::state::SimpleState)));
@@ -112,5 +117,19 @@ void Viewer::open()
 
 void Viewer::analyze()
 {
+  checkmateViewer->setShown(false);
+  analysisViewer->setShown(true);
   analysisViewer->analyze(sstate);
+}
+
+void Viewer::checkmateSearch()
+{
+  checkmateViewer->setShown(true);
+  analysisViewer->setShown(false);
+  checkmateViewer->analyze(sstate);
+#if 0
+  // see checkstate.cc:300
+  ProofTreeDepth depth_analyzer;
+  const unsigned int depth = depth_analyzer.depth(record, false);
+#endif
 }

@@ -14,6 +14,7 @@ namespace gpsshogi
 
 class MoveList;
 class AnalysisViewer;
+class CheckmateViewer;
 
 class Viewer : public QWidget
 {
@@ -34,12 +35,14 @@ public slots:
   void backward();
   void toInitialState();
   void analyze();
+  void checkmateSearch();
 private slots:
   void updateIndex(int i);
 private:
   gpsshogi::gui::Board *board;
   MoveList *list;
   AnalysisViewer *analysisViewer;
+  CheckmateViewer *checkmateViewer;
 
   osl::SimpleState initialState;
   osl::vector<osl::Move> moves;

@@ -139,12 +139,21 @@ int AnalysisViewer::getLeafValue(osl::search::SimpleHashTable& table,
 				 osl::state::HashEffectState& hState)
 {
   osl::state::HashEffectState state(hState);
+  osl::search::SimpleHashRecord *prevRecord = 0;
   for (osl::search::SimpleHashRecord *record = table.find(state.getHash());
        record && !record->bestMove.getMove().isPass();)
   {
     osl::ApplyMoveOfTurn::doMove(state, record->bestMove.getMove());
+    prevRecord = record;
     record = table.find(state.getHash());
   }
-  osl::eval::CompositEval eval(state);
-  return eval.value();
+  if (prevRecord)
+  {
+    return prevRecord->qrecord.lower_bound;
+  }
+  else
+  {
+    osl::eval::CompositEval eval(state);
+    return eval.value();
+  }
 }
