@@ -21,6 +21,14 @@ osl::Move MoveList::getMove(unsigned int n) const
     return osl::Move::PASS();
 }
 
+int MoveList::getTime(unsigned int n) const
+{
+  if (n < timeList.size())
+    return timeList[n];
+  else
+    return 0;
+}
+
 void MoveList::setState(const osl::state::SimpleState& initialState,
 			const osl::vector<osl::Move>& m,
 			const osl::vector<int>& t)
@@ -28,6 +36,7 @@ void MoveList::setState(const osl::state::SimpleState& initialState,
   clear();
   state = initialState;
   moves = m;
+  timeList = t;
   for (unsigned int i = 0; i < m.size(); i++)
   {
     insertItem(new QListBoxText(gpsshogi::gui::Util::moveToString(m[i])
