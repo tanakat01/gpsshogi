@@ -24,8 +24,6 @@ OpeningEditor::OpeningEditor(QWidget *parent, const char *name)
   mainLayout->addWidget(board);
   mainLayout->addWidget(list);
   connect(list, SIGNAL(selected(osl::Move)),
-	  SLOT(move(osl::Move)));
-  connect(list, SIGNAL(selected(osl::Move)),
 	  board, SLOT(move(osl::Move)));
   connect(list, SIGNAL(selected(osl::Move)),
 	  hist, SLOT(add(osl::Move)));
