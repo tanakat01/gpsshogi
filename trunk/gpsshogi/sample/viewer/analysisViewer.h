@@ -39,8 +39,8 @@ public:
   const osl::search::SimpleHashRecord *selectedRecord();
 private:
   void bestMoves(const osl::search::SimpleHashRecord *record);
-  int getLeafValue(const osl::search::SimpleHashRecord *r,
-		   const osl::state::SimpleState& s);
+  int getRecordValue(const osl::search::SimpleHashRecord *r,
+		     bool is_best_move);
   void saveSearchValue(const SearchDialogImpl& dialog);
 
   QListView *moveList;
