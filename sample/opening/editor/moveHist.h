@@ -1,6 +1,7 @@
 #ifndef _MOVEHIST_H
 #define _MOVEHIST_H
 #include <qlistbox.h>
+#include "osl/stl/vector.h"
 #include "osl/move.h"
 #include "osl/simpleState.h"
 
@@ -9,14 +10,16 @@ class MoveHist : public QListBox
 Q_OBJECT
 public:
   MoveHist(QWidget *parent = 0, const char *name = 0, WFlags f = 0);
-  osl::Move getMove(int index);
 signals:
   void selected(osl::SimpleState state);
 public slots:
   void add(osl::Move m);
   void back();
+  void forward();
 private slots:
   void update(int index);
+private:
+  osl::vector<osl::Move> redo;
 };
 
 #endif // _MOVEHIST_H

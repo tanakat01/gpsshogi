@@ -78,3 +78,8 @@ void OpeningEditor::back()
 {
   hist->back();
 }
+
+void OpeningEditor::forward()
+{
+  hist->forward();
+}

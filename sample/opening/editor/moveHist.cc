@@ -24,24 +24,21 @@ MoveHist::MoveHist(QWidget *parent, const char *name, WFlags f)
   connect(this, SIGNAL(selected(int)), SLOT(update(int)));
 }
 
-osl::Move MoveHist::getMove(int index)
-{
-  MoveHistItem *histItem = (MoveHistItem *) item(index);
-  if (histItem == 0)
-    return osl::Move();
-  else
-    return histItem->getMove();
-}
-
 void MoveHist::add(osl::Move m)
 {
+  if (!redo.empty())
+  {
+    if (m == redo.back())
+      redo.pop_back();
+    else
+      redo.clear();
+  }
   insertItem(new MoveHistItem(m));
 }
 
 void MoveHist::update(int index)
 {
   osl::SimpleState state(osl::HIRATE);
-  // skip initial state
   for (int i = 0; i <= index; i++)
   {
     MoveHistItem *histItem = (MoveHistItem *) item(i);
@@ -56,5 +53,18 @@ void MoveHist::update(int index)
 
 void MoveHist::back()
 {
-  update(count() - 2);
+  if (count() > 0)
+  {
+    redo.push_back(((MoveHistItem *)item(count() - 1))->getMove());
+    update(count() - 2);
+  }
+}
+
+void MoveHist::forward()
+{
+  if (redo.empty())
+    return;
+  insertItem(new MoveHistItem(redo.back()));
+  update(count() - 1);
+  redo.pop_back();
 }

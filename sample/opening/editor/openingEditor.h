@@ -1,6 +1,7 @@
 #ifndef _OPENING_BOOK_OPENINGEDITOR_H
 #define _OPENING_BOOK_OPENINGEDITOR_H
 #include <qwidget.h>
+#include "osl/stl/vector.h"
 #include "../editor.h"
 
 class MoveListView;
@@ -16,6 +17,7 @@ public:
 private slots:
   void move(osl::Move m);
   void back();
+  void forward();
   void setState(osl::SimpleState sstate);
 
 private:
