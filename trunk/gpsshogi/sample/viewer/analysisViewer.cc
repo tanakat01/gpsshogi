@@ -213,9 +213,8 @@ void MoveTree::expandBestChildren(MoveTreeItem *item)
 }
 
 AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
-  : TabChild(parent, name), numMoves(0)
+  : BoardTabChild(parent, name), numMoves(0)
 {
-  board = new gpsshogi::gui::Board(osl::state::SimpleState(osl::HIRATE), this);
   board->setManualMovement(false);
 
   moveTree = new MoveTree(this);
@@ -262,7 +261,7 @@ void AnalysisViewer::updateBoard(MoveTreeItem *item)
   {
     moves.push_back(item->getMove());
   }
-  osl::state::SimpleState newState(state);
+  osl::state::SimpleState newState(initialState);
   for (int i = moves.size() - 1; i >= 0; i--)
   {
     osl::ApplyMoveOfTurn::doMove(newState, moves[i]);
@@ -291,7 +290,7 @@ void AnalysisViewer::addItem(const osl::search::SimpleHashRecord *record)
 bool AnalysisViewer::analyze(const osl::state::SimpleState& s)
 {
   board->setState(s);
-  state = s;
+  initialState = s;
 
   boost::scoped_ptr<SearchDialog> dialog(new SearchDialog);
   int result = dialog->exec();
@@ -363,16 +362,6 @@ int AnalysisViewer::getLeafValue(const osl::search::SimpleHashRecord *r,
   }
 }
 
-void AnalysisViewer::toInitialState()
-{
-  board->setState(state);
-}
-
-osl::Player AnalysisViewer::turn() const
-{
-  return board->getState().getTurn();
-}
-
 int AnalysisViewer::moveCount() const
 {
   return numMoves;
@@ -414,14 +403,3 @@ void AnalysisViewer::backward()
       moveTree->setSelected(item, false);
   }
 }
-
-const osl::state::SimpleState& AnalysisViewer::getState() const
-{
-  return board->getState();
-}
-
-void AnalysisViewer::toggleOrientation()
-{
-  board->toggleOrientation();
-}
-

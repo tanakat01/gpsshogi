@@ -155,9 +155,8 @@ bool NtesukiMoveViewer::analyze(const osl::state::SimpleState &sstate)
  *  the viewer, with the board on the left and the tree on the right
  */
 NtesukiViewer::NtesukiViewer(QWidget *parent, const char *name)
-  : TabChild(parent, name), initialState(osl::HIRATE)
+  : BoardTabChild(parent, name)
 {
-  board = new gpsshogi::gui::Board(initialState, this);
   moveViewer = new NtesukiMoveViewer(this);
   board->setManualMovement(false);
 
@@ -167,11 +166,6 @@ NtesukiViewer::NtesukiViewer(QWidget *parent, const char *name)
 
   connect(moveViewer, SIGNAL(clicked(QListViewItem*)),
 	  this, SLOT(setStateFromListItem(QListViewItem*)));
-}
-
-void NtesukiViewer::toInitialState()
-{
-  board->setState(initialState);
 }
 
 bool NtesukiViewer::analyze(const osl::state::SimpleState &state)
@@ -195,14 +189,3 @@ setStateFromListItem(QListViewItem* item)
 
   board->setState(state);
 }
-  
-const osl::state::SimpleState& NtesukiViewer::getState() const
-{
-  return board->getState();
-}
-
-void NtesukiViewer::toggleOrientation()
-{
-  board->toggleOrientation();
-}
-
