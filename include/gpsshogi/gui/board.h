@@ -15,6 +15,9 @@ namespace gpsshogi
       Board(osl::SimpleState state, QWidget *parent = 0, const char *name = 0);
       QSize sizeHint() const;
       void toggleOrientation();
+      const osl::state::SimpleState& getState() const {
+	return state;
+      }
     protected:
       void paintEvent(QPaintEvent *);
       void mousePressEvent(QMouseEvent *);
