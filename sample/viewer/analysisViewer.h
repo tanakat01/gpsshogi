@@ -23,9 +23,12 @@ namespace osl
 
 class QListView;
 class QListViewItem;
+class MoveTree;
+class MoveTreeItem;
 
 class AnalysisViewer : public TabChild
 {
+Q_OBJECT
 public:
   AnalysisViewer(QWidget *parent = 0, const char *name = 0);
   virtual QSize sizeHint() const;
@@ -36,6 +39,8 @@ public:
   void toInitialState() {}
   int moveCount() const {return 0;}
   osl::Player turn() const { return osl::BLACK; }
+private slots:
+  void updateBoard(MoveTreeItem *item);
 private:
   void bestMoves(const osl::search::SimpleHashRecord *record,
 		 const osl::state::SimpleState& state);
@@ -46,7 +51,7 @@ private:
 
   gpsshogi::gui::Board *board;
   QListView *moveList;
-  QListView *moveTree;
+  MoveTree *moveTree;
   osl::state::SimpleState state;
 };
 
