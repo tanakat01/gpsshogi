@@ -3,8 +3,6 @@
 #include "osl/pieceStand.h"
 #include "osl/category/categoryEnv.h"
 #include "osl/category/bigramPosition.h"
-#include "osl/category/classify.h"
-#include "osl/category/classify.tcc"
 #include "osl/container/moveLogProbVector.h"
 #include "osl/state/numEffectState.h"
 #include "osl/stl/vector.h"
@@ -58,13 +56,11 @@ void BigramList::update(const osl::state::SimpleState& sstate,
   osl::container::MoveLogProbVector moves;
   if (samePlayer)
   {
-    osl::category::Classify<osl::category::CategoryList<osl::category::SamePlayerBigramPosition,
-      osl::category::NullCategory> >::generate(env, moves);
+    osl::category::SamePlayerBigramPosition::generate(env, moves);
   }
   else
   {
-    osl::category::Classify<osl::category::CategoryList<osl::category::BigramPosition,
-      osl::category::NullCategory> >::generate(env, moves);
+    osl::category::BigramPosition::generate(env, moves);
   }
 
   for (size_t i = 0; i < moves.size(); i++)
