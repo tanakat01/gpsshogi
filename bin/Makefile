@@ -51,6 +51,6 @@ SRCS = $(patsubst %.o,%.cc,$(OBJS))
 CC = $(CXX)
 PROGRAMS = $(OBJS:.o=)
 
-$(PROGRAMS): $(OSL_LIB_DIR)/libosl.a htmlPerformanceLog.o
+$(PROGRAMS): htmlPerformanceLog.o $(OSL_LIB_DIR)/libosl.a
 
 -include $(patsubst %.cc,.deps/%.d,$(SRCS))

@@ -57,9 +57,6 @@ SiblingUtil::generateInstances(NumEffectState& state,
 			       SiblingPolicy policy,
 			       DiscriminationInstanceArray& out)
 {
-  // FIXME: 0番目が PiecePairEvalTable で使われないことに依存
-  const size_t PieceEvalIndex = 0;
-
   out.clear();
   Progress progress(state);
   MoveVector siblings;
@@ -77,7 +74,7 @@ SiblingUtil::generateInstances(NumEffectState& state,
       DiscriminationInstance& example = out[out.size()-1];
       PairDifference::computeDifference(state, progress.getVal(), 
 					nextMove, true, activities, example);
-      example.data.push_back(Element(PieceEvalIndex, pieceVal));
+      example.value -= pieceVal; // 駒損得の重みを1に固定
     }
     if (policy == IGNORE)
       goto next;
@@ -109,7 +106,7 @@ SiblingUtil::generateInstances(NumEffectState& state,
       DiscriminationInstance& example = out[out.size()-1];
       PairDifference::computeDifference
 	(state, progress.getVal(), m, false, activities, example);
-      example.data.push_back(Element(PieceEvalIndex, siblingPieceVal));
+      example.value -= siblingPieceVal;	// 駒損得の重みを1に固定
     }
   next:
     ApplyMoveOfTurn::doMove(progress, state, moves[j]);

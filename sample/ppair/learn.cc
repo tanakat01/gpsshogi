@@ -286,7 +286,7 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
     std::cerr << "At " << iteration++ << " iteration\n";
     std::cerr << "matches " << numMatchesLoaded << "\n";
     std::cerr << "Cross Validation: " << sqrt(mse) << "\n" << std::flush;
-    std::cerr << "piece weights: " << weights[0] << "\n" << std::flush;
+    // std::cerr << "piece weights: " << weights[0] << "\n" << std::flush;
   }
   /**
    * @param xty is b where Ax=b to solve x
