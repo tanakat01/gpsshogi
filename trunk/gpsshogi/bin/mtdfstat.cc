@@ -288,7 +288,7 @@ void processFileMain(const char *filename)
     if (dotLimit) 
     {
       std::ofstream os(dotFileName);
-      search::analyzer::DotAnalyzer analyzer(table, os);
+      search::analyzer::DotAnalyzerAll analyzer(table, os);
       if ((! selfPlay) && (goForward < moves.size()))
       {
 	analyzer.analyze(eState.getHash(), dotLimit,
