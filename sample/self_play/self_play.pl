@@ -28,6 +28,7 @@ sub parse_config ($) {
     while (<CONFIG>) {
 	chomp;
 	parse_line($result, $_, ["gamename", "server", "port", "timeleft",
+				 "record_file",
 				 "record_first", "record_last",
 				 "player0", "player0_command",
 				 "player1", "player1_command"]);
@@ -64,12 +65,15 @@ my $original_command
 
 sub make_command($$$) {
     my ($sente_string, $id, $timeleft) = @_;
+    my $file = $config->{record_file};
     my $sente = ($sente_string eq "+");
     my $black = ( $sente ? $user : $opponent);
     my $white = (!$sente ? $user : $opponent);
     my $output = ($player_zero ? "0" : "1")."/$id$sente_string.csa";
     my $cmd = "$original_command -o '$output' -b $black -w $white "
 	. ($sente ? "-s" : "") . " -k $id -T $timeleft ";
+    $cmd .= "-K $file "
+	if ($file);
     return $cmd;
 }
 

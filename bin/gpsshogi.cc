@@ -32,7 +32,8 @@ void usage(const char *program_name)
 	    << "-c csa mode (default gnushogi compatible mode)\n"
 	    << "-f csa file of initiaal position\n"
 	    << "-s computer plays sente (default gote)\n"
-	    << "-k using kisen record for opening book\n"
+	    << "-k id of kisen record for opening book\n"
+	    << "-K filename of kisen record for opening book\n"
 	    << "-O don't use opening book\n"
 	    << "-o output csa file (default /tmp/gpshsogi.csa)]\n"
 	    << "-v verbose\n"
@@ -103,9 +104,10 @@ void play(int argc,char **argv)
   const char *black_name = "sente";
   const char *white_name = "gote";
   const char *eval_type = "pair";
+  const char *kisen_filename = OSL_DATADIR "kisen/01.kif";
   int time_left = 1500;
 
-  while ((c = getopt(argc, argv, "ab:ce:f:l:n:k:Oo:st:T:w:vh")) != EOF)
+  while ((c = getopt(argc, argv, "ab:ce:f:l:n:k:K:Oo:st:T:w:vh")) != EOF)
   {
     switch(c)
     {
@@ -124,6 +126,8 @@ void play(int argc,char **argv)
     case 'k':	kisen_id = atoi(optarg);
       if (kisen_id < 0)
 	error_flag = true;
+      break;
+    case 'K':	kisen_filename = optarg;
       break;
     case 'l':	limit = atoi(optarg);
       if (limit <= 0)
@@ -159,7 +163,7 @@ void play(int argc,char **argv)
 
   if (! eval::ProgressEval::setUp(pair_table_filename))
     throw std::runtime_error("evaluation function setup failure");
-  // 現在は PiecePairPieceEval と EndgameEval がついでに初期化される
+  // 現在は PiecePairPieceEval がついでに初期化される
 
   std::auto_ptr<OpeningBookTracer> black_book, white_book;
 
@@ -170,7 +174,6 @@ void play(int argc,char **argv)
   }
   else if (kisen_id >= 0)
   {
-    const char *kisen_filename = OSL_DATADIR "kisen/01.kif";
     const RecordTracer tracer = 
       RecordTracer::kisenRecord(kisen_filename, kisen_id, 30, verbose);
     black_book.reset(new RecordTracer(tracer));
