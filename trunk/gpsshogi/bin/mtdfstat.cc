@@ -161,7 +161,7 @@ int main(int argc, char **argv)
 
   if (usePiecePair)
   {
-    if (! piecePairEvalTable.loadFromBinaryFile(pairTableFileName))
+    if (! Piece_Pair_Eval_Table.loadFromBinaryFile(pairTableFileName))
     {
       std::cerr << pairTableFileName << " read error\n";
       return 1;
@@ -246,7 +246,7 @@ void processFileMain(const char *filename)
 		    << " with limit " << searchLimit 
 		    << " tableSize " << tableSize << "\n"
 		    << eState << "\n";
-  Move lastMove = (goForward ? moves[goForward-1] : MOVE_INVALID);
+  Move lastMove = (goForward ? moves[goForward-1] : Move::PASS());
   Move bestMove;
   unsigned long long cycles;
   unsigned int nodes;
@@ -302,7 +302,7 @@ void processFileMain(const char *filename)
     
     if (numPrintBestMoves)
     {
-      if (bestMove == MOVE_INVALID)	
+      if (bestMove == Move::PASS())	
 	break;
       ApplyMoveOfTurn::doMove(eState, bestMove);
       lastMove = bestMove;
