@@ -25,7 +25,8 @@ void usage(const char *prog)
 {
   using namespace std;
   cerr << "Usage: " << prog << " [-N#games] -t table_file_name"
-       << "[-p min] [-P max]\n"
+       << " [-m min] [-M max] [-l]\n"
+       << "-l loop endlessly\n"
        << endl;
   exit(1);
 }
@@ -36,31 +37,87 @@ using namespace osl::ppair;
 int progressMin = 0;
 int progressMax = 10000;
 
+int infinite_loop = false;
+
 typedef EvalState<NumEffectState,PieceEval> state_t;
 
-Table table;
+struct Activity
+{
+  boost::scoped_array<char> flags;
+  Activity()
+    : flags(new char[PiecePairEvalTable::maxPairIndex])
+  {
+    std::fill(&flags[0], &flags[PiecePairEvalTable::maxPairIndex], 0);
+  }
+  void load(size_t threshold, const char *filename);
+};
+void Activity::load(size_t threshold, const char *filename)
+{
+  std::ifstream is(filename);
+  Table table;
+  table.binaryLoad(is);
+  size_t total=0, active=0;
+  for (size_t i=0; i<PiecePairEvalTable::maxPieceIndex; ++i)
+  {
+    for (size_t j=i; j<PiecePairEvalTable::maxPieceIndex; ++j)
+    {
+      ++total;
+      const size_t index = PiecePairEvalTable::canonicalIndexOf(i,j);
+      if (table.occurrence(index) > threshold)
+      {
+	++active;
+	flags[index] = 1;
+      }
+    }
+  }
+  std::cerr << "active relations " << active << " / " << total 
+	    << " / " << PiecePairEvalTable::maxPairIndex << "\n";
+}
+
+Activity activity;
 
 /**
  * 出現回数がある程度あるものだけを出力
  */
 inline bool enoughOccurrence(unsigned int index)
 {
-  return table.occurrence(index) >= 20;
+  return activity.flags[index];
+}
+
+size_t clean_up(IndexList& target)
+{
+  IndexList cleaned;
+  size_t num = 0;
+  while (! target.empty())
+  {
+    unsigned int i1, i2;
+    PiecePairEvalTable::meltIndex(target.front(), i1, i2);
+    target.pop_front();
+    const unsigned int index = 
+      PiecePairEvalTable::canonicalIndexOf(i1, i2);
+    if (enoughOccurrence(index))
+    {
+      ++num;
+      cleaned.push_front(index);
+    }
+  }
+  target.swap(cleaned);
+  return num;
+}
+
+/**
+ */
+size_t count_and_clean_up(IndexList& added, IndexList& removed)
+{
+  return clean_up(added) + clean_up(removed);
 }
 
 /**
  * sparse_regression 用のデータを出力
  */
-inline void showIndex(unsigned int orgIndex, int val)
+inline void showIndex(unsigned int index, int val)
 {
-  unsigned int i1, i2;
-  PiecePairEvalTable::meltIndex(orgIndex, i1, i2);
-  const unsigned int index = 
-    PiecePairEvalTable::canonicalIndexOf(i1, i2);
-  if (enoughOccurrence(index))
-  {
-    printf("%d %d ", index, val);
-  }
+  printf(" %d %d", index, val);
 }
 
 /**
@@ -72,15 +129,18 @@ void computeDifference(state_t& state, Move m, bool supported)
   PairDifference::diffWithMove(state, m, added, removed);
   const Player turn = state.getTurn();
 
+  printf("%d %d", (supported ^ (turn == BLACK) ? -1 : 1),
+	 count_and_clean_up(added, removed));
   for (IndexList::const_iterator p=added.begin(); p!=added.end(); ++p)
   {
-    showIndex(*p, (turn == BLACK) ?  1 : -1);
+    showIndex(*p, 1);
   }
   for (IndexList::const_iterator p=removed.begin(); p!=removed.end(); ++p)
   {
-    showIndex(*p, (turn == BLACK) ? -1 :  1);
+    showIndex(*p, -1);
   }
   printf("\n");
+  fflush(stdout);
 }
 
 // 駒の損得がある手かどうかの判定
@@ -166,16 +226,6 @@ void processRecord(state_t& state, const std::vector<Move>& moves)
   }
 }
 
-void dumpTo(Table& table, const char *filename)
-{
-  std::cerr << "\nwriting to " << filename << "\n";
-  const std::pair<double,double> minMax = table.makeSymmetric();
-  std::cerr << "min, max " << minMax.first << " " << minMax.second << "\n";
-
-  std::ofstream os(filename);
-  table.binaryDump(os);
-}
-
 int main(int argc, char **argv)
 {
   nice(20);
@@ -188,10 +238,13 @@ int main(int argc, char **argv)
 
   size_t maxGames = 0;
   const char *tableFileName = 0;
-  while ((c = getopt(argc, argv, "N:m:M:t:vh")) != EOF)
+  size_t threshold=20;
+  while ((c = getopt(argc, argv, "N:m:M:t:T:lvh")) != EOF)
   {
     switch(c)
     {
+    case 'l':   infinite_loop = true;
+      break;
     case 'N':   maxGames = atoi(optarg);
       break;
     case 'm':   progressMin = atoi(optarg);
@@ -199,6 +252,8 @@ int main(int argc, char **argv)
     case 'M':   progressMax = atoi(optarg);
       break;
     case 't':   tableFileName = optarg;
+      break;
+    case 'T':   threshold = atoi(optarg);
       break;
     default:	error_flag = true;
     }
@@ -208,26 +263,28 @@ int main(int argc, char **argv)
   if (error_flag || (! tableFileName))
     usage(program_name);
 
-  std::ifstream is(tableFileName);
-  table.binaryLoad(is);
+  activity.load(threshold, tableFileName);
 
   KisenFile kisenFile("../../nodist/data/kisen/01.kif");
   if (! maxGames)
     maxGames = kisenFile.size();
-  
-  for (size_t i=0;i<maxGames;i++)
-  {
-    if(i==172518) continue;
-    if (i % 1000 == 0)
-      std::cerr << "\nprocessing " << i << "-" << i+1000 << " th record\n";
-    if ((i % 100) == 0) 
-      std::cerr << '.';
-    NumEffectState nState(kisenFile.getInitialState());
-    state_t eState(nState);
-    const std::vector<Move> moves=kisenFile.getMoves(i);
-    processRecord(eState, moves);
-  }
 
+  do
+  {
+    for (size_t i=0;i<maxGames;i++)
+    {
+      if(i==172518) continue;
+      if (i % 1000 == 0)
+	std::cerr << "\nprocessing " << i << "-" << i+1000 << " th record\n";
+      if ((i % 100) == 0) 
+	std::cerr << '.';
+      NumEffectState nState(kisenFile.getInitialState());
+      state_t eState(nState);
+      const std::vector<Move> moves=kisenFile.getMoves(i);
+      processRecord(eState, moves);
+    }
+  } while (infinite_loop);
+  
   return 0;
 }
 // ;;; Local Variables:
