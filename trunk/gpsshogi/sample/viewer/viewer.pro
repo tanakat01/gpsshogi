@@ -6,6 +6,7 @@ LIBS += -L../../lib/gui -lgpsshogigui -L../../../osl/lib -losl
 LFLAGS += -Wl,-rpath,../../lib/gui
 
 # Input
-HEADERS += mainwindow.h viewer.h moveList.h analysisViewer.h checkmateViewer.h
+HEADERS += mainwindow.h viewer.h moveList.h analysisViewer.h checkmateViewer.h \
+	tabchild.h
 SOURCES += main.cc mainwindow.cc viewer.cc moveList.cc analysisViewer.cc \
 	checkmateViewer.cc

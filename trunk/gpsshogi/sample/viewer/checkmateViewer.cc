@@ -1,9 +1,11 @@
 #include "checkmateViewer.h"
 #include "gpsshogi/gui/util.h"
+#include "gpsshogi/gui/board.h"
 #include "osl/checkmate/analyzer/proofTreeDepth.h"
 
 #include <qmessagebox.h>
 #include <qtooltip.h>
+#include <qlayout.h>
 
 using gpsshogi::gui::Util;
 
@@ -46,7 +48,7 @@ void MoveCountTip::maybeTip(const QPoint &pos)
   }
 }
 
-CheckmateViewer::CheckmateViewer(QWidget *parent, const char *name)
+CheckMoveViewer::CheckMoveViewer(QWidget *parent, const char *name)
   : QListView(parent, name)
 {
   searcher = new searcher_t(20000000, false);
@@ -55,14 +57,14 @@ CheckmateViewer::CheckmateViewer(QWidget *parent, const char *name)
   tip = new MoveCountTip(viewport(), this);
 }
 
-CheckmateViewer::~CheckmateViewer()
+CheckMoveViewer::~CheckMoveViewer()
 {
   delete searcher;
   delete tip;
 }
 
 // This method assumes that record is in attacking state
-void CheckmateViewer::addItem(CheckMoveItem *parent,
+void CheckMoveViewer::addItem(CheckMoveItem *parent,
 			      const osl::CheckHashRecord *record)
 {
   if (!record->bestMove)
@@ -104,7 +106,7 @@ void CheckmateViewer::addItem(CheckMoveItem *parent,
   }
 }
 
-void CheckmateViewer::analyze(const osl::state::SimpleState &sstate)
+bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate)
 {
   clear();
   int limit = 100000;
@@ -126,4 +128,22 @@ void CheckmateViewer::analyze(const osl::state::SimpleState &sstate)
   QMessageBox::information(this, "Checkmate State",
 			   (win ? QString("Checkmate ").append(Util::moveToString(checkmateMove)) : QString("No Checkmate")));
 
+  return win;
+}
+
+CheckmateViewer::CheckmateViewer(QWidget *parent, const char *name)
+  : TabChild(parent, name)
+{
+  board = new gpsshogi::gui::Board(osl::state::SimpleState(osl::HIRATE), this);
+  moveViewer = new CheckMoveViewer(this);
+
+  QHBoxLayout *mainLayout = new QHBoxLayout(this);
+  mainLayout->addWidget(board);
+  mainLayout->addWidget(moveViewer);
+}
+
+bool CheckmateViewer::analyze(const osl::state::SimpleState &state)
+{
+  board->setState(state);
+  return moveViewer->analyze(state);
 }

@@ -19,8 +19,8 @@ void MoveList::update(int index)
   emit selected(newState);
 }
 
-void MoveList::setState(osl::state::SimpleState initialState,
-			osl::vector<osl::Move> m)
+void MoveList::setState(const osl::state::SimpleState& initialState,
+			const osl::vector<osl::Move>& m)
 {
   clear();
   state = initialState;
