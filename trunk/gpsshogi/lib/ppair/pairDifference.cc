@@ -5,7 +5,7 @@
 #include "osl/ppair/discriminationInstance.h"
 #include "osl/stat/activityCount.h"
 #include "osl/state/pawnMaskState.h"
-#include "osl/eval/ppair/piecePairEval.h"
+#include "osl/eval/ppair/piecePairRawEval.h"
 
 using namespace osl::eval;
 
@@ -15,9 +15,9 @@ PairDifference::applyDifference(int value,
 				const IndexList& removed)
 {
   for (IndexList::const_iterator p=added.begin(); p!=added.end(); ++p)
-    value += Piece_Pair_Eval_Table.value(*p);
+    value += PiecePairRawTable::Table.value(*p);
   for (IndexList::const_iterator p=removed.begin(); p!=removed.end(); ++p)
-    value -= Piece_Pair_Eval_Table.value(*p);
+    value -= PiecePairRawTable::Table.value(*p);
   return value;
 }
 
@@ -27,9 +27,9 @@ PairDifference::addIf(size_t id, int progress,
 		      DiscriminationInstance& out) 
 {
   size_t i1, i2;
-  PiecePairEvalTable::meltIndex(id, i1, i2);
+  PiecePairIndex::meltIndex(id, i1, i2);
   const unsigned int canon = 
-    PiecePairEvalTable::canonicalIndexOf(i1, i2);
+    PiecePairIndex::canonicalIndexOf(i1, i2);
   if (activity.isActive(canon))
   {
     out.data.push_back(Element(canon, progress));
@@ -65,11 +65,11 @@ PairDifference::diffWithMove(const PawnMaskState& state, Move m,
 {
   const Position from = m.from();
   const PtypeO fromPtypeO = m.oldPtypeO();
-  const unsigned int indexFrom = PiecePairEvalTable::indexOf(from, fromPtypeO);
+  const unsigned int indexFrom = PiecePairIndex::indexOf(from, fromPtypeO);
 
   const Position to = m.to();
   const PtypeO toPtypeO = m.ptypeO();
-  const unsigned int indexTo  = PiecePairEvalTable::indexOf(to, toPtypeO);
+  const unsigned int indexTo  = PiecePairIndex::indexOf(to, toPtypeO);
 
   const Ptype victim = m.capturePtype(); // maybe empty
   if (victim == PTYPE_EMPTY)
@@ -78,7 +78,7 @@ PairDifference::diffWithMove(const PawnMaskState& state, Move m,
     for(int i=0;i<Piece::SIZE;i++)
     {
       const unsigned int target
-	  = PiecePairEvalTable::getIndexOfPieceNum(state, i);
+	  = PiecePairIndex::indexOfPieceNum(state, i);
       if ((! foundFrom) && (target == indexFrom))
       {
 	foundFrom = true;
@@ -87,27 +87,27 @@ PairDifference::diffWithMove(const PawnMaskState& state, Move m,
 	// (target == indexFrom) の時で最初にでてきたものだけ
 	// continue する
       }
-      added.push_back(PiecePairEvalTable::indexOf(target, indexTo));
-      removed.push_back(PiecePairEvalTable::indexOf(target, indexFrom));
+      added.push_back(PiecePairIndex::indexOf(target, indexTo));
+      removed.push_back(PiecePairIndex::indexOf(target, indexFrom));
     }
     assert(foundFrom);
-    added.push_back(PiecePairEvalTable::indexOf(indexTo, indexTo));
-    removed.push_back(PiecePairEvalTable::indexOf(indexFrom, indexFrom));
+    added.push_back(PiecePairIndex::indexOf(indexTo, indexTo));
+    removed.push_back(PiecePairIndex::indexOf(indexFrom, indexFrom));
   }
   else
   {
     const PtypeO capturedPtypeO = newPtypeO(alt(m.player()), victim);
     const unsigned int indexVictim 
-      = PiecePairEvalTable::indexOf(to, capturedPtypeO);
+      = PiecePairIndex::indexOf(to, capturedPtypeO);
     const PtypeO ptypeo = captured(capturedPtypeO);
     const unsigned int indexCaptured
-	= PiecePairEvalTable::indexOf(Position::STAND(), ptypeo);
+	= PiecePairIndex::indexOf(Position::STAND(), ptypeo);
 
     bool foundFrom = false;
     for(int i=0;i<Piece::SIZE;i++)
     {
       const unsigned int target
-	  = PiecePairEvalTable::getIndexOfPieceNum(state, i);
+	  = PiecePairIndex::indexOfPieceNum(state, i);
       if ((! foundFrom) && (target == indexFrom))
       {
 	foundFrom = true;
@@ -115,18 +115,18 @@ PairDifference::diffWithMove(const PawnMaskState& state, Move m,
       }
       if (target == indexVictim)
 	continue;
-      added.push_back(PiecePairEvalTable::indexOf(target, indexTo));
-      added.push_back(PiecePairEvalTable::indexOf(target, indexCaptured));
-      removed.push_back(PiecePairEvalTable::indexOf(target, indexFrom));
-      removed.push_back(PiecePairEvalTable::indexOf(target, indexVictim));
+      added.push_back(PiecePairIndex::indexOf(target, indexTo));
+      added.push_back(PiecePairIndex::indexOf(target, indexCaptured));
+      removed.push_back(PiecePairIndex::indexOf(target, indexFrom));
+      removed.push_back(PiecePairIndex::indexOf(target, indexVictim));
     }
     assert(foundFrom);
-    removed.push_back(PiecePairEvalTable::indexOf(indexFrom, indexFrom));
-    removed.push_back(PiecePairEvalTable::indexOf(indexFrom, indexVictim));
-    removed.push_back(PiecePairEvalTable::indexOf(indexVictim, indexVictim));
-    added.push_back(PiecePairEvalTable::indexOf(indexTo, indexTo));
-    added.push_back(PiecePairEvalTable::indexOf(indexTo, indexCaptured));
-    added.push_back(PiecePairEvalTable::indexOf(indexCaptured, indexCaptured));
+    removed.push_back(PiecePairIndex::indexOf(indexFrom, indexFrom));
+    removed.push_back(PiecePairIndex::indexOf(indexFrom, indexVictim));
+    removed.push_back(PiecePairIndex::indexOf(indexVictim, indexVictim));
+    added.push_back(PiecePairIndex::indexOf(indexTo, indexTo));
+    added.push_back(PiecePairIndex::indexOf(indexTo, indexCaptured));
+    added.push_back(PiecePairIndex::indexOf(indexCaptured, indexCaptured));
   }
 }
 
