@@ -63,7 +63,7 @@ my $original_command
     = $player_zero ? $config->{player0_command} : $config->{player1_command};
 
 sub make_command($$$) {
-    my ($sente_string, $id, $time_left) = @_;
+    my ($sente_string, $id, $timeleft) = @_;
     my $sente = ($sente_string eq "+");
     my $black = ( $sente ? $user : $opponent);
     my $white = (!$sente ? $user : $opponent);
