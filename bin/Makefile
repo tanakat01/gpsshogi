@@ -1,6 +1,5 @@
-OSL_HOME = ../../../osl
-include $(OSL_HOME)/makefile.conf
--include $(OSL_HOME)/makefile.local
+GPSSHOGI_HOME = ..
+include $(GPSSHOGI_HOME)/makefile.conf
 -include makefile.local
 
 #
