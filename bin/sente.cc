@@ -11,7 +11,7 @@
 #include "osl/search/simpleHashRecord.h"
 #include "osl/search/analyzer/tableAnalyzer.h"
 #include "osl/category/standardMoveGenerator.h"
-#include "osl/record/openingBook.h"
+#include "osl/record/opening/openingBook.h"
 #include "osl/record/csaRecord.h"
 #include "osl/move_classifier/pawnDropCheckmate.h"
 #include "osl/move_classifier/moveAdaptor.h"
