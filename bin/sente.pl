@@ -1,7 +1,7 @@
 #!/usr/bin/perl
 $line = "/dev/ttyS0";
 $speed = "1200";
-$cmd="./sente -limit 1600 2> logs/`date +%Y%m%d%H%M.log`";
+$cmd="./sente -issente 1 -limit 2200 -nodelimit 2000000 2> logs/`date +%Y%m%d%H%M.log`";
 use IPC::Open2;
 $pid=open2(\*RDR,\*WTR,$cmd);
 open(IN,"$line",);
