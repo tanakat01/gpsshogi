@@ -14,16 +14,6 @@
 #include "osl/moveLogProb.h"
 #include "osl/kanjiPrint.h"
 #include "osl/tableAnalyzer.h"
-#if 0
-// O2 なら以下は不要
-#  include "osl/fullWidth.tcc"
-#  include "osl/eval.tcc"
-#  include "osl/pieceEval.tcc"
-#  include "osl/numSimpleEffect.tcc"
-#endif
-// compositEval はまだ lib で instantiate していないので必要
-#include "osl/captureCheckMoveGen.tcc"
-#include "osl/captureEscapeMoveGen.tcc"
 
 #include <iostream>
 #include <fstream>
