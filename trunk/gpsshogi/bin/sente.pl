@@ -1,7 +1,7 @@
 #!/usr/local/bin/perl
 $line = "/dev/cua/a";
 $speed = "1200";
-$cmd="/usr/local/bin/ssh -1 gps.tanaka.ecc.u-tokyo.ac.jp /home/ktanaka/work/osl/sample/sente";
+$cmd="/usr/local/bin/ssh -1 gps.tanaka.ecc.u-tokyo.ac.jp \"/home/ktanaka/work/osl/sample/sente 2>/tmp/soko.log\"";
 use IPC::Open2;
 $pid=open2(\*RDR,\*WTR,$cmd);
 open(IN,"$line",);
