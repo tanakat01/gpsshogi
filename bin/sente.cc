@@ -50,7 +50,7 @@ std::string csa_filename, csa_output, myname, opname;
 bool issente;
 bool useKanjiPrint = false;
 int searchNodeLimit = 600000;
-bool random_opening = true;
+int random_opening = 10;
 
 const char* tf_string[] = { "false", "true" };
 
@@ -215,7 +215,7 @@ play(int argc,char **argv)
   issente=config.get_int("issente", true);
   useKanjiPrint = config.get_int("usekanjiprint", false);
   searchNodeLimit = config.get_int("nodelimit", 1600000);
-  random_opening = config.get_int("random_opening", true);
+  random_opening = config.get_int("random_opening", 10);
 
   /** Set up state */
   csa_filename=config.get_string("csafilename", OSL_DATADIR "hirate.csa");
