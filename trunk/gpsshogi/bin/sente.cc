@@ -137,7 +137,7 @@ int main(int argc,char **argv){
 				      sameOwnerAdjustmentOffBoard,
 				      differentOwnerAdjustment,
 				      differentOwnerAdjustmentOffBoard
-				      );
+    );
 #endif
   
   int stateIndex=0;
@@ -226,32 +226,36 @@ int main(int argc,char **argv){
   for(;;){
     std::cerr << state << std::endl;
     std::cerr << "evaluated value =" << state.getVal() << std::endl;
-    SimpleHashTable table(10000000,50);
-    MtdfCountRecorder recorder;
-#ifdef USE_COMPOSIT_EVAL
-    MtdfPairCaptureCheckCount mtdfSearcher(state,recorder,&table);
-#else
-    MtdfCaptureCheckCount mtdfSearcher(state,recorder,&table);
-#endif
-    Move bestMove =
-      mtdfSearcher.computeBestMoveIteratively(limit,lastMove,200,1000);
-    if ((bestMove == MOVE_INVALID)
-	|| (! state.isValidMove(bestMove, true)))
     {
-      std::cout << "%TORYO" << std::endl;
-      std::cerr << "負けました" << std::endl;
-      exit(0);
-    }
-    std::cerr << "Chose:\t";
-    csaShow(std::cerr,bestMove);
-    std::cerr << std::endl;
-    csaShow(std::cout,bestMove);
-    std::cout << std::endl;
-    csaShow(output,bestMove);
+      SimpleHashTable table(10000000,50);
+      MtdfCountRecorder recorder;
+#ifdef USE_COMPOSIT_EVAL
+      MtdfPairCaptureCheckCount mtdfSearcher(state,recorder,&table);
+#else
+      MtdfCaptureCheckCount mtdfSearcher(state,recorder,&table);
+#endif
+      Move bestMove =
+	mtdfSearcher.computeBestMoveIteratively(limit,lastMove,200,1000);
+      if ((bestMove == MOVE_INVALID)
+	  || (! state.isValidMove(bestMove, true)))
+      {
+	std::cout << "%TORYO" << std::endl;
+	std::cerr << "負けました" << std::endl;
+	exit(0);
+      }
+      std::cerr << "Chose:\t";
+      csaShow(std::cerr,bestMove);
+      std::cerr << std::endl;
+      csaShow(std::cout,bestMove);
+      std::cout << std::endl;
+      csaShow(output,bestMove);
 
-    state.doMove(bestMove);
-    std::cerr << state << std::endl;
-    std::cerr << "evaluated value =" << state.getVal() << std::endl;
+      state.doMove(bestMove);
+      std::cerr << state << std::endl;
+      std::cerr << "evaluated value =" << state.getVal() << std::endl;
+
+      // 敵の指手を待つ間にテーブルのdestruct をしておくためのblock
+    }
     // opponent
     std::string line;
     std::cin >> line;
@@ -268,3 +272,7 @@ int main(int argc,char **argv){
     state.doMove(opMove);
   }
 }
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
