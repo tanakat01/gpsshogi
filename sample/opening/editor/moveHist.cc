@@ -38,15 +38,24 @@ void MoveHist::add(osl::Move m)
 
 void MoveHist::update(int index)
 {
+  redo.clear();
+  // count() reduces in each loop.
+  // This has to be done in this order to record redo stack correctly.
+  for (int i = index + 1; i < count();)
+  {
+    redo.push_back(((MoveHistItem *)item(index + 1))->getMove());
+    removeItem(i);
+  }
+  updateToEnd();
+}
+
+void MoveHist::updateToEnd()
+{
   osl::SimpleState state(osl::HIRATE);
-  for (int i = 0; i <= index; i++)
+  for (unsigned int i = 0; i < count() ; i++)
   {
     MoveHistItem *histItem = (MoveHistItem *) item(i);
     osl::ApplyMoveOfTurn::doMove(state, histItem->getMove());
-  }
-  for (int i = count() - 1; i > index; i--)
-  {
-    removeItem(i);
   }
   emit selected(state);
 }
@@ -56,7 +65,8 @@ void MoveHist::back()
   if (count() > 0)
   {
     redo.push_back(((MoveHistItem *)item(count() - 1))->getMove());
-    update(count() - 2);
+    removeItem(count() - 1);
+    updateToEnd();
   }
 }
 
@@ -65,6 +75,6 @@ void MoveHist::forward()
   if (redo.empty())
     return;
   insertItem(new MoveHistItem(redo.back()));
-  update(count() - 1);
   redo.pop_back();
+  updateToEnd();
 }

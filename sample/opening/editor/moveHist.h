@@ -19,6 +19,8 @@ public slots:
 private slots:
   void update(int index);
 private:
+  void updateToEnd();
+
   osl::vector<osl::Move> redo;
 };
 
