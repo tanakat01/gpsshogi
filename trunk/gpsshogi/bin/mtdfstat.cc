@@ -33,8 +33,9 @@ void usage(const char *prog)
 {
   using namespace std;
   cerr << "Usage: " << prog << " [-C] [-c] [-P num] [-f #moves] [-l search-limit=2000] [-L hash-limit=1500] [-t table-size=100 (*10000)] "
-       << "[-o log-file=mtdfstat.log] [-d log-margin=500] [-i iterative-deeepening-initial-limit=500] [-s iterative-deeepening-step=500] csa-filenames"
-       << "[-p pairTableFilename=../data/sibling.pair"
+       << "[-o log-file=mtdfstat.log] [-d log-margin=500] [-i iterative-deeepening-initial-limit=500] [-s iterative-deeepening-step=500] csa-filenames "
+       << "[-p pairTableFilename=../data/sibling.pair] "
+       << "[-n maximum-number-of-search-nodes] "
        << endl
        << "-C use captureCheckMoveGen\n"
        << "-c play continuously by self-play\n"
@@ -55,6 +56,7 @@ size_t goForward=0;
 int hashLimit=1500;
 int numCorrect=0, numTotal=0;
 int idInitialLimit = 500, idStep=500;
+int maximumNumberOfSearchNodes = 10000000;
 bool selfPlay=false;
 
 // Á´ÉýÃµº÷
@@ -103,7 +105,7 @@ int main(int argc, char **argv)
   extern int optind;
     
   char c;
-  while ((c = getopt(argc, argv, "cCP:f:d:i:s:l:L:t:p:o:vh")) != EOF)
+  while ((c = getopt(argc, argv, "cCP:f:d:i:n:s:l:L:t:p:o:vh")) != EOF)
   {
     switch(c)
     {
@@ -122,6 +124,8 @@ int main(int argc, char **argv)
     case 'l':	searchLimit = atoi(optarg);
       break;
     case 'L':	hashLimit = atoi(optarg);
+      break;
+    case 'n':	maximumNumberOfSearchNodes = atoi(optarg);
       break;
     case 't':	tableSize = atoi(optarg)*10000;
       break;
@@ -218,7 +222,7 @@ void search(const char *filename)
   {
     SimpleHashTable table(tableSize,hashLimit);
     MtdfType mtdfSearcher(eState,recorder,&table);
-    bestMove = mtdfSearcher.computeBestMoveIteratively(searchLimit,lastMove,idStep,idInitialLimit);
+    bestMove = mtdfSearcher.computeBestMoveIteratively(searchLimit, lastMove,idStep,idInitialLimit, maximumNumberOfSearchNodes);
     std::cout << bestMove << "\n";
     int value;
     clock_start();
