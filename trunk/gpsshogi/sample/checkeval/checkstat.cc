@@ -18,6 +18,7 @@
 #include "osl/checkmate/h_estimator/kingPosition.h"
 #include "osl/checkmate/h_estimator/discriminant.h"
 #include "osl/checkmate/libertyEstimator.h"
+#include "osl/checkmate/nullEstimator.h"
 #include "osl/checkmate/nullCost.h"
 #include "osl/record/csaString.h"
 #include "osl/record/csa.h"
@@ -78,8 +79,9 @@ double sumTreeSize = 0.0;
 double sumNodes = 0.0;
 unsigned int optimicity = 1;	// TODO: 英語
 unsigned int tolerance = 1024;
-bool discriminantMode = true;
+bool discriminantMode = false;
 unsigned int discriminantMapRange = 64;
+unsigned int libertyMode = 0;
 
 void searchFile(const char *filename);
 
@@ -95,7 +97,7 @@ int main(int argc, char **argv)
   boost::scoped_ptr<std::ofstream> treefs, treesizefs;
     
   char c;
-  while ((c = getopt(argc, argv, "A:a:C:d:DH:F:EL:l:Oo:T:P:pR:tw:W:vh")) != EOF)
+  while ((c = getopt(argc, argv, "A:a:C:d:D:H:F:EL:l:Oo:T:P:pR:tw:W:vh")) != EOF)
   {
     switch(c)
     {
@@ -109,6 +111,17 @@ int main(int argc, char **argv)
       assert(optimicity);
       break;
     case 'D':	discriminantMode = true;
+      switch (optarg[0])
+      {
+      case 'A': libertyMode = discriminant::ASSIGN;
+	break;
+      case 'S': libertyMode = discriminant::SUBSTITUTE;
+	break;
+      case 'M': libertyMode = discriminant::MAX;
+	break;
+      default:
+	;
+      }
       break;
     case 'd':	checkmate::CheckMateRecorder::DepthTracer::maxVerboseLogDepth 
 							     = atoi(optarg);
@@ -273,13 +286,12 @@ void readEvalAndSearch(const char *filename,
 
 // TODO: 評価関数の読み込みは1回で充分
 template <class PrimitiveEval>
-void readDiscriminantAndSearch(const char *filename)
+void readDiscriminantAndSearch(const char *filename,
+			       bool logInv2Inv)
 {
   using namespace osl::checkmate::discriminant;
   typedef discriminant::Intercept<PrimitiveEval> intercept_t;
   intercept_t::intercept = 0.0;
-  typedef MapDiscriminant<intercept_t> discriminant_t;
-  discriminant_t::range = discriminantMapRange;
   
   assert(proofWeightsFilename);	// 流用
   {
@@ -296,7 +308,20 @@ void readDiscriminantAndSearch(const char *filename)
     }
   }
   assert(! disproofWeightsFilename);
-  search<Unsigned2Double<discriminant_t> >(filename);
+  if (logInv2Inv)
+  {
+    typedef MapDiscriminant<LogInv2Inv<intercept_t> > discriminant_t;
+    discriminant_t::range = discriminantMapRange;
+    discriminant_t::libertyMode = libertyMode;
+    search<Unsigned2Double<discriminant_t> >(filename);
+  }
+  else
+  {
+    typedef MapDiscriminant<intercept_t> discriminant_t;
+    discriminant_t::range = discriminantMapRange;
+    discriminant_t::libertyMode = libertyMode;
+    search<Unsigned2Double<discriminant_t> >(filename);
+  }
 }
 
 
@@ -316,7 +341,7 @@ void searchFile(const char *filename)
       if ((heuristicsType == "aml") || (heuristicsType == "al"))
 	pow2 = true;
       if (discriminantMode)
-	readDiscriminantAndSearch<discriminant::AttackStand>(filename);
+	readDiscriminantAndSearch<discriminant::AttackStand>(filename, pow2);
       else
 	readEvalAndSearch<AttackStand>(filename, inverse, pow2);
     }
@@ -329,7 +354,8 @@ void searchFile(const char *filename)
       if ((heuristicsType == "Aml") || (heuristicsType == "Al"))
 	pow2 = true;
       if (discriminantMode)
-	readDiscriminantAndSearch<discriminant::AttackStandFirstPieceImportance>(filename);
+	readDiscriminantAndSearch<discriminant::AttackStandFirstPieceImportance>
+	  (filename, pow2);
       else
 	readEvalAndSearch<AttackStandFirstPieceImportance>
 	  (filename, inverse, pow2);
@@ -346,7 +372,7 @@ void searchFile(const char *filename)
       {
 	typedef discriminant::Sum<discriminant::AttackStandFirstPieceImportance,
 	  discriminant::WeightedLiberty3x3> eval_t;
-	readDiscriminantAndSearch<eval_t>(filename);
+	readDiscriminantAndSearch<eval_t>(filename, pow2);
       }
       else
       {
@@ -368,12 +394,36 @@ void searchFile(const char *filename)
 	typedef discriminant::Sum<discriminant::AttackStandFirstPieceImportance,
 	  discriminant::Sum<discriminant::WeightedLiberty3x3,
 	  discriminant::KingPosition> > eval_t;
-	readDiscriminantAndSearch<eval_t>(filename);
+	readDiscriminantAndSearch<eval_t>(filename, pow2);
       }
       else
       {
 	typedef Sum<AttackStandFirstPieceImportance,
 	  Sum<WeightedLiberty3x3, KingPosition> >
+	  eval_t;
+	readEvalAndSearch<eval_t>(filename, inverse, pow2);
+      }
+    }
+    else if (heuristicsType[0] == 'C')
+    {
+      bool inverse = false;
+      bool pow2 = false;
+      if ((heuristicsType == "Cml") || (heuristicsType == "Cm"))
+	inverse = true;
+      if ((heuristicsType == "Cml") || (heuristicsType == "Cl"))
+	pow2 = true;
+      if (discriminantMode)
+      {
+	typedef discriminant::Sum<discriminant::AttackStandFirstPieceImportance,
+	  discriminant::Sum<discriminant::WeightedLiberty3x3,
+	  discriminant::Sum<discriminant::KingPosition, 
+	  discriminant::PtypeO3x3> > > eval_t;
+	readDiscriminantAndSearch<eval_t>(filename, pow2);
+      }
+      else
+      {
+	typedef Sum<AttackStandFirstPieceImportance,
+	  Sum<WeightedLiberty3x3, Sum<KingPosition, PtypeO3x3> > >
 	  eval_t;
 	readEvalAndSearch<eval_t>(filename, inverse, pow2);
       }
@@ -385,7 +435,8 @@ void searchFile(const char *filename)
   }
   else
   {
-    search<Unsigned2Double<PureLibertyEstimator> >(filename);
+    // search<Unsigned2Double<PureLibertyEstimator> >(filename);
+    search<Unsigned2Double<NullEstimator> >(filename);
   }
 }
 
