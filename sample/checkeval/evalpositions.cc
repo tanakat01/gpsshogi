@@ -165,15 +165,16 @@ void analyze(const table_t& table, const HashKey& key,
   const CheckHashRecord *record = table.find(key);
   assert(record);
 
-  analyze_check_result(isCheckmateSuccess(record->proofDisproof),
-		       record, path, limit, os);
+  analyze_check_result(record->proofDisproof().isCheckmateSuccess(),
+		       record, path, table.getTwinTable(), limit, os);
   size_t tree_size = 0;
-  CheckTableAnalyzer analyzer;
-  if (isCheckmateSuccess(record->proofDisproof))
+  CheckTableAnalyzer analyzer(table.getTwinTable());
+  if (record->proofDisproof().isCheckmateSuccess())
   {
     tree_size = analyzer.proofTreeSize(record, key, path, ! is_escape);
   }
-  else if (isCheckmateFail(record->proofDisproof) || record->findLoop(path))
+  else if (record->proofDisproof().isCheckmateFail()
+	   || record->findLoop(path, table.getTwinTable()))
   {
     tree_size = analyzer.disproofTreeSize(record, key, path, is_escape);
   }

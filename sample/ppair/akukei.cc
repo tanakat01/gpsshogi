@@ -26,12 +26,12 @@ void usage(const char *prog)
 }
 
 using namespace osl;
-#define POS(x,y) newPosition(x,y)
+#define POS(x,y) Position(x,y)
 
 bool verbose = false;
 void showRelation(size_t index, int diff, Move focus)
 {
-  const int val = piecePairEvalTable.value(index);
+  const int val = Piece_Pair_Eval_Table.value(index);
 #if 0
   if (val == 0)
     return;
@@ -45,8 +45,7 @@ void showRelation(size_t index, int diff, Move focus)
   PiecePairEvalTable::meltIndex(i1, pos1, ptypeo1);
   PiecePairEvalTable::meltIndex(i2, pos2, ptypeo2);
 
-  if ((pos1 == getFrom(focus))
-      || (pos1 == getTo(focus)))
+  if ((pos1 == focus.from()) || (pos1 == focus.to()))
   {
     showPiece(ptypeo1, pos1);
     std::cout << " ";
@@ -72,14 +71,14 @@ struct Relations : public map_t
       return 0;
     return p->second;
   }
-  int val(bool verbose=false, Move focus=MOVE_INVALID) const
+  int val(bool verbose=false, Move focus=Move::PASS()) const
   {
     int sum = 0;
     for (const_iterator p=begin(); p!=end(); ++p)
     {
       if (verbose)
 	showRelation(p->first, p->second, focus);
-      sum += p->second*piecePairEvalTable.value(p->first);
+      sum += p->second * Piece_Pair_Eval_Table.value(p->first);
     }
     return sum;
   }
@@ -100,21 +99,21 @@ template <class PositionSelect>
 void relationsInArea(const PawnMaskState& state, PositionSelect selector,
 		     Relations& out)
 {
-  for (int i=0;i<PIECE_SIZE;i++)
+  for (int i=0;i<Piece::SIZE;i++)
   {
     const Piece pi = state.getPieceOf(i);
-    const Position posi = getPosition(pi);
+    const Position posi = pi.position();
     if (! selector(posi))
       continue;
-    const size_t index1 = piecePairEvalTable.indexOf(pi);
-    for (int j=i;j<PIECE_SIZE;j++)
+    const size_t index1 = Piece_Pair_Eval_Table.indexOf(pi);
+    for (int j=i;j<Piece::SIZE;j++)
     {
       const Piece pj = state.getPieceOf(j);
-      const Position posj = getPosition(pj);
+      const Position posj = pj.position();
       if (! selector(posj))
 	continue;
-      const size_t index2 = piecePairEvalTable.indexOf(pj);
-      const size_t index = piecePairEvalTable.canonicalIndexOf(index1,index2);
+      const size_t index2 = Piece_Pair_Eval_Table.indexOf(pj);
+      const size_t index = Piece_Pair_Eval_Table.canonicalIndexOf(index1,index2);
       out[index]++;
     }
   }
@@ -133,9 +132,9 @@ struct RangeSelector
   }
   bool operator()(Position pos)
   {
-    if (isOffBoard(pos))
+    if (pos.isPieceStand())
       return useOffBoard;
-    const int x = getX(pos), y = getY(pos);
+    const int x = pos.x(), y = pos.y();
     const bool selected =  (xmin <= x) && (x <= xmax)
       && (ymin <= y) && (y <= ymax);
     if ((! selected) && debug)
@@ -184,25 +183,25 @@ void testfig1()
   relationsInArea(state, range, cur);
   std::cout << "\ntestfig1 " << cur.val() << "\n";
 
-  const Move m36hi = newMove(POS(2,6),POS(3,6),ROOK,PTYPE_EMPTY,false,BLACK);
+  const Move m36hi(POS(2,6),POS(3,6),ROOK,PTYPE_EMPTY,false,BLACK);
   showMove(cur, state, m36hi, range);
   
-  const Move m46hi = newMove(POS(2,6),POS(4,6),ROOK,PTYPE_EMPTY,false,BLACK);
+  const Move m46hi(POS(2,6),POS(4,6),ROOK,PTYPE_EMPTY,false,BLACK);
   showMove(cur, state, m46hi, range);
 
-  const Move m27hi = newMove(POS(2,6),POS(2,7),ROOK,PTYPE_EMPTY,false,BLACK);
+  const Move m27hi(POS(2,6),POS(2,7),ROOK,PTYPE_EMPTY,false,BLACK);
   showMove(cur, state, m27hi, range);
 
-  const Move m25fu = newDrop(POS(2,5),PAWN,BLACK);
+  const Move m25fu(POS(2,5),PAWN,BLACK);
   showMove(cur, state, m25fu, range);
 
-  const Move m16fu = newMove(POS(1,7),POS(1,6),PAWN,PTYPE_EMPTY,false,BLACK);
+  const Move m16fu(POS(1,7),POS(1,6),PAWN,PTYPE_EMPTY,false,BLACK);
   showMove(cur, state, m16fu, range);
 
-  const Move m36fu = newMove(POS(3,7),POS(3,6),PAWN,PTYPE_EMPTY,false,BLACK);
+  const Move m36fu(POS(3,7),POS(3,6),PAWN,PTYPE_EMPTY,false,BLACK);
   showMove(cur, state, m36fu, range);
 
-  const Move m46fu = newMove(POS(4,7),POS(4,6),PAWN,PTYPE_EMPTY,false,BLACK);
+  const Move m46fu(POS(4,7),POS(4,6),PAWN,PTYPE_EMPTY,false,BLACK);
   showMove(cur, state, m46fu, range);
 }
 
@@ -225,13 +224,13 @@ void testfig2()
   relationsInArea(state, range, cur);
   std::cout << "\ntestfig2 " << cur.val() << "\n";
 
-  const Move m77gi = newMove(POS(8,8),POS(7,7),SILVER,PBISHOP,false,BLACK);
+  const Move m77gi(POS(8,8),POS(7,7),SILVER,PBISHOP,false,BLACK);
   showMove(cur, state, m77gi, range);
 
-  const Move m77ki = newMove(POS(7,8),POS(7,7),GOLD,PBISHOP,false,BLACK);
+  const Move m77ki(POS(7,8),POS(7,7),GOLD,PBISHOP,false,BLACK);
   showMove(cur, state, m77ki, range);
 
-  const Move m77ke = newMove(POS(8,9),POS(7,7),KNIGHT,PBISHOP,false,BLACK);
+  const Move m77ke(POS(8,9),POS(7,7),KNIGHT,PBISHOP,false,BLACK);
   showMove(cur, state, m77ke, range);
 }
 
@@ -241,10 +240,10 @@ void testfig3common(const char *title, const RangeSelector& range)
   Relations cur;
   relationsInArea(state, range, cur);
   std::cout << "\n" << title << " " << cur.val() << "\n";
-  const Move m18hi = newMove(POS(2,8),POS(1,8),ROOK,PTYPE_EMPTY,false,BLACK);
+  const Move m18hi(POS(2,8),POS(1,8),ROOK,PTYPE_EMPTY,false,BLACK);
   showMove(cur, state, m18hi, range);
 
-  const Move m26fu = newMove(POS(2,7),POS(2,6),PAWN,PTYPE_EMPTY,false,BLACK);
+  const Move m26fu(POS(2,7),POS(2,6),PAWN,PTYPE_EMPTY,false,BLACK);
   showMove(cur, state, m26fu, range);
 
   ApplyMoveOfTurn::doMove(state, m18hi);
@@ -252,7 +251,7 @@ void testfig3common(const char *title, const RangeSelector& range)
   cur.clear();
   relationsInArea(state, range, cur);
   
-  const Move m28gi = newMove(POS(3,9),POS(2,8),SILVER,PTYPE_EMPTY,false,BLACK);
+  const Move m28gi(POS(3,9),POS(2,8),SILVER,PTYPE_EMPTY,false,BLACK);
   showMove(cur, state, m28gi, range);
 }
 
@@ -287,16 +286,16 @@ void testfig4()
   relationsInArea(state, range, cur);
   std::cout << "\ntestfig4 "  << cur.val() << "\n";
 
-  const Move m39ou = newMove(POS(2,8),POS(3,9),KING,PTYPE_EMPTY,false,BLACK);
+  const Move m39ou(POS(2,8),POS(3,9),KING,PTYPE_EMPTY,false,BLACK);
   showMove(cur, state, m39ou, range);
 
-  const Move m26fu = newMove(POS(2,7),POS(2,6),PAWN,PTYPE_EMPTY,false,BLACK);
+  const Move m26fu(POS(2,7),POS(2,6),PAWN,PTYPE_EMPTY,false,BLACK);
   showMove(cur, state, m26fu, range);
 
-  const Move m56fu = newMove(POS(5,7),POS(5,6),PAWN,PTYPE_EMPTY,false,BLACK);
+  const Move m56fu(POS(5,7),POS(5,6),PAWN,PTYPE_EMPTY,false,BLACK);
   showMove(cur, state, m56fu, range);
 
-  const Move m46fu = newMove(POS(4,7),POS(4,6),PAWN,PTYPE_EMPTY,false,BLACK);
+  const Move m46fu(POS(4,7),POS(4,6),PAWN,PTYPE_EMPTY,false,BLACK);
   showMove(cur, state, m46fu, range);
 }
 
@@ -320,15 +319,15 @@ void test1()
   relationsInArea(state, allRange, cur);
   std::cout << "\ntest1 " << cur.val() << "\n";
 
-  const Move m92hi = newMove(POS(8,2),POS(9,2),ROOK,PTYPE_EMPTY,false,WHITE);
+  const Move m92hi(POS(8,2),POS(9,2),ROOK,PTYPE_EMPTY,false,WHITE);
   // 結果は同じ std::cout << PiecePairEval::diffWithMove(state, m92hi) << "\n";
   showMove(cur, state, m92hi, allRange);
   
-  const Move m42hi = newMove(POS(8,2),POS(4,2),ROOK,PTYPE_EMPTY,false,WHITE);
+  const Move m42hi(POS(8,2),POS(4,2),ROOK,PTYPE_EMPTY,false,WHITE);
   showMove(cur, state, m42hi, allRange);
 
   // hot move なので参考記録
-  const Move m38fu = newDrop(POS(3,8),PAWN,WHITE);
+  const Move m38fu(POS(3,8),PAWN,WHITE);
   showMove(cur, state, m38fu, allRange);
 }
 
@@ -360,7 +359,7 @@ int main(int argc, char **argv)
   if (error_flag || (! input_filename))
     usage(program_name);
 
-  const bool success = piecePairEvalTable.loadFromBinaryFile(input_filename);
+  const bool success = Piece_Pair_Eval_Table.loadFromBinaryFile(input_filename);
   assert(success);
   if (! success)
     abort();

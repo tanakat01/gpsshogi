@@ -16,7 +16,7 @@ namespace osl
     const Ptype ptype = getPtype(ptypeo);
 
     std::cout << ((player == BLACK) ? "ве" : "вд")
-	      << getX(pos) << getY(pos)
+	      << pos.x() << pos.y()
 	      << KanjiPrint::kanji(newPtypeO(BLACK, ptype));
   }
 }

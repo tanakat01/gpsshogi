@@ -5,7 +5,7 @@
 
 #include "osl/ppair/instanceGenerator.h"
 #include "osl/ppair/siblingPolicy.h"
-#include "osl/ppair/activity.h"
+#include "osl/stat/activityCount.h"
 #include <boost/scoped_array.hpp>
 namespace osl
 {
@@ -14,12 +14,12 @@ namespace osl
     class CaptureAnnotations;
     struct QuiescenceGenerator : public InstanceGenerator
     {
-      Activity activities;
+      const stat::ActivityCount& activities;
       boost::scoped_array<CaptureAnnotations> annotations;
       SiblingPolicy policy;
       bool ignoreHotMove, useProgress;
     public:
-      QuiescenceGenerator(const Activity& a, SiblingPolicy policy,
+      QuiescenceGenerator(const stat::ActivityCount& a, SiblingPolicy policy,
 			  size_t numMatches, const char *annotation,
 			  bool ignoreHotMove, bool useProgress);
       ~QuiescenceGenerator();

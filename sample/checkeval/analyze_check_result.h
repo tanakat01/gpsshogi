@@ -22,6 +22,7 @@ namespace osl
     }
     void analyze_check_result(bool is_checkmate, const CheckHashRecord *record,
 			      const PathEncoding& path,
+			      const TwinTable& table,
 			      unsigned int node_limit, std::ostream& os)
     {
       if (is_checkmate)
@@ -30,14 +31,15 @@ namespace osl
       }
       else
       {
-	if (isCheckmateFail(record->proofDisproof) || record->findLoop(path))
+	if (record->proofDisproof().isCheckmateFail() 
+	    || record->findLoop(path, table))
 	{
 	  output_property(node_limit, 1, os);
 	}
 	else
 	{
-	  output_property(std::min(node_limit, getProof(record->proofDisproof)), 
-			  std::min(node_limit, getDisproof(record->proofDisproof)), 
+	  output_property(std::min(node_limit, record->proof()), 
+			  std::min(node_limit, record->disproof()), 
 			  os);
 	}
       }

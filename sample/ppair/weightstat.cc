@@ -344,7 +344,7 @@ int main(int argc, char **argv)
       usage(program_name);
   }
 
-  const bool success = piecePairEvalTable.loadFromBinaryFile(input_filename);
+  const bool success = Piece_Pair_Eval_Table.loadFromBinaryFile(input_filename);
   assert(success);
   if (! success)
     abort();
