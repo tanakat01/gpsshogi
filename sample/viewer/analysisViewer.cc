@@ -414,6 +414,7 @@ private:
 
 AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
   : BoardAndListTabChild(parent, name),
+    algorithm(PROGRESS_MTDF),
     algorithmIndex(0),
     depthLimit(SearchDialogImpl::DEFAULT_NODE_DEPTH_LIMIT),
     initialDepthLimit(SearchDialogImpl::DEFAULT_NODE_INITIAL_DEPTH_LIMIT),
@@ -478,7 +479,13 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
   {
     return false;
   }
+  saveSearchValue(*dialog);
+  return analyzeWithSavedValue(s, moves);
+}
 
+bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
+					   const osl::stl::vector<osl::Move> &moves)
+{
   initialState = s;
   osl::game_playing::GameState gameState(s);
   for (int i = 0; i < (int)moves.size(); i++)
@@ -490,29 +497,27 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
   }
   board->setState(initialState);
 
-  saveSearchValue(*dialog);
-  const QString &searchAlgorithm = dialog->searchPlayerComboBox->currentText();
-  if (searchAlgorithm == PROGRESS_MTDF)
+  if (algorithm == PROGRESS_MTDF)
   {
     player.reset(new osl::game_playing::ProgressMtdfPlayer);
   }
-  else if (searchAlgorithm == PAIR_MTDF)
+  else if (algorithm == PAIR_MTDF)
   {
     player.reset(new osl::game_playing::PairMtdfPlayer);
   }
-  else if (searchAlgorithm == PLAIN_MTDF)
+  else if (algorithm == PLAIN_MTDF)
   {
     player.reset(new osl::game_playing::PlainMtdfPlayer);
   }
-  else if (searchAlgorithm == PROGRESS_ALPHA_BETA)
+  else if (algorithm == PROGRESS_ALPHA_BETA)
   {
     player.reset(new osl::game_playing::ProgressAlphaBetaPlayer);
   }
-  else if (searchAlgorithm == PAIR_ALPHA_BETA)
+  else if (algorithm == PAIR_ALPHA_BETA)
   {
     player.reset(new osl::game_playing::PairAlphaBetaPlayer);
   }
-  else if (searchAlgorithm == PLAIN_ALPHA_BETA)
+  else if (algorithm == PLAIN_ALPHA_BETA)
   {
     player.reset(new osl::game_playing::PlainAlphaBetaPlayer);
   }
@@ -521,14 +526,14 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
     abort(); // shouldn't happen;
   }
   player->setVerbose(true);
-  player->setDepthLimit(dialog->depthLimitBox->value(),
-			dialog->initialDepthLimitBox->value(),
-			dialog->deepningStepBox->value());
-  player->setNodeLimit(dialog->nodeLimitBox->value());
-  player->setTotalCheckmateLimit(dialog->checkmateNodeLimitBox->value());
-  player->setTableLimit(dialog->tableSizeLimitBox->value(),
-			dialog->tableRecordLimitBox->value());
-  const int time = dialog->searchTimeBox->value();
+  player->setDepthLimit(depthLimit,
+			initialDepthLimit,
+			deepningStep);
+  player->setNodeLimit(nodeLimit);
+  player->setTotalCheckmateLimit(checkmateNodeLimit);
+  player->setTableLimit(tableSizeLimit,
+			tableRecordLimit);
+  const int time = searchTime;
   SearchThread thread(*player, gameState, time);
   thread.start();
   QProgressDialog progress("Searching...", "Abort Search", time,
@@ -569,6 +574,7 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
 
 void AnalysisViewer::saveSearchValue(const SearchDialogImpl& dialog)
 {
+  algorithm = dialog.searchPlayerComboBox->currentText();
   algorithmIndex = dialog.searchPlayerComboBox->currentItem();
   depthLimit = dialog.depthLimitBox->value();
   initialDepthLimit = dialog.initialDepthLimitBox->value();
