@@ -1,0 +1,109 @@
+#include "viewer.h"
+#include "moveList.h"
+
+#include "gpsshogi/gui/board.h"
+
+#include "osl/apply_move/applyMove.h"
+#include "osl/record/csaRecord.h"
+#include "osl/search/simpleHashTable.h"
+#include "osl/category/standardMoveGenerator.h"
+#include "osl/eval/compositEval.h"
+
+#include <qlayout.h>
+#include <qfiledialog.h>
+
+#include <stdexcept>
+
+Viewer::Viewer(QWidget *parent, const char *name)
+  : QWidget(parent, name),
+    initialState(osl::state::SimpleState(osl::HIRATE)), index(-1)
+{
+  if (! osl::eval::Piece_Pair_Eval_Table.loadFromBinaryFile(OSL_DATADIR "sibling.pair"))
+  {
+    throw std::runtime_error("Failed to read piece pair table");
+  }
+  sstate = initialState;
+  board = new gpsshogi::gui::Board(sstate, this);
+  list = new MoveList(this);
+
+  QHBoxLayout *mainLayout = new QHBoxLayout(this);
+  mainLayout->addWidget(list);
+  mainLayout->addWidget(board);
+
+  connect(list, SIGNAL(selected(osl::state::SimpleState)),
+	  this, SLOT(setState(osl::state::SimpleState)));
+  connect(list, SIGNAL(selected(int)),
+	  this, SLOT(updateIndex(int)));
+  connect(list, SIGNAL(selected(osl::state::SimpleState)),
+	  board, SLOT(setState(osl::state::SimpleState)));
+  connect(board, SIGNAL(moved(osl::Move)),
+	  this, SLOT(move(osl::Move)));
+}
+
+int Viewer::evalState()
+{
+  osl::eval::CompositEval eval(sstate);
+  return eval.value();
+}
+
+void Viewer::move(osl::Move m)
+{
+  osl::ApplyMoveOfTurn::doMove(sstate, m);
+  emit statusChanged();
+}
+
+void Viewer::setState(osl::SimpleState s)
+{
+  if (! (sstate == s))
+  {
+    sstate = s;
+    emit statusChanged();
+  }
+}
+
+void Viewer::forward()
+{
+  if (list->count() > 0
+      && index < (int)list->count() - 1) // silence compiler
+    list->update(++index);
+}
+
+void Viewer::backward()
+{
+  if (index >= 0)
+    list->update(--index);
+}
+
+void Viewer::toInitialState()
+{
+  index = -1;
+  list->update(index);
+}
+
+void Viewer::updateIndex(int i)
+{
+  index = i;
+}
+
+void Viewer::open(std::string &fileName)
+{
+  osl::record::csa::CsaFile csaFile(fileName);
+
+  initialState = csaFile.getInitialState();
+  sstate = initialState;
+  moves = csaFile.getRecord().getMoves();
+  board->setState(sstate);
+  list->setState(initialState, moves);
+  index = -1;
+}
+
+void Viewer::open()
+{
+  QFileDialog *dialog = new QFileDialog(this, 0, true);
+  dialog->addFilter("CSA (*.csa)");
+  if (dialog->exec() == QDialog::Accepted)
+  {
+    std::string fileName(dialog->selectedFile().ascii());
+    open(fileName);
+  }
+}
