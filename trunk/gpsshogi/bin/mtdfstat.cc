@@ -1,17 +1,17 @@
+#include "osl/search/mtdf.h"
+#include "osl/search/mtdf.tcc"
+#include "osl/search/searchRecorder.h"
+#include "osl/search/simpleHashTable.h"
+#include "osl/search/simpleHashRecord.h"
+#include "osl/search/tableAnalyzer.h"
 #include "osl/category/standardMoveGenerator.h"
 #include "osl/category/fWMoveGen.h"
-#include "osl/mtdf.h"
-#include "osl/mtdf.tcc"
-#include "osl/csa.h"
+#include "osl/record/csa.h"
 #include "osl/evalHashEffectState.h"
 #include "osl/compositEvalHashEffectState.h"
-#include "osl/mtdfRecorder.h"
-#include "osl/simpleHashTable.h"
-#include "osl/simpleHashRecord.h"
 #include "osl/perfmon.h"
 #include "osl/moveLogProb.h"
 #include "osl/kanjiPrint.h"
-#include "osl/tableAnalyzer.h"
 #include "htmlPerformanceLog.h"
 
 #include <boost/scoped_ptr.hpp>
@@ -40,7 +40,7 @@ void usage(const char *prog)
 }
 
 template <class MtdfType, class State>
-void search(const char *filename);
+void processFile(const char *filename);
 
 int searchLimit=2000;
 const char *logFileName="mtdfstat.log";
@@ -156,16 +156,16 @@ int main(int argc, char **argv)
       if (usePiecePair)
       {
 	if (logMargin > 0)
-	  search<MtdfPairCaptureCheckFullLog,CompositEvalHashEffectState>(argv[i]);
+	  processFile<MtdfPairCaptureCheckFullLog,CompositEvalHashEffectState>(argv[i]);
 	else
-	  search<MtdfPairCaptureCheckCount,CompositEvalHashEffectState>(argv[i]);
+	  processFile<MtdfPairCaptureCheckCount,CompositEvalHashEffectState>(argv[i]);
       }
       else
       {
 	if (logMargin > 0)
-	  search<MtdfCaptureCheckFullLog,EvalHashEffectState>(argv[i]);
+	  processFile<MtdfCaptureCheckFullLog,EvalHashEffectState>(argv[i]);
 	else
-	  search<MtdfCaptureCheckCount,EvalHashEffectState>(argv[i]);
+	  processFile<MtdfCaptureCheckCount,EvalHashEffectState>(argv[i]);
       }
 #ifdef USE_FULL_WIDTH
     }
@@ -174,16 +174,16 @@ int main(int argc, char **argv)
       if (usePiecePair)
       {
 	if (logMargin > 0)
-	  search<MtdfPairFullLog,CompositEvalHashEffectState>(argv[i]);
+	  processFile<MtdfPairFullLog,CompositEvalHashEffectState>(argv[i]);
 	else
-	  search<MtdfPairCount,CompositEvalHashEffectState>(argv[i]);
+	  processFile<MtdfPairCount,CompositEvalHashEffectState>(argv[i]);
       }
       else
       {
 	if (logMargin > 0)
-	  search<MtdfFullLog,EvalHashEffectState>(argv[i]);
+	  processFile<MtdfFullLog,EvalHashEffectState>(argv[i]);
 	else
-	  search<MtdfCount,EvalHashEffectState>(argv[i]);
+	  processFile<MtdfCount,EvalHashEffectState>(argv[i]);
       }
     }
 #endif
@@ -192,7 +192,7 @@ int main(int argc, char **argv)
 }
 
 template <class MtdfType, class State>
-void search(const char *filename)
+void processFile(const char *filename)
 {
   static osl::MtdfRecorder recorder(logFileName);
   KanjiPrint printer(std::cout);

@@ -4,7 +4,7 @@ include $(OSL_HOME)/makefile.conf
 -include makefile.local
 
 #
-all: mtdfstat checkstat
+all: mtdfstat checkstat alphabetastat
 
 ifdef PROFILE
 PROF = -pg -g
@@ -44,7 +44,7 @@ endif
 
 CXXFLAGS =  $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(INCLUDES)
 
-OBJS = simpleMtdfstat.o mtdfstat.o pairstat.o printMove.o generatorstat.o \
+OBJS = mtdfstat.o pairstat.o printMove.o generatorstat.o \
 	checkstat.o alphabetastat.o
 SRCS = $(patsubst %.o,%.cc,$(OBJS))
 
