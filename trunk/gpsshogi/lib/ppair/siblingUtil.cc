@@ -3,6 +3,7 @@
 #include "osl/ppair/siblingUtil.h"
 #include "osl/ppair/discriminationInstance.h"
 #include "osl/ppair/pairDifference.h"
+#include "osl/simpleBoard.h"
 #include "osl/moveVector.h"
 #include "osl/generateAllMoves.h"
 #include "osl/generateEscapeMoves.h"
@@ -28,70 +29,51 @@ SiblingUtil::generateSiblings(const NumEffectState& state,
   else
   {
     GenerateAllMoves<SimpleBoard,StoreMoveAction>::
-      generateMoves(state.getTurn(), state, store);
+      generateMoves(turn, state, store);
   }
 }
 
 void osl::ppair::
-SiblingUtil::generateInstances(NumEffectState& state, 
+SiblingUtil::generateInstances(NumEffectState& state,
 			       const std::vector<Move>& moves,
 			       const Activity& activities,
 			       SiblingWeight policy,
-			       int progressMin, int progressMax,
 			       DiscriminationInstanceArray& out)
 {
   out.clear();
   Progress progress(state);
   for (size_t j=0;j<moves.size();j++)
   {
-    const Player turn = state.getTurn();
+    const Move nextMove = moves[j];
 
-    // 自分の手番で相手の王が利きがある => 直前の手が非合法手
-    if (EffectUtil::isKingInCheck(alt(turn), state)
-	|| (! state.isValidMove(moves[j]))) 
-    {
-      std::cerr << "e"; // eState;
-      break;
-    }
-
-    if (progress.getVal() < progressMin)
+    if (out.size() >= out.capacity())
+      return;
+    out.push_back();
+    DiscriminationInstance& example = out[out.size()-1];
+  
+    PairDifference::computeDifference(state, progress.getVal(), 
+				      nextMove, true, activities, example);
+    MoveVector siblings;
+    if (policy == IGNORE)
       goto next;
-    if (progress.getVal() >= progressMax)
-      break;
 
+    generateSiblings(state, siblings);
+    if (policy == DIVIDE)
+      example.value *= siblings.size(); // 棋譜の指手を重視
+      
+    for (size_t k=0; k<siblings.size(); ++k)
     {
-      const Move nextMove = moves[j];
+      const Move m = siblings[k];
+      if (m == nextMove)
+	continue;
 
       if (out.size() >= out.capacity())
 	return;
       out.push_back();
       DiscriminationInstance& example = out[out.size()-1];
-  
-      PairDifference::computeDifference(state, progress.getVal(), 
-					nextMove, true, activities, example);
-      MoveVector siblings;
-      if (policy == IGNORE)
-	goto next;
-
-      generateSiblings(state, siblings);
-      if (policy == DIVIDE)
-	example.value *= siblings.size(); // 棋譜の指手を重視
-      
-      for (size_t k=0; k<siblings.size(); ++k)
-      {
-	const Move m = siblings[k];
-	if (m == nextMove)
-	  continue;
-
-	if (out.size() >= out.capacity())
-	  return;
-	out.push_back();
-	DiscriminationInstance& example = out[out.size()-1];
-	PairDifference::computeDifference
-	  (state, progress.getVal(), m, false, activities, example);
-      }
+      PairDifference::computeDifference
+	(state, progress.getVal(), m, false, activities, example);
     }
-
   next:
     ApplyMoveOfTurn::doMove(progress, state, moves[j]);
     state.doMove(moves[j]);

@@ -14,6 +14,7 @@
 #include "osl/csa_time.h"
 #include "osl/kanjiPrint.h"
 #include "osl/tableAnalyzer.h"
+#include "osl/effectUtil.h"
 
 #ifdef USE_COMPOSIT_EVAL
 #  include "osl/compositEvalHashEffectState.h"
@@ -39,7 +40,7 @@ bool usedatabase;
 std::string csa_filename , csa_output , myname , opname;
 bool issente;
 bool useKanjiPrint = false;
-int searchNodeLimit = 1600000;
+int searchNodeLimit = 600000;
 
 const char* tf_string[] = { "false" , "true" };
 
@@ -73,7 +74,7 @@ typedef MtdfPairCount mtdf_t;
 # endif
 #endif /* USE_COMPOSIT_EVAL */
 
-void showConfig( std::ostream& os ){
+void showConfig(std::ostream& os){
   os << "\nlimit:\t"<< limit
      << "\nnodelimit:\t"<< searchNodeLimit
      << "\ndatabase:\t" << tf_string[ usedatabase ]
@@ -96,7 +97,7 @@ struct NormalEndOfGame
 #endif
 typedef state_t::HashType HashType;
 
-inline void showState( state_t& state ){
+inline void showState(state_t& state){
   if (useKanjiPrint)
   {
     KanjiPrint printer(std::cerr);
@@ -109,10 +110,10 @@ inline void showState( state_t& state ){
 
 typedef  __gnu_cxx::hash_map< HashKey ,int,__gnu_cxx::hash<HashKey> > st_type;
 st_type stateTable; 
-inline int checkOccurence( state_t& state ){
+inline int checkOccurence(state_t& state){
   HashType key = state.getHash();
-  st_type::iterator cit = stateTable.find( key );
-  if( cit == stateTable.end() ){
+  st_type::iterator cit = stateTable.find(key);
+  if(cit == stateTable.end()){
     stateTable[ key ] = 1;
     //std::cerr << key << "\t" << 1 << std;
     return 1;
@@ -126,7 +127,7 @@ inline int checkOccurence( state_t& state ){
   }
 }
  
-inline Move getOpMove( std::ostream& output , state_t& state , CsaTime& csaTime ){
+inline Move getOpMove(std::ostream& output , state_t& state , CsaTime& csaTime){
   std::string line;
   std::cin >> line;
   long opThinkTime = csaTime.makeOpMove();
@@ -134,12 +135,12 @@ inline Move getOpMove( std::ostream& output , state_t& state , CsaTime& csaTime 
 	 << "\nT" << opThinkTime << std::endl;
   std::cerr << line 
 	    << "\nOp used:\t" << opThinkTime << std::endl;
-  if( line == "%TORYO" ){
+  if(line == "%TORYO"){
     std::cerr << "勝ちました" << std::endl;
     throw NormalEndOfGame();
   }
   Move opMove=csaStrToMove(line,state);
-  if( checkOccurence( state ) == 4 ){
+  if(checkOccurence(state) == 4){
     std::cout << "%SENNICHITE" << std::endl;
     output << "%SENNICHITE" << std::endl;
     std::cerr << "千日手" << std::endl;
@@ -150,12 +151,12 @@ inline Move getOpMove( std::ostream& output , state_t& state , CsaTime& csaTime 
     throw NormalEndOfGame();
   }
 
-  state.doMove( opMove );
+  state.doMove(opMove);
   return opMove;
 }
 
 
-inline void doMyMove( Move bestMove , std::ostream& output , state_t& state , CsaTime& csaTime ){
+inline void doMyMove(Move bestMove , std::ostream& output , state_t& state , CsaTime& csaTime){
   std::cerr << "Chose:\t";
   csaShow(std::cerr,bestMove);    std::cerr << std::endl;
   csaShow(std::cout,bestMove);	  std::cout << std::endl;
@@ -172,14 +173,14 @@ void play(int argc,char **argv) {
   Config config(argc,argv);
 
   /** Set up arguemnts */
-  limit=config.get_int("limit" , 1400 );
-  usedatabase=config.get_int("usedatabase" , true );
-  issente=config.get_int("issente" , true );
+  limit=config.get_int("limit" , 1400);
+  usedatabase=config.get_int("usedatabase" , true);
+  issente=config.get_int("issente" , true);
   useKanjiPrint = config.get_int("usekanjiprint", false);
   searchNodeLimit = config.get_int("nodelimit", 1600000);
 
   /** Set up state */
-  csa_filename=config.get_string("csafilename" , "hirate.csa" );
+  csa_filename=config.get_string("csafilename" , "hirate.csa");
   CsaFile csa_file(csa_filename);
   BitSimpleState bsState = csa_file.getInitialState();
   {
@@ -201,14 +202,14 @@ void play(int argc,char **argv) {
   state_t state(hState);
   /** Set output csa file */
   CsaTime csaTime =
-    ( config.get_int("timeleft" , 1500 ) );  /** default: 25 min  */
-  myname=config.get_string("myname" , "GPSSHOGI" );
-  opname=config.get_string("opname" , "ROBOT" );
+    (config.get_int("timeleft" , 1500));  /** default: 25 min  */
+  myname=config.get_string("myname" , "GPSSHOGI");
+  opname=config.get_string("opname" , "ROBOT");
 
-  csa_output=config.get_string("csaoutput" , ".csa" );
-  std::ofstream output( ( opname+csaTime.getStart()+csa_output ).c_str() );
+  csa_output=config.get_string("csaoutput" , ".csa");
+  std::ofstream output((opname+csaTime.getStart()+csa_output).c_str());
 
-  if( issente ){
+  if(issente){
     output << "N+" << myname
 	   << "\nN-" << opname << std::endl;
   }
@@ -219,7 +220,7 @@ void play(int argc,char **argv) {
 
   output << bsState;
   
-  showConfig( std::cerr );
+  showConfig(std::cerr);
   OpeningBook book(JOSEKIFILE);
 
 #ifdef USE_COMPOSIT_EVAL
@@ -231,10 +232,10 @@ void play(int argc,char **argv) {
   /** Ready */
 
   /** If gote, wait for opponent move */
-  if( !issente ){
-    showState( state );
+  if(!issente){
+    showState(state);
     std::vector<OBMove> moves=book.getMoves(stateIndex);
-    opMove = getOpMove( output , state , csaTime );
+    opMove = getOpMove(output , state , csaTime);
     for(size_t i=0;i<moves.size();i++){
       Move move=moves[i].getMove();
       if(move==opMove){
@@ -247,38 +248,38 @@ void play(int argc,char **argv) {
   }
 
   /** Start with openning book database */
-  if( usedatabase ){
+  if(usedatabase){
     for(;;){
       {
-	showState( state );
+	showState(state);
 	int maxWin= -1,maxIndex=0;
-	std::vector<OBMove> moves = book.getMoves( stateIndex );
-	if( moves.empty() ) break;
+	std::vector<OBMove> moves = book.getMoves(stateIndex);
+	if(moves.empty()) break;
 
-	for( size_t index = 0 ; index < moves.size() ; ++index ){
+	for(size_t index = 0 ; index < moves.size() ; ++index){
 	  Move move=moves[ index ].getMove();
 	  int curIndex = moves[ index ].getStateIndex();
-	  int winNum = book.getWinCount( curIndex );
-	  int loseNum = book.getLoseCount( curIndex );
+	  int winNum = book.getWinCount(curIndex);
+	  int loseNum = book.getLoseCount(curIndex);
 	  std::cerr << move << "," << winNum << "/" << loseNum << std::endl;
-	  if( issente ) {
-	    if( winNum >= maxWin ){
+	  if(issente) {
+	    if(winNum >= maxWin){
 	      maxWin=winNum ; maxIndex=index;
 	    }
 	  }
 	  else {
-	    if( loseNum >= maxWin ){ maxWin=winNum ; maxIndex=index; }
+	    if(loseNum >= maxWin){ maxWin=winNum ; maxIndex=index; }
 	  }
 	}
 	std::cerr << std::endl;
 	Move bestMove=moves[maxIndex].getMove();
 	stateIndex=moves[maxIndex].getStateIndex();
-	doMyMove( bestMove , output , state , csaTime );
+	doMyMove(bestMove , output , state , csaTime);
       }
       {/** Check if the opponent move is in OB */
-	showState( state );
+	showState(state);
 	std::vector<OBMove> moves=book.getMoves(stateIndex);
-	opMove = getOpMove( output , state , csaTime );
+	opMove = getOpMove(output , state , csaTime);
 	for(size_t i=0;i<moves.size();i++){
 	  Move move=moves[i].getMove();
 	  if(move==opMove){
@@ -290,7 +291,7 @@ void play(int argc,char **argv) {
       break;
     found:;
     }// for(;;)
-  }// if( usedatabase )
+  }// if(usedatabase)
 
   /** Out of openning book */
   std::cerr << "No more openbook database" << std::endl;
@@ -299,20 +300,18 @@ void play(int argc,char **argv) {
   bool myLastMoveThreatKing = false;
 
   for(;;){
-    showState( state );
+    showState(state);
     {
       //sennnichite
       SimpleHashTable table(10000000,50);
-      if( checkOccurence( state ) == 3 ){
-	if( myLastMoveThreatKing ){
+      const Player turn = state.getTurn();
+      assert(turn == (issente ? BLACK : WHITE));
+      if(checkOccurence(state) == 3){
+	if(myLastMoveThreatKing){
 	  /** 王手つきの千日手 */
 	  SimpleHashRecord *record = table.allocate(myLastMoveStateHash,limit);
-	  if (issente)
-	    record->setUpperBound<BLACK>(limit, MoveLogProb(MOVE_INVALID, 100),
-					 mtdf_t::template winValue<WHITE>());
-	  else
-	    record->setUpperBound<WHITE>(limit, MoveLogProb(MOVE_INVALID, 100),
-					 mtdf_t::template winValue<BLACK>());
+	  record->setUpperBound(turn, limit, MoveLogProb(MOVE_INVALID, 100),
+				mtdf_t::winValue(turn));
 	}
       }
 
@@ -336,13 +335,9 @@ void play(int argc,char **argv) {
       analyzer.examineTopLevel(state, 5);
 #endif
 
-      doMyMove( bestMove , output , state , csaTime );
-      if( issente ){ 
-	myLastMoveThreatKing = state.template kingCanBeCaptured<WHITE>(); 
-      }
-      else{ 
-	myLastMoveThreatKing = state.template kingCanBeCaptured<BLACK>(); 
-      }
+      doMyMove(bestMove , output , state , csaTime);
+      myLastMoveThreatKing = 
+	EffectUtil::isKingInCheck(state.getTurn(), state);
       myLastMoveStateHash = state.getHash();
 
 #ifdef SHOW_ANALYSES_OF_SEARCH
@@ -353,8 +348,8 @@ void play(int argc,char **argv) {
     }// 敵の指手を待つ間にテーブルのdestruct をしておくためのblock
 
     // opponent
-    showState( state );
-    opMove = getOpMove( output , state , csaTime );
+    showState(state);
+    opMove = getOpMove(output , state , csaTime);
   }
 }
 

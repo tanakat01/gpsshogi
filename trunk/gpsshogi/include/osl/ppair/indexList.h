@@ -3,14 +3,13 @@
 #ifndef _INDEXLIST_H
 #define _INDEXLIST_H
 
-#include <ext/slist>
+#include "osl/fixedCapacityVector.h"
 namespace osl
 {
   namespace ppair
   {
-    struct IndexList : public __gnu_cxx::slist<unsigned int>
+    struct IndexList : public FixedCapacityVector<unsigned int, 80>
     {
-      typedef __gnu_cxx::slist<unsigned int> base_t;
     };
   }
 }

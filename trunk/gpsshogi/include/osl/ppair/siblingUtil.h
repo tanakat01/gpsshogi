@@ -8,6 +8,7 @@
 namespace osl
 {
   class MoveVector;
+  class BitSimpleState;
   namespace ppair
   {
     struct DiscriminationInstanceArray;
@@ -32,11 +33,10 @@ namespace osl
        * @param out DiscriminationInstance を書き込む．
        *   最初に clear される．
        */
-      static void generateInstances(NumEffectState& initial, 
+      static void generateInstances(NumEffectState& initial,
 				    const std::vector<Move>& moves,
 				    const Activity& activities,
 				    SiblingWeight policy,
-				    int progressMin, int progressMax,
 				    DiscriminationInstanceArray& out);
     };
   } // namespace ppair
