@@ -1,13 +1,10 @@
 OSL_HOME = ../..
+include $(OSL_HOME)/makefile.conf
 -include $(OSL_HOME)/makefile.local
 -include makefile.local
+
 #
 all: mtdfstat checkstat
-
-CPUTYPE  ?= athlon
-GXX	 ?= g++
-CXX      ?= $(GXX)
-CXX_HOME ?= /usr/local
 
 OSL_ADD_INCLUDE_DIR=$(OSL_HOME)/include
 OSL_INCLUDE_DIR=$(OSL_ADD_INCLUDE_DIR)/osl
@@ -38,13 +35,14 @@ OTHERFLAGS =  -w1 -DNDEBUG #-wp_ipo -prof_use
 endif
 LDFLAGS +=  -L/opt/intel/compiler70/ia32/lib
 else
+OTHERFLAGS = -pipe -Wall -march=$(CPUTYPE)
 ifdef DEBUG
-CXXOPTFLAGS =  -O -pipe 
-OTHERFLAGS = -pipe -Wall -g -DDEBUG 
+CXXOPTFLAGS = -O
+OTHERFLAGS += -g -DDEBUG 
 else
 # -O3 と -Winline の組み合わせは無用の警告がでるようだ (gcc 3.3)
 CXXOPTFLAGS = -O2 -frename-registers -funroll-loops -march=athlon -finline-limit=8000
-OTHERFLAGS = -pipe -Wall -Winline -DNDEBUG
+OTHERFLAGS += -Winline -DNDEBUG
 ifndef PROF
 CXXOPTFLAGS += -fomit-frame-pointer
 endif
@@ -62,9 +60,4 @@ CC = $(CXX)
 
 $(OBJS:.o=): $(OSL_LIB_DIR)/libosl.a
 
-.deps/%.d: %.cc
-	if [ ! -d .deps ]; then mkdir .deps; fi; \
-	set -e; $(GXX) -MM $(CXXFLAGS) $< \
-		| sed 's/\($$*\)\.o[ :]*/\1.o $(subst /,\/,$@) : /g' > $@; \
-		  [ -r $@ ] || rm -f $@
 -include $(patsubst %.cc,.deps/%.d,$(SRCS))
