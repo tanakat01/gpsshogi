@@ -73,6 +73,10 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(ntesukiAction, SIGNAL(activated()), viewer, SLOT(ntesukiSearch()));
   ntesukiAction->addTo(analysisMenu);
 
+  QAction *piecePairAction = new QAction("Show &PiecePair Dialog", 0, this);
+  connect(piecePairAction, SIGNAL(activated()), viewer, SLOT(piecePairDialog()));
+  piecePairAction->addTo(analysisMenu);
+
   QPopupMenu *viewMenu = new QPopupMenu(this);
 
   QAction *toggleOrderAction = new QAction("&Flip View", 0, this);
