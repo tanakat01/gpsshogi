@@ -14,12 +14,21 @@
 #include <osl/rpMoveGen.h>
 #include <osl/doAllMoves.h>
 #include <osl/mtdf.h>
+#include <osl/csa.h>
 #include "config.h"
 using namespace osl;
 
 typedef EffectState<BitSimpleState,NumSimpleEffectTable<BitSimpleState> > NumEffectState;
 typedef HashState<NumEffectState,HashKey> HashEffectState;
 typedef EvalState<HashEffectState,PieceEval> EvalHashEffectState;
+
+/**
+   Global Params
+ */
+int limit;
+bool usedatabase;
+std::string csa_filename;
+bool issente;
 
 template<class State>
 class FWMoveGen{
@@ -34,23 +43,44 @@ public:
   const MoveLogProb& operator[]( size_t index ){ return action[index]; }
   
 };
+
+const char* tf_string[] = { "false" , "true" };
+
+
+void showConfig( std::ostream& os )
+{
+  os << "\nlimit:\t"<< limit
+     << "\ndatabase:\t" << tf_string[ usedatabase ]
+     << "\n\nfrom csa:\t" << csa_filename
+     << "\nsentegote:\t" << tf_string[ issente ]
+     << std::endl;
+}
+
 int main(int argc,char **argv){
   Config config(argc,argv);
-  BitSimpleState state(HIRATE);
-  NumEffectState neState(state);
-  HashEffectState hState(neState);
-  EvalHashEffectState eState(hState);
 
-  int limit=config.get_int("limit");
-  bool usedatabase=(config.get_int("usedatabase")!=0);
-  std::cerr << limit << std::endl;
+  /** Set up arguemnts */
+  limit=config.get_int("limit");
+  usedatabase=config.get_int("usedatabase");
+  issente=config.get_int("issente");
+
+  /** Set up state */
+  csa_filename=config.get_string("csafilename");
+  CsaFile csa_file(csa_filename);
+
+  NumEffectState neState(csa_file.getInitialState());
+  HashEffectState hState(neState);
+  EvalHashEffectState state(hState);
+
+  showConfig(std::cerr);
+
   OpeningBook book(JOSEKIFILE);
   int stateIndex=0;
   if( usedatabase ){
     for(;;){
       {
-	std::cerr << eState << std::endl;
-	std::cerr << "evaluated value =" << eState.getVal() << std::endl;
+	std::cerr << state << std::endl;
+	std::cerr << "evaluated value =" << state.getVal() << std::endl;
 	int maxWin= -1,maxIndex=0;
 	std::vector<OBMove> moves=book.getMoves(stateIndex);
 	if(moves.size()==0) break;
@@ -66,16 +96,16 @@ int main(int argc,char **argv){
 	Move bestMove=moves[maxIndex].getMove();
 	csaShow(std::cout,bestMove); std::cout << std::endl;
 	stateIndex=moves[maxIndex].getStateIndex();
-	eState.doMove(bestMove);
+	state.doMove(bestMove);
       }
       {
-	std::cerr << eState << std::endl;
-	std::cerr << "evaluated value = " << eState.getVal() << std::endl;
+	std::cerr << state << std::endl;
+	std::cerr << "evaluated value = " << state.getVal() << std::endl;
 	std::vector<OBMove> moves=book.getMoves(stateIndex);
 	std::string line;
 	std::cin >> line;
-	Move opMove=csaStrToMove(line,eState);
-	eState.doMove(opMove);
+	Move opMove=csaStrToMove(line,state);
+	state.doMove(opMove);
 	for(size_t i=0;i<moves.size();i++){
 	  Move move=moves[i].getMove();
 	  if(move==opMove){
@@ -90,16 +120,16 @@ int main(int argc,char **argv){
   }
   std::cerr << "No more openbook database" << std::endl;
   for(;;){
-    std::cerr << eState << std::endl;
-    std::cerr << "evaluated value =" << eState.getVal() << std::endl;
-    MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState> > mtdfSearcher(eState);
+    std::cerr << state << std::endl;
+    std::cerr << "evaluated value =" << state.getVal() << std::endl;
+    MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState> > mtdfSearcher(state);
     Move bestMove=mtdfSearcher.getBestMove(limit);
     csaShow(std::cout,bestMove); std::cout << std::endl;
-    eState.doMove(bestMove);
+    state.doMove(bestMove);
     // opponent
     std::string line;
     std::cin >> line;
-    Move opMove=csaStrToMove(line,eState);
-    eState.doMove(opMove);
+    Move opMove=csaStrToMove(line,state);
+    state.doMove(opMove);
   }
 }

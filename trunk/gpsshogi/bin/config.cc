@@ -1,7 +1,8 @@
 /*
-  $Id: config.cc,v 1.1 2003/04/11 05:48:56 shnsk Exp $
+  $Id: config.cc,v 1.2 2003/04/18 04:43:43 shnsk Exp $
  */
 #include <iostream>
+#include <fstream>
 #include <sstream>
 #include "config.h"
 
@@ -9,6 +10,19 @@ using namespace std;
 
 Config::Config( int argc , char *argv[] )
 {
+  rcfilename = string( argv[ 0 ] );
+  rcfilename += "rc";
+
+  std::ifstream rcfile( rcfilename.c_str() );
+  while(! rcfile.eof() )
+    {
+      string key , val;
+      rcfile >> key >> val;
+
+      if( key[ 0 ] == ';' ){ continue; }
+      put( key , val );
+    }
+  
   for( int index = 1 ; index < argc ; ++index )
     {
       if( argv[ index ][ 0 ] != '-' )
@@ -27,6 +41,18 @@ Config::Config( int argc , char *argv[] )
 
       put( key , val );
     }
+}
+
+Config::~Config()
+{
+  std::ofstream rcfile( rcfilename.c_str() );
+
+  for( val_t::iterator cur = values.begin() ;
+       cur != values.end() ; ++cur )
+    {
+      rcfile << cur->first << "\t" << cur->second << std::endl;
+    }
+  rcfile.close();
 }
 
 string
