@@ -10,10 +10,13 @@
 #include "osl/category/standardMoveGenerator.h"
 #include "osl/eval/compositEval.h"
 #include "osl/state/numEffectState.h"
+#include "osl/record/kisen.h"
 
 #include <qlayout.h>
 #include <qfiledialog.h>
 #include <qtabwidget.h>
+#include <qinputdialog.h>
+#include <qmessagebox.h>
 
 #include <stdexcept>
 
@@ -67,14 +70,42 @@ void Viewer::open(std::string &fileName)
   kifuViewer->open(fileName);
 }
 
+void Viewer::open(std::string &fileName, int index)
+{
+  kifuViewer->open(fileName, index);
+}
+
 void Viewer::open()
 {
   QFileDialog *dialog = new QFileDialog(this, 0, true);
+  dialog->addFilter("Kisen (*.kif)");
   dialog->addFilter("CSA (*.csa)");
   if (dialog->exec() == QDialog::Accepted)
   {
-    std::string fileName(dialog->selectedFile().ascii());
-    open(fileName);
+    const QString& selectedFile = dialog->selectedFile();
+    if (selectedFile.endsWith(".csa"))
+    {
+      std::string fileName(dialog->selectedFile().ascii());
+      open(fileName);
+    }
+    else if (selectedFile.endsWith(".kif"))
+    {
+      bool ok;
+      std::string fileName(dialog->selectedFile().ascii());
+      osl::record::KisenFile kisenFile(fileName);
+      int index = QInputDialog::getInteger("Kisen Index",
+					   QString("Choose Kisen Index %1").arg(kisenFile.size()),
+					   0, 0, kisenFile.size(), 1, &ok, this);
+      if (ok)
+      {
+	open(fileName, index);
+      }
+    }
+    else
+    {
+      QMessageBox::warning(this, "Open File",
+			   "Unknown file type " + selectedFile);
+    }
   }
 }
 

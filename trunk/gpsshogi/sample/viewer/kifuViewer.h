@@ -22,6 +22,7 @@ public:
   void backward();
   void toInitialState();
   void open(const std::string &filename);
+  void open(const std::string &filename, int index);
   const osl::state::SimpleState& getState() const;
   void toggleOrientation();
 
