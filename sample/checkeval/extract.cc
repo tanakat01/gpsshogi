@@ -24,7 +24,7 @@ void usage(const char *prog)
 bool change_turn = false;
 std::ostream *os = 0;
 void processRecord(SimpleState& state, 
-		   const std::vector<Move>& moves, unsigned int index)
+		   const osl::vector<Move>& moves, unsigned int index)
 {
   assert(index <= moves.size());
   for (size_t i=0; i<moves.size(); i++)
@@ -42,7 +42,7 @@ void processId(KisenFile& kisenFile,
 	       size_t record_id, size_t move_id)
 {
   SimpleState state(HIRATE);
-  const std::vector<Move> moves=kisenFile.getMoves(record_id);
+  const osl::vector<Move> moves=kisenFile.getMoves(record_id);
   processRecord(state, moves, move_id);
 }
 
