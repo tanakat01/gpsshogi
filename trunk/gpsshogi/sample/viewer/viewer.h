@@ -41,6 +41,8 @@ public slots:
   void toggleOrientation();
   void saveMovesToCurrent();
 private:
+  QString getFilenameToSave();
+
   AnalysisViewer *analysisViewer;
   CheckmateViewer *checkmateViewer;
   NtesukiViewer *ntesukiViewer;

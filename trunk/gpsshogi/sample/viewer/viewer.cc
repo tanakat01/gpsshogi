@@ -160,7 +160,7 @@ void Viewer::toggleOrientation()
   child->toggleOrientation();
 }
 
-void Viewer::saveMovesToCurrent()
+QString Viewer::getFilenameToSave()
 {
   QString s = QFileDialog::getSaveFileName(0,
 					   "CSA (*.csa)",
@@ -168,7 +168,7 @@ void Viewer::saveMovesToCurrent()
 					   "save file",
 					   "Save moves up to current state");
   if (s.isNull())
-    return;
+    return s;
 
   if (QFile(s).exists())
   {
@@ -177,9 +177,15 @@ void Viewer::saveMovesToCurrent()
 				       QMessageBox::Yes,
 				       QMessageBox::No | QMessageBox::Default);
     if (button == QMessageBox::No)
-      return;
+      return QString();
   }
+}
 
+void Viewer::saveMovesToCurrent()
+{
+  QString s = getFilenameToSave();
+  if (s.isNull())
+    return;
   TabChild *child = (TabChild *)currentPage();
   osl::stl::vector<osl::Move> moves;
   osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
