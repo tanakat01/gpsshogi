@@ -82,3 +82,6 @@ pdp40k-40.txt:
 	time ./evalrecord -N 40000 -l 40 -k $(KIF_FILE) -o $@
 # (2) 以下fitting で．
 
+# (3) 検証用
+pdp40k80k-40.txt:
+	time ./evalrecord -F 40000 -N 40000 -l 40 -k $(KIF_FILE) -o $@

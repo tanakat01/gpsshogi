@@ -24,6 +24,7 @@ DISPROOF_VALIDATE = $(subst proof,disproof,$(PROOF_VALIDATE))
 
 # programs
 LEARN = ../learn -T $(THRESHOLD) -H $(EVAL)
+VALIDATE = ../evalpositions -k $(KIF_FILE) -H $(EVAL)
 
 positions: $(LEARN_POSITIONS) # $(VALIDATION_POSITIONS)
 instances: $(LEARN_INSTANCES) $(VALIDATION_INSTANCES)
@@ -57,14 +58,14 @@ clean:
 	rm $(POSITIONS) $(INSTANCES)
 
 ### 検証用
-validation-null-null.txt:
-	../evalpositions -o $@ -P -k $(KIF_FILE) < $(VALIDATION_POSITIONS)
-validation-null-piece.txt:
-	../evalpositions -o $@ -k $(KIF_FILE) < $(VALIDATION_POSITIONS)
-validation-pd-null.txt:
-	../evalpositions -o $@ -P -k $(KIF_FILE) -p proof-weights.txt -d disproof-weights.txt < $(VALIDATION_POSITIONS)
-validation-pd-piece.txt:
-	../evalpositions -o $@ -k $(KIF_FILE) -p proof-weights.txt -d disproof-weights.txt < $(VALIDATION_POSITIONS)
+validation-$(AD)-null-null.txt:
+	$(VALIDATE) -o $@ -P < $(VALIDATION_POSITIONS)
+validation-$(AD)-null-piece.txt:
+	$(VALIDATE) -o $@ < $(VALIDATION_POSITIONS)
+validation-$(AD)-$(EVAL)-null.txt:
+	$(VALIDATE) -o $@ -P -p $(PROOF_WEIGHTS) -d $(DISPROOF_WEIGHTS) < $(VALIDATION_POSITIONS)
+validation-$(AD)-$(EVAL)-piece.txt:
+	$(VALIDATE) -o $@ -p $(PROOF_WEIGHTS) -d $(DISPROOF_WEIGHTS) < $(VALIDATION_POSITIONS)
 
 ### 集計
 # *.scat 作成
