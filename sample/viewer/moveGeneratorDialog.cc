@@ -22,7 +22,7 @@ public:
 
 int MoveItem::compare(QListViewItem *i, int col, bool ascending) const
 {
-  if (col == 0)
+  if (col == 0 || col == 3)
   {
     bool dummy;
     int x = key(col, ascending).toInt(&dummy);
