@@ -1,6 +1,7 @@
 #include "osl/mtdf.h"
 #include "osl/fullWidth.h"
 #include "osl/captureCheckMoveGen.h"
+#include "osl/kingEscapeMoves.h"
 #include "osl/csa.h"
 #include "osl/evalHashEffectState.h"
 #include "osl/mtdfRecorder.h"
@@ -27,7 +28,7 @@ void usage(const char *prog)
 {
   using namespace std;
   cerr << "Usage: " << prog << " [-f #moves] [-l search-limit=2000] [-L hash-limit=1500] [-t table-size=100 (*10000)] "
-       << "[-o log-file=mtdfstat.log] [-d log-margin=500] csa-filenames"
+       << "[-o log-file=mtdfstat.log] [-d log-margin=500] [-i iterative-deeepening-initial-limit=500] [-s iterative-deeepening-step=500] csa-filenames"
        << endl
        << endl;
   exit(1);
@@ -43,6 +44,7 @@ int logMargin=500;
 size_t goForward=0;
 int hashLimit=1500;
 int numCorrect=0, numTotal=0;
+int idInitialLimit = 500, idStep=500;
 
 typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,SimpleHashTable,MtdfRecorder,
 	     FullWidthMoveProbability> MtdfFullLog;
@@ -50,9 +52,11 @@ typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,SimpleHashTable,
 	     FullWidthMoveProbability> MtdfCount;
 typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,
 	     SimpleHashTable,MtdfRecorder,RealizationProbability,
+	     KingEscapeMoves<EvalHashEffectState>,
 	     CaptureCheckAction<EvalHashEffectState> > MtdfCaptureCheckFullLog;
 typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,
 	     SimpleHashTable,MtdfRecorder,RealizationProbability,
+	     KingEscapeMoves<EvalHashEffectState>,
 	     CaptureCheckAction<EvalHashEffectState> > MtdfCaptureCheckCount;
 
 int main(int argc, char **argv)
@@ -64,7 +68,7 @@ int main(int argc, char **argv)
   extern int optind;
     
   char c;
-  while ((c = getopt(argc, argv, "Cf:d:l:L:t:o:vh")) != EOF)
+  while ((c = getopt(argc, argv, "Cf:d:i:s:l:L:t:o:vh")) != EOF)
   {
     switch(c)
     {
@@ -73,6 +77,10 @@ int main(int argc, char **argv)
     case 'f':	goForward = atoi(optarg);
       break;
     case 'd':	logMargin = atoi(optarg);
+      break;
+    case 'i':	idInitialLimit = atoi(optarg);
+      break;
+    case 's':	idStep = atoi(optarg);
       break;
     case 'l':	searchLimit = atoi(optarg);
       break;
@@ -136,7 +144,8 @@ void search(const char *filename)
   
   SimpleHashTable table(tableSize,hashLimit);
   MtdfType mtdfSearcher(eState,recorder,&table);
-  const Move bestMove = mtdfSearcher.computeBestMoveIteratively(searchLimit);
+  const Move lastMove = (goForward ? moves[goForward-1] : MOVE_INVALID);
+  const Move bestMove = mtdfSearcher.computeBestMoveIteratively(searchLimit,lastMove,idInitialLimit,idStep);
   std::cout << bestMove << "\n";
   int value;
   clock_start();
