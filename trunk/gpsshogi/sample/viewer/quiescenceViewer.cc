@@ -75,20 +75,9 @@ QuiescenceViewer::QuiescenceViewer(QWidget *parent, const char *name)
   moveTree->addColumn("Static Value Type");
   moveTree->addColumn("Static Value");
 
-  rootView = new QListView(this);
-  rootView->addColumn("Lower Bound");
-  rootView->addColumn("Upper Bound");
-  rootView->addColumn("Lower Limit");
-  rootView->addColumn("Upper Limit");
-  rootView->addColumn("Static Value Type");
-  rootView->addColumn("Static Value");
-  QVBoxLayout *eastLayout = new QVBoxLayout;
-  eastLayout->addWidget(moveTree);
-  eastLayout->addWidget(rootView);
-
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(board);
-  mainLayout->addLayout(eastLayout);
+  mainLayout->addWidget(moveTree);
 
   init();
 }
@@ -101,7 +90,6 @@ bool QuiescenceViewer::analyze(const osl::state::SimpleState& s,
   if (result != QDialog::Accepted)
     return false;
   moveTree->clear();
-  rootView->clear();
   initialState = s;
   for (size_t i = 0; i < moves.size(); i++)
   {
@@ -147,17 +135,20 @@ void QuiescenceViewer::analyze(const osl::state::SimpleState& s,
   // Root
   if (record)
   {
-    new QListViewItem(rootView,
-		      record->qrecord.lower_depth >= 0 ?
-		      QString("%1").arg(record->qrecord.lower_bound) :
-		      "*",
-		      record->qrecord.upper_depth >= 0 ?
-		      QString("%1").arg(record->qrecord.upper_bound) :
-		      "*",
-		      QString("%1").arg(record->qrecord.lower_depth),
-		      QString("%1").arg(record->qrecord.upper_depth),
-		      QString("%1").arg(record->qrecord.static_value_type),
-		      QString("%1").arg(record->qrecord.static_value));
+    new QuiescenceItem(moveTree,
+		       osl::Move::PASS(),
+		       false,
+		       "ROOT",
+		       record->qrecord.lower_depth >= 0 ?
+		       QString("%1").arg(record->qrecord.lower_bound) :
+		       "*",
+		       record->qrecord.upper_depth >= 0 ?
+		       QString("%1").arg(record->qrecord.upper_bound) :
+		       "*",
+		       QString("%1").arg(record->qrecord.lower_depth),
+		       QString("%1").arg(record->qrecord.upper_depth),
+		       QString("%1").arg(record->qrecord.static_value_type),
+		       QString("%1").arg(record->qrecord.static_value));
   }
 }
 

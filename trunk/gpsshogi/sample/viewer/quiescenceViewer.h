@@ -16,7 +16,6 @@ namespace osl
 }
 
 class QuiescenceItem;
-class QListView;
 
 class QuiescenceViewer : public BoardAndListTabChild
 {
@@ -32,7 +31,6 @@ private:
 	       const osl::hash::HashKey& key,
 	       const osl::search::SimpleHashTable *table,
 	       const osl::search::SimpleHashRecord *record);
-  QListView *rootView;
 };
 #endif // _QUIESCENCE_VIEWER_H
 // ;;; Local Variables:
