@@ -281,11 +281,21 @@ void processFileMain(const char *filename)
     {
       std::ofstream os(dotFileName);
       search::analyzer::DotAnalyzer analyzer(table, os);
-      analyzer.analyze(eState.getHash(), dotLimit);
+      if ((! selfPlay) && (goForward < moves.size()))
+      {
+	analyzer.analyze(eState.getHash(), dotLimit,
+			 &moves[goForward], &moves[moves.size()]);
+      }
+      else
+      {
+	analyzer.analyze(eState.getHash(), dotLimit);
+      }
     }
     
-    if (numPrintBestMoves && (bestMove != MOVE_INVALID))
+    if (numPrintBestMoves)
     {
+      if (bestMove == MOVE_INVALID)	
+	break;
       eState.doMove(bestMove);
       lastMove = bestMove;
       printer.print(eState);
@@ -293,8 +303,6 @@ void processFileMain(const char *filename)
       TableAnalyzer analyzer(table,std::cout);
       analyzer.examineUpperBounds(eState, numPrintBestMoves);
     }
-    else
-      break;
   } while (selfPlay);
   
   if ((! selfPlay) && (goForward < moves.size()))
