@@ -239,7 +239,7 @@ void processFileMain(SearchPlayer& player, const char *filename)
       search::analyzer::DotAnalyzerProof analyzer(table, os);
       if ((! self_play) && (go_forward < moves.size()))
       {
-	analyzer.analyze(key, dot_limit,
+	analyzer.analyzeSequence(key, dot_limit,
 			 &moves[go_forward], &moves[moves.size()]);
       }
       else
