@@ -171,6 +171,8 @@ NtesukiViewer::NtesukiViewer(QWidget *parent, const char *name)
 
   connect(moveTree, SIGNAL(clicked(QListViewItem*)),
 	  this, SLOT(updateBoardSlot(QListViewItem*)));
+  connect(moveTree, SIGNAL(returnPressed(QListViewItem*)),
+	  this, SLOT(updateBoardSlot(QListViewItem*)));
 }
 
 bool NtesukiViewer::analyze(const osl::state::SimpleState &state)
