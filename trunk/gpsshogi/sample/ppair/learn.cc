@@ -1,5 +1,5 @@
 // learn.cc
-
+// 判別関数の学習
 #include "osl/ppair/indexList.h"
 #include "osl/ppair/pairDifference.h"
 #include "osl/ppair/activity.h"
@@ -189,6 +189,7 @@ void produce()
 void show_output(const char *filename, size_t length, const double *data)
 {
   FILE *fp = fopen(filename, "w");
+  assert(fp);
   for (size_t i=0; i<length; ++i)
   {
     fprintf(fp, "%f\n", data[i]);
