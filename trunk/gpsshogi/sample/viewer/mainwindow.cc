@@ -57,6 +57,10 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(analyzeAction, SIGNAL(activated()), viewer, SLOT(analyze()));
   analyzeAction->addTo(analysisMenu);
 
+  QAction *checkmateAction = new QAction("&Checkmate Search", 0, this);
+  connect(checkmateAction, SIGNAL(activated()), viewer, SLOT(checkmateSearch()));
+  checkmateAction->addTo(analysisMenu);
+
   menuBar()->insertItem("&File", fileMenu);
   menuBar()->insertItem("&Go", goMenu);
   menuBar()->insertItem("&Analysis", analysisMenu);
