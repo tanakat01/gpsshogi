@@ -144,51 +144,31 @@ int main(int argc, char **argv)
     return 1;
   }
 
-  boost::scoped_ptr<SearchPlayer> player(make_player(use_rp, eval_type));
+  boost::scoped_ptr<SearchPlayer> player;
 
   htmlFileName += ".html";
   logger.reset(new HtmlPerformanceLog(htmlFileName.c_str(), "mtdfstat"));
 
-  SearchRecorder *recorder = new SearchRecorder(log_filename);
-  recorder->setLogMargin(logMargin);
-
-  player->resetRecorder(recorder);
-  player->setVerbose();
-  player->setDepthLimit(search_limit, initial_limit, deepening_step);
-  player->setNodeLimit(node_limit);
-  player->setTableLimit(table_size, record_limit);
-
-  recorder->stream() << "test started"
-		     << " with limit " << search_limit 
-		     << " table_size " << table_size << "\n";
-
   for (int i=0; i<argc; ++i)
   {
+    SearchRecorder *recorder = new SearchRecorder(log_filename);
+    recorder->setLogMargin(logMargin);
+    recorder->stream() << "test started"
+		       << " with limit " << search_limit 
+		       << " table_size " << table_size << "\n";
+    player.reset(make_player(use_rp, eval_type));
+    player->resetRecorder(recorder);
+    player->setVerbose();
+    player->setDepthLimit(search_limit, initial_limit, deepening_step);
+    player->setNodeLimit(node_limit);
+    player->setTableLimit(table_size, record_limit);
+
     processFile(*player, argv[i]);
     std::cout << "performance " << num_correct << " / " << num_total << "\n";
   }
 }
 
-void processFileMain(SearchPlayer& player, const char *filename);
 void processFile(SearchPlayer& player, const char *filename)
-{
-  try
-  {
-    processFileMain(player, filename);
-  }
-  catch (std::exception& e)
-  {
-    std::cerr << e.what() << "\n";
-    throw;
-  }
-  catch (...)
-  {
-    std::cerr << "unkown exception\n";
-    throw;
-  }
-}
-
-void processFileMain(SearchPlayer& player, const char *filename)
 {
   record::KanjiPrint printer(std::cout);
 
@@ -354,7 +334,7 @@ public:
   {
     typedef MTDF<PieceEval,StandardMoveGenerator,
       SimpleHashTable,SearchRecorder,RealizationProbability> mtdf_t;
-    setUpTable(gs, mtdf_t::winValue(BLACK), 0, mtdf_t::winValue(WHITE));
+    setUpTable(gs, 0);
     mtdf_t searcher(gs.state(), *table_ptr, *recorder_ptr);
     return SearchPlayer::searchWithSecondsForThisMove(gs, searcher, seconds);
   }
@@ -371,7 +351,7 @@ public:
   {
     typedef MTDF<eval::PiecePairPieceEval,StandardMoveGenerator,
       SimpleHashTable,SearchRecorder,RealizationProbability> mtdf_t;
-    setUpTable(gs, mtdf_t::winValue(BLACK), 0, mtdf_t::winValue(WHITE));
+    setUpTable(gs, 0);
     mtdf_t searcher(gs.state(), *table_ptr, *recorder_ptr);
     return SearchPlayer::searchWithSecondsForThisMove(gs, searcher, seconds);
   }
