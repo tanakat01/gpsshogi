@@ -202,15 +202,20 @@ int main(int argc, char **argv)
     loopCount=kisenFile.size();
   for (size_t i=0;i<loopCount;i++)
   {
+#if 0
+    if (i < 14616)
+      continue;			// 256手まで到達?
+    // bug
     if (i==172518) 
       continue;
+#endif
     if (i % 10000 == 0)
       std::cerr << "\nprocessing " << i << "-" << i+10000 << " th record\n";
 
     NumEffectState state(kisenFile.getInitialState());
     const std::vector<Move> moves=kisenFile.getMoves(i);
     MoveStack history;
-    for(size_t j=0;j<moves.size();j++)
+    for (size_t j=0;j<moves.size();j++)
     {
       const Position opKingPosition 
 	= state.getKingPosition(alt(state.getTurn()));
