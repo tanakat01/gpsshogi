@@ -11,6 +11,7 @@
 #include "osl/moveLogProb.h"
 #include "osl/rpMoveGen.h"
 #include "osl/kanjiPrint.h"
+#include "osl/tableAnalyzer.h"
 #if 0
 // O2 ¤Ê¤é°Ê²¼¤ÏÉÔÍ×
 #  include "osl/fullWidth.tcc"
@@ -33,7 +34,7 @@ using namespace osl;
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-C] [-c] [-P num] [-f #moves] [-l search-limit=2000] [-L hash-limit=1500] [-t table-size=100 (*10000)] "
+  cerr << "Usage: " << prog << " [-a num-analyze-moves=3] [-C] [-c] [-P num] [-f #moves] [-l search-limit=2000] [-L hash-limit=1500] [-t table-size=100 (*10000)] "
        << "[-o log-file=mtdfstat.log] [-d log-margin=500] [-i iterative-deeepening-initial-limit=500] [-s iterative-deeepening-step=500] csa-filenames "
        << "[-p pairTableFilename=../data/sibling.pair] "
        << "[-n maximum-number-of-search-nodes] "
@@ -58,43 +59,36 @@ int hashLimit=1500;
 int numCorrect=0, numTotal=0;
 int idInitialLimit = 500, idStep=500;
 int maximumNumberOfSearchNodes = 10000000;
+int numPrintBestMoves = 3;
 bool selfPlay=false;
 
 // Á´ÉýÃµº÷
 typedef MTDF<EvalHashEffectState,FWMoveGen,SimpleHashTable,MtdfRecorder,
 	     FullWidthMoveProbability> MtdfFullLog;
-#if 0
 typedef MTDF<EvalHashEffectState,FWMoveGen,SimpleHashTable,MtdfCountRecorder,
 	     FullWidthMoveProbability> MtdfCount;
-#endif
 // Á´ÉýÃµº÷ + PiecePairEvalTable
 typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfRecorder> MtdfPairFullLog;
-#if 0
 typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfCountRecorder> MtdfPairCount;
-#endif
 // ¥«¥Æ¥´¥ê
 typedef MTDF<EvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfRecorder,RealizationProbability,
 	     KingEscapeMoves, CaptureCheckMoveGenerator> MtdfCaptureCheckFullLog;
-#if 0
 typedef MTDF<EvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
 	     KingEscapeMoves,
 	     CaptureCheckMoveGenerator> MtdfCaptureCheckCount;
-#endif
 // ¥«¥Æ¥´¥ê + PiecePairEvalTable
 typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfRecorder,RealizationProbability,
 	     KingEscapeMoves,
 	     CaptureCheckMoveGenerator> MtdfPairCaptureCheckFullLog;
-#if 0
 typedef MTDF<CompositEvalHashEffectState,FWMoveGen,
 	     SimpleHashTable,MtdfCountRecorder,RealizationProbability,
 	     KingEscapeMoves,
 	     CaptureCheckMoveGenerator> MtdfPairCaptureCheckCount;
-#endif
 
 int main(int argc, char **argv)
 {
@@ -106,10 +100,12 @@ int main(int argc, char **argv)
   extern int optind;
     
   char c;
-  while ((c = getopt(argc, argv, "cCP:f:d:i:n:s:l:L:t:p:o:vh")) != EOF)
+  while ((c = getopt(argc, argv, "a:cCP:f:d:i:n:s:l:L:t:p:o:vh")) != EOF)
   {
     switch(c)
     {
+    case 'a':	numPrintBestMoves = atoi(optarg);
+      break;
     case 'c':	selfPlay = true;
       break;
     case 'C':	useCaptureCheck = true;
@@ -161,34 +157,34 @@ int main(int argc, char **argv)
     {
       if (usePiecePair)
       {
-	//if (logMargin > 0)
+	if (logMargin > 0)
 	  search<MtdfPairCaptureCheckFullLog,CompositEvalHashEffectState>(argv[i]);
-	//else
-	 // search<MtdfPairCaptureCheckCount,CompositEvalHashEffectState>(argv[i]);
+	else
+	  search<MtdfPairCaptureCheckCount,CompositEvalHashEffectState>(argv[i]);
       }
       else
       {
-	//if (logMargin > 0)
+	if (logMargin > 0)
 	  search<MtdfCaptureCheckFullLog,EvalHashEffectState>(argv[i]);
-	//else
-	//  search<MtdfCaptureCheckCount,EvalHashEffectState>(argv[i]);
+	else
+	  search<MtdfCaptureCheckCount,EvalHashEffectState>(argv[i]);
       }
     }
     else			// Á´ÉýÃµº÷
     {
       if (usePiecePair)
       {
-	// if (logMargin > 0)
+	if (logMargin > 0)
 	  search<MtdfPairFullLog,CompositEvalHashEffectState>(argv[i]);
-	//else
-	//  search<MtdfPairCount,CompositEvalHashEffectState>(argv[i]);
+	else
+	  search<MtdfPairCount,CompositEvalHashEffectState>(argv[i]);
       }
       else
       {
-	// if (logMargin > 0)
+	if (logMargin > 0)
 	  search<MtdfFullLog,EvalHashEffectState>(argv[i]);
-	// else
-	//  search<MtdfCount,EvalHashEffectState>(argv[i]);
+	else
+	  search<MtdfCount,EvalHashEffectState>(argv[i]);
       }
     }
     std::cout << "performance " << numCorrect << " / " << numTotal << "\n";
@@ -241,6 +237,9 @@ void search(const char *filename)
     case MtdfTable::NotFound:
       std::cout << "value is not available\n";
     }
+    TableAnalyzer analyzer(table);
+    analyzer.examineState(eState, numPrintBestMoves);
+    
     if (bestMove != MOVE_INVALID)
     {
       eState.doMove(bestMove);
