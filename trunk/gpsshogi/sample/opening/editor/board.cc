@@ -219,34 +219,42 @@ void Board::mouseReleaseEvent(QMouseEvent *e)
     osl::Position pos = getPosition(e->x(), e->y());
     if (! pos.isPieceStand())
     {
+      osl::Move mv = osl::Move::PASS();
       osl::Move m(selectedPiece.position(), pos,
 		  selectedPiece.ptype(),
 		  state.getPieceAt(pos).ptype(),
 		  false, state.getTurn());
       if (state.isValidMove(m, false))
+	mv = m;
+
+      osl::Ptype piece = selectedPiece.ptype();
+      if (osl::isBasic(piece) && piece != osl::KING && piece != osl::GOLD
+	  && selectedPiece.position() != osl::Position::STAND()
+	  && ((state.getTurn() == osl::BLACK && 1 <= pos.y() && pos.y() <= 3)
+	      || (state.getTurn() == osl::WHITE
+		  && 7 <= pos.y() && pos.y() <= 9)))
       {
-	osl::Ptype piece = selectedPiece.ptype();
-	if (osl::isBasic(piece) && piece != osl::KING && piece != osl::GOLD
-	    && selectedPiece.position() != osl::Position::STAND()
-	    && ((state.getTurn() == osl::BLACK && 1 <= pos.y() && pos.y() <= 3)
-		|| (state.getTurn() == osl::WHITE
-		    && 7 <= pos.y() && pos.y() <= 9)))
+	osl::Move promote_move(selectedPiece.position(), pos,
+			       osl::promote(selectedPiece.ptype()),
+			       state.getPieceAt(pos).ptype(),
+			       true, state.getTurn());
+	if (state.isValidMove(promote_move, false))
 	{
-	  osl::Move promote_move(selectedPiece.position(), pos,
-				 osl::promote(selectedPiece.ptype()),
-				 state.getPieceAt(pos).ptype(),
-				 true, state.getTurn());
-	  if (state.isValidMove(promote_move, false))
+	  // non-promote move is invalid
+	  if (mv.isPass())
+	    mv = promote_move;
+	  else
 	  {
 	    int ret = QMessageBox::question(this, "Promote", "Promote?",
 					    QMessageBox::Yes | QMessageBox::Default,
 					    QMessageBox::No);
 	    if (ret == QMessageBox::Yes)
-	      m = promote_move;
+	      mv = promote_move;
 	  }
 	}
-	move(m);
       }
+      if (!mv.isPass())
+	move(mv);
     }
     selectedPiece = osl::Piece::EMPTY();
   }
