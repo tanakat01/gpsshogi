@@ -244,6 +244,7 @@ void Viewer::view()
   osl::stl::vector<osl::Move> moves;
   osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
   kifuViewer->open(state, moves);
+  kifuViewer->toLastState();
   showPage(kifuViewer);
 }
 
@@ -258,6 +259,7 @@ void Viewer::viewInNewTab()
   osl::stl::vector<osl::Move> moves;
   osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
   viewer->open(state, moves);
+  viewer->toLastState();
   addTab(viewer, "Kifu");
   showPage(viewer);
 }
