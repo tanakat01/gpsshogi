@@ -1,12 +1,12 @@
 // weightstat.cc
 // ´ýÉè¤òÄ¯¤á¤ÆÉ¾²Á´Ø¿ô¤òÉ¾²Á¤¹¤ë
 #include "osl/ppair/captureAnnotations.h"
-#include "osl/record/kisen.h"
 #include "osl/search/quiescenceSearch.h"
+#include "osl/move_generator/allMoves.h"
+#include "osl/move_action/store.h"
+#include "osl/record/kisen.h"
 #include "osl/stat/histogram.h"
 #include "osl/stat/average.h"
-#include "osl/generateAllMoves.h"
-#include "osl/storeMoveAction.h"
 #include "osl/moveVector.h"
 #include "osl/numEffectState.h"
 #include "osl/piecePairEval.h"
@@ -141,8 +141,8 @@ public:
 void OrderTest::getOrder(NumEffectState& state, Move recorded, int val)
 {
   MoveVector allMoves;
-  StoreMoveAction store(allMoves);
-  GenerateAllMoves<SimpleBoard,StoreMoveAction>::
+  move_action::Store store(allMoves);
+  move_generator::AllMoves<SimpleBoard,move_action::Store>::
     generateMoves(state.getTurn(), state, store);
   this->allMoves.add(allMoves.size());
 

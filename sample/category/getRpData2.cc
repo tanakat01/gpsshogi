@@ -1,10 +1,10 @@
 #include "osl/category/standardMoveGenerator.h"
 #include "osl/category/categoryUtil.h"
+#include "osl/move_generator/allMoves.h"
 #include "osl/stat/probability.h"
-#include "osl/kisen.h"
+#include "osl/record/kisen.h"
 #include "osl/numEffectState.h"
 #include "osl/moveStack.h"
-#include "osl/generateAllMoves.h"
 
 #include <boost/scoped_array.hpp>
 #include <map>
@@ -93,8 +93,8 @@ struct CategoryTable
 			   Move recorded)
   {
     MoveVector moves;
-    StoreMoveAction store(moves);
-    GenerateAllMoves<SimpleBoard,StoreMoveAction>::
+    move_action::Store store(moves);
+    move_generator::AllMoves<SimpleBoard,move_action::Store>::
       generateMoves(env.state->getTurn(), *env.state, store);
     for (size_t i=0; i<moves.size(); ++i)
     {
