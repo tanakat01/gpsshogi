@@ -23,6 +23,8 @@ CC = $(CXX)
 LDFLAGS = $(L_FLAGS) 
 LOADLIBES = $(OSL_LIB_DIR)/libosl.a $(L_POSTFLAGS)
 
+mtdfstat: $(OSL_LIB_DIR)/libosl.a
+
 .deps/%.d: %.cc
 	mkdir .deps > /dev/null 2>&1; \
 	set -e; $(GXX) -MM $(CXXFLAGS) $< \

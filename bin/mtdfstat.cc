@@ -19,7 +19,7 @@ using namespace osl;
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-l search-limit=2000] [-t table-size=1000000] "
+  cerr << "Usage: " << prog << " [-f #moves] [-l search-limit=2000] [-t table-size=1000000] "
        << "[-o log-file=mtdfstat.log] [-d log-margin=500] csa-filenames"
        << endl
        << endl;
@@ -32,6 +32,8 @@ int searchLimit=2000;
 const char *logFileName="mtdfstat.log";
 int tableSize=1000000;
 int logMargin=500;
+size_t goForward=0;
+int numCorrect=0, numTotal=0;
 
 int main(int argc, char **argv)
 {
@@ -41,10 +43,12 @@ int main(int argc, char **argv)
   extern int optind;
     
   char c;
-  while ((c = getopt(argc, argv, "d:l:t:o:vh")) != EOF)
+  while ((c = getopt(argc, argv, "f:d:l:t:o:vh")) != EOF)
   {
     switch(c)
     {
+    case 'f':	goForward = atoi(optarg);
+      break;
     case 'd':	logMargin = atoi(optarg);
       break;
     case 'l':	searchLimit = atoi(optarg);
@@ -64,6 +68,7 @@ int main(int argc, char **argv)
 
   for (int i=0; i<argc; ++i)
     search(argv[i]);
+  std::cout << "performance " << numCorrect << " / " << numTotal << "\n";
 }
 
 typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,SimpleHashTable,MtdfRecorder> MtdfWithTable;
@@ -71,10 +76,16 @@ typedef MTDF<EvalHashEffectState,FWMoveGen<EvalHashEffectState>,SimpleHashTable,
 void search(const char *filename)
 {
   static osl::MtdfRecorder recorder(logFileName);
+  
   recorder.setLogMargin(logMargin);
   std::cerr << "loading " << filename;
   CsaFile file(filename);
-  const BitSimpleState& state = file.getInitialState();
+  BitSimpleState state = file.getInitialState();
+  Record r = file.getRecord();
+  std::vector<osl::Move> moves=r.getMoves();
+  for (int i=0; i<std::min(goForward, moves.size()); ++i)
+    state.doMove(moves[i]);
+  
   NumEffectState neState(state);
   HashEffectState hState(neState);
   EvalHashEffectState eState(hState);
@@ -103,6 +114,14 @@ void search(const char *filename)
   case MtdfTable::NotFound:
     std::cout << "value is not available\n";
   }
+  if (goForward < moves.size())
+  {
+    std::cout << " correct move: " << moves[goForward] << "\n";
+    std::cout << "search result: " << bestMove << "\n";
+    if (bestMove == moves[goForward])
+      ++numCorrect;
+  }
+  ++numTotal;
 }
 
 
