@@ -1,6 +1,6 @@
 
 all : 
-	+cd lib ; make all
-	+cd test ; make all
+	make -C lib
+	make -C test
 
 
