@@ -1,6 +1,7 @@
 #ifndef _OPENING_EDITOR_BOARD_H
 #define _OPENING_EDITOR_BOARD_H
 #include <qwidget.h>
+#include <qpixmap.h>
 #include "osl/state/simpleState.h"
 
 class Board : public QWidget
@@ -26,6 +27,7 @@ private:
 
   bool isOnBoard(int x, int f) const;
   osl::Position getPosition(int x, int y);
+  const QPixmap pieceToImage(osl::Piece) const;
 };
 
 #endif // _OPENING_EDITOR_BOARD_H
