@@ -151,7 +151,8 @@ int SearchMoveTreeItem::compare(QListViewItem *i, int col, bool ascending) const
 }
 
 AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
-  : BoardAndListTabChild(parent, name)
+  : BoardAndListTabChild(parent, name),
+    player(new osl::game_playing::CompositMtdfPlayer)
 {
   moveTree = new MoveTree(this);
   connect(moveTree, SIGNAL(clicked(QListViewItem *, const QPoint&, int)),
@@ -177,13 +178,6 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(board);
   mainLayout->addLayout(moveLayout);
-
-  player = new osl::game_playing::CompositMtdfPlayer;
-}
-
-AnalysisViewer::~AnalysisViewer()
-{
-  delete player;
 }
 
 QSize AnalysisViewer::sizeHint() const
