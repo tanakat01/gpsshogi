@@ -54,13 +54,15 @@ count200000qH.txt:
 	time ./count -H -q annotate.dat -N 200000 -o $@
 count200000q.txt:
 	time ./count -q annotate.dat -N 200000 -o $@
+count100000q.txt:
+	time ./count -q annotate.dat -N 100000 -o $@
 weights200000IHq.txt:
 	time ./learn -q annotate.dat -H -I -N 200000 -a count200000qH.txt -o $@
 weights200000Hq.txt:
 	time ./learn -q annotate.dat -H -N 200000 -a count200000qH.txt -o $@
 
 capturew100000.txt:
-	time ./learn2 -q annotate.dat -N 100000 -a count200000qH.txt -o $@
+	time ./learn2 -q annotate.dat -N 100000 -a count100000q.txt -o $@
 
 
 weights%.dat: weights%.txt
