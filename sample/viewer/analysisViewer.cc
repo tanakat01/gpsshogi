@@ -74,6 +74,9 @@ public:
   osl::Move getMove() const {
     return move;
   }
+  bool isBestMove() const {
+    return bestMove;
+  }
 private:
   QString toString(osl::Move m, bool bestMove) {
     QString str = gpsshogi::gui::Util::moveToString(m);
@@ -120,6 +123,10 @@ void MoveTreeItem::setOpen(bool open)
 void MoveTree::contextMenuEvent(QContextMenuEvent *event)
 {
   QPopupMenu contextMenu(this);
+  QAction *expandBestAction = new QAction("Expand Best", 0, &contextMenu);
+  connect(expandBestAction, SIGNAL(activated()),
+	  this, SLOT(expandBest()));
+  expandBestAction->addTo(&contextMenu);
   QAction *expandAllAction = new QAction("Expand All", 0, &contextMenu);
   connect(expandAllAction, SIGNAL(activated()),
 	  this, SLOT(expandAll()));
@@ -157,6 +164,30 @@ void MoveTree::closeAll()
   {
     if (it.current()->isExpandable())
       it.current()->setOpen(false);
+  }
+}
+
+void MoveTree::expandBest()
+{
+  expandBestChildren((MoveTreeItem *) selectedItem());
+}
+
+void MoveTree::expandBestChildren(MoveTreeItem *item)
+{
+  if (!item)
+    return;
+
+  item->setOpen(true);
+  for (MoveTreeItem *child = (MoveTreeItem *)item->firstChild();
+       child;
+       child = (MoveTreeItem *)child->nextSibling())
+  {
+    if (child->isBestMove())
+    {
+      child->setOpen(true);
+      expandBestChildren(child);
+      break;
+    }
   }
 }
 

@@ -21,10 +21,13 @@ private slots:
   void clicked(QListViewItem *item, const QPoint &p, int i) {
     emit clicked((MoveTreeItem *)item, p, i);
   }
+  void expandBest();
   void expandAll();
   void closeAll();
 signals:
   void clicked(MoveTreeItem *, const QPoint&, int);
+ private:
+  void expandBestChildren(MoveTreeItem *item);
 };
 
 #endif // _MOVE_TREE_H
