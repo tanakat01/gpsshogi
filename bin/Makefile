@@ -3,7 +3,7 @@ GPSSHOGI_HOME = ..
 include $(GPSSHOGI_HOME)/makefile.conf
 
 #
-all: mtdfstat alphabetastat sente gpsshogi
+all: mtdfstat alphabetastat gpsshogi
 
 ifdef PROFILE
 PROF = -pg -g
