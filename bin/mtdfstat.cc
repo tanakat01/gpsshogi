@@ -220,23 +220,20 @@ void search(const char *filename)
   {
     SimpleHashTable table(tableSize,hashLimit);
     MtdfType mtdfSearcher(eState,recorder,&table);
-    bestMove = mtdfSearcher.computeBestMoveIteratively(searchLimit, lastMove,idStep,idInitialLimit, maximumNumberOfSearchNodes);
-    std::cout << bestMove << "\n";
-    int value;
     clock_start();
+    bestMove = mtdfSearcher.computeBestMoveIteratively
+      (searchLimit, lastMove,idStep,idInitialLimit, maximumNumberOfSearchNodes);
     clock_stop("search finished",1);
-    const MtdfTable::ResultType result = table.isRecorded(eState.getHash(), 0, value);
-    switch (result)
-    {
-    case MtdfTable::UpperBound:
-      std::cout << "<= " << value << "\n";
-      break;
-    case MtdfTable::LowerBound:
-      std::cout << ">= " << value << "\n";
-      break;
-    case MtdfTable::NotFound:
+    std::cout << bestMove << "\n";
+    int lowerBound, upperBound;
+    const MtdfTable::ResultType result 
+      = table.isRecorded(eState.getHash(), 100, lowerBound, upperBound);
+    if (result & MtdfTable::UpperBound)
+      std::cout << "<= " << upperBound << "\n";
+    if (result & MtdfTable::LowerBound)
+      std::cout << ">= " << lowerBound << "\n";
+    if (! result)
       std::cout << "value is not available\n";
-    }
     TableAnalyzer analyzer(table);
     analyzer.examineState(eState, numPrintBestMoves);
     
