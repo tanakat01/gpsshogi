@@ -28,6 +28,12 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(deleteAction, SIGNAL(activated()), editor, SLOT(deleteMove()));
   deleteAction->addTo(editMenu);
 
+  editMenu->insertSeparator();
+
+  QAction *clearAction = new QAction("&Clear Weight", 0, this);
+  connect(clearAction, SIGNAL(activated()), editor, SLOT(clearWeight()));
+  clearAction->addTo(editMenu);
+
   QPopupMenu *goMenu = new QPopupMenu(this);
 
   QAction *initialAction = new QAction("&Initial State", 0, this);
