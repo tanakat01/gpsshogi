@@ -57,6 +57,7 @@ private:
   static const QString COMPOSITE_MTDF;
   static const QString PAIR_MTDF;
   static const QString PLAIN_MTDF;
+  static const QString COMPOSITE_ALPHA_BETA;
   static const QString PAIR_ALPHA_BETA;
   static const QString PLAIN_ALPHA_BETA;
 };
