@@ -280,7 +280,7 @@ void play(int argc,char **argv)
   for(;;){
     showState(state);
     {
-      SimpleHashTable table(10000000,0,true);
+      SimpleHashTable table(10000000,-6,true);
       const Player turn = state.getTurn();
       assert(turn == (issente ? BLACK : WHITE));
       //sennnichite
