@@ -414,6 +414,7 @@ private:
 
 AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
   : BoardAndListTabChild(parent, name),
+    record(0),
     algorithm(PROGRESS_MTDF),
     algorithmIndex(0),
     depthLimit(SearchDialogImpl::DEFAULT_NODE_DEPTH_LIMIT),
@@ -423,8 +424,7 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
     tableSizeLimit(SearchDialogImpl::DEFAULT_TABLE_SIZE_LIMIT),
     tableRecordLimit(SearchDialogImpl::DEFAULT_TABLE_RECORD_LIMIT),
     checkmateNodeLimit(SearchDialogImpl::DEFAULT_CHECKMATE_NODE_LIMIT),
-    searchTime(SearchDialogImpl::DEFAULT_TIME),
-    record(0)
+    searchTime(SearchDialogImpl::DEFAULT_TIME)
 {
   moveTree = new SearchMoveTree(this);
 
