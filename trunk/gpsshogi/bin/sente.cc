@@ -60,15 +60,15 @@ int main(int argc,char **argv){
   Config config(argc,argv);
 
   /** Set up arguemnts */
-  limit=config.get_int("limit");
-  usedatabase=config.get_int("usedatabase");
-  issente=config.get_int("issente");
+  limit=config.get_int("limit" , 2500 );
+  usedatabase=config.get_int("usedatabase" , true );
+  issente=config.get_int("issente" , true );
 
   /** Set up state */
-  csa_filename=config.get_string("csafilename");
+  csa_filename=config.get_string("csafilename" , "" );
   CsaFile csa_file(csa_filename);
-
-  NumEffectState neState(csa_file.getInitialState());
+  BitSimpleState bsState();
+  NumEffectState neState(bsState);
   HashEffectState hState(neState);
   EvalHashEffectState state(hState);
 
