@@ -28,31 +28,10 @@ QuiescenceViewer::QuiescenceViewer(QWidget *parent, const char *name)
   board->setManualMovement(false);
 }
 
-// Quiescence search can generate invalid moves (ignoring check)
-void QuiescenceViewer::updateBoard(QListViewItem *li)
-{
-  MoveTreeItem *item = (MoveTreeItem *)li;
-  osl::stl::vector<osl::Move> moves;
-  for (; item; item = (MoveTreeItem *)item->parent())
-  {
-    moves.push_back(item->getMove());
-  }
-  osl::state::SimpleState newState(initialState);
-  for (int i = moves.size() - 1; i >= 0; i--)
-  {
-    if (newState.isValidMove(moves[i]))
-      osl::ApplyMoveOfTurn::doMove(newState, moves[i]);
-    else
-      break;
-  }
-  numMoves = moves.size();
-  board->setState(newState); 
-}
-
 void QuiescenceViewer::analyze(const osl::state::SimpleState& s,
 			       const osl::stl::vector<osl::Move>& moves)
 {
-  
+  moveTree->clear();
   initialState = s;
   for (size_t i = 0; i < moves.size(); i++)
   {
