@@ -5,9 +5,9 @@ use IO::File;
 use CheckEval;
 
 my %options;
-getopts('e:x:y:X:Y:N:', \%options);
+getopts('me:x:y:X:Y:N:', \%options);
 
-
+my $mixed = $options{'m'} ? "mixed-" : "";
 my $pdp_filename = $options{'y'};
 my $property_filename = $options{'x'};
 my $everyN = 1;
@@ -23,13 +23,13 @@ my $ybase = "y";
 $xbase = $options{'Y'}
     if $options{'Y'};
 
-my $x_out = "disproof-$xbase.txt";
-my $xS_out = "disproof-$xbase-S.txt";
-my $xSe_out = "disproof-$xbase-Se.txt";
-my $xSek_out = "disproof-$xbase-Sek.txt";
-my $xSekc_out = "disproof-$xbase-Sekc.txt";
-my $y_out = "disproof-$ybase.txt";
-my $logy_out = "disproof-$ybase-log.txt";
+my $x_out     = $mixed."disproof-$xbase.txt";
+my $xS_out    = $mixed."disproof-$xbase-S.txt";
+my $xSe_out   = $mixed."disproof-$xbase-Se.txt";
+my $xSek_out  = $mixed."disproof-$xbase-Sek.txt";
+my $xSekc_out = $mixed."disproof-$xbase-Sekc.txt";
+my $y_out     = $mixed."disproof-$ybase.txt";
+my $logy_out  = $mixed."disproof-$ybase-log.txt";
 
 die "pleas specify pdp_filename and property_filename"
     unless $pdp_filename && $property_filename;
@@ -75,16 +75,25 @@ my $numInstances = 0;
 while (<PDP>) {
     my ($record_id, $state_id, $defense_p, $defense_d,
 	$attack_p, $attack_d, $tsumero_p, $tsumero_d) = split(/\s+/);
-    next
-	unless ($state_id % 2==1); # 後手を詰められなかった局面だけ使う (先手番)
     last
 	if ($record_id >= $max_id);
-    next
-	if (++$numInstances % $everyN);
     if ($attack_d > 1) {
+	next
+	    unless ($state_id % 2==1); # 後手を詰められなかった局面だけ使う (先手番)
+	next
+	    if (++$numInstances % $everyN);
 	#print STDERR "$record_id, $state_id\n";
-	print Y "$attack_d\n";
-	print LOGY log($attack_d)/log(2)."\n";
+	my $y = ($mixed ? 1.0/$attack_d : $attack_d);
+	print Y "$y\n";
+	print LOGY log($y)/log(2)."\n";
+	&print_x($record_id, $state_id);
+    }
+    elsif ($tsumero_p > 0) {
+	next
+	    unless ($state_id % 2==0); # 後手に詰めろがかかった局面だけ使う (後手番)
+	# print STDERR "$record_id, $state_id\n";
+	print Y "0\n";
+	print LOGY log(1.0/65536)/log(2)."\n";
 	&print_x($record_id, $state_id);
     }
 }

@@ -1,16 +1,18 @@
 // 評価関数の成績確認用
 // osl/sample/checkstat とほぼ同じコードだが，
 // PieceCost を使わない点と， h_estimator が色々選べる点が違う
+// dominance は必ず使う default
 #include "osl/checkmate/dualCheckMateSearcher.h"
+#include "osl/checkmate/dualCheckMateSearcher.tcc"
+#include "osl/checkmate/checkmateSearcher.tcc"
 
 #include "osl/checkmate/checkTableAnalyzer.h"
 #include "osl/checkmate/simpleCheckHashTable.h"
 #include "osl/checkmate/dominanceTable.h"
 #include "osl/checkmate/checkHashRecord.h"
 #include "osl/checkmate/checkMateRecorder.h"
+#include "osl/checkmate/h_estimator/attackStand.h"
 #include "osl/checkmate/libertyEstimator.h"
-#include "osl/checkmate/nullEstimator.h"
-#include "osl/checkmate/pieceCost.h"
 #include "osl/checkmate/nullCost.h"
 #include "osl/record/csaString.h"
 #include "osl/record/csa.h"
@@ -26,15 +28,19 @@
 
 using namespace osl;
 using namespace osl::checkmate;
+using namespace osl::checkmate::h_estimator;
 using record::ICsaRecordStream;
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-vpPEOt] [-T tree-size-out] [-F FILES] [-l nodelimit] [-L loglimit] [-o tree-output-filename] [-d logdepth] [-A depth(>0)] [-a depth(>0)] csa-filenames "
+  cerr << "Usage: " << prog << " [-vpEOt] [-H heuristic-type] "
+       << "[-w proof-weightfilename] [-W disproof-weightfilename] "
+       << "[-T tree-size-out] [-F FILES] "
+       << "[-l nodelimit] [-L loglimit] [-o tree-output-filename] "
+       << "[-d logdepth] [-A depth(>0)] [-a depth(>0)] csa-filenames "
        << endl
        << "-v show result\n"
        << "-p show proof tree\n"
-       << "-P (plain) don't use heuristics\n"
        << "-A depth  show all tree (expanding solved branch)\n"
        << "-a depth  show tree\n"
        << "-E show filnames that are solved and found to be 'escape'\n"
@@ -52,14 +58,19 @@ int showAllTreeDepth = 0;
 int showTreeDepth = 0;
 bool showEscapeFilename = false;
 bool forceAttack = false;
-bool useDominanceRelation = false;
 int numCheckMate=0, numEscape=0, numUnkown=0;
 bool useOutlineFormat = false;
 size_t logThreshold = 0;
 bool useHeuristics = true;
+std::string heuristicsType;
+const char *proofWeightsFilename = 0;
+const char *disproofWeightsFilename = 0;
 
 std::ostream *treeOut = 0;
 std::ostream *treeSizeOut = 0;
+double sumTreeSize = 0.0;
+double sumNodes = 0.0;
+
 
 template <class Table, class H, class Cost>
 void search(const char *filename);
@@ -77,7 +88,7 @@ int main(int argc, char **argv)
   boost::scoped_ptr<std::ofstream> treefs, treesizefs;
     
   char c;
-  while ((c = getopt(argc, argv, "A:a:Dd:F:EL:l:Oo:T:Pptvh")) != EOF)
+  while ((c = getopt(argc, argv, "A:a:d:H:F:EL:l:Oo:T:ptw:W:vh")) != EOF)
   {
     switch(c)
     {
@@ -87,14 +98,14 @@ int main(int argc, char **argv)
     case 'a':	showTreeDepth = atoi(optarg);
       assert(showTreeDepth);
       break;
-    case 'D':	useDominanceRelation = true;
-      break;
     case 'd':	checkmate::CheckMateRecorder::DepthTracer::maxVerboseLogDepth 
 							     = atoi(optarg);
       break;
     case 'E':	showEscapeFilename = true;
       break;
     case 'F':	FILES = optarg;
+      break;
+    case 'H':	heuristicsType = optarg;
       break;
     case 'L':	logThreshold = atoi(optarg);
       assert(logThreshold);
@@ -117,6 +128,10 @@ int main(int argc, char **argv)
       treeSizeOut = &*treesizefs;
       break;
     case 'v':	verbose = true;
+      break;
+    case 'w':	proofWeightsFilename = optarg;
+      break;
+    case 'W':	disproofWeightsFilename = optarg;
       break;
     default:	error_flag = true;
     }
@@ -143,13 +158,19 @@ int main(int argc, char **argv)
       while (is >> filename)
       {
 	if (treeSizeOut && (++count % 512) == 0)
+	{
+	  std::cerr << sumTreeSize / sumNodes << "\n";
 	  *treeSizeOut << std::flush;
+	}
 	searchFile(filename.c_str());
 	totalCycles = 0;
       }
     }
     std::cerr << "check " << numCheckMate << " escape " << numEscape
 	      << " unknown " << numUnkown << "\n";
+    if (treeSizeOut)
+      std::cerr << "tree ratio " << sumTreeSize << " / " 
+		<< sumNodes << " = " << sumTreeSize / sumNodes << "\n";
   }
   catch (std::exception& e)
   {
@@ -175,19 +196,44 @@ void searchFile(const char *filename)
 {
   if (verbose)
     std::cerr << "\nsolving " << filename << "\n";
-  if (useDominanceRelation)
+  if (! heuristicsType.empty())
   {
-    if (useHeuristics)
-      search<DominanceTable,LibertyEstimator,PieceCost>(filename);
+    assert(proofWeightsFilename || disproofWeightsFilename);
+    if (heuristicsType[0] == 'a')
+    {
+      if (proofWeightsFilename)
+      {
+	std::ifstream isp(proofWeightsFilename);
+	isp >> Intercept<AttackStand>::proof;
+	AttackStand::proofWeights.readText(isp);
+	assert(isp);
+      }
+      if (disproofWeightsFilename)
+      {
+	std::ifstream isd(disproofWeightsFilename);
+	isd >> Intercept<AttackStand>::disproof;
+	AttackStand::disproofWeights.readText(isd);
+	assert(isd);
+      }
+      if (heuristicsType == "am")
+      {
+	search<DominanceTable,Truncate<Inverse<Intercept<AttackStand> > >,NullCost>
+	  (filename);
+      }
+      else
+      {
+	search<DominanceTable,Truncate<Intercept<AttackStand> >,NullCost>
+	  (filename);
+      }
+    }
     else
-      search<DominanceTable,PureLibertyEstimator,NullCost>(filename);
+    {
+      assert("unknown heuristics type" == 0);
+    }
   }
   else
   {
-    if (useHeuristics)
-      search<SimpleCheckHashTable,LibertyEstimator,PieceCost>(filename);
-    else
-      search<SimpleCheckHashTable,PureLibertyEstimator,NullCost>(filename);
+    search<DominanceTable,PureLibertyEstimator,NullCost>(filename);
   }
 }
 
@@ -235,6 +281,8 @@ void testWinOrLose(const char *curFilename,
 	std::cerr << "proof tree " << treeSize << "\n";
 	if (treeSizeOut)
 	{
+	  sumTreeSize += treeSize;
+	  sumNodes += table.size();
 	  *treeSizeOut << treeSize << " " << table.size() << "\n";
 	}
 	if (showProofTree)
@@ -254,7 +302,11 @@ void testWinOrLose(const char *curFilename,
 	  std::cerr << "escape\n";
 	  std::cerr << "disproof tree " << treeSize << "\n";
 	  if (treeSizeOut)
+	  {
+	    sumTreeSize += treeSize;
+	    sumNodes += table.size();
 	    *treeSizeOut << treeSize << " " << table.size() << "\n";
+	  }
 
 	  if (showProofTree)
 	    analyzer.showProofTree(record,path,true,*treeOut);
@@ -297,7 +349,11 @@ void testWinOrLose(const char *curFilename,
 	std::cerr << "win by " << checkMateMove << "\n";
 	std::cerr << "proof tree " << treeSize << "\n";
 	if (treeSizeOut)
+	{
+	  sumTreeSize += treeSize;
+	  sumNodes += table.size();	  
 	  *treeSizeOut << treeSize << " " << table.size() << "\n";
+	}
 	if (showProofTree)
 	  analyzer.showProofTree(record,path,true,*treeOut);
 	return;
@@ -313,7 +369,11 @@ void testWinOrLose(const char *curFilename,
 	  std::cerr << "no checkmate\n";
 	  std::cerr << "disproof tree " << treeSize << "\n";
 	  if (treeSizeOut)
+	  {
+	    sumTreeSize += treeSize;
+	    sumNodes += table.size();	    
 	    *treeSizeOut << treeSize << " " << table.size() << "\n";
+	  }
 	  if (showProofTree)
 	    analyzer.showProofTree(record,path,false,*treeOut);
 	  return;
