@@ -45,6 +45,7 @@ void usage(const char *prog)
        << "-c play continuously by self-play\n"
        << "-P use PiecePairEvalTable instead of PieceEval\n"
        << endl;
+  cerr << "e.g. ./mtdfstat -P 8 -C -i 600 -s 200  -d 600 -a 3 -l 1600 -t 300 -L 1 -n 200000 ../data/www/tanase/2.csa\n";
   exit(1);
 }
 
