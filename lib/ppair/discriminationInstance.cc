@@ -4,7 +4,7 @@
 
 void osl::ppair::DiscriminationInstance::show()
 {
-    printf("%d %d", (positiveExample ? 1 : -1),
+    printf("%d %d", value,
 	   data.size());
     for (size_t i=0; i<data.size(); ++i)
 	printf(" %d %d", data[i].id, data[i].val);

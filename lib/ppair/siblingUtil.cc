@@ -36,6 +36,7 @@ void osl::ppair::
 SiblingUtil::generateInstances(NumEffectState& state, 
 			       const std::vector<Move>& moves,
 			       const Activity& activities,
+			       SiblingWeight policy,
 			       int progressMin, int progressMax,
 			       DiscriminationInstanceArray& out)
 {
@@ -57,12 +58,9 @@ SiblingUtil::generateInstances(NumEffectState& state,
       goto next;
     if (progress.getVal() >= progressMax)
       break;
-    // processState(state, progress.getVal(), moves[j]);
 
     {
       const Move nextMove = moves[j];
-      MoveVector siblings;
-      generateSiblings(state, siblings);
 
       if (out.size() >= out.capacity())
 	return;
@@ -71,6 +69,14 @@ SiblingUtil::generateInstances(NumEffectState& state,
   
       PairDifference::computeDifference(state, progress.getVal(), 
 					nextMove, true, activities, example);
+      MoveVector siblings;
+      if (policy == IGNORE)
+	goto next;
+
+      generateSiblings(state, siblings);
+      if (policy == DIVIDE)
+	example.value *= siblings.size(); // ´ýÉè¤Î»Ø¼ê¤ò½Å»ë
+      
       for (size_t k=0; k<siblings.size(); ++k)
       {
 	const Move m = siblings[k];
@@ -81,8 +87,8 @@ SiblingUtil::generateInstances(NumEffectState& state,
 	  return;
 	out.push_back();
 	DiscriminationInstance& example = out[out.size()-1];
-	PairDifference::computeDifference(state, progress.getVal(), m, false, 
-					  activities, example);
+	PairDifference::computeDifference
+	  (state, progress.getVal(), m, false, activities, example);
       }
     }
 

@@ -25,8 +25,10 @@ void usage(const char *prog)
 {
   using namespace std;
   cerr << "Usage: " << prog << " [-N#games] -a occurrence-filename"
-       << " [-m min] [-M max] [-T threshold=20] "
+       << " [-WI] [-m min] [-M max] [-T threshold=20] "
        << " [-o weights filename] [-t tmp weights filename] \n"
+       << " -W weighted siblings\n"
+       << " -I ignore siblings\n"
        << endl;
   exit(1);
 }
@@ -65,6 +67,8 @@ size_t maxGames = 0;
 void produce();
 void consume();
 
+SiblingUtil::SiblingWeight policy = SiblingUtil::ONE;
+
 int main(int argc, char **argv)
 {
   nice(20);
@@ -77,10 +81,12 @@ int main(int argc, char **argv)
 
   const char *activityFileName = 0;
   size_t threshold=20;
-  while ((c = getopt(argc, argv, "a:N:m:M:T:t:o:vh")) != EOF)
+  while ((c = getopt(argc, argv, "a:IN:m:M:T:t:o:Wvh")) != EOF)
   {
     switch(c)
     {
+    case 'I':   policy = SiblingUtil::IGNORE;
+      break;
     case 'N':   maxGames = atoi(optarg);
       break;
     case 'm':   progressMin = atoi(optarg);
@@ -94,6 +100,8 @@ int main(int argc, char **argv)
     case 't':   tmp_filename = optarg;
       break;
     case 'o':   output_filename = optarg;
+      break;
+    case 'W':   policy = SiblingUtil::DIVIDE;
       break;
     default:	error_flag = true;
     }
@@ -141,7 +149,7 @@ void produce()
       NumEffectState state(kisenFile.getInitialState());
       const std::vector<Move> moves=kisenFile.getMoves(i);
       DiscriminationInstanceArray& data = data_pool[count % data_pool_size];
-      SiblingUtil::generateInstances(state, moves, activities,
+      SiblingUtil::generateInstances(state, moves, activities, policy,
 				     progressMin, progressMax, data);
       ++count;
       buf.send(&data);
@@ -227,7 +235,7 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
       non_zero_indices[i] = instance.data[i].id;
       non_zero_values[i] = instance.data[i].val;
     }
-    y = (instance.positiveExample ? 1 : -1);
+    y = instance.value;
     setUpData();
     return instance.data.size();
   }
@@ -342,6 +350,7 @@ void consume()
   if (err)
     std::cerr << "solver failed " <<  err << "\n";
   terminate = true;
+  buf.receive();
 }
 
 /* ------------------------------------------------------------------------- */
