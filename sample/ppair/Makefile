@@ -20,7 +20,7 @@ CXXFLAGS += -ffast-math  -DJOSEKIFILE=\"`pwd`/joseki.dat\" $(PROF) $(INCLUDES) $
 
 SRCS = count.cc showDifferences.cc learn.cc quantize.cc annotate.cc \
 	findQuiescence.cc weightstat.cc weightanalyzer.cc \
-	learn2.cc scatter.cc
+	learn2.cc scatter.cc akukei.cc
 PROGRAMS = $(SRCS:.cc=)
 
 all: $(PROGRAMS)
