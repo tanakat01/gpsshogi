@@ -80,7 +80,8 @@ double sumNodes = 0.0;
 unsigned int optimicity = 1;	// TODO: ±Ñ¸ì
 unsigned int tolerance = 1024;
 bool discriminantMode = false;
-unsigned int discriminantMapRange = 64;
+unsigned int discriminantProofRange = 16;
+unsigned int discriminantDisproofRange = 32;
 unsigned int libertyMode = 0;
 
 void searchFile(const char *filename);
@@ -97,7 +98,7 @@ int main(int argc, char **argv)
   boost::scoped_ptr<std::ofstream> treefs, treesizefs;
     
   char c;
-  while ((c = getopt(argc, argv, "A:a:C:d:D:H:F:EL:l:Oo:T:P:pR:tw:W:vh")) != EOF)
+  while ((c = getopt(argc, argv, "A:a:C:d:D:H:F:EL:l:Oo:T:P:pR:r:tw:W:vh")) != EOF)
   {
     switch(c)
     {
@@ -148,8 +149,11 @@ int main(int argc, char **argv)
     case 'P':	tolerance = atoi(optarg);
       assert(tolerance);
       break;
-    case 'R':	discriminantMapRange = atoi(optarg);
-      assert(discriminantMapRange);
+    case 'r':	discriminantProofRange = atoi(optarg);
+      assert(discriminantProofRange);
+      break;
+    case 'R':	discriminantDisproofRange = atoi(optarg);
+      assert(discriminantDisproofRange);
       break;
     case 't':	forceAttack = true;
       break;
@@ -311,15 +315,17 @@ void readDiscriminantAndSearch(const char *filename,
   if (logInv2Inv)
   {
     typedef MapDiscriminant<LogInv2Inv<intercept_t> > discriminant_t;
-    discriminant_t::range = discriminantMapRange;
-    discriminant_t::libertyMode = libertyMode;
+    discriminant_t::proofRange    = discriminantProofRange;
+    discriminant_t::disproofRange = discriminantDisproofRange;
+    discriminant_t::libertyMode   = libertyMode;
     search<Unsigned2Double<discriminant_t> >(filename);
   }
   else
   {
     typedef MapDiscriminant<intercept_t> discriminant_t;
-    discriminant_t::range = discriminantMapRange;
-    discriminant_t::libertyMode = libertyMode;
+    discriminant_t::proofRange    = discriminantProofRange;
+    discriminant_t::disproofRange = discriminantDisproofRange;
+    discriminant_t::libertyMode   = libertyMode;
     search<Unsigned2Double<discriminant_t> >(filename);
   }
 }
