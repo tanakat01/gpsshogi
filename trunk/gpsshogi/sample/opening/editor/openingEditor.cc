@@ -199,3 +199,48 @@ void OpeningEditor::updateWeight(MoveItem *item)
   editor->setState(newState);
   updateState();
 }
+
+void OpeningEditor::normalizeWeight()
+{
+  State state = editor->getState(sstate);
+  QListViewItemIterator its(list, QListViewItemIterator::Selected);
+  int total_weight = 0;
+  while (its.current())
+  {
+    MoveItem *mi = (MoveItem *) its.current();
+    total_weight += mi->getWeight();
+
+    ++its;
+  }
+  if (total_weight == 0)
+    return;
+
+  QListViewItemIterator it(list);
+  osl::vector<osl::record::opening::WMove> moves;
+
+  while (it.current())
+  {
+    MoveItem *mi = (MoveItem *) it.current();
+
+    if (it.current()->isSelected())
+    {    
+      int newWeight = 10000 * mi->getWeight() / total_weight;
+      osl::record::opening::WMove wmove(mi->getMove(), 0, newWeight);
+      moves.push_back(wmove);
+    }
+    else
+    {
+      osl::record::opening::WMove wmove(mi->getMove(), 0, mi->getWeight());
+      moves.push_back(wmove);
+    }
+    ++it;
+  }
+  
+
+  State newState(sstate, state.getBlackWinCount(),
+		 state.getWhiteWinCount(), moves);
+  editor->setState(newState);
+  updateState();
+
+}
+

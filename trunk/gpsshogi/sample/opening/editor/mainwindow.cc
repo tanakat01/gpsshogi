@@ -34,6 +34,10 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(clearAction, SIGNAL(activated()), editor, SLOT(clearWeight()));
   clearAction->addTo(editMenu);
 
+  QAction *normalizeAction = new QAction("&Normalize Weight", 0, this);
+  connect(normalizeAction, SIGNAL(activated()), editor, SLOT(normalizeWeight()));
+  normalizeAction->addTo(editMenu);
+
   QPopupMenu *goMenu = new QPopupMenu(this);
 
   QAction *initialAction = new QAction("&Initial State", 0, this);
