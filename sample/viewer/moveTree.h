@@ -22,6 +22,7 @@ private slots:
     emit clicked((MoveTreeItem *)item, p, i);
   }
   void expandAll();
+  void closeAll();
 signals:
   void clicked(MoveTreeItem *, const QPoint&, int);
 };
