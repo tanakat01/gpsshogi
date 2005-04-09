@@ -3,7 +3,7 @@
 ######################################################################
 
 TEMPLATE = app
-CONFIG += qt warn_on debug 
+CONFIG += qt warn_on debug thread
 INCLUDEPATH += . ../../../../osl/include ../../../include
 DEFINES += USE_GPL_POOL_ALLOCATOR
 LIBS += -L../../../../osl/lib/ -losl -L../../../lib/gui -lgpsshogigui -lqdbm
