@@ -139,9 +139,11 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(simulationAction, SIGNAL(activated()), viewer, SLOT(checkmateSimulation()));
   simulationAction->addTo(analysisMenu);
 
+#ifdef VIEWER_NTESUKI
   QAction *ntesukiAction = new QAction("&Ntesuki Search", 0, this);
   connect(ntesukiAction, SIGNAL(activated()), viewer, SLOT(ntesukiSearch()));
   ntesukiAction->addTo(analysisMenu);
+#endif
 
   QAction *quiescenceAction = new QAction("&Quiescence Search", 0, this);
   connect(quiescenceAction, SIGNAL(activated()), viewer, SLOT(quiescenceSearch()));
@@ -216,7 +218,9 @@ void MainWindow::updateStatusBar()
     turnLabel->setText(QString::fromUtf8("後手"));
 
   evalLabel->setText(QString::fromUtf8("評価値: %1").arg(viewer->evalState()));
-  progressLabel->setText(QString::fromUtf8("進行度: %1").arg(viewer->progressOfState()));
+  osl::stl::vector<int> progress;
+  viewer->progressOfState(progress);
+  progressLabel->setText(QString::fromUtf8("進行度: %1 %2 %3").arg(progress[0]).arg(progress[1]).arg(progress[2]));
   filenameLabel->setText(viewer->getFilename());
 }
 

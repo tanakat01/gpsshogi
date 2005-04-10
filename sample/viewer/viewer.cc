@@ -3,7 +3,9 @@
 #include "analysisViewer.h"
 #include "problemAnalyzer.h"
 #include "checkmateViewer.h"
+#ifdef VIEWER_NTESUKI
 #include "ntesukiViewer.h"
+#endif
 #include "kifuViewer.h"
 #include "quiescenceViewer.h"
 #include "piecePairDialog.h"
@@ -41,8 +43,10 @@ Viewer::Viewer(QWidget *parent, const char *name)
   analysisViewer = 0;
   checkmateViewer = new CheckmateViewer(this);
   addTab(checkmateViewer, "Check Search");
+#ifdef VIEWER_NTESUKI
   ntesukiViewer = new NtesukiViewer(this);
   addTab(ntesukiViewer, "Ntesuki Search");
+#endif
   quiescenceViewer = new QuiescenceViewer(this);
   addTab(quiescenceViewer, "Quiescence Search");
 
@@ -56,8 +60,10 @@ Viewer::Viewer(QWidget *parent, const char *name)
 	  this, SIGNAL(statusChanged()));
   connect(checkmateViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
+#ifdef VIEWER_NTESUKI
   connect(ntesukiViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
+#endif
   connect(quiescenceViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
   connect(closeButton, SIGNAL(clicked()),
@@ -72,12 +78,14 @@ int Viewer::evalState()
   return eval.value();
 }
 
-int Viewer::progressOfState()
+void Viewer::progressOfState(osl::stl::vector<int>& out)
 {
   TabChild *child = (TabChild *)currentPage();
   osl::state::NumEffectState nState(child->getState());
   osl::progress::Effect5x3 progress(nState);
-  return progress.progress16().value();
+  out.push_back(progress.progress16().value());
+  out.push_back(progress.progress16(osl::BLACK).value());
+  out.push_back(progress.progress16(osl::WHITE).value());
 }
 
 void Viewer::forward()
@@ -426,10 +434,12 @@ void Viewer::checkmateSimulation()
 
 void Viewer::ntesukiSearch()
 {
+#ifdef VIEWER_NTESUKI
   TabChild *child = (TabChild *)currentPage();
   bool success = ntesukiViewer->analyze(child->getState());
   if (success)
     showPage(ntesukiViewer);
+#endif
 }
 
 void Viewer::quiescenceSearch()

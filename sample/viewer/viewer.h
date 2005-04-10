@@ -25,7 +25,7 @@ Q_OBJECT
 public:
   Viewer(QWidget *parent = 0, const char *name = 0);
   int evalState();
-  int progressOfState();
+  void progressOfState(osl::stl::vector<int>&);
   int moveCount() const;
   osl::Player turn() const;
   void open(std::string& fileName); // csa
@@ -67,7 +67,9 @@ private:
 
   AnalysisViewer *analysisViewer;
   CheckmateViewer *checkmateViewer;
+#ifdef VIEWER_NTESUKI
   NtesukiViewer *ntesukiViewer;
+#endif
   QuiescenceViewer *quiescenceViewer;
   KifuViewer *kifuViewer;
 };
