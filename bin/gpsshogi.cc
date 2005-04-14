@@ -110,7 +110,7 @@ void play(int argc,char **argv)
   const char *kisen_filename = OSL_DATADIR "kisen/01.kif";
   int time_left = 1500;
 
-  while ((c = getopt(argc, argv, "ab:ce:f:l:n:k:K:Oo:pst:T:w:vh")) != EOF)
+  while ((c = getopt(argc, argv, "ab:cd:e:f:l:n:k:K:Oo:pst:T:w:vh")) != EOF)
   {
     switch(c)
     {
@@ -123,6 +123,8 @@ void play(int argc,char **argv)
     case 'w':	white_name = optarg;
       break;
     case 'c':	csa_mode = true;
+      break;
+    case 'd':	deepening_step = atoi(optarg);
       break;
     case 'f':	initial_csa_file = optarg;
       break;
