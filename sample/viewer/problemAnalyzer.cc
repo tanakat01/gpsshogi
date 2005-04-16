@@ -628,6 +628,8 @@ QString ProblemAnalyzer::getFilename()
 
 void ProblemAnalyzer::showProblem()
 {
+  if (index >= (int)files.size())
+    return;
   QDomDocument d;
   QFile file(dirName + files[index]);
   d.setContent(&file);
