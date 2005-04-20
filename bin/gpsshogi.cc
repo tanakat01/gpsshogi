@@ -261,7 +261,7 @@ void play(int argc,char **argv)
 
 int main(int argc, char **argv)
 {
-
+  const int sleep_before_exit = 10;
   try
   {
     play(argc, argv);
@@ -269,13 +269,16 @@ int main(int argc, char **argv)
   catch (std::exception& e)
   {
     std::cerr << e.what() << "\n";
+    sleep(sleep_before_exit);
     return 1;
   }
   catch (...)
   {
     std::cerr << "unknown exception \n";
+    sleep(sleep_before_exit);
     return 1;
   }
+  sleep(sleep_before_exit);
   return 0;
 }
 
