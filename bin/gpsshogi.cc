@@ -261,6 +261,8 @@ void play(int argc,char **argv)
 
 void sleep_before_exit()
 {
+  std::cout << std::flush;
+  std::cerr << std::flush;
   const int seconds = 10;
   std::cerr << "sleeping " << seconds << " seconds before exit\n";
   sleep(seconds);
