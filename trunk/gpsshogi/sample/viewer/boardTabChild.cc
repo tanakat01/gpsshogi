@@ -35,10 +35,10 @@ void BoardTabChild::toggleOrientation()
   board->toggleOrientation();
 }
 
-void BoardTabChild::copyBoard()
+void BoardTabChild::copy()
 {
   std::ostringstream oss(std::ostringstream::out);
-  oss << board;
+  oss << board->getState();
   QString boardString (oss.str());
 
   QClipboard *clipboard = QApplication::clipboard();
