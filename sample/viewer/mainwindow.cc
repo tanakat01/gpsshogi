@@ -86,7 +86,7 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 
   QPopupMenu *editMenu = new QPopupMenu(this);
 
-  QAction *copyAction = new QAction("&Copy", QKeySequence("Ctrl+o"), this);
+  QAction *copyAction = new QAction("&Copy", QKeySequence("Ctrl+c"), this);
   connect(copyAction, SIGNAL(activated()), viewer, SLOT(copy()));
   copyAction->addTo(editMenu);
 
