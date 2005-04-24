@@ -33,6 +33,8 @@ void EndingPieces::updateValues()
 void ProgressPieces::updateValues()
 {
   osl::eval::ProgressEval::setValues(state, values);
+  for (osl::PieceValues::iterator p=values.begin(); p!=values.end(); ++p)
+    *p /= 16;
 }
 
 int ProgressPieces::progress16()
@@ -47,3 +49,8 @@ void ProgressPieces::setProgress(int progress)
   osl::eval::ProgressEval::setValues(state, osl::Progress16(progress), values);
   update();
 }
+
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
