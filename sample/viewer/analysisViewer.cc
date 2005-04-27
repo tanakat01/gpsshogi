@@ -501,27 +501,27 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
 
   if (algorithm == EACH_PROGRESS_MTDF)
   {
-    player.reset(new osl::game_playing::EachPlayerProgressMtdfPlayer);
+    player.reset(new osl::game_playing::EachPlayerProgressMtdfPlayer(s.getTurn()));
   }
   else if (algorithm == PROGRESS_MTDF)
   {
-    player.reset(new osl::game_playing::ProgressMtdfPlayer);
+    player.reset(new osl::game_playing::ProgressMtdfPlayer(s.getTurn()));
   }
   else if (algorithm == PLAIN_MTDF)
   {
-    player.reset(new osl::game_playing::PlainMtdfPlayer);
+    player.reset(new osl::game_playing::PlainMtdfPlayer(s.getTurn()));
   }
   else if (algorithm == EACH_PROGRESS_ALPHA_BETA)
   {
-    player.reset(new osl::game_playing::EachPlayerProgressAlphaBetaPlayer);
+    player.reset(new osl::game_playing::EachPlayerProgressAlphaBetaPlayer(s.getTurn()));
   }
   else if (algorithm == PROGRESS_ALPHA_BETA)
   {
-    player.reset(new osl::game_playing::ProgressAlphaBetaPlayer);
+    player.reset(new osl::game_playing::ProgressAlphaBetaPlayer(s.getTurn()));
   }
   else if (algorithm == PLAIN_ALPHA_BETA)
   {
-    player.reset(new osl::game_playing::PlainAlphaBetaPlayer);
+    player.reset(new osl::game_playing::PlainAlphaBetaPlayer(s.getTurn()));
   }
   else
   {
