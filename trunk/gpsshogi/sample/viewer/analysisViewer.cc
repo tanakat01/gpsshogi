@@ -30,6 +30,7 @@
 #include <boost/scoped_ptr.hpp>
 #include <sstream>
 #include <unistd.h>
+#include <time.h>
 
 using gpsshogi::gui::Util;
 
@@ -544,7 +545,8 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
 			   this, 0, true);
   for (int i = 0; i < time; i++)
   {
-    sleep(1);
+    timespec rq = { 1, 0 }, rm;
+    nanosleep(&rq, &rm);
     progress.setProgress(i);
     qApp->processEvents();
 
