@@ -57,7 +57,7 @@ sub make_command ($$$$)
     my ($sente, $csafilename, $opname, $timeleft) = @_;
     my $black = ( $sente ? "gps" : "x1_" . $opname);
     my $white = (!$sente ? "gps" : "x1_" . $opname);
-    my $cmd = "./gpsshogi -c -f '$csafilename' -b $black -w $white "
+    my $cmd = "./gpsshogi -p -v -c -f '$csafilename' -b $black -w $white "
 	. ($sente ? "-s" : "") . " -l $limit -T $timeleft"
 	    . " -n $nodelimit 2> logs/`date +%Y%m%d%H%M.log`";
     return $cmd;
