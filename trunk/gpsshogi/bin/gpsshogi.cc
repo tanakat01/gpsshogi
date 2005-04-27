@@ -63,22 +63,23 @@ boost::shared_ptr<std::ofstream> makeOutput(bool ignore_id,
   boost::shared_ptr<std::ofstream> result(new std::ofstream(filename.c_str()));
   return result;
 }
-SearchPlayer *makePlayer(const char *eval_type, bool use_alpha_beta)
+SearchPlayer *makePlayer(Player turn, 
+			 const char *eval_type, bool use_alpha_beta)
 {
   if (use_alpha_beta)
   {
     std::cerr << "using alpha beta\n";
     if (std::string("progress") == eval_type)
-      return new ProgressAlphaBetaPlayer();
+      return new ProgressAlphaBetaPlayer(turn);
     if (std::string("each") != eval_type)
       std::cerr << "unsupported eval type " << eval_type << "\n";
-    return new EachPlayerProgressAlphaBetaPlayer();
+    return new EachPlayerProgressAlphaBetaPlayer(turn);
   }
   if (std::string("progress") == eval_type)
-    return new ProgressMtdfPlayer();
+    return new ProgressMtdfPlayer(turn);
   if (std::string("each") != eval_type)
     std::cerr << "unsupported eval type " << eval_type << "\n";
-  return new EachPlayerProgressMtdfPlayer();
+  return new EachPlayerProgressMtdfPlayer(turn);
 }
 
 void play(int argc,char **argv) 
@@ -194,8 +195,8 @@ void play(int argc,char **argv)
     white_book.reset(new WeightTracer(makeWeightedBook(),
 				      verbose && (! sente)));
   }
-  std::auto_ptr<SearchPlayer> black_search(makePlayer(eval_type, use_alpha_beta));
-  std::auto_ptr<SearchPlayer> white_search(makePlayer(eval_type, use_alpha_beta));
+  std::auto_ptr<SearchPlayer> black_search(makePlayer(BLACK, eval_type, use_alpha_beta));
+  std::auto_ptr<SearchPlayer> white_search(makePlayer(WHITE, eval_type, use_alpha_beta));
 
   black_search->setVerbose(verbose && sente);
   black_search->setDepthLimit(limit, initial_limit, deepening_step);
