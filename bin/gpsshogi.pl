@@ -1,0 +1,71 @@
+#!/usr/bin/perl
+use IPC::Open2;
+use Getopt::Std;
+use strict;
+
+
+#-- settings
+my $line = "/dev/ttyS0";
+my $speed = "1200";
+my $gpsshogi="./gpsshogi";
+
+#-- options to gpsshogi
+my %opts=();
+getopts("g:l:n:st:T:o",\%opts);
+
+my $sente = defined $opts{s} ? '-s' : '';
+my $node_limit = $opts{n} || 400000;
+my $table_limit = $opts{t} || 5000000;
+my $time_limit = $opts{T} || 3000;
+my $read_limit = $opts{l} || 2000;
+my $eval_function = $opts{e} || 'progress';
+my $game_name = $opts{g} || 'test';
+
+my ($s,$m,$h,$D,$M,$Y) = localtime;
+my $time_string = "$Y$M$D$h$m$s";
+
+mkdir "$game_name" || die 'cannot make directory';
+mkdir "$game_name/logs" || die 'cannot make directory';
+mkdir "$game_name/csa" || die 'cannot make directory';
+
+my $cmd = "$gpsshogi -v -c -p ";
+$cmd .= "$sente ";
+$cmd .= "-o $game_name/csa/$time_string.csa ";
+$cmd .= "-n $node_limit ";
+$cmd .= "-t $table_limit ";
+$cmd .= "-T $time_limit ";
+$cmd .= "-l $read_limit ";
+$cmd .= "-e $eval_function ";
+$cmd .= "2> $game_name/logs/$time_string.log";
+
+#-- open gpsshogi
+my $pid=open2(\*RDR,\*WTR,$cmd) || die "could note start $cmd";
+open(IN,"$line",);
+open(OUT,">$line",);
+system("/bin/stty -brkint -icrnl ixoff -imaxbel -opost -onlcr -isig -icanon -iexten -echo -echoe -echok -echoctl -echoke $speed <$line");
+
+if ($sente eq '')
+{
+    print "gote\n";
+    my $cominput=<IN>;
+    print $cominput;
+    print WTR $cominput;
+    if( $cominput =~ /\%/ ){ last; }
+}
+else
+{
+    print "sente\n";
+}
+
+while(1){
+    my $yourinput=<RDR>;
+    print  $yourinput;
+    print OUT $yourinput;
+    if( $yourinput =~ /\%/ ){ last; }
+
+    my $cominput=<IN>;
+    print $cominput;
+    print WTR $cominput;
+    if( $cominput =~ /\%/ ){ last; }
+}
+print "end game\n";
