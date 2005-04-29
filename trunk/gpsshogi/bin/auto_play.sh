@@ -14,6 +14,6 @@ sleep 3
 echo next gote
 echo waiting for opponent hand
 ./gpsshogi.pl -g $1
-echo sleep 20 sec
-sleep 20
+echo sleep 30 sec
+sleep 30
 done
