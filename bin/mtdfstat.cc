@@ -281,6 +281,10 @@ public:
     mtdf_t searcher(gs.state(), *table_ptr, *recorder_ptr);
     return searchWithSecondsForThisMove(gs, searcher, seconds);
   }
+  ComputerPlayer* clone() const 
+  {
+    return cloneIt(*this); 
+  }
 };
 #  else
 /**
@@ -296,6 +300,10 @@ public:
     setUpTable(gs, mtdf_t::winValue(BLACK), 0, mtdf_t::winValue(WHITE));
     mtdf_t searcher(gs.state(), *table_ptr, *recorder_ptr);
     return searchWithSecondsForThisMove(gs, searcher, seconds);
+  }
+  ComputerPlayer* clone() const 
+  {
+    return cloneIt(*this); 
   }
 };
 #  endif
@@ -315,6 +323,10 @@ public:
     mtdf_t searcher(gs.state(), *checkmate_ptr, *table_ptr, *recorder_ptr);
     return searchWithSecondsForThisMove(gs, searcher, seconds);
   }
+  ComputerPlayer* clone() const 
+  {
+    return cloneIt(*this); 
+  }
 };
 #  else
 /**
@@ -331,6 +343,10 @@ public:
 
     mtdf_t searcher(gs.state(), *checkmate_ptr, *table_ptr, *recorder_ptr);
     return searchWithSecondsForThisMove(gs, searcher, seconds);
+  }
+  ComputerPlayer* clone() const 
+  {
+    return cloneIt(*this); 
   }
 };
 #  endif
@@ -352,6 +368,10 @@ public:
     mtdf_t searcher(gs.state(), *checkmate_ptr, *table_ptr, *recorder_ptr);
     return SearchPlayer::searchWithSecondsForThisMove(gs, searcher, seconds);
   }
+  ComputerPlayer* clone() const 
+  {
+    return cloneIt(*this); 
+  }
 };
 #endif
 #ifndef NDEBUG
@@ -370,6 +390,10 @@ public:
     mtdf_t searcher(gs.state(), *checkmate_ptr, *table_ptr, *recorder_ptr);
     return SearchPlayer::searchWithSecondsForThisMove(gs, searcher, seconds);
   }
+  ComputerPlayer* clone() const 
+  {
+    return cloneIt(*this); 
+  }
 };
 #else
 /**
@@ -387,6 +411,10 @@ public:
 
     mtdf_t searcher(gs.state(), *checkmate_ptr, *table_ptr, *recorder_ptr);
     return SearchPlayer::searchWithSecondsForThisMove(gs, searcher, seconds);
+  }
+  ComputerPlayer* clone() const 
+  {
+    return cloneIt(*this); 
   }
 };
 #endif
