@@ -22,7 +22,9 @@ my $eval_function = $opts{e} || 'progress';
 my $game_name = $opts{g} || 'test';
 
 my ($s,$m,$h,$D,$M,$Y) = localtime;
-my $time_string = "$Y$M$D$h$m$s";
+$Y +=1900;
+my $time_string =
+    sprintf "%04d%02d%02d%02d%02d%02d",$Y,$M,$D,$h,$m,$s;
 
 mkdir "$game_name" || die 'cannot make directory';
 mkdir "$game_name/logs" || die 'cannot make directory';
