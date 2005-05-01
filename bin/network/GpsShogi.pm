@@ -2,6 +2,7 @@ package GpsShogi;
 use strict;
 use IPC::Open2;
 use IO::Handle;
+require("ctime.pl");
 
 BEGIN { $| = 1; }
 
@@ -25,7 +26,7 @@ sub send ($$)
     my ($this, $message) = @_;
     my ($writer, $logger) = ($this->{writer}, $this->{logger});
     print $writer "$message";
-    print STDERR "TGPS:$message";
+    print STDERR "TGPS:$message",&ctime(time);
     print $logger "TGPS:$message"
 	if ($this->{logger});
 }
@@ -36,7 +37,7 @@ sub read ($)
     my ($reader, $logger) = ($this->{reader}, $this->{logger});
     my $line = <$reader>;
     if (defined $line) {
-	print STDERR "FGPS:$line";
+	print STDERR "FGPS:$line",&ctime(time);
 	print $logger "FGPS:$line"
 	    if ($this->{logger});
     } else {
