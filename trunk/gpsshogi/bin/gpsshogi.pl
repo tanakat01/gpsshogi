@@ -14,9 +14,9 @@ my %opts=();
 getopts("g:l:n:st:T:o",\%opts);
 
 my $sente = defined $opts{s} ? '-s' : '';
-my $node_limit = $opts{n} || 400000;
-my $table_limit = $opts{t} || 5000000;
-my $time_limit = $opts{T} || 3000;
+my $node_limit = $opts{n} || 1600000;
+my $table_limit = $opts{t} || 10000000;
+my $time_limit = $opts{T} || 1500;
 my $read_limit = $opts{l} || 2000;
 my $eval_function = $opts{e} || 'progress';
 my $game_name = $opts{g} || 'test';
@@ -30,7 +30,7 @@ mkdir "$game_name" || die 'cannot make directory';
 mkdir "$game_name/logs" || die 'cannot make directory';
 mkdir "$game_name/csa" || die 'cannot make directory';
 
-my $cmd = "$gpsshogi -v -c -p ";
+my $cmd = "$gpsshogi -v -c -P ";
 $cmd .= "$sente ";
 $cmd .= "-o $game_name/csa/$time_string.csa ";
 $cmd .= "-n $node_limit ";
