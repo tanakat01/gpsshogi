@@ -4,6 +4,7 @@
 #include "osl/game_playing/bookPlayer.h"
 #include "osl/game_playing/mtdfPlayer.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
+#include "osl/game_playing/speculativeSearchPlayer.h"
 #include "osl/game_playing/csaLogger.h"
 #include "osl/game_playing/weightTracer.h"
 #include "osl/game_playing/recordTracer.h"
@@ -96,7 +97,8 @@ void play(int argc,char **argv)
   bool use_opening_book = true;
   bool use_alpha_beta = false;
   bool sente = false;
-  bool opponent_time = false;
+  bool opponent_time = false;	// search in opponent time (old)
+  bool speculative = false;	// search in opponent time (new)
   const char *initial_csa_file = 0;
   // search options
   int limit = 1200, initial_limit = 400, deepening_step = 200;
@@ -110,7 +112,7 @@ void play(int argc,char **argv)
   const char *kisen_filename = OSL_DATADIR "kisen/01.kif";
   int time_left = 1500;
 
-  while ((c = getopt(argc, argv, "ab:cd:e:f:l:n:k:K:Oo:pst:T:w:vh")) != EOF)
+  while ((c = getopt(argc, argv, "ab:cd:e:f:l:n:k:K:Oo:pPst:T:w:vh")) != EOF)
   {
     switch(c)
     {
@@ -147,6 +149,8 @@ void play(int argc,char **argv)
     case 'o':	output_filename = optarg;
       break;
     case 'p':	opponent_time = true;
+      break;
+    case 'P':	speculative = true;
       break;
     case 's':	sente = true;
       break;
@@ -205,9 +209,22 @@ void play(int argc,char **argv)
   white_search->setDepthLimit(limit, initial_limit, deepening_step);
   white_search->setNodeLimit(node_limit);
   white_search->setTableLimit(table_size, table_record_limit);
+
+  boost::scoped_ptr<BookPlayer> black;
+  boost::scoped_ptr<BookPlayer> white;
   
-  BookPlayer black(black_book.release(), black_search.release());
-  BookPlayer white(white_book.release(), white_search.release());
+  if (! speculative)
+  {
+    black.reset(new BookPlayer(black_book.release(), black_search.release()));
+    white.reset(new BookPlayer(white_book.release(), white_search.release()));
+  }
+  else
+  {
+    black.reset(new BookPlayer(black_book.release(), 
+			       new SpeculativeSearchPlayer(BLACK, black_search.release())));
+    white.reset(new BookPlayer(white_book.release(), 
+			       new SpeculativeSearchPlayer(WHITE, white_search.release())));
+  }
 
   int record_id = 0;
   boost::shared_ptr<std::ofstream> 
@@ -217,14 +234,14 @@ void play(int argc,char **argv)
   boost::scoped_ptr<CuiClient> client;
   if (csa_mode)
   {
-    client.reset(new CsaClient(&black, &white, logger.release(), 
+    client.reset(new CsaClient(black.get(), white.get(), logger.release(), 
 			       std::cin, std::cout, opponent_time));
   }
   else
   {
     std::cout << "gpsshogi (compatible with GNU Shogi)\n" << std::flush;
     // signal(SIGTERM, SIG_IGN);
-    client.reset(new GnuShogiClient(&black, &white, logger.release(), 
+    client.reset(new GnuShogiClient(black.get(), white.get(), logger.release(), 
 				    std::cin, std::cout));
   }
   if (initial_csa_file)
