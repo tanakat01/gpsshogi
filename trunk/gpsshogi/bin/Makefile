@@ -10,8 +10,8 @@ PROF = -pg -g
 LDFLAGS += $(PROF)
 endif
 
-# LOADLIBES = -losl
-LOADLIBES = 
+# LOADLIBES += -losl
+LOADLIBES += -lboost_thread -lpthread
 
 ## #gcc
 OTHERFLAGS = -pipe -Wall $(CPUOPTION)
