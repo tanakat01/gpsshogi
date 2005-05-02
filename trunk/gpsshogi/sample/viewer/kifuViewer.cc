@@ -234,7 +234,10 @@ void KifuViewer::reloadFile()
     QString content = stream.read();
     content.truncate(content.findRev('\n') + 1);
     osl::record::csa::CsaString csa(content.ascii());
-    open(csa.getInitialState(), csa.getRecord().getMoves());
+    osl::stl::vector<osl::Move> moves;
+    osl::stl::vector<int> consumed_time;
+    csa.getRecord().getMoves(moves, consumed_time);
+    open(csa.getInitialState(), moves, consumed_time);
     toLastState();
     filename = f.name(); // fixme
     f.close();
@@ -308,12 +311,19 @@ void KifuViewer::open(const std::string& name, int kisenIndex)
 void KifuViewer::open(const osl::state::SimpleState& state,
 		      const osl::stl::vector<osl::Move>& board_moves)
 {
+  osl::stl::vector<int> t(board_moves.size(), 1);
+  open(state, board_moves, t);
+}
+
+void KifuViewer::open(const osl::state::SimpleState& state,
+		      const osl::stl::vector<osl::Move>& board_moves,
+		      osl::stl::vector<int>& consumed_time)
+{
   resetState();
   initialState = state;
   filename = "";
   board->setState(initialState);
-  osl::stl::vector<int> t(board_moves.size(), 1);
-  list->setState(initialState, board_moves, t);
+  list->setState(initialState, board_moves, consumed_time);
 }
 
 void KifuViewer::watchFile(bool enable)
