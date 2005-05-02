@@ -72,6 +72,11 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(viewInNewTabAction, SIGNAL(activated()), viewer, SLOT(viewInNewTab()));
   viewInNewTabAction->addTo(fileMenu);
 
+  QAction *watchFileAction = new QAction("&Watch File", 0, this);
+  watchFileAction->setToggleAction(true);
+  connect(watchFileAction, SIGNAL(toggled(bool)), viewer, SLOT(watchFile(bool)));
+  watchFileAction->addTo(fileMenu);
+
   QAction *saveToAction = new QAction("Save &Moves To Now", 0, this);
   connect(saveToAction, SIGNAL(activated()), viewer, SLOT(saveMovesToCurrent()));
   saveToAction->addTo(fileMenu);

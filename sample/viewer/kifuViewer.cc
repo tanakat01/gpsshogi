@@ -7,6 +7,7 @@
 #include "gpsshogi/gui/board.h"
 
 #include "osl/record/csaRecord.h"
+#include "osl/record/csaString.h"
 #include "osl/record/kisen.h"
 #include "osl/apply_move/applyMove.h"
 
@@ -14,6 +15,9 @@
 #include <qlistbox.h>
 #include <qlistview.h>
 #include <qtextcodec.h>
+#include <qtimer.h>
+#include <qfile.h>
+#include <qtextstream.h>
 
 KifuViewer::KifuViewer(QWidget *parent, const char *name)
   : BoardTabChild(parent, name),
@@ -44,12 +48,16 @@ KifuViewer::KifuViewer(QWidget *parent, const char *name)
   mainLayout->addWidget(board);
   mainLayout->addLayout(eastLayout);
 
+  timer = new QTimer(this);
+
   connect(list, SIGNAL(selected(int)),
 	  this, SLOT(updateIndex(int)));
   connect(board, SIGNAL(moved(osl::Move)),
 	  this, SLOT(boardMoved(osl::Move)));
   connect(board, SIGNAL(statusChanged()),
 	  this, SLOT(updateTime()));
+  connect(timer, SIGNAL(timeout()),
+	  this, SLOT(reloadFile()));
 }
 
 void KifuViewer::forward()
@@ -214,6 +222,25 @@ QString KifuViewer::secondToTime(int time)
   return str;
 }
 
+void KifuViewer::reloadFile()
+{
+  if (filename.endsWith(".csa"))
+  {
+    QFile f(filename);
+    if (! f.open(IO_ReadOnly))
+      return;
+
+    QTextStream stream(&f);
+    QString content = stream.read();
+    content.truncate(content.findRev('\n') + 1);
+    osl::record::csa::CsaString csa(content.ascii());
+    open(csa.getInitialState(), csa.getRecord().getMoves());
+    toLastState();
+    filename = f.name(); // fixme
+    f.close();
+  }
+}
+
 void KifuViewer::resetState()
 {
   players->clear();
@@ -287,6 +314,18 @@ void KifuViewer::open(const osl::state::SimpleState& state,
   board->setState(initialState);
   osl::stl::vector<int> t(board_moves.size(), 1);
   list->setState(initialState, board_moves, t);
+}
+
+void KifuViewer::watchFile(bool enable)
+{
+  if (enable && !timer->isActive())
+  {
+    timer->start(1000, false);
+  }
+  else if (!enable && timer->isActive())
+  {
+    timer->stop();
+  }
 }
 
 osl::state::SimpleState KifuViewer::getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &m)

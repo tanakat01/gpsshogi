@@ -6,6 +6,7 @@
 class MoveList;
 class QListBox;
 class QListView;
+class QTimer;
 class BigramList;
 
 class KifuViewer : public BoardTabChild
@@ -20,6 +21,7 @@ public:
   void open(const osl::state::SimpleState& state, const osl::stl::vector<osl::Move>& board_moves);
   void toInitialState();
   void toLastState();
+  void watchFile(bool enable);
 
   int moveCount() const {
     return index + 1;
@@ -34,6 +36,7 @@ public slots:
 private slots:
   void boardMoved(osl::Move move);
   void updateTime();
+  void reloadFile();
 private:
   int consumedTime(osl::Player player) const;
   QString secondToTime(int time);
@@ -48,6 +51,7 @@ private:
 #endif
   QListView *timeView;
   QListBox *players;
+  QTimer *timer;
   int index;
   osl::stl::vector<osl::Move> manualMoves;
   int manualIndex;
