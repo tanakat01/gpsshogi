@@ -279,6 +279,12 @@ void Viewer::prevFile()
   }
 }
 
+void Viewer::watchFile(bool enable)
+{
+  // FIXME allow each kifuviewer to watch its own file
+  kifuViewer->watchFile(enable);
+}
+
 void Viewer::hirate()
 {
   TabChild *child = (TabChild *)currentPage();
