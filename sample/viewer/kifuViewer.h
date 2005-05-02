@@ -19,6 +19,9 @@ public:
   void open(const std::string &filename);
   void open(const std::string &filename, int index);
   void open(const osl::state::SimpleState& state, const osl::stl::vector<osl::Move>& board_moves);
+  void open(const osl::state::SimpleState& state,
+	    const osl::stl::vector<osl::Move>& board_moves,
+	    osl::stl::vector<int>& consumed_time);
   void toInitialState();
   void toLastState();
   void watchFile(bool enable);
