@@ -2,7 +2,9 @@
 use IPC::Open2;
 use Getopt::Std;
 use strict;
+use IO::Handle;
 
+require("ctime.pl");
 
 #-- settings
 my $line = "/dev/ttyS0";
@@ -43,8 +45,12 @@ $cmd .= "2> $game_name/logs/$time_string.log";
 #-- open gpsshogi
 my $pid=open2(\*RDR,\*WTR,$cmd) || die "could note start $cmd";
 open(IN,"$line",);
-open(OUT,">$line",);
+open(OUT,"> $line",);
 system("/bin/stty -brkint -icrnl ixoff -imaxbel -opost -onlcr -isig -icanon -iexten -echo -echoe -echok -echoctl -echoke $speed <$line");
+
+open(ERR,"> $game_name/logs/$time_string.err");
+ERR->autoflush(1);
+print ERR "GPSSHOGI-START\n";
 
 if ($sente eq '')
 {
@@ -52,6 +58,7 @@ if ($sente eq '')
     my $cominput=<IN>;
     print $cominput;
     print WTR $cominput;
+    print ERR "RECV:$cominput".&ctime(time)."\n";
     if( $cominput =~ /\%/ ){ last; }
 }
 else
@@ -63,11 +70,14 @@ while(1){
     my $yourinput=<RDR>;
     print  $yourinput;
     print OUT $yourinput;
+    print ERR "SEND:$yourinput".&ctime(time)."\n";
     if( $yourinput =~ /\%/ ){ last; }
 
     my $cominput=<IN>;
     print $cominput;
     print WTR $cominput;
+    print ERR "RECV:$cominput".&ctime(time)."\n";
     if( $cominput =~ /\%/ ){ last; }
 }
+close ERR;
 print "end game\n";
