@@ -15,11 +15,15 @@ namespace gpsshogi
       Board(osl::SimpleState state, QWidget *parent = 0, const char *name = 0);
       QSize sizeHint() const;
       void toggleOrientation();
+      void setView(bool sente);
       const osl::state::SimpleState& getState() const {
 	return state;
       }
       void setManualMovement(bool enable) {
 	allowManualMovement = enable;
+      }
+      bool isSenteView() const {
+	return senteView;
       }
     protected:
       void paintEvent(QPaintEvent *);
