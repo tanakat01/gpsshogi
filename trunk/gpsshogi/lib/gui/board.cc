@@ -217,12 +217,14 @@ Board::mousePressEvent(QMouseEvent *e)
   else
   {
     int pieceNum = -1;
-    if (state.getTurn() == osl::BLACK
+    if (((state.getTurn() == osl::BLACK && senteView)
+	 || (state.getTurn() == osl::WHITE && !senteView))
 	&& BLACK_STAND_X <= e->x() && e->x() <= BLACK_STAND_X + BOX_SIZE)
     {
       pieceNum = (e->y() - BOX_SIZE * 2) / BOX_SIZE;
     }
-    if (state.getTurn() == osl::WHITE
+    if (((state.getTurn() == osl::WHITE && senteView)
+	 || (state.getTurn() == osl::BLACK && !senteView))
 	&& 0 <= e->x() && e->x() <= 0 + BOX_SIZE)
     {
       pieceNum = 9 - (e->y() / BOX_SIZE);
@@ -316,6 +318,13 @@ Board::setState(osl::state::SimpleState sstate)
     update();
     emit statusChanged();
   }
+}
+
+void gpsshogi::gui::
+Board::setView(bool sente)
+{
+  senteView = sente;
+  repaint();
 }
 
 void gpsshogi::gui::
