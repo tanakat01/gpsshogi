@@ -164,10 +164,11 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 
   QPopupMenu *viewMenu = new QPopupMenu(this);
 
-  QAction *toggleOrderAction = new QAction("&Flip View", 0, this);
-  connect(toggleOrderAction, SIGNAL(activated()), viewer,
-	  SLOT(toggleOrientation()));
-  toggleOrderAction->addTo(viewMenu);
+  flipAction = new QAction("&Flip View", 0, this);
+  connect(flipAction, SIGNAL(toggled(bool)), viewer,
+	  SLOT(setOrientation(bool)));
+  flipAction->setToggleAction(true);
+  flipAction->addTo(viewMenu);
 
   menuBar()->insertItem("&File", fileMenu);
   menuBar()->insertItem("&Edit", editMenu);
@@ -211,6 +212,8 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 
   connect(viewer, SIGNAL(statusChanged()),
 	  this, SLOT(updateStatusBar()));
+  connect(viewer, SIGNAL(orientationChanged(bool)),
+	  this, SLOT(updateFlipButton(bool)));
   updateStatusBar();
 }
 
@@ -229,3 +232,7 @@ void MainWindow::updateStatusBar()
   filenameLabel->setText(viewer->getFilename());
 }
 
+void MainWindow::updateFlipButton(bool sente)
+{
+  flipAction->setOn(!sente);
+}

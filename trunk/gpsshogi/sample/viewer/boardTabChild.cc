@@ -35,6 +35,16 @@ void BoardTabChild::toggleOrientation()
   board->toggleOrientation();
 }
 
+void BoardTabChild::setOrientation(bool sente)
+{
+  board->setView(sente);
+}
+
+bool BoardTabChild::isSenteView() const
+{
+  return board->isSenteView();
+}
+
 void BoardTabChild::copy()
 {
   std::ostringstream oss(std::ostringstream::out);
@@ -48,3 +58,4 @@ void BoardTabChild::copy()
     clipboard->setText(boardString, QClipboard::Selection);
   }
 }
+
