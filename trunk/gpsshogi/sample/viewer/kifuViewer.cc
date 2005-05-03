@@ -17,10 +17,11 @@
 #include <qtextcodec.h>
 #include <qtimer.h>
 #include <qfile.h>
+#include <qfileinfo.h>
 #include <qtextstream.h>
 
 KifuViewer::KifuViewer(QWidget *parent, const char *name)
-  : BoardTabChild(parent, name),
+  : BoardTabChild(parent, name), lastReadTime(0),
     index(-1), manualIndex(-1)
 {
   list = new MoveList(this);
@@ -227,6 +228,12 @@ void KifuViewer::reloadFile()
   if (filename.endsWith(".csa"))
   {
     QFile f(filename);
+    QFileInfo fileInfo(f);
+    uint last_time = fileInfo.lastModified().toTime_t();
+    if (last_time > lastReadTime)
+      lastReadTime = last_time;
+    else
+      return;
     if (! f.open(IO_ReadOnly))
       return;
 

@@ -55,6 +55,7 @@ private:
   QListView *timeView;
   QListBox *players;
   QTimer *timer;
+  uint lastReadTime;
   int index;
   osl::stl::vector<osl::Move> manualMoves;
   int manualIndex;
