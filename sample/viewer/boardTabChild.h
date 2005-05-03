@@ -19,6 +19,8 @@ public:
   osl::Player turn() const;
   const osl::state::SimpleState& getState() const;
   void toggleOrientation();
+  void setOrientation(bool sente);
+  bool isSenteView() const;
   void copy();
 signals:
   void statusChanged();
