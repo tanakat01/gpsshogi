@@ -23,6 +23,7 @@ class Viewer : public QTabWidget
 {
 Q_OBJECT
 public:
+  QString dirPath;
   Viewer(QWidget *parent = 0, const char *name = 0);
   int evalState();
   void progressOfState(osl::stl::vector<int>&);

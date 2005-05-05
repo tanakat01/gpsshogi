@@ -70,7 +70,7 @@ MoveGeneratorDialog::MoveGeneratorDialog(const osl::state::SimpleState &state,
       for (osl::container::MoveLogProbVector::const_iterator q = p->moves.begin();
 	   q != p->moves.end(); q++)
 	{
-	  new MoveItem(list, QString("%1").arg(count), p->category,
+	  new MoveItem(list, QString("%1").arg(count), p->category.c_str(),
 		       gpsshogi::gui::Util::moveToString(q->getMove()),
 		       QString("%1").arg(q->getLogProb()));
 	}

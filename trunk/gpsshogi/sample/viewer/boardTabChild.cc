@@ -49,7 +49,7 @@ void BoardTabChild::copy()
 {
   std::ostringstream oss(std::ostringstream::out);
   oss << board->getState();
-  QString boardString (oss.str());
+  QString boardString (oss.str().c_str());
 
   QClipboard *clipboard = QApplication::clipboard();
   clipboard->setText(boardString, QClipboard::Clipboard);
