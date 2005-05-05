@@ -188,7 +188,7 @@ BaseMove *ProblemMove::parse(QDomNode& node, const osl::state::SimpleState& stat
   else if (!element.attributeNode("bad_move").isNull())
     type = BAD;
 
-  move = osl::record::csa::strToMove(element.text(), state);
+  move = osl::record::csa::strToMove(element.text().ascii(), state);
   return this;
 }
 

@@ -235,5 +235,5 @@ void QuiescenceTree::showRecord()
   const osl::search::QuiescenceRecord& record = item->getRecord()->qrecord;
   record.dump(oss);
   QMessageBox::information(this, "QuiescenceRecord Dump",
-			   QString(oss.str()), QMessageBox::Ok);
+			   QString(oss.str().c_str()), QMessageBox::Ok);
 }

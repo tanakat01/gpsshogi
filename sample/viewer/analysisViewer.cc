@@ -375,7 +375,7 @@ void SearchMoveTree::showRecord()
   const osl::search::SimpleHashRecord& record = *item->getRecord();
   record.dump(oss);
   QMessageBox::information(this, "SimpleHashRecord Dump",
-			   QString(oss.str()), QMessageBox::Ok);
+			   QString(oss.str().c_str()), QMessageBox::Ok);
 }
 
 void SearchMoveTree::showContextMenu(QPopupMenu * contextMenu)

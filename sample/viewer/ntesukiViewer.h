@@ -3,11 +3,8 @@
 #include "boardAndListTabChild.h"
 #include "moveTree.h"
 
-#include "osl/state/hashEffectState.h"
 #include "osl/ntesuki/pdNtesukiTable.h"
-#include "osl/ntesuki/dfpnNtesuki.h"
-#include "osl/ntesuki/ntesukiMoveGenerator.h"
-#include "osl/state/hashEffectState.h"
+#include "osl/ntesuki/ntesukiSearcher.h"
 
 class NtesukiMoveItem;
 
@@ -17,11 +14,9 @@ public:
   NtesukiMoveViewer(QWidget *parent = 0, const char *name = 0);
   ~NtesukiMoveViewer();
   bool analyze(const osl::state::SimpleState &state);
+  int node_limit, read_limit, ntesuki_limit;
 private:
-  typedef osl::HashEffectState state_t;
-  typedef osl::ntesuki::GetAttackMoves attack_move_t;
-  typedef osl::ntesuki::GetRichDefenseMoves defense_move_t;
-  typedef osl::ntesuki::DfpnNtesukiSearcher<state_t, attack_move_t, defense_move_t> searcher_t;
+  typedef osl::ntesuki::NtesukiSearcher searcher_t;
 
   void addItem(NtesukiMoveItem *parent,
 	       const osl::ntesuki::PdNtesukiTable& table,
