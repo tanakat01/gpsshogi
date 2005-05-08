@@ -133,7 +133,7 @@ bool NtesukiMoveViewer::analyze(const osl::state::SimpleState &sstate)
   boost::scoped_ptr<osl::ntesuki::NtesukiDefenseMoveGenerator> gdm(new defense_move_t);
 
   volatile bool stop_flag = false;
-  searcher_t searcher(state, gam.get(), gdm.get(), state.getTurn(),
+  searcher_t searcher(state, gam.get(), gdm.get(),
 		      tableNodeLimit, &stop_flag, true, 2);
 
   try
@@ -143,7 +143,7 @@ bool NtesukiMoveViewer::analyze(const osl::state::SimpleState &sstate)
 
     if (win)
     {
-      const osl::ntesuki::PdNtesukiTable& table = searcher.getTable();
+      const osl::ntesuki::PdNtesukiTable& table = searcher.getTableSlow(state.getTurn());
       addItem(NULL, table, osl::hash::HashKey::calcHash(state));
     }
 
