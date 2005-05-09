@@ -52,9 +52,10 @@ sub make_gamename ($$$) {
 # main
 $| = 1;
 usage()
-    if (@ARGV + 0 != 1);
+    if (@ARGV + 0 != 1 && @ARGV + 0 != 2);
 my $player_zero = ($ARGV[0] == 0);
-my $config = &parse_config("config");
+my $config_file = (@ARGV + 0 == 2) ? $ARGV[1] : "config";
+my $config = &parse_config($config_file);
 &show_config($config);
 my $user = $player_zero ? $config->{player0} : $config->{player1};
 my $opponent = $player_zero ? $config->{player1} : $config->{player0};
@@ -74,6 +75,7 @@ sub make_command($$$) {
 	. ($sente ? "-s" : "") . " -k $id -T $timeleft ";
     $cmd .= "-K $file "
 	if ($file);
+    $cmd .= "2>" . ($player_zero ? "0" : "1") . "/`date +%Y%m%d%H%M.log`";
     return $cmd;
 }
 
