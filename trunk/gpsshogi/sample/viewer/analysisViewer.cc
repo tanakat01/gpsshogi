@@ -555,9 +555,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
       player->stopSearchNow();
       thread.wait();
       progress.setProgress(time);
-      moveTree->clear();
-      moveList->clear();
-      return false;
+      break;
     }
     if (thread.finished())
       break;
