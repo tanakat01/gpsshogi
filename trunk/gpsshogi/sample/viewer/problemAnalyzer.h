@@ -37,6 +37,7 @@ private slots:
   void resetSearchParameters();
   void chooseProblem();
   void viewResult();
+  void saveResult();
 private:
   enum problem_result
   {
