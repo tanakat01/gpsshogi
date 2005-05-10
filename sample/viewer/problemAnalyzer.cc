@@ -583,7 +583,7 @@ bool ProblemAnalyzer::analyzeOne()
     bool result = p.verifyAndAddItems(moveTree, analysisViewer->getRecord());
     results[index] = result ? SUCCESS : FAILURE;
     index++;
-    return result;
+    return true;
   }
 
   return false;
@@ -782,6 +782,8 @@ void ProblemAnalyzer::analyzeAll()
   resetSearchParameters();
   for (size_t i = 0; i < files.size(); i++)
   {
-    analyzeOne();
+    bool problem_analyzed = analyzeOne();
+    if (!problem_analyzed)
+      break;
   }
 }
