@@ -1,6 +1,7 @@
 #include <qsizepolicy.h>
 #include <qpainter.h>
 #include <qmessagebox.h>
+#include <qcursor.h>
 
 #include "gpsshogi/gui/board.h"
 #include "osl/position.h"
@@ -244,6 +245,11 @@ Board::mousePressEvent(QMouseEvent *e)
       }
     }
   }
+  if (!selectedPiece.isEmpty())
+  {
+    QCursor cursor(pieceToImage(selectedPiece));
+    setCursor(cursor);
+  }
 }
 
 void gpsshogi::gui::
@@ -297,6 +303,7 @@ Board::mouseReleaseEvent(QMouseEvent *e)
     }
     selectedPiece = osl::Piece::EMPTY();
   }
+  setCursor(QCursor());
 }
 
 
