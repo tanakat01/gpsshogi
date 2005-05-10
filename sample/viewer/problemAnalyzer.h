@@ -38,6 +38,7 @@ private slots:
   void chooseProblem();
   void viewResult();
   void saveResult();
+  void analyzeAll();
 private:
   enum problem_result
   {

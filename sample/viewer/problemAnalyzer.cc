@@ -545,6 +545,8 @@ void ProblemAnalyzer::contextMenuEvent(QContextMenuEvent *e)
 			  SLOT(viewResult()));
   contextMenu->insertItem("Save the result", this,
 			  SLOT(saveResult()));
+  contextMenu->insertItem("Analyze All", this,
+			  SLOT(analyzeAll()));
   contextMenu->exec(e->globalPos());
   delete contextMenu;
 }
@@ -774,3 +776,12 @@ void ProblemAnalyzer::saveResult()
   os << "</table>" << std::endl;
 }
 
+
+void ProblemAnalyzer::analyzeAll()
+{
+  resetSearchParameters();
+  for (size_t i = 0; i < files.size(); i++)
+  {
+    analyzeOne();
+  }
+}
