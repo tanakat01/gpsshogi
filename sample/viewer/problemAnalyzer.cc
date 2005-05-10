@@ -23,11 +23,13 @@
 #include <qlabel.h>
 #include <qdialog.h>
 #include <qlistbox.h>
+#include <qmessagebox.h>
 
 #include <qdom.h>
 #include <qfile.h>
 
 #include <iostream>
+#include <fstream>
 
 class ProblemItem : public QListViewItem
 {
@@ -541,6 +543,8 @@ void ProblemAnalyzer::contextMenuEvent(QContextMenuEvent *e)
 			  SLOT(chooseProblem()));
   contextMenu->insertItem("View the result", this,
 			  SLOT(viewResult()));
+  contextMenu->insertItem("Save the result", this,
+			  SLOT(saveResult()));
   contextMenu->exec(e->globalPos());
   delete contextMenu;
 }
@@ -731,3 +735,42 @@ void ProblemAnalyzer::viewResult()
   dialog->raise();
   dialog->resize(layout->sizeHint());
 }
+
+void ProblemAnalyzer::saveResult()
+{
+  QString s = QFileDialog::getSaveFileName(0,
+					   "HTML (*.html)",
+					   this,
+					   "save file",
+					   "Save result");
+  if (s.isNull())
+    return;
+
+  if (QFile(s).exists())
+  {
+    int button = QMessageBox::question(this, "Overwrite?",
+				       "File " + s + " exists, overwrite?",
+				       QMessageBox::Yes,
+				       QMessageBox::No | QMessageBox::Default);
+    if (button == QMessageBox::No)
+      return;
+  }
+
+  std::ofstream os(s.ascii());
+  os << "<table>" << std::endl;
+
+  for (size_t i = 0; i < files.size(); i++)
+  {
+    os << "<tr><td>" << files[i] << "</td><td>";
+    if (results[i] == SUCCESS)
+      os << "Good";
+    else if (results[i] == FAILURE)
+      os << "Bad";
+    else
+      os << "-";
+    os << "</td></tr>" << std::endl;
+  }
+
+  os << "</table>" << std::endl;
+}
+
