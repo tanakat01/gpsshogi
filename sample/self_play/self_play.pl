@@ -1,11 +1,12 @@
 #!/usr/bin/perl -w -I../../bin
 # "config" を作ったディレクトリで実行
+use Getopt::Std;
 use strict;
 use network::CsaClient;
 use network::GpsShogi;
 
 sub usage () {
-    print STDERR "$0 [01]\n";
+    print STDERR "$0 [-c config-filename (default:./config)] [01]\n";
     exit 1;
 }
 
@@ -51,10 +52,12 @@ sub make_gamename ($$$) {
 
 # main
 $| = 1;
+my %options=();
+getopts("c:",\%options);
 usage()
-    if (@ARGV + 0 != 1 && @ARGV + 0 != 2);
+    if (@ARGV + 0 != 1);
 my $player_zero = ($ARGV[0] == 0);
-my $config_file = (@ARGV + 0 == 2) ? $ARGV[1] : "config";
+my $config_file = $options{c} ? $options{c} : "config";
 my $config = &parse_config($config_file);
 &show_config($config);
 my $user = $player_zero ? $config->{player0} : $config->{player1};
