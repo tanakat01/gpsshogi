@@ -1,0 +1,61 @@
+#include "boardTabChild.h"
+
+#include "gpsshogi/gui/board.h"
+
+#include <qclipboard.h>
+#include <qapplication.h>
+#include <sstream>
+
+BoardTabChild::BoardTabChild(QWidget *parent, const char *name)
+ : TabChild(parent, name), initialState(osl::HIRATE)
+{
+  board = new gpsshogi::gui::Board(initialState, this);
+  connect(board, SIGNAL(statusChanged()),
+	  this, SIGNAL(statusChanged()));
+}
+
+
+void BoardTabChild::toInitialState()
+{
+  board->setState(initialState);
+}
+
+osl::Player BoardTabChild::turn() const
+{
+  return board->getState().getTurn();
+}
+
+const osl::state::SimpleState& BoardTabChild::getState() const
+{
+  return board->getState();
+}
+
+void BoardTabChild::toggleOrientation()
+{
+  board->toggleOrientation();
+}
+
+void BoardTabChild::setOrientation(bool sente)
+{
+  board->setView(sente);
+}
+
+bool BoardTabChild::isSenteView() const
+{
+  return board->isSenteView();
+}
+
+void BoardTabChild::copy()
+{
+  std::ostringstream oss(std::ostringstream::out);
+  oss << board->getState();
+  QString boardString (oss.str());
+
+  QClipboard *clipboard = QApplication::clipboard();
+  clipboard->setText(boardString, QClipboard::Clipboard);
+  if (clipboard->supportsSelection())
+  {
+    clipboard->setText(boardString, QClipboard::Selection);
+  }
+}
+
