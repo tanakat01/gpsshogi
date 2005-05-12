@@ -1,4 +1,5 @@
 #include "gpsshogi/gui/util.h"
+#include "osl/eval/pieceEval.h"
 #include <string>
 
 QString gpsshogi::gui::
@@ -34,6 +35,39 @@ Util::moveToString(osl::Move m)
 		  arg(QString::fromUtf8(kanjiNumber[fromPos.y()].c_str())));
   }
   return result;
+}
+
+int gpsshogi::gui::
+Util::compare(osl::Move m1, osl::Move m2)
+{
+  if ((! m1.isNormal()) && (! m2.isNormal()))
+      return 0;
+    else if (! m1.isNormal())
+      return -1;
+    else if (! m2.isNormal())
+      return 1;
+
+    if (m1.to().x() < m2.to().x())
+      return -1;
+    else if (m1.to().x() > m2.to().x())
+      return 1;
+    else
+    {
+      if (m1.to().y() < m2.to().y())
+	return -1;
+      else if (m1.to().y() > m2.to().y())
+	return 1;
+      else
+      {
+	int x1 = osl::eval::Ptype_Eval_Table.value(m1.ptype()) + osl::eval::Ptype_Eval_Table.value(osl::unpromote(m1.ptype()));
+	int x2 = osl::eval::Ptype_Eval_Table.value(m2.ptype()) + osl::eval::Ptype_Eval_Table.value(osl::unpromote(m2.ptype()));
+	if (x1 < x2)
+	  return -1;
+	else if (x1 > x2)
+	  return 1;
+	else return 0;
+      }
+    }
 }
 // ;;; Local Variables:
 // ;;; mode:c++

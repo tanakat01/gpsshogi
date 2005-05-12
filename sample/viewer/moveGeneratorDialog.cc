@@ -13,11 +13,16 @@
 class MoveItem : public QListViewItem
 {
 public:
-  MoveItem(QListView *parent,
+  MoveItem(QListView *parent, osl::Move move,
 	   QString str1, QString str2, QString str3, QString str4)
-    : QListViewItem(parent, str1, str2, str3, str4) {
+    : QListViewItem(parent, str1, str2, str3, str4), move(move) {
   }
   int compare(QListViewItem *i, int col, bool ascending) const;
+  osl::Move getMove() const {
+    return move;
+  }
+private:
+  osl::Move move;
 };
 
 int MoveItem::compare(QListViewItem *i, int col, bool ascending) const
@@ -33,6 +38,11 @@ int MoveItem::compare(QListViewItem *i, int col, bool ascending) const
       return 0;
     else
       return 1;
+  }
+  else if (col == 2)
+  {
+    MoveItem *item = (MoveItem *)i;
+    return gpsshogi::gui::Util::compare(getMove(), item->getMove());
   }
   else
     return key(col, ascending).compare(i->key(col, ascending));
@@ -70,7 +80,8 @@ MoveGeneratorDialog::MoveGeneratorDialog(const osl::state::SimpleState &state,
       for (osl::container::MoveLogProbVector::const_iterator q = p->moves.begin();
 	   q != p->moves.end(); q++)
 	{
-	  new MoveItem(list, QString("%1").arg(count), p->category.c_str(),
+	  new MoveItem(list, q->getMove(),
+		       QString("%1").arg(count), p->category.c_str(),
 		       gpsshogi::gui::Util::moveToString(q->getMove()),
 		       QString("%1").arg(q->getLogProb()));
 	}
