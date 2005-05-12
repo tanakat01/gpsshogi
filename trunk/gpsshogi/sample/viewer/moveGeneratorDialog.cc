@@ -35,7 +35,12 @@ int MoveItem::compare(QListViewItem *i, int col, bool ascending) const
     if (x < y)
       return -1;
     else if (x == y)
-      return 0;
+    {
+      if (col == 0)
+	return compare(i, 3, ascending);
+      else
+	return 0;
+    }
     else
       return 1;
   }
