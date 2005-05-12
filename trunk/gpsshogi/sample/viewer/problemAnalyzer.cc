@@ -332,7 +332,7 @@ QListViewItem *ProblemMoveList::addItem(QListView *view,
   {
     item = moves[i]->addItem(item, r, result);
     success = success && result;
-    r = nextRecord(r, moves[0]->getMove());
+    r = nextRecord(r, moves[i]->getMove());
   }
   return 0;
 }
@@ -350,7 +350,7 @@ ProblemMoveList::addItem(QListViewItem *i,
   {
     item = moves[i]->addItem(item, record, result);
     success = success && result;
-    r = nextRecord(r, moves[0]->getMove());
+    r = nextRecord(r, moves[i]->getMove());
   }
   return 0;
 }
