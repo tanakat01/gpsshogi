@@ -13,6 +13,7 @@ namespace gpsshogi
     public:
       static QString getKanjiPiece(osl::Ptype p);
       static QString moveToString(osl::Move m);
+      static int compare(osl::Move m1, osl::Move m2);
     };
   }
 }
