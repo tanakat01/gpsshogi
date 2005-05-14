@@ -458,8 +458,10 @@ ProblemAnalyzer::ProblemAnalyzer(QWidget *parent, const char *name)
   moveTree->setRootIsDecorated(true);
   button = new QPushButton(this);
   button->setText("Search");
-  skipButton = new QPushButton(this);
-  skipButton->setText("Skip");
+  nextButton = new QPushButton(this);
+  nextButton->setText("Next");
+  prevButton = new QPushButton(this);
+  prevButton->setText("Prev");
   showButton = new QPushButton(this);
   showButton->setText("Show Problem");
   commentView = new QTextBrowser(this);
@@ -467,7 +469,8 @@ ProblemAnalyzer::ProblemAnalyzer(QWidget *parent, const char *name)
   QVBoxLayout *leftLayout = new QVBoxLayout;
   leftLayout->addWidget(moveTree);
   leftLayout->addWidget(button);
-  leftLayout->addWidget(skipButton);
+  leftLayout->addWidget(nextButton);
+  leftLayout->addWidget(prevButton);
   leftLayout->addWidget(showButton);
   QVBoxLayout *centerLayout = new QVBoxLayout;
   centerLayout->addWidget(board);
@@ -480,8 +483,10 @@ ProblemAnalyzer::ProblemAnalyzer(QWidget *parent, const char *name)
 
   connect(button, SIGNAL(clicked()),
 	  this, SLOT(analyzeOne()));
-  connect(skipButton, SIGNAL(clicked()),
-	  this, SLOT(skip()));
+  connect(nextButton, SIGNAL(clicked()),
+	  this, SLOT(next()));
+  connect(prevButton, SIGNAL(clicked()),
+	  this, SLOT(prev()));
   connect(showButton, SIGNAL(clicked()),
 	  this, SLOT(showProblem()));
   connect(analysisViewer, SIGNAL(statusChanged()),
@@ -582,7 +587,6 @@ bool ProblemAnalyzer::analyzeOne()
     moveTree->clear();
     bool result = p.verifyAndAddItems(moveTree, analysisViewer->getRecord());
     results[index] = result ? SUCCESS : FAILURE;
-    index++;
     return true;
   }
 
@@ -614,11 +618,21 @@ bool ProblemAnalyzer::analyze()
   return true;
 }
 
-void ProblemAnalyzer::skip()
+void ProblemAnalyzer::next()
 {
   if (index < (int) files.size() - 1)
   {
     index++;
+    showProblem();
+    emit statusChanged();
+  }
+}
+
+void ProblemAnalyzer::prev()
+{
+  if (index > 0)
+  {
+    index--;
     showProblem();
     emit statusChanged();
   }
@@ -785,5 +799,6 @@ void ProblemAnalyzer::analyzeAll()
     bool problem_analyzed = analyzeOne();
     if (!problem_analyzed)
       break;
+    index++;
   }
 }

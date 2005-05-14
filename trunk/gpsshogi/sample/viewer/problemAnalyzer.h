@@ -32,7 +32,8 @@ signals:
   void statusChanged();
 private slots:
   bool analyzeOne();
-  void skip();
+  void next();
+  void prev();
   void showProblem();
   void resetSearchParameters();
   void chooseProblem();
@@ -50,7 +51,8 @@ private:
   AnalysisViewer *analysisViewer;
   QListView *moveTree;
   QPushButton *button;
-  QPushButton *skipButton;
+  QPushButton *nextButton;
+  QPushButton *prevButton;
   QPushButton *showButton;
   QTextBrowser *commentView;
   QString dirName;
