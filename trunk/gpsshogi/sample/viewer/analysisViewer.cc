@@ -537,6 +537,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   player->setTotalCheckmateLimit(checkmateNodeLimit);
   player->setTableLimit(tableSizeLimit,
 			tableRecordLimit);
+  bool searched = true;
   const int time = searchTime;
 #ifdef __FreeBSD__
   player->searchWithSecondsForThisMove(gameState, time);
@@ -557,6 +558,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
       player->stopSearchNow();
       thread.wait();
       progress.setProgress(time);
+      searched = false;
       break;
     }
     if (thread.finished())
@@ -576,7 +578,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   }
   bestMoves(record);
 
-  return true;
+  return searched;
 }
 
 void AnalysisViewer::saveSearchValue(const SearchDialogImpl& dialog)
