@@ -488,6 +488,8 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
 bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
 					   const osl::stl::vector<osl::Move> &moves)
 {
+  moveList->clear();
+  moveTree->clear();
   initialState = s;
   osl::game_playing::GameState gameState(s);
   for (int i = 0; i < (int)moves.size(); i++)
