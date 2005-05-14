@@ -1,4 +1,5 @@
 #!/usr/bin/perl
+use Time::HiRes qw( gettimeofday );
 use IPC::Open2;
 use Getopt::Std;
 use strict;
@@ -33,14 +34,15 @@ mkdir "$game_name/logs" || die 'cannot make directory';
 mkdir "$game_name/csa" || die 'cannot make directory';
 
 my $cmd = "$gpsshogi -v -c -P ";
-$cmd .= "$sente ";
-$cmd .= "-o $game_name/csa/$time_string.csa ";
-$cmd .= "-n $node_limit ";
-$cmd .= "-t $table_limit ";
-$cmd .= "-T $time_limit ";
-$cmd .= "-l $read_limit ";
-$cmd .= "-e $eval_function ";
-$cmd .= "2> $game_name/logs/$time_string.log";
+
+$cmd .= " $sente ";
+$cmd .= " -o $game_name/csa/$time_string.csa ";
+$cmd .= " -n $node_limit ";
+$cmd .= " -t $table_limit ";
+$cmd .= " -T $time_limit ";
+$cmd .= " -l $read_limit ";
+$cmd .= " -e $eval_function ";
+$cmd .= " 2> $game_name/logs/$time_string.log";
 
 #-- open gpsshogi
 my $pid=open2(\*RDR,\*WTR,$cmd) || die "could note start $cmd";
@@ -48,9 +50,14 @@ open(IN,"$line",);
 open(OUT,"> $line",);
 system("/bin/stty -brkint -icrnl ixoff -imaxbel -opost -onlcr -isig -icanon -iexten -echo -echoe -echok -echoctl -echoke $speed <$line");
 
-open(ERR,"> $game_name/logs/$time_string.err");
+open(ERR,"> $game_name/logs/$time_string-c.csa");
 ERR->autoflush(1);
-print ERR "GPSSHOGI-START\n";
+&setup_header();
+
+my $sente_lastmove = 0;
+my $sente_lastmove_micro = 0;
+my $gote_lastmove = 0;
+my $gote_lastmove_micro = 0;
 
 if ($sente eq '')
 {
@@ -58,26 +65,89 @@ if ($sente eq '')
     my $cominput=<IN>;
     print $cominput;
     print WTR $cominput;
-    print ERR "RECV:$cominput".&ctime(time)."\n";
+    print ERR "'RECV:".&ctime(time);
+    print ERR "$cominput";
     if( $cominput =~ /\%/ ){ last; }
+    print ERR "T1\n";
+    ($sente_lastmove, $sente_lastmove_micro) = gettimeofday();
 }
 else
 {
     print "sente\n";
+    ($gote_lastmove, $gote_lastmove_micro) = gettimeofday();
 }
 
 while(1){
     my $yourinput=<RDR>;
     print  $yourinput;
     print OUT $yourinput;
-    print ERR "SEND:$yourinput".&ctime(time)."\n";
+    print ERR "'SEND:".&ctime(time);
+    print ERR "$yourinput";
+    update_time($yourinput);
     if( $yourinput =~ /\%/ ){ last; }
 
     my $cominput=<IN>;
     print $cominput;
     print WTR $cominput;
-    print ERR "RECV:$cominput".&ctime(time)."\n";
+    print ERR "'RECV:".&ctime(time);
+    print ERR "$cominput";
+    update_time($cominput);
     if( $cominput =~ /\%/ ){ last; }
 }
 close ERR;
 print "end game\n";
+
+sub update_time($){
+    my ($move) = @_;
+    my $is_sente = ($move =~ /\+/);
+    my ($now, $now_micro) = gettimeofday();
+    my $diff = 0;
+    if ($is_sente){
+	$diff = csa_diff($now, $now_micro,
+			 $gote_lastmove, $gote_lastmove_micro);
+	($sente_lastmove, $sente_lastmove_micro) = ($now, $now_micro);
+    }
+    else{
+	$diff = csa_diff($now, $now_micro,
+			 $sente_lastmove, $sente_lastmove_micro);
+	($gote_lastmove, $gote_lastmove_micro) = ($now, $now_micro);
+    }
+    print ERR "T$diff\n";
+}
+
+
+sub csa_diff ($$$$) {
+    my ($a, $a_micro, $b, $b_micro) = @_;
+    my $result = $a - $b;
+    --$result
+	if ($a_micro - $b_micro < 0);
+    return 1
+	if ($result == 0);
+    return $result;
+# print csa_diff(3, 7, 1, 8)."\n"; # 1
+# print csa_diff(1, 7, 0, 8)."\n"; # 1
+# print csa_diff(1, 9, 0, 8)."\n"; # 1
+# print csa_diff(3, 9, 2, 8)."\n"; # 1
+# print csa_diff(4, 9, 2, 8)."\n"; # 2
+# print csa_diff(4, 2, 2, 2)."\n"; # 2
+# print csa_diff(14, 0, 1, 0)."\n"; # 13
+# print csa_diff(14, 0, 1, 2)."\n"; # 12
+}
+
+sub setup_header(){
+    my $sente_name =  $sente  ? "GPS" : "OPP";
+    my $gote_name =(!$sente) ? "GPS" : "OPP";
+    print ERR "N+$sente_name\n";
+    print ERR "N-$gote_name\n";
+    print ERR "P1-KY-KE-GI-KI-OU-KI-GI-KE-KY\n";
+    print ERR "P2 * -HI *  *  *  *  * -KA * \n";
+    print ERR "P3-FU-FU-FU-FU-FU-FU-FU-FU-FU\n";
+    print ERR "P4 *  *  *  *  *  *  *  *  * \n";
+    print ERR "P5 *  *  *  *  *  *  *  *  * \n";
+    print ERR "P6 *  *  *  *  *  *  *  *  * \n";
+    print ERR "P7+FU+FU+FU+FU+FU+FU+FU+FU+FU\n";
+    print ERR "P8 * +KA *  *  *  *  * +HI * \n";
+    print ERR "P9+KY+KE+GI+KI+OU+KI+GI+KE+KY\n";
+    print ERR "+\n";
+    print ERR "'GPSSHOGI-START\n";
+}
