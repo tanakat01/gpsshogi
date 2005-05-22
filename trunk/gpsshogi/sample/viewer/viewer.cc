@@ -290,13 +290,14 @@ void Viewer::watchFile(bool enable)
 void Viewer::hirate()
 {
   TabChild *child = (TabChild *)currentPage();
-  if (child != kifuViewer)
+  if (!child->inherits("KifuViewer"))
     return;
+  KifuViewer *kifu = (KifuViewer *)child;
 
   osl::stl::vector<osl::Move> moves;
   osl::state::SimpleState state(osl::HIRATE);
-  kifuViewer->open(state, moves);
-  showPage(kifuViewer);
+  kifu->open(state, moves);
+  showPage(kifu);
 }
 
 void Viewer::view()
@@ -315,8 +316,6 @@ void Viewer::view()
 void Viewer::viewInNewTab()
 {
   TabChild *child = (TabChild *)currentPage();
-  if (child->inherits("KifuViewer"))
-    return;
 
   KifuViewer *viewer = new KifuViewer(this);
   connect(viewer, SIGNAL(statusChanged()), this, SIGNAL(statusChanged()));
