@@ -460,11 +460,14 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
   QStrList strList;
   strList.insert(0, PLAIN_ALPHA_BETA);
   strList.insert(0, PROGRESS_ALPHA_BETA);
+#ifdef USE_EACH_PLAYER_PROGRESS_PLAYER
   strList.insert(0, EACH_PROGRESS_ALPHA_BETA);
+#endif
   strList.insert(0, PLAIN_MTDF);
   strList.insert(0, PROGRESS_MTDF);
+#ifdef USE_EACH_PLAYER_PROGRESS_PLAYER
   strList.insert(0, EACH_PROGRESS_MTDF);
-
+#endif
   boost::scoped_ptr<SearchDialogImpl>
     dialog(new SearchDialogImpl(&strList,
 				algorithmIndex,
@@ -501,11 +504,14 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   }
   board->setState(initialState);
 
+#ifdef USE_EACH_PLAYER_PROGRESS_PLAYER
   if (algorithm == EACH_PROGRESS_MTDF)
   {
     player.reset(new osl::game_playing::EachPlayerProgressMtdfPlayer());
   }
-  else if (algorithm == PROGRESS_MTDF)
+  else 
+#endif
+    if (algorithm == PROGRESS_MTDF)
   {
     player.reset(new osl::game_playing::ProgressMtdfPlayer());
   }
@@ -513,10 +519,12 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   {
     player.reset(new osl::game_playing::PlainMtdfPlayer());
   }
+#ifdef USE_EACH_PLAYER_PROGRESS_PLAYER
   else if (algorithm == EACH_PROGRESS_ALPHA_BETA)
   {
     player.reset(new osl::game_playing::EachPlayerProgressAlphaBetaPlayer());
   }
+#endif
   else if (algorithm == PROGRESS_ALPHA_BETA)
   {
     player.reset(new osl::game_playing::ProgressAlphaBetaPlayer());
