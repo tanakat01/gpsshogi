@@ -41,11 +41,6 @@
                 <widget class="QComboBox">
                     <item>
                         <property name="text">
-                            <string>Each Progress Eval</string>
-                        </property>
-                    </item>
-                    <item>
-                        <property name="text">
                             <string>Progress Eval</string>
                         </property>
                     </item>
