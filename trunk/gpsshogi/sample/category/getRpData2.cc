@@ -19,7 +19,8 @@
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-N #records] [-o output_prefix] "
+  cerr << "Usage: " << prog << " [-A] [-N #records] [-o output_prefix] "
+       << "-A consider all legal moves (default unique moves for each bucket of category) \n"
        << endl;
   exit(1);
 }
@@ -29,26 +30,30 @@ using namespace osl::category;
 
 template <class MoveGeneratorList>
 void analyze(const char *output_prefix, 
-	     size_t loopCount, const char *kisen_file_name);
+	     size_t loop_count, const char *kisen_file_name,
+	     bool consider_all);
 
 int main(int argc, char **argv)
 {
   const char *program_name = argv[0];
   bool error_flag = false;
-  size_t loopCount = 0;
+  size_t loop_count = 0;
   const char *output_prefix = "";
   int category_list = 0;
+  bool consider_all = false;
 
   extern char *optarg;
   extern int optind;
   char c;
-  while ((c = getopt(argc, argv, "C:N:o:vh")) != EOF)
+  while ((c = getopt(argc, argv, "AC:N:o:vh")) != EOF)
   {
     switch(c)
     {
+    case 'A':	consider_all = true;
+      break;
     case 'C':	category_list = atoi(optarg);
       break;
-    case 'N':   loopCount= atoi(optarg);
+    case 'N':   loop_count= atoi(optarg);
       break;
     case 'o':	output_prefix = optarg;
       break;
@@ -63,10 +68,12 @@ int main(int argc, char **argv)
   switch (category_list)
   {
   case 0:
-    analyze<StandardMoveGenerator>(output_prefix, loopCount,kisen_file_name);
+    analyze<StandardMoveGenerator>(output_prefix, loop_count,kisen_file_name,
+				   consider_all);
     break;
   case 1:
-    analyze<FWMoveGen>(output_prefix, loopCount, kisen_file_name);
+    analyze<FWMoveGen>(output_prefix, loop_count, kisen_file_name,
+		       consider_all);
     break;
   default:
     std::cerr << "unknown category list number " << category_list << "\n";
@@ -97,7 +104,8 @@ struct CategoryTable
 {
   typedef std::map<std::string,CategoryHistogram*> map_t;
   map_t table;
-  CategoryTable();
+  bool consider_all;
+  CategoryTable(bool consider_all);
   template <class Head,class Tail>
   void initCategoryList(CategoryList<Head,Tail>)
   {
@@ -110,38 +118,98 @@ struct CategoryTable
     initCategoryList(SubCategories());
   }
   template <class Category>
+  void initCategoryDispatch(Category, Int2Type<true>)
+  {
+    table[Category::getName()]
+      = new CategoryHistogram(Category::probTable.indexMax());
+  }
+  template <class Category>
+  void initCategoryDispatch(Category, Int2Type<false>) {}
+  template <class Category>
   void initCategory(Category)
   {
-    table[Category::getName()] = new CategoryHistogram(Category::probTable.indexMax());
+    initCategoryDispatch(Category(), Int2Type<Category::probType != category::SPECIAL>());
   }
   void initCategoryList(NullCategory) {}
 
-  template <class Head, class Tail>
-  void analyzeSubCategoryList(CategoryList<Head,Tail>, const CategoryEnv& env, 
-			      Move cur, Move recorded, int pieceValue, int alreadyMatch)
+  void adjust(CategoryHistogram& histogram, vector<int>& indices, 
+	      int index_of_recorded_move)
   {
-    if ((! Head::firstMatchOnly)
-	|| (alreadyMatch == 0))
+    if (indices.empty())
+      return;
+    vector<int>::iterator last = indices.end();
+    if (! consider_all)
     {
+      std::sort(indices.begin(), indices.end());
+      last = std::unique(indices.begin(), indices.end());
+    }
+    bool found = false;
+    for (vector<int>::iterator p=indices.begin(); p!=last; ++p)
+    {
+      stat::Probability& target = histogram.data[*p];
+      target.denominator++;
+      if ((! found) && (*p == index_of_recorded_move))
+      {
+	target.numerator++;
+	found = true;
+      }
+    }
+  }
+  template <class Category>
+  void analyzeSubCategoryDispatch(Category, Int2Type<true>,
+				  const CategoryEnv& env, 
+				  MoveVector& moves, Move recorded, 
+				  const vector<int>& piece_values, 
+				  int& already_match)
+  {
+    if (Category::firstMatchOnly && already_match)
+      return;
+    
+    int index_of_recorded_move = -1; // not found
+    vector<int> indices;
+    indices.reserve(moves.size());
+    for (size_t i=0; i<moves.size(); ++i)
+    {
+      const Move cur = moves[i];
+      const int piece_value = piece_values[i];
       const std::pair<bool,size_t> r 
-	= CategoryUtil<Head>::getIndexIf(env, cur, pieceValue);
+	= CategoryUtil<Category>::getIndexIf(env, cur, piece_value);
       if (r.first)
       {
-	stat::Probability& target = 
-	  table[Head::getName()]->data[r.second];
-	target.denominator++;
+	const size_t index = r.second;
+	indices.push_back(index);
 	if (cur == recorded)
 	{
-	  target.numerator++;
-	  ++alreadyMatch;
-	  // return;
+	  index_of_recorded_move = index;
+	  ++already_match;
 	}
       }
     }
-    analyzeSubCategoryList(Tail(), env, cur, recorded, pieceValue, alreadyMatch);
+    adjust(*table[Category::getName()], indices, index_of_recorded_move);
+  }
+  template <class Category>
+  void analyzeSubCategoryDispatch(Category, Int2Type<false>,
+				  const CategoryEnv&, MoveVector&, Move, 
+				  const vector<int>&, int&)
+  {
+  }
+
+  template <class Head, class Tail>
+  void analyzeSubCategoryList(CategoryList<Head,Tail>, const CategoryEnv& env, 
+			      MoveVector& moves, Move recorded, 
+			      const vector<int>& piece_values, 
+			      int already_match)
+  {
+    analyzeSubCategoryDispatch(Head(), 
+			       Int2Type<Head::probType != category::SPECIAL>(),
+			       env, moves, recorded, piece_values, 
+			       already_match);
+    analyzeSubCategoryList(Tail(), env, moves, recorded, piece_values, 
+			   already_match);
   }
   void analyzeSubCategoryList(NullCategory, const CategoryEnv& env, 
-			      Move cur, Move recorded, int pieceValue, int)
+			      const MoveVector&, Move recorded, 
+			      const vector<int>&, int)
   {
   }
   template <class SubCategories>
@@ -153,34 +221,47 @@ struct CategoryTable
     move_action::Store store(moves);
     move_generator::AllMoves<NumEffectState,move_action::Store>::
       generateMoves(env.state->getTurn(), *env.state, store);
+    vector<int> diffs(moves.size(), 0);
     for (size_t i=0; i<moves.size(); ++i)
     {
       const int diff = PieceEval::
 	computeDiffAfterMoveForRP(*env.state, moves[i]);
-      analyzeSubCategoryList(SubCategories(), env, moves[i], recorded, diff, 0);
+      diffs.at(i) = diff;
     }
+    analyzeSubCategoryList(SubCategories(), env, moves, recorded, diffs, 0);
+  }
+  template <class Category>
+  bool analyzeCategoryListDispatch(Category, Int2Type<true>,
+				   const CategoryEnv& env, Move recorded)
+  {
+    MoveLogProbVector moves;	
+    vector<int> indices(Move::MaxUniqMoves);
+    CategoryUtil<Category>::generateWithIndex(env, moves, 
+					      &*indices.begin());
+    indices.resize(moves.size());
+    int index_of_recorded_move = -1; // not found
+    for (size_t i=0; i<moves.size(); ++i)
+    {
+      const Move cur = moves[i].getMove();
+      if (cur == recorded)
+	index_of_recorded_move = indices[i];
+    }
+    adjust(*table[Category::getName()], indices, index_of_recorded_move);
+    return index_of_recorded_move >= 0;
+  }
+  template <class Category>
+  bool analyzeCategoryListDispatch(Category, Int2Type<false>,
+				   const CategoryEnv& env, Move recorded)
+  {
+    return false;
   }
   template <class Head, class Tail>
   void analyzeCategoryList(CategoryList<Head,Tail>, const CategoryEnv& env, 
 			   Move recorded)
   {
-    MoveLogProbVector moves;	
-    vector<int> indices(Move::MaxUniqMoves);
-    CategoryUtil<Head>::generateWithIndex(env, moves, &*indices.begin());
-    bool found = false;
-    for (size_t i=0; i<moves.size(); ++i)
-    {
-      const Move cur = moves[i].getMove();
-      stat::Probability& target = 
-	table[Head::getName()]->data[indices[i]];
-      target.denominator++;
-      if (cur == recorded)
-      {
-	target.numerator++;
-	found = true;
-      }
-    }
-    if (found)
+			       
+    if (analyzeCategoryListDispatch(Head(), Int2Type<Head::probType != category::SPECIAL>(),
+				    env, recorded))
       return;
     if (Head::isKingEscape)
     {
@@ -200,8 +281,10 @@ struct CategoryTable
 };
 
 template <class MoveGeneratorList>
-CategoryTable<MoveGeneratorList>::CategoryTable()
+CategoryTable<MoveGeneratorList>::CategoryTable(bool c)
+  : consider_all(c)
 {
+  std::cerr << "unique mode: " << std::boolalpha << !c << "\n";
   initCategoryList(MoveGeneratorList());
 }
 
@@ -235,34 +318,28 @@ void CategoryTable<MoveGeneratorList>::show(const std::string& output) const
 
 template <class MoveGeneratorList>
 void analyze(const char *output_prefix, 
-	     size_t loopCount, const char *kisen_file_name)
+	     size_t loop_count, const char *kisen_file_name, 
+	     bool consider_all)
 {
-  CategoryTable<MoveGeneratorList> table;
-  KisenFile kisenFile(kisen_file_name);
-  if (loopCount==0)
-    loopCount=kisenFile.size();
-  for (size_t i=0;i<loopCount;i++)
+  CategoryTable<MoveGeneratorList> table(consider_all);
+  KisenFile kisen_file(kisen_file_name);
+  if (loop_count==0)
+    loop_count=kisen_file.size();
+  for (size_t i=0;i<loop_count;i++)
   {
-#if 0
-    if (i < 14616)
-      continue;			// 256手まで到達?
-    // bug
-    if (i==172518) 
-      continue;
-#endif
     if (i % 10000 == 0)
       std::cerr << "\nprocessing " << i << "-" << i+10000 << " th record\n";
 
-    NumEffectState state(kisenFile.getInitialState());
-    const vector<Move> moves=kisenFile.getMoves(i);
+    NumEffectState state(kisen_file.getInitialState());
+    const vector<Move> moves=kisen_file.getMoves(i);
     MoveStack history;
     for (size_t j=0;j<moves.size();j++)
     {
-      const Position opKingPosition 
+      const Position opponent_king 
 	= state.getKingPosition(alt(state.getTurn()));
 
       // 自分の手番で相手の王が利きがある => 直前の手が非合法手
-      if (state.hasEffectBy(state.getTurn(),opKingPosition))
+      if (state.hasEffectBy(state.getTurn(),opponent_king))
       {
 	std::cerr << "e"; // state;
 	break;
