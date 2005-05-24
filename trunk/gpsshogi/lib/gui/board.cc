@@ -128,7 +128,7 @@ Board::paintEvent(QPaintEvent *)
   for (int i = 0; i < 40; i++)
   {
     osl::Piece p = state.getPieceOf(i);
-    if (p.isOnBoard())
+    if (p.isOnBoard() && p != selectedPiece)
     {
       osl::Position pos = p.position();
       if (!senteView)
@@ -148,7 +148,10 @@ Board::paintEvent(QPaintEvent *)
     osl::Ptype pt = osl::PieceStand::order[i];
     osl::Player player = senteView ? osl::BLACK : osl::WHITE;
     int count = state.countPiecesOnStand(player, pt);
-    if (count != 0)
+    if (! selectedPiece.isEmpty() && selectedPiece.owner() == player
+	&& !selectedPiece.isOnBoard() && selectedPiece.ptype() == pt)
+      count--;
+    if (count > 0)
     {
       osl::Piece p(player, pt, 0, osl::Position::STAND());
       painter.drawPixmap(BLACK_STAND_X + 10, y + 10, pieceToImage(p));
@@ -164,7 +167,10 @@ Board::paintEvent(QPaintEvent *)
     osl::Ptype pt = osl::PieceStand::order[i];
     osl::Player player = senteView ? osl::WHITE : osl::BLACK;
     int count = state.countPiecesOnStand(player, pt);
-    if (count != 0)
+    if (! selectedPiece.isEmpty() && selectedPiece.owner() == player
+	&& !selectedPiece.isOnBoard() && selectedPiece.ptype() == pt)
+      count--;
+    if (count > 0)
     {
       osl::Piece p(player, pt, 0, osl::Position::STAND());
       painter.drawPixmap(x + 10, y + 10, pieceToImage(p));
@@ -249,6 +255,7 @@ Board::mousePressEvent(QMouseEvent *e)
   {
     QCursor cursor(pieceToImage(selectedPiece));
     setCursor(cursor);
+    update();
   }
 }
 
@@ -304,6 +311,7 @@ Board::mouseReleaseEvent(QMouseEvent *e)
     selectedPiece = osl::Piece::EMPTY();
   }
   setCursor(QCursor());
+  update();
 }
 
 
@@ -331,12 +339,12 @@ void gpsshogi::gui::
 Board::setView(bool sente)
 {
   senteView = sente;
-  repaint();
+  update();
 }
 
 void gpsshogi::gui::
 Board::toggleOrientation()
 {
   senteView = !senteView;
-  repaint();
+  update();
 }
