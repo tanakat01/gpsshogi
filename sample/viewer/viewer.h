@@ -37,6 +37,7 @@ public:
 signals:
   void statusChanged();
   void orientationChanged(bool sente);
+  void effectChanged(bool on);
 public slots:
   void open();
   void nextFile();
@@ -64,9 +65,11 @@ public slots:
   void exportCurrent();
   void copy();
   void setOrientation(bool gote);
+  void enableEffect(bool on);
 private slots:
   void closeTab();
-  void notifyOrientation();
+  void notifyOrientation(QWidget *widget);
+  void notifyEffect(QWidget *widget);
 private:
   void analyze(bool newTab);
   QString getFilenameToSave();

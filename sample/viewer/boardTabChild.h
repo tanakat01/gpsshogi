@@ -22,6 +22,8 @@ public:
   void setOrientation(bool sente);
   bool isSenteView() const;
   void copy();
+  void enableEffect(bool on);
+  bool effectEnabled();
 signals:
   void statusChanged();
 protected:

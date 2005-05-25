@@ -59,3 +59,13 @@ void BoardTabChild::copy()
   }
 }
 
+void BoardTabChild::enableEffect(bool on)
+{
+  board->setEffectType(on ? gpsshogi::gui::Board::BOTH :
+		       gpsshogi::gui::Board::NONE);
+}
+
+bool BoardTabChild::effectEnabled()
+{
+  return board->getEffectType() == gpsshogi::gui::Board::BOTH;
+}
