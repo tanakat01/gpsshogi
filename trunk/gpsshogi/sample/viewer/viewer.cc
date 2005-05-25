@@ -69,7 +69,9 @@ Viewer::Viewer(QWidget *parent, const char *name)
   connect(closeButton, SIGNAL(clicked()),
 	  this, SLOT(closeTab()));
   connect(this, SIGNAL(currentChanged(QWidget *)),
-	  this, SLOT(notifyOrientation()));
+	  this, SLOT(notifyOrientation(QWidget *)));
+  connect(this, SIGNAL(currentChanged(QWidget *)),
+	  this, SLOT(notifyEffect(QWidget *)));
 }
 
 int Viewer::evalState()
@@ -621,13 +623,24 @@ void Viewer::setOrientation(bool gote)
   }
 }
 
-void Viewer::notifyOrientation()
+void Viewer::notifyOrientation(QWidget *widget)
 {
   bool sente;
-  if (currentPage()->inherits("BoardTabChild"))
-    sente = ((BoardTabChild *)currentPage())->isSenteView();
+  if (widget->inherits("BoardTabChild"))
+    sente = ((BoardTabChild *)widget)->isSenteView();
   else
     sente = true;
 
   emit orientationChanged(sente);
+}
+
+void Viewer::enableEffect(bool on)
+{
+  ((TabChild *)currentPage())->enableEffect(on);
+}
+
+void Viewer::notifyEffect(QWidget *widget)
+{
+  if (widget->inherits("BoardTabChild"))
+    emit effectChanged(((BoardTabChild *)widget)->effectEnabled());
 }

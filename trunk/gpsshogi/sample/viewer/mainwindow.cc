@@ -169,6 +169,11 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 	  SLOT(setOrientation(bool)));
   flipAction->setToggleAction(true);
   flipAction->addTo(viewMenu);
+  effectAction = new QAction("Show &Effect", 0, this);
+  connect(effectAction, SIGNAL(toggled(bool)), viewer,
+	  SLOT(enableEffect(bool)));
+  effectAction->setToggleAction(true);
+  effectAction->addTo(viewMenu);
 
   menuBar()->insertItem("&File", fileMenu);
   menuBar()->insertItem("&Edit", editMenu);
@@ -214,6 +219,8 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 	  this, SLOT(updateStatusBar()));
   connect(viewer, SIGNAL(orientationChanged(bool)),
 	  this, SLOT(updateFlipButton(bool)));
+  connect(viewer, SIGNAL(effectChanged(bool)),
+	  this, SLOT(updateEffectButton(bool)));
   updateStatusBar();
 }
 
@@ -235,4 +242,9 @@ void MainWindow::updateStatusBar()
 void MainWindow::updateFlipButton(bool sente)
 {
   flipAction->setOn(!sente);
+}
+
+void MainWindow::updateEffectButton(bool on)
+{
+  effectAction->setOn(on);
 }

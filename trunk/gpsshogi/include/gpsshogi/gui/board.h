@@ -25,6 +25,14 @@ namespace gpsshogi
       bool isSenteView() const {
 	return senteView;
       }
+      enum EffectType { NONE, BLACK, WHITE, BOTH };
+      void setEffectType(EffectType type) {
+	effect = type;
+	update();
+      }
+      EffectType getEffectType() const {
+	return effect;
+      }
     protected:
       void paintEvent(QPaintEvent *);
       void mousePressEvent(QMouseEvent *);
@@ -45,10 +53,12 @@ namespace gpsshogi
       static const int BOX_SIZE = 40;
       static const int BLACK_STAND_X = STAND_SIZE + BOX_SIZE * 9 + 20;
       bool allowManualMovement;
+      EffectType effect;
 
       bool isOnBoard(int x, int f) const;
       osl::Position getPosition(int x, int y);
       const QPixmap pieceToImage(osl::Piece) const;
+      QPoint positionToPoint(const osl::Position position);
     };
   }
 }

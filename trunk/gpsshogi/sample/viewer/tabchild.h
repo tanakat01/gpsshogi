@@ -25,6 +25,11 @@ public:
   }
   virtual void copy() {
   }
+  virtual void enableEffect(bool) {
+  }
+  virtual bool effectEnabled() {
+    return false;
+  }
 };
 
 #endif // _TABCHILD_H

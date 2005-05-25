@@ -7,12 +7,14 @@
 #include "osl/position.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/pieceStand.h"
+#include "osl/state/numEffectState.h"
 
 gpsshogi::gui::Board::Board(osl::state::SimpleState state,
 			    QWidget *parent, const char *name)
   : QWidget(parent, name, WNoAutoErase),
     selectedPiece(osl::Piece::EMPTY()),
-    senteView(true), state(state), allowManualMovement(true)
+    senteView(true), state(state), allowManualMovement(true),
+    effect(NONE)
 {
   setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 }
@@ -114,9 +116,39 @@ Board::paintEvent(QPaintEvent *)
   QPixmap pixmap(width(), height());
 
   QPainter painter(&pixmap);
-  QBrush brush(backgroundColor());
+  QBrush brush(effect == NONE ? backgroundColor() : QColor("white"));
   painter.fillRect(0, 0, width(), height(), brush);
   
+  if (effect != NONE)
+  {
+    osl::state::NumEffectState nState(state);
+    for (int x = 1; x <= 9; x++)
+    {
+      for (int y = 1; y <= 9; y++)
+      {
+	int r = 255;
+	int g = 255;
+	int b = 255;
+	const osl::Position pos(x, y);
+	int black_count = nState.countEffect(osl::BLACK, pos);
+	int white_count = nState.countEffect(osl::WHITE, pos);
+
+	if (effect != WHITE)
+	  r = std::max(255 - black_count * 16, 0);
+	if (effect != BLACK)
+	  b = std::max(255 - white_count * 16, 0);
+	g = std::max(255 - (black_count + white_count) * 16, 0);
+	
+	{
+	  QColor color(r, g, b);
+	  QPoint point = positionToPoint(pos);
+	  QBrush brush(color);
+	  painter.fillRect(point.x(), point.y(), BOX_SIZE, BOX_SIZE, brush);
+	}
+      }
+    }
+  }
+
   for (int i = 0; i < 10; i++)
   {
     painter.drawLine(STAND_SIZE, i * BOX_SIZE,
@@ -130,13 +162,9 @@ Board::paintEvent(QPaintEvent *)
     osl::Piece p = state.getPieceOf(i);
     if (p.isOnBoard() && p != selectedPiece)
     {
-      osl::Position pos = p.position();
-      if (!senteView)
-      {
-	pos = osl::Position(10 - pos.x(), 10 - pos.y());
-      }
-      int x = STAND_SIZE + BOX_SIZE * (9 - pos.x()) + 10; // magic number to center pieces
-      int y = BOX_SIZE * (pos.y() - 1) + 10;
+      QPoint point = positionToPoint(p.position());
+      int x = point.x() + 10; // magic number to center pieces
+      int y = point.y() + 10;
 
       paintPiece(&painter, x, y, p);
     }
@@ -347,4 +375,20 @@ Board::toggleOrientation()
 {
   senteView = !senteView;
   update();
+}
+
+QPoint gpsshogi::gui::
+Board::positionToPoint(osl::Position position)
+{
+  int x = position.x();
+  int y = position.y();
+  assert (1 <= x &&  x <= 9);
+  assert (1 <= y &&  y <= 9);
+  if (!senteView)
+  {
+    x = 10 - x;
+    y = 10 - y;
+  }
+  return QPoint(STAND_SIZE + BOX_SIZE * (9 - x),
+		BOX_SIZE * (y - 1));
 }

@@ -15,6 +15,7 @@ public:
 private slots:
   void updateStatusBar();
   void updateFlipButton(bool sente);
+  void updateEffectButton(bool on);
 private:
   Viewer *viewer;
   QLabel *moveLabel;
@@ -22,6 +23,7 @@ private:
   QLabel *evalLabel;
   QLabel *progressLabel;
   QAction *flipAction;
+  QAction *effectAction;
   CopyLabel *filenameLabel;
 };
 
