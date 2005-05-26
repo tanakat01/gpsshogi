@@ -45,7 +45,7 @@ public:
     return record;
   }
 public slots:
-  void moveGenerateDialog();
+  QWidget *moveGenerateDialog();
 private slots:
   void openMoves(QListViewItem *item);
 private:

@@ -5,6 +5,7 @@
 #endif
 
 #include "gpsshogi/gui/board.h"
+#include "moveGeneratorDialog.h"
 
 #include "osl/record/csaRecord.h"
 #include "osl/record/csaString.h"
@@ -122,6 +123,10 @@ void KifuViewer::updateStateToIndex(int n)
     list->setSelected(index, true);
     list->ensureCurrentVisible();
   }
+  osl::state::SimpleState s;
+  osl::stl::vector<osl::Move> m;
+  s = getStateAndMovesToCurrent(m);
+  emit statusChanged(s, m, 1000);
 }
 
 void KifuViewer::updateState()
@@ -143,6 +148,11 @@ void KifuViewer::updateState()
   }
   list->setSelected(index, true);
   list->ensureCurrentVisible();
+
+  osl::state::SimpleState s;
+  osl::stl::vector<osl::Move> m;
+  s = getStateAndMovesToCurrent(m);
+  emit statusChanged(s, m, 1000);
 }
 
 void KifuViewer::boardMoved(osl::Move move)
@@ -156,6 +166,10 @@ void KifuViewer::boardMoved(osl::Move move)
     manualMoves.push_back(move);
     manualIndex = manualMoves.size() - 1;
   }
+  osl::state::SimpleState s;
+  osl::stl::vector<osl::Move> m;
+  s = getStateAndMovesToCurrent(m);
+  emit statusChanged(s, m, 1000);
 }
 
 void KifuViewer::updateTime()
@@ -380,4 +394,17 @@ void KifuViewer::updateIndex(int i)
   manualIndex = -1;
   index = i;
   updateStateToIndex(i);
+}
+
+QWidget *KifuViewer::moveGenerateDialog()
+{
+  MoveGeneratorDialog *dialog
+    = (MoveGeneratorDialog *)BoardTabChild::moveGenerateDialog();
+  connect(this, SIGNAL(statusChanged(const osl::state::SimpleState &,
+				     const osl::stl::vector<osl::Move> &,
+				     int)),
+	  dialog, SLOT(setStatus(const osl::state::SimpleState &,
+				 const osl::stl::vector<osl::Move> &,
+				 int)));
+  return dialog;
 }

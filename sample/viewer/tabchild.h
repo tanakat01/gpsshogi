@@ -30,6 +30,7 @@ public:
   virtual bool effectEnabled() {
     return false;
   }
+  virtual QWidget *moveGenerateDialog() = 0;
 };
 
 #endif // _TABCHILD_H

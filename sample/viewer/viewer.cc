@@ -477,22 +477,8 @@ void Viewer::moveGenerateDialog()
     return;
   }
 
-  bool ok;
-  int defaultValue = 1000;
-
-  int value = QInputDialog::getInteger("View Generated Moves",
-				       "Generator Limit",
-				       defaultValue, 0, 2147483647, 1, &ok, this);
-  if (ok)
-  {
-    TabChild *child = (TabChild *)currentPage();
-    osl::stl::vector<osl::Move> moves;
-    osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
-    MoveGeneratorDialog *dialog = new MoveGeneratorDialog(state, moves,
-							  value, this);
-    dialog->show();
-    dialog->raise();
-  }
+  TabChild *child = (TabChild *)currentPage();
+  child->moveGenerateDialog();
 }
 
 void Viewer::toggleOrientation()

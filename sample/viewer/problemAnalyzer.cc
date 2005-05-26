@@ -802,3 +802,8 @@ void ProblemAnalyzer::analyzeAll()
     index++;
   }
 }
+
+QWidget *ProblemAnalyzer::moveGenerateDialog()
+{
+  return analysisViewer->moveGenerateDialog();
+}

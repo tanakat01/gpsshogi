@@ -697,7 +697,7 @@ void AnalysisViewer::openMoves(QListViewItem *i)
   }
 }
 
-void AnalysisViewer::moveGenerateDialog()
+QWidget *AnalysisViewer::moveGenerateDialog()
 {
   const osl::search::SimpleHashRecord *record = selectedRecord();
   if (record)
@@ -708,7 +708,7 @@ void AnalysisViewer::moveGenerateDialog()
   else
     moveGenerateLimit = 1000;
 
-  BoardAndListTabChild::moveGenerateDialog();
+  return BoardAndListTabChild::moveGenerateDialog();
 }
 
 // ;;; Local Variables:
