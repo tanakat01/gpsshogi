@@ -400,11 +400,12 @@ QWidget *KifuViewer::moveGenerateDialog()
 {
   MoveGeneratorDialog *dialog
     = (MoveGeneratorDialog *)BoardTabChild::moveGenerateDialog();
-  connect(this, SIGNAL(statusChanged(const osl::state::SimpleState &,
-				     const osl::stl::vector<osl::Move> &,
-				     int)),
-	  dialog, SLOT(setStatus(const osl::state::SimpleState &,
-				 const osl::stl::vector<osl::Move> &,
-				 int)));
+  if (dialog)
+    connect(this, SIGNAL(statusChanged(const osl::state::SimpleState &,
+				       const osl::stl::vector<osl::Move> &,
+				       int)),
+	    dialog, SLOT(setStatus(const osl::state::SimpleState &,
+				   const osl::stl::vector<osl::Move> &,
+				   int)));
   return dialog;
 }
