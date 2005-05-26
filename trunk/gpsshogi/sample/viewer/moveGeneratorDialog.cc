@@ -122,3 +122,13 @@ void MoveGeneratorDialog::setLimit(int new_limit)
   limit = new_limit;
   updateMoves();
 }
+
+void MoveGeneratorDialog::setStatus(const osl::state::SimpleState &s,
+				    const osl::stl::vector<osl::Move> &m,
+				    int l)
+{
+  state = s;
+  moves = m;
+  limit = l;
+  updateMoves();
+}

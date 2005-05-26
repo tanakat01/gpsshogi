@@ -1,9 +1,11 @@
 #include "boardTabChild.h"
 
 #include "gpsshogi/gui/board.h"
+#include "moveGeneratorDialog.h"
 
 #include <qclipboard.h>
 #include <qapplication.h>
+#include <qinputdialog.h>
 #include <sstream>
 
 BoardTabChild::BoardTabChild(QWidget *parent, const char *name)
@@ -68,4 +70,25 @@ void BoardTabChild::enableEffect(bool on)
 bool BoardTabChild::effectEnabled()
 {
   return board->getEffectType() == gpsshogi::gui::Board::BOTH;
+}
+
+QWidget *BoardTabChild::moveGenerateDialog()
+{
+  bool ok;
+  int defaultValue = 1000;
+
+  int value = QInputDialog::getInteger("View Generated Moves",
+				       "Generator Limit",
+				       defaultValue, 0, 2147483647, 1, &ok, this);
+  if (ok)
+  {
+    osl::stl::vector<osl::Move> moves;
+    osl::state::SimpleState state = getStateAndMovesToCurrent(moves);
+    MoveGeneratorDialog *dialog = new MoveGeneratorDialog(state, moves,
+							  value, this);
+    dialog->show();
+    dialog->raise();
+    return dialog;
+  }
+  return 0;
 }

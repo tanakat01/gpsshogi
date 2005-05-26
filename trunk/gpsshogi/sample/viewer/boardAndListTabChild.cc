@@ -120,7 +120,7 @@ void BoardAndListTabChild::toLastState()
     ;
 }
 
-void BoardAndListTabChild::moveGenerateDialog()
+QWidget *BoardAndListTabChild::moveGenerateDialog()
 {
   bool ok;
 
@@ -136,6 +136,8 @@ void BoardAndListTabChild::moveGenerateDialog()
 							  value, this);
     dialog->show();
     dialog->raise();
+    return dialog;
   }
 
+  return 0;
 }

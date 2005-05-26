@@ -28,6 +28,7 @@ public:
   void contextMenuEvent(QContextMenuEvent *);
   bool analyze();
   QString getFilename();
+  QWidget *moveGenerateDialog();
 signals:
   void statusChanged();
 private slots:

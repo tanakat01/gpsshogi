@@ -13,6 +13,10 @@ public:
 		      const osl::stl::vector<osl::Move> &moves,
 		      int limit,
 		      QWidget *parent = 0, const char *name = 0);
+public slots:
+  void setStatus(const osl::state::SimpleState &state,
+		 const osl::stl::vector<osl::Move> &moves,
+		 int limit);
 private slots:
   void setLimit(int limit);
 private:

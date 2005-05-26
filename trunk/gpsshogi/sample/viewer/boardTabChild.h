@@ -24,6 +24,7 @@ public:
   void copy();
   void enableEffect(bool on);
   bool effectEnabled();
+  QWidget *moveGenerateDialog();
 signals:
   void statusChanged();
 protected:
