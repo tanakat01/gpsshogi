@@ -7,11 +7,14 @@
 class QListView;
 class MoveGeneratorDialog : public QDialog
 {
+Q_OBJECT
 public:
   MoveGeneratorDialog(const osl::state::SimpleState &state,
 		      const osl::stl::vector<osl::Move> &moves,
 		      int limit,
 		      QWidget *parent = 0, const char *name = 0);
+private slots:
+  void setLimit(int limit);
 private:
   void updateMoves();
   QListView *list;
