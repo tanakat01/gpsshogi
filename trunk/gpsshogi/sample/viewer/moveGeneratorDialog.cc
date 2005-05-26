@@ -57,9 +57,9 @@ MoveGeneratorDialog::MoveGeneratorDialog(const osl::state::SimpleState &state,
 					 const osl::stl::vector<osl::Move> &moves,
 					 int limit,
 					 QWidget *parent, const char *name)
-  : QDialog(parent, name)
+  : QDialog(parent, name), limit(limit), state(state), moves(moves)
 {
-  QListView *list = new QListView(this);
+  list = new QListView(this);
   list->addColumn("");
   list->addColumn("Category");
   list->addColumn("Move");
@@ -67,6 +67,20 @@ MoveGeneratorDialog::MoveGeneratorDialog(const osl::state::SimpleState &state,
   list->setColumnAlignment(0, Qt::AlignRight);
   list->setColumnAlignment(3, Qt::AlignRight);
 
+  QVBoxLayout *layout = new QVBoxLayout(this);
+  layout->addWidget(list);
+  QPushButton *button = new QPushButton(this);
+  button->setText("&OK");
+  layout->addWidget(button);
+  connect(button, SIGNAL(clicked()), this, SLOT(accept()));
+
+  updateMoves();
+
+  resize(layout->sizeHint());
+}
+
+void MoveGeneratorDialog::updateMoves()
+{
   osl::container::MoveStack history;
   osl::state::NumEffectState newState(state);
   osl::category::CategoryEnv env(&newState, limit, &history);
@@ -81,23 +95,16 @@ MoveGeneratorDialog::MoveGeneratorDialog(const osl::state::SimpleState &state,
   int count = 0;
   for (osl::category::analyzer::CategoryMoveVector::const_iterator p = categoryMoves.begin();
        p != categoryMoves.end(); p++)
+  {
+    for (osl::container::MoveLogProbVector::const_iterator q = p->moves.begin();
+	 q != p->moves.end(); q++)
     {
-      for (osl::container::MoveLogProbVector::const_iterator q = p->moves.begin();
-	   q != p->moves.end(); q++)
-	{
-	  new MoveItem(list, q->getMove(),
-		       QString("%1").arg(count), p->category.c_str(),
-		       gpsshogi::gui::Util::moveToString(q->getMove()),
-		       QString("%1").arg(q->getLogProb()));
-	}
-      count++;
+      new MoveItem(list, q->getMove(),
+		   QString("%1").arg(count), p->category.c_str(),
+		   gpsshogi::gui::Util::moveToString(q->getMove()),
+		   QString("%1").arg(q->getLogProb()));
     }
+    count++;
+  }
 
-  QVBoxLayout *layout = new QVBoxLayout(this);
-  layout->addWidget(list);
-  QPushButton *button = new QPushButton(this);
-  button->setText("&OK");
-  layout->addWidget(button);
-  connect(button, SIGNAL(clicked()), this, SLOT(accept()));
-  resize(layout->sizeHint());
 }

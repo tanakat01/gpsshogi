@@ -4,6 +4,7 @@
 #include "osl/state/simpleState.h"
 #include "osl/stl/vector.h"
 
+class QListView;
 class MoveGeneratorDialog : public QDialog
 {
 public:
@@ -11,6 +12,12 @@ public:
 		      const osl::stl::vector<osl::Move> &moves,
 		      int limit,
 		      QWidget *parent = 0, const char *name = 0);
+private:
+  void updateMoves();
+  QListView *list;
+  int limit;
+  osl::state::SimpleState state;
+  osl::stl::vector<osl::Move> moves;
 };
 
 #endif // _MOVE_GENERATOR_DIALOG_H
