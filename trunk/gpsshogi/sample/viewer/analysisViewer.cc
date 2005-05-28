@@ -2,6 +2,7 @@
 #include "moveTree.h"
 #include "searchdialogimpl.h"
 #include "quiescenceTree.h"
+#include "moveGeneratorDialog.h"
 
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
@@ -445,6 +446,8 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
 
   connect(moveList, SIGNAL(doubleClicked(QListViewItem *, const QPoint&, int)),
 	  this, SLOT(openMoves(QListViewItem *)));
+  connect(board, SIGNAL(statusChanged()),
+	  this, SLOT(notifyState()));
 
   init();
 }
@@ -699,16 +702,30 @@ void AnalysisViewer::openMoves(QListViewItem *i)
 
 QWidget *AnalysisViewer::moveGenerateDialog()
 {
+  moveGenerateLimit = getLimit();
+  MoveGeneratorDialog *dialog
+    = (MoveGeneratorDialog *)BoardAndListTabChild::moveGenerateDialog();
+
+  if (dialog)
+    connect(this, SIGNAL(statusChanged(const osl::state::SimpleState &,
+				       const osl::stl::vector<osl::Move> &,
+				       int)),
+	    dialog, SLOT(setStatus(const osl::state::SimpleState &,
+				   const osl::stl::vector<osl::Move> &,
+				   int)));
+  return dialog;
+}
+
+int AnalysisViewer::getLimit()
+{
   const osl::search::SimpleHashRecord *record = selectedRecord();
   if (record)
   {
-    moveGenerateLimit = ((record->lowerLimit() > record->upperLimit()) 
-		    ? record->lowerLimit() : record->upperLimit());
+    return ((record->lowerLimit() > record->upperLimit()) 
+	    ? record->lowerLimit() : record->upperLimit());
   }
   else
-    moveGenerateLimit = 1000;
-
-  return BoardAndListTabChild::moveGenerateDialog();
+    return 1000;
 }
 
 // ;;; Local Variables:

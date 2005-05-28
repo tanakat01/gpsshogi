@@ -69,10 +69,9 @@ MoveGeneratorDialog::MoveGeneratorDialog(const osl::state::SimpleState &state,
   list->setColumnAlignment(3, Qt::AlignRight);
 
   QVBoxLayout *layout = new QVBoxLayout(this);
-  QSpinBox *spinBox = new QSpinBox(this);
+  spinBox = new QSpinBox(this);
   spinBox->setRange(0, 2000);
   spinBox->setSteps(100, 200);
-  spinBox->setValue(limit);
   layout->addWidget(spinBox);
   layout->addWidget(list);
   QPushButton *button = new QPushButton(this);
@@ -89,6 +88,7 @@ MoveGeneratorDialog::MoveGeneratorDialog(const osl::state::SimpleState &state,
 void MoveGeneratorDialog::updateMoves()
 {
   list->clear();
+  spinBox->setValue(limit);
   osl::container::MoveStack history;
   osl::state::NumEffectState newState(state);
   osl::category::CategoryEnv env(&newState, limit, &history);

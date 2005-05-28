@@ -99,5 +99,5 @@ void BoardTabChild::notifyState()
   osl::state::SimpleState s;
   osl::stl::vector<osl::Move> m;
   s = getStateAndMovesToCurrent(m);
-  emit statusChanged(s, m, 1000);
+  emit statusChanged(s, m, getLimit());
 }

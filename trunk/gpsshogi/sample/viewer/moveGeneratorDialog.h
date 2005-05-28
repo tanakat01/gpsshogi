@@ -5,6 +5,7 @@
 #include "osl/stl/vector.h"
 
 class QListView;
+class QSpinBox;
 class MoveGeneratorDialog : public QDialog
 {
 Q_OBJECT
@@ -22,6 +23,7 @@ private slots:
 private:
   void updateMoves();
   QListView *list;
+  QSpinBox *spinBox;
   int limit;
   osl::state::SimpleState state;
   osl::stl::vector<osl::Move> moves;
