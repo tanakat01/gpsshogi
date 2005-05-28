@@ -44,6 +44,7 @@ public:
   const osl::search::SimpleHashRecord *getRecord() {
     return record;
   }
+  int getLimit();
 public slots:
   QWidget *moveGenerateDialog();
 private slots:
