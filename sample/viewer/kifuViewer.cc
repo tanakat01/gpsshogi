@@ -402,11 +402,3 @@ QWidget *KifuViewer::moveGenerateDialog()
 				   int)));
   return dialog;
 }
-
-void KifuViewer::notifyState()
-{
-  osl::state::SimpleState s;
-  osl::stl::vector<osl::Move> m;
-  s = getStateAndMovesToCurrent(m);
-  emit statusChanged(s, m, 1000);
-}
