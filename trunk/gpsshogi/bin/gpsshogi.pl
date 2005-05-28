@@ -16,7 +16,7 @@ my $gpsshogi="./gpsshogi";
 my %opts=();
 getopts("g:l:n:st:T:o",\%opts);
 
-my $sente = defined $opts{s} ? '-s' : '';
+my $sente = defined $opts{'s'} ? '-s' : '';
 my $node_limit = $opts{n} || 1600000;
 my $table_limit = $opts{t} || 10000000;
 my $time_limit = $opts{T} || 1500;
@@ -26,12 +26,13 @@ my $game_name = $opts{g} || 'test';
 
 my ($s,$m,$h,$D,$M,$Y) = localtime;
 $Y +=1900;
+$M +=1;
 my $time_string =
     sprintf "%04d%02d%02d%02d%02d%02d",$Y,$M,$D,$h,$m,$s;
 
-mkdir "$game_name" || die 'cannot make directory';
-mkdir "$game_name/logs" || die 'cannot make directory';
-mkdir "$game_name/csa" || die 'cannot make directory';
+mkdir "$game_name" || die "mkdir $!";
+mkdir "$game_name/logs" || die "mkdir $!";
+mkdir "$game_name/csa" || die "mkdir $!";
 
 my $cmd = "$gpsshogi -v -c -P ";
 
@@ -45,14 +46,30 @@ $cmd .= " -e $eval_function ";
 $cmd .= " 2> $game_name/logs/$time_string.log";
 
 #-- open gpsshogi
-my $pid=open2(\*RDR,\*WTR,$cmd) || die "could note start $cmd";
-open(IN,"$line",);
-open(OUT,"> $line",);
-system("/bin/stty -brkint -icrnl ixoff -imaxbel -opost -onlcr -isig -icanon -iexten -echo -echoe -echok -echoctl -echoke $speed <$line");
+my $pid=open2(\*RDR,\*WTR,$cmd)
+    || die "could note start $cmd, $!";
+my $debug = 0;
+if (! $debug) {
+    open(IN,"$line",)
+	|| die "open $!";
+    open(OUT,"> $line",)
+	|| die "open $!";
+    system("/bin/stty -brkint -icrnl ixoff -imaxbel -opost -onlcr -isig -icanon -iexten -echo -echoe -echok -echoctl -echoke $speed <$line");
+}
+else {
+    # use stdin/stdout instead of serial line
+    open(IN, "-")
+	|| die "open $!";
+    open OUT, ">-"
+	|| die "open $!";
+}
 
 open(ERR,"> $game_name/logs/$time_string-c.csa");
 ERR->autoflush(1);
 &setup_header();
+
+$SIG{'INT'} = sub { print ERR "'sigint\n%CHUDAN\n"; print OUT "%CHUDAN\n"; exit 1; };
+$SIG{'PIPE'} = sub { print ERR "'pipe $!\n"; print ERR "%CHUDAN\n"; print OUT "%CHUDAN\n"; exit 1; };
 
 my $sente_lastmove = 0;
 my $sente_lastmove_micro = 0;
