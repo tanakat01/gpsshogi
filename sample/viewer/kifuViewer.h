@@ -41,6 +41,7 @@ private slots:
   void boardMoved(osl::Move move);
   void updateTime();
   void reloadFile();
+  void notifyState();
 signals:
   void statusChanged(const osl::state::SimpleState &state,
 		     const osl::stl::vector<osl::Move> &moves,
@@ -65,6 +66,7 @@ private:
   osl::stl::vector<osl::Move> manualMoves;
   int manualIndex;
   QString filename;
+  bool ignoreMoveSignal;
 };
 
 #endif // _KIFU_VIEWER_H

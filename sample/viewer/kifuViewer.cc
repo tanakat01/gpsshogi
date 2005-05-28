@@ -23,7 +23,7 @@
 
 KifuViewer::KifuViewer(QWidget *parent, const char *name)
   : BoardTabChild(parent, name), lastReadTime(0),
-    index(-1), manualIndex(-1)
+    index(-1), manualIndex(-1), ignoreMoveSignal(false)
 {
   list = new MoveList(this);
 #ifdef VIEW_BIGRAM_MOVES
@@ -58,6 +58,8 @@ KifuViewer::KifuViewer(QWidget *parent, const char *name)
 	  this, SLOT(boardMoved(osl::Move)));
   connect(board, SIGNAL(statusChanged()),
 	  this, SLOT(updateTime()));
+  connect(board, SIGNAL(statusChanged()),
+	  this, SLOT(notifyState()));
   connect(timer, SIGNAL(timeout()),
 	  this, SLOT(reloadFile()));
 }
@@ -72,16 +74,18 @@ void KifuViewer::forward()
     updateStateToIndex(index);
   }
 
+  manualMoves.clear();
+
   osl::Move move = list->getMove(++index);
 
   if (!move.isPass())
   {
     list->setSelected(index, true);
     list->ensureCurrentVisible();
+    ignoreMoveSignal = true;
     board->move(move);
+    ignoreMoveSignal = false;
   }
-  manualMoves.clear(); // beware of the order.  boardMoved is called from
-		 // above board->move.
   manualIndex = -1;
 }
 
@@ -123,10 +127,6 @@ void KifuViewer::updateStateToIndex(int n)
     list->setSelected(index, true);
     list->ensureCurrentVisible();
   }
-  osl::state::SimpleState s;
-  osl::stl::vector<osl::Move> m;
-  s = getStateAndMovesToCurrent(m);
-  emit statusChanged(s, m, 1000);
 }
 
 void KifuViewer::updateState()
@@ -148,15 +148,12 @@ void KifuViewer::updateState()
   }
   list->setSelected(index, true);
   list->ensureCurrentVisible();
-
-  osl::state::SimpleState s;
-  osl::stl::vector<osl::Move> m;
-  s = getStateAndMovesToCurrent(m);
-  emit statusChanged(s, m, 1000);
 }
 
 void KifuViewer::boardMoved(osl::Move move)
 {
+  if (ignoreMoveSignal)
+    return;
   if (move == list->getMove(index + 1) && manualMoves.size() == 0)
   {
     index++;
@@ -166,10 +163,6 @@ void KifuViewer::boardMoved(osl::Move move)
     manualMoves.push_back(move);
     manualIndex = manualMoves.size() - 1;
   }
-  osl::state::SimpleState s;
-  osl::stl::vector<osl::Move> m;
-  s = getStateAndMovesToCurrent(m);
-  emit statusChanged(s, m, 1000);
 }
 
 void KifuViewer::updateTime()
@@ -408,4 +401,12 @@ QWidget *KifuViewer::moveGenerateDialog()
 				   const osl::stl::vector<osl::Move> &,
 				   int)));
   return dialog;
+}
+
+void KifuViewer::notifyState()
+{
+  osl::state::SimpleState s;
+  osl::stl::vector<osl::Move> m;
+  s = getStateAndMovesToCurrent(m);
+  emit statusChanged(s, m, 1000);
 }
