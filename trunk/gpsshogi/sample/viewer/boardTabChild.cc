@@ -92,3 +92,12 @@ QWidget *BoardTabChild::moveGenerateDialog()
   }
   return 0;
 }
+
+
+void BoardTabChild::notifyState()
+{
+  osl::state::SimpleState s;
+  osl::stl::vector<osl::Move> m;
+  s = getStateAndMovesToCurrent(m);
+  emit statusChanged(s, m, 1000);
+}

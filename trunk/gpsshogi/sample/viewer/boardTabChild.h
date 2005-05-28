@@ -25,11 +25,17 @@ public:
   void enableEffect(bool on);
   bool effectEnabled();
   QWidget *moveGenerateDialog();
+  virtual osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves) = 0;
 signals:
   void statusChanged();
+  void statusChanged(const osl::state::SimpleState &state,
+		     const osl::stl::vector<osl::Move> &moves,
+		     int limit);
 protected:
   gpsshogi::gui::Board *board;
   osl::state::SimpleState initialState;
+protected slots:
+  void notifyState();
 };
 
 #endif // _BOARD_TABCHILD_H
