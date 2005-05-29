@@ -702,7 +702,6 @@ void AnalysisViewer::openMoves(QListViewItem *i)
 
 QWidget *AnalysisViewer::moveGenerateDialog()
 {
-  moveGenerateLimit = getLimit();
   MoveGeneratorDialog *dialog
     = (MoveGeneratorDialog *)BoardAndListTabChild::moveGenerateDialog();
 

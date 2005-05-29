@@ -9,7 +9,7 @@
 #include <qinputdialog.h>
 
 BoardAndListTabChild::BoardAndListTabChild(QWidget *parent, const char *name)
-  : BoardTabChild(parent, name), numMoves(0), moveGenerateLimit(1000)
+  : BoardTabChild(parent, name), numMoves(0)
 {
 }
 
@@ -126,7 +126,7 @@ QWidget *BoardAndListTabChild::moveGenerateDialog()
 
   int value = QInputDialog::getInteger("View Generated Moves",
 				       "Generator Limit",
-				       moveGenerateLimit,
+				       getLimit(),
 				       0, 2147483647, 1, &ok, this);
   if (ok)
   {
