@@ -28,7 +28,6 @@ protected:
 
   MoveTree *moveTree;
   int numMoves;
-  int moveGenerateLimit;
 };
 
 #endif // _BOARD_AND_LIST_TABCHILD_H
