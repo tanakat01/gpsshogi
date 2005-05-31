@@ -19,6 +19,8 @@ Util::moveToString(osl::Move m)
   static const std::string kanjiPlayer[] = {"▲", "△"};
   if (m.isPass())
     return "PASS";
+  else if (m.isInvalid())
+    return "INVALID";
   const osl::Position pos = m.to();
   const osl::Position fromPos = m.from();
   const std::string player = kanjiPlayer[playerToIndex(m.player())];
