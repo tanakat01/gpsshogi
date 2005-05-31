@@ -43,7 +43,7 @@ void BoardAndListTabChild::updateBoard(QListViewItem *li)
   for (int i = moves.size() - 1; i >= 0; i--)
   {
     if (moves[i].isInvalid())
-      break;
+      continue;
     osl::ApplyMoveOfTurn::doMove(newState, moves[i]);
   }
   numMoves = moves.size();
