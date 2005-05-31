@@ -2,11 +2,11 @@
 #include "gpsshogi/gui/util.h"
 #include "gpsshogi/gui/board.h"
 #include "osl/apply_move/applyMove.h"
-#include "osl/ntesuki/ntesukiMoveGenerator.h"
 
 #include <qmessagebox.h>
 #include <qlayout.h>
 #include <qstring.h>
+#include <qtooltip.h>
 
 using gpsshogi::gui::Util;
 
@@ -19,106 +19,187 @@ typedef osl::ntesuki::GetDefenseMoves defense_move_t;
 class NtesukiMoveItem : public MoveTreeItem
 {
 public:
-  NtesukiMoveItem(MoveTree *parent, osl::Move move, QString text) :
-    MoveTreeItem(parent, move, text)
+  bool moves_expanded;
+  const osl::ntesuki::PdNtesukiRecord *record;
+
+
+  NtesukiMoveItem(MoveTree *parent, osl::Move move, QString text,
+		  const osl::ntesuki::PdNtesukiRecord *record) :
+    MoveTreeItem(parent, move, text), moves_expanded(false), record(record)
   {}
-  NtesukiMoveItem(MoveTreeItem *parent, osl::Move move, QString text) :
-    MoveTreeItem(parent, move, text)
+  NtesukiMoveItem(MoveTreeItem *parent, osl::Move move, QString text,
+		  const osl::ntesuki::PdNtesukiRecord *record) :
+    MoveTreeItem(parent, move, text), moves_expanded(false), record(record)
   {}
-  bool isBestMove() const {
-    return true;
+
+  bool isBestMove() const
+  {
+    if (record)
+    {
+      for (size_t i = 0; i < osl::ntesuki::PdNtesukiRecord::SIZE; ++i)
+      {
+	if (record->getPdNtesukiResult(i).isCheckmateSuccess())
+	{
+	  return true;
+	}
+      }
+    }
+    return false;
   }
+
+  void paintCell(QPainter *p, const QColorGroup &cg,
+		 int column, int width, int align)
+  {
+    if (column == 0)
+    {
+      QColorGroup colorGroup(cg);
+      QColor bestColor(colorGroup.text());
+
+
+      if (record == NULL)
+      {
+	bestColor = QColor("gray");
+      }
+      else
+      {
+	for (size_t i = 0; i < osl::ntesuki::PdNtesukiRecord::SIZE; ++i)
+	{
+	  if (record->getPdNtesukiResult(i).isCheckmateSuccess())
+	  {
+	    int b = 255 - i * 64;
+	    if (b < 64) b = 64;
+	    bestColor.setRgb(0,0,b);
+	    break;
+	  }
+	  else if (record->getPdNtesukiResult(i).isCheckmateFail())
+	  {
+	    int r = i * 64;
+	    if (r > 255) r = 255;
+	    bestColor.setRgb(r,0,0);
+	  }
+	}
+      }
+
+      colorGroup.setColor(QColorGroup::Text, bestColor);
+      QListViewItem::paintCell(p, colorGroup, column, width, align);
+    }
+    else
+      QListViewItem::paintCell(p, cg, column, width, align);
+  }
+
+  int compare(QListViewItem *i, int col, bool ascending) const
+  {
+    if (col == 0)
+    {
+      if (isBestMove())
+	return -1;
+      else if (((NtesukiMoveItem *)i)->isBestMove())
+	return 1;
+
+      else if (record == NULL)
+	return 1;
+      else if (((NtesukiMoveItem *)i)->record == NULL)
+	return -1;
+    }
+    return MoveTreeItem::compare(i, col, ascending);
+  }
+};
+
+/* ======================================================================
+ * NtesukiTip
+ */
+class NtesukiTip : public QToolTip
+{
+public:
+  NtesukiTip(QWidget *parent, QListView *w) :
+    QToolTip(parent), listView(w)
+  {}
+protected:
+  virtual void maybeTip(const QPoint &pos)
+  {
+    NtesukiMoveItem *item = (NtesukiMoveItem *)listView->itemAt(pos);
+    if (item)
+    {
+      QRect r = listView->itemRect((QListViewItem *)item);
+      QString s;
+      if (item->record)
+      {
+	for (unsigned int i = 0; i < osl::ntesuki::PdNtesukiRecord::SIZE; ++i)
+	{
+	  std::ostringstream oss;
+	  oss << i << " "
+	      << item->record->getPdNtesukiResult(i) << "\n";
+	  s.append(oss.str());
+	}
+      }
+      else
+      {
+	s.append("not read");
+      }
+      tip(r, s);
+    }
+  }
+private:
+  QListView *listView;
 };
 
 /* ======================================================================
  * NtesukiMoveViewer
  * -- the tree of moves
  */
-NtesukiMoveViewer::NtesukiMoveViewer(QWidget *parent, const char *name)
-  : MoveTree(parent, name)
+NtesukiMoveViewer::
+NtesukiMoveViewer(QWidget *parent,
+		  const char *name)
+  : MoveTree(parent, name), searcher(NULL)
 {
   setRootIsDecorated(true);
+
+  tip = new NtesukiTip(viewport(), this);
+
+  connect(this, SIGNAL(expanded(QListViewItem *)),
+	  this, SLOT(expandNode(QListViewItem *)));
+
   addColumn("Move");
 }
 
 NtesukiMoveViewer::~NtesukiMoveViewer()
 {
+  delete tip;
+  delete searcher;
 }
 
-void NtesukiMoveViewer::addItem(NtesukiMoveItem *parent,
-				const osl::ntesuki::PdNtesukiTable& table,
-				osl::hash::HashKey key)
+void NtesukiMoveViewer::addItem(NtesukiMoveItem *parent)
 {
-  // *me* is an attack node
-  // *child* is a defender node
-  // so our *grand children* are attack nodes
-  const osl::ntesuki::PdNtesukiRecord *record
-    = table.find(key, osl::Position::STAND());
-  assert(record);
+  const osl::ntesuki::PdNtesukiRecord *record = parent->record;
+  if(!record) return;
 
-
-  for (size_t i = 0; i < osl::ntesuki::PdNtesukiRecord::SIZE; ++i)
+  const osl::ntesuki::NtesukiMoveList moves = record->moves;
+  for (size_t i = 0; i < moves.size(); ++i)
   {
-    if (record->getBestMove(i).isNormal())
-    {
-      osl::hash::HashKey key_child = key.newHashWithMove(record->getBestMove(i).getMove());
-      const osl::ntesuki::PdNtesukiRecord *record_child = table.find(key_child, osl::Position::STAND());
-      if (!record_child)
-      {
-	QMessageBox::information(this, "???",
-				 QString("record child not found"));
-	new NtesukiMoveItem(parent,
-			    record->getBestMove(i).getMove(),
-			    Util::moveToString(record->getBestMove(i).getMove())
-			    .append(QString(", ???")));
-	return;
-      }
-      assert(record_child);
+    const osl::ntesuki::NtesukiMove move = moves[i];
+    const osl::ntesuki::PdNtesukiRecord *record_child = move.getRecord();
+    
+    NtesukiMoveItem *item =
+      new NtesukiMoveItem(parent,
+			  move.getMove(),
+			  move.isAttackBack() ?
+			  "AttackBack" : Util::moveToString(move.getMove()),
+			  record_child);
 
-      int ntesuki = 0;
-      for (;
-	   !(record_child->getPdNtesukiResult(ntesuki).isCheckmateSuccess());
-	   ++ntesuki)
-      {}
-    
-      osl::ntesuki::NtesukiMoveList moves = record_child->moves;
-      
-      NtesukiMoveItem *item = NULL;
-      if (parent)
-	item =  new NtesukiMoveItem(parent,
-				    record->getBestMove(ntesuki).getMove(),
-				    Util::moveToString(record->getBestMove(ntesuki).getMove())
-				    .prepend("A ")
-				    .append(QString(", n=%1").arg(ntesuki)));
-      else
-	item =  new NtesukiMoveItem(this,
-				    record->getBestMove(ntesuki).getMove(),
-				    Util::moveToString(record->getBestMove(ntesuki).getMove())
-				    .prepend("A ")
-				    .append(QString(", n=%1").arg(ntesuki)));
-    
-      for (size_t i = 0; i < moves.size(); ++i)
-      {
-	osl::Move m = moves[i].getMove();
-	osl::hash::HashKey key_grandchild = key_child.newHashWithMove(m);
-	const osl::ntesuki::PdNtesukiRecord *record_grandchild
-	  = table.find(key_grandchild, osl::Position::STAND());
-	assert(record_grandchild);
-      
-	int n = 0;
-	for (;
-	     !(record_child->getPdNtesukiResult(n).isCheckmateSuccess());
-	     ++n)
-	{}
-	NtesukiMoveItem *newItem = new NtesukiMoveItem(item,
-						       m,
-						       Util::moveToString(m)
-						       .prepend("D")
-						       .append(QString(", n=%1").arg(n)));
-	addItem(newItem, table, key_grandchild);
-      }
+    if (record_child && !record_child->moves.empty())
+    {
+      item->setExpandable(true);
     }
   }
+}
+
+void NtesukiMoveViewer::
+expandNode(QListViewItem *qitem)
+{
+  NtesukiMoveItem *item = (NtesukiMoveItem *)qitem;
+  if (item->moves_expanded) return;
+  addItem(item);
+  item->moves_expanded = true;
 }
 
 bool NtesukiMoveViewer::analyze(const osl::state::SimpleState &sstate)
@@ -133,23 +214,47 @@ bool NtesukiMoveViewer::analyze(const osl::state::SimpleState &sstate)
   boost::scoped_ptr<osl::ntesuki::NtesukiDefenseMoveGenerator> gdm(new defense_move_t);
 
   volatile bool stop_flag = false;
-  searcher_t searcher(state, gam.get(), gdm.get(),
-		      tableNodeLimit, &stop_flag, true, 2);
+  if (searcher) delete searcher;
+  searcher = new searcher_t (state, gam.get(), gdm.get(),
+			     tableNodeLimit, &stop_flag, true, 2);
 
   try
   {
-    int ntesukiNum = searcher.searchSlow(state.getTurn(), readNodeLimit);
+    int ntesukiNum = searcher->searchSlow(state.getTurn(), readNodeLimit);
     const bool win = (ntesukiNum != -1);
 
-    if (win)
+    osl::hash::HashKey key = osl::hash::HashKey::calcHash(sstate);
+    const osl::ntesuki::PdNtesukiTable& table
+      = searcher->getTableSlow(state.getTurn());
+    const osl::ntesuki::PdNtesukiRecord* record
+      = table.find(key);
+    assert(record);
+
+    /* Adding items
+     */
+    const osl::ntesuki::NtesukiMoveList moves = record->moves;
+
+    for (size_t i = 0; i < moves.size(); ++i)
     {
-      const osl::ntesuki::PdNtesukiTable& table = searcher.getTableSlow(state.getTurn());
-      addItem(NULL, table, osl::hash::HashKey::calcHash(state));
+      const osl::ntesuki::NtesukiMove move = moves[i];
+      const osl::ntesuki::PdNtesukiRecord *record_child = move.getRecord();
+
+      NtesukiMoveItem *item =
+	new NtesukiMoveItem(this,
+			    move.getMove(),
+			    move.isAttackBack() ?
+			    "AttackBack" : Util::moveToString(move.getMove()),
+			    record_child);
+      
+      if (record_child && !record_child->moves.empty())
+      {
+	item->setExpandable(true);
+      }
     }
 
     QMessageBox::information(this, "Ntesuki State",
 			     (win ? QString("%1 tesuki").arg(ntesukiNum) : QString("No Ntesuki")));
-    return win;
+    return true;
   }
   catch (std::runtime_error& e)
   {
@@ -158,43 +263,13 @@ bool NtesukiMoveViewer::analyze(const osl::state::SimpleState &sstate)
     return false;
   }
 }
-#if 0
-void NtesukiViewer::paintCell(QPainter *p, const QColorGroup &cg,
-			      int column, int width, int align)
-{
-  if (column == 0)
-  {
-    QColorGroup colorGroup(cg);
-    QColor bestColor(colorGroup.text());
-    if (winState == CHECKMATE_WIN)
-    {
-      bestColor =  QColor("red");
-    }
-    else if (winState == CHECKMATE_LOSE)
-    {
-      bestColor = QColor("gray");
-    }
-    else if (record && record->threatmate.maybeThreatmate())
-    {
-      bestColor = QColor("purple");
-    }
-    else if (bestMove)
-    {
-      bestColor =  QColor("blue");
-    }
-    colorGroup.setColor(QColorGroup::Text, bestColor);
-    QListViewItem::paintCell(p, colorGroup, column, width, align);
-  }
-  else
-    QListViewItem::paintCell(p, cg, column, width, align);
-}
-#endif
 
 /* ======================================================================
  * NtesukiViewer
  *  the viewer, with the board on the left and the tree on the right
  */
-NtesukiViewer::NtesukiViewer(QWidget *parent, const char *name)
+NtesukiViewer::
+NtesukiViewer(QWidget *parent, const char *name)
   : BoardAndListTabChild(parent, name)
 {
   moveTree = new NtesukiMoveViewer(this);
@@ -206,12 +281,14 @@ NtesukiViewer::NtesukiViewer(QWidget *parent, const char *name)
   init();
 }
 
-bool NtesukiViewer::analyze(const osl::state::SimpleState &state)
+bool NtesukiViewer::
+analyze(const osl::state::SimpleState &state)
 {
   initialState = state;
   board->setState(initialState);
   return ((NtesukiMoveViewer *)moveTree)->analyze(state);
 }
+
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2
