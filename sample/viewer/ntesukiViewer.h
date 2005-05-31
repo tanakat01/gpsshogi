@@ -7,20 +7,27 @@
 #include "osl/ntesuki/ntesukiSearcher.h"
 
 class NtesukiMoveItem;
+class NtesukiTip;
 
 class NtesukiMoveViewer : public MoveTree
 {
+  Q_OBJECT
+
 public:
   NtesukiMoveViewer(QWidget *parent = 0, const char *name = 0);
   ~NtesukiMoveViewer();
   bool analyze(const osl::state::SimpleState &state);
   int node_limit, read_limit, ntesuki_limit;
+
+public slots:
+ void expandNode(QListViewItem *item);
+  
 private:
   typedef osl::ntesuki::NtesukiSearcher searcher_t;
-
-  void addItem(NtesukiMoveItem *parent,
-	       const osl::ntesuki::PdNtesukiTable& table,
-	       osl::hash::HashKey key);
+  searcher_t *searcher;
+  void addItem(NtesukiMoveItem *parent);
+  NtesukiTip *tip;
+  const osl::ntesuki::PdNtesukiTable* table;
 };
 
 class NtesukiViewer : public BoardAndListTabChild

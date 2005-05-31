@@ -144,11 +144,9 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(simulationAction, SIGNAL(activated()), viewer, SLOT(checkmateSimulation()));
   simulationAction->addTo(analysisMenu);
 
-#ifdef VIEWER_NTESUKI
   QAction *ntesukiAction = new QAction("&Ntesuki Search", 0, this);
   connect(ntesukiAction, SIGNAL(activated()), viewer, SLOT(ntesukiSearch()));
   ntesukiAction->addTo(analysisMenu);
-#endif
 
   QAction *quiescenceAction = new QAction("&Quiescence Search", 0, this);
   connect(quiescenceAction, SIGNAL(activated()), viewer, SLOT(quiescenceSearch()));

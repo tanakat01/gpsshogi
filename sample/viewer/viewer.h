@@ -76,9 +76,7 @@ private:
 
   AnalysisViewer *analysisViewer;
   CheckmateViewer *checkmateViewer;
-#ifdef VIEWER_NTESUKI
   NtesukiViewer *ntesukiViewer;
-#endif
   QuiescenceViewer *quiescenceViewer;
   KifuViewer *kifuViewer;
 };
