@@ -300,8 +300,10 @@ sub play ($$) {
     if ($this->{sente} == 0) {
 	# op turn
 	my ($gameend,$line) = $this->read_or_gameend();
-	last
-	    if ($gameend);
+	if ($gameend) {
+	    $program->send ('%TORYO'."\n");
+	    return;
+	}
 	$line =~ s/,T(\d+)$//;
 	$program->send ($line);
     }
