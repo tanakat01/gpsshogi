@@ -1,0 +1,131 @@
+#!/usr/bin/perl -w -I../../bin
+# "config" を作ったディレクトリで実行
+use Getopt::Std;
+use strict;
+use network::CsaClient;
+use network::GpsShogi;
+
+sub usage () {
+    print STDERR "$0 [-c config-filename (default:./config)] [01]\n";
+    exit 1;
+}
+
+sub parse_line ($$$){
+    my ($result, $line, $keywords) = @_;
+    foreach my $key (@$keywords) {
+	if ($line =~ /^$key: *(.+)/) {
+	    $result->{$key} = $1;
+	    return;
+	}
+    }
+    print STDERR "ignored line: $line\n";
+}
+
+sub parse_config ($) {
+    my ($filename) = @_;
+    open CONFIG, "$filename"
+	|| die "open $!";
+    my $result = {};
+    while (<CONFIG>) {
+	chomp;
+	parse_line($result, $_, ["gamename", "server", "port", "timeleft",
+				 "record_file",
+				 "record_first", "record_last",
+				 "player0", "player0_command",
+				 "player1", "player1_command"]);
+    }
+    close CONFIG;
+    return $result;
+}
+
+sub show_config ($) {
+    my ($config) = @_;
+    foreach my $key (sort keys %$config) {
+	print STDERR "$key: $config->{$key}\n";
+    }
+}
+
+sub make_gamename ($$$) {
+    my ($gamename,$id,$timeleft) = @_;
+    return $gamename."_".$id."-$timeleft-0";
+}
+
+# main
+$| = 1;
+my %options=();
+getopts("c:",\%options);
+usage()
+    if (@ARGV + 0 != 1);
+my $player_zero = ($ARGV[0] == 0);
+my $config_file = $options{c} ? $options{c} : "config";
+my $config = &parse_config($config_file);
+&show_config($config);
+my $user = $player_zero ? $config->{player0} : $config->{player1};
+my $opponent = $player_zero ? $config->{player1} : $config->{player0};
+my $pass = $user;
+my $client = new CsaClient($user, $pass);
+my $original_command
+    = $player_zero ? $config->{player0_command} : $config->{player1_command};
+
+sub make_command($$$) {
+    my ($sente_string, $id, $timeleft) = @_;
+    my $file = $config->{record_file};
+    my $sente = ($sente_string eq "+");
+    my $black = ( $sente ? $user : $opponent);
+    my $white = (!$sente ? $user : $opponent);
+    my $output = ($player_zero ? "0" : "1")."/$id$sente_string.csa";
+    my $cmd = "$original_command -o '$output' -b $black -w $white "
+	. ($sente ? "-s" : "") . " -k $id -T $timeleft ";
+    $cmd .= "-K $file "
+	if ($file);
+    $cmd .= "2>" . ($player_zero ? "0" : "1") . "/`date +%Y%m%d%H%M.log`";
+    return $cmd;
+}
+
+sub play ($$) {
+    my ($id, $sente_string) = @_;
+    my $gamename = &make_gamename($config->{gamename}, $id, $config->{timeleft});
+    $client->offer_game_x1($gamename, $sente_string);
+    my ($sente, $csafilename, $opname, $timeleft)
+	= $client->wait_opponent("csa/");
+    if ($sente == -1) {
+	$client->logout();
+	$client->disconnect();
+	die "ERR: error in reading csa initial strings";
+    }
+    if ($sente == -2) {
+	die "rejected";
+    }
+
+    my $command = make_command($sente_string, $id, $timeleft);
+    my $program = new GpsShogi($command);
+
+    $client->play($program);
+
+    sleep 10;			# cpu cool down
+}
+
+
+mkdir "csa";
+mkdir "0";
+mkdir "1";
+
+$client->connect($config->{server}, $config->{port});
+$client->login_x1();
+
+foreach my $id ($config->{record_first} .. $config->{record_last}) {
+
+    if ($player_zero) {
+	play($id, "+");
+	play($id, "-");
+    }
+    else{
+	play($id, "-");
+	play($id, "+");
+    }
+
+}
+
+$client->logout();
+$client->disconnect();
+
