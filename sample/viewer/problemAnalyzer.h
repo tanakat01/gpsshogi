@@ -44,7 +44,7 @@ private slots:
 private:
   enum problem_result
   {
-    NOT_TRYED,
+    NOT_TRIED,
     SUCCESS,
     FAILURE
   };
