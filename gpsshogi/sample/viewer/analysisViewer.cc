@@ -1,0 +1,733 @@
+#include "analysisViewer.h"
+#include "moveTree.h"
+#include "searchdialogimpl.h"
+#include "quiescenceTree.h"
+#include "moveGeneratorDialog.h"
+
+#include "osl/search/simpleHashTable.h"
+#include "osl/search/simpleHashRecord.h"
+#include "osl/search/analyzer/recordSet.h"
+#include "osl/eval/progressEval.h"
+#include "osl/apply_move/applyMove.h"
+#include "osl/game_playing/mtdfPlayer.h"
+#include "osl/game_playing/alphaBetaPlayer.h"
+#include "osl/sennichite.h"
+
+#include "gpsshogi/gui/util.h"
+#include "gpsshogi/gui/board.h"
+
+#include <qlayout.h>
+#include <qlistview.h>
+#include <qspinbox.h>
+#include <qcombobox.h>
+#include <qpopupmenu.h>
+#include <qaction.h>
+#include <qpushbutton.h>
+#include <qmessagebox.h>
+#include <qthread.h>
+#include <qprogressdialog.h>
+#include <qapplication.h>
+
+#include <boost/scoped_ptr.hpp>
+#include <sstream>
+#include <unistd.h>
+#include <time.h>
+
+using gpsshogi::gui::Util;
+
+const QString AnalysisViewer::EACH_PROGRESS_MTDF = QString("Each Progress MTDF");
+const QString AnalysisViewer::PROGRESS_MTDF = QString("Progress MTDF");
+const QString AnalysisViewer::PLAIN_MTDF = QString("Piece Only MTDF");
+const QString AnalysisViewer::EACH_PROGRESS_ALPHA_BETA = QString("Each Progress Alpha Beta");
+const QString AnalysisViewer::PROGRESS_ALPHA_BETA = QString("Progress Alpha Beta");
+const QString AnalysisViewer::PLAIN_ALPHA_BETA = QString("Piece Only Alpha Beta");
+
+
+class MoveListItem : public QListViewItem
+{
+public:
+  MoveListItem(QListView *parent, osl::Move m, int v, QString best_moves)
+    : QListViewItem(parent, gpsshogi::gui::Util::moveToString(m),
+		    QString("%1").arg(v), best_moves),
+      move(m), value(v) {
+  }
+  int compare(QListViewItem *i, int col, bool ascending) const;
+  osl::Move getMove() const {
+    return move;
+  }
+private:
+  osl::Move move;
+  int value;
+};
+
+int MoveListItem::compare(QListViewItem *i, int col, bool ascending) const
+{
+  if (col == 0)
+  {
+    osl::Move m2 = ((MoveListItem *)i)->getMove();
+    if ((! move.isNormal()) && (! m2.isNormal()))
+      return 0;
+    else if (! move.isNormal())
+      return -1;
+    else if (! m2.isNormal())
+      return 1;
+
+    if (move.to().x() < m2.to().x())
+      return -1;
+    else if (move.to().x() > m2.to().x())
+      return 1;
+    else
+    {
+      if (move.to().y() < m2.to().y())
+	return -1;
+      else if (move.to().y() > m2.to().y())
+	return 1;
+      else
+      {
+	int x1 = osl::eval::Ptype_Eval_Table.value(move.ptype()) + osl::eval::Ptype_Eval_Table.value(osl::unpromote(move.ptype()));
+	int x2 = osl::eval::Ptype_Eval_Table.value(m2.ptype()) + osl::eval::Ptype_Eval_Table.value(osl::unpromote(m2.ptype()));
+	if (x1 < x2)
+	  return -1;
+	else if (x1 > x2)
+	  return 1;
+	else return 0;
+      }
+    }
+  }
+  else if (col == 1)
+  {
+    MoveListItem *mi = (MoveListItem *)i;
+    if (value == mi->value)
+      return 0;
+    else if (value < mi->value)
+      return -1;
+    else
+      return 1;
+  }
+  else
+    return key(col, ascending).compare(i->key(col, ascending));
+}
+
+
+class QuiescenceDialog : public QDialog
+{
+public:
+  QuiescenceDialog(const osl::hash::HashKey& key, 
+		   const osl::search::SimpleHashTable *table,
+		   QWidget *parent = 0, const char *name = 0)
+    : QDialog(parent, name) {
+    QuiescenceTree *tree = new QuiescenceTree(this);
+    tree->showRecord(key, table);
+    QVBoxLayout *layout = new QVBoxLayout(this);
+    layout->addWidget(tree);
+    QPushButton *button = new QPushButton(this);
+    button->setText("&OK");
+    layout->addWidget(button);
+    connect(button, SIGNAL(clicked()), this, SLOT(accept()));
+    resize(layout->sizeHint());
+  }
+};
+
+
+
+class SearchMoveTreeItem : public MoveTreeItem
+{
+public:
+  SearchMoveTreeItem(MoveTree *parent, osl::Move m, int v,
+		     bool bestMove, int winState,
+		     const osl::search::SimpleHashRecord *record)
+    : MoveTreeItem(parent, m),
+      value(v), bestMove(bestMove), winState(winState), record(record) {
+    setupText(m, v, record);
+  }
+  SearchMoveTreeItem(MoveTreeItem *parent, osl::Move m, int v, bool bestMove,
+		     int winState,
+		     const osl::search::SimpleHashRecord *record)
+    : MoveTreeItem(parent, m),
+      value(v), bestMove(bestMove), winState(winState), record(record) {
+    setupText(m, v, record);
+  }
+  void setOpen(bool);
+  bool isBestMove() const {
+    return bestMove;
+  }
+  void paintCell(QPainter *p, const QColorGroup &cg,
+		 int column, int width, int align);
+  int compare(QListViewItem *i, int col, bool ascending) const;
+  MoveTreeItem *bestChild() const;
+  const osl::search::SimpleHashRecord *getRecord() const {
+    return record;
+  }
+private:
+  void setupText(osl::Move m, int v,
+		 const osl::search::SimpleHashRecord *record) {
+    setText(0, Util::moveToString(m));
+    setText(1, QString("%1").arg(v));
+
+    if (m.player() == osl::BLACK)
+    {
+      setText(2, (record && record->upperLimit() >= 0) ?
+	      QString("%1").arg(record->upperBound()) : "*");
+      setText(3, (record && record->lowerLimit() >= 0) ?
+	      QString("%1").arg(record->lowerBound()) :
+	      "*");
+      setText(4, record ? QString("%1").arg(record->upperLimit()) : "*");
+      setText(5, record ? QString("%1").arg(record->lowerLimit()) : "*");
+
+    }
+    else
+    {
+      setText(2, (record && record->lowerLimit() >= 0) ?
+	      QString("%1").arg(record->lowerBound()) :
+	      "*");
+      setText(3, (record && record->upperLimit() >= 0) ?
+	      QString("%1").arg(record->upperBound()) : "*");
+      setText(4, record ? QString("%1").arg(record->lowerLimit()) : "*");
+      setText(5, record ? QString("%1").arg(record->upperLimit()) : "*");
+    }
+  }
+  int value;
+  bool bestMove;
+  int winState;
+  const osl::search::SimpleHashRecord *record;
+public:
+  static const int CHECKMATE_WIN = 0;
+  static const int CHECKMATE_LOSE = 1;
+  static const int NO_CHECKMATE = 2;
+};
+
+void SearchMoveTreeItem::setOpen(bool open)
+{
+  if (open && depth() >= 32)
+  {
+    setExpandable(false);
+    return;
+  }
+
+  if (open && ! childCount() && record)
+  {
+    if (record->moves().size() == 0)
+    {
+      setExpandable(false);
+    }
+
+    listView()->setUpdatesEnabled(false);
+
+    for (osl::search::SearchMoveSet::const_iterator it
+	   = record->moves().begin();
+	 it != record->moves().end(); it++)
+    {
+      if (record->threatmate.maybeThreatmate() && it->record &&
+	  it->record->lowerLimit() == osl::search::SearchTable::CheckmateSpecialDepth &&
+	  it->record->bestMove().getMove().isNormal())
+	continue;
+
+      int winState = NO_CHECKMATE;
+      if (record->lowerLimit() == osl::search::SearchTable::CheckmateSpecialDepth &&
+	  record->bestMove().getMove().isNormal() &&
+	  it->getMove() == record->bestMove().getMove())
+	winState = CHECKMATE_WIN;
+      else if (it->record &&
+	       it->record->lowerLimit() == osl::search::SearchTable::CheckmateSpecialDepth &&
+	       it->record->bestMove().getMove().isNormal())
+	winState = CHECKMATE_LOSE;
+
+      QListViewItem *item =
+	new SearchMoveTreeItem(this,
+			       it->getMove(),
+			       it->getLogProb(),
+			       it->getMove() == record->bestMove().getMove(),
+			       winState,
+			       it->record);
+      if (it->record && it->record->moves().size() > 0)
+	item->setExpandable(true);
+    }
+
+    listView()->setUpdatesEnabled(true);
+  }
+  QListViewItem::setOpen(open);
+}
+
+void SearchMoveTreeItem::paintCell(QPainter *p, const QColorGroup &cg,
+				   int column, int width, int align)
+{
+  if (column == 0)
+  {
+    QColorGroup colorGroup(cg);
+    QColor bestColor(colorGroup.text());
+    if (winState == CHECKMATE_WIN)
+    {
+      bestColor =  QColor("red");
+    }
+    else if (winState == CHECKMATE_LOSE)
+    {
+      bestColor = QColor("gray");
+    }
+    else if (record && record->threatmate.maybeThreatmate())
+    {
+      bestColor = QColor("purple");
+    }
+    else if (bestMove)
+    {
+      bestColor =  QColor("blue");
+    }
+    colorGroup.setColor(QColorGroup::Text, bestColor);
+    QListViewItem::paintCell(p, colorGroup, column, width, align);
+  }
+  else
+    QListViewItem::paintCell(p, cg, column, width, align);
+}
+
+int SearchMoveTreeItem::compare(QListViewItem *i, int col, bool ascending) const
+{
+  if (col == 0 && isBestMove())
+    return -1;
+  else if (col == 0 && ((SearchMoveTreeItem *)i)->isBestMove())
+    return 1;
+  else
+    return MoveTreeItem::compare(i, col, ascending);
+}
+
+SearchMoveTree::SearchMoveTree(QWidget *parent, const char *name)
+    : MoveTree(parent, name)
+{
+  addColumn("Move");
+  addColumn("Probability");
+  addColumn("Lower Bound");
+  addColumn("Upper Bound");
+  addColumn("Lower Limit");
+  addColumn("Upper Limit");
+  for (int i = 1; i < columns(); i++)
+  {
+    setColumnAlignment(i, Qt::AlignRight);
+    setColumnWidth(i, columnWidth(i) / 2);
+  }
+}
+
+void SearchMoveTree::addRecord(const osl::state::SimpleState& state,
+			       const osl::search::SimpleHashTable *t,
+			       const osl::search::SimpleHashRecord *record)
+{
+  initialState = state;
+  table = t;
+  clear();
+  addItem(record);
+}
+
+void SearchMoveTree::addItem(const osl::search::SimpleHashRecord *record)
+{
+  for (osl::search::SearchMoveSet::const_iterator it
+	 = record->moves().begin();
+       it != record->moves().end(); it++)
+  {
+    int winState = SearchMoveTreeItem::NO_CHECKMATE;
+    if (record->lowerLimit() == osl::search::SearchTable::CheckmateSpecialDepth &&
+	record->bestMove().getMove().isNormal() &&
+	it->getMove() == record->bestMove().getMove())
+      winState = SearchMoveTreeItem::CHECKMATE_WIN;
+    else if (it->record &&
+	     it->record->lowerLimit() == osl::search::SearchTable::CheckmateSpecialDepth &&
+	     it->record->bestMove().getMove().isPass())
+      winState = SearchMoveTreeItem::CHECKMATE_LOSE;
+
+    QListViewItem *item =
+      new SearchMoveTreeItem(this,
+			     it->getMove(),
+			     it->getLogProb(),
+			     it->getMove() == record->bestMove().getMove(),
+			     winState,
+			     it->record);
+    if (it->record && it->record->moves().size() > 0)
+      item->setExpandable(true);
+  }
+}
+
+void SearchMoveTree::showQuiescenceRecord()
+{
+  SearchMoveTreeItem *item = (SearchMoveTreeItem *) selectedItem();
+  if (!item)
+    return;
+
+  osl::stl::vector<osl::Move> moves;
+  for (; item; item = (SearchMoveTreeItem *)item->parent())
+  {
+    moves.push_back(item->getMove());
+  }
+  osl::state::HashEffectState newState(initialState);
+  for (int i = moves.size() - 1; i >= 0; i--)
+  {
+    if (moves[i].isInvalid())
+      break;
+    osl::ApplyMoveOfTurn::doMove(newState, moves[i]);
+  }
+  QuiescenceDialog *dialog = new QuiescenceDialog(newState.getHash(),
+						  table,
+						  this);
+  dialog->exec();
+}
+
+void SearchMoveTree::showRecord()
+{
+  SearchMoveTreeItem *item = (SearchMoveTreeItem *) selectedItem();
+  if (!item || !item->getRecord())
+    return;
+
+  std::ostringstream oss(std::ostringstream::out);
+  const osl::search::SimpleHashRecord& record = *item->getRecord();
+  record.dump(oss);
+  QMessageBox::information(this, "SimpleHashRecord Dump",
+			   QString(oss.str()), QMessageBox::Ok);
+}
+
+void SearchMoveTree::showContextMenu(QPopupMenu * contextMenu)
+{
+  contextMenu->insertSeparator();
+  QAction *showQRecordAction = new QAction("Show Quiescence Record", 0,
+					   contextMenu);
+  showQRecordAction->addTo(contextMenu);
+  connect(showQRecordAction, SIGNAL(activated()),
+	  this, SLOT(showQuiescenceRecord()));
+
+  contextMenu->insertSeparator();
+  QAction *showRecordAction = new QAction("Dump Record Data", 0,
+					   contextMenu);
+  showRecordAction->addTo(contextMenu);
+  connect(showRecordAction, SIGNAL(activated()),
+	  this, SLOT(showRecord()));
+}
+
+
+
+class SearchThread : public QThread
+{
+public:
+  SearchThread(osl::game_playing::SearchPlayer& player,
+	       const osl::game_playing::GameState& gameState, const int time)
+    : player(player), gameState(gameState), time(time) {
+  }
+  virtual void run() {
+    player.searchWithSecondsForThisMove(gameState, time);
+  }
+private:
+  osl::game_playing::SearchPlayer& player;
+  const osl::game_playing::GameState& gameState;
+  const int time;
+};
+
+AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
+  : BoardAndListTabChild(parent, name),
+    record(0),
+    algorithm(PROGRESS_MTDF),
+    algorithmIndex(0),
+    depthLimit(SearchDialogImpl::DEFAULT_NODE_DEPTH_LIMIT),
+    initialDepthLimit(SearchDialogImpl::DEFAULT_NODE_INITIAL_DEPTH_LIMIT),
+    deepningStep(SearchDialogImpl::DEFAULT_NODE_DEEPNING_STEP),
+    nodeLimit(SearchDialogImpl::DEFAULT_NODE_LIMIT),
+    tableSizeLimit(SearchDialogImpl::DEFAULT_TABLE_SIZE_LIMIT),
+    tableRecordLimit(SearchDialogImpl::DEFAULT_TABLE_RECORD_LIMIT),
+    checkmateNodeLimit(SearchDialogImpl::DEFAULT_CHECKMATE_NODE_LIMIT),
+    searchTime(SearchDialogImpl::DEFAULT_TIME)
+{
+  moveTree = new SearchMoveTree(this);
+
+  moveList = new QListView(this);
+  moveList->addColumn("Move");
+  moveList->addColumn("Value");
+  moveList->addColumn("Principal Variation");
+  moveList->setColumnAlignment(1, Qt::AlignRight);
+
+  QVBoxLayout *moveLayout = new QVBoxLayout;
+  moveLayout->addWidget(moveTree);
+  moveLayout->addWidget(moveList);
+
+  QHBoxLayout *mainLayout = new QHBoxLayout(this);
+  mainLayout->addWidget(board);
+  mainLayout->addLayout(moveLayout);
+
+  connect(moveList, SIGNAL(doubleClicked(QListViewItem *, const QPoint&, int)),
+	  this, SLOT(openMoves(QListViewItem *)));
+  connect(board, SIGNAL(statusChanged()),
+	  this, SLOT(notifyState()));
+
+  init();
+}
+
+QSize AnalysisViewer::sizeHint() const
+{
+  return moveTree->sizeHint();
+}
+
+bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
+			     const osl::stl::vector<osl::Move> &moves)
+{
+  QStrList strList;
+  strList.insert(0, PLAIN_ALPHA_BETA);
+  strList.insert(0, PROGRESS_ALPHA_BETA);
+#ifdef USE_EACH_PLAYER_PROGRESS_PLAYER
+  strList.insert(0, EACH_PROGRESS_ALPHA_BETA);
+#endif
+  strList.insert(0, PLAIN_MTDF);
+  strList.insert(0, PROGRESS_MTDF);
+#ifdef USE_EACH_PLAYER_PROGRESS_PLAYER
+  strList.insert(0, EACH_PROGRESS_MTDF);
+#endif
+  boost::scoped_ptr<SearchDialogImpl>
+    dialog(new SearchDialogImpl(&strList,
+				algorithmIndex,
+				depthLimit,
+				initialDepthLimit,
+				deepningStep,
+				nodeLimit,
+				tableSizeLimit,
+				tableRecordLimit,
+				checkmateNodeLimit,
+				searchTime));
+  int result = dialog->exec();
+  if (result != QDialog::Accepted)
+  {
+    return false;
+  }
+  saveSearchValue(*dialog);
+  return analyzeWithSavedValue(s, moves);
+}
+
+bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
+					   const osl::stl::vector<osl::Move> &moves)
+{
+  moveList->clear();
+  moveTree->clear();
+  initialState = s;
+  osl::game_playing::GameState gameState(s);
+  for (int i = 0; i < (int)moves.size(); i++)
+  {
+    if (moves[i].isInvalid())
+      break;
+    gameState.pushMove(moves[i]);
+    osl::ApplyMoveOfTurn::doMove(initialState, moves[i]);
+  }
+  board->setState(initialState);
+
+#ifdef USE_EACH_PLAYER_PROGRESS_PLAYER
+  if (algorithm == EACH_PROGRESS_MTDF)
+  {
+    player.reset(new osl::game_playing::EachPlayerProgressMtdfPlayer());
+  }
+  else 
+#endif
+    if (algorithm == PROGRESS_MTDF)
+  {
+    player.reset(new osl::game_playing::ProgressMtdfPlayer());
+  }
+  else if (algorithm == PLAIN_MTDF)
+  {
+    player.reset(new osl::game_playing::PlainMtdfPlayer());
+  }
+#ifdef USE_EACH_PLAYER_PROGRESS_PLAYER
+  else if (algorithm == EACH_PROGRESS_ALPHA_BETA)
+  {
+    player.reset(new osl::game_playing::EachPlayerProgressAlphaBetaPlayer());
+  }
+#endif
+  else if (algorithm == PROGRESS_ALPHA_BETA)
+  {
+    player.reset(new osl::game_playing::ProgressAlphaBetaPlayer());
+  }
+  else if (algorithm == PLAIN_ALPHA_BETA)
+  {
+    player.reset(new osl::game_playing::PlainAlphaBetaPlayer());
+  }
+  else
+  {
+    abort(); // shouldn't happen;
+  }
+  player->setVerbose(true);
+  player->setDepthLimit(depthLimit,
+			initialDepthLimit,
+			deepningStep);
+  player->setNodeLimit(nodeLimit);
+  player->setTotalCheckmateLimit(checkmateNodeLimit);
+  player->setTableLimit(tableSizeLimit,
+			tableRecordLimit);
+  bool searched = true;
+  const int time = searchTime;
+#ifdef __FreeBSD__
+  player->searchWithSecondsForThisMove(gameState, time);
+#else
+  SearchThread thread(*player, gameState, time);
+  thread.start();
+  QProgressDialog progress("Searching...", "Abort Search", time,
+			   this, 0, true);
+  for (int i = 0; i < time; i++)
+  {
+    timespec rq = { 1, 0 }, rm;
+    nanosleep(&rq, &rm);
+    progress.setProgress(i);
+    qApp->processEvents();
+
+    if (progress.wasCanceled())
+    {
+      player->stopSearchNow();
+      thread.wait();
+      progress.setProgress(time);
+      searched = false;
+      break;
+    }
+    if (thread.finished())
+      break;
+  }
+
+  thread.wait();
+  progress.setProgress(time);
+#endif
+  const osl::search::SimpleHashTable& table = *player->table();
+  const osl::HashKey& key = gameState.state().getHash();
+  record = table.find(key);
+  
+  if (record)
+  {
+    ((SearchMoveTree *)moveTree)->addRecord(initialState, &table, record);
+  }
+  bestMoves(record);
+
+  return searched;
+}
+
+void AnalysisViewer::saveSearchValue(const SearchDialogImpl& dialog)
+{
+  algorithm = dialog.searchPlayerComboBox->currentText();
+  algorithmIndex = dialog.searchPlayerComboBox->currentItem();
+  depthLimit = dialog.depthLimitBox->value();
+  initialDepthLimit = dialog.initialDepthLimitBox->value();
+  deepningStep = dialog.deepningStepBox->value();
+  nodeLimit = dialog.nodeLimitBox->value();
+  tableSizeLimit = dialog.tableSizeLimitBox->value();
+  tableRecordLimit = dialog.tableRecordLimitBox->value();
+  checkmateNodeLimit = dialog.checkmateNodeLimitBox->value();
+  searchTime = dialog.searchTimeBox->value();
+}
+
+void AnalysisViewer::bestMoves(const osl::search::SimpleHashRecord *record)
+{
+  moveList->clear();
+  for (osl::search::SearchMoveSet::const_iterator it
+	 = record->moves().begin();
+       it != record->moves().end(); it++)
+  {
+    if (! it->getMove().isNormal())
+      continue;
+    const bool is_best = (it->getMove() == record->bestMove().getMove());
+    const int value = getRecordValue(it->record, is_best);
+    QString best_moves = "";
+    osl::search::analyzer::RecordSet dejavu;
+    getBestMoves(it->record, dejavu, value, is_best, best_moves);
+    new MoveListItem(moveList, it->getMove(), value, best_moves);
+  }
+}
+
+int AnalysisViewer::getRecordValue(const osl::search::SimpleHashRecord *r,
+				   bool is_best_move)
+{
+  if (! r)
+    return 0;			// FIXME
+  if (is_best_move)
+    return r->upperBound();
+  return r->lowerBound();
+}
+
+void AnalysisViewer::getBestMoves(const osl::search::SimpleHashRecord *record,
+				  osl::search::analyzer::RecordSet& dejavu,
+				  int value, bool is_lower, QString& current)
+{
+  if (! record)
+    return;
+  osl::Move best_move;
+  const osl::search::SimpleHashRecord *next_record = 0;
+  for (osl::search::SearchMoveSet::const_iterator it = record->moves().begin();
+       it != record->moves().end(); it++)
+  {
+    if (! it->record)
+      continue;
+    const int v = 
+      is_lower ? it->record->lowerBound() : it->record->upperBound();
+    if (v == value)		// select next move based on its'value
+    {
+      best_move = it->getMove();
+      next_record = it->record;
+      if (best_move == record->bestMove().getMove())
+	break; // prefer bestMove if multiple moves have the same value
+    }
+  }
+  if (best_move.isInvalid())
+    return;
+  if (current != "")
+    current.append(", ");
+  current.append(gpsshogi::gui::Util::moveToString(best_move));
+  if (dejavu.find(record) != dejavu.end())
+    return;
+  dejavu.insert(record);
+  getBestMoves(next_record, dejavu, value, !is_lower, current);
+}
+
+const osl::search::SimpleHashRecord *AnalysisViewer::selectedRecord()
+{
+  SearchMoveTreeItem *item = (SearchMoveTreeItem *)moveTree->selectedItem();
+  if (item)
+  {
+    return item->getRecord();
+  }
+
+  return 0;
+}
+
+void AnalysisViewer::openMoves(QListViewItem *i)
+{
+  SearchMoveTreeItem *item = (SearchMoveTreeItem *)i;
+  if (!item)
+    return;
+
+  osl::Move move = item->getMove();
+
+  for (SearchMoveTreeItem *child = (SearchMoveTreeItem *)moveTree->firstChild();
+       child; child = (SearchMoveTreeItem *)child->nextSibling())
+  {
+    if (child->getMove() == move)
+    {
+      moveTree->setSelected(child, true);
+      moveTree->expandBest();
+      moveTree->ensureItemVisible(child);
+      return;
+    }
+  }
+}
+
+QWidget *AnalysisViewer::moveGenerateDialog()
+{
+  MoveGeneratorDialog *dialog
+    = (MoveGeneratorDialog *)BoardAndListTabChild::moveGenerateDialog();
+
+  if (dialog)
+    connect(this, SIGNAL(statusChanged(const osl::state::SimpleState &,
+				       const osl::stl::vector<osl::Move> &,
+				       int)),
+	    dialog, SLOT(setStatus(const osl::state::SimpleState &,
+				   const osl::stl::vector<osl::Move> &,
+				   int)));
+  return dialog;
+}
+
+int AnalysisViewer::getLimit()
+{
+  const osl::search::SimpleHashRecord *record = selectedRecord();
+  if (record)
+  {
+    return ((record->lowerLimit() > record->upperLimit()) 
+	    ? record->lowerLimit() : record->upperLimit());
+  }
+  else
+    return 1000;
+}
+
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
