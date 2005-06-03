@@ -525,18 +525,29 @@ osl::Player ProblemAnalyzer::turn() const
 
 const osl::state::SimpleState& ProblemAnalyzer::getState() const
 {
-  return analysisViewer->getState();
+  if (analysisViewer->isHidden())
+    return board->getState();
+  else
+    return analysisViewer->getState();
 }
 
 void ProblemAnalyzer::toggleOrientation()
 {
-  return analysisViewer->toggleOrientation();
+  if (analysisViewer->isHidden())
+    return board->toggleOrientation();
+  else
+    return analysisViewer->toggleOrientation();
 }
 
 osl::state::SimpleState
 ProblemAnalyzer::getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves)
 {
-  return analysisViewer->getStateAndMovesToCurrent(moves);
+  if (analysisViewer->isHidden())
+  {
+    return board->getState();
+  }
+  else
+    return analysisViewer->getStateAndMovesToCurrent(moves);
 }
 
 void ProblemAnalyzer::contextMenuEvent(QContextMenuEvent *e)
