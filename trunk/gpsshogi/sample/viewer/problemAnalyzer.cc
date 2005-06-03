@@ -623,7 +623,7 @@ bool ProblemAnalyzer::analyze()
 
   index = 0;
   results.reset(new problem_result[files.size()]);
-  std::fill(&results[0], &results[files.size()], NOT_TRYED);
+  std::fill(&results[0], &results[files.size()], NOT_TRIED);
   showProblem();
 
   return true;
