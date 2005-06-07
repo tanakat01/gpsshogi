@@ -120,24 +120,3 @@ void BoardAndListTabChild::toLastState()
     ;
 }
 
-QWidget *BoardAndListTabChild::moveGenerateDialog()
-{
-  bool ok;
-
-  int value = QInputDialog::getInteger("View Generated Moves",
-				       "Generator Limit",
-				       getLimit(),
-				       0, 2147483647, 1, &ok, this);
-  if (ok)
-  {
-    osl::stl::vector<osl::Move> moves;
-    osl::state::SimpleState state = getStateAndMovesToCurrent(moves);
-    MoveGeneratorDialog *dialog = new MoveGeneratorDialog(state, moves,
-							  value, this);
-    dialog->show();
-    dialog->raise();
-    return dialog;
-  }
-
-  return 0;
-}

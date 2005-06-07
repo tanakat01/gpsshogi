@@ -24,15 +24,17 @@ public:
   void copy();
   void enableEffect(bool on);
   bool effectEnabled();
-  QWidget *moveGenerateDialog();
   virtual osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves) = 0;
   virtual int getLimit() { return 1000; };
+public slots:
+  QWidget *moveGenerateDialog();
 signals:
   void statusChanged();
   void statusChanged(const osl::state::SimpleState &state,
 		     const osl::stl::vector<osl::Move> &moves,
-		     int limit);
+		     int limit, osl::Move next);
 protected:
+  virtual osl::Move getNextMove() { return osl::Move::INVALID(); }
   gpsshogi::gui::Board *board;
   osl::state::SimpleState initialState;
 protected slots:
