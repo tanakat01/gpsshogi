@@ -396,9 +396,14 @@ QWidget *KifuViewer::moveGenerateDialog()
   if (dialog)
     connect(this, SIGNAL(statusChanged(const osl::state::SimpleState &,
 				       const osl::stl::vector<osl::Move> &,
-				       int)),
+				       int, osl::Move)),
 	    dialog, SLOT(setStatus(const osl::state::SimpleState &,
 				   const osl::stl::vector<osl::Move> &,
-				   int)));
+				   int, osl::Move)));
   return dialog;
+}
+
+osl::Move KifuViewer::getNextMove()
+{
+  return list->getMove(index + 1);
 }

@@ -76,8 +76,9 @@ QWidget *BoardTabChild::moveGenerateDialog()
 {
   osl::stl::vector<osl::Move> moves;
   osl::state::SimpleState state = getStateAndMovesToCurrent(moves);
-  MoveGeneratorDialog *dialog = new MoveGeneratorDialog(state, moves,
-							getLimit(), this);
+  MoveGeneratorDialog *dialog =
+    new MoveGeneratorDialog(state, moves, getLimit(), getNextMove(),
+			    this);
   dialog->show();
   dialog->raise();
   return dialog;
@@ -89,5 +90,5 @@ void BoardTabChild::notifyState()
   osl::state::SimpleState s;
   osl::stl::vector<osl::Move> m;
   s = getStateAndMovesToCurrent(m);
-  emit statusChanged(s, m, getLimit());
+  emit statusChanged(s, m, getLimit(), getNextMove());
 }
