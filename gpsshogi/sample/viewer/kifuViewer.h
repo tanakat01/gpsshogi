@@ -37,6 +37,8 @@ public:
 
 public slots:
   void updateIndex(int i);
+protected:
+  osl::Move getNextMove();
 private slots:
   void boardMoved(osl::Move move);
   void updateTime();
