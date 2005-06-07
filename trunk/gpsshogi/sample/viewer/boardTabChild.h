@@ -24,9 +24,10 @@ public:
   void copy();
   void enableEffect(bool on);
   bool effectEnabled();
-  QWidget *moveGenerateDialog();
   virtual osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves) = 0;
   virtual int getLimit() { return 1000; };
+public slots:
+  QWidget *moveGenerateDialog();
 signals:
   void statusChanged();
   void statusChanged(const osl::state::SimpleState &state,
