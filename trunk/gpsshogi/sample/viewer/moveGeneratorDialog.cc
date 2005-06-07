@@ -15,15 +15,20 @@ class MoveItem : public QListViewItem
 {
 public:
   MoveItem(QListView *parent, osl::Move move,
+	   bool selected,
 	   QString str1, QString str2, QString str3, QString str4)
-    : QListViewItem(parent, str1, str2, str3, str4), move(move) {
+    : QListViewItem(parent, str1, str2, str3, str4), move(move),
+      selected(selected) {
   }
   int compare(QListViewItem *i, int col, bool ascending) const;
   osl::Move getMove() const {
     return move;
   }
+  void paintCell(QPainter *p, const QColorGroup &cg,
+		 int column, int width, int align);
 private:
   osl::Move move;
+  bool selected;
 };
 
 int MoveItem::compare(QListViewItem *i, int col, bool ascending) const
@@ -54,11 +59,25 @@ int MoveItem::compare(QListViewItem *i, int col, bool ascending) const
     return key(col, ascending).compare(i->key(col, ascending));
 }
 
+void MoveItem::paintCell(QPainter *p, const QColorGroup &cg,
+			 int column, int width, int align)
+{
+  if (selected)
+  {
+    QColorGroup colorGroup(cg);
+    colorGroup.setColor(QColorGroup::Text, QColor("blue"));
+    QListViewItem::paintCell(p, colorGroup, column, width, align);
+  }
+  else
+    QListViewItem::paintCell(p, cg, column, width, align);
+}
+
 MoveGeneratorDialog::MoveGeneratorDialog(const osl::state::SimpleState &state,
 					 const osl::stl::vector<osl::Move> &moves,
-					 int limit,
+					 int limit, osl::Move next,
 					 QWidget *parent, const char *name)
-  : QDialog(parent, name), limit(limit), state(state), moves(moves)
+  : QDialog(parent, name), limit(limit), state(state), moves(moves),
+    next_move(next)
 {
   list = new QListView(this);
   list->addColumn("");
@@ -108,6 +127,7 @@ void MoveGeneratorDialog::updateMoves()
 	 q != p->moves.end(); q++)
     {
       new MoveItem(list, q->getMove(),
+		   q->getMove() == next_move,
 		   QString("%1").arg(count), p->category.c_str(),
 		   gpsshogi::gui::Util::moveToString(q->getMove()),
 		   QString("%1").arg(q->getLogProb()));
@@ -123,12 +143,14 @@ void MoveGeneratorDialog::setLimit(int new_limit)
   updateMoves();
 }
 
+#include <iostream>
 void MoveGeneratorDialog::setStatus(const osl::state::SimpleState &s,
 				    const osl::stl::vector<osl::Move> &m,
-				    int l)
+				    int l, osl::Move next)
 {
   state = s;
   moves = m;
   limit = l;
+  next_move = next;
   updateMoves();
 }
