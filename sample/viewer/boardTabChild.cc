@@ -74,23 +74,13 @@ bool BoardTabChild::effectEnabled()
 
 QWidget *BoardTabChild::moveGenerateDialog()
 {
-  bool ok;
-  int defaultValue = 1000;
-
-  int value = QInputDialog::getInteger("View Generated Moves",
-				       "Generator Limit",
-				       defaultValue, 0, 2147483647, 1, &ok, this);
-  if (ok)
-  {
-    osl::stl::vector<osl::Move> moves;
-    osl::state::SimpleState state = getStateAndMovesToCurrent(moves);
-    MoveGeneratorDialog *dialog = new MoveGeneratorDialog(state, moves,
-							  value, this);
-    dialog->show();
-    dialog->raise();
-    return dialog;
-  }
-  return 0;
+  osl::stl::vector<osl::Move> moves;
+  osl::state::SimpleState state = getStateAndMovesToCurrent(moves);
+  MoveGeneratorDialog *dialog = new MoveGeneratorDialog(state, moves,
+							getLimit(), this);
+  dialog->show();
+  dialog->raise();
+  return dialog;
 }
 
 

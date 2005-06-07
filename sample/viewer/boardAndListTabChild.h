@@ -17,8 +17,6 @@ public:
   }
   osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves);
   void toLastState();
-public slots:
-  QWidget *moveGenerateDialog();
 private slots:
   void updateBoardSlot(QListViewItem *item);
 protected:
