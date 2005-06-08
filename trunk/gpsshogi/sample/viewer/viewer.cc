@@ -622,3 +622,11 @@ void Viewer::notifyEffect(QWidget *widget)
   if (widget->inherits("BoardTabChild"))
     emit effectChanged(((BoardTabChild *)widget)->effectEnabled());
 }
+
+void Viewer::kifuAnalyze()
+{
+  if (((TabChild *)currentPage())->inherits("KifuViewer"))
+  {
+    ((KifuViewer *)currentPage())->analyze();
+  }
+}

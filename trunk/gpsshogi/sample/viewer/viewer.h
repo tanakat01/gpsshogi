@@ -66,6 +66,7 @@ public slots:
   void copy();
   void setOrientation(bool gote);
   void enableEffect(bool on);
+  void kifuAnalyze();
 private slots:
   void closeTab();
   void notifyOrientation(QWidget *widget);

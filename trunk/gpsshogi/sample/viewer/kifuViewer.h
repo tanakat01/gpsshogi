@@ -34,6 +34,7 @@ public:
     return filename;
   }
   QWidget *moveGenerateDialog();
+  void analyze();
 
 public slots:
   void updateIndex(int i);
