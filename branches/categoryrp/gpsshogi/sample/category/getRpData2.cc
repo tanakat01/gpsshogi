@@ -19,7 +19,7 @@
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-A] [-N #records] [-o output_prefix] "
+  cerr << "Usage: " << prog << " [-A] [-N #records] [-o output_prefix] \n"
        << "-A consider all legal moves (default unique moves for each bucket of category) \n"
        << endl;
   exit(1);
@@ -162,8 +162,7 @@ struct CategoryTable
 				  const vector<int>& piece_values, 
 				  int& already_match)
   {
-    if (Category::FirstMatchOnly && already_match)
-      return;
+    const bool force_no_match = (Category::FirstMatchOnly && already_match);
     
     int index_of_recorded_move = -1; // not found
     vector<int> indices;
@@ -178,7 +177,7 @@ struct CategoryTable
       {
 	const size_t index = r.second;
 	indices.push_back(index);
-	if (cur == recorded)
+	if ((! force_no_match) && (cur == recorded))
 	{
 	  index_of_recorded_move = index;
 	  ++already_match;
