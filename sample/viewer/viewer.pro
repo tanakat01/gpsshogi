@@ -2,8 +2,7 @@ TEMPLATE = app
 CONFIG += qt thread warn_on debug 
 INCLUDEPATH += . ../../../osl/include ../../include
 DEFINES += USE_GPL_POOL_ALLOCATOR OSL_DATADIR=\"`pwd`/../../data/\"
-LIBS += -L../../lib/gui -lgpsshogigui -L../../../osl/lib -losl
-LFLAGS += -Wl,-rpath,../../lib/gui
+LIBS += -Wl,-rpath,`pwd`/../../lib/gui -L../../lib/gui -lgpsshogigui -L../../../osl/lib -losl
 
 # Input
 HEADERS += mainwindow.h viewer.h moveList.h analysisViewer.h checkmateViewer.h \
