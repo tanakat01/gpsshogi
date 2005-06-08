@@ -160,6 +160,10 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(moveGenerateAction, SIGNAL(activated()), viewer, SLOT(moveGenerateDialog()));
   moveGenerateAction->addTo(analysisMenu);
 
+  QAction *kifuAnalyzeAction = new QAction("Analyze &Kifu", 0, this);
+  connect(kifuAnalyzeAction, SIGNAL(activated()), viewer, SLOT(kifuAnalyze()));
+  kifuAnalyzeAction->addTo(analysisMenu);
+
   QPopupMenu *viewMenu = new QPopupMenu(this);
 
   flipAction = new QAction("&Flip View", 0, this);

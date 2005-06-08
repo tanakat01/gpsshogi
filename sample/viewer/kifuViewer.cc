@@ -6,6 +6,7 @@
 
 #include "gpsshogi/gui/board.h"
 #include "moveGeneratorDialog.h"
+#include "kifuAnalyzer.h"
 
 #include "osl/record/csaRecord.h"
 #include "osl/record/csaString.h"
@@ -406,4 +407,16 @@ QWidget *KifuViewer::moveGenerateDialog()
 osl::Move KifuViewer::getNextMove()
 {
   return list->getMove(index + 1);
+}
+
+void KifuViewer::analyze()
+{
+  osl::vector<osl::Move> moves;
+  for (size_t i = 0; i < list->numMoves(); i++)
+  {
+    moves.push_back(list->getMove(i));
+  }
+
+  KifuAnalyzer *analyzer = new KifuAnalyzer(initialState, moves);
+  analyzer->show();
 }
