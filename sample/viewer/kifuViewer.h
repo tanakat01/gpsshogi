@@ -53,10 +53,6 @@ private:
   void resetState();
 
   MoveList *list;
-#ifdef VIEW_BIGRAM_MOVES
-  BigramList *turnList;
-  BigramList *noturnList;
-#endif
   QListView *timeView;
   QListBox *players;
   QTextBrowser *commentView;

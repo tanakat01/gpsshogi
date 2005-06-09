@@ -22,14 +22,14 @@ HEADERS += mainwindow.h viewer.h moveList.h analysisViewer.h checkmateViewer.h \
 	tabchild.h kifuViewer.h boardTabChild.h \
 	moveTree.h boardAndListTabChild.h searchdialogimpl.h piecePair.h \
 	piecePairDialog.h moveGeneratorDialog.h quiescenceViewer.h \
-	quiescenceTree.h bigram.h problemAnalyzer.h copyLabel.h ntesukiViewer.h \
+	quiescenceTree.h problemAnalyzer.h copyLabel.h ntesukiViewer.h \
         kifuAnalyzer.h
 INTERFACES += searchdialog.ui quiescencesearchdialog.ui kisendialog.ui
 SOURCES += main.cc mainwindow.cc viewer.cc moveList.cc analysisViewer.cc \
 	checkmateViewer.cc kifuViewer.cc boardTabChild.cc \
 	moveTree.cc boardAndListTabChild.cc searchdialogimpl.cc piecePair.cc \
 	piecePairDialog.cc moveGeneratorDialog.cc quiescenceViewer.cc \
-	quiescenceTree.cc bigram.cc problemAnalyzer.cc copyLabel.cc ntesukiViewer.cc \
+	quiescenceTree.cc problemAnalyzer.cc copyLabel.cc ntesukiViewer.cc \
         kifuAnalyzer.cc
 IMAGES += images/forward.png images/backward.png images/beginning.png \
 	images/close.png images/end.png
