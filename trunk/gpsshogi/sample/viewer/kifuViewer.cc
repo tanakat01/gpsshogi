@@ -1,8 +1,5 @@
 #include "kifuViewer.h"
 #include "moveList.h"
-#ifdef VIEW_BIGRAM_MOVES
-#include "bigram.h"
-#endif
 
 #include "gpsshogi/gui/board.h"
 #include "moveGeneratorDialog.h"
@@ -28,10 +25,6 @@ KifuViewer::KifuViewer(QWidget *parent, const char *name)
     index(-1), manualIndex(-1), ignoreMoveSignal(false)
 {
   list = new MoveList(this);
-#ifdef VIEW_BIGRAM_MOVES
-  turnList = new BigramList(false, this);
-  noturnList = new BigramList(true, this);
-#endif
   players = new QListBox(this);
   timeView = new QListView(this);
   timeView->addColumn("");
@@ -45,10 +38,6 @@ KifuViewer::KifuViewer(QWidget *parent, const char *name)
   eastLayout->addWidget(players);
   eastLayout->addWidget(timeView);
   eastLayout->addWidget(commentView, 1);
-#ifdef VIEW_BIGRAM_MOVES
-  eastLayout->addWidget(turnList, 1);
-  eastLayout->addWidget(noturnList, 1);
-#endif
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(list);
   mainLayout->addWidget(board);
@@ -180,19 +169,6 @@ void KifuViewer::updateTime()
   {
     commentView->setText(comments[index]);
   }
-#ifdef VIEW_BIGRAM_MOVES
-  {
-    osl::container::MoveStack history;
-    osl::stl::vector<osl::Move> moves;
-    getStateAndMovesToCurrent(moves);
-    for (size_t i = 0; i < moves.size(); i++)
-    {
-      history.push(moves[i]);
-    }
-    turnList->update(board->getState(), history);
-    noturnList->update(board->getState(), history);
-  }
-#endif
 }
 
 int KifuViewer::consumedTime(osl::Player player) const
