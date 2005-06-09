@@ -21,6 +21,7 @@
 #include <qfile.h>
 #include <qfileinfo.h>
 #include <qtextstream.h>
+#include <qtextbrowser.h>
 
 KifuViewer::KifuViewer(QWidget *parent, const char *name)
   : BoardTabChild(parent, name), lastReadTime(0),
@@ -37,11 +38,13 @@ KifuViewer::KifuViewer(QWidget *parent, const char *name)
   timeView->addColumn(QString::fromUtf8("消費時間"));
   timeView->setColumnAlignment(1, Qt::AlignRight);
   timeView->setSorting(-1);
+  commentView = new QTextBrowser(this);
   updateTime();
 
   QVBoxLayout *eastLayout = new QVBoxLayout;
   eastLayout->addWidget(players);
   eastLayout->addWidget(timeView);
+  eastLayout->addWidget(commentView, 1);
 #ifdef VIEW_BIGRAM_MOVES
   eastLayout->addWidget(turnList, 1);
   eastLayout->addWidget(noturnList, 1);
@@ -173,6 +176,10 @@ void KifuViewer::updateTime()
 		    secondToTime(consumedTime(osl::WHITE)));
   new QListViewItem(timeView, QString::fromUtf8("先手  "),
 		    secondToTime(consumedTime(osl::BLACK)));
+  if (0 <= index && index < (int) comments.size() && manualIndex == -1)
+  {
+    commentView->setText(comments[index]);
+  }
 #ifdef VIEW_BIGRAM_MOVES
   {
     osl::container::MoveStack history;
@@ -261,6 +268,7 @@ void KifuViewer::reloadFile()
 
 void KifuViewer::resetState()
 {
+  comments.clear();
   players->clear();
   list->clear();
   manualMoves.clear();
@@ -279,6 +287,14 @@ void KifuViewer::open(const std::string& name)
   osl::stl::vector<osl::Move> allMove;
   osl::stl::vector<int> time;
   record.getMoves(allMove, time);
+  QTextCodec *codec = QTextCodec::codecForName("EUC-JP");
+  for (size_t i = 0; i < allMove.size(); i++)
+  {
+    std::cout << i << " " << record.moveOf(i)->getMove() << std::endl;
+    const std::string& comment = record.nodeOf(i)->getComment();
+    comments.push_back(codec->toUnicode(comment.c_str(),
+					comment.length()));
+  }
   board->setState(initialState);
   list->setState(initialState, allMove, time);
   players->insertItem(new QListBoxText(QString::fromUtf8("先手: ") +
