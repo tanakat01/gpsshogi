@@ -8,6 +8,7 @@ class QListBox;
 class QListView;
 class QTimer;
 class BigramList;
+class QTextBrowser;
 
 class KifuViewer : public BoardTabChild
 {
@@ -58,11 +59,13 @@ private:
 #endif
   QListView *timeView;
   QListBox *players;
+  QTextBrowser *commentView;
   QTimer *timer;
   uint lastReadTime;
   int index;
   osl::stl::vector<osl::Move> manualMoves;
   int manualIndex;
+  osl::stl::vector<QString> comments;
   QString filename;
   bool ignoreMoveSignal;
 };
