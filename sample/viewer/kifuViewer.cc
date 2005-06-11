@@ -266,8 +266,7 @@ void KifuViewer::open(const std::string& name)
   QTextCodec *codec = QTextCodec::codecForName("EUC-JP");
   for (size_t i = 0; i < allMove.size(); i++)
   {
-    std::cout << i << " " << record.moveOf(i)->getMove() << std::endl;
-    const std::string& comment = record.nodeOf(i)->getComment();
+    const std::string& comment = record.moveOf(i)->getComment();
     comments.push_back(codec->toUnicode(comment.c_str(),
 					comment.length()));
   }
