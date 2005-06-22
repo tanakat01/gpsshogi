@@ -37,6 +37,7 @@ void usage(const char *program_name)
 	    << "-K filename of kisen record for opening book\n"
 	    << "-O don't use opening book\n"
 	    << "-o output csa file (default /tmp/gpshsogi.csa)]\n"
+	    << "-R disable reuse of table\n"
 	    << "-v verbose\n"
 	    << "\n";
   exit(1);
@@ -110,8 +111,9 @@ void play(int argc,char **argv)
   const char *eval_type = "pair";
   const char *kisen_filename = OSL_DATADIR "kisen/01.kif";
   int time_left = 1500;
+  bool table_reuse = true;
 
-  while ((c = getopt(argc, argv, "ab:cd:e:f:l:n:k:K:Oo:pPst:T:w:vh")) != EOF)
+  while ((c = getopt(argc, argv, "ab:cd:e:f:l:n:k:K:Oo:pPRst:T:w:vh")) != EOF)
   {
     switch(c)
     {
@@ -148,6 +150,8 @@ void play(int argc,char **argv)
     case 'o':	output_filename = optarg;
       break;
     case 'P':	speculative = true;
+      break;
+    case 'R':	table_reuse = false;
       break;
     case 's':	sente = true;
       break;
@@ -202,10 +206,12 @@ void play(int argc,char **argv)
   black_search->setDepthLimit(limit, initial_limit, deepening_step);
   black_search->setNodeLimit(node_limit);
   black_search->setTableLimit(table_size, table_record_limit);
+  black_search->enableTableStack(table_reuse);
   white_search->setVerbose(verbose && (! sente));
   white_search->setDepthLimit(limit, initial_limit, deepening_step);
   white_search->setNodeLimit(node_limit);
   white_search->setTableLimit(table_size, table_record_limit);
+  white_search->enableTableStack(table_reuse);
 
   boost::scoped_ptr<BookPlayer> black;
   boost::scoped_ptr<BookPlayer> white;
