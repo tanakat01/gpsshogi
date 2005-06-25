@@ -10,7 +10,7 @@ HtmlPerformanceLog(const char *filename, const char *title)
   os << "<html><head><title>" << title << "</title></head>\n<body>\n";
   os << "<table border=1>\n";
   os << "<tr><td></td><td>search result</td><td>correct move</td>"
-     << "<td>#nodes</td><td>cycles</td></tr>\n";
+     << "<td>#nodes</td><td>cycles</td><td>depth></td></tr>\n";
 }
 
 osl::HtmlPerformanceLog::~HtmlPerformanceLog()
@@ -21,7 +21,7 @@ osl::HtmlPerformanceLog::~HtmlPerformanceLog()
 
 void osl::HtmlPerformanceLog::
 record(const char *name, Move correctMove, Move result, 
-       unsigned int nodes, unsigned long long clocks)
+       unsigned int nodes, unsigned long long clocks, int depth)
 {
   if (correctMove == result)
     os << "<tr bgcolor=\"green\">";
@@ -38,6 +38,7 @@ record(const char *name, Move correctMove, Move result,
   csaShow(os, correctMove);
   os << "</td><td align=right>" << nodes << "</td>\n"
      << "\t<td align=right>" << clocks << "</td></tr>\n"
+     << "\t<td align=right>" << depth << "</td></tr>\n"
      << std::flush;
 }
 
