@@ -196,6 +196,7 @@ void processFile(SearchPlayer& player, const char *filename)
     misc::PerfMon clock;
     const Move best_move = player.searchWithSecondsForThisMove(state, seconds); // ¤È¤¯
     const unsigned long long cycles = clock.stop();
+    int depth = 0;
 
     const unsigned int nodes 
       = recorder.nodeCount() + recorder.quiescenceCount()
@@ -215,6 +216,10 @@ void processFile(SearchPlayer& player, const char *filename)
 	std::cout << "<= " << record->upperBound() << "\n";
       if (record->hasLowerBound(100))
 	std::cout << ">= " << record->lowerBound() << "\n";
+      if (record->lowerLimit() > record->upperLimit())
+	depth = record->lowerLimit();
+      else
+	depth = record->upperLimit();
     }
     else
       std::cout << "value is not available\n";
@@ -255,7 +260,8 @@ void processFile(SearchPlayer& player, const char *filename)
       std::cout << " correct move: " << moves[go_forward] << "\n";
       std::cout << "search result: " << best_move << "\n";
       logger->record(basename(const_cast<char*>(filename)), 
-		     moves[go_forward], best_move, nodes, cycles);
+		     moves[go_forward], best_move, nodes, cycles,
+		     depth);
       if (best_move == moves[go_forward])
 	++num_correct;
       ++num_total;
