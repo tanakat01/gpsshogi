@@ -19,7 +19,7 @@
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-A] [-N #records] [-o output_prefix] "
+  cerr << "Usage: " << prog << " [-A] [-N #records] [-f input_file] [-o output_prefix] "
        << "-A consider all legal moves (default unique moves for each bucket of category) \n"
        << endl;
   exit(1);
@@ -42,10 +42,12 @@ int main(int argc, char **argv)
   int category_list = 0;
   bool consider_all = false;
 
+  char *kisen_file_name = "../../data/kisen/01.kif";
+
   extern char *optarg;
   extern int optind;
   char c;
-  while ((c = getopt(argc, argv, "AC:N:o:vh")) != EOF)
+  while ((c = getopt(argc, argv, "AC:N:o:f:vh")) != EOF)
   {
     switch(c)
     {
@@ -57,6 +59,9 @@ int main(int argc, char **argv)
       break;
     case 'o':	output_prefix = optarg;
       break;
+    case 'f':
+      kisen_file_name = optarg;
+      break;
     default:	error_flag = true;
     }
   }
@@ -64,7 +69,6 @@ int main(int argc, char **argv)
   argv += optind;
   if (error_flag)
     usage(program_name);
-  const char *kisen_file_name = "../../data/kisen/01.kif";
   switch (category_list)
   {
   case 0:
