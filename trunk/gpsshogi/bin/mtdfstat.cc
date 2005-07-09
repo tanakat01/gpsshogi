@@ -41,7 +41,7 @@ void usage(const char *prog)
   using namespace std;
   cerr << "Usage: " << prog << " [-a num-analyze-moves=3] [-C] [-c] [-e pair=default,piece,progress] [-f #moves] [-l search-limit=2000] [-L hash-limit=-6] [-t table-size=500 (*10000) -t check-table-size=500 (*10000)] "
        << "[-o log-file=mtdfstat.log] [-d log-margin=0] "
-       << "[-i iterative-deeepening-initial-limit=600] [-s iterative-deeepening-step=200] "
+       << "[-i iterative-deeepening-initial-limit=400] [-s iterative-deeepening-step=200] "
        << "[-p pair_table_filename=../data/sibling.pair] "
        << "[-n maximum-number-of-search-nodes] [-D dot-limit] "
        << "[-S seconds=120] "
@@ -49,7 +49,7 @@ void usage(const char *prog)
        << "-C use captureCheckMoveGen\n"
        << "-c play continuously by self-play\n"
        << endl;
-  cerr << "e.g. ./mtdfstat -P -C -i 600 -s 200  -d 600 -a 3 -l 1600 -t 600 -L 0 -n 200000 ../data/www/tanase/2.csa\n";
+  cerr << "e.g. ./mtdfstat -P -C -i 400 -s 200  -d 600 -a 3 -l 1600 -t 600 -L 0 -n 200000 ../data/www/tanase/2.csa\n";
   exit(1);
 }
 
@@ -79,7 +79,7 @@ int main(int argc, char **argv)
   int check_table_size=5000000;
   int logMargin=0;
   int record_limit=-5;
-  int initial_limit = 600, deepening_step=200;
+  int initial_limit = 400, deepening_step=200;
   int node_limit = 1600000;
 
   extern char *optarg;
