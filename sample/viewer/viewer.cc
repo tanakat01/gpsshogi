@@ -18,6 +18,7 @@
 #include "osl/record/kisen.h"
 #include "osl/record/csa.h"
 #include "osl/search/simpleHashRecord.h"
+#include "osl/threatmate/richPredictor.h"
 #include <qlayout.h>
 #include <qfiledialog.h>
 #include <qtabwidget.h>
@@ -85,6 +86,21 @@ void Viewer::progressOfState(osl::stl::vector<int>& out)
   out.push_back(progress.progress16(osl::BLACK).value());
   out.push_back(progress.progress16(osl::WHITE).value());
 }
+
+double Viewer::checkmateProbability()
+{
+  TabChild *child = (TabChild *)currentPage();
+  osl::stl::vector<osl::Move> moves;
+  osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
+
+  if (moves.size() == 0)
+    return 0;
+
+  osl::state::NumEffectState nState(state);
+  osl::RichPredictor predictor;
+  return predictor.predict(nState, moves.back());
+}
+
 
 void Viewer::forward()
 {

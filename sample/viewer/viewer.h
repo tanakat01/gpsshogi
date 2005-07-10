@@ -27,6 +27,7 @@ public:
   Viewer(QWidget *parent = 0, const char *name = 0);
   int evalState();
   void progressOfState(osl::stl::vector<int>&);
+  double checkmateProbability();
   int moveCount() const;
   osl::Player turn() const;
   void open(std::string& fileName); // csa
