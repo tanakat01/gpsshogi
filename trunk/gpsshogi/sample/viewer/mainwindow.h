@@ -22,6 +22,7 @@ private:
   QLabel *turnLabel;
   QLabel *evalLabel;
   QLabel *progressLabel;
+  QLabel *threatmateLabel;
   QAction *flipAction;
   QAction *effectAction;
   CopyLabel *filenameLabel;

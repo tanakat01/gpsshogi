@@ -211,6 +211,12 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   progressLabel->setMinimumSize(progressLabel->sizeHint());
   statusBar()->addWidget(progressLabel);
 
+  threatmateLabel = new QLabel(QString::fromUtf8("詰めろ確率: 1234"),
+			       this);
+  threatmateLabel->setAlignment(AlignHCenter);
+  threatmateLabel->setMinimumSize(threatmateLabel->sizeHint());
+  statusBar()->addWidget(threatmateLabel);
+
   filenameLabel = new CopyLabel(QString::fromUtf8("12345678901234567890"),
 				this);
   filenameLabel->setAlignment(AlignHCenter);
@@ -238,6 +244,7 @@ void MainWindow::updateStatusBar()
   osl::stl::vector<int> progress;
   viewer->progressOfState(progress);
   progressLabel->setText(QString::fromUtf8("進行度: %1 %2 %3").arg(progress[0]).arg(progress[1]).arg(progress[2]));
+  threatmateLabel->setText(QString::fromUtf8("詰めろ確率: %1").arg(viewer->checkmateProbability()));
   filenameLabel->setText(viewer->getFilename());
 }
 
