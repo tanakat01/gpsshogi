@@ -97,7 +97,7 @@ double Viewer::checkmateProbability()
     return 0;
 
   osl::state::NumEffectState nState(state);
-  osl::RichPredictor predictor;
+  osl::threatmate::RichPredictor predictor;
   return predictor.predict(nState, moves.back());
 }
 
