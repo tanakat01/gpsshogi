@@ -3,7 +3,7 @@ GPSSHOGI_HOME = ..
 include $(GPSSHOGI_HOME)/makefile.conf
 
 #
-all: mtdfstat alphabetastat gpsshogi
+all: mtdfstat alphabetastat gpsshogi brinkmate
 
 ifdef PROFILE
 PROF = -pg -g
@@ -32,7 +32,7 @@ endif
 CXXFLAGS = -DOSL_DATADIR=\"`pwd`/../data/\"  \
 	 $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(INCLUDES)
 
-SRCS = sente.cc mtdfstat.cc alphabetastat.cc gpsshogi.cc config.cc
+SRCS = sente.cc mtdfstat.cc alphabetastat.cc gpsshogi.cc config.cc brinkmate.cc
 OBJS = $(patsubst %.cc,%.o,$(SRCS))
 
 CC = $(CXX)
