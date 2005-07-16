@@ -21,7 +21,7 @@ void usage(const char *prog)
 }
 
 void process_file(const char *filename);
-bool verbose = false;
+int verbose = 0;
 int depth = 3;
 int main(int argc, char **argv)
 {
@@ -37,7 +37,7 @@ int main(int argc, char **argv)
     {
     case 'd':	depth = atoi(optarg);
       break;
-    case 'v':	verbose = true;
+    case 'v':	++verbose;
       break;
     default:	error_flag = true;
     }
