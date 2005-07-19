@@ -4,6 +4,7 @@
 #include "osl/record/csa.h"
 #include "osl/state/hashEffectState.h"
 #include "osl/misc/perfmon.h"
+#include "osl/misc/alarm.h"
 #include "htmlPerformanceLog.h"
 
 #include <iostream>
@@ -11,6 +12,7 @@
 #include <cstdlib>
 #include <unistd.h>
 #include <libgen.h>
+#include <signal.h>
 
 using namespace osl;
 using namespace osl::brinkmate;
@@ -25,6 +27,7 @@ void usage(const char *prog)
 }
 
 void process_file(const char *filename);
+void stop_search_function(int signal);
 int verbose = 0;
 int depth = 3;
 size_t table_capacity = 20000;
@@ -57,11 +60,18 @@ int main(int argc, char **argv)
   if (error_flag || (argc < 1))
     usage(program_name);
 
+  signal(SIGINT, stop_search_function);
   logger.reset(new HtmlPerformanceLog("brinkmate.html", "brinkmate"));
   for (int i=0; i<argc; ++i)
   {
     process_file(argv[i]);
   }
+}
+
+volatile int stop_flag = Alarm::WATCHING;
+void stop_search_function(int)
+{
+  stop_flag = Alarm::TIMEOUT;
 }
 
 void process_file(const char *filename)
@@ -72,6 +82,7 @@ void process_file(const char *filename)
   HashEffectState state(file.getInitialState());
 
   brinkmate::Searcher searcher(state.getTurn(), table_capacity, verbose);
+  searcher.setStopFlag(&stop_flag);
   misc::PerfMon clock;
   const Move result = searcher.search(state, depth);
   const unsigned long long cycles = clock.stop();
