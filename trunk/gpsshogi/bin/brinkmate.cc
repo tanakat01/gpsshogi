@@ -76,6 +76,7 @@ void stop_search_function(int)
 
 void process_file(const char *filename)
 {
+  stop_flag = Alarm::WATCHING;
   std::cout << "\nloading " << filename << "\n";
   CsaFile file(filename);
   const vector<osl::Move> moves = file.getRecord().getMoves();
