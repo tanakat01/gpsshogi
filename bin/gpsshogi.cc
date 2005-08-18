@@ -111,13 +111,18 @@ void play(int argc,char **argv)
   const char *eval_type = "pair";
   const char *kisen_filename = OSL_DATADIR "kisen/01.kif";
   int time_left = 1500;
+  int byoyomi = 0;
   bool table_reuse = true;
 
-  while ((c = getopt(argc, argv, "ab:cd:e:f:l:n:k:K:Oo:pPRst:T:w:vh")) != EOF)
+  while ((c = getopt(argc, argv, "aB:b:cd:e:f:l:n:k:K:Oo:pPRst:T:w:vh")) != EOF)
   {
     switch(c)
     {
     case 'a':	use_alpha_beta = true;
+      break;
+    case 'B':	byoyomi = atoi(optarg);
+      if (byoyomi < 0)
+	error_flag = true;
       break;
     case 'b':	black_name = optarg;
       break;
@@ -160,7 +165,7 @@ void play(int argc,char **argv)
 	error_flag = true;
       break;
     case 'T':	time_left = atoi(optarg);
-      if (time_left <= 0)
+      if (time_left < 0)
 	error_flag = true;
       break;
     case 'v':	verbose = true;
@@ -250,7 +255,8 @@ void play(int argc,char **argv)
   if (initial_csa_file)
     client->load(initial_csa_file, verbose);
   client->setTimeLeft(time_left, time_left);
-
+  client->setByoyomi(byoyomi);
+  
   if (sente)
   {
     client->setComputerPlayer(BLACK, true);

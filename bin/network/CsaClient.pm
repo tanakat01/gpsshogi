@@ -219,6 +219,7 @@ sub wait_opponent ($$)
     my $sente = -1;
     my $line;
     my $timeleft = 1500;
+    my $byoyomi = 0;
     my $sente_name = "unknown";
     my $gote_name  = "unknown";
 
@@ -256,6 +257,14 @@ sub wait_opponent ($$)
 	    #we assume that Time_Unit is 1sec
 	    $timeleft = $1;
 	}
+	elsif ($line =~ /^Byoyomi:(.+)/)
+	{
+	    $byoyomi = $1;
+	    $byoyomi -= $byoyomi / 10
+		if ($byoyomi / 10 > 0);
+	    --$byoyomi
+		if ($byoyomi > 0);
+	}
 	elsif ($line =~ /^BEGIN Position/)
 	{
 	    print STDERR "SYSTEM:$line";
@@ -286,7 +295,7 @@ sub wait_opponent ($$)
 	if ($sente >= 0);
     $this->{sente} = $sente;
     return ($sente, $csafilename, ($sente ? $gote_name : $sente_name),
-	   $timeleft);
+	   $timeleft, $byoyomi);
 }
 
 #
