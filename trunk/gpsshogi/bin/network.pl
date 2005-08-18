@@ -43,11 +43,11 @@ $| = 1;
 #--- Subroutines
 sub make_command ($$$$)
 {
-    my ($sente, $csafilename, $opname, $timeleft) = @_;
+    my ($sente, $csafilename, $opname, $timeleft, $byoyomi) = @_;
     my $black = ( $sente ? "gps" : "csa_" . $opname);
     my $white = (!$sente ? "gps" : "csa_" . $opname);
     my $cmd = "./gpsshogi -c -f '$csafilename' -b $black -w $white "
-	. ($sente ? "-s" : "") . " -l $limit -T $timeleft -t $table_size "
+	. ($sente ? "-s" : "") . " -l $limit -t $table_size -T $timeleft -B $byoyomi"
 	    . " -n $nodelimit 2> logs/`date +%Y%m%d%H%M.log`";
     return $cmd;
 }
@@ -58,7 +58,7 @@ $client->connect($host, $port);
 $client->login();
 
 while (1) {
-    my ($sente, $csafilename, $opname, $timeleft)
+    my ($sente, $csafilename, $opname, $timeleft, $byoyomi)
 	= $client->wait_opponent($csafile_basename);
     if ($sente == -1) {
 	$client->logout();
@@ -70,7 +70,7 @@ while (1) {
 	next;
     }
 
-    my $command = make_command($sente, $csafilename, $opname, $timeleft);
+    my $command = make_command($sente, $csafilename, $opname, $timeleft, $byoyomi);
     my $program = new GpsShogi($command);
     $program->set_logger($log_handle);
 
