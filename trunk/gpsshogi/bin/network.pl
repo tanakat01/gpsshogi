@@ -60,7 +60,7 @@ my $client = new CsaClient($user, $pass);
 $client->connect($host, $port);
 $client->login();
 
-$client->send("CHALLENGE")
+$client->send("CHALLENGE\n")
   if ($challenge_needed);
 
 while (1) {
