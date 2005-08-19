@@ -26,6 +26,9 @@ $timeleft = $ENV{TIMELEFT}
 my $table_size = 10000000;	# for 6GB
 $table_size = $ENV{TABLE_SIZE}
     if ($ENV{TABLE_SIZE});
+my $challenge_needed = 0;
+$challenge_needed = 1
+    if ($ENV{CHALLENGE});
 
 my $logfile_basename = "logs/network_";
 my $csafile_basename = "csa/network_";
@@ -41,12 +44,12 @@ print $log_handle "log start - $logfilename\n";
 
 $| = 1;
 #--- Subroutines
-sub make_command ($$$$)
+sub make_command ($$$$$)
 {
     my ($sente, $csafilename, $opname, $timeleft, $byoyomi) = @_;
     my $black = ( $sente ? "gps" : "csa_" . $opname);
     my $white = (!$sente ? "gps" : "csa_" . $opname);
-    my $cmd = "./gpsshogi -c -f '$csafilename' -b $black -w $white "
+    my $cmd = "./gpsshogi -v -P -c -f '$csafilename' -b $black -w $white "
 	. ($sente ? "-s" : "") . " -l $limit -t $table_size -T $timeleft -B $byoyomi"
 	    . " -n $nodelimit 2> logs/`date +%Y%m%d%H%M.log`";
     return $cmd;
@@ -56,6 +59,9 @@ sub make_command ($$$$)
 my $client = new CsaClient($user, $pass);
 $client->connect($host, $port);
 $client->login();
+
+$client->send("CHALLENGE")
+  if ($challenge_needed);
 
 while (1) {
     my ($sente, $csafilename, $opname, $timeleft, $byoyomi)
