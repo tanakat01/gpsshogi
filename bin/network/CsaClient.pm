@@ -218,7 +218,7 @@ sub wait_opponent ($$)
     my ($this, $csafile_basename) = @_;
     my $sente = -1;
     my $line;
-    my $timeleft = 1500;
+    my $timeleft = 0;
     my $byoyomi = 0;
     my $sente_name = "unknown";
     my $gote_name  = "unknown";
@@ -285,7 +285,7 @@ sub wait_opponent ($$)
 	last
 	    if ($line =~ /^END Game_Summary/);
     }
-
+    sleep 2;
     $this->send("AGREE\n");
     $line = $this->read_skip_chat();
     $sente = -2

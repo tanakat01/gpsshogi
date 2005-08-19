@@ -20,9 +20,6 @@ $pass = $ENV{SHOGIPASS}
 my $limit = ($ENV{LIMIT}
 	     ? $ENV{LIMIT} : 1600);
 my $nodelimit = ($ENV{NODELIMIT} ? $ENV{NODELIMIT} : 1600000);
-my $timeleft = 1500;
-$timeleft = $ENV{TIMELEFT}
-    if ($ENV{TIMELEFT});
 my $table_size = 10000000;	# for 6GB
 $table_size = $ENV{TABLE_SIZE}
     if ($ENV{TABLE_SIZE});
