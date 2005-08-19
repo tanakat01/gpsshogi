@@ -48,7 +48,8 @@ sub make_command ($$$$$)
     my $white = (!$sente ? "gps" : "csa_" . $opname);
     my $cmd = "./gpsshogi -v -P -c -f '$csafilename' -b $black -w $white "
 	. ($sente ? "-s" : "") . " -l $limit -t $table_size -T $timeleft -B $byoyomi"
-	    . " -n $nodelimit 2> logs/`date +%Y%m%d%H%M.log`";
+	    . " -o $csafilename.csa"
+		. " -n $nodelimit 2> logs/`date +%Y%m%d%H%M.log`";
     return $cmd;
 }
 
