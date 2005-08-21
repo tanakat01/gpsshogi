@@ -227,6 +227,7 @@ void processFile(const char *filename)
   DualCheckmateSearcher<> checker;
   unsigned long long cycles;
   unsigned int nodes;
+  int depth = 0;
 
   do
   {
@@ -252,6 +253,10 @@ void processFile(const char *filename)
 	std::cout << "<= " << record->upperBound() << "\n";
       if (record->hasLowerBound(100))
 	std::cout << ">= " << record->lowerBound() << "\n";
+      if (record->lowerLimit() > record->upperLimit())
+	depth = record->lowerLimit();
+      else
+	depth = record->upperLimit();
     }
     else
       std::cout << "value is not available\n";
@@ -279,7 +284,7 @@ void processFile(const char *filename)
     std::cout << " correct move: " << moves[goForward] << "\n";
     std::cout << "search result: " << bestMove << "\n";
     logger->record(basename(const_cast<char*>(filename)), 
-		   moves[goForward], bestMove, nodes, cycles);
+		   moves[goForward], bestMove, nodes, cycles, depth);
     if (bestMove == moves[goForward])
       ++numCorrect;
     ++numTotal;
