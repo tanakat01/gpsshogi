@@ -2,6 +2,7 @@ server: wdoor.c.u-tokyo.ac.jp
 port: 4081
 gamename: auto0
 timeleft: 1500
+byoyomi: 0
 player0: gps0_300
 player0_command: ~/gpsshogi/bin/gpsshogi -c -l 300
 player1: gps1_400
