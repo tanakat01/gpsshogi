@@ -28,13 +28,16 @@ sub parse_config ($) {
     my $result = {};
     while (<CONFIG>) {
 	chomp;
-	parse_line($result, $_, ["gamename", "server", "port", "timeleft",
+	parse_line($result, $_, ["gamename", "server", "port", 
+				 "timeleft", "byoyomi", 
 				 "record_file",
 				 "record_first", "record_last",
 				 "player0", "player0_command",
 				 "player1", "player1_command"]);
     }
     close CONFIG;
+    $result->{byoyomi} = 0
+	unless defined $result->{byoyomi};
     return $result;
 }
 
@@ -45,9 +48,9 @@ sub show_config ($) {
     }
 }
 
-sub make_gamename ($$$) {
-    my ($gamename,$id,$timeleft) = @_;
-    return $gamename."_".$id."-$timeleft-0";
+sub make_gamename ($$$$) {
+    my ($gamename,$id,$timeleft,$byoyomi) = @_;
+    return $gamename."_".$id."-$timeleft-$byoyomi";
 }
 
 # main
@@ -67,15 +70,15 @@ my $client = new CsaClient($user, $pass);
 my $original_command
     = $player_zero ? $config->{player0_command} : $config->{player1_command};
 
-sub make_command($$$) {
-    my ($sente_string, $id, $timeleft) = @_;
+sub make_command($$$$) {
+    my ($sente_string, $id, $timeleft, $byoyomi) = @_;
     my $file = $config->{record_file};
     my $sente = ($sente_string eq "+");
     my $black = ( $sente ? $user : $opponent);
     my $white = (!$sente ? $user : $opponent);
     my $output = ($player_zero ? "0" : "1")."/$id$sente_string.csa";
     my $cmd = "$original_command -o '$output' -b $black -w $white "
-	. ($sente ? "-s" : "") . " -k $id -T $timeleft ";
+	. ($sente ? "-s" : "") . " -k $id -T $timeleft -B $byoyomi ";
     $cmd .= "-K $file "
 	if ($file);
     $cmd .= "2>" . ($player_zero ? "0" : "1") . "/`date +%Y%m%d%H%M.log`";
@@ -84,9 +87,10 @@ sub make_command($$$) {
 
 sub play ($$) {
     my ($id, $sente_string) = @_;
-    my $gamename = &make_gamename($config->{gamename}, $id, $config->{timeleft});
+    my $gamename = &make_gamename($config->{gamename}, $id, 
+				  $config->{timeleft}, $config->{byoyomi});
     $client->offer_game_x1($gamename, $sente_string);
-    my ($sente, $csafilename, $opname, $timeleft)
+    my ($sente, $csafilename, $opname, $timeleft, $byoyomi)
 	= $client->wait_opponent("csa/");
     if ($sente == -1) {
 	$client->logout();
@@ -97,7 +101,7 @@ sub play ($$) {
 	die "rejected";
     }
 
-    my $command = make_command($sente_string, $id, $timeleft);
+    my $command = make_command($sente_string, $id, $timeleft, $byoyomi);
     my $program = new GpsShogi($command);
 
     $client->play($program);
