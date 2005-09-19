@@ -93,7 +93,7 @@ double Viewer::checkmateProbability()
   osl::stl::vector<osl::Move> moves;
   osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
 
-  if (moves.size() == 0)
+  if ((moves.size() == 0) || (! moves.back().isNormal()))
     return 0;
 
   osl::state::NumEffectState nState(state);
