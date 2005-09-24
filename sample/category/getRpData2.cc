@@ -166,7 +166,7 @@ struct CategoryTable
 				  const vector<int>& piece_values, 
 				  int& already_match)
   {
-    if (Category::firstMatchOnly && already_match)
+    if (Category::FirstMatchOnly && already_match)
       return;
     
     int index_of_recorded_move = -1; // not found
@@ -267,7 +267,7 @@ struct CategoryTable
     if (analyzeCategoryListDispatch(Head(), Int2Type<Head::probType != category::SPECIAL>(),
 				    env, recorded))
       return;
-    if (Head::isKingEscape)
+    if (Head::IsKingEscape)
     {
       const Player turn = env.state->getTurn();
       if (EffectUtil::isKingInCheck(turn, *env.state))

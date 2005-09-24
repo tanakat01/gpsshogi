@@ -1,6 +1,6 @@
 #include "osl/search/alphaBeta.h"
 #include "osl/search/alphaBeta.tcc"
-#include "osl/search/nullWindowSearch.tcc"
+#include "osl/search/plainNullWindowSearch.tcc"
 #include "osl/search/quiescenceSearch.tcc"
 #include "osl/search/quiescenceWindow.tcc"
 #include "osl/search/searchRecorder.h"
