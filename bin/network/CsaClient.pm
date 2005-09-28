@@ -264,6 +264,8 @@ sub wait_opponent ($$)
 		if ($byoyomi / 10 > 0);
 	    --$byoyomi
 		if ($byoyomi > 0);
+	    --$byoyomi
+		if ($byoyomi > 10);
 	}
 	elsif ($line =~ /^BEGIN Position/)
 	{
