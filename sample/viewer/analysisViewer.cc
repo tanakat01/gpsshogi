@@ -190,7 +190,8 @@ void SearchMoveTreeItem::setOpen(bool open)
 	   = record->moves().begin();
 	 it != record->moves().end(); it++)
     {
-      if (record->threatmate().maybeThreatmate() && it->record &&
+      if (record->threatmate().maybeThreatmate(it->getMove().player()) &&
+	  it->record &&
 	  it->record->lowerLimit() == osl::search::SearchTable::CheckmateSpecialDepth &&
 	  it->record->bestMove().getMove().isNormal())
 	continue;
@@ -236,7 +237,9 @@ void SearchMoveTreeItem::paintCell(QPainter *p, const QColorGroup &cg,
     {
       bestColor = QColor("gray");
     }
-    else if (record && record->threatmate().maybeThreatmate())
+    else if (record 
+	     && (record->threatmate().maybeThreatmate(osl::BLACK)
+		 || record->threatmate().maybeThreatmate(osl::WHITE)))
     {
       bestColor = QColor("purple");
     }
