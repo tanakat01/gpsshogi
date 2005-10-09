@@ -26,7 +26,7 @@ using namespace osl::game_playing;
 
 void usage(const char *program_name)
 {
-  std::cerr << "usage: " << program_name << " -avcsO [-e eval(progress,piece)] [-o outputfile] [-l limit (search depth)] [-n node limit] [-t table entry size] [-T timeleft] [-f initial-csafile] [-k kisen-record]"
+  std::cerr << "usage: " << program_name << " -avcrsO [-e eval(progress,piece)] [-o outputfile] [-l limit (search depth)] [-n node limit] [-t table entry size] [-T timeleft] [-f initial-csafile] [-k kisen-record]"
 	    << "-a use alpha beta instead of mtdf\n"
 	    << "-b black-name\n"
 	    << "-w white-name\n"
@@ -37,6 +37,7 @@ void usage(const char *program_name)
 	    << "-K filename of kisen record for opening book\n"
 	    << "-O don't use opening book\n"
 	    << "-o output csa file (default /tmp/gpshsogi.csa)]\n"
+	    << "-r random player\n"
 	    << "-R disable reuse of table\n"
 	    << "-v verbose\n"
 	    << "\n";
@@ -97,6 +98,7 @@ void play(int argc,char **argv)
   int kisen_id = -1;		// default: don't use
   bool use_opening_book = true;
   bool use_alpha_beta = false;
+  bool random_player = false;
   bool sente = false;
   bool speculative = false;	// search in opponent time
   const char *initial_csa_file = 0;
@@ -108,13 +110,13 @@ void play(int argc,char **argv)
   const char *output_filename = "/tmp/gpsshogi.csa";
   const char *black_name = "sente";
   const char *white_name = "gote";
-  const char *eval_type = "pair";
+  const char *eval_type = "progress";
   const char *kisen_filename = OSL_DATADIR "kisen/01.kif";
   int time_left = 1500;
   int byoyomi = 0;
   bool table_reuse = true;
 
-  while ((c = getopt(argc, argv, "aB:b:cd:e:f:l:n:k:K:Oo:pPRst:T:w:vh")) != EOF)
+  while ((c = getopt(argc, argv, "aB:b:cd:e:f:l:n:k:K:Oo:pPRrst:T:w:vh")) != EOF)
   {
     switch(c)
     {
@@ -157,6 +159,8 @@ void play(int argc,char **argv)
     case 'P':	speculative = true;
       break;
     case 'R':	table_reuse = false;
+      break;
+    case 'r':	random_player = true;
       break;
     case 's':	sente = true;
       break;
@@ -204,34 +208,42 @@ void play(int argc,char **argv)
     white_book.reset(new WeightTracer(makeWeightedBook(),
 				      verbose && (! sente)));
   }
-  std::auto_ptr<SearchPlayer> black_search(makePlayer(eval_type, use_alpha_beta));
-  std::auto_ptr<SearchPlayer> white_search(makePlayer(eval_type, use_alpha_beta));
-
-  black_search->setVerbose(verbose && sente);
-  black_search->setDepthLimit(limit, initial_limit, deepening_step);
-  black_search->setNodeLimit(node_limit);
-  black_search->setTableLimit(table_size, table_record_limit);
-  black_search->enableTableStack(table_reuse);
-  white_search->setVerbose(verbose && (! sente));
-  white_search->setDepthLimit(limit, initial_limit, deepening_step);
-  white_search->setNodeLimit(node_limit);
-  white_search->setTableLimit(table_size, table_record_limit);
-  white_search->enableTableStack(table_reuse);
 
   boost::scoped_ptr<BookPlayer> black;
   boost::scoped_ptr<BookPlayer> white;
-  
-  if (! speculative)
+  if (random_player)
   {
-    black.reset(new BookPlayer(black_book.release(), black_search.release()));
-    white.reset(new BookPlayer(white_book.release(), white_search.release()));
+    black.reset(new BookPlayer(black_book.release(), new RandomPlayer()));
+    white.reset(new BookPlayer(white_book.release(), new RandomPlayer()));
   }
   else
   {
-    black.reset(new BookPlayer(black_book.release(), 
-			       new SpeculativeSearchPlayer(BLACK, black_search.release())));
-    white.reset(new BookPlayer(white_book.release(), 
-			       new SpeculativeSearchPlayer(WHITE, white_search.release())));
+    std::auto_ptr<SearchPlayer> black_search(makePlayer(eval_type, use_alpha_beta));
+    std::auto_ptr<SearchPlayer> white_search(makePlayer(eval_type, use_alpha_beta));
+
+    black_search->setVerbose(verbose && sente);
+    black_search->setDepthLimit(limit, initial_limit, deepening_step);
+    black_search->setNodeLimit(node_limit);
+    black_search->setTableLimit(table_size, table_record_limit);
+    black_search->enableTableStack(table_reuse);
+    white_search->setVerbose(verbose && (! sente));
+    white_search->setDepthLimit(limit, initial_limit, deepening_step);
+    white_search->setNodeLimit(node_limit);
+    white_search->setTableLimit(table_size, table_record_limit);
+    white_search->enableTableStack(table_reuse);
+  
+    if (! speculative)
+    {
+      black.reset(new BookPlayer(black_book.release(), black_search.release()));
+      white.reset(new BookPlayer(white_book.release(), white_search.release()));
+    }
+    else
+    {
+      black.reset(new BookPlayer(black_book.release(), 
+				 new SpeculativeSearchPlayer(BLACK, black_search.release())));
+      white.reset(new BookPlayer(white_book.release(), 
+				 new SpeculativeSearchPlayer(WHITE, white_search.release())));
+    }
   }
 
   int record_id = 0;
