@@ -3,8 +3,7 @@
 #ifndef _HTMLPERFORMANCELOG_H
 #define _HTMLPERFORMANCELOG_H
 
-#include "osl/move.h"
-#include <fstream>
+#include "performanceLog.h"
 /**
  * mtdfstat, alphabetastat ÍÑ¤Îµ­Ï¿
  * 
@@ -12,7 +11,7 @@
  */
 namespace osl
 {
-  struct HtmlPerformanceLog
+  struct HtmlPerformanceLog : public PerformanceLog
   {
     std::ofstream os;
     HtmlPerformanceLog(const char *filename, const char *title);
