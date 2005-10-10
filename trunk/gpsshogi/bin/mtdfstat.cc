@@ -25,6 +25,7 @@
 #include "osl/moveLogProb.h"
 #include "osl/sennichite.h"
 #include "htmlPerformanceLog.h"
+#include "textPerformanceLog.h"
 
 #include <boost/scoped_ptr.hpp>
 #include <iostream>
@@ -41,6 +42,7 @@ void usage(const char *prog)
   using namespace std;
   cerr << "Usage: " << prog << " [-a num-analyze-moves=3] [-C] [-c] [-e pair=default,piece,progress] [-f #moves] [-l search-limit=2000] [-L hash-limit=-6] [-t table-size=500 (*10000) -t check-table-size=500 (*10000)] "
        << "[-o log-file=mtdfstat.log] [-d log-margin=0] "
+       << "[-O result-output-file] "
        << "[-i iterative-deeepening-initial-limit=400] [-s iterative-deeepening-step=200] "
        << "[-p pair_table_filename=../data/sibling.pair] "
        << "[-n maximum-number-of-search-nodes] [-D dot-limit] "
@@ -65,7 +67,7 @@ int num_print_bestmoves = 3;
 int seconds = 120;
 bool self_play=false;
 
-boost::scoped_ptr<HtmlPerformanceLog> logger;
+boost::scoped_ptr<PerformanceLog> logger;
 int main(int argc, char **argv)
 {
   const char *program_name = argv[0];
@@ -86,7 +88,7 @@ int main(int argc, char **argv)
   extern int optind;
     
   char c;
-  while ((c = getopt(argc, argv, "a:cCD:e:f:d:i:n:s:S:l:L:t:T:p:o:vh")) != EOF)
+  while ((c = getopt(argc, argv, "a:cCD:e:f:d:i:n:s:S:l:L:t:T:p:o:O:vh")) != EOF)
   {
     switch(c)
     {
@@ -109,7 +111,6 @@ int main(int argc, char **argv)
     case 's':	deepening_step = atoi(optarg);
       break;
     case 'l':	search_limit = atoi(optarg);
-      htmlFileName += optarg;
       break;
     case 'L':	record_limit = atoi(optarg);
       break;
@@ -122,6 +123,8 @@ int main(int argc, char **argv)
     case 'p':	pair_table_filename = optarg;
       break;
     case 'o':	log_filename = optarg;
+      break;
+    case 'O':   htmlFileName = optarg;
       break;
     case 'S':	seconds = atoi(optarg);
       break;
@@ -151,8 +154,16 @@ int main(int argc, char **argv)
 
   boost::scoped_ptr<SearchPlayer> player;
 
-  htmlFileName += ".html";
-  logger.reset(new HtmlPerformanceLog(htmlFileName.c_str(), "mtdfstat"));
+  if (htmlFileName == "-")
+  {
+    logger.reset(new TextPerformanceLog());
+  }
+  else
+  {
+    if (htmlFileName == "mtdfstat")
+      htmlFileName += search_limit + ".html";
+    logger.reset(new HtmlPerformanceLog(htmlFileName.c_str(), "mtdfstat"));
+  }
 
   for (int i=0; i<argc; ++i)
   {
