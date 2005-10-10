@@ -26,7 +26,7 @@ using namespace osl::game_playing;
 
 void usage(const char *program_name)
 {
-  std::cerr << "usage: " << program_name << " -avcrsO [-e eval(progress,piece)] [-o outputfile] [-l limit (search depth)] [-n node limit] [-t table entry size] [-T timeleft] [-f initial-csafile] [-k kisen-record]"
+  std::cerr << "usage: " << program_name << " -avcrsO [-e eval(progress,piece)] [-o outputfile] [-l limit (search depth)] [-n node limit] [-t table entry size] [-T timeleft] [-f initial-csafile] [-k kisen-record] [-P [0-2]]"
 	    << "-a use alpha beta instead of mtdf\n"
 	    << "-b black-name\n"
 	    << "-w white-name\n"
@@ -37,6 +37,7 @@ void usage(const char *program_name)
 	    << "-K filename of kisen record for opening book\n"
 	    << "-O don't use opening book\n"
 	    << "-o output csa file (default /tmp/gpshsogi.csa)]\n"
+	    << "-P speculative search with threads\n"
 	    << "-r random player\n"
 	    << "-R disable reuse of table\n"
 	    << "-v verbose\n"
@@ -101,6 +102,7 @@ void play(int argc,char **argv)
   bool random_player = false;
   bool sente = false;
   bool speculative = false;	// search in opponent time
+  int max_threads = 0;
   const char *initial_csa_file = 0;
   // search options
   int limit = 1200, initial_limit = 400, deepening_step = 200;
@@ -116,7 +118,7 @@ void play(int argc,char **argv)
   int byoyomi = 0;
   bool table_reuse = true;
 
-  while ((c = getopt(argc, argv, "aB:b:cd:e:f:l:n:k:K:Oo:pPRrst:T:w:vh")) != EOF)
+  while ((c = getopt(argc, argv, "aB:b:cd:e:f:l:n:k:K:Oo:pP:Rrst:T:w:vh")) != EOF)
   {
     switch(c)
     {
@@ -157,6 +159,7 @@ void play(int argc,char **argv)
     case 'o':	output_filename = optarg;
       break;
     case 'P':	speculative = true;
+      max_threads = atoi(optarg);
       break;
     case 'R':	table_reuse = false;
       break;
@@ -240,9 +243,11 @@ void play(int argc,char **argv)
     else
     {
       black.reset(new BookPlayer(black_book.release(), 
-				 new SpeculativeSearchPlayer(BLACK, black_search.release())));
+				 new SpeculativeSearchPlayer(BLACK, black_search.release(),
+							     max_threads)));
       white.reset(new BookPlayer(white_book.release(), 
-				 new SpeculativeSearchPlayer(WHITE, white_search.release())));
+				 new SpeculativeSearchPlayer(WHITE, white_search.release(),
+							     max_threads)));
     }
   }
 
