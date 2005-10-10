@@ -34,7 +34,7 @@ mkdir "$game_name" || die "mkdir $!";
 mkdir "$game_name/logs" || die "mkdir $!";
 mkdir "$game_name/csa" || die "mkdir $!";
 
-my $cmd = "$gpsshogi -v -c -P ";
+my $cmd = "$gpsshogi -v -c -P1 ";
 
 $cmd .= " $sente ";
 $cmd .= " -o $game_name/csa/$time_string.csa ";
