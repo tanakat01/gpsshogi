@@ -26,7 +26,7 @@ using namespace osl::game_playing;
 
 void usage(const char *program_name)
 {
-  std::cerr << "usage: " << program_name << " -avcrsO [-e eval(progress,piece)] [-o outputfile] [-l limit (search depth)] [-n node limit] [-t table entry size] [-T timeleft] [-f initial-csafile] [-k kisen-record] [-P [0-2]]"
+  std::cerr << "usage: " << program_name << " -avcrsO [-e eval(progress,piece)] [-o outputfile] [-l limit (search depth)] [-L table record limit] [-n node limit] [-t table entry size] [-T timeleft] [-f initial-csafile] [-k kisen-record] [-P [0-2]]\n"
 	    << "-a use alpha beta instead of mtdf\n"
 	    << "-b black-name\n"
 	    << "-w white-name\n"
@@ -118,7 +118,7 @@ void play(int argc,char **argv)
   int byoyomi = 0;
   bool table_reuse = true;
 
-  while ((c = getopt(argc, argv, "aB:b:cd:e:f:l:n:k:K:Oo:pP:Rrst:T:w:vh")) != EOF)
+  while ((c = getopt(argc, argv, "aB:b:cd:e:f:l:L:n:k:K:Oo:pP:Rrst:T:w:vh")) != EOF)
   {
     switch(c)
     {
@@ -149,6 +149,9 @@ void play(int argc,char **argv)
     case 'l':	limit = atoi(optarg);
       if (limit <= 0)
 	error_flag = true;
+      break;
+    case 'L':	table_record_limit = atoi(optarg);
+      std::cerr << "table_record_limit " << table_record_limit << "\n";
       break;
     case 'n':	node_limit = atoi(optarg);
       if (node_limit <= 0)
