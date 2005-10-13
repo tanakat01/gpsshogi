@@ -30,6 +30,7 @@
 #include <boost/scoped_ptr.hpp>
 #include <iostream>
 #include <fstream>
+#include <sstream>
 #include <cstdlib>
 #include <unistd.h>
 #include <libgen.h>
@@ -161,7 +162,11 @@ int main(int argc, char **argv)
   else
   {
     if (htmlFileName == "mtdfstat")
-      htmlFileName += search_limit + ".html";
+    {
+      std::ostringstream ss;
+      ss << htmlFileName << search_limit << ".html";
+      htmlFileName = ss.str();
+    }
     logger.reset(new HtmlPerformanceLog(htmlFileName.c_str(), "mtdfstat"));
   }
 
