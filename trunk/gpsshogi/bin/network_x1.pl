@@ -37,6 +37,9 @@ my $nodelimit = ($ENV{NODELIMIT} ? $ENV{NODELIMIT} : 1600000);
 my $table_size = 10000000;	# for 6GB
 $table_size = $ENV{TABLE_SIZE}
     if ($ENV{TABLE_SIZE});
+my $table_record_limit = -5;	# for 6GB
+$table_record_limit = $ENV{TABLE_RECORD_LIMIT}
+    if ($ENV{TABLE_RECORD_LIMIT});
 
 my $logfile_basename = "logs/network_";
 my $csafile_basename = "csa/network_";
@@ -58,7 +61,7 @@ sub make_command ($$$$$)
     my $black = ( $sente ? "gps" : "x1_" . $opname);
     my $white = (!$sente ? "gps" : "x1_" . $opname);
     my $cmd = "./gpsshogi -e progress -v -P1 -c -f '$csafilename' -b $black -w $white "
-	. ($sente ? "-s" : "") . " -l $limit -t $table_size -T $timeleft -B $byoyomi"
+	. ($sente ? "-s" : "") . " -l $limit -t $table_size -L$table_record_limit -T $timeleft -B $byoyomi"
 	    . " -n $nodelimit 2> logs/`date +%Y%m%d%H%M.log`";
     return $cmd;
 }

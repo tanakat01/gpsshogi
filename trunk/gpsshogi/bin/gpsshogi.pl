@@ -19,7 +19,11 @@ getopts("g:l:n:st:T:o",\%opts);
 my $sente = defined $opts{'s'} ? '-s' : '';
 my $node_limit = $opts{n} || 1600000;
 my $table_limit = $opts{t} || 10000000;
+my $table_record_limit = -5;	# for 6GB
+$table_record_limit = $ENV{TABLE_RECORD_LIMIT}
+    if ($ENV{TABLE_RECORD_LIMIT});
 my $time_limit = $opts{T} || 1500;
+my $byoyomi    = $opts{B} || 0;
 my $read_limit = $opts{l} || 2000;
 my $eval_function = $opts{e} || 'progress';
 my $game_name = $opts{g} || 'test';
@@ -39,8 +43,8 @@ my $cmd = "$gpsshogi -v -c -P1 ";
 $cmd .= " $sente ";
 $cmd .= " -o $game_name/csa/$time_string.csa ";
 $cmd .= " -n $node_limit ";
-$cmd .= " -t $table_limit ";
-$cmd .= " -T $time_limit ";
+$cmd .= " -t $table_limit -L$table_record_limit ";
+$cmd .= " -T $time_limit -B $byoyomi ";
 $cmd .= " -l $read_limit ";
 $cmd .= " -e $eval_function ";
 $cmd .= " 2> $game_name/logs/$time_string.log";
