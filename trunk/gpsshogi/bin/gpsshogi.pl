@@ -14,7 +14,7 @@ my $gpsshogi="./gpsshogi";
 
 #-- options to gpsshogi
 my %opts=();
-getopts("g:l:n:st:T:o",\%opts);
+getopts("B:g:l:n:st:T:o",\%opts);
 
 my $sente = defined $opts{'s'} ? '-s' : '';
 my $node_limit = $opts{n} || 1600000;
@@ -22,7 +22,7 @@ my $table_limit = $opts{t} || 10000000;
 my $table_record_limit = -5;	# for 6GB
 $table_record_limit = $ENV{TABLE_RECORD_LIMIT}
     if ($ENV{TABLE_RECORD_LIMIT});
-my $time_limit = $opts{T} || 1500;
+my $time_limit = defined $opts{T} ? $opts{T} : 1500;
 my $byoyomi    = $opts{B} || 0;
 my $read_limit = $opts{l} || 2000;
 my $eval_function = $opts{e} || 'progress';
