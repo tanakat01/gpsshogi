@@ -5,7 +5,6 @@
 #include "osl/search/mtdf.h"
 #include "osl/search/mtdf.tcc"
 #include "osl/search/nullWindowSearch.tcc"
-#include "osl/search/quiescenceSearch.tcc"
 #include "osl/search/quiescenceWindow.tcc"
 #include "osl/search/searchRecorder.h"
 #include "osl/search/simpleHashTable.h"
@@ -19,7 +18,6 @@
 #include "osl/misc/perfmon.h"
 #include "osl/record/kanjiPrint.h"
 #include "osl/state/hashEffectState.h"
-#include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/eval/progressEval.h"
 #include "osl/moveLogProb.h"
@@ -41,7 +39,7 @@ using namespace osl::game_playing;
 void usage(const char *prog)
 {
   using namespace std;
-  cerr << "Usage: " << prog << " [-a num-analyze-moves=3] [-C] [-c] [-e pair=default,piece,progress] [-f #moves] [-l search-limit=2000] [-L hash-limit=-6] [-t table-size=500 (*10000) -t check-table-size=500 (*10000)] "
+  cerr << "Usage: " << prog << " [-a num-analyze-moves=3] [-C] [-c] [-e progress=default,piece] [-f #moves] [-l search-limit=2000] [-L hash-limit=-6] [-t table-size=500 (*10000) -t check-table-size=500 (*10000)] "
        << "[-o log-file=mtdfstat.log] [-d log-margin=0] "
        << "[-O result-output-file] "
        << "[-i iterative-deeepening-initial-limit=400] [-s iterative-deeepening-step=200] "
@@ -139,11 +137,7 @@ int main(int argc, char **argv)
     usage(program_name);
 
   bool load_success = true;
-  if (eval_type == std::string("pair"))
-  {
-    load_success = eval::PiecePairPieceEval::setUp(pair_table_filename);
-  }
-  else if (eval_type == std::string("progress"))
+  if (eval_type == std::string("progress"))
   {
     load_success = eval::ProgressEval::setUp(pair_table_filename);
   }
@@ -329,49 +323,6 @@ public:
   }
 };
 #  endif
-#  ifndef NDEBUG
-/**
- * Á´ÉýÃµº÷ + PiecePair (debug)
- */
-class FullWidthPairMtdf : public SearchPlayer
-{
-public:
-  const Move searchWithSecondsForThisMove(const GameState& gs, int seconds)
-  {
-    typedef MTDF<eval::PiecePairPieceEval,FWMoveGen,SimpleHashTable,SearchRecorder,
-      FullWidthMoveProbability> mtdf_t;
-    setUpTable(gs, mtdf_t::winValue(BLACK), 0, mtdf_t::winValue(WHITE));
-
-    mtdf_t searcher(gs.state(), *checkmate_ptr, *table_ptr, *recorder_ptr);
-    return searchWithSecondsForThisMove(gs, searcher, seconds);
-  }
-  ComputerPlayer* clone() const 
-  {
-    return cloneIt(*this); 
-  }
-};
-#  else
-/**
- * Á´ÉýÃµº÷ + PiecePair
- */
-class FullWidthPairMtdf : public SearchPlayer
-{
-public:
-  const Move searchWithSecondsForThisMove(const GameState& gs, int seconds)
-  {
-    typedef MTDF<eval::PiecePairPieceEval,FWMoveGen,SimpleHashTable,CountRecorder,
-      FullWidthMoveProbability> mtdf_t;
-    setUpTable(gs, mtdf_t::winValue(BLACK), 0, mtdf_t::winValue(WHITE));
-
-    mtdf_t searcher(gs.state(), *checkmate_ptr, *table_ptr, *recorder_ptr);
-    return searchWithSecondsForThisMove(gs, searcher, seconds);
-  }
-  ComputerPlayer* clone() const 
-  {
-    return cloneIt(*this); 
-  }
-};
-#  endif
 #endif
 
 #ifndef NDEBUG
@@ -396,50 +347,6 @@ public:
   }
 };
 #endif
-#ifndef NDEBUG
-/**
- * ¼Â¸½³ÎÎ¨Ãµº÷ + PiecePair (debug)
- */
-class PairMtdfDebug : public SearchPlayer
-{
-public:
-  const Move searchWithSecondsForThisMove(const GameState& gs, int seconds)
-  {
-    typedef MTDF<eval::PiecePairPieceEval,StandardMoveGenerator,
-      SimpleHashTable,SearchRecorder,RealizationProbability> mtdf_t;
-    setUpTable(gs, 0);
-
-    mtdf_t searcher(gs.state(), *checkmate_ptr, *table_ptr, *recorder_ptr);
-    return SearchPlayer::searchWithSecondsForThisMove(gs, searcher, seconds);
-  }
-  ComputerPlayer* clone() const 
-  {
-    return cloneIt(*this); 
-  }
-};
-#else
-/**
- * ¼Â¸½³ÎÎ¨Ãµº÷ + PiecePair
- */
-class PairMtdfPlayer : public SearchPlayer
-{
-public:
-  const Move searchWithSecondsForThisMove(const GameState& gs, int seconds)
-  {
-    typedef MTDF<eval::PiecePairPieceEval,StandardMoveGenerator,
-      SimpleHashTable,CountRecorder,RealizationProbability> mtdf_t;
-
-    setUpTable(gs, 0);
-
-    mtdf_t searcher(gs.state(), *checkmate_ptr, *table_ptr, *recorder_ptr);
-    return SearchPlayer::searchWithSecondsForThisMove(gs, searcher, seconds);
-  }
-  ComputerPlayer* clone() const 
-  {
-    return cloneIt(*this); 
-  }
-};
-#endif
 
 SearchPlayer *make_player(bool use_rp, const char *eval_type)
 {
@@ -447,15 +354,7 @@ SearchPlayer *make_player(bool use_rp, const char *eval_type)
   if (use_rp)
   {
 #endif
-    if (eval_type == std::string("pair"))
-    {
-#ifndef NDEBUG
-      return new PairMtdfDebug();
-#else
-      return new PairMtdfPlayer();
-#endif
-    }
-    else if (eval_type == std::string("progress"))
+    if (eval_type == std::string("progress"))
     {
 #ifndef NDEBUG
       // return new ProgressMtdfDebug();
@@ -476,13 +375,9 @@ SearchPlayer *make_player(bool use_rp, const char *eval_type)
   }
   else			// Á´ÉýÃµº÷
   {
-    if (eval_type == std::string("pair"))
+    if (eval_type == std::string("piece"))
     {
       return new FullWidthPlainMtdf();
-    }
-    else if (eval_type == std::string("piece"))
-    {
-      return new FullWidthPairMtdf();
     }
   }
 #endif
