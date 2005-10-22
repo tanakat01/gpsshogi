@@ -65,6 +65,7 @@ int num_correct=0, num_total=0;
 int num_print_bestmoves = 3;
 int seconds = 120;
 bool self_play=false;
+int verbose = 2;
 
 boost::scoped_ptr<PerformanceLog> logger;
 int main(int argc, char **argv)
@@ -87,7 +88,7 @@ int main(int argc, char **argv)
   extern int optind;
     
   char c;
-  while ((c = getopt(argc, argv, "a:cCD:e:f:d:i:n:s:S:l:L:t:T:p:o:O:vh")) != EOF)
+  while ((c = getopt(argc, argv, "a:cCD:e:f:d:i:n:s:S:l:L:t:T:p:o:O:vhV:")) != EOF)
   {
     switch(c)
     {
@@ -126,6 +127,8 @@ int main(int argc, char **argv)
     case 'O':   htmlFileName = optarg;
       break;
     case 'S':	seconds = atoi(optarg);
+      break;
+    case 'V':   verbose = atoi(optarg);
       break;
     default:	error_flag = true;
     }
@@ -180,7 +183,8 @@ int main(int argc, char **argv)
     player->setTableLimit(table_size, record_limit);
 
     processFile(*player, argv[i]);
-    std::cout << "performance " << num_correct << " / " << num_total << "\n";
+    if (verbose >= 2)
+      std::cout << "performance " << num_correct << " / " << num_total << "\n";
   }
 }
 
@@ -188,7 +192,8 @@ void processFile(SearchPlayer& player, const char *filename)
 {
   record::KanjiPrint printer(std::cout);
 
-  std::cout << "\n\nloading " << filename;
+  if (verbose >= 2)
+    std::cout << "\n\nloading " << filename;
   CsaFile file(filename);
   const vector<osl::Move> moves = file.getRecord().getMoves();
   GameState state(file.getInitialState());
@@ -196,7 +201,8 @@ void processFile(SearchPlayer& player, const char *filename)
   go_forward = std::min(go_forward, moves.size());
   for (unsigned int i=0; i<go_forward; ++i)
     state.pushMove(moves[i]);
-  std::cout << " done\n";
+  if (verbose >= 2)
+    std::cout << " done\n";
 
   const SearchRecorder& recorder = player.recorder();
   recorder.stream() << "\nTesting" << filename
@@ -215,16 +221,17 @@ void processFile(SearchPlayer& player, const char *filename)
 #endif
       ;
     misc::PerfMon::message(cycles, "search finished", nodes);
-    std::cout << best_move << "\n";
+    if (verbose >= 2)
+      std::cout << best_move << "\n";
     
     const SimpleHashTable& table = *player.table();
     const HashKey& key = state.state().getHash();
     const SimpleHashRecord *record = table.find(key);
     if (record)
     {
-      if (record->hasUpperBound(100))
+      if (record->hasUpperBound(100) && verbose >= 2)
 	std::cout << "<= " << record->upperBound() << "\n";
-      if (record->hasLowerBound(100))
+      if (record->hasLowerBound(100) && verbose >= 2)
 	std::cout << ">= " << record->lowerBound() << "\n";
       if (record->lowerLimit() > record->upperLimit())
 	depth = record->lowerLimit();
@@ -232,9 +239,12 @@ void processFile(SearchPlayer& player, const char *filename)
 	depth = record->upperLimit();
     }
     else
-      std::cout << "value is not available\n";
+    {
+      if (verbose >= 2)
+	std::cout << "value is not available\n";
+    }
 
-    if (num_print_bestmoves)
+    if (num_print_bestmoves && verbose >= 2)
     {
       TableAnalyzer analyzer(table,std::cout);
       analyzer.examineTopLevel(state.state().getHash(), num_print_bestmoves);
@@ -254,7 +264,7 @@ void processFile(SearchPlayer& player, const char *filename)
       }
     }
     
-    if (num_print_bestmoves)
+    if (num_print_bestmoves && verbose >= 2)
     {
       if (!best_move.isNormal())	
 	break;
@@ -267,8 +277,11 @@ void processFile(SearchPlayer& player, const char *filename)
 
     if ((! self_play) && (go_forward < moves.size()))
     {
-      std::cout << " correct move: " << moves[go_forward] << "\n";
-      std::cout << "search result: " << best_move << "\n";
+      if (verbose >= 2)
+      {
+	std::cout << " correct move: " << moves[go_forward] << "\n";
+	std::cout << "search result: " << best_move << "\n";
+      }
       logger->record(basename(const_cast<char*>(filename)), 
 		     moves[go_forward], best_move, nodes, cycles,
 		     depth);
