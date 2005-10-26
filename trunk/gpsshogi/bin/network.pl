@@ -35,24 +35,20 @@ my $csafile_basename = "csa/network_";
 mkdir (dirname($logfile_basename));
 mkdir (dirname($csafile_basename));
 
-my ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst) = localtime(time);
-$year += 1900; $mon += 1;
-my $logfilename = "$logfile_basename$year-$mon-$mday-$hour:$min:$sec.log";
-my $log_handle;
-open $log_handle, "> $logfilename" || die "could not open $logfilename";
-print $log_handle "log start - $logfilename\n";
-
 $| = 1;
 #--- Subroutines
 sub make_command ($$$$$)
 {
-    my ($sente, $csafilename, $opname, $timeleft, $byoyomi) = @_;
+    my ($sente, $initial_filename, $opname, $timeleft, $byoyomi) = @_;
+    my $record_filename
+	= GpsShogi::make_record_filename($initial_filename, $opname);
     my $black = ( $sente ? "gps" : "csa_" . $opname);
     my $white = (!$sente ? "gps" : "csa_" . $opname);
-    my $cmd = "./gpsshogi -v -P1 -c -f '$csafilename' -b $black -w $white "
+    my $time_string = GpsShogi::make_time_string();
+    my $cmd = "./gpsshogi -v -P1 -c -f '$initial_filename' -b $black -w $white "
 	. ($sente ? "-s" : "") . " -l $limit -t $table_size -L$table_record_limit -T $timeleft -B $byoyomi"
-	    . " -o $csafilename.csa"
-		. " -n $nodelimit 2> logs/`date +%Y%m%d%H%M.log`";
+	    . " -o $record_filename"
+		. " -n $nodelimit 2> $logfile_basename$time_string-$opname-gps.log";
     return $cmd;
 }
 
@@ -65,7 +61,7 @@ $client->send("CHALLENGE\n")
   if ($challenge_needed);
 
 while (1) {
-    my ($sente, $csafilename, $opname, $timeleft, $byoyomi)
+    my ($sente, $initial_filename, $opname, $timeleft, $byoyomi)
 	= $client->wait_opponent($csafile_basename);
     if ($sente == -1) {
 	$client->logout();
@@ -77,13 +73,20 @@ while (1) {
 	next;
     }
 
-    my $command = make_command($sente, $csafilename, $opname, $timeleft, $byoyomi);
+    my $time_string = GpsShogi::make_time_string();
+    my $logfilename = "$logfile_basename$time_string-$opname-comm.log";
+    my $log_handle;
+    open $log_handle, "> $logfilename" || die "open $! $logfilename";
+    print $log_handle "log start - $logfilename\n";
+
+    my $command = make_command($sente, $initial_filename, $opname, $timeleft, $byoyomi);
     my $program = new GpsShogi($command);
     $program->set_logger($log_handle);
 
     $client->play($program);
 
     print STDERR "end game\n";
+    close $log_handle;
     last
 	unless ($ENV{'LOOP'});
     sleep 30;			# cpu cool down

@@ -225,7 +225,7 @@ sub wait_opponent ($$)
 
     my ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst) = localtime(time);
     $year += 1900; $mon += 1;
-    my $csafilename = "$csafile_basename$year-$mon-$mday-$hour:$min:$sec.log";
+    my $csafilename = "$csafile_basename$year-$mon-$mday-$hour:$min:$sec.init";
 
     while (1)
     {
