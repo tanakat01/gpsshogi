@@ -26,7 +26,8 @@ my $time_limit = defined $opts{T} ? $opts{T} : 1500;
 my $byoyomi    = $opts{B} || 0;
 my $read_limit = $opts{l} || 2000;
 my $eval_function = $opts{e} || 'progress';
-my $game_name = $opts{g} || 'test';
+my $game_name = $opts{g}
+    || die "please specify gamename by -g option";
 
 my ($s,$m,$h,$D,$M,$Y) = localtime;
 $Y +=1900;
@@ -68,7 +69,8 @@ else {
 	|| die "open $!";
 }
 
-open(ERR,"> $game_name/logs/$time_string-c.csa");
+open(ERR,"> $game_name/logs/$time_string-c.csa")
+    || die "open $!";
 ERR->autoflush(1);
 &setup_header();
 
