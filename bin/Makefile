@@ -29,8 +29,7 @@ CXXOPTFLAGS += -fomit-frame-pointer
 endif
 endif
 
-CXXFLAGS = -DOSL_DATADIR=\"`pwd`/../data/\"  \
-	 $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(INCLUDES)
+CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(INCLUDES)
 
 PROGRAM_SRCS = mtdfstat.cc alphabetastat.cc gpsshogi.cc brinkmate.cc
 SRCS = $(PROGRAM_SRCS) htmlPerformanceLog.cc textPerformanceLog.cc

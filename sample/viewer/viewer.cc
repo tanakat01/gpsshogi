@@ -36,7 +36,7 @@
 Viewer::Viewer(QWidget *parent, const char *name)
   : QTabWidget(parent, name)
 {
-  osl::eval::ProgressEval::setUp(OSL_DATADIR "sibling-attack.pair");
+  osl::eval::ProgressEval::setUp();
   kifuViewer = new KifuViewer(this);
   addTab(kifuViewer, "Kifu");
   analysisViewer = 0;

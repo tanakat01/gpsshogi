@@ -11,6 +11,7 @@
 #include "osl/record/opening/openingBook.h"
 #include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/progressEval.h"
+#include "osl/oslConfig.h"
 
 #include <boost/shared_ptr.hpp>
 #include <memory>
@@ -45,12 +46,10 @@ void usage(const char *program_name)
   exit(1);
 }
 
-const char *pair_table_filename = OSL_DATADIR "sibling-attack.pair";
-
 WeightedBook& makeWeightedBook()
 {
-  static const char *book_filename = OSL_DATADIR "joseki.dat";
-  static WeightedBook book(book_filename);
+  static const std::string book_filename = OslConfig::home() + "data/joseki.dat";
+  static WeightedBook book(book_filename.c_str());
   return book;
 }
 
@@ -113,7 +112,7 @@ void play(int argc,char **argv)
   const char *black_name = "sente";
   const char *white_name = "gote";
   const char *eval_type = "progress";
-  const char *kisen_filename = OSL_DATADIR "kisen/01.kif";
+  std::string kisen_filename = OslConfig::home() + "data/kisen/01.kif";
   int time_left = 1500;
   int byoyomi = 0;
   bool table_reuse = true;
@@ -188,7 +187,7 @@ void play(int argc,char **argv)
   argc -= optind;
   argv += optind;
 
-  if (! eval::ProgressEval::setUp(pair_table_filename))
+  if (! eval::ProgressEval::setUp())
     throw std::runtime_error("evaluation function setup failure");
   // 現在は PiecePairPieceEval がついでに初期化される
 
@@ -202,7 +201,7 @@ void play(int argc,char **argv)
   else if (kisen_id >= 0)
   {
     const RecordTracer tracer = 
-      RecordTracer::kisenRecord(kisen_filename, kisen_id, 30, verbose);
+      RecordTracer::kisenRecord(kisen_filename.c_str(), kisen_id, 30, verbose);
     black_book.reset(new RecordTracer(tracer));
     white_book.reset(new RecordTracer(tracer));
   }
