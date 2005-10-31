@@ -1,12 +1,13 @@
 #!/usr/bin/perl -w -I../../bin
 # "config" を作ったディレクトリで実行
+# もしくは -d で config のあるディレクトリを指定
 use Getopt::Std;
 use strict;
 use network::CsaClient;
 use network::GpsShogi;
 
 sub usage () {
-    print STDERR "$0 [-c config-filename (default:./config)] [01]\n";
+    print STDERR "$0 [-d directory (default:.)] [01]\n";
     exit 1;
 }
 
@@ -77,12 +78,13 @@ sub make_gamename ($$$$) {
 # main
 $| = 1;
 my %options=();
-getopts("c:s",\%options);
+getopts("d:s",\%options);
 usage()
     if (@ARGV + 0 != 1);
 my $player_zero = ($ARGV[0] == 0);
-my $config_file = $options{c} ? $options{c} : "config";
+my $directory = $options{d} ? $options{d} : ".";
 my $simulation_only = $options{'s'};
+my $config_file = "$directory/config";
 my $config = &parse_config($config_file);
 &show_config($config);
 my $user = $player_zero ? $config->{player0} : $config->{player1};
@@ -98,12 +100,13 @@ sub make_command($$$$) {
     my $sente = ($sente_string eq "+");
     my $black = ( $sente ? $user : $opponent);
     my $white = (!$sente ? $user : $opponent);
-    my $output = ($player_zero ? "0" : "1")."/$id$sente_string.csa";
+    my $output = $directory . "/" . ($player_zero ? "0" : "1")
+	."/$id$sente_string.csa";
     my $cmd = "$original_command -o '$output' -b $black -w $white "
 	. ($sente ? "-s" : "") . " -k $id -T $timeleft -B $byoyomi ";
     $cmd .= "-K $file "
 	if ($file);
-    $cmd .= "2>" . ($player_zero ? "0" : "1") . "/`date +%Y%m%d%H%M.log`";
+    $cmd .= "2>$directory/" . ($player_zero ? "0" : "1") . "/`date +%Y%m%d%H%M.log`";
     return $cmd;
 }
 
@@ -114,12 +117,14 @@ sub play ($$) {
 
     if ($simulation_only) {
 	print STDERR "$sente_string $gamename\n";
+	print STDERR  make_command($sente_string, $id, 
+				   $config->{timeleft}, $config->{byoyomi}),"\n";
 	return;
     }
 
     $client->offer_game_x1($gamename, $sente_string);
     my ($sente, $csafilename, $opname, $timeleft, $byoyomi)
-	= $client->wait_opponent("csa/");
+	= $client->wait_opponent("$directory/csa/");
     if ($sente == -1) {
 	$client->logout();
 	$client->disconnect();
@@ -138,11 +143,11 @@ sub play ($$) {
 }
 
 
-mkdir "csa";
-mkdir "0";
-mkdir "1";
-
 unless ($simulation_only){
+    mkdir "$directory/csa";
+    mkdir "$directory/0";
+    mkdir "$directory/1";
+
     $client->connect($config->{server}, $config->{port});
     $client->login_x1();
 }
