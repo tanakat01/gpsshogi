@@ -1,7 +1,6 @@
 TEMPLATE = app
 CONFIG += qt thread warn_on debug
 INCLUDEPATH += . ../../../osl/include ../../include
-DEFINES += OSL_DATADIR=\"`pwd`/../../data/\"
 LIBS += -Wl,-rpath,`pwd`/../../lib/gui -L../../lib/gui -lgpsshogigui
 
 OSL_LIB *= lib
