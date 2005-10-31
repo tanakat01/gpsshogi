@@ -102,6 +102,8 @@ void BoardAndListTabChild::backward()
 osl::state::SimpleState BoardAndListTabChild::getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves)
 {
   MoveTreeItem *item = (MoveTreeItem *)moveTree->selectedItem();
+  if (item && item->getMove().isInvalid())
+    return initialState;
   osl::stl::vector<osl::Move> movesOnTree;
   for (; item; item = (MoveTreeItem *)item->parent())
   {
