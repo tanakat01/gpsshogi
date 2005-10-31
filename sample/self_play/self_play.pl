@@ -10,6 +10,27 @@ sub usage () {
     exit 1;
 }
 
+### "3-5, 7, 9" => (3,4,5,7,9)
+sub make_array ($) {
+    my ($range) = @_;
+    my @elements = split(/,\s*/, $range);
+    my @result;
+    foreach my $e (@elements){
+	if ($e =~ /^\s*(\d+)\s*-\s*(\d+)\s*$/) {
+	    my $f = ($1 < $2) ? $1 : $2;
+	    my $l = ($1 < $2) ? $2 : $1;
+	    push(@result, ($f .. $l));
+	}
+	elsif ($e =~ /^\s*(\d+)\s*$/) {
+	    push(@result, $1);
+	}
+	else{
+	    warn "skip $e";
+	}
+    }
+    return @result;
+}
+
 sub parse_line ($$$){
     my ($result, $line, $keywords) = @_;
     foreach my $key (@$keywords) {
@@ -31,7 +52,7 @@ sub parse_config ($) {
 	parse_line($result, $_, ["gamename", "server", "port", 
 				 "timeleft", "byoyomi", 
 				 "record_file",
-				 "record_first", "record_last",
+				 "record_list",
 				 "player0", "player0_command",
 				 "player1", "player1_command"]);
     }
@@ -56,11 +77,12 @@ sub make_gamename ($$$$) {
 # main
 $| = 1;
 my %options=();
-getopts("c:",\%options);
+getopts("c:s",\%options);
 usage()
     if (@ARGV + 0 != 1);
 my $player_zero = ($ARGV[0] == 0);
 my $config_file = $options{c} ? $options{c} : "config";
+my $simulation_only = $options{'s'};
 my $config = &parse_config($config_file);
 &show_config($config);
 my $user = $player_zero ? $config->{player0} : $config->{player1};
@@ -89,6 +111,12 @@ sub play ($$) {
     my ($id, $sente_string) = @_;
     my $gamename = &make_gamename($config->{gamename}, $id, 
 				  $config->{timeleft}, $config->{byoyomi});
+
+    if ($simulation_only) {
+	print STDERR "$sente_string $gamename\n";
+	return;
+    }
+
     $client->offer_game_x1($gamename, $sente_string);
     my ($sente, $csafilename, $opname, $timeleft, $byoyomi)
 	= $client->wait_opponent("csa/");
@@ -114,11 +142,12 @@ mkdir "csa";
 mkdir "0";
 mkdir "1";
 
-$client->connect($config->{server}, $config->{port});
-$client->login_x1();
+unless ($simulation_only){
+    $client->connect($config->{server}, $config->{port});
+    $client->login_x1();
+}
 
-foreach my $id ($config->{record_first} .. $config->{record_last}) {
-
+foreach my $id (make_array($config->{record_list})) {
     if ($player_zero) {
 	play($id, "+");
 	play($id, "-");
@@ -130,6 +159,8 @@ foreach my $id ($config->{record_first} .. $config->{record_last}) {
 
 }
 
-$client->logout();
-$client->disconnect();
+unless ($simulation_only){
+    $client->logout();
+    $client->disconnect();
+}
 
