@@ -14,11 +14,14 @@ class NetworkMoveViewer : public MoveTree
  public:
   NetworkMoveViewer(QWidget *parent = 0, const char *name = 0);
   ~NetworkMoveViewer();
+  void add(const osl::Move& move);
+  void clear();
 
  public slots:
   
  private:
   NetworkTip *tip;
+  NetworkMoveItem *last_move;
 };
 
 class NetworkViewer : public BoardAndListTabChild
@@ -37,6 +40,7 @@ class NetworkViewer : public BoardAndListTabChild
 
  private slots:
   void receive_board(QString);
+  void receive_last_move(QString);
 
 };
 #endif // _NETWORK_VIEWER_H
