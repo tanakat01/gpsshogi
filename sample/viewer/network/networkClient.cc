@@ -9,6 +9,7 @@ NetworkClient::
 NetworkClient(QWidget *parent)
   :QVBox(parent),
    chat_re("^##\\[([A-Z]+)\\]\\[([A-z0-9\\@\\_\\-\\.]+)\\](.+)"),
+   monitor_re("^##\\[([A-Z]+)\\]\\[([A-z0-9\\@\\_\\+\\-\\.]+)\\] (.+)"),
    command_re("^##\\[([A-Z]+)\\] (.+)"),
    who_re("(.+) x1 (.+)")
 {
@@ -33,12 +34,20 @@ NetworkClient(QWidget *parent)
 	  SLOT(update_games(QString)));
 
   QHBox *lbc = new QHBox(lb);
-  QPushButton *update = new QPushButton(tr("UPDATE"), lbc);
+  update = new QPushButton(tr("UPDATE"), lbc);
+  update->setEnabled(false);
+
   connect(update, SIGNAL(clicked()),
 	  SLOT(updateList()));
-  QPushButton *show = new QPushButton(tr("SHOW"), lbc);
-  connect(show, SIGNAL(clicked()),
+  shownow = new QPushButton(tr("SHOW"), lbc);
+  connect(shownow, SIGNAL(clicked()),
 	  SLOT(show_game()));
+  shownow->setEnabled(false);
+
+  monitor = new QCheckBox("MONITOR", lbc);
+  connect(monitor, SIGNAL(clicked()),
+	  SLOT(monitor_game()));
+  monitor->setEnabled(false);
 
   info_text = new QTextEdit(this);
   info_text->setReadOnly(true);
@@ -74,6 +83,8 @@ NetworkClient(QWidget *parent)
   /* socket */
   socket = new QSocket();
   connected = false;
+  monitoring = false;
+  last_player = "*";
 
   connect(socket, SIGNAL(connected()),
 	  SLOT(socketConnected()));
@@ -130,6 +141,9 @@ openConnection()
   retr_games = false;
   socket->connectToHost(hostname->text(), 4081);
   toggle->setText("CLOSE");
+  update->setEnabled(true);
+  shownow->setEnabled(true);
+  monitor->setEnabled(true);
 }
 
 void NetworkClient::
@@ -188,6 +202,29 @@ show(QString gamename)
   os << "%%SHOW " << gamename << "\n";
 }
 
+static bool
+handle_message(bool& reading,
+	       QString& mes,
+	       const QString& arg)
+{
+  if (!reading)
+  {
+    reading = true;
+    mes = "";
+  }
+
+  if (arg == "+OK\n")
+  {
+    reading = false;
+    return true;
+  }
+
+  mes.append(arg);
+  return false;
+}
+
+#include <iostream>
+
 void NetworkClient::
 socketReadyRead()
 {
@@ -201,6 +238,36 @@ socketReadyRead()
       info_text->append(tr("%1 %2")
 			.arg(chat_re.cap(2))
 			.arg(chat_re.cap(3)));
+    }
+    else if (monitor_re.search(line) != -1)
+    {
+      if (handle_message(retr_board, board_str, monitor_re.cap(3)))
+      {
+	NetworkBoard board(board_str);
+
+	if (!monitoring)
+	{
+	  gotBoard(board.getCsa());
+	  monitoring = true;
+	}
+	else
+	{
+	  QString last_move = board.getValue("Last_Move");
+
+	  if (last_move[0] == last_player[0])
+	  {
+	    monitoring = false;
+	    monitor->setChecked(false);
+	    last_player = "*";
+	  }
+	  else
+	  {
+	    last_player = last_move;
+	    gotLastMove(last_move);
+	  }
+	}
+	  
+      }
     }
     else if (command_re.search(line) != -1)
     {
@@ -240,6 +307,9 @@ socketClosed()
   hostname->setReadOnly(false);
   username->setReadOnly(false);
   password->setReadOnly(false);
+  update->setEnabled(false);
+  shownow->setEnabled(false);
+  monitor->setEnabled(false);
   hostname->setPaletteBackgroundColor(white);
   username->setPaletteBackgroundColor(white);
   password->setPaletteBackgroundColor(white);
@@ -280,7 +350,36 @@ send_chat()
 void NetworkClient::
 show_game()
 {
+  if (!connected)
+  {
+    info_text->append("NOT CONNECTED");
+    return;
+  }
   show(games->currentText());
+}
+
+void NetworkClient::
+monitor_game()
+{
+  QTextStream os(socket);
+
+  if (!connected)
+  {
+    info_text->append("NOT CONNECTED");
+    return;
+  }
+
+  if (!monitor->isChecked())
+  {
+    os << "%%MONITOROFF " << monitoring_game << "\n";
+    monitoring = false;
+  }
+  else
+  {
+    monitoring_game = games->currentText();
+    os << "%%MONITORON " << monitoring_game << "\n";
+    monitoring = false;
+  }
 }
 
 void NetworkClient::
@@ -303,26 +402,6 @@ update_games(QString str)
   games->insertStringList(QStringList::split(tr("\n"), str));
 }
 
-static bool
-handle_message(bool& reading,
-	       QString& mes,
-	       const QString& arg)
-{
-  if (!reading)
-  {
-    reading = true;
-    mes = "";
-  }
-
-  if (arg == "+OK\n")
-  {
-    reading = false;
-    return true;
-  }
-
-  mes.append(arg);
-  return false;
-}
 void NetworkClient::
 handle_command(QString com,
 	       QString arg)
@@ -344,10 +423,6 @@ handle_command(QString com,
   else if (com == tr("ERROR"))
   {
     info_text->append(tr("ERROR %1").arg(arg));
-  }
-  else if (com == tr("CHAT"))
-  {
-    info_text->append(arg);
   }
   else if (com == tr("WHO"))
   {

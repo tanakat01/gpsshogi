@@ -13,6 +13,8 @@ int main (int argc, char **argv)
   NetworkClient network(&main);
   QObject::connect(&network, SIGNAL(gotBoard(QString)),
 		   &main, SLOT(showBoard(QString)));
+  QObject::connect(&network, SIGNAL(gotLastMove(QString)),
+		   &network, SLOT(show_message(QString)));
 
   QHBox hbox(&main);
   QPushButton save("Save", &hbox);

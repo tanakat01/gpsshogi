@@ -8,6 +8,7 @@
 #include <qlabel.h>
 #include <qpushbutton.h>
 #include <qcombobox.h>
+#include <qcheckbox.h>
 #include <qstringlist.h>
 #include <qtextstream.h>
 #include <qregexp.h>
@@ -33,6 +34,7 @@ class NetworkClient : public QVBox
   void gotWho(QString);
   void gotGames(QString);
   void gotBoard(QString);
+  void gotLastMove(QString);
 
  private slots:
   void socketReadyRead();
@@ -43,23 +45,26 @@ class NetworkClient : public QVBox
 
   void send_chat();
   void show_game();
+  void monitor_game();
   void show_message(QString);
   void update_who(QString);
   void update_games(QString);
 
 private:
-  bool connected, retr_who, retr_games, retr_board;
+  bool connected, monitoring, retr_who, retr_games, retr_board;
 
   void handle_command(QString com, QString arg);
 
   QSocket *socket;
   QString who_str, games_str, board_str;
+  QString monitoring_game, last_player;
   QComboBox *who, *games;
   QTextEdit *info_text;
   QLineEdit *input;
   QLineEdit *hostname, *username, *password;
-  QPushButton *toggle;
-  QRegExp chat_re, command_re, who_re;
+  QPushButton *toggle, *update, *shownow;
+  QCheckBox *monitor;
+  QRegExp chat_re, monitor_re, command_re, who_re;
 };
 
 #endif // _NETWORK_CLIENT_H
