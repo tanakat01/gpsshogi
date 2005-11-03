@@ -56,7 +56,7 @@ private:
   QLineEdit *input;
   QLineEdit *hostname, *username, *password;
   QPushButton *toggle;
-  QRegExp command_re, who_re;
+  QRegExp chat_re, command_re, who_re;
 };
 
 #endif // _NETWORK_CLIENT_H

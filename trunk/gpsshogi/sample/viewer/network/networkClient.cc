@@ -7,7 +7,8 @@
 NetworkClient::
 NetworkClient(QWidget *parent)
   :QVBox(parent),
-   command_re("^##\\[([A-Z]+)\\](.+)"),
+   chat_re("^##\\[([A-Z]+)\\]\\[([A-z0-9\\@\\_\\-\\.]+)\\](.+)"),
+   command_re("^##\\[([A-Z]+)\\] (.+)"),
    who_re("(.+) x1 (.+)")
 {
   /* list box */
@@ -172,14 +173,20 @@ socketReadyRead()
   {
     QString line = trUtf8(socket->readLine());
 
-    if (command_re.search(line) == -1)
+    if (chat_re.search(line) != -1)
     {
-      info_text->append(tr("SYSTEM:%1").arg(line));
+      info_text->append(tr("%1 %2")
+			.arg(chat_re.cap(2))
+			.arg(chat_re.cap(3)));
     }
-    else
+    else if (command_re.search(line) != -1)
     {
       handle_command(command_re.cap(1),
 		     command_re.cap(2));
+    }
+    else
+    {
+      info_text->append(tr("SYSTEM:%1").arg(line));
     }
   }
 }
@@ -284,7 +291,7 @@ handle_message(bool& reading,
     mes = "";
   }
 
-  if (arg == " +OK\n")
+  if (arg == "+OK\n")
   {
     reading = false;
     return true;
@@ -299,7 +306,7 @@ handle_command(QString com,
 {
   if (com == tr("LOGIN"))
   {
-    if (arg != tr(" +OK x1\n"))
+    if (arg != tr("+OK x1\n"))
     {
       QMessageBox::warning(this, "Login failed",
 			   tr("Login failed: got'%1'").arg(arg),
@@ -308,7 +315,7 @@ handle_command(QString com,
 			   QMessageBox::NoButton);
       socketClosed();
     }
-    info_text->append(tr("Login success as %1\n").arg(username->text()));
+    info_text->append(tr("Login as %1\n").arg(username->text()));
     updateList();
   }
   else if (com == tr("ERROR"))
