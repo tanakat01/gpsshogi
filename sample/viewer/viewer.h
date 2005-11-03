@@ -46,6 +46,7 @@ public slots:
   void prevFile();
   void watchFile(bool enable);
   void hirate();
+  void network();
   void view();
   void viewInNewTab();
   void forward();

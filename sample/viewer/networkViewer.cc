@@ -1,5 +1,4 @@
 #include "networkViewer.h"
-#include "network/networkClient.h"
 #include "gpsshogi/gui/util.h"
 #include "gpsshogi/gui/board.h"
 #include "osl/apply_move/applyMove.h"
@@ -129,6 +128,34 @@ NetworkViewer(QWidget *parent, const char *name)
   sideLayout->addWidget(networkClient);
 
   init();
+}
+
+void
+NetworkViewer::
+setHostname(QString str)
+{
+  networkClient->setHostname(str);
+}
+
+void
+NetworkViewer::
+setUsername(QString str)
+{
+  networkClient->setUsername(str);
+}
+
+void
+NetworkViewer::
+setPassword(QString str)
+{
+  networkClient->setPassword(str);
+}
+
+void
+NetworkViewer::
+connect()
+{
+  networkClient->openConnection();
 }
 
 void

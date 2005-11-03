@@ -20,6 +20,9 @@ class NetworkClient : public QVBox
   NetworkClient(QWidget *parent);
 
  public slots:
+  void setHostname(QString);
+  void setUsername(QString);
+  void setPassword(QString);
   void openConnection();
   void closeConnection();
   void toggleConnection();

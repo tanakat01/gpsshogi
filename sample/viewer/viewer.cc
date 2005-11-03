@@ -10,6 +10,7 @@
 #include "piecePairDialog.h"
 #include "moveGeneratorDialog.h"
 #include "kisendialog.h"
+#include "networkdialog.h"
 
 #include "osl/search/simpleHashTable.h"
 #include "osl/category/standardMoveGenerator.h"
@@ -315,6 +316,20 @@ void Viewer::hirate()
   osl::state::SimpleState state(osl::HIRATE);
   kifu->open(state, moves);
   showPage(kifu);
+}
+
+void Viewer::network()
+{
+  boost::scoped_ptr<NetworkDialog> dialog(new NetworkDialog(this));
+
+  dialog->exec();
+
+  networkViewer->setHostname(dialog->servername->text());
+  networkViewer->setUsername(dialog->username->text());
+  networkViewer->setPassword(dialog->password->text());
+  networkViewer->connect();
+
+  showPage(networkViewer);
 }
 
 void Viewer::view()

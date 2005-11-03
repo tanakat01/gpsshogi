@@ -86,10 +86,32 @@ NetworkClient(QWidget *parent)
 }
 
 void NetworkClient::
+setHostname(QString str)
+{
+  if (connected) return;
+  hostname->setText(str);
+}
+
+void NetworkClient::
+setUsername(QString str)
+{
+  if (connected) return;
+  username->setText(str);
+}
+
+void NetworkClient::
+setPassword(QString str)
+{
+  if (connected) return;
+  password->setText(str);
+}
+
+void NetworkClient::
 openConnection()
 {
   if (connected)
   {
+    QMessageBox::warning(this, "QT Shogi Client", "Already connected!");
     return;
   }
 

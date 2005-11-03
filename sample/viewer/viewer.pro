@@ -24,7 +24,7 @@ HEADERS += mainwindow.h viewer.h moveList.h analysisViewer.h checkmateViewer.h \
 	quiescenceTree.h problemAnalyzer.h copyLabel.h ntesukiViewer.h \
         kifuAnalyzer.h networkViewer.h \
         network/networkClient.h network/networkBoard.h
-INTERFACES += searchdialog.ui quiescencesearchdialog.ui kisendialog.ui
+INTERFACES += searchdialog.ui quiescencesearchdialog.ui kisendialog.ui networkdialog.ui
 SOURCES += main.cc mainwindow.cc viewer.cc moveList.cc analysisViewer.cc \
 	checkmateViewer.cc kifuViewer.cc boardTabChild.cc \
 	moveTree.cc boardAndListTabChild.cc searchdialogimpl.cc piecePair.cc \
