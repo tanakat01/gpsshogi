@@ -117,26 +117,46 @@ NetworkViewer(QWidget *parent, const char *name)
   mainLayout->addWidget(board);
 
   moveTree = new NetworkMoveViewer(this);
+  moveTree->setMaximumHeight(100);
+
   networkClient = new NetworkClient(this);
-  QObject::connect(networkClient,
-		   SIGNAL(gotBoard(QString)),
-		   SLOT(receiveBoard(QString)));
+  QObject::connect(networkClient, SIGNAL(gotBoard(QString)),
+		   SLOT(receive_board(QString)));
+
+  QPushButton *toggle_login = new QPushButton(tr("LOGIN/LOGOUT"), this);
+  QObject::connect(toggle_login, SIGNAL(clicked()),
+		   networkClient, SLOT(toggleConnection()));
+
+  QPushButton *send_board = new QPushButton(tr("SEND BOARD TO KIFU-ANALYZER"), this);
+  QObject::connect(send_board, SIGNAL(clicked()),
+		   SLOT(send_board()));
 
   QVBoxLayout *sideLayout = new QVBoxLayout(mainLayout);
+
   sideLayout->addWidget(moveTree);
   sideLayout->addWidget(networkClient);
+  sideLayout->addWidget(toggle_login);
+  sideLayout->addWidget(send_board);
+
   init();
 }
 
 void
 NetworkViewer::
-receiveBoard(QString content)
+receive_board(QString content)
 {
   osl::record::csa::CsaString csa(content.ascii());
   osl::stl::vector<osl::Move> moves;
   osl::stl::vector<int> consumed_time;
   csa.getRecord().getMoves(moves, consumed_time);
   board->setState(csa.getInitialState());
+}
+
+void
+NetworkViewer::
+send_board()
+{
+  sendBoard(board);
 }
 
 // ;;; Local Variables:
