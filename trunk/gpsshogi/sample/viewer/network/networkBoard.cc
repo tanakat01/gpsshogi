@@ -43,7 +43,7 @@ NetworkBoard::
 NetworkBoard(const QString& str)
 {
   QStringList lines = QStringList::split("\n", str);
-  QRegExp line_re("(.+)\\:(.+)");
+  QRegExp line_re("(.+)\\:(.*)");
 
   QStringList::iterator line_it = lines.begin();
 
