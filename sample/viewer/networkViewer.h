@@ -10,13 +10,13 @@ class NetworkMoveViewer : public MoveTree
 {
   Q_OBJECT
 
-public:
+ public:
   NetworkMoveViewer(QWidget *parent = 0, const char *name = 0);
   ~NetworkMoveViewer();
 
-public slots:
+ public slots:
   
-private:
+ private:
   NetworkTip *tip;
 };
 
@@ -24,10 +24,16 @@ class NetworkViewer : public BoardAndListTabChild
 {
   Q_OBJECT
   QWidget* networkClient;
-public:
+
+ public:
   NetworkViewer(QWidget *parent = 0, const char *name = 0);
-private slots:
-  void receiveBoard(QString);
+
+ private slots:
+  void receive_board(QString);
+  void send_board();
+
+ signals:
+  void sendBoard(gpsshogi::gui::Board *);
 };
 #endif // _NETWORK_VIEWER_H
 // ;;; Local Variables:
