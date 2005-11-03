@@ -47,10 +47,20 @@ saveClicked(void)
     QMessageBox::warning(this, "QT Shogi Client", "No Board Yet!");
     return;
   }
-  QString filename = QFileDialog::getSaveFileName(QString::null, tr("*.csa"), this);
+  QString filename = QFileDialog::getSaveFileName(QString::null, "CSA files (*.csa);;All files(*.*)", this);
   if (filename.isEmpty()) return;
 
   QFile f(filename);
+  if (f.exists())
+  {
+    if (QMessageBox::question(this, "QT Shogi Client", "File exists, overwrite?",
+			      QMessageBox::Ok | QMessageBox::Default,
+			      QMessageBox::Cancel | QMessageBox::Escape)
+	==  QMessageBox::Cancel)
+      return;
+    
+  }
+
   if (!f.open(IO_WriteOnly))
   {
     QMessageBox::critical(this, "QT Shogi Client", "Could not save file!");
