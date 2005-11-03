@@ -1,6 +1,7 @@
 #include "networkClient.h"
 #include <qmessagebox.h>
 #include <qcolor.h>
+#include "networkBoard.h"
 
 /* GUI Layout
  */
@@ -344,7 +345,8 @@ handle_command(QString com,
   {
     if (handle_message(retr_board, board_str, arg))
     {
-      gotBoard(board_str);
+      NetworkBoard board(board_str);
+      gotBoard(board.getCsa());
     }
   }
   else
