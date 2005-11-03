@@ -6,6 +6,7 @@
 #include "ntesukiViewer.h"
 #include "kifuViewer.h"
 #include "quiescenceViewer.h"
+#include "networkViewer.h"
 #include "piecePairDialog.h"
 #include "moveGeneratorDialog.h"
 #include "kisendialog.h"
@@ -46,6 +47,8 @@ Viewer::Viewer(QWidget *parent, const char *name)
   addTab(ntesukiViewer, "Ntesuki Search");
   quiescenceViewer = new QuiescenceViewer(this);
   addTab(quiescenceViewer, "Quiescence Search");
+  networkViewer = new NetworkViewer(this);
+  addTab(networkViewer, "Network");
 
   QPushButton *closeButton = new QPushButton(QPixmap::fromMimeSource("close.png"),
 					     "", this);
@@ -60,6 +63,8 @@ Viewer::Viewer(QWidget *parent, const char *name)
   connect(ntesukiViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
   connect(quiescenceViewer, SIGNAL(statusChanged()),
+	  this, SIGNAL(statusChanged()));
+  connect(networkViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
   connect(closeButton, SIGNAL(clicked()),
 	  this, SLOT(closeTab()));

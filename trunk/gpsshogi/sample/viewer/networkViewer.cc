@@ -1,8 +1,10 @@
 #include "networkViewer.h"
-#include "networkClient.h"
+#include "network/networkClient.h"
 #include "gpsshogi/gui/util.h"
 #include "gpsshogi/gui/board.h"
 #include "osl/apply_move/applyMove.h"
+#include "osl/record/csaRecord.h"
+#include "osl/record/csaString.h"
 
 #include <qmessagebox.h>
 #include <qlayout.h>
@@ -116,11 +118,25 @@ NetworkViewer(QWidget *parent, const char *name)
 
   moveTree = new NetworkMoveViewer(this);
   networkClient = new NetworkClient(this);
+  QObject::connect(networkClient,
+		   SIGNAL(gotBoard(QString)),
+		   SLOT(receiveBoard(QString)));
 
   QVBoxLayout *sideLayout = new QVBoxLayout(mainLayout);
   sideLayout->addWidget(moveTree);
-  sideLayout->addWidget(networkPlayer);
+  sideLayout->addWidget(networkClient);
   init();
+}
+
+void
+NetworkViewer::
+receiveBoard(QString content)
+{
+  osl::record::csa::CsaString csa(content.ascii());
+  osl::stl::vector<osl::Move> moves;
+  osl::stl::vector<int> consumed_time;
+  csa.getRecord().getMoves(moves, consumed_time);
+  board->setState(csa.getInitialState());
 }
 
 // ;;; Local Variables:

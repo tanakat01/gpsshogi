@@ -23,9 +23,11 @@ private:
 class NetworkViewer : public BoardAndListTabChild
 {
   Q_OBJECT
-  QWidget* networtClient;
+  QWidget* networkClient;
 public:
   NetworkViewer(QWidget *parent = 0, const char *name = 0);
+private slots:
+  void receiveBoard(QString);
 };
 #endif // _NETWORK_VIEWER_H
 // ;;; Local Variables:
