@@ -1,0 +1,129 @@
+#include "networkViewer.h"
+#include "networkClient.h"
+#include "gpsshogi/gui/util.h"
+#include "gpsshogi/gui/board.h"
+#include "osl/apply_move/applyMove.h"
+
+#include <qmessagebox.h>
+#include <qlayout.h>
+#include <qstring.h>
+#include <qtooltip.h>
+#include <qlayout.h>
+
+using gpsshogi::gui::Util;
+
+/* ======================================================================
+ * NetworkMoveItem
+ */
+class NetworkMoveItem : public MoveTreeItem
+{
+public:
+  NetworkMoveItem(MoveTree *parent, osl::Move move, QString text) :
+    MoveTreeItem(parent, move, text)
+  {}
+  NetworkMoveItem(MoveTreeItem *parent, osl::Move move, QString text) :
+    MoveTreeItem(parent, move, text)
+  {}
+
+  void paintCell(QPainter *p, const QColorGroup &cg,
+		 int column, int width, int align)
+  {
+    if (column == 0)
+    {
+      QColorGroup colorGroup(cg);
+      QColor bestColor(colorGroup.text());
+
+
+      bestColor = QColor("gray");
+      //bestColor.setRgb(0,0,b);
+
+      colorGroup.setColor(QColorGroup::Text, bestColor);
+      QListViewItem::paintCell(p, colorGroup, column, width, align);
+    }
+    else
+      QListViewItem::paintCell(p, cg, column, width, align);
+  }
+
+  int compare(QListViewItem *i, int col, bool ascending) const
+  {
+    if (col == 0)
+    {
+      //if should compare, do here
+    }
+    return MoveTreeItem::compare(i, col, ascending);
+  }
+};
+
+/* ======================================================================
+ * NetworkTip
+ */
+class NetworkTip : public QToolTip
+{
+public:
+  NetworkTip(QWidget *parent, QListView *w) :
+    QToolTip(parent), listView(w)
+  {}
+protected:
+  virtual void maybeTip(const QPoint &pos)
+  {
+    NetworkMoveItem *item = (NetworkMoveItem *)listView->itemAt(pos);
+    if (item)
+    {
+      QRect r = listView->itemRect((QListViewItem *)item);
+      QString s;
+
+      s.append("This is a tip");
+
+      tip(r, s);
+    }
+  }
+private:
+  QListView *listView;
+};
+
+/* ======================================================================
+ * NetworkMoveViewer
+ * -- the tree of moves
+ */
+NetworkMoveViewer::
+NetworkMoveViewer(QWidget *parent,
+		  const char *name)
+  : MoveTree(parent, name)
+{
+  setRootIsDecorated(true);
+
+  tip = new NetworkTip(viewport(), this);
+
+  addColumn("Move");
+}
+
+NetworkMoveViewer::~NetworkMoveViewer()
+{
+  delete tip;
+}
+
+/* ======================================================================
+ * NetworkViewer
+ *  the viewer, with the board on the left and chat screen on the right
+ */
+NetworkViewer::
+NetworkViewer(QWidget *parent, const char *name)
+  : BoardAndListTabChild(parent, name)
+{
+
+  QHBoxLayout *mainLayout = new QHBoxLayout(this);
+  mainLayout->addWidget(board);
+
+  moveTree = new NetworkMoveViewer(this);
+  networkClient = new NetworkClient(this);
+
+  QVBoxLayout *sideLayout = new QVBoxLayout(mainLayout);
+  sideLayout->addWidget(moveTree);
+  sideLayout->addWidget(networkPlayer);
+  init();
+}
+
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

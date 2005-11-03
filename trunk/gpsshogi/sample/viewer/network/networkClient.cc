@@ -1,0 +1,347 @@
+#include "networkClient.h"
+#include <qmessagebox.h>
+#include <qcolor.h>
+
+/* GUI Layout
+ */
+NetworkClient::
+NetworkClient(QWidget *parent)
+  :QVBox(parent),
+   command_re("^##\\[([A-Z]+)\\](.+)"),
+   who_re("(.+) x1 (.+)")
+{
+  /* list box */
+  QVBox *lb = new QVBox(this);
+  QHBox *lba = new QHBox(lb);
+  QLabel *lbu = new QLabel(tr("USERS:"), lba);
+  lbu->setMaximumWidth(40);
+  who = new QComboBox(lba, "Users");
+  who->setMinimumWidth(100);
+  who->insertItem("(Not logged in)");
+  connect(this, SIGNAL(gotWho(QString)),
+	  SLOT(update_who(QString)));
+
+  QHBox *lbb = new QHBox(lb);
+  QLabel *lbg = new QLabel(tr("GAMES:"), lbb);
+  lbg->setMaximumWidth(40);
+  games = new QComboBox(lbb, "Games");
+  games->setMinimumWidth(100);
+  games->insertItem("(Not logged in)");
+  connect(this, SIGNAL(gotGames(QString)),
+	  SLOT(update_games(QString)));
+
+  QHBox *lbc = new QHBox(lb);
+  QPushButton *update = new QPushButton(tr("UPDATE"), lbc);
+  connect(update, SIGNAL(clicked()),
+	  SLOT(updateList()));
+  QPushButton *show = new QPushButton(tr("SHOW"), lbc);
+  connect(show, SIGNAL(clicked()),
+	  SLOT(show_game()));
+
+  info_text = new QTextEdit(this);
+  info_text->setReadOnly(true);
+
+  /* host box */
+  QHBox *hb = new QHBox(this);
+  new QLabel(tr("HOST:"), hb);
+  hostname = new QLineEdit(tr("wdoor.c.u-tokyo.ac.jp"), hb);
+  hostname->setMinimumWidth(180);
+  username = new QLineEdit(tr("shnsk-qt"), hb);
+  password = new QLineEdit(tr("hogehoge"), hb);
+  password->setEchoMode(QLineEdit::Password);
+
+  connect(hostname, SIGNAL(returnPressed()),
+	  SLOT(toggleConnection()));
+  connect(username, SIGNAL(returnPressed()),
+	  SLOT(toggleConnection()));
+  connect(password, SIGNAL(returnPressed()),
+	  SLOT(toggleConnection()));
+
+  toggle = new QPushButton(tr(" OPEN "), hb);
+  connect(toggle, SIGNAL(clicked()),
+	  SLOT(toggleConnection()));
+
+  /* message box */
+  QHBox *mb = new QHBox(this);
+  new QLabel(tr("CHAT:"), mb);
+  input = new QLineEdit(mb);
+  QPushButton *send = new QPushButton(tr("SEND") , mb);
+  connect(input, SIGNAL(returnPressed()), SLOT(send_chat()));
+  connect(send, SIGNAL(clicked()), SLOT(send_chat()));
+
+  /* socket */
+  socket = new QSocket();
+  connected = false;
+
+  connect(socket, SIGNAL(connected()),
+	  SLOT(socketConnected()));
+  connect(socket, SIGNAL(connectionClosed()),
+	  SLOT(socketConnectionClosed()));
+  connect(socket, SIGNAL(readyRead()),
+	  SLOT(socketReadyRead()));
+  connect(socket, SIGNAL(error(int)),
+	  SLOT(socketError(int)));
+}
+
+void NetworkClient::
+openConnection()
+{
+  if (connected)
+  {
+    return;
+  }
+
+  info_text->append(tr("Trying %1...").arg(hostname->text()));
+  /* opening connection
+   */
+  hostname->setReadOnly(true);
+  username->setReadOnly(true);
+  password->setReadOnly(true);
+  hostname->setPaletteBackgroundColor(darkGray);
+  username->setPaletteBackgroundColor(darkGray);
+  password->setPaletteBackgroundColor(darkGray);
+
+  connected = true;
+  retr_who = false;
+  retr_games = false;
+  socket->connectToHost(hostname->text(), 4081);
+  toggle->setText("CLOSE");
+}
+
+void NetworkClient::
+closeConnection()
+{
+  /* closing connection
+   */
+  
+  QTextStream os(socket);
+  os << "LOGOUT\n";
+  socket->close();
+
+  if (socket->state() == QSocket::Closing)
+  {
+    // We have a delayed close.
+    connect(socket, SIGNAL(delayedCloseFinished()),
+	    SLOT(socketClosed()));
+  }
+  else
+  {
+    // The socket is closed.
+    socketClosed();
+  }
+}
+
+void NetworkClient::
+toggleConnection()
+{
+  if (connected)
+  {
+    closeConnection();
+  }
+  else
+  {
+    openConnection();
+  }
+}
+
+void NetworkClient::
+updateList()
+{
+  if (!connected)
+  {
+    info_text->append("NOT CONNECTED");
+    return;
+  }
+  QTextStream os(socket);
+  os << "%%LIST\n%%WHO\n";
+}
+
+void NetworkClient::
+show(QString gamename)
+{
+  QTextStream os(socket);
+
+  os << "%%SHOW " << gamename << "\n";
+}
+
+void NetworkClient::
+socketReadyRead()
+{
+  // read from the server
+  while (socket->canReadLine())
+  {
+    QString line = trUtf8(socket->readLine());
+
+    if (command_re.search(line) == -1)
+    {
+      info_text->append(tr("SYSTEM:%1").arg(line));
+    }
+    else
+    {
+      handle_command(command_re.cap(1),
+		     command_re.cap(2));
+    }
+  }
+}
+
+void NetworkClient::
+socketConnected()
+{
+  info_text->append(tr("Connected\n"));
+  QTextStream os(socket);
+  os << tr("LOGIN %1 %2 x1\n")
+    .arg(username->text())
+    .arg(password->text());
+}
+
+void NetworkClient::
+socketConnectionClosed()
+{
+  info_text->append(tr("Connection closed by the server\n"));
+  socketClosed();
+}
+
+void NetworkClient::
+socketClosed()
+{
+  connected = false;
+  toggle->setText(" OPEN ");
+
+  hostname->setReadOnly(false);
+  username->setReadOnly(false);
+  password->setReadOnly(false);
+  hostname->setPaletteBackgroundColor(white);
+  username->setPaletteBackgroundColor(white);
+  password->setPaletteBackgroundColor(white);
+
+  info_text->append(tr("Connection closed\n"));
+}
+
+void NetworkClient::
+socketError(int e)
+{
+  info_text->append(tr("Socket error %1\n").arg(e));
+}
+
+void NetworkClient::
+send_chat()
+{
+  if (!connected)
+  {
+    info_text->append("NOT CONNECTED");
+    return;
+  }
+
+  // write to the server
+  QTextStream os(socket);
+  QString line = trUtf8(input->text());
+
+  if (line[0] == QChar('%'))
+  {
+    os << line << "\n";
+  }
+  else
+  {
+    os << "%%CHAT "<< line << "\n";
+  }
+  input->setText("");
+}
+
+void NetworkClient::
+show_game()
+{
+  show(games->currentText());
+}
+
+void NetworkClient::
+show_message(QString str)
+{
+  info_text->append(str);
+}
+
+void NetworkClient::
+update_who(QString str)
+{
+  who->clear();
+  who->insertStringList(QStringList::split(tr("\n"), str));
+}
+
+void NetworkClient::
+update_games(QString str)
+{
+  games->clear();
+  games->insertStringList(QStringList::split(tr("\n"), str));
+}
+
+static bool
+handle_message(bool& reading,
+	       QString& mes,
+	       const QString& arg)
+{
+  if (!reading)
+  {
+    reading = true;
+    mes = "";
+  }
+
+  if (arg == " +OK\n")
+  {
+    reading = false;
+    return true;
+  }
+
+  mes.append(arg);
+  return false;
+}
+void NetworkClient::
+handle_command(QString com,
+	       QString arg)
+{
+  if (com == tr("LOGIN"))
+  {
+    if (arg != tr(" +OK x1\n"))
+    {
+      QMessageBox::warning(this, "Login failed",
+			   tr("Login failed: got'%1'").arg(arg),
+			   QMessageBox::Ok,
+			   QMessageBox::NoButton,
+			   QMessageBox::NoButton);
+      socketClosed();
+    }
+    info_text->append(tr("Login success as %1\n").arg(username->text()));
+    updateList();
+  }
+  else if (com == tr("ERROR"))
+  {
+    info_text->append(tr("ERROR %1").arg(arg));
+  }
+  else if (com == tr("CHAT"))
+  {
+    info_text->append(arg);
+  }
+  else if (com == tr("WHO"))
+  {
+    if (handle_message(retr_who, who_str, arg))
+    {
+      gotWho(who_str);
+    }
+  }
+  else if (com == tr("LIST"))
+  {
+    if (handle_message(retr_games, games_str, arg))
+    {
+      gotGames(games_str);
+    }
+  }
+  else if (com == tr("SHOW"))
+  {
+    if (handle_message(retr_board, board_str, arg))
+    {
+      gotBoard(board_str);
+    }
+  }
+  else
+  {
+    info_text->append(tr("UNKNOWN COMMAND '%1' with args '%2'").arg(com).arg(arg));
+  }
+}
