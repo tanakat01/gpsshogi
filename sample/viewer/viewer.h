@@ -18,6 +18,7 @@ class CheckmateViewer;
 class NtesukiViewer;
 class KifuViewer;
 class QuiescenceViewer;
+class NetworkViewer;
 
 class Viewer : public QTabWidget
 {
@@ -81,6 +82,7 @@ private:
   NtesukiViewer *ntesukiViewer;
   QuiescenceViewer *quiescenceViewer;
   KifuViewer *kifuViewer;
+  NetworkViewer *networkViewer;
 };
 #endif // _VIEWER_H
 // ;;; Local Variables:
