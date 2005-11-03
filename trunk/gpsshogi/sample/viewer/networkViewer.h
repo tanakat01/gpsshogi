@@ -2,6 +2,7 @@
 #define _NETWORK_VIEWER_H
 #include "boardAndListTabChild.h"
 #include "moveTree.h"
+#include "network/networkClient.h"
 
 class NetworkMoveItem;
 class NetworkTip;
@@ -23,10 +24,16 @@ class NetworkMoveViewer : public MoveTree
 class NetworkViewer : public BoardAndListTabChild
 {
   Q_OBJECT
-  QWidget* networkClient;
+  NetworkClient* networkClient;
 
  public:
   NetworkViewer(QWidget *parent = 0, const char *name = 0);
+
+ public slots:
+  void setHostname(QString);
+  void setUsername(QString);
+  void setPassword(QString);
+  void connect();
 
  private slots:
   void receive_board(QString);
