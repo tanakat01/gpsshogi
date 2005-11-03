@@ -35,7 +35,7 @@ public:
       QColor bestColor(colorGroup.text());
 
 
-      bestColor = QColor("gray");
+      //bestColor = QColor("gray");
       //bestColor.setRgb(0,0,b);
 
       colorGroup.setColor(QColorGroup::Text, bestColor);
@@ -89,7 +89,7 @@ private:
 NetworkMoveViewer::
 NetworkMoveViewer(QWidget *parent,
 		  const char *name)
-  : MoveTree(parent, name)
+  : MoveTree(parent, name), last_move(NULL)
 {
   setRootIsDecorated(true);
 
@@ -103,6 +103,26 @@ NetworkMoveViewer::~NetworkMoveViewer()
   delete tip;
 }
 
+void
+NetworkMoveViewer::clear()
+{
+  last_move = NULL;
+  MoveTree::clear();
+}
+
+void
+NetworkMoveViewer::
+add(const osl::Move& move)
+{
+  if (NULL == last_move)
+  {
+    last_move = new NetworkMoveItem(this, move, Util::moveToString(move));
+  }
+  else
+  {
+    last_move = new NetworkMoveItem(last_move, move, Util::moveToString(move));
+  }
+}
 /* ======================================================================
  * NetworkViewer
  *  the viewer, with the board on the left and chat screen on the right
@@ -121,6 +141,8 @@ NetworkViewer(QWidget *parent, const char *name)
   networkClient = new NetworkClient(this);
   QObject::connect(networkClient, SIGNAL(gotBoard(QString)),
 		   SLOT(receive_board(QString)));
+  QObject::connect(networkClient, SIGNAL(gotLastMove(QString)),
+		   SLOT(receive_last_move(QString)));
 
   QVBoxLayout *sideLayout = new QVBoxLayout(mainLayout);
 
@@ -169,6 +191,17 @@ receive_board(QString content)
 
   initialState = csa.getInitialState();
   board->setState(csa.getInitialState());
+
+  moveTree->clear();
+}
+
+void
+NetworkViewer::
+receive_last_move(QString content)
+{
+  osl::Move move = osl::record::csa::strToMove(content.ascii(), board->getState());
+  ((NetworkMoveViewer *)moveTree)->add(move);
+  toLastState();
 }
 
 // ;;; Local Variables:
