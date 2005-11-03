@@ -30,10 +30,7 @@ class NetworkViewer : public BoardAndListTabChild
 
  private slots:
   void receive_board(QString);
-  void send_board();
 
- signals:
-  void sendBoard(gpsshogi::gui::Board *);
 };
 #endif // _NETWORK_VIEWER_H
 // ;;; Local Variables:
