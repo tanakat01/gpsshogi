@@ -334,15 +334,16 @@ send_chat()
 
   // write to the server
   QTextStream os(socket);
+  os.setEncoding(QTextStream::UnicodeUTF8);
   QString line = input->text();
 
   if (line.startsWith("%"))
   {
-    os << line.ascii() << "\n";
+    os << line << "\n";
   }
   else
   {
-    os << "%%CHAT "<< line.utf8() << "\n";
+    os << "%%CHAT "<< line << "\n";
   }
   input->setText("");
 }
