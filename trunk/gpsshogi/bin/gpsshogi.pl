@@ -14,8 +14,9 @@ my $gpsshogi="./gpsshogi";
 
 #-- options to gpsshogi
 my %opts=();
-getopts("B:g:l:n:st:T:o",\%opts);
+getopts("B:Df:g:l:n:st:T:o",\%opts);
 
+my $debug = $opts{D};
 my $sente = defined $opts{'s'} ? '-s' : '';
 my $node_limit = $opts{n} || 1600000;
 my $table_limit = $opts{t} || 10000000;
@@ -27,7 +28,8 @@ my $byoyomi    = $opts{B} || 0;
 my $read_limit = $opts{l} || 2000;
 my $eval_function = $opts{e} || 'progress';
 my $game_name = $opts{g}
-    || die "please specify gamename by -g option";
+    || die "please specify game (oppenent's) name by -g option";
+my $stored_game = $opts{f};	# 中断からの再開
 
 my ($s,$m,$h,$D,$M,$Y) = localtime;
 $Y +=1900;
@@ -42,18 +44,22 @@ mkdir "$game_name/csa" || die "mkdir $!";
 my $cmd = "$gpsshogi -v -c -P1 ";
 
 $cmd .= " $sente ";
-$cmd .= " -o $game_name/csa/$time_string.csa ";
+$cmd .= " -o $game_name/csa/$time_string-gps.csa ";
 $cmd .= " -n $node_limit ";
 $cmd .= " -t $table_limit -L$table_record_limit ";
 $cmd .= " -T $time_limit -B $byoyomi ";
 $cmd .= " -l $read_limit ";
 $cmd .= " -e $eval_function ";
-$cmd .= " 2> $game_name/logs/$time_string.log";
+$cmd .= " -f $stored_game "
+    if ($stored_game);
+my $black = ( $sente ? "gps" : "rs232c_" . $game_name);
+my $white = (!$sente ? "gps" : "rs232c_" . $game_name);
+$cmd .= " -b $black -w $white ";
+$cmd .= " 2> $game_name/logs/$time_string-gps.log";
 
 #-- open gpsshogi
 my $pid=open2(\*RDR,\*WTR,$cmd)
     || die "could note start $cmd, $!";
-my $debug = 0;
 if (! $debug) {
     open(IN,"$line",)
 	|| die "open $!";
@@ -69,10 +75,11 @@ else {
 	|| die "open $!";
 }
 
-open(ERR,"> $game_name/logs/$time_string-c.csa")
+open(ERR,"> $game_name/csa/$time_string-comm.csa")
     || die "open $!";
 ERR->autoflush(1);
-&setup_header();
+print ERR "'$cmd\n";
+my $turn = &setup_header($black, $white, $stored_game);
 
 $SIG{'INT'} = sub { print ERR "'sigint\n%CHUDAN\n"; print OUT "%CHUDAN\n"; exit 1; };
 $SIG{'PIPE'} = sub { print ERR "'pipe $!\n"; print ERR "%CHUDAN\n"; print OUT "%CHUDAN\n"; exit 1; };
@@ -85,29 +92,46 @@ my $gote_lastmove_micro = 0;
 if ($sente eq '')
 {
     print "gote\n";
+}
+else
+{
+    print "sente\n";
+}
+
+if ((($turn eq '+') && (! $sente)) # have to wait opponent's move
+    || (($turn eq '-') && $sente))
+{
+    print "'waiting opponent's move\n";
     my $cominput=<IN>;
     print $cominput;
     print WTR $cominput;
     print ERR "'RECV:".&ctime(time);
     print ERR "$cominput";
-    if( $cominput =~ /\%/ ){ last; }
+    goto endgame
+	if( $cominput =~ /\%/ );
     print ERR "T1\n";
-    ($sente_lastmove, $sente_lastmove_micro) = gettimeofday();
+    (($turn eq '+')
+     ? ($sente_lastmove, $sente_lastmove_micro)
+     : ($gote_lastmove, $gote_lastmove_micro))
+	= gettimeofday();
 }
-else
+else				# my turn
 {
-    print "sente\n";
-    ($gote_lastmove, $gote_lastmove_micro) = gettimeofday();
+    (($turn eq '-')
+     ? ($sente_lastmove, $sente_lastmove_micro)
+     : ($gote_lastmove, $gote_lastmove_micro))
+	= gettimeofday();
 }
 
 while(1){
-    my $yourinput=<RDR>;
-    print  $yourinput;
-    print OUT $yourinput;
+    my $gpsinput=<RDR>;
+    print  $gpsinput;
+    print OUT $gpsinput;
     print ERR "'SEND:".&ctime(time);
-    print ERR "$yourinput";
-    update_time($yourinput);
-    if( $yourinput =~ /\%/ ){ last; }
+    print ERR "$gpsinput";
+    update_time($gpsinput);
+    last
+	if( $gpsinput =~ /\%/ );
 
     my $cominput=<IN>;
     print $cominput;
@@ -115,8 +139,10 @@ while(1){
     print ERR "'RECV:".&ctime(time);
     print ERR "$cominput";
     update_time($cominput);
-    if( $cominput =~ /\%/ ){ last; }
+    last
+	if( $cominput =~ /\%/ );
 }
+endgame:
 close ERR;
 print "end game\n";
 
@@ -157,20 +183,40 @@ sub csa_diff ($$$$) {
 # print csa_diff(14, 0, 1, 2)."\n"; # 12
 }
 
-sub setup_header(){
-    my $sente_name =  $sente  ? "GPS" : "OPP";
-    my $gote_name =(!$sente) ? "GPS" : "OPP";
+sub setup_header($$$) {
+    my ($sente_name, $gote_name, $stored_game) = @_;
+    my $turn;
     print ERR "N+$sente_name\n";
     print ERR "N-$gote_name\n";
-    print ERR "P1-KY-KE-GI-KI-OU-KI-GI-KE-KY\n";
-    print ERR "P2 * -HI *  *  *  *  * -KA * \n";
-    print ERR "P3-FU-FU-FU-FU-FU-FU-FU-FU-FU\n";
-    print ERR "P4 *  *  *  *  *  *  *  *  * \n";
-    print ERR "P5 *  *  *  *  *  *  *  *  * \n";
-    print ERR "P6 *  *  *  *  *  *  *  *  * \n";
-    print ERR "P7+FU+FU+FU+FU+FU+FU+FU+FU+FU\n";
-    print ERR "P8 * +KA *  *  *  *  * +HI * \n";
-    print ERR "P9+KY+KE+GI+KI+OU+KI+GI+KE+KY\n";
-    print ERR "+\n";
-    print ERR "'GPSSHOGI-START\n";
+    if ($stored_game) {
+	print ERR "'resuming stored game: $stored_game\n";
+	open (STORED, $stored_game)
+	    || die "open $! $stored_game";
+	while (my $line = <STORED>) {
+	    chomp $line;
+	    $line = "'" . $line
+		if ($line =~ /^[N%]/);
+	    print ERR $line, "\n";
+	    $turn = '-'
+		if ($line =~ /^\+/);
+	    $turn = '+'
+		if ($line =~ /^-/);
+	}
+	close STORED;
+	print ERR "'end of $stored_game\n";
+    } else {
+	print ERR "P1-KY-KE-GI-KI-OU-KI-GI-KE-KY\n";
+	print ERR "P2 * -HI *  *  *  *  * -KA * \n";
+	print ERR "P3-FU-FU-FU-FU-FU-FU-FU-FU-FU\n";
+	print ERR "P4 *  *  *  *  *  *  *  *  * \n";
+	print ERR "P5 *  *  *  *  *  *  *  *  * \n";
+	print ERR "P6 *  *  *  *  *  *  *  *  * \n";
+	print ERR "P7+FU+FU+FU+FU+FU+FU+FU+FU+FU\n";
+	print ERR "P8 * +KA *  *  *  *  * +HI * \n";
+	print ERR "P9+KY+KE+GI+KI+OU+KI+GI+KE+KY\n";
+	print ERR "+\n";
+	$turn = '+';
+    }
+    print ERR "'rs232c game start\n";
+    return $turn;
 }
