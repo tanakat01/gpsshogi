@@ -10,8 +10,12 @@
 
 using gpsshogi::gui::Util;
 
+#ifdef NTESUKI_BRANCH
+typedef osl::ntesuki::NtesukiMoveGenerator movegen_t;
+#else
 typedef osl::ntesuki::GetAttackMoves attack_move_t;
 typedef osl::ntesuki::GetDefenseMoves defense_move_t;
+#endif
 
 /* ======================================================================
  * NtesukiMoveItem
@@ -38,7 +42,13 @@ public:
     {
       for (size_t i = 0; i < osl::ntesuki::PdNtesukiRecord::SIZE; ++i)
       {
-	if (record->getPdNtesukiResult(i).isCheckmateSuccess())
+	if (
+#ifdef NTESUKI_BRANCH
+	    record->getValueSlow(osl::BLACK, i).isCheckmateSuccess()
+#else
+	    record->getPdNtesukiResult(i).isCheckmateSuccess()
+#endif
+	  )
 	{
 	  return true;
 	}
@@ -64,14 +74,26 @@ public:
       {
 	for (size_t i = 0; i < osl::ntesuki::PdNtesukiRecord::SIZE; ++i)
 	{
-	  if (record->getPdNtesukiResult(i).isCheckmateSuccess())
+	  if (
+#ifdef NTESUKI_BRANCH
+	      record->getValueSlow(osl::BLACK, i).isCheckmateSuccess()
+#else
+	      record->getPdNtesukiResult(i).isCheckmateSuccess()
+#endif
+	      )
 	  {
 	    int b = 255 - i * 64;
 	    if (b < 64) b = 64;
 	    bestColor.setRgb(0,0,b);
 	    break;
 	  }
-	  else if (record->getPdNtesukiResult(i).isCheckmateFail())
+	  else if (
+#ifdef NTESUKI_BRANCH
+	      record->getValueSlow(osl::BLACK, i).isCheckmateFail()
+#else
+	      record->getPdNtesukiResult(i).isCheckmateFail()
+#endif
+	      )
 	  {
 	    int r = i * 64;
 	    if (r > 255) r = 255;
@@ -128,7 +150,14 @@ protected:
 	{
 	  std::ostringstream oss;
 	  oss << i << " "
-	      << item->record->getPdNtesukiResult(i) << "\n";
+	      <<
+#ifdef NTESUKI_BRANCH
+	    item->record->getValueSlow(osl::BLACK, i)
+#else
+	    item->record->getPdNtesukiResult(i)
+#endif
+	      
+	      << "\n";
 	  s.append(oss.str());
 	}
       }
@@ -174,16 +203,27 @@ void NtesukiMoveViewer::addItem(NtesukiMoveItem *parent)
   if(!record) return;
 
   const osl::ntesuki::NtesukiMoveList moves = record->moves;
+#ifdef NTESUKI_BRANCH
+  typedef osl::ntesuki::NtesukiMoveList::const_iterator move_it_t;
+  for (move_it_t move_it = moves.begin(); move_it != moves.end(); move_it++)
+  {
+    const osl::ntesuki::NtesukiMove& move = *move_it;
+#else
   for (size_t i = 0; i < moves.size(); ++i)
   {
     const osl::ntesuki::NtesukiMove move = moves[i];
+#endif
     const osl::ntesuki::PdNtesukiRecord *record_child = move.getRecord();
     
     NtesukiMoveItem *item =
       new NtesukiMoveItem(parent,
 			  move.getMove(),
+#ifdef NTESUKI_BRANCH
+			  Util::moveToString(move.getMove()),
+#else
 			  move.isAttackBack() ?
 			  "AttackBack" : Util::moveToString(move.getMove()),
+#endif
 			  record_child);
 
     if (record_child && !record_child->moves.empty())
@@ -210,22 +250,33 @@ bool NtesukiMoveViewer::analyze(const osl::state::SimpleState &sstate)
 
   osl::state::NumEffectState state(sstate);
   // if searching for non-turn player, call state.changeTurn here.
+#ifdef NTESUKI_BRANCH
+  boost::scoped_ptr<movegen_t> mg(new movegen_t);
+#else
   boost::scoped_ptr<osl::ntesuki::NtesukiAttackMoveGenerator> gam(new attack_move_t);
   boost::scoped_ptr<osl::ntesuki::NtesukiDefenseMoveGenerator> gdm(new defense_move_t);
-
+#endif
   volatile bool stop_flag = false;
   if (searcher) delete searcher;
+#ifdef NTESUKI_BRANCH
+  searcher = new searcher_t (state, mg.get(), tableNodeLimit, &stop_flag, true, 2);
+#else
   searcher = new searcher_t (state, gam.get(), gdm.get(),
 			     tableNodeLimit, &stop_flag, true, 2);
-
+#endif
   try
   {
     int ntesukiNum = searcher->searchSlow(state.getTurn(), readNodeLimit);
     const bool win = (ntesukiNum != -1);
 
     osl::hash::HashKey key = osl::hash::HashKey::calcHash(sstate);
+#ifdef NTESUKI_BRANCH
+    const osl::ntesuki::PdNtesukiTable& table
+      = searcher->getTable();
+#else
     const osl::ntesuki::PdNtesukiTable& table
       = searcher->getTableSlow(state.getTurn());
+#endif
     const osl::ntesuki::PdNtesukiRecord* record
       = table.find(key);
     assert(record);
@@ -234,16 +285,27 @@ bool NtesukiMoveViewer::analyze(const osl::state::SimpleState &sstate)
      */
     const osl::ntesuki::NtesukiMoveList moves = record->moves;
 
+#ifdef NTESUKI_BRANCH
+  typedef osl::ntesuki::NtesukiMoveList::const_iterator move_it_t;
+  for (move_it_t move_it = moves.begin(); move_it != moves.end(); move_it++)
+  {
+    const osl::ntesuki::NtesukiMove& move = *move_it;
+#else
     for (size_t i = 0; i < moves.size(); ++i)
     {
       const osl::ntesuki::NtesukiMove move = moves[i];
+#endif
       const osl::ntesuki::PdNtesukiRecord *record_child = move.getRecord();
 
       NtesukiMoveItem *item =
 	new NtesukiMoveItem(this,
 			    move.getMove(),
+#ifdef NTESUKI_BRANCH
+			    Util::moveToString(move.getMove()),
+#else
 			    move.isAttackBack() ?
 			    "AttackBack" : Util::moveToString(move.getMove()),
+#endif
 			    record_child);
       
       if (record_child && !record_child->moves.empty())
