@@ -37,7 +37,7 @@ void usage(const char *program_name)
 	    << "-k id of kisen record for opening book\n"
 	    << "-K filename of kisen record for opening book\n"
 	    << "-O don't use opening book\n"
-	    << "-o output csa file (default /tmp/gpshsogi.csa)]\n"
+	    << "-o output csa file (default ./gpshsogi.csa)]\n"
 	    << "-P speculative search with threads\n"
 	    << "-r random player\n"
 	    << "-R disable reuse of table\n"
@@ -108,7 +108,7 @@ void play(int argc,char **argv)
   int node_limit = 1600000;
   int table_size = 10000000;	// for 6GB
   int table_record_limit = -5;
-  const char *output_filename = "/tmp/gpsshogi.csa";
+  const char *output_filename = "./gpsshogi.csa";
   const char *black_name = "sente";
   const char *white_name = "gote";
   const char *eval_type = "progress";
@@ -290,7 +290,10 @@ void play(int argc,char **argv)
   /** Ready */
   while (std::cin)
   {
-    client->run(black_name, white_name);
+    if (csa_mode && initial_csa_file)
+      client->run();		// do not need initial state
+    else
+      client->run(black_name, white_name);
     if (csa_mode)
       break;
     
