@@ -80,6 +80,7 @@ while (1) {
     print $log_handle "log start - $logfilename\n";
 
     my $command = make_command($sente, $initial_filename, $opname, $timeleft, $byoyomi);
+    print $log_handle "$command\n";
     my $program = new GpsShogi($command);
     $program->set_logger($log_handle);
 
