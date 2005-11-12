@@ -48,7 +48,7 @@ void usage(const char *program_name)
 
 WeightedBook& makeWeightedBook()
 {
-  static const std::string book_filename = OslConfig::home() + "data/joseki.dat";
+  static const std::string book_filename = OslConfig::home() + "/data/joseki.dat";
   static WeightedBook book(book_filename.c_str());
   return book;
 }
