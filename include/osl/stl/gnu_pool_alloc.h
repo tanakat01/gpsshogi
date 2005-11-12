@@ -5,8 +5,12 @@
 // namespace osl で囲む
 // _S_force_new を定数に
 
-#ifndef _GNU_POOL_ALLOC_H
-#define _GNU_POOL_ALLOC_H
+#ifndef OSL_GNU_POOL_ALLOC_H
+#define OSL_GNU_POOL_ALLOC_H
+
+#if __GNUC__ >= 4
+#  include <ext/pool_allocator.h>
+#else
 // Allocators -*- C++ -*-
 
 // Copyright (C) 2001, 2002, 2003, 2004 Free Software Foundation, Inc.
@@ -59,7 +63,9 @@
 #include <bits/c++config.h>
 #include <new>
 #include <bits/functexcept.h>
-#include <bits/stl_threads.h>
+#if ! __GNUC__ > 4
+#  include <bits/stl_threads.h>
+#endif
 #include <bits/atomicity.h>
 
 namespace osl
@@ -375,7 +381,8 @@ namespace __gnu_cxx
 // #endif
 
 } // namespace osl
-#endif /* _GNU_POOL_ALLOC_H */
+#endif /* GCC > 4 */
+#endif /* OSL_GNU_POOL_ALLOC_H */
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2
