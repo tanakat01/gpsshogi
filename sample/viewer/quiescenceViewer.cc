@@ -33,6 +33,20 @@ QuiescenceViewer::QuiescenceViewer(QWidget *parent, const char *name)
 bool QuiescenceViewer::analyze(const osl::state::SimpleState& s,
 			       const osl::stl::vector<osl::Move>& moves)
 {
+  return analyze(s, moves, osl::search::QSearchTraits::MaxDepth);
+}
+
+
+bool QuiescenceViewer::analyzeHalfDepth(const osl::state::SimpleState& s,
+					const osl::stl::vector<osl::Move>& moves)
+{
+  return analyze(s, moves, osl::search::QSearchTraits::MaxDepth / 2);
+}
+
+bool QuiescenceViewer::analyze(const osl::state::SimpleState& s,
+			       const osl::stl::vector<osl::Move>& moves,
+			       int depth)
+{
   boost::scoped_ptr<QuiescenceSearchDialog> dialog(new QuiescenceSearchDialog(this));
   int result = dialog->exec();
   if (result != QDialog::Accepted)
@@ -50,17 +64,17 @@ bool QuiescenceViewer::analyze(const osl::state::SimpleState& s,
 #ifdef USE_EACH_PLAYER_PROGRESS_PLAYER
   if (dialog->algorithmComboBox->currentText() == "Each Progress Eval")
   {
-    analyze<osl::eval::EachPlayerAttackDefense>(initialState, last_move);
+    analyze<osl::eval::EachPlayerAttackDefense>(initialState, last_move, depth);
   }
   else
 #endif
     if (dialog->algorithmComboBox->currentText() == "Progress Eval")
   {
-    analyze<osl::eval::ProgressEval>(initialState, last_move);
+    analyze<osl::eval::ProgressEval>(initialState, last_move, depth);
   }
   else if (dialog->algorithmComboBox->currentText() == "Piece Eval")
   {
-    analyze<osl::eval::PieceEval>(initialState, last_move);
+    analyze<osl::eval::PieceEval>(initialState, last_move, depth);
   }
   else
     abort(); // shouldn't happen
@@ -69,7 +83,8 @@ bool QuiescenceViewer::analyze(const osl::state::SimpleState& s,
 
 template <class Eval>
 void QuiescenceViewer::analyze(const osl::state::SimpleState& s,
-			       const osl::Move last_move)
+			       const osl::Move last_move,
+			       int depth)
 {
   typedef osl::search::QuiescenceSearch<Eval> qsearch_t;
   osl::state::HashEffectState state(s);
@@ -80,7 +95,7 @@ void QuiescenceViewer::analyze(const osl::state::SimpleState& s,
 
   Eval ev(state);
   assert(! last_move.isInvalid());
-  qs.search(state.getTurn(), ev, last_move);
+  qs.search(state.getTurn(), ev, last_move, depth);
   std::cerr << "#quiescence " << qs.nodeCount() << "\n";
   const osl::hash::HashKey& key = state.getHash();
   ((QuiescenceTree *)moveTree)->showRecord(key, &*table);

@@ -489,6 +489,16 @@ void Viewer::quiescenceSearch()
     showPage(quiescenceViewer);
 }
 
+void Viewer::quiescenceSearchHalf()
+{
+  TabChild *child = (TabChild *)currentPage();
+  osl::stl::vector<osl::Move> moves;
+  osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
+  bool success = quiescenceViewer->analyzeHalfDepth(state, moves);
+  if (success)
+    showPage(quiescenceViewer);
+}
+
 void Viewer::piecePairDialog()
 {
   TabChild *child = (TabChild *)currentPage();

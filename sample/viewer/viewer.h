@@ -61,6 +61,7 @@ public slots:
   void checkmateSimulation();
   void ntesukiSearch();
   void quiescenceSearch();
+  void quiescenceSearchHalf();
   void piecePairDialog();
   void moveGenerateDialog();
   void toggleOrientation();
