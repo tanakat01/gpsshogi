@@ -156,6 +156,10 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(quiescenceAction, SIGNAL(activated()), viewer, SLOT(quiescenceSearch()));
   quiescenceAction->addTo(analysisMenu);
 
+  QAction *quiescenceHalfAction = new QAction("Q&uiescence Search Half Depth", 0, this);
+  connect(quiescenceHalfAction, SIGNAL(activated()), viewer, SLOT(quiescenceSearchHalf()));
+  quiescenceHalfAction->addTo(analysisMenu);
+
   QAction *piecePairAction = new QAction("Show &PiecePair Dialog", 0, this);
   connect(piecePairAction, SIGNAL(activated()), viewer, SLOT(piecePairDialog()));
   piecePairAction->addTo(analysisMenu);

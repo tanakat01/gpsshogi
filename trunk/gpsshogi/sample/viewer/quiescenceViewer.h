@@ -25,9 +25,15 @@ public:
   QuiescenceViewer(QWidget *parent = 0, const char *name = 0);
   bool analyze(const osl::state::SimpleState& s,
 	       const osl::stl::vector<osl::Move>& moves);
-  template <class Eval>
-  void analyze(const osl::state::SimpleState& state, const osl::Move last_move);
+  bool analyzeHalfDepth(const osl::state::SimpleState& s,
+			const osl::stl::vector<osl::Move>& moves);
 private:
+  bool analyze(const osl::state::SimpleState& s,
+	       const osl::stl::vector<osl::Move>& moves,
+	       int depth);
+  template <class Eval>
+  void analyze(const osl::state::SimpleState& state,
+	       const osl::Move last_move, int depth);
   boost::scoped_ptr<osl::search::SimpleHashTable> table;
 };
 #endif // _QUIESCENCE_VIEWER_H
