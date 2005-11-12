@@ -20,6 +20,7 @@
 #include <stdexcept>
 #include <cstdlib>
 #include <unistd.h>
+#include <signal.h>
 
 using namespace osl;
 using namespace osl::record::opening;
@@ -82,6 +83,13 @@ SearchPlayer *makePlayer(const char *eval_type, bool use_alpha_beta)
   if (std::string("progress") != eval_type)
     std::cerr << "unsupported eval type " << eval_type << "\n";
   return new ProgressMtdfPlayer();
+}
+
+volatile int *force_resign_flag = 0;
+void force_resign(int)
+{
+  if (force_resign_flag)
+    *force_resign_flag = 1;
 }
 
 void play(int argc,char **argv) 
@@ -286,6 +294,8 @@ void play(int argc,char **argv)
     client->setComputerPlayer(BLACK, false);
     client->setComputerPlayer(WHITE, true);
   }
+  force_resign_flag = client->stopFlag();
+  signal(SIGUSR1, force_resign);
 
   /** Ready */
   while (std::cin)
