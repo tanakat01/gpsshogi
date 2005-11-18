@@ -8,7 +8,6 @@
 #include <qmessagebox.h>
 #include <qlayout.h>
 #include <qstring.h>
-#include <qtooltip.h>
 #include <qlayout.h>
 
 using gpsshogi::gui::Util;
@@ -56,33 +55,6 @@ public:
 };
 
 /* ======================================================================
- * NetworkTip
- */
-class NetworkTip : public QToolTip
-{
-public:
-  NetworkTip(QWidget *parent, QListView *w) :
-    QToolTip(parent), listView(w)
-  {}
-protected:
-  virtual void maybeTip(const QPoint &pos)
-  {
-    NetworkMoveItem *item = (NetworkMoveItem *)listView->itemAt(pos);
-    if (item)
-    {
-      QRect r = listView->itemRect((QListViewItem *)item);
-      QString s;
-
-      s.append("This is a tip");
-
-      tip(r, s);
-    }
-  }
-private:
-  QListView *listView;
-};
-
-/* ======================================================================
  * NetworkMoveViewer
  * -- the tree of moves
  */
@@ -93,14 +65,11 @@ NetworkMoveViewer(QWidget *parent,
 {
   setRootIsDecorated(true);
 
-  tip = new NetworkTip(viewport(), this);
-
   addColumn("Move");
 }
 
 NetworkMoveViewer::~NetworkMoveViewer()
 {
-  delete tip;
 }
 
 void
