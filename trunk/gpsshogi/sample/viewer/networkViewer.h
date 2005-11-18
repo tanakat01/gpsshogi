@@ -5,7 +5,6 @@
 #include "network/networkClient.h"
 
 class NetworkMoveItem;
-class NetworkTip;
 
 class NetworkMoveViewer : public MoveTree
 {
@@ -20,7 +19,6 @@ class NetworkMoveViewer : public MoveTree
  public slots:
   
  private:
-  NetworkTip *tip;
   NetworkMoveItem *last_move;
 };
 
