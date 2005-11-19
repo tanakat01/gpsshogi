@@ -7,7 +7,6 @@ class MoveList;
 class QListBox;
 class QListView;
 class QTimer;
-class BigramList;
 class QTextBrowser;
 
 class KifuViewer : public BoardTabChild
