@@ -1,45 +1,38 @@
 #ifndef _NETWORK_VIEWER_H
 #define _NETWORK_VIEWER_H
-#include "boardAndListTabChild.h"
-#include "moveTree.h"
+#include "boardTabChild.h"
 #include "network/networkClient.h"
 
-class NetworkMoveItem;
+class MoveList;
 
-class NetworkMoveViewer : public MoveTree
-{
-  Q_OBJECT
-
- public:
-  NetworkMoveViewer(QWidget *parent = 0, const char *name = 0);
-  ~NetworkMoveViewer();
-  void add(const osl::Move& move);
-  void clear();
-
- public slots:
-  
- private:
-  NetworkMoveItem *last_move;
-};
-
-class NetworkViewer : public BoardAndListTabChild
+class NetworkViewer : public BoardTabChild
 {
   Q_OBJECT
   NetworkClient* networkClient;
 
- public:
+public:
   NetworkViewer(QWidget *parent = 0, const char *name = 0);
+  void forward();
+  void backward();
+  void toLastState();
+  int moveCount() const;
+  osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move>&);
+  MoveList *moveList;
 
- public slots:
+public slots:
   void setHostname(QString);
   void setUsername(QString);
   void setPassword(QString);
   void connect();
 
- private slots:
+private slots:
   void receive_board(QString);
   void receive_last_move(QString);
 
+private:
+  int index;
+
+  void updateState();
 };
 #endif // _NETWORK_VIEWER_H
 // ;;; Local Variables:

@@ -1,9 +1,13 @@
 #include "networkViewer.h"
+#include "moveList.h"
+
 #include "gpsshogi/gui/util.h"
 #include "gpsshogi/gui/board.h"
+
 #include "osl/apply_move/applyMove.h"
 #include "osl/record/csaRecord.h"
 #include "osl/record/csaString.h"
+#include "osl/apply_move/applyMove.h"
 
 #include <qmessagebox.h>
 #include <qlayout.h>
@@ -11,101 +15,20 @@
 #include <qlayout.h>
 
 using gpsshogi::gui::Util;
-
-/* ======================================================================
- * NetworkMoveItem
- */
-class NetworkMoveItem : public MoveTreeItem
-{
-public:
-  NetworkMoveItem(MoveTree *parent, osl::Move move, QString text) :
-    MoveTreeItem(parent, move, text)
-  {}
-  NetworkMoveItem(MoveTreeItem *parent, osl::Move move, QString text) :
-    MoveTreeItem(parent, move, text)
-  {}
-
-  void paintCell(QPainter *p, const QColorGroup &cg,
-		 int column, int width, int align)
-  {
-    if (column == 0)
-    {
-      QColorGroup colorGroup(cg);
-      QColor bestColor(colorGroup.text());
-
-
-      //bestColor = QColor("gray");
-      //bestColor.setRgb(0,0,b);
-
-      colorGroup.setColor(QColorGroup::Text, bestColor);
-      QListViewItem::paintCell(p, colorGroup, column, width, align);
-    }
-    else
-      QListViewItem::paintCell(p, cg, column, width, align);
-  }
-
-  int compare(QListViewItem *i, int col, bool ascending) const
-  {
-    if (col == 0)
-    {
-      //if should compare, do here
-    }
-    return MoveTreeItem::compare(i, col, ascending);
-  }
-};
-
-/* ======================================================================
- * NetworkMoveViewer
- * -- the tree of moves
- */
-NetworkMoveViewer::
-NetworkMoveViewer(QWidget *parent,
-		  const char *name)
-  : MoveTree(parent, name), last_move(NULL)
-{
-  setRootIsDecorated(true);
-
-  addColumn("Move");
-}
-
-NetworkMoveViewer::~NetworkMoveViewer()
-{
-}
-
-void
-NetworkMoveViewer::clear()
-{
-  last_move = NULL;
-  MoveTree::clear();
-}
-
-void
-NetworkMoveViewer::
-add(const osl::Move& move)
-{
-  if (NULL == last_move)
-  {
-    last_move = new NetworkMoveItem(this, move, Util::moveToString(move));
-  }
-  else
-  {
-    last_move = new NetworkMoveItem(last_move, move, Util::moveToString(move));
-  }
-}
 /* ======================================================================
  * NetworkViewer
  *  the viewer, with the board on the left and chat screen on the right
  */
 NetworkViewer::
 NetworkViewer(QWidget *parent, const char *name)
-  : BoardAndListTabChild(parent, name)
+  : BoardTabChild(parent, name), index(0)
 {
+  board->setManualMovement(false);
 
+  moveList = new MoveList(this);
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
+  mainLayout->addWidget(moveList);
   mainLayout->addWidget(board);
-
-  moveTree = new NetworkMoveViewer(this);
-  moveTree->setMaximumHeight(100);
 
   networkClient = new NetworkClient(this);
   QObject::connect(networkClient, SIGNAL(gotBoard(QString)),
@@ -115,10 +38,7 @@ NetworkViewer(QWidget *parent, const char *name)
 
   QVBoxLayout *sideLayout = new QVBoxLayout(mainLayout);
 
-  sideLayout->addWidget(moveTree);
   sideLayout->addWidget(networkClient);
-
-  init();
 }
 
 void
@@ -160,8 +80,7 @@ receive_board(QString content)
 
   initialState = csa.getInitialState();
   board->setState(csa.getInitialState());
-
-  moveTree->clear();
+  moveList->setState(initialState, moves, consumed_time);
 }
 
 void
@@ -169,8 +88,55 @@ NetworkViewer::
 receive_last_move(QString content)
 {
   osl::Move move = osl::record::csa::strToMove(content.ascii(), board->getState());
-  ((NetworkMoveViewer *)moveTree)->add(move);
+  moveList->pushMove(move);
   toLastState();
+}
+
+void NetworkViewer::forward()
+{
+  if (index > moveList->numMoves())
+    index++;
+
+  updateState();
+}
+
+void NetworkViewer::backward()
+{
+  if (index > 0)
+    index--;
+
+  updateState();
+}
+
+void NetworkViewer::updateState()
+{
+  osl::state::SimpleState state(initialState);
+  for (int i = 0; i < index; i++)
+  {
+    osl::ApplyMoveOfTurn::doMove(state, moveList->getMove(i));
+  }
+  board->setState(state);
+}
+
+void NetworkViewer::toLastState()
+{
+  index = moveList->numMoves();
+  updateState();
+}
+
+int NetworkViewer::moveCount() const
+{
+  return index;
+}
+
+osl::state::SimpleState NetworkViewer::
+getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves)
+{
+  moves.reserve(index);
+  for (int i = 0; i < index; i++)
+    moves.push_back(moveList->getMove(i));
+
+  return initialState;
 }
 
 // ;;; Local Variables:
