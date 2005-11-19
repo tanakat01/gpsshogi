@@ -14,6 +14,7 @@ public:
 		const osl::vector<osl::Move>& m,
 		const osl::vector<int>& t);
   osl::Move getMove(unsigned int n) const;
+  void pushMove(osl::Move move);
   int getTime(unsigned int n) const;
   size_t numMoves() const;
 private:

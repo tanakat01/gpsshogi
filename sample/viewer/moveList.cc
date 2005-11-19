@@ -46,3 +46,16 @@ void MoveList::setState(const osl::state::SimpleState& initialState,
 				+ ",          " + QString("%1").arg(t[i])));
   }
 }
+
+void MoveList::pushMove(osl::Move move)
+{
+  moves.push_back(move);
+  int time = 1;
+  timeList.push_back(time);
+
+  QString moveNumber;
+  moveNumber.sprintf("%3d  ", moves.size());
+  insertItem(new QListBoxText(moveNumber
+			      + gpsshogi::gui::Util::moveToString(move)
+			      + ",          " + QString("%1").arg(time)));
+}
