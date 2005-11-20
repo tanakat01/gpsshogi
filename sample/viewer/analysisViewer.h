@@ -93,6 +93,7 @@ protected:
   void showContextMenu(QPopupMenu *);
 private slots:
   void showQuiescenceRecord();
+  void showSubtree();
   void showRecord();
 private:
   void addItem(const osl::search::SimpleHashRecord *record);

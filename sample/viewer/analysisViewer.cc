@@ -355,6 +355,44 @@ void SearchMoveTree::showRecord()
 			   QString(oss.str()), QMessageBox::Ok);
 }
 
+void SearchMoveTree::showSubtree()
+{
+  SearchMoveTreeItem *item = (SearchMoveTreeItem *) selectedItem();
+  if (!item)
+    return;
+
+  osl::stl::vector<osl::Move> moves;
+  for (; item; item = (SearchMoveTreeItem *)item->parent())
+  {
+    moves.push_back(item->getMove());
+  }
+
+  osl::game_playing::GameState gameState(initialState);
+  for (int i = (int)moves.size() - 1; i >= 0; i--)
+  {
+    if (moves[i].isInvalid())
+      break;
+    gameState.pushMove(moves[i]);
+  }
+
+  const osl::HashKey& key = gameState.state().getHash();
+  const osl::search::SimpleHashRecord *record = table->find(key);
+
+  if (!record)
+    return;
+
+  QDialog *dialog = new QDialog(this);
+  SearchMoveTree *tree = new SearchMoveTree(dialog);
+  tree->addRecord(gameState.state(), table, record);
+  QVBoxLayout *layout = new QVBoxLayout(dialog);
+  layout->addWidget(tree);
+  QPushButton *button = new QPushButton(dialog);
+  button->setText("&OK");
+  layout->addWidget(button);
+  connect(button, SIGNAL(clicked()), dialog, SLOT(accept()));
+  dialog->exec();
+}
+
 void SearchMoveTree::showContextMenu(QPopupMenu * contextMenu)
 {
   contextMenu->insertSeparator();
@@ -363,6 +401,12 @@ void SearchMoveTree::showContextMenu(QPopupMenu * contextMenu)
   showQRecordAction->addTo(contextMenu);
   connect(showQRecordAction, SIGNAL(activated()),
 	  this, SLOT(showQuiescenceRecord()));
+
+  QAction *showTreeAction = new QAction("Show This Subtree", 0,
+					contextMenu);
+  showTreeAction->addTo(contextMenu);
+  connect(showTreeAction, SIGNAL(activated()),
+	  this, SLOT(showSubtree()));
 
   contextMenu->insertSeparator();
   QAction *showRecordAction = new QAction("Dump Record Data", 0,
