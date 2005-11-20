@@ -139,6 +139,17 @@ private:
 
     if (m.player() == osl::BLACK)
     {
+      setText(2, (record && record->lowerLimit() >= 0) ?
+	      QString("%1").arg(record->lowerBound()) :
+	      "*");
+      setText(3, (record && record->upperLimit() >= 0) ?
+	      QString("%1").arg(record->upperBound()) : "*");
+      setText(4, record ? QString("%1").arg(record->lowerLimit()) : "*");
+      setText(5, record ? QString("%1").arg(record->upperLimit()) : "*"); 
+
+    }
+    else
+    {
       setText(2, (record && record->upperLimit() >= 0) ?
 	      QString("%1").arg(record->upperBound()) : "*");
       setText(3, (record && record->lowerLimit() >= 0) ?
@@ -146,18 +157,16 @@ private:
 	      "*");
       setText(4, record ? QString("%1").arg(record->upperLimit()) : "*");
       setText(5, record ? QString("%1").arg(record->lowerLimit()) : "*");
-
     }
+  }
+  int compareInt(int a, int b) const
+  {
+    if (a == b)
+      return 0;
+    else if (a < b)
+      return -1;
     else
-    {
-      setText(2, (record && record->lowerLimit() >= 0) ?
-	      QString("%1").arg(record->lowerBound()) :
-	      "*");
-      setText(3, (record && record->upperLimit() >= 0) ?
-	      QString("%1").arg(record->upperBound()) : "*");
-      setText(4, record ? QString("%1").arg(record->lowerLimit()) : "*");
-      setText(5, record ? QString("%1").arg(record->upperLimit()) : "*");
-    }
+      return 1;
   }
   int value;
   bool bestMove;
@@ -260,6 +269,34 @@ int SearchMoveTreeItem::compare(QListViewItem *i, int col, bool ascending) const
     return -1;
   else if (col == 0 && ((SearchMoveTreeItem *)i)->isBestMove())
     return 1;
+  else if (col == 2)
+  {
+    SearchMoveTreeItem *item = (SearchMoveTreeItem *)i;
+    if (!record || !item || !item->getRecord())
+      return MoveTreeItem::compare(i, col, ascending);
+    return compareInt(record->lowerBound(), item->getRecord()->lowerBound());
+  }
+  else if (col == 3)
+  {
+    SearchMoveTreeItem *item = (SearchMoveTreeItem *)i;
+    if (!record || !item || !item->getRecord())
+      return MoveTreeItem::compare(i, col, ascending);
+    return compareInt(record->upperBound(), item->getRecord()->upperBound());
+  }
+  else if (col == 4)
+  {
+    SearchMoveTreeItem *item = (SearchMoveTreeItem *)i;
+    if (!record || !item || !item->getRecord())
+      return MoveTreeItem::compare(i, col, ascending);
+    return compareInt(record->lowerLimit(), item->getRecord()->lowerLimit());
+  }
+  else if (col == 5)
+  {
+    SearchMoveTreeItem *item = (SearchMoveTreeItem *)i;
+    if (!record || !item || !item->getRecord())
+      return MoveTreeItem::compare(i, col, ascending);
+    return compareInt(record->upperLimit(), item->getRecord()->upperLimit());
+  }
   else
     return MoveTreeItem::compare(i, col, ascending);
 }
