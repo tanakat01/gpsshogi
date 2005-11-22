@@ -14,13 +14,13 @@ endif
 LOADLIBES += -lboost_thread -lpthread
 
 ## #gcc
-OTHERFLAGS = -pipe -Wall $(CPUOPTION)
+OTHERFLAGS = -pipe $(CPUOPTION)
 ifdef DEBUG
 CXXOPTFLAGS = -O
 OTHERFLAGS += -g -DDEBUG 
 else
 CXXOPTFLAGS = $(RELEASE_CXX_OPTFLAGS)
-OTHERFLAGS += -Winline
+WARNING_FLAGS += $(WARN_INLINE)
 ifdef RELEASE
 OTHERFLAGS +=  -DNDEBUG
 endif
@@ -29,7 +29,7 @@ CXXOPTFLAGS += -fomit-frame-pointer
 endif
 endif
 
-CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(INCLUDES)
+CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
 
 PROGRAM_SRCS = mtdfstat.cc alphabetastat.cc gpsshogi.cc brinkmate.cc
 SRCS = $(PROGRAM_SRCS) htmlPerformanceLog.cc textPerformanceLog.cc
