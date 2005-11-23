@@ -122,8 +122,12 @@ public:
 
   bool isBySimulation() const
   {
+#ifdef NTESUKI_BRANCH
     if (!ntesuki_move) return false;
     return ntesuki_move->isBySimulation();
+#else
+    return false;
+#endif
   }
 
   void paintCell(QPainter *p, const QColorGroup &cg,
@@ -142,7 +146,9 @@ public:
       else
       {
 	int g = 0;
+#ifdef NTESUKI_BRANCH
 	const NtesukiMove* best_move = record->getBestMoveSlow(BLACK, 0);
+
 	if (ntesuki_move)
 	{
 	  if (ntesuki_move->isImmediateCheckmate())
@@ -154,6 +160,7 @@ public:
 	    g = 127;
 	  }
 	}
+#endif
 
 	for (size_t i = 0; i < PdNtesukiRecord::SIZE; ++i)
 	{
