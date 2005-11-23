@@ -74,7 +74,7 @@ disproof_str(const PdNtesukiRecord *record,
 class NtesukiMoveItem : public MoveTreeItem
 {
 public:
-  bool moves_expanded;
+  bool moves_expanded, is_pass;
   const PdNtesukiRecord *record;
   const NtesukiMove *ntesuki_move;
 
@@ -90,7 +90,9 @@ public:
 		 text2
 		 ),
     moves_expanded(false), record(record), ntesuki_move(ntesuki_move)
-  {}
+  {
+    is_pass = (text2 == "PASS");
+  }
   NtesukiMoveItem(MoveTreeItem *parent, Move move,
 		  QString text, QString text2,
 		  const PdNtesukiRecord *record,
@@ -103,7 +105,9 @@ public:
 		 text2
 		 ),
     moves_expanded(false), record(record), ntesuki_move(ntesuki_move)
-  {}
+  {
+    is_pass = (text2 == "PASS");
+  }
 
   bool isBestMove() const
   {
@@ -191,7 +195,11 @@ public:
 
   int compare(QListViewItem *i, int col, bool ascending) const
   {
-    if (record == NULL)
+    if (is_pass)
+      return -1;
+    else if (((NtesukiMoveItem *)i)->is_pass)
+      return 1;
+    else if (record == NULL)
       return 1;
     else if (((NtesukiMoveItem *)i)->record == NULL)
       return -1;
@@ -295,6 +303,22 @@ void NtesukiMoveViewer::addItem(NtesukiMoveItem *parent)
 
   const NtesukiMoveList moves = record->moves;
 #ifdef NTESUKI_BRANCH
+  const PdNtesukiRecord *record_pass = record->getPass();
+  if (record_pass)
+  {
+    Move pass = Move::PASS(record->turn());
+    NtesukiMoveItem *item =
+      new NtesukiMoveItem(parent, pass,
+			  Util::moveToString(pass),
+			  "PASS", record_pass, NULL);
+
+    if (record_pass && !record_pass->moves.empty())
+    {
+      item->setExpandable(true);
+    }
+    
+  }
+
   typedef NtesukiMoveList::const_iterator move_it_t;
   for (move_it_t move_it = moves.begin(); move_it != moves.end(); move_it++)
   {
