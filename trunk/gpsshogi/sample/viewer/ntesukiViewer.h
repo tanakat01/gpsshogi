@@ -18,12 +18,12 @@ public:
   ~NtesukiMoveViewer();
   bool analyze(const osl::state::SimpleState &state);
   int node_limit, read_limit, ntesuki_limit;
+  typedef osl::ntesuki::NtesukiSearcher searcher_t;
 
 public slots:
  void expandNode(QListViewItem *item);
   
 private:
-  typedef osl::ntesuki::NtesukiSearcher searcher_t;
   searcher_t *searcher;
   void addItem(NtesukiMoveItem *parent);
   NtesukiTip *tip;
