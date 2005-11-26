@@ -1,6 +1,7 @@
 #include "ntesukiViewer.h"
 #include "gpsshogi/gui/util.h"
 #include "gpsshogi/gui/board.h"
+#include "ntesukisearchdialog.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/ntesuki/pdNtesukiResult.h"
 
@@ -8,6 +9,10 @@
 #include <qlayout.h>
 #include <qstring.h>
 #include <qtooltip.h>
+#include <qthread.h>
+#include <qprogressdialog.h>
+#include <qspinbox.h>
+#include <qapplication.h>
 #include <sstream>
 
 using gpsshogi::gui::Util;
@@ -151,8 +156,6 @@ public:
       {
 	int g = 0;
 #ifdef NTESUKI_BRANCH
-	const NtesukiMove* best_move = record->getBestMoveSlow(BLACK, 0);
-
 	if (ntesuki_move)
 	{
 	  if (ntesuki_move->isImmediateCheckmate())
@@ -360,13 +363,57 @@ expandNode(QListViewItem *qitem)
   item->moves_expanded = true;
 }
 
+class NtesukiSearchThread : public QThread
+{
+public:
+  NtesukiSearchThread(NtesukiMoveViewer::searcher_t *searcher,
+		      Player player,
+		      int readNodeLimit,
+		      int &ntesukiNum)
+    : searcher(searcher), player(player), readNodeLimit(readNodeLimit),
+      ntesukiNum(ntesukiNum)
+  {
+  }
+  virtual void run()
+  {
+    ntesukiNum = searcher->searchSlow(player, readNodeLimit);
+  }
+private:
+  NtesukiMoveViewer::searcher_t *searcher;
+  Player player;
+  const int readNodeLimit;
+  int& ntesukiNum;
+};
+
+struct NtesukiSearchCanceled : public std::runtime_error
+{
+  NtesukiSearchCanceled()
+    : std::runtime_error("Search Canceled")
+  {
+  }
+};
+
 bool NtesukiMoveViewer::
 analyze(const state::SimpleState &sstate)
 {
   clear();
+
   unsigned int tableNodeLimit = 2400000;	// for ntesuki searcher ... this consumes around 5.4GB
   unsigned int readNodeLimit  = 10000000;	// for ntesuki searcher
+  int time_limit = 60;
 
+  NtesukiSearchDialog dialog(this);
+  int result = dialog.exec();
+
+  if (result != QDialog::Accepted)
+  {
+    return false;
+  }
+
+  readNodeLimit = dialog.nodeLimitBox->value();
+  tableNodeLimit = dialog.tableSizeLimitBox->value();
+  time_limit = dialog.searchTimeBox->value();
+  
   state::NumEffectState state(sstate);
   // if searching for non-turn player, call state.changeTurn here.
 #ifdef NTESUKI_BRANCH
@@ -384,10 +431,45 @@ analyze(const state::SimpleState &sstate)
 			     tableNodeLimit, &stop_flag, true, 2);
 #endif
 
+  int ntesukiNum;
+
+  NtesukiSearchThread thread(searcher,
+			     state.getTurn(),
+			     readNodeLimit,
+			     ntesukiNum);
   try
   {
-    int ntesukiNum = searcher->searchSlow(state.getTurn(), readNodeLimit);
     const bool win = (ntesukiNum != -1);
+    thread.start();
+
+    QProgressDialog progress("Searching...", "Abort Search", time_limit,
+			     this, 0, true);
+    
+    for (int i = 0; i < time_limit; i++)
+    {
+      timespec rq = { 1, 0 }, rm;
+      nanosleep(&rq, &rm);
+      progress.setProgress(i);
+      qApp->processEvents();
+      
+      if (progress.wasCanceled())
+      {
+	stop_flag = true;
+	thread.wait();
+	progress.setProgress(time_limit);
+	throw(NtesukiSearchCanceled());
+	break;
+      }
+      if (thread.finished())
+      {
+	break;
+      }
+    }
+    
+    if (!stop_flag) stop_flag = true;
+    thread.wait();
+    progress.setProgress(time_limit);
+    
     QMessageBox::information(this, "Ntesuki State",
 			     (win ? QString("%1 tesuki").arg(ntesukiNum) : QString("No Ntesuki")));
   }
@@ -396,12 +478,19 @@ analyze(const state::SimpleState &sstate)
     QMessageBox::information(this, "Ntesuki State", 
 			     "Table full");
   }
+  catch (NtesukiSearchCanceled e)
+  {
+    QMessageBox::information(this, "Ntesuki State", 
+			     "Search canceled");
+  }
   catch (std::runtime_error& e)
   {
     QMessageBox::information(this, "Ntesuki State", 
 			     QString("failed ") + e.what());
     return false;
   }
+  
+
   hash::HashKey key = hash::HashKey::calcHash(sstate);
 #ifdef NTESUKI_BRANCH
   const PdNtesukiTable& table
