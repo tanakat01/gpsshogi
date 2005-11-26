@@ -99,6 +99,12 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(copyAction, SIGNAL(activated()), viewer, SLOT(copy()));
   copyAction->addTo(editMenu);
 
+  QAction *copyBoardAndMovesAction = new QAction("Copy &Board and Moves",
+						 0, this);
+  connect(copyBoardAndMovesAction, SIGNAL(activated()),
+	  viewer, SLOT(copyBoardAndMoves()));
+  copyBoardAndMovesAction->addTo(editMenu);
+
   QPopupMenu *goMenu = new QPopupMenu(this);
 
   QAction *initialAction = new QAction("&Initial State", 0, this);

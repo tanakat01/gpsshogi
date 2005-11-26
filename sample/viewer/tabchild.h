@@ -25,6 +25,8 @@ public:
   }
   virtual void copy() {
   }
+  virtual void copyBoardAndMoves() {
+  }
   virtual void enableEffect(bool) {
   }
   virtual bool effectEnabled() {

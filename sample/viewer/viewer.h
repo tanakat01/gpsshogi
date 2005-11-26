@@ -68,6 +68,7 @@ public slots:
   void saveMovesToCurrent();
   void exportCurrent();
   void copy();
+  void copyBoardAndMoves();
   void setOrientation(bool gote);
   void enableEffect(bool on);
   void kifuAnalyze();
