@@ -88,18 +88,21 @@ public:
   SearchMoveTree(QWidget *parent = 0, const char *name = 0);
   void addRecord(const osl::state::SimpleState& state,
 		 const osl::search::SimpleHashTable *table,
-		 const osl::search::SimpleHashRecord *record);
+		 const osl::search::SimpleHashRecord *record,
+		 const osl::game_playing::SearchPlayer *player);
 protected:
   void showContextMenu(QPopupMenu *);
 private slots:
   void showQuiescenceRecord();
   void showSubtree();
   void showRecord();
+  void showHistoryMoves();
 private:
   void addItem(const osl::search::SimpleHashRecord *record);
 
   osl::state::SimpleState initialState;
   const osl::search::SimpleHashTable *table;
+  const osl::game_playing::SearchPlayer *player;
 };
 #endif // _ANALYSIS_VIEWER_H
 // ;;; Local Variables:
