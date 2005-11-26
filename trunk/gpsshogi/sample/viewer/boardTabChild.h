@@ -22,6 +22,7 @@ public:
   void setOrientation(bool sente);
   bool isSenteView() const;
   void copy();
+  void copyBoardAndMoves();
   void enableEffect(bool on);
   bool effectEnabled();
   virtual osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves) = 0;

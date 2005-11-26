@@ -2,6 +2,7 @@
 
 #include "gpsshogi/gui/board.h"
 #include "moveGeneratorDialog.h"
+#include "osl/record/csa.h"
 
 #include <qclipboard.h>
 #include <qapplication.h>
@@ -51,6 +52,27 @@ void BoardTabChild::copy()
 {
   std::ostringstream oss(std::ostringstream::out);
   oss << board->getState();
+  QString boardString (oss.str());
+
+  QClipboard *clipboard = QApplication::clipboard();
+  clipboard->setText(boardString, QClipboard::Clipboard);
+  if (clipboard->supportsSelection())
+  {
+    clipboard->setText(boardString, QClipboard::Selection);
+  }
+}
+
+void BoardTabChild::copyBoardAndMoves()
+{
+  std::ostringstream oss(std::ostringstream::out);
+  osl::stl::vector<osl::Move> moves;
+  osl::state::SimpleState state = getStateAndMovesToCurrent(moves);
+  oss << state;
+  for (size_t i = 0; i < moves.size(); i++)
+  {
+    oss << osl::record::csa::show(moves[i]) << std::endl;
+  }
+
   QString boardString (oss.str());
 
   QClipboard *clipboard = QApplication::clipboard();
