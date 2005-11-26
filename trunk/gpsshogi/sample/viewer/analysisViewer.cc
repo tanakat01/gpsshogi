@@ -302,7 +302,7 @@ int SearchMoveTreeItem::compare(QListViewItem *i, int col, bool ascending) const
 }
 
 SearchMoveTree::SearchMoveTree(QWidget *parent, const char *name)
-    : MoveTree(parent, name)
+  : MoveTree(parent, name)
 {
   addColumn("Move");
   addColumn("Probability");
@@ -319,10 +319,12 @@ SearchMoveTree::SearchMoveTree(QWidget *parent, const char *name)
 
 void SearchMoveTree::addRecord(const osl::state::SimpleState& state,
 			       const osl::search::SimpleHashTable *t,
-			       const osl::search::SimpleHashRecord *record)
+			       const osl::search::SimpleHashRecord *record,
+			       const osl::game_playing::SearchPlayer *p)
 {
   initialState = state;
   table = t;
+  player = p;
   clear();
   addItem(record);
 }
@@ -392,6 +394,30 @@ void SearchMoveTree::showRecord()
 			   QString(oss.str()), QMessageBox::Ok);
 }
 
+void SearchMoveTree::showHistoryMoves()
+{
+  QDialog *dialog = new QDialog(this);
+  const osl::container::MoveLogProbVector &v = player->historyMoves();
+  MoveTree *tree = new MoveTree(dialog);
+  tree->addColumn("Move");
+  tree->addColumn("Probability");
+  for (size_t i = 0; i < v.size(); i++)
+  {
+    new MoveTreeItem(tree, v[i].getMove(),
+		     gpsshogi::gui::Util::moveToString(v[i].getMove()),
+		     QString("%1").arg(v[i].getLogProb()));
+  }
+  QVBoxLayout *layout = new QVBoxLayout(dialog);
+  layout->addWidget(tree);
+  QPushButton *button = new QPushButton(dialog);
+  button->setText("&OK");
+  layout->addWidget(button);
+  connect(button, SIGNAL(clicked()), dialog, SLOT(accept()));
+  dialog->resize(layout->sizeHint());
+
+  dialog->exec();
+}
+
 void SearchMoveTree::showSubtree()
 {
   SearchMoveTreeItem *item = (SearchMoveTreeItem *) selectedItem();
@@ -420,7 +446,7 @@ void SearchMoveTree::showSubtree()
 
   QDialog *dialog = new QDialog(this);
   SearchMoveTree *tree = new SearchMoveTree(dialog);
-  tree->addRecord(gameState.state(), table, record);
+  tree->addRecord(gameState.state(), table, record, player);
   QVBoxLayout *layout = new QVBoxLayout(dialog);
   layout->addWidget(tree);
   QPushButton *button = new QPushButton(dialog);
@@ -438,6 +464,12 @@ void SearchMoveTree::showContextMenu(QPopupMenu * contextMenu)
   showQRecordAction->addTo(contextMenu);
   connect(showQRecordAction, SIGNAL(activated()),
 	  this, SLOT(showQuiescenceRecord()));
+
+  QAction *showHistoryAction = new QAction("Show History Moves", 0,
+					contextMenu);
+  showHistoryAction->addTo(contextMenu);
+  connect(showHistoryAction, SIGNAL(activated()),
+	  this, SLOT(showHistoryMoves()));
 
   QAction *showTreeAction = new QAction("Show This Subtree", 0,
 					contextMenu);
@@ -642,7 +674,8 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   
   if (record)
   {
-    ((SearchMoveTree *)moveTree)->addRecord(initialState, &table, record);
+    ((SearchMoveTree *)moveTree)->addRecord(initialState, &table, record,
+					    player.get());
   }
   bestMoves(record);
 
