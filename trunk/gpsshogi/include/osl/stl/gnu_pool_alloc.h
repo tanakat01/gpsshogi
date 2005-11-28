@@ -8,7 +8,7 @@
 #ifndef OSL_GNU_POOL_ALLOC_H
 #define OSL_GNU_POOL_ALLOC_H
 
-#if __GNUC__ >= 4
+#if __GNUC__ > 4 || (__GNUC__ == 3 && __GNUC_MINOR__ >3)
 #  include <ext/pool_allocator.h>
 #else
 // Allocators -*- C++ -*-
@@ -63,7 +63,7 @@
 #include <bits/c++config.h>
 #include <new>
 #include <bits/functexcept.h>
-#if ! __GNUC__ > 4
+#if !( __GNUC__ > 4 || (__GNUC__ == 3 && __GNUC_MINOR__ >3) )
 #  include <bits/stl_threads.h>
 #endif
 #include <bits/atomicity.h>
