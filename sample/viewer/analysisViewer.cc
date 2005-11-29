@@ -639,7 +639,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
 			tableRecordLimit);
   bool searched = true;
   const int time = searchTime;
-#ifdef __FreeBSD__
+#ifdef OSL_NOTHREADS
   player->searchWithSecondsForThisMove(gameState, time);
 #else
   SearchThread thread(*player, gameState, time);
