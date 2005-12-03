@@ -55,7 +55,7 @@ const char *pairTableFileName="../data/sibling.pair";
 int tableSize=3000000;
 int logMargin=0;
 size_t goForward=0;
-int hashLimit=1;
+int hashLimit=-5;
 int numCorrect=0, numTotal=0;
 int idInitialLimit = 600, idStep=200;
 int maximumNumberOfSearchNodes = 1600000;
