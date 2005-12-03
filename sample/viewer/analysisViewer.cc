@@ -397,7 +397,27 @@ void SearchMoveTree::showRecord()
 void SearchMoveTree::showHistoryMoves()
 {
   QDialog *dialog = new QDialog(this);
-  const osl::container::MoveLogProbVector &v = player->historyMoves();
+
+  osl::state::NumEffectState state(initialState);
+  {
+    SearchMoveTreeItem *item = (SearchMoveTreeItem *) selectedItem();
+    if (!item)
+      return;
+    osl::stl::vector<osl::Move> moves;
+    for (; item; item = (SearchMoveTreeItem *)item->parent())
+    {
+      moves.push_back(item->getMove());
+    }
+    for (int i = moves.size() - 1; i >= 0; i--)
+    {
+      if (moves[i].isInvalid())
+	break;
+      osl::ApplyMoveOfTurn::doMove(state, moves[i]);
+    }
+  }
+
+  osl::container::MoveLogProbVector v;
+  player->historyTable().getMoves(state, v);
   MoveTree *tree = new MoveTree(dialog);
   tree->addColumn("Move");
   tree->addColumn("Probability");
@@ -630,6 +650,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
     abort(); // shouldn't happen;
   }
   player->setVerbose(true);
+  player->setCopyHistoryTable(true);
   player->setDepthLimit(depthLimit,
 			initialDepthLimit,
 			deepningStep);
