@@ -319,7 +319,6 @@ void NtesukiMoveViewer::addItem(NtesukiMoveItem *parent)
     {
       item->setExpandable(true);
     }
-    
   }
 
   typedef NtesukiMoveList::const_iterator move_it_t;
@@ -508,6 +507,22 @@ analyze(const state::SimpleState &sstate)
   const NtesukiMoveList moves = record->moves;
 
 #ifdef NTESUKI_BRANCH
+  {//add pass
+    const PdNtesukiRecord *record_pass = record->getPass();
+    if (record_pass)
+    {
+      Move pass = Move::PASS(record->turn());
+      NtesukiMoveItem *item =
+	new NtesukiMoveItem(this, pass,
+			    Util::moveToString(pass),
+			    "PASS", record_pass, NULL);
+      
+      if (!record_pass->moves.empty())
+      {
+	item->setExpandable(true);
+      }
+    }
+  }
   typedef NtesukiMoveList::const_iterator move_it_t;
   for (move_it_t move_it = moves.begin(); move_it != moves.end(); move_it++)
   {
