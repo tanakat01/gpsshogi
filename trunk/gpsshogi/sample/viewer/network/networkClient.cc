@@ -1,6 +1,7 @@
 #include "networkClient.h"
 #include <qmessagebox.h>
 #include <qcolor.h>
+#include <qdatetime.h>
 #include "networkBoard.h"
 
 /* GUI Layout
@@ -55,7 +56,7 @@ NetworkClient(QWidget *parent)
   /* host box */
   QHBox *hb = new QHBox(this);
   new QLabel(tr("HOST:"), hb);
-  hostname = new QLineEdit(tr("wdoor.c.u-tokyo.ac.jp"), hb);
+  hostname = new QLineEdit(tr("wdoor.c.u-tokyo.ac.jp:4081"), hb);
   hostname->setMinimumWidth(180);
   username = new QLineEdit(tr("shnsk-qt"), hb);
   password = new QLineEdit(tr("hogehoge"), hb);
@@ -126,7 +127,23 @@ openConnection()
     return;
   }
 
-  info_text->append(tr("Trying %1...").arg(hostname->text()));
+  QString hostname_combined = hostname->text();
+  QRegExp host_re("^(.+):(.+)$");
+
+  if (host_re.search(hostname_combined) == -1)
+  {
+    QMessageBox::warning(this, "QT Shogi Client",
+			 "Server should be given in host:port");
+    return;
+  }
+
+  QString host_str = host_re.cap(1);
+  QString port_str = host_re.cap(2);
+  int port_num = port_str.toInt();
+
+  info_text->append(tr("Trying %1 at port %2...")
+		    .arg(host_str)
+		    .arg(port_num));
   /* opening connection
    */
   hostname->setReadOnly(true);
@@ -139,7 +156,7 @@ openConnection()
   connected = true;
   retr_who = false;
   retr_games = false;
-  socket->connectToHost(hostname->text(), 4081);
+  socket->connectToHost(host_str, port_num);
   toggle->setText("CLOSE");
   update->setEnabled(true);
   shownow->setEnabled(true);
@@ -232,10 +249,12 @@ socketReadyRead()
   while (socket->canReadLine())
   {
     QString line = trUtf8(socket->readLine());
+    QTime now = QTime::currentTime();
 
     if (chat_re.search(line) != -1)
     {
-      info_text->append(tr("%1 %2")
+      info_text->append(tr("%1 %2 %3")
+			.arg(now.toString("hh:mm:ss"))
 			.arg(chat_re.cap(2))
 			.arg(chat_re.cap(3)));
     }
