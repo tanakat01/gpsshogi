@@ -29,8 +29,10 @@ typedef GetDefenseMoves defense_move_t;
 
 #ifdef NTESUKI_BRANCH
 #define GET_VALUE(r,i) (r->getValueSlow(BLACK, i))
+#define GET_VALUE_OP(r,i) (r->getValueSlow(WHITE, i))
 #else
 #define GET_VALUE(r,i) (r->getPdNtesukiResult(i))
+#define GET_VALUE_OP(r,i) (r->getPdNtesukiResult(i))
 #endif
 
 /* ======================================================================
@@ -242,7 +244,7 @@ protected:
 	{
 	  std::ostringstream oss;
 	  oss << i << " "
-	      << GET_VALUE(item->record, i)
+	      << GET_VALUE_OP(item->record, i)
 	      << "\n";
 	  s.append(oss.str());
 	}
@@ -438,7 +440,6 @@ analyze(const state::SimpleState &sstate)
 			     ntesukiNum);
   try
   {
-    const bool win = (ntesukiNum != -1);
     thread.start();
 
     QProgressDialog progress("Searching...", "Abort Search", time_limit,
@@ -468,9 +469,36 @@ analyze(const state::SimpleState &sstate)
     if (!stop_flag) stop_flag = true;
     thread.wait();
     progress.setProgress(time_limit);
+
+    QString finish_message;
+    if (ntesukiNum == 0)
+    {
+      finish_message = tr("Tsumi Found: %1 nodes")
+	.arg(searcher->getNodeCount());
+    }
+    else if (ntesukiNum > 0)
+    {
+      finish_message = tr("%1tesuki Found: %2 nodes")
+	.arg(ntesukiNum)
+	.arg(searcher->getNodeCount());
+    }
+    else if (ntesukiNum == -1)
+    {
+      finish_message = tr("No ntesuki Found: %1 nodes")
+	.arg(searcher->getNodeCount());
+    }
+    else if (ntesukiNum == -2)
+    {
+      finish_message = tr("Read Limit Reached: %1 nodes")
+	.arg(searcher->getNodeCount());
+    }
+    else
+    {
+      finish_message = tr("Unknown value %1 returned")
+	.arg(ntesukiNum);
+    }
     
-    QMessageBox::information(this, "Ntesuki State",
-			     (win ? QString("%1 tesuki").arg(ntesukiNum) : QString("No Ntesuki")));
+    QMessageBox::information(this, "Ntesuki State", finish_message);
   }
   catch (TableFull e)
   {
