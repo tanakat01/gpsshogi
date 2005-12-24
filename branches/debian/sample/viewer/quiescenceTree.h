@@ -1,0 +1,41 @@
+#ifndef _QUIESCENSE_TREE_H
+#define _QUIESCENSE_TREE_H
+#include "moveTree.h"
+
+#include "osl/hash/hashKey.h"
+
+namespace osl
+{
+  namespace search
+  {
+    class SimpleHashTable;
+    class SimpleHashRecord;
+  }
+}
+
+class QuiescenceItem;
+
+class QuiescenceTree : public MoveTree
+{
+  Q_OBJECT
+public:
+  QuiescenceTree(QWidget *parent = 0, const char *name = 0);
+  void showRecord(const osl::hash::HashKey& key, 
+		  const osl::search::SimpleHashTable *table);
+protected:
+  void showContextMenu(QPopupMenu *);
+private slots:
+  void showRecord();
+private:
+  void addItem(int depth, QuiescenceItem *parent,
+	       const osl::hash::HashKey& key,
+	       const osl::search::SimpleHashTable *table,
+	       const osl::search::SimpleHashRecord *record);
+};
+
+
+#endif // _QUIESCENCE_TREE_H
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
