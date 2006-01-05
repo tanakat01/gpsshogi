@@ -56,10 +56,10 @@ NetworkClient(QWidget *parent)
   /* host box */
   QHBox *hb = new QHBox(this);
   new QLabel(tr("HOST:"), hb);
-  hostname = new QLineEdit(tr("wdoor.c.u-tokyo.ac.jp:4081"), hb);
+  hostname = new QLineEdit("wdoor.c.u-tokyo.ac.jp:4081", hb);
   hostname->setMinimumWidth(180);
-  username = new QLineEdit(tr("shnsk-qt"), hb);
-  password = new QLineEdit(tr("hogehoge"), hb);
+  username = new QLineEdit("shnsk-qt", hb);
+  password = new QLineEdit("hogehoge", hb);
   password->setEchoMode(QLineEdit::Password);
 
   connect(hostname, SIGNAL(returnPressed()),
@@ -305,7 +305,7 @@ socketConnected()
 {
   info_text->append(tr("Connected\n"));
   QTextStream os(socket);
-  os << tr("LOGIN %1 %2 x1\n")
+  os << QString("LOGIN %1 %2 x1\n")
     .arg(username->text())
     .arg(password->text());
 }
@@ -426,9 +426,9 @@ void NetworkClient::
 handle_command(QString com,
 	       QString arg)
 {
-  if (com == tr("LOGIN"))
+  if (com == "LOGIN")
   {
-    if (arg != tr("+OK x1\n"))
+    if (arg != "+OK x1\n")
     {
       QMessageBox::warning(this, "Login failed",
 			   tr("Login failed: got'%1'").arg(arg),
@@ -440,25 +440,25 @@ handle_command(QString com,
     info_text->append(tr("Login as %1\n").arg(username->text()));
     updateList();
   }
-  else if (com == tr("ERROR"))
+  else if (com == "ERROR")
   {
     info_text->append(tr("ERROR %1").arg(arg));
   }
-  else if (com == tr("WHO"))
+  else if (com == "WHO")
   {
     if (handle_message(retr_who, who_str, arg))
     {
       gotWho(who_str);
     }
   }
-  else if (com == tr("LIST"))
+  else if (com == "LIST")
   {
     if (handle_message(retr_games, games_str, arg))
     {
       gotGames(games_str);
     }
   }
-  else if (com == tr("SHOW"))
+  else if (com == "SHOW")
   {
     if (handle_message(retr_board, board_str, arg))
     {
