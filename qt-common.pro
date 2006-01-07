@@ -1,8 +1,8 @@
 OSL_LIB *= lib
 equals(OSL_LIB, lib) {
-LIBS += -L../../../osl/lib -losl
+LIBS += -L../../../osl/lib -losl -lboost_filesystem
 } else {
-LIBS += -L../../../osl/release -losl
+LIBS += -L../../../osl/release -losl -lboost_filesystem
 }
 OSL_MALLOC *= pool
 equals(OSL_MALLOC, pool) {
