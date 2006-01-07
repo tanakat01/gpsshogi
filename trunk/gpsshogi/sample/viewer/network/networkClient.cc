@@ -4,6 +4,8 @@
 #include <qdatetime.h>
 #include "networkBoard.h"
 
+#include <stdlib.h>
+
 /* GUI Layout
  */
 NetworkClient::
@@ -58,8 +60,9 @@ NetworkClient(QWidget *parent)
   new QLabel(tr("HOST:"), hb);
   hostname = new QLineEdit("wdoor.c.u-tokyo.ac.jp:4081", hb);
   hostname->setMinimumWidth(180);
-  username = new QLineEdit("shnsk-qt", hb);
-  password = new QLineEdit("hogehoge", hb);
+  const char *user = getenv("USER");
+  username = new QLineEdit(user ? user : "", hb);
+  password = new QLineEdit("", hb);
   password->setEchoMode(QLineEdit::Password);
 
   connect(hostname, SIGNAL(returnPressed()),
