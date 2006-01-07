@@ -2,28 +2,38 @@
 #include "viewer.h"
 #include "osl/eval/pieceEval.h"
 
+#if QT_VERSION >= 0x040000
+#include <Q3PopupMenu>
+#include <Q3Action>
+#include <QContextMenuEvent>
+#include <Q3Header>
+#else
 #include <qpopupmenu.h>
 #include <qaction.h>
+#define Q3PopupMenu QPopupMenu
+#define Q3Action QAction
+#define Q3ListViewItemIterator QListViewItemIterator
 #include <qheader.h>
+#endif
 
 void MoveTree::contextMenuEvent(QContextMenuEvent *event)
 {
-  QPopupMenu contextMenu(this);
-  QAction *expandBestAction = new QAction("Expand Best", 0, &contextMenu);
+  Q3PopupMenu contextMenu(this);
+  Q3Action *expandBestAction = new Q3Action("Expand Best", 0, &contextMenu);
   connect(expandBestAction, SIGNAL(activated()),
 	  this, SLOT(expandBest()));
   expandBestAction->addTo(&contextMenu);
-  QAction *expandAllAction = new QAction("Expand All", 0, &contextMenu);
+  Q3Action *expandAllAction = new Q3Action("Expand All", 0, &contextMenu);
   connect(expandAllAction, SIGNAL(activated()),
 	  this, SLOT(expandAll()));
   expandAllAction->addTo(&contextMenu);
-  QAction *closeAllAction = new QAction("Close All", 0, &contextMenu);
+  Q3Action *closeAllAction = new Q3Action("Close All", 0, &contextMenu);
   connect(closeAllAction, SIGNAL(activated()),
 	  this, SLOT(closeAll()));
   closeAllAction->addTo(&contextMenu);
 
   contextMenu.insertSeparator();
-  QAction *moveGenerateAction = new QAction("Show Generated &Moves", 0, this);
+  Q3Action *moveGenerateAction = new Q3Action("Show Generated &Moves", 0, this);
   connect(moveGenerateAction, SIGNAL(activated()),
 	  this, SIGNAL(moveGenerate()));
   moveGenerateAction->addTo(&contextMenu);
@@ -32,7 +42,7 @@ void MoveTree::contextMenuEvent(QContextMenuEvent *event)
   if (! selectedItem())
   {
     QPoint pos(event->x(), event->y() - header()->height());
-    QListViewItem *item = itemAt(pos);
+    Q3ListViewItem *item = itemAt(pos);
     if (item)
     {
       setSelected(item, true);
@@ -47,7 +57,7 @@ void MoveTree::expandAll()
   if (!item)
     return;
 
-  for (QListViewItemIterator it(item); it.current(); it++)
+  for (Q3ListViewItemIterator it(item); it.current(); it++)
   {
     it.current()->setOpen(true);
   }
@@ -59,7 +69,7 @@ void MoveTree::closeAll()
   if (!item)
     return;
 
-  for (QListViewItemIterator it(item); it.current(); it++)
+  for (Q3ListViewItemIterator it(item); it.current(); it++)
   {
     it.current()->setOpen(false);
   }
@@ -89,7 +99,7 @@ void MoveTree::expandBestChildren(MoveTreeItem *item)
   }
 }
 
-int MoveTreeItem::compare(QListViewItem *i, int col, bool ascending) const
+int MoveTreeItem::compare(Q3ListViewItem *i, int col, bool ascending) const
 {
   if (col == 0)
   {

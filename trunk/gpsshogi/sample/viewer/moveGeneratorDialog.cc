@@ -6,21 +6,26 @@
 #include "osl/container/moveStack.h"
 #include "gpsshogi/gui/util.h"
 
+#if QT_VERSION >= 0x040000
+#include <Q3ListView>
+#else
+#include <qlistview.h>
+#define Q3ListViewItem QListViewItem
+#endif
 #include <qlayout.h>
 #include <qpushbutton.h>
-#include <qlistview.h>
 #include <qspinbox.h>
 
-class MoveItem : public QListViewItem
+class MoveItem : public Q3ListViewItem
 {
 public:
-  MoveItem(QListView *parent, osl::Move move,
+  MoveItem(Q3ListView *parent, osl::Move move,
 	   bool selected,
 	   QString str1, QString str2, QString str3, QString str4)
-    : QListViewItem(parent, str1, str2, str3, str4), move(move),
+    : Q3ListViewItem(parent, str1, str2, str3, str4), move(move),
       selected(selected) {
   }
-  int compare(QListViewItem *i, int col, bool ascending) const;
+  int compare(Q3ListViewItem *i, int col, bool ascending) const;
   osl::Move getMove() const {
     return move;
   }
@@ -31,7 +36,7 @@ private:
   bool selected;
 };
 
-int MoveItem::compare(QListViewItem *i, int col, bool ascending) const
+int MoveItem::compare(Q3ListViewItem *i, int col, bool ascending) const
 {
   if (col == 0 || col == 3)
   {
@@ -66,10 +71,10 @@ void MoveItem::paintCell(QPainter *p, const QColorGroup &cg,
   {
     QColorGroup colorGroup(cg);
     colorGroup.setColor(QColorGroup::Text, QColor("blue"));
-    QListViewItem::paintCell(p, colorGroup, column, width, align);
+    Q3ListViewItem::paintCell(p, colorGroup, column, width, align);
   }
   else
-    QListViewItem::paintCell(p, cg, column, width, align);
+    Q3ListViewItem::paintCell(p, cg, column, width, align);
 }
 
 MoveGeneratorDialog::MoveGeneratorDialog(const osl::state::SimpleState &state,
@@ -79,7 +84,7 @@ MoveGeneratorDialog::MoveGeneratorDialog(const osl::state::SimpleState &state,
   : QDialog(parent, name), limit(limit), state(state), moves(moves),
     next_move(next)
 {
-  list = new QListView(this);
+  list = new Q3ListView(this);
   list->addColumn("");
   list->addColumn("Category");
   list->addColumn("Move");
@@ -90,7 +95,11 @@ MoveGeneratorDialog::MoveGeneratorDialog(const osl::state::SimpleState &state,
   QVBoxLayout *layout = new QVBoxLayout(this);
   spinBox = new QSpinBox(this);
   spinBox->setRange(0, 2000);
+#if QT_VERSION >= 0x040000
+  spinBox->setSingleStep(100);
+#else
   spinBox->setSteps(100, 200);
+#endif
   layout->addWidget(spinBox);
   layout->addWidget(list);
   QPushButton *button = new QPushButton(this);

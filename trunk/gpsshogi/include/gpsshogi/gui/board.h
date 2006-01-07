@@ -12,7 +12,7 @@ namespace gpsshogi
     {
       Q_OBJECT
     public:
-      Board(osl::SimpleState state, QWidget *parent = 0, const char *name = 0);
+      Board(osl::SimpleState state, QWidget *parent = 0);
       QSize sizeHint() const;
       void toggleOrientation();
       void setView(bool sente);

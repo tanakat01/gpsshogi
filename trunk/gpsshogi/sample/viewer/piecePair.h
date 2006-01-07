@@ -7,7 +7,7 @@ class PiecePair : public gpsshogi::gui::Board
 {
 public:
   PiecePair(const osl::state::SimpleState& state,
-	    QWidget *parent = 0, const char *name = 0);
+	    QWidget *parent = 0);
 protected:
   void paintPiece(QPainter *painter, int x, int y, osl::Piece piece);
   virtual void updateValues() = 0;
@@ -18,8 +18,8 @@ class OpeningPair : public PiecePair
 {
 public:
   OpeningPair(const osl::state::SimpleState& state,
-	      QWidget *parent = 0, const char *name = 0)
-    : PiecePair(state, parent, name) {
+	      QWidget *parent = 0)
+    : PiecePair(state, parent) {
     updateValues();
   }
 protected:
@@ -30,8 +30,8 @@ class EndingPieces : public PiecePair
 {
 public:
   EndingPieces(const osl::state::SimpleState& state,
-	       QWidget *parent = 0, const char *name = 0)
-    : PiecePair(state, parent, name) {
+	       QWidget *parent = 0)
+    : PiecePair(state, parent) {
     updateValues();
   }
 protected:
@@ -43,8 +43,8 @@ class ProgressPieces : public PiecePair
 Q_OBJECT
 public:
   ProgressPieces(const osl::state::SimpleState& state,
-		 QWidget *parent = 0, const char *name = 0)
-    : PiecePair(state, parent, name) {
+		 QWidget *parent = 0)
+    : PiecePair(state, parent) {
     updateValues();
   }
   int progress16();
