@@ -1,6 +1,7 @@
 /* valarrayMatrixMultiplier.cc
  */
 #include "osl/stat/valarrayMatrixMultiplier.h"
+#include "osl/stat/valarrayMatrixIO.h"
 #include <sstream>
 #include <cassert>
 
