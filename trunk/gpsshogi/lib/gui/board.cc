@@ -11,13 +11,16 @@
 
 #if QT_VERSION >= 0x040000
 #include <QMouseEvent>
-// We don't need this as Qt 4 defaults to double buffering
-#define WNoAutoErase (Qt::WFlags)0
 #endif
 
 gpsshogi::gui::Board::Board(osl::state::SimpleState state,
 			    QWidget *parent)
-  : QWidget(parent, WNoAutoErase),
+  :
+#if QT_VERSION >= 0x040000
+  QWidget(parent),
+#else
+  QWidget(parent, "", WNoAutoErase),
+#endif
     selectedPiece(osl::Piece::EMPTY()),
     senteView(true), state(state), allowManualMovement(true),
     effect(NONE)
