@@ -2,8 +2,8 @@ TEMPLATE = lib
 CONFIG -= moc
 CONFIG += thread debug warn
 INCLUDEPATH += . ../../../osl/include ../../include
-DEFINES += USE_GPL_POOL_ALLOCATOR
 TARGET = gpsshogigui
+include(../../qt-common.pro)
 include(../../qt-common-local.pro)
 qt4 = $$find(QT_VERSION, "^4")
 count (qt4, 1) {
@@ -21,12 +21,6 @@ IMAGES = images/fu.png     images/ngin.png    images/rkaku.png  images/rryu.png 
 macx {
 CONFIG += staticlib
 DEFINES += __WORDSIZE=32
-}
-OSL_LIB *= lib
-equals(OSL_LIB, lib) {
-LIBS += -L../../../osl/lib -losl
-} else {
-LIBS += -L../../../osl/release -losl
 }
 
 # Input
