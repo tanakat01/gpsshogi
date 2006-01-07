@@ -18,6 +18,7 @@
 #else
 #include <qlistbox.h>
 #include <qlistview.h>
+#define Q3ListViewItem QListViewItem
 #endif
 #include <qtextcodec.h>
 #include <qtimer.h>

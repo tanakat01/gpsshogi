@@ -227,7 +227,7 @@ public:
   }
 };
 
-#if 0
+#if QT_VERSION < 0x040000
 /* ======================================================================
  * NtesukiTip
  */
@@ -279,12 +279,17 @@ NtesukiMoveViewer(QWidget *parent,
 {
   setRootIsDecorated(true);
 
-#if 0
+#if QT_VERSION < 0x040000
   tip = new NtesukiTip(viewport(), this);
 #endif
 
+#if QT_VERSION >= 0x040000
   connect(this, SIGNAL(expanded(Q3ListViewItem *)),
 	  this, SLOT(expandNode(Q3ListViewItem *)));
+#else
+  connect(this, SIGNAL(expanded(QListViewItem *)),
+	  this, SLOT(expandNode(QListViewItem *)));
+#endif
 
   addColumn("Move");
   addColumn("1 pn");
@@ -296,7 +301,7 @@ NtesukiMoveViewer(QWidget *parent,
 
 NtesukiMoveViewer::~NtesukiMoveViewer()
 {
-#if 0
+#if QT_VERSION < 0x040000
   delete tip;
 #endif
   delete searcher;
@@ -472,10 +477,13 @@ analyze(const state::SimpleState &sstate)
 	throw(NtesukiSearchCanceled());
 	break;
       }
+#if QT_VERSION >= 0x040000
       if (thread.isFinished())
-      {
 	break;
-      }
+#else
+      if (thread.finished())
+	break;
+#endif
     }
     
     if (!stop_flag) stop_flag = true;

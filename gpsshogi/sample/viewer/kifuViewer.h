@@ -3,6 +3,11 @@
 #include "boardTabChild.h"
 #include "osl/state/simpleState.h"
 
+#if QT_VERSION < 0x040000
+#define Q3ListBox QListBox
+#define Q3ListView QListView
+#endif
+
 class MoveList;
 class Q3ListBox;
 class Q3ListView;

@@ -21,12 +21,18 @@ public:
   typedef osl::ntesuki::NtesukiSearcher searcher_t;
 
 public slots:
+#if QT_VERSION >= 0x040000
  void expandNode(Q3ListViewItem *item);
+#else
+ void expandNode(QListViewItem *item);
+#endif
   
 private:
   searcher_t *searcher;
   void addItem(NtesukiMoveItem *parent);
+#if QT_VERSION < 0x040000
   NtesukiTip *tip;
+#endif
   const osl::ntesuki::PdNtesukiTable* table;
 };
 
