@@ -23,7 +23,7 @@ public:
   void showRecord(const osl::hash::HashKey& key, 
 		  const osl::search::SimpleHashTable *table);
 protected:
-  void showContextMenu(QPopupMenu *);
+  void showContextMenu(Q3PopupMenu *);
 private slots:
   void showRecord();
 private:

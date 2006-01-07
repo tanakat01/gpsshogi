@@ -6,7 +6,8 @@ class Viewer;
 class MoveListView;
 class QLabel;
 class CopyLabel;
-class QAction;
+class Q3Action;
+class QPixmap;
 class MainWindow : public QMainWindow
 {
 Q_OBJECT
@@ -17,14 +18,15 @@ private slots:
   void updateFlipButton(bool sente);
   void updateEffectButton(bool on);
 private:
+  QPixmap loadPixmap(const QString &name);
   Viewer *viewer;
   QLabel *moveLabel;
   QLabel *turnLabel;
   QLabel *evalLabel;
   QLabel *progressLabel;
   QLabel *threatmateLabel;
-  QAction *flipAction;
-  QAction *effectAction;
+  Q3Action *flipAction;
+  Q3Action *effectAction;
   CopyLabel *filenameLabel;
 };
 

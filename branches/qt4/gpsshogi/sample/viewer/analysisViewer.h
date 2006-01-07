@@ -23,12 +23,12 @@ namespace osl
   }
 }
 
-class QListView;
-class QListViewItem;
+class Q3ListView;
+class Q3ListViewItem;
 class SearchMoveTree;
 class SearchMoveTreeItem;
 class SearchDialogImpl;
-class QPopupMenu;
+class Q3PopupMenu;
 
 class AnalysisViewer : public BoardAndListTabChild
 {
@@ -48,7 +48,7 @@ public:
 public slots:
   QWidget *moveGenerateDialog();
 private slots:
-  void openMoves(QListViewItem *item);
+  void openMoves(Q3ListViewItem *item);
 private:
   void bestMoves(const osl::search::SimpleHashRecord *record);
   int getRecordValue(const osl::search::SimpleHashRecord *r,
@@ -58,7 +58,7 @@ private:
 		    int value, bool is_lower, QString& current);
   void saveSearchValue(const SearchDialogImpl& dialog);
 
-  QListView *moveList;
+  Q3ListView *moveList;
   boost::scoped_ptr<osl::game_playing::SearchPlayer> player;
   const osl::search::SimpleHashRecord *record;
 
@@ -91,7 +91,7 @@ public:
 		 const osl::search::SimpleHashRecord *record,
 		 const osl::game_playing::SearchPlayer *player);
 protected:
-  void showContextMenu(QPopupMenu *);
+  void showContextMenu(Q3PopupMenu *);
 private slots:
   void showQuiescenceRecord();
   void showSubtree();

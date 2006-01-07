@@ -1,16 +1,23 @@
 #ifndef _MOVE_TREE_H
 #define _MOVE_TREE_H
-#include <qlistview.h>
 #include "osl/move.h"
+#include <qglobal.h>
+#if QT_VERSION >= 0x040000
+#include <Q3ListView>
+#else
+#include <qlistview.h>
+#define Q3ListView QListView
+#define Q3ListViewItem QListViewItem
+#endif
 
 class MoveTreeItem;
-class QPopupMenu;
+class Q3PopupMenu;
 
-class MoveTree : public QListView
+class MoveTree : public Q3ListView
 {
 Q_OBJECT
 public:
-  MoveTree(QWidget *parent = 0, const char *name = 0) : QListView(parent, name) {
+  MoveTree(QWidget *parent = 0, const char *name = 0) : Q3ListView(parent, name) {
     setRootIsDecorated(true);
   }
   void contextMenuEvent(QContextMenuEvent *event);
@@ -22,11 +29,11 @@ signals:
   void moveGenerate();
 protected:
   void expandBestChildren(MoveTreeItem *item);
-  virtual void showContextMenu(QPopupMenu *) {
+  virtual void showContextMenu(Q3PopupMenu *) {
   }
 };
 
-class MoveTreeItem : public QListViewItem
+class MoveTreeItem : public Q3ListViewItem
 {
   // Str1 must correspond to m.
 public:
@@ -35,7 +42,7 @@ public:
 	       QString str3 = QString::null, QString str4 = QString::null,
 	       QString str5 = QString::null, QString str6 = QString::null,
 	       QString str7 = QString::null, QString str8 = QString::null)
-    : QListViewItem(parent, str1, str2, str3, str4, str5, str6, str7, str8),
+    : Q3ListViewItem(parent, str1, str2, str3, str4, str5, str6, str7, str8),
       move(m) {
   }
   MoveTreeItem(MoveTreeItem *parent, osl::Move m,
@@ -43,7 +50,7 @@ public:
 	       QString str3 = QString::null, QString str4 = QString::null,
 	       QString str5 = QString::null, QString str6 = QString::null,
 	       QString str7 = QString::null, QString str8 = QString::null)
-    : QListViewItem(parent, str1, str2, str3, str4, str5, str6, str7, str8),
+    : Q3ListViewItem(parent, str1, str2, str3, str4, str5, str6, str7, str8),
       move(m) {
   }
   osl::Move getMove() const {
@@ -52,7 +59,7 @@ public:
   virtual bool isBestMove() const {
     return true;
   }
-  int compare(QListViewItem *i, int col, bool ascending) const;
+  int compare(Q3ListViewItem *i, int col, bool ascending) const;
 private:
   osl::Move move;
 };

@@ -21,7 +21,7 @@ public:
   typedef osl::ntesuki::NtesukiSearcher searcher_t;
 
 public slots:
- void expandNode(QListViewItem *item);
+ void expandNode(Q3ListViewItem *item);
   
 private:
   searcher_t *searcher;

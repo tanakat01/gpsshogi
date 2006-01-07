@@ -1,10 +1,11 @@
 #include "searchdialogimpl.h"
 
-#include <qpushbutton.h>
+#include <qglobal.h>
 #include <qcombobox.h>
+#include <qpushbutton.h>
 #include <qspinbox.h>
 
-SearchDialogImpl::SearchDialogImpl(const QStrList *list,
+SearchDialogImpl::SearchDialogImpl(const QStringList *list,
 				   int algorithmIndex,
 				   int depthLimit, int initialDepthLimit,
 				   int deepningStep, int nodeLimit,
@@ -20,7 +21,7 @@ SearchDialogImpl::SearchDialogImpl(const QStrList *list,
     checkmateNodeLimit(checkmateNodeLimit),
     searchTime(searchTime)
 {
-  searchPlayerComboBox->insertStrList(list);
+  searchPlayerComboBox->insertItems(0, *list);
   connect(defaultButton, SIGNAL(clicked()), this, SLOT(setDefaultValue()));
   connect(resetButton, SIGNAL(clicked()), this, SLOT(resetValue()));
   resetValue();

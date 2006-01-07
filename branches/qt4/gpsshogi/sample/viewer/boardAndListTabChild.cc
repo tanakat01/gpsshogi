@@ -17,21 +17,21 @@ void BoardAndListTabChild::init()
 {
   board->setManualMovement(false);
   moveTree->setRootIsDecorated(true);
-  connect(moveTree, SIGNAL(clicked(QListViewItem *, const QPoint&, int)),
-	  this, SLOT(updateBoardSlot(QListViewItem *)));
-  connect(moveTree, SIGNAL(returnPressed(QListViewItem *)),
-	  this, SLOT(updateBoardSlot(QListViewItem *)));
+  connect(moveTree, SIGNAL(clicked(Q3ListViewItem *, const QPoint&, int)),
+	  this, SLOT(updateBoardSlot(Q3ListViewItem *)));
+  connect(moveTree, SIGNAL(returnPressed(Q3ListViewItem *)),
+	  this, SLOT(updateBoardSlot(Q3ListViewItem *)));
   connect(moveTree, SIGNAL(moveGenerate()),
 	  this, SLOT(moveGenerateDialog()));
 }
 
-void BoardAndListTabChild::updateBoardSlot(QListViewItem *item)
+void BoardAndListTabChild::updateBoardSlot(Q3ListViewItem *item)
 {
   if (item)
     updateBoard(item);
 }
 
-void BoardAndListTabChild::updateBoard(QListViewItem *li)
+void BoardAndListTabChild::updateBoard(Q3ListViewItem *li)
 {
   MoveTreeItem *item = (MoveTreeItem *)li;
   osl::stl::vector<osl::Move> moves;

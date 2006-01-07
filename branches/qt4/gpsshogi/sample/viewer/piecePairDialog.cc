@@ -1,7 +1,13 @@
 #include "piecePairDialog.h"
 #include "piecePair.h"
 
+#include <qglobal.h>
+#if QT_VERSION >= 0x040000
+#include <Q3ScrollView>
+#else
 #include <qscrollview.h>
+#define Q3ScrollView QScrollView
+#endif
 #include <qlayout.h>
 #include <qpushbutton.h>
 #include <qlabel.h>
@@ -54,7 +60,7 @@ PiecePairDialog::PiecePairDialog(const osl::state::SimpleState &state,
 				 QWidget *parent, const char *name)
   : QDialog(parent, name)
 {
-  QScrollView *sv = new QScrollView(this);
+  Q3ScrollView *sv = new Q3ScrollView(this);
   PiecePairView *view = new PiecePairView(state, sv->viewport());
   sv->addChild(view);
   QVBoxLayout *mainLayout = new QVBoxLayout(this);

@@ -5,9 +5,16 @@
 
 #include "gpsshogi/gui/util.h"
 
-#include <qaction.h>
 #include <qmessagebox.h>
+#if QT_VERSION >= 0x040000
+#include <Q3PopupMenu>
+#include <Q3Action>
+#else
 #include <qpopupmenu.h>
+#include <qaction.h>
+#define Q3PopupMenu QPopupMenu
+#define Q3Action QAction
+#endif
 #include <sstream>
 
 class QuiescenceItem : public MoveTreeItem
@@ -141,7 +148,7 @@ void QuiescenceItem::setOpen(bool open)
     }
     listView()->setUpdatesEnabled(true);
   }
-  QListViewItem::setOpen(open);
+  Q3ListViewItem::setOpen(open);
 }
 
 
@@ -215,11 +222,11 @@ void QuiescenceTree::addItem(int depth, QuiescenceItem *parent,
   }
 }
 
-void QuiescenceTree::showContextMenu(QPopupMenu * contextMenu)
+void QuiescenceTree::showContextMenu(Q3PopupMenu * contextMenu)
 {
   contextMenu->insertSeparator();
-  QAction *showRecordAction = new QAction("Dump Record Data", 0,
-					   contextMenu);
+  Q3Action *showRecordAction = new Q3Action("Dump Record Data", 0,
+					    contextMenu);
   showRecordAction->addTo(contextMenu);
   connect(showRecordAction, SIGNAL(activated()),
 	  this, SLOT(showRecord()));
@@ -234,6 +241,7 @@ void QuiescenceTree::showRecord()
   std::ostringstream oss(std::ostringstream::out);
   const osl::search::QuiescenceRecord& record = item->getRecord()->qrecord;
   record.dump(oss);
+  const std::string &record_string = oss.str();
   QMessageBox::information(this, "QuiescenceRecord Dump",
-			   QString(oss.str()), QMessageBox::Ok);
+			   QString(record_string.c_str()), QMessageBox::Ok);
 }
