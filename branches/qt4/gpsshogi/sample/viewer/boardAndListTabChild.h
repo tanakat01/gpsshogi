@@ -1,6 +1,9 @@
 #ifndef _BOARD_AND_LIST_TABCHILD_H
 #define _BOARD_AND_LIST_TABCHILD_H
 #include "boardTabChild.h"
+#if QT_VERSION < 0x040000
+#define Q3ListViewItem QListViewItem
+#endif
 
 class MoveTree;
 class Q3ListViewItem;
@@ -18,7 +21,12 @@ public:
   osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves);
   void toLastState();
 private slots:
+#if QT_VERSION >= 0x040000
   void updateBoardSlot(Q3ListViewItem *item);
+#else
+  void updateBoardSlot(QListViewItem *item);
+#endif
+
 protected:
   virtual void updateBoard(Q3ListViewItem *item);
   void init();

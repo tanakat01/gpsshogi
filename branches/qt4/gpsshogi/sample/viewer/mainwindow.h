@@ -6,6 +6,9 @@ class Viewer;
 class MoveListView;
 class QLabel;
 class CopyLabel;
+#if QT_VERSION < 0x040000
+#define Q3Action QAction
+#endif
 class Q3Action;
 class QPixmap;
 class MainWindow : public QMainWindow

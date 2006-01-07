@@ -26,6 +26,9 @@
 #include <qpopupmenu.h>
 #include <qlistbox.h>
 #define Q3PopupMenu QPopupMenu
+#define Q3ListBox QListBox
+#define Q3ListBoxText QListBoxText
+#define Q3ListBoxItem QListBoxItem
 #include <qdom.h>
 #endif
 #include <qlabel.h>

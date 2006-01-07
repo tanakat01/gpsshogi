@@ -3,6 +3,9 @@
 #include <qdialog.h>
 #include "osl/state/simpleState.h"
 #include "osl/stl/vector.h"
+#if QT_VERSION < 0x040000
+#define Q3ListView QListView
+#endif
 
 class Q3ListView;
 class QSpinBox;

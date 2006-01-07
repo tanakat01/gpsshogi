@@ -6,7 +6,7 @@
 #else
 #include <qlistbox.h>
 #define Q3ListBox QListBox
-#define Q3ListBoxtext QListBoxText
+#define Q3ListBoxText QListBoxText
 #endif
 #include "osl/state/simpleState.h"
 #include "osl/stl/vector.h"

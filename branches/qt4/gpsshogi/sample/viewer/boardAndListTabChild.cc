@@ -17,10 +17,17 @@ void BoardAndListTabChild::init()
 {
   board->setManualMovement(false);
   moveTree->setRootIsDecorated(true);
+#if QT_VERSION >= 0x040000
   connect(moveTree, SIGNAL(clicked(Q3ListViewItem *, const QPoint&, int)),
 	  this, SLOT(updateBoardSlot(Q3ListViewItem *)));
   connect(moveTree, SIGNAL(returnPressed(Q3ListViewItem *)),
 	  this, SLOT(updateBoardSlot(Q3ListViewItem *)));
+#else
+  connect(moveTree, SIGNAL(clicked(QListViewItem *, const QPoint&, int)),
+	  this, SLOT(updateBoardSlot(QListViewItem *)));
+  connect(moveTree, SIGNAL(returnPressed(QListViewItem *)),
+	  this, SLOT(updateBoardSlot(QListViewItem *)));
+#endif
   connect(moveTree, SIGNAL(moveGenerate()),
 	  this, SLOT(moveGenerateDialog()));
 }

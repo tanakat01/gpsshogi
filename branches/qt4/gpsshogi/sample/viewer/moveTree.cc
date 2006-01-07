@@ -12,6 +12,7 @@
 #include <qaction.h>
 #define Q3PopupMenu QPopupMenu
 #define Q3Action QAction
+#define Q3ListViewItemIterator QListViewItemIterator
 #include <qheader.h>
 #endif
 

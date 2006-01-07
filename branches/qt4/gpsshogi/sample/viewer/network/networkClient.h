@@ -9,6 +9,7 @@
 #include <qvbox.h>
 #define Q3Socket QSocket
 #define Q3VBox QVBox
+#define Q3HBox QHBox
 #endif
 #include <qapplication.h>
 #include <qtextedit.h>

@@ -10,7 +10,7 @@
 #include <Q3ListView>
 #else
 #include <qlistview.h>
-#define Q3ListView QListView
+#define Q3ListViewItem QListViewItem
 #endif
 #include <qlayout.h>
 #include <qpushbutton.h>

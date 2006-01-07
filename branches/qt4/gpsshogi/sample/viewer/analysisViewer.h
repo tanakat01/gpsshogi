@@ -28,6 +28,9 @@ class Q3ListViewItem;
 class SearchMoveTree;
 class SearchMoveTreeItem;
 class SearchDialogImpl;
+#if QT_VERSION < 0x040000
+#define Q3PopupMenu QPopupMenu
+#endif
 class Q3PopupMenu;
 
 class AnalysisViewer : public BoardAndListTabChild
@@ -48,7 +51,11 @@ public:
 public slots:
   QWidget *moveGenerateDialog();
 private slots:
+#if QT_VERSION >= 0x040000
   void openMoves(Q3ListViewItem *item);
+#else
+  void openMoves(QListViewItem *item);
+#endif
 private:
   void bestMoves(const osl::search::SimpleHashRecord *record);
   int getRecordValue(const osl::search::SimpleHashRecord *r,

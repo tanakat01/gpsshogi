@@ -8,6 +8,7 @@
 #include <qlistview.h>
 #define Q3ListView QListView
 #define Q3ListViewItem QListViewItem
+#define Q3PopupMenu QPopupMenu
 #endif
 
 class MoveTreeItem;

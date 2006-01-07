@@ -3,6 +3,9 @@
 #include "tabchild.h"
 #include "gpsshogi/gui/board.h"
 #include <boost/scoped_array.hpp>
+#if QT_VERSION < 0x040000
+#define Q3ListView QListView
+#endif
 
 class AnalysisViewer;
 class QPushButton;

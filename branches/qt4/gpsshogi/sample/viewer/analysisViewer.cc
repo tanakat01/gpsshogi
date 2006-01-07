@@ -692,8 +692,13 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
       searched = false;
       break;
     }
+#if QT_VERSION >= 0x040000
     if (thread.isFinished())
       break;
+#else
+    if (thread.finished())
+      break;
+#endif
   }
 
   thread.wait();
