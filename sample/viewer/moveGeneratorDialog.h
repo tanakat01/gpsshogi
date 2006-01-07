@@ -3,8 +3,11 @@
 #include <qdialog.h>
 #include "osl/state/simpleState.h"
 #include "osl/stl/vector.h"
+#if QT_VERSION < 0x040000
+#define Q3ListView QListView
+#endif
 
-class QListView;
+class Q3ListView;
 class QSpinBox;
 class MoveGeneratorDialog : public QDialog
 {
@@ -22,7 +25,7 @@ private slots:
   void setLimit(int limit);
 private:
   void updateMoves();
-  QListView *list;
+  Q3ListView *list;
   QSpinBox *spinBox;
   int limit;
   osl::state::SimpleState state;

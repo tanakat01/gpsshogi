@@ -3,10 +3,13 @@
 #include "tabchild.h"
 #include "gpsshogi/gui/board.h"
 #include <boost/scoped_array.hpp>
+#if QT_VERSION < 0x040000
+#define Q3ListView QListView
+#endif
 
 class AnalysisViewer;
 class QPushButton;
-class QListView;
+class Q3ListView;
 class QTextBrowser;
 class QContextMenuEvent;
 
@@ -50,7 +53,7 @@ private:
   };
   gpsshogi::gui::Board *board;
   AnalysisViewer *analysisViewer;
-  QListView *moveTree;
+  Q3ListView *moveTree;
   QPushButton *button;
   QPushButton *nextButton;
   QPushButton *prevButton;

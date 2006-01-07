@@ -8,15 +8,15 @@
  */
 NetworkClient::
 NetworkClient(QWidget *parent)
-  :QVBox(parent),
+  :Q3VBox(parent),
    chat_re("^##\\[([A-Z]+)\\]\\[([A-z0-9\\@\\_\\-\\.]+)\\](.+)"),
    monitor_re("^##\\[([A-Z]+)\\]\\[([A-z0-9\\@\\_\\+\\-\\.]+)\\] (.+)"),
    command_re("^##\\[([A-Z]+)\\] (.+)"),
    who_re("(.+) x1 (.+)")
 {
   /* list box */
-  QVBox *lb = new QVBox(this);
-  QHBox *lba = new QHBox(lb);
+  Q3VBox *lb = new Q3VBox(this);
+  Q3HBox *lba = new Q3HBox(lb);
   QLabel *lbu = new QLabel(tr("USERS:"), lba);
   lbu->setMaximumWidth(40);
   who = new QComboBox(lba, "Users");
@@ -25,7 +25,7 @@ NetworkClient(QWidget *parent)
   connect(this, SIGNAL(gotWho(QString)),
 	  SLOT(update_who(QString)));
 
-  QHBox *lbb = new QHBox(lb);
+  Q3HBox *lbb = new Q3HBox(lb);
   QLabel *lbg = new QLabel(tr("GAMES:"), lbb);
   lbg->setMaximumWidth(40);
   games = new QComboBox(lbb, "Games");
@@ -34,7 +34,7 @@ NetworkClient(QWidget *parent)
   connect(this, SIGNAL(gotGames(QString)),
 	  SLOT(update_games(QString)));
 
-  QHBox *lbc = new QHBox(lb);
+  Q3HBox *lbc = new Q3HBox(lb);
   update = new QPushButton(tr("UPDATE"), lbc);
   update->setEnabled(false);
 
@@ -54,7 +54,7 @@ NetworkClient(QWidget *parent)
   info_text->setReadOnly(true);
 
   /* host box */
-  QHBox *hb = new QHBox(this);
+  Q3HBox *hb = new Q3HBox(this);
   new QLabel(tr("HOST:"), hb);
   hostname = new QLineEdit("wdoor.c.u-tokyo.ac.jp:4081", hb);
   hostname->setMinimumWidth(180);
@@ -74,7 +74,7 @@ NetworkClient(QWidget *parent)
 	  SLOT(toggleConnection()));
 
   /* message box */
-  QHBox *mb = new QHBox(this);
+  Q3HBox *mb = new Q3HBox(this);
   new QLabel(tr("CHAT:"), mb);
   input = new QLineEdit(mb);
   QPushButton *send = new QPushButton(tr("SEND") , mb);
@@ -82,7 +82,7 @@ NetworkClient(QWidget *parent)
   connect(send, SIGNAL(clicked()), SLOT(send_chat()));
 
   /* socket */
-  socket = new QSocket();
+  socket = new Q3Socket();
   connected = false;
   monitoring = false;
   last_player = "*";
@@ -149,9 +149,9 @@ openConnection()
   hostname->setReadOnly(true);
   username->setReadOnly(true);
   password->setReadOnly(true);
-  hostname->setPaletteBackgroundColor(darkGray);
-  username->setPaletteBackgroundColor(darkGray);
-  password->setPaletteBackgroundColor(darkGray);
+  hostname->setPaletteBackgroundColor(Qt::darkGray);
+  username->setPaletteBackgroundColor(Qt::darkGray);
+  password->setPaletteBackgroundColor(Qt::darkGray);
 
   connected = true;
   retr_who = false;
@@ -173,7 +173,7 @@ closeConnection()
   os << "LOGOUT\n";
   socket->close();
 
-  if (socket->state() == QSocket::Closing)
+  if (socket->state() == Q3Socket::Closing)
   {
     // We have a delayed close.
     connect(socket, SIGNAL(delayedCloseFinished()),
@@ -329,9 +329,9 @@ socketClosed()
   update->setEnabled(false);
   shownow->setEnabled(false);
   monitor->setEnabled(false);
-  hostname->setPaletteBackgroundColor(white);
-  username->setPaletteBackgroundColor(white);
-  password->setPaletteBackgroundColor(white);
+  hostname->setPaletteBackgroundColor(Qt::white);
+  username->setPaletteBackgroundColor(Qt::white);
+  password->setPaletteBackgroundColor(Qt::white);
 
   info_text->append(tr("Connection closed\n"));
 }
@@ -412,14 +412,14 @@ void NetworkClient::
 update_who(QString str)
 {
   who->clear();
-  who->insertStringList(QStringList::split(tr("\n"), str));
+  who->insertStringList(QStringList::split("\n", str));
 }
 
 void NetworkClient::
 update_games(QString str)
 {
   games->clear();
-  games->insertStringList(QStringList::split(tr("\n"), str));
+  games->insertStringList(QStringList::split("\n", str));
 }
 
 void NetworkClient::
