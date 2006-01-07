@@ -1,7 +1,9 @@
 #ifndef _BOARD_AND_LIST_TABCHILD_H
 #define _BOARD_AND_LIST_TABCHILD_H
 #include "boardTabChild.h"
-#if QT_VERSION < 0x040000
+#if QT_VERSION >= 0x040000
+#define QListViewItem Q3ListViewItem
+#else
 #define Q3ListViewItem QListViewItem
 #endif
 
