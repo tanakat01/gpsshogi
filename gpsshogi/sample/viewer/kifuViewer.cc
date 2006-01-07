@@ -11,8 +11,14 @@
 #include "osl/apply_move/applyMove.h"
 
 #include <qlayout.h>
+#if QT_VERSION >= 0x040000
+#include <Q3ListBox>
+#include <Q3ListView>
+#include <QDateTime>
+#else
 #include <qlistbox.h>
 #include <qlistview.h>
+#endif
 #include <qtextcodec.h>
 #include <qtimer.h>
 #include <qfile.h>
@@ -25,8 +31,8 @@ KifuViewer::KifuViewer(QWidget *parent, const char *name)
     index(-1), manualIndex(-1), ignoreMoveSignal(false)
 {
   list = new MoveList(this);
-  players = new QListBox(this);
-  timeView = new QListView(this);
+  players = new Q3ListBox(this);
+  timeView = new Q3ListView(this);
   timeView->addColumn("");
   timeView->addColumn(QString::fromUtf8("消費時間"));
   timeView->setColumnAlignment(1, Qt::AlignRight);
@@ -161,10 +167,10 @@ void KifuViewer::boardMoved(osl::Move move)
 void KifuViewer::updateTime()
 {
   timeView->clear();
-  new QListViewItem(timeView, QString::fromUtf8("後手  "),
-		    secondToTime(consumedTime(osl::WHITE)));
-  new QListViewItem(timeView, QString::fromUtf8("先手  "),
-		    secondToTime(consumedTime(osl::BLACK)));
+  new Q3ListViewItem(timeView, QString::fromUtf8("後手  "),
+		     secondToTime(consumedTime(osl::WHITE)));
+  new Q3ListViewItem(timeView, QString::fromUtf8("先手  "),
+		     secondToTime(consumedTime(osl::BLACK)));
   if (0 <= index && index < (int) comments.size() && manualIndex == -1)
   {
     commentView->setText(comments[index]);
@@ -272,10 +278,10 @@ void KifuViewer::open(const std::string& name)
   }
   board->setState(initialState);
   list->setState(initialState, allMove, time);
-  players->insertItem(new QListBoxText(QString::fromUtf8("先手: ") +
-				       record.getPlayer(osl::BLACK).c_str()));
-  players->insertItem(new QListBoxText(QString::fromUtf8("後手: ") +
-				       record.getPlayer(osl::WHITE).c_str()));
+  players->insertItem(new Q3ListBoxText(QString::fromUtf8("先手: ") +
+					record.getPlayer(osl::BLACK).c_str()));
+  players->insertItem(new Q3ListBoxText(QString::fromUtf8("後手: ") +
+					record.getPlayer(osl::WHITE).c_str()));
 }
 
 
@@ -303,10 +309,10 @@ void KifuViewer::open(const std::string& name, int kisenIndex)
   QTextCodec *codec = QTextCodec::codecForName("Shift-JIS");
   std::string black = ipx.getPlayer(kisenIndex, osl::BLACK);
   std::string white = ipx.getPlayer(kisenIndex, osl::WHITE);
-  players->insertItem(new QListBoxText(QString::fromUtf8("先手: ") +
+  players->insertItem(new Q3ListBoxText(QString::fromUtf8("先手: ") +
 				       codec->toUnicode(black.c_str(),
 							black.length())));
-  players->insertItem(new QListBoxText(QString::fromUtf8("後手: ") +
+  players->insertItem(new Q3ListBoxText(QString::fromUtf8("後手: ") +
 				       codec->toUnicode(white.c_str(),
 							white.length())));
 

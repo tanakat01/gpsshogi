@@ -1,15 +1,21 @@
 #ifndef _MOVELIST_H
 #define _MOVELIST_H
+#include <qglobal.h>
+#if QT_VERSION >= 0x040000
+#include <Q3ListBox>
+#else
 #include <qlistbox.h>
+#define Q3ListBox QListBox
+#define Q3ListBoxtext QListBoxText
+#endif
 #include "osl/state/simpleState.h"
 #include "osl/stl/vector.h"
 
-class MoveList : public QListBox
+class MoveList : public Q3ListBox
 {
 Q_OBJECT
 public:
-  MoveList(QWidget *parent = 0,
-	   const char *name = 0, WFlags flags = 0);
+  MoveList(QWidget *parent = 0);
   void setState(const osl::state::SimpleState& initialState,
 		const osl::vector<osl::Move>& m,
 		const osl::vector<int>& t);

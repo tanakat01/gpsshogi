@@ -18,24 +18,30 @@
 #include <qdir.h>
 #include <qlistview.h>
 #include <qtextbrowser.h>
+#if QT_VERSION >= 0x040000
+#include <Q3PopupMenu>
+#include <Q3ListBox>
+#include <QDomNode>
+#else
 #include <qpopupmenu.h>
-#include <qaction.h>
+#include <qlistbox.h>
+#define Q3PopupMenu QPopupMenu
+#include <qdom.h>
+#endif
 #include <qlabel.h>
 #include <qdialog.h>
-#include <qlistbox.h>
 #include <qmessagebox.h>
 
-#include <qdom.h>
 #include <qfile.h>
 
 #include <iostream>
 #include <fstream>
 
-class ProblemItem : public QListViewItem
+class ProblemItem : public Q3ListViewItem
 {
 public:
-  ProblemItem(QListView *parent, osl::Move m, int type, bool success);
-  ProblemItem(QListViewItem *parent, osl::Move m, int type, bool success);
+  ProblemItem(Q3ListView *parent, osl::Move m, int type, bool success);
+  ProblemItem(Q3ListViewItem *parent, osl::Move m, int type, bool success);
   void paintCell(QPainter *p, const QColorGroup &cg,
 		 int column, int width, int align);
 private:
@@ -52,10 +58,10 @@ void ProblemItem::paintCell(QPainter *p, const QColorGroup &cg,
   {
     QColorGroup colorGroup(cg);
     colorGroup.setColor(QColorGroup::Text, QColor("red"));
-    QListViewItem::paintCell(p, colorGroup, column, width, align);
+    Q3ListViewItem::paintCell(p, colorGroup, column, width, align);
   }
   else
-    QListViewItem::paintCell(p, cg, column, width, align);
+    Q3ListViewItem::paintCell(p, cg, column, width, align);
 }
 
 class BaseMove
@@ -68,10 +74,10 @@ public:
   virtual osl::Move getMove() const {
     return osl::Move::INVALID();
   }
-  virtual QListViewItem *addItem(QListView *view,
+  virtual Q3ListViewItem *addItem(Q3ListView *view,
 				 const osl::search::SimpleHashRecord *record,
 				 bool& success) = 0;
-  virtual QListViewItem *addItem(QListViewItem *item,
+  virtual Q3ListViewItem *addItem(Q3ListViewItem *item,
 				 const osl::search::SimpleHashRecord *record,
 				 bool& success) = 0;
   static BaseMove *parseMove(QDomNode& node, const osl::state::SimpleState& state);
@@ -100,10 +106,10 @@ public:
   osl::Move getMove() const {
     return move;
   }
-  QListViewItem *addItem(QListView *view,
+  Q3ListViewItem *addItem(Q3ListView *view,
 			 const osl::search::SimpleHashRecord *record,
 			 bool& success);
-  QListViewItem *addItem(QListViewItem *item,
+  Q3ListViewItem *addItem(Q3ListViewItem *item,
 			 const osl::search::SimpleHashRecord *record,
 			 bool& success);
   enum move_type
@@ -133,10 +139,10 @@ public:
     }
   }
   BaseMove *parse(QDomNode &node, const osl::state::SimpleState& state);
-  QListViewItem *addItem(QListView *view,
+  Q3ListViewItem *addItem(Q3ListView *view,
 			 const osl::search::SimpleHashRecord *record,
 			 bool& success);
-  QListViewItem *addItem(QListViewItem *item,
+  Q3ListViewItem *addItem(Q3ListViewItem *item,
 			 const osl::search::SimpleHashRecord *record,
 			 bool& success);
 private:
@@ -155,10 +161,10 @@ public:
     }
   }
   BaseMove *parse(QDomNode &node, const osl::state::SimpleState& state);
-  QListViewItem *addItem(QListView *view,
+  Q3ListViewItem *addItem(Q3ListView *view,
 			 const osl::search::SimpleHashRecord *record,
 			 bool& success);
-  QListViewItem *addItem(QListViewItem *item,
+  Q3ListViewItem *addItem(Q3ListViewItem *item,
 			 const osl::search::SimpleHashRecord *record,
 			 bool& success);
 private:
@@ -194,7 +200,7 @@ BaseMove *ProblemMove::parse(QDomNode& node, const osl::state::SimpleState& stat
   return this;
 }
 
-QListViewItem *ProblemMove::addItem(QListView *view,
+Q3ListViewItem *ProblemMove::addItem(Q3ListView *view,
 				    const osl::search::SimpleHashRecord *record,
 				    bool& success)
 {
@@ -208,7 +214,7 @@ QListViewItem *ProblemMove::addItem(QListView *view,
   return new ProblemItem(view, move, type, success);
 }
 
-QListViewItem *ProblemMove::addItem(QListViewItem *item,
+Q3ListViewItem *ProblemMove::addItem(Q3ListViewItem *item,
 				    const osl::search::SimpleHashRecord *record,
 				    bool& success)
 {
@@ -251,7 +257,7 @@ BaseMove *ProblemMoveSet::parse(QDomNode &node,
   return this;
 }
 
-QListViewItem *ProblemMoveSet::addItem(QListView *view,
+Q3ListViewItem *ProblemMoveSet::addItem(Q3ListView *view,
 				       const osl::search::SimpleHashRecord *record,
 				       bool& success)
 {
@@ -262,7 +268,7 @@ QListViewItem *ProblemMoveSet::addItem(QListView *view,
   for (size_t i = 0; i < moves.size(); i ++)
   {
     bool result;
-    QListViewItem *item = moves[i]->addItem(view, record, result);
+    Q3ListViewItem *item = moves[i]->addItem(view, record, result);
     // If one of the good moves is the best move, it is OK.
     if (item)
     {
@@ -283,7 +289,7 @@ QListViewItem *ProblemMoveSet::addItem(QListView *view,
   return 0;
 }
 
-QListViewItem *ProblemMoveSet::addItem(QListViewItem *viewItem,
+Q3ListViewItem *ProblemMoveSet::addItem(Q3ListViewItem *viewItem,
 				       const osl::search::SimpleHashRecord *record,
 				       bool& success)
 {
@@ -294,7 +300,7 @@ QListViewItem *ProblemMoveSet::addItem(QListViewItem *viewItem,
   for (size_t i = 0; i < moves.size(); i ++)
   {
     bool result;
-    QListViewItem *item = moves[i]->addItem(viewItem, record, result);
+    Q3ListViewItem *item = moves[i]->addItem(viewItem, record, result);
     // If one of the good moves is the best move, it is OK.
     if (item)
     {
@@ -315,7 +321,7 @@ QListViewItem *ProblemMoveSet::addItem(QListViewItem *viewItem,
   return 0;
 }
 
-QListViewItem *ProblemMoveList::addItem(QListView *view,
+Q3ListViewItem *ProblemMoveList::addItem(Q3ListView *view,
 					const osl::search::SimpleHashRecord *record,
 					bool& success)
 {
@@ -325,7 +331,7 @@ QListViewItem *ProblemMoveList::addItem(QListView *view,
 
   const osl::search::SimpleHashRecord *r = record;
   bool result;
-  QListViewItem *item = moves[0]->addItem(view, r, result);
+  Q3ListViewItem *item = moves[0]->addItem(view, r, result);
   success = success && result;
   r = nextRecord(r, moves[0]->getMove());
   for (size_t i = 1; i < moves.size(); i ++)
@@ -337,12 +343,12 @@ QListViewItem *ProblemMoveList::addItem(QListView *view,
   return 0;
 }
 
-QListViewItem *
-ProblemMoveList::addItem(QListViewItem *i,
+Q3ListViewItem *
+ProblemMoveList::addItem(Q3ListViewItem *i,
 			 const osl::search::SimpleHashRecord *record,
 			 bool& success)
 {
-  QListViewItem *item = i;
+  Q3ListViewItem *item = i;
   success = true;
   const osl::search::SimpleHashRecord *r = record;
   bool result;
@@ -364,7 +370,7 @@ public:
     return state;
   }
   void parse(QDomNode &node);
-  bool verifyAndAddItems(QListView *view,
+  bool verifyAndAddItems(Q3ListView *view,
 			 const osl::search::SimpleHashRecord *record);
   QString getComment() const {
     return comment;
@@ -409,7 +415,7 @@ void Problem::parse(QDomNode &n)
   std::cerr << "<problem> not found" << std::endl;
 }
 
-bool Problem::verifyAndAddItems(QListView *view,
+bool Problem::verifyAndAddItems(Q3ListView *view,
 				const osl::search::SimpleHashRecord *record)
 {
   bool result;
@@ -417,8 +423,8 @@ bool Problem::verifyAndAddItems(QListView *view,
   return result;
 }
 
-ProblemItem::ProblemItem(QListView *parent, osl::Move m, int type, bool success)
-  : QListViewItem(parent, gpsshogi::gui::Util::moveToString(m), ""),
+ProblemItem::ProblemItem(Q3ListView *parent, osl::Move m, int type, bool success)
+  : Q3ListViewItem(parent, gpsshogi::gui::Util::moveToString(m), ""),
     move(m), type(type), success(success)
 {
   if (type == ProblemMove::GOOD)
@@ -431,8 +437,8 @@ ProblemItem::ProblemItem(QListView *parent, osl::Move m, int type, bool success)
   }
 }
 
-ProblemItem::ProblemItem(QListViewItem *parent, osl::Move m, int type, bool success)
-  : QListViewItem(parent, gpsshogi::gui::Util::moveToString(m), ""),
+ProblemItem::ProblemItem(Q3ListViewItem *parent, osl::Move m, int type, bool success)
+  : Q3ListViewItem(parent, gpsshogi::gui::Util::moveToString(m), ""),
     move(m), type(type), success(success)
 {
   if (type == ProblemMove::GOOD)
@@ -451,7 +457,7 @@ ProblemAnalyzer::ProblemAnalyzer(QWidget *parent, const char *name)
   board = new gpsshogi::gui::Board(osl::state::SimpleState(osl::HIRATE), this);
   analysisViewer = new AnalysisViewer(this);
 
-  moveTree = new QListView(this);
+  moveTree = new Q3ListView(this);
   moveTree->addColumn("Move");
   moveTree->addColumn("Type");
   moveTree->setSorting(moveTree->columns() + 1);
@@ -552,7 +558,7 @@ ProblemAnalyzer::getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves)
 
 void ProblemAnalyzer::contextMenuEvent(QContextMenuEvent *e)
 {
-  QPopupMenu* contextMenu = new QPopupMenu(this);
+  Q3PopupMenu* contextMenu = new Q3PopupMenu(this);
   contextMenu->insertItem("Reset Search Parameters", this,
 			  SLOT(resetSearchParameters()));
   contextMenu->insertItem("Choose Next Problem", this,
@@ -691,18 +697,18 @@ public:
     return list->currentItem();
   }
 private:
-  QListBox *list;
+  Q3ListBox *list;
 };
 
 ProblemSelectDialog::ProblemSelectDialog(const QStringList& files,
 					 QWidget *parent, const char *name)
   : QDialog(parent, name, true)
 {
-  list = new QListBox(this);
+  list = new Q3ListBox(this);
 
   for (size_t i = 0; i < files.size(); i++)
   {
-    list->insertItem(new QListBoxText(files[i]));
+    list->insertItem(new Q3ListBoxText(files[i]));
   }
 
   QVBoxLayout *layout = new QVBoxLayout(this);
@@ -717,7 +723,7 @@ ProblemSelectDialog::ProblemSelectDialog(const QStringList& files,
   layout->addLayout(hLayout);
   connect(button, SIGNAL(clicked()), this, SLOT(accept()));
   connect(cancelButton, SIGNAL(clicked()), this, SLOT(reject()));
-  connect(list, SIGNAL(doubleClicked(QListBoxItem *)), this, SLOT(accept()));
+  connect(list, SIGNAL(doubleClicked(Q3ListBoxItem *)), this, SLOT(accept()));
   resize(layout->sizeHint());
 }
 
@@ -739,7 +745,7 @@ void ProblemAnalyzer::viewResult()
 {
   QDialog *dialog = new QDialog(this);
   QVBoxLayout *layout = new QVBoxLayout(dialog);
-  QListView *view = new QListView(dialog);
+  Q3ListView *view = new Q3ListView(dialog);
   view->addColumn("Problem");
   view->addColumn("Result");
   for (size_t i = 0; i < files.size(); i++)
@@ -749,7 +755,7 @@ void ProblemAnalyzer::viewResult()
       result = "Success";
     else if (results[i] == FAILURE)
       result = "Failure";
-    new QListViewItem(view, files[i], result); 
+    new Q3ListViewItem(view, files[i], result); 
   }
 
   QPushButton *button = new QPushButton(dialog);
@@ -788,7 +794,7 @@ void ProblemAnalyzer::saveResult()
 
   for (size_t i = 0; i < files.size(); i++)
   {
-    os << "<tr><td>" << files[i] << "</td><td>";
+    os << "<tr><td>" << files[i].ascii() << "</td><td>";
     if (results[i] == SUCCESS)
       os << "Good";
     else if (results[i] == FAILURE)

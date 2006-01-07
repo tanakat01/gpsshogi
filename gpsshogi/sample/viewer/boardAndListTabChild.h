@@ -3,7 +3,7 @@
 #include "boardTabChild.h"
 
 class MoveTree;
-class QListViewItem;
+class Q3ListViewItem;
 
 class BoardAndListTabChild : public BoardTabChild
 {
@@ -18,9 +18,9 @@ public:
   osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves);
   void toLastState();
 private slots:
-  void updateBoardSlot(QListViewItem *item);
+  void updateBoardSlot(Q3ListViewItem *item);
 protected:
-  virtual void updateBoard(QListViewItem *item);
+  virtual void updateBoard(Q3ListViewItem *item);
   void init();
   bool tryForward();
 

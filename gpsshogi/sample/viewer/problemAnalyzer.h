@@ -6,7 +6,7 @@
 
 class AnalysisViewer;
 class QPushButton;
-class QListView;
+class Q3ListView;
 class QTextBrowser;
 class QContextMenuEvent;
 
@@ -50,7 +50,7 @@ private:
   };
   gpsshogi::gui::Board *board;
   AnalysisViewer *analysisViewer;
-  QListView *moveTree;
+  Q3ListView *moveTree;
   QPushButton *button;
   QPushButton *nextButton;
   QPushButton *prevButton;

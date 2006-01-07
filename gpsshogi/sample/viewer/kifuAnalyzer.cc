@@ -4,8 +4,14 @@
 #include "osl/search/simpleHashTable.h"
 #include "gpsshogi/gui/util.h"
 
-#include <qlayout.h>
+#if QT_VERSION >= 0x040000
+#include <Q3ListView>
+#else
 #include <qlistview.h>
+#define Q3ListView QListView
+#endif
+
+#include <qlayout.h>
 #include <qpushbutton.h>
 #include <qtabwidget.h>
 #include <qpainter.h>
@@ -52,18 +58,18 @@ void EvaluationGraph::paintEvent(QPaintEvent *)
   bitBlt(this, 0, 0, &pixmap, 0, 0, width(), height());
 }
 
-class AnalyzeItem : public QListViewItem
+class AnalyzeItem : public Q3ListViewItem
 {
 public:
-  AnalyzeItem(QListView *parent, int i, const Result& result);
-  int compare(QListViewItem *i, int col, bool ascending) const;
+  AnalyzeItem(Q3ListView *parent, int i, const Result& result);
+  int compare(Q3ListViewItem *i, int col, bool ascending) const;
   int getNumber() const { return number; }
 private:
   int number;
 };
 
-AnalyzeItem::AnalyzeItem(QListView *parent, int n, const Result& result)
-  : QListViewItem(parent), number(n)
+AnalyzeItem::AnalyzeItem(Q3ListView *parent, int n, const Result& result)
+  : Q3ListViewItem(parent), number(n)
 {
   int i = 0;
   setText(i++, QString("%1").arg(number));
@@ -73,7 +79,7 @@ AnalyzeItem::AnalyzeItem(QListView *parent, int n, const Result& result)
   setText(i++, QString("%1").arg(result.depth));
 }
 
-int AnalyzeItem::compare(QListViewItem *i, int, bool) const
+int AnalyzeItem::compare(Q3ListViewItem *i, int, bool) const
 {
   AnalyzeItem *item = (AnalyzeItem *)i;
   if (number == item->getNumber())
@@ -94,7 +100,7 @@ KifuAnalyzer::KifuAnalyzer(const osl::state::SimpleState &state,
 
   QTabWidget *tab = new QTabWidget(this);
 
-  QListView *list = new QListView(tab);
+  Q3ListView *list = new Q3ListView(tab);
   list->addColumn("");
   list->addColumn("Move");
   list->addColumn("Computed Move");

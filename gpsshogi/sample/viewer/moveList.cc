@@ -3,8 +3,8 @@
 #include "osl/apply_move/applyMove.h"
 #include "gpsshogi/gui/util.h"
 
-MoveList::MoveList(QWidget *parent, const char *name, WFlags flags)
-  : QListBox(parent, name, flags), state(osl::state::SimpleState(osl::HIRATE))
+MoveList::MoveList(QWidget *parent)
+  : Q3ListBox(parent), state(osl::state::SimpleState(osl::HIRATE))
 {
 }
 
@@ -41,9 +41,9 @@ void MoveList::setState(const osl::state::SimpleState& initialState,
   {
     QString moveNumber;
     moveNumber.sprintf("%3d  ", i + 1);
-    insertItem(new QListBoxText(moveNumber
-				+ gpsshogi::gui::Util::moveToString(m[i])
-				+ ",          " + QString("%1").arg(t[i])));
+    insertItem(new Q3ListBoxText(moveNumber
+				 + gpsshogi::gui::Util::moveToString(m[i])
+				 + ",          " + QString("%1").arg(t[i])));
   }
 }
 
@@ -55,7 +55,7 @@ void MoveList::pushMove(osl::Move move)
 
   QString moveNumber;
   moveNumber.sprintf("%3d  ", moves.size());
-  insertItem(new QListBoxText(moveNumber
-			      + gpsshogi::gui::Util::moveToString(move)
-			      + ",          " + QString("%1").arg(time)));
+  insertItem(new Q3ListBoxText(moveNumber
+			       + gpsshogi::gui::Util::moveToString(move)
+			       + ",          " + QString("%1").arg(time)));
 }

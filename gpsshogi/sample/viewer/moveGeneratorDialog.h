@@ -4,7 +4,7 @@
 #include "osl/state/simpleState.h"
 #include "osl/stl/vector.h"
 
-class QListView;
+class Q3ListView;
 class QSpinBox;
 class MoveGeneratorDialog : public QDialog
 {
@@ -22,7 +22,7 @@ private slots:
   void setLimit(int limit);
 private:
   void updateMoves();
-  QListView *list;
+  Q3ListView *list;
   QSpinBox *spinBox;
   int limit;
   osl::state::SimpleState state;

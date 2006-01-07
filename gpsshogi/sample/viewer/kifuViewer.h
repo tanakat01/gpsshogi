@@ -4,8 +4,8 @@
 #include "osl/state/simpleState.h"
 
 class MoveList;
-class QListBox;
-class QListView;
+class Q3ListBox;
+class Q3ListView;
 class QTimer;
 class QTextBrowser;
 
@@ -52,8 +52,8 @@ private:
   void resetState();
 
   MoveList *list;
-  QListView *timeView;
-  QListBox *players;
+  Q3ListView *timeView;
+  Q3ListBox *players;
   QTextBrowser *commentView;
   QTimer *timer;
   uint lastReadTime;
