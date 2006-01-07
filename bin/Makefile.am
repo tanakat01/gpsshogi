@@ -1,4 +1,4 @@
-AM_CXXFLAGS = -I../include -DOSL_HOME=\"$(pkgdatadir)\" -D_REENTRANT $(PTHREAD_CFLAGS)
+AM_CXXFLAGS = -I$(top_srcdir)/include -DOSL_HOME=\"$(pkgdatadir)\" -D_REENTRANT $(PTHREAD_CFLAGS)
 AM_LDFLAGS  = $(PTHREAD_CFLAGS)
 LDADD       = $(PTHREAD_LIBS) libperformancelog.la
 

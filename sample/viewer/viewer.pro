@@ -1,20 +1,7 @@
 TEMPLATE = app
 CONFIG += qt thread warn_on debug
-INCLUDEPATH += . ../../../osl/include ../../include
-LIBS += -Wl,-rpath,`pwd`/../../lib/gui -L../../lib/gui -lgpsshogigui
-
-OSL_LIB *= lib
-equals(OSL_LIB, lib) {
-LIBS += -L../../../osl/lib -losl
-} else {
-LIBS += -L../../../osl/release -losl
-}
-OSL_MALLOC *= pool
-equals(OSL_MALLOC, pool) {
-DEFINES += USE_GPL_POOL_ALLOCATOR
-} else { 
-LIBS += -L../../../osl/lib/third_party/tcmalloc -ltcmalloc
-}
+INCLUDEPATH += . ../../include /usr/local/include
+LIBS += -Wl,-rpath,`pwd`/../../lib/gui -L../../lib/gui -L /usr/local/lib -lgpsshogigui -losl
 
 # Input
 HEADERS += mainwindow.h viewer.h moveList.h analysisViewer.h checkmateViewer.h \

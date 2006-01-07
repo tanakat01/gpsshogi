@@ -1,4 +1,4 @@
-SUBDIRS = . lib bin
+SUBDIRS = . lib bin sample/viewer
 
 nobase_dist_pkgdata_DATA = data/bigram/attack.txt \
 data/bigram/defense.txt \

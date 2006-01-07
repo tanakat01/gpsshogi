@@ -14,6 +14,7 @@
 
 @SET_MAKE@
 
+
 srcdir = @srcdir@
 top_srcdir = @top_srcdir@
 VPATH = @srcdir@
@@ -37,9 +38,11 @@ POST_UNINSTALL = :
 build_triplet = @build@
 host_triplet = @host@
 subdir = lib
-DIST_COMMON = $(srcdir)/Makefile.am $(srcdir)/Makefile.in
+DIST_COMMON = $(nobase_include_HEADERS) $(srcdir)/Makefile.am \
+	$(srcdir)/Makefile.in
 ACLOCAL_M4 = $(top_srcdir)/aclocal.m4
-am__aclocal_m4_deps = $(top_srcdir)/configure.in
+am__aclocal_m4_deps = $(top_srcdir)/acinclude.m4 \
+	$(top_srcdir)/configure.in
 am__configure_deps = $(am__aclocal_m4_deps) $(CONFIGURE_DEPENDENCIES) \
 	$(ACLOCAL_M4)
 mkinstalldirs = $(install_sh) -d
@@ -50,15 +53,18 @@ am__vpath_adj = case $$p in \
     *) f=$$p;; \
   esac;
 am__strip_dir = `echo $$p | sed -e 's|^.*/||'`;
-am__installdirs = "$(DESTDIR)$(libdir)"
+am__installdirs = "$(DESTDIR)$(libdir)" "$(DESTDIR)$(includedir)"
 libLTLIBRARIES_INSTALL = $(INSTALL)
 LTLIBRARIES = $(lib_LTLIBRARIES)
 libgpsshogi_la_DEPENDENCIES =
-am_libgpsshogi_la_OBJECTS = probability.lo table.lo pairDifference.lo \
-	discriminationInstance.lo siblingUtil.lo \
-	siblingUtilGenerator.lo quiescenceGenerator.lo \
-	captureAnnotations.lo ptypeoPosition.lo progressAnalyzer.lo \
-	progressWeights.lo ptypeRank.lo valarrayMatrixMultiplier.lo
+am__dirstamp = $(am__leading_dot)dirstamp
+am_libgpsshogi_la_OBJECTS = ppair/probability.lo ppair/table.lo \
+	ppair/pairDifference.lo ppair/discriminationInstance.lo \
+	ppair/siblingUtil.lo ppair/siblingUtilGenerator.lo \
+	ppair/quiescenceGenerator.lo ppair/captureAnnotations.lo \
+	progress/ptypeoPosition.lo progress/progressAnalyzer.lo \
+	progress/progressWeights.lo progress/ptypeRank.lo \
+	stat/valarrayMatrixMultiplier.lo
 libgpsshogi_la_OBJECTS = $(am_libgpsshogi_la_OBJECTS)
 DEFAULT_INCLUDES = -I. -I$(srcdir)
 depcomp = $(SHELL) $(top_srcdir)/config/depcomp
@@ -73,8 +79,17 @@ CXXLINK = $(LIBTOOL) --tag=CXX --mode=link $(CXXLD) $(AM_CXXFLAGS) \
 	$(CXXFLAGS) $(AM_LDFLAGS) $(LDFLAGS) -o $@
 SOURCES = $(libgpsshogi_la_SOURCES)
 DIST_SOURCES = $(libgpsshogi_la_SOURCES)
+RECURSIVE_TARGETS = all-recursive check-recursive dvi-recursive \
+	html-recursive info-recursive install-data-recursive \
+	install-exec-recursive install-info-recursive \
+	install-recursive installcheck-recursive installdirs-recursive \
+	pdf-recursive ps-recursive uninstall-info-recursive \
+	uninstall-recursive
+nobase_includeHEADERS_INSTALL = $(install_sh_DATA)
+HEADERS = $(nobase_include_HEADERS)
 ETAGS = etags
 CTAGS = ctags
+DIST_SUBDIRS = $(SUBDIRS)
 DISTFILES = $(DIST_COMMON) $(DIST_SOURCES) $(TEXINFOS) $(EXTRA_DIST)
 ACLOCAL = @ACLOCAL@
 AMDEP_FALSE = @AMDEP_FALSE@
@@ -116,6 +131,7 @@ LIBTOOL = @LIBTOOL@
 LN_S = @LN_S@
 LTLIBOBJS = @LTLIBOBJS@
 MAKEINFO = @MAKEINFO@
+MOC = @MOC@
 OBJEXT = @OBJEXT@
 PACKAGE = @PACKAGE@
 PACKAGE_BUGREPORT = @PACKAGE_BUGREPORT@
@@ -128,7 +144,12 @@ RANLIB = @RANLIB@
 SET_MAKE = @SET_MAKE@
 SHELL = @SHELL@
 STRIP = @STRIP@
+UIC = @UIC@
 VERSION = @VERSION@
+X_CFLAGS = @X_CFLAGS@
+X_EXTRA_LIBS = @X_EXTRA_LIBS@
+X_LIBS = @X_LIBS@
+X_PRE_LIBS = @X_PRE_LIBS@
 ac_ct_AR = @ac_ct_AR@
 ac_ct_CC = @ac_ct_CC@
 ac_ct_CXX = @ac_ct_CXX@
@@ -172,7 +193,10 @@ sbindir = @sbindir@
 sharedstatedir = @sharedstatedir@
 sysconfdir = @sysconfdir@
 target_alias = @target_alias@
-AM_CXXFLAGS = -I../include -DOSL_HOME=\"$(pkgdatadir)\" -D_REENTRANT $(PTHREAD_CFLAGS)
+SUBDIRS = . gui
+AM_CXXFLAGS = -I$(top_srcdir)/include \
+							-DOSL_HOME=\"$(pkgdatadir)\" -D_REENTRANT $(PTHREAD_CFLAGS)
+
 AM_LDFLAGS = $(PTHREAD_CFLAGS)
 lib_LTLIBRARIES = libgpsshogi.la
 libgpsshogi_la_LIBADD = $(PTHREAD_LIBS)
@@ -183,7 +207,31 @@ libgpsshogi_la_SOURCES = ppair/probability.cc ppair/table.cc ppair/pairDifferenc
 	progress/progressWeights.cc progress/ptypeRank.cc \
   stat/valarrayMatrixMultiplier.cc
 
-all: all-am
+nobase_include_HEADERS = ../include/gpsshogi/gui/board.h \
+../include/gpsshogi/gui/util.h \
+../include/osl/ppair/captureAnnotations.h \
+../include/osl/ppair/discriminationInstance.h \
+../include/osl/ppair/indexList.h \
+../include/osl/ppair/instanceGenerator.h \
+../include/osl/ppair/pairDifference.h \
+../include/osl/ppair/probability.h \
+../include/osl/ppair/quiescenceGenerator.h \
+../include/osl/ppair/readme.h \
+../include/osl/ppair/siblingPolicy.h \
+../include/osl/ppair/siblingUtil.h \
+../include/osl/ppair/siblingUtilGenerator.h \
+../include/osl/ppair/table.h \
+../include/osl/progress/progressAnalyzer.h \
+../include/osl/progress/progressWeights.h \
+../include/osl/progress/ptypeRank.h \
+../include/osl/progress/ptypeoPosition.h \
+../include/osl/stat/discriminationInstance.h \
+../include/osl/stat/sliceIterator.h \
+../include/osl/stat/valarrayMatrix.h \
+../include/osl/stat/valarrayMatrixMultiplier.h \
+../include/osl/stl/gnu_pool_alloc.h
+
+all: all-recursive
 
 .SUFFIXES:
 .SUFFIXES: .cc .lo .o .obj
@@ -243,150 +291,224 @@ clean-libLTLIBRARIES:
 	  echo "rm -f \"$${dir}/so_locations\""; \
 	  rm -f "$${dir}/so_locations"; \
 	done
+ppair/$(am__dirstamp):
+	@$(mkdir_p) ppair
+	@: > ppair/$(am__dirstamp)
+ppair/$(DEPDIR)/$(am__dirstamp):
+	@$(mkdir_p) ppair/$(DEPDIR)
+	@: > ppair/$(DEPDIR)/$(am__dirstamp)
+ppair/probability.lo: ppair/$(am__dirstamp) \
+	ppair/$(DEPDIR)/$(am__dirstamp)
+ppair/table.lo: ppair/$(am__dirstamp) ppair/$(DEPDIR)/$(am__dirstamp)
+ppair/pairDifference.lo: ppair/$(am__dirstamp) \
+	ppair/$(DEPDIR)/$(am__dirstamp)
+ppair/discriminationInstance.lo: ppair/$(am__dirstamp) \
+	ppair/$(DEPDIR)/$(am__dirstamp)
+ppair/siblingUtil.lo: ppair/$(am__dirstamp) \
+	ppair/$(DEPDIR)/$(am__dirstamp)
+ppair/siblingUtilGenerator.lo: ppair/$(am__dirstamp) \
+	ppair/$(DEPDIR)/$(am__dirstamp)
+ppair/quiescenceGenerator.lo: ppair/$(am__dirstamp) \
+	ppair/$(DEPDIR)/$(am__dirstamp)
+ppair/captureAnnotations.lo: ppair/$(am__dirstamp) \
+	ppair/$(DEPDIR)/$(am__dirstamp)
+progress/$(am__dirstamp):
+	@$(mkdir_p) progress
+	@: > progress/$(am__dirstamp)
+progress/$(DEPDIR)/$(am__dirstamp):
+	@$(mkdir_p) progress/$(DEPDIR)
+	@: > progress/$(DEPDIR)/$(am__dirstamp)
+progress/ptypeoPosition.lo: progress/$(am__dirstamp) \
+	progress/$(DEPDIR)/$(am__dirstamp)
+progress/progressAnalyzer.lo: progress/$(am__dirstamp) \
+	progress/$(DEPDIR)/$(am__dirstamp)
+progress/progressWeights.lo: progress/$(am__dirstamp) \
+	progress/$(DEPDIR)/$(am__dirstamp)
+progress/ptypeRank.lo: progress/$(am__dirstamp) \
+	progress/$(DEPDIR)/$(am__dirstamp)
+stat/$(am__dirstamp):
+	@$(mkdir_p) stat
+	@: > stat/$(am__dirstamp)
+stat/$(DEPDIR)/$(am__dirstamp):
+	@$(mkdir_p) stat/$(DEPDIR)
+	@: > stat/$(DEPDIR)/$(am__dirstamp)
+stat/valarrayMatrixMultiplier.lo: stat/$(am__dirstamp) \
+	stat/$(DEPDIR)/$(am__dirstamp)
 libgpsshogi.la: $(libgpsshogi_la_OBJECTS) $(libgpsshogi_la_DEPENDENCIES) 
 	$(CXXLINK) -rpath $(libdir) $(libgpsshogi_la_LDFLAGS) $(libgpsshogi_la_OBJECTS) $(libgpsshogi_la_LIBADD) $(LIBS)
 
 mostlyclean-compile:
 	-rm -f *.$(OBJEXT)
+	-rm -f ppair/captureAnnotations.$(OBJEXT)
+	-rm -f ppair/captureAnnotations.lo
+	-rm -f ppair/discriminationInstance.$(OBJEXT)
+	-rm -f ppair/discriminationInstance.lo
+	-rm -f ppair/pairDifference.$(OBJEXT)
+	-rm -f ppair/pairDifference.lo
+	-rm -f ppair/probability.$(OBJEXT)
+	-rm -f ppair/probability.lo
+	-rm -f ppair/quiescenceGenerator.$(OBJEXT)
+	-rm -f ppair/quiescenceGenerator.lo
+	-rm -f ppair/siblingUtil.$(OBJEXT)
+	-rm -f ppair/siblingUtil.lo
+	-rm -f ppair/siblingUtilGenerator.$(OBJEXT)
+	-rm -f ppair/siblingUtilGenerator.lo
+	-rm -f ppair/table.$(OBJEXT)
+	-rm -f ppair/table.lo
+	-rm -f progress/progressAnalyzer.$(OBJEXT)
+	-rm -f progress/progressAnalyzer.lo
+	-rm -f progress/progressWeights.$(OBJEXT)
+	-rm -f progress/progressWeights.lo
+	-rm -f progress/ptypeRank.$(OBJEXT)
+	-rm -f progress/ptypeRank.lo
+	-rm -f progress/ptypeoPosition.$(OBJEXT)
+	-rm -f progress/ptypeoPosition.lo
+	-rm -f stat/valarrayMatrixMultiplier.$(OBJEXT)
+	-rm -f stat/valarrayMatrixMultiplier.lo
 
 distclean-compile:
 	-rm -f *.tab.c
 
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/captureAnnotations.Plo@am__quote@
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/discriminationInstance.Plo@am__quote@
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/pairDifference.Plo@am__quote@
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/probability.Plo@am__quote@
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/progressAnalyzer.Plo@am__quote@
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/progressWeights.Plo@am__quote@
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/ptypeRank.Plo@am__quote@
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/ptypeoPosition.Plo@am__quote@
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/quiescenceGenerator.Plo@am__quote@
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/siblingUtil.Plo@am__quote@
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/siblingUtilGenerator.Plo@am__quote@
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/table.Plo@am__quote@
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/valarrayMatrixMultiplier.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@ppair/$(DEPDIR)/captureAnnotations.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@ppair/$(DEPDIR)/discriminationInstance.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@ppair/$(DEPDIR)/pairDifference.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@ppair/$(DEPDIR)/probability.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@ppair/$(DEPDIR)/quiescenceGenerator.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@ppair/$(DEPDIR)/siblingUtil.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@ppair/$(DEPDIR)/siblingUtilGenerator.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@ppair/$(DEPDIR)/table.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@progress/$(DEPDIR)/progressAnalyzer.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@progress/$(DEPDIR)/progressWeights.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@progress/$(DEPDIR)/ptypeRank.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@progress/$(DEPDIR)/ptypeoPosition.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@stat/$(DEPDIR)/valarrayMatrixMultiplier.Plo@am__quote@
 
 .cc.o:
-@am__fastdepCXX_TRUE@	if $(CXXCOMPILE) -MT $@ -MD -MP -MF "$(DEPDIR)/$*.Tpo" -c -o $@ $<; \
-@am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/$*.Tpo" "$(DEPDIR)/$*.Po"; else rm -f "$(DEPDIR)/$*.Tpo"; exit 1; fi
+@am__fastdepCXX_TRUE@	depbase=`echo $@ | sed 's|[^/]*$$|$(DEPDIR)/&|;s|\.o$$||'`; \
+@am__fastdepCXX_TRUE@	if $(CXXCOMPILE) -MT $@ -MD -MP -MF "$$depbase.Tpo" -c -o $@ $<; \
+@am__fastdepCXX_TRUE@	then mv -f "$$depbase.Tpo" "$$depbase.Po"; else rm -f "$$depbase.Tpo"; exit 1; fi
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='$<' object='$@' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(CXXCOMPILE) -c -o $@ $<
 
 .cc.obj:
-@am__fastdepCXX_TRUE@	if $(CXXCOMPILE) -MT $@ -MD -MP -MF "$(DEPDIR)/$*.Tpo" -c -o $@ `$(CYGPATH_W) '$<'`; \
-@am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/$*.Tpo" "$(DEPDIR)/$*.Po"; else rm -f "$(DEPDIR)/$*.Tpo"; exit 1; fi
+@am__fastdepCXX_TRUE@	depbase=`echo $@ | sed 's|[^/]*$$|$(DEPDIR)/&|;s|\.obj$$||'`; \
+@am__fastdepCXX_TRUE@	if $(CXXCOMPILE) -MT $@ -MD -MP -MF "$$depbase.Tpo" -c -o $@ `$(CYGPATH_W) '$<'`; \
+@am__fastdepCXX_TRUE@	then mv -f "$$depbase.Tpo" "$$depbase.Po"; else rm -f "$$depbase.Tpo"; exit 1; fi
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='$<' object='$@' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(CXXCOMPILE) -c -o $@ `$(CYGPATH_W) '$<'`
 
 .cc.lo:
-@am__fastdepCXX_TRUE@	if $(LTCXXCOMPILE) -MT $@ -MD -MP -MF "$(DEPDIR)/$*.Tpo" -c -o $@ $<; \
-@am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/$*.Tpo" "$(DEPDIR)/$*.Plo"; else rm -f "$(DEPDIR)/$*.Tpo"; exit 1; fi
+@am__fastdepCXX_TRUE@	depbase=`echo $@ | sed 's|[^/]*$$|$(DEPDIR)/&|;s|\.lo$$||'`; \
+@am__fastdepCXX_TRUE@	if $(LTCXXCOMPILE) -MT $@ -MD -MP -MF "$$depbase.Tpo" -c -o $@ $<; \
+@am__fastdepCXX_TRUE@	then mv -f "$$depbase.Tpo" "$$depbase.Plo"; else rm -f "$$depbase.Tpo"; exit 1; fi
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='$<' object='$@' libtool=yes @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(LTCXXCOMPILE) -c -o $@ $<
-
-probability.lo: ppair/probability.cc
-@am__fastdepCXX_TRUE@	if $(LIBTOOL) --tag=CXX --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT probability.lo -MD -MP -MF "$(DEPDIR)/probability.Tpo" -c -o probability.lo `test -f 'ppair/probability.cc' || echo '$(srcdir)/'`ppair/probability.cc; \
-@am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/probability.Tpo" "$(DEPDIR)/probability.Plo"; else rm -f "$(DEPDIR)/probability.Tpo"; exit 1; fi
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='ppair/probability.cc' object='probability.lo' libtool=yes @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(LIBTOOL) --tag=CXX --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o probability.lo `test -f 'ppair/probability.cc' || echo '$(srcdir)/'`ppair/probability.cc
-
-table.lo: ppair/table.cc
-@am__fastdepCXX_TRUE@	if $(LIBTOOL) --tag=CXX --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT table.lo -MD -MP -MF "$(DEPDIR)/table.Tpo" -c -o table.lo `test -f 'ppair/table.cc' || echo '$(srcdir)/'`ppair/table.cc; \
-@am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/table.Tpo" "$(DEPDIR)/table.Plo"; else rm -f "$(DEPDIR)/table.Tpo"; exit 1; fi
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='ppair/table.cc' object='table.lo' libtool=yes @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(LIBTOOL) --tag=CXX --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o table.lo `test -f 'ppair/table.cc' || echo '$(srcdir)/'`ppair/table.cc
-
-pairDifference.lo: ppair/pairDifference.cc
-@am__fastdepCXX_TRUE@	if $(LIBTOOL) --tag=CXX --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT pairDifference.lo -MD -MP -MF "$(DEPDIR)/pairDifference.Tpo" -c -o pairDifference.lo `test -f 'ppair/pairDifference.cc' || echo '$(srcdir)/'`ppair/pairDifference.cc; \
-@am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/pairDifference.Tpo" "$(DEPDIR)/pairDifference.Plo"; else rm -f "$(DEPDIR)/pairDifference.Tpo"; exit 1; fi
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='ppair/pairDifference.cc' object='pairDifference.lo' libtool=yes @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(LIBTOOL) --tag=CXX --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o pairDifference.lo `test -f 'ppair/pairDifference.cc' || echo '$(srcdir)/'`ppair/pairDifference.cc
-
-discriminationInstance.lo: ppair/discriminationInstance.cc
-@am__fastdepCXX_TRUE@	if $(LIBTOOL) --tag=CXX --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT discriminationInstance.lo -MD -MP -MF "$(DEPDIR)/discriminationInstance.Tpo" -c -o discriminationInstance.lo `test -f 'ppair/discriminationInstance.cc' || echo '$(srcdir)/'`ppair/discriminationInstance.cc; \
-@am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/discriminationInstance.Tpo" "$(DEPDIR)/discriminationInstance.Plo"; else rm -f "$(DEPDIR)/discriminationInstance.Tpo"; exit 1; fi
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='ppair/discriminationInstance.cc' object='discriminationInstance.lo' libtool=yes @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(LIBTOOL) --tag=CXX --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o discriminationInstance.lo `test -f 'ppair/discriminationInstance.cc' || echo '$(srcdir)/'`ppair/discriminationInstance.cc
-
-siblingUtil.lo: ppair/siblingUtil.cc
-@am__fastdepCXX_TRUE@	if $(LIBTOOL) --tag=CXX --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT siblingUtil.lo -MD -MP -MF "$(DEPDIR)/siblingUtil.Tpo" -c -o siblingUtil.lo `test -f 'ppair/siblingUtil.cc' || echo '$(srcdir)/'`ppair/siblingUtil.cc; \
-@am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/siblingUtil.Tpo" "$(DEPDIR)/siblingUtil.Plo"; else rm -f "$(DEPDIR)/siblingUtil.Tpo"; exit 1; fi
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='ppair/siblingUtil.cc' object='siblingUtil.lo' libtool=yes @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(LIBTOOL) --tag=CXX --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o siblingUtil.lo `test -f 'ppair/siblingUtil.cc' || echo '$(srcdir)/'`ppair/siblingUtil.cc
-
-siblingUtilGenerator.lo: ppair/siblingUtilGenerator.cc
-@am__fastdepCXX_TRUE@	if $(LIBTOOL) --tag=CXX --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT siblingUtilGenerator.lo -MD -MP -MF "$(DEPDIR)/siblingUtilGenerator.Tpo" -c -o siblingUtilGenerator.lo `test -f 'ppair/siblingUtilGenerator.cc' || echo '$(srcdir)/'`ppair/siblingUtilGenerator.cc; \
-@am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/siblingUtilGenerator.Tpo" "$(DEPDIR)/siblingUtilGenerator.Plo"; else rm -f "$(DEPDIR)/siblingUtilGenerator.Tpo"; exit 1; fi
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='ppair/siblingUtilGenerator.cc' object='siblingUtilGenerator.lo' libtool=yes @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(LIBTOOL) --tag=CXX --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o siblingUtilGenerator.lo `test -f 'ppair/siblingUtilGenerator.cc' || echo '$(srcdir)/'`ppair/siblingUtilGenerator.cc
-
-quiescenceGenerator.lo: ppair/quiescenceGenerator.cc
-@am__fastdepCXX_TRUE@	if $(LIBTOOL) --tag=CXX --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT quiescenceGenerator.lo -MD -MP -MF "$(DEPDIR)/quiescenceGenerator.Tpo" -c -o quiescenceGenerator.lo `test -f 'ppair/quiescenceGenerator.cc' || echo '$(srcdir)/'`ppair/quiescenceGenerator.cc; \
-@am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/quiescenceGenerator.Tpo" "$(DEPDIR)/quiescenceGenerator.Plo"; else rm -f "$(DEPDIR)/quiescenceGenerator.Tpo"; exit 1; fi
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='ppair/quiescenceGenerator.cc' object='quiescenceGenerator.lo' libtool=yes @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(LIBTOOL) --tag=CXX --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o quiescenceGenerator.lo `test -f 'ppair/quiescenceGenerator.cc' || echo '$(srcdir)/'`ppair/quiescenceGenerator.cc
-
-captureAnnotations.lo: ppair/captureAnnotations.cc
-@am__fastdepCXX_TRUE@	if $(LIBTOOL) --tag=CXX --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT captureAnnotations.lo -MD -MP -MF "$(DEPDIR)/captureAnnotations.Tpo" -c -o captureAnnotations.lo `test -f 'ppair/captureAnnotations.cc' || echo '$(srcdir)/'`ppair/captureAnnotations.cc; \
-@am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/captureAnnotations.Tpo" "$(DEPDIR)/captureAnnotations.Plo"; else rm -f "$(DEPDIR)/captureAnnotations.Tpo"; exit 1; fi
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='ppair/captureAnnotations.cc' object='captureAnnotations.lo' libtool=yes @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(LIBTOOL) --tag=CXX --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o captureAnnotations.lo `test -f 'ppair/captureAnnotations.cc' || echo '$(srcdir)/'`ppair/captureAnnotations.cc
-
-ptypeoPosition.lo: progress/ptypeoPosition.cc
-@am__fastdepCXX_TRUE@	if $(LIBTOOL) --tag=CXX --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT ptypeoPosition.lo -MD -MP -MF "$(DEPDIR)/ptypeoPosition.Tpo" -c -o ptypeoPosition.lo `test -f 'progress/ptypeoPosition.cc' || echo '$(srcdir)/'`progress/ptypeoPosition.cc; \
-@am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/ptypeoPosition.Tpo" "$(DEPDIR)/ptypeoPosition.Plo"; else rm -f "$(DEPDIR)/ptypeoPosition.Tpo"; exit 1; fi
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='progress/ptypeoPosition.cc' object='ptypeoPosition.lo' libtool=yes @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(LIBTOOL) --tag=CXX --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o ptypeoPosition.lo `test -f 'progress/ptypeoPosition.cc' || echo '$(srcdir)/'`progress/ptypeoPosition.cc
-
-progressAnalyzer.lo: progress/progressAnalyzer.cc
-@am__fastdepCXX_TRUE@	if $(LIBTOOL) --tag=CXX --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT progressAnalyzer.lo -MD -MP -MF "$(DEPDIR)/progressAnalyzer.Tpo" -c -o progressAnalyzer.lo `test -f 'progress/progressAnalyzer.cc' || echo '$(srcdir)/'`progress/progressAnalyzer.cc; \
-@am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/progressAnalyzer.Tpo" "$(DEPDIR)/progressAnalyzer.Plo"; else rm -f "$(DEPDIR)/progressAnalyzer.Tpo"; exit 1; fi
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='progress/progressAnalyzer.cc' object='progressAnalyzer.lo' libtool=yes @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(LIBTOOL) --tag=CXX --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o progressAnalyzer.lo `test -f 'progress/progressAnalyzer.cc' || echo '$(srcdir)/'`progress/progressAnalyzer.cc
-
-progressWeights.lo: progress/progressWeights.cc
-@am__fastdepCXX_TRUE@	if $(LIBTOOL) --tag=CXX --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT progressWeights.lo -MD -MP -MF "$(DEPDIR)/progressWeights.Tpo" -c -o progressWeights.lo `test -f 'progress/progressWeights.cc' || echo '$(srcdir)/'`progress/progressWeights.cc; \
-@am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/progressWeights.Tpo" "$(DEPDIR)/progressWeights.Plo"; else rm -f "$(DEPDIR)/progressWeights.Tpo"; exit 1; fi
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='progress/progressWeights.cc' object='progressWeights.lo' libtool=yes @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(LIBTOOL) --tag=CXX --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o progressWeights.lo `test -f 'progress/progressWeights.cc' || echo '$(srcdir)/'`progress/progressWeights.cc
-
-ptypeRank.lo: progress/ptypeRank.cc
-@am__fastdepCXX_TRUE@	if $(LIBTOOL) --tag=CXX --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT ptypeRank.lo -MD -MP -MF "$(DEPDIR)/ptypeRank.Tpo" -c -o ptypeRank.lo `test -f 'progress/ptypeRank.cc' || echo '$(srcdir)/'`progress/ptypeRank.cc; \
-@am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/ptypeRank.Tpo" "$(DEPDIR)/ptypeRank.Plo"; else rm -f "$(DEPDIR)/ptypeRank.Tpo"; exit 1; fi
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='progress/ptypeRank.cc' object='ptypeRank.lo' libtool=yes @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(LIBTOOL) --tag=CXX --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o ptypeRank.lo `test -f 'progress/ptypeRank.cc' || echo '$(srcdir)/'`progress/ptypeRank.cc
-
-valarrayMatrixMultiplier.lo: stat/valarrayMatrixMultiplier.cc
-@am__fastdepCXX_TRUE@	if $(LIBTOOL) --tag=CXX --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -MT valarrayMatrixMultiplier.lo -MD -MP -MF "$(DEPDIR)/valarrayMatrixMultiplier.Tpo" -c -o valarrayMatrixMultiplier.lo `test -f 'stat/valarrayMatrixMultiplier.cc' || echo '$(srcdir)/'`stat/valarrayMatrixMultiplier.cc; \
-@am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/valarrayMatrixMultiplier.Tpo" "$(DEPDIR)/valarrayMatrixMultiplier.Plo"; else rm -f "$(DEPDIR)/valarrayMatrixMultiplier.Tpo"; exit 1; fi
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='stat/valarrayMatrixMultiplier.cc' object='valarrayMatrixMultiplier.lo' libtool=yes @AMDEPBACKSLASH@
-@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
-@am__fastdepCXX_FALSE@	$(LIBTOOL) --tag=CXX --mode=compile $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS) -c -o valarrayMatrixMultiplier.lo `test -f 'stat/valarrayMatrixMultiplier.cc' || echo '$(srcdir)/'`stat/valarrayMatrixMultiplier.cc
 
 mostlyclean-libtool:
 	-rm -f *.lo
 
 clean-libtool:
 	-rm -rf .libs _libs
+	-rm -rf ppair/.libs ppair/_libs
+	-rm -rf progress/.libs progress/_libs
+	-rm -rf stat/.libs stat/_libs
 
 distclean-libtool:
 	-rm -f libtool
 uninstall-info-am:
+install-nobase_includeHEADERS: $(nobase_include_HEADERS)
+	@$(NORMAL_INSTALL)
+	test -z "$(includedir)" || $(mkdir_p) "$(DESTDIR)$(includedir)"
+	@$(am__vpath_adj_setup) \
+	list='$(nobase_include_HEADERS)'; for p in $$list; do \
+	  if test -f "$$p"; then d=; else d="$(srcdir)/"; fi; \
+	  $(am__vpath_adj) \
+	  echo " $(nobase_includeHEADERS_INSTALL) '$$d$$p' '$(DESTDIR)$(includedir)/$$f'"; \
+	  $(nobase_includeHEADERS_INSTALL) "$$d$$p" "$(DESTDIR)$(includedir)/$$f"; \
+	done
+
+uninstall-nobase_includeHEADERS:
+	@$(NORMAL_UNINSTALL)
+	@$(am__vpath_adj_setup) \
+	list='$(nobase_include_HEADERS)'; for p in $$list; do \
+	  $(am__vpath_adj) \
+	  echo " rm -f '$(DESTDIR)$(includedir)/$$f'"; \
+	  rm -f "$(DESTDIR)$(includedir)/$$f"; \
+	done
+
+# This directory's subdirectories are mostly independent; you can cd
+# into them and run `make' without going through this Makefile.
+# To change the values of `make' variables: instead of editing Makefiles,
+# (1) if the variable is set in `config.status', edit `config.status'
+#     (which will cause the Makefiles to be regenerated when you run `make');
+# (2) otherwise, pass the desired values on the `make' command line.
+$(RECURSIVE_TARGETS):
+	@failcom='exit 1'; \
+	for f in x $$MAKEFLAGS; do \
+	  case $$f in \
+	    *=* | --[!k]*);; \
+	    *k*) failcom='fail=yes';; \
+	  esac; \
+	done; \
+	dot_seen=no; \
+	target=`echo $@ | sed s/-recursive//`; \
+	list='$(SUBDIRS)'; for subdir in $$list; do \
+	  echo "Making $$target in $$subdir"; \
+	  if test "$$subdir" = "."; then \
+	    dot_seen=yes; \
+	    local_target="$$target-am"; \
+	  else \
+	    local_target="$$target"; \
+	  fi; \
+	  (cd $$subdir && $(MAKE) $(AM_MAKEFLAGS) $$local_target) \
+	  || eval $$failcom; \
+	done; \
+	if test "$$dot_seen" = "no"; then \
+	  $(MAKE) $(AM_MAKEFLAGS) "$$target-am" || exit 1; \
+	fi; test -z "$$fail"
+
+mostlyclean-recursive clean-recursive distclean-recursive \
+maintainer-clean-recursive:
+	@failcom='exit 1'; \
+	for f in x $$MAKEFLAGS; do \
+	  case $$f in \
+	    *=* | --[!k]*);; \
+	    *k*) failcom='fail=yes';; \
+	  esac; \
+	done; \
+	dot_seen=no; \
+	case "$@" in \
+	  distclean-* | maintainer-clean-*) list='$(DIST_SUBDIRS)' ;; \
+	  *) list='$(SUBDIRS)' ;; \
+	esac; \
+	rev=''; for subdir in $$list; do \
+	  if test "$$subdir" = "."; then :; else \
+	    rev="$$subdir $$rev"; \
+	  fi; \
+	done; \
+	rev="$$rev ."; \
+	target=`echo $@ | sed s/-recursive//`; \
+	for subdir in $$rev; do \
+	  echo "Making $$target in $$subdir"; \
+	  if test "$$subdir" = "."; then \
+	    local_target="$$target-am"; \
+	  else \
+	    local_target="$$target"; \
+	  fi; \
+	  (cd $$subdir && $(MAKE) $(AM_MAKEFLAGS) $$local_target) \
+	  || eval $$failcom; \
+	done && test -z "$$fail"
+tags-recursive:
+	list='$(SUBDIRS)'; for subdir in $$list; do \
+	  test "$$subdir" = . || (cd $$subdir && $(MAKE) $(AM_MAKEFLAGS) tags); \
+	done
+ctags-recursive:
+	list='$(SUBDIRS)'; for subdir in $$list; do \
+	  test "$$subdir" = . || (cd $$subdir && $(MAKE) $(AM_MAKEFLAGS) ctags); \
+	done
 
 ID: $(HEADERS) $(SOURCES) $(LISP) $(TAGS_FILES)
 	list='$(SOURCES) $(HEADERS) $(LISP) $(TAGS_FILES)'; \
@@ -398,10 +520,23 @@ ID: $(HEADERS) $(SOURCES) $(LISP) $(TAGS_FILES)
 	mkid -fID $$unique
 tags: TAGS
 
-TAGS:  $(HEADERS) $(SOURCES)  $(TAGS_DEPENDENCIES) \
+TAGS: tags-recursive $(HEADERS) $(SOURCES)  $(TAGS_DEPENDENCIES) \
 		$(TAGS_FILES) $(LISP)
 	tags=; \
 	here=`pwd`; \
+	if ($(ETAGS) --etags-include --version) >/dev/null 2>&1; then \
+	  include_option=--etags-include; \
+	  empty_fix=.; \
+	else \
+	  include_option=--include; \
+	  empty_fix=; \
+	fi; \
+	list='$(SUBDIRS)'; for subdir in $$list; do \
+	  if test "$$subdir" = .; then :; else \
+	    test ! -f $$subdir/TAGS || \
+	      tags="$$tags $$include_option=$$here/$$subdir/TAGS"; \
+	  fi; \
+	done; \
 	list='$(SOURCES) $(HEADERS)  $(LISP) $(TAGS_FILES)'; \
 	unique=`for i in $$list; do \
 	    if test -f "$$i"; then echo $$i; else echo $(srcdir)/$$i; fi; \
@@ -414,7 +549,7 @@ TAGS:  $(HEADERS) $(SOURCES)  $(TAGS_DEPENDENCIES) \
 	    $$tags $$unique; \
 	fi
 ctags: CTAGS
-CTAGS:  $(HEADERS) $(SOURCES)  $(TAGS_DEPENDENCIES) \
+CTAGS: ctags-recursive $(HEADERS) $(SOURCES)  $(TAGS_DEPENDENCIES) \
 		$(TAGS_FILES) $(LISP)
 	tags=; \
 	here=`pwd`; \
@@ -437,6 +572,7 @@ distclean-tags:
 	-rm -f TAGS ID GTAGS GRTAGS GSYMS GPATH tags
 
 distdir: $(DISTFILES)
+	$(mkdir_p) $(distdir)/../include/gpsshogi/gui $(distdir)/../include/osl/ppair $(distdir)/../include/osl/progress $(distdir)/../include/osl/stat $(distdir)/../include/osl/stl
 	@srcdirstrip=`echo "$(srcdir)" | sed 's|.|.|g'`; \
 	topsrcdirstrip=`echo "$(top_srcdir)" | sed 's|.|.|g'`; \
 	list='$(DISTFILES)'; for file in $$list; do \
@@ -463,22 +599,38 @@ distdir: $(DISTFILES)
 	    || exit 1; \
 	  fi; \
 	done
+	list='$(DIST_SUBDIRS)'; for subdir in $$list; do \
+	  if test "$$subdir" = .; then :; else \
+	    test -d "$(distdir)/$$subdir" \
+	    || $(mkdir_p) "$(distdir)/$$subdir" \
+	    || exit 1; \
+	    distdir=`$(am__cd) $(distdir) && pwd`; \
+	    top_distdir=`$(am__cd) $(top_distdir) && pwd`; \
+	    (cd $$subdir && \
+	      $(MAKE) $(AM_MAKEFLAGS) \
+	        top_distdir="$$top_distdir" \
+	        distdir="$$distdir/$$subdir" \
+	        distdir) \
+	      || exit 1; \
+	  fi; \
+	done
 check-am: all-am
-check: check-am
-all-am: Makefile $(LTLIBRARIES)
-installdirs:
-	for dir in "$(DESTDIR)$(libdir)"; do \
+check: check-recursive
+all-am: Makefile $(LTLIBRARIES) $(HEADERS)
+installdirs: installdirs-recursive
+installdirs-am:
+	for dir in "$(DESTDIR)$(libdir)" "$(DESTDIR)$(includedir)"; do \
 	  test -z "$$dir" || $(mkdir_p) "$$dir"; \
 	done
-install: install-am
-install-exec: install-exec-am
-install-data: install-data-am
-uninstall: uninstall-am
+install: install-recursive
+install-exec: install-exec-recursive
+install-data: install-data-recursive
+uninstall: uninstall-recursive
 
 install-am: all-am
 	@$(MAKE) $(AM_MAKEFLAGS) install-exec-am install-data-am
 
-installcheck: installcheck-am
+installcheck: installcheck-recursive
 install-strip:
 	$(MAKE) $(AM_MAKEFLAGS) INSTALL_PROGRAM="$(INSTALL_STRIP_PROGRAM)" \
 	  install_sh_PROGRAM="$(INSTALL_STRIP_PROGRAM)" INSTALL_STRIP_FLAG=-s \
@@ -490,73 +642,85 @@ clean-generic:
 
 distclean-generic:
 	-test -z "$(CONFIG_CLEAN_FILES)" || rm -f $(CONFIG_CLEAN_FILES)
+	-rm -f ppair/$(DEPDIR)/$(am__dirstamp)
+	-rm -f ppair/$(am__dirstamp)
+	-rm -f progress/$(DEPDIR)/$(am__dirstamp)
+	-rm -f progress/$(am__dirstamp)
+	-rm -f stat/$(DEPDIR)/$(am__dirstamp)
+	-rm -f stat/$(am__dirstamp)
 
 maintainer-clean-generic:
 	@echo "This command is intended for maintainers to use"
 	@echo "it deletes files that may require special tools to rebuild."
-clean: clean-am
+clean: clean-recursive
 
 clean-am: clean-generic clean-libLTLIBRARIES clean-libtool \
 	mostlyclean-am
 
-distclean: distclean-am
-	-rm -rf ./$(DEPDIR)
+distclean: distclean-recursive
+	-rm -rf ppair/$(DEPDIR) progress/$(DEPDIR) stat/$(DEPDIR)
 	-rm -f Makefile
 distclean-am: clean-am distclean-compile distclean-generic \
 	distclean-libtool distclean-tags
 
-dvi: dvi-am
+dvi: dvi-recursive
 
 dvi-am:
 
-html: html-am
+html: html-recursive
 
-info: info-am
+info: info-recursive
 
 info-am:
 
-install-data-am:
+install-data-am: install-nobase_includeHEADERS
 
 install-exec-am: install-libLTLIBRARIES
 
-install-info: install-info-am
+install-info: install-info-recursive
 
 install-man:
 
 installcheck-am:
 
-maintainer-clean: maintainer-clean-am
-	-rm -rf ./$(DEPDIR)
+maintainer-clean: maintainer-clean-recursive
+	-rm -rf ppair/$(DEPDIR) progress/$(DEPDIR) stat/$(DEPDIR)
 	-rm -f Makefile
 maintainer-clean-am: distclean-am maintainer-clean-generic
 
-mostlyclean: mostlyclean-am
+mostlyclean: mostlyclean-recursive
 
 mostlyclean-am: mostlyclean-compile mostlyclean-generic \
 	mostlyclean-libtool
 
-pdf: pdf-am
+pdf: pdf-recursive
 
 pdf-am:
 
-ps: ps-am
+ps: ps-recursive
 
 ps-am:
 
-uninstall-am: uninstall-info-am uninstall-libLTLIBRARIES
+uninstall-am: uninstall-info-am uninstall-libLTLIBRARIES \
+	uninstall-nobase_includeHEADERS
 
-.PHONY: CTAGS GTAGS all all-am check check-am clean clean-generic \
-	clean-libLTLIBRARIES clean-libtool ctags distclean \
+uninstall-info: uninstall-info-recursive
+
+.PHONY: $(RECURSIVE_TARGETS) CTAGS GTAGS all all-am check check-am \
+	clean clean-generic clean-libLTLIBRARIES clean-libtool \
+	clean-recursive ctags ctags-recursive distclean \
 	distclean-compile distclean-generic distclean-libtool \
-	distclean-tags distdir dvi dvi-am html html-am info info-am \
-	install install-am install-data install-data-am install-exec \
-	install-exec-am install-info install-info-am \
-	install-libLTLIBRARIES install-man install-strip installcheck \
-	installcheck-am installdirs maintainer-clean \
-	maintainer-clean-generic mostlyclean mostlyclean-compile \
-	mostlyclean-generic mostlyclean-libtool pdf pdf-am ps ps-am \
-	tags uninstall uninstall-am uninstall-info-am \
-	uninstall-libLTLIBRARIES
+	distclean-recursive distclean-tags distdir dvi dvi-am html \
+	html-am info info-am install install-am install-data \
+	install-data-am install-exec install-exec-am install-info \
+	install-info-am install-libLTLIBRARIES install-man \
+	install-nobase_includeHEADERS install-strip installcheck \
+	installcheck-am installdirs installdirs-am maintainer-clean \
+	maintainer-clean-generic maintainer-clean-recursive \
+	mostlyclean mostlyclean-compile mostlyclean-generic \
+	mostlyclean-libtool mostlyclean-recursive pdf pdf-am ps ps-am \
+	tags tags-recursive uninstall uninstall-am uninstall-info-am \
+	uninstall-libLTLIBRARIES uninstall-nobase_includeHEADERS
 
 # Tell versions [3.59,3.63) of GNU make to not export all variables.
 # Otherwise a system limit (for SysV at least) may be exceeded.

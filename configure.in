@@ -6,7 +6,7 @@ AC_INIT(GPSShogi, 0.2.0)
 AC_CONFIG_AUX_DIR(config)
 AC_CONFIG_MACRO_DIR(config)
 AC_CONFIG_SRCDIR([bin/textPerformanceLog.h])
-AM_INIT_AUTOMAKE
+AM_INIT_AUTOMAKE([subdir-objects])
 
 # Checks for programs.
 AC_PROG_AWK
@@ -26,12 +26,26 @@ AC_PROG_LIBTOOL
 #AC_CHECK_LIB([gpsshogi], [main])
 # FIXME: Replace `main' with a function in `-lqdbm':
 AC_CHECK_LIB([qdbm], [main])
+AC_CHECK_LIB([osl_tcmalloc], [main])
+AC_CHECK_LIB([qt-mt], [main])
 # FIXME: Replace `main' with a function in `-lm':
 AC_CHECK_LIB([m], [main])
 # FIXME: Replace `main' with a function in `-lboost_thread':
 AC_CHECK_LIB([boost_thread], [main])
 # FIXME: Replace `main' with a function in `-losl':
 AC_CHECK_LIB([osl], [main])
+
+# tcmalloc
+
+# Qt commands
+AC_PATH_PROG(MOC, moc)
+if test "x$MOC" = "x"; then
+  AC_MSG_ERROR([error. moc command is required to build the viewer.])
+fi
+AC_PATH_PROG(UIC, uic)
+if test "x$UIC" = "x"; then
+  AC_MSG_ERROR([error. uic command is required to build the viewer.])
+fi
 
 # Checks for header files.
 AC_CHECK_HEADERS([unistd.h])
@@ -48,13 +62,37 @@ AC_C_VOLATILE
 AC_FUNC_ERROR_AT_LINE
 AC_HEADER_STDC
 AC_TYPE_SIGNAL
-AC_FUNC_STAT
-AC_CHECK_FUNCS([sqrt])
+#AC_FUNC_STAT
+#AC_CHECK_FUNCS([sqrt])
 
 ACX_PTHREAD
 
+# Find the X11 include and library directories
+#AC_PATH_X
+AC_PATH_XTRA
+
+if test "x$no_x" = "xyes"; then
+  AC_MSG_ERROR([The viewer requires the X Window System libraries and headers.])
+fi
+test x$x_includes = "x"  && x_includes="/usr/include"
+test x$x_libraries = "x" && x_libraries="/usr/lib"
+
+CFLAGS="$CFLAGS $X_CFLAGS"
+CXXFLAGS="$CXXFLAGS $X_CFLAGS"
+#LIBS="$LIBS $X_LIBS"
+#LDFLAGS="$LDFLAGS $LIBS $X_PRE_LIBS"
+LIBS="$LIBS $X_PRE_LIBS $X_LIBS $X_EXTRA_LIBS"
+LDFLAGS="$LDFLAGS $LIBS $X_PRE_LIBS"
+
+AC_CHECK_LIB([X11], [XOpenDisplay])
+AC_CHECK_LIB([Xext], [XShapeCombineMask])
+
+
+
 AC_CONFIG_FILES([Makefile
            lib/Makefile
-           bin/Makefile])
+           lib/gui/Makefile
+           bin/Makefile
+           sample/viewer/Makefile])
 AC_OUTPUT 
 
