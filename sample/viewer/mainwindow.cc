@@ -214,36 +214,36 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   lastAction->addTo(toolbar);
 #endif
 
-  moveLabel = new QLabel(QString::fromUtf8(" 1234手 "), this);
+  moveLabel = new QLabel(QString::fromUtf8(" 1234手 "), statusBar());
   moveLabel->setAlignment(Qt::AlignHCenter);
   moveLabel->setMinimumSize(moveLabel->sizeHint());
   statusBar()->addWidget(moveLabel);
 
-  turnLabel = new QLabel(QString::fromUtf8(" 先手 "), this);
+  turnLabel = new QLabel(QString::fromUtf8(" 先手 "), statusBar());
   turnLabel->setAlignment(Qt::AlignHCenter);
   turnLabel->setMinimumSize(turnLabel->sizeHint());
   statusBar()->addWidget(turnLabel);
 
   evalLabel = new QLabel(QString::fromUtf8("評価値: 1234567890"),
-			 this);
+			 statusBar());
   evalLabel->setAlignment(Qt::AlignHCenter);
   evalLabel->setMinimumSize(evalLabel->sizeHint());
   statusBar()->addWidget(evalLabel);
 
   progressLabel = new QLabel(QString::fromUtf8("進行度: 12"),
-			     this);
+			     statusBar());
   progressLabel->setAlignment(Qt::AlignHCenter);
   progressLabel->setMinimumSize(progressLabel->sizeHint());
   statusBar()->addWidget(progressLabel);
 
   threatmateLabel = new QLabel(QString::fromUtf8("詰めろ確率: 1234"),
-			       this);
+			       statusBar());
   threatmateLabel->setAlignment(Qt::AlignHCenter);
   threatmateLabel->setMinimumSize(threatmateLabel->sizeHint());
   statusBar()->addWidget(threatmateLabel);
 
   filenameLabel = new CopyLabel(QString::fromUtf8("12345678901234567890"),
-				this);
+				statusBar());
   filenameLabel->setAlignment(Qt::AlignHCenter);
   filenameLabel->setMinimumSize(filenameLabel->sizeHint());
   statusBar()->addWidget(filenameLabel);
