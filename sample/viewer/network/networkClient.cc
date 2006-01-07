@@ -262,11 +262,9 @@ handle_message(bool& reading,
     return true;
   }
 
-  mes.append(arg);
+  mes.append(arg + "\n");
   return false;
 }
-
-#include <iostream>
 
 void NetworkClient::
 socketReadyRead()
