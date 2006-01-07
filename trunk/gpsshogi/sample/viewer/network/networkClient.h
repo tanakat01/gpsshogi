@@ -3,15 +3,10 @@
 #include <qglobal.h>
 #if QT_VERSION >= 0x040000
 #include <Q3Socket>
-#include <Q3VBox>
 #else
 #include <qsocket.h>
-#include <qvbox.h>
 #define Q3Socket QSocket
-#define Q3VBox QVBox
-#define Q3HBox QHBox
 #endif
-#include <qapplication.h>
 #include <qtextedit.h>
 #include <qlineedit.h>
 #include <qlabel.h>
@@ -22,7 +17,7 @@
 #include <qtextstream.h>
 #include <qregexp.h>
 
-class NetworkClient : public Q3VBox
+class NetworkClient : public QWidget
 {
   Q_OBJECT
 
