@@ -21,26 +21,22 @@ NetworkClient(QWidget *parent)
   QVBoxLayout *mainLayout = new QVBoxLayout(this);
   QHBoxLayout *usersLayout = new QHBoxLayout;
   QLabel *lbu = new QLabel(tr("USERS:"), this);
-  lbu->setMaximumWidth(40);
   who = new QComboBox(this, "Users");
-  who->setMinimumWidth(100);
   who->insertItem("(Not logged in)");
   connect(this, SIGNAL(gotWho(QString)),
 	  SLOT(update_who(QString)));
   usersLayout->addWidget(lbu);
-  usersLayout->addWidget(who);
+  usersLayout->addWidget(who, 1);
   mainLayout->addLayout(usersLayout);
 
   QHBoxLayout *gamesLayout = new QHBoxLayout;
   QLabel *lbg = new QLabel(tr("GAMES:"), this);
-  lbg->setMaximumWidth(40);
   games = new QComboBox(this, "Games");
-  games->setMinimumWidth(100);
   games->insertItem("(Not logged in)");
   connect(this, SIGNAL(gotGames(QString)),
 	  SLOT(update_games(QString)));
   gamesLayout->addWidget(lbg);
-  gamesLayout->addWidget(games);
+  gamesLayout->addWidget(games, 1);
   mainLayout->addLayout(gamesLayout);
 
   QHBoxLayout *buttonLayout = new QHBoxLayout;
