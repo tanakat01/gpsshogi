@@ -215,12 +215,11 @@ void processFile(SearchPlayer& player, const char *filename)
     int depth = 0;
 
     const unsigned int nodes 
-      = recorder.nodeCount() + recorder.quiescenceCount()
-#if 0
-      + recorder.checkmateCount()
-#endif
-      ;
-    misc::PerfMon::message(cycles, "search finished", nodes);
+      = recorder.nodeCount() + recorder.quiescenceCount();
+    misc::PerfMon::message(cycles, "search ", nodes);
+    misc::PerfMon::message(cycles, "search+checkmate ", 
+			   nodes + recorder.checkmateCount());
+
     if (verbose >= 2)
       std::cout << best_move << "\n";
     
