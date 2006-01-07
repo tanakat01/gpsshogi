@@ -230,7 +230,7 @@ handle_message(bool& reading,
     mes = "";
   }
 
-  if (arg == "+OK\n")
+  if (arg == "+OK")
   {
     reading = false;
     return true;
@@ -248,12 +248,14 @@ socketReadyRead()
   // read from the server
   while (socket->canReadLine())
   {
-    QString line = trUtf8(socket->readLine());
+    QString line = QString::fromUtf8(socket->readLine());
+    // assuming we get LF as newline
+    line.chop(1);
     QTime now = QTime::currentTime();
 
     if (chat_re.search(line) != -1)
     {
-      info_text->append(tr("%1 %2 %3")
+      info_text->append(QString("%1 %2 %3")
 			.arg(now.toString("hh:mm:ss"))
 			.arg(chat_re.cap(2))
 			.arg(chat_re.cap(3)));
@@ -428,7 +430,7 @@ handle_command(QString com,
 {
   if (com == "LOGIN")
   {
-    if (arg != "+OK x1\n")
+    if (arg != "+OK x1")
     {
       QMessageBox::warning(this, "Login failed",
 			   tr("Login failed: got'%1'").arg(arg),
