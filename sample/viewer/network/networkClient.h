@@ -39,6 +39,7 @@ class NetworkClient : public QWidget
   void gotGames(QString);
   void gotBoard(QString);
   void gotLastMove(QString);
+  void chatReceived();
 
  private slots:
   void socketReadyRead();

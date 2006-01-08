@@ -19,6 +19,7 @@ class NtesukiViewer;
 class KifuViewer;
 class QuiescenceViewer;
 class NetworkViewer;
+class QPixmap;
 
 class Viewer : public QTabWidget
 {
@@ -76,7 +77,11 @@ private slots:
   void closeTab();
   void notifyOrientation(QWidget *widget);
   void notifyEffect(QWidget *widget);
+  void chatReceived();
+  void chatDisplayed();
 private:
+  void resetIcon();
+  void setChatIcon();
   void analyze(bool newTab);
   QString getFilenameToSave();
 
@@ -86,6 +91,8 @@ private:
   QuiescenceViewer *quiescenceViewer;
   KifuViewer *kifuViewer;
   NetworkViewer *networkViewer;
+
+  bool chatIcon;
 };
 #endif // _VIEWER_H
 // ;;; Local Variables:
