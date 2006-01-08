@@ -270,7 +270,7 @@ socketReadyRead()
   {
     QString line = QString::fromUtf8(socket->readLine());
     // assuming we get LF as newline
-    line.chop(1);
+    line.truncate(line.length() - 1);
     QTime now = QTime::currentTime();
 
     if (chat_re.search(line) != -1)
