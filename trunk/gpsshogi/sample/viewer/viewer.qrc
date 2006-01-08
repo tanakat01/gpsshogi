@@ -6,5 +6,7 @@
     <file>images/close.png</file>
     <file>images/end.png</file>
     <file>images/forward.png</file>
-  </qresource>
+    <file>images/icon.png</file>
+    <file>images/icon-chat.png</file>
+</qresource>
 </RCC>

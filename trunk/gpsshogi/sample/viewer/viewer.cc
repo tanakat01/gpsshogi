@@ -41,7 +41,7 @@
 #include <iostream>
 
 Viewer::Viewer(QWidget *parent, const char *name)
-  : QTabWidget(parent, name)
+  : QTabWidget(parent, name), chatIcon(false)
 {
   osl::eval::ProgressEval::setUp();
   kifuViewer = new KifuViewer(this);
@@ -83,6 +83,13 @@ Viewer::Viewer(QWidget *parent, const char *name)
 	  this, SLOT(notifyOrientation(QWidget *)));
   connect(this, SIGNAL(currentChanged(QWidget *)),
 	  this, SLOT(notifyEffect(QWidget *)));
+
+  connect(networkViewer, SIGNAL(chatReceived()),
+	  this, SLOT(chatReceived()));
+  connect(networkViewer, SIGNAL(painted()),
+	  this, SLOT(chatDisplayed()));
+
+  resetIcon();
 }
 
 int Viewer::evalState()
@@ -120,12 +127,14 @@ double Viewer::checkmateProbability()
 
 void Viewer::forward()
 {
+  setChatIcon();
   TabChild *child = (TabChild *)currentPage();
   child->forward();
 }
 
 void Viewer::backward()
 {
+  resetIcon();
   TabChild *child = (TabChild *)currentPage();
   child->backward();
 }
@@ -689,5 +698,37 @@ void Viewer::kifuAnalyze()
   if (((TabChild *)currentPage())->inherits("KifuViewer"))
   {
     ((KifuViewer *)currentPage())->analyze();
+  }
+}
+
+void Viewer::resetIcon()
+{
+#if QT_VERSION >= 0x040000
+  qApp->setWindowIcon(QIcon(":/images/icon.png"));
+#endif
+}
+
+void Viewer::setChatIcon()
+{
+#if QT_VERSION >= 0x040000
+  qApp->setWindowIcon(QIcon(":/images/icon-chat.png"));
+#endif
+}
+
+void Viewer::chatReceived()
+{
+  if (!chatIcon)
+  {
+    chatIcon = true;
+    setChatIcon();
+  }
+}
+
+void Viewer::chatDisplayed()
+{
+  if (chatIcon)
+  {
+    chatIcon = false;
+    resetIcon();
   }
 }

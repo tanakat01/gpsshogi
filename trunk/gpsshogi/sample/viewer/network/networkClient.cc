@@ -279,6 +279,7 @@ socketReadyRead()
 			.arg(now.toString("hh:mm:ss"))
 			.arg(chat_re.cap(2))
 			.arg(chat_re.cap(3)));
+      emit chatReceived();
     }
     else if (monitor_re.search(line) != -1)
     {
