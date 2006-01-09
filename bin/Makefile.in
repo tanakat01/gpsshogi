@@ -44,8 +44,10 @@ subdir = bin
 DIST_COMMON = $(nobase_dist_pkglib_SCRIPTS) $(srcdir)/Makefile.am \
 	$(srcdir)/Makefile.in
 ACLOCAL_M4 = $(top_srcdir)/aclocal.m4
-am__aclocal_m4_deps = $(top_srcdir)/acinclude.m4 \
-	$(top_srcdir)/configure.in
+am__aclocal_m4_deps = $(top_srcdir)/config/ac_cxx_namespaces.m4 \
+	$(top_srcdir)/config/acx_pthread.m4 \
+	$(top_srcdir)/config/ax_boost_thread.m4 \
+	$(top_srcdir)/acinclude.m4 $(top_srcdir)/configure.in
 am__configure_deps = $(am__aclocal_m4_deps) $(CONFIGURE_DEPENDENCIES) \
 	$(ACLOCAL_M4)
 mkinstalldirs = $(install_sh) -d
@@ -61,19 +63,21 @@ PROGRAMS = $(bin_PROGRAMS)
 am_alphabetastat_OBJECTS = alphabetastat.$(OBJEXT)
 alphabetastat_OBJECTS = $(am_alphabetastat_OBJECTS)
 alphabetastat_LDADD = $(LDADD)
-alphabetastat_DEPENDENCIES = libperformancelog.la
+am__DEPENDENCIES_1 =
+alphabetastat_DEPENDENCIES = $(am__DEPENDENCIES_1) \
+	libperformancelog.la
 am_brinkmate_OBJECTS = brinkmate.$(OBJEXT)
 brinkmate_OBJECTS = $(am_brinkmate_OBJECTS)
 brinkmate_LDADD = $(LDADD)
-brinkmate_DEPENDENCIES = libperformancelog.la
+brinkmate_DEPENDENCIES = $(am__DEPENDENCIES_1) libperformancelog.la
 am_gpsshogi_OBJECTS = gpsshogi.$(OBJEXT)
 gpsshogi_OBJECTS = $(am_gpsshogi_OBJECTS)
 gpsshogi_LDADD = $(LDADD)
-gpsshogi_DEPENDENCIES = libperformancelog.la
+gpsshogi_DEPENDENCIES = $(am__DEPENDENCIES_1) libperformancelog.la
 am_mtdfstat_OBJECTS = mtdfstat.$(OBJEXT)
 mtdfstat_OBJECTS = $(am_mtdfstat_OBJECTS)
 mtdfstat_LDADD = $(LDADD)
-mtdfstat_DEPENDENCIES = libperformancelog.la
+mtdfstat_DEPENDENCIES = $(am__DEPENDENCIES_1) libperformancelog.la
 am__vpath_adj_setup = srcdirstrip=`echo "$(srcdir)" | sed 's|.|.|g'`;
 am__vpath_adj = case $$p in \
     $(srcdir)/*) f=`echo "$$p" | sed "s|^$$srcdirstrip/||"`;; \
@@ -118,6 +122,7 @@ AUTOCONF = @AUTOCONF@
 AUTOHEADER = @AUTOHEADER@
 AUTOMAKE = @AUTOMAKE@
 AWK = @AWK@
+BOOST_THREAD_LIB = @BOOST_THREAD_LIB@
 CC = @CC@
 CCDEPMODE = @CCDEPMODE@
 CFLAGS = @CFLAGS@
@@ -158,6 +163,9 @@ PACKAGE_STRING = @PACKAGE_STRING@
 PACKAGE_TARNAME = @PACKAGE_TARNAME@
 PACKAGE_VERSION = @PACKAGE_VERSION@
 PATH_SEPARATOR = @PATH_SEPARATOR@
+PTHREAD_CC = @PTHREAD_CC@
+PTHREAD_CFLAGS = @PTHREAD_CFLAGS@
+PTHREAD_LIBS = @PTHREAD_LIBS@
 RANLIB = @RANLIB@
 SET_MAKE = @SET_MAKE@
 SHELL = @SHELL@
@@ -174,6 +182,7 @@ ac_ct_CXX = @ac_ct_CXX@
 ac_ct_F77 = @ac_ct_F77@
 ac_ct_RANLIB = @ac_ct_RANLIB@
 ac_ct_STRIP = @ac_ct_STRIP@
+acx_pthread_config = @acx_pthread_config@
 am__fastdepCC_FALSE = @am__fastdepCC_FALSE@
 am__fastdepCC_TRUE = @am__fastdepCC_TRUE@
 am__fastdepCXX_FALSE = @am__fastdepCXX_FALSE@

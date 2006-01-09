@@ -17,25 +17,19 @@ AC_PROG_LN_S
 # libtool
 AC_PROG_LIBTOOL
 
+AC_CXX_NAMESPACES
 #AC_DEFINE_UNQUOTED(OSL_HOME, "$datadir/$PACKAGE")
 
 # Checks for libraries.
 # FIXME: Replace `main' with a function in `-lcppunit':
 #AC_CHECK_LIB([cppunit], [main])
-# FIXME: Replace `main' with a function in `-lgpsshogi':
-#AC_CHECK_LIB([gpsshogi], [main])
-# FIXME: Replace `main' with a function in `-lqdbm':
 AC_CHECK_LIB([qdbm], [main])
 AC_CHECK_LIB([osl_tcmalloc], [main])
 AC_CHECK_LIB([qt-mt], [main])
-# FIXME: Replace `main' with a function in `-lm':
 AC_CHECK_LIB([m], [main])
-# FIXME: Replace `main' with a function in `-lboost_thread':
-AC_CHECK_LIB([boost_thread], [main])
-# FIXME: Replace `main' with a function in `-losl':
 AC_CHECK_LIB([osl], [main])
 
-# tcmalloc
+
 
 # Qt commands
 AC_PATH_PROG(MOC, moc)
@@ -66,6 +60,8 @@ AC_TYPE_SIGNAL
 #AC_CHECK_FUNCS([sqrt])
 
 ACX_PTHREAD
+AX_BOOST_THREAD
+LIBS="$LIBS -l$BOOST_THREAD_LIB"
 
 # Find the X11 include and library directories
 #AC_PATH_X
