@@ -11,7 +11,8 @@ LIBS += -L../../lib/gui -lgpsshogigui
 include(../../qt-common.pro)
 include(../../qt-common-local.pro)
 
-qt4 = $$find(QT_VERSION, "^4")
+qt_version = $$[QT_VERSION]
+qt4 = $$find(qt_version, "^4")
 count (qt4, 1) {
   QT += qt3support xml
   CONFIG += uic3
