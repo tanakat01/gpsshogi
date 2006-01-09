@@ -1,12 +1,15 @@
 TEMPLATE = app
 CONFIG += qt thread warn_on debug
 INCLUDEPATH += . ../../../osl/include ../../include
+isEmpty(GPSSHOGIGUI) {
+GPSSHOGIGUI = ../../lib/gui
+}
 macx {
   DEFINES += __WORDSIZE=32
 } else {
-  LIBS += -Wl,-rpath,`pwd`/../../lib/gui
+  LIBS += -Wl,-rpath,`pwd`/$$GPSSHOGIGUI
 }
-LIBS += -L../../lib/gui -lgpsshogigui
+LIBS += -L$$GPSSHOGIGUI -lgpsshogigui
 
 include(../../qt-common.pro)
 include(../../qt-common-local.pro)
