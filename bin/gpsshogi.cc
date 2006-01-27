@@ -43,6 +43,7 @@ void usage(const char *program_name)
 	    << "-r random player\n"
 	    << "-R disable reuse of table\n"
 	    << "-v verbose\n"
+	    << "-x send move with comment\n"
 	    << "\n";
   exit(1);
 }
@@ -123,8 +124,9 @@ void play(int argc,char **argv)
   int time_left = 1500;
   int byoyomi = 0;
   bool table_reuse = true;
+  bool show_move_with_comment = false;
 
-  while ((c = getopt(argc, argv, "aB:b:cd:e:f:l:L:n:k:K:Oo:pP:Rrst:T:w:vh")) != EOF)
+  while ((c = getopt(argc, argv, "aB:b:cd:e:f:l:L:n:k:K:Oo:pP:Rrst:T:w:xvh")) != EOF)
   {
     switch(c)
     {
@@ -185,6 +187,8 @@ void play(int argc,char **argv)
 	error_flag = true;
       break;
     case 'v':	verbose = true;
+      break;
+    case 'x':	show_move_with_comment = true;
       break;
     default:	error_flag = true;
     }
@@ -268,8 +272,10 @@ void play(int argc,char **argv)
   boost::scoped_ptr<CuiClient> client;
   if (csa_mode)
   {
-    client.reset(new CsaClient(black.get(), white.get(), logger.release(), 
-			       std::cin, std::cout));
+    CsaClient *c = new CsaClient(black.get(), white.get(), logger.release(), 
+				 std::cin, std::cout);
+    c->setShowMoveWithComment(show_move_with_comment);
+    client.reset(c);
   }
   else
   {
