@@ -123,10 +123,11 @@ void play(int argc,char **argv)
   std::string kisen_filename = OslConfig::home() + "data/kisen/01.kif";
   int time_left = 1500;
   int byoyomi = 0;
+  int kisen_moves = 30;
   bool table_reuse = true;
   bool show_move_with_comment = false;
 
-  while ((c = getopt(argc, argv, "aB:b:cd:e:f:l:L:n:k:K:Oo:pP:Rrst:T:w:xvh")) != EOF)
+  while ((c = getopt(argc, argv, "aB:b:cd:e:f:l:L:m:n:k:K:Oo:pP:Rrst:T:w:xvh")) != EOF)
   {
     switch(c)
     {
@@ -160,6 +161,10 @@ void play(int argc,char **argv)
       break;
     case 'L':	table_record_limit = atoi(optarg);
       std::cerr << "table_record_limit " << table_record_limit << "\n";
+      break;
+    case 'm': kisen_moves = atoi(optarg);
+      if (kisen_moves <= 0)
+ 	error_flag = true;
       break;
     case 'n':	node_limit = atoi(optarg);
       if (node_limit <= 0)
@@ -212,7 +217,8 @@ void play(int argc,char **argv)
   else if (kisen_id >= 0)
   {
     const RecordTracer tracer = 
-      RecordTracer::kisenRecord(kisen_filename.c_str(), kisen_id, 30, verbose);
+      RecordTracer::kisenRecord(kisen_filename.c_str(), kisen_id,
+				kisen_moves, verbose);
     black_book.reset(new RecordTracer(tracer));
     white_book.reset(new RecordTracer(tracer));
   }
