@@ -1,4 +1,4 @@
-app {
+contains(TEMPLATE, app) {
  OSL_LIB *= lib
  equals(OSL_LIB, lib) {
  LIBS += -L../../../osl/lib -losl -lboost_filesystem
