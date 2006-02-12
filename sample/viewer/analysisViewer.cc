@@ -580,16 +580,17 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
 			     const osl::stl::vector<osl::Move> &moves)
 {
   QStringList strList;
-  strList << PLAIN_ALPHA_BETA
-	  << PROGRESS_ALPHA_BETA
+  strList
 #ifdef USE_EACH_PLAYER_PROGRESS_PLAYER
-	  << EACH_PROGRESS_ALPHA_BETA
+    << EACH_PROGRESS_MTDF
 #endif
-	  << PLAIN_MTDF
-	  << PROGRESS_MTDF;
+    << PROGRESS_MTDF
+    << PLAIN_MTDF
 #ifdef USE_EACH_PLAYER_PROGRESS_PLAYER
-	  << EACH_PROGRESS_MTDF;
+    << EACH_PROGRESS_ALPHA_BETA
 #endif
+    << PROGRESS_ALPHA_BETA
+    << PLAIN_ALPHA_BETA;
   boost::scoped_ptr<SearchDialogImpl>
     dialog(new SearchDialogImpl(&strList,
 				algorithmIndex,
