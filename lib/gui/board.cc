@@ -225,8 +225,8 @@ Board::isOnBoard(int x, int y) const
     return false;
 }
 
-osl::Position gpsshogi::gui::
-Board::getPosition(int x, int y)
+const osl::Position gpsshogi::gui::
+Board::getPosition(int x, int y) const
 {
   if (isOnBoard(x, y))
   {
@@ -383,8 +383,8 @@ Board::toggleOrientation()
   update();
 }
 
-QPoint gpsshogi::gui::
-Board::positionToPoint(osl::Position position)
+const QPoint gpsshogi::gui::
+Board::positionToPoint(osl::Position position) const
 {
   int x = position.x();
   int y = position.y();
