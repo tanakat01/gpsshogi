@@ -7,6 +7,7 @@ include(../../qt-common.pro)
 include(../../qt-common-local.pro)
 qt_version = $$[QT_VERSION]
 qt4 = $$find(qt_version, "^4")
+
 count (qt4, 1) {
   RESOURCES = gui.qrc
 } else {
@@ -18,6 +19,8 @@ IMAGES = images/fu.png     images/ngin.png    images/rkaku.png  images/rryu.png 
 	images/kei.png    images/rgin.png    images/rnkei.png  images/uma.png \
 	images/kin.png    images/rgyoku.png  images/rnkyo.png \
 	images/kyo.png    images/rhi.png     images/ro.png
+QT3_ONLY_HEADERS = ../../include/gpsshogi/gui/editboard.h
+QT3_ONLY_SOURCES = editboard.cc
 }
 macx {
 CONFIG += staticlib
@@ -25,5 +28,8 @@ DEFINES += __WORDSIZE=32
 }
 
 # Input
-HEADERS += ../../include/gpsshogi/gui/board.h ../../include/gpsshogi/gui/util.h
-SOURCES += board.cc util.cc
+HEADERS += ../../include/gpsshogi/gui/board.h ../../include/gpsshogi/gui/util.h\
+ $$QT3_ONLY_HEADERS
+SOURCES += board.cc util.cc \
+ $$QT3_ONLY_SOURCES
+
