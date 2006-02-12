@@ -11,6 +11,9 @@
 #include "moveGeneratorDialog.h"
 #include "kisendialog.h"
 #include "networkdialog.h"
+#if QT_VERSION < 0x040000
+#include "boardEditor.h"
+#endif
 
 #include "osl/search/simpleHashTable.h"
 #include "osl/category/standardMoveGenerator.h"
@@ -55,6 +58,10 @@ Viewer::Viewer(QWidget *parent, const char *name)
   addTab(quiescenceViewer, "Quiescence Search");
   networkViewer = new NetworkViewer(this);
   addTab(networkViewer, "Network");
+#if QT_VERSION < 0x040000
+  boardEditor = new BoardEditor(this);
+  addTab(boardEditor, "Edit");
+#endif
 
 #if QT_VERSION >= 0x040000
   QPixmap close = QPixmap(":/images/close.png");

@@ -19,6 +19,9 @@ class NtesukiViewer;
 class KifuViewer;
 class QuiescenceViewer;
 class NetworkViewer;
+#if QT_VERSION < 0x040000
+class BoardEditor;
+#endif
 class QPixmap;
 
 class Viewer : public QTabWidget
@@ -91,6 +94,9 @@ private:
   QuiescenceViewer *quiescenceViewer;
   KifuViewer *kifuViewer;
   NetworkViewer *networkViewer;
+#if QT_VERSION < 0x040000
+  BoardEditor *boardEditor;
+#endif
 
   bool chatIcon;
 };
