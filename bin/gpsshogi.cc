@@ -14,6 +14,7 @@
 #include "osl/oslConfig.h"
 
 #include <boost/shared_ptr.hpp>
+#include <boost/lexical_cast.hpp>
 #include <memory>
 #include <iostream>
 #include <fstream>
@@ -127,15 +128,15 @@ void play(int argc,char **argv)
   bool table_reuse = true;
   bool show_move_with_comment = false;
 
+  try
+  {
   while ((c = getopt(argc, argv, "aB:b:cd:e:f:l:L:m:n:k:K:Oo:pP:Rrst:T:w:xvh")) != EOF)
   {
     switch(c)
     {
     case 'a':	use_alpha_beta = true;
       break;
-    case 'B':	byoyomi = atoi(optarg);
-      if (byoyomi < 0)
-	error_flag = true;
+    case 'B':	byoyomi = boost::lexical_cast<unsigned int>(optarg);
       break;
     case 'b':	black_name = optarg;
       break;
@@ -145,37 +146,33 @@ void play(int argc,char **argv)
       break;
     case 'c':	csa_mode = true;
       break;
-    case 'd':	deepening_step = atoi(optarg);
+    case 'd':	deepening_step = boost::lexical_cast<unsigned int>(optarg);
       break;
     case 'f':	initial_csa_file = optarg;
       break;
-    case 'k':	kisen_id = atoi(optarg);
-      if (kisen_id < 0)
-	error_flag = true;
+    case 'k':	kisen_id = boost::lexical_cast<unsigned int>(optarg);
       break;
     case 'K':	kisen_filename = optarg;
       break;
-    case 'l':	limit = atoi(optarg);
+    case 'l':	limit = boost::lexical_cast<int>(optarg);
       if (limit <= 0)
-	error_flag = true;
+        error_flag = true;
       break;
-    case 'L':	table_record_limit = atoi(optarg);
+    case 'L':	table_record_limit = boost::lexical_cast<int>(optarg);
       std::cerr << "table_record_limit " << table_record_limit << "\n";
       break;
-    case 'm': kisen_moves = atoi(optarg);
-      if (kisen_moves <= 0)
- 	error_flag = true;
+    case 'm':	kisen_moves = boost::lexical_cast<unsigned int>(optarg);
       break;
-    case 'n':	node_limit = atoi(optarg);
+    case 'n':	node_limit = boost::lexical_cast<int>(optarg);
       if (node_limit <= 0)
-	error_flag = true;
+        error_flag = true;
       break;
     case 'O':	use_opening_book = false;
       break;
     case 'o':	output_filename = optarg;
       break;
     case 'P':	speculative = true;
-      max_threads = atoi(optarg);
+      max_threads = boost::lexical_cast<unsigned int>(optarg);
       break;
     case 'R':	table_reuse = false;
       break;
@@ -183,13 +180,11 @@ void play(int argc,char **argv)
       break;
     case 's':	sente = true;
       break;
-    case 't':	table_size = atoi(optarg);
+    case 't':	table_size = boost::lexical_cast<int>(optarg);
       if (table_size <= 0)
-	error_flag = true;
+        error_flag = true;
       break;
-    case 'T':	time_left = atoi(optarg);
-      if (time_left < 0)
-	error_flag = true;
+    case 'T':	time_left = boost::lexical_cast<unsigned int>(optarg);
       break;
     case 'v':	verbose = true;
       break;
@@ -197,6 +192,11 @@ void play(int argc,char **argv)
       break;
     default:	error_flag = true;
     }
+  }
+  }
+  catch (boost::bad_lexical_cast&)
+  {
+    error_flag = true;
   }
   if (error_flag)
     usage(program_name);
