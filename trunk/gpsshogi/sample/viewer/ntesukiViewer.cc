@@ -440,7 +440,7 @@ analyze(const state::SimpleState &sstate)
   boost::scoped_ptr<NtesukiAttackMoveGenerator> gam(new attack_move_t);
   boost::scoped_ptr<NtesukiDefenseMoveGenerator> gdm(new defense_move_t);
 #endif
-  volatile int stop_flag = false;
+  volatile bool stop_flag = false;
   if (searcher) delete searcher;
 #ifdef NTESUKI_BRANCH
   searcher = new searcher_t (state, mg.get(), tableNodeLimit, &stop_flag, true, 2);
