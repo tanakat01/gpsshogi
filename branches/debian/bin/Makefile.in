@@ -247,7 +247,8 @@ scripts-for-game/p4.sh \
 scripts-for-game/selfplay.sh \
 scripts-for-game/wdoor-nagai.sh \
 scripts-for-game/wdoor-yowai.sh \
-scripts-for-game/wdoor.sh
+scripts-for-game/wdoor.sh \
+scripts-for-game/wdoor30.sh
 
 all: all-am
 
