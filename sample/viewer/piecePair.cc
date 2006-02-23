@@ -8,8 +8,8 @@
 #include <qpainter.h>
 
 PiecePair::PiecePair(const osl::state::SimpleState& state,
-		     QWidget *parent, const char *name)
-  : gpsshogi::gui::Board(state, parent, name)
+		     QWidget *parent)
+  : gpsshogi::gui::Board(state, parent)
 {
   setManualMovement(false);
 }

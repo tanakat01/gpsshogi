@@ -5,12 +5,18 @@
 #include "osl/apply_move/applyMove.h"
 #include "osl/ntesuki/pdNtesukiResult.h"
 
+#include <qglobal.h>
+#if QT_VERSION >= 0x040000
+#include <Q3ProgressDialog>
+#else
+#include <qprogressdialog.h>
+#define Q3ProgressDialog QProgressDialog
+#endif
 #include <qmessagebox.h>
 #include <qlayout.h>
 #include <qstring.h>
 #include <qtooltip.h>
 #include <qthread.h>
-#include <qprogressdialog.h>
 #include <qspinbox.h>
 #include <qapplication.h>
 #include <sstream>
@@ -192,13 +198,13 @@ public:
       }
 
       colorGroup.setColor(QColorGroup::Text, bestColor);
-      QListViewItem::paintCell(p, colorGroup, column, width, align);
+      Q3ListViewItem::paintCell(p, colorGroup, column, width, align);
     }
     else
-      QListViewItem::paintCell(p, cg, column, width, align);
+      Q3ListViewItem::paintCell(p, cg, column, width, align);
   }
 
-  int compare(QListViewItem *i, int col, bool ascending) const
+  int compare(Q3ListViewItem *i, int col, bool ascending) const
   {
     if (is_pass)
       return -1;
@@ -221,13 +227,14 @@ public:
   }
 };
 
+#if QT_VERSION < 0x040000
 /* ======================================================================
  * NtesukiTip
  */
 class NtesukiTip : public QToolTip
 {
 public:
-  NtesukiTip(QWidget *parent, QListView *w) :
+  NtesukiTip(QWidget *parent, Q3ListView *w) :
     QToolTip(parent), listView(w)
   {}
 protected:
@@ -236,7 +243,7 @@ protected:
     NtesukiMoveItem *item = (NtesukiMoveItem *)listView->itemAt(pos);
     if (item)
     {
-      QRect r = listView->itemRect((QListViewItem *)item);
+      QRect r = listView->itemRect((Q3ListViewItem *)item);
       QString s;
       if (item->record)
       {
@@ -257,8 +264,9 @@ protected:
     }
   }
 private:
-  QListView *listView;
+  Q3ListView *listView;
 };
+#endif
 
 /* ======================================================================
  * NtesukiMoveViewer
@@ -271,10 +279,17 @@ NtesukiMoveViewer(QWidget *parent,
 {
   setRootIsDecorated(true);
 
+#if QT_VERSION < 0x040000
   tip = new NtesukiTip(viewport(), this);
+#endif
 
+#if QT_VERSION >= 0x040000
+  connect(this, SIGNAL(expanded(Q3ListViewItem *)),
+	  this, SLOT(expandNode(Q3ListViewItem *)));
+#else
   connect(this, SIGNAL(expanded(QListViewItem *)),
 	  this, SLOT(expandNode(QListViewItem *)));
+#endif
 
   addColumn("Move");
   addColumn("1 pn");
@@ -286,7 +301,9 @@ NtesukiMoveViewer(QWidget *parent,
 
 NtesukiMoveViewer::~NtesukiMoveViewer()
 {
+#if QT_VERSION < 0x040000
   delete tip;
+#endif
   delete searcher;
 }
 
@@ -317,7 +334,7 @@ void NtesukiMoveViewer::addItem(NtesukiMoveItem *parent)
 			  Util::moveToString(pass),
 			  "PASS", record_pass, NULL);
 
-    if (record_pass && !record_pass->moves.empty())
+    if (!record_pass->moves.empty())
     {
       item->setExpandable(true);
     }
@@ -356,7 +373,7 @@ void NtesukiMoveViewer::addItem(NtesukiMoveItem *parent)
 }
 
 void NtesukiMoveViewer::
-expandNode(QListViewItem *qitem)
+expandNode(Q3ListViewItem *qitem)
 {
   NtesukiMoveItem *item = (NtesukiMoveItem *)qitem;
   if (item->moves_expanded) return;
@@ -442,8 +459,8 @@ analyze(const state::SimpleState &sstate)
   {
     thread.start();
 
-    QProgressDialog progress("Searching...", "Abort Search", time_limit,
-			     this, 0, true);
+    Q3ProgressDialog progress("Searching...", "Abort Search", time_limit,
+			      this, 0, true);
     
     for (int i = 0; i < time_limit; i++)
     {
@@ -460,10 +477,13 @@ analyze(const state::SimpleState &sstate)
 	throw(NtesukiSearchCanceled());
 	break;
       }
-      if (thread.finished())
-      {
+#if QT_VERSION >= 0x040000
+      if (thread.isFinished())
 	break;
-      }
+#else
+      if (thread.finished())
+	break;
+#endif
     }
     
     if (!stop_flag) stop_flag = true;

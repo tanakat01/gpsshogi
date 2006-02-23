@@ -12,7 +12,7 @@ namespace gpsshogi
     {
       Q_OBJECT
     public:
-      Board(osl::SimpleState state, QWidget *parent = 0, const char *name = 0);
+      Board(osl::SimpleState state, QWidget *parent = 0);
       QSize sizeHint() const;
       void toggleOrientation();
       void setView(bool sente);
@@ -48,6 +48,9 @@ namespace gpsshogi
       osl::Piece selectedPiece;
       bool senteView;
       osl::state::SimpleState state;
+      const osl::Position getPosition(int x, int y) const;
+      const QPoint positionToPoint(const osl::Position position) const;
+      const QPixmap pieceToImage(osl::Piece) const;
     private:
       static const int STAND_SIZE = 80;
       static const int BOX_SIZE = 40;
@@ -56,9 +59,6 @@ namespace gpsshogi
       EffectType effect;
 
       bool isOnBoard(int x, int f) const;
-      osl::Position getPosition(int x, int y);
-      const QPixmap pieceToImage(osl::Piece) const;
-      QPoint positionToPoint(const osl::Position position);
     };
   }
 }

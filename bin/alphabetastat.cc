@@ -34,7 +34,7 @@ void usage(const char *prog)
 {
   using namespace std;
   cerr << "Usage: " << prog << " [-a num-analyze-moves=3] [-C] [-c] [-P] [-f #moves] [-l search-limit=1400] [-L hash-limit=1] [-t table-size=300 (*10000)] "
-       << "[-o log-file=abstat.log] [-d log-margin=0] [-i iterative-deeepening-initial-limit=600] [-s iterative-deeepening-step=200] csa-filenames "
+       << "[-o log-file=abstat.log] [-d log-margin=0] [-i iterative-deeepening-initial-limit=400] [-s iterative-deeepening-step=200] csa-filenames "
        << "[-p pairTableFilename=../data/sibling.pair] "
        << "[-n maximum-number-of-search-nodes] "
        << endl
@@ -42,7 +42,7 @@ void usage(const char *prog)
        << "-c play continuously by self-play\n"
        << "-P use PiecePairEvalTable instead of PieceEval\n"
        << endl;
-  cerr << "e.g. ./abstat -P -C -i 600 -s 200  -d 600 -a 3 -l 1600 -t 300 -L 1 -n 200000 ../data/www/tanase/2.csa\n";
+  cerr << "e.g. ./abstat -P -C -i 400 -s 200  -d 600 -a 3 -l 1600 -t 300 -L 1 -n 200000 ../data/www/tanase/2.csa\n";
   exit(1);
 }
 
@@ -57,7 +57,7 @@ int logMargin=0;
 size_t goForward=0;
 int hashLimit=-5;
 int numCorrect=0, numTotal=0;
-int idInitialLimit = 600, idStep=200;
+int idInitialLimit = 400, idStep=200;
 int maximumNumberOfSearchNodes = 1600000;
 int numPrintBestMoves = 3;
 bool selfPlay=false;
@@ -232,18 +232,18 @@ void processFile(const char *filename)
   do
   {
     SimpleHashTable table(tableSize,hashLimit);
+    table.setVerbose(true);
     AlphaBetaType abSearcher(state,checker,&table,recorder);
     abSearcher.setHistory(history);
     misc::PerfMon clock;
     bestMove = abSearcher.computeBestMoveIteratively
       (searchLimit, idStep, idInitialLimit, maximumNumberOfSearchNodes);
     cycles = clock.stop();
-    nodes = recorder.nodeCount() + recorder.quiescenceCount()
-#if 0
-      + recorder.checkmateCount()
-#endif
-      ;
-    misc::PerfMon::message(cycles, "search finished", nodes);
+    nodes = recorder.nodeCount() + recorder.quiescenceCount();
+
+    misc::PerfMon::message(cycles, "search ", nodes);
+    misc::PerfMon::message(cycles, "search+checkmate ", 
+			   nodes + recorder.checkmateCount());
 
     std::cout << bestMove << "\n";
     const SimpleHashRecord *record = table.find(state.getHash());

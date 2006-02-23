@@ -14,6 +14,7 @@
 #include "osl/oslConfig.h"
 
 #include <boost/shared_ptr.hpp>
+#include <boost/lexical_cast.hpp>
 #include <memory>
 #include <iostream>
 #include <fstream>
@@ -43,6 +44,7 @@ void usage(const char *program_name)
 	    << "-r random player\n"
 	    << "-R disable reuse of table\n"
 	    << "-v verbose\n"
+	    << "-x send move with comment\n"
 	    << "\n";
   exit(1);
 }
@@ -122,72 +124,79 @@ void play(int argc,char **argv)
   std::string kisen_filename = OslConfig::home() + "data/kisen/01.kif";
   int time_left = 1500;
   int byoyomi = 0;
+  int kisen_moves = 30;
   bool table_reuse = true;
+  bool show_move_with_comment = false;
 
-  while ((c = getopt(argc, argv, "aB:b:cd:e:f:l:L:n:k:K:Oo:pP:Rrst:T:w:vh")) != EOF)
+  try
   {
-    switch(c)
+    while ((c = getopt(argc, argv, "aB:b:cd:e:f:l:L:m:n:k:K:Oo:pP:Rrst:T:w:xvh")) != EOF)
     {
-    case 'a':	use_alpha_beta = true;
-      break;
-    case 'B':	byoyomi = atoi(optarg);
-      if (byoyomi < 0)
-	error_flag = true;
-      break;
-    case 'b':	black_name = optarg;
-      break;
-    case 'e':	eval_type = optarg;
-      break;
-    case 'w':	white_name = optarg;
-      break;
-    case 'c':	csa_mode = true;
-      break;
-    case 'd':	deepening_step = atoi(optarg);
-      break;
-    case 'f':	initial_csa_file = optarg;
-      break;
-    case 'k':	kisen_id = atoi(optarg);
-      if (kisen_id < 0)
-	error_flag = true;
-      break;
-    case 'K':	kisen_filename = optarg;
-      break;
-    case 'l':	limit = atoi(optarg);
-      if (limit <= 0)
-	error_flag = true;
-      break;
-    case 'L':	table_record_limit = atoi(optarg);
-      std::cerr << "table_record_limit " << table_record_limit << "\n";
-      break;
-    case 'n':	node_limit = atoi(optarg);
-      if (node_limit <= 0)
-	error_flag = true;
-      break;
-    case 'O':	use_opening_book = false;
-      break;
-    case 'o':	output_filename = optarg;
-      break;
-    case 'P':	speculative = true;
-      max_threads = atoi(optarg);
-      break;
-    case 'R':	table_reuse = false;
-      break;
-    case 'r':	random_player = true;
-      break;
-    case 's':	sente = true;
-      break;
-    case 't':	table_size = atoi(optarg);
-      if (table_size <= 0)
-	error_flag = true;
-      break;
-    case 'T':	time_left = atoi(optarg);
-      if (time_left < 0)
-	error_flag = true;
-      break;
-    case 'v':	verbose = true;
-      break;
-    default:	error_flag = true;
+      switch(c)
+      {
+      case 'a':	use_alpha_beta = true;
+	break;
+      case 'B':	byoyomi = boost::lexical_cast<unsigned int>(optarg);
+	break;
+      case 'b':	black_name = optarg;
+	break;
+      case 'e':	eval_type = optarg;
+	break;
+      case 'w':	white_name = optarg;
+	break;
+      case 'c':	csa_mode = true;
+	break;
+      case 'd':	deepening_step = boost::lexical_cast<unsigned int>(optarg);
+	break;
+      case 'f':	initial_csa_file = optarg;
+	break;
+      case 'k':	kisen_id = boost::lexical_cast<unsigned int>(optarg);
+	break;
+      case 'K':	kisen_filename = optarg;
+	break;
+      case 'l':	limit = boost::lexical_cast<int>(optarg);
+	if (limit <= 0)
+	  error_flag = true;
+	break;
+      case 'L':	table_record_limit = boost::lexical_cast<int>(optarg);
+	std::cerr << "table_record_limit " << table_record_limit << "\n";
+	break;
+      case 'm':	kisen_moves = boost::lexical_cast<unsigned int>(optarg);
+	break;
+      case 'n':	node_limit = boost::lexical_cast<int>(optarg);
+	if (node_limit <= 0)
+	  error_flag = true;
+	break;
+      case 'O':	use_opening_book = false;
+	break;
+      case 'o':	output_filename = optarg;
+	break;
+      case 'P':	speculative = true;
+	max_threads = boost::lexical_cast<unsigned int>(optarg);
+	break;
+      case 'R':	table_reuse = false;
+	break;
+      case 'r':	random_player = true;
+	break;
+      case 's':	sente = true;
+	break;
+      case 't':	table_size = boost::lexical_cast<int>(optarg);
+	if (table_size <= 0)
+	  error_flag = true;
+	break;
+      case 'T':	time_left = boost::lexical_cast<unsigned int>(optarg);
+	break;
+      case 'v':	verbose = true;
+	break;
+      case 'x':	show_move_with_comment = true;
+	break;
+      default:	error_flag = true;
+      }
     }
+  }
+  catch (boost::bad_lexical_cast&)
+  {
+    error_flag = true;
   }
   if (error_flag)
     usage(program_name);
@@ -208,7 +217,8 @@ void play(int argc,char **argv)
   else if (kisen_id >= 0)
   {
     const RecordTracer tracer = 
-      RecordTracer::kisenRecord(kisen_filename.c_str(), kisen_id, 30, verbose);
+      RecordTracer::kisenRecord(kisen_filename.c_str(), kisen_id,
+				kisen_moves, verbose);
     black_book.reset(new RecordTracer(tracer));
     white_book.reset(new RecordTracer(tracer));
   }
@@ -268,8 +278,10 @@ void play(int argc,char **argv)
   boost::scoped_ptr<CuiClient> client;
   if (csa_mode)
   {
-    client.reset(new CsaClient(black.get(), white.get(), logger.release(), 
-			       std::cin, std::cout));
+    CsaClient *c = new CsaClient(black.get(), white.get(), logger.release(), 
+				 std::cin, std::cout);
+    c->setShowMoveWithComment(show_move_with_comment);
+    client.reset(c);
   }
   else
   {

@@ -33,7 +33,9 @@ private:
 
   typedef osl::checkmate::DualCheckmateSearcher<osl::checkmate::DominanceTable> searcher_t;
   boost::scoped_ptr<searcher_t> searcher;
+#if QT_VERSION <= 0x040000
   MoveCountTip *tip;
+#endif
 };
 
 class CheckmateViewer : public BoardAndListTabChild

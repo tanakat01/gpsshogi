@@ -7,7 +7,7 @@ class SearchDialogImpl : public SearchDialog
 {
   Q_OBJECT
 public:
-  SearchDialogImpl(const QStrList *list,
+  SearchDialogImpl(const QStringList *list,
 		   int algorithmIndex,
 		   int depthLimit, int initialDepthLimit,
 		   int deepningStep, int nodeLimit,

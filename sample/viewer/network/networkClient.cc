@@ -3,63 +3,74 @@
 #include <qcolor.h>
 #include <qdatetime.h>
 #include "networkBoard.h"
+#include <qlayout.h>
+
+#include <stdlib.h>
 
 /* GUI Layout
  */
 NetworkClient::
 NetworkClient(QWidget *parent)
-  :QVBox(parent),
-   chat_re("^##\\[([A-Z]+)\\]\\[([A-z0-9\\@\\_\\-\\.]+)\\](.+)"),
-   monitor_re("^##\\[([A-Z]+)\\]\\[([A-z0-9\\@\\_\\+\\-\\.]+)\\] (.+)"),
-   command_re("^##\\[([A-Z]+)\\] (.+)"),
-   who_re("(.+) x1 (.+)")
+  : QWidget(parent),
+    chat_re("^##\\[([A-Z]+)\\]\\[([A-z0-9\\@\\_\\-\\.]+)\\](.+)"),
+    monitor_re("^##\\[([A-Z]+)\\]\\[([A-z0-9\\@\\_\\+\\-\\.]+)\\] (.+)"),
+    command_re("^##\\[([A-Z]+)\\] (.+)"),
+    who_re("(.+) x1 (.+)")
 {
   /* list box */
-  QVBox *lb = new QVBox(this);
-  QHBox *lba = new QHBox(lb);
-  QLabel *lbu = new QLabel(tr("USERS:"), lba);
-  lbu->setMaximumWidth(40);
-  who = new QComboBox(lba, "Users");
-  who->setMinimumWidth(100);
+  QVBoxLayout *mainLayout = new QVBoxLayout(this);
+  QHBoxLayout *usersLayout = new QHBoxLayout;
+  QLabel *lbu = new QLabel(tr("USERS:"), this);
+  who = new QComboBox(this, "Users");
   who->insertItem("(Not logged in)");
   connect(this, SIGNAL(gotWho(QString)),
 	  SLOT(update_who(QString)));
+  usersLayout->addWidget(lbu);
+  usersLayout->addWidget(who, 1);
+  mainLayout->addLayout(usersLayout);
 
-  QHBox *lbb = new QHBox(lb);
-  QLabel *lbg = new QLabel(tr("GAMES:"), lbb);
-  lbg->setMaximumWidth(40);
-  games = new QComboBox(lbb, "Games");
-  games->setMinimumWidth(100);
+  QHBoxLayout *gamesLayout = new QHBoxLayout;
+  QLabel *lbg = new QLabel(tr("GAMES:"), this);
+  games = new QComboBox(this, "Games");
   games->insertItem("(Not logged in)");
   connect(this, SIGNAL(gotGames(QString)),
 	  SLOT(update_games(QString)));
+  gamesLayout->addWidget(lbg);
+  gamesLayout->addWidget(games, 1);
+  mainLayout->addLayout(gamesLayout);
 
-  QHBox *lbc = new QHBox(lb);
-  update = new QPushButton(tr("UPDATE"), lbc);
+  QHBoxLayout *buttonLayout = new QHBoxLayout;
+  update = new QPushButton(tr("UPDATE"), this);
   update->setEnabled(false);
 
   connect(update, SIGNAL(clicked()),
 	  SLOT(updateList()));
-  shownow = new QPushButton(tr("SHOW"), lbc);
+  shownow = new QPushButton(tr("SHOW"), this);
   connect(shownow, SIGNAL(clicked()),
 	  SLOT(show_game()));
   shownow->setEnabled(false);
 
-  monitor = new QCheckBox("MONITOR", lbc);
+  monitor = new QCheckBox("MONITOR", this);
   connect(monitor, SIGNAL(clicked()),
 	  SLOT(monitor_game()));
   monitor->setEnabled(false);
+  buttonLayout->addWidget(update);
+  buttonLayout->addWidget(shownow);
+  buttonLayout->addWidget(monitor);
+  mainLayout->addLayout(buttonLayout);
 
   info_text = new QTextEdit(this);
   info_text->setReadOnly(true);
+  mainLayout->addWidget(info_text);
 
   /* host box */
-  QHBox *hb = new QHBox(this);
-  new QLabel(tr("HOST:"), hb);
-  hostname = new QLineEdit(tr("wdoor.c.u-tokyo.ac.jp:4081"), hb);
+  QHBoxLayout *hostLayout = new QHBoxLayout;
+  QLabel *host = new QLabel(tr("HOST:"), this);
+  hostname = new QLineEdit("wdoor.c.u-tokyo.ac.jp:4081", this);
   hostname->setMinimumWidth(180);
-  username = new QLineEdit(tr("shnsk-qt"), hb);
-  password = new QLineEdit(tr("hogehoge"), hb);
+  const char *user = getenv("USER");
+  username = new QLineEdit(user ? user : "", this);
+  password = new QLineEdit("", this);
   password->setEchoMode(QLineEdit::Password);
 
   connect(hostname, SIGNAL(returnPressed()),
@@ -69,20 +80,31 @@ NetworkClient(QWidget *parent)
   connect(password, SIGNAL(returnPressed()),
 	  SLOT(toggleConnection()));
 
-  toggle = new QPushButton(tr(" OPEN "), hb);
+  toggle = new QPushButton(tr(" OPEN "), this);
   connect(toggle, SIGNAL(clicked()),
 	  SLOT(toggleConnection()));
 
+  hostLayout->addWidget(host);
+  hostLayout->addWidget(hostname);
+  hostLayout->addWidget(username);
+  hostLayout->addWidget(password);
+  hostLayout->addWidget(toggle);
+  mainLayout->addLayout(hostLayout);
+
   /* message box */
-  QHBox *mb = new QHBox(this);
-  new QLabel(tr("CHAT:"), mb);
-  input = new QLineEdit(mb);
-  QPushButton *send = new QPushButton(tr("SEND") , mb);
+  QHBoxLayout *chatLayout = new QHBoxLayout;
+  QLabel *chat = new QLabel(tr("CHAT:"), this);
+  input = new QLineEdit(this);
+  QPushButton *send = new QPushButton(tr("SEND") , this);
   connect(input, SIGNAL(returnPressed()), SLOT(send_chat()));
   connect(send, SIGNAL(clicked()), SLOT(send_chat()));
+  chatLayout->addWidget(chat);
+  chatLayout->addWidget(input);
+  chatLayout->addWidget(send);
+  mainLayout->addLayout(chatLayout);
 
   /* socket */
-  socket = new QSocket();
+  socket = new Q3Socket();
   connected = false;
   monitoring = false;
   last_player = "*";
@@ -149,9 +171,9 @@ openConnection()
   hostname->setReadOnly(true);
   username->setReadOnly(true);
   password->setReadOnly(true);
-  hostname->setPaletteBackgroundColor(darkGray);
-  username->setPaletteBackgroundColor(darkGray);
-  password->setPaletteBackgroundColor(darkGray);
+  hostname->setPaletteBackgroundColor(Qt::darkGray);
+  username->setPaletteBackgroundColor(Qt::darkGray);
+  password->setPaletteBackgroundColor(Qt::darkGray);
 
   connected = true;
   retr_who = false;
@@ -173,7 +195,7 @@ closeConnection()
   os << "LOGOUT\n";
   socket->close();
 
-  if (socket->state() == QSocket::Closing)
+  if (socket->state() == Q3Socket::Closing)
   {
     // We have a delayed close.
     connect(socket, SIGNAL(delayedCloseFinished()),
@@ -230,17 +252,15 @@ handle_message(bool& reading,
     mes = "";
   }
 
-  if (arg == "+OK\n")
+  if (arg == "+OK")
   {
     reading = false;
     return true;
   }
 
-  mes.append(arg);
+  mes.append(arg + "\n");
   return false;
 }
-
-#include <iostream>
 
 void NetworkClient::
 socketReadyRead()
@@ -248,15 +268,18 @@ socketReadyRead()
   // read from the server
   while (socket->canReadLine())
   {
-    QString line = trUtf8(socket->readLine());
+    QString line = QString::fromUtf8(socket->readLine());
+    // assuming we get LF as newline
+    line.truncate(line.length() - 1);
     QTime now = QTime::currentTime();
 
     if (chat_re.search(line) != -1)
     {
-      info_text->append(tr("%1 %2 %3")
+      info_text->append(QString("%1 %2 %3")
 			.arg(now.toString("hh:mm:ss"))
 			.arg(chat_re.cap(2))
 			.arg(chat_re.cap(3)));
+      emit chatReceived();
     }
     else if (monitor_re.search(line) != -1)
     {
@@ -305,7 +328,7 @@ socketConnected()
 {
   info_text->append(tr("Connected\n"));
   QTextStream os(socket);
-  os << tr("LOGIN %1 %2 x1\n")
+  os << QString("LOGIN %1 %2 x1\n")
     .arg(username->text())
     .arg(password->text());
 }
@@ -329,9 +352,9 @@ socketClosed()
   update->setEnabled(false);
   shownow->setEnabled(false);
   monitor->setEnabled(false);
-  hostname->setPaletteBackgroundColor(white);
-  username->setPaletteBackgroundColor(white);
-  password->setPaletteBackgroundColor(white);
+  hostname->setPaletteBackgroundColor(Qt::white);
+  username->setPaletteBackgroundColor(Qt::white);
+  password->setPaletteBackgroundColor(Qt::white);
 
   info_text->append(tr("Connection closed\n"));
 }
@@ -412,23 +435,23 @@ void NetworkClient::
 update_who(QString str)
 {
   who->clear();
-  who->insertStringList(QStringList::split(tr("\n"), str));
+  who->insertStringList(QStringList::split("\n", str));
 }
 
 void NetworkClient::
 update_games(QString str)
 {
   games->clear();
-  games->insertStringList(QStringList::split(tr("\n"), str));
+  games->insertStringList(QStringList::split("\n", str));
 }
 
 void NetworkClient::
 handle_command(QString com,
 	       QString arg)
 {
-  if (com == tr("LOGIN"))
+  if (com == "LOGIN")
   {
-    if (arg != tr("+OK x1\n"))
+    if (arg != "+OK x1")
     {
       QMessageBox::warning(this, "Login failed",
 			   tr("Login failed: got'%1'").arg(arg),
@@ -440,25 +463,25 @@ handle_command(QString com,
     info_text->append(tr("Login as %1\n").arg(username->text()));
     updateList();
   }
-  else if (com == tr("ERROR"))
+  else if (com == "ERROR")
   {
     info_text->append(tr("ERROR %1").arg(arg));
   }
-  else if (com == tr("WHO"))
+  else if (com == "WHO")
   {
     if (handle_message(retr_who, who_str, arg))
     {
       gotWho(who_str);
     }
   }
-  else if (com == tr("LIST"))
+  else if (com == "LIST")
   {
     if (handle_message(retr_games, games_str, arg))
     {
       gotGames(games_str);
     }
   }
-  else if (com == tr("SHOW"))
+  else if (com == "SHOW")
   {
     if (handle_message(retr_board, board_str, arg))
     {

@@ -19,11 +19,18 @@ public:
   osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move>&);
   MoveList *moveList;
 
+signals:
+  void chatReceived();
+  void painted();
+
 public slots:
   void setHostname(QString);
   void setUsername(QString);
   void setPassword(QString);
   void connect();
+
+protected:
+  virtual void paintEvent(QPaintEvent *event);
 
 private slots:
   void receive_board(QString);

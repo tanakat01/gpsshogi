@@ -35,6 +35,8 @@ NetworkViewer(QWidget *parent, const char *name)
 		   SLOT(receive_board(QString)));
   QObject::connect(networkClient, SIGNAL(gotLastMove(QString)),
 		   SLOT(receive_last_move(QString)));
+  QObject::connect(networkClient, SIGNAL(chatReceived()),
+		   this, SIGNAL(chatReceived()));
 
   QVBoxLayout *sideLayout = new QVBoxLayout(mainLayout);
 
@@ -137,6 +139,12 @@ getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves)
     moves.push_back(moveList->getMove(i));
 
   return initialState;
+}
+
+void NetworkViewer::paintEvent(QPaintEvent *event)
+{
+  emit painted();
+  BoardTabChild::paintEvent(event);
 }
 
 // ;;; Local Variables:
