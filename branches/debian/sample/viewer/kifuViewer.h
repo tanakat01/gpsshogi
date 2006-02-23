@@ -3,9 +3,14 @@
 #include "boardTabChild.h"
 #include "osl/state/simpleState.h"
 
+#if QT_VERSION < 0x040000
+#define Q3ListBox QListBox
+#define Q3ListView QListView
+#endif
+
 class MoveList;
-class QListBox;
-class QListView;
+class Q3ListBox;
+class Q3ListView;
 class QTimer;
 class QTextBrowser;
 
@@ -52,8 +57,8 @@ private:
   void resetState();
 
   MoveList *list;
-  QListView *timeView;
-  QListBox *players;
+  Q3ListView *timeView;
+  Q3ListBox *players;
   QTextBrowser *commentView;
   QTimer *timer;
   uint lastReadTime;

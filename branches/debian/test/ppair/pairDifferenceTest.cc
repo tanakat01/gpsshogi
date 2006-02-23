@@ -6,6 +6,7 @@
 #include "osl/record/csaString.h"
 #include "osl/record/csa.h"
 #include "osl/pairEvalHashEffectState.h"
+#include "osl/oslConfig.h"
 
 #include <cppunit/TestCase.h>
 #include <cppunit/extensions/HelperMacros.h>
@@ -29,14 +30,14 @@ using namespace osl::ppair;
 
 void pairDifferenceTest::testLoad()
 {
-  const char *filename = OSL_HOME "/data/sibling.pair";
-  CPPUNIT_ASSERT(piecePairEvalTable.loadFromBinaryFile(filename));
+  const std::string filename = OslConfig::home() + "/data/sibling.pair";
+  CPPUNIT_ASSERT(piecePairEvalTable.loadFromBinaryFile(filename.c_str()));
 }
 
 void pairDifferenceTest::testConsistent()
 {
-  const char *filename = OSL_HOME "/data/sibling.pair";
-  CPPUNIT_ASSERT(piecePairEvalTable.loadFromBinaryFile(filename));
+  const std::string filename = OslConfig::home() + "/data/sibling.pair";
+  CPPUNIT_ASSERT(piecePairEvalTable.loadFromBinaryFile(filename.c_str()));
 
   extern bool isShortTest;
   std::ifstream ifs("./kifdat/FILES");

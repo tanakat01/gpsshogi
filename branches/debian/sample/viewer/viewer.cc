@@ -11,6 +11,9 @@
 #include "moveGeneratorDialog.h"
 #include "kisendialog.h"
 #include "networkdialog.h"
+#if QT_VERSION < 0x040000
+#include "boardEditor.h"
+#endif
 
 #include "osl/search/simpleHashTable.h"
 #include "osl/category/standardMoveGenerator.h"
@@ -21,8 +24,13 @@
 #include "osl/record/csa.h"
 #include "osl/search/simpleHashRecord.h"
 #include "osl/threatmate/richPredictor.h"
-#include <qlayout.h>
+#if QT_VERSION >= 0x040000
+#include <Q3FileDialog>
+#else
 #include <qfiledialog.h>
+#define Q3FileDialog QFileDialog
+#endif
+#include <qlayout.h>
 #include <qtabwidget.h>
 #include <qinputdialog.h>
 #include <qmessagebox.h>
@@ -36,7 +44,7 @@
 #include <iostream>
 
 Viewer::Viewer(QWidget *parent, const char *name)
-  : QTabWidget(parent, name)
+  : QTabWidget(parent, name), chatIcon(false)
 {
   osl::eval::ProgressEval::setUp();
   kifuViewer = new KifuViewer(this);
@@ -50,9 +58,18 @@ Viewer::Viewer(QWidget *parent, const char *name)
   addTab(quiescenceViewer, "Quiescence Search");
   networkViewer = new NetworkViewer(this);
   addTab(networkViewer, "Network");
+#if QT_VERSION < 0x040000
+  boardEditor = new BoardEditor(this);
+  addTab(boardEditor, "Edit");
+#endif
 
-  QPushButton *closeButton = new QPushButton(QPixmap::fromMimeSource("close.png"),
-					     "", this);
+#if QT_VERSION >= 0x040000
+  QPixmap close = QPixmap(":/images/close.png");
+#else
+  QPixmap close = QPixmap::fromMimeSource("close.png");
+#endif
+
+  QPushButton *closeButton = new QPushButton(close, "", this);
   setCornerWidget(closeButton);
 
   connect(this, SIGNAL(currentChanged(QWidget *)),
@@ -73,6 +90,13 @@ Viewer::Viewer(QWidget *parent, const char *name)
 	  this, SLOT(notifyOrientation(QWidget *)));
   connect(this, SIGNAL(currentChanged(QWidget *)),
 	  this, SLOT(notifyEffect(QWidget *)));
+
+  connect(networkViewer, SIGNAL(chatReceived()),
+	  this, SLOT(chatReceived()));
+  connect(networkViewer, SIGNAL(painted()),
+	  this, SLOT(chatDisplayed()));
+
+  resetIcon();
 }
 
 int Viewer::evalState()
@@ -110,12 +134,14 @@ double Viewer::checkmateProbability()
 
 void Viewer::forward()
 {
+  setChatIcon();
   TabChild *child = (TabChild *)currentPage();
   child->forward();
 }
 
 void Viewer::backward()
 {
+  resetIcon();
   TabChild *child = (TabChild *)currentPage();
   child->backward();
 }
@@ -144,22 +170,22 @@ void Viewer::open(std::string &fileName, int index)
   showPage(kifuViewer);
 }
 
-class KisenItem : QListViewItem
+class KisenItem : Q3ListViewItem
 {
 public:
-  KisenItem(QListView *parent, int index, QString str1, QString str2,
+  KisenItem(Q3ListView *parent, int index, QString str1, QString str2,
 	    QString str3, QString str4, QString str5)
-    : QListViewItem(parent, str1, str2, str3, str4, str5), index(index) {
+    : Q3ListViewItem(parent, str1, str2, str3, str4, str5), index(index) {
   }
   int getIndex() const {
     return index;
   }
-  int compare(QListViewItem *i, int col, bool ascending) const;
+  int compare(Q3ListViewItem *i, int col, bool ascending) const;
 private:
   int index;
 };
 
-int KisenItem::compare(QListViewItem *i, int col, bool ascending) const
+int KisenItem::compare(Q3ListViewItem *i, int col, bool ascending) const
 {
   KisenItem *item = (KisenItem *)i;
   if (col == 0)
@@ -177,7 +203,7 @@ int KisenItem::compare(QListViewItem *i, int col, bool ascending) const
 
 void Viewer::open()
 {
-  QFileDialog *dialog = new QFileDialog(this, 0, true);
+  Q3FileDialog *dialog = new Q3FileDialog(this, 0, true);
   QString filename = kifuViewer->getFilename();
   if (!filename.isNull())
   {
@@ -527,11 +553,11 @@ void Viewer::toggleOrientation()
 
 QString Viewer::getFilenameToSave()
 {
-  QString s = QFileDialog::getSaveFileName(0,
-					   "CSA (*.csa)",
-					   this,
-					   "save file",
-					   "Save moves up to current state");
+  QString s = Q3FileDialog::getSaveFileName(0,
+					    "CSA (*.csa)",
+					    this,
+					    "save file",
+					    "Save moves up to current state");
   if (s.isNull())
     return s;
 
@@ -679,5 +705,37 @@ void Viewer::kifuAnalyze()
   if (((TabChild *)currentPage())->inherits("KifuViewer"))
   {
     ((KifuViewer *)currentPage())->analyze();
+  }
+}
+
+void Viewer::resetIcon()
+{
+#if QT_VERSION >= 0x040000 && defined(__APPLE__)
+  qApp->setWindowIcon(QIcon(":/images/icon.png"));
+#endif
+}
+
+void Viewer::setChatIcon()
+{
+#if QT_VERSION >= 0x040000 && defined(__APPLE__)
+  qApp->setWindowIcon(QIcon(":/images/icon-chat.png"));
+#endif
+}
+
+void Viewer::chatReceived()
+{
+  if (!chatIcon)
+  {
+    chatIcon = true;
+    setChatIcon();
+  }
+}
+
+void Viewer::chatDisplayed()
+{
+  if (chatIcon)
+  {
+    chatIcon = false;
+    resetIcon();
   }
 }

@@ -210,17 +210,17 @@ void processFile(SearchPlayer& player, const char *filename)
   do
   {
     misc::PerfMon clock;
-    const Move best_move = player.searchWithSecondsForThisMove(state, seconds); // とく
+    const Move best_move
+      = player.searchWithSecondsForThisMove(state, seconds).move; // とく
     const unsigned long long cycles = clock.stop();
     int depth = 0;
 
     const unsigned int nodes 
-      = recorder.nodeCount() + recorder.quiescenceCount()
-#if 0
-      + recorder.checkmateCount()
-#endif
-      ;
-    misc::PerfMon::message(cycles, "search finished", nodes);
+      = recorder.nodeCount() + recorder.quiescenceCount();
+    misc::PerfMon::message(cycles, "search ", nodes);
+    misc::PerfMon::message(cycles, "search+checkmate ", 
+			   nodes + recorder.checkmateCount());
+
     if (verbose >= 2)
       std::cout << best_move << "\n";
     
@@ -302,7 +302,8 @@ void processFile(SearchPlayer& player, const char *filename)
 class FullWidthPlainMtdf : public SearchPlayer
 {
 public:
-  const Move searchWithSecondsForThisMove(const GameState& gs, int seconds)
+  const MoveWithComment
+  searchWithSecondsForThisMove(const GameState& gs, int seconds)
   {
     typedef MTDF<PieceEval,FWMoveGen,SimpleHashTable,SearchRecorder,
       FullWidthMoveProbability> mtdf_t;
@@ -322,7 +323,8 @@ public:
 class FullWidthPlainMtdf : public SearchPlayer
 {
 public:
-  const Move searchWithSecondsForThisMove(const GameState& gs, int seconds)
+  const MoveWithComment
+  searchWithSecondsForThisMove(const GameState& gs, int seconds)
   {
     typedef MTDF<PieceEval,FWMoveGen,SimpleHashTable,CountRecorder,
       FullWidthMoveProbability> mtdf_t;
@@ -345,7 +347,8 @@ public:
 class PlainMtdfDebug : public SearchPlayer
 {
 public:
-  const Move searchWithSecondsForThisMove(const GameState& gs, int seconds)
+  const MoveWithComment
+  searchWithSecondsForThisMove(const GameState& gs, int seconds)
   {
     typedef MTDF<PieceEval,StandardMoveGenerator,
       SimpleHashTable,SearchRecorder,RealizationProbability> mtdf_t;

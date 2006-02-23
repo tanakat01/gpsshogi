@@ -1,8 +1,12 @@
 #ifndef _NETWORK_CLIENT_H
 #define _NETWORK_CLIENT_H
+#include <qglobal.h>
+#if QT_VERSION >= 0x040000
+#include <Q3Socket>
+#else
 #include <qsocket.h>
-#include <qapplication.h>
-#include <qvbox.h>
+#define Q3Socket QSocket
+#endif
 #include <qtextedit.h>
 #include <qlineedit.h>
 #include <qlabel.h>
@@ -13,7 +17,7 @@
 #include <qtextstream.h>
 #include <qregexp.h>
 
-class NetworkClient : public QVBox
+class NetworkClient : public QWidget
 {
   Q_OBJECT
 
@@ -35,6 +39,7 @@ class NetworkClient : public QVBox
   void gotGames(QString);
   void gotBoard(QString);
   void gotLastMove(QString);
+  void chatReceived();
 
  private slots:
   void socketReadyRead();
@@ -55,7 +60,7 @@ private:
 
   void handle_command(QString com, QString arg);
 
-  QSocket *socket;
+  Q3Socket *socket;
   QString who_str, games_str, board_str;
   QString monitoring_game, last_player;
   QComboBox *who, *games;

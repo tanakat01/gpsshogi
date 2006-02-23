@@ -52,7 +52,8 @@ void BoardTabChild::copy()
 {
   std::ostringstream oss(std::ostringstream::out);
   oss << board->getState();
-  QString boardString (oss.str());
+  const std::string &board_string = oss.str();
+  QString boardString (board_string.c_str());
 
   QClipboard *clipboard = QApplication::clipboard();
   clipboard->setText(boardString, QClipboard::Clipboard);
@@ -73,7 +74,8 @@ void BoardTabChild::copyBoardAndMoves()
     oss << osl::record::csa::show(moves[i]) << std::endl;
   }
 
-  QString boardString (oss.str());
+  const std::string &board_string = oss.str();
+  QString boardString (board_string.c_str());
 
   QClipboard *clipboard = QApplication::clipboard();
   clipboard->setText(boardString, QClipboard::Clipboard);

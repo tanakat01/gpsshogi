@@ -28,7 +28,7 @@ public:
   int getNumMoves() const {
     return numMoves;
   }
-  int compare(QListViewItem *i, int col, bool ascending) const {
+  int compare(Q3ListViewItem *i, int col, bool ascending) const {
     CheckMoveItem *item = (CheckMoveItem *)i;
     if (numMoves < item->getNumMoves())
       return 1;
@@ -42,15 +42,16 @@ private:
   int numMoves;
 };
 
+#if QT_VERSION < 0x040000
 class MoveCountTip : public QToolTip
 {
 public:
-  MoveCountTip(QWidget *parent, QListView *w) : QToolTip(parent), listView(w) {
+  MoveCountTip(QWidget *parent, Q3ListView *w) : QToolTip(parent), listView(w) {
   }
 protected:
   virtual void maybeTip(const QPoint &pos);
 private:
-  QListView *listView;
+  Q3ListView *listView;
 };
 
 void MoveCountTip::maybeTip(const QPoint &pos)
@@ -64,18 +65,23 @@ void MoveCountTip::maybeTip(const QPoint &pos)
     tip(r, s);
   }
 }
+#endif
 
 CheckMoveViewer::CheckMoveViewer(QWidget *parent, const char *name)
   : MoveTree(parent, name)
 {
   setRootIsDecorated(true);
   addColumn("Move");
+#if QT_VERSION < 0x040000
   tip = new MoveCountTip(viewport(), this);
+#endif
 }
 
 CheckMoveViewer::~CheckMoveViewer()
 {
+#if QT_VERSION < 0x040000
   delete tip;
+#endif
 }
 
 // This method assumes that record is in attacking state

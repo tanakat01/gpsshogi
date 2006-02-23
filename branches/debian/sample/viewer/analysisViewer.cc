@@ -20,12 +20,21 @@
 #include <qlistview.h>
 #include <qspinbox.h>
 #include <qcombobox.h>
+#if QT_VERSION >= 0x040000
+#include <Q3PopupMenu>
+#include <Q3Action>
+#include <Q3ProgressDialog>
+#else
 #include <qpopupmenu.h>
 #include <qaction.h>
+#include <qprogressdialog.h>
+#define Q3PopupMenu QPopupMenu
+#define Q3Action QAction
+#define Q3ProgressDialog QProgressDialog
+#endif
 #include <qpushbutton.h>
 #include <qmessagebox.h>
 #include <qthread.h>
-#include <qprogressdialog.h>
 #include <qapplication.h>
 
 #include <boost/scoped_ptr.hpp>
@@ -43,15 +52,15 @@ const QString AnalysisViewer::PROGRESS_ALPHA_BETA = QString("Progress Alpha Beta
 const QString AnalysisViewer::PLAIN_ALPHA_BETA = QString("Piece Only Alpha Beta");
 
 
-class MoveListItem : public QListViewItem
+class MoveListItem : public Q3ListViewItem
 {
 public:
-  MoveListItem(QListView *parent, osl::Move m, int v, QString best_moves)
-    : QListViewItem(parent, gpsshogi::gui::Util::moveToString(m),
+  MoveListItem(Q3ListView *parent, osl::Move m, int v, QString best_moves)
+    : Q3ListViewItem(parent, gpsshogi::gui::Util::moveToString(m),
 		    QString("%1").arg(v), best_moves),
       move(m), value(v) {
   }
-  int compare(QListViewItem *i, int col, bool ascending) const;
+  int compare(Q3ListViewItem *i, int col, bool ascending) const;
   osl::Move getMove() const {
     return move;
   }
@@ -60,7 +69,7 @@ private:
   int value;
 };
 
-int MoveListItem::compare(QListViewItem *i, int col, bool ascending) const
+int MoveListItem::compare(Q3ListViewItem *i, int col, bool ascending) const
 {
   if (col == 0)
   {
@@ -126,7 +135,7 @@ public:
   }
   void paintCell(QPainter *p, const QColorGroup &cg,
 		 int column, int width, int align);
-  int compare(QListViewItem *i, int col, bool ascending) const;
+  int compare(Q3ListViewItem *i, int col, bool ascending) const;
   MoveTreeItem *bestChild() const;
   const osl::search::SimpleHashRecord *getRecord() const {
     return record;
@@ -215,7 +224,7 @@ void SearchMoveTreeItem::setOpen(bool open)
 	       it->record->bestMove().getMove().isNormal())
 	winState = CHECKMATE_LOSE;
 
-      QListViewItem *item =
+      Q3ListViewItem *item =
 	new SearchMoveTreeItem(this,
 			       it->getMove(),
 			       it->getLogProb(),
@@ -228,7 +237,7 @@ void SearchMoveTreeItem::setOpen(bool open)
 
     listView()->setUpdatesEnabled(true);
   }
-  QListViewItem::setOpen(open);
+  Q3ListViewItem::setOpen(open);
 }
 
 void SearchMoveTreeItem::paintCell(QPainter *p, const QColorGroup &cg,
@@ -257,13 +266,13 @@ void SearchMoveTreeItem::paintCell(QPainter *p, const QColorGroup &cg,
       bestColor =  QColor("blue");
     }
     colorGroup.setColor(QColorGroup::Text, bestColor);
-    QListViewItem::paintCell(p, colorGroup, column, width, align);
+    Q3ListViewItem::paintCell(p, colorGroup, column, width, align);
   }
   else
-    QListViewItem::paintCell(p, cg, column, width, align);
+    Q3ListViewItem::paintCell(p, cg, column, width, align);
 }
 
-int SearchMoveTreeItem::compare(QListViewItem *i, int col, bool ascending) const
+int SearchMoveTreeItem::compare(Q3ListViewItem *i, int col, bool ascending) const
 {
   if (col == 0 && isBestMove())
     return -1;
@@ -345,7 +354,7 @@ void SearchMoveTree::addItem(const osl::search::SimpleHashRecord *record)
 	     it->record->bestMove().getMove().isPass())
       winState = SearchMoveTreeItem::CHECKMATE_LOSE;
 
-    QListViewItem *item =
+    Q3ListViewItem *item =
       new SearchMoveTreeItem(this,
 			     it->getMove(),
 			     it->getLogProb(),
@@ -390,8 +399,9 @@ void SearchMoveTree::showRecord()
   std::ostringstream oss(std::ostringstream::out);
   const osl::search::SimpleHashRecord& record = *item->getRecord();
   record.dump(oss);
+  const std::string& srecord = oss.str();
   QMessageBox::information(this, "SimpleHashRecord Dump",
-			   QString(oss.str()), QMessageBox::Ok);
+			   QString(srecord.c_str()), QMessageBox::Ok);
 }
 
 void SearchMoveTree::showHistoryMoves()
@@ -476,30 +486,30 @@ void SearchMoveTree::showSubtree()
   dialog->exec();
 }
 
-void SearchMoveTree::showContextMenu(QPopupMenu * contextMenu)
+void SearchMoveTree::showContextMenu(Q3PopupMenu * contextMenu)
 {
   contextMenu->insertSeparator();
-  QAction *showQRecordAction = new QAction("Show Quiescence Record", 0,
-					   contextMenu);
+  Q3Action *showQRecordAction = new Q3Action("Show Quiescence Record", 0,
+					     contextMenu);
   showQRecordAction->addTo(contextMenu);
   connect(showQRecordAction, SIGNAL(activated()),
 	  this, SLOT(showQuiescenceRecord()));
 
-  QAction *showHistoryAction = new QAction("Show History Moves", 0,
-					contextMenu);
+  Q3Action *showHistoryAction = new Q3Action("Show History Moves", 0,
+					     contextMenu);
   showHistoryAction->addTo(contextMenu);
   connect(showHistoryAction, SIGNAL(activated()),
 	  this, SLOT(showHistoryMoves()));
 
-  QAction *showTreeAction = new QAction("Show This Subtree", 0,
-					contextMenu);
+  Q3Action *showTreeAction = new Q3Action("Show This Subtree", 0,
+					  contextMenu);
   showTreeAction->addTo(contextMenu);
   connect(showTreeAction, SIGNAL(activated()),
 	  this, SLOT(showSubtree()));
 
   contextMenu->insertSeparator();
-  QAction *showRecordAction = new QAction("Dump Record Data", 0,
-					   contextMenu);
+  Q3Action *showRecordAction = new Q3Action("Dump Record Data", 0,
+					    contextMenu);
   showRecordAction->addTo(contextMenu);
   connect(showRecordAction, SIGNAL(activated()),
 	  this, SLOT(showRecord()));
@@ -539,7 +549,7 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
 {
   moveTree = new SearchMoveTree(this);
 
-  moveList = new QListView(this);
+  moveList = new Q3ListView(this);
   moveList->addColumn("Move");
   moveList->addColumn("Value");
   moveList->addColumn("Principal Variation");
@@ -553,8 +563,8 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
   mainLayout->addWidget(board);
   mainLayout->addLayout(moveLayout);
 
-  connect(moveList, SIGNAL(doubleClicked(QListViewItem *, const QPoint&, int)),
-	  this, SLOT(openMoves(QListViewItem *)));
+  connect(moveList, SIGNAL(doubleClicked(Q3ListViewItem *, const QPoint&, int)),
+	  this, SLOT(openMoves(Q3ListViewItem *)));
   connect(board, SIGNAL(statusChanged()),
 	  this, SLOT(notifyState()));
 
@@ -569,17 +579,18 @@ QSize AnalysisViewer::sizeHint() const
 bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
 			     const osl::stl::vector<osl::Move> &moves)
 {
-  QStrList strList;
-  strList.insert(0, PLAIN_ALPHA_BETA);
-  strList.insert(0, PROGRESS_ALPHA_BETA);
+  QStringList strList;
+  strList
 #ifdef USE_EACH_PLAYER_PROGRESS_PLAYER
-  strList.insert(0, EACH_PROGRESS_ALPHA_BETA);
+    << EACH_PROGRESS_MTDF
 #endif
-  strList.insert(0, PLAIN_MTDF);
-  strList.insert(0, PROGRESS_MTDF);
+    << PROGRESS_MTDF
+    << PLAIN_MTDF
 #ifdef USE_EACH_PLAYER_PROGRESS_PLAYER
-  strList.insert(0, EACH_PROGRESS_MTDF);
+    << EACH_PROGRESS_ALPHA_BETA
 #endif
+    << PROGRESS_ALPHA_BETA
+    << PLAIN_ALPHA_BETA;
   boost::scoped_ptr<SearchDialogImpl>
     dialog(new SearchDialogImpl(&strList,
 				algorithmIndex,
@@ -665,8 +676,8 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
 #else
   SearchThread thread(*player, gameState, time);
   thread.start();
-  QProgressDialog progress("Searching...", "Abort Search", time,
-			   this, 0, true);
+  Q3ProgressDialog progress("Searching...", "Abort Search", time,
+			    this, 0, true);
   for (int i = 0; i < time; i++)
   {
     timespec rq = { 1, 0 }, rm;
@@ -682,8 +693,13 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
       searched = false;
       break;
     }
+#if QT_VERSION >= 0x040000
+    if (thread.isFinished())
+      break;
+#else
     if (thread.finished())
       break;
+#endif
   }
 
   thread.wait();
@@ -790,7 +806,7 @@ const osl::search::SimpleHashRecord *AnalysisViewer::selectedRecord()
   return 0;
 }
 
-void AnalysisViewer::openMoves(QListViewItem *i)
+void AnalysisViewer::openMoves(Q3ListViewItem *i)
 {
   SearchMoveTreeItem *item = (SearchMoveTreeItem *)i;
   if (!item)

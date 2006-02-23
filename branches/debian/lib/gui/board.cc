@@ -9,9 +9,18 @@
 #include "osl/pieceStand.h"
 #include "osl/state/numEffectState.h"
 
+#if QT_VERSION >= 0x040000
+#include <QMouseEvent>
+#endif
+
 gpsshogi::gui::Board::Board(osl::state::SimpleState state,
-			    QWidget *parent, const char *name)
-  : QWidget(parent, name, WNoAutoErase),
+			    QWidget *parent)
+  :
+#if QT_VERSION >= 0x040000
+  QWidget(parent),
+#else
+  QWidget(parent, "", WNoAutoErase),
+#endif
     selectedPiece(osl::Piece::EMPTY()),
     senteView(true), state(state), allowManualMovement(true),
     effect(NONE)
@@ -28,80 +37,69 @@ Board::sizeHint() const
 const QPixmap gpsshogi::gui::
 Board::pieceToImage(osl::Piece p) const
 {
+  QString prefix;
   if ((p.owner() == osl::BLACK && senteView)
       || (p.owner() == osl::WHITE && !senteView))
   {
-    switch (p.ptype())
-    {
-    case osl::PAWN:
-      return QPixmap::fromMimeSource("fu.png");
-    case osl::LANCE:
-      return QPixmap::fromMimeSource("kyo.png");
-    case osl::KNIGHT:
-      return QPixmap::fromMimeSource("kei.png");
-    case osl::SILVER:
-      return QPixmap::fromMimeSource("gin.png");
-    case osl::GOLD:
-      return QPixmap::fromMimeSource("kin.png");
-    case osl::BISHOP:
-      return QPixmap::fromMimeSource("kaku.png");
-    case osl::ROOK:
-      return QPixmap::fromMimeSource("hi.png");
-    case osl::KING:
-      return QPixmap::fromMimeSource("gyoku.png");
-    case osl::PPAWN:
-      return QPixmap::fromMimeSource("to.png");
-    case osl::PLANCE:
-      return QPixmap::fromMimeSource("nkyo.png");
-    case osl::PKNIGHT:
-      return QPixmap::fromMimeSource("nkei.png");
-    case osl::PSILVER:
-      return QPixmap::fromMimeSource("ngin.png");
-    case osl::PBISHOP:
-      return QPixmap::fromMimeSource("uma.png");
-    case osl::PROOK:
-      return QPixmap::fromMimeSource("ryu.png");
-    default:
-      abort();
-    }
-    
+    prefix = "";
   }
   else
   {
-    switch (p.ptype())
-    {
-    case osl::PAWN:
-      return QPixmap::fromMimeSource("rfu.png");
-    case osl::LANCE:
-      return QPixmap::fromMimeSource("rkyo.png");
-    case osl::KNIGHT:
-      return QPixmap::fromMimeSource("rkei.png");
-    case osl::SILVER:
-      return QPixmap::fromMimeSource("rgin.png");
-    case osl::GOLD:
-      return QPixmap::fromMimeSource("rkin.png");
-    case osl::BISHOP:
-      return QPixmap::fromMimeSource("rkaku.png");
-    case osl::ROOK:
-      return QPixmap::fromMimeSource("rhi.png");
-    case osl::KING:
-      return QPixmap::fromMimeSource("ro.png");
-    case osl::PPAWN:
-      return QPixmap::fromMimeSource("rto.png");
-    case osl::PLANCE:
-      return QPixmap::fromMimeSource("rnkyo.png");
-    case osl::PKNIGHT:
-      return QPixmap::fromMimeSource("rnkei.png");
-    case osl::PSILVER:
-      return QPixmap::fromMimeSource("rngin.png");
-    case osl::PBISHOP:
-      return QPixmap::fromMimeSource("ruma.png");
-    case osl::PROOK:
-      return QPixmap::fromMimeSource("rryu.png");
-    default:
-      abort();
-    }
+    prefix = "r";
   }
+  QString imagename;
+  switch (p.ptype())
+  {
+  case osl::PAWN:
+    imagename = "fu.png";
+    break;
+  case osl::LANCE:
+    imagename = "kyo.png";
+    break;
+  case osl::KNIGHT:
+    imagename = "kei.png";
+    break;
+  case osl::SILVER:
+    imagename = "gin.png";
+    break;
+  case osl::GOLD:
+    imagename = "kin.png";
+    break;
+  case osl::BISHOP:
+    imagename = "kaku.png";
+    break;
+  case osl::ROOK:
+    imagename = "hi.png";
+    break;
+  case osl::KING:
+    imagename = "gyoku.png";
+    break;
+  case osl::PPAWN:
+    imagename = "to.png";
+    break;
+  case osl::PLANCE:
+    imagename = "nkyo.png";
+    break;
+  case osl::PKNIGHT:
+    imagename = "nkei.png";
+    break;
+  case osl::PSILVER:
+    imagename = "ngin.png";
+    break;
+  case osl::PBISHOP:
+    imagename = "uma.png";
+    break;
+  case osl::PROOK:
+    imagename = "ryu.png";
+    break;
+  default:
+    abort();
+  }
+#if QT_VERSION >= 0x040000
+  return QPixmap(":/images/" + prefix + imagename);
+#else  
+  return QPixmap::fromMimeSource(prefix + imagename);
+#endif
 }
 
 void gpsshogi::gui::
@@ -113,11 +111,15 @@ Board::paintPiece(QPainter *painter, int x, int y, osl::Piece piece)
 void gpsshogi::gui::
 Board::paintEvent(QPaintEvent *)
 {
+#if QT_VERSION >= 0x040000
+  QPainter painter(this);
+#else
   QPixmap pixmap(width(), height());
 
   QPainter painter(&pixmap);
   QBrush brush(effect == NONE ? backgroundColor() : QColor("white"));
   painter.fillRect(0, 0, width(), height(), brush);
+#endif
   
   if (effect != NONE)
   {
@@ -206,7 +208,11 @@ Board::paintEvent(QPaintEvent *)
 	painter.drawText(x + 20, y + 30, QString(" %1").arg(count));
     }
   }
+#if QT_VERSION >= 0x040000
+  painter.end();
+#else
   bitBlt(this, 0, 0, &pixmap, 0, 0, width(), height());
+#endif
 }
 
 bool gpsshogi::gui::
@@ -219,8 +225,8 @@ Board::isOnBoard(int x, int y) const
     return false;
 }
 
-osl::Position gpsshogi::gui::
-Board::getPosition(int x, int y)
+const osl::Position gpsshogi::gui::
+Board::getPosition(int x, int y) const
 {
   if (isOnBoard(x, y))
   {
@@ -377,8 +383,8 @@ Board::toggleOrientation()
   update();
 }
 
-QPoint gpsshogi::gui::
-Board::positionToPoint(osl::Position position)
+const QPoint gpsshogi::gui::
+Board::positionToPoint(osl::Position position) const
 {
   int x = position.x();
   int y = position.y();
