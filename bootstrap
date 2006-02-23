@@ -1,4 +1,6 @@
 #!/bin/sh
 
+# Sometimes you have to do:
+# aclocal -I config
 autoreconf --force --install --include=config
 
