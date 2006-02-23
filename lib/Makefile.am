@@ -13,9 +13,7 @@ libgpsshogi_la_SOURCES = ppair/probability.cc ppair/table.cc ppair/pairDifferenc
 	progress/progressWeights.cc progress/ptypeRank.cc \
   stat/valarrayMatrixMultiplier.cc
 
-nobase_include_HEADERS = ../include/gpsshogi/gui/board.h \
-../include/gpsshogi/gui/util.h \
-../include/osl/ppair/captureAnnotations.h \
+nobase_include_HEADERS = ../include/osl/ppair/captureAnnotations.h \
 ../include/osl/ppair/discriminationInstance.h \
 ../include/osl/ppair/indexList.h \
 ../include/osl/ppair/instanceGenerator.h \

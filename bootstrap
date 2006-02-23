@@ -1,6 +1,9 @@
 #!/bin/sh
 
 # Sometimes you have to do:
-# aclocal -I config
-autoreconf --force --install --include=config
+aclocal -I config
+autoconf -I config
+automake
+
+#autoreconf --force --install --include=config
 

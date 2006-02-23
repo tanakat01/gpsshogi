@@ -1,7 +1,36 @@
 TEMPLATE = app
 CONFIG += qt thread warn_on debug
-INCLUDEPATH += . ../../include /usr/local/include
-LIBS += -Wl,-rpath,`pwd`/../../lib/gui -L../../lib/gui -L /usr/local/lib -lgpsshogigui -losl
+INCLUDEPATH += . ../../../osl/include ../../include
+isEmpty(GPSSHOGIGUI) {
+GPSSHOGIGUI = ../../lib/gui
+}
+macx {
+  DEFINES += __WORDSIZE=32
+} else {
+  LIBS += -Wl,-rpath,`pwd`/$$GPSSHOGIGUI
+}
+LIBS += -L$$GPSSHOGIGUI -lgpsshogigui
+
+include(../../qt-common.pro)
+include(../../qt-common-local.pro)
+
+qt_version = $$[QT_VERSION]
+qt4 = $$find(qt_version, "^4")
+count (qt4, 1) {
+  QT += qt3support xml
+  CONFIG += uic3
+  RESOURCES = viewer.qrc
+  FORMS3 += searchdialog.ui quiescencesearchdialog.ui kisendialog.ui networkdialog.ui \
+        ntesukisearchdialog.ui
+} else {
+  IMAGES += images/forward.png images/backward.png images/beginning.png \
+          images/close.png images/end.png
+  INTERFACES += searchdialog.ui quiescencesearchdialog.ui kisendialog.ui networkdialog.ui ntesukisearchdialog.ui
+
+#  Modules that are still not QT4 ready
+QT3_ONLY_HEADERS = boardEditor.h
+QT3_ONLY_SOURCES = boardEditor.cc
+}
 
 # Input
 HEADERS += mainwindow.h viewer.h moveList.h analysisViewer.h checkmateViewer.h \
@@ -10,15 +39,14 @@ HEADERS += mainwindow.h viewer.h moveList.h analysisViewer.h checkmateViewer.h \
 	piecePairDialog.h moveGeneratorDialog.h quiescenceViewer.h \
 	quiescenceTree.h problemAnalyzer.h copyLabel.h ntesukiViewer.h \
         kifuAnalyzer.h networkViewer.h \
-        network/networkClient.h network/networkBoard.h
-INTERFACES += searchdialog.ui quiescencesearchdialog.ui kisendialog.ui networkdialog.ui \
-        ntesukisearchdialog.ui
+        network/networkClient.h network/networkBoard.h\
+        $$QT3_ONLY_HEADERS
 SOURCES += main.cc mainwindow.cc viewer.cc moveList.cc analysisViewer.cc \
 	checkmateViewer.cc kifuViewer.cc boardTabChild.cc \
 	moveTree.cc boardAndListTabChild.cc searchdialogimpl.cc piecePair.cc \
 	piecePairDialog.cc moveGeneratorDialog.cc quiescenceViewer.cc \
 	quiescenceTree.cc problemAnalyzer.cc copyLabel.cc ntesukiViewer.cc \
         kifuAnalyzer.cc networkViewer.cc \
-        network/networkClient.cc network/networkBoard.cc
-IMAGES += images/forward.png images/backward.png images/beginning.png \
-	images/close.png images/end.png
+        network/networkClient.cc network/networkBoard.cc\
+        $$QT3_ONLY_SOURCES
+
