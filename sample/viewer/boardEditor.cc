@@ -17,7 +17,7 @@ using gpsshogi::gui::Util;
  */
 BoardEditor::
 BoardEditor(QWidget *parent, const char *name)
-  : BoardAndListTabChild(parent, name)
+  : BoardAndListTabChild(parent, name), index(0)
 {
   initialState.setPiece(osl::BLACK, osl::Position(), osl::KING);
   initialState.setPieceAll(osl::WHITE);
