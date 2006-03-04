@@ -14,12 +14,12 @@
 
 #include <iostream>
 
-const int TURN_X = 300;
 const int SUB_STAND_X = 380;
 const int ADD_STAND_X = 440;
 
 const int BUTTONS_Y = 400;
 const int BUTTONS_SIZE = 60;
+
 
 /* ShowPicture
  *  画像を表示し，その
@@ -36,6 +36,9 @@ public:
   {
     pixmap.load(file);
     setMinimumSize(pixmap.width(), pixmap.height());
+
+    QCursor cursor(Qt::CrossCursor);
+    setCursor(cursor);
   }
 
   void paintEvent(QPaintEvent *)
@@ -46,6 +49,7 @@ public:
     painter.setPen(QPen(red, 1, Qt::DotLine));
     painter.drawRect(area);
   }
+
   void mousePressEvent(QMouseEvent *e)
   {
     area.setTopLeft(e->pos());
@@ -54,7 +58,8 @@ public:
   void mouseReleaseEvent(QMouseEvent *e)
   {
     area.setBottomRight(e->pos());
-    if (QMessageBox::question(this, "Crop Area", "Is this the correct area?",
+    if (QMessageBox::Ok ==
+	QMessageBox::question(this, "Crop Area", "Is this the correct area?",
 			      QMessageBox::Ok | QMessageBox::Default,
 			      QMessageBox::Cancel | QMessageBox::Escape))
     {
@@ -73,10 +78,8 @@ private:
   QRect& area;
 };
 
-gpsshogi::gui::EditBoard::
-EditBoard(osl::state::SimpleState state,
-	  QWidget *parent)
-  : Board(state, parent)
+void gpsshogi::gui::EditBoard::
+setInitialPieces()
 {
   for (int i = 0; i < 40; i++)
   {
@@ -84,16 +87,19 @@ EditBoard(osl::state::SimpleState state,
   }
 }
 
+
+gpsshogi::gui::EditBoard::
+EditBoard(osl::state::SimpleState state,
+	  QWidget *parent)
+  : Board(state, parent)
+{
+  setInitialPieces();
+}
+
 void gpsshogi::gui::EditBoard::
 reset()
 {
-  state.init();
-  for (int i = 0; i < 40; i++)
-  {
-    state.setPiece(initial_pieces[i].owner(),
-		   initial_pieces[i].position(),
-		   initial_pieces[i].ptype());
-  }
+  update_state(initial_pieces);
   update();
 }
 
@@ -122,11 +128,14 @@ readPict()
   int n_top = area.top();
   int n_height = (int)(520 * v_ratio);
 
+  QImage board_image = image.copy(area);
+  board_image = board_image.smoothScale(900, 900);
+  reset();
+
   image = image.copy(n_left, n_top, n_width, n_height);
   image.setAlphaBuffer(TRUE);
-  image.convertDepth(32);
+  image = image.convertDepth(32);
 
-  //TODO decect pieces here
 
   /* 0xc0 を閾値にしたフィルタにかける.
    */
@@ -144,7 +153,7 @@ readPict()
       }
       else
       {
-	image.setPixel(x, y, qRgba(0x00, 0xff, 0x00, 0x50));
+	image.setPixel(x, y, qRgba(0x00, 0xff, 0x00, 0x30));
       }
     }
   }
@@ -157,6 +166,7 @@ void gpsshogi::gui::EditBoard::
 togglePlayer()
 {
   state.changeTurn();
+  emit(statusChanged());
   update();
 }
 
@@ -315,23 +325,6 @@ paintEvent(QPaintEvent *pe)
   QPainter painter(&pixmap);
 
   {
-    if (state.getTurn() == osl::BLACK)
-    {
-      QBrush brush(darkGray);
-      painter.fillRect(TURN_X, BUTTONS_Y, BUTTONS_SIZE, BUTTONS_SIZE, brush);
-      painter.setPen(black);
-      painter.drawText(TURN_X, BUTTONS_Y + BUTTONS_SIZE, "BLACK");
-    }
-    else
-    {
-      QBrush brush(lightGray);
-      painter.fillRect(TURN_X, BUTTONS_Y, BUTTONS_SIZE, BUTTONS_SIZE, brush);
-      painter.setPen(black);
-      painter.drawText(TURN_X, BUTTONS_Y + BUTTONS_SIZE, "WHITE");
-    }
-  }
-
-  {
     QBrush brush(white);
     painter.fillRect(SUB_STAND_X, BUTTONS_Y, BUTTONS_SIZE, BUTTONS_SIZE, brush);
     painter.setPen(black);
@@ -373,13 +366,7 @@ remove_piece(osl::Piece piece)
 
   pieces[piece.number()] = piece;
 
-  state.init();
-  for (int i = 0; i < 40; i++)
-  {
-    state.setPiece(pieces[i].owner(),
-		   pieces[i].position(),
-		   pieces[i].ptype());
-  }
+  update_state(pieces);
 }
 
 void gpsshogi::gui::EditBoard::
@@ -416,13 +403,30 @@ place_piece(osl::Player player,
     return;
   }
 
+  update_state(pieces);
+}
+
+void gpsshogi::gui::EditBoard::
+update_state(osl::Piece pieces[40])
+{
   state.init();
 
   for (int i = 0; i < 40; i++)
   {
+    //bool ret = 
     state.setPiece(pieces[i].owner(),
 		   pieces[i].position(),
 		   pieces[i].ptype());
+#if 0
+    if (ret == false)
+    {
+      QString message = tr("Cannot set %1%2")
+	.arg(pieces[i].owner())
+	.arg(Util::getKanjiPiece(pieces[i].ptype()));
+      QMessageBox::warning(this, "Failed",
+			   message, QMessageBox::Ok, 0);
+    }
+#endif
   }
 }
 

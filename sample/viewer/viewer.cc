@@ -84,6 +84,11 @@ Viewer::Viewer(QWidget *parent, const char *name)
 	  this, SIGNAL(statusChanged()));
   connect(networkViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
+#if QT_VERSION < 0x040000
+  connect(boardEditor, SIGNAL(statusChanged()),
+	  this, SIGNAL(statusChanged()));
+#endif
+
   connect(closeButton, SIGNAL(clicked()),
 	  this, SLOT(closeTab()));
   connect(this, SIGNAL(currentChanged(QWidget *)),
