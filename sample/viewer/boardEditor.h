@@ -27,8 +27,8 @@ protected:
 
 private:
   unsigned int index;
-  void updateState();
   state_t initialState;
+  void updateState();
   state_t dummy_state;
 
 private slots:
