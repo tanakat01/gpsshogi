@@ -54,6 +54,8 @@ BoardEditor(QWidget *parent, const char *name)
 		   board, SLOT(reset()));
   QObject::connect(set_initial, SIGNAL(clicked()),
 		   board, SLOT(setInitialPieces()));
+  QObject::connect(board, SIGNAL(statusChanged()),
+		   SIGNAL(statusChanged()));
 }
 
 void BoardEditor::forward()
@@ -104,6 +106,12 @@ const osl::state::SimpleState& BoardEditor::
 getState() const
 {
   return dummy_state;
+}
+
+osl::Player BoardEditor::
+turn() const
+{
+  return board->getState().getTurn();
 }
 
 osl::state::SimpleState BoardEditor::

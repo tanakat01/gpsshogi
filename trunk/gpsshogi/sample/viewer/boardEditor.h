@@ -21,6 +21,7 @@ public:
 
   MoveList *moveList;
   const state_t& getState() const;
+  osl::Player turn() const;
 
 protected:
   //virtual void paintEvent(QPaintEvent *event);
