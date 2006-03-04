@@ -17,24 +17,40 @@ using gpsshogi::gui::Util;
  */
 BoardEditor::
 BoardEditor(QWidget *parent, const char *name)
-  : BoardAndListTabChild(parent, name), index(0)
+  : BoardAndListTabChild(parent, name), index(0),
+    dummy_state(osl::HIRATE)
 {
   initialState.setPiece(osl::BLACK, osl::Position(), osl::KING);
   initialState.setPieceAll(osl::WHITE);
-  editBoard = new gpsshogi::gui::EditBoard(initialState, this);
+  board = new gpsshogi::gui::EditBoard(initialState, this);
   moveList = new MoveList(this);
-  copy_board = new QPushButton( "<--COPY--", this);
 
   QHBoxLayout *main_layout = new QHBoxLayout(this);
   main_layout->addWidget(moveList);
   main_layout->addWidget(board);
-  main_layout->addWidget(copy_board);
-  main_layout->addWidget(editBoard);
 
-  QObject::connect(copy_board, SIGNAL(clicked()),
-		   SLOT(do_copy()));
+  QVBoxLayout *buttons_layout = new QVBoxLayout(this);
+  QPushButton *reset = new QPushButton( "Reset", this);
+  QPushButton *image = new QPushButton( "Image", this);
+  QPushButton *toggle = new QPushButton( "Toggle", this);
+
+  buttons_layout->addStretch(1);
+  buttons_layout->addWidget(image);
+  buttons_layout->addWidget(toggle);
+  buttons_layout->addStretch(10);
+  buttons_layout->addWidget(reset);
+  buttons_layout->addStretch(1);
+
+  main_layout->addLayout(buttons_layout);
+
   QObject::connect(board, SIGNAL(moved(osl::Move)),
 		   SLOT(get_move(osl::Move)));
+  QObject::connect(reset, SIGNAL(clicked()),
+		   board, SLOT(reset()));
+  QObject::connect(image, SIGNAL(clicked()),
+		   board, SLOT(readPict()));
+  QObject::connect(toggle, SIGNAL(clicked()),
+		   board, SLOT(togglePlayer()));
 }
 
 void BoardEditor::forward()
@@ -56,11 +72,14 @@ void BoardEditor::backward()
 void BoardEditor::updateState()
 {
   osl::state::SimpleState state(initialState);
+  return;
+#if 0
   for (unsigned int i = 0; i < index; i++)
   {
     osl::ApplyMoveOfTurn::doMove(state, moveList->getMove(i));
   }
   board->setState(state);
+#endif
 }
 
 void BoardEditor::toLastState()
@@ -74,27 +93,28 @@ int BoardEditor::moveCount() const
   return index;
 }
 
+const osl::state::SimpleState& BoardEditor::
+getState() const
+{
+  return dummy_state;
+}
+
 osl::state::SimpleState BoardEditor::
 getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves)
 {
+#if 0
   moves.reserve(index);
   for (unsigned int i = 0; i < index; i++)
     moves.push_back(moveList->getMove(i));
   
   return initialState;
-}
-
-void BoardEditor::do_copy()
-{
-  initialState = editBoard->getState();
-  board->setState(initialState);
-  moveList->clear();
-  index = 0;
+#else
+  return board->getState();
+#endif
 }
 
 void BoardEditor::get_move(osl::Move move)
 {
-  std::cerr << "got" << move << "\n";
   moveList->pushMove(move);
   index++;
 }

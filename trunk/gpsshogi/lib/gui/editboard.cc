@@ -14,8 +14,6 @@
 
 #include <iostream>
 
-const int RESET_X = 10;
-const int IMAGE_X = 220;
 const int TURN_X = 300;
 const int SUB_STAND_X = 380;
 const int ADD_STAND_X = 440;
@@ -96,6 +94,7 @@ reset()
 		   initial_pieces[i].position(),
 		   initial_pieces[i].ptype());
   }
+  update();
 }
 
 void gpsshogi::gui::EditBoard::
@@ -151,6 +150,14 @@ readPict()
   }
   image = image.smoothScale(width(), height());
   background.convertFromImage(image, 0);
+  update();
+}
+
+void gpsshogi::gui::EditBoard::
+togglePlayer()
+{
+  state.changeTurn();
+  update();
 }
 
 osl::Ptype gpsshogi::gui::EditBoard::
@@ -258,33 +265,7 @@ mousePressEvent(QMouseEvent *e)
   }
   else if (y >= BUTTONS_Y && y <= BUTTONS_Y + BUTTONS_SIZE)
   {
-    /* 下のメニューが選ばれた.
-     *  TODO ださいのでここらあたりは全部 public slot へ
-     */
-    if (x >= RESET_X && x <= RESET_X + BUTTONS_SIZE)
-    {
-      /* リセット.
-       */
-      if (QMessageBox::Ok ==
-	  QMessageBox::warning(this, "Confirm", "Reset Board?",
-			       QMessageBox::Ok, QMessageBox::Cancel))
-      {
-	reset();
-      }
-    }
-    else if (x >= TURN_X && x <= TURN_X + BUTTONS_SIZE)
-    {
-      /* 手番の入れ替え.
-       */
-      state.changeTurn();
-    }
-    else if (x >= IMAGE_X && x <= IMAGE_X + BUTTONS_SIZE)
-    {
-      /* 背景画像の読み取り.
-       */
-      readPict();
-    }
-    else if (x >= SUB_STAND_X && x <= SUB_STAND_X + BUTTONS_SIZE)
+    if (x >= SUB_STAND_X && x <= SUB_STAND_X + BUTTONS_SIZE)
     {
       /* 先手の持駒を後手の駒台へ戻す.
        */
@@ -332,20 +313,6 @@ paintEvent(QPaintEvent *pe)
   bitBlt(&pixmap, 0, 0, this, 0, 0, width(), height());
 
   QPainter painter(&pixmap);
-
-  {
-    QBrush brush(green);
-    painter.fillRect(IMAGE_X, BUTTONS_Y, BUTTONS_SIZE, BUTTONS_SIZE, brush);
-    painter.setPen(black);
-    painter.drawText(IMAGE_X, BUTTONS_Y + BUTTONS_SIZE, "IMAGE");
-  }
-
-  {
-    QBrush brush(yellow);
-    painter.fillRect(RESET_X, BUTTONS_Y, BUTTONS_SIZE, BUTTONS_SIZE, brush);
-    painter.setPen(black);
-    painter.drawText(RESET_X, BUTTONS_Y + BUTTONS_SIZE, "RESET");
-  }
 
   {
     if (state.getTurn() == osl::BLACK)

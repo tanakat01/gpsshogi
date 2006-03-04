@@ -22,6 +22,7 @@ namespace gpsshogi
     public slots:
       void reset();
       void readPict();
+      void togglePlayer();
       
     protected:
       void mousePressEvent(QMouseEvent *e);
