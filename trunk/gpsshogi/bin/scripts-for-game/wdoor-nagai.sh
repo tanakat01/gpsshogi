@@ -1,3 +1,3 @@
 #!/bin/sh -
-env SHOGIUSER=nagai_gps LIMIT=3600 NODELIMIT=6200000 LOOP=1 \
+env GPSOPTS="-P1 -x" SHOGIUSER=nagai_gps LIMIT=3600 NODELIMIT=6200000 LOOP=1 \
   GAMENAME=nagai_gps-36000-0 ./network_x1.pl
