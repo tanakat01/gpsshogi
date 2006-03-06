@@ -40,6 +40,7 @@ $table_size = $ENV{TABLE_SIZE}
 my $table_record_limit = -5;	# for 6GB
 $table_record_limit = $ENV{TABLE_RECORD_LIMIT}
     if ($ENV{TABLE_RECORD_LIMIT});
+my $gps_opts = ($ENV{GPSOPTS} ? $ENV{GPSOPTS} : "");
 
 my $logfile_basename = "logs/network_x1_";
 my $csafile_basename = "csa/network_x1_";
@@ -56,7 +57,7 @@ sub make_command ($$$$$)
     my $black = ( $sente ? "gps" : "x1_" . $opname);
     my $white = (!$sente ? "gps" : "x1_" . $opname);
     my $time_string = GpsShogi::make_time_string();
-    my $cmd = "./gpsshogi -e progress -v -P1 -c -f '$initial_filename' -b $black -w $white "
+    my $cmd = "./gpsshogi $gps_opts -e progress -v -c -f '$initial_filename' -b $black -w $white "
 	. ($sente ? "-s" : "") . " -l $limit -t $table_size -L$table_record_limit -T $timeleft -B $byoyomi"
 	    . " -o $record_filename"
 	    . " -n $nodelimit 2> $logfile_basename$time_string-$opname-gps.log";
