@@ -33,7 +33,7 @@ private:
 };
 
 EvaluationGraph::EvaluationGraph(QWidget *parent, const char *name)
-  : QWidget(parent, name), result(result)
+  : QWidget(parent, name)
 {
   resize(640, 400);
 }
