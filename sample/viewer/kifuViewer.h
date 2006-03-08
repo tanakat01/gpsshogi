@@ -2,6 +2,7 @@
 #define _KIFU_VIEWER_H
 #include "boardTabChild.h"
 #include "osl/state/simpleState.h"
+#include "osl/record/searchInfo.h"
 
 #if QT_VERSION < 0x040000
 #define Q3ListBox QListBox
@@ -59,6 +60,7 @@ private:
   MoveList *list;
   Q3ListView *timeView;
   Q3ListBox *players;
+  Q3ListBox *moveInfoView;
   QTextBrowser *commentView;
   QTimer *timer;
   uint lastReadTime;
@@ -66,6 +68,7 @@ private:
   osl::stl::vector<osl::Move> manualMoves;
   int manualIndex;
   osl::stl::vector<QString> comments;
+  osl::stl::vector<osl::record::SearchInfo> move_info;
   QString filename;
   bool ignoreMoveSignal;
 };
