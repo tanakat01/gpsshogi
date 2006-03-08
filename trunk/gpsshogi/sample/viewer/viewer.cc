@@ -715,14 +715,14 @@ void Viewer::kifuAnalyze()
 
 void Viewer::resetIcon()
 {
-#if QT_VERSION >= 0x040000 && defined(__APPLE__)
+#if QT_VERSION >= 0x040000 && (defined(__APPLE__) || defined(__FreeBSD__))
   qApp->setWindowIcon(QIcon(":/images/icon.png"));
 #endif
 }
 
 void Viewer::setChatIcon()
 {
-#if QT_VERSION >= 0x040000 && defined(__APPLE__)
+#if QT_VERSION >= 0x040000 && (defined(__APPLE__) || defined(__FreeBSD__))
   qApp->setWindowIcon(QIcon(":/images/icon-chat.png"));
 #endif
 }
