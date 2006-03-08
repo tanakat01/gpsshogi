@@ -1,6 +1,7 @@
 TEMPLATE = app
 CONFIG += qt thread warn_on 
 INCLUDEPATH += . ../../../osl/include ../../include
+DEPENDPATH  += . ../../../osl/include ../../include
 isEmpty(GPSSHOGIGUI) {
 GPSSHOGIGUI = ../../lib/gui
 }
