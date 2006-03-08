@@ -2,6 +2,7 @@ TEMPLATE = lib
 CONFIG -= moc
 CONFIG += thread
 INCLUDEPATH += . ../../../osl/include ../../include
+DEPENDPATH  += . ../../../osl/include ../../include
 TARGET = gpsshogigui
 include(../../qt-common.pro)
 include(../../qt-common-local.pro)
