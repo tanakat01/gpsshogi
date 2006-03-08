@@ -10,6 +10,8 @@
 #include "osl/record/kisen.h"
 #include "osl/apply_move/applyMove.h"
 
+#include "gpsshogi/gui/util.h"
+
 #include <qlayout.h>
 #if QT_VERSION >= 0x040000
 #include <Q3ListBox>
@@ -38,12 +40,14 @@ KifuViewer::KifuViewer(QWidget *parent, const char *name)
   timeView->addColumn(QString::fromUtf8("消費時間"));
   timeView->setColumnAlignment(1, Qt::AlignRight);
   timeView->setSorting(-1);
+  moveInfoView = new Q3ListBox(this);
   commentView = new QTextBrowser(this);
   updateTime();
 
   QVBoxLayout *eastLayout = new QVBoxLayout;
   eastLayout->addWidget(players);
   eastLayout->addWidget(timeView);
+  eastLayout->addWidget(moveInfoView, 1);
   eastLayout->addWidget(commentView, 1);
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(list);
@@ -172,9 +176,19 @@ void KifuViewer::updateTime()
 		     secondToTime(consumedTime(osl::WHITE)));
   new Q3ListViewItem(timeView, QString::fromUtf8("先手  "),
 		     secondToTime(consumedTime(osl::BLACK)));
-  if (0 <= index && index < (int) comments.size() && manualIndex == -1)
+  moveInfoView->clear();
+  if (0 <= index && manualIndex == -1)
   {
-    commentView->setText(comments[index]);
+    if (index < (int) comments.size())
+      commentView->setText(comments[index]);
+    if (index < (int) move_info.size())
+    {
+      const osl::record::SearchInfo& info = move_info[index];
+      moveInfoView->insertItem
+	(new Q3ListBoxText(QString("eval %1").arg(info.value)));
+      for (size_t i=0; i<info.moves.size(); ++i)
+	moveInfoView->insertItem(gpsshogi::gui::Util::moveToString(info.moves[i]));
+    }
   }
 }
 
@@ -269,11 +283,12 @@ void KifuViewer::open(const std::string& name)
   const osl::record::Record &record = csaFile.getRecord();
   osl::stl::vector<osl::Move> allMove;
   osl::stl::vector<int> time;
-  record.getMoves(allMove, time);
+  osl::stl::vector<std::string> raw_comments;
+  record.getMoves(allMove, time, raw_comments, move_info);
   QTextCodec *codec = QTextCodec::codecForName("EUC-JP");
-  for (size_t i = 0; i < allMove.size(); i++)
+  for (size_t i = 0; i < raw_comments.size(); i++)
   {
-    const std::string& comment = record.moveOf(i)->getComment();
+    const std::string& comment = raw_comments[i];
     comments.push_back(codec->toUnicode(comment.c_str(),
 					comment.length()));
   }
@@ -418,3 +433,8 @@ void KifuViewer::analyze()
   KifuAnalyzer *analyzer = new KifuAnalyzer(initialState, moves);
   analyzer->show();
 }
+
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
