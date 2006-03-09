@@ -4,6 +4,7 @@
 #include "gpsshogi/gui/board.h"
 #include "moveGeneratorDialog.h"
 #include "kifuAnalyzer.h"
+#include "dualEvaluationDialog.h"
 
 #include "osl/record/csaRecord.h"
 #include "osl/record/csaString.h"
@@ -91,6 +92,7 @@ void KifuViewer::forward()
     ignoreMoveSignal = false;
   }
   manualIndex = -1;
+  emit indexUpdate(index);
 }
 
 void KifuViewer::backward()
@@ -116,6 +118,7 @@ void KifuViewer::backward()
   }
 
   updateStateToIndex(--index);
+  emit indexUpdate(index);
 }
 
 void KifuViewer::updateStateToIndex(int n)
@@ -185,7 +188,8 @@ void KifuViewer::updateTime()
     {
       const osl::record::SearchInfo& info = move_info[index];
       moveInfoView->insertItem
-	(new Q3ListBoxText(QString("eval %1").arg(info.value)));
+	(new Q3ListBoxText(QString::fromUtf8("評価値 ")
+			   +QString("%1").arg(info.value)));
       for (size_t i=0; i<info.moves.size(); ++i)
 	moveInfoView->insertItem(gpsshogi::gui::Util::moveToString(info.moves[i]));
     }
@@ -266,11 +270,13 @@ void KifuViewer::reloadFile()
 void KifuViewer::resetState()
 {
   comments.clear();
+  move_info.clear();
   players->clear();
   list->clear();
   manualMoves.clear();
   index = -1;
   manualIndex = -1;
+  emit stateReset();
 }
 
 void KifuViewer::open(const std::string& name)
@@ -298,6 +304,21 @@ void KifuViewer::open(const std::string& name)
 					record.getPlayer(osl::BLACK).c_str()));
   players->insertItem(new Q3ListBoxText(QString::fromUtf8("後手: ") +
 					record.getPlayer(osl::WHITE).c_str()));
+  int move_info_count=0;
+  {
+    for (size_t i=0; i< move_info.size(); ++i)
+      if (move_info[i].value)
+	++move_info_count;
+  }
+  if (move_info_count > 0)
+  {
+    DualEvaluationDialog *eval = new DualEvaluationDialog(this);
+    eval->setInfo(move_info);
+    connect(this, SIGNAL(indexUpdate(int)), eval, SLOT(setIndex(int)));
+    connect(eval, SIGNAL(selected(int)), this, SLOT(updateIndex(int)));
+    connect(this, SIGNAL(stateReset()), eval, SLOT(accept()));
+    eval->show();
+  }
 }
 
 
@@ -385,6 +406,7 @@ void KifuViewer::toInitialState()
   index = -1;
   manualIndex = -1;
   updateState();
+  emit indexUpdate(index);
 }
 
 void KifuViewer::toLastState()
@@ -393,6 +415,7 @@ void KifuViewer::toLastState()
   manualIndex = -1;
   index = list->numMoves() - 1;
   updateState();
+  emit indexUpdate(index);
 }
 
 void KifuViewer::updateIndex(int i)
@@ -401,6 +424,7 @@ void KifuViewer::updateIndex(int i)
   manualIndex = -1;
   index = i;
   updateStateToIndex(i);
+  emit indexUpdate(i);
 }
 
 QWidget *KifuViewer::moveGenerateDialog()

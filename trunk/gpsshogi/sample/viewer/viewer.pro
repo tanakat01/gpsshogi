@@ -39,7 +39,7 @@ HEADERS += mainwindow.h viewer.h moveList.h analysisViewer.h checkmateViewer.h \
 	moveTree.h boardAndListTabChild.h searchdialogimpl.h piecePair.h \
 	piecePairDialog.h moveGeneratorDialog.h quiescenceViewer.h \
 	quiescenceTree.h problemAnalyzer.h copyLabel.h ntesukiViewer.h \
-        kifuAnalyzer.h networkViewer.h \
+        kifuAnalyzer.h networkViewer.h dualEvaluationDialog.h \
         network/networkClient.h network/networkBoard.h\
         $$QT3_ONLY_HEADERS
 SOURCES += main.cc mainwindow.cc viewer.cc moveList.cc analysisViewer.cc \
@@ -47,7 +47,7 @@ SOURCES += main.cc mainwindow.cc viewer.cc moveList.cc analysisViewer.cc \
 	moveTree.cc boardAndListTabChild.cc searchdialogimpl.cc piecePair.cc \
 	piecePairDialog.cc moveGeneratorDialog.cc quiescenceViewer.cc \
 	quiescenceTree.cc problemAnalyzer.cc copyLabel.cc ntesukiViewer.cc \
-        kifuAnalyzer.cc networkViewer.cc \
+        kifuAnalyzer.cc networkViewer.cc dualEvaluationDialog.cc \
         network/networkClient.cc network/networkBoard.cc\
         $$QT3_ONLY_SOURCES
 
