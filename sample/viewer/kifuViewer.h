@@ -50,6 +50,9 @@ private slots:
   void boardMoved(osl::Move move);
   void updateTime();
   void reloadFile();
+signals:
+  void stateReset();  
+  void indexUpdate(int);  
 private:
   int consumedTime(osl::Player player) const;
   QString secondToTime(int time);
