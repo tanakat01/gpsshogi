@@ -311,9 +311,11 @@ NtesukiMoveViewer::~NtesukiMoveViewer()
 static QString
 ntesukiMoveToString(const NtesukiMove& move)
 {
+  //TODO might want to use QTextStream or something
   std::ostringstream oss;
   move.flagsToStream(oss);
-  QString ret(oss.str());
+  const std::string move_str = oss.str();
+  QString ret(move_str.c_str());
   return ret;
 }
 #endif
