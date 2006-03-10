@@ -35,8 +35,8 @@ public:
   double checkmateProbability();
   int moveCount() const;
   osl::Player turn() const;
-  void open(std::string& fileName); // csa
-  void open(std::string& fileName, int index); // kisen
+  void open(const std::string& fileName); // csa
+  void open(const std::string& fileName, int index); // kisen
   void moveTo(int index); // only works on kifuView for now
   bool isSenteView() const;
   QString getFilename();
@@ -49,6 +49,7 @@ public slots:
   void nextFile();
   void prevFile();
   void watchFile(bool enable);
+  void openUrl();
   void hirate();
   void network();
   void view();
