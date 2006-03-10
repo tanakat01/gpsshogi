@@ -11,8 +11,11 @@
 #include "moveGeneratorDialog.h"
 #include "kisendialog.h"
 #include "networkdialog.h"
+
 #if QT_VERSION < 0x040000
 #include "boardEditor.h"
+#else
+#include "httpwindow.h"
 #endif
 
 #include "osl/search/simpleHashTable.h"
@@ -163,13 +166,13 @@ void Viewer::toLastState()
   child->toLastState();
 }
 
-void Viewer::open(std::string &fileName)
+void Viewer::open(const std::string &fileName)
 {
   kifuViewer->open(fileName);
   showPage(kifuViewer);
 }
 
-void Viewer::open(std::string &fileName, int index)
+void Viewer::open(const std::string &fileName, int index)
 {
   kifuViewer->open(fileName, index);
   showPage(kifuViewer);
@@ -334,6 +337,18 @@ void Viewer::watchFile(bool enable)
 {
   // FIXME allow each kifuviewer to watch its own file
   kifuViewer->watchFile(enable);
+}
+
+void Viewer::openUrl()
+{
+#if QT_VERSION >= 0x040000
+  HttpWindow *http = new HttpWindow(this);
+  http->show();
+  if (http->exec() == QDialog::Accepted)
+  {
+    open(http->getFilename().toStdString());
+  }
+#endif
 }
 
 void Viewer::hirate()
@@ -744,3 +759,8 @@ void Viewer::chatDisplayed()
     resetIcon();
   }
 }
+
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

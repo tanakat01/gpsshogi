@@ -18,18 +18,20 @@ include(../../qt-common-local.pro)
 qt_version = $$[QT_VERSION]
 qt4 = $$find(qt_version, "^4")
 count (qt4, 1) {
-  QT += qt3support xml
+  QT += qt3support xml network
   CONFIG += uic3
   RESOURCES = viewer.qrc
   FORMS3 += searchdialog.ui quiescencesearchdialog.ui kisendialog.ui networkdialog.ui \
         ntesukisearchdialog.ui
+  HEADERS += httpwindow.h
+  SOURCES += httpwindow.cpp
 } else {
   IMAGES += images/forward.png images/backward.png images/beginning.png \
           images/close.png images/end.png
   INTERFACES += searchdialog.ui quiescencesearchdialog.ui kisendialog.ui networkdialog.ui ntesukisearchdialog.ui
-
 #  Modules that are still not QT4 ready
 QT3_ONLY_HEADERS = boardEditor.h
+
 QT3_ONLY_SOURCES = boardEditor.cc
 }
 
