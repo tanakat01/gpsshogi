@@ -32,16 +32,13 @@ endif
 CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
 
 PROGRAM_SRCS = mtdfstat.cc alphabetastat.cc gpsshogi.cc brinkmate.cc
-SRCS = $(PROGRAM_SRCS) htmlPerformanceLog.cc textPerformanceLog.cc
+SRCS = $(PROGRAM_SRCS) 
 OBJS = $(patsubst %.cc,%.o,$(SRCS))
 
 CC = $(CXX)
 PROGRAMS = $(PROGRAM_SRCS:.cc=)
 
-$(PROGRAMS): htmlPerformanceLog.o textPerformanceLog.o $(OSL_LIB_DIR)/libosl.a
-
-sente : sente.o config.o $(OSL_LIB_DIR)/libosl.a 
-	$(CXX) $(LDFLAGS) -o $@ sente.o config.o $(LOADLIBES) $(OSL_LIB_DIR)/libosl.a
+$(PROGRAMS): $(OSL_LIB_DIR)/libosl.a
 
 clean:
 	-rm *.o $(PROGRAMS)

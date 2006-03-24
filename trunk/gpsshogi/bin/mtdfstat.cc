@@ -22,8 +22,8 @@
 #include "osl/eval/progressEval.h"
 #include "osl/moveLogProb.h"
 #include "osl/sennichite.h"
-#include "htmlPerformanceLog.h"
-#include "textPerformanceLog.h"
+#include "osl/misc/log/htmlPerformanceLog.h"
+#include "osl/misc/log/textPerformanceLog.h"
 
 #include <boost/scoped_ptr.hpp>
 #include <iostream>
@@ -67,7 +67,7 @@ int seconds = 120;
 bool self_play=false;
 int verbose = 2;
 
-boost::scoped_ptr<PerformanceLog> logger;
+boost::scoped_ptr<misc::log::PerformanceLog> logger;
 int main(int argc, char **argv)
 {
   const char *program_name = argv[0];
@@ -154,7 +154,7 @@ int main(int argc, char **argv)
 
   if (htmlFileName == "-")
   {
-    logger.reset(new TextPerformanceLog());
+    logger.reset(new misc::log::TextPerformanceLog());
   }
   else
   {
@@ -164,7 +164,7 @@ int main(int argc, char **argv)
       ss << htmlFileName << search_limit << ".html";
       htmlFileName = ss.str();
     }
-    logger.reset(new HtmlPerformanceLog(htmlFileName.c_str(), "mtdfstat"));
+    logger.reset(new misc::log::HtmlPerformanceLog(htmlFileName.c_str(), "mtdfstat"));
   }
 
   for (int i=0; i<argc; ++i)

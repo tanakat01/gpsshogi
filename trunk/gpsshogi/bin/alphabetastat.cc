@@ -19,7 +19,7 @@
 #include "osl/eval/progressEval.h"
 #include "osl/moveLogProb.h"
 #include "osl/apply_move/applyMove.h"
-#include "htmlPerformanceLog.h"
+#include "osl/misc/log/htmlPerformanceLog.h"
 
 #include <boost/scoped_ptr.hpp>
 #include <iostream>
@@ -97,7 +97,7 @@ typedef AlphaBeta<eval::PiecePairPieceEval,StandardMoveGenerator,
 		  SimpleHashTable,CountRecorder,RealizationProbability> AlphaBetaPairCaptureCheck;
 #endif
 
-boost::scoped_ptr<HtmlPerformanceLog> logger;
+boost::scoped_ptr<misc::log::HtmlPerformanceLog> logger;
 int main(int argc, char **argv)
 {
   const char *program_name = argv[0];
@@ -161,7 +161,7 @@ int main(int argc, char **argv)
   }
   
   htmlFileName += ".html";
-  logger.reset(new HtmlPerformanceLog(htmlFileName.c_str(), "alphabetastat"));
+  logger.reset(new misc::log::HtmlPerformanceLog(htmlFileName.c_str(), "alphabetastat"));
 
   for (int i=0; i<argc; ++i)
   {
