@@ -67,7 +67,7 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(prevAction, SIGNAL(activated()), viewer, SLOT(prevFile()));
   prevAction->addTo(fileMenu);
 
-  Q3Action *urlAction = new Q3Action("Open &Url", 0, this);
+  Q3Action *urlAction = new Q3Action("Open &Url", QKeySequence("Ctrl+u"), this);
   connect(urlAction, SIGNAL(activated()), viewer, SLOT(openUrl()));
   urlAction->addTo(fileMenu);
 
