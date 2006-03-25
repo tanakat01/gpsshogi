@@ -143,19 +143,43 @@ setPassword(QString str)
 void NetworkClient::
 openConnection()
 {
+  /* check if should connect
+   */
   if (connected)
   {
     QMessageBox::warning(this, "QT Shogi Client", "Already connected!");
     return;
   }
 
+  bool error = false;
+  QString message;
+  
   QString hostname_combined = hostname->text();
   QRegExp host_re("^(.+):(.+)$");
-
+ 
   if (host_re.search(hostname_combined) == -1)
   {
+    error = true;
+    message.append("Server should be given in host:port\n");
+  }
+
+  QRegExp invalid_str("\\s|^$");
+  if (invalid_str.search(username->text()) != -1)
+  {
+    error = true;
+    message.append(tr("Invalid username %1\n").arg(username->text()));
+  }
+
+  if (invalid_str.search(password->text()) != -1)
+  {
+    error = true;
+    message.append(tr("Invalid password\n"));
+  }
+
+  if (error)
+  {
     QMessageBox::warning(this, "QT Shogi Client",
-			 "Server should be given in host:port");
+			 message);
     return;
   }
 
