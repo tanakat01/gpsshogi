@@ -8,6 +8,7 @@
 
 #include "osl/record/csaRecord.h"
 #include "osl/record/csaString.h"
+#include "osl/record/csaIOError.h"
 #include "osl/record/kisen.h"
 #include "osl/apply_move/applyMove.h"
 
@@ -29,6 +30,7 @@
 #include <qfileinfo.h>
 #include <qtextstream.h>
 #include <qtextbrowser.h>
+#include <qmessagebox.h>
 
 KifuViewer::KifuViewer(QWidget *parent, const char *name)
   : BoardTabChild(parent, name), lastReadTime(0),
@@ -283,10 +285,18 @@ void KifuViewer::open(const std::string& name)
 {
   resetState();
   filename = QString(name.c_str());
-  osl::record::csa::CsaFile csaFile(name);
-
-  initialState = csaFile.getInitialState();
-  const osl::record::Record &record = csaFile.getRecord();
+  boost::scoped_ptr<osl::record::csa::CsaFile> csaFile;
+  try {
+    csaFile.reset(new osl::record::csa::CsaFile(name));
+  }
+  catch (osl::CsaIOError&)
+  {
+    QMessageBox::warning(this, "File Open Error", "bad csa file");
+    return;
+  }
+  
+  initialState = csaFile->getInitialState();
+  const osl::record::Record &record = csaFile->getRecord();
   osl::stl::vector<osl::Move> allMove;
   osl::stl::vector<int> time;
   osl::stl::vector<std::string> raw_comments;
