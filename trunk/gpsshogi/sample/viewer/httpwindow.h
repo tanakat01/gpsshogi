@@ -62,6 +62,7 @@ private:
     int httpGetId;
     bool httpRequestAborted;
     QString fileName;
+    static QString lastUrl;
 };
 
 #endif
