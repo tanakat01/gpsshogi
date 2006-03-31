@@ -11,6 +11,9 @@
 #include "osl/search/simpleHashRecord.h"
 #include "osl/search/analyzer/tableAnalyzer.h"
 #include "osl/search/analyzer/dotAnalyzerProof.h"
+#ifdef OSL_SMP
+#include "osl/search/parallelSearch.h"
+#endif
 #include "osl/category/standardMoveGenerator.h"
 #include "osl/category/fWMoveGen.h"
 
@@ -49,6 +52,9 @@ void usage(const char *prog)
        << "csa-filenames" << endl
        << "-C use captureCheckMoveGen\n"
        << "-c play continuously by self-play\n"
+#ifdef OSL_SMP
+       << "-N number-of-processors=4\n"
+#endif
        << endl;
   cerr << "e.g. ./mtdfstat -P -C -i 400 -s 200  -d 600 -a 3 -l 1600 -t 600 -L 0 -n 200000 ../data/www/tanase/2.csa\n";
   exit(1);
@@ -83,12 +89,15 @@ int main(int argc, char **argv)
   int record_limit=-5;
   int initial_limit = 400, deepening_step=200;
   int node_limit = 1600000;
+#ifdef OSL_SMP
+  int num_proc=4;
+#endif
 
   extern char *optarg;
   extern int optind;
     
   char c;
-  while ((c = getopt(argc, argv, "a:cCD:e:f:d:i:n:s:S:l:L:t:T:p:o:O:vhV:")) != EOF)
+  while ((c = getopt(argc, argv, "a:cCD:e:f:d:i:n:s:S:l:L:t:T:p:o:O:vhV:N:")) != EOF)
   {
     switch(c)
     {
@@ -130,6 +139,10 @@ int main(int argc, char **argv)
       break;
     case 'V':   verbose = atoi(optarg);
       break;
+#ifdef OSL_SMP
+    case 'N':   num_proc = atoi(optarg);
+      break;
+#endif
     default:	error_flag = true;
     }
   }
@@ -167,6 +180,9 @@ int main(int argc, char **argv)
     logger.reset(new misc::log::HtmlPerformanceLog(htmlFileName.c_str(), "mtdfstat"));
   }
 
+#ifdef OSL_SMP
+  osl::search::parallelSearch.setNumCPUs(num_proc);
+#endif
   for (int i=0; i<argc; ++i)
   {
     SearchRecorder *recorder = new SearchRecorder(log_filename);
