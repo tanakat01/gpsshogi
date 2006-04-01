@@ -12,7 +12,7 @@
 #include "osl/search/analyzer/tableAnalyzer.h"
 #include "osl/search/analyzer/dotAnalyzerProof.h"
 #ifdef OSL_SMP
-#include "osl/search/parallelSearch.h"
+#  include "osl/search/parallelSearch.h"
 #endif
 #include "osl/category/standardMoveGenerator.h"
 #include "osl/category/fWMoveGen.h"
@@ -29,6 +29,7 @@
 #include "osl/misc/log/textPerformanceLog.h"
 
 #include <boost/scoped_ptr.hpp>
+#include <boost/lexical_cast.hpp>
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -74,6 +75,16 @@ bool self_play=false;
 int verbose = 2;
 
 boost::scoped_ptr<misc::log::PerformanceLog> logger;
+
+unsigned int to_uint(const char *string)
+{
+  return boost::lexical_cast<unsigned int>(string);
+}
+unsigned int to_int(const char *string)
+{
+  return boost::lexical_cast<int>(string);
+}
+
 int main(int argc, char **argv)
 {
   const char *program_name = argv[0];
@@ -85,7 +96,7 @@ int main(int argc, char **argv)
   int search_limit=2000;
   int table_size=5000000;
   int check_table_size=5000000;
-  int logMargin=0;
+  int log_margin=0;
   int record_limit=-5;
   int initial_limit = 400, deepening_step=200;
   int node_limit = 1600000;
@@ -101,33 +112,33 @@ int main(int argc, char **argv)
   {
     switch(c)
     {
-    case 'a':	num_print_bestmoves = atoi(optarg);
+    case 'a':	num_print_bestmoves = to_int(optarg);
       break;
     case 'c':	self_play = true;
       break;
     case 'C':	use_rp = true;
       break;
-    case 'd':	logMargin = atoi(optarg);
+    case 'd':	log_margin = to_int(optarg);
       break;
-    case 'D':	dot_limit = atoi(optarg);
+    case 'D':	dot_limit = to_int(optarg);
       break;
     case 'e':	eval_type = optarg;
       break;
-    case 'f':	go_forward = atoi(optarg);
+    case 'f':	go_forward = to_uint(optarg);
       break;
-    case 'i':	initial_limit = atoi(optarg);
+    case 'i':	initial_limit = to_int(optarg);
       break;
-    case 's':	deepening_step = atoi(optarg);
+    case 's':	deepening_step = to_int(optarg);
       break;
-    case 'l':	search_limit = atoi(optarg);
+    case 'l':	search_limit = to_int(optarg);
       break;
-    case 'L':	record_limit = atoi(optarg);
+    case 'L':	record_limit = to_int(optarg);
       break;
-    case 'n':	node_limit = atoi(optarg);
+    case 'n':	node_limit = to_int(optarg);
       break;
-    case 't':	table_size = atoi(optarg)*10000;
+    case 't':	table_size = to_int(optarg)*10000;
       break;
-    case 'T':	check_table_size = atoi(optarg)*10000;
+    case 'T':	check_table_size = to_int(optarg)*10000;
       break;
     case 'p':	pair_table_filename = optarg;
       break;
@@ -135,12 +146,12 @@ int main(int argc, char **argv)
       break;
     case 'O':   htmlFileName = optarg;
       break;
-    case 'S':	seconds = atoi(optarg);
+    case 'S':	seconds = to_int(optarg);
       break;
-    case 'V':   verbose = atoi(optarg);
+    case 'V':   verbose = to_int(optarg);
       break;
 #ifdef OSL_SMP
-    case 'N':   num_proc = atoi(optarg);
+    case 'N':   num_proc = to_int(optarg);
       break;
 #endif
     default:	error_flag = true;
@@ -186,7 +197,7 @@ int main(int argc, char **argv)
   for (int i=0; i<argc; ++i)
   {
     SearchRecorder *recorder = new SearchRecorder(log_filename);
-    recorder->setLogMargin(logMargin);
+    recorder->setLogMargin(log_margin);
     recorder->stream() << "test started"
 		       << " with limit " << search_limit 
 		       << " table_size " << table_size << "\n";
