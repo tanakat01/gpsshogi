@@ -347,6 +347,7 @@ void Viewer::openUrl()
   if (http->exec() == QDialog::Accepted)
   {
     open(http->getFilename().toStdString());
+    kifuViewer->toLastState();
   }
 #endif
 }
