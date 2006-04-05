@@ -1,4 +1,5 @@
-AM_CXXFLAGS = -I$(top_srcdir)/include -DOSL_HOME=\"$(pkgdatadir)\" \
+AM_CXXFLAGS = $(CUSTOM_FLAGS) \
+							-I$(top_srcdir)/include -DOSL_HOME=\"$(pkgdatadir)\" \
 							-D_REENTRANT $(PTHREAD_CFLAGS) \
 							-DQT_THREAD_SUPPORT -DQT_SHARED -DQT_TABLET_SUPPORT
 # -DQT_DEBUG
