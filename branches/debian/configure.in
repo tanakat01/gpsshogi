@@ -75,7 +75,7 @@ AC_PROG_LN_S
 AC_PROG_LIBTOOL
 
 # required libraries
-AC_CXX_NAMESPACES
+#AC_CXX_NAMESPACES
 
 # Checks for libraries.
 ACX_PTHREAD
@@ -149,9 +149,9 @@ AC_CHECK_LIB([Xext], [XShapeCombineMask])
 
 
 AC_CONFIG_FILES([Makefile
-           lib/Makefile
-           lib/gui/Makefile
-           bin/Makefile
-           sample/viewer/Makefile])
+                 lib/Makefile
+                 lib/gui/Makefile
+                 bin/Makefile
+                 sample/viewer/Makefile])
 AC_OUTPUT 
 
