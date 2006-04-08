@@ -1,0 +1,16 @@
+Source: gpsshogi
+Section: libs
+Priority: optional
+Maintainer: Daigo Moriwaki <beatles@sgtpepper.net>
+Build-Depends: debhelper (>= 4.9.13), libosl-dev, libstdc++6-dev (>= 3.4.4), libcppunit-dev (>= 1.10.2-5), libboost-thread-dev (>= 1.33.0-5), doxygen, graphviz, nkf
+Standards-Version: 3.6.2
+
+Package: gpsshogi
+Architecture: i386
+Depends: ${shlibs:Depends}, libstdc++6 (>= 3.4.4), libcppunit-1.10-2c2a, libboost-thread1.33.0c2a
+Description: library for Shogi playing programs
+ OpenShogiLib provides an open source library for Shogi playing programs. Shogi
+ is a Japanese board game like Chess. You can create your own Shogi program
+ based on this library.
+ .
+ Homepage http://gps.tanaka.ecc.u-tokyo.ac.jp/osl/pukiwiki.php?OpenShogiLib
