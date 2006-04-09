@@ -1,10 +1,10 @@
 AM_CXXFLAGS = $(CUSTOM_FLAGS) \
 							-I$(top_srcdir)/include -DOSL_HOME=\"$(pkgdatadir)\" \
-							-D_REENTRANT $(PTHREAD_CFLAGS) \
+							-D_REENTRANT \
 							-DQT_THREAD_SUPPORT -DQT_SHARED -DQT_TABLET_SUPPORT
 # -DQT_DEBUG
-QT_LDFLAGS = -L/usr/share/qt3/lib
-AM_LDFLAGS  = $(QT_LDFLAGS) $(PTHREAD_CFLAGS)
+#QT_LDFLAGS = -L/usr/share/qt3/lib
+#AM_LDFLAGS  = $(QT_LDFLAGS)
 
 INCPATH  = -I/usr/include/qt3
 #INCPATH  = -I/usr/share/qt3/mkspecs/default -I/usr/include/qt3
@@ -12,7 +12,6 @@ INCPATH  = -I/usr/include/qt3
 
 lib_LTLIBRARIES = libgpsshogigui.la
 libgpsshogigui_la_CXXFLAGS = $(INCPATH) $(AM_CXXFLAGS)
-libgpsshogigui_la_LIBADD   = $(PTHREAD_LIBS)
 libgpsshogigui_la_SOURCES  = qmake_image_collection.cpp \
 														 moc_board.cpp \
 														 board.cc editboard.cc moc_editboard.cpp util.cc
