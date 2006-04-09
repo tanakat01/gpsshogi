@@ -1,6 +1,6 @@
 gpsshogi (0.2.0-1) unstable; urgency=low
 
-  * Initial release.
+  * CVS head at 2006-02-23 (r991).
 
- -- Daigo Moriwaki <beatles@sgtpepper.net>  Fri,  4 Nov 2005 17:21:11 +0900
+ -- Daigo Moriwaki <daigo@debian.org>  Sun,  9 Apr 2006 17:29:34 +0900
 
