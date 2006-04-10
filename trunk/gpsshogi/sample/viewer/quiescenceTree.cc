@@ -131,10 +131,12 @@ void QuiescenceItem::setOpen(bool open)
     listView()->setUpdatesEnabled(false);
     const osl::search::QuiescenceRecord& qrecord = record->qrecord;
 
-    for (size_t i = 0; i < qrecord.moves().size(); i++)
+    osl::MoveVector moves;
+    qrecord.loadMoves(moves);
+    for (size_t i = 0; i < moves.size(); i++)
     {
       QuiescenceItem *item;
-      const osl::Move move = qrecord.moves()[i];
+      const osl::Move move = moves[i];
       const osl::hash::HashKey newKey = key.newHashWithMove(move);
       const osl::search::SimpleHashRecord *newRecord = table->find(newKey);
       item = new QuiescenceItem(this, move,
@@ -143,7 +145,7 @@ void QuiescenceItem::setOpen(bool open)
 				newKey,
 				table);
 
-      if (newRecord && newRecord->qrecord.moves().size() > 0)
+      if (newRecord && newRecord->qrecord.moves_size() > 0)
 	item->setExpandable(true);
     }
     listView()->setUpdatesEnabled(true);
@@ -199,10 +201,12 @@ void QuiescenceTree::addItem(int depth, QuiescenceItem *parent,
     return;
 
   const osl::search::QuiescenceRecord& qrecord = record->qrecord;
-  for (size_t i = 0; i < qrecord.moves().size(); i++)
+  osl::MoveVector moves;
+  qrecord.loadMoves(moves);
+  for (size_t i = 0; i < moves.size(); i++)
   {
     QuiescenceItem *item;
-    const osl::Move move = qrecord.moves()[i];
+    const osl::Move move = moves[i];
     const osl::hash::HashKey newKey = key.newHashWithMove(move);
     const osl::search::SimpleHashRecord *newRecord = table->find(newKey);
     if (parent)
@@ -217,7 +221,7 @@ void QuiescenceTree::addItem(int depth, QuiescenceItem *parent,
 				newRecord,
 				newKey,
 				table);
-    if (newRecord && newRecord->qrecord.moves().size() > 0)
+    if (newRecord && newRecord->qrecord.moves_size() > 0)
       item->setExpandable(true);
   }
 }
