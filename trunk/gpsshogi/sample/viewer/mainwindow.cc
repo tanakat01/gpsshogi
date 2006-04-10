@@ -201,6 +201,9 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 	  SLOT(enableEffect(bool)));
   effectAction->setToggleAction(true);
   effectAction->addTo(viewMenu);
+  Q3Action *evalGraphAction = new Q3Action("Evaluation Graph", 0, this);
+  evalGraphAction->addTo(viewMenu);
+  connect(evalGraphAction, SIGNAL(activated()), viewer, SLOT(openEvalGraph()));  
 
   menuBar()->insertItem("&File", fileMenu);
   menuBar()->insertItem("&Edit", editMenu);

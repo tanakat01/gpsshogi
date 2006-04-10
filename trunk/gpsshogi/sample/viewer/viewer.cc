@@ -178,6 +178,12 @@ void Viewer::open(const std::string &fileName, int index)
   showPage(kifuViewer);
 }
 
+void Viewer::openEvalGraph()
+{
+  kifuViewer->openEvalGraph(true);
+  showPage(kifuViewer);
+}
+
 class KisenItem : Q3ListViewItem
 {
 public:
