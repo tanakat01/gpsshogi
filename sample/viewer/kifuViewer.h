@@ -3,6 +3,7 @@
 #include "boardTabChild.h"
 #include "osl/state/simpleState.h"
 #include "osl/record/searchInfo.h"
+#include "osl/stl/vector.h"
 
 #if QT_VERSION < 0x040000
 #define Q3ListBox QListBox
@@ -44,6 +45,7 @@ public:
 
 public slots:
   void updateIndex(int i);
+  void openEvalGraph(bool force);
 protected:
   osl::Move getNextMove();
 private slots:
@@ -59,6 +61,7 @@ private:
   void updateStateToIndex(int n);
   void updateState();
   void resetState();
+  void setMoveComments(const osl::stl::vector<std::string>&);
 
   MoveList *list;
   Q3ListView *timeView;

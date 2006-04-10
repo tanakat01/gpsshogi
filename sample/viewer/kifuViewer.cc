@@ -261,11 +261,15 @@ void KifuViewer::reloadFile()
     osl::record::csa::CsaString csa(content.ascii());
     osl::stl::vector<osl::Move> moves;
     osl::stl::vector<int> consumed_time;
+    osl::stl::vector<std::string> raw_comments;
     csa.getRecord().getMoves(moves, consumed_time);
     open(csa.getInitialState(), moves, consumed_time);
+    csa.getRecord().getMoves(moves, consumed_time, raw_comments, move_info);
     toLastState();
     filename = f.name(); // fixme
     f.close();
+    setMoveComments(raw_comments);
+    openEvalGraph(false);
   }
 }
 
@@ -279,6 +283,37 @@ void KifuViewer::resetState()
   index = -1;
   manualIndex = -1;
   emit stateReset();
+}
+
+void KifuViewer::setMoveComments(const osl::stl::vector<std::string>& raw_comments)
+{
+  QTextCodec *codec = QTextCodec::codecForName("EUC-JP");
+  for (size_t i = 0; i < raw_comments.size(); i++)
+  {
+    const std::string& comment = raw_comments[i];
+    comments.push_back(codec->toUnicode(comment.c_str(),
+					comment.length()));
+  }
+}
+
+void KifuViewer::openEvalGraph(bool force)
+{
+  int move_info_count=0;
+  if (! force)
+  {
+    for (size_t i=0; i< move_info.size(); ++i)
+      if (move_info[i].value)
+	++move_info_count;
+  }
+  if (force || move_info_count > 0)
+  {
+    DualEvaluationDialog *eval = new DualEvaluationDialog(this);
+    eval->setInfo(move_info);
+    connect(this, SIGNAL(indexUpdate(int)), eval, SLOT(setIndex(int)));
+    connect(eval, SIGNAL(selected(int)), this, SLOT(updateIndex(int)));
+    connect(this, SIGNAL(stateReset()), eval, SLOT(accept()));
+    eval->show();
+  }
 }
 
 void KifuViewer::open(const std::string& name)
@@ -301,36 +336,15 @@ void KifuViewer::open(const std::string& name)
   osl::stl::vector<int> time;
   osl::stl::vector<std::string> raw_comments;
   record.getMoves(allMove, time, raw_comments, move_info);
-  QTextCodec *codec = QTextCodec::codecForName("EUC-JP");
-  for (size_t i = 0; i < raw_comments.size(); i++)
-  {
-    const std::string& comment = raw_comments[i];
-    comments.push_back(codec->toUnicode(comment.c_str(),
-					comment.length()));
-  }
+  setMoveComments(raw_comments);
   board->setState(initialState);
   list->setState(initialState, allMove, time);
   players->insertItem(new Q3ListBoxText(QString::fromUtf8("先手: ") +
 					record.getPlayer(osl::BLACK).c_str()));
   players->insertItem(new Q3ListBoxText(QString::fromUtf8("後手: ") +
 					record.getPlayer(osl::WHITE).c_str()));
-  int move_info_count=0;
-  {
-    for (size_t i=0; i< move_info.size(); ++i)
-      if (move_info[i].value)
-	++move_info_count;
-  }
-  if (move_info_count > 0)
-  {
-    DualEvaluationDialog *eval = new DualEvaluationDialog(this);
-    eval->setInfo(move_info);
-    connect(this, SIGNAL(indexUpdate(int)), eval, SLOT(setIndex(int)));
-    connect(eval, SIGNAL(selected(int)), this, SLOT(updateIndex(int)));
-    connect(this, SIGNAL(stateReset()), eval, SLOT(accept()));
-    eval->show();
-  }
+  openEvalGraph(false);
 }
-
 
 void KifuViewer::open(const std::string& name, int kisenIndex)
 {

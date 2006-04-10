@@ -27,7 +27,7 @@
 #include "httpwindow.h"
 
 QString HttpWindow::lastUrl(
-    "http://wdoor.c.u-tokyo.ac.jp/shogi/logs/LATEST/wdoor+gps-0-30+gps30+yowagps30+20060306215454.csa"
+    "http://wdoor.c.u-tokyo.ac.jp/shogi/logs/2006-03-06/wdoor+lex_10-1500-0+gps0p_lex+gps2p+20060404002924.csa"
     );
 
 HttpWindow::HttpWindow(QWidget *parent)

@@ -9,6 +9,8 @@
 #include <QMouseEvent>
 #endif
 
+QRect DualEvaluationDialog::lastGeometry(100, 100, 640, 300);
+
 class DualEvaluationGraph : public QWidget
 {
 public:
@@ -51,7 +53,6 @@ DualEvaluationGraph::DualEvaluationGraph(DualEvaluationDialog *parent,
 					 const char *name)
   : QWidget(parent, name), cursor(0), dialog(parent)
 {
-  resize(640, 200);
 }
 
 void DualEvaluationGraph::mouseReleaseEvent(QMouseEvent *e)
@@ -113,8 +114,21 @@ DualEvaluationDialog(QWidget *parent, const char *name)
   button->setText("&OK");
   layout->addWidget(button);
   connect(button, SIGNAL(clicked()), this, SLOT(accept()));
+}
 
-  resize(640, 250);
+void DualEvaluationDialog::showEvent(QShowEvent *event)
+{
+  setGeometry(lastGeometry);
+  if (geometry().width() < 200 || geometry().height() < 200)
+    resize(std::max(geometry().width(), 200), 
+	   std::max(geometry().height(),200));
+  QDialog::showEvent(event);
+}
+
+void DualEvaluationDialog::hideEvent(QHideEvent *event)
+{
+  lastGeometry = geometry();
+  QDialog::hideEvent(event);
 }
 
 void DualEvaluationDialog::

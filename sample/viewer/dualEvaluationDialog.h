@@ -17,12 +17,15 @@ public:
   void emitSelected(int index) { // XXX
     emit selected(index);
   }
+  void showEvent(QShowEvent *);
+  void hideEvent(QHideEvent *);
 public slots:
   void setIndex(int index);
 signals:
   void selected(int index);
 private:
   DualEvaluationGraph *graph;
+  static QRect lastGeometry;
 };
 
 
