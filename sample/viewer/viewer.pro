@@ -10,7 +10,7 @@ macx {
 } else {
   LIBS += -Wl,-rpath,`pwd`/$$GPSSHOGIGUI
 }
-LIBS += -L$$GPSSHOGIGUI -lgpsshogigui
+LIBS += -L$$GPSSHOGIGUI -lgpsshogigui -lboost_thread
 
 include(../../qt-common.pro)
 include(../../qt-common-local.pro)
