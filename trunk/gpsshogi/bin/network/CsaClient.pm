@@ -1,6 +1,7 @@
 package CsaClient;
-use strict;
+use IO::Handle;
 use Socket;
+use strict;
 
 ### TODO:
 ### CSA or X1
@@ -225,7 +226,11 @@ sub wait_opponent ($$)
 
     my ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst) = localtime(time);
     $year += 1900; $mon += 1;
-    my $csafilename = "$csafile_basename$year-$mon-$mday-$hour:$min:$sec.init";
+    my $record_base = 
+	sprintf ('%s%04d-%02d-%02d-%02d:%02d:%02d',
+		 $csafile_basename,$year,$mon,$mday,$hour,$min,$sec);
+    my $csafilename = "$record_base.init";
+    $this->{record_file} = "$record_base-comm.csa";
 
     while (1)
     {
@@ -283,6 +288,8 @@ sub wait_opponent ($$)
 		    unless $line =~ /P[\+|\-]/;
 	    }
 	    close CSAFILE;
+	    system "cp", "$csafilename", $this->{record_file};
+	    chmod 0644, $this->{record_file};
 	}
 	last
 	    if ($line =~ /^END Game_Summary/);
@@ -300,6 +307,21 @@ sub wait_opponent ($$)
 	   $timeleft, $byoyomi);
 }
 
+sub record_move ($$) {
+    my ($handle, $move) = @_;
+    chomp $move;
+    if ($move =~ /^#/) {
+	print $handle "'",$move."\n";
+    }
+    elsif ($move =~ /^(.*),(T\d+)$/) {
+	print $handle $1."\n";
+	print $handle $2."\n";
+    }
+    else {
+	print $handle $move."\n";
+    }
+}
+
 #
 # $program : new GpsShogi したもの(など)
 sub play ($$) {
@@ -308,6 +330,10 @@ sub play ($$) {
 	warn "CsaClient: cannot play not in_game status\n";
 	return;
     }
+    my $record_handle;
+    open $record_handle, ">> ".$this->{record_file}
+	|| die "open $! " . $this->{record_file}."\n";
+
     if ($this->{sente} == 0) {
 	# op turn
 	my ($gameend,$line) = $this->read_or_gameend();
@@ -315,6 +341,7 @@ sub play ($$) {
 	    $program->send ('%TORYO'."\n");
 	    return;
 	}
+	record_move($record_handle, $line);
 	$line =~ s/,T(\d+)$//;
 	$program->send ($line);
     }
@@ -329,11 +356,14 @@ sub play ($$) {
 	$this->send($line)
 	    if (defined $line);	# %TORYOの時は undefined
 	($gameend,$line) = $this->read_or_gameend();
+	record_move($record_handle, $line);
+
 	last
 	    if ($gameend);
 
 	# op turn
 	($gameend,$line) = $this->read_or_gameend();
+	record_move($record_handle, $line);
 	last
 	    if ($gameend);
 	$line =~ s/,T(\d+)$//;
@@ -346,6 +376,7 @@ sub play ($$) {
 		if ($gameend);
 	}
     }
+    close $record_handle;
 }
 
 # END
