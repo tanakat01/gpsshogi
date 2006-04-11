@@ -86,12 +86,12 @@ sub read_or_gameend ($)
     if ($line =~ /\#/) {
 	do
 	{
-	    if ($line =~ /^\#(WIN|LOSE|DRAW)/) {
+	    if ($line =~ /^\#(WIN|LOSE|DRAW|CHUDAN)/) {
 		if ($line =~ /^\#WIN/) {
 		    $this->chat_com("kachi-mashita");
 		} elsif ($line =~ /^\#DRAW/) {
 		    $this->chat_com("hikiwake-deshita");
-		} else {
+		} elsif ($line =~ /^\#LOSE/) {
 		    $this->chat_com("make-mashita");
 		}
 		$this->{in_game} = 0;
@@ -338,6 +338,13 @@ sub play ($$) {
 	    if ($gameend);
 	$line =~ s/,T(\d+)$//;
 	$program->send ($line);
+	if ($line =~ /^%/) {
+	    ($gameend,$line) = $this->read_or_gameend();
+	    warn "game does not end $line"
+		unless $gameend;
+	    last
+		if ($gameend);
+	}
     }
 }
 
