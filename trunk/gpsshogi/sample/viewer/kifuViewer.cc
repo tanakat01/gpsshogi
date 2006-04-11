@@ -262,13 +262,18 @@ void KifuViewer::reloadFile()
     osl::stl::vector<osl::Move> moves;
     osl::stl::vector<int> consumed_time;
     osl::stl::vector<std::string> raw_comments;
-    csa.getRecord().getMoves(moves, consumed_time);
+    const osl::record::Record &record = csa.getRecord();
+    record.getMoves(moves, consumed_time);
     open(csa.getInitialState(), moves, consumed_time);
-    csa.getRecord().getMoves(moves, consumed_time, raw_comments, move_info);
+    record.getMoves(moves, consumed_time, raw_comments, move_info);
     toLastState();
     filename = f.name(); // fixme
     f.close();
     setMoveComments(raw_comments);
+    players->insertItem(new Q3ListBoxText(QString::fromUtf8("先手: ") +
+					  record.getPlayer(osl::BLACK).c_str()));
+    players->insertItem(new Q3ListBoxText(QString::fromUtf8("後手: ") +
+					  record.getPlayer(osl::WHITE).c_str()));
     openEvalGraph(false);
   }
 }
