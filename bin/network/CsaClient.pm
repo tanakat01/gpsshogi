@@ -227,7 +227,7 @@ sub wait_opponent ($$)
     my ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst) = localtime(time);
     $year += 1900; $mon += 1;
     my $record_base = 
-	sprintf ('%s%04d-%02d-%02d-%02d:%02d:%02d',
+	sprintf ('%s%04d%02d%02d-%02d:%02d:%02d',
 		 $csafile_basename,$year,$mon,$mday,$hour,$min,$sec);
     my $csafilename = "$record_base.init";
     $this->{record_file} = "$record_base-comm.csa";
@@ -277,6 +277,8 @@ sub wait_opponent ($$)
 	    print STDERR "SYSTEM:$line";
 	    open CSAFILE, "> $csafilename"
 		|| die "CsaClient: open $!";
+	    print CSAFILE "N+$sente_name\n";
+	    print CSAFILE "N-$gote_name\n";
 	    while (1)
 	    {
 		$line = $this->read_skip_chat();
