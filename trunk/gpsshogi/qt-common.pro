@@ -10,5 +10,7 @@ OSL_MALLOC *= pool
 equals(OSL_MALLOC, pool) {
 DEFINES += USE_GPL_POOL_ALLOCATOR
 } else { 
-LIBS += -L../../../osl/lib/third_party/tcmalloc -ltcmalloc
+  contains(TEMPLATE, app) {
+    LIBS += -L../../../osl/lib/third_party/tcmalloc -ltcmalloc
+  }
 }
