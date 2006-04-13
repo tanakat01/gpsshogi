@@ -1,4 +1,4 @@
-// for mp
+# for mp
 DEFINES += OSL_SMP 
-// for gcc 4.1
+# for gcc 4.1
 QMAKE_CXXFLAGS_RELEASE = -O2 -fno-strict-aliasing
