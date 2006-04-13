@@ -335,8 +335,8 @@ public:
     typedef MTDF<PieceEval,FWMoveGen,SimpleHashTable,SearchRecorder,
       FullWidthMoveProbability> mtdf_t;
     setUpTable(gs, mtdf_t::winValue(BLACK), 0, mtdf_t::winValue(WHITE));
-    mtdf_t searcher(gs.state(), *table_ptr, *recorder_ptr);
-    return searchWithSecondsForThisMove(gs, searcher, seconds);
+    searcher.reset(new mtdf_t(gs.state(), *table_ptr, *recorder_ptr));
+    return search<mtdf_t>(gs, seconds);
   }
   ComputerPlayer* clone() const 
   {
@@ -356,8 +356,8 @@ public:
     typedef MTDF<PieceEval,FWMoveGen,SimpleHashTable,CountRecorder,
       FullWidthMoveProbability> mtdf_t;
     setUpTable(gs, mtdf_t::winValue(BLACK), 0, mtdf_t::winValue(WHITE));
-    mtdf_t searcher(gs.state(), *table_ptr, *recorder_ptr);
-    return searchWithSecondsForThisMove(gs, searcher, seconds);
+    searcher.reset(new mtdf_t(gs.state(), *table_ptr, *recorder_ptr));
+    return search(gs, seconds);
   }
   ComputerPlayer* clone() const 
   {
@@ -381,8 +381,8 @@ public:
       SimpleHashTable,SearchRecorder,RealizationProbability> mtdf_t;
     setUpTable(gs, 0);
 
-    mtdf_t searcher(gs.state(), *checkmate_ptr, *table_ptr, *recorder_ptr);
-    return SearchPlayer::searchWithSecondsForThisMove(gs, searcher, seconds);
+    searcher.reset(new mtdf_t(gs.state(), *checkmate_ptr, *table_ptr, *recorder_ptr));
+    return SearchPlayer::search<mtdf_t>(gs, seconds);
   }
   ComputerPlayer* clone() const 
   {
