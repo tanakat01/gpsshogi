@@ -332,6 +332,7 @@ sub play ($$) {
 	warn "CsaClient: cannot play not in_game status\n";
 	return;
     }
+    $program->set_master_record($this->{record_file});
     my $record_handle;
     open $record_handle, ">> ".$this->{record_file}
 	|| die "open $! " . $this->{record_file}."\n";
