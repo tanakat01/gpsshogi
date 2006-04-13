@@ -4,7 +4,10 @@ use IPC::Open2;
 use IO::Handle;
 require("ctime.pl");
 
-BEGIN { $| = 1; }
+BEGIN { 
+  $| = 1;
+  $SIG{'PIPE'} = 'IGNORE';
+}
 
 sub make_command ($) {
     my ($config) = @_;
@@ -16,9 +19,10 @@ sub make_command ($) {
 		    timeleft => '-T', byoyomi => '-B',
 		    record_filename => '-o',
 		  };
-    $config->{record_filename}
-	= make_record_filename($config->{initial_filename},
-			       $config->{black}, $config->{white});
+    die "record_filename not defined"
+	unless (defined $config->{record_filename});
+    die "log_filename not defined"
+	unless (defined $config->{log_filename});
     my $command = "./gpsshogi -v -c -e progress " . $config->{other_options};
     $command .= " -s"
 	if ($config->{sente});
@@ -27,16 +31,21 @@ sub make_command ($) {
 	    unless (defined($options->{$key}));
 	$command .= " " . $options->{$key} . " " . $config->{$key};
     }
-    my $time_string = make_time_string();
-    my $logfile = sprintf('%s%s-%s-%s.log', $config->{logfile_basename},
-			  $time_string, $config->{black}, $config->{white});
-    $command .= " 2> $logfile";
+    $command .= " 2> ".$config->{log_filename};
     return $command;
 }
 
-sub new ($@) {
+sub new ($$) {
     my ($pkg, $config) = @_;
-    my $this = { config => $config };
+    my $this = { config => $config, num_respawned => 0, };
+
+    $config->{record_filename}
+	= make_record_filename($config->{initial_filename},
+			       $config->{black}, $config->{white});
+    my $time_string = make_time_string();
+    my $logfile = sprintf('%s%s-%s-%s.log', $config->{logfile_basename},
+			  $time_string, $config->{black}, $config->{white});
+    $config->{log_filename} = $logfile;
 
     my $command = make_command($config);
     $this->{command} = $command;
@@ -52,14 +61,64 @@ sub set_logger ($$) {
     $this->{logger}->autoflush(1);
 }
 
+sub set_master_record ($$) {
+    my ($this, $master) = @_;
+    $this->{master_record} = $master;
+}
+
+sub respawn ($) {
+    my ($this) = @_;
+    my ($logger) = ($this->{logger});
+    print STDERR  "SYSTEM:try respawn ".$this->{num_respawned}."\n";
+    print $logger "SYSTEM:try respawn ".$this->{num_respawned}."\n"
+	if ($logger);
+    return 0
+	if (++$this->{num_respawned} > 100);
+    # backup
+    my $config = $this->{config};
+    system("mv", $config->{record_filename},
+	   $config->{record_filename}.".".$this->{num_respawned});
+    system("mv", $config->{log_filename},
+	   $config->{log_filename}.".".$this->{num_respawned});
+    if (! $this->{master_record}) {
+	print STDERR "master_record not defined\n";
+	return 0;
+    }
+    $config->{initial_filename} = $this->{master_record};
+    my $respawn_command = make_command($config);
+    print STDERR "SYSTEM:execute '".$respawn_command."'\n";
+    print $logger "SYSTEM:execute '".$respawn_command."'\n"
+	if ($logger);
+    $this->{pid} = open2($this->{reader}, $this->{writer},
+			 $respawn_command);
+    return 1;
+}
+
 sub send ($$)
 {
     my ($this, $message) = @_;
     my ($writer, $logger) = ($this->{writer}, $this->{logger});
-    print $writer "$message";
     print STDERR "TGPS:$message",&ctime(time);
     print $logger "TGPS:$message",&ctime(time)
 	if ($this->{logger});
+    print $writer "$message"
+	|| $this->respawn_in_write();
+}
+
+sub respawn_in_write ($){
+    my ($this) = @_;
+    warn "write failed\n";
+    $this->respawn();
+    # message to send will be read from record_file
+}
+
+
+sub respawn_and_read ($)
+{
+    my ($this) = @_;
+    return undef
+	unless ($this->respawn());
+    return $this->read();
 }
 
 sub read ($)
@@ -73,6 +132,7 @@ sub read ($)
 	    if ($this->{logger});
     } else {
 	warn "prog_read failed";
+	return $this->respawn_and_read();
     }
     return $line;
 }
