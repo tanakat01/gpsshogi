@@ -357,7 +357,7 @@ public:
       FullWidthMoveProbability> mtdf_t;
     setUpTable(gs, mtdf_t::winValue(BLACK), 0, mtdf_t::winValue(WHITE));
     searcher.reset(new mtdf_t(gs.state(), *table_ptr, *recorder_ptr));
-    return search(gs, seconds);
+    return search<mtdf_t>(gs, seconds);
   }
   ComputerPlayer* clone() const 
   {
