@@ -27,6 +27,8 @@ using namespace osl;
 using namespace osl::record::opening;
 using namespace osl::game_playing;
 
+const char *ignore_time_in_csa_file = getenv("IGNORE_TIME_IN_CSA_FILE");
+
 void usage(const char *program_name)
 {
   std::cerr << "usage: " << program_name << " -avcrsO [-e eval(progress,piece)] [-o outputfile] [-l limit (search depth)] [-L table record limit] [-n node limit] [-t table entry size] [-T timeleft] [-f initial-csafile] [-k kisen-record] [-P [0-2]]\n"
@@ -290,9 +292,12 @@ void play(int argc,char **argv)
     client.reset(new GnuShogiClient(black.get(), white.get(), logger.release(), 
 				    std::cin, std::cout));
   }
+  if (! ignore_time_in_csa_file)
+    client->setTimeLeft(time_left, time_left);
   if (initial_csa_file)
     client->load(initial_csa_file, verbose);
-  client->setTimeLeft(time_left, time_left);
+  if (ignore_time_in_csa_file)
+    client->setTimeLeft(time_left, time_left);
   client->setByoyomi(byoyomi);
   
   if (sente)
