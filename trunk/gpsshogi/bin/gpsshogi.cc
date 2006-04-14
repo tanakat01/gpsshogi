@@ -263,12 +263,14 @@ void play(int argc,char **argv)
     }
     else
     {
-      black.reset(new BookPlayer(black_book.release(), 
-				 new SpeculativeSearchPlayer(BLACK, black_search.release(),
-							     max_threads)));
-      white.reset(new BookPlayer(white_book.release(), 
-				 new SpeculativeSearchPlayer(WHITE, white_search.release(),
-							     max_threads)));
+      SpeculativeSearchPlayer *black_speculative
+	= new SpeculativeSearchPlayer(BLACK, black_search.release());
+      black_speculative->setMaxThreads(max_threads);
+      black.reset(new BookPlayer(black_book.release(), black_speculative));
+      SpeculativeSearchPlayer *white_speculative
+	= new SpeculativeSearchPlayer(WHITE, white_search.release());
+      white_speculative->setMaxThreads(max_threads);
+      white.reset(new BookPlayer(white_book.release(), white_speculative));
     }
   }
 
