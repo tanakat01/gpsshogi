@@ -18,12 +18,17 @@ sub make_command ($) {
 		    node_limit => '-n',
 		    timeleft => '-T', byoyomi => '-B',
 		    record_filename => '-o',
+		    kisen_id => '-k',
+		    kisen_file => '-K',
 		  };
     die "record_filename not defined"
 	unless (defined $config->{record_filename});
     die "log_filename not defined"
 	unless (defined $config->{log_filename});
-    my $command = "./gpsshogi -v -c -e progress " . $config->{other_options};
+    my $base_command = $config->{base_command}
+	? $config->{base_command}
+	    : "./gpsshogi -v -c -e progress";
+    my $command = $base_command . " " . $config->{other_options};
     $command .= " -s"
 	if ($config->{sente});
     foreach my $key (keys %$config) {
@@ -41,11 +46,14 @@ sub new ($$) {
 
     $config->{record_filename}
 	= make_record_filename($config->{initial_filename},
-			       $config->{black}, $config->{white});
+			       $config->{black}, $config->{white})
+	    unless $config->{record_filename};
     my $time_string = make_time_string();
-    my $logfile = sprintf('%s%s-%s-%s.log', $config->{logfile_basename},
-			  $time_string, $config->{black}, $config->{white});
-    $config->{log_filename} = $logfile;
+    unless ($config->{log_filename}) {
+	my $logfile = sprintf('%s%s-%s-%s.log', $config->{logfile_basename},
+			      $time_string, $config->{black}, $config->{white});
+	$config->{log_filename} = $logfile;
+    }
 
     my $command = make_command($config);
     $this->{command} = $command;
