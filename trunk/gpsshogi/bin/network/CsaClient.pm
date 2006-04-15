@@ -140,7 +140,7 @@ sub login_x1 ($)
     {
 	$line = $this->read();
     }
-    while ($line !~ /LOGIN:$user/);
+    while ($line !~ /LOGIN:($user|incorrect)/);
 
     die "ERR :$line" 
 	unless $line =~ /OK/;
@@ -166,7 +166,7 @@ sub login ($)
     {
 	$line = $this->read();
     }
-    while ($line !~ /LOGIN:$user/);
+    while ($line !~ /LOGIN:($user|incorrect)/);
 
     die "ERR :$line" 
 	unless $line =~ /OK/;
