@@ -1,0 +1,16 @@
+#! /bin/sh /usr/share/dpatch/dpatch-run
+## 20_auto_play.sh.dpatch by Daigo Moriwaki <daigo@debian.org>
+##
+## All lines beginning with `## DP:' are a description of the patch.
+## DP: No description.
+
+@DPATCH@
+diff -urNad gpsshogi-0.2.0~/bin/scripts-for-game/auto_play.sh gpsshogi-0.2.0/bin/scripts-for-game/auto_play.sh
+--- gpsshogi-0.2.0~/bin/scripts-for-game/auto_play.sh	2006-04-09 18:35:13.000000000 +0900
++++ gpsshogi-0.2.0/bin/scripts-for-game/auto_play.sh	2006-04-16 17:18:20.079394386 +0900
+@@ -1,4 +1,4 @@
+-#!/bin/zsh
++#!/usr/bin/zsh
+ 
+ if [ -z $1 ]; then
+  echo "usage $0 gamename"
