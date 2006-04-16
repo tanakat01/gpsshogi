@@ -1,0 +1,16 @@
+#! /bin/sh /usr/share/dpatch/dpatch-run
+## 10_kif2csa.pl.dpatch by Daigo Moriwaki <daigo@debian.org>
+##
+## All lines beginning with `## DP:' are a description of the patch.
+## DP: No description.
+
+@DPATCH@
+diff -urNad gpsshogi-0.2.0~/bin/kif2csa.pl gpsshogi-0.2.0/bin/kif2csa.pl
+--- gpsshogi-0.2.0~/bin/kif2csa.pl	2006-04-09 18:35:13.000000000 +0900
++++ gpsshogi-0.2.0/bin/kif2csa.pl	2006-04-16 17:17:31.647280125 +0900
+@@ -1,4 +1,4 @@
+-#!/usr/local/bin/perl
++#!/usr/bin/perl
+ if($#ARGV!=0){
+   die "Usage: kif2csa.pl file";
+ }

@@ -7,7 +7,7 @@ Standards-Version: 3.6.2
 
 Package: gpsshogi
 Architecture: any
-Depends: ${shlibs:Depends}, zsh
+Depends: ${shlibs:Depends}, libgpsshogi0, zsh
 Description: library for Shogi playing programs
  OpenShogiLib provides an open source library for Shogi playing programs. Shogi
  is a Japanese board game like Chess. You can create your own Shogi program
