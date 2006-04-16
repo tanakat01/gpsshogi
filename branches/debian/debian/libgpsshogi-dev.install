@@ -1,0 +1,8 @@
+usr/include/osl/*
+usr/lib/libgpsshogi.a
+usr/lib/libgpsshogi.la
+usr/lib/libgpsshogi.so
+usr/lib/libgpsshogigui.a
+usr/lib/libgpsshogigui.la
+usr/lib/libgpsshogigui.so
+
