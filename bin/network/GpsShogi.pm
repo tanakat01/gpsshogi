@@ -4,7 +4,7 @@ use IPC::Open2;
 use IO::Handle;
 require("ctime.pl");
 
-BEGIN { 
+BEGIN {
   $| = 1;
   $SIG{'PIPE'} = 'IGNORE';
 }

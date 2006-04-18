@@ -336,6 +336,7 @@ sub play ($$) {
     my $record_handle;
     open $record_handle, ">> ".$this->{record_file}
 	|| die "open $! " . $this->{record_file}."\n";
+    $record_handle->autoflush(1);
 
     if ($this->{sente} == 0) {
 	# op turn
