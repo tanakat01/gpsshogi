@@ -7,52 +7,35 @@
 #include <qlayout.h>
 #if QT_VERSION >= 0x040000
 #include <QMouseEvent>
+#include <QShortcut>
 #endif
 
 QRect DualEvaluationDialog::lastGeometry(100, 100, 640, 300);
-
-class DualEvaluationGraph : public QWidget
-{
-public:
-  DualEvaluationGraph(DualEvaluationDialog *parent, const char *name = 0);
-  void setInfo(const osl::stl::vector<osl::record::SearchInfo>& info) {
-    this->info = info;
-  }
-  void setCursor(int new_cursor) { 
-    cursor = new_cursor; 
-    update();
-  }
-protected:
-  void paintEvent(QPaintEvent *);
-  void mouseReleaseEvent(QMouseEvent *e);
-private:
-  int y(int value, int adjust=0) const
-  {
-    const int h = std::max(height(),1);
-    return std::max(adjust, 
-		    std::min(h-adjust, h/2 + adjust - value*h/8000));
-  }
-  int yvalue(size_t index, int adjust=0) const
-  {
-    return y(info.at(index).value, adjust);
-  }
-  int x(int index) const
-  {
-    return width()*index/(1+info.size());
-  }
-  int x2index(int x) const
-  {
-    return x*(1+info.size())/width();
-  }
-  osl::stl::vector<osl::record::SearchInfo> info;
-  int cursor;
-  DualEvaluationDialog *dialog;
-};
 
 DualEvaluationGraph::DualEvaluationGraph(DualEvaluationDialog *parent, 
 					 const char *name)
   : QWidget(parent, name), cursor(0), dialog(parent)
 {
+#if QT_VERSION >= 0x040000
+  QShortcut *forwardShortcut = new QShortcut(QKeySequence("Ctrl+F"), this);
+  connect(forwardShortcut, SIGNAL(activated()), this, SLOT(forward()));
+  QShortcut *backwardShortcut = new QShortcut(QKeySequence("Ctrl+B"), this);
+  connect(backwardShortcut, SIGNAL(activated()), this, SLOT(backward()));
+#endif
+}
+
+void DualEvaluationGraph::forward()
+{
+  const int new_index = cursor + 1;
+  setCursor(new_index);
+  dialog->emitSelected(new_index);
+}
+
+void DualEvaluationGraph::backward()
+{
+  const int new_index = cursor - 1;
+  setCursor(new_index);
+  dialog->emitSelected(new_index);
 }
 
 void DualEvaluationGraph::mouseReleaseEvent(QMouseEvent *e)
