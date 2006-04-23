@@ -27,6 +27,7 @@
 #include "osl/sennichite.h"
 #include "osl/misc/log/htmlPerformanceLog.h"
 #include "osl/misc/log/textPerformanceLog.h"
+#include "osl/oslConfig.h"
 
 #include <boost/scoped_ptr.hpp>
 #include <boost/lexical_cast.hpp>
@@ -91,7 +92,9 @@ int main(int argc, char **argv)
   bool error_flag = false;
   bool use_rp = false;
   const char *eval_type = "progress";
-  const char *pair_table_filename="../data/sibling-attack.pair";
+  const std::string pair_table =
+    osl::OslConfig::home() + "/data/sibling-attack.pair";
+  const char *pair_table_filename=pair_table.c_str();
   std::string htmlFileName = "mtdfstat";
   int search_limit=2000;
   int table_size=5000000;
