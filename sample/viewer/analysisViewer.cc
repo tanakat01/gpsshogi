@@ -669,6 +669,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   player->setTotalCheckmateLimit(checkmateNodeLimit);
   player->setTableLimit(tableSizeLimit,
 			tableRecordLimit);
+  player->setNextIterationCoefficient(1);
   bool searched = true;
   const int time = searchTime;
 #ifdef OSL_NOTHREADS
