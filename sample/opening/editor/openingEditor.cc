@@ -1,5 +1,6 @@
 #include <qlayout.h>
 #include <stdexcept>
+#include <iostream>
 
 #include "openingEditor.h"
 #include "movelist.h"
@@ -9,6 +10,7 @@
 #include "osl/record/compactBoard.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/record/csaRecord.h"
+#include "gpsshogi/gui/util.h"
 
 OpeningEditor::OpeningEditor(const std::string& openingFile,
 			     const char *csaFile,
@@ -19,12 +21,28 @@ OpeningEditor::OpeningEditor(const std::string& openingFile,
   osl::state::SimpleState initialState(osl::HIRATE);
   osl::vector<osl::record::opening::WMove> wmoves;
 
+  hist = new MoveHist(this);
+  list = new MoveListView(wmoves, this);
+  bestMoves = new QListBox(this);
+
   if (csaFile != NULL)
   {
     std::string file(csaFile);
     osl::record::csa::CsaFile csa_file(file);
 
     initialState = csa_file.getInitialState();
+
+    const osl::record::Record &record = csa_file.getRecord();
+    osl::stl::vector<osl::Move> moves = record.getMoves();
+
+    for (size_t i = 0; i < moves.size(); i++)
+    {
+      hist->add(moves[i], 0);
+    }
+    for (size_t i = 0; i < moves.size(); i++)
+    {
+      hist->back();
+    }
   }
 
   try
@@ -32,13 +50,15 @@ OpeningEditor::OpeningEditor(const std::string& openingFile,
     State state = editor->getState(initialState);
     wmoves = state.getMoves();
   } catch (KeyNotFoundException) {
+    std::cerr << "Initial state not found" << std::endl;
   }
-  hist = new MoveHist(this);
-  list = new MoveListView(wmoves, this);
   sstate = initialState;
   board = new gpsshogi::gui::Board(sstate, this);
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
-  mainLayout->addWidget(hist);
+  QVBoxLayout *leftLayout = new QVBoxLayout;
+  leftLayout->addWidget(hist);
+  leftLayout->addWidget(bestMoves);
+  mainLayout->addLayout(leftLayout);
   mainLayout->addWidget(board);
   mainLayout->addWidget(list);
 
@@ -138,6 +158,35 @@ void OpeningEditor::updateState()
   {
   }
   list->update(moves);
+  bestMoves->clear();
+
+  {
+    osl::state::SimpleState curState(sstate);
+    while (moves.size() > 0)
+    {
+      int bestIndex = 0;
+      int bestWeight = 0;
+      for (size_t i = 0; i < moves.size(); i++)
+      {
+	if (moves[i].getWeight() > bestWeight)
+	{
+	  bestIndex = i;
+	  bestWeight = moves[i].getWeight();
+	}
+      }
+      osl::ApplyMoveOfTurn::doMove(curState, moves[bestIndex].getMove());
+      bestMoves->insertItem(new QListBoxText(gpsshogi::gui::Util::moveToString(moves[bestIndex].getMove())));
+
+      try
+      {
+	state = editor->getState(curState);
+	moves = state.getMoves();
+      } catch (KeyNotFoundException e)
+      {
+	moves.clear();
+      }
+    }
+  }
   emit statusChanged();
 }
 
