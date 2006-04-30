@@ -211,6 +211,7 @@ int main(int argc, char **argv)
     player->setNodeLimit(node_limit);
     player->setTotalCheckmateLimit(check_table_size);
     player->setTableLimit(table_size, record_limit);
+    player->setNextIterationCoefficient(1.0);
 
     processFile(*player, argv[i]);
     if (verbose >= 2)

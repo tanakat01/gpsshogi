@@ -14,7 +14,6 @@
 #include "osl/record/csaRecord.h"
 #include "osl/state/hashEffectState.h"
 #include "osl/eval/ppair/piecePairRawEval.h"
-#include "osl/eval/ppair/piecePairPieceEval.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/eval/progressEval.h"
 #include "osl/moveLogProb.h"
@@ -40,7 +39,7 @@ void usage(const char *prog)
        << endl
        << "-C use captureCheckMoveGen\n"
        << "-c play continuously by self-play\n"
-       << "-P use PiecePairEvalTable instead of PieceEval\n"
+       << "-P use ProgressEval instead of PieceEval\n"
        << endl;
   cerr << "e.g. ./abstat -P -C -i 400 -s 200  -d 600 -a 3 -l 1600 -t 300 -L 1 -n 200000 ../data/www/tanase/2.csa\n";
   exit(1);
@@ -71,13 +70,13 @@ typedef AlphaBeta<PieceEval,FWMoveGen,SimpleHashTable,SearchRecorder,
 typedef AlphaBeta<PieceEval,FWMoveGen,SimpleHashTable,CountRecorder,
 		  FullWidthMoveProbability> AlphaBeta;
 #  endif
-// Á´ÉýÃµº÷ + PiecePairEvalTable
+// Á´ÉýÃµº÷ + ProgressEval
 #  ifndef NDEBUG
-typedef AlphaBeta<eval::PiecePairPieceEval,FWMoveGen,SimpleHashTable,SearchRecorder,
-		  FullWidthMoveProbability> AlphaBetaPair;
+typedef AlphaBeta<eval::ProgressEval,FWMoveGen,SimpleHashTable,SearchRecorder,
+		  FullWidthMoveProbability> AlphaBetaProgress;
 #  else
-typedef AlphaBeta<eval::PiecePairPieceEval,FWMoveGen,SimpleHashTable,CountRecorder,
-		  FullWidthMoveProbability> AlphaBetaPair;
+typedef AlphaBeta<eval::ProgressEval,FWMoveGen,SimpleHashTable,CountRecorder,
+		  FullWidthMoveProbability> AlphaBetaProgress;
 #  endif
 #endif
 // ¥«¥Æ¥´¥ê
@@ -88,13 +87,13 @@ typedef AlphaBeta<PieceEval,StandardMoveGenerator,SimpleHashTable,SearchRecorder
 typedef AlphaBeta<PieceEval,StandardMoveGenerator,SimpleHashTable,CountRecorder,
 		  RealizationProbability> AlphaBetaCaptureCheck;
 #endif
-// ¥«¥Æ¥´¥ê + PiecePairEvalTable
+// ¥«¥Æ¥´¥ê + ProgressEval
 #ifndef NDEBUG
-typedef AlphaBeta<eval::PiecePairPieceEval,StandardMoveGenerator,
-		  SimpleHashTable,SearchRecorder,RealizationProbability> AlphaBetaPairCaptureCheck;
+typedef AlphaBeta<eval::ProgressEval,StandardMoveGenerator,
+		  SimpleHashTable,SearchRecorder,RealizationProbability> AlphaBetaProgressCaptureCheck;
 #else
-typedef AlphaBeta<eval::PiecePairPieceEval,StandardMoveGenerator,
-		  SimpleHashTable,CountRecorder,RealizationProbability> AlphaBetaPairCaptureCheck;
+typedef AlphaBeta<eval::ProgressEval,StandardMoveGenerator,
+		  SimpleHashTable,CountRecorder,RealizationProbability> AlphaBetaProgressCaptureCheck;
 #endif
 
 boost::scoped_ptr<misc::log::HtmlPerformanceLog> logger;
@@ -103,7 +102,7 @@ int main(int argc, char **argv)
   const char *program_name = argv[0];
   bool error_flag = false;
   bool useCaptureCheck = false;
-  bool usePiecePair = false;
+  bool use_progress = false;
   std::string htmlFileName = "alphabetastat";
   extern char *optarg;
   extern int optind;
@@ -140,7 +139,7 @@ int main(int argc, char **argv)
       break;
     case 'o':	logFileName = optarg;
       break;
-    case 'P':	usePiecePair = true;
+    case 'P':	use_progress = true;
       break;
     default:	error_flag = true;
     }
@@ -151,7 +150,7 @@ int main(int argc, char **argv)
   if (error_flag || (argc < 1))
     usage(program_name);
 
-  if (usePiecePair)
+  if (use_progress)
   {
     if (! eval::PiecePairRawEval::setUp(pairTableFileName))
     {
@@ -169,9 +168,9 @@ int main(int argc, char **argv)
     if (useCaptureCheck)
     {
 #endif
-      if (usePiecePair)
+      if (use_progress)
       {
-	processFile<AlphaBetaPairCaptureCheck>(argv[i]);
+	processFile<AlphaBetaProgressCaptureCheck>(argv[i]);
       }
       else
       {
@@ -181,9 +180,9 @@ int main(int argc, char **argv)
     }
     else			// Á´ÉýÃµº÷
     {
-      if (usePiecePair)
+      if (use_progress)
       {
-	processFile<AlphaBetaPair>(argv[i]);
+	processFile<AlphaBetaProgress>(argv[i]);
       }
       else
       {
@@ -233,10 +232,11 @@ void processFile(const char *filename)
   {
     SimpleHashTable table(tableSize,hashLimit);
     table.setVerbose(true);
-    AlphaBetaType abSearcher(state,checker,&table,recorder);
-    abSearcher.setHistory(history);
+    AlphaBetaType searcher(state,checker,&table,recorder);
+    searcher.setNextIterationCoefficient(1.0);
+    searcher.setHistory(history);
     misc::PerfMon clock;
-    bestMove = abSearcher.computeBestMoveIteratively
+    bestMove = searcher.computeBestMoveIteratively
       (searchLimit, idStep, idInitialLimit, maximumNumberOfSearchNodes);
     cycles = clock.stop();
     nodes = recorder.nodeCount() + recorder.quiescenceCount();
@@ -290,45 +290,6 @@ void processFile(const char *filename)
     ++numTotal;
   }
 }
-
-#if 0
-/* ------------------------------------------------------------------------- */
-    /**
-     * PiecePairEval ¤ò»È¤¦¤â¤Î
-     */
-    class PairAlphaBetaPlayer : public SearchPlayer
-    {
-    public:
-      PairAlphaBetaPlayer();
-      ~PairAlphaBetaPlayer();
-      const Move searchWithSecondsForThisMove(const GameState&, int seconds);
-    };
-
-osl::game_playing::
-PairAlphaBetaPlayer::PairAlphaBetaPlayer()
-{
-}
-
-osl::game_playing::
-PairAlphaBetaPlayer::~PairAlphaBetaPlayer()
-{
-}
-
-
-const osl::Move osl::game_playing::
-PairAlphaBetaPlayer::searchWithSecondsForThisMove(const GameState& gs, int seconds)
-{
-  typedef AlphaBeta<eval::PiecePairPieceEval,StandardMoveGenerator,
-    SimpleHashTable,CountRecorder,RealizationProbability> searcher_t;
-
-  setUpTable(gs, 0);
-
-  DualCheckmateSearcher<> checker(total_checkmate_limit);
-  searcher_t searcher(gs.state(), checker, 
-		      table_ptr.get(), *recorder_ptr);
-  return SearchPlayer::searchWithSecondsForThisMove(gs, searcher, seconds);
-}
-#endif
 
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
