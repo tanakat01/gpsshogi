@@ -670,7 +670,6 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   player->setTableLimit(tableSizeLimit,
 			tableRecordLimit);
   player->setNextIterationCoefficient(1);
-  bool searched = true;
   const int time = searchTime;
 #ifdef OSL_NOTHREADS
   player->searchWithSecondsForThisMove(gameState, time);
@@ -692,7 +691,6 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
       player->stopSearchNow();
       thread.wait();
       progress.setProgress(time);
-      searched = false;
       break;
     }
 #if QT_VERSION >= 0x040000
@@ -718,7 +716,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   }
   bestMoves(record);
 
-  return searched;
+  return true;
 }
 
 void AnalysisViewer::saveSearchValue(const SearchDialogImpl& dialog)
