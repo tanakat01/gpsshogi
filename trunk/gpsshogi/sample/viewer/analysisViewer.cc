@@ -677,12 +677,13 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
 #else
   SearchThread thread(*player, gameState, time);
   thread.start();
-  Q3ProgressDialog progress("Searching...", "Abort Search", time,
+  Q3ProgressDialog progress("Searching...", "Abort Search", time*4,
 			    this, 0, true);
-  for (int i = 0; i < time; i++)
+  for (int i = 0; i < time*4; i++)
   {
-    timespec rq = { 1, 0 }, rm;
-    nanosleep(&rq, &rm);
+    timespec rq = { 0, 250000000 }, rm;
+    while (nanosleep(&rq, &rm) == -1) 
+      rq = rm;
     progress.setProgress(i);
     qApp->processEvents();
 
