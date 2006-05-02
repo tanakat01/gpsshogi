@@ -126,13 +126,13 @@ void play(int argc,char **argv)
   std::string kisen_filename = OslConfig::home() + "data/kisen/01.kif";
   int time_left = 1500;
   int byoyomi = 0;
-  int kisen_moves = 30;
+  int book_moves = 30;
   bool table_reuse = true;
   bool show_move_with_comment = false;
 
   try
   {
-    while ((c = getopt(argc, argv, "aB:b:cd:e:f:l:L:m:n:k:K:Oo:pP:Rrst:T:w:xvh")) != EOF)
+    while ((c = getopt(argc, argv, "aB:b:cd:e:f:g:l:L:m:n:k:K:Oo:pP:Rrst:T:w:xvh")) != EOF)
     {
       switch(c)
       {
@@ -163,7 +163,7 @@ void play(int argc,char **argv)
       case 'L':	table_record_limit = boost::lexical_cast<int>(optarg);
 	std::cerr << "table_record_limit " << table_record_limit << "\n";
 	break;
-      case 'm':	kisen_moves = boost::lexical_cast<unsigned int>(optarg);
+      case 'm':	book_moves = boost::lexical_cast<int>(optarg);
 	break;
       case 'n':	node_limit = boost::lexical_cast<int>(optarg);
 	if (node_limit <= 0)
@@ -220,7 +220,7 @@ void play(int argc,char **argv)
   {
     const RecordTracer tracer = 
       RecordTracer::kisenRecord(kisen_filename.c_str(), kisen_id,
-				kisen_moves, verbose);
+				book_moves, verbose);
     black_book.reset(new RecordTracer(tracer));
     white_book.reset(new RecordTracer(tracer));
   }
@@ -273,6 +273,8 @@ void play(int argc,char **argv)
       white.reset(new BookPlayer(white_book.release(), white_speculative));
     }
   }
+  black->setBookLimit(book_moves);
+  white->setBookLimit(book_moves);
 
   int record_id = 0;
   boost::shared_ptr<std::ofstream> 

@@ -12,10 +12,11 @@ export TABLE_RECORD_LIMIT=-6 #-5?
 
 export SHOGIUSER=TeamGPS
 export SHOGIPASS=os4QRTvls
+#export SHOGIPASS=yowai_gps-1500-0 # for wdoor test
 
 #export CHALLENGE=t
 export SERVER=$server;
 export LIMIT=1400
-export GPSOPTS="-P1"
+export GPSOPTS="-P1 -m35"
 
 exec ./network.pl
