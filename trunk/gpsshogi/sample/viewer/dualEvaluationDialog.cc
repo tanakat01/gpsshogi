@@ -102,9 +102,9 @@ DualEvaluationDialog(QWidget *parent, const char *name)
 void DualEvaluationDialog::showEvent(QShowEvent *event)
 {
   setGeometry(lastGeometry);
-  if (geometry().width() < 200 || geometry().height() < 200)
-    resize(std::max(geometry().width(), 200), 
-	   std::max(geometry().height(),200));
+  if (geometry().width() < 100 || geometry().height() < 100)
+    resize(std::max(geometry().width(), 100), 
+	   std::max(geometry().height(),100));
   QDialog::showEvent(event);
 }
 
