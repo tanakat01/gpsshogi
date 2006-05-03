@@ -15,7 +15,7 @@ namespace gpsshogi
 class MoveListView;
 class MoveHist;
 class MoveItem;
-class QListBox;
+class Q3ListBox;
 
 class OpeningEditor : public QWidget
 {
@@ -48,7 +48,7 @@ private:
   Editor *editor;
   MoveListView *list;
   MoveHist *hist;
-  QListBox *bestMoves;
+  Q3ListBox *bestMoves;
   gpsshogi::gui::Board *board;
   osl::state::SimpleState sstate;
   OpeningEditor(const OpeningEditor&);
