@@ -23,7 +23,7 @@ OpeningEditor::OpeningEditor(const std::string& openingFile,
 
   hist = new MoveHist(this);
   list = new MoveListView(wmoves, this);
-  bestMoves = new QListBox(this);
+  bestMoves = new Q3ListBox(this);
 
   if (csaFile != NULL)
   {
@@ -175,7 +175,7 @@ void OpeningEditor::updateState()
 	}
       }
       osl::ApplyMoveOfTurn::doMove(curState, moves[bestIndex].getMove());
-      bestMoves->insertItem(new QListBoxText(gpsshogi::gui::Util::moveToString(moves[bestIndex].getMove())));
+      bestMoves->insertItem(new Q3ListBoxText(gpsshogi::gui::Util::moveToString(moves[bestIndex].getMove())));
 
       try
       {
@@ -243,7 +243,7 @@ void OpeningEditor::addMove()
 void OpeningEditor::deleteMove()
 {
   State state = editor->getState(sstate);
-  QListViewItemIterator it(list);
+  Q3ListViewItemIterator it(list);
   osl::vector<osl::record::opening::WMove> moves;
   while (it.current())
   {
@@ -266,7 +266,7 @@ void OpeningEditor::deleteMove()
 void OpeningEditor::clearWeight()
 {
   State state = editor->getState(sstate);
-  QListViewItemIterator it(list);
+  Q3ListViewItemIterator it(list);
   osl::vector<osl::record::opening::WMove> moves;
   while (it.current())
   {
@@ -319,7 +319,7 @@ void OpeningEditor::updateWeight(MoveItem *item)
 void OpeningEditor::normalizeWeight()
 {
   State state = editor->getState(sstate);
-  QListViewItemIterator its(list, QListViewItemIterator::Selected);
+  Q3ListViewItemIterator its(list, Q3ListViewItemIterator::Selected);
   int total_weight = 0;
   while (its.current())
   {
@@ -331,7 +331,7 @@ void OpeningEditor::normalizeWeight()
   if (total_weight == 0)
     return;
 
-  QListViewItemIterator it(list);
+  Q3ListViewItemIterator it(list);
   osl::vector<osl::record::opening::WMove> moves;
 
   while (it.current())

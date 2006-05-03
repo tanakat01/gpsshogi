@@ -3,14 +3,14 @@
 #include "gpsshogi/gui/util.h"
 
 MoveHistItem::MoveHistItem(osl::Move m, int weight)
-  : QListBoxText(QString("%1 %2").
+  : Q3ListBoxText(QString("%1 %2").
 		 arg(gpsshogi::gui::Util::moveToString(m)).arg(weight)),
     move(m), weight(weight)
 {
 }
 
-MoveHist::MoveHist(QWidget *parent, const char *name, WFlags f)
-  : QListBox(parent, name, f)
+MoveHist::MoveHist(QWidget *parent, const char *name)
+  : Q3ListBox(parent, name)
 {
   connect(this, SIGNAL(selected(int)), SLOT(update(int)));
 }

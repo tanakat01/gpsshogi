@@ -1,8 +1,17 @@
 #include "mainwindow.h"
 
+#if QT_VERSION >= 0x040000
+#include <Q3PopupMenu>
+#include <Q3Action>
+#include <QToolBar>
+#include <QMenuBar>
+#else
 #include <qpopupmenu.h>
 #include <qmenubar.h>
 #include <qaction.h>
+#define Q3PopupMenu QPopupMenu
+#define Q3Action QAction
+#endif
 #include <qapplication.h>
 #include <qlabel.h>
 #include <qstatusbar.h>
@@ -31,42 +40,42 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   setCentralWidget(editor);
   resize(QSize(800, 600));
 
-  QPopupMenu *fileMenu = new QPopupMenu(this);
-  QAction *exitAction = new QAction("&Quit", QKeySequence("Ctrl+q"), this);
+  Q3PopupMenu *fileMenu = new Q3PopupMenu(this);
+  Q3Action *exitAction = new Q3Action("&Quit", QKeySequence("Ctrl+q"), this);
   connect(exitAction, SIGNAL(activated()), qApp, SLOT(quit()));
   exitAction->addTo(fileMenu);
 
-  QPopupMenu *editMenu = new QPopupMenu(this);
+  Q3PopupMenu *editMenu = new Q3PopupMenu(this);
 
-  QAction *addAction = new QAction("&Add", 0, this);
+  Q3Action *addAction = new Q3Action("&Add", 0, this);
   connect(addAction, SIGNAL(activated()), editor, SLOT(addMove()));
   addAction->addTo(editMenu);
 
-  QAction *deleteAction = new QAction("&Delete", 0, this);
+  Q3Action *deleteAction = new Q3Action("&Delete", 0, this);
   connect(deleteAction, SIGNAL(activated()), editor, SLOT(deleteMove()));
   deleteAction->addTo(editMenu);
 
   editMenu->insertSeparator();
 
-  QAction *clearAction = new QAction("&Clear Weight", 0, this);
+  Q3Action *clearAction = new Q3Action("&Clear Weight", 0, this);
   connect(clearAction, SIGNAL(activated()), editor, SLOT(clearWeight()));
   clearAction->addTo(editMenu);
 
-  QAction *normalizeAction = new QAction("&Normalize Weight", 0, this);
+  Q3Action *normalizeAction = new Q3Action("&Normalize Weight", 0, this);
   connect(normalizeAction, SIGNAL(activated()), editor, SLOT(normalizeWeight()));
   normalizeAction->addTo(editMenu);
 
-  QPopupMenu *goMenu = new QPopupMenu(this);
+  Q3PopupMenu *goMenu = new Q3PopupMenu(this);
 
-  QAction *initialAction = new QAction("&Initial State", 0, this);
+  Q3Action *initialAction = new Q3Action("&Initial State", 0, this);
   connect(initialAction, SIGNAL(activated()), editor, SLOT(initialState()));
   initialAction->addTo(goMenu);
 
-  QAction *forwardAction = new QAction("&Forward", QKeySequence("Ctrl+f"), this);
+  Q3Action *forwardAction = new Q3Action("&Forward", QKeySequence("Ctrl+f"), this);
   connect(forwardAction, SIGNAL(activated()), editor, SLOT(forward()));
   forwardAction->addTo(goMenu);
 
-  QAction *backAction = new QAction("&Back", QKeySequence("Ctrl+b"), this);
+  Q3Action *backAction = new Q3Action("&Back", QKeySequence("Ctrl+b"), this);
   connect(backAction, SIGNAL(activated()), editor, SLOT(back()));
   backAction->addTo(goMenu);
 
@@ -75,18 +84,18 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   menuBar()->insertItem("&Go", goMenu);
 
   moveLabel = new QLabel(QString::fromUtf8(" 1234手 "), this);
-  moveLabel->setAlignment(AlignHCenter);
+  moveLabel->setAlignment(Qt::AlignHCenter);
   moveLabel->setMinimumSize(moveLabel->sizeHint());
   statusBar()->addWidget(moveLabel);
 
   turnLabel = new QLabel(QString::fromUtf8(" 先手 "), this);
-  turnLabel->setAlignment(AlignHCenter);
+  turnLabel->setAlignment(Qt::AlignHCenter);
   turnLabel->setMinimumSize(turnLabel->sizeHint());
   statusBar()->addWidget(turnLabel);
 
   winCountLabel = new QLabel(QString::fromUtf8(" 先手: 1234567890 後手 1234567890 "),
 			 this);
-  winCountLabel->setAlignment(AlignHCenter);
+  winCountLabel->setAlignment(Qt::AlignHCenter);
   winCountLabel->setMinimumSize(winCountLabel->sizeHint());
   statusBar()->addWidget(winCountLabel);
 
