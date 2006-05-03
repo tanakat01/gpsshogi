@@ -12,6 +12,19 @@
 #include "osl/record/csaRecord.h"
 #include "gpsshogi/gui/util.h"
 
+class BestMovesItem : public Q3ListBoxText
+{
+public:
+  osl::Move move;
+
+  BestMovesItem(osl::Move move)
+    : Q3ListBoxText(gpsshogi::gui::Util::moveToString(move)),
+      move(move)
+  {
+  }
+};
+
+
 OpeningEditor::OpeningEditor(const std::string& openingFile,
 			     const char *csaFile,
 			     QWidget *parent, const char *name)
@@ -62,6 +75,8 @@ OpeningEditor::OpeningEditor(const std::string& openingFile,
   mainLayout->addWidget(board);
   mainLayout->addWidget(list);
 
+  connect(bestMoves, SIGNAL(doubleClicked(Q3ListBoxItem *)),
+	  this, SLOT(traceBestMoves(Q3ListBoxItem *)));
   connect(list, SIGNAL(selected(osl::Move, int)),
 	  board, SLOT(move(osl::Move)));
   connect(list, SIGNAL(updated(MoveItem *)),
@@ -136,6 +151,39 @@ void OpeningEditor::move(osl::Move m)
   updateState();
 }
 
+void OpeningEditor::traceBestMoves(Q3ListBoxItem *item)
+{
+  if (NULL == item) return;
+
+  bool itemdone = false;
+  for (BestMovesItem *cur = (BestMovesItem *)bestMoves->firstItem();
+       !itemdone; cur = (BestMovesItem *)cur->next())
+  {
+    const osl::Move m = cur->move;
+    int weight = 0;
+    try
+    {
+      State state = editor->getState(sstate);
+      osl::vector<osl::record::opening::WMove> moves = state.getMoves();
+      for (unsigned int i = 0; i < moves.size(); i++)
+      {
+	if (moves[i].getMove() == m)
+	{
+	  weight = moves[i].getWeight();
+	  break;
+	}
+      }
+    } catch (KeyNotFoundException e)
+    {
+    }
+    hist->add(m, weight);
+    osl::ApplyMoveOfTurn::doMove(sstate, m);
+    itemdone = cur == item;
+  }
+  board->setState(sstate);
+  updateState();
+}
+
 void OpeningEditor::setState(osl::state::SimpleState s)
 {
   if (! (sstate == s))
@@ -175,7 +223,7 @@ void OpeningEditor::updateState()
 	}
       }
       osl::ApplyMoveOfTurn::doMove(curState, moves[bestIndex].getMove());
-      bestMoves->insertItem(new Q3ListBoxText(gpsshogi::gui::Util::moveToString(moves[bestIndex].getMove())));
+      bestMoves->insertItem(new BestMovesItem(moves[bestIndex].getMove()));
 
       try
       {

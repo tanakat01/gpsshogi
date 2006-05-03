@@ -1,6 +1,7 @@
 #ifndef _OPENING_BOOK_OPENINGEDITOR_H
 #define _OPENING_BOOK_OPENINGEDITOR_H
 #include <qwidget.h>
+#include <Qt3Support/q3listbox.h>
 #include "osl/stl/vector.h"
 #include "../editor.h"
 
@@ -38,6 +39,7 @@ public slots:
   void normalizeWeight();
 private slots:
   void move(osl::Move m);
+  void traceBestMoves(Q3ListBoxItem *);
   void back();
   void forward();
   void initialState();
