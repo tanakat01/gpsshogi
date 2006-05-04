@@ -33,7 +33,7 @@ MoveListView::MoveListView(osl::vector<osl::record::opening::WMove>& moves,
   addColumn(tr("Move"));
   addColumn(tr("Weight"));
 
-  for (size_t i = 0; i < moves.size(); i++)
+  for (int i = moves.size() - 1; i >= 0; i--)
   {
     new MoveItem(moves[i].getMove(), moves[i].getWeight(), this);
   }
@@ -57,7 +57,7 @@ void MoveListView::update(Q3ListViewItem *item)
 void MoveListView::update(osl::vector<osl::record::opening::WMove> moves)
 {
   clear();
-  for (size_t i = 0; i < moves.size(); i++)
+  for (int i = moves.size() - 1; i >= 0; i--)
   {
     new MoveItem(moves[i].getMove(), moves[i].getWeight(), this);
   }

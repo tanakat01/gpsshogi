@@ -1,7 +1,7 @@
 TEMPLATE = app
 CONFIG += qt warn_on thread debug
-INCLUDEPATH += . ../../../../osl/include ../../../include
-DEPENDPATH += . ../../../../osl/include ../../../include
+INCLUDEPATH += . ../../../../osl/include  ../../../include
+DEPENDPATH += . ../../../../osl/include  ../../../include
 isEmpty(GPSSHOGIGUI) {
 GPSSHOGIGUI = ../../../lib/gui
 }
@@ -17,7 +17,7 @@ macx {
 
 # FIXME
 LIBS -= -L../../../osl/lib -losl
-LIBS += -L$$GPSSHOGIGUI -lgpsshogigui -lboost_thread -lqdbm
+LIBS += -L$$GPSSHOGIGUI -losl -lgpsshogigui -lboost_thread -lboost_filesystem -lqdbm
 
 qt_version = $$[QT_VERSION]
 qt4 = $$find(qt_version, "^4")
@@ -25,5 +25,5 @@ count (qt4, 1) {
   QT += qt3support xml network
 }
 # Input
-HEADERS += mainwindow.h movelist.h openingEditor.h ../editor.h moveHist.h
-SOURCES += main.cc mainwindow.cc movelist.cc openingEditor.cc ../editor.cc moveHist.cc
+HEADERS += mainwindow.h movelist.h openingEditor.h ../editor.h moveHist.h showStatesDialog.h
+SOURCES += main.cc mainwindow.cc movelist.cc openingEditor.cc ../editor.cc moveHist.cc showStatesDialog.cc
