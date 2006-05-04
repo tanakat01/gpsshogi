@@ -79,9 +79,16 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(backAction, SIGNAL(activated()), editor, SLOT(back()));
   backAction->addTo(goMenu);
 
+  Q3PopupMenu *viewMenu = new Q3PopupMenu(this);
+
+  Q3Action *showStatesAction = new Q3Action("&Show states", 0, this);
+  connect(showStatesAction, SIGNAL(activated()), editor, SLOT(showStates()));
+  showStatesAction->addTo(viewMenu);
+
   menuBar()->insertItem("&File", fileMenu);
   menuBar()->insertItem("&Edit", editMenu);
   menuBar()->insertItem("&Go", goMenu);
+  menuBar()->insertItem("&View", viewMenu);
 
   moveLabel = new QLabel(QString::fromUtf8(" 1234手 "), this);
   moveLabel->setAlignment(Qt::AlignHCenter);

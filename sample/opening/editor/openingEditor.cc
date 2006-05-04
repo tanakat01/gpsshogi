@@ -11,6 +11,7 @@
 #include "osl/apply_move/applyMove.h"
 #include "osl/record/csaRecord.h"
 #include "gpsshogi/gui/util.h"
+#include "showStatesDialog.h"
 
 class BestMovesItem : public Q3ListBoxText
 {
@@ -408,3 +409,10 @@ void OpeningEditor::normalizeWeight()
 
 }
 
+void OpeningEditor::showStates()
+{
+  ShowStatesDialog *dialog = new ShowStatesDialog(editor, sstate, this);
+  dialog->show();
+  dialog->raise();
+  dialog->activateWindow();
+}

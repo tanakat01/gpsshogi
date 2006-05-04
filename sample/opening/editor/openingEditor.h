@@ -37,6 +37,7 @@ public slots:
   void deleteMove();
   void clearWeight();
   void normalizeWeight();
+  void showStates();
 private slots:
   void move(osl::Move m);
   void traceBestMoves(Q3ListBoxItem *);
