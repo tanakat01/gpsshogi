@@ -48,9 +48,16 @@ int main(int argc, char **argv)
       filename = filename.substr(filename.rfind("/") + 1);
     }
     // 一番高いのだけ出力
-    std::cout << filename << " "
-	      << categories[0].first << " "
-	      << categories[0].second << std::endl;
+    if (categories.size() > 0)
+    {
+      std::cout << filename << " "
+		<< categories[0].first << " "
+		<< categories[0].second << std::endl;
+    }
+    else
+    {
+      std::cout << filename << " Not found" << std::endl;
+    }
   }
 
   return 0;
