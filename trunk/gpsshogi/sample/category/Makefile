@@ -19,7 +19,7 @@ LDFLAGS +=  -L$(CXX_HOME)/lib -Wl,-rpath,$(CXX_HOME)/lib
 
 CXXFLAGS = $(PROF) $(INCLUDES) $(OTHERFLAGS)
 
-SRCS = getRpData2.cc
+SRCS = getRpData2.cc showCategory.cc
 PROGRAMS = $(SRCS:.cc=)
 
 all: $(PROGRAMS)
