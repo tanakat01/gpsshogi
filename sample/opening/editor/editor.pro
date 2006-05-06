@@ -17,7 +17,7 @@ macx {
 
 # FIXME
 LIBS -= -L../../../osl/lib -losl
-LIBS += -L$$GPSSHOGIGUI -losl -lgpsshogigui -lboost_thread -lboost_filesystem -lqdbm
+LIBS += -L$$GPSSHOGIGUI -losl_board -lgpsshogigui -lboost_thread -lboost_filesystem -lqdbm
 
 qt_version = $$[QT_VERSION]
 qt4 = $$find(qt_version, "^4")

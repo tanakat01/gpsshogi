@@ -10,7 +10,6 @@ PROF = -pg -g
 LDFLAGS += $(PROF)
 endif
 
-# LOADLIBES += -losl
 LOADLIBES += -lboost_thread -lpthread
 
 ## #gcc
@@ -38,7 +37,7 @@ OBJS = $(patsubst %.cc,%.o,$(SRCS))
 CC = $(CXX)
 PROGRAMS = $(PROGRAM_SRCS:.cc=)
 
-$(PROGRAMS): $(OSL_LIB_DIR)/libosl.a
+$(PROGRAMS): $(FILE_OSL_ALL)
 
 clean:
 	-rm *.o $(PROGRAMS)
