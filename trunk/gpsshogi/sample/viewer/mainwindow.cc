@@ -204,7 +204,6 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   Q3Action *evalGraphAction = new Q3Action("Evaluation Graph", 0, this);
   evalGraphAction->addTo(viewMenu);
   connect(evalGraphAction, SIGNAL(activated()), viewer, SLOT(openEvalGraph()));  
-
   menuBar()->insertItem("&File", fileMenu);
   menuBar()->insertItem("&Edit", editMenu);
   menuBar()->insertItem("&Go", goMenu);
@@ -212,7 +211,19 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   menuBar()->insertItem("&View", viewMenu);
 
 #if QT_VERSION >= 0x040000
-  // FIXME
+  QToolBar *toolbar = addToolBar("Go");
+  toolbar->addAction(loadPixmap("beginning.png"),
+		     "&Initial State",
+		     viewer, SLOT(toInitialState()));
+  toolbar->addAction(loadPixmap("backward.png"),
+		     "&Backward",
+		     viewer, SLOT(backward()));
+  toolbar->addAction(loadPixmap("forward.png"),
+		     "&Forward",
+		     viewer, SLOT(forward()));
+  toolbar->addAction(loadPixmap("end.png"),
+		     "&Last",
+		     viewer, SLOT(toLastState()));
 #else
   QToolBar *toolbar = new QToolBar("Go", this);
   initialAction->addTo(toolbar);
