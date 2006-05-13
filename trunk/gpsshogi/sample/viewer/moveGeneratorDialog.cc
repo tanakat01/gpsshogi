@@ -2,6 +2,7 @@
 #include "osl/category/categoryEnv.h"
 #include "osl/category/analyzer/categoryMoveVector.h"
 #include "osl/category/standardMoveGenerator.h"
+#include "osl/eval/progressEval.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/container/moveStack.h"
 #include "gpsshogi/gui/util.h"
@@ -113,13 +114,16 @@ MoveGeneratorDialog::MoveGeneratorDialog(const osl::state::SimpleState &state,
   resize(layout->sizeHint());
 }
 
+#include <iostream>
 void MoveGeneratorDialog::updateMoves()
 {
   list->clear();
   spinBox->setValue(limit);
   osl::container::MoveStack history;
   osl::state::NumEffectState newState(state);
-  osl::category::CategoryEnv env(&newState, limit, &history);
+  osl::eval::ProgressEval eval(newState);
+  osl::category::CategoryEnv env(&newState, limit, &history,
+				 eval.progress32());
 
   for (size_t i = 0; i < moves.size(); i++)
   {
