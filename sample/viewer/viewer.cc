@@ -303,9 +303,9 @@ void Viewer::nextFile()
   QString name = fileInfo.fileName();
   QStringList files = dir.entryList("*.csa");
 
-  for (size_t i = 0; i < files.size(); i++)
+  for (size_t i = 0; i < (size_t)files.size(); i++)
   {
-    if (files[i] == name && i + 1 < files.size())
+    if (files[i] == name && i + 1 < (size_t)files.size())
     {
       std::string file((dir.absPath() + "/" + files[i+1]).ascii());
       open(file);
@@ -327,7 +327,7 @@ void Viewer::prevFile()
   QString name = fileInfo.fileName();
   QStringList files = dir.entryList("*.csa");
 
-  for (size_t i = 0; i < files.size(); i++)
+  for (size_t i = 0; i < (size_t)files.size(); i++)
   {
     if (files[i] == name && i > 0)
     {

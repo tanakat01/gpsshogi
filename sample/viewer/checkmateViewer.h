@@ -13,11 +13,16 @@ class MoveCountTip;
 
 class CheckMoveViewer : public MoveTree
 {
+  Q_OBJECT
 public:
   CheckMoveViewer(QWidget *parent = 0, const char *name = 0);
   ~CheckMoveViewer();
   bool analyze(const osl::state::SimpleState &state, int node_limit,
 	       bool change_turn);
+private slots:
+  void showRecord();
+protected:
+  void showContextMenu(Q3PopupMenu *);
 private:
   enum check_state
   {

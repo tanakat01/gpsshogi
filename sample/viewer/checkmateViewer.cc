@@ -8,19 +8,39 @@
 #include <qmessagebox.h>
 #include <qtooltip.h>
 #include <qlayout.h>
+#if QT_VERSION >= 0x040000
+# include <Q3PopupMenu>
+# include <Q3Action>
+#else
+# include <qpopupmenu.h>
+# include <qaction.h>
+# define Q3PopupMenu QPopupMenu
+# define Q3Action QAction
+#endif
+#include <sstream>
 
 using gpsshogi::gui::Util;
 
 class CheckMoveItem : public MoveTreeItem
 {
 public:
-  CheckMoveItem(MoveTree *parent, osl::Move move, int moves) :
-    MoveTreeItem(parent, move, move.isPass() ? "PASS" : Util::moveToString(move)),
-    numMoves(moves) {
+  static const osl::CheckHashRecord* next(const osl::CheckHashRecord *record,
+					  osl::Move move)
+  {
+    if (! record)
+      return 0;
+    const osl::checkmate::CheckMove *check_move = record->moves.find(move);
+    return check_move ? check_move->record : 0;
   }
-  CheckMoveItem(MoveTreeItem *parent, osl::Move move, int moves) :
+  CheckMoveItem(MoveTree *parent, osl::Move move, int moves, 
+		const osl::CheckHashRecord *r) :
     MoveTreeItem(parent, move, move.isPass() ? "PASS" : Util::moveToString(move)),
-    numMoves(moves) {
+    numMoves(moves), record(next(r, move)) {
+  }
+  CheckMoveItem(MoveTreeItem *parent, osl::Move move, int moves,
+		const osl::CheckHashRecord *r) :
+    MoveTreeItem(parent, move, move.isPass() ? "PASS" : Util::moveToString(move)),
+    numMoves(moves), record(next(r, move)) {
   }
   bool isBestMove() const {
     return true;
@@ -37,9 +57,11 @@ public:
 
     return MoveTreeItem::compare(i, col, ascending);
   }
+  const osl::CheckHashRecord *getRecord() const { return record; }
 private:
   osl::Move move;
   int numMoves;
+  const osl::CheckHashRecord *record;
 };
 
 #if QT_VERSION < 0x040000
@@ -101,11 +123,11 @@ void CheckMoveViewer::addItem(CheckMoveItem *parent,
     if (parent)
       item = new CheckMoveItem(parent,
 			       record->bestMove->move,
-			       numMoves);
+			       numMoves, record);
     else
       item = new CheckMoveItem(this,
 			       record->bestMove->move,
-			       numMoves);
+			       numMoves, record);
   }
 
   const osl::CheckHashRecord *defenseRecord = record->bestMove->record;
@@ -121,7 +143,8 @@ void CheckMoveViewer::addItem(CheckMoveItem *parent,
       defenseMoves = depth_analyzer.depth(i->record, true) + 1;
     CheckMoveItem *newItem = new CheckMoveItem(item,
 					       i->move,
-					       defenseMoves);
+					       defenseMoves,
+					       defenseRecord);
     if (i->record)
       addItem(newItem, i->record);
   }
@@ -143,7 +166,7 @@ bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate,
     {
       QString nodeCount;
       nodeCount.sprintf("%s %ld\n", "ノード数",
-			searcher->totalNodeCount());
+			(long int)searcher->totalNodeCount());
       limit *= 2;
       if (table_size < limit)
 	table_size *= 2;
@@ -169,7 +192,7 @@ bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate,
 
       QString nodeCount;
       nodeCount.sprintf("\n%s %ld", "ノード数",
-			searcher->totalNodeCount());
+			(long int)searcher->totalNodeCount());
       message.append(nodeCount);
       QMessageBox::information(this, "Checkmate State", message);
     }
@@ -210,7 +233,7 @@ CheckMoveViewer::check_state CheckMoveViewer::analyze(const osl::state::SimpleSt
     {
       CheckMoveItem *item = new CheckMoveItem(this,
 					      osl::Move::PASS(osl::alt(path.turn())),
-					      0);
+					      0, record);
       addItem(item, record);
     }
   }
@@ -230,6 +253,29 @@ CheckMoveViewer::check_state CheckMoveViewer::analyze(const osl::state::SimpleSt
   }
   
   return result;
+}
+
+void CheckMoveViewer::showContextMenu(Q3PopupMenu *contextMenu)
+{
+  contextMenu->insertSeparator();
+  Q3Action *showRecordAction = new Q3Action("Dump Record Data", 0,
+					    contextMenu);
+  showRecordAction->addTo(contextMenu);
+  connect(showRecordAction, SIGNAL(activated()),
+	  this, SLOT(showRecord()));
+}
+
+void CheckMoveViewer::showRecord()
+{
+  CheckMoveItem *item = dynamic_cast<CheckMoveItem*>(selectedItem());
+  if (!item || !item->getRecord())
+    return;
+
+  std::ostringstream oss(std::ostringstream::out);
+  item->getRecord()->dump(oss, 1);
+  const std::string &record_string = oss.str();
+  QMessageBox::information(this, "QuiescenceRecord Dump",
+			   QString(record_string.c_str()), QMessageBox::Ok);
 }
 
 CheckmateViewer::CheckmateViewer(QWidget *parent, const char *name)
@@ -252,3 +298,7 @@ bool CheckmateViewer::analyze(const osl::state::SimpleState &state,
   return ((CheckMoveViewer *)moveTree)->analyze(state, node_limit,
 						change_turn);
 }
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
