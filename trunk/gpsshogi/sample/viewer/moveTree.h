@@ -21,6 +21,7 @@ public:
   MoveTree(QWidget *parent = 0, const char *name = 0) : Q3ListView(parent, name) {
     setRootIsDecorated(true);
   }
+  virtual ~MoveTree();
   void contextMenuEvent(QContextMenuEvent *event);
 public slots:
   void expandBest();
@@ -30,8 +31,7 @@ signals:
   void moveGenerate();
 protected:
   void expandBestChildren(MoveTreeItem *item);
-  virtual void showContextMenu(Q3PopupMenu *) {
-  }
+  virtual void showContextMenu(Q3PopupMenu *);
 };
 
 class MoveTreeItem : public Q3ListViewItem
