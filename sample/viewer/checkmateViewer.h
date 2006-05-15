@@ -32,7 +32,8 @@ private:
     UNKNOWN
   };
 
-  void addItem(CheckMoveItem *parent, const osl::CheckHashRecord *record);
+  void addItemAttack(CheckMoveItem *parent, const osl::CheckHashRecord *record);
+  void addItemDefense(CheckMoveItem *parent, const osl::CheckHashRecord *record);
   check_state analyze(const osl::state::SimpleState &state, int table_size,
 		      int node_limit, bool change_turn);
 
