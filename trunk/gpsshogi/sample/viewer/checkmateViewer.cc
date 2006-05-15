@@ -24,23 +24,15 @@ using gpsshogi::gui::Util;
 class CheckMoveItem : public MoveTreeItem
 {
 public:
-  static const osl::CheckHashRecord* next(const osl::CheckHashRecord *record,
-					  osl::Move move)
-  {
-    if (! record)
-      return 0;
-    const osl::checkmate::CheckMove *check_move = record->moves.find(move);
-    return check_move ? check_move->record : 0;
-  }
   CheckMoveItem(MoveTree *parent, osl::Move move, int moves, 
-		const osl::CheckHashRecord *r) :
+		const osl::CheckHashRecord *r, bool attack) :
     MoveTreeItem(parent, move, move.isPass() ? "PASS" : Util::moveToString(move)),
-    numMoves(moves), record(next(r, move)) {
+    numMoves(moves), record(next(r, move)), is_attack(attack) {
   }
   CheckMoveItem(MoveTreeItem *parent, osl::Move move, int moves,
-		const osl::CheckHashRecord *r) :
+		const osl::CheckHashRecord *r, bool attack) :
     MoveTreeItem(parent, move, move.isPass() ? "PASS" : Util::moveToString(move)),
-    numMoves(moves), record(next(r, move)) {
+    numMoves(moves), record(next(r, move)), is_attack(attack) {
   }
   bool isBestMove() const {
     return true;
@@ -58,10 +50,21 @@ public:
     return MoveTreeItem::compare(i, col, ascending);
   }
   const osl::CheckHashRecord *getRecord() const { return record; }
+  bool isAttack() const { return is_attack; }
+
+  static const osl::CheckHashRecord* next(const osl::CheckHashRecord *record,
+					  osl::Move move)
+  {
+    if (! record)
+      return 0;
+    const osl::checkmate::CheckMove *check_move = record->moves.find(move);
+    return check_move ? check_move->record : 0;
+  }
 private:
   osl::Move move;
   int numMoves;
   const osl::CheckHashRecord *record;
+  bool is_attack;
 };
 
 #if QT_VERSION < 0x040000
@@ -107,9 +110,10 @@ CheckMoveViewer::~CheckMoveViewer()
 }
 
 // This method assumes that record is in attacking state
-void CheckMoveViewer::addItem(CheckMoveItem *parent,
-			      const osl::CheckHashRecord *record)
+void CheckMoveViewer::addItemAttack(CheckMoveItem *parent,
+				    const osl::CheckHashRecord *record)
 {
+  assert(record);
   if (!record->bestMove)
     return;
 
@@ -123,33 +127,37 @@ void CheckMoveViewer::addItem(CheckMoveItem *parent,
     if (parent)
       item = new CheckMoveItem(parent,
 			       record->bestMove->move,
-			       numMoves, record);
+			       numMoves, record, true);
     else
       item = new CheckMoveItem(this,
 			       record->bestMove->move,
-			       numMoves, record);
+			       numMoves, record, true);
   }
-
   const osl::CheckHashRecord *defenseRecord = record->bestMove->record;
-  if (!defenseRecord)
+  addItemDefense(item, defenseRecord);
+}
+void CheckMoveViewer::addItemDefense(CheckMoveItem *parent,
+				     const osl::CheckHashRecord *record)
+{
+  if (! record)
     return;
 
-  for (osl::checkmate::CheckMoveList::const_iterator i = defenseRecord->moves.begin();
-       i != defenseRecord->moves.end(); i++)
+  for (osl::checkmate::CheckMoveList::const_iterator i = record->moves.begin();
+       i != record->moves.end(); i++)
   {
     osl::checkmate::analyzer::ProofTreeDepth depth_analyzer;
     int defenseMoves = 0;
     if (i->record)
       defenseMoves = depth_analyzer.depth(i->record, true) + 1;
-    CheckMoveItem *newItem = new CheckMoveItem(item,
-					       i->move,
-					       defenseMoves,
-					       defenseRecord);
+    CheckMoveItem *item 
+      = parent 
+      ? new CheckMoveItem(parent, i->move, defenseMoves, record, false)
+      : new CheckMoveItem(this, i->move, defenseMoves, record, false);
     if (i->record)
-      addItem(newItem, i->record);
+      addItemAttack(item, i->record);
   }
 }
-
+ 
 bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate,
 			      int limit, bool change_turn)
 {
@@ -228,13 +236,18 @@ CheckMoveViewer::check_state CheckMoveViewer::analyze(const osl::state::SimpleSt
   if (win)
   {
     if (!change_turn && !king_in_check)
-      addItem(NULL, record);
-    else if (change_turn && !king_in_check)
+      addItemAttack(NULL, record);
+    else if (king_in_check)
     {
+      addItemDefense(NULL, record);
+    }
+    else
+    {
+      assert(change_turn && !king_in_check);
       CheckMoveItem *item = new CheckMoveItem(this,
 					      osl::Move::PASS(osl::alt(path.turn())),
-					      0, record);
-      addItem(item, record);
+					      0, record, false);
+      addItemAttack(item, record);
     }
   }
 
