@@ -18,8 +18,49 @@
 # define Q3Action QAction
 #endif
 #include <sstream>
-
 using gpsshogi::gui::Util;
+
+namespace
+{
+  template <class Parent>
+  void addItemAttack(Parent *parent,
+		     const osl::CheckHashRecord *record)
+  {
+    assert(parent);
+    assert(record);
+    if (!record->bestMove)
+      return;
+
+    CheckMoveItem *item;
+
+    osl::checkmate::analyzer::ProofTreeDepth depth_analyzer;
+    int numMoves = 0;
+    if (record->bestMove->record)
+      numMoves = depth_analyzer.depth(record->bestMove->record, false) + 1;
+    item = new CheckMoveItem(parent,
+			     record->bestMove->move,
+			     numMoves, record, true);
+  }
+
+  template <class Parent>
+  void addItemDefense(Parent *parent,
+		      const osl::CheckHashRecord *record)
+  {
+    assert(parent);
+    if (! record)
+      return;
+
+    for (osl::checkmate::CheckMoveList::const_iterator i = record->moves.begin();
+	 i != record->moves.end(); i++)
+    {
+      osl::checkmate::analyzer::ProofTreeDepth depth_analyzer;
+      int defenseMoves = 0;
+      if (i->record)
+	defenseMoves = depth_analyzer.depth(i->record, true) + 1;
+      new CheckMoveItem(parent, i->move, defenseMoves, record, false);
+    }
+  }
+}
 
 class CheckMoveItem : public MoveTreeItem
 {
@@ -27,12 +68,14 @@ public:
   CheckMoveItem(MoveTree *parent, osl::Move move, int moves, 
 		const osl::CheckHashRecord *r, bool attack) :
     MoveTreeItem(parent, move, move.isPass() ? "PASS" : Util::moveToString(move)),
-    numMoves(moves), record(next(r, move)), is_attack(attack) {
+    numMoves(moves), parent_record(r), record(0), is_attack(attack) {
+    setRecord();
   }
   CheckMoveItem(MoveTreeItem *parent, osl::Move move, int moves,
 		const osl::CheckHashRecord *r, bool attack) :
     MoveTreeItem(parent, move, move.isPass() ? "PASS" : Util::moveToString(move)),
-    numMoves(moves), record(next(r, move)), is_attack(attack) {
+    numMoves(moves), parent_record(r), record(0), is_attack(attack) {
+    setRecord();
   }
   bool isBestMove() const {
     return true;
@@ -49,7 +92,10 @@ public:
 
     return MoveTreeItem::compare(i, col, ascending);
   }
+  void setOpen(bool);
+
   const osl::CheckHashRecord *getRecord() const { return record; }
+  const osl::CheckHashRecord *getParent() const { return parent_record; }
   bool isAttack() const { return is_attack; }
 
   static const osl::CheckHashRecord* next(const osl::CheckHashRecord *record,
@@ -61,11 +107,38 @@ public:
     return check_move ? check_move->record : 0;
   }
 private:
+  void setRecord()
+  {
+    record = next(parent_record, getMove());
+    if (record && ! record->moves.empty())
+      setExpandable(true);
+  }
+
   osl::Move move;
   int numMoves;
-  const osl::CheckHashRecord *record;
+  const osl::CheckHashRecord *parent_record, *record;
   bool is_attack;
 };
+
+void CheckMoveItem::setOpen(bool open)
+{
+  if (open && childCount() == 0)
+  {
+    if (depth() >= 256 || !record || record->moves.empty())
+    {
+      setExpandable(false);
+      return;
+    }
+
+    listView()->setUpdatesEnabled(false);
+    if (is_attack)
+      addItemDefense(this, record);
+    else
+      addItemAttack(this, record);
+    listView()->setUpdatesEnabled(true);
+  }
+  Q3ListViewItem::setOpen(open);
+}
 
 #if QT_VERSION < 0x040000
 class MoveCountTip : public QToolTip
@@ -109,55 +182,6 @@ CheckMoveViewer::~CheckMoveViewer()
 #endif
 }
 
-// This method assumes that record is in attacking state
-void CheckMoveViewer::addItemAttack(CheckMoveItem *parent,
-				    const osl::CheckHashRecord *record)
-{
-  assert(record);
-  if (!record->bestMove)
-    return;
-
-  CheckMoveItem *item;
-
-  {
-    osl::checkmate::analyzer::ProofTreeDepth depth_analyzer;
-    int numMoves = 0;
-    if (record->bestMove->record)
-      numMoves = depth_analyzer.depth(record->bestMove->record, false) + 1;
-    if (parent)
-      item = new CheckMoveItem(parent,
-			       record->bestMove->move,
-			       numMoves, record, true);
-    else
-      item = new CheckMoveItem(this,
-			       record->bestMove->move,
-			       numMoves, record, true);
-  }
-  const osl::CheckHashRecord *defenseRecord = record->bestMove->record;
-  addItemDefense(item, defenseRecord);
-}
-void CheckMoveViewer::addItemDefense(CheckMoveItem *parent,
-				     const osl::CheckHashRecord *record)
-{
-  if (! record)
-    return;
-
-  for (osl::checkmate::CheckMoveList::const_iterator i = record->moves.begin();
-       i != record->moves.end(); i++)
-  {
-    osl::checkmate::analyzer::ProofTreeDepth depth_analyzer;
-    int defenseMoves = 0;
-    if (i->record)
-      defenseMoves = depth_analyzer.depth(i->record, true) + 1;
-    CheckMoveItem *item 
-      = parent 
-      ? new CheckMoveItem(parent, i->move, defenseMoves, record, false)
-      : new CheckMoveItem(this, i->move, defenseMoves, record, false);
-    if (i->record)
-      addItemAttack(item, i->record);
-  }
-}
- 
 bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate,
 			      int limit, bool change_turn)
 {
@@ -236,10 +260,10 @@ CheckMoveViewer::check_state CheckMoveViewer::analyze(const osl::state::SimpleSt
   if (win)
   {
     if (!change_turn && !king_in_check)
-      addItemAttack(NULL, record);
+      addItemAttack(this, record);
     else if (king_in_check)
     {
-      addItemDefense(NULL, record);
+      addItemDefense(this, record);
     }
     else
     {
@@ -276,19 +300,40 @@ void CheckMoveViewer::showContextMenu(Q3PopupMenu *contextMenu)
   showRecordAction->addTo(contextMenu);
   connect(showRecordAction, SIGNAL(activated()),
 	  this, SLOT(showRecord()));
+
+  Q3Action *showParentAction = new Q3Action("Dump Parent Record", 0,
+					    contextMenu);
+  showParentAction->addTo(contextMenu);
+  connect(showParentAction, SIGNAL(activated()),
+	  this, SLOT(showParentRecord()));
+}
+
+void CheckMoveViewer::showRecord(const osl::CheckHashRecord *record)
+{
+  if (! record)
+    return;
+  
+  std::ostringstream oss(std::ostringstream::out);
+  record->dump(oss, 1);
+  const std::string &record_string = oss.str();
+  QMessageBox::information(this, "QuiescenceRecord Dump",
+			   QString(record_string.c_str()), QMessageBox::Ok);
 }
 
 void CheckMoveViewer::showRecord()
 {
   CheckMoveItem *item = dynamic_cast<CheckMoveItem*>(selectedItem());
-  if (!item || !item->getRecord())
+  if (!item)
     return;
+  showRecord(item->getRecord());
+}
 
-  std::ostringstream oss(std::ostringstream::out);
-  item->getRecord()->dump(oss, 1);
-  const std::string &record_string = oss.str();
-  QMessageBox::information(this, "QuiescenceRecord Dump",
-			   QString(record_string.c_str()), QMessageBox::Ok);
+void CheckMoveViewer::showParentRecord()
+{
+  CheckMoveItem *item = dynamic_cast<CheckMoveItem*>(selectedItem());
+  if (!item)
+    return;
+  showRecord(item->getParent());
 }
 
 CheckmateViewer::CheckmateViewer(QWidget *parent, const char *name)
