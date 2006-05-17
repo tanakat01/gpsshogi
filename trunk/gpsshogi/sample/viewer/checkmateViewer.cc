@@ -18,6 +18,9 @@
 # define Q3Action QAction
 #endif
 #include <sstream>
+
+static const bool show_side_nodes = false;
+
 using gpsshogi::gui::Util;
 
 namespace
@@ -27,19 +30,31 @@ namespace
 		     const osl::CheckHashRecord *record)
   {
     assert(parent);
-    assert(record);
-    if (!record->bestMove)
+    if (! record)
       return;
-
-    CheckMoveItem *item;
-
-    osl::checkmate::analyzer::ProofTreeDepth depth_analyzer;
-    int numMoves = 0;
-    if (record->bestMove->record)
-      numMoves = depth_analyzer.depth(record->bestMove->record, false) + 1;
-    item = new CheckMoveItem(parent,
-			     record->bestMove->move,
-			     numMoves, record, true);
+    const osl::checkmate::CheckMove *best_move = record->bestMove;
+    if (best_move)
+    {
+      osl::checkmate::analyzer::ProofTreeDepth depth_analyzer;
+      int solution_depth = record->proofDisproof().isCheckmateSuccess() ? 1 : -1;
+      if (best_move->record
+ 	  && best_move->record->proofDisproof().isCheckmateSuccess())
+	solution_depth = depth_analyzer.depth(best_move->record, false) + 1;
+      new CheckMoveItem(parent, best_move->move, solution_depth, record, true);
+    }
+    if (! show_side_nodes)
+      return;
+    for (osl::checkmate::CheckMoveList::const_iterator i = record->moves.begin();
+	 i != record->moves.end(); i++)
+    {
+      if (best_move && i->move == best_move->move)
+	continue;
+      osl::checkmate::analyzer::ProofTreeDepth depth_analyzer;
+      int solution_depth = -1;
+      if (i->record && i->record->proofDisproof().isCheckmateSuccess())
+	solution_depth = depth_analyzer.depth(i->record, false) + 1;
+      new CheckMoveItem(parent, i->move, solution_depth, record, true);
+    }
   }
 
   template <class Parent>
@@ -54,10 +69,11 @@ namespace
 	 i != record->moves.end(); i++)
     {
       osl::checkmate::analyzer::ProofTreeDepth depth_analyzer;
-      int defenseMoves = 0;
-      if (i->record)
-	defenseMoves = depth_analyzer.depth(i->record, true) + 1;
-      new CheckMoveItem(parent, i->move, defenseMoves, record, false);
+      int solution_depth = record->proofDisproof().isCheckmateSuccess()
+	? 0 : -1;
+      if (i->record && i->record->proofDisproof().isCheckmateSuccess())
+	solution_depth = depth_analyzer.depth(i->record, true) + 1;
+      new CheckMoveItem(parent, i->move, solution_depth, record, false);
     }
   }
 }
@@ -78,7 +94,7 @@ public:
     setRecord();
   }
   bool isBestMove() const {
-    return true;
+    return numMoves >= 0;
   }
   int getNumMoves() const {
     return numMoves;
@@ -93,6 +109,8 @@ public:
     return MoveTreeItem::compare(i, col, ascending);
   }
   void setOpen(bool);
+  void paintCell(QPainter *p, const QColorGroup &cg,
+		 int column, int width, int align);
 
   const osl::CheckHashRecord *getRecord() const { return record; }
   const osl::CheckHashRecord *getParent() const { return parent_record; }
@@ -103,18 +121,27 @@ public:
   {
     if (! record)
       return 0;
+    if (record->finalByDominance())
+      record = record->finalByDominance();
     const osl::checkmate::CheckMove *check_move = record->moves.find(move);
     return check_move ? check_move->record : 0;
   }
 private:
   void setRecord()
   {
-    record = next(parent_record, getMove());
-    if (record && ! record->moves.empty())
+    if (! parent_record)
+      return;
+    if (parent_record->bestMove && parent_record->bestMove->move == getMove())
+      record = parent_record->bestMove->record;
+    else
+      record = next(parent_record, getMove());
+    if (record 
+	&& (! record->moves.empty() 
+	    || (record->finalByDominance() 
+		&& (! record->finalByDominance()->moves.empty()))))
       setExpandable(true);
   }
 
-  osl::Move move;
   int numMoves;
   const osl::CheckHashRecord *parent_record, *record;
   bool is_attack;
@@ -124,21 +151,45 @@ void CheckMoveItem::setOpen(bool open)
 {
   if (open && childCount() == 0)
   {
-    if (depth() >= 256 || !record || record->moves.empty())
+    const osl::CheckHashRecord *target 
+      = (record && record->finalByDominance())
+      ? record->finalByDominance()
+      : record;
+    if (depth() >= 256 || !target || target->moves.empty())
     {
       setExpandable(false);
       return;
     }
-
+#if 0
+    // FIXME: sometimes, this makes some nodes disabled even after
+    // setUpdatesEnabled(true) called.
     listView()->setUpdatesEnabled(false);
+#endif
     if (is_attack)
-      addItemDefense(this, record);
+      addItemDefense(this, target);
     else
-      addItemAttack(this, record);
+      addItemAttack(this, target);
+#if 0
     listView()->setUpdatesEnabled(true);
+#endif
   }
   Q3ListViewItem::setOpen(open);
 }
+
+void CheckMoveItem::paintCell(QPainter *p, const QColorGroup &cg,
+			      int column, int width, int align)
+{
+  if (column == 0 && numMoves < 0)
+  {
+    QColorGroup color_group(cg);
+    QColor side_color("gray");
+    color_group.setColor(QColorGroup::Text, side_color);
+    MoveTreeItem::paintCell(p, color_group, column, width, align);
+  }
+  else
+    MoveTreeItem::paintCell(p, cg, column, width, align);
+}
+
 
 #if QT_VERSION < 0x040000
 class MoveCountTip : public QToolTip
@@ -257,7 +308,7 @@ CheckMoveViewer::check_state CheckMoveViewer::analyze(const osl::state::SimpleSt
     = searcher->getTable(is_defense ? alt(state.getTurn()) : state.getTurn());
   const osl::checkmate::CheckHashRecord *record = table.find(state.getHash());
   assert(record);
-  if (win)
+  if (win || show_side_nodes)
   {
     if (!change_turn && !king_in_check)
       addItemAttack(this, record);
