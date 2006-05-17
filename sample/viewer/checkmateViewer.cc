@@ -126,6 +126,24 @@ public:
     const osl::checkmate::CheckMove *check_move = record->moves.find(move);
     return check_move ? check_move->record : 0;
   }
+  static const QString proofString(const osl::CheckHashRecord *record)
+  {
+    if (!record)
+      return QString("N/A");
+    const int proof = record->proofDisproof().proof();
+    if (proof > osl::ProofDisproof::PROOF_LIMIT)
+      return QString("INF");
+    return QString::number(proof);
+  }
+  static const QString disproofString(const osl::CheckHashRecord *record)
+  {
+    if (!record)
+      return QString("N/A");
+    const int disproof = record->proofDisproof().disproof();
+    if (disproof > osl::ProofDisproof::DISPROOF_LIMIT)
+      return QString("INF");
+    return QString::number(disproof);
+  }
 private:
   void setRecord()
   {
@@ -140,6 +158,10 @@ private:
 	    || (record->finalByDominance() 
 		&& (! record->finalByDominance()->moves.empty()))))
       setExpandable(true);
+    if (show_side_nodes) {
+      setText(1, proofString(record));
+      setText(2, disproofString(record));
+    }
   }
 
   int numMoves;
@@ -221,6 +243,12 @@ CheckMoveViewer::CheckMoveViewer(QWidget *parent, const char *name)
 {
   setRootIsDecorated(true);
   addColumn("Move");
+  if (show_side_nodes) {
+    addColumn("proof");
+    addColumn("disproof");
+    setColumnAlignment(1, Qt::AlignRight);
+    setColumnAlignment(2, Qt::AlignRight);
+  }
 #if QT_VERSION < 0x040000
   tip = new MoveCountTip(viewport(), this);
 #endif
