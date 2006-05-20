@@ -28,20 +28,10 @@ using gpsshogi::gui::Util;
 using namespace osl;
 using namespace osl::ntesuki;
 
-#ifdef NTESUKI_BRANCH
 typedef NtesukiMoveGenerator movegen_t;
-#else
-typedef GetAttackMoves attack_move_t;
-typedef GetDefenseMoves defense_move_t;
-#endif
 
-#ifdef NTESUKI_BRANCH
 #define GET_VALUE(r,i) (r->getValueSlow(BLACK, i))
 #define GET_VALUE_OP(r,i) (r->getValueSlow(WHITE, i))
-#else
-#define GET_VALUE(r,i) (r->getPdNtesukiResult(i))
-#define GET_VALUE_OP(r,i) (r->getPdNtesukiResult(i))
-#endif
 
 /* ======================================================================
  * NtesukiMoveItem
@@ -141,12 +131,8 @@ public:
 
   bool isBySimulation() const
   {
-#ifdef NTESUKI_BRANCH
     if (!ntesuki_move) return false;
     return ntesuki_move->isBySimulation();
-#else
-    return false;
-#endif
   }
 
   void paintCell(QPainter *p, const QColorGroup &cg,
@@ -165,7 +151,6 @@ public:
       else
       {
 	int g = 0;
-#ifdef NTESUKI_BRANCH
 	if (ntesuki_move)
 	{
 	  if (ntesuki_move->isImmediateCheckmate())
@@ -177,8 +162,6 @@ public:
 	    g = 127;
 	  }
 	}
-#endif
-
 	for (size_t i = 0; i < PdNtesukiRecord::SIZE; ++i)
 	{
 	  PdNtesukiResult result = GET_VALUE(record, i);
@@ -309,7 +292,6 @@ NtesukiMoveViewer::~NtesukiMoveViewer()
   delete searcher;
 }
 
-#ifdef NTESUKI_BRANCH
 static QString
 ntesukiMoveToString(const NtesukiMove& move)
 {
@@ -320,7 +302,6 @@ ntesukiMoveToString(const NtesukiMove& move)
   QString ret(move_str.c_str());
   return ret;
 }
-#endif
 
 void NtesukiMoveViewer::addItem(NtesukiMoveItem *parent)
 {
@@ -328,29 +309,18 @@ void NtesukiMoveViewer::addItem(NtesukiMoveItem *parent)
   if(!record) return;
 
   const NtesukiMoveList moves = record->moves;
-#ifdef NTESUKI_BRANCH
+
   typedef NtesukiMoveList::const_iterator move_it_t;
   for (move_it_t move_it = moves.begin(); move_it != moves.end(); move_it++)
   {
     const NtesukiMove& move = *move_it;
-#else
-  for (size_t i = 0; i < moves.size(); ++i)
-  {
-    const NtesukiMove move = moves[i];
-#endif
     const PdNtesukiRecord *record_child = move.getRecord();
     
     NtesukiMoveItem *item =
       new NtesukiMoveItem(parent,
 			  move.getMove(),
-#ifdef NTESUKI_BRANCH
 			  Util::moveToString(move.getMove()),
 			  ntesukiMoveToString(move),
-#else
-			  move.isAttackBack() ?
-			  "AttackBack" : Util::moveToString(move.getMove()),
-			  "",
-#endif
 			  record_child,
 			  &move);
 
@@ -432,19 +402,9 @@ analyze(const state::SimpleState &sstate)
 
   state::NumEffectState state(sstate);
   // if searching for non-turn player, call state.changeTurn here.
-#ifdef NTESUKI_BRANCH
   boost::scoped_ptr<movegen_t> mg(new movegen_t);
-#else
-  boost::scoped_ptr<NtesukiAttackMoveGenerator> gam(new attack_move_t);
-  boost::scoped_ptr<NtesukiDefenseMoveGenerator> gdm(new defense_move_t);
-#endif
-#ifdef NTESUKI_BRANCH
   volatile int stop_flag = 0;
-#else
-  volatile bool stop_flag = false;
-#endif
   if (searcher) delete searcher;
-#ifdef NTESUKI_BRANCH
   searcher = new searcher_t (state, mg.get(), tableNodeLimit, &stop_flag, true,
 			     2 /* Threat Limit */,
 			     iwScheme /* IWScheme */,
@@ -452,10 +412,6 @@ analyze(const state::SimpleState &sstate)
 			     cEstimates /* Tsumero Cost */,
 			     hEstimates /* Tsumero Estimates */
 			     );
-#else
-  searcher = new searcher_t (state, gam.get(), gdm.get(),
-			     tableNodeLimit, &stop_flag, true, 2);
-#endif
 
   int ntesukiNum;
 
@@ -547,13 +503,8 @@ analyze(const state::SimpleState &sstate)
   
 
   hash::HashKey key = hash::HashKey::calcHash(sstate);
-#ifdef NTESUKI_BRANCH
   const PdNtesukiTable& table
     = searcher->getTable();
-#else
-  const PdNtesukiTable& table
-    = searcher->getTableSlow(state.getTurn());
-#endif
   const PdNtesukiRecord* record
     = table.find(key);
   assert(record);
@@ -562,29 +513,17 @@ analyze(const state::SimpleState &sstate)
    */
   const NtesukiMoveList moves = record->moves;
 
-#ifdef NTESUKI_BRANCH
   typedef NtesukiMoveList::const_iterator move_it_t;
   for (move_it_t move_it = moves.begin(); move_it != moves.end(); move_it++)
   {
     const NtesukiMove& move = *move_it;
-#else
-  for (size_t i = 0; i < moves.size(); ++i)
-  {
-    const NtesukiMove move = moves[i];
-#endif
     const PdNtesukiRecord *record_child = move.getRecord();
     
     NtesukiMoveItem *item =
       new NtesukiMoveItem(this,
 			  move.getMove(),
-#ifdef NTESUKI_BRANCH
 			  Util::moveToString(move.getMove()),
 			  ntesukiMoveToString(move),
-#else
-			  move.isAttackBack() ?
-			  "AttackBack" : Util::moveToString(move.getMove()),
-			  "",
-#endif
 			  record_child,
 			  &move);
     
