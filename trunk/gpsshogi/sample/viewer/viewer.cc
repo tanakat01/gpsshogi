@@ -3,7 +3,9 @@
 #include "analysisViewer.h"
 #include "problemAnalyzer.h"
 #include "checkmateViewer.h"
+#ifdef ENABLE_NTESUKI
 #include "ntesukiViewer.h"
+#endif
 #include "kifuViewer.h"
 #include "quiescenceViewer.h"
 #include "networkViewer.h"
@@ -55,8 +57,10 @@ Viewer::Viewer(QWidget *parent, const char *name)
   analysisViewer = 0;
   checkmateViewer = new CheckmateViewer(this);
   addTab(checkmateViewer, "Check Search");
+#ifdef ENABLE_NTESUKI
   ntesukiViewer = new NtesukiViewer(this);
   addTab(ntesukiViewer, "Ntesuki Search");
+#endif
   quiescenceViewer = new QuiescenceViewer(this);
   addTab(quiescenceViewer, "Quiescence Search");
   networkViewer = new NetworkViewer(this);
@@ -81,8 +85,10 @@ Viewer::Viewer(QWidget *parent, const char *name)
 	  this, SIGNAL(statusChanged()));
   connect(checkmateViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
+#ifdef ENABLE_NTESUKI
   connect(ntesukiViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
+#endif
   connect(quiescenceViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
   connect(networkViewer, SIGNAL(statusChanged()),
@@ -526,10 +532,12 @@ void Viewer::checkmateSimulation()
 
 void Viewer::ntesukiSearch()
 {
+#ifdef ENABLE_NTESUKI
   TabChild *child = (TabChild *)currentPage();
   bool success = ntesukiViewer->analyze(child->getState());
   if (success)
     showPage(ntesukiViewer);
+#endif
 }
 
 void Viewer::quiescenceSearch()
