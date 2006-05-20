@@ -18,6 +18,8 @@
 #include <qtooltip.h>
 #include <qthread.h>
 #include <qspinbox.h>
+#include <qcheckbox.h>
+#include <qcombobox.h>
 #include <qapplication.h>
 #include <sstream>
 
@@ -327,21 +329,6 @@ void NtesukiMoveViewer::addItem(NtesukiMoveItem *parent)
 
   const NtesukiMoveList moves = record->moves;
 #ifdef NTESUKI_BRANCH
-  const PdNtesukiRecord *record_pass = record->getPass();
-  if (record_pass)
-  {
-    Move pass = Move::PASS(record->turn());
-    NtesukiMoveItem *item =
-      new NtesukiMoveItem(parent, pass,
-			  Util::moveToString(pass),
-			  "PASS", record_pass, NULL);
-
-    if (!record_pass->moves.empty())
-    {
-      item->setExpandable(true);
-    }
-  }
-
   typedef NtesukiMoveList::const_iterator move_it_t;
   for (move_it_t move_it = moves.begin(); move_it != moves.end(); move_it++)
   {
@@ -396,7 +383,14 @@ public:
   }
   virtual void run()
   {
-    ntesukiNum = searcher->searchSlow(player, readNodeLimit);
+    try
+    {
+      ntesukiNum = searcher->searchSlow(player, readNodeLimit);
+    }
+    catch (TableFull e)
+    {
+      ntesukiNum = -3;
+    }
   }
 private:
   NtesukiMoveViewer::searcher_t *searcher;
@@ -418,10 +412,6 @@ analyze(const state::SimpleState &sstate)
 {
   clear();
 
-  unsigned int tableNodeLimit = 2400000;	// for ntesuki searcher ... this consumes around 5.4GB
-  unsigned int readNodeLimit  = 10000000;	// for ntesuki searcher
-  int time_limit = 60;
-
   NtesukiSearchDialog dialog(this);
   int result = dialog.exec();
 
@@ -430,10 +420,16 @@ analyze(const state::SimpleState &sstate)
     return false;
   }
 
-  readNodeLimit = dialog.nodeLimitBox->value();
-  tableNodeLimit = dialog.tableSizeLimitBox->value();
-  time_limit = dialog.searchTimeBox->value();
-  
+  unsigned int tableNodeLimit = dialog.tableSizeLimitBox->value();
+  unsigned int readNodeLimit  = dialog.nodeLimitBox->value();
+  int time_limit = dialog.searchTimeBox->value();
+  bool dualLambda = dialog.dualLambda->isChecked();
+  int cEstimates = dialog.cEstimates->value();
+  int hEstimates = dialog.hEstimates->value();
+  PdNtesukiRecord::IWScheme iwScheme =
+    (PdNtesukiRecord::IWScheme)dialog.iwScheme->currentItem();
+
+
   state::NumEffectState state(sstate);
   // if searching for non-turn player, call state.changeTurn here.
 #ifdef NTESUKI_BRANCH
@@ -449,7 +445,13 @@ analyze(const state::SimpleState &sstate)
 #endif
   if (searcher) delete searcher;
 #ifdef NTESUKI_BRANCH
-  searcher = new searcher_t (state, mg.get(), tableNodeLimit, &stop_flag, true, 2);
+  searcher = new searcher_t (state, mg.get(), tableNodeLimit, &stop_flag, true,
+			     2 /* Threat Limit */,
+			     iwScheme /* IWScheme */,
+			     dualLambda /* Dual Lambda */,
+			     cEstimates /* Tsumero Cost */,
+			     hEstimates /* Tsumero Estimates */
+			     );
 #else
   searcher = new searcher_t (state, gam.get(), gdm.get(),
 			     tableNodeLimit, &stop_flag, true, 2);
@@ -499,23 +501,28 @@ analyze(const state::SimpleState &sstate)
     QString finish_message;
     if (ntesukiNum == 0)
     {
-      finish_message = tr("Tsumi Found: %1 nodes")
+      finish_message = tr("Tsumi Found: %1 nodes read")
 	.arg(searcher->getNodeCount());
     }
     else if (ntesukiNum > 0)
     {
-      finish_message = tr("%1tesuki Found: %2 nodes")
+      finish_message = tr("%1tesuki Found: %2 nodes read")
 	.arg(ntesukiNum)
 	.arg(searcher->getNodeCount());
     }
     else if (ntesukiNum == -1)
     {
-      finish_message = tr("No ntesuki Found: %1 nodes")
+      finish_message = tr("No ntesuki Found: %1 nodes read")
 	.arg(searcher->getNodeCount());
     }
     else if (ntesukiNum == -2)
     {
-      finish_message = tr("Read Limit Reached: %1 nodes")
+      finish_message = tr("Read Limit Reached: %1 nodes read")
+	.arg(searcher->getNodeCount());
+    }
+    else if (ntesukiNum == -3)
+    {
+      finish_message = tr("Table full: %1 nodes read")
 	.arg(searcher->getNodeCount());
     }
     else
@@ -525,11 +532,6 @@ analyze(const state::SimpleState &sstate)
     }
     
     QMessageBox::information(this, "Ntesuki State", finish_message);
-  }
-  catch (TableFull e)
-  {
-    QMessageBox::information(this, "Ntesuki State", 
-			     "Table full");
   }
   catch (NtesukiSearchCanceled e)
   {
@@ -561,22 +563,6 @@ analyze(const state::SimpleState &sstate)
   const NtesukiMoveList moves = record->moves;
 
 #ifdef NTESUKI_BRANCH
-  {//add pass
-    const PdNtesukiRecord *record_pass = record->getPass();
-    if (record_pass)
-    {
-      Move pass = Move::PASS(record->turn());
-      NtesukiMoveItem *item =
-	new NtesukiMoveItem(this, pass,
-			    Util::moveToString(pass),
-			    "PASS", record_pass, NULL);
-      
-      if (!record_pass->moves.empty())
-      {
-	item->setExpandable(true);
-      }
-    }
-  }
   typedef NtesukiMoveList::const_iterator move_it_t;
   for (move_it_t move_it = moves.begin(); move_it != moves.end(); move_it++)
   {
