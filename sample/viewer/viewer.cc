@@ -13,6 +13,7 @@
 #include "moveGeneratorDialog.h"
 #include "kisendialog.h"
 #include "networkdialog.h"
+#include "kifuFile.h"
 
 #if QT_VERSION < 0x040000
 #include "boardEditor.h"
@@ -174,13 +175,13 @@ void Viewer::toLastState()
 
 void Viewer::open(const std::string &fileName)
 {
-  kifuViewer->open(fileName);
+  kifuViewer->open(new CsaFile(fileName));
   showPage(kifuViewer);
 }
 
 void Viewer::open(const std::string &fileName, int index)
 {
-  kifuViewer->open(fileName, index);
+  kifuViewer->open(new KisenFile(fileName, index));
   showPage(kifuViewer);
 }
 
@@ -285,7 +286,9 @@ void Viewer::open()
 	{
 	  KisenItem *item = (KisenItem *)dialog->player->selectedItem();
 	  if (item)
+	  {
 	    open(fileName, item->getIndex());
+	  }
 	}
       }
     }
@@ -299,49 +302,29 @@ void Viewer::open()
 
 void Viewer::nextFile()
 {
-  QString filename = kifuViewer->getFilename();
-  if (filename.isNull() || !filename.endsWith(".csa"))
+  const KifuFile *file = kifuViewer->getKifuFile();
+  if (file == NULL)
     return;
-
-  QFileInfo fileInfo(filename);
-  QDir dir = fileInfo.dirPath(true);
-
-  QString name = fileInfo.fileName();
-  QStringList files = dir.entryList("*.csa");
-
-  for (size_t i = 0; i < (size_t)files.size(); i++)
+  KifuFile *next_file = file->nextFile();
+  if (next_file)
   {
-    if (files[i] == name && i + 1 < (size_t)files.size())
-    {
-      std::string file((dir.absPath() + "/" + files[i+1]).ascii());
-      open(file);
-      emit statusChanged();
-      break;
-    }
+    kifuViewer->open(next_file);
+    showPage(kifuViewer);
+    emit statusChanged();
   }
 }
 
 void Viewer::prevFile()
 {
-  QString filename = kifuViewer->getFilename();
-  if (filename.isNull() || !filename.endsWith(".csa"))
+  const KifuFile *file = kifuViewer->getKifuFile();
+  if (file == NULL)
     return;
-
-  QFileInfo fileInfo(filename);
-  QDir dir = fileInfo.dirPath(true);
-
-  QString name = fileInfo.fileName();
-  QStringList files = dir.entryList("*.csa");
-
-  for (size_t i = 0; i < (size_t)files.size(); i++)
+  KifuFile *prev_file = file->prevFile();
+  if (prev_file)
   {
-    if (files[i] == name && i > 0)
-    {
-      std::string file((dir.absPath() + "/" + files[i-1]).ascii());
-      open(file);
-      emit statusChanged();
-      break;
-    }
+    kifuViewer->open(prev_file);
+    showPage(kifuViewer);
+    emit statusChanged();
   }
 }
 

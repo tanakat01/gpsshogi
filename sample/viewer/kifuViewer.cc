@@ -243,38 +243,9 @@ QString KifuViewer::secondToTime(int time)
 
 void KifuViewer::reloadFile()
 {
-  if (filename.endsWith(".csa"))
+  if (kifuFile->reloadIfChanged())
   {
-    QFile f(filename);
-    QFileInfo fileInfo(f);
-    uint last_time = fileInfo.lastModified().toTime_t();
-    if (last_time > lastReadTime)
-      lastReadTime = last_time;
-    else
-      return;
-    if (! f.open(IO_ReadOnly))
-      return;
-
-    QTextStream stream(&f);
-    QString content = stream.read();
-    content.truncate(content.findRev('\n') + 1);
-    osl::record::csa::CsaString csa(content.ascii());
-    osl::stl::vector<osl::Move> moves;
-    osl::stl::vector<int> consumed_time;
-    osl::stl::vector<std::string> raw_comments;
-    const osl::record::Record &record = csa.getRecord();
-    record.getMoves(moves, consumed_time);
-    open(csa.getInitialState(), moves, consumed_time);
-    record.getMoves(moves, consumed_time, raw_comments, move_info);
-    toLastState();
-    filename = f.name(); // fixme
-    f.close();
-    setMoveComments(raw_comments);
-    players->insertItem(new Q3ListBoxText(QString::fromUtf8("先手: ") +
-					  record.getPlayer(osl::BLACK).c_str()));
-    players->insertItem(new Q3ListBoxText(QString::fromUtf8("後手: ") +
-					  record.getPlayer(osl::WHITE).c_str()));
-    openEvalGraph(false);
+    open(kifuFile.get());
   }
 }
 
@@ -288,17 +259,6 @@ void KifuViewer::resetState()
   index = -1;
   manualIndex = -1;
   emit stateReset();
-}
-
-void KifuViewer::setMoveComments(const osl::stl::vector<std::string>& raw_comments)
-{
-  QTextCodec *codec = QTextCodec::codecForName("EUC-JP");
-  for (size_t i = 0; i < raw_comments.size(); i++)
-  {
-    const std::string& comment = raw_comments[i];
-    comments.push_back(codec->toUnicode(comment.c_str(),
-					comment.length()));
-  }
 }
 
 void KifuViewer::openEvalGraph(bool force)
@@ -321,71 +281,6 @@ void KifuViewer::openEvalGraph(bool force)
   }
 }
 
-void KifuViewer::open(const std::string& name)
-{
-  resetState();
-  filename = QString(name.c_str());
-  boost::scoped_ptr<osl::record::csa::CsaFile> csaFile;
-  try {
-    csaFile.reset(new osl::record::csa::CsaFile(name));
-  }
-  catch (osl::CsaIOError&)
-  {
-    QMessageBox::warning(this, "File Open Error", "bad csa file");
-    return;
-  }
-  
-  initialState = csaFile->getInitialState();
-  const osl::record::Record &record = csaFile->getRecord();
-  osl::stl::vector<osl::Move> allMove;
-  osl::stl::vector<int> time;
-  osl::stl::vector<std::string> raw_comments;
-  record.getMoves(allMove, time, raw_comments, move_info);
-  setMoveComments(raw_comments);
-  board->setState(initialState);
-  list->setState(initialState, allMove, time);
-  players->insertItem(new Q3ListBoxText(QString::fromUtf8("先手: ") +
-					record.getPlayer(osl::BLACK).c_str()));
-  players->insertItem(new Q3ListBoxText(QString::fromUtf8("後手: ") +
-					record.getPlayer(osl::WHITE).c_str()));
-  openEvalGraph(false);
-}
-
-void KifuViewer::open(const std::string& name, int kisenIndex)
-{
-  resetState();
-  filename = QString(name.c_str());
-  osl::stl::vector<osl::Move> allMove;
-  osl::stl::vector<int> t;
-
-  if (name.substr(name.length() - 4) == ".kpf")
-  {
-    osl::record::KisenPlusFile kisenPlusFile(name);
-    kisenPlusFile.getMoves(kisenIndex, allMove, t);
-    initialState = kisenPlusFile.getInitialState();
-  }
-  else
-  {
-    osl::record::KisenFile kisenFile(name);
-    allMove = kisenFile.getMoves(kisenIndex);
-    t = osl::stl::vector<int>(allMove.size(), 1);
-    initialState = kisenFile.getInitialState();
-  }
-  osl::record::KisenIpxFile ipx(name.substr(0, name.length() - 3) + "ipx");
-  QTextCodec *codec = QTextCodec::codecForName("Shift-JIS");
-  std::string black = ipx.getPlayer(kisenIndex, osl::BLACK);
-  std::string white = ipx.getPlayer(kisenIndex, osl::WHITE);
-  players->insertItem(new Q3ListBoxText(QString::fromUtf8("先手: ") +
-				       codec->toUnicode(black.c_str(),
-							black.length())));
-  players->insertItem(new Q3ListBoxText(QString::fromUtf8("後手: ") +
-				       codec->toUnicode(white.c_str(),
-							white.length())));
-
-  board->setState(initialState);
-  list->setState(initialState, allMove, t);
-}
-
 void KifuViewer::open(const osl::state::SimpleState& state,
 		      const osl::stl::vector<osl::Move>& board_moves)
 {
@@ -393,9 +288,29 @@ void KifuViewer::open(const osl::state::SimpleState& state,
   open(state, board_moves, t);
 }
 
+void KifuViewer::open(KifuFile *file)
+{
+  resetState();
+  initialState = file->getInitialState();
+  board->setState(initialState);
+  list->setState(initialState, file->getMoves(), file->getTime());
+  filename = file->getFilename();
+  players->insertItem(new Q3ListBoxText(QString::fromUtf8("先手: ") +
+					file->getPlayerName(osl::BLACK)));
+  players->insertItem(new Q3ListBoxText(QString::fromUtf8("後手: ") +
+					file->getPlayerName(osl::WHITE)));
+  comments = file->getComments();
+  move_info = file->getSearchInfo();
+  if (file != kifuFile.get())
+  {
+    kifuFile.reset(file);
+  }
+  openEvalGraph(false);
+}
+
 void KifuViewer::open(const osl::state::SimpleState& state,
 		      const osl::stl::vector<osl::Move>& board_moves,
-		      osl::stl::vector<int>& consumed_time)
+		      const osl::stl::vector<int>& consumed_time)
 {
   resetState();
   initialState = state;
@@ -485,6 +400,11 @@ void KifuViewer::analyze()
 
   KifuAnalyzer *analyzer = new KifuAnalyzer(initialState, moves);
   analyzer->show();
+}
+
+const KifuFile *KifuViewer::getKifuFile()
+{
+  return kifuFile.get();
 }
 
 // ;;; Local Variables:
