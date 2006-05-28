@@ -42,7 +42,7 @@ int main(int argc, char **argv)
   int category_list = 0;
   bool consider_all = false;
 
-  char *kisen_file_name = "../../data/kisen/01.kif";
+  const char *kisen_file_name = "../../data/kisen/01.kif";
 
   extern char *optarg;
   extern int optind;
@@ -110,17 +110,26 @@ struct CategoryTable
   map_t table;
   bool consider_all;
   CategoryTable(bool consider_all);
+
   template <class Head,class Tail>
-  void initCategoryList(CategoryList<Head,Tail>)
+  void initCategoryList(CategoryList<Head,Tail>);
+  // Classify §Ú ¨Œ•
+  template <class Category>
+  void initCategoryOne(Category, Int2Type<true>)
   {
-    initCategory(Head());
-    initCategoryList(Tail());
+    initSubCategory(Category());
+  }
+  template <class Category>
+  void initCategoryOne(Category, Int2Type<false>)
+  {
+    initCategory(Category());
   }
   template <class SubCategories>
-  void initCategory(Classify<SubCategories>)
+  void initSubCategory(Classify<SubCategories>)
   {
     initCategoryList(SubCategories());
   }
+  // SPECIAL §Ú ¨Œ•
   template <class Category>
   void initCategoryDispatch(Category, Int2Type<true>)
   {
@@ -283,6 +292,14 @@ struct CategoryTable
   void analyze(const NumEffectState& state, const MoveStack& history, Move m);
   void show(const std::string& output) const;
 };
+
+template <class MoveGeneratorList>
+template <class Head,class Tail>
+void CategoryTable<MoveGeneratorList>::initCategoryList(CategoryList<Head,Tail>)
+{
+  initCategoryOne(Head(), Int2Type<Head::IsClassifier>());
+  initCategoryList(Tail());
+}
 
 template <class MoveGeneratorList>
 CategoryTable<MoveGeneratorList>::CategoryTable(bool c)
