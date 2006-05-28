@@ -5,19 +5,19 @@ include $(GPSSHOGI_HOME)/makefile.conf
 # type make RELEASE=yes to build optimized programs
 # type make DEBUG=true to build programs for debugging
 
+OTHERFLAGS = -pipe $(CPUOPTION)
 ifdef DEBUG
-CXXOPTFLAGS = -O0
-OTHERFLAGS = -pipe -Wall $(CXXOPTFLAGS) -g -DDEBUG
+CXXOPTFLAGS ?= -O0
+OTHERFLAGS += -g -DDEBUG
 else
-CXXOPTFLAGS = -O2 -frename-registers -funroll-loops 
-OTHERFLAGS = -pipe -Wall $(RELEASE_CXX_OPTFLAGS)
+CXXOPTFLAGS = $(RELEASE_CXX_OPTFLAGS)
+WARNING_FLAGS += $(WARN_INLINE)
 ifdef RELEASE
-OTHERFLAGS += -DNDEBUG
+OTHERFLAGS +=  -DNDEBUG
 endif
 endif
-LDFLAGS +=  -L$(CXX_HOME)/lib -Wl,-rpath,$(CXX_HOME)/lib
 
-CXXFLAGS = $(PROF) $(INCLUDES) $(OTHERFLAGS)
+CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
 
 SRCS = getRpData2.cc showCategory.cc
 PROGRAMS = $(SRCS:.cc=)
