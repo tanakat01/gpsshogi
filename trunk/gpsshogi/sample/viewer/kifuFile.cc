@@ -11,6 +11,10 @@
 #include <qstringlist.h>
 #include <qtextcodec.h>
 #include <qregexp.h>
+#if QT_VERSION >= 0x040000
+#  include <QDateTime>
+#  include <QTextStream>
+#endif
 
 CsaFile::CsaFile(QString f)
   : KifuFile(f), loaded(false)
@@ -42,8 +46,8 @@ void CsaFile::getRecordData(const osl::record::Record &record)
 {
   osl::stl::vector<std::string> rawComments;
   record.getMoves(moves, time, rawComments, searchInfo);
-  playerName[playerToIndex(osl::BLACK)] = QString(record.getPlayer(osl::BLACK));
-  playerName[playerToIndex(osl::WHITE)] = QString(record.getPlayer(osl::WHITE));
+  playerName[playerToIndex(osl::BLACK)] = QString(record.getPlayer(osl::BLACK).c_str());
+  playerName[playerToIndex(osl::WHITE)] = QString(record.getPlayer(osl::WHITE).c_str());
   QTextCodec *codec = QTextCodec::codecForName("EUC-JP");
   for (size_t i = 0; i < rawComments.size(); i++)
   {
@@ -123,7 +127,7 @@ bool KisenFile::loadData()
     {
       if (filename.endsWith(".kpf"))
       {
-	osl::record::KisenPlusFile kisenPlusFile(filename);
+	osl::record::KisenPlusFile kisenPlusFile(filename.toStdString());
 	kisenPlusFile.getMoves(index, moves, time);
 	state = kisenPlusFile.getInitialState();
       }
@@ -141,7 +145,7 @@ bool KisenFile::loadData()
     }
     QString ipxName(filename);
     ipxName.replace(QRegExp("\\.(kif|kpf)$"), ".ipx");
-    osl::record::KisenIpxFile ipx(ipxName);
+    osl::record::KisenIpxFile ipx(ipxName.toStdString());
     QTextCodec *codec = QTextCodec::codecForName("Shift-JIS");
     std::string black = ipx.getPlayer(index, osl::BLACK);
     std::string white = ipx.getPlayer(index, osl::WHITE);
@@ -157,7 +161,7 @@ KifuFile *KisenFile::nextFile() const
   {
     if (filename.endsWith(".kpf"))
     {
-      osl::record::KisenPlusFile kisenPlusFile(filename);
+      osl::record::KisenPlusFile kisenPlusFile(filename.toStdString());
       if (index < kisenPlusFile.size() - 1)
       {
 	return new KisenFile(filename, index + 1);
@@ -184,7 +188,7 @@ KifuFile *KisenFile::prevFile() const
   {
     if (filename.endsWith(".kpf"))
     {
-      osl::record::KisenPlusFile kisenPlusFile(filename);
+      osl::record::KisenPlusFile kisenPlusFile(filename.toStdString());
       if (index > 0)
       {
 	return new KisenFile(filename, index - 1);

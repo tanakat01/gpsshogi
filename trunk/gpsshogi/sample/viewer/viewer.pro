@@ -1,5 +1,5 @@
 TEMPLATE = app
-CONFIG += qt thread warn_on debug
+CONFIG += qt thread warn_on
 INCLUDEPATH += . ../../../osl/include ../../include
 DEPENDPATH  += . ../../../osl/include ../../include
 isEmpty(GPSSHOGIGUI) {
@@ -29,6 +29,7 @@ count (qt4, 1) {
     FROMS3 += ntesukisearchdialog.ui
   }
 } else {
+  CONFIG += debug
   IMAGES += images/forward.png images/backward.png images/beginning.png \
           images/close.png images/end.png
   INTERFACES += searchdialog.ui quiescencesearchdialog.ui kisendialog.ui networkdialog.ui
