@@ -175,13 +175,13 @@ void Viewer::toLastState()
 
 void Viewer::open(const std::string &fileName)
 {
-  kifuViewer->open(new CsaFile(fileName));
+  kifuViewer->open(new CsaFile(fileName.c_str()));
   showPage(kifuViewer);
 }
 
 void Viewer::open(const std::string &fileName, int index)
 {
-  kifuViewer->open(new KisenFile(fileName, index));
+  kifuViewer->open(new KisenFile(fileName.c_str(), index));
   showPage(kifuViewer);
 }
 
