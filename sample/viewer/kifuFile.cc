@@ -127,7 +127,7 @@ bool KisenFile::loadData()
     {
       if (filename.endsWith(".kpf"))
       {
-	osl::record::KisenPlusFile kisenPlusFile(filename.toStdString());
+	osl::record::KisenPlusFile kisenPlusFile(filename.ascii());
 	kisenPlusFile.getMoves(index, moves, time);
 	state = kisenPlusFile.getInitialState();
       }
@@ -145,7 +145,7 @@ bool KisenFile::loadData()
     }
     QString ipxName(filename);
     ipxName.replace(QRegExp("\\.(kif|kpf)$"), ".ipx");
-    osl::record::KisenIpxFile ipx(ipxName.toStdString());
+    osl::record::KisenIpxFile ipx(ipxName.ascii());
     QTextCodec *codec = QTextCodec::codecForName("Shift-JIS");
     std::string black = ipx.getPlayer(index, osl::BLACK);
     std::string white = ipx.getPlayer(index, osl::WHITE);
@@ -161,7 +161,7 @@ KifuFile *KisenFile::nextFile() const
   {
     if (filename.endsWith(".kpf"))
     {
-      osl::record::KisenPlusFile kisenPlusFile(filename.toStdString());
+      osl::record::KisenPlusFile kisenPlusFile(filename.ascii());
       if (index < kisenPlusFile.size() - 1)
       {
 	return new KisenFile(filename, index + 1);
@@ -188,7 +188,7 @@ KifuFile *KisenFile::prevFile() const
   {
     if (filename.endsWith(".kpf"))
     {
-      osl::record::KisenPlusFile kisenPlusFile(filename.toStdString());
+      osl::record::KisenPlusFile kisenPlusFile(filename.ascii());
       if (index > 0)
       {
 	return new KisenFile(filename, index - 1);
