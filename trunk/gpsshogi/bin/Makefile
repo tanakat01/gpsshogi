@@ -10,7 +10,7 @@ PROF = -pg -g
 LDFLAGS += $(PROF)
 endif
 
-LOADLIBES += -lboost_thread -lpthread
+LOADLIBES += -lboost_thread$(BOOST_POSTFIX) -lboost_program_options$(BOOST_POSTFIX) -lpthread
 
 ## #gcc
 OTHERFLAGS = -pipe $(CPUOPTION)

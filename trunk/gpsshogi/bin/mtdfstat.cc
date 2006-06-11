@@ -1,3 +1,5 @@
+#include "options.h"
+
 #include "osl/game_playing/gameState.h"
 #include "osl/game_playing/mtdfPlayer.h"
 #include "osl/game_playing/searchPlayer.tcc"
@@ -27,10 +29,9 @@
 #include "osl/sennichite.h"
 #include "osl/misc/log/htmlPerformanceLog.h"
 #include "osl/misc/log/textPerformanceLog.h"
-#include "osl/oslConfig.h"
 
 #include <boost/scoped_ptr.hpp>
-#include <boost/lexical_cast.hpp>
+#include <vector>
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -41,179 +42,134 @@
 using namespace osl;
 using namespace osl::game_playing;
 
-void usage(const char *prog)
-{
-  using namespace std;
-  cerr << "Usage: " << prog << " [-a num-analyze-moves=3] [-C] [-c] [-e progress=default,piece] [-f #moves] [-l search-limit=2000] [-L hash-limit=-6] [-t table-size=500 (*10000) -t check-table-size=500 (*10000)] "
-       << "[-o log-file=mtdfstat.log] [-d log-margin=0] "
-       << "[-O result-output-file] "
-       << "[-i iterative-deeepening-initial-limit=400] [-s iterative-deeepening-step=200] "
-       << "[-p pair_table_filename=../data/sibling.pair] "
-       << "[-n maximum-number-of-search-nodes] [-D dot-limit] "
-       << "[-S seconds=120] "
-       << "csa-filenames" << endl
-       << "-C use captureCheckMoveGen\n"
-       << "-c play continuously by self-play\n"
-#ifdef OSL_SMP
-       << "-N number-of-processors=4\n"
-#endif
-       << endl;
-  cerr << "e.g. ./mtdfstat -P -C -i 400 -s 200  -d 600 -a 3 -l 1600 -t 600 -L 0 -n 200000 ../data/www/tanase/2.csa\n";
-  exit(1);
-}
-
 void processFile(SearchPlayer& player, const char *filename);
-SearchPlayer *make_player(bool use_rp, const char *eval_type);
+SearchPlayer *make_player(bool use_rp, const std::string& eval_type);
 
-const char *log_filename="mtdfstat.log";
-const char *dot_filename="mtdfstat.dot";
-int dot_limit=0;
-size_t go_forward=0;
+SearchOptions search_options;
+EvalOptions eval_options;
+AnalyzeOptions analyze_options("mtdfstat");
+
+unsigned int go_forward;
 int num_correct=0, num_total=0;
-int num_print_bestmoves = 3;
-int seconds = 120;
+int seconds;
 bool self_play=false;
 int verbose = 2;
 
 boost::scoped_ptr<misc::log::PerformanceLog> logger;
 
-unsigned int to_uint(const char *string)
-{
-  return boost::lexical_cast<unsigned int>(string);
-}
-unsigned int to_int(const char *string)
-{
-  return boost::lexical_cast<int>(string);
-}
-
 int main(int argc, char **argv)
 {
-  const char *program_name = argv[0];
-  bool error_flag = false;
-  bool use_rp = false;
-  const char *eval_type = "progress";
-  const std::string pair_table =
-    osl::OslConfig::home() + "/data/sibling-attack.pair";
-  const char *pair_table_filename=pair_table.c_str();
-  std::string htmlFileName = "mtdfstat";
-  int search_limit=2000;
-  int table_size=5000000;
-  int check_table_size=5000000;
-  int log_margin=0;
-  int record_limit=-5;
-  int initial_limit = 400, deepening_step=200;
-  int node_limit = 1600000;
-#ifdef OSL_SMP
-  int num_proc=4;
-#endif
+  bool use_rp;
+  std::string html_filename;
 
-  extern char *optarg;
-  extern int optind;
-    
-  char c;
-  while ((c = getopt(argc, argv, "a:cCD:e:f:d:i:n:s:S:l:L:t:T:p:o:O:vhV:N:")) != EOF)
-  {
-    switch(c)
-    {
-    case 'a':	num_print_bestmoves = to_int(optarg);
-      break;
-    case 'c':	self_play = true;
-      break;
-    case 'C':	use_rp = true;
-      break;
-    case 'd':	log_margin = to_int(optarg);
-      break;
-    case 'D':	dot_limit = to_int(optarg);
-      break;
-    case 'e':	eval_type = optarg;
-      break;
-    case 'f':	go_forward = to_uint(optarg);
-      break;
-    case 'i':	initial_limit = to_int(optarg);
-      break;
-    case 's':	deepening_step = to_int(optarg);
-      break;
-    case 'l':	search_limit = to_int(optarg);
-      break;
-    case 'L':	record_limit = to_int(optarg);
-      break;
-    case 'n':	node_limit = to_int(optarg);
-      break;
-    case 't':	table_size = to_int(optarg)*10000;
-      break;
-    case 'T':	check_table_size = to_int(optarg)*10000;
-      break;
-    case 'p':	pair_table_filename = optarg;
-      break;
-    case 'o':	log_filename = optarg;
-      break;
-    case 'O':   htmlFileName = optarg;
-      break;
-    case 'S':	seconds = to_int(optarg);
-      break;
-    case 'V':   verbose = to_int(optarg);
-      break;
-#ifdef OSL_SMP
-    case 'N':   num_proc = to_int(optarg);
-      break;
-#endif
-    default:	error_flag = true;
+  po::options_description other_options("Other options");
+  other_options.add_options()
+    ("help", "produce help message")
+    ("realization-probability,C", "use realization-probability (this is default unless USE_FULL_WIDTH is defined)")
+    ("self-play,c", "play continuously by self-play")
+    ("forward,f",
+     po::value<unsigned int>(&go_forward)->default_value(0),
+     "make moves from given position before search")
+    ("html-filename,O",
+     po::value<std::string>(&html_filename)->default_value(std::string("mtdfstat")),
+     "html filename for search results")
+    ("seconds,S",
+     po::value<int>(&seconds)->default_value(120),
+     "seconds for search")
+    ("verbose,v", 
+     po::value<int>(&verbose)->default_value(2),
+     "set verboseness")
+    ;
+  po::options_description hidden("Hidden options");
+  hidden.add_options()
+    ("search-file", po::value<std::vector<std::string> >());
+
+  po::options_description command_line_options;
+  command_line_options.add(search_options.options).add(eval_options.options)
+    .add(analyze_options.options).add(other_options).add(hidden);
+  po::options_description visible_options("All options");
+  visible_options.add(search_options.options).add(eval_options.options)
+    .add(analyze_options.options).add(other_options);
+
+  po::positional_options_description p;
+  p.add("search-file", -1);
+
+  po::variables_map vm;
+  std::vector<std::string> filenames;
+  try {
+    po::store(po::command_line_parser(argc, argv).
+	      options(command_line_options).positional(p).run(), vm);
+    notify(vm);
+    if (vm.count("help")) {
+      std::cerr << "Usage: " << argv[0] << " [options] files" << std::endl;
+      std::cout << visible_options << std::endl;
+      return 0;
     }
+    filenames = vm["search-file"].as<std::vector<std::string> >();
   }
-  argc -= optind;
-  argv += optind;
-
-  if (error_flag || (argc < 1))
-    usage(program_name);
-
-  bool load_success = true;
-  if (eval_type == std::string("progress"))
-  {
-    load_success = eval::ProgressEval::setUp(pair_table_filename);
-  }
-  if (! load_success)
-  {
-    std::cerr << pair_table_filename << " read error\n";
+  catch (std::exception& e) {
+    std::cerr << "error in parsing options" << std::endl
+	      << e.what() << std::endl;
+    std::cerr << "Usage: " << argv[0] << " [options] files" << std::endl;
+    std::cerr << visible_options << std::endl;
     return 1;
+  }
+
+  self_play = vm.count("self-play");
+#ifdef USE_FULL_WIDTH
+  use_rp = true;
+#else
+  use_rp = vm.count("realization-probability");
+#endif
+
+  if (eval_options.eval_type == "progress")
+  {
+    const bool load_success 
+      = eval_options.pair_table_filename.empty() 
+      ? eval::ProgressEval::setUp()
+      : eval::ProgressEval::setUp(eval_options.pair_table_filename.c_str());
+    if (! load_success)
+    {
+      std::cerr << eval_options.pair_table_filename << " read error\n";
+      return 1;
+    }
   }
 
   boost::scoped_ptr<SearchPlayer> player;
 
-  if (htmlFileName == "-")
+  if (html_filename == "-")
   {
     logger.reset(new misc::log::TextPerformanceLog());
   }
   else
   {
-    if (htmlFileName == "mtdfstat")
+    if (html_filename == "mtdfstat")
     {
       std::ostringstream ss;
-      ss << htmlFileName << search_limit << ".html";
-      htmlFileName = ss.str();
+      ss << html_filename << search_options.search_limit << ".html";
+      html_filename = ss.str();
     }
-    logger.reset(new misc::log::HtmlPerformanceLog(htmlFileName.c_str(), "mtdfstat"));
+    logger.reset(new misc::log::HtmlPerformanceLog(html_filename.c_str(), "mtdfstat"));
   }
 
 #ifdef OSL_SMP
-  osl::search::parallelSearch.setNumCPUs(num_proc);
+  osl::search::parallelSearch.setNumCPUs(search_options.num_cpus);
 #endif
-  for (int i=0; i<argc; ++i)
+  for (size_t i=0; i<filenames.size(); ++i)
   {
-    SearchRecorder *recorder = new SearchRecorder(log_filename);
-    recorder->setLogMargin(log_margin);
+    SearchRecorder *recorder
+      = new SearchRecorder(analyze_options.log_filename.c_str());
+    recorder->setLogMargin(analyze_options.log_margin);
     recorder->stream() << "test started"
-		       << " with limit " << search_limit 
-		       << " table_size " << table_size << "\n";
-    player.reset(make_player(use_rp, eval_type));
+		       << " with limit " << search_options.search_limit 
+		       << " table_size " << search_options.table_size << "\n";
+    player.reset(make_player(use_rp, eval_options.eval_type));
     player->resetRecorder(recorder);
     player->setVerbose();
-    player->setDepthLimit(search_limit, initial_limit, deepening_step);
-    player->setNodeLimit(node_limit);
-    player->setTotalCheckmateLimit(check_table_size);
-    player->setTableLimit(table_size, record_limit);
+    search_options.setConfig(*player);
     player->setNextIterationCoefficient(1.0);
 
-    processFile(*player, argv[i]);
+    processFile(*player, filenames[i].c_str());
     if (verbose >= 2)
       std::cout << "performance " << num_correct << " / " << num_total << "\n";
   }
@@ -275,27 +231,28 @@ void processFile(SearchPlayer& player, const char *filename)
 	std::cout << "value is not available\n";
     }
 
-    if (num_print_bestmoves && verbose >= 2)
+    if (analyze_options.num_print_bestmoves && verbose >= 2)
     {
       TableAnalyzer analyzer(table,std::cout);
-      analyzer.examineTopLevel(state.state().getHash(), num_print_bestmoves);
+      analyzer.examineTopLevel(state.state().getHash(), 
+			       analyze_options.num_print_bestmoves);
     }
-    if (dot_limit) 
+    if (analyze_options.dot_limit) 
     {
-      std::ofstream os(dot_filename);
+      std::ofstream os(analyze_options.dot_filename.c_str());
       search::analyzer::DotAnalyzerProof analyzer(table, os);
       if ((! self_play) && (go_forward < moves.size()))
       {
-	analyzer.analyzeSequence(key, dot_limit,
-			 &moves[go_forward], &moves[moves.size()]);
+	analyzer.analyzeSequence(key, analyze_options.dot_limit,
+				 &moves[go_forward], &moves[moves.size()]);
       }
       else
       {
-	analyzer.analyze(key, dot_limit);
+	analyzer.analyze(key, analyze_options.dot_limit);
       }
     }
     
-    if (num_print_bestmoves && verbose >= 2)
+    if (analyze_options.num_print_bestmoves && verbose >= 2)
     {
       if (!best_move.isNormal())	
 	break;
@@ -303,7 +260,8 @@ void processFile(SearchPlayer& player, const char *filename)
       printer.print(state.state());
 
       TableAnalyzer analyzer(table, std::cout);
-      analyzer.examineUpperBounds(state.state().getHash(), num_print_bestmoves);
+      analyzer.examineUpperBounds(state.state().getHash(), 
+				  analyze_options.num_print_bestmoves);
     }
 
     if ((! self_play) && (go_forward < moves.size()))
@@ -395,13 +353,13 @@ public:
 };
 #endif
 
-SearchPlayer *make_player(bool use_rp, const char *eval_type)
+SearchPlayer *make_player(bool use_rp, const std::string& eval_type)
 {
 #ifdef USE_FULL_WIDTH
   if (use_rp)
   {
 #endif
-    if (eval_type == std::string("progress"))
+    if (eval_type == "progress")
     {
 #ifndef NDEBUG
       // return new ProgressMtdfDebug();
@@ -410,7 +368,7 @@ SearchPlayer *make_player(bool use_rp, const char *eval_type)
       return new ProgressMtdfPlayer();
 #endif
     }
-    else if (eval_type == std::string("piece"))
+    else if (eval_type == "piece")
     {
 #ifndef NDEBUG
       return new PlainMtdfDebug();
