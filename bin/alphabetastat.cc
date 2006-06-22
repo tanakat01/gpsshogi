@@ -91,7 +91,7 @@ int main(int argc, char **argv)
     ("realization-probability,C", "use realization-probability (this is default unless USE_FULL_WIDTH is defined)")
     ("self-play,c", "play continuously by self-play")
     ("forward,f",
-     po::value<unsigned int>(&go_forward)->default_value(0),
+     po::value<size_t>(&go_forward)->default_value(0),
      "make moves from given position before search")
     ("html-filename,O",
      po::value<std::string>(&html_filename)->default_value(std::string("mtdfstat")),
