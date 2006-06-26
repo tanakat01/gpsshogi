@@ -703,7 +703,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   }
 
   thread.wait();
-  progress.setProgress(time);
+  progress.setProgress(time*4);
 #endif
   const osl::search::SimpleHashTable& table = *player->table();
   const osl::HashKey& key = gameState.state().getHash();
