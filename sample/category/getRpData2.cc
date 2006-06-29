@@ -10,72 +10,85 @@
 #include "osl/apply_move/applyMove.h"
 
 #include <boost/scoped_array.hpp>
+#include <boost/program_options.hpp>
+#include <boost/thread/thread.hpp>
 #include <string>
 #include <iostream>
-#include <cstdlib>
-#include <unistd.h>
 
-void usage(const char *prog)
-{
-  using namespace std;
-  cerr << "Usage: " << prog << " [-A] [-N #records] [-f input_file] [-o output_prefix] "
-       << "-A consider all legal moves (default unique moves for each bucket of category) \n"
-       << endl;
-  exit(1);
-}
+namespace po = boost::program_options;
 
 using namespace osl;
 using namespace osl::category;
 
 template <class MoveGeneratorList>
-void analyze(const char *output_prefix, 
-	     size_t loop_count, const char *kisen_file_name,
+void analyze(size_t split, const std::string& output_prefix, 
+	     size_t loop_count, const std::string& kisen_file_name,
 	     bool consider_all);
 
 int main(int argc, char **argv)
 {
-  const char *program_name = argv[0];
-  bool error_flag = false;
-  size_t loop_count = 0;
-  const char *output_prefix = "";
-  int category_list = 0;
+  size_t num_records;
+  size_t num_cpus;
+  std::string output_prefix;
+  int category_list;
+  std::string kisen_file_name;
   bool consider_all = false;
 
-  const char *kisen_file_name = "../../data/kisen/01.kif";
+  po::options_description options("all_options");
 
-  extern char *optarg;
-  extern int optind;
-  char c;
-  while ((c = getopt(argc, argv, "AC:N:o:f:vh")) != EOF)
+  options.add_options()
+    ("num-records,n",
+     po::value<size_t>(&num_records)->default_value(0),
+     "number of records to be analyzed (all if 0)")
+    ("num-cpus,N",
+     po::value<size_t>(&num_cpus)->default_value(1),
+     "number cpus to be used")
+    ("output,o",
+     po::value<std::string>(&output_prefix)->default_value("./"),
+     "directory to write files (e.g., tmp/)")
+    ("all-moves,A", 
+     "consider all legal moves (default: moves with the same index will be merged in each category)")
+    ("category,C",
+     po::value<int>(&category_list)->default_value(0),
+     "type of category list")
+    ("kisen-file,k",
+     po::value<std::string>(&kisen_file_name)->default_value("../../data/kisen/01.kif"),
+     "filename for records to be analyzed")
+    ("help", "produce help message")
+    ;
+
+  po::variables_map vm;
+  try
   {
-    switch(c)
-    {
-    case 'A':	consider_all = true;
-      break;
-    case 'C':	category_list = atoi(optarg);
-      break;
-    case 'N':   loop_count= atoi(optarg);
-      break;
-    case 'o':	output_prefix = optarg;
-      break;
-    case 'f':
-      kisen_file_name = optarg;
-      break;
-    default:	error_flag = true;
-    }
+    po::store(po::parse_command_line(argc, argv, options), vm);
+    po::notify(vm);
+    consider_all = vm.count("all-moves");
   }
-  argc -= optind;
-  argv += optind;
-  if (error_flag)
-    usage(program_name);
+  catch (std::exception& e)
+  {
+    std::cerr << "error in parsing options" << std::endl
+	      << e.what() << std::endl;
+    std::cerr << options << std::endl;
+    return 1;
+  }
+  if (vm.count("help")) {
+    std::cerr << options << std::endl;
+    return 0;
+  }
+  if (num_cpus == 0 || num_cpus > 8) {
+    std::cerr << "do you really have such cpus? " << num_cpus << "\n";
+    return 1;
+  }    
+
   switch (category_list)
   {
   case 0:
-    analyze<StandardMoveGenerator>(output_prefix, loop_count,kisen_file_name,
+    analyze<StandardMoveGenerator>(num_cpus,
+				   output_prefix, num_records,kisen_file_name,
 				   consider_all);
     break;
   case 1:
-    analyze<FWMoveGen>(output_prefix, loop_count, kisen_file_name,
+    analyze<FWMoveGen>(num_cpus, output_prefix, num_records, kisen_file_name,
 		       consider_all);
     break;
   default:
@@ -97,6 +110,13 @@ struct CategoryHistogram
     : data(new stat::Probability[len]), length(len)
   {
   }
+  void merge(const CategoryHistogram& other)
+  {
+    assert(length == other.length);
+    for (size_t i=0; i<length; ++i) {
+      data[i].merge(other.data[i]);
+    }
+  }
 };
 
 /**
@@ -107,9 +127,9 @@ struct CategoryTable
 {
   vector<CategoryHistogram*> table;
   bool consider_all;
-  CategoryTable(bool consider_all);
   vector<std::string> names;
 
+  CategoryTable(bool consider_all);
   /** @return end id */
   template <class Head,class Tail>
   int initCategoryList(int id, CategoryList<Head,Tail>);
@@ -294,13 +314,13 @@ private:
 public:
   void analyze(const NumEffectState& state, const MoveStack& history, Move m);
   void show(const std::string& output) const;
+  void merge(const CategoryTable&);
 };
 
 template <class MoveGeneratorList>
 CategoryTable<MoveGeneratorList>::CategoryTable(bool c)
   : consider_all(c)
 {
-  std::cerr << "unique mode: " << std::boolalpha << !c << "\n";
   initCategoryList(0, MoveGeneratorList());
 }
 
@@ -389,43 +409,99 @@ void CategoryTable<MoveGeneratorList>::show(const std::string& output) const
 }
 
 template <class MoveGeneratorList>
-void analyze(const char *output_prefix, 
-	     size_t loop_count, const char *kisen_file_name, 
+void CategoryTable<MoveGeneratorList>::merge(const CategoryTable& other)
+{
+  assert(table.size() == other.table.size());
+  for (size_t i=0; i<table.size(); ++i) {
+    table[i]->merge(*other.table[i]);
+  }
+}
+
+template <class MoveGeneratorList>
+struct AnalyzeInThread
+{
+  CategoryTable<MoveGeneratorList>& table;
+  const std::string& kisen_file_name;
+  size_t first, last;
+  AnalyzeInThread(CategoryTable<MoveGeneratorList>& t,
+		  const std::string& k, 
+		  size_t f, size_t l) 
+    : table(t), kisen_file_name(k), first(f), last(l)
+  {
+  }
+  void operator()()
+  {
+    KisenFile kisen_file(kisen_file_name.c_str());
+
+    for (size_t i=first; i<last; i++)
+    {
+      if (i % 1000 == 0) {
+	if (i % 10000 == 0)
+	  std::cerr << "\n*\n";
+	else
+	  std::cerr << ".";
+      }
+
+      NumEffectState state(kisen_file.getInitialState());
+      const vector<Move> moves=kisen_file.getMoves(i);
+      MoveStack history;
+      for (size_t j=0; j<moves.size(); j++) {
+	const Position opponent_king 
+	  = state.getKingPosition(alt(state.getTurn()));
+
+	// 自分の手番で相手の王が利きがある => 直前の手が非合法手
+	if (state.hasEffectBy(state.getTurn(),opponent_king))
+	{
+	  std::cerr << "e"; // state;
+	  break;
+	}
+	if (j<2)
+	  goto next;
+	table.analyze(state, history, moves[j]);
+      next:
+	ApplyMoveOfTurn::doMove(state, moves[j]);
+	history.push(moves[j]);
+      }
+    }
+    std::cerr <<"\n";
+  }
+};
+
+
+template <class MoveGeneratorList>
+void analyze(size_t split, const std::string& output_prefix, 
+	     size_t num_records, const std::string& kisen_file_name, 
 	     bool consider_all)
 {
-  CategoryTable<MoveGeneratorList> table(consider_all);
-  KisenFile kisen_file(kisen_file_name);
-  if (loop_count==0)
-    loop_count=kisen_file.size();
-  for (size_t i=0;i<loop_count;i++)
-  {
-    if (i % 10000 == 0)
-      std::cerr << "\nprocessing " << i << "-" << i+10000 << " th record\n";
+  std::cerr << "unique mode: " << std::boolalpha << !consider_all << "\n";
+  KisenFile kisen_file(kisen_file_name.c_str());
+  if (num_records==0)
+    num_records=kisen_file.size();
 
-    NumEffectState state(kisen_file.getInitialState());
-    const vector<Move> moves=kisen_file.getMoves(i);
-    MoveStack history;
-    for (size_t j=0;j<moves.size();j++)
-    {
-      const Position opponent_king 
-	= state.getKingPosition(alt(state.getTurn()));
+  size_t next = 0;
+  vector<CategoryTable<MoveGeneratorList>*> tables(split);
+  vector<boost::thread*> threads(split);
+  for (size_t i=0; i<split; ++i) {
+    const size_t new_next 
+      = (i+1 == split) ? num_records : next+num_records/split;
 
-      // 自分の手番で相手の王が利きがある => 直前の手が非合法手
-      if (state.hasEffectBy(state.getTurn(),opponent_king))
-      {
-	std::cerr << "e"; // state;
-	break;
-      }
-      if (j<2)
-	goto next;
-      table.analyze(state, history, moves[j]);
-    next:
-      ApplyMoveOfTurn::doMove(state, moves[j]);
-      history.push(moves[j]);
-    }
+    tables[i] = new CategoryTable<MoveGeneratorList>(consider_all);
+    threads[i] = 
+      new boost::thread(AnalyzeInThread<MoveGeneratorList>
+			(*tables[i], kisen_file_name, next, new_next));
+
+    next = new_next;
   }
-  std::cerr <<"\n";
-  table.show(output_prefix);
+
+  threads[0]->join();
+  for (size_t i=1; i<split; ++i) {
+    threads[i]->join();
+    tables[0]->merge(*tables[i]);
+
+    delete threads[i];
+  }
+
+  tables[0]->show(output_prefix);
 }
 
 // ;;; Local Variables:
