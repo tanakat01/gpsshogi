@@ -10,7 +10,6 @@
 #include "osl/apply_move/applyMove.h"
 
 #include <boost/scoped_array.hpp>
-#include <map>
 #include <string>
 #include <iostream>
 #include <cstdlib>
@@ -106,58 +105,61 @@ struct CategoryHistogram
 template <class MoveGeneratorList>
 struct CategoryTable
 {
-  typedef std::map<std::string,CategoryHistogram*> map_t;
-  map_t table;
+  vector<CategoryHistogram*> table;
   bool consider_all;
   CategoryTable(bool consider_all);
+  vector<std::string> names;
 
+  /** @return end id */
   template <class Head,class Tail>
-  void initCategoryList(CategoryList<Head,Tail>);
+  int initCategoryList(int id, CategoryList<Head,Tail>);
 private:
-  // Classify を分離
   template <class Category>
-  void initCategoryOne(Category, Int2Type<true>)
+  int initCategoryOne(int id, Category, Int2Type<true>, Int2Type<true>)
   {
-    initSubCategory(Category());
-  }
-  template <class Category>
-  void initCategoryOne(Category, Int2Type<false>)
-  {
-    initCategory(Category());
+    // Classify
+    return initSubCategory(id, Category());
   }
   template <class SubCategories>
-  void initSubCategory(Classify<SubCategories>)
+  int initSubCategory(int id, Classify<SubCategories>)
   {
-    initCategoryList(SubCategories());
-  }
-  // SPECIAL を分離
-  template <class Category>
-  void initCategoryDispatch(Category, Int2Type<true>)
-  {
-    table[Category::getName()]
-      = new CategoryHistogram(Category::probTable.indexMax());
+    return initCategoryList(id, SubCategories());
   }
   template <class Category>
-  void initCategoryDispatch(Category, Int2Type<false>) {}
-  template <class Category>
-  void initCategory(Category)
+  int initCategoryOne(int id, Category, Int2Type<false>, Int2Type<false>)
   {
-    initCategoryDispatch(Category(), Int2Type<Category::probType != category::SPECIAL>());
+    // normal 
+    table.push_back(new CategoryHistogram(Category::probTable.indexMax()));
+    names.push_back(Category::getName());
+    assert(names.size() == table.size());
+    assert((int)names.size() == id + 1);
+    return id + 1;
   }
-  void initCategoryList(NullCategory) {}
+  template <class Category>
+  int initCategoryOne(int id, Category, Int2Type<true>, Int2Type<false>)
+  {
+    // Classify but not SPECIAL
+    assert(0); abort();
+  }
+  template <class Category>
+  int initCategoryOne(int id, Category, Int2Type<false>, Int2Type<true>) { 
+    // SPECIAL
+    return id; 
+  }
+  int initCategoryList(int id, NullCategory) { return id; }
 
 private:
   void adjust(CategoryHistogram& histogram, vector<int>& indices, 
 	      int index_of_recorded_move);
   template <class Category>
-  void analyzeSubCategoryDispatch(Category, Int2Type<true>,
-				  const CategoryEnv& env, 
-				  MoveVector& moves, Move recorded, 
-				  const vector<int>& piece_values, 
-				  int& already_match)
+  int analyzeSubCategoryOne(int id, Category, Int2Type<false>,
+			    const CategoryEnv& env, 
+			    MoveVector& moves, Move recorded, 
+			    const vector<int>& piece_values, 
+			    int& already_match)
   {
     if (Category::FirstMatchOnly && already_match)
-      return;
+      return id + 1;
     
     int index_of_recorded_move = -1; // not found
     vector<int> indices;
@@ -179,29 +181,33 @@ private:
 	}
       }
     }
-    adjust(*table[Category::getName()], indices, index_of_recorded_move);
+    assert(names[id] == Category::getName());
+    adjust(*table[id], indices, index_of_recorded_move);
+    return id + 1;
   }
   template <class Category>
-  void analyzeSubCategoryDispatch(Category, Int2Type<false>,
-				  const CategoryEnv&, MoveVector&, Move, 
-				  const vector<int>&, int&)
+  int analyzeSubCategoryOne(int id, Category, Int2Type<true>,
+			    const CategoryEnv&, MoveVector&, Move, 
+			    const vector<int>&, int&)
   {
+    return id;
   }
 
   template <class Head, class Tail>
-  void analyzeSubCategoryList(CategoryList<Head,Tail>, const CategoryEnv& env, 
-			      MoveVector& moves, Move recorded, 
-			      const vector<int>& piece_values, 
-			      int already_match);
-  void analyzeSubCategoryList(NullCategory, const CategoryEnv& env, 
-			      const MoveVector&, Move recorded, 
-			      const vector<int>&, int)
+  int analyzeSubCategoryList(int, CategoryList<Head,Tail>, const CategoryEnv& env, 
+			     MoveVector& moves, Move recorded, 
+			     const vector<int>& piece_values, 
+			     int already_match);
+  int analyzeSubCategoryList(int id, NullCategory, const CategoryEnv& env, 
+			     const MoveVector&, Move recorded, 
+			     const vector<int>&, int)
   {
+    return id;
   }
   template <class SubCategories>
-  void analyzeSubCategory(Classify<SubCategories>,
-			  const CategoryEnv& env, 
-			  Move recorded)
+  int analyzeSubCategory(int id, Classify<SubCategories>,
+			 const CategoryEnv& env, 
+			 Move recorded)
   {
     MoveVector moves;
     move_action::Store store(moves);
@@ -212,21 +218,22 @@ private:
     {
       const int diff = PieceEval::
 	computeDiffAfterMoveForRP(*env.state, moves[i]);
-      diffs.at(i) = diff;
+      diffs[i] = diff;
     }
-    analyzeSubCategoryList(SubCategories(), env, moves, recorded, diffs, 0);
+    return
+      analyzeSubCategoryList(id, SubCategories(), env, moves, recorded, diffs, 0);
   }
   template <class Category>
-  bool analyzeCategoryListDispatch(Category, Int2Type<true>,
-				   Int2Type<true>,
-				   const CategoryEnv& env, Move recorded)
+  int analyzeCategoryOne(int, Category, Int2Type<false>, Int2Type<true>,
+			 const CategoryEnv& env, Move recorded, bool&)
   {
-    return false;
+    // Classify but not SPECIAL
+    assert(0); abort();
   }
   template <class Category>
-  bool analyzeCategoryListDispatch(Category, Int2Type<true>,
-				   Int2Type<false>,
-				   const CategoryEnv& env, Move recorded)
+  int analyzeCategoryOne(int id, Category, Int2Type<false>, Int2Type<false>,
+			 const CategoryEnv& env, Move recorded, 
+			 bool& break_match)
   {
     MoveLogProbVector moves;	
     vector<int> indices(Move::MaxUniqMoves);
@@ -240,32 +247,36 @@ private:
       if (cur == recorded)
 	index_of_recorded_move = indices[i];
     }
-    adjust(*table[Category::getName()], indices, index_of_recorded_move);
-    return index_of_recorded_move >= 0;
+    assert(names[id] == Category::getName());
+    adjust(*table[id], indices, index_of_recorded_move);
+    break_match = index_of_recorded_move >= 0;
+    return id + 1;
   }
   template <class Category>
-  bool analyzeCategoryListDispatch(Category, Int2Type<false>,
-				   Int2Type<true>,
-				   const CategoryEnv& env, Move recorded)
+  int analyzeCategoryOne(int id, Category, Int2Type<true>, Int2Type<true>,
+			 const CategoryEnv& env, Move recorded, bool&)
   {
-    analyzeSubCategory(Category(), env, recorded);
-    return false;
+    // Classify
+    return analyzeSubCategory(id, Category(), env, recorded);
   }
   template <class Category>
-  bool analyzeCategoryListDispatch(Category, Int2Type<false>,
-				   Int2Type<false>,
-				   const CategoryEnv& env, Move recorded)
+  int analyzeCategoryOne(int id, Category, Int2Type<true>, Int2Type<false>,
+			 const CategoryEnv& env, Move recorded, bool&)
   {
-    return false;
+    // SPECIAL
+    return id;
   }
   template <class Head, class Tail>
-  void analyzeCategoryList(CategoryList<Head,Tail>, const CategoryEnv& env, 
-			   Move recorded)
+  void analyzeCategoryList(int id, CategoryList<Head,Tail>, 
+			   const CategoryEnv& env, Move recorded)
   {
-			       
-    if (analyzeCategoryListDispatch(Head(), Int2Type<Head::probType != category::SPECIAL>(),
-				    Int2Type<Head::IsClassifier>(),
-				    env, recorded))
+    bool break_match = false;
+    const int next_id = 
+      analyzeCategoryOne(id, Head(), 
+			 Int2Type<Head::probType == category::SPECIAL>(),
+			 Int2Type<Head::IsClassifier>(),
+			 env, recorded, break_match);
+    if (break_match)
       return;
     if (Head::IsKingEscape)
     {
@@ -273,9 +284,9 @@ private:
       if (EffectUtil::isKingInCheck(turn, *env.state))
 	return;
     }
-    analyzeCategoryList(Tail(), env, recorded);
+    analyzeCategoryList(next_id, Tail(), env, recorded);
   }
-  void analyzeCategoryList(NullCategory, const CategoryEnv&, Move)
+  void analyzeCategoryList(int, NullCategory, const CategoryEnv&, Move)
   {
     // StandardMoveGenerator の場合はここにこないが，
     // FWMoveGen の場合は来る
@@ -290,15 +301,19 @@ CategoryTable<MoveGeneratorList>::CategoryTable(bool c)
   : consider_all(c)
 {
   std::cerr << "unique mode: " << std::boolalpha << !c << "\n";
-  initCategoryList(MoveGeneratorList());
+  initCategoryList(0, MoveGeneratorList());
 }
 
 template <class MoveGeneratorList>
 template <class Head,class Tail>
-void CategoryTable<MoveGeneratorList>::initCategoryList(CategoryList<Head,Tail>)
+int CategoryTable<MoveGeneratorList>::
+initCategoryList(int id, CategoryList<Head,Tail>)
 {
-  initCategoryOne(Head(), Int2Type<Head::IsClassifier>());
-  initCategoryList(Tail());
+  const int next_id
+    = initCategoryOne(id, Head(), 
+		      Int2Type<Head::IsClassifier>(),
+		      Int2Type<Head::probType == category::SPECIAL>());
+  return initCategoryList(next_id, Tail());
 }
 
 template <class MoveGeneratorList>
@@ -306,23 +321,26 @@ void CategoryTable<MoveGeneratorList>::
 analyze(const NumEffectState& state, const MoveStack& history, Move recorded)
 {
   const CategoryEnv env(&state, CategoryTraits::maxProb(), &history);
-  analyzeCategoryList(MoveGeneratorList(), env, recorded);
+  analyzeCategoryList(0, MoveGeneratorList(), env, recorded);
 }
 
 template <class MoveGeneratorList>
 template <class Head, class Tail>
-void CategoryTable<MoveGeneratorList>::
-analyzeSubCategoryList(CategoryList<Head,Tail>, const CategoryEnv& env, 
+int CategoryTable<MoveGeneratorList>::
+analyzeSubCategoryList(int id, CategoryList<Head,Tail>, 
+		       const CategoryEnv& env, 
 		       MoveVector& moves, Move recorded, 
 		       const vector<int>& piece_values, 
 		       int already_match)
 {
-  analyzeSubCategoryDispatch(Head(), 
-			     Int2Type<Head::probType != category::SPECIAL>(),
-			     env, moves, recorded, piece_values, 
-			     already_match);
-  analyzeSubCategoryList(Tail(), env, moves, recorded, piece_values, 
-			 already_match);
+  const int next_id =
+    analyzeSubCategoryOne(id, Head(), 
+			  Int2Type<Head::probType == category::SPECIAL>(),
+			  env, moves, recorded, piece_values, 
+			  already_match);
+  return 
+    analyzeSubCategoryList(next_id, Tail(), env, moves, recorded, piece_values, 
+			   already_match);
 }
 
 template <class MoveGeneratorList>
@@ -354,18 +372,17 @@ adjust(CategoryHistogram& histogram, vector<int>& indices,
 template <class MoveGeneratorList>
 void CategoryTable<MoveGeneratorList>::show(const std::string& output) const
 {
-  for (map_t::const_iterator p=table.begin(); p!=table.end(); ++p)
+  for (size_t i=0; i<table.size(); ++i)
   {
     std::string filename = output;
-    filename += p->first;
+    filename += names[i];
     filename += ".txt";
     std::ofstream os(filename.c_str());
-    std::cerr << p->first << "\n";
-    const CategoryHistogram& histo = *(p->second);
+    std::cerr << names[i] << "\n";
+    const CategoryHistogram& histo = *table[i];
     for (size_t i=0; i<histo.length; ++i)
     {
       const int logProb = static_cast<int>(histo.data[i].logProb());
-      // os << i << "\t" <<;
       os << std::min(2000, logProb) << "\n";
     }
   }
