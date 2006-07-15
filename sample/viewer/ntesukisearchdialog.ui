@@ -8,8 +8,8 @@
         <rect>
             <x>0</x>
             <y>0</y>
-            <width>560</width>
-            <height>210</height>
+            <width>579</width>
+            <height>205</height>
         </rect>
     </property>
     <property name="caption">
@@ -17,14 +17,14 @@
     </property>
     <widget class="QLayoutWidget">
         <property name="name">
-            <cstring>layout8</cstring>
+            <cstring>layout7</cstring>
         </property>
         <property name="geometry">
             <rect>
-                <x>0</x>
+                <x>10</x>
                 <y>110</y>
                 <width>560</width>
-                <height>40</height>
+                <height>22</height>
             </rect>
         </property>
         <hbox>
@@ -65,62 +65,69 @@
                 </property>
                 <property name="sizeHint">
                     <size>
-                        <width>120</width>
+                        <width>80</width>
                         <height>20</height>
                     </size>
                 </property>
             </spacer>
-            <widget class="QComboBox">
-                <item>
-                    <property name="text">
-                        <string>No Widening(NO)</string>
-                    </property>
-                </item>
-                <item>
-                    <property name="text">
-                        <string>Strict Iterative Widening(IW)</string>
-                    </property>
-                </item>
-                <item>
-                    <property name="text">
-                        <string>PN based Widening(PN)</string>
-                    </property>
-                </item>
+            <widget class="QCheckBox">
                 <property name="name">
-                    <cstring>iwScheme</cstring>
-                </property>
-            </widget>
-            <widget class="QLabel">
-                <property name="name">
-                    <cstring>textLabel4_2_2_2</cstring>
+                    <cstring>DOMINANCE</cstring>
                 </property>
                 <property name="text">
-                    <string>Dual Lambda</string>
+                    <string>DOMINANCE</string>
                 </property>
-                <property name="toolTip" stdset="0">
-                    <string></string>
+                <property name="checked">
+                    <bool>true</bool>
                 </property>
             </widget>
             <widget class="QCheckBox">
                 <property name="name">
-                    <cstring>dualLambda</cstring>
+                    <cstring>INTERPOSE</cstring>
                 </property>
                 <property name="text">
-                    <string></string>
+                    <string>INTERPOSE</string>
+                </property>
+                <property name="checked">
+                    <bool>true</bool>
+                </property>
+            </widget>
+            <widget class="QCheckBox">
+                <property name="name">
+                    <cstring>NOPROMOTE</cstring>
+                </property>
+                <property name="text">
+                    <string>NOPROMOTE</string>
+                </property>
+                <property name="checked">
+                    <bool>true</bool>
+                </property>
+            </widget>
+            <widget class="QLabel">
+                <property name="name">
+                    <cstring>FD_LABEL</cstring>
+                </property>
+                <property name="text">
+                    <string>FD</string>
+                </property>
+            </widget>
+            <widget class="QSpinBox">
+                <property name="name">
+                    <cstring>FD</cstring>
                 </property>
             </widget>
         </hbox>
     </widget>
     <widget class="QLayoutWidget">
         <property name="name">
-            <cstring>layout7</cstring>
+            <cstring>layout5</cstring>
         </property>
         <property name="geometry">
             <rect>
-                <x>0</x>
-                <y>60</y>
+                <x>10</x>
+                <y>70</y>
                 <width>560</width>
-                <height>40</height>
+                <height>22</height>
             </rect>
         </property>
         <hbox>
@@ -161,11 +168,36 @@
                 </property>
                 <property name="sizeHint">
                     <size>
-                        <width>210</width>
+                        <width>190</width>
                         <height>20</height>
                     </size>
                 </property>
             </spacer>
+            <widget class="QLabel">
+                <property name="name">
+                    <cstring>textLabel4_2</cstring>
+                </property>
+                <property name="text">
+                    <string>Cost</string>
+                </property>
+            </widget>
+            <widget class="QSpinBox">
+                <property name="name">
+                    <cstring>cEstimates</cstring>
+                </property>
+                <property name="maxValue">
+                    <number>100</number>
+                </property>
+                <property name="lineStep">
+                    <number>1</number>
+                </property>
+                <property name="value">
+                    <number>2</number>
+                </property>
+                <property name="toolTip" stdset="0">
+                    <string>The cost added to non-check move.</string>
+                </property>
+            </widget>
             <widget class="QLabel">
                 <property name="name">
                     <cstring>textLabel4_2_2</cstring>
@@ -198,74 +230,14 @@
     </widget>
     <widget class="QLayoutWidget">
         <property name="name">
-            <cstring>layout21</cstring>
-        </property>
-        <property name="geometry">
-            <rect>
-                <x>0</x>
-                <y>160</y>
-                <width>560</width>
-                <height>40</height>
-            </rect>
-        </property>
-        <hbox>
-            <property name="name">
-                <cstring>unnamed</cstring>
-            </property>
-            <spacer>
-                <property name="name">
-                    <cstring>spacer1</cstring>
-                </property>
-                <property name="orientation">
-                    <enum>Horizontal</enum>
-                </property>
-                <property name="sizeType">
-                    <enum>Expanding</enum>
-                </property>
-                <property name="sizeHint">
-                    <size>
-                        <width>237</width>
-                        <height>40</height>
-                    </size>
-                </property>
-            </spacer>
-            <widget class="QPushButton">
-                <property name="name">
-                    <cstring>okButton</cstring>
-                </property>
-                <property name="text">
-                    <string>&amp;OK</string>
-                </property>
-                <property name="accel">
-                    <string>Alt+O</string>
-                </property>
-                <property name="default">
-                    <bool>true</bool>
-                </property>
-            </widget>
-            <widget class="QPushButton">
-                <property name="name">
-                    <cstring>cancelButton</cstring>
-                </property>
-                <property name="text">
-                    <string>&amp;Cancel</string>
-                </property>
-                <property name="accel">
-                    <string>Alt+C</string>
-                </property>
-            </widget>
-        </hbox>
-    </widget>
-    <widget class="QLayoutWidget">
-        <property name="name">
             <cstring>layout6</cstring>
         </property>
         <property name="geometry">
             <rect>
-                <x>0</x>
+                <x>10</x>
                 <y>10</y>
                 <width>560</width>
-                <height>40</height>
+                <height>29</height>
             </rect>
         </property>
         <hbox>
@@ -306,34 +278,145 @@
                 </property>
                 <property name="sizeHint">
                     <size>
-                        <width>220</width>
+                        <width>50</width>
                         <height>20</height>
                     </size>
                 </property>
             </spacer>
-            <widget class="QLabel">
+            <widget class="QComboBox">
+                <item>
+                    <property name="text">
+                        <string>No Widening(NO)</string>
+                    </property>
+                </item>
+                <item>
+                    <property name="text">
+                        <string>Strict Iterative Widening(IW)</string>
+                    </property>
+                </item>
+                <item>
+                    <property name="text">
+                        <string>PN based Widening(PN)</string>
+                    </property>
+                </item>
                 <property name="name">
-                    <cstring>textLabel4_2</cstring>
-                </property>
-                <property name="text">
-                    <string>Cost</string>
+                    <cstring>iwScheme</cstring>
                 </property>
             </widget>
-            <widget class="QSpinBox">
+            <widget class="QComboBox">
+                <item>
+                    <property name="text">
+                        <string>No Inversion</string>
+                    </property>
+                </item>
+                <item>
+                    <property name="text">
+                        <string>Tonshi only</string>
+                    </property>
+                </item>
+                <item>
+                    <property name="text">
+                        <string>Delay Inversion</string>
+                    </property>
+                </item>
+                <item>
+                    <property name="text">
+                        <string>Full Inversion</string>
+                    </property>
+                </item>
                 <property name="name">
-                    <cstring>cEstimates</cstring>
+                    <cstring>isScheme</cstring>
                 </property>
-                <property name="maxValue">
-                    <number>100</number>
+            </widget>
+            <widget class="QComboBox">
+                <item>
+                    <property name="text">
+                        <string>Lambda</string>
+                    </property>
+                </item>
+                <item>
+                    <property name="text">
+                        <string>Dual Lambda</string>
+                    </property>
+                </item>
+                <property name="name">
+                    <cstring>psScheme</cstring>
                 </property>
-                <property name="lineStep">
-                    <number>1</number>
+            </widget>
+        </hbox>
+    </widget>
+    <widget class="QLayoutWidget">
+        <property name="name">
+            <cstring>layout10</cstring>
+        </property>
+        <property name="geometry">
+            <rect>
+                <x>10</x>
+                <y>150</y>
+                <width>560</width>
+                <height>42</height>
+            </rect>
+        </property>
+        <hbox>
+            <property name="name">
+                <cstring>unnamed</cstring>
+            </property>
+            <widget class="QCheckBox">
+                <property name="name">
+                    <cstring>NMF</cstring>
                 </property>
-                <property name="value">
-                    <number>2</number>
+                <property name="text">
+                    <string>NMF</string>
                 </property>
-                <property name="toolTip" stdset="0">
-                    <string>The cost added to non-check move.</string>
+            </widget>
+            <widget class="QCheckBox">
+                <property name="name">
+                    <cstring>PPT_ID</cstring>
+                </property>
+                <property name="text">
+                    <string>PTT_ID</string>
+                </property>
+            </widget>
+            <spacer>
+                <property name="name">
+                    <cstring>spacer1</cstring>
+                </property>
+                <property name="orientation">
+                    <enum>Horizontal</enum>
+                </property>
+                <property name="sizeType">
+                    <enum>Expanding</enum>
+                </property>
+                <property name="sizeHint">
+                    <size>
+                        <width>220</width>
+                        <height>40</height>
+                    </size>
+                </property>
+            </spacer>
+            <widget class="QPushButton">
+                <property name="name">
+                    <cstring>okButton</cstring>
+                </property>
+                <property name="text">
+                    <string>&amp;OK</string>
+                </property>
+                <property name="accel">
+                    <string>Alt+O</string>
+                </property>
+                <property name="default">
+                    <bool>true</bool>
+                </property>
+            </widget>
+            <widget class="QPushButton">
+                <property name="name">
+                    <cstring>cancelButton</cstring>
+                </property>
+                <property name="text">
+                    <string>&amp;Cancel</string>
+                </property>
+                <property name="accel">
+                    <string>Alt+C</string>
                 </property>
             </widget>
         </hbox>
