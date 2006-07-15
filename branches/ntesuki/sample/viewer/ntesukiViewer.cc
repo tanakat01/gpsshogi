@@ -393,11 +393,23 @@ analyze(const state::SimpleState &sstate)
   unsigned int tableNodeLimit = dialog.tableSizeLimitBox->value();
   unsigned int readNodeLimit  = dialog.nodeLimitBox->value();
   int time_limit = dialog.searchTimeBox->value();
-  bool dualLambda = dialog.dualLambda->isChecked();
-  int cEstimates = dialog.cEstimates->value();
-  int hEstimates = dialog.hEstimates->value();
+
+  searcher_t::delay_non_pass = dialog.NMF->isChecked();
+  searcher_t::pass_simulation = dialog.PPT_ID->isChecked();
+  searcher_t::delay_interpose = dialog.INTERPOSE->isChecked();
+  searcher_t::delay_nopromote = dialog.NOPROMOTE->isChecked();
+  PdNtesukiRecord::use_dominance = dialog.DOMINANCE->isChecked();
+  PdNtesukiRecord::fixed_search_depth = dialog.FD->value();
+
+
+  PdNtesukiRecord::PSScheme psScheme =
+    (PdNtesukiRecord::PSScheme)dialog.psScheme->currentItem();
   PdNtesukiRecord::IWScheme iwScheme =
     (PdNtesukiRecord::IWScheme)dialog.iwScheme->currentItem();
+  PdNtesukiRecord::ISScheme isScheme =
+    (PdNtesukiRecord::ISScheme)dialog.isScheme->currentItem();
+  int cEstimates = dialog.cEstimates->value();
+  int hEstimates = dialog.hEstimates->value();
 
 
   state::NumEffectState state(sstate);
@@ -405,14 +417,15 @@ analyze(const state::SimpleState &sstate)
   boost::scoped_ptr<movegen_t> mg(new movegen_t);
   volatile int stop_flag = 0;
   if (searcher) delete searcher;
+
   searcher = new searcher_t (state, mg.get(), tableNodeLimit, &stop_flag, true,
 			     2 /* Threat Limit */,
 			     iwScheme /* IWScheme */,
-			     dualLambda /* Dual Lambda */,
+			     psScheme /* Dual Lambda */,
+			     isScheme /* Inversion Scheme */,
 			     cEstimates /* Tsumero Cost */,
 			     hEstimates /* Tsumero Estimates */
 			     );
-
   int ntesukiNum;
 
   NtesukiSearchThread thread(searcher,
