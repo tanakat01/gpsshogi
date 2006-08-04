@@ -136,11 +136,13 @@ sub login_x1 ($)
     $this->send("LOGIN $user $pass x1\n");
 
     my $line;
+    my $user_without_trip = $user;
+    $user_without_trip =~ s/,.*//;
     do
     {
 	$line = $this->read();
     }
-    while ($line !~ /LOGIN:($user|incorrect)/);
+    while ($line !~ /LOGIN:($user_without_trip|incorrect)/);
 
     die "ERR :$line" 
 	unless $line =~ /OK/;
