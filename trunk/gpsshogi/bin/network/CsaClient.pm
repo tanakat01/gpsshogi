@@ -83,8 +83,9 @@ sub read_skip_chat ($)
 sub read_or_gameend ($)
 {
     my ($this) = @_;
-    my $line = $this->read_skip_chat();
-    if ($line =~ /\#/) {
+    my $line0 = $this->read_skip_chat();
+    my $line = $line0;
+    if ($line =~ /^\#/ || $line =~ /^\%/ ) {
 	do
 	{
 	    if ($line =~ /^\#(WIN|LOSE|DRAW|CHUDAN)/) {
@@ -96,7 +97,7 @@ sub read_or_gameend ($)
 		    $this->chat_com("make-mashita");
 		}
 		$this->{in_game} = 0;
-		return (1,$line);
+		return (1,$line0);
 	    }
 	    $line = $this->read_skip_chat();
 	} while ($line =~ /\#/);
