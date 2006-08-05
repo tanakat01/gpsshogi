@@ -13,7 +13,7 @@
 #include "osl/search/quiescenceSearch.h"
 #include "osl/container/moveVector.h"
 #include "osl/state/hashEffectState.h"
-#include "osl/eval/piecePairEval.h"
+#include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/effect_util/effectUtil.h"
 #include "osl/progress/ptypeProgress.h"
@@ -85,7 +85,7 @@ processRecord(const osl::vector<Move>& moves,
 {
   NumEffectState state((PawnMaskState(HIRATE)));
   PtypeProgress progress(state);
-  PiecePairEval ev(state);
+  PiecePairRawEval ev(state);
   for (size_t i=0; i<moves.size(); ++i)
   {
     const Player turn = state.getTurn();
@@ -129,6 +129,7 @@ class OrderTest : public RecordTest
   stat::Average plus;
   size_t numTested, numTotal;
   bool verbose;
+  search::SearchStateCore::checkmate_t  checkmate_searcher;
 public:
   explicit OrderTest(bool v) : numTested(0), numTotal(0), verbose(v)
   {
@@ -155,9 +156,10 @@ public:
   
   int evalAfterMove(HashEffectState& state, Move m, int ref)
   {
-    typedef QuiescenceSearch<state_t,PieceEval> qsearch_t;
+    typedef QuiescenceSearch<PieceEval> qsearch_t;
     SimpleHashTable table;
-    qsearch_t searcher(state, table);
+    search::SearchStateCore core(state, checkmate_searcher);
+    qsearch_t searcher(core, table);
     DoUndoMoveLock lock(state, m);
     PieceEval ev(state);
     const int val = (state.getTurn() == BLACK) 
@@ -184,7 +186,7 @@ void OrderTest::getOrder(HashEffectState& state, Move recorded, int val)
     if ((! ignoreHotMove) || isQuietMove(state, moves[i], val))
     {
       const int val 
-	= playerToMul(turn)*PiecePairEval::diffWithMove(state, moves[i]);
+	= playerToMul(turn)*PiecePairRawEval::diffWithMove(state, moves[i]);
       sorted.insert(std::make_pair(val,moves[i]));
     }
   }
@@ -232,7 +234,7 @@ void OrderTest::processRecord(const osl::vector<Move>& moves,
 {
   HashEffectState state((SimpleState(HIRATE)));
   PtypeProgress progress(state);
-  PiecePairEval ev(state);
+  PiecePairRawEval ev(state);
   int valWithSearch = 0;
   for (size_t i=0; i<moves.size(); ++i)
   {
@@ -344,7 +346,7 @@ int main(int argc, char **argv)
       usage(program_name);
   }
 
-  const bool success = Piece_Pair_Eval_Table.loadFromBinaryFile(input_filename);
+  const bool success = PiecePairRawEval::setUp(input_filename);
   assert(success);
   if (! success)
     abort();
@@ -394,7 +396,7 @@ void kisenTest(RecordTest& tester,
   }
 }
 
-typedef QuiescenceSearch<NumEffectState,PieceEval> qsearcher_t;
+typedef QuiescenceSearch<PieceEval> qsearcher_t;
 void csaTest(RecordTest& tester, const char *csaFileName)
 {
   CsaFile file(csaFileName);
@@ -405,7 +407,9 @@ void csaTest(RecordTest& tester, const char *csaFileName)
 
   HashEffectState nstate((PawnMaskState(HIRATE)));
   SimpleHashTable table;
-  qsearcher_t qs(nstate,table);
+  search::SearchStateCore::checkmate_t  checkmate_searcher;
+  search::SearchStateCore core(nstate, checkmate_searcher);
+  qsearcher_t qs(core,table);
   PieceEval ev(nstate);
   int prevVal = 0;
   for (size_t i=0; i<std::min((size_t)256, moves.size()); ++i)

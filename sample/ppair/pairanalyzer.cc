@@ -125,14 +125,14 @@ void showPieceStat(Player player, Ptype ptype)
     for (int x=9; x>=1; --x)
     {
       const Position pos1 = newPosition(x,y);
-      const unsigned int index1 = PiecePairEvalTable::indexOf(pos1,ptypeo);
+      const unsigned int index1 = PiecePairRawTable::indexOf(pos1,ptypeo);
       const Probability& prob = table.probability(player, index1, index1);
       showProbability(std::cout, prob);
     }
     std::cout << "\n";
   }
   const Position pos1 = OFFBOARD;
-  const unsigned int index1 = PiecePairEvalTable::indexOf(pos1,ptypeo);
+  const unsigned int index1 = PiecePairRawTable::indexOf(pos1,ptypeo);
   std::cout << pos1;
   showProbability(std::cout, table.probability(player, index1,index1));
   std::cout << "\n";
@@ -147,13 +147,13 @@ void showPairStatAgainst(Player player,
     for (int x=9; x>=1; --x)
     {
       const Position pos2 = newPosition(x,y);
-      const unsigned int index2 = PiecePairEvalTable::indexOf(pos2,ptypeo2);
+      const unsigned int index2 = PiecePairRawTable::indexOf(pos2,ptypeo2);
       showProbability(std::cout, table.probability(player, index1,index2));
     }
     std::cout << "\n";
   }
   const Position pos2 = OFFBOARD;
-  const unsigned int index2 = PiecePairEvalTable::indexOf(pos2,ptypeo2);
+  const unsigned int index2 = PiecePairRawTable::indexOf(pos2,ptypeo2);
   std::cout << pos2;
   showProbability(std::cout, table.probability(player, index1,index2));
   std::cout << "\n";
@@ -163,7 +163,7 @@ void showPairStat(Player viewPlayer, Player player, Position pos1, Ptype ptype1)
 {
   const PtypeO ptypeo1 = newPtypeO(player, ptype1);
   std::cout << player << ", " << pos1 << ", " << ptype1 << "\n";
-  const unsigned int index1 = PiecePairEvalTable::indexOf(pos1,ptypeo1);
+  const unsigned int index1 = PiecePairRawTable::indexOf(pos1,ptypeo1);
   for (int p2=PPAWN; p2<=PTYPE_MAX; ++p2)
   {
     Ptype ptype2 = static_cast<Ptype>(p2);

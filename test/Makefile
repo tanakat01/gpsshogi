@@ -4,7 +4,7 @@ GPSSHOGI_HOME = ..
 
 INCLUDES += -I$(OSL_HOME)/test
 CXXFLAGS =  -DOSL_HOME=\"$(shell dirname `pwd`)\" $(PROF) $(GCH_INCLUDES) $(INCLUDES)
-LOADLIBES = -lgpsshogi -losl -lcppunit -lm 
+LOADLIBES += -lgpsshogi -losl_search -losl_board -lcppunit -lboost_thread$(BOOST_POSTFIX) $(LDLIBS)
 
 Q_PPAIR_OBJS = $(patsubst %.o,ppair/%.o,$(PPAIR_OBJS))
 PPAIR_OBJS = pairDifferenceTest.o
@@ -21,9 +21,10 @@ TEST_DEPENDS = testAll.o $(GPSSHOGI_HOME)/lib/libgpsshogi.a \
 CC = $(CXX)
 
 all: testPPair testStat
-testPPair: $(Q_PPAIR_OBJS) $(TEST_DEPENDS)
+
+testPPair: $(Q_PPAIR_OBJS) $(TEST_DEPENDS) $(FILE_OSL_ALL)
 	$(CXX) $(LDFLAGS) -o $@ $(Q_PPAIR_OBJS) testAll.o $(LOADLIBES) 
-testStat: $(Q_STAT_OBJS)   $(TEST_DEPENDS)
+testStat: $(Q_STAT_OBJS)   $(TEST_DEPENDS) $(FILE_OSL_ALL)
 	$(CXX) $(LDFLAGS) -o $@ $(Q_STAT_OBJS) testAll.o $(LOADLIBES) 
 %.t: %.t.o $(TEST_DEPENDS)
 	$(CXX) $(CXXFLAGS) -o $@ testAll.o $< $(LDFLAGS) $(LOADLIBES) 
