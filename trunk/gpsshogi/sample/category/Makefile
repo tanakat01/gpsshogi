@@ -18,13 +18,13 @@ endif
 endif
 
 CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
-LOADLIBES += -lboost_program_options -lboost_thread
+LOADLIBES += -lboost_program_options$(BOOST_POSTFIX) -lboost_thread$(BOOST_POSTFIX)
 
 SRCS = getRpData2.cc showCategory.cc
 PROGRAMS = $(SRCS:.cc=)
 
 all: $(PROGRAMS)
-$(PROGRAMS): $(OSL_LIB_DIR)/libosl.a
+$(PROGRAMS): $(FILE_OSL_ALL)
 
 CC = $(CXX)
 

@@ -13,7 +13,7 @@
 #include "osl/record/kisen.h"
 #include "osl/state/numEffectState.h"
 #include "osl/effect_util/effectUtil.h"
-#include "osl/eval/piecePairEval.h"
+#include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/progress/ptypeProgress.h"
 #include "osl/apply_move/applyMove.h"
 #include <iostream>
@@ -45,20 +45,20 @@ class PairCount : private stat::ActivityCount
 {
   typedef stat::ActivityCount base_t;
 public:
-  PairCount() : base_t(PiecePairEvalTable::maxPairIndex)
+  PairCount() : base_t(PiecePairRawTable::maxPairIndex)
   {
   }
   void add(size_t index)
   {
     size_t i1, i2;
-    PiecePairEvalTable::meltIndex(index, i1, i2);
+    PiecePairRawTable::meltIndex(index, i1, i2);
     add(i1, i2);
   }
   
   void add(size_t i1, size_t i2)
   {
-    base_t::add(PiecePairEvalTable::indexOf(i1,i2));
-    base_t::add(PiecePairEvalTable::indexOf(i2,i1));
+    base_t::add(PiecePairRawTable::indexOf(i1,i2));
+    base_t::add(PiecePairRawTable::indexOf(i2,i1));
   }
   using base_t::show;
   void stat();
@@ -74,7 +74,7 @@ struct CountHelper
   }
   void operator()(unsigned int index)
   {
-    assert(index < PiecePairEvalTable::maxPairIndex);
+    assert(index < PiecePairRawTable::maxPairIndex);
     if (data[index] > 200)
       ++count;
     ++total;
@@ -84,7 +84,7 @@ struct CountHelper
 void PairCount::stat()
 {
   int count = 0, total = 0;
-  PiecePairEvalTable::forEachRelation(CountHelper(&counts[0], count, total));
+  PiecePairRawTable::forEachRelation(CountHelper(&counts[0], count, total));
   std::cerr << count << " / " << total << " = " << (double)count/total << "\n";
 }
 
@@ -96,10 +96,10 @@ void processState(state_t& state, Move nextMove)
   // 多分このコードは使えない (差分でないと学習時間が現実的でないため)
   for(int i=0;i<PIECE_SIZE;i++)
   {
-    const size_t index1 = PiecePairEvalTable::getIndexOfPieceNum(state, i);
+    const size_t index1 = PiecePairRawTable::getIndexOfPieceNum(state, i);
     for(int j=i;j<PIECE_SIZE;j++)
     {
-      const size_t index2 = PiecePairEvalTable::getIndexOfPieceNum(state, j);
+      const size_t index2 = PiecePairRawTable::getIndexOfPieceNum(state, j);
       activities.add(index1, index2);
     }
   }

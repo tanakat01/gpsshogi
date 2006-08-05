@@ -1,6 +1,7 @@
 // quantize.cc
 
 #include "osl/eval/progressEval.h"
+#include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/stat/histogram.h"
 #include "showRelation.h"
 #include <boost/scoped_array.hpp>
@@ -69,11 +70,11 @@ int main(int argc, char **argv)
   std::cerr << "start reading\n";
 
   boost::scoped_array<double> 
-    weights(new double[PiecePairEvalTable::maxPairIndex]);
+    weights(new double[PiecePairRawTable::maxPairIndex]);
   {
     FILE *fp = fopen(weightsFileName, "r");
     assert(fp);
-    for (size_t i=0; i<PiecePairEvalTable::maxPairIndex; ++i)
+    for (size_t i=0; i<PiecePairRawTable::maxPairIndex; ++i)
       fscanf(fp, "%lf", &weights[i]);
     fclose(fp);
   }
@@ -87,13 +88,13 @@ int main(int argc, char **argv)
   std::cerr << "start conversion\n";
 
   boost::scoped_array<signed char>
-    output(new signed char[PiecePairEvalTable::maxPairIndex]);
-  std::fill(&output[0], &output[0]+PiecePairEvalTable::maxPairIndex,
+    output(new signed char[PiecePairRawTable::maxPairIndex]);
+  std::fill(&output[0], &output[0]+PiecePairRawTable::maxPairIndex,
 	    static_cast<signed char>(0));
   output[0] = 0;
   size_t numOutOfRanges = 0;
   stat::Histogram histogram(1,256); // [0,255]
-  for (size_t i=1; i<PiecePairEvalTable::maxPairIndex; ++i)
+  for (size_t i=1; i<PiecePairRawTable::maxPairIndex; ++i)
   {
     if (! weights[i])
       continue;
@@ -113,13 +114,13 @@ int main(int argc, char **argv)
     if (output[i])
     {
       size_t i1, i2;
-      PiecePairEvalTable::meltIndex(i, i1, i2);
+      PiecePairRawTable::meltIndex(i, i1, i2);
       if (i1 != i2)
       {
 	const unsigned int alternative
-	  = ((i != PiecePairEvalTable::indexOf(i1,i2))
-	     ? PiecePairEvalTable::indexOf(i1,i2)
-	     : PiecePairEvalTable::indexOf(i2,i1));
+	  = ((i != PiecePairRawTable::indexOf(i1,i2))
+	     ? PiecePairRawTable::indexOf(i1,i2)
+	     : PiecePairRawTable::indexOf(i2,i1));
 	assert(i != alternative);
 	assert(output[alternative] == 0);
 	output[alternative] = output[i];
@@ -134,8 +135,8 @@ int main(int argc, char **argv)
   FILE *fp = fopen(outputFileName, "w");
   assert(fp);
   const size_t written = fwrite(&output[0], sizeof(output[0]), 
-				PiecePairEvalTable::maxPairIndex, fp);
-  assert(written == PiecePairEvalTable::maxPairIndex);
+				PiecePairRawTable::maxPairIndex, fp);
+  assert(written == PiecePairRawTable::maxPairIndex);
   fclose(fp);
   return 0;
 }
@@ -143,12 +144,12 @@ int main(int argc, char **argv)
 void showRelation(size_t index)
 {
   size_t i1, i2;
-  PiecePairEvalTable::meltIndex(index, i1, i2);
+  PiecePairRawTable::meltIndex(index, i1, i2);
 
   PtypeO ptypeo1, ptypeo2;
   Position pos1, pos2;
-  PiecePairEvalTable::meltIndex(i1, pos1, ptypeo1);
-  PiecePairEvalTable::meltIndex(i2, pos2, ptypeo2);
+  PiecePairRawTable::meltIndex(i1, pos1, ptypeo1);
+  PiecePairRawTable::meltIndex(i2, pos2, ptypeo2);
 
   showPiece(ptypeo1, pos1);
   std::cout << " ";
@@ -192,12 +193,12 @@ void showLargeRelations(const char *activityFileName, size_t threshold,
 			const double *weights, size_t showTopN)
 {
   boost::scoped_array<size_t> 
-    count(new size_t[PiecePairEvalTable::maxPairIndex]);
+    count(new size_t[PiecePairRawTable::maxPairIndex]);
   if (activityFileName)
   {
     FILE *fp = fopen(activityFileName, "r");
     assert(fp);
-    for (size_t i=0; i<PiecePairEvalTable::maxPairIndex; ++i)
+    for (size_t i=0; i<PiecePairRawTable::maxPairIndex; ++i)
     {
       int occur;
       fscanf(fp, "%d", &occur);
@@ -207,12 +208,12 @@ void showLargeRelations(const char *activityFileName, size_t threshold,
   }
   else
   {
-    for (size_t i=0; i<PiecePairEvalTable::maxPairIndex; ++i)
+    for (size_t i=0; i<PiecePairRawTable::maxPairIndex; ++i)
       count[i] = 7777777;
   }
 
   TopHolder holder(showTopN);
-  for (size_t i=0; i<PiecePairEvalTable::maxPairIndex; ++i)
+  for (size_t i=0; i<PiecePairRawTable::maxPairIndex; ++i)
   {
     if (count[i] >= threshold)
       holder.add(i, weights[i]);
