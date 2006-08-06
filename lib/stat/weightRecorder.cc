@@ -1,6 +1,7 @@
 /* weightRecorder.cc
  */
 #include "gpsshogi/stat/weightRecorder.h"
+#include <iostream>
 #include <sstream>
 #include <cstdio>
 #include <cassert>
@@ -24,6 +25,7 @@ write(const char *filename, size_t length, const double *data)
 	fprintf(fp, "%f\n", data[i]);
     }
     fclose(fp);
+    std::cerr << "saved " << filename << std::endl << std::flush;
 }
 
 /* ------------------------------------------------------------------------- */
