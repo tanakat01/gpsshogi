@@ -10,8 +10,8 @@
 #include "osl/stat/twoDimensionalStatistics.h"
 #include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/pieceEval.h"
+#include "gpsshogi/stat/weightRecorder.h"
 #include "moveCache.h"
-#include "weightRecorder.h"
 #include <valarray>
 #include <cstdlib>
 #include <cstdio>
@@ -30,6 +30,7 @@ void usage(const char *prog)
 }
 
 
+using namespace gpsshogi::stat;
 using namespace osl;
 using namespace osl::eval;
 using namespace osl::ppair;
