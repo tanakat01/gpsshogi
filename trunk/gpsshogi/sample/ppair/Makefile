@@ -29,6 +29,7 @@ $(PROGRAMS): $(LIBS)
 CC = $(CXX)
 
 clean: 
+	rm -rf .deps
 	rm -f core *.o $(PROGRAMS) nohup.out *~
 distclean: clean 
 	rm -f *~
