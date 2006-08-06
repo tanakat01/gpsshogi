@@ -26,16 +26,19 @@ namespace po = boost::program_options;
 // 6 7 2     3     26
 // 0 1 1            5
 
-// % ./linear_solver -f 3 -e 4
-// repeatedly type the following lines
-// 26  0 8  1 3  2 4
-// 38  0 1  1 5  2 9
-// 26  0 6  1 7  2 2
-//  5  1 1  2 1
-// % cat w.txt
-// 1 2 3
+/*
+% ./linear_solver -f 3 -e 4
+# repeatedly type the following lines
+26  0 8  1 3  2 4
+38  0 1  1 5  2 9
+26  0 6  1 7  2 2
+ 5  1 1  2 1
+% cat w.txt
+1 2 3
+*/
 
 void solve(size_t num_features, size_t num_instances, size_t skip_head,
+	   double lambda, size_t max_loop,
 	   const char *output_filename, const char *tmp_filename);
 
 int main(int argc, char *argv[])
@@ -45,6 +48,8 @@ int main(int argc, char *argv[])
   size_t skip_head = 0;
   std::string output_filename;
   std::string tmp_filename;
+  double lambda = 0.0;
+  size_t loop;
 
   po::options_description options;
   options.add_options()
@@ -54,6 +59,10 @@ int main(int argc, char *argv[])
      "number of elements")
     ("skip-head,s", po::value<size_t>(&skip_head)->default_value(0),
      "number of elements separated for cross validation")
+    ("lambda,L", po::value<double>(&lambda)->default_value(0.0),
+     "regularization term")
+    ("loop,l", po::value<size_t>(&loop)->default_value(10),
+     "maximum number of iterations")
     ("output-filename,o", 
      po::value<std::string>(&output_filename)->default_value("w.txt"),
      "filename for weights")
@@ -78,7 +87,7 @@ int main(int argc, char *argv[])
     return 0;
   }
 
-  solve(num_features, num_elements, skip_head,
+  solve(num_features, num_elements, skip_head, lambda, loop,
 	output_filename.c_str(), tmp_filename.c_str());
 }
 
@@ -92,14 +101,15 @@ class StreamMultiplier : public osl::stat::SparseRegressionMultiplier
   WeightRecorder recorder;
   mutable double next_y;		// state dependent
   mutable size_t cur_instance;	// state dependent
+  mutable double initial_error;
 public:
   StreamMultiplier(size_t num_features, size_t num_instances,
-		   size_t skip_head,
+		   size_t skip_head, double lambda,
 		   const double *w, const char *tmp_out)
-    : SparseRegressionMultiplier(num_features),
+    : SparseRegressionMultiplier(num_features, lambda),
       m_num_instances(num_instances), m_skip_head(skip_head),
-      iteration(0), weights(w), recorder(tmp_out), next_y(0.0),
-      cur_instance(0)
+      iteration(0), weights(w), recorder(tmp_out),
+      next_y(0.0), cur_instance(0), initial_error(-1.0)
   {
     assert(m_skip_head*2 <= m_num_instances);
     assert(num_features <= m_num_instances);
@@ -199,25 +209,29 @@ void StreamMultiplier::newIteration() const
     assert(go_next);
     const double prediction 
       = dotProduct(non_zeros, &indices[0], &values[0], weights);
-    std::cerr << "validation " << prediction << " " << next_y << "\n";
     stat.addInstance(prediction, next_y);
   }
 
   const double mse = stat.meanSquaredErrorsAdjustConstant();
   std::cerr << "At " << iteration << " iteration\n";
   std::cerr << "Cross Validation: " << sqrt(mse) << "\n" << std::flush;
+  if (iteration == 1)
+    initial_error = mse;
+  else if (mse > initial_error) {
+    throw std::runtime_error("convergence failed");
+  }
 }
 
 void solve(size_t num_features, size_t num_instances, size_t skip_head,
+	   double lambda, size_t max_loop,
 	   const char *output_filename, const char *tmp_filename)
 {
-  const size_t max_loop = 10;
   const double eps = 0.001;
   std::valarray<double> result(0.0, num_features);
   int iter;
   double tol;
 
-  StreamMultiplier prod_A(num_features, num_instances, skip_head,
+  StreamMultiplier prod_A(num_features, num_instances, skip_head, lambda,
 			  &result[0], tmp_filename);
   std::valarray<double> b(num_features);
   std::valarray<double> diag_inv(num_features);
@@ -232,12 +246,21 @@ void solve(size_t num_features, size_t num_instances, size_t skip_head,
   int err = 0;
 
   std::cerr << "using cg\n";
-  err = solver.solve_by_CG(b, result, &iter, &tol);
+  try {
+    err = solver.solve_by_CG(b, result, &iter, &tol);
+  }
+  catch (std::runtime_error& e) {
+    std::cerr << e.what() << std::endl;
+    err = 1;
+  }
+  if (err) {
+    std::cerr << "solver failed " << err << std::endl;
+    return;
+  }
 
   WeightRecorder::write(output_filename, num_features, &result[0]);  
-  if (err)
-    std::cerr << "solver failed " <<  err << "\n";
-  else if (skip_head)
+  std::cerr << "success" << std::endl;
+  if (skip_head)
     prod_A.newIteration();
 }
 
