@@ -33,7 +33,7 @@ public:
   void 	newIteration () const
   {
   }
-  bool getVectorX(size_t& num_elements, size_t *non_zero_indices, 
+  bool getVectorX(unsigned int& num_elements, unsigned int *non_zero_indices, 
 		  double *non_zero_values) const
   {
     num_elements = dim();

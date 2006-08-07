@@ -15,16 +15,15 @@ STAT_OBJS = iterativeLinearSolver.t.o valarrayMatrix.t.o sparseRegressionMultipl
 OBJS = testAll.o $(Q_PPAIR_OBJS) $(Q_STAT_OBJS)
 SRCS = $(patsubst %.o,%.cc,$(OBJS))
 
-TEST_DEPENDS = testAll.o $(GPSSHOGI_HOME)/lib/libgpsshogi.a \
-	$(OSL_LIB_DIR)/libosl.a
+TEST_DEPENDS = testAll.o $(GPSSHOGI_HOME)/lib/libgpsshogi.a $(FILE_OSL_ALL)
 
 CC = $(CXX)
 
 all: testPPair testStat
 
-testPPair: $(Q_PPAIR_OBJS) $(TEST_DEPENDS) $(FILE_OSL_ALL)
+testPPair: $(Q_PPAIR_OBJS) $(TEST_DEPENDS)
 	$(CXX) $(LDFLAGS) -o $@ $(Q_PPAIR_OBJS) testAll.o $(LOADLIBES) 
-testStat: $(Q_STAT_OBJS)   $(TEST_DEPENDS) $(FILE_OSL_ALL)
+testStat: $(Q_STAT_OBJS)   $(TEST_DEPENDS)
 	$(CXX) $(LDFLAGS) -o $@ $(Q_STAT_OBJS) testAll.o $(LOADLIBES) 
 %.t: %.t.o $(TEST_DEPENDS)
 	$(CXX) $(CXXFLAGS) -o $@ testAll.o $< $(LDFLAGS) $(LOADLIBES) 
