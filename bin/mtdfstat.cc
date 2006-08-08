@@ -165,7 +165,7 @@ int main(int argc, char **argv)
 		       << " table_size " << search_options.table_size << "\n";
     player.reset(make_player(use_rp, eval_options.eval_type));
     player->resetRecorder(recorder);
-    player->setVerbose();
+    player->setVerbose(verbose);
     search_options.setConfig(*player);
     player->setNextIterationCoefficient(1.0);
 
@@ -204,10 +204,11 @@ void processFile(SearchPlayer& player, const char *filename)
 
     const unsigned int nodes 
       = recorder.nodeCount() + recorder.quiescenceCount();
-    misc::PerfMon::message(cycles, "search ", nodes);
-    misc::PerfMon::message(cycles, "search+checkmate ", 
-			   nodes + recorder.checkmateCount());
-
+    if (verbose) {
+      misc::PerfMon::message(cycles, "search ", nodes);
+      misc::PerfMon::message(cycles, "search+checkmate ", 
+			     nodes + recorder.checkmateCount());
+    }
     if (verbose >= 2)
       std::cout << best_move << "\n";
     
