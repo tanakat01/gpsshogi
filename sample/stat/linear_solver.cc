@@ -167,8 +167,16 @@ void StreamMultiplier::computeXtY(double *xty, double *diag_inv)
 
 int readInt(std::istream& is) 
 {
-  int32_t value;
-  is.read(reinterpret_cast<char*>(&value), sizeof(value));
+  const size_t buf_size = 1024 * 16;
+  static boost::scoped_array<char> buf(new char[buf_size]);
+  static size_t cur = buf_size;
+  if (cur == buf_size) {
+    is.read(buf.get(), buf_size);
+    cur = 0;
+  }
+
+  int32_t value = *reinterpret_cast<int32_t*>(&buf[cur]);
+  cur += sizeof(int32_t);
   return value;
 }
 
