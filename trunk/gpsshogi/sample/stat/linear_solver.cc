@@ -40,6 +40,7 @@ namespace po = boost::program_options;
 void solve(size_t num_features, size_t num_instances, size_t skip_head,
 	   double lambda, size_t max_loop,
 	   const char *output_filename, const char *tmp_filename);
+bool binary_mode = false;
 
 int main(int argc, char *argv[])
 {
@@ -69,6 +70,8 @@ int main(int argc, char *argv[])
     ("tmp-filename,t", 
      po::value<std::string>(&tmp_filename)->default_value("tmp-w.txt"),
      "filename for interim weights")
+    ("binary,b", "binary input from stdin")
+    ("help,h", "produce this message");
     ;
   po::variables_map vm;
   try {
@@ -86,7 +89,7 @@ int main(int argc, char *argv[])
     std::cerr << options << std::endl;
     return 0;
   }
-
+  binary_mode = vm.count("binary");
   solve(num_features, num_elements, skip_head, lambda, loop,
 	output_filename.c_str(), tmp_filename.c_str());
 }
@@ -162,24 +165,41 @@ void StreamMultiplier::computeXtY(double *xty, double *diag_inv)
   SparseRegressionMultiplier::computeXtY(y, xty, diag_inv);
 }
 
+int readInt(std::istream& is) 
+{
+  int32_t value;
+  is.read(reinterpret_cast<char*>(&value), sizeof(value));
+  return value;
+}
+
 bool StreamMultiplier::getVectorX(unsigned int& num_elements,
 				  unsigned int *non_zero_indices, 
 				  double *non_zero_values) const
 {
   // file からbinary で読む方法もほしい。
   num_elements = 0;
-  std::string line;
-  if (! std::getline(std::cin, line))
-    throw std::runtime_error("read_error");
-  std::istringstream is(line);
-  is >> next_y;
+  if (binary_mode) {
+    next_y = readInt(std::cin);
+    num_elements = readInt(std::cin);
+    for (size_t i=0; i<num_elements; ++i) {
+      non_zero_indices[i] = readInt(std::cin);
+      non_zero_values[i] = readInt(std::cin);
+    }
+  }
+  else {
+    std::string line;
+    if (! std::getline(std::cin, line))
+      throw std::runtime_error("read_error");
+    std::istringstream is(line);
+    is >> next_y;
   
-  int index;
-  int value;
-  while (is >> index >> value) {
-    non_zero_indices[num_elements] = index;
-    non_zero_values[num_elements] = value;
-    ++num_elements;
+    int index;
+    int value;
+    while (is >> index >> value) {
+      non_zero_indices[num_elements] = index;
+      non_zero_values[num_elements] = value;
+      ++num_elements;
+    }
   }
   ++cur_instance;
   if (cur_instance >= m_num_instances)
