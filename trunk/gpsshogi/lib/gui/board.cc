@@ -172,7 +172,7 @@ Board::paintEvent(QPaintEvent *)
     }
   }
   // Black
-  for (unsigned int i = 0; i < osl::PieceStand::order.capacity(); i++)
+  for (unsigned int i = 0; i < osl::PieceStand::order.size(); i++)
   {
     int y = BOX_SIZE * 2 + i * BOX_SIZE;
     osl::Ptype pt = osl::PieceStand::order[i];
@@ -190,7 +190,7 @@ Board::paintEvent(QPaintEvent *)
     }
   }
   // White
-  for (unsigned int i = 0; i < osl::PieceStand::order.capacity(); i++)
+  for (unsigned int i = 0; i < osl::PieceStand::order.size(); i++)
   {
     int x = 0;
     int y = BOX_SIZE * 9 - i * BOX_SIZE;
@@ -270,7 +270,7 @@ Board::mousePressEvent(QMouseEvent *e)
     {
       pieceNum = 9 - (e->y() / BOX_SIZE);
     }
-    if (0 <= pieceNum && pieceNum < (int)osl::PieceStand::order.capacity())
+    if (0 <= pieceNum && pieceNum < (int)osl::PieceStand::order.size())
     {
       osl::Ptype pt = osl::PieceStand::order[pieceNum];
       for (int i = 0; i < 40; i++)
