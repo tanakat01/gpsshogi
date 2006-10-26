@@ -5,6 +5,7 @@
 #include "osl/stat/probability.h"
 #include "osl/record/kisen.h"
 #include "osl/state/numEffectState.h"
+#include "osl/eval/progressEval.h"
 #include "osl/container/moveStack.h"
 #include "osl/effect_util/effectUtil.h"
 #include "osl/apply_move/applyMove.h"
@@ -19,6 +20,7 @@ namespace po = boost::program_options;
 
 using namespace osl;
 using namespace osl::category;
+using namespace osl::eval;
 
 template <class MoveGeneratorList>
 void analyze(size_t split, const std::string& output_prefix, 
@@ -312,7 +314,8 @@ private:
     // FWMoveGen の場合は来る
   }
 public:
-  void analyze(const NumEffectState& state, const MoveStack& history, Move m);
+  void analyze(const NumEffectState& state, const ProgressEval&,
+	       const MoveStack& history, Move m);
   void show(const std::string& output) const;
   void merge(const CategoryTable&);
 };
@@ -338,9 +341,11 @@ initCategoryList(int id, CategoryList<Head,Tail>)
 
 template <class MoveGeneratorList>
 void CategoryTable<MoveGeneratorList>::
-analyze(const NumEffectState& state, const MoveStack& history, Move recorded)
+analyze(const NumEffectState& state, const ProgressEval& eval,
+	const MoveStack& history, Move recorded)
 {
-  const CategoryEnv env(&state, CategoryTraits::maxProb(), &history);
+  const CategoryEnv env(&state, CategoryTraits::maxProb(), &history, 
+			eval.progress32());
   analyzeCategoryList(0, MoveGeneratorList(), env, recorded);
 }
 
@@ -443,6 +448,7 @@ struct AnalyzeInThread
       }
 
       NumEffectState state(kisen_file.getInitialState());
+      ProgressEval eval(state);
       const vector<Move> moves=kisen_file.getMoves(i);
       MoveStack history;
       for (size_t j=0; j<moves.size(); j++) {
@@ -457,8 +463,9 @@ struct AnalyzeInThread
 	}
 	if (j<2)
 	  goto next;
-	table.analyze(state, history, moves[j]);
+	table.analyze(state, eval, history, moves[j]);
       next:
+	ApplyMoveOfTurn::doMove(eval, state, moves[j]);
 	ApplyMoveOfTurn::doMove(state, moves[j]);
 	history.push(moves[j]);
       }
