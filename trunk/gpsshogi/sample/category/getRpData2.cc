@@ -178,35 +178,7 @@ private:
 			    const CategoryEnv& env, 
 			    MoveVector& moves, Move recorded, 
 			    const vector<int>& piece_values, 
-			    int& already_match)
-  {
-    if (Category::FirstMatchOnly && already_match)
-      return id + 1;
-    
-    int index_of_recorded_move = -1; // not found
-    vector<int> indices;
-    indices.reserve(moves.size());
-    for (size_t i=0; i<moves.size(); ++i)
-    {
-      const Move cur = moves[i];
-      const int piece_value = piece_values[i];
-      const std::pair<bool,size_t> r 
-	= CategoryUtil<Category>::getIndexIf(env, cur, piece_value);
-      if (r.first)
-      {
-	const size_t index = r.second;
-	indices.push_back(index);
-	if (cur == recorded)
-	{
-	  index_of_recorded_move = index;
-	  ++already_match;
-	}
-      }
-    }
-    assert(names[id] == Category::getName());
-    adjust(*table[id], indices, index_of_recorded_move);
-    return id + 1;
-  }
+			    int& already_match);
   template <class Category>
   int analyzeSubCategoryOne(int id, Category, Int2Type<true>,
 			    const CategoryEnv&, MoveVector&, Move, 
@@ -290,24 +262,7 @@ private:
   }
   template <class Head, class Tail>
   void analyzeCategoryList(int id, CategoryList<Head,Tail>, 
-			   const CategoryEnv& env, Move recorded)
-  {
-    bool break_match = false;
-    const int next_id = 
-      analyzeCategoryOne(id, Head(), 
-			 Int2Type<Head::probType == category::SPECIAL>(),
-			 Int2Type<Head::IsClassifier>(),
-			 env, recorded, break_match);
-    if (break_match)
-      return;
-    if (Head::IsKingEscape)
-    {
-      const Player turn = env.state->getTurn();
-      if (EffectUtil::isKingInCheck(turn, *env.state))
-	return;
-    }
-    analyzeCategoryList(next_id, Tail(), env, recorded);
-  }
+			   const CategoryEnv& env, Move recorded);
   void analyzeCategoryList(int, NullCategory, const CategoryEnv&, Move)
   {
     // StandardMoveGenerator の場合はここにこないが，
@@ -347,6 +302,66 @@ analyze(const NumEffectState& state, const ProgressEval& eval,
   const CategoryEnv env(&state, CategoryTraits::maxProb(), &history, 
 			eval.progress32());
   analyzeCategoryList(0, MoveGeneratorList(), env, recorded);
+}
+
+template <class MoveGeneratorList>
+template <class Category>
+int CategoryTable<MoveGeneratorList>::
+analyzeSubCategoryOne(int id, Category, Int2Type<false>,
+			  const CategoryEnv& env, 
+			  MoveVector& moves, Move recorded, 
+			  const vector<int>& piece_values, 
+			  int& already_match)
+{
+  if (Category::FirstMatchOnly && already_match)
+    return id + 1;
+    
+  int index_of_recorded_move = -1; // not found
+  vector<int> indices;
+  indices.reserve(moves.size());
+  for (size_t i=0; i<moves.size(); ++i)
+  {
+    const Move cur = moves[i];
+    const int piece_value = piece_values[i];
+    const std::pair<bool,size_t> r 
+      = CategoryUtil<Category>::getIndexIf(env, cur, piece_value);
+    if (r.first)
+    {
+      const size_t index = r.second;
+      indices.push_back(index);
+      if (cur == recorded)
+      {
+	index_of_recorded_move = index;
+	++already_match;
+      }
+    }
+  }
+  assert(names[id] == Category::getName());
+  adjust(*table[id], indices, index_of_recorded_move);
+  return id + 1;
+}
+
+template <class MoveGeneratorList>
+template <class Head, class Tail>
+void CategoryTable<MoveGeneratorList>::
+analyzeCategoryList(int id, CategoryList<Head,Tail>, 
+		    const CategoryEnv& env, Move recorded)
+{
+  bool break_match = false;
+  const int next_id = 
+    analyzeCategoryOne(id, Head(), 
+		       Int2Type<Head::probType == category::SPECIAL>(),
+		       Int2Type<Head::IsClassifier>(),
+		       env, recorded, break_match);
+  if (break_match)
+    return;
+  if (Head::IsKingEscape)
+  {
+    const Player turn = env.state->getTurn();
+    if (EffectUtil::isKingInCheck(turn, *env.state))
+      return;
+  }
+  analyzeCategoryList(next_id, Tail(), env, recorded);
 }
 
 template <class MoveGeneratorList>
