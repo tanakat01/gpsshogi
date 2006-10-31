@@ -1,6 +1,8 @@
 #include "osl/category/standardMoveGenerator.h"
 #include "osl/category/fWMoveGen.h"
 #include "osl/category/categoryUtil.h"
+#include "osl/category/indexUtil.h"
+#include "osl/checkmate/immediateCheckmate.h"
 #include "osl/move_generator/allMoves.h"
 #include "osl/stat/probability.h"
 #include "osl/record/kisen.h"
@@ -91,6 +93,10 @@ int main(int argc, char **argv)
     break;
   case 1:
     analyze<FWMoveGen>(num_cpus, output_prefix, num_records, kisen_file_name,
+		       consider_all);
+    break;
+  case 2:
+    analyze<CategoryList<KingEscape,CategoryList<Check> > >(num_cpus, output_prefix, num_records, kisen_file_name,
 		       consider_all);
     break;
   default:
@@ -231,8 +237,8 @@ private:
   {
     MoveLogProbVector moves;	
     vector<int> indices(Move::MaxUniqMoves);
-    CategoryUtil<Category>::generateWithIndex(env, moves, 
-					      &*indices.begin());
+    IndexUtil<Category>::generateWithIndex(env, moves, 
+					   &*indices.begin());
     indices.resize(moves.size());
     int index_of_recorded_move = -1; // not found
     for (size_t i=0; i<moves.size(); ++i)
@@ -457,7 +463,7 @@ struct AnalyzeInThread
     {
       if (i % 1000 == 0) {
 	if (i % 10000 == 0)
-	  std::cerr << "\n*\n";
+	  std::cerr << "\n* " << i << "\n";
 	else
 	  std::cerr << ".";
       }
@@ -469,15 +475,19 @@ struct AnalyzeInThread
       for (size_t j=0; j<moves.size(); j++) {
 	const Position opponent_king 
 	  = state.getKingPosition(alt(state.getTurn()));
-
+	const Player turn = state.getTurn();
 	// 自分の手番で相手の王が利きがある => 直前の手が非合法手
-	if (state.hasEffectBy(state.getTurn(),opponent_king))
+	if (state.hasEffectBy(turn, opponent_king))
 	{
 	  std::cerr << "e"; // state;
 	  break;
 	}
 	if (j<2)
 	  goto next;
+	if (! EffectUtil::isKingInCheck(turn, state)
+	    && ImmediateCheckmate::hasCheckmateMove(turn, state))
+	  goto next;
+
 	table.analyze(state, eval, history, moves[j]);
       next:
 	ApplyMoveOfTurn::doMove(eval, state, moves[j]);
@@ -485,7 +495,7 @@ struct AnalyzeInThread
 	history.push(moves[j]);
       }
     }
-    std::cerr <<"\n";
+    std::cerr << "\n";
   }
 };
 
