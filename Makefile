@@ -1,0 +1,15 @@
+GPSSHOGI_HOME = .
+-include makefile.local
+include $(GPSSHOGI_HOME)/makefile.conf
+
+all:
+
+viewer: gui-lib
+	-rm sample/viewer/viewer
+	cd sample/viewer; env $(QMAKEENV) $(QMAKEPATH)qmake $(QMAKEARG)
+	cd sample/viewer; env $(QMAKEENV) $(MAKE)
+
+gui-lib:
+	-rm lib/gui/libgpsshogigui*
+	cd lib/gui; env $(QMAKEENV) $(QMAKEPATH)qmake $(QMAKEARG)
+	cd lib/gui; env $(QMAKEENV) $(MAKE)
