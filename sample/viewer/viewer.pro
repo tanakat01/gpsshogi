@@ -10,10 +10,11 @@ macx {
 } else {
   LIBS += -Wl,-rpath,`pwd`/$$GPSSHOGIGUI
 }
-LIBS += -L$$GPSSHOGIGUI -lgpsshogigui -lboost_thread
 
-include(../../qt-common.pro)
 include(../../qt-common-local.pro)
+include(../../qt-common.pro)
+
+LIBS += -L$$GPSSHOGIGUI -lgpsshogigui -lboost_thread$$BOOST_POSTFIX_MT
 
 qt_version = $$[QT_VERSION]
 qt4 = $$find(qt_version, "^4")
