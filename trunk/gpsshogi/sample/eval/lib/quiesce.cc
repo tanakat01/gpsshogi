@@ -1,0 +1,188 @@
+/* quiesce.cc
+ */
+#include "quiesce.h"
+#include "osl/search/sortCaptureMoves.h"
+#include "osl/move_order/captureSort.h"
+#include "osl/checkmate/immediateCheckmate.h"
+#include "osl/eval/evalTraits.h"
+#include "osl/effect_util/effectUtil.h"
+#include "osl/move_generator/capture.h"
+#include "osl/move_generator/escape.h"
+#include "osl/move_action/store.h"
+#include "osl/apply_move/doUndoMoveLock.h"
+
+gpsshogi::
+Table::Table()
+{
+}
+
+gpsshogi::
+Table::~Table()
+{
+}
+
+gpsshogi::Record *gpsshogi::
+Table::allocate(const HashKey& key)
+{
+  return &table[key];
+}
+
+void gpsshogi::
+Table::clear()
+{
+  table.clear();
+}
+
+/* ------------------------------------------------------------------------- */
+
+gpsshogi::
+Quiesce::Quiesce(Eval *e) : eval(e), state(0)
+{
+}
+
+gpsshogi::
+Quiesce::~Quiesce()
+{
+}
+
+void gpsshogi::
+Quiesce::clear()
+{
+  table.clear();
+}
+    
+void gpsshogi::
+Quiesce::quiesce(NumEffectState& state,
+		 int& value, MoveVector& pv)
+{
+  quiesce(state, value, pv, -infty(BLACK), infty(BLACK));
+}
+
+void gpsshogi::
+Quiesce::quiesce(NumEffectState& state,
+		 int& value, MoveVector& pv, int alpha, int beta)
+{
+  assert(alpha != beta);
+
+  const Player turn = state.getTurn();
+  if (eval::betterThan(turn, alpha, beta))
+    std::swap(alpha, beta);
+
+  key = HashKey::calcHash(state);
+  this->state = &state;
+
+  value = search(alpha, beta, 6);
+
+  while (true) {
+    Record *record = table.allocate(key);
+    if (! record->best_move.isNormal())
+      break;
+    pv.push_back(record->best_move);
+    key = key.newHashWithMove(record->best_move);
+  }
+
+  this->state = 0;
+}
+
+int gpsshogi::
+Quiesce::search(int alpha, int beta, int depth_left)
+{
+  const Player turn = state->getTurn();
+  if (EffectUtil::isKingInCheck(alt(turn), *state))
+    return infty(turn);
+
+  const int initial_alpha = alpha;
+  const bool is_king_in_check = EffectUtil::isKingInCheck(turn, *state);
+
+  const int stand_pat = eval->eval(*state);
+  if (depth_left <= 0)
+    return stand_pat;
+  if (! is_king_in_check) {
+    if (eval::notLessThan(turn, stand_pat, beta))
+      return stand_pat;
+    alpha = eval::max(turn, alpha, stand_pat);
+  }
+
+  // table
+  Record *record = table.allocate(key);
+  if (record->lower_depth >= depth_left) {
+    if (eval::betterThan(turn, record->lower_bound, alpha)) {
+      if (eval::notLessThan(turn, record->lower_bound, beta)) {
+	return record->lower_bound;
+      }
+      alpha = record->lower_bound;
+    }
+  }
+  Move checkmate_move;
+  if (! is_king_in_check
+      && ImmediateCheckmate::hasCheckmateMove(turn, *state, checkmate_move)) {
+    record->lower_depth = record->upper_depth = 100;
+    record->lower_bound = record->upper_bound = infty(turn);
+    record->best_move = checkmate_move;
+    return infty(turn);
+  }
+  if (record->upper_depth >= depth_left) {
+    if (eval::betterThan(turn, beta, record->upper_bound)) {
+      if (eval::notLessThan(turn, alpha, record->upper_bound)) {
+	return record->upper_bound;
+      }
+      beta = eval::max(turn, alpha, record->upper_bound);
+    }
+  }
+
+  // move generation
+  MoveVector moves;
+  if (is_king_in_check) {
+    GenerateEscapeKing::generate(*state, moves);
+    move_order::CaptureSort::sort(moves.begin(), moves.end());
+  }
+  else {
+    move_action::Store store(moves);
+    for (int i=0; i<Piece::SIZE; ++i) {
+      const Piece piece = state->getPieceOf(i);
+      if (! piece.isOnBoardByOwner(alt(turn)))
+	continue;
+
+      move_generator::GenerateCapture::generate(turn, *state, piece.position(), 
+						store);
+    }
+    search::SortCaptureMoves::sortByTakeBack(*state, moves);
+  }
+
+  Move best_move = Move::PASS(turn);
+  for (MoveVector::const_iterator p=moves.begin(); p!=moves.end(); ++p) {
+    int value;
+    {
+      const HashKey old_hash = key;
+      DoUndoMoveLock lock(*state, *p);
+
+      key = old_hash.newHashWithMove(*p);
+      value = search(beta, alpha, depth_left-1);
+      key = old_hash;
+    }
+    if (eval::betterThan(turn, value, alpha)) {
+      if (eval::notLessThan(turn, value, beta)) {
+	record->lower_bound = value;
+	record->lower_depth = depth_left;
+	record->best_move = *p;
+	return value;
+      }
+      alpha = value;
+      best_move = *p;
+    }
+  }
+  record->upper_bound = alpha;
+  record->upper_depth = depth_left;
+  if (eval::betterThan(turn, alpha, initial_alpha)) {
+    record->lower_bound = alpha;
+    record->lower_depth = depth_left;
+    record->best_move = best_move;
+  }
+  return alpha;
+}
+
+/* ------------------------------------------------------------------------- */
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

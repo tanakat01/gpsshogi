@@ -1,0 +1,65 @@
+/* quiesce.h
+ */
+#ifndef GPSSHOGI_LEARN_QUIESCE_H
+#define GPSSHOGI_LEARN_QUIESCE_H
+
+#include "eval.h"
+#include "osl/hash/hashKey.h"
+#include "osl/container/moveVector.h"
+#include "osl/stl/hash_map.h"
+
+namespace gpsshogi
+{
+  using namespace osl;
+  struct Record
+  {
+    int lower_bound, upper_bound;
+    int lower_depth, upper_depth;
+    Move best_move;    
+    Record() : lower_bound(0), upper_bound(0), lower_depth(-1), upper_depth(-1)
+    {
+    }
+  };
+  class Table
+  {
+    typedef hash_map<HashKey, Record> map_t;
+    map_t table;
+  public:
+    Table();
+    ~Table();
+
+    Record *allocate(const HashKey&);
+    void clear();
+  };
+  class Quiesce
+  {
+    Eval *eval;			// acquaintance
+    NumEffectState *state;
+    HashKey key;
+    Table table;
+  public:
+    Quiesce(Eval *);
+    ~Quiesce();
+    
+    void quiesce(NumEffectState& state,
+		 int& value, MoveVector& pv);
+    void quiesce(NumEffectState& state,
+		 int& value, MoveVector& pv, int alpha, int beta);
+
+    int search(int alpha, int beta, int depth_left);
+
+    void clear();
+    
+    static const int black_infty = 100000;
+    static int infty(Player turn) 
+    {
+      return (turn == BLACK) ? black_infty : -black_infty;
+    }
+  };
+}
+
+#endif /* GPSSHOGI_LEARN_QUIESCE_H */
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
