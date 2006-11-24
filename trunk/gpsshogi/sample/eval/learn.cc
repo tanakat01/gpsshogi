@@ -146,7 +146,7 @@ void analyze(size_t split, const std::string& output_prefix,
 
     const double error = analyzers[0].averageErrors();
     std::cerr << "loop " << l << " e " << error
-	      << std::endl;
+	      << " (" << analyzers[0].numInstances() << ") " << std::endl;
     
     int delta = 5;
     if (l > 40)

@@ -50,6 +50,7 @@ namespace gpsshogi
     void reset();
 
     double averageErrors() const { return errors.getAverage(); }
+    size_t numInstances() const { return errors.numElements(); }
 
     static const double eps = 0.001;
     static double tx(double x) 

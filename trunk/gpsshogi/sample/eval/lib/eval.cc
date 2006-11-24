@@ -1,4 +1,4 @@
-/* eval.cc
+ /* eval.cc
  */
 #include "eval.h"
 #include "osl/eval/pieceEval.h"
@@ -32,9 +32,9 @@ PieceEval::PieceEval()
     values[i] = isMajor(ptype)*600 + (ptype == GOLD || isPromoted(ptype))*200 + 400;
   }
   values[PAWN] = 100;
+  // std::fill(values.begin(), values.end(), 100);
 #endif
 #if 0
-  // std::fill(values.begin(), values.end(), 100);
   std::fill(values.begin(), values.end(), 400);
   values[PAWN] = 100;
 #endif
