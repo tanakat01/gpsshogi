@@ -52,21 +52,17 @@ Analyzer::analyzePair(const MoveData& selected,
 		      NumEffectState& state, 
 		      const MoveVector& pv, int value)
 {
-  errors.add(tx(value - selected.value));
-#if 0
-  if (selected.value != value)
-      std::cerr << value - selected.value
-		<< "  " << tx(value - selected.value) << "\n";
-#endif
-  const double coef = tpx(value - selected.value);
+  const int turn_coef = (state.getTurn() == BLACK) ? -1 : 1; // note: one move after root
+  const double coef = tpx((value - selected.value)*turn_coef);
   if (coef < eps)		// shortcut
     return;
+  errors.add(tx((value - selected.value)*turn_coef));
 
   MoveData sibling;
   analyzeLeaf(state, pv, value, sibling);
 
   for (size_t i=0; i<dimension; ++i) {
-    total[i].add(coef*(sibling.diffs[i] - selected.diffs[i]));
+    total[i].add(coef*turn_coef*(sibling.diffs[i] - selected.diffs[i]));
   }
 }
 
@@ -83,6 +79,9 @@ Analyzer::analyzePosition(Quiesce& quiesce,
     analyzeLeaf(state, pv, value, selected);
   }
 
+  if (abs(selected.value) == quiesce.infty(BLACK))
+    return;
+  
   // std::cerr << state << best_move << selected.value << "\n";
   
   MoveVector moves;
@@ -96,6 +95,9 @@ Analyzer::analyzePosition(Quiesce& quiesce,
     MoveVector pv;
     int value;
     quiesce.quiesce(state, value, pv, selected.value-300, selected.value+300);
+
+    if (abs(value) == quiesce.infty(BLACK))
+      continue;
     analyzePair(selected, state, pv, value);
   }
   quiesce.clear();
@@ -110,8 +112,7 @@ Analyzer::analyzeRecord(NumEffectState& state, const vector<Move>& moves)
       = state.getKingPosition(alt(state.getTurn()));
     const Player turn = state.getTurn();
     // 自分の手番で相手の王が利きがある => 直前の手が非合法手
-    if (state.hasEffectBy(turn, opponent_king))
-    {
+    if (state.hasEffectBy(turn, opponent_king)) {
       std::cerr << "e"; // state;
       break;
     }
@@ -119,8 +120,10 @@ Analyzer::analyzeRecord(NumEffectState& state, const vector<Move>& moves)
     ApplyMoveOfTurn::doMove(state, moves[j]);
 
     const progress::Effect5x3 progress(state);
-    if (progress.progress16().value() > 10) // ignore near endgame
+#if 0
+    if (progress.progress16().value() > 8) // ignore near endgame
       break;
+#endif
   }
 }
 

@@ -71,7 +71,7 @@ Quiesce::quiesce(NumEffectState& state,
   key = HashKey::calcHash(state);
   this->state = &state;
 
-  value = search(alpha, beta, 6);
+  value = search(alpha, beta, 3);
 
   while (true) {
     Record *record = table.allocate(key);
@@ -105,6 +105,7 @@ Quiesce::search(int alpha, int beta, int depth_left)
 
   // table
   Record *record = table.allocate(key);
+  const int checkmate_special_depth = 100;
   if (record->lower_depth >= depth_left) {
     if (eval::betterThan(turn, record->lower_bound, alpha)) {
       if (eval::notLessThan(turn, record->lower_bound, beta)) {
@@ -116,10 +117,9 @@ Quiesce::search(int alpha, int beta, int depth_left)
   Move checkmate_move;
   if (! is_king_in_check
       && ImmediateCheckmate::hasCheckmateMove(turn, *state, checkmate_move)) {
-    record->lower_depth = record->upper_depth = 100;
-    record->lower_bound = record->upper_bound = infty(turn);
     record->best_move = checkmate_move;
-    return infty(turn);
+    record->lower_depth = record->upper_depth = checkmate_special_depth;
+    return record->lower_bound = record->upper_bound = infty(turn);
   }
   if (record->upper_depth >= depth_left) {
     if (eval::betterThan(turn, beta, record->upper_bound)) {
@@ -135,6 +135,10 @@ Quiesce::search(int alpha, int beta, int depth_left)
   if (is_king_in_check) {
     GenerateEscapeKing::generate(*state, moves);
     move_order::CaptureSort::sort(moves.begin(), moves.end());
+    if (moves.empty()) {
+      record->lower_depth = record->upper_depth = checkmate_special_depth;
+      return record->lower_bound = record->upper_bound = -infty(turn);
+    }
   }
   else {
     move_action::Store store(moves);

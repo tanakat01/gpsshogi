@@ -23,10 +23,15 @@ PROGRAMS = $(SRCS:.cc=)
 
 LIB_EVAL = ./lib/libeval.a
 
-all: $(PROGRAMS)
+all: 
+	$(MAKE) update-lib 
+	$(MAKE) $(PROGRAMS)
 $(PROGRAMS): $(LIB_EVAL) $(FILE_OSL_ALL)
 
 CC = $(CXX)
+
+update-lib:
+	cd ./lib; $(MAKE) RELEASE=$(RELEASE)
 
 clean: 
 	-rm -f core *.o $(PROGRAMS) nohup.out *~
