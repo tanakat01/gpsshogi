@@ -5,8 +5,8 @@
 
 #include "osl/state/numEffectState.h"
 #include "osl/container/moveVector.h"
-#include "osl/stl/vector.h"
 #include "osl/stat/average.h"
+#include "osl/stl/vector.h"
 #include <cmath>
 
 namespace gpsshogi
@@ -15,8 +15,19 @@ namespace gpsshogi
   
   struct MoveData
   {
+    typedef vector<std::pair<int,double> > vector_t;
+
     int value;
-    vector<double> diffs;
+    vector_t diffs;
+    explicit MoveData(size_t capacity=0) 
+    {
+      diffs.reserve(capacity);
+    }
+    void clear()
+    {
+      diffs.clear();
+    }
+    void sort();
   };
   class Eval;
   class Quiesce;
@@ -52,7 +63,7 @@ namespace gpsshogi
     double averageErrors() const { return errors.getAverage(); }
     size_t numInstances() const { return errors.numElements(); }
 
-    static const double eps = 0.001;
+    static const double eps = 0.00001;
     static double tx(double x) 
     {
       return 1.0/(1.0+exp(-x*3.0/100.0));
