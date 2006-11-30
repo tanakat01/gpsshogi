@@ -92,6 +92,7 @@ Quiesce::search(int alpha, int beta, int depth_left)
     return infty(turn);
 
   const int initial_alpha = alpha;
+  int best_value = -infty(turn);
   const bool is_king_in_check = EffectUtil::isKingInCheck(turn, *state);
 
   const int stand_pat = eval->eval(*state);
@@ -100,18 +101,22 @@ Quiesce::search(int alpha, int beta, int depth_left)
   if (! is_king_in_check) {
     if (eval::notLessThan(turn, stand_pat, beta))
       return stand_pat;
-    alpha = eval::max(turn, alpha, stand_pat);
+    best_value = eval::max(turn, best_value, stand_pat);
+    alpha = eval::max(turn, alpha, best_value);
   }
 
   // table
   Record *record = table.allocate(key);
   const int checkmate_special_depth = 100;
   if (record->lower_depth >= depth_left) {
-    if (eval::betterThan(turn, record->lower_bound, alpha)) {
-      if (eval::notLessThan(turn, record->lower_bound, beta)) {
-	return record->lower_bound;
+    if (eval::betterThan(turn, record->lower_bound, best_value)) {
+      if (eval::betterThan(turn, record->lower_bound, alpha)) {
+	if (eval::notLessThan(turn, record->lower_bound, beta)) {
+	  return record->lower_bound;
+	}
+	alpha = record->lower_bound;
       }
-      alpha = record->lower_bound;
+      best_value = record->lower_bound;
     }
   }
   Move checkmate_move;
@@ -155,6 +160,8 @@ Quiesce::search(int alpha, int beta, int depth_left)
 
   Move best_move = Move::PASS(turn);
   for (MoveVector::const_iterator p=moves.begin(); p!=moves.end(); ++p) {
+    assert(eval::notLessThan(turn, alpha, best_value));
+    assert(eval::notLessThan(turn, beta, alpha));
     int value;
     {
       const HashKey old_hash = key;
@@ -164,25 +171,28 @@ Quiesce::search(int alpha, int beta, int depth_left)
       value = search(beta, alpha, depth_left-1);
       key = old_hash;
     }
-    if (eval::betterThan(turn, value, alpha)) {
-      if (eval::notLessThan(turn, value, beta)) {
-	record->lower_bound = value;
-	record->lower_depth = depth_left;
-	record->best_move = *p;
-	return value;
+    if (eval::betterThan(turn, value, best_value)) {
+      if (eval::betterThan(turn, value, alpha)) {
+	if (eval::notLessThan(turn, value, beta)) {
+	  record->lower_bound = value;
+	  record->lower_depth = depth_left;
+	  record->best_move = *p;
+	  return value;
+	}
+	alpha = value;
       }
-      alpha = value;
+      best_value = value;
       best_move = *p;
     }
   }
   record->upper_bound = alpha;
   record->upper_depth = depth_left;
-  if (eval::betterThan(turn, alpha, initial_alpha)) {
-    record->lower_bound = alpha;
+  if (eval::betterThan(turn, best_value, initial_alpha)) {
+    record->lower_bound = best_value;
     record->lower_depth = depth_left;
     record->best_move = best_move;
   }
-  return alpha;
+  return best_value;
 }
 
 /* ------------------------------------------------------------------------- */

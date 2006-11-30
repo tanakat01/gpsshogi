@@ -7,7 +7,6 @@
 
 #include <cppunit/TestCase.h>
 #include <cppunit/extensions/HelperMacros.h>
-#include <iostream>
 
 class QuiesceTest : public CppUnit::TestFixture 
 {
@@ -29,6 +28,7 @@ using namespace osl::eval;
 extern bool isShortTest;
 
 const int Gold = gpsshogi::PieceEval().value(GOLD);
+const int Bishop = gpsshogi::PieceEval().value(BISHOP);
 const int Rook = gpsshogi::PieceEval().value(ROOK);
 
 void QuiesceTest::testConstruct()
@@ -192,6 +192,34 @@ void QuiesceTest::testCheckmate()
     const Move m68to(Position(6,7),Position(6,8),PPAWN,PTYPE_EMPTY,true,WHITE);
     CPPUNIT_ASSERT_EQUAL((size_t)1, pv.size());
     CPPUNIT_ASSERT_EQUAL(m68to, pv[0]);
+  }
+  {
+    NumEffectState state(CsaString(
+			   "P1-KY-KE-GI-KI-OU-KI-GI-KE-KY\n"
+			   "P2 * -HI *  *  *  *  * -KA * \n"
+			   "P3-FU-FU-FU-FU-FU-FU * -FU-FU\n"
+			   "P4 *  *  *  *  *  * -FU *  * \n"
+			   "P5 *  *  *  *  *  *  *  *  * \n"
+			   "P6 *  * +FU *  *  *  *  *  * \n"
+			   "P7+FU+FU * +FU+FU+FU+FU+FU+FU\n"
+			   "P8 * +KA * +GI *  *  * +HI * \n"
+			   "P9+KY+KE * +KI+OU+KI+GI+KE+KY\n"
+			   "-\n").getInitialState());
+    MoveVector pv;
+    int value;
+    quiesce.quiesce(state, value, pv);
+    CPPUNIT_ASSERT(value < -Bishop*2);
+    const Move m88um(Position(2,2),Position(8,8),PBISHOP,BISHOP,true,WHITE);
+    CPPUNIT_ASSERT_EQUAL((size_t)1, pv.size());
+    CPPUNIT_ASSERT_EQUAL(m88um, pv[0]);
+
+    quiesce.clear();
+    pv.clear();
+
+    quiesce.quiesce(state, value, pv, -300, 300);
+    CPPUNIT_ASSERT(value < -Bishop*2);
+    CPPUNIT_ASSERT_EQUAL((size_t)1, pv.size());
+    CPPUNIT_ASSERT_EQUAL(m88um, pv[0]);
   }
 }
 
