@@ -80,6 +80,16 @@ PieceEval::dimension() const
   return values.size();
 }
 
+void gpsshogi::
+PieceEval::allDifferential(const NumEffectState& state,
+			   vector<std::pair<int, double> >& diffs) const
+{
+  assert(diffs.size() == 0);
+  for (size_t i=0; i<dimension(); ++i) {
+    diffs.push_back(std::make_pair((int)i, differential(state, i)));
+  }
+}
+
 double gpsshogi::
 PieceEval::differential(const NumEffectState& state, size_t index) const
 {
@@ -102,6 +112,136 @@ void gpsshogi::
 PieceEval::showSummary(std::ostream& os) const
 {
   for (size_t i=0; i<values.size(); ++i) {
+    const Ptype ptype = static_cast<Ptype>(i);
+    if (! isPiece(ptype))
+      continue;
+    os << ptype << " " << values[i] << "  ";
+    if (ptype == KING)
+      os << std::endl;
+  }
+  os << std::endl;
+}
+
+/* ------------------------------------------------------------------------- */
+
+gpsshogi::
+KingEval::KingEval()
+{
+  std::fill(values.begin(), values.end(), 0);
+  for (int i=0; i<PTYPE_SIZE; ++i)
+    values[i] = eval::Ptype_Eval_Table.value(static_cast<Ptype>(i))*100/128;
+#if 0
+  for (size_t i=0; i<values.size(); ++i) {
+    const Ptype ptype = static_cast<Ptype>(i);
+    if (! isPiece(ptype)) {
+      values[i] = 0;
+      continue;
+    }
+    values[i] = isMajor(ptype)*600 + (ptype == GOLD || isPromoted(ptype))*200 + 400;
+  }
+  values[PAWN] = 100;
+#endif
+#if 0
+  std::fill(values.begin(), values.end(), 400);
+  values[PAWN] = 100;
+#endif
+}
+
+gpsshogi::
+KingEval::~KingEval()
+{
+}
+
+void gpsshogi::
+KingEval::allDifferential(const NumEffectState& state,
+			  vector<std::pair<int, double> >& diffs) const
+{
+  assert(diffs.size() == 0);
+
+  diffs.resize(PTYPE_SIZE);
+  for (int i=0; i<PTYPE_SIZE; ++i)
+    diffs[i] = std::make_pair(i,0.0);
+  for (int i=0; i<Piece::SIZE; ++i) {
+    const Piece piece = state.getPieceOf(i);
+    if (piece.ptype() == PAWN)
+      continue;
+    diffs[piece.ptype()].second += (piece.owner()==BLACK) ? 1 : -1;
+  }
+  const Position black_king = state.getKingPosition<BLACK>();
+  for (int i=0; i<Piece::SIZE; ++i) {
+    const Piece piece = state.getPieceOf(i);
+    if (! piece.isOnBoard())
+      continue;
+    const int index = this->index(BLACK, black_king, 
+				  piece.position(), piece.ptypeO());
+    diffs.push_back(std::make_pair(index, 1.0));
+  }
+  const Position white_king = state.getKingPosition<WHITE>();
+  for (int i=0; i<Piece::SIZE; ++i) {
+    const Piece piece = state.getPieceOf(i);
+    if (! piece.isOnBoard())
+      continue;    
+    const int index = this->index(WHITE, white_king, 
+				  piece.position(), piece.ptypeO());
+    diffs.push_back(std::make_pair(index, 1.0));
+  }
+}
+
+int gpsshogi::
+KingEval::eval(const NumEffectState& state) const
+{
+  int sum = 0;
+  for (int i=0; i<Piece::SIZE; ++i) {
+    const Piece piece = state.getPieceOf(i);
+    const int value = this->value(piece.ptype());
+    sum += (piece.owner()==BLACK) ? value : -value;
+  }
+  const Position black_king = state.getKingPosition<BLACK>();
+  for (int i=0; i<Piece::SIZE; ++i) {
+    const Piece piece = state.getPieceOf(i);
+    if (! piece.isOnBoard())
+      continue;    
+    sum += 
+      this->values[index(BLACK, black_king, piece.position(), piece.ptypeO())];
+  }
+  const Position white_king = state.getKingPosition<WHITE>();
+  for (int i=0; i<Piece::SIZE; ++i) {
+    const Piece piece = state.getPieceOf(i);
+    if (piece.isOnBoard())
+      continue;    
+    sum += 
+      this->values[index(WHITE, white_king, piece.position(), piece.ptypeO())];
+  }
+  return sum;
+}
+
+bool gpsshogi::
+KingEval::load(const char *filename)
+{
+  std::ifstream is(filename);
+  for (size_t i=0; i<values.size(); ++i)
+    is >> values[i];
+  return is;
+}
+
+void gpsshogi::
+KingEval::save(const char *filename) const
+{
+  std::ofstream os(filename);
+  for (size_t i=0; i<values.size(); ++i)
+    os << values[i] << std::endl;
+}
+
+size_t gpsshogi::
+KingEval::dimension() const
+{
+  return values.size();
+}
+
+void gpsshogi::
+KingEval::showSummary(std::ostream& os) const
+{
+  for (int i=0; i<PTYPE_SIZE; ++i) {
     const Ptype ptype = static_cast<Ptype>(i);
     if (! isPiece(ptype))
       continue;

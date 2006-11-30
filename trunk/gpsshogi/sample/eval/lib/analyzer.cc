@@ -9,6 +9,29 @@
 #include "osl/apply_move/applyMove.h"
 #include <iostream>
 
+// #define DEBUG_ALL
+
+/* ------------------------------------------------------------------------- */
+
+namespace 
+{
+  struct sort_by_index
+  {
+    bool operator()(const std::pair<int,double>& l, 
+		    const std::pair<int,double>& r) const 
+    {
+      return l.first < r.first;
+    }
+  };
+}
+
+void gpsshogi::MoveData::sort()
+{
+  std::sort(diffs.begin(), diffs.end(), sort_by_index());
+}
+
+/* ------------------------------------------------------------------------- */
+
 gpsshogi::
 Analyzer::Analyzer(Eval *e) 
   : total(e->dimension()), errors(),
@@ -36,15 +59,21 @@ Analyzer::analyzeLeaf(NumEffectState& state,
 		      MoveData& data) const
 {
   data.value = value;
-  data.diffs.resize(dimension);
 
   DoUndoMoveStack<NumEffectState> stack;
   for (MoveVector::const_iterator p=pv.begin(); p!=pv.end(); ++p) {
     stack.push(state, *p);
   }
-  for (size_t i=0; i<dimension; ++i) {
-    data.diffs[i] = eval->differential(state, i);
-  }
+#ifdef DEBUG_ALL
+  std::cerr << state;
+  std::cerr << value << "\n";
+#endif  
+  data.clear();
+  eval->allDifferential(state, data.diffs);
+  data.sort();
+#ifdef DEBUG_ALL
+  std::cerr << "\n";
+#endif
 }
 
 void gpsshogi::
@@ -52,17 +81,64 @@ Analyzer::analyzePair(const MoveData& selected,
 		      NumEffectState& state, 
 		      const MoveVector& pv, int value)
 {
+#ifdef DEBUG_ALL
+  std::cerr << value << " - " << selected.value << " = "
+	    << value - selected.value << "\n";
+#endif
   const int turn_coef = (state.getTurn() == BLACK) ? -1 : 1; // note: one move after root
   const double coef = tpx((value - selected.value)*turn_coef);
-  if (coef < eps)		// shortcut
-    return;
-  errors.add(tx((value - selected.value)*turn_coef));
 
-  MoveData sibling;
+#ifdef DEBUG_ALL
+  if (fabs(coef) <= eps)		// shortcut
+    return;
+#endif
+  const double e = tx((value - selected.value)*turn_coef);
+  errors.add(e);
+#ifdef DEBUG_ALL
+  std::cerr << "coef " << coef << " " << turn_coef << " " << coef*turn_coef
+	    << "\n";
+#endif
+  MoveData sibling(dimension);
   analyzeLeaf(state, pv, value, sibling);
 
-  for (size_t i=0; i<dimension; ++i) {
-    total[i].add(coef*turn_coef*(sibling.diffs[i] - selected.diffs[i]));
+  MoveData::vector_t::const_iterator p = sibling.diffs.begin();
+  MoveData::vector_t::const_iterator q = selected.diffs.begin();
+
+  while (p != sibling.diffs.end() && q != selected.diffs.end()) {
+    const int index = std::min(p->first, q->first);
+    double diff;		// sibling[i] - selected[i];
+    if (p->first == q->first) {
+      diff = p->second - q->second;
+      ++p, ++q;
+    }
+    else if (p->first < q->first) {
+      diff = p->second;		// seleceted[index] == 0
+      ++p;
+    }
+    else {
+      assert(p->first > q->first);
+      diff = - (q->second);	// sibling[index] == 0
+      ++q;
+    }
+    if (fabs(diff) > eps) {
+      total[index].add(coef*turn_coef*diff);
+    }
+  }
+  while (p != sibling.diffs.end()) {
+    const int index = p->first;
+    const double diff = p->second; // seleceted[index] == 0
+    ++p;
+    if (fabs(diff) > eps) {
+      total[index].add(coef*turn_coef*diff);
+    }
+  }
+  while (q != selected.diffs.end()) {
+    const int index = q->first;
+    const double diff = - (q->second); // sibling[index] == 0
+    ++q;
+    if (fabs(diff) > eps) {
+      total[index].add(coef*turn_coef*diff);
+    }
   }
 }
 
@@ -76,13 +152,14 @@ Analyzer::analyzePosition(Quiesce& quiesce,
     MoveVector pv;
     int value;
     quiesce.quiesce(state, value, pv);
+#ifdef DEBUG_ALL
+    std::cerr << "*BEST*\n";
+#endif
     analyzeLeaf(state, pv, value, selected);
   }
 
   if (abs(selected.value) == quiesce.infty(BLACK))
     return;
-  
-  // std::cerr << state << best_move << selected.value << "\n";
   
   MoveVector moves;
   LegalMoves::generate(state, moves);
@@ -118,9 +195,8 @@ Analyzer::analyzeRecord(NumEffectState& state, const vector<Move>& moves)
     }
     analyzePosition(quiesce, state, moves[j]);
     ApplyMoveOfTurn::doMove(state, moves[j]);
-
-    const progress::Effect5x3 progress(state);
 #if 0
+    const progress::Effect5x3 progress(state);
     if (progress.progress16().value() > 8) // ignore near endgame
       break;
 #endif
@@ -132,8 +208,9 @@ Analyzer::update(int delta)
 {
   for (size_t i=0; i<dimension; ++i) {
     const double sum = total[i].getAverage()*total[i].numElements();
-    std::cerr << sum << "  ";
-    if (fabs(sum) < eps)
+    if (i < (size_t)PTYPE_SIZE)
+      std::cerr << sum << "  ";
+    if (total[i].numElements() == 0 || fabs(sum) < eps)
       continue;
     const int d = (fabs(sum) < 0.1) ? 1 : delta;
     if (sum > 0)

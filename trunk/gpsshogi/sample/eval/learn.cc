@@ -6,7 +6,7 @@
 #include "osl/apply_move/applyMove.h"
 
 #include <boost/ptr_container/ptr_vector.hpp>
-#include <boost/scoped_array.hpp>
+#include <boost/scoped_ptr.hpp>
 #include <boost/program_options.hpp>
 #include <boost/thread/thread.hpp>
 #include <string>
@@ -24,13 +24,13 @@ using namespace osl;
 void analyze(size_t split, const std::string& output_prefix, 
 	     size_t loop_count, const std::string& kisen_file_name);
 
+std::string eval_type;
 int main(int argc, char **argv)
 {
   size_t num_records;
   size_t num_cpus;
   std::string output_prefix;
   std::string kisen_file_name;
-
   po::options_description options("all_options");
 
   options.add_options()
@@ -46,6 +46,9 @@ int main(int argc, char **argv)
     ("kisen-file,k",
      po::value<std::string>(&kisen_file_name)->default_value("../../data/kisen/01.kif"),
      "filename for records to be analyzed")
+    ("eval,e",
+     po::value<std::string>(&eval_type)->default_value(std::string("piece")),
+     "evaluation function (king or piece)")
     ("help", "produce help message")
     ;
 
@@ -91,8 +94,8 @@ struct AnalyzeInThread
 
     for (size_t i=first; i<last; i++)
     {
-      if (i % 1000 == 0) {
-	if (i % 10000 == 0)
+      if (i % 10 == 0) {
+	if (i % 100 == 0)
 	  std::cerr << "\n* " << i << "\n";
 	else
 	  std::cerr << ".";
@@ -111,7 +114,19 @@ struct AnalyzeInThread
 void analyze(size_t split, const std::string& output_prefix, 
 	     size_t num_records, const std::string& kisen_file_name)
 {
-  gpsshogi::PieceEval eval;
+  boost::scoped_ptr<gpsshogi::Eval> eval;
+  if (eval_type == "piece") {
+    eval.reset(new gpsshogi::PieceEval());
+  }
+  else if (eval_type == "king") {
+    eval.reset(new gpsshogi::KingEval());
+  }
+  else {
+    std::cerr << "unknown eval type " << eval_type << "\n";
+    throw std::runtime_error("unknown eval type");
+  }
+  std::string log_filename = output_prefix + "log.txt";
+  std::ofstream olog(log_filename.c_str());
 
   KisenFile kisen_file(kisen_file_name.c_str());
   if (num_records==0)
@@ -119,7 +134,7 @@ void analyze(size_t split, const std::string& output_prefix,
 
   boost::ptr_vector<gpsshogi::Analyzer> analyzers(split);
   for (size_t i=0; i<split; ++i) {
-    analyzers.push_back(new gpsshogi::Analyzer(&eval));
+    analyzers.push_back(new gpsshogi::Analyzer(eval.get()));
   }
     
   for (size_t l=0; l<100; ++l) {
@@ -147,6 +162,8 @@ void analyze(size_t split, const std::string& output_prefix,
     const double error = analyzers[0].averageErrors();
     std::cerr << "loop " << l << " e " << error
 	      << " (" << analyzers[0].numInstances() << ") " << std::endl;
+    olog << "loop " << l << " e " << error
+	 << " (" << analyzers[0].numInstances() << ") " << std::endl;
     
     int delta = 5;
     if (l > 40)
@@ -155,10 +172,10 @@ void analyze(size_t split, const std::string& output_prefix,
       delta = 2;
     analyzers[0].update(delta);
 
-    eval.showSummary(std::cerr);
+    eval->showSummary(std::cerr);
     std::ostringstream ss;
     ss << output_prefix << l << ".txt";
-    eval.save(ss.str().c_str());
+    eval->save(ss.str().c_str());
     if (error < 0.01)
       break;
   }
