@@ -7,6 +7,7 @@
 #include "osl/eval/evalTraits.h"
 #include "osl/effect_util/effectUtil.h"
 #include "osl/move_generator/capture.h"
+#include "osl/move_generator/promote.h"
 #include "osl/move_generator/escape.h"
 #include "osl/move_action/store.h"
 #include "osl/apply_move/doUndoMoveLock.h"
@@ -147,6 +148,7 @@ Quiesce::search(int alpha, int beta, int depth_left)
   }
   else {
     move_action::Store store(moves);
+    // capture
     for (int i=0; i<Piece::SIZE; ++i) {
       const Piece piece = state->getPieceOf(i);
       if (! piece.isOnBoardByOwner(alt(turn)))
@@ -155,6 +157,8 @@ Quiesce::search(int alpha, int beta, int depth_left)
       move_generator::GenerateCapture::generate(turn, *state, piece.position(), 
 						store);
     }
+    // promote
+    move_generator::GeneratePromote<true>::generate(turn, *state, store);    
     search::SortCaptureMoves::sortByTakeBack(*state, moves);
   }
 
