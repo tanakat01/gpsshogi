@@ -9,7 +9,9 @@
 #include "osl/move_generator/capture.h"
 #include "osl/move_generator/promote.h"
 #include "osl/move_generator/escape.h"
+#include "osl/move_generator/allMoves.h"
 #include "osl/move_action/store.h"
+#include "osl/move_classifier/check.h"
 #include "osl/apply_move/doUndoMoveLock.h"
 
 gpsshogi::
@@ -37,7 +39,9 @@ Table::clear()
 /* ------------------------------------------------------------------------- */
 
 gpsshogi::
-Quiesce::Quiesce(Eval *e) : eval(e), state(0)
+Quiesce::Quiesce(Eval *e, int a, int q) 
+  : eval(e), state(0), all_moves_depth(a), quiesce_depth(q),
+    root_depth_left(0)
 {
 }
 
@@ -72,7 +76,8 @@ Quiesce::quiesce(NumEffectState& state,
   key = HashKey::calcHash(state);
   this->state = &state;
 
-  value = search(alpha, beta, 3);
+  root_depth_left = all_moves_depth + quiesce_depth;
+  value = search(alpha, beta, root_depth_left);
 
   while (true) {
     Record *record = table.allocate(key);
@@ -85,9 +90,37 @@ Quiesce::quiesce(NumEffectState& state,
   this->state = 0;
 }
 
+void gpsshogi::
+Quiesce::generateTacticalMoves(MoveVector& moves) const
+{
+  const Player turn = state->getTurn();
+  move_action::Store store(moves);
+  // capture
+  for (int i=0; i<Piece::SIZE; ++i) {
+    const Piece piece = state->getPieceOf(i);
+    if (! piece.isOnBoardByOwner(alt(turn)))
+      continue;
+
+    move_generator::GenerateCapture::generate(turn, *state, piece.position(), 
+					      store);
+  }
+  // promote
+  move_generator::GeneratePromote<true>::generate(turn, *state, store);    
+  search::SortCaptureMoves::sortByTakeBack(*state, moves);
+}
+
+void gpsshogi::
+Quiesce::generateAllMoves(MoveVector& moves) const
+{
+  GenerateAllMoves::generate(state->getTurn(), *state, moves);
+  search::SortCaptureMoves::sortByTakeBack(*state, moves);
+}
+
 int gpsshogi::
 Quiesce::search(int alpha, int beta, int depth_left)
 {
+  const bool in_full_search = root_depth_left - all_moves_depth < depth_left;
+
   const Player turn = state->getTurn();
   if (EffectUtil::isKingInCheck(alt(turn), *state))
     return infty(turn);
@@ -96,14 +129,23 @@ Quiesce::search(int alpha, int beta, int depth_left)
   int best_value = -infty(turn);
   const bool is_king_in_check = EffectUtil::isKingInCheck(turn, *state);
 
-  const int stand_pat = eval->eval(*state);
-  if (depth_left <= 0)
-    return stand_pat;
-  if (! is_king_in_check) {
-    if (eval::notLessThan(turn, stand_pat, beta))
-      return stand_pat;
-    best_value = eval::max(turn, best_value, stand_pat);
+  if (in_full_search) {
+    const int quiesce_value = search(alpha, beta, quiesce_depth);
+    if (eval::notLessThan(turn, quiesce_value, beta))
+      return quiesce_value;
+    best_value = eval::max(turn, best_value, quiesce_value);
     alpha = eval::max(turn, alpha, best_value);
+  }
+  else {
+    if (! is_king_in_check) {
+      const int stand_pat = eval->eval(*state);
+      if (depth_left <= 0)
+	return stand_pat;
+      if (eval::notLessThan(turn, stand_pat, beta))
+	return stand_pat;
+      best_value = eval::max(turn, best_value, stand_pat);
+      alpha = eval::max(turn, alpha, best_value);
+    }
   }
 
   // table
@@ -140,28 +182,22 @@ Quiesce::search(int alpha, int beta, int depth_left)
   MoveVector moves;
   if (is_king_in_check) {
     GenerateEscapeKing::generate(*state, moves);
-    move_order::CaptureSort::sort(moves.begin(), moves.end());
     if (moves.empty()) {
       record->lower_depth = record->upper_depth = checkmate_special_depth;
       return record->lower_bound = record->upper_bound = -infty(turn);
     }
+    move_order::CaptureSort::sort(moves.begin(), moves.end());
   }
   else {
-    move_action::Store store(moves);
-    // capture
-    for (int i=0; i<Piece::SIZE; ++i) {
-      const Piece piece = state->getPieceOf(i);
-      if (! piece.isOnBoardByOwner(alt(turn)))
-	continue;
-
-      move_generator::GenerateCapture::generate(turn, *state, piece.position(), 
-						store);
+    if (in_full_search) {
+      generateAllMoves(moves);
     }
-    // promote
-    move_generator::GeneratePromote<true>::generate(turn, *state, store);    
-    search::SortCaptureMoves::sortByTakeBack(*state, moves);
+    else {
+      generateTacticalMoves(moves);
+    }
   }
-
+  
+  // search
   Move best_move = Move::PASS(turn);
   for (MoveVector::const_iterator p=moves.begin(); p!=moves.end(); ++p) {
     assert(eval::notLessThan(turn, alpha, best_value));
