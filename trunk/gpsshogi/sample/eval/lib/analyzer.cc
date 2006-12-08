@@ -183,7 +183,7 @@ Analyzer::analyzePosition(Quiesce& quiesce,
 void gpsshogi::
 Analyzer::analyzeRecord(NumEffectState& state, const vector<Move>& moves)
 {
-  Quiesce quiesce(eval);
+  Quiesce quiesce(eval, 2, 4);
   for (size_t j=0; j<moves.size(); j++) {
     const Position opponent_king 
       = state.getKingPosition(alt(state.getTurn()));

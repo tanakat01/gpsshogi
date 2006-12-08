@@ -37,17 +37,21 @@ namespace gpsshogi
     NumEffectState *state;
     HashKey key;
     Table table;
+    int all_moves_depth, quiesce_depth;
+    int root_depth_left;
   public:
-    Quiesce(Eval *);
+    explicit Quiesce(Eval *, int all_moves_depth=0, int quiesce_depth=3);
     ~Quiesce();
     
     void quiesce(NumEffectState& state,
 		 int& value, MoveVector& pv);
     void quiesce(NumEffectState& state,
 		 int& value, MoveVector& pv, int alpha, int beta);
-
+  private:
     int search(int alpha, int beta, int depth_left);
-
+    void generateAllMoves(MoveVector&) const;
+    void generateTacticalMoves(MoveVector&) const;
+  public:
     void clear();
     
     static const int black_infty = 100000;
