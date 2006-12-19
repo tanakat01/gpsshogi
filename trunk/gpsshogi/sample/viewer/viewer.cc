@@ -114,12 +114,19 @@ Viewer::Viewer(QWidget *parent, const char *name)
   resetIcon();
 }
 
-int Viewer::evalState()
+const EvalInfo Viewer::evalState()
 {
   TabChild *child = (TabChild *)currentPage();
   osl::state::NumEffectState nState(child->getState());
   osl::eval::ProgressEval eval(nState);
-  return eval.value();
+  EvalInfo result;
+  result.total   = eval.value();
+  result.opening = eval.openingValue()*16;
+  result.ending  = eval.endgameValue()*16;
+  result.attack  = eval.attackBonus();
+  result.defense = eval.defenseBonus();
+  result.minor   = eval.minorPieceValue();
+  return result;
 }
 
 void Viewer::progressOfState(osl::stl::vector<int>& out)
