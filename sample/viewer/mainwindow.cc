@@ -285,7 +285,10 @@ void MainWindow::updateStatusBar()
   else
     turnLabel->setText(QString::fromUtf8("後手"));
 
-  evalLabel->setText(QString::fromUtf8("評価値: %1").arg(viewer->evalState()));
+  const EvalInfo eval = viewer->evalState();
+  evalLabel->setText(QString::fromUtf8("評価値: %1 (%2 %3 %4 %5 %6)")
+		     .arg(eval.total).arg(eval.opening).arg(eval.ending) 
+		     .arg(eval.attack).arg(eval.defense).arg(eval.minor));
   osl::stl::vector<int> progress;
   viewer->progressOfState(progress);
   progressLabel->setText(QString::fromUtf8("進行度: %1 %2 %3").arg(progress[0]).arg(progress[1]).arg(progress[2]));
