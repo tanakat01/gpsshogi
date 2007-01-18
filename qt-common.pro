@@ -1,9 +1,13 @@
+isEmpty(OSL_HOME_QT) {
+  OSL_HOME_QT = ../../../osl
+}
+
 contains(TEMPLATE, app) {
  OSL_LIB *= lib
  equals(OSL_LIB, lib) {
- LIBS += -L../../../osl/lib -losl_search -losl_board -lboost_filesystem$$BOOST_POSTFIX
+ LIBS += -L$$OSL_HOME_QT/lib -losl_search -losl_board -lboost_filesystem$$BOOST_POSTFIX
  } else {
- LIBS += -L../../../osl/release -losl_search -losl_board -lboost_filesystem$$BOOST_POSTFIX
+ LIBS += -L$$OSL_HOME_QT/release -losl_search -losl_board -lboost_filesystem$$BOOST_POSTFIX
  }
 }
 
@@ -14,6 +18,6 @@ equals(OSL_MALLOC, pool) {
 DEFINES += USE_GPL_POOL_ALLOCATOR
 } else { 
   contains(TEMPLATE, app) {
-    LIBS += -L../../../osl/lib/third_party/$$TCMALLOC -ltcmalloc
+    LIBS += -L$$OSL_HOME_QT/lib/third_party/$$TCMALLOC -ltcmalloc
   }
 }
