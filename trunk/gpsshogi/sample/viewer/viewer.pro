@@ -1,7 +1,11 @@
 TEMPLATE = app
 CONFIG += qt thread warn_on
-INCLUDEPATH += . ../../../osl/include ../../include
-DEPENDPATH  += . ../../../osl/include ../../include
+
+include(../../qt-common-local.pro)
+include(../../qt-common.pro)
+
+INCLUDEPATH += . $$OSL_HOME_QT/include ../../include
+DEPENDPATH  += . $$OSL_HOME_QT/osl/include ../../include
 isEmpty(GPSSHOGIGUI) {
 GPSSHOGIGUI = ../../lib/gui
 }
@@ -11,8 +15,6 @@ macx {
   LIBS += -Wl,-rpath,`pwd`/$$GPSSHOGIGUI
 }
 
-include(../../qt-common-local.pro)
-include(../../qt-common.pro)
 
 LIBS += -L$$GPSSHOGIGUI -lgpsshogigui -lboost_thread$$BOOST_POSTFIX_MT
 
