@@ -878,5 +878,7 @@ AC_SUBST([am__untar])
 
 m4_include([config/ac_cxx_namespaces.m4])
 m4_include([config/acx_pthread.m4])
+m4_include([config/ax_boost_base.m4])
+m4_include([config/ax_boost_filesystem.m4])
 m4_include([config/ax_boost_thread.m4])
 m4_include([acinclude.m4])

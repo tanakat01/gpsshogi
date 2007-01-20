@@ -89,9 +89,9 @@ protected:
     if (move.isInvalid() || ! record)
       return 0;
 
-    for (osl::search::SearchMoveSet::const_iterator it
-	   = record->moves().begin();
-	 it != record->moves().end(); it++)
+    osl::search::SearchMoveSet::const_range r(record->moves());
+    for (osl::search::SearchMoveSet::const_iterator it= r.first;
+	 it != r.last; it++)
     {
       if (it->getMove() == move)
 	return it->record;

@@ -1,7 +1,11 @@
-AM_CXXFLAGS = $(CUSTOM_FLAGS) \
-							-I$(top_srcdir)/include -DOSL_HOME=\"$(pkgdatadir)\" \
-							-D_REENTRANT \
-							-DQT_THREAD_SUPPORT -DQT_SHARED -DQT_TABLET_SUPPORT
+AM_CXXFLAGS = -I$(top_srcdir)/include \
+	-DOSL_HOME=\"@prefix@/share/@PACKAGE@\" \
+	-DGPSSHOGI_HOME=\"@prefix@/share/gpsshogi\" \
+	-DQT_THREAD_SUPPORT -DQT_SHARED -DQT_TABLET_SUPPORT \
+	-Werror -D_REENTRANT \
+    $(PTHREAD_CFLAGS)
+
+
 # -DQT_DEBUG
 #QT_LDFLAGS = -L/usr/share/qt3/lib
 #AM_LDFLAGS  = $(QT_LDFLAGS)
@@ -11,14 +15,18 @@ INCPATH  = -I/usr/include/qt3
 
 
 lib_LTLIBRARIES = libgpsshogigui.la
+libgpsshogigui_la_LDFLAGS = -version-info 0:3:0
 libgpsshogigui_la_CXXFLAGS = $(INCPATH) $(AM_CXXFLAGS)
 libgpsshogigui_la_SOURCES  = qmake_image_collection.cpp \
-														 moc_board.cpp \
-														 board.cc editboard.cc moc_editboard.cpp util.cc
+							 moc_board.cpp \
+							 board.cc \
+							 editboard.cc \
+							 moc_editboard.cpp \
+							 util.cc
 														
-nobase_include_HEADERS    = $(top_srcdir)/include/gpsshogi/gui/board.h \
-												    $(top_srcdir)/include/gpsshogi/gui/editboard.h \
-														$(top_srcdir)/include/gpsshogi/gui/util.h
+nobase_include_HEADERS = $(top_srcdir)/include/gpsshogi/gui/board.h \
+						 $(top_srcdir)/include/gpsshogi/gui/editboard.h \
+						 $(top_srcdir)/include/gpsshogi/gui/util.h
 
 
 # convenience library

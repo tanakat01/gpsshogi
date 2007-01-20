@@ -8,10 +8,10 @@
 #include "osl/stat/diagonalPreconditioner.h"
 #include "osl/stat/iterativeLinearSolver.h"
 #include "osl/stat/twoDimensionalStatistics.h"
-#include "osl/eval/piecePairEval.h"
+#include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/pieceEval.h"
+#include "gpsshogi/stat/weightRecorder.h"
 #include "moveCache.h"
-#include "weightRecorder.h"
 #include <valarray>
 #include <cstdlib>
 #include <cstdio>
@@ -30,6 +30,7 @@ void usage(const char *prog)
 }
 
 
+using namespace gpsshogi::stat;
 using namespace osl;
 using namespace osl::eval;
 using namespace osl::ppair;
@@ -41,7 +42,7 @@ const char *tmp_filename = "tmp_weights2.txt";
 int infinite_loop = true;
 
 typedef NumEffectState state_t;
-stat::ActivityCount activities(PiecePairEvalTable::maxPairIndex);
+stat::ActivityCount activities(PiecePairRawTable::maxPairIndex);
 
 KisenFile kisenFile("../../data/kisen/01.kif");
 size_t maxGames = 0;
@@ -156,9 +157,9 @@ struct RecordPlayer
 	     double *non_zero_values)
   {
     size_t i1, i2;
-    PiecePairEvalTable::meltIndex(index, i1, i2);
+    PiecePairRawTable::meltIndex(index, i1, i2);
     const unsigned int canon = 
-      PiecePairEvalTable::canonicalIndexOf(i1, i2);
+      PiecePairRawTable::canonicalIndexOf(i1, i2);
     if (activities.isActive(canon))
     {
       non_zero_indices[nonZeros] = index;
@@ -301,12 +302,12 @@ struct ValueInitializer
   void operator()(size_t i)
   {
     size_t i1, i2;
-    PiecePairEvalTable::meltIndex(i, i1, i2);
+    PiecePairRawTable::meltIndex(i, i1, i2);
     if (i1 == i2)
     {
       Position pos;
       PtypeO ptypeo;
-      PiecePairEvalTable::meltIndex(i1, pos, ptypeo);
+      PiecePairRawTable::meltIndex(i1, pos, ptypeo);
       weights[i] = Ptype_Eval_Table.value(ptypeo);
     }
   }
@@ -316,7 +317,7 @@ struct ValueInitializer
 void learn()
 {
   const size_t numMatches = maxGames;
-  const size_t dimA = PiecePairEvalTable::maxPairIndex;
+  const size_t dimA = PiecePairRawTable::maxPairIndex;
   
   const size_t skip_head = numMatches / 128;
   const size_t max_loop = 100;
@@ -326,7 +327,7 @@ void learn()
   {
     std::cerr << "initByPieceValue\n";
     ValueInitializer init(&result[0]);
-    PiecePairEvalTable::forEachRelation(init);
+    PiecePairRawTable::forEachRelation(init);
   }
   
   PPairMultiplier prodA(dimA, numMatches, skip_head, 

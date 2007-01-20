@@ -13,6 +13,7 @@
 #include <qapplication.h>
 #include <qlabel.h>
 #include <qstatusbar.h>
+#include <qtooltip.h>
 
 #include "viewer.h"
 #include "copyLabel.h"
@@ -66,6 +67,10 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   Q3Action *prevAction = new Q3Action("Open &Previous", 0, this);
   connect(prevAction, SIGNAL(activated()), viewer, SLOT(prevFile()));
   prevAction->addTo(fileMenu);
+
+  Q3Action *urlAction = new Q3Action("Open &Url", QKeySequence("Ctrl+u"), this);
+  connect(urlAction, SIGNAL(activated()), viewer, SLOT(openUrl()));
+  urlAction->addTo(fileMenu);
 
   Q3Action *hirateAction = new Q3Action("&Hirate", 0, this);
   connect(hirateAction, SIGNAL(activated()), viewer, SLOT(hirate()));
@@ -161,9 +166,11 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(simulationAction, SIGNAL(activated()), viewer, SLOT(checkmateSimulation()));
   simulationAction->addTo(analysisMenu);
 
+#ifdef ENABLE_NTESUKI
   Q3Action *ntesukiAction = new Q3Action("&Ntesuki Search", 0, this);
   connect(ntesukiAction, SIGNAL(activated()), viewer, SLOT(ntesukiSearch()));
   ntesukiAction->addTo(analysisMenu);
+#endif
 
   Q3Action *quiescenceAction = new Q3Action("&Quiescence Search", 0, this);
   connect(quiescenceAction, SIGNAL(activated()), viewer, SLOT(quiescenceSearch()));
@@ -197,7 +204,9 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 	  SLOT(enableEffect(bool)));
   effectAction->setToggleAction(true);
   effectAction->addTo(viewMenu);
-
+  Q3Action *evalGraphAction = new Q3Action("Evaluation Graph", 0, this);
+  evalGraphAction->addTo(viewMenu);
+  connect(evalGraphAction, SIGNAL(activated()), viewer, SLOT(openEvalGraph()));  
   menuBar()->insertItem("&File", fileMenu);
   menuBar()->insertItem("&Edit", editMenu);
   menuBar()->insertItem("&Go", goMenu);
@@ -205,7 +214,19 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   menuBar()->insertItem("&View", viewMenu);
 
 #if QT_VERSION >= 0x040000
-  // FIXME
+  QToolBar *toolbar = addToolBar("Go");
+  toolbar->addAction(loadPixmap("beginning.png"),
+		     "&Initial State",
+		     viewer, SLOT(toInitialState()));
+  toolbar->addAction(loadPixmap("backward.png"),
+		     "&Backward",
+		     viewer, SLOT(backward()));
+  toolbar->addAction(loadPixmap("forward.png"),
+		     "&Forward",
+		     viewer, SLOT(forward()));
+  toolbar->addAction(loadPixmap("end.png"),
+		     "&Last",
+		     viewer, SLOT(toLastState()));
 #else
   QToolBar *toolbar = new QToolBar("Go", this);
   initialAction->addTo(toolbar);
@@ -226,6 +247,10 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 
   evalLabel = new QLabel(QString::fromUtf8("評価値: 1234567890"),
 			 statusBar());
+#if QT_VERSION >= 0x040000
+  evalLabel->setToolTip(QString::fromUtf8("評価値: 合計 (序盤 終盤"
+					  " 危険 安全 駒補正)"));
+#endif
   evalLabel->setAlignment(Qt::AlignHCenter);
   evalLabel->setMinimumSize(evalLabel->sizeHint());
   statusBar()->addWidget(evalLabel);
@@ -265,7 +290,10 @@ void MainWindow::updateStatusBar()
   else
     turnLabel->setText(QString::fromUtf8("後手"));
 
-  evalLabel->setText(QString::fromUtf8("評価値: %1").arg(viewer->evalState()));
+  const EvalInfo eval = viewer->evalState();
+  evalLabel->setText(QString::fromUtf8("評価値: %1 (%2 %3 %4 %5 %6)")
+		     .arg(eval.total).arg(eval.opening).arg(eval.ending) 
+		     .arg(eval.attack).arg(eval.defense).arg(eval.minor));
   osl::stl::vector<int> progress;
   viewer->progressOfState(progress);
   progressLabel->setText(QString::fromUtf8("進行度: %1 %2 %3").arg(progress[0]).arg(progress[1]).arg(progress[2]));

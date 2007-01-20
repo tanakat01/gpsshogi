@@ -204,9 +204,9 @@ void SearchMoveTreeItem::setOpen(bool open)
 
     listView()->setUpdatesEnabled(false);
 
-    for (osl::search::SearchMoveSet::const_iterator it
-	   = record->moves().begin();
-	 it != record->moves().end(); it++)
+    osl::search::SearchMoveSet::const_range r(record->moves());
+    for (osl::search::SearchMoveSet::const_iterator it = r.first;
+	 it != r.last; it++)
     {
       if (record->threatmate().maybeThreatmate(it->getMove().player()) &&
 	  it->record &&
@@ -340,9 +340,9 @@ void SearchMoveTree::addRecord(const osl::state::SimpleState& state,
 
 void SearchMoveTree::addItem(const osl::search::SimpleHashRecord *record)
 {
-  for (osl::search::SearchMoveSet::const_iterator it
-	 = record->moves().begin();
-       it != record->moves().end(); it++)
+  osl::search::SearchMoveSet::const_range r(record->moves());
+  for (osl::search::SearchMoveSet::const_iterator it = r.first;
+       it != r.last; it++)
   {
     int winState = SearchMoveTreeItem::NO_CHECKMATE;
     if (record->lowerLimit() == osl::search::SearchTable::CheckmateSpecialDepth &&
@@ -669,19 +669,20 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   player->setTotalCheckmateLimit(checkmateNodeLimit);
   player->setTableLimit(tableSizeLimit,
 			tableRecordLimit);
-  bool searched = true;
+  player->setNextIterationCoefficient(1);
   const int time = searchTime;
 #ifdef OSL_NOTHREADS
   player->searchWithSecondsForThisMove(gameState, time);
 #else
   SearchThread thread(*player, gameState, time);
   thread.start();
-  Q3ProgressDialog progress("Searching...", "Abort Search", time,
+  Q3ProgressDialog progress("Searching...", "Abort Search", time*4,
 			    this, 0, true);
-  for (int i = 0; i < time; i++)
+  for (int i = 0; i < time*4; i++)
   {
-    timespec rq = { 1, 0 }, rm;
-    nanosleep(&rq, &rm);
+    timespec rq = { 0, 250000000 }, rm;
+    while (nanosleep(&rq, &rm) == -1) 
+      rq = rm;
     progress.setProgress(i);
     qApp->processEvents();
 
@@ -690,7 +691,6 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
       player->stopSearchNow();
       thread.wait();
       progress.setProgress(time);
-      searched = false;
       break;
     }
 #if QT_VERSION >= 0x040000
@@ -703,7 +703,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   }
 
   thread.wait();
-  progress.setProgress(time);
+  progress.setProgress(time*4);
 #endif
   const osl::search::SimpleHashTable& table = *player->table();
   const osl::HashKey& key = gameState.state().getHash();
@@ -716,7 +716,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   }
   bestMoves(record);
 
-  return searched;
+  return true;
 }
 
 void AnalysisViewer::saveSearchValue(const SearchDialogImpl& dialog)
@@ -736,9 +736,9 @@ void AnalysisViewer::saveSearchValue(const SearchDialogImpl& dialog)
 void AnalysisViewer::bestMoves(const osl::search::SimpleHashRecord *record)
 {
   moveList->clear();
-  for (osl::search::SearchMoveSet::const_iterator it
-	 = record->moves().begin();
-       it != record->moves().end(); it++)
+  osl::search::SearchMoveSet::const_range r(record->moves());
+  for (osl::search::SearchMoveSet::const_iterator it = r.first;
+       it != r.last; it++)
   {
     if (! it->getMove().isNormal())
       continue;
@@ -769,19 +769,22 @@ void AnalysisViewer::getBestMoves(const osl::search::SimpleHashRecord *record,
     return;
   osl::Move best_move;
   const osl::search::SimpleHashRecord *next_record = 0;
-  for (osl::search::SearchMoveSet::const_iterator it = record->moves().begin();
-       it != record->moves().end(); it++)
   {
-    if (! it->record)
-      continue;
-    const int v = 
-      is_lower ? it->record->lowerBound() : it->record->upperBound();
-    if (v == value)		// select next move based on its'value
+    osl::search::SearchMoveSet::const_range r(record->moves());
+    for (osl::search::SearchMoveSet::const_iterator it = r.first;
+	 it != r.last; it++)
     {
-      best_move = it->getMove();
-      next_record = it->record;
-      if (best_move == record->bestMove().getMove())
-	break; // prefer bestMove if multiple moves have the same value
+      if (! it->record)
+	continue;
+      const int v = 
+	is_lower ? it->record->lowerBound() : it->record->upperBound();
+      if (v == value)		// select next move based on its'value
+      {
+	best_move = it->getMove();
+	next_record = it->record;
+	if (best_move == record->bestMove().getMove())
+	  break; // prefer bestMove if multiple moves have the same value
+      }
     }
   }
   if (best_move.isInvalid())

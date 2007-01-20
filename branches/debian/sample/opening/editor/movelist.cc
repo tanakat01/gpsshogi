@@ -1,15 +1,15 @@
 #include "movelist.h"
 #include "gpsshogi/gui/util.h"
 
-MoveItem::MoveItem(osl::Move m, int weight, QListView *parent)
-  : QListViewItem(parent, gpsshogi::gui::Util::moveToString(m),
+MoveItem::MoveItem(osl::Move m, int weight, Q3ListView *parent)
+  : Q3ListViewItem(parent, gpsshogi::gui::Util::moveToString(m),
 		  QString("%1").arg(weight)),
     move(m), weight(weight)
 {
   setRenameEnabled(1, true);
 }
 
-int MoveItem::compare(QListViewItem *i, int col, bool ascending) const
+int MoveItem::compare(Q3ListViewItem *i, int col, bool ascending) const
 {
   if (col == 1)
   {
@@ -26,26 +26,26 @@ int MoveItem::compare(QListViewItem *i, int col, bool ascending) const
 }
 
 MoveListView::MoveListView(osl::vector<osl::record::opening::WMove>& moves,
-			   QWidget *parent, const char *name, WFlags f)
-  : QListView(parent, name, f)
+			   QWidget *parent, const char *name)
+  : Q3ListView(parent, name)
 {
   setSelectionMode(Extended);
   addColumn(tr("Move"));
   addColumn(tr("Weight"));
 
-  for (size_t i = 0; i < moves.size(); i++)
+  for (int i = moves.size() - 1; i >= 0; i--)
   {
     new MoveItem(moves[i].getMove(), moves[i].getWeight(), this);
   }
-  connect(this, SIGNAL(doubleClicked(QListViewItem *, const QPoint&, int)),
-	  SLOT(update(QListViewItem *)));
-  connect(this, SIGNAL(itemRenamed(QListViewItem *, int, const QString&)),
-	  SLOT(renamed(QListViewItem *, int, const QString&)));
-  connect(this, SIGNAL(clicked(QListViewItem *, const QPoint&, int)),
-	  SLOT(startEdit(QListViewItem *, const QPoint&, int)));
+  connect(this, SIGNAL(doubleClicked(Q3ListViewItem *, const QPoint&, int)),
+	  SLOT(update(Q3ListViewItem *)));
+  connect(this, SIGNAL(itemRenamed(Q3ListViewItem *, int, const QString&)),
+	  SLOT(renamed(Q3ListViewItem *, int, const QString&)));
+  connect(this, SIGNAL(clicked(Q3ListViewItem *, const QPoint&, int)),
+	  SLOT(startEdit(Q3ListViewItem *, const QPoint&, int)));
 }
 
-void MoveListView::update(QListViewItem *item)
+void MoveListView::update(Q3ListViewItem *item)
 {
   if (!item)
     return;
@@ -57,13 +57,13 @@ void MoveListView::update(QListViewItem *item)
 void MoveListView::update(osl::vector<osl::record::opening::WMove> moves)
 {
   clear();
-  for (size_t i = 0; i < moves.size(); i++)
+  for (int i = moves.size() - 1; i >= 0; i--)
   {
     new MoveItem(moves[i].getMove(), moves[i].getWeight(), this);
   }
 }
 
-void MoveListView::renamed(QListViewItem *item, int column, const QString& text)
+void MoveListView::renamed(Q3ListViewItem *item, int column, const QString& text)
 {
   assert(column == 1);
   MoveItem *mi = (MoveItem *)item;
@@ -80,7 +80,7 @@ void MoveListView::renamed(QListViewItem *item, int column, const QString& text)
   }
 }
 
-void MoveListView::startEdit(QListViewItem *item, const QPoint&, int c)
+void MoveListView::startEdit(Q3ListViewItem *item, const QPoint&, int c)
 {
   if (item && c == 1)
   {

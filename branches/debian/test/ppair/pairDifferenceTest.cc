@@ -1,11 +1,16 @@
 /* pairDifferenceTest.cc
  */
 #include "recursiveDoUndoMove.h"
+#include "osl/eval/ppair/piecePairRawEval.h"
+#include "osl/eval/evalState.h"
+#include "osl/eval/evalState.tcc"
+#include "osl/state/hashEffectState.h"
 #include "osl/ppair/pairDifference.h"
 #include "osl/ppair/indexList.h"
+#include "osl/record/record.h"
 #include "osl/record/csaString.h"
+#include "osl/record/csaRecord.h"
 #include "osl/record/csa.h"
-#include "osl/pairEvalHashEffectState.h"
 #include "osl/oslConfig.h"
 
 #include <cppunit/TestCase.h>
@@ -27,17 +32,18 @@ CPPUNIT_TEST_SUITE_REGISTRATION(pairDifferenceTest);
 
 using namespace osl;
 using namespace osl::ppair;
+using namespace osl::eval::ppair;
 
 void pairDifferenceTest::testLoad()
 {
   const std::string filename = OslConfig::home() + "/data/sibling.pair";
-  CPPUNIT_ASSERT(piecePairEvalTable.loadFromBinaryFile(filename.c_str()));
+  CPPUNIT_ASSERT(PiecePairRawEval::setUp(filename.c_str()));
 }
 
 void pairDifferenceTest::testConsistent()
 {
   const std::string filename = OslConfig::home() + "/data/sibling.pair";
-  CPPUNIT_ASSERT(piecePairEvalTable.loadFromBinaryFile(filename.c_str()));
+  CPPUNIT_ASSERT(PiecePairRawEval::setUp(filename.c_str()));
 
   extern bool isShortTest;
   std::ifstream ifs("./kifdat/FILES");
@@ -48,8 +54,7 @@ void pairDifferenceTest::testConsistent()
     fileName = "./kifdat/" + fileName;
 
     Record rec=CsaFile(fileName).getRecord();
-    NumEffectState neState(rec.getInitialState());
-    PairEvalHashEffectState eState((HashEffectState(neState)));
+    eval::EvalState<HashEffectState,PiecePairRawEval> eState(rec.getInitialState());
     osl::vector<osl::Move> moves=rec.getMoves();
     for(unsigned int i=0;i<moves.size();i++)
     {
@@ -57,12 +62,12 @@ void pairDifferenceTest::testConsistent()
       IndexList added, removed;
       PairDifference::diffWithMove(eState, move, added, removed);
       const int nextValue = PairDifference::applyDifference
-	(eState.getEval().getRawVal(), added, removed);
-      eState.doMove(move);
+	(eState.getEval().value(), added, removed); // raw value?
+      ApplyMoveOfTurn::doMove(eState, move);
       CPPUNIT_ASSERT(eState.isConsistent(true));
-      CPPUNIT_ASSERT_EQUAL(eState.getEval().getRawVal(), nextValue);
+      CPPUNIT_ASSERT_EQUAL(eState.getEval().value(), nextValue); // raw value?
       const size_t diffElements = added.size() + removed.size();
-      if (getCapturePtype(move) == PTYPE_EMPTY)
+      if (move.capturePtype() == PTYPE_EMPTY)
 	CPPUNIT_ASSERT_EQUAL(static_cast<size_t>(80u), diffElements);
       else
 	CPPUNIT_ASSERT_EQUAL(static_cast<size_t>(158u), diffElements);

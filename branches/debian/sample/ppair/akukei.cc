@@ -3,7 +3,7 @@
  * 悪形チェック の項目を評価関数がどの程度みたしているか
  * http://plaza9.mbn.or.jp/~kfend/inside_kfend/bad_shape.html
  */
-#include "osl/eval/piecePairEval.h"
+#include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/state/pawnMaskState.h"
 #include "osl/record/csaString.h"
 #include "osl/record/csa.h"
@@ -32,21 +32,21 @@ using namespace osl::eval;
 bool verbose = false;
 void showRelation(size_t index, int diff, Move focus)
 {
-  const int val = Piece_Pair_Eval_Table.value(index);
+  const int val = PiecePairRawTable::Table.value(index);
 #if 0
   if (val == 0)
     return;
 #endif
   std::cout << std::setw(3) << diff << " ";
   size_t i1, i2;
-  PiecePairEvalTable::meltIndex(index, i1, i2);
+  PiecePairRawTable::meltIndex(index, i1, i2);
 
   PtypeO ptypeo1, ptypeo2;
   Position pos1, pos2;
-  PiecePairEvalTable::meltIndex(i1, pos1, ptypeo1);
-  PiecePairEvalTable::meltIndex(i2, pos2, ptypeo2);
+  PiecePairRawTable::meltIndex(i1, pos1, ptypeo1);
+  PiecePairRawTable::meltIndex(i2, pos2, ptypeo2);
 
-  if ((pos1 == focus.from()) || (pos1 == focus.to()))
+  if (focus.isNormal() && (pos1 == focus.from() || pos1 == focus.to()))
   {
     showPiece(ptypeo1, pos1);
     std::cout << " ";
@@ -72,14 +72,14 @@ struct Relations : public map_t
       return 0;
     return p->second;
   }
-  int val(bool verbose=false, Move focus=Move::PASS()) const
+  int val(bool verbose=false, Move focus=Move::INVALID()) const
   {
     int sum = 0;
     for (const_iterator p=begin(); p!=end(); ++p)
     {
       if (verbose)
 	showRelation(p->first, p->second, focus);
-      sum += p->second * Piece_Pair_Eval_Table.value(p->first);
+      sum += p->second * PiecePairRawTable::Table.value(p->first);
     }
     return sum;
   }
@@ -106,15 +106,15 @@ void relationsInArea(const PawnMaskState& state, PositionSelect selector,
     const Position posi = pi.position();
     if (! selector(posi))
       continue;
-    const size_t index1 = Piece_Pair_Eval_Table.indexOf(pi);
+    const size_t index1 = PiecePairRawTable::indexOf(pi);
     for (int j=i;j<Piece::SIZE;j++)
     {
       const Piece pj = state.getPieceOf(j);
       const Position posj = pj.position();
       if (! selector(posj))
 	continue;
-      const size_t index2 = Piece_Pair_Eval_Table.indexOf(pj);
-      const size_t index = Piece_Pair_Eval_Table.canonicalIndexOf(index1,index2);
+      const size_t index2 = PiecePairRawTable::indexOf(pj);
+      const size_t index = PiecePairRawTable::canonicalIndexOf(index1,index2);
       out[index]++;
     }
   }
@@ -360,7 +360,7 @@ int main(int argc, char **argv)
   if (error_flag || (! input_filename))
     usage(program_name);
 
-  const bool success = Piece_Pair_Eval_Table.loadFromBinaryFile(input_filename);
+  const bool success = PiecePairRawEval::setUp(input_filename);
   assert(success);
   if (! success)
     abort();

@@ -22,7 +22,9 @@ namespace gpsshogi
     public slots:
       void reset();
       void readPict();
-      
+      void togglePlayer();
+      void setInitialPieces();
+
     protected:
       void mousePressEvent(QMouseEvent *e);
       void paintEvent(QPaintEvent *pe);
@@ -40,6 +42,8 @@ namespace gpsshogi
 		       osl::Position,
 		       osl::Ptype);
 
+      void update_state(osl::Piece pieces[40]);
+
       const QPixmap pieceToImage(osl::Player,
 				 osl::Ptype) const;
       
@@ -48,7 +52,6 @@ namespace gpsshogi
     };
   }
 }
-
 
 #endif
 // ;;; Local Variables:

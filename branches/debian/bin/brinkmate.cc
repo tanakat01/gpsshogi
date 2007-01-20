@@ -5,7 +5,7 @@
 #include "osl/state/hashEffectState.h"
 #include "osl/misc/perfmon.h"
 #include "osl/misc/alarm.h"
-#include "htmlPerformanceLog.h"
+#include "osl/misc/log/htmlPerformanceLog.h"
 
 #include <iostream>
 #include <fstream>
@@ -32,7 +32,7 @@ int verbose = 0;
 int depth = 3;
 size_t table_capacity = 20000;
 
-boost::scoped_ptr<HtmlPerformanceLog> logger;
+boost::scoped_ptr<misc::log::HtmlPerformanceLog> logger;
 int main(int argc, char **argv)
 {
   const char *program_name = argv[0];
@@ -61,7 +61,7 @@ int main(int argc, char **argv)
     usage(program_name);
 
   signal(SIGINT, stop_search_function);
-  logger.reset(new HtmlPerformanceLog("brinkmate.html", "brinkmate"));
+  logger.reset(new misc::log::HtmlPerformanceLog("brinkmate.html", "brinkmate"));
   for (int i=0; i<argc; ++i)
   {
     process_file(argv[i]);

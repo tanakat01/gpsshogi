@@ -16,6 +16,14 @@
 #include <qheader.h>
 #endif
 
+MoveTree::~MoveTree()
+{
+}
+
+void MoveTree::showContextMenu(Q3PopupMenu *)
+{
+}
+
 void MoveTree::contextMenuEvent(QContextMenuEvent *event)
 {
   Q3PopupMenu contextMenu(this);

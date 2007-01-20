@@ -1,12 +1,19 @@
 #ifndef _MOVEHIST_H
 #define _MOVEHIST_H
+#include <qglobal.h>
+#if QT_VERSION >= 0x040000
+#include <Q3ListBox>
+#else
 #include <qlistbox.h>
+#define Q3ListBox QListBox
+#define Q3ListBoxText QListBoxText
+#endif
 #include "osl/stl/vector.h"
 #include "osl/move.h"
 #include "osl/state/simpleState.h"
 #include "osl/record/opening/openingBook.h"
 
-class MoveHistItem : public QListBoxText
+class MoveHistItem : public Q3ListBoxText
 {
 public:
   MoveHistItem(osl::Move m, int weight);
@@ -21,11 +28,11 @@ private:
   int weight;
 };
 
-class MoveHist : public QListBox
+class MoveHist : public Q3ListBox
 {
 Q_OBJECT
 public:
-  MoveHist(QWidget *parent = 0, const char *name = 0, WFlags f = 0);
+  MoveHist(QWidget *parent = 0, const char *name = 0);
 signals:
   void selected(osl::state::SimpleState state);
 public slots:
