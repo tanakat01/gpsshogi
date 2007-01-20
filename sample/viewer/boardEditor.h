@@ -20,19 +20,19 @@ public:
   state_t getStateAndMovesToCurrent(osl::stl::vector<osl::Move>&);
 
   MoveList *moveList;
-  gpsshogi::gui::EditBoard *editBoard;
+  const state_t& getState() const;
+  osl::Player turn() const;
 
 protected:
   //virtual void paintEvent(QPaintEvent *event);
 
 private:
   unsigned int index;
-  void updateState();
   state_t initialState;
-  QPushButton *copy_board;
+  void updateState();
+  state_t dummy_state;
 
 private slots:
-  void do_copy();
   void get_move(osl::Move);
 };
 #endif // _BOARD_EDITOR_H

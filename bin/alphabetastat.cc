@@ -1,3 +1,5 @@
+#include "options.h"
+
 #include "osl/search/alphaBeta.h"
 #include "osl/search/alphaBeta.tcc"
 #include "osl/search/plainNullWindowSearch.tcc"
@@ -14,12 +16,11 @@
 #include "osl/record/csaRecord.h"
 #include "osl/state/hashEffectState.h"
 #include "osl/eval/ppair/piecePairRawEval.h"
-#include "osl/eval/ppair/piecePairPieceEval.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/eval/progressEval.h"
 #include "osl/moveLogProb.h"
 #include "osl/apply_move/applyMove.h"
-#include "htmlPerformanceLog.h"
+#include "osl/misc/log/htmlPerformanceLog.h"
 
 #include <boost/scoped_ptr.hpp>
 #include <iostream>
@@ -30,37 +31,18 @@
 
 using namespace osl;
 
-void usage(const char *prog)
-{
-  using namespace std;
-  cerr << "Usage: " << prog << " [-a num-analyze-moves=3] [-C] [-c] [-P] [-f #moves] [-l search-limit=1400] [-L hash-limit=1] [-t table-size=300 (*10000)] "
-       << "[-o log-file=abstat.log] [-d log-margin=0] [-i iterative-deeepening-initial-limit=400] [-s iterative-deeepening-step=200] csa-filenames "
-       << "[-p pairTableFilename=../data/sibling.pair] "
-       << "[-n maximum-number-of-search-nodes] "
-       << endl
-       << "-C use captureCheckMoveGen\n"
-       << "-c play continuously by self-play\n"
-       << "-P use PiecePairEvalTable instead of PieceEval\n"
-       << endl;
-  cerr << "e.g. ./abstat -P -C -i 400 -s 200  -d 600 -a 3 -l 1600 -t 300 -L 1 -n 200000 ../data/www/tanase/2.csa\n";
-  exit(1);
-}
-
 template <class AlphaBetaType>
 void processFile(const char *filename);
 
-int searchLimit=2000;
-const char *logFileName="abstat.log";
-const char *pairTableFileName="../data/sibling.pair";
-int tableSize=3000000;
-int logMargin=0;
-size_t goForward=0;
-int hashLimit=-5;
-int numCorrect=0, numTotal=0;
-int idInitialLimit = 400, idStep=200;
-int maximumNumberOfSearchNodes = 1600000;
-int numPrintBestMoves = 3;
-bool selfPlay=false;
+SearchOptions search_options;
+EvalOptions eval_options;
+AnalyzeOptions analyze_options("mtdfstat");
+
+size_t go_forward=0;
+int num_correct=0, num_total=0;
+int seconds;
+bool self_play=false;
+int verbose = 2;
 
 #ifdef USE_FULL_WIDTH
 // Á´ÉýÃµº÷
@@ -71,13 +53,13 @@ typedef AlphaBeta<PieceEval,FWMoveGen,SimpleHashTable,SearchRecorder,
 typedef AlphaBeta<PieceEval,FWMoveGen,SimpleHashTable,CountRecorder,
 		  FullWidthMoveProbability> AlphaBeta;
 #  endif
-// Á´ÉýÃµº÷ + PiecePairEvalTable
+// Á´ÉýÃµº÷ + ProgressEval
 #  ifndef NDEBUG
-typedef AlphaBeta<eval::PiecePairPieceEval,FWMoveGen,SimpleHashTable,SearchRecorder,
-		  FullWidthMoveProbability> AlphaBetaPair;
+typedef AlphaBeta<eval::ProgressEval,FWMoveGen,SimpleHashTable,SearchRecorder,
+		  FullWidthMoveProbability> AlphaBetaProgress;
 #  else
-typedef AlphaBeta<eval::PiecePairPieceEval,FWMoveGen,SimpleHashTable,CountRecorder,
-		  FullWidthMoveProbability> AlphaBetaPair;
+typedef AlphaBeta<eval::ProgressEval,FWMoveGen,SimpleHashTable,CountRecorder,
+		  FullWidthMoveProbability> AlphaBetaProgress;
 #  endif
 #endif
 // ¥«¥Æ¥´¥ê
@@ -88,120 +70,144 @@ typedef AlphaBeta<PieceEval,StandardMoveGenerator,SimpleHashTable,SearchRecorder
 typedef AlphaBeta<PieceEval,StandardMoveGenerator,SimpleHashTable,CountRecorder,
 		  RealizationProbability> AlphaBetaCaptureCheck;
 #endif
-// ¥«¥Æ¥´¥ê + PiecePairEvalTable
+// ¥«¥Æ¥´¥ê + ProgressEval
 #ifndef NDEBUG
-typedef AlphaBeta<eval::PiecePairPieceEval,StandardMoveGenerator,
-		  SimpleHashTable,SearchRecorder,RealizationProbability> AlphaBetaPairCaptureCheck;
+typedef AlphaBeta<eval::ProgressEval,StandardMoveGenerator,
+		  SimpleHashTable,SearchRecorder,RealizationProbability> AlphaBetaProgressCaptureCheck;
 #else
-typedef AlphaBeta<eval::PiecePairPieceEval,StandardMoveGenerator,
-		  SimpleHashTable,CountRecorder,RealizationProbability> AlphaBetaPairCaptureCheck;
+typedef AlphaBeta<eval::ProgressEval,StandardMoveGenerator,
+		  SimpleHashTable,CountRecorder,RealizationProbability> AlphaBetaProgressCaptureCheck;
 #endif
 
-boost::scoped_ptr<HtmlPerformanceLog> logger;
+boost::scoped_ptr<misc::log::HtmlPerformanceLog> logger;
 int main(int argc, char **argv)
 {
-  const char *program_name = argv[0];
-  bool error_flag = false;
-  bool useCaptureCheck = false;
-  bool usePiecePair = false;
-  std::string htmlFileName = "alphabetastat";
-  extern char *optarg;
-  extern int optind;
-    
-  char c;
-  while ((c = getopt(argc, argv, "a:cCPf:d:i:n:s:l:L:t:p:o:vh")) != EOF)
-  {
-    switch(c)
-    {
-    case 'a':	numPrintBestMoves = atoi(optarg);
-      break;
-    case 'c':	selfPlay = true;
-      break;
-    case 'C':	useCaptureCheck = true;
-      break;
-    case 'f':	goForward = atoi(optarg);
-      break;
-    case 'd':	logMargin = atoi(optarg);
-      break;
-    case 'i':	idInitialLimit = atoi(optarg);
-      break;
-    case 's':	idStep = atoi(optarg);
-      break;
-    case 'l':	searchLimit = atoi(optarg);
-      htmlFileName += optarg;
-      break;
-    case 'L':	hashLimit = atoi(optarg);
-      break;
-    case 'n':	maximumNumberOfSearchNodes = atoi(optarg);
-      break;
-    case 't':	tableSize = atoi(optarg)*10000;
-      break;
-    case 'p':	pairTableFileName = optarg;
-      break;
-    case 'o':	logFileName = optarg;
-      break;
-    case 'P':	usePiecePair = true;
-      break;
-    default:	error_flag = true;
+  bool use_rp;
+  std::string html_filename;
+
+  po::options_description other_options("Other options");
+  other_options.add_options()
+    ("help", "produce help message")
+    ("realization-probability,C", "use realization-probability (this is default unless USE_FULL_WIDTH is defined)")
+    ("self-play,c", "play continuously by self-play")
+    ("forward,f",
+     po::value<size_t>(&go_forward)->default_value(0),
+     "make moves from given position before search")
+    ("html-filename,O",
+     po::value<std::string>(&html_filename)->default_value(std::string("mtdfstat")),
+     "html filename for search results")
+    ("seconds,S",
+     po::value<int>(&seconds)->default_value(120),
+     "seconds for search")
+    ("verbose,v", 
+     po::value<int>(&verbose)->default_value(2),
+     "set verboseness")
+    ;
+  po::options_description hidden("Hidden options");
+  hidden.add_options()
+    ("search-file", po::value<std::vector<std::string> >());
+
+  po::options_description command_line_options;
+  command_line_options.add(search_options.options).add(eval_options.options)
+    .add(analyze_options.options).add(other_options).add(hidden);
+  po::options_description visible_options("All options");
+  visible_options.add(search_options.options).add(eval_options.options)
+    .add(analyze_options.options).add(other_options);
+
+  po::positional_options_description p;
+  p.add("search-file", -1);
+
+  po::variables_map vm;
+  std::vector<std::string> filenames;
+  try {
+    po::store(po::command_line_parser(argc, argv).
+	      options(command_line_options).positional(p).run(), vm);
+    notify(vm);
+    if (vm.count("help")) {
+      std::cerr << "Usage: " << argv[0] << " [options] files" << std::endl;
+      std::cout << visible_options << std::endl;
+      return 0;
     }
+    filenames = vm["search-file"].as<std::vector<std::string> >();
   }
-  argc -= optind;
-  argv += optind;
+  catch (std::exception& e) {
+    std::cerr << "error in parsing options" << std::endl
+	      << e.what() << std::endl;
+    std::cerr << "Usage: " << argv[0] << " [options] files" << std::endl;
+    std::cerr << visible_options << std::endl;
+    return 1;
+  }
 
-  if (error_flag || (argc < 1))
-    usage(program_name);
+  self_play = vm.count("self-play");
+#ifdef USE_FULL_WIDTH
+  use_rp = true;
+#else
+  use_rp = vm.count("realization-probability");
+#endif
 
-  if (usePiecePair)
+  if (eval_options.eval_type == "progress")
   {
-    if (! eval::PiecePairRawEval::setUp(pairTableFileName))
+    const bool load_success 
+      = eval_options.pair_table_filename.empty() 
+      ? eval::ProgressEval::setUp()
+      : eval::ProgressEval::setUp(eval_options.pair_table_filename.c_str());
+    if (! load_success)
     {
-      std::cerr << pairTableFileName << " read error\n";
+      std::cerr << eval_options.pair_table_filename << " read error\n";
       return 1;
     }
   }
   
-  htmlFileName += ".html";
-  logger.reset(new HtmlPerformanceLog(htmlFileName.c_str(), "alphabetastat"));
-
-  for (int i=0; i<argc; ++i)
   {
+    std::ostringstream ss;
+    ss << html_filename << search_options.search_limit << ".html";
+    html_filename = ss.str();
+  }
+  logger.reset(new misc::log::HtmlPerformanceLog(html_filename.c_str(), "alphabetastat"));
+
+#ifdef OSL_SMP
+  osl::search::parallelSearch.setNumCPUs(search_options.num_cpus);
+#endif
+  for (size_t i=0; i<filenames.size(); ++i)
+  {
+    const char *filename = filenames[i].c_str();
 #ifdef USE_FULL_WIDTH
-    if (useCaptureCheck)
+    if (use_rp)
     {
 #endif
-      if (usePiecePair)
+      if (eval_options.eval_type == "progress")
       {
-	processFile<AlphaBetaPairCaptureCheck>(argv[i]);
+	processFile<AlphaBetaProgressCaptureCheck>(filename);
       }
       else
       {
-	processFile<AlphaBetaCaptureCheck>(argv[i]);
+	processFile<AlphaBetaCaptureCheck>(filename);
       }
 #ifdef USE_FULL_WIDTH
     }
     else			// Á´ÉýÃµº÷
     {
-      if (usePiecePair)
+      if (eval_options.eval_type == "progress")
       {
-	processFile<AlphaBetaPair>(argv[i]);
+	processFile<AlphaBetaProgress>(filename);
       }
       else
       {
-	processFile<AlphaBeta>(argv[i]);
+	processFile<AlphaBeta>(filename);
       }
     }
 #endif
-    std::cout << "performance " << numCorrect << " / " << numTotal << "\n";
+    std::cout << "performance " << num_correct << " / " << num_total << "\n";
   }
 }
 
 template <class AlphaBetaType>
 void processFile(const char *filename)
 {
-  static osl::SearchRecorder recorder(logFileName);
+  static osl::SearchRecorder recorder(analyze_options.log_filename.c_str());
   record::KanjiPrint printer(std::cout);
   
-  recorder.setLogMargin(logMargin);
+  recorder.setLogMargin(analyze_options.log_margin);
   std::cout << "\n\nloading " << filename;
 
   CsaFile file(filename);
@@ -210,8 +216,8 @@ void processFile(const char *filename)
   const vector<osl::Move> moves=r.getMoves();
 
   MoveStack history;
-  goForward = std::min(goForward, moves.size());
-  for (unsigned int i=0; i<goForward; ++i)
+  go_forward = std::min(go_forward, moves.size());
+  for (unsigned int i=0; i<go_forward; ++i)
   {
     history.push(moves[i]);
     ApplyMoveOfTurn::doMove(sstate, moves[i]);
@@ -220,10 +226,10 @@ void processFile(const char *filename)
   HashEffectState state(sstate);
   std::cout << " done\n";
   recorder.stream() << "\nTesting" << filename
-		    << " with limit " << searchLimit 
-		    << " tableSize " << tableSize << "\n"
+		    << " with limit " << search_options.search_limit 
+		    << " table_size " << search_options.table_size << "\n"
 		    << state << "\n";
-  Move bestMove;
+  Move best_move;
   DualCheckmateSearcher<> checker;
   unsigned long long cycles;
   unsigned int nodes;
@@ -231,13 +237,19 @@ void processFile(const char *filename)
 
   do
   {
-    SimpleHashTable table(tableSize,hashLimit);
+    SimpleHashTable table(search_options.table_size,
+			  search_options.table_record_limit);
     table.setVerbose(true);
-    AlphaBetaType abSearcher(state,checker,&table,recorder);
-    abSearcher.setHistory(history);
+    AlphaBetaType searcher(state,checker,&table,recorder);
+    searcher.setNextIterationCoefficient(1.0);
+    searcher.setHistory(history);
     misc::PerfMon clock;
-    bestMove = abSearcher.computeBestMoveIteratively
-      (searchLimit, idStep, idInitialLimit, maximumNumberOfSearchNodes);
+    best_move = searcher.computeBestMoveIteratively
+      (search_options.search_limit, 
+       search_options.deepening_step, 
+       search_options.initial_limit, 
+       search_options.node_limit,
+       misc::RealTime(seconds));
     cycles = clock.stop();
     nodes = recorder.nodeCount() + recorder.quiescenceCount();
 
@@ -245,7 +257,7 @@ void processFile(const char *filename)
     misc::PerfMon::message(cycles, "search+checkmate ", 
 			   nodes + recorder.checkmateCount());
 
-    std::cout << bestMove << "\n";
+    std::cout << best_move << "\n";
     const SimpleHashRecord *record = table.find(state.getHash());
     if (record)
     {
@@ -263,72 +275,35 @@ void processFile(const char *filename)
 
     {
       TableAnalyzer analyzer(table,std::cout);
-      analyzer.examineTopLevel(state.getHash(), numPrintBestMoves);
+      analyzer.examineTopLevel(state.getHash(), 
+			       analyze_options.num_print_bestmoves);
     }
     
-    if (bestMove.isNormal())
+    if (best_move.isNormal())
     {
-      ApplyMoveOfTurn::doMove(state, bestMove);
-      history.push(bestMove);
+      ApplyMoveOfTurn::doMove(state, best_move);
+      history.push(best_move);
       printer.print(state);
 
       TableAnalyzer analyzer(table,std::cout);
-      analyzer.examineUpperBounds(state.getHash(), numPrintBestMoves);
+      analyzer.examineUpperBounds(state.getHash(), 
+				  analyze_options.num_print_bestmoves);
     }
     else
       break;
-  } while (selfPlay);
+  } while (self_play);
   
-  if ((! selfPlay) && (goForward < moves.size()))
+  if ((! self_play) && (go_forward < moves.size()))
   {
-    std::cout << " correct move: " << moves[goForward] << "\n";
-    std::cout << "search result: " << bestMove << "\n";
+    std::cout << " correct move: " << moves[go_forward] << "\n";
+    std::cout << "search result: " << best_move << "\n";
     logger->record(basename(const_cast<char*>(filename)), 
-		   moves[goForward], bestMove, nodes, cycles, depth);
-    if (bestMove == moves[goForward])
-      ++numCorrect;
-    ++numTotal;
+		   moves[go_forward], best_move, nodes, cycles, depth);
+    if (best_move == moves[go_forward])
+      ++num_correct;
+    ++num_total;
   }
 }
-
-#if 0
-/* ------------------------------------------------------------------------- */
-    /**
-     * PiecePairEval ¤ò»È¤¦¤â¤Î
-     */
-    class PairAlphaBetaPlayer : public SearchPlayer
-    {
-    public:
-      PairAlphaBetaPlayer();
-      ~PairAlphaBetaPlayer();
-      const Move searchWithSecondsForThisMove(const GameState&, int seconds);
-    };
-
-osl::game_playing::
-PairAlphaBetaPlayer::PairAlphaBetaPlayer()
-{
-}
-
-osl::game_playing::
-PairAlphaBetaPlayer::~PairAlphaBetaPlayer()
-{
-}
-
-
-const osl::Move osl::game_playing::
-PairAlphaBetaPlayer::searchWithSecondsForThisMove(const GameState& gs, int seconds)
-{
-  typedef AlphaBeta<eval::PiecePairPieceEval,StandardMoveGenerator,
-    SimpleHashTable,CountRecorder,RealizationProbability> searcher_t;
-
-  setUpTable(gs, 0);
-
-  DualCheckmateSearcher<> checker(total_checkmate_limit);
-  searcher_t searcher(gs.state(), checker, 
-		      table_ptr.get(), *recorder_ptr);
-  return SearchPlayer::searchWithSecondsForThisMove(gs, searcher, seconds);
-}
-#endif
 
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:

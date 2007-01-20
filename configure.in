@@ -11,7 +11,7 @@ AM_INIT_AUTOMAKE([subdir-objects])
 #
 # Various compiler options
 #
-
+AC_CANONICAL_HOST
 # TODO not required
 AM_PROG_CC_C_O
 
@@ -24,43 +24,130 @@ if test X$user_set_cxxflags != Xyes; then
   CXXFLAGS=""
 fi
 
-# release build
-CUSTOM_FLAGS=""
-RELEASE_FLAGS=""
-AC_MSG_CHECKING([whether to enable release build])
-release_default="no"
-AC_ARG_ENABLE(release, [[--enable-release[=no/yes] turn on release build [default=no]]],
-              enable_release=yes, enable_release=no)
-if test "x$enable_release" = "xyes"; then
-  RELEASE_FLAGS="-DNDEBUG -O3 -funroll-loops -funswitch-loops -fpeel-loops" 
+AX_BOOST_BASE([1.33.1])
+
+WARN_INLINE="-Winline"
+WARNING_FLAGS=""
+WARN_UNUSED=""
+WARN_FIELD_INITIALIZER=""
+CPU_FLAGS=""
+RELEASE_FLAGS="-DNDEBUG" 
+SMP_FLAGS=""
+CUSTOM_FLAGS="-D_REENTRANT"
+
+# profile
+AC_ARG_ENABLE([profile],
+              AS_HELP_STRING([--enable-profile], [trun on profile build @<:@default=no@:>@]))
+if test "$enable_prpfile" = yes; then
+  PROF="-g -pg"
   AC_MSG_RESULT(yes)
 else
-  RELEASE_FLAGS="-g -O2"
+  AC_MSG_RESULT(no)
+fi
+
+case $cc_basename in
+    icc*)
+      WARNING_FLAGS="$WARNING_FLAGS -w1" 
+      RELEASE_FLAGS="$RELEASE_FLAGS -wp_ipo -ipo_obj -unroll8"
+      ;;
+    *)
+      if test "$GCC" = yes; then
+        WARN_UNUSED="$WARN_UNUSED -Wno-unused-parameter"
+        WARN_FIELD_INITIALIZER="$WARN_FIELD_INITIALIZER -Wno-missing-field-initializers"
+        WARNING_FLAGS="$WARNING_FLAGS -Wall -Wwrite-strings -Wextra -Wstrict-aliasing=2 -Woverloaded-virtual -Wcast-align -Wwrite-strings -Wpointer-arith $WARN_UNUSED $WARN_FIELD_INITIALIZER"
+        RELEASE_FLAGS="$RELEASE_FLAGS -O3 -funroll-loops -funswitch-loops -fpeel-loops --param large-function-growth=48000 --param inline-unit-growth=8000 --param max-inline-insns-single=8000"
+        CUSTOM_FLAGS="$CUSTOM_FLAGS -pipe"
+        ifndef PROF
+          CUSTOM_FLAGS="$CUSTOM_FLAGS -fomit-frame-pointer"
+        endif
+        # TODO gcc-4.1
+        CPU_FLAGS="$CPU_FLAGS -fno-strict-aliasing -DNEED_EXTRA_TEMPLATE_INSTANTIATION"
+      fi
+      ;;
+esac
+
+# release build
+AC_MSG_CHECKING([whether to enable release build])
+AC_ARG_ENABLE([release],
+              AS_HELP_STRING([--enable-release], [trun on release build @<:@default=no@:>@]))
+if test "$enable_release" = yes; then
+  case $cc_basename in
+      icc*)
+        ;;
+      *)
+        if test "$GCC" = yes; then
+          WARNING_FLAGS="$WARNING_FLAGS $WARN_INLINE"
+        fi
+        ;;
+  esac
+  AC_MSG_RESULT(yes)
+else
+  # DEBUG
+  # reset
+  RELEASE_FLAGS="-g -O -DDEBUG"
+  AC_MSG_RESULT(no)
+fi
+
+# SMP support
+AC_MSG_CHECKING([whether to support smp])
+AC_ARG_ENABLE([smp],
+              AS_HELP_STRING([--enable-smp], [trun on smp support @<:@default=yes@:>@]))
+if test "$enable_smp" = yes -o "x$enable_smp" = x; then
+  SMP_FLAGS="$SMP_FLAGS -DOSL_SMP"
+  AC_MSG_RESULT(yes)
+else
   AC_MSG_RESULT(no)
 fi
 
 # options for OS and CPU
-CPU_FLAGS=""
+AC_ARG_ENABLE([apple64],
+              AS_HELP_STRING([--enable-apple64],
+                             [build with 64 bits on Macintosh G5 or Core 2 Duo @<:@default=no@:>@]),
+              [case $enableval in
+               yes)
+                   enable_apple64=yes
+                   ;;
+               no)
+                   ;;
+               *)
+                   ;;
+               esac]               
+             )
 case "$host_os" in
   darwin*)
-    CPU_FLAGS="-D__WORDSIZE=32 -DNEED_EXTRA_TEMPLATE_INSTANTIATION"
-    RELEASE_FLAGS=-O3 -funroll-loops  -funswitch-loops -fpeel-loops \
-    --param large-function-growth=48000 \
-    --param inline-unit-growth=8000 --param max-inline-insns-single=16000
+    CPU_FLAGS="$CPU_FLAGS -D__WORDSIZE=32 -DNEED_EXTRA_TEMPLATE_INSTANTIATION"
+    if test "$enable_release" = yes; then
+      # reset
+      RELEASE_FLAGS="-DNDEBUG -O3 -funroll-loops  -funswitch-loops -fpeel-loops --param large-function-growth=48000 --param inline-unit-growth=8000 --param max-inline-insns-single=16000"
+    fi
     ;;
-  *)  
+  *)
     ;;
 esac
 case "$host_cpu" in
+  # TODO athlon-xp
   x86_64)
-    CPU_FLAGS = -march=k8 
+    CPU_FLAGS="$CPU_FLAGS -march=k8" 
+    ;;
+  powerpc*|i*86)
+    if test "$enable_apple64" = yes; then
+        CPU_FLAGS="$CPU_FLAGS -m64 -O2 -D__WORDSIZE=64 -DNEED_EXTRA_TEMPLATE_INSTANTIATION -DOSL_SMP -DOSL_NCPUS=2"
+        LDFLAGS_LOCAL="-L$CXX_HOME/lib" 
+        LDFLAGS="$LDFLAGS -m64 -L/usr/local/lib64 -L/sw/lib"
+        if test "$enable_release" = yes; then
+          # reset
+          RELEASE_FLAGS="-DNDEBUG -O3 -m64 -funroll-loops  -funswitch-loops -fpeel-loops"
+          # reset
+          WARN_INLINE=""
+        fi
+    fi
     ;;
   *)
     ;;
 esac
 
 # As result
-CUSTOM_FLAGS="$CUSTOM_FLAGS $RELEASE_FLAGS $CPU_FLAGS"
+CUSTOM_FLAGS="$CUSTOM_FLAGS $RELEASE_FLAGS $CPU_FLAGS $SMP_FLAGS $WARNING_FLAGS $PROF"
 
 #
 #
@@ -72,30 +159,32 @@ AC_PROG_INSTALL
 AC_PROG_LN_S
 
 # libtool
+AC_LIBTOOL_DLOPEN
 AC_PROG_LIBTOOL
+# automatically update ./libtool
+AC_SUBST(LIBTOOL_DEPS)
 
 # required libraries
-#AC_CXX_NAMESPACES
+AC_CXX_NAMESPACES
 
 # Checks for libraries.
+# math
+AC_CHECK_LIB([m], [main])
+# pthread
 ACX_PTHREAD
-LIBS="$LIBS $PTHREAD_LIBS"
-LDFLAGS="$LDFLAGS $PTHREAD_CFLAGS"
-CUSTOM_FLAGS="$CUSTOM_FLAGS $PTHREAD_CFLAGS"
+# boost-thread
 AX_BOOST_THREAD
 if test -z "$BOOST_THREAD_LIB" ; then
   AC_MSG_ERROR([The boost_thread library is required.])
 fi
-LIBS="$LIBS -l$BOOST_THREAD_LIB"
-#AX_BOOST_FILESYSTEM
-#if test -z "$BOOST_FILESYSTEM_LIB" ; then
-#  AC_MSG_ERROR([The boost_filesystem library is required.])
-#fi
-#LIBS="$LIBS -l$BOOST_FILESYSTEM_LIB"
+# boost-filesystem
+AX_BOOST_FILESYSTEM
+if test -z "$BOOST_FILESYSTEM_LIB" ; then
+  AC_MSG_ERROR([The boost_filesystem library is required.])
+fi
+ 
 AC_CHECK_LIB([qdbm], [main])
-AC_CHECK_LIB([osl_tcmalloc], [main])
 AC_CHECK_LIB([qt-mt], [main])
-AC_CHECK_LIB([m], [main])
 AC_CHECK_LIB([osl], [main])
 
 # Qt commands
@@ -107,6 +196,9 @@ AC_PATH_PROG(UIC, uic)
 if test "x$UIC" = "x"; then
   AC_MSG_ERROR([error. uic command is required to build the viewer.])
 fi
+
+# this is required
+AC_SUBST([CUSTOM_FLAGS])
 
 # Checks for header files.
 AC_CHECK_HEADERS([unistd.h])

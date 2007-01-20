@@ -8,7 +8,7 @@
 #include "osl/ppair/siblingUtil.h"
 #include "osl/state/numEffectState.h"
 #include "osl/effect_util/effectUtil.h"
-#include "osl/eval/piecePairEval.h"
+#include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/progress/ptypeProgress.h"
 #include "moveCache.h"
 #include <iostream>
@@ -36,7 +36,7 @@ int progressMax = 10000;
 int infinite_loop = true;
 
 typedef NumEffectState state_t;
-stat::ActivityCount activities(PiecePairEvalTable::maxPairIndex);
+stat::ActivityCount activities(PiecePairRawTable::maxPairIndex);
 
 KisenFile kisenFile("../../data/kisen/01.kif");
 size_t maxGames = 0;

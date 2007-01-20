@@ -11,10 +11,10 @@
 #include "osl/stat/diagonalPreconditioner.h"
 #include "osl/stat/iterativeLinearSolver.h"
 #include "osl/stat/twoDimensionalStatistics.h"
-#include "osl/eval/piecePairEval.h"
+#include "osl/eval/ppair/piecePairRawEval.h"
+#include "gpsshogi/stat/weightRecorder.h"
 #include "jobBuffer.h"
 #include "moveCache.h"
-#include "weightRecorder.h"
 #include <valarray>
 #include <cstdlib>
 #include <cstdio>
@@ -35,6 +35,7 @@ void usage(const char *prog)
 }
 
 
+using namespace gpsshogi::stat;
 using namespace osl;
 using namespace osl::eval;
 using namespace osl::ppair;
@@ -61,7 +62,7 @@ const char *tmp_filename = "tmp_weights.txt";
 int infinite_loop = true;
 
 typedef NumEffectState state_t;
-stat::ActivityCount activities(PiecePairEvalTable::maxPairIndex);
+stat::ActivityCount activities(PiecePairRawTable::maxPairIndex);
 
 KisenFile kisenFile("../../data/kisen/01.kif");
 size_t maxGames = 0;
@@ -334,7 +335,7 @@ void consume()
   buffer_t::redundantNsleep(8000);
 
   const size_t numMatches = maxGames;
-  const size_t dimA = PiecePairEvalTable::maxPairIndex;
+  const size_t dimA = PiecePairRawTable::maxPairIndex;
   
   const size_t skip_head = numMatches / 128;
   const size_t max_loop = 100;

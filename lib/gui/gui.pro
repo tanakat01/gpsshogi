@@ -1,10 +1,11 @@
 TEMPLATE = lib
 CONFIG -= moc
 CONFIG += thread
-INCLUDEPATH += . ../../../osl/include ../../include
 TARGET = gpsshogigui
 include(../../qt-common.pro)
 include(../../qt-common-local.pro)
+INCLUDEPATH += . $$OSL_HOME_QT/include ../../include
+DEPENDPATH  += . $$OSL_HOME_QT/include ../../include
 qt_version = $$[QT_VERSION]
 qt4 = $$find(qt_version, "^4")
 

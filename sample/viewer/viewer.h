@@ -24,19 +24,26 @@ class BoardEditor;
 #endif
 class QPixmap;
 
+struct EvalInfo
+{
+  int total;
+  int opening, ending, attack, defense, minor;
+};
+
+
 class Viewer : public QTabWidget
 {
 Q_OBJECT
 public:
   QString dirPath;
   Viewer(QWidget *parent = 0, const char *name = 0);
-  int evalState();
+  const EvalInfo evalState();
   void progressOfState(osl::stl::vector<int>&);
   double checkmateProbability();
   int moveCount() const;
   osl::Player turn() const;
-  void open(std::string& fileName); // csa
-  void open(std::string& fileName, int index); // kisen
+  void open(const std::string& fileName); // csa
+  void open(const std::string& fileName, int index); // kisen
   void moveTo(int index); // only works on kifuView for now
   bool isSenteView() const;
   QString getFilename();
@@ -49,6 +56,7 @@ public slots:
   void nextFile();
   void prevFile();
   void watchFile(bool enable);
+  void openUrl();
   void hirate();
   void network();
   void view();
@@ -76,6 +84,7 @@ public slots:
   void setOrientation(bool gote);
   void enableEffect(bool on);
   void kifuAnalyze();
+  void openEvalGraph();
 private slots:
   void closeTab();
   void notifyOrientation(QWidget *widget);

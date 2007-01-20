@@ -94,20 +94,27 @@ my $client = new CsaClient($user, $pass);
 my $original_command
     = $player_zero ? $config->{player0_command} : $config->{player1_command};
 
-sub make_command($$$$) {
+sub set_config ($$$$)
+{
     my ($sente_string, $id, $timeleft, $byoyomi) = @_;
-    my $file = $config->{record_file};
     my $sente = ($sente_string eq "+");
     my $black = ( $sente ? $user : $opponent);
     my $white = (!$sente ? $user : $opponent);
-    my $output = $directory . "/" . ($player_zero ? "0" : "1")
-	."/$id$sente_string.csa";
-    my $cmd = "$original_command -o '$output' -b $black -w $white "
-	. ($sente ? "-s" : "") . " -k $id -T $timeleft -B $byoyomi ";
-    $cmd .= "-K $file "
-	if ($file);
-    $cmd .= "2>$directory/" . ($player_zero ? "0" : "1") . "/`date +%Y%m%d%H%M.log`";
-    return $cmd;
+    my $basedirectory = $directory . "/" . ($player_zero ? "0" : "1");
+    my $output = $basedirectory	."/$id$sente_string.csa";
+    my $logfile = $basedirectory . "/$id$sente_string.log";
+    my $gps_config = { opponent => $opponent,
+		       sente => $sente,
+		       black => $black, white => $white,
+		       timeleft => $timeleft, byoyomi => $byoyomi,
+		       kisen_id => $id,
+		       record_filename => $output,
+		       log_filename => $logfile,
+		       base_command => $original_command,
+		 };
+    $gps_config->{kisen_file} = $config->{record_file}
+	if $config->{record_file};;
+    return $gps_config;
 }
 
 sub play ($$) {
@@ -134,8 +141,8 @@ sub play ($$) {
 	die "rejected";
     }
 
-    my $command = make_command($sente_string, $id, $timeleft, $byoyomi);
-    my $program = new GpsShogi($command);
+    my $gps_config = set_config($sente_string, $id, $timeleft, $byoyomi);
+    my $program = new GpsShogi($gps_config);
 
     $client->play($program);
 

@@ -19,13 +19,14 @@ $pass = $ENV{SHOGIPASS}
     if ($ENV{SHOGIPASS});
 my $limit = ($ENV{LIMIT}
 	     ? $ENV{LIMIT} : 1600);
-my $nodelimit = ($ENV{NODELIMIT} ? $ENV{NODELIMIT} : 1600000);
+my $node_limit = ($ENV{NODELIMIT} ? $ENV{NODELIMIT} : 1600000);
 my $table_size = 10000000;	# for 6GB
 $table_size = $ENV{TABLE_SIZE}
     if ($ENV{TABLE_SIZE});
 my $table_record_limit = -5;	# for 6GB
 $table_record_limit = $ENV{TABLE_RECORD_LIMIT}
     if ($ENV{TABLE_RECORD_LIMIT});
+my $gps_opts = ($ENV{GPSOPTS} ? $ENV{GPSOPTS} : "");
 my $challenge_needed = 0;
 $challenge_needed = 1
     if ($ENV{CHALLENGE});
@@ -37,19 +38,23 @@ mkdir (dirname($csafile_basename));
 
 $| = 1;
 #--- Subroutines
-sub make_command ($$$$$)
+sub set_config ($$$$$)
 {
     my ($sente, $initial_filename, $opname, $timeleft, $byoyomi) = @_;
-    my $record_filename
-	= GpsShogi::make_record_filename($initial_filename, $opname);
-    my $black = ( $sente ? "gps" : "csa_" . $opname);
-    my $white = (!$sente ? "gps" : "csa_" . $opname);
-    my $time_string = GpsShogi::make_time_string();
-    my $cmd = "./gpsshogi -v -P1 -c -f '$initial_filename' -b $black -w $white "
-	. ($sente ? "-s" : "") . " -l $limit -t $table_size -L$table_record_limit -T $timeleft -B $byoyomi"
-	    . " -o $record_filename"
-		. " -n $nodelimit 2> $logfile_basename$time_string-$opname-gps.log";
-    return $cmd;
+    my $black = ( $sente ? "gps" : $opname);
+    my $white = (!$sente ? "gps" : $opname);
+    my $config = { initial_filename => $initial_filename,
+		   opponent => $opname,
+		   sente => $sente,
+		   black => $black, white => $white,
+		   limit => $limit, table_size => $table_size,
+		   table_record_limit => $table_record_limit,
+		   node_limit => $node_limit,
+		   timeleft => $timeleft, byoyomi => $byoyomi,
+		   logfile_basename => $logfile_basename,
+		   other_options => $gps_opts
+		 };
+    return $config;
 }
 
 #--- Main routine
@@ -79,9 +84,11 @@ while (1) {
     open $log_handle, "> $logfilename" || die "open $! $logfilename";
     print $log_handle "log start - $logfilename\n";
 
-    my $command = make_command($sente, $initial_filename, $opname, $timeleft, $byoyomi);
+    my $config = &set_config($sente, $initial_filename, $opname,
+			     $timeleft, $byoyomi);
+    my $program = new GpsShogi($config);
+    my $command = $program->{command};
     print $log_handle "$command\n";
-    my $program = new GpsShogi($command);
     $program->set_logger($log_handle);
 
     $client->play($program);

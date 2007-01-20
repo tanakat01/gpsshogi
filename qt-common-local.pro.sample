@@ -1,0 +1,8 @@
+# for mp
+DEFINES += OSL_SMP 
+# for gcc 4.1
+QMAKE_CXXFLAGS_RELEASE = -O2 -fno-strict-aliasing
+QMAKE_LIBDIR_FLAGS = -L/usr/local/gcc-4.1/lib
+#
+BOOST_POSTFIX = -gcc
+BOOST_POSTFIX_MT = -gcc-mt

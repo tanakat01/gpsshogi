@@ -1,6 +1,7 @@
 package CsaClient;
-use strict;
+use IO::Handle;
 use Socket;
+use strict;
 
 ### TODO:
 ### CSA or X1
@@ -82,20 +83,21 @@ sub read_skip_chat ($)
 sub read_or_gameend ($)
 {
     my ($this) = @_;
-    my $line = $this->read_skip_chat();
-    if ($line =~ /\#/) {
+    my $line0 = $this->read_skip_chat();
+    my $line = $line0;
+    if ($line =~ /^\#/ || $line =~ /^\%/ ) {
 	do
 	{
-	    if ($line =~ /^\#(WIN|LOSE|DRAW)/) {
+	    if ($line =~ /^\#(WIN|LOSE|DRAW|CHUDAN)/) {
 		if ($line =~ /^\#WIN/) {
 		    $this->chat_com("kachi-mashita");
 		} elsif ($line =~ /^\#DRAW/) {
 		    $this->chat_com("hikiwake-deshita");
-		} else {
+		} elsif ($line =~ /^\#LOSE/) {
 		    $this->chat_com("make-mashita");
 		}
 		$this->{in_game} = 0;
-		return (1,$line);
+		return (1,$line0);
 	    }
 	    $line = $this->read_skip_chat();
 	} while ($line =~ /\#/);
@@ -135,11 +137,13 @@ sub login_x1 ($)
     $this->send("LOGIN $user $pass x1\n");
 
     my $line;
+    my $user_without_trip = $user;
+    $user_without_trip =~ s/,.*//;
     do
     {
 	$line = $this->read();
     }
-    while ($line !~ /LOGIN:$user/);
+    while ($line !~ /LOGIN:($user_without_trip|incorrect)/);
 
     die "ERR :$line" 
 	unless $line =~ /OK/;
@@ -165,7 +169,7 @@ sub login ($)
     {
 	$line = $this->read();
     }
-    while ($line !~ /LOGIN:$user/);
+    while ($line !~ /LOGIN:($user|incorrect)/);
 
     die "ERR :$line" 
 	unless $line =~ /OK/;
@@ -225,7 +229,11 @@ sub wait_opponent ($$)
 
     my ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst) = localtime(time);
     $year += 1900; $mon += 1;
-    my $csafilename = "$csafile_basename$year-$mon-$mday-$hour:$min:$sec.init";
+    my $record_base = 
+	sprintf ('%s%04d%02d%02d-%02d:%02d:%02d',
+		 $csafile_basename,$year,$mon,$mday,$hour,$min,$sec);
+    my $csafilename = "$record_base.init";
+    $this->{record_file} = "$record_base-comm.csa";
 
     while (1)
     {
@@ -272,6 +280,8 @@ sub wait_opponent ($$)
 	    print STDERR "SYSTEM:$line";
 	    open CSAFILE, "> $csafilename"
 		|| die "CsaClient: open $!";
+	    print CSAFILE "N+$sente_name\n";
+	    print CSAFILE "N-$gote_name\n";
 	    while (1)
 	    {
 		$line = $this->read_skip_chat();
@@ -283,6 +293,8 @@ sub wait_opponent ($$)
 		    unless $line =~ /P[\+|\-]/;
 	    }
 	    close CSAFILE;
+	    system "cp", "$csafilename", $this->{record_file};
+	    chmod 0644, $this->{record_file};
 	}
 	last
 	    if ($line =~ /^END Game_Summary/);
@@ -300,6 +312,21 @@ sub wait_opponent ($$)
 	   $timeleft, $byoyomi);
 }
 
+sub record_move ($$) {
+    my ($handle, $move) = @_;
+    chomp $move;
+    if ($move =~ /^#/) {
+	print $handle "'",$move."\n";
+    }
+    elsif ($move =~ /^(.*),(T\d+)$/) {
+	print $handle $1."\n";
+	print $handle $2."\n";
+    }
+    else {
+	print $handle $move."\n";
+    }
+}
+
 #
 # $program : new GpsShogi したもの(など)
 sub play ($$) {
@@ -308,6 +335,12 @@ sub play ($$) {
 	warn "CsaClient: cannot play not in_game status\n";
 	return;
     }
+    $program->set_master_record($this->{record_file});
+    my $record_handle;
+    open $record_handle, ">> ".$this->{record_file}
+	|| die "open $! " . $this->{record_file}."\n";
+    $record_handle->autoflush(1);
+
     if ($this->{sente} == 0) {
 	# op turn
 	my ($gameend,$line) = $this->read_or_gameend();
@@ -315,6 +348,7 @@ sub play ($$) {
 	    $program->send ('%TORYO'."\n");
 	    return;
 	}
+	record_move($record_handle, $line);
 	$line =~ s/,T(\d+)$//;
 	$program->send ($line);
     }
@@ -329,16 +363,27 @@ sub play ($$) {
 	$this->send($line)
 	    if (defined $line);	# %TORYOの時は undefined
 	($gameend,$line) = $this->read_or_gameend();
+	record_move($record_handle, $line);
+
 	last
 	    if ($gameend);
 
 	# op turn
 	($gameend,$line) = $this->read_or_gameend();
+	record_move($record_handle, $line);
 	last
 	    if ($gameend);
 	$line =~ s/,T(\d+)$//;
 	$program->send ($line);
+	if ($line =~ /^%/) {
+	    ($gameend,$line) = $this->read_or_gameend();
+	    warn "game does not end $line"
+		unless $gameend;
+	    last
+		if ($gameend);
+	}
     }
+    close $record_handle;
 }
 
 # END

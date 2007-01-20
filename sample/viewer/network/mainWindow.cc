@@ -1,5 +1,5 @@
 #include "mainWindow.h"
-#include <qpopmenu.h>
+#include <qpopupmenu.h>
 #include <qmenubar.h>
 #include <qmessagebox.h>
 #include <qfiledialog.h>

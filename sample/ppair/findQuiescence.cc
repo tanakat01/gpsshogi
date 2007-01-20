@@ -19,7 +19,7 @@ void usage(const char *program_name)
   exit(1);
 }
 
-typedef QuiescenceSearch<HashEffectState,PieceEval> qsearcher_t;
+typedef QuiescenceSearch<PieceEval> qsearcher_t;
 int qsearch(qsearcher_t& qs, Player P, int prevVal,
 	     PieceEval ev, Move last_move)
 {
@@ -33,9 +33,9 @@ bool useCurVal = false;
 
 void processRecord(const osl::vector<Move>& moves)
 {
+  search::SearchStateCore::checkmate_t  checkmate_searcher;
   HashEffectState state((SimpleState(HIRATE)));
   SimpleHashTable table;
-  qsearcher_t qs(state,table);
   PieceEval ev(state);
   PtypeProgress progress(state);
   int prevVal = 0;
@@ -57,6 +57,8 @@ void processRecord(const osl::vector<Move>& moves)
     ApplyMoveOfTurn::doMove(progress, state, moves[i]);
     ApplyMoveOfTurn::doMove(state, moves[i]);
 
+    search::SearchStateCore core(state, checkmate_searcher);
+    qsearcher_t qs(core,table);
     const int newVal = qsearch(qs, alt(turn), curVal,
 			       ev, moves[i]);
 #ifdef SHOW_RAW_DATA

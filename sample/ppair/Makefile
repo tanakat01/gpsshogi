@@ -2,7 +2,7 @@ GPSSHOGI_HOME = ../..
 include $(GPSSHOGI_HOME)/makefile.conf
 -include makefile.local
 
-LOADLIBES = 
+LOADLIBES += -lboost_thread$(BOOST_POSTFIX)
 
 ifdef DEBUG
 CXXOPTFLAGS += -O
@@ -21,7 +21,7 @@ SRCS = count.cc showDifferences.cc learn.cc quantize.cc annotate.cc \
 	findQuiescence.cc weightstat.cc weightanalyzer.cc \
 	learn2.cc scatter.cc akukei.cc
 PROGRAMS = $(SRCS:.cc=)
-LIBS = $(GPSSHOGI_LIB_DIR)/libgpsshogi.a $(OSL_LIB_DIR)/libosl.a 
+LIBS = $(GPSSHOGI_LIB_DIR)/libgpsshogi.a $(FILE_OSL_ALL)
 
 all: $(PROGRAMS)
 $(PROGRAMS): $(LIBS)
@@ -29,12 +29,10 @@ $(PROGRAMS): $(LIBS)
 CC = $(CXX)
 
 clean: 
+	rm -rf .deps
 	rm -f core *.o $(PROGRAMS) nohup.out *~
 distclean: clean 
 	rm -f *~
-
-learn: learn.o
-	$(GXX) -pthread $(CXXFLAGS) $(LDFLAGS) -o $@ $< $(LIBS) -lboost_thread
 
 count200000-20.txt:
 	time ./count -m 20 -N 200000 -o $@

@@ -4,11 +4,15 @@
 #include "gpsshogi/gui/board.h"
 #include "moveGeneratorDialog.h"
 #include "kifuAnalyzer.h"
+#include "dualEvaluationDialog.h"
 
 #include "osl/record/csaRecord.h"
 #include "osl/record/csaString.h"
+#include "osl/record/csaIOError.h"
 #include "osl/record/kisen.h"
 #include "osl/apply_move/applyMove.h"
+
+#include "gpsshogi/gui/util.h"
 
 #include <qlayout.h>
 #if QT_VERSION >= 0x040000
@@ -26,6 +30,7 @@
 #include <qfileinfo.h>
 #include <qtextstream.h>
 #include <qtextbrowser.h>
+#include <qmessagebox.h>
 
 KifuViewer::KifuViewer(QWidget *parent, const char *name)
   : BoardTabChild(parent, name), lastReadTime(0),
@@ -38,12 +43,14 @@ KifuViewer::KifuViewer(QWidget *parent, const char *name)
   timeView->addColumn(QString::fromUtf8("消費時間"));
   timeView->setColumnAlignment(1, Qt::AlignRight);
   timeView->setSorting(-1);
+  moveInfoView = new Q3ListBox(this);
   commentView = new QTextBrowser(this);
   updateTime();
 
   QVBoxLayout *eastLayout = new QVBoxLayout;
   eastLayout->addWidget(players);
   eastLayout->addWidget(timeView);
+  eastLayout->addWidget(moveInfoView, 1);
   eastLayout->addWidget(commentView, 1);
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(list);
@@ -87,6 +94,7 @@ void KifuViewer::forward()
     ignoreMoveSignal = false;
   }
   manualIndex = -1;
+  emit indexUpdate(index);
 }
 
 void KifuViewer::backward()
@@ -112,6 +120,7 @@ void KifuViewer::backward()
   }
 
   updateStateToIndex(--index);
+  emit indexUpdate(index);
 }
 
 void KifuViewer::updateStateToIndex(int n)
@@ -172,9 +181,20 @@ void KifuViewer::updateTime()
 		     secondToTime(consumedTime(osl::WHITE)));
   new Q3ListViewItem(timeView, QString::fromUtf8("先手  "),
 		     secondToTime(consumedTime(osl::BLACK)));
-  if (0 <= index && index < (int) comments.size() && manualIndex == -1)
+  moveInfoView->clear();
+  if (0 <= index && manualIndex == -1)
   {
-    commentView->setText(comments[index]);
+    if (index < (int) comments.size())
+      commentView->setText(comments[index]);
+    if (index < (int) move_info.size())
+    {
+      const osl::record::SearchInfo& info = move_info[index];
+      moveInfoView->insertItem
+	(new Q3ListBoxText(QString::fromUtf8("評価値 ")
+			   +QString("%1").arg(info.value)));
+      for (size_t i=0; i<info.moves.size(); ++i)
+	moveInfoView->insertItem(gpsshogi::gui::Util::moveToString(info.moves[i]));
+    }
   }
 }
 
@@ -223,102 +243,42 @@ QString KifuViewer::secondToTime(int time)
 
 void KifuViewer::reloadFile()
 {
-  if (filename.endsWith(".csa"))
+  if (kifuFile->reloadIfChanged())
   {
-    QFile f(filename);
-    QFileInfo fileInfo(f);
-    uint last_time = fileInfo.lastModified().toTime_t();
-    if (last_time > lastReadTime)
-      lastReadTime = last_time;
-    else
-      return;
-    if (! f.open(IO_ReadOnly))
-      return;
-
-    QTextStream stream(&f);
-    QString content = stream.read();
-    content.truncate(content.findRev('\n') + 1);
-    osl::record::csa::CsaString csa(content.ascii());
-    osl::stl::vector<osl::Move> moves;
-    osl::stl::vector<int> consumed_time;
-    csa.getRecord().getMoves(moves, consumed_time);
-    open(csa.getInitialState(), moves, consumed_time);
-    toLastState();
-    filename = f.name(); // fixme
-    f.close();
+    open(kifuFile.get());
   }
 }
 
 void KifuViewer::resetState()
 {
   comments.clear();
+  move_info.clear();
   players->clear();
   list->clear();
   manualMoves.clear();
   index = -1;
   manualIndex = -1;
+  emit stateReset();
 }
 
-void KifuViewer::open(const std::string& name)
+void KifuViewer::openEvalGraph(bool force)
 {
-  resetState();
-  filename = QString(name.c_str());
-  osl::record::csa::CsaFile csaFile(name);
-
-  initialState = csaFile.getInitialState();
-  const osl::record::Record &record = csaFile.getRecord();
-  osl::stl::vector<osl::Move> allMove;
-  osl::stl::vector<int> time;
-  record.getMoves(allMove, time);
-  QTextCodec *codec = QTextCodec::codecForName("EUC-JP");
-  for (size_t i = 0; i < allMove.size(); i++)
+  int move_info_count=0;
+  if (! force)
   {
-    const std::string& comment = record.moveOf(i)->getComment();
-    comments.push_back(codec->toUnicode(comment.c_str(),
-					comment.length()));
+    for (size_t i=0; i< move_info.size(); ++i)
+      if (move_info[i].value)
+	++move_info_count;
   }
-  board->setState(initialState);
-  list->setState(initialState, allMove, time);
-  players->insertItem(new Q3ListBoxText(QString::fromUtf8("先手: ") +
-					record.getPlayer(osl::BLACK).c_str()));
-  players->insertItem(new Q3ListBoxText(QString::fromUtf8("後手: ") +
-					record.getPlayer(osl::WHITE).c_str()));
-}
-
-
-void KifuViewer::open(const std::string& name, int kisenIndex)
-{
-  resetState();
-  filename = QString(name.c_str());
-  osl::stl::vector<osl::Move> allMove;
-  osl::stl::vector<int> t;
-
-  if (name.substr(name.length() - 4) == ".kpf")
+  if (force || move_info_count > 0)
   {
-    osl::record::KisenPlusFile kisenPlusFile(name);
-    kisenPlusFile.getMoves(kisenIndex, allMove, t);
-    initialState = kisenPlusFile.getInitialState();
+    DualEvaluationDialog *eval = new DualEvaluationDialog(this);
+    eval->setInfo(move_info);
+    connect(this, SIGNAL(indexUpdate(int)), eval, SLOT(setIndex(int)));
+    connect(eval, SIGNAL(selected(int)), this, SLOT(updateIndex(int)));
+    connect(this, SIGNAL(stateReset()), eval, SLOT(accept()));
+    eval->show();
   }
-  else
-  {
-    osl::record::KisenFile kisenFile(name);
-    allMove = kisenFile.getMoves(kisenIndex);
-    t = osl::stl::vector<int>(allMove.size(), 1);
-    initialState = kisenFile.getInitialState();
-  }
-  osl::record::KisenIpxFile ipx(name.substr(0, name.length() - 3) + "ipx");
-  QTextCodec *codec = QTextCodec::codecForName("Shift-JIS");
-  std::string black = ipx.getPlayer(kisenIndex, osl::BLACK);
-  std::string white = ipx.getPlayer(kisenIndex, osl::WHITE);
-  players->insertItem(new Q3ListBoxText(QString::fromUtf8("先手: ") +
-				       codec->toUnicode(black.c_str(),
-							black.length())));
-  players->insertItem(new Q3ListBoxText(QString::fromUtf8("後手: ") +
-				       codec->toUnicode(white.c_str(),
-							white.length())));
-
-  board->setState(initialState);
-  list->setState(initialState, allMove, t);
 }
 
 void KifuViewer::open(const osl::state::SimpleState& state,
@@ -328,9 +288,29 @@ void KifuViewer::open(const osl::state::SimpleState& state,
   open(state, board_moves, t);
 }
 
+void KifuViewer::open(KifuFile *file)
+{
+  resetState();
+  initialState = file->getInitialState();
+  board->setState(initialState);
+  list->setState(initialState, file->getMoves(), file->getTime());
+  filename = file->getFilename();
+  players->insertItem(new Q3ListBoxText(QString::fromUtf8("先手: ") +
+					file->getPlayerName(osl::BLACK)));
+  players->insertItem(new Q3ListBoxText(QString::fromUtf8("後手: ") +
+					file->getPlayerName(osl::WHITE)));
+  comments = file->getComments();
+  move_info = file->getSearchInfo();
+  if (file != kifuFile.get())
+  {
+    kifuFile.reset(file);
+  }
+  openEvalGraph(false);
+}
+
 void KifuViewer::open(const osl::state::SimpleState& state,
 		      const osl::stl::vector<osl::Move>& board_moves,
-		      osl::stl::vector<int>& consumed_time)
+		      const osl::stl::vector<int>& consumed_time)
 {
   resetState();
   initialState = state;
@@ -370,6 +350,7 @@ void KifuViewer::toInitialState()
   index = -1;
   manualIndex = -1;
   updateState();
+  emit indexUpdate(index);
 }
 
 void KifuViewer::toLastState()
@@ -378,6 +359,7 @@ void KifuViewer::toLastState()
   manualIndex = -1;
   index = list->numMoves() - 1;
   updateState();
+  emit indexUpdate(index);
 }
 
 void KifuViewer::updateIndex(int i)
@@ -386,6 +368,7 @@ void KifuViewer::updateIndex(int i)
   manualIndex = -1;
   index = i;
   updateStateToIndex(i);
+  emit indexUpdate(i);
 }
 
 QWidget *KifuViewer::moveGenerateDialog()
@@ -418,3 +401,13 @@ void KifuViewer::analyze()
   KifuAnalyzer *analyzer = new KifuAnalyzer(initialState, moves);
   analyzer->show();
 }
+
+const KifuFile *KifuViewer::getKifuFile()
+{
+  return kifuFile.get();
+}
+
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

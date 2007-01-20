@@ -6,7 +6,7 @@
 #include "osl/stat/twoDimensionalStatistics.h"
 #include "osl/state/numEffectState.h"
 #include "osl/effect_util/effectUtil.h"
-#include "osl/eval/piecePairEval.h"
+#include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/progress/ptypeProgress.h"
 #include "osl/apply_move/applyMove.h"
@@ -45,7 +45,7 @@ void processRecord(const osl::vector<Move>& moves,
   NumEffectState state((PawnMaskState(HIRATE)));
   PtypeProgress progress(state);
   PieceEval ev(state);
-  PiecePairEval pair_ev(state);
+  PiecePairRawEval pair_ev(state);
   int captureVal = 0;
   for (size_t i=0; i<moves.size(); ++i)
   {
@@ -139,7 +139,7 @@ int main(int argc, char **argv)
 
   std::ifstream annotationIn(annotationFileName);
   CaptureAnnotations annotations;
-  const bool success = Piece_Pair_Eval_Table.loadFromBinaryFile(input_filename);
+  const bool success = PiecePairRawEval::setUp(input_filename);
   assert(success);
   if (! success)
     abort();

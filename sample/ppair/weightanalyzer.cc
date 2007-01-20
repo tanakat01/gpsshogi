@@ -4,7 +4,7 @@
 // pair のweight を解析する
 // pairanalyzer と枠組みは似ているが中身が違う
 
-#include "osl/eval/piecePairEval.h"
+#include "osl/eval/ppair/piecePairRawEval.h"
 #include <boost/scoped_array.hpp>
 #include <iostream>
 #include <iomanip>
@@ -72,10 +72,10 @@ int main(int argc, char **argv)
   if (error_flag || (! weightFileName))
     usage(program_name);
 
-  weights.reset(new double[PiecePairEvalTable::maxPairIndex]);
+  weights.reset(new double[PiecePairRawTable::maxPairIndex]);
   FILE *fp = fopen(weightFileName, "r");
   assert(fp);
-  for (size_t i=0; i<PiecePairEvalTable::maxPairIndex; ++i)
+  for (size_t i=0; i<PiecePairRawTable::maxPairIndex; ++i)
   {
     fscanf(fp, "%lf", &weights[i]);
   }
@@ -96,7 +96,7 @@ int main(int argc, char **argv)
 void showValue(std::ostream& os, size_t i1, size_t i2)
 {
   std::cout << std::fixed << std::setprecision(2) << std::setw(6) 
-	    << weights[PiecePairEvalTable::canonicalIndexOf(i1,i2)]*100;
+	    << weights[PiecePairRawTable::canonicalIndexOf(i1,i2)]*100;
 }
 
 void showPieceStat(Player player, Ptype ptype)
@@ -109,13 +109,13 @@ void showPieceStat(Player player, Ptype ptype)
     for (int x=9; x>=1; --x)
     {
       const Position pos1(x,y);
-      const unsigned int index1 = PiecePairEvalTable::indexOf(pos1,ptypeo);
+      const unsigned int index1 = PiecePairRawTable::indexOf(pos1,ptypeo);
       showValue(std::cout, index1, index1);
     }
     std::cout << "\n";
   }
   const Position pos1 = Position::STAND();
-  const unsigned int index1 = PiecePairEvalTable::indexOf(pos1,ptypeo);
+  const unsigned int index1 = PiecePairRawTable::indexOf(pos1,ptypeo);
   std::cout << pos1;
   showValue(std::cout, index1,index1);
   std::cout << "\n";
@@ -131,13 +131,13 @@ void showPairStatAgainst(Player player,
     for (int x=9; x>=1; --x)
     {
       const Position pos2(x,y);
-      const unsigned int index2 = PiecePairEvalTable::indexOf(pos2,ptypeo2);
+      const unsigned int index2 = PiecePairRawTable::indexOf(pos2,ptypeo2);
       showValue(std::cout, index1,index2);
     }
     std::cout << "\n";
   }
   const Position pos2 = Position::STAND();
-  const unsigned int index2 = PiecePairEvalTable::indexOf(pos2,ptypeo2);
+  const unsigned int index2 = PiecePairRawTable::indexOf(pos2,ptypeo2);
   std::cout << pos2;
   showValue(std::cout, index1,index2);
   std::cout << "\n";
@@ -147,7 +147,7 @@ void showPairStat(Player viewPlayer, Player player, Position pos1, Ptype ptype1)
 {
   const PtypeO ptypeo1 = newPtypeO(player, ptype1);
   std::cout << player << ", " << pos1 << ", " << ptype1 << "\n";
-  const unsigned int index1 = PiecePairEvalTable::indexOf(pos1,ptypeo1);
+  const unsigned int index1 = PiecePairRawTable::indexOf(pos1,ptypeo1);
   for (int p2=PPAWN; p2<=PTYPE_MAX; ++p2)
   {
     Ptype ptype2 = static_cast<Ptype>(p2);

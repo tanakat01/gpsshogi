@@ -3,7 +3,9 @@
 #include "analysisViewer.h"
 #include "problemAnalyzer.h"
 #include "checkmateViewer.h"
+#ifdef ENABLE_NTESUKI
 #include "ntesukiViewer.h"
+#endif
 #include "kifuViewer.h"
 #include "quiescenceViewer.h"
 #include "networkViewer.h"
@@ -11,8 +13,12 @@
 #include "moveGeneratorDialog.h"
 #include "kisendialog.h"
 #include "networkdialog.h"
+#include "kifuFile.h"
+
 #if QT_VERSION < 0x040000
 #include "boardEditor.h"
+#else
+#include "httpwindow.h"
 #endif
 
 #include "osl/search/simpleHashTable.h"
@@ -52,8 +58,10 @@ Viewer::Viewer(QWidget *parent, const char *name)
   analysisViewer = 0;
   checkmateViewer = new CheckmateViewer(this);
   addTab(checkmateViewer, "Check Search");
+#ifdef ENABLE_NTESUKI
   ntesukiViewer = new NtesukiViewer(this);
   addTab(ntesukiViewer, "Ntesuki Search");
+#endif
   quiescenceViewer = new QuiescenceViewer(this);
   addTab(quiescenceViewer, "Quiescence Search");
   networkViewer = new NetworkViewer(this);
@@ -78,12 +86,19 @@ Viewer::Viewer(QWidget *parent, const char *name)
 	  this, SIGNAL(statusChanged()));
   connect(checkmateViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
+#ifdef ENABLE_NTESUKI
   connect(ntesukiViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
+#endif
   connect(quiescenceViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
   connect(networkViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
+#if QT_VERSION < 0x040000
+  connect(boardEditor, SIGNAL(statusChanged()),
+	  this, SIGNAL(statusChanged()));
+#endif
+
   connect(closeButton, SIGNAL(clicked()),
 	  this, SLOT(closeTab()));
   connect(this, SIGNAL(currentChanged(QWidget *)),
@@ -99,12 +114,19 @@ Viewer::Viewer(QWidget *parent, const char *name)
   resetIcon();
 }
 
-int Viewer::evalState()
+const EvalInfo Viewer::evalState()
 {
   TabChild *child = (TabChild *)currentPage();
   osl::state::NumEffectState nState(child->getState());
   osl::eval::ProgressEval eval(nState);
-  return eval.value();
+  EvalInfo result;
+  result.total   = eval.value();
+  result.opening = eval.openingValue()*16;
+  result.ending  = eval.endgameValue()*16;
+  result.attack  = eval.attackBonus();
+  result.defense = eval.defenseBonus();
+  result.minor   = eval.minorPieceValue();
+  return result;
 }
 
 void Viewer::progressOfState(osl::stl::vector<int>& out)
@@ -158,15 +180,21 @@ void Viewer::toLastState()
   child->toLastState();
 }
 
-void Viewer::open(std::string &fileName)
+void Viewer::open(const std::string &fileName)
 {
-  kifuViewer->open(fileName);
+  kifuViewer->open(new CsaFile(fileName.c_str()));
   showPage(kifuViewer);
 }
 
-void Viewer::open(std::string &fileName, int index)
+void Viewer::open(const std::string &fileName, int index)
 {
-  kifuViewer->open(fileName, index);
+  kifuViewer->open(new KisenFile(fileName.c_str(), index));
+  showPage(kifuViewer);
+}
+
+void Viewer::openEvalGraph()
+{
+  kifuViewer->openEvalGraph(true);
   showPage(kifuViewer);
 }
 
@@ -265,7 +293,9 @@ void Viewer::open()
 	{
 	  KisenItem *item = (KisenItem *)dialog->player->selectedItem();
 	  if (item)
+	  {
 	    open(fileName, item->getIndex());
+	  }
 	}
       }
     }
@@ -279,49 +309,29 @@ void Viewer::open()
 
 void Viewer::nextFile()
 {
-  QString filename = kifuViewer->getFilename();
-  if (filename.isNull() || !filename.endsWith(".csa"))
+  const KifuFile *file = kifuViewer->getKifuFile();
+  if (file == NULL)
     return;
-
-  QFileInfo fileInfo(filename);
-  QDir dir = fileInfo.dirPath(true);
-
-  QString name = fileInfo.fileName();
-  QStringList files = dir.entryList("*.csa");
-
-  for (size_t i = 0; i < files.size(); i++)
+  KifuFile *next_file = file->nextFile();
+  if (next_file)
   {
-    if (files[i] == name && i + 1 < files.size())
-    {
-      std::string file((dir.absPath() + "/" + files[i+1]).ascii());
-      open(file);
-      emit statusChanged();
-      break;
-    }
+    kifuViewer->open(next_file);
+    showPage(kifuViewer);
+    emit statusChanged();
   }
 }
 
 void Viewer::prevFile()
 {
-  QString filename = kifuViewer->getFilename();
-  if (filename.isNull() || !filename.endsWith(".csa"))
+  const KifuFile *file = kifuViewer->getKifuFile();
+  if (file == NULL)
     return;
-
-  QFileInfo fileInfo(filename);
-  QDir dir = fileInfo.dirPath(true);
-
-  QString name = fileInfo.fileName();
-  QStringList files = dir.entryList("*.csa");
-
-  for (size_t i = 0; i < files.size(); i++)
+  KifuFile *prev_file = file->prevFile();
+  if (prev_file)
   {
-    if (files[i] == name && i > 0)
-    {
-      std::string file((dir.absPath() + "/" + files[i-1]).ascii());
-      open(file);
-      emit statusChanged();
-      break;
-    }
+    kifuViewer->open(prev_file);
+    showPage(kifuViewer);
+    emit statusChanged();
   }
 }
 
@@ -329,6 +339,19 @@ void Viewer::watchFile(bool enable)
 {
   // FIXME allow each kifuviewer to watch its own file
   kifuViewer->watchFile(enable);
+}
+
+void Viewer::openUrl()
+{
+#if QT_VERSION >= 0x040000
+  HttpWindow *http = new HttpWindow(this);
+  http->show();
+  if (http->exec() == QDialog::Accepted)
+  {
+    open(http->getFilename().toStdString());
+    kifuViewer->toLastState();
+  }
+#endif
 }
 
 void Viewer::hirate()
@@ -499,10 +522,12 @@ void Viewer::checkmateSimulation()
 
 void Viewer::ntesukiSearch()
 {
+#ifdef ENABLE_NTESUKI
   TabChild *child = (TabChild *)currentPage();
   bool success = ntesukiViewer->analyze(child->getState());
   if (success)
     showPage(ntesukiViewer);
+#endif
 }
 
 void Viewer::quiescenceSearch()
@@ -710,14 +735,14 @@ void Viewer::kifuAnalyze()
 
 void Viewer::resetIcon()
 {
-#if QT_VERSION >= 0x040000 && defined(__APPLE__)
+#if QT_VERSION >= 0x040000 && (defined(__APPLE__) || defined(__FreeBSD__))
   qApp->setWindowIcon(QIcon(":/images/icon.png"));
 #endif
 }
 
 void Viewer::setChatIcon()
 {
-#if QT_VERSION >= 0x040000 && defined(__APPLE__)
+#if QT_VERSION >= 0x040000 && (defined(__APPLE__) || defined(__FreeBSD__))
   qApp->setWindowIcon(QIcon(":/images/icon-chat.png"));
 #endif
 }
@@ -739,3 +764,8 @@ void Viewer::chatDisplayed()
     resetIcon();
   }
 }
+
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

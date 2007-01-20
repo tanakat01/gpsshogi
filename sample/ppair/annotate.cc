@@ -22,7 +22,7 @@ void usage(const char *program_name)
   exit(1);
 }
 
-typedef QuiescenceSearch<HashEffectState,PieceEval> qsearcher_t;
+typedef QuiescenceSearch<PieceEval> qsearcher_t;
 
 stat::Histogram histogram(200, 40, -4000);
 size_t numWin = 0, numLose = 0;
@@ -31,11 +31,12 @@ bool useCurVal = false;
 void processRecord(const osl::vector<Move>& moves, std::ostream& out)
 {
   CaptureAnnotations annotations;
+  search::SearchStateCore::checkmate_t  checkmate_searcher;
   HashEffectState state((SimpleState(HIRATE)));
   SimpleHashTable table;
-  qsearcher_t qs(state, table);
   PieceEval ev(state);
   int prevVal = 0;
+
   for (size_t i=0; i<std::min((size_t)256, moves.size()); ++i)
   {
     const Player turn = state.getTurn();
@@ -52,6 +53,9 @@ void processRecord(const osl::vector<Move>& moves, std::ostream& out)
 
     ApplyMoveOfTurn::doMove(ev, state, moves[i]);
     ApplyMoveOfTurn::doMove(state, moves[i]);
+
+    search::SearchStateCore core(state, checkmate_searcher);
+    qsearcher_t qs(core, table);
     const int newVal = qs.search(alt(turn), ev, moves[i]);
     if (qsearcher_t::isWinValue(turn, newVal))
     {
