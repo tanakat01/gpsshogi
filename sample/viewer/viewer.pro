@@ -5,7 +5,7 @@ include(../../qt-common-local.pro)
 include(../../qt-common.pro)
 
 INCLUDEPATH += . $$OSL_HOME_QT/include ../../include
-DEPENDPATH  += . $$OSL_HOME_QT/osl/include ../../include
+DEPENDPATH  += . $$OSL_HOME_QT/include ../../include
 isEmpty(GPSSHOGIGUI) {
 GPSSHOGIGUI = ../../lib/gui
 }
