@@ -1,16 +1,20 @@
 #include "gpsshogi/gui/editboard.h"
 #include "gpsshogi/gui/util.h"
 #include "osl/record/csa.h"
-#include <qpopupmenu.h>
+#include <q3popupmenu.h>
 #include <qcursor.h>
 #include <qmessagebox.h>
 #include <qpainter.h>
 #include <qimage.h>
 #include <qlabel.h>
 #include <qbitmap.h>
-#include <qfiledialog.h>
-#include <qscrollview.h>
+#include <q3filedialog.h>
+#include <q3scrollview.h>
 #include <qfile.h>
+//Added by qt3to4:
+#include <QPixmap>
+#include <QPaintEvent>
+#include <QMouseEvent>
 
 #include <iostream>
 
@@ -46,7 +50,7 @@ public:
     bitBlt(this, 0, 0, &pixmap, 0, 0, width(), height());
     QPainter painter(this);
 
-    painter.setPen(QPen(red, 1, Qt::DotLine));
+    painter.setPen(QPen(Qt::red, 1, Qt::DotLine));
     painter.drawRect(area);
   }
 
@@ -106,7 +110,7 @@ reset()
 void gpsshogi::gui::EditBoard::
 readPict()
 {
-  QString s = QFileDialog::getOpenFileName("",
+  QString s = Q3FileDialog::getOpenFileName("",
 					   "Images (*.png *.xpm *.jpg *.JPG)",
 					   this);
   QImage image;
@@ -180,11 +184,11 @@ get_ptype(osl::Player& player,
       osl::GOLD,    osl::BISHOP,    osl::ROOK,    osl::KING
     };
 
-  QPopupMenu menu(this);
+  Q3PopupMenu menu(this);
   for (int i = 0; i < 8; i++)
   {
     const osl::Ptype ptype = ptype_list[i];
-    QPopupMenu *child = new QPopupMenu(&menu);
+    Q3PopupMenu *child = new Q3PopupMenu(&menu);
 
     if (to_stand)
     {
@@ -248,7 +252,7 @@ mousePressEvent(QMouseEvent *e)
     {
       /* 駒のあるマスが選ばれた(削除するか？).
        */
-      QPopupMenu menu(this);
+      Q3PopupMenu menu(this);
       menu.insertItem("Remove", 1);
       menu.insertItem("Cancel", 0);
       
@@ -325,16 +329,16 @@ paintEvent(QPaintEvent *pe)
   QPainter painter(&pixmap);
 
   {
-    QBrush brush(white);
+    QBrush brush(Qt::white);
     painter.fillRect(SUB_STAND_X, BUTTONS_Y, BUTTONS_SIZE, BUTTONS_SIZE, brush);
-    painter.setPen(black);
+    painter.setPen(Qt::black);
     painter.drawText(SUB_STAND_X, BUTTONS_Y + BUTTONS_SIZE, "Sub");
   }
 
   {
-    QBrush brush(black);
+    QBrush brush(Qt::black);
     painter.fillRect(ADD_STAND_X, BUTTONS_Y, BUTTONS_SIZE, BUTTONS_SIZE, brush);
-    painter.setPen(white);
+    painter.setPen(Qt::white);
     painter.drawText(ADD_STAND_X, BUTTONS_Y + BUTTONS_SIZE, "Add");
   }
 
