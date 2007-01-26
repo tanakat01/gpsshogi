@@ -91,6 +91,7 @@ struct OpeningOptions
 {
   bool use_opening_book;
   std::string kisen_filename;
+  std::string normal_book_filename;
   int kisen_id;
   unsigned int book_moves;
 
@@ -102,6 +103,8 @@ struct OpeningOptions
        "kisen file for opening book (unused unless kisen-id is specified)")
       ("kisen-id,k", po::value<int>(&kisen_id)->default_value(-1),
        "id of kisen record for opening book (enabled if positive)")
+      ("opening-file", po::value<std::string>(&normal_book_filename)->default_value(""),
+       "file for opening book (used for normal games)")
       ("no-opening-book", "do not use opening book")
       ("book-moves,m", po::value<unsigned int>(&book_moves)->default_value(30),
        "maximum depth traced in book")
