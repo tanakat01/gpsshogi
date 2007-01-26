@@ -38,7 +38,7 @@ OpeningOptions opening_options;
 
 WeightedBook& makeWeightedBook()
 {
-  static WeightedBook book(OslConfig::openingBook());
+  static WeightedBook book(OslConfig::openingBook(opening_options.normal_book_filename));
   return book;
 }
 
