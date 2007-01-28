@@ -1,0 +1,22 @@
+Install bjam
+$ sudo aptitude install bjam
+
+Install Boost.Build
+$ sudo aptitude install boost-build
+
+$ gvim ~/user-config.jam
+$ gvim /etc/site-config.jam
+
+Qt debug
+$ sudo aptitude install libqt4-debug
+$ cd /usr/lib
+$ sudo ln -sf libQtCore.so.4.2.1.debug libQtCore_debug.so
+$ sudo ln -sf libQtGui.so.4.2.1.debug libQtGui_debug.so
+$ sudo ln -sf libQtNetwork.so.4.2.1.debug libQtNetwork_debug.so 
+$ sudo ln -sf libQtXml.so.4.2.1.debug libQtXml_debug.so
+$ sudo ln -sf libQtSql.so.4.2.1.debug libQtSql_debug.so
+$ sudo ln -sf libQt3Support.so.4.2.1.debug libQt3Support_debug.so
+
+Use Qt4's uic3 compatible with Qt3 instead of Qt4's uic
+$ cd /usr/share/qt4/bin
+$ sudo ln -sf ../../../bin/uic3 uic

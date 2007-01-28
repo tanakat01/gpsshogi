@@ -1,0 +1,25 @@
+import project ;
+project.initialize $(__name__) ;
+project site-config ;
+
+lib libosl
+    :
+    : <file>/usr/local/lib/libosl.so
+    :
+    : <include>/usr/local/include
+    ;
+
+lib libboost_thread
+    :
+    : <name>boost_thread
+    ;
+
+lib libboost_filesystem
+    :
+    : <name>boost_filesystem
+    ;
+
+lib libboost_program_options
+    :
+    : <name>boost_program_options
+    ;
