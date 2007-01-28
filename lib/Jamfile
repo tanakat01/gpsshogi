@@ -1,0 +1,10 @@
+lib libgpsshogi
+    : [ glob ppair/*.cc progress/*.cc stat/*.cc ]
+      /site-config//libosl 
+      /site-config//libboost_thread 
+      /site-config//libboost_filesystem
+    : <include>../include 
+    :
+    : <include>../include 
+    ;
+    
