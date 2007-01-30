@@ -13,7 +13,7 @@ SearchDialogImpl::SearchDialogImpl(const QStringList *list,
 				   int checkmateNodeLimit,
 				   int searchTime,
 				   QWidget *parent, const char *name)
-  : SearchDialog(parent, name),
+  : QDialog(parent, name),
     algorithmIndex(algorithmIndex),
     depthLimit(depthLimit), initialDepthLimit(initialDepthLimit),
     deepningStep(deepningStep), nodeLimit(nodeLimit),
@@ -21,6 +21,7 @@ SearchDialogImpl::SearchDialogImpl(const QStringList *list,
     checkmateNodeLimit(checkmateNodeLimit),
     searchTime(searchTime)
 {
+  setupUi(this);
 #if QT_VERSION >= 0x040000
   searchPlayerComboBox->insertItems(0, *list);
 #else
