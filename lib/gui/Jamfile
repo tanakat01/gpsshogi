@@ -3,6 +3,7 @@
 lib libgpsshogigui
     : board.cc util.cc gui.qrc
       ../../include/gpsshogi/gui/board.h ../../include/gpsshogi/gui/util.h
-      /qt//QtGui
-      ..//libgpsshogi
+    : <use>..//libgpsshogi <use>/qt//Qt3Support 
+    :
+    : <library>..//libgpsshogi <library>/qt//Qt3Support 
     ;

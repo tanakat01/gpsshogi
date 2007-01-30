@@ -6,6 +6,20 @@ project
 use-project /top/libraries : lib ;
 
 build-project bin ;
+build-project sample/viewer ;
+
+alias install : install-bin install-viewer ;
+install install-bin
+    : bin//gpsshogi
+    : <install-dependencies>on <install-type>EXE
+      <install-type>LIB
+    ;
+install install-viewer
+    : sample/viewer/gpsshogi_viewer
+    : <install-dependencies>on <install-type>EXE
+      <install-type>LIB
+    ;
+
 
 import qt4 ;
 

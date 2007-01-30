@@ -1,429 +1,404 @@
-<!DOCTYPE UI><UI version="3.3" stdsetdef="1">
-<class>SearchDialog</class>
-<widget class="QDialog">
-    <property name="name">
-        <cstring>SearchDialog</cstring>
+<ui version="4.0" stdsetdef="1" >
+  <author></author>
+  <comment></comment>
+  <exportmacro></exportmacro>
+  <class>SearchDialog</class>
+  <widget class="QDialog" name="SearchDialog" >
+    <property name="geometry" >
+      <rect>
+        <x>0</x>
+        <y>0</y>
+        <width>557</width>
+        <height>208</height>
+      </rect>
     </property>
-    <property name="geometry">
+    <property name="windowTitle" >
+      <string>Search</string>
+    </property>
+    <widget class="QWidget" name="layout12" >
+      <property name="geometry" >
         <rect>
-            <x>0</x>
-            <y>0</y>
-            <width>557</width>
-            <height>208</height>
+          <x>0</x>
+          <y>2</y>
+          <width>557</width>
+          <height>204</height>
         </rect>
-    </property>
-    <property name="caption">
-        <string>Search</string>
-    </property>
-    <widget class="QLayoutWidget">
-        <property name="name">
-            <cstring>layout12</cstring>
+      </property>
+      <layout class="QVBoxLayout" >
+        <property name="margin" >
+          <number>0</number>
         </property>
-        <property name="geometry">
-            <rect>
-                <x>0</x>
-                <y>2</y>
-                <width>557</width>
-                <height>204</height>
-            </rect>
-        </property>
-        <vbox>
-            <property name="name">
-                <cstring>unnamed</cstring>
+        <item>
+          <layout class="QHBoxLayout" >
+            <property name="margin" >
+              <number>0</number>
             </property>
-            <widget class="QLayoutWidget">
-                <property name="name">
-                    <cstring>layout11</cstring>
+            <item>
+              <widget class="QComboBox" name="searchPlayerComboBox" >
+                <property name="currentIndex" >
+                  <number>0</number>
                 </property>
-                <hbox>
-                    <property name="name">
-                        <cstring>unnamed</cstring>
-                    </property>
-                    <widget class="QComboBox">
-                        <property name="name">
-                            <cstring>searchPlayerComboBox</cstring>
-                        </property>
-                        <property name="currentItem">
-                            <number>0</number>
-                        </property>
-                    </widget>
-                    <spacer>
-                        <property name="name">
-                            <cstring>spacer4</cstring>
-                        </property>
-                        <property name="orientation">
-                            <enum>Horizontal</enum>
-                        </property>
-                        <property name="sizeType">
-                            <enum>Expanding</enum>
-                        </property>
-                        <property name="sizeHint">
-                            <size>
-                                <width>442</width>
-                                <height>20</height>
-                            </size>
-                        </property>
-                    </spacer>
-                </hbox>
-            </widget>
-            <widget class="QLayoutWidget">
-                <property name="name">
-                    <cstring>layout1</cstring>
+              </widget>
+            </item>
+            <item>
+              <spacer name="spacer4" >
+                <property name="sizeHint" >
+                  <size>
+                    <width>442</width>
+                    <height>20</height>
+                  </size>
                 </property>
-                <hbox>
-                    <property name="name">
-                        <cstring>unnamed</cstring>
-                    </property>
-                    <widget class="QLabel">
-                        <property name="name">
-                            <cstring>textLabel1</cstring>
-                        </property>
-                        <property name="text">
-                            <string>Depth Limit</string>
-                        </property>
-                    </widget>
-                    <widget class="QSpinBox">
-                        <property name="name">
-                            <cstring>depthLimitBox</cstring>
-                        </property>
-                        <property name="maxValue">
-                            <number>100000</number>
-                        </property>
-                        <property name="minValue">
-                            <number>0</number>
-                        </property>
-                        <property name="lineStep">
-                            <number>200</number>
-                        </property>
-                        <property name="value">
-                            <number>1200</number>
-                        </property>
-                    </widget>
-                    <widget class="QLabel">
-                        <property name="name">
-                            <cstring>textLabel2</cstring>
-                        </property>
-                        <property name="text">
-                            <string>Initial Depth Limit</string>
-                        </property>
-                    </widget>
-                    <widget class="QSpinBox">
-                        <property name="name">
-                            <cstring>initialDepthLimitBox</cstring>
-                        </property>
-                        <property name="maxValue">
-                            <number>100000</number>
-                        </property>
-                        <property name="lineStep">
-                            <number>200</number>
-                        </property>
-                        <property name="value">
-                            <number>400</number>
-                        </property>
-                    </widget>
-                    <widget class="QLabel">
-                        <property name="name">
-                            <cstring>textLabel3</cstring>
-                        </property>
-                        <property name="text">
-                            <string>Deepning Step</string>
-                        </property>
-                    </widget>
-                    <widget class="QSpinBox">
-                        <property name="name">
-                            <cstring>deepningStepBox</cstring>
-                        </property>
-                        <property name="maxValue">
-                            <number>10000</number>
-                        </property>
-                        <property name="value">
-                            <number>200</number>
-                        </property>
-                    </widget>
-                </hbox>
-            </widget>
-            <widget class="QLayoutWidget">
-                <property name="name">
-                    <cstring>layout8</cstring>
+                <property name="sizeType" >
+                  <enum>Expanding</enum>
                 </property>
-                <hbox>
-                    <property name="name">
-                        <cstring>unnamed</cstring>
-                    </property>
-                    <widget class="QLabel">
-                        <property name="name">
-                            <cstring>textLabel4</cstring>
-                        </property>
-                        <property name="text">
-                            <string>Node Limit</string>
-                        </property>
-                    </widget>
-                    <widget class="QSpinBox">
-                        <property name="name">
-                            <cstring>nodeLimitBox</cstring>
-                        </property>
-                        <property name="maxValue">
-                            <number>999999999</number>
-                        </property>
-                        <property name="lineStep">
-                            <number>10000</number>
-                        </property>
-                        <property name="value">
-                            <number>1600000</number>
-                        </property>
-                    </widget>
-                    <spacer>
-                        <property name="name">
-                            <cstring>spacer2</cstring>
-                        </property>
-                        <property name="orientation">
-                            <enum>Horizontal</enum>
-                        </property>
-                        <property name="sizeType">
-                            <enum>Expanding</enum>
-                        </property>
-                        <property name="sizeHint">
-                            <size>
-                                <width>40</width>
-                                <height>20</height>
-                            </size>
-                        </property>
-                    </spacer>
-                </hbox>
-            </widget>
-            <widget class="QLayoutWidget">
-                <property name="name">
-                    <cstring>layout3</cstring>
+                <property name="orientation" >
+                  <enum>Horizontal</enum>
                 </property>
-                <hbox>
-                    <property name="name">
-                        <cstring>unnamed</cstring>
-                    </property>
-                    <widget class="QLabel">
-                        <property name="name">
-                            <cstring>textLabel5</cstring>
-                        </property>
-                        <property name="text">
-                            <string>Table Size Limit</string>
-                        </property>
-                    </widget>
-                    <widget class="QSpinBox">
-                        <property name="name">
-                            <cstring>tableSizeLimitBox</cstring>
-                        </property>
-                        <property name="maxValue">
-                            <number>999999999</number>
-                        </property>
-                        <property name="lineStep">
-                            <number>10000</number>
-                        </property>
-                        <property name="value">
-                            <number>5000000</number>
-                        </property>
-                    </widget>
-                    <widget class="QLabel">
-                        <property name="name">
-                            <cstring>textLabel6</cstring>
-                        </property>
-                        <property name="text">
-                            <string>Table Record Limit</string>
-                        </property>
-                    </widget>
-                    <widget class="QSpinBox">
-                        <property name="name">
-                            <cstring>tableRecordLimitBox</cstring>
-                        </property>
-                        <property name="minValue">
-                            <number>-10</number>
-                        </property>
-                        <property name="value">
-                            <number>-5</number>
-                        </property>
-                    </widget>
-                </hbox>
-            </widget>
-            <widget class="QLayoutWidget">
-                <property name="name">
-                    <cstring>layout8</cstring>
+              </spacer>
+            </item>
+          </layout>
+        </item>
+        <item>
+          <layout class="QHBoxLayout" >
+            <property name="margin" >
+              <number>0</number>
+            </property>
+            <item>
+              <widget class="QLabel" name="textLabel1" >
+                <property name="text" >
+                  <string>Depth Limit</string>
                 </property>
-                <hbox>
-                    <property name="name">
-                        <cstring>unnamed</cstring>
-                    </property>
-                    <widget class="QLabel">
-                        <property name="name">
-                            <cstring>textLabel7</cstring>
-                        </property>
-                        <property name="text">
-                            <string>Search &amp;Time</string>
-                        </property>
-                        <property name="buddy" stdset="0">
-                            <cstring>searchTimeBox</cstring>
-                        </property>
-                    </widget>
-                    <widget class="QSpinBox">
-                        <property name="name">
-                            <cstring>searchTimeBox</cstring>
-                        </property>
-                        <property name="maxValue">
-                            <number>1200</number>
-                        </property>
-                        <property name="value">
-                            <number>120</number>
-                        </property>
-                    </widget>
-                    <spacer>
-                        <property name="name">
-                            <cstring>spacer3</cstring>
-                        </property>
-                        <property name="orientation">
-                            <enum>Horizontal</enum>
-                        </property>
-                        <property name="sizeType">
-                            <enum>Expanding</enum>
-                        </property>
-                        <property name="sizeHint">
-                            <size>
-                                <width>330</width>
-                                <height>20</height>
-                            </size>
-                        </property>
-                    </spacer>
-                </hbox>
-            </widget>
-            <widget class="QLayoutWidget">
-                <property name="name">
-                    <cstring>layout8</cstring>
+                <property name="wordWrap" >
+                  <bool>false</bool>
                 </property>
-                <hbox>
-                    <property name="name">
-                        <cstring>unnamed</cstring>
-                    </property>
-                    <widget class="QLabel">
-                        <property name="name">
-                            <cstring>textLabel1_2</cstring>
-                        </property>
-                        <property name="text">
-                            <string>&amp;Checkmate Node Limit</string>
-                        </property>
-                        <property name="buddy" stdset="0">
-                            <cstring>checkmateNodeLimitBox</cstring>
-                        </property>
-                    </widget>
-                    <widget class="QSpinBox">
-                        <property name="name">
-                            <cstring>checkmateNodeLimitBox</cstring>
-                        </property>
-                        <property name="maxValue">
-                            <number>2147483647</number>
-                        </property>
-                        <property name="lineStep">
-                            <number>100000</number>
-                        </property>
-                    </widget>
-                    <spacer>
-                        <property name="name">
-                            <cstring>spacer5</cstring>
-                        </property>
-                        <property name="orientation">
-                            <enum>Horizontal</enum>
-                        </property>
-                        <property name="sizeType">
-                            <enum>Expanding</enum>
-                        </property>
-                        <property name="sizeHint">
-                            <size>
-                                <width>40</width>
-                                <height>20</height>
-                            </size>
-                        </property>
-                    </spacer>
-                </hbox>
-            </widget>
-            <widget class="QLayoutWidget">
-                <property name="name">
-                    <cstring>layout21</cstring>
+              </widget>
+            </item>
+            <item>
+              <widget class="QSpinBox" name="depthLimitBox" >
+                <property name="maximum" >
+                  <number>100000</number>
                 </property>
-                <hbox>
-                    <property name="name">
-                        <cstring>unnamed</cstring>
-                    </property>
-                    <widget class="QPushButton">
-                        <property name="name">
-                            <cstring>defaultButton</cstring>
-                        </property>
-                        <property name="text">
-                            <string>Default</string>
-                        </property>
-                    </widget>
-                    <widget class="QPushButton">
-                        <property name="name">
-                            <cstring>resetButton</cstring>
-                        </property>
-                        <property name="text">
-                            <string>Reset</string>
-                        </property>
-                    </widget>
-                    <spacer>
-                        <property name="name">
-                            <cstring>spacer1</cstring>
-                        </property>
-                        <property name="orientation">
-                            <enum>Horizontal</enum>
-                        </property>
-                        <property name="sizeType">
-                            <enum>Expanding</enum>
-                        </property>
-                        <property name="sizeHint">
-                            <size>
-                                <width>237</width>
-                                <height>21</height>
-                            </size>
-                        </property>
-                    </spacer>
-                    <widget class="QPushButton">
-                        <property name="name">
-                            <cstring>okButton</cstring>
-                        </property>
-                        <property name="text">
-                            <string>&amp;OK</string>
-                        </property>
-                        <property name="accel">
-                            <string>Alt+O</string>
-                        </property>
-                        <property name="default">
-                            <bool>true</bool>
-                        </property>
-                    </widget>
-                    <widget class="QPushButton">
-                        <property name="name">
-                            <cstring>cancelButton</cstring>
-                        </property>
-                        <property name="text">
-                            <string>&amp;Cancel</string>
-                        </property>
-                        <property name="accel">
-                            <string>Alt+C</string>
-                        </property>
-                    </widget>
-                </hbox>
-            </widget>
-        </vbox>
+                <property name="minimum" >
+                  <number>0</number>
+                </property>
+                <property name="singleStep" >
+                  <number>200</number>
+                </property>
+                <property name="value" >
+                  <number>1200</number>
+                </property>
+              </widget>
+            </item>
+            <item>
+              <widget class="QLabel" name="textLabel2" >
+                <property name="text" >
+                  <string>Initial Depth Limit</string>
+                </property>
+                <property name="wordWrap" >
+                  <bool>false</bool>
+                </property>
+              </widget>
+            </item>
+            <item>
+              <widget class="QSpinBox" name="initialDepthLimitBox" >
+                <property name="maximum" >
+                  <number>100000</number>
+                </property>
+                <property name="singleStep" >
+                  <number>200</number>
+                </property>
+                <property name="value" >
+                  <number>400</number>
+                </property>
+              </widget>
+            </item>
+            <item>
+              <widget class="QLabel" name="textLabel3" >
+                <property name="text" >
+                  <string>Deepning Step</string>
+                </property>
+                <property name="wordWrap" >
+                  <bool>false</bool>
+                </property>
+              </widget>
+            </item>
+            <item>
+              <widget class="QSpinBox" name="deepningStepBox" >
+                <property name="maximum" >
+                  <number>10000</number>
+                </property>
+                <property name="value" >
+                  <number>200</number>
+                </property>
+              </widget>
+            </item>
+          </layout>
+        </item>
+        <item>
+          <layout class="QHBoxLayout" >
+            <property name="margin" >
+              <number>0</number>
+            </property>
+            <item>
+              <widget class="QLabel" name="textLabel4" >
+                <property name="text" >
+                  <string>Node Limit</string>
+                </property>
+                <property name="wordWrap" >
+                  <bool>false</bool>
+                </property>
+              </widget>
+            </item>
+            <item>
+              <widget class="QSpinBox" name="nodeLimitBox" >
+                <property name="maximum" >
+                  <number>999999999</number>
+                </property>
+                <property name="singleStep" >
+                  <number>10000</number>
+                </property>
+                <property name="value" >
+                  <number>1600000</number>
+                </property>
+              </widget>
+            </item>
+            <item>
+              <spacer name="spacer2" >
+                <property name="sizeHint" >
+                  <size>
+                    <width>40</width>
+                    <height>20</height>
+                  </size>
+                </property>
+                <property name="sizeType" >
+                  <enum>Expanding</enum>
+                </property>
+                <property name="orientation" >
+                  <enum>Horizontal</enum>
+                </property>
+              </spacer>
+            </item>
+          </layout>
+        </item>
+        <item>
+          <layout class="QHBoxLayout" >
+            <property name="margin" >
+              <number>0</number>
+            </property>
+            <item>
+              <widget class="QLabel" name="textLabel5" >
+                <property name="text" >
+                  <string>Table Size Limit</string>
+                </property>
+                <property name="wordWrap" >
+                  <bool>false</bool>
+                </property>
+              </widget>
+            </item>
+            <item>
+              <widget class="QSpinBox" name="tableSizeLimitBox" >
+                <property name="maximum" >
+                  <number>999999999</number>
+                </property>
+                <property name="singleStep" >
+                  <number>10000</number>
+                </property>
+                <property name="value" >
+                  <number>5000000</number>
+                </property>
+              </widget>
+            </item>
+            <item>
+              <widget class="QLabel" name="textLabel6" >
+                <property name="text" >
+                  <string>Table Record Limit</string>
+                </property>
+                <property name="wordWrap" >
+                  <bool>false</bool>
+                </property>
+              </widget>
+            </item>
+            <item>
+              <widget class="QSpinBox" name="tableRecordLimitBox" >
+                <property name="minimum" >
+                  <number>-10</number>
+                </property>
+                <property name="value" >
+                  <number>-5</number>
+                </property>
+              </widget>
+            </item>
+          </layout>
+        </item>
+        <item>
+          <layout class="QHBoxLayout" >
+            <property name="margin" >
+              <number>0</number>
+            </property>
+            <item>
+              <widget class="QLabel" name="textLabel7" >
+                <property name="text" >
+                  <string>Search &amp;Time</string>
+                </property>
+                <property name="buddy" stdset="0" >
+                  <cstring>searchTimeBox</cstring>
+                </property>
+                <property name="wordWrap" >
+                  <bool>false</bool>
+                </property>
+              </widget>
+            </item>
+            <item>
+              <widget class="QSpinBox" name="searchTimeBox" >
+                <property name="maximum" >
+                  <number>1200</number>
+                </property>
+                <property name="value" >
+                  <number>120</number>
+                </property>
+              </widget>
+            </item>
+            <item>
+              <spacer name="spacer3" >
+                <property name="sizeHint" >
+                  <size>
+                    <width>330</width>
+                    <height>20</height>
+                  </size>
+                </property>
+                <property name="sizeType" >
+                  <enum>Expanding</enum>
+                </property>
+                <property name="orientation" >
+                  <enum>Horizontal</enum>
+                </property>
+              </spacer>
+            </item>
+          </layout>
+        </item>
+        <item>
+          <layout class="QHBoxLayout" >
+            <property name="margin" >
+              <number>0</number>
+            </property>
+            <item>
+              <widget class="QLabel" name="textLabel1_2" >
+                <property name="text" >
+                  <string>&amp;Checkmate Node Limit</string>
+                </property>
+                <property name="buddy" stdset="0" >
+                  <cstring>checkmateNodeLimitBox</cstring>
+                </property>
+                <property name="wordWrap" >
+                  <bool>false</bool>
+                </property>
+              </widget>
+            </item>
+            <item>
+              <widget class="QSpinBox" name="checkmateNodeLimitBox" >
+                <property name="maximum" >
+                  <number>2147483647</number>
+                </property>
+                <property name="singleStep" >
+                  <number>100000</number>
+                </property>
+              </widget>
+            </item>
+            <item>
+              <spacer name="spacer5" >
+                <property name="sizeHint" >
+                  <size>
+                    <width>40</width>
+                    <height>20</height>
+                  </size>
+                </property>
+                <property name="sizeType" >
+                  <enum>Expanding</enum>
+                </property>
+                <property name="orientation" >
+                  <enum>Horizontal</enum>
+                </property>
+              </spacer>
+            </item>
+          </layout>
+        </item>
+        <item>
+          <layout class="QHBoxLayout" >
+            <property name="margin" >
+              <number>0</number>
+            </property>
+            <item>
+              <widget class="QPushButton" name="defaultButton" >
+                <property name="text" >
+                  <string>Default</string>
+                </property>
+              </widget>
+            </item>
+            <item>
+              <widget class="QPushButton" name="resetButton" >
+                <property name="text" >
+                  <string>Reset</string>
+                </property>
+              </widget>
+            </item>
+            <item>
+              <spacer name="spacer1" >
+                <property name="sizeHint" >
+                  <size>
+                    <width>237</width>
+                    <height>21</height>
+                  </size>
+                </property>
+                <property name="sizeType" >
+                  <enum>Expanding</enum>
+                </property>
+                <property name="orientation" >
+                  <enum>Horizontal</enum>
+                </property>
+              </spacer>
+            </item>
+            <item>
+              <widget class="QPushButton" name="okButton" >
+                <property name="text" >
+                  <string>&amp;OK</string>
+                </property>
+                <property name="shortcut" >
+                  <string>Alt+O</string>
+                </property>
+                <property name="default" >
+                  <bool>true</bool>
+                </property>
+              </widget>
+            </item>
+            <item>
+              <widget class="QPushButton" name="cancelButton" >
+                <property name="text" >
+                  <string>&amp;Cancel</string>
+                </property>
+                <property name="shortcut" >
+                  <string>Alt+C</string>
+                </property>
+              </widget>
+            </item>
+          </layout>
+        </item>
+      </layout>
     </widget>
-</widget>
-<connections>
+  </widget>
+  <layoutdefault spacing="6" margin="11" />
+  <pixmapfunction>qPixmapFromMimeSource</pixmapfunction>
+  <connections>
     <connection>
-        <sender>cancelButton</sender>
-        <signal>clicked()</signal>
-        <receiver>SearchDialog</receiver>
-        <slot>reject()</slot>
+      <sender>cancelButton</sender>
+      <signal>clicked()</signal>
+      <receiver>SearchDialog</receiver>
+      <slot>reject()</slot>
     </connection>
     <connection>
-        <sender>okButton</sender>
-        <signal>clicked()</signal>
-        <receiver>SearchDialog</receiver>
-        <slot>accept()</slot>
+      <sender>okButton</sender>
+      <signal>clicked()</signal>
+      <receiver>SearchDialog</receiver>
+      <slot>accept()</slot>
     </connection>
-</connections>
-<layoutdefaults spacing="6" margin="11"/>
-</UI>
+  </connections>
+</ui>

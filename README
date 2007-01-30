@@ -8,15 +8,33 @@ $ gvim ~/user-config.jam
 $ gvim /etc/site-config.jam
 
 Qt debug
-$ sudo aptitude install libqt4-debug
+
+libqt4-debug package is of little use. Libraries such as
+libQtCore.so.4.2.1.debug have .so extension but are static link libraries.
+
 $ cd /usr/lib
-$ sudo ln -sf libQtCore.so.4.2.1.debug libQtCore_debug.so
-$ sudo ln -sf libQtGui.so.4.2.1.debug libQtGui_debug.so
-$ sudo ln -sf libQtNetwork.so.4.2.1.debug libQtNetwork_debug.so 
-$ sudo ln -sf libQtXml.so.4.2.1.debug libQtXml_debug.so
-$ sudo ln -sf libQtSql.so.4.2.1.debug libQtSql_debug.so
-$ sudo ln -sf libQt3Support.so.4.2.1.debug libQt3Support_debug.so
+$ sudo ln -sf libQtCore.so libQtCore_debug.so
+$ sudo ln -sf libQtGui.so libQtGui_debug.so
+$ sudo ln -sf libQtNetwork.so libQtNetwork_debug.so 
+$ sudo ln -sf libQtXml.so libQtXml_debug.so
+$ sudo ln -sf libQtSql.so libQtSql_debug.so
+$ sudo ln -sf libQt3Support.so libQt3Support_debug.so
 
 Use Qt4's uic3 compatible with Qt3 instead of Qt4's uic
 $ cd /usr/share/qt4/bin
 $ sudo ln -sf ../../../bin/uic3 uic
+
+
+westwood{daigo}% sudo ln -s ../../../lib/libQt3Support.so  [/usr/share/qt4/lib]
+westwood{daigo}% ls                                        [/usr/share/qt4/lib]
+libQt3Support.so@
+westwood{daigo}% sudo ln -s ../../../lib/libQt3Support_debug.so
+westwood{daigo}% sudo ln -s ../../../lib/libQtSql.so       [/usr/share/qt4/lib]
+westwood{daigo}% sudo ln -s ../../../lib/libQtSql_debug.so [/usr/share/qt4/lib]
+westwood{daigo}% sudo ln -s ../../../lib/libQtXml.so       [/usr/share/qt4/lib]
+westwood{daigo}% sudo ln -s ../../../lib/libQtXml_debug.so [/usr/share/qt4/lib]
+westwood{daigo}% sudo ln -s ../../../lib/libQtNetwork.so   [/usr/share/qt4/lib]
+westwood{daigo}% sudo ln -s ../../../lib/libQtNetwork_debug.so
+westwood{daigo}% sudo ln -s ../../../lib/libQtGui.so       [/usr/share/qt4/lib]
+westwood{daigo}% sudo ln -s ../../../lib/libQtGui_debug.so [/usr/share/qt4/lib]
+
