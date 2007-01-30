@@ -15,7 +15,7 @@ install install-bin
       <install-type>LIB
     ;
 install install-viewer
-    : sample/viewer/gpsshogi_viewer
+    : sample/viewer//gpsshogi_viewer
     : <install-dependencies>on <install-type>EXE
       <install-type>LIB
     ;
