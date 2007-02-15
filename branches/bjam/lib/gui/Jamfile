@@ -1,9 +1,13 @@
 # editboad.cc is only for Qt3
 
 lib libgpsshogigui
-    : board.cc util.cc gui.qrc
+    : gui.qrc board.cc util.cc 
       ../../include/gpsshogi/gui/board.h ../../include/gpsshogi/gui/util.h
-    : <use>..//libgpsshogi <use>/qt//Qt3Support 
+    : <include>../../include
+      <qt3support>on
+      <use>..//libgpsshogi <use>/qt//Qt3Support
     :
-    : <library>..//libgpsshogi <library>/qt//Qt3Support 
+    : <include>../../include
+      <qt3support>on
+      <library>..//libgpsshogi <library>/qt//Qt3Support 
     ;

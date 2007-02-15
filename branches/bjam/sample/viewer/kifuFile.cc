@@ -14,6 +14,7 @@
 #if QT_VERSION >= 0x040000
 #  include <QDateTime>
 #  include <QTextStream>
+#  include <QTextCodec>
 #endif
 
 CsaFile::CsaFile(QString f)
@@ -49,6 +50,9 @@ void CsaFile::getRecordData(const osl::record::Record &record)
   playerName[playerToIndex(osl::BLACK)] = QString(record.getPlayer(osl::BLACK).c_str());
   playerName[playerToIndex(osl::WHITE)] = QString(record.getPlayer(osl::WHITE).c_str());
   QTextCodec *codec = QTextCodec::codecForName("EUC-JP");
+  /* Quick work around for Debian */
+  if (codec == NULL)
+      return;
   for (size_t i = 0; i < rawComments.size(); i++)
   {
     const std::string& comment = rawComments[i];

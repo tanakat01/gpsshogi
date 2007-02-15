@@ -1,5 +1,4 @@
 project
-    : requirements <threading>multi
     : build-dir build
     ;
 

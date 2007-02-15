@@ -1,4 +1,5 @@
 # ntesuki is not supported yet.
+
 exe gpsshogi_viewer
     : viewer.qrc
       kisendialog.ui networkdialog.ui quiescencesearchdialog.ui searchdialog.ui
@@ -20,5 +21,6 @@ exe gpsshogi_viewer
       kifuFile.cc 
       ../../lib/gui//libgpsshogigui /qt//Qt3Support 
     : <include>.
+      <qt3support>on
     ;
 

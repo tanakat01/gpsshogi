@@ -1,0 +1,13 @@
+project
+    : requirements <include>.
+      <source>/top/libraries//libgpsshogi
+      <source>/site-config//libboost_program_options
+    ;
+
+exe getRpData2
+    : category/getRpData2.cc
+    ;
+
+exe showCategory
+    : category/showCategory.cc
+    ;
