@@ -1,8 +1,10 @@
-project
-    : requirements <include>.
-      <source>/top/libraries//libgpsshogi
-      <source>/site-config//libboost_program_options
-    ;
+# project
+#     : requirements <include>.
+#       <source>../lib//libgpsshogi
+#       <source>/site-config//libboost_program_options
+#     ;
+
+# ----- category -----
 
 exe getRpData2
     : category/getRpData2.cc
@@ -10,4 +12,30 @@ exe getRpData2
 
 exe showCategory
     : category/showCategory.cc
+    ;
+
+# ----- checkeval -----
+
+exe evalrecord
+    : checkeval/evalrecord.cc
+    ;
+
+exe analyzerecord
+    : checkeval/analyzerecord.cc 
+    ;
+
+exe extract
+    : checkeval/extract.cc 
+    ;
+
+exe checkstat
+    : checkeval/checkstat.cc  
+    ;
+
+exe learn
+    : checkeval/learn.cc 
+    ;
+	
+exe evalpositions
+    : checkeval/evalpositions.cc 
     ;
