@@ -1,7 +1,7 @@
 project
     : requirements <include>.
-      <source>/top/libraries//libgpsshogi
-      <source>/site-config//libboost_program_options
+                   <source>../lib//libgpsshogi
+                   <source>/site-config//libboost_program_options
     ;
 
 exe gpsshogi

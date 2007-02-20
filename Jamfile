@@ -2,7 +2,7 @@ project
     : build-dir build
     ;
 
-use-project /top/libraries : lib ;
+# use-project /top/libraries : lib ;
 
 build-project bin ;
 build-project sample/viewer ;

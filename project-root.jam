@@ -1,4 +1,10 @@
 import toolset : flags ;
+import feature : feature ;
+
+
+feature smp : off on : composite propagated optional ;
+feature.compose <smp>on  : <define>OSL_SMP ;
+feature.compose <smp>off : ;
 
 # come from msvc.jam
 cpu-type-g5       = i586 pentium pentium-mmx ;
@@ -23,13 +29,46 @@ rule my-rule ( properties * )
     local result ;
 
     # +++++ Common among all platforms +++++
-    for local cpu in $(smp-aware) {
-        if <instruction-set>$(cpu) in $(properties)
+    # for local cpu in $(smp-aware) {
+    #     if <instruction-set>$(cpu) in $(properties)
+    #     {
+    #         ECHO "+++ SMP +++" ;
+    #         result += <define>OSL_SMP ;
+    #     }
+    # }
+
+    # +++++ GCC on all platforms +++++
+    if <toolset>gcc in $(properties)
+    {
+        # ECHO "$(properties)" ;
+        result += <define>_REENTRANT <define>NEED_EXTRA_TEMPLATE_INSTANTIATION ;
+        result += <cxxflags>"-pipe -fno-strict-aliasing" ;
+
+        if <optimization>off in $(properties)
         {
-            ECHO "+++ SMP +++" ;
-            result += <define>OSL_SMP ;
+            if ! <smp>on in $(properties)
+            {
+                ECHO "+++ SMP OFF +++" ; 
+                result += <smp>off ; 
+            }
+            result ?= <define>DEBUG ;
+        }
+        if <optimization>speed in $(properties)
+        {
+            if ! <smp>off in $(properties)
+            {
+                ECHO "+++ SMP ON +++" ; 
+                result += <smp>on ; 
+            }
+            ECHO "+++ <optimization>speed +++" ;
+            result ?= <define>NDEBUG ;
+        }
+        if <profiling>off in $(properties)
+        {
+            result += <cxxflags>-fomit-frame-pointer ;
         }
     }
+
 
     # +++++ UNIX +++++
     if [ modules.peek : UNIX ]
@@ -37,18 +76,8 @@ rule my-rule ( properties * )
         # +++ UNIX with gcc
         if <toolset>gcc in $(properties)
         {
-             result += <define>_REENTRANT ;
-             result += <define>NEED_EXTRA_TEMPLATE_INSTANTIATION ;
-             result += <cxxflags>"-pipe -fno-strict-aliasing" ;
-             
-             if <optimization>off in $(properties)
-             {
-                 result ?= <define>DEBUG ;
-             }
              if <optimization>speed in $(properties)
              {
-                 ECHO "+++ <optimization>speed +++" ;
-                 result ?= <define>NDEBUG ;
                  result += <cxxflags>"-Wno-unused-parameter -Wno-missing-field-initializers" ;
                  result += <cxxflags>"-Wwrite-strings -Wextra -Wstrict-aliasing=2 -Woverloaded-virtual -Wcast-align -Wwrite-strings -Wpointer-arith -funroll-loops -funswitch-loops -fpeel-loops --param large-function-growth=48000 " ;
              }
@@ -57,11 +86,7 @@ rule my-rule ( properties * )
                  ECHO "+++ <inlining>full +++" ;
                  result += <cxxflags>"--param inline-unit-growth=8000 --param max-inline-insns-single=8000" ;
              }
-             if <profiling>on in $(properties)
-             {
-                 result += <cxxflags>-fomit-frame-pointer ;
-             }
-        } # GCC
+        } # UNIX with GCC
 
         # +++ UNIX with icc
         if <toolset>intel in $(properties)
@@ -77,21 +102,36 @@ rule my-rule ( properties * )
     
     if [ modules.peek : MACOSX ]
     {
-        # +++ UNIX with gcc
+        # +++ MACOSX with gcc
         if <toolset>gcc in $(properties)
         {
             if <address-model>64 in $(properties)
             {
                 ECHO "+++ <address-model>64 +++" ;
                 result += <define>__WORDSIZE=64 ;
-            }
+                if <optimization>speed in $(properties)
+                {
+                    result += <cxxflags>"-m64 -funroll-loops  -funswitch-loops -fpeel-loops" ;
+                }
+                
+            } # 64 bits
+
             if <address-model>32 in $(properties)
             {
                 ECHO "+++ <address-model>32 +++" ;
                 result += <define>__WORDSIZE=32 ;
-            }
-        }
-    }
+                if <optimization>speed in $(properties)
+                {
+                    result += <cxxflags>"-funroll-loops  -funswitch-loops -fpeel-loops" ;
+                }
+                if <inlining>full in $(properties)
+                {
+                    ECHO "+++ <inlining>full +++" ;
+                    result += <cxxflags>"--param large-function-growth=48000 --param inline-unit-growth=8000 --param max-inline-insns-single=16000" ;
+                }
+            } # 32 bits
+        } # MAXOSX with GCC
+    } # MAXOSX
     return $(result) ;
 }   
 
@@ -116,5 +156,4 @@ local rule cpu-flags ( toolset variable : architecture : instruction-set + : val
 project
     : requirements <conditional>@my-rule <threading>multi
     ;
-
 
