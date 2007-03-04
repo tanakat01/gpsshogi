@@ -146,7 +146,7 @@ private:
     setText(0, Util::moveToString(m));
     setText(1, QString("%1").arg(v));
 
-    if (m.player() == osl::BLACK)
+    if (m.player() == osl::WHITE) // here, turn is BLACK
     {
       setText(2, (record && record->lowerLimit() >= 0) ?
 	      QString("%1").arg(record->lowerBound()) :
