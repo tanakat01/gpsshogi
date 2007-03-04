@@ -117,7 +117,7 @@ end
 
 erb = ERB.new( DATA.read, nil, "%<>" )
 body = erb.result(binding)
-@cgi.out({"content-type" => "text/html"}){body}
+@cgi.out({"content-type" => "text/html; charset=euc-jp"}){body}
 
 __END__
 <?xml version="1.0" encoding="EUC-JP"?>

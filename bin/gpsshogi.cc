@@ -10,6 +10,9 @@
 #include "osl/game_playing/csaLogger.h"
 #include "osl/game_playing/weightTracer.h"
 #include "osl/game_playing/recordTracer.h"
+#ifdef OSL_SMP
+#  include "osl/search/parallelSearch.h"
+#endif
 #include "osl/record/opening/openingBook.h"
 #include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/progressEval.h"
@@ -112,6 +115,10 @@ void play(int argc,char **argv)
     std::cerr << command_line_options << std::endl;
     return;
   }
+
+#ifdef OSL_SMP
+  osl::search::parallelSearch.setNumCPUs(search_options.num_cpus);
+#endif
   
   const bool load_success 
     = eval_options.pair_table_filename.empty() 

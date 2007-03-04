@@ -90,6 +90,7 @@ my $config = &parse_config($config_file);
 my $user = $player_zero ? $config->{player0} : $config->{player1};
 my $opponent = $player_zero ? $config->{player1} : $config->{player0};
 my $pass = $user;
+$pass =~ s/@.*$//;		# use same password for gps@0 and for gps@1
 my $client = new CsaClient($user, $pass);
 my $original_command
     = $player_zero ? $config->{player0_command} : $config->{player1_command};
