@@ -6,7 +6,7 @@
 
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
-#include "osl/search/analyzer/recordSet.h"
+#include "osl/search/analyzer/recordSet_.h"
 #include "osl/eval/progressEval.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/game_playing/mtdfPlayer.h"
@@ -146,7 +146,7 @@ private:
     setText(0, Util::moveToString(m));
     setText(1, QString("%1").arg(v));
 
-    if (m.player() == osl::BLACK)
+    if (m.player() == osl::WHITE) // here, turn is BLACK
     {
       setText(2, (record && record->lowerLimit() >= 0) ?
 	      QString("%1").arg(record->lowerBound()) :
