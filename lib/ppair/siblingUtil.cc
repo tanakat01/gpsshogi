@@ -4,7 +4,7 @@
 #include "osl/ppair/discriminationInstance.h"
 #include "osl/ppair/pairDifference.h"
 #include "osl/move_generator/allMoves.h"
-#include "osl/move_generator/escape.h"
+#include "osl/move_generator/escape_.h"
 #include "osl/move_action/store.h"
 #include "osl/state/simpleState.h"
 #include "osl/container/moveVector.h"
