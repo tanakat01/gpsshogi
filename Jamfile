@@ -2,21 +2,31 @@ project
     : build-dir build
     ;
 
-# use-project /top/libraries : lib ;
-
 build-project bin ;
 build-project sample/viewer ;
 
-alias install : install-bin install-viewer ;
+alias install : install-bin install-lib ;
 install install-bin
-    : bin//gpsshogi
+    : bin//gpsshogi sample/viewer//gpsshogi_viewer
     : <install-dependencies>on <install-type>EXE
-      <install-type>LIB
+      <variant>release:<location>dist/release/usr/bin
+      <variant>debug:<location>dist/debug/usr/bin
     ;
-install install-viewer
-    : sample/viewer//gpsshogi_viewer
-    : <install-dependencies>on <install-type>EXE
-      <install-type>LIB
+
+install install-lib
+    : bin//gpsshogi
+    : <install-dependencies>on <install-type>LIB
+      <variant>release:<location>dist/release/usr/lib
+      <variant>debug:<location>dist/debug/usr/lib
+    ;
+
+explicit binary-dist ;
+install binary-dist
+    : bin//gpsshogi sample/viewer//gpsshogi_viewer
+    : <install-type>EXE
+      <location>dist/binary-dist
+    : <variant>release
+      <link>static
     ;
 
 
