@@ -6,7 +6,7 @@
 
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
-#include "osl/search/analyzer/recordSet.h"
+#include "osl/search/analyzer/recordSet_.h"
 #include "osl/eval/progressEval.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/game_playing/mtdfPlayer.h"
