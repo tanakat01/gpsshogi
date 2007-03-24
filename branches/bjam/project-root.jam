@@ -2,7 +2,7 @@ import toolset : flags ;
 import feature : feature ;
 
 
-feature smp : off on : composite propagated optional ;
+# feature smp : off on : composite propagated optional ;
 feature.compose <smp>on  : <define>OSL_SMP ;
 feature.compose <smp>off : ;
 

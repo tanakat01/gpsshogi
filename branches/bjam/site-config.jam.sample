@@ -1,25 +1,63 @@
-import project ;
-project.initialize $(__name__) ;
 project site-config ;
 
+import feature : feature ;
+feature smp : off on : composite propagated optional ;
+
+local OSL_DIR = /home/daigo/cprojects/gpsshogi/osl-bjam ;
+
 lib libosl
+    : 
+    : <variant>release,<smp>off,<link>shared:<file>$(OSL_DIR)/dist/release/usr/lib/libosl.so
+      <variant>release,<smp>on,<link>shared:<file>$(OSL_DIR)/dist-smp/release/usr/lib/libosl.so
+      <variant>debug,<smp>off,<link>shared:<file>$(OSL_DIR)/dist/debug/usr/lib/libosl.so
+      <variant>debug,<smp>on,<link>shared:<file>$(OSL_DIR)/dist-smp/debug/usr/lib/libosl.so
+      <variant>release,<smp>off,<link>static:<file>$(OSL_DIR)/dist/release/usr/lib/libosl.a
+      <variant>release,<smp>on,<link>static:<file>$(OSL_DIR)/dist-smp/release/usr/lib/libosl.a
+      <variant>debug,<smp>off,<link>static:<file>$(OSL_DIR)/dist/debug/usr/lib/libosl.a
+      <variant>debug,<smp>on,<link>static:<file>$(OSL_DIR)/dist-smp/debug/usr/lib/libosl.a
     :
-    : <file>/usr/local/lib/libosl.so
-    :
-    : <include>/usr/local/include
+    : <include>/home/daigo/cprojects/gpsshogi/osl-bjam/include
+    ;
+
+lib libosl-tcmalloc
+    : 
+    : <variant>release,<smp>off,<link>shared:<file>$(OSL_DIR)/dist/release/usr/lib/libosltcmalloc.so
+      <variant>release,<smp>on,<link>shared:<file>$(OSL_DIR)/dist-smp/release/usr/lib/libosltcmalloc.so
+      <variant>debug,<smp>off,<link>shared:<file>$(OSL_DIR)/dist/debug/usr/lib/libosltcmalloc.so
+      <variant>debug,<smp>on,<link>shared:<file>$(OSL_DIR)/dist-smp/debug/usr/lib/libosltcmalloc.so
+      <variant>release,<smp>off,<link>static:<file>$(OSL_DIR)/dist/release/usr/lib/libosltcmalloc.a
+      <variant>release,<smp>on,<link>static:<file>$(OSL_DIR)/dist-smp/release/usr/lib/libosltcmalloc.a
+      <variant>debug,<smp>off,<link>static:<file>$(OSL_DIR)/dist/debug/usr/lib/libosltcmalloc.a
+      <variant>debug,<smp>on,<link>static:<file>$(OSL_DIR)/dist-smp/debug/usr/lib/libosltcmalloc.a
     ;
 
 lib libboost_thread
     :
-    : <name>boost_thread
+    : <link>shared:<file>/usr/lib/libboost_thread.so
+      <link>static:<file>/usr/lib/libboost_thread.a
     ;
 
 lib libboost_filesystem
     :
-    : <name>boost_filesystem
+    : <link>shared:<file>/usr/lib/libboost_filesystem.so
+      <link>static:<file>/usr/lib/libboost_filesystem.a
     ;
 
 lib libboost_program_options
     :
-    : <name>boost_program_options
+    : <link>shared:<file>/usr/lib/libboost_program_options.so
+      <link>static:<file>/usr/lib/libboost_program_options.a
     ;
+
+lib libcppunit
+    :
+    : <name>cppunit
+    ;
+
+# lib libosl
+#     : /home/daigo/cprojects/gpsshogi/osl-bjam
+#     : <file>/usr/local/lib/libosl.so
+#     :
+#     : <include>/usr/local/include
+#     ;
+

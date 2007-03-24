@@ -5,30 +5,24 @@ project
 build-project bin ;
 build-project sample/viewer ;
 
-alias install : install-bin install-lib ;
-install install-bin
-    : bin//gpsshogi sample/viewer//gpsshogi_viewer
-    : <install-dependencies>on <install-type>EXE
-      <variant>release:<location>dist/release/usr/bin
-      <variant>debug:<location>dist/debug/usr/bin
-    ;
-
-install install-lib
-    : bin//gpsshogi
-    : <install-dependencies>on <install-type>LIB
-      <variant>release:<location>dist/release/usr/lib
-      <variant>debug:<location>dist/debug/usr/lib
-    ;
-
-explicit binary-dist ;
+explicit binary-dist binary-dist-smp ;
 install binary-dist
     : bin//gpsshogi sample/viewer//gpsshogi_viewer
     : <install-type>EXE
-      <location>dist/binary-dist
+      <location>dist/release/usr/bin
     : <variant>release
       <link>static
+      <smp>off
     ;
 
+install binary-dist-smp
+    : bin//gpsshogi sample/viewer//gpsshogi_viewer
+    : <install-type>EXE
+      <location>dist-smp/release/usr/bin
+    : <variant>release 
+      <link>static
+      <smp>on
+    ;
 
 import qt4 ;
 
