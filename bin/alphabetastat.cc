@@ -82,6 +82,9 @@ typedef AlphaBeta<eval::ProgressEval,StandardMoveGenerator,
 boost::scoped_ptr<misc::log::HtmlPerformanceLog> logger;
 int main(int argc, char **argv)
 {
+  OslConfig::setVerbose(true);
+  OslConfig::showOslHome();
+
   bool use_rp;
   std::string html_filename;
 

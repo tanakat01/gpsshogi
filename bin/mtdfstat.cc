@@ -59,6 +59,9 @@ boost::scoped_ptr<misc::log::PerformanceLog> logger;
 
 int main(int argc, char **argv)
 {
+  OslConfig::setVerbose(true);
+  OslConfig::showOslHome();
+
   bool use_rp;
   std::string html_filename;
 
