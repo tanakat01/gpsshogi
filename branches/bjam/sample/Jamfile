@@ -5,37 +5,37 @@
 #     ;
 
 # ----- category -----
-
-exe getRpData2
-    : category/getRpData2.cc
-    ;
-
-exe showCategory
-    : category/showCategory.cc
-    ;
-
-# ----- checkeval -----
-
-exe evalrecord
-    : checkeval/evalrecord.cc
-    ;
-
-exe analyzerecord
-    : checkeval/analyzerecord.cc 
-    ;
-
-exe extract
-    : checkeval/extract.cc 
-    ;
-
-exe checkstat
-    : checkeval/checkstat.cc  
-    ;
-
-exe learn
-    : checkeval/learn.cc 
-    ;
-	
-exe evalpositions
-    : checkeval/evalpositions.cc 
-    ;
+# 
+# exe getRpData2
+#     : category/getRpData2.cc
+#     ;
+# 
+# exe showCategory
+#     : category/showCategory.cc
+#     ;
+# 
+# # ----- checkeval -----
+# 
+# exe evalrecord
+#     : checkeval/evalrecord.cc
+#     ;
+# 
+# exe analyzerecord
+#     : checkeval/analyzerecord.cc 
+#     ;
+# 
+# exe extract
+#     : checkeval/extract.cc 
+#     ;
+# 
+# exe checkstat
+#     : checkeval/checkstat.cc  
+#     ;
+# 
+# exe learn
+#     : checkeval/learn.cc 
+#     ;
+# 	
+# exe evalpositions
+#     : checkeval/evalpositions.cc 
+#     ;
