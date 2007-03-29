@@ -1,0 +1,13 @@
+lib libqdbm
+    : 
+    : <file>/usr/lib/libqdbm.so
+    :
+    : <include>/usr/include/qdbm
+    ;
+    
+exe convert
+    : [ glob *.cc ]
+      libqdbm
+    : <include>.
+    ;
+

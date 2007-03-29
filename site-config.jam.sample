@@ -6,7 +6,7 @@ feature smp : off on : composite propagated optional ;
 local OSL_DIR = /home/daigo/cprojects/gpsshogi/osl-bjam ;
 
 lib libosl
-    : 
+    : libosl-tcmalloc
     : <variant>release,<smp>off,<link>shared:<file>$(OSL_DIR)/dist/release/usr/lib/libosl.so
       <variant>release,<smp>on,<link>shared:<file>$(OSL_DIR)/dist-smp/release/usr/lib/libosl.so
       <variant>debug,<smp>off,<link>shared:<file>$(OSL_DIR)/dist/debug/usr/lib/libosl.so

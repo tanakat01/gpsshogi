@@ -1,0 +1,8 @@
+exe opening_editor
+    : ../editor.cc [ glob *.cc ] [ glob *.h ] 
+      ..//libqdbm
+      ../../../lib/gui//libgpsshogigui /qt//Qt3Support 
+    : <include>. <include>..
+      <qt3support>on
+    ;
+
