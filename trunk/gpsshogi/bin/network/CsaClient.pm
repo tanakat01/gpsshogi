@@ -27,30 +27,63 @@ sub send ($$)
     die "not connected"
 	unless $socket;
     print $socket "$message";
-    print STDERR "SEND:$message";
+    if ($message ne "\n") {
+	print STDERR "SEND:$message";
+    } else {
+	print STDERR '.';
+    }
 }
 
-sub try_read ($)
+sub try_read_in_sec ($$)
 {
-    my ($this) = @_;
+    my ($this,$sec) = @_;
     my $socket = $this->{socket};
     my ($rin, $rout);
 
     $rin = '';
     vec($rin,fileno($socket),1) = 1;
-    my $nfound = select($rout=$rin, undef, undef, 0.001);
-    return $this->read()
+    my $nfound = select($rout=$rin, undef, undef, $sec);
+    return $this->read_force()
 	if $nfound;
     return undef;
+}
+
+sub try_read ($)
+{
+    my ($this) = @_;
+    return $this->try_read_in_sec(0.001);
 }
 
 sub read ($)
 {
     my ($this) = @_;
+    my $line;
+    while (1) {
+	return $line
+	    if (defined ($line = $this->try_read_in_sec(31.0)));
+	$this->send("\n");
+    }
+}
+
+sub read_force ($)
+{
+    my ($this) = @_;
     my $socket = $this->{socket};
-    my $line = <$socket>;
+    # equivalent to "my $line = <$socket>;"
+    my $line = "";
+    my $char;
+    while (sysread($socket, $char, 1) == 1) {
+	$line .= $char;
+	last
+	    if ($char eq "\n");
+    }
+	
     if (defined $line) {
 	print STDERR "RECV:$line";
+	if ($line eq "\n") {
+	    print STDERR "read again\n";
+	    return $this->read_force();
+	}
     } else {
 	warn "read from server failed! $!"
     }
