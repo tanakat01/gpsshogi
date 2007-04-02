@@ -116,6 +116,15 @@ void play(int argc,char **argv)
     return;
   }
 
+  if (match_options.csa_mode) {
+    OslConfig::setVerbose(true);
+    OslConfig::showOslHome();
+  }
+  else {
+    std::cout << "gpsshogi (compatible with GNU Shogi)\n" << std::flush;
+    // signal(SIGTERM, SIG_IGN);
+  }
+
 #ifdef OSL_SMP
   osl::search::parallelSearch.setNumCPUs(search_options.num_cpus);
 #endif
@@ -124,7 +133,7 @@ void play(int argc,char **argv)
     = eval_options.pair_table_filename.empty() 
     ? eval::ProgressEval::setUp()
     : eval::ProgressEval::setUp(eval_options.pair_table_filename.c_str());
-  if (! load_success)
+  if ( !load_success)
   {
     std::cerr << eval_options.pair_table_filename << " read error\n";
     throw std::runtime_error("evaluation function setup failure");
@@ -210,13 +219,11 @@ void play(int argc,char **argv)
     c->setShowMoveWithComment(match_options.send_move_with_comment);
     client.reset(c);
   }
-  else
-  {
-    std::cout << "gpsshogi (compatible with GNU Shogi)\n" << std::flush;
-    // signal(SIGTERM, SIG_IGN);
+  else {
     client.reset(new GnuShogiClient(black.get(), white.get(), logger.release(), 
 				    std::cin, std::cout));
   }
+
   if (! ignore_time_in_csa_file)
     client->setTimeLeft(match_options.time_left, match_options.time_left);
   if (! match_options.initial_csa_file.empty())
