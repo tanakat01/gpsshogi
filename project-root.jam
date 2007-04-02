@@ -1,8 +1,9 @@
 import toolset : flags ;
 import feature : feature ;
 
+path-constant TOP : . ;
 
-# feature smp : off on : composite propagated optional ;
+#feature smp : off on : composite propagated optional ;
 feature.compose <smp>on  : <define>OSL_SMP ;
 feature.compose <smp>off : ;
 
@@ -62,10 +63,11 @@ rule my-rule ( properties * )
             }
             ECHO "+++ <optimization>speed +++" ;
             result ?= <define>NDEBUG ;
+            result += <cxxflags>-fomit-frame-pointer ;
         }
         if <profiling>off in $(properties)
         {
-            result += <cxxflags>-fomit-frame-pointer ;
+            # nothing 
         }
     }
 
