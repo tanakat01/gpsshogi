@@ -15,7 +15,8 @@ Q_OBJECT
 public:
   MoveGeneratorDialog(const osl::state::SimpleState &state,
 		      const osl::stl::vector<osl::Move> &moves,
-		      int limit, osl::Move next = osl::Move::INVALID(),
+		      int limit, bool new_generation,
+		      osl::Move next = osl::Move::INVALID(),
 		      QWidget *parent = 0, const char *name = 0);
 public slots:
   void setStatus(const osl::state::SimpleState &state,
@@ -31,6 +32,7 @@ private:
   osl::state::SimpleState state;
   osl::stl::vector<osl::Move> moves;
   osl::Move next_move;
+  bool new_generation;
 };
 
 #endif // _MOVE_GENERATOR_DIALOG_H

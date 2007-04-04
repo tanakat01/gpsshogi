@@ -2,6 +2,8 @@
 #include "osl/category/categoryEnv.h"
 #include "osl/category/analyzer/categoryMoveVector.h"
 #include "osl/category/standardMoveGenerator.h"
+#include "osl/search/moveGenerator.h"
+#include "osl/effect_util/effectUtil.h"
 #include "osl/eval/progressEval.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/container/moveStack.h"
@@ -80,10 +82,10 @@ void MoveItem::paintCell(QPainter *p, const QColorGroup &cg,
 
 MoveGeneratorDialog::MoveGeneratorDialog(const osl::state::SimpleState &state,
 					 const osl::stl::vector<osl::Move> &moves,
-					 int limit, osl::Move next,
+					 int limit, bool new_gen, osl::Move next,
 					 QWidget *parent, const char *name)
   : QDialog(parent, name), limit(limit), state(state), moves(moves),
-    next_move(next)
+    next_move(next), new_generation(new_gen)
 {
   list = new Q3ListView(this);
   list->addColumn("");
@@ -122,8 +124,6 @@ void MoveGeneratorDialog::updateMoves()
   osl::state::NumEffectState newState(state);
   osl::eval::ProgressEval eval(newState);
   osl::search::SimpleHashRecord record;
-  osl::category::CategoryEnv env(&newState, limit, &history,
-				 eval.progress32(), &record);
 
   for (size_t i = 0; i < moves.size(); i++)
   {
@@ -131,7 +131,17 @@ void MoveGeneratorDialog::updateMoves()
     history.push(moves[i]);
   }
   osl::category::analyzer::CategoryMoveVector categoryMoves;
-  categoryMoves.generateAndSetDetailed<osl::category::StandardMoveGenerator>(env);
+  if (! new_generation) {
+    osl::category::CategoryEnv env(&newState, limit, &history,
+				   eval.progress32(), &record);
+    categoryMoves.generateAndSetDetailed<osl::category::StandardMoveGenerator>(env);
+  } else {
+    osl::search::MoveGenerator generator;
+    record.is_king_in_check
+	= osl::EffectUtil::isKingInCheck(newState.getTurn(), newState);
+    generator.init(limit, &record, newState, osl::MoveLogProb());
+    generator.generateAll(newState.getTurn(), newState, categoryMoves);
+  }
   int count = 0;
   for (osl::category::analyzer::CategoryMoveVector::const_iterator p = categoryMoves.begin();
        p != categoryMoves.end(); p++)

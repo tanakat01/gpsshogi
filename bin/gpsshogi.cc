@@ -66,7 +66,7 @@ SearchPlayer *makePlayer(const std::string& eval_type, bool use_alpha_beta)
       return new PlainAlphaBetaPlayer();
     if (eval_type != "progress")
       std::cerr << "unsupported eval type " << eval_type << "\n";
-    return new ProgressAlphaBetaPlayer();
+    return new AlphaBeta2Player();
   }
   if (eval_type == "piece")
     return new PlainMtdfPlayer();

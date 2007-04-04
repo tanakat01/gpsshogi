@@ -10,7 +10,7 @@
 #include <sstream>
 
 BoardTabChild::BoardTabChild(QWidget *parent, const char *name)
- : TabChild(parent, name), initialState(osl::HIRATE)
+ : TabChild(parent, name), initialState(osl::HIRATE), new_generation(false)
 {
   board = new gpsshogi::gui::Board(initialState, this);
   connect(board, SIGNAL(statusChanged()),
@@ -91,6 +91,11 @@ void BoardTabChild::enableEffect(bool on)
 		       gpsshogi::gui::Board::NONE);
 }
 
+void BoardTabChild::enableNewGeneration(bool on)
+{
+  new_generation = on;
+}
+
 bool BoardTabChild::effectEnabled()
 {
   return board->getEffectType() == gpsshogi::gui::Board::BOTH;
@@ -101,8 +106,8 @@ QWidget *BoardTabChild::moveGenerateDialog()
   osl::stl::vector<osl::Move> moves;
   osl::state::SimpleState state = getStateAndMovesToCurrent(moves);
   MoveGeneratorDialog *dialog =
-    new MoveGeneratorDialog(state, moves, getLimit(), getNextMove(),
-			    this);
+    new MoveGeneratorDialog(state, moves, getLimit(), new_generation,
+			    getNextMove(), this);
   dialog->show();
   dialog->raise();
   return dialog;
