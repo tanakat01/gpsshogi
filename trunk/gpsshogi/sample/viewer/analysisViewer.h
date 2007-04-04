@@ -57,7 +57,9 @@ private slots:
   void openMoves(QListViewItem *item);
 #endif
 private:
-  void bestMoves(const osl::search::SimpleHashRecord *record);
+  void bestMoves(const osl::HashEffectState&, 
+		 const osl::search::SimpleHashTable&,
+		 const osl::search::SimpleHashRecord *record);
   int getRecordValue(const osl::search::SimpleHashRecord *r,
 		     bool is_best_move);
   void getBestMoves(const osl::search::SimpleHashRecord *r,

@@ -6,11 +6,14 @@
 
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
+#include "osl/search/moveGenerator.h"
 #include "osl/search/analyzer/recordSet_.h"
 #include "osl/eval/progressEval.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/game_playing/mtdfPlayer.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
+#include "osl/move_generator/legalMoves.h"
+#include "osl/container/moveVector.h"
 #include "osl/sennichite.h"
 
 #include "gpsshogi/gui/util.h"
@@ -48,7 +51,7 @@ const QString AnalysisViewer::EACH_PROGRESS_MTDF = QString("Each Progress MTDF")
 const QString AnalysisViewer::PROGRESS_MTDF = QString("Progress MTDF");
 const QString AnalysisViewer::PLAIN_MTDF = QString("Piece Only MTDF");
 const QString AnalysisViewer::EACH_PROGRESS_ALPHA_BETA = QString("Each Progress Alpha Beta");
-const QString AnalysisViewer::PROGRESS_ALPHA_BETA = QString("Progress Alpha Beta");
+const QString AnalysisViewer::PROGRESS_ALPHA_BETA = QString("Progress Alpha Beta2");
 const QString AnalysisViewer::PLAIN_ALPHA_BETA = QString("Piece Only Alpha Beta");
 
 
@@ -203,7 +206,6 @@ void SearchMoveTreeItem::setOpen(bool open)
     }
 
     listView()->setUpdatesEnabled(false);
-
     osl::search::SearchMoveSet::const_range r(record->moves());
     for (osl::search::SearchMoveSet::const_iterator it = r.first;
 	 it != r.last; it++)
@@ -650,7 +652,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
 #endif
   else if (algorithm == PROGRESS_ALPHA_BETA)
   {
-    player.reset(new osl::game_playing::ProgressAlphaBetaPlayer());
+    player.reset(new osl::game_playing::AlphaBeta2Player());
   }
   else if (algorithm == PLAIN_ALPHA_BETA)
   {
@@ -714,7 +716,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
     ((SearchMoveTree *)moveTree)->addRecord(initialState, &table, record,
 					    player.get());
   }
-  bestMoves(record);
+  bestMoves(gameState.state(), table, record);
 
   return true;
 }
@@ -733,9 +735,37 @@ void AnalysisViewer::saveSearchValue(const SearchDialogImpl& dialog)
   searchTime = dialog.searchTimeBox->value();
 }
 
-void AnalysisViewer::bestMoves(const osl::search::SimpleHashRecord *record)
+void AnalysisViewer::bestMoves(const osl::HashEffectState& state, 
+			       const osl::search::SimpleHashTable& table,
+			       const osl::search::SimpleHashRecord *record)
 {
   moveList->clear();
+
+  if (record->moves().empty()) {
+    // XXX: AlphaBeta2
+    const osl::HashKey key = state.getHash();
+    osl::MoveVector moves;
+    osl::LegalMoves::generate(state, moves);
+    for (osl::MoveVector::const_iterator p=moves.begin();
+	 p!=moves.end(); ++p) {
+      if (table.find(key.newHashWithMove(*p))) {
+	osl::MoveVector pv;
+	const osl::HashKey new_hash = key.newHashWithMove(*p);
+	table.getPV(new_hash, pv);
+	QString best_moves;
+	for (size_t i=0; i<pv.size(); ++i) {
+	  if (best_moves != "")
+	    best_moves.append(", ");
+	  best_moves.append(gpsshogi::gui::Util::moveToString(pv[i]));
+	}
+	const int value = getRecordValue(table.find(new_hash), 
+					 record->bestMove().getMove() == *p);
+	new MoveListItem(moveList, *p, value, best_moves);
+      }
+    }
+    return;
+  }
+  
   osl::search::SearchMoveSet::const_range r(record->moves());
   for (osl::search::SearchMoveSet::const_iterator it = r.first;
        it != r.last; it++)

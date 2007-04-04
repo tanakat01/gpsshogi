@@ -1,10 +1,13 @@
 #include "options.h"
 
 #include "osl/search/alphaBeta.h"
-#include "osl/search/alphaBeta.tcc"
-#include "osl/search/plainNullWindowSearch.tcc"
-#include "osl/search/quiescenceSearch.tcc"
-#include "osl/search/quiescenceWindow.tcc"
+#include "osl/search/alphaBeta2.h"
+#if 0
+#  include "osl/search/alphaBeta.tcc"
+#  include "osl/search/plainNullWindowSearch.tcc"
+#  include "osl/search/quiescenceSearch.tcc"
+#  include "osl/search/quiescenceWindow.tcc"
+#endif
 #include "osl/search/searchRecorder.h"
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
@@ -148,7 +151,8 @@ int main(int argc, char **argv)
   use_rp = vm.count("realization-probability");
 #endif
 
-  if (eval_options.eval_type == "progress")
+  if (eval_options.eval_type == "progress"
+      || eval_options.eval_type == "new")
   {
     const bool load_success 
       = eval_options.pair_table_filename.empty() 
@@ -174,6 +178,10 @@ int main(int argc, char **argv)
   for (size_t i=0; i<filenames.size(); ++i)
   {
     const char *filename = filenames[i].c_str();
+    if (eval_options.eval_type == "new") {
+      processFile<AlphaBeta2>(filename);
+    }
+#if 0
 #ifdef USE_FULL_WIDTH
     if (use_rp)
     {
@@ -199,6 +207,7 @@ int main(int argc, char **argv)
 	processFile<AlphaBeta>(filename);
       }
     }
+#endif
 #endif
     std::cout << "performance " << num_correct << " / " << num_total << "\n";
   }
@@ -286,7 +295,8 @@ void processFile(const char *filename)
     {
       ApplyMoveOfTurn::doMove(state, best_move);
       history.push(best_move);
-      printer.print(state);
+      // printer.print(state);
+      std::cout << state;
 
       TableAnalyzer analyzer(table,std::cout);
       analyzer.examineUpperBounds(state.getHash(), 

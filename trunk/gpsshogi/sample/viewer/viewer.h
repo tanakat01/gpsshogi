@@ -83,6 +83,7 @@ public slots:
   void copyBoardAndMoves();
   void setOrientation(bool gote);
   void enableEffect(bool on);
+  void enableNewGeneration(bool on);
   void kifuAnalyze();
   void openEvalGraph();
 private slots:
