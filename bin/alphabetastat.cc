@@ -178,9 +178,7 @@ int main(int argc, char **argv)
   for (size_t i=0; i<filenames.size(); ++i)
   {
     const char *filename = filenames[i].c_str();
-    if (eval_options.eval_type == "new") {
-      processFile<AlphaBeta2>(filename);
-    }
+    processFile<AlphaBeta2>(filename);
 #if 0
 #ifdef USE_FULL_WIDTH
     if (use_rp)
