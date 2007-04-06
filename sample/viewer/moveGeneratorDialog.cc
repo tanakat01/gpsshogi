@@ -3,6 +3,7 @@
 #include "osl/category/analyzer/categoryMoveVector.h"
 #include "osl/category/standardMoveGenerator.h"
 #include "osl/search/moveGenerator.h"
+#include "osl/search/searchState.h"
 #include "osl/effect_util/effectUtil.h"
 #include "osl/eval/progressEval.h"
 #include "osl/apply_move/applyMove.h"
@@ -139,8 +140,11 @@ void MoveGeneratorDialog::updateMoves()
     osl::search::MoveGenerator generator;
     record.is_king_in_check
 	= osl::EffectUtil::isKingInCheck(newState.getTurn(), newState);
-    generator.init(limit, &record, newState, osl::MoveLogProb());
-    generator.generateAll(newState.getTurn(), newState, categoryMoves);
+    generator.init(limit, &record, newState, osl::Move());
+    osl::checkmate::DualCheckmateSearcher<> checkmate;
+    osl::search::SearchState sstate(newState, checkmate);
+    sstate.setHistory(history);
+    generator.generateAll(newState.getTurn(), sstate, categoryMoves);
   }
   int count = 0;
   for (osl::category::analyzer::CategoryMoveVector::const_iterator p = categoryMoves.begin();
