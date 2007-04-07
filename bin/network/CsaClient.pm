@@ -67,7 +67,7 @@ sub read ($)
     my $line;
     while (1) {
 	return $line
-	    if (defined ($line = $this->try_read_in_sec(31.0)));
+	    if (defined ($line = $this->try_read_in_sec(531.0)));
 	$this->send("\n");
     }
 }

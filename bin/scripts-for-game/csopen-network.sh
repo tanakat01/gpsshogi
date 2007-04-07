@@ -19,5 +19,6 @@ export SHOGIPASS=os4QRTvls
 #export CHALLENGE=t
 export SERVER=$server;
 export LIMIT=1400
+export GPSOPTS="-P -m35"
 
 exec ./network.pl
