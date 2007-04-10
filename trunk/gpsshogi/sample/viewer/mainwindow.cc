@@ -187,7 +187,7 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   Q3Action *moveGenerateAction = new Q3Action("Show Generated &Moves Dialog", 0, this);
   connect(moveGenerateAction, SIGNAL(activated()), viewer, SLOT(moveGenerateDialog()));
   moveGenerateAction->addTo(analysisMenu);
-  Q3Action *new_generation_action = new Q3Action("New MoveGenerator", 0, this);
+  Q3Action *new_generation_action = new Q3Action("&New MoveGenerator", 0, this);
   connect(new_generation_action, SIGNAL(toggled(bool)), viewer,
 	  SLOT(enableNewGeneration(bool)));
   new_generation_action->setToggleAction(true);

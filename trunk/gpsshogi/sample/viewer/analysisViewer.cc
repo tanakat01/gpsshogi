@@ -16,6 +16,7 @@
 #include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/move_generator/legalMoves.h"
 #include "osl/container/moveVector.h"
+#include "osl/effect_util/effectUtil.h"
 #include "osl/sennichite.h"
 
 #include "gpsshogi/gui/util.h"
@@ -59,8 +60,10 @@ const QString AnalysisViewer::PLAIN_ALPHA_BETA = QString("Piece Only Alpha Beta"
 
 static void fillMoves(const osl::SimpleHashRecord* record,
 		      const osl::SimpleState& sstate,
-		      const osl::search::SimpleHashTable& table)
+		      const osl::search::SimpleHashTable& table,
+		      const osl::MoveStack& history)
 {
+  assert(record->is_king_in_check == osl::EffectUtil::isKingInCheck(sstate.getTurn(), sstate));
   osl::SimpleHashRecord *r = const_cast<osl::SimpleHashRecord*>(record);
   osl::MoveLogProbVector moves;
   osl::search::MoveGenerator generator;
@@ -70,8 +73,10 @@ static void fillMoves(const osl::SimpleHashRecord* record,
 
   static osl::DualCheckmateSearcher<> c; // XXX
   osl::search::SearchState search_state(state, c);
+  search_state.setHistory(history);
   generator.generateAll(state.getTurn(), search_state, moves);
-  moves.push_back(osl::MoveLogProb(osl::Move::PASS(state.getTurn()), 200));
+  if (! record->is_king_in_check)
+    moves.push_back(osl::MoveLogProb(osl::Move::PASS(state.getTurn()), 200));
 
   const osl::HashKey key = search_state.currentHash();
   for (osl::MoveLogProbVector::const_iterator p=moves.begin(); p!=moves.end(); ++p) {
@@ -84,7 +89,8 @@ static void fillMoves(const osl::SimpleHashRecord* record,
       sm->record = new_record;
   }
   osl::search::SearchMove best_move = r->bestMove();
-  if (best_move.validMove()) {
+  if (best_move.validMove()
+      && ! r->lowerLimit() == osl::search::SearchTable::CheckmateSpecialDepth) {
     assert(r->moves().find(best_move.getMove()));
     if (! best_move.record) {
       best_move.record = const_cast<osl::SimpleHashRecord*>
@@ -101,7 +107,9 @@ static void fillMoves(const osl::SimpleHashRecord* record,
 {
   osl::SimpleState state = sstate;
   osl::ApplyMoveOfTurn::doMove(state, m);
-  fillMoves(record, state, table);
+  osl::MoveStack history;
+  history.push(m);
+  fillMoves(record, state, table, history);
 }
 
 static void fillMoves(const osl::SimpleHashRecord* record,
@@ -110,9 +118,12 @@ static void fillMoves(const osl::SimpleHashRecord* record,
 		      const osl::search::SimpleHashTable& table)
 {
   osl::SimpleState state = sstate;
-  for (size_t i=0; i<moves.size(); ++i)
+  osl::MoveStack history;
+  for (size_t i=0; i<moves.size(); ++i) {
     osl::ApplyMoveOfTurn::doMove(state, moves[i]);
-  fillMoves(record, state, table);
+    history.push(moves[i]);
+  }
+  fillMoves(record, state, table, history);
 }
 
 
@@ -287,7 +298,7 @@ void SearchMoveTreeItem::setOpen(bool open)
     for (osl::search::SearchMoveSet::const_iterator it = r.first;
 	 it != r.last; it++)
     {
-      if (it->record && it->record->moves().empty()
+      if (it->record && it->record->moves().empty() && it->record->nodeCount()
 	  && tree->needGeneration()) {
 	osl::MoveVector moves;
 	getMovesToCurrent(moves);
@@ -427,7 +438,7 @@ void SearchMoveTree::addRecord(const osl::state::SimpleState& state,
 void SearchMoveTree::addItem(const osl::search::SimpleHashRecord *record)
 {
   if (needGeneration() && record->moves().empty())
-    fillMoves(record, initial_state, *table);
+    fillMoves(record, initial_state, *table, osl::MoveStack());
 
   osl::search::SearchMoveSet::const_range r(record->moves());
   for (osl::search::SearchMoveSet::const_iterator it = r.first;
