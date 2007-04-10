@@ -39,7 +39,7 @@ void processFile(const char *filename);
 
 SearchOptions search_options;
 EvalOptions eval_options;
-AnalyzeOptions analyze_options("mtdfstat");
+AnalyzeOptions analyze_options("alphabeta");
 
 size_t go_forward=0;
 int num_correct=0, num_total=0;
@@ -249,7 +249,7 @@ void processFile(const char *filename)
   {
     SimpleHashTable table(search_options.table_size,
 			  search_options.table_record_limit);
-    table.setVerbose(true);
+    table.setVerbose(verbose);
     AlphaBetaType searcher(state,checker,&table,recorder);
     searcher.setNextIterationCoefficient(1.0);
     searcher.setHistory(history);
