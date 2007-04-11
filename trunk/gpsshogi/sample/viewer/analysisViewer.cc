@@ -8,7 +8,7 @@
 #include "osl/search/simpleHashRecord.h"
 #include "osl/search/moveGenerator.h"
 #include "osl/search/fixedEval.h"
-#include "osl/search/searchState.h"
+#include "osl/search/searchState2.h"
 #include "osl/search/analyzer/recordSet_.h"
 #include "osl/eval/progressEval.h"
 #include "osl/apply_move/applyMove.h"
@@ -72,7 +72,7 @@ static void fillMoves(const osl::SimpleHashRecord* record,
   generator.init(2000, r, state, osl::Move());
 
   static osl::DualCheckmateSearcher<> c; // XXX
-  osl::search::SearchState search_state(state, c);
+  osl::search::SearchState2 search_state(state, c);
   search_state.setHistory(history);
   generator.generateAll(state.getTurn(), search_state, moves);
   if (! record->is_king_in_check)
