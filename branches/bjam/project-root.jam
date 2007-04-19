@@ -52,7 +52,10 @@ rule my-rule ( properties * )
                 ECHO "+++ SMP OFF +++" ; 
                 result += <smp>off ; 
             }
-            result ?= <define>DEBUG ;
+            if ! <define>NDEBUG in $(properties)
+            {
+                result += <define>DEBUG ;
+            }
         }
         if <optimization>speed in $(properties)
         {
@@ -62,7 +65,10 @@ rule my-rule ( properties * )
                 result += <smp>on ; 
             }
             ECHO "+++ <optimization>speed +++" ;
-            result ?= <define>NDEBUG ;
+            if ! <define>DEBUG in $(properties)
+            {
+                result += <define>NDEBUG ;
+            }
             result += <cxxflags>-fomit-frame-pointer ;
         }
         if <profiling>off in $(properties)
