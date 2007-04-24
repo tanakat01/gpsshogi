@@ -12,7 +12,7 @@ GPSSHOGIGUI = ../../lib/gui
 macx {
   DEFINES += __WORDSIZE=32
 } else {
-  LIBS += -Wl,-rpath,`pwd`/$$GPSSHOGIGUI
+  LIBS += $$RPATH`pwd`/$$GPSSHOGIGUI
 }
 
 
