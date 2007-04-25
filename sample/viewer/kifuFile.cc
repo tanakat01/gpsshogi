@@ -162,7 +162,7 @@ KifuFile *KisenFile::nextFile() const
     if (filename.endsWith(".kpf"))
     {
       osl::record::KisenPlusFile kisenPlusFile(filename.ascii());
-      if (index < kisenPlusFile.size() - 1)
+      if (index < (int)kisenPlusFile.size() - 1)
       {
 	return new KisenFile(filename, index + 1);
       }
@@ -170,7 +170,7 @@ KifuFile *KisenFile::nextFile() const
     else
     {
       osl::record::KisenFile kisenFile(filename.ascii());
-      if (index < kisenFile.size() - 1)
+      if (index < (int)kisenFile.size() - 1)
       {
 	return new KisenFile(filename, index + 1);
       }

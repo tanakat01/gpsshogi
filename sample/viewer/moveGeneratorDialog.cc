@@ -25,8 +25,9 @@ class MoveItem : public Q3ListViewItem
 public:
   MoveItem(Q3ListView *parent, osl::Move move,
 	   bool selected,
-	   QString str1, QString str2, QString str3, QString str4)
-    : Q3ListViewItem(parent, str1, str2, str3, str4), move(move),
+	   QString str1, QString str2, QString str3, QString str4,
+	   QString str5)
+    : Q3ListViewItem(parent, str1, str2, str3, str4, str5), move(move),
       selected(selected) {
   }
   int compare(Q3ListViewItem *i, int col, bool ascending) const;
@@ -42,7 +43,7 @@ private:
 
 int MoveItem::compare(Q3ListViewItem *i, int col, bool ascending) const
 {
-  if (col == 0 || col == 3)
+  if (col == 0 || col == 3 || col == 4)
   {
     bool dummy;
     int x = key(col, ascending).toInt(&dummy);
@@ -92,9 +93,11 @@ MoveGeneratorDialog::MoveGeneratorDialog(const osl::state::SimpleState &state,
   list->addColumn("");
   list->addColumn("Category");
   list->addColumn("Move");
-  list->addColumn("Probability");
+  list->addColumn("Prob.");
+  list->addColumn("");		// order
   list->setColumnAlignment(0, Qt::AlignRight);
   list->setColumnAlignment(3, Qt::AlignRight);
+  list->setColumnAlignment(4, Qt::AlignRight);
 
   QVBoxLayout *layout = new QVBoxLayout(this);
   spinBox = new QSpinBox(this);
@@ -140,24 +143,25 @@ void MoveGeneratorDialog::updateMoves()
     osl::search::MoveGenerator generator;
     record.is_king_in_check
 	= osl::EffectUtil::isKingInCheck(newState.getTurn(), newState);
-    generator.init(limit, &record, newState, osl::Move());
+    generator.init(limit, &record, newState, osl::Move(), limit == 0);
     osl::checkmate::DualCheckmateSearcher<> checkmate;
     osl::search::SearchState2 sstate(newState, checkmate);
     sstate.setHistory(history);
     generator.generateAll(newState.getTurn(), sstate, categoryMoves);
   }
-  int count = 0;
+  int count = 0, move_count = 0;
   for (osl::category::analyzer::CategoryMoveVector::const_iterator p = categoryMoves.begin();
        p != categoryMoves.end(); p++)
   {
     for (osl::container::MoveLogProbVector::const_iterator q = p->moves.begin();
-	 q != p->moves.end(); q++)
+	 q != p->moves.end(); q++, ++move_count)
     {
       new MoveItem(list, q->getMove(),
 		   q->getMove() == next_move,
 		   QString("%1").arg(count), p->category.c_str(),
 		   gpsshogi::gui::Util::moveToString(q->getMove()),
-		   QString("%1").arg(q->getLogProb()));
+		   QString("%1").arg(q->getLogProb()),
+		   QString("%1").arg(move_count));
     }
     count++;
   }

@@ -709,7 +709,7 @@ ProblemSelectDialog::ProblemSelectDialog(const QStringList& files,
 {
   list = new Q3ListBox(this);
 
-  for (size_t i = 0; i < files.size(); i++)
+  for (size_t i = 0; i < (size_t)files.size(); i++)
   {
     list->insertItem(new Q3ListBoxText(files[i]));
   }
@@ -751,7 +751,7 @@ void ProblemAnalyzer::viewResult()
   Q3ListView *view = new Q3ListView(dialog);
   view->addColumn("Problem");
   view->addColumn("Result");
-  for (size_t i = 0; i < files.size(); i++)
+  for (size_t i = 0; i < (size_t)files.size(); i++)
   {
     QString result = "";
     if (results[i] == SUCCESS)
@@ -795,7 +795,7 @@ void ProblemAnalyzer::saveResult()
   std::ofstream os(s.ascii());
   os << "<table>" << std::endl;
 
-  for (size_t i = 0; i < files.size(); i++)
+  for (size_t i = 0; i < (size_t)files.size(); i++)
   {
     os << "<tr><td>" << files[i].ascii() << "</td><td>";
     if (results[i] == SUCCESS)
@@ -814,7 +814,7 @@ void ProblemAnalyzer::saveResult()
 void ProblemAnalyzer::analyzeAll()
 {
   resetSearchParameters();
-  for (size_t i = 0; i < files.size(); i++)
+  for (size_t i = 0; i < (size_t)files.size(); i++)
   {
     bool problem_analyzed = analyzeOne();
     if (!problem_analyzed)
