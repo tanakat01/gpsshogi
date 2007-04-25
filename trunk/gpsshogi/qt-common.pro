@@ -21,3 +21,7 @@ DEFINES += USE_GPL_POOL_ALLOCATOR
     LIBS += -L$$OSL_HOME_QT/lib/third_party/$$TCMALLOC -ltcmalloc
   }
 }
+
+isEmpty(RPATH) {
+  RPATH *= -Wl,-rpath,
+}
