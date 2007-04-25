@@ -100,7 +100,7 @@ int main(int argc, char **argv)
      po::value<size_t>(&go_forward)->default_value(0),
      "make moves from given position before search")
     ("html-filename,O",
-     po::value<std::string>(&html_filename)->default_value(std::string("mtdfstat")),
+     po::value<std::string>(&html_filename)->default_value(std::string("alphabetastat")),
      "html filename for search results")
     ("seconds,S",
      po::value<int>(&seconds)->default_value(120),
@@ -214,10 +214,14 @@ int main(int argc, char **argv)
 template <class AlphaBetaType>
 void processFile(const char *filename)
 {
+#if EXTRA_DEBUG
   static osl::SearchRecorder recorder(analyze_options.log_filename.c_str());
+  recorder.setLogMargin(analyze_options.log_margin);
+#else
+  static osl::CountRecorder recorder;
+#endif
   record::KanjiPrint printer(std::cout);
   
-  recorder.setLogMargin(analyze_options.log_margin);
   std::cout << "\n\nloading " << filename;
 
   CsaFile file(filename);
@@ -235,10 +239,12 @@ void processFile(const char *filename)
   
   HashEffectState state(sstate);
   std::cout << " done\n";
+#ifdef EXTRA_DEBUG
   recorder.stream() << "\nTesting" << filename
 		    << " with limit " << search_options.search_limit 
 		    << " table_size " << search_options.table_size << "\n"
 		    << state << "\n";
+#endif
   Move best_move;
   DualCheckmateSearcher<> checker;
   unsigned long long cycles;
