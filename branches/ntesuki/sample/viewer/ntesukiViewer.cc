@@ -88,7 +88,10 @@ public:
 		 disproof_str(record, 1),
 		 proof_str(record, 0),
 		 disproof_str(record, 0),
-		 text2),
+		 text2,
+		 record ?
+		 QString("%1").arg(record->getChildCount()) 
+		 : ""),
     moves_expanded(false), record(record)
   {
     is_pass = (text2 == "PASS");
@@ -101,7 +104,10 @@ public:
 		 disproof_str(record, 1),
 		 proof_str(record, 0),
 		 disproof_str(record, 0),
-		 text2),
+		 text2,
+		 record ?
+		 QString("%1").arg(record->getChildCount()) 
+		 : ""),
     moves_expanded(false), record(record)
   {
     is_pass = (text2 == "PASS");
@@ -283,6 +289,7 @@ NtesukiMoveViewer(QWidget *parent,
   addColumn("0 pn");
   addColumn("0 dn");
   addColumn("Flags");
+  addColumn("Subtree");
 }
 
 NtesukiMoveViewer::~NtesukiMoveViewer()
@@ -441,6 +448,7 @@ analyze(const state::SimpleState &sstate)
     (NtesukiRecord::ISScheme)dialog.isScheme->currentItem();
   int cEstimates = dialog.cEstimates->value();
   int hEstimates = dialog.hEstimates->value();
+  double gcRatio = dialog.gcRatio->value();
 
 
   state::NumEffectState state(sstate);
@@ -454,7 +462,8 @@ analyze(const state::SimpleState &sstate)
 			     psScheme /* Dual Lambda */,
 			     isScheme /* Inversion Scheme */,
 			     cEstimates /* Tsumero Cost */,
-			     hEstimates /* Tsumero Estimates */
+			     hEstimates /* Tsumero Estimates */,
+			     (static_cast<double>(gcRatio) / 100.0) /* The table size after GC */
 			     );
   int ntesukiNum;
 
