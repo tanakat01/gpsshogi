@@ -21,6 +21,7 @@
 #include <qcheckbox.h>
 #include <qcombobox.h>
 #include <qapplication.h>
+#include <qsettings.h>
 #include <sstream>
 
 using gpsshogi::gui::Util;
@@ -415,18 +416,70 @@ struct NtesukiSearchCanceled : public std::runtime_error
   }
 };
 
+static void
+get_settings(NtesukiSearchDialog& dialog)
+{
+  QSettings settings;
+  dialog.tableSizeLimitBox->setValue(settings.value("viewer/ntesuki/table", 10000).toInt());
+  dialog.nodeLimitBox->setValue(settings.value("viewer/ntesuki/read", 10000000).toInt());
+  dialog.searchTimeBox->setValue(settings.value("viewer/ntesuki/time", 60).toInt());
+
+  dialog.NMF->setCheckState((Qt::CheckState)settings.value("viewer/ntesuki/NMF", Qt::Checked).toInt());
+  dialog.PPT_ID->setCheckState((Qt::CheckState)settings.value("viewer/ntesuki/PPT_ID", Qt::Checked).toInt());
+  dialog.INTERPOSE->setCheckState((Qt::CheckState)settings.value("viewer/ntesuki/INTERPOSE", Qt::Checked).toInt());
+  dialog.NOPROMOTE->setCheckState((Qt::CheckState)settings.value("viewer/ntesuki/NOPROMOTE", Qt::Checked).toInt());
+  dialog.DOMINANCE->setCheckState((Qt::CheckState)settings.value("viewer/ntesuki/DOMINANCE", Qt::Checked).toInt());
+  dialog.FD->setValue(settings.value("viewer/ntesuki/FD", 0).toInt());
+
+  dialog.psScheme->setCurrentItem(settings.value("viewer/ntesuki/psScheme", 0).toInt());
+  dialog.iwScheme->setCurrentItem(settings.value("viewer/ntesuki/iwScheme", 2).toInt());
+  dialog.isScheme->setCurrentItem(settings.value("viewer/ntesuki/isScheme", 0).toInt());
+
+  dialog.cEstimates->setValue(settings.value("viewer/ntesuki/cEstimates", 2).toInt());
+  dialog.hEstimates->setValue(settings.value("viewer/ntesuki/hEstimates", 0).toInt());
+  dialog.gcRatio->setValue(settings.value("viewer/ntesuki/gcRatio", 30).toInt());
+  dialog.gcMaxCount->setValue(settings.value("viewer/ntesuki/gcMaxCount", 10).toInt());
+}
+
+static void
+set_settings(const NtesukiSearchDialog& dialog)
+{
+  QSettings settings;
+  settings.setValue("viewer/ntesuki/table", dialog.tableSizeLimitBox->value());
+  settings.setValue("viewer/ntesuki/read", dialog.nodeLimitBox->value());
+  settings.setValue("viewer/ntesuki/time", dialog.searchTimeBox->value());
+
+  settings.setValue("viewer/ntesuki/NMF", (int)dialog.NMF->checkState());
+  settings.setValue("viewer/ntesuki/PPT_ID", (int)dialog.PPT_ID->checkState());
+  settings.setValue("viewer/ntesuki/INTERPOSE", (int)dialog.INTERPOSE->checkState());
+  settings.setValue("viewer/ntesuki/NOPROMOTE", (int)dialog.NOPROMOTE->checkState());
+  settings.setValue("viewer/ntesuki/DOMINANCE", (int)dialog.DOMINANCE->checkState());
+  settings.setValue("viewer/ntesuki/FD", dialog.FD->value());
+
+  settings.setValue("viewer/ntesuki/psScheme", dialog.psScheme->currentItem());
+  settings.setValue("viewer/ntesuki/iwScheme", dialog.iwScheme->currentItem());
+  settings.setValue("viewer/ntesuki/isScheme", dialog.isScheme->currentItem());
+
+  settings.setValue("viewer/ntesuki/cEstimates", dialog.cEstimates->value());
+  settings.setValue("viewer/ntesuki/hEstimates", dialog.hEstimates->value());
+  settings.setValue("viewer/ntesuki/gcRatio", dialog.gcRatio->value());
+  settings.setValue("viewer/ntesuki/gcMaxCount", dialog.gcMaxCount->value());
+}
+
 bool NtesukiMoveViewer::
 analyze(const state::SimpleState &sstate)
 {
   clear();
 
   NtesukiSearchDialog dialog(this);
+  get_settings(dialog);
   int result = dialog.exec();
 
   if (result != QDialog::Accepted)
   {
     return false;
   }
+  set_settings(dialog);
 
   unsigned int tableNodeLimit = dialog.tableSizeLimitBox->value();
   unsigned int readNodeLimit  = dialog.nodeLimitBox->value();
@@ -449,7 +502,7 @@ analyze(const state::SimpleState &sstate)
   int cEstimates = dialog.cEstimates->value();
   int hEstimates = dialog.hEstimates->value();
   double gcRatio = dialog.gcRatio->value();
-
+  NtesukiTable::Table::largeGCCount = dialog.gcMaxCount->value();
 
   state::NumEffectState state(sstate);
   // if searching for non-turn player, call state.changeTurn here.
@@ -565,17 +618,16 @@ analyze(const state::SimpleState &sstate)
 
   /* Adding items
    */
-  NumEffectState nstate(state);
+  NumEffectState nstate(sstate);
   
   NtesukiMoveList moves;
-  mg->generateSlow(state.getTurn(), state, moves);
+  mg->generateSlow(nstate.getTurn(), nstate, moves);
 
   typedef NtesukiMoveList::const_iterator move_it_t;
   for (move_it_t move_it = moves.begin(); move_it != moves.end(); move_it++)
   {
     const NtesukiMove& move = *move_it;
     const NtesukiRecord *record_child = table->find(record->key.newHashWithMove(move.getMove()));
-    
     //XXX
     NtesukiMoveItem *item =
       new NtesukiMoveItem(this,
