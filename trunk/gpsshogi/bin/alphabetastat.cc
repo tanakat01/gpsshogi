@@ -222,7 +222,7 @@ void processFile(const char *filename)
 #endif
   record::KanjiPrint printer(std::cout);
   
-  std::cout << "\n\nloading " << filename;
+  std::cout << "\n\nloading " << filename << std::flush;
 
   CsaFile file(filename);
   SimpleState sstate = file.getInitialState();
@@ -238,7 +238,7 @@ void processFile(const char *filename)
   }
   
   HashEffectState state(sstate);
-  std::cout << " done\n";
+  std::cout << " done\n" << std::flush;
 #ifdef EXTRA_DEBUG
   recorder.stream() << "\nTesting" << filename
 		    << " with limit " << search_options.search_limit 
