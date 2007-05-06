@@ -1,0 +1,307 @@
+#include "options.h"
+
+#include "osl/game_playing/gameState.h"
+#include "osl/game_playing/gnuShogiClient.h"
+#include "osl/game_playing/csaClient.h"
+#include "osl/game_playing/bookPlayer.h"
+#include "osl/game_playing/mtdfPlayer.h"
+#include "osl/game_playing/alphaBetaPlayer.h"
+#include "osl/game_playing/speculativeSearchPlayer.h"
+#include "osl/game_playing/csaLogger.h"
+#include "osl/game_playing/weightTracer.h"
+#include "osl/game_playing/recordTracer.h"
+#ifdef OSL_SMP
+#  include "osl/search/parallelSearch.h"
+#endif
+#include "osl/record/opening/openingBook.h"
+#include "osl/eval/ppair/piecePairRawEval.h"
+#include "osl/eval/progressEval.h"
+#include "osl/oslConfig.h"
+
+#include <boost/shared_ptr.hpp>
+#include <boost/lexical_cast.hpp>
+#include <memory>
+#include <iostream>
+#include <fstream>
+#include <stdexcept>
+#include <cstdlib>
+#include <unistd.h>
+#include <signal.h>
+
+using namespace osl;
+using namespace osl::record::opening;
+using namespace osl::game_playing;
+
+const char *ignore_time_in_csa_file = getenv("IGNORE_TIME_IN_CSA_FILE");
+
+SearchOptions search_options;
+EvalOptions eval_options;
+MatchOptions match_options("gpsshogi");
+OpeningOptions opening_options;
+
+WeightedBook& makeWeightedBook()
+{
+  static WeightedBook book(OslConfig::openingBook(opening_options.normal_book_filename));
+  return book;
+}
+
+boost::shared_ptr<std::ofstream> makeOutput(bool ignore_id,
+					    std::string filename, int id)
+{
+  if (! ignore_id)
+  {
+    std::string number = ".00";
+    sprintf(&number[0], ".%02d", id % 100);
+    filename += number;
+  }
+  boost::shared_ptr<std::ofstream> result(new std::ofstream(filename.c_str()));
+  return result;
+}
+SearchPlayer *makePlayer(const std::string& eval_type, bool use_alpha_beta)
+{
+  if (use_alpha_beta)
+  {
+    std::cerr << "using alpha beta\n";
+    if (eval_type == "piece")
+      return new PlainAlphaBetaPlayer();
+    if (eval_type != "progress")
+      std::cerr << "unsupported eval type " << eval_type << "\n";
+    return new AlphaBeta2Player();
+  }
+  if (eval_type == "piece")
+    return new PlainMtdfPlayer();
+  if (eval_type != "progress")
+    std::cerr << "unsupported eval type " << eval_type << "\n";
+  return new ProgressMtdfPlayer();
+}
+
+volatile int *force_resign_flag = 0;
+void force_resign(int)
+{
+  if (force_resign_flag)
+    *force_resign_flag = 1;
+}
+
+static bool game_started = false;
+void play(int argc,char **argv) 
+{
+  bool verbose = false;
+
+  po::options_description other_options("Other options");
+  other_options.add_options()
+    ("help", "produce help message")
+    ("verbose,v", "produce verbose output")
+    ;
+  po::options_description command_line_options;
+  command_line_options.add(search_options.options).add(eval_options.options)
+    .add(match_options.options).add(opening_options.options).add(other_options);
+  po::variables_map vm;
+  try
+  {
+    po::store(po::parse_command_line(argc, argv, command_line_options), vm);
+    po::notify(vm);
+    match_options.update(vm);
+    opening_options.update(vm);
+    verbose = vm.count("verbose");
+  }
+  catch (std::exception& e)
+  {
+    std::cerr << "error in parsing options" << std::endl
+	      << e.what() << std::endl;
+    std::cerr << command_line_options << std::endl;
+    throw;
+  }
+  if (vm.count("help")) {
+    std::cerr << command_line_options << std::endl;
+    return;
+  }
+
+  if (match_options.csa_mode) {
+    OslConfig::setVerbose(true);
+    OslConfig::showOslHome();
+  }
+  else {
+    std::cout << "gpsshogi (compatible with GNU Shogi)\n" << std::flush;
+    // signal(SIGTERM, SIG_IGN);
+  }
+
+#ifdef OSL_SMP
+  osl::search::parallelSearch.setNumCPUs(search_options.num_cpus);
+#endif
+  
+  const bool load_success 
+    = eval_options.pair_table_filename.empty() 
+    ? eval::ProgressEval::setUp()
+    : eval::ProgressEval::setUp(eval_options.pair_table_filename.c_str());
+  if ( !load_success)
+  {
+    std::cerr << eval_options.pair_table_filename << " read error\n";
+    throw std::runtime_error("evaluation function setup failure");
+  }
+
+  std::auto_ptr<OpeningBookTracer> black_book, white_book;
+
+  if (! opening_options.use_opening_book)
+  {
+    black_book.reset(new NullBook());
+    white_book.reset(new NullBook());
+  }
+  else if (opening_options.kisen_id >= 0)
+  {
+    const RecordTracer tracer = 
+      RecordTracer::kisenRecord(opening_options.kisen_filename.c_str(), 
+				opening_options.kisen_id,
+				opening_options.book_moves, verbose);
+    black_book.reset(new RecordTracer(tracer));
+    white_book.reset(new RecordTracer(tracer));
+  }
+  else
+  {
+    // normal book
+    black_book.reset(new WeightTracer(makeWeightedBook(),
+				      verbose && match_options.sente));
+    white_book.reset(new WeightTracer(makeWeightedBook(),
+				      verbose && (! match_options.sente)));
+  }
+
+  boost::scoped_ptr<BookPlayer> black;
+  boost::scoped_ptr<BookPlayer> white;
+  if (match_options.random_player)
+  {
+    black.reset(new BookPlayer(black_book.release(), new RandomPlayer()));
+    white.reset(new BookPlayer(white_book.release(), new RandomPlayer()));
+  }
+  else
+  {
+    std::auto_ptr<SearchPlayer> black_search
+      (makePlayer(eval_options.eval_type, match_options.use_alpha_beta));
+    std::auto_ptr<SearchPlayer> white_search
+      (makePlayer(eval_options.eval_type, match_options.use_alpha_beta));
+
+    black_search->setVerbose(verbose && match_options.sente);
+    search_options.setConfig(*black_search);
+    black_search->enableTableStack(match_options.table_reuse);
+
+    white_search->setVerbose(verbose && (! match_options.sente));
+    search_options.setConfig(*white_search);
+    white_search->enableTableStack(match_options.table_reuse);
+  
+    if (! match_options.think_opponent_time)
+    {
+      black.reset(new BookPlayer(black_book.release(), black_search.release()));
+      white.reset(new BookPlayer(white_book.release(), white_search.release()));
+    }
+    else
+    {
+      SpeculativeSearchPlayer *black_speculative
+	= new SpeculativeSearchPlayer(BLACK, black_search.release());
+      black.reset(new BookPlayer(black_book.release(), black_speculative));
+      SpeculativeSearchPlayer *white_speculative
+	= new SpeculativeSearchPlayer(WHITE, white_search.release());
+      white.reset(new BookPlayer(white_book.release(), white_speculative));
+    }
+  }
+  black->setBookLimit(opening_options.book_moves);
+  white->setBookLimit(opening_options.book_moves);
+
+  int record_id = 0;
+  boost::shared_ptr<std::ofstream> 
+    output = makeOutput(match_options.csa_mode, 
+			match_options.output_filename,
+			record_id);
+  std::auto_ptr<CsaLogger> logger(new CsaLogger(*output));
+
+  boost::scoped_ptr<CuiClient> client;
+  if (match_options.csa_mode)
+  {
+    CsaClient *c = new CsaClient(black.get(), white.get(), logger.release(), 
+				 std::cin, std::cout);
+    c->setShowMoveWithComment(match_options.send_move_with_comment);
+    client.reset(c);
+  }
+  else {
+    client.reset(new GnuShogiClient(black.get(), white.get(), logger.release(), 
+				    std::cin, std::cout));
+  }
+
+  if (! ignore_time_in_csa_file)
+    client->setTimeLeft(match_options.time_left, match_options.time_left);
+  if (! match_options.initial_csa_file.empty())
+    client->load(match_options.initial_csa_file.c_str(), verbose);
+  if (ignore_time_in_csa_file)
+    client->setTimeLeft(match_options.time_left, match_options.time_left);
+  client->setByoyomi(match_options.byoyomi);
+  
+  if (match_options.sente)
+  {
+    client->setComputerPlayer(BLACK, true);
+    client->setComputerPlayer(WHITE, false);
+  }
+  else
+  {
+    client->setComputerPlayer(BLACK, false);
+    client->setComputerPlayer(WHITE, true);
+  }
+  force_resign_flag = client->stopFlag();
+  signal(SIGUSR1, force_resign);
+
+  /** Ready */
+  game_started = true;
+  while (std::cin)
+  {
+    if (match_options.csa_mode && ! match_options.initial_csa_file.empty())
+      client->run();		// do not need initial state
+    else
+      client->run(match_options.black_name.c_str(), 
+		  match_options.white_name.c_str());
+    if (match_options.csa_mode)
+      break;
+    
+    // log 取り替え
+    ++record_id;
+    boost::shared_ptr<std::ofstream> 
+      new_output = makeOutput(match_options.csa_mode, 
+			      match_options.output_filename, record_id);
+    client->resetLogger(new CsaLogger(*new_output)); // 古いloggerを利用不可にしてから
+    output = new_output;	// destructor を呼ぶ
+  }
+}
+
+void sleep_before_exit()
+{
+  std::cout << std::flush;
+  std::cerr << std::flush;
+  if (! game_started)
+    return;
+  const int seconds = 10;
+  std::cerr << "sleeping " << seconds << " seconds before exit\n";
+  sleep(seconds);
+}
+
+int main(int argc, char **argv)
+{
+  try
+  {
+    play(argc, argv);
+  }
+  catch (std::exception& e)
+  {
+    std::cerr << e.what() << "\n";
+    sleep_before_exit();
+    return 1;
+  }
+  catch (...)
+  {
+    std::cerr << "unknown exception \n";
+    sleep_before_exit();
+    return 1;
+  }
+  sleep_before_exit();
+  return 0;
+}
+
+
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

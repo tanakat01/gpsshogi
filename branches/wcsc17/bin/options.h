@@ -1,0 +1,198 @@
+/* options.h
+ */
+#ifndef _OPTIONS_H
+#define _OPTIONS_H
+
+#include "osl/game_playing/searchPlayer.h"
+#include "osl/oslConfig.h"
+#include <boost/program_options.hpp>
+namespace po = boost::program_options;
+
+struct SearchOptions
+{
+  int initial_limit, deepening_step, search_limit;
+  int table_size, check_table_size;
+  int table_record_limit;
+  int node_limit;
+#ifdef OSL_SMP
+  int num_cpus;
+#endif
+  po::options_description options;
+
+  SearchOptions()
+    : options("Search options")
+  {
+#ifdef OSL_SMP
+#  ifdef OSL_NCPUS
+    const int num_cpus_default = OSL_NCPUS;
+#  else
+    const int num_cpus_default = 4;
+#  endif
+#endif
+    options.add_options()
+      ("initial-limit,i",
+       po::value<int>(&initial_limit)->default_value(400),
+       "initial limit of iterative deepening")
+      ("deepening-step",	// 's' is reserved for sente in MatchOptions
+       po::value<int>(&deepening_step)->default_value(200),
+       "step of iterative deepening")
+      ("search-limit,l",
+       po::value<int>(&search_limit)->default_value(1400),
+       "maximum limit of search")
+      ("record-limit,L",
+       po::value<int>(&table_record_limit)->default_value(-5),
+       "minimum depth left of storing record")
+      ("node-limit,n",
+       po::value<int>(&node_limit)->default_value(1600000),
+       "maximum number of search nodes")
+      ("table-size,t",
+       po::value<int>(&table_size)->default_value(10000000), // for 6GB
+       "number of entries in table")
+      ("check-table-size",
+       po::value<int>(&check_table_size)->default_value(-1),
+       "number of entries in table")
+#ifdef OSL_SMP
+      ("num-cpus,N",
+       po::value<int>(&num_cpus)->default_value(num_cpus_default),
+       "num cpus for parallel search")
+#endif
+      ;
+  }
+  void setConfig(osl::game_playing::SearchPlayer& player)
+  {
+    player.setDepthLimit(search_limit, initial_limit, deepening_step);
+    player.setNodeLimit(node_limit);
+    player.setTableLimit(table_size, table_record_limit);
+    if (check_table_size > 0)
+      player.setTotalCheckmateLimit(check_table_size);
+  }
+};
+
+struct EvalOptions
+{
+  std::string eval_type;
+  std::string pair_table_filename;
+
+  po::options_description options;
+  EvalOptions() : options("Evaluation options")
+  {
+    options.add_options()
+      ("eval,e",
+       po::value<std::string>(&eval_type)->default_value(std::string("progress")),
+       "evaluation function (progress or piece)")
+      ("pair-table,p",
+       po::value<std::string>(&pair_table_filename)->default_value(""),
+       "filename for piece pair evaluation function")
+      ;
+  }
+};
+
+struct OpeningOptions
+{
+  bool use_opening_book;
+  std::string kisen_filename;
+  std::string normal_book_filename;
+  int kisen_id;
+  unsigned int book_moves;
+
+  po::options_description options;
+  OpeningOptions() : options("Opening options", 78)
+  {
+    options.add_options()
+      ("kisen-file,K", po::value<std::string>(&kisen_filename)->default_value(osl::OslConfig::home() + "/data/kisen/01.kif"),
+       "kisen file for opening book (unused unless kisen-id is specified)")
+      ("kisen-id,k", po::value<int>(&kisen_id)->default_value(-1),
+       "id of kisen record for opening book (enabled if positive)")
+      ("opening-file", po::value<std::string>(&normal_book_filename)->default_value(""),
+       "file for opening book (used for normal games)")
+      ("no-opening-book", "do not use opening book")
+      ("book-moves,m", po::value<unsigned int>(&book_moves)->default_value(30),
+       "maximum depth traced in book")
+      ;
+  }
+  void update(const po::variables_map& vm)
+  {
+    use_opening_book = (! vm.count("no-opening-book"));
+  }
+};
+
+struct MatchOptions
+{
+  std::string black_name, white_name;
+  unsigned int time_left, byoyomi;
+  std::string output_filename, initial_csa_file;
+  bool table_reuse;
+  bool csa_mode, use_alpha_beta, random_player, sente, think_opponent_time;
+  bool send_move_with_comment;
+
+  po::options_description options;
+  MatchOptions(const std::string& program_name) : options("Match options")
+  {
+    options.add_options()
+      ("black,b", po::value<std::string>(&black_name)->default_value("sente"),
+       "name of black player")
+      ("white,w", po::value<std::string>(&white_name)->default_value("gote"),
+       "name of white player")
+      ("time-left,T", po::value<unsigned int>(&time_left)->default_value(1500),
+       "total time left")
+      ("byoyomi,B", po::value<unsigned int>(&byoyomi)->default_value(0),
+       "seconds for each move (byoyomi)")
+      ("output-filename,o", po::value<std::string>(&output_filename)->default_value(program_name + ".csa"),
+       "filename of game record")
+      ("initial-position,f", po::value<std::string>(&initial_csa_file)->default_value(""),
+       "csa file of initial position")
+      ("no-table-reuse,R", "initialize table for each move")
+      ("csa,c", "use csa protocol, instead of gnushogi compatible mode")
+      ("alphabeta,a", "use alphabeta, instead of mtd(f)")
+      ("random,r", "random playing")
+      ("sente,s", "computer play first (second if not specified)")
+      ("opponent-time,P", "search while the opponent is thinking")
+      ("move-with-comment,x", "send move with comment (this is a private extension to CSA protocol)")
+      ;
+  }
+  void update(const po::variables_map& vm)
+  {
+    table_reuse = (! vm.count("no-table-reuse"));
+    csa_mode = vm.count("csa");
+    use_alpha_beta = vm.count("alphabeta");
+    random_player = vm.count("random");
+    sente = vm.count("sente");
+    think_opponent_time = vm.count("opponent-time");
+    send_move_with_comment = vm.count("move-with-comment");
+  }
+};
+
+struct AnalyzeOptions
+{
+  int num_print_bestmoves;
+  int log_margin;
+  std::string log_filename;
+  int dot_limit;
+  std::string dot_filename;
+  po::options_description options;
+
+  AnalyzeOptions(const std::string& program_name)
+    : dot_filename(program_name + ".dot"), options("Analyze options")
+  {
+    options.add_options()
+      ("num-analyze-moves,a", 
+       po::value<int>(&num_print_bestmoves)->default_value(3),
+       "show other candidates after search")
+      ("log-margin,d", 
+       po::value<int>(&log_margin)->default_value(0),
+       "maximum depth of logging")
+      ("dot-limit,D", 
+       po::value<int>(&dot_limit)->default_value(0),
+       "maximum depth of dot output")
+      ("log-filename,o",
+       po::value<std::string>(&log_filename)->default_value(program_name + ".log"),
+       "logfilename")
+      ;
+  }
+};
+
+#endif /* _OPTIONS_H */
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
