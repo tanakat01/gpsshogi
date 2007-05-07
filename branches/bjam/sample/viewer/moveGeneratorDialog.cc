@@ -2,6 +2,9 @@
 #include "osl/category/categoryEnv.h"
 #include "osl/category/analyzer/categoryMoveVector.h"
 #include "osl/category/standardMoveGenerator.h"
+#include "osl/search/moveGenerator.h"
+#include "osl/search/searchState2.h"
+#include "osl/effect_util/effectUtil.h"
 #include "osl/eval/progressEval.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/container/moveStack.h"
@@ -22,8 +25,9 @@ class MoveItem : public Q3ListViewItem
 public:
   MoveItem(Q3ListView *parent, osl::Move move,
 	   bool selected,
-	   QString str1, QString str2, QString str3, QString str4)
-    : Q3ListViewItem(parent, str1, str2, str3, str4), move(move),
+	   QString str1, QString str2, QString str3, QString str4,
+	   QString str5)
+    : Q3ListViewItem(parent, str1, str2, str3, str4, str5), move(move),
       selected(selected) {
   }
   int compare(Q3ListViewItem *i, int col, bool ascending) const;
@@ -39,7 +43,7 @@ private:
 
 int MoveItem::compare(Q3ListViewItem *i, int col, bool ascending) const
 {
-  if (col == 0 || col == 3)
+  if (col == 0 || col == 3 || col == 4)
   {
     bool dummy;
     int x = key(col, ascending).toInt(&dummy);
@@ -80,18 +84,20 @@ void MoveItem::paintCell(QPainter *p, const QColorGroup &cg,
 
 MoveGeneratorDialog::MoveGeneratorDialog(const osl::state::SimpleState &state,
 					 const osl::stl::vector<osl::Move> &moves,
-					 int limit, osl::Move next,
+					 int limit, bool new_gen, osl::Move next,
 					 QWidget *parent, const char *name)
   : QDialog(parent, name), limit(limit), state(state), moves(moves),
-    next_move(next)
+    next_move(next), new_generation(new_gen)
 {
   list = new Q3ListView(this);
   list->addColumn("");
   list->addColumn("Category");
   list->addColumn("Move");
-  list->addColumn("Probability");
+  list->addColumn("Prob.");
+  list->addColumn("");		// order
   list->setColumnAlignment(0, Qt::AlignRight);
   list->setColumnAlignment(3, Qt::AlignRight);
+  list->setColumnAlignment(4, Qt::AlignRight);
 
   QVBoxLayout *layout = new QVBoxLayout(this);
   spinBox = new QSpinBox(this);
@@ -122,8 +128,6 @@ void MoveGeneratorDialog::updateMoves()
   osl::state::NumEffectState newState(state);
   osl::eval::ProgressEval eval(newState);
   osl::search::SimpleHashRecord record;
-  osl::category::CategoryEnv env(&newState, limit, &history,
-				 eval.progress32(), &record);
 
   for (size_t i = 0; i < moves.size(); i++)
   {
@@ -131,19 +135,34 @@ void MoveGeneratorDialog::updateMoves()
     history.push(moves[i]);
   }
   osl::category::analyzer::CategoryMoveVector categoryMoves;
-  categoryMoves.generateAndSetDetailed<osl::category::StandardMoveGenerator>(env);
-  int count = 0;
+  if (! new_generation) {
+    osl::category::CategoryEnv env(&newState, limit, &history,
+				   eval.progress32(), &record);
+    categoryMoves.generateAndSetDetailed<osl::category::StandardMoveGenerator>(env);
+  } else {
+    osl::search::MoveGenerator generator;
+    record.is_king_in_check
+	= osl::EffectUtil::isKingInCheck(newState.getTurn(), newState);
+    osl::eval::ProgressEval eval(newState);
+    generator.init(limit, &record, eval.progress32(), newState, osl::Move(), limit == 0);
+    osl::checkmate::DualCheckmateSearcher<> checkmate;
+    osl::search::SearchState2 sstate(newState, checkmate);
+    sstate.setHistory(history);
+    generator.generateAll(newState.getTurn(), sstate, categoryMoves);
+  }
+  int count = 0, move_count = 0;
   for (osl::category::analyzer::CategoryMoveVector::const_iterator p = categoryMoves.begin();
        p != categoryMoves.end(); p++)
   {
     for (osl::container::MoveLogProbVector::const_iterator q = p->moves.begin();
-	 q != p->moves.end(); q++)
+	 q != p->moves.end(); q++, ++move_count)
     {
       new MoveItem(list, q->getMove(),
 		   q->getMove() == next_move,
 		   QString("%1").arg(count), p->category.c_str(),
 		   gpsshogi::gui::Util::moveToString(q->getMove()),
-		   QString("%1").arg(q->getLogProb()));
+		   QString("%1").arg(q->getLogProb()),
+		   QString("%1").arg(move_count));
     }
     count++;
   }
