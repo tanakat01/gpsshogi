@@ -719,6 +719,11 @@ void Viewer::enableEffect(bool on)
   ((TabChild *)currentPage())->enableEffect(on);
 }
 
+void Viewer::enableNewGeneration(bool on)
+{
+  ((TabChild *)currentPage())->enableNewGeneration(on);
+}
+
 void Viewer::notifyEffect(QWidget *widget)
 {
   if (widget->inherits("BoardTabChild"))

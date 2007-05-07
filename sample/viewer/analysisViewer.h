@@ -57,9 +57,11 @@ private slots:
   void openMoves(QListViewItem *item);
 #endif
 private:
-  void bestMoves(const osl::search::SimpleHashRecord *record);
+  void bestMoves(const osl::HashEffectState&, 
+		 bool, const osl::search::SimpleHashTable&,
+		 const osl::search::SimpleHashRecord *record);
   int getRecordValue(const osl::search::SimpleHashRecord *r,
-		     bool is_best_move);
+		     osl::Player turn);
   void getBestMoves(const osl::search::SimpleHashRecord *r,
 		    osl::search::analyzer::RecordSet& dejavu,
 		    int value, bool is_lower, QString& current);
@@ -97,6 +99,10 @@ public:
 		 const osl::search::SimpleHashTable *table,
 		 const osl::search::SimpleHashRecord *record,
 		 const osl::game_playing::SearchPlayer *player);
+  const osl::state::SimpleState initialState() const { return initial_state; }
+  const osl::search::SimpleHashTable& getTable() const { return *table; }
+  void setNeedGeneration() { need_move_generation = true; }
+  bool needGeneration() const { return need_move_generation; }
 protected:
   void showContextMenu(Q3PopupMenu *);
 private slots:
@@ -107,9 +113,10 @@ private slots:
 private:
   void addItem(const osl::search::SimpleHashRecord *record);
 
-  osl::state::SimpleState initialState;
+  osl::state::SimpleState initial_state;
   const osl::search::SimpleHashTable *table;
   const osl::game_playing::SearchPlayer *player;
+  bool need_move_generation;
 };
 #endif // _ANALYSIS_VIEWER_H
 // ;;; Local Variables:

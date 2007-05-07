@@ -1,10 +1,13 @@
 #include "options.h"
 
 #include "osl/search/alphaBeta.h"
-#include "osl/search/alphaBeta.tcc"
-#include "osl/search/plainNullWindowSearch.tcc"
-#include "osl/search/quiescenceSearch.tcc"
-#include "osl/search/quiescenceWindow.tcc"
+#include "osl/search/alphaBeta2.h"
+#if 0
+#  include "osl/search/alphaBeta.tcc"
+#  include "osl/search/plainNullWindowSearch.tcc"
+#  include "osl/search/quiescenceSearch.tcc"
+#  include "osl/search/quiescenceWindow.tcc"
+#endif
 #include "osl/search/searchRecorder.h"
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
@@ -36,7 +39,7 @@ void processFile(const char *filename);
 
 SearchOptions search_options;
 EvalOptions eval_options;
-AnalyzeOptions analyze_options("mtdfstat");
+AnalyzeOptions analyze_options("alphabeta");
 
 size_t go_forward=0;
 int num_correct=0, num_total=0;
@@ -97,7 +100,7 @@ int main(int argc, char **argv)
      po::value<size_t>(&go_forward)->default_value(0),
      "make moves from given position before search")
     ("html-filename,O",
-     po::value<std::string>(&html_filename)->default_value(std::string("mtdfstat")),
+     po::value<std::string>(&html_filename)->default_value(std::string("alphabetastat")),
      "html filename for search results")
     ("seconds,S",
      po::value<int>(&seconds)->default_value(120),
@@ -148,7 +151,8 @@ int main(int argc, char **argv)
   use_rp = vm.count("realization-probability");
 #endif
 
-  if (eval_options.eval_type == "progress")
+  if (eval_options.eval_type == "progress"
+      || eval_options.eval_type == "new")
   {
     const bool load_success 
       = eval_options.pair_table_filename.empty() 
@@ -174,6 +178,8 @@ int main(int argc, char **argv)
   for (size_t i=0; i<filenames.size(); ++i)
   {
     const char *filename = filenames[i].c_str();
+    processFile<AlphaBeta2>(filename);
+#if 0
 #ifdef USE_FULL_WIDTH
     if (use_rp)
     {
@@ -200,6 +206,7 @@ int main(int argc, char **argv)
       }
     }
 #endif
+#endif
     std::cout << "performance " << num_correct << " / " << num_total << "\n";
   }
 }
@@ -207,11 +214,15 @@ int main(int argc, char **argv)
 template <class AlphaBetaType>
 void processFile(const char *filename)
 {
+#if EXTRA_DEBUG
   static osl::SearchRecorder recorder(analyze_options.log_filename.c_str());
+  recorder.setLogMargin(analyze_options.log_margin);
+#else
+  static osl::CountRecorder recorder;
+#endif
   record::KanjiPrint printer(std::cout);
   
-  recorder.setLogMargin(analyze_options.log_margin);
-  std::cout << "\n\nloading " << filename;
+  std::cout << "\n\nloading " << filename << std::flush;
 
   CsaFile file(filename);
   SimpleState sstate = file.getInitialState();
@@ -227,11 +238,13 @@ void processFile(const char *filename)
   }
   
   HashEffectState state(sstate);
-  std::cout << " done\n";
+  std::cout << " done\n" << std::flush;
+#ifdef EXTRA_DEBUG
   recorder.stream() << "\nTesting" << filename
 		    << " with limit " << search_options.search_limit 
 		    << " table_size " << search_options.table_size << "\n"
 		    << state << "\n";
+#endif
   Move best_move;
   DualCheckmateSearcher<> checker;
   unsigned long long cycles;
@@ -242,7 +255,7 @@ void processFile(const char *filename)
   {
     SimpleHashTable table(search_options.table_size,
 			  search_options.table_record_limit);
-    table.setVerbose(true);
+    table.setVerbose(verbose);
     AlphaBetaType searcher(state,checker,&table,recorder);
     searcher.setNextIterationCoefficient(1.0);
     searcher.setHistory(history);
@@ -286,7 +299,8 @@ void processFile(const char *filename)
     {
       ApplyMoveOfTurn::doMove(state, best_move);
       history.push(best_move);
-      printer.print(state);
+      // printer.print(state);
+      std::cout << state;
 
       TableAnalyzer analyzer(table,std::cout);
       analyzer.examineUpperBounds(state.getHash(), 

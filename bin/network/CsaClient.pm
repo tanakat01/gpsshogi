@@ -67,7 +67,7 @@ sub read ($)
     my $line;
     while (1) {
 	return $line
-	    if (defined ($line = $this->try_read_in_sec(31.0)));
+	    if (defined ($line = $this->try_read_in_sec(531.0)));
 	$this->send("\n");
     }
 }
@@ -77,14 +77,14 @@ sub read_force ($)
     my ($this) = @_;
     my $socket = $this->{socket};
     # equivalent to "my $line = <$socket>;"
-    my $line = "";
+    my $line = undef;
     my $char;
     while (sysread($socket, $char, 1) == 1) {
 	$line .= $char;
 	last
 	    if ($char eq "\n");
     }
-	
+
     if (defined $line) {
 	if ($line ne "\n") {
 	    print STDERR "RECV:$line";

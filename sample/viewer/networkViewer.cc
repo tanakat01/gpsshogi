@@ -96,7 +96,7 @@ receive_last_move(QString content)
 
 void NetworkViewer::forward()
 {
-  if (index > moveList->numMoves())
+  if (index > (int)moveList->numMoves())
     index++;
 
   updateState();
