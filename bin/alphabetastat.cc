@@ -1,13 +1,6 @@
 #include "options.h"
 
-#include "osl/search/alphaBeta.h"
 #include "osl/search/alphaBeta2.h"
-#if 0
-#  include "osl/search/alphaBeta.tcc"
-#  include "osl/search/plainNullWindowSearch.tcc"
-#  include "osl/search/quiescenceSearch.tcc"
-#  include "osl/search/quiescenceWindow.tcc"
-#endif
 #include "osl/search/searchRecorder.h"
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
@@ -44,43 +37,7 @@ AnalyzeOptions analyze_options("alphabeta");
 size_t go_forward=0;
 int num_correct=0, num_total=0;
 int seconds;
-bool self_play=false;
 int verbose = 2;
-
-#ifdef USE_FULL_WIDTH
-// Á´ÉýÃµº÷
-#  ifndef NDEBUG
-typedef AlphaBeta<PieceEval,FWMoveGen,SimpleHashTable,SearchRecorder,
-		  FullWidthMoveProbability> AlphaBeta;
-#  else
-typedef AlphaBeta<PieceEval,FWMoveGen,SimpleHashTable,CountRecorder,
-		  FullWidthMoveProbability> AlphaBeta;
-#  endif
-// Á´ÉýÃµº÷ + ProgressEval
-#  ifndef NDEBUG
-typedef AlphaBeta<eval::ProgressEval,FWMoveGen,SimpleHashTable,SearchRecorder,
-		  FullWidthMoveProbability> AlphaBetaProgress;
-#  else
-typedef AlphaBeta<eval::ProgressEval,FWMoveGen,SimpleHashTable,CountRecorder,
-		  FullWidthMoveProbability> AlphaBetaProgress;
-#  endif
-#endif
-// ¥«¥Æ¥´¥ê
-#ifndef NDEBUG
-typedef AlphaBeta<PieceEval,StandardMoveGenerator,SimpleHashTable,SearchRecorder,
-		  RealizationProbability> AlphaBetaCaptureCheck;
-#else
-typedef AlphaBeta<PieceEval,StandardMoveGenerator,SimpleHashTable,CountRecorder,
-		  RealizationProbability> AlphaBetaCaptureCheck;
-#endif
-// ¥«¥Æ¥´¥ê + ProgressEval
-#ifndef NDEBUG
-typedef AlphaBeta<eval::ProgressEval,StandardMoveGenerator,
-		  SimpleHashTable,SearchRecorder,RealizationProbability> AlphaBetaProgressCaptureCheck;
-#else
-typedef AlphaBeta<eval::ProgressEval,StandardMoveGenerator,
-		  SimpleHashTable,CountRecorder,RealizationProbability> AlphaBetaProgressCaptureCheck;
-#endif
 
 boost::scoped_ptr<misc::log::HtmlPerformanceLog> logger;
 int main(int argc, char **argv)
@@ -88,7 +45,6 @@ int main(int argc, char **argv)
   OslConfig::setVerbose(true);
   OslConfig::showOslHome();
 
-  bool use_rp;
   std::string html_filename;
 
   po::options_description other_options("Other options");
@@ -144,13 +100,6 @@ int main(int argc, char **argv)
     return 1;
   }
 
-  self_play = vm.count("self-play");
-#ifdef USE_FULL_WIDTH
-  use_rp = true;
-#else
-  use_rp = vm.count("realization-probability");
-#endif
-
   if (eval_options.eval_type == "progress"
       || eval_options.eval_type == "new")
   {
@@ -179,34 +128,6 @@ int main(int argc, char **argv)
   {
     const char *filename = filenames[i].c_str();
     processFile<AlphaBeta2>(filename);
-#if 0
-#ifdef USE_FULL_WIDTH
-    if (use_rp)
-    {
-#endif
-      if (eval_options.eval_type == "progress")
-      {
-	processFile<AlphaBetaProgressCaptureCheck>(filename);
-      }
-      else
-      {
-	processFile<AlphaBetaCaptureCheck>(filename);
-      }
-#ifdef USE_FULL_WIDTH
-    }
-    else			// Á´ÉýÃµº÷
-    {
-      if (eval_options.eval_type == "progress")
-      {
-	processFile<AlphaBetaProgress>(filename);
-      }
-      else
-      {
-	processFile<AlphaBeta>(filename);
-      }
-    }
-#endif
-#endif
     std::cout << "performance " << num_correct << " / " << num_total << "\n";
   }
 }
@@ -247,75 +168,70 @@ void processFile(const char *filename)
 #endif
   Move best_move;
   DualCheckmateSearcher<> checker;
-  unsigned long long cycles;
   unsigned int nodes;
   int depth = 0;
 
-  do
-  {
-    SimpleHashTable table(search_options.table_size,
-			  search_options.table_record_limit);
-    table.setVerbose(verbose);
-    AlphaBetaType searcher(state,checker,&table,recorder);
-    searcher.setNextIterationCoefficient(1.0);
-    searcher.setHistory(history);
-    misc::PerfMon clock;
-    best_move = searcher.computeBestMoveIteratively
-      (search_options.search_limit, 
-       search_options.deepening_step, 
-       search_options.initial_limit, 
-       search_options.node_limit,
-       misc::RealTime(seconds));
-    cycles = clock.stop();
-    nodes = recorder.nodeCount() + recorder.quiescenceCount();
-
-    misc::PerfMon::message(cycles, "search ", nodes);
-    misc::PerfMon::message(cycles, "search+checkmate ", 
-			   nodes + recorder.checkmateCount());
-
-    std::cout << best_move << "\n";
-    const SimpleHashRecord *record = table.find(state.getHash());
-    if (record)
-    {
-      if (record->hasUpperBound(100))
-	std::cout << "<= " << record->upperBound() << "\n";
-      if (record->hasLowerBound(100))
-	std::cout << ">= " << record->lowerBound() << "\n";
-      if (record->lowerLimit() > record->upperLimit())
-	depth = record->lowerLimit();
-      else
-	depth = record->upperLimit();
-    }
-    else
-      std::cout << "value is not available\n";
-
-    {
-      TableAnalyzer analyzer(table,std::cout);
-      analyzer.examineTopLevel(state.getHash(), 
-			       analyze_options.num_print_bestmoves);
-    }
+  SimpleHashTable table(search_options.table_size,
+			search_options.table_record_limit);
+  table.setVerbose(verbose);
+  misc::RealTime timer(seconds);
     
-    if (best_move.isNormal())
-    {
-      ApplyMoveOfTurn::doMove(state, best_move);
-      history.push(best_move);
-      // printer.print(state);
-      std::cout << state;
+  AlphaBetaType searcher(state,checker,&table,recorder);
+  searcher.setNextIterationCoefficient(1.0);
+  searcher.setHistory(history);
+  best_move = searcher.computeBestMoveIteratively
+    (search_options.search_limit, 
+     search_options.deepening_step, 
+     search_options.initial_limit, 
+     search_options.node_limit,
+     timer);
+  nodes = recorder.nodeCount() + recorder.quiescenceCount();
+  double consumed = timer.getConsumedInDouble();
 
-      TableAnalyzer analyzer(table,std::cout);
-      analyzer.examineUpperBounds(state.getHash(), 
-				  analyze_options.num_print_bestmoves);
-    }
+  std::cout << best_move << "\n";
+  const SimpleHashRecord *record = table.find(state.getHash());
+  if (record)
+  {
+    if (record->hasUpperBound(100))
+      std::cout << "<= " << record->upperBound() << "\n";
+    if (record->hasLowerBound(100))
+      std::cout << ">= " << record->lowerBound() << "\n";
+    if (record->lowerLimit() > record->upperLimit())
+      depth = record->lowerLimit();
     else
-      break;
-  } while (self_play);
+      depth = record->upperLimit();
+  }
+  else
+    std::cout << "value is not available\n";
+
+  if (verbose)
+    searcher.showNodeDepth(std::cerr);
+#if 0
+  {
+    TableAnalyzer analyzer(table,std::cout);
+    analyzer.examineTopLevel(state.getHash(), 
+			     analyze_options.num_print_bestmoves);
+  }
+    
+  if (best_move.isNormal())
+  {
+    ApplyMoveOfTurn::doMove(state, best_move);
+    history.push(best_move);
+    // printer.print(state);
+    std::cout << state;
+
+    TableAnalyzer analyzer(table,std::cout);
+    analyzer.examineUpperBounds(state.getHash(), 
+				analyze_options.num_print_bestmoves);
+  }
+#endif
   
-  if ((! self_play) && (go_forward < moves.size()))
+  if (go_forward < moves.size())
   {
     std::cout << " correct move: " << moves[go_forward] << "\n";
     std::cout << "search result: " << best_move << "\n";
     logger->record(basename(const_cast<char*>(filename)), 
-		   moves[go_forward], best_move, nodes, cycles, depth);
+		   moves[go_forward], best_move, nodes, consumed, depth);
     if (best_move == moves[go_forward])
       ++num_correct;
     ++num_total;
