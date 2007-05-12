@@ -5,6 +5,7 @@
 
 #include "osl/game_playing/searchPlayer.h"
 #include "osl/oslConfig.h"
+#include "osl/misc/ncores.h"
 #include <boost/program_options.hpp>
 namespace po = boost::program_options;
 
@@ -26,7 +27,7 @@ struct SearchOptions
 #  ifdef OSL_NCPUS
     const int num_cpus_default = OSL_NCPUS;
 #  else
-    const int num_cpus_default = 4;
+    const int num_cpus_default = osl::misc::ncores();
 #  endif
 #endif
     options.add_options()
