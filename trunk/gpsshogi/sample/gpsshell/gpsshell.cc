@@ -1,0 +1,353 @@
+#include "board.h"
+#include "search.h"
+#include "kanjiPrintColor.h"
+#include "httpclient.h"
+#include "SReadline.h"
+#include "osl/eval/progressEval.h"
+#include "osl/state/numEffectState.h"
+#include "osl/record/csa.h"
+#include "osl/record/csaRecord.h"
+#include "osl/game_playing/alphaBetaPlayer.h"
+#include "osl/game_playing/gameState.h"
+#include "iostream"
+using namespace osl;
+
+#include <sys/time.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#include <iostream>
+#include <vector>
+#include <string>
+#include <map>
+#include <list>
+#include <algorithm>
+#include <cstdlib>
+using namespace std;
+
+#include <boost/function.hpp>
+#include <boost/functional.hpp>
+#include <boost/thread.hpp>
+using namespace boost;
+
+#include "SReadline.h"
+using namespace swift;
+#include "Poco/Net/HTTPStreamFactory.h"
+    
+// The following typedefs and the struct are
+// for "advanced" completers
+typedef function< void ( const std::vector<string>& ) > Func;
+typedef pair<string, Func> Element;
+
+static osl::gpsshell::Board board;
+static std::vector<osl::gpsshell::Board> boards;
+    
+struct MyElement : public Element
+{
+    operator string () const { return first; }
+    MyElement(const string& arg1, Func arg2) : Element(arg1, arg2) {}
+};
+
+typedef list<MyElement>     MyContainer;
+
+
+// A functor to look for a command in the 
+// container of completers
+class LookupFunctor
+{
+public:
+  // Creates a functor and memorises tokens
+  LookupFunctor(const std::vector<string>&  tokens) :
+    tokens( tokens )
+  {}
+
+  // Compares the first token only
+  bool operator()(const MyElement&  Element) const
+  {
+    return strncmp(tokens.begin()->c_str(),
+                   (static_cast< string >( Element )).c_str(),
+                   tokens.begin()->size()) == 0;
+  }
+
+private:
+  const std::vector<string>& tokens;
+};
+
+
+// The 'help' command processor
+class Shelp_executor
+{
+public:
+  // Memorises the list of completers
+  Shelp_executor(const MyContainer&  completers) :
+    Completers(completers)
+  {}
+
+  // Prints all the completers on the std out
+  void operator() (const std::vector<string>&  Unused)
+  {
+    cout << "List of the command variations:" << endl;
+    for (MyContainer::const_iterator  k=Completers.begin();
+          k != Completers.end(); ++k)
+    {
+      cout << static_cast< string >(*k) << endl;
+    }
+    cout << "Press Ctrl+D for gracefull exit" << endl;
+  }
+private:
+  const MyContainer& Completers;
+};
+
+namespace osl
+{
+  namespace gpsshell
+{
+
+void pushBoard()
+{
+  if (!board.isInitialState())
+  {
+    boards.push_back(board);
+  }
+}
+
+void popBoard()
+{
+   if (boards.empty())
+     return;
+   board = boards.back();
+   boards.pop_back();
+}
+
+void rollBack(const std::vector<string>& tokens);
+void rollBack(const std::vector<string>& tokens)
+{
+  popBoard();
+}
+
+void open(const std::vector<string>& tokens);
+void open(const std::vector<string>& tokens)
+{
+  if (tokens.size() != 2) {
+    cout << "The open command supposes a csa file name" << endl;
+    return;
+  }
+
+  CsaFile file(tokens[1]);
+  osl::vector<Move> moves(file.getRecord().getMoves());
+  board.setMoves(moves);
+}
+
+void openurl(const std::vector<string>& tokens);
+void openurl(const std::vector<string>& tokens)
+{
+  if (tokens.size() != 2) {
+    cout << "the openurl command supposes a url" << endl;
+    return;
+  }
+
+  const string url  = tokens[1];
+  const string file = "/tmp/123456.csa"; // FIXME
+  osl::gpsshell::getFileOverHttp(url, file);
+  std::vector<string> tokens_to_pass;
+  tokens_to_pass.push_back("open");
+  tokens_to_pass.push_back(file);
+  open(tokens_to_pass);
+  // FIXME remove the file
+}
+
+// namespace conflict
+void next(const std::vector<string>& unused);
+void next(const std::vector<string>& unused)
+{
+  board.next();
+  board.showState();
+}
+
+void prev(const std::vector<string>& unused);
+void prev(const std::vector<string>& unused)
+{
+  board.prev();
+  board.showState();
+}
+
+void first(const std::vector<string>& unused);
+void first(const std::vector<string>& unused)
+{
+  board.first();
+  board.showState();
+}
+
+void last(const std::vector<string>& unused);
+void last(const std::vector<string>& unused)
+{
+  board.last();
+  board.showState();
+}
+
+void move(const std::vector<string>& tokens);
+void move(const std::vector<string>& tokens)
+{
+  if (tokens.size() != 2) {
+    cout << "The move command supposes a move string" << endl;
+    return;
+  }
+  std::string move_string = tokens[1];
+  osl::Move move = osl::record::csa::strToMove(move_string, board.getState());
+  if (!move.isValid())
+  {
+    cout << "Invalid move: " << move << endl;
+    return;
+  }
+  if (!board.isEndOfMoves())
+  {
+    pushBoard();
+    board.shrink();
+  }
+  board.move(move);
+  board.showState();
+}
+
+void eval(const std::vector<string>& unused);
+void eval(const std::vector<string>& unused)
+{
+  board.showEval();
+}
+
+void search(const std::vector<string>& unused);
+void search(const std::vector<string>& unused)
+{
+  osl::game_playing::AlphaBeta2Player player;
+  player.setVerbose(true);
+  player.setCopyHistoryTable(true);
+  player.setDepthLimit(osl::gpsshell::SearchThread::DEFAULT_NODE_DEPTH_LIMIT,
+        	       osl::gpsshell::SearchThread::DEFAULT_NODE_INITIAL_DEPTH_LIMIT,
+                       osl::gpsshell::SearchThread::DEFAULT_NODE_DEEPNING_STEP);
+  player.setNodeLimit(osl::gpsshell::SearchThread::DEFAULT_NODE_LIMIT);
+  // player.setTotalCheckmateLimit(checkmateNodeLimit);
+  player.setTableLimit(osl::gpsshell::SearchThread::DEFAULT_TABLE_SIZE_LIMIT,
+       		       osl::gpsshell::SearchThread::DEFAULT_TABLE_RECORD_LIMIT);
+  player.setNextIterationCoefficient(1);
+  const int time = 20;
+  osl::game_playing::GameState state(board.getState());
+  osl::gpsshell::SearchThread search_thread(player, state, time);
+  boost::thread thread(search_thread);
+  thread.join();
+}
+
+void showStates(const std::vector<string>& unused);
+void showStates(const std::vector<string>& unused)
+{
+  while(board.next())
+  {
+    board.showState();
+  }
+}
+
+} // namespace gpsshell
+} // namespace osl
+
+int main(int argc, char **argv)
+{
+  Poco::Net::HTTPStreamFactory::registerFactory();
+  osl::eval::ProgressEval::setUp();
+  
+  board.showState();
+
+  // First parameter is a file name to save / load the
+  // commands history. The second is a max number of stored commands
+  // Both parameters could be ommited. In this case the history size
+  // will be 64 and no save/restore operations will be performed.
+  string dir = "/tmp/gpsshell";
+  char * p_home_dir = getenv("HOME");
+  if (p_home_dir)
+    dir = string(p_home_dir) + "/.gpsshell"; // boost::filesystem::path did not accept dot files.
+  SReadline reader( dir , 32 );
+
+  // Completers with functions to be called
+  MyContainer advanced_completers;
+  // Help executor functor
+  Shelp_executor help_executor(advanced_completers);
+
+  // The following is supported:
+  // - "identifiers"
+  // - special identifier %file - means to perform a file name completion
+  advanced_completers.push_back( MyElement( "help", 
+                                           boost::bind1st( 
+                                                          boost::mem_fun( &Shelp_executor::operator() 
+                                                                        ), &help_executor 
+                                                         ) 
+                                         ) 
+                              );
+  advanced_completers.push_back( MyElement( "exit", 0 ) );
+  advanced_completers.push_back( MyElement( "open %file", osl::gpsshell::open ) );
+  advanced_completers.push_back( MyElement( "openurl",    osl::gpsshell::openurl ) );
+  advanced_completers.push_back( MyElement( "next",       osl::gpsshell::next ) );
+  advanced_completers.push_back( MyElement( "n",          osl::gpsshell::next ) );
+  advanced_completers.push_back( MyElement( "prev",       osl::gpsshell::prev ) );
+  advanced_completers.push_back( MyElement( "p",          osl::gpsshell::prev ) );
+  advanced_completers.push_back( MyElement( "first",      osl::gpsshell::first ) );
+  advanced_completers.push_back( MyElement( "last",       osl::gpsshell::last ) );
+  advanced_completers.push_back( MyElement( "move",       osl::gpsshell::move ) );
+  advanced_completers.push_back( MyElement( "rollback",   osl::gpsshell::rollBack ) );
+  advanced_completers.push_back( MyElement( "eval",       osl::gpsshell::eval ) );
+  advanced_completers.push_back( MyElement( "search",     osl::gpsshell::search ) );
+  advanced_completers.push_back( MyElement( "showstates", osl::gpsshell::showStates ) );
+
+  // Now register the completers.
+  // Actually it is possible to re-register another set at any time
+  reader.RegisterCompletions( advanced_completers );
+
+  // true when we should exit
+  bool end_of_input = false;
+  // List of the entered tokens
+  std::vector<string> tokens;
+  // Search iterator
+  MyContainer::iterator found = advanced_completers.end();
+
+  while(true)
+  {
+    // We get the list of tokens
+    reader.GetLine( "> ", tokens, end_of_input );
+    if (end_of_input)
+    {
+      cout << "End of the session. Exiting." << endl;
+      break;
+    }
+
+    if (tokens.empty())
+    {
+      // if no command, try the last command.
+      std::vector<string> history;
+      reader.GetHistory(history);
+      if (!history.empty())
+      {
+        string last_command = history.back();
+        SplitTokens(last_command, tokens);
+      }
+    }
+
+    if (!tokens.empty())
+    {
+      if (*tokens.begin() == "exit")    break;
+
+      found = find_if( advanced_completers.begin(), advanced_completers.end(), 
+                       LookupFunctor( tokens ) );
+
+      // If found the first token in the list of completers -
+      // call the stored function
+      if (found != advanced_completers.end())
+      {
+        if (found->second != 0) found->second(tokens);
+      }
+      else
+      {
+        cout << "Unknown command. Type 'help' for the list of acceptable commands" 
+             << endl;
+      }
+    }
+  }
+
+  return 0;
+}
