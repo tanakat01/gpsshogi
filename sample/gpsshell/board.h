@@ -1,0 +1,60 @@
+#ifndef BOARD_H
+#define BOARD_H
+
+#include "osl/move.h"
+#include "osl/stl/vector.h"
+#include "osl/state/numEffectState.h"
+
+namespace osl
+{
+  namespace gpsshell
+  {
+     class Board
+     {
+       osl::vector<osl::Move> moves;
+       /** N-th move, not index of the moves array */
+       size_t current_move;
+     public:
+       bool next();
+       bool prev();
+       void first();
+       void last();
+       void move(const osl::Move move);
+       const osl::Move getCurrentMove() const
+       {
+         if (moves.empty() || isInitialState())
+         {       
+           osl::Move move;
+           return move; // invalid value
+         }
+         else
+           return moves.at(current_move-1);
+       }
+       void showState() const;
+       void showEval() const;
+       void setMoves(const osl::vector<osl::Move>& _moves, const size_t _current_move = 0)
+       {
+         moves = _moves;
+         current_move = _current_move;
+       }
+       void shrink();
+       const bool isEndOfMoves() const
+       {
+         return moves.size() == current_move;
+       }
+       const bool isInitialState() const
+       {
+         return current_move == 0;
+       }
+       osl::state::NumEffectState getState() const;
+     };
+
+  } // namespace gpsshell
+} // namespace osl
+
+#endif /* BOARD_H */
+
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
