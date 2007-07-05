@@ -86,7 +86,9 @@ PieceEval::allDifferential(const NumEffectState& state,
 {
   assert(diffs.size() == 0);
   for (size_t i=0; i<dimension(); ++i) {
-    diffs.push_back(std::make_pair((int)i, differential(state, i)));
+    const double d = differential(state, i);
+    if (d)
+      diffs.push_back(std::make_pair((int)i, d));
   }
 }
 
@@ -94,7 +96,11 @@ double gpsshogi::
 PieceEval::differential(const NumEffectState& state, size_t index) const
 {
   const Ptype ptype = static_cast<Ptype>(index);
-  if (! isPiece(ptype) || ptype == PAWN)
+  if (! isPiece(ptype)
+#ifdef FIX_PAWN
+      || ptype == PAWN
+#endif
+    )
     return 0.0;
   double result = 0.0;
   for (int i=Ptype_Table.getIndexMin(unpromote(ptype)); 
@@ -163,8 +169,10 @@ KingEval::allDifferential(const NumEffectState& state,
     diffs[i] = std::make_pair(i,0.0);
   for (int i=0; i<Piece::SIZE; ++i) {
     const Piece piece = state.getPieceOf(i);
+#ifdef FIX_PAWN
     if (piece.ptype() == PAWN)
       continue;
+#endif
     diffs[piece.ptype()].second += (piece.owner()==BLACK) ? 1 : -1;
   }
   const Position black_king = state.getKingPosition<BLACK>();

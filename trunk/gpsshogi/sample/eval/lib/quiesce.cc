@@ -230,7 +230,8 @@ Quiesce::search(int alpha, int beta, int depth_left)
   if (eval::betterThan(turn, best_value, initial_alpha)) {
     record->lower_bound = best_value;
     record->lower_depth = depth_left;
-    record->best_move = best_move;
+    if (best_move.isNormal())	// quiesce move is the best in full search
+      record->best_move = best_move;
   }
   return best_value;
 }
