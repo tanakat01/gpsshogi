@@ -5,8 +5,8 @@
 #include "quiesce.h"
 #include "osl/progress/effect5x3.h"
 #include "osl/move_generator/legalMoves.h"
-#include "osl/apply_move/doUndoMoveStack.h"
 #include "osl/apply_move/applyMove.h"
+#include "osl/eval/pieceEval.h"
 #include <iostream>
 
 // #define DEBUG_ALL
@@ -30,76 +30,196 @@ void gpsshogi::MoveData::sort()
   std::sort(diffs.begin(), diffs.end(), sort_by_index());
 }
 
+std::ostream& gpsshogi::operator<<(std::ostream& os, const gpsshogi::MoveData& md)
+{
+  os << "value " << md.value << " data";
+  for (size_t i=0; i<md.diffs.size(); ++i) {
+    os << "  " << md.diffs[i].first << " " << md.diffs[i].second;
+  }
+  return os << "\n";
+}
+
 /* ------------------------------------------------------------------------- */
 
 gpsshogi::
-Analyzer::Analyzer(Eval *e) 
-  : total(e->dimension()), errors(),
-    dimension(e->dimension()), eval(e)
+PairAnalyzer::PairAnalyzer(Eval *e)
+  : eval(e), dimension(e->dimension())
 {
 }
 
 gpsshogi::
-Analyzer::~Analyzer()
+PairAnalyzer::~PairAnalyzer()
 {
 }
-
-void gpsshogi::Analyzer::merge(const Analyzer& other)
-{
-  assert(dimension == other.dimension);
-  errors.merge(other.errors);
-  for (size_t i=0; i<dimension; ++i)
-    total[i].merge(other.total[i]);
-}
-
 
 void gpsshogi::
-Analyzer::analyzeLeaf(NumEffectState& state, 
-		      const MoveVector& pv, int value,
-		      MoveData& data) const
+PairAnalyzer::merge(const PairAnalyzer&)
 {
-  data.value = value;
+}
 
-  DoUndoMoveStack<NumEffectState> stack;
-  for (MoveVector::const_iterator p=pv.begin(); p!=pv.end(); ++p) {
-    stack.push(state, *p);
+void gpsshogi::
+PairAnalyzer::update(int /*delta*/)
+{
+}
+void gpsshogi::
+PairAnalyzer::reset()
+{
+}
+
+/* ------------------------------------------------------------------------- */
+
+gpsshogi::
+LogAnalyzer::LogAnalyzer(Eval *e, const char *filename_x, const char *filename_y)
+  : PairAnalyzer(e), name_x(filename_x), name_y(filename_y), lines_x(1), lines_y(1), 
+    add_piece_value(false)
+{
+  fx = fopen(filename_x, "w");
+  fy = fopen(filename_y, "w");
+}
+
+gpsshogi::
+LogAnalyzer::~LogAnalyzer()
+{
+  fflush(fx);
+  fflush(fy);
+  fclose(fx);
+  fclose(fy);
+
+  const char *tmp = "matrix-tmp.txt"; // unsafe
+  {
+    unlink(tmp);
+    rename(name_x, tmp);
+    fx = fopen(name_x, "w");
+    fprintf(fx, "%%%%MatrixMarket matrix coordinate real general\n");
+    fprintf(fx, "%d %d %d\n", (lines_y-1), dimension+add_piece_value, lines_x-1);
+    FILE *ft = fopen(tmp, "r");
+    {
+      int x, y, v, read = 0;;
+      while (fscanf(ft, "%d %d %d", &x, &y, &v) != EOF) {
+	fprintf(fx, "%d %d %d\n", x, y, v); ++read;
+      }
+      assert(read == (int)lines_x-1);
+    }
+    fclose(ft);
+    fclose(fx);
   }
-#ifdef DEBUG_ALL
-  std::cerr << state;
-  std::cerr << value << "\n";
-#endif  
-  data.clear();
-  eval->allDifferential(state, data.diffs);
-  data.sort();
-#ifdef DEBUG_ALL
-  std::cerr << "\n";
-#endif
+  {
+    unlink(tmp);
+    rename(name_y, tmp);
+    FILE *fy = fopen(name_y, "w");
+    fprintf(fy, "%%%%MatrixMarket matrix array real general\n");
+    fprintf(fy, "%d 1\n", (lines_y-1));
+    FILE *ft = fopen(tmp, "r");
+    for (size_t i=0; i<lines_y-1; ++i) {
+      int y;
+      fscanf(ft, "%d", &y);
+      fprintf(fy, "%d\n",  y);
+    }
+    fclose(ft);
+    fclose(fy);
+  }
+  unlink(tmp);
 }
 
 void gpsshogi::
-Analyzer::analyzePair(const MoveData& selected,
-		      NumEffectState& state, 
-		      const MoveVector& pv, int value)
+LogAnalyzer::analyzePair(int turn_coef, double coef, 
+			 const MoveData& selected, const MoveData& sibling)
 {
-#ifdef DEBUG_ALL
-  std::cerr << value << " - " << selected.value << " = "
-	    << value - selected.value << "\n";
-#endif
-  const int turn_coef = (state.getTurn() == BLACK) ? -1 : 1; // note: one move after root
-  const double coef = tpx((value - selected.value)*turn_coef);
-
-#ifdef DEBUG_ALL
-  if (fabs(coef) <= eps)		// shortcut
+  if (turn_coef*selected.piece_value+300 < turn_coef*sibling.piece_value)
     return;
-#endif
-  const double e = tx((value - selected.value)*turn_coef);
+
+  MoveData::vector_t::const_iterator p = sibling.diffs.begin();
+  MoveData::vector_t::const_iterator q = selected.diffs.begin();
+
+  bool has_diff = false;
+  while (p != sibling.diffs.end() && q != selected.diffs.end()) {
+    const int index = std::min(p->first, q->first);
+    double diff;		// sibling[i] - selected[i];
+    if (p->first == q->first) {
+      diff = p->second - q->second;
+      ++p, ++q;
+    }
+    else if (p->first < q->first) {
+      diff = p->second;		// seleceted[index] == 0
+      ++p;
+    }
+    else {
+      assert(p->first > q->first);
+      diff = - (q->second);	// sibling[index] == 0
+      ++q;
+    }
+    if (fabs(diff) > eps) {
+      has_diff = true;
+      ++lines_x;
+      fprintf(fx, "%d %d %d\n", lines_y, index, (int)diff);
+    }
+  }
+  while (p != sibling.diffs.end()) {
+    const int index = p->first;
+    const double diff = p->second; // seleceted[index] == 0
+    ++p;
+    if (fabs(diff) > eps) {
+      has_diff = true;
+      ++lines_x;
+      fprintf(fx, "%d %d %d\n", lines_y, index, (int)diff);
+    }
+  }
+  while (q != selected.diffs.end()) {
+    const int index = q->first;
+    const double diff = - (q->second); // sibling[index] == 0
+    ++q;
+    if (fabs(diff) > eps) {
+      has_diff = true;
+      ++lines_x;
+      fprintf(fx, "%d %d %d\n", lines_y, index, (int)diff);
+    }
+  }
+
+  if (add_piece_value) {
+    if (sibling.piece_value != selected.piece_value) {
+      has_diff = true;
+      ++lines_x;
+      fprintf(fx, "%d %d %d\n", lines_y, dimension, sibling.piece_value - selected.piece_value);
+    }
+  }
+  if (has_diff) {
+    fprintf(fy, "%d\n", -turn_coef);
+    ++lines_y;
+  }
+}
+
+/* ------------------------------------------------------------------------- */
+
+gpsshogi::
+RealAnalyzer::RealAnalyzer(Eval *e)
+  : PairAnalyzer(e), total(e->dimension()), errors()
+{
+}
+
+gpsshogi::
+RealAnalyzer::~RealAnalyzer()
+{
+}
+
+void gpsshogi::
+RealAnalyzer::merge(const PairAnalyzer& a)
+{
+  const RealAnalyzer& ra = dynamic_cast<const RealAnalyzer&>(a);
+  errors.merge(ra.errors);
+  for (size_t i=0; i<dimension; ++i)
+    total[i].merge(ra.total[i]);
+}
+    
+void gpsshogi::
+RealAnalyzer::analyzePair(int turn_coef, double coef, 
+			  const MoveData& selected, const MoveData& sibling)
+{
+  const double e = tx((sibling.value - selected.value)*turn_coef);
   errors.add(e);
 #ifdef DEBUG_ALL
   std::cerr << "coef " << coef << " " << turn_coef << " " << coef*turn_coef
 	    << "\n";
 #endif
-  MoveData sibling(dimension);
-  analyzeLeaf(state, pv, value, sibling);
 
   MoveData::vector_t::const_iterator p = sibling.diffs.begin();
   MoveData::vector_t::const_iterator q = selected.diffs.begin();
@@ -143,20 +263,136 @@ Analyzer::analyzePair(const MoveData& selected,
 }
 
 void gpsshogi::
+RealAnalyzer::update(int delta)
+{
+  for (size_t i=0; i<dimension; ++i) {
+    const double sum = total[i].getAverage()*total[i].numElements();
+    if (i < (size_t)PTYPE_SIZE)
+      std::cerr << sum << "  ";
+    if (total[i].numElements() == 0 || fabs(sum) < eps)
+      continue;
+    const int d = (fabs(sum) < 0.1) ? 1 : delta;
+    if (sum > 0)
+      eval->add(i, d);
+    else
+      eval->add(i, -d);
+  }
+  std::cerr << std::endl;
+}
+
+void gpsshogi::
+RealAnalyzer::reset()
+{
+  errors.clear();
+  for (size_t i=0; i<total.size(); ++i)
+    total[i].clear();
+}
+
+/* ------------------------------------------------------------------------- */
+
+gpsshogi::
+Analyzer::Analyzer(Eval *e, PairAnalyzer *a) 
+  : dimension(e->dimension()), eval(e), analyzer(a)
+{
+}
+
+gpsshogi::
+Analyzer::~Analyzer()
+{
+}
+
+void gpsshogi::Analyzer::merge(const Analyzer& other)
+{
+  assert(dimension == other.dimension);
+  analyzer->merge(*other.analyzer);
+}
+
+
+void gpsshogi::
+Analyzer::makeLeaf(DoUndoMoveStack<NumEffectState>& stack, NumEffectState& state, const MoveVector& pv)
+{
+  for (MoveVector::const_iterator p=pv.begin(); p!=pv.end(); ++p) {
+    stack.push(state, *p);
+  }
+}
+
+void gpsshogi::
+Analyzer::analyzeLeaf(NumEffectState& state, 
+		      const MoveVector& pv, int value,
+		      MoveData& data) const
+{
+  data.value = value;
+
+  DoUndoMoveStack<NumEffectState> stack;
+  makeLeaf(stack, state, pv);
+#ifdef DEBUG_ALL
+  std::cerr << state;
+  std::cerr << value << "\n";
+#endif  
+  data.clear();
+  eval->allDifferential(state, data.diffs);
+  data.sort();
+  osl::PieceEval pe(state);
+  data.piece_value = pe.value();
+#ifdef DEBUG_ALL
+  std::cerr << "\n";
+#endif
+}
+
+void gpsshogi::
+Analyzer::analyzePair(const MoveData& selected, const MoveVector& pv_selected,
+		      NumEffectState& state, 
+		      const MoveVector& pv, int value)
+{
+  MoveData sibling(dimension);
+  analyzeLeaf(state, pv, value, sibling);
+
+#ifdef DEBUG_ALL
+  std::cerr << state.getTurn() << "  " << sibling.value << " - " << selected.value << " = "
+	    << sibling.value - selected.value << "\n";
+#endif
+
+  const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
+  const double coef = tpx((sibling.value - selected.value)*turn_coef);
+
+  if (fabs(coef) <= eps)		// shortcut
+    return;
+
+  analyzer->analyzePair(turn_coef, coef, selected, sibling);
+#ifdef DEBUG_ALL
+  if (sibling.value != selected.value) {
+    DoUndoMoveStack<NumEffectState> stack;
+    std::cerr << "selected " << selected.value << "\n" << pv_selected;
+    makeLeaf(stack, state, pv_selected);
+    std::cerr << state;
+    stack.clear();
+    std::cerr << selected << "\n";
+    std::cerr << "sibling " << sibling.value << "\n" << pv;
+    makeLeaf(stack, state, pv);
+    std::cerr << state;
+    std::cerr << sibling << "\n";
+    std::cerr << "coef " << coef << " " << turn_coef << " " << coef*turn_coef
+	      << "\n";
+  }
+#endif
+}
+
+void gpsshogi::
 Analyzer::analyzePosition(Quiesce& quiesce,
 			  NumEffectState& state, Move best_move)
 {
   MoveData selected;
+  MoveVector pv_selected;
+  pv_selected.push_back(best_move);
+  int value;
   {
     DoUndoMoveLock l(state, best_move);
-    MoveVector pv;
-    int value;
-    quiesce.quiesce(state, value, pv);
+    quiesce.quiesce(state, value, pv_selected);
 #ifdef DEBUG_ALL
-    std::cerr << "*BEST*\n";
+    std::cerr << "*BEST*\n" << state << pv_selected;
 #endif
-    analyzeLeaf(state, pv, value, selected);
   }
+  analyzeLeaf(state, pv_selected, value, selected);
 
   if (abs(selected.value) == quiesce.infty(BLACK))
     return;
@@ -167,15 +403,18 @@ Analyzer::analyzePosition(Quiesce& quiesce,
   for (MoveVector::const_iterator p=moves.begin(); p!=moves.end(); ++p) {
     if (*p == best_move)
       continue;
-
-    DoUndoMoveLock l(state, *p);
+    
     MoveVector pv;
     int value;
-    quiesce.quiesce(state, value, pv, selected.value-300, selected.value+300);
-
+    {
+      DoUndoMoveLock l(state, *p);
+      pv.push_back(*p);
+      quiesce.quiesce(state, value, pv, selected.value-300, selected.value+300);
+    }
     if (abs(value) == quiesce.infty(BLACK))
       continue;
-    analyzePair(selected, state, pv, value);
+
+    analyzePair(selected, pv_selected, state, pv, value);
   }
   quiesce.clear();
 }
@@ -183,7 +422,7 @@ Analyzer::analyzePosition(Quiesce& quiesce,
 void gpsshogi::
 Analyzer::analyzeRecord(NumEffectState& state, const vector<Move>& moves)
 {
-  Quiesce quiesce(eval, 2, 4);
+  Quiesce quiesce(eval, 1, 4);
   for (size_t j=0; j<moves.size(); j++) {
     const Position opponent_king 
       = state.getKingPosition(alt(state.getTurn()));
@@ -206,28 +445,14 @@ Analyzer::analyzeRecord(NumEffectState& state, const vector<Move>& moves)
 void gpsshogi::
 Analyzer::update(int delta)
 {
-  for (size_t i=0; i<dimension; ++i) {
-    const double sum = total[i].getAverage()*total[i].numElements();
-    if (i < (size_t)PTYPE_SIZE)
-      std::cerr << sum << "  ";
-    if (total[i].numElements() == 0 || fabs(sum) < eps)
-      continue;
-    const int d = (fabs(sum) < 0.1) ? 1 : delta;
-    if (sum > 0)
-      eval->add(i, d);
-    else
-      eval->add(i, -d);
-  }
-  std::cerr << std::endl;
+  analyzer->update(delta);
   reset();
 }
 
 void gpsshogi::
 Analyzer::reset()
 {
-  errors.clear();
-  for (size_t i=0; i<total.size(); ++i)
-    total[i].clear();
+  analyzer->reset();
 }
 
 /* ------------------------------------------------------------------------- */
