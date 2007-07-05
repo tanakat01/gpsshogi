@@ -23,7 +23,7 @@ using namespace osl;
 
 void analyze(size_t split, const std::string& output_prefix, 
 	     size_t loop_count, const std::string& kisen_file_name);
-void analyze_x(const std::string& output_prefix, 
+void analyze_x(size_t split, const std::string& output_prefix, 
 	       size_t loop_count, const std::string& kisen_file_name);
 
 std::string eval_type;
@@ -78,7 +78,7 @@ int main(int argc, char **argv)
   }    
 
   if (vm.count("write-matrix"))
-    analyze_x(output_prefix, num_records, kisen_file_name);
+    analyze_x(num_cpus, output_prefix, num_records, kisen_file_name);
   else
     analyze(num_cpus, output_prefix, num_records, kisen_file_name);
 }
@@ -98,6 +98,7 @@ struct AnalyzeInThread
   {
     KisenFile kisen_file(kisen_file_name.c_str());
 
+    std::cerr << "thread " << first << " " << last << "\n";
     for (size_t i=first; i<last; i++)
     {
       if (i % 10 == 0) {
@@ -189,7 +190,7 @@ void analyze(size_t split, const std::string& output_prefix,
   }
 }
 
-void analyze_x(const std::string& output_prefix, 
+void analyze_x(size_t split, const std::string& output_prefix, 
 	       size_t num_records, const std::string& kisen_file_name)
 {
   boost::scoped_ptr<gpsshogi::Eval> eval;
@@ -206,27 +207,30 @@ void analyze_x(const std::string& output_prefix,
   std::string x_filename = output_prefix + "x.txt";
   std::string y_filename = output_prefix + "y.txt";
 
-  gpsshogi::LogAnalyzer helper(eval.get(), x_filename.c_str(),
-			       y_filename.c_str());
-  gpsshogi::Analyzer analyzer(eval.get(), &helper);
-
   KisenFile kisen_file(kisen_file_name.c_str());
   if (num_records==0)
     num_records=kisen_file.size();
 
-  for (size_t i=0; i<num_records; i++)
-  {
-    if (i % 10 == 0) {
-      if (i % 100 == 0)
-	std::cerr << "\n* " << i << "\n";
-      else
-	std::cerr << ".";
-    }
+  gpsshogi::LogAnalyzer helper(eval.get(), x_filename.c_str(),
+			       y_filename.c_str());
+  gpsshogi::Analyzer analyzer(eval.get(), &helper);
+    
+  const time_t now = time(0);
+  std::cerr << ctime(&now);
+  boost::ptr_vector<boost::thread> threads(split);
+  size_t next = 0;
+  for (size_t i=0; i<split; ++i) {
+    const size_t new_next 
+      = (i+1 == split) ? num_records : next+num_records/split;
 
-    NumEffectState state(kisen_file.getInitialState());
-    const vector<Move> moves=kisen_file.getMoves(i);
+    threads.push_back
+      (new boost::thread(AnalyzeInThread
+			 (analyzer, kisen_file_name, next, new_next)));
+    next = new_next;
+  }
 
-    analyzer.analyzeRecord(state, moves);
+  for (size_t i=0; i<split; ++i) {
+    threads[i].join();
   }
   std::cerr << "\n";
 }

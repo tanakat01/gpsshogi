@@ -7,6 +7,7 @@
 #include "osl/move_generator/legalMoves.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/eval/pieceEval.h"
+#include <boost/thread/mutex.hpp>
 #include <iostream>
 
 // #define DEBUG_ALL
@@ -127,6 +128,9 @@ LogAnalyzer::analyzePair(int turn_coef, double coef,
 {
   if (turn_coef*selected.piece_value+300 < turn_coef*sibling.piece_value)
     return;
+
+  static boost::mutex mutex;
+  boost::mutex::scoped_lock lk(mutex);
 
   MoveData::vector_t::const_iterator p = sibling.diffs.begin();
   MoveData::vector_t::const_iterator q = selected.diffs.begin();
@@ -423,6 +427,7 @@ void gpsshogi::
 Analyzer::analyzeRecord(NumEffectState& state, const vector<Move>& moves)
 {
   Quiesce quiesce(eval, 1, 4);
+  // Quiesce quiesce(eval, 0, 5);
   for (size_t j=0; j<moves.size(); j++) {
     const Position opponent_king 
       = state.getKingPosition(alt(state.getTurn()));

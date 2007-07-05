@@ -36,7 +36,7 @@ update-lib:
 clean: 
 	-rm -f core *.o $(PROGRAMS) nohup.out *~
 	-rm -rf .deps
-	$(MAKE) -C lib clean
+	$(MAKE) -C ../lib clean
 distclean: clean 
 	rm -f *~
 
