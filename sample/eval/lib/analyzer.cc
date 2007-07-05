@@ -12,6 +12,8 @@
 
 // #define DEBUG_ALL
 
+const double gpsshogi::SigmoidUtil::eps;
+
 /* ------------------------------------------------------------------------- */
 
 namespace 

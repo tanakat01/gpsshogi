@@ -98,7 +98,6 @@ struct AnalyzeInThread
   {
     KisenFile kisen_file(kisen_file_name.c_str());
 
-    std::cerr << "thread " << first << " " << last << "\n";
     for (size_t i=first; i<last; i++)
     {
       if (i % 10 == 0) {
