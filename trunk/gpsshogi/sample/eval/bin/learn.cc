@@ -124,9 +124,11 @@ void analyze(size_t split, const std::string& output_prefix,
   if (eval_type == "piece") {
     eval.reset(new gpsshogi::PieceEval());
   }
+#if 0
   else if (eval_type == "king") {
     eval.reset(new gpsshogi::KingEval());
   }
+#endif
   else {
     std::cerr << "unknown eval type " << eval_type << "\n";
     throw std::runtime_error("unknown eval type");
@@ -196,9 +198,11 @@ void analyze_x(size_t split, const std::string& output_prefix,
   if (eval_type == "piece") {
     eval.reset(new gpsshogi::PieceEval());
   }
+#if 0
   else if (eval_type == "king") {
     eval.reset(new gpsshogi::KingEval());
   }
+#endif
   else {
     std::cerr << "unknown eval type " << eval_type << "\n";
     throw std::runtime_error("unknown eval type");

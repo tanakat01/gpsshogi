@@ -327,8 +327,15 @@ Analyzer::analyzeLeaf(NumEffectState& state,
 		      const MoveVector& pv, int value,
 		      MoveData& data) const
 {
-  data.value = value;
+  analyzeLeaf(state, pv, *eval, data);
+  assert(data.value == value);
+}
 
+void gpsshogi::
+Analyzer::analyzeLeaf(NumEffectState& state, 
+		      const MoveVector& pv, Eval& eval,
+		      MoveData& data)
+{
   DoUndoMoveStack<NumEffectState> stack;
   makeLeaf(stack, state, pv);
 #ifdef DEBUG_ALL
@@ -336,7 +343,9 @@ Analyzer::analyzeLeaf(NumEffectState& state,
   std::cerr << value << "\n";
 #endif  
   data.clear();
-  eval->allDifferential(state, data.diffs);
+  double value;
+  eval.features(state, value, data.diffs);
+  data.value = (int)value;
   data.sort();
   osl::PieceEval pe(state);
   data.piece_value = pe.value();

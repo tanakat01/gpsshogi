@@ -74,6 +74,13 @@ PieceEval::save(const char *filename) const
     os << values[i] << std::endl;
 }
 
+void gpsshogi::
+PieceEval::setWeight(const double* w)
+{
+  for (size_t i=0; i<values.size(); ++i)
+    values[i] = (int)(w[i]*100/w[PAWN]);
+}
+
 size_t gpsshogi::
 PieceEval::dimension() const
 {
@@ -81,14 +88,17 @@ PieceEval::dimension() const
 }
 
 void gpsshogi::
-PieceEval::allDifferential(const NumEffectState& state,
-			   vector<std::pair<int, double> >& diffs) const
+PieceEval::features(const NumEffectState& state, double& value,
+		    vector<std::pair<int, double> >& diffs) const
 {
   assert(diffs.size() == 0);
+  value = 0.0;
   for (size_t i=0; i<dimension(); ++i) {
     const double d = differential(state, i);
-    if (d)
+    if (d) {
       diffs.push_back(std::make_pair((int)i, d));
+      value += this->value(i)*d;
+    }
   }
 }
 
@@ -121,15 +131,18 @@ PieceEval::showSummary(std::ostream& os) const
     const Ptype ptype = static_cast<Ptype>(i);
     if (! isPiece(ptype))
       continue;
-    os << ptype << " " << values[i] << "  ";
+    const char *name = Ptype_Table.getCsaName(ptype);
+    os << name[0] << name[1] << " " << values[i] << "  ";
+#if 0
     if (ptype == KING)
       os << std::endl;
+#endif
   }
   os << std::endl;
 }
 
 /* ------------------------------------------------------------------------- */
-
+#if 0
 gpsshogi::
 KingEval::KingEval()
 {
@@ -159,8 +172,8 @@ KingEval::~KingEval()
 }
 
 void gpsshogi::
-KingEval::allDifferential(const NumEffectState& state,
-			  vector<std::pair<int, double> >& diffs) const
+KingEval::features(const NumEffectState& state, double& value,
+		   vector<std::pair<int, double> >& diffs) const
 {
   assert(diffs.size() == 0);
 
@@ -193,6 +206,10 @@ KingEval::allDifferential(const NumEffectState& state,
 				  piece.position(), piece.ptypeO());
     diffs.push_back(std::make_pair(index, 1.0));
   }
+
+  value = 0;
+  for (size_t i=0; i<diffs.size(); ++i)
+    value += this->value(diffs[i].first)*diffs[i].second;
 }
 
 int gpsshogi::
@@ -259,7 +276,7 @@ KingEval::showSummary(std::ostream& os) const
   }
   os << std::endl;
 }
-
+#endif
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
 // ;;; mode:c++

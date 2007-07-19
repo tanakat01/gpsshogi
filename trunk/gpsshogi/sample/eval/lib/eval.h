@@ -23,10 +23,11 @@ namespace gpsshogi
 
     virtual int value(int index) const=0;
     virtual void add(int index, int delta)=0;
+    virtual void setWeight(const double*)=0;
 
     virtual size_t dimension() const=0;
-    virtual void allDifferential(const NumEffectState&, 
-				 vector<std::pair<int, double> >&) const=0;
+    virtual void features(const NumEffectState&, double& value,
+			  vector<std::pair<int, double> >&) const=0;
 
     virtual void showSummary(std::ostream&) const;
   };
@@ -40,6 +41,7 @@ namespace gpsshogi
     int eval(const NumEffectState&) const;
     bool load(const char *filename);
     void save(const char *filename) const;
+    void setWeight(const double*);
 
     int value(int index) const
     {
@@ -51,12 +53,13 @@ namespace gpsshogi
     }
     
     size_t dimension() const;
-    void allDifferential(const NumEffectState&, 
-			 vector<std::pair<int, double> >&) const;
+    void features(const NumEffectState&, double& value,
+		  vector<std::pair<int, double> >&) const;
     double differential(const NumEffectState& state, size_t index) const;
     void showSummary(std::ostream&) const;
   };
 
+#if 0
   class KingEval : public Eval
   {
     static const int NumKingPairs = Position::SIZE*Position::SIZE*PTYPEO_SIZE;
@@ -78,8 +81,8 @@ namespace gpsshogi
     }
     
     size_t dimension() const;
-    void allDifferential(const NumEffectState&, 
-			 vector<std::pair<int, double> >&) const;
+    void features(const NumEffectState&, double& value,
+		  vector<std::pair<int, double> >&) const;
     void showSummary(std::ostream&) const;
 
     static size_t index(Player king_player, Position king, Position other, 
@@ -93,6 +96,7 @@ namespace gpsshogi
       return result;
     }
   };
+#endif
 } // namespace gpsshogi
 
 #endif /* GPSSHOGI_LEARN_EVAL_H */
