@@ -97,7 +97,6 @@ namespace gpsshogi
     void analyzePair(int turn_coef, double coef, 
 		     const MoveData& selected, const MoveData& sibling);
   };
-
   /** framework of analyses of sibling relation */
   class Analyzer : protected SigmoidUtil
   {
@@ -126,6 +125,9 @@ namespace gpsshogi
     void merge(const Analyzer& other);
     void reset();
 
+    static void analyzeLeaf(NumEffectState& state, 
+			    const MoveVector& pv, Eval&,
+			    MoveData& data);
     static void makeLeaf(DoUndoMoveStack<NumEffectState>& stack, NumEffectState& state,
 			 const MoveVector& pv);
   };

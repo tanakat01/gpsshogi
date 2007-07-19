@@ -31,6 +31,7 @@ const int Rook = gpsshogi::PieceEval().value(ROOK);
 void EvalTest::testAllDifferential()
 {
   gpsshogi::PieceEval eval;
+  double value;
   {
     const NumEffectState state(CsaString(
 				 "P1-KY-KE-GI-KI-OU-KI-GI-KE-KY\n"
@@ -44,7 +45,7 @@ void EvalTest::testAllDifferential()
 				 "P9+KY+KE+GI * +OU+KI+GI+KE+KY\n"
 				 "+\n").getInitialState());
     gpsshogi::MoveData md;
-    eval.allDifferential(state, md.diffs);
+    eval.features(state, value, md.diffs);
   }
   {
     const NumEffectState state(CsaString(
@@ -60,7 +61,7 @@ void EvalTest::testAllDifferential()
 				 "P+00FU\n"
 				 "-\n").getInitialState());
     gpsshogi::MoveData md;
-    eval.allDifferential(state, md.diffs);
+    eval.features(state, value, md.diffs);
   }
 }
 
