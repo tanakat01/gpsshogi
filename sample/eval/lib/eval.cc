@@ -4,26 +4,48 @@
 #include "osl/eval/pieceEval.h"
 #include <fstream>
 #include <iostream>
+#include <iomanip>
 
 gpsshogi::
-Eval::~Eval()
+EvalBase::~EvalBase()
 {
 }    
 
 void gpsshogi::
-Eval::showSummary(std::ostream&) const
+EvalBase::showSummary(std::ostream&) const
 {
+}
+
+template <class EvalOrEvalBase>
+gpsshogi::
+HasWeights<EvalOrEvalBase>::HasWeights(size_t idim)
+  : values(idim), dim(idim)
+{
+}
+    
+template <class EvalOrEvalBase>
+gpsshogi::
+HasWeights<EvalOrEvalBase>::~HasWeights()
+{
+}
+
+template <class EvalOrEvalBase>
+void gpsshogi::HasWeights<EvalOrEvalBase>::
+setWeightScale(const double *w, const double& scale) 
+{
+  for (size_t i=0; i<dim; ++i)
+    values[i] = (int)(w[i]*scale);
 }
 
 /* ------------------------------------------------------------------------- */
 
 gpsshogi::
-PieceEval::PieceEval()
+PieceEval::PieceEval() : HasWeights<Eval>(PTYPE_SIZE)
 {
-  for (size_t i=0; i<values.size(); ++i)
+  for (size_t i=0; i<dimension(); ++i)
     values[i] = eval::Ptype_Eval_Table.value(static_cast<Ptype>(i))*100/128;
 #if 0
-  for (size_t i=0; i<values.size(); ++i) {
+  for (size_t i=0; i<dimension(); ++i) {
     const Ptype ptype = static_cast<Ptype>(i);
     if (! isPiece(ptype)) {
       values[i] = 0;
@@ -32,11 +54,11 @@ PieceEval::PieceEval()
     values[i] = isMajor(ptype)*600 + (ptype == GOLD || isPromoted(ptype))*200 + 400;
   }
   values[PAWN] = 100;
-  // std::fill(values.begin(), values.end(), 100);
 #endif
-#if 0
-  std::fill(values.begin(), values.end(), 400);
-  values[PAWN] = 100;
+#if 1
+  std::fill(&values[0], &values[0]+dim, 100);
+  // std::fill(&values[0], &values[0]+dim, 400);
+  // values[PAWN] = 100;
 #endif
 }
 
@@ -61,7 +83,7 @@ bool gpsshogi::
 PieceEval::load(const char *filename)
 {
   std::ifstream is(filename);
-  for (size_t i=0; i<values.size(); ++i)
+  for (size_t i=0; i<dimension(); ++i)
     is >> values[i];
   return is;
 }
@@ -70,33 +92,26 @@ void gpsshogi::
 PieceEval::save(const char *filename) const
 {
   std::ofstream os(filename);
-  for (size_t i=0; i<values.size(); ++i)
+  for (size_t i=0; i<dimension(); ++i)
     os << values[i] << std::endl;
 }
 
 void gpsshogi::
 PieceEval::setWeight(const double* w)
 {
-  for (size_t i=0; i<values.size(); ++i)
-    values[i] = (int)(w[i]*100/w[PAWN]);
-}
-
-size_t gpsshogi::
-PieceEval::dimension() const
-{
-  return values.size();
+  setWeightScale(w, 100.0/w[PAWN]);
 }
 
 void gpsshogi::
 PieceEval::features(const NumEffectState& state, double& value,
-		    vector<std::pair<int, double> >& diffs) const
+		    vector<std::pair<int, double> >& diffs, int offset) const
 {
   assert(diffs.size() == 0);
   value = 0.0;
   for (size_t i=0; i<dimension(); ++i) {
     const double d = differential(state, i);
     if (d) {
-      diffs.push_back(std::make_pair((int)i, d));
+      diffs.push_back(std::make_pair((int)i+offset, d));
       value += this->value(i)*d;
     }
   }
@@ -127,7 +142,7 @@ PieceEval::differential(const NumEffectState& state, size_t index) const
 void gpsshogi::
 PieceEval::showSummary(std::ostream& os) const
 {
-  for (size_t i=0; i<values.size(); ++i) {
+  for (size_t i=0; i<dimension(); ++i) {
     const Ptype ptype = static_cast<Ptype>(i);
     if (! isPiece(ptype))
       continue;
@@ -142,28 +157,10 @@ PieceEval::showSummary(std::ostream& os) const
 }
 
 /* ------------------------------------------------------------------------- */
-#if 0
 gpsshogi::
 KingEval::KingEval()
+  : HasWeights<EvalBase>(9*5)
 {
-  std::fill(values.begin(), values.end(), 0);
-  for (int i=0; i<PTYPE_SIZE; ++i)
-    values[i] = eval::Ptype_Eval_Table.value(static_cast<Ptype>(i))*100/128;
-#if 0
-  for (size_t i=0; i<values.size(); ++i) {
-    const Ptype ptype = static_cast<Ptype>(i);
-    if (! isPiece(ptype)) {
-      values[i] = 0;
-      continue;
-    }
-    values[i] = isMajor(ptype)*600 + (ptype == GOLD || isPromoted(ptype))*200 + 400;
-  }
-  values[PAWN] = 100;
-#endif
-#if 0
-  std::fill(values.begin(), values.end(), 400);
-  values[PAWN] = 100;
-#endif
 }
 
 gpsshogi::
@@ -171,112 +168,241 @@ KingEval::~KingEval()
 {
 }
 
-void gpsshogi::
-KingEval::features(const NumEffectState& state, double& value,
-		   vector<std::pair<int, double> >& diffs) const
+int gpsshogi::
+KingEval::index(Position p)
 {
-  assert(diffs.size() == 0);
+  int x = p.x();
+  if (x > 5)
+    x = 10-x;
+  if (p.y() < 4)		// king only
+    x = 1;
+  return (p.y()-1)*5+x-1;
+}
 
-  diffs.resize(PTYPE_SIZE);
-  for (int i=0; i<PTYPE_SIZE; ++i)
-    diffs[i] = std::make_pair(i,0.0);
-  for (int i=0; i<Piece::SIZE; ++i) {
-    const Piece piece = state.getPieceOf(i);
-#ifdef FIX_PAWN
-    if (piece.ptype() == PAWN)
-      continue;
-#endif
-    diffs[piece.ptype()].second += (piece.owner()==BLACK) ? 1 : -1;
-  }
-  const Position black_king = state.getKingPosition<BLACK>();
-  for (int i=0; i<Piece::SIZE; ++i) {
-    const Piece piece = state.getPieceOf(i);
-    if (! piece.isOnBoard())
-      continue;
-    const int index = this->index(BLACK, black_king, 
-				  piece.position(), piece.ptypeO());
-    diffs.push_back(std::make_pair(index, 1.0));
-  }
-  const Position white_king = state.getKingPosition<WHITE>();
-  for (int i=0; i<Piece::SIZE; ++i) {
-    const Piece piece = state.getPieceOf(i);
-    if (! piece.isOnBoard())
-      continue;    
-    const int index = this->index(WHITE, white_king, 
-				  piece.position(), piece.ptypeO());
-    diffs.push_back(std::make_pair(index, 1.0));
-  }
-
-  value = 0;
-  for (size_t i=0; i<diffs.size(); ++i)
-    value += this->value(diffs[i].first)*diffs[i].second;
+int gpsshogi::
+KingEval::index(Piece p)
+{
+  Position pos = p.position();
+  if (p.owner() == WHITE) 
+    pos = pos.rotate180();
+  return index(pos);
 }
 
 int gpsshogi::
 KingEval::eval(const NumEffectState& state) const
 {
-  int sum = 0;
-  for (int i=0; i<Piece::SIZE; ++i) {
-    const Piece piece = state.getPieceOf(i);
-    const int value = this->value(piece.ptype());
-    sum += (piece.owner()==BLACK) ? value : -value;
+  int result = 0;
+  for (int i=Ptype_Table.getIndexMin(KING); 
+       i<Ptype_Table.getIndexLimit(KING);
+       ++i) {
+    Piece king = state.getPieceOf(i);
+    int value = values[index(king)];
+    result += (king.owner() == BLACK) ? value : -value;
   }
-  const Position black_king = state.getKingPosition<BLACK>();
-  for (int i=0; i<Piece::SIZE; ++i) {
-    const Piece piece = state.getPieceOf(i);
-    if (! piece.isOnBoard())
-      continue;    
-    sum += 
-      this->values[index(BLACK, black_king, piece.position(), piece.ptypeO())];
-  }
-  const Position white_king = state.getKingPosition<WHITE>();
-  for (int i=0; i<Piece::SIZE; ++i) {
-    const Piece piece = state.getPieceOf(i);
-    if (piece.isOnBoard())
-      continue;    
-    sum += 
-      this->values[index(WHITE, white_king, piece.position(), piece.ptypeO())];
-  }
-  return sum;
-}
-
-bool gpsshogi::
-KingEval::load(const char *filename)
-{
-  std::ifstream is(filename);
-  for (size_t i=0; i<values.size(); ++i)
-    is >> values[i];
-  return is;
+  return result;
 }
 
 void gpsshogi::
-KingEval::save(const char *filename) const
+KingEval::setWeight(const double*w)
 {
-  std::ofstream os(filename);
-  for (size_t i=0; i<values.size(); ++i)
-    os << values[i] << std::endl;
+  setWeightScale(w, 1.0);
 }
 
-size_t gpsshogi::
-KingEval::dimension() const
+
+void gpsshogi::
+KingEval::features(const NumEffectState& state, double& value,
+		   vector<std::pair<int, double> >& v, int offset) const
 {
-  return values.size();
+  value = 0.0;
+  for (int i=Ptype_Table.getIndexMin(KING); 
+       i<Ptype_Table.getIndexLimit(KING);
+       ++i) {
+    Piece p = state.getPieceOf(i);
+    int index = this->index(p);
+    v.push_back(std::make_pair(index+offset, (p.owner() == BLACK) ? 1.0 : -1.0));
+    value += (p.owner() == BLACK) ? values[index] : -values[index];
+  }
 }
 
 void gpsshogi::
 KingEval::showSummary(std::ostream& os) const
 {
-  for (int i=0; i<PTYPE_SIZE; ++i) {
-    const Ptype ptype = static_cast<Ptype>(i);
-    if (! isPiece(ptype))
-      continue;
-    os << ptype << " " << values[i] << "  ";
-    if (ptype == KING)
-      os << std::endl;
+  os << "King " << values.min() << " " << values.sum()/(double)dimension() << " " << values.max() << "\n";
+  for (int y=1; y<=9; ++y) {
+    for (int x=1; x<=9; ++x) {
+      os << std::setw(5) << values[index(Position(x,y))];
+    }
+    os << "\n";
   }
-  os << std::endl;
 }
-#endif
+
+/* ------------------------------------------------------------------------- */
+gpsshogi::
+AttackEval::AttackEval()
+  : HasWeights<EvalBase>(DIM)
+{
+}
+
+gpsshogi::
+AttackEval::~AttackEval()
+{
+}
+
+int gpsshogi::
+AttackEval::index(Position king, Position a, Ptype ptype)
+{
+  int x = abs(king.x()-a.x());	// 0..8
+  int y = king.y() - a.y() + 8;	// 0..16
+  return (y*9+x)*PTYPE_SIZE+ptype;
+}
+
+int gpsshogi::
+AttackEval::index(Piece king, Piece attack)
+{
+  Position k = king.position();
+  Position a = attack.position();
+  if (king.owner() == BLACK) {
+    k = k.rotate180();
+    a = a.rotate180();
+  }
+  Ptype ptype = attack.ptype();
+  if (Ptype_Table.getMoveMask(ptype) == Ptype_Table.getMoveMask(GOLD))
+    ptype = GOLD;
+  return index(k, a, ptype);
+}
+
+int gpsshogi::
+AttackEval::eval(const NumEffectState& state) const
+{
+  int result = 0;
+  Piece black = state.getKingPiece(BLACK);
+  Piece white = state.getKingPiece(WHITE);
+  for (int i=0; i<Piece::SIZE; ++i) {
+    Piece p = state.getPieceOf(i);
+    if (p.position().isPieceStand() || p.ptype() == KING)
+      continue;
+    if (p.owner() == BLACK) {
+      result += values[index(white, p)];
+    } else {
+      result -= values[index(black, p)];
+    }
+  }
+  return result;
+}
+
+void gpsshogi::
+AttackEval::setWeight(const double*w)
+{
+  setWeightScale(w, 1.0);
+}
+
+void gpsshogi::
+AttackEval::features(const NumEffectState& state, double& value,
+		   vector<std::pair<int, double> >& v, int offset) const
+{
+  value = 0.0;
+  Piece black = state.getKingPiece(BLACK);
+  Piece white = state.getKingPiece(WHITE);
+  for (int i=0; i<Piece::SIZE; ++i) {
+    Piece p = state.getPieceOf(i);
+    if (p.position().isPieceStand() || p.ptype() == KING)
+      continue;
+    int index = (p.owner() == BLACK) ? this->index(white, p) : this->index(black, p);
+    v.push_back(std::make_pair(index+offset, (p.owner() == BLACK) ? 1.0 : -1.0));
+    value += (p.owner() == BLACK) ? values[index] : -values[index];
+  }
+}
+
+void gpsshogi::
+AttackEval::showSummary(std::ostream& os) const
+{
+  os << "Attack " << values.min() << " " << values.sum()/(double)dimension() << " " << values.max() << "\n";
+  for (int y=1; y<=9; ++y) {
+    for (int x=1; x<=9; ++x) {
+      os << std::setw(5) << values[index(Position(5,5), Position(x,y), GOLD)];
+    }
+    os << "\n";
+  }
+}
+
+/* ------------------------------------------------------------------------- */
+
+gpsshogi::
+RichEval::RichEval()
+{
+  // others.push_back(new KingEval);
+  others.push_back(new AttackEval);
+}
+
+gpsshogi::
+RichEval::~RichEval()
+{
+}
+
+int gpsshogi::
+RichEval::eval(const NumEffectState& state) const
+{
+  int sum = piece.eval(state);
+  for (size_t i=0; i<others.size(); ++i)
+    sum += others[i].eval(state);
+  return sum;
+}
+
+bool gpsshogi::
+RichEval::load(const char *filename)
+{
+  boost::scoped_array<double> values(new double[dimension()]);
+  std::ifstream is(filename);
+  for (size_t i=0; i<dimension(); ++i)
+    is >> values[i];
+  setWeight(&values[0]);
+  return is;
+}
+
+void gpsshogi::
+RichEval::save(const char *filename) const
+{
+  std::ofstream os(filename);
+  for (size_t i=0; i<piece.dimension(); ++i)
+    os << piece.value(i) << std::endl;
+  for (size_t i=0; i<others.size(); ++i) {
+    for (size_t j=0; j<others[i].dimension(); ++j)
+      os << others[i].value(j) << std::endl;
+  }
+}
+
+void gpsshogi::
+RichEval::setWeight(const double *w)
+{
+  double pawn = 100/w[PAWN];
+  piece.setWeightScale(&w[0], pawn);
+  int dim = piece.dimension();
+  for (size_t i=0; i<others.size(); ++i) {
+    others[i].setWeightScale(&w[0]+dim, pawn);
+    dim += others[i].dimension();
+  }
+}
+
+void gpsshogi::
+RichEval::features(const NumEffectState& state, double& value,
+		   vector<std::pair<int, double> >& out, int offset) const
+{
+  piece.features(state, value, out, offset);
+  int dim = piece.dimension();
+  for (size_t i=0; i<others.size(); ++i) {
+    others[i].features(state, value, out, offset+dim);
+    dim += others[i].dimension();
+  }
+}
+
+void gpsshogi::
+RichEval::showSummary(std::ostream& os) const
+{
+  piece.showSummary(os);
+  for (size_t i=0; i<others.size(); ++i)
+    others[i].showSummary(os);
+}
+
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
 // ;;; mode:c++

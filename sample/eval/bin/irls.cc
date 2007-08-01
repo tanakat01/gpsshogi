@@ -31,17 +31,18 @@ using namespace gpsshogi;
 typedef std::valarray<double> valarray_t;
 
 void analyze(size_t split, const std::string& output_prefix, 
-	     size_t loop_count, const std::string& kisen_file_name);
+	     size_t loop_count, const std::string& kisen_filename);
 
 boost::scoped_ptr<gpsshogi::Eval> eval;
 std::string eval_type;
 size_t num_iteration;
+double lambda;
 int main(int argc, char **argv)
 {
   size_t num_records;
   size_t num_cpus;
   std::string output_prefix;
-  std::string kisen_file_name;
+  std::string kisen_filename;
   po::options_description options("all_options");
 
   options.add_options()
@@ -58,11 +59,14 @@ int main(int argc, char **argv)
      po::value<std::string>(&output_prefix)->default_value("./"),
      "directory to write files (e.g., tmp/)")
     ("kisen-file,k",
-     po::value<std::string>(&kisen_file_name)->default_value("../../../data/kisen/01.kif"),
+     po::value<std::string>(&kisen_filename)->default_value("../../../data/kisen/01.kif"),
      "filename for records to be analyzed")
     ("eval,e",
      po::value<std::string>(&eval_type)->default_value(std::string("piece")),
      "evaluation function (king or piece)")
+    ("lambda",
+     po::value<double>(&lambda)->default_value(0),
+     "lambda for l2 regularization")
     ("help", "produce help message")
     ;
 
@@ -88,7 +92,7 @@ int main(int argc, char **argv)
     return 1;
   }    
 
-  analyze(num_cpus, output_prefix, num_records, kisen_file_name);
+  analyze(num_cpus, output_prefix, num_records, kisen_filename);
 }
 
 void 
@@ -100,7 +104,8 @@ writePv(PVFileWriter& pw, int record_id, int position_id,
   int best_value;
   {
     DoUndoMoveLock l(state, best_move);
-    quiesce.quiesce(state, best_value, pv);
+    if (! quiesce.quiesce(state, best_value, pv))
+      return;
 #ifdef DEBUG_ALL
     std::cerr << "*BEST*\n" << state << pv;
 #endif
@@ -108,40 +113,93 @@ writePv(PVFileWriter& pw, int record_id, int position_id,
   if (abs(best_value) == quiesce.infty(BLACK))
     return;
 
+  {
+    DoUndoMoveStack<NumEffectState> stack;
+    Analyzer::makeLeaf(stack, state, pv);
+    if (state.hasEffectBy(BLACK, state.getKingPosition<WHITE>())
+	|| state.hasEffectBy(WHITE, state.getKingPosition<BLACK>()))
+      return; // std::cerr << state;
+
+    assert(! state.hasEffectBy(BLACK, state.getKingPosition<WHITE>()));
+    assert(! state.hasEffectBy(WHITE, state.getKingPosition<BLACK>()));
+  }
   pw.newPosition(record_id, position_id);
   pw.addPv(pv);
-  
+#if 0
+  std::cerr << "go quiesce " << record_id << " "
+	    << position_id << "\n";
+#endif
   MoveVector moves;
   LegalMoves::generate(state, moves);
-
-  for (MoveVector::const_iterator p=moves.begin(); p!=moves.end(); ++p) {
+  size_t move_id = 0;
+  for (MoveVector::const_iterator p=moves.begin(); p!=moves.end(); ++p, ++move_id) {
     if (*p == best_move)
       continue;
-    
+#if 0
+    if (record_id == 0 && position_id == 62)
+      std::cerr << "go quiesce " << record_id << " "
+		<< position_id << " " << move_id << "\n";
+#endif
     pv.clear();
     int value;
     {
       DoUndoMoveLock l(state, *p);
       pv.push_back(*p);
-      quiesce.quiesce(state, value, pv, best_value-300, best_value+300);
+      if (! quiesce.quiesce(state, value, pv, best_value-300, best_value+300))
+	continue;
     }
     if (abs(value) == quiesce.infty(BLACK))
       continue;
 
+    {
+      DoUndoMoveStack<NumEffectState> stack;
+      Analyzer::makeLeaf(stack, state, pv);
+      if (state.hasEffectBy(BLACK, state.getKingPosition<WHITE>())
+	  || state.hasEffectBy(WHITE, state.getKingPosition<BLACK>())) {
+	continue;
+	std::cerr << state << pv << value << "\n" << record_id << " "
+		  << position_id << " " << move_id << "\n";
+      }
+
+      assert(! state.hasEffectBy(BLACK, state.getKingPosition<WHITE>()));
+      assert(! state.hasEffectBy(WHITE, state.getKingPosition<BLACK>()));
+    }
     pw.addPv(pv);
   }
   quiesce.clear();
 }
 
-void writePv(const char *pv_filename, 
-	     size_t num_records, const std::string& kisen_file_name)
+std::string pv_file(const std::string& pv_base, size_t thread_id) 
 {
-  PVFileWriter pw(pv_filename);
-  KisenFile kisen_file(kisen_file_name.c_str());
-  if (num_records==0)
-    num_records=kisen_file.size();
+  std::ostringstream ss;
+  ss << pv_base << thread_id << ".gz";
+  return ss.str();
+}
 
-  for (size_t i=0; i<num_records; i++) {
+struct WritePV
+{
+  std::string pv_filename;
+  size_t first, last;
+  size_t thread_id;
+  const std::string& kisen_filename;
+  WritePV(size_t tid, const std::string& pv_base, 
+	  size_t f, size_t l, const std::string& kisen)
+    : pv_filename(pv_file(pv_base, tid)),
+      first(f), last(l), thread_id(tid), kisen_filename(kisen)
+  {
+    
+  }
+  void operator()();
+};
+
+
+void WritePV::operator()()
+{
+  PVFileWriter pw(pv_filename.c_str());
+  KisenFile kisen_file(kisen_filename.c_str());
+
+  //  std::cerr << " pv " << thread_id << " start\n";
+  for (size_t i=first; i<last; i++) {
     if (i % 10 == 0) {
       if (i % 100 == 0) {
 	if (i)
@@ -170,6 +228,7 @@ void writePv(const char *pv_filename,
       ApplyMoveOfTurn::doMove(state, moves[j]);
     }
   }
+  // std::cerr << " pv " << thread_id << " finish\n";
   std::cerr << "\n";
 }
 
@@ -191,7 +250,7 @@ struct Queue
   {
   }
 
-  void push_and_clear(list_t& l)
+  void push_and_clear(size_t tid, list_t& l)
   {
     boost::mutex::scoped_lock lk(mutex);
     while (q.size() >= max_size) {
@@ -214,7 +273,7 @@ struct Queue
       reading.swap(q.front());
       q.pop_front();
       if (q.size() == max_size-1)
-	condition.notify_one();
+	condition.notify_all();
     }
     vector_t *v = reading.front();
     reading.pop_front();
@@ -224,6 +283,11 @@ struct Queue
 	std::cerr << "pop " << v[i].first << " " << v[i].second << "\n";
 #endif
     return v;
+  }
+  size_t size()
+  {
+    boost::mutex::scoped_lock lk(mutex);
+    return q.size();
   }
 };
 Queue Q;
@@ -286,13 +350,14 @@ struct ReadPVShared
 
 class ReadPV
 {
-  const char *filename;
-  const std::string& kisen_file_name;
+  std::string filename;
+  const std::string& kisen_filename;
   boost::thread *thread;
+  size_t thread_id;
 public:
   ReadPVShared *shared;
-  ReadPV(const char *ifilename, const std::string& ikisen_file_name)
-    : filename(ifilename), kisen_file_name(ikisen_file_name)
+  ReadPV(size_t tid, const std::string& pv_base, const std::string& ikisen_filename)
+    : filename(pv_file(pv_base, tid)), kisen_filename(ikisen_filename), thread_id(tid)
   {
     shared = new ReadPVShared;
     thread = new boost::thread(*this);
@@ -323,18 +388,18 @@ void ReadPV::operator()()
   while (true) {
     {
       boost::mutex::scoped_lock lk(shared->mutex);
-      while (shared->counter == 0)
+      while (shared->counter == 0) {
 	shared->condition.wait(lk);
+      }
       if (shared->counter < 0)
 	return;
     }
-
-    gpsshogi::LogAnalyzer helper(eval.get(), "test-x.txt", "test-y.txt");
+    // gpsshogi::LogAnalyzer helper(eval.get(), "test-x.txt", "test-y.txt");
 
     int num_position = 0, num_pv = 0;
-    KisenFile kisen_file(kisen_file_name.c_str());
+    KisenFile kisen_file(kisen_filename.c_str());
 
-    PVFileReader pr(filename);
+    PVFileReader pr(filename.c_str());
     int record, position;
     MoveVector pv_best, pv;
 
@@ -384,88 +449,106 @@ void ReadPV::operator()()
 	  delete instance;
 	  continue;
 	}
-	helper.analyzePair(turn_coef, coef, selected, sibling);
+	// helper.analyzePair(turn_coef, coef, selected, sibling);
 	++num_pv;
 	l.push_back(instance);
 	if (l.size() >= 1024)
-	  Q.push_and_clear(l);
+	  Q.push_and_clear(thread_id, l);
       }
       if (! l.empty())
-	Q.push_and_clear(l);
+	Q.push_and_clear(thread_id, l);
     }
     list_t l;
     l.push_back(new vector_t());
-    Q.push_and_clear(l);
+    Q.push_and_clear(thread_id, l);
     // std::cerr << num_position << " positions " << num_pv << " pvs\n";
     boost::mutex::scoped_lock lk(shared->mutex);
     --(shared->counter);
   }
 }
 
-boost::scoped_ptr<ReadPV> read_thread;
+boost::ptr_vector<ReadPV> read_thread;
 
 struct QMultiplier : public osl::stat::SparseRegressionMultiplier
 {
   mutable vector_t *next_i;
   mutable double next_y;
-  mutable int cur;
-  explicit QMultiplier(int dim) : osl::stat::SparseRegressionMultiplier(dim), next_i(0), cur(0)
+  mutable size_t finished;
+  const size_t split;
+  explicit QMultiplier(size_t s, int dim) 
+    : osl::stat::SparseRegressionMultiplier(dim, lambda), next_i(0), finished(0), split(s)
   {
   }
   bool getVectorX(unsigned int& num_elements,
 		  unsigned int *non_zero_indices, 
-		  double *non_zero_values) const
-  {
-    if (next_i == 0 || next_i->empty()) {
-      delete next_i;
-      next_i = Q.pop();
-    }
-    ++cur;
-    assert(! next_i->empty());
-    num_elements = next_i->size() - 1;
-    assert((*next_i)[0].first == -1);
-    next_y = (*next_i)[0].second;
-    assert(next_y == 0.0 || next_y == 1.0);
-    for (size_t i=0; i<num_elements; ++i) {
-      non_zero_indices[i] = (*next_i)[i+1].first;
-      non_zero_values[i] = (*next_i)[i+1].second;
-#if 0
-      if (cur < 100)
-	std::cerr << "r " << cur << " " << i << " " << non_zero_indices[i] << " " << non_zero_values[i] << "\n";
-#endif
-    }
-    delete next_i;
-    next_i = Q.pop();
-    return ! next_i->empty();
-  }
+		  double *non_zero_values) const;
   void newIteration() const
   {
-    assert(read_thread);
-    read_thread->restart();
+    read_thread[0].restart();
   }
   unsigned int computeXtY(osl::stat::DoubleReader& y, double *xty, double *diag_inv) const
   {
-    assert(read_thread);
-    read_thread->restart();
+    read_thread[0].restart();
     return osl::stat::SparseRegressionMultiplier::computeXtY(y, xty, diag_inv);
+  }
+  unsigned int computeXtYDiag(const double *d, osl::stat::DoubleReader& y, double *xty, double *diag_inv) const
+  {
+    read_thread[0].restart();
+    return osl::stat::SparseRegressionMultiplier::computeXtYDiag(d, y, xty, diag_inv);
   }
 };
 
-
-void learn(const valarray_t& y, valarray_t& w)
+bool QMultiplier::getVectorX(unsigned int& num_elements,
+			     unsigned int *non_zero_indices, 
+			     double *non_zero_values) const
 {
-  QMultiplier A(eval->dimension());
+  if (next_i == 0 || next_i->empty()) {
+    if (next_i) {
+      assert(finished == split);
+      finished = 0;
+    }
+    delete next_i;
+    next_i = Q.pop();
+    while (next_i->empty()) {
+      ++finished;
+      assert(finished < split);
+      read_thread[finished].restart();
+      delete next_i;
+      next_i = Q.pop();
+    }
+  }
+  assert(! next_i->empty());
+  num_elements = next_i->size() - 1;
+  assert((*next_i)[0].first == -1);
+  next_y = (*next_i)[0].second;
+  assert(next_y == 0.0 || next_y == 1.0);
+  for (size_t i=0; i<num_elements; ++i) {
+    non_zero_indices[i] = (*next_i)[i+1].first;
+    non_zero_values[i] = (*next_i)[i+1].second;
+#if 0
+    if (false)
+      std::cerr << "r " << cur << " " << i << " " << non_zero_indices[i] << " " << non_zero_values[i] << "\n";
+#endif
+  }
+  delete next_i;
+  next_i = Q.pop();
+  bool finish_one = next_i->empty();
+  while (finish_one) {
+    if (++finished == split)
+      return false;
+    read_thread[finished].restart();
+    delete next_i;
+    next_i = Q.pop();
+    finish_one = next_i->empty();
+  }
+  return true;
+}
+
+void learn(size_t split, const valarray_t& y, valarray_t& w)
+{
+  QMultiplier A(split, eval->dimension());
   SparseIRLS solver(y, &A);
   solver.solve(w);
-#if 0  
-  std::cerr << "Qpop start\n";
-  std::vector<unsigned int> indices(eval->dimension());
-  std::vector<double> values(eval->dimension());
-  unsigned int n;
-  while (A.getVectorX(n, &indices[0], &values[0])) 
-    ;
-  std::cerr << "Qpop finish\n";
-#endif
 };
 
 struct AggregateStream
@@ -483,59 +566,79 @@ struct AggregateStream
 };
 
 void analyze(size_t split, const std::string& output_prefix, 
-	     size_t loop_count, const std::string& kisen_file_name)
+	     size_t num_records, const std::string& kisen_filename)
 {
   if (eval_type == "piece") {
     eval.reset(new gpsshogi::PieceEval());
   }
-#if 0
-  else if (eval_type == "king") {
-    eval.reset(new gpsshogi::KingEval());
+  else if (eval_type == "rich") {
+    eval.reset(new gpsshogi::RichEval());
   }
-#endif
   else {
     std::cerr << "unknown eval type " << eval_type << "\n";
     throw std::runtime_error("unknown eval type");
   }
 
-  std::string log_filename = output_prefix + "log.txt";
+  std::string log_filename = output_prefix + "irls-log.txt";
   std::ofstream olog(log_filename.c_str());
   AggregateStream os(std::cerr, olog);
 
-  std::string pv_filename = output_prefix + "pv.gz";
-
+  std::string pv_base = output_prefix + "pv";
+  {
+    KisenFile kisen_file(kisen_filename.c_str());
+    if (num_records==0)
+      num_records=kisen_file.size();
+  }
+  
   valarray_t w;
   for (size_t i=0; i<num_iteration; ++i) {
     os << "iteration " << i << "\n";
     time_t now = time(0);
+    assert(Q.size() == 0);
     os << " start search " << ctime(&now);
-    writePv(pv_filename.c_str(), loop_count, kisen_file_name);
-
-  
+    {
+      boost::ptr_vector<boost::thread> threads;
+      size_t first = 0;
+      for (size_t j=0; j<split; ++j) {
+	size_t last = (j+1 == split) ? num_records : first+num_records/split;
+	threads.push_back(new boost::thread(WritePV(j, pv_base, first, last, 
+						    kisen_filename)));
+	first = last;
+      }
+      for (size_t j=0; j<split; ++j)
+	threads[j].join();
+    }
+    
     now = time(0);
-    os << " gather y " << ctime(&now);
-    read_thread.reset(new ReadPV(pv_filename.c_str(), kisen_file_name));
+    os << " count " << ctime(&now);
+    assert(Q.size() == 0);
     valarray_t y;
     {
-      read_thread->restart();
+      // count x here
       std::vector<double> vy;
-      while (true) {
-	vector_t *instance = Q.pop();
-	if (instance->empty()) {
+      for (size_t j=0; j<split; ++j) {
+	read_thread.push_back(new ReadPV(j, pv_base, kisen_filename));
+	read_thread[j].restart();
+	while (true) {
+	  vector_t *instance = Q.pop();
+	  if (instance->empty()) {
+	    delete instance;
+	    break;
+	  }
+	  vy.push_back((*instance)[0].second);
 	  delete instance;
-	  break;
 	}
-	vy.push_back((*instance)[0].second);
-	delete instance;
       }
       y.resize(vy.size());
       std::copy(vy.begin(), vy.end(), &y[0]);
     }
     os << " y " << y.size() << "\n";
+    assert(Q.size() == 0);
+    std::cerr << "push/pop " << wait_push << " " << wait_pop << "\n";
 
     now = time(0);
     os << " start irls " << ctime(&now);
-    learn(y, w);
+    learn(split, y, w);
 
     eval->setWeight(&w[0]);
     eval->showSummary(std::cerr);
@@ -545,11 +648,14 @@ void analyze(size_t split, const std::string& output_prefix,
       ss << output_prefix << "irls-" << i << ".txt";
       eval->save(ss.str().c_str());
     }
+    std::cerr << "push/pop " << wait_push << " " << wait_pop << "\n";
+    assert(Q.size() == 0);
   }
   
   time_t now = time(0);
   os << ctime(&now);
-  read_thread->join();
+  for (size_t j=0; j<split; ++j)
+    read_thread[j].join();
 }
 
 // ;;; Local Variables:

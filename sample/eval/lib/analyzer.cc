@@ -338,6 +338,13 @@ Analyzer::analyzeLeaf(NumEffectState& state,
 {
   DoUndoMoveStack<NumEffectState> stack;
   makeLeaf(stack, state, pv);
+  if (state.hasEffectBy(BLACK, state.getKingPosition<WHITE>())
+      || state.hasEffectBy(WHITE, state.getKingPosition<BLACK>()))
+    std::cerr << state;
+
+  assert(! state.hasEffectBy(BLACK, state.getKingPosition<WHITE>()));
+  assert(! state.hasEffectBy(WHITE, state.getKingPosition<BLACK>()));
+
 #ifdef DEBUG_ALL
   std::cerr << state;
   std::cerr << value << "\n";
