@@ -3,7 +3,7 @@
 #include "boardAndListTabChild.h"
 #include "moveTree.h"
 
-#include "osl/ntesuki/pdNtesukiTable.h"
+#include "osl/ntesuki/ntesukiTable.h"
 #include "osl/ntesuki/ntesukiSearcher.h"
 
 class NtesukiMoveItem;
@@ -19,6 +19,8 @@ public:
   bool analyze(const osl::state::SimpleState &state);
   int node_limit, read_limit, ntesuki_limit;
   typedef osl::ntesuki::NtesukiSearcher searcher_t;
+  typedef osl::ntesuki::NtesukiMoveGenerator movegen_t;
+
 
 public slots:
 #if QT_VERSION >= 0x040000
@@ -26,14 +28,21 @@ public slots:
 #else
  void expandNode(QListViewItem *item);
 #endif
-  
+
+  void setState(osl::state::SimpleState *s)
+  {
+    state = s;
+  }
 private:
   searcher_t *searcher;
+  
   void addItem(NtesukiMoveItem *parent);
 #if QT_VERSION < 0x040000
   NtesukiTip *tip;
 #endif
-  const osl::ntesuki::PdNtesukiTable* table;
+  const osl::ntesuki::NtesukiTable* table;
+  osl::state::SimpleState *state;
+  movegen_t *mg;
 };
 
 class NtesukiViewer : public BoardAndListTabChild

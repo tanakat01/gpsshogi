@@ -3,7 +3,7 @@
 #include "gpsshogi/gui/board.h"
 #include "ntesukisearchdialog.h"
 #include "osl/apply_move/applyMove.h"
-#include "osl/ntesuki/pdNtesukiResult.h"
+#include "osl/ntesuki/ntesukiResult.h"
 
 #include <qglobal.h>
 #if QT_VERSION >= 0x040000
@@ -21,6 +21,7 @@
 #include <qcheckbox.h>
 #include <qcombobox.h>
 #include <qapplication.h>
+#include <qsettings.h>
 #include <sstream>
 
 using gpsshogi::gui::Util;
@@ -28,27 +29,15 @@ using gpsshogi::gui::Util;
 using namespace osl;
 using namespace osl::ntesuki;
 
-#ifdef NTESUKI_BRANCH
-typedef NtesukiMoveGenerator movegen_t;
-#else
-typedef GetAttackMoves attack_move_t;
-typedef GetDefenseMoves defense_move_t;
-#endif
-
-#ifdef NTESUKI_BRANCH
 #define GET_VALUE(r,i) (r->getValueSlow(BLACK, i))
 #define GET_VALUE_OP(r,i) (r->getValueSlow(WHITE, i))
-#else
-#define GET_VALUE(r,i) (r->getPdNtesukiResult(i))
-#define GET_VALUE_OP(r,i) (r->getPdNtesukiResult(i))
-#endif
 
 /* ======================================================================
  * NtesukiMoveItem
  */
 
 static QString
-proof_str(const PdNtesukiRecord *record,
+proof_str(const NtesukiRecord *record,
 	  int i)
 {
   if (!record)
@@ -56,18 +45,19 @@ proof_str(const PdNtesukiRecord *record,
     return QString("N/A");
   }
   int proof = GET_VALUE(record,i).proof();
-  if (proof > PdNtesukiResult::PROOF_LIMIT)
+  if (proof > NtesukiResult::PROOF_LIMIT)
   {
     return QString("INF");
   }
   else
   {
-    return QString::number(proof);
+    //return QString::number(proof);
+    return QString("%1").arg(proof, 10);
   }
 }
 
 static QString
-disproof_str(const PdNtesukiRecord *record,
+disproof_str(const NtesukiRecord *record,
 	     int i)
 {
   if (!record)
@@ -75,13 +65,14 @@ disproof_str(const PdNtesukiRecord *record,
     return QString("N/A");
   }
   int disproof = GET_VALUE(record, i).disproof();
-  if (disproof > PdNtesukiResult::DISPROOF_LIMIT)
+  if (disproof > NtesukiResult::DISPROOF_LIMIT)
   {
     return QString("INF");
   }
   else
   {
-    return QString::number(disproof);
+    //return QString::number(disproof);
+    return QString("%1").arg(disproof, 10);
   }
 }
 
@@ -90,36 +81,37 @@ class NtesukiMoveItem : public MoveTreeItem
 {
 public:
   bool moves_expanded, is_pass;
-  const PdNtesukiRecord *record;
-  const NtesukiMove *ntesuki_move;
+  const NtesukiRecord *record;
 
   NtesukiMoveItem(MoveTree *parent, Move move,
 		  QString text, QString text2,
-		  const PdNtesukiRecord *record,
-		  const NtesukiMove *ntesuki_move) :
+		  const NtesukiRecord *record) :
     MoveTreeItem(parent, move, text,
 		 proof_str(record, 1),
 		 disproof_str(record, 1),
 		 proof_str(record, 0),
 		 disproof_str(record, 0),
-		 text2
-		 ),
-    moves_expanded(false), record(record), ntesuki_move(ntesuki_move)
+		 text2,
+		 record ?
+		 QString("%1").arg(record->getChildCount(), 10) 
+		 : "0"),
+    moves_expanded(false), record(record)
   {
     is_pass = (text2 == "PASS");
   }
   NtesukiMoveItem(MoveTreeItem *parent, Move move,
 		  QString text, QString text2,
-		  const PdNtesukiRecord *record,
-		  const NtesukiMove *ntesuki_move) :
+		  const NtesukiRecord *record) :
     MoveTreeItem(parent, move, text,
 		 proof_str(record, 1),
 		 disproof_str(record, 1),
 		 proof_str(record, 0),
 		 disproof_str(record, 0),
-		 text2
-		 ),
-    moves_expanded(false), record(record), ntesuki_move(ntesuki_move)
+		 text2,
+		 record ?
+		 QString("%1").arg(record->getChildCount(), 10) 
+		 : "0"),
+    moves_expanded(false), record(record)
   {
     is_pass = (text2 == "PASS");
   }
@@ -128,7 +120,7 @@ public:
   {
     if (record)
     {
-      for (size_t i = 0; i < PdNtesukiRecord::SIZE; ++i)
+      for (size_t i = 0; i < NtesukiRecord::SIZE; ++i)
       {
 	if (GET_VALUE(record, i).isCheckmateSuccess())
 	{
@@ -141,12 +133,7 @@ public:
 
   bool isBySimulation() const
   {
-#ifdef NTESUKI_BRANCH
-    if (!ntesuki_move) return false;
-    return ntesuki_move->isBySimulation();
-#else
-    return false;
-#endif
+    return record->isBySimulation();
   }
 
   void paintCell(QPainter *p, const QColorGroup &cg,
@@ -165,7 +152,7 @@ public:
       else
       {
 	int g = 0;
-#ifdef NTESUKI_BRANCH
+#if 0
 	if (ntesuki_move)
 	{
 	  if (ntesuki_move->isImmediateCheckmate())
@@ -177,11 +164,16 @@ public:
 	    g = 127;
 	  }
 	}
-#endif
-
-	for (size_t i = 0; i < PdNtesukiRecord::SIZE; ++i)
+#else
+	if(record->isBySimulation())
 	{
-	  PdNtesukiResult result = GET_VALUE(record, i);
+	  g = 127;
+	}
+
+#endif
+	for (size_t i = 0; i < NtesukiRecord::SIZE; ++i)
+	{
+	  NtesukiResult result = GET_VALUE(record, i);
 
 	  if (result.isCheckmateSuccess())
 	  {
@@ -249,7 +241,7 @@ protected:
       QString s;
       if (item->record)
       {
-	for (unsigned int i = 0; i < PdNtesukiRecord::SIZE; ++i)
+	for (unsigned int i = 0; i < NtesukiRecord::SIZE; ++i)
 	{
 	  std::ostringstream oss;
 	  oss << i << " "
@@ -279,6 +271,7 @@ NtesukiMoveViewer(QWidget *parent,
 		  const char *name)
   : MoveTree(parent, name), searcher(NULL)
 {
+  mg = new movegen_t;
   setRootIsDecorated(true);
 
 #if QT_VERSION < 0x040000
@@ -299,6 +292,7 @@ NtesukiMoveViewer(QWidget *parent,
   addColumn("0 pn");
   addColumn("0 dn");
   addColumn("Flags");
+  addColumn("Subtree");
 }
 
 NtesukiMoveViewer::~NtesukiMoveViewer()
@@ -309,7 +303,6 @@ NtesukiMoveViewer::~NtesukiMoveViewer()
   delete searcher;
 }
 
-#ifdef NTESUKI_BRANCH
 static QString
 ntesukiMoveToString(const NtesukiMove& move)
 {
@@ -320,41 +313,59 @@ ntesukiMoveToString(const NtesukiMove& move)
   QString ret(move_str.c_str());
   return ret;
 }
-#endif
-
-void NtesukiMoveViewer::addItem(NtesukiMoveItem *parent)
+#if 0
+static state::SimpleState
+get_state_for_item(const state::SimpleState& initial_state,
+		   NtesukiMoveItem *item)
 {
-  const PdNtesukiRecord *record = parent->record;
+  state::SimpleState state = initial_state;
+  std::vector<osl::Move> moves;
+  
+  while (item)
+  {
+    moves.push_back(item->getMove());
+    item = (NtesukiMoveItem*)(item->parent());
+  }
+}
+#endif
+void NtesukiMoveViewer::
+addItem(NtesukiMoveItem *parent)
+{
+  const NtesukiRecord *record = parent->record;
   if(!record) return;
 
-  const NtesukiMoveList moves = record->moves;
-#ifdef NTESUKI_BRANCH
+
+  NtesukiMoveItem *item = parent;
+  osl::stl::vector<osl::Move> ms;
+  for (; item; item = (NtesukiMoveItem *)item->parent())
+  {
+    ms.push_back(item->getMove());
+  }
+  NumEffectState nstate(*state);
+  for (int i = ms.size() - 1; i >= 0; i--)
+  {
+    if (ms[i].isInvalid())
+      break;
+    osl::ApplyMoveOfTurn::doMove(nstate, ms[i]);
+  }
+
+  NtesukiMoveList moves;
+  mg->generateSlow(nstate.getTurn(), nstate, moves);
+
   typedef NtesukiMoveList::const_iterator move_it_t;
   for (move_it_t move_it = moves.begin(); move_it != moves.end(); move_it++)
   {
     const NtesukiMove& move = *move_it;
-#else
-  for (size_t i = 0; i < moves.size(); ++i)
-  {
-    const NtesukiMove move = moves[i];
-#endif
-    const PdNtesukiRecord *record_child = move.getRecord();
+    const NtesukiRecord *record_child = table->find(record->key.newHashWithMove(move.getMove()));
     
     NtesukiMoveItem *item =
       new NtesukiMoveItem(parent,
 			  move.getMove(),
-#ifdef NTESUKI_BRANCH
 			  Util::moveToString(move.getMove()),
 			  ntesukiMoveToString(move),
-#else
-			  move.isAttackBack() ?
-			  "AttackBack" : Util::moveToString(move.getMove()),
-			  "",
-#endif
-			  record_child,
-			  &move);
+			  record_child);
 
-    if (record_child && !record_child->moves.empty())
+    if (record_child)
     {
       item->setExpandable(true);
     }
@@ -407,56 +418,110 @@ struct NtesukiSearchCanceled : public std::runtime_error
   }
 };
 
+static void
+get_settings(NtesukiSearchDialog& dialog)
+{
+  QSettings settings;
+  dialog.tableSizeLimitBox->setValue(settings.value("viewer/ntesuki/table", 10000).toInt());
+  dialog.nodeLimitBox->setValue(settings.value("viewer/ntesuki/read", 10000000).toInt());
+  dialog.searchTimeBox->setValue(settings.value("viewer/ntesuki/time", 60).toInt());
+
+  dialog.NMF->setCheckState((Qt::CheckState)settings.value("viewer/ntesuki/NMF", Qt::Checked).toInt());
+  dialog.PPT_ID->setCheckState((Qt::CheckState)settings.value("viewer/ntesuki/PPT_ID", Qt::Checked).toInt());
+  dialog.INTERPOSE->setCheckState((Qt::CheckState)settings.value("viewer/ntesuki/INTERPOSE", Qt::Checked).toInt());
+  dialog.NOPROMOTE->setCheckState((Qt::CheckState)settings.value("viewer/ntesuki/NOPROMOTE", Qt::Checked).toInt());
+  dialog.DOMINANCE->setCheckState((Qt::CheckState)settings.value("viewer/ntesuki/DOMINANCE", Qt::Checked).toInt());
+  dialog.FD->setValue(settings.value("viewer/ntesuki/FD", 0).toInt());
+
+  dialog.psScheme->setCurrentItem(settings.value("viewer/ntesuki/psScheme", 0).toInt());
+  dialog.iwScheme->setCurrentItem(settings.value("viewer/ntesuki/iwScheme", 2).toInt());
+  dialog.isScheme->setCurrentItem(settings.value("viewer/ntesuki/isScheme", 0).toInt());
+
+  dialog.cEstimates->setValue(settings.value("viewer/ntesuki/cEstimates", 2).toInt());
+  dialog.hEstimates->setValue(settings.value("viewer/ntesuki/hEstimates", 0).toInt());
+  dialog.gcRatio->setValue(settings.value("viewer/ntesuki/gcRatio", 30).toInt());
+  dialog.gcMaxCount->setValue(settings.value("viewer/ntesuki/gcMaxCount", 10).toInt());
+}
+
+static void
+set_settings(const NtesukiSearchDialog& dialog)
+{
+  QSettings settings;
+  settings.setValue("viewer/ntesuki/table", dialog.tableSizeLimitBox->value());
+  settings.setValue("viewer/ntesuki/read", dialog.nodeLimitBox->value());
+  settings.setValue("viewer/ntesuki/time", dialog.searchTimeBox->value());
+
+  settings.setValue("viewer/ntesuki/NMF", (int)dialog.NMF->checkState());
+  settings.setValue("viewer/ntesuki/PPT_ID", (int)dialog.PPT_ID->checkState());
+  settings.setValue("viewer/ntesuki/INTERPOSE", (int)dialog.INTERPOSE->checkState());
+  settings.setValue("viewer/ntesuki/NOPROMOTE", (int)dialog.NOPROMOTE->checkState());
+  settings.setValue("viewer/ntesuki/DOMINANCE", (int)dialog.DOMINANCE->checkState());
+  settings.setValue("viewer/ntesuki/FD", dialog.FD->value());
+
+  settings.setValue("viewer/ntesuki/psScheme", dialog.psScheme->currentItem());
+  settings.setValue("viewer/ntesuki/iwScheme", dialog.iwScheme->currentItem());
+  settings.setValue("viewer/ntesuki/isScheme", dialog.isScheme->currentItem());
+
+  settings.setValue("viewer/ntesuki/cEstimates", dialog.cEstimates->value());
+  settings.setValue("viewer/ntesuki/hEstimates", dialog.hEstimates->value());
+  settings.setValue("viewer/ntesuki/gcRatio", dialog.gcRatio->value());
+  settings.setValue("viewer/ntesuki/gcMaxCount", dialog.gcMaxCount->value());
+}
+
 bool NtesukiMoveViewer::
 analyze(const state::SimpleState &sstate)
 {
   clear();
 
   NtesukiSearchDialog dialog(this);
+  get_settings(dialog);
   int result = dialog.exec();
 
   if (result != QDialog::Accepted)
   {
     return false;
   }
+  set_settings(dialog);
 
   unsigned int tableNodeLimit = dialog.tableSizeLimitBox->value();
   unsigned int readNodeLimit  = dialog.nodeLimitBox->value();
   int time_limit = dialog.searchTimeBox->value();
-  bool dualLambda = dialog.dualLambda->isChecked();
+
+  searcher_t::delay_non_pass = dialog.NMF->isChecked();
+  searcher_t::ptt_invalid_defense = dialog.PPT_ID->isChecked();
+  searcher_t::delay_interpose = dialog.INTERPOSE->isChecked();
+  searcher_t::delay_nopromote = dialog.NOPROMOTE->isChecked();
+  searcher_t::delay_non_attack = dialog.NONATTACK->isChecked();
+  NtesukiRecord::use_dominance = dialog.DOMINANCE->isChecked();
+  NtesukiRecord::max_for_split = dialog.MAX_FOR_SPLIT->isChecked();
+  NtesukiRecord::fixed_search_depth = dialog.FD->value();
+
+
+  NtesukiRecord::PSScheme psScheme =
+    (NtesukiRecord::PSScheme)dialog.psScheme->currentItem();
+  NtesukiRecord::IWScheme iwScheme =
+    (NtesukiRecord::IWScheme)dialog.iwScheme->currentItem();
+  NtesukiRecord::ISScheme isScheme =
+    (NtesukiRecord::ISScheme)dialog.isScheme->currentItem();
   int cEstimates = dialog.cEstimates->value();
   int hEstimates = dialog.hEstimates->value();
-  PdNtesukiRecord::IWScheme iwScheme =
-    (PdNtesukiRecord::IWScheme)dialog.iwScheme->currentItem();
-
+  double gcRatio = dialog.gcRatio->value();
+  NtesukiTable::Table::largeGCCount = dialog.gcMaxCount->value();
 
   state::NumEffectState state(sstate);
   // if searching for non-turn player, call state.changeTurn here.
-#ifdef NTESUKI_BRANCH
-  boost::scoped_ptr<movegen_t> mg(new movegen_t);
-#else
-  boost::scoped_ptr<NtesukiAttackMoveGenerator> gam(new attack_move_t);
-  boost::scoped_ptr<NtesukiDefenseMoveGenerator> gdm(new defense_move_t);
-#endif
-#ifdef NTESUKI_BRANCH
   volatile int stop_flag = 0;
-#else
-  volatile bool stop_flag = false;
-#endif
   if (searcher) delete searcher;
-#ifdef NTESUKI_BRANCH
-  searcher = new searcher_t (state, mg.get(), tableNodeLimit, &stop_flag, true,
+
+  searcher = new searcher_t (state, mg, tableNodeLimit, &stop_flag, true,
 			     2 /* Threat Limit */,
 			     iwScheme /* IWScheme */,
-			     dualLambda /* Dual Lambda */,
+			     psScheme /* Dual Lambda */,
+			     isScheme /* Inversion Scheme */,
 			     cEstimates /* Tsumero Cost */,
-			     hEstimates /* Tsumero Estimates */
+			     hEstimates /* Tsumero Estimates */,
+			     (static_cast<double>(gcRatio) / 100.0) /* The table size after GC */
 			     );
-#else
-  searcher = new searcher_t (state, gam.get(), gdm.get(),
-			     tableNodeLimit, &stop_flag, true, 2);
-#endif
-
   int ntesukiNum;
 
   NtesukiSearchThread thread(searcher,
@@ -547,48 +612,34 @@ analyze(const state::SimpleState &sstate)
   
 
   hash::HashKey key = hash::HashKey::calcHash(sstate);
-#ifdef NTESUKI_BRANCH
-  const PdNtesukiTable& table
+  const NtesukiTable& t
     = searcher->getTable();
-#else
-  const PdNtesukiTable& table
-    = searcher->getTableSlow(state.getTurn());
-#endif
-  const PdNtesukiRecord* record
-    = table.find(key);
+  table = &t;
+  const NtesukiRecord* record
+    = table->find(key);
   assert(record);
+
 
   /* Adding items
    */
-  const NtesukiMoveList moves = record->moves;
+  NumEffectState nstate(sstate);
+  
+  NtesukiMoveList moves;
+  mg->generateSlow(nstate.getTurn(), nstate, moves);
 
-#ifdef NTESUKI_BRANCH
   typedef NtesukiMoveList::const_iterator move_it_t;
   for (move_it_t move_it = moves.begin(); move_it != moves.end(); move_it++)
   {
     const NtesukiMove& move = *move_it;
-#else
-  for (size_t i = 0; i < moves.size(); ++i)
-  {
-    const NtesukiMove move = moves[i];
-#endif
-    const PdNtesukiRecord *record_child = move.getRecord();
-    
+    const NtesukiRecord *record_child = table->find(record->key.newHashWithMove(move.getMove()));
+    //XXX
     NtesukiMoveItem *item =
       new NtesukiMoveItem(this,
 			  move.getMove(),
-#ifdef NTESUKI_BRANCH
 			  Util::moveToString(move.getMove()),
 			  ntesukiMoveToString(move),
-#else
-			  move.isAttackBack() ?
-			  "AttackBack" : Util::moveToString(move.getMove()),
-			  "",
-#endif
-			  record_child,
-			  &move);
-    
-    if (record_child && !record_child->moves.empty())
+			  record_child);
+    if (record_child)
     {
       item->setExpandable(true);
     }
@@ -606,6 +657,7 @@ NtesukiViewer(QWidget *parent, const char *name)
   : BoardAndListTabChild(parent, name)
 {
   moveTree = new NtesukiMoveViewer(this);
+  ((NtesukiMoveViewer*)moveTree)->setState(&initialState);
 
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(board);
