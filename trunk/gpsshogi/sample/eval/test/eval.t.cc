@@ -45,7 +45,7 @@ void EvalTest::testAllDifferential()
 				 "P9+KY+KE+GI * +OU+KI+GI+KE+KY\n"
 				 "+\n").getInitialState());
     gpsshogi::MoveData md;
-    eval.features(state, value, md.diffs);
+    eval.features(state, value, md.diffs, 0);
   }
   {
     const NumEffectState state(CsaString(
@@ -61,7 +61,7 @@ void EvalTest::testAllDifferential()
 				 "P+00FU\n"
 				 "-\n").getInitialState());
     gpsshogi::MoveData md;
-    eval.features(state, value, md.diffs);
+    eval.features(state, value, md.diffs, 0);
   }
 }
 

@@ -18,7 +18,7 @@ INCLUDES += -I../lib
 CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
 LOADLIBES += -lboost_program_options$(BOOST_POSTFIX) -lboost_thread$(BOOST_POSTFIX_MT) -lz
 
-SRCS = learn.cc irls.cc
+SRCS = learn.cc irls.cc pv.cc
 PROGRAMS = $(SRCS:.cc=)
 
 LIB_EVAL = ../lib/libeval.a

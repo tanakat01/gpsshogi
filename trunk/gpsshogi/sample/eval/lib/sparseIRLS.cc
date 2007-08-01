@@ -19,18 +19,38 @@ SparseIRLS::~SparseIRLS()
 {
 }
 
-int gpsshogi::SparseIRLS::solve_ls(const valarray_t& b, valarray_t& w) const
+struct WeightProxy : osl::stat::MatrixMultiplier
+{
+  osl::stat::SparseRegressionMultiplier *A;
+  const double *diag;
+  WeightProxy(osl::stat::SparseRegressionMultiplier *iA,
+	      const double *id) : A(iA), diag(id)
+  {
+  }
+  void prod(const double *x, double *out) const
+  {
+    A->prodDiag(diag, x, out);
+  }  
+  unsigned int dim() const
+  {
+    return A->dim();
+  }
+};
+
+
+int gpsshogi::SparseIRLS::solve_ls(const valarray_t& irls_weight, const valarray_t& b, valarray_t& w) const
 {    
   std::valarray<double> diag_inv(A->dim()), xty(A->dim());
   {
     osl::stat::DoubleArrayReader b_proxy(&b[0]);
-    A->computeXtY(b_proxy, &xty[0], &diag_inv[0]);
+    A->computeXtYDiag(&irls_weight[0], b_proxy, &xty[0], &diag_inv[0]);
   }
   M->setInverseDiagonals(&diag_inv[0]);
 
   const int max_loop = 10;
   const double eps = 0.02;
-  osl::stat::IterativeLinearSolver solver(*A, &*M, max_loop, eps);
+  WeightProxy A_proxy(&*A, &irls_weight[0]);
+  osl::stat::IterativeLinearSolver solver(A_proxy, &*M, max_loop, eps);
   int err = 0;
   w.resize(A->dim());
   int iterated;
@@ -55,10 +75,11 @@ void gpsshogi::SparseIRLS::solve(valarray_t& out)
   valarray_t next_y = my;
   double last_mse = 1;
   valarray_t w = out;
+  valarray_t weight(1.0, my.size());
   for (int i=0; i<16; ++i) {
     std::cerr << "  iter " << i;
     if (i != 0 || (out.min() == 0.0 && out.max() == 0.0)) {
-      int error = solve_ls(next_y, w);
+      int error = solve_ls(weight, next_y, w);
       if (error) {
 	std::cerr << "cg failed " << error << "\n";
 	break;
@@ -81,8 +102,8 @@ void gpsshogi::SparseIRLS::solve(valarray_t& out)
       break;
 
     last_mse = mse;
-    valarray_t stddev = sqrt(p * (1.0 - p));
-    next_y = z + (my - p) / stddev;
+    weight = p * (1.0 - p);
+    next_y = z + (my - p) / weight;
 #if 0
     for (size_t i=0; i<std::min((size_t)20, my.size()); ++i) {
       std::cerr << my[i] << "  " << p[i] << "  " << z[i] << " " << next_y[i] << "\n";

@@ -1,0 +1,130 @@
+/* pv.cc
+ */
+#include "quiesce.h"
+#include "eval.h"
+#include "osl/record/kisen.h"
+#include "osl/state/numEffectState.h"
+#include "osl/apply_move/applyMove.h"
+#include "osl/apply_move/doUndoMoveLock.h"
+#include "osl/move_generator/legalMoves.h"
+#include "osl/record/csaRecord.h"
+#include <boost/program_options.hpp>
+#include <boost/scoped_ptr.hpp>
+#include <iostream>
+
+namespace po = boost::program_options;
+using namespace osl;
+using namespace gpsshogi;
+boost::scoped_ptr<gpsshogi::Eval> eval;
+std::string eval_type, kisen_filename, csa_filename;
+size_t record_id, position_id, move_id;
+
+int main(int argc, char **argv)
+{
+  po::options_description options("all_options");
+
+  options.add_options()
+    ("record,r",
+     po::value<size_t>(&record_id)->default_value(0),
+     "record-id")
+    ("position,p",
+     po::value<size_t>(&position_id)->default_value(0),
+     "position-id")
+    ("move,m",
+     po::value<size_t>(&move_id)->default_value(0),
+     "move-id")
+    ("kisen-file,k",
+     po::value<std::string>(&kisen_filename)->default_value("../../../data/kisen/01.kif"),
+     "filename for records to be analyzed")
+    ("csa-file,f",
+     po::value<std::string>(&csa_filename)->default_value(""),
+     "csa filename to be analyzed")
+    ("eval,e",
+     po::value<std::string>(&eval_type)->default_value(std::string("piece")),
+     "evaluation function (king or piece)")
+    ("help", "produce help message")
+    ;
+
+  po::variables_map vm;
+  try
+  {
+    po::store(po::parse_command_line(argc, argv, options), vm);
+    po::notify(vm);
+  }
+  catch (std::exception& e)
+  {
+    std::cerr << "error in parsing options" << std::endl
+	      << e.what() << std::endl;
+    std::cerr << options << std::endl;
+    return 1;
+  }
+  if (vm.count("help")) {
+    std::cerr << options << std::endl;
+    return 0;
+  }
+
+  if (eval_type == "piece") {
+    eval.reset(new gpsshogi::PieceEval());
+  }
+  else if (eval_type == "rich") {
+    eval.reset(new gpsshogi::RichEval());
+  }
+  else {
+    std::cerr << "unknown eval type " << eval_type << "\n";
+    throw std::runtime_error("unknown eval type");
+  }
+
+  if (csa_filename != "") {
+    CsaFile file(csa_filename);
+    const vector<osl::Move> moves = file.getRecord().getMoves();
+    NumEffectState state(file.getInitialState());
+    MoveVector pv;
+    std::cerr << state << "\n";
+    int value;
+    Quiesce quiesce(eval.get(), 1, 4); 
+    {
+      quiesce.quiesce(state, value, pv, -1000, 1000);
+      std::cerr << pv << value << "\n";
+    }
+    return 0;
+  }
+
+  KisenFile kisen_file(kisen_filename.c_str());
+  NumEffectState state(kisen_file.getInitialState());
+  const vector<Move> moves=kisen_file.getMoves(record_id);
+  Quiesce quiesce(eval.get(), 1, 4); 
+  for (size_t j=0; j<position_id; j++) {
+    const Position opponent_king 
+      = state.getKingPosition(alt(state.getTurn()));
+    const Player turn = state.getTurn();
+    assert(! state.hasEffectBy(turn, opponent_king));
+    ApplyMoveOfTurn::doMove(state, moves[j]);
+  }
+  Move next_move = moves[position_id];
+  {
+    MoveVector pv;
+    MoveVector moves;
+    LegalMoves::generate(state, moves);
+    std::cerr << state << moves[move_id] << "\n";
+
+    int best_value;
+    {
+      DoUndoMoveLock l(state, next_move);
+      quiesce.quiesce(state, best_value, pv);
+    }
+
+    int value;
+    {
+      DoUndoMoveLock l(state, moves[move_id]);
+      pv.clear();
+      pv.push_back(moves[move_id]);
+      quiesce.quiesce(state, value, pv, best_value-300, best_value+300);
+      std::cerr << pv << value << "\n";
+    }
+  }
+}
+
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
