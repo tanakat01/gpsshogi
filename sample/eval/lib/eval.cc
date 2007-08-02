@@ -55,7 +55,7 @@ PieceEval::PieceEval() : HasWeights<Eval>(PTYPE_SIZE)
   }
   values[PAWN] = 100;
 #endif
-#if 1
+#if 0
   std::fill(&values[0], &values[0]+dim, 100);
   // std::fill(&values[0], &values[0]+dim, 400);
   // values[PAWN] = 100;

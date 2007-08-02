@@ -18,6 +18,7 @@ using namespace gpsshogi;
 boost::scoped_ptr<gpsshogi::Eval> eval;
 std::string eval_type, kisen_filename, csa_filename;
 size_t record_id, position_id, move_id;
+bool all_move = false; // true;
 
 int main(int argc, char **argv)
 {
@@ -105,19 +106,21 @@ int main(int argc, char **argv)
     MoveVector pv;
     MoveVector moves;
     LegalMoves::generate(state, moves);
-    std::cerr << state << moves[move_id] << "\n";
 
+    std::cerr << state << next_move << "\n";
     int best_value;
     {
       DoUndoMoveLock l(state, next_move);
       quiesce.quiesce(state, best_value, pv);
     }
+    std::cerr << "best value " << best_value << "\n";
 
     int value;
-    {
-      DoUndoMoveLock l(state, moves[move_id]);
+    for (size_t i=(all_move ? 0 : move_id); i<=move_id; ++i) {
+      std::cerr << "root " << moves[i] << "\n";
+      DoUndoMoveLock l(state, moves[i]);
       pv.clear();
-      pv.push_back(moves[move_id]);
+      pv.push_back(moves[i]);
       quiesce.quiesce(state, value, pv, best_value-300, best_value+300);
       std::cerr << pv << value << "\n";
     }

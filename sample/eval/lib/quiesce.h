@@ -7,6 +7,7 @@
 #include "osl/hash/hashKey.h"
 #include "osl/container/moveVector.h"
 #include "osl/stl/hash_map.h"
+#include "osl/stl/vector.h"
 
 namespace gpsshogi
 {
@@ -64,6 +65,8 @@ namespace gpsshogi
     int root_depth_left;
     MoveVector history;
     size_t time;
+    vector<MoveVector> pv;
+    size_t node_count;
   public:
     explicit Quiesce(Eval *, int all_moves_depth=0, int quiesce_depth=3);
     ~Quiesce();
@@ -77,8 +80,10 @@ namespace gpsshogi
     int search(int alpha, int beta, int depth_left);
     void generateAllMoves(MoveVector&) const;
     void generateTacticalMoves(MoveVector&) const;
+    void generateTakeBack(MoveVector&, Position) const;
   public:
     void clear();
+    size_t nodeCount() const { return node_count; }
     
     static const int black_infty = 100000;
     static int infty(Player turn) 

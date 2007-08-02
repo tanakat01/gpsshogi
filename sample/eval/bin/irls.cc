@@ -8,6 +8,7 @@
 #include "osl/state/numEffectState.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/apply_move/doUndoMoveLock.h"
+#include "osl/misc/realTime.h"
 
 #include <boost/ptr_container/ptr_vector.hpp>
 #include <boost/scoped_ptr.hpp>
@@ -19,6 +20,7 @@
 #include <string>
 #include <iostream>
 #include <ctime>
+#include <unistd.h>
 
 // TODO:
 // - simple quiesce + PV
@@ -39,6 +41,8 @@ size_t num_iteration;
 double lambda;
 int main(int argc, char **argv)
 {
+  nice(20);
+  
   size_t num_records;
   size_t num_cpus;
   std::string output_prefix;
@@ -118,7 +122,8 @@ writePv(PVFileWriter& pw, int record_id, int position_id,
     Analyzer::makeLeaf(stack, state, pv);
     if (state.hasEffectBy(BLACK, state.getKingPosition<WHITE>())
 	|| state.hasEffectBy(WHITE, state.getKingPosition<BLACK>()))
-      return; // std::cerr << state;
+      // return; // 
+      std::cerr << state;
 
     assert(! state.hasEffectBy(BLACK, state.getKingPosition<WHITE>()));
     assert(! state.hasEffectBy(WHITE, state.getKingPosition<BLACK>()));
@@ -136,7 +141,7 @@ writePv(PVFileWriter& pw, int record_id, int position_id,
     if (*p == best_move)
       continue;
 #if 0
-    if (record_id == 0 && position_id == 62)
+    if (record_id == 0 && position_id == 57)
       std::cerr << "go quiesce " << record_id << " "
 		<< position_id << " " << move_id << "\n";
 #endif
@@ -156,7 +161,7 @@ writePv(PVFileWriter& pw, int record_id, int position_id,
       Analyzer::makeLeaf(stack, state, pv);
       if (state.hasEffectBy(BLACK, state.getKingPosition<WHITE>())
 	  || state.hasEffectBy(WHITE, state.getKingPosition<BLACK>())) {
-	continue;
+	// continue;
 	std::cerr << state << pv << value << "\n" << record_id << " "
 		  << position_id << " " << move_id << "\n";
       }
@@ -166,7 +171,6 @@ writePv(PVFileWriter& pw, int record_id, int position_id,
     }
     pw.addPv(pv);
   }
-  quiesce.clear();
 }
 
 std::string pv_file(const std::string& pv_base, size_t thread_id) 
@@ -192,12 +196,15 @@ struct WritePV
   void operator()();
 };
 
+const int MaxThreads = 64;
+double node_count[MaxThreads];
 
 void WritePV::operator()()
 {
   PVFileWriter pw(pv_filename.c_str());
   KisenFile kisen_file(kisen_filename.c_str());
-
+  node_count[thread_id] = 0;
+  
   //  std::cerr << " pv " << thread_id << " start\n";
   for (size_t i=first; i<last; i++) {
     if (i % 10 == 0) {
@@ -225,6 +232,8 @@ void WritePV::operator()()
 	break;
       }
       writePv(pw, i, j, quiesce, state, moves[j]);
+      node_count[thread_id] += quiesce.nodeCount();
+      quiesce.clear();
       ApplyMoveOfTurn::doMove(state, moves[j]);
     }
   }
@@ -596,6 +605,8 @@ void analyze(size_t split, const std::string& output_prefix,
     time_t now = time(0);
     assert(Q.size() == 0);
     os << " start search " << ctime(&now);
+    misc::RealTime timer(0);
+    double total_node_count = 0.0;
     {
       boost::ptr_vector<boost::thread> threads;
       size_t first = 0;
@@ -605,9 +616,13 @@ void analyze(size_t split, const std::string& output_prefix,
 						    kisen_filename)));
 	first = last;
       }
-      for (size_t j=0; j<split; ++j)
+      for (size_t j=0; j<split; ++j) {
 	threads[j].join();
+	total_node_count += node_count[j];
+      }
     }
+    std::cerr << total_node_count << " nodes " << timer.getConsumedInDouble() << " sec "
+	      << total_node_count / timer.getConsumedInDouble() << " nodes/sec\n";
     
     now = time(0);
     os << " count " << ctime(&now);
