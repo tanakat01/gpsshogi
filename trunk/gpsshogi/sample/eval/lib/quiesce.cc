@@ -9,14 +9,18 @@
 #include "osl/move_generator/capture_.h"
 #include "osl/move_generator/promote_.h"
 #include "osl/move_generator/escape_.h"
+#include "osl/move_generator/capture_.h"
 #include "osl/move_generator/allMoves.h"
 #include "osl/move_action/store.h"
 #include "osl/move_classifier/check_.h"
 #include "osl/apply_move/doUndoMoveLock.h"
 #include <iostream>
 
-// const size_t debug_time = 472;
-const size_t debug_time = (size_t)-1;
+const size_t NoDebug = (size_t)-1;
+
+const size_t debug_time = NoDebug;
+// const size_t debug_time = NoDebug-1;
+// const size_t debug_time = 240;
 
 gpsshogi::
 Table::Table()
@@ -45,7 +49,7 @@ Table::clear()
 gpsshogi::
 Quiesce::Quiesce(Eval *e, int a, int q) 
   : eval(e), state(0), all_moves_depth(a), quiesce_depth(q),
-    root_depth_left(0), time(0)
+    root_depth_left(0), time(0), pv(64), node_count(0)
 {
 }
 
@@ -57,6 +61,7 @@ Quiesce::~Quiesce()
 void gpsshogi::
 Quiesce::clear()
 {
+  node_count = 0;
   table.clear();
 }
     
@@ -72,6 +77,7 @@ Quiesce::quiesce(NumEffectState& state,
 		 int& value, MoveVector& pv, int alpha, int beta)
 {
   assert(alpha != beta);
+  history = pv;
 
   const Player turn = state.getTurn();
   if (eval::betterThan(turn, alpha, beta))
@@ -83,23 +89,7 @@ Quiesce::quiesce(NumEffectState& state,
   root_depth_left = all_moves_depth + quiesce_depth;
   value = search(alpha, beta, root_depth_left);
 
-  size_t depth = 0;  
-  while (true) {
-    Record *record = table.allocate(key);
-    if (! record->best_move.isNormal())
-      break;
-    if (debug_time != (size_t)-1)
-      std::cerr << "time " << record->update_time << " " << record->best_move << "\n";
-    if (! (record->lower_bound == value || record->upper_bound == value)) {
-      return false;
-      std::cerr << state << pv << value << " [" << record->lower_bound << " " << record->upper_bound << "]\n";
-      std::cerr << depth << " " << record->lower_depth << " " << record->upper_depth << " " << record->best_move << record->update_time <<"\n";
-    }
-    assert(record->lower_bound == value || record->upper_bound == value || record->update_time == 0);
-    pv.push_back(record->best_move);
-    key = key.newHashWithMove(record->best_move);
-    ++depth;
-  }
+  pv = this->pv[history.size()];
 
   this->state = 0;
   return true;
@@ -131,20 +121,28 @@ Quiesce::generateAllMoves(MoveVector& moves) const
   search::SortCaptureMoves::sortByTakeBack(*state, moves);
 }
 
+void gpsshogi::
+Quiesce::generateTakeBack(MoveVector& moves, Position to) const
+{
+  move_action::Store store(moves);
+  move_generator::GenerateCapture::generate(state->getTurn(), *state, to, store);
+}
+
 int gpsshogi::
 Quiesce::search(int alpha, int beta, int depth_left)
 {
-  const bool in_pv = abs(alpha - beta) <= 1;
+  ++node_count;
+  const bool in_pv = abs(alpha - beta) >= 1;
   const size_t my_time = ++time;
   if (my_time == debug_time) {
     Record *record = table.allocate(key);
-    std::cerr << "debug_time node " << my_time << (in_pv ? "pv " : "") << "\n"
+    std::cerr << "debug_time node " << my_time << (in_pv ? " pv" : "") << "\n"
 	      << *state << "[" << alpha << " " << beta << "] " << depth_left << "\n";
     std::cerr << "record [" << record->lower_bound << " " << record->lower_depth 
 	      << "  " << record->upper_bound << " " << record->upper_depth << "] at "
 	      << record->update_time << " " << record->best_move << "\n";
   }
-  if (debug_time != (size_t)-1 && time >= debug_time+1)
+  if (debug_time != NoDebug && time >= debug_time+1)
     std::cerr << "\nnew node " << (in_pv ? "pv " : "") << depth_left << " t " 
 	      << my_time << " [" << alpha << " " << beta << "] " << history;
   const bool in_full_search = root_depth_left - all_moves_depth < depth_left;
@@ -157,38 +155,14 @@ Quiesce::search(int alpha, int beta, int depth_left)
   int best_value = -infty(turn);
   const bool is_king_in_check = EffectUtil::isKingInCheck(turn, *state);
   Move best_move;
-
-  // TODO: reuset best move
-#if 0
-  if (in_full_search) {
-    // TODO: reuset best move
-    const int quiesce_value = search(alpha, beta, quiesce_depth);
-    std::cerr << "q " << quiesce_value << " at " << my_time << "\n";
-    if (eval::notLessThan(turn, quiesce_value, beta))
-      return quiesce_value;
-    if (eval::betterThan(turn, quiesce_value, best_value)) {
-      Record *record = table.allocate(key);
-      best_value = quiesce_value;
-      best_move = record->best_move;
-      alpha = eval::max(turn, alpha, best_value);
-    }
-    std::cerr << "q " << best_move << "\n";
-  }
-#endif
+  MoveVector& cur_pv = pv[history.size()];
+  cur_pv = history;
   // TODO: tsumero?
   if (! is_king_in_check) {
     const int stand_pat = eval->eval(*state);
-    if (my_time == debug_time-1)
+    if (my_time == debug_time)
       std::cerr << "stand_pat " << stand_pat << "\n";
-    if (depth_left <= 0) {
-      return stand_pat;
-    }
     if (eval::notLessThan(turn, stand_pat, beta)) {
-#if 0
-      Record *record = table.allocate(key);
-      record->lower_depth = record->upper_depth = depth_left;
-      return record->lower_bound = record->upper_depth = stand_pat;
-#endif
       return stand_pat;
     }
     if (eval::betterThan(turn, stand_pat, best_value)) {
@@ -201,8 +175,7 @@ Quiesce::search(int alpha, int beta, int depth_left)
   // table
   Record *record = table.allocate(key);
 #if 1
-  if (! in_pv)
-  {
+  if (! in_pv) {
     int previous_visit = std::max(record->lower_depth, record->upper_depth);
     if (previous_visit > depth_left)
       return infty(turn);
@@ -213,7 +186,7 @@ Quiesce::search(int alpha, int beta, int depth_left)
   if (! in_pv && record->lower_depth >= depth_left) {
     if (eval::betterThan(turn, record->lower_bound, best_value)) {
       best_move = record->best_move;
-      if (debug_time != (size_t)-1)
+      if (debug_time != NoDebug)
 	std::cerr << "lower_bound hit " << record->lower_bound << " [" << alpha << " " << beta 
 		  << "] at " << my_time << " " << record->update_time << "\n";
       if (eval::betterThan(turn, record->lower_bound, alpha)) {
@@ -231,17 +204,18 @@ Quiesce::search(int alpha, int beta, int depth_left)
       && ImmediateCheckmate::hasCheckmateMove(turn, *state, checkmate_move)) {
     record->best_move = checkmate_move;
     record->setValue(my_time, checkmate_special_depth, infty(turn));
+    cur_pv.push_back(checkmate_move);
     if (my_time == debug_time)
       std::cerr << "checkmate at " << my_time << " " << record->lower_bound << " " << record->lower_depth
-		<< " " << record->best_move << "\n";
+		<< " " << record->best_move << "\npv " << cur_pv;
     return infty(turn);
   }
 
-  if (! in_pv && record->upper_depth >= depth_left) {
+  if ((! in_pv) && (record->upper_depth >= depth_left)) {
     if (eval::betterThan(turn, beta, record->upper_bound)) {
-      if (debug_time != (size_t)-1)
+      if (debug_time != NoDebug)
 	std::cerr << "upper_bound hit " << record->upper_bound << " [" << alpha << " " << beta 
-		  << "] at " << my_time << " " << record->update_time << "\n";
+		  << "] at " << my_time << " " << record->update_time << " in_pv " << in_pv << "\n";
       if (eval::notLessThan(turn, alpha, record->upper_bound)) {
 	return record->upper_bound;
       }
@@ -263,27 +237,33 @@ Quiesce::search(int alpha, int beta, int depth_left)
     if (in_full_search) {
       generateAllMoves(moves);
     }
-    else {
+    if (depth_left > 0) {
       generateTacticalMoves(moves);
+    }else {
+      generateTakeBack(moves, history[history.size()-1].to());
     }
   }
   
   if (my_time == debug_time-1)
     std::cerr << "time " << my_time << " best_move " << best_move << " " << record->best_move << "\n";
+
   if (record->best_move.isNormal()) {
-    std::reverse(moves.begin(), moves.end());
-    moves.push_back(record->best_move);
-    std::reverse(moves.begin(), moves.end());
+    MoveVector::iterator p = std::remove(moves.begin(), moves.end(), record->best_move);
+    if (p!=moves.end()) {
+      *p++ = record->best_move;
+      while (p != moves.end())
+	moves.pop_back();
+      std::rotate(&moves[0], &moves[0]+moves.size()-1, &moves[0]+moves.size());
+    }
   }
-  
   // search
-  const int reduction = (moves.size() == 1) ? 0 : 1;
+  const int reduction = (is_king_in_check && moves.size() == 1) ? 0 : 1;
   for (MoveVector::const_iterator p=moves.begin(); p!=moves.end(); ++p) {
+    if (my_time == debug_time)
+      std::cerr << "try " << *p << " " << cur_pv;
     assert(eval::notLessThan(turn, alpha, best_value));
     assert(eval::notLessThan(turn, beta, alpha));
-    if (p != moves.end() && *p == record->best_move)
-      continue;
-    
+
     int value;
     {
       const HashKey old_hash = key;
@@ -300,7 +280,7 @@ Quiesce::search(int alpha, int beta, int depth_left)
       else {
 	value = search(beta, alpha, depth_left-reduction);
       }
-      if (debug_time != (size_t)-1 && time >= debug_time+1)
+      if (debug_time != NoDebug && time >= debug_time+1)
 	std::cerr << "depth " << depth_left << " got " << value << " " << *p << " " << alpha << " " << beta << " at " 
 		  << my_time << " " << time << "\n";
       key = old_hash;
@@ -308,6 +288,7 @@ Quiesce::search(int alpha, int beta, int depth_left)
       history.pop_back();
     }
     if (eval::betterThan(turn, value, best_value)) {
+      cur_pv = pv[history.size()+1];
       if (eval::betterThan(turn, value, alpha)) {
 	if (eval::notLessThan(turn, value, beta)) {
 	  record->setLowerBound(my_time, depth_left, value, in_pv);
@@ -321,7 +302,7 @@ Quiesce::search(int alpha, int beta, int depth_left)
       }
       best_value = value;
       best_move = *p;
-      if (debug_time != (size_t)-1 && my_time == debug_time)
+      if (debug_time != NoDebug && my_time == debug_time)
 	std::cerr << "time " << my_time << " best move updated " << best_move << "\n";
     }
   }
@@ -341,11 +322,11 @@ Quiesce::search(int alpha, int beta, int depth_left)
 	      << *state << history << record->lower_bound << " " << record->upper_bound
 	      << " " << best_value << " " << initial_alpha << " " << alpha << " " << beta << "\n";
   }
-  if (my_time == debug_time-1)
+  if (my_time == debug_time)
     std::cerr << "time " << my_time << " " << record->best_move << " " << best_move
 	      << " " << best_value
 	      << " [" << record->lower_bound << " " << record->upper_bound << "]"
-	      << record->lower_depth << " " << record->upper_depth << "\n";
+	      << record->lower_depth << " " << record->upper_depth << "\npv " << cur_pv;
   assert(! in_pv || record->lower_bound == best_value || record->upper_bound == best_value);
   return best_value;
 }
