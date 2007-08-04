@@ -16,6 +16,12 @@ EvalBase::showSummary(std::ostream&) const
 {
 }
 
+void gpsshogi::
+EvalBase::showAll(std::ostream& os) const
+{
+  showSummary(os);
+}
+
 template <class EvalOrEvalBase>
 gpsshogi::
 HasWeights<EvalOrEvalBase>::HasWeights(size_t idim)
@@ -298,7 +304,7 @@ AttackEval::setWeight(const double*w)
 
 void gpsshogi::
 AttackEval::features(const NumEffectState& state, double& value,
-		   vector<std::pair<int, double> >& v, int offset) const
+		     vector<std::pair<int, double> >& v, int offset) const
 {
   value = 0.0;
   Piece black = state.getKingPiece(BLACK);
@@ -322,6 +328,29 @@ AttackEval::showSummary(std::ostream& os) const
       os << std::setw(5) << values[index(Position(5,5), Position(x,y), GOLD)];
     }
     os << "\n";
+  }
+}
+
+void gpsshogi::
+AttackEval::showAll(std::ostream& os) const
+{
+  for (int p=PTYPE_MIN; p<PTYPE_SIZE; ++p) {
+    Ptype ptype = static_cast<Ptype>(p);
+    if (! isPiece(ptype))
+      continue;
+    os << ptype << "\n";
+    for (int y=1; y<=9; ++y) {
+      for (int x=1; x<=5; ++x) {
+	os << std::setw(5) << values[index(Position(5,9), Position(x,y), ptype)];
+      }
+      os << "\n";
+    }
+    for (int y=2; y<=9; ++y) {
+      for (int x=1; x<=5; ++x) {
+	os << std::setw(5) << values[index(Position(5,1), Position(x,y), ptype)];
+      }
+      os << "\n";
+    }
   }
 }
 
@@ -401,6 +430,14 @@ RichEval::showSummary(std::ostream& os) const
   piece.showSummary(os);
   for (size_t i=0; i<others.size(); ++i)
     others[i].showSummary(os);
+}
+
+void gpsshogi::
+RichEval::showAll(std::ostream& os) const
+{
+  piece.showAll(os);
+  for (size_t i=0; i<others.size(); ++i)
+    others[i].showAll(os);
 }
 
 /* ------------------------------------------------------------------------- */

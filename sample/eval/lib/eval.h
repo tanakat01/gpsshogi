@@ -36,6 +36,7 @@ namespace gpsshogi
     }
 
     virtual void showSummary(std::ostream&) const;
+    virtual void showAll(std::ostream&) const;
   };
 
   class Eval : public EvalBase
@@ -114,6 +115,7 @@ namespace gpsshogi
     		  vector<std::pair<int, double> >&, int) const;
 
     void showSummary(std::ostream&) const;
+    void showAll(std::ostream&) const;
     static int index(Piece, Piece);
     static int index(Position, Position, Ptype);
   };
@@ -165,6 +167,7 @@ namespace gpsshogi
     void features(const NumEffectState&, double& value,
 		  vector<std::pair<int, double> >&, int) const;
     void showSummary(std::ostream&) const;
+    void showAll(std::ostream&) const;
   };
 
 } // namespace gpsshogi

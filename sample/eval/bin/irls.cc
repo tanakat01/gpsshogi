@@ -117,6 +117,7 @@ writePv(PVFileWriter& pw, int record_id, int position_id,
   if (abs(best_value) == quiesce.infty(BLACK))
     return;
 
+#ifdef DEBUG_PV
   {
     DoUndoMoveStack<NumEffectState> stack;
     Analyzer::makeLeaf(stack, state, pv);
@@ -128,6 +129,7 @@ writePv(PVFileWriter& pw, int record_id, int position_id,
     assert(! state.hasEffectBy(BLACK, state.getKingPosition<WHITE>()));
     assert(! state.hasEffectBy(WHITE, state.getKingPosition<BLACK>()));
   }
+#endif
   pw.newPosition(record_id, position_id);
   pw.addPv(pv);
 #if 0
@@ -155,7 +157,7 @@ writePv(PVFileWriter& pw, int record_id, int position_id,
     }
     if (abs(value) == quiesce.infty(BLACK))
       continue;
-
+#ifdef DEBUG_PV
     {
       DoUndoMoveStack<NumEffectState> stack;
       Analyzer::makeLeaf(stack, state, pv);
@@ -169,6 +171,7 @@ writePv(PVFileWriter& pw, int record_id, int position_id,
       assert(! state.hasEffectBy(BLACK, state.getKingPosition<WHITE>()));
       assert(! state.hasEffectBy(WHITE, state.getKingPosition<BLACK>()));
     }
+#endif
     pw.addPv(pv);
   }
 }
@@ -238,7 +241,7 @@ void WritePV::operator()()
     }
   }
   // std::cerr << " pv " << thread_id << " finish\n";
-  std::cerr << "\n";
+  std::cerr << "#" << std::flush;
 }
 
 typedef vector<std::pair<int,double> > vector_t;
@@ -485,7 +488,7 @@ struct QMultiplier : public osl::stat::SparseRegressionMultiplier
   mutable size_t finished;
   const size_t split;
   explicit QMultiplier(size_t s, int dim) 
-    : osl::stat::SparseRegressionMultiplier(dim, lambda), next_i(0), finished(0), split(s)
+    : osl::stat::SparseRegressionMultiplier(dim, lambda, PieceEval().dimension()), next_i(0), finished(0), split(s)
   {
   }
   bool getVectorX(unsigned int& num_elements,
@@ -621,7 +624,7 @@ void analyze(size_t split, const std::string& output_prefix,
 	total_node_count += node_count[j];
       }
     }
-    std::cerr << total_node_count << " nodes " << timer.getConsumedInDouble() << " sec "
+    std::cerr << "\n  " << total_node_count << " nodes " << timer.getConsumedInDouble() << " sec "
 	      << total_node_count / timer.getConsumedInDouble() << " nodes/sec\n";
     
     now = time(0);
@@ -649,7 +652,7 @@ void analyze(size_t split, const std::string& output_prefix,
     }
     os << " y " << y.size() << "\n";
     assert(Q.size() == 0);
-    std::cerr << "push/pop " << wait_push << " " << wait_pop << "\n";
+    // std::cerr << "push/pop " << wait_push << " " << wait_pop << "\n";
 
     now = time(0);
     os << " start irls " << ctime(&now);
