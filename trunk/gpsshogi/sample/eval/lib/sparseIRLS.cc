@@ -5,6 +5,7 @@
 #include <stdexcept>
 #include <iostream>
 #include <fstream>
+#include <cmath>
 
 gpsshogi::
 SparseIRLS::SparseIRLS(const valarray_t& imy, 
@@ -46,8 +47,12 @@ int gpsshogi::SparseIRLS::solve_ls(const valarray_t& irls_weight, const valarray
     A->computeXtYDiag(&irls_weight[0], b_proxy, &xty[0], &diag_inv[0]);
   }
   M->setInverseDiagonals(&diag_inv[0]);
+  for (size_t i=0; i<xty.size(); ++i) {
+    assert(! std::isnan(xty[i]));
+    assert(! std::isnan(diag_inv[i]));
+  }
 
-  const int max_loop = 10;
+  const int max_loop = 20;
   const double eps = 0.02;
   WeightProxy A_proxy(&*A, &irls_weight[0]);
   osl::stat::IterativeLinearSolver solver(A_proxy, &*M, max_loop, eps);
@@ -80,7 +85,7 @@ void gpsshogi::SparseIRLS::solve(valarray_t& out)
     std::cerr << "  iter " << i;
     if (i != 0 || (out.min() == 0.0 && out.max() == 0.0)) {
       int error = solve_ls(weight, next_y, w);
-      if (error) {
+      if (error > 1) {
 	std::cerr << "cg failed " << error << "\n";
 	break;
       }
@@ -104,6 +109,15 @@ void gpsshogi::SparseIRLS::solve(valarray_t& out)
     last_mse = mse;
     weight = p * (1.0 - p);
     next_y = z + (my - p) / weight;
+    for (size_t i=0; i<next_y.size(); ++i) {
+      if (std::isnan(next_y[i])) {
+	if (weight[i])
+	  std::cerr << "nan " << i << " z " << z[i] << " p " << p[i] << " weight " << weight[i] << " z " << z[i] << " next_y " << next_y[i]
+		    << "\n";
+	next_y[i] = 0;
+      }
+      assert(! std::isnan(next_y[i]));
+    }
 #if 0
     for (size_t i=0; i<std::min((size_t)20, my.size()); ++i) {
       std::cerr << my[i] << "  " << p[i] << "  " << z[i] << " " << next_y[i] << "\n";
