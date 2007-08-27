@@ -9,8 +9,8 @@ PROF = -pg -g
 LDFLAGS += $(PROF)
 endif
 
-LOADLIBES += -lboost_thread$(BOOST_POSTFIX_MT) -lboost_program_options$(BOOST_POSTFIX) -lpthread \
-             -lreadline -lPocoNet
+LOADLIBES += -lboost_thread$(BOOST_POSTFIX_MT) -lboost_program_options$(BOOST_POSTFIX) \
+             -lPocoNet -lPocoFoundation -lreadline -lpthread 
 INCLUDES += -I.
 
 ## #gcc
