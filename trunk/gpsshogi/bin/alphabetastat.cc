@@ -121,9 +121,7 @@ int main(int argc, char **argv)
   }
   logger.reset(new misc::log::HtmlPerformanceLog(html_filename.c_str(), "alphabetastat"));
 
-#ifdef OSL_SMP
-  osl::search::parallelSearch.setNumCPUs(search_options.num_cpus);
-#endif
+  osl::OslConfig::setNumCPUs(search_options.num_cpus);
   for (size_t i=0; i<filenames.size(); ++i)
   {
     const char *filename = filenames[i].c_str();
