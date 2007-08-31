@@ -17,6 +17,7 @@
 #include "osl/moveLogProb.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/misc/log/htmlPerformanceLog.h"
+#include "osl/misc/log/textPerformanceLog.h"
 
 #include <boost/scoped_ptr.hpp>
 #include <iostream>
@@ -39,7 +40,7 @@ int num_correct=0, num_total=0;
 int seconds;
 int verbose = 2;
 
-boost::scoped_ptr<misc::log::HtmlPerformanceLog> logger;
+boost::scoped_ptr<misc::log::PerformanceLog> logger;
 int main(int argc, char **argv)
 {
   OslConfig::setVerbose(true);
@@ -114,19 +115,22 @@ int main(int argc, char **argv)
     }
   }
   
-  {
+  if (html_filename == "-") {
+    logger.reset(new misc::log::TextPerformanceLog());
+  }
+  else {
     std::ostringstream ss;
     ss << html_filename << search_options.search_limit << ".html";
     html_filename = ss.str();
+    logger.reset(new misc::log::HtmlPerformanceLog(html_filename.c_str(), "alphabetastat"));
   }
-  logger.reset(new misc::log::HtmlPerformanceLog(html_filename.c_str(), "alphabetastat"));
 
   osl::OslConfig::setNumCPUs(search_options.num_cpus);
   for (size_t i=0; i<filenames.size(); ++i)
   {
     const char *filename = filenames[i].c_str();
     processFile<AlphaBeta2>(filename);
-    std::cout << "performance " << num_correct << " / " << num_total << "\n";
+    std::cerr << "performance " << num_correct << " / " << num_total << "\n";
   }
 }
 
@@ -139,9 +143,9 @@ void processFile(const char *filename)
 #else
   static osl::CountRecorder recorder;
 #endif
-  record::KanjiPrint printer(std::cout);
+  record::KanjiPrint printer(std::cerr);
   
-  std::cout << "\n\nloading " << filename << std::flush;
+  std::cerr << "\n\nloading " << filename << std::flush;
 
   CsaFile file(filename);
   SimpleState sstate = file.getInitialState();
@@ -157,7 +161,7 @@ void processFile(const char *filename)
   }
   
   HashEffectState state(sstate);
-  std::cout << " done\n" << std::flush;
+  std::cerr << " done\n" << std::flush;
 #ifdef EXTRA_DEBUG
   recorder.stream() << "\nTesting" << filename
 		    << " with limit " << search_options.search_limit 
@@ -186,48 +190,15 @@ void processFile(const char *filename)
   nodes = recorder.nodeCount() + recorder.quiescenceCount();
   double consumed = timer.getConsumedInDouble();
 
-  std::cout << best_move << "\n";
-  const SimpleHashRecord *record = table.find(state.getHash());
-  if (record)
-  {
-    if (record->hasUpperBound(100))
-      std::cout << "<= " << record->upperBound() << "\n";
-    if (record->hasLowerBound(100))
-      std::cout << ">= " << record->lowerBound() << "\n";
-    if (record->lowerLimit() > record->upperLimit())
-      depth = record->lowerLimit();
-    else
-      depth = record->upperLimit();
-  }
-  else
-    std::cout << "value is not available\n";
+  std::cerr << best_move << "\n";
 
   if (verbose)
     searcher.showNodeDepth(std::cerr);
-#if 0
-  {
-    TableAnalyzer analyzer(table,std::cout);
-    analyzer.examineTopLevel(state.getHash(), 
-			     analyze_options.num_print_bestmoves);
-  }
-    
-  if (best_move.isNormal())
-  {
-    ApplyMoveOfTurn::doMove(state, best_move);
-    history.push(best_move);
-    // printer.print(state);
-    std::cout << state;
-
-    TableAnalyzer analyzer(table,std::cout);
-    analyzer.examineUpperBounds(state.getHash(), 
-				analyze_options.num_print_bestmoves);
-  }
-#endif
   
   if (go_forward < moves.size())
   {
-    std::cout << " correct move: " << moves[go_forward] << "\n";
-    std::cout << "search result: " << best_move << "\n";
+    std::cerr << " correct move: " << moves[go_forward] << "\n";
+    std::cerr << "search result: " << best_move << "\n";
     logger->record(basename(const_cast<char*>(filename)), 
 		   moves[go_forward], best_move, nodes, consumed, depth);
     if (best_move == moves[go_forward])
