@@ -171,7 +171,6 @@ void processFile(const char *filename)
   Move best_move;
   DualCheckmateSearcher<> checker;
   unsigned int nodes;
-  int depth = 0;
 
   SimpleHashTable table(search_options.table_size,
 			search_options.table_record_limit);
@@ -199,6 +198,16 @@ void processFile(const char *filename)
   {
     std::cerr << " correct move: " << moves[go_forward] << "\n";
     std::cerr << "search result: " << best_move << "\n";
+
+    const HashKey& key = state.getHash();
+    const SimpleHashRecord *record = table.find(key);
+    int depth = 0;
+    if (record) {
+      if (record->lowerLimit() > record->upperLimit())
+	depth = record->lowerLimit();
+      else
+	depth = record->upperLimit();
+    }
     logger->record(basename(const_cast<char*>(filename)), 
 		   moves[go_forward], best_move, nodes, consumed, depth);
     if (best_move == moves[go_forward])
