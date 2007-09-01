@@ -124,8 +124,9 @@ int main(int argc, char **argv)
     html_filename = ss.str();
     logger.reset(new misc::log::HtmlPerformanceLog(html_filename.c_str(), "alphabetastat"));
   }
-
+#ifdef OSL_SMP
   osl::OslConfig::setNumCPUs(search_options.num_cpus);
+#endif
   for (size_t i=0; i<filenames.size(); ++i)
   {
     const char *filename = filenames[i].c_str();
