@@ -127,6 +127,7 @@ void play(int argc,char **argv)
 
 #ifdef OSL_SMP
   osl::search::parallelSearch.setNumCPUs(search_options.num_cpus);
+  osl::OslConfig::setNumCPUs(search_options.num_cpus);
 #endif
   
   const bool load_success 
