@@ -13,7 +13,9 @@
 #ifdef OSL_SMP
 #  include "osl/search/parallelSearch.h"
 #endif
+#include "osl/record/csaRecord.h"
 #include "osl/record/opening/openingBook.h"
+#include "osl/state/simpleState.h"
 #include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/progressEval.h"
 #include "osl/oslConfig.h"
@@ -153,6 +155,17 @@ void play(int argc,char **argv)
       RecordTracer::kisenRecord(opening_options.kisen_filename.c_str(), 
 				opening_options.kisen_id,
 				opening_options.book_moves, verbose);
+    black_book.reset(new RecordTracer(tracer));
+    white_book.reset(new RecordTracer(tracer));
+  }
+  else if (!opening_options.csa_filename.empty())
+  {
+    record::csa::CsaFile csa(opening_options.csa_filename);
+    if (!(csa.getInitialState() == state::SimpleState(HIRATE)))
+    {
+      throw std::runtime_error("Initial state of CSA file must be HIRATE");
+    }
+    RecordTracer tracer(csa.getRecord().getMoves(), verbose);
     black_book.reset(new RecordTracer(tracer));
     white_book.reset(new RecordTracer(tracer));
   }
