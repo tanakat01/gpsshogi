@@ -81,7 +81,7 @@ void gpsshogi::SparseIRLS::solve(valarray_t& out)
   double last_mse = 1;
   valarray_t w = out;
   valarray_t weight(1.0, my.size());
-  for (int i=0; i<16; ++i) {
+  for (int i=0; i<4; ++i) {
     std::cerr << "  iter " << i;
     if (i != 0 || (out.min() == 0.0 && out.max() == 0.0)) {
       int error = solve_ls(weight, next_y, w);
@@ -103,7 +103,7 @@ void gpsshogi::SparseIRLS::solve(valarray_t& out)
     if (mse <= last_mse)
       out = w;
     const double eps = 0.001;
-    if (mse < 1e-8 || mse + eps > last_mse)
+    if (mse < 1e-8 || mse /*+ eps*/ > last_mse)
       break;
 
     last_mse = mse;

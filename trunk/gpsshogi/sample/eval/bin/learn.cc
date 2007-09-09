@@ -1,5 +1,5 @@
 #include "analyzer.h"
-#include "eval.h"
+#include "eval/eval.h"
 #include "osl/move_generator/allMoves.h"
 #include "osl/record/kisen.h"
 #include "osl/state/numEffectState.h"

@@ -65,6 +65,10 @@ namespace gpsshogi
       values[index] += delta;
     }
     void setWeightScale(const double*, const double& scale);
+    void setWeight(const double *w)
+    {
+      setWeightScale(w, 1.0);
+    }
     size_t dimension() const { return dim; }
   };
 
@@ -82,42 +86,6 @@ namespace gpsshogi
 		  vector<std::pair<int, double> >&, int) const;
     double differential(const NumEffectState& state, size_t index) const;
     void showSummary(std::ostream&) const;
-  };
-
-  class KingEval : public HasWeights<EvalBase>
-  {
-  public:
-    KingEval();
-    ~KingEval();
-    int eval(const NumEffectState&) const;
-
-    void setWeight(const double*);
-
-    void features(const NumEffectState&, double& value,
-    		  vector<std::pair<int, double> >&, int) const;
-
-    void showSummary(std::ostream&) const;
-    static int index(Piece);
-    static int index(Position);
-  };
-
-  class AttackEval : public HasWeights<EvalBase>
-  {
-  public:
-    enum { DIM = 17*9*PTYPE_SIZE };
-    AttackEval();
-    ~AttackEval();
-    int eval(const NumEffectState&) const;
-
-    void setWeight(const double*);
-
-    void features(const NumEffectState&, double& value,
-    		  vector<std::pair<int, double> >&, int) const;
-
-    void showSummary(std::ostream&) const;
-    void showAll(std::ostream&) const;
-    static int index(Piece, Piece);
-    static int index(Position, Position, Ptype);
   };
 
   class RichEval : public Eval
@@ -171,6 +139,27 @@ namespace gpsshogi
   };
 
 } // namespace gpsshogi
+
+template <class EvalOrEvalBase>
+gpsshogi::
+HasWeights<EvalOrEvalBase>::HasWeights(size_t idim)
+  : values(idim), dim(idim)
+{
+}
+    
+template <class EvalOrEvalBase>
+gpsshogi::
+HasWeights<EvalOrEvalBase>::~HasWeights()
+{
+}
+
+template <class EvalOrEvalBase>
+void gpsshogi::HasWeights<EvalOrEvalBase>::
+setWeightScale(const double *w, const double& scale) 
+{
+  for (size_t i=0; i<dim; ++i)
+    values[i] = (int)(w[i]*scale);
+}
 
 #endif /* GPSSHOGI_LEARN_EVAL_H */
 // ;;; Local Variables:

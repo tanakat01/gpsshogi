@@ -1,6 +1,6 @@
 /* show-eval.cc
  */
-#include "eval.h"
+#include "eval/eval.h"
 #include <boost/scoped_ptr.hpp>
 #include <boost/program_options.hpp>
 #include <iostream>
