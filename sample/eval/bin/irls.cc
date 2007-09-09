@@ -1,4 +1,4 @@
-#include "eval.h"
+#include "eval/eval.h"
 #include "analyzer.h"
 #include "sparseIRLS.h"
 #include "pvFile.h"
@@ -452,7 +452,7 @@ void ReadPV::operator()()
       
 	if (fabs(coef) <= SigmoidUtil::eps)		// shortcut
 	  continue;
-#if 1
+#if 0
 	if (turn_coef*selected.piece_value+300 < turn_coef*sibling.piece_value)
 	  continue;
 #endif
@@ -666,7 +666,7 @@ void analyze(size_t split, const std::string& output_prefix,
       ss << output_prefix << "irls-" << i << ".txt";
       eval->save(ss.str().c_str());
     }
-    std::cerr << "push/pop " << wait_push << " " << wait_pop << "\n";
+    // std::cerr << "push/pop " << wait_push << " " << wait_pop << "\n";
     assert(Q.size() == 0);
   }
   

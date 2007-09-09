@@ -3,7 +3,7 @@
 #ifndef GPSSHOGI_LEARN_QUIESCE_H
 #define GPSSHOGI_LEARN_QUIESCE_H
 
-#include "eval.h"
+#include "eval/eval.h"
 #include "osl/hash/hashKey.h"
 #include "osl/container/moveVector.h"
 #include "osl/stl/hash_map.h"

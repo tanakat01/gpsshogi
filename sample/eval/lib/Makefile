@@ -15,12 +15,14 @@ endif
 endif
 
 CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
+INCLUDES += -I.
 
 all: libeval.a
 
 CC = $(CXX)
 
-OBJS = quiesce.o eval.o analyzer.o sparseIRLS.o pvFile.o
+OBJS = quiesce.o analyzer.o sparseIRLS.o pvFile.o \
+	eval/eval.o eval/kingEval.o eval/attackEval.o eval/defenseEval.o 
 SRCS = $(OBJS:.o=.cc)
 
 libeval.a : $(OBJS)

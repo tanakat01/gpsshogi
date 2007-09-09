@@ -1,7 +1,7 @@
 /* analyzer.cc
  */
 #include "analyzer.h"
-#include "eval.h"
+#include "eval/eval.h"
 #include "quiesce.h"
 #include "osl/progress/effect5x3.h"
 #include "osl/move_generator/legalMoves.h"
@@ -94,7 +94,7 @@ LogAnalyzer::~LogAnalyzer()
     rename(name_x, tmp);
     fx = fopen(name_x, "w");
     fprintf(fx, "%%%%MatrixMarket matrix coordinate real general\n");
-    fprintf(fx, "%d %d %d\n", (lines_y-1), dimension+add_piece_value, lines_x-1);
+    fprintf(fx, "%d %d %d\n", int(lines_y-1), (int)dimension+add_piece_value, (int)lines_x-1);
     FILE *ft = fopen(tmp, "r");
     {
       int x, y, v, read = 0;;
@@ -111,7 +111,7 @@ LogAnalyzer::~LogAnalyzer()
     rename(name_y, tmp);
     FILE *fy = fopen(name_y, "w");
     fprintf(fy, "%%%%MatrixMarket matrix array real general\n");
-    fprintf(fy, "%d 1\n", (lines_y-1));
+    fprintf(fy, "%d 1\n", int(lines_y-1));
     FILE *ft = fopen(tmp, "r");
     for (size_t i=0; i<lines_y-1; ++i) {
       int y;
@@ -157,7 +157,7 @@ LogAnalyzer::analyzePair(int turn_coef, double coef,
     if (fabs(diff) > eps) {
       has_diff = true;
       ++lines_x;
-      fprintf(fx, "%d %d %d\n", lines_y, index, (int)diff);
+      fprintf(fx, "%d %d %d\n", (int)lines_y, (int)index, (int)diff);
     }
   }
   while (p != sibling.diffs.end()) {
@@ -167,7 +167,7 @@ LogAnalyzer::analyzePair(int turn_coef, double coef,
     if (fabs(diff) > eps) {
       has_diff = true;
       ++lines_x;
-      fprintf(fx, "%d %d %d\n", lines_y, index, (int)diff);
+      fprintf(fx, "%d %d %d\n", (int)lines_y, (int)index, (int)diff);
     }
   }
   while (q != selected.diffs.end()) {
@@ -177,7 +177,7 @@ LogAnalyzer::analyzePair(int turn_coef, double coef,
     if (fabs(diff) > eps) {
       has_diff = true;
       ++lines_x;
-      fprintf(fx, "%d %d %d\n", lines_y, index, (int)diff);
+      fprintf(fx, "%d %d %d\n", (int)lines_y, index, (int)diff);
     }
   }
 
@@ -185,7 +185,7 @@ LogAnalyzer::analyzePair(int turn_coef, double coef,
     if (sibling.piece_value != selected.piece_value) {
       has_diff = true;
       ++lines_x;
-      fprintf(fx, "%d %d %d\n", lines_y, dimension, sibling.piece_value - selected.piece_value);
+      fprintf(fx, "%d %d %d\n", (int)lines_y, (int)dimension, sibling.piece_value - selected.piece_value);
     }
   }
   if (has_diff) {
