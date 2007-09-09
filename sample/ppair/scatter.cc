@@ -52,8 +52,8 @@ void processRecord(const osl::vector<Move>& moves,
     const Player turn = state.getTurn();
     const int prevPieceVal = ev.value();
     const int prevPairVal = pair_ev.rawValue();
-    ApplyMoveOfTurn::doMove(ev, state, moves[i]);
-    ApplyMoveOfTurn::doMove(pair_ev, state, moves[i]);
+    ev.update(state, moves[i]);
+    pair_ev.update(state, moves[i]);
     captureVal += annotations.getAnnotation(i);
     if (EffectUtil::isKingInCheck(alt(turn), state)
 	|| (! state.isValidMove(moves[i]))) 
@@ -86,7 +86,7 @@ void processRecord(const osl::vector<Move>& moves,
       stat_pair.addInstance(pair_ev.rawValue(), captureVal);
     }
   next:
-    ApplyMoveOfTurn::doMove(progress, state, moves[i]);
+    progress.update(state, moves[i]);
     ApplyMoveOfTurn::doMove(state, moves[i]);
   }
 }

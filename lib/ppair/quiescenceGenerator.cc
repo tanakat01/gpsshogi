@@ -109,8 +109,8 @@ generate(size_t matchID,
       }
     }
   next:
-    ApplyMoveOfTurn::doMove(progress, state, moves[j]);
     ApplyMoveOfTurn::doMove(state, moves[j]);
+    progress.update(state, moves[j]);
   }
 }
 

@@ -50,8 +50,8 @@ namespace osl
 	  break;
 	cur.push_back(moves[j]);
       next:
-	ApplyMoveOfTurn::doMove(progress, state, moves[j]);
 	ApplyMoveOfTurn::doMove(state, moves[j]);
+	progress.update(state, moves[j]);
       }
     }
     const osl::vector<Move>& getMoves(NumEffectState& state, size_t matchID) const

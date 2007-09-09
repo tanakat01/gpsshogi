@@ -90,7 +90,6 @@ processRecord(const osl::vector<Move>& moves,
   {
     const Player turn = state.getTurn();
     const int prevVal = ev.rawValue();
-    ApplyMoveOfTurn::doMove(ev, state, moves[i]);
     
     if (EffectUtil::isKingInCheck(alt(turn), state)
 	|| (! state.isValidMove(moves[i]))) 
@@ -98,6 +97,8 @@ processRecord(const osl::vector<Move>& moves,
       std::cerr << "e"; // eState;
       break;
     }
+    ApplyMoveOfTurn::doMove(state, moves[i]);
+    ev.update(state, moves[i]);
     if (progress.progress() < progressMin)
       goto next;
     if (progress.progress() >= progressMax)
@@ -113,8 +114,7 @@ processRecord(const osl::vector<Move>& moves,
     }
     ++numTotal;
   next:
-    ApplyMoveOfTurn::doMove(progress, state, moves[i]);
-    ApplyMoveOfTurn::doMove(state, moves[i]);
+    progress.update(state, moves[i]);
   }
 }
 
@@ -240,7 +240,6 @@ void OrderTest::processRecord(const osl::vector<Move>& moves,
   {
     const Player turn = state.getTurn();
     // const int prevVal = ev.getVal();
-    ApplyMoveOfTurn::doMove(ev, state, moves[i]);
     valWithSearch += annotations.getAnnotation(i);
     
     if (EffectUtil::isKingInCheck(alt(turn), state)
@@ -268,8 +267,9 @@ void OrderTest::processRecord(const osl::vector<Move>& moves,
     getOrder(state, moves[i], valWithSearch);
     
   next:
-    ApplyMoveOfTurn::doMove(progress, state, moves[i]);
     ApplyMoveOfTurn::doMove(state, moves[i]);
+    ev.update(state, moves[i]);
+    progress.update(state, moves[i]);
   }
 }
 
@@ -424,8 +424,8 @@ void csaTest(RecordTest& tester, const char *csaFileName)
       break;
     }
 
-    ApplyMoveOfTurn::doMove(ev, nstate, moves[i]);
     ApplyMoveOfTurn::doMove(nstate, moves[i]);
+    ev.update(nstate, moves[i]);
     const int newVal = qs.search(alt(turn), ev, moves[i]);
     if (qsearcher_t::isWinValue(turn, newVal))
     {
