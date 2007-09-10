@@ -235,7 +235,7 @@ private:
 	      QString("%1").arg(record->upperBound()) : "*");
       setText(4, record ? QString("%1").arg(record->lowerLimit()) : "*");
       setText(5, record ? QString("%1").arg(record->upperLimit()) : "*"); 
-
+      setText(6, record ? QString("%1").arg(record->nodeCount()) : "");
     }
     else
     {
@@ -246,6 +246,7 @@ private:
 	      "*");
       setText(4, record ? QString("%1").arg(record->upperLimit()) : "*");
       setText(5, record ? QString("%1").arg(record->lowerLimit()) : "*");
+      setText(6, record ? QString("%1").arg(record->nodeCount()) : "");
     }
   }
   int compareInt(int a, int b) const
@@ -417,6 +418,7 @@ SearchMoveTree::SearchMoveTree(QWidget *parent, const char *name)
   addColumn("Upper Bound");
   addColumn("Lower Limit");
   addColumn("Upper Limit");
+  addColumn("Node Count");
   for (int i = 1; i < columns(); i++)
   {
     setColumnAlignment(i, Qt::AlignRight);

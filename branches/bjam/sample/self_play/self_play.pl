@@ -54,6 +54,7 @@ sub parse_config ($) {
 				 "timeleft", "byoyomi", 
 				 "record_file",
 				 "record_list",
+				 "csa_dir",
 				 "player0", "player0_command",
 				 "player1", "player1_command"]);
     }
@@ -108,11 +109,15 @@ sub set_config ($$$$)
 		       sente => $sente,
 		       black => $black, white => $white,
 		       timeleft => $timeleft, byoyomi => $byoyomi,
-		       kisen_id => $id,
 		       record_filename => $output,
 		       log_filename => $logfile,
 		       base_command => $original_command,
 		 };
+    if ($config->{csa_dir}) {
+	$gps_config->{csa_file} = $config->{csa_dir} . "/" . $id . ".csa";
+    } else {
+	$gps_config->{kisen_id} => $id;
+    }
     $gps_config->{kisen_file} = $config->{record_file}
 	if $config->{record_file};;
     return $gps_config;

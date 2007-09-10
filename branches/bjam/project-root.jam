@@ -3,8 +3,8 @@ import feature : feature ;
 
 path-constant TOP : . ;
 
-#feature smp : off on : composite propagated optional ;
-feature.compose <smp>on  : <define>OSL_SMP ;
+# feature smp : off on : composite propagated optional ;
+feature.compose <smp>on  : ; # <define>OSL_SMP ; is defined in OSL
 feature.compose <smp>off : ;
 
 # come from msvc.jam

@@ -53,9 +53,9 @@ void processRecord(const osl::vector<Move>& moves)
 
     const int curVal = ev.value();
 
-    ApplyMoveOfTurn::doMove(ev, state, moves[i]);
-    ApplyMoveOfTurn::doMove(progress, state, moves[i]);
     ApplyMoveOfTurn::doMove(state, moves[i]);
+    ev.update(state, moves[i]);
+    progress.update(state, moves[i]);
 
     search::SearchStateCore core(state, checkmate_searcher);
     qsearcher_t qs(core,table);

@@ -28,9 +28,6 @@ count (qt4, 1) {
   FORMS3 += searchdialog.ui quiescencesearchdialog.ui kisendialog.ui networkdialog.ui
   HEADERS += httpwindow.h
   SOURCES += httpwindow.cpp
-  !isEmpty(NTESUKI) {
-    FROMS3 += ntesukisearchdialog.ui
-  }
 } else {
   CONFIG += debug
   IMAGES += images/forward.png images/backward.png images/beginning.png \
@@ -38,11 +35,7 @@ count (qt4, 1) {
   INTERFACES += searchdialog.ui quiescencesearchdialog.ui kisendialog.ui networkdialog.ui
 #  Modules that are still not QT4 ready
 QT3_ONLY_HEADERS = boardEditor.h
-
 QT3_ONLY_SOURCES = boardEditor.cc
-  !isEmpty(NTESUKI) {
-    INTERFACES += ntesukisearchdialog.ui
-  }
 }
 
 # Input
@@ -65,6 +58,7 @@ SOURCES += main.cc mainwindow.cc viewer.cc moveList.cc analysisViewer.cc \
         kifuFile.cc \
         $$QT3_ONLY_SOURCES
 !isEmpty(NTESUKI) {
+  FORMS3 += ntesukisearchdialog.ui
   HEADERS += ntesukiViewer.h
   SOURCES += ntesukiViewer.cc
   DEFINES += ENABLE_NTESUKI

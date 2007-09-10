@@ -1,8 +1,13 @@
+import modules ;
+local BOOST_ROOT = [ modules.peek : BOOST_ROOT ] ;
+
+local OSL_DIR = $(TOP)/../osl-bjam ;
+
 project
     : build-dir build
-    : requirements <source>/site-config//libosl
-                   <source>/site-config//libboost_filesystem
-                   <source>/site-config//libboost_thread  
+    : requirements <source>$(BOOST_ROOT)/libs/thread/build//boost_thread
+                   <source>$(BOOST_ROOT)/libs/filesystem/build//boost_filesystem
+      # 2007-09-09 declaring libosl here causes a duplicated target error
     ;
 
 build-project bin ;

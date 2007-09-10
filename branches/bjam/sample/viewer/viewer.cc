@@ -116,16 +116,20 @@ Viewer::Viewer(QWidget *parent, const char *name)
 
 const EvalInfo Viewer::evalState()
 {
+  EvalInfo result;
   TabChild *child = (TabChild *)currentPage();
   osl::state::NumEffectState nState(child->getState());
-  osl::eval::ProgressEval eval(nState);
-  EvalInfo result;
-  result.total   = eval.value();
-  result.opening = eval.openingValue()*16;
-  result.ending  = eval.endgameValue()*16;
-  result.attack  = eval.attackBonus();
-  result.defense = eval.defenseBonus();
-  result.minor   = eval.minorPieceValue();
+  if (nState.getKingPiece(osl::BLACK).isOnBoard() &&
+      nState.getKingPiece(osl::WHITE).isOnBoard())
+  {
+    osl::eval::ProgressEval eval(nState);
+    result.total   = eval.value();
+    result.opening = eval.openingValue()*16;
+    result.ending  = eval.endgameValue()*16;
+    result.attack  = eval.attackBonus();
+    result.defense = eval.defenseBonus();
+    result.minor   = eval.minorPieceValue();
+  }
   return result;
 }
 
@@ -133,10 +137,20 @@ void Viewer::progressOfState(osl::stl::vector<int>& out)
 {
   TabChild *child = (TabChild *)currentPage();
   osl::state::NumEffectState nState(child->getState());
-  osl::progress::Effect5x3 progress(nState);
-  out.push_back(progress.progress16().value());
-  out.push_back(progress.progress16(osl::BLACK).value());
-  out.push_back(progress.progress16(osl::WHITE).value());
+  if (nState.getKingPiece(osl::BLACK).isOnBoard() &&
+      nState.getKingPiece(osl::WHITE).isOnBoard())
+  {
+    osl::progress::Effect5x3 progress(nState);
+    out.push_back(progress.progress16().value());
+    out.push_back(progress.progress16(osl::BLACK).value());
+    out.push_back(progress.progress16(osl::WHITE).value());
+  }
+  else
+  {
+    out.push_back(0);
+    out.push_back(0);
+    out.push_back(0);
+  }
 }
 
 double Viewer::checkmateProbability()
@@ -146,6 +160,10 @@ double Viewer::checkmateProbability()
   osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
 
   if ((moves.size() == 0) || (! moves.back().isNormal()))
+    return 0;
+
+  if (!state.getKingPiece(osl::BLACK).isOnBoard() ||
+      !state.getKingPiece(osl::WHITE).isOnBoard())
     return 0;
 
   osl::state::NumEffectState nState(state);
