@@ -4,9 +4,11 @@
 #include "eval.h"
 #include "osl/record/csaString.h"
 #include "osl/eval/pieceEval.h"
+#include "osl/record/csaString.h"
 
 #include <cppunit/TestCase.h>
 #include <cppunit/extensions/HelperMacros.h>
+#include <iostream>
 
 class QuiesceTest : public CppUnit::TestFixture 
 {
@@ -14,11 +16,13 @@ class QuiesceTest : public CppUnit::TestFixture
   CPPUNIT_TEST(testConstruct);
   CPPUNIT_TEST(testCapture);
   CPPUNIT_TEST(testCheckmate);
+  CPPUNIT_TEST(testPv);
   CPPUNIT_TEST_SUITE_END();
 public:
   void testConstruct();
   void testCapture();
   void testCheckmate();
+  void testPv();
 };
 
 CPPUNIT_TEST_SUITE_REGISTRATION(QuiesceTest);
@@ -30,6 +34,28 @@ extern bool isShortTest;
 const int Gold = gpsshogi::PieceEval().value(GOLD);
 const int Bishop = gpsshogi::PieceEval().value(BISHOP);
 const int Rook = gpsshogi::PieceEval().value(ROOK);
+
+void QuiesceTest::testPv()
+{
+  NumEffectState state((CsaString(
+			  "P1-KY-KE-GI-KI-OU-KI-GI-KE-KY\n"
+			  "P2 * -HI *  *  *  *  * -KA *	\n"
+			  "P3-FU-FU-FU-FU-FU * -FU-FU-FU\n"
+			  "P4 *  *  *  *  * -FU *  *  *	\n"
+			  "P5 *  *  *  *  *  *  *  *  *	\n"
+			  "P6 *  * +FU *  *  *  *  *  *	\n"
+			  "P7+FU+FU * +FU+FU+FU+FU+FU+FU\n"
+			  "P8 * +KA *  *  *  *  * +HI *	\n"
+			  "P9+KY+KE+GI+KI+OU+KI+GI+KE+KY\n"
+			  "+\n").getInitialState()));
+  
+  MoveVector pv;
+  int value;
+  gpsshogi::PieceEval eval;
+  gpsshogi::Quiesce quiesce(&eval, 1, 4);
+  quiesce.quiesce(state, value, pv, -300, +300);
+  CPPUNIT_ASSERT(pv.size() > 0);
+}
 
 void QuiesceTest::testConstruct()
 {

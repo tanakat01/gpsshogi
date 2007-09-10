@@ -1,0 +1,52 @@
+GPSSHOGI_HOME = ../..
+-include makefile.local
+include $(GPSSHOGI_HOME)/makefile.conf
+
+#
+
+ifdef PROFILE
+PROF = -pg -g
+LDFLAGS += $(PROF)
+endif
+
+LOADLIBES += -lboost_thread$(BOOST_POSTFIX_MT) -lboost_program_options$(BOOST_POSTFIX) \
+             -lPocoNet -lPocoFoundation -lreadline -lpthread 
+INCLUDES += -I.
+
+## #gcc
+OTHERFLAGS = -pipe $(CPUOPTION)
+ifdef DEBUG
+CXXOPTFLAGS = -O
+OTHERFLAGS += -g -DDEBUG 
+else
+CXXOPTFLAGS = $(RELEASE_CXX_OPTFLAGS)
+WARNING_FLAGS += $(WARN_INLINE)
+ifdef RELEASE
+OTHERFLAGS +=  -DNDEBUG
+endif
+ifndef PROF
+CXXOPTFLAGS += -fomit-frame-pointer
+endif
+endif
+
+CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
+
+SRCS = gpsshell.cc board.cc httpclient.cc kanjiPrintColor.cc
+OBJS = $(patsubst %.cc,%.o,$(SRCS))
+PROGRAMS = gpsshell
+
+all: gpsshell
+gpsshell: $(OBJS) 
+
+CC = $(CXX)
+
+$(PROGRAMS): $(FILE_OSL_ALL)
+
+clean:
+	-rm *.o $(PROGRAMS)
+	-rm -rf .deps
+
+light-clean:
+	-rm -rf .deps .objs .gch 
+
+-include $(patsubst %.cc,.deps/%.cc.d,$(SRCS))

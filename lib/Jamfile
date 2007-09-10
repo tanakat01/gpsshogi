@@ -1,7 +1,9 @@
 lib libgpsshogi
     : [ glob ppair/*.cc progress/*.cc stat/*.cc ]
     : <include>../include
+      <use>$(TOP)/../osl-bjam/lib//libosl
     :
     : <include>../include 
+      <library>$(TOP)/../osl-bjam/lib//libosl
     ;
     

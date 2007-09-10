@@ -7,6 +7,7 @@
 #include "osl/hash/hashKey.h"
 #include "osl/container/moveVector.h"
 #include "osl/stl/hash_map.h"
+#include "osl/stl/vector.h"
 
 namespace gpsshogi
 {
@@ -16,8 +17,31 @@ namespace gpsshogi
     int lower_bound, upper_bound;
     int lower_depth, upper_depth;
     Move best_move;    
-    Record() : lower_bound(0), upper_bound(0), lower_depth(-1), upper_depth(-1)
+    size_t update_time;
+    Record() : lower_bound(0), upper_bound(0), lower_depth(-16), upper_depth(-16), update_time(0)
     {
+    }
+    void setLowerBound(size_t time, int depth, int value, bool overwrite)
+    {
+      if (overwrite || depth > lower_depth) {
+	update_time = time;
+	lower_bound = value;
+	lower_depth = depth;
+      }
+    }
+    void setUpperBound(size_t time, int depth, int value, bool overwrite)
+    {
+      if (overwrite || depth > upper_depth) {
+	update_time = time;
+	upper_bound = value;
+	upper_depth = depth;
+      }
+    }
+    void setValue(size_t time, int depth, int value)
+    {
+      update_time = time;
+      lower_bound = upper_bound = value;
+      lower_depth = upper_depth = depth;
     }
   };
   class Table
@@ -39,20 +63,27 @@ namespace gpsshogi
     Table table;
     int all_moves_depth, quiesce_depth;
     int root_depth_left;
+    MoveVector history;
+    size_t time;
+    vector<MoveVector> pv;
+    size_t node_count;
   public:
     explicit Quiesce(Eval *, int all_moves_depth=0, int quiesce_depth=3);
     ~Quiesce();
     
-    void quiesce(NumEffectState& state,
+    /** return false if pv is sceptical */
+    bool quiesce(NumEffectState& state,
 		 int& value, MoveVector& pv);
-    void quiesce(NumEffectState& state,
+    bool quiesce(NumEffectState& state,
 		 int& value, MoveVector& pv, int alpha, int beta);
   private:
     int search(int alpha, int beta, int depth_left);
     void generateAllMoves(MoveVector&) const;
     void generateTacticalMoves(MoveVector&) const;
+    void generateTakeBack(MoveVector&, Position) const;
   public:
     void clear();
+    size_t nodeCount() const { return node_count; }
     
     static const int black_infty = 100000;
     static int infty(Player turn) 

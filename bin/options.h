@@ -5,6 +5,7 @@
 
 #include "osl/game_playing/searchPlayer.h"
 #include "osl/oslConfig.h"
+#include "osl/misc/ncores.h"
 #include <boost/program_options.hpp>
 namespace po = boost::program_options;
 
@@ -26,7 +27,7 @@ struct SearchOptions
 #  ifdef OSL_NCPUS
     const int num_cpus_default = OSL_NCPUS;
 #  else
-    const int num_cpus_default = 4;
+    const int num_cpus_default = osl::misc::ncores();
 #  endif
 #endif
     options.add_options()
@@ -40,7 +41,7 @@ struct SearchOptions
        po::value<int>(&search_limit)->default_value(1400),
        "maximum limit of search")
       ("record-limit,L",
-       po::value<int>(&table_record_limit)->default_value(-5),
+       po::value<int>(&table_record_limit)->default_value(-2),
        "minimum depth left of storing record")
       ("node-limit,n",
        po::value<int>(&node_limit)->default_value(1600000),
@@ -91,6 +92,7 @@ struct OpeningOptions
 {
   bool use_opening_book;
   std::string kisen_filename;
+  std::string csa_filename;
   std::string normal_book_filename;
   int kisen_id;
   unsigned int book_moves;
@@ -103,6 +105,8 @@ struct OpeningOptions
        "kisen file for opening book (unused unless kisen-id is specified)")
       ("kisen-id,k", po::value<int>(&kisen_id)->default_value(-1),
        "id of kisen record for opening book (enabled if positive)")
+      ("csa-file", po::value<std::string>(&csa_filename)->default_value(""),
+       "csa file for opening book")
       ("opening-file", po::value<std::string>(&normal_book_filename)->default_value(""),
        "file for opening book (used for normal games)")
       ("no-opening-book", "do not use opening book")

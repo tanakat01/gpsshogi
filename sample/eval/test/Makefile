@@ -2,7 +2,7 @@ GPSSHOGI_HOME = ../../..
 include $(GPSSHOGI_HOME)/makefile.conf
 -include makefile.local
 
-LOADLIBES += -lcppunit -lboost_thread$(BOOST_POSTFIX_MT) $(LDLIBS)
+LOADLIBES += -lcppunit -lboost_thread$(BOOST_POSTFIX_MT) $(LDLIBS) -lz
 INCLUDES += -I../lib
 
 CXXOPTFLAGS ?= -O -DDEBUG
@@ -22,7 +22,7 @@ test-target: $(PROGRAMS)
 update-lib:
 	cd ../lib; $(MAKE)
 
-TEST_OBJS = eval.t.o quiesce.t.o
+TEST_OBJS = eval.t.o quiesce.t.o pvFile.t.o
 OBJS = testAll.o $(TEST_OBJS)
 SRCS = $(patsubst %.o,%.cc,$(OBJS))
 

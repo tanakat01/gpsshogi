@@ -23,6 +23,8 @@ using namespace osl;
 
 void analyze(size_t split, const std::string& output_prefix, 
 	     size_t loop_count, const std::string& kisen_file_name);
+void analyze_x(size_t split, const std::string& output_prefix, 
+	       size_t loop_count, const std::string& kisen_file_name);
 
 std::string eval_type;
 int main(int argc, char **argv)
@@ -44,11 +46,12 @@ int main(int argc, char **argv)
      po::value<std::string>(&output_prefix)->default_value("./"),
      "directory to write files (e.g., tmp/)")
     ("kisen-file,k",
-     po::value<std::string>(&kisen_file_name)->default_value("../../data/kisen/01.kif"),
+     po::value<std::string>(&kisen_file_name)->default_value("../../../data/kisen/01.kif"),
      "filename for records to be analyzed")
     ("eval,e",
      po::value<std::string>(&eval_type)->default_value(std::string("piece")),
      "evaluation function (king or piece)")
+    ("write-matrix,X", "write down x matrix instead of learning")
     ("help", "produce help message")
     ;
 
@@ -74,7 +77,10 @@ int main(int argc, char **argv)
     return 1;
   }    
 
-  analyze(num_cpus, output_prefix, num_records, kisen_file_name);
+  if (vm.count("write-matrix"))
+    analyze_x(num_cpus, output_prefix, num_records, kisen_file_name);
+  else
+    analyze(num_cpus, output_prefix, num_records, kisen_file_name);
 }
 
 struct AnalyzeInThread
@@ -118,9 +124,11 @@ void analyze(size_t split, const std::string& output_prefix,
   if (eval_type == "piece") {
     eval.reset(new gpsshogi::PieceEval());
   }
+#if 0
   else if (eval_type == "king") {
     eval.reset(new gpsshogi::KingEval());
   }
+#endif
   else {
     std::cerr << "unknown eval type " << eval_type << "\n";
     throw std::runtime_error("unknown eval type");
@@ -133,8 +141,10 @@ void analyze(size_t split, const std::string& output_prefix,
     num_records=kisen_file.size();
 
   boost::ptr_vector<gpsshogi::Analyzer> analyzers(split);
+  boost::ptr_vector<gpsshogi::RealAnalyzer> helpers;
   for (size_t i=0; i<split; ++i) {
-    analyzers.push_back(new gpsshogi::Analyzer(eval.get()));
+    helpers.push_back(new gpsshogi::RealAnalyzer(eval.get()));
+    analyzers.push_back(new gpsshogi::Analyzer(eval.get(), &helpers[i]));
   }
     
   for (size_t l=0; l<100; ++l) {
@@ -159,11 +169,11 @@ void analyze(size_t split, const std::string& output_prefix,
       analyzers[i].reset();
     }
 
-    const double error = analyzers[0].averageErrors();
+    const double error = helpers[0].averageErrors();
     std::cerr << "loop " << l << " e " << error
-	      << " (" << analyzers[0].numInstances() << ") " << std::endl;
+	      << " (" << helpers[0].numInstances() << ") " << std::endl;
     olog << "loop " << l << " e " << error
-	 << " (" << analyzers[0].numInstances() << ") " << std::endl;
+	 << " (" << helpers[0].numInstances() << ") " << std::endl;
     
     int delta = 5;
     if (l > 40)
@@ -179,6 +189,53 @@ void analyze(size_t split, const std::string& output_prefix,
     if (error < 0.01)
       break;
   }
+}
+
+void analyze_x(size_t split, const std::string& output_prefix, 
+	       size_t num_records, const std::string& kisen_file_name)
+{
+  boost::scoped_ptr<gpsshogi::Eval> eval;
+  if (eval_type == "piece") {
+    eval.reset(new gpsshogi::PieceEval());
+  }
+#if 0
+  else if (eval_type == "king") {
+    eval.reset(new gpsshogi::KingEval());
+  }
+#endif
+  else {
+    std::cerr << "unknown eval type " << eval_type << "\n";
+    throw std::runtime_error("unknown eval type");
+  }
+  std::string x_filename = output_prefix + "x.txt";
+  std::string y_filename = output_prefix + "y.txt";
+
+  KisenFile kisen_file(kisen_file_name.c_str());
+  if (num_records==0)
+    num_records=kisen_file.size();
+
+  gpsshogi::LogAnalyzer helper(eval.get(), x_filename.c_str(),
+			       y_filename.c_str());
+  gpsshogi::Analyzer analyzer(eval.get(), &helper);
+    
+  const time_t now = time(0);
+  std::cerr << ctime(&now);
+  boost::ptr_vector<boost::thread> threads(split);
+  size_t next = 0;
+  for (size_t i=0; i<split; ++i) {
+    const size_t new_next 
+      = (i+1 == split) ? num_records : next+num_records/split;
+
+    threads.push_back
+      (new boost::thread(AnalyzeInThread
+			 (analyzer, kisen_file_name, next, new_next)));
+    next = new_next;
+  }
+
+  for (size_t i=0; i<split; ++i) {
+    threads[i].join();
+  }
+  std::cerr << "\n";
 }
 
 // ;;; Local Variables:

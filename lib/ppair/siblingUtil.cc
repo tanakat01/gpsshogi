@@ -106,8 +106,8 @@ SiblingUtil::generateInstances(NumEffectState& state,
       example.value -= siblingPieceVal;	// 駒損得の重みを1に固定
     }
   next:
-    ApplyMoveOfTurn::doMove(progress, state, moves[j]);
     ApplyMoveOfTurn::doMove(state, moves[j]);
+    progress.update(state, moves[j]);
   }
 }
 

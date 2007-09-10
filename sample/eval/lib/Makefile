@@ -20,7 +20,7 @@ all: libeval.a
 
 CC = $(CXX)
 
-OBJS = quiesce.o eval.o analyzer.o
+OBJS = quiesce.o eval.o analyzer.o sparseIRLS.o pvFile.o
 SRCS = $(OBJS:.o=.cc)
 
 libeval.a : $(OBJS)
