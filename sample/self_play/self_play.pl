@@ -116,7 +116,7 @@ sub set_config ($$$$)
     if ($config->{csa_dir}) {
 	$gps_config->{csa_file} = $config->{csa_dir} . "/" . $id . ".csa";
     } else {
-	$gps_config->{kisen_id} => $id;
+	$gps_config->{kisen_id} = $id;
     }
     $gps_config->{kisen_file} = $config->{record_file}
 	if $config->{record_file};;
