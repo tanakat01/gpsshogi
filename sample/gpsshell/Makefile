@@ -33,14 +33,15 @@ CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
 
 SRCS = gpsshell.cc board.cc httpclient.cc kanjiPrintColor.cc
 OBJS = $(patsubst %.cc,%.o,$(SRCS))
-PROGRAMS = gpsshell
+PROGRAMS = gpsshell httpclient-sample
 
-all: gpsshell
+all: $(PROGRAMS)
 gpsshell: $(OBJS) 
+httpclient-sample : httpclient-sample.o httpclient.o
 
 CC = $(CXX)
 
-$(PROGRAMS): $(FILE_OSL_ALL)
+gpsshell : $(FILE_OSL_ALL)
 
 clean:
 	-rm *.o $(PROGRAMS)
