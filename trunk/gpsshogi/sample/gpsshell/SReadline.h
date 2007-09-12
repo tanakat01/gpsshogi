@@ -603,7 +603,7 @@ namespace swift
                       k != Container.end(); ++k )
                 {
                     std::vector< std::string >  OneLine;
-                    SplitTokens( static_cast<std::string>(*k), OneLine );
+                    SplitTokens( static_cast<const std::string&>(*k), OneLine );
                     Completions.push_back( OneLine );
                 }
             }
