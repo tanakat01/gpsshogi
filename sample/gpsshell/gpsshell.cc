@@ -9,7 +9,6 @@
 #include "osl/record/csaRecord.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/game_playing/gameState.h"
-#include "iostream"
 using namespace osl;
 
 #include <sys/time.h>
@@ -66,7 +65,7 @@ public:
   bool operator()(const MyElement&  Element) const
   {
     return strncmp(tokens.begin()->c_str(),
-                   (static_cast< string >( Element )).c_str(),
+                   (static_cast<const string&>( Element )).c_str(),
                    tokens.begin()->size()) == 0;
   }
 
@@ -91,7 +90,7 @@ public:
     for (MyContainer::const_iterator  k=Completers.begin();
           k != Completers.end(); ++k)
     {
-      cout << static_cast< string >(*k) << endl;
+      cout << static_cast<const string&>(*k) << endl;
     }
     cout << "Press Ctrl+D for gracefull exit" << endl;
   }
@@ -260,7 +259,7 @@ int main(int argc, char **argv)
   // Both parameters could be ommited. In this case the history size
   // will be 64 and no save/restore operations will be performed.
   string dir = "/tmp/gpsshell";
-  char * p_home_dir = getenv("HOME");
+  const char * p_home_dir = getenv("HOME");
   if (p_home_dir)
     dir = string(p_home_dir) + "/.gpsshell"; // boost::filesystem::path did not accept dot files.
   SReadline reader( dir , 32 );
@@ -351,3 +350,8 @@ int main(int argc, char **argv)
 
   return 0;
 }
+
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
