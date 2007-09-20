@@ -126,8 +126,7 @@ const EvalInfo Viewer::evalState()
     result.total   = eval.value();
     result.opening = eval.openingValue()*16;
     result.ending  = eval.endgameValue()*16;
-    result.attack  = eval.attackBonus();
-    result.defense = eval.defenseBonus();
+    result.attack_defense  = eval.attackDefenseBonus();
     result.minor   = eval.minorPieceValue();
   }
   return result;
