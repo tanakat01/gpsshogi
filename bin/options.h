@@ -44,7 +44,7 @@ struct SearchOptions
        po::value<int>(&table_record_limit)->default_value(-2),
        "minimum depth left of storing record")
       ("node-limit,n",
-       po::value<int>(&node_limit)->default_value(1600000),
+       po::value<int>(&node_limit)->default_value(16000000),
        "maximum number of search nodes")
       ("table-size,t",
        po::value<int>(&table_size)->default_value(10000000), // for 6GB
