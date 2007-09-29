@@ -33,7 +33,7 @@ using namespace gpsshogi;
 typedef std::valarray<double> valarray_t;
 
 void analyze(size_t split, const std::string& output_prefix, 
-	     size_t loop_count, const std::string& kisen_filename);
+	     size_t start_id, size_t num_records, const std::string& kisen_filename);
 
 boost::scoped_ptr<gpsshogi::Eval> eval;
 std::string eval_type;
@@ -43,7 +43,7 @@ int main(int argc, char **argv)
 {
   nice(20);
   
-  size_t num_records;
+  size_t kisen_start, num_records;
   size_t num_cpus;
   std::string output_prefix;
   std::string kisen_filename;
@@ -62,6 +62,9 @@ int main(int argc, char **argv)
     ("output,o",
      po::value<std::string>(&output_prefix)->default_value("./"),
      "directory to write files (e.g., tmp/)")
+    ("kisen-start",
+     po::value<size_t>(&kisen_start)->default_value(0),
+     "start id of kisen records")
     ("kisen-file,k",
      po::value<std::string>(&kisen_filename)->default_value("../../../data/kisen/01.kif"),
      "filename for records to be analyzed")
@@ -96,7 +99,7 @@ int main(int argc, char **argv)
     return 1;
   }    
 
-  analyze(num_cpus, output_prefix, num_records, kisen_filename);
+  analyze(num_cpus, output_prefix, kisen_start, num_records, kisen_filename);
 }
 
 void 
@@ -133,8 +136,8 @@ writePv(PVFileWriter& pw, int record_id, int position_id,
   pw.newPosition(record_id, position_id);
   pw.addPv(pv);
 #if 0
-  std::cerr << "go quiesce " << record_id << " "
-	    << position_id << "\n";
+  std::cerr << "go quiesce " << record_id << " " << position_id
+	    << "\n";
 #endif
   MoveVector moves;
   LegalMoves::generate(state, moves);
@@ -143,7 +146,7 @@ writePv(PVFileWriter& pw, int record_id, int position_id,
     if (*p == best_move)
       continue;
 #if 0
-    if (record_id == 0 && position_id == 57)
+    if (record_id == 51 && position_id == 119)
       std::cerr << "go quiesce " << record_id << " "
 		<< position_id << " " << move_id << "\n";
 #endif
@@ -219,6 +222,9 @@ void WritePV::operator()()
       else
 	std::cerr << ".";
     }
+#if 0
+  std::cerr << "go quiesce " << i << "\n";
+#endif
 
     NumEffectState state(kisen_file.getInitialState());
     const vector<Move> moves=kisen_file.getMoves(i);
@@ -578,13 +584,16 @@ struct AggregateStream
 };
 
 void analyze(size_t split, const std::string& output_prefix, 
-	     size_t num_records, const std::string& kisen_filename)
+	     size_t kisen_start, size_t num_records, const std::string& kisen_filename)
 {
   if (eval_type == "piece") {
     eval.reset(new gpsshogi::PieceEval());
   }
   else if (eval_type == "rich") {
     eval.reset(new gpsshogi::RichEval());
+  }
+  else if (eval_type == "progress") {
+    eval.reset(new gpsshogi::ProgressEval());
   }
   else {
     std::cerr << "unknown eval type " << eval_type << "\n";
@@ -612,9 +621,9 @@ void analyze(size_t split, const std::string& output_prefix,
     double total_node_count = 0.0;
     {
       boost::ptr_vector<boost::thread> threads;
-      size_t first = 0;
+      size_t first = kisen_start;
       for (size_t j=0; j<split; ++j) {
-	size_t last = (j+1 == split) ? num_records : first+num_records/split;
+	size_t last = (j+1 == split) ? kisen_start+num_records : first+num_records/split;
 	threads.push_back(new boost::thread(WritePV(j, pv_base, first, last, 
 						    kisen_filename)));
 	first = last;

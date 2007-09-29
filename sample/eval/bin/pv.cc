@@ -70,6 +70,9 @@ int main(int argc, char **argv)
   else if (eval_type == "rich") {
     eval.reset(new gpsshogi::RichEval());
   }
+  else if (eval_type == "progress") {
+    eval.reset(new gpsshogi::ProgressEval());
+  }
   else {
     std::cerr << "unknown eval type " << eval_type << "\n";
     throw std::runtime_error("unknown eval type");

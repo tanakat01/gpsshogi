@@ -5,6 +5,9 @@
 #include "eval/attackEval.h"
 #include "eval/defenseEval.h"
 #include "osl/eval/pieceEval.h"
+#include "osl/eval/progressEval.h"
+#include "osl/mobility/allMobility.h"
+#include "osl/misc/fixedCapacityVector.h"
 #include <fstream>
 #include <iostream>
 
@@ -228,6 +231,123 @@ RichEval::showAll(std::ostream& os) const
   piece.showAll(os);
   for (size_t i=0; i<others.size(); ++i)
     others[i].showAll(os);
+}
+
+/* ------------------------------------------------------------------------- */
+
+gpsshogi::
+ProgressEval::ProgressEval() : HasWeights<Eval>(1+MobilityLimit*4)
+{
+  static bool initialized = false;
+  if (! initialized) {
+    initialized = true;
+    osl::eval::ProgressEval::setUp();
+  }
+  std::fill(&values[0], &values[0]+dim, 1);
+}
+
+gpsshogi::
+ProgressEval::~ProgressEval()
+{
+}
+
+int gpsshogi::
+ProgressEval::index(const NumEffectState& state, Piece p)
+{
+  assert(p.isOnBoard());
+  assert(unpromote(p.ptype()) == BISHOP || unpromote(p.ptype()) == ROOK);
+  int c = std::min(MobilityLimit-1, mobility::AllMobility::count(state,p));
+  if (p.isPromoted())
+    c += MobilityLimit;
+  if (unpromote(p.ptype()) == ROOK)
+    c += MobilityLimit*2;
+  return 1 + c;			// 1 for osl::ProgressEval
+}
+
+int gpsshogi::
+ProgressEval::eval(const NumEffectState& state) const
+{
+  int sum = osl::eval::ProgressEval(state).value()/16;
+
+  osl::FixedCapacityVector<int,40> indices;
+  for (int i=PtypeTraits<BISHOP>::indexMin;
+       i<PtypeTraits<BISHOP>::indexLimit;++i)
+    indices.push_back(i);
+  for (int i=PtypeTraits<ROOK>::indexMin;
+       i<PtypeTraits<ROOK>::indexLimit;++i)
+    indices.push_back(i);
+  
+  // bishop, rook mobility
+  for (size_t i=0; i<indices.size(); ++i) {
+    const Piece p = state.getPieceOf(indices[i]);
+    if (! p.isOnBoard())
+      continue;
+    const int index = this->index(state, p);
+    const int value = this->value(index);
+    sum += (p.owner()==BLACK) ? value : -value;  
+  }
+  return sum;
+}
+
+void gpsshogi::
+ProgressEval::features(const NumEffectState& state, double& value,
+		       vector<std::pair<int, double> >& diffs, int offset) const
+{
+  int pe = osl::eval::ProgressEval(state).value()/16;
+  diffs.push_back(std::make_pair(0+offset, pe));
+  value = pe*this->value(0);
+
+  // bishop, rook mobility
+  FixedCapacityVector<int,40> indices;
+  for (int i=PtypeTraits<BISHOP>::indexMin;
+       i<PtypeTraits<BISHOP>::indexLimit;++i)
+    indices.push_back(i);
+  for (int i=PtypeTraits<ROOK>::indexMin;
+       i<PtypeTraits<ROOK>::indexLimit;++i)
+    indices.push_back(i);
+  for (size_t i=0; i<indices.size(); ++i) {
+    const Piece p = state.getPieceOf(indices[i]);
+    if (! p.isOnBoard())
+      continue;
+    const int index = this->index(state, p);
+    const int v = this->value(index);
+    diffs.push_back(std::make_pair(index+offset, (p.owner() == BLACK) ? 1.0 : -1.0));
+    value += (p.owner()==BLACK) ? v : -v;
+  }
+}
+
+bool gpsshogi::
+ProgressEval::load(const char *filename)
+{
+  std::ifstream is(filename);
+  for (size_t i=0; i<dimension(); ++i)
+    is >> values[i];
+  return is;
+}
+
+void gpsshogi::
+ProgressEval::save(const char *filename) const
+{
+  std::ofstream os(filename);
+  for (size_t i=0; i<dimension(); ++i)
+    os << values[i] << std::endl;
+}
+
+void gpsshogi::
+ProgressEval::setWeight(const double* w)
+{
+  setWeightScale(w, 1.0/w[0]);
+}
+
+void gpsshogi::
+ProgressEval::showSummary(std::ostream& os) const
+{
+  for (size_t i=1; i<dimension(); ++i) {
+    os << values[i] << "  ";
+    if ((i % MobilityLimit) == 0)
+      os << std::endl;
+  }
+  os << std::endl;
 }
 
 /* ------------------------------------------------------------------------- */
