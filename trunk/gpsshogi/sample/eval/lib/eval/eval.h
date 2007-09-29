@@ -138,6 +138,25 @@ namespace gpsshogi
     void showAll(std::ostream&) const;
   };
 
+  class ProgressEval : public HasWeights<Eval>
+  {
+  public:
+    ProgressEval();
+    ~ProgressEval();
+    int eval(const NumEffectState&) const;
+    bool load(const char *filename);
+    void save(const char *filename) const;
+    void setWeight(const double*);
+    
+    void features(const NumEffectState&, double& value,
+		  vector<std::pair<int, double> >&, int) const;
+    double differential(const NumEffectState& state, size_t index) const;
+    void showSummary(std::ostream&) const;
+
+    static int index(const NumEffectState& state, Piece);
+    enum { MobilityLimit = 8 };
+  };
+
 } // namespace gpsshogi
 
 template <class EvalOrEvalBase>
