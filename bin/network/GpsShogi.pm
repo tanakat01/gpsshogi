@@ -149,7 +149,7 @@ sub read ($)
 sub make_time_string() {
     my ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst) = localtime(time);
     $year += 1900; $mon += 1;
-    return sprintf('%04d%02d%02d-%02d:%02d:%02d',
+    return sprintf('%04d%02d%02d-%02d-%02d-%02d',
 		   $year,$mon,$mday,$hour,$min,$sec);
 }
 
