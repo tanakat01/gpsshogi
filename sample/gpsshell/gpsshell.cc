@@ -9,12 +9,15 @@
 #include "osl/record/csaRecord.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/game_playing/gameState.h"
-using namespace osl;
+#include "osl/search/searchState2.h"
+#include "osl/search/moveGenerator.h"
 
-#include <sys/time.h>
-#include <sys/types.h>
-#include <sys/stat.h>
-#include <unistd.h>
+#include "SReadline.h"
+#include "Poco/Net/HTTPStreamFactory.h"
+
+#include <boost/function.hpp>
+#include <boost/functional.hpp>
+#include <boost/thread.hpp>
 
 #include <iostream>
 #include <vector>
@@ -22,17 +25,19 @@ using namespace osl;
 #include <map>
 #include <list>
 #include <algorithm>
+#include <sstream>
+#include <fstream>
 #include <cstdlib>
-using namespace std;
 
-#include <boost/function.hpp>
-#include <boost/functional.hpp>
-#include <boost/thread.hpp>
-using namespace boost;
+#include <sys/time.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
-#include "SReadline.h"
+using namespace osl;
 using namespace swift;
-#include "Poco/Net/HTTPStreamFactory.h"
+using namespace boost;
+using namespace std;
     
 // The following typedefs and the struct are
 // for "advanced" completers
@@ -160,14 +165,26 @@ void openurl(const std::vector<string>& tokens)
 void next(const std::vector<string>& unused);
 void next(const std::vector<string>& unused)
 {
-  board.next();
+  int distance = 1;
+  if (unused.size() > 1) {
+    std::istringstream is(unused[1]);
+    is >> distance;
+  }
+  for (int i=0; i<distance; ++i)
+    board.next();
   board.showState();
 }
 
 void prev(const std::vector<string>& unused);
 void prev(const std::vector<string>& unused)
 {
-  board.prev();
+  int distance = 1;
+  if (unused.size() > 1) {
+    std::istringstream is(unused[1]);
+    is >> distance;
+  }
+  for (int i=0; i<distance; ++i)
+    board.prev();
   board.showState();
 }
 
@@ -235,6 +252,28 @@ void search(const std::vector<string>& unused)
   thread.join();
 }
 
+void generateMoves(const std::vector<string>& unused)
+{
+  static int limit = 1000;
+  if (unused.size() > 1) {
+    std::istringstream is(unused[1]);
+    is >> limit;
+  }
+  static DualCheckmateSearcher<> checkmate;
+  const NumEffectState state = board.getState();
+  search::SearchState2 sstate(state, checkmate);
+  search::MoveGenerator generator;
+  search::SimpleHashRecord record;
+  generator.init(limit, &record, eval::ProgressEval(state).progress32(),
+		 state, Move());
+  MoveLogProbVector moves;
+  generator.generateAll(state.getTurn(), sstate, moves);
+  std::cout << "limit " << limit << "\n";
+  for (size_t i=0; i<moves.size(); ++i)
+    std::cout << record::csa::show(moves[i].getMove()) 
+	      << "  " << moves[i].getLogProb() << "\n";
+}
+
 void showStates(const std::vector<string>& unused);
 void showStates(const std::vector<string>& unused)
 {
@@ -244,6 +283,15 @@ void showStates(const std::vector<string>& unused)
   }
 }
 
+void csaShow(const std::vector<string>& unused)
+{
+  if (unused.size() == 1) {
+    std::cout << board.getState();
+    return;
+  }
+  std::ofstream os(unused[1].c_str());
+  os << board.getState();
+}
 } // namespace gpsshell
 } // namespace osl
 
@@ -292,6 +340,8 @@ int main(int argc, char **argv)
   advanced_completers.push_back( MyElement( "rollback",   osl::gpsshell::rollBack ) );
   advanced_completers.push_back( MyElement( "eval",       osl::gpsshell::eval ) );
   advanced_completers.push_back( MyElement( "search",     osl::gpsshell::search ) );
+  advanced_completers.push_back( MyElement( "generatemoves",     osl::gpsshell::generateMoves ) );
+  advanced_completers.push_back( MyElement( "csashow",     osl::gpsshell::csaShow ) );
   advanced_completers.push_back( MyElement( "showstates", osl::gpsshell::showStates ) );
 
   // Now register the completers.
