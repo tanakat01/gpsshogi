@@ -102,8 +102,7 @@ Board::showEval() const
             << eval.value() << " ("
             << eval.openingValue()*16 << " "
             << eval.endgameValue()*16 << " "
-            << eval.attackBonus() << " "
-            << eval.defenseBonus() << " "
+            << eval.attackDefenseBonus() << " "
             << eval.minorPieceValue() << ")"
             << std::endl;
   osl::progress::Effect5x3 progress(state);
