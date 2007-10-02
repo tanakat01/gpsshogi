@@ -63,7 +63,7 @@ int main(int argc, char **argv)
      "search depth")
     ("verbose,v",
      po::value<int>(&verbose)->default_value(1),
-     "search depth")
+     "verboseness")
     ("all-moves,a",
      po::value<bool>(&all_moves)->default_value(false),
      "generate all moves instead of heuristic selection")
