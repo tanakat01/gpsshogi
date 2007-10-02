@@ -20,7 +20,7 @@ endif
 CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
 LOADLIBES += -lboost_program_options$(BOOST_POSTFIX) -lboost_thread$(BOOST_POSTFIX)
 
-SRCS = getRpData2.cc showCategory.cc
+SRCS = getRpData2.cc showCategory.cc rating/rating.cc
 PROGRAMS = $(SRCS:.cc=)
 
 all: $(PROGRAMS)
