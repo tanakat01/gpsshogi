@@ -490,8 +490,8 @@ struct AnalyzeInThread
 
 	table.analyze(state, eval, history, moves[j]);
       next:
-	ApplyMoveOfTurn::doMove(eval, state, moves[j]);
 	ApplyMoveOfTurn::doMove(state, moves[j]);
+	eval.update(state, moves[j]);
 	history.push(moves[j]);
       }
     }
