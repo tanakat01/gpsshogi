@@ -3,27 +3,37 @@
 // http://remi.coulom.free.fr/Amsterdam2007/
 
 #include "osl/checkmate/immediateCheckmate.h"
+#include "osl/checkmate/checkmateIfCapture.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/move_generator/legalMoves.h"
 #include "osl/state/numEffectState.h"
 #include "osl/effect_util/effectUtil.h"
+#include "osl/effect_util/shadowEffect.h"
+#include "osl/effect_util/additionalEffect.h"
+#include "osl/effect_util/sendOffPosition.h"
 #include "osl/move_classifier/check_.h"
 #include "osl/move_classifier/moveAdaptor.h"
 #include "osl/record/kisen.h"
+#include "osl/record/csaRecord.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/container/moveVector.h"
 #include "osl/container/moveStack.h"
 #include "osl/container/moveLogProbVector.h"
+#include "osl/stat/average.h"
+#include "osl/stat/histogram.h"
 
 #include <boost/thread/thread.hpp>
 #include <boost/ptr_container/ptr_vector.hpp>
 #include <boost/program_options.hpp>
+#include <boost/filesystem/path.hpp>
+#include <boost/filesystem/operations.hpp>
 #include <algorithm>
 #include <valarray>
 #include <string>
 #include <iostream>
 #include <iomanip>
 #include <cmath>
+#include <unistd.h>
 
 using namespace osl;
 
@@ -33,15 +43,18 @@ typedef std::pair<int,int> range_t;
 
 void analyze();
 
-size_t num_records;
+size_t kisen_start, num_records;
 std::string kisen_filename;
 int verbose;
-std::string output_filename, input_filename;
+std::string output_directory, input_directory;
 bool verify;
+std::string csa_filename;
 size_t num_cpus;
 
 int main(int argc, char **argv)
+
 {
+  nice(20);
   po::options_description options("all_options");
   options.add_options()
     ("num-records,n",
@@ -50,18 +63,24 @@ int main(int argc, char **argv)
     ("kisen-file,k",
      po::value<std::string>(&kisen_filename)->default_value("../../data/kisen/01.kif"),
      "filename for records to be analyzed")
+    ("kisen-start",
+     po::value<size_t>(&kisen_start)->default_value(0),
+     "start id of kisen records")
     ("output,o",
-     po::value<std::string>(&output_filename)->default_value("rating.txt"),
-     "filename for store rating conputed")
+     po::value<std::string>(&output_directory)->default_value("./new-data"),
+     "directory for storng rating conputed")
     ("load,l",
-     po::value<std::string>(&input_filename)->default_value("rating.txt"),
-     "filename for initial rating")
+     po::value<std::string>(&input_directory)->default_value("./data"),
+     "directory for initial rating")
     ("num-cpus,N",
      po::value<size_t>(&num_cpus)->default_value(1),
      "number cpus to be used")
     ("verify",
      po::value<bool>(&verify)->default_value(false),
      "verify instead of learn")
+    ("csa-filename",
+     po::value<std::string>(&csa_filename)->default_value(""),
+     "position of csa filename for verify")
     ("verbose,v",
      po::value<int>(&verbose)->default_value(1),
      "verboseness")
@@ -86,6 +105,14 @@ int main(int argc, char **argv)
   analyze();
 }
 
+struct RatingEnv
+{
+  MoveStack history;
+  Position8 sendoffs;
+};
+
+/* ------------------------------------------------------------------------- */
+
 class Feature
 {
   std::string my_name;
@@ -94,7 +121,7 @@ public:
   {
   }
   virtual ~Feature();
-  virtual bool match(const NumEffectState& state, Move, const MoveStack&) const =0;
+  virtual bool match(const NumEffectState& state, Move, const RatingEnv&) const =0;
   const std::string& name() const { return my_name; }
 };
 
@@ -109,9 +136,9 @@ public:
   TakeBack() : Feature("TakeBack")
   {
   }
-  bool match(const NumEffectState&, Move move, const MoveStack& history) const
+  bool match(const NumEffectState&, Move move, const RatingEnv& env) const
   {
-    return move.to() == history.lastMove().to();
+    return env.history.hasLastMove() && move.to() == env.history.lastMove().to();
   }
 };
 
@@ -121,36 +148,34 @@ public:
   TakeBack2() : Feature("TakeBack2")
   {
   }
-  bool match(const NumEffectState&, Move move, const MoveStack& history) const
+  bool match(const NumEffectState&, Move move, const RatingEnv& env) const
   {
-    return history.hasLastMove(2)
-      && move.to() == history.lastMove().to()
-      && move.to() == history.lastMove(2).to();
+    return env.history.hasLastMove(2)
+      && move.to() == env.history.lastMove().to()
+      && move.to() == env.history.lastMove(2).to();
   }
 };
 
 class Capture : public Feature
 {
+public:
+  enum { INF = 999999 };
+private:
   int first, last;
   static const std::string name(int first, int last) 
   {
     std::ostringstream os;
-    os << "Cap(";
-    if (first == -999999)
+    os << "(";
+    if (first == -INF)
       os << "-inf";
     else
       os << first;
-    os << ",";
-    if (last == 999999)
-      os << "inf";
-    else
-      os << last;
-    os << ")";
+    os << " <= )";
     return os.str();
   }
 public:
   Capture(int f, int l) : Feature(name(f, l)), first(f), last(l) {}
-  bool match(const NumEffectState& state, Move move, const MoveStack&) const
+  bool match(const NumEffectState& state, Move move, const RatingEnv&) const
   {
     int see = PieceEval::computeDiffAfterMoveForRP(state, move);
     see = see*100/128;
@@ -158,44 +183,95 @@ public:
   }
 };
 
-class DirectCheck : public Feature
+const CArray<const char*,3> check_property = {{ "Direct", "Open", "Both" }};
+class Check : public Feature
 {
+  int property;
 public:
-  DirectCheck() : Feature("DirectCheck") {}
-  bool match(const NumEffectState& state, Move move, const MoveStack&) const
+  Check(int p) : Feature(check_property[p]), property(p) {}
+  bool match(const NumEffectState& state, Move move, const RatingEnv&) const
   {
     using namespace osl::move_classifier;
-    return PlayerMoveAdaptor<osl::move_classifier::DirectCheck>::isMember(state, move);
-  }
-};
-class OpenCheck : public Feature
-{
-public:
-  OpenCheck() : Feature("OpenCheck") {}
-  bool match(const NumEffectState& state, Move move, const MoveStack&) const
-  {
-    using namespace osl::move_classifier;
-    return ConditionAdaptor<osl::move_classifier::OpenCheck>::isMember(state, move);
+    if (property == 0)
+      return PlayerMoveAdaptor<osl::move_classifier::DirectCheck>::isMember(state, move)
+	&& ! ConditionAdaptor<osl::move_classifier::OpenCheck>::isMember(state, move);
+    if (property == 1)
+      return ! PlayerMoveAdaptor<osl::move_classifier::DirectCheck>::isMember(state, move)
+	&& ConditionAdaptor<osl::move_classifier::OpenCheck>::isMember(state, move);
+    return PlayerMoveAdaptor<osl::move_classifier::DirectCheck>::isMember(state, move)
+      && ConditionAdaptor<osl::move_classifier::OpenCheck>::isMember(state, move);
   }
 };
 
-class Attacked : public Feature
+class CheckmateIfCapture : public Feature
 {
 public:
-  Attacked() : Feature("Attacked") {}
-  bool match(const NumEffectState& state, Move move, const MoveStack&) const
+  CheckmateIfCapture() : Feature("CheckmateCap") {}
+  bool match(const NumEffectState& state, Move move, const RatingEnv&) const
   {
-    return ! move.isDrop() && state.hasEffectBy(alt(move.player()), move.from());
+    return checkmate::CheckmateIfCapture::effectiveAttack
+      (const_cast<NumEffectState&>(state), move, 0); // XXX: evil cast
   }
 };
 
-class Supported : public Feature
+class SendOff : public Feature
 {
 public:
-  Supported() : Feature("Supported") {}
-  bool match(const NumEffectState& state, Move move, const MoveStack&) const
+  SendOff() : Feature("SendOff") {}
+  bool match(const NumEffectState& state, Move move, const RatingEnv& env) const
   {
-    return ! move.isDrop() && state.hasEffectBy(move.player(), move.from());
+    return env.sendoffs.isMember(move.to());
+  }
+};
+
+struct CountEffect
+{
+  int attack, defense;
+  CountEffect(int a, int d) : attack(a), defense(d)
+  {
+  }
+  static std::pair<int,int> count(const NumEffectState& state, Position position) 
+  {
+    int attack = 0, defense = 0;
+    if (position.isOnBoard()) {
+      assert(position.isOnBoard());
+      const Player turn = state.getTurn();
+      attack = std::min(2, state.countEffect(turn, position));
+      defense = std::min(2, state.countEffect(alt(turn), position));
+      if (attack ==1 && defense == 1) {
+	attack += (AdditionalEffect::count2(state, position, turn) > 0);
+	defense += (AdditionalEffect::count2(state, position, alt(turn)) > 0);
+      }
+    }
+    return std::make_pair(attack, defense);
+  }
+  bool match(const NumEffectState& state, Position position) const
+  {
+    std::pair<int,int> ad = count(state, position);
+    return attack == ad.first && defense == ad.second;
+  }
+  static std::string name(int attack, int defense) 
+  {
+    std::ostringstream ss;
+    ss << attack << defense;
+    return ss.str();
+  }
+  static int index(const NumEffectState& state, Position position) 
+  {
+    std::pair<int,int> ad = count(state, position);
+    return ad.first*3+ad.second;
+  }
+};
+
+/** attack defense は通常と逆 */
+class FromEffect : public Feature, CountEffect
+{
+public:
+  FromEffect(int attack, int defense) 
+    : Feature("FE"+CountEffect::name(attack, defense)), CountEffect(attack, defense) {}
+  bool match(const NumEffectState& state, Move move, const RatingEnv&) const
+  {
+    return ! move.isDrop() && CountEffect::match(state, move.from());
   }
 };
 
@@ -203,21 +279,50 @@ class ToSupported : public Feature
 {
 public:
   ToSupported() : Feature("ToSupported") {}
-  bool match(const NumEffectState& state, Move move, const MoveStack&) const
+  bool match(const NumEffectState& state, Move move, const RatingEnv&) const
   {
     return state.hasEffectBy(move.player(), move.to());
   }
 };
 
-class Block : public Feature
+class ShadowEffect1 : public Feature
 {
 public:
-  Block() : Feature("Block") {}
-  bool match(const NumEffectState& state, Move move, const MoveStack&) const
+  ShadowEffect1() : Feature("ShadowEffect1") {}
+  bool match(const NumEffectState& state, Move move, const RatingEnv&) const
   {
-    return state.hasEffectByPtype<LANCE>(alt(move.player()), move.to())
+    return ShadowEffect::count2(state, move.to(), move.player()) == 1;
+  }
+};
+
+class ShadowEffect2 : public Feature
+{
+public:
+  ShadowEffect2() : Feature("ShadowEffect2") {}
+  bool match(const NumEffectState& state, Move move, const RatingEnv&) const
+  {
+    return ShadowEffect::count2(state, move.to(), move.player()) == 2;
+  }
+};
+
+class Block : public Feature
+{
+  int property;
+public:
+  Block(int p) : Feature((p == 0 ? "Block" : (p == 1 ? "BlockSelf" : "BlockBoth"))), property(p) {}
+  bool match(const NumEffectState& state, Move move, const RatingEnv&) const
+  {
+    const bool block = state.hasEffectByPtype<LANCE>(alt(move.player()), move.to())
       || state.hasEffectByPtype<BISHOP>(alt(move.player()), move.to())
       || state.hasEffectByPtype<ROOK>(alt(move.player()), move.to());
+    const bool block_self = state.hasEffectByPtype<LANCE>(move.player(), move.to())
+      || state.hasEffectByPtype<BISHOP>(move.player(), move.to())
+      || state.hasEffectByPtype<ROOK>(move.player(), move.to());
+    if (property == 0)
+      return block && !block_self;
+    if (property == 1)
+      return !block && block_self;
+    return block && block_self;
   }
 };
 
@@ -225,7 +330,7 @@ class Open : public Feature
 {
 public:
   Open() : Feature("Open") {}
-  bool match(const NumEffectState& state, Move move, const MoveStack&) const
+  bool match(const NumEffectState& state, Move move, const RatingEnv&) const
   {
     if (move.isDrop())
       return false;
@@ -235,149 +340,334 @@ public:
   }
 };
 
-class Drop : public Feature
-{
-public:
-  Drop() : Feature("Drop") {}
-  bool match(const NumEffectState& state, Move move, const MoveStack&) const
-  {
-    return move.isDrop();
-  }
-};
-
 class ContinueCapture : public Feature
 {
 public:
   ContinueCapture() : Feature("Cont.Capture") {}
-  bool match(const NumEffectState& state, Move move, const MoveStack& history) const
+  bool match(const NumEffectState& state, Move move, const RatingEnv& env) const
   {
-    return history.hasLastMove(2) && history.lastMove(2).to() == move.from();
+    return env.history.hasLastMove(2) && env.history.lastMove(2).to() == move.from();
   }
 };
 
-class Soppo : public Feature
+class Karanari : public Feature
 {
-  int first, last;
 public:
-  static const std::string name(int first, int last) 
+  Karanari() : Feature("Karanari") {}
+  bool match(const NumEffectState& state, Move move, const RatingEnv&) const
+  {
+    return move.isPromote() && move.capturePtype() == PTYPE_EMPTY
+      && isMajorBasic(move.oldPtype()) && move.from().canPromote(move.player())
+      && move.to().canPromote(move.player());
+  }
+};
+
+class RookDefense : public Feature
+{
+public:
+  RookDefense() : Feature("RookDefense") 
+  {
+  }
+  bool match(const NumEffectState& state, Move move, const RatingEnv&) const
+  {
+    if (move.isDrop())
+      return false;
+    Piece rook1 = state.getPieceOf(PtypeTraits<ROOK>::indexMin);
+    Piece rook2 = state.getPieceOf(PtypeTraits<ROOK>::indexMin + 1);
+    if (move.from() == rook2.position()) 
+      std::swap(rook1, rook2);
+    if (move.from() != rook1.position() 
+	|| rook2.position().isPieceStand()
+	|| rook2.owner() == move.player()
+	|| rook2.position().x() != move.to().x())
+      return false;
+    return (move.to().y() - rook2.position().y())*playerToMul(move.player()) > 0;
+  }
+};
+
+struct DropPtype
+{
+  Ptype ptype;
+  bool drop;
+  DropPtype(Ptype p, bool d) : ptype(p), drop(d)
+  {
+  }
+  bool match(Move m) const
+  {
+    return (m.ptype() == ptype) && (m.isDrop() == drop);
+  }
+  static std::string name(Ptype ptype, bool drop) 
+  {
+    return std::string(Ptype_Table.getCsaName(ptype)) + (drop ? "d" : "m");
+  }
+  enum { UNIT = PTYPE_MAX+1-PTYPE_PIECE_MIN + (PTYPE_MAX+1 - (PTYPE_BASIC_MIN+1)) };
+  static int index(Move move) 
+  {
+    const Ptype ptype = move.ptype();
+    int index;
+    if (! isBasic(ptype) || ptype == KING)
+      index = ptype - PTYPE_PIECE_MIN;
+    else
+      index = (PTYPE_BASIC_MIN+1-PTYPE_PIECE_MIN) + (ptype - (PTYPE_BASIC_MIN+1))*2 + move.isDrop();
+    return index;
+  }
+};
+
+class RelativeKingX : public Feature, DropPtype
+{
+  int x;
+  bool attack;
+public:
+  static const std::string name(int x, bool /*attack*/) 
   {
     std::ostringstream os;
-    os << "Soppo(" << first << "," << last << ")";
+    os << "X" << x;
     return os.str();
   }
-  Soppo(int f, int l) : Feature(name(f,l)), first(f), last(l) {}
-  static int distance(Position l, Position r) 
+  RelativeKingX(int ix, bool a, Ptype ptype, bool drop) 
+    : Feature(name(ix,a)+DropPtype::name(ptype, drop)), DropPtype(ptype, drop), x(ix), attack(a) {}
+  static int makeX(bool attack, const NumEffectState& state, Move move) 
   {
-    return abs(l.x() - r.x()) + abs(l.y() - r.y());
+    const Position king = state.getKingPosition(attack ? alt(move.player()) : move.player());
+    return abs(move.to().x() - king.x());
   }
-  static int distance(const NumEffectState& state, Position to) 
+  bool match(const NumEffectState& state, Move move, const RatingEnv&) const
   {
-    const Position black = state.getKingPosition(BLACK);
-    const Position white = state.getKingPosition(WHITE);
-    return std::min(distance(black, to), distance(white, to));
-  }
-  bool match(const NumEffectState& state, Move move, const MoveStack& history) const
-  {
-    int distance = this->distance(state, move.to());
-    return first <= distance && distance < last;
-  }
-};
-
-class Tataki : public Feature
-{
-public:
-  Tataki() : Feature("Tataki") {}
-  bool match(const NumEffectState& state, Move move, const MoveStack& history) const
-  {
-    if (move.ptype() != PAWN)
+    if (! DropPtype::match(move))
       return false;
-    const Player player = move.player();
-    const Position front = Board_Table.nextPosition(player, move.to() ,U);
-    return state.getPieceAt(front).isOnBoardByOwner(alt(player))
-      && ! state.hasEffectBy(player, move.to());
+    return makeX(attack, state, move) == x;
   }
 };
 
-class PawnAttack : public Feature
+class RelativeKingY : public Feature, DropPtype
 {
+  int y;
+  bool attack;
 public:
-  PawnAttack() : Feature("PawnAttack") {}
-  bool match(const NumEffectState& state, Move move, const MoveStack& history) const
+  static const std::string name(int y, bool /*attack*/) 
   {
-    if (move.ptype() != PAWN)
+    std::ostringstream os;
+    os << "Y" << y;
+    return os.str();
+  }
+  RelativeKingY(int iy, bool a, Ptype ptype, bool drop) 
+    : Feature(name(iy,a)+DropPtype::name(ptype, drop)), DropPtype(ptype, drop), y(iy), attack(a) {}
+  static int makeY(bool attack, const NumEffectState& state, Move move)
+  {
+    const Position king = state.getKingPosition(attack ? alt(move.player()) : move.player());
+    int diff = move.to().y() - king.y();
+    if (move.player() == WHITE)
+      diff = -diff;
+    return diff;
+  }
+  bool match(const NumEffectState& state, Move move, const RatingEnv&) const
+  {
+    if (! DropPtype::match(move))
       return false;
-    const Player player = move.player();
-    const Position front = Board_Table.nextPosition(player, move.to() ,U);
-    return state.getPieceAt(front).isOnBoardByOwner(alt(player))
-      && state.hasEffectBy(player, move.to());
+    return makeY(attack, state, move) == y;
   }
 };
 
-class PositionX : public Feature
+class PositionX : public Feature, DropPtype
 {
   int x;
   static const std::string name(int x) 
   {
     std::ostringstream os;
-    os << "PX" << x;
+    os << "PX" << x << "-";
     return os.str();
   }
 public:
-  PositionX(int ix) : Feature(name(ix)), x(ix) {}
-  bool match(const NumEffectState& state, Move move, const MoveStack&) const
+  PositionX(int ix, Ptype ptype, bool drop) 
+    : Feature(name(ix)+DropPtype::name(ptype, drop)), DropPtype(ptype, drop), x(ix) {}
+  static int makeX(Move move)
   {
     int mx = move.to().x();
     if (mx > 5)
       mx = 10-mx;
-    return x == mx;
+    return mx;
+  }
+  bool match(const NumEffectState& state, Move move, const RatingEnv&) const
+  {
+    if (! DropPtype::match(move))
+      return false;
+    return x == makeX(move);
   }
 };
 
-class PositionY : public Feature
+class PositionY : public Feature, DropPtype
 {
   int y;
   static const std::string name(int y) 
   {
     std::ostringstream os;
-    os << "PY" << y;
+    os << "PY" << y << "-";
     return os.str();
   }
 public:
-  PositionY(int iy) : Feature(name(iy)), y(iy) {}
-  bool match(const NumEffectState& state, Move move, const MoveStack&) const
+  PositionY(int iy, Ptype ptype, bool drop) 
+    : Feature(name(iy)+DropPtype::name(ptype, drop)), DropPtype(ptype, drop), y(iy) {}
+  static int makeY(Move move) 
   {
     int my = move.to().y();
     if (move.player() == WHITE)
       my = 10 - my;
-    if (move.ptype() == KNIGHT || move.ptype() == LANCE)
-      --my;
-    return y == my;
+    return my;
+  }
+  bool match(const NumEffectState& state, Move move, const RatingEnv&) const
+  {
+    if (! DropPtype::match(move))
+      return false;
+    return y == makeY(move);
   }
 };
 
-/** independent set of features */
+class Pattern : public Feature, CountEffect
+{
+  Direction direction;
+  Ptype self, target;
+  bool same;
+  static const std::string name(Direction d, Ptype self, Ptype target, bool same) 
+  {
+    std::ostringstream os;
+    os << d << "-" << Ptype_Table.getCsaName(self) << "-" 
+       << Ptype_Table.getCsaName(target) << (same ? "=" : "!");
+    return os.str();
+  }
+public:
+  Pattern(Direction d, Ptype s, Ptype t, bool ss, int attack, int defense) 
+    : Feature(name(d, s, t, ss)+CountEffect::name(attack, defense)), CountEffect(attack, defense),
+      direction(d), self(s), target(t), same(ss)
+  {
+  }
+  bool match(const NumEffectState& state, Move move, const RatingEnv&) const
+  {
+    if (move.ptype() != self)
+      return false;
+    const Position position = Board_Table.nextPosition(move.player(), move.to(), direction);    
+    const Piece p = (position == move.from()) ? Piece::EMPTY() : state.getPieceAt(position);
+    if (p.ptype() != target)
+      return false;
+    if (! CountEffect::match(state, position))
+      return false;
+    if (!isPiece(target))
+      return true;
+    return same == (p.owner() == move.player());
+  }
+};
+
+class PatternLong : public Feature, CountEffect
+{
+  Direction direction;
+  Ptype self, target;
+  bool promotable, same;
+  static const std::string name(Direction d, Ptype self, Ptype target, bool promotable, bool same) 
+  {
+    std::ostringstream os;
+    os << d << "-" << Ptype_Table.getCsaName(self) << "-" 
+       << Ptype_Table.getCsaName(target) << (same ? "=" : "!") << (promotable ? "p" : "-");
+    return os.str();
+  }
+public:
+  PatternLong(Direction d, Ptype s, Ptype t, bool p, bool ss, int attack, int defense) 
+    : Feature(name(d, s, t, p, ss)+CountEffect::name(attack, defense)), CountEffect(attack, defense),
+      direction(d), self(s), target(t), promotable(p), same(ss)
+  {
+    assert(unpromote(s) == LANCE || unpromote(s) == BISHOP || unpromote(s) == ROOK);
+  }
+  static bool isPromotable(const NumEffectState& state, Move move, Piece p) 
+  {
+    bool result = move.to().canPromote(move.player());
+    if (! result)
+      result = (! p.isEdge()) && p.position().canPromote(move.player());
+    return result;
+  }
+  bool match(const NumEffectState& state, Move move, const RatingEnv&) const
+  {
+    if (move.ptype() != self)
+      return false;
+    Piece p = state.nextPiece(move.to(), Board_Table.getOffset(move.player(), direction));
+    if (! move.isDrop() && p == state.getPieceAt(move.from()))
+      p = state.nextPiece(move.from(), Board_Table.getOffset(move.player(), direction));
+    if (p.ptype() != target)
+      return false;
+    if (isPromotable(state, move, p) != promotable)
+      return false;
+    if (! CountEffect::match(state, p.position()))
+      return false;
+    if (! isPiece(target))
+      return true;
+    return same == (p.owner() == move.player());
+  }
+};
+
+/* ------------------------------------------------------------------------- */
+
+/** mutually exclusive set of features */
 struct Group : public boost::ptr_vector<Feature> 
 {
-  Group() {}
-  Group(Feature *f) { push_back(f); }
+  std::string group_name;
+  
+  Group(const std::string& name) : group_name(name) {}
+  Group(Feature *f) : group_name(f->name()) { push_back(f); }
   virtual ~Group();
   virtual void show(std::ostream&, int name_width, const range_t& range, 
 		    const vector<double>& weights) const;
-  void showMinMax(std::ostream& os, int name_width, const range_t& range, 
-		  const vector<double>& weights, const char *name) const;
-  void showAll(std::ostream& os, int name_width, const range_t& range, 
-	       const vector<double>& weights, const char *name) const
+
+  /** @return -1 if not found */
+  virtual int findMatch(const NumEffectState& state, Move m, const RatingEnv& env) const
   {
-    showMinMax(os, name_width, range, weights, name);
+    for (size_t j=0; j<size(); ++j) {
+      if ((*this)[j].match(state, m, env)) 
+	return j;
+    }
+    return -1;
+  }
+
+  void showMinMax(std::ostream& os, int name_width, const range_t& range, 
+		  const vector<double>& weights) const;
+  void showAll(std::ostream& os, int name_width, const range_t& range, 
+	       const vector<double>& weights) const
+  {
+    showMinMax(os, name_width, range, weights);
     for (size_t i=0; i<size(); ++i) {
       os << " " << (*this)[i].name() << " " << 400*log10(weights[i+range.first]);
     }
     os << "\n";
   }
+  void showTopN(std::ostream& os, int name_width, const range_t& range, 
+		const vector<double>& weights, int n) const;
+  void saveResult(const std::string& directory, const range_t& range, 
+		  const vector<double>& weights) const;
+  void load(const std::string& directory, const range_t& range, 
+	    vector<double>& weights) const;
 };
 
 Group::~Group()
 {
+}
+
+void Group::saveResult(const std::string& directory, const range_t& range, 
+		       const vector<double>& weights) const
+{
+  {
+    boost::filesystem::path dir(directory);
+    boost::filesystem::create_directory(dir);
+  }
+  
+  std::string filename = directory + "/" + group_name + ".txt";
+  std::ofstream os(filename.c_str());
+  for (int i=range.first; i<range.second; ++i)
+    os << std::setprecision(8) << weights[i] << "\n";
+}
+
+void Group::load(const std::string& directory, const range_t& range, 
+		 vector<double>& weights) const
+{  
+  std::string filename = directory + "/" + group_name + ".txt";
+  std::ifstream is(filename.c_str());
+  for (int i=range.first; i<range.second; ++i)
+    is >> weights[i];
 }
 
 void Group::show(std::ostream& os, int name_width, const range_t& range, 
@@ -391,54 +681,269 @@ void Group::show(std::ostream& os, int name_width, const range_t& range,
 }
 
 void Group::showMinMax(std::ostream& os, int name_width, const range_t& range, 
-		       const vector<double>& weights, const char *name) const 
+		       const vector<double>& weights) const 
 {
-  double min = 10000000000, max = -10000000000;
+  double min = 10000000000, max = -min;
     for (size_t i=0; i<size(); ++i) {
       min = std::min(min, 400*log10(weights[i+range.first]));
       max = std::max(max, 400*log10(weights[i+range.first]));
     }
     os << std::setw(name_width) 
-       << name
+       << group_name
        << "  [" << min << " -- " << max << "] ";
 }
 
-struct CaptureGroup : public Group
+void Group::showTopN(std::ostream& os, int name_width, const range_t& range, 
+		     const vector<double>& weights, int n) const
 {
-#ifdef __GNUC__
-  __attribute__ ((noinline))
-#endif
-  CaptureGroup()
+  if ((int)weights.size() <= n*2)
+    return showAll(os, name_width, range, weights);
+  showMinMax(os, name_width, range, weights);
+  vector<double> w;
+  w.reserve(size());
+  for (int i=range.first; i<range.second; ++i)
+    w.push_back(weights[i]);
+  std::sort(w.begin(), w.end());
+  for (int i=0; i<n; ++i) {
+    double value = w[size()-1-i];
+    int j=range.first;
+    for (; j<range.second; ++j)
+      if (weights[j] == value)
+	break;
+    os << " " << (*this)[j-range.first].name() << " " << 400*log10(value);
+  }
+  os << " ... ";
+  for (int i=0; i<n; ++i) {
+    double value = w[n-1-i];
+    int j=range.first;
+    for (; j<range.second; ++j)
+      if (weights[j] == value)
+	break;
+    os << " " << (*this)[j-range.first].name() << " " << 400*log10(value);
+  }  
+  os << "\n";
+}
+
+struct TakeBackGroup : public Group
+{
+  TakeBackGroup() : Group("TakeBack")
   {
-    push_back(new Capture(1001,999999));
-    push_back(new Capture(601,1001));
-    push_back(new Capture(201,601));
-    push_back(new Capture(1,201));
-    push_back(new Capture(0,1));
-    push_back(new Capture(-400,0));
-    push_back(new Capture(-800,-400));
-    push_back(new Capture(-999999,-800));
+    push_back(new TakeBack());
+    push_back(new TakeBack2());
   }
   void show(std::ostream& os, int name_width, const range_t& range, 
 	    const vector<double>& weights) const
   {
-    showAll(os, name_width, range, weights, "Capture");
+    showAll(os, name_width, range, weights);
+  }
+  int findMatch(const NumEffectState& state, Move move, const RatingEnv& env) const
+  {
+    const Position to = move.to();
+    if (! env.history.hasLastMove() || env.history.lastMove().to() != to)
+      return -1;
+    if (! env.history.hasLastMove(2) || env.history.lastMove(2).to() != to)
+      return 0;
+    return 1;
   }
 };
 
-struct SoppoGroup : public Group
+struct CaptureGroup : public Group
 {
-  SoppoGroup()
+  vector<int> see_range;
+#ifdef __GNUC__
+  __attribute__ ((noinline))
+#endif
+  CaptureGroup() : Group("Capture")
   {
-    push_back(new Soppo(2,6));
-    push_back(new Soppo(6,10));
-    push_back(new Soppo(10,18));
+    see_range.push_back(-Capture::INF);
+    see_range.push_back(-1050);
+    see_range.push_back(-850);
+    see_range.push_back(-650);
+    see_range.push_back(-450);
+    see_range.push_back(-250);
+    see_range.push_back(-50);
+    see_range.push_back(51);
+    see_range.push_back(251);
+    see_range.push_back(451);
+    see_range.push_back(651);
+    see_range.push_back(851);
+    see_range.push_back(1051);
+    see_range.push_back(Capture::INF);
+    for (size_t i=0; i<see_range.size()-1; ++i)
+      push_back(new Capture(see_range[i],see_range[i+1]));
   }
   void show(std::ostream& os, int name_width, const range_t& range, 
 	    const vector<double>& weights) const
   {
-    showAll(os, name_width, range, weights, "Soppo");
+    showAll(os, name_width, range, weights);
   }
+  int findMatch(const NumEffectState& state, Move move, const RatingEnv& env) const
+  {
+    int see = PieceEval::computeDiffAfterMoveForRP(state, move);
+    see = see*100/128;
+    for (size_t i=0; i<see_range.size()-1; ++i) {
+      if (see < see_range[i+1]) {
+	assert((*this)[i].match(state, move, env));
+	return i;
+      }
+    }
+    assert(0);
+    abort();
+  }
+};
+
+struct CheckGroup : public Group
+{
+  CheckGroup() : Group("Check")
+  {
+    for (int i=0; i<3; ++i)
+      push_back(new Check(i));
+  }
+  void show(std::ostream& os, int name_width, const range_t& range, 
+	    const vector<double>& weights) const
+  {
+    showAll(os, name_width, range, weights);
+  }
+  int findMatch(const NumEffectState& state, Move move, const RatingEnv& env) const
+  {
+    using namespace osl::move_classifier;
+    const bool direct = PlayerMoveAdaptor<osl::move_classifier::DirectCheck>::isMember(state, move);
+    const bool open = ConditionAdaptor<osl::move_classifier::OpenCheck>::isMember(state, move);
+    const int index = direct + open*2 - 1;
+    if (index >= 0)
+      assert((*this)[index].match(state, move, env));
+    return index;
+  }
+};
+
+struct FromEffectGroup : public Group
+{
+  FromEffectGroup() : Group("FromEffect")
+  {
+    for (int a=0; a<3; ++a)
+      for (int d=0; d<3; ++d)
+	push_back(new FromEffect(a, d));
+  }
+  void show(std::ostream& os, int name_width, const range_t& range, 
+	    const vector<double>& weights) const
+  {
+    showAll(os, name_width, range, weights);
+  }
+  int findMatch(const NumEffectState& state, Move move, const RatingEnv& env) const
+  {
+    if (move.isDrop())
+      return -1;
+    const int index = CountEffect::index(state, move.from());
+    assert((*this)[index].match(state, move, env));
+    return index;    
+  }
+};
+
+struct ShadowEffectGroup : public Group
+{
+  ShadowEffectGroup() : Group("ShadowEffect")
+  {
+    push_back(new ShadowEffect1());
+    push_back(new ShadowEffect2());
+  }
+  void show(std::ostream& os, int name_width, const range_t& range, 
+	    const vector<double>& weights) const
+  {
+    showAll(os, name_width, range, weights);
+  }
+  int findMatch(const NumEffectState& state, Move move, const RatingEnv&) const
+  {
+    return ShadowEffect::count2(state, move.to(), move.player()) -1;
+  }
+};
+
+struct BlockGroup : public Group
+{
+  BlockGroup() : Group("Block")
+  {
+    push_back(new Block(0));
+    push_back(new Block(1));
+    push_back(new Block(2));
+  }
+  void show(std::ostream& os, int name_width, const range_t& range, 
+	    const vector<double>& weights) const
+  {
+    showAll(os, name_width, range, weights);
+  }
+  int findMatch(const NumEffectState& state, Move move, const RatingEnv& env) const
+  {
+    const bool block = state.hasEffectByPtype<LANCE>(alt(move.player()), move.to())
+      || state.hasEffectByPtype<BISHOP>(alt(move.player()), move.to())
+      || state.hasEffectByPtype<ROOK>(alt(move.player()), move.to());
+    const bool block_self = state.hasEffectByPtype<LANCE>(move.player(), move.to())
+      || state.hasEffectByPtype<BISHOP>(move.player(), move.to())
+      || state.hasEffectByPtype<ROOK>(move.player(), move.to());
+    const int index = block + block_self*2 -1;
+    if (index >= 0)
+      assert((*this)[index].match(state, move, env));
+    return index;
+  }
+};
+
+struct RelativeKingXGroup : public Group
+{
+  bool attack;
+#ifdef __GNUC__
+  __attribute__ ((noinline))
+#endif
+  RelativeKingXGroup(bool a) : Group(a ? "KingRelA" : "KingRelD"), attack(a)
+  {
+    for (int x=0; x<9; ++x) {
+      for (int s=PTYPE_PIECE_MIN; s<=PTYPE_BASIC_MIN; ++s) { // we cannot drop KING 
+	push_back(new RelativeKingX(x, a, static_cast<Ptype>(s), false));
+      }
+      for (int s=PTYPE_BASIC_MIN+1; s<=PTYPE_MAX; ++s) {
+	push_back(new RelativeKingX(x, a, static_cast<Ptype>(s), false));
+	push_back(new RelativeKingX(x, a, static_cast<Ptype>(s), true));
+      }
+    }
+  }
+  void show(std::ostream& os, int name_width, const range_t& range, 
+	    const vector<double>& weights) const
+  {
+    showTopN(os, name_width, range, weights, 3);
+  }
+  int findMatch(const NumEffectState& state, Move move, const RatingEnv& env) const
+  {
+    int index = DropPtype::UNIT*RelativeKingX::makeX(attack, state, move);
+    index += DropPtype::index(move);
+    assert((*this)[index].match(state, move, env));
+    return index;    
+  }  
+};
+
+struct RelativeKingYGroup : public Group
+{
+  bool attack;
+  RelativeKingYGroup(bool a) : Group(a ? "KingRelA" : "KingRelD"), attack(a)
+  {
+    for (int y=-8; y<9; ++y) {
+      for (int s=PTYPE_PIECE_MIN; s<=PTYPE_BASIC_MIN; ++s) { // we cannot drop KING 
+	push_back(new RelativeKingY(y, a, static_cast<Ptype>(s), false));
+      }
+      for (int s=PTYPE_BASIC_MIN+1; s<=PTYPE_MAX; ++s) {
+	push_back(new RelativeKingY(y, a, static_cast<Ptype>(s), false));
+	push_back(new RelativeKingY(y, a, static_cast<Ptype>(s), true));
+      }
+    }
+  }
+  void show(std::ostream& os, int name_width, const range_t& range, 
+	    const vector<double>& weights) const
+  {
+    showTopN(os, name_width, range, weights, 3);
+  }
+  int findMatch(const NumEffectState& state, Move move, const RatingEnv& env) const
+  {
+    int index = DropPtype::UNIT * (RelativeKingY::makeY(attack, state, move)+8);
+    index += DropPtype::index(move);
+    assert((*this)[index].match(state, move, env));
+    return index;
+  }  
 };
 
 struct PositionXGroup : public Group
@@ -446,18 +951,29 @@ struct PositionXGroup : public Group
 #ifdef __GNUC__
   __attribute__ ((noinline))
 #endif
-  PositionXGroup()
+    PositionXGroup() : Group("PositionX")
   {
-    push_back(new PositionX(1));
-    push_back(new PositionX(2));
-    push_back(new PositionX(3));
-    push_back(new PositionX(4));
-    push_back(new PositionX(5));
+    for (int x=1; x<=5; ++x) {
+      for (int s=PTYPE_PIECE_MIN; s<=PTYPE_BASIC_MIN; ++s) { // we cannot drop KING 
+	push_back(new PositionX(x, static_cast<Ptype>(s), false));
+      }
+      for (int s=PTYPE_BASIC_MIN+1; s<=PTYPE_MAX; ++s) {
+	push_back(new PositionX(x, static_cast<Ptype>(s), false));
+	push_back(new PositionX(x, static_cast<Ptype>(s), true));
+      }
+    }
   }
   void show(std::ostream& os, int name_width, const range_t& range, 
 	    const vector<double>& weights) const
   {
-    showAll(os, name_width, range, weights, "PositionX");
+    showTopN(os, name_width, range, weights, 3);
+  }
+  int findMatch(const NumEffectState& state, Move move, const RatingEnv& env) const
+  {
+    int index = DropPtype::UNIT*(PositionX::makeX(move)-1);
+    index += DropPtype::index(move);
+    assert((*this)[index].match(state, move, env));
+    return index;    
   }
 };
 
@@ -466,46 +982,210 @@ struct PositionYGroup : public Group
 #ifdef __GNUC__
   __attribute__ ((noinline))
 #endif
-  PositionYGroup()
+    PositionYGroup() : Group("PositionY")
   {
-    push_back(new PositionY(1));
-    push_back(new PositionY(2));
-    push_back(new PositionY(3));
-    push_back(new PositionY(4));
-    push_back(new PositionY(5));
-    push_back(new PositionY(6));
-    push_back(new PositionY(7));
-    push_back(new PositionY(8));
-    push_back(new PositionY(9));
+    for (int y=1; y<=9; ++y) {
+      for (int s=PTYPE_PIECE_MIN; s<=PTYPE_BASIC_MIN; ++s) { // we cannot drop KING 
+	push_back(new PositionY(y, static_cast<Ptype>(s), false));
+      }
+      for (int s=PTYPE_BASIC_MIN+1; s<=PTYPE_MAX; ++s) {
+	push_back(new PositionY(y, static_cast<Ptype>(s), false));
+	push_back(new PositionY(y, static_cast<Ptype>(s), true));
+      }
+    }
   }
   void show(std::ostream& os, int name_width, const range_t& range, 
 	    const vector<double>& weights) const
   {
-    showAll(os, name_width, range, weights, "PositionY");
+    showTopN(os, name_width, range, weights, 3);
+  }
+  int findMatch(const NumEffectState& state, Move move, const RatingEnv& env) const
+  {
+    int index = DropPtype::UNIT*(PositionY::makeY(move)-1);
+    index += DropPtype::index(move);
+    assert((*this)[index].match(state, move, env));
+    return index;    
   }
 };
 
-class Features
+struct PatternGroup : public Group
+{
+  static std::string name(Direction direction) 
+  {
+    std::ostringstream ss;
+    ss << "Pattern" << direction;
+    return ss.str();
+  }
+  Direction direction;
+#ifdef __GNUC__
+  __attribute__ ((noinline))
+#endif
+    PatternGroup(Direction d) : Group(name(d)), direction(d)
+  {
+    for (int attack=0; attack<3; ++attack) {
+      for (int defense=0; defense<3; ++defense) {
+	for (int s=PTYPE_PIECE_MIN; s<= PTYPE_MAX; ++s) {
+	  for (int t=PTYPE_PIECE_MIN; t<= PTYPE_MAX; ++t) {
+	    push_back(new Pattern(d, static_cast<Ptype>(s), static_cast<Ptype>(t), true, attack, defense));
+	    push_back(new Pattern(d, static_cast<Ptype>(s), static_cast<Ptype>(t), false, attack, defense));
+	  }
+	  push_back(new Pattern(d, static_cast<Ptype>(s), PTYPE_EMPTY, true, attack, defense));
+	  push_back(new Pattern(d, static_cast<Ptype>(s), PTYPE_EDGE, true, attack, defense)); // redundant
+	}
+      }
+    }
+  }
+  void show(std::ostream& os, int name_width, const range_t& range, 
+	    const vector<double>& weights) const
+  {
+    showTopN(os, name_width, range, weights, 3);
+  }
+  int findMatch(const NumEffectState& state, Move m, const RatingEnv&) const;
+};
+
+int PatternGroup::findMatch(const NumEffectState& state, Move move, const RatingEnv& env) const
+{
+  const Ptype self = move.ptype();
+  const Position position = Board_Table.nextPosition(move.player(), move.to(), direction);
+  const Piece p = (position == move.from()) ? Piece::EMPTY() : state.getPieceAt(position);
+  const Ptype target = p.ptype();
+  const int base = CountEffect::index(state, position) 
+    * (PTYPE_MAX+1-PTYPE_PIECE_MIN) * ((PTYPE_MAX+1 - PTYPE_PIECE_MIN)*2 +2);
+
+  int index = base + (self - PTYPE_PIECE_MIN)*((PTYPE_MAX+1 - PTYPE_PIECE_MIN)*2 +2);
+  if (!isPiece(target)) {
+    index += (PTYPE_MAX+1-PTYPE_PIECE_MIN)*2 + (target == PTYPE_EMPTY ? 0 : 1);
+  }
+  else {
+    index += (target - PTYPE_PIECE_MIN)*2 + (p.owner() != move.player());
+  }
+  assert((*this)[index].match(state, move, env));
+  return index;
+}
+
+const CArray<Direction,4> rook_direction4 = {{ U, L, D, R }};
+const CArray<Direction,4> bishop_direction4 = {{ UL, DL, DR, UR }};
+
+struct PatternLongGroup : public Group
+{
+  static std::string name(int direction_id)
+  {
+    std::ostringstream ss;
+    ss << "PatLong" << direction_id;
+    return ss.str();
+  }
+  int direction_id;
+#ifdef __GNUC__
+  __attribute__ ((noinline))
+#endif
+    PatternLongGroup(int d) 
+      : Group(name(d)), direction_id(d)
+  {
+    const CArray<Ptype,5> self_list = {{ ROOK, PROOK, BISHOP, PBISHOP, LANCE }};
+    for (int attack=0; attack<3; ++attack) {
+      for (int defense=0; defense<3; ++defense) {
+	for (int s=0; s<((d == 0) ? 5 : 4); ++s) {
+	  const Ptype self = self_list[s];
+	  const Direction direction = makeDirection(self);
+	  for (int t=PTYPE_PIECE_MIN; t<= PTYPE_MAX; ++t) {
+	    push_back(new PatternLong(direction, self, static_cast<Ptype>(t), true, true, attack, defense));
+	    push_back(new PatternLong(direction, self, static_cast<Ptype>(t), true, false, attack, defense));
+	    push_back(new PatternLong(direction, self, static_cast<Ptype>(t), false, true, attack, defense));
+	    push_back(new PatternLong(direction, self, static_cast<Ptype>(t), false, false, attack, defense));
+	  }
+	  push_back(new PatternLong(direction, self, PTYPE_EMPTY, true, true, attack, defense));
+	  push_back(new PatternLong(direction, self, PTYPE_EMPTY, false, true, attack, defense));
+	  push_back(new PatternLong(direction, self, PTYPE_EDGE,  true, true, attack, defense));
+	  push_back(new PatternLong(direction, self, PTYPE_EDGE,  false, true, attack, defense));
+	}
+      }
+    }
+  }
+  Direction makeDirection(Ptype ptype) const 
+  {
+    return (unpromote(ptype) == BISHOP) ? bishop_direction4[direction_id] : rook_direction4[direction_id];
+  }
+  void show(std::ostream& os, int name_width, const range_t& range, 
+	    const vector<double>& weights) const
+  {
+    showTopN(os, name_width, range, weights, 3);
+  }
+  int findMatch(const NumEffectState& state, Move m, const RatingEnv& env) const;
+};
+
+int PatternLongGroup::findMatch(const NumEffectState& state, Move move, const RatingEnv& env) const
+{
+  const size_t unit = (PTYPE_MAX+1 - PTYPE_PIECE_MIN)*4+4;
+  const Ptype self = move.ptype();
+  int base = 0;
+  switch (self) {
+  case ROOK:
+    break;
+  case PROOK:
+    base += unit; break;
+  case BISHOP:
+    base += unit*2; break;
+  case PBISHOP:
+    base += unit*3; break;
+  case LANCE:
+    if (direction_id != 0)
+      return -1;
+    base += unit*4; break;
+  default:
+    return -1;
+  }
+  const Direction direction = makeDirection(self);
+  
+  Piece p = state.nextPiece(move.to(), Board_Table.getOffset(move.player(), direction));
+  if (! move.isDrop() && p == state.getPieceAt(move.from()))
+    p = state.nextPiece(move.from(), Board_Table.getOffset(move.player(), direction));
+
+  base += CountEffect::index(state, p.position()) * (direction_id == 0 ? unit*5 : unit*4);
+
+  const Ptype target = p.ptype();
+  const bool promotable = PatternLong::isPromotable(state, move, p);
+  int index = base;
+  if (! isPiece(target)) {
+    index += (PTYPE_MAX+1 - PTYPE_PIECE_MIN)*4 + (! promotable);
+    if (target == PTYPE_EDGE)
+      index += 2;
+  }
+  else {
+    index += (target - PTYPE_PIECE_MIN)*4 + (!promotable)*2 + (p.owner() != move.player());
+  }
+  assert((*this)[index].match(state, move, env));
+  return index;
+}
+
+/* ------------------------------------------------------------------------- */
+
+class BradleyTerry
 {
   boost::ptr_vector<Group> groups;
   vector<Feature*> features;	// acquaintance
   vector<double> weights;
+  vector<range_t> range;
 public:
-  Features();
+  BradleyTerry();
   void iterate();
   void verify() const;
+  void verify(NumEffectState& state, const vector<Move>& moves,
+	      stat::Average& order, stat::Histogram& hist) const;
 
   int makeRate(const NumEffectState& state, 
-	       const MoveStack& history, Move move) const
+	       const RatingEnv& env, Move move) const
   {
     int sum = 0;
-    for (size_t i=0; i<features.size(); ++i) {
-      if (features[i]->match(state, move, history))
-	sum += 400*log10(weights[i]);
+    for (size_t j=0; j<groups.size(); ++j) {
+      int found = groups[j].findMatch(state, move, env);
+      if (found < 0)
+	continue;
+      found += this->range[j].first;
+      sum += 400*log10(weights[found]);
     }
     return sum;
   }
-  const range_t range(size_t group) const
+  const range_t makeRange(size_t group) const
   {
     int first = 0;
     for (size_t i=0; i<groups.size(); ++i) {
@@ -531,59 +1211,84 @@ private:
   }
 
   void update(size_t g);
-  void addPosition(size_t g, const NumEffectState& state, 
-		   const MoveStack& history, Move selected,
+  bool addPosition(size_t g, const NumEffectState& state, 
+		   const RatingEnv& env, Move selected,
 		   valarray_t& wins, valarray_t& denominator) const;  
 
   class Thread;
   friend class Thread;
   void accumulate(size_t g, size_t first, size_t last, valarray_t& wins, valarray_t& denominator) const;
 
-  void generate(const NumEffectState& state, const MoveStack& history,
+  void generate(const NumEffectState& state, const RatingEnv& env,
 		MoveLogProbVector& out) const;
 };
 
-Features::Features()
+BradleyTerry::BradleyTerry()
 {
-  add(new TakeBack());
-  add(new TakeBack2());
-
+  add(new TakeBackGroup());
   add(new CaptureGroup());
-
   add(new ContinueCapture());
-  add(new DirectCheck());
-  add(new OpenCheck());
-  add(new Attacked());
-  add(new Supported());
+  add(new Karanari());
+  add(new RookDefense());
+  add(new CheckGroup());
+  add(new CheckmateIfCapture());
+  add(new SendOff());
+  add(new FromEffectGroup());
   add(new ToSupported());
-  add(new Block());
+  add(new ShadowEffectGroup());
+  add(new BlockGroup());
   add(new Open());
-  add(new Drop());
 
-  add(new SoppoGroup());
+  add(new RelativeKingXGroup(true));
+  add(new RelativeKingYGroup(true));
+  add(new RelativeKingXGroup(false));
+  add(new RelativeKingYGroup(false));
   add(new PositionXGroup());
   add(new PositionYGroup());
   
-  add(new Tataki());
-  add(new PawnAttack());
+  add(new PatternGroup(U));
+  add(new PatternGroup(UL));
+  add(new PatternGroup(UR));
+  add(new PatternGroup(L));
+  add(new PatternGroup(R));
+  add(new PatternGroup(D));
+  add(new PatternGroup(DL));
+  add(new PatternGroup(DR));
 
+  add(new PatternGroup(UUL));
+  add(new PatternGroup(UUR));
+
+  add(new PatternLongGroup(0));
+  add(new PatternLongGroup(1));
+  add(new PatternLongGroup(2));
+  add(new PatternLongGroup(3));
+
+  // 
   weights.resize(features.size(), 1.0);
-  std::ifstream is(input_filename.c_str());
-  for (size_t i=0; is && i<features.size(); ++i)
-    is >> weights[i];
+  assert(weights.size() == features.size());
+  range.resize(groups.size());
+  for (size_t i=0; i<groups.size(); ++i)
+    range[i] = makeRange(i);
+  
+  for (size_t i=0; i<groups.size(); ++i)
+    groups[i].load(input_directory, range[i], weights);
 }
 
-void Features::addPosition(size_t g, const NumEffectState& state, 
-			   const MoveStack& history, Move selected,
+bool BradleyTerry::addPosition(size_t g, const NumEffectState& state, 
+			   const RatingEnv& env, Move selected,
 			   valarray_t& wins, valarray_t& denominator) const
 {
-  const range_t range = this->range(g);
-  for (int f=range.first; f<range.second; ++f)
-    if (features[f]->match(state, selected, history))
-      ++wins[f];
-
   MoveVector moves;
   LegalMoves::generate(state, moves);
+  if (! moves.isMember(selected))
+    return false;			// checkmate or illegal move
+  
+  const range_t range = this->range[g];
+  {
+    int found = groups[g].findMatch(state, selected, env);
+    if (found >= 0)
+      ++wins[found+range.first];
+  }
   valarray_t sum_c(0.0, features.size()); // rich-men's style
   double sum_e = 0.0;
   for (size_t i=0; i<moves.size(); ++i) {
@@ -591,13 +1296,15 @@ void Features::addPosition(size_t g, const NumEffectState& state,
     double product = 1.0;
     int count = 0;
     int match_id = -1;
-    for (int j=0; j<(int)features.size(); ++j) {
-      if (features[j]->match(state, m, history)) {
-	product *= weights[j];
-	++count;
-	if (range.first <= j && j < range.second)
-	  match_id = j;
-      }
+    for (size_t j=0; j<groups.size(); ++j) {
+      int found = groups[j].findMatch(state, m, env);
+      if (found < 0)
+	continue;
+      found += this->range[j].first;
+      product *= weights[found];
+      ++count;
+      if (range.first <= found && found < range.second)
+	match_id = found;      
     }
     assert(count);
     sum_e += product;
@@ -607,15 +1314,16 @@ void Features::addPosition(size_t g, const NumEffectState& state,
   assert(sum_e > 0);
   for (int f=range.first; f<range.second; ++f)
     denominator[f] += sum_c[f]/sum_e;
+  return true;
 }
 
-struct Features::Thread
+struct BradleyTerry::Thread
 {
-  const Features *features;
+  const BradleyTerry *features;
   size_t target;
   size_t first, last;
   valarray_t *wins, *denominator;
-  Thread(const Features *a, size_t t, size_t f, size_t l, valarray_t *w, valarray_t *d)
+  Thread(const BradleyTerry *a, size_t t, size_t f, size_t l, valarray_t *w, valarray_t *d)
     : features(a), target(t), first(f), last(l), wins(w), denominator(d)
   {
   }
@@ -625,38 +1333,38 @@ struct Features::Thread
   }
 };
 
-void Features::accumulate(size_t g, size_t first, size_t last, valarray_t& wins, valarray_t& denominator) const
+void BradleyTerry::accumulate(size_t g, size_t first, size_t last, valarray_t& wins, valarray_t& denominator) const
 {
   assert(wins.size() == features.size());
 
   KisenFile kisen_file(kisen_filename.c_str());
   for (size_t i=first; i<last; i++) {
+    if ((i % 4000) == 0)
+      std::cerr << ".";
     NumEffectState state(kisen_file.getInitialState());
-    MoveStack history;
-    const vector<Move> moves=kisen_file.getMoves(i);
+    RatingEnv env;
+    const vector<Move> moves=kisen_file.getMoves(i+kisen_start);
     for (size_t j=0; j<moves.size(); j++) {
-      const Position opponent_king 
-	= state.getKingPosition(alt(state.getTurn()));
-      const Player turn = state.getTurn();
-      // 自分の手番で相手の王が利きがある => 直前の手が非合法手
-      if (state.hasEffectBy(turn, opponent_king)) {
-	std::cerr << "e"; // state;
-	break;
-      }
       if (j<2)
 	goto next;
+      const Player turn = state.getTurn();
       if (! EffectUtil::isKingInCheck(turn, state)
 	  && ImmediateCheckmate::hasCheckmateMove(turn, state))
 	break;
-      addPosition(g, state, history, moves[j], wins, denominator);
+      if (! addPosition(g, state, env, moves[j], wins, denominator))
+	break;
     next:
       ApplyMoveOfTurn::doMove(state, moves[j]);
-      history.push(moves[j]);
+      env.history.push(moves[j]);
+      env.sendoffs.clear();
+      const Position king_position = state.getKingPosition(alt(state.getTurn()));
+      effect_util::SendOffPosition::find(state.getTurn(), state, king_position, 
+					 env.sendoffs);
     }
   }
 }
 
-void Features::update(size_t g)
+void BradleyTerry::update(size_t g)
 {
   std::valarray<valarray_t> wins(valarray_t(0.0, features.size()), num_cpus);
   std::valarray<valarray_t> denominator(valarray_t(0.0, features.size()), num_cpus);
@@ -680,89 +1388,123 @@ void Features::update(size_t g)
       threads[i].join();
   }
 
-  const range_t range = this->range(g);
+  const range_t range = this->range[g];
   for (int f=range.first; f<range.second; ++f) {
-    double sum_win = 0, sum_denom = 0;
+    double sum_win = 1.0, sum_denom = (1.0 / (weights[f] + 1.0)) * 2;	// prior 1 win, 1 loss
     for (size_t i=0; i<num_cpus; ++i) {
       sum_win += wins[i][f];
       sum_denom += denominator[i][f];
     }
-#if 0
+#ifdef DEBUG
     std::cerr << "  " << std::setw(14) << features[f]->name() 
 	      << " " << weights[f] << " => " << sum_win/sum_denom
 	      << "  " << sum_wins << " / " << sum_denom
 	      << "  " << 400*log10(sum_win/sum_denom) << "\n";
 #endif
+    // update
     if (sum_denom)
       weights[f] = sum_win/sum_denom;
+    assert(! std::isinf(weights[f]));
+    assert(! std::isnan(weights[f]));
   }
+  std::cerr << std::setprecision(3);
   groups[g].show(std::cerr, 12, range, weights);
 }
 
-void Features::iterate()
+void BradleyTerry::iterate()
 {
   for (int j=0; j<16; ++j) {
     std::cerr << "\nnew iteration " << j << "\n";
     for (size_t i=0; i<groups.size(); ++i) {
       update(i);
+      groups[i].saveResult(output_directory, range[i], weights);
     }
-    std::ofstream os(output_filename.c_str());
-    for (size_t i=0; i<features.size(); ++i)
-      os << weights[i] << "\n";
   }
 }
 
-void Features::generate(const NumEffectState& state, const MoveStack& history,
+void BradleyTerry::generate(const NumEffectState& state, const RatingEnv& env,
 			MoveLogProbVector& out) const
 {
   MoveVector moves;
   LegalMoves::generate(state, moves);
   for (size_t i=0; i<moves.size(); ++i) {
-    out.push_back(MoveLogProb(moves[i], makeRate(state, history, moves[i])));
+    out.push_back(MoveLogProb(moves[i], makeRate(state, env, moves[i])));
   }
   out.sortByProbabilityReverse();
 }
 
-void Features::verify() const
+void BradleyTerry::verify(NumEffectState& state, const vector<Move>& moves,
+		      stat::Average& order, stat::Histogram& order_hist) const
 {
-  KisenFile kisen_file(kisen_filename.c_str());
-  if (num_records==0)
-    num_records=kisen_file.size();
-  MoveStack history;
-  for (size_t i=0; i<num_records; i++) {
-    NumEffectState state(kisen_file.getInitialState());
-    const vector<Move> moves=kisen_file.getMoves(i);
-    for (size_t j=0; j<moves.size(); j++) {
-      const Position opponent_king 
-	= state.getKingPosition(alt(state.getTurn()));
-      const Player turn = state.getTurn();
-      // 自分の手番で相手の王が利きがある => 直前の手が非合法手
-      if (state.hasEffectBy(turn, opponent_king)) {
-	std::cerr << "e"; // state;
-	break;
-      }
-      if (j<2)
-	goto next;
-      if (! EffectUtil::isKingInCheck(turn, state)
-	  && ImmediateCheckmate::hasCheckmateMove(turn, state))
-	break;
+  RatingEnv env;
+  for (size_t j=0; j<moves.size(); j++) {
+    const Player turn = state.getTurn();
+    if (moves.size() > 10 && j<2)
+      goto next;
+    if (! EffectUtil::isKingInCheck(turn, state)
+	&& ImmediateCheckmate::hasCheckmateMove(turn, state))
+      break;
       
-      {
-	MoveLogProbVector moves;
-	generate(state, history, moves);
-	std::cerr << state << moves;
+    {
+      MoveLogProbVector my_moves;
+      generate(state, env, my_moves);
+      const MoveLogProb *p = my_moves.find(moves[j]);
+      if (! p)
+	break;
+      int cur_order = p - &*my_moves.begin();
+      order.add(cur_order);
+      order_hist.add(cur_order);
+      if (verbose > 2 || verbose > 1 && cur_order > 10 && j > 40 || cur_order > 1000) {
+	std::cerr << j << " th move\n" << state << "selected " << moves[j] << " order " << cur_order << "\n";
+	double total = 0.0;
+	for (size_t i=0; i<my_moves.size(); ++i) 
+	  total += exp(my_moves[i].getLogProb()/400.0*log(10));
+	for (size_t i=0; i<my_moves.size(); ++i) {
+	  const double prob = exp(my_moves[i].getLogProb()/400.0*log(10)) / total;
+	  std::cerr << my_moves[i].getMove() << " rate " << my_moves[i].getLogProb() 
+		    << " prob " << prob*100.0 << " rp " << -100*log(prob)/log(2) << "\n";
+	}
       }
-    next:
-      ApplyMoveOfTurn::doMove(state, moves[j]);
-      history.push(moves[j]);
+    }
+  next:
+    ApplyMoveOfTurn::doMove(state, moves[j]);
+    env.history.push(moves[j]);
+    env.sendoffs.clear();
+    const Position king_position = state.getKingPosition(alt(state.getTurn()));
+    effect_util::SendOffPosition::find(state.getTurn(), state, king_position, 
+				       env.sendoffs);
+  }
+}
+
+void BradleyTerry::verify() const
+{
+  std::cerr << std::setprecision(3);
+  stat::Average order;
+  stat::Histogram order_hist(10,10);
+  if (! csa_filename.empty()) {
+    record::csa::CsaFile csa(csa_filename);
+    NumEffectState state(csa.getInitialState());
+    const vector<Move> moves = csa.getRecord().getMoves();
+    verify(state, moves, order, order_hist);
+  }
+  else {
+    KisenFile kisen_file(kisen_filename.c_str());
+    if (num_records==0)
+      num_records=kisen_file.size();
+    for (size_t i=0; i<num_records; i++) {
+      NumEffectState state(kisen_file.getInitialState());
+      const vector<Move> moves=kisen_file.getMoves(i+kisen_start);
+      verify(state, moves, order, order_hist);
     }
   }
+  std::cerr << order.getAverage() << "\n";
+  order_hist.show(std::cerr);
 }
 
 
 void analyze()
 {
-  Features f;
+  BradleyTerry f;
   if (verify)
     f.verify();
   else
