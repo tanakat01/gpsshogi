@@ -1,6 +1,5 @@
 #include "board.h"
 #include "search.h"
-#include "kanjiPrintColor.h"
 #include "httpclient.h"
 #include "SReadline.h"
 #include "osl/eval/progressEval.h"
