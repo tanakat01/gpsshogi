@@ -31,7 +31,7 @@ endif
 
 CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
 
-SRCS = gpsshell.cc board.cc httpclient.cc kanjiPrintColor.cc
+SRCS = gpsshell.cc board.cc httpclient.cc
 OBJS = $(patsubst %.cc,%.o,$(SRCS))
 PROGRAMS = gpsshell httpclient-sample
 

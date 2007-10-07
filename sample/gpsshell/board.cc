@@ -1,5 +1,4 @@
 #include "board.h"
-#include "kanjiPrintColor.h"
 #include "osl/state/numEffectState.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/record/kanjiPrint.h"
@@ -89,8 +88,11 @@ Board::showState() const
 {
   osl::NumEffectState state = getState();
   const osl::Move move = getCurrentMove();
-  osl::gpsshell::KanjiPrintColor printer(std::cout);
-  printer.print(state, move);
+  const boost::shared_ptr<osl::record::KIFCharacters> characters(new osl::record::KIFCharacters());
+  osl::record::KanjiPrint printer(std::cout, characters);
+  printer.setWhiteColor(osl::record::Color::Blue);
+  printer.setLastMoveColor(osl::record::Color::Red);
+  printer.print(state, &move);
 }
 
 void osl::gpsshell::
