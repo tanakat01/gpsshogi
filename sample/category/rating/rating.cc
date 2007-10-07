@@ -1055,7 +1055,7 @@ struct RelativeKingXGroup : public Group
 #ifdef __GNUC__
   __attribute__ ((noinline))
 #endif
-  RelativeKingXGroup(bool a) : Group(a ? "KingRelA" : "KingRelD"), attack(a)
+  RelativeKingXGroup(bool a) : Group(a ? "KingRelAX" : "KingRelDX"), attack(a)
   {
     for (int x=0; x<9; ++x) {
       for (int s=PTYPE_PIECE_MIN; s<=PTYPE_BASIC_MIN; ++s) { // we cannot drop KING 
@@ -1084,7 +1084,7 @@ struct RelativeKingXGroup : public Group
 struct RelativeKingYGroup : public Group
 {
   bool attack;
-  RelativeKingYGroup(bool a) : Group(a ? "KingRelA" : "KingRelD"), attack(a)
+  RelativeKingYGroup(bool a) : Group(a ? "KingRelAY" : "KingRelDY"), attack(a)
   {
     for (int y=-8; y<9; ++y) {
       for (int s=PTYPE_PIECE_MIN; s<=PTYPE_BASIC_MIN; ++s) { // we cannot drop KING 
