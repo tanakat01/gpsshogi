@@ -7,6 +7,17 @@
 #include "osl/threatmate/richPredictor.h"
 #include <iostream>
 
+osl::gpsshell::
+Board::Board()
+  : initial((SimpleState(HIRATE)))
+{
+}
+
+osl::gpsshell::
+Board::~Board()
+{
+}
+
 bool osl::gpsshell::
 Board::next()
 {
@@ -73,7 +84,7 @@ Board::shrink()
 osl::NumEffectState osl::gpsshell::
 Board::getState() const
 {
-  osl::NumEffectState state((osl::state::SimpleState(HIRATE)));
+  NumEffectState state = initial;
   // TODO Ask Kaneko osl::NumEffectState state(osl::state::SimpleState(HIRATE)); // no function error
   for (size_t i=0; i < current_move; i++)
   {
@@ -119,3 +130,7 @@ Board::showEval() const
             << std::endl;
 }
 
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

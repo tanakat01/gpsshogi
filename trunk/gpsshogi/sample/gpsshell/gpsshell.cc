@@ -6,6 +6,7 @@
 #include "osl/state/numEffectState.h"
 #include "osl/record/csa.h"
 #include "osl/record/csaRecord.h"
+#include "osl/record/csaIOError.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/game_playing/gameState.h"
 #include "osl/search/searchState2.h"
@@ -14,6 +15,7 @@
 #include "SReadline.h"
 #include "Poco/Net/HTTPStreamFactory.h"
 
+#include <boost/scoped_ptr.hpp>
 #include <boost/function.hpp>
 #include <boost/functional.hpp>
 #include <boost/thread.hpp>
@@ -43,7 +45,7 @@ using namespace std;
 typedef function< void ( const std::vector<string>& ) > Func;
 typedef pair<string, Func> Element;
 
-static osl::gpsshell::Board board;
+static boost::scoped_ptr<osl::gpsshell::Board> board;
 static std::vector<osl::gpsshell::Board> boards;
     
 struct MyElement : public Element
@@ -109,9 +111,9 @@ namespace osl
 
 void pushBoard()
 {
-  if (!board.isInitialState())
+  if (!board->isInitialState())
   {
-    boards.push_back(board);
+    boards.push_back(*board);
   }
 }
 
@@ -119,7 +121,7 @@ void popBoard()
 {
    if (boards.empty())
      return;
-   board = boards.back();
+   *board = boards.back();
    boards.pop_back();
 }
 
@@ -139,7 +141,7 @@ void open(const std::vector<string>& tokens)
 
   CsaFile file(tokens[1]);
   osl::vector<Move> moves(file.getRecord().getMoves());
-  board.setMoves(moves);
+  board->setMoves(file.getInitialState(), moves);
 }
 
 void openurl(const std::vector<string>& tokens);
@@ -170,8 +172,8 @@ void next(const std::vector<string>& unused)
     is >> distance;
   }
   for (int i=0; i<distance; ++i)
-    board.next();
-  board.showState();
+    board->next();
+  board->showState();
 }
 
 void prev(const std::vector<string>& unused);
@@ -183,22 +185,22 @@ void prev(const std::vector<string>& unused)
     is >> distance;
   }
   for (int i=0; i<distance; ++i)
-    board.prev();
-  board.showState();
+    board->prev();
+  board->showState();
 }
 
 void first(const std::vector<string>& unused);
 void first(const std::vector<string>& unused)
 {
-  board.first();
-  board.showState();
+  board->first();
+  board->showState();
 }
 
 void last(const std::vector<string>& unused);
 void last(const std::vector<string>& unused)
 {
-  board.last();
-  board.showState();
+  board->last();
+  board->showState();
 }
 
 void move(const std::vector<string>& tokens);
@@ -209,25 +211,32 @@ void move(const std::vector<string>& tokens)
     return;
   }
   std::string move_string = tokens[1];
-  osl::Move move = osl::record::csa::strToMove(move_string, board.getState());
+  osl::Move move;
+  try {
+    move = osl::record::csa::strToMove(move_string, board->getState());
+  }
+  catch (std::runtime_error& e) {
+    std::cerr << "parse error " << e.what() << "\n";
+    return;
+  }
   if (!move.isValid())
   {
     cout << "Invalid move: " << move << endl;
     return;
   }
-  if (!board.isEndOfMoves())
+  if (!board->isEndOfMoves())
   {
     pushBoard();
-    board.shrink();
+    board->shrink();
   }
-  board.move(move);
-  board.showState();
+  board->move(move);
+  board->showState();
 }
 
 void eval(const std::vector<string>& unused);
 void eval(const std::vector<string>& unused)
 {
-  board.showEval();
+  board->showEval();
 }
 
 void search(const std::vector<string>& unused);
@@ -245,7 +254,7 @@ void search(const std::vector<string>& unused)
        		       osl::gpsshell::SearchThread::DEFAULT_TABLE_RECORD_LIMIT);
   player.setNextIterationCoefficient(1);
   const int time = 20;
-  osl::game_playing::GameState state(board.getState());
+  osl::game_playing::GameState state(board->getState());
   osl::gpsshell::SearchThread search_thread(player, state, time);
   boost::thread thread(search_thread);
   thread.join();
@@ -259,7 +268,7 @@ void generateMoves(const std::vector<string>& unused)
     is >> limit;
   }
   static DualCheckmateSearcher<> checkmate;
-  const NumEffectState state = board.getState();
+  const NumEffectState state = board->getState();
   search::SearchState2 sstate(state, checkmate);
   search::MoveGenerator generator;
   search::SimpleHashRecord record;
@@ -276,20 +285,20 @@ void generateMoves(const std::vector<string>& unused)
 void showStates(const std::vector<string>& unused);
 void showStates(const std::vector<string>& unused)
 {
-  while(board.next())
+  while(board->next())
   {
-    board.showState();
+    board->showState();
   }
 }
 
 void csaShow(const std::vector<string>& unused)
 {
   if (unused.size() == 1) {
-    std::cout << board.getState();
+    std::cout << board->getState();
     return;
   }
   std::ofstream os(unused[1].c_str());
-  os << board.getState();
+  os << board->getState();
 }
 } // namespace gpsshell
 } // namespace osl
@@ -299,7 +308,8 @@ int main(int argc, char **argv)
   Poco::Net::HTTPStreamFactory::registerFactory();
   osl::eval::ProgressEval::setUp();
   
-  board.showState();
+  board.reset(new gpsshell::Board());
+  board->showState();
 
   // First parameter is a file name to save / load the
   // commands history. The second is a max number of stored commands
