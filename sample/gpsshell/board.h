@@ -11,10 +11,13 @@ namespace osl
   {
      class Board
      {
+       NumEffectState initial;
        osl::vector<osl::Move> moves;
        /** N-th move, not index of the moves array */
        size_t current_move;
      public:
+       Board();
+       ~Board();
        bool next();
        bool prev();
        void first();
@@ -32,8 +35,10 @@ namespace osl
        }
        void showState() const;
        void showEval() const;
-       void setMoves(const osl::vector<osl::Move>& _moves, const size_t _current_move = 0)
+       void setMoves(const SimpleState& state,
+		     const osl::vector<osl::Move>& _moves, const size_t _current_move = 0)
        {
+	 initial = NumEffectState(state);
          moves = _moves;
          current_move = _current_move;
        }
