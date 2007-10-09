@@ -8,3 +8,7 @@ for i in *.csa; do
 done
 cd $HOME/shogi/logs/LATEST/html
 perl -w ~/bin/summary.pl ../../LATEST
+cd $HOME/shogi/logs
+$HOME/bin/mk_rate 2* > LATEST/players.yaml
+cd $HOME/shogi/logs/LATEST
+$HOME/bin/mk_html < players.yaml > players.html

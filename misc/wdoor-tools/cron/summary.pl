@@ -66,15 +66,17 @@ sub get_record_info ($)
 	    $record->{reason} = $1;
 	    $record->{win} = $3;
 	    $record->{lose} = $2;
-	    if ($record->{lose} =~ /win/) {
+	    if ($record->{lose} =~ /win$/) {
 		my $tmp = $record->{win};
 		$record->{win} = $record->{lose};
 		$record->{lose} = $tmp;
 	    }
-	    if ($record->{win} =~ /win/) {
-		if ($record->{win} =~ /$record->{sente} win/) {
+	    next
+		if ($record->{reason} =~ /abnormal/);
+	    if ($record->{win} =~ /win$/) {
+		if ($record->{win} =~ /^$record->{sente} win$/) {
 		    $record->{result} = 'sente';
-		} elsif ($record->{win} =~ /$record->{gote} win/) {
+		} elsif ($record->{win} =~ /^$record->{gote} win$/) {
 		    $record->{result} = 'gote';
 		}
 	    } elsif ($record->{win} =~ /draw/) {
