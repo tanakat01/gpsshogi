@@ -3,9 +3,12 @@
 // http://remi.coulom.free.fr/Amsterdam2007/
 
 #include "osl/rating/bradleyTerry.h"
+#include "osl/rating/ratingEnv.h"
+#include "osl/checkmate/immediateCheckmate.h"
 #include "osl/state/numEffectState.h"
 #include "osl/effect_util/effectUtil.h"
 #include "osl/effect_util/sendOffPosition.h"
+#include "osl/effect_util/pin.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/record/kisen.h"
 #include "osl/record/csaRecord.h"
@@ -20,10 +23,7 @@
 #include <cmath>
 #include <unistd.h>
 
-// tsumero, drop lance v.s. pawn defense
-// pin
-// open^2, open king_xa
-// bigram attack
+// more bigram attack
 
 using namespace osl;
 using namespace osl::rating;
@@ -96,7 +96,7 @@ int main(int argc, char **argv)
 
 /* ------------------------------------------------------------------------- */
 
-void verify(const BradleyTerry& f,
+void verify(const FeatureSet& f,
 	    NumEffectState& state, const vector<Move>& moves,
 	    stat::Average& order, stat::Histogram& order_hist)
 {
@@ -111,7 +111,7 @@ void verify(const BradleyTerry& f,
       
     {
       MoveLogProbVector my_moves;
-      f.generate(state, env, my_moves);
+      f.generateRating(state, env, my_moves);
       const MoveLogProb *p = my_moves.find(moves[j]);
       if (! p)
 	break;
@@ -137,10 +137,12 @@ void verify(const BradleyTerry& f,
     const Position king_position = state.getKingPosition(alt(state.getTurn()));
     effect_util::SendOffPosition::find(state.getTurn(), state, king_position, 
 				       env.sendoffs);
+    env.my_pin = effect_util::Pin::make(state, state.getTurn());
+    env.op_pin = effect_util::Pin::make(state, alt(state.getTurn()));
   }
 }
 
-void verify(const BradleyTerry& f)
+void verify(const FeatureSet& f)
 {
   std::cerr << std::setprecision(3);
   stat::Average order;
@@ -167,17 +169,23 @@ void verify(const BradleyTerry& f)
 
 void analyze()
 {
-  BradleyTerry f(kisen_filename, kisen_start);
+  StandardFeatureSet f(true);
   f.tryLoad(input_directory);
-  f.setNumCpus(num_cpus);
-  f.setVerbose(verbose);
-  f.setNumRecords(num_records);
+
+  if (verbose > 1)
+    for (size_t i=0; i<f.groupSize(); ++i)
+      f.showGroup(std::cerr, i);
   
   if (verify_mode)
     verify(f);
   else {
-    f.setOutputDirectory(output_directory);
-    f.iterate();
+    BradleyTerry b(f, kisen_filename, kisen_start);
+    b.setNumCpus(num_cpus);
+    b.setVerbose(verbose);
+    b.setNumRecords(num_records);
+
+    b.setOutputDirectory(output_directory);
+    b.iterate();
   }
 }
 
