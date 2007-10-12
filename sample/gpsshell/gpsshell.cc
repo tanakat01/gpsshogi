@@ -11,6 +11,8 @@
 #include "osl/game_playing/gameState.h"
 #include "osl/search/searchState2.h"
 #include "osl/search/moveGenerator.h"
+#include "osl/rating/featureSet.h"
+#include "osl/rating/ratingEnv.h"
 
 #include "SReadline.h"
 #include "Poco/Net/HTTPStreamFactory.h"
@@ -260,11 +262,11 @@ void search(const std::vector<string>& unused)
   thread.join();
 }
 
-void generateMoves(const std::vector<string>& unused)
+void generateMoves(const std::vector<string>& params)
 {
   static int limit = 1000;
-  if (unused.size() > 1) {
-    std::istringstream is(unused[1]);
+  if (params.size() > 1) {
+    std::istringstream is(params[1]);
     is >> limit;
   }
   static DualCheckmateSearcher<> checkmate;
@@ -280,6 +282,26 @@ void generateMoves(const std::vector<string>& unused)
   for (size_t i=0; i<moves.size(); ++i)
     std::cout << record::csa::show(moves[i].getMove()) 
 	      << "  " << moves[i].getLogProb() << "\n";
+}
+
+void rating(const std::vector<string>& params)
+{
+  static int min_rate = -200;
+  if (params.size() > 1) {
+    std::istringstream is(params[1]);
+    is >> min_rate;
+  }
+  static rating::StandardFeatureSet fs;
+  const NumEffectState state = board->getState();
+  RatingEnv e;
+  MoveLogProbVector moves;
+  fs.generateRating(state, e, moves);
+  for (size_t i=0; i<moves.size(); ++i) {
+    if (moves[i].getLogProb() < min_rate)
+      break;
+    std::cout << record::csa::show(moves[i].getMove()) 
+	      << "  " << moves[i].getLogProb() << "\n";
+  }
 }
 
 void showStates(const std::vector<string>& unused);
@@ -350,6 +372,7 @@ int main(int argc, char **argv)
   advanced_completers.push_back( MyElement( "eval",       osl::gpsshell::eval ) );
   advanced_completers.push_back( MyElement( "search",     osl::gpsshell::search ) );
   advanced_completers.push_back( MyElement( "generatemoves",     osl::gpsshell::generateMoves ) );
+  advanced_completers.push_back( MyElement( "rating",     osl::gpsshell::rating ) );
   advanced_completers.push_back( MyElement( "csashow",     osl::gpsshell::csaShow ) );
   advanced_completers.push_back( MyElement( "showstates", osl::gpsshell::showStates ) );
 

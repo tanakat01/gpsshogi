@@ -179,7 +179,7 @@ void processFile(const char *filename)
   misc::RealTime timer(seconds);
     
   AlphaBetaType searcher(state,checker,&table,recorder);
-  searcher.setNextIterationCoefficient(1.0);
+  searcher.setNextIterationCoefficient(3.0);
   searcher.setHistory(history);
   best_move = searcher.computeBestMoveIteratively
     (search_options.search_limit, 
