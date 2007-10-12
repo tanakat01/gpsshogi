@@ -1,5 +1,4 @@
 #include "board.h"
-#include "search.h"
 #include "httpclient.h"
 #include "SReadline.h"
 #include "osl/eval/progressEval.h"
@@ -13,6 +12,7 @@
 #include "osl/search/moveGenerator.h"
 #include "osl/rating/featureSet.h"
 #include "osl/rating/ratingEnv.h"
+#include "osl/c/facade.h"
 
 #include "SReadline.h"
 #include "Poco/Net/HTTPStreamFactory.h"
@@ -21,6 +21,7 @@
 #include <boost/function.hpp>
 #include <boost/functional.hpp>
 #include <boost/thread.hpp>
+#include <boost/bind.hpp>
 
 #include <iostream>
 #include <vector>
@@ -65,20 +66,20 @@ class LookupFunctor
 {
 public:
   // Creates a functor and memorises tokens
-  LookupFunctor(const std::vector<string>&  tokens) :
-    tokens( tokens )
+  LookupFunctor(const std::vector<string>& params) :
+    params(params)
   {}
 
   // Compares the first token only
   bool operator()(const MyElement&  Element) const
   {
-    return strncmp(tokens.begin()->c_str(),
+    return strncmp(params.begin()->c_str(),
                    (static_cast<const string&>( Element )).c_str(),
-                   tokens.begin()->size()) == 0;
+                   params.begin()->size()) == 0;
   }
 
 private:
-  const std::vector<string>& tokens;
+  const std::vector<string>& params;
 };
 
 
@@ -92,7 +93,7 @@ public:
   {}
 
   // Prints all the completers on the std out
-  void operator() (const std::vector<string>&  Unused)
+  void operator() (const std::vector<string>&  /*params*/)
   {
     cout << "List of the command variations:" << endl;
     for (MyContainer::const_iterator  k=Completers.begin();
@@ -127,34 +128,34 @@ void popBoard()
    boards.pop_back();
 }
 
-void rollBack(const std::vector<string>& tokens);
-void rollBack(const std::vector<string>& tokens)
+void rollBack(const std::vector<string>& /*params*/);
+void rollBack(const std::vector<string>& /*params*/)
 {
   popBoard();
 }
 
-void open(const std::vector<string>& tokens);
-void open(const std::vector<string>& tokens)
+void open(const std::vector<string>& params);
+void open(const std::vector<string>& params)
 {
-  if (tokens.size() != 2) {
+  if (params.size() != 2) {
     cout << "The open command supposes a csa file name" << endl;
     return;
   }
 
-  CsaFile file(tokens[1]);
+  CsaFile file(params[1]);
   osl::vector<Move> moves(file.getRecord().getMoves());
   board->setMoves(file.getInitialState(), moves);
 }
 
-void openurl(const std::vector<string>& tokens);
-void openurl(const std::vector<string>& tokens)
+void openurl(const std::vector<string>& params);
+void openurl(const std::vector<string>& params)
 {
-  if (tokens.size() != 2) {
+  if (params.size() != 2) {
     cout << "the openurl command supposes a url" << endl;
     return;
   }
 
-  const string url  = tokens[1];
+  const string url  = params[1];
   const string file = "/tmp/123456.csa"; // FIXME
   osl::gpsshell::getFileOverHttp(url, file);
   std::vector<string> tokens_to_pass;
@@ -165,12 +166,12 @@ void openurl(const std::vector<string>& tokens)
 }
 
 // namespace conflict
-void next(const std::vector<string>& unused);
-void next(const std::vector<string>& unused)
+void next(const std::vector<string>& params);
+void next(const std::vector<string>& params)
 {
   int distance = 1;
-  if (unused.size() > 1) {
-    std::istringstream is(unused[1]);
+  if (params.size() > 1) {
+    std::istringstream is(params[1]);
     is >> distance;
   }
   for (int i=0; i<distance; ++i)
@@ -178,12 +179,12 @@ void next(const std::vector<string>& unused)
   board->showState();
 }
 
-void prev(const std::vector<string>& unused);
-void prev(const std::vector<string>& unused)
+void prev(const std::vector<string>& params);
+void prev(const std::vector<string>& params)
 {
   int distance = 1;
-  if (unused.size() > 1) {
-    std::istringstream is(unused[1]);
+  if (params.size() > 1) {
+    std::istringstream is(params[1]);
     is >> distance;
   }
   for (int i=0; i<distance; ++i)
@@ -191,28 +192,28 @@ void prev(const std::vector<string>& unused)
   board->showState();
 }
 
-void first(const std::vector<string>& unused);
-void first(const std::vector<string>& unused)
+void first(const std::vector<string>& /*params*/);
+void first(const std::vector<string>& /*params*/)
 {
   board->first();
   board->showState();
 }
 
-void last(const std::vector<string>& unused);
-void last(const std::vector<string>& unused)
+void last(const std::vector<string>& /*params*/);
+void last(const std::vector<string>& /*params*/)
 {
   board->last();
   board->showState();
 }
 
-void move(const std::vector<string>& tokens);
-void move(const std::vector<string>& tokens)
+void move(const std::vector<string>& params);
+void move(const std::vector<string>& params)
 {
-  if (tokens.size() != 2) {
+  if (params.size() != 2) {
     cout << "The move command supposes a move string" << endl;
     return;
   }
-  std::string move_string = tokens[1];
+  std::string move_string = params[1];
   osl::Move move;
   try {
     move = osl::record::csa::strToMove(move_string, board->getState());
@@ -235,31 +236,25 @@ void move(const std::vector<string>& tokens)
   board->showState();
 }
 
-void eval(const std::vector<string>& unused);
-void eval(const std::vector<string>& unused)
+void eval(const std::vector<string>& /*params*/);
+void eval(const std::vector<string>& /*params*/)
 {
   board->showEval();
 }
 
-void search(const std::vector<string>& unused);
-void search(const std::vector<string>& unused)
+void search(const std::vector<string>& /*params*/);
+void search(const std::vector<string>& /*params*/)
 {
-  osl::game_playing::AlphaBeta2Player player;
-  player.setVerbose(true);
-  player.setCopyHistoryTable(true);
-  player.setDepthLimit(osl::gpsshell::SearchThread::DEFAULT_NODE_DEPTH_LIMIT,
-        	       osl::gpsshell::SearchThread::DEFAULT_NODE_INITIAL_DEPTH_LIMIT,
-                       osl::gpsshell::SearchThread::DEFAULT_NODE_DEEPNING_STEP);
-  player.setNodeLimit(osl::gpsshell::SearchThread::DEFAULT_NODE_LIMIT);
-  // player.setTotalCheckmateLimit(checkmateNodeLimit);
-  player.setTableLimit(osl::gpsshell::SearchThread::DEFAULT_TABLE_SIZE_LIMIT,
-       		       osl::gpsshell::SearchThread::DEFAULT_TABLE_RECORD_LIMIT);
-  player.setNextIterationCoefficient(1);
-  const int time = 20;
-  osl::game_playing::GameState state(board->getState());
-  osl::gpsshell::SearchThread search_thread(player, state, time);
-  boost::thread thread(search_thread);
+  std::ostringstream os;
+  os << board->getState();
+  const int time = 30;
+  std::vector<char> move(128, '\0');
+  boost::thread thread(
+    boost::bind(&::search, os.str().c_str(), time, &move[0])
+  );
   thread.join();
+  std::string best_move(move.begin(), move.end());
+  std::cout << best_move << std::endl;
 }
 
 void generateMoves(const std::vector<string>& params)
@@ -304,8 +299,8 @@ void rating(const std::vector<string>& params)
   }
 }
 
-void showStates(const std::vector<string>& unused);
-void showStates(const std::vector<string>& unused)
+void showStates(const std::vector<string>& /*params*/);
+void showStates(const std::vector<string>& /*params*/)
 {
   while(board->next())
   {
@@ -313,13 +308,13 @@ void showStates(const std::vector<string>& unused)
   }
 }
 
-void csaShow(const std::vector<string>& unused)
+void csaShow(const std::vector<string>& params)
 {
-  if (unused.size() == 1) {
+  if (params.size() == 1) {
     std::cout << board->getState();
     return;
   }
-  std::ofstream os(unused[1].c_str());
+  std::ofstream os(params[1].c_str());
   os << board->getState();
 }
 } // namespace gpsshell
