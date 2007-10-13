@@ -145,6 +145,7 @@ void open(const std::vector<string>& params)
   CsaFile file(params[1]);
   osl::vector<Move> moves(file.getRecord().getMoves());
   board->setMoves(file.getInitialState(), moves);
+  board->showState();
 }
 
 void openurl(const std::vector<string>& params);
