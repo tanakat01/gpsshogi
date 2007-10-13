@@ -222,7 +222,7 @@ void move(const std::vector<string>& params)
     std::cerr << "parse error " << e.what() << "\n";
     return;
   }
-  if (!move.isValid())
+  if (!move.isValid() || ! board->getState().isValidMove(move))
   {
     cout << "Invalid move: " << move << endl;
     return;
@@ -299,6 +299,33 @@ void rating(const std::vector<string>& params)
   }
 }
 
+void annotate(const std::vector<string>& params)
+{
+  static rating::StandardFeatureSet fs;
+
+  if (params.size() != 2) {
+    cout << "The annotate command supposes a move string" << endl;
+    return;
+  }
+  std::string move_string = params[1];
+  osl::Move move;
+  try {
+    move = osl::record::csa::strToMove(move_string, board->getState());
+  }
+  catch (std::runtime_error& e) {
+    std::cerr << "parse error " << e.what() << "\n";
+    return;
+  }
+  const NumEffectState state = board->getState();
+  if (!move.isValid() || !state.isValidMove(move)) {
+    cout << "Invalid move: " << move << endl;
+    return;
+  }
+
+  RatingEnv env;
+  std::cout << fs.annotate(state, env, move) << "\n";
+}
+
 void showStates(const std::vector<string>& /*params*/);
 void showStates(const std::vector<string>& /*params*/)
 {
@@ -368,6 +395,7 @@ int main(int argc, char **argv)
   advanced_completers.push_back( MyElement( "search",     osl::gpsshell::search ) );
   advanced_completers.push_back( MyElement( "generatemoves",     osl::gpsshell::generateMoves ) );
   advanced_completers.push_back( MyElement( "rating",     osl::gpsshell::rating ) );
+  advanced_completers.push_back( MyElement( "annotate",     osl::gpsshell::annotate ) );
   advanced_completers.push_back( MyElement( "csashow",     osl::gpsshell::csaShow ) );
   advanced_completers.push_back( MyElement( "showstates", osl::gpsshell::showStates ) );
 
