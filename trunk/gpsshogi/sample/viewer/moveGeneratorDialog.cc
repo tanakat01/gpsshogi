@@ -8,6 +8,8 @@
 #include "osl/eval/progressEval.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/container/moveStack.h"
+#include "osl/rating/featureSet.h"
+#include "osl/rating/ratingEnv.h"
 #include "gpsshogi/gui/util.h"
 
 #if QT_VERSION >= 0x040000
@@ -26,8 +28,8 @@ public:
   MoveItem(Q3ListView *parent, osl::Move move,
 	   bool selected,
 	   QString str1, QString str2, QString str3, QString str4,
-	   QString str5)
-    : Q3ListViewItem(parent, str1, str2, str3, str4, str5), move(move),
+	   QString str5, QString str6)
+    : Q3ListViewItem(parent, str1, str2, str3, str4, str5, str6), move(move),
       selected(selected) {
   }
   int compare(Q3ListViewItem *i, int col, bool ascending) const;
@@ -95,6 +97,8 @@ MoveGeneratorDialog::MoveGeneratorDialog(const osl::state::SimpleState &state,
   list->addColumn("Move");
   list->addColumn("Prob.");
   list->addColumn("");		// order
+  if (new_generation)
+    list->addColumn("Annotate", 400);
   list->setColumnAlignment(0, Qt::AlignRight);
   list->setColumnAlignment(3, Qt::AlignRight);
   list->setColumnAlignment(4, Qt::AlignRight);
@@ -157,12 +161,17 @@ void MoveGeneratorDialog::updateMoves()
     for (osl::container::MoveLogProbVector::const_iterator q = p->moves.begin();
 	 q != p->moves.end(); q++, ++move_count)
     {
+      static osl::rating::StandardFeatureSet fs;
+      osl::RatingEnv env;
       new MoveItem(list, q->getMove(),
 		   q->getMove() == next_move,
 		   QString("%1").arg(count), p->category.c_str(),
 		   gpsshogi::gui::Util::moveToString(q->getMove()),
 		   QString("%1").arg(q->getLogProb()),
-		   QString("%1").arg(move_count));
+		   QString("%1").arg(move_count),
+		   (new_generation
+		    ? QString("%1").arg(fs.annotate(newState, env, q->getMove()).c_str())
+		    : QString("")));
     }
     count++;
   }
@@ -185,3 +194,7 @@ void MoveGeneratorDialog::setStatus(const osl::state::SimpleState &s,
   next_move = next;
   updateMoves();
 }
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
