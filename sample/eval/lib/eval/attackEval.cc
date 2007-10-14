@@ -90,7 +90,7 @@ AttackEval::showSummary(std::ostream& os) const
   for (int y=1; y<=9; ++y) {
     for (int x=1; x<=9; ++x) {
       os << std::setw(5) 
-	 << ((x == 5 && y == 5) ? 0.0 : sum(index(Position(5,5), Position(x,y), GOLD)));
+	 << ((x == 5 && y == 5) ? 0 : sum(index(Position(5,5), Position(x,y), GOLD)));
     }
     os << "\n";
   }
@@ -107,7 +107,7 @@ AttackEval::showAll(std::ostream& os) const
     for (int y=1; y<=9; ++y) {
       for (int x=1; x<=5; ++x) {
 	os << std::setw(5) 
-	   << ((x == 5 && y == 9) ? 0.0 : sum(index(Position(5,9), Position(x,y), ptype)));
+	   << ((x == 5 && y == 9) ? 0 : sum(index(Position(5,9), Position(x,y), ptype)));
       }
       os << "\n";
     }

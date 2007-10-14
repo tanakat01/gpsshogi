@@ -106,6 +106,7 @@ int main(int argc, char **argv)
     return 1;
   }    
 
+  feature_set();		// initialize
   analyze(num_cpus, output_prefix, kisen_start, num_records, kisen_filename);
 }
 
@@ -640,6 +641,12 @@ void analyze(size_t split, const std::string& output_prefix,
   }
   else if (eval_type == "rich1") {
     eval.reset(new gpsshogi::RichEval(1));
+  }
+  else if (eval_type == "frich0") {
+    eval.reset(new gpsshogi::RichEval(0, true));
+  }
+  else if (eval_type == "frich1") {
+    eval.reset(new gpsshogi::RichEval(1, true));
   }
   else if (eval_type == "progress") {
     eval.reset(new gpsshogi::ProgressEval());

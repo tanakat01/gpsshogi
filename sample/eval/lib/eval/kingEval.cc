@@ -117,7 +117,7 @@ PtypePosition::eval(const NumEffectState& state) const
     Piece p = state.getPieceOf(i);
     if (! p.isOnBoard())
       continue;
-    int value = sum(index(p));
+    int value = static_cast<int>(sum(index(p)));
     result += (p.owner() == BLACK) ? value : -value;
   }
   return result;

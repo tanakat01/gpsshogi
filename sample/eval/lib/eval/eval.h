@@ -94,8 +94,10 @@ namespace gpsshogi
   {
     PieceEval piece;
     boost::ptr_vector<HasWeights<EvalBase> > others;
+    bool fix_piece;
+    size_t dim;
   public:
-    explicit RichEval(int richness);
+    RichEval(int richness, bool fix_piece=false);
     ~RichEval();
     int eval(const NumEffectState&) const;
     bool load(const char *filename);
@@ -104,10 +106,12 @@ namespace gpsshogi
     void saveWeight(double*) const;
 
     int value(int index) const {
-      int pdim = piece.dimension();
-      if (index < pdim)
-	return piece.value(index);
-      index -= pdim;
+      if (! fix_piece) {
+	int pdim = piece.dimension();
+	if (index < pdim)
+	  return piece.value(index);
+	index -= pdim;
+      }
       for (size_t i=0; i<others.size(); ++i) {
 	if (index < (int)others[i].dimension())
 	  return others[i].value(index);
@@ -117,10 +121,12 @@ namespace gpsshogi
       return 0;
     }
     void add(int index, int delta) {
-      int pdim = piece.dimension();
-      if (index < pdim)
-	piece.add(index, delta);
-      index -= pdim;
+      if (! fix_piece) {
+	int pdim = piece.dimension();
+	if (index < pdim)
+	  piece.add(index, delta);
+	index -= pdim;
+      }
       for (size_t i=0; i<others.size(); ++i) {
 	if (index < (int)others[i].dimension())
 	  return others[i].add(index, delta);
@@ -130,10 +136,7 @@ namespace gpsshogi
     }
     
     size_t dimension() const {
-      size_t sum = piece.dimension();
-      for (size_t i=0; i<others.size(); ++i)
-	sum += others[i].dimension();
-      return sum;
+      return dim;
     }
     void features(const NumEffectState&, double& value,
 		  vector<std::pair<int, double> >&, int) const;
@@ -167,7 +170,7 @@ gpsshogi::
 HasWeights<EvalOrEvalBase>::HasWeights(size_t idim)
   : values(idim), dim(idim)
 {
-  std::fill(&values[0], &values[0]+dim, 0.0);
+  std::fill(&values[0], &values[0]+dim, 0);
 }
     
 template <class EvalOrEvalBase>
