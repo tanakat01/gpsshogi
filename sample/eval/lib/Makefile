@@ -22,7 +22,8 @@ all: libeval.a
 CC = $(CXX)
 
 OBJS = quiesce.o analyzer.o sparseIRLS.o pvFile.o \
-	eval/eval.o eval/kingEval.o eval/attackEval.o eval/defenseEval.o 
+	eval/eval.o eval/kingEval.o eval/attackEval.o eval/defenseEval.o \
+	eval/ptypeAttacked.o eval/fromEffect.o
 SRCS = $(OBJS:.o=.cc)
 
 libeval.a : $(OBJS)

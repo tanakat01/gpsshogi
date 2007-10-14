@@ -1,7 +1,7 @@
 /* quiesce.t.cc
  */
 #include "quiesce.h"
-#include "eval.h"
+#include "eval/eval.h"
 #include "osl/record/csaString.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/record/csaString.h"

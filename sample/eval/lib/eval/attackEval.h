@@ -11,7 +11,7 @@ namespace gpsshogi
   class AttackEval : public HasWeights<EvalBase>
   {
   public:
-    enum { DIM = 17*9*PTYPE_SIZE };
+    enum { DIM = (17+9)*PTYPE_SIZE };
     AttackEval();
     ~AttackEval();
     int eval(const NumEffectState&) const;
@@ -21,8 +21,12 @@ namespace gpsshogi
 
     void showSummary(std::ostream&) const;
     void showAll(std::ostream&) const;
-    static int index(Piece, Piece);
-    static int index(Position, Position, Ptype);
+    static std::pair<int,int> index(Piece, Piece);
+    static std::pair<int,int> index(Position, Position, Ptype);
+    double sum(const std::pair<int,int>& index) const 
+    {
+      return values[index.first] + values[index.second];
+    }
   };
 
 }

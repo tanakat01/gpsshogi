@@ -47,8 +47,11 @@ int main(int argc, char *argv[])
   if (eval_type == "piece") {
     eval.reset(new gpsshogi::PieceEval());
   }
-  else if (eval_type == "rich") {
-    eval.reset(new gpsshogi::RichEval());
+  else if (eval_type == "rich0") {
+    eval.reset(new gpsshogi::RichEval(0));
+  }
+  else if (eval_type == "rich1") {
+    eval.reset(new gpsshogi::RichEval(1));
   }
   else {
     std::cerr << "unknown eval type " << eval_type << "\n";

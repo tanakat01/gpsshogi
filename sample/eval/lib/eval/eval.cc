@@ -1,9 +1,11 @@
- /* eval.cc
+/* eval.cc
  */
 #include "eval/eval.h"
 #include "eval/kingEval.h"
 #include "eval/attackEval.h"
 #include "eval/defenseEval.h"
+#include "eval/ptypeAttacked.h"
+#include "eval/fromEffect.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/eval/progressEval.h"
 #include "osl/mobility/allMobility.h"
@@ -34,6 +36,7 @@ PieceEval::PieceEval() : HasWeights<Eval>(PTYPE_SIZE)
 {
   for (size_t i=0; i<dimension(); ++i)
     values[i] = eval::Ptype_Eval_Table.value(static_cast<Ptype>(i))*100/128;
+  values[KING] = 0;
 #if 0
   for (size_t i=0; i<dimension(); ++i) {
     const Ptype ptype = static_cast<Ptype>(i);
@@ -149,11 +152,17 @@ PieceEval::showSummary(std::ostream& os) const
 /* ------------------------------------------------------------------------- */
 
 gpsshogi::
-RichEval::RichEval()
+RichEval::RichEval(int richness)
 {
-  others.push_back(new KingEval);
-  others.push_back(new AttackEval);
-  others.push_back(new DefenseEval);
+  // tactical
+  others.push_back(new PtypeAttacked);
+  others.push_back(new FromEffect);
+  if (richness) {
+    // position_id
+    others.push_back(new PtypePosition);
+    others.push_back(new AttackEval);
+    others.push_back(new DefenseEval);
+  }
 }
 
 gpsshogi::
@@ -206,13 +215,26 @@ RichEval::setWeight(const double *w)
 }
 
 void gpsshogi::
+RichEval::saveWeight(double *w) const
+{
+  piece.saveWeight(&w[0]);
+  int dim = piece.dimension();
+  for (size_t i=0; i<others.size(); ++i) {
+    others[i].saveWeight(&w[0]+dim);
+    dim += others[i].dimension();
+  }
+}
+
+void gpsshogi::
 RichEval::features(const NumEffectState& state, double& value,
 		   vector<std::pair<int, double> >& out, int offset) const
 {
   piece.features(state, value, out, offset);
   int dim = piece.dimension();
   for (size_t i=0; i<others.size(); ++i) {
-    others[i].features(state, value, out, offset+dim);
+    double his_value = 0.0;
+    others[i].features(state, his_value, out, offset+dim);
+    value += his_value;
     dim += others[i].dimension();
   }
 }
