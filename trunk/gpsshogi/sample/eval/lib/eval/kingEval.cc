@@ -76,6 +76,103 @@ KingEval::showSummary(std::ostream& os) const
   }
 }
 
+/* ------------------------------------------------------------------------- */
+
+gpsshogi::
+PtypePosition::PtypePosition()
+  : HasWeights<EvalBase>(DIM)
+{
+}
+
+gpsshogi::
+PtypePosition::~PtypePosition()
+{
+}
+
+std::pair<int,int> gpsshogi::
+PtypePosition::index(Position p, Ptype ptype)
+{
+  int x = p.x();
+  if (x > 5)
+    x = 10-x;
+  --x;				// 0-4
+  int y = p.y() - 1;		// 0-8
+  return std::make_pair(y*PTYPE_SIZE+ptype, (x+9)*PTYPE_SIZE+ptype);
+}
+
+std::pair<int,int> gpsshogi::
+PtypePosition::index(Piece p)
+{
+  Position pos = p.position();
+  if (p.owner() == WHITE) 
+    pos = pos.rotate180();
+  return index(pos, p.ptype());
+}
+
+int gpsshogi::
+PtypePosition::eval(const NumEffectState& state) const
+{
+  int result = 0;
+  for (int i=0; i<40; ++i) {
+    Piece p = state.getPieceOf(i);
+    if (! p.isOnBoard())
+      continue;
+    int value = sum(index(p));
+    result += (p.owner() == BLACK) ? value : -value;
+  }
+  return result;
+}
+
+void gpsshogi::
+PtypePosition::features(const NumEffectState& state, double& value,
+		   vector<std::pair<int, double> >& v, int offset) const
+{
+  value = 0.0;
+  CArray<int, DIM> indices = {{ 0 }};
+  for (int i=0; i<40; ++i) {
+    Piece p = state.getPieceOf(i);
+    if (! p.isOnBoard())
+      continue;
+    std::pair<int,int> index = this->index(p);
+    indices[index.first] += (p.owner() == BLACK) ? 1 : -1;
+    indices[index.second] += (p.owner() == BLACK) ? 1 : -1;
+  }
+  for (int i=0; i<DIM; ++i) {
+    if (indices[i] == 0)
+      continue;
+    v.push_back(std::make_pair(i+offset, indices[i]));
+    value += values[i]*indices[i];
+  }
+}
+
+void gpsshogi::
+PtypePosition::showSummary(std::ostream& os) const
+{
+  os << "PtypePosition " << values.min() << " " << values.sum()/(double)dimension() << " " << values.max() << "\n";
+  for (int y=1; y<=9; ++y) {
+    for (int x=1; x<=9; ++x) {
+      os << std::setw(5) << sum(index(Position(x,y), GOLD));
+    }
+    os << "\n";
+  }
+}
+
+void gpsshogi::
+PtypePosition::showAll(std::ostream& os) const
+{
+  for (int p=PTYPE_MIN; p<PTYPE_SIZE; ++p) {
+    Ptype ptype = static_cast<Ptype>(p);
+    if (! isPiece(ptype))
+      continue;
+    os << ptype << "\n";
+    for (int y=1; y<=9; ++y) {
+      for (int x=1; x<=9; ++x) {
+	os << std::setw(5) << sum(index(Position(x,y), ptype));
+      }
+      os << "\n";
+    }
+  }
+}
 
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:

@@ -1,6 +1,6 @@
 /* eval.t.cc
  */
-#include "eval.h"
+#include "eval/eval.h"
 #include "analyzer.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/record/csaString.h"
@@ -25,8 +25,8 @@ using namespace osl;
 using namespace osl::eval;
 extern bool isShortTest;
 
-const int Gold = gpsshogi::PieceEval().value(GOLD);
-const int Rook = gpsshogi::PieceEval().value(ROOK);
+int Gold() { return gpsshogi::PieceEval().value(GOLD); }
+int Rook() { return gpsshogi::PieceEval().value(ROOK); }
 
 void EvalTest::testAllDifferential()
 {
@@ -68,9 +68,11 @@ void EvalTest::testAllDifferential()
 void EvalTest::testConstruct()
 {
   gpsshogi::PieceEval eval;
+  gpsshogi::RichEval reval;
   {
     const NumEffectState state((SimpleState(HIRATE)));
     CPPUNIT_ASSERT_EQUAL(0, eval.eval(state));
+    CPPUNIT_ASSERT_EQUAL(0, reval.eval(state));
   }
   
   {
@@ -85,7 +87,13 @@ void EvalTest::testConstruct()
 			      "P8 * +KA *  *  *  *  * +HI * \n"
 			      "P9+KY+KE+GI * +OU+KI+GI+KE+KY\n"
 			      "+\n").getInitialState());
-    CPPUNIT_ASSERT_EQUAL(-Gold*2, eval.eval(state));
+    CPPUNIT_ASSERT_EQUAL(-Gold()*2, eval.eval(state));
+    CPPUNIT_ASSERT_EQUAL(-Gold()*2, reval.eval(state));
+
+    double value = -1;
+    vector<std::pair<int, double> > diffs;
+    reval.features(state, value, diffs, 0);
+    CPPUNIT_ASSERT_EQUAL(-Gold()*2, static_cast<int>(value));
   }
 
   {
@@ -101,7 +109,8 @@ void EvalTest::testConstruct()
 			      "P9+KY+KE+GI+KI+OU+KI+GI+KE+KY\n"
 			      "P+00HI\n"
 			      "+\n").getInitialState());
-    CPPUNIT_ASSERT_EQUAL(Rook*2, eval.eval(state));
+    CPPUNIT_ASSERT_EQUAL(Rook()*2, eval.eval(state));
+    CPPUNIT_ASSERT_EQUAL(Rook()*2, reval.eval(state));
   }
 }
 

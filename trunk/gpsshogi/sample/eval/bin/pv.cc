@@ -67,8 +67,11 @@ int main(int argc, char **argv)
   if (eval_type == "piece") {
     eval.reset(new gpsshogi::PieceEval());
   }
-  else if (eval_type == "rich") {
-    eval.reset(new gpsshogi::RichEval());
+  else if (eval_type == "rich0") {
+    eval.reset(new gpsshogi::RichEval(0));
+  }
+  else if (eval_type == "rich1") {
+    eval.reset(new gpsshogi::RichEval(1));
   }
   else if (eval_type == "progress") {
     eval.reset(new gpsshogi::ProgressEval());
@@ -100,7 +103,9 @@ int main(int argc, char **argv)
   for (size_t j=0; j<position_id; j++) {
     const Position opponent_king 
       = state.getKingPosition(alt(state.getTurn()));
+#ifndef NDEBUG
     const Player turn = state.getTurn();
+#endif
     assert(! state.hasEffectBy(turn, opponent_king));
     ApplyMoveOfTurn::doMove(state, moves[j]);
   }

@@ -25,6 +25,7 @@ namespace gpsshogi
     virtual int value(int index) const=0;
     virtual void add(int index, int delta)=0;
     virtual void setWeight(const double*)=0;
+    virtual void saveWeight(double*) const=0;
 
     virtual size_t dimension() const=0;
     virtual void features(const NumEffectState&, double& value,
@@ -69,6 +70,7 @@ namespace gpsshogi
     {
       setWeightScale(w, 1.0);
     }
+    void saveWeight(double*) const;
     size_t dimension() const { return dim; }
   };
 
@@ -93,12 +95,13 @@ namespace gpsshogi
     PieceEval piece;
     boost::ptr_vector<HasWeights<EvalBase> > others;
   public:
-    RichEval();
+    explicit RichEval(int richness);
     ~RichEval();
     int eval(const NumEffectState&) const;
     bool load(const char *filename);
     void save(const char *filename) const;
     void setWeight(const double*);
+    void saveWeight(double*) const;
 
     int value(int index) const {
       int pdim = piece.dimension();
@@ -164,6 +167,7 @@ gpsshogi::
 HasWeights<EvalOrEvalBase>::HasWeights(size_t idim)
   : values(idim), dim(idim)
 {
+  std::fill(&values[0], &values[0]+dim, 0.0);
 }
     
 template <class EvalOrEvalBase>
@@ -178,6 +182,14 @@ setWeightScale(const double *w, const double& scale)
 {
   for (size_t i=0; i<dim; ++i)
     values[i] = (int)(w[i]*scale);
+}
+
+template <class EvalOrEvalBase>
+void gpsshogi::HasWeights<EvalOrEvalBase>::
+saveWeight(double *w) const
+{
+  for (size_t i=0; i<dim; ++i)
+    w[i] = values[i];
 }
 
 #endif /* GPSSHOGI_LEARN_EVAL_H */

@@ -52,7 +52,7 @@ int gpsshogi::SparseIRLS::solve_ls(const valarray_t& irls_weight, const valarray
     assert(! std::isnan(diag_inv[i]));
   }
 
-  const int max_loop = 20;
+  const int max_loop = 64;
   const double eps = 0.02;
   WeightProxy A_proxy(&*A, &irls_weight[0]);
   osl::stat::IterativeLinearSolver solver(A_proxy, &*M, max_loop, eps);

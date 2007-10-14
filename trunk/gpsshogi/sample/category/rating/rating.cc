@@ -16,6 +16,7 @@
 #include "osl/stat/histogram.h"
 
 #include <boost/program_options.hpp>
+#include <boost/scoped_ptr.hpp>
 #include <algorithm>
 #include <string>
 #include <iostream>
@@ -39,6 +40,7 @@ std::string output_directory, input_directory;
 bool verify_mode;
 std::string csa_filename;
 size_t num_cpus;
+std::string feature_type;
 
 int main(int argc, char **argv)
 
@@ -70,6 +72,9 @@ int main(int argc, char **argv)
     ("csa-filename",
      po::value<std::string>(&csa_filename)->default_value(""),
      "position of csa filename for verify")
+    ("feature-type",
+     po::value<std::string>(&feature_type)->default_value("standard"),
+     "standard, capture or tactical")
     ("verbose,v",
      po::value<int>(&verbose)->default_value(1),
      "verboseness")
@@ -169,17 +174,27 @@ void verify(const FeatureSet& f)
 
 void analyze()
 {
-  StandardFeatureSet f(true);
-  f.tryLoad(input_directory);
+  boost::scoped_ptr<FeatureSet> f;
+  if (feature_type == "standard") 
+    f.reset(new StandardFeatureSet(true));
+  else if (feature_type == "capture")
+    f.reset(new CaptureSet(true));
+  else if (feature_type == "tactical")
+    f.reset(new TacticalSet(true));
+  else {
+    std::cerr << "unknown feature set " << feature_type << "\n";
+    return;
+  }
+  f->tryLoad(input_directory);
 
   if (verbose > 1)
-    for (size_t i=0; i<f.groupSize(); ++i)
-      f.showGroup(std::cerr, i);
+    for (size_t i=0; i<f->groupSize(); ++i)
+      f->showGroup(std::cerr, i);
   
   if (verify_mode)
-    verify(f);
+    verify(*f);
   else {
-    BradleyTerry b(f, kisen_filename, kisen_start);
+    BradleyTerry b(*f, kisen_filename, kisen_start);
     b.setNumCpus(num_cpus);
     b.setVerbose(verbose);
     b.setNumRecords(num_records);
