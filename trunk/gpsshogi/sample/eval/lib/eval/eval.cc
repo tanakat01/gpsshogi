@@ -152,7 +152,8 @@ PieceEval::showSummary(std::ostream& os) const
 /* ------------------------------------------------------------------------- */
 
 gpsshogi::
-RichEval::RichEval(int richness)
+RichEval::RichEval(int richness, bool fix)
+  : fix_piece(fix)
 {
   // tactical
   others.push_back(new PtypeAttacked);
@@ -162,6 +163,14 @@ RichEval::RichEval(int richness)
     others.push_back(new PtypePosition);
     others.push_back(new AttackEval);
     others.push_back(new DefenseEval);
+  }
+
+  // compute dimension
+  {
+    size_t sum = fix_piece ? (size_t)0 : piece.dimension();
+    for (size_t i=0; i<others.size(); ++i)
+      sum += others[i].dimension();
+    dim = sum;
   }
 }
 
@@ -194,8 +203,10 @@ void gpsshogi::
 RichEval::save(const char *filename) const
 {
   std::ofstream os(filename);
-  for (size_t i=0; i<piece.dimension(); ++i)
-    os << piece.value(i) << std::endl;
+  if (! fix_piece) {
+    for (size_t i=0; i<piece.dimension(); ++i)
+      os << piece.value(i) << std::endl;
+  }
   for (size_t i=0; i<others.size(); ++i) {
     for (size_t j=0; j<others[i].dimension(); ++j)
       os << others[i].value(j) << std::endl;
@@ -205,9 +216,12 @@ RichEval::save(const char *filename) const
 void gpsshogi::
 RichEval::setWeight(const double *w)
 {
-  double pawn = 100/w[PAWN];
-  piece.setWeightScale(&w[0], pawn);
-  int dim = piece.dimension();
+  double pawn = 1.0;
+  if (! fix_piece) {
+    pawn = 100/w[PAWN];
+    piece.setWeightScale(&w[0], pawn);
+  }
+  int dim = fix_piece ? 0 : piece.dimension();
   for (size_t i=0; i<others.size(); ++i) {
     others[i].setWeightScale(&w[0]+dim, pawn);
     dim += others[i].dimension();
@@ -217,8 +231,9 @@ RichEval::setWeight(const double *w)
 void gpsshogi::
 RichEval::saveWeight(double *w) const
 {
-  piece.saveWeight(&w[0]);
-  int dim = piece.dimension();
+  if (! fix_piece)
+    piece.saveWeight(&w[0]);
+  int dim = fix_piece ? 0 : piece.dimension();
   for (size_t i=0; i<others.size(); ++i) {
     others[i].saveWeight(&w[0]+dim);
     dim += others[i].dimension();
@@ -229,8 +244,9 @@ void gpsshogi::
 RichEval::features(const NumEffectState& state, double& value,
 		   vector<std::pair<int, double> >& out, int offset) const
 {
-  piece.features(state, value, out, offset);
-  int dim = piece.dimension();
+  if (! fix_piece)
+    piece.features(state, value, out, offset);
+  int dim = fix_piece ? 0 : piece.dimension();
   for (size_t i=0; i<others.size(); ++i) {
     double his_value = 0.0;
     others[i].features(state, his_value, out, offset+dim);
@@ -250,7 +266,8 @@ RichEval::showSummary(std::ostream& os) const
 void gpsshogi::
 RichEval::showAll(std::ostream& os) const
 {
-  piece.showAll(os);
+  if (! fix_piece)
+    piece.showAll(os);
   for (size_t i=0; i<others.size(); ++i)
     others[i].showAll(os);
 }

@@ -53,6 +53,12 @@ int main(int argc, char *argv[])
   else if (eval_type == "rich1") {
     eval.reset(new gpsshogi::RichEval(1));
   }
+  else if (eval_type == "frich0") {
+    eval.reset(new gpsshogi::RichEval(0, true));
+  }
+  else if (eval_type == "frich1") {
+    eval.reset(new gpsshogi::RichEval(1, true));
+  }
   else {
     std::cerr << "unknown eval type " << eval_type << "\n";
     throw std::runtime_error("unknown eval type");

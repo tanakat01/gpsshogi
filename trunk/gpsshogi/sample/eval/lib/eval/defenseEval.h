@@ -23,7 +23,7 @@ namespace gpsshogi
     void showAll(std::ostream&) const;
     static std::pair<int,int> index(Piece, Piece);
     static std::pair<int,int> index(Position, Position, Ptype);
-    double sum(const std::pair<int,int>& index) const 
+    int sum(const std::pair<int,int>& index) const 
     {
       return values[index.first] + values[index.second];
     }
