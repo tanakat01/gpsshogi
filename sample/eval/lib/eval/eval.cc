@@ -6,6 +6,7 @@
 #include "eval/defenseEval.h"
 #include "eval/ptypeAttacked.h"
 #include "eval/fromEffect.h"
+#include "eval/neighbor.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/eval/progressEval.h"
 #include "osl/mobility/allMobility.h"
@@ -159,15 +160,24 @@ RichEval::RichEval(int richness, bool fix)
   others.push_back(new PtypeAttacked);
   others.push_back(new FromEffect);
   if (richness) {
-    // position_id
+    // position
     others.push_back(new PtypePosition);
     others.push_back(new AttackEval);
     others.push_back(new DefenseEval);
+    if (richness > 1) {
+      // pattern
+      others.push_back(new Neighbor(U));
+      others.push_back(new Neighbor(UL, UR));
+      others.push_back(new Neighbor(L, R));
+      others.push_back(new Neighbor(DL, DR));
+      others.push_back(new Neighbor(D));
+      others.push_back(new Neighbor(UUL, UUR));
+    }
   }
 
   // compute dimension
   {
-    size_t sum = fix_piece ? (size_t)0 : piece.dimension();
+    size_t sum = fix_piece ? (size_t)1 : piece.dimension();
     for (size_t i=0; i<others.size(); ++i)
       sum += others[i].dimension();
     dim = sum;
@@ -203,7 +213,9 @@ void gpsshogi::
 RichEval::save(const char *filename) const
 {
   std::ofstream os(filename);
-  if (! fix_piece) {
+  if (fix_piece) {
+    os << 1 << std::endl;
+  } else {
     for (size_t i=0; i<piece.dimension(); ++i)
       os << piece.value(i) << std::endl;
   }
@@ -217,11 +229,13 @@ void gpsshogi::
 RichEval::setWeight(const double *w)
 {
   double pawn = 1.0;
-  if (! fix_piece) {
+  if (fix_piece) {
+    pawn = 1.0/w[0];
+  } else {
     pawn = 100/w[PAWN];
     piece.setWeightScale(&w[0], pawn);
   }
-  int dim = fix_piece ? 0 : piece.dimension();
+  int dim = fix_piece ? 1 : piece.dimension();
   for (size_t i=0; i<others.size(); ++i) {
     others[i].setWeightScale(&w[0]+dim, pawn);
     dim += others[i].dimension();
@@ -231,9 +245,11 @@ RichEval::setWeight(const double *w)
 void gpsshogi::
 RichEval::saveWeight(double *w) const
 {
-  if (! fix_piece)
+  if (fix_piece)
+    w[0] = 0.0;
+  else
     piece.saveWeight(&w[0]);
-  int dim = fix_piece ? 0 : piece.dimension();
+  int dim = fix_piece ? 1 : piece.dimension();
   for (size_t i=0; i<others.size(); ++i) {
     others[i].saveWeight(&w[0]+dim);
     dim += others[i].dimension();
@@ -244,9 +260,13 @@ void gpsshogi::
 RichEval::features(const NumEffectState& state, double& value,
 		   vector<std::pair<int, double> >& out, int offset) const
 {
-  if (! fix_piece)
+  if (fix_piece) {
+    value = piece.eval(state);
+    out.push_back(std::make_pair(0, value));
+  } else {
     piece.features(state, value, out, offset);
-  int dim = fix_piece ? 0 : piece.dimension();
+  }
+  int dim = fix_piece ? 1 : piece.dimension();
   for (size_t i=0; i<others.size(); ++i) {
     double his_value = 0.0;
     others[i].features(state, his_value, out, offset+dim);

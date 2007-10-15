@@ -105,8 +105,9 @@ int main(int argc, char **argv)
     std::cerr << "do you really have so many cpus? " << num_cpus << "\n";
     return 1;
   }    
-
+#ifdef USE_RATING
   feature_set();		// initialize
+#endif
   analyze(num_cpus, output_prefix, kisen_start, num_records, kisen_filename);
 }
 
@@ -541,7 +542,7 @@ struct QMultiplier : public osl::stat::SparseRegressionMultiplier
   mutable size_t finished;
   const size_t split;
   explicit QMultiplier(size_t s, int dim) 
-    : osl::stat::SparseRegressionMultiplier(dim, lambda, PieceEval().dimension()), next_i(0), finished(0), split(s)
+    : osl::stat::SparseRegressionMultiplier(dim, lambda, eval->lambdaStart()), next_i(0), finished(0), split(s)
   {
   }
   bool getVectorX(unsigned int& num_elements,
@@ -647,6 +648,9 @@ void analyze(size_t split, const std::string& output_prefix,
   }
   else if (eval_type == "frich1") {
     eval.reset(new gpsshogi::RichEval(1, true));
+  }
+  else if (eval_type == "frich2") {
+    eval.reset(new gpsshogi::RichEval(2, true));
   }
   else if (eval_type == "progress") {
     eval.reset(new gpsshogi::ProgressEval());

@@ -45,6 +45,7 @@ namespace gpsshogi
   public:
     virtual bool load(const char *filename)=0;
     virtual void save(const char *filename) const=0;
+    virtual size_t lambdaStart() const=0;
   };
 
   template <class EvalOrEvalBase>
@@ -88,6 +89,7 @@ namespace gpsshogi
 		  vector<std::pair<int, double> >&, int) const;
     double differential(const NumEffectState& state, size_t index) const;
     void showSummary(std::ostream&) const;
+    size_t lambdaStart() const { return dimension(); };
   };
 
   class RichEval : public Eval
@@ -106,7 +108,11 @@ namespace gpsshogi
     void saveWeight(double*) const;
 
     int value(int index) const {
-      if (! fix_piece) {
+      if (fix_piece) {
+	if (index == 0)
+	  return 1;
+	--index;
+      } else {
 	int pdim = piece.dimension();
 	if (index < pdim)
 	  return piece.value(index);
@@ -121,7 +127,11 @@ namespace gpsshogi
       return 0;
     }
     void add(int index, int delta) {
-      if (! fix_piece) {
+      if (fix_piece) {
+	if (index == 0)
+	  return;
+	--index;
+      } else {
 	int pdim = piece.dimension();
 	if (index < pdim)
 	  piece.add(index, delta);
@@ -138,6 +148,7 @@ namespace gpsshogi
     size_t dimension() const {
       return dim;
     }
+    size_t lambdaStart() const { return fix_piece ? 1 : piece.dimension(); };
     void features(const NumEffectState&, double& value,
 		  vector<std::pair<int, double> >&, int) const;
     void showSummary(std::ostream&) const;
@@ -158,6 +169,7 @@ namespace gpsshogi
 		  vector<std::pair<int, double> >&, int) const;
     double differential(const NumEffectState& state, size_t index) const;
     void showSummary(std::ostream&) const;
+    size_t lambdaStart() const { return 1; };
 
     static int index(const NumEffectState& state, Piece);
     enum { MobilityLimit = 8 };
