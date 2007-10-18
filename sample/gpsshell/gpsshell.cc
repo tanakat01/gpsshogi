@@ -20,8 +20,7 @@
 #include <boost/scoped_ptr.hpp>
 #include <boost/function.hpp>
 #include <boost/functional.hpp>
-#include <boost/thread.hpp>
-#include <boost/bind.hpp>
+#include <boost/lexical_cast.hpp>
 
 #include <iostream>
 #include <vector>
@@ -243,19 +242,100 @@ void eval(const std::vector<string>& /*params*/)
   board->showEval();
 }
 
-void search(const std::vector<string>& /*params*/);
-void search(const std::vector<string>& /*params*/)
+void search(const std::vector<string>& params);
+void search(const std::vector<string>& params)
 {
+  static const size_t time_default = 30;
+  static size_t time = time_default;
+  if (params.size() >= 2) 
+  {
+    try 
+    {
+      time = boost::lexical_cast<size_t>(params[1]);
+    } 
+    catch (boost::bad_lexical_cast& blc) 
+    {
+      std::cerr << blc.what() << std::endl;
+      std::cerr << "USAGE: search <time_in_sec>" << std::endl
+                << "time is now " << time << " "
+                << "(default: " << time_default << ")"
+                << std::endl;
+      return;
+    }
+  }
+
   std::ostringstream os;
   os << board->getState();
-  const int time = 30;
-  std::vector<char> move(128, '\0');
-  boost::thread thread(
-    boost::bind(&::search, os.str().c_str(), time, &move[0])
-  );
-  thread.join();
-  std::string best_move(move.begin(), move.end());
+  std::vector<char> move(8, '\0');
+  ::search(os.str().c_str(), time, &move[0]);
+  const std::string best_move(move.begin(), move.end());
   std::cout << best_move << std::endl;
+}
+
+void checkmate_attack(const std::vector<string>& params);
+void checkmate_attack(const std::vector<string>& params)
+{
+  static const size_t limit_default = 20000000;
+  static size_t limit = limit_default;
+  if (params.size() >= 2) 
+  {
+    try 
+    {
+      limit = boost::lexical_cast<size_t>(params[1]);
+    } 
+    catch (boost::bad_lexical_cast& blc) 
+    {
+      std::cerr << blc.what() << std::endl;
+      std::cerr << "USAGE: checkmate_attack <limit>" << std::endl
+                << "limit is now " << limit << " "
+                << "(default: " << limit_default << ")"
+                << std::endl;
+      return;
+    }
+  }
+  
+  std::ostringstream os;
+  os << board->getState();
+  std::vector<char> move(8, '\0');
+  const int ret = ::checkmate_attack(os.str().c_str(), limit, &move[0]);
+  if (ret)
+  {
+    const std::string best_move(move.begin(), move.end());
+    std::cout << best_move << std::endl;
+  }
+  else
+    std::cout << "No checkmate found" << std::endl;
+}
+
+void checkmate_escape(const std::vector<string>& params);
+void checkmate_escape(const std::vector<string>& params)
+{
+  static const size_t limit_default = 20000000;
+  static size_t limit = limit_default;
+  if (params.size() >= 2) 
+  {
+    try 
+    {
+      limit = boost::lexical_cast<size_t>(params[1]);
+    } 
+    catch (boost::bad_lexical_cast& blc) 
+    {
+      std::cerr << blc.what() << std::endl;
+      std::cerr << "USAGE: checkmate_escape <limit>" << std::endl
+                << "limit is now " << limit << " "
+                << "(default: " << limit_default << ")"
+                << std::endl;
+      return;
+    }
+  }
+  
+  std::ostringstream os;
+  os << board->getState();
+  const int ret = ::checkmate_escape(os.str().c_str(), limit);
+  if (ret)
+    std::cout << "Losing (Checkmated)" << std::endl;
+  else
+    std::cout << "No checkmate found" << std::endl;
 }
 
 void generateMoves(const std::vector<string>& params)
@@ -394,6 +474,8 @@ int main(int argc, char **argv)
   advanced_completers.push_back( MyElement( "rollback",   osl::gpsshell::rollBack ) );
   advanced_completers.push_back( MyElement( "eval",       osl::gpsshell::eval ) );
   advanced_completers.push_back( MyElement( "search",     osl::gpsshell::search ) );
+  advanced_completers.push_back( MyElement( "checkmate_attack",     osl::gpsshell::checkmate_attack ) );
+  advanced_completers.push_back( MyElement( "checkmate_escape",     osl::gpsshell::checkmate_escape ) );
   advanced_completers.push_back( MyElement( "generatemoves",     osl::gpsshell::generateMoves ) );
   advanced_completers.push_back( MyElement( "rating",     osl::gpsshell::rating ) );
   advanced_completers.push_back( MyElement( "annotate",     osl::gpsshell::annotate ) );
