@@ -24,6 +24,8 @@ void usage(const char *prog)
   exit(1);
 }
 
+int verbose = 1;
+
 int main(int argc, char **argv)
 {
   table.reset(new KingNeighborBigramTable(OslConfig::home_c_str(), "attack"));
@@ -58,7 +60,7 @@ void testFile(const char *filename)
   const vector<osl::Move> moves=record.getMoves();
 
   MoveStack history;
-  CategoryEnv env(&state, 500, &history);
+  CategoryEnv env(&state, 1000, &history);
 
   for (size_t i=0; i<moves.size(); ++i) {
     const Move move = moves[i];
@@ -68,16 +70,33 @@ void testFile(const char *filename)
     history.push(move);
 
     MoveLogProbVector out;
-    table->generate(env, out, 1);
-    if (! out.empty())
-      std::cerr << state << out;
-#if 0
-    MoveVector sibling;
-    LegalMoves::generate(state, sibling);
-    for (size_t j=0; j<sibling.size(); ++j) {
-      
+    table->generate(env, out, 2);
+    int diff = 0;
+    for (size_t i=0; i<out.size(); ++i) {
+      const int prob = table->probability(env, out[i].getMove(), 2);
+      if (out[i].getLogProb() != prob)
+	++diff;
     }
+    if (verbose > 1 || diff && verbose) {
+      std::cerr << state;
+      for (size_t i=0; i<out.size(); ++i) {
+	const int prob = table->probability(env, out[i].getMove(), 2);
+	if (verbose > 1 || out[i].getLogProb() != prob)
+	  std::cerr << out[i].getMove() << " " << out[i].getLogProb() 
+		    << " " << prob << "\n";
+      }
+#ifdef DEBUG
+      MoveVector sibling;
+      LegalMoves::generate(state, sibling);
+      if (sibling.size()) {
+	for (size_t j=0; j<sibling.size(); ++j) {	
+	  const int prob = table->probability(env, sibling[j], 2);
+	  if (prob < env.limit)
+	    std::cerr << sibling[j] << " " << prob << "\n";
+	}
+      }
 #endif
+    }
   }
 }
 
