@@ -91,7 +91,7 @@ void process_file(const char *filename)
 
   const Move correct = (moves.empty() ? Move::INVALID() : moves[0]);
   logger->record(basename(const_cast<char*>(filename)), 
-		 correct, result, searcher.getCount(), cycles, depth);
+		 correct, result, searcher.getCount(), 0, cycles, depth);
 
   if (verbose && correct.isNormal() && (result != correct))
   {

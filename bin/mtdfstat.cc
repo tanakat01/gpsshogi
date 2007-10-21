@@ -205,12 +205,12 @@ void processFile(SearchPlayer& player, const char *filename)
     const unsigned long long cycles = clock.stop();
     int depth = 0;
 
-    const unsigned int nodes 
-      = recorder.nodeCount() + recorder.quiescenceCount();
+    const unsigned int nodes = recorder.nodeCount();
+    const unsigned int qnodes = recorder.quiescenceCount();
     if (verbose) {
-      misc::PerfMon::message(cycles, "search ", nodes);
+      misc::PerfMon::message(cycles, "search ", nodes + qnodes);
       misc::PerfMon::message(cycles, "search+checkmate ", 
-			     nodes + recorder.checkmateCount());
+			     nodes + qnodes + recorder.checkmateCount());
     }
     if (verbose >= 2)
       std::cout << best_move << "\n";
@@ -276,7 +276,7 @@ void processFile(SearchPlayer& player, const char *filename)
 	std::cout << "search result: " << best_move << "\n";
       }
       logger->record(basename(const_cast<char*>(filename)), 
-		     moves[go_forward], best_move, nodes, cycles,
+		     moves[go_forward], best_move, nodes, qnodes, cycles,
 		     depth);
       if (best_move == moves[go_forward])
 	++num_correct;
