@@ -176,6 +176,13 @@ void processFile(const char *filename)
   SimpleHashTable table(search_options.table_size,
 			search_options.table_record_limit);
   table.setVerbose(verbose);
+
+  if (verbose > 1) {
+    eval::ProgressEval eval(state);
+    std::cerr << state << "eval " << eval.value()
+	      << " progress " << eval.progress32().value() << "\n";
+  }
+
   misc::RealTime timer(seconds);
     
   AlphaBetaType searcher(state,checker,&table,recorder);
@@ -193,7 +200,7 @@ void processFile(const char *filename)
 
   std::cerr << best_move << "\n";
 
-  if (verbose)
+  if (verbose > 1)
     searcher.showNodeDepth(std::cerr);
   
   if (go_forward < moves.size())
