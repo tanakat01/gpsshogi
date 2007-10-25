@@ -267,7 +267,8 @@ void search(const std::vector<string>& params)
   std::ostringstream os;
   os << board->getState();
   std::vector<char> move(8, '\0');
-  ::search(os.str().c_str(), time, &move[0]);
+  int verbose = 1;
+  ::search(os.str().c_str(), time, verbose, &move[0]);
   const std::string best_move(move.begin(), move.end());
   std::cout << best_move << std::endl;
 }
@@ -370,13 +371,13 @@ void rating(const std::vector<string>& params)
   static rating::StandardFeatureSet fs;
   const NumEffectState state = board->getState();
   RatingEnv e;
-  MoveLogProbVector moves;
+  RatedMoveVector moves;
   fs.generateRating(state, e, moves);
   for (size_t i=0; i<moves.size(); ++i) {
-    if (moves[i].getLogProb() < min_rate)
+    if (moves[i].rating() < min_rate)
       break;
-    std::cout << record::csa::show(moves[i].getMove()) 
-	      << "  " << moves[i].getLogProb() << "\n";
+    std::cout << record::csa::show(moves[i].move()) 
+	      << "  " << moves[i].rating() << "\n";
   }
 }
 
@@ -404,7 +405,12 @@ void annotate(const std::vector<string>& params)
   }
 
   RatingEnv env;
-  std::cout << fs.annotate(state, env, move) << "\n";
+  RatedMoveVector moves;
+  fs.generateRating(state, env, moves);
+  if (const RatedMove *found = moves.find(move)) {
+    std::cout << found->rating() << " ";
+  }
+  std::cout << "[ " << fs.annotate(state, env, move) << " ]\n";
 }
 
 void showStates(const std::vector<string>& /*params*/);

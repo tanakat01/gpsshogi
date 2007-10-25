@@ -192,11 +192,11 @@ void play(int argc,char **argv)
     std::auto_ptr<SearchPlayer> white_search
       (makePlayer(eval_options.eval_type, match_options.use_alpha_beta));
 
-    black_search->setVerbose(verbose && match_options.sente);
+    black_search->setVerbose(match_options.sente ? verbose*2 : 0);
     search_options.setConfig(*black_search);
     black_search->enableTableStack(match_options.table_reuse);
 
-    white_search->setVerbose(verbose && (! match_options.sente));
+    white_search->setVerbose((! match_options.sente) ? verbose*2 : 0);
     search_options.setConfig(*white_search);
     white_search->enableTableStack(match_options.table_reuse);
   
