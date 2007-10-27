@@ -64,8 +64,6 @@ SearchPlayer *makePlayer(const std::string& eval_type, bool use_alpha_beta)
   if (use_alpha_beta)
   {
     std::cerr << "using alpha beta\n";
-    if (eval_type == "piece")
-      return new PlainAlphaBetaPlayer();
     if (eval_type != "progress")
       std::cerr << "unsupported eval type " << eval_type << "\n";
     return new AlphaBeta2Player();
