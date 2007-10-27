@@ -50,12 +50,9 @@
 
 using gpsshogi::gui::Util;
 
-const QString AnalysisViewer::EACH_PROGRESS_MTDF = QString("Each Progress MTDF");
 const QString AnalysisViewer::PROGRESS_MTDF = QString("Progress MTDF");
 const QString AnalysisViewer::PLAIN_MTDF = QString("Piece Only MTDF");
-const QString AnalysisViewer::EACH_PROGRESS_ALPHA_BETA = QString("Each Progress Alpha Beta");
 const QString AnalysisViewer::PROGRESS_ALPHA_BETA = QString("Progress Alpha Beta2");
-const QString AnalysisViewer::PLAIN_ALPHA_BETA = QString("Piece Only Alpha Beta");
 
 
 static void fillMoves(const osl::SimpleHashRecord* record,
@@ -686,16 +683,9 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
 {
   QStringList strList;
   strList
-#ifdef USE_EACH_PLAYER_PROGRESS_PLAYER
-    << EACH_PROGRESS_MTDF
-#endif
-    << PROGRESS_MTDF
-    << PLAIN_MTDF
-#ifdef USE_EACH_PLAYER_PROGRESS_PLAYER
-    << EACH_PROGRESS_ALPHA_BETA
-#endif
     << PROGRESS_ALPHA_BETA
-    << PLAIN_ALPHA_BETA;
+    << PROGRESS_MTDF
+    << PLAIN_MTDF;
   boost::scoped_ptr<SearchDialogImpl>
     dialog(new SearchDialogImpl(&strList,
 				algorithmIndex,
@@ -732,14 +722,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   }
   board->setState(initialState);
 
-#ifdef USE_EACH_PLAYER_PROGRESS_PLAYER
-  if (algorithm == EACH_PROGRESS_MTDF)
-  {
-    player.reset(new osl::game_playing::EachPlayerProgressMtdfPlayer());
-  }
-  else 
-#endif
-    if (algorithm == PROGRESS_MTDF)
+  if (algorithm == PROGRESS_MTDF)
   {
     player.reset(new osl::game_playing::ProgressMtdfPlayer());
   }
@@ -747,19 +730,9 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   {
     player.reset(new osl::game_playing::PlainMtdfPlayer());
   }
-#ifdef USE_EACH_PLAYER_PROGRESS_PLAYER
-  else if (algorithm == EACH_PROGRESS_ALPHA_BETA)
-  {
-    player.reset(new osl::game_playing::EachPlayerProgressAlphaBetaPlayer());
-  }
-#endif
   else if (algorithm == PROGRESS_ALPHA_BETA)
   {
     player.reset(new osl::game_playing::AlphaBeta2Player());
-  }
-  else if (algorithm == PLAIN_ALPHA_BETA)
-  {
-    player.reset(new osl::game_playing::PlainAlphaBetaPlayer());
   }
   else
   {
