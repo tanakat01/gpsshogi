@@ -145,7 +145,7 @@ struct MatchOptions
        "filename of game record")
       ("initial-position,f", po::value<std::string>(&initial_csa_file)->default_value(""),
        "csa file of initial position")
-      ("no-table-reuse,R", "initialize table for each move")
+      ("no-table-reuse,R", "initialize table for each move (automatically turned on in alphabeta)")
       ("csa,c", "use csa protocol, instead of gnushogi compatible mode")
       ("alphabeta,a", "use alphabeta, instead of mtd(f)")
       ("random,r", "random playing")
@@ -156,9 +156,10 @@ struct MatchOptions
   }
   void update(const po::variables_map& vm)
   {
-    table_reuse = (! vm.count("no-table-reuse"));
     csa_mode = vm.count("csa");
     use_alpha_beta = vm.count("alphabeta");
+    table_reuse = 
+      (! vm.count("no-table-reuse")) && (! use_alpha_beta);
     random_player = vm.count("random");
     sente = vm.count("sente");
     think_opponent_time = vm.count("opponent-time");
