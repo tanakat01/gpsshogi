@@ -10,7 +10,7 @@ LDFLAGS += $(PROF)
 endif
 
 LOADLIBES += -lboost_thread$(BOOST_POSTFIX_MT) -lboost_program_options$(BOOST_POSTFIX) \
-             -lPocoNet -lPocoFoundation -lreadline -lpthread 
+             -lPocoNet -lPocoFoundation -lreadline -lncurses -lpthread 
 INCLUDES += -I.
 
 ## #gcc
