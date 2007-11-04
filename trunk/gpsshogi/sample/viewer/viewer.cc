@@ -30,12 +30,7 @@
 #include "osl/record/csa.h"
 #include "osl/search/simpleHashRecord.h"
 #include "osl/threatmate/richPredictor.h"
-#if QT_VERSION >= 0x040000
-#include <Q3FileDialog>
-#else
-#include <qfiledialog.h>
-#define Q3FileDialog QFileDialog
-#endif
+#include <QFileDialog>
 #include <qlayout.h>
 #include <qtabwidget.h>
 #include <qinputdialog.h>
@@ -248,7 +243,7 @@ int KisenItem::compare(Q3ListViewItem *i, int col, bool ascending) const
 
 void Viewer::open()
 {
-  Q3FileDialog *dialog = new Q3FileDialog(this, 0, true);
+  QFileDialog *dialog = new QFileDialog(this);
   QString filename = kifuViewer->getFilename();
   if (!filename.isNull())
   {
@@ -256,9 +251,11 @@ void Viewer::open()
     dialog->setDir(fileInfo.dir());
   }
     
-  dialog->addFilter("Kisen (*.kpf *.kif)");
-  dialog->addFilter("CSA (*.csa)");
-  dialog->addFilter("Shogi files (*.csa *.kpf *.kif)");
+  QStringList filters = dialog->filters();
+  filters << "Kisen (*.kpf *.kif)";
+  filters << "CSA (*.csa)";
+  filters << "Shogi files (*.csa *.kpf *.kif)";
+  dialog->setFilters(filters);
   if (dialog->exec() == QDialog::Accepted)
   {
     const QString& selectedFile = dialog->selectedFile();
@@ -320,7 +317,9 @@ void Viewer::open()
     {
       QMessageBox::warning(this, "Open File",
 			   "Unknown file type " + selectedFile);
+      return;
     }
+    emit statusChanged();
   }
 }
 
@@ -595,11 +594,11 @@ void Viewer::toggleOrientation()
 
 QString Viewer::getFilenameToSave()
 {
-  QString s = Q3FileDialog::getSaveFileName(0,
-					    "CSA (*.csa)",
-					    this,
-					    "save file",
-					    "Save moves up to current state");
+  QString s = QFileDialog::getSaveFileName(0,
+					   "CSA (*.csa)",
+					   this,
+					   "save file",
+					   "Save moves up to current state");
   if (s.isNull())
     return s;
 
