@@ -115,7 +115,7 @@ void verify(const FeatureSet& f,
       break;
       
     {
-      MoveLogProbVector my_moves;
+      RatedMoveVector my_moves;
       f.generateRating(state, env, my_moves);
       const MoveLogProb *p = my_moves.find(moves[j]);
       if (! p)

@@ -377,7 +377,9 @@ void rating(const std::vector<string>& params)
     if (moves[i].rating() < min_rate)
       break;
     std::cout << record::csa::show(moves[i].move()) 
-	      << "  " << moves[i].rating() << "\n";
+	      << "  " << moves[i].rating() 
+	      << "  " << moves[i].optimisticRating() 
+	      << "\n";
   }
 }
 
