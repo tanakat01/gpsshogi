@@ -30,7 +30,9 @@ DEFINES += __WORDSIZE=32
 
 # Input
 HEADERS += ../../include/gpsshogi/gui/board.h ../../include/gpsshogi/gui/util.h\
+ ../../include/gpsshogi/gui/abstractBoard.h \
+ ../../include/gpsshogi/gui/editBoard2.h \
  $$QT3_ONLY_HEADERS
-SOURCES += board.cc util.cc \
+SOURCES += board.cc util.cc abstractBoard.cc editBoard2.cc \
  $$QT3_ONLY_SOURCES
 

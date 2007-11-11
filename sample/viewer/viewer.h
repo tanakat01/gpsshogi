@@ -22,6 +22,7 @@ class NetworkViewer;
 #if QT_VERSION < 0x040000
 class BoardEditor;
 #endif
+class BoardEditor2;
 class QPixmap;
 
 struct EvalInfo
@@ -86,6 +87,7 @@ public slots:
   void enableNewGeneration(bool on);
   void kifuAnalyze();
   void openEvalGraph();
+  void editState();
 private slots:
   void closeTab();
   void notifyOrientation(QWidget *widget);
@@ -107,6 +109,7 @@ private:
 #if QT_VERSION < 0x040000
   BoardEditor *boardEditor;
 #endif
+  BoardEditor2 *editor;
 
   bool chatIcon;
 };

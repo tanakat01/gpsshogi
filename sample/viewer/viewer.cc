@@ -20,6 +20,7 @@
 #else
 #include "httpwindow.h"
 #endif
+#include "boardEditor2.h"
 
 #include "osl/search/simpleHashTable.h"
 #include "osl/category/standardMoveGenerator.h"
@@ -65,6 +66,8 @@ Viewer::Viewer(QWidget *parent, const char *name)
   boardEditor = new BoardEditor(this);
   addTab(boardEditor, "Edit");
 #endif
+  editor = new BoardEditor2(this);
+  addTab(editor, "Edit Board");
 
 #if QT_VERSION >= 0x040000
   QPixmap close = QPixmap(":/images/close.png");
@@ -130,6 +133,13 @@ const EvalInfo Viewer::evalState()
 void Viewer::progressOfState(osl::stl::vector<int>& out)
 {
   TabChild *child = (TabChild *)currentPage();
+  // TODO: better abstraction needed
+  if (currentPage() == editor)
+  {
+    for (int i = 0; i < 3; i++)
+      out.push_back(0);
+    return;
+  }
   osl::state::NumEffectState nState(child->getState());
   if (nState.getKingPiece(osl::BLACK).isOnBoard() &&
       nState.getKingPiece(osl::WHITE).isOnBoard())
@@ -599,19 +609,6 @@ QString Viewer::getFilenameToSave()
 					   this,
 					   "save file",
 					   "Save moves up to current state");
-  if (s.isNull())
-    return s;
-
-  if (QFile(s).exists())
-  {
-    int button = QMessageBox::question(this, "Overwrite?",
-				       "File " + s + " exists, overwrite?",
-				       QMessageBox::Yes,
-				       QMessageBox::No | QMessageBox::Default);
-    if (button == QMessageBox::No)
-      return QString();
-  }
-
   return s;
 }
 
@@ -784,6 +781,13 @@ void Viewer::chatDisplayed()
     chatIcon = false;
     resetIcon();
   }
+}
+
+void Viewer::editState()
+{
+  TabChild *child = (TabChild *)currentPage();
+  editor->setState(child->getState());
+  showPage(editor);
 }
 
 // ;;; Local Variables:
