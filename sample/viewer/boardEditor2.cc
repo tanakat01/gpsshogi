@@ -3,8 +3,8 @@
 #include "osl/record/csa.h"
 #include "osl/record/csaIOError.h"
 
-#include <QHboxLayout>
-#include <QVboxLayout>
+#include <QHBoxLayout>
+#include <QVBoxLayout>
 #include <QPushButton>
 #include <QLineEdit>
 #include <QRegExp>
