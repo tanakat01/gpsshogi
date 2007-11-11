@@ -17,7 +17,7 @@ public:
   BoardTabChild(QWidget *parent = 0, const char *name = 0);
   void toInitialState();
   osl::Player turn() const;
-  const osl::state::SimpleState& getState() const;
+  const osl::state::SimpleState& getState();
   void toggleOrientation();
   void setOrientation(bool sente);
   bool isSenteView() const;

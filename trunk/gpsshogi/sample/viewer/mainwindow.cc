@@ -117,6 +117,12 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 	  viewer, SLOT(copyBoardAndMoves()));
   copyBoardAndMovesAction->addTo(editMenu);
 
+  Q3Action *editStateAction = new Q3Action("Edit B&oard",
+					   0, this);
+  connect(editStateAction, SIGNAL(activated()),
+	  viewer, SLOT(editState()));
+  editStateAction->addTo(editMenu);
+
   Q3PopupMenu *goMenu = new Q3PopupMenu(this);
 
   Q3Action *initialAction = new Q3Action("&Initial State", 0, this);

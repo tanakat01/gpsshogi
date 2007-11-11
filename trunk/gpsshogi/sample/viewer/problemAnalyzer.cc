@@ -369,7 +369,7 @@ class Problem
 public:
   Problem() : state(osl::HIRATE), move(0) {
   }
-  const osl::state::SimpleState& getState() const {
+  const osl::state::SimpleState& getState() {
     return state;
   }
   void parse(QDomNode &node);
@@ -532,7 +532,7 @@ osl::Player ProblemAnalyzer::turn() const
   return analysisViewer->turn();
 }
 
-const osl::state::SimpleState& ProblemAnalyzer::getState() const
+const osl::state::SimpleState& ProblemAnalyzer::getState()
 {
   if (analysisViewer->isHidden())
     return board->getState();

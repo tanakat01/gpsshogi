@@ -1,7 +1,7 @@
 #include "gpsshogi/gui/editboard.h"
 #include "gpsshogi/gui/util.h"
 #include "osl/record/csa.h"
-#include <qpopupmenu.h>
+#include <QMenu>
 #include <qcursor.h>
 #include <qmessagebox.h>
 #include <qpainter.h>
@@ -9,8 +9,8 @@
 #include <qlabel.h>
 #include <qbitmap.h>
 #include <qfiledialog.h>
-#include <qscrollview.h>
 #include <qfile.h>
+#include <QMouseEvent>
 
 #include <iostream>
 
@@ -31,7 +31,7 @@ public:
 	      const char *name,
 	      const QString file,
 	      QRect& area)
-    : QDialog(parent, name),
+    : QDialog(parent),
       area(area)
   {
     pixmap.load(file);
@@ -43,11 +43,11 @@ public:
 
   void paintEvent(QPaintEvent *)
   {
-    bitBlt(this, 0, 0, &pixmap, 0, 0, width(), height());
     QPainter painter(this);
+    painter.drawPixmap(0, 0, pixmap);
 
-    painter.setPen(QPen(red, 1, Qt::DotLine));
-    painter.drawRect(area);
+    //painter.setPen(QPen(red, 1, Qt::DotLine));
+    //painter.drawRect(area);
   }
 
   void mousePressEvent(QMouseEvent *e)
@@ -106,7 +106,7 @@ reset()
 void gpsshogi::gui::EditBoard::
 readPict()
 {
-  QString s = QFileDialog::getOpenFileName("",
+  QString s = QFileDialog::getOpenFileName(this, "", QString(),
 					   "Images (*.png *.xpm *.jpg *.JPG)",
 					   this);
   QImage image;
@@ -180,11 +180,12 @@ get_ptype(osl::Player& player,
       osl::GOLD,    osl::BISHOP,    osl::ROOK,    osl::KING
     };
 
-  QPopupMenu menu(this);
+#if 0
+  QMenu menu(this);
   for (int i = 0; i < 8; i++)
   {
     const osl::Ptype ptype = ptype_list[i];
-    QPopupMenu *child = new QPopupMenu(&menu);
+    Q3PopupMenu *child = new Q3PopupMenu(&menu);
 
     if (to_stand)
     {
@@ -211,8 +212,9 @@ get_ptype(osl::Player& player,
   int ret = menu.exec(QCursor::pos());
   player = (osl::Player)-(ret % 2);
   ret /= 2;
+#endif
 
-  return (osl::Ptype)(ret);
+  return osl::PAWN;
 }
 
 
@@ -246,9 +248,10 @@ mousePressEvent(QMouseEvent *e)
   {
     if (!piece.isEmpty())
     {
+#if 0
       /* 駒のあるマスが選ばれた(削除するか？).
        */
-      QPopupMenu menu(this);
+      Q3PopupMenu menu(this);
       menu.insertItem("Remove", 1);
       menu.insertItem("Cancel", 0);
       
@@ -258,6 +261,7 @@ mousePressEvent(QMouseEvent *e)
       {
 	remove_piece(piece);
       }
+#endif
     }
     else
     {
