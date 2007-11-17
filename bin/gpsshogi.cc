@@ -61,9 +61,9 @@ boost::shared_ptr<std::ofstream> makeOutput(bool ignore_id,
 }
 SearchPlayer *makePlayer(const std::string& eval_type, bool use_alpha_beta)
 {
-  if (use_alpha_beta)
-  {
-    std::cerr << "using alpha beta\n";
+  if (use_alpha_beta) {
+    if (OslConfig::verbose())
+      std::cerr << "using alpha beta\n";
     if (eval_type != "progress")
       std::cerr << "unsupported eval type " << eval_type << "\n";
     return new AlphaBeta2Player();
@@ -123,6 +123,8 @@ void play(int argc,char **argv)
   else {
     std::cout << "gpsshogi (compatible with GNU Shogi)\n" << std::flush;
     // signal(SIGTERM, SIG_IGN);
+    match_options.use_alpha_beta = true;
+    search_options.search_limit = 1000;
   }
 
 #ifdef OSL_SMP
