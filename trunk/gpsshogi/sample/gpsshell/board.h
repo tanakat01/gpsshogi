@@ -4,6 +4,7 @@
 #include "osl/move.h"
 #include "osl/stl/vector.h"
 #include "osl/state/numEffectState.h"
+#include "osl/record/kanjiPrint.h"
 
 namespace osl
 {
@@ -51,7 +52,24 @@ namespace osl
        {
          return current_move == 0;
        }
+       void setBlackColor(const osl::record::Color& color)
+       {
+         black_color = color;
+       }
+       void setWhiteColor(const osl::record::Color& color)
+       {
+         white_color = color;
+       }
+       void setLastColor(const osl::record::Color& color)
+       {
+         last_color = color;
+       }
        osl::state::NumEffectState getState() const;
+
+     private:
+       osl::record::Color black_color;
+       osl::record::Color white_color;
+       osl::record::Color last_color; 
      };
 
   } // namespace gpsshell

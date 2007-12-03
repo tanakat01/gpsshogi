@@ -433,6 +433,40 @@ void csaShow(const std::vector<string>& params)
   std::ofstream os(params[1].c_str());
   os << board->getState();
 }
+
+void setBlackColor(const std::vector<string>& params)
+{
+  if (params.size() == 2)
+  {
+    const std::string color_name(params[1]);
+    osl::record::Color color = osl::record::Color::colorFor(color_name);
+    board->setBlackColor(color);
+    board->showState();
+  }
+}
+
+void setWhiteColor(const std::vector<string>& params)
+{
+  if (params.size() == 2)
+  {
+    const std::string color_name(params[1]);
+    osl::record::Color color = osl::record::Color::colorFor(color_name);
+    board->setWhiteColor(color);
+    board->showState();
+  }
+}
+
+void setLastColor(const std::vector<string>& params)
+{
+  if (params.size() == 2)
+  {
+    const std::string color_name(params[1]);
+    osl::record::Color color = osl::record::Color::colorFor(color_name);
+    board->setLastColor(color);
+    board->showState();
+  }
+}
+
 } // namespace gpsshell
 } // namespace osl
 
@@ -489,6 +523,9 @@ int main(int argc, char **argv)
   advanced_completers.push_back( MyElement( "annotate",     osl::gpsshell::annotate ) );
   advanced_completers.push_back( MyElement( "csashow",     osl::gpsshell::csaShow ) );
   advanced_completers.push_back( MyElement( "showstates", osl::gpsshell::showStates ) );
+  advanced_completers.push_back( MyElement( "set_black_color", osl::gpsshell::setBlackColor ) );
+  advanced_completers.push_back( MyElement( "set_white_color", osl::gpsshell::setWhiteColor ) );
+  advanced_completers.push_back( MyElement( "set_last_color", osl::gpsshell::setLastColor ) );
 
   // Now register the completers.
   // Actually it is possible to re-register another set at any time
