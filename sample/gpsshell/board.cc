@@ -1,7 +1,6 @@
 #include "board.h"
 #include "osl/state/numEffectState.h"
 #include "osl/apply_move/applyMove.h"
-#include "osl/record/kanjiPrint.h"
 #include "osl/eval/progressEval.h"
 #include "osl/progress/effect5x3.h"
 #include "osl/threatmate/richPredictor.h"
@@ -9,7 +8,10 @@
 
 osl::gpsshell::
 Board::Board()
-  : initial((SimpleState(HIRATE)))
+  : initial((SimpleState(HIRATE))),
+    black_color(osl::record::Color::NONE),
+    white_color(osl::record::Color::NONE),
+    last_color(osl::record::Color::NONE)
 {
 }
 
@@ -101,8 +103,9 @@ Board::showState() const
   const osl::Move move = getCurrentMove();
   const boost::shared_ptr<osl::record::KIFCharacters> characters(new osl::record::KIFCharacters());
   osl::record::KanjiPrint printer(std::cout, characters);
-  printer.setWhiteColor(osl::record::Color::Blue);
-  printer.setLastMoveColor(osl::record::Color::Red);
+  printer.setBlackColor(black_color);
+  printer.setWhiteColor(white_color);
+  printer.setLastMoveColor(last_color);
   printer.print(state, &move);
 }
 
