@@ -6,6 +6,7 @@
 #include "osl/record/csa.h"
 #include "osl/record/csaRecord.h"
 #include "osl/record/csaIOError.h"
+#include "osl/record/kisen.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/game_playing/gameState.h"
 #include "osl/search/searchState2.h"
@@ -21,6 +22,9 @@
 #include <boost/function.hpp>
 #include <boost/functional.hpp>
 #include <boost/lexical_cast.hpp>
+#include <boost/filesystem/path.hpp>
+#include <boost/filesystem/convenience.hpp>
+#include <boost/algorithm/string.hpp>
 
 #include <iostream>
 #include <vector>
@@ -136,31 +140,54 @@ void rollBack(const std::vector<string>& /*params*/)
 void open(const std::vector<string>& params);
 void open(const std::vector<string>& params)
 {
-  if (params.size() != 2) {
-    cout << "The open command supposes a csa file name" << endl;
+  if (params.size() < 2) {
+    std::cout << "The open command supposes a csa or kif file name" << std::endl;
     return;
   }
+  const boost::filesystem::path path(params[1]);
+  const std::string ext = boost::filesystem::extension(path);
 
-  CsaFile file(params[1]);
-  osl::vector<Move> moves(file.getRecord().getMoves());
-  board->setMoves(file.getInitialState(), moves);
+  if (boost::algorithm::iequals(".csa", ext))
+  {
+    const CsaFile file(path.native_file_string());
+    const osl::vector<Move> moves = file.getRecord().getMoves();
+    board->setMoves(file.getInitialState(), moves);
+  }
+  else if (boost::algorithm::iequals(".kif", ext))
+  {
+    size_t index = 0;
+    if (params.size() == 3)
+      index = boost::lexical_cast<size_t>(params[2]);
+    KisenFile file(path.native_file_string());
+    if (index < file.size())
+      std::cout << "Opening... " << index << "/" << file.size()-1 << std::endl;
+    else
+    {
+      std::cout << "Error: Out of range " << index << "/" << file.size()-1 <<std::endl;
+      return;
+    }
+    const osl::vector<Move> moves = file.getMoves(index);
+    board->setMoves(file.getInitialState(), moves);
+  }
   board->showState();
 }
 
 void openurl(const std::vector<string>& params);
 void openurl(const std::vector<string>& params)
 {
-  if (params.size() != 2) {
+  if (params.size() < 2) {
     cout << "the openurl command supposes a url" << endl;
     return;
   }
 
-  const string url  = params[1];
+  const string& url  = params[1];
   const string file = "/tmp/123456.csa"; // FIXME
   osl::gpsshell::getFileOverHttp(url, file);
   std::vector<string> tokens_to_pass;
   tokens_to_pass.push_back("open");
   tokens_to_pass.push_back(file);
+  if (params.size() == 3)
+    tokens_to_pass.push_back(params[2]); // index
   open(tokens_to_pass);
   // FIXME remove the file
 }
@@ -213,7 +240,7 @@ void move(const std::vector<string>& params)
     cout << "The move command supposes a move string" << endl;
     return;
   }
-  std::string move_string = params[1];
+  const std::string& move_string = params[1];
   osl::Move move;
   try {
     move = osl::record::csa::strToMove(move_string, board->getState());
@@ -391,7 +418,7 @@ void annotate(const std::vector<string>& params)
     cout << "The annotate command supposes a move string" << endl;
     return;
   }
-  std::string move_string = params[1];
+  const std::string& move_string = params[1];
   osl::Move move;
   try {
     move = osl::record::csa::strToMove(move_string, board->getState());
@@ -438,7 +465,7 @@ void setBlackColor(const std::vector<string>& params)
 {
   if (params.size() == 2)
   {
-    const std::string color_name(params[1]);
+    const std::string& color_name = params[1];
     osl::record::Color color = osl::record::Color::colorFor(color_name);
     board->setBlackColor(color);
     board->showState();
@@ -449,7 +476,7 @@ void setWhiteColor(const std::vector<string>& params)
 {
   if (params.size() == 2)
   {
-    const std::string color_name(params[1]);
+    const std::string& color_name = params[1];
     osl::record::Color color = osl::record::Color::colorFor(color_name);
     board->setWhiteColor(color);
     board->showState();
@@ -460,7 +487,7 @@ void setLastColor(const std::vector<string>& params)
 {
   if (params.size() == 2)
   {
-    const std::string color_name(params[1]);
+    const std::string& color_name = params[1];
     osl::record::Color color = osl::record::Color::colorFor(color_name);
     board->setLastColor(color);
     board->showState();
