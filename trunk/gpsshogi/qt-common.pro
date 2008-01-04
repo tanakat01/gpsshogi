@@ -12,7 +12,9 @@ contains(TEMPLATE, app) {
 }
 
 OSL_MALLOC *= pool
-TCMALLOC *= tcmalloc-0.8
+isEmpty(TCMALLOC) {
+  TCMALLOC = tcmalloc-0.8
+}
 
 equals(OSL_MALLOC, pool) {
 DEFINES += USE_GPL_POOL_ALLOCATOR
