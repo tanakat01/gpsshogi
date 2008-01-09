@@ -5,6 +5,7 @@
 #include "osl/move_order/captureSort.h"
 #include "osl/checkmate/immediateCheckmate.h"
 #include "osl/eval/evalTraits.h"
+#include "osl/eval/pieceEval.h"
 #include "osl/effect_util/effectUtil.h"
 #include "osl/move_generator/capture_.h"
 #include "osl/move_generator/promote_.h"
@@ -13,6 +14,7 @@
 #include "osl/move_generator/allMoves.h"
 #include "osl/move_action/store.h"
 #include "osl/move_classifier/check_.h"
+#include "osl/rating/ratedMoveVector.h"
 #include "osl/apply_move/doUndoMoveLock.h"
 #include <iostream>
 
@@ -96,9 +98,25 @@ Quiesce::quiesce(NumEffectState& state,
 }
 
 void gpsshogi::
-Quiesce::generateTacticalMoves(MoveVector& moves) const
+Quiesce::selectSeePlus(const NumEffectState& state, const MoveVector& src, MoveVector& dst) const
+{
+  RatedMoveVector moves;
+  for (size_t i=0; i<src.size(); ++i) {
+    const int see = osl::eval::PieceEval::computeDiffAfterMoveForRP(state, src[i]);
+    if (see < 0)
+      continue;
+    moves.push_back(RatedMove(src[i], see));
+  }
+  moves.sort();
+  for (size_t i=0; i<moves.size(); ++i)
+    dst.push_back(moves[i].move());
+}
+
+void gpsshogi::
+Quiesce::generateTacticalMoves(MoveVector& out) const
 {
   const Player turn = state->getTurn();
+  MoveVector moves;
   move_action::Store store(moves);
   // capture
   for (int i=0; i<Piece::SIZE; ++i) {
@@ -111,7 +129,8 @@ Quiesce::generateTacticalMoves(MoveVector& moves) const
   }
   // promote
   move_generator::GeneratePromote<true>::generate(turn, *state, store);    
-  search::SortCaptureMoves::sortByTakeBack(*state, moves);
+  
+  selectSeePlus(*state, moves, out);
 }
 
 void gpsshogi::
@@ -122,10 +141,13 @@ Quiesce::generateAllMoves(MoveVector& moves) const
 }
 
 void gpsshogi::
-Quiesce::generateTakeBack(MoveVector& moves, Position to) const
+Quiesce::generateTakeBack(MoveVector& out, Position to) const
 {
+  MoveVector moves;
   move_action::Store store(moves);
   move_generator::GenerateCapture::generate(state->getTurn(), *state, to, store);
+
+  selectSeePlus(*state, moves, out);
 }
 
 int gpsshogi::

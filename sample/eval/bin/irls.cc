@@ -155,16 +155,16 @@ writePv(PVFileWriter& pw, int record_id, int position_id,
     for (; i<8 && i<rmoves.size(); ++i)
       moves.push_back(rmoves[i].getMove());
     for (; i<16 && i<rmoves.size(); ++i)
-      if ((i+randomness) % 2 == 0)
+      if ((i+randomness) % 3 != 0)
 	moves.push_back(rmoves[i].getMove());
     for (; i<32 && i<rmoves.size(); ++i)
-      if ((i+randomness) % 4 == 0)
+      if ((i+randomness) % 2 == 0)
 	moves.push_back(rmoves[i].getMove());
     for (; i<64 && i<rmoves.size(); ++i)
-      if ((i+randomness) % 8 == 0)
+      if ((i+randomness) % 4 == 0)
 	moves.push_back(rmoves[i].getMove());
     for (;i<rmoves.size(); ++i)
-      if ((i+randomness) % 16 == 0)
+      if ((i+randomness) % 8 == 0)
 	moves.push_back(rmoves[i].getMove());
   }
   else {
