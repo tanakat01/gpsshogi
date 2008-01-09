@@ -81,6 +81,7 @@ namespace gpsshogi
     void generateAllMoves(MoveVector&) const;
     void generateTacticalMoves(MoveVector&) const;
     void generateTakeBack(MoveVector&, Position) const;
+    void selectSeePlus(const NumEffectState&, const MoveVector&, MoveVector&) const;
   public:
     void clear();
     size_t nodeCount() const { return node_count; }
