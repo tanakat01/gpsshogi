@@ -7,6 +7,7 @@
 #include "osl/record/csaRecord.h"
 #include "osl/record/csaIOError.h"
 #include "osl/record/kisen.h"
+#include "osl/record/ki2.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/game_playing/gameState.h"
 #include "osl/search/searchState2.h"
@@ -155,6 +156,12 @@ void open(const std::vector<string>& params)
   if (boost::algorithm::iequals(".csa", ext))
   {
     const CsaFile file(path.native_file_string());
+    const osl::vector<Move> moves = file.getRecord().getMoves();
+    board->setMoves(file.getInitialState(), moves);
+  }
+  else if (boost::algorithm::iequals(".ki2", ext))
+  {
+    const Ki2File file(path.native_file_string());
     const osl::vector<Move> moves = file.getRecord().getMoves();
     board->setMoves(file.getInitialState(), moves);
   }
