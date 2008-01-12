@@ -46,6 +46,11 @@ using namespace swift;
 using namespace boost;
 using namespace std;
     
+/** Global variables */
+
+std::string GPSSHELL_HOME = "/tmp/gpsshell"; // about to change
+boost::filesystem::path cache_dir;
+
 // The following typedefs and the struct are
 // for "advanced" completers
 typedef function< void ( const std::vector<string>& ) > Func;
@@ -181,15 +186,16 @@ void openurl(const std::vector<string>& params)
   }
 
   const string& url  = params[1];
-  const string file = "/tmp/123456.csa"; // FIXME
-  osl::gpsshell::getFileOverHttp(url, file);
+  const boost::filesystem::path temp_file 
+    = cache_dir / boost::algorithm::replace_all_copy(url, "/", "_");
+  if (osl::gpsshell::getFileOverHttp(url, temp_file.native_file_string()))
+    return;
   std::vector<string> tokens_to_pass;
   tokens_to_pass.push_back("open");
-  tokens_to_pass.push_back(file);
+  tokens_to_pass.push_back(temp_file.native_file_string());
   if (params.size() == 3)
     tokens_to_pass.push_back(params[2]); // index
   open(tokens_to_pass);
-  // FIXME remove the file
 }
 
 // namespace conflict
@@ -505,15 +511,25 @@ int main(int argc, char **argv)
   board.reset(new gpsshell::Board());
   board->showState();
 
+  /* Set up directories */
+  // GPSSHELL_HOME
+  const char * p_home_dir = getenv("HOME");
+  if (p_home_dir)
+    GPSSHELL_HOME = std::string(p_home_dir) + "/.gpsshell"; // boost::filesystem::path did not accept dot files.
+  const boost::filesystem::path path(GPSSHELL_HOME);
+  if (!boost::filesystem::exists(path))
+    boost::filesystem::create_directories(path);
+  // download cache 
+  cache_dir = boost::filesystem::path(GPSSHELL_HOME) / "download_cache";
+  if (boost::filesystem::exists(cache_dir))
+    boost::filesystem::remove_all(cache_dir);
+  boost::filesystem::create_directories(cache_dir);
+  
   // First parameter is a file name to save / load the
   // commands history. The second is a max number of stored commands
   // Both parameters could be ommited. In this case the history size
   // will be 64 and no save/restore operations will be performed.
-  string dir = "/tmp/gpsshell";
-  const char * p_home_dir = getenv("HOME");
-  if (p_home_dir)
-    dir = string(p_home_dir) + "/.gpsshell"; // boost::filesystem::path did not accept dot files.
-  SReadline reader( dir , 32 );
+  SReadline reader( (path / "gpsshell").native_file_string() , 32 );
 
   // Completers with functions to be called
   MyContainer advanced_completers;
