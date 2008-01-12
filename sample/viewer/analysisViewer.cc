@@ -80,7 +80,8 @@ static void fillMoves(const osl::SimpleHashRecord* record,
   for (osl::MoveLogProbVector::const_iterator p=moves.begin(); p!=moves.end(); ++p) {
     osl::SimpleHashRecord *new_record = const_cast<osl::SimpleHashRecord*>
       (table.find(key.newHashWithMove(p->getMove())));
-    if (! new_record)
+    if (! new_record 
+	|| new_record->nodeCount() == 0)
       continue;
     osl::search::SearchMove *sm = r->moves().assignIfBetter(*p);
     if (sm)
