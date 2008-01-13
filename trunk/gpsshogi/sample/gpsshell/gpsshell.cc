@@ -26,6 +26,8 @@
 #include <boost/filesystem/path.hpp>
 #include <boost/filesystem/convenience.hpp>
 #include <boost/algorithm/string.hpp>
+#include <boost/program_options.hpp>
+#include <boost/tokenizer.hpp>
 
 #include <iostream>
 #include <vector>
@@ -47,9 +49,8 @@ using namespace swift;
 using namespace boost;
 using namespace std;
     
-/** Global variables */
+/*========== Global variables ==========*/
 
-std::string GPSSHELL_HOME = "/tmp/gpsshell"; // about to change
 boost::filesystem::path cache_dir;
 
 // The following typedefs and the struct are
@@ -68,6 +69,8 @@ struct MyElement : public Element
 
 typedef list<MyElement>     MyContainer;
 
+
+/*========== Classes and Funcitons ==========*/
 
 // A functor to look for a command in the 
 // container of completers
@@ -137,13 +140,11 @@ void popBoard()
    boards.pop_back();
 }
 
-void rollBack(const std::vector<string>& /*params*/);
 void rollBack(const std::vector<string>& /*params*/)
 {
   popBoard();
 }
 
-void open(const std::vector<string>& params);
 void open(const std::vector<string>& params)
 {
   if (params.size() < 2) {
@@ -171,20 +172,18 @@ void open(const std::vector<string>& params)
     if (params.size() == 3)
       index = boost::lexical_cast<size_t>(params[2]);
     KisenFile file(path.native_file_string());
-    if (index < file.size())
-      std::cout << "Opening... " << index << "/" << file.size()-1 << std::endl;
-    else
+    if (index >= file.size())
     {
       std::cout << "Error: Out of range " << index << "/" << file.size()-1 <<std::endl;
       return;
     }
+    std::cout << "Opening... " << index << "/" << file.size()-1 << std::endl;
     const osl::vector<Move> moves = file.getMoves(index);
     board->setMoves(file.getInitialState(), moves);
   }
   board->showState();
 }
 
-void openurl(const std::vector<string>& params);
 void openurl(const std::vector<string>& params)
 {
   if (params.size() < 2) {
@@ -192,7 +191,7 @@ void openurl(const std::vector<string>& params)
     return;
   }
 
-  const string& url  = params[1];
+  const string& url = params[1];
   const boost::filesystem::path temp_file 
     = cache_dir / boost::algorithm::replace_all_copy(url, "/", "_");
   if (osl::gpsshell::getFileOverHttp(url, temp_file.native_file_string()))
@@ -206,7 +205,6 @@ void openurl(const std::vector<string>& params)
 }
 
 // namespace conflict
-void next(const std::vector<string>& params);
 void next(const std::vector<string>& params)
 {
   int distance = 1;
@@ -219,7 +217,6 @@ void next(const std::vector<string>& params)
   board->showState();
 }
 
-void prev(const std::vector<string>& params);
 void prev(const std::vector<string>& params)
 {
   int distance = 1;
@@ -232,21 +229,18 @@ void prev(const std::vector<string>& params)
   board->showState();
 }
 
-void first(const std::vector<string>& /*params*/);
 void first(const std::vector<string>& /*params*/)
 {
   board->first();
   board->showState();
 }
 
-void last(const std::vector<string>& /*params*/);
 void last(const std::vector<string>& /*params*/)
 {
   board->last();
   board->showState();
 }
 
-void move(const std::vector<string>& params);
 void move(const std::vector<string>& params)
 {
   if (params.size() != 2) {
@@ -276,13 +270,11 @@ void move(const std::vector<string>& params)
   board->showState();
 }
 
-void eval(const std::vector<string>& /*params*/);
 void eval(const std::vector<string>& /*params*/)
 {
   board->showEval();
 }
 
-void search(const std::vector<string>& params);
 void search(const std::vector<string>& params)
 {
   static const size_t time_default = 30;
@@ -313,7 +305,6 @@ void search(const std::vector<string>& params)
   std::cout << best_move << std::endl;
 }
 
-void checkmate_attack(const std::vector<string>& params);
 void checkmate_attack(const std::vector<string>& params)
 {
   static const size_t limit_default = 20000000;
@@ -348,7 +339,6 @@ void checkmate_attack(const std::vector<string>& params)
     std::cout << "No checkmate found" << std::endl;
 }
 
-void checkmate_escape(const std::vector<string>& params);
 void checkmate_escape(const std::vector<string>& params)
 {
   static const size_t limit_default = 20000000;
@@ -455,13 +445,10 @@ void annotate(const std::vector<string>& params)
   std::cout << "[ " << fs.annotate(state, env, move) << " ]\n";
 }
 
-void showStates(const std::vector<string>& /*params*/);
 void showStates(const std::vector<string>& /*params*/)
 {
   while(board->next())
-  {
     board->showState();
-  }
 }
 
 void csaShow(const std::vector<string>& params)
@@ -476,122 +463,191 @@ void csaShow(const std::vector<string>& params)
 
 void setBlackColor(const std::vector<string>& params)
 {
-  if (params.size() == 2)
-  {
-    const std::string& color_name = params[1];
-    osl::record::Color color = osl::record::Color::colorFor(color_name);
-    board->setBlackColor(color);
-    board->showState();
-  }
+  if (params.size() != 2)
+    return;
+
+  const std::string& color_name = params[1];
+  osl::record::Color color = osl::record::Color::colorFor(color_name);
+  board->setBlackColor(color);
+  board->showState();
 }
 
 void setWhiteColor(const std::vector<string>& params)
 {
-  if (params.size() == 2)
-  {
-    const std::string& color_name = params[1];
-    osl::record::Color color = osl::record::Color::colorFor(color_name);
-    board->setWhiteColor(color);
-    board->showState();
-  }
+  if (params.size() != 2)
+    return;
+
+  const std::string& color_name = params[1];
+  osl::record::Color color = osl::record::Color::colorFor(color_name);
+  board->setWhiteColor(color);
+  board->showState();
 }
 
 void setLastColor(const std::vector<string>& params)
 {
-  if (params.size() == 2)
-  {
-    const std::string& color_name = params[1];
-    osl::record::Color color = osl::record::Color::colorFor(color_name);
-    board->setLastColor(color);
-    board->showState();
-  }
+  if (params.size() != 2)
+    return;
+
+  const std::string& color_name = params[1];
+  osl::record::Color color = osl::record::Color::colorFor(color_name);
+  board->setLastColor(color);
+  board->showState();
 }
 
 } // namespace gpsshell
 } // namespace osl
 
-int main(int argc, char **argv)
-{
-  Poco::Net::HTTPStreamFactory::registerFactory();
-  osl::eval::ProgressEval::setUp();
-  
-  board.reset(new gpsshell::Board());
-  board->showState();
 
-  /* Set up directories */
-  // GPSSHELL_HOME
-  const char * p_home_dir = getenv("HOME");
-  if (p_home_dir)
-    GPSSHELL_HOME = std::string(p_home_dir) + "/.gpsshell"; // boost::filesystem::path did not accept dot files.
-  const boost::filesystem::path path(GPSSHELL_HOME);
-  if (!boost::filesystem::exists(path))
-    boost::filesystem::create_directories(path);
-  // download cache 
+/*========== MAIN ==========*/
+
+void printUsage(std::ostream& out, 
+                char **argv,
+                const boost::program_options::options_description& command_line_options)
+{
+  out << 
+    "Usage: " << argv[0] << " [options]" << "\n"
+      << command_line_options 
+      << std::endl;
+}
+
+int parseCommandLine(int argc, char **argv)
+{
+  boost::program_options::options_description command_line_options;
+  command_line_options.add_options()
+    ("color", boost::program_options::value<std::string>(),
+              "Specify three comma-separated colors to show colorful pieces for BLACK, WHITE and the last move, respectively. eX. --color blue,brown,red")
+    ("help,h", "Show help message");
+  boost::program_options::variables_map vm;
+  boost::program_options::positional_options_description p;
+
+  try
+  {
+    boost::program_options::store(
+      boost::program_options::command_line_parser(
+	argc, argv).options(command_line_options).positional(p).run(), vm);
+    boost::program_options::notify(vm);
+    if (vm.count("help"))
+    {
+      printUsage(cout, argv, command_line_options);
+      return 0;
+    }
+  }
+  catch (std::exception &e)
+  {
+    std::cerr << "error in parsing options" << "\n"
+	      << e.what() << std::endl;
+    printUsage(std::cerr, argv, command_line_options);
+    return 1;
+  }
+
+  if (vm.count("color"))
+  {
+    const std::string color = vm["color"].as<std::string>();
+    typedef boost::tokenizer<boost::char_separator<char> > tokenizer;
+    boost::char_separator<char> sep(",");
+    tokenizer tokens(color, sep);
+    tokenizer::iterator each = tokens.begin();
+    assert(each != tokens.end());
+    board->setBlackColor(osl::record::Color::colorFor(*each++));
+    assert(each != tokens.end());
+    board->setWhiteColor(osl::record::Color::colorFor(*each++));
+    assert(each != tokens.end());
+    board->setLastColor(osl::record::Color::colorFor(*each++));
+    assert(each == tokens.end());
+  }
+}
+
+void processGpsshellHome(boost::filesystem::path& readline_home)
+{
+  std::string GPSSHELL_HOME = "/tmp/gpsshell"; // default value
+  if (getenv("HOME"))
+    GPSSHELL_HOME = 
+      std::string(getenv("HOME")) 
+      + "/.gpsshell"; // boost::filesystem::path did not accept dot files.
+  const boost::filesystem::path home(GPSSHELL_HOME);
+  if (!boost::filesystem::exists(home))
+    boost::filesystem::create_directories(home);
+
+  // re-create download cache 
   cache_dir = boost::filesystem::path(GPSSHELL_HOME) / "download_cache";
   if (boost::filesystem::exists(cache_dir))
     boost::filesystem::remove_all(cache_dir);
   boost::filesystem::create_directories(cache_dir);
   
-  // First parameter is a file name to save / load the
-  // commands history. The second is a max number of stored commands
-  // Both parameters could be ommited. In this case the history size
-  // will be 64 and no save/restore operations will be performed.
-  SReadline reader( (path / "gpsshell").native_file_string() , 32 );
+  readline_home = home / "gpsshell";
+}
 
-  // Completers with functions to be called
-  MyContainer advanced_completers;
+void setCommands(SReadline& reader, MyContainer& container)
+{
   // Help executor functor
-  Shelp_executor help_executor(advanced_completers);
+  Shelp_executor help_executor(container);
 
   // The following is supported:
   // - "identifiers"
   // - special identifier %file - means to perform a file name completion
-  advanced_completers.push_back( MyElement( "help", 
-                                           boost::bind1st( 
-                                                          boost::mem_fun( &Shelp_executor::operator() 
-                                                                        ), &help_executor 
-                                                         ) 
-                                         ) 
-                              );
-  advanced_completers.push_back( MyElement( "exit", 0 ) );
-  advanced_completers.push_back( MyElement( "open %file", osl::gpsshell::open ) );
-  advanced_completers.push_back( MyElement( "openurl",    osl::gpsshell::openurl ) );
-  advanced_completers.push_back( MyElement( "next",       osl::gpsshell::next ) );
-  advanced_completers.push_back( MyElement( "n",          osl::gpsshell::next ) );
-  advanced_completers.push_back( MyElement( "prev",       osl::gpsshell::prev ) );
-  advanced_completers.push_back( MyElement( "p",          osl::gpsshell::prev ) );
-  advanced_completers.push_back( MyElement( "first",      osl::gpsshell::first ) );
-  advanced_completers.push_back( MyElement( "last",       osl::gpsshell::last ) );
-  advanced_completers.push_back( MyElement( "move",       osl::gpsshell::move ) );
-  advanced_completers.push_back( MyElement( "rollback",   osl::gpsshell::rollBack ) );
-  advanced_completers.push_back( MyElement( "eval",       osl::gpsshell::eval ) );
-  advanced_completers.push_back( MyElement( "search",     osl::gpsshell::search ) );
-  advanced_completers.push_back( MyElement( "checkmate_attack",     osl::gpsshell::checkmate_attack ) );
-  advanced_completers.push_back( MyElement( "checkmate_escape",     osl::gpsshell::checkmate_escape ) );
-  advanced_completers.push_back( MyElement( "generatemoves",     osl::gpsshell::generateMoves ) );
-  advanced_completers.push_back( MyElement( "rating",     osl::gpsshell::rating ) );
-  advanced_completers.push_back( MyElement( "annotate",     osl::gpsshell::annotate ) );
-  advanced_completers.push_back( MyElement( "csashow",     osl::gpsshell::csaShow ) );
-  advanced_completers.push_back( MyElement( "showstates", osl::gpsshell::showStates ) );
-  advanced_completers.push_back( MyElement( "set_black_color", osl::gpsshell::setBlackColor ) );
-  advanced_completers.push_back( MyElement( "set_white_color", osl::gpsshell::setWhiteColor ) );
-  advanced_completers.push_back( MyElement( "set_last_color", osl::gpsshell::setLastColor ) );
+  container.push_back(
+    MyElement("help", 
+              boost::bind1st(boost::mem_fun(&Shelp_executor::operator()),
+                              &help_executor) 
+             ) 
+  );
+
+  container.push_back( MyElement( "exit", 0 ) );
+  container.push_back( MyElement( "open %file", osl::gpsshell::open ) );
+  container.push_back( MyElement( "openurl",    osl::gpsshell::openurl ) );
+  container.push_back( MyElement( "next",       osl::gpsshell::next ) );
+  container.push_back( MyElement( "n",          osl::gpsshell::next ) );
+  container.push_back( MyElement( "prev",       osl::gpsshell::prev ) );
+  container.push_back( MyElement( "p",          osl::gpsshell::prev ) );
+  container.push_back( MyElement( "first",      osl::gpsshell::first ) );
+  container.push_back( MyElement( "last",       osl::gpsshell::last ) );
+  container.push_back( MyElement( "move",       osl::gpsshell::move ) );
+  container.push_back( MyElement( "rollback",   osl::gpsshell::rollBack ) );
+  container.push_back( MyElement( "eval",       osl::gpsshell::eval ) );
+  container.push_back( MyElement( "search",     osl::gpsshell::search ) );
+  container.push_back( MyElement( "checkmate_attack", osl::gpsshell::checkmate_attack ) );
+  container.push_back( MyElement( "checkmate_escape", osl::gpsshell::checkmate_escape ) );
+  container.push_back( MyElement( "generatemoves",    osl::gpsshell::generateMoves ) );
+  container.push_back( MyElement( "rating",     osl::gpsshell::rating ) );
+  container.push_back( MyElement( "annotate",   osl::gpsshell::annotate ) );
+  container.push_back( MyElement( "csashow",    osl::gpsshell::csaShow ) );
+  container.push_back( MyElement( "showstates", osl::gpsshell::showStates ) );
+  container.push_back( MyElement( "set_black_color",  osl::gpsshell::setBlackColor ) );
+  container.push_back( MyElement( "set_white_color",  osl::gpsshell::setWhiteColor ) );
+  container.push_back( MyElement( "set_last_color",   osl::gpsshell::setLastColor ) );
 
   // Now register the completers.
   // Actually it is possible to re-register another set at any time
-  reader.RegisterCompletions( advanced_completers );
+  reader.RegisterCompletions( container );
+}
 
-  // true when we should exit
-  bool end_of_input = false;
-  // List of the entered tokens
-  std::vector<string> tokens;
-  // Search iterator
-  MyContainer::iterator found = advanced_completers.end();
+int main(int argc, char **argv)
+{
+  Poco::Net::HTTPStreamFactory::registerFactory();
+  osl::eval::ProgressEval::setUp();
+  board.reset(new gpsshell::Board());
 
+  if (!parseCommandLine(argc, argv))
+    exit(1);
+  
+  const static size_t max_stored_commands = 32;
+  boost::filesystem::path readline_home;
+  processGpsshellHome(readline_home);
+  SReadline reader(readline_home.native_file_string(), max_stored_commands);
+
+  // Completers with functions to be called
+  MyContainer advanced_completers;
+  setCommands(reader, advanced_completers);
+
+  board->showState();
+
+  bool end_of_input = false; // true when we should exit
+  std::vector<string> tokens; // List of the entered tokens
   while(true)
   {
     // We get the list of tokens
     reader.GetLine( "> ", tokens, end_of_input );
+
     if (end_of_input)
     {
       cout << "End of the session. Exiting." << endl;
@@ -603,33 +659,30 @@ int main(int argc, char **argv)
       // if no command, try the last command.
       std::vector<string> history;
       reader.GetHistory(history);
+      std::cout << "history size " << history.size() << std::endl;
       if (!history.empty())
       {
-        string last_command = history.back();
+        const string& last_command = history.back();
         SplitTokens(last_command, tokens);
       }
     }
 
-    if (!tokens.empty())
+    if (*tokens.begin() == "exit") break;
+
+    MyContainer::iterator found = 
+      find_if(advanced_completers.begin(), 
+              advanced_completers.end(), 
+              LookupFunctor(tokens));
+    if (found == advanced_completers.end())
     {
-      if (*tokens.begin() == "exit")    break;
-
-      found = find_if( advanced_completers.begin(), advanced_completers.end(), 
-                       LookupFunctor( tokens ) );
-
-      // If found the first token in the list of completers -
-      // call the stored function
-      if (found != advanced_completers.end())
-      {
-        if (found->second != 0) found->second(tokens);
-      }
-      else
-      {
-        cout << "Unknown command. Type 'help' for the list of acceptable commands" 
-             << endl;
-      }
+      cout << 
+        "Unknown command. Type 'help' for the list of acceptable commands" 
+        << endl;
+      continue;
     }
-  }
+    if (found->second != 0) 
+      found->second(tokens); // execute the action
+  } // while
 
   return 0;
 }
