@@ -577,11 +577,10 @@ void processGpsshellHome(boost::filesystem::path& readline_home)
   readline_home = home / "gpsshell";
 }
 
-void setCommands(SReadline& reader, MyContainer& container)
+void setCommands(SReadline& reader, 
+                 Shelp_executor& help_executor, 
+                 MyContainer& container)
 {
-  // Help executor functor
-  Shelp_executor help_executor(container);
-
   // The following is supported:
   // - "identifiers"
   // - special identifier %file - means to perform a file name completion
@@ -637,7 +636,9 @@ int main(int argc, char **argv)
 
   // Completers with functions to be called
   MyContainer advanced_completers;
-  setCommands(reader, advanced_completers);
+  // Help executor functor
+  Shelp_executor help_executor(advanced_completers);
+  setCommands(reader, help_executor, advanced_completers);
 
   board->showState();
 
