@@ -72,7 +72,8 @@ sub get_record_info ($)
 		$record->{lose} = $tmp;
 	    }
 	    next
-		if ($record->{reason} =~ /abnormal/);
+		if ($record->{reason} =~ /abnormal/
+		   || $record->{reason} =~ /time up/);
 	    if ($record->{win} =~ /win$/) {
 		if ($record->{win} =~ /^$record->{sente} win$/) {
 		    $record->{result} = 'sente';
@@ -94,26 +95,33 @@ sub write_match_of ($$$)
     my $count = {sente => 0, gote => 0, draw => 0, unknown => 0};
     return ($count, "")
 	unless defined $records;
-    print $fh "<h2>$match</h2>\n<ul>\n"
-	if (@$records);
     my $latest = undef;
-    foreach my $record (sort {&make_date_time($b) cmp &make_date_time($a)} @$records) {
-	$latest = &make_date_time($record)
-	    unless $latest;
-	my $url = $cgi_base . make_filename($record->{file});
-	print $fh '<li><a href="' . $url . '">' 
-	    . &make_date_time($record) . "</a>\n";
-	print $fh '(<a href="' . $record->{file} . '">csa</a>'.")\n";
-	my $svg = $record->{file} . ".svg";
-	print $fh '(<a href="' . $svg . '">svg</a>'.")\n";
-	print $fh "$record->{win} ($record->{reason}) "
-	    if ($record->{win});
-	print $fh "$record->{moves} moves\n";
-	# $record->{second} $record->{game}
-	++$count->{$record->{result}};
+    if (@$records) {
+	print $fh "<h2>$match</h2>\n";
+	print $fh '<div class="summary"><table width="100%" border="0" cellspacing="0" cellpadding="4" summary="summary"><tbody>'."\n";	
+	my $printed = 0;
+	foreach my $record (sort {&make_date_time($b) cmp &make_date_time($a)} @$records) {
+	    $latest = &make_date_time($record)
+		unless $latest;
+	    my $url = $cgi_base . make_filename($record->{file});
+	    my $class = ($printed++ % 2) ? "odd" : "even";
+	    print $fh '<tr class="'.$class.'"><td><a href="' . $url . '">' 
+		. &make_date_time($record) . "</a>\n";
+	    print $fh '(<a href="' . $record->{file} . '">csa</a>'.")\n";
+	    my $svg = $record->{file} . ".svg";
+	    print $fh '(<a href="' . $svg . '">svg</a>'.")</td>\n";
+	    if ($record->{win}) {
+		print $fh "<td>$record->{win} ($record->{reason})</td>";
+	    } else {
+		print $fh "<td></td>";
+	    }	    
+	    print $fh "<td>$record->{moves} moves</td>\n";
+	    # $record->{second} $record->{game}
+	    ++$count->{$record->{result}};
+	}
+	print $fh "</table></div>\n";
     }
-    print $fh "</ul>\n"
-	if (@$records);
+   
 
     print $fh "<div>$count->{sente}/$count->{gote}/$count->{draw}/$count->{unknown}<div>";
     return ($count, $latest);
@@ -220,43 +228,98 @@ print $INDEX "<body><h1>Game Summary</h1>\n";
 
 print $INDEX "<h2>Index</h2>\n<div>\n";
 print $INDEX join(" | ",
-		  map { "<a href=\"#$_\">$_</a>" }
+		  map { "<a href=\"$_.html\">$_</a>" }
 		  sort {$b cmp $a} keys %matches);
+# map { "<a href=\"#$_\">$_</a>" }
 print $INDEX "\n</div>\n";
 
 my $today = make_current_date();
 foreach my $ym (sort {$b cmp $a} keys %matches) {
-    print $INDEX "<h2><a name=\"$ym\">$ym</a></h2>\n<ul>\n";
+    print $INDEX "<h2><a name=\"$ym\">$ym</a></h2>\n";
+    print $INDEX '<div class="summary" width="90%"><table width="100%" border="0" cellspacing="0" cellpadding="4" summary="summary">'."\n";
+    print $INDEX '<thead><tr><th>player 1</th><th>player 2</th><th>win/loss/draw/other</th><th>last play</th></tr>'."\n<tbody>\n";
     foreach my $sente (sort keys %{$matches{$ym}->{players}}) {
 	next
 	    if ($matches{$ym}->{players}->{$sente} < $threshold);
-	print $INDEX "<li>$sente<br>\n<table>\n";
+	my $printed = 0;
 	foreach my $gote (sort keys %{$matches{$ym}->{players}}) {
 	    next
 		if ($matches{$ym}->{players}->{$gote} < $threshold);
 	    my ($has_match, $count, $filename, $latest)
 		= write_match($ym, $matches{$ym}->{matches}, $sente, $gote);
 	    if ($has_match) {
-		print $INDEX "<tr><td></td><td>$gote</td>";
-		print $INDEX '<td><a href="'.$filename.'">' 
+		my $new_player = $printed++;
+ 		my $new_player_class = "";
+		if ($new_player == 0) {
+		    $new_player_class = 'class="newplayer"';
+		    print $INDEX "<tr $new_player_class><td $new_player_class>".$sente."</td>";
+		} elsif ($printed % 2) {
+		    print $INDEX '<tr class="odd"><td></td>';
+		} else {
+		    print $INDEX '<tr class="even"><td></td>';
+		}
+		print $INDEX "<td $new_player_class>$gote</td>";
+		print $INDEX "<td $new_player_class align=".'"right"'.">".'<a href="'.$filename.'">' 
+		    ."$count->{sente}/$count->{gote}/$count->{draw}/$count->{unknown}"
+			.'</a></td>';
+		my $is_today = ($latest =~ /$today/o);
+		my $today_string = $is_today ? " today!" : "";
+		$latest =~ s/[0-9]+:[0-9]+//;
+		print $INDEX " <td $new_player_class>" . $latest . $today_string."</td>";
+	    }
+	}
+    }
+    print $INDEX "</tbody></table></div>\n";
+}
+
+print $INDEX "</body></html>\n";
+write_footer($INDEX);
+
+
+foreach my $ym (sort {$b cmp $a} keys %matches) {
+    my $YM = new FileHandle "> $ym.html"
+	|| die "open $!";
+    print $YM "<html><head><title>Game Summary $ym</title>\n"
+	. $css ."\n"
+	    ."</head>\n";
+    print $YM "<body><h1>Game Summary $ym</h1>\n";
+    print $YM "<h2>Index</h2>\n<div>\n";
+    print $YM join(" | ",
+		      map { "<a href=\"$_.html\">$_</a>" }
+		      sort {$b cmp $a} keys %matches);
+    print $YM "\n</div>\n";
+    print $YM "<h2><a name=\"$ym\">$ym</a></h2>\n<ul>\n";
+    foreach my $sente (sort keys %{$matches{$ym}->{players}}) {
+	next
+	    if ($matches{$ym}->{players}->{$sente} < $threshold);
+	print $YM "<li>$sente<br>\n<table>\n";
+	foreach my $gote (sort keys %{$matches{$ym}->{players}}) {
+	    next
+		if ($matches{$ym}->{players}->{$gote} < $threshold);
+	    my ($has_match, $count, $filename, $latest)
+		= write_match($ym, $matches{$ym}->{matches}, $sente, $gote);
+	    if ($has_match) {
+		print $YM "<tr><td></td><td>$gote</td>";
+		print $YM '<td><a href="'.$filename.'">' 
 		    ."$count->{sente}/$count->{gote}/$count->{draw}/$count->{unknown}"
 			.'</a></td>';
 		my $is_today = ($latest =~ /$today/o);
 		$latest =~ s/[0-9]+-//;
 		$latest =~ s/[0-9]+:[0-9]+//;
-		print $INDEX " <td>" . $latest . "</td>";
-		print $INDEX " <td>today!</td>"
+		print $YM " <td>" . $latest . "</td>";
+		print $YM " <td>today!</td>"
 		    if ($is_today);
-		print $INDEX "</tr>\n";
+		print $YM "</tr>\n";
 	    }
 	}
-	print $INDEX "</table>\n";
+	print $YM "</table>\n";
     }
-    print $INDEX "</ul>\n";
+    print $YM "</ul>\n";
+    print $YM "</body></html>\n";
+    print $YM "<div>legend: win/lose/draw/unknown</div>\n";
+    write_footer($YM);
+    close $YM;
 }
 
-print $INDEX "</body></html>\n";
-print $INDEX "<div>legend: win/lose/draw/unknown</div>\n";
-write_footer($INDEX);
 
 # print "$make_html\n";
