@@ -1,6 +1,7 @@
 #include "moveGeneratorDialog.h"
 #include "osl/category/categoryEnv.h"
 #include "osl/category/analyzer/categoryMoveVector.h"
+#include "osl/category/analyzer/generateCategoryMoves.h"
 #include "osl/category/standardMoveGenerator.h"
 #include "osl/search/moveGenerator.h"
 #include "osl/search/searchState2.h"
@@ -142,7 +143,8 @@ void MoveGeneratorDialog::updateMoves()
   if (! new_generation) {
     osl::category::CategoryEnv env(&newState, limit, &history,
 				   eval.progress32(), &record);
-    categoryMoves.generateAndSetDetailed<osl::category::StandardMoveGenerator>(env);
+    osl::category::analyzer::GenerateCategoryMoves::
+      generateAndSetDetailed<osl::category::StandardMoveGenerator>(env,categoryMoves);
   } else {
     osl::search::MoveGenerator generator;
     record.is_king_in_check

@@ -4,14 +4,16 @@
 #include "osl/game_playing/gnuShogiClient.h"
 #include "osl/game_playing/csaClient.h"
 #include "osl/game_playing/bookPlayer.h"
-#include "osl/game_playing/mtdfPlayer.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/game_playing/speculativeSearchPlayer.h"
 #include "osl/game_playing/csaLogger.h"
 #include "osl/game_playing/weightTracer.h"
 #include "osl/game_playing/recordTracer.h"
-#ifdef OSL_SMP
-#  include "osl/search/parallelSearch.h"
+#ifdef ENABLE_MTDF
+#  include "osl/game_playing/mtdfPlayer.h"
+#  ifdef OSL_SMP
+#    include "osl/search/parallelSearch.h"
+#  endif
 #endif
 #include "osl/record/csaRecord.h"
 #include "osl/record/opening/openingBook.h"
@@ -61,18 +63,22 @@ boost::shared_ptr<std::ofstream> makeOutput(bool ignore_id,
 }
 SearchPlayer *makePlayer(const std::string& eval_type, bool use_alpha_beta)
 {
+#ifdef ENABLE_MTDF
   if (use_alpha_beta) {
+#endif
     if (OslConfig::verbose())
       std::cerr << "using alpha beta\n";
     if (eval_type != "progress")
       std::cerr << "unsupported eval type " << eval_type << "\n";
     return new AlphaBeta2Player();
+#ifdef ENABLE_MTDF
   }
   if (eval_type == "piece")
     return new PlainMtdfPlayer();
   if (eval_type != "progress")
     std::cerr << "unsupported eval type " << eval_type << "\n";
   return new ProgressMtdfPlayer();
+#endif
 }
 
 volatile int *force_resign_flag = 0;
@@ -116,6 +122,9 @@ void play(int argc,char **argv)
     return;
   }
 
+  if (verbose)
+    std::cerr << "start up in " << (double)clock()/CLOCKS_PER_SEC
+	      << "sec" << std::endl;
   if (match_options.csa_mode) {
     OslConfig::setVerbose(true);
     OslConfig::showOslHome();
