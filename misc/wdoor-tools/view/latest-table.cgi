@@ -7,6 +7,7 @@ use URI::Escape;
 my $url_base = "http://wdoor.c.u-tokyo.ac.jp/shogi/logs/";
 my $file_base = "/var/www/shogi/logs/";
 my $event = "LATEST";
+my $filter = undef;
 my $view = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/index.cgi?go_last=on&csa=";
 
 my $ire = '[A-Za-z0-9_@-]+';
@@ -77,8 +78,8 @@ sub get_record_info ($)
     return $record;
 }
 
-sub pickup ($$) {
-    my ($begin, $step) = @_;
+sub pickup ($$$$$) {
+    my ($file_base, $begin, $step, $filter) = @_;
     my ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst)
 	= localtime(time);
     $year += 1900;
@@ -99,6 +100,8 @@ sub pickup ($$) {
 	next
 	    unless (($record->{year} == $year)
 		    && ($record->{month} >= $mon -1));
+	next
+	    if ($filter && $record->{file} !~ /$filter/);
 	$record = get_record_info($record);
 #	next
 #	    if ($mday - $record->{date} > 1);
@@ -182,11 +185,15 @@ if ($query->param) {
 	&& ($query->param('event') =~ /^[A-z0-9-]+$/)) {
 	$event = $query->param('event');
     }
+    if (defined $query->param('filter')
+	&& ($query->param('filter') =~ /^[A-z0-9-]+$/)) {
+	$filter = $query->param('filter');
+    }
 }
 $url_base .= $event . "/";
 $file_base .= $event . "/";
 
-show($begin, $step, &pickup($begin, $step));
+show($begin, $step, &pickup($file_base, $begin, $step, $filter));
 
 print $query->end_html;
 
