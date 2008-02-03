@@ -4,8 +4,9 @@ use CGI;
 use File::Basename;
 use URI::Escape;
 
-my $url_base = "http://wdoor.c.u-tokyo.ac.jp/shogi/LATEST/";
-my $file_base = "/var/www/shogi/logs/LATEST/";
+my $url_base = "http://wdoor.c.u-tokyo.ac.jp/shogi/logs/";
+my $file_base = "/var/www/shogi/logs/";
+my $event = "LATEST";
 my $view = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/index.cgi?go_last=on&csa=";
 
 my $ire = '[A-Za-z0-9_@-]+';
@@ -14,59 +15,6 @@ sub make_date($){
     my ($record) = @_;
     return $record->{month} . $record->{date}
 	. $record->{hour} . $record->{minute} . $record->{second};
-}
-#!/usr/bin/perl -wT
-use strict;
-use CGI;
-use File::Basename;
-use URI::Escape;
-
-my $url_base = "http://wdoor.c.u-tokyo.ac.jp/shogi/LATEST/";
-my $file_base = "/var/www/shogi/logs/LATEST/";
-my $view = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/index.cgi?go_last=on&csa=";
-
-my $ire = '[A-Za-z0-9_@-]+';
-
-sub make_date($){
-    my ($record) = @_;
-    return $record->{month} . $record->{date}
-	. $record->{hour} . $record->{minute} . $record->{second};
-}
-
-sub pickup ($$) {
-    my ($begin, $step) = @_;
-    my ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst)
-	= localtime(time);
-    $year += 1900;
-    $mon += 1;
-
-    my @records;
-    opendir DIR, $file_base
-	|| die "$!";
-    while (my $file=readdir(DIR)) {
-	next
-	    if $file =~ /^\./;
-	next
-	    unless $file =~ /^($ire)\+($ire\-[0-9]+-[0-9]+)[\+:]($ire)[\+:]($ire)[\+:]([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})\.csa$/;
-	my $base_file = basename $file;
-	my $record = { event => $1, game => $2, sente => $3, gote => $4,
-		       year => $5, month => $6, date => $7, hour => $8,
-		       minute => $9, second => $10, file => $base_file,
-		     };
-	next
-	    unless (($record->{year} == $year)
-		    && ($record->{month} >= $mon -1));
-#	next
-#	    if ($mday - $record->{date} > 1);
-	push(@records, $record);
-    }
-    closedir DIR;
-    my @result = map { $_->{file} }
-	sort { make_date($b) cmp make_date($a) } @records;
-    my $end = $begin+$step-1;
-    $end = $#result
-	if ($end > $#result);
-    return @result[$begin..$end];
 }
 
 sub make_navi($$$) {
@@ -172,7 +120,7 @@ sub show($$@) {
     my $num_files = @records + 0;
     print '<div>'."\n";
     if ($num_files == 0) {
-	print "no record found\n";
+	print "no record found for $event\n";
     } else {
 	make_navi($begin, $step, $num_files);
 	print '<div class="summary" width="90%">'."\n";
@@ -230,7 +178,13 @@ if ($query->param) {
 	&& ($query->param('step') =~ /^\d+$/)) {
 	$step = $query->param('step');
     }
+    if (defined $query->param('event')
+	&& ($query->param('event') =~ /^[A-z0-9-]+$/)) {
+	$event = $query->param('event');
+    }
 }
+$url_base .= $event . "/";
+$file_base .= $event . "/";
 
 show($begin, $step, &pickup($begin, $step));
 
