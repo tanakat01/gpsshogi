@@ -44,10 +44,17 @@ sub get_record_info ($)
     $record->{result} = 'unknown';
     open CSA, $record->{file}
 	|| die "$!";
+    $record->{time} = [0,0];
+    my $turn = 0;
     while (<CSA>) {
 	chomp;
 	if (/^[+-][0-9][0-9][0-9][0-9]/) {
 	    ++$record->{moves};
+	    next;
+	}
+	if (/^T([0-9]+)/) {
+	    $record->{time}[$turn] += $1;
+	    $turn = ($turn+1)%2;
 	    next;
 	}
 	if (/^\'summary:([^:]+):([^:]+):([^:]+)/) {
@@ -128,7 +135,7 @@ sub show($$@) {
 	make_navi($begin, $step, $num_files);
 	print '<div class="summary" width="90%">'."\n";
 	print '<table width="100%" border="0" cellspacing="0" cellpadding="4" summary="summary">'."\n";
-	print "<tr><th>date, time</th><th>csa</th><th>black</th><th>white</th><th>moves</th><th>result</th></tr>\n";
+	print "<tr><th>date, time</th><th>csa</th><th>black</th><th>sec</th><th>white</th><th>sec</th><th>moves</th><th>result</th></tr>\n";
 	my $printed = 0;
     foreach my $record (@records) {
 	my $filename = basename $record->{file};
@@ -143,11 +150,13 @@ sub show($$@) {
 	} else {
 	    print "<td>$record->{sente}</td>";
 	}
+	print '<td align="right">'.$record->{time}[0]."</td>";
 	if ($record->{result} eq "gote") {
 	    print '<td><span class="winner">'."$record->{gote}<span></td>";
 	} else {
 	    print "<td>$record->{gote}</td>";
 	}
+	print '<td align="right">'.$record->{time}[1]."</td>";
 	print '<td align="right">'."$record->{moves}</td><td>$record->{reason}</td>";
 	print "</tr>\n";
 	++$i;
@@ -169,7 +178,7 @@ print "$css\n";
 print "<h1>Recent Game Records</h1>";
 
 my $begin = 0;
-my $step = 100;
+my $step = 50;
 if ($query->param) {
     if (defined $query->param('begin')
 	&& ($query->param('begin') =~ /^\d+$/)) {
