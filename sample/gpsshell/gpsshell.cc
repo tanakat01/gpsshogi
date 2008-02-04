@@ -381,7 +381,7 @@ void generateMoves(const std::vector<string>& params)
   search::SearchState2 sstate(state, checkmate);
   search::MoveGenerator generator;
   search::SimpleHashRecord record;
-  generator.init(limit, &record, eval::ProgressEval(state).progress32(),
+  generator.init(limit, &record, eval::ProgressEval(state),
 		 state, Move());
   MoveLogProbVector moves;
   generator.generateAll(state.getTurn(), sstate, moves);
