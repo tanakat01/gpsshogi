@@ -555,6 +555,7 @@ int parseCommandLine(int argc, char **argv)
     board->setLastColor(osl::record::Color::colorFor(*each++));
     assert(each == tokens.end());
   }
+  return 1;
 }
 
 void processGpsshellHome(boost::filesystem::path& readline_home)
