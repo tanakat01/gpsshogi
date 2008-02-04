@@ -564,7 +564,7 @@ void processGpsshellHome(boost::filesystem::path& readline_home)
   if (getenv("HOME"))
     GPSSHELL_HOME = 
       std::string(getenv("HOME")) 
-      + "/.gpsshell"; // boost::filesystem::path did not accept dot files.
+      + "/gpsshell"; // boost::filesystem::path did not accept dot files.
   const boost::filesystem::path home(GPSSHELL_HOME);
   if (!boost::filesystem::exists(home))
     boost::filesystem::create_directories(home);
