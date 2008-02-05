@@ -10,6 +10,8 @@ my $record_base = "http://wdoor.c.u-tokyo.ac.jp/shogi/logs/";
 my $css = '<link rel="StyleSheet" type="text/css" href="/shogi/shogi.css">';
 my $ignore_users = "(test|yowai|debug|chu.*gps)";
 my $threshold = 1;
+my $table = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/latest-table.cgi?";
+my $event = "";
 my %matches;
 
 sub make_filename ($) {
@@ -114,14 +116,14 @@ sub write_match_of ($$$)
 		print $fh "<td>$record->{win} ($record->{reason})</td>";
 	    } else {
 		print $fh "<td></td>";
-	    }	    
+	    }
 	    print $fh "<td>$record->{moves} moves</td>\n";
 	    # $record->{second} $record->{game}
 	    ++$count->{$record->{result}};
 	}
 	print $fh "</table></div>\n";
     }
-   
+
 
     print $fh "<div>$count->{sente}/$count->{gote}/$count->{draw}/$count->{unknown}<div>";
     return ($count, $latest);
@@ -188,6 +190,7 @@ my $ire = '[A-Za-z0-9_@-]+';
 foreach my $dir (@ARGV) {
     opendir DIR, $dir
 	|| die "$!";
+    $event = basename $dir;
     while (my $file=readdir(DIR)) {
 	next
 	    if $file =~ /^\./;
@@ -252,13 +255,13 @@ foreach my $ym (sort {$b cmp $a} keys %matches) {
  		my $new_player_class = "";
 		if ($new_player == 0) {
 		    $new_player_class = 'class="newplayer"';
-		    print $INDEX "<tr $new_player_class><td $new_player_class>".$sente."</td>";
+		    print $INDEX "<tr $new_player_class><td $new_player_class>".'<a href="'.$table."event=$event&user=".$sente.'">'.$sente."</a></td>";
 		} elsif ($printed % 2) {
 		    print $INDEX '<tr class="odd"><td></td>';
 		} else {
 		    print $INDEX '<tr class="even"><td></td>';
 		}
-		print $INDEX "<td $new_player_class>$gote</td>";
+		print $INDEX "<td $new_player_class>".'<a href="'.$table."event=$event&user=".$gote.'">'.$gote."</a></td>";
 		print $INDEX "<td $new_player_class align=".'"right"'.">".'<a href="'.$filename.'">' 
 		    ."$count->{sente}/$count->{gote}/$count->{draw}/$count->{unknown}"
 			.'</a></td>';

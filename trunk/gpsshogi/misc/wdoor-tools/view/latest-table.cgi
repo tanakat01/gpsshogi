@@ -8,7 +8,9 @@ my $url_base = "http://wdoor.c.u-tokyo.ac.jp/shogi/logs/";
 my $file_base = "/var/www/shogi/logs/";
 my $event = "LATEST";
 my $filter = undef;
+my $user = undef;
 my $view = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/index.cgi?go_last=on&csa=";
+my $table = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/latest-table.cgi?";
 
 my $ire = '[A-Za-z0-9_@-]+';
 
@@ -109,6 +111,10 @@ sub pickup ($$$$$) {
 		    && ($record->{month} >= $mon -1));
 	next
 	    if ($filter && $record->{file} !~ /$filter/);
+	next
+	    if ($user
+		&& $record->{sente} ne $user
+		&& $record->{gote} ne $user);
 	$record = get_record_info($record);
 #	next
 #	    if ($mday - $record->{date} > 1);
@@ -145,17 +151,24 @@ sub show($$@) {
 	my $class = ($printed++ % 2) ? "odd" : "even";
 	my $header = "$5-$6-$7 $8:$9:$10";
 	print '<tr class="'.$class.'">'."<td><a href=\"".$view.uri_escape($url)."\">$header</a></td><td>(<a href=\"".$url."\">csa</a>)</td>";
-	if ($record->{result} eq "sente") {
-	    print '<td><span class="winner">'."$record->{sente}<span></td>";
-	} else {
-	    print "<td>$record->{sente}</td>";
-	}
+	# sente
+	print '<td>';
+	print '<span class="winner">'
+	    if ($record->{result} eq "sente");
+	print '<a href="'.$table.'&user='.$record->{sente}.'">'."$record->{sente}</a>";
+	print "</span>"
+	    if ($record->{result} eq "sente");
+	print "</td>";
 	print '<td align="right">'.$record->{time}[0]."</td>";
-	if ($record->{result} eq "gote") {
-	    print '<td><span class="winner">'."$record->{gote}<span></td>";
-	} else {
-	    print "<td>$record->{gote}</td>";
-	}
+	# gote
+	print '<td>';
+	print '<span class="winner">'
+	    if ($record->{result} eq "gote");
+	print '<a href="'.$table.'&user='.$record->{gote}.'">'."$record->{gote}</a>";
+	print "</span>"
+	    if ($record->{result} eq "gote");
+	print "</td>";
+
 	print '<td align="right">'.$record->{time}[1]."</td>";
 	print '<td align="right">'."$record->{moves}</td><td>$record->{reason}</td>";
 	print "</tr>\n";
@@ -198,9 +211,14 @@ if ($query->param) {
 	&& ($query->param('filter') =~ /^[A-z0-9-]+$/)) {
 	$filter = $query->param('filter');
     }
+    if (defined $query->param('user')
+	&& ($query->param('user') =~ /^[A-Za-z0-9-_@]+$/)) {
+	$user = $query->param('user');
+    }
 }
 $url_base .= $event . "/";
 $file_base .= $event . "/";
+$table .= "event=$event";
 
 show($begin, $step, &pickup($file_base, $begin, $step, $filter));
 
