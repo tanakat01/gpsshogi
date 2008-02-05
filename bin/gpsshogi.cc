@@ -137,7 +137,9 @@ void play(int argc,char **argv)
   }
 
 #ifdef OSL_SMP
+#  ifdef ENABLE_MTDF
   osl::search::parallelSearch.setNumCPUs(search_options.num_cpus);
+#  endif
   osl::OslConfig::setNumCPUs(search_options.num_cpus);
 #endif
   
