@@ -16,8 +16,11 @@ go () {
   cd $HOME/shogi/logs/$event
   $HOME/bin/mk_html < players.yaml > players.html
   # fladgate rating
+  cd $HOME/shogi/logs
+  mkdir floodgate  > /dev/null 2>&1;
+  cp $event/*floodgate* floodgate/
+  $HOME/bin/mk_rate floodgate > $event/players-floodgate.yaml
   cd $HOME/shogi/logs/$event
-  $HOME/bin/mk_rate *floodgate* > players-floodgate.yaml
   $HOME/bin/mk_html < players-floodgate.yaml > players-floodgate.html
 
 }
