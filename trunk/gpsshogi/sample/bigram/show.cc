@@ -29,7 +29,7 @@ int verbose = 1;
 int main(int argc, char **argv)
 {
   table.reset(new KingNeighborBigramTable(OslConfig::home_c_str(), "attack"));
-  helper.reset( new BigramHelper);
+  helper.reset(new BigramHelper);
 
   const char *program_name = argv[0];
   bool error_flag = false;

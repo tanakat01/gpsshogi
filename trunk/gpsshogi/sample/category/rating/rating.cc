@@ -7,8 +7,6 @@
 #include "osl/checkmate/immediateCheckmate.h"
 #include "osl/state/numEffectState.h"
 #include "osl/effect_util/effectUtil.h"
-#include "osl/effect_util/sendOffPosition.h"
-#include "osl/effect_util/pin.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/record/kisen.h"
 #include "osl/record/csaRecord.h"
@@ -41,6 +39,8 @@ bool verify_mode;
 std::string csa_filename;
 size_t num_cpus;
 std::string feature_type;
+int fix_group;
+size_t min_rating = 1500;
 
 int main(int argc, char **argv)
 
@@ -57,6 +57,9 @@ int main(int argc, char **argv)
     ("kisen-start",
      po::value<size_t>(&kisen_start)->default_value(0),
      "start id of kisen records")
+    ("fix-group",
+     po::value<int>(&fix_group)->default_value(-1),
+     "do not update after this group")
     ("output,o",
      po::value<std::string>(&output_directory)->default_value("./new-data"),
      "directory for storng rating conputed")
@@ -106,6 +109,7 @@ void verify(const FeatureSet& f,
 	    stat::Average& order, stat::Histogram& order_hist)
 {
   RatingEnv env;
+  env.make(state);
   for (size_t j=0; j<moves.size(); j++) {
     const Player turn = state.getTurn();
     if (moves.size() > 10 && j<2)
@@ -117,7 +121,7 @@ void verify(const FeatureSet& f,
     {
       RatedMoveVector my_moves;
       f.generateRating(state, env, my_moves);
-      const MoveLogProb *p = my_moves.find(moves[j]);
+      const RatedMove *p = my_moves.find(moves[j]);
       if (! p)
 	break;
       int cur_order = p - &*my_moves.begin();
@@ -127,23 +131,17 @@ void verify(const FeatureSet& f,
 	std::cerr << j << " th move\n" << state << "selected " << moves[j] << " order " << cur_order << "\n";
 	double total = 0.0;
 	for (size_t i=0; i<my_moves.size(); ++i) 
-	  total += exp(my_moves[i].getLogProb()/400.0*log(10));
+	  total += exp(my_moves[i].rating()/400.0*log(10));
 	for (size_t i=0; i<my_moves.size(); ++i) {
-	  const double prob = exp(my_moves[i].getLogProb()/400.0*log(10)) / total;
-	  std::cerr << my_moves[i].getMove() << " rate " << my_moves[i].getLogProb() 
+	  const double prob = exp(my_moves[i].rating()/400.0*log(10)) / total;
+	  std::cerr << i << " " << record::csa::show(my_moves[i].move()) << " rate " << my_moves[i].rating()
 		    << " prob " << prob*100.0 << " rp " << -100*log(prob)/log(2) << "\n";
 	}
       }
     }
   next:
     ApplyMoveOfTurn::doMove(state, moves[j]);
-    env.history.push(moves[j]);
-    env.sendoffs.clear();
-    const Position king_position = state.getKingPosition(alt(state.getTurn()));
-    effect_util::SendOffPosition::find(state.getTurn(), state, king_position, 
-				       env.sendoffs);
-    env.my_pin = effect_util::Pin::make(state, state.getTurn());
-    env.op_pin = effect_util::Pin::make(state, alt(state.getTurn()));
+    env.update(state, moves[j]);
   }
 }
 
@@ -160,13 +158,21 @@ void verify(const FeatureSet& f)
   }
   else {
     KisenFile kisen_file(kisen_filename.c_str());
+    KisenIpxFile ipx(BradleyTerry::makeIpx(kisen_filename));
     if (num_records==0)
-      num_records=kisen_file.size();
-    for (size_t i=0; i<num_records; i++) {
+      num_records=kisen_file.size()-kisen_start;
+    int skip = 0;
+    for (size_t i=kisen_start; i<num_records+kisen_start; i++) {
+      if (ipx.getRating(i, BLACK) < min_rating 
+	  || ipx.getRating(i, WHITE) < min_rating) {
+	++skip;
+	continue;
+      }
       NumEffectState state(kisen_file.getInitialState());
-      const vector<Move> moves=kisen_file.getMoves(i+kisen_start);
+      const vector<Move> moves=kisen_file.getMoves(i);
       verify(f, state, moves, order, order_hist);
     }
+    std::cerr << "skip " << skip << " / " << num_records << "\n";
   }
   std::cerr << order.getAverage() << "\n";
   order_hist.show(std::cerr);
@@ -200,6 +206,8 @@ void analyze()
     b.setNumRecords(num_records);
 
     b.setOutputDirectory(output_directory);
+    b.setFixGroup(fix_group);
+    b.setMinRating(min_rating);
     b.iterate();
   }
 }
