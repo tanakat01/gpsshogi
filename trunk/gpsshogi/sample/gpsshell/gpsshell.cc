@@ -382,7 +382,7 @@ void generateMoves(const std::vector<string>& params)
   search::MoveGenerator generator;
   search::SimpleHashRecord record;
   generator.init(limit, &record, eval::ProgressEval(state),
-		 state, Move());
+		 state, true, Move());
   MoveLogProbVector moves;
   generator.generateAll(state.getTurn(), sstate, moves);
   std::cout << "limit " << limit << "\n";
@@ -402,7 +402,7 @@ void rating(const std::vector<string>& params)
   const NumEffectState state = board->getState();
   RatingEnv e;
   RatedMoveVector moves;
-  fs.generateRating(state, e, moves);
+  fs.generateRating(state, e, 1400, moves);
   for (size_t i=0; i<moves.size(); ++i) {
     if (moves[i].rating() < min_rate)
       break;
@@ -438,7 +438,7 @@ void annotate(const std::vector<string>& params)
 
   RatingEnv env;
   RatedMoveVector moves;
-  fs.generateRating(state, env, moves);
+  fs.generateRating(state, env, 1400, moves);
   if (const RatedMove *found = moves.find(move)) {
     std::cout << found->rating() << " ";
   }
