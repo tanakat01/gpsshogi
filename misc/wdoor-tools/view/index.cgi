@@ -127,15 +127,17 @@ __END__
 <html xmlns="http://www.w3.org/1999/xhtml" lang="ja" xml:lang="ja">
 <head>
   <title>CSA Viewer</title>
+  <meta http-equiv="Content-Type" content="text/html; charset=EUC-JP" />
+  <meta http-equiv="Content-Script-Type" content="text/javascript" />
+  <meta http-equiv="Content-Style-Type" content="text/css" />
+  <style type="text/css" media="screen">
+  .hidden { display: none; }
+  .board  { border: 1px solid #333333; border-style: outset;  width: 700px;  padding: 2.5% 0% 1% 0%; margin-left: auto; margin-right: auto; }
+  .clickable:hover { color:blue; }
+  .moves { font-family:monospace; border: 1px solid #333333; border-style: inset; }
+  </style>
 </head>
 <body>
-<style>
-.hidden { display: none; }
-.board  { border: 1px solid #333333; border-style: outset;  width: 700px;  padding: 2.5% 0% 1% 0%; margin-left: auto; margin-right: auto; }
-.clickable:hover { color:blue; }
-.moves { font-family:monospace; border: 1px solid #333333; border-style: inset; }
-</style>
-
 <h1><a href="index.cgi">CSA Viewer</a></h1>
 <% if kifu %>
 <pre id="csa" class="hidden">
@@ -163,17 +165,17 @@ URL: <%= h url %>
 
 <div>
 <form method="get" action="index.cgi" enctype="application/x-www-form-urlencoded">
-URL for csa file: <input type="text" name="csa" size="80" value="<%=@cgi["csa"]%>"/><br/>
-<input type="checkbox" name="go_last" value="on" <%=@cgi["go_last"] == "on" ? "checked" : ""%>/>show the last state<br/>
+URL for csa file: <input type="text" name="csa" size="80" value="<%=@cgi["csa"]%>" /><br />
+<input type="checkbox" name="go_last" value="on" <%=@cgi["go_last"] == "on" ? 'checked="checked"' : ""%> />show the last state<br />
 <fieldset>
+<input type="text"  name="move_to" size="3" />手目<br />
+<input type="radio" name="move" value="first" />初手<br />
+<input type="radio" name="move" value="first_attack" />最初に駒が取られる<br />
+<input type="radio" name="move" value="first_checkmate" />最初の王手<br />
+<input type="radio" name="move" value="last" />投了図<br />
 <legend>move to:</legend>
-<input type="text"  name="move_to" size="3"/>手目<br/>
-<input type="radio" name="move" value="first">初手</input><br/>
-<input type="radio" name="move" value="first_attack">最初に駒が取られる</input><br/>
-<input type="radio" name="move" value="first_checkmate">最初の王手</input><br/>
-<input type="radio" name="move" value="last">投了図</input><br/>
 </fieldset>
-<input type="submit" name="submit" value="show/reload"/>
+<input type="submit" name="submit" value="show/reload" />
 </form>
 </div>
 

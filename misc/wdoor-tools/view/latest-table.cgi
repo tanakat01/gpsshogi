@@ -9,7 +9,7 @@ my $file_base = "/var/www/shogi/logs/";
 my $event = "LATEST";
 my $filter = undef;
 my $user = undef;
-my $view = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/index.cgi?go_last=on&csa=";
+my $view = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/index.cgi?go_last=on&amp;csa=";
 my $table = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/latest-table.cgi?";
 
 my $ire = '[A-Za-z0-9_@-]+';
@@ -136,10 +136,15 @@ sub show($$@) {
     my $num_files = @records + 0;
     print '<div>'."\n";
     if ($num_files == 0) {
-	print "no record found for $event\n";
+	print "no record found in $event";
+	print ", user $user"
+	    if ($user);
+	print ", event $filter"
+	    if ($filter);
+	print "\n";
     } else {
 	make_navi($begin, $step, $num_files);
-	print '<div class="summary" width="90%">'."\n";
+	print '<div class="summary">'."\n";
 	print '<table width="100%" border="0" cellspacing="0" cellpadding="4" summary="summary">'."\n";
 	print "<tr><th>date, time</th><th>csa</th><th>black</th><th>sec</th><th>white</th><th>sec</th><th>moves</th><th>result</th></tr>\n";
 	my $printed = 0;
@@ -155,7 +160,7 @@ sub show($$@) {
 	print '<td>';
 	print '<span class="winner">'
 	    if ($record->{result} eq "sente");
-	print '<a href="'.$table.'&user='.$record->{sente}.'">'."$record->{sente}</a>";
+	print '<a href="'.$table.'&amp;user='.$record->{sente}.'">'."$record->{sente}</a>";
 	print "*</span>"
 	    if ($record->{result} eq "sente");
 	print "</td>";
@@ -164,7 +169,7 @@ sub show($$@) {
 	print '<td>';
 	print '<span class="winner">'
 	    if ($record->{result} eq "gote");
-	print '<a href="'.$table.'&user='.$record->{gote}.'">'."$record->{gote}</a>";
+	print '<a href="'.$table.'&amp;user='.$record->{gote}.'">'."$record->{gote}</a>";
 	print "*</span>"
 	    if ($record->{result} eq "gote");
 	print "</td>";
@@ -184,10 +189,10 @@ sub show($$@) {
 my $query = new CGI;
 print $query->header(-charset=>'euc-jp');
 print $query->start_html(-title=>'Recent Game Records', -encoding=>"EUC-JP",
-			 -lang=>"ja");
+			 -lang=>"ja",
+			 -style=>{'src'=>'/shogi/shogi.css'},
+);
 
-my $css = '<link rel="StyleSheet" type="text/css" href="/shogi/shogi.css">';
-print "$css\n";
 print "<h1>Recent Game Records</h1>";
 
 my $begin = 0;
