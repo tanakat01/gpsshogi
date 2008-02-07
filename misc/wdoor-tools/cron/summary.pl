@@ -224,7 +224,8 @@ foreach my $dir (@ARGV) {
 
 my $INDEX = new FileHandle "> index.html"
     || die "open $!";
-print $INDEX "<html><head><title>Game Summary</title>\n"
+print $INDEX '<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">'."\n";
+print $INDEX '<html lang="ja">'."<head><title>Game Summary</title>\n"
     . $css ."\n"
     ."</head>\n";
 print $INDEX "<body><h1>Game Summary</h1>\n";
@@ -237,92 +238,88 @@ print $INDEX join(" | ",
 print $INDEX "\n</div>\n";
 
 my $today = make_current_date();
+
+sub make_table($$$$){
+    my ($file, $ym, $pair_table, $pair_list) = @_;
+    print $file "<h2><a name=\"$ym\">$ym</a></h2>\n";
+    print $file '<div class="summary"><table width="100%" border="0" cellspacing="0" cellpadding="4" summary="summary">'."\n";
+    print $file '<thead><tr><th>player 1</th><th>player 2</th><th>win/loss/draw/other</th><th>last play</th></tr>'."\n<tbody>\n";
+    foreach my $sente (sort keys %{$matches{$ym}->{players}}) {
+	my @pairs = split("/", $pair_list->{$sente});
+	if (@pairs+0 == 1) {
+	    my @others = split("/", $pair_list->{$pairs[0]});
+	    next
+		if (@others+0 > 1);
+	}
+	my $new_player = 1;
+	my $printed = 0;
+	foreach my $gote (@pairs) {
+	    my $new_player_class = "";
+	    my ($count, $filename, $latest) = @{$pair_table->{$sente."/".$gote}};
+	    ++$printed;
+	    if ($new_player) {
+		$new_player_class = 'class="newplayer"';
+		print $file "<tr $new_player_class><td $new_player_class>".'<a href="'.$table."event=$event&amp;user=".$sente.'">'.$sente."</a></td>";
+		$new_player = 0;
+	    } elsif ($printed % 2) {
+		print $file '<tr class="odd"><td></td>';
+	    } else {
+		print $file '<tr class="even"><td></td>';
+	    }
+	    print $file "<td $new_player_class>".'<a href="'.$table."event=$event&amp;user=".$gote.'">'.$gote."</a></td>";
+	    print $file "<td $new_player_class align=".'"right"'.">".'<a href="'.$filename.'">' 
+		."$count->{sente}/$count->{gote}/$count->{draw}/$count->{unknown}"
+		    .'</a></td>';
+	    my $is_today = ($latest =~ /$today/o);
+	    my $today_string = $is_today ? " today!" : "";
+	    $latest =~ s/[0-9]+:[0-9]+//;
+	    print $file " <td $new_player_class>" . $latest . $today_string."</td>";
+	    print $file "</tr>\n";
+	}
+    }
+    print $file "</tbody></table></div>\n";
+}
+
 foreach my $ym (sort {$b cmp $a} keys %matches) {
-    print $INDEX "<h2><a name=\"$ym\">$ym</a></h2>\n";
-    print $INDEX '<div class="summary" width="90%"><table width="100%" border="0" cellspacing="0" cellpadding="4" summary="summary">'."\n";
-    print $INDEX '<thead><tr><th>player 1</th><th>player 2</th><th>win/loss/draw/other</th><th>last play</th></tr>'."\n<tbody>\n";
+    my $pair_table = {};
+    my $pair_list = {};
     foreach my $sente (sort keys %{$matches{$ym}->{players}}) {
 	next
 	    if ($matches{$ym}->{players}->{$sente} < $threshold);
-	my $printed = 0;
 	foreach my $gote (sort keys %{$matches{$ym}->{players}}) {
 	    next
 		if ($matches{$ym}->{players}->{$gote} < $threshold);
 	    my ($has_match, $count, $filename, $latest)
 		= write_match($ym, $matches{$ym}->{matches}, $sente, $gote);
+	    $pair_table->{$sente."/".$gote} = [$count, $filename, $latest];
 	    if ($has_match) {
-		my $new_player = $printed++;
- 		my $new_player_class = "";
-		if ($new_player == 0) {
-		    $new_player_class = 'class="newplayer"';
-		    print $INDEX "<tr $new_player_class><td $new_player_class>".'<a href="'.$table."event=$event&user=".$sente.'">'.$sente."</a></td>";
-		} elsif ($printed % 2) {
-		    print $INDEX '<tr class="odd"><td></td>';
+		if ($pair_list->{$sente}) {
+		    $pair_list->{$sente} .= "/".$gote;
 		} else {
-		    print $INDEX '<tr class="even"><td></td>';
+		    $pair_list->{$sente} = $gote;
 		}
-		print $INDEX "<td $new_player_class>".'<a href="'.$table."event=$event&user=".$gote.'">'.$gote."</a></td>";
-		print $INDEX "<td $new_player_class align=".'"right"'.">".'<a href="'.$filename.'">' 
-		    ."$count->{sente}/$count->{gote}/$count->{draw}/$count->{unknown}"
-			.'</a></td>';
-		my $is_today = ($latest =~ /$today/o);
-		my $today_string = $is_today ? " today!" : "";
-		$latest =~ s/[0-9]+:[0-9]+//;
-		print $INDEX " <td $new_player_class>" . $latest . $today_string."</td>";
 	    }
 	}
     }
-    print $INDEX "</tbody></table></div>\n";
-}
 
-print $INDEX "</body></html>\n";
-write_footer($INDEX);
+    make_table($INDEX, $ym, $pair_table, $pair_list);
 
-
-foreach my $ym (sort {$b cmp $a} keys %matches) {
     my $YM = new FileHandle "> $ym.html"
 	|| die "open $!";
-    print $YM "<html><head><title>Game Summary $ym</title>\n"
+    print $YM '<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">'."\n";
+    print $YM '<html lang="ja">'."<head><title>Game Summary $ym</title>\n"
 	. $css ."\n"
 	    ."</head>\n";
     print $YM "<body><h1>Game Summary $ym</h1>\n";
-    print $YM "<h2>Index</h2>\n<div>\n";
-    print $YM join(" | ",
-		      map { "<a href=\"$_.html\">$_</a>" }
-		      sort {$b cmp $a} keys %matches);
-    print $YM "\n</div>\n";
-    print $YM "<h2><a name=\"$ym\">$ym</a></h2>\n<ul>\n";
-    foreach my $sente (sort keys %{$matches{$ym}->{players}}) {
-	next
-	    if ($matches{$ym}->{players}->{$sente} < $threshold);
-	print $YM "<li>$sente<br>\n<table>\n";
-	foreach my $gote (sort keys %{$matches{$ym}->{players}}) {
-	    next
-		if ($matches{$ym}->{players}->{$gote} < $threshold);
-	    my ($has_match, $count, $filename, $latest)
-		= write_match($ym, $matches{$ym}->{matches}, $sente, $gote);
-	    if ($has_match) {
-		print $YM "<tr><td></td><td>$gote</td>";
-		print $YM '<td><a href="'.$filename.'">' 
-		    ."$count->{sente}/$count->{gote}/$count->{draw}/$count->{unknown}"
-			.'</a></td>';
-		my $is_today = ($latest =~ /$today/o);
-		$latest =~ s/[0-9]+-//;
-		$latest =~ s/[0-9]+:[0-9]+//;
-		print $YM " <td>" . $latest . "</td>";
-		print $YM " <td>today!</td>"
-		    if ($is_today);
-		print $YM "</tr>\n";
-	    }
-	}
-	print $YM "</table>\n";
-    }
-    print $YM "</ul>\n";
-    print $YM "</body></html>\n";
-    print $YM "<div>legend: win/lose/draw/unknown</div>\n";
+
+    make_table($YM, $ym, $pair_table, $pair_list);
+
     write_footer($YM);
+    print $YM "</body></html>\n";
     close $YM;
 }
 
+write_footer($INDEX);
+print $INDEX "</body></html>\n";
 
 # print "$make_html\n";

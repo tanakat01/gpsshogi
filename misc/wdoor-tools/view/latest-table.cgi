@@ -156,7 +156,7 @@ sub show($$@) {
 	print '<span class="winner">'
 	    if ($record->{result} eq "sente");
 	print '<a href="'.$table.'&user='.$record->{sente}.'">'."$record->{sente}</a>";
-	print "</span>"
+	print "*</span>"
 	    if ($record->{result} eq "sente");
 	print "</td>";
 	print '<td align="right">'.$record->{time}[0]."</td>";
@@ -165,7 +165,7 @@ sub show($$@) {
 	print '<span class="winner">'
 	    if ($record->{result} eq "gote");
 	print '<a href="'.$table.'&user='.$record->{gote}.'">'."$record->{gote}</a>";
-	print "</span>"
+	print "*</span>"
 	    if ($record->{result} eq "gote");
 	print "</td>";
 
