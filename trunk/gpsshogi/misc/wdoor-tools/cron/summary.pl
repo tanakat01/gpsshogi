@@ -10,7 +10,7 @@ my $record_base = "http://wdoor.c.u-tokyo.ac.jp/shogi/logs/";
 my $css = '<link rel="StyleSheet" type="text/css" href="/shogi/shogi.css">';
 my $ignore_users = "(test|yowai|debug|chu.*gps)";
 my $threshold = 1;
-my $table = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/latest-table.cgi?";
+my $table = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/latest-table.cgi?show_self_play=1";
 my $event = "";
 my %matches;
 
