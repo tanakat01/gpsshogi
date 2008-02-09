@@ -44,6 +44,10 @@ bool CsaFile::loadData()
 }
 void CsaFile::getRecordData(const osl::record::Record &record)
 {
+  moves.clear();
+  time.clear();
+  searchInfo.clear();
+    
   osl::stl::vector<std::string> rawComments;
   record.getMoves(moves, time, rawComments, searchInfo);
   playerName[playerToIndex(osl::BLACK)] = QString(record.getPlayer(osl::BLACK).c_str());
@@ -208,3 +212,7 @@ KifuFile *KisenFile::prevFile() const
   }
   return NULL;
 }
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

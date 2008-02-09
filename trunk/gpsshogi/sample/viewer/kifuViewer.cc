@@ -246,6 +246,7 @@ void KifuViewer::reloadFile()
   if (kifuFile->reloadIfChanged())
   {
     open(kifuFile.get());
+    toLastState();
   }
 }
 
