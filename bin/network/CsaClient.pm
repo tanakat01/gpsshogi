@@ -34,6 +34,7 @@ sub send ($$)
     }
 }
 
+my $read_error = 0;
 sub try_read_in_sec ($$)
 {
     my ($this,$sec) = @_;
@@ -48,9 +49,16 @@ sub try_read_in_sec ($$)
 	    unless ($nfound);
 
 	my $line = $this->read_force();
+	if (! defined $line) {
+	    ++$read_error;
+	    die "connection closed?"
+		if ($read_error > 10);
+	}
+	else {
+	    $read_error = 0;
+	}
 	return $line
 	    unless ($line eq "\n");
-    
 	# print STDERR "read again\n";
     }
 }

@@ -81,7 +81,7 @@ sub respawn ($) {
     print $logger "SYSTEM:try respawn ".$this->{num_respawned}."\n"
 	if ($logger);
     return 0
-	if (++$this->{num_respawned} > 1000);
+	if (++$this->{num_respawned} > 10);
     # backup
     my $config = $this->{config};
     system("mv", $config->{record_filename},
