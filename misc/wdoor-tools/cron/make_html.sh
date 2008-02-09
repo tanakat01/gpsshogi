@@ -10,19 +10,16 @@ go () {
   done
   cd $HOME/shogi/logs/$event/html
   perl -w ~/bin/summary.pl ../../$event
-  # all rating
+  # rating
   cd $HOME/shogi/logs
-  $HOME/bin/mk_rate 200[78]* > $event/players.yaml
-  cd $HOME/shogi/logs/$event
-  $HOME/bin/mk_html < players.yaml > players.html
-  # fladgate rating
-  cd $HOME/shogi/logs
-  mkdir floodgate  > /dev/null 2>&1;
-  cp $event/*floodgate* floodgate/
+  mkdir floodgate others  > /dev/null 2>&1;
+  cp $event/*.csa others
+  mv others/*floodgate* floodgate/
+  $HOME/bin/mk_rate others > $event/players.yaml
   $HOME/bin/mk_rate floodgate > $event/players-floodgate.yaml
   cd $HOME/shogi/logs/$event
+  $HOME/bin/mk_html < players.yaml > players.html
   $HOME/bin/mk_html < players-floodgate.yaml > players-floodgate.html
-
 }
 go LATEST
-go 2008-02-03
+# go 2008-02-03

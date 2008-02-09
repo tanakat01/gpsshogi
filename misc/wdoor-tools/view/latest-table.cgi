@@ -9,6 +9,7 @@ my $file_base = "/var/www/shogi/logs/";
 my $event = "LATEST";
 my $filter = undef;
 my $user = undef;
+my $show_self_play = 0;
 my $view = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/index.cgi?go_last=on&amp;csa=";
 my $table = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/latest-table.cgi?";
 
@@ -115,6 +116,10 @@ sub pickup ($$$$$) {
 	    if ($user
 		&& $record->{sente} ne $user
 		&& $record->{gote} ne $user);
+	next
+	    if ($show_self_play == 0
+		&& substr($record->{sente}, 0, 3)
+		eq substr($record->{gote}, 0, 3));
 	$record = get_record_info($record);
 #	next
 #	    if ($mday - $record->{date} > 1);
@@ -219,6 +224,9 @@ if ($query->param) {
     if (defined $query->param('user')
 	&& ($query->param('user') =~ /^[A-Za-z0-9-_@]+$/)) {
 	$user = $query->param('user');
+    }
+    if (defined $query->param('show_self_play')) {
+	$show_self_play = 1;
     }
 }
 $url_base .= $event . "/";
