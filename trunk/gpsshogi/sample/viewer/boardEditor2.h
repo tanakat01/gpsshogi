@@ -47,6 +47,7 @@ private slots:
   void reserveToWhite();
 private:
   osl::state::SimpleState state;
+  osl::Player player;
   gpsshogi::gui::EditBoard2 *board;
   QLineEdit *line_edit;
 };
