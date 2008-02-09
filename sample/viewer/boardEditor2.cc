@@ -11,7 +11,7 @@
 #include <iostream>
 
 BoardEditor2::BoardEditor2(QWidget *parent)
-  : TabChild(parent), state(osl::HIRATE)
+  : TabChild(parent), state(osl::HIRATE), player(osl::BLACK)
 {
   QHBoxLayout *hlayout = new QHBoxLayout;
   board = new gpsshogi::gui::EditBoard2(this);
@@ -64,7 +64,11 @@ void BoardEditor2::processText()
       return;
     }
     int pos = regex.cap(2).toInt();
-    board->moveReserve(regex.cap(1) == "-" ? osl::WHITE : osl::BLACK,
+    if (regex.cap(1) == "-")
+      player = osl::WHITE;
+    else if (regex.cap(1) == "+")
+      player = osl::BLACK;
+    board->moveReserve(player,
 		       ptype,
 		       pos == 0 ? osl::Position::STAND() :
 		       osl::Position(pos / 10, pos % 10));
