@@ -1,5 +1,6 @@
 TEMPLATE = app
 CONFIG += qt thread warn_on
+CONFIG += debug
 
 include(../../qt-common-local.pro)
 include(../../qt-common.pro)
@@ -29,7 +30,6 @@ count (qt4, 1) {
   HEADERS += httpwindow.h
   SOURCES += httpwindow.cpp
 } else {
-  CONFIG += debug
   IMAGES += images/forward.png images/backward.png images/beginning.png \
           images/close.png images/end.png
   INTERFACES += searchdialog.ui quiescencesearchdialog.ui kisendialog.ui networkdialog.ui
