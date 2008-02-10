@@ -15,6 +15,7 @@
 #include "osl/rating/featureSet.h"
 #include "osl/rating/ratingEnv.h"
 #include "osl/c/facade.h"
+#include "osl/oslConfig.h"
 
 #include "SReadline.h"
 #include "Poco/Net/HTTPStreamFactory.h"
@@ -68,7 +69,7 @@ struct MyElement : public Element
 };
 
 typedef list<MyElement>     MyContainer;
-
+int verbose = 1;
 
 /*========== Classes and Funcitons ==========*/
 
@@ -299,7 +300,6 @@ void search(const std::vector<string>& params)
   std::ostringstream os;
   os << board->getState();
   std::vector<char> move(8, '\0');
-  int verbose = 1;
   ::search(os.str().c_str(), time, verbose, &move[0]);
   const std::string best_move(move.begin(), move.end());
   std::cout << best_move << std::endl;
@@ -494,6 +494,39 @@ void setLastColor(const std::vector<string>& params)
   board->showState();
 }
 
+void setVerbose(const std::vector<string>& params)
+{
+  if (params.size() != 2)
+    return;
+  try 
+  {
+    verbose = boost::lexical_cast<int>(params[1]);
+  } 
+  catch (boost::bad_lexical_cast& blc) 
+  {
+    std::cerr << blc.what() << std::endl;
+    std::cerr << "USAGE: set_verbose verboseness" << std::endl;
+  }
+}
+
+#ifdef OSL_SMP
+void setNumCPUs(const std::vector<string>& params)
+{
+  if (params.size() != 2)
+    return;
+  try 
+  {
+    const int num_cpus = boost::lexical_cast<int>(params[1]);
+    osl::OslConfig::setNumCPUs(num_cpus);
+  } 
+  catch (boost::bad_lexical_cast& blc) 
+  {
+    std::cerr << blc.what() << std::endl;
+    std::cerr << "USAGE: set_num_cpus #cpus" << std::endl;
+  }
+}
+#endif
+
 } // namespace gpsshell
 } // namespace osl
 
@@ -615,7 +648,10 @@ void setCommands(SReadline& reader,
   container.push_back( MyElement( "set_black_color",  osl::gpsshell::setBlackColor ) );
   container.push_back( MyElement( "set_white_color",  osl::gpsshell::setWhiteColor ) );
   container.push_back( MyElement( "set_last_color",   osl::gpsshell::setLastColor ) );
-
+  container.push_back( MyElement( "set_verbose",   osl::gpsshell::setVerbose ) );
+#ifdef OSL_SMP
+  container.push_back( MyElement( "set_num_cpus",   osl::gpsshell::setNumCPUs ) );
+#endif
   // Now register the completers.
   // Actually it is possible to re-register another set at any time
   reader.RegisterCompletions( container );
