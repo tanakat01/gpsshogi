@@ -120,6 +120,7 @@ private:
   const MyContainer& Completers;
 };
 
+
 namespace osl
 {
   namespace gpsshell
@@ -530,6 +531,23 @@ void setNumCPUs(const std::vector<string>& params)
 } // namespace gpsshell
 } // namespace osl
 
+class MyObserver : public record::RecordVisitorObserver
+{
+public:
+  MyObserver(){}
+  ~MyObserver() {}
+  void update(record::RecordVisitor* rv);
+};
+
+void MyObserver::update(record::RecordVisitor* rv)
+{
+  const Move& new_move = rv->getLastMove()->getMove();
+  std::vector<std::string> params;
+  params.push_back("move");
+  params.push_back(record::csa::show(new_move));
+  osl::gpsshell::move(params);
+}
+
 
 /*========== MAIN ==========*/
 
@@ -543,14 +561,16 @@ void printUsage(std::ostream& out,
       << std::endl;
 }
 
-int parseCommandLine(int argc, char **argv)
+int parseCommandLine(int argc, char **argv, 
+                     boost::program_options::variables_map& vm)
 {
   boost::program_options::options_description command_line_options;
   command_line_options.add_options()
     ("color", boost::program_options::value<std::string>(),
               "Specify three comma-separated colors to show colorful pieces for BLACK, WHITE and the last move, respectively. eX. --color blue,brown,red")
+    ("stdin", boost::program_options::value<std::string>(),
+              "Read a file from a specified type from the stdin.")
     ("help,h", "Show help message");
-  boost::program_options::variables_map vm;
   boost::program_options::positional_options_description p;
 
   try
@@ -663,7 +683,8 @@ int main(int argc, char **argv)
   osl::eval::ProgressEval::setUp();
   board.reset(new gpsshell::Board());
 
-  if (!parseCommandLine(argc, argv))
+  boost::program_options::variables_map vm;
+  if (!parseCommandLine(argc, argv, vm))
     exit(1);
   
   const static size_t max_stored_commands = 32;
@@ -676,6 +697,25 @@ int main(int argc, char **argv)
   // Help executor functor
   Shelp_executor help_executor(advanced_completers);
   setCommands(reader, help_executor, advanced_completers);
+
+  if (vm.count("stdin"))
+  {
+    const std::string& file_type = vm["stdin"].as<std::string>();
+    if ("csa" == file_type)
+    {
+      boost::shared_ptr<record::RecordVisitor> rv(new record::RecordVisitor());
+      rv->addObserver(new MyObserver()); // ptr_vector
+      record::Record record;
+      record::csa::InputStream is(std::cin, rv);
+      is.load(&record);
+      return 0;
+    }
+    else
+    {
+      std::cerr << "Not supported file type: " << file_type << std::endl;
+      return 1;
+    }
+  }
 
   board->showState();
 
