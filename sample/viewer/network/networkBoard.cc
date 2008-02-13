@@ -60,7 +60,7 @@ NetworkBoard(const QString& str)
   }
 
   line_it++; //BEGIN Position
-  line_it++; //Jishogi delcaration
+  // line_it++; //Jishogi delcaration
 
   //read board
   for (;line_it != lines.end(); line_it++)
