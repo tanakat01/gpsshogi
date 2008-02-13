@@ -7,12 +7,14 @@
 #include "osl/apply_move/applyMove.h"
 #include "osl/record/csaRecord.h"
 #include "osl/record/csaString.h"
+#include "osl/record/csaIOError.h"
 #include "osl/apply_move/applyMove.h"
 
 #include <qmessagebox.h>
 #include <qlayout.h>
 #include <qstring.h>
 #include <qlayout.h>
+#include <iostream>
 
 using gpsshogi::gui::Util;
 /* ======================================================================
@@ -75,14 +77,18 @@ void
 NetworkViewer::
 receive_board(QString content)
 {
-  osl::record::csa::CsaString csa(content.ascii());
-  osl::stl::vector<osl::Move> moves;
-  osl::stl::vector<int> consumed_time;
-  csa.getRecord().getMoves(moves, consumed_time);
+  try {
+    osl::record::csa::CsaString csa(content.ascii());
+    osl::stl::vector<osl::Move> moves;
+    osl::stl::vector<int> consumed_time;
+    csa.getRecord().getMoves(moves, consumed_time);
 
-  initialState = csa.getInitialState();
-  board->setState(csa.getInitialState());
-  moveList->setState(initialState, moves, consumed_time);
+    initialState = csa.getInitialState();
+    board->setState(csa.getInitialState());
+    moveList->setState(initialState, moves, consumed_time);
+  } catch (osl::CsaIOError& e) {
+    std::cerr << "receive_board " << e.what() << "\n" << content.ascii() << "\n";
+  }
 }
 
 void
