@@ -34,10 +34,10 @@ $pass = $ENV{SHOGIPASS}
 my $limit = ($ENV{LIMIT}
 	     ? $ENV{LIMIT} : 1600);
 my $node_limit = ($ENV{NODELIMIT} ? $ENV{NODELIMIT} : 1600000);
-my $table_size = 10000000;	# for 6GB
+my $table_size = 1200000;	# for 8GB
 $table_size = $ENV{TABLE_SIZE}
     if ($ENV{TABLE_SIZE});
-my $table_record_limit = 0;	# -1 for 6GB
+my $table_record_limit = 200;	# for 8GB
 $table_record_limit = $ENV{TABLE_RECORD_LIMIT}
     if ($ENV{TABLE_RECORD_LIMIT});
 my $gps_opts = ($ENV{GPSOPTS} ? $ENV{GPSOPTS} : "");
