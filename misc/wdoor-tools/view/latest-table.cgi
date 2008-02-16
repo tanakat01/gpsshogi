@@ -100,46 +100,54 @@ sub get_record_info ($)
     return $record;
 }
 
-sub pickup ($$$$$) {
-    my ($file_base, $begin, $step, $filter) = @_;
+sub pickup_index ($$$) {
+    my ($indexname, $file_base, $filter) = @_;
     my ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst)
 	= localtime(time);
     $year += 1900;
     $mon += 1;
 
     my @records;
-    opendir DIR, $file_base
+    open INDEX, $file_base."/$indexname"
 	|| die "$!";
-    while (my $file=readdir(DIR)) {
+    while (my $line=<INDEX>) {
+	my ($file, $sente, $gote, $moves, $time_black, $time_white,
+	    $result, $reason) = split(/\s+/,$line);
 	next
-	    if $file =~ /^\./;
+	    if ($filter && $file !~ /$filter/);
 	next
 	    unless $file =~ /^($ire)\+($ire\-[0-9]+-[0-9]+)[\+:]($ire)[\+:]($ire)[\+:]([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})\.csa$/;
 	my $record = { event => $1, game => $2, sente => $3, gote => $4,
 		       year => $5, month => $6, date => $7, hour => $8,
 		       minute => $9, second => $10, file => $file_base."/".$file,
 		     };
+	$record->{moves}  = $moves;
+	$record->{time}   = [$time_black, $time_white];
+	$record->{result} = $result;
+	$record->{reason} = $reason;
 	next
 	    unless (($record->{year} == $year)
 		    && ($record->{month} >= $mon -1));
 	next
-	    if ($filter && $record->{file} !~ /$filter/);
-	next
 	    if ($user
-		&& $record->{sente} ne $user
-		&& $record->{gote} ne $user);
+		&& $record->{sente} !~ /^$user(@.*)*$/
+		&& $record->{gote} !~ /^$user(@.*)*$/);
 	next
 	    if ($show_self_play == 0
 		&& substr($record->{sente}, 0, 3)
 		eq substr($record->{gote}, 0, 3));
-	$record = get_record_info($record);
-#	next
-#	    if ($mday - $record->{date} > 1);
 	push(@records, $record);
     }
-    closedir DIR;
-    my @result = 
-	sort { make_date($b) cmp make_date($a) } @records;
+    close INDEX;
+    return @records;
+}
+
+sub pickup ($$$$$) {
+    my ($file_base, $begin, $step, $filter) = @_;
+    my @result
+	= (pickup_index("playing.txt", $file_base, $filter),
+	   pickup_index("finished.txt", $file_base, $filter));
+    @result = sort { make_date($b) cmp make_date($a) } @result;
     my $end = $begin+$step-1;
     $end = $#result
 	if ($end > $#result);
@@ -260,10 +268,20 @@ $options .= "&amp;show_self_play=1"
 $table       .= $options;
 $show_player .= $options;
 
-print "<h1>Recent Game Records";
-print " ($user)"
-    if ($user);
-print "</h1>\n";
+print "<h1>Recent Game Records</h1>\n";
+if ($filter || $user) {
+    print "<div><dl>";
+    if ($filter) {
+	my $plain_table = $table."&amp;user=$user";
+	$plain_table =~ s/&amp;filter=$filter//;
+	print "<dt><a href=\"$plain_table\">Event</a>:</dt><dd>$filter</dd>\n";
+    }
+    if ($user) {
+	print "<dt><a href=\"$table\">User</a>:</dt><dd>$user</dd>\n";
+    }
+    print "</dl></div>\n";
+}
+
 show($begin, $step, &pickup($file_base, $begin, $step, $filter));
 
 print $query->end_html;
