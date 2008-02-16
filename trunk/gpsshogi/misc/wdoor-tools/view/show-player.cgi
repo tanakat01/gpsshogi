@@ -314,8 +314,9 @@ if ($user) {
 	print "</table>\n";
     }
     print "<h2>Game History</h2>\n";
+    print '<div><a href="'.$table."&amp;user=$user".'">more</a>'."</div>\n";
     show($begin, $step, @finished);
-    print '<div><a href="'.$table."&amp;user=$user".'">more</a>'."\n";
+    print '<div><a href="'.$table."&amp;user=$user".'">more</a>'."</div>\n";
 }
 
 print $query->end_html;
