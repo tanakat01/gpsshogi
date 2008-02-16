@@ -12,6 +12,7 @@ my $user = undef;
 my $show_self_play = 0;
 my $view = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/index.cgi?go_last=on&amp;csa=";
 my $table = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/latest-table.cgi?";
+my $show_player = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/show-player.cgi?";
 
 my $ire = '[A-Za-z0-9_@-]+';
 
@@ -24,20 +25,31 @@ sub make_date($){
 sub make_navi($$$) {
     my ($begin, $step, $num_files) = @_;
     print "<div>";
+    my $url = "$table";
+    $url .= "&amp;user=$user"
+	if ($user);
+    $url .= "&amp;filter=$filter"
+	if ($filter);
     if ($begin > 0) {
-	print "(<a href=\"latest.cgi?begin=".($begin-$step)
+	print "(<a href=\"$url&amp;begin=".($begin-$step)
 	    ."\">previous $step</a>)\n";
     } else {
 	print "(previous)\n";
     }
     print "[".($begin)."-".($begin+$num_files)."]\n";
     if ($num_files  == $step) {
-	print "(<a href=\"latest-table.cgi?begin=".($begin+$step)
+	print "(<a href=\"$url&amp;begin=".($begin+$step)
 	    ."\">next $step</a>)\n";
     } else {
 	print "(next)\n";
     }
     print "</div>\n";
+}
+
+sub player_link ($) {
+    my ($player) = @_;
+    $player =~ /([^@]+)(@.*)*/;
+    return '<a href="'.$show_player.'&amp;user='.$player.'">'."$1</a>$2";
 }
 
 sub get_record_info ($)
@@ -134,6 +146,16 @@ sub pickup ($$$$$) {
     return @result[$begin..$end];
 }
 
+sub make_match_link($$) {
+    my ($sente,$gote) = sort({$a cmp $b} @_);
+    my ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst)
+	= localtime(time);
+    $year += 1900;
+    $mon += 1;
+    return sprintf('%s/html/%04d-%02d-%s-%s.html',
+		   $url_base,$year,$mon,$sente,$gote);
+}
+
 sub show($$@) {
     my ($begin, $step, @records) = @_;
     my $i = 0;
@@ -151,7 +173,7 @@ sub show($$@) {
 	make_navi($begin, $step, $num_files);
 	print '<div class="summary">'."\n";
 	print '<table width="100%" border="0" cellspacing="0" cellpadding="4" summary="summary">'."\n";
-	print "<tr><th>date, time</th><th>csa</th><th>black</th><th>sec</th><th>white</th><th>sec</th><th>moves</th><th>result</th></tr>\n";
+	print "<tr><th>date, time</th><th>csa</th><th>black</th><th>sec</th><th>/</th><th>white</th><th>sec</th><th>moves</th><th>result</th></tr>\n";
 	my $printed = 0;
     foreach my $record (@records) {
 	my $filename = basename $record->{file};
@@ -165,16 +187,18 @@ sub show($$@) {
 	print '<td>';
 	print '<span class="winner">'
 	    if ($record->{result} eq "sente");
-	print '<a href="'.$table.'&amp;user='.$record->{sente}.'">'."$record->{sente}</a>";
+	print &player_link($record->{sente});
 	print "*</span>"
 	    if ($record->{result} eq "sente");
 	print "</td>";
 	print '<td align="right">'.$record->{time}[0]."</td>";
+	print '<td><a href="'.make_match_link($record->{sente},$record->{gote})
+	    .'">'."v.s.".'</a></td>';
 	# gote
 	print '<td>';
 	print '<span class="winner">'
 	    if ($record->{result} eq "gote");
-	print '<a href="'.$table.'&amp;user='.$record->{gote}.'">'."$record->{gote}</a>";
+	print &player_link($record->{gote});
 	print "*</span>"
 	    if ($record->{result} eq "gote");
 	print "</td>";
@@ -197,8 +221,6 @@ print $query->start_html(-title=>'Recent Game Records', -encoding=>"EUC-JP",
 			 -lang=>"ja",
 			 -style=>{'src'=>'/shogi/shogi.css'},
 );
-
-print "<h1>Recent Game Records</h1>";
 
 my $begin = 0;
 my $step = 50;
@@ -231,8 +253,17 @@ if ($query->param) {
 }
 $url_base .= $event . "/";
 $file_base .= $event . "/";
-$table .= "event=$event";
 
+my $options = "event=$event&amp;filter=$filter";
+$options .= "&amp;show_self_play=1"
+    if ($show_self_play);
+$table       .= $options;
+$show_player .= $options;
+
+print "<h1>Recent Game Records";
+print " ($user)"
+    if ($user);
+print "</h1>\n";
 show($begin, $step, &pickup($file_base, $begin, $step, $filter));
 
 print $query->end_html;
