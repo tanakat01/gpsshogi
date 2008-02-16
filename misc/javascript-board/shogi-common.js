@@ -475,6 +475,12 @@ function parseCsaBoard(body) {
 	move_comments.push("");
       }
       move_comments.push(line.substring(3, line.length));
+    } else if (line.substr(0, 8) == "'summary") {
+      var length = move_comments.length;
+      for (var i = 0; i < moves.length - length; i++) {
+	move_comments.push("");
+      }
+      move_comments.push(line.substring(1, line.length));
     } else if (line.substr(0, 3) == "'* ") {
       var length = comments.length;
       for (var i = 0; i < moves.length - length; i++) {
