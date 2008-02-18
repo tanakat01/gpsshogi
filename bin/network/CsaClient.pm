@@ -133,9 +133,11 @@ sub read_or_gameend ($)
     my ($this) = @_;
     my $line0 = $this->read_skip_chat();
     my $line = $line0;
+    my @skipped;
     if ($line =~ /^\#/ || $line =~ /^\%/ ) {
 	do
 	{
+	    push(@skipped, $line);
 	    if ($line =~ /^\#(WIN|LOSE|DRAW|CHUDAN)/) {
 		if ($line =~ /^\#WIN/) {
 		    $this->chat_com("kachi-mashita");
@@ -145,12 +147,12 @@ sub read_or_gameend ($)
 		    $this->chat_com("make-mashita");
 		}
 		$this->{in_game} = 0;
-		return (1,$line0);
+		return (1,$line0,@skipped);
 	    }
 	    $line = $this->read_skip_chat();
 	} while ($line =~ /\#/);
 	print STDERR "CsaClient: unknown path $line\n";
-	return (1, $line);	# このパスなんだろう
+	return (1, $line,@skipped);	# このパスなんだろう
     }
     return (0, $line);
 }
@@ -363,7 +365,7 @@ sub wait_opponent ($$)
 sub record_move ($$) {
     my ($handle, $move) = @_;
     chomp $move;
-    if ($move =~ /^#/) {
+    if ($move =~ /^[#%]/) {
 	print $handle "'",$move."\n";
     }
     elsif ($move =~ /^(.*),(T\d+)$/) {
@@ -391,40 +393,43 @@ sub play ($$) {
 
     if ($this->{sente} == 0) {
 	# op turn
-	my ($gameend,$line) = $this->read_or_gameend();
+	my ($gameend,$line,@skip) = $this->read_or_gameend();
+	record_move($record_handle, $line);
+	map { record_move($record_handle, $_) } @skip;
 	if ($gameend) {
 	    $program->send ('%TORYO'."\n");
 	    return;
 	}
-	record_move($record_handle, $line);
 	$line =~ s/,T(\d+)$//;
 	$program->send ($line);
     }
 
     while (1) {
 	# my turn
-	my ($line,$gameend);
+	my ($line,$gameend,@skip);
 	$line = $program->read();
 	last
 	    if (! defined $line);
 
 	$this->send($line)
 	    if (defined $line);	# %TORYOの時は undefined
-	($gameend,$line) = $this->read_or_gameend();
+	($gameend,$line,@skip) = $this->read_or_gameend();
 	record_move($record_handle, $line);
+	map { record_move($record_handle, $_) } @skip;
 
 	last
 	    if ($gameend);
 
 	# op turn
-	($gameend,$line) = $this->read_or_gameend();
+	($gameend,$line,@skip) = $this->read_or_gameend();
 	record_move($record_handle, $line);
+	map { record_move($record_handle, $_) } @skip;
 	last
 	    if ($gameend);
 	$line =~ s/,T(\d+)$//;
 	$program->send ($line);
 	if ($line =~ /^%/) {
-	    ($gameend,$line) = $this->read_or_gameend();
+	    ($gameend,$line,@skip) = $this->read_or_gameend();
 	    warn "game does not end $line"
 		unless $gameend;
 	    last
