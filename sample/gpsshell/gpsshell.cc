@@ -402,6 +402,7 @@ void rating(const std::vector<string>& params)
   static rating::StandardFeatureSet fs;
   const NumEffectState state = board->getState();
   RatingEnv e;
+  e.make(state);
   RatedMoveVector moves;
   fs.generateRating(state, e, 1400, moves);
   for (size_t i=0; i<moves.size(); ++i) {
@@ -438,6 +439,7 @@ void annotate(const std::vector<string>& params)
   }
 
   RatingEnv env;
+  env.make(state);
   RatedMoveVector moves;
   fs.generateRating(state, env, 1400, moves);
   if (const RatedMove *found = moves.find(move)) {
