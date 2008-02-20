@@ -13,8 +13,8 @@ go () {
   # rating
   cd $HOME/shogi/logs
   mkdir floodgate others  > /dev/null 2>&1;
-  cp $event/*.csa others
-  mv others/*floodgate* floodgate/
+  (cd $event; find -name "*.csa" -exec cp -p {} ../others/ \; )
+  (cd others; find -name "*floodgate*" -exec mv {} ../floodgate/ \;)
   $HOME/bin/mk_rate others > $event/players.yaml
   $HOME/bin/mk_rate floodgate > $event/players-floodgate.yaml
   cd $HOME/shogi/logs/$event
