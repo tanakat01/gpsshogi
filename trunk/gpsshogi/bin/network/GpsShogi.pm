@@ -20,9 +20,12 @@ sub make_command ($) {
 		    record_filename => '-o',
 		    kisen_id => '-k',
 		    kisen_file => '-K',
+		    csa_file => '--csa-file',
+		    book_moves => '-m',
 		  };
-    die "record_filename not defined"
-	unless (defined $config->{record_filename});
+    die "record_filename or csa_file not defined"
+	unless (defined $config->{record_filename} ||
+		defined $config->{csa_file});
     die "log_filename not defined"
 	unless (defined $config->{log_filename});
     my $base_command = $config->{base_command}
