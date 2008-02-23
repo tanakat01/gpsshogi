@@ -16,10 +16,13 @@
 #  endif
 #endif
 #include "osl/record/csaRecord.h"
+#include "osl/record/csaString.h"
 #include "osl/record/opening/openingBook.h"
 #include "osl/state/simpleState.h"
 #include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/progressEval.h"
+#include "osl/misc/perfmon.h"
+#include "osl/search/searchRecorder.h"
 #include "osl/oslConfig.h"
 
 #include <boost/shared_ptr.hpp>
@@ -88,6 +91,8 @@ void force_resign(int)
     *force_resign_flag = 1;
 }
 
+void benchmark(SearchPlayer&);
+
 static bool game_started = false;
 void play(int argc,char **argv) 
 {
@@ -95,6 +100,7 @@ void play(int argc,char **argv)
 
   po::options_description other_options("Other options");
   other_options.add_options()
+    ("benchmark", "test search performance")
     ("help", "produce help message")
     ("verbose,v", "produce verbose output")
     ;
@@ -125,7 +131,7 @@ void play(int argc,char **argv)
   if (verbose)
     std::cerr << "start up in " << (double)clock()/CLOCKS_PER_SEC
 	      << "sec" << std::endl;
-  if (match_options.csa_mode) {
+  if (match_options.csa_mode || vm.count("benchmark")) {
     OslConfig::setVerbose(true);
     OslConfig::showOslHome();
   }
@@ -151,6 +157,13 @@ void play(int argc,char **argv)
   {
     std::cerr << eval_options.pair_table_filename << " read error\n";
     throw std::runtime_error("evaluation function setup failure");
+  }
+
+  if (vm.count("benchmark")) {
+    AlphaBeta2Player player;
+    search_options.setConfig(player);
+    benchmark(player);
+    return;
   }
 
   std::auto_ptr<OpeningBookTracer> black_book, white_book;
@@ -325,6 +338,38 @@ int main(int argc, char **argv)
   return 0;
 }
 
+void benchmark(SearchPlayer& player)
+{
+  player.setVerbose(2);
+  player.setNextIterationCoefficient(1.0);
+
+  NumEffectState nstate(CsaString( // gpw 2007, v.s. kakinoki shogi
+			  "P1-KY-KE *  *  *  *  * -KE-OU\n"
+			  "P2 *  *  * +UM-KY-GI * -GI-KY\n"
+			  "P3 *  *  *  *  * -FU *  *  * \n"
+			  "P4 *  * -FU-FU-FU *  *  * -FU\n"
+			  "P5-FU+KE * +FU *  *  *  *  * \n"
+			  "P6 *  *  *  *  * +FU+FU * +FU\n"
+			  "P7+FU+FU *  * +KI * +KE+FU * \n"
+			  "P8 *  *  *  * +FU * +GI+OU * \n"
+			  "P9-RY-HI *  *  * +KI *  * +KY\n"
+			  "P+00KA00KI00KI00FU00FU\n"
+			  "P-00GI00FU00FU\n"
+			  "+\n").getInitialState());
+  std::cerr << "benchmark start\n" << nstate << "\n";
+  GameState state(nstate);
+  misc::PerfMon clock;
+  const Move best_move
+    = player.searchWithSecondsForThisMove(state, 30).move;
+  const unsigned long long cycles = clock.stop();
+
+  const osl::search::SearchRecorder& recorder = player.recorder();
+  const unsigned int nodes = recorder.nodeCount();
+  const unsigned int qnodes = recorder.quiescenceCount();
+  misc::PerfMon::message(cycles, "search ", nodes + qnodes);
+  misc::PerfMon::message(cycles, "search+checkmate ", 
+			 nodes + qnodes + recorder.checkmateCount());
+}
 
 // ;;; Local Variables:
 // ;;; mode:c++
