@@ -11,19 +11,21 @@ sub usage () {
     exit 1;
 }
 
-### "3-5, 7, 9" => (3,4,5,7,9)
+### "3-5, 7:32, 9" => ((3,),(4,),(5,),(7,32),(9,))
 sub make_array ($) {
     my ($range) = @_;
     my @elements = split(/,\s*/, $range);
     my @result;
     foreach my $e (@elements){
-	if ($e =~ /^\s*(\d+)\s*-\s*(\d+)\s*$/) {
+	if ($e =~ /^\s*(\d+)\s*-\s*(\d+)(?::(\d+))?\s*$/) {
 	    my $f = ($1 < $2) ? $1 : $2;
 	    my $l = ($1 < $2) ? $2 : $1;
-	    push(@result, ($f .. $l));
+	    foreach my $i ($f .. $l) {
+		push(@result, [$i, $3]);
+	    }
 	}
-	elsif ($e =~ /^\s*(\d+)\s*$/) {
-	    push(@result, $1);
+	elsif ($e =~ /^\s*(\d+)(?::(\d+))?\s*$/) {
+	    push(@result, [$1, $2]);
 	}
 	else{
 	    warn "skip $e";
@@ -96,9 +98,9 @@ my $client = new CsaClient($user, $pass);
 my $original_command
     = $player_zero ? $config->{player0_command} : $config->{player1_command};
 
-sub set_config ($$$$)
+sub set_config ($$$$$)
 {
-    my ($sente_string, $id, $timeleft, $byoyomi) = @_;
+    my ($sente_string, $id, $timeleft, $byoyomi, $forward) = @_;
     my $sente = ($sente_string eq "+");
     my $black = ( $sente ? $user : $opponent);
     my $white = (!$sente ? $user : $opponent);
@@ -113,25 +115,33 @@ sub set_config ($$$$)
 		       log_filename => $logfile,
 		       base_command => $original_command,
 		 };
-    if ($config->{csa_dir}) {
+    if (defined $config->{csa_dir}) {
 	$gps_config->{csa_file} = $config->{csa_dir} . "/" . $id . ".csa";
     } else {
 	$gps_config->{kisen_id} = $id;
+    }
+    if ($forward >= 0) {
+	$gps_config->{book_moves} = $forward;
     }
     $gps_config->{kisen_file} = $config->{record_file}
 	if $config->{record_file};;
     return $gps_config;
 }
 
-sub play ($$) {
-    my ($id, $sente_string) = @_;
+sub play ($$$) {
+    my ($id, $sente_string, $forward) = @_;
     my $gamename = &make_gamename($config->{gamename}, $id, 
 				  $config->{timeleft}, $config->{byoyomi});
 
     if ($simulation_only) {
+	my $gps_config = set_config($sente_string, $id,
+				    $config->{timeleft}, $config->{byoyomi},
+				    $forward);
+        my $program = new GpsShogi($gps_config);
 	print STDERR "$sente_string $gamename\n";
-	print STDERR  make_command($sente_string, $id, 
-				   $config->{timeleft}, $config->{byoyomi}),"\n";
+	print STDERR  $program->make_command($sente_string, $id, 
+					     $config->{timeleft},
+					     $config->{byoyomi}),"\n";
 	return;
     }
 
@@ -139,7 +149,7 @@ sub play ($$) {
     my ($sente, $csafilename, $opname, $timeleft, $byoyomi)
 	= $client->wait_opponent("$directory/csa/");
     if ($sente == -1) {
-	$client->logout();
+    	$client->logout();
 	$client->disconnect();
 	die "ERR: error in reading csa initial strings";
     }
@@ -147,7 +157,8 @@ sub play ($$) {
 	die "rejected";
     }
 
-    my $gps_config = set_config($sente_string, $id, $timeleft, $byoyomi);
+    my $gps_config = set_config($sente_string, $id,
+				$timeleft, $byoyomi, $forward);
     my $program = new GpsShogi($gps_config);
 
     $client->play($program);
@@ -165,14 +176,16 @@ unless ($simulation_only){
     $client->login_x1();
 }
 
-foreach my $id (make_array($config->{record_list})) {
+foreach my $ids (make_array($config->{record_list})) {
+    my $id = ${$ids}[0];
+    my $f = ${$ids}[1] || -1;
     if ($player_zero) {
-	play($id, "+");
-	play($id, "-");
+	play($id, "+", $f);
+	play($id, "-", $f);
     }
     else{
-	play($id, "-");
-	play($id, "+");
+	play($id, "-", $f);
+	play($id, "+", $f);
     }
 
 }
