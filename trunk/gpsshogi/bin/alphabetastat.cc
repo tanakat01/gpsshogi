@@ -10,6 +10,7 @@
 #include "osl/misc/perfmon.h"
 #include "osl/record/kanjiPrint.h"
 #include "osl/record/csaRecord.h"
+#include "osl/record/csa.h"
 #include "osl/state/hashEffectState.h"
 #include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/pieceEval.h"
@@ -39,6 +40,7 @@ size_t go_forward=0;
 int num_correct=0, num_total=0;
 int seconds;
 int verbose = 2;
+bool show_pv = false;
 
 boost::scoped_ptr<misc::log::PerformanceLog> logger;
 int main(int argc, char **argv)
@@ -62,6 +64,9 @@ int main(int argc, char **argv)
     ("seconds,S",
      po::value<int>(&seconds)->default_value(120),
      "seconds for search")
+    ("show-pv",
+     po::value<bool>(&show_pv)->default_value(false),
+     "Output PV of best move and correct move if exist.")
     ("verbose,v", 
      po::value<int>(&verbose)->default_value(2),
      "set verboseness")
@@ -133,6 +138,25 @@ int main(int argc, char **argv)
     processFile<AlphaBeta2>(filename);
     std::cerr << "performance " << num_correct << " / " << num_total << "\n";
   }
+}
+
+void showPVWithMove(const char *name, const SimpleHashTable &table,
+		    const HashKey& key, const Move move)
+{
+  MoveVector pv;
+  const HashKey new_key = key.newHashWithMove(move);
+  table.getPV(new_key, pv);
+  const SimpleHashRecord *record = table.find(new_key);
+  if (record && record->hasLowerBound(0))
+    std::cout << "' " << name << "\t" << record->lowerBound() << "\t";
+  else
+    std::cout << "\t";
+  std::cout << record::csa::show(move) << " ";
+  for (size_t i = 0; i < pv.size(); ++i)
+  {
+    std::cout << record::csa::show(pv[i]) << " ";
+  }
+  std::cout << std::endl;
 }
 
 template <class AlphaBetaType>
@@ -220,8 +244,17 @@ void processFile(const char *filename)
     logger->record(basename(const_cast<char*>(filename)), 
 		   moves[go_forward], best_move, nodes, qnodes,
 		   consumed, depth);
+    const char *name = basename(const_cast<char*>(filename));
+    if (show_pv)
+    {
+      showPVWithMove(name, table, key, moves[go_forward]);
+    }
     if (best_move == moves[go_forward])
       ++num_correct;
+    else if (show_pv)
+    {
+      showPVWithMove(name, table, key, best_move);
+    }
     ++num_total;
   }
 }
