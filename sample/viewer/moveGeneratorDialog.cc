@@ -167,7 +167,8 @@ void MoveGeneratorDialog::updateMoves()
       osl::RatingEnv env;
       new MoveItem(list, q->getMove(),
 		   q->getMove() == next_move,
-		   QString("%1").arg(count), p->category.c_str(),
+		   QString("%1").arg(new_generation ? move_count : count),
+		   p->category.c_str(),
 		   gpsshogi::gui::Util::moveToString(q->getMove()),
 		   QString("%1").arg(q->getLogProb()),
 		   QString("%1").arg(move_count),

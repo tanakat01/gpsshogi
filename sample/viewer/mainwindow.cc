@@ -198,6 +198,7 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 	  SLOT(enableNewGeneration(bool)));
   new_generation_action->setToggleAction(true);
   new_generation_action->addTo(analysisMenu);
+  new_generation_action->setOn(true);
 
   Q3Action *kifuAnalyzeAction = new Q3Action("Analyze &Kifu", 0, this);
   connect(kifuAnalyzeAction, SIGNAL(activated()), viewer, SLOT(kifuAnalyze()));
