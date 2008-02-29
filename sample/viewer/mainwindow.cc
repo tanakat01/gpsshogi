@@ -1,14 +1,6 @@
 #include "mainwindow.h"
 
-#if QT_VERSION >= 0x040000
-#include <Q3PopupMenu>
-#include <Q3Action>
 #include <QToolBar>
-#else
-#include <qpopupmenu.h>
-#include <qaction.h>
-#define Q3PopupMenu QPopupMenu
-#endif
 #include <qmenubar.h>
 #include <qapplication.h>
 #include <qlabel.h>
@@ -54,198 +46,193 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
     }
   }
 
-  Q3PopupMenu *fileMenu = new Q3PopupMenu(this);
-
-  Q3Action *openAction = new Q3Action("&Open", QKeySequence("Ctrl+o"), this);
+  QMenu *fileMenu = menuBar()->addMenu(tr("&File"));
+  QAction *openAction = new QAction(tr("&Open"), this);
+  openAction->setShortcut(tr("Ctrl+o"));
   connect(openAction, SIGNAL(activated()), viewer, SLOT(open()));
-  openAction->addTo(fileMenu);
+  fileMenu->addAction(openAction);
 
-  Q3Action *nextAction = new Q3Action("Open &Next", 0, this);
+  QAction *nextAction = new QAction(tr("Open &Next"), this);
   connect(nextAction, SIGNAL(activated()), viewer, SLOT(nextFile()));
   nextAction->addTo(fileMenu);
 
-  Q3Action *prevAction = new Q3Action("Open &Previous", 0, this);
+  QAction *prevAction = new QAction(tr("Open &Previous"), this);
   connect(prevAction, SIGNAL(activated()), viewer, SLOT(prevFile()));
   prevAction->addTo(fileMenu);
 
-  Q3Action *urlAction = new Q3Action("Open &Url", QKeySequence("Ctrl+u"), this);
+  QAction *urlAction = new QAction(tr("Open &Url"), this);
+  urlAction->setShortcut(tr("Ctrl+u"));
   connect(urlAction, SIGNAL(activated()), viewer, SLOT(openUrl()));
   urlAction->addTo(fileMenu);
 
-  Q3Action *hirateAction = new Q3Action("&Hirate", 0, this);
+  QAction *hirateAction = new QAction(tr("&Hirate"), this);
   connect(hirateAction, SIGNAL(activated()), viewer, SLOT(hirate()));
   hirateAction->addTo(fileMenu);
 
-  Q3Action *networkAction = new Q3Action("Open Network &Connection", 0, this);
+  QAction *networkAction = new QAction(tr("Open Network &Connection"), this);
   connect(networkAction, SIGNAL(activated()), viewer, SLOT(network()));
   networkAction->addTo(fileMenu);
 
-  Q3Action *viewAction = new Q3Action("&View", 0, this);
+  QAction *viewAction = new QAction(tr("&View"), this);
   connect(viewAction, SIGNAL(activated()), viewer, SLOT(view()));
   viewAction->addTo(fileMenu);
 
-  Q3Action *viewInNewTabAction = new Q3Action("View In New &Tab", 0, this);
+  QAction *viewInNewTabAction = new QAction(tr("View In New &Tab"), this);
   connect(viewInNewTabAction, SIGNAL(activated()), viewer, SLOT(viewInNewTab()));
   viewInNewTabAction->addTo(fileMenu);
 
-  Q3Action *watchFileAction = new Q3Action("&Watch File", 0, this);
+  QAction *watchFileAction = new QAction(tr("&Watch File"), this);
   watchFileAction->setToggleAction(true);
   connect(watchFileAction, SIGNAL(toggled(bool)), viewer, SLOT(watchFile(bool)));
   watchFileAction->addTo(fileMenu);
 
-  Q3Action *saveToAction = new Q3Action("Save &Moves To Now", 0, this);
+  QAction *saveToAction = new QAction(tr("Save &Moves To Now"), this);
   connect(saveToAction, SIGNAL(activated()), viewer, SLOT(saveMovesToCurrent()));
   saveToAction->addTo(fileMenu);
 
-  Q3Action *exportAction = new Q3Action("&Export", 0, this);
+  QAction *exportAction = new QAction(tr("&Export"), this);
   connect(exportAction, SIGNAL(activated()), viewer, SLOT(exportCurrent()));
   exportAction->addTo(fileMenu);
 
-  Q3Action *exitAction = new Q3Action("&Quit", QKeySequence("Ctrl+q"), this);
+  QAction *exitAction = new QAction(tr("&Quit"), this);
+  exitAction->setShortcut(tr("Ctrl+q"));
   connect(exitAction, SIGNAL(activated()), qApp, SLOT(quit()));
   exitAction->addTo(fileMenu);
 
-  Q3PopupMenu *editMenu = new Q3PopupMenu(this);
-
-  Q3Action *copyAction = new Q3Action("&Copy", QKeySequence("Ctrl+c"), this);
+  QMenu *editMenu = new QMenu(this);
+  QAction *copyAction = new QAction(tr("&Copy"), this);
+  copyAction->setShortcut(tr("Ctrl+c"));
   connect(copyAction, SIGNAL(activated()), viewer, SLOT(copy()));
   copyAction->addTo(editMenu);
 
-  Q3Action *copyBoardAndMovesAction = new Q3Action("Copy &Board and Moves",
-						 0, this);
+  QAction *copyBoardAndMovesAction =
+    new QAction(tr("Copy &Board and Moves"), this);
   connect(copyBoardAndMovesAction, SIGNAL(activated()),
 	  viewer, SLOT(copyBoardAndMoves()));
   copyBoardAndMovesAction->addTo(editMenu);
 
-  Q3Action *editStateAction = new Q3Action("Edit B&oard",
-					   0, this);
+  QAction *editStateAction = new QAction(tr("Edit B&oard"), this);
   connect(editStateAction, SIGNAL(activated()),
 	  viewer, SLOT(editState()));
   editStateAction->addTo(editMenu);
 
-  Q3PopupMenu *goMenu = new Q3PopupMenu(this);
+  QMenu *goMenu = new QMenu(this);
 
-  Q3Action *initialAction = new Q3Action("&Initial State", 0, this);
+  QAction *initialAction = new QAction(tr("&Initial State"), this);
   connect(initialAction, SIGNAL(activated()), viewer, SLOT(toInitialState()));
   initialAction->setIconSet(loadPixmap("beginning.png"));
   initialAction->addTo(goMenu);
 
-  Q3Action *forwardAction = new Q3Action("&Forward", QKeySequence("Ctrl+f"), this);
+  QAction *forwardAction = new QAction(tr("&Forward"), this);
+  forwardAction->setShortcut(tr("Ctrl+f"));
   forwardAction->setIconSet(loadPixmap("forward.png"));
   connect(forwardAction, SIGNAL(activated()), viewer, SLOT(forward()));
   forwardAction->addTo(goMenu);
 
-  Q3Action *backAction = new Q3Action("&Backward", QKeySequence("Ctrl+b"), this);
+  QAction *backAction = new QAction(tr("&Backward"), this);
+  backAction->setShortcut(tr("Ctrl+b"));
   backAction->setIconSet(loadPixmap("backward.png"));
   connect(backAction, SIGNAL(activated()), viewer, SLOT(backward()));
   backAction->addTo(goMenu);
 
-  Q3Action *lastAction = new Q3Action("&Last", 0, this);
+  QAction *lastAction = new QAction(tr("&Last"), this);
   lastAction->setIconSet(loadPixmap("end.png"));
   connect(lastAction, SIGNAL(activated()), viewer, SLOT(toLastState()));
   lastAction->addTo(goMenu);
 
-  Q3PopupMenu *analysisMenu = new Q3PopupMenu(this);
+  QMenu *analysisMenu = new QMenu(this);
 
-  Q3Action *analyzeAction = new Q3Action("&Analyze", 0, this);
+  QAction *analyzeAction = new QAction(tr("&Analyze"), this);
   connect(analyzeAction, SIGNAL(activated()), viewer, SLOT(analyze()));
   analyzeAction->addTo(analysisMenu);
 
-  Q3Action *analyzeInNewTabAction = new Q3Action("Analyze In New &Tab", 0, this);
+  QAction *analyzeInNewTabAction = new QAction(tr("Analyze In New &Tab"), this);
   connect(analyzeInNewTabAction, SIGNAL(activated()), viewer,
 	  SLOT(analyzeInNewTab()));
   analyzeInNewTabAction->addTo(analysisMenu);
 
-  Q3Action *analyzeProblemsAction = new Q3Action("Analy&ze Problems", 0, this);
+  QAction *analyzeProblemsAction = new QAction(tr("Analy&ze Problems"), this);
   connect(analyzeProblemsAction, SIGNAL(activated()), viewer, SLOT(analyzeProblems()));
   analyzeProblemsAction->addTo(analysisMenu);
 
-  Q3Action *checkmateAction = new Q3Action("&Checkmate Search", 0, this);
+  QAction *checkmateAction = new QAction(tr("&Checkmate Search"), this);
   connect(checkmateAction, SIGNAL(activated()), viewer, SLOT(checkmateSearch()));
   checkmateAction->addTo(analysisMenu);
 
-  Q3Action *altCheckmateAction = new Q3Action("C&heckmate Search (alt)", 0, this);
+  QAction *altCheckmateAction = new QAction(tr("C&heckmate Search (alt)"), this);
   connect(altCheckmateAction, SIGNAL(activated()), viewer, SLOT(altCheckmateSearch()));
   altCheckmateAction->addTo(analysisMenu);
 
-  Q3Action *simulationAction = new Q3Action("&Simulation Search", 0, this);
+  QAction *simulationAction = new QAction(tr("&Simulation Search"), this);
   connect(simulationAction, SIGNAL(activated()), viewer, SLOT(checkmateSimulation()));
   simulationAction->addTo(analysisMenu);
 
 #ifdef ENABLE_NTESUKI
-  Q3Action *ntesukiAction = new Q3Action("&Ntesuki Search", 0, this);
+  QAction *ntesukiAction = new QAction(tr("&Ntesuki Search"), this);
   connect(ntesukiAction, SIGNAL(activated()), viewer, SLOT(ntesukiSearch()));
   ntesukiAction->addTo(analysisMenu);
 #endif
 
-  Q3Action *quiescenceAction = new Q3Action("&Quiescence Search", 0, this);
+  QAction *quiescenceAction = new QAction(tr("&Quiescence Search"), this);
   connect(quiescenceAction, SIGNAL(activated()), viewer, SLOT(quiescenceSearch()));
   quiescenceAction->addTo(analysisMenu);
 
-  Q3Action *quiescenceHalfAction = new Q3Action("Q&uiescence Search Half Depth", 0, this);
+  QAction *quiescenceHalfAction = new QAction(tr("Q&uiescence Search Half Depth"), this);
   connect(quiescenceHalfAction, SIGNAL(activated()), viewer, SLOT(quiescenceSearchHalf()));
   quiescenceHalfAction->addTo(analysisMenu);
 
-  Q3Action *piecePairAction = new Q3Action("Show &PiecePair Dialog", 0, this);
+  QAction *piecePairAction = new QAction(tr("Show &PiecePair Dialog"), this);
   connect(piecePairAction, SIGNAL(activated()), viewer, SLOT(piecePairDialog()));
   piecePairAction->addTo(analysisMenu);
 
-  Q3Action *moveGenerateAction = new Q3Action("Show Generated &Moves Dialog", 0, this);
+  QAction *moveGenerateAction = new QAction(tr("Show Generated &Moves Dialog"), this);
   connect(moveGenerateAction, SIGNAL(activated()), viewer, SLOT(moveGenerateDialog()));
   moveGenerateAction->addTo(analysisMenu);
-  Q3Action *new_generation_action = new Q3Action("&New MoveGenerator", 0, this);
+  QAction *new_generation_action = new QAction(tr("&New MoveGenerator"), this);
   connect(new_generation_action, SIGNAL(toggled(bool)), viewer,
 	  SLOT(enableNewGeneration(bool)));
   new_generation_action->setToggleAction(true);
   new_generation_action->addTo(analysisMenu);
   new_generation_action->setOn(true);
 
-  Q3Action *kifuAnalyzeAction = new Q3Action("Analyze &Kifu", 0, this);
+  QAction *kifuAnalyzeAction = new QAction(tr("Analyze &Kifu"), this);
   connect(kifuAnalyzeAction, SIGNAL(activated()), viewer, SLOT(kifuAnalyze()));
   kifuAnalyzeAction->addTo(analysisMenu);
 
-  Q3PopupMenu *viewMenu = new Q3PopupMenu(this);
+  QMenu *viewMenu = new QMenu(this);
 
-  flipAction = new Q3Action("&Flip View", 0, this);
+  flipAction = new QAction(tr("&Flip View"), this);
   connect(flipAction, SIGNAL(toggled(bool)), viewer,
 	  SLOT(setOrientation(bool)));
   flipAction->setToggleAction(true);
   flipAction->addTo(viewMenu);
-  effectAction = new Q3Action("Show &Effect", 0, this);
+  effectAction = new QAction(tr("Show &Effect"), this);
   connect(effectAction, SIGNAL(toggled(bool)), viewer,
 	  SLOT(enableEffect(bool)));
   effectAction->setToggleAction(true);
   effectAction->addTo(viewMenu);
-  Q3Action *evalGraphAction = new Q3Action("Evaluation Graph", 0, this);
+  QAction *evalGraphAction = new QAction(tr("Evaluation Graph"), this);
   evalGraphAction->addTo(viewMenu);
   connect(evalGraphAction, SIGNAL(activated()), viewer, SLOT(openEvalGraph()));  
-  menuBar()->insertItem("&File", fileMenu);
-  menuBar()->insertItem("&Edit", editMenu);
-  menuBar()->insertItem("&Go", goMenu);
-  menuBar()->insertItem("&Analysis", analysisMenu);
-  menuBar()->insertItem("&View", viewMenu);
+  menuBar()->insertItem(tr("&File"), fileMenu);
+  menuBar()->insertItem(tr("&Edit"), editMenu);
+  menuBar()->insertItem(tr("&Go"), goMenu);
+  menuBar()->insertItem(tr("&Analysis"), analysisMenu);
+  menuBar()->insertItem(tr("&View"), viewMenu);
 
-#if QT_VERSION >= 0x040000
-  QToolBar *toolbar = addToolBar("Go");
+  QToolBar *toolbar = addToolBar(tr("Go"));
   toolbar->addAction(loadPixmap("beginning.png"),
 		     "&Initial State",
 		     viewer, SLOT(toInitialState()));
   toolbar->addAction(loadPixmap("backward.png"),
-		     "&Backward",
+		     tr("&Backward"),
 		     viewer, SLOT(backward()));
   toolbar->addAction(loadPixmap("forward.png"),
-		     "&Forward",
+		     tr("&Forward"),
 		     viewer, SLOT(forward()));
   toolbar->addAction(loadPixmap("end.png"),
-		     "&Last",
+		     tr("&Last"),
 		     viewer, SLOT(toLastState()));
-#else
-  QToolBar *toolbar = new QToolBar("Go", this);
-  initialAction->addTo(toolbar);
-  backAction->addTo(toolbar);
-  forwardAction->addTo(toolbar);
-  lastAction->addTo(toolbar);
-#endif
 
   moveLabel = new QLabel(QString::fromUtf8(" 1234手 "), statusBar());
   moveLabel->setAlignment(Qt::AlignHCenter);
@@ -259,10 +246,8 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 
   evalLabel = new QLabel(QString::fromUtf8("評価値: 1234567890"),
 			 statusBar());
-#if QT_VERSION >= 0x040000
   evalLabel->setToolTip(QString::fromUtf8("評価値: 合計 (序盤 終盤"
 					  " 危険 安全 駒補正)"));
-#endif
   evalLabel->setAlignment(Qt::AlignHCenter);
   evalLabel->setMinimumSize(evalLabel->sizeHint());
   statusBar()->addWidget(evalLabel);
@@ -325,9 +310,5 @@ void MainWindow::updateEffectButton(bool on)
 
 QPixmap MainWindow::loadPixmap(const QString &name)
 {
-#if QT_VERSION >= 0x040000
   return QPixmap(":/images/" + name);
-#else
-  return QPixmap::fromMimeSource(name);
-#endif
 }

@@ -6,10 +6,7 @@ class Viewer;
 class MoveListView;
 class QLabel;
 class CopyLabel;
-#if QT_VERSION < 0x040000
-#define Q3Action QAction
-#endif
-class Q3Action;
+class QAction;
 class QPixmap;
 class MainWindow : public QMainWindow
 {
@@ -28,8 +25,8 @@ private:
   QLabel *evalLabel;
   QLabel *progressLabel;
   QLabel *threatmateLabel;
-  Q3Action *flipAction;
-  Q3Action *effectAction;
+  QAction *flipAction;
+  QAction *effectAction;
   CopyLabel *filenameLabel;
 };
 
