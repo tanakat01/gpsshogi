@@ -12,7 +12,8 @@ my $file_base = "/var/www/shogi/logs/";
 my $event = "LATEST";
 my $filter = undef;
 my $user = undef;
-my $user_long = undef;
+my $user_plus = undef;
+my $user_at = undef;
 my $show_self_play = 0;
 my $view = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/index.cgi?go_last=on&amp;csa=";
 my $table = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/latest-table.cgi?";
@@ -33,6 +34,7 @@ sub make_today ($) {
 
 my $today = make_today(0);
 my $yesterday = make_today(-86400);
+my $ago7days = make_today(-86400*7);
 
 sub make_date($){
     my ($record) = @_;
@@ -69,10 +71,10 @@ sub find_rating ($$) {
     my ($filename, $user) = @_;
     my $rating = read_rating($filename);
     foreach my $player (keys %$rating) {
-	return $rating->{$player}
+	return ($rating->{$player},$player)
 	    if ($player =~ /^$user\+/);
     }
-    return undef;
+    return (undef,undef);
 }
 
 sub uniq (@) {
@@ -99,7 +101,7 @@ sub pickup ($$$$$$) {
 	|| die "$!";
     while (my $line=<INDEX>) {
 	my ($file, $sente, $gote, $moves, $time_black, $time_white,
-	    $result, $reason) = split(/\s+/,$line);
+	    $result, $reason) = split(/\s+/,$line,8);
 	next
 	    if ($filter && $file !~ /$filter/);
 	next
@@ -161,7 +163,7 @@ sub make_match_link($$) {
 	= localtime(time);
     $year += 1900;
     $mon += 1;
-    return sprintf('%s/html/%04d-%02d-%s-%s.html',
+    return sprintf('%shtml/%04d-%02d-%s-%s.html',
 		   $url_base,$year,$mon,$sente,$gote);
 }
 
@@ -243,9 +245,11 @@ if ($query->param) {
     if (defined $query->param('user')
 	&& ($query->param('user') =~ /^[A-Za-z0-9-_@]+$/)) {
 	$user = $query->param('user');
+	$user_at = $user;
 	$user =~ s/@[^+]*//;
-	$user_long = $user;
+	$user_plus = $user;
 	$user =~ s/\+.*//;
+	$user_at =~ s/\+.*//;
     }
     if (defined $query->param('show_self_play')) {
 	$show_self_play = 1;
@@ -275,25 +279,40 @@ if ($user) {
     my $yaml_html = $yaml_name; $yaml_html =~ s/yaml/html/;
     print "<h2><a href=\"$url_base$yaml_html\">Current Status</a></h2>\n";
     my $yaml_file = "$file_base/".$yaml_name;
-    my $my_rating = find_rating($yaml_file, $user);
+    my ($my_rating,$user_trip) = find_rating($yaml_file, $user);
 
     my $yaml_name_old = yaml_name($filter,$yesterday);
-    my $my_rating_old = find_rating("$file_base/rating/$yaml_name_old", $user);
+    my ($my_rating_old) = find_rating("$file_base/rating/$yaml_name_old", $user);
+
+    my $yaml_name_old7 = yaml_name($filter,$ago7days);
+    my ($my_rating_old7) = find_rating("$file_base/rating/$yaml_name_old7", $user);
 
     if ($my_rating) {
+	my $abegin="";
+	my $aend = "";
+	if ($my_rating->{rate}) {
+	    $abegin = "<a href=\"".$url_base."rating/g/$user_trip-large.png\">";
+	    $aend = "</a>";
+	}
 	print "<div>\n";
 	print "<table cellspacing=0 cellpadding=4 class=\"summary\"><tr>\n";
-	print "<th>rating (today-yesterday)</th><th>wins (today)</th><th>losses (today)</th><th>%</th><th>last played</th></tr>\n";
-	printf "<tr><td align=\"center\">%d (%+d)</td>",
-	    $my_rating->{rate}, $my_rating->{rate} - $my_rating_old->{rate};
+	print "<th>rating (&Delta;day, &Delta;week)</th><th>approximated R in shogi club 24<th>wins (today)</th><th>losses (today)</th><th>%</th><th>last played</th></tr>\n";
+	printf "<tr><td align=\"center\">%d ($abegin%+d, %+d$aend)</td>",
+	    $my_rating->{rate}, $my_rating->{rate} - $my_rating_old->{rate},
+		$my_rating->{rate} - $my_rating_old7->{rate};
+	printf "<td align=\"center\">%d</td>\n",
+	    $my_rating->{rate}+550;
 	printf "<td align=\"center\">%d (%d)</td>\n",
 	    $my_rating->{win}, $todays_result[0];
 	printf "<td align=\"center\">%d (%d)</td>",
 	    $my_rating->{loss}, $todays_result[1];
 	printf "<td align=\"center\">%.3f</td>",
 	    $my_rating->{win}/($my_rating->{win}+$my_rating->{loss});
-	print "<td align=\"center\">$my_rating->{last_modified}</td></tr>\n";
-	print "</table></div>\n";
+	my $date = $my_rating->{last_modified};
+	$date =~ s/\+09:00//;
+	print "<td align=\"center\">$date</td></tr>\n";
+	print "</table>\n";
+	print "</div>\n";
     }
     if (@playing) {
 	print "<h2><a href=\"$table\">Now Playing</a></h2>\n";
@@ -306,13 +325,16 @@ if ($user) {
 	my $printed = 0;
 	foreach my $opponent (uniq(keys %todays_win, keys %todays_loss)) {
 	    my $class = ($printed++ % 2) ? "odd" : "even";
-	    printf "<tr class=\"$class\"><td align=\"center\">%s</td><td align=\"right\">%d</td><td align=\"right\">%d</td><td align=\"right\">%.2f</td></tr>\n",
+	    printf "<tr class=\"$class\"><td align=\"center\">%s</td><td align=\"right\">%d</td><td align=\"right\">%d</td><td align=\"right\"><a href=\"%s\">%.2f</a></td></tr>\n",
 		&player_link($opponent),
-		    $todays_win{$opponent}, $todays_loss{$opponent},
-			$todays_win{$opponent}/($todays_win{$opponent}+$todays_loss{$opponent});
+		$todays_win{$opponent}, $todays_loss{$opponent},
+		make_match_link($user_at, $opponent),
+		$todays_win{$opponent}/($todays_win{$opponent}+$todays_loss{$opponent});
 	}
 	print "</table>\n";
     }
+    my $monthly = $url_base."html/#".$user."-0";
+    print "<h2><a href=\"$monthly\">Monthly Summary</a></h2>\n";
     print "<h2>Game History</h2>\n";
     print '<div><a href="'.$table."&amp;user=$user".'">more</a>'."</div>\n";
     show($begin, $step, @finished);

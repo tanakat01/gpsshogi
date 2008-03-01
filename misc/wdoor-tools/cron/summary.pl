@@ -14,6 +14,8 @@ my $table = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/latest-table.cgi?show
 my $event = "";
 my %matches;
 
+my %user_month;
+
 sub make_filename ($) {
     my ($name) = @_;
     $name =~ s|\.\./||g;
@@ -100,7 +102,8 @@ sub write_match_of ($$$)
     my $latest = undef;
     if (@$records) {
 	print $fh "<h2>$match</h2>\n";
-	print $fh '<div class="summary"><table width="100%" border="0" cellspacing="0" cellpadding="4" summary="summary"><tbody>'."\n";	
+	print $fh '<div class="summary"><table width="100%" border="0" cellspacing="0" cellpadding="4" summary="summary"><tbody>'."\n";
+	print $fh "<tr><th>date</th><th>result</th><th></th><th>moves</th><th>game</th></tr>\n";
 	my $printed = 0;
 	foreach my $record (sort {&make_date_time($b) cmp &make_date_time($a)} @$records) {
 	    $latest = &make_date_time($record)
@@ -113,11 +116,12 @@ sub write_match_of ($$$)
 	    my $svg = $record->{file} . ".svg";
 	    print $fh '(<a href="' . $svg . '">svg</a>'.")</td>\n";
 	    if ($record->{win}) {
-		print $fh "<td>$record->{win} ($record->{reason})</td>";
+		print $fh "<td>$record->{win}</td><td>$record->{reason}</td>";
 	    } else {
-		print $fh "<td></td>";
+		print $fh "<td></td><td></td>";
 	    }
-	    print $fh "<td>$record->{moves} moves</td>\n";
+	    print $fh "<td align=\"right\">$record->{moves}</td>\n";
+	    print $fh "<td>".$record->{game}."</td>\n";
 	    # $record->{second} $record->{game}
 	    ++$count->{$record->{result}};
 	}
@@ -201,9 +205,11 @@ foreach my $dir (@ARGV) {
 		       minute => $9, second => $10, file => "$dir/$file"
 		     };
 	next
-	    if ($record->{sente} =~ /$ignore_users/o);
+	    if ($record->{sente} =~ /$ignore_users/o
+		&& $record->{game} !~ /floodgate/);
 	next
-	    if ($record->{gote} =~ /$ignore_users/o);
+	    if ($record->{gote} =~ /$ignore_users/o
+		&& $record->{game} !~ /floodgate/);
 	my $key = &make_key($record->{sente}, $record->{gote});
 	my $ym = &make_year_month($record);
 	$matches{$ym} = {}
@@ -244,6 +250,8 @@ sub make_table($$$$){
     print $file "<h2><a name=\"$ym\">$ym</a></h2>\n";
     print $file '<div class="summary"><table width="100%" border="0" cellspacing="0" cellpadding="4" summary="summary">'."\n";
     print $file '<thead><tr><th>player 1</th><th>player 2</th><th>win/loss/draw/other</th><th>last play</th></tr>'."\n<tbody>\n";
+    $user_month{$file} = {}
+	unless ($user_month{$file});
     foreach my $sente (sort keys %{$matches{$ym}->{players}}) {
 	my @pairs = split("/", $pair_list->{$sente});
 	if (@pairs+0 == 1) {
@@ -259,7 +267,14 @@ sub make_table($$$$){
 	    ++$printed;
 	    if ($new_player) {
 		$new_player_class = 'class="newplayer"';
-		print $file "<tr $new_player_class><td $new_player_class>".'<a href="'.$table."event=$event&amp;user=".$sente.'">'.$sente."</a></td>";
+		print $file "<tr $new_player_class><td $new_player_class>";
+		my $anum = $user_month{$file}->{$sente} ? $user_month{$file}->{$sente} : 0;
+		$user_month{$file}->{$sente} = $anum+1;
+		print $file '<a name="'.$sente."-".$anum.'"> </a><a href="'.$table."event=$event&amp;user=".$sente.'">'.$sente."</a>";
+		print $file "<span class=\"super\"><a href=\"#".$sente."-".($anum+1)."\">+</a></span>";
+		print $file "<span class=\"super\"><a href=\"#".$sente."-".($anum-1)."\">-</a></span>"
+		    if ($anum >= 1);
+		print $file "</td>";
 		$new_player = 0;
 	    } elsif ($printed % 2) {
 		print $file '<tr class="odd"><td></td>';

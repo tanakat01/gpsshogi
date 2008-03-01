@@ -112,7 +112,7 @@ sub pickup_index ($$$) {
 	|| die "$!";
     while (my $line=<INDEX>) {
 	my ($file, $sente, $gote, $moves, $time_black, $time_white,
-	    $result, $reason) = split(/\s+/,$line);
+	    $result, $reason) = split(/\s+/,$line,8);
 	next
 	    if ($filter && $file !~ /$filter/);
 	next
@@ -160,7 +160,7 @@ sub make_match_link($$) {
 	= localtime(time);
     $year += 1900;
     $mon += 1;
-    return sprintf('%s/html/%04d-%02d-%s-%s.html',
+    return sprintf('%shtml/%04d-%02d-%s-%s.html',
 		   $url_base,$year,$mon,$sente,$gote);
 }
 
@@ -274,7 +274,8 @@ if ($filter || $user) {
     if ($filter) {
 	my $plain_table = $table."&amp;user=$user";
 	$plain_table =~ s/&amp;filter=$filter//;
-	print "<dt><a href=\"$plain_table\">Event</a>:</dt><dd>$filter</dd>\n";
+	print "<dt><a href=\"$plain_table\">Event</a>:</dt>";
+	print "<dd><a href=\"$url_base/players-$filter.html\">".$filter."</a></dd>\n";
     }
     if ($user) {
 	print "<dt><a href=\"$table\">User</a>:</dt><dd>$user</dd>\n";

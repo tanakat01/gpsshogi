@@ -15,10 +15,10 @@ go () {
   mkdir floodgate others  > /dev/null 2>&1;
   (cd $event; find -name "*.csa" -exec cp -p {} ../others/ \; )
   (cd others; find -name "*floodgate*" -exec mv {} ../floodgate/ \;)
-  $HOME/bin/mk_rate others > $event/players.yaml
+  $HOME/bin/mk_rate others > $event/players-others.yaml
   $HOME/bin/mk_rate floodgate > $event/players-floodgate.yaml
   cd $HOME/shogi/logs/$event
-  $HOME/bin/mk_html < players.yaml > players.html
+  $HOME/bin/mk_html < players-others.yaml > players-others.html
   $HOME/bin/mk_html < players-floodgate.yaml > players-floodgate.html
 }
 go LATEST
