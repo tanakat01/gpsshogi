@@ -51,6 +51,7 @@ function DisplayTable(display_id, csa_id, move_length) {
   this.display_id = display_id;
   this.csa_id = csa_id;
   this.board = boardTable();
+  this.state = new Board();
   this.black_stand = standTable(true);
   this.white_stand = standTable(false);
   this.side_table = createTable(4, 2);
@@ -99,7 +100,10 @@ function DisplayTable(display_id, csa_id, move_length) {
   tbody.appendChild(tr);
 
   var south_tr = document.createElement("tr");
-  for (var i = 0; i < 4; i++) {
+  var csa_body = document.createElement("td");
+  csa_body.setAttribute("colspan", array.length - 1);
+  csa_body.style.fontFamily = "monospace";
+  for (var i = 0; i < array.length; i++) {
     var td = document.createElement("td");
     if (i == 0) {
       td.style.textAlign = "right";
@@ -123,9 +127,33 @@ function DisplayTable(display_id, csa_id, move_length) {
     if (i == 2) {
       td.style.textAlign = "center";
     }
+    if (i == array.length - 1) {
+      var exp = document.createElement("p");
+      exp.innerHTML = "CSAにエクスポート";
+      exp.setAttribute("class", "clickable");
+      var close = document.createElement("p");
+      close.innerHTML = "閉じる";
+      close.setAttribute("class", "hidden");
+      var state = this.state;
+      exp.onclick = function() {
+	  exp.setAttribute("class", "hidden");
+	  close.setAttribute("class", "clickable");
+	  csa_body.innerHTML = state.toCsa().replace(/ /g, "&nbsp;").replace(/\n/g, "<br />");
+      };
+      close.onclick = function() {
+	  exp.setAttribute("class", "clickable");
+	  close.setAttribute("class", "hidden");
+	  csa_body.innerHTML = "";
+      }
+      td.appendChild(exp);
+      td.appendChild(close);
+    }
     south_tr.appendChild(td);
   }
   tbody.appendChild(south_tr);
+  var csa = document.createElement("tr");
+  csa.appendChild(csa_body);
+  tbody.appendChild(csa);
 
   table.appendChild(tbody);
   this.table = table;
@@ -138,6 +166,18 @@ function DisplayTable(display_id, csa_id, move_length) {
 // Inherit all functions from TableOperationModule
 for (var i in TableOperationModule.prototype) {
   DisplayTable.prototype[i] = TableOperationModule.prototype[i];
+}
+
+DisplayTable.prototype.setPieceOnBoardParent = DisplayTable.prototype.setPieceOnBoard;
+DisplayTable.prototype.setPieceOnBoard = function(x, y, piece) {
+    this.setPieceOnBoardParent(x, y, piece);
+    this.state.setPiece(x, y, piece);
+}
+
+DisplayTable.prototype.setPieceOnStandParent = DisplayTable.prototype.setPieceOnStand;
+DisplayTable.prototype.setPieceOnStand = function(turn, ptype, count) {
+    this.setPieceOnStandParent(turn, ptype, count);
+    this.state.setPieceOnStand(turn, ptype, count);
 }
 
 DisplayTable.prototype.getTable = function() {
