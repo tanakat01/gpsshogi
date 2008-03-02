@@ -165,6 +165,7 @@ void MoveGeneratorDialog::updateMoves()
     {
       static osl::rating::StandardFeatureSet fs;
       osl::RatingEnv env;
+      env.make(newState);
       new MoveItem(list, q->getMove(),
 		   q->getMove() == next_move,
 		   QString("%1").arg(new_generation ? move_count : count),
