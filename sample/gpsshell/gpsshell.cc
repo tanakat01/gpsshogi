@@ -243,13 +243,23 @@ void last(const std::vector<string>& /*params*/)
   board->showState();
 }
 
+const std::string adjust_move_string(const std::string& src, const NumEffectState& state)
+{
+  std::string result = src;
+  for (size_t i=0; i<result.size(); ++i)
+    result[i] = toupper(result[i]);
+  if (result[0] != '+' && result[0] != '-')
+    result.insert(0, record::csa::show(state.getTurn()));
+  return result;
+}
+
 void move(const std::vector<string>& params)
 {
   if (params.size() != 2) {
     cout << "The move command supposes a move string" << endl;
     return;
   }
-  const std::string& move_string = params[1];
+  const std::string move_string = adjust_move_string(params[1], board->getState());
   osl::Move move;
   try {
     move = osl::record::csa::strToMove(move_string, board->getState());
@@ -423,7 +433,7 @@ void annotate(const std::vector<string>& params)
     cout << "The annotate command supposes a move string" << endl;
     return;
   }
-  const std::string& move_string = params[1];
+  const std::string move_string = adjust_move_string(params[1], board->getState());
   osl::Move move;
   try {
     move = osl::record::csa::strToMove(move_string, board->getState());
@@ -446,6 +456,8 @@ void annotate(const std::vector<string>& params)
     std::cout << found->rating() << " ";
   }
   std::cout << "[ " << fs.annotate(state, env, move) << " ]\n";
+  const int see = PieceEval::computeDiffAfterMoveForRP(state, move);
+  std::cout << "see " << see << "\n";
 }
 
 void showStates(const std::vector<string>& /*params*/)
