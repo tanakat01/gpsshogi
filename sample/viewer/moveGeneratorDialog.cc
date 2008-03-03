@@ -13,77 +13,178 @@
 #include "osl/rating/ratingEnv.h"
 #include "gpsshogi/gui/util.h"
 
-#if QT_VERSION >= 0x040000
-#include <Q3ListView>
-#else
-#include <qlistview.h>
-#define Q3ListViewItem QListViewItem
-#endif
+#include <QAbstractTableModel>
+#include <QTableView>
+#include <QVector>
+#include <QSortFilterProxyModel>
 #include <qlayout.h>
 #include <qpushbutton.h>
 #include <qspinbox.h>
 
-class MoveItem : public Q3ListViewItem
+struct MoveData
 {
-public:
-  MoveItem(Q3ListView *parent, osl::Move move,
-	   bool selected,
-	   QString str1, QString str2, QString str3, QString str4,
-	   QString str5, QString str6)
-    : Q3ListViewItem(parent, str1, str2, str3, str4, str5, str6), move(move),
-      selected(selected) {
-  }
-  int compare(Q3ListViewItem *i, int col, bool ascending) const;
-  osl::Move getMove() const {
-    return move;
-  }
-  void paintCell(QPainter *p, const QColorGroup &cg,
-		 int column, int width, int align);
-private:
-  osl::Move move;
-  bool selected;
+  MoveData() {}
+  MoveData(const std::string &c,
+	   osl::MoveLogProb m,
+	   const std::string &a) : category(c.c_str()), move(m),
+				   annotate(a.c_str()) {}
+  QString category;
+  osl::MoveLogProb move;
+  QString annotate;
 };
 
-int MoveItem::compare(Q3ListViewItem *i, int col, bool ascending) const
+class MoveOrderModel : public QAbstractTableModel
 {
-  if (col == 0 || col == 3 || col == 4)
+public:
+  MoveOrderModel(const osl::category::analyzer::CategoryMoveVector &moves,
+		 const osl::state::NumEffectState &s,
+		 const osl::Move m,
+		 bool new_generator,
+		 QObject *parent = 0);
+  int rowCount(const QModelIndex &parent = QModelIndex()) const;
+  int columnCount(const QModelIndex &parent = QModelIndex()) const;
+  QVariant data(const QModelIndex &index, int role) const;
+  QVariant headerData(int section, Qt::Orientation orientation,
+		      int role = Qt::DisplayRole) const;
+private:
+  QStringList headers;
+  QVector<MoveData> move_data;
+  osl::state::NumEffectState state;
+  osl::Move correct_move;
+  bool use_new_generator;
+};
+
+MoveOrderModel::MoveOrderModel(
+  const osl::category::analyzer::CategoryMoveVector &moves,
+  const osl::state::NumEffectState &s,
+  const osl::Move m,
+  bool new_generator,
+  QObject *parent) : QAbstractTableModel(parent), state(s),
+		     correct_move(m),
+		     use_new_generator(new_generator)
+{
+  int size = 0;
+  for (osl::category::analyzer::CategoryMoveVector::const_iterator p =
+	 moves.begin();
+       p != moves.end(); p++)
   {
-    bool dummy;
-    int x = key(col, ascending).toInt(&dummy);
-    int y = i->key(col, ascending).toInt(&dummy);
-    if (x < y)
-      return -1;
-    else if (x == y)
+    size += p->moves.size();
+  }
+  move_data.reserve(size);
+  for (osl::category::analyzer::CategoryMoveVector::const_iterator p =
+	 moves.begin();
+       p != moves.end(); p++)
+  {
+    for (size_t i = 0; i < p->moves.size(); ++i)
     {
-      if (col == 0)
-	return compare(i, 3, ascending);
-      else
-	return 0;
+      std::string annotate = "";
+      if (use_new_generator)
+      {
+	static osl::rating::StandardFeatureSet fs;
+	osl::RatingEnv env;
+	env.make(state);
+	annotate =
+	  fs.annotate(state, env, p->moves[i].getMove());
+      }
+      move_data.push_back(MoveData(p->category, p->moves[i], annotate));
     }
-    else
-      return 1;
   }
-  else if (col == 2)
-  {
-    MoveItem *item = (MoveItem *)i;
-    return gpsshogi::gui::Util::compare(getMove(), item->getMove());
-  }
-  else
-    return key(col, ascending).compare(i->key(col, ascending));
+  headers << "Category" << "Move" << "Prob.";
+  if (use_new_generator)
+    headers << "Annotate";
 }
 
-void MoveItem::paintCell(QPainter *p, const QColorGroup &cg,
-			 int column, int width, int align)
+int MoveOrderModel::rowCount(const QModelIndex &) const
 {
-  if (selected)
+  return move_data.size();
+}
+
+int MoveOrderModel::columnCount(const QModelIndex &) const
+{
+  return headers.size();
+}
+
+QVariant MoveOrderModel::data(const QModelIndex &index, int role) const
+{
+  if (!index.isValid() || index.row() > rowCount() ||
+      index.column() >  columnCount())
+    return QVariant();
+
+  if (role == Qt::DisplayRole)
   {
-    QColorGroup colorGroup(cg);
-    colorGroup.setColor(QColorGroup::Text, QColor("blue"));
-    Q3ListViewItem::paintCell(p, colorGroup, column, width, align);
+    switch (index.column())
+    {
+    case 0:
+      return move_data[index.row()].category;
+    case 1:
+      return gpsshogi::gui::Util::moveToString(
+	move_data[index.row()].move.getMove());
+    case 2:
+      return QString("%1").arg(move_data[index.row()].move.getLogProb());
+    case 3:
+    {
+      return move_data[index.row()].annotate;
+    }
+    default:
+      return QVariant();
+    }
+  }
+  else if (role == Qt::ForegroundRole && index.column() == 1 &&
+	   move_data[index.row()].move.getMove() == correct_move)
+  {
+    return QBrush(QColor("blue"));
+  }
+  else if (role == Qt::UserRole)
+  {
+    switch (index.column())
+    {
+    case 0:
+      return move_data[index.row()].category;
+    case 1:
+      return move_data[index.row()].move.getMove().intValue();
+    case 2:
+      return static_cast<uint>(move_data[index.row()].move.getLogProb());
+    case 3:
+      return move_data[index.row()].annotate;
+    default:
+      return QVariant();
+    }
   }
   else
-    Q3ListViewItem::paintCell(p, cg, column, width, align);
+  {
+    return QVariant();
+  }
 }
+
+QVariant MoveOrderModel::headerData(int section, Qt::Orientation orientation,
+				    int role) const
+{
+  if (role != Qt::DisplayRole || section > headers.size())
+    return QVariant();
+
+  if (orientation == Qt::Horizontal)
+    return headers[section];
+  else
+    return QString("%1").arg(section);
+}
+
+class SortFilterProxyModel : public QSortFilterProxyModel
+{
+public:
+  SortFilterProxyModel(QObject *parent) : QSortFilterProxyModel(parent) { }
+  bool lessThan(const QModelIndex &left, const QModelIndex &right) const
+  {
+    QVariant left_data = sourceModel()->data(left, sortRole());
+    QVariant right_data = sourceModel()->data(right, sortRole());
+    if (left_data.type() == QVariant::Int)
+    {
+      osl::Move m1 = osl::Move::makeDirect(left_data.toInt());
+      osl::Move m2 = osl::Move::makeDirect(right_data.toInt());
+      return gpsshogi::gui::Util::compare(m1, m2) < 0;
+    }
+    return QSortFilterProxyModel::lessThan(left, right);
+  }
+};
 
 MoveGeneratorDialog::MoveGeneratorDialog(const osl::state::SimpleState &state,
 					 const osl::stl::vector<osl::Move> &moves,
@@ -92,28 +193,21 @@ MoveGeneratorDialog::MoveGeneratorDialog(const osl::state::SimpleState &state,
   : QDialog(parent, name), limit(limit), state(state), moves(moves),
     next_move(next), new_generation(new_gen)
 {
-  list = new Q3ListView(this);
-  list->addColumn("");
-  list->addColumn("Category");
-  list->addColumn("Move");
-  list->addColumn("Prob.");
-  list->addColumn("");		// order
-  if (new_generation)
-    list->addColumn("Annotate", 400);
-  list->setColumnAlignment(0, Qt::AlignRight);
-  list->setColumnAlignment(3, Qt::AlignRight);
-  list->setColumnAlignment(4, Qt::AlignRight);
+  osl::category::analyzer::CategoryMoveVector category_moves;
+  QAbstractItemModel *model =
+    new MoveOrderModel(category_moves, osl::state::NumEffectState(state),
+		       osl::Move(),
+		       new_generation);
+  view = new QTableView(this);
+  view->setSortingEnabled(true);
+  view->setModel(model);
 
   QVBoxLayout *layout = new QVBoxLayout(this);
   spinBox = new QSpinBox(this);
   spinBox->setRange(0, 2000);
-#if QT_VERSION >= 0x040000
   spinBox->setSingleStep(100);
-#else
-  spinBox->setSteps(100, 200);
-#endif
   layout->addWidget(spinBox);
-  layout->addWidget(list);
+  layout->addWidget(view);
   QPushButton *button = new QPushButton(this);
   button->setText("&OK");
   layout->addWidget(button);
@@ -127,59 +221,42 @@ MoveGeneratorDialog::MoveGeneratorDialog(const osl::state::SimpleState &state,
 
 void MoveGeneratorDialog::updateMoves()
 {
-  list->clear();
   spinBox->setValue(limit);
   osl::container::MoveStack history;
-  osl::state::NumEffectState newState(state);
-  osl::eval::ProgressEval eval(newState);
+  osl::state::NumEffectState new_state(state);
+  osl::eval::ProgressEval eval(new_state);
   osl::search::SimpleHashRecord record;
 
   for (size_t i = 0; i < moves.size(); i++)
   {
-    osl::ApplyMoveOfTurn::doMove(newState, moves[i]);
+    osl::ApplyMoveOfTurn::doMove(new_state, moves[i]);
     history.push(moves[i]);
   }
-  osl::category::analyzer::CategoryMoveVector categoryMoves;
+  osl::category::analyzer::CategoryMoveVector category_moves;
   if (! new_generation) {
-    osl::category::CategoryEnv env(&newState, limit, &history,
+    osl::category::CategoryEnv env(&new_state, limit, &history,
 				   eval.progress32(), &record);
     osl::category::analyzer::GenerateCategoryMoves::
-      generateAndSetDetailed<osl::category::StandardMoveGenerator>(env,categoryMoves);
+      generateAndSetDetailed<osl::category::StandardMoveGenerator>(env,category_moves);
   } else {
     osl::search::MoveGenerator generator;
     record.is_king_in_check
-	= osl::EffectUtil::isKingInCheck(newState.getTurn(), newState);
-    osl::eval::ProgressEval eval(newState);
-    generator.init(limit, &record, eval, newState, true, osl::Move(), limit == 0);
+	= osl::EffectUtil::isKingInCheck(new_state.getTurn(), new_state);
+    osl::eval::ProgressEval eval(new_state);
+    generator.init(limit, &record, eval, new_state, true, osl::Move(), limit == 0);
     osl::checkmate::DualCheckmateSearcher<> checkmate;
-    osl::search::SearchState2 sstate(newState, checkmate);
+    osl::search::SearchState2 sstate(new_state, checkmate);
     sstate.setHistory(history);
-    generator.generateAll(newState.getTurn(), sstate, categoryMoves);
+    generator.generateAll(new_state.getTurn(), sstate, category_moves);
   }
-  int count = 0, move_count = 0;
-  for (osl::category::analyzer::CategoryMoveVector::const_iterator p = categoryMoves.begin();
-       p != categoryMoves.end(); p++)
-  {
-    for (osl::container::MoveLogProbVector::const_iterator q = p->moves.begin();
-	 q != p->moves.end(); q++, ++move_count)
-    {
-      static osl::rating::StandardFeatureSet fs;
-      osl::RatingEnv env;
-      env.make(newState);
-      new MoveItem(list, q->getMove(),
-		   q->getMove() == next_move,
-		   QString("%1").arg(new_generation ? move_count : count),
-		   p->category.c_str(),
-		   gpsshogi::gui::Util::moveToString(q->getMove()),
-		   QString("%1").arg(q->getLogProb()),
-		   QString("%1").arg(move_count),
-		   (new_generation
-		    ? QString("%1").arg(fs.annotate(newState, env, q->getMove()).c_str())
-		    : QString("")));
-    }
-    count++;
-  }
-
+  
+  QAbstractItemModel *model =
+    new MoveOrderModel(category_moves, new_state, next_move, new_generation);
+  SortFilterProxyModel *proxy_model = new SortFilterProxyModel(this);
+  proxy_model->setSourceModel(model);
+  proxy_model->setSortRole(Qt::UserRole);
+  view->setModel(proxy_model);
+  view->resizeColumnsToContents();
 }
 
 void MoveGeneratorDialog::setLimit(int new_limit)
