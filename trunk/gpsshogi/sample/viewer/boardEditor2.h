@@ -34,7 +34,7 @@ public:
   virtual const osl::state::SimpleState& getState();
   virtual void toggleOrientation() {
   }
-  virtual osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves) {
+  virtual osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &/*moves*/) {
     return state;
   }
   virtual QWidget *moveGenerateDialog() {
