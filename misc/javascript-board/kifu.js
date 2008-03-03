@@ -138,7 +138,7 @@ function DisplayTable(display_id, csa_id, move_length) {
       exp.onclick = function() {
 	  exp.setAttribute("class", "hidden");
 	  close.setAttribute("class", "clickable");
-	  csa_body.innerHTML = state.toCsa().replace(/ /g, "&nbsp;").replace(/\n/g, "<br />");
+	  csa_body.innerHTML = "<pre>"+state.toCsa().replace(/\n/g, "<br />")+"</pre>";
       };
       close.onclick = function() {
 	  exp.setAttribute("class", "clickable");
