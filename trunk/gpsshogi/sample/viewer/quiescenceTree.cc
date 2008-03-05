@@ -2,6 +2,8 @@
 
 #include "osl/search/simpleHashRecord.h"
 #include "osl/search/simpleHashTable.h"
+#include "osl/move_generator/legalMoves.h"
+#include "osl/apply_move/applyMove.h"
 
 #include "gpsshogi/gui/util.h"
 
@@ -17,16 +19,52 @@
 #endif
 #include <sstream>
 
+static void fillMoves(const osl::SimpleHashRecord* record,
+		      const osl::SimpleState& sstate,
+		      const osl::search::SimpleHashTable& table)
+{
+  if (record->qrecord.moves_size())
+    return;
+  osl::SimpleHashRecord *r = const_cast<osl::SimpleHashRecord*>(record); // XXX
+  osl::MoveVector moves;
+  osl::NumEffectState state(sstate);
+  osl::move_generator::LegalMoves::generate(state, moves);
+
+  const osl::HashKey key = osl::HashKey::calcHash(state);
+  osl::MoveVector found_moves;
+  for (osl::MoveVector::const_iterator p=moves.begin(); p!=moves.end(); ++p) {
+    const osl::SimpleHashRecord *new_record = table.find(key.newHashWithMove(*p));
+    if (! new_record)
+      continue;
+    found_moves.push_back(*p);
+  }
+  r->qrecord.addKillerMoves(found_moves);
+}
+
+static void fillMoves(const osl::SimpleHashRecord* record,
+		      const osl::SimpleState& sstate,
+		      const osl::MoveVector& moves,
+		      const osl::search::SimpleHashTable& table)
+{
+  osl::SimpleState state = sstate;
+  for (size_t i=0; i<moves.size(); ++i) {
+    osl::ApplyMoveOfTurn::doMove(state, moves[i]);
+  }
+  fillMoves(record, state, table);
+}
+
 class QuiescenceItem : public MoveTreeItem
 {
 public:
-  QuiescenceItem(MoveTree *parent, osl::Move m,
+  QuiescenceItem(QuiescenceTree *parent, osl::Move m,
 		 bool bestMove,
 		 const osl::search::SimpleHashRecord *record,
 		 const osl::hash::HashKey& key,
 		 const osl::search::SimpleHashTable *table)
     : MoveTreeItem(parent, m),
-      bestMove(bestMove), record(record), key(key), table(table) {
+      bestMove(bestMove), record(record), key(key), table(table),
+      parent_item(0), tree(parent)
+  {
     setUpText(m, record);
   }
   QuiescenceItem(QuiescenceItem *parent, osl::Move m,
@@ -35,7 +73,9 @@ public:
 		 const osl::hash::HashKey& key,
 		 const osl::search::SimpleHashTable *table)
     : MoveTreeItem(parent, m),
-      bestMove(bestMove), record(record), key(key), table(table) {
+      bestMove(bestMove), record(record), key(key), table(table),
+      parent_item(parent), tree(parent->tree)
+  {
     setUpText(m, record);
   }
   void paintCell(QPainter *p, const QColorGroup &cg,
@@ -47,6 +87,16 @@ public:
   const osl::search::SimpleHashRecord *getRecord() const {
     return record;
   }
+
+  void getMovesToCurrent(osl::MoveVector& moves) 
+  {
+    QuiescenceItem *i = this;
+    while (i) {
+      moves.push_back(i->getMove());
+      i = i->parent_item;
+    }
+    std::reverse(moves.begin(), moves.end());
+  }
 private:
   void setUpText(osl::Move, const osl::search::SimpleHashRecord *record);
   const char *staticValueType();
@@ -56,6 +106,9 @@ private:
   const osl::search::SimpleHashRecord *record;
   const osl::hash::HashKey key;
   const osl::search::SimpleHashTable *table;
+
+  QuiescenceItem *parent_item;
+  QuiescenceTree *tree;
 };
 
 void QuiescenceItem::paintCell(QPainter *p, const QColorGroup &cg,
@@ -139,6 +192,14 @@ void QuiescenceItem::setOpen(bool open)
       const osl::Move move = moves[i];
       const osl::hash::HashKey newKey = key.newHashWithMove(move);
       const osl::search::SimpleHashRecord *newRecord = table->find(newKey);
+
+      if (newRecord && newRecord->qrecord.moves_size() == 0) {
+	osl::MoveVector moves;
+	getMovesToCurrent(moves);
+	moves.push_back(move);
+	fillMoves(newRecord, tree->initialState(), moves, *table);
+      }
+
       item = new QuiescenceItem(this, move,
 				qrecord.bestMove() == move,
 				newRecord,
@@ -173,11 +234,16 @@ QuiescenceTree::QuiescenceTree(QWidget *parent, const char *name)
 }
 
 void QuiescenceTree::showRecord(const osl::hash::HashKey& key, 
+				const osl::SimpleState& state,
 				const osl::search::SimpleHashTable *table)
 {
   clear();
+  initial_state = state;
   const osl::search::SimpleHashRecord *record = table->find(key);
-  addItem(0, 0, key, table, record);
+  if (record)
+    fillMoves(record, initial_state, *table);
+
+  addItem(0, 0, key, initial_state, table, record);
   // Root
   if (record)
   {
@@ -192,6 +258,7 @@ void QuiescenceTree::showRecord(const osl::hash::HashKey& key,
 
 void QuiescenceTree::addItem(int depth, QuiescenceItem *parent,
 			     const osl::hash::HashKey& key,
+			     const osl::SimpleState& state,
 			     const osl::search::SimpleHashTable *table,
 			     const osl::search::SimpleHashRecord *record)
 {
@@ -221,7 +288,13 @@ void QuiescenceTree::addItem(int depth, QuiescenceItem *parent,
 				newRecord,
 				newKey,
 				table);
-    if (newRecord && newRecord->qrecord.moves_size() > 0)
+    if (! newRecord)
+      continue;
+    osl::SimpleState new_state = state;
+    osl::ApplyMoveOfTurn::doMove(new_state, move);
+    if (newRecord->qrecord.moves_size() == 0) 
+      fillMoves(newRecord, new_state, *table);    
+    if (newRecord->qrecord.moves_size() > 0)
       item->setExpandable(true);
   }
 }
@@ -249,3 +322,7 @@ void QuiescenceTree::showRecord()
   QMessageBox::information(this, "QuiescenceRecord Dump",
 			   QString(record_string.c_str()), QMessageBox::Ok);
 }
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
