@@ -320,10 +320,6 @@ sub wait_opponent ($$)
 	    $byoyomi = $1;
 	    $byoyomi -= $byoyomi / 10
 		if ($byoyomi / 10 > 0);
-	    --$byoyomi
-		if ($byoyomi > 0);
-	    --$byoyomi
-		if ($byoyomi > 10);
 	}
 	elsif ($line =~ /^BEGIN Position/)
 	{
