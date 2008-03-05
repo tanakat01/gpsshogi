@@ -20,7 +20,8 @@ class QuiescenceTree : public MoveTree
   Q_OBJECT
 public:
   QuiescenceTree(QWidget *parent = 0, const char *name = 0);
-  void showRecord(const osl::hash::HashKey& key, 
+  const osl::state::SimpleState initialState() const { return initial_state; }
+  void showRecord(const osl::hash::HashKey& key, const osl::SimpleState&,
 		  const osl::search::SimpleHashTable *table);
 protected:
   void showContextMenu(Q3PopupMenu *);
@@ -28,9 +29,10 @@ private slots:
   void showRecord();
 private:
   void addItem(int depth, QuiescenceItem *parent,
-	       const osl::hash::HashKey& key,
+	       const osl::hash::HashKey& key, const osl::SimpleState&,
 	       const osl::search::SimpleHashTable *table,
 	       const osl::search::SimpleHashRecord *record);
+  osl::state::SimpleState initial_state;
 };
 
 

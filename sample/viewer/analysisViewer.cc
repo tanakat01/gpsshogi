@@ -77,6 +77,7 @@ static void fillMoves(const osl::SimpleHashRecord* record,
     moves.push_back(osl::MoveLogProb(osl::Move::PASS(state.getTurn()), 200));
 
   const osl::HashKey key = search_state.currentHash();
+  osl::MoveVector found_moves;
   for (osl::MoveLogProbVector::const_iterator p=moves.begin(); p!=moves.end(); ++p) {
     osl::SimpleHashRecord *new_record = const_cast<osl::SimpleHashRecord*>
       (table.find(key.newHashWithMove(p->getMove())));
@@ -86,6 +87,7 @@ static void fillMoves(const osl::SimpleHashRecord* record,
     osl::search::SearchMove *sm = r->moves().assignIfBetter(*p);
     if (sm)
       sm->record = new_record;
+    found_moves.push_back(p->getMove());
   }
   osl::search::SearchMove best_move = r->bestMove();
   if (best_move.validMove()
@@ -97,6 +99,8 @@ static void fillMoves(const osl::SimpleHashRecord* record,
       r->setBestMove(best_move);
     }
   }
+  if (record->qrecord.moves_size() == 0)
+    r->qrecord.addKillerMoves(found_moves);
 }
 
 static void fillMoves(const osl::SimpleHashRecord* record,
@@ -169,11 +173,12 @@ class QuiescenceDialog : public QDialog
 {
 public:
   QuiescenceDialog(const osl::hash::HashKey& key, 
+		   const osl::SimpleState& state,
 		   const osl::search::SimpleHashTable *table,
 		   QWidget *parent = 0, const char *name = 0)
     : QDialog(parent, name) {
     QuiescenceTree *tree = new QuiescenceTree(this);
-    tree->showRecord(key, table);
+    tree->showRecord(key, state, table);
     QVBoxLayout *layout = new QVBoxLayout(this);
     layout->addWidget(tree);
     QPushButton *button = new QPushButton(this);
@@ -488,6 +493,7 @@ void SearchMoveTree::showQuiescenceRecord()
     osl::ApplyMoveOfTurn::doMove(newState, moves[i]);
   }
   QuiescenceDialog *dialog = new QuiescenceDialog(newState.getHash(),
+						  newState,
 						  table,
 						  this);
   dialog->exec();

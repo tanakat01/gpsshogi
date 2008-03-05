@@ -98,7 +98,7 @@ void QuiescenceViewer::analyze(const osl::state::SimpleState& s,
   qs.search(state.getTurn(), ev, last_move, depth);
   std::cerr << "#quiescence " << qs.nodeCount() << "\n";
   const osl::hash::HashKey& key = state.getHash();
-  ((QuiescenceTree *)moveTree)->showRecord(key, &*table);
+  ((QuiescenceTree *)moveTree)->showRecord(key, state, &*table);
 }
 // ;;; Local Variables:
 // ;;; mode:c++
