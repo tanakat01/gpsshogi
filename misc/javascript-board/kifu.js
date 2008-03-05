@@ -206,7 +206,7 @@ DisplayTable.prototype.updateTime = function(turn, time) {
 
 DisplayTable.prototype.updateComment = function(comment, move_comment) {
   content = "<textarea style=\"height:150px;\" readonly wrap=off>" + comment + "\n";
-  content += String(move_comment).replace(/ *((%.*)|([+-][0-9]{4}[A-Z]{2}))/g, 
+  content += String(move_comment).replace(/ *((%[^ ]*)|([+-][0-9]{4}[A-Z]{2}))/g, 
     function (all,s1) { 
       return "\n " + (s1.charAt(0) == '%' 
                       ? s1 
