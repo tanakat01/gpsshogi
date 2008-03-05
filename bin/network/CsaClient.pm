@@ -283,7 +283,7 @@ sub wait_opponent ($$)
 	sprintf ('%s%04d%02d%02d-%02d-%02d-%02d',
 		 $csafile_basename,$year,$mon,$mday,$hour,$min,$sec);
     my $csafilename = "$record_base-$$.init";
-    $this->{record_file} = "$record_base-comm.csa";
+    $this->{record_file} = "$record_base-comm-$$.csa";
 
     while (1)
     {
