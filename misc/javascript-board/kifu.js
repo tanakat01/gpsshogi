@@ -131,21 +131,54 @@ function DisplayTable(display_id, csa_id, move_length) {
       var exp = document.createElement("p");
       exp.innerHTML = "CSAにエクスポート";
       exp.setAttribute("class", "clickable");
+      var exp2 = document.createElement("p");
+      exp2.innerHTML = "KI2にエクスポート";
+      exp2.setAttribute("class", "clickable");
       var close = document.createElement("p");
       close.innerHTML = "閉じる";
       close.setAttribute("class", "hidden");
       var state = this.state;
       exp.onclick = function() {
 	  exp.setAttribute("class", "hidden");
+	  exp2.setAttribute("class", "hidden");
 	  close.setAttribute("class", "clickable");
-	  csa_body.innerHTML = "<pre>"+state.toCsa().replace(/\n/g, "<br />")+"</pre>";
+	  csa_body.innerHTML = "<pre>"+state.toCsa().replace(/\n/g, "\r\n")+"</pre>";
+      };
+      exp2.onclick = function() {
+	  exp.setAttribute("class", "hidden");
+	  exp2.setAttribute("class", "hidden");
+	  close.setAttribute("class", "clickable");
+	  csa_body.innerHTML = "<pre>"
+	+state.toKi2CsaStyle()
+	.replace(/P\+/g, "先手の持駒:").replace(/P-/g, "後手の持駒:")
+	.replace(/\* /g, "・").replace(/\+/g, " ").replace(/-/g, "v")
+	.replace(/FU/g, "歩").replace(/KY/g, "香").replace(/KE/g, "桂")
+	.replace(/GI/g, "銀").replace(/KI/g, "金").replace(/KA/g, "角")
+	.replace(/HI/g, "飛").replace(/TO/g, "と").replace(/NY/g, "杏")
+	.replace(/NK/g, "圭").replace(/NG/g, "全").replace(/UM/g, "馬")
+	.replace(/RY/g, "龍").replace(/OU/g, "玉")
+	.replace(/:00/g, ":").replace(/00/g, "　").replace(/none/g, "なし")
+	.replace(/P1(.*)\n/g, 
+	   function (all,s1) { return "  ９ ８ ７ ６ ５ ４ ３ ２ １\n"
+	   +"+---------------------------+\n"
+	   +"|"+s1+"|"+kanjiNumber[1]+"\n"; })
+	.replace(/P9(.*)\n/g, 
+	   function (all,s1) { return "|"+s1+"|"+kanjiNumber[9]+"\n"
+	   +"+---------------------------+\n"; })
+	.replace(/P([0-9])(.*)\n/g, 
+	   function (all,s1,s2) { return "|"+s2+"|"+kanjiNumber[s1]+"\n"; })
+	.replace(/([0-9])/g, function (all,s1) { return kanjiNumber[s1]; })
+	.replace(/\n/g, "\r\n")
+	+"</pre>";
       };
       close.onclick = function() {
 	  exp.setAttribute("class", "clickable");
+	  exp2.setAttribute("class", "clickable");
 	  close.setAttribute("class", "hidden");
 	  csa_body.innerHTML = "";
       }
       td.appendChild(exp);
+      td.appendChild(exp2);
       td.appendChild(close);
     }
     south_tr.appendChild(td);
@@ -187,9 +220,13 @@ DisplayTable.prototype.getTable = function() {
 function secondsToString(time) {
   var str = time % 60 + "秒";
   if (time >= 60) {
+    if (time % 60 < 10)
+      str = "0" + str;
     var minutes = Math.floor(time / 60);
     str = minutes % 60 + "分" + str;
     if (minutes >= 60) {
+      if (minutes % 60 < 10)
+        str = "0" + str;
       var hours = Math.floor(minutes / 60);
       str = hours % 24 + "時間" + str;
       if (hours >= 24) {
@@ -219,7 +256,7 @@ DisplayTable.prototype.updateComment = function(comment, move_comment) {
 DisplayTable.prototype.updateCommentButton = function(index, comments) {
   var display_id = this.display_id;
   var csa_id = this.csa_id;
-  var cell = this.side_table.rows[2].cells[0];
+  var cell = this.side_table.rows[2].cells[1];
   if (index + 2 < comments.length) {
     if (!cell.firstChild) {
       var button = document.createElement("input");
