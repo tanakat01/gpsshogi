@@ -397,6 +397,52 @@ Board.prototype.toCsa = function() {
   return str;
 }
 
+Board.prototype.toKi2CsaStyle = function() {
+  var str = "";
+
+  var piece_in_white_stand = false;
+  str += "P-"
+  for (var i = 0; i < STAND_PIECES.length; i++) {
+    var ptype = STAND_PIECES[i];
+    var count = this.getPieceOnStand(false, ptype);
+    if (count > 0) {
+      piece_in_white_stand = true;
+      str += "00" + ptype;
+      if (count > 1)
+	str += count;
+    }
+  }
+  if (! piece_in_white_stand)
+    str += "none";
+  str += "\n";
+
+  for (var y = 1; y < 10; y++) {
+    str += "P" + y;
+    for (var x = 9; x > 0; x--) {
+      var piece = this.getPiece(x, y);
+      str += (piece ? piece : " * ");
+    }
+    str += "\n";
+  }
+  var piece_in_black_stand = false;
+  str += "P+"
+  for (var i = 0; i < STAND_PIECES.length; i++) {
+    var ptype = STAND_PIECES[i];
+    var count = this.getPieceOnStand(true, ptype);
+    if (count > 0) {
+      piece_in_black_stand = true;
+      str += "00" + ptype;
+      if (count > 1)
+	str += count;
+    }
+  }
+  if (! piece_in_black_stand)
+    str += "none";
+  str += "\n";
+
+  return str;
+}
+
 // End Class Board
 
 function parseCsaBoard(body) {
@@ -476,11 +522,11 @@ function parseCsaBoard(body) {
       }
       move_comments.push(line.substring(3, line.length));
     } else if (line.substr(0, 8) == "'summary") {
-      var length = move_comments.length;
+      var length = comments.length;
       for (var i = 0; i < moves.length - length; i++) {
-	move_comments.push("");
+	comments.push("");
       }
-      move_comments.push(line.substring(1, line.length));
+      comments.push(line.substring(1, line.length));
     } else if (line.substr(0, 3) == "'* ") {
       var length = comments.length;
       for (var i = 0; i < moves.length - length; i++) {
