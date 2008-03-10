@@ -15,8 +15,6 @@
 # ผยนิฮใ
 # replay.pl filename.csa
 
-my $gentle = 0;
-
 use CsaClient;
 use IO::Handle;
 use strict;
@@ -25,6 +23,8 @@ my $host = "wdoor.c.u-tokyo.ac.jp";
 my $port = $ENV{PORT} ? $ENV{PORT} : '4081';
 my $user = $ENV{SHOGIUSER} ? $ENV{SHOGIUSER} : "replay$$";
 my $pass = $ENV{SHOGIPASS} ? $ENV{SHOGIPASS} : "replay$$";
+my $sleep = $ENV{SLEEP} ? $ENV{SLEEP} : 0;
+my $gentle = $ENV{GENTLE} ? $ENV{GENTLE} : 0;
 
 $| = 1;
 
@@ -47,6 +47,8 @@ while (<>) {
     } elsif (/^(\+.+)/) {
       if ($sente) {
 	$client->send("$1\n");
+	sleep $sleep
+	  if ($sleep);
 	$client->read();
 	$client->read()
 	  if ($gentle);
@@ -54,6 +56,8 @@ while (<>) {
     } elsif (/^(-.+)/) {
       if (!$sente) {
 	$client->send("$1\n");
+	sleep $sleep
+	  if ($sleep);
 	$client->read();
 	$client->read()
 	  if ($gentle);
