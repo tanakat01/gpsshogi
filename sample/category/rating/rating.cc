@@ -120,7 +120,7 @@ void verify(const FeatureSet& f,
       
     {
       RatedMoveVector my_moves;
-      f.generateRating(state, env, my_moves);
+      f.generateRating(state, env, 2000, my_moves);
       const RatedMove *p = my_moves.find(moves[j]);
       if (! p)
 	break;
