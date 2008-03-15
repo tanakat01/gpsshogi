@@ -82,7 +82,9 @@ elsif ($ENV{'ISGOTE'}) {
     $sente_string = "-";
 }
 
-while (1) {
+my $loop_limit = $ENV{'LOOP'} ? $ENV{'LOOP'} : 1;
+
+for (my $i=0; $loop_limit < 0 || $i<$loop_limit; ++$i) {
     $client->offer_game_x1($gamename, $sente_string);
     my ($sente, $initial_filename, $opname, $timeleft, $byoyomi)
 	= $client->wait_opponent($csafile_basename);
@@ -112,9 +114,7 @@ while (1) {
 
     print STDERR "end game\n";
     close $log_handle;
-    last
-	unless ($ENV{'LOOP'});
-    sleep 30;			# cpu cool down
+    sleep 10;			# cpu cool down
 }
 
 $client->logout();
