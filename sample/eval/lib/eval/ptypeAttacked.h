@@ -8,7 +8,7 @@ namespace gpsshogi
 {
   using namespace osl;
 
-  class PtypeAttacked : public HasWeights<EvalBase>
+  class PtypeAttacked : public EvalComponent
   {
   public:
     enum { DIM = (PTYPE_MAX+1-PTYPE_PIECE_MIN)*(PTYPE_MAX+1-PTYPE_MIN) };

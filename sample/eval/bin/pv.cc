@@ -8,6 +8,7 @@
 #include "osl/apply_move/doUndoMoveLock.h"
 #include "osl/move_generator/legalMoves.h"
 #include "osl/record/csaRecord.h"
+#include "osl/misc/perfmon.h"
 #include <boost/program_options.hpp>
 #include <boost/scoped_ptr.hpp>
 #include <iostream>
@@ -79,6 +80,9 @@ int main(int argc, char **argv)
   else if (eval_type == "frich1") {
     eval.reset(new gpsshogi::RichEval(1, true));
   }
+  else if (eval_type == "frich2") {
+    eval.reset(new gpsshogi::RichEval(2, true));
+  }
   else if (eval_type == "progress") {
     eval.reset(new gpsshogi::ProgressEval());
   }
@@ -105,7 +109,7 @@ int main(int argc, char **argv)
   KisenFile kisen_file(kisen_filename.c_str());
   NumEffectState state(kisen_file.getInitialState());
   const vector<Move> moves=kisen_file.getMoves(record_id);
-  Quiesce quiesce(eval.get(), 1, 4); 
+  Quiesce quiesce(eval.get(), 5, 8); 
   for (size_t j=0; j<position_id; j++) {
     const Position opponent_king 
       = state.getKingPosition(alt(state.getTurn()));
@@ -115,6 +119,7 @@ int main(int argc, char **argv)
     assert(! state.hasEffectBy(turn, opponent_king));
     ApplyMoveOfTurn::doMove(state, moves[j]);
   }
+  size_t consumed = 0;
   Move next_move = moves[position_id];
   {
     MoveVector pv;
@@ -125,7 +130,9 @@ int main(int argc, char **argv)
     int best_value;
     {
       DoUndoMoveLock l(state, next_move);
+      misc::PerfMon clock;
       quiesce.quiesce(state, best_value, pv);
+      consumed += clock.stop();
     }
     std::cerr << "best value " << best_value << "\n";
 
@@ -135,10 +142,14 @@ int main(int argc, char **argv)
       DoUndoMoveLock l(state, moves[i]);
       pv.clear();
       pv.push_back(moves[i]);
+      misc::PerfMon clock;
       quiesce.quiesce(state, value, pv, best_value-300, best_value+300);
+      consumed += clock.stop();
       std::cerr << pv << value << "\n";
     }
   }
+  std::cerr << "cycles/node " << (double)consumed/quiesce.nodeCount() << "\n";
+  std::cerr << "node count " << quiesce.nodeCount() << "\n";  
 }
 
 // ;;; Local Variables:

@@ -8,7 +8,7 @@
 
 gpsshogi::
 FromEffect::FromEffect()
-  : HasWeights<EvalBase>(DIM)
+  : EvalComponent(DIM)
 {
 }
 
@@ -40,8 +40,8 @@ FromEffect::eval(const NumEffectState& state) const
     Piece p = state.getPieceOf(i);
     if (p.position().isPieceStand() || p.ptype() == KING)
       continue;
-    double scale = osl::eval::Ptype_Eval_Table.value(p.ptypeO())/(double)osl::eval::Ptype_Eval_Table.value(PAWN);
-    result += values[index(p, state)]*scale;
+    double scale = 2*osl::eval::Ptype_Eval_Table.value(p.ptypeO())/(double)osl::eval::Ptype_Eval_Table.value(PAWN);
+    result += (int)(values[index(p, state)]*scale);
   }
   return result;
 }
@@ -51,20 +51,20 @@ FromEffect::features(const NumEffectState& state, double& value,
 		     vector<std::pair<int, double> >& v, int offset) const
 {
   value = 0.0;
-  CArray<int, DIM> indices = {{ 0 }};
+  CArray<double, DIM> indices = {{ 0 }};
   for (int i=0; i<Piece::SIZE; ++i) {
     Piece p = state.getPieceOf(i);
     if (p.position().isPieceStand() || p.ptype() == KING)
       continue;
     int index = this->index(p, state);
-    double scale = osl::eval::Ptype_Eval_Table.value(p.ptypeO())/(double)osl::eval::Ptype_Eval_Table.value(PAWN);
+    double scale = 2*osl::eval::Ptype_Eval_Table.value(p.ptypeO())/(double)osl::eval::Ptype_Eval_Table.value(PAWN);
     indices[index] += scale;
   }
   for (int i=0; i<DIM; ++i) {
     if (indices[i] == 0)
       continue;
     v.push_back(std::make_pair(i+offset, indices[i]));
-    value += values[i]*indices[i];
+    value += (int)(values[i]*indices[i]);
   }
 }
 

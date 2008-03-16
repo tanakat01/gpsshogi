@@ -80,7 +80,7 @@ KingEval::showSummary(std::ostream& os) const
 
 gpsshogi::
 PtypePosition::PtypePosition()
-  : HasWeights<EvalBase>(DIM)
+  : EvalComponent(DIM)
 {
 }
 
@@ -101,12 +101,16 @@ PtypePosition::index(Position p, Ptype ptype)
 }
 
 std::pair<int,int> gpsshogi::
+PtypePosition::index(Player player, Position position, Ptype ptype)
+{
+  if (player == WHITE) 
+    position = position.rotate180();
+  return index(position, ptype);
+}
+std::pair<int,int> gpsshogi::
 PtypePosition::index(Piece p)
 {
-  Position pos = p.position();
-  if (p.owner() == WHITE) 
-    pos = pos.rotate180();
-  return index(pos, p.ptype());
+  return index(p.owner(), p.position(), p.ptype());
 }
 
 int gpsshogi::
@@ -120,6 +124,18 @@ PtypePosition::eval(const NumEffectState& state) const
     int value = static_cast<int>(sum(index(p)));
     result += (p.owner() == BLACK) ? value : -value;
   }
+  return result;
+}
+int gpsshogi::
+PtypePosition::evalWithUpdate(const NumEffectState& state, Move moved, int last_value) const
+{
+  const Player player = moved.player();
+  int result = last_value;
+  if (!moved.isDrop())
+    result -= weight(player, index(player, moved.from(), moved.oldPtype()));
+  result += weight(player, index(player, moved.to(), moved.ptype()));
+  if (moved.capturePtype() != PTYPE_EMPTY)
+    result -= weight(alt(player), index(alt(player), moved.to(), moved.capturePtype()));
   return result;
 }
 

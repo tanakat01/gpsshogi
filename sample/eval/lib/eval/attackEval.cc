@@ -6,7 +6,7 @@
 
 gpsshogi::
 AttackEval::AttackEval()
-  : HasWeights<EvalBase>(DIM)
+  : EvalComponent(DIM)
 {
 }
 
@@ -24,18 +24,22 @@ AttackEval::index(Position king, Position a, Ptype ptype)
 }
 
 std::pair<int,int> gpsshogi::
-AttackEval::index(Piece king, Piece attack)
+AttackEval::index(Piece king, Position a, Ptype ptype)
 {
   Position k = king.position();
-  Position a = attack.position();
   if (king.owner() == BLACK) {
     k = k.rotate180();
     a = a.rotate180();
   }
-  Ptype ptype = attack.ptype();
   if (Ptype_Table.getMoveMask(ptype) == Ptype_Table.getMoveMask(GOLD))
     ptype = GOLD;
   return index(k, a, ptype);
+}
+
+std::pair<int,int> gpsshogi::
+AttackEval::index(Piece king, Piece attack)
+{
+  return index(king, attack.position(), attack.ptype());
 }
 
 int gpsshogi::
@@ -49,12 +53,31 @@ AttackEval::eval(const NumEffectState& state) const
     if (p.position().isPieceStand() || p.ptype() == KING)
       continue;
     const std::pair<int,int> index = this->index(p.owner() == BLACK ? white : black, p);
-    const int v = values[index.first] + values[index.second];
+    const int v = sum(index);
     if (p.owner() == BLACK) {
       result += v;
     } else {
       result -= v;
     }
+  }
+  return result;
+}
+int gpsshogi::
+AttackEval::evalWithUpdate(const NumEffectState& state, Move moved, int last_value) const
+{
+  if (moved.ptype() == KING)
+    return AttackEval::eval(state);
+  const Piece op_king = state.getKingPiece(alt(moved.player()));
+  int result = last_value;
+  if (! moved.isDrop()) {
+    const int w = weight(moved.player(), index(op_king, moved.from(), moved.oldPtype()));
+    result -= w;
+  }
+  const int w = weight(moved.player(), index(op_king, state.getPieceOnBoard(moved.to())));
+  result += w;
+  if (moved.capturePtype() != PTYPE_EMPTY) {
+    const Piece my_king = state.getKingPiece(moved.player());
+    result -= weight(alt(moved.player()), index(my_king, moved.to(), moved.capturePtype()));
   }
   return result;
 }

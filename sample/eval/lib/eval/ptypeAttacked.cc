@@ -7,7 +7,7 @@
 
 gpsshogi::
 PtypeAttacked::PtypeAttacked()
-  : HasWeights<EvalBase>(DIM)
+  : EvalComponent(DIM)
 {
 }
 
