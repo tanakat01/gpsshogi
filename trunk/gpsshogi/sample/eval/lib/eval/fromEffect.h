@@ -9,7 +9,7 @@ namespace gpsshogi
   using namespace osl;
 
   /** 移動元へのきき。attack defense は言葉の意味と逆で自分がattack */
-  class FromEffect : public HasWeights<EvalBase>
+  class FromEffect : public EvalComponent
   {
   public:
     static std::pair<int,int> count(Player me, const NumEffectState& state, Position position);

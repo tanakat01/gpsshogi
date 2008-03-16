@@ -87,6 +87,7 @@ Quiesce::quiesce(NumEffectState& state,
 
   key = HashKey::calcHash(state);
   this->state = &state;
+  eval_value.reset(eval->newStack(state));
 
   root_depth_left = all_moves_depth + quiesce_depth;
   value = search(alpha, beta, root_depth_left);
@@ -154,7 +155,7 @@ int gpsshogi::
 Quiesce::search(int alpha, int beta, int depth_left)
 {
   ++node_count;
-  const bool in_pv = abs(alpha - beta) >= 1;
+  const bool in_pv = alpha != beta;
   const size_t my_time = ++time;
   if (my_time == debug_time) {
     Record *record = table.allocate(key);
@@ -181,7 +182,8 @@ Quiesce::search(int alpha, int beta, int depth_left)
   cur_pv = history;
   // TODO: tsumero?
   if (! is_king_in_check) {
-    const int stand_pat = eval->eval(*state);
+    assert(eval_value->value() == eval->eval(*state));
+    const int stand_pat = eval_value->value();
     if (my_time == debug_time)
       std::cerr << "stand_pat " << stand_pat << "\n";
     if (eval::notLessThan(turn, stand_pat, beta)) {
@@ -293,6 +295,7 @@ Quiesce::search(int alpha, int beta, int depth_left)
       history.push_back(*p);
 
       key = old_hash.newHashWithMove(*p);
+      eval_value->push(*state, *p);
       if (in_pv) {
 	value = search(alpha+eval::delta(turn), alpha, depth_left-reduction);
 	if (eval::betterThan(turn, value, alpha)) {
@@ -306,7 +309,7 @@ Quiesce::search(int alpha, int beta, int depth_left)
 	std::cerr << "depth " << depth_left << " got " << value << " " << *p << " " << alpha << " " << beta << " at " 
 		  << my_time << " " << time << "\n";
       key = old_hash;
-
+      eval_value->pop();
       history.pop_back();
     }
     if (eval::betterThan(turn, value, best_value)) {

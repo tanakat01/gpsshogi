@@ -11,8 +11,14 @@
 #include "osl/eval/progressEval.h"
 #include "osl/mobility/allMobility.h"
 #include "osl/misc/fixedCapacityVector.h"
+#include "osl/stl/stack.h"
 #include <fstream>
 #include <iostream>
+
+gpsshogi::
+EvalValueStack::~EvalValueStack()
+{
+}    
 
 gpsshogi::
 EvalBase::~EvalBase()
@@ -61,14 +67,48 @@ PieceEval::~PieceEval()
 {
 }
 
+struct IntValueStack : public gpsshogi::EvalValueStack
+{
+  osl::stack<int> values;
+  void pop() { assert(! values.empty()); values.pop(); }
+  int value() const { assert(! values.empty()); return values.top(); }
+};
+
+class gpsshogi::PieceEval::Stack : public IntValueStack
+{
+  const PieceEval *eval;
+public:  
+  Stack(PieceEval *e, const NumEffectState& state) : eval(e) { 
+    values.push(eval->eval(state)); 
+  }
+  void push(const NumEffectState& /*new_state*/, Move moved)
+  {
+    values.push(values.top()+eval->diff(moved));
+  }
+};
+gpsshogi::EvalValueStack *gpsshogi::
+PieceEval::newStack(const NumEffectState& state)
+{
+  return new Stack(this, state);
+}
+int gpsshogi::
+PieceEval::diff(Move moved) const
+{
+  int diff = value(moved.ptypeO()) - value(moved.oldPtypeO());
+  if (moved.capturePtype() != PTYPE_EMPTY) {
+    diff -= value(moved.capturePtypeO());
+    diff += value(captured(moved.capturePtypeO()));
+  }
+  return diff;
+}
+
 int gpsshogi::
 PieceEval::eval(const NumEffectState& state) const
 {
   int sum = 0;
   for (int i=0; i<Piece::SIZE; ++i) {
     const Piece piece = state.getPieceOf(i);
-    const int value = this->value(piece.ptype());
-    sum += (piece.owner()==BLACK) ? value : -value;
+    sum += value(piece.ptypeO());
   }
   return sum;
 }
@@ -152,6 +192,12 @@ PieceEval::showSummary(std::ostream& os) const
 
 /* ------------------------------------------------------------------------- */
 
+int gpsshogi::
+EvalComponent::evalWithUpdate(const NumEffectState& state, Move moved, int last_value) const
+{
+  return eval(state);
+}
+
 gpsshogi::
 RichEval::RichEval(int richness, bool fix)
   : fix_piece(fix)
@@ -188,13 +234,59 @@ gpsshogi::
 RichEval::~RichEval()
 {
 }
+class gpsshogi::RichEval::Stack : public EvalValueStack
+{
+  const RichEval *eval;
+  enum { OthersLimit = 16 };
+  struct Entry
+  {
+    int sum;
+    int piece;
+    CArray<int,OthersLimit> others;
+    Entry() : sum(0) {}
+  };
+  osl::stack<Entry> values;
+public:  
+  Stack(RichEval *ev, const NumEffectState& state) : eval(ev) { 
+    assert((int)eval->others.size() <= OthersLimit);
+    Entry e;
+    e.sum = e.piece = eval->piece.eval(state);
+    for (size_t i=0; i<eval->others.size(); ++i) {
+      e.others[i] = eval->others[i].eval(state);
+      e.sum += e.others[i];
+    }
+    values.push(e);
+  }
+  void push(const NumEffectState& new_state, Move moved)
+  {
+    Entry e = values.top();
+    e.piece += eval->piece.diff(moved);
+    e.sum = e.piece;
+    for (size_t i=0; i<eval->others.size(); ++i) {
+      e.others[i] = eval->others[i].evalWithUpdate(new_state, moved, e.others[i]);
+      // std::cerr << "push " << i << "  " << e.others[i] << "\n";
+      e.sum += e.others[i];
+    }
+    values.push(e);
+  }
+  void pop() { assert(! values.empty()); values.pop(); }
+  int value() const { assert(! values.empty()); return values.top().sum; }
+};
+gpsshogi::EvalValueStack * gpsshogi::
+RichEval::newStack(const NumEffectState& state)
+{
+  return new Stack(this, state);
+}
 
 int gpsshogi::
 RichEval::eval(const NumEffectState& state) const
 {
   int sum = piece.eval(state);
-  for (size_t i=0; i<others.size(); ++i)
-    sum += others[i].eval(state);
+  for (size_t i=0; i<others.size(); ++i) {
+    const int value = others[i].eval(state);
+    // std::cerr << "eval " << i << "  " << value << "\n";
+    sum += value;
+  }
   return sum;
 }
 
@@ -292,6 +384,16 @@ RichEval::showAll(std::ostream& os) const
     others[i].showAll(os);
 }
 
+void gpsshogi::
+RichEval::setRandom()
+{
+  if (! fix_piece)
+    piece.setRandom();
+  for (size_t i=0; i<others.size(); ++i)
+    others[i].setRandom();
+}
+
+
 /* ------------------------------------------------------------------------- */
 
 gpsshogi::
@@ -323,11 +425,47 @@ ProgressEval::index(const NumEffectState& state, Piece p)
   return 1 + c;			// 1 for osl::ProgressEval
 }
 
+class gpsshogi::ProgressEval::Stack : public EvalValueStack
+{
+  const ProgressEval *eval;
+  struct Entry
+  {
+    int value;
+    osl::eval::ProgressEval eval;
+  };
+  osl::stack<Entry> values;
+public:  
+  Stack(ProgressEval *ev, const NumEffectState& state) : eval(ev) { 
+    Entry e = { eval->eval(state), osl::eval::ProgressEval(state) };
+    values.push(e);
+  }
+  void push(const NumEffectState& new_state, Move moved)
+  {
+    Entry e = values.top();
+    e.eval.update(new_state, moved);
+    e.value = eval->evalOther(new_state) + e.eval.value()/16;
+    values.push(e);
+  }
+  void pop() { assert(! values.empty()); values.pop(); }
+  int value() const { assert(! values.empty()); return values.top().value; }
+};
+gpsshogi::EvalValueStack *gpsshogi::
+ProgressEval::newStack(const NumEffectState& state)
+{
+  return new Stack(this, state);
+}
+
 int gpsshogi::
 ProgressEval::eval(const NumEffectState& state) const
 {
-  int sum = osl::eval::ProgressEval(state).value()/16;
+  return osl::eval::ProgressEval(state).value()/16
+    + evalOther(state);
+}
 
+int gpsshogi::
+ProgressEval::evalOther(const NumEffectState& state) const
+{
+  int sum = 0;
   osl::FixedCapacityVector<int,40> indices;
   for (int i=PtypeTraits<BISHOP>::indexMin;
        i<PtypeTraits<BISHOP>::indexLimit;++i)
@@ -407,6 +545,13 @@ ProgressEval::showSummary(std::ostream& os) const
       os << std::endl;
   }
   os << std::endl;
+}
+
+void gpsshogi::
+ProgressEval::setRandom()
+{
+  HasWeights<Eval>::setRandom();
+  values[0] = 1;
 }
 
 /* ------------------------------------------------------------------------- */

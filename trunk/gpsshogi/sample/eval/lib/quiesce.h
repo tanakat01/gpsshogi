@@ -8,6 +8,7 @@
 #include "osl/container/moveVector.h"
 #include "osl/stl/hash_map.h"
 #include "osl/stl/vector.h"
+#include <boost/scoped_ptr.hpp>
 
 namespace gpsshogi
 {
@@ -67,6 +68,7 @@ namespace gpsshogi
     size_t time;
     vector<MoveVector> pv;
     size_t node_count;
+    boost::scoped_ptr<EvalValueStack> eval_value;
   public:
     explicit Quiesce(Eval *, int all_moves_depth=0, int quiesce_depth=3);
     ~Quiesce();
