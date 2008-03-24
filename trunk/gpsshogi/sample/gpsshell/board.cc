@@ -127,10 +127,12 @@ Board::showEval() const
             << progress.progress16(osl::BLACK).value() << " "
             << progress.progress16(osl::WHITE).value() << " "
             << std::endl;
-  osl::threatmate::RichPredictor predictor;
-  std::cout << "µÍ¤á¤í³ÎÎ¨: "
-            << predictor.predict(state, moves[current_move])
-            << std::endl;
+  if (current_move > 0 && current_move-1 < moves.size()) {
+    osl::threatmate::RichPredictor predictor;
+    std::cout << "µÍ¤á¤í³ÎÎ¨: "
+	      << predictor.predict(state, moves[current_move-1])
+	      << std::endl;
+  }
 }
 
 // ;;; Local Variables:
