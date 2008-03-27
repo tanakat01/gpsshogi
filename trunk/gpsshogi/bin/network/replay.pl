@@ -19,7 +19,7 @@ use CsaClient;
 use IO::Handle;
 use strict;
 
-my $host = "wdoor.c.u-tokyo.ac.jp";
+my $host = $ENV{SERVER} ? $ENV{SERVER} : "wdoor.c.u-tokyo.ac.jp";
 my $port = $ENV{PORT} ? $ENV{PORT} : '4081';
 my $user = $ENV{SHOGIUSER} ? $ENV{SHOGIUSER} : "replay$$";
 my $pass = $ENV{SHOGIPASS} ? $ENV{SHOGIPASS} : "replay$$";
