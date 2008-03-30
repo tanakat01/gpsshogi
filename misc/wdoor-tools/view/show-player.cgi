@@ -6,6 +6,7 @@ use File::Basename;
 use URI::Escape;
 use FileHandle;
 use YAML::Tiny;
+use Date::Calc qw( Delta_Days );
 
 my $url_base = "http://wdoor.c.u-tokyo.ac.jp/shogi/logs/";
 my $file_base = "/var/www/shogi/logs/";
@@ -24,6 +25,11 @@ my $ire = '[A-Za-z0-9_@-]+';
 my @todays_result = (0,0,0);
 my %todays_win;
 my %todays_loss;
+# XXX:
+my @year_result = (0,0,0);
+my %year_win;
+my %year_loss;
+my $range = 365;
 
 sub make_today ($) {
     my ($offset) = @_;
@@ -31,10 +37,35 @@ sub make_today ($) {
     $year += 1900; $mon += 1;
     return sprintf('%04d%02d%02d', $year, $mon, $mday);
 }
+sub make_year ($) {
+    my ($offset) = @_;
+    my ($sec,$min,$hour,$mday,$mon,$year) = localtime(time+$offset);
+    $year += 1900; 
+    return sprintf('%04d', $year);
+}
 
 my $today = make_today(0);
 my $yesterday = make_today(-86400);
 my $ago7days = make_today(-86400*7);
+my $this_year = make_year(0);
+
+sub ratio ($$) {
+    my ($win, $loss) = @_;
+    return 0
+	unless ($win+$loss);
+    return sprintf("%.2f", 1.0*$win/($win+$loss));
+}
+sub addparen ($) {
+    my ($val) = @_;
+    return "(".$val.")"
+	if ($val);
+    return "-";
+}
+sub diff_str ($) {
+    my ($diff) = @_;
+    return "-" unless ($diff);
+    return sprintf ("(+%d)", $diff);
+}
 
 sub make_date($){
     my ($record) = @_;
@@ -70,6 +101,7 @@ sub read_rating ($) {
 sub find_rating ($$) {
     my ($filename, $user) = @_;
     my $rating = read_rating($filename);
+    $user =~ s/@[^+]*//;
     foreach my $player (keys %$rating) {
 	return ($rating->{$player},$player)
 	    if ($player =~ /^$user\+/);
@@ -89,6 +121,61 @@ sub player_link ($) {
     return '<a href="'.$show_player.'&amp;user='.$player.'">'."$1</a>$2";
 }
 
+sub day_link ($) {
+    my ($range) = @_;
+    return '<a href="'.$show_player.'&amp;user='.$user
+	.'&amp;range='.$range.'">'."$range</a>";
+}
+
+### migrated from bi.pl
+my %probability_memoize;
+sub probability_cumulative($$$){
+    my ($p, $total, $win) = @_;
+    my $key = $p."-".$total."-".$win;
+    return $probability_memoize{$key}
+	if ($probability_memoize{$key});
+
+    my $sum = 0.0;
+    foreach my $i ($win .. $total) {
+	my $key_i = $p."-".$total."-".$i;
+	if ($probability_memoize{$key}) {
+	    $sum += $probability_memoize{$key};
+	    last;
+	}
+	$sum += probability($p, $total, $i)
+    }
+    return $probability_memoize{$key} = $sum;
+}
+sub log_probability($$$){
+    my ($p, $total, $win) = @_;
+    return log_cnr($total, $win) + $win * log($p) + ($total-$win) * log(1-$p);
+}
+sub log_factorial($){
+    # Stirling's formula
+    my ($n) = @_;
+    my $pi = 3.1415926535897932;
+    return ($n+0.5)*log($n) - $n+0.5*log(2*$pi)
+	+ 1.0/12/$n - 1.0/360/$n/$n/$n + 1.0/1260/$n/$n/$n/$n/$n;
+}
+sub log_cnr($$){
+    my ($n, $r) = @_;
+    return 0
+	if (($n == $r) || ($r == 0));
+    return log_factorial($n)-log_factorial($r)-log_factorial($n-$r);
+}
+sub probability($$$){
+    my ($p, $total, $win) = @_;
+    return exp(log_probability($p, $total, $win));
+}
+sub confidence_bi ($$$) {
+    my ($p, $win, $loss) = @_;
+    my $total = $win+$loss;
+    return probability_cumulative($p,$total,$win)
+	if ($p < $win/($win+$loss));
+    return probability_cumulative(1.0-$p,$total,$loss);
+}
+###
+
 sub pickup ($$$$$$) {
     my ($indexname, $file_base, $begin, $step, $filter) = @_;
     my ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst)
@@ -103,7 +190,7 @@ sub pickup ($$$$$$) {
 	my ($file, $sente, $gote, $moves, $time_black, $time_white,
 	    $result, $reason) = split(/\s+/,$line,8);
 	next
-	    if ($filter && $file !~ /$filter/);
+	    if ($filter && $file !~ /$filter-/);
 	next
 	    unless $file =~ /^($ire)\+($ire\-[0-9]+-[0-9]+)[\+:]($ire)[\+:]($ire)[\+:]([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})\.csa$/;
 	my $record = { event => $1, game => $2, sente => $3, gote => $4,
@@ -145,6 +232,29 @@ sub pickup ($$$$$$) {
 		}
 	    } elsif ($record->{result} eq "draw") {
 		$todays_result[2]++;
+	    }
+	}
+	#if ($file =~ /$this_year/o) {
+	if (Delta_Days($record->{year},$record->{month},$record->{date},
+		       $year,$mon,$mday) <= $range) {
+	    if ($record->{result} eq "sente") {
+		if ($record->{sente} =~ /^$user(@.*)*$/) {
+		    $year_result[0]++;
+		    $year_win{$record->{gote}}++;
+		} else {
+		    $year_result[1]++;
+		    $year_loss{$record->{sente}}++;
+		}
+	    } elsif ($record->{result} eq "gote") {
+		if ($record->{sente} =~ /^$user(@.*)*$/) {
+		    $year_result[1]++;
+		    $year_loss{$record->{gote}}++;
+		} else {
+		    $year_result[0]++;
+		    $year_win{$record->{sente}}++;
+		}
+	    } elsif ($record->{result} eq "draw") {
+		$year_result[2]++;
 	    }
 	}
     }
@@ -254,6 +364,9 @@ if ($query->param) {
     if (defined $query->param('show_self_play')) {
 	$show_self_play = 1;
     }
+    if (defined $query->param('range') && $query->param('range') =~ /^[0-9]+$/) {
+	$range = $query->param('range');
+    }
 }
 
 $url_base  .= $event . "/";
@@ -277,9 +390,14 @@ if ($user) {
 
     my $yaml_name = yaml_name($filter,undef);
     my $yaml_html = $yaml_name; $yaml_html =~ s/yaml/html/;
-    print "<h2><a href=\"$url_base$yaml_html\">Current Status</a></h2>\n";
+    my $yaml_html14 = $yaml_name; $yaml_html14 =~ s/\.yaml/14.html/;
+    print "<h2><a href=\"$url_base$yaml_html\">Current Status</a>";
+    print " (<a href=\"$url_base$yaml_html14\">2 weeks</a>)"
+	if ($filter);
+    print "</h2>\n";
     my $yaml_file = "$file_base/".$yaml_name;
     my ($my_rating,$user_trip) = find_rating($yaml_file, $user);
+    my ($yss_rating) = find_rating($yaml_file, "YSS");
 
     my $yaml_name_old = yaml_name($filter,$yesterday);
     my ($my_rating_old) = find_rating("$file_base/rating/$yaml_name_old", $user);
@@ -296,15 +414,15 @@ if ($user) {
 	}
 	print "<div>\n";
 	print "<table cellspacing=0 cellpadding=4 class=\"summary\"><tr>\n";
-	print "<th>rating (&Delta;day, &Delta;week)</th><th>approximated R in shogi club 24<th>wins (today)</th><th>losses (today)</th><th>%</th><th>last played</th></tr>\n";
+	print "<th>rating (&Delta;day, &Delta;week)</th><th>approximated rating in shogi club 24<th>wins (&Delta;day)</th><th>losses (&Delta;day)</th><th>%</th><th>last played</th></tr>\n";
 	printf "<tr><td align=\"center\">%d ($abegin%+d, %+d$aend)</td>",
 	    $my_rating->{rate}, $my_rating->{rate} - $my_rating_old->{rate},
 		$my_rating->{rate} - $my_rating_old7->{rate};
 	printf "<td align=\"center\">%d</td>\n",
-	    $my_rating->{rate}+550;
-	printf "<td align=\"center\">%d (%d)</td>\n",
-	    $my_rating->{win}, $todays_result[0];
-	printf "<td align=\"center\">%d (%d)</td>",
+	    2300-$yss_rating->{rate}+$my_rating->{rate};
+	printf "<td align=\"center\">%d (%+d)</td>\n",
+	    $my_rating->{win},  $todays_result[0];
+	printf "<td align=\"center\">%d (%+d)</td>",
 	    $my_rating->{loss}, $todays_result[1];
 	printf "<td align=\"center\">%.3f</td>",
 	    $my_rating->{win}/($my_rating->{win}+$my_rating->{loss});
@@ -318,23 +436,67 @@ if ($user) {
 	print "<h2><a href=\"$table\">Now Playing</a></h2>\n";
 	show($begin, $step, @playing);
     }
-    if ($todays_result[0]+$todays_result[1]) {
-	print "<h2><a href=\"$table\">Today's Summary</a></h2>\n";
+    if ($year_result[0]+$year_result[1]) {
+	print "<h2><a href=\"$table\">Summary</a>";
+	print " (recent days: ".&day_link(1).", ".&day_link(2)
+	    .", ".&day_link(7).", ".&day_link(14).", ".&day_link(30)
+		.", ".&day_link(365).")";
+	print "</h2>\n";
 	print "<table cellspacing=0 cellpadding=4  class=\"summary\">\n";
-	print "<tr><th>v.s.</th><th>wins</th><th>losses</th><th>%</th></tr>\n";
+	print "<tr><th>v.s.</th><th>wins</th><th>(&Delta;day)</th><th>losses</th><th>(&Delta;day)</th><th>%</th><th>(today)</th></tr>\n";
 	my $printed = 0;
-	foreach my $opponent (uniq(keys %todays_win, keys %todays_loss)) {
-	    my $class = ($printed++ % 2) ? "odd" : "even";
-	    printf "<tr class=\"$class\"><td align=\"center\">%s</td><td align=\"right\">%d</td><td align=\"right\">%d</td><td align=\"right\"><a href=\"%s\">%.2f</a></td></tr>\n",
+	foreach my $opponent (sort { my ($aa) = &find_rating($yaml_file, $a); my ($bb) = &find_rating($yaml_file, $b); $bb->{rate} <=> $aa->{rate} } uniq(keys %year_win, keys %year_loss)) {
+	    next
+		unless ($todays_win{$opponent} + $todays_loss{$opponent}
+			|| $year_win{$opponent} + $year_loss{$opponent} > 2);
+	    my ($op_rating) = find_rating($yaml_file, $opponent);
+	    my $rwin = $year_win{$opponent} / ($year_win{$opponent}+$year_loss{$opponent});
+	    my $rwinr = 1.0/(1.0+exp(log(10.0)/400.0
+				    *($op_rating->{rate}-$my_rating->{rate})));
+	    my $class = ($todays_win{$opponent} + $todays_loss{$opponent})
+		? "today"
+		    : ($printed++ % 2) ? "odd" : "even";
+	    my $confidence =
+		confidence_bi($rwinr,$year_win{$opponent},$year_loss{$opponent});
+	    my $rwin_string = "";
+	    if ($rwinr < $rwin && $confidence <= 0.1) {
+		my $title = sprintf("more wins than expected: %.3f &gt; %.3f (confidence %.2f)",
+				    $rwin, $rwinr, $confidence);
+		$rwin_string = "<span class=\"morewin\" title=\"$title\">";
+		if ($confidence <= 0.01) {
+		    $rwin_string .= "+++";
+		} elsif ($confidence <= 0.05) {
+		    $rwin_string .= "++";
+		} elsif ($confidence <= 0.1) {
+		    $rwin_string .= "+";
+		}
+		$rwin_string .= "</span>";
+	    } elsif ($rwinr > $rwin && $confidence <= 0.1) {
+		my $title = sprintf("more losses than expected: %.3f &lt; %.3f (confidence %.2f)",
+				    $rwin, $rwinr, $confidence);
+		$rwin_string = "<span class=\"moreloss\" title=\"$title\">";
+		if ($confidence <= 0.01) {
+		    $rwin_string .= "!!!";
+		} elsif ($confidence <= 0.05) {
+		    $rwin_string .= "!!";
+		} elsif ($confidence <= 0.1) {
+		    $rwin_string .= "!";
+		}
+		$rwin_string .= "</span>";
+	    }
+	    printf "<tr class=\"$class\"><td align=\"center\">%s</td><td align=\"right\">%d</td><td align=\"center\">%s</td><td align=\"right\">%d</td><td align=\"center\">%s</td><td align=\"left\"><a href=\"%s\">%s</a>%s<td align=\"center\">%s</td></tr>\n",
 		&player_link($opponent),
-		$todays_win{$opponent}, $todays_loss{$opponent},
+		$year_win{$opponent}, &diff_str($todays_win{$opponent}),
+		$year_loss{$opponent},&diff_str($todays_loss{$opponent}),
 		make_match_link($user_at, $opponent),
-		$todays_win{$opponent}/($todays_win{$opponent}+$todays_loss{$opponent});
+		&ratio($year_win{$opponent}, $year_loss{$opponent}),
+		$rwin_string,
+		&addparen(&ratio($todays_win{$opponent}, $todays_loss{$opponent}));
 	}
 	print "</table>\n";
     }
-    my $monthly = $url_base."html/#".$user."-0";
-    print "<h2><a href=\"$monthly\">Monthly Summary</a></h2>\n";
+#    my $monthly = $url_base."html/#".$user."-0";
+#    print "<h2><a href=\"$monthly\">Monthly Summary</a></h2>\n";
     print "<h2>Game History</h2>\n";
     print '<div><a href="'.$table."&amp;user=$user".'">more</a>'."</div>\n";
     show($begin, $step, @finished);

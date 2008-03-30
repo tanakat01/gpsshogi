@@ -157,7 +157,7 @@ __END__
 </object>
 </div>
 
-URL: <%= h url %>
+URL: <a href="<%= h url %>"><%= h url %></a>
 <% end %>
 
 <h2>Input URL</h2>
