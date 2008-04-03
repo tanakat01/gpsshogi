@@ -33,8 +33,8 @@ $pass = $ENV{SHOGIPASS}
     if ($ENV{SHOGIPASS});
 my $limit = ($ENV{LIMIT}
 	     ? $ENV{LIMIT} : 1600);
-my $node_limit = ($ENV{NODELIMIT} ? $ENV{NODELIMIT} : 1600000);
-my $table_size = 1200000;	# for 8GB
+my $node_limit = ($ENV{NODELIMIT} ? $ENV{NODELIMIT} : 16000000);
+my $table_size = 4800000;	# for 8GB
 $table_size = $ENV{TABLE_SIZE}
     if ($ENV{TABLE_SIZE});
 my $table_record_limit = 200;	# for 8GB
