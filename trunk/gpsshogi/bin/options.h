@@ -15,6 +15,7 @@ struct SearchOptions
   int table_size, check_table_size;
   int table_record_limit;
   int node_limit;
+  int draw_coef;
 #ifdef OSL_SMP
   int num_cpus;
 #endif
@@ -52,6 +53,9 @@ struct SearchOptions
       ("check-table-size",
        po::value<int>(&check_table_size)->default_value(-1),
        "number of entries in table")
+      ("draw-coef",
+       po::value<int>(&draw_coef)->default_value(-1),
+       "preference for draw (prefer if positive, escape if negative), relative to pawn value")
 #ifdef OSL_SMP
       ("num-cpus,N",
        po::value<int>(&num_cpus)->default_value(num_cpus_default),
@@ -66,6 +70,7 @@ struct SearchOptions
     player.setTableLimit(table_size, table_record_limit);
     if (check_table_size > 0)
       player.setTotalCheckmateLimit(check_table_size);
+    player.setDrawCoef(draw_coef);
   }
 };
 
