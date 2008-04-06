@@ -19,6 +19,6 @@ export SHOGIPASS=hogetaro
 #export CHALLENGE=t
 export SERVER=$server;
 export LIMIT=1400
-export GPSOPTS="-P -m35"
+export GPSOPTS="-m35 -N1"
 
 exec ./network.pl
