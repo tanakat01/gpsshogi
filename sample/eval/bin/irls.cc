@@ -22,7 +22,7 @@
 #include <ctime>
 #include <unistd.h>
 
-#define USE_RATING
+// #define USE_RATING
 
 #ifdef USE_RATING
 #  include "osl/rating/featureSet.h"
@@ -150,6 +150,7 @@ writePv(PVFileWriter& pw, int record_id, int position_id,
     ++randomness;
     MoveLogProbVector rmoves;
     RatingEnv env;
+    env.make(state);
     feature_set().generateLogProb(state, env, 2000, rmoves);
     size_t i=0;
     for (; i<8 && i<rmoves.size(); ++i)
@@ -282,7 +283,7 @@ void WritePV::operator()()
       const Position opponent_king 
 	= state.getKingPosition(alt(state.getTurn()));
       const Player turn = state.getTurn();
-      // $B<+J,$N<jHV$GAj<j$N2&$,Mx$-$,$"$k(B => $BD>A0$N<j$,Hs9gK!<j(B
+      // ¼«Ê¬¤Î¼êÈÖ¤ÇÁê¼ê¤Î²¦¤¬Íø¤­¤¬¤¢¤ë => Ä¾Á°¤Î¼ê¤¬Èó¹çË¡¼ê
       if (state.hasEffectBy(turn, opponent_king)) {
 	std::cerr << "e"; // state;
 	break;
@@ -299,7 +300,18 @@ void WritePV::operator()()
 }
 
 typedef vector<std::pair<int,double> > vector_t;
-typedef std::list<vector_t*> list_t;
+struct TidInstance
+{
+  /** thread id */
+  int tid;
+  /** order in the thread */
+  int order;
+  vector_t *data;
+  explicit TidInstance(int t=0, int o=0, vector_t *d=0) : tid(t), order(o), data(d)
+  {
+  }
+};
+typedef std::list<TidInstance> list_t;
 long long wait_push = 0, wait_pop = 0;
 struct Queue
 {
@@ -328,7 +340,7 @@ struct Queue
     if (q.size() == 1)
       condition.notify_one();
   }
-  vector_t *pop()
+  TidInstance pop()
   {
     if (reading.empty()) {
       boost::mutex::scoped_lock lk(mutex);
@@ -341,7 +353,7 @@ struct Queue
       if (q.size() == max_size-1)
 	condition.notify_all();
     }
-    vector_t *v = reading.front();
+    TidInstance v = reading.front();
     reading.pop_front();
 #if 0
     if (cur < 100)
@@ -406,6 +418,7 @@ vector_t *make(double turn_coef, const MoveData& selected, const MoveData& sibli
   return instance;
 }
 
+/** Shared¤È¤Ï¤¢¤ë¤¬¼«Ê¬¤ÎthreadÀìÍÑ */
 struct ReadPVShared
 {
   boost::mutex mutex;
@@ -462,7 +475,7 @@ void ReadPV::operator()()
     }
     // gpsshogi::LogAnalyzer helper(eval.get(), "test-x.txt", "test-y.txt");
 
-    int num_position = 0, num_pv = 0;
+    int num_position = 0, num_pv = 0, order = 0;
     KisenFile kisen_file(kisen_filename.c_str());
 
     PVFileReader pr(filename.c_str());
@@ -517,7 +530,7 @@ void ReadPV::operator()()
 	}
 	// helper.analyzePair(turn_coef, coef, selected, sibling);
 	++num_pv;
-	l.push_back(instance);
+	l.push_back(TidInstance(thread_id, order++, instance));
 	if (l.size() >= 1024)
 	  Q.push_and_clear(thread_id, l);
       }
@@ -525,7 +538,7 @@ void ReadPV::operator()()
 	Q.push_and_clear(thread_id, l);
     }
     list_t l;
-    l.push_back(new vector_t());
+    l.push_back(TidInstance(thread_id, order++, new vector_t()));
     Q.push_and_clear(thread_id, l);
     // std::cerr << num_position << " positions " << num_pv << " pvs\n";
     boost::mutex::scoped_lock lk(shared->mutex);
@@ -534,78 +547,89 @@ void ReadPV::operator()()
 }
 
 boost::ptr_vector<ReadPV> read_thread;
+vector<int> read_thread_index;
 
 struct QMultiplier : public osl::stat::SparseRegressionMultiplier
 {
-  mutable vector_t *next_i;
+  mutable TidInstance next_i;
   mutable double next_y;
   mutable size_t finished;
   const size_t split;
   explicit QMultiplier(size_t s, int dim) 
-    : osl::stat::SparseRegressionMultiplier(dim, lambda, eval->lambdaStart()), next_i(0), finished(0), split(s)
+    : osl::stat::SparseRegressionMultiplier(dim, lambda, eval->lambdaStart()), 
+      finished(0), split(s)
   {
   }
-  bool getVectorX(unsigned int& num_elements,
-		  unsigned int *non_zero_indices, 
-		  double *non_zero_values) const;
+  bool getVectorXWithID(unsigned int& instance_id,
+			unsigned int& num_elements,
+			unsigned int *non_zero_indices, 
+			double *non_zero_values) const;
   void newIteration() const
   {
-    read_thread[0].restart();
+    for (size_t i=0; i<split; ++i)
+      read_thread[i].restart();
+    // read_thread[0].restart();
   }
-  unsigned int computeXtY(osl::stat::DoubleReader& y, double *xty, double *diag_inv) const
+  unsigned int computeXtY(const double *y, double *xty, double *diag_inv) const
   {
-    read_thread[0].restart();
+    for (size_t i=0; i<split; ++i)
+      read_thread[i].restart();
+    // read_thread[0].restart();
     return osl::stat::SparseRegressionMultiplier::computeXtY(y, xty, diag_inv);
   }
-  unsigned int computeXtYDiag(const double *d, osl::stat::DoubleReader& y, double *xty, double *diag_inv) const
+  unsigned int computeXtYDiag(const double *d, const double *y, double *xty, double *diag_inv) const
   {
-    read_thread[0].restart();
+    for (size_t i=0; i<split; ++i)
+      read_thread[i].restart();
+    // read_thread[0].restart();
     return osl::stat::SparseRegressionMultiplier::computeXtYDiag(d, y, xty, diag_inv);
   }
 };
 
-bool QMultiplier::getVectorX(unsigned int& num_elements,
-			     unsigned int *non_zero_indices, 
-			     double *non_zero_values) const
+bool QMultiplier::getVectorXWithID(unsigned int& instance_id,
+				   unsigned int& num_elements,
+				   unsigned int *non_zero_indices, 
+				   double *non_zero_values) const
 {
-  if (next_i == 0 || next_i->empty()) {
-    if (next_i) {
+  if (next_i.data == 0 || next_i.data->empty()) {
+    if (next_i.data) {
       assert(finished == split);
       finished = 0;
     }
-    delete next_i;
+    delete next_i.data;
     next_i = Q.pop();
-    while (next_i->empty()) {
+    while (next_i.data->empty()) {
       ++finished;
       assert(finished < split);
-      read_thread[finished].restart();
-      delete next_i;
+      // read_thread[finished].restart();
+      delete next_i.data;
       next_i = Q.pop();
     }
   }
-  assert(! next_i->empty());
-  num_elements = next_i->size() - 1;
-  assert((*next_i)[0].first == -1);
-  next_y = (*next_i)[0].second;
+  assert(! next_i.data->empty());
+  instance_id = next_i.order + read_thread_index[next_i.tid];
+  num_elements = next_i.data->size() - 1;
+  assert((*next_i.data)[0].first == -1);
+  next_y = (*next_i.data)[0].second;
   assert(next_y == 0.0 || next_y == 1.0);
   for (size_t i=0; i<num_elements; ++i) {
-    non_zero_indices[i] = (*next_i)[i+1].first;
-    non_zero_values[i] = (*next_i)[i+1].second;
+    non_zero_indices[i] = (*next_i.data)[i+1].first;
+    non_zero_values[i] = (*next_i.data)[i+1].second;
 #if 0
     if (false)
       std::cerr << "r " << cur << " " << i << " " << non_zero_indices[i] << " " << non_zero_values[i] << "\n";
 #endif
   }
-  delete next_i;
+  delete next_i.data;
   next_i = Q.pop();
-  bool finish_one = next_i->empty();
+  bool finish_one = next_i.data->empty();
   while (finish_one) {
     if (++finished == split)
       return false;
-    read_thread[finished].restart();
-    delete next_i;
+    // read_thread[finished].restart();
+    delete next_i.data;
     next_i = Q.pop();
-    finish_one = next_i->empty();
+    finish_one = next_i.data->empty();
   }
   return true;
 }
@@ -630,6 +654,44 @@ struct AggregateStream
     return *this;
   }
 };
+
+valarray_t makeY(size_t split, const std::string& pv_base, const std::string& kisen_filename)
+{
+  valarray_t y;
+
+  // count x here
+  // note: sequential here
+  std::vector<double> vy[split];
+  size_t stopped = 0;
+  for (size_t j=0; j<split; ++j)
+    read_thread[j].restart();
+
+  while (true) {
+    TidInstance instance = Q.pop();
+    if (instance.data->empty()) {
+      delete instance.data;
+      if (++stopped == split)
+	break;
+      continue;
+    }
+    vy[instance.tid].push_back((*instance.data)[0].second);
+    delete instance.data;
+  }
+  size_t total_size = 0;
+  for (size_t j=0; j<split; ++j) {
+    read_thread_index[j] = total_size;
+    total_size+=vy[j].size();
+  }
+  y.resize(total_size);
+
+  size_t cur = 0;
+  for (size_t j=0; j<split; ++j) {
+    std::copy(vy[j].begin(), vy[j].end(), &y[0]+cur);
+    cur += vy[j].size();
+  }
+
+  return y;
+}
 
 void analyze(size_t split, const std::string& output_prefix, 
 	     size_t kisen_start, size_t num_records, const std::string& kisen_filename)
@@ -671,6 +733,9 @@ void analyze(size_t split, const std::string& output_prefix,
     if (num_records==0)
       num_records=kisen_file.size();
   }
+  read_thread_index.resize(split);
+  for (size_t j=0; j<split; ++j)
+    read_thread.push_back(new ReadPV(j, pv_base, kisen_filename));
   
   valarray_t w, old_w(eval->dimension()), scaled_w(eval->dimension());
   eval->saveWeight(&old_w[0]);
@@ -726,27 +791,7 @@ void analyze(size_t split, const std::string& output_prefix,
     now = time(0);
     os << " count " << ctime(&now);
     assert(Q.size() == 0);
-    valarray_t y;
-    {
-      // count x here
-      // note: sequential here
-      std::vector<double> vy;
-      for (size_t j=0; j<split; ++j) {
-	read_thread.push_back(new ReadPV(j, pv_base, kisen_filename));
-	read_thread[j].restart();
-	while (true) {
-	  vector_t *instance = Q.pop();
-	  if (instance->empty()) {
-	    delete instance;
-	    break;
-	  }
-	  vy.push_back((*instance)[0].second);
-	  delete instance;
-	}
-      }
-      y.resize(vy.size());
-      std::copy(vy.begin(), vy.end(), &y[0]);
-    }
+    valarray_t y = makeY(split, pv_base, kisen_filename);
     os << " y " << y.size() << "\n";
     assert(Q.size() == 0);
     // std::cerr << "push/pop " << wait_push << " " << wait_pop << "\n";

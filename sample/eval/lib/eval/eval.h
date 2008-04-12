@@ -32,7 +32,7 @@ namespace gpsshogi
     virtual ~EvalBase();
     virtual int eval(const NumEffectState&) const=0;
 
-    virtual int value(int index) const=0;
+    virtual int value(size_t index) const=0;
     virtual void add(int index, int delta)=0;
     virtual void setWeight(const double*)=0;
     virtual void saveWeight(double*) const=0;
@@ -68,10 +68,12 @@ namespace gpsshogi
     std::valarray<int> values;
     size_t dim;
   public:
-    explicit HasWeights(size_t dim);
+    explicit HasWeights(size_t dim=0);
     ~HasWeights();
+
+    void resetDimension(size_t new_dim);
     
-    int value(int index) const { return values[index]; }
+    int value(size_t index) const { assert(index < dim); return values[index]; }
     int value(PtypeO ptypeo) const { 
       const int v = value(getPtype(ptypeo));
       return getOwner(ptypeo) == BLACK ? v : -v;
@@ -110,7 +112,7 @@ namespace gpsshogi
   class EvalComponent : public HasWeights<EvalBase> 
   {
   public:
-    explicit EvalComponent(size_t dim) : HasWeights<EvalBase>(dim)
+    explicit EvalComponent(size_t dim=0) : HasWeights<EvalBase>(dim)
     {
     }
     /** 可能なら差分計算 */
@@ -134,19 +136,19 @@ namespace gpsshogi
     void setWeight(const double*);
     void saveWeight(double*) const;
 
-    int value(int index) const {
+    int value(size_t index) const {
       if (fix_piece) {
 	if (index == 0)
 	  return 1;
 	--index;
       } else {
-	int pdim = piece.dimension();
+	size_t pdim = piece.dimension();
 	if (index < pdim)
 	  return piece.value(index);
 	index -= pdim;
       }
       for (size_t i=0; i<others.size(); ++i) {
-	if (index < (int)others[i].dimension())
+	if (index < others[i].dimension())
 	  return others[i].value(index);
 	index -= others[i].dimension();
       }
@@ -224,6 +226,15 @@ gpsshogi::
 HasWeights<EvalOrEvalBase>::HasWeights(size_t idim)
   : values(idim), dim(idim)
 {
+  std::fill(&values[0], &values[0]+dim, 0);
+}
+
+template <class EvalOrEvalBase>
+void gpsshogi::
+HasWeights<EvalOrEvalBase>::resetDimension(size_t new_dim)
+{
+  dim = new_dim;
+  values.resize(new_dim);
   std::fill(&values[0], &values[0]+dim, 0);
 }
     

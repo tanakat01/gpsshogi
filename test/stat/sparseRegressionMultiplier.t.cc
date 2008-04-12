@@ -18,7 +18,7 @@ typedef ValarrayMatrix<double> matrix_t;
 /**
  * テスト用掛け算クラス.
  */
-class StringMultiplier : public SparseRegressionMultiplier
+class StringMultiplier : public SparseRegressionMultiplierSeq
 {
   matrix_t matrix;
   mutable size_t cur;
@@ -146,8 +146,7 @@ public:
 
     valarray_t xty(y);
     valarray_t diag(y);
-    DoubleArrayReader y_reader(&y[0]);
-    prodA.computeXtY(y_reader, &xty[0], &diag[0]);
+    prodA.computeXtY(&y[0], &xty[0], &diag[0]);
     // std::cerr << xty;
     DiagonalPreconditioner preconditioner(dim);
     preconditioner.setInverseDiagonals(&diag[0]);

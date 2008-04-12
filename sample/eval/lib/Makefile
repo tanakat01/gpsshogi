@@ -23,7 +23,8 @@ CC = $(CXX)
 
 OBJS = quiesce.o analyzer.o sparseIRLS.o pvFile.o \
 	eval/eval.o eval/kingEval.o eval/attackEval.o eval/defenseEval.o \
-	eval/ptypeAttacked.o eval/fromEffect.o eval/neighbor.o
+	eval/ptypeAttacked.o eval/fromEffect.o eval/neighbor.o \
+	eval/progressRichEval.o
 SRCS = $(OBJS:.o=.cc)
 
 libeval.a : $(OBJS)
@@ -32,7 +33,7 @@ libeval.a : $(OBJS)
 	-$(RANLIB) $@
 
 clean: 
-	-rm -f core *.o $(PROGRAMS) nohup.out *~
+	-rm -f core $(OBJS) *.o $(PROGRAMS) nohup.out *~
 	-rm -rf .deps
 distclean: clean 
 	rm -f *~

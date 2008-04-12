@@ -1,6 +1,7 @@
 /* eval.t.cc
  */
 #include "eval/eval.h"
+#include "eval/progressRichEval.h"
 #include "analyzer.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/record/csaString.h"
@@ -138,6 +139,7 @@ void EvalTest::testConsistent()
   evals.push_back(new gpsshogi::RichEval(1));
   evals.push_back(new gpsshogi::RichEval(2));
   evals.push_back(new gpsshogi::ProgressEval());
+  // evals.push_back(new gpsshogi::ProgressRichEval());
   for (size_t j=0; j<evals.size(); ++j) {
     evals[j].setRandom();
   }
@@ -188,7 +190,7 @@ void EvalTest::testConsistentUpdate()
   evals.push_back(new gpsshogi::RichEval(0));
   evals.push_back(new gpsshogi::RichEval(1));
   evals.push_back(new gpsshogi::RichEval(2));
-  evals.push_back(new gpsshogi::ProgressEval());
+//  evals.push_back(new gpsshogi::ProgressEval());
 
   osl::vector<int> values(evals.size());
   for (size_t j=0; j<evals.size(); ++j) {

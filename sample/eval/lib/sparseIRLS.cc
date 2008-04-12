@@ -43,8 +43,7 @@ int gpsshogi::SparseIRLS::solve_ls(const valarray_t& irls_weight, const valarray
 {    
   std::valarray<double> diag_inv(A->dim()), xty(A->dim());
   {
-    osl::stat::DoubleArrayReader b_proxy(&b[0]);
-    A->computeXtYDiag(&irls_weight[0], b_proxy, &xty[0], &diag_inv[0]);
+    A->computeXtYDiag(&irls_weight[0], &b[0], &xty[0], &diag_inv[0]);
   }
   M->setInverseDiagonals(&diag_inv[0]);
   for (size_t i=0; i<xty.size(); ++i) {

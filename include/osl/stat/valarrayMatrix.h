@@ -5,6 +5,7 @@
 #define STAT_VALARRAY_MATRIX
 
 #include "osl/stat/sliceIterator.h"
+#include <numeric>
 #include <cmath>
 #include <iosfwd>
 

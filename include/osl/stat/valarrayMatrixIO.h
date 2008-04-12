@@ -4,6 +4,7 @@
 #define STAT_VALARRAY_MATRIXIO
 
 #include "osl/stat/valarrayMatrix.h"
+#include <iostream>
 
 namespace osl
 {

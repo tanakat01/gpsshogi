@@ -8,7 +8,6 @@ namespace gpsshogi
 {
   using namespace osl;
 
-  /** 移動元へのきき。attack defense は言葉の意味と逆で自分がattack */
   class FromEffect : public EvalComponent
   {
   public:
@@ -17,6 +16,7 @@ namespace gpsshogi
     FromEffect();
     ~FromEffect();
     int eval(const NumEffectState&) const;
+    int evalWithUpdate(const NumEffectState& state, Move moved, int last_value) const;
 
     void features(const NumEffectState&, double& value,
     		  vector<std::pair<int, double> >&, int) const;
@@ -27,6 +27,7 @@ namespace gpsshogi
       std::pair<int,int> ad = count(p.owner(), state, p.position());
       return ad.first*3+ad.second;
     }
+    static double scale(PtypeO);
   };
 }
 

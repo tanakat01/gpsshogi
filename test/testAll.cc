@@ -7,7 +7,7 @@
 // Instead, place CPPUNIT_TEST_SUITE_REGISTRATION(fooTest); in each fooTest.cc
 
 bool isShortTest=true;
-int main(int /* argc */, char /* **argv */)
+int main(int /* argc */, char ** /* argv */)
 {
   nice(20);
   
