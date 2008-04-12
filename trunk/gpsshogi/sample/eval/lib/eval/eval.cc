@@ -203,7 +203,10 @@ RichEval::RichEval(int richness, bool fix)
   : fix_piece(fix)
 {
   // tactical
-  others.push_back(new PtypeAttacked);
+  if (richness < 2)
+    others.push_back(new PtypeAttacked);
+  else
+    others.push_back(new PtypeAttackedLong);
   others.push_back(new FromEffect);
   if (richness) {
     // position
@@ -212,12 +215,12 @@ RichEval::RichEval(int richness, bool fix)
     others.push_back(new DefenseEval);
     if (richness > 1) {
       // pattern
-      others.push_back(new Neighbor(U));
-      others.push_back(new Neighbor(UL, UR));
-      others.push_back(new Neighbor(L, R));
-      others.push_back(new Neighbor(DL, DR));
-      others.push_back(new Neighbor(D));
-      others.push_back(new Neighbor(UUL, UUR));
+      others.push_back(new NeighborAll(U));
+      others.push_back(new NeighborAll(UL, UR));
+      others.push_back(new NeighborAll(L, R));
+      others.push_back(new NeighborAll(DL, DR));
+      others.push_back(new NeighborAll(D));
+      others.push_back(new NeighborAll(UUL, UUR));
     }
   }
 

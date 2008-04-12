@@ -72,7 +72,7 @@ generate(size_t matchID,
     if (policy == CHAIN)
     {
       const int takeBackVal
-	= PieceEval::computeDiffAfterMove(state.getTurn(), state, nextMove);
+	= PieceEval::computeDiffAfterMove(state, nextMove);
       SiblingUtil::generateSiblings(state, siblings);
 
       for (size_t k=0; k<siblings.size(); ++k)
@@ -84,7 +84,7 @@ generate(size_t matchID,
 	// 本来は QuiescenceSearch を呼ぶ必要があるが，
 	// takeBackVal で代用
 	const int siblingTakeBack
-	  = PieceEval::computeDiffAfterMove(state.getTurn(), state, m);
+	  = PieceEval::computeDiffAfterMove(state, m);
 	if (siblingTakeBack != takeBackVal)
 	  continue;
       

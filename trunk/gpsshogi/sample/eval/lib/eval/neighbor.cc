@@ -5,42 +5,52 @@
 #include <iostream>
 #include <iomanip>
 
+template <class PieceProperty>
 gpsshogi::
-Neighbor::Neighbor(Direction d1)
+Neighbor<PieceProperty>::Neighbor(Direction d1)
   : EvalComponent(DIM), dir1(d1), dir2(d1)
 {
 }
+template <class PieceProperty>
 gpsshogi::
-Neighbor::Neighbor(Direction d1, Direction d2)
+Neighbor<PieceProperty>::Neighbor(Direction d1, Direction d2)
   : EvalComponent(DIM), dir1(d1), dir2(d2)
 {
 }
 
+template <class PieceProperty>
 gpsshogi::
-Neighbor::~Neighbor()
+Neighbor<PieceProperty>::~Neighbor()
 {
 }
 
-int gpsshogi::
-Neighbor::index(PtypeO me, PtypeO pair)
+template <class PieceProperty>
+osl::CArray<int,PieceProperty::size> gpsshogi::
+Neighbor<PieceProperty>::index(const NumEffectState& state, PtypeO me, Position me_pos, PtypeO pair)
 {
   const bool same = isPiece(pair) ? (getOwner(me) == getOwner(pair)) : true;
   const Ptype self = getPtype(me);
   const Ptype neighbor = getPtype(pair);
-  return ((self - PTYPE_PIECE_MIN)*(PTYPE_MAX+1)+neighbor)*2+same;
+  const int pair_index = ((self - PTYPE_PIECE_MIN)*(PTYPE_MAX+1)+neighbor)*2+same;
+  index_t ret = PieceProperty::index(state, me, me_pos);
+  for (size_t i=0; i<ret.size(); ++i)
+    ret[i] += pair_index * PieceProperty::dim;
+  return ret;
 }
 
-int gpsshogi::
-Neighbor::index(Piece p, Direction d, const NumEffectState& state)
+template <class PieceProperty>
+osl::CArray<int,PieceProperty::size> gpsshogi::
+Neighbor<PieceProperty>::index(Piece p, Direction d, const NumEffectState& state)
 {
   assert(p.isPiece());
   const Position pos = Board_Table.nextPosition(p.owner(), p.position(), d);
   const Piece p2 = state.getPieceAt(pos);
-  return index(p.ptypeO(), p2.ptypeO());
+  return index(state, p.ptypeO(), p.position(), p2.ptypeO());
 }
 
+template <class PieceProperty>
 int gpsshogi::
-Neighbor::eval(const NumEffectState& state) const
+Neighbor<PieceProperty>::eval(const NumEffectState& state) const
 {
   int result = 0;
   for (int i=0; i<Piece::SIZE; ++i) {
@@ -54,8 +64,10 @@ Neighbor::eval(const NumEffectState& state) const
   }
   return result;
 }
+
+template <class PieceProperty>
 int gpsshogi::
-Neighbor::evalWithUpdate(const NumEffectState& state, Move moved, int last_value) const
+Neighbor<PieceProperty>::evalWithUpdate(const NumEffectState& state, Move moved, int last_value) const
 {
   const Position from = moved.from();
   const Position to = moved.to();
@@ -70,16 +82,16 @@ Neighbor::evalWithUpdate(const NumEffectState& state, Move moved, int last_value
       if (from0 != to) {
 	const Piece p0 = state.getPieceAt(from0);
 	if (p0.isOnBoardByOwner(player)) {
-	  result -= weight(player, index(p0.ptypeO(), moved.oldPtypeO()));
-	  result += weight(player, index(p0.ptypeO(), PTYPEO_EMPTY));
+	  result -= weight(player, index(state, p0.ptypeO(), p0.position(), moved.oldPtypeO()));
+	  result += weight(player, index(state, p0.ptypeO(), p0.position(), PTYPEO_EMPTY));
 	}
       }
       if (from1 != to) {
 	const Piece p1 = state.getPieceAt(from1);
-	result -= weight(player, index(moved.oldPtypeO(), p1.ptypeO()));
+	result -= weight(player, index(state, moved.oldPtypeO(), moved.from(), p1.ptypeO()));
 	if (p1.isOnBoardByOwner(alt(player))) {
-	  result -= weight(alt(player), index(p1.ptypeO(), moved.oldPtypeO()));
-	  result += weight(alt(player), index(p1.ptypeO(), PTYPEO_EMPTY));
+	  result -= weight(alt(player), index(state, p1.ptypeO(), p1.position(), moved.oldPtypeO()));
+	  result += weight(alt(player), index(state, p1.ptypeO(), p1.position(), PTYPEO_EMPTY));
 	}
       }
     }
@@ -89,25 +101,25 @@ Neighbor::evalWithUpdate(const NumEffectState& state, Move moved, int last_value
     if (from.isPieceStand() || to0 != from) {
       const Piece p0 = state.getPieceAt(to0);
       if (p0.isOnBoardByOwner(player)) {
-	result -= weight(player, index(p0.ptypeO(), moved.capturePtypeOSafe()));
-	result += weight(player, index(p0.ptypeO(), moved.ptypeO()));
+	result -= weight(player, index(state, p0.ptypeO(), p0.position(), moved.capturePtypeOSafe()));
+	result += weight(player, index(state, p0.ptypeO(), p0.position(), moved.ptypeO()));
       }
       if (moved.capturePtype() != PTYPE_EMPTY)
-	result -= weight(alt(player), index(moved.capturePtypeO(), p0.ptypeO()));
+	result -= weight(alt(player), index(state, moved.capturePtypeO(), moved.to(), p0.ptypeO()));
     } else {			// to0 == from
-      result -= weight(player, index(moved.oldPtypeO(), moved.capturePtypeOSafe()));
+      result -= weight(player, index(state, moved.oldPtypeO(), moved.from(), moved.capturePtypeOSafe()));
       if (moved.capturePtype() != PTYPE_EMPTY)
-	result -= weight(alt(player), index(moved.capturePtypeO(), moved.oldPtypeO()));
+	result -= weight(alt(player), index(state, moved.capturePtypeO(), moved.to(), moved.oldPtypeO()));
     }
     if (from.isPieceStand() || to1 != from) {
       const Piece p1 = state.getPieceAt(to1);
-      result += weight(player, index(moved.ptypeO(), p1.ptypeO()));
+      result += weight(player, index(state, moved.ptypeO(), moved.to(), p1.ptypeO()));
       if (p1.isOnBoardByOwner(alt(player))) {
-	result -= weight(alt(player), index(p1.ptypeO(), moved.capturePtypeOSafe()));
-	result += weight(alt(player), index(p1.ptypeO(), moved.ptypeO()));
+	result -= weight(alt(player), index(state, p1.ptypeO(), p1.position(), moved.capturePtypeOSafe()));
+	result += weight(alt(player), index(state, p1.ptypeO(), p1.position(), moved.ptypeO()));
       }
     } else {			// to1 == from
-      result += weight(player, index(moved.ptypeO(), PTYPEO_EMPTY));
+      result += weight(player, index(state, moved.ptypeO(), moved.to(), PTYPEO_EMPTY));
     }
     if (d == dir2)
       break;
@@ -115,9 +127,10 @@ Neighbor::evalWithUpdate(const NumEffectState& state, Move moved, int last_value
   return result;
 }
 
+template <class PieceProperty>
 void gpsshogi::
-Neighbor::features(const NumEffectState& state, double& value,
-		   vector<std::pair<int, double> >& v, int offset) const
+Neighbor<PieceProperty>::features(const NumEffectState& state, double& value,
+				  vector<std::pair<int, double> >& v, int offset) const
 {
   value = 0.0;
   CArray<int, DIM> indices = {{ 0 }};
@@ -125,11 +138,13 @@ Neighbor::features(const NumEffectState& state, double& value,
     Piece p = state.getPieceOf(i);
     if (p.position().isPieceStand())
       continue;
-    int index = this->index(p, dir1, state);
-    indices[index] += (p.owner() == BLACK) ? 1 : -1;
+    index_t index = this->index(p, dir1, state);
+    for (size_t i=0; i<index.size(); ++i)
+      indices[index[i]] += (p.owner() == BLACK) ? 1 : -1;
     if (dir1 != dir2) {
-      int index2 = this->index(p, dir2, state);
-      indices[index2] += (p.owner() == BLACK) ? 1 : -1;
+      index_t index2 = this->index(p, dir2, state);
+      for (size_t i=0; i<index2.size(); ++i)
+	indices[index2[i]] += (p.owner() == BLACK) ? 1 : -1;
     }
   }
   for (int i=0; i<DIM; ++i) {
@@ -140,10 +155,16 @@ Neighbor::features(const NumEffectState& state, double& value,
   }
 }
 
+template <class PieceProperty>
 void gpsshogi::
-Neighbor::showSummary(std::ostream& os) const
+Neighbor<PieceProperty>::showSummary(std::ostream& os) const
 {
   os << "Neighbor " << dir1 << " " << values.min() << " " << values.sum()/(double)dimension() << " " << values.max() << "\n";
+}
+
+namespace gpsshogi
+{
+  template class Neighbor<U3<Identity,PositionX,PositionY> >;
 }
 
 /* ------------------------------------------------------------------------- */

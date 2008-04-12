@@ -21,6 +21,7 @@ LIBS += -L$$GPSSHOGIGUI -lgpsshogigui -lboost_thread$$BOOST_POSTFIX_MT
 
 qt_version = $$[QT_VERSION]
 qt4 = $$find(qt_version, "^4")
+CONFIG += debug
 count (qt4, 1) {
   QT += qt3support xml network
   CONFIG += uic3

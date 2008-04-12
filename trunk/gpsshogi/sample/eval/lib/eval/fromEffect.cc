@@ -17,6 +17,11 @@ FromEffect::~FromEffect()
 {
 }
 
+double gpsshogi::FromEffect::scale(PtypeO ptypeo) 
+{
+  return 2*osl::eval::Ptype_Eval_Table.value(ptypeo)/(double)osl::eval::Ptype_Eval_Table.value(PAWN);
+}
+
 std::pair<int,int> gpsshogi::
 FromEffect::count(Player me, const NumEffectState& state, Position position) 
 {
@@ -25,10 +30,6 @@ FromEffect::count(Player me, const NumEffectState& state, Position position)
   const Player attacker = alt(me);
   attack = std::min(2, state.countEffect(attacker, position));
   defense = std::min(2, state.countEffect(alt(attacker), position));
-  if (attack && (attack < 2))
-    attack = std::min(2, attack+AdditionalEffect::count2(state, position, attacker));
-  if (defense && (defense < 2))
-    defense = std::min(2, defense+AdditionalEffect::count2(state, position, alt(attacker)));
   return std::make_pair(attack, defense);
 }
 
@@ -40,8 +41,93 @@ FromEffect::eval(const NumEffectState& state) const
     Piece p = state.getPieceOf(i);
     if (p.position().isPieceStand() || p.ptype() == KING)
       continue;
-    double scale = 2*osl::eval::Ptype_Eval_Table.value(p.ptypeO())/(double)osl::eval::Ptype_Eval_Table.value(PAWN);
+    double scale = this->scale(p.ptypeO());
     result += (int)(values[index(p, state)]*scale);
+  }
+  return result;
+}
+int gpsshogi::
+FromEffect::evalWithUpdate(const NumEffectState& state, Move moved, int last_value) const
+{
+  if (Ptype_Table.hasLongMove(moved.ptype()))
+    return eval(state);
+  NumBitmapEffect effect = state.getEffect(moved.to());
+  if ((moved.capturePtype() != PTYPE_EMPTY)
+      || (effect.getMask(1) & mask_t::makeDirect(PtypeFuns<LANCE>::indexMask)).any()
+      || (effect.getMask(1) & mask_t::makeDirect(PtypeFuns<ROOK>::indexMask)).any()
+      || (effect.getMask(1) & mask_t::makeDirect(PtypeFuns<BISHOP>::indexMask)).any())
+    return eval(state);
+  const Player player = moved.player();
+  int result = last_value;
+  if (! moved.isDrop()) {
+    NumBitmapEffect effect = state.getEffect(moved.from());
+    if ((effect.getMask(1) & mask_t::makeDirect(PtypeFuns<LANCE>::indexMask)).any()
+	|| (effect.getMask(1) & mask_t::makeDirect(PtypeFuns<ROOK>::indexMask)).any()
+	|| (effect.getMask(1) & mask_t::makeDirect(PtypeFuns<BISHOP>::indexMask)).any())
+      return eval(state);
+    PieceMask ignore;
+    ignore.set(state.getPieceAt(moved.to()).number());
+    if (moved.ptype() != KING)
+    {
+      const int me = std::min(2, state.countEffect(player, moved.from(), ignore));
+      const int op = std::min(2, state.countEffect(alt(player), moved.from()));
+      double scale = this->scale(moved.oldPtypeO());
+      result -= (int)(values[op*3+me]*scale);
+    }
+    unsigned int directions = Ptype_Table.getMoveMask(moved.oldPtype());
+    while (directions) {
+      const int d = osl::misc::BitOp::takeOneBit(directions);
+      const Position to = Board_Table.nextPosition(player, moved.from(), Direction(d));
+      if (to == moved.to()) 	// only valid for moves without capture
+	continue;
+      const Piece p = state.getPieceAt(to);
+      if (! p.isPiece() || p.ptype() == KING)
+	continue;
+
+      const int me = state.countEffect(player, to, ignore);
+      if (me >= 2)
+	continue;
+      const int op = std::min(2, state.countEffect(alt(player), to));
+      double scale = this->scale(p.ptypeO());
+      if (p.owner() == player) {
+	result -= (int)(values[op*3+me+1]*scale);
+	result += (int)(values[op*3+me]*scale);      
+      }
+      else {
+	result -= (int)(values[(me+1)*3+op]*scale);
+	result += (int)(values[me*3+op]*scale);      
+      }
+    }    
+  }
+
+  // to
+  if (moved.ptype() != KING)
+  {
+    double scale = this->scale(moved.ptypeO());
+    result += (int)(values[index(state.getPieceOnBoard(moved.to()), state)]*scale);
+  }
+
+  unsigned int directions = Ptype_Table.getMoveMask(moved.ptype());
+  while (directions) {
+    const int d = osl::misc::BitOp::takeOneBit(directions);
+    const Position to = Board_Table.nextPosition(player, moved.to(), Direction(d));
+    const Piece p = state.getPieceAt(to);
+    if (! p.isPiece() || p.ptype() == KING)
+      continue;
+    const int me = state.countEffect(player, to);
+    assert(me > 0);
+    if (me > 2)
+      continue;
+    const int op = std::min(2, state.countEffect(alt(player), to));
+    double scale = this->scale(p.ptypeO());
+    if (p.owner() == player) {
+      result -= (int)(values[op*3+me-1]*scale);
+      result += (int)(values[op*3+me]*scale);      
+    }
+    else {
+      result -= (int)(values[(me-1)*3+op]*scale);
+      result += (int)(values[me*3+op]*scale);      
+    }
   }
   return result;
 }
@@ -57,7 +143,7 @@ FromEffect::features(const NumEffectState& state, double& value,
     if (p.position().isPieceStand() || p.ptype() == KING)
       continue;
     int index = this->index(p, state);
-    double scale = 2*osl::eval::Ptype_Eval_Table.value(p.ptypeO())/(double)osl::eval::Ptype_Eval_Table.value(PAWN);
+    double scale = this->scale(p.ptypeO());
     indices[index] += scale;
   }
   for (int i=0; i<DIM; ++i) {
