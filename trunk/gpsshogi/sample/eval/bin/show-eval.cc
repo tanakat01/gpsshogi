@@ -1,6 +1,8 @@
 /* show-eval.cc
  */
 #include "eval/eval.h"
+#include "osl/record/csaRecord.h"
+#include "osl/apply_move/applyMove.h"
 #include <boost/scoped_ptr.hpp>
 #include <boost/program_options.hpp>
 #include <iostream>
@@ -10,7 +12,7 @@ using namespace osl;
 using namespace gpsshogi;
 
 boost::scoped_ptr<gpsshogi::Eval> eval;
-std::string eval_type, filename;
+std::string eval_type, filename, csa_filename;
 
 int main(int argc, char *argv[])
 {
@@ -23,6 +25,9 @@ int main(int argc, char *argv[])
     ("filename,f",
      po::value<std::string>(&filename)->default_value("irls.txt"),
      "filename for weights of evaluation function")
+    ("csa-filename,c",
+     po::value<std::string>(&csa_filename)->default_value(""),
+     "filename of a position to evaluate")
     ("help", "produce help message")
     ;
 
@@ -59,6 +64,9 @@ int main(int argc, char *argv[])
   else if (eval_type == "frich1") {
     eval.reset(new gpsshogi::RichEval(1, true));
   }
+  else if (eval_type == "frich2") {
+    eval.reset(new gpsshogi::RichEval(2, true));
+  }
   else {
     std::cerr << "unknown eval type " << eval_type << "\n";
     throw std::runtime_error("unknown eval type");
@@ -67,7 +75,27 @@ int main(int argc, char *argv[])
     std::cerr << "load failed\n";
     return 1;
   }
-  eval->showAll(std::cout);
+
+  if (csa_filename != "") 
+  {
+    CsaFile file(csa_filename);
+    NumEffectState state(file.getInitialState());
+    Record r = file.getRecord();
+    const osl::vector<osl::Move> moves=r.getMoves();
+    for (size_t i=0; i<moves.size(); ++i) {
+      std::cerr << state;
+      std::cerr << "value " << eval->eval(state) << "\n";
+      eval->showEvalSummary(state);
+      ApplyMoveOfTurn::doMove(state, moves[i]);
+    }
+    std::cerr << state;
+    std::cerr << "value " << eval->eval(state) << "\n";
+    eval->showEvalSummary(state);
+  }
+  else 
+  {
+    eval->showAll(std::cout);
+  }  
 }
 
 /* ------------------------------------------------------------------------- */

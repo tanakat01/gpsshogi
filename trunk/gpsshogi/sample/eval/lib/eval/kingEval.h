@@ -26,7 +26,7 @@ namespace gpsshogi
 
   class PtypePosition : public EvalComponent
   {
-    enum { DIM = (9+5)*PTYPE_SIZE };
+    enum { DIM = 9*5*PTYPE_SIZE };
   public:
     PtypePosition();
     ~PtypePosition();
@@ -35,16 +35,17 @@ namespace gpsshogi
 
     void features(const NumEffectState&, double& value,
     		  vector<std::pair<int, double> >&, int) const;
+    size_t maxActive() const;
 
     void showSummary(std::ostream&) const;
-    static std::pair<int,int> index(Piece);
-    static std::pair<int,int> index(Player, Position, Ptype);
-    static std::pair<int,int> index(Position, Ptype);
-    int sum(const std::pair<int,int>& index) const 
+    static int index(Piece);
+    static int index(Player, Position, Ptype);
+    static int index(Position, Ptype);
+    int sum(int index) const 
     {
-      return values[index.first] + values[index.second];
+      return values[index];
     }
-    int weight(Player owner, const std::pair<int,int>& index) const 
+    int weight(Player owner, int index) const 
     {
       return osl::eval::delta(owner) * sum(index);      
     }

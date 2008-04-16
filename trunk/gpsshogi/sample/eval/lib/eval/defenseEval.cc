@@ -15,15 +15,15 @@ DefenseEval::~DefenseEval()
 {
 }
 
-std::pair<int,int> gpsshogi::
+int gpsshogi::
 DefenseEval::index(Position king, Position a, Ptype ptype)
 {
-  int x = abs(king.x()-a.x());	// 0..8
-  int y = king.y() - a.y() + 8;	// 0..16
-  return std::make_pair(y*PTYPE_SIZE+ptype, (x+17)*PTYPE_SIZE+ptype);
+  int x = std::max((int)min_x, std::min((int)max_x, abs(king.x()-a.x()))) - min_x;
+  int y = std::max((int)min_y, std::min((int)max_y, king.y() - a.y())) - min_y;
+  return (x * range_y + y)*PTYPE_SIZE+ptype;
 }
 
-std::pair<int,int> gpsshogi::
+int gpsshogi::
 DefenseEval::index(Piece king, Position a, Ptype ptype)
 {
   Position k = king.position();
@@ -35,10 +35,18 @@ DefenseEval::index(Piece king, Position a, Ptype ptype)
     ptype = GOLD;
   return index(k, a, ptype);
 }
-std::pair<int,int> gpsshogi::
+int gpsshogi::
 DefenseEval::index(Piece king, Piece attack)
 {
   return index(king, attack.position(), attack.ptype());
+}
+
+int gpsshogi::
+DefenseEval::pieceValue(const NumEffectState& state, Piece p) const
+{
+  if (p.position().isPieceStand() || p.ptype() == KING)
+    return 0;
+  return weight(p.owner(), index(state.getKingPiece(p.owner()), p));
 }
 
 int gpsshogi::
@@ -91,9 +99,8 @@ DefenseEval::features(const NumEffectState& state, double& value,
     Piece p = state.getPieceOf(i);
     if (p.position().isPieceStand() || p.ptype() == KING)
       continue;
-    std::pair<int,int> index = (p.owner() == BLACK) ? this->index(black, p) : this->index(white, p);
-    indices[index.first] += (p.owner() == BLACK) ? 1 : -1;
-    indices[index.second] += (p.owner() == BLACK) ? 1 : -1;
+    const int index = (p.owner() == BLACK) ? this->index(black, p) : this->index(white, p);
+    indices[index] += (p.owner() == BLACK) ? 1 : -1;
   }
   for (int i=0; i<DIM; ++i) {
     if (indices[i] == 0)
@@ -119,25 +126,36 @@ DefenseEval::showSummary(std::ostream& os) const
 void gpsshogi::
 DefenseEval::showAll(std::ostream& os) const
 {
+  os << "Defense " << values.min() << " " << values.sum()/(double)dimension() << " " << values.max() << "\n";
   for (int p=PTYPE_MIN; p<PTYPE_SIZE; ++p) {
     Ptype ptype = static_cast<Ptype>(p);
     if (! isPiece(ptype))
       continue;
+    if ((Ptype_Table.getMoveMask(ptype) == Ptype_Table.getMoveMask(GOLD)
+	&& ptype != GOLD)
+	|| ptype == KING)
+      continue;
     os << ptype << "\n";
     for (int y=1; y<=9; ++y) {
-      for (int x=1; x<=5; ++x) {
+      for (int x=1; x<=9; ++x) {
 	os << std::setw(5) 
-	   << ((x == 5 && y == 9) ? 0 : sum(index(Position(5,9), Position(x,y), ptype)));
+	   << ((x == 9 && y == 9) ? 0 : sum(index(Position(9,9), Position(x,y), ptype)));
       }
       os << "\n";
     }
     for (int y=2; y<=9; ++y) {
-      for (int x=1; x<=5; ++x) {
-	os << std::setw(5) << sum(index(Position(5,1), Position(x,y), ptype));
+      for (int x=1; x<=9; ++x) {
+	os << std::setw(5) << sum(index(Position(9,1), Position(x,y), ptype));
       }
       os << "\n";
     }
   }
+}
+
+size_t gpsshogi::
+DefenseEval::maxActive() const
+{
+  return 40;
 }
 
 /* ------------------------------------------------------------------------- */

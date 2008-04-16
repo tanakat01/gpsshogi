@@ -12,7 +12,12 @@ namespace gpsshogi
   class AttackEval : public EvalComponent
   {
   public:
-    enum { DIM = (17+9)*PTYPE_SIZE };
+    enum { min_x = 0, max_x = 5, min_y = -3, max_y = 3 };
+    enum { 
+      range_x = max_x - min_x + 1,
+      range_y = max_y - min_y + 1,
+      DIM = range_x*range_y*PTYPE_SIZE 
+    };
     AttackEval();
     ~AttackEval();
     int eval(const NumEffectState&) const;
@@ -20,20 +25,22 @@ namespace gpsshogi
 
     void features(const NumEffectState&, double& value,
     		  vector<std::pair<int, double> >&, int) const;
+    size_t maxActive() const;
 
     void showSummary(std::ostream&) const;
     void showAll(std::ostream&) const;
-    /** $BDL>oMQ(B */
-    static std::pair<int,int> index(Piece king, Piece attack);
-    /** $BDL>oMQ(B */
-    static std::pair<int,int> index(Piece king, Position, Ptype);
-    /** rotate$B:Q(B */
-    static std::pair<int,int> index(Position, Position, Ptype);
-    int sum(const std::pair<int,int>& index) const 
+    int pieceValue(const NumEffectState& state, Piece p) const;
+    /** ÄÌ¾ïÍÑ */
+    static int index(Piece king, Piece attack);
+    /** ÄÌ¾ïÍÑ */
+    static int index(Piece king, Position, Ptype);
+    /** rotateºÑ */
+    static int index(Position, Position, Ptype);
+    int sum(int index) const 
     {
-      return values[index.first] + values[index.second];
+      return values[index];
     }
-    int weight(Player attack, const std::pair<int,int>& index) const
+    int weight(Player attack, int index) const
     {
       return osl::eval::delta(attack) * sum(index);
     }

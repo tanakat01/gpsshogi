@@ -22,6 +22,7 @@ namespace gpsshogi
     		  vector<std::pair<int, double> >&, int) const;
 
     void showSummary(std::ostream&) const;
+    int pieceValue(const NumEffectState& state, Piece p) const;
     static int index(Piece p, const NumEffectState& state)
     {
       std::pair<int,int> ad = count(p.owner(), state, p.position());

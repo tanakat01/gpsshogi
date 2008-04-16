@@ -34,6 +34,15 @@ FromEffect::count(Player me, const NumEffectState& state, Position position)
 }
 
 int gpsshogi::
+FromEffect::pieceValue(const NumEffectState& state, Piece p) const
+{
+  if (p.position().isPieceStand() || p.ptype() == KING)
+    return 0;
+  double scale = this->scale(p.ptypeO());
+  return  (int)(values[index(p, state)]*scale);
+}
+
+int gpsshogi::
 FromEffect::eval(const NumEffectState& state) const
 {
   int result = 0;
