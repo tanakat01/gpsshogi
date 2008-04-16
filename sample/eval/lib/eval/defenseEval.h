@@ -12,7 +12,12 @@ namespace gpsshogi
   class DefenseEval : public EvalComponent
   {
   public:
-    enum { DIM = (17+9)*PTYPE_SIZE };
+    enum { min_x = 0, max_x = 5, min_y = -3, max_y = 3 };
+    enum { 
+      range_x = max_x - min_x + 1,
+      range_y = max_y - min_y + 1,
+      DIM = range_x*range_y*PTYPE_SIZE 
+    };
     DefenseEval();
     ~DefenseEval();
     int eval(const NumEffectState&) const;
@@ -20,17 +25,19 @@ namespace gpsshogi
 
     void features(const NumEffectState&, double& value,
     		  vector<std::pair<int, double> >&, int) const;
+    size_t maxActive() const;
 
+    int pieceValue(const NumEffectState& state, Piece p) const;
     void showSummary(std::ostream&) const;
     void showAll(std::ostream&) const;
-    static std::pair<int,int> index(Piece, Piece);
-    static std::pair<int,int> index(Piece, Position, Ptype);
-    static std::pair<int,int> index(Position, Position, Ptype);
-    int sum(const std::pair<int,int>& index) const 
+    static int index(Piece, Piece);
+    static int index(Piece, Position, Ptype);
+    static int index(Position, Position, Ptype);
+    int sum(int index) const 
     {
-      return values[index.first] + values[index.second];
+      return values[index];
     }
-    int weight(Player defense, const std::pair<int,int>& index) const
+    int weight(Player defense, int index) const
     {
       return osl::eval::delta(defense) * sum(index);
     }

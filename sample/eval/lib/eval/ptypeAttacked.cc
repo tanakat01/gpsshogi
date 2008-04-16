@@ -104,6 +104,17 @@ PtypeAttackedLong::index(Piece p, const NumEffectState& state)
 }
 
 int gpsshogi::
+PtypeAttackedLong::pieceValue(const NumEffectState& state, Piece p) const
+{
+  if (p.position().isPieceStand())
+    return 0;
+  const int index = this->index(p, state);
+  if (index < 0)
+    return 0;
+  return eval::delta(p.owner())*values[index];
+}
+
+int gpsshogi::
 PtypeAttackedLong::eval(const NumEffectState& state) const
 {
   int result = 0;

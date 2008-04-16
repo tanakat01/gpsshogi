@@ -21,9 +21,8 @@ namespace gpsshogi
 
     int value, piece_value;
     vector_t diffs;
-    explicit MoveData(size_t capacity=0) : value(0), piece_value(0)
+    explicit MoveData() : value(0), piece_value(0)
     {
-      diffs.reserve(capacity);
     }
     void clear()
     {

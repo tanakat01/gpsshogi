@@ -348,7 +348,7 @@ Analyzer::analyzeLeaf(NumEffectState& state,
 #endif  
   data.clear();
   double value;
-  data.diffs.reserve(eval.dimension());
+  data.diffs.reserve(eval.maxActive()*2);
   eval.features(state, value, data.diffs);
   data.value = (int)value;
   data.sort();
@@ -364,7 +364,7 @@ Analyzer::analyzePair(const MoveData& selected, const MoveVector& pv_selected,
 		      NumEffectState& state, 
 		      const MoveVector& pv, int value)
 {
-  MoveData sibling(dimension);
+  MoveData sibling;
   analyzeLeaf(state, pv, value, sibling);
 
 #ifdef DEBUG_ALL

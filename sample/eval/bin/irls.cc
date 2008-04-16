@@ -8,7 +8,9 @@
 #include "osl/state/numEffectState.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/apply_move/doUndoMoveLock.h"
+#include "osl/progress/effect5x3.h"
 #include "osl/misc/realTime.h"
+#include "osl/rating/bradleyTerry.h"
 
 #include <boost/ptr_container/ptr_vector.hpp>
 #include <boost/scoped_ptr.hpp>
@@ -22,7 +24,8 @@
 #include <ctime>
 #include <unistd.h>
 
-// #define USE_RATING
+#define USE_RATING
+// #define USE_VALUE_SELECTION
 
 #ifdef USE_RATING
 #  include "osl/rating/featureSet.h"
@@ -46,6 +49,9 @@ boost::scoped_ptr<gpsshogi::Eval> eval;
 std::string eval_type;
 size_t num_iteration;
 double lambda;
+int max_progress = 8;
+size_t min_rating = 1500;
+
 int main(int argc, char **argv)
 {
   nice(20);
@@ -247,11 +253,13 @@ struct WritePV
 double node_count[MaxThreads];
 static int cross_validation_randomness = 1;
 const size_t cross_start = 200000; 
+int skip_by_rating=0;
 
 void WritePV::operator()()
 {
   PVFileWriter pw(pv_filename.c_str());
   KisenFile kisen_file(kisen_filename.c_str());
+  KisenIpxFile ipx(rating::BradleyTerry::makeIpx(kisen_filename));
   node_count[thread_id] = 0;
   
   //  std::cerr << " pv " << thread_id << " start\n";
@@ -260,15 +268,22 @@ void WritePV::operator()()
       if (i % 4)
 	continue;
       // ++cross_validation_randomness;
-    }
-    if (i % 10 == 0) {
-      if (i % 100 == 0) {
+    }    
+    if (i % 100 == 0) {
+      if (i % 500 == 0) {
+#if 0
 	if (i && i!=cross_start)
 	  std::cerr << "\n";
-	std::cerr << " * " << i << " ";
+#endif
+	std::cerr << i << " ";
       }
       else
 	std::cerr << ".";
+    }
+    if (ipx.getRating(i, BLACK) < min_rating 
+	|| ipx.getRating(i, WHITE) < min_rating) {
+      ++skip_by_rating;
+      continue;
     }
 #if 0
   std::cerr << "go quiesce " << i << "\n";
@@ -288,6 +303,9 @@ void WritePV::operator()()
 	std::cerr << "e"; // state;
 	break;
       }
+      progress::Effect5x3 progress(state);
+      if (progress.progress16().value() > max_progress)
+	break;
       if (! cross_validation || (j+cross_validation_randomness) % 4 == 0)
 	writePv(pw, i, j, quiesce, state, moves[j], thread_id, cross_validation);
       node_count[thread_id] += quiesce.nodeCount();
@@ -519,8 +537,8 @@ void ReadPV::operator()()
       
 	if (fabs(coef) <= SigmoidUtil::eps)		// shortcut
 	  continue;
-#if 0
-	if (turn_coef*selected.piece_value+300 < turn_coef*sibling.piece_value)
+#ifdef USE_VALUE_SELECTION
+	if (abs(selected.value - sibling.value) > 800)
 	  continue;
 #endif
 	vector_t *instance = make(turn_coef, selected, sibling);
@@ -559,6 +577,7 @@ struct QMultiplier : public osl::stat::SparseRegressionMultiplier
     : osl::stat::SparseRegressionMultiplier(dim, lambda, eval->lambdaStart()), 
       finished(0), split(s)
   {
+    setSplit(split);
   }
   bool getVectorXWithID(unsigned int& instance_id,
 			unsigned int& num_elements,
@@ -566,6 +585,8 @@ struct QMultiplier : public osl::stat::SparseRegressionMultiplier
 			double *non_zero_values) const;
   void newIteration() const
   {
+    // std::cerr << "push/pop " << wait_push << " " << wait_pop << "\n";
+    std::cerr << '*';
     for (size_t i=0; i<split; ++i)
       read_thread[i].restart();
     // read_thread[0].restart();
@@ -721,7 +742,7 @@ void analyze(size_t split, const std::string& output_prefix,
     std::cerr << "unknown eval type " << eval_type << "\n";
     throw std::runtime_error("unknown eval type");
   }
-  std::cerr << "dimension " << eval->dimension() << "\n";
+  std::cerr << "dimension " << eval->dimension() << " max-active " << eval->maxActive() << "\n";
 
   std::string log_filename = output_prefix + eval_type + "-irls-log.txt";
   std::ofstream olog(log_filename.c_str());
@@ -766,6 +787,7 @@ void analyze(size_t split, const std::string& output_prefix,
       break;
     now = time(0);
     os << " start search " << ctime(&now);
+    skip_by_rating = 0;
     misc::RealTime timer(0);
     double total_node_count = 0.0;
     double consumed = clock();
@@ -786,7 +808,8 @@ void analyze(size_t split, const std::string& output_prefix,
     consumed = clock() - consumed;
     std::cerr << "\n  " << total_node_count << " nodes " << timer.getConsumedInDouble() << " sec "
 	      << total_node_count / timer.getConsumedInDouble() << " nodes/sec\n";
-    std::cerr << "  cpu time " << consumed / CLOCKS_PER_SEC << "\n";
+    std::cerr << "  cpu time " << consumed / CLOCKS_PER_SEC 
+	      << "  skip by rating " << skip_by_rating << "\n";
     
     now = time(0);
     os << " count " << ctime(&now);

@@ -89,7 +89,7 @@ PtypePosition::~PtypePosition()
 {
 }
 
-std::pair<int,int> gpsshogi::
+int gpsshogi::
 PtypePosition::index(Position p, Ptype ptype)
 {
   int x = p.x();
@@ -97,17 +97,21 @@ PtypePosition::index(Position p, Ptype ptype)
     x = 10-x;
   --x;				// 0-4
   int y = p.y() - 1;		// 0-8
-  return std::make_pair(y*PTYPE_SIZE+ptype, (x+9)*PTYPE_SIZE+ptype);
+  if (Ptype_Table.getMoveMask(ptype) == Ptype_Table.getMoveMask(GOLD)
+      && y > 4)
+    ptype = GOLD;
+  return (y*5 + x)*PTYPE_SIZE+ptype;
 }
 
-std::pair<int,int> gpsshogi::
+int gpsshogi::
 PtypePosition::index(Player player, Position position, Ptype ptype)
 {
   if (player == WHITE) 
     position = position.rotate180();
   return index(position, ptype);
 }
-std::pair<int,int> gpsshogi::
+
+int gpsshogi::
 PtypePosition::index(Piece p)
 {
   return index(p.owner(), p.position(), p.ptype());
@@ -149,9 +153,8 @@ PtypePosition::features(const NumEffectState& state, double& value,
     Piece p = state.getPieceOf(i);
     if (! p.isOnBoard())
       continue;
-    std::pair<int,int> index = this->index(p);
-    indices[index.first] += (p.owner() == BLACK) ? 1 : -1;
-    indices[index.second] += (p.owner() == BLACK) ? 1 : -1;
+    const int index = this->index(p);
+    indices[index] += (p.owner() == BLACK) ? 1 : -1;
   }
   for (int i=0; i<DIM; ++i) {
     if (indices[i] == 0)
@@ -176,6 +179,7 @@ PtypePosition::showSummary(std::ostream& os) const
 void gpsshogi::
 PtypePosition::showAll(std::ostream& os) const
 {
+  os << "PtypePosition " << values.min() << " " << values.sum()/(double)dimension() << " " << values.max() << "\n";
   for (int p=PTYPE_MIN; p<PTYPE_SIZE; ++p) {
     Ptype ptype = static_cast<Ptype>(p);
     if (! isPiece(ptype))
@@ -188,6 +192,12 @@ PtypePosition::showAll(std::ostream& os) const
       os << "\n";
     }
   }
+}
+
+size_t gpsshogi::
+PtypePosition::maxActive() const
+{
+  return 40;
 }
 
 /* ------------------------------------------------------------------------- */

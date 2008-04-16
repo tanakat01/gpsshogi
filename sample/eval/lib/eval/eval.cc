@@ -14,6 +14,7 @@
 #include "osl/stl/stack.h"
 #include <fstream>
 #include <iostream>
+#include <iomanip>
 
 gpsshogi::
 EvalValueStack::~EvalValueStack()
@@ -25,6 +26,12 @@ EvalBase::~EvalBase()
 {
 }    
 
+size_t gpsshogi::
+EvalBase::maxActive() const
+{
+  return dimension();
+}    
+
 void gpsshogi::
 EvalBase::showSummary(std::ostream&) const
 {
@@ -34,6 +41,23 @@ void gpsshogi::
 EvalBase::showAll(std::ostream& os) const
 {
   showSummary(os);
+}
+
+int gpsshogi::
+EvalBase::pieceValue(const NumEffectState&, Piece) const
+{
+  return 0;
+}
+
+bool gpsshogi::
+EvalBase::hasPieceValue() const
+{
+  return false;
+}
+
+void gpsshogi::
+EvalBase::showEvalSummary(const NumEffectState&) const
+{
 }
 
 /* ------------------------------------------------------------------------- */
@@ -231,12 +255,23 @@ RichEval::RichEval(int richness, bool fix)
       sum += others[i].dimension();
     dim = sum;
   }
+
+  max_active = piece.maxActive();
+  for (size_t i=0; i<others.size(); ++i)
+    max_active += others[i].maxActive();
 }
 
 gpsshogi::
 RichEval::~RichEval()
 {
 }
+
+size_t gpsshogi::
+RichEval::maxActive() const
+{
+  return max_active;
+}
+
 class gpsshogi::RichEval::Stack : public EvalValueStack
 {
   const RichEval *eval;
@@ -394,6 +429,37 @@ RichEval::setRandom()
     piece.setRandom();
   for (size_t i=0; i<others.size(); ++i)
     others[i].setRandom();
+}
+
+int gpsshogi::
+RichEval::pieceValue(const NumEffectState& state, Piece p) const
+{
+  int sum = 0;
+  for (size_t i=0; i<others.size(); ++i)
+    sum += others[i].pieceValue(state, p);
+  return sum;
+}
+
+bool gpsshogi::
+RichEval::hasPieceValue() const
+{
+  return true;
+}
+
+void gpsshogi::
+RichEval::showEvalSummary(const NumEffectState& state) const
+{
+  for (int y=1; y<=9; ++y) {
+    for (int x=9; x>=1; --x) {
+      const Position position(x,y);
+      const Piece piece = state.getPieceOnBoard(position);
+      if (piece.isPiece())
+	std::cerr << std::setw(4) << pieceValue(state, piece);
+      else
+	std::cerr << "    ";
+    }
+    std::cerr << "\n";
+  }
 }
 
 

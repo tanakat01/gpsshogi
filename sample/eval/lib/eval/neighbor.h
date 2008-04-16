@@ -48,6 +48,24 @@ namespace gpsshogi
       return getOwner(ptypeo) == BLACK ? (position.y()-1) : (9-position.y());
     }
   };
+  struct DefenseX
+  {
+    enum { dim = 7 };
+    static int index(const NumEffectState& state, PtypeO ptypeo, Position position) 
+    {
+      const Position king = state.getKingPosition(getOwner(ptypeo));
+      return std::min(3, std::max(-3, king.x()-position.x()))*eval::delta(getOwner(ptypeo))+3;
+    }
+  };
+  struct DefenseY
+  {
+    enum { dim = 7 };
+    static int index(const NumEffectState& state, PtypeO ptypeo, Position position) 
+    {
+      const Position king = state.getKingPosition(getOwner(ptypeo));
+      return std::min(3, std::max(-3, king.y()-position.y()))*eval::delta(getOwner(ptypeo))+3;
+    }
+  };
 
   template <class Atom>
   struct Size1Property : public Atom
@@ -81,6 +99,14 @@ namespace gpsshogi
   struct U3 : public PropertiUnion<U2<E0,E1>, Size1Property<E2> >
   {
   };
+  template <class E0, class E1, class E2, class E3>
+  struct U4 : public PropertiUnion<U3<E0,E1,E2>, Size1Property<E3> >
+  {
+  };
+  template <class E0, class E1, class E2, class E3, class E4>
+  struct U5 : public PropertiUnion<U4<E0,E1,E2,E3>, Size1Property<E4> >
+  {
+  };
 
   template <class PieceProperty>
   class Neighbor : public EvalComponent
@@ -102,8 +128,12 @@ namespace gpsshogi
 
     void features(const NumEffectState&, double& value,
     		  vector<std::pair<int, double> >&, int) const;
-
+    size_t maxActive() const;
+    
     void showSummary(std::ostream&) const;
+    void showAll(std::ostream&) const;
+    int pieceValue(const NumEffectState& state, Piece p) const;
+
     static index_t index(Piece, Direction, const NumEffectState& state);
     static index_t index(const NumEffectState& state, PtypeO me, Position me_pos, PtypeO pair);
 
@@ -116,7 +146,7 @@ namespace gpsshogi
     }
   };
 
-  typedef Neighbor<U3<Identity,PositionX,PositionY> > NeighborAll;
+  typedef Neighbor<U5<Identity,PositionX,PositionY,DefenseX,DefenseY> > NeighborAll;
 }
 
 #endif /* _NEIGHBOR_H */

@@ -38,6 +38,7 @@ namespace gpsshogi
     virtual void saveWeight(double*) const=0;
 
     virtual size_t dimension() const=0;
+    virtual size_t maxActive() const;
     virtual void features(const NumEffectState&, double& value,
 			  vector<std::pair<int, double> >&, int offset) const=0;
     void features(const NumEffectState& state, double& value,
@@ -49,6 +50,10 @@ namespace gpsshogi
     virtual void showSummary(std::ostream&) const;
     virtual void showAll(std::ostream&) const;
     virtual void setRandom()=0;
+
+    virtual int pieceValue(const NumEffectState& state, Piece p) const;
+    virtual bool hasPieceValue() const;
+    virtual void showEvalSummary(const NumEffectState&) const;
   };
 
   class Eval : public EvalBase
@@ -124,7 +129,7 @@ namespace gpsshogi
     PieceEval piece;
     boost::ptr_vector<EvalComponent> others;
     bool fix_piece;
-    size_t dim;
+    size_t dim, max_active;
   public:
     RichEval(int richness, bool fix_piece=false);
     ~RichEval();
@@ -183,6 +188,12 @@ namespace gpsshogi
     void showSummary(std::ostream&) const;
     void showAll(std::ostream&) const;
     void setRandom();
+
+    size_t maxActive() const;
+
+    int pieceValue(const NumEffectState& state, Piece p) const;
+    bool hasPieceValue() const;
+    void showEvalSummary(const NumEffectState&) const;
 
     class Stack;
     friend class Stack;
