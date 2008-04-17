@@ -2,10 +2,10 @@ GPSSHOGI_HOME = ../../..
 include $(GPSSHOGI_HOME)/makefile.conf
 -include makefile.local
 
-OTHERFLAGS = -pipe $(CPUOPTION)
+OTHERFLAGS = -g -pipe $(CPUOPTION)
 ifdef DEBUG
 CXXOPTFLAGS = -O0
-OTHERFLAGS += -g -DDEBUG
+OTHERFLAGS += -DDEBUG
 else
 CXXOPTFLAGS = $(RELEASE_CXX_OPTFLAGS)
 WARNING_FLAGS += $(WARN_INLINE)

@@ -4,6 +4,7 @@
 #define GPSSHOGI_LEARN_EVAL_H
 
 #include "osl/state/numEffectState.h"
+#include "osl/eval/experimental/weights.h"
 #include "osl/misc/carray.h"
 #include "osl/misc/random.h"
 #include "osl/stl/vector.h"
@@ -66,29 +67,23 @@ namespace gpsshogi
     virtual EvalValueStack *newStack(const NumEffectState& state)=0;
   };
 
+  typedef osl::eval::experimental::Weights Weights;
+
   template <class EvalOrEvalBase>
-  class HasWeights : public EvalOrEvalBase
+  class HasWeights : public EvalOrEvalBase, public Weights
   {
-  protected:
-    std::valarray<int> values;
-    size_t dim;
   public:
     explicit HasWeights(size_t dim=0);
     ~HasWeights();
-
-    void resetDimension(size_t new_dim);
     
-    int value(size_t index) const { assert(index < dim); return values[index]; }
-    int value(PtypeO ptypeo) const { 
-      const int v = value(getPtype(ptypeo));
-      return getOwner(ptypeo) == BLACK ? v : -v;
-    }
-    void setRandom();
+    int value(size_t index) const { return Weights::value(index); }
+    size_t dimension() const { return Weights::dimension(); }
+
     void add(int index, int delta) { values[index] += delta; }
     void setWeightScale(const double*, const double& scale);
     void setWeight(const double *w) { setWeightScale(w, 1.0); }
     void saveWeight(double*) const;
-    size_t dimension() const { return dim; }
+    void setRandom() { Weights::setRandom(); }
   };
 
   class PieceEval : public HasWeights<Eval>
@@ -101,7 +96,13 @@ namespace gpsshogi
     bool load(const char *filename);
     void save(const char *filename) const;
     void setWeight(const double*);
-    
+
+    int value(size_t index) const { return HasWeights<Eval>::value(index); }
+    int value(PtypeO ptypeo) const { 
+      const int v = value(getPtype(ptypeo));
+      return getOwner(ptypeo) == BLACK ? v : -v;
+    }
+
     void features(const NumEffectState&, double& value,
 		  vector<std::pair<int, double> >&, int) const;
     double differential(const NumEffectState& state, size_t index) const;
@@ -234,21 +235,11 @@ namespace gpsshogi
 
 template <class EvalOrEvalBase>
 gpsshogi::
-HasWeights<EvalOrEvalBase>::HasWeights(size_t idim)
-  : values(idim), dim(idim)
+HasWeights<EvalOrEvalBase>::HasWeights(size_t idim) 
+  : Weights(idim)
 {
-  std::fill(&values[0], &values[0]+dim, 0);
 }
 
-template <class EvalOrEvalBase>
-void gpsshogi::
-HasWeights<EvalOrEvalBase>::resetDimension(size_t new_dim)
-{
-  dim = new_dim;
-  values.resize(new_dim);
-  std::fill(&values[0], &values[0]+dim, 0);
-}
-    
 template <class EvalOrEvalBase>
 gpsshogi::
 HasWeights<EvalOrEvalBase>::~HasWeights()
@@ -269,14 +260,6 @@ saveWeight(double *w) const
 {
   for (size_t i=0; i<dim; ++i)
     w[i] = values[i];
-}
-
-template <class EvalOrEvalBase>
-void gpsshogi::HasWeights<EvalOrEvalBase>::
-setRandom()
-{
-  for (size_t i=0; i<dim; ++i)
-    values[i] = osl::random() % 256 - 128;
 }
 
 #endif /* GPSSHOGI_LEARN_EVAL_H */
