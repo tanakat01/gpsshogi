@@ -2,6 +2,7 @@
  */
 #include "eval/eval.h"
 #include "osl/record/csaRecord.h"
+#include "osl/eval/progressEval.h"
 #include "osl/apply_move/applyMove.h"
 #include <boost/scoped_ptr.hpp>
 #include <boost/program_options.hpp>
@@ -11,7 +12,7 @@ namespace po = boost::program_options;
 using namespace osl;
 using namespace gpsshogi;
 
-boost::scoped_ptr<gpsshogi::Eval> eval;
+boost::scoped_ptr<gpsshogi::Eval> my_eval;
 std::string eval_type, filename, csa_filename;
 
 int main(int argc, char *argv[])
@@ -50,51 +51,57 @@ int main(int argc, char *argv[])
   }
 
   if (eval_type == "piece") {
-    eval.reset(new gpsshogi::PieceEval());
+    my_eval.reset(new gpsshogi::PieceEval());
   }
   else if (eval_type == "rich0") {
-    eval.reset(new gpsshogi::RichEval(0));
+    my_eval.reset(new gpsshogi::RichEval(0));
   }
   else if (eval_type == "rich1") {
-    eval.reset(new gpsshogi::RichEval(1));
+    my_eval.reset(new gpsshogi::RichEval(1));
   }
   else if (eval_type == "frich0") {
-    eval.reset(new gpsshogi::RichEval(0, true));
+    my_eval.reset(new gpsshogi::RichEval(0, true));
   }
   else if (eval_type == "frich1") {
-    eval.reset(new gpsshogi::RichEval(1, true));
+    my_eval.reset(new gpsshogi::RichEval(1, true));
   }
   else if (eval_type == "frich2") {
-    eval.reset(new gpsshogi::RichEval(2, true));
+    my_eval.reset(new gpsshogi::RichEval(2, true));
   }
   else {
     std::cerr << "unknown eval type " << eval_type << "\n";
     throw std::runtime_error("unknown eval type");
   }
-  if (! eval->load(filename.c_str())) {
+  if (! my_eval->load(filename.c_str())) {
     std::cerr << "load failed\n";
     return 1;
   }
 
   if (csa_filename != "") 
   {
+    osl::eval::ProgressEval::setUp();
+
     CsaFile file(csa_filename);
     NumEffectState state(file.getInitialState());
     Record r = file.getRecord();
     const osl::vector<osl::Move> moves=r.getMoves();
     for (size_t i=0; i<moves.size(); ++i) {
       std::cerr << state;
-      std::cerr << "value " << eval->eval(state) << "\n";
-      eval->showEvalSummary(state);
+      osl::eval::ProgressEval peval(state);
+      std::cerr << "progress eval " << peval.value()/16 << " ("
+		<< peval.openingValue() << " "
+		<< peval.endgameValue() << ")\n";
+      std::cerr << "value " << my_eval->eval(state) << "\n";
+      my_eval->showEvalSummary(state);
       ApplyMoveOfTurn::doMove(state, moves[i]);
     }
     std::cerr << state;
-    std::cerr << "value " << eval->eval(state) << "\n";
-    eval->showEvalSummary(state);
+    std::cerr << "value " << my_eval->eval(state) << "\n";
+    my_eval->showEvalSummary(state);
   }
   else 
   {
-    eval->showAll(std::cout);
+    my_eval->showAll(std::cout);
   }  
 }
 

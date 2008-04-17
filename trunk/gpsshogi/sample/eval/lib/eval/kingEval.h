@@ -4,7 +4,8 @@
 #define _KINGEVAL_H
 
 #include "eval/eval.h"
-#include "osl/eval/evalTraits.h"
+#include "eval/pieceFeature.h"
+#include "osl/eval/experimental/ptypePosition.h"
 namespace gpsshogi
 {
   using namespace osl;
@@ -24,31 +25,17 @@ namespace gpsshogi
     static int index(Position);
   }; 
 
-  class PtypePosition : public EvalComponent
+  typedef osl::eval::experimental::PtypePosition PtypePositionFeature;
+  class PtypePosition : public PieceFeatureIncremental<PtypePositionFeature>
   {
-    enum { DIM = 9*5*PTYPE_SIZE };
   public:
     PtypePosition();
     ~PtypePosition();
-    int eval(const NumEffectState&) const;
-    int evalWithUpdate(const NumEffectState& state, Move moved, int last_value) const;
-
     void features(const NumEffectState&, double& value,
     		  vector<std::pair<int, double> >&, int) const;
     size_t maxActive() const;
 
     void showSummary(std::ostream&) const;
-    static int index(Piece);
-    static int index(Player, Position, Ptype);
-    static int index(Position, Ptype);
-    int sum(int index) const 
-    {
-      return values[index];
-    }
-    int weight(Player owner, int index) const 
-    {
-      return osl::eval::delta(owner) * sum(index);      
-    }
     void showAll(std::ostream& os) const;
   }; 
 }

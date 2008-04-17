@@ -80,67 +80,12 @@ KingEval::showSummary(std::ostream& os) const
 
 gpsshogi::
 PtypePosition::PtypePosition()
-  : EvalComponent(DIM)
 {
 }
 
 gpsshogi::
 PtypePosition::~PtypePosition()
 {
-}
-
-int gpsshogi::
-PtypePosition::index(Position p, Ptype ptype)
-{
-  int x = p.x();
-  if (x > 5)
-    x = 10-x;
-  --x;				// 0-4
-  int y = p.y() - 1;		// 0-8
-  if (Ptype_Table.getMoveMask(ptype) == Ptype_Table.getMoveMask(GOLD)
-      && y > 4)
-    ptype = GOLD;
-  return (y*5 + x)*PTYPE_SIZE+ptype;
-}
-
-int gpsshogi::
-PtypePosition::index(Player player, Position position, Ptype ptype)
-{
-  if (player == WHITE) 
-    position = position.rotate180();
-  return index(position, ptype);
-}
-
-int gpsshogi::
-PtypePosition::index(Piece p)
-{
-  return index(p.owner(), p.position(), p.ptype());
-}
-
-int gpsshogi::
-PtypePosition::eval(const NumEffectState& state) const
-{
-  int result = 0;
-  for (int i=0; i<40; ++i) {
-    Piece p = state.getPieceOf(i);
-    if (! p.isOnBoard())
-      continue;
-    int value = static_cast<int>(sum(index(p)));
-    result += (p.owner() == BLACK) ? value : -value;
-  }
-  return result;
-}
-int gpsshogi::
-PtypePosition::evalWithUpdate(const NumEffectState& state, Move moved, int last_value) const
-{
-  const Player player = moved.player();
-  int result = last_value;
-  if (!moved.isDrop())
-    result -= weight(player, index(player, moved.from(), moved.oldPtype()));
-  result += weight(player, index(player, moved.to(), moved.ptype()));
-  if (moved.capturePtype() != PTYPE_EMPTY)
-    result -= weight(alt(player), index(alt(player), moved.to(), moved.capturePtype()));
-  return result;
 }
 
 void gpsshogi::
@@ -170,7 +115,7 @@ PtypePosition::showSummary(std::ostream& os) const
   os << "PtypePosition " << values.min() << " " << values.sum()/(double)dimension() << " " << values.max() << "\n";
   for (int y=1; y<=9; ++y) {
     for (int x=1; x<=9; ++x) {
-      os << std::setw(5) << sum(index(Position(x,y), GOLD));
+      os << std::setw(5) << value(index(Position(x,y), GOLD));
     }
     os << "\n";
   }
@@ -187,7 +132,7 @@ PtypePosition::showAll(std::ostream& os) const
     os << ptype << "\n";
     for (int y=1; y<=9; ++y) {
       for (int x=1; x<=9; ++x) {
-	os << std::setw(5) << sum(index(Position(x,y), ptype));
+	os << std::setw(5) << value(index(Position(x,y), ptype));
       }
       os << "\n";
     }
