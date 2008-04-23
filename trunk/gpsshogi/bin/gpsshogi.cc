@@ -134,6 +134,7 @@ void play(int argc,char **argv)
   if (match_options.csa_mode || vm.count("benchmark")) {
     OslConfig::setVerbose(true);
     OslConfig::showOslHome();
+    ++verbose;
   }
   else {
     std::cout << "gpsshogi (compatible with GNU Shogi)\n" << std::flush;
@@ -147,6 +148,8 @@ void play(int argc,char **argv)
   osl::search::parallelSearch.setNumCPUs(search_options.num_cpus);
 #  endif
   osl::OslConfig::setNumCPUs(search_options.num_cpus);
+  if (verbose)
+    std::cerr << "use cpu " << search_options.num_cpus << "\n";
 #endif
   
   const bool load_success 
