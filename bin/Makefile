@@ -6,7 +6,7 @@ include $(GPSSHOGI_HOME)/makefile.conf
 all: gpsshogi gpsshogiall mtdfstat alphabetastat brinkmate
 
 ifdef PROFILE
-PROF = -pg -g
+PROF = $(PROFILE_FLAGS)
 LDFLAGS += $(PROF)
 endif
 
