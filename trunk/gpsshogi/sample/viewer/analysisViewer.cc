@@ -604,12 +604,6 @@ void SearchMoveTree::showContextMenu(Q3PopupMenu * contextMenu)
   connect(showQRecordAction, SIGNAL(activated()),
 	  this, SLOT(showQuiescenceRecord()));
 
-  Q3Action *showHistoryAction = new Q3Action("Show History Moves", 0,
-					     contextMenu);
-  showHistoryAction->addTo(contextMenu);
-  connect(showHistoryAction, SIGNAL(activated()),
-	  this, SLOT(showHistoryMoves()));
-
   Q3Action *showTreeAction = new Q3Action("Show This Subtree", 0,
 					  contextMenu);
   showTreeAction->addTo(contextMenu);
@@ -746,7 +740,6 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
     abort(); // shouldn't happen;
   }
   player->setVerbose(true);
-  player->setCopyHistoryTable(true);
   player->setDepthLimit(depthLimit,
 			initialDepthLimit,
 			deepningStep);

@@ -1,6 +1,5 @@
 #include "quiescenceViewer.h"
 #include "quiescenceTree.h"
-#include "quiescencesearchdialog.h"
 
 #include "gpsshogi/gui/board.h"
 
@@ -10,7 +9,7 @@
 #  include "osl/eval/eachPlayerAttackDefense.h"
 #endif
 #include "osl/eval/ppair/piecePairEval.h"
-#include "osl/search/quiescenceSearch.h"
+#include "osl/search/quiescenceSearch2.h"
 #include "osl/checkmate/dualCheckmateSearcher.h"
 #include "osl/apply_move/applyMove.h"
 
@@ -47,10 +46,6 @@ bool QuiescenceViewer::analyze(const osl::state::SimpleState& s,
 			       const osl::stl::vector<osl::Move>& moves,
 			       int depth)
 {
-  boost::scoped_ptr<QuiescenceSearchDialog> dialog(new QuiescenceSearchDialog(this));
-  int result = dialog->exec();
-  if (result != QDialog::Accepted)
-    return false;
   initialState = s;
   for (size_t i = 0; i < moves.size(); i++)
   {
@@ -61,23 +56,9 @@ bool QuiescenceViewer::analyze(const osl::state::SimpleState& s,
       ? moves[moves.size() - 1] 
       : osl::Move::PASS(osl::alt(initialState.getTurn()));
  
-#ifdef USE_EACH_PLAYER_PROGRESS_PLAYER
-  if (dialog->algorithmComboBox->currentText() == "Each Progress Eval")
-  {
-    analyze<osl::eval::EachPlayerAttackDefense>(initialState, last_move, depth);
-  }
-  else
-#endif
-    if (dialog->algorithmComboBox->currentText() == "Progress Eval")
-  {
-    analyze<osl::eval::ProgressEval>(initialState, last_move, depth);
-  }
-  else if (dialog->algorithmComboBox->currentText() == "Piece Eval")
-  {
-    analyze<osl::eval::PieceEval>(initialState, last_move, depth);
-  }
-  else
-    abort(); // shouldn't happen
+  analyze<osl::eval::ProgressEval>(initialState, last_move, depth);
+  // analyze<osl::eval::ProgressEval>(initialState, last_move, depth); // PieceEval もdummy の pins() 等を加えれば使える
+
   return true;
 }
 
@@ -86,11 +67,11 @@ void QuiescenceViewer::analyze(const osl::state::SimpleState& s,
 			       const osl::Move last_move,
 			       int depth)
 {
-  typedef osl::search::QuiescenceSearch<Eval> qsearch_t;
+  typedef osl::search::QuiescenceSearch2<Eval> qsearch_t;
   osl::state::HashEffectState state(s);
   table.reset(new osl::search::SimpleHashTable(100000, -16, false));
-  osl::search::SearchStateCore::checkmate_t checkmate_searcher;
-  osl::search::SearchStateCore core(state, checkmate_searcher);
+  osl::search::SearchState2Core::checkmate_t checkmate_searcher;
+  osl::search::SearchState2Core core(state, checkmate_searcher);
   qsearch_t qs(core, *table);
 
   Eval ev(state);
