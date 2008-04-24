@@ -163,10 +163,6 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(altCheckmateAction, SIGNAL(activated()), viewer, SLOT(altCheckmateSearch()));
   altCheckmateAction->addTo(analysisMenu);
 
-  QAction *simulationAction = new QAction(tr("&Simulation Search"), this);
-  connect(simulationAction, SIGNAL(activated()), viewer, SLOT(checkmateSimulation()));
-  simulationAction->addTo(analysisMenu);
-
 #ifdef ENABLE_NTESUKI
   QAction *ntesukiAction = new QAction(tr("&Ntesuki Search"), this);
   connect(ntesukiAction, SIGNAL(activated()), viewer, SLOT(ntesukiSearch()));

@@ -27,7 +27,7 @@ count (qt4, 1) {
   CONFIG += uic3
   RESOURCES = viewer.qrc
   # FIXME
-  FORMS3 += searchdialog.ui quiescencesearchdialog.ui kisendialog.ui networkdialog.ui
+  FORMS3 += searchdialog.ui kisendialog.ui networkdialog.ui
   HEADERS += httpwindow.h
   SOURCES += httpwindow.cpp
 } else {
