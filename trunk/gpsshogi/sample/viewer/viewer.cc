@@ -146,8 +146,8 @@ void Viewer::progressOfState(osl::stl::vector<int>& out)
   {
     osl::progress::Effect5x3 progress(nState);
     out.push_back(progress.progress16().value());
-    out.push_back(progress.progress16(osl::BLACK).value());
-    out.push_back(progress.progress16(osl::WHITE).value());
+    out.push_back(progress.progress16bonus(osl::BLACK).value());
+    out.push_back(progress.progress16bonus(osl::WHITE).value());
   }
   else
   {
