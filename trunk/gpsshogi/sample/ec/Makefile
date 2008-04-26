@@ -17,7 +17,7 @@ endif
 CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
 LOADLIBES += -lboost_program_options$(BOOST_POSTFIX)
 
-SRCS = win-ratio.cc kisen-result.cc values.cc
+SRCS = win-ratio.cc kisen-result.cc values.cc show-states.cc
 PROGRAMS = $(SRCS:.cc=)
 
 all: $(PROGRAMS)
