@@ -14,11 +14,10 @@ FromEffect::features(const NumEffectState& state, double& value,
   CArray<double, DIM> indices = {{ 0 }};
   for (int i=0; i<Piece::SIZE; ++i) {
     Piece p = state.getPieceOf(i);
-    if (p.position().isPieceStand() || p.ptype() == KING)
+    if (! p.isOnBoard() || p.ptype() == KING)
       continue;
     int index = this->index(p, state);
-    double scale = this->scale(p.ptypeO());
-    indices[index] += scale;
+    indices[index] += osl::eval::delta(p.owner())*1;
   }
   for (int i=0; i<DIM; ++i) {
     if (indices[i] == 0)
@@ -32,12 +31,15 @@ void gpsshogi::
 FromEffect::showSummary(std::ostream& os) const
 {
   os << "FromEffect " << values.min() << " " << values.sum()/(double)dimension() << " " << values.max() << "\n";
-  for (int a=0; a<3; ++a) {
-    for (int d=0; d<3; ++d) {
-      os << "  +" << a << "/-" << d << " " << values[a*3+d];
+  for (int p=PTYPE_PIECE_MIN; p<=PTYPE_MAX; ++p) {
+    os << "  " << (Ptype)p << " ";
+    for (int a=0; a<3; ++a) {
+      for (int d=0; d<3; ++d) {
+	os << "  +" << a << "/-" << d << " " << values[(a*3+d)*PTYPE_SIZE+p];
+      }
     }
+    os << "\n";
   }
-  os << "\n";
 }
 
 /* ------------------------------------------------------------------------- */

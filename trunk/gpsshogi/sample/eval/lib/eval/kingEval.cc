@@ -1,6 +1,9 @@
 /* kingEval.cc
  */
 #include "eval/kingEval.h"
+#include "eval/indexCache.h"
+#include "osl/centering5x3.h"
+#include "osl/misc/fixedCapacityVector.h"
 #include <iostream>
 #include <iomanip>
 
@@ -141,6 +144,101 @@ PtypePosition::showAll(std::ostream& os) const
 
 size_t gpsshogi::
 PtypePosition::maxActive() const
+{
+  return 40;
+}
+
+/* ------------------------------------------------------------------------- */
+
+gpsshogi::
+KingArea::KingArea()
+{
+}
+
+gpsshogi::
+KingArea::~KingArea()
+{
+}
+
+void gpsshogi::
+KingArea::features(const NumEffectState& state, double& value,
+		   vector<std::pair<int, double> >& v, int offset) const
+{
+  value = 0.0;
+  IndexCache<40> indices;
+
+  {
+    const Position black = state.getKingPosition(BLACK);
+    const Position bcenter = Centering5x3::adjustCenter(black);
+    for (int ix=0; ix<5; ++ix) {
+      const int x = (black.x() > 5) ? bcenter.x()-2+ix : bcenter.x()+2-ix;
+      for (int iy=0; iy<4; ++iy) {
+	const int y=bcenter.y()-2+iy;
+	const Piece p = state.getPieceAt(Position(x,y));
+	const int index = this->index(BLACK, ix, iy, black, p);
+	indices.add(index, 1.0);
+	value += values[index];
+      }
+    }
+  }
+  {
+    const Position white = state.getKingPosition(WHITE);
+    const Position wcenter = Centering5x3::adjustCenter(white);
+    for (int ix=0; ix<5; ++ix) {
+      const int x = (white.x() >= 5) ? wcenter.x()-2+ix : wcenter.x()+2-ix;
+      for (int iy=0; iy<4; ++iy) {
+	const int y=wcenter.y()+2-iy;
+	const Piece p = state.getPieceAt(Position(x,y));
+	const int index = this->index(WHITE, ix, iy, white, p);
+	indices.add(index, -1.0);
+	value -= values[index];
+      }
+    }
+  }
+  indices.uniqWrite(v, offset);
+}
+
+void gpsshogi::
+KingArea::showSummary(std::ostream& os) const
+{
+  os << "KingArea " << values.min() << " " << values.sum()/(double)dimension() << " " << values.max() << "\n";
+  os << "  King 1,9 v.s. EMPTY\n";
+  for (int iy=0; iy<4; ++iy) {
+    for (int ix=0; ix<5; ++ix) {
+      os << std::setw(5) << value(index(BLACK, ix, iy, Position(1,9), Piece::EMPTY()));
+    }
+    os << "\n";
+  }
+  const Position black(8,8);
+  const Position bcenter = Centering5x3::adjustCenter(black);
+#if 0
+  os << "  King 8,8 v.s. my Gold\n";
+  for (int y=6; y<=9; ++y) {
+    for (int x=9; x>=5; --x) {
+      const int area_id = KingAreaFeature::areaIdBlack(black, bcenter, Position(x,y));
+      os << std::setw(5) << value(index(BLACK, area_id, black, true, GOLD));
+    }
+    os << "\n";
+  }
+#endif
+  os << "  King 8,8 v.s. my Rook\n";
+  for (int y=6; y<=9; ++y) {
+    for (int x=9; x>=5; --x) {
+      const int area_id = KingAreaFeature::areaIdBlack(black, bcenter, Position(x,y));
+      os << std::setw(5) << value(index(BLACK, area_id, black, true, ROOK));
+    }
+    os << "\n";
+  }
+}
+
+void gpsshogi::
+KingArea::showAll(std::ostream& os) const
+{
+  showSummary(os);
+}
+
+size_t gpsshogi::
+KingArea::maxActive() const
 {
   return 40;
 }

@@ -19,12 +19,14 @@ class EvalTest : public CppUnit::TestFixture
   CPPUNIT_TEST(testAllDifferential);
   CPPUNIT_TEST(testConsistent);
   CPPUNIT_TEST(testConsistentUpdate);
+  CPPUNIT_TEST(testSymmetry);
   CPPUNIT_TEST_SUITE_END();
 public:
   void testConstruct();
   void testAllDifferential();
   void testConsistent();
   void testConsistentUpdate();
+  void testSymmetry();
 };
 
 CPPUNIT_TEST_SUITE_REGISTRATION(EvalTest);
@@ -139,7 +141,6 @@ void EvalTest::testConsistent()
   evals.push_back(new gpsshogi::RichEval(1));
   evals.push_back(new gpsshogi::RichEval(2));
   evals.push_back(new gpsshogi::ProgressEval());
-  // evals.push_back(new gpsshogi::ProgressRichEval());
   for (size_t j=0; j<evals.size(); ++j) {
     evals[j].setRandom();
   }
@@ -167,17 +168,19 @@ void EvalTest::testConsistent()
       for (size_t j=0; j<evals.size(); ++j) {
 	const int value = evals[j].eval(state);
 	
-	double dummy = -1;
+	double features_value = -1;
 	vector<std::pair<int, double> > diffs;
-	evals[j].features(state, dummy, diffs, 0);
+	evals[j].features(state, features_value, diffs, 0);
 
 	if (value != total(evals[j], diffs)) {
-	  std::cerr << "eval " << j << "\n" << state << m << " " << dummy << "\n";
+	  std::cerr << "eval " << j << "\n" << state << m << " " << features_value << "\n";
 	  for (size_t k=0; k<diffs.size(); ++k)
 	    std::cerr << diffs[k].first << " " << diffs[k].second
 		      << "  " << evals[j].value(diffs[k].first) << "\n";
+	  std::cerr << "inequality " << value << " " << total(evals[j], diffs) << "\n";
 	}
 	CPPUNIT_ASSERT_EQUAL(value, total(evals[j], diffs));
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(value, features_value, 0.1);
       }
     }
   }
@@ -233,6 +236,48 @@ void EvalTest::testConsistentUpdate()
       }
     }
   }
+}
+
+void EvalTest::testSymmetry()
+{  
+  boost::ptr_vector<gpsshogi::Eval> evals;
+  evals.push_back(new gpsshogi::PieceEval);
+  evals.push_back(new gpsshogi::RichEval(0));
+  evals.push_back(new gpsshogi::RichEval(1));
+  evals.push_back(new gpsshogi::RichEval(2));
+  // evals.push_back(new gpsshogi::ProgressEval());
+  for (size_t j=0; j<evals.size(); ++j) {
+    evals[j].setRandom();
+  }
+
+  using namespace osl;
+  std::ifstream ifs(OslConfig::testCsaFile("FILES"));
+  CPPUNIT_ASSERT(ifs);
+  std::string file_name;
+  for (int i=0;i<(isShortTest ? 10 : 200) && (ifs >> file_name) ; i++)
+  {
+    if (file_name == "")
+      break;
+    file_name = OslConfig::testCsaFile(file_name);
+    const Record rec=CsaFile(file_name).getRecord();
+    const vector<osl::Move> moves=rec.getMoves();
+    NumEffectState state(rec.getInitialState());
+    for (unsigned int i=0; i<moves.size(); i++){
+      const Move m = moves[i];
+      ApplyMoveOfTurn::doMove(state, m);
+      NumEffectState state_r(state.rotate180());
+      for (size_t j=0; j<evals.size(); ++j) {
+	if (evals[j].eval(state) != -evals[j].eval(state_r)) {
+	  std::cerr << "unsymmetry found\n" << state
+		    << "\n";
+	  evals[j].showEvalSummary(state);
+	  std::cerr << "\n";
+	  evals[j].showEvalSummary(state_r);
+	}
+	CPPUNIT_ASSERT_EQUAL(evals[j].eval(state), -evals[j].eval(state_r));  
+      }
+    }
+  } 
 }
 
 /* ------------------------------------------------------------------------- */

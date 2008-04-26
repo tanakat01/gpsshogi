@@ -2,11 +2,9 @@
  */
 #include "eval/eval.h"
 #include "eval/kingEval.h"
-#include "eval/attackEval.h"
-#include "eval/defenseEval.h"
+#include "eval/piecePair.h"
 #include "eval/ptypeAttacked.h"
 #include "eval/fromEffect.h"
-#include "eval/neighbor.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/eval/progressEval.h"
 #include "osl/mobility/allMobility.h"
@@ -66,7 +64,7 @@ gpsshogi::
 PieceEval::PieceEval() : HasWeights<Eval>(PTYPE_SIZE)
 {
   for (size_t i=0; i<dimension(); ++i)
-    values[i] = eval::Ptype_Eval_Table.value(static_cast<Ptype>(i))*100/128;
+    values[i] = eval::Ptype_Eval_Table.value(static_cast<Ptype>(i));
   values[KING] = 0;
 #if 0
   for (size_t i=0; i<dimension(); ++i) {
@@ -226,25 +224,24 @@ gpsshogi::
 RichEval::RichEval(int richness, bool fix)
   : fix_piece(fix)
 {
-  // tactical
-  if (richness < 2)
-    others.push_back(new PtypeAttacked);
-  else
-    others.push_back(new PtypeAttackedLong);
-  others.push_back(new FromEffect);
-  if (richness) {
-    // position
+  if (richness == 2) 
+  {
+    others.push_back(new PiecePair);
     others.push_back(new PtypePosition);
-    others.push_back(new AttackEval);
-    others.push_back(new DefenseEval);
-    if (richness > 1) {
-      // pattern
-      others.push_back(new NeighborAll(U));
-      others.push_back(new NeighborAll(UL, UR));
-      others.push_back(new NeighborAll(L, R));
-      others.push_back(new NeighborAll(DL, DR));
-      others.push_back(new NeighborAll(D));
-      others.push_back(new NeighborAll(UUL, UUR));
+    others.push_back(new KingArea);
+    others.push_back(new PtypeAttackedLong);
+    others.push_back(new FromEffect);
+  } 
+  else
+  {
+    // tactical
+    if (richness < 2)
+      others.push_back(new PtypeAttacked);
+    others.push_back(new FromEffect);
+    if (richness) {
+      // position
+      others.push_back(new PtypePosition);
+      others.push_back(new KingArea);
     }
   }
 
