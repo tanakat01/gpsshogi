@@ -170,6 +170,63 @@ public:
   }
 };
 
+template<int INDEX, class Ratio>
+class RookPieceStandWinRatio : public WinRatioBase
+{
+  osl::misc::CArray<Ratio, 5> pieces;
+  std::string prefix_;
+public:
+  void add(const std::string& result,
+	   const std::vector<int>& standard_values,
+	   const std::vector<std::string>& values)
+  {
+    int index = atoi(values[INDEX].c_str()) -
+      atoi(values[INDEX + osl::PieceStand::order.size()].c_str()) + 2;
+//    std::cout << "index " << index << " " << values[INDEX] << " " << values[INDEX + osl::PieceStand::order.size()] << std::endl;
+    pieces[index].add(result, standard_values, values);
+  }
+  void output(const std::string &prefix = "")
+  {
+    for (size_t i = 0; i < pieces.size(); ++i)
+    {
+      const std::string new_prefix =
+	(boost::format("%1%rook-%2%-") % prefix.c_str()
+	 % i).str();
+      pieces[i].output(new_prefix);
+    }
+  }
+};
+
+template<int INDEX, class Ratio>
+class RookPieceStandNoGSWinRatio : public WinRatioBase
+{
+  osl::misc::CArray<Ratio, 2> pieces;
+  std::string prefix_;
+public:
+  void add(const std::string& result,
+	   const std::vector<int>& standard_values,
+	   const std::vector<std::string>& values)
+  {
+    if (values[INDEX] != "0" &&
+	values[INDEX + 2] == "0" && values[INDEX + 3] == "0")
+      pieces[0].add(result, standard_values, values);
+    if (values[INDEX + osl::PieceStand::order.size()] != "0" &&
+	values[INDEX + 2 + osl::PieceStand::order.size()] == "0" &&
+	values[INDEX + 3 + osl::PieceStand::order.size()] == "0")
+      pieces[1].add(result, standard_values, values);
+  }
+  void output(const std::string &prefix = "")
+  {
+    for (size_t i = 0; i < pieces.size(); ++i)
+    {
+      const std::string new_prefix =
+	(boost::format("%1%rook-nogs-%2%-") % prefix.c_str()
+	 % (i == 0 ? "black" : "white")).str();
+      pieces[i].output(new_prefix);
+    }
+  }
+};
+
 class Bishop2WinRatio : public WinRatioBase
 {
   AllWinRatio ratio;
@@ -298,14 +355,11 @@ public:
   }
 };
 
+template <class Ratio>
 class TurnWinRatio : public WinRatioBase
 {
   AllWinRatio ratio;
-#if 0
-  osl::misc::CArray<WinRatioForT, 2> turn;
-#else
-  osl::misc::CArray<ProgressWinRatio, 2> turn;
-#endif
+  osl::misc::CArray<Ratio, 2> turn;
 public:
   void add(const std::string& result,
 	   const std::vector<int>& standard_values,
@@ -333,6 +387,7 @@ public:
   }
 };
 
+template<class Ratio>
 class King8WinRatio : public WinRatioBase
 {
   enum
@@ -358,7 +413,7 @@ class King8WinRatio : public WinRatioBase
     PLACE_MAX
   };
   AllWinRatio ratio;
-  osl::misc::CArray<WinRatioForT, PLACE_MAX> effect_ratio;
+  osl::misc::CArray<Ratio, PLACE_MAX> effect_ratio;
 public:
   void add(const std::string& result,
 	   const std::vector<int>& standard_values,
@@ -367,7 +422,7 @@ public:
     ratio.add(result, standard_values, values);
     for (size_t i = 0; i < PLACE_MAX; ++i)
     {
-      if (atoi(values[VALUE_START + i].c_str()) >/*=*/ 0)
+      if (atoi(values[VALUE_START + i].c_str()) >= 0)
 	effect_ratio[i].add(result, standard_values, values);
     }
   }
@@ -598,8 +653,10 @@ public:
     {
       for (size_t j = 0; j < ratio.size2(); ++j)
       {
-	std::string filename = (boost::format("%1%-ky-%2%.txt") % (i == 0 ? "black" : "white")
-	   % j).str();
+	std::string filename = (boost::format("%1%%2%-ky-%3%.txt")
+				% prefix.c_str()
+				% (i == 0 ? "black" : "white")
+				% j).str();
 	ratio[i][j].output(filename);
       }
     }
@@ -1062,6 +1119,59 @@ public:
   }
 };
 
+template <class Ratio>
+class ControlXWinRatio : public WinRatioBase
+{
+  AllWinRatio all_ratio;
+  osl::misc::CArray2d<Ratio, 2, 10> ratio;
+  osl::misc::CArray2d<Ratio, 2, 10> relative_ratio;
+  std::string prefix_;
+public:
+  void add(const std::string& result,
+	   const std::vector<int>& standard_values,
+	   const std::vector<std::string>& values)
+  {
+    all_ratio.add(result, standard_values, values);
+    int black_x_distance = atoi(values[VALUE_START].c_str());
+    int white_x_distance = atoi(values[VALUE_START + 1].c_str());
+    if (black_x_distance != 10 && white_x_distance == 10)
+      ratio[0][black_x_distance].add(result, standard_values, values);
+    if (black_x_distance == 10 && white_x_distance != 10)
+      ratio[1][white_x_distance].add(result, standard_values, values);
+    if (black_x_distance != 10 && white_x_distance != 10)
+    {
+      if (black_x_distance <= white_x_distance)
+	relative_ratio[0][white_x_distance - black_x_distance].add(result, standard_values, values);
+      else
+	relative_ratio[1][black_x_distance - white_x_distance].add(result, standard_values, values);
+    }
+ }
+  void output(const std::string &prefix = "")
+  {
+    all_ratio.output();
+    for (size_t i = 0; i < ratio.size1(); ++i)
+    {
+      for (size_t j = 0; j < ratio.size2(); ++j)
+      {
+	const std::string filename =
+	  (boost::format("%1%%2%-control-x-%3%-") % prefix.c_str()
+	   % (i == 0 ? "BLACK" : "WHITE") % j).str();
+	ratio[i][j].output(filename);
+      }
+    }
+    for (size_t i = 0; i < relative_ratio.size1(); ++i)
+    {
+      for (size_t j = 0; j < relative_ratio.size2(); ++j)
+      {
+	const std::string filename =
+	  (boost::format("%1%%2%-control-x-relative-%3%-") % prefix.c_str()
+	   % (i == 0 ? "BLACK" : "WHITE") % j).str();
+	relative_ratio[i][j].output(filename);
+      }
+    }
+  }
+};
+
 void compute_ratio(const std::string &filename,
 		   WinRatioBase &ratio)
 {
@@ -1121,18 +1231,25 @@ int main(int argc, char **argv)
   const std::vector<std::string> files =
     vm["input-file"].as< std::vector<std::string> >();
 
-  //KingYWinRatio ratio;
+  KingYWinRatio ratio;
   //KingWinRatio ratio;
   //UnsupportedGSWinRatio ratio;
   //K24GSCountWinRatio ratio;
   //BlackWhiteWinRatioT<PieceStandWinRatio<VALUE_START + 2>, 2> ratio("kc");
-  //TurnWinRatio ratio;
-  BlackWhiteWinRatioT<WinRatioForT, 2> ratio("kte");
+  //TurnWinRatio<WinRatioForT> ratio;
+  //BlackWhiteWinRatioT<WinRatioForT, 2> ratio("kte");
   //BlackWhiteWinRatioT<ProgressWinRatio, 10> ratio("kne");
   //BlackWhiteWinRatioT<ProgressWinRatio, 2> ratio("na");
-  //BlackWhiteWinRatioT<WinRatio, 2> ratio("ac");
+  //BlackWhiteWinRatioT<WinRatioForT, 2> ratio("ac");
+  //BlackWhiteWinRatioT<ProgressWinRatio, 2> ratio("ac");
   //BlackWhiteWinRatioT<PieceStandWinRatio<VALUE_START+2>, 2> ratio("pb");
   //King8TestWinRatio ratio;
+  //King8WinRatio<PieceStandWinRatio<VALUE_START+18> > ratio;
+  //King8WinRatio<KingYWinRatio> ratio;
+  //PieceStandWinRatio<VALUE_START+18> ratio;
+  //RookPieceStandWinRatio<VALUE_START+18, ProgressWinRatio> ratio;
+  //RookPieceStandNoGSWinRatio<VALUE_START+18, WinRatioForT> ratio;
+  //King8WinRatio<ProgressWinRatio> ratio;
   //ProgressWinRatio ratio;
   //PawnWinRatio ratio;
   //MobilityWinRatio ratio;
@@ -1146,6 +1263,7 @@ int main(int argc, char **argv)
   //PerPiecePiecePosWinRatioWinRatio<2, osl::PTYPE_MAX + 1, WinRatioForT> ratio("rep");
   //ThreatWinRatio ratio;
   //AllWinRatio ratio;
+  //ControlXWinRatio<WinRatioForT> ratio;
   for (size_t i = 0; i < files.size(); i++)
   {
     compute_ratio(files[i], ratio);

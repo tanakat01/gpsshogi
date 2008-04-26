@@ -75,19 +75,10 @@ int main(int argc, char **argv)
       std::cout << "*" << std::endl;
       continue;
     }
-    else if (result == osl::record::KisenIpxFile::BLACK_WIN_256)
-    {
-      std::cout << osl::BLACK << std::endl;
-      continue;
-    }
-    else if (result == osl::record::KisenIpxFile::WHITE_WIN_256)
-    {
-      std::cout << osl::WHITE << std::endl;
-      continue;
-    }
 
     for (size_t j = 0; j < moves.size(); j++)
     {
+      // win by foul
       if (osl::EffectUtil::isKingInCheck(osl::alt(state.getTurn()), state))
       {
 	std::cout << state.getTurn() << state.getTurn() << std::endl;
@@ -103,17 +94,27 @@ int main(int argc, char **argv)
 				    osl::state::HashEffectState(state).getHash(),
 				    path, checkmate_move, age))
 	{
-	  std::cout << state.getTurn() << std::endl;
+	  std::cout << state.getTurn() << " " << j << std::endl;
 	  win_found = true;
 	  break;
 	}
-
       }
       osl::apply_move::ApplyMoveOfTurn::doMove(state, moves[j]);
     }
     if (!win_found)
     {
-      std::cout << osl::alt(state.getTurn()) << std::endl;
+      if (result == osl::record::KisenIpxFile::BLACK_WIN_256)
+      {
+	std::cout << osl::BLACK << std::endl;
+      }
+      else if (result == osl::record::KisenIpxFile::WHITE_WIN_256)
+      {
+	std::cout << osl::WHITE << std::endl;
+      }
+      else
+      {
+	std::cout << osl::alt(state.getTurn()) << std::endl;
+      }
     }
   }
 

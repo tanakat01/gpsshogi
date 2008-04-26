@@ -1591,12 +1591,47 @@ struct KingToEnter : public Base
   }
 };
 
+struct ControlX : public Base
+{
+  template <osl::Player P>
+  int controlPosition(const osl::state::NumEffectState &state)
+  {
+    const osl::Piece king =
+      state.getKingPiece<osl::PlayerTraits<P>::opponent>();
+    const osl::Position center =
+      osl::Centering5x3::adjustCenter(king.position());
+    int min_x = 10;
+    for (int x = 1; x <= 9; ++x)
+    {
+      for (int y = center.y() - 1; y <= center.y() + 1; ++y)
+      {
+	osl::Position pos(x, y);
+	int defense_effect =
+	  state.countEffect(osl::PlayerTraits<P>::opponent, pos);
+	if (state.hasEffectByPiece(king, pos))
+	  --defense_effect;
+	if (state.countEffect(P, pos) > defense_effect)
+	{
+	  min_x = std::min(min_x, std::abs(x - king.position().x()));
+	}
+      }
+    }
+    return min_x;
+  }
+
+  void print(const osl::state::NumEffectState &state)
+  {
+    std::cout << controlPosition<osl::BLACK>(state) << " "
+	      << controlPosition<osl::WHITE>(state) << " ";
+  }
+};
+
 int main(int argc, char **argv)
 {
   size_t start, end;
   bool include_all;
   std::string output;
-  bool do_qsearch;
+  bool do_qsearch, ignore_checkmate_state;
   boost::program_options::options_description command_line_options;
   command_line_options.add_options()
     ("start",
@@ -1614,6 +1649,9 @@ int main(int argc, char **argv)
     ("do-qsearch",
      boost::program_options::value<bool>(&do_qsearch)->default_value(false),
      "Run qsearch to determine static evaluation")
+    ("ignore-checkmate",
+     boost::program_options::value<bool>(&ignore_checkmate_state)->default_value(true),
+     "When true, exclude states where player with turn has checkmate moves")
     ("output",
      boost::program_options::value<std::string>(&output)->default_value(""),
      "Decide the output style to use")
@@ -1764,9 +1802,13 @@ int main(int argc, char **argv)
   {
     out.reset(new KingToEnter);
   }
+  else if (output == "control-x")
+  {
+    out.reset(new ControlX);
+  }
   else
   {
-    std::cerr << "Unknown output class";
+    std::cerr << "Unknown output class " << output;
     return 1;
   }
 
@@ -1806,7 +1848,19 @@ int main(int argc, char **argv)
     osl::search::SearchState2 core(state, checkmate_searcher);
 #endif
 
-    for (size_t j = 0; j <= moves.size(); j++)
+    std::string result = results[i - start];
+    size_t end_index = moves.size();
+    if (result.find(" ") != std::string::npos)
+    {
+      if (ignore_checkmate_state)
+      {
+	end_index =
+	  std::max(0, atoi(result.substr(result.find(" ")).c_str()) - 1);
+	assert(end_index <= moves.size());
+      }
+      result = result.substr(0, 1);
+    }
+    for (size_t j = 0; j <= end_index; j++)
     {
       const osl::Piece black_king = state.getKingPiece(osl::BLACK);
       const osl::Piece white_king = state.getKingPiece(osl::WHITE);
@@ -1815,7 +1869,7 @@ int main(int argc, char **argv)
       osl::search::QuiescenceSearch2<osl::eval::ProgressEval> qsearch(core,
 								      table);
 #endif
-      std::cout << results[i - start] << " ";
+      std::cout << result << " ";
       if (!do_qsearch)
 	std::cout << eval.value() << " ";
 #if 0
