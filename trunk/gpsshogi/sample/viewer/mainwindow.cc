@@ -243,7 +243,7 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   evalLabel = new QLabel(QString::fromUtf8("評価値: 1234567890"),
 			 statusBar());
   evalLabel->setToolTip(QString::fromUtf8("評価値: 合計 (序盤 終盤"
-					  " 危険 安全 駒補正)"));
+					  " 危険-安全 駒補正)"));
   evalLabel->setAlignment(Qt::AlignHCenter);
   evalLabel->setMinimumSize(evalLabel->sizeHint());
   statusBar()->addWidget(evalLabel);
