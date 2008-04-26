@@ -45,11 +45,11 @@ typedef std::valarray<double> valarray_t;
 void analyze(size_t split, const std::string& output_prefix, 
 	     size_t start_id, size_t num_records, const std::string& kisen_filename);
 
-boost::scoped_ptr<gpsshogi::Eval> eval;
+boost::scoped_ptr<gpsshogi::Eval> my_eval;
 std::string eval_type;
 size_t num_iteration;
 double lambda;
-int max_progress = 8;
+int max_progress = 6;
 size_t min_rating = 1500;
 
 int main(int argc, char **argv)
@@ -270,7 +270,7 @@ void WritePV::operator()()
       // ++cross_validation_randomness;
     }    
     if (i % 100 == 0) {
-      if (i % 500 == 0) {
+      if (i % ((thread_id == 0) ? 500 : 1000) == 0) {
 #if 0
 	if (i && i!=cross_start)
 	  std::cerr << "\n";
@@ -292,7 +292,7 @@ void WritePV::operator()()
     NumEffectState state(kisen_file.getInitialState());
     const vector<Move> moves=kisen_file.getMoves(i);
 
-    Quiesce quiesce(eval.get(), 1, 4); 
+    Quiesce quiesce(my_eval.get(), 1, 4); 
     // Quiesce quiesce(eval, 0, 5);
     for (size_t j=0; j<moves.size(); j++) {
       const Position opponent_king 
@@ -491,7 +491,7 @@ void ReadPV::operator()()
       if (shared->counter < 0)
 	return;
     }
-    // gpsshogi::LogAnalyzer helper(eval.get(), "test-x.txt", "test-y.txt");
+    // gpsshogi::LogAnalyzer helper(my_eval.get(), "test-x.txt", "test-y.txt");
 
     int num_position = 0, num_pv = 0, order = 0;
     KisenFile kisen_file(kisen_filename.c_str());
@@ -526,11 +526,11 @@ void ReadPV::operator()()
       if (!has_best_move)
 	return;
       MoveData selected, sibling;
-      Analyzer::analyzeLeaf(state, pv, *eval, selected);
+      Analyzer::analyzeLeaf(state, pv, *my_eval, selected);
 
       list_t l;
       while (pr.readPv(pv)) {
-	Analyzer::analyzeLeaf(state, pv, *eval, sibling);
+	Analyzer::analyzeLeaf(state, pv, *my_eval, sibling);
 
 	const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
 	const double coef = SigmoidUtil::tpx((sibling.value - selected.value)*turn_coef);
@@ -574,7 +574,7 @@ struct QMultiplier : public osl::stat::SparseRegressionMultiplier
   mutable size_t finished;
   const size_t split;
   explicit QMultiplier(size_t s, int dim) 
-    : osl::stat::SparseRegressionMultiplier(dim, lambda, eval->lambdaStart()), 
+    : osl::stat::SparseRegressionMultiplier(dim, lambda, my_eval->lambdaStart()), 
       finished(0), split(s)
   {
     setSplit(split);
@@ -657,7 +657,7 @@ bool QMultiplier::getVectorXWithID(unsigned int& instance_id,
 
 void learn(size_t split, const valarray_t& y, valarray_t& w)
 {
-  QMultiplier A(split, eval->dimension());
+  QMultiplier A(split, my_eval->dimension());
   SparseIRLS solver(y, &A);
   solver.solve(w);
 };
@@ -718,31 +718,31 @@ void analyze(size_t split, const std::string& output_prefix,
 	     size_t kisen_start, size_t num_records, const std::string& kisen_filename)
 {
   if (eval_type == "piece") {
-    eval.reset(new gpsshogi::PieceEval());
+    my_eval.reset(new gpsshogi::PieceEval());
   }
   else if (eval_type == "rich0") {
-    eval.reset(new gpsshogi::RichEval(0));
+    my_eval.reset(new gpsshogi::RichEval(0));
   }
   else if (eval_type == "rich1") {
-    eval.reset(new gpsshogi::RichEval(1));
+    my_eval.reset(new gpsshogi::RichEval(1));
   }
   else if (eval_type == "frich0") {
-    eval.reset(new gpsshogi::RichEval(0, true));
+    my_eval.reset(new gpsshogi::RichEval(0, true));
   }
   else if (eval_type == "frich1") {
-    eval.reset(new gpsshogi::RichEval(1, true));
+    my_eval.reset(new gpsshogi::RichEval(1, true));
   }
   else if (eval_type == "frich2") {
-    eval.reset(new gpsshogi::RichEval(2, true));
+    my_eval.reset(new gpsshogi::RichEval(2, true));
   }
   else if (eval_type == "progress") {
-    eval.reset(new gpsshogi::ProgressEval());
+    my_eval.reset(new gpsshogi::ProgressEval());
   }
   else {
     std::cerr << "unknown eval type " << eval_type << "\n";
     throw std::runtime_error("unknown eval type");
   }
-  std::cerr << "dimension " << eval->dimension() << " max-active " << eval->maxActive() << "\n";
+  std::cerr << "dimension " << my_eval->dimension() << " max-active " << my_eval->maxActive() << "\n";
 
   std::string log_filename = output_prefix + eval_type + "-irls-log.txt";
   std::ofstream olog(log_filename.c_str());
@@ -758,8 +758,8 @@ void analyze(size_t split, const std::string& output_prefix,
   for (size_t j=0; j<split; ++j)
     read_thread.push_back(new ReadPV(j, pv_base, kisen_filename));
   
-  valarray_t w, old_w(eval->dimension()), scaled_w(eval->dimension());
-  eval->saveWeight(&old_w[0]);
+  valarray_t w, old_w(my_eval->dimension()), scaled_w(my_eval->dimension());
+  my_eval->saveWeight(&old_w[0]);
   for (size_t i=0; i<num_iteration+1; ++i) {
     os << "iteration " << i << "\n";
     time_t now = time(0);
@@ -782,6 +782,7 @@ void analyze(size_t split, const std::string& output_prefix,
 	  werrors[0].merge(werrors[j]);
       }
       std::cerr << "\n  mean errors in search " << werrors[0].getAverage() << "\n";
+      olog << "\n  mean errors in search " << werrors[0].getAverage() << "\n";
     }
     if (i == num_iteration)
       break;
@@ -826,17 +827,17 @@ void analyze(size_t split, const std::string& output_prefix,
     consumed = clock() - consumed;
     std::cerr << "  cpu time " << consumed / CLOCKS_PER_SEC << "\n";
 
-    eval->setWeight(&w[0]);
-    eval->showSummary(std::cerr);
-    eval->showSummary(olog);
+    my_eval->setWeight(&w[0]);
+    my_eval->showSummary(std::cerr);
+    my_eval->showSummary(olog);
     {
       std::ostringstream ss;
       ss << output_prefix << eval_type + "-irls-" << i << ".txt";
-      eval->save(ss.str().c_str());
+      my_eval->save(ss.str().c_str());
     }
     // std::cerr << "push/pop " << wait_push << " " << wait_pop << "\n";
     assert(Q.size() == 0);
-    eval->saveWeight(&scaled_w[0]);	// after scaling
+    my_eval->saveWeight(&scaled_w[0]);	// after scaling
     old_w -= scaled_w;
     old_w = abs(old_w);
     std::cerr << "weight change: max " << old_w.max() << " ave. " << old_w.sum()/old_w.size()

@@ -1,0 +1,80 @@
+/* piecePair.cc
+ */
+#include "eval/piecePair.h"
+#include "eval/indexCache.h"
+#include "osl/centering5x3.h"
+#include <iostream>
+#include <iomanip>
+
+
+gpsshogi::
+PiecePair::PiecePair()
+{
+  PiecePairFeature::init();
+}
+
+gpsshogi::
+PiecePair::~PiecePair()
+{
+}
+
+void gpsshogi::
+PiecePair::features(const NumEffectState& state, double& value,
+		   vector<std::pair<int, double> >& v, int offset) const
+{
+  value = 0.0;
+  IndexCache<40*10*3> indices;
+  for (int i=0; i<Piece::SIZE; i++) {
+    const Piece p = state.getPieceOf(i);
+    if (! p.isOnBoard())
+      continue;
+    for (size_t i=0; i<PiecePairFeature::offsets.size(); ++i) {
+      const Position target = p.position() + offsets[i];
+      const Piece q = state.getPieceAt(target);
+      if (! q.isPiece() || target.isPieceStand() || q.number() <= p.number()) // 反対向きの重複排除
+	continue;
+      assert(p.isOnBoard() && q.isOnBoard());
+      CArray<int,3> index = PiecePairFeature::index(i, q, p);
+      for (size_t i=0; i<index.size(); ++i) {
+	if (index[i] == 0)
+	  continue;
+	indices.add(abs(index[i]), index[i] > 0 ? 1.0 : -1.0);
+	value += (index[i] > 0 ? 1.0 : -1.0)*values[abs(index[i])];
+      }
+    }
+  }
+  indices.uniqWrite(v, offset);
+}
+
+void gpsshogi::
+PiecePair::showSummary(std::ostream& os) const
+{
+  os << "PiecePair min. " << values.min() 
+     << " abs(ave.) " << abs(values).sum()/(double)dimension()
+     << " ave. " << values.sum()/(double)dimension() << " max. " << values.max() << "\n";
+}
+
+void gpsshogi::
+PiecePair::showAll(std::ostream& os) const
+{
+  showSummary(os);
+}
+
+size_t gpsshogi::
+PiecePair::maxActive() const
+{
+  return 40*10*3;
+}
+
+void gpsshogi::
+PiecePair::setRandom()
+{
+  EvalComponent::setRandom();
+  PiecePairFeature::sanitize(*this);
+}
+
+/* ------------------------------------------------------------------------- */
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

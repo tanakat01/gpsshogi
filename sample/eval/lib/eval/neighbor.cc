@@ -1,6 +1,7 @@
 /* neighbor.cc
  */
 #include "eval/neighbor.h"
+#include "eval/indexCache.h"
 #include "osl/effect_util/effectUtil.h"
 #include <iostream>
 #include <iomanip>
@@ -54,48 +55,26 @@ Neighbor<PieceProperty>::features(const NumEffectState& state, double& value,
 				  vector<std::pair<int, double> >& v, int offset) const
 {
   value = 0.0;
-  // CArray<int, DIM> indices = {{ 0 }};
-
-  FixedCapacityVector<std::pair<int,double>,PieceProperty::size*80> indices;
+  IndexCache<PieceProperty::size*80> indices;
 
   for (int i=0; i<Piece::SIZE; ++i) {
     Piece p = state.getPieceOf(i);
     if (p.position().isPieceStand())
       continue;
     index_t index = this->index(p, this->dir1, state);
-    for (size_t j=0; j<index.size(); ++j)
-      indices.push_back(std::make_pair(index[j], (p.owner() == BLACK) ? 1.0 : -1.0));
+    for (size_t j=0; j<index.size(); ++j) {
+      value += eval::delta(p.owner())*value(index[j]);
+      indices.add(index[j], (p.owner() == BLACK) ? 1.0 : -1.0);
+    }
     if (this->dir1 != this->dir2) {
       index_t index2 = this->index(p, this->dir2, state);
-      for (size_t j=0; j<index2.size(); ++j)
-	indices.push_back(std::make_pair(index2[j], (p.owner() == BLACK) ? 1.0 : -1.0));
-    }
-  }
-  std::sort(indices.begin(), indices.end());
-  // uniq
-  int cur = -1;
-  double cur_weight = 0.0;
-  
-  for (size_t i=0; i < indices.size(); ++i) {
-    if (indices[i].first != cur) {
-      if (cur >= 0 && cur_weight != 0.0) {
-	v.push_back(std::make_pair(cur+offset, cur_weight));
+      for (size_t j=0; j<index2.size(); ++j) {
+	value += eval::delta(p.owner())*value(index[j]);
+	indices.add(index2[j], (p.owner() == BLACK) ? 1.0 : -1.0);
       }
-      cur = indices[i].first;
-      cur_weight = 0.0;
     }
-    cur_weight += indices[i].second;
   }
-  if (cur >= 0 && cur_weight != 0.0)
-    v.push_back(std::make_pair(cur+offset, cur_weight));
-#if 0
-  for (int i=0; i<DIM; ++i) {
-    if (indices[i] == 0)
-      continue;
-    v.push_back(std::make_pair(i+offset, indices[i]));
-    value += values[i]*indices[i];
-  }
-#endif
+  indices.uniqWrite(v, offset);
 }
 
 template <class PieceProperty>

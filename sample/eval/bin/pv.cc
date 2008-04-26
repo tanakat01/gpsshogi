@@ -16,7 +16,7 @@
 namespace po = boost::program_options;
 using namespace osl;
 using namespace gpsshogi;
-boost::scoped_ptr<gpsshogi::Eval> eval;
+boost::scoped_ptr<gpsshogi::Eval> my_eval;
 std::string eval_type, kisen_filename, csa_filename;
 size_t record_id, position_id, move_id;
 bool all_move = false; // true;
@@ -66,25 +66,25 @@ int main(int argc, char **argv)
   }
 
   if (eval_type == "piece") {
-    eval.reset(new gpsshogi::PieceEval());
+    my_eval.reset(new gpsshogi::PieceEval());
   }
   else if (eval_type == "rich0") {
-    eval.reset(new gpsshogi::RichEval(0));
+    my_eval.reset(new gpsshogi::RichEval(0));
   }
   else if (eval_type == "rich1") {
-    eval.reset(new gpsshogi::RichEval(1));
+    my_eval.reset(new gpsshogi::RichEval(1));
   }
   else if (eval_type == "frich0") {
-    eval.reset(new gpsshogi::RichEval(0, true));
+    my_eval.reset(new gpsshogi::RichEval(0, true));
   }
   else if (eval_type == "frich1") {
-    eval.reset(new gpsshogi::RichEval(1, true));
+    my_eval.reset(new gpsshogi::RichEval(1, true));
   }
   else if (eval_type == "frich2") {
-    eval.reset(new gpsshogi::RichEval(2, true));
+    my_eval.reset(new gpsshogi::RichEval(2, true));
   }
   else if (eval_type == "progress") {
-    eval.reset(new gpsshogi::ProgressEval());
+    my_eval.reset(new gpsshogi::ProgressEval());
   }
   else {
     std::cerr << "unknown eval type " << eval_type << "\n";
@@ -98,7 +98,7 @@ int main(int argc, char **argv)
     MoveVector pv;
     std::cerr << state << "\n";
     int value;
-    Quiesce quiesce(eval.get(), 1, 4); 
+    Quiesce quiesce(my_eval.get(), 1, 4); 
     {
       quiesce.quiesce(state, value, pv, -1000, 1000);
       std::cerr << pv << value << "\n";
@@ -109,7 +109,7 @@ int main(int argc, char **argv)
   KisenFile kisen_file(kisen_filename.c_str());
   NumEffectState state(kisen_file.getInitialState());
   const vector<Move> moves=kisen_file.getMoves(record_id);
-  Quiesce quiesce(eval.get(), 5, 8); 
+  Quiesce quiesce(my_eval.get(), 5, 8); 
   for (size_t j=0; j<position_id; j++) {
     const Position opponent_king 
       = state.getKingPosition(alt(state.getTurn()));
