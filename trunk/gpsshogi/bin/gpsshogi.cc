@@ -199,10 +199,18 @@ void play(int argc,char **argv)
   else
   {
     // normal book
-    black_book.reset(new WeightTracer(makeWeightedBook(),
-				      verbose && match_options.sente));
-    white_book.reset(new WeightTracer(makeWeightedBook(),
-				      verbose && (! match_options.sente)));
+    if (opening_options.is_determinate)
+    {
+      black_book.reset(new DeterminateWeightTracer(makeWeightedBook(),
+                                        verbose && match_options.sente));
+      white_book.reset(new DeterminateWeightTracer(makeWeightedBook(),
+                                        verbose && (! match_options.sente)));
+    } else {
+      black_book.reset(new WeightTracer(makeWeightedBook(),
+                                        verbose && match_options.sente));
+      white_book.reset(new WeightTracer(makeWeightedBook(),
+                                        verbose && (! match_options.sente)));
+    }
   }
 
   boost::scoped_ptr<BookPlayer> black;
