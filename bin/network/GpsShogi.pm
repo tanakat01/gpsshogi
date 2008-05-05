@@ -84,7 +84,7 @@ sub respawn ($) {
     print $logger "SYSTEM:try respawn ".$this->{num_respawned}."\n"
 	if ($logger);
     return 0
-	if (++$this->{num_respawned} > 10);
+	if (++$this->{num_respawned} > 100);
     # backup
     my $config = $this->{config};
     system("mv", $config->{record_filename},
@@ -141,11 +141,12 @@ sub read ($)
 	print STDERR "FGPS:$line",&ctime(time);
 	print $logger "FGPS:$line",&ctime(time)
 	    if ($this->{logger});
+	return $line;
     } else {
 	warn "prog_read failed";
 	return $this->respawn_and_read();
     }
-    return $line;
+    return '%TORYO';
 }
 
 # utility
