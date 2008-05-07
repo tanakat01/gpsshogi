@@ -88,6 +88,7 @@ public slots:
   void kifuAnalyze();
   void openEvalGraph();
   void editState();
+  void evalDebug();
 private slots:
   void closeTab();
   void notifyOrientation(QWidget *widget);

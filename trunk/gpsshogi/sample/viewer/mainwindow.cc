@@ -9,6 +9,7 @@
 
 #include "viewer.h"
 #include "copyLabel.h"
+#include "clickableLabel.h"
 
 MainWindow::MainWindow(QWidget *parent, const char *name)
   : QMainWindow(parent, name)
@@ -195,6 +196,11 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(kifuAnalyzeAction, SIGNAL(activated()), viewer, SLOT(kifuAnalyze()));
   kifuAnalyzeAction->addTo(analysisMenu);
 
+  QAction *evalDebugAction = new QAction(tr("Analyze &Evaluation Function"),
+					 this);
+  connect(evalDebugAction, SIGNAL(activated()), viewer, SLOT(evalDebug()));
+  evalDebugAction->addTo(analysisMenu);
+
   QMenu *viewMenu = new QMenu(this);
 
   flipAction = new QAction(tr("&Flip View"), this);
@@ -240,13 +246,14 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   turnLabel->setMinimumSize(turnLabel->sizeHint());
   statusBar()->addWidget(turnLabel);
 
-  evalLabel = new QLabel(QString::fromUtf8("評価値: 1234567890"),
-			 statusBar());
+  evalLabel = new ClickableLabel(QString::fromUtf8("評価値: 1234567890"),
+				 statusBar());
   evalLabel->setToolTip(QString::fromUtf8("評価値: 合計 (序盤 終盤"
 					  " 危険-安全 駒補正)"));
   evalLabel->setAlignment(Qt::AlignHCenter);
   evalLabel->setMinimumSize(evalLabel->sizeHint());
   statusBar()->addWidget(evalLabel);
+  connect(evalLabel, SIGNAL(clicked()), viewer, SLOT(evalDebug()));
 
   progressLabel = new QLabel(QString::fromUtf8("進行度: 12"),
 			     statusBar());

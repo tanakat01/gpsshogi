@@ -14,6 +14,7 @@
 #include "kisendialog.h"
 #include "networkdialog.h"
 #include "kifuFile.h"
+#include "evalDebug.h"
 
 #if QT_VERSION < 0x040000
 #include "boardEditor.h"
@@ -122,8 +123,8 @@ const EvalInfo Viewer::evalState()
   {
     osl::eval::ProgressEval eval(nState);
     result.total   = eval.value();
-    result.opening = eval.openingValue()*16;
-    result.ending  = eval.endgameValue()*16;
+    result.opening = eval.openingValue() * (16 - eval.progress16().value());
+    result.ending  = eval.endgameValue() * eval.progress16().value();
     result.attack_defense  = eval.attackDefenseBonus();
     result.minor   = eval.minorPieceValue();
   }
@@ -788,6 +789,26 @@ void Viewer::editState()
   TabChild *child = (TabChild *)currentPage();
   editor->setState(child->getState());
   showPage(editor);
+}
+
+void Viewer::evalDebug()
+{
+  TabChild *child = (TabChild *)currentPage();
+  EvalDebugDialog *dialog = new EvalDebugDialog(child->getState(),
+						this);
+  if (child->inherits("BoardTabChild"))
+  {
+    BoardTabChild *board_tab_child = (BoardTabChild *)child;
+    connect(board_tab_child,
+	    SIGNAL(statusChanged(const osl::state::SimpleState &,
+				 const osl::stl::vector<osl::Move> &,
+				 int, osl::Move)),
+	    dialog, SLOT(setStatus(const osl::state::SimpleState &,
+				   const osl::stl::vector<osl::Move> &,
+				   int, osl::Move)));
+  }
+  dialog->show();
+  dialog->raise();
 }
 
 // ;;; Local Variables:
