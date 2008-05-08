@@ -4,6 +4,7 @@
 #include <QTableView>
 #include <QPushButton>
 #include <QVBoxLayout>
+#include <QTableWidget>
 #include "osl/state/numEffectState.h"
 #include "osl/eval/progressEval.h"
 
@@ -18,6 +19,7 @@ public:
   QVariant headerData(int section, Qt::Orientation orientation,
 		      int role = Qt::DisplayRole) const;
   void setStatus(const osl::state::SimpleState &state);
+  osl::eval::ProgressDebugInfo debugInfo() const { return debug_info; }
 private:
   QStringList headers;
   osl::eval::ProgressDebugInfo debug_info;
@@ -108,13 +110,63 @@ EvalDebug::EvalDebug(
   model = new EvalDebugModel(s, this);
   QVBoxLayout *layout = new QVBoxLayout(this);
   QTableView *view = new QTableView(this);
+  detail = new QTableWidget(this);
+  connect(view, SIGNAL(clicked(const QModelIndex &)),
+	  this, SLOT(itemClicked(const QModelIndex &)));
   view->setModel(model);
   layout->addWidget(view);
+  layout->addWidget(detail);
 }
 
 void EvalDebug::setStatus(const osl::state::SimpleState &state)
 {
   model->setStatus(state);
+}
+
+void EvalDebug::itemClicked(const QModelIndex &index)
+{
+  if (index.column() == 3)
+  {
+    detail->clear();
+    detail->setRowCount(2);
+    detail->setColumnCount(4);
+
+    QStringList row_header, column_header;
+    row_header << "WHITE" << "BLACK";
+    column_header << "Danger" << "Defense" << "" << "";
+    detail->setHorizontalHeaderLabels(column_header);
+    detail->setVerticalHeaderLabels(row_header);
+
+    const osl::eval::ProgressDebugInfo debug_info = model->debugInfo();
+    QTableWidgetItem *white_danger =
+      new QTableWidgetItem(tr("%1").arg(debug_info.white_danger));
+    QTableWidgetItem *white_defense =
+      new QTableWidgetItem(tr("%1").arg(debug_info.white_defense));
+    QTableWidgetItem *black_danger =
+      new QTableWidgetItem(tr("%1").arg(debug_info.black_danger));
+    QTableWidgetItem *black_defense =
+      new QTableWidgetItem(tr("%1").arg(debug_info.black_defense));
+    QTableWidgetItem *bonus_formula =
+      new QTableWidgetItem(tr("%1 - %2 / 2 - %3 + %4 / 2").
+			   arg(debug_info.white_danger).
+			   arg(debug_info.white_defense).
+			   arg(debug_info.black_danger).
+			   arg(debug_info.black_defense));
+
+    QTableWidgetItem *bonus =
+      new QTableWidgetItem(tr("%1").
+			   arg(debug_info.white_danger - 
+			       debug_info.white_defense / 2
+			       - debug_info.black_danger
+			       + debug_info.black_defense / 2));
+
+    detail->setItem(0, 0, white_danger);
+    detail->setItem(0, 1, white_defense);
+    detail->setItem(1, 0, black_danger);
+    detail->setItem(1, 1, black_defense);
+    detail->setItem(0, 3, bonus_formula);
+    detail->setItem(1, 3, bonus);
+  }
 }
 
 EvalDebugDialog::EvalDebugDialog(

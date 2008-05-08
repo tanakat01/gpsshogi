@@ -3,21 +3,27 @@
 
 #include <QWidget>
 #include <QDialog>
+#include <QModelIndex>
 #include "osl/state/numEffectState.h"
 #include "osl/stl/vector.h"
 
 class QAbstractItemModel;
+class QTableWidget;
 class EvalDebugModel;
 
 class EvalDebug : public QWidget
 {
+  Q_OBJECT
 public:
   EvalDebug(
     const osl::state::NumEffectState &s,
     QWidget *parent = 0, const char *name = 0);
   void setStatus(const osl::state::SimpleState &state);
+private slots:
+  void itemClicked(const QModelIndex &index);
 private:
   EvalDebugModel *model;
+  QTableWidget *detail;
 };
 
 class EvalDebugDialog : public QDialog
