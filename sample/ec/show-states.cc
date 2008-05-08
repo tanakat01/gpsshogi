@@ -1,5 +1,6 @@
 #include "osl/apply_move/applyMove.h"
 #include "osl/state/numEffectState.h"
+#include "osl/effect/numBitmapEffect.h"
 #include "osl/eval/progressEval.h"
 #include "osl/effect_util/effectUtil.h"
 #include "osl/record/kisen.h"
@@ -7,6 +8,7 @@
 #include "osl/mobility/rookMobility.h"
 #include "osl/search/quiescenceSearch2.h"
 #include "osl/search/simpleHashTable.h"
+#include "osl/progress/effect5x3.h"
 #include "osl/pieceStand.h"
 #include "osl/checkmate/king8Info.h"
 #include "osl/record/csa.h"
@@ -37,6 +39,117 @@ bool noMajorPieces(const osl::state::NumEffectState &state,
       return false;
   }
   return true;
+}
+
+bool knightDiagonal(const osl::state::NumEffectState &state)
+{
+  const osl::Position king = state.getKingPosition<osl::BLACK>();
+  if (king.x() <= 7 && king.y() >= 3)
+  {
+    const osl::Piece target_piece =
+      state.getPieceAt(osl::Position(king.x() + 2, king.y() - 2));
+    if (target_piece.isOnBoardByOwner<osl::WHITE>() &&
+	target_piece.ptype() == osl::KNIGHT)
+      return true;
+  }
+  if (king.x() >= 3 && king.y() >= 3)
+  {
+    const osl::Piece target_piece =
+      state.getPieceAt(osl::Position(king.x() - 2, king.y() - 2));
+    if (target_piece.isOnBoardByOwner<osl::WHITE>() &&
+	target_piece.ptype() == osl::KNIGHT)
+      return true;
+  }
+  return false;
+}
+
+int countRank9Effect(const osl::state::NumEffectState &state)
+{
+  int result = 0;
+  const osl::Position king = state.getKingPosition<osl::BLACK>();
+  const osl::Position center = osl::Centering5x3::adjustCenter(king);
+
+  for (int x = center.x() - 2; x <= center.x() + 2; ++x)
+  {
+    result += state.countEffect(osl::WHITE, osl::Position(x, 9));
+  }
+
+  return result;
+}
+
+bool canGoUp(const osl::state::NumEffectState &state)
+{
+  const osl::Position king = state.getKingPosition<osl::BLACK>();
+  if (king.y() == 1)
+    return true;
+  for (int x = std::max(1, king.x() - 1);
+       x <= std::min(king.x() + 1, 9); ++x)
+  {
+    osl::Position target(x, king.y() - 1);
+    if (!state.getPieceAt(target).isOnBoardByOwner(osl::BLACK) &&
+	!state.hasEffectBy<osl::WHITE>(target))
+      return true;
+  }
+  return false;
+}
+
+bool canGoLeft(const osl::state::NumEffectState &state)
+{
+  const osl::Position king = state.getKingPosition<osl::BLACK>();
+  if (king.x() == 9)
+    return false;
+  for (int y = std::max(1, king.y() - 1);
+       y <= std::min(king.y() + 1, 9); ++y)
+  {
+    osl::Position target(king.x() + 1, y);
+    if (!state.getPieceAt(target).isOnBoardByOwner(osl::BLACK) &&
+	!state.hasEffectBy<osl::WHITE>(target))
+      return true;
+  }
+  return false;
+}
+
+static bool middleKnight(const osl::state::NumEffectState& state)
+{
+  for (int i = osl::PtypeTraits<osl::KNIGHT>::indexMin;
+       i < osl::PtypeTraits<osl::KNIGHT>::indexLimit; ++i)
+  {
+    osl::Piece knight = state.getPieceOf(i);
+    if (knight.isOnBoard() && !knight.isPromoted() &&
+	knight.owner() == osl::WHITE && knight.position().y() > 3)
+    {
+      const osl::Position up =
+	osl::Board_Table.nextPosition(knight.owner(),
+				      knight.position(),
+				      osl::U);
+      if (state.getPieceAt(up).isEmpty() &&
+	  !state.hasEffectBy(knight.owner(), up))
+      {
+	return true;
+      }
+    }
+  }
+  return false;
+}
+
+static bool ownRookRank(const osl::state::NumEffectState& state)
+{
+  for (int i = osl::PtypeTraits<osl::ROOK>::indexMin;
+       i < osl::PtypeTraits<osl::ROOK>::indexLimit; ++i)
+  {
+    const osl::Piece rook = state.getPieceOf(i);
+    if (rook.isOnBoardByOwner(osl::BLACK) &&
+	!rook.position().canPromote(osl::BLACK) &&
+	state.hasEffectByPtype<osl::SILVER>(
+	  osl::BLACK,
+	  osl::Position(rook.position().x(), 4)) &&
+	!state.getPieceAt(osl::Position(rook.position().x(), 5)).isOnBoardByOwner(osl::WHITE) &&
+	!state.getPieceAt(osl::Position(rook.position().x(), 3)).isOnBoardByOwner(osl::BLACK) &&
+	state.countEffect(osl::WHITE, 
+			  osl::Position(rook.position().x(), 3)) <= 1)
+      return true;
+  }
+  return false;
 }
 
 int main(int argc, char **argv)
@@ -109,8 +222,8 @@ int main(int argc, char **argv)
   ipx.replace(ipx.rfind("."), 4, ".ipx");
   osl::record::KisenIpxFile kisen_ipx(ipx);
   osl::eval::ProgressEval::setUp();
-  const int min = osl::eval::PtypeEvalTraits<osl::PAWN>::val * 16 / 2 * 50;
-  const int max = osl::eval::PtypeEvalTraits<osl::PAWN>::val * 16 / 2 * 51;
+  const int min = osl::eval::PtypeEvalTraits<osl::PAWN>::val * 16 / 2 * 0;
+  const int max = osl::eval::PtypeEvalTraits<osl::PAWN>::val * 16 / 2 * 100;
   int count = 0;
 
   for (size_t i = start; i < kisen.size() && i < end; i++)
@@ -141,10 +254,19 @@ int main(int argc, char **argv)
     }
 
     // eval.openingValue() < 0 && result == "-"
+    // noMajorPieces(state, osl::BLACK) && result == "+" &&
+    // knightDiagonal(state) && result == "-" &&
+    // progress.progress16().value() <= 3 &&
     for (size_t j = 0; j <= end_index; j++)
     {
-      if (min <= eval.value() && eval.value() <= max &&
-	  noMajorPieces(state, osl::BLACK) && result == "-" &&
+      if (!(j < moves.size() - 1 &&
+	    moves[j+1].to() != moves[j].to()) &&
+	  (min <= eval.value() && eval.value() <= max) &&
+	  result == "-" &&
+	  osl::progress::Effect5x3::countEffectPieces<osl::BLACK>(state) == 1 &&
+	  eval.openingValue() < -512 * 2 &&
+	  state.getTurn() == osl::BLACK &&
+	  eval.attackDefenseBonus() > 0 &&
 	  !osl::EffectUtil::isKingInCheck(state.getTurn(), state))
       {
 	std::string filename =

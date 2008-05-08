@@ -711,9 +711,8 @@ public:
 class MobilityWinRatio : public WinRatioBase
 {
   AllWinRatio ratio;
-  // Black only
-  osl::misc::CArray2d<WinRatio, 10, 17> bishop_mobility;
-  osl::misc::CArray2d<WinRatio, 10, 17> pbishop_mobility;
+  osl::misc::CArray2d<WinRatio, 2, 17> bishop_mobility;
+  osl::misc::CArray2d<WinRatio, 2, 17> pbishop_mobility;
   void add1(const std::string& result,
 	    const std::vector<int>& standard_values,
 	    const std::vector<std::string>& values,
@@ -722,13 +721,12 @@ class MobilityWinRatio : public WinRatioBase
     osl::Player player = values[VALUE_START + offset] == "+" ? osl::BLACK : osl::WHITE;
     bool promoted = values[VALUE_START + offset + 1] == "1";
     int mobility = atoi(values[VALUE_START + offset + 2].c_str());
-    int y = atoi(values[VALUE_START + offset + 4].c_str());
     if (player == osl::BLACK && mobility >= 0)
     {
       if (promoted)
-	pbishop_mobility[y][mobility].add(result, standard_values, values);
+	pbishop_mobility[osl::playerToIndex(player)][mobility].add(result, standard_values, values);
       else
-	bishop_mobility[y][mobility].add(result, standard_values, values);
+	bishop_mobility[osl::playerToIndex(player)][mobility].add(result, standard_values, values);
     }
   }
 public:
@@ -749,8 +747,8 @@ public:
       for (size_t j = 0; j < bishop_mobility.size2(); ++j)
       {
 	std::string filename =
-	  (boost::format("%1%-bishop-%2%.txt") % j
-	   % i).str();
+	  (boost::format("%1%-bishop-%2%.txt") % (i == 0 ? "BLACK" : "WHITE")
+	   % j).str();
 	bishop_mobility[i][j].output(filename);
       }
     }
@@ -759,8 +757,8 @@ public:
       for (size_t j = 0; j < pbishop_mobility.size2(); ++j)
       {
 	std::string filename =
-	  (boost::format("%1%-pbishop-%2%.txt") % j
-	   % i).str();
+	  (boost::format("%1%-pbishop-%2%.txt") % (i == 0 ? "BLACK" : "WHITE")
+	   % j).str();
 	pbishop_mobility[i][j].output(filename);
       }
     }
@@ -1172,6 +1170,49 @@ public:
   }
 };
 
+template <class Ratio>
+class Rank7WinRatio : public WinRatioBase
+{
+  AllWinRatio all_ratio;
+  osl::misc::CArray2d<Ratio, 2, 10> ratio;
+  std::string prefix_;
+public:
+  void add(const std::string& result,
+	   const std::vector<int>& standard_values,
+	   const std::vector<std::string>& values)
+  {
+    all_ratio.add(result, standard_values, values);
+    int black_effect = atoi(values[VALUE_START].c_str());
+    int white_effect = atoi(values[VALUE_START + 1].c_str());
+    if (black_effect != -1)
+    {
+      black_effect = std::min(static_cast<int>(ratio.size2()) - 1,
+			      black_effect);
+      ratio[0][black_effect].add(result, standard_values, values);
+    }
+    if (white_effect != -1)
+    {
+      white_effect = std::min(static_cast<int>(ratio.size2()) - 1,
+			      white_effect);
+      ratio[1][white_effect].add(result, standard_values, values);
+    }
+ }
+  void output(const std::string &prefix = "")
+  {
+    all_ratio.output();
+    for (size_t i = 0; i < ratio.size1(); ++i)
+    {
+      for (size_t j = 0; j < ratio.size2(); ++j)
+      {
+	const std::string filename =
+	  (boost::format("%1%%2%-7effect-%3%-") % prefix.c_str()
+	   % (i == 0 ? "BLACK" : "WHITE") % j).str();
+	ratio[i][j].output(filename);
+      }
+    }
+  }
+};
+
 void compute_ratio(const std::string &filename,
 		   WinRatioBase &ratio)
 {
@@ -1231,7 +1272,7 @@ int main(int argc, char **argv)
   const std::vector<std::string> files =
     vm["input-file"].as< std::vector<std::string> >();
 
-  KingYWinRatio ratio;
+  //KingYWinRatio ratio;
   //KingWinRatio ratio;
   //UnsupportedGSWinRatio ratio;
   //K24GSCountWinRatio ratio;
@@ -1264,6 +1305,7 @@ int main(int argc, char **argv)
   //ThreatWinRatio ratio;
   //AllWinRatio ratio;
   //ControlXWinRatio<WinRatioForT> ratio;
+  Rank7WinRatio<WinRatioForT> ratio;
   for (size_t i = 0; i < files.size(); i++)
   {
     compute_ratio(files[i], ratio);
