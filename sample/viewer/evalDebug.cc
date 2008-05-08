@@ -167,6 +167,45 @@ void EvalDebug::itemClicked(const QModelIndex &index)
     detail->setItem(0, 3, bonus_formula);
     detail->setItem(1, 3, bonus);
   }
+  if (index.column() == 4)
+  {
+    detail->clear();
+    detail->setRowCount(1);
+    detail->setColumnCount(6);
+
+    QStringList column_header;
+    column_header << "Mobility" << "Two Rooks" << "Knight CHeck"
+		  << "Rook Rank" << "King Enter" << "Middle King";
+    detail->setHorizontalHeaderLabels(column_header);
+    const osl::eval::ProgressDebugInfo debug_info = model->debugInfo();
+    detail->setItem(0, 0,
+		    new QTableWidgetItem(tr("%1").arg(debug_info.mobility_bonus)));
+    detail->setItem(0, 1,
+		    new QTableWidgetItem(tr("%1").arg(debug_info.two_rook_bonus)));
+    detail->setItem(0, 2,
+		    new QTableWidgetItem(tr("%1").arg(debug_info.knight_check_bonus)));
+    detail->setItem(0, 3,
+		    new QTableWidgetItem(tr("%1").arg(debug_info.rook_rank_bonus)));
+    detail->setItem(0, 4,
+		    new QTableWidgetItem(tr("%1").arg(debug_info.enter_king_bonus)));
+    detail->setItem(0, 5,
+		    new QTableWidgetItem(tr("%1").arg(debug_info.middle_king_bonus)));
+  }
+  if (index.column() == 5)
+  {
+    detail->clear();
+    detail->setRowCount(1);
+    detail->setColumnCount(2);
+
+    QStringList column_header;
+    column_header << "King8 Attack" << "Pin";
+    detail->setHorizontalHeaderLabels(column_header);
+    const osl::eval::ProgressDebugInfo debug_info = model->debugInfo();
+    detail->setItem(0, 0,
+		    new QTableWidgetItem(tr("%1").arg(debug_info.king8_attack_bonus)));
+    detail->setItem(0, 1,
+		    new QTableWidgetItem(tr("%1").arg(debug_info.pin_bonus)));
+  }
 }
 
 EvalDebugDialog::EvalDebugDialog(
