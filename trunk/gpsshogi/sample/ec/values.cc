@@ -1626,6 +1626,113 @@ struct ControlX : public Base
   }
 };
 
+struct RookSafeMobility : public Base
+{
+  void print(const osl::state::NumEffectState &state)
+  {
+    for (int i = osl::PtypeTraits<osl::ROOK>::indexMin;
+	 i < osl::PtypeTraits<osl::ROOK>::indexLimit;
+	 ++i)
+    {
+      const osl::Piece piece = state.getPieceOf(i);
+      std::cout << piece.owner() << " "
+		<< (osl::isPromoted(piece.ptype()) ? 1 : 0) << " ";
+      if (piece.isOnBoard())
+      {
+	std::cout << (osl::mobility::RookMobility::countVerticalSafe(piece.owner(), state, piece) +
+		      osl::mobility::RookMobility::countHorizontalSafe(piece.owner(), state, piece))
+		  << " "
+		  << piece.position().x() << " "
+		  << piece.position().y() << " ";
+      }
+      else
+      {
+	std::cout << "-1 -1 -1 ";
+      }
+    }
+  }
+};
+
+struct BishopSafeMobility : public Base
+{
+  void print(const osl::state::NumEffectState &state)
+  {
+    for (int i = osl::PtypeTraits<osl::BISHOP>::indexMin;
+	 i < osl::PtypeTraits<osl::BISHOP>::indexLimit;
+	 ++i)
+    {
+      const osl::Piece piece = state.getPieceOf(i);
+      std::cout << piece.owner() << " "
+		<< (osl::isPromoted(piece.ptype()) ? 1 : 0) << " ";
+      if (piece.isOnBoard())
+      {
+	std::cout << osl::mobility::BishopMobility::countSafe(piece.owner(), state, piece)
+		  << " "
+		  << piece.position().x() << " "
+		  << piece.position().y() << " ";
+      }
+      else
+      {
+	std::cout << "-1 -1 -1 ";
+      }
+    }
+  }
+};
+
+struct Rank7Effect : public Base
+{
+  template <osl::Player P>
+  int countEffect(const osl::state::NumEffectState &state)
+  {
+    const osl::Position king = state.getKingPosition<P>();
+    if ((P == osl::BLACK && king.y() != 9) ||
+	(P == osl::WHITE && king.y() != 1))
+      return -1;
+
+    const osl::Position center = osl::Centering5x3::adjustCenter(king);
+    int count = 0;
+    const int y = P == osl::BLACK ? 7 : 3;
+    for (int x = center.x() - 2; x <= center.x() + 2; ++x)
+    {
+      const osl::Position target(x, y);
+      count += state.countEffect(osl::PlayerTraits<P>::opponent, target);
+    }
+    return count;
+  }
+  void print(const osl::state::NumEffectState &state)
+  {
+    std::cout << countEffect<osl::BLACK>(state) << " "
+	      << countEffect<osl::WHITE>(state) << " ";
+  }
+};
+
+struct Rank9Effect : public Base
+{
+  template <osl::Player P>
+  int countEffect(const osl::state::NumEffectState &state)
+  {
+    const osl::Position king = state.getKingPosition<P>();
+    if ((P == osl::BLACK && king.y() != 7) ||
+	(P == osl::WHITE && king.y() != 3))
+      return -1;
+
+    const osl::Position center = osl::Centering5x3::adjustCenter(king);
+    int count = 0;
+    const int y = P == osl::BLACK ? 9 : 1;
+    for (int x = center.x() - 2; x <= center.x() + 2; ++x)
+    {
+      const osl::Position target(x, y);
+      count += state.countEffect(osl::PlayerTraits<P>::opponent, target);
+    }
+    return count;
+  }
+  void print(const osl::state::NumEffectState &state)
+  {
+    std::cout << countEffect<osl::BLACK>(state) << " "
+	      << countEffect<osl::WHITE>(state) << " ";
+  }
+};
+
 int main(int argc, char **argv)
 {
   size_t start, end;
@@ -1806,6 +1913,22 @@ int main(int argc, char **argv)
   {
     out.reset(new ControlX);
   }
+  else if (output == "saferook")
+  {
+    out.reset(new RookSafeMobility);
+  }
+  else if (output == "safebishop")
+  {
+    out.reset(new BishopSafeMobility);
+  }
+  else if (output == "rank7")
+  {
+    out.reset(new Rank7Effect);
+  }
+  else if (output == "rank9")
+  {
+    out.reset(new Rank9Effect);
+  }
   else
   {
     std::cerr << "Unknown output class " << output;
@@ -1862,8 +1985,8 @@ int main(int argc, char **argv)
     }
     for (size_t j = 0; j <= end_index; j++)
     {
-      const osl::Piece black_king = state.getKingPiece(osl::BLACK);
-      const osl::Piece white_king = state.getKingPiece(osl::WHITE);
+      const osl::Position black_king = state.getKingPosition(osl::BLACK);
+      const osl::Position white_king = state.getKingPosition(osl::WHITE);
 #if 0
       core.setState(state);
       osl::search::QuiescenceSearch2<osl::eval::ProgressEval> qsearch(core,
@@ -1885,26 +2008,13 @@ int main(int argc, char **argv)
 		<< defense.progress16(osl::BLACK).value() << " "
 		<< defense.progress16(osl::WHITE).value() << " "
 		<< eval.progress16().value() << " "
-		<< black_king.position().x() << " "
-		<< black_king.position().y() << " "
-		<< white_king.position().x() << " "
-		<< white_king.position().y() << " "
+		<< black_king.x() << " "
+		<< black_king.y() << " "
+		<< white_king.x() << " "
+		<< white_king.y() << " "
 	;
       out->print(state);
-      std::cout << ""
-#if 0
-		<< countPawnUnderRook(state, osl::BLACK) << " "
-		<< countPawnUnderRook(state, osl::WHITE) << " "
-		<< rookVerticalMobility(state,
-					state.getPieceOf(osl::PtypeTraits<osl::ROOK>::indexMin)) << " "
-		<< rookHorizontalMobility(state,
-					  state.getPieceOf(osl::PtypeTraits<osl::ROOK>::indexMin)) << " "
-		<< rookVerticalMobility(state,
-					state.getPieceOf(osl::PtypeTraits<osl::ROOK>::indexMin + 1)) << " "
-		<< rookHorizontalMobility(state,
-					  state.getPieceOf(osl::PtypeTraits<osl::ROOK>::indexMin + 1)) << " "
-#endif
-		<< std::endl;
+      std::cout << std::endl;
       if (j != moves.size())
       {
 	osl::apply_move::ApplyMoveOfTurn::doMove(state, moves[j]);
