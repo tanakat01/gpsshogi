@@ -29,10 +29,10 @@ EvalDebugModel::EvalDebugModel(
   QObject *parent) : QAbstractTableModel(parent), state(s)
 {
   osl::eval::ProgressEval eval(state);
-  debug_info = eval.debugInfo();
+  debug_info = eval.debugInfo(state);
   headers << "Eval" << "Opening" << "Endgame"
 	  << "Progress bonus" << "Progress Independent"
-	  << "Progress Dependent" << "Minor Pieces" << "Pin";
+	  << "Progress Dependent" << "Minor Pieces";
   // TODO: unscaled opening and endgame values
 }
 
@@ -70,8 +70,6 @@ QVariant EvalDebugModel::data(const QModelIndex &index, int role) const
       return debug_info.progress_dependent_bonus;
     case 6:
       return debug_info.minor_piece_bonus;
-    case 7:
-      return debug_info.pin_bonus;
     default:
       return QVariant();
     }
@@ -98,7 +96,7 @@ void EvalDebugModel::setStatus(const osl::state::SimpleState &state)
 {
   osl::state::NumEffectState nstate(state);
   osl::eval::ProgressEval eval(nstate);
-  debug_info = eval.debugInfo();
+  debug_info = eval.debugInfo(nstate);
   emit dataChanged(index(0, 0), index(0, headers.size()));
 }
 
