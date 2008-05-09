@@ -8,7 +8,7 @@
 #include "osl/stl/vector.h"
 
 class QAbstractItemModel;
-class QTableWidget;
+class EvalDebugDetail;
 class EvalDebugModel;
 
 class EvalDebug : public QWidget
@@ -23,7 +23,7 @@ private slots:
   void itemClicked(const QModelIndex &index);
 private:
   EvalDebugModel *model;
-  QTableWidget *detail;
+  EvalDebugDetail *detail;
 };
 
 class EvalDebugDialog : public QDialog
