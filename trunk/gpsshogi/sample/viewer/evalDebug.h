@@ -6,10 +6,13 @@
 #include <QModelIndex>
 #include "osl/state/numEffectState.h"
 #include "osl/stl/vector.h"
+#include "osl/container/pieceValues.h"
 
 class QAbstractItemModel;
+class QTableWidget;
 class EvalDebugDetail;
 class EvalDebugModel;
+class EvalDebugDetailAttackDefensePanel;
 
 class EvalDebug : public QWidget
 {
@@ -24,6 +27,31 @@ private slots:
 private:
   EvalDebugModel *model;
   EvalDebugDetail *detail;
+};
+
+class EvalDebugDetail : public QWidget
+{
+  Q_OBJECT
+private:
+  void showEndgameBonus(const osl::state::SimpleState &state,
+			const osl::container::PieceValues &values);
+public:
+  EvalDebugDetail(QWidget *parent = 0, const char *name = 0);
+  void clear();
+  void showAttackDefenseBonus(const osl::state::SimpleState &state);
+  void showAttackBonus(const osl::state::SimpleState &state);
+  void showDefenseBonus(const osl::state::SimpleState &state);
+  void showProgressBonus(const EvalDebugModel &model);
+  void showProgressIndependentBonus(const EvalDebugModel &model);
+  void showProgressDependentBonus(const EvalDebugModel &model);
+  void showMinorPiecesBonus(const EvalDebugModel &model);
+private slots:
+  void showAttackDefense();
+  void showAttack();
+  void showDefense();
+private:
+  QTableWidget *table;
+  EvalDebugDetailAttackDefensePanel *panel;
 };
 
 class EvalDebugDialog : public QDialog

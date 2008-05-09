@@ -105,43 +105,58 @@ void EvalDebugModel::setStatus(const osl::state::SimpleState &state)
   debug_info = eval.debugInfo(nstate);
   emit dataChanged(index(0, 0), index(0, headers.size()));
 }
+
 
-class EvalDebugDetail : public QWidget
+
+class EvalDebugDetailAttackDefensePanel : public QWidget
 {
 public:
-  EvalDebugDetail(QWidget *parent = 0, const char *name = 0);
-  void clear()
+  EvalDebugDetailAttackDefensePanel(QWidget *parent = 0, const char *name = 0)
+    : QWidget(parent, name)
   {
-    table->clear();
-    table->setRowCount(0);
-    table->setColumnCount(0);
+    QVBoxLayout *vlayout = new QVBoxLayout(this);
+    attack = new QPushButton("&Attack", this);
+    defense = new QPushButton("&Defense", this);
+    attack_defense = new QPushButton("Attack Defens&e", this);
+    vlayout->addWidget(attack);
+    vlayout->addWidget(defense);
+    vlayout->addWidget(attack_defense);
+    vlayout->addStretch(1);
   }
-  void showAttackDefenseBonus(const EvalDebugModel &model);
-  void showProgressBonus(const EvalDebugModel &model);
-  void showProgressIndependentBonus(const EvalDebugModel &model);
-  void showProgressDependentBonus(const EvalDebugModel &model);
-  void showMinorPiecesBonus(const EvalDebugModel &model);
-private:
-  QTableWidget *table;
+  QPushButton *attack, *defense, *attack_defense;
+  osl::state::SimpleState state;
 };
+
+void EvalDebugDetail::clear()
+{
+  table->clear();
+  table->setRowCount(0);
+  table->setColumnCount(0);
+}
+
 
 EvalDebugDetail::EvalDebugDetail(QWidget *parent, const char *name)
   : QWidget(parent, name)
 {
   table = new QTableWidget(this);
   QHBoxLayout *layout = new QHBoxLayout(this);
+  panel = new EvalDebugDetailAttackDefensePanel(this);
+  connect(panel->attack, SIGNAL(clicked()), this, SLOT(showAttack()));
+  connect(panel->defense, SIGNAL(clicked()), this, SLOT(showDefense()));
+  connect(panel->attack_defense, SIGNAL(clicked()),
+	  this, SLOT(showAttackDefense()));
   layout->addWidget(table);
+  layout->addWidget(panel);
+  panel->hide();
 }
 
-void EvalDebugDetail::showAttackDefenseBonus(const EvalDebugModel &model)
+void EvalDebugDetail::showEndgameBonus(
+  const osl::state::SimpleState &state,
+  const osl::container::PieceValues &values)
 {
   table->clear();
   table->setRowCount(9);
   table->setColumnCount(9);
-  const osl::state::SimpleState &state = static_cast<osl::state::SimpleState>(model.getState());
-  osl::container::PieceValues values;
-  //osl::eval::endgame::KingPieceValues<osl::eval::endgame::AttackKing>::setValues(state, values);
-  osl::eval::endgame::AttackDefense::setValues(state, values);
   for (size_t i = 0; i < values.size(); ++i)
   {
     const osl::Piece piece = state.getPieceOf (i);
@@ -151,7 +166,46 @@ void EvalDebugDetail::showAttackDefenseBonus(const EvalDebugModel &model)
 		      new QTableWidgetItem(tr("%1").arg(values[i])));
     }
   }
+  panel->show();
+  panel->state = state;
   table->resizeColumnsToContents();
+}
+
+void EvalDebugDetail::showAttackDefenseBonus(
+  const osl::state::SimpleState &state)
+{
+  osl::container::PieceValues values;
+  osl::eval::endgame::AttackDefense::setValues(state, values);
+  showEndgameBonus(state, values);
+}
+
+void EvalDebugDetail::showAttackBonus(
+  const osl::state::SimpleState &state)
+{
+  osl::container::PieceValues values;
+  osl::eval::endgame::KingPieceValues<osl::eval::endgame::AttackKing>::setValues(state, values);
+  showEndgameBonus(state, values);
+}
+
+void EvalDebugDetail::showDefenseBonus(
+  const osl::state::SimpleState &state)
+{
+  osl::container::PieceValues values;
+  osl::eval::endgame::KingPieceValues<osl::eval::endgame::DefenseKing>::setValues(state, values);
+  showEndgameBonus(state, values);
+}
+
+void EvalDebugDetail::showAttackDefense()
+{
+  showAttackDefenseBonus(panel->state);
+}
+void EvalDebugDetail::showAttack()
+{
+  showAttackBonus(panel->state);
+}
+void EvalDebugDetail::showDefense()
+{
+  showDefenseBonus(panel->state);
 }
 
 void EvalDebugDetail::showMinorPiecesBonus(const EvalDebugModel &model)
@@ -172,6 +226,7 @@ void EvalDebugDetail::showMinorPiecesBonus(const EvalDebugModel &model)
 		  new QTableWidgetItem(tr("%1").arg(debug_info.minor_piece_bonus_info.knight_bonus)));
   table->setItem(0, 3,
 		  new QTableWidgetItem(tr("%1").arg(debug_info.minor_piece_bonus_info.gold_bonus)));
+  panel->hide();
   table->resizeColumnsToContents();
 }
 
@@ -216,6 +271,7 @@ void EvalDebugDetail::showProgressBonus(const EvalDebugModel &model)
   table->setItem(1, 1, black_defense);
   table->setItem(0, 3, bonus_formula);
   table->setItem(1, 3, bonus);
+  panel->hide();
   table->resizeColumnsToContents();
 }
 
@@ -242,6 +298,7 @@ void EvalDebugDetail::showProgressIndependentBonus(const EvalDebugModel &model)
 		  new QTableWidgetItem(tr("%1").arg(debug_info.enter_king_bonus)));
   table->setItem(0, 5,
 		  new QTableWidgetItem(tr("%1").arg(debug_info.middle_king_bonus)));
+  panel->hide();
   table->resizeColumnsToContents();
 }
 
@@ -259,6 +316,7 @@ void EvalDebugDetail::showProgressDependentBonus(const EvalDebugModel &model)
 		  new QTableWidgetItem(tr("%1").arg(debug_info.king8_attack_bonus)));
   table->setItem(0, 1,
 		  new QTableWidgetItem(tr("%1").arg(debug_info.pin_bonus)));
+  panel->hide();
   table->resizeColumnsToContents();
 }
 
@@ -287,7 +345,7 @@ void EvalDebug::setStatus(const osl::state::SimpleState &state)
 void EvalDebug::itemClicked(const QModelIndex &index)
 {
   if (index.column() == 2)
-    detail->showAttackDefenseBonus(*model);
+    detail->showAttackDefenseBonus(static_cast<osl::state::SimpleState>(model->getState()));
   else if (index.column() == 3)
     detail->showProgressBonus(*model);
   else if (index.column() == 4)
@@ -295,7 +353,7 @@ void EvalDebug::itemClicked(const QModelIndex &index)
   else if (index.column() == 5)
     detail->showProgressDependentBonus(*model);
   else if (index.column() == 6)
-    detail->showAttackDefenseBonus(*model);
+    detail->showMinorPiecesBonus(*model);
   else
     detail->clear();
 }
