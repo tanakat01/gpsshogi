@@ -7,6 +7,8 @@
 #include <QTableWidget>
 #include "osl/state/numEffectState.h"
 #include "osl/eval/progressEval.h"
+#include "osl/eval/endgame/attackDefense.h"
+#include "osl/eval/endgame/kingPieceValues.h"
 
 class EvalDebugModel : public QAbstractTableModel
 {
@@ -20,6 +22,7 @@ public:
 		      int role = Qt::DisplayRole) const;
   void setStatus(const osl::state::SimpleState &state);
   osl::eval::ProgressDebugInfo debugInfo() const { return debug_info; }
+  const osl::state::NumEffectState &getState() const { return state; }
 private:
   QStringList headers;
   osl::eval::ProgressDebugInfo debug_info;
@@ -115,16 +118,36 @@ EvalDebug::EvalDebug(
 	  this, SLOT(itemClicked(const QModelIndex &)));
   view->setModel(model);
   layout->addWidget(view);
-  layout->addWidget(detail);
+  layout->addWidget(detail, 1);
 }
 
 void EvalDebug::setStatus(const osl::state::SimpleState &state)
 {
   model->setStatus(state);
+  detail->clear();
 }
 
 void EvalDebug::itemClicked(const QModelIndex &index)
 {
+  if (index.column() == 2)
+  {
+    detail->clear();
+    detail->setRowCount(9);
+    detail->setColumnCount(9);
+    const osl::state::SimpleState &state = static_cast<osl::state::SimpleState>(model->getState());
+    osl::container::PieceValues values;
+    //osl::eval::endgame::KingPieceValues<osl::eval::endgame::AttackKing>::setValues(state, values);
+    osl::eval::endgame::AttackDefense::setValues(state, values);
+    for (size_t i = 0; i < values.size(); ++i)
+    {
+      const osl::Piece piece = state.getPieceOf (i);
+      if (piece.isOnBoard())
+      {
+	detail->setItem(piece.position().y() - 1, 9 - piece.position().x(),
+			new QTableWidgetItem(tr("%1").arg(values[i])));
+      }
+    }
+  }
   if (index.column() == 3)
   {
     detail->clear();
@@ -206,6 +229,26 @@ void EvalDebug::itemClicked(const QModelIndex &index)
     detail->setItem(0, 1,
 		    new QTableWidgetItem(tr("%1").arg(debug_info.pin_bonus)));
   }
+  if (index.column() == 6)
+  {
+    detail->clear();
+    detail->setRowCount(1);
+    detail->setColumnCount(4);
+
+    QStringList column_header;
+    column_header << "Pawn" << "Lance" << "Knight" << "Gold";
+    detail->setHorizontalHeaderLabels(column_header);
+    const osl::eval::ProgressDebugInfo debug_info = model->debugInfo();
+    detail->setItem(0, 0,
+		    new QTableWidgetItem(tr("%1").arg(debug_info.minor_piece_bonus_info.pawn_bonus)));
+    detail->setItem(0, 1,
+		    new QTableWidgetItem(tr("%1").arg(debug_info.minor_piece_bonus_info.lance_bonus)));
+    detail->setItem(0, 2,
+		    new QTableWidgetItem(tr("%1").arg(debug_info.minor_piece_bonus_info.knight_bonus)));
+    detail->setItem(0, 3,
+		    new QTableWidgetItem(tr("%1").arg(debug_info.minor_piece_bonus_info.gold_bonus)));
+  }
+  detail->resizeColumnsToContents();
 }
 
 EvalDebugDialog::EvalDebugDialog(
