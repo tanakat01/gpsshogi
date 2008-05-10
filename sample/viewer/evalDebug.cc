@@ -98,11 +98,11 @@ QVariant EvalDebugModel::headerData(int section, Qt::Orientation orientation,
     return QString("%1").arg(section);
 }
 
-void EvalDebugModel::setStatus(const osl::state::SimpleState &state)
+void EvalDebugModel::setStatus(const osl::state::SimpleState &s_state)
 {
-  osl::state::NumEffectState nstate(state);
-  osl::eval::ProgressEval eval(nstate);
-  debug_info = eval.debugInfo(nstate);
+  state = osl::state::NumEffectState(s_state);
+  osl::eval::ProgressEval eval(state);
+  debug_info = eval.debugInfo(state);
   emit dataChanged(index(0, 0), index(0, headers.size()));
 }
 
