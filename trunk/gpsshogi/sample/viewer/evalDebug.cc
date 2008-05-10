@@ -65,9 +65,9 @@ QVariant EvalDebugModel::data(const QModelIndex &index, int role) const
     case 0:
       return debug_info.eval;
     case 1:
-      return debug_info.opening * (16 - debug_info.progress);
+      return QString("%1 (%2)").arg(debug_info.opening * (16 - debug_info.progress)).arg(debug_info.opening);
     case 2:
-      return debug_info.endgame * debug_info.progress;
+      return QString("%1 (%2)").arg(debug_info.endgame * debug_info.progress).arg(debug_info.endgame);
     case 3:
       return debug_info.progress_bonus;
     case 4:
