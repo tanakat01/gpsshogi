@@ -1,15 +1,15 @@
 #ifndef _CLICKABLE_LABEL_H
 #define _CLICKABLE_LABEL_H
-#include <qlabel.h>
+#include "copyLabel.h"
 
 class QMouseEvent;
 
-class ClickableLabel : public QLabel
+class ClickableLabel : public CopyLabel
 {
 Q_OBJECT
 public:
   ClickableLabel(const QString &text, QWidget *parent, const char *name = 0)
-    : QLabel(text, parent, name) {
+    : CopyLabel(text, parent, name) {
   }
 protected:
   void mousePressEvent(QMouseEvent *event);
