@@ -39,7 +39,6 @@ EvalDebugModel::EvalDebugModel(
   headers << "Eval" << "Opening" << "Endgame"
 	  << "Progress bonus" << "Progress Independent"
 	  << "Progress Dependent" << "Minor Pieces";
-  // TODO: unscaled opening and endgame values
 }
 
 int EvalDebugModel::rowCount(const QModelIndex &) const
