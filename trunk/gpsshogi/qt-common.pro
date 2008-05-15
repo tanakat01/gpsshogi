@@ -13,7 +13,7 @@ contains(TEMPLATE, app) {
 
 OSL_MALLOC *= pool
 isEmpty(TCMALLOC) {
-  TCMALLOC = tcmalloc-0.8
+  TCMALLOC = tcmalloc-0.93
 }
 
 equals(OSL_MALLOC, pool) {
