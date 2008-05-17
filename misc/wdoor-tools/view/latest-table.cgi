@@ -1,4 +1,5 @@
-#!/usr/bin/perl -wT
+#!/usr/bin/perl
+# -wT
 use strict;
 use CGI;
 use File::Basename;
@@ -48,56 +49,10 @@ sub make_navi($$$) {
 
 sub player_link ($) {
     my ($player) = @_;
+    return ""
+	unless $player;
     $player =~ /([^@]+)(@.*)*/;
     return '<a href="'.$show_player.'&amp;user='.$player.'">'."$1</a>$2";
-}
-
-sub get_record_info ($)
-{
-    my ($record) = @_;
-    $record->{moves} = 0;
-    $record->{result} = 'unknown';
-    open CSA, $record->{file}
-	|| die "$!";
-    $record->{time} = [0,0];
-    my $turn = 0;
-    while (<CSA>) {
-	chomp;
-	if (/^[+-][0-9][0-9][0-9][0-9]/) {
-	    ++$record->{moves};
-	    next;
-	}
-	if (/^T([0-9]+)/) {
-	    $record->{time}[$turn] += $1;
-	    $turn = ($turn+1)%2;
-	    next;
-	}
-	if (/^\'summary:([^:]+):([^:]+):([^:]+)/) {
-	    $record->{summary} = $_;
-	    $record->{reason} = $1;
-	    $record->{win} = $3;
-	    $record->{lose} = $2;
-	    if ($record->{lose} =~ /win$/) {
-		my $tmp = $record->{win};
-		$record->{win} = $record->{lose};
-		$record->{lose} = $tmp;
-	    }
-	    next
-		if ($record->{reason} =~ /abnormal/
-		   || $record->{reason} =~ /time up/);
-	    if ($record->{win} =~ /win$/) {
-		if ($record->{win} =~ /^$record->{sente} win$/) {
-		    $record->{result} = 'sente';
-		} elsif ($record->{win} =~ /^$record->{gote} win$/) {
-		    $record->{result} = 'gote';
-		}
-	    } elsif ($record->{win} =~ /draw/) {
-		$record->{result} = 'draw';
-	    }
-	    next;
-	}
-    }
-    return $record;
 }
 
 sub pickup_index ($$$) {
@@ -162,6 +117,8 @@ sub make_match_link($$) {
     $mon += 1;
     return sprintf('%shtml/%04d-%02d-%s-%s.html',
 		   $url_base,$year,$mon,$sente,$gote);
+#    return sprintf('%s%04d/%02d/html/%04d-%02d-%s-%s.html',
+#		   $url_base,$year,$mon,$year,$mon,$sente,$gote);
 }
 
 sub show($$@) {
@@ -185,11 +142,15 @@ sub show($$@) {
 	my $printed = 0;
     foreach my $record (@records) {
 	my $filename = basename $record->{file};
-	my $url = $url_base . $filename;
 	next
 	    unless $filename =~ /^($ire)\+($ire\-[0-9]+-[0-9]+)[\+:]($ire)[\+:]($ire)[\+:]([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})\.csa$/;
-	my $class = ($printed++ % 2) ? "odd" : "even";
 	my $header = "$5-$6-$7 $8:$9:$10";
+	my $url = $url_base . "/". $5 ."/". $6 ."/". $7 . "/" . $filename;
+	my $class = ($printed % 2) ? "odd" : "even";
+	if ($filter eq "floodgate") {
+	    $class = ($9 =~ /^0/) ? "floodgate00" : "floodgate30";
+	}
+	++$printed;
 	print '<tr class="'.$class.'">'."<td><a href=\"".$view.uri_escape($url)."\">$header</a></td><td>(<a href=\"".$url."\">csa</a>)</td>";
 	# sente
 	print '<td>';

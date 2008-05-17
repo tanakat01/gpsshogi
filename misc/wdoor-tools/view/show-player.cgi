@@ -1,4 +1,5 @@
-#!/usr/bin/perl -w
+#!/usr/bin/perl
+# -w
 use strict;
 
 use CGI;
@@ -102,6 +103,12 @@ sub find_rating ($$) {
     my ($filename, $user) = @_;
     my $rating = read_rating($filename);
     $user =~ s/@[^+]*//;
+    $user =~ s/\+(.*)//;
+    my $trip = $1;
+    foreach my $player (keys %$rating) {
+	return ($rating->{$player},$player)
+	    if ($player =~ /^$user\+$trip$/);
+    }
     foreach my $player (keys %$rating) {
 	return ($rating->{$player},$player)
 	    if ($player =~ /^$user\+/);
@@ -236,7 +243,7 @@ sub pickup ($$$$$$) {
 	}
 	#if ($file =~ /$this_year/o) {
 	if (Delta_Days($record->{year},$record->{month},$record->{date},
-		       $year,$mon,$mday) <= $range) {
+		       $year,$mon,$mday) < $range) {
 	    if ($record->{result} eq "sente") {
 		if ($record->{sente} =~ /^$user(@.*)*$/) {
 		    $year_result[0]++;
@@ -275,6 +282,8 @@ sub make_match_link($$) {
     $mon += 1;
     return sprintf('%shtml/%04d-%02d-%s-%s.html',
 		   $url_base,$year,$mon,$sente,$gote);
+#    return sprintf('%s%04d/%02d/html/%04d-%02d-%s-%s.html',
+#		   $url_base,$year,$mon,$year,$mon,$sente,$gote);
 }
 
 sub show($$@) {
@@ -297,11 +306,12 @@ sub show($$@) {
 	my $printed = 0;
     foreach my $record (@records) {
 	my $filename = basename $record->{file};
-	my $url = $url_base . $filename;
 	next
 	    unless $filename =~ /^($ire)\+($ire\-[0-9]+-[0-9]+)[\+:]($ire)[\+:]($ire)[\+:]([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})\.csa$/;
-	my $class = ($printed++ % 2) ? "odd" : "even";
+	my $url = $url_base . "/". $5 ."/". $6 ."/". $7 . "/" . $filename;
 	my $header = "$5-$6-$7 $8:$9:$10";
+	my $class = ($printed % 2) ? "odd" : "even";
+	++$printed;
 	print '<tr class="'.$class.'">'."<td><a href=\"".$view.uri_escape($url)."\">$header</a></td><td>(<a href=\"".$url."\">csa</a>)</td>";
 	# sente
 	print '<td>';
@@ -353,7 +363,7 @@ if ($query->param) {
 	$filter = $query->param('filter');
     }
     if (defined $query->param('user')
-	&& ($query->param('user') =~ /^[A-Za-z0-9-_@]+$/)) {
+	&& ($query->param('user') =~ /^[A-Za-z0-9-_@\+]+$/)) {
 	$user = $query->param('user');
 	$user_at = $user;
 	$user =~ s/@[^+]*//;
@@ -396,14 +406,14 @@ if ($user) {
 	if ($filter);
     print "</h2>\n";
     my $yaml_file = "$file_base/".$yaml_name;
-    my ($my_rating,$user_trip) = find_rating($yaml_file, $user);
+    my ($my_rating,$user_trip) = find_rating($yaml_file, $user_plus);
     my ($yss_rating) = find_rating($yaml_file, "YSS");
 
     my $yaml_name_old = yaml_name($filter,$yesterday);
-    my ($my_rating_old) = find_rating("$file_base/rating/$yaml_name_old", $user);
+    my ($my_rating_old) = find_rating("$file_base/rating/$yaml_name_old", $user_plus);
 
     my $yaml_name_old7 = yaml_name($filter,$ago7days);
-    my ($my_rating_old7) = find_rating("$file_base/rating/$yaml_name_old7", $user);
+    my ($my_rating_old7) = find_rating("$file_base/rating/$yaml_name_old7", $user_plus);
 
     if ($my_rating) {
 	my $abegin="";
@@ -448,7 +458,7 @@ if ($user) {
 	foreach my $opponent (sort { my ($aa) = &find_rating($yaml_file, $a); my ($bb) = &find_rating($yaml_file, $b); $bb->{rate} <=> $aa->{rate} } uniq(keys %year_win, keys %year_loss)) {
 	    next
 		unless ($todays_win{$opponent} + $todays_loss{$opponent}
-			|| $year_win{$opponent} + $year_loss{$opponent} > 2);
+			|| $year_win{$opponent} + $year_loss{$opponent});
 	    my ($op_rating) = find_rating($yaml_file, $opponent);
 	    my $rwin = $year_win{$opponent} / ($year_win{$opponent}+$year_loss{$opponent});
 	    my $rwinr = 1.0/(1.0+exp(log(10.0)/400.0

@@ -5,4 +5,4 @@ cd $HOME/shogi/logs/
 #  (cd $d && nice -20 find . -name "*.csa" -exec ruby $HOME/bin/eval_graph.rb --update {} \;)
 #done
 cd $HOME/shogi/logs/all/html
-perl -w ~/bin/summary.pl ../../200[78]*
+nice perl -w ~/bin/summary.pl ../../200[78]*
