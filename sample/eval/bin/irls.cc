@@ -43,13 +43,17 @@ using namespace gpsshogi;
 typedef std::valarray<double> valarray_t;
 
 void analyze(size_t split, const std::string& output_prefix, 
-	     size_t start_id, size_t num_records, const std::string& kisen_filename);
+	     size_t start_id, size_t num_records,
+	     const std::string& kisen_filename,
+	     const std::string& initial_file,
+	     int cross_start,
+	     int max_progress,
+	     bool high_rating_only);
 
 boost::scoped_ptr<gpsshogi::Eval> my_eval;
 std::string eval_type;
 size_t num_iteration;
 double lambda;
-int max_progress = 6;
 size_t min_rating = 1500;
 
 int main(int argc, char **argv)
@@ -60,7 +64,11 @@ int main(int argc, char **argv)
   size_t num_cpus;
   std::string output_prefix;
   std::string kisen_filename;
+  std::string initial_value;
   po::options_description options("all_options");
+  int cross_start;
+  int max_progress;
+  bool high_rating_only;
 
   options.add_options()
     ("num-records,n",
@@ -87,6 +95,20 @@ int main(int argc, char **argv)
     ("lambda",
      po::value<double>(&lambda)->default_value(0),
      "lambda for l2 regularization")
+    ("initial-value-file,f",
+     po::value<std::string>(&initial_value)->default_value(""),
+     "File with initial eval values")
+    ("max-progress",
+     po::value<int>(&max_progress)->default_value(6),
+     "When non-negative, only use states where progress is less than this "
+      "value.")
+    ("high-rating-only",
+     po::value<bool>(&high_rating_only)->default_value(true),
+      "When true only consider plays where both player have at least "
+      "1500 rating value")
+    ("cross-validation-start",
+     po::value<int>(&cross_start)->default_value(200000),
+     "Start ID of record in kisen file to do cross validation")
     ("help", "produce help message")
     ;
 
@@ -114,7 +136,9 @@ int main(int argc, char **argv)
 #ifdef USE_RATING
   feature_set();		// initialize
 #endif
-  analyze(num_cpus, output_prefix, kisen_start, num_records, kisen_filename);
+  analyze(num_cpus, output_prefix, kisen_start, num_records,
+	  kisen_filename, initial_value, cross_start,
+	  max_progress, high_rating_only);
 }
 
 const int MaxThreads = 64;
@@ -238,12 +262,18 @@ struct WritePV
   size_t first, last;
   size_t thread_id;
   const std::string& kisen_filename;
+  int max_progress;
+  bool high_rating_only;
   bool cross_validation;
   WritePV(size_t tid, const std::string& pv_base, 
 	  size_t f, size_t l, const std::string& kisen,
+	  int progress,
+	  bool high_rating,
 	  bool cross_validation_mode=false)
     : pv_filename(pv_file(pv_base, tid)),
       first(f), last(l), thread_id(tid), kisen_filename(kisen),
+      max_progress(progress),
+      high_rating_only(high_rating),
       cross_validation(cross_validation_mode)
   {
   }
@@ -252,7 +282,7 @@ struct WritePV
 
 double node_count[MaxThreads];
 static int cross_validation_randomness = 1;
-const size_t cross_start = 200000; 
+const size_t cross_start = 8000; 
 int skip_by_rating=0;
 
 void WritePV::operator()()
@@ -280,8 +310,8 @@ void WritePV::operator()()
       else
 	std::cerr << ".";
     }
-    if (ipx.getRating(i, BLACK) < min_rating 
-	|| ipx.getRating(i, WHITE) < min_rating) {
+    if (high_rating_only && (ipx.getRating(i, BLACK) < min_rating 
+			     || ipx.getRating(i, WHITE) < min_rating)) {
       ++skip_by_rating;
       continue;
     }
@@ -715,7 +745,12 @@ valarray_t makeY(size_t split, const std::string& pv_base, const std::string& ki
 }
 
 void analyze(size_t split, const std::string& output_prefix, 
-	     size_t kisen_start, size_t num_records, const std::string& kisen_filename)
+	     size_t kisen_start, size_t num_records,
+	     const std::string& kisen_filename,
+	     const std::string& initial_file,
+	     int cross_start, 
+	     int max_progress,
+	     bool high_rating_only)
 {
   if (eval_type == "piece") {
     my_eval.reset(new gpsshogi::PieceEval());
@@ -743,6 +778,9 @@ void analyze(size_t split, const std::string& output_prefix,
     throw std::runtime_error("unknown eval type");
   }
   std::cerr << "dimension " << my_eval->dimension() << " max-active " << my_eval->maxActive() << "\n";
+  if (!initial_file.empty()) {
+    my_eval->load(initial_file.c_str());
+  }
 
   std::string log_filename = output_prefix + eval_type + "-irls-log.txt";
   std::ofstream olog(log_filename.c_str());
@@ -773,7 +811,9 @@ void analyze(size_t split, const std::string& output_prefix,
 	werrors[j].clear();
 	size_t last = (j+1 == split) ? cross_start+cross_num : first+cross_num/split;
 	threads.push_back(new boost::thread(WritePV(j, pv_base, first, last, 
-						    kisen_filename, true)));
+						    kisen_filename,
+						    max_progress,
+						    high_rating_only, true)));
 	first = last;
       }
       for (size_t j=0; j<split; ++j) {
@@ -798,7 +838,9 @@ void analyze(size_t split, const std::string& output_prefix,
       for (size_t j=0; j<split; ++j) {
 	size_t last = (j+1 == split) ? kisen_start+num_records : first+num_records/split;
 	threads.push_back(new boost::thread(WritePV(j, pv_base, first, last, 
-						    kisen_filename)));
+						    kisen_filename,
+						    max_progress,
+						    high_rating_only)));
 	first = last;
       }
       for (size_t j=0; j<split; ++j) {
