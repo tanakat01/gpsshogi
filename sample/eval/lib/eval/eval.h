@@ -76,14 +76,14 @@ namespace gpsshogi
     explicit HasWeights(size_t dim=0);
     ~HasWeights();
     
-    int value(size_t index) const { return Weights::value(index); }
-    size_t dimension() const { return Weights::dimension(); }
+    virtual int value(size_t index) const { return Weights::value(index); }
+    virtual size_t dimension() const { return Weights::dimension(); }
 
-    void add(int index, int delta) { values[index] += delta; }
-    void setWeightScale(const double*, const double& scale);
-    void setWeight(const double *w) { setWeightScale(w, 1.0); }
-    void saveWeight(double*) const;
-    void setRandom() { Weights::setRandom(); }
+    virtual void add(int index, int delta) { values[index] += delta; }
+    virtual void setWeightScale(const double*, const double& scale);
+    virtual void setWeight(const double *w) { setWeightScale(w, 1.0); }
+    virtual void saveWeight(double*) const;
+    virtual void setRandom() { Weights::setRandom(); }
   };
 
   class PieceEval : public HasWeights<Eval>
