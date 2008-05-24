@@ -88,7 +88,7 @@ namespace gpsshogi
     void clear();
     size_t nodeCount() const { return node_count; }
     
-    static const int black_infty = 100000;
+    static const int black_infty = 2000000;
     static int infty(Player turn) 
     {
       return (turn == BLACK) ? black_infty : -black_infty;

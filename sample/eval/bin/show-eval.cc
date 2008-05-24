@@ -1,6 +1,7 @@
 /* show-eval.cc
  */
 #include "eval/eval.h"
+#include "eval/progress.h"
 #include "osl/record/csaRecord.h"
 #include "osl/eval/progressEval.h"
 #include "osl/apply_move/applyMove.h"
@@ -58,6 +59,12 @@ int main(int argc, char *argv[])
   }
   else if (eval_type == "rich1") {
     my_eval.reset(new gpsshogi::RichEval(1));
+  }
+  else if (eval_type == "prich1") {
+    my_eval.reset(new gpsshogi::ProgressRichEval(1));
+  }
+  else if (eval_type == "prich2") {
+    my_eval.reset(new gpsshogi::ProgressRichEval(2));
   }
   else if (eval_type == "frich0") {
     my_eval.reset(new gpsshogi::RichEval(0, true));

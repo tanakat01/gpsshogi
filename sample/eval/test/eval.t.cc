@@ -1,6 +1,7 @@
 /* eval.t.cc
  */
 #include "eval/eval.h"
+#include "eval/progress.h"
 #include "eval/progressRichEval.h"
 #include "analyzer.h"
 #include "osl/eval/pieceEval.h"
@@ -18,13 +19,17 @@ class EvalTest : public CppUnit::TestFixture
   CPPUNIT_TEST(testConstruct);
   CPPUNIT_TEST(testAllDifferential);
   CPPUNIT_TEST(testConsistent);
+  CPPUNIT_TEST(testConsistentProgress);
   CPPUNIT_TEST(testConsistentUpdate);
   CPPUNIT_TEST(testSymmetry);
   CPPUNIT_TEST_SUITE_END();
+  void testConsistentBase(boost::ptr_vector<gpsshogi::Eval> &evals,
+			  double error);
 public:
   void testConstruct();
   void testAllDifferential();
   void testConsistent();
+  void testConsistentProgress();
   void testConsistentUpdate();
   void testSymmetry();
 };
@@ -133,14 +138,10 @@ static int total(const gpsshogi::Eval& eval, osl::vector<std::pair<int, double> 
   return sum;
 }
 
-void EvalTest::testConsistent()
+void EvalTest::testConsistentBase(
+  boost::ptr_vector<gpsshogi::Eval> &evals,
+  double error)
 {
-  boost::ptr_vector<gpsshogi::Eval> evals;
-  evals.push_back(new gpsshogi::PieceEval);
-  evals.push_back(new gpsshogi::RichEval(0));
-  evals.push_back(new gpsshogi::RichEval(1));
-  evals.push_back(new gpsshogi::RichEval(2));
-  evals.push_back(new gpsshogi::ProgressEval());
   for (size_t j=0; j<evals.size(); ++j) {
     evals[j].setRandom();
   }
@@ -180,10 +181,30 @@ void EvalTest::testConsistent()
 	  std::cerr << "inequality " << value << " " << total(evals[j], diffs) << "\n";
 	}
 	CPPUNIT_ASSERT_EQUAL(value, total(evals[j], diffs));
-	CPPUNIT_ASSERT_DOUBLES_EQUAL(value, features_value, 0.1);
+	CPPUNIT_ASSERT_DOUBLES_EQUAL(value, features_value, error);
       }
     }
   }
+}
+
+void EvalTest::testConsistent()
+{
+  boost::ptr_vector<gpsshogi::Eval> evals;
+  evals.push_back(new gpsshogi::PieceEval);
+  evals.push_back(new gpsshogi::RichEval(0));
+  evals.push_back(new gpsshogi::RichEval(1));
+  evals.push_back(new gpsshogi::RichEval(2));
+  evals.push_back(new gpsshogi::ProgressEval());
+  testConsistentBase(evals, 0.1);
+}
+
+void EvalTest::testConsistentProgress()
+{
+  boost::ptr_vector<gpsshogi::Eval> evals;
+  evals.push_back(new gpsshogi::ProgressRichEval(0));
+  evals.push_back(new gpsshogi::ProgressRichEval(1));
+  evals.push_back(new gpsshogi::ProgressRichEval(2));
+  testConsistentBase(evals, 0.1 * 16);
 }
 
 void EvalTest::testConsistentUpdate()
@@ -193,6 +214,9 @@ void EvalTest::testConsistentUpdate()
   evals.push_back(new gpsshogi::RichEval(0));
   evals.push_back(new gpsshogi::RichEval(1));
   evals.push_back(new gpsshogi::RichEval(2));
+  evals.push_back(new gpsshogi::ProgressRichEval(0));
+  evals.push_back(new gpsshogi::ProgressRichEval(1));
+  evals.push_back(new gpsshogi::ProgressRichEval(2));
 //  evals.push_back(new gpsshogi::ProgressEval());
 
   osl::vector<int> values(evals.size());
@@ -245,6 +269,9 @@ void EvalTest::testSymmetry()
   evals.push_back(new gpsshogi::RichEval(0));
   evals.push_back(new gpsshogi::RichEval(1));
   evals.push_back(new gpsshogi::RichEval(2));
+  evals.push_back(new gpsshogi::ProgressRichEval(0));
+  evals.push_back(new gpsshogi::ProgressRichEval(1));
+  evals.push_back(new gpsshogi::ProgressRichEval(2));
   // evals.push_back(new gpsshogi::ProgressEval());
   for (size_t j=0; j<evals.size(); ++j) {
     evals[j].setRandom();

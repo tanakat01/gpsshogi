@@ -1,4 +1,5 @@
 #include "eval/eval.h"
+#include "eval/progress.h"
 #include "analyzer.h"
 #include "sparseIRLS.h"
 #include "pvFile.h"
@@ -769,6 +770,15 @@ void analyze(size_t split, const std::string& output_prefix,
   }
   else if (eval_type == "frich2") {
     my_eval.reset(new gpsshogi::RichEval(2, true));
+  }
+  else if (eval_type == "prich0") {
+    my_eval.reset(new gpsshogi::ProgressRichEval(0));
+  }
+  else if (eval_type == "prich1") {
+    my_eval.reset(new gpsshogi::ProgressRichEval(1));
+  }
+  else if (eval_type == "prich2") {
+    my_eval.reset(new gpsshogi::ProgressRichEval(2));
   }
   else if (eval_type == "progress") {
     my_eval.reset(new gpsshogi::ProgressEval());
