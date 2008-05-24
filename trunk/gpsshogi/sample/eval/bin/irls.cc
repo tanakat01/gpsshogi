@@ -56,6 +56,7 @@ std::string eval_type;
 size_t num_iteration;
 double lambda;
 size_t min_rating = 1500;
+size_t min_activity = 200;
 
 int main(int argc, char **argv)
 {
@@ -419,6 +420,8 @@ struct Queue
 };
 Queue Q;
 
+vector<size_t> activity_count;
+volatile bool counting_activity = false;
 vector_t *make(double turn_coef, const MoveData& selected, const MoveData& sibling)
 {
   vector_t *instance = new vector_t;
@@ -429,6 +432,16 @@ vector_t *make(double turn_coef, const MoveData& selected, const MoveData& sibli
   MoveData::vector_t::const_iterator q = selected.diffs.begin();
 
   while (p != sibling.diffs.end() && q != selected.diffs.end()) {
+    if (! counting_activity) {
+      if (activity_count[p->first] < min_activity) {
+	++p;
+	continue;
+      }
+      if (activity_count[q->first] < min_activity) {
+	++q;
+	continue;
+      }
+    }
     const int index = std::min(p->first, q->first);
     double diff;		// sibling[i] - selected[i];
     if (p->first == q->first) {
@@ -709,6 +722,8 @@ struct AggregateStream
 
 valarray_t makeY(size_t split, const std::string& pv_base, const std::string& kisen_filename)
 {
+  counting_activity = true;
+  std::fill(activity_count.begin(), activity_count.end(), 0);
   valarray_t y;
 
   // count x here
@@ -727,8 +742,13 @@ valarray_t makeY(size_t split, const std::string& pv_base, const std::string& ki
       continue;
     }
     vy[instance.tid].push_back((*instance.data)[0].second);
+    for (size_t i=1; i<instance.data->size(); ++i)
+      ++activity_count[(*instance.data)[i].first];
     delete instance.data;
   }
+
+  counting_activity = false;
+
   size_t total_size = 0;
   for (size_t j=0; j<split; ++j) {
     read_thread_index[j] = total_size;
@@ -791,6 +811,8 @@ void analyze(size_t split, const std::string& output_prefix,
   if (!initial_file.empty()) {
     my_eval->load(initial_file.c_str());
   }
+
+  activity_count.resize(my_eval->dimension());
 
   std::string log_filename = output_prefix + eval_type + "-irls-log.txt";
   std::ofstream olog(log_filename.c_str());
@@ -870,6 +892,23 @@ void analyze(size_t split, const std::string& output_prefix,
     valarray_t y = makeY(split, pv_base, kisen_filename);
     os << " y " << y.size() << "\n";
     assert(Q.size() == 0);
+    std::cerr << " piece activity";
+    for (size_t j=0; j<std::min((size_t)16,my_eval->lambdaStart()); ++j)
+      std::cerr << "  " << activity_count[j];
+    std::cerr << "\n";
+    size_t skip_by_activity = 0, zero_activity = 0;
+    for (size_t j=0; j<activity_count.size(); ++j) {
+      if (activity_count[j] < min_activity)
+	++skip_by_activity;
+      if (activity_count[j] == 0)
+	++zero_activity;
+    }
+    std::cerr << " #features whose activity is 0 = "
+	      << zero_activity
+	      << " (" << 100.0*zero_activity/my_eval->dimension() << "%)\n";
+    std::cerr << " #ignored features whose activity < "
+	      << min_activity << " = " << skip_by_activity 
+	      << " (" << 100.0*skip_by_activity/my_eval->dimension() << "%)\n";
     // std::cerr << "push/pop " << wait_push << " " << wait_pop << "\n";
 
     now = time(0);
