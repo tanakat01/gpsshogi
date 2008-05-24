@@ -1,0 +1,192 @@
+#ifndef _PROGRESS_H
+#define _PROGRESS_H
+
+#include "eval/pieceFeature.h"
+#include "osl/state/numEffectState.h"
+#include "osl/stl/vector.h"
+#include "osl/pieceStand.h"
+
+namespace gpsshogi
+{
+  class ProgressRichEval : public Eval
+  {
+    boost::ptr_vector<EvalComponent> opening;
+    boost::ptr_vector<EvalComponent> endgame;
+    boost::ptr_vector<EvalComponent> all;
+    size_t dim, max_active;
+  public:
+    ProgressRichEval(int richness);
+    ~ProgressRichEval();
+    int eval(const NumEffectState&) const;
+    int newValue(const NumEffectState& new_state, Move moved, int old_value) const;
+
+    bool load(const char *filename);
+    void save(const char *filename) const;
+    void setWeight(const double*);
+    void saveWeight(double*) const;
+
+    int value(size_t index) const {
+      for (size_t i=0; i<all.size(); ++i) {
+	if (index < all[i].dimension())
+	  return all[i].value(index);
+	index -= all[i].dimension();
+      }
+      for (size_t i=0; i<opening.size(); ++i) {
+	if (index < opening[i].dimension())
+	  return opening[i].value(index);
+	index -= opening[i].dimension();
+      }
+      for (size_t i=0; i<endgame.size(); ++i) {
+	if (index < endgame[i].dimension())
+	  return endgame[i].value(index);
+	index -= endgame[i].dimension();
+      }
+      assert(0);
+      return 0;
+    }
+    void add(int index, int delta) {
+      for (size_t i=0; i<opening.size(); ++i) {
+	if (index < (int)opening[i].dimension())
+	  return opening[i].add(index, delta);
+	index -= opening[i].dimension();
+      }
+      for (size_t i=0; i<all.size(); ++i) {
+	if (index < (int)all[i].dimension())
+	  return all[i].add(index, delta);
+	index -= all[i].dimension();
+      }
+      for (size_t i=0; i<endgame.size(); ++i) {
+	if (index < (int)endgame[i].dimension())
+	  return endgame[i].add(index, delta);
+	index -= endgame[i].dimension();
+      }
+      assert(0);
+    }
+    
+    size_t dimension() const {
+      return dim;
+    }
+    size_t lambdaStart() const { return 0/*osl::PTYPE_SIZE*/; };
+    void features(const NumEffectState&, double& value,
+		  vector<std::pair<int, double> >&, int) const;
+    void showSummary(std::ostream&) const;
+    void showAll(std::ostream&) const;
+    void setRandom();
+
+    size_t maxActive() const;
+
+    int pieceValue(const NumEffectState& state, Piece p) const;
+    bool hasPieceValue() const;
+    void showEvalSummary(const NumEffectState&) const;
+
+    class Stack;
+    friend class Stack;
+    EvalValueStack *newStack(const NumEffectState& state);
+  };
+
+  class ProgressBonus : public EvalComponent
+  {
+  private:
+    int effectValue(const osl::state::NumEffectState &state) const;
+  public:
+    ProgressBonus() : EvalComponent(1) {
+    }
+    int eval(const osl::state::NumEffectState &state) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    void showSummary(std::ostream &os) const;
+  };
+
+  class PieceKingRelativeBase : public EvalComponent
+  {
+  protected:
+    virtual int distanceIndex(const osl::Player player,
+			      const osl::Position king,
+			      const osl::Position pos) const = 0;
+    virtual int index(const osl::Ptype ptype,
+		      int distanceIndex) const = 0;
+    int index(const osl::Player player,
+	      const osl::Position king,
+	      const osl::Position pos,
+	      const osl::Ptype ptype) const {
+      return  index(ptype, distanceIndex(player, king, pos));
+    }
+  private:
+    bool is_attack;
+  public:
+    PieceKingRelativeBase(int dim, bool attack=true)
+      : EvalComponent(dim), is_attack(attack) { }
+    int eval(const osl::state::NumEffectState &state) const;
+    int evalWithUpdate(const osl::state::NumEffectState &state,
+		       osl::Move moved, int last_value) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    int pieceValue(const osl::state::NumEffectState &state,
+		   const osl::Piece piece) const;
+    virtual void showSummary(std::ostream &os) const;
+    virtual void showAll(std::ostream& os) const;
+  };
+
+  class PieceKingRelative : public PieceKingRelativeBase
+  {
+  protected:
+    virtual int distanceIndex(const osl::Player player,
+			      const osl::Position king,
+			      const osl::Position pos) const;
+    virtual int index(const osl::Ptype ptype,
+		      int distanceIndex) const;
+  public:
+    PieceKingRelative(bool attack=true)
+      : PieceKingRelativeBase((osl::PTYPE_MAX - osl::PTYPE_PIECE_MIN + 1) *
+			      (17 * 9), attack) { }
+    virtual void showAll(std::ostream& os) const;
+  };
+
+  class SimpleAttackKing : public EvalComponent
+  {
+    int distanceIndex(const osl::Position king,
+		      const osl::Position pos) const;
+    int index(const osl::Position king,
+	      const osl::Position pos,
+	      const osl::Ptype ptype) const;
+    int index(const osl::Ptype ptype,
+	      int distanceIndex) const;
+    int pieceValue(const osl::state::NumEffectState &state,
+		   const osl::Piece piece) const;
+    bool is_attack;
+  public:
+    SimpleAttackKing(bool attack=true) : EvalComponent(
+      (osl::PTYPE_MAX - osl::PTYPE_PIECE_MIN + 1) * (8 - 1 + 1)),
+					 is_attack(attack) { }
+    int eval(const osl::state::NumEffectState &state) const;
+    int evalWithUpdate(const osl::state::NumEffectState &state,
+		       osl::Move moved, int last_value) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    void showSummary(std::ostream &os) const;
+    void showAll(std::ostream& os) const;
+  };
+
+  class ProgressPieceStand : public EvalComponent
+  {
+  public:
+    ProgressPieceStand() : EvalComponent(osl::PieceStand::order.size()) {
+    }
+    int eval(const osl::state::NumEffectState &state) const;
+    int evalWithUpdate(const osl::state::NumEffectState &state,
+		       osl::Move moved, int last_value) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    void showSummary(std::ostream &os) const;
+  };
+}
+
+#endif // _PROGRESS_H
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

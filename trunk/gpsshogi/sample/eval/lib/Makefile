@@ -24,7 +24,7 @@ CC = $(CXX)
 OBJS = quiesce.o analyzer.o sparseIRLS.o pvFile.o \
 	eval/eval.o eval/kingEval.o \
 	eval/ptypeAttacked.o eval/fromEffect.o eval/piecePair.o \
-	eval/progressRichEval.o 
+	eval/progressRichEval.o eval/progress.o 
 SRCS = $(OBJS:.o=.cc)
 
 libeval.a : $(OBJS)
