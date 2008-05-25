@@ -66,7 +66,7 @@ namespace gpsshogi
     size_t dimension() const {
       return dim;
     }
-    size_t lambdaStart() const { return 0/*osl::PTYPE_SIZE*/; };
+    size_t lambdaStart() const { return osl::PTYPE_SIZE; };
     void features(const NumEffectState&, double& value,
 		  vector<std::pair<int, double> >&, int) const;
     void showSummary(std::ostream&) const;
@@ -125,6 +125,7 @@ namespace gpsshogi
 		  int offset) const;
     int pieceValue(const osl::state::NumEffectState &state,
 		   const osl::Piece piece) const;
+    size_t maxActive() const { return 38; }
     virtual void showSummary(std::ostream &os) const;
     virtual void showAll(std::ostream& os) const;
   };
