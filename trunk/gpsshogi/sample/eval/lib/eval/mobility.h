@@ -1,0 +1,58 @@
+/* mobility.h
+ */
+#ifndef _GPSSSHOGI_SAMPLE_EVAL_LIB_MOBILITY_H
+#define _GPSSSHOGI_SAMPLE_EVAL_LIB_MOBILITY_H
+
+#include "eval/eval.h"
+namespace gpsshogi
+{
+  class RookMobility : public EvalComponent
+  {
+  private:
+    int index(const osl::state::NumEffectState &state,
+	      const osl::Piece &rook, bool vertical) const;
+  public:
+    // vectical and horizontal, unpromoted and promoted
+    RookMobility() : EvalComponent(18 * 2) { }
+    int eval(const osl::state::NumEffectState &state) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    void showSummary(std::ostream &os) const;
+    size_t maxActive() const { return 4; }
+  };
+
+  class BishopMobility : public EvalComponent
+  {
+  private:
+    int index(const osl::state::NumEffectState &state,
+	      const osl::Piece &bishop) const;
+  public:
+    // unpromoted and promoted
+    BishopMobility() : EvalComponent(18 * 2) { }
+    int eval(const osl::state::NumEffectState &state) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    void showSummary(std::ostream &os) const;
+    size_t maxActive() const { return 2; }
+  };
+
+  class LanceMobility : public EvalComponent
+  {
+  public:
+    LanceMobility() : EvalComponent(9) { }
+    int eval(const osl::state::NumEffectState &state) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    void showSummary(std::ostream &os) const;
+    size_t maxActive() const { return 4; }
+  };
+}
+
+#endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_MOBILITYy_H */
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
