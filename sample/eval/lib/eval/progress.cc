@@ -61,7 +61,7 @@ ProgressRichEval::ProgressRichEval(int richness)
   if (richness == 0)
   {
     all.push_back(new PieceEvalComponent);
-    endgame.push_back(new ProgressBonus);
+    all.push_back(new ProgressPieceStand);
   }
   else if (richness == 1)
   {
@@ -226,8 +226,7 @@ ProgressRichEval::setWeight(const double *w)
 {
   double pawn = 1.0;
   // assuming we have PieceEval
-//  pawn = 100/w[PAWN];
-  pawn = 100/w[(PAWN-PTYPE_PIECE_MIN) * 17 * 9 + 1];
+  pawn = 100/w[PAWN];
   int dim = 0;
   for (size_t i=0; i<all.size(); ++i) {
     all[i].setWeightScale(&w[0]+dim, pawn);
