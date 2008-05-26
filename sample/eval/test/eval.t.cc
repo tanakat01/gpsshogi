@@ -2,7 +2,6 @@
  */
 #include "eval/eval.h"
 #include "eval/progress.h"
-#include "eval/progressRichEval.h"
 #include "analyzer.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/record/csaString.h"
