@@ -47,11 +47,11 @@ function makeFormInputHandler(display_id, csa_id, move_length, input) {
   };
 }
 
-function DisplayTable(display_id, csa_id, move_length) {
+function DisplayTable(display_id, csa_id, move_length, board) {
   this.display_id = display_id;
   this.csa_id = csa_id;
   this.board = boardTable();
-  this.state = new Board();
+  this.state = board;
   this.black_stand = standTable(true);
   this.white_stand = standTable(false);
   this.side_table = createTable(4, 2);
@@ -204,13 +204,11 @@ for (var i in TableOperationModule.prototype) {
 DisplayTable.prototype.setPieceOnBoardParent = DisplayTable.prototype.setPieceOnBoard;
 DisplayTable.prototype.setPieceOnBoard = function(x, y, piece) {
     this.setPieceOnBoardParent(x, y, piece);
-    this.state.setPiece(x, y, piece);
 }
 
 DisplayTable.prototype.setPieceOnStandParent = DisplayTable.prototype.setPieceOnStand;
 DisplayTable.prototype.setPieceOnStand = function(turn, ptype, count) {
     this.setPieceOnStandParent(turn, ptype, count);
-    this.state.setPieceOnStand(turn, ptype, count);
 }
 
 DisplayTable.prototype.getTable = function() {
@@ -471,7 +469,8 @@ function makeBoardHandler(display_id, csa_id, forward_moves, csa_text) {
   }
 
   // table
-  var table = new DisplayTable(display_id, csa_id, board.getMoves().length);
+  var table = new DisplayTable(display_id, csa_id, board.getMoves().length,
+                               board);
   for (var y = 1; y < 10; y++) {
     for (var x = 1; x < 10; x++) {
       var piece = board.getPiece(x, y);
