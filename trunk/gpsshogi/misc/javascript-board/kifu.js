@@ -440,7 +440,7 @@ BoardManager.prototype.update = function(update_display) {
     table.setPieceOnBoard(x, y, turn_symbol + ptype);
     // update internal state
     board.setPiece(old_x, old_y, false);
-    board.setPiece(x, y, piece);
+    board.setPiece(x, y, turn_symbol + ptype);
   }
   board.setTurn(!board.getTurn());
   return false;
