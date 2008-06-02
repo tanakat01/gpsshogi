@@ -56,8 +56,6 @@ int main(int argc, char **argv)
   std::string ipx(files[0]);
   ipx.replace(ipx.rfind("."), 4, ".ipx");
   osl::record::KisenIpxFile kisen_ipx(ipx);
-  osl::checkmate::DualCheckmateSearcher<osl::checkmate::DominanceTable>
-    searcher;
 
   for (size_t i = start; i < kisen.size() && i < end; i++)
   {
@@ -90,6 +88,8 @@ int main(int argc, char **argv)
 	osl::Move checkmate_move;
 	osl::checkmate::AttackOracleAges age;
 	const osl::PathEncoding path(state.getTurn());
+	osl::checkmate::DualCheckmateSearcher<osl::checkmate::DominanceTable>
+	  searcher;
 	if (searcher.isWinningState(10000, state,
 				    osl::state::HashEffectState(state).getHash(),
 				    path, checkmate_move, age))
