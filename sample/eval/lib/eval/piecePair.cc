@@ -3,6 +3,7 @@
 #include "eval/piecePair.h"
 #include "eval/indexCache.h"
 #include "osl/centering5x3.h"
+#include "osl/stat/average.h"
 #include <iostream>
 #include <iomanip>
 
@@ -49,9 +50,18 @@ PiecePair::features(const NumEffectState& state, double& value,
 void gpsshogi::
 PiecePair::showSummary(std::ostream& os) const
 {
+  osl::stat::Average a, a_abs;
+  for (size_t i=0; i<values.size(); ++i) {
+    if (! values[i]) continue;
+    a.add(values[i]);
+    a_abs.add(abs(values[i]));
+  }
+  
   os << "PiecePair min. " << values.min() 
      << " abs(ave.) " << abs(values).sum()/(double)dimension()
      << " ave. " << values.sum()/(double)dimension() << " max. " << values.max() << "\n";
+  os << "  ave. (nonzero) " << a.getAverage() << " abs(ave., nonzero) " << a_abs.getAverage()
+     << " #nonzero " << a.numElements() << "\n";
 }
 
 void gpsshogi::
