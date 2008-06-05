@@ -4,7 +4,6 @@
 #include "eval/pieceFeature.h"
 #include "osl/state/numEffectState.h"
 #include "osl/stl/vector.h"
-#include "osl/pieceStand.h"
 
 namespace gpsshogi
 {
@@ -169,20 +168,6 @@ namespace gpsshogi
 		  int offset) const;
     void showSummary(std::ostream &os) const;
     void showAll(std::ostream& os) const;
-  };
-
-  class ProgressPieceStand : public EvalComponent
-  {
-  public:
-    ProgressPieceStand() : EvalComponent(osl::PieceStand::order.size()) {
-    }
-    int eval(const osl::state::NumEffectState &state) const;
-    int evalWithUpdate(const osl::state::NumEffectState &state,
-		       osl::Move moved, int last_value) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
-		  int offset) const;
-    void showSummary(std::ostream &os) const;
   };
 }
 
