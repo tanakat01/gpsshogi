@@ -62,7 +62,7 @@ ProgressRichEval::ProgressRichEval(int richness)
   if (richness == 0)
   {
     all.push_back(new PieceEvalComponent);
-    all.push_back(new SimplePieceStand);
+    all.push_back(new PieceStand);
   }
   else if (richness == 1)
   {

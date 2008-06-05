@@ -1,6 +1,5 @@
 #include "eval/pieceStand.h"
 
-
 int gpsshogi::SimplePieceStand::evalWithUpdate(
   const osl::state::NumEffectState &state, osl::Move moved,
   int last_value) const
@@ -62,5 +61,104 @@ void gpsshogi::SimplePieceStand::showSummary(std::ostream &os) const
     os << this->value(i) << " ";
   }
   os << std::endl;
+}
+
+
+int gpsshogi::PieceStand::evalWithUpdate(
+  const osl::state::NumEffectState &state, osl::Move moved,
+  int last_value) const
+{
+  osl::Ptype captured = moved.capturePtype();
+  if (moved.isDrop())
+  {
+    int count = state.countPiecesOnStand(moved.player(), moved.ptype()) + 1;
+    return last_value -
+      value(Ptype_Table.getIndexMin(moved.ptype()) + count - 1) *
+      (moved.player() == BLACK ? 1 : -1);
+  }
+  else if (captured != PTYPE_EMPTY)
+  {
+    Ptype ptype = unpromote(captured);
+    int count = state.countPiecesOnStand(moved.player(), ptype);
+    return last_value +
+      value(Ptype_Table.getIndexMin(ptype) + count - 1) *
+      (moved.player() == BLACK ? 1 : -1);
+  }
+  else
+    return last_value;
+}
+
+int gpsshogi::PieceStand::eval(
+  const osl::state::NumEffectState &state) const
+{
+  int result = 0;
+  for (size_t i = 0; i < osl::PieceStand::order.size(); ++i)
+  {
+    const Ptype ptype = osl::PieceStand::order[i];
+    const int black_count =
+      state.countPiecesOnStand(osl::BLACK, osl::PieceStand::order[i]);
+    const int white_count =
+      state.countPiecesOnStand(osl::WHITE, osl::PieceStand::order[i]);
+    for (int j = 0; j < black_count; ++j)
+    {
+      result += value(Ptype_Table.getIndexMin(ptype) + j);
+    }
+    for (int j = 0; j < white_count; ++j)
+    {
+      result -= value(Ptype_Table.getIndexMin(ptype) + j);
+    }
+  }
+  return result;
+}
+
+void gpsshogi::PieceStand::features(
+  const osl::state::NumEffectState &state, double& value,
+  osl::stl::vector<std::pair<int, double> >&diffs,
+  int offset) const
+{
+  value = 0.0;
+  for (size_t i = 0; i < osl::PieceStand::order.size(); ++i)
+  {
+    const Ptype ptype = osl::PieceStand::order[i];
+    const int black_count =
+      state.countPiecesOnStand(osl::BLACK, osl::PieceStand::order[i]);
+    const int white_count =
+      state.countPiecesOnStand(osl::WHITE, osl::PieceStand::order[i]);
+    if (black_count > white_count)
+    {
+      for (int j = white_count; j < black_count; ++j)
+      {
+	const int index = Ptype_Table.getIndexMin(ptype) + j;
+	value += this->value(index);
+	diffs.push_back(std::make_pair(offset + index, 1));
+      }
+    }
+    else if (black_count < white_count)
+    {
+      for (int j = black_count; j < white_count; ++j)
+      {
+	const int index = Ptype_Table.getIndexMin(ptype) + j;
+	value -= this->value(index);
+	diffs.push_back(std::make_pair(offset + index, -1));
+      }
+    }
+  }
+}
+
+void gpsshogi::PieceStand::showSummary(std::ostream &os) const
+{
+  os << "Stand ";
+  for (size_t i = 0; i < osl::PieceStand::order.size(); ++i)
+  {
+    Ptype ptype = osl::PieceStand::order[i];
+    os << ptype << " ";
+    for (int j = Ptype_Table.getIndexMin(ptype);
+	 j < Ptype_Table.getIndexLimit(ptype);
+	 ++j)
+    {
+      os << this->value(j) << " ";
+    }
+    os << std::endl;
+  }
 }
 
