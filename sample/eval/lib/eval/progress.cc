@@ -1,5 +1,6 @@
 #include "eval/progress.h"
 #include "eval/pieceStand.h"
+#include "eval/pin.h"
 
 #include "osl/progress/effect5x3.h"
 #include "osl/progress/effect5x3d.h"
@@ -63,8 +64,7 @@ ProgressRichEval::ProgressRichEval(int richness)
   {
     all.push_back(new PieceEvalComponent);
     all.push_back(new PieceStand);
-    all.push_back(new King8EffectEmptyPosition);
-    all.push_back(new King8EffectDefensePosition);
+    all.push_back(new Pin);
   }
   else if (richness == 1)
   {
