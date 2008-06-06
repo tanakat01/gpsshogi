@@ -6,15 +6,31 @@
 #include "eval/eval.h"
 namespace gpsshogi
 {
-  class Pin : public EvalComponent
+  class SimplePin : public EvalComponent
   {
   public:
-    Pin();
+    SimplePin();
     int eval(const osl::state::NumEffectState &state) const;
     void features(const osl::state::NumEffectState &state, double& value,
 		  osl::stl::vector<std::pair<int, double> >&diffs,
 		  int offset) const;
     void showSummary(std::ostream &os) const;
+  };
+
+  class Pin : public EvalComponent
+  {
+  private:
+    int index(const Position king, const Piece piece) const;
+  public:
+    enum { DIM = (osl::PTYPE_MAX- osl::PTYPE_PIECE_MIN + 1) * 17 * 9};
+    Pin() : EvalComponent(DIM) { }
+    int eval(const osl::state::NumEffectState &state) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    void showSummary(std::ostream &os) const;
+    void showAll(std::ostream &os) const;
+    size_t maxActive() const { return 16; }
   };
 }
 
