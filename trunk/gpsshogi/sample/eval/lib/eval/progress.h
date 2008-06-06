@@ -186,13 +186,23 @@ namespace gpsshogi
     void features(const osl::state::NumEffectState &state, double& value,
 		  osl::stl::vector<std::pair<int, double> >&diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os) const;
-  private:
-    EffectState effectState(const NumEffectState &state,
+    virtual void showSummary(std::ostream &os) const;
+  protected:
+    virtual EffectState effectState(const NumEffectState &state,
 			    const Player defense,
 			    const Direction dir) const;
     int index(const Direction dir,
 	      EffectState state) const;
+  };
+  class King8EffectDefensePosition : public King8EffectEmptyPosition
+  {
+  public:
+    King8EffectDefensePosition() : King8EffectEmptyPosition() { }
+  protected:
+    virtual EffectState effectState(const NumEffectState &state,
+			    const Player defense,
+			    const Direction dir) const;
+    virtual void showSummary(std::ostream &os) const;
   };
 }
 

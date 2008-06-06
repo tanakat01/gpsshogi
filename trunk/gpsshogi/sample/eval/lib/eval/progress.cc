@@ -64,6 +64,7 @@ ProgressRichEval::ProgressRichEval(int richness)
     all.push_back(new PieceEvalComponent);
     all.push_back(new PieceStand);
     all.push_back(new King8EffectEmptyPosition);
+    all.push_back(new King8EffectDefensePosition);
   }
   else if (richness == 1)
   {
@@ -760,6 +761,48 @@ King8EffectEmptyPosition::features(
 void gpsshogi::King8EffectEmptyPosition::showSummary(std::ostream &os) const
 {
   os << "King8 Empty" << std::endl;
+  for (int i = UL; i <= 7; ++i)
+  {
+    const Direction dir = static_cast<Direction>(i);
+    os << dir << " ";
+    for (int j = NO_EFFECT; j <= MORE_EFFECT_KING_ONLY; ++j)
+    {
+      os << value(index(dir, static_cast<EffectState>(j))) << " ";
+    }
+    os << std::endl;
+  }
+}
+
+gpsshogi::King8EffectDefensePosition::EffectState
+gpsshogi::King8EffectDefensePosition::effectState(
+  const NumEffectState &state,
+  const Player defense,
+  const Direction dir) const
+{
+  const Position target =
+    Board_Table.nextPosition(defense,
+			     state.getKingPosition(defense),
+			     dir);
+  if (!target.isOnBoard() ||
+      !state.getPieceAt(target).isOnBoardByOwner(defense))
+    return NOT_EMPTY;
+
+  const int attack_count = state.countEffect(alt(defense), target);
+  const int defense_count = state.countEffect(defense, target);
+
+  if (attack_count == 0)
+    return NO_EFFECT;
+  else if (defense_count == 1 && attack_count > defense_count)
+    return MORE_EFFECT_KING_ONLY;
+  else if (attack_count > defense_count)
+    return MORE_EFFECT;
+  else
+    return LESS_EFFECT;
+}
+
+void gpsshogi::King8EffectDefensePosition::showSummary(std::ostream &os) const
+{
+  os << "King8 Defense" << std::endl;
   for (int i = UL; i <= 7; ++i)
   {
     const Direction dir = static_cast<Direction>(i);
