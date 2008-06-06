@@ -63,6 +63,7 @@ ProgressRichEval::ProgressRichEval(int richness)
   {
     all.push_back(new PieceEvalComponent);
     all.push_back(new PieceStand);
+    all.push_back(new King8EffectEmptyPosition);
   }
   else if (richness == 1)
   {
@@ -665,5 +666,108 @@ void gpsshogi::PieceKingRelative::showAll(std::ostream &os) const
       }
       os << std::endl;
     }
+  }
+}
+
+
+
+gpsshogi::King8EffectEmptyPosition::EffectState
+gpsshogi::King8EffectEmptyPosition::effectState(
+  const NumEffectState &state,
+  const Player defense,
+  const Direction dir) const
+{
+  const Position target =
+    Board_Table.nextPosition(defense,
+			     state.getKingPosition(defense),
+			     dir);
+  if (!target.isOnBoard() ||
+      !state.getPieceAt(target).isEmpty())
+    return NOT_EMPTY;
+
+  const int attack_count = state.countEffect(alt(defense), target);
+  const int defense_count = state.countEffect(defense, target);
+
+  if (attack_count == 0)
+    return NO_EFFECT;
+  else if (defense_count == 1)
+    return MORE_EFFECT_KING_ONLY;
+  else if (attack_count >= defense_count)
+    return MORE_EFFECT;
+  else
+    return LESS_EFFECT;
+}
+
+int gpsshogi::
+King8EffectEmptyPosition::index(const Direction dir,
+				EffectState state) const
+{
+  return dir * 4 + state;
+}
+
+int gpsshogi::
+King8EffectEmptyPosition::eval(const osl::state::NumEffectState &state) const
+{
+  int result = 0;
+  for (int i = UL; i <= 7; ++i)
+  {
+    const Direction dir = static_cast<Direction>(i);
+    const EffectState black_effect_state = effectState(state, BLACK, dir);
+    if (black_effect_state != NOT_EMPTY)
+    {
+      result -= value(index(dir, black_effect_state));
+    }
+    const EffectState white_effect_state = effectState(state, WHITE, dir);
+    if (white_effect_state != NOT_EMPTY)
+    {
+      result += value(index(dir, white_effect_state));
+    }
+  }
+
+  return result;
+}
+
+void gpsshogi::
+King8EffectEmptyPosition::features(
+  const osl::state::NumEffectState &state, double& value,
+  osl::stl::vector<std::pair<int, double> >&diffs,
+  int offset) const
+{
+  value = 0.0;
+  for (int i = UL; i <= 7; ++i)
+  {
+    const Direction dir = static_cast<Direction>(i);
+    const EffectState black_effect_state = effectState(state, BLACK, dir);
+    const EffectState white_effect_state = effectState(state, WHITE, dir);
+    if (black_effect_state != white_effect_state)
+    {
+      if (black_effect_state != NOT_EMPTY)
+      {
+	const int relative_index = index(dir, black_effect_state);
+	value -= this->value(relative_index);
+	diffs.push_back(std::make_pair(offset + relative_index, -1));
+      }
+      if (white_effect_state != NOT_EMPTY)
+      {
+	const int relative_index = index(dir, white_effect_state);
+	value += this->value(relative_index);
+	diffs.push_back(std::make_pair(offset + relative_index, 1));
+      }
+    }
+  }
+}
+
+void gpsshogi::King8EffectEmptyPosition::showSummary(std::ostream &os) const
+{
+  os << "King8 Empty" << std::endl;
+  for (int i = UL; i <= 7; ++i)
+  {
+    const Direction dir = static_cast<Direction>(i);
+    os << dir << " ";
+    for (int j = NO_EFFECT; j <= MORE_EFFECT_KING_ONLY; ++j)
+    {
+      os << value(index(dir, static_cast<EffectState>(j))) << " ";
+    }
+    os << std::endl;
   }
 }

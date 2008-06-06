@@ -169,6 +169,31 @@ namespace gpsshogi
     void showSummary(std::ostream &os) const;
     void showAll(std::ostream& os) const;
   };
+
+  class King8EffectEmptyPosition : public EvalComponent
+  {
+  public:
+    enum EffectState
+    {
+      NOT_EMPTY = -1,
+      NO_EFFECT = 0,
+      LESS_EFFECT,
+      MORE_EFFECT,
+      MORE_EFFECT_KING_ONLY
+    };
+    King8EffectEmptyPosition() : EvalComponent(8 * 4) { }
+    int eval(const osl::state::NumEffectState &state) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    void showSummary(std::ostream &os) const;
+  private:
+    EffectState effectState(const NumEffectState &state,
+			    const Player defense,
+			    const Direction dir) const;
+    int index(const Direction dir,
+	      EffectState state) const;
+  };
 }
 
 #endif // _PROGRESS_H
