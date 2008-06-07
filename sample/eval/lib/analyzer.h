@@ -8,8 +8,8 @@
 #include "osl/container/moveVector.h"
 #include "osl/stat/average.h"
 #include "osl/stl/vector.h"
+#include <boost/shared_ptr.hpp>
 #include <cmath>
-#include <cstdio>
 
 namespace gpsshogi
 {
@@ -129,6 +129,12 @@ namespace gpsshogi
 			    MoveData& data);
     static void makeLeaf(DoUndoMoveStack<NumEffectState>& stack, NumEffectState& state,
 			 const MoveVector& pv);
+
+    static boost::shared_ptr<vector<std::pair<int,double> > > 
+    makeInstance(double turn_coef, const MoveData& selected, const MoveData& sibling,
+		 const vector<size_t>& frequency, int min_frequency);
+    static boost::shared_ptr<vector<std::pair<int,double> > > 
+    makeInstance(double turn_coef, const MoveData& selected, const MoveData& sibling);
   };
 }
 

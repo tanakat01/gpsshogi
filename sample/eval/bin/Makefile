@@ -21,7 +21,7 @@ endif
 
 INCLUDES += -I../lib
 CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
-LOADLIBES += -lboost_program_options$(BOOST_POSTFIX) -lboost_thread$(BOOST_POSTFIX_MT) -lz
+LOADLIBES += -lboost_program_options$(BOOST_POSTFIX) -lboost_thread$(BOOST_POSTFIX_MT) -ltbb -lz
 
 SRCS = learn.cc irls.cc pv.cc show-eval.cc
 PROGRAMS = $(SRCS:.cc=)
