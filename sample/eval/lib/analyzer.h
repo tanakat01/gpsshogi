@@ -36,15 +36,15 @@ namespace gpsshogi
   struct SigmoidUtil
   {
     static const double eps = 0.00001;
-    static double tx(double x) 
+    static double tx(double x, double pawn) 
     {
-      return 1.0/(1.0+exp(-x*3.0/100.0));
+      return 1.0/(1.0+exp(-x*3.0/pawn));
     }
     /** differential of tx */
-    static double tpx(double x) 
+    static double tpx(double x, double pawn) 
     {
-      const double v = tx(x);
-      return 3.0/100.0*v*(1.0-v);
+      const double v = tx(x, pawn);
+      return 3.0/pawn*v*(1.0-v);
     }
   };
   /** helper for Analyzer */

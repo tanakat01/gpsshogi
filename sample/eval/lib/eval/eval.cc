@@ -58,6 +58,12 @@ EvalBase::showEvalSummary(const NumEffectState&) const
 {
 }
 
+int gpsshogi::
+EvalBase::pawnValue() const
+{
+  return 128;
+}
+
 /* ------------------------------------------------------------------------- */
 
 gpsshogi::
@@ -66,22 +72,6 @@ PieceEval::PieceEval() : HasWeights<Eval>(PTYPE_SIZE)
   for (size_t i=0; i<dimension(); ++i)
     values[i] = eval::Ptype_Eval_Table.value(static_cast<Ptype>(i));
   values[KING] = 0;
-#if 0
-  for (size_t i=0; i<dimension(); ++i) {
-    const Ptype ptype = static_cast<Ptype>(i);
-    if (! isPiece(ptype)) {
-      values[i] = 0;
-      continue;
-    }
-    values[i] = isMajor(ptype)*600 + (ptype == GOLD || isPromoted(ptype))*200 + 400;
-  }
-  values[PAWN] = 100;
-#endif
-#if 0
-  std::fill(&values[0], &values[0]+dim, 100);
-  // std::fill(&values[0], &values[0]+dim, 400);
-  // values[PAWN] = 100;
-#endif
 }
 
 gpsshogi::
@@ -155,14 +145,14 @@ PieceEval::save(const char *filename) const
 void gpsshogi::
 PieceEval::setWeight(const double* w)
 {
-  setWeightScale(w, 100.0/w[PAWN]);
+  setWeightScale(w, 128.0/w[PAWN]);
 }
 
 void gpsshogi::
 PieceEval::features(const NumEffectState& state, double& value,
 		    vector<std::pair<int, double> >& diffs, int offset) const
 {
-  assert(diffs.size() == 0);
+  // assert(diffs.size() == 0); // XXX: fix PieceEvalComponent in progress.cc
   value = 0.0;
   for (size_t i=0; i<dimension(); ++i) {
     const double d = differential(state, i);
@@ -359,7 +349,7 @@ RichEval::setWeight(const double *w)
   if (fix_piece) {
     pawn = 1.0/w[0];
   } else {
-    pawn = 100/w[PAWN];
+    pawn = 128.0/w[PAWN];
     piece.setWeightScale(&w[0], pawn);
   }
   int dim = fix_piece ? 1 : piece.dimension();
