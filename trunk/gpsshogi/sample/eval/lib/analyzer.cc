@@ -128,9 +128,10 @@ void gpsshogi::
 LogAnalyzer::analyzePair(int turn_coef, double coef, 
 			 const MoveData& selected, const MoveData& sibling)
 {
-  if (turn_coef*selected.piece_value+300 < turn_coef*sibling.piece_value)
+#if 0
+  if (turn_coef*selected.piece_value+3*pawn < turn_coef*sibling.piece_value)
     return;
-
+#endif
   static boost::mutex mutex;
   boost::mutex::scoped_lock lk(mutex);
 
@@ -220,7 +221,7 @@ void gpsshogi::
 RealAnalyzer::analyzePair(int turn_coef, double coef, 
 			  const MoveData& selected, const MoveData& sibling)
 {
-  const double e = tx((sibling.value - selected.value)*turn_coef);
+  const double e = tx((sibling.value - selected.value)*turn_coef, eval->pawnValue());
   errors.add(e);
 #ifdef DEBUG_ALL
   std::cerr << "coef " << coef << " " << turn_coef << " " << coef*turn_coef
@@ -373,7 +374,7 @@ Analyzer::analyzePair(const MoveData& selected, const MoveVector& pv_selected,
 #endif
 
   const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
-  const double coef = tpx((sibling.value - selected.value)*turn_coef);
+  const double coef = tpx((sibling.value - selected.value)*turn_coef, eval->pawnValue());
 
   if (fabs(coef) <= eps)		// shortcut
     return;
@@ -429,7 +430,7 @@ Analyzer::analyzePosition(Quiesce& quiesce,
     {
       DoUndoMoveLock l(state, *p);
       pv.push_back(*p);
-      quiesce.quiesce(state, value, pv, selected.value-300, selected.value+300);
+      quiesce.quiesce(state, value, pv, selected.value-3*eval->pawnValue(), selected.value+3*eval->pawnValue());
     }
     if (abs(value) == quiesce.infty(BLACK))
       continue;

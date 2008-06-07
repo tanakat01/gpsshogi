@@ -176,6 +176,12 @@ ProgressRichEval::newStack(const NumEffectState& state)
 }
 
 int gpsshogi::
+ProgressRichEval::pawnValue() const
+{
+  return 128.0*16;
+}
+
+int gpsshogi::
 ProgressRichEval::eval(const NumEffectState& state) const
 {
   int sum = 0;
@@ -229,7 +235,7 @@ ProgressRichEval::setWeight(const double *w)
 {
   double pawn = 1.0;
   // assuming we have PieceEval
-  pawn = 100/w[PAWN];
+  pawn = 128.0/w[PAWN];
   int dim = 0;
   for (size_t i=0; i<all.size(); ++i) {
     all[i].setWeightScale(&w[0]+dim, pawn);
@@ -814,3 +820,7 @@ void gpsshogi::King8EffectDefensePosition::showSummary(std::ostream &os) const
     os << std::endl;
   }
 }
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

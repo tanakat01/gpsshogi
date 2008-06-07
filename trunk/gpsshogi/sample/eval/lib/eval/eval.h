@@ -55,6 +55,8 @@ namespace gpsshogi
     virtual int pieceValue(const NumEffectState& state, Piece p) const;
     virtual bool hasPieceValue() const;
     virtual void showEvalSummary(const NumEffectState&) const;
+    
+    virtual int pawnValue() const;
   };
 
   class Eval : public EvalBase

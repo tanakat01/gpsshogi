@@ -77,6 +77,7 @@ namespace gpsshogi
     int pieceValue(const NumEffectState& state, Piece p) const;
     bool hasPieceValue() const;
     void showEvalSummary(const NumEffectState&) const;
+    int pawnValue() const;
 
     class Stack;
     friend class Stack;
@@ -125,17 +126,17 @@ namespace gpsshogi
     int pieceValue(const osl::state::NumEffectState &state,
 		   const osl::Piece piece) const;
     size_t maxActive() const { return 38; }
-    virtual void showSummary(std::ostream &os) const;
-    virtual void showAll(std::ostream& os) const;
+    void showSummary(std::ostream &os) const;
+    void showAll(std::ostream& os) const;
   };
 
   class PieceKingRelative : public PieceKingRelativeBase
   {
   protected:
-    virtual int distanceIndex(const osl::Player player,
+    int distanceIndex(const osl::Player player,
 			      const osl::Position king,
 			      const osl::Position pos) const;
-    virtual int index(const osl::Ptype ptype,
+    int index(const osl::Ptype ptype,
 		      int distanceIndex) const;
   public:
     PieceKingRelative(bool attack=true)
@@ -186,7 +187,7 @@ namespace gpsshogi
     void features(const osl::state::NumEffectState &state, double& value,
 		  osl::stl::vector<std::pair<int, double> >&diffs,
 		  int offset) const;
-    virtual void showSummary(std::ostream &os) const;
+    void showSummary(std::ostream &os) const;
   protected:
     virtual EffectState effectState(const NumEffectState &state,
 			    const Player defense,

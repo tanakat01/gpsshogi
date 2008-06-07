@@ -227,7 +227,7 @@ writePv(PVFileWriter& pw, int record_id, int position_id,
       continue;
     const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
     if (cross_validation)
-      cur_errors += SigmoidUtil::tx((value - best_value)*turn_coef);
+      cur_errors += SigmoidUtil::tx((value - best_value)*turn_coef, my_eval->pawnValue());
 #ifdef DEBUG_PV
     {
       DoUndoMoveStack<NumEffectState> stack;
@@ -466,7 +466,8 @@ void ReadPV::operator()()
 	Analyzer::analyzeLeaf(state, pv, *my_eval, sibling);
 
 	const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
-	const double coef = SigmoidUtil::tpx((sibling.value - selected.value)*turn_coef);
+	const double coef = SigmoidUtil::tpx((sibling.value - selected.value)*turn_coef,
+					     my_eval->pawnValue());
 
 	if (selection_by_slope && fabs(coef) <= SigmoidUtil::eps)		// shortcut
 	  continue;
@@ -666,7 +667,7 @@ void analyze(size_t split, const std::string& output_prefix,
     my_eval.reset(new gpsshogi::RichEval(2, true));
   }
   else if (eval_type == "prich0") {
-    my_eval.reset(new gpsshogi::ProgressRichEval(0));
+    my_eval.reset(new gpsshogi::ProgressRichEval(-1));
   }
   else if (eval_type == "prich1") {
     my_eval.reset(new gpsshogi::ProgressRichEval(1));
