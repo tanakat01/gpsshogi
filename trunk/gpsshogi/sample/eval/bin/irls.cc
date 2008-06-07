@@ -12,6 +12,10 @@
 #include "osl/progress/effect5x3.h"
 #include "osl/misc/realTime.h"
 #include "osl/rating/bradleyTerry.h"
+#include "osl/rating/featureSet.h"
+#include "osl/rating/ratingEnv.h"
+
+#include <tbb/concurrent_queue.h>
 
 #include <boost/ptr_container/ptr_vector.hpp>
 #include <boost/scoped_ptr.hpp>
@@ -25,18 +29,11 @@
 #include <ctime>
 #include <unistd.h>
 
-#define USE_RATING
-// #define USE_VALUE_SELECTION
-
-#ifdef USE_RATING
-#  include "osl/rating/featureSet.h"
-#  include "osl/rating/ratingEnv.h"
 static const osl::rating::FeatureSet& feature_set()
 {
   static osl::rating::StandardFeatureSet feature_set;
   return feature_set;
 }
-#endif
 
 namespace po = boost::program_options;
 using namespace osl;
@@ -56,8 +53,8 @@ std::string eval_type;
 size_t num_iteration;
 double lambda;
 size_t min_rating = 1500;
-size_t min_activity = 200;
-
+size_t min_frequency = 200;
+bool selection_by_move_rating, selection_by_slope;
 int main(int argc, char **argv)
 {
   nice(20);
@@ -111,6 +108,12 @@ int main(int argc, char **argv)
     ("cross-validation-start",
      po::value<int>(&cross_start)->default_value(200000),
      "Start ID of record in kisen file to do cross validation")
+    ("selection-by-move-rating",
+     po::value<bool>(&selection_by_move_rating)->default_value(true),
+     "randomly ignore sibling moves if they seems ineffective.")
+    ("selection-by-slope",
+     po::value<bool>(&selection_by_slope)->default_value(true),
+     "do not add such a pair of positions into instance set that have large difference in their evaluation values.")
     ("help", "produce help message")
     ;
 
@@ -135,9 +138,9 @@ int main(int argc, char **argv)
     std::cerr << "do you really have so many cpus? " << num_cpus << "\n";
     return 1;
   }    
-#ifdef USE_RATING
-  feature_set();		// initialize
-#endif
+  if (selection_by_move_rating)
+    feature_set();		// initialize
+
   analyze(num_cpus, output_prefix, kisen_start, num_records,
 	  kisen_filename, initial_value, cross_start,
 	  max_progress, high_rating_only);
@@ -176,8 +179,7 @@ writePv(PVFileWriter& pw, int record_id, int position_id,
 #endif
 
   MoveVector moves;
-#ifdef USE_RATING
-  if (! cross_validation) {
+  if (selection_by_move_rating && ! cross_validation) {
     static int randomness = 0;
     ++randomness;
     MoveLogProbVector rmoves;
@@ -203,9 +205,6 @@ writePv(PVFileWriter& pw, int record_id, int position_id,
   else {
     LegalMoves::generate(state, moves);
   }
-#else
-  LegalMoves::generate(state, moves);
-#endif
 
   size_t move_id = 0;
   for (MoveVector::const_iterator p=moves.begin(); p!=moves.end(); ++p, ++move_id) {
@@ -303,10 +302,6 @@ void WritePV::operator()()
     }    
     if (i % 100 == 0) {
       if (i % ((thread_id == 0) ? 500 : 1000) == 0) {
-#if 0
-	if (i && i!=cross_start)
-	  std::cerr << "\n";
-#endif
 	std::cerr << i << " ";
       }
       else
@@ -356,129 +351,24 @@ struct TidInstance
   int tid;
   /** order in the thread */
   int order;
-  vector_t *data;
-  explicit TidInstance(int t=0, int o=0, vector_t *d=0) : tid(t), order(o), data(d)
+  boost::shared_ptr<vector_t> data;
+  explicit TidInstance(int t=0, int o=0, 
+		       const boost::shared_ptr<vector_t>& d=boost::shared_ptr<vector_t>())
+    : tid(t), order(o), data(d)
   {
   }
 };
-typedef std::list<TidInstance> list_t;
-long long wait_push = 0, wait_pop = 0;
-struct Queue
+struct Queue : public tbb::concurrent_queue<TidInstance>
 {
-  boost::condition condition;
-  boost::mutex mutex;
-
-  typedef std::deque<list_t> queue_t;
-  queue_t q;
-  static const size_t max_size = 1024;
-  int cur;
-  list_t reading;
-
-  Queue() : cur(0) 
+  Queue() 
   {
-  }
-
-  void push_and_clear(size_t tid, list_t& l)
-  {
-    boost::mutex::scoped_lock lk(mutex);
-    while (q.size() >= max_size) {
-      ++wait_push;
-      condition.wait(lk);
-    }
-    q.push_back(list_t());
-    q.back().swap(l);
-    if (q.size() == 1)
-      condition.notify_one();
-  }
-  TidInstance pop()
-  {
-    if (reading.empty()) {
-      boost::mutex::scoped_lock lk(mutex);
-      while (q.empty()) {
-	++wait_pop;
-	condition.wait(lk);
-      }
-      reading.swap(q.front());
-      q.pop_front();
-      if (q.size() == max_size-1)
-	condition.notify_all();
-    }
-    TidInstance v = reading.front();
-    reading.pop_front();
-#if 0
-    if (cur < 100)
-      for (size_t i=0; i<v.size(); ++i)
-	std::cerr << "pop " << v[i].first << " " << v[i].second << "\n";
-#endif
-    return v;
-  }
-  size_t size()
-  {
-    boost::mutex::scoped_lock lk(mutex);
-    return q.size();
+    set_capacity(1024*1024);
   }
 };
 Queue Q;
 
-vector<size_t> activity_count;
-volatile bool counting_activity = false;
-vector_t *make(double turn_coef, const MoveData& selected, const MoveData& sibling)
-{
-  vector_t *instance = new vector_t;
-  instance->reserve(selected.diffs.size()+sibling.diffs.size()+1);
-  instance->push_back(std::make_pair(-1, 1-std::max(0.0, turn_coef)));
-  
-  MoveData::vector_t::const_iterator p = sibling.diffs.begin();
-  MoveData::vector_t::const_iterator q = selected.diffs.begin();
-
-  while (p != sibling.diffs.end() && q != selected.diffs.end()) {
-    if (! counting_activity) {
-      if (activity_count[p->first] < min_activity) {
-	++p;
-	continue;
-      }
-      if (activity_count[q->first] < min_activity) {
-	++q;
-	continue;
-      }
-    }
-    const int index = std::min(p->first, q->first);
-    double diff;		// sibling[i] - selected[i];
-    if (p->first == q->first) {
-      diff = p->second - q->second;
-      ++p, ++q;
-    }
-    else if (p->first < q->first) {
-      diff = p->second;		// seleceted[index] == 0
-      ++p;
-    }
-    else {
-      assert(p->first > q->first);
-      diff = - (q->second);	// sibling[index] == 0
-      ++q;
-    }
-    if (fabs(diff) > SigmoidUtil::eps) {
-      instance->push_back(std::make_pair(index, diff));
-    }
-  }
-  while (p != sibling.diffs.end()) {
-    const int index = p->first;
-    const double diff = p->second; // seleceted[index] == 0
-    ++p;
-    if (fabs(diff) > SigmoidUtil::eps) {
-      instance->push_back(std::make_pair(index, diff));
-    }
-  }
-  while (q != selected.diffs.end()) {
-    const int index = q->first;
-    const double diff = - (q->second); // sibling[index] == 0
-    ++q;
-    if (fabs(diff) > SigmoidUtil::eps) {
-      instance->push_back(std::make_pair(index, diff));
-    }
-  }
-  return instance;
-}
+vector<size_t> frequency;
+volatile bool counting_frequency = false;
 
 /** Sharedとはあるが自分のthread専用 */
 struct ReadPVShared
@@ -572,36 +462,27 @@ void ReadPV::operator()()
       MoveData selected, sibling;
       Analyzer::analyzeLeaf(state, pv, *my_eval, selected);
 
-      list_t l;
       while (pr.readPv(pv)) {
 	Analyzer::analyzeLeaf(state, pv, *my_eval, sibling);
 
 	const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
 	const double coef = SigmoidUtil::tpx((sibling.value - selected.value)*turn_coef);
-      
-	if (fabs(coef) <= SigmoidUtil::eps)		// shortcut
+
+	if (selection_by_slope && fabs(coef) <= SigmoidUtil::eps)		// shortcut
 	  continue;
-#ifdef USE_VALUE_SELECTION
-	if (abs(selected.value - sibling.value) > 800)
+
+	boost::shared_ptr<vector_t> instance 
+	  = counting_frequency
+	  ? Analyzer::makeInstance(turn_coef, selected, sibling)
+	  : Analyzer::makeInstance(turn_coef, selected, sibling, frequency, min_frequency);
+	if (instance->size() <= 1)
 	  continue;
-#endif
-	vector_t *instance = make(turn_coef, selected, sibling);
-	if (instance->size() <= 1) {
-	  delete instance;
-	  continue;
-	}
 	// helper.analyzePair(turn_coef, coef, selected, sibling);
 	++num_pv;
-	l.push_back(TidInstance(thread_id, order++, instance));
-	if (l.size() >= 1024)
-	  Q.push_and_clear(thread_id, l);
+	Q.push(TidInstance(thread_id, order++, instance));
       }
-      if (! l.empty())
-	Q.push_and_clear(thread_id, l);
     }
-    list_t l;
-    l.push_back(TidInstance(thread_id, order++, new vector_t()));
-    Q.push_and_clear(thread_id, l);
+    Q.push(TidInstance(thread_id, order++, boost::shared_ptr<vector_t>(new vector_t())));
     // std::cerr << num_position << " positions " << num_pv << " pvs\n";
     boost::mutex::scoped_lock lk(shared->mutex);
     --(shared->counter);
@@ -629,7 +510,6 @@ struct QMultiplier : public osl::stat::SparseRegressionMultiplier
 			double *non_zero_values) const;
   void newIteration() const
   {
-    // std::cerr << "push/pop " << wait_push << " " << wait_pop << "\n";
     std::cerr << '*';
     for (size_t i=0; i<split; ++i)
       read_thread[i].restart();
@@ -661,14 +541,12 @@ bool QMultiplier::getVectorXWithID(unsigned int& instance_id,
       assert(finished == split);
       finished = 0;
     }
-    delete next_i.data;
-    next_i = Q.pop();
+    Q.pop(next_i);
     while (next_i.data->empty()) {
       ++finished;
       assert(finished < split);
       // read_thread[finished].restart();
-      delete next_i.data;
-      next_i = Q.pop();
+      Q.pop(next_i);
     }
   }
   assert(! next_i.data->empty());
@@ -685,15 +563,13 @@ bool QMultiplier::getVectorXWithID(unsigned int& instance_id,
       std::cerr << "r " << cur << " " << i << " " << non_zero_indices[i] << " " << non_zero_values[i] << "\n";
 #endif
   }
-  delete next_i.data;
-  next_i = Q.pop();
+  Q.pop(next_i);
   bool finish_one = next_i.data->empty();
   while (finish_one) {
     if (++finished == split)
       return false;
     // read_thread[finished].restart();
-    delete next_i.data;
-    next_i = Q.pop();
+    Q.pop(next_i);
     finish_one = next_i.data->empty();
   }
   return true;
@@ -722,8 +598,8 @@ struct AggregateStream
 
 valarray_t makeY(size_t split, const std::string& pv_base, const std::string& kisen_filename)
 {
-  counting_activity = true;
-  std::fill(activity_count.begin(), activity_count.end(), 0);
+  counting_frequency = true;
+  std::fill(frequency.begin(), frequency.end(), 0);
   valarray_t y;
 
   // count x here
@@ -734,20 +610,18 @@ valarray_t makeY(size_t split, const std::string& pv_base, const std::string& ki
     read_thread[j].restart();
 
   while (true) {
-    TidInstance instance = Q.pop();
+    TidInstance instance; Q.pop(instance);
     if (instance.data->empty()) {
-      delete instance.data;
       if (++stopped == split)
 	break;
       continue;
     }
     vy[instance.tid].push_back((*instance.data)[0].second);
     for (size_t i=1; i<instance.data->size(); ++i)
-      ++activity_count[(*instance.data)[i].first];
-    delete instance.data;
+      ++frequency[(*instance.data)[i].first];
   }
 
-  counting_activity = false;
+  counting_frequency = false;
 
   size_t total_size = 0;
   for (size_t j=0; j<split; ++j) {
@@ -812,7 +686,7 @@ void analyze(size_t split, const std::string& output_prefix,
     my_eval->load(initial_file.c_str());
   }
 
-  activity_count.resize(my_eval->dimension());
+  frequency.resize(my_eval->dimension());
 
   std::string log_filename = output_prefix + eval_type + "-irls-log.txt";
   std::ofstream olog(log_filename.c_str());
@@ -894,22 +768,21 @@ void analyze(size_t split, const std::string& output_prefix,
     assert(Q.size() == 0);
     std::cerr << " piece activity";
     for (size_t j=0; j<std::min((size_t)16,my_eval->lambdaStart()); ++j)
-      std::cerr << "  " << activity_count[j];
+      std::cerr << "  " << frequency[j];
     std::cerr << "\n";
-    size_t skip_by_activity = 0, zero_activity = 0;
-    for (size_t j=0; j<activity_count.size(); ++j) {
-      if (activity_count[j] < min_activity)
-	++skip_by_activity;
-      if (activity_count[j] == 0)
-	++zero_activity;
+    size_t skip_by_frequency = 0, zero_frequency = 0;
+    for (size_t j=0; j<frequency.size(); ++j) {
+      if (frequency[j] < min_frequency)
+	++skip_by_frequency;
+      if (frequency[j] == 0)
+	++zero_frequency;
     }
     std::cerr << " #features whose activity is 0 = "
-	      << zero_activity
-	      << " (" << 100.0*zero_activity/my_eval->dimension() << "%)\n";
+	      << zero_frequency
+	      << " (" << 100.0*zero_frequency/my_eval->dimension() << "%)\n";
     std::cerr << " #ignored features whose activity < "
-	      << min_activity << " = " << skip_by_activity 
-	      << " (" << 100.0*skip_by_activity/my_eval->dimension() << "%)\n";
-    // std::cerr << "push/pop " << wait_push << " " << wait_pop << "\n";
+	      << min_frequency << " = " << skip_by_frequency 
+	      << " (" << 100.0*skip_by_frequency/my_eval->dimension() << "%)\n";
 
     now = time(0);
     os << " start irls " << ctime(&now);
@@ -926,7 +799,6 @@ void analyze(size_t split, const std::string& output_prefix,
       ss << output_prefix << eval_type + "-irls-" << i << ".txt";
       my_eval->save(ss.str().c_str());
     }
-    // std::cerr << "push/pop " << wait_push << " " << wait_pop << "\n";
     assert(Q.size() == 0);
     my_eval->saveWeight(&scaled_w[0]);	// after scaling
     old_w -= scaled_w;

@@ -476,6 +476,76 @@ Analyzer::reset()
   analyzer->reset();
 }
 
+boost::shared_ptr<osl::vector<std::pair<int,double> > > 
+gpsshogi::
+Analyzer::makeInstance(double turn_coef, const MoveData& selected, const MoveData& sibling)
+{
+  vector<size_t> dummy;
+  return makeInstance(turn_coef, selected, sibling, dummy, 0);
+}
+
+boost::shared_ptr<osl::vector<std::pair<int,double> > > 
+gpsshogi::
+Analyzer::makeInstance(double turn_coef, const MoveData& selected, const MoveData& sibling,
+		       const vector<size_t>& frequency, int min_frequency)
+{
+  typedef vector<std::pair<int, double> > vector_t;
+  boost::shared_ptr<vector_t> instance(new vector_t);
+  instance->reserve(selected.diffs.size()+sibling.diffs.size()+1);
+  instance->push_back(std::make_pair(-1, 1-std::max(0.0, turn_coef))); // the first element represents y
+  
+  MoveData::vector_t::const_iterator p = sibling.diffs.begin();
+  MoveData::vector_t::const_iterator q = selected.diffs.begin();
+
+  while (p != sibling.diffs.end() && q != selected.diffs.end()) {
+    if (min_frequency) {
+      if (frequency[p->first] < min_frequency) {
+	++p;
+	continue;
+      }
+      if (frequency[q->first] < min_frequency) {
+	++q;
+	continue;
+      }
+    }
+    const int index = std::min(p->first, q->first);
+    double diff;		// sibling[i] - selected[i];
+    if (p->first == q->first) {
+      diff = p->second - q->second;
+      ++p, ++q;
+    }
+    else if (p->first < q->first) {
+      diff = p->second;		// seleceted[index] == 0
+      ++p;
+    }
+    else {
+      assert(p->first > q->first);
+      diff = - (q->second);	// sibling[index] == 0
+      ++q;
+    }
+    if (fabs(diff) > SigmoidUtil::eps) {
+      instance->push_back(std::make_pair(index, diff));
+    }
+  }
+  while (p != sibling.diffs.end()) {
+    const int index = p->first;
+    const double diff = p->second; // seleceted[index] == 0
+    ++p;
+    if (fabs(diff) > SigmoidUtil::eps) {
+      instance->push_back(std::make_pair(index, diff));
+    }
+  }
+  while (q != selected.diffs.end()) {
+    const int index = q->first;
+    const double diff = - (q->second); // sibling[index] == 0
+    ++q;
+    if (fabs(diff) > SigmoidUtil::eps) {
+      instance->push_back(std::make_pair(index, diff));
+    }
+  }
+  return instance;
+}
+
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
 // ;;; mode:c++
