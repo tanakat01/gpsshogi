@@ -20,6 +20,7 @@ namespace gpsshogi
 		  int offset) const;
     void showSummary(std::ostream &os) const;
     size_t maxActive() const { return 4; }
+    const std::string name() const { return "RookMobility"; }
   };
 
   class BishopMobility : public EvalComponent
@@ -36,6 +37,7 @@ namespace gpsshogi
 		  int offset) const;
     void showSummary(std::ostream &os) const;
     size_t maxActive() const { return 2; }
+    const std::string name() const { return "BishopMobility"; }
   };
 
   class LanceMobility : public EvalComponent
@@ -48,6 +50,7 @@ namespace gpsshogi
 		  int offset) const;
     void showSummary(std::ostream &os) const;
     size_t maxActive() const { return 4; }
+    const std::string name() const { return "LanceMobility"; }
   };
 }
 
