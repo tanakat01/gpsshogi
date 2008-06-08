@@ -1,6 +1,8 @@
 #include "eval/progress.h"
 #include "eval/pieceStand.h"
 #include "eval/pin.h"
+#include "eval/piecePair.h"
+#include "eval/kingEval.h"
 
 #include "osl/progress/effect5x3.h"
 #include "osl/progress/effect5x3d.h"
@@ -54,6 +56,7 @@ namespace gpsshogi
     void showEvalSummary(const NumEffectState& state) const {
       piece_eval.showEvalSummary(state);
     }
+    const std::string name() const { return "PieceEvalComponent"; };
   };
 }
 
@@ -69,6 +72,19 @@ ProgressRichEval::ProgressRichEval(int richness)
   else if (richness == 1)
   {
     all.push_back(new PieceEvalComponent);
+    endgame.push_back(new ProgressBonus);
+    endgame.push_back(new SimpleAttackKing);
+    endgame.push_back(new SimpleAttackKing(false));
+    endgame.push_back(new SimplePieceStand);
+  }
+  else if (richness == 2)
+  {
+    opening.push_back(new PieceEvalComponent);
+    opening.push_back(new PiecePair);    
+    opening.push_back(new KingArea);
+    endgame.push_back(new PieceEvalComponent);
+    opening.push_back(new PiecePair);    
+    opening.push_back(new KingArea);
     endgame.push_back(new ProgressBonus);
     endgame.push_back(new SimpleAttackKing);
     endgame.push_back(new SimpleAttackKing(false));
@@ -227,6 +243,26 @@ ProgressRichEval::save(const char *filename) const
   for (size_t i=0; i<endgame.size(); ++i) {
     for (size_t j=0; j<endgame[i].dimension(); ++j)
       os << endgame[i].value(j) << std::endl;
+  }
+  std::string f = filename;
+  std::cerr << f << " " << f.find(".txt") << " " << f.substr(0, f.find(".txt")) + "-info.txt" << std::endl;
+  
+  if (f.find(".txt") != f.npos) {
+    f = f.substr(0, f.find(".txt")) + "-info.txt";
+    std::ofstream os(f.c_str());
+
+    const time_t now = time(0);
+    char ctime_buf[64];
+    os << "# generated " << ctime_r(&now, ctime_buf);
+    os << "#* all" << std::endl;
+    for (size_t i=0; i<all.size(); ++i) 
+      os << all[i].name() << " " << all[i].dimension() << std::endl;
+    os << "#* opening" << std::endl;
+    for (size_t i=0; i<opening.size(); ++i) 
+      os << opening[i].name() << " " << opening[i].dimension() << std::endl;
+    os << "#* endgame" << std::endl;
+    for (size_t i=0; i<endgame.size(); ++i) 
+      os << endgame[i].name() << " " << endgame[i].dimension() << std::endl;
   }
 }
 
@@ -534,6 +570,11 @@ void gpsshogi::SimpleAttackKing::showAll(std::ostream &os) const
     }
     os << std::endl;
   }
+}
+
+const std::string gpsshogi::SimpleAttackKing::name() const
+{
+  return std::string("SimpleAttackKing") + ((is_attack) ? "1" : "0");
 }
 
 

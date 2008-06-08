@@ -210,6 +210,8 @@ EvalComponent::evalWithUpdate(const NumEffectState& state, Move moved, int last_
   return eval(state);
 }
 
+/* ------------------------------------------------------------------------- */
+
 gpsshogi::
 RichEval::RichEval(int richness, bool fix)
   : fix_piece(fix)

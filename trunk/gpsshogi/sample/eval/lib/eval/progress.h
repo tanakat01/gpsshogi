@@ -96,6 +96,7 @@ namespace gpsshogi
 		  osl::stl::vector<std::pair<int, double> >&diffs,
 		  int offset) const;
     void showSummary(std::ostream &os) const;
+    const std::string name() const { return "ProgressBonus"; };
   };
 
   class PieceKingRelativeBase : public EvalComponent
@@ -143,6 +144,7 @@ namespace gpsshogi
       : PieceKingRelativeBase((osl::PTYPE_MAX - osl::PTYPE_PIECE_MIN + 1) *
 			      (17 * 9), attack) { }
     virtual void showAll(std::ostream& os) const;
+    const std::string name() const { return "PieceKingRelative"; };
   };
 
   class SimpleAttackKing : public EvalComponent
@@ -169,6 +171,7 @@ namespace gpsshogi
 		  int offset) const;
     void showSummary(std::ostream &os) const;
     void showAll(std::ostream& os) const;
+    const std::string name() const;
   };
 
   class King8EffectEmptyPosition : public EvalComponent

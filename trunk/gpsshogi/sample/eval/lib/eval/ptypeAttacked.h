@@ -26,6 +26,7 @@ namespace gpsshogi
     {
       return (self-PTYPE_PIECE_MIN)*(PTYPE_MAX+1-PTYPE_MIN)+attack;
     }
+    const std::string name() const { return "PtypeAttacked"; };
   };
 
   typedef osl::eval::experimental::PtypeAttackedLong PtypeAttackedLongFeature;
@@ -39,6 +40,7 @@ namespace gpsshogi
     		  vector<std::pair<int, double> >&, int) const;
 
     void showSummary(std::ostream&) const;
+    const std::string name() const { return "PtypeAttackedLong"; };
   };
 }
 #endif /* _PTYPEATTACKED_H */

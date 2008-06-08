@@ -18,6 +18,7 @@ namespace gpsshogi
     void features(const NumEffectState&, double& value,
     		  vector<std::pair<int, double> >&, int) const;
     void showSummary(std::ostream&) const;
+    const std::string name() const { return "FromEffect"; };
   };
 }
 
