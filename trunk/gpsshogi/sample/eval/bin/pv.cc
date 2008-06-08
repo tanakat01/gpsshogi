@@ -2,6 +2,7 @@
  */
 #include "quiesce.h"
 #include "eval/eval.h"
+#include "eval/evalFactory.h"
 #include "osl/record/kisen.h"
 #include "osl/state/numEffectState.h"
 #include "osl/apply_move/applyMove.h"
@@ -65,28 +66,8 @@ int main(int argc, char **argv)
     return 0;
   }
 
-  if (eval_type == "piece") {
-    my_eval.reset(new gpsshogi::PieceEval());
-  }
-  else if (eval_type == "rich0") {
-    my_eval.reset(new gpsshogi::RichEval(0));
-  }
-  else if (eval_type == "rich1") {
-    my_eval.reset(new gpsshogi::RichEval(1));
-  }
-  else if (eval_type == "frich0") {
-    my_eval.reset(new gpsshogi::RichEval(0, true));
-  }
-  else if (eval_type == "frich1") {
-    my_eval.reset(new gpsshogi::RichEval(1, true));
-  }
-  else if (eval_type == "frich2") {
-    my_eval.reset(new gpsshogi::RichEval(2, true));
-  }
-  else if (eval_type == "progress") {
-    my_eval.reset(new gpsshogi::ProgressEval());
-  }
-  else {
+  my_eval.reset(gpsshogi::EvalFactory::newEval(eval_type));
+  if (my_eval == NULL) {
     std::cerr << "unknown eval type " << eval_type << "\n";
     throw std::runtime_error("unknown eval type");
   }

@@ -1,4 +1,5 @@
 #include "eval/eval.h"
+#include "eval/evalFactory.h"
 #include "eval/progress.h"
 #include "analyzer.h"
 #include "sparseIRLS.h"
@@ -648,37 +649,8 @@ void analyze(size_t split, const std::string& output_prefix,
 	     int max_progress,
 	     bool high_rating_only)
 {
-  if (eval_type == "piece") {
-    my_eval.reset(new gpsshogi::PieceEval());
-  }
-  else if (eval_type == "rich0") {
-    my_eval.reset(new gpsshogi::RichEval(0));
-  }
-  else if (eval_type == "rich1") {
-    my_eval.reset(new gpsshogi::RichEval(1));
-  }
-  else if (eval_type == "frich0") {
-    my_eval.reset(new gpsshogi::RichEval(0, true));
-  }
-  else if (eval_type == "frich1") {
-    my_eval.reset(new gpsshogi::RichEval(1, true));
-  }
-  else if (eval_type == "frich2") {
-    my_eval.reset(new gpsshogi::RichEval(2, true));
-  }
-  else if (eval_type == "prich0") {
-    my_eval.reset(new gpsshogi::ProgressRichEval(-1));
-  }
-  else if (eval_type == "prich1") {
-    my_eval.reset(new gpsshogi::ProgressRichEval(1));
-  }
-  else if (eval_type == "prich2") {
-    my_eval.reset(new gpsshogi::ProgressRichEval(2));
-  }
-  else if (eval_type == "progress") {
-    my_eval.reset(new gpsshogi::ProgressEval());
-  }
-  else {
+  my_eval.reset(gpsshogi::EvalFactory::newEval(eval_type));
+  if (my_eval == NULL) {
     std::cerr << "unknown eval type " << eval_type << "\n";
     throw std::runtime_error("unknown eval type");
   }
