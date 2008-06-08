@@ -7,15 +7,20 @@
 
 namespace gpsshogi
 {
-  class ProgressRichEval : public Eval
+  class ProgressRichEvalBase : public Eval
   {
+  protected:
     boost::ptr_vector<EvalComponent> opening;
     boost::ptr_vector<EvalComponent> endgame;
     boost::ptr_vector<EvalComponent> all;
+  private:
     size_t dim, max_active;
+  protected:
+    ProgressRichEvalBase();
+    ~ProgressRichEvalBase();
+    /** call once in constructor of subclass, after all EvalComponents added */
+    void addFinished();
   public:
-    ProgressRichEval(int richness);
-    ~ProgressRichEval();
     int eval(const NumEffectState&) const;
     int newValue(const NumEffectState& new_state, Move moved, int old_value) const;
 
@@ -83,6 +88,14 @@ namespace gpsshogi
     friend class Stack;
     EvalValueStack *newStack(const NumEffectState& state);
   };
+
+  class ProgressRichEval : public ProgressRichEvalBase
+  {
+  public:
+    ProgressRichEval(int richness);
+    ~ProgressRichEval();
+  };
+  
 
   class ProgressBonus : public EvalComponent
   {

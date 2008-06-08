@@ -60,41 +60,11 @@ namespace gpsshogi
   };
 }
 
-gpsshogi::
-ProgressRichEval::ProgressRichEval(int richness)
+
+
+void gpsshogi::
+ProgressRichEvalBase::addFinished()
 {
-  if (richness == 0)
-  {
-    all.push_back(new PieceEvalComponent);
-    all.push_back(new PieceStand);
-    all.push_back(new Pin);
-  }
-  else if (richness == 1)
-  {
-    all.push_back(new PieceEvalComponent);
-    endgame.push_back(new ProgressBonus);
-    endgame.push_back(new SimpleAttackKing);
-    endgame.push_back(new SimpleAttackKing(false));
-    endgame.push_back(new SimplePieceStand);
-  }
-  else if (richness == 2)
-  {
-    opening.push_back(new PieceEvalComponent);
-    opening.push_back(new PiecePair);    
-    opening.push_back(new KingArea);
-    endgame.push_back(new PieceEvalComponent);
-    opening.push_back(new PiecePair);    
-    opening.push_back(new KingArea);
-    endgame.push_back(new ProgressBonus);
-    endgame.push_back(new SimpleAttackKing);
-    endgame.push_back(new SimpleAttackKing(false));
-    endgame.push_back(new SimplePieceStand);
-  }
-  else
-  {
-//    all.push_back(new PieceEvalComponent);
-    all.push_back(new PieceKingRelative);
-  }
   dim = max_active = 0;
   for (size_t i = 0; i < all.size(); ++i)
   {
@@ -114,19 +84,24 @@ ProgressRichEval::ProgressRichEval(int richness)
 }
 
 gpsshogi::
-ProgressRichEval::~ProgressRichEval()
+ProgressRichEvalBase::ProgressRichEvalBase()
+{
+}
+
+gpsshogi::
+ProgressRichEvalBase::~ProgressRichEvalBase()
 {
 }
 
 size_t gpsshogi::
-ProgressRichEval::maxActive() const
+ProgressRichEvalBase::maxActive() const
 {
   return max_active;
 }
 
-class gpsshogi::ProgressRichEval::Stack : public EvalValueStack
+class gpsshogi::ProgressRichEvalBase::Stack : public EvalValueStack
 {
-  const ProgressRichEval *eval;
+  const ProgressRichEvalBase *eval;
   enum { OthersLimit = 16 };
   struct Entry
   {
@@ -138,7 +113,7 @@ class gpsshogi::ProgressRichEval::Stack : public EvalValueStack
   };
   osl::stack<Entry> values;
 public:  
-  Stack(ProgressRichEval *ev, const NumEffectState& state) : eval(ev) { 
+  Stack(ProgressRichEvalBase *ev, const NumEffectState& state) : eval(ev) { 
     assert((int)eval->all.size() <= OthersLimit);
     assert((int)eval->opening.size() <= OthersLimit);
     assert((int)eval->endgame.size() <= OthersLimit);
@@ -186,19 +161,19 @@ public:
 };
 
 gpsshogi::EvalValueStack * gpsshogi::
-ProgressRichEval::newStack(const NumEffectState& state)
+ProgressRichEvalBase::newStack(const NumEffectState& state)
 {
   return new Stack(this, state);
 }
 
 int gpsshogi::
-ProgressRichEval::pawnValue() const
+ProgressRichEvalBase::pawnValue() const
 {
   return 128.0*16;
 }
 
 int gpsshogi::
-ProgressRichEval::eval(const NumEffectState& state) const
+ProgressRichEvalBase::eval(const NumEffectState& state) const
 {
   int sum = 0;
   osl::progress::Effect5x3 progress(state);
@@ -218,7 +193,7 @@ ProgressRichEval::eval(const NumEffectState& state) const
 }
 
 bool gpsshogi::
-ProgressRichEval::load(const char *filename)
+ProgressRichEvalBase::load(const char *filename)
 {
   boost::scoped_array<double> values(new double[dimension()]);
   std::ifstream is(filename);
@@ -229,7 +204,7 @@ ProgressRichEval::load(const char *filename)
 }
 
 void gpsshogi::
-ProgressRichEval::save(const char *filename) const
+ProgressRichEvalBase::save(const char *filename) const
 {
   std::ofstream os(filename);
   for (size_t i=0; i<all.size(); ++i) {
@@ -267,7 +242,7 @@ ProgressRichEval::save(const char *filename) const
 }
 
 void gpsshogi::
-ProgressRichEval::setWeight(const double *w)
+ProgressRichEvalBase::setWeight(const double *w)
 {
   double pawn = 1.0;
   // assuming we have PieceEval
@@ -288,7 +263,7 @@ ProgressRichEval::setWeight(const double *w)
 }
 
 void gpsshogi::
-ProgressRichEval::saveWeight(double *w) const
+ProgressRichEvalBase::saveWeight(double *w) const
 {
   int dim = 0;
   for (size_t i=0; i<all.size(); ++i) {
@@ -306,7 +281,7 @@ ProgressRichEval::saveWeight(double *w) const
 }
 
 void gpsshogi::
-ProgressRichEval::features(const NumEffectState& state, double& value,
+ProgressRichEvalBase::features(const NumEffectState& state, double& value,
 			   vector<std::pair<int, double> >& out,
 			   int offset) const
 {
@@ -344,7 +319,7 @@ ProgressRichEval::features(const NumEffectState& state, double& value,
 }
 
 void gpsshogi::
-ProgressRichEval::showSummary(std::ostream& os) const
+ProgressRichEvalBase::showSummary(std::ostream& os) const
 {
   for (size_t i=0; i<all.size(); ++i)
     all[i].showSummary(os);
@@ -355,7 +330,7 @@ ProgressRichEval::showSummary(std::ostream& os) const
 }
 
 void gpsshogi::
-ProgressRichEval::showAll(std::ostream& os) const
+ProgressRichEvalBase::showAll(std::ostream& os) const
 {
   for (size_t i=0; i<all.size(); ++i)
     all[i].showAll(os);
@@ -366,7 +341,7 @@ ProgressRichEval::showAll(std::ostream& os) const
 }
 
 void gpsshogi::
-ProgressRichEval::setRandom()
+ProgressRichEvalBase::setRandom()
 {
   for (size_t i=0; i<all.size(); ++i)
     all[i].setRandom();
@@ -377,7 +352,7 @@ ProgressRichEval::setRandom()
 }
 
 int gpsshogi::
-ProgressRichEval::pieceValue(const NumEffectState& state, Piece p) const
+ProgressRichEvalBase::pieceValue(const NumEffectState& state, Piece p) const
 {
   int sum = 0;
   for (size_t i=0; i<all.size(); ++i)
@@ -390,13 +365,13 @@ ProgressRichEval::pieceValue(const NumEffectState& state, Piece p) const
 }
 
 bool gpsshogi::
-ProgressRichEval::hasPieceValue() const
+ProgressRichEvalBase::hasPieceValue() const
 {
   return true;
 }
 
 void gpsshogi::
-ProgressRichEval::showEvalSummary(const NumEffectState& state) const
+ProgressRichEvalBase::showEvalSummary(const NumEffectState& state) const
 {
   for (int y=1; y<=9; ++y) {
     for (int x=9; x>=1; --x) {
@@ -409,6 +384,52 @@ ProgressRichEval::showEvalSummary(const NumEffectState& state) const
     }
     std::cerr << "\n";
   }
+}
+
+
+
+gpsshogi::
+ProgressRichEval::ProgressRichEval(int richness)
+{
+  if (richness == 0)
+  {
+    all.push_back(new PieceEvalComponent);
+    all.push_back(new PieceStand);
+    all.push_back(new Pin);
+  }
+  else if (richness == 1)
+  {
+    all.push_back(new PieceEvalComponent);
+    endgame.push_back(new ProgressBonus);
+    endgame.push_back(new SimpleAttackKing);
+    endgame.push_back(new SimpleAttackKing(false));
+    endgame.push_back(new SimplePieceStand);
+  }
+  else if (richness == 2)
+  {
+    opening.push_back(new PieceEvalComponent);
+    opening.push_back(new PiecePair);    
+    opening.push_back(new KingArea);
+    endgame.push_back(new PieceEvalComponent);
+    opening.push_back(new PiecePair);    
+    opening.push_back(new KingArea);
+    endgame.push_back(new ProgressBonus);
+    endgame.push_back(new SimpleAttackKing);
+    endgame.push_back(new SimpleAttackKing(false));
+    endgame.push_back(new SimplePieceStand);
+  }
+  else
+  {
+//    all.push_back(new PieceEvalComponent);
+    all.push_back(new PieceKingRelative);
+  }
+
+  addFinished();
+}
+
+gpsshogi::
+ProgressRichEval::~ProgressRichEval()
+{
 }
 
 
