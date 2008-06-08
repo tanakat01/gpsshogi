@@ -210,6 +210,7 @@ namespace gpsshogi
 			    const Direction dir) const;
     int index(const Direction dir,
 	      EffectState state) const;
+    const std::string name() const { return "King8EffectEmptyPosition"; };
   };
   class King8EffectDefensePosition : public King8EffectEmptyPosition
   {
@@ -220,6 +221,7 @@ namespace gpsshogi
 			    const Player defense,
 			    const Direction dir) const;
     virtual void showSummary(std::ostream &os) const;
+    const std::string name() const { return "King8EffectDefensePosition"; };
   };
 }
 
