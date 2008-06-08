@@ -22,9 +22,10 @@ class StringMultiplier : public SparseRegressionMultiplierSeq
 {
   matrix_t matrix;
   mutable size_t cur;
+  mutable bool next_instanace_is_end_flag;
 public:
   StringMultiplier(const char *contents)
-    : cur(0)
+    : cur(0), next_instanace_is_end_flag(0)
   {
     std::istringstream is(contents);
     is >> matrix;
@@ -33,16 +34,22 @@ public:
   void 	newIteration () const
   {
   }
-  bool getVectorX(unsigned int& num_elements, unsigned int *non_zero_indices, 
+  void getVectorX(int& num_elements, unsigned int *non_zero_indices, 
 		  double *non_zero_values) const
   {
+    if (next_instanace_is_end_flag) {
+      num_elements = -1;
+      next_instanace_is_end_flag = false;
+      return;
+    }
     num_elements = dim();
     for (size_t i=0; i<num_elements; ++i)
     {
       non_zero_indices[i] = i;
       non_zero_values[i] = matrix(cur % matrix.nrows(), i);
     }
-    return ((++cur) % matrix.nrows());
+    if (++cur % matrix.nrows() == 0)
+      next_instanace_is_end_flag = true;
   }
 };
 

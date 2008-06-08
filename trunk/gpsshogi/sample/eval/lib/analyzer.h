@@ -96,6 +96,14 @@ namespace gpsshogi
     void analyzePair(int turn_coef, double coef, 
 		     const MoveData& selected, const MoveData& sibling);
   };
+
+  struct DiffData
+  {
+    vector<int> index;
+    vector<double> value;
+    double y;
+  };  
+
   /** framework of analyses of sibling relation */
   class Analyzer : protected SigmoidUtil
   {
@@ -130,10 +138,10 @@ namespace gpsshogi
     static void makeLeaf(DoUndoMoveStack<NumEffectState>& stack, NumEffectState& state,
 			 const MoveVector& pv);
 
-    static boost::shared_ptr<vector<std::pair<int,double> > > 
+    static boost::shared_ptr<DiffData> 
     makeInstance(double turn_coef, const MoveData& selected, const MoveData& sibling,
 		 const vector<size_t>& frequency, int min_frequency);
-    static boost::shared_ptr<vector<std::pair<int,double> > > 
+    static boost::shared_ptr<DiffData> 
     makeInstance(double turn_coef, const MoveData& selected, const MoveData& sibling);
   };
 }
