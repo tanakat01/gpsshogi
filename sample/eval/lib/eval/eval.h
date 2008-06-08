@@ -125,6 +125,7 @@ namespace gpsshogi
     }
     /** 可能なら差分計算 */
     virtual int evalWithUpdate(const NumEffectState& state, Move moved, int last_value) const;
+    virtual const std::string name() const=0;
   };
 
   class RichEval : public Eval

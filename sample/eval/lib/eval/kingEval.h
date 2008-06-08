@@ -24,6 +24,7 @@ namespace gpsshogi
     void showSummary(std::ostream&) const;
     static int index(Piece);
     static int index(Position);
+    const std::string name() const { return "KingEval"; };
   }; 
 
   typedef osl::eval::experimental::PtypePosition PtypePositionFeature;
@@ -38,6 +39,7 @@ namespace gpsshogi
 
     void showSummary(std::ostream&) const;
     void showAll(std::ostream& os) const;
+    const std::string name() const { return "PtypePosition"; };
   }; 
 
   typedef osl::eval::experimental::KingArea KingAreaFeature;
@@ -52,6 +54,7 @@ namespace gpsshogi
 
     void showSummary(std::ostream&) const;
     void showAll(std::ostream& os) const;
+    const std::string name() const { return "KingArea"; };
   }; 
 }
 

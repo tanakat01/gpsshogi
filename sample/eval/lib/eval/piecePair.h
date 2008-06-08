@@ -23,6 +23,7 @@ namespace gpsshogi
     void showSummary(std::ostream&) const;
     void showAll(std::ostream& os) const;
     void setRandom();
+    const std::string name() const { return "PiecePair"; };
   };
 }
 

@@ -18,6 +18,7 @@ namespace gpsshogi
 		  osl::stl::vector<std::pair<int, double> >&diffs,
 		  int offset) const;
     void showSummary(std::ostream &os) const;
+    const std::string name() const { return "SimplePieceStand"; };
   };
 
   class PieceStand : public EvalComponent
@@ -32,6 +33,7 @@ namespace gpsshogi
 		  osl::stl::vector<std::pair<int, double> >&diffs,
 		  int offset) const;
     void showSummary(std::ostream &os) const;
+    const std::string name() const { return "PieceStand"; };
   };
 }
 // ;;; Local Variables:

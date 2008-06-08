@@ -15,6 +15,7 @@ namespace gpsshogi
 		  osl::stl::vector<std::pair<int, double> >&diffs,
 		  int offset) const;
     void showSummary(std::ostream &os) const;
+    const std::string name() const { return "SimplePin"; };
   };
 
   class Pin : public EvalComponent
@@ -31,6 +32,7 @@ namespace gpsshogi
     void showSummary(std::ostream &os) const;
     void showAll(std::ostream &os) const;
     size_t maxActive() const { return 16; }
+    const std::string name() const { return "Pin"; };
   };
 }
 
