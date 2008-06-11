@@ -436,17 +436,19 @@ gpsshogi::
 KProgressRichEval::KProgressRichEval(int richness)
 {
   opening.push_back(new PieceEvalComponent);
-  opening.push_back(new PieceStand);
-  opening.push_back(new Pin);
-  opening.push_back(new PiecePair);    
-  opening.push_back(new KingArea);
-
+  if (richness) {
+    opening.push_back(new PieceStand);
+    opening.push_back(new Pin);
+    opening.push_back(new PiecePair);    
+    opening.push_back(new KingArea);
+  }
   endgame.push_back(new PieceEvalComponent);
-  endgame.push_back(new PieceStand);
-  endgame.push_back(new Pin);
-  endgame.push_back(new PiecePair);    
-  endgame.push_back(new KingArea);
-
+  if (richness) {
+    endgame.push_back(new PieceStand);
+    endgame.push_back(new Pin);
+    endgame.push_back(new PiecePair);    
+    endgame.push_back(new KingArea);
+  }
   endgame.push_back(new ProgressBonus);
 
   addFinished();

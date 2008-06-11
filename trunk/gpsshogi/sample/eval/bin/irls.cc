@@ -45,6 +45,7 @@ size_t min_rating = 1500;
 size_t min_frequency = 200;
 bool selection_by_move_rating, selection_by_slope;
 int instance_block_size;
+double search_window, search_window_for_validation;
 int main(int argc, char **argv)
 {
   nice(20);
@@ -81,6 +82,12 @@ int main(int argc, char **argv)
     ("eval,e",
      po::value<std::string>(&eval_type)->default_value(std::string("piece")),
      "evaluation function (piece, rich0, rich1)")
+    ("window",
+     po::value<double>(&search_window)->default_value(3),
+     "search window relative to pawn value")
+    ("vwindow",
+     po::value<double>(&search_window_for_validation)->default_value(8),
+     "search window for validation, relative to pawn value")
     ("lambda",
      po::value<double>(&lambda)->default_value(0),
      "lambda for l2 regularization")
@@ -545,7 +552,7 @@ void analyze(size_t split, const std::string& output_prefix,
     {
       const KisenAnalyzer::OtherConfig config = 
 	{
-	  max_progress, cross_validation_randomness,
+	  search_window, max_progress, cross_validation_randomness,
 	  min_rating, high_rating_only, my_eval.get()
 	};
       const size_t cross_num = num_records;
@@ -575,7 +582,7 @@ void analyze(size_t split, const std::string& output_prefix,
     {
       const KisenAnalyzer::OtherConfig config = 
 	{
-	  max_progress, cross_validation_randomness,
+	  search_window, max_progress, cross_validation_randomness,
 	  min_rating, high_rating_only, my_eval.get()
 	};
       boost::ptr_vector<boost::thread> threads;

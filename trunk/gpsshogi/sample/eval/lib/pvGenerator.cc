@@ -155,7 +155,8 @@ Validator::forEachPosition(int record_id, int position_id,
     {
       DoUndoMoveLock l(state, *p);
       pv.push_back(*p);
-      if (! quiesce.quiesce(state, value, pv, best_value-300, best_value+300))
+      const int width = (int)(config.window_by_pawn*config.my_eval->pawnValue());
+      if (! quiesce.quiesce(state, value, pv, best_value - width, best_value + width))
 	continue;
     }
     if (abs(value) == quiesce.infty(BLACK))
@@ -255,7 +256,8 @@ PVGenerator::forEachPosition(int record_id, int position_id,
     {
       DoUndoMoveLock l(state, *p);
       pv.push_back(*p);
-      if (! quiesce.quiesce(state, value, pv, best_value-300, best_value+300))
+      const int width = (int)(config.window_by_pawn*config.my_eval->pawnValue());
+      if (! quiesce.quiesce(state, value, pv, best_value - width, best_value + width))
 	continue;
     }
     if (abs(value) == quiesce.infty(BLACK))

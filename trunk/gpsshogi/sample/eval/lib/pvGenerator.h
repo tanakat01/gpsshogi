@@ -27,6 +27,8 @@ namespace gpsshogi
     };
     struct OtherConfig
     {
+      /** search window relative to pawn value */
+      double window_by_pawn;
       int max_progress, cross_validation_randomness;
       size_t min_rating;
       bool high_rating_only;
