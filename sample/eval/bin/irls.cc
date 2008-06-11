@@ -532,8 +532,8 @@ struct QMultiplier : public osl::stat::SparseRegressionMultiplier
   void getVectorXWithIDBlock(int& num_filled,
 			     vector<unsigned int>& instance_id,
 			     vector<int>& num_elements,
-			     vector<unsigned int*>& non_zero_indices, 
-			     vector<double*>& non_zero_values) const;
+			     vector<vector<unsigned int> >& non_zero_indices, 
+			     vector<vector<double> >& non_zero_values) const;
   int blockSize() const { return instance_block_size; }
   
   void newIteration() const
@@ -559,8 +559,8 @@ struct QMultiplier : public osl::stat::SparseRegressionMultiplier
 void QMultiplier::getVectorXWithIDBlock(int& num_filled,
 					vector<unsigned int>& instance_id,
 					vector<int>& num_elements,
-					vector<unsigned int*>& non_zero_indices, 
-					vector<double*>& non_zero_values) const
+					vector<vector<unsigned int> >& non_zero_indices, 
+					vector<vector<double> >& non_zero_values) const
 {
   Q.pop(next_i);
   for (bool finish_one=next_i.empty();
@@ -579,10 +579,8 @@ void QMultiplier::getVectorXWithIDBlock(int& num_filled,
   for (size_t i=0; i<next_i.size(); ++i) {
     instance_id[i] = next_i[i].order + read_thread_index[next_i[i].tid];
     num_elements[i] = next_i[i].data->index.size();
-    std::copy(next_i[i].data->index.begin(), next_i[i].data->index.end(),
-	      non_zero_indices[i]);
-    std::copy(next_i[i].data->value.begin(), next_i[i].data->value.end(),
-	      non_zero_values[i]);
+    std::swap(next_i[i].data->index, non_zero_indices[i]);
+    std::swap(next_i[i].data->value, non_zero_values[i]);
   }
 }
 

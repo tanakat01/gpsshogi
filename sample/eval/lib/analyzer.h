@@ -99,7 +99,7 @@ namespace gpsshogi
 
   struct DiffData
   {
-    vector<int> index;
+    vector<unsigned int> index;
     vector<double> value;
     double y;
   };  
