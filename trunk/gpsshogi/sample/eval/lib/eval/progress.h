@@ -95,6 +95,12 @@ namespace gpsshogi
     ProgressRichEval(int richness);
     ~ProgressRichEval();
   };
+  class KProgressRichEval : public ProgressRichEvalBase
+  {
+  public:
+    KProgressRichEval(int richness);
+    ~KProgressRichEval();
+  };
   
 
   class ProgressBonus : public EvalComponent
