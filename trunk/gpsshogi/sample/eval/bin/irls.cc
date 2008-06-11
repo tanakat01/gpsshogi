@@ -4,17 +4,12 @@
 #include "analyzer.h"
 #include "sparseIRLS.h"
 #include "pvFile.h"
-#include "quiesce.h"
-#include "osl/move_generator/legalMoves.h"
+#include "pvGenerator.h"
 #include "osl/record/kisen.h"
 #include "osl/state/numEffectState.h"
 #include "osl/apply_move/applyMove.h"
-#include "osl/apply_move/doUndoMoveLock.h"
-#include "osl/progress/effect5x3.h"
 #include "osl/misc/realTime.h"
-#include "osl/rating/bradleyTerry.h"
 #include "osl/rating/featureSet.h"
-#include "osl/rating/ratingEnv.h"
 
 #include <tbb/concurrent_queue.h>
 
@@ -22,19 +17,12 @@
 #include <boost/scoped_ptr.hpp>
 #include <boost/program_options.hpp>
 #include <boost/thread/thread.hpp>
-#include <queue>
 #include <vector>
 #include <valarray>
 #include <string>
 #include <iostream>
 #include <ctime>
 #include <unistd.h>
-
-static const osl::rating::FeatureSet& feature_set()
-{
-  static osl::rating::StandardFeatureSet feature_set;
-  return feature_set;
-}
 
 namespace po = boost::program_options;
 using namespace osl;
@@ -144,7 +132,7 @@ int main(int argc, char **argv)
     return 1;
   }    
   if (selection_by_move_rating)
-    feature_set();		// initialize
+    osl::rating::StandardFeatureSet::instance();		// initialize
 
   analyze(num_cpus, output_prefix, kisen_start, num_records,
 	  kisen_filename, initial_value, cross_start,
@@ -152,202 +140,10 @@ int main(int argc, char **argv)
 }
 
 const int MaxThreads = 64;
-static stat::Average werrors[MaxThreads];
+static PVGenerator::Result results[MaxThreads];
 
-void 
-writePv(PVFileWriter& pw, int record_id, int position_id, 
-	Quiesce& quiesce, NumEffectState& state, Move best_move,
-	int thread_id, bool cross_validation)
-{
-  double cur_errors = 0.0;
-  MoveVector pv;
-  pv.push_back(best_move);
-  int best_value;
-  {
-    DoUndoMoveLock l(state, best_move);
-    if (! quiesce.quiesce(state, best_value, pv))
-      return;
-#ifdef DEBUG_ALL
-    std::cerr << "*BEST*\n" << state << pv;
-#endif
-  }
-  if (abs(best_value) == quiesce.infty(BLACK))
-    return;
-
-  if (! cross_validation) {
-    pw.newPosition(record_id, position_id);
-    pw.addPv(pv);
-  }
-#if 0
-  std::cerr << "go quiesce " << record_id << " " << position_id
-	    << "\n";
-#endif
-
-  MoveVector moves;
-  if (selection_by_move_rating && ! cross_validation) {
-    static int randomness = 0;
-    ++randomness;
-    MoveLogProbVector rmoves;
-    RatingEnv env;
-    env.make(state);
-    feature_set().generateLogProb(state, env, 2000, rmoves);
-    size_t i=0;
-    for (; i<8 && i<rmoves.size(); ++i)
-      moves.push_back(rmoves[i].getMove());
-    for (; i<16 && i<rmoves.size(); ++i)
-      if ((i+randomness) % 3 != 0)
-	moves.push_back(rmoves[i].getMove());
-    for (; i<32 && i<rmoves.size(); ++i)
-      if ((i+randomness) % 2 == 0)
-	moves.push_back(rmoves[i].getMove());
-    for (; i<64 && i<rmoves.size(); ++i)
-      if ((i+randomness) % 4 == 0)
-	moves.push_back(rmoves[i].getMove());
-    for (;i<rmoves.size(); ++i)
-      if ((i+randomness) % 8 == 0)
-	moves.push_back(rmoves[i].getMove());
-  }
-  else {
-    LegalMoves::generate(state, moves);
-  }
-
-  size_t move_id = 0;
-  for (MoveVector::const_iterator p=moves.begin(); p!=moves.end(); ++p, ++move_id) {
-    if (*p == best_move)
-      continue;
-#if 0
-    if (record_id == 51 && position_id == 119)
-      std::cerr << "go quiesce " << record_id << " "
-		<< position_id << " " << move_id << "\n";
-#endif
-    pv.clear();
-    int value;
-    {
-      DoUndoMoveLock l(state, *p);
-      pv.push_back(*p);
-      if (! quiesce.quiesce(state, value, pv, best_value-300, best_value+300))
-	continue;
-    }
-    if (abs(value) == quiesce.infty(BLACK))
-      continue;
-    const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
-    if (cross_validation)
-      cur_errors += SigmoidUtil::tx((value - best_value)*turn_coef, my_eval->pawnValue());
-#ifdef DEBUG_PV
-    {
-      DoUndoMoveStack<NumEffectState> stack;
-      Analyzer::makeLeaf(stack, state, pv);
-      if (state.hasEffectBy(BLACK, state.getKingPosition<WHITE>())
-	  || state.hasEffectBy(WHITE, state.getKingPosition<BLACK>())) {
-	// continue;
-	std::cerr << state << pv << value << "\n" << record_id << " "
-		  << position_id << " " << move_id << "\n";
-      }
-
-      assert(! state.hasEffectBy(BLACK, state.getKingPosition<WHITE>()));
-      assert(! state.hasEffectBy(WHITE, state.getKingPosition<BLACK>()));
-    }
-#endif
-    if (! cross_validation)
-      pw.addPv(pv);
-  }
-  if (cross_validation)
-    werrors[thread_id].add(cur_errors);
-}
-
-std::string pv_file(const std::string& pv_base, size_t thread_id) 
-{
-  std::ostringstream ss;
-  ss << pv_base << thread_id << ".gz";
-  return ss.str();
-}
-
-struct WritePV
-{
-  std::string pv_filename;
-  size_t first, last;
-  size_t thread_id;
-  const std::string& kisen_filename;
-  int max_progress;
-  bool high_rating_only;
-  bool cross_validation;
-  WritePV(size_t tid, const std::string& pv_base, 
-	  size_t f, size_t l, const std::string& kisen,
-	  int progress,
-	  bool high_rating,
-	  bool cross_validation_mode=false)
-    : pv_filename(pv_file(pv_base, tid)),
-      first(f), last(l), thread_id(tid), kisen_filename(kisen),
-      max_progress(progress),
-      high_rating_only(high_rating),
-      cross_validation(cross_validation_mode)
-  {
-  }
-  void operator()();
-};
-
-double node_count[MaxThreads];
 static int cross_validation_randomness = 1;
-const size_t cross_start = 8000; 
-int skip_by_rating=0;
-
-void WritePV::operator()()
-{
-  PVFileWriter pw(pv_filename.c_str());
-  KisenFile kisen_file(kisen_filename.c_str());
-  KisenIpxFile ipx(rating::BradleyTerry::makeIpx(kisen_filename));
-  node_count[thread_id] = 0;
-  
-  //  std::cerr << " pv " << thread_id << " start\n";
-  for (size_t i=first; i<last; i++) {
-    if (cross_validation) {
-      if (i % 4)
-	continue;
-      // ++cross_validation_randomness;
-    }    
-    if (i % 100 == 0) {
-      if (i % ((thread_id == 0) ? 500 : 1000) == 0) {
-	std::cerr << i << " ";
-      }
-      else
-	std::cerr << ".";
-    }
-    if (high_rating_only && (ipx.getRating(i, BLACK) < min_rating 
-			     || ipx.getRating(i, WHITE) < min_rating)) {
-      ++skip_by_rating;
-      continue;
-    }
-#if 0
-  std::cerr << "go quiesce " << i << "\n";
-#endif
-
-    NumEffectState state(kisen_file.getInitialState());
-    const vector<Move> moves=kisen_file.getMoves(i);
-
-    Quiesce quiesce(my_eval.get(), 1, 4); 
-    // Quiesce quiesce(eval, 0, 5);
-    for (size_t j=0; j<moves.size(); j++) {
-      const Position opponent_king 
-	= state.getKingPosition(alt(state.getTurn()));
-      const Player turn = state.getTurn();
-      // 自分の手番で相手の王が利きがある => 直前の手が非合法手
-      if (state.hasEffectBy(turn, opponent_king)) {
-	std::cerr << "e"; // state;
-	break;
-      }
-      progress::Effect5x3 progress(state);
-      if (progress.progress16().value() > max_progress)
-	break;
-      if (! cross_validation || (j+cross_validation_randomness) % 4 == 0)
-	writePv(pw, i, j, quiesce, state, moves[j], thread_id, cross_validation);
-      node_count[thread_id] += quiesce.nodeCount();
-      quiesce.clear();
-      ApplyMoveOfTurn::doMove(state, moves[j]);
-    }
-  }
-  // std::cerr << " pv " << thread_id << " finish\n";
-  std::cerr << "#" << std::flush;
-}
+const size_t cross_start = 8000;
 
 struct TidInstance
 {
@@ -400,7 +196,7 @@ class ReadPV
 public:
   ReadPVShared *shared;
   ReadPV(size_t tid, const std::string& pv_base, const std::string& ikisen_filename)
-    : filename(pv_file(pv_base, tid)), kisen_filename(ikisen_filename), thread_id(tid)
+    : filename(PVGenerator::pv_file(pv_base, tid)), kisen_filename(ikisen_filename), thread_id(tid)
   {
     shared = new ReadPVShared;
     thread = new boost::thread(*this);
@@ -747,48 +543,54 @@ void analyze(size_t split, const std::string& output_prefix,
     assert(Q.size() == 0);
     os << " cross varidation " << ctime(&now);
     {
+      const KisenAnalyzer::OtherConfig config = 
+	{
+	  max_progress, cross_validation_randomness,
+	  min_rating, high_rating_only, my_eval.get()
+	};
       const size_t cross_num = num_records;
       boost::ptr_vector<boost::thread> threads;
       size_t first = cross_start;
       for (size_t j=0; j<split; ++j) {
-	werrors[j].clear();
 	size_t last = (j+1 == split) ? cross_start+cross_num : first+cross_num/split;
-	threads.push_back(new boost::thread(WritePV(j, pv_base, first, last, 
-						    kisen_filename,
-						    max_progress,
-						    high_rating_only, true)));
+	const KisenAnalyzer::RecordConfig rconfig(j, first, last, kisen_filename);
+	threads.push_back(new boost::thread(Validator(rconfig, config, results+j)));
 	first = last;
       }
+      stat::Average werror;
       for (size_t j=0; j<split; ++j) {
 	threads[j].join();
-	if (j)
-	  werrors[0].merge(werrors[j]);
+	werror.merge(results[j].werrors);
       }
-      std::cerr << "\n  mean errors in search " << werrors[0].getAverage() << "\n";
-      olog << "\n  mean errors in search " << werrors[0].getAverage() << "\n";
+      std::cerr << "\n  mean errors in search " << werror.getAverage() << "\n";
+      olog << "\n  mean errors in search " << werror.getAverage() << "\n";
     }
     if (i == num_iteration)
       break;
     now = time(0);
     os << " start search " << ctime(&now);
-    skip_by_rating = 0;
     misc::RealTime timer(0);
-    double total_node_count = 0.0;
+    double total_node_count = 0.0, skip_by_rating = 0;
     double consumed = clock();
     {
+      const KisenAnalyzer::OtherConfig config = 
+	{
+	  max_progress, cross_validation_randomness,
+	  min_rating, high_rating_only, my_eval.get()
+	};
       boost::ptr_vector<boost::thread> threads;
       size_t first = kisen_start;
       for (size_t j=0; j<split; ++j) {
 	size_t last = (j+1 == split) ? kisen_start+num_records : first+num_records/split;
-	threads.push_back(new boost::thread(WritePV(j, pv_base, first, last, 
-						    kisen_filename,
-						    max_progress,
-						    high_rating_only)));
+	const KisenAnalyzer::RecordConfig rconfig(j, first, last, kisen_filename);
+	threads.push_back(new boost::thread(PVGenerator(pv_base, selection_by_move_rating,
+							rconfig, config, results+i)));
 	first = last;
       }
       for (size_t j=0; j<split; ++j) {
 	threads[j].join();
-	total_node_count += node_count[j];
+	total_node_count += results[j].node_count;
+	skip_by_rating += results[j].skip_by_rating;
       }
     }
     consumed = clock() - consumed;
