@@ -39,5 +39,8 @@ gpsshogi::EvalFactory::newEval(const std::string &name)
   else if (name == "progress") {
     return new gpsshogi::ProgressEval();
   }
+  else if (name == "progresskingtable") {
+    return new gpsshogi::ProgressKingTable();
+  }
   return NULL;
 }

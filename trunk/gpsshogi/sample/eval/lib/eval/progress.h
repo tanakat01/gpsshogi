@@ -102,6 +102,12 @@ namespace gpsshogi
     ~KProgressRichEval();
   };
   
+  class ProgressKingTable : public ProgressRichEvalBase
+  {
+  public:
+    ProgressKingTable();
+    ~ProgressKingTable() { }
+  };
 
   class ProgressBonus : public EvalComponent
   {
