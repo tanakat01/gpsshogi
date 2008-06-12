@@ -395,8 +395,7 @@ ProgressRichEval::ProgressRichEval(int richness)
   if (richness == 0)
   {
     all.push_back(new PieceEvalComponent);
-    all.push_back(new SilverRetreat);
-    all.push_back(new GoldRetreat);
+    all.push_back(new King25Effect);
   }
   else if (richness == 1)
   {
@@ -910,6 +909,86 @@ void gpsshogi::King8EffectDefensePosition::showSummary(std::ostream &os) const
     os << std::endl;
   }
 }
+
+
+void gpsshogi::King25Effect::countEffectAndPieces(
+  const osl::state::NumEffectState &state,
+  const osl::Player attack,
+  int &effect,
+  int &piece) const
+{
+  const Position king = state.getKingPosition(alt(attack));
+  const int min_x = std::max(1, king.x() - 2);
+  const int max_x = std::min(9, king.x() + 2);
+  const int min_y = std::max(1, king.y() - 2);
+  const int max_y = std::min(9, king.y() + 2);
+
+  PieceMask mask;
+  int count = 0;
+  for (int y = min_y; y <= max_y; ++y)
+  {
+    for (int x = min_x; x <= max_x; ++x)
+    {
+      const Position target(x, y);
+      count += state.countEffect(attack, target);
+      mask = mask | state.getEffect(target);
+    }
+  }
+  effect = std::min(255, count);
+  mask = mask & state.getOnBoardMask(attack);
+  piece = std::min(16,  mask.countBit());
+}
+
+int gpsshogi::King25Effect::index(int effect, int piece_count) const
+{
+  return effect + 128 * piece_count;
+}
+
+int gpsshogi::King25Effect::eval(const osl::state::NumEffectState &state) const
+{
+  int black_effect, black_piece, white_effect, white_piece;
+  countEffectAndPieces(state, osl::BLACK, black_effect, black_piece);
+  countEffectAndPieces(state, osl::WHITE, white_effect, white_piece);
+  return value(index(black_effect, black_piece)) - value(index(white_effect, white_piece));
+}
+
+void gpsshogi::King25Effect::features(
+  const osl::state::NumEffectState &state, double& value,
+  osl::stl::vector<std::pair<int, double> >&diffs,
+  int offset) const
+{
+  value = 0.0;
+  int black_effect, black_piece, white_effect, white_piece;
+  countEffectAndPieces(state, osl::BLACK, black_effect, black_piece);
+  countEffectAndPieces(state, osl::WHITE, white_effect, white_piece);
+  if (black_effect != white_effect || black_piece != white_piece)
+  {
+    const int black_index = index(black_effect, black_piece);
+    diffs.push_back(std::make_pair(offset + black_index,
+				   1));
+    value += this->value(black_index);
+
+    const int white_index = index(white_effect, white_piece);
+    diffs.push_back(std::make_pair(offset + white_index,
+				   -1));
+    value -= this->value(white_index);
+  }
+}
+
+void gpsshogi::King25Effect::showSummary(std::ostream &os) const
+{
+  os << "King25Effect" << std::endl;
+  for (int piece_count = 0; piece_count <= 16; ++piece_count)
+  {
+    os << piece_count << ": ";
+    for (int effect_count = 0; effect_count < 128; ++effect_count)
+    {
+      os << value(index(effect_count, piece_count)) << " ";
+    }
+    os << std::endl;
+  }
+}
+
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2

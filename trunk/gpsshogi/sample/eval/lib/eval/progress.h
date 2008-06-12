@@ -229,6 +229,25 @@ namespace gpsshogi
     virtual void showSummary(std::ostream &os) const;
     const std::string name() const { return "King8EffectDefensePosition"; };
   };
+
+  class King25Effect : public EvalComponent
+  {
+  private:
+    void countEffectAndPieces(const osl::state::NumEffectState &state,
+			      const osl::Player attack,
+			      int &effect,
+			      int &piece) const;
+    int index(int effect, int piece_count) const;
+  public:
+    King25Effect() : EvalComponent(17 * 128) { }
+    int eval(const osl::state::NumEffectState &state) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    size_t maxActive() const { return 2; }
+    void showSummary(std::ostream &os) const;
+    const std::string name() const { return "King25Effect"; };
+  };
 }
 
 #endif // _PROGRESS_H
