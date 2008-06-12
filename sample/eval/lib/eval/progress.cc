@@ -2,6 +2,8 @@
 #include "eval/pieceStand.h"
 #include "eval/pin.h"
 #include "eval/piecePair.h"
+#include "eval/mobility.h"
+#include "eval/piecePair.h"
 #include "eval/kingEval.h"
 #include "eval/minorPiece.h"
 
@@ -430,6 +432,27 @@ ProgressRichEval::ProgressRichEval(int richness)
 gpsshogi::
 ProgressRichEval::~ProgressRichEval()
 {
+}
+
+gpsshogi::
+ProgressKingTable::ProgressKingTable()
+  : ProgressRichEvalBase()
+{
+  all.push_back(new PieceEvalComponent);
+  all.push_back(new PieceStand);
+  all.push_back(new PiecePair);
+  all.push_back(new RookMobility);
+  all.push_back(new BishopMobility);
+  all.push_back(new LanceMobility);
+  opening.push_back(new PieceKingRelative);
+  opening.push_back(new PieceKingRelative(false));
+  endgame.push_back(new ProgressBonus);
+  endgame.push_back(new PieceKingRelative);
+  endgame.push_back(new PieceKingRelative(false));
+  endgame.push_back(new Pin);
+  endgame.push_back(new King8EffectEmptyPosition);
+  endgame.push_back(new King8EffectDefensePosition);
+  addFinished();
 }
 
 gpsshogi::
