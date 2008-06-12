@@ -3,6 +3,7 @@
 #include "eval/pin.h"
 #include "eval/piecePair.h"
 #include "eval/kingEval.h"
+#include "eval/minorPiece.h"
 
 #include "osl/progress/effect5x3.h"
 #include "osl/progress/effect5x3d.h"
@@ -394,8 +395,8 @@ ProgressRichEval::ProgressRichEval(int richness)
   if (richness == 0)
   {
     all.push_back(new PieceEvalComponent);
-    all.push_back(new PieceStand);
-    all.push_back(new Pin);
+    all.push_back(new SilverRetreat);
+    all.push_back(new GoldRetreat);
   }
   else if (richness == 1)
   {
