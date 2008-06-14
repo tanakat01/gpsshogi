@@ -138,7 +138,6 @@ namespace gpsshogi
 	      const osl::Ptype ptype) const {
       return  index(ptype, distanceIndex(player, king, pos));
     }
-  private:
     bool is_attack;
   public:
     PieceKingRelativeBase(int dim, bool attack=true)
@@ -169,7 +168,10 @@ namespace gpsshogi
       : PieceKingRelativeBase((osl::PTYPE_MAX - osl::PTYPE_PIECE_MIN + 1) *
 			      (17 * 9), attack) { }
     virtual void showAll(std::ostream& os) const;
-    const std::string name() const { return "PieceKingRelative"; };
+    const std::string name() const {
+      return std::string("PieceKingRelative") +
+	(is_attack ? "Attack" : "Defense");
+    };
   };
 
   class SimpleAttackKing : public EvalComponent
