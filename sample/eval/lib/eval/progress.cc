@@ -398,6 +398,7 @@ ProgressRichEval::ProgressRichEval(int richness)
   {
     all.push_back(new PieceEvalComponent);
     all.push_back(new King25Effect);
+    all.push_back(new King25Effect(false));
   }
   else if (richness == 1)
   {
@@ -936,11 +937,11 @@ void gpsshogi::King8EffectDefensePosition::showSummary(std::ostream &os) const
 
 void gpsshogi::King25Effect::countEffectAndPieces(
   const osl::state::NumEffectState &state,
-  const osl::Player attack,
+  const osl::Player player,
   int &effect,
   int &piece) const
 {
-  const Position king = state.getKingPosition(alt(attack));
+  const Position king = state.getKingPosition(is_attack ? alt(player) : player);
   const int min_x = std::max(1, king.x() - 2);
   const int max_x = std::min(9, king.x() + 2);
   const int min_y = std::max(1, king.y() - 2);
@@ -953,12 +954,12 @@ void gpsshogi::King25Effect::countEffectAndPieces(
     for (int x = min_x; x <= max_x; ++x)
     {
       const Position target(x, y);
-      count += state.countEffect(attack, target);
+      count += state.countEffect(player, target);
       mask = mask | state.getEffect(target);
     }
   }
   effect = std::min(255, count);
-  mask = mask & state.getOnBoardMask(attack);
+  mask = mask & state.getOnBoardMask(player);
   piece = std::min(16,  mask.countBit());
 }
 
@@ -1000,7 +1001,7 @@ void gpsshogi::King25Effect::features(
 
 void gpsshogi::King25Effect::showSummary(std::ostream &os) const
 {
-  os << "King25Effect" << std::endl;
+  os << "King25Effect" << (is_attack ? " A" : " D") << std::endl;
   for (int piece_count = 0; piece_count <= 16; ++piece_count)
   {
     os << piece_count << ": ";
