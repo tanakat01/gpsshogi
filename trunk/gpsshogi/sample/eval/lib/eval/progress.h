@@ -246,15 +246,19 @@ namespace gpsshogi
 			      int &effect,
 			      int &piece) const;
     int index(int effect, int piece_count) const;
+    bool is_attack;
   public:
-    King25Effect() : EvalComponent(17 * 128) { }
+    King25Effect(bool attack=true) : EvalComponent(17 * 128),
+				     is_attack(attack) { }
     int eval(const osl::state::NumEffectState &state) const;
     void features(const osl::state::NumEffectState &state, double& value,
 		  osl::stl::vector<std::pair<int, double> >&diffs,
 		  int offset) const;
     size_t maxActive() const { return 2; }
     void showSummary(std::ostream &os) const;
-    const std::string name() const { return "King25Effect"; };
+    const std::string name() const {
+      return std::string("King25Effect") + (is_attack ? "Attack" : "Defense");
+    };
   };
 }
 
