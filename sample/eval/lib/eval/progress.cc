@@ -445,6 +445,7 @@ ProgressKingTable::ProgressKingTable()
   all.push_back(new RookMobility);
   all.push_back(new BishopMobility);
   all.push_back(new LanceMobility);
+  all.push_back(new King25Effect);
   opening.push_back(new PieceKingRelative);
   opening.push_back(new PieceKingRelative(false));
   endgame.push_back(new ProgressBonus);
