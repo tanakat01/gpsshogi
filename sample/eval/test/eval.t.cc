@@ -294,7 +294,8 @@ void EvalTest::testSymmetry()
       NumEffectState state_r(state.rotate180());
       for (size_t j=0; j<evals.size(); ++j) {
 	if (evals[j].eval(state) != -evals[j].eval(state_r)) {
-	  std::cerr << "unsymmetry found\n" << state
+	  std::cerr << "asymmetry found\n" << state
+		    << m
 		    << "\n";
 	  evals[j].showEvalSummary(state);
 	  std::cerr << "\n";
