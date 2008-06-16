@@ -397,8 +397,11 @@ ProgressRichEval::ProgressRichEval(int richness)
   if (richness == 0)
   {
     all.push_back(new PieceEvalComponent);
-    all.push_back(new King25Effect);
-    all.push_back(new King25Effect(false));
+    all.push_back(new PieceKingRelativeAbsX);
+    all.push_back(new PieceKingRelativeAbsX(false));
+    all.push_back(new PieceKingRelativeAbsY);
+    all.push_back(new PieceKingRelativeAbsY(false));
+    all.push_back(new PawnAdvance);
   }
   else if (richness == 1)
   {
@@ -512,6 +515,126 @@ void gpsshogi::ProgressBonus::features(
 void gpsshogi::ProgressBonus::showSummary(std::ostream &os) const
 {
   os << "Progress Bonus " << value(0) << std::endl;
+}
+
+
+template <int DIM, bool is_x>
+int gpsshogi::PieceKingRelativeAbsBase<DIM, is_x>::eval(
+  const NumEffectState &state) const
+{
+  int result = 0;
+  for (int i = 0; i < osl::Piece::SIZE; ++i)
+  {
+    const osl::Piece piece = state.getPieceOf(i);
+    if (piece.ptype() == osl::KING || !piece.isOnBoard())
+      continue;
+    result += this->value(index(state, piece)) *
+      (piece.owner() == BLACK ? 1 : -1);
+  }
+  return result;
+}
+
+template <int DIM, bool is_x>
+int gpsshogi::PieceKingRelativeAbsBase<DIM, is_x>::evalWithUpdate(
+  const osl::state::NumEffectState &state,
+  osl::Move moved, int last_value) const
+{
+  if (moved.ptype() == osl::KING)
+  {
+    return eval(state);
+  }
+  if (moved.isDrop())
+  {
+    return last_value + value(index(state, moved.ptypeO(), moved.to())) *
+      (moved.player() == BLACK ? 1 : -1);
+  }
+  int result = last_value;
+  Ptype captured = moved.capturePtype();
+  if (captured != PTYPE_EMPTY)
+  {
+    result += value(index(state, moved.capturePtypeO(), moved.to())) *
+      (moved.player() == BLACK ? 1 : -1);
+  }
+  result -= value(index(state, moved.oldPtypeO(), moved.from())) *
+    (moved.player() == BLACK ? 1 : -1);
+  result += value(index(state, moved.ptypeO(), moved.to())) *
+    (moved.player() == BLACK ? 1 : -1);
+  return result;
+}
+
+template <int DIM, bool is_x>
+void gpsshogi::
+PieceKingRelativeAbsBase<DIM, is_x>::features(
+  const osl::state::NumEffectState &state, double& value,
+  osl::stl::vector<std::pair<int, double> >&diffs,
+  int offset) const
+{
+  value = 0.0;
+  CArray<int, DIM> feature_count;
+  feature_count.fill(0);
+  for (int i = 0; i < osl::Piece::SIZE; ++i)
+  {
+    const Piece piece = state.getPieceOf(i);
+    if (piece.ptype() == KING || !piece.isOnBoard())
+      continue;
+    const int idx = index(state, piece);
+    feature_count[idx] += (piece.owner() == BLACK ? 1 : -1);
+  }
+  for (size_t i = 0; i < feature_count.size(); ++i)
+  {
+    if (feature_count[i] != 0)
+    {
+      diffs.push_back(std::make_pair(offset + i, feature_count[i]));
+      value += this->value(i) * feature_count[i];
+    }
+  }
+}
+
+template <int DIM, bool is_x>
+int gpsshogi::PieceKingRelativeAbsBase<DIM, is_x>::index(
+  const NumEffectState &state,
+  const PtypeO ptypeO,
+  const Position position) const
+{
+  if (is_x)
+  {
+    // [PTYPE][KING_X (1-5)][X(1-9)][REL_Y(-8-+8)]
+    const Player player = getOwner(ptypeO);
+    const Position king =
+      state.getKingPosition(is_attack ? alt(player) : player);
+    const int y = (player == osl::BLACK ? (king.y() - position.y()) : (position.y() - king.y()));
+    int normalized_king_x, normalized_piece_x;
+    if (king.x() < 5 || (king.x() == 5 && player == BLACK))
+    {
+      normalized_king_x = king.x();
+      normalized_piece_x = position.x();
+    }
+    else
+    {
+      normalized_king_x = 10 - king.x();
+      normalized_piece_x = 10 - position.x();
+    }
+    return (getPtype(ptypeO) - PTYPE_PIECE_MIN) * 5 * 9 * 17 +
+      (normalized_king_x - 1) * 9 * 17 +
+      (normalized_piece_x - 1) * 17 +
+      y + 8;
+  }
+  else
+  {
+    // [PTYPE][KING_Y(1-9)][Y(1-9)][REL_X(-8-+8)]
+    const Player player = getOwner(ptypeO);
+    const Position king =
+      state.getKingPosition(is_attack ? alt(player) : player);
+    const int x = (player == osl::BLACK ? (king.x() - position.x()) : (position.x() - king.x()));
+    const int king_y = (player == osl::BLACK ? king.y() : 10 - king.y());
+    const int piece_y =
+      (player == osl::BLACK ? position.y() : 10 - position.y());
+
+    return (getPtype(ptypeO) - PTYPE_PIECE_MIN) * 9 * 9 * 17 +
+      (king_y - 1) * 9 * 17 +
+      (piece_y - 1) * 17 +
+      x + 8;
+  }
 }
 
 

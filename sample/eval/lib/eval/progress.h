@@ -174,6 +174,50 @@ namespace gpsshogi
     };
   };
 
+  template <int DIM, bool is_x>
+  class PieceKingRelativeAbsBase : public EvalComponent
+  {
+  protected:
+    int index(const NumEffectState &state, const Piece piece) const
+    {
+      return index(state, piece.ptypeO(), piece.position());
+    }
+    int index(const NumEffectState &state,
+		      const PtypeO ptypeO, const Position position) const;
+    bool is_attack;
+  public:
+    PieceKingRelativeAbsBase(bool attack=true)
+      :  EvalComponent(DIM), is_attack(attack) {}
+    int eval(const osl::state::NumEffectState &state) const;
+    int evalWithUpdate(const osl::state::NumEffectState &state,
+		       osl::Move moved, int last_value) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    const std::string name() const { return "PieceKingRelativeAbsBase"; }
+    size_t maxActive () const { return 40; }
+  };
+
+  class PieceKingRelativeAbsX
+    : public PieceKingRelativeAbsBase<((osl::PTYPE_MAX - osl::PTYPE_PIECE_MIN + 1) *
+				       5 * 9 * 17), true>
+  {
+  public:
+    PieceKingRelativeAbsX(bool attack=true)
+      : PieceKingRelativeAbsBase<((osl::PTYPE_MAX - osl::PTYPE_PIECE_MIN + 1) *
+				  5 * 9 * 17), true>(attack) { }
+  };
+
+  class PieceKingRelativeAbsY
+    : public PieceKingRelativeAbsBase<((osl::PTYPE_MAX - osl::PTYPE_PIECE_MIN + 1) *
+				       9 * 9 * 17), false>
+  {
+  public:
+    PieceKingRelativeAbsY(bool attack=true)
+      : PieceKingRelativeAbsBase<((osl::PTYPE_MAX - osl::PTYPE_PIECE_MIN + 1) *
+				  9 * 9 * 17), false>(attack) { }
+  };
+
   class SimpleAttackKing : public EvalComponent
   {
     int distanceIndex(const osl::Position king,
