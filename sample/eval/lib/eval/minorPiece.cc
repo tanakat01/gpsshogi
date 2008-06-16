@@ -118,8 +118,8 @@ GoldRetreat::eval(const osl::state::NumEffectState &state) const
 
 void gpsshogi::
 GoldRetreat::features(const osl::state::NumEffectState &state, double& value,
-			osl::stl::vector<std::pair<int, double> >&diffs,
-			int offset) const
+		      osl::stl::vector<std::pair<int, double> >&diffs,
+		      int offset) const
 {
   int count = 0;
   for (int i = PtypeTraits<GOLD>::indexMin;
@@ -145,4 +145,109 @@ void gpsshogi::
 GoldRetreat::showSummary(std::ostream &os) const
 {
   os << "Gold retreat " << value(0) << std::endl;
+}
+
+
+
+bool gpsshogi::PawnAdvance::cantAdvance(const NumEffectState &state,
+					const PtypeO ptypeO,
+					const Position position) const
+{
+  assert(getPtype(ptypeO) == PAWN);
+  return state.getPieceAt(Board_Table.nextPosition(getOwner(ptypeO),
+						   position,
+						   U)).isOnBoardByOwner(getOwner(ptypeO));
+}
+
+int gpsshogi::PawnAdvance::eval(const NumEffectState &state) const
+{
+  int count = 0;
+  for (int i = PtypeTraits<PAWN>::indexMin;
+       i < PtypeTraits<PAWN>::indexLimit; ++i)
+  {
+    const Piece pawn = state.getPieceOf(i);
+    if (pawn.isOnBoard() && !pawn.isPromoted() && cantAdvance(state, pawn))
+    {
+      if (pawn.owner() == BLACK)
+	++count;
+      else
+	--count;
+    }
+  }
+  return value(0) * count;
+}
+
+int gpsshogi::
+PawnAdvance::evalWithUpdate(const osl::state::NumEffectState &state,
+			    osl::Move moved, int last_value) const
+{
+  if (moved.ptype() == PAWN)
+  {
+    if (cantAdvance(state, moved.ptypeO(), moved.to()))
+    {
+      return last_value + value(0) * (moved.player() == BLACK ? 1 : -1);
+    }
+  }
+  int result = last_value;
+  Ptype captured = moved.capturePtype();
+  if (captured == PAWN)
+  {
+    if (cantAdvance(state, moved.capturePtypeO(), moved.to()))
+      result += value(0) * (moved.player() == BLACK ? 1 : -1);
+  }
+  else if (captured != PTYPE_EMPTY)
+  {
+    const Piece piece = state.getPieceAt(
+      Board_Table.nextPosition(alt(moved.player()), moved.to(), D));
+    if (piece.isOnBoardByOwner(alt(moved.player())) &&
+	piece.ptype() == PAWN)
+      result += value(0) * (moved.player() == BLACK ? 1 : -1);
+  }
+  if (!moved.isDrop())
+  {
+    const Piece piece = state.getPieceAt(
+      Board_Table.nextPosition(moved.player(), moved.from(), D));
+    if (piece.isOnBoardByOwner(moved.player()) &&
+	piece.ptype() == PAWN)
+      result -= value(0) * (moved.player() == BLACK ? 1 : -1);
+  }
+  {
+    const Piece piece = state.getPieceAt(
+      Board_Table.nextPosition(moved.player(), moved.to(), D));
+    if (piece.isOnBoardByOwner(moved.player()) &&
+	piece.ptype() == PAWN)
+      result += value(0) * (moved.player() == BLACK ? 1 : -1);
+  }
+  return result;
+}
+
+void gpsshogi::
+PawnAdvance::features(const osl::state::NumEffectState &state, double& value,
+		      osl::stl::vector<std::pair<int, double> >&diffs,
+		      int offset) const
+{
+  int count = 0;
+  for (int i = PtypeTraits<PAWN>::indexMin;
+       i < PtypeTraits<PAWN>::indexLimit; ++i)
+  {
+    const Piece pawn = state.getPieceOf(i);
+    if (pawn.isOnBoard() && !pawn.isPromoted() && cantAdvance(state, pawn))
+    {
+      if (pawn.owner() == BLACK)
+	++count;
+      else
+	--count;
+    }
+  }
+  if (count != 0)
+  {
+    diffs.push_back(std::make_pair(offset, count));
+  }
+  value = this->value(0) * count;
+}
+
+void gpsshogi::
+PawnAdvance::showSummary(std::ostream &os) const
+{
+  os << "Pawn Advance " << value(0) << std::endl;
 }
