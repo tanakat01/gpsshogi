@@ -397,11 +397,8 @@ ProgressRichEval::ProgressRichEval(int richness)
   if (richness == 0)
   {
     all.push_back(new PieceEvalComponent);
-    all.push_back(new PieceKingRelativeAbsX);
-    all.push_back(new PieceKingRelativeAbsX(false));
-    all.push_back(new PieceKingRelativeAbsY);
-    all.push_back(new PieceKingRelativeAbsY(false));
     all.push_back(new PawnAdvance);
+    all.push_back(new KnightAdvance);
   }
   else if (richness == 1)
   {
