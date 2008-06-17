@@ -9,6 +9,7 @@
 
 #include "osl/progress/effect5x3.h"
 #include "osl/progress/effect5x3d.h"
+#include "osl/checkmate/king8Info.h"
 #include "osl/stl/stack.h"
 
 #include <iomanip>
@@ -397,8 +398,16 @@ ProgressRichEval::ProgressRichEval(int richness)
   if (richness == 0)
   {
     all.push_back(new PieceEvalComponent);
-    all.push_back(new PawnAdvance);
-    all.push_back(new KnightAdvance);
+    endgame.push_back(new King8EffectEmptyPosition);
+    endgame.push_back(new King8EffectEmptyPositionDBlocked);
+    endgame.push_back(new King8EffectEmptyPositionUBlocked);
+    endgame.push_back(new King8EffectEmptyPositionLBlocked);
+    endgame.push_back(new King8EffectEmptyPositionRBlocked);
+    endgame.push_back(new King8EffectDefensePosition);
+    endgame.push_back(new King8EffectDefensePositionDBlocked);
+    endgame.push_back(new King8EffectDefensePositionUBlocked);
+    endgame.push_back(new King8EffectDefensePositionLBlocked);
+    endgame.push_back(new King8EffectDefensePositionRBlocked);
   }
   else if (richness == 1)
   {
@@ -912,8 +921,8 @@ void gpsshogi::PieceKingRelative::showAll(std::ostream &os) const
 
 
 
-gpsshogi::King8EffectEmptyPosition::EffectState
-gpsshogi::King8EffectEmptyPosition::effectState(
+gpsshogi::King8EffectBase::EffectState
+gpsshogi::King8EffectBase::effectState(
   const NumEffectState &state,
   const Player defense,
   const Direction dir) const
@@ -940,26 +949,21 @@ gpsshogi::King8EffectEmptyPosition::effectState(
 }
 
 int gpsshogi::
-King8EffectEmptyPosition::index(const Direction dir,
-				EffectState state) const
-{
-  return dir * 4 + state;
-}
-
-int gpsshogi::
-King8EffectEmptyPosition::eval(const osl::state::NumEffectState &state) const
+King8EffectBase::eval(const osl::state::NumEffectState &state) const
 {
   int result = 0;
+  King8Info black_king = King8Info::make(WHITE, state);
+  King8Info white_king = King8Info::make(BLACK, state);
   for (int i = UL; i <= 7; ++i)
   {
     const Direction dir = static_cast<Direction>(i);
     const EffectState black_effect_state = effectState(state, BLACK, dir);
-    if (black_effect_state != NOT_EMPTY)
+    if (black_effect_state != NOT_EMPTY && isTarget(black_king))
     {
       result -= value(index(dir, black_effect_state));
     }
     const EffectState white_effect_state = effectState(state, WHITE, dir);
-    if (white_effect_state != NOT_EMPTY)
+    if (white_effect_state != NOT_EMPTY && isTarget(white_king))
     {
       result += value(index(dir, white_effect_state));
     }
@@ -969,26 +973,33 @@ King8EffectEmptyPosition::eval(const osl::state::NumEffectState &state) const
 }
 
 void gpsshogi::
-King8EffectEmptyPosition::features(
+King8EffectBase::features(
   const osl::state::NumEffectState &state, double& value,
   osl::stl::vector<std::pair<int, double> >&diffs,
   int offset) const
 {
   value = 0.0;
+  King8Info black_king = King8Info::make(WHITE, state);
+  King8Info white_king = King8Info::make(BLACK, state);
+  const bool black_is_target = isTarget(black_king);
+  const bool white_is_target = isTarget(white_king);
+  if (!black_is_target && !white_is_target)
+    return;
   for (int i = UL; i <= 7; ++i)
   {
     const Direction dir = static_cast<Direction>(i);
     const EffectState black_effect_state = effectState(state, BLACK, dir);
     const EffectState white_effect_state = effectState(state, WHITE, dir);
-    if (black_effect_state != white_effect_state)
+    if (black_effect_state != white_effect_state ||
+	black_is_target != white_is_target)
     {
-      if (black_effect_state != NOT_EMPTY)
+      if (black_effect_state != NOT_EMPTY && black_is_target)
       {
 	const int relative_index = index(dir, black_effect_state);
 	value -= this->value(relative_index);
 	diffs.push_back(std::make_pair(offset + relative_index, -1));
       }
-      if (white_effect_state != NOT_EMPTY)
+      if (white_effect_state != NOT_EMPTY && white_is_target)
       {
 	const int relative_index = index(dir, white_effect_state);
 	value += this->value(relative_index);
@@ -998,9 +1009,16 @@ King8EffectEmptyPosition::features(
   }
 }
 
+int gpsshogi::
+King8EffectEmptyPosition::index(const Direction dir,
+				EffectState state) const
+{
+  return dir * 4 + state;
+}
+
 void gpsshogi::King8EffectEmptyPosition::showSummary(std::ostream &os) const
 {
-  os << "King8 Empty" << std::endl;
+  os << name() << std::endl;
   for (int i = UL; i <= 7; ++i)
   {
     const Direction dir = static_cast<Direction>(i);
@@ -1011,6 +1029,38 @@ void gpsshogi::King8EffectEmptyPosition::showSummary(std::ostream &os) const
     }
     os << std::endl;
   }
+}
+
+bool::gpsshogi::King8EffectEmptyPositionDBlocked::isBlocked(
+  const osl::checkmate::King8Info &info)
+{
+  return (info.liberty() & (DirectionTraits<DL>::mask |
+			    DirectionTraits<D>::mask |
+			    DirectionTraits<DR>::mask)) != 0;
+}
+
+bool::gpsshogi::King8EffectEmptyPositionUBlocked::isBlocked(
+  const osl::checkmate::King8Info &info)
+{
+  return (info.liberty() & (DirectionTraits<UL>::mask |
+			    DirectionTraits<U>::mask |
+			    DirectionTraits<UR>::mask)) != 0;
+}
+
+bool::gpsshogi::King8EffectEmptyPositionLBlocked::isBlocked(
+  const osl::checkmate::King8Info &info)
+{
+  return (info.liberty() & (DirectionTraits<UL>::mask |
+			    DirectionTraits<L>::mask |
+			    DirectionTraits<DL>::mask)) != 0;
+}
+
+bool::gpsshogi::King8EffectEmptyPositionRBlocked::isBlocked(
+  const osl::checkmate::King8Info &info)
+{
+  return (info.liberty() & (DirectionTraits<UR>::mask |
+			    DirectionTraits<R>::mask |
+			    DirectionTraits<DR>::mask)) != 0;
 }
 
 gpsshogi::King8EffectDefensePosition::EffectState
@@ -1038,21 +1088,6 @@ gpsshogi::King8EffectDefensePosition::effectState(
     return MORE_EFFECT;
   else
     return LESS_EFFECT;
-}
-
-void gpsshogi::King8EffectDefensePosition::showSummary(std::ostream &os) const
-{
-  os << "King8 Defense" << std::endl;
-  for (int i = UL; i <= 7; ++i)
-  {
-    const Direction dir = static_cast<Direction>(i);
-    os << dir << " ";
-    for (int j = NO_EFFECT; j <= MORE_EFFECT_KING_ONLY; ++j)
-    {
-      os << value(index(dir, static_cast<EffectState>(j))) << " ";
-    }
-    os << std::endl;
-  }
 }
 
 
