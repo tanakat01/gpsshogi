@@ -46,3 +46,5 @@ distclean: clean
 	rm -f *~
 
 -include $(patsubst %.cc,.deps/%.cc.d,$(SRCS))
+
+.PHONY: all update-lib clean distclean
