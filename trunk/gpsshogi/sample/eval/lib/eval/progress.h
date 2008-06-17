@@ -5,6 +5,14 @@
 #include "osl/state/numEffectState.h"
 #include "osl/stl/vector.h"
 
+namespace osl
+{
+  namespace checkmate
+  {
+    class King8Info;
+  }
+}
+
 namespace gpsshogi
 {
   class ProgressRichEvalBase : public Eval
@@ -245,7 +253,7 @@ namespace gpsshogi
     const std::string name() const;
   };
 
-  class King8EffectEmptyPosition : public EvalComponent
+  class King8EffectBase : public EvalComponent
   {
   public:
     enum EffectState
@@ -256,20 +264,87 @@ namespace gpsshogi
       MORE_EFFECT,
       MORE_EFFECT_KING_ONLY
     };
-    King8EffectEmptyPosition() : EvalComponent(8 * 4) { }
+    King8EffectBase(int dim) : EvalComponent(dim) { }
     int eval(const osl::state::NumEffectState &state) const;
     void features(const osl::state::NumEffectState &state, double& value,
 		  osl::stl::vector<std::pair<int, double> >&diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os) const;
+    virtual void showSummary(std::ostream &os) const = 0;
   protected:
     virtual EffectState effectState(const NumEffectState &state,
-			    const Player defense,
-			    const Direction dir) const;
-    int index(const Direction dir,
-	      EffectState state) const;
-    const std::string name() const { return "King8EffectEmptyPosition"; };
+				    const Player defense,
+				    const Direction dir) const;
+    virtual int index(const Direction dir,
+		      EffectState state) const = 0;
+    virtual bool isTarget(const osl::checkmate::King8Info &) const {
+      return true; }
+    virtual const std::string name() const { return "King8EffectBase"; };
   };
+
+  class King8EffectEmptyPosition : public King8EffectBase
+  {
+  public:
+    King8EffectEmptyPosition() : King8EffectBase(8 * 4) { }
+    const std::string name() const { return "King8EffectEmptyPosition"; };
+    virtual void showSummary(std::ostream &os) const;
+  protected:
+    virtual int index(const Direction dir,
+		      EffectState state) const;
+  };
+
+  class King8EffectEmptyPositionDBlocked : public King8EffectEmptyPosition
+  {
+  public:
+    King8EffectEmptyPositionDBlocked() : King8EffectEmptyPosition() { }
+    const std::string name() const {
+      return "King8EffectEmptyPositionDBlocked";
+    };
+    static bool isBlocked(const osl::checkmate::King8Info &);
+  protected:
+    virtual bool isTarget(const osl::checkmate::King8Info &info) const {
+      return isBlocked(info);
+    }
+  };
+  class King8EffectEmptyPositionUBlocked : public King8EffectEmptyPosition
+  {
+  public:
+    King8EffectEmptyPositionUBlocked() : King8EffectEmptyPosition() { }
+    const std::string name() const {
+      return "King8EffectEmptyPositionUBlocked";
+    };
+    static bool isBlocked(const osl::checkmate::King8Info &);
+  protected:
+    virtual bool isTarget(const osl::checkmate::King8Info &info) const {
+      return isBlocked(info);
+    }
+  };
+  class King8EffectEmptyPositionLBlocked : public King8EffectEmptyPosition
+  {
+  public:
+    King8EffectEmptyPositionLBlocked() : King8EffectEmptyPosition() { }
+    const std::string name() const {
+      return "King8EffectEmptyPositionLBlocked";
+    };
+    static bool isBlocked(const osl::checkmate::King8Info &);
+  protected:
+    virtual bool isTarget(const osl::checkmate::King8Info &info) const {
+      return isBlocked(info);
+    }
+  };
+  class King8EffectEmptyPositionRBlocked : public King8EffectEmptyPosition
+  {
+  public:
+    King8EffectEmptyPositionRBlocked() : King8EffectEmptyPosition() { }
+    const std::string name() const {
+      return "King8EffectEmptyPositionRBlocked";
+    };
+    static bool isBlocked(const osl::checkmate::King8Info &);
+  protected:
+    virtual bool isTarget(const osl::checkmate::King8Info &info) const {
+      return isBlocked(info);
+    }
+  };
+
   class King8EffectDefensePosition : public King8EffectEmptyPosition
   {
   public:
@@ -278,8 +353,56 @@ namespace gpsshogi
     virtual EffectState effectState(const NumEffectState &state,
 			    const Player defense,
 			    const Direction dir) const;
-    virtual void showSummary(std::ostream &os) const;
     const std::string name() const { return "King8EffectDefensePosition"; };
+  };
+
+  class King8EffectDefensePositionDBlocked : public King8EffectDefensePosition
+  {
+  public:
+    King8EffectDefensePositionDBlocked() : King8EffectDefensePosition() { }
+    const std::string name() const {
+      return "King8EffectDefensePositionDBlocked";
+    };
+  protected:
+    virtual bool isTarget(const osl::checkmate::King8Info &info) const {
+      return King8EffectEmptyPositionDBlocked::isBlocked(info);
+    }
+  };
+  class King8EffectDefensePositionUBlocked : public King8EffectDefensePosition
+  {
+  public:
+    King8EffectDefensePositionUBlocked() : King8EffectDefensePosition() { }
+    const std::string name() const {
+      return "King8EffectDefensePositionUBlocked";
+    };
+  protected:
+    virtual bool isTarget(const osl::checkmate::King8Info &info) const {
+      return King8EffectEmptyPositionUBlocked::isBlocked(info);
+    }
+  };
+  class King8EffectDefensePositionLBlocked : public King8EffectDefensePosition
+  {
+  public:
+    King8EffectDefensePositionLBlocked() : King8EffectDefensePosition() { }
+    const std::string name() const {
+      return "King8EffectDefensePositionLBlocked";
+    };
+  protected:
+    virtual bool isTarget(const osl::checkmate::King8Info &info) const {
+      return King8EffectEmptyPositionLBlocked::isBlocked(info);
+    }
+  };
+  class King8EffectDefensePositionRBlocked : public King8EffectDefensePosition
+  {
+  public:
+    King8EffectDefensePositionRBlocked() : King8EffectDefensePosition() { }
+    const std::string name() const {
+      return "King8EffectDefensePositionRBlocked";
+    };
+  protected:
+    virtual bool isTarget(const osl::checkmate::King8Info &info) const {
+      return King8EffectEmptyPositionRBlocked::isBlocked(info);
+    }
   };
 
   class King25Effect : public EvalComponent
