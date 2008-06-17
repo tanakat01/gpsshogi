@@ -56,6 +56,24 @@ namespace gpsshogi
     void showSummary(std::ostream &os) const;
     const std::string name() const { return "PawnAdvance"; };
   };
+
+  class KnightAdvance : public EvalComponent
+  {
+    bool cantAdvance(const NumEffectState &state, const Piece pawn) const
+    {
+      return cantAdvance(state, pawn.ptypeO(), pawn.position());
+    }
+    bool cantAdvance(const NumEffectState &state,
+		     const PtypeO ptypeO, const Position position) const;
+  public:
+    KnightAdvance() : EvalComponent(1) { }
+    int eval(const osl::state::NumEffectState &state) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    void showSummary(std::ostream &os) const;
+    const std::string name() const { return "KnightAdvance"; };
+  };
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_MINORPIECE_H */
