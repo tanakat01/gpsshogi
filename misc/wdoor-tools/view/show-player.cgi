@@ -76,7 +76,7 @@ sub make_date($){
 
 sub yaml_name($$) {
     my ($filter,$date) = @_;
-    my $yaml = "players";
+    my $yaml = ($filter eq "floodgate" && !$date) ? "current" : "players";
     $yaml .= "-$filter"
 	if ($filter);
     $yaml .= "-$date"
@@ -399,8 +399,8 @@ if ($user) {
     my @finished = &pickup("finished.txt", $file_base, $begin, $step, $filter);
 
     my $yaml_name = yaml_name($filter,undef);
-    my $yaml_html = $yaml_name; $yaml_html =~ s/yaml/html/;
-    my $yaml_html14 = $yaml_name; $yaml_html14 =~ s/\.yaml/14.html/;
+    my $yaml_html = $yaml_name; $yaml_html =~ s/yaml/html/; $yaml_html =~ s/current/players/;
+    my $yaml_html14 = $yaml_name; $yaml_html14 =~ s/\.yaml/14.html/; $yaml_html14 =~ s/current/players/;
     print "<h2><a href=\"$url_base$yaml_html\">Current Status</a>";
     print " (<a href=\"$url_base$yaml_html14\">2 weeks</a>)"
 	if ($filter);

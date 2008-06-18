@@ -23,7 +23,7 @@ my $ire = '[A-Za-z0-9_@-]+';
 
 sub yaml_name($$) {
     my ($filter,$date) = @_;
-    my $yaml = "players";
+    my $yaml = "current"; # "players";
     $yaml .= "-$filter"
 	if ($filter);
     $yaml .= "-$date"
@@ -46,13 +46,18 @@ sub read_rating ($) {
     }
     return $rating;
 }
+my %rating_cache; # todo: see filename
 sub find_rating ($$) {
     my ($filename, $user) = @_;
+    return @{$rating_cache{$user}}
+	if (defined $rating_cache{$user});
     my $rating = read_rating($filename);
     $user =~ s/@[^+]*//;
     foreach my $player (keys %$rating) {
-	return ($rating->{$player},$player)
-	    if ($player =~ /^$user\+/);
+	if ($player =~ /^$user\+/) {
+	    $rating_cache{$user} = [$rating->{$player},$player];
+	    return @{$rating_cache{$user}};
+	}
     }
     return (undef,undef);
 }
@@ -110,13 +115,16 @@ my $count = {};
 my $total = 0;
 my $wins = {};
 
+my $rating_width = 200; # 100;
+my $wins_r100 = {};
+
 my $sente_wins = {};
 my $sente_losses = {};
 my $gote_wins = {};
 my $gote_losses = {};
 
-sub pickup ($$$) {
-    my ($indexname, $file_base, $filter) = @_;
+sub pickup ($$$$) {
+    my ($indexname, $file_base, $filter, $yaml_file) = @_;
     my ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst)
 	= localtime(time);
     $year += 1900;
@@ -145,6 +153,11 @@ sub pickup ($$$) {
 	    unless $reason;
 	$count->{$reason}++;
 	$wins->{$result}++;
+	my ($rsente) = &find_rating($yaml_file, $record->{sente});
+	my ($rgote) =  &find_rating($yaml_file, $record->{gote});
+	if ($rsente->{rate} > 0 && $rgote->{rate} > 0 && abs($rsente - $rgote) <= $rating_width) {
+	    $wins_r100->{$result}++;
+	}
 	if ($result eq "sente") {
 	    $sente_wins->{$record->{sente}}++;
 	    $gote_losses->{$record->{gote}}++;
@@ -190,7 +203,7 @@ my $yaml_file = "$file_base/".$yaml_name;
 print "<h1>$filter statistics: ";
 print "</h1>\n";
 
-my @finished = &pickup("finished.txt", $file_base, $filter);
+&pickup("finished.txt", $file_base, $filter, $yaml_file);
 
 print "<h2>games finished by..</h2>\n";
 
@@ -230,8 +243,8 @@ foreach my $result (@winners) {
 print "</tr>\n</table></div>\n";
 
 print "<h2>sente's advantage?</h2>\n";
+print "<h3>all games</h3>\n";
 my $decided = $wins->{sente}+$wins->{gote};
-
 print "<div class=\"summary\"><table style=\"width:100%\" border=0 cellspacing=0 cellpadding=4>\n";
 print "<tr><th>sente win</th><th>gote win</th><th>confidence</th></tr>\n";
 printf "<tr><td align=\"right\">%d</td><td align=\"right\">%d</td><td align=\"right\">%.2f</td></tr>\n",
@@ -239,6 +252,17 @@ printf "<tr><td align=\"right\">%d</td><td align=\"right\">%d</td><td align=\"ri
     confidence_bi(0.5, $wins->{sente}, $wins->{gote});
 printf "<tr><td align=\"right\">%.2f%%</td><td align=\"right\">%.2f%%</td><td></td></tr>\n",
     100.0*$wins->{sente}/$decided, 100.0*$wins->{gote}/$decided;
+printf "</table></div>\n";
+
+print "<h3>games where abs(rate(sente) - rate(gote)) <= $rating_width</h3>\n";
+my $decided_r100 = $wins_r100->{sente}+$wins_r100->{gote};
+print "<div class=\"summary\"><table style=\"width:100%\" border=0 cellspacing=0 cellpadding=4>\n";
+print "<tr><th>sente win</th><th>gote win</th><th>confidence</th></tr>\n";
+printf "<tr><td align=\"right\">%d</td><td align=\"right\">%d</td><td align=\"right\">%.2f</td></tr>\n",
+    $wins_r100->{sente}, $wins_r100->{gote},
+    confidence_bi(0.5, $wins_r100->{sente}, $wins_r100->{gote});
+printf "<tr><td align=\"right\">%.2f%%</td><td align=\"right\">%.2f%%</td><td></td></tr>\n",
+    100.0*$wins_r100->{sente}/$decided_r100, 100.0*$wins_r100->{gote}/$decided_r100;
 printf "</table></div>\n";
 
 

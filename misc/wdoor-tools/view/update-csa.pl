@@ -7,7 +7,21 @@ my %playing;
 
 my $ire = '[A-Za-z0-9_@-]+';
 
-my $finished_fh = new FileHandle "> finished.txt" || die "open $!";
+my $clear_finished = 1;
+
+my $finished_fh;
+if ($clear_finished) {
+    $finished_fh = new FileHandle "> finished.txt" || die "open $!";
+} else {
+    if (open F, "finished.txt") {
+	while (<F>) {
+	    my ($file) = split(/\s+/,$_);
+	    $finished{$file} = 1;
+	}
+	close F;
+    }
+    $finished_fh = new FileHandle "> finished.txt" || die "open $!";
+}
 $finished_fh->autoflush(1);
 
 
@@ -145,8 +159,8 @@ my $dir = make_directory($now);
 my $dir_yesterday = make_directory($now-86400);
 
 while (1) {
-    update($dir, 1);
     update($dir_yesterday, 1);
+    update($dir, 1);
 
     $now = time;
     $dir = make_directory($now);

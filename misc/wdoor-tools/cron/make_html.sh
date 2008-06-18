@@ -9,7 +9,7 @@ go () {
     fi
   done
   cd $HOME/shogi/logs/$event/html
-  nice perl -w ~/bin/summary.pl ../../LATEST/2008/05/[0-9]* ./../2008-02-09
+  nice perl -w ~/bin/summary.pl ../../LATEST/2008/[0-9]*/[0-9]* ./../2008-02-09
   # rating
   cd $HOME/shogi/logs
   # $HOME/bin/mk_rate others > $event/players-others.yaml
