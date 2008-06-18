@@ -31,7 +31,6 @@ typedef std::valarray<double> valarray_t;
 
 void analyze(size_t split, const std::string& output_prefix, 
 	     size_t start_id, size_t num_records,
-	     const std::string& kisen_filename,
 	     const std::string& initial_file,
 	     int cross_start,
 	     int max_progress,
@@ -46,6 +45,8 @@ size_t min_frequency = 200;
 bool selection_by_move_rating, selection_by_slope;
 int instance_block_size;
 double search_window, search_window_for_validation;
+std::vector<std::string> kisen_filenames;
+
 int main(int argc, char **argv)
 {
   nice(20);
@@ -76,8 +77,7 @@ int main(int argc, char **argv)
     ("kisen-start",
      po::value<size_t>(&kisen_start)->default_value(0),
      "start id of kisen records")
-    ("kisen-file,k",
-     po::value<std::string>(&kisen_filename)->default_value("../../../data/kisen/01.kif"),
+    ("kisen-file,k", po::value<std::vector<std::string> >(),
      "filename for records to be analyzed")
     ("eval,e",
      po::value<std::string>(&eval_type)->default_value(std::string("piece")),
@@ -122,6 +122,10 @@ int main(int argc, char **argv)
   {
     po::store(po::parse_command_line(argc, argv, options), vm);
     po::notify(vm);
+    if (vm.count("kisen-file"))
+      kisen_filenames = vm["kisen-file"].as<std::vector<std::string> >();
+    else
+      kisen_filenames.push_back("../../../data/kisen/01.kif");
   }
   catch (std::exception& e)
   {
@@ -140,14 +144,17 @@ int main(int argc, char **argv)
   }    
   if (selection_by_move_rating)
     osl::rating::StandardFeatureSet::instance();		// initialize
+  if (! high_rating_only)
+    min_rating = 0;
 
   analyze(num_cpus, output_prefix, kisen_start, num_records,
-	  kisen_filename, initial_value, cross_start,
+	  initial_value, cross_start,
 	  max_progress, high_rating_only);
 }
 
 const int MaxThreads = 64;
 static PVGenerator::Result results[MaxThreads];
+static KisenAnalyzer::RecordConfig record_configs[MaxThreads];
 
 static int cross_validation_randomness = 1;
 const size_t cross_start = 8000;
@@ -197,13 +204,12 @@ struct ReadPVShared
 class ReadPV
 {
   std::string filename;
-  const std::string& kisen_filename;
   boost::thread *thread;
   size_t thread_id;
 public:
   ReadPVShared *shared;
-  ReadPV(size_t tid, const std::string& pv_base, const std::string& ikisen_filename)
-    : filename(PVGenerator::pv_file(pv_base, tid)), kisen_filename(ikisen_filename), thread_id(tid)
+  ReadPV(size_t tid, const std::string& pv_base)
+    : filename(PVGenerator::pv_file(pv_base, tid)), thread_id(tid)
   {
     shared = new ReadPVShared;
     thread = new boost::thread(*this);
@@ -243,6 +249,7 @@ void ReadPV::operator()()
     // gpsshogi::LogAnalyzer helper(my_eval.get(), "test-x.txt", "test-y.txt");
 
     int num_position = 0, num_pv = 0, order = 0;
+    const std::string kisen_filename = record_configs[thread_id].kisen_filename;
     KisenFile kisen_file(kisen_filename.c_str());
 
     PVFileReader pr(filename.c_str());
@@ -417,30 +424,6 @@ void QMultiplier::getVectorXWithID(unsigned int& instance_id,
 	      non_zero_values);
   }
   next_i.pop_back();
-#if 0
-  TidInstance next_i;
-  Q.pop(next_i);
-  assert(next_i.data);
-  for (bool finish_one=next_i.data->index.empty();
-       finish_one;
-       Q.pop(next_i), finish_one = next_i.data->index.empty())
-  {
-    // std::cerr << " #" << finished;
-    if (++finished == split) {
-      num_elements = -1;
-      finished = 0;
-      return;
-    }    
-  }
-  
-  assert(! next_i.data->index.empty());
-  instance_id = next_i.order + read_thread_index[next_i.tid];
-  num_elements = next_i.data->index.size();
-  std::copy(next_i.data->index.begin(), next_i.data->index.end(),
-	    non_zero_indices);
-  std::copy(next_i.data->value.begin(), next_i.data->value.end(),
-	    non_zero_values);
-#endif
 }
 
 void learn(size_t split, const valarray_t& y, valarray_t& w)
@@ -464,7 +447,7 @@ struct AggregateStream
   }
 };
 
-valarray_t makeY(size_t split, const std::string& pv_base, const std::string& kisen_filename)
+valarray_t makeY(size_t split, const std::string& pv_base)
 {
   counting_frequency = true;
   std::fill(frequency.begin(), frequency.end(), 0);
@@ -503,14 +486,15 @@ valarray_t makeY(size_t split, const std::string& pv_base, const std::string& ki
   for (size_t j=0; j<split; ++j) {
     std::copy(vy[j].begin(), vy[j].end(), &y[0]+cur);
     cur += vy[j].size();
+    std::cerr << "  " << j << " " << 100.0*vy[j].size() / total_size << "%";
   }
+  std::cerr << std::endl;
 
   return y;
 }
 
 void analyze(size_t split, const std::string& output_prefix, 
 	     size_t kisen_start, size_t num_records,
-	     const std::string& kisen_filename,
 	     const std::string& initial_file,
 	     int cross_start, 
 	     int max_progress,
@@ -533,15 +517,11 @@ void analyze(size_t split, const std::string& output_prefix,
   AggregateStream os(std::cerr, olog);
 
   std::string pv_base = output_prefix + "pv";
-  {
-    KisenFile kisen_file(kisen_filename.c_str());
-    if (num_records==0)
-      num_records=kisen_file.size();
-  }
+
   read_thread_index.resize(split);
   for (size_t j=0; j<split; ++j)
-    read_thread.push_back(new ReadPV(j, pv_base, kisen_filename));
-  
+    read_thread.push_back(new ReadPV(j, pv_base));
+
   valarray_t w, old_w(my_eval->dimension()), scaled_w(my_eval->dimension());
   my_eval->saveWeight(&old_w[0]);
   for (size_t i=0; i<num_iteration+1; ++i) {
@@ -553,24 +533,23 @@ void analyze(size_t split, const std::string& output_prefix,
       const KisenAnalyzer::OtherConfig config = 
 	{
 	  search_window, max_progress, cross_validation_randomness,
-	  min_rating, high_rating_only, my_eval.get()
+	  min_rating, my_eval.get()
 	};
       const size_t cross_num = num_records;
       boost::ptr_vector<boost::thread> threads;
-      size_t first = cross_start;
+      
+      KisenAnalyzer::RecordConfig cross_configs[MaxThreads];
+      KisenAnalyzer::distributeJob(split, &cross_configs[0], cross_start, cross_num,
+				   kisen_filenames, min_rating);
       for (size_t j=0; j<split; ++j) {
-	size_t last = (j+1 == split) ? cross_start+cross_num : first+cross_num/split;
-	const KisenAnalyzer::RecordConfig rconfig(j, first, last, kisen_filename);
-	threads.push_back(new boost::thread(Validator(rconfig, config, results+j)));
-	first = last;
+	threads.push_back(new boost::thread(Validator(cross_configs[j], config, results+j)));
       }
       stat::Average werror;
       for (size_t j=0; j<split; ++j) {
 	threads[j].join();
 	werror.merge(results[j].werrors);
       }
-      std::cerr << "\n  mean errors in search " << werror.getAverage() << "\n";
-      olog << "\n  mean errors in search " << werror.getAverage() << "\n";
+      os << "\n  mean errors in search " << werror.getAverage() << "\n";
     }
     if (i == num_iteration)
       break;
@@ -583,16 +562,14 @@ void analyze(size_t split, const std::string& output_prefix,
       const KisenAnalyzer::OtherConfig config = 
 	{
 	  search_window, max_progress, cross_validation_randomness,
-	  min_rating, high_rating_only, my_eval.get()
+	  min_rating, my_eval.get()
 	};
       boost::ptr_vector<boost::thread> threads;
-      size_t first = kisen_start;
+      KisenAnalyzer::distributeJob(split, &record_configs[0], kisen_start, num_records,
+				   kisen_filenames, min_rating);
       for (size_t j=0; j<split; ++j) {
-	size_t last = (j+1 == split) ? kisen_start+num_records : first+num_records/split;
-	const KisenAnalyzer::RecordConfig rconfig(j, first, last, kisen_filename);
 	threads.push_back(new boost::thread(PVGenerator(pv_base, selection_by_move_rating,
-							rconfig, config, results+i)));
-	first = last;
+							record_configs[j], config, results+i)));
       }
       for (size_t j=0; j<split; ++j) {
 	threads[j].join();
@@ -609,7 +586,7 @@ void analyze(size_t split, const std::string& output_prefix,
     now = time(0);
     os << " count " << ctime(&now);
     assert(Q.size() == 0);
-    valarray_t y = makeY(split, pv_base, kisen_filename);
+    valarray_t y = makeY(split, pv_base);
     os << " y " << y.size() << "\n";
     assert(Q.size() == 0);
     std::cerr << " piece activity";
@@ -649,8 +626,8 @@ void analyze(size_t split, const std::string& output_prefix,
     my_eval->saveWeight(&scaled_w[0]);	// after scaling
     old_w -= scaled_w;
     old_w = abs(old_w);
-    std::cerr << "weight change: max " << old_w.max() << " ave. " << old_w.sum()/old_w.size()
-	      << "\n";
+    os << "weight change: max " << old_w.max() << " ave. " << old_w.sum()/old_w.size()
+       << "\n";
     old_w = scaled_w;
   }
   

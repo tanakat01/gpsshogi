@@ -6,6 +6,7 @@
 #include "analyzer.h"
 
 #include "osl/record/kisen.h"
+#include "osl/record/csaIOError.h"
 #include "osl/rating/bradleyTerry.h"
 #include "osl/rating/featureSet.h"
 #include "osl/rating/ratingEnv.h"
@@ -72,7 +73,7 @@ void gpsshogi::KisenAnalyzer::operator()()
       else
 	std::cerr << ".";
     }
-    if (config.high_rating_only
+    if (config.min_rating
 	&& (ipx.getRating(i, BLACK) < config.min_rating 
 	    || ipx.getRating(i, WHITE) < config.min_rating)) {
       ++(result->skip_by_rating);
@@ -106,6 +107,110 @@ void gpsshogi::KisenAnalyzer::operator()()
     }
   }
   std::cerr << "#" << std::flush;
+}
+
+#define VERBOSE_ASSIGN
+
+void gpsshogi::
+KisenAnalyzer::distributeJob(size_t split, RecordConfig *out, size_t kisen_start, size_t num_records,
+			     const std::vector<std::string>& files, size_t min_rating)
+{
+  size_t total = 0;
+  vector<size_t> totals(files.size()+1), sizes(files.size());
+  for (size_t i=0; i<files.size(); ++i) {
+    totals[i] = total;
+    try {
+      KisenFile kisen_file(files[i].c_str());
+      sizes[i] = kisen_file.size(); // todo min_rating
+#ifdef VERBOSE_ASSIGN
+      if (files.size() > 1)
+	std::cerr << "  size " << files[i] << " " << sizes[i] << std::endl;
+#endif
+    }
+    catch (osl::CsaIOError&) {
+      std::cerr << "open failed " << files[i] << "\n";
+      sizes[i] = 0;
+    }
+    total += sizes[i];
+  }
+  totals[files.size()] = total;
+  if (total <= kisen_start) {
+    std::cerr << "warning KisenAnalyzer::distributeJob kisen_start too large "
+	      << kisen_start << " >= " << total << std::endl;
+    return;
+  }
+  // find the range of files to be processed
+  if (num_records == 0 || kisen_start+num_records > total)
+    num_records = total - kisen_start;
+
+  size_t start_file = 0;
+  while (start_file < files.size() && totals[start_file+1] <= kisen_start)
+    ++start_file;
+  size_t end_file = start_file+1;
+  while (end_file <= files.size() && totals[end_file] < kisen_start+num_records)
+    ++end_file;
+
+  // first, try to assgin at least one cpu for each file
+  int cpu_left = split;
+  const int offset = kisen_start - totals[start_file];
+  vector<int> assignment(files.size()); 
+  vector<double> amount(files.size());
+  for (size_t i=0; i<std::min(split, end_file-start_file); ++i) {
+    const int file = start_file+i;
+    assignment[file] = 1;
+    amount[file] = sizes[file];
+    if (i == 0) 
+    {
+      assert(amount[start_file] > offset);
+      amount[start_file] -= offset;
+    }
+    if (start_file+i+1 == end_file) 
+    {
+      amount[end_file-1] -= (totals[end_file]-num_records-offset-totals[start_file]);
+      assert(amount[end_file-1] > 0);
+    }
+    --cpu_left;
+  }
+  // then, assign other cpus to the largest files in a greedy way.
+  while (cpu_left--) {
+    size_t file = std::max_element(amount.begin(), amount.end()) - amount.begin();
+    double total = amount[file]*assignment[file];
+    assignment[file]++;
+    amount[file] = total / assignment[file];
+  }
+  
+  // write out
+  int written = 0;
+  for (size_t i=0; i<std::min(split, end_file-start_file); ++i) {
+    const size_t file_id = start_file+i;
+    if (assignment[file_id] == 0)
+      continue;
+    size_t first = 0, last = sizes[file_id];
+    if (i == 0)
+      first = kisen_start - totals[start_file];
+    if (file_id+1 == end_file) 
+      last -= (totals[end_file]-num_records-offset-totals[start_file]);
+
+    for (int j=0; j<assignment[file_id]; ++j) {
+      size_t last_j = (j+1 == assignment[file_id]) ? last : first+(int)floor(amount[file_id]);
+#ifdef VERBOSE_ASSIGN
+      if (files.size() > 1)
+	std::cerr << "   " << written << " " << files[file_id] << " " << first << " " << last_j << std::endl;
+#endif
+      out[written] = RecordConfig(written, first, last_j, files[file_id]);
+      ++written;
+      first = last_j;
+    }
+  }
+#if 0  
+  // the world is so simple if there exists only one file
+  size_t first = kisen_start;
+  for (int j=0; j<split; ++j) {
+    size_t last = (j+1 == split) ? kisen_start+num_records : first+num_records/split;
+    out[j] = RecordConfig(j, first, last, files[0]);
+    first = last;
+  }
+#endif
 }
 
 /* ------------------------------------------------------------------------- */
