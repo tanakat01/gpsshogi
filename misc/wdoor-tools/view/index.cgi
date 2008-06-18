@@ -151,9 +151,9 @@ __END__
 <script type="text/javascript">makeBoard('board', 'csa' <%= parse_move(move, kifu) %>)</script>
 
 <div style="text-align: center">
-<object width="800" height="500" data="<%=file_svg%>" type="image/svg+xml" classid="clsid:377B5106-3B4E-4A2D-8520-8767590CAC86">
+<object width="800" height="500" data="<%=file_svg%>" type="image/svg+xml">
   <param name="src" value="<%=file_svg%>" />
-  Evaluatin value graph
+<a href="<%=file_svg%>">Evaluatin value graph</a>
 </object>
 </div>
 
