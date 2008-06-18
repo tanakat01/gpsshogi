@@ -7,6 +7,7 @@
 #include "osl/stat/average.h"
 #include <boost/shared_ptr.hpp>
 #include <string>
+#include <vector>
 namespace gpsshogi
 {
   class PVFileWriter;
@@ -20,10 +21,10 @@ namespace gpsshogi
     {
       size_t first, last;
       size_t thread_id;
-      const std::string kisen_filename;
+      std::string kisen_filename;
 
-      RecordConfig(size_t thread_id, 
-		   size_t first, size_t last, const std::string& kisen);
+      explicit RecordConfig(size_t thread_id=0, 
+			    size_t first=0, size_t last=0, const std::string& kisen="");
     };
     struct OtherConfig
     {
@@ -31,7 +32,6 @@ namespace gpsshogi
       double window_by_pawn;
       int max_progress, cross_validation_randomness;
       size_t min_rating;
-      bool high_rating_only;
       Eval *my_eval;
     };
     struct Result
@@ -51,6 +51,15 @@ namespace gpsshogi
     KisenAnalyzer(const RecordConfig&, const OtherConfig& , Result *result);
     virtual ~KisenAnalyzer();
     void operator()();
+
+    /**
+     * n 並列にfiles を探索する場合に棋譜の数を均等に分ける 
+     * @param start 最初のstart棋譜をスキップする。(files全て通しての数)
+     * @param num_records 扱う合計の棋譜
+     * @param min_rating 0 なら全て使う
+     */
+    static void distributeJob(size_t n, RecordConfig *out, size_t start, size_t num_records,
+			      const std::vector<std::string>& files, size_t min_rating);
   protected:
     virtual void init();
     virtual void forEachPosition(int record_id, int position_id, 
