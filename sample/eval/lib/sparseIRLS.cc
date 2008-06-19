@@ -101,10 +101,8 @@ void gpsshogi::SparseIRLS::solve(valarray_t& out)
     std::cerr << "  mse " << mse << "\n";
     if (mse <= last_mse)
       out = w;
-#ifndef NDEBUG
-    const double eps = 0.001;
-#endif
-    if (mse < 1e-8 || mse /*+ eps*/ > last_mse)
+    const double eps = 0.0001;
+    if (mse < 1e-8 || mse + eps > last_mse)
       break;
 
     last_mse = mse;
