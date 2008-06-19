@@ -398,16 +398,8 @@ ProgressRichEval::ProgressRichEval(int richness)
   if (richness == 0)
   {
     all.push_back(new PieceEvalComponent);
-    endgame.push_back(new King8EffectEmptyPosition);
-    endgame.push_back(new King8EffectEmptyPositionDBlocked);
-    endgame.push_back(new King8EffectEmptyPositionUBlocked);
-    endgame.push_back(new King8EffectEmptyPositionLBlocked);
-    endgame.push_back(new King8EffectEmptyPositionRBlocked);
-    endgame.push_back(new King8EffectDefensePosition);
-    endgame.push_back(new King8EffectDefensePositionDBlocked);
-    endgame.push_back(new King8EffectDefensePositionUBlocked);
-    endgame.push_back(new King8EffectDefensePositionLBlocked);
-    endgame.push_back(new King8EffectDefensePositionRBlocked);
+    all.push_back(new King25EffectY);
+    all.push_back(new King25EffectY(false));
   }
   else if (richness == 1)
   {
@@ -1167,6 +1159,104 @@ void gpsshogi::King25Effect::showSummary(std::ostream &os) const
       os << value(index(effect_count, piece_count)) << " ";
     }
     os << std::endl;
+  }
+}
+
+
+void gpsshogi::King25EffectY::countEffectAndPieces(
+  const osl::state::NumEffectState &state,
+  const osl::Player player,
+  int &effect,
+  int &piece,
+  int &king_y) const
+{
+  const Player king_player = is_attack ? alt(player) : player;
+  const Position king = state.getKingPosition(king_player);
+  if (king_player == BLACK)
+    king_y = king.y();
+  else
+    king_y = 10 - king.y();
+  const int min_x = std::max(1, king.x() - 2);
+  const int max_x = std::min(9, king.x() + 2);
+  const int min_y = std::max(1, king.y() - 2);
+  const int max_y = std::min(9, king.y() + 2);
+
+  PieceMask mask;
+  int count = 0;
+  for (int y = min_y; y <= max_y; ++y)
+  {
+    for (int x = min_x; x <= max_x; ++x)
+    {
+      const Position target(x, y);
+      count += state.countEffect(player, target);
+      mask = mask | state.getEffect(target);
+    }
+  }
+  effect = std::min(255, count);
+  mask = mask & state.getOnBoardMask(player);
+  piece = std::min(16,  mask.countBit());
+}
+
+int gpsshogi::King25EffectY::index(int king_y, int effect,
+				   int piece_count) const
+{
+  return effect + 128 * piece_count + 128 * 17 * (king_y - 1);
+}
+
+int gpsshogi::King25EffectY::eval(const osl::state::NumEffectState &state) const
+{
+  int black_effect, black_piece, white_effect, white_piece;
+  int king_y_to_black, king_y_to_white;
+  countEffectAndPieces(state, osl::BLACK, black_effect, black_piece,
+		       king_y_to_black);
+  countEffectAndPieces(state, osl::WHITE, white_effect, white_piece,
+		       king_y_to_white);
+  return value(index(king_y_to_black, black_effect, black_piece)) -
+    value(index(king_y_to_white, white_effect, white_piece));
+}
+
+void gpsshogi::King25EffectY::features(
+  const osl::state::NumEffectState &state, double& value,
+  osl::stl::vector<std::pair<int, double> >&diffs,
+  int offset) const
+{
+  value = 0.0;
+  int black_effect, black_piece, white_effect, white_piece,
+    king_y_to_black, king_y_to_white;
+  countEffectAndPieces(state, osl::BLACK, black_effect, black_piece,
+		       king_y_to_black);
+  countEffectAndPieces(state, osl::WHITE, white_effect, white_piece,
+		       king_y_to_white);
+  if (black_effect != white_effect || black_piece != white_piece ||
+      king_y_to_black != king_y_to_white)
+  {
+    const int black_index = index(king_y_to_black, black_effect, black_piece);
+    diffs.push_back(std::make_pair(offset + black_index,
+				   1));
+    value += this->value(black_index);
+
+    const int white_index = index(king_y_to_white, white_effect, white_piece);
+    diffs.push_back(std::make_pair(offset + white_index,
+				   -1));
+    value -= this->value(white_index);
+  }
+}
+
+void gpsshogi::King25EffectY::showAll(std::ostream &os) const
+{
+  os << "King25EffectY" << (is_attack ? " A" : " D") << std::endl;
+  for (int y = 1; y <= 9; y++)
+  {
+    os << "Y: " << y << std::endl;
+    for (int piece_count = 0; piece_count <= 16; ++piece_count)
+    {
+      os << piece_count << ": ";
+      for (int effect_count = 0; effect_count < 128; ++effect_count)
+      {
+	os << value(index(y, effect_count, piece_count)) << " ";
+      }
+      os << std::endl;
+    }
   }
 }
 

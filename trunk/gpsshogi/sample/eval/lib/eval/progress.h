@@ -427,6 +427,30 @@ namespace gpsshogi
       return std::string("King25Effect") + (is_attack ? "Attack" : "Defense");
     };
   };
+
+  class King25EffectY : public EvalComponent
+  {
+  private:
+    void countEffectAndPieces(const osl::state::NumEffectState &state,
+			      const osl::Player attack,
+			      int &effect,
+			      int &piece,
+			      int & king_y) const;
+    int index(int king_y, int effect, int piece_count) const;
+    bool is_attack;
+  public:
+    King25EffectY(bool attack=true) : EvalComponent(17 * 128 * 9),
+				      is_attack(attack) { }
+    int eval(const osl::state::NumEffectState &state) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    size_t maxActive() const { return 2; }
+    void showAll(std::ostream &os) const;
+    const std::string name() const {
+      return std::string("King25EffectY") + (is_attack ? "Attack" : "Defense");
+    };
+  };
 }
 
 #endif // _PROGRESS_H
