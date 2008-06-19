@@ -1029,7 +1029,7 @@ bool::gpsshogi::King8EffectEmptyPositionDBlocked::isBlocked(
 {
   return (info.liberty() & (DirectionTraits<DL>::mask |
 			    DirectionTraits<D>::mask |
-			    DirectionTraits<DR>::mask)) != 0;
+			    DirectionTraits<DR>::mask)) == 0;
 }
 
 bool::gpsshogi::King8EffectEmptyPositionUBlocked::isBlocked(
@@ -1037,7 +1037,7 @@ bool::gpsshogi::King8EffectEmptyPositionUBlocked::isBlocked(
 {
   return (info.liberty() & (DirectionTraits<UL>::mask |
 			    DirectionTraits<U>::mask |
-			    DirectionTraits<UR>::mask)) != 0;
+			    DirectionTraits<UR>::mask)) == 0;
 }
 
 bool::gpsshogi::King8EffectEmptyPositionLBlocked::isBlocked(
@@ -1045,7 +1045,7 @@ bool::gpsshogi::King8EffectEmptyPositionLBlocked::isBlocked(
 {
   return (info.liberty() & (DirectionTraits<UL>::mask |
 			    DirectionTraits<L>::mask |
-			    DirectionTraits<DL>::mask)) != 0;
+			    DirectionTraits<DL>::mask)) == 0;
 }
 
 bool::gpsshogi::King8EffectEmptyPositionRBlocked::isBlocked(
@@ -1053,7 +1053,7 @@ bool::gpsshogi::King8EffectEmptyPositionRBlocked::isBlocked(
 {
   return (info.liberty() & (DirectionTraits<UR>::mask |
 			    DirectionTraits<R>::mask |
-			    DirectionTraits<DR>::mask)) != 0;
+			    DirectionTraits<DR>::mask)) == 0;
 }
 
 gpsshogi::King8EffectDefensePosition::EffectState
