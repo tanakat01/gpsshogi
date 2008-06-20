@@ -135,7 +135,7 @@ namespace gpsshogi
     void features(const osl::state::NumEffectState &state, double& value,
 		  osl::stl::vector<std::pair<int, double> >&diffs,
 		  int offset) const;
-    const std::string name() const { return "PieceKingRelativeAbsBase"; }
+    virtual const std::string name() const { return "PieceKingRelativeAbsBase"; }
     size_t maxActive () const { return 40; }
   };
 
@@ -147,6 +147,10 @@ namespace gpsshogi
     PieceKingRelativeAbsX(bool attack=true)
       : PieceKingRelativeAbsBase<((osl::PTYPE_MAX - osl::PTYPE_PIECE_MIN + 1) *
 				  5 * 9 * 17), true>(attack) { }
+    const std::string name() const {
+      return std::string("PieceKingRelativeAbsX") +
+	(is_attack ? "Attack" : "Defense");
+    }
   };
 
   class PieceKingRelativeAbsY
@@ -157,6 +161,10 @@ namespace gpsshogi
     PieceKingRelativeAbsY(bool attack=true)
       : PieceKingRelativeAbsBase<((osl::PTYPE_MAX - osl::PTYPE_PIECE_MIN + 1) *
 				  9 * 9 * 17), false>(attack) { }
+    const std::string name() const {
+      return std::string("PieceKingRelativeAbsY") +
+	(is_attack ? "Attack" : "Defense");
+    }
   };
 
   class SimpleAttackKing : public EvalComponent
