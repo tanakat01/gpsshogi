@@ -9,6 +9,7 @@
 #include "osl/game_playing/csaLogger.h"
 #include "osl/game_playing/weightTracer.h"
 #include "osl/game_playing/recordTracer.h"
+#include "osl/search/alphaBeta2.h" /* for EVAL_CLASS */
 #ifdef ENABLE_MTDF
 #  include "osl/game_playing/mtdfPlayer.h"
 #  ifdef OSL_SMP
@@ -154,8 +155,8 @@ void play(int argc,char **argv)
   
   const bool load_success 
     = eval_options.pair_table_filename.empty() 
-    ? eval::ProgressEval::setUp()
-    : eval::ProgressEval::setUp(eval_options.pair_table_filename.c_str());
+    ? EVAL_CLASS::setUp()
+    : EVAL_CLASS::setUp(eval_options.pair_table_filename.c_str());
   if ( !load_success)
   {
     std::cerr << eval_options.pair_table_filename << " read error\n";
