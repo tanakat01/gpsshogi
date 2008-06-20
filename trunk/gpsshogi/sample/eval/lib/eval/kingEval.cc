@@ -988,6 +988,18 @@ void gpsshogi::King25EffectY::showAll(std::ostream &os) const
   }
 }
 
+namespace gpsshogi
+{
+  template class PieceKingRelativeAbsBase<((osl::PTYPE_MAX - osl::PTYPE_PIECE_MIN + 1) *
+					   9 * 9 * 17), true>;
+  template class PieceKingRelativeAbsBase<((osl::PTYPE_MAX - osl::PTYPE_PIECE_MIN + 1) *
+					   9 * 9 * 17), false>;
+  template class PieceKingRelativeAbsBase<((osl::PTYPE_MAX - osl::PTYPE_PIECE_MIN + 1) *
+					   5 * 9 * 17), true>;
+  template class PieceKingRelativeAbsBase<((osl::PTYPE_MAX - osl::PTYPE_PIECE_MIN + 1) *
+					   5 * 9 * 17), false>;
+}
+
 
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
