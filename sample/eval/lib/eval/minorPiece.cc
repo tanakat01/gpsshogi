@@ -320,3 +320,128 @@ KnightAdvance::showSummary(std::ostream &os) const
 {
   os << "Knight Advance " << value(0) << std::endl;
 }
+
+
+
+int gpsshogi::PawnDrop::eval(const NumEffectState &state) const
+{
+  int result = 0;
+  const Position black_king = state.getKingPosition<BLACK>();
+  const Position white_king = state.getKingPosition<WHITE>();
+  for (int x = 1; x <= 9; ++x)
+  {
+    if (!state.isPawnMaskSet<BLACK>(x))
+    {
+      if (is_attack)
+	result += value(std::abs(x - black_king.x()));
+      else
+	result += value(std::abs(x - white_king.x()));
+    }
+    if (!state.isPawnMaskSet<WHITE>(x))
+    {
+      if (is_attack)
+	result -= value(std::abs(x - white_king.x()));
+      else
+	result -= value(std::abs(x - black_king.x()));
+    }
+  }
+  return result;
+}
+
+void gpsshogi::PawnDrop::features(
+  const osl::state::NumEffectState &state, double& value,
+  osl::stl::vector<std::pair<int, double> >&diffs,
+  int offset) const
+{
+  CArray<int, 9> feature_count;
+  feature_count.fill(0);
+  value = 0.0;
+  const Position black_king = state.getKingPosition<BLACK>();
+  const Position white_king = state.getKingPosition<WHITE>();
+  for (int x = 1; x <= 9; ++x)
+  {
+    if (!state.isPawnMaskSet<BLACK>(x))
+    {
+      if (is_attack)
+	++feature_count[std::abs(x - black_king.x())];
+      else
+	++feature_count[std::abs(x - white_king.x())];
+    }
+    if (!state.isPawnMaskSet<WHITE>(x))
+    {
+      if (is_attack)
+	--feature_count[std::abs(x - white_king.x())];
+      else
+	--feature_count[std::abs(x - black_king.x())];
+    }
+  }
+  for (size_t i = 0; i < feature_count.size(); ++i)
+  {
+    if (feature_count[i] != 0)
+    {
+      diffs.push_back(std::make_pair(offset+i, feature_count[i]));
+      value += feature_count[i] * this->value(i);
+    }
+  }
+}
+
+void gpsshogi::PawnDrop::showSummary(std::ostream &os) const
+{
+  os << name() << " ";
+  for (size_t i = 0; i < dimension(); ++i)
+  {
+    os << value(i) << " ";
+  }
+  os << std::endl;
+}
+
+
+
+gpsshogi::NoPawnOnStand::State
+gpsshogi::NoPawnOnStand::getPawnState(const NumEffectState &state) const
+{
+  int black_pawn_count = 0;
+  for (int i = PtypeTraits<PAWN>::indexMin;
+       i < PtypeTraits<PAWN>::indexLimit; ++i)
+  {
+    const Piece pawn = state.getPieceOf(i);
+    if (pawn.owner() == osl::BLACK)
+      ++black_pawn_count;
+  }
+
+  if (black_pawn_count > 9 && !state.hasPieceOnStand<osl::WHITE, PAWN>())
+  {
+    return WHITE;
+  }
+  else if (black_pawn_count < 9 && !state.hasPieceOnStand<osl::BLACK, PAWN>())
+  {
+    return BLACK;
+  }
+  return OTHER;
+}
+
+
+int gpsshogi::NoPawnOnStand::eval(const NumEffectState &state) const
+{
+  return this->value(0) * getPawnState(state);
+}
+
+void gpsshogi::NoPawnOnStand::features(
+  const osl::state::NumEffectState &state, double& value,
+  osl::stl::vector<std::pair<int, double> >&diffs,
+  int offset) const
+{
+  value = 0.0;
+  State pawn_state = getPawnState(state);
+  if (pawn_state != OTHER)
+  {
+    value = this->value(0) * pawn_state;
+    diffs.push_back(std::make_pair(offset, pawn_state));
+    
+  }
+}
+
+void gpsshogi::NoPawnOnStand::showSummary(std::ostream &os) const
+{
+  os << name() << " " << this->value(0) << std::endl;
+}

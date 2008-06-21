@@ -74,6 +74,36 @@ namespace gpsshogi
     void showSummary(std::ostream &os) const;
     const std::string name() const { return "KnightAdvance"; };
   };
+
+  class PawnDrop : public EvalComponent
+  {
+  private:
+    bool is_attack;
+  public:
+    PawnDrop(bool attack=true) : EvalComponent(9), is_attack(attack) { }
+    int eval(const osl::state::NumEffectState &state) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    void showSummary(std::ostream &os) const;
+    const std::string name() const {
+      return std::string("PawnDrop") + (is_attack ? "Attack" : "Defense"); };
+  };
+
+  class NoPawnOnStand :  public EvalComponent
+  {
+  private:
+    enum State { OTHER = 0, BLACK = 1, WHITE = -1 };
+    State getPawnState(const NumEffectState &state) const;
+  public:
+    NoPawnOnStand() : EvalComponent(1) { }
+    int eval(const osl::state::NumEffectState &state) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    void showSummary(std::ostream &os) const;
+    const std::string name() const { return "NoPawnOnStand"; };
+  };
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_MINORPIECE_H */

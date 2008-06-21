@@ -1001,6 +1001,111 @@ namespace gpsshogi
 }
 
 
+
+// x: [-2, 2], y: [-2, 2]
+int gpsshogi::King25Empty::index(int rel_x, int rel_y) const
+{
+  return (rel_y + 2) * 3 + std::abs(rel_x);
+}
+
+template <osl::Player P>
+void gpsshogi::King25Empty::stateOne(const NumEffectState &state,
+				     CArray<int, DIM> &result) const
+{
+  const Position king = state.getKingPosition<P>();
+  const int min_x = std::max(1, king.x() - 2);
+  const int max_x = std::min(9, king.x() + 2);
+  const int min_y = std::max(1, king.y() - 2);
+  const int max_y = std::min(9, king.y() + 2);
+  for (int x = min_x; x <= max_x; ++x)
+  {
+    for (int y = min_y; y <= max_y; ++y)
+    {
+      Position target(x, y);
+      if (target.isOnBoard() && isTarget(state, target, P))
+      {
+	if (P == BLACK)
+	  ++result[index(x - king.x(), y - king.y())];
+	else
+	  --result[index(king.x() - x, king.y() - y)];
+      }
+    }
+  }
+}
+
+int gpsshogi::King25Empty::eval(const NumEffectState &state) const
+{
+  int result = 0;
+  CArray<int, DIM> feature_count;
+  feature_count.fill(0);
+  stateOne<BLACK>(state, feature_count);
+  stateOne<WHITE>(state, feature_count);
+  for (size_t i = 0; i < feature_count.size(); ++i)
+  {
+    result += this->value(i) * feature_count[i];
+  }
+  return result;
+}
+
+void gpsshogi::King25Empty::features(
+  const osl::state::NumEffectState &state, double& value,
+  osl::stl::vector<std::pair<int, double> >&diffs,
+  int offset) const
+{
+  value = 0.0;
+  CArray<int, DIM> feature_count;
+  feature_count.fill(0);
+  stateOne<BLACK>(state, feature_count);
+  stateOne<WHITE>(state, feature_count);
+  for (size_t i = 0; i < feature_count.size(); ++i)
+  {
+    if (feature_count[i] != 0)
+    {
+      diffs.push_back(std::make_pair(offset+i, feature_count[i]));
+      value += this->value(i) * feature_count[i];
+    }
+  }
+}
+
+void gpsshogi::King25Empty::showSummary(std::ostream &os) const
+{
+  os << name() << std::endl;
+  for (int y = -2; y <= 2; ++y)
+  {
+    for (int x = 0; x <= 2; ++x)
+    {
+      os << this->value(index(x, y)) << " ";
+    }
+    os << std::endl;
+  }
+}
+
+bool gpsshogi::King25Empty::isTarget(const NumEffectState &state,
+				     const Position pos,
+				     const Player) const
+{
+  return state.getPieceAt(pos).isEmpty();
+}
+
+bool gpsshogi::King25EmptyNoEffect::isTarget(const NumEffectState &state,
+					     const Position pos,
+					     const Player defense) const
+{
+  if (!state.getPieceAt(pos).isEmpty())
+    return false;
+
+  int defense_effect = state.countEffect(defense, pos);
+  const Position king = state.getKingPosition(defense);
+  if (std::abs(king.x() - pos.x()) <= 1 &&
+      std::abs(king.y() - pos.y()) <= 1)
+  {
+    return defense_effect == 1;
+  }
+  else
+    return defense_effect == 0;
+}
+
+
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
 // ;;; mode:c++
