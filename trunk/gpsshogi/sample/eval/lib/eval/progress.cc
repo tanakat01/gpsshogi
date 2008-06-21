@@ -397,8 +397,10 @@ ProgressRichEval::ProgressRichEval(int richness)
   if (richness == 0)
   {
     all.push_back(new PieceEvalComponent);
-    all.push_back(new King25EffectY);
-    all.push_back(new King25EffectY(false));
+    all.push_back(new King25EmptyNoEffect);
+    all.push_back(new NoPawnOnStand);
+    all.push_back(new PawnDrop);
+    all.push_back(new PawnDrop(false));
   }
   else if (richness == 1)
   {

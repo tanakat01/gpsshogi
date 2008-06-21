@@ -392,7 +392,40 @@ namespace gpsshogi
       return std::string("King25EffectY") + (is_attack ? "Attack" : "Defense");
     };
   };
+
+  class King25Empty : public EvalComponent
+  {
+  protected:
+    enum { DIM = 5 * 3 };
+    int index(int rel_x, int rel_y) const;
+    template <Player P>
+    void stateOne(const NumEffectState &state,
+		  CArray<int, DIM> &result) const;
+    virtual bool isTarget(const NumEffectState &state,
+			  const Position pos,
+			  const Player defense) const;
+  public:
+    King25Empty() : EvalComponent(DIM) { }
+    int eval(const osl::state::NumEffectState &state) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    void showSummary(std::ostream &os) const;
+    virtual const std::string name() const { return "King25Empty"; }
+  };
+
+  class King25EmptyNoEffect : public King25Empty
+  {
+  protected:
+    virtual bool isTarget(const NumEffectState &state,
+			  const Position pos,
+			  const Player defense) const;
+  public:
+    King25EmptyNoEffect() : King25Empty() { }
+    virtual const std::string name() const { return "King25EmptyNoEffect"; }
+  };
 }
+
 
 #endif /* _KINGEVAL_H */
 // ;;; Local Variables:
