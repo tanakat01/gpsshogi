@@ -26,6 +26,7 @@
 #include "osl/search/simpleHashTable.h"
 #include "osl/category/standardMoveGenerator.h"
 #include "osl/eval/progressEval.h"
+#include "osl/eval/experimental/testEval.h"
 #include "osl/state/numEffectState.h"
 #include "osl/progress/effect5x3.h"
 #include "osl/record/kisen.h"
@@ -50,6 +51,7 @@ Viewer::Viewer(QWidget *parent, const char *name)
   : QTabWidget(parent, name), chatIcon(false)
 {
   osl::eval::ProgressEval::setUp();
+  osl::eval::experimental::TestEval::setUp();
   kifuViewer = new KifuViewer(this);
   addTab(kifuViewer, "Kifu");
   analysisViewer = 0;

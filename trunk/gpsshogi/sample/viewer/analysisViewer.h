@@ -82,12 +82,10 @@ private:
   int checkmateNodeLimit;
   int searchTime;
 
-  static const QString EACH_PROGRESS_MTDF;
   static const QString PROGRESS_MTDF;
   static const QString PLAIN_MTDF;
-  static const QString EACH_PROGRESS_ALPHA_BETA;
   static const QString PROGRESS_ALPHA_BETA;
-  static const QString PLAIN_ALPHA_BETA;
+  static const QString TEST_ALPHA_BETA;
 };
 
 class SearchMoveTree : public MoveTree
