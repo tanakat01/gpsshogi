@@ -106,8 +106,22 @@ int main(int argc, char **argv)
     return 1;
   }
 
-  if (eval_options.eval_type == "progress"
-      || eval_options.eval_type == "new")
+  const bool use_test_eval = (eval_options.eval_type == "test");
+
+  if (use_test_eval)
+  {
+    const bool load_success 
+      = eval_options.pair_table_filename.empty() 
+      ? eval::experimental::TestEval::setUp()
+      : eval::experimental::TestEval::setUp(eval_options.pair_table_filename.c_str());
+    if (! load_success)
+    {
+      std::cerr << eval_options.pair_table_filename << " read error\n";
+      return 1;
+    }
+  }
+  else if (eval_options.eval_type == "progress"
+	   || eval_options.eval_type == "new")
   {
     const bool load_success 
       = eval_options.pair_table_filename.empty() 
@@ -135,7 +149,10 @@ int main(int argc, char **argv)
   for (size_t i=0; i<filenames.size(); ++i)
   {
     const char *filename = filenames[i].c_str();
-    processFile<AlphaBeta2ProgressEval>(filename);
+    if (use_test_eval)
+      processFile<AlphaBeta2TestEval>(filename);
+    else
+      processFile<AlphaBeta2ProgressEval>(filename);
     std::cerr << "performance " << num_correct << " / " << num_total << "\n";
   }
 }
