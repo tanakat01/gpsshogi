@@ -22,6 +22,7 @@
 #include "osl/state/simpleState.h"
 #include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/progressEval.h"
+#include "osl/eval/experimental/testEval.h"
 #include "osl/misc/perfmon.h"
 #include "osl/search/searchRecorder.h"
 #include "osl/oslConfig.h"
@@ -72,9 +73,11 @@ SearchPlayer *makePlayer(const std::string& eval_type, bool use_alpha_beta)
 #endif
     if (OslConfig::verbose())
       std::cerr << "using alpha beta\n";
+    if (eval_type == "test")
+      return new AlphaBeta2TestEvalPlayer();
     if (eval_type != "progress")
       std::cerr << "unsupported eval type " << eval_type << "\n";
-    return new AlphaBeta2Player();
+    return new AlphaBeta2ProgressEvalPlayer();
 #ifdef ENABLE_MTDF
   }
   if (eval_type == "piece")
@@ -154,9 +157,13 @@ void play(int argc,char **argv)
 #endif
   
   const bool load_success 
-    = eval_options.pair_table_filename.empty() 
-    ? EVAL_CLASS::setUp()
-    : EVAL_CLASS::setUp(eval_options.pair_table_filename.c_str());
+    = (eval_options.eval_type == "test"
+       ? (eval_options.pair_table_filename.empty() 
+	  ? eval::experimental::TestEval::setUp()
+	  : eval::experimental::TestEval::setUp(eval_options.pair_table_filename.c_str()))
+       : (eval_options.pair_table_filename.empty() 
+	  ? eval::ProgressEval::setUp()
+	  : eval::ProgressEval::setUp(eval_options.pair_table_filename.c_str())));
   if ( !load_success)
   {
     std::cerr << eval_options.pair_table_filename << " read error\n";
@@ -164,9 +171,10 @@ void play(int argc,char **argv)
   }
 
   if (vm.count("benchmark")) {
-    AlphaBeta2Player player;
-    search_options.setConfig(player);
-    benchmark(player);
+    std::auto_ptr<SearchPlayer> player
+      (makePlayer(eval_options.eval_type, match_options.use_alpha_beta));
+    search_options.setConfig(*player);
+    benchmark(*player);
     return;
   }
 
