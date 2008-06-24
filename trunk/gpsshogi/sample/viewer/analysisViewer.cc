@@ -733,7 +733,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   }
   else if (algorithm == PROGRESS_ALPHA_BETA)
   {
-    player.reset(new osl::game_playing::AlphaBeta2Player());
+    player.reset(new osl::game_playing::AlphaBeta2ProgressEvalPlayer());
   }
   else
   {
@@ -788,7 +788,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   record = table.find(key);
 
   const bool need_move_generation 
-    = dynamic_cast<osl::game_playing::AlphaBeta2Player*>(player.get());
+    = dynamic_cast<osl::game_playing::AlphaBeta2ProgressEvalPlayer*>(player.get());
   if (record)
   {
     if (need_move_generation)
