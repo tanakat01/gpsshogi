@@ -53,6 +53,7 @@ using gpsshogi::gui::Util;
 const QString AnalysisViewer::PROGRESS_MTDF = QString("Progress MTDF");
 const QString AnalysisViewer::PLAIN_MTDF = QString("Piece Only MTDF");
 const QString AnalysisViewer::PROGRESS_ALPHA_BETA = QString("Progress Alpha Beta2");
+const QString AnalysisViewer::TEST_ALPHA_BETA = QString("TestEval Alpha Beta2");
 
 
 static void fillMoves(const osl::SimpleHashRecord* record,
@@ -685,6 +686,7 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
   QStringList strList;
   strList
     << PROGRESS_ALPHA_BETA
+    << TEST_ALPHA_BETA
     << PROGRESS_MTDF
     << PLAIN_MTDF;
   boost::scoped_ptr<SearchDialogImpl>
@@ -735,7 +737,11 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   {
     player.reset(new osl::game_playing::AlphaBeta2ProgressEvalPlayer());
   }
-  else
+  else if (algorithm == TEST_ALPHA_BETA)
+  {
+    player.reset(new osl::game_playing::AlphaBeta2TestEvalPlayer());
+  }
+ else
   {
     abort(); // shouldn't happen;
   }
