@@ -424,6 +424,30 @@ namespace gpsshogi
     King25EmptyNoEffect() : King25Empty() { }
     virtual const std::string name() const { return "King25EmptyNoEffect"; }
   };
+
+  class King25EmptyAbs : public EvalComponent
+  {
+  private:
+    enum { DIM = 5 * 5 * 5 * 9 };
+    int index(Position king,
+	      Position target,
+	      Player player) const;
+    template <Player Defense>
+    int evalOne(const osl::state::NumEffectState &state) const;
+    template <Player Defense>
+    void oneFeature(const osl::state::NumEffectState &state,
+		   CArray<int, DIM> &features) const;
+  public:
+    King25EmptyAbs() : EvalComponent(DIM) { }
+    int evalWithUpdate(
+      const NumEffectState &state, osl::Move moved,
+      int last_value) const;
+    int eval(const osl::state::NumEffectState &state) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    const std::string name() const { return "King25EmptyAbs"; }
+  };
 }
 
 

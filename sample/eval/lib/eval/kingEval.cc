@@ -1105,6 +1105,159 @@ bool gpsshogi::King25EmptyNoEffect::isTarget(const NumEffectState &state,
     return defense_effect == 0;
 }
 
+
+
+int gpsshogi::King25EmptyAbs::index(Position king,
+				    Position target,
+				    Player player) const
+{
+  int x, target_x;
+  if ((player == BLACK && king.x() >= 6) ||
+      (player == WHITE && king.x() >= 5))
+  {
+    x = 10 - king.x();
+    target_x = 10 - target.x();
+  }
+  else
+  {
+    x = king.x();
+    target_x = target.x();
+  }
+  const int y = (player == BLACK ? king.y() : 10 - king.y());
+  const int target_y = (player == BLACK ? target.y() : 10 - target.y());
+
+  return target_y - y + 2 + (target_x - x + 2 ) * 5 + (y - 1) * 5 * 5
+    + (x - 1) * 5 * 5 * 9;
+}
+
+template <osl::Player Defense>
+int gpsshogi::King25EmptyAbs::evalOne(
+  const osl::state::NumEffectState &state) const
+{
+  int result = 0;
+  const Position king = state.getKingPosition<Defense>();
+  const int min_x = std::max(1, king.x() - 2);
+  const int max_x = std::min(9, king.x() + 2);
+  const int min_y = std::max(1, king.y() - 2);
+  const int max_y = std::min(9, king.y() + 2);
+  for (int x = min_x; x <= max_x; ++x)
+  {
+    for (int y = min_y; y <= max_y; ++y)
+    {
+      Position target(x, y);
+      if (target.isOnBoard() && state.getPieceAt(target).isEmpty())
+      {
+	result += value(index(king, target, Defense));
+      }
+    }
+  }
+  if (Defense == BLACK)
+    return result;
+  else
+    return -result;
+}
+
+int gpsshogi::King25EmptyAbs::eval(
+  const osl::state::NumEffectState &state) const
+{
+  return evalOne<BLACK>(state) + evalOne<WHITE>(state);
+}
+
+int gpsshogi::King25EmptyAbs::evalWithUpdate(
+  const osl::state::NumEffectState &state, osl::Move moved,
+  int last_value) const
+{
+  if (moved.ptype() == osl::KING)
+  {
+    return eval(state);
+  }
+  const osl::Position self_king = state.getKingPosition(moved.player());
+  const osl::Position opp_king = state.getKingPosition(alt(moved.player()));
+  int result = last_value;
+
+  if (!moved.isDrop())
+  {
+    const Position from = moved.from();
+    if (std::abs(self_king.x() - moved.from().x()) <= 2 &&
+	std::abs(self_king.y() - moved.from().y()) <= 2)
+    {
+      result += value(index(self_king, moved.from(), moved.player())) *
+	(moved.player() == BLACK ? 1 : -1);
+    }
+
+    if (std::abs(opp_king.x() - moved.from().x()) <= 2 &&
+	std::abs(opp_king.y() - moved.from().y()) <= 2)
+    {
+      result -= value(index(opp_king, moved.from(), alt(moved.player()))) *
+	(moved.player() == BLACK ? 1 : -1);
+    }
+  }
+
+  Ptype captured = moved.capturePtype();
+  if (captured == PTYPE_EMPTY)
+  {
+    const Position to = moved.to();
+    if (std::abs(self_king.x() - moved.to().x()) <= 2 &&
+	std::abs(self_king.y() - moved.to().y()) <= 2)
+    {
+      result -= value(index(self_king, moved.to(), moved.player())) *
+	(moved.player() == BLACK ? 1 : -1);
+    }
+    if (std::abs(opp_king.x() - moved.to().x()) <= 2 &&
+	std::abs(opp_king.y() - moved.to().y()) <= 2)
+    {
+      result += value(index(opp_king, moved.to(), alt(moved.player()))) *
+	(moved.player() == BLACK ? 1 : -1);
+    }
+  }
+  return result;
+}
+
+template <osl::Player Defense>
+void gpsshogi::King25EmptyAbs::oneFeature(
+  const osl::state::NumEffectState &state,
+  CArray<int, DIM> &features) const
+{
+  const Position king = state.getKingPosition<Defense>();
+  const int min_x = std::max(1, king.x() - 2);
+  const int max_x = std::min(9, king.x() + 2);
+  const int min_y = std::max(1, king.y() - 2);
+  const int max_y = std::min(9, king.y() + 2);
+  for (int x = min_x; x <= max_x; ++x)
+  {
+    for (int y = min_y; y <= max_y; ++y)
+    {
+      Position target(x, y);
+      if (target.isOnBoard() && state.getPieceAt(target).isEmpty())
+      {
+	if (Defense == BLACK)
+	  ++features[index(king, target, Defense)];
+	else
+	  --features[index(king, target, Defense)];
+      }
+    }
+  }
+}
+
+void gpsshogi::King25EmptyAbs::features(
+  const osl::state::NumEffectState &state, double& value,
+  osl::stl::vector<std::pair<int, double> >&diffs,
+  int offset) const
+{
+  value = 0.0;
+  CArray<int, DIM> feature_count;
+  feature_count.fill(0);
+  oneFeature<BLACK>(state, feature_count);
+  oneFeature<WHITE>(state, feature_count);
+  for (size_t i = 0; i < feature_count.size(); ++i)
+  {
+    if (feature_count[i] != 0)
+    {
+      diffs.push_back(std::make_pair(offset+i, feature_count[i]));
+      value += feature_count[i] * this->value(i);
+    }
+  }
+}
 
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
