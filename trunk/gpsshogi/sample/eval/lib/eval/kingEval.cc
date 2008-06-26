@@ -988,6 +988,147 @@ void gpsshogi::King25EffectY::showAll(std::ostream &os) const
   }
 }
 
+
+
+void gpsshogi::King25EffectXY::countEffectAndPieces(
+  const osl::state::NumEffectState &state,
+  const osl::Player player,
+  int &effect,
+  int &piece,
+  int &king_x,
+  int &king_y) const
+{
+  const Player king_player = is_attack ? alt(player) : player;
+  const Position king = state.getKingPosition(king_player);
+  if (king_player == BLACK)
+    king_y = king.y();
+  else
+    king_y = 10 - king.y();
+  if (king.x() > 5)
+    king_x = 10 - king.x();
+  else
+    king_x = king.x();
+  const int min_x = std::max(1, king.x() - 2);
+  const int max_x = std::min(9, king.x() + 2);
+  const int min_y = std::max(1, king.y() - 2);
+  const int max_y = std::min(9, king.y() + 2);
+
+  PieceMask mask;
+  int count = 0;
+  for (int y = min_y; y <= max_y; ++y)
+  {
+    for (int x = min_x; x <= max_x; ++x)
+    {
+      const Position target(x, y);
+      count += state.countEffect(player, target);
+      mask = mask | state.getEffect(target);
+    }
+  }
+  effect = std::min(255, count);
+  mask = mask & state.getOnBoardMask(player);
+  piece = std::min(16,  mask.countBit());
+}
+
+int gpsshogi::King25EffectXY::indexY(int king_y, int effect,
+				     int piece_count) const
+{
+  return DIM_X + effect + 128 * piece_count + 128 * 17 * (king_y - 1);
+}
+
+
+int gpsshogi::King25EffectXY::indexX(int king_x, int effect,
+				     int piece_count) const
+{
+  return effect + 128 * piece_count + 128 * 17 * (king_x - 1);
+}
+
+int gpsshogi::King25EffectXY::eval(const osl::state::NumEffectState &state) const
+{
+  int black_effect, black_piece, white_effect, white_piece;
+  int king_x_to_black, king_x_to_white;
+  int king_y_to_black, king_y_to_white;
+  countEffectAndPieces(state, osl::BLACK, black_effect, black_piece,
+		       king_x_to_black, king_y_to_black);
+  countEffectAndPieces(state, osl::WHITE, white_effect, white_piece,
+		       king_x_to_white, king_y_to_white);
+  return value(indexY(king_y_to_black, black_effect, black_piece)) -
+    value(indexY(king_y_to_white, white_effect, white_piece)) +
+    value(indexX(king_x_to_black, black_effect, black_piece)) -
+    value(indexX(king_x_to_white, white_effect, white_piece));
+}
+
+void gpsshogi::King25EffectXY::features(
+  const osl::state::NumEffectState &state, double& value,
+  osl::stl::vector<std::pair<int, double> >&diffs,
+  int offset) const
+{
+  value = 0.0;
+  int black_effect, black_piece, white_effect, white_piece,
+    king_x_to_black, king_x_to_white, king_y_to_black, king_y_to_white;
+  countEffectAndPieces(state, osl::BLACK, black_effect, black_piece,
+		       king_x_to_black, king_y_to_black);
+  countEffectAndPieces(state, osl::WHITE, white_effect, white_piece,
+		       king_x_to_white, king_y_to_white);
+  if (black_effect != white_effect || black_piece != white_piece ||
+      king_y_to_black != king_y_to_white)
+  {
+    const int black_index = indexY(king_y_to_black, black_effect, black_piece);
+    diffs.push_back(std::make_pair(offset + black_index,
+				   1));
+    value += this->value(black_index);
+
+    const int white_index = indexY(king_y_to_white, white_effect, white_piece);
+    diffs.push_back(std::make_pair(offset + white_index,
+				   -1));
+    value -= this->value(white_index);
+  }
+  if (black_effect != white_effect || black_piece != white_piece ||
+      king_x_to_black != king_x_to_white)
+  {
+    const int black_index = indexX(king_x_to_black, black_effect, black_piece);
+    diffs.push_back(std::make_pair(offset + black_index,
+				   1));
+    value += this->value(black_index);
+
+    const int white_index = indexX(king_x_to_white, white_effect, white_piece);
+    diffs.push_back(std::make_pair(offset + white_index,
+				   -1));
+    value -= this->value(white_index);
+  }
+}
+
+void gpsshogi::King25EffectXY::showAll(std::ostream &os) const
+{
+  os << name() << std::endl;
+  for (int x = 1; x <= 5; x++)
+  {
+    os << "X: " << x << std::endl;
+    for (int piece_count = 0; piece_count <= 16; ++piece_count)
+    {
+      os << piece_count << ": ";
+      for (int effect_count = 0; effect_count < 128; ++effect_count)
+      {
+	os << value(indexX(x, effect_count, piece_count)) << " ";
+      }
+      os << std::endl;
+    }
+  }
+  for (int y = 1; y <= 9; y++)
+  {
+    os << "Y: " << y << std::endl;
+    for (int piece_count = 0; piece_count <= 16; ++piece_count)
+    {
+      os << piece_count << ": ";
+      for (int effect_count = 0; effect_count < 128; ++effect_count)
+      {
+	os << value(indexY(y, effect_count, piece_count)) << " ";
+      }
+      os << std::endl;
+    }
+  }
+}
+
+
 namespace gpsshogi
 {
   template class PieceKingRelativeAbsBase<((osl::PTYPE_MAX - osl::PTYPE_PIECE_MIN + 1) *
