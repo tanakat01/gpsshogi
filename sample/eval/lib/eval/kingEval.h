@@ -100,10 +100,10 @@ namespace gpsshogi
   {
   protected:
     int distanceIndex(const osl::Player player,
-			      const osl::Position king,
-			      const osl::Position pos) const;
+		      const osl::Position king,
+		      const osl::Position pos) const;
     int index(const osl::Ptype ptype,
-		      int distanceIndex) const;
+	      int distanceIndex) const;
   public:
     PieceKingRelative(bool attack=true)
       : PieceKingRelativeBase((osl::PTYPE_MAX - osl::PTYPE_PIECE_MIN + 1) *
