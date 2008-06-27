@@ -546,7 +546,7 @@ int gpsshogi::PieceKingRelativeBase::evalWithUpdate(
     return last_value + value(index(moved.player(), king, moved.to(), moved.ptype())) * (moved.player() == osl::BLACK ? 1 : -1);
   }
   int result = last_value;
-  if (osl::isPiece(moved.capturePtype()))
+  if (moved.capturePtype() != PTYPE_EMPTY)
   {
     result += value(index(osl::alt(moved.player()), state.getKingPosition(osl::alt(p)), moved.to(), moved.capturePtype())) * (moved.player() == osl::BLACK ? 1 : -1);
   }
@@ -562,36 +562,31 @@ void gpsshogi::PieceKingRelativeBase::features(
   int offset) const
 {
   value = 0.0;
-  for (int i = osl::PTYPE_PIECE_MIN; i <= osl::PTYPE_MAX; ++i)
+  CArray<int, (osl::PTYPE_MAX - osl::PTYPE_PIECE_MIN + 1) * 17 * 9> feature_count;
+  feature_count.fill(0);
+  for (int i = 0; i < osl::Piece::SIZE; ++i)
   {
-    // TODO: generalize this.
-    osl::misc::CArray<int, 17 * 9> distance;
-    distance.fill(0);
-    osl::Ptype ptype = static_cast<osl::Ptype>(i);
-    if (ptype == osl::KING)
+    const Piece piece = state.getPieceOf(i);
+    if (piece.ptype() == KING || !piece.isOnBoard())
       continue;
-    for (int j = osl::Ptype_Table.getIndexMin(osl::unpromote(ptype));
-	 j < Ptype_Table.getIndexLimit(osl::unpromote(ptype)); ++j)
-    {
-      const osl::Piece piece = state.getPieceOf(j);
-      if (piece.ptype() != ptype || !piece.isOnBoard())
-	continue;
-      const osl::Player p = is_attack ? osl::alt(piece.owner()) : piece.owner();
-      distance[distanceIndex(piece.owner(),
-			     state.getKingPosition(p),
-			     piece.position())] +=
-	(piece.owner() == osl::BLACK) ? 1 : -1;
-    }
 
-    for (size_t j = 0; j < distance.size(); ++j)
+    const osl::Player p = is_attack ? osl::alt(piece.owner()) : piece.owner();
+    const int idx = index(piece.ptype(),
+			  distanceIndex(piece.owner(),
+					state.getKingPosition(p),
+					piece.position()));
+    if (piece.owner()== BLACK)
+      ++feature_count[idx];
+    else
+      ++feature_count[idx];
+  }
+  for (size_t i = 0; i < feature_count.size(); ++i)
+  {
+    if (feature_count[i] != 0)
     {
-      if (distance[j] != 0)
-      {
-	const int k = index(ptype, j);
-	diffs.push_back(std::make_pair(offset + k,
-				       distance[j]));
-	value += this->value(k) * distance[j];
-      }
+      diffs.push_back(std::make_pair(offset + i,
+				     feature_count[i]));
+      value += this->value(i) * feature_count[i];
     }
   }
 }
