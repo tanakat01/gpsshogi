@@ -30,7 +30,7 @@ sub make_command ($) {
 	unless (defined $config->{log_filename});
     my $base_command = $config->{base_command}
 	? $config->{base_command}
-	    : "./gpsshogi -v -c -e progress";
+	    : "./gpsshogi -v -c";
     my $command = $base_command . " " . $config->{other_options};
     $command .= " -s"
 	if ($config->{sente});
