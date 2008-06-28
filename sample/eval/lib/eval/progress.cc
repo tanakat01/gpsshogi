@@ -397,7 +397,7 @@ ProgressRichEval::ProgressRichEval(int richness)
   if (richness == 0)
   {
     all.push_back(new PieceEvalComponent);
-    all.push_back(new King25EffectXY);
+    all.push_back(new King25EffectEach);
   }
   else if (richness == 1)
   {

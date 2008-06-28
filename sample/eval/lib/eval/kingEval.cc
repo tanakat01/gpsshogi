@@ -1395,6 +1395,106 @@ void gpsshogi::King25EmptyAbs::features(
   }
 }
 
+
+
+int gpsshogi::King25EffectEach::index(
+  const NumEffectState &state, Position target, Player defense) const
+{
+  const Position king = state.getKingPosition(defense);
+  const Piece piece = state.getPieceAt(target);
+  // [0, 2]
+  const int rel_x = std::abs(king.x() - target.x());
+  // [-2, +2]
+  const int rel_y = (target.y() - king.y()) * (defense == BLACK ? 1 : -1);
+  // [-4, 4]
+  const int absolute_diff = state.countEffect(defense, target) -
+    state.countEffect(alt(defense), target);
+  const int effect = std::max(-4, std::min(4, absolute_diff));
+  int piece_owner;
+  if (piece.isEmpty())
+    piece_owner = 0;
+  else if (piece.owner() == defense)
+    piece_owner = 1;
+  else
+    piece_owner = 2;
+
+  int val = rel_y + 2 + rel_x * 5 + (effect + 4) * 5 * 3 +
+    piece_owner * 5 * 3 * 9;
+  return val;
+}
+
+template <osl::Player Defense>
+int gpsshogi::King25EffectEach::evalOne(
+  const osl::state::NumEffectState &state) const
+{
+  int result = 0;
+  const Position king = state.getKingPosition<Defense>();
+  const int min_x = std::max(1, king.x() - 2);
+  const int max_x = std::min(9, king.x() + 2);
+  const int min_y = std::max(1, king.y() - 2);
+  const int max_y = std::min(9, king.y() + 2);
+  for (int x = min_x; x <= max_x; ++x)
+  {
+    for (int y = min_y; y <= max_y; ++y)
+    {
+      Position target(x, y);
+      result += value(index(state, target, Defense));
+    }
+  }
+  if (Defense == BLACK)
+    return result;
+  else
+    return -result;
+}
+
+int gpsshogi::King25EffectEach::eval(const NumEffectState &state) const
+{
+  return evalOne<BLACK>(state) + evalOne<WHITE>(state);
+}
+
+template <osl::Player Defense>
+void gpsshogi::King25EffectEach::featureOne(
+  const osl::state::NumEffectState &state,
+  CArray<int, DIM> &feature_count) const
+{
+  const Position king = state.getKingPosition<Defense>();
+  const int min_x = std::max(1, king.x() - 2);
+  const int max_x = std::min(9, king.x() + 2);
+  const int min_y = std::max(1, king.y() - 2);
+  const int max_y = std::min(9, king.y() + 2);
+  for (int x = min_x; x <= max_x; ++x)
+  {
+    for (int y = min_y; y <= max_y; ++y)
+    {
+      Position target(x, y);
+      if (Defense == BLACK)
+	++feature_count[index(state, target, Defense)];
+      else
+	--feature_count[index(state, target, Defense)];
+    }
+  }
+}
+
+void gpsshogi::King25EffectEach::features(
+  const osl::state::NumEffectState &state, double& value,
+  osl::stl::vector<std::pair<int, double> >&diffs,
+  int offset) const
+{
+  value = 0.0;
+  CArray<int, DIM> feature_count;
+  feature_count.fill(0);
+  featureOne<BLACK>(state, feature_count);
+  featureOne<WHITE>(state, feature_count);
+  for (size_t i = 0; i < feature_count.size(); ++i)
+  {
+    if (feature_count[i] != 0)
+    {
+      diffs.push_back(std::make_pair(offset+i, feature_count[i]));
+      value += feature_count[i] * this->value(i);
+    }
+  }
+}
+
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
 // ;;; mode:c++
