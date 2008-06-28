@@ -480,6 +480,27 @@ namespace gpsshogi
 		  int offset) const;
     const std::string name() const { return "King25EmptyAbs"; }
   };
+
+  class King25EffectEach : public EvalComponent
+  {
+  private:
+    // rel_y, abs_x, effect, owner of piece
+    enum { DIM = 5 * 3 * 9 * 3 };
+    int index(const NumEffectState &state, Position target,
+	      Player defense) const;
+    template <osl::Player Defense>
+    int evalOne(const osl::state::NumEffectState &state) const;
+    template <osl::Player Defense>
+    void featureOne(const osl::state::NumEffectState &state,
+		    CArray<int, DIM> &feature_count) const;
+  public:
+    King25EffectEach() : EvalComponent(DIM) { }
+    int eval(const osl::state::NumEffectState &state) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    const std::string name() const { return "King25EmptyEach"; }
+  };
 }
 
 
