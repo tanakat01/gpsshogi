@@ -439,21 +439,30 @@ ProgressKingTable::ProgressKingTable()
   : ProgressRichEvalBase()
 {
   all.push_back(new PieceEvalComponent);
-  all.push_back(new PieceStand);
   all.push_back(new PiecePair);
   all.push_back(new RookMobility);
   all.push_back(new BishopMobility);
   all.push_back(new LanceMobility);
   all.push_back(new King25Effect);
   all.push_back(new King25Effect(false));
+  all.push_back(new King25EffectY);
+  all.push_back(new King25EffectY(false));
+  opening.push_back(new PieceStand);
   opening.push_back(new PieceKingRelative);
   opening.push_back(new PieceKingRelative(false));
+  opening.push_back(new King25EmptyNoEffect);
+  opening.push_back(new PawnDrop);
+  opening.push_back(new PawnDrop(false));
+  endgame.push_back(new PieceStand);
   endgame.push_back(new ProgressBonus);
   endgame.push_back(new PieceKingRelative);
   endgame.push_back(new PieceKingRelative(false));
   endgame.push_back(new Pin);
   endgame.push_back(new King8EffectEmptyPosition);
   endgame.push_back(new King8EffectDefensePosition);
+  endgame.push_back(new King25EmptyNoEffect);
+  endgame.push_back(new PawnDrop);
+  endgame.push_back(new PawnDrop(false));
   addFinished();
 }
 
