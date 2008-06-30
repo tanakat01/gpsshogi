@@ -454,7 +454,6 @@ ProgressKingTable::ProgressKingTable()
   opening.push_back(new PawnDrop);
   opening.push_back(new PawnDrop(false));
   endgame.push_back(new PieceStand);
-  endgame.push_back(new ProgressBonus);
   endgame.push_back(new PieceKingRelative);
   endgame.push_back(new PieceKingRelative(false));
   endgame.push_back(new Pin);
