@@ -6,6 +6,7 @@
 #include "eval/piecePair.h"
 #include "eval/kingEval.h"
 #include "eval/minorPiece.h"
+#include "eval/majorPiece.h"
 
 #include "osl/progress/effect5x3.h"
 #include "osl/progress/effect5x3d.h"
@@ -397,7 +398,7 @@ ProgressRichEval::ProgressRichEval(int richness)
   if (richness == 0)
   {
     all.push_back(new PieceEvalComponent);
-    all.push_back(new King25EffectEach);
+    all.push_back(new RookY);
   }
   else if (richness == 1)
   {
