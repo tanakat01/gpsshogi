@@ -157,7 +157,6 @@ static PVGenerator::Result results[MaxThreads];
 static KisenAnalyzer::RecordConfig record_configs[MaxThreads];
 
 static int cross_validation_randomness = 1;
-const size_t cross_start = 8000;
 
 struct TidInstance
 {
@@ -532,7 +531,8 @@ void analyze(size_t split, const std::string& output_prefix,
     {
       const KisenAnalyzer::OtherConfig config = 
 	{
-	  search_window, max_progress, cross_validation_randomness,
+	  search_window_for_validation,
+	  max_progress, cross_validation_randomness,
 	  min_rating, my_eval.get()
 	};
       const size_t cross_num = num_records;
