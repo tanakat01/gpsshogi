@@ -1,10 +1,11 @@
 #include "eval/majorPiece.h"
 
-int gpsshogi::RookYBase::eval(const NumEffectState &state) const
+template <osl::Ptype MajorPiece>
+int gpsshogi::MajorPieceYBase<MajorPiece>::eval(const NumEffectState &state) const
 {
   int result = 0;
-  for (int i = PtypeTraits<ROOK>::indexMin;
-       i < PtypeTraits<ROOK>::indexLimit;
+  for (int i = PtypeTraits<MajorPiece>::indexMin;
+       i < PtypeTraits<MajorPiece>::indexLimit;
        ++i)
   {
     const Piece piece = state.getPieceOf(i);
@@ -20,16 +21,17 @@ int gpsshogi::RookYBase::eval(const NumEffectState &state) const
   return result;
 }
 
+template <osl::Ptype MajorPiece>
 void gpsshogi::
-RookYBase::features(const osl::state::NumEffectState &state, double& value,
+MajorPieceYBase<MajorPiece>::features(const osl::state::NumEffectState &state, double& value,
 		    osl::stl::vector<std::pair<int, double> >&diffs,
 		    int offset) const
 {
   value = 0.0;
   CArray<int, 9> feature_count;
   feature_count.fill(0);
-  for (int i = PtypeTraits<ROOK>::indexMin;
-       i < PtypeTraits<ROOK>::indexLimit;
+  for (int i = PtypeTraits<MajorPiece>::indexMin;
+       i < PtypeTraits<MajorPiece>::indexLimit;
        ++i)
   {
     const Piece piece = state.getPieceOf(i);
@@ -52,8 +54,9 @@ RookYBase::features(const osl::state::NumEffectState &state, double& value,
   }
 }
 
+template <osl::Ptype MajorPiece>
 void gpsshogi::
-RookYBase::showSummary(std::ostream &os) const
+MajorPieceYBase<MajorPiece>::showSummary(std::ostream &os) const
 {
   os << name() << std::endl;
   for (size_t i = 0; i < dimension(); ++i)
@@ -61,4 +64,10 @@ RookYBase::showSummary(std::ostream &os) const
     os << value(i) << " ";
   }
   os << std::endl;
+}
+
+namespace gpsshogi
+{
+  template class MajorPieceYBase<ROOK>;
+  template class MajorPieceYBase<BISHOP>;
 }
