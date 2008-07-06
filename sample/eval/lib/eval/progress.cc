@@ -398,10 +398,8 @@ ProgressRichEval::ProgressRichEval(int richness)
   if (richness == 0)
   {
     all.push_back(new PieceEvalComponent);
-    all.push_back(new RookY);
-    all.push_back(new PRookY);
-    all.push_back(new BishopY);
-    all.push_back(new PBishopY);
+    all.push_back(new PieceKingRelativeAbs);
+    all.push_back(new PieceKingRelativeAbs(false));
   }
   else if (richness == 1)
   {

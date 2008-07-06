@@ -167,6 +167,33 @@ namespace gpsshogi
     }
   };
 
+  class PieceKingRelativeAbs : public EvalComponent
+  {
+    enum { DIM = (osl::PTYPE_MAX - osl::PTYPE_PIECE_MIN + 1) *
+	   9 * 9 * 9 * 9 };
+  protected:
+    int index(const NumEffectState &state, const Piece piece) const
+    {
+      return index(state, piece.ptypeO(), piece.position());
+    }
+    int index(const NumEffectState &state,
+	      const PtypeO ptypeO, const Position position) const;
+    bool is_attack;
+  public:
+    PieceKingRelativeAbs(bool attack=true)
+      :  EvalComponent(DIM), is_attack(attack) {}
+    int eval(const osl::state::NumEffectState &state) const;
+    int evalWithUpdate(const osl::state::NumEffectState &state,
+		       osl::Move moved, int last_value) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    virtual const std::string name() const {
+      return (std::string("PieceKingRelativeAbs") +
+	      (is_attack ? "Attack" : "Defense")); }
+    size_t maxActive () const { return 40; }
+  };
+
   class SimpleAttackKing : public EvalComponent
   {
     int distanceIndex(const osl::Position king,
