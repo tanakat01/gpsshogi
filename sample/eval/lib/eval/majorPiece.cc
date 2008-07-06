@@ -1,6 +1,6 @@
 #include "eval/majorPiece.h"
 
-int gpsshogi::RookY::eval(const NumEffectState &state) const
+int gpsshogi::RookYBase::eval(const NumEffectState &state) const
 {
   int result = 0;
   for (int i = PtypeTraits<ROOK>::indexMin;
@@ -8,7 +8,7 @@ int gpsshogi::RookY::eval(const NumEffectState &state) const
        ++i)
   {
     const Piece piece = state.getPieceOf(i);
-    if (piece.isOnBoard())
+    if (piece.isOnBoard() && isTarget(piece))
     {
       const int y = (piece.owner() == BLACK ? piece.position().y() : 10 - piece.position().y());
       if (piece.owner() == BLACK)
@@ -21,9 +21,9 @@ int gpsshogi::RookY::eval(const NumEffectState &state) const
 }
 
 void gpsshogi::
-RookY::features(const osl::state::NumEffectState &state, double& value,
-		osl::stl::vector<std::pair<int, double> >&diffs,
-		int offset) const
+RookYBase::features(const osl::state::NumEffectState &state, double& value,
+		    osl::stl::vector<std::pair<int, double> >&diffs,
+		    int offset) const
 {
   value = 0.0;
   CArray<int, 9> feature_count;
@@ -33,7 +33,7 @@ RookY::features(const osl::state::NumEffectState &state, double& value,
        ++i)
   {
     const Piece piece = state.getPieceOf(i);
-    if (piece.isOnBoard())
+    if (piece.isOnBoard() && isTarget(piece))
     {
       const int y = (piece.owner() == BLACK ? piece.position().y() : 10 - piece.position().y());
       if (piece.owner() == BLACK)
@@ -53,7 +53,7 @@ RookY::features(const osl::state::NumEffectState &state, double& value,
 }
 
 void gpsshogi::
-RookY::showSummary(std::ostream &os) const
+RookYBase::showSummary(std::ostream &os) const
 {
   os << name() << std::endl;
   for (size_t i = 0; i < dimension(); ++i)
