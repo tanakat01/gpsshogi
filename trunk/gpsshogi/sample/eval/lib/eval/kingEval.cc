@@ -365,6 +365,100 @@ int gpsshogi::PieceKingRelativeAbsBase<DIM, is_x>::index(
 }
 
 
+int gpsshogi::PieceKingRelativeAbs::eval(
+  const NumEffectState &state) const
+{
+  int result = 0;
+  for (int i = 0; i < osl::Piece::SIZE; ++i)
+  {
+    const osl::Piece piece = state.getPieceOf(i);
+    if (piece.ptype() == osl::KING || !piece.isOnBoard())
+      continue;
+    result += this->value(index(state, piece)) *
+      (piece.owner() == BLACK ? 1 : -1);
+  }
+  return result;
+}
+
+int gpsshogi::PieceKingRelativeAbs::evalWithUpdate(
+  const osl::state::NumEffectState &state,
+  osl::Move moved, int last_value) const
+{
+  if (moved.ptype() == osl::KING)
+  {
+    return eval(state);
+  }
+  if (moved.isDrop())
+  {
+    return last_value + value(index(state, moved.ptypeO(), moved.to())) *
+      (moved.player() == BLACK ? 1 : -1);
+  }
+  int result = last_value;
+  Ptype captured = moved.capturePtype();
+  if (captured != PTYPE_EMPTY)
+  {
+    result += value(index(state, moved.capturePtypeO(), moved.to())) *
+      (moved.player() == BLACK ? 1 : -1);
+  }
+  result -= value(index(state, moved.oldPtypeO(), moved.from())) *
+    (moved.player() == BLACK ? 1 : -1);
+  result += value(index(state, moved.ptypeO(), moved.to())) *
+    (moved.player() == BLACK ? 1 : -1);
+  return result;
+}
+
+void gpsshogi::
+PieceKingRelativeAbs::features(
+  const osl::state::NumEffectState &state, double& value,
+  osl::stl::vector<std::pair<int, double> >&diffs,
+  int offset) const
+{
+  value = 0.0;
+  CArray<int, DIM> feature_count;
+  feature_count.fill(0);
+  for (int i = 0; i < osl::Piece::SIZE; ++i)
+  {
+    const Piece piece = state.getPieceOf(i);
+    if (piece.ptype() == KING || !piece.isOnBoard())
+      continue;
+    const int idx = index(state, piece);
+    feature_count[idx] += (piece.owner() == BLACK ? 1 : -1);
+  }
+  for (size_t i = 0; i < feature_count.size(); ++i)
+  {
+    if (feature_count[i] != 0)
+    {
+      diffs.push_back(std::make_pair(offset + i, feature_count[i]));
+      value += this->value(i) * feature_count[i];
+    }
+  }
+}
+
+int gpsshogi::PieceKingRelativeAbs::index(
+  const NumEffectState &state,
+  const PtypeO ptypeO,
+  const Position position) const
+{
+  // [PTYPE][KING_X(1-9)][KING_Y(1-9)][X(1-9)][Y(1-9)]
+  const Player player = getOwner(ptypeO);
+  const Position king =
+    state.getKingPosition(is_attack ? alt(player) : player);
+  const int king_x = (player == osl::BLACK ? king.x() : 10 - king.x());
+  const int king_y = (player == osl::BLACK ? king.y() : 10 - king.y());
+  const int piece_x =
+    (player == osl::BLACK ? position.x() : 10 - position.x());
+  const int piece_y =
+    (player == osl::BLACK ? position.y() : 10 - position.y());
+
+  return (getPtype(ptypeO) - PTYPE_PIECE_MIN) * 9 * 9 * 9 * 9 +
+    (king_x - 1) * 9 * 9 * 9 +
+    (king_y - 1) * 9 * 9 +
+    (piece_x - 1) * 9 +
+    (piece_y - 1);
+}
+
+
+
 
 int gpsshogi::SimpleAttackKing::distanceIndex(const osl::Position king,
 					      const osl::Position pos) const
