@@ -7,21 +7,22 @@
 
 namespace gpsshogi
 {
-  class RookYBase : public EvalComponent
+  template <Ptype MajorPiece>
+  class MajorPieceYBase : public EvalComponent
   {
   protected:
-    virtual bool isTarget(Piece rook) const = 0;
+    virtual bool isTarget(Piece piece) const = 0;
   public:
-    RookYBase() : EvalComponent(9) { }
+    MajorPieceYBase() : EvalComponent(9) { }
     int eval(const osl::state::NumEffectState &state) const;
     void features(const osl::state::NumEffectState &state, double& value,
 		  osl::stl::vector<std::pair<int, double> >&diffs,
 		  int offset) const;
     void showSummary(std::ostream &os) const;
-    virtual const std::string name() const { return "RookYBase"; };
+    virtual const std::string name() const { return "MajorPieceYBase"; };
   };
 
-  class RookY : public RookYBase
+  class RookY : public MajorPieceYBase<ROOK>
   {
   protected:
     bool isTarget(Piece rook) const { return !rook.isPromoted(); }
@@ -29,12 +30,28 @@ namespace gpsshogi
     virtual const std::string name() const { return "RookY"; };
   };
 
-  class PRookY : public RookYBase
+  class PRookY : public MajorPieceYBase<ROOK>
   {
   protected:
     bool isTarget(Piece rook) const { return rook.isPromoted(); }
   public:
     virtual const std::string name() const { return "PRookY"; };
+  };
+
+  class BishopY : public MajorPieceYBase<BISHOP>
+  {
+  protected:
+    bool isTarget(Piece bishop) const { return !bishop.isPromoted(); }
+  public:
+    virtual const std::string name() const { return "BishopY"; };
+  };
+
+  class PBishopY : public MajorPieceYBase<BISHOP>
+  {
+  protected:
+    bool isTarget(Piece bishop) const { return bishop.isPromoted(); }
+  public:
+    virtual const std::string name() const { return "PBishopY"; };
   };
 }
 
