@@ -29,7 +29,7 @@ SilverRetreat::canRetreat(const osl::state::NumEffectState &state,
 int gpsshogi::
 SilverRetreat::eval(const osl::state::NumEffectState &state) const
 {
-  int count = 0;
+  int result = 0;
   for (int i = PtypeTraits<SILVER>::indexMin;
        i < PtypeTraits<SILVER>::indexLimit; ++i)
   {
@@ -37,12 +37,12 @@ SilverRetreat::eval(const osl::state::NumEffectState &state) const
     if (!canRetreat(state, silver))
     {
       if (silver.owner() == BLACK)
-	++count;
+	result += value(index(silver.owner(), silver.position()));
       else
-	--count;
+	result -= value(index(silver.owner(), silver.position()));
     }
   }
-  return value(0) * count;
+  return result;
 }
 
 void gpsshogi::
@@ -50,7 +50,9 @@ SilverRetreat::features(const osl::state::NumEffectState &state, double& value,
 			osl::stl::vector<std::pair<int, double> >&diffs,
 			int offset) const
 {
-  int count = 0;
+  CArray<int, DIM> feature_count;
+  feature_count.fill(0);
+  value = 0.0;
   for (int i = PtypeTraits<SILVER>::indexMin;
        i < PtypeTraits<SILVER>::indexLimit; ++i)
   {
@@ -58,22 +60,31 @@ SilverRetreat::features(const osl::state::NumEffectState &state, double& value,
     if (!canRetreat(state, silver))
     {
       if (silver.owner() == BLACK)
-	++count;
+	++feature_count[index(silver.owner(), silver.position())];
       else
-	--count;
+	--feature_count[index(silver.owner(), silver.position())];
     }
   }
-  if (count != 0)
+  for (size_t i = 0; i < feature_count.size(); ++i)
   {
-    diffs.push_back(std::make_pair(offset, count));
+    if (feature_count[i] != 0)
+    {
+      diffs.push_back(std::make_pair(offset + i, feature_count[i]));
+      value += this->value(i) * feature_count[i];
+    }
   }
-  value = this->value(0) * count;
 }
 
 void gpsshogi::
 SilverRetreat::showSummary(std::ostream &os) const
 {
-  os << "Silver retreat " << value(0) << std::endl;
+  os << name() << " ";
+
+  for (size_t i = 0; i < dimension(); ++i)
+  {
+    os << value(i) << " ";
+  }
+  os << std::endl;
 }
 
 
@@ -100,7 +111,7 @@ GoldRetreat::canRetreat(const osl::state::NumEffectState &state,
 int gpsshogi::
 GoldRetreat::eval(const osl::state::NumEffectState &state) const
 {
-  int count = 0;
+  int result = 0;
   for (int i = PtypeTraits<GOLD>::indexMin;
        i < PtypeTraits<GOLD>::indexLimit; ++i)
   {
@@ -108,12 +119,12 @@ GoldRetreat::eval(const osl::state::NumEffectState &state) const
     if (!canRetreat(state, gold))
     {
       if (gold.owner() == BLACK)
-	++count;
+	result += value(index(gold.owner(), gold.position()));
       else
-	--count;
+	result -= value(index(gold.owner(), gold.position()));
     }
   }
-  return value(0) * count;
+  return result;
 }
 
 void gpsshogi::
@@ -121,7 +132,9 @@ GoldRetreat::features(const osl::state::NumEffectState &state, double& value,
 		      osl::stl::vector<std::pair<int, double> >&diffs,
 		      int offset) const
 {
-  int count = 0;
+  CArray<int, DIM> feature_count;
+  feature_count.fill(0);
+  value = 0.0;
   for (int i = PtypeTraits<GOLD>::indexMin;
        i < PtypeTraits<GOLD>::indexLimit; ++i)
   {
@@ -129,22 +142,31 @@ GoldRetreat::features(const osl::state::NumEffectState &state, double& value,
     if (!canRetreat(state, gold))
     {
       if (gold.owner() == BLACK)
-	++count;
+	++feature_count[index(gold.owner(), gold.position())];
       else
-	--count;
+	--feature_count[index(gold.owner(), gold.position())];
     }
   }
-  if (count != 0)
+  for (size_t i = 0; i < feature_count.size(); ++i)
   {
-    diffs.push_back(std::make_pair(offset, count));
+    if (feature_count[i] != 0)
+    {
+      diffs.push_back(std::make_pair(offset + i, feature_count[i]));
+      value += this->value(i) * feature_count[i];
+    }
   }
-  value = this->value(0) * count;
 }
 
 void gpsshogi::
 GoldRetreat::showSummary(std::ostream &os) const
 {
-  os << "Gold retreat " << value(0) << std::endl;
+  os << name() << " ";
+
+  for (size_t i = 0; i < dimension(); ++i)
+  {
+    os << value(i) << " ";
+  }
+  os << std::endl;
 }
 
 
@@ -161,7 +183,7 @@ bool gpsshogi::PawnAdvance::cantAdvance(const NumEffectState &state,
 
 int gpsshogi::PawnAdvance::eval(const NumEffectState &state) const
 {
-  int count = 0;
+  int result = 0;
   for (int i = PtypeTraits<PAWN>::indexMin;
        i < PtypeTraits<PAWN>::indexLimit; ++i)
   {
@@ -169,12 +191,12 @@ int gpsshogi::PawnAdvance::eval(const NumEffectState &state) const
     if (pawn.isOnBoard() && !pawn.isPromoted() && cantAdvance(state, pawn))
     {
       if (pawn.owner() == BLACK)
-	++count;
+	result += value(index(pawn.owner(), pawn.position()));
       else
-	--count;
+	result -= value(index(pawn.owner(), pawn.position()));
     }
   }
-  return value(0) * count;
+  return result;
 }
 
 int gpsshogi::
@@ -185,7 +207,8 @@ PawnAdvance::evalWithUpdate(const osl::state::NumEffectState &state,
   {
     if (cantAdvance(state, moved.ptypeO(), moved.to()))
     {
-      return last_value + value(0) * (moved.player() == BLACK ? 1 : -1);
+      return last_value + value(index(moved.player(), moved.to())) *
+	(moved.player() == BLACK ? 1 : -1);
     }
   }
   int result = last_value;
@@ -193,7 +216,8 @@ PawnAdvance::evalWithUpdate(const osl::state::NumEffectState &state,
   if (captured == PAWN)
   {
     if (cantAdvance(state, moved.capturePtypeO(), moved.to()))
-      result += value(0) * (moved.player() == BLACK ? 1 : -1);
+      result += value(index(alt(moved.player()), moved.to())) *
+		      (moved.player() == BLACK ? 1 : -1);
   }
   else if (captured != PTYPE_EMPTY)
   {
@@ -201,7 +225,8 @@ PawnAdvance::evalWithUpdate(const osl::state::NumEffectState &state,
       Board_Table.nextPosition(alt(moved.player()), moved.to(), D));
     if (piece.isOnBoardByOwner(alt(moved.player())) &&
 	piece.ptype() == PAWN)
-      result += value(0) * (moved.player() == BLACK ? 1 : -1);
+      result += value(index(piece.owner(), piece.position())) *
+	(moved.player() == BLACK ? 1 : -1);
   }
   if (!moved.isDrop())
   {
@@ -209,14 +234,16 @@ PawnAdvance::evalWithUpdate(const osl::state::NumEffectState &state,
       Board_Table.nextPosition(moved.player(), moved.from(), D));
     if (piece.isOnBoardByOwner(moved.player()) &&
 	piece.ptype() == PAWN)
-      result -= value(0) * (moved.player() == BLACK ? 1 : -1);
+      result -= value(index(piece.owner(), piece.position())) *
+	(moved.player() == BLACK ? 1 : -1);
   }
   {
     const Piece piece = state.getPieceAt(
       Board_Table.nextPosition(moved.player(), moved.to(), D));
     if (piece.isOnBoardByOwner(moved.player()) &&
 	piece.ptype() == PAWN)
-      result += value(0) * (moved.player() == BLACK ? 1 : -1);
+      result += value(index(piece.owner(), piece.position())) *
+	(moved.player() == BLACK ? 1 : -1);
   }
   return result;
 }
@@ -226,7 +253,9 @@ PawnAdvance::features(const osl::state::NumEffectState &state, double& value,
 		      osl::stl::vector<std::pair<int, double> >&diffs,
 		      int offset) const
 {
-  int count = 0;
+  CArray<int, DIM> feature_count;
+  feature_count.fill(0);
+  value = 0.0;
   for (int i = PtypeTraits<PAWN>::indexMin;
        i < PtypeTraits<PAWN>::indexLimit; ++i)
   {
@@ -234,22 +263,31 @@ PawnAdvance::features(const osl::state::NumEffectState &state, double& value,
     if (pawn.isOnBoard() && !pawn.isPromoted() && cantAdvance(state, pawn))
     {
       if (pawn.owner() == BLACK)
-	++count;
+	++feature_count[index(pawn.owner(), pawn.position())];
       else
-	--count;
+	--feature_count[index(pawn.owner(), pawn.position())];
     }
   }
-  if (count != 0)
+  for (size_t i = 0; i < feature_count.size(); ++i)
   {
-    diffs.push_back(std::make_pair(offset, count));
+    if (feature_count[i] != 0)
+    {
+      diffs.push_back(std::make_pair(offset + i, feature_count[i]));
+      value += this->value(i) * feature_count[i];
+    }
   }
-  value = this->value(0) * count;
 }
 
 void gpsshogi::
 PawnAdvance::showSummary(std::ostream &os) const
 {
-  os << "Pawn Advance " << value(0) << std::endl;
+  os << name() << " ";
+
+  for (size_t i = 0; i < dimension(); ++i)
+  {
+    os << value(i) << " ";
+  }
+  os << std::endl;
 }
 
 
@@ -272,7 +310,7 @@ bool gpsshogi::KnightAdvance::cantAdvance(const NumEffectState &state,
 
 int gpsshogi::KnightAdvance::eval(const NumEffectState &state) const
 {
-  int count = 0;
+  int result = 0;
   for (int i = PtypeTraits<KNIGHT>::indexMin;
        i < PtypeTraits<KNIGHT>::indexLimit; ++i)
   {
@@ -281,12 +319,12 @@ int gpsshogi::KnightAdvance::eval(const NumEffectState &state) const
 	cantAdvance(state, knight))
     {
       if (knight.owner() == BLACK)
-	++count;
+	result += value(knight.position().y() - 1);
       else
-	--count;
+	result -= value(9 - knight.position().y());
     }
   }
-  return value(0) * count;
+  return result;
 }
 
 void gpsshogi::
@@ -294,7 +332,9 @@ KnightAdvance::features(const osl::state::NumEffectState &state, double& value,
 			osl::stl::vector<std::pair<int, double> >&diffs,
 			int offset) const
 {
-  int count = 0;
+  CArray<int, DIM> feature_count;
+  feature_count.fill(0);
+  value = 0.0;
   for (int i = PtypeTraits<KNIGHT>::indexMin;
        i < PtypeTraits<KNIGHT>::indexLimit; ++i)
   {
@@ -303,22 +343,31 @@ KnightAdvance::features(const osl::state::NumEffectState &state, double& value,
 	cantAdvance(state, knight))
     {
       if (knight.owner() == BLACK)
-	++count;
+	++feature_count[knight.position().y() - 1];
       else
-	--count;
+	--feature_count[9 - knight.position().y()];
     }
   }
-  if (count != 0)
+  for (size_t i = 0; i < feature_count.size(); ++i)
   {
-    diffs.push_back(std::make_pair(offset, count));
+    if (feature_count[i] != 0)
+    {
+      diffs.push_back(std::make_pair(offset + i, feature_count[i]));
+      value += this->value(i) * feature_count[i];
+    }
   }
-  value = this->value(0) * count;
 }
 
 void gpsshogi::
 KnightAdvance::showSummary(std::ostream &os) const
 {
-  os << "Knight Advance " << value(0) << std::endl;
+  os << "Knight Advance ";
+
+  for (size_t i = 0; i < dimension(); ++i)
+  {
+    os << value(i) << " ";
+  }
+  os << std::endl;
 }
 
 

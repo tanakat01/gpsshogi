@@ -12,8 +12,13 @@ namespace gpsshogi
   private:
     bool canRetreat(const osl::state::NumEffectState &state,
 		    const osl::Piece silver) const;
+    int index(Player P, Position pos) const
+    {
+      return (P == BLACK ? (pos.y() - 1) : (9 - pos.y()));
+    }
+    enum { DIM = 9 };
   public:
-    SilverRetreat() : EvalComponent(1) { }
+    SilverRetreat() : EvalComponent(DIM) { }
     int eval(const osl::state::NumEffectState &state) const;
     void features(const osl::state::NumEffectState &state, double& value,
 		  osl::stl::vector<std::pair<int, double> >&diffs,
@@ -27,8 +32,13 @@ namespace gpsshogi
   private:
     bool canRetreat(const osl::state::NumEffectState &state,
 		    const osl::Piece gold) const;
+    int index(Player P, Position pos) const
+    {
+      return (P == BLACK ? (pos.y() - 1) : (9 - pos.y()));
+    }
+    enum { DIM = 9 };
   public:
-    GoldRetreat() : EvalComponent(1) { }
+    GoldRetreat() : EvalComponent(DIM) { }
     int eval(const osl::state::NumEffectState &state) const;
     void features(const osl::state::NumEffectState &state, double& value,
 		  osl::stl::vector<std::pair<int, double> >&diffs,
@@ -45,8 +55,13 @@ namespace gpsshogi
     }
     bool cantAdvance(const NumEffectState &state,
 		     const PtypeO ptypeO, const Position position) const;
+    int index(Player P, Position pos) const
+    {
+      return (P == BLACK ? (pos.y() - 1) : (9 - pos.y()));
+    }
+    enum { DIM = 9 };
   public:
-    PawnAdvance() : EvalComponent(1) { }
+    PawnAdvance() : EvalComponent(DIM) { }
     int eval(const osl::state::NumEffectState &state) const;
     int evalWithUpdate(const osl::state::NumEffectState &state,
 		       osl::Move moved, int last_value) const;
@@ -65,8 +80,9 @@ namespace gpsshogi
     }
     bool cantAdvance(const NumEffectState &state,
 		     const PtypeO ptypeO, const Position position) const;
+    enum { DIM = 9 };
   public:
-    KnightAdvance() : EvalComponent(1) { }
+    KnightAdvance() : EvalComponent(DIM) { }
     int eval(const osl::state::NumEffectState &state) const;
     void features(const osl::state::NumEffectState &state, double& value,
 		  osl::stl::vector<std::pair<int, double> >&diffs,
