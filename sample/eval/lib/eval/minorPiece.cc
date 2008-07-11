@@ -7,7 +7,8 @@ SilverRetreat::canRetreat(const osl::state::NumEffectState &state,
   if (!silver.isOnBoard() || silver.isPromoted())
     return true;
 
-  if (silver.position().y() >= 4 && silver.position().y() <= 6)
+  if ((silver.owner() == BLACK && silver.position().y() != 9) ||
+      (silver.owner() == WHITE && silver.position().y() != 1))
   {
     Position dl = Board_Table.nextPosition(silver.owner(),
 					   silver.position(), DL);
@@ -95,7 +96,8 @@ GoldRetreat::canRetreat(const osl::state::NumEffectState &state,
   if (!gold.isOnBoard())
     return true;
 
-  if (gold.position().y() >= 4 && gold.position().y() <= 6)
+  if ((gold.owner() == BLACK && gold.position().y() != 9) ||
+      (gold.owner() == WHITE && gold.position().y() != 1))
   {
     Position d = Board_Table.nextPosition(gold.owner(),
 					  gold.position(), D);
