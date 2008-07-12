@@ -1733,6 +1733,139 @@ struct Rank9Effect : public Base
   }
 };
 
+Base *newBase(const std::string &output)
+{
+  if (output == "unsupported_gs")
+  {
+    return new King24UnSupportedGS;
+  }
+  else if (output == "king24gs")
+  {
+    return new King24GSCount;
+  }
+  else if (output == "bishop")
+  {
+    return new Bishop1_1;
+  }
+  else if (output == "bishop2")
+  {
+    return new Bishop2;
+  }
+  else if (output == "turn")
+  {
+    return new Turn;
+  }
+  else if (output == "king8effect")
+  {
+    return new King8Effect;
+  }
+  else if (output == "kingescape")
+  {
+    return new KingEscapeRoute;
+  }
+  else if (output == "kingescape2")
+  {
+    return new KingEscapeRoute2;
+  }
+  else if (output == "king8escape")
+  {
+    return new King8Escape;
+  }
+  else if (output == "knightcheck")
+  {
+    return new KnightCheck;
+  }
+  else if (output == "pawn")
+  {
+    return new PawnOnBoard;
+  }
+  else if (output == "pawnbase")
+  {
+    return new PawnAttackBase;
+  }
+  else if (output == "bishopmobility")
+  {
+    return new BishopMobilityCount;
+  }
+  else if (output == "majorpieces")
+  {
+    return new MajorPieces;
+  }
+  else if (output == "niseanaguma")
+  {
+    return new NiseAnaguma;
+  }
+  else if (output == "kingnoeffect")
+  {
+    return new KingNoEffect;
+  }
+  else if (output == "anacheck")
+  {
+    return new KingCheck;
+  }
+  else if (output == "pawnlance")
+  {
+    return new PawnAndLance;
+  }
+  else if (output == "pawnbishop")
+  {
+    return new PawnAndBishop;
+  }
+  else if (output == "knightadvance")
+  {
+    return new KnightAdvance;
+  }
+  else if (output == "threat")
+  {
+    return new Threat;
+  }
+  else if (output == "pawnunderrook")
+  {
+    return new PuR;
+  }
+  else if (output == "lanceeffectpiece")
+  {
+    return new LanceEffectPiece;
+  }
+  else if (output == "rookeffectpiece")
+  {
+    return new RookEffectPiece;
+  }
+  else if (output == "nopawndefense")
+  {
+    return new NoPawnDefense;
+  }
+  else if (output == "king8defense")
+  {
+    return new King8Defense;
+  }
+  else if (output == "kingtoenter")
+  {
+    return new KingToEnter;
+  }
+  else if (output == "control-x")
+  {
+    return new ControlX;
+  }
+  else if (output == "saferook")
+  {
+    return new RookSafeMobility;
+  }
+  else if (output == "safebishop")
+  {
+    return new BishopSafeMobility;
+  }
+  else if (output == "rank7")
+  {
+    return new Rank7Effect;
+  }
+  else if (output == "rank9")
+  {
+    return new Rank9Effect;
+  }
+  return NULL;
+}
+
 int main(int argc, char **argv)
 {
   size_t start, end;
@@ -1800,138 +1933,11 @@ int main(int argc, char **argv)
     return 1;
   }
 
-  boost::scoped_ptr<Base> out;
-  if (output == "unsupported_gs")
+  boost::scoped_ptr<Base> out(newBase(output));
+ 
+  if (!out)
   {
-    out.reset(new King24UnSupportedGS);
-  }
-  else if (output == "king24gs")
-  {
-    out.reset(new King24GSCount);
-  }
-  else if (output == "bishop")
-  {
-    out.reset(new Bishop1_1);
-  }
-  else if (output == "bishop2")
-  {
-    out.reset(new Bishop2);
-  }
-  else if (output == "turn")
-  {
-    out.reset(new Turn);
-  }
-  else if (output == "king8effect")
-  {
-    out.reset(new King8Effect);
-  }
-  else if (output == "kingescape")
-  {
-    out.reset(new KingEscapeRoute);
-  }
-  else if (output == "kingescape2")
-  {
-    out.reset(new KingEscapeRoute2);
-  }
-  else if (output == "king8escape")
-  {
-    out.reset(new King8Escape);
-  }
-  else if (output == "knightcheck")
-  {
-    out.reset(new KnightCheck);
-  }
-  else if (output == "pawn")
-  {
-    out.reset(new PawnOnBoard);
-  }
-  else if (output == "pawnbase")
-  {
-    out.reset(new PawnAttackBase);
-  }
-  else if (output == "bishopmobility")
-  {
-    out.reset(new BishopMobilityCount);
-  }
-  else if (output == "majorpieces")
-  {
-    out.reset(new MajorPieces);
-  }
-  else if (output == "niseanaguma")
-  {
-    out.reset(new NiseAnaguma);
-  }
-  else if (output == "kingnoeffect")
-  {
-    out.reset(new KingNoEffect);
-  }
-  else if (output == "anacheck")
-  {
-    out.reset(new KingCheck);
-  }
-  else if (output == "pawnlance")
-  {
-    out.reset(new PawnAndLance);
-  }
-  else if (output == "pawnbishop")
-  {
-    out.reset(new PawnAndBishop);
-  }
-  else if (output == "knightadvance")
-  {
-    out.reset(new KnightAdvance);
-  }
-  else if (output == "threat")
-  {
-    out.reset(new Threat);
-  }
-  else if (output == "pawnunderrook")
-  {
-    out.reset(new PuR);
-  }
-  else if (output == "lanceeffectpiece")
-  {
-    out.reset(new LanceEffectPiece);
-  }
-  else if (output == "rookeffectpiece")
-  {
-    out.reset(new RookEffectPiece);
-  }
-  else if (output == "nopawndefense")
-  {
-    out.reset(new NoPawnDefense);
-  }
-  else if (output == "king8defense")
-  {
-    out.reset(new King8Defense);
-  }
-  else if (output == "kingtoenter")
-  {
-    out.reset(new KingToEnter);
-  }
-  else if (output == "control-x")
-  {
-    out.reset(new ControlX);
-  }
-  else if (output == "saferook")
-  {
-    out.reset(new RookSafeMobility);
-  }
-  else if (output == "safebishop")
-  {
-    out.reset(new BishopSafeMobility);
-  }
-  else if (output == "rank7")
-  {
-    out.reset(new Rank7Effect);
-  }
-  else if (output == "rank9")
-  {
-    out.reset(new Rank9Effect);
-  }
-  else
-  {
-    std::cerr << "Unknown output class " << output;
+    std::cerr << "Unknown output class " << output << std::endl;
     return 1;
   }
 
