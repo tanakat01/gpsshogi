@@ -137,6 +137,38 @@ public:
   }
 };
 
+template <int INDEX, int VALUE_SIZE>
+class PieceWinRatio : public WinRatioBase
+{
+  osl::misc::CArray2d<WinRatio, 2, VALUE_SIZE> pieces;
+  std::string prefix_;
+public:
+  void add(const std::string& result,
+	   const std::vector<int>& standard_values,
+	   const std::vector<std::string>& values)
+  {
+    int index = atoi(values[INDEX].c_str());
+    if (index > 0)
+      pieces[0][index].add(result, standard_values[EVAL]);
+    else
+      pieces[1][-index].add(result, standard_values[EVAL]);
+  }
+  void output(const std::string &prefix = "")
+  {
+    for (size_t i = 0; i < pieces.size1(); ++i)
+    {
+      for (size_t j = 0; j < pieces.size2(); ++j)
+      {
+	const std::string filename =
+	  (boost::format("%1%%2%-%3%.txt") % prefix.c_str()
+	   % (i == 0 ? "black" : "white")
+	   % j).str();
+	pieces[i][j].output(filename);
+      }
+    }
+  }
+};
+
 template<int INDEX>
 class PieceStandWinRatio : public WinRatioBase
 {
@@ -1305,7 +1337,8 @@ int main(int argc, char **argv)
   //ThreatWinRatio ratio;
   //AllWinRatio ratio;
   //ControlXWinRatio<WinRatioForT> ratio;
-  Rank7WinRatio<WinRatioForT> ratio;
+  //Rank7WinRatio<WinRatioForT> ratio;
+  PieceWinRatio<VALUE_START + static_cast<int>(osl::BISHOP), 3> ratio;
   for (size_t i = 0; i < files.size(); i++)
   {
     compute_ratio(files[i], ratio);

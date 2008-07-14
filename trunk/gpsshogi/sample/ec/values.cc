@@ -9,6 +9,9 @@
 #include "osl/search/simpleHashTable.h"
 #include "osl/pieceStand.h"
 #include "osl/checkmate/king8Info.h"
+#include "eval/eval.h"
+#include "eval/evalFactory.h"
+
 #include <boost/program_options.hpp>
 #include <boost/scoped_ptr.hpp>
 
@@ -1733,6 +1736,35 @@ struct Rank9Effect : public Base
   }
 };
 
+struct IrlsEval : public Base
+{
+  boost::scoped_ptr<gpsshogi::Eval> eval;
+  IrlsEval(const std::string &name)
+  {
+    eval.reset(gpsshogi::EvalFactory::newEval(name));
+  }
+  void print(const osl::state::NumEffectState &state)
+  {
+    double dummy;
+    osl::vector<std::pair<int, double> > features;
+    eval->features(state, dummy, features, 0);
+    size_t index = 0;
+    for (size_t i = 0; i < eval->dimension(); ++i)
+    {
+      if (index < features.size() &&
+	  features[index].first == static_cast<int>(i))
+      {
+	std::cout << features[index].second << " ";
+	++index;
+      }
+      else
+      {
+	std::cout << "0 ";
+      }
+    }
+  }
+};
+
 Base *newBase(const std::string &output)
 {
   if (output == "unsupported_gs")
@@ -1862,6 +1894,10 @@ Base *newBase(const std::string &output)
   else if (output == "rank9")
   {
     return new Rank9Effect;
+  }
+  else if (output == "piece")
+  {
+    return new IrlsEval(output);
   }
   return NULL;
 }
