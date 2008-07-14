@@ -14,14 +14,18 @@ OTHERFLAGS +=  -DNDEBUG
 endif
 endif
 
+INCLUDES += -I../eval/lib
+LIB_EVAL = ../eval/lib/libeval.a
 CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
 LOADLIBES += -lboost_program_options$(BOOST_POSTFIX)
 
 SRCS = win-ratio.cc kisen-result.cc values.cc show-states.cc
 PROGRAMS = $(SRCS:.cc=)
 
-all: $(PROGRAMS)
-$(PROGRAMS): $(FILE_OSL_ALL)
+all:
+	cd ../eval/lib; $(MAKE)  RELEASE=$(RELEASE)
+	$(MAKE) $(PROGRAMS)
+$(PROGRAMS): $(LIB_EVAL) $(FILE_OSL_ALL)
 
 CC = $(CXX)
 

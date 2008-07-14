@@ -263,7 +263,6 @@ int main(int argc, char **argv)
 	    moves[j+1].to() != moves[j].to()) &&
 	  (min <= eval.value() && eval.value() <= max) &&
 	  result == "-" &&
-	  osl::progress::Effect5x3::countEffectPieces<osl::BLACK>(state) == 1 &&
 	  eval.openingValue() < -512 * 2 &&
 	  state.getTurn() == osl::BLACK &&
 	  eval.attackDefenseBonus() > 0 &&
