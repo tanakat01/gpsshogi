@@ -5,6 +5,8 @@
 #include <Magick++.h> 
 #include <boost/scoped_ptr.hpp>
 #include <boost/shared_ptr.hpp>
+#include <boost/program_options.hpp>
+#include <boost/filesystem.hpp>
 #include <iostream>
 #include <string>
 #include <sstream>
@@ -14,6 +16,7 @@
  */
 
 using namespace osl;
+namespace bf = boost::filesystem;
 
 typedef boost::shared_ptr<Magick::Image> ImagePtr;
 
@@ -51,6 +54,7 @@ public:
   std::string blackStand() const;
   std::string whiteStand() const;
   void draw();
+  void write(const std::string& file_name) const;
 };
 
 class PieceImage
@@ -261,33 +265,85 @@ BoardImage::draw()
     piece->rotate(180);
     image->composite(*piece, x0, y0, Magick::OverCompositeOp);
   }
-  image->display( );
 }
 
-int toState(const std::string& src, SimpleState& state)
+void
+BoardImage::write(const std::string& file_name) const
 {
-  record::usi::parseBoard(src, state);
-  return 0;
+  image->write(file_name);
+}
+
+void processBoard(const std::string& board_id, 
+                  const bf::path& dir)
+{
+  try
+  {
+    std::string escaped(board_id);
+    record::usi::escape(escaped);
+    const std::string file_name = escaped + ".png";
+    const bf::path file_path = dir / file_name;
+    SimpleState state;
+    std::cout << board_id << std::endl;
+    record::usi::parse(board_id, state);
+
+    BoardImage image(state);
+    image.draw();
+    image.write(file_path.file_string());
+  }
+  catch (std::exception& e)
+  {
+    std::cerr << "ERROR: Failed to process " << board_id << std::endl;
+    std::cerr << e.what() << std::endl;
+  }
 }
 
 int main(int argc, char* argv[])
 {
-  SimpleState state(HIRATE);
-  BoardImage bi(state);
-  bi.draw();
+  namespace bp = boost::program_options;
+  std::string a_dir(".");
+
+  bp::options_description command_line_options;
+  command_line_options.add_options()
+    ("help,h", "Show help message")
+    ("dir,d",  bp::value<std::string>(&a_dir)->default_value("."), "Directory to put out files")
+    ;
+  bp::variables_map vm;
+
+  try
+  {
+    bp::store(bp::parse_command_line(argc, argv, command_line_options), vm);
+    bp::notify(vm);
+    if (vm.count("help") || argc < 2)
+    {
+      std::cout << command_line_options << std::endl;
+      return 0;
+    }
+  } 
+  catch (std::exception& e)
+  {
+    std::cerr << e.what() << std::endl;
+    std::cout << command_line_options << std::endl;
+    return 1;
+  }
+
+  const bf::path dir = bf::system_complete(bf::path(a_dir));
+  if (!bf::exists(dir))
+  {
+    std::cerr << "ERROR: Directory not found: " << dir << std::endl;
+    std::cout << command_line_options << std::endl;
+    return 1;
+  }
+
+  while (--argc)
+  {
+    const std::string board_id(argv[argc]);
+    processBoard(board_id, dir);
+  }
 
   return 0;
-
-  while (true)
-  {
-    std::string s;
-    getline(std::cin, s);
-    if (s.empty())
-      break;
-    std::cout << s << std::endl;
-  }
 }
 
+/* vim: set ts=2 sw=2 fenc=utf-8 ff=unix: */
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
 // ;;; mode:c++
