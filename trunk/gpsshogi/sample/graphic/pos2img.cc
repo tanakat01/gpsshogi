@@ -15,6 +15,11 @@
 
 using namespace osl;
 
+typedef boost::shared_ptr<Magick::Image> ImagePtr;
+
+std::string kanji(const PtypeO& ptypeO);
+std::string kanjiNumber(const int n);
+
 class BoardImage
 {
 private:
@@ -43,17 +48,27 @@ public:
     cell_width   = board_width/9.0;
     cell_height  = cell_width*scale;
   }
-  std::string kanji(const PtypeO& ptypeO) const;
-  std::string kanjiNumber(const int n) const;
-  boost::shared_ptr<Magick::Image> pieceImage(const PtypeO& ptypeO) const;
-  boost::shared_ptr<Magick::Image> pieceImage(const std::string& s) const;
   std::string blackStand() const;
   std::string whiteStand() const;
   void draw();
 };
 
+class PieceImage
+{
+private:
+  const double dpi; /// dot per inch
+  const double cell_width;
+  const double cell_height;
+  const double scale; // ratio: cell_width to cell_hight
+public:
+  explicit PieceImage(const double cell_width, const double scale)
+    : dpi(72.0), cell_width(cell_width), scale(scale), cell_height(cell_width*scale) {}
+  ImagePtr image(const PtypeO& ptypeO) const;
+  ImagePtr image(const std::string& s) const;
+};
+
 std::string 
-BoardImage::kanjiNumber(const int n) const
+kanjiNumber(const int n)
 {
   switch(n)
   {
@@ -82,7 +97,7 @@ BoardImage::kanjiNumber(const int n) const
 }
 
 std::string 
-BoardImage::kanji(const PtypeO& ptypeO) const
+kanji(const PtypeO& ptypeO)
 {
   switch(getPtype(ptypeO))
   {
@@ -109,6 +124,41 @@ BoardImage::kanji(const PtypeO& ptypeO) const
   assert(false);
   return "";
 }
+
+ImagePtr
+PieceImage::image(const PtypeO& ptypeO) const
+{
+  const std::string kanji_piece = kanji(ptypeO);
+  ImagePtr piece = image(kanji_piece);
+  if (getOwner(ptypeO) == WHITE)
+    piece->rotate(180);
+  return piece;
+}
+
+ImagePtr
+PieceImage::image(const std::string& s) const
+{
+  // 大きな画像で描画し縮小する（文字つぶれ対策）
+  const static double a_scale  = 3.0;
+  const double an_image_width  = cell_width*a_scale;
+  const double an_image_height = an_image_width*scale;
+
+  ImagePtr piece(
+    new Magick::Image(Magick::Geometry(an_image_width, an_image_height),
+                      Magick::Color("white")));
+  piece->strokeAntiAlias(true);
+  piece->strokeColor("black");
+  piece->strokeWidth(0.1);
+  piece->font("VLGothic"); // VLGothic or DejimaMincho
+  const int font_size = cell_width * a_scale / dpi * 72.0; /// 1 point = 1/72 inchi
+  piece->fontPointsize(font_size);
+  piece->density(Magick::Geometry(dpi, dpi));
+  piece->annotate(s, Magick::CenterGravity);
+  piece->resize(Magick::Geometry(cell_width*0.83, cell_height*0.83));
+  return piece;
+}
+
+/* ===== BoardImage ===== */
 
 std::string
 BoardImage::blackStand() const
@@ -140,38 +190,6 @@ BoardImage::whiteStand() const
 	 << kanjiNumber(count);
   }
   return os.str();
-}
-
-boost::shared_ptr<Magick::Image> 
-BoardImage::pieceImage(const std::string& s) const
-{
-  // 大きな画像で描画し縮小する（文字つぶれ対策）
-  const static double a_scale  = 3.0;
-  const double an_image_width  = cell_width*a_scale;
-  const double an_image_height = an_image_width*scale;
-
-  boost::shared_ptr<Magick::Image> piece(
-    new Magick::Image(Magick::Geometry(an_image_width, an_image_height),
-                      Magick::Color("white")));
-  piece->strokeAntiAlias(true);
-  piece->strokeColor("black");
-  piece->strokeWidth(0.1);
-  piece->font("VLGothic"); // or DejimaMincho
-  piece->fontPointsize(72);
-  piece->density("72x72");
-  piece->annotate(s, Magick::CenterGravity);
-  piece->resize(Magick::Geometry(cell_width*0.8, cell_height*0.8));
-  return piece;
-}
-
-boost::shared_ptr<Magick::Image> 
-BoardImage::pieceImage(const PtypeO& ptypeO) const
-{
-  const std::string kanji_piece = kanji(ptypeO);
-  boost::shared_ptr<Magick::Image> piece = pieceImage(kanji_piece);
-  if (getOwner(ptypeO) == WHITE)
-    piece->rotate(180);
-  return piece;
 }
 
 void
@@ -215,8 +233,9 @@ BoardImage::draw()
     const Position pos = p.position();
     const double x0 = board_origin_x + cell_width*(9-pos.x());// + cell_width*0.5;
     const double y0 = board_origin_y + cell_height*(pos.y()-1);// + cell_height*0.5;
-    boost::shared_ptr<Magick::Image> piece = pieceImage(p.ptypeO());
-    image->composite(*piece, x0+3.0, y0+3.0*scale, Magick::OverCompositeOp);
+    PieceImage pieceImage(cell_width, scale);
+    ImagePtr piece = pieceImage.image(p.ptypeO());
+    image->composite(*piece, x0+2.5, y0+2.5*scale, Magick::OverCompositeOp);
   }
   // pieces on stands
   const std::string black_stands = blackStand();
@@ -224,7 +243,8 @@ BoardImage::draw()
   {
     // UTF-8: each string is of 3-byte size
     const std::string s(black_stands.substr(i*3, 3));
-    boost::shared_ptr<Magick::Image> piece = pieceImage(s);
+    PieceImage pieceImage(cell_width*0.8, scale);
+    ImagePtr piece = pieceImage.image(s);
     const double x0 = board_origin_x + cell_width*10;
     const double y0 = board_origin_y + piece->size().height()*i;
     image->composite(*piece, x0, y0, Magick::OverCompositeOp);
@@ -234,7 +254,8 @@ BoardImage::draw()
   {
     // UTF-8: each string is of 3-byte size
     const std::string s(white_stands.substr(i*3, 3));
-    boost::shared_ptr<Magick::Image> piece = pieceImage(s);
+    PieceImage pieceImage(cell_width*0.8, scale);
+    ImagePtr piece = pieceImage.image(s);
     const double x0 = board_origin_x - cell_width;
     const double y0 = board_origin_y + board_hegiht - piece->size().height()*(i+1);
     piece->rotate(180);
