@@ -6,7 +6,7 @@ include $(GPSSHOGI_HOME)/makefile.conf
 # type make DEBUG=yes to build programs for debugging
 
 LDFLAGS += -L$(OSL_LIB_DIR) `Magick++-config --ldflags` 
-LOADLIBES += -lm -lboost_thread$(BOOST_POSTFIX_MT) -lboost_program_options$(BOOST_POSTFIX) `Magick++-config --libs`
+LOADLIBES += -lm -lboost_thread$(BOOST_POSTFIX_MT) -lboost_program_options$(BOOST_POSTFIX) -lboost_filesystem$(BOOST_POSTFIX) `Magick++-config --libs`
 CXXOPTFLAGS += `Magick++-config --cppflags`
 
 ifndef RELEASE
