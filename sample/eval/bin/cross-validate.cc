@@ -39,12 +39,22 @@ static void validate(double search_window_for_validation,
   for (size_t j=0; j<split; ++j) {
     threads.push_back(new boost::thread(Validator(cross_configs[j], config, results+j)));
   }
-  stat::Average werror;
+  stat::Average werror, order_lb, order_ub, toprated, toprated_strict;
+  int record_processed = 0;
   for (size_t j=0; j<split; ++j) {
     threads[j].join();
     werror.merge(results[j].werrors);
+    order_lb.merge(results[j].order_lb);
+    order_ub.merge(results[j].order_ub);
+    toprated.merge(results[j].toprated);
+    record_processed += results[j].record_processed;
   }
   os << "\n  mean errors in search " << werror.getAverage() << "\n";
+  os << "  average order (lb) " << order_lb.getAverage() << "\n";
+  os << "  average order (ub) " << order_ub.getAverage() << "\n";
+  os << "  ratio that best move is recorded move " << toprated.getAverage() << "\n";
+  os << "  ratio that best move is recorded move (strict) " << toprated_strict.getAverage() << "\n";
+  os << "  (#records) " << record_processed << "\n";
 }
 
 int main(int argc, char **argv)

@@ -37,8 +37,8 @@ namespace gpsshogi
     struct Result
     {
       double node_count;
-      int skip_by_rating;
-      osl::stat::Average werrors;
+      int record_processed, skip_by_rating;
+      osl::stat::Average werrors, order_lb, order_ub, toprated, toprated_strict;
       Result() : node_count(0), skip_by_rating(0)
       {
       }

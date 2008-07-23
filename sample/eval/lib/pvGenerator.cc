@@ -15,6 +15,8 @@
 #include "osl/apply_move/applyMove.h"
 #include "osl/apply_move/doUndoMoveLock.h"
 
+#include <algorithm>
+#include <numeric>
 #include <sstream>
 #include <iostream>
 
@@ -54,7 +56,7 @@ KisenAnalyzer::init()
 void gpsshogi::KisenAnalyzer::operator()()
 {
   result->werrors.clear();
-  result->skip_by_rating = 0;
+  result->record_processed = result->skip_by_rating = 0;
   result->node_count = 0;
 
   init();
@@ -80,8 +82,9 @@ void gpsshogi::KisenAnalyzer::operator()()
       continue;
     }
 #if 0
-  std::cerr << "go quiesce " << i << "\n";
+    std::cerr << "go quiesce " << i << "\n";
 #endif
+    ++result->record_processed;
 
     NumEffectState state(kisen_file.getInitialState());
     const vector<Move> moves=kisen_file.getMoves(i);
@@ -236,6 +239,7 @@ void gpsshogi::
 Validator::forEachPosition(int record_id, int position_id, 
 			   Quiesce& quiesce, NumEffectState& state, Move best_move)
 {
+  const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
   double cur_errors = 0.0;
   MoveVector pv;
   pv.push_back(best_move);
@@ -252,6 +256,8 @@ Validator::forEachPosition(int record_id, int position_id,
   LegalMoves::generate(state, moves);
 
   size_t move_id = 0;
+  vector<int> values;
+  values.push_back(best_value*turn_coef);
   for (MoveVector::const_iterator p=moves.begin(); p!=moves.end(); ++p, ++move_id) {
     if (*p == best_move)
       continue;
@@ -266,9 +272,14 @@ Validator::forEachPosition(int record_id, int position_id,
     }
     if (abs(value) == quiesce.infty(BLACK))
       continue;
-    const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
+    values.push_back(value*turn_coef);
     cur_errors += SigmoidUtil::tx((value - best_value)*turn_coef, config.my_eval->pawnValue());
   }
+  std::sort(values.begin(), values.end(), std::greater<int>());
+  result->toprated.add(values[0] == best_value);
+  result->toprated_strict.add(values[0] == best_value && values.size() > 1 && values[1] != best_value);
+  result->order_lb.add(std::lower_bound(values.begin(), values.end(), best_value) - values.begin());
+  result->order_ub.add(std::upper_bound(values.begin(), values.end(), best_value) - values.begin());
   result->werrors.add(cur_errors);
 }
 

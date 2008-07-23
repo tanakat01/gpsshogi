@@ -436,7 +436,7 @@ void analyze(size_t split, const std::string& output_prefix,
     valarray_t y = makeY(split, pv_base);
     os << " y " << y.size() << "\n";
     assert(Q.size() == 0);
-    std::cerr << " piece activity";
+    std::cerr << " piece frequency";
     for (size_t j=0; j<std::min((size_t)16,my_eval->lambdaStart()); ++j)
       std::cerr << "  " << frequency[j];
     std::cerr << "\n";

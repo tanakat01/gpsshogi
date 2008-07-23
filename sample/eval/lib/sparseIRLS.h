@@ -24,8 +24,7 @@ namespace gpsshogi
     SparseIRLS(const valarray_t& imy, stat::SparseRegressionMultiplier *iA);
     ~SparseIRLS();
     
-    int solve_ls(const valarray_t& irls_weight, const valarray_t& my, valarray_t& w) const;
-    void solve(valarray_t& w);
+    void solve(valarray_t& w, int max_iter = 8);
 
     // g(z) = 1 / (1 + exp(-z))
     static double g(double z) 
@@ -39,6 +38,9 @@ namespace gpsshogi
 	for (size_t i=0; i<out.size(); ++i)
 	    out[i] = g(in[i]);
     }
+  private:
+    int solve_ls(const valarray_t& irls_weight, const valarray_t& my, valarray_t& w) const;
+
   };
 }
 

@@ -36,6 +36,9 @@ gpsshogi::EvalFactory::newEval(const std::string &name)
   else if (name == "kprich") {
     return new gpsshogi::KProgressRichEval(0);
   }
+  else if (name == "kprich1") {
+    return new gpsshogi::KProgressRichEval(1);
+  }
   else if (name == "progress") {
     return new gpsshogi::ProgressEval();
   }
