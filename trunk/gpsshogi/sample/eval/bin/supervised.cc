@@ -22,7 +22,7 @@ typedef std::valarray<double> valarray_t;
 std::string kisen_filename, kisen_result_filename;
 std::string eval_type, initial_value_file, output_prefix;
 size_t kisen_start, num_records, num_cpus, num_iteration, min_rating, min_frequency=200;
-int instance_block_size;
+int irls_limit = 16, instance_block_size;
 double lambda;
 
 void learn();
@@ -171,12 +171,12 @@ void SupervisedProducer::produceSequence()
     ? kisen_start+num_records : my_kisen_first + record_block_size;
 
   for (size_t i=my_kisen_first; i<my_kisen_last; ++i) {
-    if (! kisen_result[i].checkmateFound()) {
-      ++skip_by_game_result;
-      continue;
-    }
     if (min_rating && ipx.getRating(i, kisen_result[i].winner) < min_rating) {
       ++skip_by_rating;
+      continue;
+    }
+    if (! kisen_result[i].checkmateFound()) {
+      ++skip_by_game_result;
       continue;
     }
     NumEffectState state(kisen_file.getInitialState());
@@ -363,7 +363,7 @@ void learn()
   {
     QMultiplierSupervised A(num_cpus);
     SparseIRLS solver(y, &A);
-    solver.solve(w);
+    solver.solve(w, irls_limit);
   }
   consumed = clock() - consumed;
   std::cerr << "  cpu time " << consumed / CLOCKS_PER_SEC << "\n";

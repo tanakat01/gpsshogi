@@ -474,19 +474,20 @@ ProgressKingTable::ProgressKingTable()
 gpsshogi::
 KProgressRichEval::KProgressRichEval(int richness)
 {
-  opening.push_back(new PieceEvalComponent);
+  all.push_back(new PieceEvalComponent);
   if (richness) {
+    if (richness > 1)
+      all.push_back(new PiecePair);    
+    all.push_back(new RookMobility);
+    all.push_back(new BishopMobility);
+    all.push_back(new LanceMobility);
     opening.push_back(new PieceStand);
-    opening.push_back(new Pin);
-    opening.push_back(new PiecePair);    
-    opening.push_back(new KingArea);
   }
   endgame.push_back(new PieceEvalComponent);
   if (richness) {
     endgame.push_back(new PieceStand);
-    endgame.push_back(new Pin);
-    endgame.push_back(new PiecePair);    
-    endgame.push_back(new KingArea);
+    endgame.push_back(new PieceKingRelative);
+    endgame.push_back(new PieceKingRelative(false));
   }
   endgame.push_back(new ProgressBonus);
 
