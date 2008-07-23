@@ -3,11 +3,12 @@
 #ifndef GPSSHOGI_LEARN_ANALYZER_H
 #define GPSSHOGI_LEARN_ANALYZER_H
 
+#include "instanceData.h"
 #include "osl/state/numEffectState.h"
 #include "osl/apply_move/doUndoMoveStack.h"
 #include "osl/container/moveVector.h"
 #include "osl/stat/average.h"
-#include "osl/stl/vector.h"
+
 #include <boost/shared_ptr.hpp>
 #include <cmath>
 
@@ -97,13 +98,6 @@ namespace gpsshogi
 		     const MoveData& selected, const MoveData& sibling);
   };
 
-  struct DiffData
-  {
-    vector<unsigned int> index;
-    vector<double> value;
-    double y;
-  };  
-
   /** framework of analyses of sibling relation */
   class Analyzer : protected SigmoidUtil
   {
@@ -138,10 +132,10 @@ namespace gpsshogi
     static void makeLeaf(DoUndoMoveStack<NumEffectState>& stack, NumEffectState& state,
 			 const MoveVector& pv);
 
-    static boost::shared_ptr<DiffData> 
+    static boost::shared_ptr<InstanceData> 
     makeInstance(double turn_coef, const MoveData& selected, const MoveData& sibling,
 		 const vector<size_t>& frequency, int min_frequency);
-    static boost::shared_ptr<DiffData> 
+    static boost::shared_ptr<InstanceData> 
     makeInstance(double turn_coef, const MoveData& selected, const MoveData& sibling);
   };
 }
