@@ -22,6 +22,7 @@ typedef std::valarray<double> valarray_t;
 std::string kisen_filename, kisen_result_filename;
 std::string eval_type, initial_value_file, output_prefix;
 size_t kisen_start, num_records, num_cpus, num_iteration, min_rating, min_frequency=200;
+int instance_block_size;
 double lambda;
 
 void learn();
@@ -62,6 +63,10 @@ int main(int argc, char **argv)
      po::value<size_t>(&min_rating)->default_value(1500),
       "only consider plays where the winner have at least "
       "1500 rating value")
+    ("instance-block-size",
+     po::value<int>(&instance_block_size)->default_value(32),
+     "less lock contention achieved by larger value, but more memory used especially with large dimension")
+    ("help", "produce help message")
     ;
   po::variables_map vm;
   try
@@ -85,6 +90,8 @@ int main(int argc, char **argv)
     kisen_filename = "../../../data/kisen/01.kif";
     kisen_result_filename = "../../../data/kisen/result/all.txt";
   }
+  TidInstanceBlock::instance_block_size = instance_block_size;
+
   learn();
 }
 
@@ -374,6 +381,7 @@ void learn()
   old_w = abs(old_w);
   std::cerr << "weight change: max " << old_w.max() << " ave. " << old_w.sum()/old_w.size()
      << "\n";
+  now = time(0);
   std::cerr << ctime(&now);
   
   for (size_t j=0; j<num_cpus; ++j)
