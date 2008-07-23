@@ -1,6 +1,7 @@
 #include "eval/eval.h"
 #include "eval/evalFactory.h"
 #include "eval/progress.h"
+#include "qMultiplier.h"
 #include "analyzer.h"
 #include "sparseIRLS.h"
 #include "pvFile.h"
@@ -10,8 +11,6 @@
 #include "osl/apply_move/applyMove.h"
 #include "osl/misc/realTime.h"
 #include "osl/rating/featureSet.h"
-
-#include <tbb/concurrent_queue.h>
 
 #include <boost/ptr_container/ptr_vector.hpp>
 #include <boost/scoped_ptr.hpp>
@@ -147,6 +146,8 @@ int main(int argc, char **argv)
   if (! high_rating_only)
     min_rating = 0;
 
+  TidInstanceBlock::instance_block_size = instance_block_size;
+
   analyze(num_cpus, output_prefix, kisen_start, num_records,
 	  initial_value, cross_start,
 	  max_progress, high_rating_only);
@@ -158,276 +159,122 @@ static KisenAnalyzer::RecordConfig record_configs[MaxThreads];
 
 static int cross_validation_randomness = 1;
 
-struct TidInstance
-{
-  /** thread id */
-  int tid;
-  /** order in the thread */
-  int order;
-  boost::shared_ptr<DiffData> data;
-  explicit TidInstance(int t=0, int o=0, 
-		       const boost::shared_ptr<DiffData>& d=boost::shared_ptr<DiffData>())
-    : tid(t), order(o), data(d)
-  {
-  }
-};
-struct TidInstanceBlock : public osl::vector<TidInstance>
-{
-  TidInstanceBlock()
-  {
-    reserve(instance_block_size);
-  }
-};
-
-struct Queue : public tbb::concurrent_queue<TidInstanceBlock>
-{
-  Queue() 
-  {
-    set_capacity(1024);
-  }
-};
 Queue Q;
 
 vector<size_t> frequency;
 volatile bool counting_frequency = false;
 
-/** Sharedとはあるが自分のthread専用 */
-struct ReadPVShared
-{
-  boost::mutex mutex;
-  boost::condition condition;
-  int counter;
-  ReadPVShared() : counter(0) {}
-};
-
-class ReadPV
+class ReadPV : public RepeatingProducer::Worker
 {
   std::string filename;
-  boost::thread *thread;
-  size_t thread_id;
+  int thread_id;
 public:
-  ReadPVShared *shared;
   ReadPV(size_t tid, const std::string& pv_base)
     : filename(PVGenerator::pv_file(pv_base, tid)), thread_id(tid)
   {
-    shared = new ReadPVShared;
-    thread = new boost::thread(*this);
   }
-  void operator()();
-  void restart() 
-  {
-    boost::mutex::scoped_lock lk(shared->mutex);
-    ++(shared->counter);
-    shared->condition.notify_one();
-  }
-  void join()
-  {
-    {
-      boost::mutex::scoped_lock lk(shared->mutex);
-      --(shared->counter);
-    }    
-    shared->condition.notify_one();
-    assert(thread);
-    thread->join();
-    delete thread;
-    thread = 0;
-  }
+  void produceSequence();
 };
 
-void ReadPV::operator()()
+void ReadPV::produceSequence()
 {
-  while (true) {
-    {
-      boost::mutex::scoped_lock lk(shared->mutex);
-      while (shared->counter == 0) {
-	shared->condition.wait(lk);
-      }
-      if (shared->counter < 0)
-	return;
+  int num_position = 0, num_pv = 0, order = 0;
+  const std::string kisen_filename = record_configs[thread_id].kisen_filename;
+  KisenFile kisen_file(kisen_filename.c_str());
+
+  PVFileReader pr(filename.c_str());
+  int record, position;
+  MoveVector pv_best, pv;
+
+  int cur_record=-1, cur_position=-1;
+  NumEffectState state(kisen_file.getInitialState());
+  vector<Move> moves;
+
+  TidInstanceBlock block;
+  while (pr.newPosition(record, position)) {
+    if (record != cur_record) {
+      cur_record = record;
+      moves = kisen_file.getMoves(cur_record);
     }
-    // gpsshogi::LogAnalyzer helper(my_eval.get(), "test-x.txt", "test-y.txt");
-
-    int num_position = 0, num_pv = 0, order = 0;
-    const std::string kisen_filename = record_configs[thread_id].kisen_filename;
-    KisenFile kisen_file(kisen_filename.c_str());
-
-    PVFileReader pr(filename.c_str());
-    int record, position;
-    MoveVector pv_best, pv;
-
-    int cur_record=-1, cur_position=-1;
-    NumEffectState state(kisen_file.getInitialState());
-    vector<Move> moves;
-
-    TidInstanceBlock block;
-    while (pr.newPosition(record, position)) {
-      if (record != cur_record) {
-	cur_record = record;
-	moves = kisen_file.getMoves(cur_record);
+    if (position == 0) {
+      cur_position = 0;
+      state = NumEffectState(kisen_file.getInitialState());
+    } else {
+      assert(position > cur_position);
+      while (position > cur_position) {
+	ApplyMoveOfTurn::doMove(state, moves[cur_position]);
+	++cur_position;
       }
-      if (position == 0) {
-	cur_position = 0;
-	state = NumEffectState(kisen_file.getInitialState());
-      } else {
-	assert(position > cur_position);
-	while (position > cur_position) {
-	  ApplyMoveOfTurn::doMove(state, moves[cur_position]);
-	  ++cur_position;
-	}
-      }
+    }
     
-      ++num_position;
-      bool has_best_move = pr.readPv(pv);
-      assert(has_best_move);
-      if (!has_best_move)
-	return;
-      MoveData selected, sibling;
-      Analyzer::analyzeLeaf(state, pv, *my_eval, selected);
+    ++num_position;
+    bool has_best_move = pr.readPv(pv);
+    assert(has_best_move);
+    if (!has_best_move)
+      return;
+    MoveData selected, sibling;
+    Analyzer::analyzeLeaf(state, pv, *my_eval, selected);
 
-      while (pr.readPv(pv)) {
-	Analyzer::analyzeLeaf(state, pv, *my_eval, sibling);
+    while (pr.readPv(pv)) {
+      Analyzer::analyzeLeaf(state, pv, *my_eval, sibling);
 
-	const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
-	const double coef = SigmoidUtil::tpx((sibling.value - selected.value)*turn_coef,
-					     my_eval->pawnValue());
+      const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
+      const double coef = SigmoidUtil::tpx((sibling.value - selected.value)*turn_coef,
+					   my_eval->pawnValue());
 
-	if (selection_by_slope && fabs(coef) <= SigmoidUtil::eps)		// shortcut
-	  continue;
+      if (selection_by_slope && fabs(coef) <= SigmoidUtil::eps)		// shortcut
+	continue;
 
-	boost::shared_ptr<DiffData> instance 
-	  = counting_frequency
-	  ? Analyzer::makeInstance(turn_coef, selected, sibling)
-	  : Analyzer::makeInstance(turn_coef, selected, sibling, frequency, min_frequency);
-	if (instance->index.empty())
-	  continue;
-	// helper.analyzePair(turn_coef, coef, selected, sibling);
-	++num_pv;
-	block.push_back(TidInstance(thread_id, order++, instance));
-	if ((int)block.size() == instance_block_size) {
-	  Q.push(block);
-	  block.clear();
-	}
+      boost::shared_ptr<InstanceData> instance 
+	= counting_frequency
+	? Analyzer::makeInstance(turn_coef, selected, sibling)
+	: Analyzer::makeInstance(turn_coef, selected, sibling, frequency, min_frequency);
+      if (instance->index.empty())
+	continue;
+      // helper.analyzePair(turn_coef, coef, selected, sibling);
+      ++num_pv;
+      block.push_back(TidInstance(thread_id, order++, instance));
+      if ((int)block.size() == instance_block_size) {
+	Q.push(block);
+	block.clear();
       }
     }
-    if (block.size()) {
-      Q.push(block);
-      block.clear();
-    }
-    Q.push(block);
-    // std::cerr << num_position << " positions " << num_pv << " pvs\n";
-    boost::mutex::scoped_lock lk(shared->mutex);
-    --(shared->counter);
   }
+  if (block.size()) {
+    Q.push(block);
+    block.clear();
+  }
+  Q.push(block);		// sentinel
 }
 
-boost::ptr_vector<ReadPV> read_thread;
-vector<int> read_thread_index;
+boost::ptr_vector<RepeatingProducer> producer_thread;
+vector<int> producer_thread_index;
 
-struct QMultiplier : public osl::stat::SparseRegressionMultiplier
+class QMultiplierIRLS : public QMultiplier
 {
-  mutable volatile size_t finished;
-  mutable TidInstanceBlock next_i;
-  const size_t split;
-  explicit QMultiplier(size_t s, int dim) 
-    : osl::stat::SparseRegressionMultiplier(dim, lambda, my_eval->lambdaStart()), 
-      finished(0), split(s)
+  size_t split;
+public:
+  explicit QMultiplierIRLS(size_t s)
+    : QMultiplier(::Q, s, my_eval->dimension(), lambda, my_eval->lambdaStart(), producer_thread_index),
+      split(s)
   {
-    setSplit(split);
   }
-  void getVectorXWithID(unsigned int& instance_id,
-			int& num_elements,
-			unsigned int *non_zero_indices, 
-			double *non_zero_values) const;
-  void getVectorXWithIDBlock(int& num_filled,
-			     vector<unsigned int>& instance_id,
-			     vector<int>& num_elements,
-			     vector<vector<unsigned int> >& non_zero_indices, 
-			     vector<vector<double> >& non_zero_values) const;
-  int blockSize() const { return instance_block_size; }
-  
+  void startThread() const
+  {
+    for (size_t i=0; i<split; ++i)
+      producer_thread[i].restart();
+  }
   void newIteration() const
   {
     std::cerr << '*';
-    for (size_t i=0; i<split; ++i)
-      read_thread[i].restart();
-  }
-  unsigned int computeXtY(const double *y, double *xty, double *diag_inv) const
-  {
-    for (size_t i=0; i<split; ++i)
-      read_thread[i].restart();
-    return osl::stat::SparseRegressionMultiplier::computeXtY(y, xty, diag_inv);
-  }
-  unsigned int computeXtYDiag(const double *d, const double *y, double *xty, double *diag_inv) const
-  {
-    for (size_t i=0; i<split; ++i)
-      read_thread[i].restart();
-    return osl::stat::SparseRegressionMultiplier::computeXtYDiag(d, y, xty, diag_inv);
+    QMultiplier::newIteration();
   }
 };
 
-void QMultiplier::getVectorXWithIDBlock(int& num_filled,
-					vector<unsigned int>& instance_id,
-					vector<int>& num_elements,
-					vector<vector<unsigned int> >& non_zero_indices, 
-					vector<vector<double> >& non_zero_values) const
-{
-  Q.pop(next_i);
-  for (bool finish_one=next_i.empty();
-       finish_one;
-       Q.pop(next_i), finish_one = next_i.empty())
-  {
-    // std::cerr << " #" << finished;
-    if (++finished == split) {
-      num_filled = 0;
-      finished = 0;
-      return;
-    }    
-  }
-
-  num_filled = next_i.size();
-  for (size_t i=0; i<next_i.size(); ++i) {
-    instance_id[i] = next_i[i].order + read_thread_index[next_i[i].tid];
-    num_elements[i] = next_i[i].data->index.size();
-    std::swap(next_i[i].data->index, non_zero_indices[i]);
-    std::swap(next_i[i].data->value, non_zero_values[i]);
-  }
-}
-
-void QMultiplier::getVectorXWithID(unsigned int& instance_id,
-				   int& num_elements,
-				   unsigned int *non_zero_indices, 
-				   double *non_zero_values) const
-{
-  if (next_i.empty()) {
-    Q.pop(next_i);
-    for (bool finish_one=next_i.empty();
-	 finish_one;
-	 Q.pop(next_i), finish_one = next_i.empty())
-    {
-      // std::cerr << " #" << finished;
-      if (++finished == split) {
-	num_elements = -1;
-	finished = 0;
-	return;
-      }    
-    }
-  }
-  assert(next_i.size());
-  {
-    int i = next_i.size()-1;
-    instance_id = next_i[i].order + read_thread_index[next_i[i].tid];
-    num_elements = next_i[i].data->index.size();
-    std::copy(next_i[i].data->index.begin(), next_i[i].data->index.end(),
-	      non_zero_indices);
-    std::copy(next_i[i].data->value.begin(), next_i[i].data->value.end(),
-	      non_zero_values);
-  }
-  next_i.pop_back();
-}
 
 void learn(size_t split, const valarray_t& y, valarray_t& w)
 {
-  QMultiplier A(split, my_eval->dimension());
+  QMultiplierIRLS A(split);
   SparseIRLS solver(y, &A);
   solver.solve(w);
 };
@@ -456,7 +303,7 @@ valarray_t makeY(size_t split, const std::string& pv_base)
   std::vector<double> vy[split];
   size_t stopped = 0;
   for (size_t j=0; j<split; ++j)
-    read_thread[j].restart();
+    producer_thread[j].restart();
 
   while (true) {
     TidInstanceBlock instance; Q.pop(instance);
@@ -476,7 +323,7 @@ valarray_t makeY(size_t split, const std::string& pv_base)
 
   size_t total_size = 0;
   for (size_t j=0; j<split; ++j) {
-    read_thread_index[j] = total_size;
+    producer_thread_index[j] = total_size;
     total_size+=vy[j].size();
   }
   y.resize(total_size);
@@ -517,9 +364,9 @@ void analyze(size_t split, const std::string& output_prefix,
 
   std::string pv_base = output_prefix + "pv";
 
-  read_thread_index.resize(split);
+  producer_thread_index.resize(split);
   for (size_t j=0; j<split; ++j)
-    read_thread.push_back(new ReadPV(j, pv_base));
+    producer_thread.push_back(new RepeatingProducer(j, new ReadPV(j, pv_base)));
 
   valarray_t w, old_w(my_eval->dimension()), scaled_w(my_eval->dimension());
   my_eval->saveWeight(&old_w[0]);
@@ -634,7 +481,7 @@ void analyze(size_t split, const std::string& output_prefix,
   time_t now = time(0);
   os << ctime(&now);
   for (size_t j=0; j<split; ++j)
-    read_thread[j].join();
+    producer_thread[j].join();
 }
 
 // ;;; Local Variables:

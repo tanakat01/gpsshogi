@@ -477,7 +477,7 @@ Analyzer::reset()
   analyzer->reset();
 }
 
-boost::shared_ptr<gpsshogi::DiffData> 
+boost::shared_ptr<gpsshogi::InstanceData> 
 gpsshogi::
 Analyzer::makeInstance(double turn_coef, const MoveData& selected, const MoveData& sibling)
 {
@@ -485,12 +485,12 @@ Analyzer::makeInstance(double turn_coef, const MoveData& selected, const MoveDat
   return makeInstance(turn_coef, selected, sibling, dummy, 0);
 }
 
-boost::shared_ptr<gpsshogi::DiffData> 
+boost::shared_ptr<gpsshogi::InstanceData> 
 gpsshogi::
 Analyzer::makeInstance(double turn_coef, const MoveData& selected, const MoveData& sibling,
 		       const vector<size_t>& frequency, int min_frequency)
 {
-  boost::shared_ptr<DiffData> instance(new DiffData);
+  boost::shared_ptr<InstanceData> instance(new InstanceData);
   instance->index.reserve(selected.diffs.size()+sibling.diffs.size()+1);
   instance->value.reserve(selected.diffs.size()+sibling.diffs.size()+1);
   instance->y = 1-std::max(0.0, turn_coef); 
