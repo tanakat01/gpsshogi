@@ -275,11 +275,12 @@ Validator::forEachPosition(int record_id, int position_id,
     values.push_back(value*turn_coef);
     cur_errors += SigmoidUtil::tx((value - best_value)*turn_coef, config.my_eval->pawnValue());
   }
-  std::sort(values.begin(), values.end(), std::greater<int>());
-  result->toprated.add(values[0] == best_value);
-  result->toprated_strict.add(values[0] == best_value && values.size() > 1 && values[1] != best_value);
-  result->order_lb.add(std::lower_bound(values.begin(), values.end(), best_value) - values.begin());
-  result->order_ub.add(std::upper_bound(values.begin(), values.end(), best_value) - values.begin());
+  std::sort(values.begin(), values.end());
+  result->toprated.add(values[0] == best_value*turn_coef);
+  result->toprated_strict.add(values.back() == best_value*turn_coef
+			      && values.size() > 1 && values[values.size()-2] != best_value*turn_coef);
+  result->order_lb.add(values.end() - std::lower_bound(values.begin(), values.end(), best_value));
+  result->order_ub.add(values.end() - std::upper_bound(values.begin(), values.end(), best_value));
   result->werrors.add(cur_errors);
 }
 
