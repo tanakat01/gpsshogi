@@ -41,11 +41,11 @@ size_t num_iteration;
 double lambda;
 size_t min_rating = 1500;
 size_t min_frequency = 200;
-bool selection_by_move_rating, selection_by_slope, use_hill_climbing;
+bool selection_by_move_rating, selection_by_slope;
 int instance_block_size;
 double search_window, search_window_for_validation;
 std::vector<std::string> kisen_filenames;
-double scaling_factor = 200;
+double scaling_factor = 1500, hill_climbing_step = 0.0;
 
 int main(int argc, char **argv)
 {
@@ -102,9 +102,9 @@ int main(int argc, char **argv)
      po::value<bool>(&high_rating_only)->default_value(true),
       "When true only consider plays where both player have at least "
       "1500 rating value")
-    ("hill-climbing",
-     po::value<bool>(&use_hill_climbing)->default_value(false),
-      "When true iteratively widen differences of two moves")
+    ("hill-climbing-step",
+     po::value<double>(&hill_climbing_step)->default_value(0.0),
+      "When non-zero iteratively widen differences of two moves by steps relative to the pawn value")
     ("cross-validation-start",
      po::value<int>(&cross_start)->default_value(200000),
      "Start ID of record in kisen file to do cross validation")
@@ -235,8 +235,9 @@ void ReadPV::produceSequence()
 	: Analyzer::makeInstance(turn_coef, selected, sibling, frequency, min_frequency);
       if (instance->index.empty())
 	continue;
-      if (use_hill_climbing) {
-	double next_goal = (sibling.value - selected.value)*turn_coef - my_eval->pawnValue();
+      if (hill_climbing_step 
+	  && turn_coef*sibling.piece_value >= turn_coef*selected.piece_value) {
+	double next_goal = sibling.value - selected.value - turn_coef*my_eval->pawnValue()*hill_climbing_step;
 	instance->y = SparseIRLS::g(next_goal/scaling_factor);
       }
 
@@ -456,13 +457,10 @@ void analyze(size_t split, const std::string& output_prefix,
       if (frequency[j] == 0)
 	++zero_frequency;
     }
-    std::cerr << " #features whose activity is 0 = "
-	      << zero_frequency
-	      << " (" << 100.0*zero_frequency/my_eval->dimension() << "%)\n";
-    std::cerr << " #ignored features whose activity < "
-	      << min_frequency << " = " << skip_by_frequency 
+    std::cerr << " #ignored features: =0 " << zero_frequency
+	      << " (" << 100.0*zero_frequency/my_eval->dimension() << "%) "
+	      << "  <" << min_frequency << " " << skip_by_frequency 
 	      << " (" << 100.0*skip_by_frequency/my_eval->dimension() << "%)\n";
-
     now = time(0);
     os << " start irls " << ctime(&now);
     consumed = clock();
@@ -484,6 +482,7 @@ void analyze(size_t split, const std::string& output_prefix,
     old_w = abs(old_w);
     os << "weight change: max " << old_w.max() << " ave. " << old_w.sum()/old_w.size()
        << "\n";
+    if (old_w.max() == 0.0) hill_climbing_step *= 0.5;
     old_w = scaled_w;
 
     size_t target = PAWN;
@@ -492,7 +491,7 @@ void analyze(size_t split, const std::string& output_prefix,
     if (target < scaled_w.size())
       scaling_factor = scaled_w[target] / w[target];
     else
-      scaling_factor = 200;
+      scaling_factor = 128;
     std::cerr << "scaling factor " << scaling_factor << std::endl;
   }
   

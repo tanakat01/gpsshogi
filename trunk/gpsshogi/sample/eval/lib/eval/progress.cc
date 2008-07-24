@@ -61,6 +61,11 @@ namespace gpsshogi
       piece_eval.showEvalSummary(state);
     }
     const std::string name() const { return "PieceEvalComponent"; };
+    void setZero()
+    {
+      vector<double> zero(osl::PTYPE_SIZE);
+      piece_eval.setWeightScale(&zero[0], 1.0);
+    }
   };
 }
 
@@ -483,7 +488,11 @@ KProgressRichEval::KProgressRichEval(int richness)
     all.push_back(new LanceMobility);
     opening.push_back(new PieceStand);
   }
-  endgame.push_back(new PieceEvalComponent);
+  {
+    PieceEvalComponent *p = new PieceEvalComponent;
+    p->setZero();
+    endgame.push_back(p);
+  }
   if (richness) {
     endgame.push_back(new PieceStand);
     endgame.push_back(new PieceKingRelative);

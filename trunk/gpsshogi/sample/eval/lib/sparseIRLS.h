@@ -39,7 +39,7 @@ namespace gpsshogi
 	    out[i] = g(in[i]);
     }
   private:
-    int solve_ls(const valarray_t& irls_weight, const valarray_t& my, valarray_t& w) const;
+    int solve_ls(const valarray_t& irls_weight, const valarray_t& my, valarray_t& w, double eps) const;
 
   };
 }
