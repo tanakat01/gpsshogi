@@ -23,6 +23,7 @@ std::string kisen_filename, kisen_result_filename;
 std::string eval_type, initial_value_file, output_prefix;
 size_t kisen_start, num_records, num_cpus, num_iteration, min_rating, min_frequency=200;
 int irls_limit = 16, instance_block_size;
+bool adjust_y;
 double lambda;
 
 void learn();
@@ -66,6 +67,9 @@ int main(int argc, char **argv)
     ("instance-block-size",
      po::value<int>(&instance_block_size)->default_value(32),
      "less lock contention achieved by larger value, but more memory used especially with large dimension")
+    ("adjust-y-by-progress",
+     po::value<bool>(&adjust_y)->default_value(0),
+     "use (1+-progress)*0.5 instead of 1 for win/loss positions")
     ("help", "produce help message")
     ;
   po::variables_map vm;
@@ -150,7 +154,7 @@ public:
   {
   }
   void produceSequence();
-  virtual void produce(const NumEffectState& state, Player winner,
+  virtual void produce(const NumEffectState& state, double y,
 		       InstanceData& out)=0;
 };
 
@@ -167,7 +171,7 @@ void SupervisedProducer::produceSequence()
 
   const size_t record_block_size = num_records / num_cpus;
   const size_t my_kisen_first = kisen_start + record_block_size*thread_id;
-  const size_t my_kisen_last = (thread_id+1 == num_cpus) 
+  const size_t my_kisen_last = (thread_id+1 == (int)num_cpus) 
     ? kisen_start+num_records : my_kisen_first + record_block_size;
 
   for (size_t i=my_kisen_first; i<my_kisen_last; ++i) {
@@ -184,7 +188,10 @@ void SupervisedProducer::produceSequence()
     assert(kisen_result[i].moves <= moves.size());
     for (size_t j=0; j<kisen_result[i].moves; ++j) {
       ApplyMoveOfTurn::doMove(state, moves[j]);
-      produce(state, kisen_result[i].winner, instance);
+
+      double progress = adjust_y ? (0.5*j / kisen_result[i].moves) : 0.5;
+      double y = (kisen_result[i].winner == BLACK ? 0.5+progress : 0.5-progress); // experiments ?
+      produce(state, y, instance);
       if (instance.index.empty())
 	continue;
       block.push_back(TidInstance(thread_id, order++, 
@@ -213,11 +220,11 @@ public:
   DirectProducer(size_t tid) : SupervisedProducer(tid)
   {
   }
-  void produce(const NumEffectState& state, Player winner,
+  void produce(const NumEffectState& state, double y,
 	       InstanceData& out);
 };
 
-void DirectProducer::produce(const NumEffectState& state, Player winner,
+void DirectProducer::produce(const NumEffectState& state, double y,
 			     InstanceData& out)
 {
   double value;
@@ -226,7 +233,7 @@ void DirectProducer::produce(const NumEffectState& state, Player winner,
   my_eval->features(state, value, data);
 
   out.clear();
-  out.y = (winner == BLACK ? 1 : 0); // experiments ?
+  out.y = y; 
   
   for (size_t i=0; i<data.size(); ++i) {
     if (! counting_frequency

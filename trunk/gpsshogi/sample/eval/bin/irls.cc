@@ -41,10 +41,11 @@ size_t num_iteration;
 double lambda;
 size_t min_rating = 1500;
 size_t min_frequency = 200;
-bool selection_by_move_rating, selection_by_slope;
+bool selection_by_move_rating, selection_by_slope, use_hill_climbing;
 int instance_block_size;
 double search_window, search_window_for_validation;
 std::vector<std::string> kisen_filenames;
+double scaling_factor = 200;
 
 int main(int argc, char **argv)
 {
@@ -101,6 +102,9 @@ int main(int argc, char **argv)
      po::value<bool>(&high_rating_only)->default_value(true),
       "When true only consider plays where both player have at least "
       "1500 rating value")
+    ("hill-climbing",
+     po::value<bool>(&use_hill_climbing)->default_value(false),
+      "When true iteratively widen differences of two moves")
     ("cross-validation-start",
      po::value<int>(&cross_start)->default_value(200000),
      "Start ID of record in kisen file to do cross validation")
@@ -231,6 +235,11 @@ void ReadPV::produceSequence()
 	: Analyzer::makeInstance(turn_coef, selected, sibling, frequency, min_frequency);
       if (instance->index.empty())
 	continue;
+      if (use_hill_climbing) {
+	double next_goal = (sibling.value - selected.value)*turn_coef - my_eval->pawnValue();
+	instance->y = SparseIRLS::g(next_goal/scaling_factor);
+      }
+
       // helper.analyzePair(turn_coef, coef, selected, sibling);
       ++num_pv;
       block.push_back(TidInstance(thread_id, order++, instance));
@@ -476,6 +485,15 @@ void analyze(size_t split, const std::string& output_prefix,
     os << "weight change: max " << old_w.max() << " ave. " << old_w.sum()/old_w.size()
        << "\n";
     old_w = scaled_w;
+
+    size_t target = PAWN;
+    while (target < scaled_w.size() && (scaled_w[target] == 0 || w[target] == 0))
+      ++target;
+    if (target < scaled_w.size())
+      scaling_factor = scaled_w[target] / w[target];
+    else
+      scaling_factor = 200;
+    std::cerr << "scaling factor " << scaling_factor << std::endl;
   }
   
   time_t now = time(0);
