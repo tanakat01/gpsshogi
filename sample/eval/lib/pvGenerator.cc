@@ -256,7 +256,7 @@ Validator::forEachPosition(int record_id, int position_id,
   LegalMoves::generate(state, moves);
 
   size_t move_id = 0;
-  vector<int> values;
+  vector<int> values; values.reserve(moves.size());
   values.push_back(best_value*turn_coef);
   for (MoveVector::const_iterator p=moves.begin(); p!=moves.end(); ++p, ++move_id) {
     if (*p == best_move)
