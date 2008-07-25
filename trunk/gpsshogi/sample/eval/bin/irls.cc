@@ -45,7 +45,7 @@ bool selection_by_move_rating, selection_by_slope;
 int instance_block_size;
 double search_window, search_window_for_validation;
 std::vector<std::string> kisen_filenames;
-double scaling_factor = 1500, hill_climbing_step = 0.0;
+double scaling_factor, hill_climbing_step = 0.0;
 
 int main(int argc, char **argv)
 {
@@ -94,6 +94,9 @@ int main(int argc, char **argv)
     ("initial-value-file,f",
      po::value<std::string>(&initial_value)->default_value(""),
      "File with initial eval values")
+    ("scaling-factor,s",
+     po::value<double>(&scaling_factor)->default_value(0),
+     "Scaling factor of initial eval values (ignored if 0)")
     ("max-progress",
      po::value<int>(&max_progress)->default_value(6),
      "When non-negative, only use states where progress is less than this "
@@ -378,13 +381,18 @@ void analyze(size_t split, const std::string& output_prefix,
   for (size_t j=0; j<split; ++j)
     producer_thread.push_back(new RepeatingProducer(j, new ReadPV(j, pv_base)));
 
-  valarray_t w, old_w(my_eval->dimension()), scaled_w(my_eval->dimension());
+  valarray_t w(my_eval->dimension()), old_w(my_eval->dimension()), scaled_w(my_eval->dimension());
   my_eval->saveWeight(&old_w[0]);
+  if (scaling_factor) {
+    w = old_w;
+    w *= 1.0/scaling_factor;
+    std::cerr << "initial w " << w.max() << " " << w.min() << "\n";
+  }
   for (size_t i=0; i<num_iteration+1; ++i) {
     os << "iteration " << i << "\n";
     time_t now = time(0);
     assert(Q.size() == 0);
-    os << " cross varidation " << ctime(&now);
+    os << " cross validation " << ctime(&now);
     {
       const KisenAnalyzer::OtherConfig config = 
 	{
