@@ -18,7 +18,7 @@ namespace po = boost::program_options;
 using namespace osl;
 using namespace gpsshogi;
 boost::scoped_ptr<gpsshogi::Eval> my_eval;
-std::string eval_type, kisen_filename, csa_filename;
+std::string eval_type, kisen_filename, csa_filename, eval_data;
 size_t record_id, position_id, move_id;
 bool all_move = false; // true;
 
@@ -45,6 +45,8 @@ int main(int argc, char **argv)
     ("eval,e",
      po::value<std::string>(&eval_type)->default_value(std::string("piece")),
      "evaluation function (king or piece)")
+    ("eval-data",
+     po::value<std::string>(&eval_data)->default_value(""))
     ("help", "produce help message")
     ;
 
@@ -70,6 +72,9 @@ int main(int argc, char **argv)
   if (my_eval == NULL) {
     std::cerr << "unknown eval type " << eval_type << "\n";
     throw std::runtime_error("unknown eval type");
+  }
+  if (!eval_data.empty()) {
+    my_eval->load(eval_data.c_str());
   }
 
   if (csa_filename != "") {
