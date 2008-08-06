@@ -500,7 +500,7 @@ void analyze(size_t split, const std::string& output_prefix,
       scaling_factor = scaled_w[target] / w[target];
     else
       scaling_factor = 128;
-    std::cerr << "scaling factor " << scaling_factor << std::endl;
+    os << "scaling factor " << scaling_factor << "\n";
   }
   
   time_t now = time(0);
