@@ -672,7 +672,7 @@ void gpsshogi::PieceKingRelativeBase::features(
     if (piece.owner()== BLACK)
       ++feature_count[idx];
     else
-      ++feature_count[idx];
+      --feature_count[idx];
   }
   for (size_t i = 0; i < feature_count.size(); ++i)
   {
