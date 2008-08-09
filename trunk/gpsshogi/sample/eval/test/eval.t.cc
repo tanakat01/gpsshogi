@@ -203,6 +203,7 @@ void EvalTest::testConsistentProgress()
   evals.push_back(new gpsshogi::ProgressRichEval(0));
   evals.push_back(new gpsshogi::ProgressRichEval(1));
   evals.push_back(new gpsshogi::ProgressRichEval(2));
+  evals.push_back(new gpsshogi::ProgressKingTable());
   testConsistentBase(evals, 0.1 * 16);
 }
 
@@ -216,6 +217,7 @@ void EvalTest::testConsistentUpdate()
   evals.push_back(new gpsshogi::ProgressRichEval(0));
   evals.push_back(new gpsshogi::ProgressRichEval(1));
   evals.push_back(new gpsshogi::ProgressRichEval(2));
+  evals.push_back(new gpsshogi::ProgressKingTable());
 //  evals.push_back(new gpsshogi::ProgressEval());
 
   osl::vector<int> values(evals.size());
@@ -271,6 +273,7 @@ void EvalTest::testSymmetry()
   evals.push_back(new gpsshogi::ProgressRichEval(0));
   evals.push_back(new gpsshogi::ProgressRichEval(1));
   evals.push_back(new gpsshogi::ProgressRichEval(2));
+  evals.push_back(new gpsshogi::ProgressKingTable());
   // evals.push_back(new gpsshogi::ProgressEval());
   for (size_t j=0; j<evals.size(); ++j) {
     evals[j].setRandom();
