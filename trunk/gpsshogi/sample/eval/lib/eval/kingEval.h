@@ -242,7 +242,8 @@ namespace gpsshogi
     virtual EffectState effectState(const NumEffectState &state,
 				    const Player defense,
 				    const Direction dir) const;
-    virtual int index(const Direction dir,
+    virtual int index(Piece king,
+		      const Direction dir,
 		      EffectState state) const = 0;
     virtual bool isTarget(const osl::checkmate::King8Info &) const {
       return true; }
@@ -256,8 +257,32 @@ namespace gpsshogi
     const std::string name() const { return "King8EffectEmptyPosition"; };
     virtual void showSummary(std::ostream &os) const;
   protected:
-    virtual int index(const Direction dir,
+    virtual int index(Piece king,
+		      const Direction dir,
 		      EffectState state) const;
+  };
+
+  class King8EffectEmptyPositionY : public King8EffectBase
+  {
+  public:
+    King8EffectEmptyPositionY() : King8EffectBase(8 * 4 * 9) { }
+    const std::string name() const { return "King8EffectEmptyPositionY"; };
+    virtual void showSummary(std::ostream &os) const;
+  protected:
+    virtual int index(Piece king,
+		      const Direction dir,
+		      EffectState state) const;
+  };
+
+  class King8EffectDefensePositionY : public King8EffectEmptyPositionY
+  {
+  public:
+    King8EffectDefensePositionY() : King8EffectEmptyPositionY() { }
+  protected:
+    virtual EffectState effectState(const NumEffectState &state,
+				    const Player defense,
+				    const Direction dir) const;
+    const std::string name() const { return "King8EffectDefensePositionY"; };
   };
 
   class King8EffectEmptyPositionDBlocked : public King8EffectEmptyPosition
