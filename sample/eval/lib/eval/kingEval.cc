@@ -764,18 +764,22 @@ King8EffectBase::eval(const osl::state::NumEffectState &state) const
   int result = 0;
   King8Info black_king = King8Info::make(WHITE, state);
   King8Info white_king = King8Info::make(BLACK, state);
+  const Piece black_king_piece = state.getKingPiece<BLACK>();
+  const Piece white_king_piece = state.getKingPiece<WHITE>();
   for (int i = UL; i <= 7; ++i)
   {
     const Direction dir = static_cast<Direction>(i);
     const EffectState black_effect_state = effectState(state, BLACK, dir);
     if (black_effect_state != NOT_EMPTY && isTarget(black_king))
     {
-      result -= value(index(dir, black_effect_state));
+      result -= value(index(black_king_piece,
+			    dir, black_effect_state));
     }
     const EffectState white_effect_state = effectState(state, WHITE, dir);
     if (white_effect_state != NOT_EMPTY && isTarget(white_king))
     {
-      result += value(index(dir, white_effect_state));
+      result += value(index(white_king_piece,
+			    dir, white_effect_state));
     }
   }
 
@@ -791,6 +795,8 @@ King8EffectBase::features(
   value = 0.0;
   King8Info black_king = King8Info::make(WHITE, state);
   King8Info white_king = King8Info::make(BLACK, state);
+  const Piece black_king_piece = state.getKingPiece<BLACK>();
+  const Piece white_king_piece = state.getKingPiece<WHITE>();
   const bool black_is_target = isTarget(black_king);
   const bool white_is_target = isTarget(white_king);
   if (!black_is_target && !white_is_target)
@@ -800,27 +806,32 @@ King8EffectBase::features(
     const Direction dir = static_cast<Direction>(i);
     const EffectState black_effect_state = effectState(state, BLACK, dir);
     const EffectState white_effect_state = effectState(state, WHITE, dir);
-    if (black_effect_state != white_effect_state ||
-	black_is_target != white_is_target)
+    const int black_index =
+      (black_effect_state != NOT_EMPTY && black_is_target) ?
+      index(black_king_piece, dir, black_effect_state) : -1;
+    const int white_index =
+      (white_effect_state != NOT_EMPTY && white_is_target) ?
+      index(white_king_piece, dir, white_effect_state) : -1;
+      
+    if (black_index != white_index)
     {
-      if (black_effect_state != NOT_EMPTY && black_is_target)
+      if (black_index != -1)
       {
-	const int relative_index = index(dir, black_effect_state);
-	value -= this->value(relative_index);
-	diffs.push_back(std::make_pair(offset + relative_index, -1));
+	value -= this->value(black_index);
+	diffs.push_back(std::make_pair(offset + black_index, -1));
       }
-      if (white_effect_state != NOT_EMPTY && white_is_target)
+      if (white_index != -1)
       {
-	const int relative_index = index(dir, white_effect_state);
-	value += this->value(relative_index);
-	diffs.push_back(std::make_pair(offset + relative_index, 1));
+	value += this->value(white_index);
+	diffs.push_back(std::make_pair(offset + white_index, 1));
       }
     }
   }
 }
 
 int gpsshogi::
-King8EffectEmptyPosition::index(const Direction dir,
+King8EffectEmptyPosition::index(Piece,
+				const Direction dir,
 				EffectState state) const
 {
   return dir * 4 + state;
@@ -835,10 +846,68 @@ void gpsshogi::King8EffectEmptyPosition::showSummary(std::ostream &os) const
     os << dir << " ";
     for (int j = NO_EFFECT; j <= MORE_EFFECT_KING_ONLY; ++j)
     {
-      os << value(index(dir, static_cast<EffectState>(j))) << " ";
+      os << value(index(Piece::EMPTY() /* dummy */,
+			dir, static_cast<EffectState>(j))) << " ";
     }
     os << std::endl;
   }
+}
+
+int gpsshogi::
+King8EffectEmptyPositionY::index(Piece king,
+				 const Direction dir,
+				 EffectState state) const
+{
+  const int y = ((king.owner() == BLACK) ?
+		 king.position().y() : 10 - king.position().y());
+  return (dir * 4 + state) * 9 + y - 1;
+}
+
+void gpsshogi::King8EffectEmptyPositionY::showSummary(std::ostream &os) const
+{
+  os << name() << std::endl;
+  for (int y = 1; y <= 9; ++y)
+  {
+    os << "Y: " << y << std::endl;
+    for (int i = UL; i <= 7; ++i)
+    {
+      const Direction dir = static_cast<Direction>(i);
+      os << dir << " ";
+      for (int j = NO_EFFECT; j <= MORE_EFFECT_KING_ONLY; ++j)
+      {
+	os << value(index(Piece::makeKing(BLACK, Position(1, y)),
+		      dir, static_cast<EffectState>(j))) << " ";
+      }
+      os << std::endl;
+    }
+  }
+}
+
+gpsshogi::King8EffectDefensePositionY::EffectState
+gpsshogi::King8EffectDefensePositionY::effectState(
+  const NumEffectState &state,
+  const Player defense,
+  const Direction dir) const
+{
+  const Position target =
+    Board_Table.nextPosition(defense,
+			     state.getKingPosition(defense),
+			     dir);
+  if (!target.isOnBoard() ||
+      !state.getPieceAt(target).isOnBoardByOwner(defense))
+    return NOT_EMPTY;
+
+  const int attack_count = state.countEffect(alt(defense), target);
+  const int defense_count = state.countEffect(defense, target);
+
+  if (attack_count == 0)
+    return NO_EFFECT;
+  else if (defense_count == 1 && attack_count > defense_count)
+    return MORE_EFFECT_KING_ONLY;
+  else if (attack_count > defense_count)
+    return MORE_EFFECT;
+  else
+    return LESS_EFFECT;
 }
 
 bool::gpsshogi::King8EffectEmptyPositionDBlocked::isBlocked(
