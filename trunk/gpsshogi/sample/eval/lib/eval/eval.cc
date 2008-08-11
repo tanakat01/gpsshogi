@@ -139,7 +139,12 @@ PieceEval::save(const char *filename) const
 {
   std::ofstream os(filename);
   for (size_t i=0; i<dimension(); ++i)
-    os << values[i] << std::endl;
+  {
+    if (static_cast<Ptype>(i) == KING)
+      os << 12800 << std::endl;
+    else
+      os << values[i] << std::endl;
+  }
 }
 
 void gpsshogi::
