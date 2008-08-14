@@ -403,8 +403,6 @@ ProgressRichEval::ProgressRichEval(int richness)
   if (richness == 0)
   {
     all.push_back(new PieceEvalComponent);
-    all.push_back(new PieceKingRelativeAbs);
-    all.push_back(new PieceKingRelativeAbs(false));
   }
   else if (richness == 1)
   {
@@ -460,8 +458,11 @@ ProgressKingTable::ProgressKingTable()
   opening.push_back(new King25EmptyNoEffect);
   opening.push_back(new PawnDrop);
   opening.push_back(new PawnDrop(false));
-  // opening.push_back(new RookY);
-  // opening.push_back(new PRookY);
+  opening.push_back(new NoPawnOnStand);
+  opening.push_back(new RookY);
+  opening.push_back(new PRookY);
+  opening.push_back(new BishopY);
+  opening.push_back(new PBishopY);
   endgame.push_back(new PieceStand);
   endgame.push_back(new PieceKingRelative);
   endgame.push_back(new PieceKingRelative(false));
@@ -471,8 +472,11 @@ ProgressKingTable::ProgressKingTable()
   endgame.push_back(new King25EmptyNoEffect);
   endgame.push_back(new PawnDrop);
   endgame.push_back(new PawnDrop(false));
-  // endgame.push_back(new RookY);
-  // endgame.push_back(new PRookY);
+  endgame.push_back(new NoPawnOnStand);
+  endgame.push_back(new RookY);
+  endgame.push_back(new PRookY);
+  endgame.push_back(new BishopY);
+  endgame.push_back(new PBishopY);
   addFinished();
 }
 
