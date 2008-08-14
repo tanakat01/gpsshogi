@@ -15,6 +15,11 @@ PieceKingRelativeDefense 2142
 King25EmptyNoEffect 15
 PawnDropAttack 9
 PawnDropDefense 9
+NoPawnOnStand 1
+RookY 9
+PRookY 9
+BishopY 9
+PBishopY 9
 #* endgame
 PieceStand 40
 PieceKingRelativeAttack 2142
@@ -25,3 +30,8 @@ King8EffectDefensePosition 32
 King25EmptyNoEffect 15
 PawnDropAttack 9
 PawnDropDefense 9
+NoPawnOnStand 1
+RookY 9
+PRookY 9
+BishopY 9
+PBishopY 9
