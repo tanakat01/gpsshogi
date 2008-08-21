@@ -1,0 +1,435 @@
+#include "eval/eval.h"
+#include "eval/evalFactory.h"
+#include "eval/progress.h"
+#include "l1Ball.h"
+#include "analyzer.h"
+#include "pvFile.h"
+#include "pvGenerator.h"
+#include "osl/record/kisen.h"
+#include "osl/state/numEffectState.h"
+#include "osl/apply_move/applyMove.h"
+#include "osl/misc/realTime.h"
+
+#include <boost/ptr_container/ptr_vector.hpp>
+#include <boost/scoped_ptr.hpp>
+#include <boost/program_options.hpp>
+#include <boost/thread/thread.hpp>
+#include <vector>
+#include <algorithm>
+#include <valarray>
+#include <string>
+#include <iostream>
+#include <ctime>
+#include <unistd.h>
+
+namespace po = boost::program_options;
+using namespace osl;
+using namespace gpsshogi;
+typedef std::valarray<double> valarray_t;
+
+void analyze(const std::string& output_prefix, 
+	     size_t start_id, size_t num_records,
+	     const std::string& initial_file,
+	     int cross_start,
+	     int max_progress,
+	     bool high_rating_only);
+
+boost::scoped_ptr<gpsshogi::Eval> my_eval;
+std::string eval_type;
+size_t num_iteration, num_iteration_internal;
+double lambda;
+size_t min_rating = 1500;
+double search_window, search_window_for_validation;
+std::vector<std::string> kisen_filenames;
+double scaling_factor, eta_increment;
+size_t num_cpus;
+std::string pv_base;
+
+int main(int argc, char **argv)
+{
+  nice(20);
+  
+  size_t kisen_start, num_records;
+  std::string output_prefix;
+  std::string kisen_filename;
+  std::string initial_value;
+  po::options_description options("all_options");
+  int cross_start;
+  int max_progress;
+  bool high_rating_only;
+
+  options.add_options()
+    ("num-records,n",
+     po::value<size_t>(&num_records)->default_value(0),
+     "number of records to be analyzed (all if 0)")
+    ("num-cpus,N",
+     po::value<size_t>(&num_cpus)->default_value(1),
+     "number cpus to be used")
+    ("num-iteration,m",
+     po::value<size_t>(&num_iteration)->default_value(1),
+     "number of toplevel iterations including search")
+    ("num-iteration-internal,M",
+     po::value<size_t>(&num_iteration_internal)->default_value(50),
+     "maximum number of internal iterations")
+    ("output,o",
+     po::value<std::string>(&output_prefix)->default_value("./"),
+     "directory to write files (e.g., tmp/)")
+    ("kisen-start",
+     po::value<size_t>(&kisen_start)->default_value(0),
+     "start id of kisen records")
+    ("kisen-file,k", po::value<std::vector<std::string> >(),
+     "filename for records to be analyzed")
+    ("eval,e",
+     po::value<std::string>(&eval_type)->default_value(std::string("piece")),
+     "evaluation function (piece, rich0, rich1)")
+    ("window",
+     po::value<double>(&search_window)->default_value(8),
+     "search window relative to pawn value")
+    ("vwindow",
+     po::value<double>(&search_window_for_validation)->default_value(16),
+     "search window for validation, relative to pawn value")
+    ("lambda",
+     po::value<double>(&lambda)->default_value(100),
+     "lambda for l2 regularization")
+    ("initial-value-file,f",
+     po::value<std::string>(&initial_value)->default_value(""),
+     "File with initial eval values")
+    ("scaling-factor,s",
+     po::value<double>(&scaling_factor)->default_value(0),
+     "Scaling factor of initial eval values (ignored if 0)")
+    ("max-progress",
+     po::value<int>(&max_progress)->default_value(6),
+     "When non-negative, only use states where progress is less than this "
+      "value.")
+    ("high-rating-only",
+     po::value<bool>(&high_rating_only)->default_value(true),
+      "When true only consider plays where both player have at least "
+      "1500 rating value")
+    ("cross-validation-start",
+     po::value<int>(&cross_start)->default_value(200000),
+     "Start ID of record in kisen file to do cross validation")
+    ("eta-increment",
+     po::value<double>(&eta_increment)->default_value(1.2),
+     "scale to modify eta")
+    ("help", "produce help message")
+    ;
+
+  po::variables_map vm;
+  try
+  {
+    po::store(po::parse_command_line(argc, argv, options), vm);
+    po::notify(vm);
+    if (vm.count("kisen-file"))
+      kisen_filenames = vm["kisen-file"].as<std::vector<std::string> >();
+    else
+      kisen_filenames.push_back("../../../data/kisen/01.kif");
+  }
+  catch (std::exception& e)
+  {
+    std::cerr << "error in parsing options" << std::endl
+	      << e.what() << std::endl;
+    std::cerr << options << std::endl;
+    return 1;
+  }
+  if (vm.count("help")) {
+    std::cerr << options << std::endl;
+    return 0;
+  }
+  if (num_cpus == 0 || num_cpus > 8) {
+    std::cerr << "do you really have so many cpus? " << num_cpus << "\n";
+    return 1;
+  }    
+  if (! high_rating_only)
+    min_rating = 0;
+
+  analyze(output_prefix, kisen_start, num_records,
+	  initial_value, cross_start,
+	  max_progress, high_rating_only);
+}
+
+const int MaxThreads = 64;
+static PVGenerator::Result results[MaxThreads];
+static KisenAnalyzer::RecordConfig record_configs[MaxThreads];
+
+static int cross_validation_randomness = 1;
+
+valarray_t gradient[MaxThreads];
+stat::Average errors[MaxThreads];
+
+struct ProcessPV
+{
+  int thread_id;
+  const valarray_t& w;
+
+  ProcessPV(int tid, const valarray_t& iw) : thread_id(tid), w(iw)
+  {
+  }
+  void operator()() const;
+};
+void ProcessPV::operator()() const
+{
+  std::string filename = PVGenerator::pv_file(pv_base, thread_id);
+
+  int num_pv = 0, num_position = 0;
+  const std::string kisen_filename = record_configs[thread_id].kisen_filename;
+  KisenFile kisen_file(kisen_filename.c_str());
+
+  PVFileReader pr(filename.c_str());
+  int record, position;
+  MoveVector pv_best, pv;
+
+  int cur_record=-1, cur_position=-1;
+  NumEffectState state(kisen_file.getInitialState());
+  vector<Move> moves;
+
+  while (pr.newPosition(record, position)) {
+    if (record != cur_record) {
+      cur_record = record;
+      moves = kisen_file.getMoves(cur_record);
+    }
+    if (position == 0) {
+      cur_position = 0;
+      state = NumEffectState(kisen_file.getInitialState());
+    } else {
+      assert(position > cur_position);
+      while (position > cur_position) {
+	ApplyMoveOfTurn::doMove(state, moves[cur_position]);
+	++cur_position;
+      }
+    }
+    
+    ++num_position;
+    bool has_best_move = pr.readPv(pv);
+    assert(has_best_move);
+    if (!has_best_move)
+      return;
+    MoveData selected, sibling;
+    Analyzer::analyzeLeaf(state, pv, *my_eval, selected);
+
+    while (pr.readPv(pv)) {
+      Analyzer::analyzeLeaf(state, pv, *my_eval, sibling);
+
+      const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
+
+      boost::shared_ptr<InstanceData> instance 
+	= Analyzer::makeInstance(turn_coef, selected, sibling);
+      if (instance->index.empty())
+	continue;
+      ++num_pv;
+
+      errors[thread_id].add(LogLoss::addGradient(w, *instance, gradient[thread_id]));
+    }
+  }
+}
+
+class L1BallLogreg : public gpsshogi::L1Ball
+{
+  double prev_error, min_error;
+public:
+  L1BallLogreg()
+  {
+    prev_error = min_error = 1e8;
+  }
+  void iterationHead(int i, const valarray_t& w, double prev_error);
+  void makeGradient(const valarray_t& w, valarray_t& gradient, double& error);
+};
+void L1BallLogreg::iterationHead(int i, const valarray_t& w, double error)
+{
+  if (i == 1 || error < min_error) {
+    min_error = error;
+    std::cerr << '*';
+  }
+  else if (error < prev_error)
+    std::cerr << '+';
+  else 
+    std::cerr << '-';
+  prev_error = error;
+  if (i % 10 == 0)
+    std::cerr << error;
+  if (i % 50 == 49)
+    std::cerr << std::endl << ' ';
+}
+
+void L1BallLogreg::makeGradient(const valarray_t& w, valarray_t& out, double& error)
+{
+  for (size_t i=0; i<num_cpus; ++i) {
+    gradient[i].resize(w.size());
+    gradient[i] = 0.0;
+    errors[i].clear();
+  }
+  boost::ptr_vector<boost::thread> threads;
+  for (size_t i=0; i<num_cpus; ++i)
+    threads.push_back(new boost::thread(ProcessPV(i, w)));
+  for (size_t i=0; i<num_cpus; ++i)
+    threads[i].join();
+
+  out.resize(w.size());
+  out = 0.0;
+  for (size_t i=0; i<num_cpus; ++i) {
+    out += gradient[i];
+    if (i)
+      errors[0].merge(errors[i]);
+  }
+  error = errors[0].getAverage();
+}
+      
+static double eta = 1e-6;
+void learn(valarray_t& w)
+{
+  L1BallLogreg solver;
+  solver.setMeanAbsWeight(lambda);
+  solver.setTolerance(1e-4);
+  solver.setEta0(eta);
+  solver.setEtaIncrement(eta_increment);
+  solver.setMaxIteration(num_iteration_internal);
+  solver.solve(w);
+  eta = solver.lastEta().sum()/solver.lastEta().size()/2.0;
+  std::cerr << " finished " << solver.lastError() << " " << eta << "\n";
+}
+
+struct AggregateStream
+{
+  std::ostream& os0, &os1;
+  AggregateStream(std::ostream& i0, std::ostream& i1) : os0(i0), os1(i1)
+  {
+  }
+  template <class T> AggregateStream& operator<<(const T& t) 
+  {
+    os0 << t;
+    os1 << t;
+    return *this;
+  }
+};
+
+void analyze(const std::string& output_prefix, 
+	     size_t kisen_start, size_t num_records,
+	     const std::string& initial_file,
+	     int cross_start, 
+	     int max_progress,
+	     bool high_rating_only)
+{
+  my_eval.reset(gpsshogi::EvalFactory::newEval(eval_type));
+  if (my_eval == NULL) {
+    std::cerr << "unknown eval type " << eval_type << "\n";
+    throw std::runtime_error("unknown eval type");
+  }
+  std::cerr << "dimension " << my_eval->dimension() << " max-active " << my_eval->maxActive() << "\n";
+  if (!initial_file.empty()) {
+    my_eval->load(initial_file.c_str());
+  }
+
+  std::string log_filename = output_prefix + eval_type + "-l1ball-log.txt";
+  std::ofstream olog(log_filename.c_str());
+  AggregateStream os(std::cerr, olog);
+
+  pv_base = output_prefix + "pv";
+
+  valarray_t w(my_eval->dimension()), old_w(my_eval->dimension()), scaled_w(my_eval->dimension());
+  my_eval->saveWeight(&old_w[0]);
+  if (scaling_factor) {
+    w = old_w;
+    w *= 1.0/scaling_factor;
+    std::cerr << "initial w " << w.max() << " " << w.min() << "\n";
+  }
+  for (size_t i=0; i<num_iteration+1; ++i) {
+    os << "iteration " << i << "\n";
+    time_t now = time(0);
+    os << " cross validation " << ctime(&now);
+    {
+      const KisenAnalyzer::OtherConfig config = 
+	{
+	  search_window_for_validation,
+	  max_progress, cross_validation_randomness,
+	  min_rating, my_eval.get()
+	};
+      const size_t cross_num = num_records;
+      boost::ptr_vector<boost::thread> threads;
+      
+      KisenAnalyzer::RecordConfig cross_configs[MaxThreads];
+      KisenAnalyzer::distributeJob(num_cpus, &cross_configs[0], cross_start, cross_num,
+				   kisen_filenames, min_rating);
+      for (size_t j=0; j<num_cpus; ++j) {
+	threads.push_back(new boost::thread(Validator(cross_configs[j], config, results+j)));
+      }
+      stat::Average werror;
+      for (size_t j=0; j<num_cpus; ++j) {
+	threads[j].join();
+	werror.merge(results[j].werrors);
+      }
+      os << "\n  mean errors in search " << werror.getAverage() << "\n";
+    }
+    if (i == num_iteration)
+      break;
+    now = time(0);
+    os << " start search " << ctime(&now);
+    misc::RealTime timer(0);
+    double total_node_count = 0.0, skip_by_rating = 0;
+    double consumed = clock();
+    {
+      const KisenAnalyzer::OtherConfig config = 
+	{
+	  search_window, max_progress, cross_validation_randomness,
+	  min_rating, my_eval.get()
+	};
+      boost::ptr_vector<boost::thread> threads;
+      KisenAnalyzer::distributeJob(num_cpus, &record_configs[0], kisen_start, num_records,
+				   kisen_filenames, min_rating);
+      for (size_t j=0; j<num_cpus; ++j) {
+	threads.push_back(new boost::thread(PVGenerator(pv_base, false,
+							record_configs[j], config, results+i)));
+      }
+      for (size_t j=0; j<num_cpus; ++j) {
+	threads[j].join();
+	total_node_count += results[j].node_count;
+	skip_by_rating += results[j].skip_by_rating;
+      }
+    }
+    consumed = clock() - consumed;
+    std::cerr << "\n  " << total_node_count << " nodes " << timer.getConsumedInDouble() << " sec "
+	      << total_node_count / timer.getConsumedInDouble() << " nodes/sec\n";
+    std::cerr << "  cpu time " << consumed / CLOCKS_PER_SEC 
+	      << "  skip by rating " << skip_by_rating << "\n";
+    
+    now = time(0);
+    os << " count " << ctime(&now);
+    now = time(0);
+    os << " start l1ball " << ctime(&now);
+    consumed = clock();
+    learn(w);
+    consumed = clock() - consumed;
+    std::cerr << "  cpu time " << consumed / CLOCKS_PER_SEC << "\n";
+
+    my_eval->setWeight(&w[0]);
+    my_eval->showSummary(std::cerr);
+    my_eval->showSummary(olog);
+    {
+      std::ostringstream ss;
+      ss << output_prefix << eval_type + "-l1ball-" << i << ".txt";
+      my_eval->save(ss.str().c_str());
+    }
+    my_eval->saveWeight(&scaled_w[0]);	// after scaling
+    old_w -= scaled_w;
+    old_w = abs(old_w);
+    os << "weight change: max " << old_w.max() << " ave. " << old_w.sum()/old_w.size()
+       << "\n";
+    old_w = scaled_w;
+
+    size_t target = PAWN;
+    while (target < scaled_w.size() && (scaled_w[target] == 0 || w[target] == 0))
+      ++target;
+    if (target < scaled_w.size())
+      scaling_factor = scaled_w[target] / w[target];
+    else
+      scaling_factor = 128;
+    os << "scaling factor " << scaling_factor << "  ";
+    os << "#non-zero weights " << w.size() - std::count(&w[0], &w[0]+w.size(), 0) << "\n";
+  }
+  
+  time_t now = time(0);
+  os << ctime(&now);
+}
+
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

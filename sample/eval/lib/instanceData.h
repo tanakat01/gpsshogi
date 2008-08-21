@@ -12,6 +12,7 @@ namespace gpsshogi
     osl::vector<double> value;
     double y;
 
+    size_t size() const { return index.size(); }
     void clear()
     {
       index.clear();
