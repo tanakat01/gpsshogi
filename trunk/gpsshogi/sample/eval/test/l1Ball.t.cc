@@ -70,7 +70,7 @@ void L1BallTest::testSolve()
     }
 
     solver.setMeanAbsWeight(mean_abs_value);
-    solver.setNu0(0.1);
+    solver.setEta0(0.1);
     valarray_t w(num_f);
     w = 0.0;
     solver.solve(w);
