@@ -143,7 +143,7 @@ int main(int argc, char **argv)
     min_rating = 0;
 
   analyze(output_prefix, kisen_start, num_records,
-	  initial_value, cross_start,
+	  initial_value, cross_start, 
 	  max_progress, high_rating_only);
 }
 
@@ -315,6 +315,7 @@ void analyze(const std::string& output_prefix,
   }
   std::cerr << "dimension " << my_eval->dimension() << " max-active " << my_eval->maxActive() << "\n";
   if (!initial_file.empty()) {
+    std::cerr << "loading " << initial_file << "\n";
     my_eval->load(initial_file.c_str());
   }
 
@@ -329,7 +330,12 @@ void analyze(const std::string& output_prefix,
   if (scaling_factor) {
     w = old_w;
     w *= 1.0/scaling_factor;
-    std::cerr << "initial w " << w.max() << " " << w.min() << "\n";
+    double mean_abs_value = L1Ball::l1norm(w)/w.size();
+    std::cerr << "initial w max " << w.max() << " min " << w.min() << " mean abs value " << mean_abs_value << "\n";
+    if (mean_abs_value > lambda) {
+      w *= lambda/mean_abs_value*127/128;
+      std::cerr << "adjusted w max " << w.max() << " min " << w.min() << " mean abs value " << L1Ball::l1norm(w)/w.size() << "\n";
+    }
   }
   for (size_t i=0; i<num_iteration+1; ++i) {
     os << "iteration " << i << "\n";
@@ -421,8 +427,11 @@ void analyze(const std::string& output_prefix,
       scaling_factor = scaled_w[target] / w[target];
     else
       scaling_factor = 128;
+    const int num_non_zero = w.size() - std::count(&w[0], &w[0]+w.size(), 0);
     os << "scaling factor " << scaling_factor << "  ";
-    os << "#non-zero weights " << w.size() - std::count(&w[0], &w[0]+w.size(), 0) << "\n";
+    os << "#non-zero weights " << num_non_zero << "  ";
+    os << "mean abs weights/pawn " << L1Ball::l1norm(scaled_w)/num_non_zero/scaled_w[target]
+       << "\n";
   }
   
   time_t now = time(0);

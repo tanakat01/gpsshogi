@@ -36,6 +36,8 @@ namespace gpsshogi
     int lastIteration() const { return last_iteration; }
     double lastError() const { return last_error; }
     const valarray_t& lastEta() const { return last_eta; }
+
+    static double l1norm(const valarray_t&);
   protected:
     virtual void iterationHead(int i, const valarray_t& w, double prev_error);
     virtual void makeGradient(const valarray_t& w, valarray_t& gradient, double& error) = 0;
