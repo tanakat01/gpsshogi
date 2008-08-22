@@ -129,6 +129,7 @@ gpsshogi::L1Ball::projection(const valarray_t& v, double z) const
   }
   if (vsum <= z)
     return v;
+  std::cerr << '^';
   double theta = findTheta(mu, z);
   // reuse mu
   for (size_t i=0; i<v.size(); ++i)
@@ -138,6 +139,14 @@ gpsshogi::L1Ball::projection(const valarray_t& v, double z) const
 
 void gpsshogi::L1Ball::iterationHead(int i, const valarray_t& w, double)
 {
+}
+
+double gpsshogi::L1Ball::l1norm(const valarray_t& w)
+{
+  double sum = 0.0;
+  for (size_t i=0; i<w.size(); ++i)
+    sum += std::abs(w[i]);
+  return sum;
 }
 
 /* ------------------------------------------------------------------------- */
