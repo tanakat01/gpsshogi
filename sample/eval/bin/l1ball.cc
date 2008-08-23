@@ -98,7 +98,7 @@ int main(int argc, char **argv)
      po::value<double>(&scaling_factor)->default_value(0),
      "Scaling factor of initial eval values (ignored if 0)")
     ("max-progress",
-     po::value<int>(&max_progress)->default_value(6),
+     po::value<int>(&max_progress)->default_value(16),
      "When non-negative, only use states where progress is less than this "
       "value.")
     ("high-rating-only",
