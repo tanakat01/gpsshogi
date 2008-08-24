@@ -26,9 +26,13 @@ void gpsshogi::
 L1Ball::solve(valarray_t& w)
 {
   valarray_t best_w(w);
-  valarray_t eta(w.size()), prev_gradient(w.size()), prev2_gradient(w.size());
+  valarray_t eta(w.size()), prev_sign(w.size());
+  osl::vector<int> same_signs(w.size()), sign_changes(w.size());
+  int max_same_signs = 0;
+
   double prev_error = 0, min_error = 1e8;
   eta = eta0;
+  
   int t=0; for (; t<max_iteration; ++t) {
     iterationHead(t, w, prev_error);
     valarray_t gradient;
@@ -55,18 +59,24 @@ L1Ball::solve(valarray_t& w)
       min_error = err;
     }
     w = projection(w - eta*gradient, mean_abs_weight*w.size());
-    if (t) {
-      for (size_t i=0; i<w.size(); ++i) {
-	if (sign(prev_gradient[i]) != sign(gradient[i]))
+    for (size_t i=0; i<w.size(); ++i) {
+      if (t) {
+	if (prev_sign[i] != sign(gradient[i])) {
+	  same_signs[i] = 0;
 	  eta[i] *= 0.5;
-	else if (t < 2 || sign(prev2_gradient[i]) != sign(gradient[i]))
-	  eta[i] *= 1.1;
-	else
-	  eta[i] *= eta_increment;
+	  sign_changes[i]++;
+	}
+	else {
+	  same_signs[i] += 1;
+	  max_same_signs = std::max(max_same_signs, same_signs[i]);
+	  if (same_signs[i] == 1)
+	    eta[i] *= 1.1;
+	  else
+	    eta[i] *= eta_increment;
+	}
       }
+      prev_sign = sign(gradient[i]);
     }
-    prev2_gradient = prev_gradient;
-    prev_gradient = gradient;
     prev_error = err;
   }
   w = best_w;
@@ -74,6 +84,14 @@ L1Ball::solve(valarray_t& w)
   last_error = prev_error;
   last_eta.resize(eta.size());
   last_eta = eta;
+#ifdef L1BALL_VERBOSE
+  // stat: large max_same_signs and #features without changes of sign indicate that we should increase eta_increment 
+  osl::vector<int>::iterator non_zero_end = std::remove(sign_changes.begin(), sign_changes.end(), 0);  
+  std::sort(sign_changes.begin(), non_zero_end);
+  std::cerr << "$" << max_same_signs << '%' << sign_changes.end() - non_zero_end - std::count(&w[0], &w[0]+w.size(), 0.0);
+  for (size_t i=0; i<std::min((size_t)4, sign_changes.size()); ++i)
+    std::cerr << ':' << sign_changes[i];
+#endif
 }
 
 inline int pick(const gpsshogi::L1Ball::valarray_t& v, const osl::vector<int>& U) 
