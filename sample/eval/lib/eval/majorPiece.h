@@ -7,6 +7,7 @@
 
 namespace gpsshogi
 {
+  using namespace osl;
   template <Ptype MajorPiece>
   class MajorPieceYBase : public EvalComponent
   {
@@ -52,6 +53,20 @@ namespace gpsshogi
     bool isTarget(Piece bishop) const { return bishop.isPromoted(); }
   public:
     virtual const std::string name() const { return "PBishopY"; };
+  };
+
+  class RookPawn : public EvalComponent
+  {
+  public:
+    // different value for rook and prook?
+    // how about pawn under rook?
+    RookPawn() : EvalComponent(1) { }
+    int eval(const osl::state::NumEffectState &state) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    void showSummary(std::ostream &os) const;
+    const std::string name() const { return "RookPawn"; };
   };
 }
 
