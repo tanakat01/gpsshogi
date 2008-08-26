@@ -66,6 +66,60 @@ MajorPieceYBase<MajorPiece>::showSummary(std::ostream &os) const
   os << std::endl;
 }
 
+int gpsshogi::RookPawn::eval(const NumEffectState &state) const
+{
+  int result = 0;
+  for (int i = PtypeTraits<ROOK>::indexMin;
+       i < PtypeTraits<ROOK>::indexLimit;
+       ++i)
+  {
+    const Piece piece = state.getPieceOf(i);
+    if (piece.isOnBoard() && !piece.position().canPromote(piece.owner()) &&
+	!state.isPawnMaskSet(piece.owner(), piece.position().x()))
+    {
+      if (piece.owner() == BLACK)
+	result += value(0);
+      else
+	result -= value(0);
+    }
+  }
+  return result;
+}
+
+void gpsshogi::RookPawn::features(
+  const osl::state::NumEffectState &state,
+  double& value,
+  osl::stl::vector<std::pair<int, double> >&diffs,
+  int offset) const
+{
+  int count = 0;
+  value = 0.0;
+  for (int i = PtypeTraits<ROOK>::indexMin;
+       i < PtypeTraits<ROOK>::indexLimit;
+       ++i)
+  {
+    const Piece piece = state.getPieceOf(i);
+    if (piece.isOnBoard() && !piece.position().canPromote(piece.owner()) &&
+	!state.isPawnMaskSet(piece.owner(), piece.position().x()))
+    {
+      if (piece.owner() == BLACK)
+	++count;
+      else
+	--count;
+    }
+  }
+  if (count != 0)
+  {
+    value += count * this->value(0);
+    diffs.push_back(std::make_pair(offset, count));
+  }
+}
+
+void gpsshogi::RookPawn::showSummary(std::ostream &os) const
+{
+  os << name() << " " << value(0) << std::endl;
+}
+
 namespace gpsshogi
 {
   template class MajorPieceYBase<ROOK>;
