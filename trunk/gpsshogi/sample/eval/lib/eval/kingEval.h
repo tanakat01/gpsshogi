@@ -553,6 +553,23 @@ namespace gpsshogi
 		  int offset) const;
     const std::string name() const { return "King25EmptyEach"; }
   };
+
+  class KingXBlocked : public EvalComponent
+  {
+  private:
+    enum { DIM = 5 * 2 };
+    static int index(const NumEffectState &state, Piece king, int diff);
+    template <osl::Player P>
+    bool isBlocked(const NumEffectState &state,
+		   int diff) const;
+  public:
+    KingXBlocked() : EvalComponent(DIM) { }
+    int eval(const osl::state::NumEffectState &state) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    const std::string name() const { return "KingXBlocked"; }
+  };
 }
 
 
