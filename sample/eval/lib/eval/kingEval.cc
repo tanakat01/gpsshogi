@@ -1658,6 +1658,93 @@ void gpsshogi::King25EffectEach::features(
   }
 }
 
+int gpsshogi::KingXBlocked::index(const NumEffectState &state,
+				  Piece king, int diff)
+{
+  const int king_x = king.position().x();
+  if (king.owner() == BLACK)
+  {
+    const int target_x = (king_x > 5) ? 10 - king_x : king_x;
+    int x_diff = diff;
+    if (king_x >= 6)
+      x_diff = -x_diff;
+    return target_x - 1 + (x_diff == 1 ? 0 : 5);
+  }
+  else
+  {
+    const int target_x = (king_x > 5) ? 10 - king_x : king_x;
+    int x_diff = diff;
+    if (king_x >= 5)
+      x_diff = -x_diff;
+    return target_x - 1 + (x_diff == 1 ? 0 : 5);
+  }
+}
+
+template <osl::Player P>
+bool gpsshogi::KingXBlocked::isBlocked(const NumEffectState &state,
+				       int diff) const
+{
+  const Position pos = state.getKingPosition<P>();
+  const int target_x = pos.x() + diff;
+  for (int y = pos.y() - 1; y <= pos.y() + 1; ++y)
+  {
+    Position p(target_x, y);
+    if (p.isOnBoard() && !state.getPieceAt(p).isOnBoardByOwner<P>() &&
+	!state.hasEffectBy<PlayerTraits<P>::opponent>(p))
+
+    {
+      return false;
+    }
+  }
+  return true;
+}
+
+int gpsshogi::KingXBlocked::eval(const NumEffectState &state) const
+{
+  int val = 0;
+  const Piece black_king = state.getKingPiece<BLACK>();
+  const Piece white_king = state.getKingPiece<WHITE>();
+  if (isBlocked<BLACK>(state, 1))
+    val += value(index(state, black_king, 1));
+  if (isBlocked<BLACK>(state, -1))
+    val += value(index(state, black_king, -1));
+  if (isBlocked<WHITE>(state, 1))
+    val -= value(index(state, white_king, 1));
+  if (isBlocked<WHITE>(state, -1))
+    val -= value(index(state, white_king, -1));
+  return val;
+}
+
+void gpsshogi::KingXBlocked::features(
+  const NumEffectState &state,
+  double& value,
+  osl::stl::vector<std::pair<int, double> >&diffs,
+  int offset) const
+{
+  value = 0.0;
+  CArray<int, DIM> feature_count;
+  feature_count.fill(0);
+  const Piece black_king = state.getKingPiece<BLACK>();
+  const Piece white_king = state.getKingPiece<WHITE>();
+  if (isBlocked<BLACK>(state, 1))
+    ++feature_count[index(state, black_king, 1)];
+  if (isBlocked<BLACK>(state, -1))
+    ++feature_count[index(state, black_king, -1)];
+  if (isBlocked<WHITE>(state, 1))
+    --feature_count[index(state, white_king, 1)];
+  if (isBlocked<WHITE>(state, -1))
+    --feature_count[index(state, white_king, -1)];
+
+  for (size_t i = 0; i < feature_count.size(); ++i)
+  {
+    if (feature_count[i] != 0)
+    {
+      diffs.push_back(std::make_pair(offset+i, feature_count[i]));
+      value += feature_count[i] * this->value(i);
+    }
+  }
+}
+
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
 // ;;; mode:c++
