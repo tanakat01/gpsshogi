@@ -75,7 +75,7 @@ L1Ball::solve(valarray_t& w)
 	    eta[i] *= eta_increment;
 	}
       }
-      prev_sign = sign(gradient[i]);
+      prev_sign[i] = sign(gradient[i]);
     }
     prev_error = err;
   }
