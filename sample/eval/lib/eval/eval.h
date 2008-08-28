@@ -11,7 +11,6 @@
 #include <boost/scoped_array.hpp>
 #include <boost/ptr_container/ptr_vector.hpp>
 #include <utility>
-#include <valarray>
 #include <iosfwd>
 
 namespace gpsshogi
@@ -254,7 +253,7 @@ void gpsshogi::HasWeights<EvalOrEvalBase>::
 setWeightScale(const double *w, const double& scale) 
 {
   for (size_t i=0; i<dim; ++i)
-    values[i] = (int)(w[i]*scale);
+    values[i] = (int)round(w[i]*scale+0.5);
 }
 
 template <class EvalOrEvalBase>

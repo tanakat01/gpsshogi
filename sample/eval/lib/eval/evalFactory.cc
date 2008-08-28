@@ -2,6 +2,7 @@
 
 #include "eval/eval.h"
 #include "eval/progress.h"
+#include "eval/progressFeature.h"
 
 gpsshogi::Eval *
 gpsshogi::EvalFactory::newEval(const std::string &name)
@@ -47,6 +48,9 @@ gpsshogi::EvalFactory::newEval(const std::string &name)
   }
   else if (name == "progresskingtable") {
     return new gpsshogi::ProgressKingTable();
+  }
+  else if (name == "handprogress") {
+    return new gpsshogi::HandProgressFeatureEval();
   }
   return NULL;
 }
