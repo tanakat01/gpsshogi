@@ -46,14 +46,33 @@ namespace gpsshogi
     double findTheta(const valarray_t& v, double z) const;
   };
 
-  struct LogLoss
+  struct ValarrayUtil
   {
     typedef std::valarray<double> valarray_t;
+    static double dot(const valarray_t& l, const valarray_t& r);
+    static double dot(const InstanceData& l, const valarray_t& r);
+  };
+
+  struct LogLoss : public ValarrayUtil
+  {
     /** @return loss for this sample */
     static double addGradient(const valarray_t& w, const valarray_t& x, double y, valarray_t& gradient);
     static double addGradient(const valarray_t& w, const InstanceData&, valarray_t& gradient);
-    static double dot(const valarray_t& l, const valarray_t& r);
   };
+
+  struct HingeLoss : public ValarrayUtil
+  {
+    static double addGradient(const valarray_t& w, const InstanceData&, valarray_t& gradient);
+  };
+  struct ExpLoss : public ValarrayUtil
+  {
+    static double addGradient(const valarray_t& w, const InstanceData&, valarray_t& gradient);
+  };
+  struct SigmoidLoss : public ValarrayUtil
+  {
+    static double addGradient(const valarray_t& w, const InstanceData&, valarray_t& gradient);
+  };
+
 }
 
 #endif /* _L1BALL_H */
