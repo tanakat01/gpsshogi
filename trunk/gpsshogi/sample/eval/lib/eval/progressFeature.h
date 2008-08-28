@@ -16,6 +16,8 @@ namespace gpsshogi
   public:
     ProgressFeatureBase();
     ~ProgressFeatureBase();
+
+    virtual double meanAbsProgress() const=0;
   protected:
     /** call once in constructor of subclass, after all EvalComponents added */
     void addFinished();
@@ -67,6 +69,7 @@ namespace gpsshogi
   public:
     NullProgressFeatureEval();
     ~NullProgressFeatureEval();
+    double meanAbsProgress() const;
   };
   class HandProgressFeatureEval : public ProgressFeatureBase
   {
@@ -74,6 +77,7 @@ namespace gpsshogi
   public:
     HandProgressFeatureEval();
     ~HandProgressFeatureEval();
+    double meanAbsProgress() const;
   };
 }
 
