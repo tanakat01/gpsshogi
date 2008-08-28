@@ -253,7 +253,7 @@ void gpsshogi::HasWeights<EvalOrEvalBase>::
 setWeightScale(const double *w, const double& scale) 
 {
   for (size_t i=0; i<dim; ++i)
-    values[i] = (int)round(w[i]*scale+0.5);
+    values[i] = (int)round(w[i]*scale);
 }
 
 template <class EvalOrEvalBase>
