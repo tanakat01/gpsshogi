@@ -35,7 +35,7 @@ void analyze(const std::string& output_prefix,
 	     bool high_rating_only);
 
 boost::scoped_ptr<gpsshogi::Eval> my_eval;
-std::string eval_type;
+std::string eval_type, loss_function;
 size_t num_iteration, num_iteration_internal;
 double lambda;
 size_t min_rating = 1500;
@@ -108,6 +108,9 @@ int main(int argc, char **argv)
     ("cross-validation-start",
      po::value<int>(&cross_start)->default_value(200000),
      "Start ID of record in kisen file to do cross validation")
+    ("loss-function,l",
+     po::value<std::string>(&loss_function)->default_value(std::string("log")),
+     "loss function (log, hinge, exp, sigmoid)")
     ("eta-increment",
      po::value<double>(&eta_increment)->default_value(1.2),
      "scale to modify eta")
@@ -217,7 +220,18 @@ void ProcessPV::operator()() const
 	continue;
       ++num_pv;
 
-      errors[thread_id].add(LogLoss::addGradient(w, *instance, gradient[thread_id]));
+      double loss = 0;
+      if (loss_function == "sigmoid") 
+	loss = SigmoidLoss::addGradient(w, *instance, gradient[thread_id]);
+      else if (loss_function == "hinge") 
+	loss = HingeLoss::addGradient(w, *instance, gradient[thread_id]);
+      else if (loss_function == "exp") 
+	loss = ExpLoss::addGradient(w, *instance, gradient[thread_id]);
+      else {
+	assert(loss_function == "log");
+	loss = LogLoss::addGradient(w, *instance, gradient[thread_id]);
+      }
+      errors[thread_id].add(loss);
     }
   }
 }
@@ -396,8 +410,6 @@ void analyze(const std::string& output_prefix,
     std::cerr << "  cpu time " << consumed / CLOCKS_PER_SEC 
 	      << "  skip by rating " << skip_by_rating << "\n";
     
-    now = time(0);
-    os << " count " << ctime(&now);
     now = time(0);
     os << " start l1ball " << ctime(&now);
     consumed = clock();
