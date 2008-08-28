@@ -166,12 +166,9 @@ void gpsshogi::
 ProgressFeatureBase::setWeight(const double *w)
 {
   double scale = 0.0;
-  for (size_t i=0; i<dimension(); ++i) {
+  for (size_t i=0; i<dimension(); ++i)
     scale += std::abs(w[i]);
-  }
-  std::cerr << " ProgressFeatureBase sum " << scale << "\n";
-  scale = 8.0/scale*dimension();
-  std::cerr << " ProgressFeatureBase scale " << scale << "\n";
+  scale = meanAbsProgress()/scale*dimension();
   int dim = 0;
   for (size_t i=0; i<all.size(); ++i) {
     all[i].setWeightScale(&w[0]+dim, scale);
@@ -249,6 +246,11 @@ gpsshogi::NullProgressFeatureEval::~NullProgressFeatureEval()
 {
 }
 
+double gpsshogi::NullProgressFeatureEval::meanAbsProgress() const
+{
+  return 1.0;
+}
+
 /* ------------------------------------------------------------------------- */
 
 struct gpsshogi::HandProgressFeatureEval::HandProgress : public EvalComponent
@@ -289,6 +291,11 @@ gpsshogi::HandProgressFeatureEval::HandProgressFeatureEval()
 
 gpsshogi::HandProgressFeatureEval::~HandProgressFeatureEval()
 {
+}
+
+double gpsshogi::HandProgressFeatureEval::meanAbsProgress() const
+{
+  return 8.0;
 }
 
 /* ------------------------------------------------------------------------- */
