@@ -120,6 +120,74 @@ void gpsshogi::RookPawn::showSummary(std::ostream &os) const
   os << name() << " " << value(0) << std::endl;
 }
 
+int gpsshogi::AllMajor::eval(const NumEffectState &state) const
+{
+  int black_major_count = 0;
+  for (int i = PtypeTraits<ROOK>::indexMin;
+       i < PtypeTraits<ROOK>::indexLimit;
+       ++i)
+  {
+    const Piece piece = state.getPieceOf(i);
+    if (piece.owner() == BLACK)
+      ++black_major_count;
+  }
+  for (int i = PtypeTraits<BISHOP>::indexMin;
+       i < PtypeTraits<BISHOP>::indexLimit;
+       ++i)
+  {
+    const Piece piece = state.getPieceOf(i);
+    if (piece.owner() == BLACK)
+      ++black_major_count;
+  }
+  if (black_major_count == 0)
+    return -value(0);
+  else if (black_major_count == 4)
+    return value(0);
+
+  return 0;
+}
+
+void gpsshogi::AllMajor::features(
+  const osl::state::NumEffectState &state,
+  double& value,
+  osl::stl::vector<std::pair<int, double> >&diffs,
+  int offset) const
+{
+  value = 0.0;
+  int black_major_count = 0;
+  for (int i = PtypeTraits<ROOK>::indexMin;
+       i < PtypeTraits<ROOK>::indexLimit;
+       ++i)
+  {
+    const Piece piece = state.getPieceOf(i);
+    if (piece.owner() == BLACK)
+      ++black_major_count;
+  }
+  for (int i = PtypeTraits<BISHOP>::indexMin;
+       i < PtypeTraits<BISHOP>::indexLimit;
+       ++i)
+  {
+    const Piece piece = state.getPieceOf(i);
+    if (piece.owner() == BLACK)
+      ++black_major_count;
+  }
+  if (black_major_count == 0)
+  {
+    diffs.push_back(std::make_pair(offset, -1));
+    value -= this->value(0);
+  }
+  else if (black_major_count == 4)
+  {
+    diffs.push_back(std::make_pair(offset, 1));
+    value += this->value(0);
+  }
+}
+
+void gpsshogi::AllMajor::showSummary(std::ostream &os) const
+{
+  os << name() << " " << value(0) << std::endl;
+}
+
 namespace gpsshogi
 {
   template class MajorPieceYBase<ROOK>;
