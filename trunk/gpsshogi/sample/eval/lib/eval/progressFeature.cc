@@ -208,6 +208,7 @@ ProgressFeatureBase::features(const NumEffectState& state, double& value,
   }
   out.push_back(std::make_pair(dimension()-1, eval.openingValue()+eval.progressIndependentValue()));
   int max = maxProgress();
+  progress = std::max(std::min(progress, max), 0);
   value = eval.progressIndependentValue()*max
       + eval.openingValue()*(max - progress)
       + eval.endgameValue()*progress;
