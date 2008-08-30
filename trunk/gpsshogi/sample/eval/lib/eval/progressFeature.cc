@@ -4,6 +4,7 @@
 #include "osl/eval/experimental/testEval.h"
 #include "osl/stl/stack.h"
 #include "osl/progress/effect5x3.h"
+#include "osl/pieceStand.h"
 #include <functional>
 #include <numeric>
 #include <fstream>
@@ -14,7 +15,7 @@ typedef osl::eval::experimental::TestEval test_eval_t;
 
 gpsshogi::
 ProgressFeatureBase::ProgressFeatureBase()
-  : max_progress(16)
+  : max_progress(32)
 {
   static bool initialized = false;
   if (! initialized) {
@@ -296,6 +297,204 @@ gpsshogi::HandProgressFeatureEval::~HandProgressFeatureEval()
 double gpsshogi::HandProgressFeatureEval::meanAbsProgress() const
 {
   return 8.0;
+}
+
+
+namespace gpsshogi
+{
+  using namespace osl;
+
+  class ProgressPieceStand : public EvalComponent
+  {
+  public:
+    ProgressPieceStand() : EvalComponent(osl::Piece::SIZE) {
+      for (size_t i = 0; i < dimension(); ++i)
+	values[i] = 1;
+    }
+    int eval(const osl::state::NumEffectState &state) const;
+    int evalWithUpdate(const osl::state::NumEffectState &state,
+		       osl::Move moved, int last_value) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    void showSummary(std::ostream &os) const;
+    const std::string name() const { return "ProgressPieceStand"; };
+  };
+
+  class Effect5x3 : public EvalComponent
+  {
+    template <osl::Player P>
+    static void effect5x3X(const osl::state::NumEffectState &state,
+			   osl::misc::CArray<int, 5> &result)
+    {
+      const Position king = state.getKingPosition<P>();
+      const Position center = Centering5x3::adjustCenter(king);
+      const int min_x = center.x() - 2;
+      const int min_y = center.y() - 1;
+
+      for (int dx=0; dx<5; ++dx)
+      {
+	for (int dy=0; dy<3; ++dy)
+	{
+	  const Position target(min_x+dx,min_y+dy);
+	  result[std::abs(target.x() - king.x())] +=
+	    state.countEffect(PlayerTraits<P>::opponent, target);
+	}
+      }
+    }
+  public:
+    Effect5x3() : EvalComponent(5)
+    {
+      for (size_t i = 0; i < dimension(); ++i)
+	values[i] = 2;
+    }
+    int eval(const osl::state::NumEffectState& state) const
+    {
+      CArray<int, 5> count;
+      count.fill(0);
+      effect5x3X<BLACK>(state, count);
+      effect5x3X<WHITE>(state, count);
+      int result = 0;
+      for (size_t i = 0; i < count.size(); ++i)
+      {
+	result += value(i) * count[i];
+      }
+      return result;
+    }
+    void features(const osl::state::NumEffectState& state, double& value, osl::stl::vector<std::pair<int, double> >& out, int offset) const
+    {
+      CArray<int, 5> count;
+      count.fill(0);
+      effect5x3X<BLACK>(state, count);
+      effect5x3X<WHITE>(state, count);
+      value = 0;
+      for (size_t i = 0; i < count.size(); ++i)
+      {
+	if (count[i] != 0)
+	{
+	  value += this->value(i) * count[i];
+	  out.push_back(std::make_pair(offset + i, count[i]));
+	}
+      }
+    }
+    const std::string name() const
+    {
+      return "Effect5x3";
+    }
+    void showSummary(std::ostream& os) const
+    {
+      os << name();
+      for (size_t i = 0; i < dimension(); ++i)
+      {
+	os << " " << value(i);
+      }
+      os << std::endl;;
+    }
+  };
+};
+
+int gpsshogi::ProgressPieceStand::evalWithUpdate(
+  const osl::state::NumEffectState &state, osl::Move moved,
+  int last_value) const
+{
+  osl::Ptype captured = moved.capturePtype();
+  if (moved.isDrop())
+  {
+    int count = state.countPiecesOnStand(moved.player(), moved.ptype()) + 1;
+    return last_value -
+      value(Ptype_Table.getIndexMin(moved.ptype()) + count - 1);
+  }
+  else if (captured != PTYPE_EMPTY)
+  {
+    Ptype ptype = unpromote(captured);
+    int count = state.countPiecesOnStand(moved.player(), ptype);
+    return last_value +
+      value(Ptype_Table.getIndexMin(ptype) + count - 1) ;
+  }
+  else
+    return last_value;
+}
+
+int gpsshogi::ProgressPieceStand::eval(
+  const osl::state::NumEffectState &state) const
+{
+  int result = 0;
+  for (size_t i = 0; i < osl::PieceStand::order.size(); ++i)
+  {
+    const Ptype ptype = osl::PieceStand::order[i];
+    const int black_count =
+      state.countPiecesOnStand(osl::BLACK, osl::PieceStand::order[i]);
+    const int white_count =
+      state.countPiecesOnStand(osl::WHITE, osl::PieceStand::order[i]);
+    for (int j = 0; j < black_count; ++j)
+    {
+      result += value(Ptype_Table.getIndexMin(ptype) + j);
+    }
+    for (int j = 0; j < white_count; ++j)
+    {
+      result += value(Ptype_Table.getIndexMin(ptype) + j);
+    }
+  }
+  return result;
+}
+
+void gpsshogi::ProgressPieceStand::features(
+  const osl::state::NumEffectState &state, double& value,
+  osl::stl::vector<std::pair<int, double> >&diffs,
+  int offset) const
+{
+  value = 0.0;
+  for (size_t i = 0; i < osl::PieceStand::order.size(); ++i)
+  {
+    const Ptype ptype = osl::PieceStand::order[i];
+    const int black_count =
+      state.countPiecesOnStand(osl::BLACK, osl::PieceStand::order[i]);
+    const int white_count =
+      state.countPiecesOnStand(osl::WHITE, osl::PieceStand::order[i]);
+    const int max = std::max(black_count, white_count);
+    const int min = std::min(black_count, white_count);
+    for (int j = 0; j < min; ++j)
+    {
+      const int index = Ptype_Table.getIndexMin(ptype) + j;
+      value += this->value(index) * 2;
+      diffs.push_back(std::make_pair(offset + index, 2));
+    }
+    for (int j = min; j < max; ++j)
+    {
+      const int index = Ptype_Table.getIndexMin(ptype) + j;
+      value += this->value(index) * 1;
+      diffs.push_back(std::make_pair(offset + index, 1));
+    }
+  }
+}
+
+void gpsshogi::ProgressPieceStand::showSummary(std::ostream &os) const
+{
+  os << "Stand ";
+  for (size_t i = 0; i < osl::PieceStand::order.size(); ++i)
+  {
+    Ptype ptype = osl::PieceStand::order[i];
+    os << ptype << " ";
+    for (int j = Ptype_Table.getIndexMin(ptype);
+	 j < Ptype_Table.getIndexLimit(ptype);
+	 ++j)
+    {
+      os << this->value(j) << " ";
+    }
+    os << std::endl;
+  }
+}
+
+gpsshogi::EffectProgressFeatureEval::EffectProgressFeatureEval()
+{
+  all.push_back(new Effect5x3);
+  all.push_back(new ProgressPieceStand);
+  addFinished();
+}
+
+double gpsshogi::EffectProgressFeatureEval::meanAbsProgress() const
+{
+  return 16.0;
 }
 
 /* ------------------------------------------------------------------------- */

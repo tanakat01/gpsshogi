@@ -79,6 +79,14 @@ namespace gpsshogi
     ~HandProgressFeatureEval();
     double meanAbsProgress() const;
   };
+
+  class EffectProgressFeatureEval : public ProgressFeatureBase
+  {
+  public:
+    EffectProgressFeatureEval();
+    ~EffectProgressFeatureEval() { }
+    double meanAbsProgress() const;
+  };
 }
 
 #endif /* _PROGRESSFEATURE_H */
