@@ -52,5 +52,8 @@ gpsshogi::EvalFactory::newEval(const std::string &name)
   else if (name == "handprogress") {
     return new gpsshogi::HandProgressFeatureEval();
   }
+  else if (name == "effectprogress") {
+    return new gpsshogi::EffectProgressFeatureEval();
+  }
   return NULL;
 }
