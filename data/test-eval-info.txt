@@ -20,6 +20,9 @@ RookY 9
 PRookY 9
 BishopY 9
 PBishopY 9
+GoldRetreat 9
+SilverRetreat 9
+KnightAdvance 9
 #* endgame
 PieceStand 40
 PieceKingRelativeAttack 2142
@@ -35,3 +38,6 @@ RookY 9
 PRookY 9
 BishopY 9
 PBishopY 9
+GoldRetreat 9
+SilverRetreat 9
+KnightAdvance 9
