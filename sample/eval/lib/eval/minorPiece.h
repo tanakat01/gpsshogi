@@ -120,6 +120,18 @@ namespace gpsshogi
     void showSummary(std::ostream &os) const;
     const std::string name() const { return "NoPawnOnStand"; };
   };
+
+  class AllGold : public EvalComponent
+  {
+  public:
+    AllGold() : EvalComponent(1) { }
+    int eval(const osl::state::NumEffectState &state) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    void showSummary(std::ostream &os) const;
+    const std::string name() const { return "AllGold"; };
+  };
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_MINORPIECE_H */

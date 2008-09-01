@@ -496,3 +496,56 @@ void gpsshogi::NoPawnOnStand::showSummary(std::ostream &os) const
 {
   os << name() << " " << this->value(0) << std::endl;
 }
+
+int gpsshogi::AllGold::eval(const NumEffectState &state) const
+{
+  int black_gold_count = 0;
+  for (int i = PtypeTraits<GOLD>::indexMin;
+       i < PtypeTraits<GOLD>::indexLimit;
+       ++i)
+  {
+    const Piece piece = state.getPieceOf(i);
+    if (piece.owner() == BLACK)
+      ++black_gold_count;
+  }
+  if (black_gold_count == 0)
+    return -value(0);
+  else if (black_gold_count == 4)
+    return value(0);
+
+  return 0;
+}
+
+void gpsshogi::AllGold::features(
+  const osl::state::NumEffectState &state,
+  double& value,
+  osl::stl::vector<std::pair<int, double> >&diffs,
+  int offset) const
+{
+  value = 0.0;
+  int black_gold_count = 0;
+  for (int i = PtypeTraits<GOLD>::indexMin;
+       i < PtypeTraits<GOLD>::indexLimit;
+       ++i)
+  {
+    const Piece piece = state.getPieceOf(i);
+    if (piece.owner() == BLACK)
+      ++black_gold_count;
+  }
+  if (black_gold_count == 0)
+  {
+    diffs.push_back(std::make_pair(offset, -1));
+    value = -this->value(0);
+  }
+  else if (black_gold_count == 4)
+  {
+    diffs.push_back(std::make_pair(offset, 1));
+    value = this->value(0);
+  }
+}
+
+void gpsshogi::AllGold::showSummary(std::ostream &os) const
+{
+  os << name() << " " << value(0) << std::endl;
+}
+
