@@ -11,12 +11,97 @@ inline double sign(double a)
 {
   return (a >= 0.0) ? 1.0 : -1.0;
 }
+/* ------------------------------------------------------------------------- */
 
 gpsshogi::
-L1Ball::L1Ball() : eta0(1e-4), tolerance(1e-6), mean_abs_weight(1.0), eta_increment(1.2), max_iteration(64)
+L1BallBase::L1BallBase() : eta0(1e-4), tolerance(1e-6), mean_abs_weight(1.0), eta_increment(1.2), max_iteration(64)
 {
 }
 
+gpsshogi::
+L1BallBase::~L1BallBase()
+{
+}
+
+inline int pick(const gpsshogi::L1Ball::valarray_t& v, const osl::vector<int>& U) 
+{
+  // better to use random()?
+  int k[3] = { v[U.front()], v[U[U.size()/2]], v[U.back()] };
+  std::sort(k, k+3);
+  if (k[1] == v[U.front()]) return U.front();
+  if (k[1] == v[U.back()]) return U.back();
+  return U[U.size()/2];
+}
+double gpsshogi::L1BallBase::findTheta(const valarray_t& v, double z)
+{
+  osl::vector<int> U(v.size()), G, L;
+  for (size_t i=0; i<v.size(); ++i)
+    U[i] = i;
+  double s = 0;
+  int rho = 0;
+  while (! U.empty()) {
+    int k = pick(v, U);
+    double ds = 0.0;
+    G.clear();
+    L.clear();
+    for (size_t i=0; i<U.size(); ++i) {
+      if (v[U[i]] < v[k]) {
+	L.push_back(U[i]);
+	continue;
+      }
+      if (U[i] != k)
+	G.push_back(U[i]);
+      ds += v[U[i]];
+    }
+    if (s + ds - (rho + G.size()+1)*v[k] < z) {
+      s += ds;
+      rho += G.size()+1;
+      U.swap(L);
+    }
+    else {
+      U.swap(G);
+    }
+  }
+  return (s-z)/rho;
+}
+
+gpsshogi::L1BallBase::valarray_t 
+gpsshogi::L1BallBase::projection(const valarray_t& v, double z)
+{
+  valarray_t mu(v);
+  double vsum = 0.0;
+  for (size_t i=0; i<v.size(); ++i) {
+    mu[i] = std::abs(v[i]);
+    vsum += mu[i];
+  }
+  if (vsum <= z)
+    return v;
+  std::cerr << '^';
+  double theta = findTheta(mu, z);
+  // reuse mu
+  for (size_t i=0; i<v.size(); ++i)
+    mu[i] = sign(v[i])*std::max(0.0, std::abs(v[i]) - theta);
+  return mu;    
+}
+
+void gpsshogi::L1BallBase::iterationHead(int i, const valarray_t& w, double)
+{
+}
+
+double gpsshogi::L1BallBase::l1norm(const valarray_t& w)
+{
+  double sum = 0.0;
+  for (size_t i=0; i<w.size(); ++i)
+    sum += std::abs(w[i]);
+  return sum;
+}
+
+/* ------------------------------------------------------------------------- */
+
+gpsshogi::
+L1Ball::L1Ball()
+{
+}
 gpsshogi::
 L1Ball::~L1Ball()
 {
@@ -94,77 +179,110 @@ L1Ball::solve(valarray_t& w)
 #endif
 }
 
-inline int pick(const gpsshogi::L1Ball::valarray_t& v, const osl::vector<int>& U) 
+/* ------------------------------------------------------------------------- */
+
+gpsshogi::
+L1BallSMD::L1BallSMD()
 {
-  // better to use random()?
-  int k[3] = { v[U.front()], v[U[U.size()/2]], v[U.back()] };
-  std::sort(k, k+3);
-  if (k[1] == v[U.front()]) return U.front();
-  if (k[1] == v[U.back()]) return U.back();
-  return U[U.size()/2];
 }
-double gpsshogi::L1Ball::findTheta(const valarray_t& v, double z) const
+gpsshogi::
+L1BallSMD::~L1BallSMD()
 {
-  osl::vector<int> U(v.size()), G, L;
-  for (size_t i=0; i<v.size(); ++i)
-    U[i] = i;
-  double s = 0;
-  int rho = 0;
-  while (! U.empty()) {
-    int k = pick(v, U);
-    double ds = 0.0;
-    G.clear();
-    L.clear();
-    for (size_t i=0; i<U.size(); ++i) {
-      if (v[U[i]] < v[k]) {
-	L.push_back(U[i]);
-	continue;
+}
+
+struct gpsshogi::L1BallSMD::Params
+{
+  valarray_t w, eta, v, Hv, gradient;
+  explicit Params(size_t l) : w(l), eta(l), v(l), Hv(l), gradient(l)
+  {
+  }
+};
+
+void gpsshogi::
+L1BallSMD::solve(valarray_t& weight)
+{
+  Params prev(weight.size()), cur(weight.size()), next(weight.size());
+  double lambda_for_v = eta0, meta_mu = 0.1;
+  double prev_error = 0, min_error = 1e8;
+  int successive_improvement = 0, total_failure = 0;
+  cur.eta = cur.v = eta0;
+  cur.w = weight;
+  prev = cur;
+  
+  int t=0; for (; t<max_iteration; ++t) {
+    iterationHead(t, cur.w, prev_error);
+    next = cur;
+    double err;
+    if (t)
+      next.v = lambda_for_v*cur.v - cur.eta*(cur.gradient + lambda_for_v*cur.Hv);
+
+    makeGradient(cur.w, next.gradient, err, next.v, next.Hv);
+#ifdef L1BALL_SMD_VERBOSE
+    std::cerr << "t " << t << "\n";
+    std::cerr << "w ";
+    for (size_t i=0; i<cur.w.size(); ++i) std::cerr << " " << cur.w[i];
+    std::cerr << "\n";
+    std::cerr << "e ";
+    for (size_t i=0; i<cur.w.size(); ++i) std::cerr << " " << next.eta[i];
+    std::cerr << "\n";
+    std::cerr << "v ";
+    for (size_t i=0; i<cur.w.size(); ++i) std::cerr << " " << next.v[i];
+    std::cerr << "\n";
+    std::cerr << "g ";
+    for (size_t i=0; i<cur.w.size(); ++i) std::cerr << " " << next.gradient[i];
+    std::cerr << "\n";
+    std::cerr << "Hv ";
+    for (size_t i=0; i<cur.w.size(); ++i) std::cerr << " " << next.Hv[i];
+    std::cerr << "\n";
+#endif
+    for (size_t i=0; i<cur.w.size(); ++i) 
+      if (std::abs(next.Hv[i]) > 1e4) {
+	lambda_for_v /= 8.0;
+	break;
       }
-      if (U[i] != k)
-	G.push_back(U[i]);
-      ds += v[U[i]];
+    
+    if (err < tolerance) 
+      break;
+    if (! std::isnormal(err) || (t && err > prev_error)) {
+      if (t == 0)
+	prev.eta *= 0.125;
+      else
+	prev.eta *= 0.5;
+      cur = prev;
+      // meta_mu *= 0.125;
+      --t;
+      if (successive_improvement) {
+	successive_improvement = 0;
+	++total_failure;	// count failure after success
+      }
+      continue;
     }
-    if (s + ds - (rho + G.size()+1)*v[k] < z) {
-      s += ds;
-      rho += G.size()+1;
-      U.swap(L);
+    ++successive_improvement;
+    // improvement in previous iteration confirmed
+    prev = cur;
+    cur = next;
+    if (t == 0 || err < min_error)
+      min_error = err;
+
+    double max_inc = 0.0;
+    for (size_t i=0; i<cur.eta.size(); ++i) 
+      max_inc = std::max(max_inc, -meta_mu*cur.gradient[i]*cur.v[i]);
+    if (max_inc > 0.25) // test for approximation of e(x) =~ 1+x
+      meta_mu *= 0.25/max_inc;
+    for (size_t i=0; i<cur.eta.size(); ++i) {
+      cur.eta[i] = prev.eta[i]*std::max(0.5, 1-meta_mu*cur.gradient[i]*cur.v[i]);
     }
-    else {
-      U.swap(G);
-    }
+    // quick aid for too small initial values
+    if (successive_improvement > total_failure*4+1)
+      cur.eta *= eta_increment;
+    cur.w = projection(cur.w - cur.eta*cur.gradient, mean_abs_weight*cur.w.size());
+    prev_error = err;
   }
-  return (s-z)/rho;
-}
-
-gpsshogi::L1Ball::valarray_t 
-gpsshogi::L1Ball::projection(const valarray_t& v, double z) const
-{
-  valarray_t mu(v);
-  double vsum = 0.0;
-  for (size_t i=0; i<v.size(); ++i) {
-    mu[i] = std::abs(v[i]);
-    vsum += mu[i];
-  }
-  if (vsum <= z)
-    return v;
-  std::cerr << '^';
-  double theta = findTheta(mu, z);
-  // reuse mu
-  for (size_t i=0; i<v.size(); ++i)
-    mu[i] = sign(v[i])*std::max(0.0, std::abs(v[i]) - theta);
-  return mu;    
-}
-
-void gpsshogi::L1Ball::iterationHead(int i, const valarray_t& w, double)
-{
-}
-
-double gpsshogi::L1Ball::l1norm(const valarray_t& w)
-{
-  double sum = 0.0;
-  for (size_t i=0; i<w.size(); ++i)
-    sum += std::abs(w[i]);
-  return sum;
+  weight = prev.w;
+  last_iteration = t;
+  last_error = prev_error;
+  last_eta.resize(prev.eta.size());
+  last_eta = prev.eta;
 }
 
 /* ------------------------------------------------------------------------- */
@@ -214,6 +332,40 @@ double gpsshogi::LogLoss::addGradient(const valarray_t& w, const InstanceData& x
     size_t j = x.index[i];
     double v = x.value[i];
     gradient[j] += -1.0/(1.0+A)*A*y*v;
+  }
+  return err;
+}
+
+double gpsshogi::LogLoss::
+addGradient(const valarray_t& w, const valarray_t& x, double y, valarray_t& gradient, 
+	    const valarray_t& v, valarray_t& Hv)
+{
+  assert(gradient.size() == x.size());
+  double d = dot(w, x), B = -y*d, A = exp(B), err = log(1.0+A);
+  double C = 1.0/(1+A)*(-y)*dot(x, v);
+  for (size_t j=0; j<w.size(); ++j) {
+    gradient[j] += -1.0/(1.0+A)*A*y*x[j];
+    Hv[j] += gradient[j] * C;
+  }
+  return err;
+}
+
+double gpsshogi::LogLoss::addGradient(const valarray_t& w, const InstanceData& x, valarray_t& gradient,
+				      const valarray_t& v, valarray_t& Hv)
+{
+  assert(gradient.size() == w.size());
+  double d = dot(x, w);
+  double y = x.y;
+  if (x.y == 0) 
+    y = -1;		// [0,1] => [-1,1]
+  assert(y == 1 || y == -1);
+  double B = -y*d, A = exp(B), err = log(1.0+A);
+  double C = 1.0/(1+A)*(-y)*dot(x, v);
+  for (size_t i=0; i<x.size(); ++i) {
+    size_t j = x.index[i];
+    double v = x.value[i];
+    gradient[j] += -1.0/(1.0+A)*A*y*v;
+    Hv[j] += gradient[j] * C;
   }
   return err;
 }

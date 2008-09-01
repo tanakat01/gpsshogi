@@ -11,22 +11,22 @@ namespace gpsshogi
   /**
    * http://www.conflate.net/icml/paper/2008/361
    */
-  class L1Ball
+  class L1BallBase
   {
   public:
     typedef std::valarray<double> valarray_t;
-  private:
+  protected:
     double eta0, tolerance, mean_abs_weight, eta_increment;
     int max_iteration;
 
     int last_iteration;
     double last_error;
     valarray_t last_eta;
-  public:
-    L1Ball();
-    virtual ~L1Ball();
 
-    void solve(valarray_t& w);
+  public:
+    L1BallBase();
+    virtual ~L1BallBase();
+
     void setEta0(double new_eta0) { eta0 = new_eta0; }
     void setEtaIncrement(double new_eta_increment) { eta_increment = new_eta_increment; }
     void setTolerance(double new_tolerance) { tolerance = new_tolerance; }
@@ -38,12 +38,39 @@ namespace gpsshogi
     const valarray_t& lastEta() const { return last_eta; }
 
     static double l1norm(const valarray_t&);
-  protected:
+    static valarray_t projection(const valarray_t& w, double z);
+    static double findTheta(const valarray_t& v, double z);
+
     virtual void iterationHead(int i, const valarray_t& w, double prev_error);
+    virtual void solve(valarray_t& w)=0;
+  };
+  
+  /** solve by heuristic eta update */
+  class L1Ball : public L1BallBase
+  {
+  public:
+    L1Ball();
+    ~L1Ball();
+
+    void solve(valarray_t& w);
+  protected:
     virtual void makeGradient(const valarray_t& w, valarray_t& gradient, double& error) = 0;
-  private:
-    valarray_t projection(const valarray_t& w, double z) const;
-    double findTheta(const valarray_t& v, double z) const;
+  };
+
+  /** solve by stochastic meta descent */
+  class L1BallSMD : public L1BallBase
+  {
+  public:
+    L1BallSMD();
+    ~L1BallSMD();
+
+    void solve(valarray_t& w);
+
+    struct Params;
+  protected:
+    /** make gradient as well as Hessian-vector product */
+    virtual void makeGradient(const valarray_t& w, valarray_t& gradient, double& error,
+			      const valarray_t& v, valarray_t& Hv) = 0;
   };
 
   struct ValarrayUtil
@@ -58,6 +85,11 @@ namespace gpsshogi
     /** @return loss for this sample */
     static double addGradient(const valarray_t& w, const valarray_t& x, double y, valarray_t& gradient);
     static double addGradient(const valarray_t& w, const InstanceData&, valarray_t& gradient);
+
+    static double addGradient(const valarray_t& w, const valarray_t& x, double y, valarray_t& gradient,
+			      const valarray_t& v, valarray_t& Hv);
+    static double addGradient(const valarray_t& w, const InstanceData&, valarray_t& gradient,
+			      const valarray_t& v, valarray_t& Hv);
   };
 
   struct HingeLoss : public ValarrayUtil
