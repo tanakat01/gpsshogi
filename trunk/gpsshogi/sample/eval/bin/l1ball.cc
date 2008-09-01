@@ -44,6 +44,7 @@ std::vector<std::string> kisen_filenames;
 double scaling_factor, eta_increment;
 size_t num_cpus;
 std::string pv_base;
+bool smd;
 
 int main(int argc, char **argv)
 {
@@ -114,6 +115,9 @@ int main(int argc, char **argv)
     ("eta-increment",
      po::value<double>(&eta_increment)->default_value(1.2),
      "scale to modify eta")
+    ("smd",
+     po::value<bool>(&smd)->default_value(0),
+     "enable stochastic meta descent if 1")
     ("help", "produce help message")
     ;
 
@@ -156,19 +160,22 @@ static KisenAnalyzer::RecordConfig record_configs[MaxThreads];
 
 static int cross_validation_randomness = 1;
 
-valarray_t gradient[MaxThreads];
+valarray_t gradient[MaxThreads], Hv[MaxThreads], v_for_Hv;
 stat::Average errors[MaxThreads];
+int mini_batch_id = 0;
 
 struct ProcessPV
 {
   int thread_id;
   const valarray_t& w;
+  bool make_hv;
 
-  ProcessPV(int tid, const valarray_t& iw) : thread_id(tid), w(iw)
+  ProcessPV(int tid, const valarray_t& iw, bool hv) : thread_id(tid), w(iw), make_hv(hv)
   {
   }
   void operator()() const;
 };
+
 void ProcessPV::operator()() const
 {
   std::string filename = PVGenerator::pv_file(pv_base, thread_id);
@@ -186,6 +193,7 @@ void ProcessPV::operator()() const
   vector<Move> moves;
 
   while (pr.newPosition(record, position)) {
+    ++num_position;
     if (record != cur_record) {
       cur_record = record;
       moves = kisen_file.getMoves(cur_record);
@@ -201,7 +209,6 @@ void ProcessPV::operator()() const
       }
     }
     
-    ++num_position;
     bool has_best_move = pr.readPv(pv);
     assert(has_best_move);
     if (!has_best_move)
@@ -220,6 +227,11 @@ void ProcessPV::operator()() const
 	continue;
       ++num_pv;
 
+#ifdef ENABLE_SMD_MINIBATCH
+    if (make_hv && ((num_pv + mini_batch_id) % 2))
+      continue;
+#endif
+
       double loss = 0;
       if (loss_function == "sigmoid") 
 	loss = SigmoidLoss::addGradient(w, *instance, gradient[thread_id]);
@@ -229,26 +241,64 @@ void ProcessPV::operator()() const
 	loss = ExpLoss::addGradient(w, *instance, gradient[thread_id]);
       else {
 	assert(loss_function == "log");
-	loss = LogLoss::addGradient(w, *instance, gradient[thread_id]);
+	if (make_hv)
+	  loss = LogLoss::addGradient(w, *instance, gradient[thread_id], v_for_Hv, Hv[thread_id]);
+	else
+	  loss = LogLoss::addGradient(w, *instance, gradient[thread_id]);
       }
       errors[thread_id].add(loss);
     }
   }
 }
 
-class L1BallLogreg : public gpsshogi::L1Ball
+/* ------------------------------------------------------------------------- */
+class L1BallLogregUtil
 {
+protected:
   double prev_error, min_error;
-public:
-  L1BallLogreg()
+  int prev_i;
+
+  L1BallLogregUtil()
   {
     prev_error = min_error = 1e8;
+    prev_i = -1;
   }
   void iterationHead(int i, const valarray_t& w, double prev_error);
-  void makeGradient(const valarray_t& w, valarray_t& gradient, double& error);
+  void makeGradient(const valarray_t& w, valarray_t& gradient, double& error, bool make_hv);
 };
-void L1BallLogreg::iterationHead(int i, const valarray_t& w, double error)
+
+void L1BallLogregUtil::makeGradient(const valarray_t& w, valarray_t& out, double& error, bool make_hv)
 {
+  for (size_t i=0; i<num_cpus; ++i) {
+    gradient[i].resize(w.size());
+    gradient[i] = 0.0;
+    if (make_hv) {
+      Hv[i].resize(w.size());
+      Hv[i] = 0.0;
+    }
+    errors[i].clear();
+  }
+  boost::ptr_vector<boost::thread> threads;
+  for (size_t i=0; i<num_cpus; ++i)
+    threads.push_back(new boost::thread(ProcessPV(i, w, make_hv)));
+  for (size_t i=0; i<num_cpus; ++i)
+    threads[i].join();
+
+  out.resize(w.size());
+  out = 0.0;
+  for (size_t i=0; i<num_cpus; ++i) {
+    out += gradient[i];
+    if (i)
+      errors[0].merge(errors[i]);
+  }
+  error = errors[0].getAverage();
+}
+
+void L1BallLogregUtil::iterationHead(int i, const valarray_t& w, double error)
+{
+  if (i == 0 || prev_i == i) 
+    return;
+  prev_i = i;
   if (i == 1 || error < min_error) {
     min_error = error;
     std::cerr << '*';
@@ -262,43 +312,67 @@ void L1BallLogreg::iterationHead(int i, const valarray_t& w, double error)
     std::cerr << error;
   if (i % 50 == 49)
     std::cerr << std::endl << ' ';
+  if (i % 50 == 49) {
+    for (int i=0; i<std::min(16, (int)w.size()); ++i)
+      std::cerr << "  " << w[i];
+    std::cerr << "\n";
+  }
 }
 
-void L1BallLogreg::makeGradient(const valarray_t& w, valarray_t& out, double& error)
+class L1BallLogreg : public gpsshogi::L1Ball, L1BallLogregUtil
 {
-  for (size_t i=0; i<num_cpus; ++i) {
-    gradient[i].resize(w.size());
-    gradient[i] = 0.0;
-    errors[i].clear();
+public:
+  void iterationHead(int i, const valarray_t& w, double prev_error)
+  {
+    L1BallLogregUtil::iterationHead(i, w, prev_error);
   }
-  boost::ptr_vector<boost::thread> threads;
-  for (size_t i=0; i<num_cpus; ++i)
-    threads.push_back(new boost::thread(ProcessPV(i, w)));
-  for (size_t i=0; i<num_cpus; ++i)
-    threads[i].join();
+  void makeGradient(const valarray_t& w, valarray_t& gradient, double& error)
+  {
+    L1BallLogregUtil::makeGradient(w, gradient, error, false);
+  }
+};
 
-  out.resize(w.size());
-  out = 0.0;
-  for (size_t i=0; i<num_cpus; ++i) {
-    out += gradient[i];
-    if (i)
-      errors[0].merge(errors[i]);
+/* ------------------------------------------------------------------------- */
+class L1BallSMDLogreg : public gpsshogi::L1BallSMD, L1BallLogregUtil
+{
+public:
+  void iterationHead(int i, const valarray_t& w, double prev_error)
+  {
+    L1BallLogregUtil::iterationHead(i, w, prev_error);
   }
-  error = errors[0].getAverage();
-}
+  void makeGradient(const valarray_t& w, valarray_t& gradient, double& error,
+		    const valarray_t& v, valarray_t& hv_out)
+  {
+    ++mini_batch_id;
+    v_for_Hv.resize(v.size());
+    v_for_Hv = v;
+    L1BallLogregUtil::makeGradient(w, gradient, error, true);
+    hv_out.resize(w.size());
+    hv_out = 0.0;
+    for (size_t i=0; i<num_cpus; ++i) {
+      hv_out += Hv[i];
+    }
+  }
+};
+
+/* ------------------------------------------------------------------------- */
       
 static double eta = 1e-6;
 void learn(valarray_t& w)
 {
-  L1BallLogreg solver;
-  solver.setMeanAbsWeight(lambda);
-  solver.setTolerance(1e-4);
-  solver.setEta0(eta);
-  solver.setEtaIncrement(eta_increment);
-  solver.setMaxIteration(num_iteration_internal);
-  solver.solve(w);
-  eta = solver.lastEta().sum()/solver.lastEta().size()/2.0;
-  std::cerr << " finished " << solver.lastError() << " " << eta << "\n";
+  boost::scoped_ptr<L1BallBase> solver;
+  if (smd)
+    solver.reset(new L1BallSMDLogreg);
+  else
+    solver.reset(new L1BallLogreg);
+  solver->setMeanAbsWeight(lambda);
+  solver->setTolerance(1e-4);
+  solver->setEta0(eta);
+  solver->setEtaIncrement(eta_increment);
+  solver->setMaxIteration(num_iteration_internal);
+  solver->solve(w);
+  eta = L1Ball::l1norm(solver->lastEta())/solver->lastEta().size()/2.0;
+  std::cerr << " finished " << solver->lastError() << " " << eta << "\n";
 }
 
 struct AggregateStream
@@ -450,6 +524,7 @@ void analyze(const std::string& output_prefix,
   os << ctime(&now);
 }
 
+/* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2
