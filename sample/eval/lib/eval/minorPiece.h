@@ -121,6 +121,59 @@ namespace gpsshogi
     const std::string name() const { return "NoPawnOnStand"; };
   };
 
+  class PawnAndEmptyAndPieceBase : public EvalComponent
+  {
+  public:
+    PawnAndEmptyAndPieceBase(int dim) : EvalComponent(dim) { }
+    int eval(const osl::state::NumEffectState &state) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    const std::string name() const { return "PawnAndEmptyAndPieceBase"; }
+    size_t maxActive() const { return 20; }
+  protected:
+    static int ptypeOIndex(const NumEffectState &state,
+			   const Piece pawn,
+			   const Piece target);
+    virtual int index(const NumEffectState &state,
+		      const Piece pawn,
+		      const Piece target) const = 0;
+  };
+
+  class PawnAndEmptyAndPiece : public PawnAndEmptyAndPieceBase
+  {
+  public:
+    PawnAndEmptyAndPiece() : PawnAndEmptyAndPieceBase(PTYPEO_SIZE) { }
+  protected:
+    int index(const NumEffectState &state,
+	      const Piece pawn,
+	      const Piece target) const;
+    void showSummary(std::ostream &os) const;
+    const std::string name() const { return "PawnAndEmptyAndPiece"; }
+  };
+
+  class PawnAndEmptyAndPieceY : public PawnAndEmptyAndPieceBase
+  {
+  public:
+    PawnAndEmptyAndPieceY() : PawnAndEmptyAndPieceBase(PTYPEO_SIZE * 9) { }
+  protected:
+    int index(const NumEffectState &state,
+	      const Piece pawn,
+	      const Piece target) const;
+    const std::string name() const { return "PawnAndEmptyAndPieceY"; }
+  };
+
+  class PawnAndEmptyAndPieceX : public PawnAndEmptyAndPieceBase
+  {
+  public:
+    PawnAndEmptyAndPieceX() : PawnAndEmptyAndPieceBase(PTYPEO_SIZE * 5) { }
+  protected:
+    int index(const NumEffectState &state,
+	      const Piece pawn,
+	      const Piece target) const;
+    const std::string name() const { return "PawnAndEmptyAndPieceX"; }
+  };
+
   class AllGold : public EvalComponent
   {
   public:

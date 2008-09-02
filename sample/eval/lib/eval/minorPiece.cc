@@ -497,6 +497,127 @@ void gpsshogi::NoPawnOnStand::showSummary(std::ostream &os) const
   os << name() << " " << this->value(0) << std::endl;
 }
 
+int gpsshogi::PawnAndEmptyAndPieceBase::eval(const NumEffectState &state) const
+{
+  int result = 0;
+  for (int i = PtypeTraits<PAWN>::indexMin;
+       i < PtypeTraits<PAWN>::indexLimit; ++i)
+  {
+    const Piece pawn = state.getPieceOf(i);
+    if (pawn.isOnBoard() && !pawn.isPromoted() &&
+	((pawn.owner() == BLACK && pawn.position().y() >= 3) ||
+	 (pawn.owner() == WHITE && pawn.position().y() <= 7)))
+    {
+      if (pawn.owner() == BLACK &&
+	  state.getPieceAt(Position(pawn.position().x(),
+				    pawn.position().y() - 1)).isEmpty())
+      {
+	result += value(index(state, pawn,
+			      state.getPieceAt(Position(pawn.position().x(),
+							pawn.position().y() - 2))));
+      }
+      else if (pawn.owner() == WHITE &&
+	       state.getPieceAt(Position(pawn.position().x(),
+					 pawn.position().y() + 1)).isEmpty())
+      {
+	result -= value(index(state, pawn,
+			      state.getPieceAt(Position(pawn.position().x(),
+							pawn.position().y() + 2))));
+      }
+    }
+  }
+  return result;
+}
+
+int gpsshogi::PawnAndEmptyAndPieceBase::ptypeOIndex(
+  const NumEffectState &state,
+  const Piece pawn,
+  const Piece target)
+{
+  if (target.isEmpty() || pawn.owner() == BLACK)
+    return osl::ptypeOIndex(target.ptypeO());
+  return osl::ptypeOIndex(NEW_PTYPEO(alt(target.owner()), target.ptype()));
+}
+
+void gpsshogi::PawnAndEmptyAndPieceBase::features(
+  const NumEffectState &state, double& value,
+  osl::stl::vector<std::pair<int, double> >&diffs,
+  int offset) const
+{
+  CArray<int, PTYPEO_SIZE * 9> feature_count;
+  feature_count.fill(0);
+  for (int i = PtypeTraits<PAWN>::indexMin;
+       i < PtypeTraits<PAWN>::indexLimit; ++i)
+  {
+    const Piece pawn = state.getPieceOf(i);
+    if (pawn.isOnBoard() && !pawn.isPromoted() &&
+	((pawn.owner() == BLACK && pawn.position().y() >= 3) ||
+	 (pawn.owner() == WHITE && pawn.position().y() <= 7)))
+    {
+      if (pawn.owner() == BLACK &&
+	  state.getPieceAt(Position(pawn.position().x(),
+				    pawn.position().y() - 1)).isEmpty())
+      {
+	++feature_count[index(state, pawn,
+			    state.getPieceAt(Position(pawn.position().x(),
+						      pawn.position().y() - 2)))];
+      }
+      else if (pawn.owner() == WHITE &&
+	       state.getPieceAt(Position(pawn.position().x(),
+					 pawn.position().y() + 1)).isEmpty())
+      {
+	--feature_count[index(state, pawn,
+			      state.getPieceAt(Position(pawn.position().x(),
+							pawn.position().y() + 2)))];
+      }
+    }
+  }
+  for (size_t i = 0; i < feature_count.size(); ++i)
+  {
+    if (feature_count[i] != 0)
+    {
+      diffs.push_back(std::make_pair(offset+i, feature_count[i]));
+      value += feature_count[i] * this->value(i);
+    }
+  }
+}
+
+int gpsshogi::PawnAndEmptyAndPiece::index(const NumEffectState &state,
+					  const Piece pawn,
+					  const Piece target) const
+{
+  return ptypeOIndex(state, pawn, target);
+}
+
+void gpsshogi::PawnAndEmptyAndPiece::showSummary(std::ostream &os) const
+{
+  os << name();
+  for (size_t i = 0; i < dimension(); ++i)
+  {
+    os << " " << value(i);
+  }
+  os << std::endl;
+}
+
+int gpsshogi::PawnAndEmptyAndPieceY::index(const NumEffectState &state,
+					   const Piece pawn,
+					   const Piece target) const
+{
+  const int ptypeo_index = ptypeOIndex(state, pawn, target);
+  const int y = (pawn.owner() == BLACK ? pawn.position().y() : 10 - pawn.position().y());
+  return ptypeo_index * 9 + y - 1;
+}
+
+int gpsshogi::PawnAndEmptyAndPieceX::index(const NumEffectState &state,
+					   const Piece pawn,
+					   const Piece target) const
+{
+  const int ptypeo_index = ptypeOIndex(state, pawn, target);
+  const int x = (pawn.position().x() <= 5 ? pawn.position().x() :
+		 10 - pawn.position().x());
+  return ptypeo_index * 5 + x - 1;
+}
+
 int gpsshogi::AllGold::eval(const NumEffectState &state) const
 {
   int black_gold_count = 0;
