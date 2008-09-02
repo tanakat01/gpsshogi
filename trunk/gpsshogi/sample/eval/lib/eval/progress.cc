@@ -111,7 +111,7 @@ ProgressRichEvalBase::maxActive() const
 class gpsshogi::ProgressRichEvalBase::Stack : public EvalValueStack
 {
   const ProgressRichEvalBase *eval;
-  enum { OthersLimit = 16 };
+  enum { OthersLimit = 32 };
   struct Entry
   {
     int sum;
@@ -463,6 +463,12 @@ ProgressKingTable::ProgressKingTable()
   opening.push_back(new PRookY);
   opening.push_back(new BishopY);
   opening.push_back(new PBishopY);
+  opening.push_back(new GoldRetreat);
+  opening.push_back(new SilverRetreat);
+  opening.push_back(new KnightAdvance);
+  opening.push_back(new AllMajor);
+  opening.push_back(new KingXBlocked);
+  opening.push_back(new RookPawn);
   endgame.push_back(new PieceStand);
   endgame.push_back(new PieceKingRelative);
   endgame.push_back(new PieceKingRelative(false));
@@ -477,6 +483,12 @@ ProgressKingTable::ProgressKingTable()
   endgame.push_back(new PRookY);
   endgame.push_back(new BishopY);
   endgame.push_back(new PBishopY);
+  endgame.push_back(new GoldRetreat);
+  endgame.push_back(new SilverRetreat);
+  endgame.push_back(new KnightAdvance);
+  endgame.push_back(new AllMajor);
+  endgame.push_back(new KingXBlocked);
+  endgame.push_back(new RookPawn);
   addFinished();
 }
 
