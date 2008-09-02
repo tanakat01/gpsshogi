@@ -23,6 +23,9 @@ PBishopY 9
 GoldRetreat 9
 SilverRetreat 9
 KnightAdvance 9
+AllMajor 1
+KingXBlocked 10
+RookPawn 1
 #* endgame
 PieceStand 40
 PieceKingRelativeAttack 2142
@@ -41,3 +44,6 @@ PBishopY 9
 GoldRetreat 9
 SilverRetreat 9
 KnightAdvance 9
+AllMajor 1
+KingXBlocked 10
+RookPawn 1
