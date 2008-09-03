@@ -23,6 +23,7 @@
 #include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/progressEval.h"
 #include "osl/eval/experimental/testEval.h"
+#include "osl/progress/experimental/testProgress.h"
 #include "osl/misc/perfmon.h"
 #include "osl/search/searchRecorder.h"
 #include "osl/oslConfig.h"
@@ -169,7 +170,15 @@ void play(int argc,char **argv)
     std::cerr << eval_options.pair_table_filename << " read error\n";
     throw std::runtime_error("evaluation function setup failure");
   }
-
+  {
+    const bool load_success 
+      = progress::experimental::TestProgress::setUp();
+    if (! load_success)
+    {
+      std::cerr << "TestProgress data read error\n";
+    throw std::runtime_error("TestProgress setup failure");
+    }
+  }
   if (vm.count("benchmark")) {
     std::auto_ptr<SearchPlayer> player
       (makePlayer(eval_options.eval_type, match_options.use_alpha_beta));
