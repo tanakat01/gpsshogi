@@ -15,6 +15,7 @@
 #include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/eval/progressEval.h"
+#include "osl/progress/experimental/testProgress.h"
 #include "osl/moveLogProb.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/misc/log/htmlPerformanceLog.h"
@@ -118,6 +119,16 @@ int main(int argc, char **argv)
     {
       std::cerr << eval_options.pair_table_filename << " read error\n";
       return 1;
+    }
+
+    {
+      const bool load_success 
+	= progress::experimental::TestProgress::setUp();
+      if (! load_success)
+      {
+	std::cerr << "TestProgress data read error\n";
+	return 1;
+      }
     }
   }
   else if (eval_options.eval_type == "progress"
