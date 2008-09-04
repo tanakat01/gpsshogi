@@ -46,7 +46,8 @@ std::vector<std::string> kisen_filenames;
 double scaling_factor, eta_increment;
 size_t num_cpus;
 std::string pv_base;
-bool smd;
+bool smd, fix_step_size;
+size_t mini_batch_size;
 
 int main(int argc, char **argv)
 {
@@ -120,6 +121,12 @@ int main(int argc, char **argv)
     ("smd",
      po::value<bool>(&smd)->default_value(0),
      "enable stochastic meta descent if 1")
+    ("mini-batch-size",
+     po::value<size_t>(&mini_batch_size)->default_value(0),
+     "update weights for every 100.0/mini-batch-size% of instances are processed if mini_batch_size > 0")
+    ("fix-step-size",
+     po::value<bool>(&fix_step_size)->default_value(0),
+     "fix step size (only effective when smd == 0")
     ("help", "produce help message")
     ;
 
@@ -140,7 +147,7 @@ int main(int argc, char **argv)
     std::cerr << options << std::endl;
     return 1;
   }
-  if (vm.count("help")) {
+  if (vm.count("help") || (fix_step_size && smd)) {
     std::cerr << options << std::endl;
     return 0;
   }
@@ -228,6 +235,9 @@ void ProcessPV::operator()() const
     Analyzer::analyzeLeaf(state, pv, *my_eval, selected);
 
     while (pr.readPv(pv)) {
+      ++num_pv;
+      if (mini_batch_size && make_hv && ((num_pv + mini_batch_id) % mini_batch_size == 0))
+	continue;
       Analyzer::analyzeLeaf(state, pv, *my_eval, sibling);
 
       const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
@@ -236,12 +246,6 @@ void ProcessPV::operator()() const
 	= Analyzer::makeInstance(turn_coef, selected, sibling);
       if (instance->index.empty())
 	continue;
-      ++num_pv;
-
-#ifdef ENABLE_SMD_MINIBATCH
-    if (make_hv && ((num_pv + mini_batch_id) % 2))
-      continue;
-#endif
 
       double loss = 0;
       if (loss_function == "sigmoid") 
@@ -374,8 +378,12 @@ void learn(valarray_t& w)
   boost::scoped_ptr<L1BallBase> solver;
   if (smd)
     solver.reset(new L1BallSMDLogreg);
-  else
-    solver.reset(new L1BallLogreg);
+  else {
+    L1BallLogreg *l = new L1BallLogreg;
+    if (fix_step_size)
+      l->setFixStepSize(true);
+    solver.reset(l);
+  }
   solver->setMeanAbsWeight(lambda);
   solver->setTolerance(1e-4);
   solver->setEta0(eta);
