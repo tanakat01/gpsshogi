@@ -9,6 +9,8 @@
 #include "osl/state/numEffectState.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/misc/realTime.h"
+#include "osl/eval/experimental/testEval.h"
+#include "osl/progress/experimental/testProgress.h"
 
 #include <boost/ptr_container/ptr_vector.hpp>
 #include <boost/scoped_ptr.hpp>
@@ -148,6 +150,15 @@ int main(int argc, char **argv)
   }    
   if (! high_rating_only)
     min_rating = 0;
+
+  if (!osl::eval::experimental::TestEval::setUp()) {
+    std::cerr << "TestEval set up failed";
+    // fall through as this might not be fatal depending on eval type used
+  }
+  if (!osl::progress::experimental::TestProgress::setUp()) {
+    std::cerr << "TestProgress set up failed";
+    // fall through as this might not be fatal depending on eval type used
+  }
 
   analyze(output_prefix, kisen_start, num_records,
 	  initial_value, cross_start, 
