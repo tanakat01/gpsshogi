@@ -108,6 +108,7 @@ void L1BallTest::testSolve()
     solver.setEta0(0.1);
     valarray_t w(num_f);
     w = 0.0;
+    // solver.setFixWidth(true);
     solver.solve(w);
     CPPUNIT_ASSERT(solver.lastIteration() > 0);
     CPPUNIT_ASSERT(solver.lastError() < 0.1);

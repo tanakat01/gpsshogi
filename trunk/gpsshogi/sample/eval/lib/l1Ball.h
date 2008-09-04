@@ -48,10 +48,12 @@ namespace gpsshogi
   /** solve by heuristic eta update */
   class L1Ball : public L1BallBase
   {
+    bool fix_step_size;
   public:
     L1Ball();
     ~L1Ball();
 
+    void setFixStepSize(bool new_fix_step_size) { fix_step_size = new_fix_step_size; }
     void solve(valarray_t& w);
   protected:
     virtual void makeGradient(const valarray_t& w, valarray_t& gradient, double& error) = 0;
@@ -95,14 +97,20 @@ namespace gpsshogi
   struct HingeLoss : public ValarrayUtil
   {
     static double addGradient(const valarray_t& w, const InstanceData&, valarray_t& gradient);
+    static double addGradient(const valarray_t& w, const InstanceData&, valarray_t& gradient,
+			      const valarray_t& v, valarray_t& Hv);
   };
   struct ExpLoss : public ValarrayUtil
   {
     static double addGradient(const valarray_t& w, const InstanceData&, valarray_t& gradient);
+    static double addGradient(const valarray_t& w, const InstanceData&, valarray_t& gradient,
+			      const valarray_t& v, valarray_t& Hv);
   };
   struct SigmoidLoss : public ValarrayUtil
   {
     static double addGradient(const valarray_t& w, const InstanceData&, valarray_t& gradient);
+    static double addGradient(const valarray_t& w, const InstanceData&, valarray_t& gradient,
+			      const valarray_t& v, valarray_t& Hv);
   };
 
 }

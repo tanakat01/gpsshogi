@@ -99,7 +99,7 @@ double gpsshogi::L1BallBase::l1norm(const valarray_t& w)
 /* ------------------------------------------------------------------------- */
 
 gpsshogi::
-L1Ball::L1Ball()
+L1Ball::L1Ball() : fix_step_size(false)
 {
 }
 gpsshogi::
@@ -143,7 +143,19 @@ L1Ball::solve(valarray_t& w)
       best_w = w;
       min_error = err;
     }
-    w = projection(w - eta*gradient, mean_abs_weight*w.size());
+    if (fix_step_size) {
+      valarray_t signs(gradient.size());
+      for (size_t i=0; i<gradient.size(); ++i) {
+	if (gradient[i] > 0) 
+	  signs[i] = 1;
+	else if (gradient[i] < 0) 
+	  signs[i] = -1;
+      }
+      w = projection(w - eta*signs, mean_abs_weight*w.size());
+    }
+    else {
+      w = projection(w - eta*gradient, mean_abs_weight*w.size());
+    }
     for (size_t i=0; i<w.size(); ++i) {
       if (t) {
 	if (prev_sign[i] != sign(gradient[i])) {
@@ -202,7 +214,7 @@ void gpsshogi::
 L1BallSMD::solve(valarray_t& weight)
 {
   Params prev(weight.size()), cur(weight.size()), next(weight.size());
-  double lambda_for_v = eta0, meta_mu = 0.1;
+  double lambda_for_v = 0.3 /*eta0*/, meta_mu = 0.1;
   double prev_error = 0, min_error = 1e8;
   int successive_improvement = 0, total_failure = 0;
   cur.eta = cur.v = eta0;
@@ -236,7 +248,8 @@ L1BallSMD::solve(valarray_t& weight)
     std::cerr << "\n";
 #endif
     for (size_t i=0; i<cur.w.size(); ++i) 
-      if (std::abs(next.Hv[i]) > 1e4) {
+      if (std::abs(next.Hv[i]) > 1e6) {
+	std::cerr << 'l';
 	lambda_for_v /= 8.0;
 	break;
       }
@@ -344,8 +357,9 @@ addGradient(const valarray_t& w, const valarray_t& x, double y, valarray_t& grad
   double d = dot(w, x), B = -y*d, A = exp(B), err = log(1.0+A);
   double C = 1.0/(1+A)*(-y)*dot(x, v);
   for (size_t j=0; j<w.size(); ++j) {
-    gradient[j] += -1.0/(1.0+A)*A*y*x[j];
-    Hv[j] += gradient[j] * C;
+    double g = -1.0/(1.0+A)*A*y*x[j];
+    gradient[j] += g;
+    Hv[j] += g*C;
   }
   return err;
 }
@@ -364,8 +378,9 @@ double gpsshogi::LogLoss::addGradient(const valarray_t& w, const InstanceData& x
   for (size_t i=0; i<x.size(); ++i) {
     size_t j = x.index[i];
     double v = x.value[i];
-    gradient[j] += -1.0/(1.0+A)*A*y*v;
-    Hv[j] += gradient[j] * C;
+    double g = -1.0/(1.0+A)*A*y*v;
+    gradient[j] += g;
+    Hv[j] += g*C;
   }
   return err;
 }
@@ -387,6 +402,26 @@ double gpsshogi::ExpLoss::addGradient(const valarray_t& w, const InstanceData& x
   return err;
 }
 
+double gpsshogi::ExpLoss::addGradient(const valarray_t& w, const InstanceData& x, valarray_t& gradient,
+				      const valarray_t& v, valarray_t& Hv)
+{
+  assert(gradient.size() == w.size());
+  double y = x.y;
+  if (x.y == 0) 
+    y = -1;		// [0,1] => [-1,1]
+  assert(y == 1 || y == -1);
+  double d = dot(x, w), B = -y*d, err = exp(B);
+  double C = (-y)*dot(x, v);
+  for (size_t i=0; i<x.size(); ++i) {
+    size_t j = x.index[i];
+    double v = x.value[i];
+    double g = err * (-y)*v;
+    gradient[j] += g;
+    Hv[j] += g*C;
+  }
+  return err;
+}
+
 /* ------------------------------------------------------------------------- */
 double gpsshogi::SigmoidLoss::addGradient(const valarray_t& w, const InstanceData& x, valarray_t& gradient)
 {
@@ -400,6 +435,26 @@ double gpsshogi::SigmoidLoss::addGradient(const valarray_t& w, const InstanceDat
     size_t j = x.index[i];
     double v = x.value[i];
     gradient[j] += A * (-y)*v;
+  }
+  return err;
+}
+
+double gpsshogi::SigmoidLoss::addGradient(const valarray_t& w, const InstanceData& x, valarray_t& gradient,
+					  const valarray_t& v, valarray_t& Hv)
+{
+  assert(gradient.size() == w.size());
+  double y = x.y;
+  if (x.y == 0) 
+    y = -1;		// [0,1] => [-1,1]
+  assert(y == 1 || y == -1);
+  double d = dot(x, w), B = -y*d, err = 1.0/(1.0+exp(B)), A = err*(1.0-err);
+  double C = y*(2.0*err-1.0)*dot(x, v);
+  for (size_t i=0; i<x.size(); ++i) {
+    size_t j = x.index[i];
+    double v = x.value[i];
+    double g = A * (-y)*v;
+    gradient[j] += g;
+    Hv[j] += g*C;
   }
   return err;
 }
@@ -421,6 +476,13 @@ double gpsshogi::HingeLoss::addGradient(const valarray_t& w, const InstanceData&
     gradient[j] += -y*v;
   }
   return err;
+}
+
+double gpsshogi::HingeLoss::addGradient(const valarray_t& w, const InstanceData& x, valarray_t& gradient,
+					const valarray_t& /*v*/, valarray_t& /*Hv*/)
+{
+  // H = [0]
+  return addGradient(w, x, gradient);
 }
 
 /* ------------------------------------------------------------------------- */
