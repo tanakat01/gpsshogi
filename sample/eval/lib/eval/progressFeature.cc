@@ -74,9 +74,10 @@ public:
       progress += e.all[i];
     }
     int max = eval->maxProgress();
-    e.eval_value = e.test_eval.progressIndependentValue()*max
-      + e.test_eval.openingValue()*(max - progress)
-      + e.test_eval.endgameValue()*progress;
+    e.eval_value = compose(progress, max,
+			   e.test_eval.progressIndependentValue(),
+			   e.test_eval.openingValue(),
+			   e.test_eval.endgameValue());
     values.push(e);
   }
   void push(const NumEffectState& new_state, Move moved)
@@ -90,9 +91,10 @@ public:
       progress += e.all[i];
     }
     int max = eval->maxProgress();
-    e.eval_value = e.test_eval.progressIndependentValue()*max
-      + e.test_eval.openingValue()*(max - progress)
-      + e.test_eval.endgameValue()*progress;    
+    e.eval_value = compose(progress, max,
+			   e.test_eval.progressIndependentValue(),
+			   e.test_eval.openingValue(),
+			   e.test_eval.endgameValue());
     values.push(e);
   }
   void pop() { assert(! values.empty()); values.pop(); }
@@ -120,10 +122,10 @@ ProgressFeatureBase::eval(const NumEffectState& state) const
     const int value = all[i].eval(state);
     progress += value;
   }
-  int max = maxProgress();
-  return eval.progressIndependentValue()*max
-      + eval.openingValue()*(max - progress)
-      + eval.endgameValue()*progress;    
+  return compose(progress, maxProgress(),
+		 eval.progressIndependentValue(),
+		 eval.openingValue(),
+		 eval.endgameValue());
 }
 
 bool gpsshogi::
@@ -202,16 +204,24 @@ ProgressFeatureBase::features(const NumEffectState& state, double& value,
     progress += his_value;
     dim += all[i].dimension();
   }
-  double scale = eval.endgameValue() - eval.openingValue();
-  for (size_t i = 0; i < out.size(); ++i) {
-    out[i].second *= scale;
-  }
-  out.push_back(std::make_pair(dimension()-1, eval.openingValue()+eval.progressIndependentValue()));
   int max = maxProgress();
-  progress = std::max(std::min(progress, max), 0);
-  value = eval.progressIndependentValue()*max
-      + eval.openingValue()*(max - progress)
-      + eval.endgameValue()*progress;
+  if (progress <= 0 || progress >= max) {
+    out.clear();
+    if (progress <= 0)
+      out.push_back(std::make_pair(dimension()-1, eval.openingValue()+eval.progressIndependentValue()));
+    else
+      out.push_back(std::make_pair(dimension()-1, eval.endgameValue()+eval.progressIndependentValue()));
+  } else {
+    double scale = eval.endgameValue() - eval.openingValue();
+    for (size_t i = 0; i < out.size(); ++i) {
+      out[i].second *= scale;
+    }
+    out.push_back(std::make_pair(dimension()-1, eval.openingValue()+eval.progressIndependentValue()));
+  }
+  value = compose(progress, max, 
+		  eval.progressIndependentValue(),
+		  eval.openingValue(),
+		  eval.endgameValue());
 }
 
 void gpsshogi::
