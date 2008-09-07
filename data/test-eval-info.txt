@@ -12,6 +12,9 @@ King25EffectYDefense 19584
 PieceStand 40
 PieceKingRelativeAttack 2142
 PieceKingRelativeDefense 2142
+Pin 2142
+King8EffectEmptyPosition 32
+King8EffectDefensePosition 32
 King25EmptyNoEffect 15
 PawnDropAttack 9
 PawnDropDefense 9
@@ -26,6 +29,7 @@ KnightAdvance 9
 AllMajor 1
 KingXBlocked 10
 RookPawn 1
+AllGold 1
 #* endgame
 PieceStand 40
 PieceKingRelativeAttack 2142
@@ -47,3 +51,4 @@ KnightAdvance 9
 AllMajor 1
 KingXBlocked 10
 RookPawn 1
+AllGold 1
