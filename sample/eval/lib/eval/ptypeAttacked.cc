@@ -182,6 +182,102 @@ PtypeAttackedLong::showSummary(std::ostream& os) const
   }
 }
 
+int gpsshogi::
+MajorGoldSilverAttacked::index(const NumEffectState &state, Piece piece) const
+{
+  return piece.ptype() + (state.getTurn() == piece.owner() ? 0 : PTYPE_SIZE);
+}
+
+template <osl::Ptype PTYPE>
+int gpsshogi::
+MajorGoldSilverAttacked::evalOne(const NumEffectState &state) const
+{
+  int result = 0;
+  for (int i = PtypeTraits<PTYPE>::indexMin;
+       i < PtypeTraits<PTYPE>::indexLimit;
+       ++i)
+  {
+    const Piece piece = state.getPieceOf(i);
+    if (piece.isOnBoard() &&
+	state.hasEffectBy(alt(piece.owner()), piece.position()))
+    {
+      const int weight = value(index(state, piece));
+      if (piece.owner() == BLACK)
+	result += weight;
+      else
+	result -= weight;
+    }
+  }
+  return result;
+}
+
+int gpsshogi::MajorGoldSilverAttacked::eval(const NumEffectState &state) const
+{
+  int result = 0;
+  result += evalOne<ROOK>(state);
+  result += evalOne<BISHOP>(state);
+  result += evalOne<GOLD>(state);
+  result += evalOne<SILVER>(state);
+
+  return result;
+}
+
+template <osl::Ptype PTYPE>
+void gpsshogi::
+MajorGoldSilverAttacked::featureOne(const NumEffectState &state,
+				    CArray<int, PTYPE_SIZE * 2> &features) const
+{
+  for (int i = PtypeTraits<PTYPE>::indexMin;
+       i < PtypeTraits<PTYPE>::indexLimit;
+       ++i)
+  {
+    const Piece piece = state.getPieceOf(i);
+    if (piece.isOnBoard() &&
+	state.hasEffectBy(alt(piece.owner()), piece.position()))
+    {
+      if (piece.owner() == BLACK)
+	features[index(state, piece)] += 1;
+      else
+	features[index(state, piece)] -= 1;
+    }
+  }
+}
+void gpsshogi::MajorGoldSilverAttacked::features(
+  const NumEffectState &state, double &value,
+  vector<std::pair<int, double> > &diffs, int offset) const
+{
+  CArray<int, PTYPE_SIZE * 2> feature_count;
+  feature_count.fill(0);
+  value = 0.0;
+  featureOne<ROOK>(state, feature_count);
+  featureOne<BISHOP>(state, feature_count);
+  featureOne<GOLD>(state, feature_count);
+  featureOne<SILVER>(state, feature_count);
+  for (size_t i = 0; i < feature_count.size(); ++i)
+  {
+    if (feature_count[i] != 0)
+    {
+      diffs.push_back(std::make_pair(offset + i, feature_count[i]));
+      value += this->value(i) * feature_count[i];
+    }
+  }
+}
+
+void gpsshogi::MajorGoldSilverAttacked::showSummary(std::ostream &os) const
+{
+  os << name() << std::endl;
+  for (int i = 0; i < PTYPE_SIZE; ++i)
+  {
+    const Ptype ptype = static_cast<Ptype>(i);
+    const Ptype basic = unpromote(ptype);
+    if (isMajorBasic(basic) || basic == GOLD || basic == SILVER)
+    {
+      os << ptype << " " << value(i)
+	 << " " << value(i + PTYPE_SIZE) << std::endl;
+    }
+  }
+}
+
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
 // ;;; mode:c++
