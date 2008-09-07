@@ -42,6 +42,27 @@ namespace gpsshogi
     void showSummary(std::ostream&) const;
     const std::string name() const { return "PtypeAttackedLong"; };
   };
+
+  class MajorGoldSilverAttacked : public EvalComponent
+  {
+  private:
+    template <Ptype PTYPE>
+    int evalOne(const NumEffectState &state) const;
+    template <Ptype PTYPE>
+    void featureOne(const NumEffectState &state,
+		    CArray<int, PTYPE_SIZE * 2> &features) const;
+    int index(const NumEffectState &state, Piece piece) const;
+  public:
+    MajorGoldSilverAttacked() : EvalComponent(PTYPE_SIZE * 2) { }
+    ~MajorGoldSilverAttacked() { }
+    int eval(const NumEffectState &state) const;
+
+    void features(const NumEffectState &state, double &value,
+    		  vector<std::pair<int, double> > &diffs, int offset) const;
+
+    void showSummary(std::ostream &os) const;
+    const std::string name() const { return "MajorGoldSilverAttacked"; };
+  };
 }
 #endif /* _PTYPEATTACKED_H */
 // ;;; Local Variables:
