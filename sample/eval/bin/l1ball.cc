@@ -391,7 +391,8 @@ void learn(valarray_t& w)
   solver->setMaxIteration(num_iteration_internal);
   solver->solve(w);
   eta = L1Ball::l1norm(solver->lastEta())/solver->lastEta().size()/2.0;
-  std::cerr << " finished " << solver->lastError() << " " << eta << "\n";
+  std::cerr << " finished " << solver->lastError() << " " << eta
+	    << "(" << solver.lastEta().max() << ")" << "\n";
 }
 
 struct AggregateStream

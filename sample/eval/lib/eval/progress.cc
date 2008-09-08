@@ -128,7 +128,7 @@ public:
     assert((int)eval->endgame.size() <= OthersLimit);
     Entry e;
     e.sum = 0;
-    osl::progress::Effect5x3 progress(state);
+    osl::progress::Effect5x3WithBonus progress(state);
     for (size_t i=0; i<eval->all.size(); ++i) {
       e.all[i] = eval->all[i].eval(state);
       e.sum += e.all[i] * 16;
@@ -147,7 +147,7 @@ public:
   {
     Entry e = values.top();
     e.sum = 0;
-    osl::progress::Effect5x3 progress(new_state);
+    osl::progress::Effect5x3WithBonus progress(new_state);
     for (size_t i=0; i<eval->all.size(); ++i) {
       e.all[i] =
 	eval->all[i].evalWithUpdate(new_state, moved, e.all[i]);
@@ -185,7 +185,7 @@ int gpsshogi::
 ProgressRichEvalBase::eval(const NumEffectState& state) const
 {
   int sum = 0;
-  osl::progress::Effect5x3 progress(state);
+  osl::progress::Effect5x3WithBonus progress(state);
   for (size_t i=0; i<all.size(); ++i) {
     const int value = all[i].eval(state) * 16;
     sum += value;
@@ -294,7 +294,7 @@ ProgressRichEvalBase::features(const NumEffectState& state, double& value,
 			   vector<std::pair<int, double> >& out,
 			   int offset) const
 {
-  osl::progress::Effect5x3 progress(state);
+  osl::progress::Effect5x3WithBonus progress(state);
   int dim = 0;
   for (size_t i=0; i<all.size(); ++i) {
     double his_value = 0.0;
@@ -533,7 +533,7 @@ KProgressRichEval::~KProgressRichEval()
 int gpsshogi::ProgressBonus::effectValue(
   const osl::state::NumEffectState &state) const
 {
-  osl::progress::Effect5x3 progress(state);
+  osl::progress::Effect5x3WithBonus progress(state);
   osl::progress::Effect5x3d defense(state);
 
   return (progress.progress16bonus(osl::WHITE).value() * 2 - defense.progress16(osl::WHITE).value() - progress.progress16bonus(osl::BLACK).value() * 2 + defense.progress16(osl::BLACK).value()) / 2/* * progress.progress16().value() / 16*/;
