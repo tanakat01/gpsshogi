@@ -17,6 +17,7 @@ gpsshogi::
 ProgressFeatureBase::ProgressFeatureBase()
   : max_progress(32)
 {
+  assert(test_eval_t::initialized());
   static bool initialized = false;
   if (! initialized) {
     test_eval_t::setUp();
@@ -391,6 +392,89 @@ namespace gpsshogi
     const std::string name() const
     {
       return "Effect5x3";
+    }
+    void showSummary(std::ostream& os) const
+    {
+      os << name();
+      for (size_t i = 0; i < dimension(); ++i)
+      {
+	os << " " << value(i);
+      }
+      os << std::endl;;
+    }
+  };
+
+  class Effect5x3XY : public EvalComponent
+  {
+    template <Player P>
+    static int index(Position king, Position target)
+    {
+      const int x_diff = std::abs(king.x() - target.x()); // [0, 4]
+      const int y_diff = (P == BLACK ? king.y() - target.y() :
+			  target.y() - king.y()) + 2; // [-2, 2] + 2
+      return x_diff * 5 + y_diff;
+    }
+
+    template <osl::Player P>
+    static void effect5x3(const osl::state::NumEffectState &state,
+			  osl::misc::CArray<int, 25> &result)
+    {
+      const Position king = state.getKingPosition<P>();
+      const Position center = Centering5x3::adjustCenter(king);
+      const int min_x = center.x() - 2;
+      const int min_y = center.y() - 1;
+
+      for (int dx=0; dx<5; ++dx)
+      {
+	for (int dy=0; dy<3; ++dy)
+	{
+	  const Position target(min_x+dx,min_y+dy);
+	  result[index<P>(king, target)] +=
+	    state.countEffect(PlayerTraits<P>::opponent, target);
+	}
+      }
+    }
+  public:
+    Effect5x3XY() : EvalComponent(25)
+    {
+      for (size_t i = 0; i < dimension(); ++i)
+	values[i] = 2;
+    }
+    int eval(const osl::state::NumEffectState& state) const
+    {
+      CArray<int, 25> count;
+      count.fill(0);
+      effect5x3<BLACK>(state, count);
+      effect5x3<WHITE>(state, count);
+      int result = 0;
+      for (size_t i = 0; i < count.size(); ++i)
+      {
+	result += value(i) * count[i];
+      }
+      return result;
+    }
+    void features(const osl::state::NumEffectState& state,
+		  double& value,
+		  osl::stl::vector<std::pair<int, double> >& out,
+		  int offset) const
+    {
+      CArray<int, 25> count;
+      count.fill(0);
+      effect5x3<BLACK>(state, count);
+      effect5x3<WHITE>(state, count);
+      value = 0;
+      for (size_t i = 0; i < count.size(); ++i)
+      {
+	if (count[i] != 0)
+	{
+	  value += this->value(i) * count[i];
+	  out.push_back(std::make_pair(offset + i, count[i]));
+	}
+      }
+    }
+    const std::string name() const
+    {
+      return "Effect5x3XY";
     }
     void showSummary(std::ostream& os) const
     {
