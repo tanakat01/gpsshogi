@@ -1745,6 +1745,85 @@ void gpsshogi::KingXBlocked::features(
   }
 }
 
+int gpsshogi::AnagumaEmpty::index(const NumEffectState &state,
+				  Position king, Position target)
+{
+  return std::abs(king.x() - target.x()) + std::abs(king.y() - target.y()) * 2;
+}
+
+int gpsshogi::AnagumaEmpty::eval(const NumEffectState &state) const
+{
+  int result = 0;
+  CArray<int, DIM> feature_count;
+  feature_count.fill(0);
+  featureOne<BLACK>(state, feature_count);
+  featureOne<WHITE>(state, feature_count);
+
+  for (size_t i = 0; i < feature_count.size(); ++i)
+  {
+    if (feature_count[i] != 0)
+    {
+      result += feature_count[i] * this->value(i);
+    }
+  }
+  return result;
+}
+
+template <osl::Player Defense>
+void gpsshogi::AnagumaEmpty::featureOne(const NumEffectState &state,
+					CArray<int, DIM> &features) const
+{
+  const Position king = state.getKingPosition<Defense>();
+  if ((king.x() == 1 || king.x() == 9) &&
+      ((Defense == BLACK && king.y() == 9) ||
+       (Defense == WHITE && king.y() == 1)))
+  {
+    const int x = (king.x() == 1 ? 2 : 8);
+    const int y = (Defense == BLACK ? 8 : 2);
+    if (state.getPieceAt(Position(king.x(), y)).isEmpty())
+      features[index(state, king, Position(king.x(), y))] +=
+	PlayerTraits<Defense>::offsetMul;
+    if (state.getPieceAt(Position(x, y)).isEmpty())
+      features[index(state, king, Position(x, y))] +=
+	PlayerTraits<Defense>::offsetMul;
+    if (state.getPieceAt(Position(x, king.y())).isEmpty())
+      features[index(state, king, Position(x, king.y()))] +=
+	PlayerTraits<Defense>::offsetMul;
+  }
+}
+
+void gpsshogi::AnagumaEmpty::features(
+  const NumEffectState &state,
+  double& value,
+  osl::stl::vector<std::pair<int, double> >&diffs,
+  int offset) const
+{
+  value = 0.0;
+  CArray<int, DIM> feature_count;
+  feature_count.fill(0);
+  featureOne<BLACK>(state, feature_count);
+  featureOne<WHITE>(state, feature_count);
+
+  for (size_t i = 0; i < feature_count.size(); ++i)
+  {
+    if (feature_count[i] != 0)
+    {
+      diffs.push_back(std::make_pair(offset+i, feature_count[i]));
+      value += feature_count[i] * this->value(i);
+    }
+  }
+}
+
+void gpsshogi::AnagumaEmpty::showSummary(std::ostream &os) const
+{
+  os << name();
+  for (size_t i = 0; i < DIM; ++i)
+  {
+    os << " " << values(i);
+  }
+  os << std::endl;
+}
+
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
 // ;;; mode:c++
