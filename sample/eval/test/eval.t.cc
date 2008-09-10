@@ -7,6 +7,7 @@
 #include "osl/eval/pieceEval.h"
 #include "osl/record/csaString.h"
 #include "osl/record/csaRecord.h"
+#include "osl/eval/experimental/testEval.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/oslConfig.h"
 
@@ -82,6 +83,7 @@ void EvalTest::testAllDifferential()
 
 void EvalTest::testConstruct()
 {
+  CPPUNIT_ASSERT(::experimental::TestEval::setUp());
   gpsshogi::PieceEval eval;
   gpsshogi::RichEval reval(0);
   {
