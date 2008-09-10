@@ -19,10 +19,6 @@ King25EmptyNoEffect 15
 PawnDropAttack 9
 PawnDropDefense 9
 NoPawnOnStand 1
-RookY 9
-PRookY 9
-BishopY 9
-PBishopY 9
 GoldRetreat 9
 SilverRetreat 9
 KnightAdvance 9
@@ -30,6 +26,7 @@ AllMajor 1
 KingXBlocked 10
 RookPawn 1
 AllGold 1
+PtypeY 144
 #* endgame
 PieceStand 40
 PieceKingRelativeAttack 2142
@@ -41,10 +38,6 @@ King25EmptyNoEffect 15
 PawnDropAttack 9
 PawnDropDefense 9
 NoPawnOnStand 1
-RookY 9
-PRookY 9
-BishopY 9
-PBishopY 9
 GoldRetreat 9
 SilverRetreat 9
 KnightAdvance 9
@@ -52,3 +45,4 @@ AllMajor 1
 KingXBlocked 10
 RookPawn 1
 AllGold 1
+PtypeY 144
