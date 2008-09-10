@@ -462,10 +462,6 @@ ProgressKingTable::ProgressKingTable()
   opening.push_back(new PawnDrop);
   opening.push_back(new PawnDrop(false));
   opening.push_back(new NoPawnOnStand);
-  opening.push_back(new RookY);
-  opening.push_back(new PRookY);
-  opening.push_back(new BishopY);
-  opening.push_back(new PBishopY);
   opening.push_back(new GoldRetreat);
   opening.push_back(new SilverRetreat);
   opening.push_back(new KnightAdvance);
@@ -473,6 +469,7 @@ ProgressKingTable::ProgressKingTable()
   opening.push_back(new KingXBlocked);
   opening.push_back(new RookPawn);
   opening.push_back(new AllGold);
+  opening.push_back(new PtypeY);
   endgame.push_back(new PieceStand);
   endgame.push_back(new PieceKingRelative);
   endgame.push_back(new PieceKingRelative(false));
@@ -483,10 +480,6 @@ ProgressKingTable::ProgressKingTable()
   endgame.push_back(new PawnDrop);
   endgame.push_back(new PawnDrop(false));
   endgame.push_back(new NoPawnOnStand);
-  endgame.push_back(new RookY);
-  endgame.push_back(new PRookY);
-  endgame.push_back(new BishopY);
-  endgame.push_back(new PBishopY);
   endgame.push_back(new GoldRetreat);
   endgame.push_back(new SilverRetreat);
   endgame.push_back(new KnightAdvance);
@@ -494,6 +487,7 @@ ProgressKingTable::ProgressKingTable()
   endgame.push_back(new KingXBlocked);
   endgame.push_back(new RookPawn);
   endgame.push_back(new AllGold);
+  endgame.push_back(new PtypeY);
   addFinished();
 }
 
