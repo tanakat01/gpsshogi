@@ -1819,7 +1819,7 @@ void gpsshogi::AnagumaEmpty::showSummary(std::ostream &os) const
   os << name();
   for (size_t i = 0; i < DIM; ++i)
   {
-    os << " " << values(i);
+    os << " " << value(i);
   }
   os << std::endl;
 }
