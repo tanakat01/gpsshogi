@@ -777,3 +777,112 @@ void gpsshogi::PtypeY::showSummary(std::ostream &os) const
     os << std::endl;
   }
 }
+
+
+int gpsshogi::PtypeX::index(const Player player,
+			    const Ptype ptype,
+			    const Position pos) const
+{
+  const int x = (pos.x() > 5 ? 10 - pos.x() : pos.x()) - 1;
+  return ptype * 5 + x;
+}
+
+int gpsshogi::PtypeX::eval(const NumEffectState &state) const
+{
+  int result = 0;
+  for (int i = 0; i < Piece::SIZE; ++i)
+  {
+    const Piece p = state.getPieceOf(i);
+    if (!p.isOnBoard())
+      continue;
+    const int weight = value(index(p));
+    if (p.owner() == BLACK)
+      result += weight;
+    else
+      result -= weight;
+  }
+  return result;
+}
+
+
+int gpsshogi::PtypeX::evalWithUpdate(const osl::state::NumEffectState &state,
+				     osl::Move moved, int last_value) const
+{
+  int result = last_value;
+
+  if (!moved.isDrop())
+  {
+    const int weight =
+      value(index(moved.player(), moved.oldPtype(), moved.from()));
+    if (moved.player() == BLACK)
+      result -= weight;
+    else
+      result += weight;
+  }
+  Ptype captured = moved.capturePtype();
+  if (captured != PTYPE_EMPTY)
+  {
+    const int weight =
+      value(index(alt(moved.player()), captured, moved.to()));
+    if (moved.player() == BLACK)
+      result += weight;
+    else
+      result -= weight;
+  }
+  {
+    const int weight =
+      value(index(moved.player(), moved.ptype(), moved.to()));
+    if (moved.player() == BLACK)
+      result += weight;
+    else
+      result -= weight;
+  }
+
+  return result;
+}
+
+void gpsshogi::PtypeX::features(
+  const osl::state::NumEffectState &state, double& value,
+  osl::stl::vector<std::pair<int, double> >&diffs,
+  int offset) const
+{
+  CArray<int, 9 * PTYPE_SIZE> feature_count;
+  feature_count.fill(0);
+  value = 0.0;
+  for (int i = 0; i < Piece::SIZE; ++i)
+  {
+    const Piece p = state.getPieceOf(i);
+    if (!p.isOnBoard())
+      continue;
+    if (p.owner() == BLACK)
+      ++feature_count[index(p)];
+    else
+      --feature_count[index(p)];
+  }
+  for (size_t i = 0; i < feature_count.size(); ++i)
+  {
+    if (feature_count[i] != 0)
+    {
+      diffs.push_back(std::make_pair(offset+i, feature_count[i]));
+      value += feature_count[i] * this->value(i);
+    }
+  }
+}
+
+void gpsshogi::PtypeX::showSummary(std::ostream &os) const
+{
+  os << name() << std::endl;
+  for (int i = 0 ; i < PTYPE_SIZE; ++i)
+  {
+    Ptype ptype = static_cast<Ptype>(i);
+    if (!isPiece(ptype))
+      continue;
+
+    os << ptype;
+    for (int x = 0; x < 5; ++x)
+    {
+      os << " " << value(ptype * 5 + x);
+    }
+    os << std::endl;
+  }
+}

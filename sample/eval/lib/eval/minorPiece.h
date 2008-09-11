@@ -205,6 +205,26 @@ namespace gpsshogi
     void showSummary(std::ostream &os) const;
     const std::string name() const { return "PtypeY"; };
   };
+
+  class PtypeX : public EvalComponent
+  {
+  private:
+    int index(const Piece piece) const
+    {
+      return index(piece.owner(), piece.ptype(), piece.position());
+    }
+    int index(const Player, const Ptype ptype, const Position pos) const;
+  public:
+    PtypeX() : EvalComponent(5 * PTYPE_SIZE) { }
+    int eval(const osl::state::NumEffectState &state) const;
+    int evalWithUpdate(const osl::state::NumEffectState &state,
+		       osl::Move moved, int last_value) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    void showSummary(std::ostream &os) const;
+    const std::string name() const { return "PtypeX"; };
+  };
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_MINORPIECE_H */
