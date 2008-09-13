@@ -10,6 +10,7 @@
 
 #include "osl/progress/effect5x3.h"
 #include "osl/progress/effect5x3d.h"
+#include "osl/progress/experimental/testProgress.h"
 #include "osl/stl/stack.h"
 
 #include <iomanip>
@@ -102,6 +103,18 @@ ProgressRichEvalBase::~ProgressRichEvalBase()
 {
 }
 
+int gpsshogi::ProgressRichEvalBase::progressMax() const
+{
+  return 16;
+}
+
+
+int gpsshogi::ProgressRichEvalBase::progress(const NumEffectState &state) const
+{
+  osl::progress::Effect5x3 progress(state);
+  return progress.progress16().value();
+}
+
 size_t gpsshogi::
 ProgressRichEvalBase::maxActive() const
 {
@@ -128,18 +141,18 @@ public:
     assert((int)eval->endgame.size() <= OthersLimit);
     Entry e;
     e.sum = 0;
-    osl::progress::Effect5x3WithBonus progress(state);
     for (size_t i=0; i<eval->all.size(); ++i) {
       e.all[i] = eval->all[i].eval(state);
-      e.sum += e.all[i] * 16;
+      e.sum += e.all[i] * eval->progressMax();
     }
+    const int progressValue = eval->progress(state);
     for (size_t i=0; i<eval->opening.size(); ++i) {
       e.opening[i] = eval->opening[i].eval(state);
-      e.sum += e.opening[i] * (16 - progress.progress16().value());
+      e.sum += e.opening[i] * (ev->progressMax() - progressValue);
     }
     for (size_t i=0; i<eval->endgame.size(); ++i) {
       e.endgame[i] = eval->endgame[i].eval(state);
-      e.sum += e.endgame[i] * progress.progress16().value();
+      e.sum += e.endgame[i] * progressValue;
     }
     values.push(e);
   }
@@ -147,21 +160,21 @@ public:
   {
     Entry e = values.top();
     e.sum = 0;
-    osl::progress::Effect5x3WithBonus progress(new_state);
     for (size_t i=0; i<eval->all.size(); ++i) {
       e.all[i] =
 	eval->all[i].evalWithUpdate(new_state, moved, e.all[i]);
-      e.sum += e.all[i] * 16;
+      e.sum += e.all[i] * eval->progressMax();
     }
+    const int progressValue = eval->progress(new_state);
     for (size_t i=0; i<eval->opening.size(); ++i) {
       e.opening[i] =
 	eval->opening[i].evalWithUpdate(new_state, moved, e.opening[i]);
-      e.sum += e.opening[i] * (16 - progress.progress16().value());
+      e.sum += e.opening[i] * (eval->progressMax() - progressValue);
     }
     for (size_t i=0; i<eval->endgame.size(); ++i) {
       e.endgame[i] =
 	eval->endgame[i].evalWithUpdate(new_state, moved, e.endgame[i]);
-      e.sum += e.endgame[i] * progress.progress16().value();
+      e.sum += e.endgame[i] * progressValue;
     }
     values.push(e);
   }
@@ -178,24 +191,24 @@ ProgressRichEvalBase::newStack(const NumEffectState& state)
 int gpsshogi::
 ProgressRichEvalBase::pawnValue() const
 {
-  return 128.0*16;
+  return 128.0 * progressMax();
 }
 
 int gpsshogi::
 ProgressRichEvalBase::eval(const NumEffectState& state) const
 {
   int sum = 0;
-  osl::progress::Effect5x3WithBonus progress(state);
   for (size_t i=0; i<all.size(); ++i) {
-    const int value = all[i].eval(state) * 16;
+    const int value = all[i].eval(state) * progressMax();
     sum += value;
   }
+  const int progressValue = progress(state);
   for (size_t i=0; i<opening.size(); ++i) {
-    const int value = opening[i].eval(state) * (16 - progress.progress16().value());
+    const int value = opening[i].eval(state) * (progressMax() - progressValue);
     sum += value;
   }
   for (size_t i=0; i<endgame.size(); ++i) {
-    const int value = endgame[i].eval(state) * progress.progress16().value();
+    const int value = endgame[i].eval(state) * progressValue;
     sum += value;
   }
   return sum;
@@ -294,36 +307,36 @@ ProgressRichEvalBase::features(const NumEffectState& state, double& value,
 			   vector<std::pair<int, double> >& out,
 			   int offset) const
 {
-  osl::progress::Effect5x3WithBonus progress(state);
   int dim = 0;
   for (size_t i=0; i<all.size(); ++i) {
     double his_value = 0.0;
     all[i].features(state, his_value, out, offset+dim);
-    value += his_value * 16;
+    value += his_value * progressMax();
     dim += all[i].dimension();
   }
   size_t start = out.size();
   for (size_t i = 0; i < start; ++i) {
-    out[i].second *= 16;
+    out[i].second *= progressMax();
   }
+  const int progressValue = progress(state);
   for (size_t i=0; i<opening.size(); ++i) {
     double his_value = 0.0;
     opening[i].features(state, his_value, out, offset+dim);
-    value += his_value * (16 - progress.progress16().value());
+    value += his_value * (progressMax() - progressValue);
     dim += opening[i].dimension();
   }
   for (size_t i = start; i < out.size(); ++i) {
-    out[i].second *= (16.0 - progress.progress16().value());
+    out[i].second *= (progressMax() - progressValue);
   }
   start = out.size();
   for (size_t i=0; i<endgame.size(); ++i) {
     double his_value = 0.0;
     endgame[i].features(state, his_value, out, offset+dim);
-    value += his_value * progress.progress16().value();
+    value += his_value * progressValue;
     dim += endgame[i].dimension();
   }
   for (size_t i = start; i < out.size(); ++i) {
-    out[i].second *= progress.progress16().value();
+    out[i].second *= progressValue;
   }
 }
 
@@ -393,6 +406,24 @@ ProgressRichEvalBase::showEvalSummary(const NumEffectState& state) const
     }
     std::cerr << "\n";
   }
+}
+
+
+gpsshogi::ProgressTestProgressEvalBase::ProgressTestProgressEvalBase()
+{
+  assert(osl::progress::experimental::TestProgress::initialized());
+}
+
+int gpsshogi::ProgressTestProgressEvalBase::progressMax() const
+{
+  return 16;
+}
+
+int gpsshogi::ProgressTestProgressEvalBase::progress(
+  const NumEffectState &state) const
+{
+  osl::progress::experimental::TestProgress progress(state);
+  return progress.progress16().value();
 }
 
 
@@ -521,6 +552,58 @@ KProgressRichEval::KProgressRichEval(int richness)
 gpsshogi::
 KProgressRichEval::~KProgressRichEval()
 {
+}
+
+
+
+gpsshogi::YProgressProgress::YProgressProgress()
+{
+  all.push_back(new PieceEvalComponent);
+  all.push_back(new PiecePair);
+  all.push_back(new RookMobility);
+  all.push_back(new BishopMobility);
+  all.push_back(new LanceMobility);
+  all.push_back(new King25Effect);
+  all.push_back(new King25Effect(false));
+  all.push_back(new King25EffectY);
+  all.push_back(new King25EffectY(false));
+  opening.push_back(new PieceStand);
+  opening.push_back(new PieceKingRelative);
+  opening.push_back(new PieceKingRelative(false));
+  opening.push_back(new Pin);
+  opening.push_back(new King8EffectEmptyPosition);
+  opening.push_back(new King8EffectDefensePosition);
+  opening.push_back(new King25EmptyNoEffect);
+  opening.push_back(new PawnDrop);
+  opening.push_back(new PawnDrop(false));
+  opening.push_back(new NoPawnOnStand);
+  opening.push_back(new GoldRetreat);
+  opening.push_back(new SilverRetreat);
+  opening.push_back(new KnightAdvance);
+  opening.push_back(new AllMajor);
+  opening.push_back(new KingXBlocked);
+  opening.push_back(new RookPawn);
+  opening.push_back(new AllGold);
+  opening.push_back(new PtypeY);
+  endgame.push_back(new PieceStand);
+  endgame.push_back(new PieceKingRelative);
+  endgame.push_back(new PieceKingRelative(false));
+  endgame.push_back(new Pin);
+  endgame.push_back(new King8EffectEmptyPosition);
+  endgame.push_back(new King8EffectDefensePosition);
+  endgame.push_back(new King25EmptyNoEffect);
+  endgame.push_back(new PawnDrop);
+  endgame.push_back(new PawnDrop(false));
+  endgame.push_back(new NoPawnOnStand);
+  endgame.push_back(new GoldRetreat);
+  endgame.push_back(new SilverRetreat);
+  endgame.push_back(new KnightAdvance);
+  endgame.push_back(new AllMajor);
+  endgame.push_back(new KingXBlocked);
+  endgame.push_back(new RookPawn);
+  endgame.push_back(new AllGold);
+  endgame.push_back(new PtypeY);
+  addFinished();
 }
 
 

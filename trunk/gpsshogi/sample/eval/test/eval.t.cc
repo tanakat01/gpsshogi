@@ -7,9 +7,10 @@
 #include "osl/eval/pieceEval.h"
 #include "osl/record/csaString.h"
 #include "osl/record/csaRecord.h"
-#include "osl/eval/experimental/testEval.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/oslConfig.h"
+#include "osl/eval/experimental/testEval.h"
+#include "osl/progress/experimental/testProgress.h"
 
 #include <cppunit/TestCase.h>
 #include <cppunit/extensions/HelperMacros.h>
@@ -83,7 +84,8 @@ void EvalTest::testAllDifferential()
 
 void EvalTest::testConstruct()
 {
-  CPPUNIT_ASSERT(::experimental::TestEval::setUp());
+  CPPUNIT_ASSERT(osl::eval::experimental::TestEval::setUp());
+  CPPUNIT_ASSERT(osl::progress::experimental::TestProgress::setUp());
   gpsshogi::PieceEval eval;
   gpsshogi::RichEval reval(0);
   {
@@ -208,6 +210,8 @@ void EvalTest::testConsistentProgress()
   evals.push_back(new gpsshogi::ProgressRichEval(2));
   evals.push_back(new gpsshogi::ProgressKingTable());
   evals.push_back(new gpsshogi::HandProgressFeatureEval());
+  evals.push_back(new gpsshogi::EffectProgressFeatureEval());
+  evals.push_back(new gpsshogi::YProgressProgress());
   testConsistentBase(evals, 0.1 * 16);
 }
 
@@ -223,6 +227,8 @@ void EvalTest::testConsistentUpdate()
   evals.push_back(new gpsshogi::ProgressRichEval(2));
   evals.push_back(new gpsshogi::ProgressKingTable());
   evals.push_back(new gpsshogi::HandProgressFeatureEval());
+  evals.push_back(new gpsshogi::EffectProgressFeatureEval());
+  evals.push_back(new gpsshogi::YProgressProgress());
 //  evals.push_back(new gpsshogi::ProgressEval());
 
   osl::vector<int> values(evals.size());
@@ -280,6 +286,8 @@ void EvalTest::testSymmetry()
   evals.push_back(new gpsshogi::ProgressRichEval(2));
   evals.push_back(new gpsshogi::ProgressKingTable());
   evals.push_back(new gpsshogi::HandProgressFeatureEval());
+  evals.push_back(new gpsshogi::EffectProgressFeatureEval());
+  evals.push_back(new gpsshogi::YProgressProgress());
   // evals.push_back(new gpsshogi::ProgressEval());
   for (size_t j=0; j<evals.size(); ++j) {
     evals[j].setRandom();
