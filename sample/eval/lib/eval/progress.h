@@ -20,6 +20,9 @@ namespace gpsshogi
     ~ProgressRichEvalBase();
     /** call once in constructor of subclass, after all EvalComponents added */
     void addFinished();
+
+    virtual int progressMax() const;
+    virtual int progress(const NumEffectState &state) const;
   public:
     int eval(const NumEffectState&) const;
     int newValue(const NumEffectState& new_state, Move moved, int old_value) const;
@@ -89,6 +92,16 @@ namespace gpsshogi
     EvalValueStack *newStack(const NumEffectState& state);
   };
 
+  class ProgressTestProgressEvalBase : public ProgressRichEvalBase
+  {
+  public:
+    ProgressTestProgressEvalBase();
+    ~ProgressTestProgressEvalBase() { }
+  protected:
+    virtual int progressMax() const;
+    virtual int progress(const NumEffectState &state) const;
+  };
+
   class ProgressRichEval : public ProgressRichEvalBase
   {
   public:
@@ -107,6 +120,13 @@ namespace gpsshogi
   public:
     ProgressKingTable();
     ~ProgressKingTable() { }
+  };
+
+  class YProgressProgress : public ProgressTestProgressEvalBase
+  {
+  public:
+    YProgressProgress();
+    ~YProgressProgress() { }
   };
 
   class ProgressBonus : public EvalComponent
