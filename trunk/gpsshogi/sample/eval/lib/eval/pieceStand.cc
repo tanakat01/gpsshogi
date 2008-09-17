@@ -162,3 +162,61 @@ void gpsshogi::PieceStand::showSummary(std::ostream &os) const
   }
 }
 
+
+int gpsshogi::NonPawnPieceStand::eval(
+  const osl::state::NumEffectState &state) const
+{
+  int black_total = 0;
+  int white_total = 0;
+  for (size_t i = 0; i < osl::PieceStand::order.size(); ++i)
+  {
+    const Ptype ptype = osl::PieceStand::order[i];
+    if (ptype == PAWN)
+      continue;
+    black_total +=
+      state.countPiecesOnStand(osl::BLACK, ptype);
+    white_total +=
+      state.countPiecesOnStand(osl::WHITE, ptype);
+  }
+  return value(black_total) - value(white_total);
+}
+
+void gpsshogi::NonPawnPieceStand::features(
+  const osl::state::NumEffectState &state, double& value,
+  osl::stl::vector<std::pair<int, double> >&diffs,
+  int offset) const
+{
+  value = 0.0;
+  int black_total = 0;
+  int white_total = 0;
+  for (size_t i = 0; i < osl::PieceStand::order.size(); ++i)
+  {
+    const Ptype ptype = osl::PieceStand::order[i];
+    if (ptype == PAWN)
+      continue;
+    black_total += 
+      state.countPiecesOnStand(osl::BLACK, ptype);
+    white_total += 
+      state.countPiecesOnStand(osl::WHITE, ptype);
+  }
+  if (black_total != white_total)
+  {
+    value += this->value(black_total);
+    value -= this->value(white_total);
+    diffs.push_back(std::make_pair(offset + black_total, 1));
+    diffs.push_back(std::make_pair(offset + white_total, -1));
+  }
+}
+
+void gpsshogi::NonPawnPieceStand::showSummary(std::ostream &os) const
+{
+  os << name();
+  for (size_t i = 0; i < dimension(); ++i)
+  {
+    os << " " << value(i);
+    if (i != 0 && i % 5 == 0)
+      os << std::endl;
+  }
+  os << std::endl;
+}
+
