@@ -26,6 +26,7 @@ AllMajor 1
 KingXBlocked 10
 RookPawn 1
 AllGold 1
+PtypeX 80
 PtypeY 144
 #* endgame
 PieceStand 40
@@ -45,4 +46,5 @@ AllMajor 1
 KingXBlocked 10
 RookPawn 1
 AllGold 1
+PtypeX 80
 PtypeY 144
