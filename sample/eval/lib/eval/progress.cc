@@ -7,6 +7,7 @@
 #include "eval/kingEval.h"
 #include "eval/minorPiece.h"
 #include "eval/majorPiece.h"
+#include "eval/ptypeAttacked.h"
 
 #include "osl/progress/effect5x3.h"
 #include "osl/progress/effect5x3d.h"
@@ -500,6 +501,7 @@ ProgressKingTable::ProgressKingTable()
   opening.push_back(new KingXBlocked);
   opening.push_back(new RookPawn);
   opening.push_back(new AllGold);
+  opening.push_back(new PtypeX);
   opening.push_back(new PtypeY);
   endgame.push_back(new PieceStand);
   endgame.push_back(new PieceKingRelative);
@@ -518,6 +520,7 @@ ProgressKingTable::ProgressKingTable()
   endgame.push_back(new KingXBlocked);
   endgame.push_back(new RookPawn);
   endgame.push_back(new AllGold);
+  endgame.push_back(new PtypeX);
   endgame.push_back(new PtypeY);
   addFinished();
 }
