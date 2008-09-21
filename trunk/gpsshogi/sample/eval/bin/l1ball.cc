@@ -55,7 +55,6 @@ int main(int argc, char **argv)
   
   size_t kisen_start, num_records;
   std::string output_prefix;
-  std::string kisen_filename;
   std::string initial_value;
   po::options_description options("all_options");
   int cross_start;
@@ -407,6 +406,11 @@ struct AggregateStream
     os1 << t;
     return *this;
   }
+  void flush()
+  {
+    os0 << std::flush;
+    os1 << std::flush;
+  }
 };
 
 void analyze(const std::string& output_prefix, 
@@ -538,6 +542,7 @@ void analyze(const std::string& output_prefix,
     os << "#non-zero weights " << num_non_zero << "  ";
     os << "mean abs weights/pawn " << L1Ball::l1norm(scaled_w)/num_non_zero/scaled_w[target]
        << "\n";
+    os.flush();
   }
   
   time_t now = time(0);
