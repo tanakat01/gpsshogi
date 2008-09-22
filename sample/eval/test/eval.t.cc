@@ -24,6 +24,7 @@ class EvalTest : public CppUnit::TestFixture
   CPPUNIT_TEST(testConsistentProgress);
   CPPUNIT_TEST(testConsistentUpdate);
   CPPUNIT_TEST(testSymmetry);
+  CPPUNIT_TEST(testStableTestEval);
   CPPUNIT_TEST_SUITE_END();
   void testConsistentBase(boost::ptr_vector<gpsshogi::Eval> &evals,
 			  double error);
@@ -34,6 +35,7 @@ public:
   void testConsistentProgress();
   void testConsistentUpdate();
   void testSymmetry();
+  void testStableTestEval();
 };
 
 CPPUNIT_TEST_SUITE_REGISTRATION(EvalTest);
@@ -320,6 +322,44 @@ void EvalTest::testSymmetry()
 	}
 	CPPUNIT_ASSERT_EQUAL(evals[j].eval(state), -evals[j].eval(state_r));  
       }
+    }
+  } 
+}
+
+void EvalTest::testStableTestEval()
+{  
+  gpsshogi::StableTestEval eval;
+  {
+    std::string filename = OslConfig::home();
+    filename += "/data/test-eval.txt";
+    std::valarray<double> w(eval.dimension());
+    std::ifstream is(filename.c_str());
+    for (size_t i=0; i<w.size(); ++i)
+      is >> w[i];
+    eval.setWeight(&w[0]);
+  }
+  using namespace osl;
+  std::ifstream ifs(OslConfig::testCsaFile("FILES"));
+  CPPUNIT_ASSERT(ifs);
+  std::string file_name;
+
+  osl::eval::experimental::TestEval::setUp();
+  for (int i=0;i<(isShortTest ? 10 : 200) && (ifs >> file_name) ; i++)
+  {
+    if (file_name == "")
+      break;
+    file_name = OslConfig::testCsaFile(file_name);
+    const Record rec=CsaFile(file_name).getRecord();
+    const vector<osl::Move> moves=rec.getMoves();
+    NumEffectState state(rec.getInitialState());
+    osl::eval::experimental::TestEval test_eval(state);
+    for (unsigned int i=0; i<moves.size(); i++){
+      const Move m = moves[i];
+      ApplyMoveOfTurn::doMove(state, m);
+      test_eval.update(state, m);
+      if (test_eval.value() != eval.eval(state))
+	std::cerr << state << m << std::endl;
+      CPPUNIT_ASSERT_EQUAL(test_eval.value(), eval.eval(state));
     }
   } 
 }
