@@ -122,6 +122,13 @@ namespace gpsshogi
     ~ProgressKingTable() { }
   };
 
+  class StableTestEval : public ProgressRichEvalBase
+  {
+  public:
+    StableTestEval();
+    ~StableTestEval() { }
+  };
+
   class YProgressProgress : public ProgressTestProgressEvalBase
   {
   public:

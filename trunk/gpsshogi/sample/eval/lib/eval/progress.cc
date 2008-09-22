@@ -526,6 +526,60 @@ ProgressKingTable::ProgressKingTable()
 }
 
 gpsshogi::
+StableTestEval::StableTestEval()
+  : ProgressRichEvalBase()
+{
+  all.push_back(new PieceEvalComponent);
+  all.push_back(new PiecePair);
+  all.push_back(new RookMobility);
+  all.push_back(new BishopMobility);
+  all.push_back(new LanceMobility);
+  all.push_back(new King25Effect);
+  all.push_back(new King25Effect(false));
+  all.push_back(new King25EffectY);
+  all.push_back(new King25EffectY(false));
+  opening.push_back(new PieceStand);
+  opening.push_back(new PieceKingRelative);
+  opening.push_back(new PieceKingRelative(false));
+  opening.push_back(new Pin);
+  opening.push_back(new King8EffectEmptyPosition);
+  opening.push_back(new King8EffectDefensePosition);
+  opening.push_back(new King25EmptyNoEffect);
+  opening.push_back(new PawnDrop);
+  opening.push_back(new PawnDrop(false));
+  opening.push_back(new NoPawnOnStand);
+  opening.push_back(new GoldRetreat);
+  opening.push_back(new SilverRetreat);
+  opening.push_back(new KnightAdvance);
+  opening.push_back(new AllMajor);
+  opening.push_back(new KingXBlocked);
+  opening.push_back(new RookPawn);
+  opening.push_back(new AllGold);
+  opening.push_back(new PtypeX);
+  opening.push_back(new PtypeY);
+  endgame.push_back(new PieceStand);
+  endgame.push_back(new PieceKingRelative);
+  endgame.push_back(new PieceKingRelative(false));
+  endgame.push_back(new Pin);
+  endgame.push_back(new King8EffectEmptyPosition);
+  endgame.push_back(new King8EffectDefensePosition);
+  endgame.push_back(new King25EmptyNoEffect);
+  endgame.push_back(new PawnDrop);
+  endgame.push_back(new PawnDrop(false));
+  endgame.push_back(new NoPawnOnStand);
+  endgame.push_back(new GoldRetreat);
+  endgame.push_back(new SilverRetreat);
+  endgame.push_back(new KnightAdvance);
+  endgame.push_back(new AllMajor);
+  endgame.push_back(new KingXBlocked);
+  endgame.push_back(new RookPawn);
+  endgame.push_back(new AllGold);
+  endgame.push_back(new PtypeX);
+  endgame.push_back(new PtypeY);
+  addFinished();
+}
+
+gpsshogi::
 KProgressRichEval::KProgressRichEval(int richness)
 {
   all.push_back(new PieceEvalComponent);
