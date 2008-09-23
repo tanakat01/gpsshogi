@@ -332,11 +332,7 @@ void EvalTest::testStableTestEval()
   {
     std::string filename = OslConfig::home();
     filename += "/data/test-eval.txt";
-    std::valarray<double> w(eval.dimension());
-    std::ifstream is(filename.c_str());
-    for (size_t i=0; i<w.size(); ++i)
-      is >> w[i];
-    eval.setWeight(&w[0]);
+    eval.load(filename.c_str());
   }
   using namespace osl;
   std::ifstream ifs(OslConfig::testCsaFile("FILES"));
@@ -357,9 +353,12 @@ void EvalTest::testStableTestEval()
       const Move m = moves[i];
       ApplyMoveOfTurn::doMove(state, m);
       test_eval.update(state, m);
-      if (test_eval.value() != eval.eval(state))
+      if (abs(test_eval.value() - eval.eval(state)) > 2)
 	std::cerr << state << m << std::endl;
-      CPPUNIT_ASSERT_EQUAL(test_eval.value(), eval.eval(state));
+      CPPUNIT_ASSERT_EQUAL(test_eval.openingValue(), eval.openingValue(state));
+      CPPUNIT_ASSERT_EQUAL(test_eval.endgameValue(), eval.endgameValue(state));
+      CPPUNIT_ASSERT_EQUAL(test_eval.progressIndependentValue(), eval.progressIndependentValue(state));
+      CPPUNIT_ASSERT_DOUBLES_EQUAL(test_eval.value(), eval.eval(state), 2.0);
     }
   } 
 }

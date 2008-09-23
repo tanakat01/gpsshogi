@@ -83,6 +83,14 @@ PiecePair::setRandom()
   PiecePairFeature::sanitize(*this);
 }
 
+void gpsshogi::
+PiecePair::setWeightScale(const double *w, const double& scale)
+{
+  EvalComponent::setWeightScale(w, scale);
+  PiecePairFeature::sanitize(*this);
+}
+
+
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
 // ;;; mode:c++
