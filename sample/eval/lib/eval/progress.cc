@@ -196,22 +196,40 @@ ProgressRichEvalBase::pawnValue() const
 }
 
 int gpsshogi::
-ProgressRichEvalBase::eval(const NumEffectState& state) const
+ProgressRichEvalBase::progressIndependentValue(const NumEffectState& state) const
 {
   int sum = 0;
-  for (size_t i=0; i<all.size(); ++i) {
-    const int value = all[i].eval(state) * progressMax();
+  for (size_t i=0; i<all.size(); ++i) 
+  {
+    int value = all[i].eval(state);
     sum += value;
   }
+  return sum;
+}
+int gpsshogi::
+ProgressRichEvalBase::openingValue(const NumEffectState& state) const
+{
+  int sum = 0;
+  for (size_t i=0; i<opening.size(); ++i)
+    sum += opening[i].eval(state);
+  return sum;
+}
+int gpsshogi::
+ProgressRichEvalBase::endgameValue(const NumEffectState& state) const
+{
+  int sum = 0;
+  for (size_t i=0; i<endgame.size(); ++i)
+    sum += endgame[i].eval(state);
+  return sum;
+}
+
+int gpsshogi::
+ProgressRichEvalBase::eval(const NumEffectState& state) const
+{
+  int sum = progressIndependentValue(state) * progressMax();
   const int progressValue = progress(state);
-  for (size_t i=0; i<opening.size(); ++i) {
-    const int value = opening[i].eval(state) * (progressMax() - progressValue);
-    sum += value;
-  }
-  for (size_t i=0; i<endgame.size(); ++i) {
-    const int value = endgame[i].eval(state) * progressValue;
-    sum += value;
-  }
+  sum += openingValue(state) * (progressMax() - progressValue);
+  sum += endgameValue(state) * progressValue;
   return sum;
 }
 

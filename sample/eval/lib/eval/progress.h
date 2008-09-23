@@ -90,6 +90,10 @@ namespace gpsshogi
     class Stack;
     friend class Stack;
     EvalValueStack *newStack(const NumEffectState& state);
+    // for debug
+    int progressIndependentValue(const NumEffectState& state) const;
+    int openingValue(const NumEffectState& state) const;
+    int endgameValue(const NumEffectState& state) const;
   };
 
   class ProgressTestProgressEvalBase : public ProgressRichEvalBase
