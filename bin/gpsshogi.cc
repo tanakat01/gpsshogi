@@ -37,6 +37,12 @@
 #include <cstdlib>
 #include <unistd.h>
 #include <signal.h>
+#ifdef __MINGW32__
+#ifndef SIGUSR1
+#define SIGUSR1 10
+#endif
+#include <windows.h>
+#endif
 
 using namespace osl;
 using namespace osl::record::opening;
@@ -106,7 +112,7 @@ void play(int argc,char **argv)
   po::options_description other_options("Other options");
   other_options.add_options()
     ("benchmark", "test search performance")
-    ("help", "produce help message")
+    ("help,h", "produce help message")
     ("verbose,v", "produce verbose output")
     ;
   po::options_description command_line_options;
@@ -120,6 +126,8 @@ void play(int argc,char **argv)
     match_options.update(vm);
     opening_options.update(vm);
     verbose = vm.count("verbose");
+    OslConfig oslConfig;
+    oslConfig.setVerbose(verbose);
   }
   catch (std::exception& e)
   {
@@ -342,7 +350,11 @@ void sleep_before_exit()
     return;
   const int seconds = 10;
   std::cerr << "sleeping " << seconds << " seconds before exit\n";
+#ifdef __MINGW32__
+  Sleep(seconds);
+#else
   sleep(seconds);
+#endif
 }
 
 int main(int argc, char **argv)
