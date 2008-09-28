@@ -12,7 +12,6 @@
 #include "osl/search/analyzer/recordSet_.h"
 #include "osl/eval/progressEval.h"
 #include "osl/apply_move/applyMove.h"
-#include "osl/game_playing/mtdfPlayer.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/move_generator/legalMoves.h"
 #include "osl/container/moveVector.h"
@@ -687,8 +686,7 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
   strList
     << PROGRESS_ALPHA_BETA
     << TEST_ALPHA_BETA
-    << PROGRESS_MTDF
-    << PLAIN_MTDF;
+    ;
   boost::scoped_ptr<SearchDialogImpl>
     dialog(new SearchDialogImpl(&strList,
 				algorithmIndex,
@@ -725,15 +723,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   }
   board->setState(initialState);
 
-  if (algorithm == PROGRESS_MTDF)
-  {
-    player.reset(new osl::game_playing::ProgressMtdfPlayer());
-  }
-  else if (algorithm == PLAIN_MTDF)
-  {
-    player.reset(new osl::game_playing::PlainMtdfPlayer());
-  }
-  else if (algorithm == PROGRESS_ALPHA_BETA)
+  if (algorithm == PROGRESS_ALPHA_BETA)
   {
     player.reset(new osl::game_playing::AlphaBeta2ProgressEvalPlayer());
   }

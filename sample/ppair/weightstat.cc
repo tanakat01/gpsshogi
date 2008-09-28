@@ -1,8 +1,8 @@
 // weightstat.cc
 // ´ýÉè(kisen or csa)¤òÄ¯¤á¤ÆÉ¾²Á´Ø¿ô¤òÉ¾²Á¤¹¤ë
 #include "osl/ppair/captureAnnotations.h"
-#include "osl/search/quiescenceSearch.h"
-#include "osl/search/quiescenceSearch.tcc"
+#include "osl/search/quiescenceSearch2.h"
+#include "osl/search/quiescenceSearch2.tcc"
 #include "osl/search/simpleHashTable.h"
 #include "osl/move_generator/allMoves.h"
 #include "osl/move_action/store.h"
@@ -10,7 +10,7 @@
 #include "osl/record/csaRecord.h"
 #include "osl/stat/histogram.h"
 #include "osl/stat/average.h"
-#include "osl/search/quiescenceSearch.h"
+#include "osl/search/quiescenceSearch2.h"
 #include "osl/container/moveVector.h"
 #include "osl/state/hashEffectState.h"
 #include "osl/eval/ppair/piecePairRawEval.h"
@@ -129,7 +129,7 @@ class OrderTest : public RecordTest
   stat::Average plus;
   size_t numTested, numTotal;
   bool verbose;
-  search::SearchStateCore::checkmate_t  checkmate_searcher;
+  search::SearchState2Core::checkmate_t  checkmate_searcher;
 public:
   explicit OrderTest(bool v) : numTested(0), numTotal(0), verbose(v)
   {
@@ -156,9 +156,9 @@ public:
   
   int evalAfterMove(HashEffectState& state, Move m, int ref)
   {
-    typedef QuiescenceSearch<PieceEval> qsearch_t;
+    typedef QuiescenceSearch2<PieceEval> qsearch_t;
     SimpleHashTable table;
-    search::SearchStateCore core(state, checkmate_searcher);
+    search::SearchState2Core core(state, checkmate_searcher);
     qsearch_t searcher(core, table);
     DoUndoMoveLock lock(state, m);
     PieceEval ev(state);
@@ -396,7 +396,7 @@ void kisenTest(RecordTest& tester,
   }
 }
 
-typedef QuiescenceSearch<PieceEval> qsearcher_t;
+typedef QuiescenceSearch2<PieceEval> qsearcher_t;
 void csaTest(RecordTest& tester, const char *csaFileName)
 {
   CsaFile file(csaFileName);
@@ -407,8 +407,8 @@ void csaTest(RecordTest& tester, const char *csaFileName)
 
   HashEffectState nstate((PawnMaskState(HIRATE)));
   SimpleHashTable table;
-  search::SearchStateCore::checkmate_t  checkmate_searcher;
-  search::SearchStateCore core(nstate, checkmate_searcher);
+  search::SearchState2Core::checkmate_t  checkmate_searcher;
+  search::SearchState2Core core(nstate, checkmate_searcher);
   qsearcher_t qs(core,table);
   PieceEval ev(nstate);
   int prevVal = 0;

@@ -29,8 +29,6 @@ public:
   }
   virtual void enableEffect(bool) {
   }
-  virtual void enableNewGeneration(bool) {
-  }
   virtual bool effectEnabled() {
     return false;
   }

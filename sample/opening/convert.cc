@@ -4,6 +4,7 @@
 #include "osl/record/compactBoard.h"
 
 #include <iostream>
+#include <cstring>
 
 void usage(char *program_name)
 {

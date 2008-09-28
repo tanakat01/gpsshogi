@@ -1,8 +1,5 @@
 #include "moveGeneratorDialog.h"
-#include "osl/category/categoryEnv.h"
-#include "osl/category/analyzer/categoryMoveVector.h"
-#include "osl/category/analyzer/generateCategoryMoves.h"
-#include "osl/category/standardMoveGenerator.h"
+#include "osl/search/analyzer/categoryMoveVector.h"
 #include "osl/search/moveGenerator.h"
 #include "osl/search/searchState2.h"
 #include "osl/effect_util/effectUtil.h"
@@ -36,10 +33,9 @@ struct MoveData
 class MoveOrderModel : public QAbstractTableModel
 {
 public:
-  MoveOrderModel(const osl::category::analyzer::CategoryMoveVector &moves,
+  MoveOrderModel(const osl::search::analyzer::CategoryMoveVector &moves,
 		 const osl::state::NumEffectState &s,
 		 const osl::Move m,
-		 bool new_generator,
 		 QObject *parent = 0);
   int rowCount(const QModelIndex &parent = QModelIndex()) const;
   int columnCount(const QModelIndex &parent = QModelIndex()) const;
@@ -51,34 +47,30 @@ private:
   QVector<MoveData> move_data;
   osl::state::NumEffectState state;
   osl::Move correct_move;
-  bool use_new_generator;
 };
 
 MoveOrderModel::MoveOrderModel(
-  const osl::category::analyzer::CategoryMoveVector &moves,
+  const osl::search::analyzer::CategoryMoveVector &moves,
   const osl::state::NumEffectState &s,
   const osl::Move m,
-  bool new_generator,
   QObject *parent) : QAbstractTableModel(parent), state(s),
-		     correct_move(m),
-		     use_new_generator(new_generator)
+		     correct_move(m)
 {
   int size = 0;
-  for (osl::category::analyzer::CategoryMoveVector::const_iterator p =
+  for (osl::search::analyzer::CategoryMoveVector::const_iterator p =
 	 moves.begin();
        p != moves.end(); p++)
   {
     size += p->moves.size();
   }
   move_data.reserve(size);
-  for (osl::category::analyzer::CategoryMoveVector::const_iterator p =
+  for (osl::search::analyzer::CategoryMoveVector::const_iterator p =
 	 moves.begin();
        p != moves.end(); p++)
   {
     for (size_t i = 0; i < p->moves.size(); ++i)
     {
       std::string annotate = "";
-      if (use_new_generator)
       {
 	static osl::rating::StandardFeatureSet fs;
 	osl::RatingEnv env;
@@ -90,8 +82,7 @@ MoveOrderModel::MoveOrderModel(
     }
   }
   headers << "Category" << "Move" << "Prob.";
-  if (use_new_generator)
-    headers << "Annotate";
+  headers << "Annotate";
 }
 
 int MoveOrderModel::rowCount(const QModelIndex &) const
@@ -188,16 +179,15 @@ public:
 
 MoveGeneratorDialog::MoveGeneratorDialog(const osl::state::SimpleState &state,
 					 const osl::stl::vector<osl::Move> &moves,
-					 int limit, bool new_gen, osl::Move next,
+					 int limit, osl::Move next,
 					 QWidget *parent, const char *name)
   : QDialog(parent, name), limit(limit), state(state), moves(moves),
-    next_move(next), new_generation(new_gen)
+    next_move(next)
 {
-  osl::category::analyzer::CategoryMoveVector category_moves;
+  osl::search::analyzer::CategoryMoveVector category_moves;
   QAbstractItemModel *model =
     new MoveOrderModel(category_moves, osl::state::NumEffectState(state),
-		       osl::Move(),
-		       new_generation);
+		       osl::Move());
   view = new QTableView(this);
   view->setSortingEnabled(true);
   view->setModel(model);
@@ -232,14 +222,11 @@ void MoveGeneratorDialog::updateMoves()
     osl::ApplyMoveOfTurn::doMove(new_state, moves[i]);
     history.push(moves[i]);
   }
-  osl::category::analyzer::CategoryMoveVector category_moves;
-  if (! new_generation) {
-    osl::category::CategoryEnv env(&new_state, limit, &history,
-				   eval.progress32(), &record);
-    osl::category::analyzer::GenerateCategoryMoves::
-      generateAndSetDetailed<osl::category::StandardMoveGenerator>(env,category_moves);
-  } else {
+  osl::search::analyzer::CategoryMoveVector category_moves;
+  {
     osl::search::MoveGenerator generator;
+    generator.initOnce();
+    
     record.is_king_in_check
 	= osl::EffectUtil::isKingInCheck(new_state.getTurn(), new_state);
     osl::eval::ProgressEval eval(new_state);
@@ -251,7 +238,7 @@ void MoveGeneratorDialog::updateMoves()
   }
   
   QAbstractItemModel *model =
-    new MoveOrderModel(category_moves, new_state, next_move, new_generation);
+    new MoveOrderModel(category_moves, new_state, next_move);
   SortFilterProxyModel *proxy_model = new SortFilterProxyModel(this);
   proxy_model->setSourceModel(model);
   proxy_model->setSortRole(Qt::UserRole);

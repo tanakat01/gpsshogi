@@ -24,7 +24,6 @@ public:
   void copy();
   void copyBoardAndMoves();
   void enableEffect(bool on);
-  void enableNewGeneration(bool on);
   bool effectEnabled();
   virtual osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves) = 0;
   virtual int getLimit() { return 1000; };
@@ -39,7 +38,6 @@ protected:
   virtual osl::Move getNextMove() { return osl::Move::INVALID(); }
   gpsshogi::gui::Board *board;
   osl::state::SimpleState initialState;
-  bool new_generation;
 protected slots:
   void notifyState();
 };

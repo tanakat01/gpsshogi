@@ -185,12 +185,6 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   QAction *moveGenerateAction = new QAction(tr("Show Generated &Moves Dialog"), this);
   connect(moveGenerateAction, SIGNAL(activated()), viewer, SLOT(moveGenerateDialog()));
   moveGenerateAction->addTo(analysisMenu);
-  QAction *new_generation_action = new QAction(tr("&New MoveGenerator"), this);
-  connect(new_generation_action, SIGNAL(toggled(bool)), viewer,
-	  SLOT(enableNewGeneration(bool)));
-  new_generation_action->setToggleAction(true);
-  new_generation_action->addTo(analysisMenu);
-  new_generation_action->setOn(true);
 
   QAction *kifuAnalyzeAction = new QAction(tr("Analyze &Kifu"), this);
   connect(kifuAnalyzeAction, SIGNAL(activated()), viewer, SLOT(kifuAnalyze()));

@@ -1,4 +1,5 @@
 GPSSHOGI_HOME = ../..
+INCLUDES += -I/usr/include/qdbm
 include $(GPSSHOGI_HOME)/makefile.conf
 -include makefile.local
 
@@ -24,7 +25,7 @@ PROGRAMS = $(SRCS:.cc=)
 
 all: convert
 convert: convert.o editor.o converter.o
-$(PROGRAMS): $(OSL_LIB_DIR)/libosl.a
+$(PROGRAMS): $(OSL_LIB_DIR)/libosl_board.a
 
 CC = $(CXX)
 

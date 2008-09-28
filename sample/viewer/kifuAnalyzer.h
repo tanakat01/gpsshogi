@@ -1,6 +1,6 @@
 #ifndef _KIFU_ANALIZER_H
 #define _KIFU_ANALIZER_H
-#include "osl/game_playing/mtdfPlayer.h"
+#include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/game_playing/gameState.h"
 
 #include "osl/state/simpleState.h"

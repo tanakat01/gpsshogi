@@ -127,7 +127,7 @@ void verify(const FeatureSet& f,
       int cur_order = p - &*my_moves.begin();
       order.add(cur_order);
       order_hist.add(cur_order);
-      if (verbose > 2 || verbose > 1 && cur_order > 10 && j > 40 || cur_order > 1000) {
+      if (verbose > 2 || (verbose > 1 && cur_order > 10 && j > 40) || cur_order > 1000) {
 	std::cerr << j << " th move\n" << state << "selected " << moves[j] << " order " << cur_order << "\n";
 	double total = 0.0;
 	for (size_t i=0; i<my_moves.size(); ++i) 

@@ -1,8 +1,8 @@
 // annotate.cc
 // 棋譜の指手に，取り合い探索による駒価値の増減を注釈する
 #include "osl/ppair/captureAnnotations.h"
-#include "osl/search/quiescenceSearch.h"
-#include "osl/search/quiescenceSearch.tcc"
+#include "osl/search/quiescenceSearch2.h"
+#include "osl/search/quiescenceSearch2.tcc"
 #include "osl/search/simpleHashTable.h"
 #include "osl/record/kisen.h"
 #include "osl/stat/histogram.h"
@@ -22,7 +22,7 @@ void usage(const char *program_name)
   exit(1);
 }
 
-typedef QuiescenceSearch<PieceEval> qsearcher_t;
+typedef QuiescenceSearch2<PieceEval> qsearcher_t;
 
 stat::Histogram histogram(200, 40, -4000);
 size_t numWin = 0, numLose = 0;
@@ -31,7 +31,7 @@ bool useCurVal = false;
 void processRecord(const osl::vector<Move>& moves, std::ostream& out)
 {
   CaptureAnnotations annotations;
-  search::SearchStateCore::checkmate_t  checkmate_searcher;
+  search::SearchState2Core::checkmate_t  checkmate_searcher;
   HashEffectState state((SimpleState(HIRATE)));
   SimpleHashTable table;
   PieceEval ev(state);
@@ -54,7 +54,7 @@ void processRecord(const osl::vector<Move>& moves, std::ostream& out)
     ApplyMoveOfTurn::doMove(state, moves[i]);
     ev.update(state, moves[i]);
 
-    search::SearchStateCore core(state, checkmate_searcher);
+    search::SearchState2Core core(state, checkmate_searcher);
     qsearcher_t qs(core, table);
     const int newVal = qs.search(alt(turn), ev, moves[i]);
     if (qsearcher_t::isWinValue(turn, newVal))
