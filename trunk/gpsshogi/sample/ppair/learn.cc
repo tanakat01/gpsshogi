@@ -328,6 +328,10 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
       diag_inv[i] = diag_inv[i] ? 1.0/diag_inv[i] : 1.0;	    
     }
   }
+  void getVectorXWithID(unsigned int&, int&, unsigned int*, double*) const
+  {
+    assert(0);
+  }
 };
 
 void consume()

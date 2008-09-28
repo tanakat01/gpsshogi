@@ -44,11 +44,11 @@ namespace osl
          current_move = _current_move;
        }
        void shrink();
-       const bool isEndOfMoves() const
+       bool isEndOfMoves() const
        {
          return moves.size() == current_move;
        }
-       const bool isInitialState() const
+       bool isInitialState() const
        {
          return current_move == 0;
        }

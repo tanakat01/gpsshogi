@@ -17,7 +17,7 @@ namespace osl
 
     std::cout << ((player == BLACK) ? "ве" : "вд")
 	      << pos.x() << pos.y()
-	      << record::KanjiPrint::kanji(newPtypeO(BLACK, ptype));
+	      << record::StandardCharacters().kanji(ptype);
   }
 }
 

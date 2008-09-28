@@ -24,7 +24,6 @@
 #include "boardEditor2.h"
 
 #include "osl/search/simpleHashTable.h"
-#include "osl/category/standardMoveGenerator.h"
 #include "osl/eval/progressEval.h"
 #include "osl/eval/experimental/testEval.h"
 #include "osl/state/numEffectState.h"
@@ -733,11 +732,6 @@ void Viewer::notifyOrientation(QWidget *widget)
 void Viewer::enableEffect(bool on)
 {
   ((TabChild *)currentPage())->enableEffect(on);
-}
-
-void Viewer::enableNewGeneration(bool on)
-{
-  ((TabChild *)currentPage())->enableNewGeneration(on);
 }
 
 void Viewer::notifyEffect(QWidget *widget)

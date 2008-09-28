@@ -2007,7 +2007,7 @@ int main(int argc, char **argv)
     osl::state::SimpleState simple_state = kisen.getInitialState();
     osl::state::NumEffectState state(simple_state);
     osl::eval::ProgressEval eval(state);
-    osl::progress::Effect5x3 progress(state);
+    osl::progress::Effect5x3WithBonus progress(state);
     osl::progress::Effect5x3d defense(state);
 #if 0
     osl::search::SearchState2 core(state, checkmate_searcher);

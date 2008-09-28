@@ -1,7 +1,7 @@
 // scatter.cc
 // ´ıÉè¤òÄ¯¤á¤ÆÉ¾²Á´Ø¿ô¤ÎÉ¾²ÁÃÍ¤ò½ĞÎÏ
 #include "osl/ppair/captureAnnotations.h"
-#include "osl/search/quiescenceSearch.h"
+#include "osl/search/quiescenceSearch2.h"
 #include "osl/record/kisen.h"
 #include "osl/stat/twoDimensionalStatistics.h"
 #include "osl/state/numEffectState.h"
