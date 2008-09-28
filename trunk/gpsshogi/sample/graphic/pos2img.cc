@@ -10,6 +10,7 @@
 #include <iostream>
 #include <string>
 #include <sstream>
+#include <vector>
 
 /*
  * The encoding of this file must be UTF-8 since ImageMagic requires so.
@@ -173,9 +174,12 @@ BoardImage::blackStand() const
   {
     const Ptype ptype = PieceStand::order[i];
     const int count = state.countPiecesOnStand(BLACK, ptype);
-    if (count)
-      os << kanji(newPtypeO(BLACK, ptype))
-	 << kanjiNumber(count);
+    if (count > 0)
+    {
+      os << kanji(newPtypeO(BLACK, ptype));
+      if (count > 1)
+	os << kanjiNumber(count);
+    }
   }
   return os.str();
 }
@@ -189,9 +193,12 @@ BoardImage::whiteStand() const
   {
     const Ptype ptype = PieceStand::order[i];
     const int count = state.countPiecesOnStand(WHITE, ptype);
-    if (count)
-      os << kanji(newPtypeO(WHITE, ptype))
-	 << kanjiNumber(count);
+    if (count > 0)
+    {
+      os << kanji(newPtypeO(WHITE, ptype));
+      if (count > 1)
+	os << kanjiNumber(count);
+    }
   }
   return os.str();
 }
@@ -235,6 +242,8 @@ BoardImage::draw()
   {
     const Piece p = state.getPieceOf(i);
     const Position pos = p.position();
+    if (!pos.isOnBoard())
+      continue;
     const double x0 = board_origin_x + cell_width*(9-pos.x());// + cell_width*0.5;
     const double y0 = board_origin_y + cell_height*(pos.y()-1);// + cell_height*0.5;
     PieceImage pieceImage(cell_width, scale);
@@ -279,11 +288,13 @@ void processBoard(const std::string& board_id,
   try
   {
     std::string escaped(board_id);
+    std::string::size_type loc = escaped.find("sfen ", 0);
+    if (loc == 0)
+      escaped = escaped.substr(5, escaped.size()-5);
     record::usi::escape(escaped);
     const std::string file_name = escaped + ".png";
     const bf::path file_path = dir / file_name;
     SimpleState state;
-    std::cout << board_id << std::endl;
     record::usi::parse(board_id, state);
 
     BoardImage image(state);
@@ -302,20 +313,37 @@ int main(int argc, char* argv[])
   namespace bp = boost::program_options;
   std::string a_dir(".");
 
-  bp::options_description command_line_options;
-  command_line_options.add_options()
+  bp::options_description generic;
+  generic.add_options()
     ("help,h", "Show help message")
-    ("dir,d",  bp::value<std::string>(&a_dir)->default_value("."), "Directory to put out files")
+    ("dir,d",  bp::value<std::string>(&a_dir)->default_value("."), 
+               "Directory to put out files")
     ;
-  bp::variables_map vm;
+  bp::options_description hidden;
+  hidden.add_options()
+    ("sfen",   bp::value<std::vector<std::string> >(),
+               "SFEN strings")
+    ;
 
+  bp::options_description command_line_options;
+  command_line_options.add(generic).add(hidden);
+  
+  bp::options_description visible("Allowed options");
+  visible.add(generic);
+
+  bp::positional_options_description command_line_args;
+  command_line_args.add("sfen", -1);
+
+  bp::variables_map vm;
   try
   {
-    bp::store(bp::parse_command_line(argc, argv, command_line_options), vm);
+    bp::store(bp::command_line_parser(argc, argv).
+              options(command_line_options).positional(command_line_args).run(), 
+              vm);
     bp::notify(vm);
     if (vm.count("help") || argc < 2)
     {
-      std::cout << command_line_options << std::endl;
+      std::cout << visible << std::endl;
       return 0;
     }
   } 
@@ -334,9 +362,17 @@ int main(int argc, char* argv[])
     return 1;
   }
 
-  while (--argc)
+  if (!vm.count("sfen"))
   {
-    const std::string board_id(argv[argc]);
+    std::cerr << visible << std::endl;
+    return 1;
+  }
+
+  std::vector<std::string> sfens = vm["sfen"].as<std::vector<std::string> >();
+  for (std::vector<std::string>::const_iterator each = sfens.begin();
+       each != sfens.end(); ++each)
+  {
+    const std::string board_id(each->c_str());
     processBoard(board_id, dir);
   }
 
