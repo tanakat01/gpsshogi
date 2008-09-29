@@ -32,9 +32,9 @@ PiecePair::features(const NumEffectState& state, double& value,
     for (size_t i=0; i<PiecePairFeature::offsets.size(); ++i) {
       const Position target = p.position() + offsets[i];
       const Piece q = state.getPieceAt(target);
-      if (! q.isPiece() || target.isPieceStand() || q.number() <= p.number()) // 反対向きの重複排除
+      if (! q.isPiece() || q.number() <= p.number()) // 反対向きの重複排除
 	continue;
-      assert(p.isOnBoard() && q.isOnBoard());
+      assert(!target.isPieceStand() && p.isOnBoard() && q.isOnBoard());
       CArray<int,3> index = PiecePairFeature::index(i, q, p);
       for (size_t i=0; i<index.size(); ++i) {
 	if (index[i] == 0)
