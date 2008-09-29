@@ -596,12 +596,10 @@ const std::string gpsshogi::SimpleAttackKing::name() const
 
 
 
-int gpsshogi::PieceKingRelativeBase::pieceValue(
-  const osl::state::NumEffectState &state,
-  const osl::Piece piece) const
+inline
+int gpsshogi::PieceKingRelativeBase::
+pieceValue(const osl::Position king,const osl::Piece piece) const
 {
-  const osl::Player p = is_attack ? osl::alt(piece.owner()) : piece.owner();
-  osl::Position king = state.getKingPosition(p);
   const int i = index(piece.owner(), king, piece.position(), piece.ptype());
   const int value = this->value(i);
   if (piece.owner() == osl::BLACK)
@@ -610,16 +608,33 @@ int gpsshogi::PieceKingRelativeBase::pieceValue(
     return -value;
 }
 
+inline
+int gpsshogi::PieceKingRelativeBase::pieceValue(
+  const osl::state::NumEffectState &state,
+  const osl::Piece piece) const
+{
+  const osl::Player p = is_attack ? osl::alt(piece.owner()) : piece.owner();
+  osl::Position king = state.getKingPosition(p);
+  return pieceValue(king, piece);
+}
+
 int gpsshogi::PieceKingRelativeBase::eval(
   const osl::state::NumEffectState &state) const
 {
   int result = 0;
+  const CArray<Position,2> kings = {{ 
+      state.getKingPosition(BLACK),
+      state.getKingPosition(WHITE),
+    }};
   for (int i = 0; i < osl::Piece::SIZE; ++i)
   {
     const osl::Piece piece = state.getPieceOf(i);
     if (piece.ptype() == osl::KING || !piece.isOnBoard())
       continue;
-    result += pieceValue(state, piece);
+    Player pl = piece.owner();
+    if (is_attack) 
+      pl = alt(pl);
+    result += pieceValue(kings[pl], piece);
   }
   return result;
 }
@@ -656,8 +671,7 @@ void gpsshogi::PieceKingRelativeBase::features(
   int offset) const
 {
   value = 0.0;
-  CArray<int, (osl::PTYPE_MAX - osl::PTYPE_PIECE_MIN + 1) * 17 * 9> feature_count;
-  feature_count.fill(0);
+  IndexCache<40> feature_count;
   for (int i = 0; i < osl::Piece::SIZE; ++i)
   {
     const Piece piece = state.getPieceOf(i);
@@ -669,20 +683,11 @@ void gpsshogi::PieceKingRelativeBase::features(
 			  distanceIndex(piece.owner(),
 					state.getKingPosition(p),
 					piece.position()));
-    if (piece.owner()== BLACK)
-      ++feature_count[idx];
-    else
-      --feature_count[idx];
+    double v = (piece.owner()== BLACK) ? 1.0 : -1.0;
+    feature_count.add(idx, v);
+    value += this->value(idx) * v;
   }
-  for (size_t i = 0; i < feature_count.size(); ++i)
-  {
-    if (feature_count[i] != 0)
-    {
-      diffs.push_back(std::make_pair(offset + i,
-				     feature_count[i]));
-      value += this->value(i) * feature_count[i];
-    }
-  }
+  feature_count.uniqWrite(diffs, offset);
 }
 
 void gpsshogi::PieceKingRelativeBase::showSummary(std::ostream &os) const

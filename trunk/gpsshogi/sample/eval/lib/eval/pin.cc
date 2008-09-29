@@ -1,4 +1,5 @@
 #include "eval/pin.h"
+#include "eval/indexCache.h"
 #include "osl/effect_util/pin.h"
 #include "osl/record/csa.h"
 
@@ -110,31 +111,27 @@ features(const osl::state::NumEffectState &state, double& value,
 	 int offset) const
 {
   value = 0.0;
-  osl::misc::CArray<int, DIM> values;
-  values.fill(0);
+  IndexCache<40> values;
   
   osl::container::PieceMask black_mask =
     osl::effect_util::Pin::make(state, osl::BLACK);
   while (black_mask.any())
   {
     const osl::Piece piece = state.getPieceOf(black_mask.takeOneBit());
-    ++values[index(state.getKingPosition<BLACK>(), piece)];
+    const int idx = index(state.getKingPosition<BLACK>(), piece);
+    values.add(idx, 1.0);
+    value += this->value(idx);
   }
   osl::container::PieceMask white_mask =
     osl::effect_util::Pin::make(state, osl::WHITE);
   while (white_mask.any())
   {
     const osl::Piece piece = state.getPieceOf(white_mask.takeOneBit());
-    --values[index(state.getKingPosition<WHITE>(), piece)];
+    const int idx = index(state.getKingPosition<WHITE>(), piece);
+    values.add(idx, -1.0);
+    value -= this->value(idx);
   }
-  for (size_t i = 0; i < values.size(); ++i)
-  {
-    if (values[i] != 0)
-    {
-      diffs.push_back(std::make_pair(i+offset, values[i]));
-      value += this->value(i) * values[i];
-    }
-  }
+  values.uniqWrite(diffs, offset);
 }
 
 void gpsshogi::

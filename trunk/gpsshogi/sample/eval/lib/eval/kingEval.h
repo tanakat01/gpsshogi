@@ -91,6 +91,7 @@ namespace gpsshogi
 		  int offset) const;
     int pieceValue(const osl::state::NumEffectState &state,
 		   const osl::Piece piece) const;
+    int pieceValue(const osl::Position king,const osl::Piece piece) const;
     size_t maxActive() const { return 38; }
     void showSummary(std::ostream &os) const;
     void showAll(std::ostream& os) const;
