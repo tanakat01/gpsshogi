@@ -10,12 +10,6 @@
 #include "osl/game_playing/weightTracer.h"
 #include "osl/game_playing/recordTracer.h"
 #include "osl/search/alphaBeta2.h" /* for EVAL_CLASS */
-#ifdef ENABLE_MTDF
-#  include "osl/game_playing/mtdfPlayer.h"
-#  ifdef OSL_SMP
-#    include "osl/search/parallelSearch.h"
-#  endif
-#endif
 #include "osl/record/csaRecord.h"
 #include "osl/record/csaString.h"
 #include "osl/record/opening/openingBook.h"
@@ -75,9 +69,6 @@ boost::shared_ptr<std::ofstream> makeOutput(bool ignore_id,
 }
 SearchPlayer *makePlayer(const std::string& eval_type, bool use_alpha_beta)
 {
-#ifdef ENABLE_MTDF
-  if (use_alpha_beta) {
-#endif
     if (OslConfig::verbose())
       std::cerr << "using alpha beta\n";
     if (eval_type == "test")
@@ -85,14 +76,6 @@ SearchPlayer *makePlayer(const std::string& eval_type, bool use_alpha_beta)
     if (eval_type != "progress")
       std::cerr << "unsupported eval type " << eval_type << "\n";
     return new AlphaBeta2ProgressEvalPlayer();
-#ifdef ENABLE_MTDF
-  }
-  if (eval_type == "piece")
-    return new PlainMtdfPlayer();
-  if (eval_type != "progress")
-    std::cerr << "unsupported eval type " << eval_type << "\n";
-  return new ProgressMtdfPlayer();
-#endif
 }
 
 volatile int *force_resign_flag = 0;
@@ -157,9 +140,6 @@ void play(int argc,char **argv)
   }
 
 #ifdef OSL_SMP
-#  ifdef ENABLE_MTDF
-  osl::search::parallelSearch.setNumCPUs(search_options.num_cpus);
-#  endif
   osl::OslConfig::setNumCPUs(search_options.num_cpus);
   if (verbose)
     std::cerr << "use cpu " << search_options.num_cpus << "\n";

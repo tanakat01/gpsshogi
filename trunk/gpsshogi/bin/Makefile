@@ -3,7 +3,7 @@ GPSSHOGI_HOME = ..
 include $(GPSSHOGI_HOME)/makefile.conf
 
 #
-all: gpsshogi gpsshogiall mtdfstat alphabetastat brinkmate
+all: gpsshogi alphabetastat brinkmate
 
 ifdef PROFILE
 PROF = $(PROFILE_FLAGS)
@@ -30,7 +30,7 @@ endif
 
 CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
 
-PROGRAM_SRCS = gpsshogi.cc gpsshogiall.cc mtdfstat.cc alphabetastat.cc brinkmate.cc
+PROGRAM_SRCS = gpsshogi.cc alphabetastat.cc brinkmate.cc
 SRCS = $(PROGRAM_SRCS) 
 OBJS = $(patsubst %.cc,%.o,$(SRCS))
 
@@ -38,7 +38,7 @@ CC = $(CXX)
 PROGRAMS = $(PROGRAM_SRCS:.cc=)
 
 gpsshogi: $(FILE_OSL_STD)
-gpsshogiall mtdfstat alphabetastat brinkmate: $(FILE_OSL_ALL)
+alphabetastat brinkmate: $(FILE_OSL_ALL)
 
 clean:
 	-rm *.o $(PROGRAMS)
