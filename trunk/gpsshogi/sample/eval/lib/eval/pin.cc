@@ -88,15 +88,13 @@ int gpsshogi::Pin::
 eval(const osl::state::NumEffectState &state) const
 {
   int result = 0;
-  osl::container::PieceMask black_mask =
-    osl::effect_util::Pin::make(state, osl::BLACK);
+  osl::container::PieceMask black_mask = state.pin(BLACK);
   while (black_mask.any())
   {
     const osl::Piece piece = state.getPieceOf(black_mask.takeOneBit());
     result += value(index(state.getKingPosition<BLACK>(), piece));
   }
-  osl::container::PieceMask white_mask =
-    osl::effect_util::Pin::make(state, osl::WHITE);
+  osl::container::PieceMask white_mask = state.pin(WHITE);
   while (white_mask.any())
   {
     const osl::Piece piece = state.getPieceOf(white_mask.takeOneBit());
@@ -113,8 +111,7 @@ features(const osl::state::NumEffectState &state, double& value,
   value = 0.0;
   IndexCache<40> values;
   
-  osl::container::PieceMask black_mask =
-    osl::effect_util::Pin::make(state, osl::BLACK);
+  osl::container::PieceMask black_mask = state.pin(BLACK);
   while (black_mask.any())
   {
     const osl::Piece piece = state.getPieceOf(black_mask.takeOneBit());
@@ -122,8 +119,7 @@ features(const osl::state::NumEffectState &state, double& value,
     values.add(idx, 1.0);
     value += this->value(idx);
   }
-  osl::container::PieceMask white_mask =
-    osl::effect_util::Pin::make(state, osl::WHITE);
+  osl::container::PieceMask white_mask = state.pin(WHITE);
   while (white_mask.any())
   {
     const osl::Piece piece = state.getPieceOf(white_mask.takeOneBit());

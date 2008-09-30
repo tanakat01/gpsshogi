@@ -767,8 +767,8 @@ int gpsshogi::
 King8EffectBase::eval(const osl::state::NumEffectState &state) const
 {
   int result = 0;
-  King8Info black_king = King8Info::make(WHITE, state);
-  King8Info white_king = King8Info::make(BLACK, state);
+  King8Info black_king = state.king8Info(BLACK);
+  King8Info white_king = state.king8Info(WHITE);
   const Piece black_king_piece = state.getKingPiece<BLACK>();
   const Piece white_king_piece = state.getKingPiece<WHITE>();
   for (int i = UL; i <= 7; ++i)
@@ -798,8 +798,8 @@ King8EffectBase::features(
   int offset) const
 {
   value = 0.0;
-  King8Info black_king = King8Info::make(WHITE, state);
-  King8Info white_king = King8Info::make(BLACK, state);
+  King8Info black_king = state.king8Info(BLACK);
+  King8Info white_king = state.king8Info(WHITE);
   const Piece black_king_piece = state.getKingPiece<BLACK>();
   const Piece white_king_piece = state.getKingPiece<WHITE>();
   const bool black_is_target = isTarget(black_king);
