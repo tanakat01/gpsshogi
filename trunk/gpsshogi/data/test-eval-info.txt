@@ -24,10 +24,13 @@ SilverRetreat 9
 KnightAdvance 9
 AllMajor 1
 KingXBlocked 10
+KingXBlockedY 90
 RookPawn 1
 AllGold 1
 PtypeX 80
 PtypeY 144
+AnagumaEmpty 4
+NonPawnPieceStand 21
 #* endgame
 PieceStand 40
 PieceKingRelativeAttack 2142
@@ -44,7 +47,10 @@ SilverRetreat 9
 KnightAdvance 9
 AllMajor 1
 KingXBlocked 10
+KingXBlockedY 90
 RookPawn 1
 AllGold 1
 PtypeX 80
 PtypeY 144
+AnagumaEmpty 4
+NonPawnPieceStand 21
