@@ -1664,7 +1664,7 @@ void gpsshogi::King25EffectEach::features(
 }
 
 int gpsshogi::KingXBlocked::index(const NumEffectState &state,
-				  Piece king, int diff)
+				  Piece king, int diff) const
 {
   const int king_x = king.position().x();
   if (king.owner() == BLACK)
@@ -1687,7 +1687,7 @@ int gpsshogi::KingXBlocked::index(const NumEffectState &state,
 
 template <osl::Player P>
 bool gpsshogi::KingXBlocked::isBlocked(const NumEffectState &state,
-				       int diff) const
+				       int diff)
 {
   const Position pos = state.getKingPosition<P>();
   const int target_x = pos.x() + diff;
@@ -1727,7 +1727,7 @@ void gpsshogi::KingXBlocked::features(
   int offset) const
 {
   value = 0.0;
-  CArray<int, DIM> feature_count;
+  CArray<int, 90> feature_count;
   feature_count.fill(0);
   const Piece black_king = state.getKingPiece<BLACK>();
   const Piece white_king = state.getKingPiece<WHITE>();
@@ -1750,6 +1750,31 @@ void gpsshogi::KingXBlocked::features(
   }
 }
 
+int gpsshogi::KingXBlockedY::index(const NumEffectState &state,
+				   Piece king, int diff) const
+{
+  const int king_x = king.position().x();
+  if (king.owner() == BLACK)
+  {
+    const int king_y = king.position().y();
+    const int target_x = (king_x > 5) ? 10 - king_x : king_x;
+    int x_diff = diff;
+    if (king_x >= 6)
+      x_diff = -x_diff;
+    return (target_x - 1 + (x_diff == 1 ? 0 : 5)) * 9 + king_y - 1;
+  }
+  else
+  {
+    const int king_y = 10 - king.position().y();
+    const int target_x = (king_x > 5) ? 10 - king_x : king_x;
+    int x_diff = diff;
+    if (king_x >= 5)
+      x_diff = -x_diff;
+    return (target_x - 1 + (x_diff == 1 ? 0 : 5)) * 9 + king_y - 1;
+  }
+}
+
+
 int gpsshogi::AnagumaEmpty::index(const NumEffectState &state,
 				  Position king, Position target)
 {

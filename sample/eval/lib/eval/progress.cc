@@ -517,10 +517,13 @@ ProgressKingTable::ProgressKingTable()
   opening.push_back(new KnightAdvance);
   opening.push_back(new AllMajor);
   opening.push_back(new KingXBlocked);
+  opening.push_back(new KingXBlockedY);
   opening.push_back(new RookPawn);
   opening.push_back(new AllGold);
   opening.push_back(new PtypeX);
   opening.push_back(new PtypeY);
+  opening.push_back(new AnagumaEmpty);
+  opening.push_back(new NonPawnPieceStand);
   endgame.push_back(new PieceStand);
   endgame.push_back(new PieceKingRelative);
   endgame.push_back(new PieceKingRelative(false));
@@ -536,10 +539,13 @@ ProgressKingTable::ProgressKingTable()
   endgame.push_back(new KnightAdvance);
   endgame.push_back(new AllMajor);
   endgame.push_back(new KingXBlocked);
+  endgame.push_back(new KingXBlockedY);
   endgame.push_back(new RookPawn);
   endgame.push_back(new AllGold);
   endgame.push_back(new PtypeX);
   endgame.push_back(new PtypeY);
+  endgame.push_back(new AnagumaEmpty);
+  endgame.push_back(new NonPawnPieceStand);
   addFinished();
 }
 
@@ -571,10 +577,13 @@ StableTestEval::StableTestEval()
   opening.push_back(new KnightAdvance);
   opening.push_back(new AllMajor);
   opening.push_back(new KingXBlocked);
+  opening.push_back(new KingXBlockedY);
   opening.push_back(new RookPawn);
   opening.push_back(new AllGold);
   opening.push_back(new PtypeX);
   opening.push_back(new PtypeY);
+  opening.push_back(new AnagumaEmpty);
+  opening.push_back(new NonPawnPieceStand);
   endgame.push_back(new PieceStand);
   endgame.push_back(new PieceKingRelative);
   endgame.push_back(new PieceKingRelative(false));
@@ -590,10 +599,13 @@ StableTestEval::StableTestEval()
   endgame.push_back(new KnightAdvance);
   endgame.push_back(new AllMajor);
   endgame.push_back(new KingXBlocked);
+  endgame.push_back(new KingXBlockedY);
   endgame.push_back(new RookPawn);
   endgame.push_back(new AllGold);
   endgame.push_back(new PtypeX);
   endgame.push_back(new PtypeY);
+  endgame.push_back(new AnagumaEmpty);
+  endgame.push_back(new NonPawnPieceStand);
   addFinished();
 }
 

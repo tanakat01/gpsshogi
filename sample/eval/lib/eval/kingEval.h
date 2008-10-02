@@ -557,19 +557,27 @@ namespace gpsshogi
 
   class KingXBlocked : public EvalComponent
   {
-  private:
-    enum { DIM = 5 * 2 };
-    static int index(const NumEffectState &state, Piece king, int diff);
+  protected:
+    virtual int index(const NumEffectState &state, Piece king, int diff) const;
     template <osl::Player P>
-    bool isBlocked(const NumEffectState &state,
-		   int diff) const;
+    static bool isBlocked(const NumEffectState &state,
+			  int diff);
   public:
-    KingXBlocked() : EvalComponent(DIM) { }
+    KingXBlocked(int dim=10) : EvalComponent(dim) { }
     int eval(const osl::state::NumEffectState &state) const;
     void features(const osl::state::NumEffectState &state, double& value,
 		  osl::stl::vector<std::pair<int, double> >&diffs,
 		  int offset) const;
     const std::string name() const { return "KingXBlocked"; }
+  };
+
+  class KingXBlockedY : public KingXBlocked
+  {
+  private:
+    virtual int index(const NumEffectState &state, Piece king, int diff) const;
+  public:
+    KingXBlockedY() : KingXBlocked(10 * 9) { }
+    const std::string name() const { return "KingXBlockedY"; }
   };
 
   class AnagumaEmpty : public EvalComponent
