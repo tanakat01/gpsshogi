@@ -94,16 +94,16 @@ namespace gpsshogi
   class PawnDrop : public EvalComponent
   {
   private:
-    bool is_attack;
+    bool is_defense;
   public:
-    PawnDrop(bool attack=true) : EvalComponent(9), is_attack(attack) { }
+    PawnDrop(bool defense=true) : EvalComponent(9), is_defense(defense) { }
     int eval(const osl::state::NumEffectState &state) const;
     void features(const osl::state::NumEffectState &state, double& value,
 		  osl::stl::vector<std::pair<int, double> >&diffs,
 		  int offset) const;
     void showSummary(std::ostream &os) const;
     const std::string name() const {
-      return std::string("PawnDrop") + (is_attack ? "Attack" : "Defense"); };
+      return std::string("PawnDrop") + (is_defense ? "Defense" : "Attack"); };
   };
 
   class NoPawnOnStand :  public EvalComponent
