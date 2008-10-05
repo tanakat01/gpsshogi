@@ -106,6 +106,27 @@ namespace gpsshogi
       return std::string("PawnDrop") + (is_defense ? "Defense" : "Attack"); };
   };
 
+  class PawnDropY : public EvalComponent
+  {
+  private:
+    bool is_defense;
+    int index(const Piece king, int x) const
+    {
+      const int king_y = (king.owner() == BLACK ?
+			  king.position().y() : 10 - king.position().y());
+      return std::abs(x - king.position().x()) * 9 + king_y - 1;
+    }
+  public:
+    PawnDropY(bool defense=true) : EvalComponent(81), is_defense(defense) { }
+    int eval(const osl::state::NumEffectState &state) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    void showSummary(std::ostream &os) const;
+    const std::string name() const {
+      return std::string("PawnDropY") + (is_defense ? "Defense" : "Attack"); };
+  };
+
   class NoPawnOnStand :  public EvalComponent
   {
   private:

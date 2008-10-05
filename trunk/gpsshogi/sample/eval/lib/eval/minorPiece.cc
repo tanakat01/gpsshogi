@@ -448,6 +448,84 @@ void gpsshogi::PawnDrop::showSummary(std::ostream &os) const
 
 
 
+int gpsshogi::PawnDropY::eval(const NumEffectState &state) const
+{
+  int result = 0;
+  const Piece black_king = state.getKingPiece<BLACK>();
+  const Piece white_king = state.getKingPiece<WHITE>();
+  for (int x = 1; x <= 9; ++x)
+  {
+    if (!state.isPawnMaskSet<BLACK>(x))
+    {
+      if (is_defense)
+	result += value(index(black_king, x));
+      else
+	result += value(index(white_king, x));
+    }
+    if (!state.isPawnMaskSet<WHITE>(x))
+    {
+      if (is_defense)
+	result -= value(index(white_king, x));
+      else
+	result -= value(index(black_king, x));
+    }
+  }
+  return result;
+}
+
+void gpsshogi::PawnDropY::features(
+  const osl::state::NumEffectState &state, double& value,
+  osl::stl::vector<std::pair<int, double> >&diffs,
+  int offset) const
+{
+  CArray<int, 81> feature_count;
+  feature_count.fill(0);
+  value = 0.0;
+  const Piece black_king = state.getKingPiece<BLACK>();
+  const Piece white_king = state.getKingPiece<WHITE>();
+  for (int x = 1; x <= 9; ++x)
+  {
+    if (!state.isPawnMaskSet<BLACK>(x))
+    {
+      if (is_defense)
+	++feature_count[index(black_king, x)];
+      else
+	++feature_count[index(white_king, x)];
+    }
+    if (!state.isPawnMaskSet<WHITE>(x))
+    {
+      if (is_defense)
+	--feature_count[index(white_king, x)];
+      else
+	--feature_count[index(black_king, x)];
+    }
+  }
+  for (size_t i = 0; i < feature_count.size(); ++i)
+  {
+    if (feature_count[i] != 0)
+    {
+      diffs.push_back(std::make_pair(offset+i, feature_count[i]));
+      value += feature_count[i] * this->value(i);
+    }
+  }
+}
+
+void gpsshogi::PawnDropY::showSummary(std::ostream &os) const
+{
+  os << name() << std::endl;
+  for (int y = 0; y < 9; ++y)
+  {
+    os << y << " ";
+    for (int rel_x = 0; rel_x < 9; ++rel_x)
+    {
+      os << value(rel_x * 9 + y) << " ";
+    }
+    os << std::endl;
+  }
+}
+
+
+
 gpsshogi::NoPawnOnStand::State
 gpsshogi::NoPawnOnStand::getPawnState(const NumEffectState &state) const
 {
