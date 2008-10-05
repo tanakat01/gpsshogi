@@ -383,14 +383,14 @@ int gpsshogi::PawnDrop::eval(const NumEffectState &state) const
   {
     if (!state.isPawnMaskSet<BLACK>(x))
     {
-      if (is_attack)
+      if (is_defense)
 	result += value(std::abs(x - black_king.x()));
       else
 	result += value(std::abs(x - white_king.x()));
     }
     if (!state.isPawnMaskSet<WHITE>(x))
     {
-      if (is_attack)
+      if (is_defense)
 	result -= value(std::abs(x - white_king.x()));
       else
 	result -= value(std::abs(x - black_king.x()));
@@ -413,14 +413,14 @@ void gpsshogi::PawnDrop::features(
   {
     if (!state.isPawnMaskSet<BLACK>(x))
     {
-      if (is_attack)
+      if (is_defense)
 	++feature_count[std::abs(x - black_king.x())];
       else
 	++feature_count[std::abs(x - white_king.x())];
     }
     if (!state.isPawnMaskSet<WHITE>(x))
     {
-      if (is_attack)
+      if (is_defense)
 	--feature_count[std::abs(x - white_king.x())];
       else
 	--feature_count[std::abs(x - black_king.x())];
