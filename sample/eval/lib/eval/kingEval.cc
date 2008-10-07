@@ -297,24 +297,16 @@ PieceKingRelativeAbsBase<DIM, is_x>::features(
   int offset) const
 {
   value = 0.0;
-  CArray<int, DIM> feature_count;
-  feature_count.fill(0);
+  IndexCache<40> feature_count;
   for (int i = 0; i < osl::Piece::SIZE; ++i)
   {
     const Piece piece = state.getPieceOf(i);
     if (piece.ptype() == KING || !piece.isOnBoard())
       continue;
     const int idx = index(state, piece);
-    feature_count[idx] += (piece.owner() == BLACK ? 1 : -1);
+    feature_count.add(idx, piece.owner() == BLACK ? 1 : -1);
   }
-  for (size_t i = 0; i < feature_count.size(); ++i)
-  {
-    if (feature_count[i] != 0)
-    {
-      diffs.push_back(std::make_pair(offset + i, feature_count[i]));
-      value += this->value(i) * feature_count[i];
-    }
-  }
+  feature_count.uniqWrite(diffs, offset);
 }
 
 template <int DIM, bool is_x>
