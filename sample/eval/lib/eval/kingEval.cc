@@ -305,7 +305,7 @@ PieceKingRelativeAbsBase<DIM, is_x>::features(
       continue;
     const int idx = index(state, piece);
     feature_count.add(idx, piece.owner() == BLACK ? 1.0 : -1.0);
-    value += values[idx] * piece.owner() == BLACK ? 1.0 : -1.0;
+    value += values[idx] * (piece.owner() == BLACK ? 1.0 : -1.0);
   }
   feature_count.uniqWrite(diffs, offset);
 }
