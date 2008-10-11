@@ -430,7 +430,7 @@ double gpsshogi::SigmoidLoss::addGradient(const valarray_t& w, const InstanceDat
   if (x.y == 0) 
     y = -1;		// [0,1] => [-1,1]
   assert(y == 1 || y == -1);
-  double d = dot(x, w), B = -y*d, err = 1.0/(1.0+exp(B)), A = err*(1.0-err);
+  double d = dot(x, w), B = y*d, err = 1.0/(1.0+exp(B)), A = err*(1.0-err);
   for (size_t i=0; i<x.size(); ++i) {
     size_t j = x.index[i];
     double v = x.value[i];
@@ -447,7 +447,7 @@ double gpsshogi::SigmoidLoss::addGradient(const valarray_t& w, const InstanceDat
   if (x.y == 0) 
     y = -1;		// [0,1] => [-1,1]
   assert(y == 1 || y == -1);
-  double d = dot(x, w), B = -y*d, err = 1.0/(1.0+exp(B)), A = err*(1.0-err);
+  double d = dot(x, w), B = y*d, err = 1.0/(1.0+exp(B)), A = err*(1.0-err);
   double C = y*(2.0*err-1.0)*dot(x, v);
   for (size_t i=0; i<x.size(); ++i) {
     size_t j = x.index[i];
