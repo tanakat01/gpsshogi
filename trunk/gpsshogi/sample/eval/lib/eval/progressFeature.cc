@@ -486,6 +486,180 @@ namespace gpsshogi
       os << std::endl;;
     }
   };
+
+  class Effect5x3KY : public EvalComponent
+  {
+    template <Player P>
+    static int index(Position king, Position target)
+    {
+      const int x_diff = std::abs(king.x() - target.x()); // [0, 4]
+      const int y_diff = (P == BLACK ? king.y() - target.y() :
+			  target.y() - king.y()) + 2; // [-2, 2] + 2
+      const int king_y = (P == BLACK ? king.y() : 10 - king.y()); // [1, 9]
+      return (x_diff * 5 + y_diff) * 9 + king_y - 1;
+    }
+
+    template <osl::Player P>
+    static void effect5x3(const osl::state::NumEffectState &state,
+			  osl::misc::CArray<int, 225> &result)
+    {
+      const Position king = state.getKingPosition<P>();
+      const Position center = Centering5x3::adjustCenter(king);
+      const int min_x = center.x() - 2;
+      const int min_y = center.y() - 1;
+
+      for (int dx=0; dx<5; ++dx)
+      {
+	for (int dy=0; dy<3; ++dy)
+	{
+	  const Position target(min_x+dx,min_y+dy);
+	  result[index<P>(king, target)] +=
+	    state.countEffect(PlayerTraits<P>::opponent, target);
+	}
+      }
+    }
+  public:
+    Effect5x3KY() : EvalComponent(225)
+    {
+      for (size_t i = 0; i < dimension(); ++i)
+	values[i] = 2;
+    }
+    int eval(const osl::state::NumEffectState& state) const
+    {
+      CArray<int, 225> count;
+      count.fill(0);
+      effect5x3<BLACK>(state, count);
+      effect5x3<WHITE>(state, count);
+      int result = 0;
+      for (size_t i = 0; i < count.size(); ++i)
+      {
+	result += value(i) * count[i];
+      }
+      return result;
+    }
+    void features(const osl::state::NumEffectState& state,
+		  double& value,
+		  osl::stl::vector<std::pair<int, double> >& out,
+		  int offset) const
+    {
+      CArray<int, 225> count;
+      count.fill(0);
+      effect5x3<BLACK>(state, count);
+      effect5x3<WHITE>(state, count);
+      value = 0;
+      for (size_t i = 0; i < count.size(); ++i)
+      {
+	if (count[i] != 0)
+	{
+	  value += this->value(i) * count[i];
+	  out.push_back(std::make_pair(offset + i, count[i]));
+	}
+      }
+    }
+    const std::string name() const
+    {
+      return "Effect5x3KY";
+    }
+    void showSummary(std::ostream& os) const
+    {
+      os << name();
+      for (int king_y = 0; king_y < 9; ++king_y)
+      {
+	os << "Y: " << king_y << std::endl;
+	for (int x = 0; x < 5; ++x)
+	{
+	  for (int y = 0; y < 5; ++y)
+	  {
+	    os << value(x * 5 + y) * 9 + king_y - 1 << " ";
+	  }
+	  os << std::endl;
+	}
+      }
+    }
+  };
+
+  class Effect5x3KX : public EvalComponent
+  {
+    template <Player P>
+    static int index(Position king, Position target)
+    {
+      int target_x = (king.x() > 5 ? 10 - king.x() : king.x()); // [1, 5]
+      int x_diff = king.x() - target.x(); // [-4, 4]
+      if (P == BLACK && king.x() >= 6)
+      {
+	x_diff = -x_diff;
+      }
+      else if (P == WHITE && king.x() >= 5)
+      {
+	x_diff = -x_diff;
+      }
+      const int y_diff = (P == BLACK ? king.y() - target.y() :
+			  target.y() - king.y()) + 2; // [-2, 2] + 2
+      return ((x_diff + 4) * 5 + y_diff) * 5 + target_x - 1;
+    }
+
+    template <osl::Player P>
+    static void effect5x3(const osl::state::NumEffectState &state,
+			  osl::misc::CArray<int, 225> &result)
+    {
+      const Position king = state.getKingPosition<P>();
+      const Position center = Centering5x3::adjustCenter(king);
+      const int min_x = center.x() - 2;
+      const int min_y = center.y() - 1;
+
+      for (int dx=0; dx<5; ++dx)
+      {
+	for (int dy=0; dy<3; ++dy)
+	{
+	  const Position target(min_x+dx,min_y+dy);
+	  result[index<P>(king, target)] +=
+	    state.countEffect(PlayerTraits<P>::opponent, target);
+	}
+      }
+    }
+  public:
+    Effect5x3KX() : EvalComponent(225)
+    {
+      for (size_t i = 0; i < dimension(); ++i)
+	values[i] = 2;
+    }
+    int eval(const osl::state::NumEffectState& state) const
+    {
+      CArray<int, 225> count;
+      count.fill(0);
+      effect5x3<BLACK>(state, count);
+      effect5x3<WHITE>(state, count);
+      int result = 0;
+      for (size_t i = 0; i < count.size(); ++i)
+      {
+	result += value(i) * count[i];
+      }
+      return result;
+    }
+    void features(const osl::state::NumEffectState& state,
+		  double& value,
+		  osl::stl::vector<std::pair<int, double> >& out,
+		  int offset) const
+    {
+      CArray<int, 225> count;
+      count.fill(0);
+      effect5x3<BLACK>(state, count);
+      effect5x3<WHITE>(state, count);
+      value = 0;
+      for (size_t i = 0; i < count.size(); ++i)
+      {
+	if (count[i] != 0)
+	{
+	  value += this->value(i) * count[i];
+	  out.push_back(std::make_pair(offset + i, count[i]));
+	}
+      }
+    }
+    const std::string name() const
+    {
+      return "Effect5x3KX";
+    }
+  };
 };
 
 int gpsshogi::ProgressPieceStand::evalWithUpdate(
