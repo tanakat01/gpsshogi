@@ -88,6 +88,7 @@ public slots:
   void openEvalGraph();
   void editState();
   void evalDebug();
+  void testEvalDebug();
 private slots:
   void closeTab();
   void notifyOrientation(QWidget *widget);

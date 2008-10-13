@@ -2,6 +2,7 @@
 
 #include <QAbstractTableModel>
 #include <QTableView>
+#include <QTreeView>
 #include <QPushButton>
 #include <QVBoxLayout>
 #include <QTableWidget>
@@ -10,6 +11,9 @@
 #include "osl/eval/progressEval.h"
 #include "osl/eval/endgame/attackDefense.h"
 #include "osl/eval/endgame/kingPieceValues.h"
+#include "osl/eval/experimental/testEval.h"
+
+using namespace osl::eval::experimental;
 
 class EvalDebugModel : public QAbstractTableModel
 {
@@ -102,7 +106,7 @@ void EvalDebugModel::setStatus(const osl::state::SimpleState &s_state)
   state = osl::state::NumEffectState(s_state);
   osl::eval::ProgressEval eval(state);
   debug_info = eval.debugInfo(state);
-  emit dataChanged(index(0, 0), index(0, headers.size()));
+  emit dataChanged(createIndex(0, 0), createIndex(0, headers.size()));
 }
 
 
@@ -379,3 +383,172 @@ void EvalDebugDialog::setStatus(
 {
   debug->setStatus(state);
 }
+
+
+
+class TestEvalDebugModel : public QAbstractItemModel
+{
+public:
+  TestEvalDebugModel(const osl::state::NumEffectState &s,
+		     QObject *parent = 0);
+  int rowCount(const QModelIndex &parent = QModelIndex()) const;
+  int columnCount(const QModelIndex &parent = QModelIndex()) const;
+  QVariant data(const QModelIndex &index, int role) const;
+  QVariant headerData(int section, Qt::Orientation orientation,
+		      int role = Qt::DisplayRole) const;
+
+  QModelIndex index(int row, int column,
+		    const QModelIndex &parent = QModelIndex()) const {
+    if (!parent.isValid() && row < rowCount() && column < columnCount())
+      return createIndex(row, column);
+    else
+      return QModelIndex();
+  }
+  QModelIndex parent(const QModelIndex &/*index*/) const {
+    return QModelIndex();
+  }
+  void setStatus(const osl::state::SimpleState &state);
+  osl::eval::experimental::TestEvalDebugInfo debugInfo() const {
+    return debug_info;
+  }
+  const osl::state::NumEffectState &getState() const { return state; }
+private:
+  QStringList headers;
+  osl::eval::experimental::TestEvalDebugInfo debug_info;
+  osl::state::NumEffectState state;
+};
+
+TestEvalDebugModel::TestEvalDebugModel(const osl::state::NumEffectState &s,
+				       QObject *parent)
+  : QAbstractItemModel(parent), state(s)
+{
+  osl::eval::experimental::TestEval eval(state);
+  debug_info = eval.debugInfo(s);
+  headers << "Eval (normalized)" << "Opening" << "Endgame"
+	  << "Progress Independent"
+	  << "Progress"
+	  << "Piece" << "Rook Mobility" << "Bishop Mobility"
+	  << "Lance Mobility"
+	  << "King25 Effect" << "Piece Pair"
+	  << "King Piece O" << "King Piece E"
+	  << "Piece Stand O" << "Piece Stand E"
+	  << "King25 Empty O" << "King25 Empty E"
+	  << "Pawn Drop O" << "Pawn Drop E"
+	  << "Ptype X O" << "Ptype X E"
+	  << "Ptype Y O" << "Ptype Y E"
+	  << "King8 Empty O" << " King8 Empty E"
+	  << "King8 Defense O" << "Kin8 Defense E"
+	  << "No Pawn O" << "No Pawn E"
+	  << "Gold Retreat O" << "Gold Retreat E"
+	  << "Silver Retreat O" << "Silver Retreat E"
+	  << "Knight Blocked O" << "Knight Blocked E"
+	  << "King X Blocked O" << "King X Blocked E"
+	  << "Rook Pawn O" << "Rook Pawn E"
+	  << "Pin O" << "Pin E"
+	  << "All Gold O" << "All Gold E"
+	  << "Anaguma Empty O" << "Anaguma Empty E"
+	  << "Stand Except Pawn O" << "Stand Except Pawn E";
+}
+
+int TestEvalDebugModel::rowCount(const QModelIndex &) const
+{
+  return 1;
+}
+
+int TestEvalDebugModel::columnCount(const QModelIndex &) const
+{
+  return headers.size();
+}
+
+QVariant TestEvalDebugModel::data(const QModelIndex &index, int role) const
+{
+  if (!index.isValid() || index.row() > rowCount() ||
+      index.column() >  columnCount())
+    return QVariant();
+
+  if (role == Qt::DisplayRole)
+  {
+    if (index.column() == TestEvalDebugInfo::EVAL)
+    {
+      return debug_info.values[index.column()] / TestEval::seeScale();
+    }
+    else if (index.column() == TestEvalDebugInfo::OPENING)
+    {
+      return QString("%1 (%2)").arg(debug_info.values[index.column()] * (16 - debug_info.values[TestEvalDebugInfo::PROGRESS])).arg(debug_info.values[index.column()]);
+    }
+    else if (index.column() == TestEvalDebugInfo::ENDGAME)
+    {
+      return QString("%1 (%2)").arg(debug_info.values[index.column()] * debug_info.values[TestEvalDebugInfo::PROGRESS]).arg(debug_info.values[index.column()]);
+    }
+    else if (index.column() == TestEvalDebugInfo::PROGRESS_INDEPENDENT)
+    {
+      return QString("%1 (%2)").arg(debug_info.values[index.column()] * 16).arg(debug_info.values[index.column()]);
+    }
+    else
+    {
+      return debug_info.values[index.column()];
+    }
+  }
+  else
+  {
+    return QVariant();
+  }
+}
+
+QVariant TestEvalDebugModel::headerData(int section,
+					Qt::Orientation /*orientation*/,
+					int role) const
+{
+  if (role != Qt::DisplayRole || section > headers.size())
+    return QVariant();
+
+  return headers[section];
+}
+
+void TestEvalDebugModel::setStatus(const osl::state::SimpleState &s_state)
+{
+  state = osl::state::NumEffectState(s_state);
+  osl::eval::experimental::TestEval eval(state);
+  debug_info = eval.debugInfo(state);
+  emit dataChanged(createIndex(0, 0), createIndex(0, headers.size()));
+}
+
+void TestEvalDebug::setStatus(const osl::state::SimpleState &state)
+{
+  model->setStatus(state);
+}
+
+TestEvalDebug::TestEvalDebug(const osl::state::NumEffectState &s,
+			     QWidget *parent, const char *name)
+  : QWidget(parent, name)
+{
+  model = new TestEvalDebugModel(s, this);
+  QTreeView *view = new QTreeView(this);
+  view->setModel(model);
+  QHBoxLayout *layout = new QHBoxLayout(this);
+  layout->addWidget(view);
+}
+
+TestEvalDebugDialog::TestEvalDebugDialog(
+  const osl::state::SimpleState &s,
+  QWidget *parent, const char *name)
+  : QDialog(parent, name)
+{
+  QVBoxLayout *layout = new QVBoxLayout(this);
+  debug = new TestEvalDebug(osl::state::NumEffectState(s), this);
+  layout->addWidget(debug);
+
+  QPushButton *button = new QPushButton(this);
+  button->setText("&OK");
+  layout->addWidget(button);
+  connect(button, SIGNAL(clicked()), this, SLOT(accept()));
+}
+
+void TestEvalDebugDialog::setStatus(
+  const osl::state::SimpleState &state,
+  const osl::stl::vector<osl::Move> &,
+  int, osl::Move)
+{
+  debug->setStatus(state);
+}
+

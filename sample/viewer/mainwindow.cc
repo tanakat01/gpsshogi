@@ -190,10 +190,16 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(kifuAnalyzeAction, SIGNAL(activated()), viewer, SLOT(kifuAnalyze()));
   kifuAnalyzeAction->addTo(analysisMenu);
 
-  QAction *evalDebugAction = new QAction(tr("Analyze &Evaluation Function"),
+  QAction *evalDebugAction = new QAction(tr("Analyze &Evaluation Function (Progress)"),
 					 this);
   connect(evalDebugAction, SIGNAL(activated()), viewer, SLOT(evalDebug()));
   evalDebugAction->addTo(analysisMenu);
+
+  QAction *testEvalDebugAction = new QAction(tr("Analyze Evaluation Function (Test)"),
+					 this);
+  connect(testEvalDebugAction, SIGNAL(activated()), viewer,
+	  SLOT(testEvalDebug()));
+  testEvalDebugAction->addTo(analysisMenu);
 
   QMenu *viewMenu = new QMenu(this);
 

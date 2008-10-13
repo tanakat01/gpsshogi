@@ -51,6 +51,7 @@ Viewer::Viewer(QWidget *parent, const char *name)
 {
   osl::eval::ProgressEval::setUp();
   osl::eval::experimental::TestEval::setUp();
+  osl::eval::experimental::TestProgress::setUp();
   kifuViewer = new KifuViewer(this);
   addTab(kifuViewer, "Kifu");
   analysisViewer = 0;
@@ -792,6 +793,26 @@ void Viewer::evalDebug()
   TabChild *child = (TabChild *)currentPage();
   EvalDebugDialog *dialog = new EvalDebugDialog(child->getState(),
 						this);
+  if (child->inherits("BoardTabChild"))
+  {
+    BoardTabChild *board_tab_child = (BoardTabChild *)child;
+    connect(board_tab_child,
+	    SIGNAL(statusChanged(const osl::state::SimpleState &,
+				 const osl::stl::vector<osl::Move> &,
+				 int, osl::Move)),
+	    dialog, SLOT(setStatus(const osl::state::SimpleState &,
+				   const osl::stl::vector<osl::Move> &,
+				   int, osl::Move)));
+  }
+  dialog->show();
+  dialog->raise();
+}
+
+void Viewer::testEvalDebug()
+{
+  TabChild *child = (TabChild *)currentPage();
+  TestEvalDebugDialog *dialog = new TestEvalDebugDialog(child->getState(),
+							this);
   if (child->inherits("BoardTabChild"))
   {
     BoardTabChild *board_tab_child = (BoardTabChild *)child;
