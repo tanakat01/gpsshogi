@@ -119,9 +119,13 @@ int main(int argc, char **argv)
       return 1;
     }
 
+    if (eval_options.eval_type == "test")
     {
       const bool load_success 
-	= progress::experimental::TestProgress::setUp();
+	= (eval_options.progress_filename.empty()
+	   ? progress::experimental::TestProgress::setUp()
+	   : progress::experimental::TestProgress::setUp(
+	     eval_options.progress_filename.c_str()));
       if (! load_success)
       {
 	std::cerr << "TestProgress data read error\n";

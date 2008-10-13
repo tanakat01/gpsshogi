@@ -78,6 +78,7 @@ struct EvalOptions
 {
   std::string eval_type;
   std::string pair_table_filename;
+  std::string progress_filename;
 
   po::options_description options;
   EvalOptions() : options("Evaluation options")
@@ -89,6 +90,9 @@ struct EvalOptions
       ("pair-table,p",
        po::value<std::string>(&pair_table_filename)->default_value(""),
        "filename for piece pair evaluation function")
+      ("progress-file",
+       po::value<std::string>(&progress_filename)->default_value(""),
+       "filename for TestProgress data")
       ;
   }
 };
