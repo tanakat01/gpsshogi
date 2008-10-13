@@ -80,6 +80,48 @@ namespace gpsshogi
     void showSummary(std::ostream &os) const;
     const std::string name() const { return "AllMajor"; };
   };
+
+  class RookEffect : public EvalComponent
+  {
+  private:
+    int evalOne(const NumEffectState &state, const Position king,
+		const Piece rook, const Offset dir) const;
+    int index(Player p, Position pos, Position king, bool horizontal) const;
+    void featureOne(const NumEffectState &state,
+		    const Position king,
+		    const Piece rook,
+		    const Offset dir,
+		    CArray<int, 306>& feature) const;
+  public:
+    RookEffect() : EvalComponent(306) { } // 2 * 9 * 17
+    int eval(const osl::state::NumEffectState &state) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    void showSummary(std::ostream &os) const;
+    const std::string name() const { return "RookEffect"; };
+  };
+
+  class BishopEffect : public EvalComponent
+  {
+  private:
+    int evalOne(const NumEffectState &state, const Position king,
+		const Piece bishop, const Direction dir) const;
+    int index(Player p, Position pos, Position king, bool ur) const;
+    void featureOne(const NumEffectState &state,
+		    const Position king,
+		    const Piece bishop,
+		    const Direction dir,
+		    CArray<int, 306>& feature) const;
+  public:
+    BishopEffect() : EvalComponent(306) { } // 2 * 9 * 17
+    int eval(const osl::state::NumEffectState &state) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    void showSummary(std::ostream &os) const;
+    const std::string name() const { return "BishopEffect"; };
+  };
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_MAJORPIECE_H */
