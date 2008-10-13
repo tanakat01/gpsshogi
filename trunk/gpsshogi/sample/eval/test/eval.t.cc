@@ -359,8 +359,7 @@ void EvalTest::testStableTestEval()
       CPPUNIT_ASSERT_EQUAL(test_eval.openingValue(), eval.openingValue(state));
       CPPUNIT_ASSERT_EQUAL(test_eval.endgameValue(), eval.endgameValue(state));
       CPPUNIT_ASSERT_EQUAL(test_eval.progressIndependentValue(), eval.progressIndependentValue(state));
-      // This fails at the moment because of normalizing progress to 0-15.
-      //CPPUNIT_ASSERT_DOUBLES_EQUAL(test_eval.value(), eval.eval(state), 2.0);
+      CPPUNIT_ASSERT_DOUBLES_EQUAL(test_eval.value(), eval.eval(state), 2.0);
     }
   } 
 }

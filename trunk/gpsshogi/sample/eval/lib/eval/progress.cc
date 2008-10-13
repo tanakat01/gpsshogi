@@ -435,14 +435,14 @@ gpsshogi::ProgressTestProgressEvalBase::ProgressTestProgressEvalBase()
 
 int gpsshogi::ProgressTestProgressEvalBase::progressMax() const
 {
-  return 16;
+  return osl::progress::experimental::TestProgress::maxProgress();
 }
 
 int gpsshogi::ProgressTestProgressEvalBase::progress(
   const NumEffectState &state) const
 {
   osl::progress::experimental::TestProgress progress(state);
-  return progress.progress16().value();
+  return progress.progress();
 }
 
 
