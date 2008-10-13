@@ -1,0 +1,3 @@
+#* all
+Effect5x3XY 25
+ProgressPieceStand 40
