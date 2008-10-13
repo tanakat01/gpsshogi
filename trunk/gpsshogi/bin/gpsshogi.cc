@@ -158,9 +158,13 @@ void play(int argc,char **argv)
     std::cerr << eval_options.pair_table_filename << " read error\n";
     throw std::runtime_error("evaluation function setup failure");
   }
+  if (eval_options.eval_type == "test")
   {
     const bool load_success 
-      = progress::experimental::TestProgress::setUp();
+      = (eval_options.progress_filename.empty()
+	 ? progress::experimental::TestProgress::setUp()
+	 : progress::experimental::TestProgress::setUp(
+	   eval_options.progress_filename.c_str()));
     if (! load_success)
     {
       std::cerr << "TestProgress data read error\n";
