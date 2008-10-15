@@ -38,13 +38,6 @@ struct ThreadRun
     {
 	const int time = (search_state->state().getTurn() == BLACK) ? btime : wtime;	
 	move = player->selectBestMove(*search_state, time/1000, byoyomi/1000);
-
-	os << "info score cp " << move.value;
-	os << " pv " << record::usi::show(move.move);
-	for (size_t i=0; i<move.moves.size(); ++i) {
-	    os << ' ' << record::usi::show(move.moves[i]);
-	}
-	os << "\n";
 	os << "bestmove " << record::usi::show(move.move) << "\n" << std::flush;
     }
 };
@@ -53,7 +46,7 @@ struct ThreadRun
 void do_search(std::ostream& os)
 {
     static osl::record::opening::WeightedBook book(OslConfig::openingBook());
-    search_player = new game_playing::AlphaBeta2ProgressEvalPlayer;
+    search_player = new game_playing::AlphaBeta2TestEvalPlayer;
     search_player->setNextIterationCoefficient(1.7);
     search_player->setTableLimit(3000000, 0);
     search_player->setVerbose(0);
@@ -118,7 +111,8 @@ void play(std::istream& is, std::ostream& os)
 		    is >> wtime;
 		else if (option == "byoyomi")
 		    is >> byoyomi;
-		// infinite?
+		else if (option == "infinite")
+		    byoyomi = 60*60*1000; // 1hour
 	    }
 	    do_search(os);
 	    continue;
@@ -134,6 +128,7 @@ void play(std::istream& is, std::ostream& os)
 
 int main()
 {
+    OslConfig::setUsiMode();
     setvbuf(stdout, NULL, _IONBF, 0);
     setvbuf(stdin, NULL, _IONBF, 0);
     play(std::cin, std::cout);
