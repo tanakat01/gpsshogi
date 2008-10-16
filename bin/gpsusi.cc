@@ -66,7 +66,11 @@ void play(std::istream& is, std::ostream& os)
 {
     std::string line;
     std::getline(is, line);
+#ifdef OSL_SMP
+    os << "id name gpsshogi (usi, smp)\n";
+#else
     os << "id name gpsshogi (usi)\n";
+#endif
     os << "id author teamgps\n";
     os << "usiok\n" << std::flush;
     
