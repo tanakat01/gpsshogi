@@ -1,6 +1,7 @@
 #include "options.h"
 
 #include "osl/search/alphaBeta2.h"
+#include "osl/search/alphaBeta3.h"
 #include "osl/search/searchRecorder.h"
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
@@ -105,9 +106,10 @@ int main(int argc, char **argv)
     return 1;
   }
 
+  const bool use_alphabeta3 = (eval_options.eval_type == "test3");
   const bool use_test_eval = (eval_options.eval_type == "test");
 
-  if (use_test_eval)
+  if (use_test_eval || use_alphabeta3)
   {
     const bool load_success 
       = eval_options.pair_table_filename.empty() 
@@ -133,8 +135,7 @@ int main(int argc, char **argv)
       }
     }
   }
-  else if (eval_options.eval_type == "progress"
-	   || eval_options.eval_type == "new")
+  // always load progress eval
   {
     const bool load_success 
       = eval_options.pair_table_filename.empty() 
@@ -162,7 +163,9 @@ int main(int argc, char **argv)
   for (size_t i=0; i<filenames.size(); ++i)
   {
     const char *filename = filenames[i].c_str();
-    if (use_test_eval)
+    if (use_alphabeta3)
+      processFile<AlphaBeta3>(filename);
+    else if (use_test_eval)
       processFile<AlphaBeta2TestEval>(filename);
     else
       processFile<AlphaBeta2ProgressEval>(filename);
