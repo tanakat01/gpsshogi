@@ -373,6 +373,68 @@ KnightAdvance::showSummary(std::ostream &os) const
 }
 
 
+bool gpsshogi::KnightCheck::canCheck(const NumEffectState &state,
+				     const Piece king) const
+{
+  const Player defense = king.owner();
+  const Position ul = Board_Table.nextPosition(defense, king.position(), UUL);
+  const Position ur = Board_Table.nextPosition(defense, king.position(), UUR);
+  if (ul.isOnBoard())
+  {
+    const Piece p = state.getPieceAt(ul);
+    if (p.isEmpty() && !state.hasEffectBy(defense, ul) &&
+	(state.hasPieceOnStand(alt(king.owner()), KNIGHT) ||
+	 state.hasEffectByPtype<KNIGHT>(alt(king.owner()), ul)))
+      return true;
+  }
+  if (ur.isOnBoard())
+  {
+    const Piece p = state.getPieceAt(ur);
+    if (p.isEmpty() && !state.hasEffectBy(defense, ur) &&
+	(state.hasPieceOnStand(alt(king.owner()), KNIGHT) ||
+	 state.hasEffectByPtype<KNIGHT>(alt(king.owner()), ur)))
+      return true;
+  }
+  return false;
+}
+
+int gpsshogi::KnightCheck::eval(const NumEffectState &state) const
+{
+  int can_check = 0;
+  if (canCheck(state, state.getKingPiece<BLACK>()))
+    ++can_check;
+  if (canCheck(state, state.getKingPiece<WHITE>()))
+    --can_check;
+  if (can_check != 0)
+    return value(0) * can_check;
+
+  return 0;
+}
+
+void gpsshogi::KnightCheck::features(
+  const NumEffectState &state,
+  double &value,
+  osl::stl::vector<std::pair<int, double> > &diffs,
+  int offset) const
+{
+  int can_check = 0;
+  if (canCheck(state, state.getKingPiece<BLACK>()))
+    ++can_check;
+  if (canCheck(state, state.getKingPiece<WHITE>()))
+    --can_check;
+  if (can_check != 0)
+  {
+    diffs.push_back(std::make_pair(offset, can_check));
+    value = this->value(0) * can_check;
+  }
+}
+
+void gpsshogi::KnightCheck::showSummary(std::ostream &os) const
+{
+  os << name() << " " << value(0) << std::endl;
+}
+
+
 
 int gpsshogi::PawnDrop::eval(const NumEffectState &state) const
 {
