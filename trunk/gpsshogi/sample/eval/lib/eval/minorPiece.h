@@ -91,6 +91,20 @@ namespace gpsshogi
     const std::string name() const { return "KnightAdvance"; };
   };
 
+  class KnightCheck : public EvalComponent
+  {
+  private:
+    bool canCheck(const NumEffectState &state, const Piece king) const;
+  public:
+    KnightCheck() : EvalComponent(1) { }
+    int eval(const osl::state::NumEffectState &state) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    void showSummary(std::ostream &os) const;
+    const std::string name() const { return "KnightCheck"; };
+  };
+
   class PawnDrop : public EvalComponent
   {
   private:
