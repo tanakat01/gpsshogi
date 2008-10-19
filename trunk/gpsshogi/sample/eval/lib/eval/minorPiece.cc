@@ -603,11 +603,11 @@ gpsshogi::NoPawnOnStand::getPawnState(const NumEffectState &state) const
       ++black_pawn_count;
   }
 
-  if (black_pawn_count > 9 && !state.hasPieceOnStand<osl::WHITE, PAWN>())
+  if (black_pawn_count > 9 && !state.hasPieceOnStand<PAWN>(osl::WHITE))
   {
     return WHITE;
   }
-  else if (black_pawn_count < 9 && !state.hasPieceOnStand<osl::BLACK, PAWN>())
+  else if (black_pawn_count < 9 && !state.hasPieceOnStand<PAWN>(osl::BLACK))
   {
     return BLACK;
   }
