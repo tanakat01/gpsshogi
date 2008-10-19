@@ -377,22 +377,25 @@ bool gpsshogi::KnightCheck::canCheck(const NumEffectState &state,
 				     const Piece king) const
 {
   const Player defense = king.owner();
+  const Player offense = alt(defense);
   const Position ul = Board_Table.nextPosition(defense, king.position(), UUL);
   const Position ur = Board_Table.nextPosition(defense, king.position(), UUR);
   if (ul.isOnBoard())
   {
     const Piece p = state.getPieceAt(ul);
-    if (p.isEmpty() && !state.hasEffectBy(defense, ul) &&
-	(state.hasPieceOnStand(alt(king.owner()), KNIGHT) ||
-	 state.hasEffectByPtype<KNIGHT>(alt(king.owner()), ul)))
+    if (!state.hasEffectBy(defense, ul) &&
+	((p.isEmpty() && state.hasPieceOnStand(offense, KNIGHT)) ||
+	 (!p.isOnBoardByOwner(offense) &&
+	  state.hasEffectByPtype<KNIGHT>(offense, ul))))
       return true;
   }
   if (ur.isOnBoard())
   {
     const Piece p = state.getPieceAt(ur);
-    if (p.isEmpty() && !state.hasEffectBy(defense, ur) &&
-	(state.hasPieceOnStand(alt(king.owner()), KNIGHT) ||
-	 state.hasEffectByPtype<KNIGHT>(alt(king.owner()), ur)))
+    if (!state.hasEffectBy(defense, ur) &&
+	((p.isEmpty() && state.hasPieceOnStand(offense, KNIGHT)) ||
+	 (!p.isOnBoardByOwner(offense) &&
+	  state.hasEffectByPtype<KNIGHT>(offense, ur))))
       return true;
   }
   return false;
