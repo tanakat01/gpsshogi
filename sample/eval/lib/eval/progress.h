@@ -98,12 +98,13 @@ namespace gpsshogi
 
   class ProgressTestProgressEvalBase : public ProgressRichEvalBase
   {
+    bool progress_max_16;
   public:
-    ProgressTestProgressEvalBase();
+    explicit ProgressTestProgressEvalBase(bool progress_max_16);
     ~ProgressTestProgressEvalBase() { }
   protected:
-    virtual int progressMax() const;
-    virtual int progress(const NumEffectState &state) const;
+    int progressMax() const;
+    int progress(const NumEffectState &state) const;
   };
 
   class ProgressRichEval : public ProgressRichEvalBase
