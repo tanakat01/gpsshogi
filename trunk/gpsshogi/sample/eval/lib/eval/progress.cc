@@ -428,13 +428,16 @@ ProgressRichEvalBase::showEvalSummary(const NumEffectState& state) const
 }
 
 
-gpsshogi::ProgressTestProgressEvalBase::ProgressTestProgressEvalBase()
+gpsshogi::ProgressTestProgressEvalBase::ProgressTestProgressEvalBase(bool p)
+  : progress_max_16(p)
 {
   assert(osl::progress::experimental::TestProgress::initialized());
 }
 
 int gpsshogi::ProgressTestProgressEvalBase::progressMax() const
 {
+  if (progress_max_16)
+    return 16;
   return osl::progress::experimental::TestProgress::maxProgress();
 }
 
@@ -442,6 +445,8 @@ int gpsshogi::ProgressTestProgressEvalBase::progress(
   const NumEffectState &state) const
 {
   osl::progress::experimental::TestProgress progress(state);
+  if (progress_max_16)
+    return progress.progress()*16/(1+osl::progress::experimental::TestProgress::maxProgress()); // [0:15]
   return progress.progress();
 }
 
@@ -551,7 +556,7 @@ ProgressKingTable::ProgressKingTable()
 
 gpsshogi::
 StableTestEval::StableTestEval()
-  : ProgressTestProgressEvalBase()
+  : ProgressTestProgressEvalBase(false)
 {
   all.push_back(new PieceEvalComponent);
   all.push_back(new PiecePair);
@@ -644,6 +649,7 @@ KProgressRichEval::~KProgressRichEval()
 
 
 gpsshogi::YProgressProgress::YProgressProgress()
+  : ProgressTestProgressEvalBase(true)
 {
   all.push_back(new PieceEvalComponent);
   all.push_back(new PiecePair);
