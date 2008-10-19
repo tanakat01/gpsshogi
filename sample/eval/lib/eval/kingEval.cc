@@ -245,6 +245,103 @@ KingArea::maxActive() const
 }
 
 
+void gpsshogi::
+PieceKingRelativeBoth::featuresOne(const NumEffectState &state,
+				   vector<std::pair<int, int> >&diffs) const
+{
+  IndexCacheI<80> feature_count;
+  const CArray<Position,2> kings = {{ 
+      state.getKingPosition(BLACK),
+      state.getKingPosition(WHITE),
+    }};
+  for (int i = 0; i < osl::Piece::SIZE; ++i)
+  {
+    const osl::Piece piece = state.getPieceOf(i);
+    if (piece.ptype() == osl::KING || !piece.isOnBoard())
+      continue;
+    Player pl = piece.owner();
+    const int index_attack = index(piece.owner(), kings[alt(pl)],
+				   piece);
+    const int index_defense = index(piece.owner(), kings[pl],
+				    piece) + ONE_DIM;
+    const int weight = (pl == BLACK ? 1 : -1);
+    feature_count.add(index_attack, weight);
+    feature_count.add(index_defense, weight);
+  }
+  feature_count.uniqWrite(diffs, 0);
+}
+
+osl::misc::CArray<int, 2> gpsshogi::
+PieceKingRelativeBoth::evalWithUpdateBoth(
+  const NumEffectState& state,
+  Move moved,
+  const CArray<int, 2> &last_values) const
+{
+  if (moved.ptype() == KING)
+  {
+    return evalBoth(state);
+  }
+  CArray<int, 2> value = last_values;
+  if (moved.isDrop())
+  {
+    Player p = moved.player();
+    const int index_attack = index(p, state.getKingPosition(alt(p)),
+				   moved.ptype(), moved.to());
+    const int index_defense = index(p, state.getKingPosition(p),
+				    moved.ptype(), moved.to()) + ONE_DIM;
+    value[0] +=
+      (openingValue(index_attack) + openingValue(index_defense)) *
+      (moved.player() == BLACK ? 1 : -1);
+    value[1] +=
+      (endgameValue(index_attack) + endgameValue(index_defense)) *
+      (moved.player() == BLACK ? 1 : -1);
+    return value;
+  }
+  Ptype captured = moved.capturePtype();
+  if (captured != PTYPE_EMPTY)
+  {
+    const Player p = alt(moved.player());
+    const int index_attack = index(p, state.getKingPosition(alt(p)),
+				   captured, moved.to());
+    const int index_defense = index(p, state.getKingPosition(p),
+				    captured, moved.to()) + ONE_DIM;
+    value[0] +=
+      (openingValue(index_attack) + openingValue(index_defense)) *
+      (moved.player() == BLACK ? 1 : -1);
+    value[1] +=
+      (endgameValue(index_attack) + endgameValue(index_defense)) *
+      (moved.player() == BLACK ? 1 : -1);
+  }
+  {
+    const Player p = moved.player();
+    const int index_attack = index(p, state.getKingPosition(alt(p)),
+				   moved.oldPtype(), moved.from());
+    const int index_defense = index(p, state.getKingPosition(p),
+				    moved.oldPtype(), moved.from()) + ONE_DIM;
+    value[0] -=
+      (openingValue(index_attack) + openingValue(index_defense)) *
+      (moved.player() == BLACK ? 1 : -1);
+    value[1] -=
+      (endgameValue(index_attack) + endgameValue(index_defense)) *
+      (moved.player() == BLACK ? 1 : -1);
+  }
+  {
+    const Player p = moved.player();
+    const int index_attack = index(p, state.getKingPosition(alt(p)),
+				   moved.ptype(), moved.to());
+    const int index_defense = index(p, state.getKingPosition(p),
+				    moved.ptype(), moved.to()) + ONE_DIM;
+    value[0] +=
+      (openingValue(index_attack) + openingValue(index_defense)) *
+      (moved.player() == BLACK ? 1 : -1);
+    value[1] +=
+      (endgameValue(index_attack) + endgameValue(index_defense)) *
+      (moved.player() == BLACK ? 1 : -1);
+  }
+  return value;
+}
+
+
 template <int DIM, bool is_x>
 int gpsshogi::PieceKingRelativeAbsBase<DIM, is_x>::eval(
   const NumEffectState &state) const

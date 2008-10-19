@@ -127,6 +127,66 @@ namespace gpsshogi
     virtual const std::string name() const=0;
   };
 
+  class EvalComponentBoth : public HasWeights<EvalBase>
+  {
+  public:
+    explicit EvalComponentBoth(size_t dim=0) : HasWeights<EvalBase>(dim * 2),
+					       one_dim(dim)
+    {
+    }
+    virtual CArray<int, 2> evalBoth(const NumEffectState &state) const
+    {
+      CArray<int, 2> result;
+      result.fill(0);
+      vector<std::pair<int, int> > values;
+      featuresOne(state, values);
+      for (size_t i = 0; i < values.size(); ++i)
+      {
+	result[0] += values[i].second * openingValue(values[i].first);
+	result[1] += values[i].second * endgameValue(values[i].first);
+      }
+      return result;
+    }
+    virtual CArray<int, 2> evalWithUpdateBoth(
+      const NumEffectState& state,
+      Move /*moved */,
+      const CArray<int, 2> &/*last_values*/) const
+    {
+      return evalBoth(state);
+    }
+    virtual void features(const NumEffectState &state,
+			  CArray<double, 2>& value,
+			  vector<std::pair<int, double> >&diffs,
+			  int offset,
+			  int progress, int progress_max) const
+    {
+      value.fill(0);
+      vector<std::pair<int, int> > values;
+      featuresOne(state, values);
+      for (size_t i = 0; i < values.size(); ++i)
+      {
+	diffs.push_back(std::make_pair(values[i].first + offset,
+				       values[i].second * (progress_max - progress)));
+	diffs.push_back(std::make_pair(values[i].first + offset + one_dim,
+				       values[i].second * progress));
+	value[0] += values[i].second * openingValue(values[i].first);
+	value[1] += values[i].second * endgameValue(values[i].first);
+      }
+    }
+    virtual const std::string name() const=0;
+  protected:
+    virtual void featuresOne(const NumEffectState &,
+			     vector<std::pair<int, int> >&) const;
+    int openingValue(int index) const { return value(index); }
+    int endgameValue(int index) const { return value(index + one_dim); }
+    int one_dim;
+  private:
+    virtual int eval(const NumEffectState &state) const { return 0;}
+    virtual int evalWithUpdate(const NumEffectState& state, Move moved, int last_value) const { return 0; }
+    virtual void features(const NumEffectState&, double& value,
+			  vector<std::pair<int, double> >&, int) const { }
+  };
+
   class RichEval : public Eval
   {
     PieceEval piece;

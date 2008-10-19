@@ -13,6 +13,7 @@ namespace gpsshogi
     boost::ptr_vector<EvalComponent> opening;
     boost::ptr_vector<EvalComponent> endgame;
     boost::ptr_vector<EvalComponent> all;
+    boost::ptr_vector<EvalComponentBoth> both;
   private:
     size_t dim, max_active;
   protected:
@@ -48,6 +49,11 @@ namespace gpsshogi
 	  return endgame[i].value(index);
 	index -= endgame[i].dimension();
       }
+      for (size_t i=0; i<both.size(); ++i) {
+	if (index < both[i].dimension())
+	  return both[i].value(index);
+	index -= both[i].dimension();
+      }
       assert(0);
       return 0;
     }
@@ -66,6 +72,11 @@ namespace gpsshogi
 	if (index < (int)endgame[i].dimension())
 	  return endgame[i].add(index, delta);
 	index -= endgame[i].dimension();
+      }
+      for (size_t i=0; i<both.size(); ++i) {
+	if (index < (int)both[i].dimension())
+	  return both[i].add(index, delta);
+	index -= both[i].dimension();
       }
       assert(0);
     }

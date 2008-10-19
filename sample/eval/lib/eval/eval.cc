@@ -215,6 +215,13 @@ EvalComponent::evalWithUpdate(const NumEffectState& state, Move moved, int last_
   return eval(state);
 }
 
+void gpsshogi::
+EvalComponentBoth::featuresOne(const NumEffectState &,
+			       vector<std::pair<int, int> >&) const
+{
+  std::cerr << "FeaturesOne not implemented" << std::endl;
+}
+
 /* ------------------------------------------------------------------------- */
 
 gpsshogi::
