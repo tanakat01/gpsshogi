@@ -92,6 +92,11 @@ ProgressRichEvalBase::addFinished()
     dim += endgame[i].dimension();
     max_active += endgame[i].maxActive();
   }
+  for (size_t i = 0; i < both.size(); ++i)
+  {
+    dim += both[i].dimension();
+    max_active += both[i].maxActive();
+  }
 }
 
 gpsshogi::
@@ -132,6 +137,7 @@ class gpsshogi::ProgressRichEvalBase::Stack : public EvalValueStack
     CArray<int,OthersLimit> all;
     CArray<int,OthersLimit> opening;
     CArray<int,OthersLimit> endgame;
+    CArray<CArray<int, 2> ,OthersLimit> both;
     Entry() : sum(0) {}
   };
   osl::stack<Entry> values;
@@ -140,6 +146,7 @@ public:
     assert((int)eval->all.size() <= OthersLimit);
     assert((int)eval->opening.size() <= OthersLimit);
     assert((int)eval->endgame.size() <= OthersLimit);
+    assert((int)eval->both.size() <= OthersLimit);
     Entry e;
     e.sum = 0;
     for (size_t i=0; i<eval->all.size(); ++i) {
@@ -154,6 +161,11 @@ public:
     for (size_t i=0; i<eval->endgame.size(); ++i) {
       e.endgame[i] = eval->endgame[i].eval(state);
       e.sum += e.endgame[i] * progressValue;
+    }
+    for (size_t i=0; i<eval->both.size(); ++i) {
+      e.both[i] = eval->both[i].evalBoth(state);
+      e.sum += e.both[i][0] * (ev->progressMax() - progressValue);
+      e.sum += e.both[i][1] * progressValue;
     }
     values.push(e);
   }
@@ -176,6 +188,12 @@ public:
       e.endgame[i] =
 	eval->endgame[i].evalWithUpdate(new_state, moved, e.endgame[i]);
       e.sum += e.endgame[i] * progressValue;
+    }
+    for (size_t i=0; i<eval->both.size(); ++i) {
+      e.both[i] =
+	eval->both[i].evalWithUpdateBoth(new_state, moved, e.both[i]);
+      e.sum += e.both[i][0] * (eval->progressMax() - progressValue);
+      e.sum += e.both[i][1] * progressValue;
     }
     values.push(e);
   }
@@ -212,6 +230,8 @@ ProgressRichEvalBase::openingValue(const NumEffectState& state) const
   int sum = 0;
   for (size_t i=0; i<opening.size(); ++i)
     sum += opening[i].eval(state);
+  for (size_t i = 0; i < both.size(); ++i)
+    sum += both[i].evalBoth(state)[0];
   return sum;
 }
 int gpsshogi::
@@ -220,12 +240,15 @@ ProgressRichEvalBase::endgameValue(const NumEffectState& state) const
   int sum = 0;
   for (size_t i=0; i<endgame.size(); ++i)
     sum += endgame[i].eval(state);
+  for (size_t i = 0; i < both.size(); ++i)
+    sum += both[i].evalBoth(state)[1];
   return sum;
 }
 
 int gpsshogi::
 ProgressRichEvalBase::eval(const NumEffectState& state) const
 {
+  // TODO: optimize this to use "both" more effectively.
   int sum = progressIndependentValue(state) * progressMax();
   const int progressValue = progress(state);
   sum += openingValue(state) * (progressMax() - progressValue);
@@ -260,6 +283,10 @@ ProgressRichEvalBase::save(const char *filename) const
     for (size_t j=0; j<endgame[i].dimension(); ++j)
       os << endgame[i].value(j) << std::endl;
   }
+  for (size_t i=0; i<both.size(); ++i) {
+    for (size_t j=0; j<both[i].dimension(); ++j)
+      os << both[i].value(j) << std::endl;
+  }
   std::string f = filename;
   std::cerr << f << " " << f.find(".txt") << " " << f.substr(0, f.find(".txt")) + "-info.txt" << std::endl;
   
@@ -279,6 +306,9 @@ ProgressRichEvalBase::save(const char *filename) const
     os << "#* endgame" << std::endl;
     for (size_t i=0; i<endgame.size(); ++i) 
       os << endgame[i].name() << " " << endgame[i].dimension() << std::endl;
+    os << "#* both" << std::endl;
+    for (size_t i=0; i<both.size(); ++i) 
+      os << both[i].name() << " " << both[i].dimension() << std::endl;
   }
 }
 
@@ -301,6 +331,10 @@ ProgressRichEvalBase::setWeight(const double *w)
     endgame[i].setWeightScale(&w[0]+dim, pawn);
     dim += endgame[i].dimension();
   }
+  for (size_t i=0; i<both.size(); ++i) {
+    both[i].setWeightScale(&w[0]+dim, pawn);
+    dim += both[i].dimension();
+  }
 }
 
 void gpsshogi::
@@ -319,12 +353,16 @@ ProgressRichEvalBase::saveWeight(double *w) const
     endgame[i].saveWeight(&w[0]+dim);
     dim += endgame[i].dimension();
   }
+  for (size_t i=0; i<both.size(); ++i) {
+    both[i].saveWeight(&w[0]+dim);
+    dim += both[i].dimension();
+  }
 }
 
 void gpsshogi::
 ProgressRichEvalBase::features(const NumEffectState& state, double& value,
-			   vector<std::pair<int, double> >& out,
-			   int offset) const
+			       vector<std::pair<int, double> >& out,
+			       int offset) const
 {
   int dim = 0;
   for (size_t i=0; i<all.size(); ++i) {
@@ -357,6 +395,15 @@ ProgressRichEvalBase::features(const NumEffectState& state, double& value,
   for (size_t i = start; i < out.size(); ++i) {
     out[i].second *= progressValue;
   }
+  start = out.size();
+  for (size_t i=0; i<both.size(); ++i) {
+    CArray<double, 2> his_value;
+    both[i].features(state, his_value, out, offset+dim,
+			progressValue, progressMax());
+    value += his_value[0] * (progressMax() - progressValue);
+    value += his_value[1] * progressValue;
+    dim += both[i].dimension();
+  }
 }
 
 void gpsshogi::
@@ -368,6 +415,8 @@ ProgressRichEvalBase::showSummary(std::ostream& os) const
     opening[i].showSummary(os);
   for (size_t i=0; i<endgame.size(); ++i)
     endgame[i].showSummary(os);
+  for (size_t i=0; i<both.size(); ++i)
+    both[i].showSummary(os);
 }
 
 void gpsshogi::
@@ -379,6 +428,8 @@ ProgressRichEvalBase::showAll(std::ostream& os) const
     opening[i].showAll(os);
   for (size_t i=0; i<endgame.size(); ++i)
     endgame[i].showAll(os);
+  for (size_t i=0; i<both.size(); ++i)
+    both[i].showAll(os);
 }
 
 void gpsshogi::
@@ -390,6 +441,8 @@ ProgressRichEvalBase::setRandom()
     opening[i].setRandom();
   for (size_t i=0; i<endgame.size(); ++i)
     endgame[i].setRandom();
+  for (size_t i=0; i<both.size(); ++i)
+    both[i].setRandom();
 }
 
 int gpsshogi::
@@ -402,6 +455,8 @@ ProgressRichEvalBase::pieceValue(const NumEffectState& state, Piece p) const
     sum += opening[i].pieceValue(state, p);
   for (size_t i=0; i<endgame.size(); ++i)
     sum += endgame[i].pieceValue(state, p);
+  for (size_t i=0; i<both.size(); ++i)
+    sum += both[i].pieceValue(state, p);
   return sum;
 }
 

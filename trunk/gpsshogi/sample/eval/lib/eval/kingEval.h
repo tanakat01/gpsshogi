@@ -65,6 +65,38 @@ namespace gpsshogi
     const std::string name() const { return "KingArea"; };
   }; 
 
+  class PieceKingRelativeBoth : public EvalComponentBoth
+  {
+  private:
+    enum { ONE_DIM = 2142 };
+    int index(const Player player, const Position king,
+	      const Ptype ptype, const Position pos) const
+    {
+      const int x = std::abs(pos.x() - king.x());
+      const int y = (king.y() - pos.y()) *
+	(player == osl::BLACK ? 1 : -1) + 8;
+      return (ptype - osl::PTYPE_PIECE_MIN) * 17 * 9 + (x * 17 + y);
+    }
+
+    int index(const Player player, const Position king,
+	      const Piece piece) const
+    {
+      return index(player, king, piece.ptype(), piece.position());
+    }
+  public:
+    // attack, defense
+    PieceKingRelativeBoth() : EvalComponentBoth(ONE_DIM * 2) { }
+    size_t maxActive() const { return 160; }
+    const std::string name() const { return "PieceKingRelativeBoth"; };
+    CArray<int, 2> evalWithUpdateBoth(
+      const NumEffectState& state,
+      Move moved,
+      const CArray<int, 2> &last_values) const;
+  protected:
+    void featuresOne(const NumEffectState &,
+		     vector<std::pair<int, int> >&) const;
+  };
+
   class PieceKingRelativeBase : public EvalComponent
   {
   protected:
