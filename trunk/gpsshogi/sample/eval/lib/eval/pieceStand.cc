@@ -1,4 +1,5 @@
 #include "eval/pieceStand.h"
+#include "eval/indexCache.h"
 
 int gpsshogi::SimplePieceStand::evalWithUpdate(
   const osl::state::NumEffectState &state, osl::Move moved,
@@ -220,3 +221,89 @@ void gpsshogi::NonPawnPieceStand::showSummary(std::ostream &os) const
   os << std::endl;
 }
 
+
+void gpsshogi::
+NonPawnPieceStandCombination::featuresOne(
+  const NumEffectState &state,
+  vector<std::pair<int, int> >&diffs) const
+{
+  const int black_index = index(state.countPiecesOnStand<ROOK>(BLACK),
+				state.countPiecesOnStand<BISHOP>(BLACK),
+				state.countPiecesOnStand<GOLD>(BLACK),
+				state.countPiecesOnStand<SILVER>(BLACK),
+				state.countPiecesOnStand<KNIGHT>(BLACK),
+				state.countPiecesOnStand<LANCE>(BLACK));
+  const int white_index = index(state.countPiecesOnStand<ROOK>(WHITE),
+				state.countPiecesOnStand<BISHOP>(WHITE),
+				state.countPiecesOnStand<GOLD>(WHITE),
+				state.countPiecesOnStand<SILVER>(WHITE),
+				state.countPiecesOnStand<KNIGHT>(WHITE),
+				state.countPiecesOnStand<LANCE>(WHITE));
+  if (black_index != white_index)
+  {
+    diffs.push_back(std::make_pair(black_index, 1));
+    diffs.push_back(std::make_pair(white_index, -1));
+  }
+}
+
+void gpsshogi::
+NonPawnPieceStandTurn::featuresOne(
+  const NumEffectState &state,
+  vector<std::pair<int, int> >&diffs) const
+{
+  IndexCacheI<40> feature_count;
+
+  for (size_t i = 0; i < osl::PieceStand::order.size(); ++i)
+  {
+    const Ptype ptype = osl::PieceStand::order[i];
+    if (ptype == PAWN)
+      continue;
+    const int black_count =
+      state.countPiecesOnStand(osl::BLACK, osl::PieceStand::order[i]);
+    const int white_count =
+      state.countPiecesOnStand(osl::WHITE, osl::PieceStand::order[i]);
+    for (int j = 0; j < black_count; ++j)
+    {
+      feature_count.add(index(BLACK, state.getTurn(), ptype, j), 1);
+    }
+    for (int j = 0; j < white_count; ++j)
+    {
+      feature_count.add(index(WHITE, state.getTurn(), ptype, j), -1);
+    }
+  }
+  feature_count.uniqWrite(diffs, 0);
+}
+
+void gpsshogi::PieceStand::showSummary(std::ostream &os) const
+{
+  os << "Stand (not your turn)";
+  for (size_t i = 0; i < osl::PieceStand::order.size(); ++i)
+  {
+    Ptype ptype = osl::PieceStand::order[i];
+    if (ptype == PAWN)
+      continue;
+    os << ptype << " ";
+    for (int j = Ptype_Table.getIndexMin(ptype);
+	 j < Ptype_Table.getIndexLimit(ptype);
+	 ++j)
+    {
+      os << this->value(j - 18) << " ";
+    }
+    os << std::endl;
+  }
+  os << "Stand (your turn)";
+  for (size_t i = 0; i < osl::PieceStand::order.size(); ++i)
+  {
+    Ptype ptype = osl::PieceStand::order[i];
+    if (ptype == PAWN)
+      continue;
+    os << ptype << " ";
+    for (int j = Ptype_Table.getIndexMin(ptype);
+	 j < Ptype_Table.getIndexLimit(ptype);
+	 ++j)
+    {
+      os << this->value(j - 18 + 22) << " ";
+    }
+    os << std::endl;
+  }
+}
