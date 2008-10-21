@@ -121,7 +121,6 @@ int main(int argc, char **argv)
       return 1;
     }
 
-    if (eval_options.eval_type == "test")
     {
       const bool load_success 
 	= (eval_options.progress_filename.empty()
