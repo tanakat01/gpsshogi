@@ -1763,6 +1763,75 @@ void gpsshogi::King25EffectEach::features(
   }
 }
 
+
+template <osl::Player Defense>
+void gpsshogi::King25EffectEachY::featureOne(
+  const osl::state::NumEffectState &state,
+  IndexCacheI<50> &features) const
+{
+  const Position king = state.getKingPosition<Defense>();
+  const int min_x = std::max(1, king.x() - 2);
+  const int max_x = std::min(9, king.x() + 2);
+  const int min_y = std::max(1, king.y() - 2);
+  const int max_y = std::min(9, king.y() + 2);
+  for (int x = min_x; x <= max_x; ++x)
+  {
+    for (int y = min_y; y <= max_y; ++y)
+    {
+      Position target(x, y);
+      if (Defense == BLACK)
+	features.add(index(state, target, Defense), 1);
+      else
+	features.add(index(state, target, Defense), -1);
+    }
+  }
+}
+
+void gpsshogi::King25EffectEachY::featuresOne(
+  const NumEffectState &state,
+  vector<std::pair<int, int> >&diffs) const
+{
+  IndexCacheI<50> features;
+  featureOne<BLACK>(state, features);
+  featureOne<WHITE>(state, features);
+  features.uniqWrite(diffs, 0);
+}
+
+
+template <osl::Player Defense>
+void gpsshogi::King25EffectEachX::featureOne(
+  const osl::state::NumEffectState &state,
+  IndexCacheI<50> &features) const
+{
+  const Position king = state.getKingPosition<Defense>();
+  const int min_x = std::max(1, king.x() - 2);
+  const int max_x = std::min(9, king.x() + 2);
+  const int min_y = std::max(1, king.y() - 2);
+  const int max_y = std::min(9, king.y() + 2);
+  for (int x = min_x; x <= max_x; ++x)
+  {
+    for (int y = min_y; y <= max_y; ++y)
+    {
+      Position target(x, y);
+      if (Defense == BLACK)
+	features.add(index(state, target, Defense), 1);
+      else
+	features.add(index(state, target, Defense), -1);
+    }
+  }
+}
+
+void gpsshogi::King25EffectEachX::featuresOne(
+  const NumEffectState &state,
+  vector<std::pair<int, int> >&diffs) const
+{
+  IndexCacheI<50> features;
+  featureOne<BLACK>(state, features);
+  featureOne<WHITE>(state, features);
+  features.uniqWrite(diffs, 0);
+}
+
+
 int gpsshogi::KingXBlocked::index(const NumEffectState &state,
 				  Piece king, int diff) const
 {
