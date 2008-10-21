@@ -566,9 +566,7 @@ ProgressKingTable::ProgressKingTable()
   opening.push_back(new PieceKingRelative);
   opening.push_back(new PieceKingRelative(false));
   opening.push_back(new Pin);
-  opening.push_back(new King8EffectEmptyPosition);
-  opening.push_back(new King8EffectDefensePosition);
-  opening.push_back(new King25EmptyNoEffect);
+  opening.push_back(new King25EffectEach);
   opening.push_back(new PawnDrop);
   opening.push_back(new PawnDrop(false));
   opening.push_back(new NoPawnOnStand);
@@ -588,9 +586,7 @@ ProgressKingTable::ProgressKingTable()
   endgame.push_back(new PieceKingRelative);
   endgame.push_back(new PieceKingRelative(false));
   endgame.push_back(new Pin);
-  endgame.push_back(new King8EffectEmptyPosition);
-  endgame.push_back(new King8EffectDefensePosition);
-  endgame.push_back(new King25EmptyNoEffect);
+  endgame.push_back(new King25EffectEach);
   endgame.push_back(new PawnDrop);
   endgame.push_back(new PawnDrop(false));
   endgame.push_back(new NoPawnOnStand);
@@ -623,12 +619,8 @@ StableTestEval::StableTestEval()
   all.push_back(new King25EffectY);
   all.push_back(new King25EffectY(false));
   opening.push_back(new PieceStand);
-  opening.push_back(new PieceKingRelative);
-  opening.push_back(new PieceKingRelative(false));
   opening.push_back(new Pin);
-  opening.push_back(new King8EffectEmptyPosition);
-  opening.push_back(new King8EffectDefensePosition);
-  opening.push_back(new King25EmptyNoEffect);
+  opening.push_back(new King25EffectEach);
   opening.push_back(new PawnDrop);
   opening.push_back(new PawnDrop(false));
   opening.push_back(new NoPawnOnStand);
@@ -645,12 +637,8 @@ StableTestEval::StableTestEval()
   opening.push_back(new AnagumaEmpty);
   opening.push_back(new NonPawnPieceStand);
   endgame.push_back(new PieceStand);
-  endgame.push_back(new PieceKingRelative);
-  endgame.push_back(new PieceKingRelative(false));
   endgame.push_back(new Pin);
-  endgame.push_back(new King8EffectEmptyPosition);
-  endgame.push_back(new King8EffectDefensePosition);
-  endgame.push_back(new King25EmptyNoEffect);
+  endgame.push_back(new King25EffectEach);
   endgame.push_back(new PawnDrop);
   endgame.push_back(new PawnDrop(false));
   endgame.push_back(new NoPawnOnStand);
@@ -666,6 +654,7 @@ StableTestEval::StableTestEval()
   endgame.push_back(new PtypeY);
   endgame.push_back(new AnagumaEmpty);
   endgame.push_back(new NonPawnPieceStand);
+  both.push_back(new PieceKingRelativeBoth);
   addFinished();
 }
 
@@ -716,12 +705,8 @@ gpsshogi::YProgressProgress::YProgressProgress()
   all.push_back(new King25EffectY);
   all.push_back(new King25EffectY(false));
   opening.push_back(new PieceStand);
-  opening.push_back(new PieceKingRelative);
-  opening.push_back(new PieceKingRelative(false));
   opening.push_back(new Pin);
-  opening.push_back(new King8EffectEmptyPosition);
-  opening.push_back(new King8EffectDefensePosition);
-  opening.push_back(new King25EmptyNoEffect);
+  opening.push_back(new King25EffectEach);
   opening.push_back(new PawnDrop);
   opening.push_back(new PawnDrop(false));
   opening.push_back(new NoPawnOnStand);
@@ -738,12 +723,8 @@ gpsshogi::YProgressProgress::YProgressProgress()
   opening.push_back(new AnagumaEmpty);
   opening.push_back(new NonPawnPieceStand);
   endgame.push_back(new PieceStand);
-  endgame.push_back(new PieceKingRelative);
-  endgame.push_back(new PieceKingRelative(false));
   endgame.push_back(new Pin);
-  endgame.push_back(new King8EffectEmptyPosition);
-  endgame.push_back(new King8EffectDefensePosition);
-  endgame.push_back(new King25EmptyNoEffect);
+  endgame.push_back(new King25EffectEach);
   endgame.push_back(new PawnDrop);
   endgame.push_back(new PawnDrop(false));
   endgame.push_back(new NoPawnOnStand);
@@ -759,6 +740,7 @@ gpsshogi::YProgressProgress::YProgressProgress()
   endgame.push_back(new PtypeY);
   endgame.push_back(new AnagumaEmpty);
   endgame.push_back(new NonPawnPieceStand);
+  both.push_back(new PieceKingRelativeBoth);
   addFinished();
 }
 

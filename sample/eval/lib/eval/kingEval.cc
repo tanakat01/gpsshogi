@@ -1655,6 +1655,19 @@ void gpsshogi::King25EmptyAbs::features(
 
 
 
+gpsshogi::King25EffectEach::EffectState gpsshogi::
+King25EffectEach::effectState(const NumEffectState &state,
+			      Position target, Player defense)
+{
+  if (!state.hasEffectBy(alt(defense), target))
+  {
+    return static_cast<EffectState>(std::min(2, state.countEffect(defense, target)));
+  }
+  const int diff = state.countEffect(defense, target) -
+    state.countEffect(alt(defense), target);
+  return static_cast<EffectState>(std::max(-2, std::min(2, diff)) + ATTACK_DIFF_0);
+}
+
 int gpsshogi::King25EffectEach::index(
   const NumEffectState &state, Position target, Player defense) const
 {
@@ -1664,10 +1677,6 @@ int gpsshogi::King25EffectEach::index(
   const int rel_x = std::abs(king.x() - target.x());
   // [-2, +2]
   const int rel_y = (target.y() - king.y()) * (defense == BLACK ? 1 : -1);
-  // [-4, 4]
-  const int absolute_diff = state.countEffect(defense, target) -
-    state.countEffect(alt(defense), target);
-  const int effect = std::max(-4, std::min(4, absolute_diff));
   int piece_owner;
   if (piece.isEmpty())
     piece_owner = 0;
@@ -1676,8 +1685,9 @@ int gpsshogi::King25EffectEach::index(
   else
     piece_owner = 2;
 
-  int val = rel_y + 2 + rel_x * 5 + (effect + 4) * 5 * 3 +
-    piece_owner * 5 * 3 * 9;
+  int val = rel_y + 2 +
+    rel_x * 5 + effectState(state, target, defense) * 5 * 3 +
+    piece_owner * 5 * 3 * 8;
   return val;
 }
 

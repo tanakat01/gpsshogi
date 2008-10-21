@@ -569,8 +569,23 @@ namespace gpsshogi
   class King25EffectEach : public EvalComponent
   {
   private:
-    // rel_y, abs_x, effect, owner of piece
-    enum { DIM = 5 * 3 * 9 * 3 };
+    enum EffectState
+    {
+      NO_ATTACK_DEFENSE_0,
+      NO_ATTACK_DEFENSE_1,
+      NO_ATTACK_DEFENSE_2,
+      ATTACK_DIFF_N2,
+      ATTACK_DIFF_N1,
+      ATTACK_DIFF_0,
+      ATTACK_DIFF_1,
+      ATTACK_DIFF_2,
+      STATE_MAX, // 8
+    };
+    // rel_y, abs_x, effect state, owner of piece
+    enum { DIM = 5 * 3 * STATE_MAX * 3 };
+    static EffectState effectState(const NumEffectState &state,
+				   Position target,
+				   Player defense);
     int index(const NumEffectState &state, Position target,
 	      Player defense) const;
     template <osl::Player Defense>
@@ -584,7 +599,7 @@ namespace gpsshogi
     void features(const osl::state::NumEffectState &state, double& value,
 		  osl::stl::vector<std::pair<int, double> >&diffs,
 		  int offset) const;
-    const std::string name() const { return "King25EmptyEach"; }
+    const std::string name() const { return "King25EffectEach"; }
   };
 
   class KingXBlocked : public EvalComponent
