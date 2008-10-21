@@ -513,6 +513,7 @@ ProgressRichEval::ProgressRichEval(int richness)
   if (richness == 0)
   {
     all.push_back(new PieceEvalComponent);
+    both.push_back(new PieceKingRelativeNoSupport);
   }
   else if (richness == 1)
   {
