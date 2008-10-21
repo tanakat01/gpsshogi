@@ -47,6 +47,43 @@ namespace gpsshogi
     void showSummary(std::ostream &os) const;
     const std::string name() const { return "NonPawnPieceStand"; };
   };
+
+  class NonPawnPieceStandCombination : public EvalComponentBoth
+  {
+  public:
+    // 3 * 3 * 5 * 5 * 5 * 5
+    // rook bishop gold silver knight lance
+    NonPawnPieceStandCombination() : EvalComponentBoth(5625) { }
+    const std::string name() const { return "NownPawnPieceStandCombination"; }
+    size_t maxActive() const { return 4; };
+  protected:
+    void featuresOne(const NumEffectState &,
+		     vector<std::pair<int, int> >&) const;
+  private:
+    int index(int rook, int bishop, int gold, int silver,
+	       int knight, int lance) const
+    {
+      return lance +
+	5 * (knight + 5 * (silver + 5 * (gold + 5 * (3 * bishop + rook))));
+    }
+  };
+
+  class NonPawnPieceStandTurn : public EvalComponentBoth
+  {
+  public:
+    NonPawnPieceStandTurn() : EvalComponentBoth(44) { }
+    const std::string name() const { return "NownPawnPieceStandCombination"; }
+  protected:
+    void featuresOne(const NumEffectState &,
+		     vector<std::pair<int, int> >&) const;
+  private:
+    int index(Player player, Player turn, Ptype ptype, int count) const
+    {
+      return Ptype_Table.getIndexMin(ptype) - 18 + count +
+	(turn == player ? 22 : 0);
+    }
+  };
+
 }
 // ;;; Local Variables:
 // ;;; mode:c++
