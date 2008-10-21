@@ -1954,6 +1954,36 @@ void gpsshogi::AnagumaEmpty::showSummary(std::ostream &os) const
   os << std::endl;
 }
 
+
+void gpsshogi::
+PieceKingRelativeNoSupport::featuresOne(
+  const NumEffectState &state,
+  vector<std::pair<int, int> >&diffs) const
+{
+  IndexCacheI<80> feature_count;
+  const CArray<Position,2> kings = {{ 
+      state.getKingPosition(BLACK),
+      state.getKingPosition(WHITE),
+    }};
+  for (int i = 0; i < osl::Piece::SIZE; ++i)
+  {
+    const osl::Piece piece = state.getPieceOf(i);
+    if (piece.ptype() == osl::KING || !piece.isOnBoard())
+      continue;
+    Player pl = piece.owner();
+    if (state.hasEffectBy(pl, piece.position()))
+      continue;
+    const int index_attack = index(piece.owner(), kings[alt(pl)],
+				   piece);
+    const int index_defense = index(piece.owner(), kings[pl],
+				    piece) + ONE_DIM;
+    const int weight = (pl == BLACK ? 1 : -1);
+    feature_count.add(index_attack, weight);
+    feature_count.add(index_defense, weight);
+  }
+  feature_count.uniqWrite(diffs, 0);
+}
+
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
 // ;;; mode:c++
