@@ -274,7 +274,7 @@ NonPawnPieceStandTurn::featuresOne(
   feature_count.uniqWrite(diffs, 0);
 }
 
-void gpsshogi::PieceStand::showSummary(std::ostream &os) const
+void gpsshogi::NonPawnPieceStandTurn::showSummary(std::ostream &os) const
 {
   os << "Stand (not your turn)";
   for (size_t i = 0; i < osl::PieceStand::order.size(); ++i)

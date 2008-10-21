@@ -72,6 +72,7 @@ namespace gpsshogi
   {
   public:
     NonPawnPieceStandTurn() : EvalComponentBoth(44) { }
+    void showSummary(std::ostream &os) const;
     const std::string name() const { return "NownPawnPieceStandCombination"; }
   protected:
     void featuresOne(const NumEffectState &,
