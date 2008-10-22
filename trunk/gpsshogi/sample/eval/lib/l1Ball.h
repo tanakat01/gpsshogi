@@ -108,9 +108,11 @@ namespace gpsshogi
   };
   struct SigmoidLoss : public ValarrayUtil
   {
-    static double addGradient(const valarray_t& w, const InstanceData&, valarray_t& gradient);
     static double addGradient(const valarray_t& w, const InstanceData&, valarray_t& gradient,
-			      const valarray_t& v, valarray_t& Hv);
+			      double negative_range_extension=1.0);
+    static double addGradient(const valarray_t& w, const InstanceData&, valarray_t& gradient,
+			      const valarray_t& v, valarray_t& Hv,
+			      double negative_range_extension=1.0);
   };
 
 }
