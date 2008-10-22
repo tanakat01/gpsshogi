@@ -248,7 +248,7 @@ L1BallSMD::solve(valarray_t& weight)
     std::cerr << "\n";
 #endif
     for (size_t i=0; i<cur.w.size(); ++i) 
-      if (std::abs(next.Hv[i]) > 1e6) {
+      if (lambda_for_v > 1e-4 && std::abs(next.Hv[i]) > 1e6) {
 	std::cerr << 'l';
 	lambda_for_v /= 8.0;
 	break;
@@ -423,14 +423,18 @@ double gpsshogi::ExpLoss::addGradient(const valarray_t& w, const InstanceData& x
 }
 
 /* ------------------------------------------------------------------------- */
-double gpsshogi::SigmoidLoss::addGradient(const valarray_t& w, const InstanceData& x, valarray_t& gradient)
+double gpsshogi::SigmoidLoss::addGradient(const valarray_t& w, const InstanceData& x, valarray_t& gradient,
+					  double negative_range_extension)
 {
   assert(gradient.size() == w.size());
   double y = x.y;
   if (x.y == 0) 
     y = -1;		// [0,1] => [-1,1]
   assert(y == 1 || y == -1);
-  double d = dot(x, w), B = y*d, err = 1.0/(1.0+exp(B)), A = err*(1.0-err);
+  double d = dot(x, w), B = y*d;
+  if (B < 0)
+    B /= negative_range_extension;
+  double err = 1.0/(1.0+exp(B)), A = err*(1.0-err);
   for (size_t i=0; i<x.size(); ++i) {
     size_t j = x.index[i];
     double v = x.value[i];
@@ -440,15 +444,20 @@ double gpsshogi::SigmoidLoss::addGradient(const valarray_t& w, const InstanceDat
 }
 
 double gpsshogi::SigmoidLoss::addGradient(const valarray_t& w, const InstanceData& x, valarray_t& gradient,
-					  const valarray_t& v, valarray_t& Hv)
+					  const valarray_t& v, valarray_t& Hv, double negative_range_extension)
 {
   assert(gradient.size() == w.size());
   double y = x.y;
   if (x.y == 0) 
     y = -1;		// [0,1] => [-1,1]
   assert(y == 1 || y == -1);
-  double d = dot(x, w), B = y*d, err = 1.0/(1.0+exp(B)), A = err*(1.0-err);
+  double d = dot(x, w), B = y*d;
+  if (B < 0)
+    B /= negative_range_extension;
+  double err = 1.0/(1.0+exp(B)), A = err*(1.0-err);
   double C = y*(2.0*err-1.0)*dot(x, v);
+  if (B < 0)
+    C /= negative_range_extension;
   for (size_t i=0; i<x.size(); ++i) {
     size_t j = x.index[i];
     double v = x.value[i];
