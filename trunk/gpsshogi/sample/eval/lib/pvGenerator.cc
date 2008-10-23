@@ -20,6 +20,18 @@
 #include <sstream>
 #include <iostream>
 
+bool limit_sibling_10 = false;
+// tmp
+namespace osl
+{
+  inline bool
+  operator<(const MoveVector& l, const MoveVector& r)
+  { 
+    return std::lexicographical_compare(l.begin(), l.end(),
+					r.begin(), r.end()); 
+  }
+}
+
 static const osl::rating::FeatureSet& feature_set()
 {
   return osl::rating::StandardFeatureSet::instance();
@@ -276,7 +288,7 @@ Validator::forEachPosition(int record_id, int position_id,
     cur_errors += SigmoidUtil::tx((value - best_value)*turn_coef, config.my_eval->pawnValue());
   }
   std::sort(values.begin(), values.end());
-  result->toprated.add(values[0] == best_value*turn_coef);
+  result->toprated.add(values[0] == best_value*turn_coef); // top?
   result->toprated_strict.add(values.back() == best_value*turn_coef
 			      && values.size() > 1 && values[values.size()-2] != best_value*turn_coef);
   result->order_lb.add(values.end() - std::lower_bound(values.begin(), values.end(), best_value));
@@ -363,7 +375,10 @@ PVGenerator::forEachPosition(int record_id, int position_id,
     LegalMoves::generate(state, moves);
   }
 
+  const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
   size_t move_id = 0;
+  vector<std::pair<int,MoveVector> > values;
+  values.reserve(moves.size());
   for (MoveVector::const_iterator p=moves.begin(); p!=moves.end(); ++p, ++move_id) {
     if (*p == best_move)
       continue;
@@ -394,8 +409,18 @@ PVGenerator::forEachPosition(int record_id, int position_id,
       assert(! state.hasEffectBy(WHITE, state.getKingPosition<BLACK>()));
     }
 #endif
-    pw->addPv(pv);
+    values.push_back(std::make_pair(value*turn_coef, pv));
   }
+  if (limit_sibling_10) {
+    std::sort(values.begin(), values.end());
+    size_t i=0;
+    for (;i<values.size(); ++i) 
+      if (values[i].first > best_value*turn_coef)
+	break;
+    values.resize(std::min(i+10, values.size()));
+  }
+  for (size_t i=0; i<values.size(); ++i)
+    pw->addPv(values[i].second);
 }
 
 /* ------------------------------------------------------------------------- */
