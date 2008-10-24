@@ -509,7 +509,7 @@ void analyze(const std::string& output_prefix,
 				   kisen_filenames, min_rating);
       for (size_t j=0; j<num_cpus; ++j) {
 	threads.push_back(new boost::thread(PVGenerator(pv_base, false,
-							record_configs[j], config, results+i)));
+							record_configs[j], config, results+j)));
       }
       for (size_t j=0; j<num_cpus; ++j) {
 	threads[j].join();
