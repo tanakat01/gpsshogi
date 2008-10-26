@@ -1,7 +1,18 @@
 #! /usr/bin/env ruby
 
+require 'optparse'
+
+random_fill = false
+USAGE = 'Usage: ./merge-prich.rb [--random-fill] info.txt'
+OptionParser.new do |opts|
+  opts.banner = USAGE
+  opts.on("-r", "--random-fill", "Fill new feature with random values") {|x|
+    random_fill = x
+  }
+end.parse!
+
 if ARGV.length != 1 then
-  $stderr.puts 'Usage: ./merge-prich.rb info.txt'
+  $stderr.puts USAGE
   exit(1)
 end
 
@@ -31,7 +42,11 @@ File.open(ARGV[0]) {|f|
       if !valid_file_found then
         $stderr.puts "#{filename} not found"
         0.upto(num - 1) {|i|
-          puts 0
+          if random_fill then
+            puts rand(255) - 127
+          else
+            puts 0
+          end
         }
       end
     end
