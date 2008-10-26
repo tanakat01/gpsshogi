@@ -48,3 +48,5 @@ AnagumaEmpty 4
 NonPawnPieceStand 21
 #* both
 PieceKingRelativeBoth 8568
+NownPawnPieceStandCombination 11250
+NownPawnPieceStandTurn 88
