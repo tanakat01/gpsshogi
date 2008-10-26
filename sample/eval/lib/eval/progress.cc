@@ -779,6 +779,64 @@ void gpsshogi::ProgressBonus::showSummary(std::ostream &os) const
   os << "Progress Bonus " << value(0) << std::endl;
 }
 
+
+int gpsshogi::ProgressBonus2::eval(
+  const osl::state::NumEffectState &state) const
+{
+  osl::progress::experimental::TestProgress progress(state);
+  const Progress16 black = progress.progress16(BLACK);
+  const Progress16 white = progress.progress16(WHITE);
+  if (black.value() == white.value())
+  {
+    return 0;
+  }
+  else if (black.value() > white.value())
+  {
+    return value(index(black, white));
+  }
+  else
+  {
+    return -value(index(white, black));
+  }
+}
+
+void gpsshogi::ProgressBonus2::features(
+  const osl::state::NumEffectState &state, double& value,
+  osl::stl::vector<std::pair<int, double> >&diffs,
+  int offset) const
+{
+  osl::progress::experimental::TestProgress progress(state);
+  const Progress16 black = progress.progress16(BLACK);
+  const Progress16 white = progress.progress16(WHITE);
+  if (black.value() == white.value())
+  {
+    value = 0;
+  }
+  else if (black.value() > white.value())
+  {
+    value = this->value(index(black, white));
+    diffs.push_back(std::make_pair(index(black, white) + offset, 1));
+  }
+  else
+  {
+    value = -this->value(index(white, black));
+    diffs.push_back(std::make_pair(index(white, black) + offset, -1));
+  }
+}
+
+void gpsshogi::ProgressBonus2::showSummary(std::ostream &os) const
+{
+  os << name() << std::endl;
+  for (int i = 0; i < 16; ++i)
+  {
+    for (int j = 0; j < 16; ++j)
+    {
+      os << value(i * 16 + j) << " ";
+    }
+    os << std::endl;
+  }
+}
+
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2

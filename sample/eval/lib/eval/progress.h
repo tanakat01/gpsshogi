@@ -4,6 +4,7 @@
 #include "eval/pieceFeature.h"
 #include "osl/state/numEffectState.h"
 #include "osl/stl/vector.h"
+#include "osl/progress/progress16.h"
 
 namespace gpsshogi
 {
@@ -165,6 +166,24 @@ namespace gpsshogi
 		  int offset) const;
     void showSummary(std::ostream &os) const;
     const std::string name() const { return "ProgressBonus"; };
+  };
+
+  class ProgressBonus2 : public EvalComponent
+  {
+  private:
+    const int index(Progress16 black, Progress16 white) const
+    {
+      return black.value() * 16 + white.value();
+    }
+  public:
+    ProgressBonus2() : EvalComponent(256) { }
+    int eval(const osl::state::NumEffectState &state) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    void showSummary(std::ostream &os) const;
+    const std::string name() const { return "ProgressBonus2"; };
+    size_t maxActive() const { return 1; }
   };
 }
 
