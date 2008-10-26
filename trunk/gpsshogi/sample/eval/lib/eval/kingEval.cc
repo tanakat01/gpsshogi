@@ -1088,7 +1088,7 @@ void gpsshogi::King25Effect::countEffectAndPieces(
       mask = mask | state.getEffect(target);
     }
   }
-  effect = std::min(255, count);
+  effect = std::min(127, count);
   mask = mask & state.getOnBoardMask(player);
   piece = std::min(16,  mask.countBit());
 }
