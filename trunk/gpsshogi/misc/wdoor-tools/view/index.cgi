@@ -107,8 +107,12 @@ unless @cgi["csa"].empty?
   
   # Generate an eval graph
   file = "cache/" + Digest::SHA1.hexdigest(@cgi["csa"])
+  original_file_name = nil
+  if %r!/(.*?\.csa$)! =~ @cgi["csa"]
+    original_file_name= $1
+  end
   file_svg = "#{file}.svg"
-  read(StringIO.new(kifu).readlines, file)
+  read(StringIO.new(kifu).readlines, file, original_file_name)
   str = reformat_svg( open(file_svg){|f| f.read})
   open(file_svg,"w+") {|f| f << str}
 end
