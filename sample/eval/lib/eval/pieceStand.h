@@ -54,7 +54,7 @@ namespace gpsshogi
     // 3 * 3 * 5 * 5 * 5 * 5
     // rook bishop gold silver knight lance
     NonPawnPieceStandCombination() : EvalComponentBoth(5625) { }
-    const std::string name() const { return "NownPawnPieceStandCombination"; }
+    const std::string name() const { return "NonPawnPieceStandCombination"; }
     size_t maxActive() const { return 4; };
   protected:
     void featuresOne(const NumEffectState &,
@@ -73,7 +73,7 @@ namespace gpsshogi
   public:
     NonPawnPieceStandTurn() : EvalComponentBoth(44) { }
     void showSummary(std::ostream &os) const;
-    const std::string name() const { return "NownPawnPieceStandTurn"; }
+    const std::string name() const { return "NonPawnPieceStandTurn"; }
   protected:
     void featuresOne(const NumEffectState &,
 		     vector<std::pair<int, int> >&) const;
