@@ -656,6 +656,8 @@ StableTestEval::StableTestEval()
   endgame.push_back(new AnagumaEmpty);
   endgame.push_back(new NonPawnPieceStand);
   both.push_back(new PieceKingRelativeBoth);
+  both.push_back(new NonPawnPieceStandCombination);
+  both.push_back(new NonPawnPieceStandTurn);
   addFinished();
 }
 
@@ -742,6 +744,8 @@ gpsshogi::YProgressProgress::YProgressProgress()
   endgame.push_back(new AnagumaEmpty);
   endgame.push_back(new NonPawnPieceStand);
   both.push_back(new PieceKingRelativeBoth);
+  both.push_back(new NonPawnPieceStandCombination);
+  both.push_back(new NonPawnPieceStandTurn);
   addFinished();
 }
 
