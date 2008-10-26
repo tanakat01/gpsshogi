@@ -1,4 +1,5 @@
 #include "eval/majorPiece.h"
+#include "eval/indexCache.h"
 
 template <osl::Ptype MajorPiece>
 int gpsshogi::MajorPieceYBase<MajorPiece>::eval(const NumEffectState &state) const
@@ -119,6 +120,56 @@ void gpsshogi::RookPawn::showSummary(std::ostream &os) const
 {
   os << name() << " " << value(0) << std::endl;
 }
+
+
+int gpsshogi::RookPawnY::index(const NumEffectState &state,
+			       const Piece rook) const
+{
+  const int rook_y =
+    (rook.owner() == BLACK ? rook.position().y() : 10 - rook.position().y());
+  int pawn_y = 0;
+  if (!state.isPawnMaskSet(rook.owner(), rook.position().x()))
+  {
+    pawn_y = 0;
+  }
+  else
+  {
+    for (int y = 1; y <= 9; ++y)
+    {
+      const Piece piece = state.getPieceAt(Position(rook.position().x(), y));
+      if (piece.isOnBoardByOwner(rook.owner()) &&
+	  piece.ptype() == PAWN)
+      {
+	pawn_y = y;
+	break;
+      }
+    }
+    if (rook.owner() == WHITE)
+    {
+      pawn_y = 10 - pawn_y;
+    }
+  }
+  return (rook_y - 1) * 10 + pawn_y + (rook.isPromoted() ? 90 : 0);
+}
+
+void gpsshogi::RookPawnY::featuresOne(const NumEffectState &state,
+				     vector<std::pair<int, int> > &diffs) const
+{
+  IndexCacheI<2> features;
+  for (int i = PtypeTraits<ROOK>::indexMin;
+       i < PtypeTraits<ROOK>::indexLimit;
+       ++i)
+  {
+    const Piece piece = state.getPieceOf(i);
+    if (piece.isOnBoard())
+    {
+      features.add(index(state, piece), piece.owner() == BLACK ? 1 : -1);
+    }
+  }
+  features.uniqWrite(diffs, 0);
+}
+
+
 
 int gpsshogi::AllMajor::eval(const NumEffectState &state) const
 {
