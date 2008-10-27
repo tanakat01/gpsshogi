@@ -171,7 +171,7 @@ namespace gpsshogi
   class ProgressBonus2 : public EvalComponent
   {
   private:
-    const int index(Progress16 black, Progress16 white) const
+    int index(Progress16 black, Progress16 white) const
     {
       return black.value() * 16 + white.value();
     }
