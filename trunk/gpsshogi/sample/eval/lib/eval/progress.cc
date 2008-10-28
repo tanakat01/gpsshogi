@@ -619,6 +619,7 @@ StableTestEval::StableTestEval()
   all.push_back(new King25Effect(false));
   all.push_back(new King25EffectY);
   all.push_back(new King25EffectY(false));
+  all.push_back(new ProgressBonus2);
   opening.push_back(new PieceStand);
   opening.push_back(new Pin);
   opening.push_back(new King25EffectEach);
@@ -707,6 +708,7 @@ gpsshogi::YProgressProgress::YProgressProgress()
   all.push_back(new King25Effect(false));
   all.push_back(new King25EffectY);
   all.push_back(new King25EffectY(false));
+  all.push_back(new ProgressBonus2);
   opening.push_back(new PieceStand);
   opening.push_back(new Pin);
   opening.push_back(new King25EffectEach);
