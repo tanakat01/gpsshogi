@@ -8,6 +8,7 @@ King25EffectAttack 2176
 King25EffectDefense 2176
 King25EffectYAttack 19584
 King25EffectYDefense 19584
+ProgressBonus2 256
 #* opening
 PieceStand 40
 Pin 2142
