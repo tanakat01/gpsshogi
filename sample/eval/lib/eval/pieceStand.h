@@ -84,7 +84,22 @@ namespace gpsshogi
 	(turn == player ? 22 : 0);
     }
   };
-
+  class PieceStandY : public EvalComponentBoth
+  {
+  public:
+    PieceStandY() : EvalComponentBoth(osl::Piece::SIZE * 9 * 2) { }
+    void featuresOne(const osl::state::NumEffectState &state,
+		     osl::stl::vector<std::pair<int, int> > &diffs) const;
+    const std::string name() const { return "PieceStandY"; };
+  private:
+    int index(Ptype ptype, Player player, Position king, int count,
+	      bool attack) const
+    {
+      const int king_y = (player == BLACK ? king.y() : 10 - king.y());
+      return (king_y - 1) * 40 + Ptype_Table.getIndexMin(ptype) + count +
+	(attack ? 0 : osl::Piece::SIZE * 9);
+    }
+  };
 }
 // ;;; Local Variables:
 // ;;; mode:c++

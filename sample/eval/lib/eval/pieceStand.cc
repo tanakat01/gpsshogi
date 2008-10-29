@@ -307,3 +307,39 @@ void gpsshogi::NonPawnPieceStandTurn::showSummary(std::ostream &os) const
     os << std::endl;
   }
 }
+
+void gpsshogi::PieceStandY::featuresOne(
+  const NumEffectState &state,
+  vector<std::pair<int, int> > &diffs) const
+{
+  IndexCacheI<80> features;
+  const CArray<Position,2> kings = {{ 
+      state.getKingPosition(BLACK),
+      state.getKingPosition(WHITE),
+    }};
+  for (size_t i = 0; i < osl::PieceStand::order.size(); ++i)
+  {
+    const Ptype ptype = osl::PieceStand::order[i];
+    const int black_count =
+      state.countPiecesOnStand(osl::BLACK, osl::PieceStand::order[i]);
+    const int white_count =
+      state.countPiecesOnStand(osl::WHITE, osl::PieceStand::order[i]);
+    if (black_count > white_count)
+    {
+      for (int j = white_count; j < black_count; ++j)
+      {
+	features.add(index(ptype, BLACK, kings[WHITE], j, true), 1);
+	features.add(index(ptype, BLACK, kings[BLACK], j, false), 1);
+      }
+    }
+    else if (black_count < white_count)
+    {
+      for (int j = black_count; j < white_count; ++j)
+      {
+	features.add(index(ptype, WHITE, kings[BLACK], j, true), -1);
+	features.add(index(ptype, WHITE, kings[WHITE], j, false), -1);
+      }
+    }
+  }
+  features.uniqWrite(diffs, 0);
+}
