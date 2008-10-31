@@ -59,7 +59,7 @@ int main(int argc, char **argv)
   po::options_description options("all_options");
   int cross_start;
   int max_progress;
-  bool high_rating_only;
+  bool high_rating_only, limit_sibling_10;
 
   options.add_options()
     ("num-records,n",
@@ -126,6 +126,9 @@ int main(int argc, char **argv)
     ("mini-batch-size",
      po::value<size_t>(&mini_batch_size)->default_value(0),
      "update weights for every 100.0/mini-batch-size% of instances are processed if mini_batch_size > 0")
+    ("limit-greater-sibling10",
+     po::value<bool>(&limit_sibling_10)->default_value(0),
+     "consider only at most 10 moves that have higher evaluation values than that of recorded move for each position")
     ("fix-step-size",
      po::value<bool>(&fix_step_size)->default_value(0),
      "fix step size (only effective when smd == 0")
@@ -168,7 +171,8 @@ int main(int argc, char **argv)
     std::cerr << "TestProgress set up failed";
     // fall through as this might not be fatal depending on eval type used
   }
-
+  PVGenerator::setLimitSibling10(limit_sibling_10);
+  
   analyze(output_prefix, kisen_start, num_records,
 	  initial_value, cross_start, 
 	  max_progress, high_rating_only);

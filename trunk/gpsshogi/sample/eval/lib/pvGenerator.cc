@@ -20,7 +20,7 @@
 #include <sstream>
 #include <iostream>
 
-bool limit_sibling_10 = false;
+bool gpsshogi::PVGenerator::limit_sibling_10 = false;
 // tmp
 namespace osl
 {
