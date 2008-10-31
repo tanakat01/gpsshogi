@@ -92,10 +92,12 @@ namespace gpsshogi
     ~PVGenerator();  
 
     static const std::string pv_file(const std::string& pv_base, size_t thread_id);
+    static void setLimitSibling10(bool enable=true) { limit_sibling_10 = enable; }
   protected:
     void init();
     void forEachPosition(int record_id, int position_id, 
 			 Quiesce& quiesce, osl::NumEffectState& state, osl::Move best_move);
+    static bool limit_sibling_10;
   };
 }
 
