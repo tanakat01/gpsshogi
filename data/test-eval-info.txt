@@ -51,3 +51,5 @@ NonPawnPieceStand 21
 PieceKingRelativeBoth 8568
 NonPawnPieceStandCombination 11250
 NonPawnPieceStandTurn 88
+King25EffectEachX 6000
+King25EffectEachY 6480
