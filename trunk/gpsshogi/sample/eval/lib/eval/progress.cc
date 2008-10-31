@@ -513,7 +513,6 @@ ProgressRichEval::ProgressRichEval(int richness)
   if (richness == 0)
   {
     all.push_back(new PieceEvalComponent);
-    both.push_back(new PieceKingRelativeNoSupport);
   }
   else if (richness == 1)
   {
@@ -659,6 +658,8 @@ StableTestEval::StableTestEval()
   both.push_back(new PieceKingRelativeBoth);
   both.push_back(new NonPawnPieceStandCombination);
   both.push_back(new NonPawnPieceStandTurn);
+  both.push_back(new King25EffectEachX);
+  both.push_back(new King25EffectEachY);
   addFinished();
 }
 
@@ -748,6 +749,8 @@ gpsshogi::YProgressProgress::YProgressProgress()
   both.push_back(new PieceKingRelativeBoth);
   both.push_back(new NonPawnPieceStandCombination);
   both.push_back(new NonPawnPieceStandTurn);
+  both.push_back(new King25EffectEachX);
+  both.push_back(new King25EffectEachY);
   addFinished();
 }
 
