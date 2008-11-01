@@ -12,31 +12,36 @@ namespace gpsshogi
   template <size_t Capacity>
   struct IndexCache
   {
-    FixedCapacityVector<std::pair<int,double>,Capacity> indices;
+    osl::FixedCapacityVector<std::pair<int,double>,Capacity> indices;
     void add(int index, double coef) 
     {
       indices.push_back(std::make_pair(index, coef));
     }
-    void uniqWrite(vector<std::pair<int, double> >& out,
+    void uniqWrite(osl::vector<std::pair<int, double> >& out,
 		   size_t offset);
   };    
 
   template <size_t Capacity>
   struct IndexCacheI
   {
-    FixedCapacityVector<std::pair<int,int>,Capacity> indices;
+    osl::FixedCapacityVector<std::pair<int,int>,Capacity> indices;
     void add(int index, int coef) 
     {
       indices.push_back(std::make_pair(index, coef));
     }
-    void uniqWrite(vector<std::pair<int, int> >& out,
+    void uniqWrite(osl::vector<std::pair<int, int> >& out,
 		   size_t offset);
+    const std::pair<int, int>& operator[](size_t i) const 
+    {
+      return indices[i];
+    }
+    size_t size() const { return indices.size(); }
   };    
 }
 
 template <size_t Capacity>
 void gpsshogi::
-IndexCache<Capacity>::uniqWrite(vector<std::pair<int, double> >& out,
+IndexCache<Capacity>::uniqWrite(osl::vector<std::pair<int, double> >& out,
 				size_t offset)
 {
   std::sort(indices.begin(), indices.end());
@@ -60,7 +65,7 @@ IndexCache<Capacity>::uniqWrite(vector<std::pair<int, double> >& out,
 
 template <size_t Capacity>
 void gpsshogi::
-IndexCacheI<Capacity>::uniqWrite(vector<std::pair<int, int> >& out,
+IndexCacheI<Capacity>::uniqWrite(osl::vector<std::pair<int, int> >& out,
 				 size_t offset)
 {
   std::sort(indices.begin(), indices.end());

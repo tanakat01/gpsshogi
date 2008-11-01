@@ -216,10 +216,18 @@ EvalComponent::evalWithUpdate(const NumEffectState& state, Move moved, int last_
 }
 
 void gpsshogi::
-EvalComponentBoth::featuresOne(const NumEffectState &,
-			       vector<std::pair<int, int> >&) const
+EvalComponentBoth::featuresOne(const NumEffectState &state,
+			       vector<std::pair<int, int> >&out) const
 {
-  std::cerr << "FeaturesOne not implemented" << std::endl;
+  IndexCacheI<MaxActiveWithDuplication> features;
+  featuresOneNonUniq(state, features);
+  features.uniqWrite(out, 0);
+}
+void gpsshogi::
+EvalComponentBoth::featuresOneNonUniq(const NumEffectState &state,
+				      IndexCacheI<MaxActiveWithDuplication>& out) const
+{
+  std::cerr << "FeaturesOneNonUniq not implemented" << std::endl;
 }
 
 /* ------------------------------------------------------------------------- */

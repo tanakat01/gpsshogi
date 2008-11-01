@@ -223,9 +223,9 @@ void gpsshogi::NonPawnPieceStand::showSummary(std::ostream &os) const
 
 
 void gpsshogi::
-NonPawnPieceStandCombination::featuresOne(
+NonPawnPieceStandCombination::featuresOneNonUniq(
   const NumEffectState &state,
-  vector<std::pair<int, int> >&diffs) const
+  IndexCacheI<MaxActiveWithDuplication>&diffs) const
 {
   const int black_index = index(state.countPiecesOnStand<ROOK>(BLACK),
 				state.countPiecesOnStand<BISHOP>(BLACK),
@@ -241,18 +241,16 @@ NonPawnPieceStandCombination::featuresOne(
 				state.countPiecesOnStand<LANCE>(WHITE));
   if (black_index != white_index)
   {
-    diffs.push_back(std::make_pair(black_index, 1));
-    diffs.push_back(std::make_pair(white_index, -1));
+    diffs.add(black_index, 1);
+    diffs.add(white_index, -1);
   }
 }
 
 void gpsshogi::
-NonPawnPieceStandTurn::featuresOne(
+NonPawnPieceStandTurn::featuresOneNonUniq(
   const NumEffectState &state,
-  vector<std::pair<int, int> >&diffs) const
+  IndexCacheI<MaxActiveWithDuplication>& feature_count) const
 {
-  IndexCacheI<40> feature_count;
-
   for (size_t i = 0; i < osl::PieceStand::order.size(); ++i)
   {
     const Ptype ptype = osl::PieceStand::order[i];
@@ -271,7 +269,6 @@ NonPawnPieceStandTurn::featuresOne(
       feature_count.add(index(WHITE, state.getTurn(), ptype, j), -1);
     }
   }
-  feature_count.uniqWrite(diffs, 0);
 }
 
 void gpsshogi::NonPawnPieceStandTurn::showSummary(std::ostream &os) const

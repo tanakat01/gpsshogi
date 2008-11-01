@@ -246,10 +246,9 @@ KingArea::maxActive() const
 
 
 void gpsshogi::
-PieceKingRelativeBoth::featuresOne(const NumEffectState &state,
-				   vector<std::pair<int, int> >&diffs) const
+PieceKingRelativeBoth::featuresOneNonUniq(const NumEffectState &state,
+					  IndexCacheI<MaxActiveWithDuplication> &feature_count) const
 {
-  IndexCacheI<80> feature_count;
   const CArray<Position,2> kings = {{ 
       state.getKingPosition(BLACK),
       state.getKingPosition(WHITE),
@@ -268,7 +267,6 @@ PieceKingRelativeBoth::featuresOne(const NumEffectState &state,
     feature_count.add(index_attack, weight);
     feature_count.add(index_defense, weight);
   }
-  feature_count.uniqWrite(diffs, 0);
 }
 
 osl::misc::CArray<int, 2> gpsshogi::
@@ -1767,7 +1765,7 @@ void gpsshogi::King25EffectEach::features(
 template <osl::Player Defense>
 void gpsshogi::King25EffectEachY::featureOne(
   const osl::state::NumEffectState &state,
-  IndexCacheI<50> &features) const
+  IndexCacheI<MaxActiveWithDuplication> &features) const
 {
   const Position king = state.getKingPosition<Defense>();
   const int min_x = std::max(1, king.x() - 2);
@@ -1787,21 +1785,19 @@ void gpsshogi::King25EffectEachY::featureOne(
   }
 }
 
-void gpsshogi::King25EffectEachY::featuresOne(
+void gpsshogi::King25EffectEachY::featuresOneNonUniq(
   const NumEffectState &state,
-  vector<std::pair<int, int> >&diffs) const
+  IndexCacheI<MaxActiveWithDuplication>&diffs) const
 {
-  IndexCacheI<50> features;
-  featureOne<BLACK>(state, features);
-  featureOne<WHITE>(state, features);
-  features.uniqWrite(diffs, 0);
+  featureOne<BLACK>(state, diffs);
+  featureOne<WHITE>(state, diffs);
 }
 
 
 template <osl::Player Defense>
 void gpsshogi::King25EffectEachX::featureOne(
   const osl::state::NumEffectState &state,
-  IndexCacheI<50> &features) const
+  IndexCacheI<MaxActiveWithDuplication> &features) const
 {
   const Position king = state.getKingPosition<Defense>();
   const int min_x = std::max(1, king.x() - 2);
@@ -1821,14 +1817,12 @@ void gpsshogi::King25EffectEachX::featureOne(
   }
 }
 
-void gpsshogi::King25EffectEachX::featuresOne(
+void gpsshogi::King25EffectEachX::featuresOneNonUniq(
   const NumEffectState &state,
-  vector<std::pair<int, int> >&diffs) const
+  IndexCacheI<MaxActiveWithDuplication>&diffs) const
 {
-  IndexCacheI<50> features;
-  featureOne<BLACK>(state, features);
-  featureOne<WHITE>(state, features);
-  features.uniqWrite(diffs, 0);
+  featureOne<BLACK>(state, diffs);
+  featureOne<WHITE>(state, diffs);
 }
 
 

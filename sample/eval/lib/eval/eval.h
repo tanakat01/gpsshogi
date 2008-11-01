@@ -3,9 +3,9 @@
 #ifndef GPSSHOGI_LEARN_EVAL_H
 #define GPSSHOGI_LEARN_EVAL_H
 
+#include "eval/indexCache.h"
 #include "osl/state/numEffectState.h"
 #include "osl/eval/experimental/weights.h"
-#include "osl/misc/carray.h"
 #include "osl/misc/random.h"
 #include "osl/stl/vector.h"
 #include <boost/scoped_array.hpp>
@@ -130,6 +130,7 @@ namespace gpsshogi
   class EvalComponentBoth : public HasWeights<EvalBase>
   {
   public:
+    enum { MaxActiveWithDuplication = 2048 };// XXX: MaxActive + alpha
     explicit EvalComponentBoth(size_t dim=0) : HasWeights<EvalBase>(dim * 2),
 					       one_dim(dim)
     {
@@ -138,8 +139,8 @@ namespace gpsshogi
     {
       CArray<int, 2> result;
       result.fill(0);
-      vector<std::pair<int, int> > values;
-      featuresOne(state, values);
+      IndexCacheI<MaxActiveWithDuplication> values; 
+      featuresOneNonUniq(state, values);
       for (size_t i = 0; i < values.size(); ++i)
       {
 	result[0] += values[i].second * openingValue(values[i].first);
@@ -175,8 +176,10 @@ namespace gpsshogi
     }
     virtual const std::string name() const=0;
   protected:
-    virtual void featuresOne(const NumEffectState &,
-			     vector<std::pair<int, int> >&) const;
+    void featuresOne(const NumEffectState &,
+		     vector<std::pair<int, int> >&) const;
+    virtual void featuresOneNonUniq(const NumEffectState &,
+				    IndexCacheI<MaxActiveWithDuplication>&) const=0;
     int openingValue(int index) const { return value(index); }
     int endgameValue(int index) const { return value(index + one_dim); }
     int one_dim;

@@ -57,8 +57,8 @@ namespace gpsshogi
     const std::string name() const { return "NonPawnPieceStandCombination"; }
     size_t maxActive() const { return 4; };
   protected:
-    void featuresOne(const NumEffectState &,
-		     vector<std::pair<int, int> >&) const;
+    void featuresOneNonUniq(const NumEffectState &,
+			    IndexCacheI<MaxActiveWithDuplication>&) const;
   private:
     int index(int rook, int bishop, int gold, int silver,
 	       int knight, int lance) const
@@ -75,8 +75,8 @@ namespace gpsshogi
     void showSummary(std::ostream &os) const;
     const std::string name() const { return "NonPawnPieceStandTurn"; }
   protected:
-    void featuresOne(const NumEffectState &,
-		     vector<std::pair<int, int> >&) const;
+    void featuresOneNonUniq(const NumEffectState &,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
   private:
     int index(Player player, Player turn, Ptype ptype, int count) const
     {
