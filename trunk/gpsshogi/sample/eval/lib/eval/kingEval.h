@@ -94,8 +94,8 @@ namespace gpsshogi
       Move moved,
       const CArray<int, 2> &last_values) const;
   protected:
-    void featuresOne(const NumEffectState &,
-		     vector<std::pair<int, int> >&) const;
+    void featuresOneNonUniq(const NumEffectState &,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
   };
 
   class PieceKingRelativeBase : public EvalComponent
@@ -635,11 +635,11 @@ namespace gpsshogi
     }
     template <osl::Player Defense>
     void featureOne(const osl::state::NumEffectState &state,
-		    IndexCacheI<50> &features) const;
+		    IndexCacheI<MaxActiveWithDuplication> &features) const;
   public:
     King25EffectEachY() : EvalComponentBoth(DIM) { }
-    void featuresOne(const NumEffectState &state,
-		     vector<std::pair<int, int> >&diffs) const;
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
     const std::string name() const { return "King25EffectEachY"; }
   };
 
@@ -679,11 +679,11 @@ namespace gpsshogi
     }
     template <osl::Player Defense>
     void featureOne(const osl::state::NumEffectState &state,
-		    IndexCacheI<50> &features) const;
+		    IndexCacheI<MaxActiveWithDuplication> &features) const;
   public:
     King25EffectEachX() : EvalComponentBoth(DIM) { }
-    void featuresOne(const NumEffectState &state,
-		     vector<std::pair<int, int> >&diffs) const;
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
     const std::string name() const { return "King25EffectEachX"; }
   };
 
