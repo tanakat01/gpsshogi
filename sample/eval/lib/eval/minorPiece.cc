@@ -384,18 +384,18 @@ bool gpsshogi::KnightCheck::canCheck(const NumEffectState &state,
   {
     const Piece p = state.getPieceAt(ul);
     if (!state.hasEffectBy(defense, ul) &&
-	((p.isEmpty() && state.hasPieceOnStand(offense, KNIGHT)) ||
+	((p.isEmpty() && state.hasPieceOnStand<KNIGHT>(offense)) ||
 	 (!p.isOnBoardByOwner(offense) &&
-	  state.hasEffectByPtype<KNIGHT>(offense, ul))))
+	  state.hasEffectByPtypeStrict<KNIGHT>(offense, ul))))
       return true;
   }
   if (ur.isOnBoard())
   {
     const Piece p = state.getPieceAt(ur);
     if (!state.hasEffectBy(defense, ur) &&
-	((p.isEmpty() && state.hasPieceOnStand(offense, KNIGHT)) ||
+	((p.isEmpty() && state.hasPieceOnStand<KNIGHT>(offense)) ||
 	 (!p.isOnBoardByOwner(offense) &&
-	  state.hasEffectByPtype<KNIGHT>(offense, ur))))
+	  state.hasEffectByPtypeStrict<KNIGHT>(offense, ur))))
       return true;
   }
   return false;
