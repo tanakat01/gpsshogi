@@ -631,7 +631,6 @@ StableTestEval::StableTestEval()
   opening.push_back(new AllMajor);
   opening.push_back(new KingXBlocked);
   opening.push_back(new KingXBlockedY);
-  opening.push_back(new RookPawn);
   opening.push_back(new AllGold);
   opening.push_back(new PtypeX);
   opening.push_back(new PtypeY);
@@ -649,7 +648,6 @@ StableTestEval::StableTestEval()
   endgame.push_back(new AllMajor);
   endgame.push_back(new KingXBlocked);
   endgame.push_back(new KingXBlockedY);
-  endgame.push_back(new RookPawn);
   endgame.push_back(new AllGold);
   endgame.push_back(new PtypeX);
   endgame.push_back(new PtypeY);
@@ -660,6 +658,7 @@ StableTestEval::StableTestEval()
   both.push_back(new NonPawnPieceStandTurn);
   both.push_back(new King25EffectEachX);
   both.push_back(new King25EffectEachY);
+  both.push_back(new RookPawnY);
   addFinished();
 }
 
@@ -722,7 +721,6 @@ gpsshogi::YProgressProgress::YProgressProgress()
   opening.push_back(new AllMajor);
   opening.push_back(new KingXBlocked);
   opening.push_back(new KingXBlockedY);
-  opening.push_back(new RookPawn);
   opening.push_back(new AllGold);
   opening.push_back(new PtypeX);
   opening.push_back(new PtypeY);
@@ -740,7 +738,6 @@ gpsshogi::YProgressProgress::YProgressProgress()
   endgame.push_back(new AllMajor);
   endgame.push_back(new KingXBlocked);
   endgame.push_back(new KingXBlockedY);
-  endgame.push_back(new RookPawn);
   endgame.push_back(new AllGold);
   endgame.push_back(new PtypeX);
   endgame.push_back(new PtypeY);
@@ -751,6 +748,7 @@ gpsshogi::YProgressProgress::YProgressProgress()
   both.push_back(new NonPawnPieceStandTurn);
   both.push_back(new King25EffectEachX);
   both.push_back(new King25EffectEachY);
+  both.push_back(new RookPawnY);
   addFinished();
 }
 
