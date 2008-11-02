@@ -152,10 +152,10 @@ int gpsshogi::RookPawnY::index(const NumEffectState &state,
   return (rook_y - 1) * 10 + pawn_y + (rook.isPromoted() ? 90 : 0);
 }
 
-void gpsshogi::RookPawnY::featuresOne(const NumEffectState &state,
-				     vector<std::pair<int, int> > &diffs) const
+void gpsshogi::RookPawnY::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
 {
-  IndexCacheI<2> features;
   for (int i = PtypeTraits<ROOK>::indexMin;
        i < PtypeTraits<ROOK>::indexLimit;
        ++i)
@@ -166,7 +166,6 @@ void gpsshogi::RookPawnY::featuresOne(const NumEffectState &state,
       features.add(index(state, piece), piece.owner() == BLACK ? 1 : -1);
     }
   }
-  features.uniqWrite(diffs, 0);
 }
 
 

@@ -4,6 +4,7 @@
 #define _GPSSSHOGI_SAMPLE_EVAL_LIB_MAJORPIECE_H
 
 #include "eval/eval.h"
+#include "eval/indexCache.h"
 
 namespace gpsshogi
 {
@@ -74,8 +75,9 @@ namespace gpsshogi
   public:
     // rook y, pawn y, promoted
     RookPawnY() : EvalComponentBoth(9 * 10 * 2) { };
-    void featuresOne(const NumEffectState &state,
-		     vector<std::pair<int, int> > &diffs) const;
+    void featuresOneNonUniq(
+      const NumEffectState &state,
+      IndexCacheI<MaxActiveWithDuplication> &features) const;
     const std::string name() const { return "RookPawnY"; }
   private:
     int index(const NumEffectState &state, const Piece rook) const;
