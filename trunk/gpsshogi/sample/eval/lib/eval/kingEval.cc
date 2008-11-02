@@ -2047,6 +2047,73 @@ PieceKingRelativeNoSupport::featuresOne(
   feature_count.uniqWrite(diffs, 0);
 }
 
+void gpsshogi::PtypeYY::PtypeYY::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &diffs) const
+{
+  const CArray<Position,2> kings = {{ 
+      state.getKingPosition(BLACK),
+      state.getKingPosition(WHITE),
+    }};
+  for (int i = 0; i < Piece::SIZE; ++i)
+  {
+    const Piece p = state.getPieceOf(i);
+    if (!p.isOnBoard())
+      continue;
+    diffs.add(index<BLACK>(p, kings[BLACK]), 1);
+    diffs.add(index<WHITE>(p, kings[WHITE]), -1);
+  }
+}
+
+osl::misc::CArray<int, 2> gpsshogi::PtypeYY::evalWithUpdateBoth(
+  const NumEffectState& state,
+  Move moved,
+  const CArray<int, 2> &last_values) const
+{
+  if (moved.ptype() == KING)
+  {
+    return evalBoth(state);
+  }
+  CArray<int, 2> result = last_values;
+  if (!moved.isDrop())
+  {
+    const int index_black = index<BLACK>(moved.oldPtypeO(), moved.from(),
+					 state.getKingPosition<BLACK>());
+    const int index_white = index<WHITE>(moved.oldPtypeO(), moved.from(),
+					 state.getKingPosition<WHITE>());
+    result[0] -= ((openingValue(index_black) - openingValue(index_white)) *
+		  (moved.player() == BLACK ? 1 : 1));
+    result[1] -= ((endgameValue(index_black) - endgameValue(index_white)) *
+		  (moved.player() == BLACK ? 1 : 1));
+  }
+  Ptype captured = moved.capturePtype();
+  if (captured != PTYPE_EMPTY)
+  {
+    const PtypeO ptypeO = newPtypeO(alt(moved.player()), captured);
+    const int index_black = index<BLACK>(ptypeO, moved.to(),
+					 state.getKingPosition<BLACK>());
+    const int index_white = index<WHITE>(ptypeO, moved.to(),
+					 state.getKingPosition<WHITE>());
+    result[0] -= ((openingValue(index_black) - openingValue(index_white)) *
+		  (moved.player() == BLACK ? 1 : 1));
+    result[1] -= ((endgameValue(index_black) - endgameValue(index_white)) *
+		  (moved.player() == BLACK ? 1 : 1));
+  }
+
+  {
+    const int index_black = index<BLACK>(moved.ptypeO(), moved.to(),
+					 state.getKingPosition<BLACK>());
+    const int index_white = index<WHITE>(moved.ptypeO(), moved.to(),
+					 state.getKingPosition<WHITE>());
+    result[0] += ((openingValue(index_black) - openingValue(index_white)) *
+		  (moved.player() == BLACK ? 1 : 1));
+    result[1] += ((endgameValue(index_black) - endgameValue(index_white)) *
+		  (moved.player() == BLACK ? 1 : 1));
+  }
+  return result;
+}
+
+
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
 // ;;; mode:c++
