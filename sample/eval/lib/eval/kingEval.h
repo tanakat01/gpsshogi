@@ -756,6 +756,42 @@ namespace gpsshogi
     void featuresOne(const NumEffectState &,
 		     vector<std::pair<int, int> >&) const;
   };
+
+  class PtypeYY : public EvalComponentBoth
+  {
+  public:
+    // 32 (ptypeo) * 9 (piece y) * 9 (king y)
+    PtypeYY() : EvalComponentBoth(2592) { }
+    // 40 (piece size) * 2 (attack, defense) * 2 (opening, ending)
+    size_t maxActive() const { return 160; }
+    const std::string name() const { return "PtypeYY"; }
+    CArray<int, 2> evalWithUpdateBoth(
+      const NumEffectState& state,
+      Move moved,
+      const CArray<int, 2> &last_values) const;
+  protected:
+    void featuresOneNonUniq(
+      const NumEffectState &state,
+      IndexCacheI<MaxActiveWithDuplication> &diffs) const;
+  private:
+    template <Player KingPlayer>
+    int index(const Piece p, const Position king) const
+    {
+      return index<KingPlayer>(p.ptypeO(), p.position(), king);
+    }
+
+    template <Player KingPlayer>
+    int index(const PtypeO ptypeO, const Position position,
+	      const Position king) const
+    {
+      const int king_y = (KingPlayer == BLACK ? king.y() : 10 - king.y());
+      const int piece_y = (KingPlayer == BLACK ? position.y() :
+			   10 - position.y());
+      return (king_y - 1) * 9 * 32 + (piece_y - 1) * 32 +
+	(KingPlayer == BLACK ? ptypeO :
+	 newPtypeO(alt(getOwner(ptypeO)), getPtype(ptypeO))) - PTYPEO_MIN;
+    }
+  };
 }
 
 
