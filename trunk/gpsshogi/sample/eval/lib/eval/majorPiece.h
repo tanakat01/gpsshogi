@@ -100,20 +100,24 @@ namespace gpsshogi
   private:
     int evalOne(const NumEffectState &state, const Position king,
 		const Piece rook, const Offset dir) const;
-    int index(Player p, Position pos, Position king, bool horizontal) const;
+    int index(Player p, Position pos, Position king, bool horizontal,
+	      bool promoted) const;
     void featureOne(const NumEffectState &state,
 		    const Position king,
 		    const Piece rook,
 		    const Offset dir,
-		    CArray<int, 306>& feature) const;
+		    CArray<int, 612>& feature) const;
+    bool is_attack;
   public:
-    RookEffect() : EvalComponent(306) { } // 2 * 9 * 17
+    RookEffect(bool attack=true)
+      : EvalComponent(612), is_attack(attack) { } // 2 * 2 * 9 * 17
     int eval(const osl::state::NumEffectState &state) const;
     void features(const osl::state::NumEffectState &state, double& value,
 		  osl::stl::vector<std::pair<int, double> >&diffs,
 		  int offset) const;
     void showSummary(std::ostream &os) const;
-    const std::string name() const { return "RookEffect"; };
+    const std::string name() const {
+      return is_attack ? "RookEffect" : "RookEffectDefense"; };
   };
 
   class BishopEffect : public EvalComponent
@@ -121,20 +125,52 @@ namespace gpsshogi
   private:
     int evalOne(const NumEffectState &state, const Position king,
 		const Piece bishop, const Direction dir) const;
-    int index(Player p, Position pos, Position king, bool ur) const;
+    int index(Player p, Position pos, Position king, bool ur,
+	      bool promoted) const;
     void featureOne(const NumEffectState &state,
 		    const Position king,
 		    const Piece bishop,
 		    const Direction dir,
-		    CArray<int, 306>& feature) const;
+		    CArray<int, 612>& feature) const;
+    bool is_attack;
   public:
-    BishopEffect() : EvalComponent(306) { } // 2 * 9 * 17
+    BishopEffect(bool attack=true)
+      : EvalComponent(612), is_attack(attack) { } // 2 * 2 * 9 * 17
     int eval(const osl::state::NumEffectState &state) const;
     void features(const osl::state::NumEffectState &state, double& value,
 		  osl::stl::vector<std::pair<int, double> >&diffs,
 		  int offset) const;
     void showSummary(std::ostream &os) const;
-    const std::string name() const { return "BishopEffect"; };
+    const std::string name() const {
+      return is_attack ? "BishopEffect" : "BishopEffectDefense"; };
+  };
+
+  template <osl::Ptype MajorPiece>
+  class MajorEffectPiece : public EvalComponentBoth
+  {
+  private:
+    PtypeO getPtypeO(const NumEffectState &state,
+		     const Position pos, const Player player,
+		     const Direction dir) const;
+    void addPtypeO(const Piece rook,
+		   const PtypeO ptypeO,
+		   IndexCacheI<MaxActiveWithDuplication> &features) const;
+  public:
+    MajorEffectPiece() : EvalComponentBoth(PTYPEO_SIZE) { } 
+    void showSummary(std::ostream &os) const;
+    const std::string name() const
+    { return (MajorPiece == ROOK ? "RookEffectPiece" : "BishopEffectPiece"); }
+    size_t maxActive() const { return 16; }
+  protected:
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    };
+
+  class RookEffectPiece : public MajorEffectPiece<ROOK>
+  {
+  };
+  class BishopEffectPiece : public MajorEffectPiece<BISHOP>
+  {
   };
 }
 
