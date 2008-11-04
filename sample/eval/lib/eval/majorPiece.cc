@@ -240,11 +240,12 @@ void gpsshogi::AllMajor::showSummary(std::ostream &os) const
 
 
 int gpsshogi::RookEffect::index(Player p, Position pos, Position king,
-				bool horizontal) const
+				bool horizontal, bool promoted) const
 {
   const int y_diff = (p == BLACK ? king.y() - pos.y() : pos.y() - king.y());
   const int x_diff = std::abs(king.x() - pos.x());
-  return y_diff + 8 + x_diff * 17 + (horizontal ? 153 : 0);
+  return y_diff + 8 + x_diff * 17 + (horizontal ? 153 : 0)
+    + (promoted ? 306 : 0);
 }
 
 int gpsshogi::RookEffect::evalOne(const NumEffectState &state,
@@ -257,7 +258,8 @@ int gpsshogi::RookEffect::evalOne(const NumEffectState &state,
        pos += dir)
   {
     const int weight =
-      this->value(index(rook.owner(), king, pos, dir.dy() == 0));
+      this->value(index(rook.owner(), king, pos, dir.dy() == 0,
+			rook.isPromoted()));
     value += (rook.owner() == BLACK ? weight : -weight);
   }
   return value;
@@ -272,7 +274,8 @@ int gpsshogi::RookEffect::eval(const NumEffectState &state) const
     const Piece p = state.getPieceOf(i);
     if (p.isOnBoard())
     {
-      const Position king = state.getKingPosition(alt(p.owner()));
+      const Position king =
+	state.getKingPosition(is_attack ? alt(p.owner()) : p.owner());
       value += evalOne(state, king, p,
 		       Board_Table.getOffset(p.owner(), L));
       value += evalOne(state, king, p,
@@ -290,12 +293,12 @@ void gpsshogi::RookEffect::featureOne(const NumEffectState &state,
 				      const Position king,
 				      const Piece rook,
 				      const Offset dir,
-				      CArray<int, 306>& feature) const
+				      CArray<int, 612>& feature) const
 {
   for (Position pos = rook.position() + dir; state.getPieceAt(pos).isEmpty();
        pos += dir)
   {
-    feature[index(rook.owner(), king, pos, dir.dy() == 0)]
+    feature[index(rook.owner(), king, pos, dir.dy() == 0, rook.isPromoted())]
       += (rook.owner() == BLACK ? 1 : -1);
   }
 }
@@ -306,7 +309,7 @@ void gpsshogi::RookEffect::features(
   int offset) const
 {
   value = 0.0;
-  CArray<int, 306> feature_count;
+  CArray<int, 612> feature_count;
   feature_count.fill(0);
   for (int i = PtypeTraits<ROOK>::indexMin; i < PtypeTraits<ROOK>::indexLimit;
        ++i)
@@ -314,7 +317,8 @@ void gpsshogi::RookEffect::features(
     const Piece p = state.getPieceOf(i);
     if (p.isOnBoard())
     {
-      const Position king = state.getKingPosition(alt(p.owner()));
+      const Position king =
+	state.getKingPosition(is_attack ? alt(p.owner()) : p.owner());
       featureOne(state, king, p,
 		 Board_Table.getOffset(p.owner(), L), feature_count);
       featureOne(state, king, p,
@@ -359,11 +363,15 @@ void gpsshogi::RookEffect::showSummary(std::ostream &os) const
 
 
 int gpsshogi::BishopEffect::index(Player p, Position pos, Position king,
-				  bool ur) const
+				  bool ur, bool promoted) const
 {
   const int y_diff = (p == BLACK ? king.y() - pos.y() : pos.y() - king.y());
   const int x_diff = std::abs(king.x() - pos.x());
-  return y_diff + 8 + x_diff * 17 + (ur ? 153 : 0);
+  if (p == WHITE)
+    ur = !ur;
+  if (pos.x() > king.x() || (p == WHITE && pos.x() == king.x()))
+    ur = !ur;
+  return y_diff + 8 + x_diff * 17 + (ur ? 153 : 0) + (promoted ? 306 : 0);
 }
 
 int gpsshogi::BishopEffect::evalOne(const NumEffectState &state,
@@ -378,7 +386,8 @@ int gpsshogi::BishopEffect::evalOne(const NumEffectState &state,
        pos += offset)
   {
     const int weight =
-      this->value(index(bishop.owner(), king, pos, (dir == UR || dir == DL)));
+      this->value(index(bishop.owner(), king, pos, (dir == UR || dir == DL),
+			bishop.isPromoted()));
     value += (bishop.owner() == BLACK ? weight : -weight);
   }
   return value;
@@ -394,7 +403,8 @@ int gpsshogi::BishopEffect::eval(const NumEffectState &state) const
     const Piece p = state.getPieceOf(i);
     if (p.isOnBoard())
     {
-      const Position king = state.getKingPosition(alt(p.owner()));
+      const Position king =
+	state.getKingPosition(is_attack ? alt(p.owner()) : p.owner());
       value += evalOne(state, king, p, UL);
       value += evalOne(state, king, p, UR);
       value += evalOne(state, king, p, DL);
@@ -408,14 +418,15 @@ void gpsshogi::BishopEffect::featureOne(const NumEffectState &state,
 					const Position king,
 					const Piece bishop,
 					const Direction dir,
-					CArray<int, 306>& feature) const
+					CArray<int, 612> &feature) const
 {
   const Offset offset = Board_Table.getOffset(bishop.owner(), dir);
   for (Position pos = bishop.position() + offset;
        state.getPieceAt(pos).isEmpty();
        pos += offset)
   {
-    feature[index(bishop.owner(), king, pos, (dir == UR || dir == DL))]
+    feature[(index(bishop.owner(), king, pos, (dir == UR || dir == DL),
+		   bishop.isPromoted()))]
       += (bishop.owner() == BLACK ? 1 : -1);
   }
 }
@@ -426,7 +437,7 @@ void gpsshogi::BishopEffect::features(
   int offset) const
 {
   value = 0.0;
-  CArray<int, 306> feature_count;
+  CArray<int, 612> feature_count;
   feature_count.fill(0);
   for (int i = PtypeTraits<BISHOP>::indexMin; i < PtypeTraits<BISHOP>::indexLimit;
        ++i)
@@ -434,7 +445,8 @@ void gpsshogi::BishopEffect::features(
     const Piece p = state.getPieceOf(i);
     if (p.isOnBoard())
     {
-      const Position king = state.getKingPosition(alt(p.owner()));
+      const Position king =
+	state.getKingPosition(is_attack ? alt(p.owner()) : p.owner());
       featureOne(state, king, p, UL, feature_count);
       featureOne(state, king, p, UR, feature_count);
       featureOne(state, king, p, DL, feature_count);
@@ -453,7 +465,7 @@ void gpsshogi::BishopEffect::features(
 
 void gpsshogi::BishopEffect::showSummary(std::ostream &os) const
 {
-  os << "Bishop V: " << std::endl;
+  os << "Bishop UR: " << std::endl;
   for (int y = 0; y < 17; ++y)
   {
     for (int x = 0; x < 9; ++x)
@@ -462,7 +474,7 @@ void gpsshogi::BishopEffect::showSummary(std::ostream &os) const
     }
     os << std::endl;
   }
-  os << "H: " << std::endl;
+  os << "UL: " << std::endl;
   for (int y = 0; y < 17; ++y)
   {
     for (int x = 0; x < 9; ++x)
@@ -474,8 +486,111 @@ void gpsshogi::BishopEffect::showSummary(std::ostream &os) const
 }
 
 
+template <osl::Ptype MajorPiece>
+osl::PtypeO gpsshogi::
+MajorEffectPiece<MajorPiece>::getPtypeO(const NumEffectState &state,
+					const Position pos,
+					const Player player,
+					const Direction dir) const
+{
+  const Offset offset = Board_Table.getOffset(player, dir);
+  Position p = pos + offset;
+  while (state.getPieceAt(p).isEmpty())
+  {
+    p += offset;
+  }
+  if (!p.isOnBoard())
+  {
+    return PTYPEO_EDGE;
+  }
+  return state.getPieceAt(p).ptypeO();
+}
+
+template <osl::Ptype MajorPiece>
+void gpsshogi::MajorEffectPiece<MajorPiece>::addPtypeO(
+  const Piece rook,
+  const PtypeO ptypeO,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  if (ptypeO == PTYPEO_EDGE)
+  {
+    features.add(ptypeO - PTYPEO_MIN, rook.owner() == BLACK ? 1 : -1);
+    return;
+  }
+  if (rook.owner() == BLACK)
+  {
+    features.add(ptypeO - PTYPEO_MIN, 1);
+  }
+  else
+  {
+    features.add(newPtypeO(alt(getOwner(ptypeO)),
+			   getPtype(ptypeO)) - PTYPEO_MIN, -1);
+  }
+}
+
+template <osl::Ptype MajorPiece>
+void gpsshogi::
+MajorEffectPiece<MajorPiece>::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int i = PtypeTraits<MajorPiece>::indexMin;
+       i < PtypeTraits<MajorPiece>::indexLimit;
+       ++i)
+  {
+    const Piece p = state.getPieceOf(i);
+    if (p.isOnBoard())
+    {
+      if (MajorPiece == ROOK)
+      {
+	addPtypeO(p,
+		  getPtypeO(state, p.position(), p.owner(), U),
+		  features);
+	addPtypeO(p,
+		  getPtypeO(state, p.position(), p.owner(), D),
+		  features);
+	addPtypeO(p,
+		  getPtypeO(state, p.position(), p.owner(), L),
+		  features);
+	addPtypeO(p,
+		  getPtypeO(state, p.position(), p.owner(), R),
+		  features);
+      }
+      else
+      {
+	addPtypeO(p,
+		  getPtypeO(state, p.position(), p.owner(), UR),
+		  features);
+	addPtypeO(p,
+		  getPtypeO(state, p.position(), p.owner(), DR),
+		  features);
+	addPtypeO(p,
+		  getPtypeO(state, p.position(), p.owner(), UL),
+		  features);
+	addPtypeO(p,
+		  getPtypeO(state, p.position(), p.owner(), DL),
+		  features);
+      }
+    }
+  }
+}
+
+template <osl::Ptype MajorPiece>
+void gpsshogi::
+MajorEffectPiece<MajorPiece>::showSummary(std::ostream &os) const
+{
+  os << name();
+  for (size_t i = 0; i < dimension(); ++i)
+  {
+    os << " " << value(i);
+  }
+  os << std::endl;
+}
+
 namespace gpsshogi
 {
   template class MajorPieceYBase<ROOK>;
   template class MajorPieceYBase<BISHOP>;
+  template class MajorEffectPiece<ROOK>;
+  template class MajorEffectPiece<BISHOP>;
 }

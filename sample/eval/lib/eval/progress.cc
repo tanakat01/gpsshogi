@@ -611,13 +611,8 @@ StableTestEval::StableTestEval()
 {
   all.push_back(new PieceEvalComponent);
   all.push_back(new PiecePair);
-  all.push_back(new RookMobility);
-  all.push_back(new BishopMobility);
-  all.push_back(new LanceMobility);
   all.push_back(new King25Effect);
-  all.push_back(new King25Effect(false));
   all.push_back(new King25EffectY);
-  all.push_back(new King25EffectY(false));
   all.push_back(new ProgressBonus2);
   opening.push_back(new PieceStand);
   opening.push_back(new Pin);
@@ -636,6 +631,15 @@ StableTestEval::StableTestEval()
   opening.push_back(new PtypeY);
   opening.push_back(new AnagumaEmpty);
   opening.push_back(new NonPawnPieceStand);
+  opening.push_back(new King25Effect(false));
+  opening.push_back(new King25EffectY(false));
+  opening.push_back(new RookMobility);
+  opening.push_back(new BishopMobility);
+  opening.push_back(new LanceMobility);
+  opening.push_back(new RookEffect);
+  opening.push_back(new RookEffect(false));
+  opening.push_back(new BishopEffect);
+  opening.push_back(new BishopEffect(false));
   endgame.push_back(new PieceStand);
   endgame.push_back(new Pin);
   endgame.push_back(new King25EffectEach);
@@ -653,12 +657,23 @@ StableTestEval::StableTestEval()
   endgame.push_back(new PtypeY);
   endgame.push_back(new AnagumaEmpty);
   endgame.push_back(new NonPawnPieceStand);
+  endgame.push_back(new King25Effect(false));
+  endgame.push_back(new King25EffectY(false));
+  endgame.push_back(new RookMobility);
+  endgame.push_back(new BishopMobility);
+  endgame.push_back(new LanceMobility);
+  endgame.push_back(new RookEffect);
+  endgame.push_back(new RookEffect(false));
+  endgame.push_back(new BishopEffect);
+  endgame.push_back(new BishopEffect(false));
   both.push_back(new PieceKingRelativeBoth);
   both.push_back(new NonPawnPieceStandCombination);
   both.push_back(new NonPawnPieceStandTurn);
   both.push_back(new King25EffectEachX);
   both.push_back(new King25EffectEachY);
   both.push_back(new RookPawnY);
+  both.push_back(new RookEffectPiece);
+  both.push_back(new BishopEffectPiece);
   addFinished();
 }
 
@@ -701,13 +716,8 @@ gpsshogi::YProgressProgress::YProgressProgress()
 {
   all.push_back(new PieceEvalComponent);
   all.push_back(new PiecePair);
-  all.push_back(new RookMobility);
-  all.push_back(new BishopMobility);
-  all.push_back(new LanceMobility);
   all.push_back(new King25Effect);
-  all.push_back(new King25Effect(false));
   all.push_back(new King25EffectY);
-  all.push_back(new King25EffectY(false));
   all.push_back(new ProgressBonus2);
   opening.push_back(new PieceStand);
   opening.push_back(new Pin);
@@ -726,6 +736,15 @@ gpsshogi::YProgressProgress::YProgressProgress()
   opening.push_back(new PtypeY);
   opening.push_back(new AnagumaEmpty);
   opening.push_back(new NonPawnPieceStand);
+  opening.push_back(new King25Effect(false));
+  opening.push_back(new King25EffectY(false));
+  opening.push_back(new RookMobility);
+  opening.push_back(new BishopMobility);
+  opening.push_back(new LanceMobility);
+  opening.push_back(new RookEffect);
+  opening.push_back(new RookEffect(false));
+  opening.push_back(new BishopEffect);
+  opening.push_back(new BishopEffect(false));
   endgame.push_back(new PieceStand);
   endgame.push_back(new Pin);
   endgame.push_back(new King25EffectEach);
@@ -743,12 +762,23 @@ gpsshogi::YProgressProgress::YProgressProgress()
   endgame.push_back(new PtypeY);
   endgame.push_back(new AnagumaEmpty);
   endgame.push_back(new NonPawnPieceStand);
+  endgame.push_back(new King25Effect(false));
+  endgame.push_back(new King25EffectY(false));
+  endgame.push_back(new RookMobility);
+  endgame.push_back(new BishopMobility);
+  endgame.push_back(new LanceMobility);
+  endgame.push_back(new RookEffect);
+  endgame.push_back(new RookEffect(false));
+  endgame.push_back(new BishopEffect);
+  endgame.push_back(new BishopEffect(false));
   both.push_back(new PieceKingRelativeBoth);
   both.push_back(new NonPawnPieceStandCombination);
   both.push_back(new NonPawnPieceStandTurn);
   both.push_back(new King25EffectEachX);
   both.push_back(new King25EffectEachY);
   both.push_back(new RookPawnY);
+  both.push_back(new RookEffectPiece);
+  both.push_back(new BishopEffectPiece);
   addFinished();
 }
 
