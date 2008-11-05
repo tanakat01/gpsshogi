@@ -226,7 +226,7 @@ void processFile(const char *filename)
 		    << state << "\n";
 #endif
   Move best_move;
-  DualCheckmateSearcher<> checker;
+  search::SearchState2::checkmate_t checker;
   unsigned int nodes, qnodes;
 
   SimpleHashTable table(search_options.table_size,
