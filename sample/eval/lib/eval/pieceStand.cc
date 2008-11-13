@@ -305,11 +305,10 @@ void gpsshogi::NonPawnPieceStandTurn::showSummary(std::ostream &os) const
   }
 }
 
-void gpsshogi::PieceStandY::featuresOne(
+void gpsshogi::PieceStandY::featuresOneNonUniq(
   const NumEffectState &state,
-  vector<std::pair<int, int> > &diffs) const
+  IndexCacheI<MaxActiveWithDuplication> &features) const
 {
-  IndexCacheI<80> features;
   const CArray<Position,2> kings = {{ 
       state.getKingPosition(BLACK),
       state.getKingPosition(WHITE),
@@ -338,5 +337,64 @@ void gpsshogi::PieceStandY::featuresOne(
       }
     }
   }
-  features.uniqWrite(diffs, 0);
+}
+
+osl::misc::CArray<int, 2> gpsshogi::
+PieceStandY::evalWithUpdateBoth(const NumEffectState &state,
+				Move moved,
+				const CArray<int, 2> &last_value) const
+{
+  return evalBoth(state);
+
+  if (moved.ptype() == KING)
+    return evalBoth(state);
+
+
+  CArray<int, 2> result = last_value;
+  if (moved.isDrop())
+  {
+    const Ptype ptype = moved.ptype();
+    const int count = state.countPiecesOnStand(moved.player(), ptype);
+    const int attack_index = index(ptype, moved.player(),
+				   state.getKingPosition(alt(moved.player())),
+				   count, true);
+    const int defense_index = index(ptype, moved.player(),
+				    state.getKingPosition(moved.player()),
+				    count, false);
+    if (moved.player() == BLACK)
+    {
+      result[0] -= (openingValue(attack_index) + openingValue(defense_index));
+      result[1] -= (endgameValue(attack_index) + endgameValue(defense_index));
+    }
+    else
+    {
+      result[0] += (openingValue(attack_index) + openingValue(defense_index));
+      result[1] += (endgameValue(attack_index) + endgameValue(defense_index));
+    }
+  }
+
+  Ptype captured = moved.capturePtype();
+  if (captured != PTYPE_EMPTY)
+  {
+    const Ptype ptype = unpromote(captured);
+    const int count = state.countPiecesOnStand(moved.player(), ptype) - 1;
+    const int attack_index = index(ptype, moved.player(),
+				   state.getKingPosition(alt(moved.player())),
+				   count, true);
+    const int defense_index = index(ptype, moved.player(),
+				    state.getKingPosition(moved.player()),
+				    count, false);
+    if (moved.player() == BLACK)
+    {
+      result[0] += (openingValue(attack_index) + openingValue(defense_index));
+      result[1] += (endgameValue(attack_index) + endgameValue(defense_index));
+    }
+    else
+    {
+      result[0] -= (openingValue(attack_index) + openingValue(defense_index));
+      result[1] -= (endgameValue(attack_index) + endgameValue(defense_index));
+    }
+  }
+
+  return result;
 }
