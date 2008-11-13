@@ -88,9 +88,12 @@ namespace gpsshogi
   {
   public:
     PieceStandY() : EvalComponentBoth(osl::Piece::SIZE * 9 * 2) { }
-    void featuresOne(const osl::state::NumEffectState &state,
-		     osl::stl::vector<std::pair<int, int> > &diffs) const;
+    void featuresOneNonUniq(const NumEffectState &,
+			    IndexCacheI<MaxActiveWithDuplication>&) const;
     const std::string name() const { return "PieceStandY"; };
+    CArray<int, 2> evalWithUpdateBoth(const NumEffectState &state,
+				      Move moved,
+				      const CArray<int, 2> &last_value) const;
   private:
     int index(Ptype ptype, Player player, Position king, int count,
 	      bool attack) const
