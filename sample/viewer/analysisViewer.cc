@@ -60,12 +60,12 @@ static void fillMoves(const osl::SimpleHashRecord* record,
 		      const osl::search::SimpleHashTable& table,
 		      const osl::MoveStack& history)
 {
-  assert(record->is_king_in_check == osl::EffectUtil::isKingInCheck(sstate.getTurn(), sstate));
+  osl::NumEffectState state(sstate);
+  assert(record->is_king_in_check == osl::EffectUtil::isKingInCheck(sstate.getTurn(), state));
   osl::SimpleHashRecord *r = const_cast<osl::SimpleHashRecord*>(record);
   osl::MoveLogProbVector moves;
   osl::search::MoveGenerator generator;
 
-  osl::NumEffectState state(sstate);
   osl::eval::ProgressEval eval(state);
   generator.init(2000, r, eval, state, true, osl::Move());
 
