@@ -67,3 +67,4 @@ King25EffectEachY 6480
 RookPawnY 360
 RookEffectPiece 64
 BishopEffectPiece 64
+PieceStandY 1440
