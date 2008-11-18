@@ -1,23 +1,8 @@
 #include "l1Ball.h"
-#include <cppunit/TestCase.h>
-#include <cppunit/extensions/HelperMacros.h>
+#include "gtest/gtest.h"
 #include <iostream>
 #include <fstream>
 
-class L1BallTest : public CppUnit::TestFixture 
-{
-  CPPUNIT_TEST_SUITE(L1BallTest);
-  CPPUNIT_TEST(testConstruct);
-  CPPUNIT_TEST(testSolve);
-  CPPUNIT_TEST(testSolveSMD);
-  CPPUNIT_TEST_SUITE_END();
-public:
-  void testConstruct();
-  void testSolve();
-  void testSolveSMD();
-};
-
-CPPUNIT_TEST_SUITE_REGISTRATION(L1BallTest);
 extern bool isShortTest;
 
 using namespace gpsshogi;
@@ -84,12 +69,12 @@ void L1BallSMDLogreg::iterationHead(int i, const valarray_t& w, double prev_erro
 
 /* ------------------------------------------------------------------------- */
 
-void L1BallTest::testConstruct()
+TEST(L1BallTest, testConstruct)
 {
     L1BallLogreg solver;
 }
 
-void L1BallTest::testSolve()
+TEST(L1BallTest, testSolve)
 {
     L1BallLogreg solver;
     x = std::vector<valarray_t>(num_e, valarray_t(num_f));
@@ -110,11 +95,11 @@ void L1BallTest::testSolve()
     w = 0.0;
     // solver.setFixWidth(true);
     solver.solve(w);
-    CPPUNIT_ASSERT(solver.lastIteration() > 0);
-    CPPUNIT_ASSERT(solver.lastError() < 0.1);
+    EXPECT_GT(solver.lastIteration(), 0);
+    EXPECT_LT(solver.lastError(), 0.1);
 }
 
-void L1BallTest::testSolveSMD()
+TEST(L1BallTest, testSolveSMD)
 {
     L1BallSMDLogreg solver;
     x = std::vector<valarray_t>(num_e, valarray_t(num_f));
@@ -134,8 +119,8 @@ void L1BallTest::testSolveSMD()
     valarray_t w(num_f);
     w = 0.0;
     solver.solve(w);
-    CPPUNIT_ASSERT(solver.lastIteration() > 0);
-    CPPUNIT_ASSERT(solver.lastError() < 0.1);
+    EXPECT_GT(solver.lastIteration(), 0);
+    EXPECT_LT(solver.lastError(), 0.1);
 }
 
 /* ------------------------------------------------------------------------- */
