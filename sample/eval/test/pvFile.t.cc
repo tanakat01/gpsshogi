@@ -2,26 +2,12 @@
  */
 #include "pvFile.h"
 
-#include <cppunit/TestCase.h>
-#include <cppunit/extensions/HelperMacros.h>
-
-class PvFileTest : public CppUnit::TestFixture 
-{
-  CPPUNIT_TEST_SUITE(PvFileTest);
-  CPPUNIT_TEST(testConstruct);
-  CPPUNIT_TEST(testRW);
-  CPPUNIT_TEST_SUITE_END();
-public:
-  void testConstruct();
-  void testRW();
-};
-
-CPPUNIT_TEST_SUITE_REGISTRATION(PvFileTest);
+#include "gtest/gtest.h"
 
 using namespace gpsshogi;
 using namespace osl;
 
-void PvFileTest::testConstruct()
+TEST(PvFileTest, testConstruct)
 {
   {
     gpsshogi::PVFileWriter pw("pvFile-test.gz");
@@ -31,7 +17,7 @@ void PvFileTest::testConstruct()
   }
 }
 
-void PvFileTest::testRW()
+TEST(PvFileTest, testRW)
 {
   MoveVector pv;
   pv.push_back(Move(Position(7,7),Position(7,6),PAWN,PTYPE_EMPTY,false,BLACK));
@@ -41,7 +27,7 @@ void PvFileTest::testRW()
   }
   {
     int c = gpsshogi::PVFileReader::countPosition("pvFile-test.gz");
-    CPPUNIT_ASSERT_EQUAL(0, c);
+    EXPECT_EQ(0, c);
   }
   {
     gpsshogi::PVFileWriter pw("pvFile-test.gz");
@@ -52,17 +38,17 @@ void PvFileTest::testRW()
     gpsshogi::PVFileReader pr("pvFile-test.gz");
     int r, p;
     pr.newPosition(r, p);
-    CPPUNIT_ASSERT_EQUAL(3, r);
-    CPPUNIT_ASSERT_EQUAL(4, p);
+    EXPECT_EQ(3, r);
+    EXPECT_EQ(4, p);
 
     MoveVector pv2;
     pr.readPv(pv2);
-    CPPUNIT_ASSERT_EQUAL(pv.size(), pv2.size());
-    CPPUNIT_ASSERT(std::equal(pv.begin(), pv.end(), pv2.begin()));
+    EXPECT_EQ(pv.size(), pv2.size());
+    EXPECT_TRUE(std::equal(pv.begin(), pv.end(), pv2.begin()));
   }
   {
     int c = gpsshogi::PVFileReader::countPosition("pvFile-test.gz");
-    CPPUNIT_ASSERT_EQUAL(1, c);
+    EXPECT_EQ(1, c);
   }
 }
 

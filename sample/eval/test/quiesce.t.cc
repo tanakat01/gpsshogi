@@ -6,26 +6,8 @@
 #include "osl/eval/pieceEval.h"
 #include "osl/record/csaString.h"
 
-#include <cppunit/TestCase.h>
-#include <cppunit/extensions/HelperMacros.h>
+#include "gtest/gtest.h"
 #include <iostream>
-
-class QuiesceTest : public CppUnit::TestFixture 
-{
-  CPPUNIT_TEST_SUITE(QuiesceTest);
-  CPPUNIT_TEST(testConstruct);
-  CPPUNIT_TEST(testCapture);
-  CPPUNIT_TEST(testCheckmate);
-  CPPUNIT_TEST(testPv);
-  CPPUNIT_TEST_SUITE_END();
-public:
-  void testConstruct();
-  void testCapture();
-  void testCheckmate();
-  void testPv();
-};
-
-CPPUNIT_TEST_SUITE_REGISTRATION(QuiesceTest);
 
 using namespace osl;
 using namespace osl::eval;
@@ -35,7 +17,7 @@ const int Gold = gpsshogi::PieceEval().value(GOLD);
 const int Bishop = gpsshogi::PieceEval().value(BISHOP);
 const int Rook = gpsshogi::PieceEval().value(ROOK);
 
-void QuiesceTest::testPv()
+TEST(QuiesceTest, testPv)
 {
   NumEffectState state((CsaString(
 			  "P1-KY-KE-GI-KI-OU-KI-GI-KE-KY\n"
@@ -54,10 +36,10 @@ void QuiesceTest::testPv()
   gpsshogi::PieceEval eval;
   gpsshogi::Quiesce quiesce(&eval, 1, 4);
   quiesce.quiesce(state, value, pv, -300, +300);
-  CPPUNIT_ASSERT(pv.size() > 0);
+  EXPECT_GT(pv.size(), 0);
 }
 
-void QuiesceTest::testConstruct()
+TEST(QuiesceTest, testConstruct)
 {
   gpsshogi::PieceEval eval;
   {
@@ -66,12 +48,12 @@ void QuiesceTest::testConstruct()
     MoveVector pv;
     int value;
     quiesce.quiesce(state, value, pv);
-    CPPUNIT_ASSERT_EQUAL(0, value);
-    CPPUNIT_ASSERT(pv.empty());
+    EXPECT_EQ(0, value);
+    EXPECT_TRUE(pv.empty());
   }
 }
 
-void QuiesceTest::testCapture()
+TEST(QuiesceTest, testCapture)
 {
   gpsshogi::PieceEval eval;
   gpsshogi::Quiesce quiesce(&eval);
@@ -91,10 +73,10 @@ void QuiesceTest::testCapture()
     MoveVector pv;
     int value;
     quiesce.quiesce(state, value, pv);
-    CPPUNIT_ASSERT_EQUAL(Gold*2, value);
+    EXPECT_EQ(Gold*2, value);
     const Move m25hi(Position(2,8),Position(2,5),ROOK,GOLD,false,BLACK);
-    CPPUNIT_ASSERT_EQUAL((size_t)1, pv.size());
-    CPPUNIT_ASSERT_EQUAL(m25hi, pv[0]);
+    EXPECT_EQ((size_t)1, pv.size());
+    EXPECT_EQ(m25hi, pv[0]);
   }
   {
     NumEffectState state(CsaString(
@@ -112,8 +94,8 @@ void QuiesceTest::testCapture()
     MoveVector pv;
     int value;
     quiesce.quiesce(state, value, pv);
-    CPPUNIT_ASSERT_EQUAL(0, value);
-    CPPUNIT_ASSERT_EQUAL((size_t)0, pv.size());
+    EXPECT_EQ(0, value);
+    EXPECT_EQ((size_t)0, pv.size());
   }
   {
     NumEffectState state(CsaString(
@@ -130,8 +112,8 @@ void QuiesceTest::testCapture()
     MoveVector pv;
     int value;
     quiesce.quiesce(state, value, pv);
-    CPPUNIT_ASSERT_EQUAL(Rook*2, value);
-    CPPUNIT_ASSERT_EQUAL((size_t)1, pv.size());
+    EXPECT_EQ(Rook*2, value);
+    EXPECT_EQ((size_t)1, pv.size());
   }
   {
     NumEffectState state(CsaString(
@@ -148,8 +130,8 @@ void QuiesceTest::testCapture()
     MoveVector pv;
     int value;
     quiesce.quiesce(state, value, pv);
-    CPPUNIT_ASSERT_EQUAL(0, value);
-    CPPUNIT_ASSERT_EQUAL((size_t)0, pv.size());
+    EXPECT_EQ(0, value);
+    EXPECT_EQ((size_t)0, pv.size());
   }
   {
     NumEffectState state(CsaString(
@@ -166,17 +148,17 @@ void QuiesceTest::testCapture()
     MoveVector pv;
     int value;
     quiesce.quiesce(state, value, pv);
-    CPPUNIT_ASSERT_EQUAL(Rook*2 - Gold*2, value);
-    CPPUNIT_ASSERT_EQUAL((size_t)2, pv.size());
+    EXPECT_EQ(Rook*2 - Gold*2, value);
+    EXPECT_EQ((size_t)2, pv.size());
   }
 }
 
-void QuiesceTest::testCheckmate()
+TEST(QuiesceTest, testCheckmate)
 {
   gpsshogi::PieceEval eval;
   gpsshogi::Quiesce quiesce(&eval);
-  CPPUNIT_ASSERT(quiesce.infty(BLACK) > quiesce.infty(WHITE));
-  CPPUNIT_ASSERT(quiesce.infty(BLACK) > Rook*4);
+  EXPECT_GT(quiesce.infty(BLACK), quiesce.infty(WHITE));
+  EXPECT_GT(quiesce.infty(BLACK), Rook*4);
   {
     NumEffectState state(CsaString(
 			   "P1 *  *  * -OU *  *  *  *  * \n"
@@ -193,10 +175,10 @@ void QuiesceTest::testCheckmate()
     MoveVector pv;
     int value;
     quiesce.quiesce(state, value, pv);
-    CPPUNIT_ASSERT_EQUAL(quiesce.infty(BLACK), value);
+    EXPECT_EQ(quiesce.infty(BLACK), value);
     const Move m62to(Position(6,3),Position(6,2),PPAWN,PTYPE_EMPTY,true,BLACK);
-    CPPUNIT_ASSERT_EQUAL((size_t)1, pv.size());
-    CPPUNIT_ASSERT_EQUAL(m62to, pv[0]);
+    EXPECT_EQ((size_t)1, pv.size());
+    EXPECT_EQ(m62to, pv[0]);
   }
   {
     NumEffectState state(CsaString(
@@ -214,10 +196,10 @@ void QuiesceTest::testCheckmate()
     MoveVector pv;
     int value;
     quiesce.quiesce(state, value, pv);
-    CPPUNIT_ASSERT_EQUAL(quiesce.infty(WHITE), value);
+    EXPECT_EQ(quiesce.infty(WHITE), value);
     const Move m68to(Position(6,7),Position(6,8),PPAWN,PTYPE_EMPTY,true,WHITE);
-    CPPUNIT_ASSERT_EQUAL((size_t)1, pv.size());
-    CPPUNIT_ASSERT_EQUAL(m68to, pv[0]);
+    EXPECT_EQ((size_t)1, pv.size());
+    EXPECT_EQ(m68to, pv[0]);
   }
   {
     NumEffectState state(CsaString(
@@ -234,18 +216,18 @@ void QuiesceTest::testCheckmate()
     MoveVector pv;
     int value;
     quiesce.quiesce(state, value, pv);
-    CPPUNIT_ASSERT(value < -Bishop*2);
+    EXPECT_LT(value, -Bishop*2);
     const Move m88um(Position(2,2),Position(8,8),PBISHOP,BISHOP,true,WHITE);
-    CPPUNIT_ASSERT_EQUAL((size_t)1, pv.size());
-    CPPUNIT_ASSERT_EQUAL(m88um, pv[0]);
+    EXPECT_EQ((size_t)1, pv.size());
+    EXPECT_EQ(m88um, pv[0]);
 
     quiesce.clear();
     pv.clear();
 
     quiesce.quiesce(state, value, pv, -300, 300);
-    CPPUNIT_ASSERT(value < -Bishop*2);
-    CPPUNIT_ASSERT_EQUAL((size_t)1, pv.size());
-    CPPUNIT_ASSERT_EQUAL(m88um, pv[0]);
+    EXPECT_LT(value, -Bishop*2);
+    EXPECT_EQ((size_t)1, pv.size());
+    EXPECT_EQ(m88um, pv[0]);
   }
 }
 

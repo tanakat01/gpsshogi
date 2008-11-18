@@ -1,5 +1,3 @@
-/* eval.t.cc
- */
 #include "eval/eval.h"
 #include "eval/progress.h"
 #include "eval/progressFeature.h"
@@ -11,43 +9,83 @@
 #include "osl/oslConfig.h"
 #include "osl/eval/experimental/testEval.h"
 #include "osl/progress/experimental/testProgress.h"
+#include <fstream>
+#include <iostream>
 
-#include <cppunit/TestCase.h>
-#include <cppunit/extensions/HelperMacros.h>
-
-class EvalTest : public CppUnit::TestFixture 
-{
-  CPPUNIT_TEST_SUITE(EvalTest);
-  CPPUNIT_TEST(testConstruct);
-  CPPUNIT_TEST(testAllDifferential);
-  CPPUNIT_TEST(testConsistent);
-  CPPUNIT_TEST(testConsistentProgress);
-  CPPUNIT_TEST(testConsistentUpdate);
-  CPPUNIT_TEST(testSymmetry);
-  CPPUNIT_TEST(testStableTestEval);
-  CPPUNIT_TEST_SUITE_END();
-  void testConsistentBase(boost::ptr_vector<gpsshogi::Eval> &evals,
-			  double error);
-public:
-  void testConstruct();
-  void testAllDifferential();
-  void testConsistent();
-  void testConsistentProgress();
-  void testConsistentUpdate();
-  void testSymmetry();
-  void testStableTestEval();
-};
-
-CPPUNIT_TEST_SUITE_REGISTRATION(EvalTest);
+#include "gtest/gtest.h"
 
 using namespace osl;
 using namespace osl::eval;
 extern bool isShortTest;
 
-int Gold() { return gpsshogi::PieceEval().value(GOLD); }
-int Rook() { return gpsshogi::PieceEval().value(ROOK); }
+class EvalTest : public testing::Test
+{
+protected:
+  void SetUp()
+  {
+    osl::eval::experimental::TestEval::setUp();
+    osl::progress::experimental::TestProgress::setUp();
+  }
+  int Gold() { return gpsshogi::PieceEval().value(GOLD); }
+  int Rook() { return gpsshogi::PieceEval().value(ROOK); }
+  int total(const gpsshogi::Eval& eval, osl::vector<std::pair<int, double> >& diff) 
+  {
+    int sum = 0;
+    for (size_t i=0; i<diff.size(); ++i) {
+      sum += (int)(eval.value(diff[i].first)*diff[i].second);
+    }
+    return sum;
+  }
+  void testConsistentBase(boost::ptr_vector<gpsshogi::Eval> &evals,
+			  double error)
+  {
+    for (size_t j=0; j<evals.size(); ++j) {
+      evals[j].setRandom();
+    }
+  
+    std::ifstream ifs(OslConfig::testCsaFile("FILES"));
+    ASSERT_TRUE(ifs);
+    std::string file_name;
+    for (int i=0;i<900 && (ifs >> file_name) ; i++)
+    {
+      if ((i % 100) == 0)
+	std::cerr << '.';
+      if (file_name == "") 
+	break;
+      file_name = OslConfig::testCsaFile(file_name);
 
-void EvalTest::testAllDifferential()
+      const Record record=CsaFile(file_name).getRecord();
+      const vector<osl::Move> moves=record.getMoves();
+
+      NumEffectState state(record.getInitialState());
+    
+      for (unsigned int i=0; i<moves.size(); i++) {
+	const Move m = moves[i];
+	ApplyMoveOfTurn::doMove(state, m);
+
+	for (size_t j=0; j<evals.size(); ++j) {
+	  const int value = evals[j].eval(state);
+	
+	  double features_value = -1;
+	  vector<std::pair<int, double> > diffs;
+	  evals[j].features(state, features_value, diffs, 0);
+
+	  if (value != total(evals[j], diffs)) {
+	    std::cerr << "eval " << j << "\n" << state << m << " " << features_value << "\n";
+	    for (size_t k=0; k<diffs.size(); ++k)
+	      std::cerr << diffs[k].first << " " << diffs[k].second
+			<< "  " << evals[j].value(diffs[k].first) << "\n";
+	    std::cerr << "inequality " << value << " " << total(evals[j], diffs) << "\n";
+	  }
+	  EXPECT_EQ(value, total(evals[j], diffs));
+	  EXPECT_NEAR(value, features_value, error);
+	}
+      }
+    }
+  }
+};
+
+TEST_F(EvalTest, testAllDifferential)
 {
   gpsshogi::PieceEval eval;
   double value;
@@ -84,16 +122,16 @@ void EvalTest::testAllDifferential()
   }
 }
 
-void EvalTest::testConstruct()
+TEST_F(EvalTest, testConstruct)
 {
-  CPPUNIT_ASSERT(osl::eval::experimental::TestEval::setUp());
-  CPPUNIT_ASSERT(osl::progress::experimental::TestProgress::setUp());
+  ASSERT_TRUE(osl::eval::experimental::TestEval::setUp());
+  ASSERT_TRUE(osl::progress::experimental::TestProgress::setUp());
   gpsshogi::PieceEval eval;
   gpsshogi::RichEval reval(0);
   {
     const NumEffectState state((SimpleState(HIRATE)));
-    CPPUNIT_ASSERT_EQUAL(0, eval.eval(state));
-    CPPUNIT_ASSERT_EQUAL(0, reval.eval(state));
+    EXPECT_EQ(0, eval.eval(state));
+    EXPECT_EQ(0, reval.eval(state));
   }
   
   {
@@ -108,13 +146,13 @@ void EvalTest::testConstruct()
 			      "P8 * +KA *  *  *  *  * +HI * \n"
 			      "P9+KY+KE+GI * +OU+KI+GI+KE+KY\n"
 			      "+\n").getInitialState());
-    CPPUNIT_ASSERT_EQUAL(-Gold()*2, eval.eval(state));
-    CPPUNIT_ASSERT_EQUAL(-Gold()*2, reval.eval(state));
+    EXPECT_EQ(-Gold()*2, eval.eval(state));
+    EXPECT_EQ(-Gold()*2, reval.eval(state));
 
     double value = -1;
     vector<std::pair<int, double> > diffs;
     reval.features(state, value, diffs, 0);
-    CPPUNIT_ASSERT_EQUAL(-Gold()*2, static_cast<int>(value));
+    EXPECT_EQ(-Gold()*2, static_cast<int>(value));
   }
 
   {
@@ -130,70 +168,12 @@ void EvalTest::testConstruct()
 			      "P9+KY+KE+GI+KI+OU+KI+GI+KE+KY\n"
 			      "P+00HI\n"
 			      "+\n").getInitialState());
-    CPPUNIT_ASSERT_EQUAL(Rook()*2, eval.eval(state));
-    CPPUNIT_ASSERT_EQUAL(Rook()*2, reval.eval(state));
+    EXPECT_EQ(Rook()*2, eval.eval(state));
+    EXPECT_EQ(Rook()*2, reval.eval(state));
   }
 }
 
-static int total(const gpsshogi::Eval& eval, osl::vector<std::pair<int, double> >& diff) 
-{
-  int sum = 0;
-  for (size_t i=0; i<diff.size(); ++i) {
-    sum += (int)(eval.value(diff[i].first)*diff[i].second);
-  }
-  return sum;
-}
-
-void EvalTest::testConsistentBase(
-  boost::ptr_vector<gpsshogi::Eval> &evals,
-  double error)
-{
-  for (size_t j=0; j<evals.size(); ++j) {
-    evals[j].setRandom();
-  }
-  
-  std::ifstream ifs(OslConfig::testCsaFile("FILES"));
-  CPPUNIT_ASSERT(ifs);
-  std::string file_name;
-  for (int i=0;i<900 && (ifs >> file_name) ; i++)
-  {
-    if ((i % 100) == 0)
-      std::cerr << '.';
-    if (file_name == "") 
-      break;
-    file_name = OslConfig::testCsaFile(file_name);
-
-    const Record record=CsaFile(file_name).getRecord();
-    const vector<osl::Move> moves=record.getMoves();
-
-    NumEffectState state(record.getInitialState());
-    
-    for (unsigned int i=0; i<moves.size(); i++) {
-      const Move m = moves[i];
-      ApplyMoveOfTurn::doMove(state, m);
-
-      for (size_t j=0; j<evals.size(); ++j) {
-	const int value = evals[j].eval(state);
-	
-	double features_value = -1;
-	vector<std::pair<int, double> > diffs;
-	evals[j].features(state, features_value, diffs, 0);
-
-	if (value != total(evals[j], diffs)) {
-	  std::cerr << "eval " << j << "\n" << state << m << " " << features_value << "\n";
-	  for (size_t k=0; k<diffs.size(); ++k)
-	    std::cerr << diffs[k].first << " " << diffs[k].second
-		      << "  " << evals[j].value(diffs[k].first) << "\n";
-	  std::cerr << "inequality " << value << " " << total(evals[j], diffs) << "\n";
-	}
-	CPPUNIT_ASSERT_EQUAL(value, total(evals[j], diffs));
-	CPPUNIT_ASSERT_DOUBLES_EQUAL(value, features_value, error);
-      }
-    }
-  }
-}
-
-void EvalTest::testConsistent()
+TEST_F(EvalTest, testConsistent)
 {
   boost::ptr_vector<gpsshogi::Eval> evals;
   evals.push_back(new gpsshogi::PieceEval);
@@ -204,7 +184,7 @@ void EvalTest::testConsistent()
   testConsistentBase(evals, 0.1);
 }
 
-void EvalTest::testConsistentProgress()
+TEST_F(EvalTest, testConsistentProgress)
 {
   boost::ptr_vector<gpsshogi::Eval> evals;
   evals.push_back(new gpsshogi::ProgressRichEval(0));
@@ -217,7 +197,7 @@ void EvalTest::testConsistentProgress()
   testConsistentBase(evals, 0.1 * 16);
 }
 
-void EvalTest::testConsistentUpdate()
+TEST_F(EvalTest, testConsistentUpdate)
 {
   boost::ptr_vector<gpsshogi::Eval> evals;
   evals.push_back(new gpsshogi::PieceEval);
@@ -239,7 +219,7 @@ void EvalTest::testConsistentUpdate()
   }
   
   std::ifstream ifs(OslConfig::testCsaFile("FILES"));
-  CPPUNIT_ASSERT(ifs);
+  ASSERT_TRUE(ifs);
   std::string file_name;
   for (int i=0;i<900 && (ifs >> file_name) ; i++)
   {
@@ -270,13 +250,13 @@ void EvalTest::testConsistentUpdate()
 	if (value != eval_values[j].value()) {
 	  std::cerr << "eval " << j << "\n" << state << m << "\n";
 	}
-	CPPUNIT_ASSERT_EQUAL(value, eval_values[j].value());
+	EXPECT_EQ(value, eval_values[j].value());
       }
     }
   }
 }
 
-void EvalTest::testSymmetry()
+TEST_F(EvalTest, testSymmetry)
 {  
   boost::ptr_vector<gpsshogi::Eval> evals;
   evals.push_back(new gpsshogi::PieceEval);
@@ -297,7 +277,7 @@ void EvalTest::testSymmetry()
 
   using namespace osl;
   std::ifstream ifs(OslConfig::testCsaFile("FILES"));
-  CPPUNIT_ASSERT(ifs);
+  ASSERT_TRUE(ifs);
   std::string file_name;
   for (int i=0;i<(isShortTest ? 10 : 200) && (ifs >> file_name) ; i++)
   {
@@ -320,13 +300,13 @@ void EvalTest::testSymmetry()
 	  std::cerr << "\n";
 	  evals[j].showEvalSummary(state_r);
 	}
-	CPPUNIT_ASSERT_EQUAL(evals[j].eval(state), -evals[j].eval(state_r));  
+	EXPECT_EQ(evals[j].eval(state), -evals[j].eval(state_r));  
       }
     }
   } 
 }
 
-void EvalTest::testStableTestEval()
+TEST_F(EvalTest, testStableTestEval)
 {  
   gpsshogi::StableTestEval eval;
   {
@@ -336,7 +316,7 @@ void EvalTest::testStableTestEval()
   }
   using namespace osl;
   std::ifstream ifs(OslConfig::testCsaFile("FILES"));
-  CPPUNIT_ASSERT(ifs);
+  ASSERT_TRUE(ifs);
   std::string file_name;
 
   osl::eval::experimental::TestEval::setUp();
@@ -356,10 +336,10 @@ void EvalTest::testStableTestEval()
       test_eval.update(state, m);
       if (abs(test_eval.value() - eval.eval(state)) > 2)
 	std::cerr << state << m << std::endl;
-      CPPUNIT_ASSERT_EQUAL(test_eval.openingValue(), eval.openingValue(state));
-      CPPUNIT_ASSERT_EQUAL(test_eval.endgameValue(), eval.endgameValue(state));
-      CPPUNIT_ASSERT_EQUAL(test_eval.progressIndependentValue(), eval.progressIndependentValue(state));
-      CPPUNIT_ASSERT_DOUBLES_EQUAL(test_eval.value(), eval.eval(state), 2.0);
+      EXPECT_EQ(test_eval.openingValue(), eval.openingValue(state));
+      EXPECT_EQ(test_eval.endgameValue(), eval.endgameValue(state));
+      EXPECT_EQ(test_eval.progressIndependentValue(), eval.progressIndependentValue(state));
+      EXPECT_NEAR(test_eval.value(), eval.eval(state), 2.0);
     }
   } 
 }

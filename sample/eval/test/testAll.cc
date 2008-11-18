@@ -1,27 +1,32 @@
-#include <cppunit/ui/text/TestRunner.h>
-#include <cppunit/extensions/TestFactoryRegistry.h>
 #include <iostream>
-#include <unistd.h>
+#include "gtest/gtest.h"
 
-// No need to include header files of every test classes.
-// Instead, place CPPUNIT_TEST_SUITE_REGISTRATION(fooTest); in each fooTest.cc
-
-bool isShortTest=true;
-int main(int /* argc */, char ** /* argv */)
+bool isShortTest = false;
+int main(int argc, char **argv)
 {
-  nice(20);
-  
-  CppUnit::TextUi::TestRunner runner;
-
-  CppUnit::TestFactoryRegistry &registry 
-    = CppUnit::TestFactoryRegistry::getRegistry();
-  runner.addTest(registry.makeTest());
-
-  runner.run();
-  return 0;
+  testing::InitGoogleTest(&argc, argv);
+  extern int optind;
+  bool error_flag = false;
+  char c;
+  while ((c = getopt(argc, argv, "s")) != EOF)
+  {
+    switch (c)
+    {
+    case 's':	isShortTest = true;
+      break;
+    default:	error_flag = true;
+    }
+  }
+  argc -= optind;
+  argv += optind;
+  if (error_flag)
+  {
+    std::cerr << "unknown option\n";
+    return 1;
+  } 
+  return RUN_ALL_TESTS();
 }
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2
 // ;;; End:
-

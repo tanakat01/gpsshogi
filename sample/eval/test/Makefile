@@ -2,8 +2,9 @@ GPSSHOGI_HOME = ../../..
 include $(GPSSHOGI_HOME)/makefile.conf
 -include makefile.local
 
-LOADLIBES += -lcppunit -lboost_thread$(BOOST_POSTFIX_MT) $(LDLIBS) -lz
-INCLUDES += -I../lib
+LOADLIBES += -lboost_thread$(BOOST_POSTFIX_MT) $(LDLIBS) -lz
+INCLUDES += -I../lib -I$(OSL_HOME)/lib/third_party/$(GTEST)/include
+GTEST_LIBES += $(OSL_HOME)/lib/third_party/$(GTEST)/lib/.libs/libgtest.a
 
 CXXOPTFLAGS ?= -O -DDEBUG
 ifneq ($(CXX),icc)
@@ -26,15 +27,11 @@ TEST_OBJS = eval.t.o quiesce.t.o pvFile.t.o l1Ball.t.o
 OBJS = testAll.o $(TEST_OBJS)
 SRCS = $(patsubst %.o,%.cc,$(OBJS))
 
-%.t: %.t.o $(LIB_EVAL) $(FILE_OSL_ALL) testOne.o 
-	-@mkdir -p `dirname $(OUTPUTPREFIX)$@` > /dev/null 2>&1
-	$(CXX) $(CXXFLAGS) -o $(OUTPUTPREFIX)$@ $^ $(LDFLAGS) $(LOADLIBES) 
-
 -include $(patsubst %.cc,.deps/%.cc.d,$(SRCS))
 
 testAll: $(OBJS) $(LIB_EVAL) $(FILE_OSL_ALL)
 	mkdir -p `dirname $(OUTPUTPREFIX)$@` > /dev/null 2>&1
-	$(CXX) $(LDFLAGS) -o $(OUTPUTPREFIX)$@ $^ $(LOADLIBES) 
+	$(CXX) $(LDFLAGS) -o $(OUTPUTPREFIX)$@ $^ $(LOADLIBES) $(GTEST_LIBES)
 
 light-clean:
 	-rm -rf .deps 
