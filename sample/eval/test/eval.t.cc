@@ -334,10 +334,10 @@ TEST_F(EvalTest, testStableTestEval)
       const Move m = moves[i];
       ApplyMoveOfTurn::doMove(state, m);
       test_eval.update(state, m);
-      EXPECT_EQ(test_eval.openingValue(), eval.openingValue(state)) << state << m;
-      EXPECT_EQ(test_eval.endgameValue(), eval.endgameValue(state)) << state << m;
-      EXPECT_EQ(test_eval.progressIndependentValue(), eval.progressIndependentValue(state)) << state << m;
-      EXPECT_NEAR(test_eval.value(), eval.eval(state), 2.0) << state << m;
+      ASSERT_EQ(test_eval.openingValue(), eval.openingValue(state)) << state << m;
+      ASSERT_EQ(test_eval.endgameValue(), eval.endgameValue(state)) << state << m;
+      ASSERT_EQ(test_eval.progressIndependentValue(), eval.progressIndependentValue(state)) << state << m;
+      ASSERT_NEAR(test_eval.value(), eval.eval(state), 2.0) << state << m;
     }
   } 
 }
