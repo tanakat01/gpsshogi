@@ -209,6 +209,18 @@ namespace gpsshogi
     const std::string name() const { return "PawnAndEmptyAndPieceX"; }
   };
 
+  class PawnPtypeOPtypeO : public EvalComponentBoth
+  {
+  public:
+    // PtypeO, PtypeO
+    PawnPtypeOPtypeO() : EvalComponentBoth(1024) { }
+    const std::string name() const { return "PawnPtypePtype"; }
+    size_t maxActive() const { return 40; }
+  protected:
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+  };
+
   class AllGold : public EvalComponent
   {
   public:

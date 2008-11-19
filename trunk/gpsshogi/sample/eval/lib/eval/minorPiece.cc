@@ -761,6 +761,47 @@ int gpsshogi::PawnAndEmptyAndPieceX::index(const NumEffectState &state,
   return ptypeo_index * 5 + x - 1;
 }
 
+
+void gpsshogi::
+PawnPtypeOPtypeO::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int i = PtypeTraits<PAWN>::indexMin;
+       i < PtypeTraits<PAWN>::indexLimit; ++i)
+  {
+    Piece pawn = state.getPieceOf(i);
+    if (pawn.isOnBoard() && !pawn.isPromoted())
+    {
+      const Position up = Board_Table.nextPosition(pawn.owner(),
+						   pawn.position(), U);
+      const Position up_up = Board_Table.nextPosition(pawn.owner(),
+						      up, U);
+      PtypeO up_p =
+	(up.isOnBoard() ? state.getPieceAt(up).ptypeO() : PTYPEO_EDGE);
+      PtypeO up_up_p =
+	(up_up.isOnBoard() ? state.getPieceAt(up_up).ptypeO() : PTYPEO_EDGE);
+      if (pawn.owner() == BLACK)
+      {
+	features.add((up_p - PTYPEO_MIN) * 32 + (up_up_p - PTYPEO_MIN), 1);
+      }
+      else
+      {
+	if (isPiece(up_p))
+	{
+	  up_p = newPtypeO(alt(getOwner(up_p)), getPtype(up_p));
+	}
+	if (isPiece(up_up_p))
+	{
+	  up_up_p = newPtypeO(alt(getOwner(up_up_p)), getPtype(up_up_p));
+	}
+	features.add((up_p - PTYPEO_MIN) * 32 + (up_up_p - PTYPEO_MIN), -1);
+      }
+    }
+  }  
+}
+
+
 int gpsshogi::AllGold::eval(const NumEffectState &state) const
 {
   int black_gold_count = 0;
