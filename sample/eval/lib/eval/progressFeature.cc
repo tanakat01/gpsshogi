@@ -757,6 +757,8 @@ void gpsshogi::ProgressPieceStand::showSummary(std::ostream &os) const
 gpsshogi::EffectProgressFeatureEval::EffectProgressFeatureEval()
 {
   all.push_back(new Effect5x3XY);
+  all.push_back(new Effect5x3KX);
+  all.push_back(new Effect5x3KY);
   all.push_back(new ProgressPieceStand);
   addFinished();
 }
