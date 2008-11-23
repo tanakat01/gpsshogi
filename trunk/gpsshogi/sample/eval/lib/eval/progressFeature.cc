@@ -163,6 +163,7 @@ ProgressFeatureBase::save(const char *filename) const
     os << "#* all" << std::endl;
     for (size_t i=0; i<all.size(); ++i) 
       os << all[i].name() << " " << all[i].dimension() << std::endl;
+    os << "MaxProgress 1" << std::endl;
   }
 }
 
