@@ -571,7 +571,7 @@ namespace gpsshogi
 	{
 	  for (int y = 0; y < 5; ++y)
 	  {
-	    os << value(x * 5 + y) * 9 + king_y - 1 << " ";
+	    os << value((x * 5 + y) * 9 + king_y - 1) << " ";
 	  }
 	  os << std::endl;
 	}
