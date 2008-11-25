@@ -162,12 +162,14 @@ void open(const std::vector<string>& params)
     const osl::vector<Move> moves = file.getRecord().getMoves();
     board->setMoves(file.getInitialState(), moves);
   }
+#if ! (__GNUC__ >= 4 && __GNUC_MINOR__ >=3)
   else if (boost::algorithm::iequals(".ki2", ext))
   {
     const Ki2File file(path.native_file_string());
     const osl::vector<Move> moves = file.getRecord().getMoves();
     board->setMoves(file.getInitialState(), moves);
   }
+#endif
   else if (boost::algorithm::iequals(".kif", ext))
   {
     size_t index = 0;
