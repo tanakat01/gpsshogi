@@ -2,6 +2,7 @@
 #include "httpclient.h"
 #include "SReadline.h"
 #include "osl/eval/progressEval.h"
+#include "osl/eval/experimental/testEval.h"
 #include "osl/state/numEffectState.h"
 #include "osl/record/csa.h"
 #include "osl/record/csaRecord.h"
@@ -159,8 +160,15 @@ void open(const std::vector<string>& params)
   if (boost::algorithm::iequals(".csa", ext))
   {
     const CsaFile file(path.native_file_string());
-    const osl::vector<Move> moves = file.getRecord().getMoves();
+    const osl::record::Record record = file.getRecord();
+    osl::vector<Move> moves;
+    osl::vector<int> time;
+    osl::vector<std::string> comments;
+    osl::vector<osl::record::SearchInfo> search_info;
+    record.getMoves(moves, time, comments, search_info);
     board->setMoves(file.getInitialState(), moves);
+    board->setTime(time);
+    board->setSearchInfo(search_info);
   }
 #if ! (__GNUC__ >= 4 && __GNUC_MINOR__ >=3)
   else if (boost::algorithm::iequals(".ki2", ext))
@@ -312,16 +320,15 @@ void search(const std::vector<string>& params)
 
   std::ostringstream os;
   os << board->getState();
-  std::vector<char> move(8, '\0');
-  ::search(os.str().c_str(), time, verbose, &move[0]);
-  const std::string best_move(move.begin(), move.end());
-  std::cout << best_move << std::endl;
+  char move[8] =  {'\0'};
+  ::search(os.str().c_str(), time, verbose, move);
+  std::cout << move << std::endl;
 }
 
 void checkmate_attack(const std::vector<string>& params)
 {
   static const size_t limit_default = 20000000;
-  static size_t limit = limit_default;
+  int limit = limit_default;
   if (params.size() >= 2) 
   {
     try 
@@ -341,12 +348,12 @@ void checkmate_attack(const std::vector<string>& params)
   
   std::ostringstream os;
   os << board->getState();
-  std::vector<char> move(8, '\0');
-  const int ret = ::checkmate_attack(os.str().c_str(), limit, &move[0]);
+  char move[8] = { '\0' };
+  const int ret = ::checkmate_attack(os.str().c_str(), limit, move);
   if (ret)
   {
-    const std::string best_move(move.begin(), move.end());
-    std::cout << best_move << std::endl;
+    std::cout << "Checkmate " << move << std::endl;
+    std::cout << "node count " << limit << std::endl;
   }
   else
     std::cout << "No checkmate found" << std::endl;
@@ -378,6 +385,42 @@ void checkmate_escape(const std::vector<string>& params)
   const int ret = ::checkmate_escape(os.str().c_str(), limit);
   if (ret)
     std::cout << "Losing (Checkmated)" << std::endl;
+  else
+    std::cout << "No checkmate found" << std::endl;
+}
+
+void threatmate(const std::vector<string>& params)
+{
+  static const size_t limit_default = 20000000;
+  int limit = limit_default;
+  if (params.size() >= 2) 
+  {
+    try 
+    {
+      limit = boost::lexical_cast<size_t>(params[1]);
+    } 
+    catch (boost::bad_lexical_cast& blc) 
+    {
+      std::cerr << blc.what() << std::endl;
+      std::cerr << "USAGE: checkmate_attack <limit>" << std::endl
+                << "limit is now " << limit << " "
+                << "(default: " << limit_default << ")"
+                << std::endl;
+      return;
+    }
+  }
+  
+  std::ostringstream os;
+  NumEffectState state = board->getState();
+  state.changeTurn();
+  os << state;
+  char move[8] = { '\0' };
+  const int ret = ::checkmate_attack(os.str().c_str(), limit, move);
+  if (ret)
+  {
+    std::cout << "Threatmate " << move << std::endl;
+    std::cout << "node count " << limit << std::endl;
+  }
   else
     std::cout << "No checkmate found" << std::endl;
 }
@@ -676,6 +719,7 @@ void setCommands(SReadline& reader,
   container.push_back( MyElement( "search",     osl::gpsshell::search ) );
   container.push_back( MyElement( "checkmate_attack", osl::gpsshell::checkmate_attack ) );
   container.push_back( MyElement( "checkmate_escape", osl::gpsshell::checkmate_escape ) );
+  container.push_back( MyElement( "threatmate", osl::gpsshell::threatmate ) );
   container.push_back( MyElement( "generatemoves",    osl::gpsshell::generateMoves ) );
   container.push_back( MyElement( "rating",     osl::gpsshell::rating ) );
   container.push_back( MyElement( "annotate",   osl::gpsshell::annotate ) );
@@ -697,6 +741,8 @@ int main(int argc, char **argv)
 {
   Poco::Net::HTTPStreamFactory::registerFactory();
   osl::eval::ProgressEval::setUp();
+  osl::eval::experimental::TestEval::setUp();
+  osl::progress::experimental::TestProgress::setUp();
   board.reset(new gpsshell::Board());
 
   boost::program_options::variables_map vm;
