@@ -247,10 +247,8 @@ TEST_F(EvalTest, testConsistentUpdate)
 	const int value = evals[j].eval(state);
 
 	eval_values[j].push(state, m);
-	if (value != eval_values[j].value()) {
-	  std::cerr << "eval " << j << "\n" << state << m << "\n";
-	}
-	EXPECT_EQ(value, eval_values[j].value());
+	EXPECT_EQ(value, eval_values[j].value())
+	  << "eval " << j << "\n" << state << m << "\n";
       }
     }
   }
