@@ -112,6 +112,8 @@ namespace gpsshogi
     RookEffect(bool attack=true)
       : EvalComponent(612), is_attack(attack) { } // 2 * 2 * 9 * 17
     int eval(const osl::state::NumEffectState &state) const;
+    int evalWithUpdate(const NumEffectState &state, Move,
+		       int last_value) const;
     void features(const osl::state::NumEffectState &state, double& value,
 		  osl::stl::vector<std::pair<int, double> >&diffs,
 		  int offset) const;
@@ -137,6 +139,8 @@ namespace gpsshogi
     BishopEffect(bool attack=true)
       : EvalComponent(612), is_attack(attack) { } // 2 * 2 * 9 * 17
     int eval(const osl::state::NumEffectState &state) const;
+    int evalWithUpdate(const NumEffectState &state, Move,
+		       int last_value) const;
     void features(const osl::state::NumEffectState &state, double& value,
 		  osl::stl::vector<std::pair<int, double> >&diffs,
 		  int offset) const;
@@ -161,6 +165,10 @@ namespace gpsshogi
     const std::string name() const
     { return (MajorPiece == ROOK ? "RookEffectPiece" : "BishopEffectPiece"); }
     size_t maxActive() const { return 16; }
+    CArray<int, 2> evalWithUpdateBoth(
+      const NumEffectState& state,
+      Move moved,
+      const CArray<int, 2> &last_values) const;
   protected:
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;

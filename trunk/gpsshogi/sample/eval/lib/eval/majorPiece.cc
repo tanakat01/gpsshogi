@@ -289,6 +289,15 @@ int gpsshogi::RookEffect::eval(const NumEffectState &state) const
   return value;
 }
 
+int gpsshogi::RookEffect::evalWithUpdate(const NumEffectState &state,
+					 Move moved, int last_value) const
+{
+  if (state.anyEffectChanged<ROOK>() || moved.ptype() == KING)
+    return eval(state);
+
+  return last_value;
+}
+
 void gpsshogi::RookEffect::featureOne(const NumEffectState &state,
 				      const Position king,
 				      const Piece rook,
@@ -412,6 +421,15 @@ int gpsshogi::BishopEffect::eval(const NumEffectState &state) const
     }
   }
   return value;
+}
+
+int gpsshogi::BishopEffect::evalWithUpdate(const NumEffectState &state,
+					   Move moved, int last_value) const
+{
+  if (state.anyEffectChanged<BISHOP>() || moved.ptype() == KING)
+    return eval(state);
+
+  return last_value;
 }
 
 void gpsshogi::BishopEffect::featureOne(const NumEffectState &state,
@@ -573,6 +591,19 @@ MajorEffectPiece<MajorPiece>::featuresOneNonUniq(
       }
     }
   }
+}
+
+template <osl::Ptype MajorPiece>
+osl::misc::CArray<int, 2> gpsshogi::
+MajorEffectPiece<MajorPiece>::evalWithUpdateBoth(
+  const NumEffectState& state,
+  Move moved,
+  const CArray<int, 2> &last_values) const
+{
+  if (state.anyEffectChanged<MajorPiece>())
+    return evalBoth(state);
+
+  return last_values;
 }
 
 template <osl::Ptype MajorPiece>
