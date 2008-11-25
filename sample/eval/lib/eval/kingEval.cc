@@ -1718,6 +1718,20 @@ int gpsshogi::King25EffectEach::eval(const NumEffectState &state) const
   return evalOne<BLACK>(state) + evalOne<WHITE>(state);
 }
 
+int gpsshogi::
+King25EffectEach::evalWithUpdate(const NumEffectState &state,
+				 Move move, int last_value) const
+{
+  BoardMask mask = state.changedEffects();
+  mask.set(move.from());
+  mask.set(move.to());
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
+      mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
+    return eval(state);
+
+  return last_value;
+}
+
 template <osl::Player Defense>
 void gpsshogi::King25EffectEach::featureOne(
   const osl::state::NumEffectState &state,
@@ -1793,6 +1807,20 @@ void gpsshogi::King25EffectEachY::featuresOneNonUniq(
   featureOne<WHITE>(state, diffs);
 }
 
+osl::misc::CArray<int, 2> gpsshogi::King25EffectEachY::evalWithUpdateBoth(
+  const NumEffectState& state,
+  Move moved,
+  const CArray<int, 2> &last_values) const
+{
+  BoardMask mask = state.changedEffects();
+  mask.set(moved.from());
+  mask.set(moved.to());
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
+      mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
+    return evalBoth(state);
+
+  return last_values;
+}
 
 template <osl::Player Defense>
 void gpsshogi::King25EffectEachX::featureOne(
@@ -1823,6 +1851,21 @@ void gpsshogi::King25EffectEachX::featuresOneNonUniq(
 {
   featureOne<BLACK>(state, diffs);
   featureOne<WHITE>(state, diffs);
+}
+
+osl::misc::CArray<int, 2> gpsshogi::King25EffectEachX::evalWithUpdateBoth(
+  const NumEffectState& state,
+  Move moved,
+  const CArray<int, 2> &last_values) const
+{
+  BoardMask mask = state.changedEffects();
+  mask.set(moved.from());
+  mask.set(moved.to());
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
+      mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
+    return evalBoth(state);
+
+  return last_values;
 }
 
 

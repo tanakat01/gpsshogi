@@ -595,6 +595,8 @@ namespace gpsshogi
   public:
     King25EffectEach() : EvalComponent(DIM) { }
     int eval(const osl::state::NumEffectState &state) const;
+    int evalWithUpdate(const osl::state::NumEffectState &state,
+		       osl::Move moved, int last_value) const;
     void features(const osl::state::NumEffectState &state, double& value,
 		  osl::stl::vector<std::pair<int, double> >&diffs,
 		  int offset) const;
@@ -640,6 +642,10 @@ namespace gpsshogi
     King25EffectEachY() : EvalComponentBoth(DIM) { }
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
+    CArray<int, 2> evalWithUpdateBoth(
+      const NumEffectState& state,
+      Move moved,
+      const CArray<int, 2> &last_values) const;
     const std::string name() const { return "King25EffectEachY"; }
   };
 
@@ -684,6 +690,10 @@ namespace gpsshogi
     King25EffectEachX() : EvalComponentBoth(DIM) { }
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
+    CArray<int, 2> evalWithUpdateBoth(
+      const NumEffectState& state,
+      Move moved,
+      const CArray<int, 2> &last_values) const;
     const std::string name() const { return "King25EffectEachX"; }
   };
 
