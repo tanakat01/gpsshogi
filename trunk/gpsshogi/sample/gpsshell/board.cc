@@ -3,6 +3,7 @@
 #include "osl/apply_move/applyMove.h"
 #include "osl/eval/progressEval.h"
 #include "osl/progress/effect5x3.h"
+#include "osl/record/csa.h"
 #include "osl/threatmate/richPredictor.h"
 #include <iostream>
 
@@ -75,12 +76,9 @@ Board::move(const osl::Move move)
 void osl::gpsshell::
 Board::shrink()
 {
-  osl::vector<osl::Move> new_moves;
-  for (size_t i=0; i<current_move; i++)
-  {
-    new_moves.push_back(moves[i]);
-  }
-  moves = new_moves;
+  moves.resize(current_move);
+  time.resize(current_move);
+  search_info.resize(current_move);
 }
 
 osl::NumEffectState osl::gpsshell::
@@ -107,6 +105,21 @@ Board::showState() const
   printer.setWhiteColor(white_color);
   printer.setLastMoveColor(last_color);
   printer.print(state, &move);
+
+  if (move.isNormal())
+    std::cout << osl::record::csa::show(move) << std::endl;
+  if (current_move > 0) {
+    const size_t id = current_move-1;
+    if (id < time.size())
+      std::cout << "T " << time[id] << std::endl;
+    if (id < search_info.size()) {
+      std::cout << "eval " << search_info[id].value;
+      for (size_t i=0; i<search_info[id].moves.size(); ++i) {
+	std::cout << ' ' << osl::record::csa::show(search_info[id].moves[i]);
+      }
+      std::cout << std::endl;
+    }
+  }
 }
 
 void osl::gpsshell::

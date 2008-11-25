@@ -5,6 +5,7 @@
 #include "osl/stl/vector.h"
 #include "osl/state/numEffectState.h"
 #include "osl/record/kanjiPrint.h"
+#include "osl/record/searchInfo.h"
 
 namespace osl
 {
@@ -14,6 +15,8 @@ namespace osl
      {
        NumEffectState initial;
        osl::vector<osl::Move> moves;
+       osl::vector<int> time;
+       osl::vector<osl::record::SearchInfo> search_info;
        /** N-th move, not index of the moves array */
        size_t current_move;
      public:
@@ -42,6 +45,16 @@ namespace osl
 	 initial = NumEffectState(state);
          moves = _moves;
          current_move = _current_move;
+	 time.clear();
+	 search_info.clear();
+       }
+       void setTime(const osl::vector<int>& t)
+       {
+	 time = t;
+       }
+       void setSearchInfo(const osl::vector<osl::record::SearchInfo>& info) 
+       {
+	 search_info = info;
        }
        void shrink();
        bool isEndOfMoves() const
