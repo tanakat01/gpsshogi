@@ -617,11 +617,126 @@ MajorEffectPiece<MajorPiece>::showSummary(std::ostream &os) const
   }
   os << std::endl;
 }
+
 
+template <osl::Ptype MajorPiece>
+int gpsshogi::
+MajorEffectPieceKingRelative<MajorPiece>::index(
+  Player p, Position pos, Position king,
+  PtypeO ptypeO, bool attack, bool horizontal, bool promoted) const
+{
+  const int y_diff = (p == BLACK ? king.y() - pos.y() : pos.y() - king.y());
+  const int x_diff = std::abs(king.x() - pos.x());
+  if (MajorPiece == BISHOP)
+  {
+    if (p == WHITE)
+      horizontal = !horizontal;
+    if (pos.x() > king.x() || (p == WHITE && pos.x() == king.x()))
+      horizontal = !horizontal;
+  }
+  if (p == WHITE)
+  {
+    ptypeO = newPtypeO(alt(getOwner(ptypeO)), getPtype(ptypeO));
+  }
+  return y_diff + 8 + x_diff * 17 + (ptypeO - PTYPEO_MIN) * 17 * 9 +
+    (horizontal ? 4896 : 0) + (promoted ? 9792 : 0) +
+    (attack ? 0 : 19584);
+}
+
+
+template <osl::Ptype MajorPiece>
+void gpsshogi::
+MajorEffectPieceKingRelative<MajorPiece>::addOne(
+  const NumEffectState &state,
+  const Position pos,
+  const Player player,
+  const Direction dir,
+  const bool promoted,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  const Offset offset = Board_Table.getOffset(player, dir);
+  const Position self_king = state.getKingPosition(player);
+  const Position opp_king = state.getKingPosition(alt(player));
+  const bool horizontal = (dir == L || dir == R || dir == UR || dir == DL);
+  const int weight = (player == BLACK ? 1 : -1);
+  Position p = pos + offset;
+  while (state.getPieceAt(p).isEmpty())
+  {
+    p += offset;
+  }
+  if (!p.isOnBoard())
+  {
+    features.add(0 + 0 + (PTYPEO_EDGE - PTYPEO_MIN) * 17 * 9 +
+		 (horizontal ? 4896 : 0) + (promoted ? 9792 : 0) +
+		 0, weight);
+    features.add(0 + 0 + (PTYPEO_EDGE - PTYPEO_MIN) * 17 * 9 +
+		 (horizontal ? 4896 : 0) + (promoted ? 9792 : 0) +
+		 19584, weight);
+  }
+  else
+  {
+    features.add(index(player, p, opp_king, state.getPieceAt(p).ptypeO(),
+		       true, horizontal, promoted), weight);
+    features.add(index(player, p, self_king, state.getPieceAt(p).ptypeO(),
+		       false, horizontal, promoted), weight);
+  }
+}
+
+template <osl::Ptype MajorPiece>
+void gpsshogi::
+MajorEffectPieceKingRelative<MajorPiece>::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int i = PtypeTraits<MajorPiece>::indexMin;
+       i < PtypeTraits<MajorPiece>::indexLimit;
+       ++i)
+  {
+    const Piece p = state.getPieceOf(i);
+    if (p.isOnBoard())
+    {
+      if (MajorPiece == ROOK)
+      {
+	addOne(state, p.position(), p.owner(), U,
+	       p.isPromoted(),
+	       features);
+	addOne(state, p.position(), p.owner(), D,
+	       p.isPromoted(),
+	       features);
+	addOne(state, p.position(), p.owner(), L,
+	       p.isPromoted(),
+	       features);
+	addOne(state, p.position(), p.owner(), R,
+	       p.isPromoted(),
+	       features);
+      }
+      else
+      {
+	addOne(state, p.position(), p.owner(), UR,
+	       p.isPromoted(),
+	       features);
+	addOne(state, p.position(), p.owner(), DR,
+	       p.isPromoted(),
+	       features);
+	addOne(state, p.position(), p.owner(), UL,
+	       p.isPromoted(),
+	       features);
+	addOne(state, p.position(), p.owner(), DL,
+	       p.isPromoted(),
+	       features);
+      }
+    }
+  }
+}
+
+
+
 namespace gpsshogi
 {
   template class MajorPieceYBase<ROOK>;
   template class MajorPieceYBase<BISHOP>;
   template class MajorEffectPiece<ROOK>;
   template class MajorEffectPiece<BISHOP>;
+  template class MajorEffectPieceKingRelative<ROOK>;
+  template class MajorEffectPieceKingRelative<BISHOP>;
 }
