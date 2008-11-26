@@ -172,12 +172,47 @@ namespace gpsshogi
   protected:
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
-    };
+  };
 
   class RookEffectPiece : public MajorEffectPiece<ROOK>
   {
   };
   class BishopEffectPiece : public MajorEffectPiece<BISHOP>
+  {
+  };
+
+  template <osl::Ptype MajorPiece>
+  class MajorEffectPieceKingRelative : public EvalComponentBoth
+  {
+  private:
+    int index(Player p, Position pos, Position king,
+	      PtypeO ptypeO, bool attack,
+	      bool horizontal, bool promoted) const;
+    void addOne(const NumEffectState &state,
+		const Position pos, const Player player,
+		const Direction dir, const bool promoted,
+		IndexCacheI<MaxActiveWithDuplication> &features) const;
+  public:
+    MajorEffectPieceKingRelative()
+      // attack, vertical, promoted, x_diff, y_diff
+      : EvalComponentBoth(PTYPEO_SIZE * 2 * 2 * 2 * 9 * 17) { } 
+    const std::string name() const
+    {
+      return MajorPiece == ROOK ? "RookEffectPieceKingRelative" :
+	"BishopEffectPieceKingRelative";
+    }
+    size_t maxActive() const { return 32; }
+  protected:
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+  };
+
+  class RookEffectPieceKingRelative
+    : public MajorEffectPieceKingRelative<ROOK>
+  {
+  };
+  class BishopEffectPieceKingRelative
+    : public MajorEffectPieceKingRelative<BISHOP>
   {
   };
 }
