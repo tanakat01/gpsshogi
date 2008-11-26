@@ -68,3 +68,5 @@ RookPawnY 360
 RookEffectPiece 64
 BishopEffectPiece 64
 PieceStandY 1440
+RookEffectPieceKingRelative 78336
+BishopEffectPieceKingRelative 78336
