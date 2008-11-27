@@ -272,6 +272,22 @@ namespace gpsshogi
     void showSummary(std::ostream &os) const;
     const std::string name() const { return "PtypeX"; };
   };
+
+  class PromotedMinorPieces : public EvalComponentBoth
+  {
+  public:
+    PromotedMinorPieces() : EvalComponentBoth(9) { }
+    const std::string name() const { return "PromotedMinorPieces"; }
+    size_t maxActive() const { return 60; }
+  protected:
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+  private:
+    template <Player P>
+    void featuresX(const NumEffectState &state,
+		   const PieceMask promoted,
+		   IndexCacheI<MaxActiveWithDuplication> &features) const;
+  };
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_MINORPIECE_H */

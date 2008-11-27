@@ -1070,3 +1070,64 @@ void gpsshogi::PtypeX::showSummary(std::ostream &os) const
     os << std::endl;
   }
 }
+
+template <osl::Player P>
+void gpsshogi::
+PromotedMinorPieces::featuresX(
+  const NumEffectState &state,
+  const PieceMask promoted,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  PieceMask attack = promoted & state.getOnBoardMask(P);
+  const Position king = state.getKingPosition<PlayerTraits<P>::opponent>();
+  int min_left = -10;
+  int min_right = 10;
+  while (attack.any())
+  {
+    const Piece p = state.getPieceOf(attack.takeOneBit());
+    const int x_diff = (P == BLACK ? p.position().x() - king.x() :
+			king.x() - p.position().x());
+    const int weight = (P == BLACK ? 1 : -1);
+    if (x_diff <= 0)
+    {
+      if (x_diff > min_left)
+      {
+	if (min_left != -10)
+	  features.add(-min_left, weight);
+	min_left = x_diff;
+      }
+      else
+      {
+	features.add(-x_diff, weight);
+      }
+    }
+    if (x_diff >= 0)
+    {
+      if (x_diff < min_right)
+      {
+	if (min_right != 10)
+	  features.add(min_right, weight);
+	min_right = x_diff;
+      }
+      else if (x_diff != 0)
+      {
+	features.add(x_diff, weight);
+      }
+    }
+  }
+}
+
+void gpsshogi::
+PromotedMinorPieces::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  PieceMask promoted_pieces = state.promotedPieces();
+  promoted_pieces.clearBit<ROOK>();
+  promoted_pieces.clearBit<BISHOP>();
+  if (promoted_pieces.none())
+    return;
+
+  featuresX<BLACK>(state, promoted_pieces, features);
+  featuresX<WHITE>(state, promoted_pieces, features);
+}
