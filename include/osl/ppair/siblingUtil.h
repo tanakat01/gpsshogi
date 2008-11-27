@@ -13,11 +13,6 @@ namespace osl
     class MoveVector;
   }
   using container::MoveVector;
-  namespace state
-  {
-    class PawnMaskState;
-  }
-  using state::PawnMaskState;
   namespace stat
   {
     class ActivityCount;

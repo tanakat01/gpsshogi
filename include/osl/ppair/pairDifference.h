@@ -6,7 +6,6 @@
 #include "osl/state/numEffectState.h"
 namespace osl
 {
-  class PawnMaskState;
   namespace stat
   {
     class ActivityCount;
@@ -21,7 +20,7 @@ namespace osl
        * 増えるもの: 動いた先の駒 と他の(動かなかった)駒の関係
        * 減るもの  : 動いた元の駒 取られた駒 と他の駒の関係
        */
-      static void diffWithMove(const PawnMaskState& state, Move m,
+      static void diffWithMove(const NumEffectState& state, Move m,
 			       IndexList& added, IndexList& removed);
 
      /**
