@@ -4,7 +4,7 @@
 #include "osl/ppair/indexList.h"
 #include "osl/ppair/discriminationInstance.h"
 #include "osl/stat/activityCount.h"
-#include "osl/state/pawnMaskState.h"
+#include "osl/state/numEffectState.h"
 #include "osl/eval/ppair/piecePairRawEval.h"
 
 using namespace osl::eval;
@@ -60,7 +60,7 @@ PairDifference::computeDifference(const NumEffectState& state, int progress,
 }
 
 void osl::ppair::
-PairDifference::diffWithMove(const PawnMaskState& state, Move m,
+PairDifference::diffWithMove(const NumEffectState& state, Move m,
 			     IndexList& added, IndexList& removed)
 {
   const Position from = m.from();

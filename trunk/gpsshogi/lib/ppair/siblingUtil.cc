@@ -24,15 +24,15 @@ SiblingUtil::generateSiblings(const NumEffectState& state,
   if (EffectUtil::isKingInCheck(turn, state))
   {
     if (turn == BLACK)
-      Escape<BLACK,NumEffectState,move_action::Store>::
+      Escape<BLACK,move_action::Store>::
 	generateMoves(state, state.getKingPiece<BLACK>(), store);
     else
-      Escape<WHITE,NumEffectState,move_action::Store>::
+      Escape<WHITE,move_action::Store>::
 	generateMoves(state, state.getKingPiece<WHITE>(), store);
   }
   else
   {
-    AllMoves<NumEffectState,move_action::Store>::
+    AllMoves<move_action::Store>::
       generateMoves(turn, state, store);
   }
 }
