@@ -10,6 +10,7 @@
 osl::gpsshell::
 Board::Board()
   : initial((SimpleState(HIRATE))),
+    current_move(0),
     black_color(osl::record::Color::NONE),
     white_color(osl::record::Color::NONE),
     last_color(osl::record::Color::NONE)
