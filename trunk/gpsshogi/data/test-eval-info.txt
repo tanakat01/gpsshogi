@@ -70,3 +70,4 @@ BishopEffectPiece 64
 PieceStandY 1440
 RookEffectPieceKingRelative 78336
 BishopEffectPieceKingRelative 78336
+RookPawnYX 6480
