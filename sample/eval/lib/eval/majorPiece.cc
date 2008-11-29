@@ -169,6 +169,59 @@ void gpsshogi::RookPawnY::featuresOneNonUniq(
 }
 
 
+int gpsshogi::RookPawnYX::index(const NumEffectState &state,
+				const Piece rook, bool attack) const
+{
+  const Position king =
+    state.getKingPosition(attack ? alt(rook.owner()) : rook.owner());
+  const int x_diff = std::abs(rook.position().x() - king.x());
+  const int rook_y =
+    (rook.owner() == BLACK ? rook.position().y() : 10 - rook.position().y());
+  int pawn_y = 0;
+  if (!state.isPawnMaskSet(rook.owner(), rook.position().x()))
+  {
+    pawn_y = 0;
+  }
+  else
+  {
+    for (int y = 1; y <= 9; ++y)
+    {
+      const Piece piece = state.getPieceAt(Position(rook.position().x(), y));
+      if (piece.isOnBoardByOwner(rook.owner()) &&
+	  piece.ptype() == PAWN)
+      {
+	pawn_y = y;
+	break;
+      }
+    }
+    if (rook.owner() == WHITE)
+    {
+      pawn_y = 10 - pawn_y;
+    }
+  }
+  return x_diff * 10 * 9 + (rook_y - 1) * 10 + pawn_y + (rook.isPromoted() ? 810 : 0) + (attack ? 0 : 1620);
+}
+
+void gpsshogi::RookPawnYX::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int i = PtypeTraits<ROOK>::indexMin;
+       i < PtypeTraits<ROOK>::indexLimit;
+       ++i)
+  {
+    const Piece piece = state.getPieceOf(i);
+    if (piece.isOnBoard())
+    {
+      features.add(index(state, piece, true),
+		   piece.owner() == BLACK ? 1 : -1);
+      features.add(index(state, piece, false),
+		   piece.owner() == BLACK ? 1 : -1);
+    }
+  }
+}
+
+
 
 int gpsshogi::AllMajor::eval(const NumEffectState &state) const
 {

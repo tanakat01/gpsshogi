@@ -83,6 +83,20 @@ namespace gpsshogi
     int index(const NumEffectState &state, const Piece rook) const;
   };
 
+  class RookPawnYX : public EvalComponentBoth
+  {
+  public:
+    // rook y, pawn y, abs_x_diff_with_king, promoted, self/opp
+    RookPawnYX() : EvalComponentBoth(9 * 10 * 9 * 2 * 2) { };
+    void featuresOneNonUniq(
+      const NumEffectState &state,
+      IndexCacheI<MaxActiveWithDuplication> &features) const;
+    const std::string name() const { return "RookPawnYX"; }
+  private:
+    int index(const NumEffectState &state, const Piece rook,
+	      bool attack) const;
+  };
+
   class AllMajor : public EvalComponent
   {
   public:
