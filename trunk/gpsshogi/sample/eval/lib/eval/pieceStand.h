@@ -59,13 +59,24 @@ namespace gpsshogi
   protected:
     void featuresOneNonUniq(const NumEffectState &,
 			    IndexCacheI<MaxActiveWithDuplication>&) const;
-  private:
     int index(int rook, int bishop, int gold, int silver,
 	       int knight, int lance) const
     {
       return lance +
 	5 * (knight + 5 * (silver + 5 * (gold + 5 * (3 * bishop + rook))));
     }
+  };
+
+  class CanCheckNonPawnPieceStandCombination
+    : public NonPawnPieceStandCombination
+  {
+  public:
+    const std::string name() const {
+      return "CanCheckNonPawnPieceStandCombination";
+    }
+  protected:
+    void featuresOneNonUniq(const NumEffectState &,
+			    IndexCacheI<MaxActiveWithDuplication>&) const;
   };
 
   class NonPawnPieceStandTurn : public EvalComponentBoth

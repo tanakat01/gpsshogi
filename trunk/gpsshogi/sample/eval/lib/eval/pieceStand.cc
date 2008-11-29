@@ -1,5 +1,7 @@
 #include "eval/pieceStand.h"
 #include "eval/indexCache.h"
+#include "eval/minorPiece.h"
+#include "osl/checkmate/king8Info.h"
 
 int gpsshogi::SimplePieceStand::evalWithUpdate(
   const osl::state::NumEffectState &state, osl::Move moved,
@@ -243,6 +245,45 @@ NonPawnPieceStandCombination::featuresOneNonUniq(
   {
     diffs.add(black_index, 1);
     diffs.add(white_index, -1);
+  }
+}
+
+void gpsshogi::
+CanCheckNonPawnPieceStandCombination::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication>&diffs) const
+{
+  int black_index = -1;
+
+  const King8Info white_king = state.king8Info(WHITE);
+  if (KnightCheck::canCheck(state, state.getKingPiece<WHITE>()) ||
+      white_king.dropCandidate() != 0 || white_king.moveCandidate() != 0)
+  {
+    black_index = index(state.countPiecesOnStand<ROOK>(BLACK),
+			state.countPiecesOnStand<BISHOP>(BLACK),
+			state.countPiecesOnStand<GOLD>(BLACK),
+			state.countPiecesOnStand<SILVER>(BLACK),
+			state.countPiecesOnStand<KNIGHT>(BLACK),
+			state.countPiecesOnStand<LANCE>(BLACK));
+  }
+  int white_index = -1;
+  const King8Info black_king = state.king8Info(BLACK);
+  if (KnightCheck::canCheck(state, state.getKingPiece<BLACK>()) ||
+      black_king.dropCandidate() != 0 || black_king.moveCandidate() != 0)
+  {
+    white_index = index(state.countPiecesOnStand<ROOK>(WHITE),
+			state.countPiecesOnStand<BISHOP>(WHITE),
+			state.countPiecesOnStand<GOLD>(WHITE),
+			state.countPiecesOnStand<SILVER>(WHITE),
+			state.countPiecesOnStand<KNIGHT>(WHITE),
+			state.countPiecesOnStand<LANCE>(WHITE));
+  }
+  if (black_index != white_index)
+  {
+    if (black_index != -1)
+      diffs.add(black_index, 1);
+    if (white_index != -1)
+      diffs.add(white_index, -1);
   }
 }
 

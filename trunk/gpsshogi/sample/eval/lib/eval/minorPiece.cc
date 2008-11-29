@@ -374,7 +374,7 @@ KnightAdvance::showSummary(std::ostream &os) const
 
 
 bool gpsshogi::KnightCheck::canCheck(const NumEffectState &state,
-				     const Piece king) const
+				     const Piece king)
 {
   const Player defense = king.owner();
   const Player offense = alt(defense);

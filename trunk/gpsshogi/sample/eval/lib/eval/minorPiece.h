@@ -93,8 +93,6 @@ namespace gpsshogi
 
   class KnightCheck : public EvalComponent
   {
-  private:
-    bool canCheck(const NumEffectState &state, const Piece king) const;
   public:
     KnightCheck() : EvalComponent(1) { }
     int eval(const osl::state::NumEffectState &state) const;
@@ -103,6 +101,7 @@ namespace gpsshogi
 		  int offset) const;
     void showSummary(std::ostream &os) const;
     const std::string name() const { return "KnightCheck"; };
+    static bool canCheck(const NumEffectState &state, const Piece king);
   };
 
   class PawnDrop : public EvalComponent
