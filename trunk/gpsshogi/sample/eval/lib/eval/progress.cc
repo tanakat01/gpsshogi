@@ -677,6 +677,7 @@ StableTestEval::StableTestEval()
   both.push_back(new PieceStandY);
   both.push_back(new RookEffectPieceKingRelative);
   both.push_back(new BishopEffectPieceKingRelative);
+  both.push_back(new RookPawnYX);
   addFinished();
 }
 
@@ -785,6 +786,7 @@ gpsshogi::YProgressProgress::YProgressProgress()
   both.push_back(new PieceStandY);
   both.push_back(new RookEffectPieceKingRelative);
   both.push_back(new BishopEffectPieceKingRelative);
+  both.push_back(new RookPawnYX);
   addFinished();
 }
 
