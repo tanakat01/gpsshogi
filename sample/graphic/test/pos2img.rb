@@ -21,4 +21,9 @@ class TestUsi < Test::Unit::TestCase
     ret = @client.usi2png("lnsgkgsnl_1r5b1_ppppppppp_9_9_9_PPPPPPPPP_1B5R1_LNSGKGSNL.b.-")
     assert_equal "lnsgkgsnl_1r5b1_ppppppppp_9_9_9_PPPPPPPPP_1B5R1_LNSGKGSNL.b.-.png", ret
   end
+
+  def test_usi2png_error
+    ret = @client.usi2png("should be error")
+    assert_equal "", ret
+  end
 end
