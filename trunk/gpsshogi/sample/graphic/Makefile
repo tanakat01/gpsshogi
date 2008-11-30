@@ -5,9 +5,11 @@ include $(GPSSHOGI_HOME)/makefile.conf
 # type make RELEASE=yes to build optimized programs
 # type make DEBUG=yes to build programs for debugging
 
-LDFLAGS += -L$(OSL_LIB_DIR) `Magick++-config --ldflags` 
-LOADLIBES += -lm -lboost_thread$(BOOST_POSTFIX_MT) -lboost_program_options$(BOOST_POSTFIX) -lboost_filesystem$(BOOST_POSTFIX) `Magick++-config --libs`
+LDFLAGS += -L$(OSL_LIB_DIR) `Magick++-config --ldflags`
+LOADLIBES += /usr/local/lib/libthrift.a -lm -lboost_thread$(BOOST_POSTFIX_MT) -lboost_program_options$(BOOST_POSTFIX) -lboost_filesystem$(BOOST_POSTFIX) -lboost_regex$(BOOST_POSTFIX) `Magick++-config --libs` 
 CXXOPTFLAGS += `Magick++-config --cppflags`
+
+INCLUDES += -I. -I./gen-cpp -I/usr/local/include/thrift
 
 ifndef RELEASE
 CXXOPTFLAGS ?= -O -DDEBUG
@@ -29,20 +31,31 @@ endif
 endif
 
 CXXFLAGS =  -DOSL_HOME=\"$(shell dirname `pwd`)\" $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) \
-	$(GCH_INCLUDES) $(INCLUDES) $(ADDITIONALFLAGS)
+	    $(GCH_INCLUDES) $(INCLUDES) $(ADDITIONALFLAGS)
 
-SRCS = pos2img.cc
+SRCS = graphicserver.cc
 PROGRAMS = $(SRCS:.cc=) 
 CC = $(CXX)
+
+THRIFT_SRCS = gen-cpp/ShogiGraphic.cpp \
+	      gen-cpp/graphicserver_constants.cpp \
+	      gen-cpp/graphicserver_types.cpp
+THRIFT_OBJS = $(THRIFT_SRCS:.cpp=.o)
+GRAPHICSERVER_SRCS = graphicserver.cc pos2img.cc
+GRAPHICSERVER_OBJS = $(GRAPHICSERVER_SRCS:.cc=.o) $(THRIFT_OBJS)
 
 .PHONY: all
 all: $(PROGRAMS)
 
-$(PROGRAMS): $(FILE_OSL_BOARD)
+$(THRIFT_SRCS): graphicserver.thrift
+	/usr/local/bin/thrift --gen cpp --gen rb $<
+
+graphicserver: $(GRAPHICSERVER_OBJS) $(FILE_OSL_BOARD)
 
 .PHONY: clean
 clean: 
-	rm -f core *.o */*.o $(PROGRAMS) nohup.out *~
+	rm -f core $(GRAPHICSERVER_OBJS) $(PROGRAMS) nohup.out *~
+
 .PHONY: distclean
 distclean: clean 
 	rm -f *~

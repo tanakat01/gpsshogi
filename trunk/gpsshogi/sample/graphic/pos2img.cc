@@ -1,76 +1,20 @@
+#include "pos2img.h"
 #include "osl/record/usi.h"
 #include "osl/record/kanjiPrint.h"
-#include "osl/state/simpleState.h"
 #include "osl/pieceStand.h"
-#include <Magick++.h> 
-#include <boost/scoped_ptr.hpp>
-#include <boost/shared_ptr.hpp>
 #include <boost/program_options.hpp>
 #include <boost/filesystem.hpp>
+#include <boost/regex.hpp>
 #include <iostream>
 #include <string>
 #include <sstream>
 #include <vector>
+#include <ctime>
+#include <cassert>
 
 /*
  * The encoding of this file must be UTF-8 since ImageMagic requires so.
  */
-
-using namespace osl;
-namespace bf = boost::filesystem;
-
-typedef boost::shared_ptr<Magick::Image> ImagePtr;
-
-std::string kanji(const PtypeO& ptypeO);
-std::string kanjiNumber(const int n);
-
-class BoardImage
-{
-private:
-  const SimpleState state;
-  double scale;
-  double image_width;
-  double image_height;
-  double board_origin_x;
-  double board_origin_y;
-  double board_width;
-  double board_hegiht;
-  double cell_width;
-  double cell_height;
-  boost::scoped_ptr<Magick::Image> image;
-public:
-  explicit BoardImage(const SimpleState& state)
-    : state(state) 
-  {
-    scale = 1.1; // width-height ratio of the board
-    image_width  = 297.0;
-    image_height = image_width*scale;
-    board_origin_x = image_width*0.2;
-    board_origin_y = board_origin_x*scale;
-    board_width  = image_width - board_origin_x*2.0;
-    board_hegiht = board_width*scale;
-    cell_width   = board_width/9.0;
-    cell_height  = cell_width*scale;
-  }
-  std::string blackStand() const;
-  std::string whiteStand() const;
-  void draw();
-  void write(const std::string& file_name) const;
-};
-
-class PieceImage
-{
-private:
-  const double dpi; /// dot per inch
-  const double cell_width;
-  const double cell_height;
-  const double scale; // ratio: cell_width to cell_hight
-public:
-  explicit PieceImage(const double cell_width, const double scale)
-    : dpi(72.0), cell_width(cell_width), scale(scale), cell_height(cell_width*scale) {}
-  ImagePtr image(const PtypeO& ptypeO) const;
-  ImagePtr image(const std::string& s) const;
-};
 
 std::string 
 kanjiNumber(const int n)
@@ -130,10 +74,12 @@ kanji(const PtypeO& ptypeO)
   return "";
 }
 
+/* ===== PieceImage ===== */
+
 ImagePtr
 PieceImage::image(const PtypeO& ptypeO) const
 {
-  const std::string kanji_piece = kanji(ptypeO);
+  const std::string& kanji_piece = kanji(ptypeO);
   ImagePtr piece = image(kanji_piece);
   if (getOwner(ptypeO) == WHITE)
     piece->rotate(180);
@@ -251,7 +197,7 @@ BoardImage::draw()
     image->composite(*piece, x0+2.5, y0+2.5*scale, Magick::OverCompositeOp);
   }
   // pieces on stands
-  const std::string black_stands = blackStand();
+  const std::string& black_stands = blackStand();
   for (int i=0; i<black_stands.size()/3; ++i)
   {
     // UTF-8: each string is of 3-byte size
@@ -262,7 +208,7 @@ BoardImage::draw()
     const double y0 = board_origin_y + piece->size().height()*i;
     image->composite(*piece, x0, y0, Magick::OverCompositeOp);
   }
-  const std::string white_stands = whiteStand();
+  const std::string& white_stands = whiteStand();
   for (int i=0; i<white_stands.size()/3; ++i)
   {
     // UTF-8: each string is of 3-byte size
@@ -282,24 +228,86 @@ BoardImage::write(const std::string& file_name) const
   image->write(file_name);
 }
 
-void processBoard(const std::string& board_id, 
-                  const bf::path& dir)
+/* ===== MISCS ===== */
+
+/**
+ * See if an sfen contains possible characters for the escaped format.
+ * return true if possible sfen characters; otherwise, false
+ */
+bool 
+ProcessBoard::isPossibleSfenCharacters(const std::string& sfen) const
 {
+  if (sfen.empty())
+    return false;
+
+  static const boost::regex e("^[PLNSGBRKplnsgbrk1-9bw\\._@\\-]+$", boost::regex::perl);
+  if (!boost::regex_match(sfen, e))
+    return false;
+  return true;
+}
+
+std::string
+ProcessBoard::eliminateSfen(const std::string& sfen) const
+{
+  const std::string without_sfen(sfen);
+  std::string::size_type loc = without_sfen.find("sfen ", 0);
+  if (loc == 0)
+    return without_sfen.substr(5, without_sfen.size()-5);
+  return without_sfen;
+}
+
+/**
+ * return false if the file does not need to be overwritten; true if the
+ * file should be generated or overwritten. 
+ */
+
+bool
+ProcessBoard::isOld(const bf::path& file) const
+{
+  const static long month = 3600*24*31;
+  if (!bf::exists(file))
+    return true; // there is no file
+  const std::time_t file_time = bf::last_write_time(file);
+  std::time_t now;
+  std::time(&now);
+  if (file_time + month < now) // too old
+    return true;
+  return false;
+}
+
+/**
+ * Generate a png file for the board specified with board_id. The board_id
+ * should be an escaped format.
+ * For example, "lnsgkgsnl_1r5b1_ppppppppp_9_9_9_PPPPPPPPP_1B5R1_LNSGKGSNL.b.-"
+ * gives "lnsgkgsnl_1r5b1_ppppppppp_9_9_9_PPPPPPPPP_1B5R1_LNSGKGSNL.b.-.png".
+ */
+std::string 
+ProcessBoard::generate(const std::string& board_id) const
+{
+  if (!isPossibleSfenCharacters(board_id))
+    return "";
+
   try
   {
-    std::string escaped(board_id);
-    std::string::size_type loc = escaped.find("sfen ", 0);
-    if (loc == 0)
-      escaped = escaped.substr(5, escaped.size()-5);
-    record::usi::escape(escaped);
-    const std::string file_name = escaped + ".png";
+    const std::string file_name = board_id + ".png";
     const bf::path file_path = dir / file_name;
+    if (!isOld(file_path))
+      return file_name;
+
+    std::string unescaped(board_id);
+    record::usi::unescape(unescaped);
+
     SimpleState state;
-    record::usi::parse(board_id, state);
+    record::usi::parse("sfen " + unescaped, state);
 
     BoardImage image(state);
     image.draw();
     image.write(file_path.file_string());
+    return file_name;
+  }
+  catch (record::usi::ParseError& e)
+  {
+    return "";
   }
   catch (std::exception& e)
   {
@@ -308,6 +316,7 @@ void processBoard(const std::string& board_id,
   }
 }
 
+#if 0
 int main(int argc, char* argv[])
 {
   namespace bp = boost::program_options;
@@ -378,6 +387,7 @@ int main(int argc, char* argv[])
 
   return 0;
 }
+#endif
 
 /* vim: set ts=2 sw=2 fenc=utf-8 ff=unix: */
 /* ------------------------------------------------------------------------- */
