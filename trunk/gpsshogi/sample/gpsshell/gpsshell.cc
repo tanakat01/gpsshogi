@@ -148,10 +148,15 @@ void rollBack(const std::vector<string>& /*params*/)
   popBoard();
 }
 
+void openurl(const std::vector<string>& params);
 void open(const std::vector<string>& params)
 {
   if (params.size() < 2) {
     std::cout << "The open command supposes a csa or kif file name" << std::endl;
+    return;
+  }
+  if (params[1].find("http://") == 0) {
+    openurl(params);
     return;
   }
   const boost::filesystem::path path(params[1]);
@@ -436,15 +441,28 @@ void generateMoves(const std::vector<string>& params)
   const NumEffectState state = board->getState();
   search::SearchState2 sstate(state, checkmate);
   search::MoveGenerator generator;
+  generator.initOnce();
   search::SimpleHashRecord record;
   generator.init(limit, &record, eval::ProgressEval(state),
 		 state, true, Move());
   MoveLogProbVector moves;
   generator.generateAll(state.getTurn(), sstate, moves);
+
+  RatingEnv e;
+  e.make(state);
+  RatedMoveVector rated_moves;
+  rating::StandardFeatureSet::instance().generateRating(state, e, limit, rated_moves);
+
   std::cout << "limit " << limit << "\n";
-  for (size_t i=0; i<moves.size(); ++i)
+  for (size_t i=0; i<moves.size(); ++i) {
     std::cout << record::csa::show(moves[i].getMove()) 
-	      << "  " << moves[i].getLogProb() << "\n";
+	      << "  " << moves[i].getLogProb();
+    const RatedMove *r = rated_moves.find(moves[i].getMove());
+    if (r) {
+      std::cout << "  " << r->rating() << "  " << r->optimisticRating();
+    }
+    std::cout << "\n";
+  }
 }
 
 void rating(const std::vector<string>& params)
@@ -454,7 +472,7 @@ void rating(const std::vector<string>& params)
     std::istringstream is(params[1]);
     is >> min_rate;
   }
-  static rating::StandardFeatureSet fs;
+  static const rating::StandardFeatureSet& fs=rating::StandardFeatureSet::instance();
   const NumEffectState state = board->getState();
   RatingEnv e;
   e.make(state);
