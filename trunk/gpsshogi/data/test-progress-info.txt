@@ -3,3 +3,5 @@ Effect5x3XY 25
 Effect5x3KX 225
 Effect5x3KY 225
 ProgressPieceStand 40
+AttackPieces5x5 1125
+MaxProgress 1
