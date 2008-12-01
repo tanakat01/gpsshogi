@@ -851,6 +851,7 @@ gpsshogi::EffectProgressFeatureEval::EffectProgressFeatureEval()
   all.push_back(new Effect5x3KX);
   all.push_back(new Effect5x3KY);
   all.push_back(new ProgressPieceStand);
+  all.push_back(new AttackPieces5x5);
   addFinished();
 }
 
