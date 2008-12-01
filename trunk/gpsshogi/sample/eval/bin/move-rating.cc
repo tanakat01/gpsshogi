@@ -10,6 +10,7 @@
 #include "osl/rating/group.h"
 #include "osl/rating/group/captureGroup.h"
 #include "osl/rating/group.h"
+#include "osl/rating/bradleyTerry.h"
 #include "osl/record/kisen.h"
 #include "osl/state/numEffectState.h"
 #include "osl/apply_move/applyMove.h"
@@ -193,6 +194,7 @@ static int cross_validation_randomness = 1;
 valarray_t gradient[MaxThreads], Hv[MaxThreads], v_for_Hv;
 stat::Average errors[MaxThreads];
 stat::Average top_rated[16][MaxThreads];
+size_t skip[MaxThreads];
 int mini_batch_id = 0;
 
 struct MakeGradient
@@ -266,10 +268,19 @@ void MakeGradient::operator()() const
   // const std::string kisen_filename = record_configs[thread_id].kisen_filename;
   const std::string kisen_filename = kisen_filenames[0];
   KisenFile kisen_file(kisen_filename.c_str());
+  KisenIpxFile ipx(rating::BradleyTerry::makeIpx(kisen_filename));
 
+  skip[thread_id] = 0;
   const int width = num_records/num_cpus;
   const size_t last = (thread_id+1 == (int)num_cpus) ? num_records : width*(thread_id+1);
   for (size_t i=width*thread_id; i<last; ++i) {
+
+    if (ipx.getRating(i, BLACK) < min_rating 
+	|| ipx.getRating(i, WHITE) < min_rating) {
+      ++skip[thread_id];
+      continue;
+    }
+
     NumEffectState state(kisen_file.getInitialState());
     vector<Move> moves = kisen_file.getMoves(i);
     rating::RatingEnv env;
@@ -488,11 +499,19 @@ struct Validation
   {
     const std::string kisen_filename = kisen_filenames[0];
     KisenFile kisen_file(kisen_filename.c_str());
+    KisenIpxFile ipx(rating::BradleyTerry::makeIpx(kisen_filename));
 
-    const int width = num_records/8/num_cpus;
+    skip[thread_id]=0;
+    const int width = num_records/num_cpus;
     const int first = cross_start+width*thread_id;
-    const size_t last = (thread_id+1 == (int)num_cpus) ? cross_start+num_records/8 : first+width;
+    const size_t last = (thread_id+1 == (int)num_cpus) ? cross_start+num_records : first+width;
     for (size_t i=first; i<last; ++i) {
+      if (ipx.getRating(i, BLACK) < min_rating 
+	  || ipx.getRating(i, WHITE) < min_rating) {
+	++skip[thread_id];
+	continue;
+      }
+
       NumEffectState state(kisen_file.getInitialState());
       vector<Move> moves = kisen_file.getMoves(i);
       rating::RatingEnv env;
@@ -558,12 +577,15 @@ void analyze(const std::string& output_prefix,
 	  top_rated[j][i].clear();
 	threads.push_back(new boost::thread(Validation(i)));
       }
+      size_t total_skip = 0;
       for (size_t i=0; i<num_cpus; ++i) {
 	threads[i].join();
+	total_skip += skip[i];
 	if (i)
 	  for (int j=0; j<16; ++j)
 	    top_rated[j][0].merge(top_rated[j][i]);
       }
+      os << "  skip by rating " << total_skip << "\n";
       os << "progress " << std::setprecision(5);
       for (int j=0; j<16; ++j)
 	os << j << " " << 100.0*top_rated[j][0].getAverage() << "   ";
@@ -585,7 +607,12 @@ void analyze(const std::string& output_prefix,
     learn(w);
     consumed = clock() - consumed;
     std::cerr << "  cpu time " << consumed / CLOCKS_PER_SEC << "\n";
-
+    size_t total_skip = 0;
+    {
+      for (size_t i=0; i<num_cpus; ++i)
+	total_skip += skip[i];
+      os << "  skip by rating " << total_skip << "\n";
+    }
     {
       std::ostringstream ss;
       ss << output_prefix << eval_type + "-moverating-" << i;
