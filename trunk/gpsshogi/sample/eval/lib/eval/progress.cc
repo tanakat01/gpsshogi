@@ -640,6 +640,10 @@ StableTestEval::StableTestEval()
   opening.push_back(new RookEffect(false));
   opening.push_back(new BishopEffect);
   opening.push_back(new BishopEffect(false));
+  opening.push_back(new PawnAdvance);
+  opening.push_back(new PawnDropY(false));
+  opening.push_back(new PawnDropY);
+  opening.push_back(new KnightCheck);
   endgame.push_back(new PieceStand);
   endgame.push_back(new Pin);
   endgame.push_back(new King25EffectEach);
@@ -666,6 +670,10 @@ StableTestEval::StableTestEval()
   endgame.push_back(new RookEffect(false));
   endgame.push_back(new BishopEffect);
   endgame.push_back(new BishopEffect(false));
+  endgame.push_back(new PawnAdvance);
+  endgame.push_back(new PawnDropY(false));
+  endgame.push_back(new PawnDropY);
+  endgame.push_back(new KnightCheck);
   both.push_back(new PieceKingRelativeBoth);
   both.push_back(new NonPawnPieceStandCombination);
   both.push_back(new NonPawnPieceStandTurn);
@@ -678,6 +686,7 @@ StableTestEval::StableTestEval()
   both.push_back(new RookEffectPieceKingRelative);
   both.push_back(new BishopEffectPieceKingRelative);
   both.push_back(new RookPawnYX);
+  both.push_back(new PawnPtypeOPtypeO);
   addFinished();
 }
 
@@ -749,6 +758,10 @@ gpsshogi::YProgressProgress::YProgressProgress()
   opening.push_back(new RookEffect(false));
   opening.push_back(new BishopEffect);
   opening.push_back(new BishopEffect(false));
+  opening.push_back(new PawnAdvance);
+  opening.push_back(new PawnDropY(false));
+  opening.push_back(new PawnDropY);
+  opening.push_back(new KnightCheck);
   endgame.push_back(new PieceStand);
   endgame.push_back(new Pin);
   endgame.push_back(new King25EffectEach);
@@ -775,6 +788,10 @@ gpsshogi::YProgressProgress::YProgressProgress()
   endgame.push_back(new RookEffect(false));
   endgame.push_back(new BishopEffect);
   endgame.push_back(new BishopEffect(false));
+  endgame.push_back(new PawnAdvance);
+  endgame.push_back(new PawnDropY(false));
+  endgame.push_back(new PawnDropY);
+  endgame.push_back(new KnightCheck);
   both.push_back(new PieceKingRelativeBoth);
   both.push_back(new NonPawnPieceStandCombination);
   both.push_back(new NonPawnPieceStandTurn);
@@ -787,6 +804,7 @@ gpsshogi::YProgressProgress::YProgressProgress()
   both.push_back(new RookEffectPieceKingRelative);
   both.push_back(new BishopEffectPieceKingRelative);
   both.push_back(new RookPawnYX);
+  both.push_back(new PawnPtypeOPtypeO);
   addFinished();
 }
 
