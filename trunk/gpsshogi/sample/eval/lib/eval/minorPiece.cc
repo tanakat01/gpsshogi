@@ -1173,3 +1173,34 @@ PromotedMinorPieces::featuresOneNonUniq(
   featuresX<BLACK>(state, promoted_pieces, features);
   featuresX<WHITE>(state, promoted_pieces, features);
 }
+
+
+void gpsshogi::
+KnightHead::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int i = PtypeTraits<KNIGHT>::indexMin;
+       i < PtypeTraits<KNIGHT>::indexLimit;
+       ++i)
+  {
+    const Piece knight = state.getPieceOf(i);
+    if (knight.isOnBoard() && !knight.isPromoted())
+    {
+      const Position up = Board_Table.nextPosition(knight.owner(),
+						   knight.position(), U);
+      const Piece up_piece = state.getPieceAt(up);
+      if ((up_piece.isEmpty() && state.hasPieceOnStand<PAWN>(knight.owner()) &&
+	   !state.isPawnMaskSet(knight.owner(), knight.position().x()) &&
+	   state.countEffect(knight.owner(), up) >=
+	   state.countEffect(alt(knight.owner()), up)) ||
+	  (state.hasEffectByPtypeStrict<PAWN>(knight.owner(), up) &&
+	   (up_piece.isEmpty() || up_piece.owner() != knight.owner()) &&
+	   state.countEffect(knight.owner(), up) >
+	   state.countEffect(alt(knight.owner()), up)))
+      {
+	features.add(0, knight.owner() == BLACK ? 1 : -1);
+      }
+    }
+  }
+}
