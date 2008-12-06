@@ -303,7 +303,7 @@ namespace gpsshogi
   class KnightHead : public EvalComponentBoth
   {
   public:
-    KnightHead() : EvalComponentBoth(1) { }
+    KnightHead() : EvalComponentBoth(9) { }
     const std::string name() const { return "KnightHead"; }
   protected:
     void featuresOneNonUniq(const NumEffectState &state,
