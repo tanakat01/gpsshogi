@@ -299,6 +299,16 @@ namespace gpsshogi
 		   const PieceMask promoted,
 		   IndexCacheI<MaxActiveWithDuplication> &features) const;
   };
+
+  class KnightHead : public EvalComponentBoth
+  {
+  public:
+    KnightHead() : EvalComponentBoth(1) { }
+    const std::string name() const { return "KnightHead"; }
+  protected:
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+  };
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_MINORPIECE_H */
