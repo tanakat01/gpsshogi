@@ -1199,7 +1199,9 @@ KnightHead::featuresOneNonUniq(
 	   state.countEffect(knight.owner(), up) >
 	   state.countEffect(alt(knight.owner()), up)))
       {
-	features.add(0, knight.owner() == BLACK ? 1 : -1);
+	const int y = (knight.owner() == BLACK ? knight.position().y() :
+		       10 - knight.position().y());
+	features.add(y - 1, knight.owner() == BLACK ? 1 : -1);
       }
     }
   }
