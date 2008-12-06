@@ -278,6 +278,40 @@ void gpsshogi::MajorGoldSilverAttacked::showSummary(std::ostream &os) const
   }
 }
 
+template <osl::Ptype PTYPE>
+void gpsshogi::NonPawnAttacked::featurePtype(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int i = PtypeTraits<PTYPE>::indexMin;
+       i < PtypeTraits<PTYPE>::indexLimit;
+       ++i)
+  {
+    const Piece piece = state.getPieceOf(i);
+    if (piece.isOnBoard() &&
+	state.hasEffectBy(alt(piece.owner()), piece.position()))
+    {
+      if (piece.owner() == BLACK)
+	features.add(index(state, piece), 1);
+      else
+	features.add(index(state, piece), -1);
+    }
+  }
+}
+
+void gpsshogi::
+NonPawnAttacked::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  featurePtype<ROOK>(state, features);
+  featurePtype<BISHOP>(state, features);
+  featurePtype<GOLD>(state, features);
+  featurePtype<SILVER>(state, features);
+  featurePtype<KNIGHT>(state, features);
+  featurePtype<LANCE>(state, features);
+}
+
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
 // ;;; mode:c++

@@ -63,6 +63,28 @@ namespace gpsshogi
     void showSummary(std::ostream &os) const;
     const std::string name() const { return "MajorGoldSilverAttacked"; };
   };
+
+  class NonPawnAttacked : public EvalComponentBoth
+  {
+  private:
+    template <Ptype PTYPE>
+    void featurePtype(const NumEffectState &state,
+		      IndexCacheI<MaxActiveWithDuplication> &features) const;
+    int index(const NumEffectState &state, Piece piece) const
+    {
+      const bool has_support = state.hasEffectBy(piece.owner(),
+						 piece.position());
+      const bool same_turn = state.getTurn() == piece.owner();
+      return piece.ptype() + (same_turn ? 0 : PTYPE_SIZE) +
+	(has_support ? 0 : PTYPE_SIZE * 2);
+    }
+  public:
+    // turn, with self support
+    NonPawnAttacked() : EvalComponentBoth(PTYPE_SIZE * 2 * 2) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "NonPawnAttacked"; }
+  };
 }
 #endif /* _PTYPEATTACKED_H */
 // ;;; Local Variables:
