@@ -220,6 +220,18 @@ namespace gpsshogi
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
   };
 
+  class PawnPtypeOPtypeOY : public EvalComponentBoth
+  {
+  public:
+    // PtypeO, PtypeO, pawn y
+    PawnPtypeOPtypeOY() : EvalComponentBoth(1024 * 9) { }
+    const std::string name() const { return "PawnPtypePtypeY"; }
+    size_t maxActive() const { return 40; }
+  protected:
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+  };
+
   class AllGold : public EvalComponent
   {
   public:
