@@ -438,6 +438,30 @@ void gpsshogi::KnightCheck::showSummary(std::ostream &os) const
 }
 
 
+void gpsshogi::
+KnightCheckY::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  const Piece black = state.getKingPiece<BLACK>();
+  if (KnightCheck::canCheck(state, black))
+    features.add(black.position().y() -1, 1);
+  const Piece white = state.getKingPiece<WHITE>();
+  if (KnightCheck::canCheck(state, white))
+    features.add(9 - white.position().y(), -1);
+}
+
+void gpsshogi::KnightCheckY::showSummary(std::ostream &os) const
+{
+  os << name();
+  for (size_t i = 0; i < dimension(); ++i)
+  {
+    os << " " << value(i);
+  }
+  os << std::endl;
+}
+
+
 
 int gpsshogi::PawnDrop::eval(const NumEffectState &state) const
 {
