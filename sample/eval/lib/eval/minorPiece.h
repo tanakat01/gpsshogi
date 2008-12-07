@@ -104,6 +104,17 @@ namespace gpsshogi
     static bool canCheck(const NumEffectState &state, const Piece king);
   };
 
+  class KnightCheckY : public EvalComponentBoth
+  {
+  public:
+    KnightCheckY() : EvalComponentBoth(9) { }
+    const std::string name() const { return "KnightCheckY"; }
+    void showSummary(std::ostream &os) const;
+  protected:
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+  };
+
   class PawnDrop : public EvalComponent
   {
   private:
