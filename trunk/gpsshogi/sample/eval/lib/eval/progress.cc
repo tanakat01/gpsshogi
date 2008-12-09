@@ -687,6 +687,7 @@ StableTestEval::StableTestEval()
   both.push_back(new BishopEffectPieceKingRelative);
   both.push_back(new RookPawnYX);
   both.push_back(new PawnPtypeOPtypeO);
+  both.push_back(new CanCheckNonPawnPieceStandCombination);
   addFinished();
 }
 
@@ -805,6 +806,7 @@ gpsshogi::YProgressProgress::YProgressProgress()
   both.push_back(new BishopEffectPieceKingRelative);
   both.push_back(new RookPawnYX);
   both.push_back(new PawnPtypeOPtypeO);
+  both.push_back(new CanCheckNonPawnPieceStandCombination);
   addFinished();
 }
 
