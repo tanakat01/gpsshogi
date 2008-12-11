@@ -81,3 +81,4 @@ BishopEffectPieceKingRelative 78336
 RookPawnYX 6480
 PawnPtypePtype 2048
 CanCheckNonPawnPieceStandCombination 11250
+PromotedMinorPieces 18
