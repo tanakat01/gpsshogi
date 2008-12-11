@@ -311,6 +311,29 @@ namespace gpsshogi
 		   IndexCacheI<MaxActiveWithDuplication> &features) const;
   };
 
+  class PromotedMinorPiecesY : public EvalComponentBoth
+  {
+  public:
+    // King Y, Attack and Defense
+    PromotedMinorPiecesY() : EvalComponentBoth(9 * 9 * 2) { }
+    const std::string name() const { return "PromotedMinorPiecesY"; }
+    size_t maxActive() const { return 60; }
+  protected:
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+  private:
+    template <Player P>
+    void featuresX(const NumEffectState &state,
+		   const PieceMask promoted,
+		   IndexCacheI<MaxActiveWithDuplication> &features) const;
+    int index(bool attack, const Position king,
+	      const Player owner, int x_diff) const
+    {
+      const int y = (owner == BLACK ? king.y() : 10 - king.y());
+      return x_diff + (y - 1) * 9 + (attack ? 0 : 81);
+    }
+  };
+
   class KnightHead : public EvalComponentBoth
   {
   public:
