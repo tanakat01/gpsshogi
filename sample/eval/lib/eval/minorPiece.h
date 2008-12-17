@@ -130,6 +130,26 @@ namespace gpsshogi
       return std::string("PawnDrop") + (is_defense ? "Defense" : "Attack"); };
   };
 
+  class PawnDropX : public EvalComponentBoth
+  {
+  public:
+    // king x, x, attack defense
+    PawnDropX() : EvalComponentBoth(5 * 9 * 2) { }
+    const std::string name() const { return "PawnDropX"; };
+  protected:
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+  private:
+    int index(const Piece king, int x, bool attack) const
+    {
+      const int king_x = king.position().x();
+      const int target_x = (king_x > 5 ? 10 - king_x : king_x);
+      if (king_x >= 6 || (king.owner() == WHITE && king_x == 5))
+	x = 10 - x;
+      return (x - 1) * 5 + target_x - 1 + (attack ? 0 : 45);
+    }
+  };
+
   class PawnDropY : public EvalComponent
   {
   private:
