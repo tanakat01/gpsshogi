@@ -536,6 +536,28 @@ void gpsshogi::PawnDrop::showSummary(std::ostream &os) const
 }
 
 
+void gpsshogi::PawnDropX::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  const Piece black_king = state.getKingPiece<BLACK>();
+  const Piece white_king = state.getKingPiece<WHITE>();
+  for (int x = 1; x <= 9; ++x)
+  {
+    if (!state.isPawnMaskSet<BLACK>(x))
+    {
+      features.add(index(black_king, x, false), 1);
+      features.add(index(white_king, x, true), 1);
+    }
+    if (!state.isPawnMaskSet<WHITE>(x))
+    {
+      features.add(index(white_king, x, false), -1);
+      features.add(index(black_king, x, true), -1);
+    }
+  }
+}
+
+
 
 int gpsshogi::PawnDropY::eval(const NumEffectState &state) const
 {
