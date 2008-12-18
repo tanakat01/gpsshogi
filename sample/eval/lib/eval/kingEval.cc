@@ -2062,11 +2062,10 @@ void gpsshogi::AnagumaEmpty::showSummary(std::ostream &os) const
 
 
 void gpsshogi::
-PieceKingRelativeNoSupport::featuresOne(
+PieceKingRelativeNoSupport::featuresOneNonUniq(
   const NumEffectState &state,
-  vector<std::pair<int, int> >&diffs) const
+  IndexCacheI<MaxActiveWithDuplication> &diffs) const
 {
-  IndexCacheI<80> feature_count;
   const CArray<Position,2> kings = {{ 
       state.getKingPosition(BLACK),
       state.getKingPosition(WHITE),
@@ -2084,10 +2083,9 @@ PieceKingRelativeNoSupport::featuresOne(
     const int index_defense = index(piece.owner(), kings[pl],
 				    piece) + ONE_DIM;
     const int weight = (pl == BLACK ? 1 : -1);
-    feature_count.add(index_attack, weight);
-    feature_count.add(index_defense, weight);
+    diffs.add(index_attack, weight);
+    diffs.add(index_defense, weight);
   }
-  feature_count.uniqWrite(diffs, 0);
 }
 
 void gpsshogi::PtypeYY::PtypeYY::featuresOneNonUniq(

@@ -763,8 +763,9 @@ namespace gpsshogi
     size_t maxActive() const { return 160; }
     const std::string name() const { return "PieceKingRelativeNoSupport"; } 
   protected:
-    void featuresOne(const NumEffectState &,
-		     vector<std::pair<int, int> >&) const;
+    void featuresOneNonUniq(
+      const NumEffectState &,
+      IndexCacheI<MaxActiveWithDuplication> &diffs) const;
   };
 
   class PtypeYY : public EvalComponentBoth
