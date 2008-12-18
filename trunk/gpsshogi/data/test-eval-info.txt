@@ -82,3 +82,5 @@ RookPawnYX 6480
 PawnPtypePtype 2048
 CanCheckNonPawnPieceStandCombination 11250
 PromotedMinorPieces 18
+PieceKingRelativeNoSupport 8568
+NonPawnAttacked 128
