@@ -2070,21 +2070,31 @@ PieceKingRelativeNoSupport::featuresOneNonUniq(
       state.getKingPosition(BLACK),
       state.getKingPosition(WHITE),
     }};
-  for (int i = 0; i < osl::Piece::SIZE; ++i)
+
+  PieceMask black = (~state.effectedMask(BLACK)) & state.getOnBoardMask(BLACK);
+  black.reset(state.getKingPiece<BLACK>().number());
+  while (black.any())
   {
-    const osl::Piece piece = state.getPieceOf(i);
-    if (piece.ptype() == osl::KING || !piece.isOnBoard())
-      continue;
-    Player pl = piece.owner();
-    if (state.hasEffectBy(pl, piece.position()))
-      continue;
-    const int index_attack = index(piece.owner(), kings[alt(pl)],
+    const osl::Piece piece = state.getPieceOf(black.takeOneBit());
+    const int index_attack = index(BLACK, kings[WHITE],
 				   piece);
-    const int index_defense = index(piece.owner(), kings[pl],
+    const int index_defense = index(BLACK, kings[BLACK],
 				    piece) + ONE_DIM;
-    const int weight = (pl == BLACK ? 1 : -1);
-    diffs.add(index_attack, weight);
-    diffs.add(index_defense, weight);
+    diffs.add(index_attack, 1);
+    diffs.add(index_defense, 1);
+  }
+
+  PieceMask white = (~state.effectedMask(WHITE)) & state.getOnBoardMask(WHITE);
+  white.reset(state.getKingPiece<WHITE>().number());
+  while (white.any())
+  {
+    const osl::Piece piece = state.getPieceOf(white.takeOneBit());
+    const int index_attack = index(WHITE, kings[BLACK],
+				   piece);
+    const int index_defense = index(WHITE, kings[WHITE],
+				    piece) + ONE_DIM;
+    diffs.add(index_attack, -1);
+    diffs.add(index_defense, -1);
   }
 }
 

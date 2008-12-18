@@ -278,38 +278,27 @@ void gpsshogi::MajorGoldSilverAttacked::showSummary(std::ostream &os) const
   }
 }
 
-template <osl::Ptype PTYPE>
-void gpsshogi::NonPawnAttacked::featurePtype(
-  const NumEffectState &state,
-  IndexCacheI<MaxActiveWithDuplication> &features) const
-{
-  for (int i = PtypeTraits<PTYPE>::indexMin;
-       i < PtypeTraits<PTYPE>::indexLimit;
-       ++i)
-  {
-    const Piece piece = state.getPieceOf(i);
-    if (piece.isOnBoard() &&
-	state.hasEffectBy(alt(piece.owner()), piece.position()))
-    {
-      if (piece.owner() == BLACK)
-	features.add(index(state, piece), 1);
-      else
-	features.add(index(state, piece), -1);
-    }
-  }
-}
-
 void gpsshogi::
 NonPawnAttacked::featuresOneNonUniq(
   const NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &features) const
 {
-  featurePtype<ROOK>(state, features);
-  featurePtype<BISHOP>(state, features);
-  featurePtype<GOLD>(state, features);
-  featurePtype<SILVER>(state, features);
-  featurePtype<KNIGHT>(state, features);
-  featurePtype<LANCE>(state, features);
+  PieceMask black_attacked = state.effectedMask(WHITE) & state.getOnBoardMask(BLACK);
+  black_attacked.reset(state.getKingPiece<BLACK>().number());
+  black_attacked.clearBit<PAWN>();
+  while (black_attacked.any())
+  {
+    const Piece piece = state.getPieceOf(black_attacked.takeOneBit());
+    features.add(index(state, piece), 1);
+  }
+  PieceMask white_attacked = state.effectedMask(BLACK) & state.getOnBoardMask(WHITE);
+  black_attacked.reset(state.getKingPiece<WHITE>().number());
+  black_attacked.clearBit<PAWN>();
+  while (white_attacked.any())
+  {
+    const Piece piece = state.getPieceOf(white_attacked.takeOneBit());
+    features.add(index(state, piece), -1);
+  }
 }
 
 /* ------------------------------------------------------------------------- */
