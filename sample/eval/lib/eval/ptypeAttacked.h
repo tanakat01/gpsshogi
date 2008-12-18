@@ -67,9 +67,6 @@ namespace gpsshogi
   class NonPawnAttacked : public EvalComponentBoth
   {
   private:
-    template <Ptype PTYPE>
-    void featurePtype(const NumEffectState &state,
-		      IndexCacheI<MaxActiveWithDuplication> &features) const;
     int index(const NumEffectState &state, Piece piece) const
     {
       const bool has_support = state.hasEffectBy(piece.owner(),
