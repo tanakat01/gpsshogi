@@ -292,8 +292,8 @@ NonPawnAttacked::featuresOneNonUniq(
     features.add(index(state, piece), 1);
   }
   PieceMask white_attacked = state.effectedMask(BLACK) & state.getOnBoardMask(WHITE);
-  black_attacked.reset(state.getKingPiece<WHITE>().number());
-  black_attacked.clearBit<PAWN>();
+  white_attacked.reset(state.getKingPiece<WHITE>().number());
+  white_attacked.clearBit<PAWN>();
   while (white_attacked.any())
   {
     const Piece piece = state.getPieceOf(white_attacked.takeOneBit());
