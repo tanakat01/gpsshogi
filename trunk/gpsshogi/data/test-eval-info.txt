@@ -84,3 +84,5 @@ CanCheckNonPawnPieceStandCombination 11250
 PromotedMinorPieces 18
 PieceKingRelativeNoSupport 8568
 NonPawnAttacked 128
+PtypeYY 5184
+PawnPtypePtypeY 18432
