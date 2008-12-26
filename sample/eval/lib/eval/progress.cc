@@ -691,6 +691,8 @@ StableTestEval::StableTestEval()
   both.push_back(new PromotedMinorPieces);
   both.push_back(new PieceKingRelativeNoSupport);
   both.push_back(new NonPawnAttacked);
+  both.push_back(new PtypeYY);
+  both.push_back(new PawnPtypeOPtypeOY);
   addFinished();
 }
 
@@ -813,6 +815,8 @@ gpsshogi::YProgressProgress::YProgressProgress()
   both.push_back(new PromotedMinorPieces);
   both.push_back(new PieceKingRelativeNoSupport);
   both.push_back(new NonPawnAttacked);
+  both.push_back(new PtypeYY);
+  both.push_back(new PawnPtypeOPtypeOY);
   addFinished();
 }
 
