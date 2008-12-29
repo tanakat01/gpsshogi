@@ -301,6 +301,31 @@ NonPawnAttacked::featuresOneNonUniq(
   }
 }
 
+void gpsshogi::
+NonPawnAttackedKingRelatve::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  PieceMask black_attacked = state.effectedMask(WHITE) & state.getOnBoardMask(BLACK);
+  black_attacked.reset(state.getKingPiece<BLACK>().number());
+  black_attacked.clearBit<PAWN>();
+  while (black_attacked.any())
+  {
+    const Piece piece = state.getPieceOf(black_attacked.takeOneBit());
+    features.add(index(state, piece, true), 1);
+    features.add(index(state, piece, false), 1);
+  }
+  PieceMask white_attacked = state.effectedMask(BLACK) & state.getOnBoardMask(WHITE);
+  white_attacked.reset(state.getKingPiece<WHITE>().number());
+  white_attacked.clearBit<PAWN>();
+  while (white_attacked.any())
+  {
+    const Piece piece = state.getPieceOf(white_attacked.takeOneBit());
+    features.add(index(state, piece, true), -1);
+    features.add(index(state, piece, false), -1);
+  }
+}
+
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
 // ;;; mode:c++
