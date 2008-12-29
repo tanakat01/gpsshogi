@@ -693,6 +693,7 @@ StableTestEval::StableTestEval()
   both.push_back(new NonPawnAttacked);
   both.push_back(new PtypeYY);
   both.push_back(new PawnPtypeOPtypeOY);
+  both.push_back(new PawnDropX);
   addFinished();
 }
 
@@ -817,6 +818,7 @@ gpsshogi::YProgressProgress::YProgressProgress()
   both.push_back(new NonPawnAttacked);
   both.push_back(new PtypeYY);
   both.push_back(new PawnPtypeOPtypeOY);
+  both.push_back(new PawnDropX);
   addFinished();
 }
 
