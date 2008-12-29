@@ -82,6 +82,33 @@ namespace gpsshogi
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
     const std::string name() const { return "NonPawnAttacked"; }
   };
+  class NonPawnAttackedKingRelatve : public EvalComponentBoth
+  {
+  private:
+    int index(const NumEffectState &state, Piece piece, bool attack) const
+    {
+      const Position king =
+	state.getKingPosition(attack ? alt(piece.owner()) : piece.owner());
+      const int x_diff = std::abs(piece.position().x() - king.x());
+      const int y_diff = (piece.owner() == BLACK ?
+			  piece.position().y() - king.y() :
+			  king.y() - piece.position().y());
+      const bool has_support = state.hasEffectBy(piece.owner(),
+						 piece.position());
+      const bool same_turn = state.getTurn() == piece.owner();
+      return ((piece.ptype() + (same_turn ? 0 : PTYPE_SIZE) +
+	       (has_support ? 0 : PTYPE_SIZE * 2)) * 9 + x_diff) * 17 +
+	y_diff + 8 + (attack ? 0 : 9792);
+    }
+  public:
+    // turn, with self support, x, y, attack, defense
+    NonPawnAttackedKingRelatve()
+      : EvalComponentBoth(PTYPE_SIZE * 2 * 2 * 9 * 17 * 2) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "NonPawnAttackedKingRelatve"; }
+    size_t maxActive() const { return 160; }
+  };
 }
 #endif /* _PTYPEATTACKED_H */
 // ;;; Local Variables:
