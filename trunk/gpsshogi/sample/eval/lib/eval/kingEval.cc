@@ -1922,6 +1922,51 @@ osl::misc::CArray<int, 3> gpsshogi::King25EffectEachXTri::evalWithUpdateTri(
   if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
       mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
     return evalTri(state);
+  return last_values;
+}
+
+template <osl::Player Defense>
+void gpsshogi::King25EffectEachXYFeatures::featureOne(
+  const osl::state::NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  const Position king = state.getKingPosition<Defense>();
+  const int min_x = std::max(1, king.x() - 2);
+  const int max_x = std::min(9, king.x() + 2);
+  const int min_y = std::max(1, king.y() - 2);
+  const int max_y = std::min(9, king.y() + 2);
+  for (int x = min_x; x <= max_x; ++x)
+  {
+    for (int y = min_y; y <= max_y; ++y)
+    {
+      Position target(x, y);
+      if (Defense == BLACK)
+	features.add(index(state, target, Defense), 1);
+      else
+	features.add(index(state, target, Defense), -1);
+    }
+  }
+}
+
+void gpsshogi::King25EffectEachXYFeatures::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication>&diffs) const
+{
+  featureOne<BLACK>(state, diffs);
+  featureOne<WHITE>(state, diffs);
+}
+
+osl::misc::CArray<int, 2> gpsshogi::King25EffectEachXY::evalWithUpdateBoth(
+  const NumEffectState& state,
+  Move moved,
+  const CArray<int, 2> &last_values) const
+{
+  BoardMask mask = state.changedEffects();
+  mask.set(moved.from());
+  mask.set(moved.to());
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
+      mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
+    return evalBoth(state);
 
   return last_values;
 }
