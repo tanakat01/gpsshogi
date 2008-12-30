@@ -48,15 +48,15 @@ namespace gpsshogi
     const std::string name() const { return "NonPawnPieceStand"; };
   };
 
-  class NonPawnPieceStandCombination : public EvalComponentBoth
+  class NonPawnPieceStandCombination : public FeaturesOneNonUniq
   {
   public:
     // 3 * 3 * 5 * 5 * 5 * 5
     // rook bishop gold silver knight lance
-    NonPawnPieceStandCombination() : EvalComponentBoth(5625) { }
+    NonPawnPieceStandCombination() : FeaturesOneNonUniq(5625) { }
     const std::string name() const { return "NonPawnPieceStandCombination"; }
     size_t maxActive() const { return 4; };
-  protected:
+
     void featuresOneNonUniq(const NumEffectState &,
 			    IndexCacheI<MaxActiveWithDuplication>&) const;
     int index(int rook, int bishop, int gold, int silver,
@@ -79,35 +79,31 @@ namespace gpsshogi
 			    IndexCacheI<MaxActiveWithDuplication>&) const;
   };
 
-  class NonPawnPieceStandTurn : public EvalComponentBoth
+  class NonPawnPieceStandTurn : public FeaturesOneNonUniq
   {
   public:
-    NonPawnPieceStandTurn() : EvalComponentBoth(44) { }
-    void showSummary(std::ostream &os) const;
+    NonPawnPieceStandTurn() : FeaturesOneNonUniq(44) { }
     const std::string name() const { return "NonPawnPieceStandTurn"; }
-  protected:
+    void showSummary(const Weights&, std::ostream &os) const;
+
     void featuresOneNonUniq(const NumEffectState &,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
-  private:
     int index(Player player, Player turn, Ptype ptype, int count) const
     {
       return Ptype_Table.getIndexMin(ptype) - 18 + count +
 	(turn == player ? 22 : 0);
     }
   };
-  class PieceStandY : public EvalComponentBoth
+
+  class PieceStandY : public FeaturesOneNonUniq
   {
   public:
-    PieceStandY() : EvalComponentBoth(osl::Piece::SIZE * 9 * 2) { }
+    PieceStandY() : FeaturesOneNonUniq(osl::Piece::SIZE * 9 * 2) { }
     void featuresOneNonUniq(const NumEffectState &,
 			    IndexCacheI<MaxActiveWithDuplication>&) const;
     const std::string name() const { return "PieceStandY"; };
-    CArray<int, 2> evalWithUpdateBoth(const NumEffectState &state,
-				      Move moved,
-				      const CArray<int, 2> &last_value) const;
-  private:
-    int index(Ptype ptype, Player player, Position king, int count,
-	      bool attack) const
+    static int index(Ptype ptype, Player player, Position king, int count,
+		     bool attack) 
     {
       const int king_y = (player == BLACK ? king.y() : 10 - king.y());
       return (king_y - 1) * 40 + Ptype_Table.getIndexMin(ptype) + count +

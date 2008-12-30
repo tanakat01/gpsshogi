@@ -6,6 +6,8 @@ LOADLIBES += -lboost_thread$(BOOST_POSTFIX_MT) $(LDLIBS) -lz
 INCLUDES += -I../lib -I$(OSL_HOME)/lib/third_party/$(GTEST)/include
 GTEST_LIBES += $(OSL_HOME)/lib/third_party/$(GTEST)/lib/.libs/libgtest.a
 
+WARNING_FLAGS += -Wno-sign-compare
+
 CXXOPTFLAGS ?= -O -DDEBUG
 ifneq ($(CXX),icc)
 OTHERFLAGS = -pipe $(DEBUGFLAGS) $(CPUOPTION)

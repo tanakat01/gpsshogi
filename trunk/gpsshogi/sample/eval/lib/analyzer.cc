@@ -8,6 +8,7 @@
 #include "osl/apply_move/applyMove.h"
 #include "osl/eval/pieceEval.h"
 #include <boost/thread/mutex.hpp>
+#include <ext/algorithm>
 #include <iostream>
 
 // #define DEBUG_ALL
@@ -352,7 +353,8 @@ Analyzer::analyzeLeaf(NumEffectState& state,
   data.diffs.reserve(eval.maxActive()*2);
   eval.features(state, value, data.diffs);
   data.value = (int)value;
-  data.sort();
+  assert(__gnu_cxx::is_sorted(data.diffs.begin(), data.diffs.end()));
+
   osl::PieceEval pe(state);
   data.piece_value = pe.value();
 #ifdef DEBUG_ALL

@@ -104,12 +104,12 @@ namespace gpsshogi
     static bool canCheck(const NumEffectState &state, const Piece king);
   };
 
-  class KnightCheckY : public EvalComponentBoth
+  class KnightCheckY : public FeaturesOneNonUniq
   {
   public:
-    KnightCheckY() : EvalComponentBoth(9) { }
+    KnightCheckY() : FeaturesOneNonUniq(9) { }
     const std::string name() const { return "KnightCheckY"; }
-    void showSummary(std::ostream &os) const;
+    void showSummary(const Weights&, std::ostream &os) const;
   protected:
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
@@ -130,11 +130,11 @@ namespace gpsshogi
       return std::string("PawnDrop") + (is_defense ? "Defense" : "Attack"); };
   };
 
-  class PawnDropX : public EvalComponentBoth
+  class PawnDropX : public FeaturesOneNonUniq
   {
   public:
     // king x, x, attack defense
-    PawnDropX() : EvalComponentBoth(5 * 9 * 2) { }
+    PawnDropX() : FeaturesOneNonUniq(5 * 9 * 2) { }
     const std::string name() const { return "PawnDropX"; };
   protected:
     void featuresOneNonUniq(const NumEffectState &state,
@@ -239,11 +239,11 @@ namespace gpsshogi
     const std::string name() const { return "PawnAndEmptyAndPieceX"; }
   };
 
-  class PawnPtypeOPtypeO : public EvalComponentBoth
+  class PawnPtypeOPtypeO : public FeaturesOneNonUniq
   {
   public:
     // PtypeO, PtypeO
-    PawnPtypeOPtypeO() : EvalComponentBoth(1024) { }
+    PawnPtypeOPtypeO() : FeaturesOneNonUniq(1024) { }
     const std::string name() const { return "PawnPtypePtype"; }
     size_t maxActive() const { return 40; }
   protected:
@@ -251,11 +251,11 @@ namespace gpsshogi
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
   };
 
-  class PawnPtypeOPtypeOY : public EvalComponentBoth
+  class PawnPtypeOPtypeOY : public FeaturesOneNonUniq
   {
   public:
     // PtypeO, PtypeO, pawn y
-    PawnPtypeOPtypeOY() : EvalComponentBoth(1024 * 9) { }
+    PawnPtypeOPtypeOY() : FeaturesOneNonUniq(1024 * 9) { }
     const std::string name() const { return "PawnPtypePtypeY"; }
     size_t maxActive() const { return 40; }
   protected:
@@ -315,10 +315,10 @@ namespace gpsshogi
     const std::string name() const { return "PtypeX"; };
   };
 
-  class PromotedMinorPieces : public EvalComponentBoth
+  class PromotedMinorPieces : public FeaturesOneNonUniq
   {
   public:
-    PromotedMinorPieces() : EvalComponentBoth(9) { }
+    PromotedMinorPieces() : FeaturesOneNonUniq(9) { }
     const std::string name() const { return "PromotedMinorPieces"; }
     size_t maxActive() const { return 60; }
   protected:
@@ -331,11 +331,11 @@ namespace gpsshogi
 		   IndexCacheI<MaxActiveWithDuplication> &features) const;
   };
 
-  class PromotedMinorPiecesY : public EvalComponentBoth
+  class PromotedMinorPiecesY : public FeaturesOneNonUniq
   {
   public:
     // King Y, Attack and Defense
-    PromotedMinorPiecesY() : EvalComponentBoth(9 * 9 * 2) { }
+    PromotedMinorPiecesY() : FeaturesOneNonUniq(9 * 9 * 2) { }
     const std::string name() const { return "PromotedMinorPiecesY"; }
     size_t maxActive() const { return 60; }
   protected:
@@ -354,10 +354,10 @@ namespace gpsshogi
     }
   };
 
-  class KnightHead : public EvalComponentBoth
+  class KnightHead : public FeaturesOneNonUniq
   {
   public:
-    KnightHead() : EvalComponentBoth(9) { }
+    KnightHead() : FeaturesOneNonUniq(9) { }
     const std::string name() const { return "KnightHead"; }
   protected:
     void featuresOneNonUniq(const NumEffectState &state,

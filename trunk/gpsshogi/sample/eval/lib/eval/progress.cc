@@ -8,6 +8,7 @@
 #include "eval/minorPiece.h"
 #include "eval/majorPiece.h"
 #include "eval/ptypeAttacked.h"
+#include "eval/pieceEvalComponent.h"
 
 #include "osl/progress/effect5x3.h"
 #include "osl/progress/effect5x3d.h"
@@ -18,58 +19,6 @@
 #include <fstream>
 #include <iostream>
 
-namespace gpsshogi
-{
-  class PieceEvalComponent : public EvalComponent
-  {
-  private:
-    PieceEval piece_eval;
-  public:
-    PieceEvalComponent() : EvalComponent(osl::PTYPE_SIZE) {
-    }
-    int eval(const NumEffectState& state) const {
-      return piece_eval.eval(state);
-    }
-    void features(const NumEffectState& state, double& value,
-		  vector<std::pair<int, double> >& diffs, int offset) const {
-      piece_eval.features(state, value, diffs, offset);
-    }
-    int value(size_t index) const { return piece_eval.value(index); }
-    void add(int index, int delta) { piece_eval.add(index, delta); }
-    void setWeightScale(const double *w, const double& scale) {
-      piece_eval.setWeightScale(w, scale);
-    }
-    size_t dimension() const { return piece_eval.dimension(); }
-    size_t maxActive() const { return piece_eval.maxActive(); }
-    void saveWeight(double*w) const { piece_eval.saveWeight(w); }
-    void setRandom() { piece_eval.setRandom(); }
-    int evalWithUpdate(const NumEffectState& state,
-		       Move moved, int last_value) const {
-      return last_value + piece_eval.diff(moved);
-    }
-    void showSummary(std::ostream& os) const {
-      piece_eval.showSummary(os);
-    }
-    void showAll(std::ostream& os) const {
-      piece_eval.showAll(os);
-    }
-    int pieceValue(const NumEffectState& state, Piece p) const {
-      return piece_eval.pieceValue(state, p);
-    }
-    bool hasPieceValue() const {
-      return piece_eval.hasPieceValue();
-    }
-    void showEvalSummary(const NumEffectState& state) const {
-      piece_eval.showEvalSummary(state);
-    }
-    const std::string name() const { return "PieceEvalComponent"; };
-    void setZero()
-    {
-      vector<double> zero(osl::PTYPE_SIZE);
-      piece_eval.setWeightScale(&zero[0], 1.0);
-    }
-  };
-}
 
 
 
@@ -398,8 +347,8 @@ ProgressRichEvalBase::features(const NumEffectState& state, double& value,
   start = out.size();
   for (size_t i=0; i<both.size(); ++i) {
     CArray<double, 2> his_value;
-    both[i].features(state, his_value, out, offset+dim,
-			progressValue, progressMax());
+    both[i].featuresBoth(state, his_value, out, offset+dim,
+			 progressValue, progressMax());
     value += his_value[0] * (progressMax() - progressValue);
     value += his_value[1] * progressValue;
     dim += both[i].dimension();
@@ -675,25 +624,25 @@ StableTestEval::StableTestEval()
   endgame.push_back(new PawnDropY);
   endgame.push_back(new KnightCheck);
   both.push_back(new PieceKingRelativeBoth);
-  both.push_back(new NonPawnPieceStandCombination);
-  both.push_back(new NonPawnPieceStandTurn);
+  both.push_back(new EvalComponentBoth(new NonPawnPieceStandCombination));
+  both.push_back(new EvalComponentBoth(new NonPawnPieceStandTurn));
   both.push_back(new King25EffectEachX);
   both.push_back(new King25EffectEachY);
-  both.push_back(new RookPawnY);
+  both.push_back(new EvalComponentBoth(new RookPawnY));
   both.push_back(new RookEffectPiece);
   both.push_back(new BishopEffectPiece);
-  both.push_back(new PieceStandY);
-  both.push_back(new RookEffectPieceKingRelative);
-  both.push_back(new BishopEffectPieceKingRelative);
-  both.push_back(new RookPawnYX);
-  both.push_back(new PawnPtypeOPtypeO);
-  both.push_back(new CanCheckNonPawnPieceStandCombination);
-  both.push_back(new PromotedMinorPieces);
-  both.push_back(new PieceKingRelativeNoSupport);
-  both.push_back(new NonPawnAttacked);
+  both.push_back(new EvalComponentBoth(new PieceStandY));
+  both.push_back(new EvalComponentBoth(new RookEffectPieceKingRelative));
+  both.push_back(new EvalComponentBoth(new BishopEffectPieceKingRelative));
+  both.push_back(new EvalComponentBoth(new RookPawnYX));
+  both.push_back(new EvalComponentBoth(new PawnPtypeOPtypeO));
+  both.push_back(new EvalComponentBoth(new CanCheckNonPawnPieceStandCombination));
+  both.push_back(new EvalComponentBoth(new PromotedMinorPieces));
+  both.push_back(new EvalComponentBoth(new PieceKingRelativeNoSupport));
+  both.push_back(new EvalComponentBoth(new NonPawnAttacked));
   both.push_back(new PtypeYY);
-  both.push_back(new PawnPtypeOPtypeOY);
-  both.push_back(new PawnDropX);
+  both.push_back(new EvalComponentBoth(new PawnPtypeOPtypeOY));
+  both.push_back(new EvalComponentBoth(new PawnDropX));
   addFinished();
 }
 
@@ -728,6 +677,7 @@ gpsshogi::
 KProgressRichEval::~KProgressRichEval()
 {
 }
+
 
 
 
@@ -800,25 +750,25 @@ gpsshogi::YProgressProgress::YProgressProgress()
   endgame.push_back(new PawnDropY);
   endgame.push_back(new KnightCheck);
   both.push_back(new PieceKingRelativeBoth);
-  both.push_back(new NonPawnPieceStandCombination);
-  both.push_back(new NonPawnPieceStandTurn);
+  both.push_back(new EvalComponentBoth(new NonPawnPieceStandCombination));
+  both.push_back(new EvalComponentBoth(new NonPawnPieceStandTurn));
   both.push_back(new King25EffectEachX);
   both.push_back(new King25EffectEachY);
-  both.push_back(new RookPawnY);
+  both.push_back(new EvalComponentBoth(new RookPawnY));
   both.push_back(new RookEffectPiece);
   both.push_back(new BishopEffectPiece);
-  both.push_back(new PieceStandY);
-  both.push_back(new RookEffectPieceKingRelative);
-  both.push_back(new BishopEffectPieceKingRelative);
-  both.push_back(new RookPawnYX);
-  both.push_back(new PawnPtypeOPtypeO);
-  both.push_back(new CanCheckNonPawnPieceStandCombination);
-  both.push_back(new PromotedMinorPieces);
-  both.push_back(new PieceKingRelativeNoSupport);
-  both.push_back(new NonPawnAttacked);
+  both.push_back(new EvalComponentBoth(new PieceStandY));
+  both.push_back(new EvalComponentBoth(new RookEffectPieceKingRelative));
+  both.push_back(new EvalComponentBoth(new BishopEffectPieceKingRelative));
+  both.push_back(new EvalComponentBoth(new RookPawnYX));
+  both.push_back(new EvalComponentBoth(new PawnPtypeOPtypeO));
+  both.push_back(new EvalComponentBoth(new CanCheckNonPawnPieceStandCombination));
+  both.push_back(new EvalComponentBoth(new PromotedMinorPieces));
+  both.push_back(new EvalComponentBoth(new PieceKingRelativeNoSupport));
+  both.push_back(new EvalComponentBoth(new NonPawnAttacked));
   both.push_back(new PtypeYY);
-  both.push_back(new PawnPtypeOPtypeOY);
-  both.push_back(new PawnDropX);
+  both.push_back(new EvalComponentBoth(new PawnPtypeOPtypeOY));
+  both.push_back(new EvalComponentBoth(new PawnDropX));
   addFinished();
 }
 

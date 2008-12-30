@@ -559,7 +559,7 @@ void gpsshogi::BishopEffect::showSummary(std::ostream &os) const
 
 template <osl::Ptype MajorPiece>
 osl::PtypeO gpsshogi::
-MajorEffectPiece<MajorPiece>::getPtypeO(const NumEffectState &state,
+MajorEffectPieceFeatures<MajorPiece>::getPtypeO(const NumEffectState &state,
 					const Position pos,
 					const Player player,
 					const Direction dir) const
@@ -578,7 +578,7 @@ MajorEffectPiece<MajorPiece>::getPtypeO(const NumEffectState &state,
 }
 
 template <osl::Ptype MajorPiece>
-void gpsshogi::MajorEffectPiece<MajorPiece>::addPtypeO(
+void gpsshogi::MajorEffectPieceFeatures<MajorPiece>::addPtypeO(
   const Piece rook,
   const PtypeO ptypeO,
   IndexCacheI<MaxActiveWithDuplication> &features) const
@@ -601,7 +601,7 @@ void gpsshogi::MajorEffectPiece<MajorPiece>::addPtypeO(
 
 template <osl::Ptype MajorPiece>
 void gpsshogi::
-MajorEffectPiece<MajorPiece>::featuresOneNonUniq(
+MajorEffectPieceFeatures<MajorPiece>::featuresOneNonUniq(
   const NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &features) const
 {
@@ -660,13 +660,26 @@ MajorEffectPiece<MajorPiece>::evalWithUpdateBoth(
 }
 
 template <osl::Ptype MajorPiece>
+osl::misc::CArray<int, 3> gpsshogi::
+MajorEffectPieceTri<MajorPiece>::evalWithUpdateTri(
+  const NumEffectState& state,
+  Move moved,
+  const CArray<int, 3> &last_values) const
+{
+  if (state.anyEffectChanged<MajorPiece>())
+    return evalTri(state);
+
+  return last_values;
+}
+
+template <osl::Ptype MajorPiece>
 void gpsshogi::
-MajorEffectPiece<MajorPiece>::showSummary(std::ostream &os) const
+MajorEffectPieceFeatures<MajorPiece>::showSummary(const Weights& w, std::ostream &os) const
 {
   os << name();
   for (size_t i = 0; i < dimension(); ++i)
   {
-    os << " " << value(i);
+    os << " " << w.value(i);
   }
   os << std::endl;
 }
@@ -790,6 +803,8 @@ namespace gpsshogi
   template class MajorPieceYBase<BISHOP>;
   template class MajorEffectPiece<ROOK>;
   template class MajorEffectPiece<BISHOP>;
+  template class MajorEffectPieceTri<ROOK>;
+  template class MajorEffectPieceTri<BISHOP>;
   template class MajorEffectPieceKingRelative<ROOK>;
   template class MajorEffectPieceKingRelative<BISHOP>;
 }

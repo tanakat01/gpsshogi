@@ -66,12 +66,13 @@ namespace gpsshogi
     const std::string name() const { return "KingArea"; };
   }; 
 
-  class PieceKingRelativeBoth : public EvalComponentBoth
+  class PieceKingRelativeFeature : public FeaturesOneNonUniq
   {
-  private:
+  public:
     enum { ONE_DIM = 2142 };
-    int index(const Player player, const Position king,
-	      const Ptype ptype, const Position pos) const
+    PieceKingRelativeFeature() : FeaturesOneNonUniq(ONE_DIM * 2) { }
+    static int index(const Player player, const Position king,
+		     const Ptype ptype, const Position pos)
     {
       const int x = std::abs(pos.x() - king.x());
       const int y = (king.y() - pos.y()) *
@@ -79,23 +80,40 @@ namespace gpsshogi
       return (ptype - osl::PTYPE_PIECE_MIN) * 17 * 9 + (x * 17 + y);
     }
 
-    int index(const Player player, const Position king,
-	      const Piece piece) const
+    static int index(const Player player, const Position king,
+		     const Piece piece)
     {
       return index(player, king, piece.ptype(), piece.position());
     }
-  public:
-    // attack, defense
-    PieceKingRelativeBoth() : EvalComponentBoth(ONE_DIM * 2) { }
     size_t maxActive() const { return 160; }
     const std::string name() const { return "PieceKingRelativeBoth"; };
+    void featuresOneNonUniq(const NumEffectState &,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+
+    template <int N>
+    static CArray<int, N> evalWithUpdateMulti(const NumEffectState& state,
+					      Move moved,
+					      const CArray<int, N> &last_values,
+					      const Weights& w);
+  };
+  class PieceKingRelativeBoth : public EvalComponentBoth
+  {
+  public:
+    // attack, defense
+    PieceKingRelativeBoth() : EvalComponentBoth(new PieceKingRelativeFeature) { }
     CArray<int, 2> evalWithUpdateBoth(
       const NumEffectState& state,
       Move moved,
       const CArray<int, 2> &last_values) const;
-  protected:
-    void featuresOneNonUniq(const NumEffectState &,
-			    IndexCacheI<MaxActiveWithDuplication> &) const;
+  };
+  class PieceKingRelativeTri : public EvalComponentTri
+  {
+  public:
+    PieceKingRelativeTri() : EvalComponentTri(new PieceKingRelativeFeature) { }
+    CArray<int, 3> evalWithUpdateTri(
+      const NumEffectState& state,
+      Move moved,
+      const CArray<int, 3> &last_values) const;
   };
 
   class PieceKingRelativeBase : public EvalComponent
@@ -606,13 +624,13 @@ namespace gpsshogi
     const std::string name() const { return "King25EffectEach"; }
   };
 
-  class King25EffectEachY : public EvalComponentBoth
+  class King25EffectEachYFeatures : public FeaturesOneNonUniq
   {
-  private:
+  public:
     // rel_y, abs_x, effect state, owner of piece, king_y
     enum { DIM = 5 * 3 * King25EffectEach::STATE_MAX * 3 * 9 }; // 3240
-    int index(const NumEffectState &state, Position target,
-	      Player defense) const
+    static int index(const NumEffectState &state, Position target,
+		     Player defense)
     {
       const Position king = state.getKingPosition(defense);
       const Piece piece = state.getPieceAt(target);
@@ -639,23 +657,39 @@ namespace gpsshogi
     void featureOne(const osl::state::NumEffectState &state,
 		    IndexCacheI<MaxActiveWithDuplication> &features) const;
   public:
-    King25EffectEachY() : EvalComponentBoth(DIM) { }
+    King25EffectEachYFeatures() : FeaturesOneNonUniq(DIM) { }
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
+    const std::string name() const { return "King25EffectEachY"; }
+  };
+  class King25EffectEachY : public EvalComponentBoth
+  {
+  public:
+    King25EffectEachY() : EvalComponentBoth(new King25EffectEachYFeatures) { }
+
     CArray<int, 2> evalWithUpdateBoth(
       const NumEffectState& state,
       Move moved,
       const CArray<int, 2> &last_values) const;
-    const std::string name() const { return "King25EffectEachY"; }
+  };
+  class King25EffectEachYTri : public EvalComponentTri
+  {
+  public:
+    King25EffectEachYTri() : EvalComponentTri(new King25EffectEachYFeatures) { }
+
+    CArray<int, 3> evalWithUpdateTri(
+      const NumEffectState& state,
+      Move moved,
+      const CArray<int, 3> &last_values) const;
   };
 
-  class King25EffectEachX : public EvalComponentBoth
+  class King25EffectEachXFeatures : public FeaturesOneNonUniq
   {
-  private:
+  public:
     // rel_y, rel_x, effect state, owner of piece, king_x
     enum { DIM = 5 * 5 * King25EffectEach::STATE_MAX * 3 * 5 }; // 3000
-    int index(const NumEffectState &state, Position target,
-	      Player defense) const
+    static int index(const NumEffectState &state, Position target,
+		     Player defense)
     {
       const Position king = state.getKingPosition(defense);
       const Piece piece = state.getPieceAt(target);
@@ -687,14 +721,28 @@ namespace gpsshogi
     void featureOne(const osl::state::NumEffectState &state,
 		    IndexCacheI<MaxActiveWithDuplication> &features) const;
   public:
-    King25EffectEachX() : EvalComponentBoth(DIM) { }
+    King25EffectEachXFeatures() : FeaturesOneNonUniq(DIM) { }
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
+    const std::string name() const { return "King25EffectEachX"; }
+  };
+  class King25EffectEachX : public EvalComponentBoth
+  {
+  public:
+    King25EffectEachX() : EvalComponentBoth(new King25EffectEachXFeatures) { }
     CArray<int, 2> evalWithUpdateBoth(
       const NumEffectState& state,
       Move moved,
       const CArray<int, 2> &last_values) const;
-    const std::string name() const { return "King25EffectEachX"; }
+  };
+  class King25EffectEachXTri : public EvalComponentTri
+  {
+  public:
+    King25EffectEachXTri() : EvalComponentTri(new King25EffectEachXFeatures) { }
+    CArray<int, 3> evalWithUpdateTri(
+      const NumEffectState& state,
+      Move moved,
+      const CArray<int, 3> &last_values) const;
   };
 
   class KingXBlocked : public EvalComponent
@@ -741,7 +789,7 @@ namespace gpsshogi
     const std::string name() const { return "AnagumaEmpty"; }
   };
 
-  class PieceKingRelativeNoSupport : public EvalComponentBoth
+  class PieceKingRelativeNoSupport : public FeaturesOneNonUniq
   {
   private:
     enum { ONE_DIM = 2142 };
@@ -759,7 +807,7 @@ namespace gpsshogi
       return index(player, king, piece.ptype(), piece.position());
     }
   public:
-    PieceKingRelativeNoSupport() : EvalComponentBoth(ONE_DIM * 2) { }
+    PieceKingRelativeNoSupport() : FeaturesOneNonUniq(ONE_DIM * 2) { }
     size_t maxActive() const { return 160; }
     const std::string name() const { return "PieceKingRelativeNoSupport"; } 
   protected:
@@ -768,32 +816,29 @@ namespace gpsshogi
       IndexCacheI<MaxActiveWithDuplication> &diffs) const;
   };
 
-  class PtypeYY : public EvalComponentBoth
+  class PtypeYYFeatures : public FeaturesOneNonUniq
   {
   public:
     // 32 (ptypeo) * 9 (piece y) * 9 (king y)
-    PtypeYY() : EvalComponentBoth(2592) { }
+    enum { DIM = 2592 };
+    PtypeYYFeatures() : FeaturesOneNonUniq(DIM) { }
     // 40 (piece size) * 2 (attack, defense) * 2 (opening, ending)
     size_t maxActive() const { return 160; }
     const std::string name() const { return "PtypeYY"; }
-    CArray<int, 2> evalWithUpdateBoth(
-      const NumEffectState& state,
-      Move moved,
-      const CArray<int, 2> &last_values) const;
   protected:
     void featuresOneNonUniq(
       const NumEffectState &state,
       IndexCacheI<MaxActiveWithDuplication> &diffs) const;
-  private:
+  public:
     template <Player KingPlayer>
-    int index(const Piece p, const Position king) const
+    static int index(const Piece p, const Position king) 
     {
       return index<KingPlayer>(p.ptypeO(), p.position(), king);
     }
 
     template <Player KingPlayer>
-    int index(const PtypeO ptypeO, const Position position,
-	      const Position king) const
+    static int index(const PtypeO ptypeO, const Position position,
+		     const Position king) 
     {
       const int king_y = (KingPlayer == BLACK ? king.y() : 10 - king.y());
       const int piece_y = (KingPlayer == BLACK ? position.y() :
@@ -802,12 +847,38 @@ namespace gpsshogi
 	(KingPlayer == BLACK ? ptypeO :
 	 newPtypeO(alt(getOwner(ptypeO)), getPtype(ptypeO))) - PTYPEO_MIN;
     }
+    template <int N>
+    static CArray<int, N> evalWithUpdateMulti(
+      const NumEffectState& state,
+      Move moved,
+      const CArray<int, N> &last_values,
+      const Weights& w);
+  };
+  class PtypeYY : public EvalComponentBoth
+  {
+  public:
+    PtypeYY() : EvalComponentBoth(new PtypeYYFeatures) { }
+    CArray<int, 2> evalWithUpdateBoth(
+      const NumEffectState& state,
+      Move moved,
+      const CArray<int, 2> &last_values) const;
+
+  };
+  class PtypeYYTri : public EvalComponentTri
+  {
+  public:
+    PtypeYYTri() : EvalComponentTri(new PtypeYYFeatures) { }
+    CArray<int, 3> evalWithUpdateTri(
+      const NumEffectState& state,
+      Move moved,
+      const CArray<int, 3> &last_values) const;
+
   };
 
-  class King3Pieces : public EvalComponentBoth {
+  class King3Pieces : public FeaturesOneNonUniq {
   public:
     // ptypeo * ptypeo * (H V D)
-    King3Pieces() : EvalComponentBoth(32 * 32 * 3) { }
+    King3Pieces() : FeaturesOneNonUniq(32 * 32 * 3) { }
     const std::string name() const { return "King3Pieces"; }
     size_t macActive() const { return 8; }
   protected:

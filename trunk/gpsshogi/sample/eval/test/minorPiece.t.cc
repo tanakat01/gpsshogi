@@ -8,11 +8,15 @@ using namespace osl;
 using namespace osl::state;
 using namespace osl::record;
 
-class PromotedMinorPiecesTest : public gpsshogi::PromotedMinorPieces
+typedef osl::FixedCapacityVector<std::pair<int,int>,gpsshogi::MaxActiveWithDuplication> features_t;
+class PromotedMinorPiecesTest : public gpsshogi::EvalComponentBoth
 {
 public:
+  PromotedMinorPiecesTest() : gpsshogi::EvalComponentBoth(new gpsshogi::PromotedMinorPieces)
+  {
+  }
   void getFeatures(const osl::state::NumEffectState &state,
-		   osl::stl::vector<std::pair<int, int> > &features) const
+		   features_t &features) const
   {
     featuresOne(state, features);
   }
@@ -32,7 +36,7 @@ TEST(PromotedMinorPiecesTest, features)
 				 "P8 * +KA *  *  *  *  * +HI * \n"
 				 "P9+KY+KE+GI+KI+OU+KI+GI+KE+KY\n"
 				 "+\n").getInitialState());
-    osl::stl::vector<std::pair<int, int> > features;
+    features_t features;
     PromotedMinorPiecesTest test;
     test.getFeatures(state, features);
     ASSERT_EQ(0, features.size());
@@ -50,7 +54,7 @@ TEST(PromotedMinorPiecesTest, features)
 				 "P8 * +KA *  *  *  *  * +HI * \n"
 				 "P9+KY+KE+GI+KI+OU+KI+GI+KE * \n"
 				 "+\n").getInitialState());
-    osl::stl::vector<std::pair<int, int> > features;
+    features_t features;
     PromotedMinorPiecesTest test;
     test.getFeatures(state, features);
     ASSERT_EQ(1, features.size());
@@ -70,7 +74,7 @@ TEST(PromotedMinorPiecesTest, features)
 				 "P8 * +KA *  *  *  *  * +HI * \n"
 				 "P9+KY+KE+GI+KI+OU+KI+GI+KE+KY\n"
 				 "+\n").getInitialState());
-    osl::stl::vector<std::pair<int, int> > features;
+    features_t features;
     PromotedMinorPiecesTest test;
     test.getFeatures(state, features);
     ASSERT_EQ(2, features.size());
@@ -92,7 +96,7 @@ TEST(PromotedMinorPiecesTest, features)
 				 "P8 * +KA *  *  *  *  * +HI * \n"
 				 "P9+KY+KE+GI+KI+OU+KI+GI+KE+KY\n"
 				 "+\n").getInitialState());
-    osl::stl::vector<std::pair<int, int> > features;
+    features_t features;
     PromotedMinorPiecesTest test;
     test.getFeatures(state, features);
     ASSERT_EQ(2, features.size());
@@ -112,7 +116,7 @@ TEST(PromotedMinorPiecesTest, features)
 				 "P8 * +KA *  *  *  *  * +HI * \n"
 				 "P9+KY+KE+GI+KI+OU+KI+GI+KE+KY\n"
 				 "+\n").getInitialState());
-    osl::stl::vector<std::pair<int, int> > features;
+    features_t features;
     PromotedMinorPiecesTest test;
     test.getFeatures(state, features);
     ASSERT_EQ(1, features.size());

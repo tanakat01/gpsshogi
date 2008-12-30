@@ -1,6 +1,7 @@
 #include "eval/eval.h"
 #include "eval/progress.h"
 #include "eval/progressFeature.h"
+#include "eval/openMidEnding.h"
 #include "analyzer.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/record/csaString.h"
@@ -9,6 +10,7 @@
 #include "osl/oslConfig.h"
 #include "osl/eval/experimental/testEval.h"
 #include "osl/progress/experimental/testProgress.h"
+#include <ext/algorithm>
 #include <fstream>
 #include <iostream>
 
@@ -32,7 +34,7 @@ protected:
   {
     int sum = 0;
     for (size_t i=0; i<diff.size(); ++i) {
-      sum += (int)(eval.value(diff[i].first)*diff[i].second);
+      sum += (int)(eval.flatValue(diff[i].first)*diff[i].second);
     }
     return sum;
   }
@@ -69,12 +71,13 @@ protected:
 	  double features_value = -1;
 	  vector<std::pair<int, double> > diffs;
 	  evals[j].features(state, features_value, diffs, 0);
+          ASSERT_TRUE(__gnu_cxx::is_sorted(diffs.begin(), diffs.end()));
 
 	  if (value != total(evals[j], diffs)) {
 	    std::cerr << "eval " << j << "\n" << state << m << " " << features_value << "\n";
 	    for (size_t k=0; k<diffs.size(); ++k)
 	      std::cerr << diffs[k].first << " " << diffs[k].second
-			<< "  " << evals[j].value(diffs[k].first) << "\n";
+			<< "  " << evals[j].flatValue(diffs[k].first) << "\n";
 	    std::cerr << "inequality " << value << " " << total(evals[j], diffs) << "\n";
 	  }
 	  EXPECT_EQ(value, total(evals[j], diffs));
@@ -194,6 +197,8 @@ TEST_F(EvalTest, testConsistentProgress)
   evals.push_back(new gpsshogi::HandProgressFeatureEval());
   evals.push_back(new gpsshogi::EffectProgressFeatureEval());
   evals.push_back(new gpsshogi::YProgressProgress());
+  evals.push_back(new gpsshogi::OpenMidEndingForTest(1));
+  evals.push_back(new gpsshogi::KOpenMidEnding());
   testConsistentBase(evals, 0.1 * 16);
 }
 
@@ -211,6 +216,8 @@ TEST_F(EvalTest, testConsistentUpdate)
   evals.push_back(new gpsshogi::HandProgressFeatureEval());
   evals.push_back(new gpsshogi::EffectProgressFeatureEval());
   evals.push_back(new gpsshogi::YProgressProgress());
+  evals.push_back(new gpsshogi::OpenMidEndingForTest(1));
+  evals.push_back(new gpsshogi::KOpenMidEnding());
 //  evals.push_back(new gpsshogi::ProgressEval());
 
   osl::vector<int> values(evals.size());
@@ -268,6 +275,8 @@ TEST_F(EvalTest, testSymmetry)
   evals.push_back(new gpsshogi::HandProgressFeatureEval());
   evals.push_back(new gpsshogi::EffectProgressFeatureEval());
   evals.push_back(new gpsshogi::YProgressProgress());
+  evals.push_back(new gpsshogi::OpenMidEndingForTest(1));
+  evals.push_back(new gpsshogi::KOpenMidEnding());
   // evals.push_back(new gpsshogi::ProgressEval());
   for (size_t j=0; j<evals.size(); ++j) {
     evals[j].setRandom();

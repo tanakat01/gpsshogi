@@ -24,12 +24,6 @@ EvalBase::~EvalBase()
 {
 }    
 
-size_t gpsshogi::
-EvalBase::maxActive() const
-{
-  return dimension();
-}    
-
 void gpsshogi::
 EvalBase::showSummary(std::ostream&) const
 {
@@ -63,6 +57,12 @@ EvalBase::pawnValue() const
 {
   return 128;
 }
+
+size_t gpsshogi::
+Eval::maxActive() const
+{
+  return dimension();
+}    
 
 /* ------------------------------------------------------------------------- */
 
@@ -163,7 +163,7 @@ PieceEval::features(const NumEffectState& state, double& value,
     const double d = differential(state, i);
     if (d) {
       diffs.push_back(std::make_pair((int)i+offset, d));
-      value += this->value(i)*d;
+      value += this->flatValue(i)*d;
     }
   }
 }
@@ -215,19 +215,27 @@ EvalComponent::evalWithUpdate(const NumEffectState& state, Move moved, int last_
   return eval(state);
 }
 
-void gpsshogi::
-EvalComponentBoth::featuresOne(const NumEffectState &state,
-			       vector<std::pair<int, int> >&out) const
+/* ------------------------------------------------------------------------- */
+
+gpsshogi::
+EvalComponentBoth::~EvalComponentBoth()
 {
-  IndexCacheI<MaxActiveWithDuplication> features;
-  featuresOneNonUniq(state, features);
-  features.uniqWrite(out, 0);
 }
-void gpsshogi::
-EvalComponentBoth::featuresOneNonUniq(const NumEffectState &state,
-				      IndexCacheI<MaxActiveWithDuplication>& out) const
+
+gpsshogi::
+FeaturesOneNonUniq::~FeaturesOneNonUniq()
 {
-  std::cerr << "FeaturesOneNonUniq not implemented" << std::endl;
+}
+
+size_t gpsshogi::
+FeaturesOneNonUniq::maxActive() const
+{
+  return one_dim;
+}
+
+void gpsshogi::
+FeaturesOneNonUniq::showSummary(const Weights&, std::ostream &os) const
+{
 }
 
 /* ------------------------------------------------------------------------- */
@@ -356,7 +364,7 @@ RichEval::save(const char *filename) const
     os << 1 << std::endl;
   } else {
     for (size_t i=0; i<piece.dimension(); ++i)
-      os << piece.value(i) << std::endl;
+      os << piece.flatValue(i) << std::endl;
   }
   for (size_t i=0; i<others.size(); ++i) {
     for (size_t j=0; j<others[i].dimension(); ++j)
@@ -544,23 +552,7 @@ int gpsshogi::
 ProgressEval::evalOther(const NumEffectState& state) const
 {
   int sum = 0;
-  osl::FixedCapacityVector<int,40> indices;
-  for (int i=PtypeTraits<BISHOP>::indexMin;
-       i<PtypeTraits<BISHOP>::indexLimit;++i)
-    indices.push_back(i);
-  for (int i=PtypeTraits<ROOK>::indexMin;
-       i<PtypeTraits<ROOK>::indexLimit;++i)
-    indices.push_back(i);
-  
-  // bishop, rook mobility
-  for (size_t i=0; i<indices.size(); ++i) {
-    const Piece p = state.getPieceOf(indices[i]);
-    if (! p.isOnBoard())
-      continue;
-    const int index = this->index(state, p);
-    const int value = this->value(index);
-    sum += (p.owner()==BLACK) ? value : -value;  
-  }
+  // add here
   return sum;
 }
 
@@ -572,23 +564,7 @@ ProgressEval::features(const NumEffectState& state, double& value,
   diffs.push_back(std::make_pair(0+offset, pe));
   value = pe*this->value(0);
 
-  // bishop, rook mobility
-  FixedCapacityVector<int,40> indices;
-  for (int i=PtypeTraits<BISHOP>::indexMin;
-       i<PtypeTraits<BISHOP>::indexLimit;++i)
-    indices.push_back(i);
-  for (int i=PtypeTraits<ROOK>::indexMin;
-       i<PtypeTraits<ROOK>::indexLimit;++i)
-    indices.push_back(i);
-  for (size_t i=0; i<indices.size(); ++i) {
-    const Piece p = state.getPieceOf(indices[i]);
-    if (! p.isOnBoard())
-      continue;
-    const int index = this->index(state, p);
-    const int v = this->value(index);
-    diffs.push_back(std::make_pair(index+offset, (p.owner() == BLACK) ? 1.0 : -1.0));
-    value += (p.owner()==BLACK) ? v : -v;
-  }
+  // add here
 }
 
 bool gpsshogi::
