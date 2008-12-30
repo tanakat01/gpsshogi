@@ -745,6 +745,62 @@ namespace gpsshogi
       const CArray<int, 3> &last_values) const;
   };
 
+  class King25EffectEachXYFeatures : public FeaturesOneNonUniq
+  {
+  private:
+    int index(const NumEffectState &state, Position target,
+	      Player defense) const
+    {
+      const Position king = state.getKingPosition(defense);
+      const Piece piece = state.getPieceAt(target);
+      // [-2, 2]
+      int rel_x = king.x() - target.x();
+      // [-2, +2]
+      const int rel_y = (target.y() - king.y()) * (defense == BLACK ? 1 : -1);
+      const int king_x = (king.x() > 5 ? 10 - king.x() : king.x());
+      const int king_y = (defense == BLACK ? king.y() : 10 - king.y());
+      if ((defense == BLACK && king.x() >= 6) ||
+	  (defense == WHITE && king.x() >= 5))
+      {
+	rel_x = -rel_x;
+      }
+      int piece_owner;
+      if (piece.isEmpty())
+	piece_owner = 0;
+      else if (piece.owner() == defense)
+	piece_owner = 1;
+      else
+	piece_owner = 2;
+
+      int val = ((rel_y + 2 +
+		  (rel_x + 2) * 5 +
+		  King25EffectEach::effectState(state, target, defense) * 5 * 5 +
+		  piece_owner * 5 * 5 * 8) * 9 + king_y - 1) * 5 + king_x - 1;
+      return val;
+    }
+    template <osl::Player Defense>
+    void featureOne(const osl::state::NumEffectState &state,
+		    IndexCacheI<MaxActiveWithDuplication> &features) const;
+  public:
+    // x, y, rel_x, rel_y, effect state, owner of piece
+    King25EffectEachXYFeatures()
+      : FeaturesOneNonUniq(5 * 9 * 5 * 5 * King25EffectEach::STATE_MAX * 3) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
+    const std::string name() const { return "King25EffectEachXY"; }
+  };
+
+  class King25EffectEachXY : public EvalComponentBoth
+  {
+  public:
+    King25EffectEachXY()
+      : EvalComponentBoth(new King25EffectEachXYFeatures) { }
+    CArray<int, 2> evalWithUpdateBoth(
+      const NumEffectState& state,
+      Move moved,
+      const CArray<int, 2> &last_values) const;
+  };
+
   class KingXBlocked : public EvalComponent
   {
   protected:
