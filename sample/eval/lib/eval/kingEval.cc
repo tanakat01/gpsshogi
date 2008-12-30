@@ -2098,7 +2098,7 @@ PieceKingRelativeNoSupport::featuresOneNonUniq(
   }
 }
 
-void gpsshogi::PtypeYY::PtypeYY::featuresOneNonUniq(
+void gpsshogi::PtypeYY::featuresOneNonUniq(
   const NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &diffs) const
 {
@@ -2164,6 +2164,42 @@ osl::misc::CArray<int, 2> gpsshogi::PtypeYY::evalWithUpdateBoth(
   return result;
 }
 
+void gpsshogi::King3Pieces::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &diffs) const
+{
+  featuresKing<BLACK>(state, diffs);
+  featuresKing<WHITE>(state, diffs);
+}
+
+template <osl::Player King>
+void gpsshogi::King3Pieces::featuresKing(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &diffs) const
+{
+  const int weight = (King == BLACK ? 1 : -1);
+  const Position king = state.getKingPosition<King>();
+  diffs.add(
+    index(King,
+	  state.getPieceAt(Board_Table.nextPosition(King, king, U)).ptypeO(),
+	  state.getPieceAt(Board_Table.nextPosition(King, king, D)).ptypeO(),
+	  VERTICAL), weight);
+  diffs.add(
+    index(King,
+	  state.getPieceAt(Board_Table.nextPosition(King, king, L)).ptypeO(),
+	  state.getPieceAt(Board_Table.nextPosition(King, king, R)).ptypeO(),
+	  HORIZONTAL), weight);
+  diffs.add(
+    index(King,
+	  state.getPieceAt(Board_Table.nextPosition(King, king, UL)).ptypeO(),
+	  state.getPieceAt(Board_Table.nextPosition(King, king, DR)).ptypeO(),
+	  DIAGONAL), weight);
+  diffs.add(
+    index(King,
+	  state.getPieceAt(Board_Table.nextPosition(King, king, UR)).ptypeO(),
+	  state.getPieceAt(Board_Table.nextPosition(King, king, DL)).ptypeO(),
+	  DIAGONAL), weight);
+}
 
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:

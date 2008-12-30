@@ -803,6 +803,41 @@ namespace gpsshogi
 	 newPtypeO(alt(getOwner(ptypeO)), getPtype(ptypeO))) - PTYPEO_MIN;
     }
   };
+
+  class King3Pieces : public EvalComponentBoth {
+  public:
+    // ptypeo * ptypeo * (H V D)
+    King3Pieces() : EvalComponentBoth(32 * 32 * 3) { }
+    const std::string name() const { return "King3Pieces"; }
+    size_t macActive() const { return 8; }
+  protected:
+    void featuresOneNonUniq(
+      const NumEffectState &state,
+      IndexCacheI<MaxActiveWithDuplication> &diffs) const;
+  private:
+    enum Direction
+    {
+      HORIZONTAL = 0,
+      VERTICAL,
+      DIAGONAL,
+    };
+    int index(const Player king, PtypeO p1, PtypeO p2,
+	      Direction dir) const
+    {
+      if (king == WHITE)
+      {
+	if (isPiece(p1))
+	  p1 = newPtypeO(alt(getOwner(p1)), getPtype(p1));
+	if (isPiece(p2))
+	  p2 = newPtypeO(alt(getOwner(p2)), getPtype(p2));
+      }
+      return ptypeOIndex(p1) * 32 + ptypeOIndex(p2) + 1024 * dir;
+    }
+    template <Player King>
+    void featuresKing(
+      const NumEffectState &state,
+      IndexCacheI<MaxActiveWithDuplication> &diffs) const;
+  };
 }
 
 
