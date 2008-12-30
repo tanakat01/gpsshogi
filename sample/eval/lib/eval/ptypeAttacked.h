@@ -64,7 +64,7 @@ namespace gpsshogi
     const std::string name() const { return "MajorGoldSilverAttacked"; };
   };
 
-  class NonPawnAttacked : public EvalComponentBoth
+  class NonPawnAttacked : public FeaturesOneNonUniq
   {
   private:
     int index(const NumEffectState &state, Piece piece) const
@@ -77,12 +77,12 @@ namespace gpsshogi
     }
   public:
     // turn, with self support
-    NonPawnAttacked() : EvalComponentBoth(PTYPE_SIZE * 2 * 2) { }
+    NonPawnAttacked() : FeaturesOneNonUniq(PTYPE_SIZE * 2 * 2) { }
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
     const std::string name() const { return "NonPawnAttacked"; }
   };
-  class NonPawnAttackedKingRelatve : public EvalComponentBoth
+  class NonPawnAttackedKingRelatve : public FeaturesOneNonUniq
   {
   private:
     int index(const NumEffectState &state, Piece piece, bool attack) const
@@ -103,7 +103,7 @@ namespace gpsshogi
   public:
     // turn, with self support, x, y, attack, defense
     NonPawnAttackedKingRelatve()
-      : EvalComponentBoth(PTYPE_SIZE * 2 * 2 * 9 * 17 * 2) { }
+      : FeaturesOneNonUniq(PTYPE_SIZE * 2 * 2 * 9 * 17 * 2) { }
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
     const std::string name() const { return "NonPawnAttackedKingRelatve"; }

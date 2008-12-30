@@ -451,12 +451,12 @@ KnightCheckY::featuresOneNonUniq(
     features.add(9 - white.position().y(), -1);
 }
 
-void gpsshogi::KnightCheckY::showSummary(std::ostream &os) const
+void gpsshogi::KnightCheckY::showSummary(const Weights& w, std::ostream &os) const
 {
   os << name();
   for (size_t i = 0; i < dimension(); ++i)
   {
-    os << " " << value(i);
+    os << " " << w.value(i);
   }
   os << std::endl;
 }

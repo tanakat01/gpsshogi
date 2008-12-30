@@ -198,6 +198,7 @@ ProgressFeatureBase::features(const NumEffectState& state, double& value,
 			   int offset) const
 {
   test_eval_t eval(state);
+  const size_t org_size = out.size();  
 
   int dim = 0, progress = 0;
   for (size_t i=0; i<all.size(); ++i) {
@@ -224,6 +225,8 @@ ProgressFeatureBase::features(const NumEffectState& state, double& value,
 		  eval.progressIndependentValue(),
 		  eval.openingValue(),
 		  eval.endgameValue());
+
+  std::sort(out.begin()+org_size, out.end()); // todo: sort output of each feature
 }
 
 void gpsshogi::

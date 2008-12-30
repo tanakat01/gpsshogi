@@ -120,13 +120,15 @@ void gpsshogi::PieceStand::features(
   int offset) const
 {
   value = 0.0;
-  for (size_t i = 0; i < osl::PieceStand::order.size(); ++i)
+  const CArray<Ptype,8> order = {{ PAWN, KNIGHT, SILVER, GOLD, KING, LANCE, BISHOP, ROOK }};
+
+  for (size_t i = 0; i < order.size(); ++i)
   {
-    const Ptype ptype = osl::PieceStand::order[i];
+    const Ptype ptype = order[i];
     const int black_count =
-      state.countPiecesOnStand(osl::BLACK, osl::PieceStand::order[i]);
+      state.countPiecesOnStand(osl::BLACK, ptype);
     const int white_count =
-      state.countPiecesOnStand(osl::WHITE, osl::PieceStand::order[i]);
+      state.countPiecesOnStand(osl::WHITE, ptype);
     if (black_count > white_count)
     {
       for (int j = white_count; j < black_count; ++j)
@@ -206,8 +208,16 @@ void gpsshogi::NonPawnPieceStand::features(
   {
     value += this->value(black_total);
     value -= this->value(white_total);
-    diffs.push_back(std::make_pair(offset + black_total, 1));
-    diffs.push_back(std::make_pair(offset + white_total, -1));
+    if (black_total < white_total) 
+    {
+      diffs.push_back(std::make_pair(offset + black_total, 1));
+      diffs.push_back(std::make_pair(offset + white_total, -1));
+    }
+    else 
+    {
+      diffs.push_back(std::make_pair(offset + white_total, -1));
+      diffs.push_back(std::make_pair(offset + black_total, 1));
+    }
   }
 }
 
@@ -312,7 +322,7 @@ NonPawnPieceStandTurn::featuresOneNonUniq(
   }
 }
 
-void gpsshogi::NonPawnPieceStandTurn::showSummary(std::ostream &os) const
+void gpsshogi::NonPawnPieceStandTurn::showSummary(const Weights& w, std::ostream &os) const
 {
   os << "Stand (not your turn)";
   for (size_t i = 0; i < osl::PieceStand::order.size(); ++i)
@@ -325,7 +335,7 @@ void gpsshogi::NonPawnPieceStandTurn::showSummary(std::ostream &os) const
 	 j < Ptype_Table.getIndexLimit(ptype);
 	 ++j)
     {
-      os << this->value(j - 18) << " ";
+      os << w.value(j - 18) << " ";
     }
     os << std::endl;
   }
@@ -340,7 +350,7 @@ void gpsshogi::NonPawnPieceStandTurn::showSummary(std::ostream &os) const
 	 j < Ptype_Table.getIndexLimit(ptype);
 	 ++j)
     {
-      os << this->value(j - 18 + 22) << " ";
+      os << w.value(j - 18 + 22) << " ";
     }
     os << std::endl;
   }
@@ -380,6 +390,8 @@ void gpsshogi::PieceStandY::featuresOneNonUniq(
   }
 }
 
+#if 0
+// seems not to work at least in r1645
 osl::misc::CArray<int, 2> gpsshogi::
 PieceStandY::evalWithUpdateBoth(const NumEffectState &state,
 				Move moved,
@@ -439,3 +451,8 @@ PieceStandY::evalWithUpdateBoth(const NumEffectState &state,
 
   return result;
 }
+#endif
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

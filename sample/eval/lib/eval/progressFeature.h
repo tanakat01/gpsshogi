@@ -31,7 +31,7 @@ namespace gpsshogi
     void setWeight(const double*);
     void saveWeight(double*) const;
 
-    int value(size_t index) const {
+    int flatValue(size_t index) const {
       for (size_t i=0; i<all.size(); ++i) {
 	if (index < all[i].dimension())
 	  return all[i].value(index);

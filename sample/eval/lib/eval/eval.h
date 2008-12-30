@@ -9,6 +9,7 @@
 #include "osl/misc/random.h"
 #include "osl/stl/vector.h"
 #include <boost/scoped_array.hpp>
+#include <boost/scoped_ptr.hpp>
 #include <boost/ptr_container/ptr_vector.hpp>
 #include <utility>
 #include <iosfwd>
@@ -32,20 +33,9 @@ namespace gpsshogi
     virtual ~EvalBase();
     virtual int eval(const NumEffectState&) const=0;
 
-    virtual int value(size_t index) const=0;
     virtual void add(int index, int delta)=0;
     virtual void setWeight(const double*)=0;
     virtual void saveWeight(double*) const=0;
-
-    virtual size_t dimension() const=0;
-    virtual size_t maxActive() const;
-    virtual void features(const NumEffectState&, double& value,
-			  vector<std::pair<int, double> >&, int offset) const=0;
-    void features(const NumEffectState& state, double& value,
-		  vector<std::pair<int, double> >& out) const
-    {
-      features(state, value, out, 0);
-    }
 
     virtual void showSummary(std::ostream&) const;
     virtual void showAll(std::ostream&) const;
@@ -64,8 +54,18 @@ namespace gpsshogi
     virtual bool load(const char *filename)=0;
     virtual void save(const char *filename) const=0;
     virtual size_t lambdaStart() const=0;
+    virtual int flatValue(size_t index) const=0;
+    virtual size_t dimension() const=0;
+    virtual size_t maxActive() const;
 
     virtual EvalValueStack *newStack(const NumEffectState& state)=0;
+    virtual void features(const NumEffectState&, double& value,
+			  vector<std::pair<int, double> >&, int offset) const=0;
+    void features(const NumEffectState& state, double& value,
+		  vector<std::pair<int, double> >& out) const
+    {
+      features(state, value, out, 0);
+    }
   };
 
   typedef osl::eval::experimental::Weights Weights;
@@ -77,8 +77,9 @@ namespace gpsshogi
     explicit HasWeights(size_t dim=0);
     ~HasWeights();
     
-    virtual int value(size_t index) const { return Weights::value(index); }
-    virtual size_t dimension() const { return Weights::dimension(); }
+    int value(size_t index) const { return Weights::value(index); }
+    size_t dimension() const { return Weights::dimension(); }
+    virtual size_t maxActive() const;
 
     virtual void add(int index, int delta) { values[index] += delta; }
     virtual void setWeightScale(const double*, const double& scale);
@@ -98,11 +99,12 @@ namespace gpsshogi
     void save(const char *filename) const;
     void setWeight(const double*);
 
-    int value(size_t index) const { return HasWeights<Eval>::value(index); }
+    int flatValue(size_t index) const { return HasWeights<Eval>::value(index); }
     int value(PtypeO ptypeo) const { 
-      const int v = value(getPtype(ptypeo));
+      const int v = flatValue(getPtype(ptypeo));
       return getOwner(ptypeo) == BLACK ? v : -v;
     }
+    int value(Ptype ptype) const { return flatValue(ptype); }
 
     void features(const NumEffectState&, double& value,
 		  vector<std::pair<int, double> >&, int) const;
@@ -125,70 +127,185 @@ namespace gpsshogi
     /** 可能なら差分計算 */
     virtual int evalWithUpdate(const NumEffectState& state, Move moved, int last_value) const;
     virtual const std::string name() const=0;
+    virtual void features(const NumEffectState&, double& value,
+			  vector<std::pair<int, double> >&, int offset) const=0;
   };
 
-  class EvalComponentBoth : public HasWeights<EvalBase>
+  enum { MaxActiveWithDuplication = 2048 }; // XXX: MaxActive + alpha
+  class FeaturesOneNonUniq
   {
+    size_t one_dim;
   public:
-    enum { MaxActiveWithDuplication = 2048 };// XXX: MaxActive + alpha
-    explicit EvalComponentBoth(size_t dim=0) : HasWeights<EvalBase>(dim * 2),
-					       one_dim(dim)
+    explicit FeaturesOneNonUniq(size_t dim) : one_dim(dim) {}
+    virtual ~FeaturesOneNonUniq();
+    virtual void featuresOneNonUniq(const NumEffectState &state,
+				    IndexCacheI<MaxActiveWithDuplication> &out) const=0;
+    virtual const std::string name() const=0;
+    virtual size_t maxActive() const;
+    size_t dimension() const { return one_dim; }
+    virtual void showSummary(const Weights&, std::ostream &os) const;
+  };
+
+  template <int N>
+  class EvalComponentMulti : public HasWeights<EvalBase>
+  {
+    boost::scoped_ptr<FeaturesOneNonUniq> delegate;
+  public:
+    enum { Stages=N }; 
+    explicit EvalComponentMulti(FeaturesOneNonUniq *f) 
+      : HasWeights<EvalBase>(f->dimension() * Stages),
+	one_dim(f->dimension())
     {
+      delegate.reset(f);
     }
-    virtual CArray<int, 2> evalBoth(const NumEffectState &state) const
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &out) const
     {
-      CArray<int, 2> result;
+      delegate->featuresOneNonUniq(state, out);
+    }
+    const std::string name() const { return delegate->name(); }
+    size_t maxActive() const { return delegate->maxActive()*Stages; }
+    void showSummary(std::ostream &os) const { delegate->showSummary(*this, os); };
+    CArray<int, Stages> evalMulti(const NumEffectState &state) const
+    {
+      CArray<int, Stages> result;
       result.fill(0);
       IndexCacheI<MaxActiveWithDuplication> values; 
       featuresOneNonUniq(state, values);
       for (size_t i = 0; i < values.size(); ++i)
       {
-	result[0] += values[i].second * openingValue(values[i].first);
-	result[1] += values[i].second * endgameValue(values[i].first);
+	for (int j=0; j<Stages; ++j)
+	  result[j] += values[i].second * stageValue(values[i].first, j);
       }
       return result;
     }
-    virtual CArray<int, 2> evalWithUpdateBoth(
+    CArray<int, Stages> evalWithUpdateMulti(
       const NumEffectState& state,
       Move /*moved */,
-      const CArray<int, 2> &/*last_values*/) const
+      const CArray<int, Stages> &/*last_values*/) const
     {
-      return evalBoth(state);
+      return evalMulti(state);
     }
-    virtual void features(const NumEffectState &state,
-			  CArray<double, 2>& value,
-			  vector<std::pair<int, double> >&diffs,
-			  int offset,
-			  int progress, int progress_max) const
-    {
-      value.fill(0);
-      vector<std::pair<int, int> > values;
-      featuresOne(state, values);
-      for (size_t i = 0; i < values.size(); ++i)
-      {
-	diffs.push_back(std::make_pair(values[i].first + offset,
-				       values[i].second * (progress_max - progress)));
-	diffs.push_back(std::make_pair(values[i].first + offset + one_dim,
-				       values[i].second * progress));
-	value[0] += values[i].second * openingValue(values[i].first);
-	value[1] += values[i].second * endgameValue(values[i].first);
-      }
-    }
-    virtual const std::string name() const=0;
   protected:
-    void featuresOne(const NumEffectState &,
-		     vector<std::pair<int, int> >&) const;
-    virtual void featuresOneNonUniq(const NumEffectState &,
-				    IndexCacheI<MaxActiveWithDuplication>&) const=0;
-    int openingValue(int index) const { return value(index); }
-    int endgameValue(int index) const { return value(index + one_dim); }
+    void featuresOne(const NumEffectState &state,
+		     FixedCapacityVector<std::pair<int, int>, MaxActiveWithDuplication>&out) const
+    {
+      IndexCacheI<MaxActiveWithDuplication> features;
+      featuresOneNonUniq(state, features);
+      features.uniqWrite(out, 0);
+    }
+    int stageValue(int index, int stage) const { return value(index + one_dim*stage); }
     int one_dim;
   private:
     virtual int eval(const NumEffectState &state) const { return 0;}
     virtual int evalWithUpdate(const NumEffectState& state, Move moved, int last_value) const { return 0; }
     virtual void features(const NumEffectState&, double& value,
-			  vector<std::pair<int, double> >&, int) const { }
+			  vector<std::pair<int,double> >&, int) const { }
   };
+  class EvalComponentBoth : public EvalComponentMulti<2>
+  {
+  public:
+    explicit EvalComponentBoth(FeaturesOneNonUniq *f) : EvalComponentMulti<2>(f)
+    {
+    }
+    ~EvalComponentBoth();
+    virtual CArray<int, 2> evalBoth(const NumEffectState &state) const
+    {
+      return evalMulti(state);
+    }
+    virtual CArray<int, 2> evalWithUpdateBoth(
+      const NumEffectState& state,
+      Move moved,
+      const CArray<int, 2> & last_values) const
+    {
+      return evalWithUpdateMulti(state, moved, last_values);
+    }
+    void featuresBoth(const NumEffectState &state,
+		      CArray<double, 2>& value,
+		      vector<std::pair<int,double> > &diffs,
+		      int offset,
+		      int progress, int progress_max) const
+    {
+      value.fill(0);
+      FixedCapacityVector<std::pair<int, int>, MaxActiveWithDuplication> values;
+      featuresOne(state, values);
+
+      FixedCapacityVector<std::pair<int, int>, MaxActiveWithDuplication> delay_diffs;
+      for (size_t i = 0; i < values.size(); ++i)
+      {
+	diffs.push_back(std::make_pair(values[i].first + offset,
+				       values[i].second * (progress_max - progress)));
+	delay_diffs.push_back(std::make_pair(values[i].first + offset + one_dim,
+				       values[i].second * progress));
+	value[0] += values[i].second * openingValue(values[i].first);
+	value[1] += values[i].second * endgameValue(values[i].first);
+      }
+      diffs.insert(diffs.end(), delay_diffs.begin(), delay_diffs.end());
+    }
+    int openingValue(int i) const { return stageValue(i, 0); }
+    int endgameValue(int i) const { return stageValue(i, 1); }
+  };
+  class EvalComponentTri : public EvalComponentMulti<3>
+  {
+  public:
+    explicit EvalComponentTri(FeaturesOneNonUniq *f) : EvalComponentMulti<3>(f)
+    {
+    }
+    virtual CArray<int, 3> evalTri(const NumEffectState &state) const
+    {
+      return evalMulti(state);
+    }
+    virtual CArray<int, 3> evalWithUpdateTri(
+      const NumEffectState& state,
+      Move moved,
+      const CArray<int, 3> & last_values) const
+    {
+      return evalWithUpdateMulti(state, moved, last_values);
+    }
+    void featuresTri(const NumEffectState &state,
+		     CArray<double, 3>& value,
+		     vector<std::pair<int, double> > &diffs,
+		     int offset,
+		     int progress, int progress_max) const
+    {
+      // c = progress_max/2
+      // [0, c-1]         : 2*(opening * (c - progress) + mid * progress)
+      // [c, progress_max]: 2*(mid * (progress_max - progress) + ending * (progress - c))
+      value.fill(0);
+      FixedCapacityVector<std::pair<int, int>,MaxActiveWithDuplication> values;
+      featuresOne(state, values);
+
+      FixedCapacityVector<std::pair<int, int>, MaxActiveWithDuplication> delay_diffs;
+      for (size_t i = 0; i < values.size(); ++i)
+      {
+	const int c = progress_max/2;
+	if (progress < c) 
+	{
+	  diffs.push_back(std::make_pair(values[i].first + offset,
+					 values[i].second * 2 * (c - progress)));
+	  delay_diffs.push_back(std::make_pair(values[i].first + offset + one_dim,
+					       values[i].second * 2 * progress));
+	  value[0] += values[i].second * openingValue(values[i].first);
+	  value[1] += values[i].second * midgameValue(values[i].first);
+	}
+	else 
+	{
+	  diffs.push_back(std::make_pair(values[i].first + offset + one_dim,
+					 values[i].second * 2 * (progress_max - progress)));
+	  delay_diffs.push_back(std::make_pair(values[i].first + offset + one_dim*2,
+					       values[i].second * 2 * (progress - c)));
+	  value[1] += values[i].second * midgameValue(values[i].first);
+	  value[2] += values[i].second * endgameValue(values[i].first);
+	}
+      }
+      diffs.insert(diffs.end(), delay_diffs.begin(), delay_diffs.end());
+    }
+    int openingValue(int i) const { return stageValue(i, 0); }
+    int midgameValue(int i) const { return stageValue(i, 1); }
+    int endgameValue(int i) const { return stageValue(i, 2); }
+  };
+
+
 
   class RichEval : public Eval
   {
@@ -207,7 +324,7 @@ namespace gpsshogi
     void setWeight(const double*);
     void saveWeight(double*) const;
 
-    int value(size_t index) const {
+    int flatValue(size_t index) const {
       if (fix_piece) {
 	if (index == 0)
 	  return 1;
@@ -215,7 +332,7 @@ namespace gpsshogi
       } else {
 	size_t pdim = piece.dimension();
 	if (index < pdim)
-	  return piece.value(index);
+	  return piece.flatValue(index);
 	index -= pdim;
       }
       for (size_t i=0; i<others.size(); ++i) {
@@ -281,6 +398,7 @@ namespace gpsshogi
     bool load(const char *filename);
     void save(const char *filename) const;
     void setWeight(const double*);
+    int flatValue(size_t index) const { return HasWeights<Eval>::value(index); }
     
     void features(const NumEffectState&, double& value,
 		  vector<std::pair<int, double> >&, int) const;
@@ -325,6 +443,13 @@ saveWeight(double *w) const
 {
   for (size_t i=0; i<dim; ++i)
     w[i] = values[i];
+}
+
+template <class EvalOrEvalBase>
+size_t gpsshogi::HasWeights<EvalOrEvalBase>::
+maxActive() const
+{
+  return dimension();
 }
 
 #endif /* GPSSHOGI_LEARN_EVAL_H */

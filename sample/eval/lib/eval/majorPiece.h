@@ -70,11 +70,11 @@ namespace gpsshogi
     const std::string name() const { return "RookPawn"; };
   };
 
-  class RookPawnY : public EvalComponentBoth
+  class RookPawnY : public FeaturesOneNonUniq
   {
   public:
     // rook y, pawn y, promoted
-    RookPawnY() : EvalComponentBoth(9 * 10 * 2) { };
+    RookPawnY() : FeaturesOneNonUniq(9 * 10 * 2) { };
     void featuresOneNonUniq(
       const NumEffectState &state,
       IndexCacheI<MaxActiveWithDuplication> &features) const;
@@ -83,11 +83,11 @@ namespace gpsshogi
     int index(const NumEffectState &state, const Piece rook) const;
   };
 
-  class RookPawnYX : public EvalComponentBoth
+  class RookPawnYX : public FeaturesOneNonUniq
   {
   public:
     // rook y, pawn y, abs_x_diff_with_king, promoted, self/opp
-    RookPawnYX() : EvalComponentBoth(9 * 10 * 9 * 2 * 2) { };
+    RookPawnYX() : FeaturesOneNonUniq(9 * 10 * 9 * 2 * 2) { };
     void featuresOneNonUniq(
       const NumEffectState &state,
       IndexCacheI<MaxActiveWithDuplication> &features) const;
@@ -163,10 +163,11 @@ namespace gpsshogi
       return is_attack ? "BishopEffect" : "BishopEffectDefense"; };
   };
 
+  
   template <osl::Ptype MajorPiece>
-  class MajorEffectPiece : public EvalComponentBoth
+  class MajorEffectPieceFeatures : public FeaturesOneNonUniq
   {
-  private:
+  public:
     PtypeO getPtypeO(const NumEffectState &state,
 		     const Position pos, const Player player,
 		     const Direction dir) const;
@@ -174,18 +175,24 @@ namespace gpsshogi
 		   const PtypeO ptypeO,
 		   IndexCacheI<MaxActiveWithDuplication> &features) const;
   public:
-    MajorEffectPiece() : EvalComponentBoth(PTYPEO_SIZE) { } 
-    void showSummary(std::ostream &os) const;
+    MajorEffectPieceFeatures() : FeaturesOneNonUniq(PTYPEO_SIZE) { } 
+    void showSummary(const Weights&, std::ostream &os) const;
     const std::string name() const
     { return (MajorPiece == ROOK ? "RookEffectPiece" : "BishopEffectPiece"); }
     size_t maxActive() const { return 16; }
+  protected:
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+  };
+  template <osl::Ptype MajorPiece>
+  class MajorEffectPiece : public EvalComponentBoth
+  {
+  public:
+    MajorEffectPiece() : EvalComponentBoth(new MajorEffectPieceFeatures<MajorPiece>()) { } 
     CArray<int, 2> evalWithUpdateBoth(
       const NumEffectState& state,
       Move moved,
       const CArray<int, 2> &last_values) const;
-  protected:
-    void featuresOneNonUniq(const NumEffectState &state,
-			    IndexCacheI<MaxActiveWithDuplication> &) const;
   };
 
   class RookEffectPiece : public MajorEffectPiece<ROOK>
@@ -196,7 +203,25 @@ namespace gpsshogi
   };
 
   template <osl::Ptype MajorPiece>
-  class MajorEffectPieceKingRelative : public EvalComponentBoth
+  class MajorEffectPieceTri : public EvalComponentTri
+  {
+  public:
+    MajorEffectPieceTri() : EvalComponentTri(new MajorEffectPieceFeatures<MajorPiece>()) { } 
+    CArray<int, 3> evalWithUpdateTri(
+      const NumEffectState& state,
+      Move moved,
+      const CArray<int, 3> &last_values) const;
+  };
+
+  class RookEffectPieceTri : public MajorEffectPieceTri<ROOK>
+  {
+  };
+  class BishopEffectPieceTri : public MajorEffectPieceTri<BISHOP>
+  {
+  };
+
+  template <osl::Ptype MajorPiece>
+  class MajorEffectPieceKingRelative : public FeaturesOneNonUniq
   {
   private:
     int index(Player p, Position pos, Position king,
@@ -209,7 +234,7 @@ namespace gpsshogi
   public:
     MajorEffectPieceKingRelative()
       // attack, vertical, promoted, x_diff, y_diff
-      : EvalComponentBoth(PTYPEO_SIZE * 2 * 2 * 2 * 9 * 17) { } 
+      : FeaturesOneNonUniq(PTYPEO_SIZE * 2 * 2 * 2 * 9 * 17) { } 
     const std::string name() const
     {
       return MajorPiece == ROOK ? "RookEffectPieceKingRelative" :

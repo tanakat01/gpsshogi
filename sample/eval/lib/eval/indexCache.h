@@ -29,7 +29,7 @@ namespace gpsshogi
     {
       indices.push_back(std::make_pair(index, coef));
     }
-    void uniqWrite(osl::vector<std::pair<int, int> >& out,
+    void uniqWrite(osl::FixedCapacityVector<std::pair<int, int>, Capacity>& out,
 		   size_t offset);
     const std::pair<int, int>& operator[](size_t i) const 
     {
@@ -65,7 +65,7 @@ IndexCache<Capacity>::uniqWrite(osl::vector<std::pair<int, double> >& out,
 
 template <size_t Capacity>
 void gpsshogi::
-IndexCacheI<Capacity>::uniqWrite(osl::vector<std::pair<int, int> >& out,
+IndexCacheI<Capacity>::uniqWrite(osl::FixedCapacityVector<std::pair<int, int>, Capacity>& out,
 				 size_t offset)
 {
   std::sort(indices.begin(), indices.end());
