@@ -215,6 +215,7 @@ void ProcessPV::operator()() const
   int cur_record=-1, cur_position=-1;
   NumEffectState state(kisen_file.getInitialState());
   vector<Move> moves;
+  InstanceData instance;
 
   while (pr.newPosition(record, position)) {
     ++num_position;
@@ -248,36 +249,36 @@ void ProcessPV::operator()() const
 
       const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
 
-      boost::shared_ptr<InstanceData> instance 
-	= Analyzer::makeInstance(turn_coef, selected, sibling);
-      if (instance->index.empty())
+      instance.clear();
+      Analyzer::makeInstance(turn_coef, selected, sibling, instance);
+      if (instance.index.empty())
 	continue;
 
       double loss = 0;
       if (loss_function == "sigmoid") {
 	if (make_hv)
-	  loss = SigmoidLoss::addGradient(w, *instance, gradient[thread_id], v_for_Hv, Hv[thread_id], sigmoid_asymmetry);
+	  loss = SigmoidLoss::addGradient(w, instance, gradient[thread_id], v_for_Hv, Hv[thread_id], sigmoid_asymmetry);
 	else
-	  loss = SigmoidLoss::addGradient(w, *instance, gradient[thread_id], sigmoid_asymmetry);
+	  loss = SigmoidLoss::addGradient(w, instance, gradient[thread_id], sigmoid_asymmetry);
       }
       else if (loss_function == "hinge") {
 	if (make_hv)
-	  loss = HingeLoss::addGradient(w, *instance, gradient[thread_id], v_for_Hv, Hv[thread_id]);
+	  loss = HingeLoss::addGradient(w, instance, gradient[thread_id], v_for_Hv, Hv[thread_id]);
 	else
-	  loss = HingeLoss::addGradient(w, *instance, gradient[thread_id]);
+	  loss = HingeLoss::addGradient(w, instance, gradient[thread_id]);
       }
       else if (loss_function == "exp") {
 	if (make_hv)
-	  loss = ExpLoss::addGradient(w, *instance, gradient[thread_id], v_for_Hv, Hv[thread_id]);
+	  loss = ExpLoss::addGradient(w, instance, gradient[thread_id], v_for_Hv, Hv[thread_id]);
 	else
-	  loss = ExpLoss::addGradient(w, *instance, gradient[thread_id]);
+	  loss = ExpLoss::addGradient(w, instance, gradient[thread_id]);
       }
       else {
 	assert(loss_function == "log");
 	if (make_hv)
-	  loss = LogLoss::addGradient(w, *instance, gradient[thread_id], v_for_Hv, Hv[thread_id]);
+	  loss = LogLoss::addGradient(w, instance, gradient[thread_id], v_for_Hv, Hv[thread_id]);
 	else
-	  loss = LogLoss::addGradient(w, *instance, gradient[thread_id]);
+	  loss = LogLoss::addGradient(w, instance, gradient[thread_id]);
       }
       errors[thread_id].add(loss);
     }
@@ -527,6 +528,10 @@ void analyze(const std::string& output_prefix,
     std::cerr << "  cpu time " << consumed / CLOCKS_PER_SEC 
 	      << "  skip by rating " << skip_by_rating << "\n";
     
+    now = time(0);
+    // os << " count " << ctime(&now);
+    // count_all();
+
     now = time(0);
     os << " start l1ball " << ctime(&now);
     consumed = clock();

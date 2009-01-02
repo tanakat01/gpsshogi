@@ -137,6 +137,12 @@ namespace gpsshogi
 		 const vector<size_t>& frequency, int min_frequency);
     static boost::shared_ptr<InstanceData> 
     makeInstance(double turn_coef, const MoveData& selected, const MoveData& sibling);
+    static void
+    makeInstance(double turn_coef, const MoveData& selected, const MoveData& sibling,
+		 const vector<size_t>& frequency, int min_frequency, InstanceData& out);
+    static void
+    makeInstance(double turn_coef, const MoveData& selected, const MoveData& sibling,
+		 InstanceData& out);
   };
 }
 

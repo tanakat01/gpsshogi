@@ -487,15 +487,31 @@ Analyzer::makeInstance(double turn_coef, const MoveData& selected, const MoveDat
   return makeInstance(turn_coef, selected, sibling, dummy, 0);
 }
 
+void gpsshogi::
+Analyzer::makeInstance(double turn_coef, const MoveData& selected, const MoveData& sibling, InstanceData& out)
+{
+  vector<size_t> dummy;
+  makeInstance(turn_coef, selected, sibling, dummy, 0, out);
+}
+
 boost::shared_ptr<gpsshogi::InstanceData> 
 gpsshogi::
 Analyzer::makeInstance(double turn_coef, const MoveData& selected, const MoveData& sibling,
 		       const vector<size_t>& frequency, int min_frequency)
 {
   boost::shared_ptr<InstanceData> instance(new InstanceData);
-  instance->index.reserve(selected.diffs.size()+sibling.diffs.size()+1);
-  instance->value.reserve(selected.diffs.size()+sibling.diffs.size()+1);
-  instance->y = 1-std::max(0.0, turn_coef); 
+  makeInstance(turn_coef, selected, sibling, frequency, min_frequency, *instance);
+  return instance;
+}
+
+void
+gpsshogi::
+Analyzer::makeInstance(double turn_coef, const MoveData& selected, const MoveData& sibling,
+		       const vector<size_t>& frequency, int min_frequency, InstanceData& instance)
+{
+  instance.index.reserve(selected.diffs.size()+sibling.diffs.size()+1);
+  instance.value.reserve(selected.diffs.size()+sibling.diffs.size()+1);
+  instance.y = 1-std::max(0.0, turn_coef); 
   
   MoveData::vector_t::const_iterator p = sibling.diffs.begin();
   MoveData::vector_t::const_iterator q = selected.diffs.begin();
@@ -527,8 +543,8 @@ Analyzer::makeInstance(double turn_coef, const MoveData& selected, const MoveDat
       ++q;
     }
     if (fabs(diff) > SigmoidUtil::eps) {
-      instance->index.push_back(index);
-      instance->value.push_back(diff);
+      instance.index.push_back(index);
+      instance.value.push_back(diff);
     }
   }
   while (p != sibling.diffs.end()) {
@@ -536,8 +552,8 @@ Analyzer::makeInstance(double turn_coef, const MoveData& selected, const MoveDat
     const double diff = p->second; // seleceted[index] == 0
     ++p;
     if (fabs(diff) > SigmoidUtil::eps) {
-      instance->index.push_back(index);
-      instance->value.push_back(diff);
+      instance.index.push_back(index);
+      instance.value.push_back(diff);
     }
   }
   while (q != selected.diffs.end()) {
@@ -545,11 +561,10 @@ Analyzer::makeInstance(double turn_coef, const MoveData& selected, const MoveDat
     const double diff = - (q->second); // sibling[index] == 0
     ++q;
     if (fabs(diff) > SigmoidUtil::eps) {
-      instance->index.push_back(index);
-      instance->value.push_back(diff);
+      instance.index.push_back(index);
+      instance.value.push_back(diff);
     }
   }
-  return instance;
 }
 
 /* ------------------------------------------------------------------------- */
