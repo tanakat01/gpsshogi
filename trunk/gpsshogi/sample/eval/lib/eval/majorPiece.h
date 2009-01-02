@@ -79,6 +79,7 @@ namespace gpsshogi
       const NumEffectState &state,
       IndexCacheI<MaxActiveWithDuplication> &features) const;
     const std::string name() const { return "RookPawnY"; }
+    size_t maxActive() const { return 2; };
   private:
     int index(const NumEffectState &state, const Piece rook) const;
   };
@@ -92,6 +93,7 @@ namespace gpsshogi
       const NumEffectState &state,
       IndexCacheI<MaxActiveWithDuplication> &features) const;
     const std::string name() const { return "RookPawnYX"; }
+    size_t maxActive() const { return 2*2; };
   private:
     int index(const NumEffectState &state, const Piece rook,
 	      bool attack) const;

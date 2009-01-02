@@ -102,6 +102,7 @@ namespace gpsshogi
     void featuresOneNonUniq(const NumEffectState &,
 			    IndexCacheI<MaxActiveWithDuplication>&) const;
     const std::string name() const { return "PieceStandY"; };
+    size_t maxActive() const { return Piece::SIZE*2; };
     static int index(Ptype ptype, Player player, Position king, int count,
 		     bool attack) 
     {

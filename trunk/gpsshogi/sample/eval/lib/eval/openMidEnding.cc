@@ -495,6 +495,7 @@ OpenMidEndingBase::features(const NumEffectState& state, double& value,
     }
     dim += triple[i].dimension();
   }
+  assert(out.size() <= maxActive());
 }
 
 void gpsshogi::

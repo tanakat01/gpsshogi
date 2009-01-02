@@ -269,6 +269,33 @@ PieceKingRelativeFeature::featuresOneNonUniq(const NumEffectState &state,
   }
 }
 
+void gpsshogi::
+PieceKingRelativeFeature::featuresOne(const NumEffectState &state,
+                 features_one_t &out) const
+{
+  const CArray<Position,2> kings = {{
+      state.getKingPosition(BLACK),
+      state.getKingPosition(WHITE),
+    }};
+  CArray<IndexCacheI<80>,2> feature_count;
+  for (int i = 0; i < osl::Piece::SIZE; ++i)
+  {
+    const osl::Piece piece = state.getPieceOf(i);
+    if (piece.ptype() == osl::KING || !piece.isOnBoard())
+      continue;
+    Player pl = piece.owner();
+    const int index_attack = index(piece.owner(), kings[alt(pl)],
+              piece);
+    const int index_defense = index(piece.owner(), kings[pl],
+               piece) + ONE_DIM;
+    const int weight = (pl == BLACK ? 1 : -1);
+    feature_count[0].add(index_attack, weight);
+    feature_count[1].add(index_defense, weight);
+  }
+  feature_count[0].uniqWrite(out);
+  feature_count[1].uniqWrite(out);
+}
+
 template <int N>
 osl::misc::CArray<int, N> gpsshogi::
 PieceKingRelativeFeature::evalWithUpdateMulti(const NumEffectState& state,
@@ -2199,6 +2226,45 @@ PieceKingRelativeNoSupport::featuresOneNonUniq(
     diffs.add(index_attack, -1);
     diffs.add(index_defense, -1);
   }
+}
+void gpsshogi::
+PieceKingRelativeNoSupport::featuresOne(
+  const NumEffectState &state,
+  features_one_t &out) const
+{
+  const CArray<Position,2> kings = {{ 
+      state.getKingPosition(BLACK),
+      state.getKingPosition(WHITE),
+    }};
+  CArray<IndexCacheI<160>,2> diffs;
+
+  PieceMask black = (~state.effectedMask(BLACK)) & state.getOnBoardMask(BLACK);
+  black.reset(state.getKingPiece<BLACK>().number());
+  while (black.any())
+  {
+    const osl::Piece piece = state.getPieceOf(black.takeOneBit());
+    const int index_attack = index(BLACK, kings[WHITE],
+				   piece);
+    const int index_defense = index(BLACK, kings[BLACK],
+				    piece) + ONE_DIM;
+    diffs[0].add(index_attack, 1);
+    diffs[1].add(index_defense, 1);
+  }
+
+  PieceMask white = (~state.effectedMask(WHITE)) & state.getOnBoardMask(WHITE);
+  white.reset(state.getKingPiece<WHITE>().number());
+  while (white.any())
+  {
+    const osl::Piece piece = state.getPieceOf(white.takeOneBit());
+    const int index_attack = index(WHITE, kings[BLACK],
+				   piece);
+    const int index_defense = index(WHITE, kings[WHITE],
+				    piece) + ONE_DIM;
+    diffs[0].add(index_attack, -1);
+    diffs[1].add(index_defense, -1);
+  }
+  diffs[0].uniqWrite(out);
+  diffs[1].uniqWrite(out);
 }
 
 void gpsshogi::PtypeYYFeatures::featuresOneNonUniq(

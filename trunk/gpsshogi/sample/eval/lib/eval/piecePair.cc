@@ -24,7 +24,7 @@ PiecePair::features(const NumEffectState& state, double& value,
 		   vector<std::pair<int, double> >& v, int offset) const
 {
   value = 0.0;
-  IndexCache<40*10*3> indices;
+  CArray<IndexCache<40*10>,3> indices;
   for (int i=0; i<Piece::SIZE; i++) {
     const Piece p = state.getPieceOf(i);
     if (! p.isOnBoard())
@@ -39,12 +39,13 @@ PiecePair::features(const NumEffectState& state, double& value,
       for (size_t i=0; i<index.size(); ++i) {
 	if (index[i] == 0)
 	  continue;
-	indices.add(abs(index[i]), index[i] > 0 ? 1.0 : -1.0);
+	indices[i].add(abs(index[i]), index[i] > 0 ? 1.0 : -1.0);
 	value += (index[i] > 0 ? 1.0 : -1.0)*values[abs(index[i])];
       }
     }
   }
-  indices.uniqWrite(v, offset);
+  for (int i=0; i<3; ++i)
+    indices[i].uniqWrite(v, offset);
 }
 
 void gpsshogi::
