@@ -89,6 +89,7 @@ namespace gpsshogi
     const std::string name() const { return "PieceKingRelativeBoth"; };
     void featuresOneNonUniq(const NumEffectState &,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    void featuresOne(const NumEffectState &state, features_one_t&out) const;
 
     template <int N>
     static CArray<int, N> evalWithUpdateMulti(const NumEffectState& state,
@@ -661,6 +662,7 @@ namespace gpsshogi
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
     const std::string name() const { return "King25EffectEachY"; }
+    size_t maxActive() const { return 5*5*2; }
   };
   class King25EffectEachY : public EvalComponentBoth
   {
@@ -725,6 +727,7 @@ namespace gpsshogi
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
     const std::string name() const { return "King25EffectEachX"; }
+    size_t maxActive() const { return 5*5*2; }
   };
   class King25EffectEachX : public EvalComponentBoth
   {
@@ -866,10 +869,11 @@ namespace gpsshogi
     PieceKingRelativeNoSupport() : FeaturesOneNonUniq(ONE_DIM * 2) { }
     size_t maxActive() const { return 160; }
     const std::string name() const { return "PieceKingRelativeNoSupport"; } 
-  protected:
+
     void featuresOneNonUniq(
       const NumEffectState &,
       IndexCacheI<MaxActiveWithDuplication> &diffs) const;
+    void featuresOne(const NumEffectState &state, features_one_t&out) const;
   };
 
   class PtypeYYFeatures : public FeaturesOneNonUniq

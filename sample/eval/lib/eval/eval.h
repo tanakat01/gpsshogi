@@ -140,6 +140,13 @@ namespace gpsshogi
     virtual ~FeaturesOneNonUniq();
     virtual void featuresOneNonUniq(const NumEffectState &state,
 				    IndexCacheI<MaxActiveWithDuplication> &out) const=0;
+    typedef FixedCapacityVector<std::pair<int, int>, MaxActiveWithDuplication> features_one_t;
+    virtual void featuresOne(const NumEffectState &state, features_one_t&out) const
+    {
+      IndexCacheI<MaxActiveWithDuplication> features;
+      featuresOneNonUniq(state, features);
+      features.uniqWrite(out, 0);
+    }
     virtual const std::string name() const=0;
     virtual size_t maxActive() const;
     size_t dimension() const { return one_dim; }
@@ -165,6 +172,7 @@ namespace gpsshogi
     }
     const std::string name() const { return delegate->name(); }
     size_t maxActive() const { return delegate->maxActive()*Stages; }
+    size_t maxActiveOne() const { return delegate->maxActive(); }
     void showSummary(std::ostream &os) const { delegate->showSummary(*this, os); };
     CArray<int, Stages> evalMulti(const NumEffectState &state) const
     {
@@ -190,9 +198,7 @@ namespace gpsshogi
     void featuresOne(const NumEffectState &state,
 		     FixedCapacityVector<std::pair<int, int>, MaxActiveWithDuplication>&out) const
     {
-      IndexCacheI<MaxActiveWithDuplication> features;
-      featuresOneNonUniq(state, features);
-      features.uniqWrite(out, 0);
+      delegate->featuresOne(state, out);
     }
     int stageValue(int index, int stage) const { return value(index + one_dim*stage); }
     int one_dim;
@@ -274,6 +280,7 @@ namespace gpsshogi
       value.fill(0);
       FixedCapacityVector<std::pair<int, int>,MaxActiveWithDuplication> values;
       featuresOne(state, values);
+      assert(values.size() <= maxActiveOne());
 
       FixedCapacityVector<std::pair<int, int>, MaxActiveWithDuplication> delay_diffs;
       for (size_t i = 0; i < values.size(); ++i)
