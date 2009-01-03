@@ -33,8 +33,7 @@ endif
 CXXFLAGS =  -DOSL_HOME=\"$(shell dirname `pwd`)\" $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) \
 	    $(GCH_INCLUDES) $(INCLUDES) $(ADDITIONALFLAGS)
 
-SRCS = graphicserver.cc
-PROGRAMS = $(SRCS:.cc=) 
+PROGRAMS = graphicserver
 CC = $(CXX)
 
 THRIFT_SRCS = gen-cpp/ShogiGraphic.cpp \
@@ -42,7 +41,7 @@ THRIFT_SRCS = gen-cpp/ShogiGraphic.cpp \
 	      gen-cpp/graphicserver_types.cpp
 THRIFT_OBJS = $(THRIFT_SRCS:.cpp=.o)
 GRAPHICSERVER_SRCS = graphicserver.cc pos2img.cc
-GRAPHICSERVER_OBJS = $(GRAPHICSERVER_SRCS:.cc=.o) $(THRIFT_OBJS)
+GRAPHICSERVER_OBJS = $(GRAPHICSERVER_SRCS:.cc=.o)
 
 .PHONY: all
 all: $(PROGRAMS)
@@ -50,11 +49,13 @@ all: $(PROGRAMS)
 $(THRIFT_SRCS): graphicserver.thrift
 	/usr/local/bin/thrift --gen cpp --gen rb $<
 
-graphicserver: $(GRAPHICSERVER_OBJS) $(FILE_OSL_BOARD)
+$(GRAPHICSERVER_OBJS): $(THRIFT_OBJS)
+
+graphicserver: $(GRAPHICSERVER_OBJS) $(THRIFT_OBJS) $(FILE_OSL_BOARD)
 
 .PHONY: clean
 clean: 
-	rm -f core $(GRAPHICSERVER_OBJS) $(PROGRAMS) nohup.out *~
+	-rm -f core $(GRAPHICSERVER_OBJS) $(PROGRAMS) gen-rb gen-cpp nohup.out *~
 
 .PHONY: distclean
 distclean: clean 
