@@ -408,6 +408,7 @@ namespace gpsshogi
     }
   };
 
+  template <bool Attack>
   class Effect5x3XY : public EvalComponent
   {
     template <Player P>
@@ -424,6 +425,7 @@ namespace gpsshogi
 			  osl::misc::CArray<int, 25> &result)
     {
       const Position king = state.getKingPosition<P>();
+      const Player effect_player = (Attack ? PlayerTraits<P>::opponent : P);
       const Position center = Centering5x3::adjustCenter(king);
       const int min_x = center.x() - 2;
       const int min_y = center.y() - 1;
@@ -434,7 +436,7 @@ namespace gpsshogi
 	{
 	  const Position target(min_x+dx,min_y+dy);
 	  result[index<P>(king, target)] +=
-	    state.countEffect(PlayerTraits<P>::opponent, target);
+	    state.countEffect(effect_player, target);
 	}
       }
     }
@@ -478,7 +480,7 @@ namespace gpsshogi
     }
     const std::string name() const
     {
-      return "Effect5x3XY";
+      return Attack ? "Effect5x3XY" : "Effect5x3D";
     }
     void showSummary(std::ostream& os) const
     {
@@ -574,7 +576,7 @@ namespace gpsshogi
 	{
 	  for (int y = 0; y < 5; ++y)
 	  {
-	    os << value((x * 5 + y) * 9 + king_y - 1) << " ";
+	    os << value((x * 5 + y) * 9 + king_y) << " ";
 	  }
 	  os << std::endl;
 	}
@@ -850,7 +852,7 @@ void gpsshogi::ProgressPieceStand::showSummary(std::ostream &os) const
 
 gpsshogi::EffectProgressFeatureEval::EffectProgressFeatureEval()
 {
-  all.push_back(new Effect5x3XY);
+  all.push_back(new Effect5x3XY<true>);
   all.push_back(new Effect5x3KX);
   all.push_back(new Effect5x3KY);
   all.push_back(new ProgressPieceStand);
