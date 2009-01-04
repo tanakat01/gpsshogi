@@ -20,22 +20,22 @@
 // CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-var kanjiNumber = ["$BNm(B", "$B0l(B", "$BFs(B", "$B;0(B", "$B;M(B", "$B8^(B", "$BO;(B", "$B<7(B", "$BH,(B", "$B6e(B"];
+var kanjiNumber = ["Îí", "°ì", "Æó", "»°", "»Í", "¸Þ", "Ï»", "¼·", "È¬", "¶å"];
 var pieceKanjiMap = new Array();
-pieceKanjiMap['FU'] = "$BJb(B";
-pieceKanjiMap['KY'] = "$B9a(B";
-pieceKanjiMap['KE'] = "$B7K(B";
-pieceKanjiMap['GI'] = "$B6d(B";
-pieceKanjiMap['KI'] = "$B6b(B";
-pieceKanjiMap['KA'] = "$B3Q(B";
-pieceKanjiMap['HI'] = "$BHt(B";
-pieceKanjiMap['OU'] = "$B6L(B";
-pieceKanjiMap['TO'] = "$B$H(B";
-pieceKanjiMap['NY'] = "$B@.9a(B";
-pieceKanjiMap['NK'] = "$B@.7K(B";
-pieceKanjiMap['NG'] = "$B@.6d(B";
-pieceKanjiMap['UM'] = "$BGO(B";
-pieceKanjiMap['RY'] = "$BN5(B";
+pieceKanjiMap['FU'] = "Êâ";
+pieceKanjiMap['KY'] = "¹á";
+pieceKanjiMap['KE'] = "·Ë";
+pieceKanjiMap['GI'] = "¶ä";
+pieceKanjiMap['KI'] = "¶â";
+pieceKanjiMap['KA'] = "³Ñ";
+pieceKanjiMap['HI'] = "Èô";
+pieceKanjiMap['OU'] = "¶Ì";
+pieceKanjiMap['TO'] = "¤È";
+pieceKanjiMap['NY'] = "À®¹á";
+pieceKanjiMap['NK'] = "À®·Ë";
+pieceKanjiMap['NG'] = "À®¶ä";
+pieceKanjiMap['UM'] = "ÇÏ";
+pieceKanjiMap['RY'] = "Îµ";
 
 function makeFormInputHandler(display_id, csa_id, move_length, input) {
   return function() {
@@ -55,9 +55,9 @@ function DisplayTable(display_id, csa_id, move_length, board) {
   this.black_stand = standTable(true);
   this.white_stand = standTable(false);
   this.side_table = createTable(4, 2);
-  this.side_table.rows[0].cells[0].innerHTML = "$B@h<j(B: ";
+  this.side_table.rows[0].cells[0].innerHTML = "Àè¼ê: ";
   this.side_table.rows[0].cells[1].style.textAlign = "right";
-  this.side_table.rows[1].cells[0].innerHTML = "$B8e<j(B: ";
+  this.side_table.rows[1].cells[0].innerHTML = "¸å¼ê: ";
   this.side_table.rows[1].cells[1].style.textAlign = "right";
   this.side_table.rows[2].cells[0].colspan = 2;
   this.side_table.rows[3].cells[0].colspan = 2;
@@ -70,9 +70,9 @@ function DisplayTable(display_id, csa_id, move_length, board) {
     for (var j = 0; j < 5; j++) {
       var td = document.createElement("td");
       if (i == 2 && j == 0) {
-        td.innerHTML = "$B4}Ih(B";
+        td.innerHTML = "´ýÉè";
       } else if (i == 2 && j == 4) {
-        td.innerHTML = "$B>CHq;~4V(B";
+        td.innerHTML = "¾ÃÈñ»þ´Ö";
       }
       tr.appendChild(td);
     }
@@ -89,7 +89,7 @@ function DisplayTable(display_id, csa_id, move_length, board) {
       var div = document.createElement("div");
       td.style.verticalAlign = "top";
       var p = document.createElement("p");
-      p.innerHTML = "$B%3%a%s%H(B";
+      p.innerHTML = "¥³¥á¥ó¥È";
       div.appendChild(p);
       this.comment = document.createElement("div");
       div.appendChild(this.comment);
@@ -118,7 +118,7 @@ function DisplayTable(display_id, csa_id, move_length, board) {
       input.style.width = "2EM";
       var submit = document.createElement("input");
       submit.type = "button";
-      submit.value = "$B<jL\$X(B";
+      submit.value = "¼êÌÜ¤Ø";
       submit.onclick = closure;
       form.appendChild(input);
       form.appendChild(submit);
@@ -129,13 +129,13 @@ function DisplayTable(display_id, csa_id, move_length, board) {
     }
     if (i == array.length - 1) {
       var exp = document.createElement("p");
-      exp.innerHTML = "CSA$B$K%(%/%9%]!<%H(B";
+      exp.innerHTML = "CSA¤Ë¥¨¥¯¥¹¥Ý¡¼¥È";
       exp.setAttribute("class", "clickable");
       var exp2 = document.createElement("p");
-      exp2.innerHTML = "KI2$B$K%(%/%9%]!<%H(B";
+      exp2.innerHTML = "KI2¤Ë¥¨¥¯¥¹¥Ý¡¼¥È";
       exp2.setAttribute("class", "clickable");
       var close = document.createElement("p");
-      close.innerHTML = "$BJD$8$k(B";
+      close.innerHTML = "ÊÄ¤¸¤ë";
       close.setAttribute("class", "hidden");
       var state = this.state;
       exp.onclick = function() {
@@ -150,16 +150,16 @@ function DisplayTable(display_id, csa_id, move_length, board) {
 	  close.setAttribute("class", "clickable");
 	  csa_body.innerHTML = "<pre>"
 	+state.toKi2CsaStyle()
-	.replace(/P\+/g, "$B@h<j$N;}6p(B:").replace(/P-/g, "$B8e<j$N;}6p(B:")
-	.replace(/\* /g, "$B!&(B").replace(/\+/g, " ").replace(/-/g, "v")
-	.replace(/FU/g, "$BJb(B").replace(/KY/g, "$B9a(B").replace(/KE/g, "$B7K(B")
-	.replace(/GI/g, "$B6d(B").replace(/KI/g, "$B6b(B").replace(/KA/g, "$B3Q(B")
-	.replace(/HI/g, "$BHt(B").replace(/TO/g, "$B$H(B").replace(/NY/g, "$B0I(B")
-	.replace(/NK/g, "$B7=(B").replace(/NG/g, "$BA4(B").replace(/UM/g, "$BGO(B")
-	.replace(/RY/g, "$BN6(B").replace(/OU/g, "$B6L(B")
-	.replace(/:00/g, ":").replace(/00/g, "$B!!(B").replace(/none/g, "$B$J$7(B")
+	.replace(/P\+/g, "Àè¼ê¤Î»ý¶ð:").replace(/P-/g, "¸å¼ê¤Î»ý¶ð:")
+	.replace(/\* /g, "¡¦").replace(/\+/g, " ").replace(/-/g, "v")
+	.replace(/FU/g, "Êâ").replace(/KY/g, "¹á").replace(/KE/g, "·Ë")
+	.replace(/GI/g, "¶ä").replace(/KI/g, "¶â").replace(/KA/g, "³Ñ")
+	.replace(/HI/g, "Èô").replace(/TO/g, "¤È").replace(/NY/g, "°É")
+	.replace(/NK/g, "·½").replace(/NG/g, "Á´").replace(/UM/g, "ÇÏ")
+	.replace(/RY/g, "Î¶").replace(/OU/g, "¶Ì")
+	.replace(/:00/g, ":").replace(/00/g, "¡¡").replace(/none/g, "¤Ê¤·")
 	.replace(/P1(.*)\n/g, 
-	   function (all,s1) { return "  $B#9(B $B#8(B $B#7(B $B#6(B $B#5(B $B#4(B $B#3(B $B#2(B $B#1(B\n"
+	   function (all,s1) { return "  £¹ £¸ £· £¶ £µ £´ £³ £² £±\n"
 	   +"+---------------------------+\n"
 	   +"|"+s1+"|"+kanjiNumber[1]+"\n"; })
 	.replace(/P9(.*)\n/g, 
@@ -216,19 +216,19 @@ DisplayTable.prototype.getTable = function() {
 }
 
 function secondsToString(time) {
-  var str = time % 60 + "$BIC(B";
+  var str = time % 60 + "ÉÃ";
   if (time >= 60) {
     if (time % 60 < 10)
       str = "0" + str;
     var minutes = Math.floor(time / 60);
-    str = minutes % 60 + "$BJ,(B" + str;
+    str = minutes % 60 + "Ê¬" + str;
     if (minutes >= 60) {
       if (minutes % 60 < 10)
         str = "0" + str;
       var hours = Math.floor(minutes / 60);
-      str = hours % 24 + "$B;~4V(B" + str;
+      str = hours % 24 + "»þ´Ö" + str;
       if (hours >= 24) {
-	str = Math.floor(hours / 24) + "$BF|(B" + str;
+	str = Math.floor(hours / 24) + "Æü" + str;
       }
     }
   }
@@ -259,7 +259,7 @@ DisplayTable.prototype.updateCommentButton = function(index, comments) {
     if (!cell.firstChild) {
       var button = document.createElement("input");
       button.type = "button";
-      button.value = "$B<!$N%3%a%s%H(B";
+      button.value = "¼¡¤Î¥³¥á¥ó¥È";
       cell.appendChild(button);
     }
     cell.firstChild.onclick = function() {
@@ -279,18 +279,18 @@ DisplayTable.prototype.updateCommentButton = function(index, comments) {
 
 function csaMoveToKanji(move) {
   var turn = move.substr(0, 1);
-  return ((turn == "+") ? "$B"%(B" : "$B"$(B") + move.substr(3, 1) + kanjiNumber[move.substr(4, 1)] + pieceKanjiMap[move.substr(5, 2)];
+  return ((turn == "+") ? "¢¥" : "¢¤") + move.substr(3, 1) + kanjiNumber[move.substr(4, 1)] + pieceKanjiMap[move.substr(5, 2)];
 }
 
 DisplayTable.prototype.setPlayers = function(black, white) {
   var cell_black = this.table.rows[0].cells[2];
   var cell_white = this.table.rows[1].cells[2];
-  cell_black.innerHTML = "$B@h<j(B: " + black;
-  cell_white.innerHTML = "$B8e<j(B: " + white;
+  cell_black.innerHTML = "Àè¼ê: " + black;
+  cell_white.innerHTML = "¸å¼ê: " + white;
 }
 
 DisplayTable.prototype.updateMoveNumber = function(n, last_move, consumed) {
-  this.table.rows[2].cells[2].innerHTML = n + "$B<jL\(B" + (last_move ? csaMoveToKanji(last_move)+"$B$^$G(B" : "");
+  this.table.rows[2].cells[2].innerHTML = n + "¼êÌÜ" + (last_move ? csaMoveToKanji(last_move)+"¤Þ¤Ç" : "");
 }
 
 DisplayTable.prototype.getSouthCell = function() {
@@ -340,7 +340,7 @@ function BoardManager(table, board, display_id, csa_id, csa_text) {
     row.cells[1].setAttribute("nowrap", "true");
     row.cells[1].setAttribute("class", "clickable");
     row.cells[1].onclick = closure;
-    row.cells[2].innerHTML = (i < times.length) ? (times[i] + "$BIC(B") : "";
+    row.cells[2].innerHTML = (i < times.length) ? (times[i] + "ÉÃ") : "";
     row.cells[2].style.textAlign = "right";
     row.cells[2].setAttribute("nowrap", "true");
     row.cells[3].innerHTML = moves[i];
@@ -425,7 +425,7 @@ BoardManager.prototype.update = function(update_display) {
       var victim = board.getPiece(x, y);
       if (victim) {
 	if (victim.charAt(0) == piece.charAt(0)) {
-	  alert("$BL#J}$N6p$O<h$l$^$;$s(B");
+	  alert("Ì£Êý¤Î¶ð¤Ï¼è¤ì¤Þ¤»¤ó");
 	  return;
 	} else {
 	  var victim_ptype = victim.substr(1, 2);
