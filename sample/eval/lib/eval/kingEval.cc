@@ -2351,6 +2351,7 @@ osl::misc::CArray<int, 3> gpsshogi::PtypeYYTri::evalWithUpdateTri(
   return PtypeYYFeatures::evalWithUpdateMulti<3>(state, moved, last_values, *this);
 }
 
+
 void gpsshogi::King3Pieces::featuresOneNonUniq(
   const NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &diffs) const
@@ -2386,6 +2387,63 @@ void gpsshogi::King3Pieces::featuresKing(
 	  state.getPieceAt(Board_Table.nextPosition(King, king, UR)).ptypeO(),
 	  state.getPieceAt(Board_Table.nextPosition(King, king, DL)).ptypeO(),
 	  DIAGONAL), weight);
+}
+
+void gpsshogi::King3PiecesXY::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &diffs) const
+{
+  featuresKing<BLACK>(state, diffs);
+  featuresKing<WHITE>(state, diffs);
+}
+
+template <osl::Player King>
+void gpsshogi::King3PiecesXY::featuresKing(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &diffs) const
+{
+  const int weight = (King == BLACK ? 1 : -1);
+  const Position king = state.getKingPosition<King>();
+  diffs.add(
+    indexX(King, king,
+	   state.getPieceAt(Board_Table.nextPosition(King, king, U)).ptypeO(),
+	   state.getPieceAt(Board_Table.nextPosition(King, king, D)).ptypeO(),
+	   VERTICAL), weight);
+  diffs.add(
+    indexX(King, king,
+	   state.getPieceAt(Board_Table.nextPosition(King, king, L)).ptypeO(),
+	   state.getPieceAt(Board_Table.nextPosition(King, king, R)).ptypeO(),
+	   HORIZONTAL), weight);
+  diffs.add(
+    indexX(King, king,
+	   state.getPieceAt(Board_Table.nextPosition(King, king, UL)).ptypeO(),
+	   state.getPieceAt(Board_Table.nextPosition(King, king, DR)).ptypeO(),
+	   DIAGONAL), weight);
+  diffs.add(
+    indexX(King, king,
+	   state.getPieceAt(Board_Table.nextPosition(King, king, UR)).ptypeO(),
+	   state.getPieceAt(Board_Table.nextPosition(King, king, DL)).ptypeO(),
+	   DIAGONAL), weight);
+  diffs.add(
+    indexY(King, king,
+	   state.getPieceAt(Board_Table.nextPosition(King, king, U)).ptypeO(),
+	   state.getPieceAt(Board_Table.nextPosition(King, king, D)).ptypeO(),
+	   VERTICAL), weight);
+  diffs.add(
+    indexY(King, king,
+	   state.getPieceAt(Board_Table.nextPosition(King, king, L)).ptypeO(),
+	   state.getPieceAt(Board_Table.nextPosition(King, king, R)).ptypeO(),
+	   HORIZONTAL), weight);
+  diffs.add(
+    indexY(King, king,
+	   state.getPieceAt(Board_Table.nextPosition(King, king, UL)).ptypeO(),
+	   state.getPieceAt(Board_Table.nextPosition(King, king, DR)).ptypeO(),
+	   DIAGONAL), weight);
+  diffs.add(
+    indexY(King, king,
+	   state.getPieceAt(Board_Table.nextPosition(King, king, UR)).ptypeO(),
+	   state.getPieceAt(Board_Table.nextPosition(King, king, DL)).ptypeO(),
+	   DIAGONAL), weight);
 }
 
 /* ------------------------------------------------------------------------- */
