@@ -969,6 +969,76 @@ namespace gpsshogi
       const NumEffectState &state,
       IndexCacheI<MaxActiveWithDuplication> &diffs) const;
   };
+
+  class King3PiecesXY : public FeaturesOneNonUniq {
+    // ptypeo * ptypeo * (H V D) * {X, Y}
+    enum
+    {
+      X_DIM = 32 * 32 * 3 * 5,
+      Y_DIM = 32 * 32 * 3 * 9,
+      DIM = X_DIM + Y_DIM
+    };
+  public:
+    King3PiecesXY() : FeaturesOneNonUniq(DIM) { }
+    const std::string name() const { return "King3PiecesXY"; }
+    size_t macActive() const { return 16; }
+  protected:
+    void featuresOneNonUniq(
+      const NumEffectState &state,
+      IndexCacheI<MaxActiveWithDuplication> &diffs) const;
+  private:
+    enum Direction
+    {
+      HORIZONTAL = 0,
+      VERTICAL,
+      DIAGONAL,
+    };
+    int indexY(const Player king,
+	       const Position king_position,
+	       PtypeO p1, PtypeO p2,
+	       Direction dir) const
+    {
+      if (king == WHITE)
+      {
+	if (isPiece(p1))
+	  p1 = newPtypeO(alt(getOwner(p1)), getPtype(p1));
+	if (isPiece(p2))
+	  p2 = newPtypeO(alt(getOwner(p2)), getPtype(p2));
+      }
+      const int king_y = (king == BLACK ? king_position.y() :
+			  10 - king_position.y());
+      return ptypeOIndex(p1) * 32 + ptypeOIndex(p2) + 1024 * dir
+	+ (king_y - 1) * 32 * 32 * 3 + X_DIM;
+    }
+    int indexX(const Player king,
+	       const Position king_position,
+	       PtypeO p1, PtypeO p2,
+	       Direction dir) const
+    {
+      if (king == WHITE)
+      {
+	if (isPiece(p1))
+	  p1 = newPtypeO(alt(getOwner(p1)), getPtype(p1));
+	if (isPiece(p2))
+	  p2 = newPtypeO(alt(getOwner(p2)), getPtype(p2));
+      }
+      const int king_x = (king_position.x() > 5 ? 10 - king_position.x() :
+			  king_position.x());
+      if (dir == HORIZONTAL &&
+	  ((king == BLACK && king_position.x() >= 6) ||
+	   (king == WHITE && king_position.x() <= 4)))
+      {
+	PtypeO tmp = p1;
+	p1 = p2; p2 = tmp;
+      }
+      return ptypeOIndex(p1) * 32 + ptypeOIndex(p2) + 1024 * dir
+	+ (king_x - 1) * 32 * 32 * 5;
+    }
+    template <Player King>
+    void featuresKing(
+      const NumEffectState &state,
+      IndexCacheI<MaxActiveWithDuplication> &diffs) const;
+  };
 }
 
 
