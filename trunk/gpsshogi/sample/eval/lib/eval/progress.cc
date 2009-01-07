@@ -644,6 +644,7 @@ StableTestEval::StableTestEval()
   both.push_back(new EvalComponentBoth(new PawnPtypeOPtypeOY));
   both.push_back(new EvalComponentBoth(new PawnDropX));
   both.push_back(new EvalComponentBoth(new King3Pieces));
+  both.push_back(new EvalComponentBoth(new King3PiecesXY));
   addFinished();
 }
 
@@ -771,6 +772,7 @@ gpsshogi::YProgressProgress::YProgressProgress()
   both.push_back(new EvalComponentBoth(new PawnPtypeOPtypeOY));
   both.push_back(new EvalComponentBoth(new PawnDropX));
   both.push_back(new EvalComponentBoth(new King3Pieces));
+  both.push_back(new EvalComponentBoth(new King3PiecesXY));
   addFinished();
 }
 
