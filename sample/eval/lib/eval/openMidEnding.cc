@@ -724,6 +724,7 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new PtypeYYTri);
   triple.push_back(new EvalComponentTri(new PawnPtypeOPtypeOY));
   triple.push_back(new EvalComponentTri(new PawnDropX));
+  triple.push_back(new EvalComponentTri(new King3Pieces));
   addFinished();
 }
 

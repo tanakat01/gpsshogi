@@ -96,6 +96,24 @@ double gpsshogi::L1BallBase::l1norm(const valarray_t& w)
   return sum;
 }
 
+double gpsshogi::L1BallBase::l2norm(const valarray_t& w)
+{
+  double sum = 0.0;
+  for (size_t i=0; i<w.size(); ++i)
+    sum += w[i]*w[i];
+  return sum;
+}
+
+void gpsshogi::L1BallBase::initializeEta(valarray_t& eta, double eta0) const
+{
+  eta = eta0;
+}
+
+void gpsshogi::L1BallBase::reduceEta(valarray_t& eta, int update_failed, const valarray_t& prev_sign, const valarray_t& gradient) const
+{
+  eta *= 0.125;
+}
+
 /* ------------------------------------------------------------------------- */
 
 gpsshogi::
@@ -108,15 +126,35 @@ L1Ball::~L1Ball()
 }
 
 void gpsshogi::
+L1Ball::updateWeight(valarray_t& w, const valarray_t& eta, const valarray_t& gradient) const
+{
+  if (fix_step_size) {
+    valarray_t signs(gradient.size());
+    for (size_t i=0; i<gradient.size(); ++i) {
+      if (gradient[i] > 0) 
+	signs[i] = 1;
+      else if (gradient[i] < 0) 
+	signs[i] = -1;
+    }
+    w = projection(w - eta*signs, mean_abs_weight*w.size());
+  }
+  else {
+    w = projection(w - eta*gradient, mean_abs_weight*w.size());
+  }
+}
+
+void gpsshogi::
 L1Ball::solve(valarray_t& w)
 {
-  valarray_t best_w(w);
+  valarray_t best_w(w), best_w_gradient(w.size());
   valarray_t eta(w.size()), prev_sign(w.size());
   osl::vector<int> same_signs(w.size()), sign_changes(w.size());
   int max_same_signs = 0;
 
   double prev_error = 0, min_error = 1e8;
-  eta = eta0;
+  initializeEta(eta, eta0);
+  bool adjust_eta = false;
+  int update_failed=0;
   
   int t=0; for (; t<max_iteration; ++t) {
     iterationHead(t, w, prev_error);
@@ -136,28 +174,22 @@ L1Ball::solve(valarray_t& w)
       break;
     if (! std::isnormal(err) || (t && err > prev_error)) {
       w = best_w;
-      eta *= 0.125;
+      ++update_failed;
+      reduceEta(eta, update_failed, prev_sign, gradient);
+      std::fill(same_signs.begin(), same_signs.end(), 0.0);
+      adjust_eta = false;
+      updateWeight(w, eta, best_w_gradient);
       continue;
     }
+    update_failed = 0;
     if (t == 0 || err < min_error) {
       best_w = w;
+      best_w_gradient = gradient;
       min_error = err;
     }
-    if (fix_step_size) {
-      valarray_t signs(gradient.size());
-      for (size_t i=0; i<gradient.size(); ++i) {
-	if (gradient[i] > 0) 
-	  signs[i] = 1;
-	else if (gradient[i] < 0) 
-	  signs[i] = -1;
-      }
-      w = projection(w - eta*signs, mean_abs_weight*w.size());
-    }
-    else {
-      w = projection(w - eta*gradient, mean_abs_weight*w.size());
-    }
+    updateWeight(w, eta, gradient);
     for (size_t i=0; i<w.size(); ++i) {
-      if (t) {
+      if (adjust_eta) {
 	if (prev_sign[i] != sign(gradient[i])) {
 	  same_signs[i] = 0;
 	  eta[i] *= 0.5;
@@ -174,6 +206,7 @@ L1Ball::solve(valarray_t& w)
       }
       prev_sign[i] = sign(gradient[i]);
     }
+    adjust_eta = true;
     prev_error = err;
   }
   w = best_w;
