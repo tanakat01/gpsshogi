@@ -1032,7 +1032,7 @@ namespace gpsshogi
 	p1 = p2; p2 = tmp;
       }
       return ptypeOIndex(p1) * 32 + ptypeOIndex(p2) + 1024 * dir
-	+ (king_x - 1) * 32 * 32 * 5;
+	+ (king_x - 1) * 32 * 32 * 3;
     }
     template <Player King>
     void featuresKing(
