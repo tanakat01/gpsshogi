@@ -47,7 +47,7 @@ double scaling_factor, eta_increment, sigmoid_asymmetry;
 size_t num_cpus;
 std::string pv_base;
 bool smd, fix_step_size;
-size_t mini_batch_size;
+bool accelerate_minor_features;
 
 int main(int argc, char **argv)
 {
@@ -123,15 +123,15 @@ int main(int argc, char **argv)
     ("smd",
      po::value<bool>(&smd)->default_value(0),
      "enable stochastic meta descent if 1")
-    ("mini-batch-size",
-     po::value<size_t>(&mini_batch_size)->default_value(0),
-     "update weights for every 100.0/mini-batch-size% of instances are processed if mini_batch_size > 0")
     ("limit-greater-sibling10",
      po::value<bool>(&limit_sibling_10)->default_value(0),
      "consider only at most 10 moves that have higher evaluation values than that of recorded move for each position")
     ("fix-step-size",
      po::value<bool>(&fix_step_size)->default_value(0),
-     "fix step size (only effective when smd == 0")
+     "fix step size (not recommended) (only effective when smd == 0)")
+    ("accelerate-minor-features",
+     po::value<bool>(&accelerate_minor_features)->default_value(1),
+     "try larger step size in update the weights of less frequent features (only effective when smd == 0)")
     ("help", "produce help message")
     ;
 
@@ -186,21 +186,22 @@ static int cross_validation_randomness = 1;
 
 valarray_t gradient[MaxThreads], Hv[MaxThreads], v_for_Hv;
 stat::Average errors[MaxThreads];
-int mini_batch_id = 0;
+valarray_t frequency[MaxThreads];
+valarray_t variance, reduce_scale;
+long long total[MaxThreads];
 
-struct ProcessPV
+struct ProcessPVBase
 {
   int thread_id;
-  const valarray_t& w;
-  bool make_hv;
-
-  ProcessPV(int tid, const valarray_t& iw, bool hv) : thread_id(tid), w(iw), make_hv(hv)
+  explicit ProcessPVBase(int tid) : thread_id(tid)
   {
   }
+  virtual ~ProcessPVBase() {}
   void operator()() const;
+  virtual void processInstance(const InstanceData&) const=0;
 };
 
-void ProcessPV::operator()() const
+void ProcessPVBase::operator()() const
 {
   std::string filename = PVGenerator::pv_file(pv_base, thread_id);
 
@@ -243,8 +244,6 @@ void ProcessPV::operator()() const
 
     while (pr.readPv(pv)) {
       ++num_pv;
-      if (mini_batch_size && make_hv && ((num_pv + mini_batch_id) % mini_batch_size == 0))
-	continue;
       Analyzer::analyzeLeaf(state, pv, *my_eval, sibling);
 
       const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
@@ -253,36 +252,71 @@ void ProcessPV::operator()() const
       Analyzer::makeInstance(turn_coef, selected, sibling, instance);
       if (instance.index.empty())
 	continue;
-
-      double loss = 0;
-      if (loss_function == "sigmoid") {
-	if (make_hv)
-	  loss = SigmoidLoss::addGradient(w, instance, gradient[thread_id], v_for_Hv, Hv[thread_id], sigmoid_asymmetry);
-	else
-	  loss = SigmoidLoss::addGradient(w, instance, gradient[thread_id], sigmoid_asymmetry);
-      }
-      else if (loss_function == "hinge") {
-	if (make_hv)
-	  loss = HingeLoss::addGradient(w, instance, gradient[thread_id], v_for_Hv, Hv[thread_id]);
-	else
-	  loss = HingeLoss::addGradient(w, instance, gradient[thread_id]);
-      }
-      else if (loss_function == "exp") {
-	if (make_hv)
-	  loss = ExpLoss::addGradient(w, instance, gradient[thread_id], v_for_Hv, Hv[thread_id]);
-	else
-	  loss = ExpLoss::addGradient(w, instance, gradient[thread_id]);
-      }
-      else {
-	assert(loss_function == "log");
-	if (make_hv)
-	  loss = LogLoss::addGradient(w, instance, gradient[thread_id], v_for_Hv, Hv[thread_id]);
-	else
-	  loss = LogLoss::addGradient(w, instance, gradient[thread_id]);
-      }
-      errors[thread_id].add(loss);
+      processInstance(instance);
     }
   }
+}
+
+struct ProcessPVCount : public ProcessPVBase
+{
+  explicit ProcessPVCount(int tid) : ProcessPVBase(tid)
+  {
+  }
+  void processInstance(const InstanceData&) const;
+};
+
+void ProcessPVCount::processInstance(const InstanceData& instance) const
+{
+  total[thread_id]++;
+  for (size_t i=0; i<instance.index.size(); ++i) {
+    if (i && instance.index[i] == instance.index[i-1]) // unique?
+      continue;
+    frequency[thread_id][instance.index[i]] += 1.0;
+  }
+}
+
+/* ------------------------------------------------------------------------- */
+
+struct ProcessPV : public ProcessPVBase
+{
+  const valarray_t& w;
+  bool make_hv;
+  ProcessPV(int tid, const valarray_t& iw, bool hv) 
+    : ProcessPVBase(tid), w(iw), make_hv(hv)
+  {
+  }
+  void processInstance(const InstanceData&) const;
+};
+
+void ProcessPV::processInstance(const InstanceData& instance) const
+{
+  double loss = 0;
+  if (loss_function == "sigmoid") {
+    if (make_hv)
+      loss = SigmoidLoss::addGradient(w, instance, gradient[thread_id], v_for_Hv, Hv[thread_id], sigmoid_asymmetry);
+    else
+      loss = SigmoidLoss::addGradient(w, instance, gradient[thread_id], sigmoid_asymmetry);
+  }
+  else if (loss_function == "hinge") {
+    if (make_hv)
+      loss = HingeLoss::addGradient(w, instance, gradient[thread_id], v_for_Hv, Hv[thread_id]);
+    else
+      loss = HingeLoss::addGradient(w, instance, gradient[thread_id]);
+  }
+  else if (loss_function == "exp") {
+    if (make_hv)
+      loss = ExpLoss::addGradient(w, instance, gradient[thread_id], v_for_Hv, Hv[thread_id]);
+    else
+      loss = ExpLoss::addGradient(w, instance, gradient[thread_id]);
+  }
+  else {
+    assert(loss_function == "log");
+    if (make_hv)
+      loss = LogLoss::addGradient(w, instance, gradient[thread_id], v_for_Hv, Hv[thread_id]);
+    else
+      loss = LogLoss::addGradient(w, instance, gradient[thread_id]);
+  }
+  errors[thread_id].add(loss);
 }
 
 /* ------------------------------------------------------------------------- */
@@ -364,6 +398,28 @@ public:
   {
     L1BallLogregUtil::makeGradient(w, gradient, error, false);
   }
+  void initializeEta(valarray_t& eta, double eta0) const
+  {
+    if (! accelerate_minor_features)
+      return gpsshogi::L1Ball::initializeEta(eta, eta0);
+    eta = eta0*2;
+    eta *= (0.5 - variance);
+  }
+  static double sign(double a) { return (a >= 0.0) ? 1.0 : -1.0; }
+  void reduceEta(valarray_t& eta, int update_failed, const valarray_t& prev_sign, const valarray_t& gradient) const
+  {
+    if (! accelerate_minor_features)
+      return gpsshogi::L1Ball::reduceEta(eta, update_failed, prev_sign, gradient);
+    eta *= reduce_scale;
+    if (update_failed > 1) {
+      eta *= 0.5;
+      return;
+    }
+    for (size_t i=0; i<eta.size(); ++i) {
+      if (prev_sign[i] != sign(gradient[i]))
+	eta[i] *= 0.5;
+    }
+  }
 };
 
 /* ------------------------------------------------------------------------- */
@@ -377,7 +433,6 @@ public:
   void makeGradient(const valarray_t& w, valarray_t& gradient, double& error,
 		    const valarray_t& v, valarray_t& hv_out)
   {
-    ++mini_batch_id;
     v_for_Hv.resize(v.size());
     v_for_Hv = v;
     L1BallLogregUtil::makeGradient(w, gradient, error, true);
@@ -388,6 +443,39 @@ public:
     }
   }
 };
+
+/* ------------------------------------------------------------------------- */
+void count_all()
+{
+  for (size_t i=0; i<num_cpus; ++i) {
+    frequency[i].resize(my_eval->dimension());
+    frequency[i] = 0.0;
+    total[i] = 0;
+  }
+  boost::ptr_vector<boost::thread> threads;
+  for (size_t i=0; i<num_cpus; ++i)
+    threads.push_back(new boost::thread(ProcessPVCount(i)));
+  for (size_t i=0; i<num_cpus; ++i)
+    threads[i].join();
+  for (size_t i=1; i<num_cpus; ++i) {
+    frequency[0] += frequency[i];
+    total[0] += total[i];
+  }
+  frequency[0] /= total[0];
+  std::cerr << "  frequency max " << frequency[0].max() << " ave " << frequency[0].sum()/frequency[0].size()
+	    << " #incetance " << total[0] << "\n";
+  for (size_t i=0; i<frequency[0].size(); ++i)
+    frequency[0][i] = std::min(0.5, frequency[0][i]);
+  variance.resize(my_eval->dimension());
+  variance = frequency[0];
+  variance *= (1.0 - frequency[0]);
+  reduce_scale.resize(variance.size());
+  reduce_scale = variance;
+  reduce_scale /= sqrt(L1Ball::l2norm(reduce_scale));
+  double scale = (1.0 - 1.0/4)/reduce_scale.max();
+  reduce_scale *= scale;
+  reduce_scale = 1.0 - reduce_scale;
+}
 
 /* ------------------------------------------------------------------------- */
       
@@ -495,6 +583,7 @@ void analyze(const std::string& output_prefix,
 	werror.merge(results[j].werrors);
       }
       os << "\n  mean errors in search " << werror.getAverage() << "\n";
+      os.flush();
     }
     if (i == num_iteration)
       break;
@@ -529,8 +618,8 @@ void analyze(const std::string& output_prefix,
 	      << "  skip by rating " << skip_by_rating << "\n";
     
     now = time(0);
-    // os << " count " << ctime(&now);
-    // count_all();
+    os << " count " << ctime(&now);
+    count_all();
 
     now = time(0);
     os << " start l1ball " << ctime(&now);

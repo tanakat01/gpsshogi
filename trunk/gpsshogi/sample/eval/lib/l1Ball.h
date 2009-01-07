@@ -38,11 +38,15 @@ namespace gpsshogi
     const valarray_t& lastEta() const { return last_eta; }
 
     static double l1norm(const valarray_t&);
+    static double l2norm(const valarray_t&);
     static valarray_t projection(const valarray_t& w, double z);
     static double findTheta(const valarray_t& v, double z);
 
     virtual void iterationHead(int i, const valarray_t& w, double prev_error);
     virtual void solve(valarray_t& w)=0;
+
+    virtual void initializeEta(valarray_t& eta, double eta0) const;
+    virtual void reduceEta(valarray_t& eta, int update_failed, const valarray_t& prev_sign, const valarray_t& gradient) const;
   };
   
   /** solve by heuristic eta update */
@@ -56,6 +60,7 @@ namespace gpsshogi
     void setFixStepSize(bool new_fix_step_size) { fix_step_size = new_fix_step_size; }
     void solve(valarray_t& w);
   protected:
+    void updateWeight(valarray_t& w, const valarray_t& eta, const valarray_t& gradient) const;
     virtual void makeGradient(const valarray_t& w, valarray_t& gradient, double& error) = 0;
   };
 
