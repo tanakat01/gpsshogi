@@ -412,7 +412,10 @@ public:
       return gpsshogi::L1Ball::reduceEta(eta, update_failed, prev_sign, gradient);
     eta *= reduce_scale;
     if (update_failed > 1) {
-      eta *= 0.5;
+      if (update_failed > 2)
+	eta *= 0.25;
+      else
+	eta *= 0.5;
       return;
     }
     for (size_t i=0; i<eta.size(); ++i) {
