@@ -155,6 +155,7 @@ L1Ball::solve(valarray_t& w)
   initializeEta(eta, eta0);
   bool adjust_eta = false;
   int update_failed=0;
+  prev_sign = 0.0;
   
   int t=0; for (; t<max_iteration; ++t) {
     iterationHead(t, w, prev_error);
