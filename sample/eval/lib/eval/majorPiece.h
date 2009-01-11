@@ -256,6 +256,48 @@ namespace gpsshogi
     : public MajorEffectPieceKingRelative<BISHOP>
   {
   };
+
+  class BishopHead : public FeaturesOneNonUniq
+  {
+  public:
+    // ptypeo.  Only when there's no support
+    BishopHead() : FeaturesOneNonUniq(32) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "BishopHead"; }
+  private:
+    int index(Player player, PtypeO ptypeO) const
+    {
+      if (player == WHITE && isPiece(ptypeO))
+      {
+	ptypeO = newPtypeO(alt(getOwner(ptypeO)), getPtype(ptypeO));
+      }
+      return ptypeOIndex(ptypeO);
+    }
+  };
+
+  class BishopHeadKingRelative : public FeaturesOneNonUniq
+  {
+  public:
+    // ptypeo * 9 * 17. only self king
+    BishopHeadKingRelative() : FeaturesOneNonUniq(32 * 9 * 17) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "BishopHeadKingRelative"; }
+  private:
+    int index(Player player, PtypeO ptypeO, int x_diff, int y_diff) const
+    {
+      if (player == WHITE && isPiece(ptypeO))
+      {
+	ptypeO = newPtypeO(alt(getOwner(ptypeO)), getPtype(ptypeO));
+      }
+      if (player == WHITE)
+      {
+	y_diff = -y_diff;
+      }
+      return (ptypeOIndex(ptypeO) * 9 + x_diff) * 17 + y_diff + 8;
+    }
+  };
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_MAJORPIECE_H */

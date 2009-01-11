@@ -795,6 +795,53 @@ MajorEffectPieceKingRelative<MajorPiece>::featuresOneNonUniq(
   }
 }
 
+void gpsshogi::BishopHead::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int i = PtypeTraits<BISHOP>::indexMin;
+       i < PtypeTraits<BISHOP>::indexLimit;
+       ++i)
+  {
+    const Piece p = state.getPieceOf(i);
+    if (p.isOnBoard() && !p.isPromoted())
+    {
+      const Position up = Board_Table.nextPosition(p.owner(), p.position(), U);
+      if (up.isOnBoard() && !state.hasEffectBy(p.owner(), up))
+      {
+	const PtypeO ptypeo = state.getPieceAt(up).ptypeO();
+	features.add(index(p.owner(), ptypeo),
+		     (p.owner() == BLACK ? 1 : -1));
+      }
+    }
+  }
+}
+
+void gpsshogi::BishopHeadKingRelative::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int i = PtypeTraits<BISHOP>::indexMin;
+       i < PtypeTraits<BISHOP>::indexLimit;
+       ++i)
+  {
+    const Piece p = state.getPieceOf(i);
+    if (p.isOnBoard() && !p.isPromoted())
+    {
+      const Position up = Board_Table.nextPosition(p.owner(), p.position(), U);
+      if (up.isOnBoard() && !state.hasEffectBy(p.owner(), up))
+      {
+	const Position king = state.getKingPosition(p.owner());
+	const PtypeO ptypeo = state.getPieceAt(up).ptypeO();
+	features.add(index(p.owner(), ptypeo,
+			   std::abs(p.position().x() - king.x()),
+			   p.position().y() - king.y()),
+		     (p.owner() == BLACK ? 1 : -1));
+      }
+    }
+  }
+}
+
 
 
 namespace gpsshogi
