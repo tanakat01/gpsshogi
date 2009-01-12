@@ -298,6 +298,17 @@ namespace gpsshogi
       return (ptypeOIndex(ptypeO) * 9 + x_diff) * 17 + y_diff + 8;
     }
   };
+
+
+  class RookPromoteDefense : public FeaturesOneNonUniq
+  {
+  public:
+    // Attacked Ptype, Effect Ptype
+    RookPromoteDefense() : FeaturesOneNonUniq(PTYPE_SIZE * PTYPE_SIZE) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "RookPromoteDefense"; }
+  };
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_MAJORPIECE_H */
