@@ -1,6 +1,7 @@
 #include "board.h"
 #include "httpclient.h"
 #include "SReadline.h"
+#include "book.h"
 #include "osl/eval/progressEval.h"
 #include "osl/eval/experimental/testEval.h"
 #include "osl/state/numEffectState.h"
@@ -9,6 +10,7 @@
 #include "osl/record/csaIOError.h"
 #include "osl/record/kisen.h"
 #include "osl/record/ki2.h"
+#include "osl/record/opening/openingBook.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/game_playing/gameState.h"
 #include "osl/search/searchState2.h"
@@ -62,6 +64,8 @@ typedef pair<string, Func> Element;
 
 static boost::scoped_ptr<osl::gpsshell::Board> board;
 static std::vector<osl::gpsshell::Board> boards;
+
+static boost::scoped_ptr<osl::gpsshell::Book> the_book;
     
 struct MyElement : public Element
 {
@@ -175,14 +179,12 @@ void open(const std::vector<string>& params)
     board->setTime(time);
     board->setSearchInfo(search_info);
   }
-#if ! (__GNUC__ >= 4 && __GNUC_MINOR__ >=3)
   else if (boost::algorithm::iequals(".ki2", ext))
   {
     const Ki2File file(path.native_file_string());
     const osl::vector<Move> moves = file.getRecord().getMoves();
     board->setMoves(file.getInitialState(), moves);
   }
-#endif
   else if (boost::algorithm::iequals(".kif", ext))
   {
     size_t index = 0;
@@ -587,6 +589,28 @@ void setVerbose(const std::vector<string>& params)
   }
 }
 
+/**
+ * Set an opening book.
+ * @param params a path of a opening book file.
+ */
+void setOpeningBook(const std::vector<string>& params)
+{
+  if (params.size() != 2)
+    return;
+  const std::string& path = params[1];
+  the_book.reset(new osl::gpsshell::Book(path));
+}
+
+void openingShow(const std::vector<string>& params)
+{
+  if (!the_book)
+    return;
+  static int opeing_show_count = 3; // default value
+  if (params.size() == 2)
+    opeing_show_count = boost::lexical_cast<size_t>(params[1]);
+  the_book->showState(board->getState(), board->getMovesToCurrent(), opeing_show_count);
+}
+
 #ifdef OSL_SMP
 void setNumCPUs(const std::vector<string>& params)
 {
@@ -747,6 +771,8 @@ void setCommands(SReadline& reader,
   container.push_back( MyElement( "set_white_color",  osl::gpsshell::setWhiteColor ) );
   container.push_back( MyElement( "set_last_color",   osl::gpsshell::setLastColor ) );
   container.push_back( MyElement( "set_verbose",   osl::gpsshell::setVerbose ) );
+  container.push_back( MyElement( "set_openingbook",  osl::gpsshell::setOpeningBook ) );
+  container.push_back( MyElement( "oshow",            osl::gpsshell::openingShow ) );
 #ifdef OSL_SMP
   container.push_back( MyElement( "set_num_cpus",   osl::gpsshell::setNumCPUs ) );
 #endif
@@ -797,6 +823,8 @@ int main(int argc, char **argv)
     }
   }
 
+  const char *path = osl::OslConfig::openingBook(); // default 
+  the_book.reset(new osl::gpsshell::Book(path));
   board->showState();
 
   bool end_of_input = false; // true when we should exit
