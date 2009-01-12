@@ -37,6 +37,15 @@ namespace osl
          else
            return moves.at(current_move-1);
        }
+       osl::vector<osl::Move> getMovesToCurrent() const
+       {
+         osl::vector<osl::Move>::const_iterator it = moves.begin();
+         it += std::min(moves.size(), current_move);
+
+         osl::vector<osl::Move>::const_iterator begin = moves.begin();
+         osl::vector<osl::Move> ret(begin, it); // copy
+         return ret;
+       } 
        void showState() const;
        void showEval() const;
        void setMoves(const SimpleState& state,

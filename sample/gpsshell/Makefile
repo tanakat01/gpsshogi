@@ -10,8 +10,8 @@ LDFLAGS += $(PROF)
 endif
 
 LOADLIBES += -lboost_thread$(BOOST_POSTFIX_MT) -lboost_program_options$(BOOST_POSTFIX) \
-             -lPocoNet -lPocoFoundation -lreadline -lncurses -lpthread 
-INCLUDES += -I.
+             -lPocoNet -lPocoFoundation -lreadline -lncurses -lgsl -lgslcblas -lpthread 
+INCLUDES += -I. -I/usr/include/gsl
 
 ## #gcc
 OTHERFLAGS = -pipe $(CPUOPTION)
@@ -31,7 +31,7 @@ endif
 
 CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
 
-SRCS = gpsshell.cc board.cc httpclient.cc
+SRCS = gpsshell.cc board.cc book.cc httpclient.cc
 OBJS = $(patsubst %.cc,%.o,$(SRCS))
 PROGRAMS = gpsshell httpclient-sample
 
