@@ -82,6 +82,7 @@ namespace gpsshogi
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
     const std::string name() const { return "NonPawnAttacked"; }
   };
+
   class NonPawnAttackedKingRelatve : public FeaturesOneNonUniq
   {
   private:
@@ -108,6 +109,27 @@ namespace gpsshogi
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
     const std::string name() const { return "NonPawnAttackedKingRelatve"; }
     size_t maxActive() const { return 160; }
+  };
+
+  class NonPawnAttackedPtype : public FeaturesOneNonUniq
+  {
+  public:
+    // ptype, turn, with self support, attacking ptype
+    NonPawnAttackedPtype()
+      : FeaturesOneNonUniq(PTYPE_SIZE * 2 * 2 * PTYPE_SIZE) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "NonPawnAttackedPtype"; }
+  private:
+    int index(const NumEffectState &state, Piece piece,
+	      Ptype attack_ptype) const
+    {
+      const bool has_support = state.hasEffectBy(piece.owner(),
+						 piece.position());
+      const bool same_turn = state.getTurn() == piece.owner();
+      return (piece.ptype() + (same_turn ? 0 : PTYPE_SIZE) +
+	      (has_support ? 0 : PTYPE_SIZE * 2)) * 16 + attack_ptype;
+    }
   };
 }
 #endif /* _PTYPEATTACKED_H */
