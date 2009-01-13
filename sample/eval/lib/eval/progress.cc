@@ -646,6 +646,8 @@ StableTestEval::StableTestEval()
   both.push_back(new EvalComponentBoth(new King3Pieces));
   both.push_back(new EvalComponentBoth(new King3PiecesXY));
   both.push_back(new King25EffectEachXY);
+  both.push_back(new EvalComponentBoth(new BishopHead));
+  both.push_back(new EvalComponentBoth(new BishopHeadKingRelative));
   addFinished();
 }
 
@@ -775,6 +777,8 @@ gpsshogi::YProgressProgress::YProgressProgress()
   both.push_back(new EvalComponentBoth(new King3Pieces));
   both.push_back(new EvalComponentBoth(new King3PiecesXY));
   both.push_back(new King25EffectEachXY);
+  both.push_back(new EvalComponentBoth(new BishopHead));
+  both.push_back(new EvalComponentBoth(new BishopHeadKingRelative));
   addFinished();
 }
 
