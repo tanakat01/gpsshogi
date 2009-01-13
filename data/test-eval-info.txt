@@ -90,3 +90,5 @@ PawnDropX 180
 King3Pieces 6144
 King3PiecesXY 86016
 King25EffectEachXY 54000
+BishopHead 64
+BishopHeadKingRelative 9792
