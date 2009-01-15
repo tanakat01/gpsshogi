@@ -92,3 +92,5 @@ King3PiecesXY 86016
 King25EffectEachXY 54000
 BishopHead 64
 BishopHeadKingRelative 9792
+KnightCheckY 18
+KnightHead 18
