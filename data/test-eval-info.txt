@@ -94,3 +94,4 @@ BishopHead 64
 BishopHeadKingRelative 9792
 KnightCheckY 18
 KnightHead 18
+RookPromoteDefense 512
