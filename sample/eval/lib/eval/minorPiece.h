@@ -171,6 +171,63 @@ namespace gpsshogi
       return std::string("PawnDropY") + (is_defense ? "Defense" : "Attack"); };
   };
 
+  class PawnDropPawnStand : public FeaturesOneNonUniq
+  {
+  public:
+    PawnDropPawnStand() : FeaturesOneNonUniq(18) { }
+  protected:
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "PawnDropPawnStand"; };
+  private:
+    template <bool Attack>
+    int index(const Position king, int x) const
+    {
+      return std::abs(king.x() - x) + (Attack ? 0 : 9);
+    }
+  };
+
+  class PawnDropPawnStandX : public FeaturesOneNonUniq
+  {
+  public:
+    // king x, x, attack defense
+    PawnDropPawnStandX() : FeaturesOneNonUniq(5 * 9 * 2) { }
+  protected:
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "PawnDropPawnStandX"; };
+  private:
+    template <bool Attack>
+    int index(const Piece king, int x) const
+    {
+      const int king_x = king.position().x();
+      const int target_x = (king_x > 5 ? 10 - king_x : king_x);
+      if (king_x >= 6 || (king.owner() == WHITE && king_x == 5))
+	x = 10 - x;
+      return (x - 1) * 5 + target_x - 1 + (Attack ? 0 : 45);
+    }
+  };
+
+  class PawnDropPawnStandY : public FeaturesOneNonUniq
+  {
+  public:
+    // king y, x_diff, attack defense
+    PawnDropPawnStandY() : FeaturesOneNonUniq(9 * 9 * 2) { }
+  protected:
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "PawnDropPawnStandY"; };
+  private:
+    template <bool Attack>
+    int index(const Piece king, int x) const
+    {
+      const int king_y = (king.owner() == BLACK ?
+			  king.position().y() : 10 - king.position().y());
+      return std::abs(x - king.position().x()) * 9 + king_y - 1 +
+	(Attack ? 0 : 81);
+    }
+  };
+
   class NoPawnOnStand :  public EvalComponent
   {
   private:
