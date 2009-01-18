@@ -530,6 +530,68 @@ namespace gpsshogi
     };
   };
 
+  // With piece count (HI, KA, KI, GI)
+  class King25Effect2 : public FeaturesOneNonUniq
+  {
+    int index(int effect, int piece_count, int stand_count) const
+    {
+      return (effect + 64 * piece_count) * 13 + stand_count;
+    }
+  public:
+    King25Effect2() : FeaturesOneNonUniq(17 * 13 * 64) { }
+    size_t maxActive() const { return 10; }
+    void featuresOneNonUniq(const NumEffectState &,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "King25Effect2"; };
+    static void countEffectAndPieces(
+      const osl::state::NumEffectState &state,
+      const osl::Player attack,
+      int &effect,
+      int &piece,
+      int &king_y)
+    {
+      const Player king_player = alt(attack);
+      const Position king = state.getKingPosition(king_player);
+      if (king_player == BLACK)
+	king_y = king.y();
+      else
+	king_y = 10 - king.y();
+      const int min_x = std::max(1, king.x() - 2);
+      const int max_x = std::min(9, king.x() + 2);
+      const int min_y = std::max(1, king.y() - 2);
+      const int max_y = std::min(9, king.y() + 2);
+
+      PieceMask mask;
+      int count = 0;
+      for (int y = min_y; y <= max_y; ++y)
+      {
+	for (int x = min_x; x <= max_x; ++x)
+	{
+	  const Position target(x, y);
+	  count += state.countEffect(attack, target);
+	  mask = mask | state.getEffect(target);
+	}
+      }
+      effect = std::min(63, count);
+      mask = mask & state.getOnBoardMask(attack);
+      piece = std::min(16,  mask.countBit());
+    }
+  };
+
+  class King25EffectY2 : public FeaturesOneNonUniq
+  {
+    int index(int king_y, int effect, int piece_count, int stand_count) const
+    {
+      return ((effect + 64 * piece_count) * 13 + stand_count) * 9 + king_y - 1;
+    }
+  public:
+    King25EffectY2() : FeaturesOneNonUniq(17 * 13 * 64 * 9) { }
+    size_t maxActive() const { return 10; }
+    void featuresOneNonUniq(const NumEffectState &,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "King25EffectY2"; };
+  };
+
   class King25Empty : public EvalComponent
   {
   protected:
