@@ -95,3 +95,6 @@ BishopHeadKingRelative 9792
 KnightCheckY 18
 KnightHead 18
 RookPromoteDefense 512
+PawnDropPawnStand 36
+PawnDropPawnStandX 180
+PawnDropPawnStandY 324
