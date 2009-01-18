@@ -1437,6 +1437,51 @@ void gpsshogi::King25EffectXY::showAll(std::ostream &os) const
 }
 
 
+void gpsshogi::King25Effect2::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  int black_effect, black_piece, white_effect, white_piece, dummy;
+  countEffectAndPieces(state, osl::BLACK, black_effect, black_piece, dummy);
+  countEffectAndPieces(state, osl::WHITE, white_effect, white_piece, dummy);
+  const int black_stand_count =
+    state.countPiecesOnStand<ROOK>(BLACK) +
+    state.countPiecesOnStand<BISHOP>(BLACK) +
+    state.countPiecesOnStand<GOLD>(BLACK) +
+    state.countPiecesOnStand<SILVER>(BLACK);
+  const int white_stand_count =
+    state.countPiecesOnStand<ROOK>(WHITE) +
+    state.countPiecesOnStand<BISHOP>(WHITE) +
+    state.countPiecesOnStand<GOLD>(WHITE) +
+    state.countPiecesOnStand<SILVER>(WHITE);
+  features.add(index(black_effect, black_piece, black_stand_count), 1);
+  features.add(index(white_effect, white_piece, white_stand_count), -1);
+}
+
+void gpsshogi::King25EffectY2::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  int black_effect, black_piece, white_effect, white_piece,
+    black_king_y, white_king_y;
+  King25Effect2::countEffectAndPieces(state, osl::BLACK, black_effect, black_piece, black_king_y);
+  King25Effect2::countEffectAndPieces(state, osl::WHITE, white_effect, white_piece, white_king_y);
+  const int black_stand_count =
+    state.countPiecesOnStand<ROOK>(BLACK) +
+    state.countPiecesOnStand<BISHOP>(BLACK) +
+    state.countPiecesOnStand<GOLD>(BLACK) +
+    state.countPiecesOnStand<SILVER>(BLACK);
+  const int white_stand_count =
+    state.countPiecesOnStand<ROOK>(WHITE) +
+    state.countPiecesOnStand<BISHOP>(WHITE) +
+    state.countPiecesOnStand<GOLD>(WHITE) +
+    state.countPiecesOnStand<SILVER>(WHITE);
+  features.add(index(black_king_y, black_effect, black_piece, black_stand_count), 1);
+  features.add(index(white_king_y, white_effect, white_piece, white_stand_count), -1);
+}
+
+
+
 namespace gpsshogi
 {
   template class PieceKingRelativeAbsBase<((osl::PTYPE_MAX - osl::PTYPE_PIECE_MIN + 1) *
