@@ -73,7 +73,9 @@ void gpsshogi::KisenAnalyzer::operator()()
 
   init();
   KisenFile kisen_file(record.kisen_filename.c_str());
-  KisenIpxFile ipx(rating::BradleyTerry::makeIpx(record.kisen_filename));
+  boost::scoped_ptr<KisenIpxFile> ipx;
+  if (config.min_rating)
+    ipx.reset(new KisenIpxFile(rating::BradleyTerry::makeIpx(record.kisen_filename)));
   
   for (size_t i=record.first; i<record.last; i++) {
     if (isCrossValidation()) {
@@ -88,8 +90,8 @@ void gpsshogi::KisenAnalyzer::operator()()
 	std::cerr << ".";
     }
     if (config.min_rating
-	&& (ipx.getRating(i, BLACK) < config.min_rating 
-	    || ipx.getRating(i, WHITE) < config.min_rating)) {
+	&& (ipx->getRating(i, BLACK) < config.min_rating 
+	    || ipx->getRating(i, WHITE) < config.min_rating)) {
       ++(result->skip_by_rating);
       continue;
     }
@@ -111,9 +113,11 @@ void gpsshogi::KisenAnalyzer::operator()()
 	std::cerr << "e"; // state;
 	break;
       }
-      progress::Effect5x3 progress(state);
-      if (progress.progress16().value() > config.max_progress)
-	break;
+      if (config.max_progress < 16) {
+	progress::Effect5x3 progress(state);
+	if (progress.progress16().value() > config.max_progress)
+	  break;
+      }
       if (! isCrossValidation() || (j+config.cross_validation_randomness) % 4 == 0)
 	forEachPosition(i, j, quiesce, state, moves[j]);
       result->node_count += quiesce.nodeCount();

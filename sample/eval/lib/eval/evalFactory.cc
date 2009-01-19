@@ -50,12 +50,14 @@ gpsshogi::EvalFactory::newEval(const std::string &name)
   else if (name == "progresskingtable") {
     return new gpsshogi::ProgressKingTable();
   }
+#ifndef ADD_MIDEVAL
   else if (name == "handprogress") {
     return new gpsshogi::HandProgressFeatureEval();
   }
   else if (name == "effectprogress") {
     return new gpsshogi::EffectProgressFeatureEval();
   }
+#endif
   else if (name == "yprogressprogress") {
     return new gpsshogi::YProgressProgress();
   }
@@ -70,6 +72,9 @@ gpsshogi::EvalFactory::newEval(const std::string &name)
   }
   else if (name == "kopenmidending") {
     return new gpsshogi::KOpenMidEnding();
+  }
+  else if (name == "stableopenmidending") {
+    return new gpsshogi::StableOpenMidEnding();
   }
   return NULL;
 }

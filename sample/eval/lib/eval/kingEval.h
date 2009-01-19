@@ -852,6 +852,7 @@ namespace gpsshogi
       : FeaturesOneNonUniq(5 * 9 * 5 * 5 * King25EffectEach::STATE_MAX * 3) { }
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
+    size_t maxActive() const { return 5*5*2; }
     const std::string name() const { return "King25EffectEachXY"; }
   };
 
@@ -864,6 +865,16 @@ namespace gpsshogi
       const NumEffectState& state,
       Move moved,
       const CArray<int, 2> &last_values) const;
+  };
+  class King25EffectEachXYTri : public EvalComponentTri
+  {
+  public:
+    King25EffectEachXYTri()
+      : EvalComponentTri(new King25EffectEachXYFeatures) { }
+    CArray<int, 3> evalWithUpdateTri(
+      const NumEffectState& state,
+      Move moved,
+      const CArray<int, 3> &last_values) const;
   };
 
   class KingXBlocked : public EvalComponent
