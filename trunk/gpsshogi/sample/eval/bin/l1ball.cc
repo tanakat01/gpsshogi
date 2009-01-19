@@ -40,14 +40,15 @@ boost::scoped_ptr<gpsshogi::Eval> my_eval;
 std::string eval_type, loss_function;
 size_t num_iteration, num_iteration_internal;
 double lambda;
-size_t min_rating = 1500;
+size_t min_rating = 1500, min_frequency;
 double search_window, search_window_for_validation;
 std::vector<std::string> kisen_filenames;
 double scaling_factor, eta_increment, sigmoid_asymmetry;
 size_t num_cpus;
 std::string pv_base;
 bool smd, fix_step_size;
-bool accelerate_minor_features;
+bool accelerate_minor_features, clear_infrequent;
+int second_cross_start;
 
 int main(int argc, char **argv)
 {
@@ -111,6 +112,9 @@ int main(int argc, char **argv)
     ("cross-validation-start",
      po::value<int>(&cross_start)->default_value(200000),
      "Start ID of record in kisen file to do cross validation")
+    ("second-cross-validation-start",
+     po::value<int>(&second_cross_start)->default_value(-1),
+     "Start ID of record in kisen file to do another cross validation if >= 0")
     ("loss-function,l",
      po::value<std::string>(&loss_function)->default_value(std::string("log")),
      "loss function (log, hinge, exp, sigmoid)")
@@ -132,6 +136,12 @@ int main(int argc, char **argv)
     ("accelerate-minor-features",
      po::value<bool>(&accelerate_minor_features)->default_value(1),
      "try larger step size in update the weights of less frequent features (only effective when smd == 0)")
+    ("frequency-min",
+     po::value<size_t>(&min_frequency)->default_value(200),
+     "do not modify the weights of the features whose frequency is less than 200 times")
+    ("clear-infrequent-features",
+     po::value<bool>(&clear_infrequent)->default_value(0),
+     "set the weights to 0 for features appeared less than 200 times")
     ("help", "produce help message")
     ;
 
@@ -187,13 +197,14 @@ static int cross_validation_randomness = 1;
 valarray_t gradient[MaxThreads], Hv[MaxThreads], v_for_Hv;
 stat::Average errors[MaxThreads];
 valarray_t frequency[MaxThreads];
+vector<size_t> count;
 valarray_t variance, reduce_scale;
 long long total[MaxThreads];
 
 struct ProcessPVBase
 {
-  int thread_id;
-  explicit ProcessPVBase(int tid) : thread_id(tid)
+  int thread_id, min_count;
+  ProcessPVBase(int tid, int count) : thread_id(tid), min_count(count)
   {
   }
   virtual ~ProcessPVBase() {}
@@ -249,7 +260,7 @@ void ProcessPVBase::operator()() const
       const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
 
       instance.clear();
-      Analyzer::makeInstance(turn_coef, selected, sibling, instance);
+      Analyzer::makeInstance(turn_coef, selected, sibling, count, min_count, instance);
       if (instance.index.empty())
 	continue;
       processInstance(instance);
@@ -259,7 +270,7 @@ void ProcessPVBase::operator()() const
 
 struct ProcessPVCount : public ProcessPVBase
 {
-  explicit ProcessPVCount(int tid) : ProcessPVBase(tid)
+  explicit ProcessPVCount(int tid) : ProcessPVBase(tid, 0)
   {
   }
   void processInstance(const InstanceData&) const;
@@ -282,7 +293,7 @@ struct ProcessPV : public ProcessPVBase
   const valarray_t& w;
   bool make_hv;
   ProcessPV(int tid, const valarray_t& iw, bool hv) 
-    : ProcessPVBase(tid), w(iw), make_hv(hv)
+    : ProcessPVBase(tid, min_frequency), w(iw), make_hv(hv)
   {
   }
   void processInstance(const InstanceData&) const;
@@ -464,11 +475,16 @@ void count_all()
     frequency[0] += frequency[i];
     total[0] += total[i];
   }
+  count.resize(frequency[0].size());
+  copy(&frequency[0][0], &frequency[0][0]+frequency[0].size(), count.begin());
   frequency[0] /= total[0];
   std::cerr << "  frequency max " << frequency[0].max() << " ave " << frequency[0].sum()/frequency[0].size()
-	    << " #incetance " << total[0] << "\n";
-  for (size_t i=0; i<frequency[0].size(); ++i)
+	    << " #instance " << total[0] << "\n";
+  for (size_t i=0; i<frequency[0].size(); ++i) {
     frequency[0][i] = std::min(0.5, frequency[0][i]);
+    if (count[i] < min_frequency)
+      frequency[0][i] = 0;
+  }
   variance.resize(my_eval->dimension());
   variance = frequency[0];
   variance *= (1.0 - frequency[0]);
@@ -524,6 +540,30 @@ struct AggregateStream
   }
 };
 
+double run_cross_validation(int cross_start, int cross_num, int max_progress)
+{
+  const KisenAnalyzer::OtherConfig config = 
+    {
+      search_window_for_validation,
+      max_progress, cross_validation_randomness,
+      min_rating, my_eval.get()
+    };
+  boost::ptr_vector<boost::thread> threads;
+      
+  KisenAnalyzer::RecordConfig cross_configs[MaxThreads];
+  KisenAnalyzer::distributeJob(num_cpus, &cross_configs[0], cross_start, cross_num,
+			       kisen_filenames, min_rating);
+  for (size_t j=0; j<num_cpus; ++j) {
+    threads.push_back(new boost::thread(Validator(cross_configs[j], config, results+j)));
+  }
+  stat::Average werror;
+  for (size_t j=0; j<num_cpus; ++j) {
+    threads[j].join();
+    werror.merge(results[j].werrors);
+  }
+  return werror.getAverage();
+}
+
 void analyze(const std::string& output_prefix, 
 	     size_t kisen_start, size_t num_records,
 	     const std::string& initial_file,
@@ -564,30 +604,18 @@ void analyze(const std::string& output_prefix,
     os << "iteration " << i << "\n";
     time_t now = time(0);
     os << " cross validation " << ctime(&now);
-    {
-      const KisenAnalyzer::OtherConfig config = 
-	{
-	  search_window_for_validation,
-	  max_progress, cross_validation_randomness,
-	  min_rating, my_eval.get()
-	};
-      const size_t cross_num = num_records;
-      boost::ptr_vector<boost::thread> threads;
-      
-      KisenAnalyzer::RecordConfig cross_configs[MaxThreads];
-      KisenAnalyzer::distributeJob(num_cpus, &cross_configs[0], cross_start, cross_num,
-				   kisen_filenames, min_rating);
-      for (size_t j=0; j<num_cpus; ++j) {
-	threads.push_back(new boost::thread(Validator(cross_configs[j], config, results+j)));
-      }
-      stat::Average werror;
-      for (size_t j=0; j<num_cpus; ++j) {
-	threads[j].join();
-	werror.merge(results[j].werrors);
-      }
-      os << "\n  mean errors in search " << werror.getAverage() << "\n";
+    double error = run_cross_validation(cross_start, num_records, max_progress);
+    os << "\n  mean errors in search " << error << "\n";
+    os.flush();
+
+    if (second_cross_start >= 0) {
+      time_t now = time(0);
+      os << " cross validation (2) " << ctime(&now);
+      double error = run_cross_validation(second_cross_start, num_records, max_progress);
+      os << "\n  mean errors in search " << error << "\n";
       os.flush();
     }
+
     if (i == num_iteration)
       break;
     now = time(0);
@@ -623,7 +651,16 @@ void analyze(const std::string& output_prefix,
     now = time(0);
     os << " count " << ctime(&now);
     count_all();
-
+    if (clear_infrequent) {
+      size_t cleared = 0;
+      for (size_t i=0; i<count.size(); ++i) {
+	if (count[i] < min_frequency && w[i]) {
+	  ++cleared;
+	  w[i] = 0;
+	}
+      }
+      os << "  cleared " << cleared << "\n";
+    }
     now = time(0);
     os << " start l1ball " << ctime(&now);
     consumed = clock();
