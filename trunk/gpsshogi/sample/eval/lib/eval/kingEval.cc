@@ -2042,6 +2042,20 @@ osl::misc::CArray<int, 2> gpsshogi::King25EffectEachXY::evalWithUpdateBoth(
 
   return last_values;
 }
+osl::misc::CArray<int, 3> gpsshogi::King25EffectEachXYTri::evalWithUpdateTri(
+  const NumEffectState& state,
+  Move moved,
+  const CArray<int, 3> &last_values) const
+{
+  BoardMask mask = state.changedEffects();
+  mask.set(moved.from());
+  mask.set(moved.to());
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
+      mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
+    return evalTri(state);
+
+  return last_values;
+}
 
 
 int gpsshogi::KingXBlocked::index(const NumEffectState &state,

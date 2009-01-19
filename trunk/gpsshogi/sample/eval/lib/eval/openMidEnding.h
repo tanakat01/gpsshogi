@@ -134,6 +134,12 @@ namespace gpsshogi
     ~KOpenMidEnding();
   };
 
+  class StableOpenMidEnding : public OpenMidEndingBase
+  {
+  public:
+    StableOpenMidEnding();
+    ~StableOpenMidEnding();
+  };
 }
 
 #endif /* _OPENMIDENDING_H */

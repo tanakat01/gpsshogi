@@ -270,6 +270,7 @@ double gpsshogi::NullProgressFeatureEval::meanAbsProgress() const
 
 /* ------------------------------------------------------------------------- */
 
+#ifndef ADD_MIDEVAL
 struct gpsshogi::HandProgressFeatureEval::HandProgress : public EvalComponent
 {
   HandProgress() : EvalComponent(16)
@@ -314,6 +315,7 @@ double gpsshogi::HandProgressFeatureEval::meanAbsProgress() const
 {
   return 8.0;
 }
+#endif
 
 
 namespace gpsshogi
@@ -850,6 +852,7 @@ void gpsshogi::ProgressPieceStand::showSummary(std::ostream &os) const
   }
 }
 
+#ifndef ADD_MIDEVAL
 gpsshogi::EffectProgressFeatureEval::EffectProgressFeatureEval()
 {
   all.push_back(new Effect5x3XY<true>);
@@ -864,7 +867,7 @@ double gpsshogi::EffectProgressFeatureEval::meanAbsProgress() const
 {
   return 16.0;
 }
-
+#endif
 /* ------------------------------------------------------------------------- */
 
 // ;;; Local Variables:
