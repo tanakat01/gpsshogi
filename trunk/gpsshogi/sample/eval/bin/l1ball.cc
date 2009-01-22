@@ -498,7 +498,7 @@ void count_all()
 
 /* ------------------------------------------------------------------------- */
       
-static double eta = 1e-6;
+static double eta = 1e-9;
 void learn(valarray_t& w)
 {
   boost::scoped_ptr<L1BallBase> solver;
