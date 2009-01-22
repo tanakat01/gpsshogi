@@ -68,6 +68,7 @@ namespace gpsshogi
     static int compose(int progress, int progress_max, int independent, int opening, int midgame, int endgame)
     {
       const int c = progress_max/2;
+      progress = std::max(std::min(progress, progress_max), 0);
       int sum = independent * progress_max;
       if (progress < c) 
       {
