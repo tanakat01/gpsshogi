@@ -277,10 +277,8 @@ TEST_F(EvalTest, testConsistentProgress)
   evals.push_back(new gpsshogi::ProgressRichEval(1));
   evals.push_back(new gpsshogi::ProgressRichEval(2));
   evals.push_back(new gpsshogi::ProgressKingTable());
-#ifndef ADD_MIDEVAL
   evals.push_back(new gpsshogi::HandProgressFeatureEval());
   evals.push_back(new gpsshogi::EffectProgressFeatureEval());
-#endif
   evals.push_back(new gpsshogi::YProgressProgress());
   evals.push_back(new gpsshogi::OpenMidEndingForTest(1));
   evals.push_back(new gpsshogi::KOpenMidEnding());
@@ -298,10 +296,8 @@ TEST_F(EvalTest, testConsistentUpdate)
   evals.push_back(new gpsshogi::ProgressRichEval(1));
   evals.push_back(new gpsshogi::ProgressRichEval(2));
   evals.push_back(new gpsshogi::ProgressKingTable());
-#ifndef ADD_MIDEVAL
   evals.push_back(new gpsshogi::HandProgressFeatureEval());
   evals.push_back(new gpsshogi::EffectProgressFeatureEval());
-#endif
   evals.push_back(new gpsshogi::YProgressProgress());
   evals.push_back(new gpsshogi::OpenMidEndingForTest(1));
   evals.push_back(new gpsshogi::KOpenMidEnding());
@@ -359,10 +355,8 @@ TEST_F(EvalTest, testSymmetry)
   evals.push_back(new gpsshogi::ProgressRichEval(1));
   evals.push_back(new gpsshogi::ProgressRichEval(2));
   evals.push_back(new gpsshogi::ProgressKingTable());
-#ifndef ADD_MIDEVAL
   evals.push_back(new gpsshogi::HandProgressFeatureEval());
   evals.push_back(new gpsshogi::EffectProgressFeatureEval());
-#endif
   evals.push_back(new gpsshogi::YProgressProgress());
   evals.push_back(new gpsshogi::OpenMidEndingForTest(1));
   evals.push_back(new gpsshogi::KOpenMidEnding());
