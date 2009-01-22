@@ -51,7 +51,7 @@ gpsshogi::EvalFactory::newEval(const std::string &name)
   else if (name == "progresskingtable") {
     return new gpsshogi::ProgressKingTable();
   }
-#if (! defined ADD_MIDEVAL) || (defined LEARN_TEST_PROGRESS)
+#if (defined LEARN_TEST_PROGRESS)
   else if (name == "handprogress") {
     return new gpsshogi::HandProgressFeatureEval();
   }
