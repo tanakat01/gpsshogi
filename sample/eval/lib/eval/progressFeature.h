@@ -4,6 +4,7 @@
 #define _PROGRESSFEATURE_H
 
 #include "eval/eval.h"
+#include "osl/eval/experimental/testEval.h"
 #include <algorithm>
 namespace gpsshogi
 {
@@ -63,13 +64,31 @@ namespace gpsshogi
     class Stack;
     friend class Stack;
     EvalValueStack *newStack(const NumEffectState& state);
-
+#ifdef ADD_MIDEVAL
+    static int compose(int progress, int progress_max, int independent, int opening, int midgame, int endgame)
+    {
+      const int c = progress_max/2;
+      int sum = independent * progress_max;
+      if (progress < c) 
+      {
+	sum += opening * 2*(c - progress);
+	sum += midgame * 2*progress;
+      }
+      else 
+      {
+	sum += midgame * 2*(progress_max - progress);
+	sum += endgame * 2*(progress - c);
+      }
+      return sum;
+    }
+#else
     static int compose(int progress, int progress_max, int independent, int opening, int endgame)
     {
       progress = std::max(std::min(progress, progress_max), 0);
       return independent*progress_max
 	+ opening*(progress_max - progress) + endgame*progress;
     }
+#endif
   };
   
   class NullProgressFeatureEval : public ProgressFeatureBase
