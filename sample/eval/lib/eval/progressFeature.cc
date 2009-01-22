@@ -78,9 +78,7 @@ public:
     e.eval_value = compose(progress, max,
 			   e.test_eval.progressIndependentValue(),
 			   e.test_eval.openingValue(),
-#ifdef ADD_MIDEVAL
 			   e.test_eval.midgameValue(),
-#endif
 			   e.test_eval.endgameValue());
     values.push(e);
   }
@@ -98,9 +96,7 @@ public:
     e.eval_value = compose(progress, max,
 			   e.test_eval.progressIndependentValue(),
 			   e.test_eval.openingValue(),
-#ifdef ADD_MIDEVAL
 			   e.test_eval.midgameValue(),
-#endif
 			   e.test_eval.endgameValue());
     values.push(e);
   }
@@ -132,9 +128,7 @@ ProgressFeatureBase::eval(const NumEffectState& state) const
   return compose(progress, maxProgress(),
 		 eval.progressIndependentValue(),
 		 eval.openingValue(),
-#ifdef ADD_MIDEVAL
 		 eval.midgameValue(),
-#endif
 		 eval.endgameValue());
 }
 
@@ -224,7 +218,6 @@ ProgressFeatureBase::features(const NumEffectState& state, double& value,
     else
       out.push_back(std::make_pair(dimension()-1, eval.endgameValue()+eval.progressIndependentValue()));
   } else {
-#ifdef ADD_MIDEVAL
     const int c = max/2;
     if (progress == c) {
       out.clear();
@@ -241,20 +234,11 @@ ProgressFeatureBase::features(const NumEffectState& state, double& value,
 	out[i].second *= 2*scale;
       out.push_back(std::make_pair(dimension()-1, eval.midgameValue()*2 - eval.endgameValue() +eval.progressIndependentValue()));      
     }
-#else
-    double scale = eval.endgameValue() - eval.openingValue();
-    for (size_t i = 0; i < out.size(); ++i) {
-      out[i].second *= scale;
-    }
-    out.push_back(std::make_pair(dimension()-1, eval.openingValue()+eval.progressIndependentValue()));
-#endif
   }
   value = compose(progress, max, 
 		  eval.progressIndependentValue(),
 		  eval.openingValue(),
-#ifdef ADD_MIDEVAL
 		  eval.midgameValue(),
-#endif
 		  eval.endgameValue());
   std::sort(out.begin()+org_size, out.end()); // todo: sort output of each feature
 }
@@ -300,7 +284,7 @@ double gpsshogi::NullProgressFeatureEval::meanAbsProgress() const
 
 /* ------------------------------------------------------------------------- */
 
-#if (! defined ADD_MIDEVAL) || (defined LEARN_TEST_PROGRESS)
+#if (defined LEARN_TEST_PROGRESS)
 struct gpsshogi::HandProgressFeatureEval::HandProgress : public EvalComponent
 {
   HandProgress() : EvalComponent(16)
@@ -882,7 +866,7 @@ void gpsshogi::ProgressPieceStand::showSummary(std::ostream &os) const
   }
 }
 
-#if (! defined ADD_MIDEVAL) || (defined LEARN_TEST_PROGRESS)
+#if (defined LEARN_TEST_PROGRESS)
 gpsshogi::EffectProgressFeatureEval::EffectProgressFeatureEval()
 {
   all.push_back(new Effect5x3XY<true>);

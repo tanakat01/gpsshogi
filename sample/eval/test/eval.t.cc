@@ -88,56 +88,9 @@ protected:
   }
 };
 
-#ifdef ADD_MIDEVAL
 TEST_F(EvalTest, testStableTestEval)
 {  
   gpsshogi::StableOpenMidEnding eval;
-  {
-    std::string filename = OslConfig::home();
-    filename += "/data/test-eval-mid.txt";
-    eval.load(filename.c_str());
-  }
-  using namespace osl;
-  std::ifstream ifs(OslConfig::testCsaFile("FILES"));
-  ASSERT_TRUE(ifs);
-  std::string file_name;
-
-  osl::eval::experimental::TestEval::setUp();
-  osl::progress::experimental::TestProgress::setUp();
-  for (int i=0;i<(isShortTest ? 10 : 200) && (ifs >> file_name) ; i++)
-  {
-    if (file_name == "")
-      break;
-    file_name = OslConfig::testCsaFile(file_name);
-    const Record rec=CsaFile(file_name).getRecord();
-    const vector<osl::Move> moves=rec.getMoves();
-    NumEffectState state(rec.getInitialState());
-    osl::eval::experimental::TestEval test_eval(state);
-    for (unsigned int i=0; i<moves.size(); i++){
-      const Move m = moves[i];
-      ApplyMoveOfTurn::doMove(state, m);
-      test_eval.update(state, m);
-      // test_eval.debug();
-#if 0
-      std::cerr << test_eval.progressIndependentValue() << " " << eval.progressIndependentValue(state) << "\n";
-      std::cerr << test_eval.openingValue() << " " << eval.openingValue(state) << "\n";
-      std::cerr << test_eval.endgameValue() << " " << eval.endgameValue(state) << "\n";
-      // std::cerr << test_eval.value() << " " << eval.eval(state) << "\n";
-#endif
-      if (test_eval.needOpening())
-	ASSERT_EQ(test_eval.openingValue(), eval.openingValue(state)) << state << m;
-      ASSERT_EQ(test_eval.midgameValue(), eval.midgameValue(state)) << state << m;
-      if (test_eval.needEndgame())
-	ASSERT_EQ(test_eval.endgameValue(), eval.endgameValue(state)) << state << m;
-      ASSERT_EQ(test_eval.progressIndependentValue(), eval.progressIndependentValue(state)) << state << m;
-      ASSERT_NEAR(test_eval.value(), eval.eval(state), 2.0) << state << m;
-    }
-  } 
-}
-#else
-TEST_F(EvalTest, testStableTestEval)
-{  
-  gpsshogi::StableTestEval eval;
   {
     std::string filename = OslConfig::home();
     filename += "/data/test-eval.txt";
@@ -163,14 +116,17 @@ TEST_F(EvalTest, testStableTestEval)
       const Move m = moves[i];
       ApplyMoveOfTurn::doMove(state, m);
       test_eval.update(state, m);
-      ASSERT_EQ(test_eval.openingValue(), eval.openingValue(state)) << state << m;
-      ASSERT_EQ(test_eval.endgameValue(), eval.endgameValue(state)) << state << m;
+      // test_eval.debug();
+      if (test_eval.needOpening())
+	ASSERT_EQ(test_eval.openingValue(), eval.openingValue(state)) << state << m;
+      ASSERT_EQ(test_eval.midgameValue(), eval.midgameValue(state)) << state << m;
+      if (test_eval.needEndgame())
+	ASSERT_EQ(test_eval.endgameValue(), eval.endgameValue(state)) << state << m;
       ASSERT_EQ(test_eval.progressIndependentValue(), eval.progressIndependentValue(state)) << state << m;
       ASSERT_NEAR(test_eval.value(), eval.eval(state), 2.0) << state << m;
     }
   } 
 }
-#endif
 TEST_F(EvalTest, testAllDifferential)
 {
   gpsshogi::PieceEval eval;

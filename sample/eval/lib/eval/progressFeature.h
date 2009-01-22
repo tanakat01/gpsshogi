@@ -64,7 +64,6 @@ namespace gpsshogi
     class Stack;
     friend class Stack;
     EvalValueStack *newStack(const NumEffectState& state);
-#ifdef ADD_MIDEVAL
     static int compose(int progress, int progress_max, int independent, int opening, int midgame, int endgame)
     {
       const int c = progress_max/2;
@@ -82,14 +81,6 @@ namespace gpsshogi
       }
       return sum;
     }
-#else
-    static int compose(int progress, int progress_max, int independent, int opening, int endgame)
-    {
-      progress = std::max(std::min(progress, progress_max), 0);
-      return independent*progress_max
-	+ opening*(progress_max - progress) + endgame*progress;
-    }
-#endif
   };
   
   class NullProgressFeatureEval : public ProgressFeatureBase
