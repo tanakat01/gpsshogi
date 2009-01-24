@@ -388,8 +388,9 @@ void benchmark(SearchPlayer& player)
   std::cerr << "benchmark start\n" << nstate << "\n";
   GameState state(nstate);
   misc::PerfMon clock;
+  const int seconds = match_options.byoyomi ? match_options.byoyomi : 30;
   const Move best_move
-    = player.searchWithSecondsForThisMove(state, 30).move;
+    = player.searchWithSecondsForThisMove(state, seconds).move;
   const unsigned long long cycles = clock.stop();
 
   const osl::search::SearchRecorder& recorder = player.recorder();
