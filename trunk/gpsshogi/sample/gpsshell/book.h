@@ -10,6 +10,8 @@ namespace osl
 {
   namespace gpsshell
   {
+    typedef std::vector<osl::record::opening::WMove> WMoveContainer;
+    
     class Book
     {
       boost::scoped_ptr<osl::record::opening::WeightedBook> the_book;
@@ -18,18 +20,36 @@ namespace osl
       {
         the_book.reset(new osl::record::opening::WeightedBook(filename.c_str()));
       }
-
+      /**
+       * Find a state index for a state. The moves from the initial position
+       * to the state could reduce the time to find out.
+       *
+       * @param state a target state
+       * @param moves moves from the initial position to the state.
+       * @return state index; if it is not found, return -1.
+       */
+      int getStateIndex(const osl::SimpleState& state, 
+                        const osl::vector<osl::Move>& moves) const;
       /**
        * Show a state in the book.
        *
        * @param state a state to show
-       * @param moves moves from the initial state to the state.
+       * @param moves moves from the initial state to the state
        * @param max_count a max count of showing wmoves from the state to
        *        next states. 
        */
       void showState(const osl::SimpleState& state, 
                      const osl::vector<osl::Move>& moves,
                      int max_count) const;
+      /**
+       * Return wmoves in the book from a state. The wmoves are sorted by a
+       * weight (desc).
+       *
+       * @param state a target state
+       * @param moves moves from the initial position to the state
+       */
+      WMoveContainer getMoves(const osl::SimpleState& state, 
+                              const osl::vector<osl::Move>& moves) const;
     };
   }
 }
