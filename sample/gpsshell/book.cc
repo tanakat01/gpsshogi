@@ -10,7 +10,16 @@
 #include <iostream>
 
 using namespace boost::lambda;
-typedef std::vector<osl::record::opening::WMove> WMoveContainer;
+
+int osl::gpsshell::
+Book::getStateIndex(const osl::SimpleState& state, 
+                    const osl::vector<osl::Move>& moves) const
+{
+  int state_index = the_book->getStateIndex(moves);
+  if (state_index < 0)
+    state_index = the_book->getStateIndex(state); // it could take a long time
+  return state_index;
+}
 
 void osl::gpsshell::
 Book::showState(const osl::SimpleState& state, 
@@ -22,9 +31,12 @@ Book::showState(const osl::SimpleState& state,
                                             new osl::record::KIFCharacters())
                                   );
 
-  int state_index = the_book->getStateIndex(moves);
+  const int state_index = getStateIndex(state, moves);
   if (state_index < 0)
-    state_index = the_book->getStateIndex(state); // take a long time
+  {
+    std::cout << "The current position not found in the book" << std::endl;
+    return;
+  }
 
   const Player turn = state.getTurn();
   const int black_win = the_book->getBlackWinCount(state_index);
@@ -62,12 +74,10 @@ Book::showState(const osl::SimpleState& state,
   printer.print(state);
   std::cout << "\n";
 
-  WMoveContainer wmoves = the_book->getMoves(state_index);
+  osl::gpsshell::WMoveContainer wmoves = the_book->getMoves(state_index);
   std::cout << boost::format("found %d moves\n") % wmoves.size();
-  std::sort(wmoves.begin(), wmoves.end(), 
-            bind(&osl::record::opening::WMove::getWeight, ::_1) >
-            bind(&osl::record::opening::WMove::getWeight, ::_2) );
-  for (WMoveContainer::const_iterator each = wmoves.begin();
+  std::sort(wmoves.begin(), wmoves.end(), osl::record::opening::WMoveSort());
+  for (osl::gpsshell::WMoveContainer::const_iterator each = wmoves.begin();
        each != wmoves.end(); ++each)
   {
     if (--max_count < 0) break;
@@ -76,6 +86,21 @@ Book::showState(const osl::SimpleState& state,
     // const int next_index = each->getStateIndex();
     //printer.print(the_book->getBoard(next_index));
   }
+}
+
+osl::gpsshell::WMoveContainer osl::gpsshell::
+Book::getMoves(const osl::SimpleState& state, 
+               const osl::vector<osl::Move>& moves) const
+{
+  const int state_index = getStateIndex(state, moves);
+  if (state_index < 0)
+  {
+    return WMoveContainer(); // empty
+  }
+
+  WMoveContainer wmoves = the_book->getMoves(state_index);
+  std::sort(wmoves.begin(), wmoves.end(), osl::record::opening::WMoveSort());
+  return wmoves;
 }
 
 // ;;; Local Variables:

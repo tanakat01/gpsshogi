@@ -607,8 +607,31 @@ void openingShow(const std::vector<string>& params)
     return;
   static int opeing_show_count = 3; // default value
   if (params.size() == 2)
-    opeing_show_count = boost::lexical_cast<size_t>(params[1]);
+    opeing_show_count = boost::lexical_cast<int>(params[1]);
   the_book->showState(board->getState(), board->getMovesToCurrent(), opeing_show_count);
+}
+
+void openingNext(const std::vector<string>& params)
+{
+  if (!the_book)
+    return;
+  size_t nth = 0; // default value
+  if (params.size() == 2)
+    nth = boost::lexical_cast<size_t>(params[1]);
+
+  const osl::gpsshell::WMoveContainer wmoves = 
+    the_book->getMoves(board->getState(), board->getMovesToCurrent());
+  if (wmoves.empty())
+  {
+    std::cout << "There is no next move." << std::endl;
+    return;
+  }
+  const osl::record::opening::WMove wmove = wmoves.at(std::min(nth, wmoves.size()-1));
+  const std::string move_str = osl::record::csa::show(wmove.getMove());
+  std::vector<std::string> command;
+  command.push_back(params[0]);
+  command.push_back(move_str);
+  move(command);
 }
 
 #ifdef OSL_SMP
@@ -773,6 +796,7 @@ void setCommands(SReadline& reader,
   container.push_back( MyElement( "set_verbose",   osl::gpsshell::setVerbose ) );
   container.push_back( MyElement( "set_openingbook",  osl::gpsshell::setOpeningBook ) );
   container.push_back( MyElement( "oshow",            osl::gpsshell::openingShow ) );
+  container.push_back( MyElement( "onext",            osl::gpsshell::openingNext ) );
 #ifdef OSL_SMP
   container.push_back( MyElement( "set_num_cpus",   osl::gpsshell::setNumCPUs ) );
 #endif
