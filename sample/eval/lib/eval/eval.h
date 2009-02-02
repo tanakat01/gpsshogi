@@ -280,7 +280,9 @@ namespace gpsshogi
       value.fill(0);
       FixedCapacityVector<std::pair<int, int>,MaxActiveWithDuplication> values;
       featuresOne(state, values);
+#ifndef L1BALL_NO_SORT
       assert(values.size() <= maxActiveOne());
+#endif
 
       FixedCapacityVector<std::pair<int, int>, MaxActiveWithDuplication> delay_diffs;
       for (size_t i = 0; i < values.size(); ++i)

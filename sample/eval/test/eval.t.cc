@@ -71,8 +71,9 @@ protected:
 	  double features_value = -1;
 	  vector<std::pair<int, double> > diffs;
 	  evals[j].features(state, features_value, diffs, 0);
+#ifndef L1BALL_NO_SORT
           ASSERT_TRUE(__gnu_cxx::is_sorted(diffs.begin(), diffs.end()));
-
+#endif
 	  if (value != total(evals[j], diffs)) {
 	    std::cerr << "eval " << j << "\n" << state << m << " " << features_value << "\n";
 	    for (size_t k=0; k<diffs.size(); ++k)
