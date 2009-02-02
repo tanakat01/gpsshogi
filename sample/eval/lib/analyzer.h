@@ -143,6 +143,9 @@ namespace gpsshogi
     static void
     makeInstance(double turn_coef, const MoveData& selected, const MoveData& sibling,
 		 InstanceData& out);
+    static void
+    makeInstanceOne(double turn_coef, const MoveData& data, 
+		    const vector<size_t>& frequency, int min_frequency, InstanceData& out);
   };
 }
 

@@ -383,6 +383,36 @@ double gpsshogi::LogLoss::addGradient(const valarray_t& w, const InstanceData& x
   return err;
 }
 
+double gpsshogi::LogLoss::addGradientSep(const valarray_t& w, double adot, const InstanceData& a,
+					 const InstanceData& b, valarray_t& gradient, double& agsum)
+{
+  // x = b-a
+  assert(dot(a, w) == adot);
+  assert(gradient.size() == w.size());
+  double d = dot(b, w) - adot;
+  double y = b.y;
+  if (y == 0) 
+    y = -1;		// [0,1] => [-1,1]
+  assert(y == 1 || y == -1);
+  double B = -y*d, A = exp(B), err = log(1.0+A);
+  for (size_t i=0; i<b.size(); ++i) {
+    size_t j = b.index[i];
+    double v = b.value[i];
+    gradient[j] += -1.0/(1.0+A)*A*y*v;
+  }
+  agsum += 1.0/(1.0+A)*A*y;
+  return err;
+}
+void gpsshogi::LogLoss::addGradientSep(const InstanceData& a, double agsum, valarray_t& gradient)
+{
+  // x = b-a
+  for (size_t i=0; i<a.size(); ++i) {
+    size_t j = a.index[i];
+    double v = a.value[i];
+    gradient[j] += agsum*v;
+  }
+}
+
 double gpsshogi::LogLoss::
 addGradient(const valarray_t& w, const valarray_t& x, double y, valarray_t& gradient, 
 	    const valarray_t& v, valarray_t& Hv)

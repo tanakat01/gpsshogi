@@ -7,6 +7,8 @@
 #include "osl/misc/fixedCapacityVector.h"
 #include <algorithm>
 
+#define L1BALL_NO_SORT
+
 namespace gpsshogi
 {
   template <size_t Capacity>
@@ -45,6 +47,11 @@ void gpsshogi::
 IndexCache<Capacity>::uniqWrite(osl::vector<std::pair<int, double> >& out,
 				size_t offset)
 {
+#ifdef L1BALL_NO_SORT
+  for (size_t i=0; i < indices.size(); ++i)
+    out.push_back(std::make_pair(indices[i].first+offset, indices[i].second));
+  return;
+#endif
   std::sort(indices.begin(), indices.end());
   // uniq
   int cur = -1;
@@ -70,6 +77,11 @@ void gpsshogi::
 IndexCacheI<Capacity>::uniqWrite(osl::FixedCapacityVector<std::pair<int, int>, Capacity2>& out,
 				 size_t offset)
 {
+#ifdef L1BALL_NO_SORT
+  for (size_t i=0; i < indices.size(); ++i)
+    out.push_back(std::make_pair(indices[i].first+offset, indices[i].second));
+  return;
+#endif
   std::sort(indices.begin(), indices.end());
   // uniq
   int cur = -1;

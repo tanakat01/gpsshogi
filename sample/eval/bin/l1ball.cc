@@ -115,24 +115,26 @@ int main(int argc, char **argv)
     ("second-cross-validation-start",
      po::value<int>(&second_cross_start)->default_value(-1),
      "Start ID of record in kisen file to do another cross validation if >= 0")
-    ("loss-function,l",
-     po::value<std::string>(&loss_function)->default_value(std::string("log")),
-     "loss function (log, hinge, exp, sigmoid)")
-    ("sigmoid-asymmetry",
-     po::value<double>(&sigmoid_asymmetry)->default_value(1.0),
-     "asymmetry (only effective when the loss function is sigmoid)")
     ("eta-increment",
      po::value<double>(&eta_increment)->default_value(1.2),
      "scale to modify eta")
+#ifndef L1BALL_NO_SORT
+    ("loss-function,l",
+     po::value<std::string>(&loss_function)->default_value(std::string("log")),
+     "loss function (log, hinge, exp, sigmoid)")
     ("smd",
      po::value<bool>(&smd)->default_value(0),
      "enable stochastic meta descent if 1")
-    ("limit-greater-sibling10",
-     po::value<bool>(&limit_sibling_10)->default_value(0),
-     "consider only at most 10 moves that have higher evaluation values than that of recorded move for each position")
     ("fix-step-size",
      po::value<bool>(&fix_step_size)->default_value(0),
      "fix step size (not recommended) (only effective when smd == 0)")
+    ("sigmoid-asymmetry",
+     po::value<double>(&sigmoid_asymmetry)->default_value(1.0),
+     "asymmetry (only effective when the loss function is sigmoid)")
+#endif
+    ("limit-greater-sibling10",
+     po::value<bool>(&limit_sibling_10)->default_value(0),
+     "consider only at most 10 moves that have higher evaluation values than that of recorded move for each position")
     ("accelerate-minor-features",
      po::value<bool>(&accelerate_minor_features)->default_value(1),
      "try larger step size in update the weights of less frequent features (only effective when smd == 0)")
@@ -204,12 +206,15 @@ long long total[MaxThreads];
 struct ProcessPVBase
 {
   int thread_id, min_count;
-  ProcessPVBase(int tid, int count) : thread_id(tid), min_count(count)
+  ProcessPVBase(int tid, int count) 
+    : thread_id(tid), min_count(count)
   {
   }
   virtual ~ProcessPVBase() {}
   void operator()() const;
-  virtual void processInstance(const InstanceData&) const=0;
+  virtual void beginPosition(double turn_coef, const MoveData& selected) const {}
+  virtual void processInstance(double turn_coef, const MoveData& selected, const MoveData& sibling) const=0;
+  virtual void endPosition() const {}
 };
 
 void ProcessPVBase::operator()() const
@@ -227,7 +232,6 @@ void ProcessPVBase::operator()() const
   int cur_record=-1, cur_position=-1;
   NumEffectState state(kisen_file.getInitialState());
   vector<Move> moves;
-  InstanceData instance;
 
   while (pr.newPosition(record, position)) {
     ++num_position;
@@ -252,32 +256,33 @@ void ProcessPVBase::operator()() const
       return;
     MoveData selected, sibling;
     Analyzer::analyzeLeaf(state, pv, *my_eval, selected);
-
+    const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
+    beginPosition(turn_coef, selected);
+    int num_sibling = 0;
     while (pr.readPv(pv)) {
-      ++num_pv;
+      ++num_pv; ++num_sibling;
       Analyzer::analyzeLeaf(state, pv, *my_eval, sibling);
-
-      const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
-
-      instance.clear();
-      Analyzer::makeInstance(turn_coef, selected, sibling, count, min_count, instance);
-      if (instance.index.empty())
-	continue;
-      processInstance(instance);
+      processInstance(turn_coef, selected, sibling);
     }
+    endPosition();
   }
 }
 
 struct ProcessPVCount : public ProcessPVBase
 {
+  mutable InstanceData instance;
   explicit ProcessPVCount(int tid) : ProcessPVBase(tid, 0)
   {
   }
-  void processInstance(const InstanceData&) const;
+  void processInstance(double, const MoveData&, const MoveData&) const;
 };
 
-void ProcessPVCount::processInstance(const InstanceData& instance) const
+void ProcessPVCount::processInstance(double turn_coef, const MoveData& selected, const MoveData& sibling) const
 {
+  instance.clear();
+  Analyzer::makeInstance(turn_coef, selected, sibling, count, min_count, instance);
+  if (instance.index.empty())
+    return;
   total[thread_id]++;
   for (size_t i=0; i<instance.index.size(); ++i) {
     if (i && instance.index[i] == instance.index[i-1]) // unique?
@@ -292,16 +297,47 @@ struct ProcessPV : public ProcessPVBase
 {
   const valarray_t& w;
   bool make_hv;
+  mutable InstanceData selected, instance;
+#ifdef L1BALL_NO_SORT
+  mutable double agsum, adot;
+#endif
   ProcessPV(int tid, const valarray_t& iw, bool hv) 
     : ProcessPVBase(tid, min_frequency), w(iw), make_hv(hv)
   {
   }
-  void processInstance(const InstanceData&) const;
+  void beginPosition(double turn_coef, const MoveData& selected) const;
+  void processInstance(double, const MoveData&, const MoveData&) const;
+  void endPosition() const;
 };
 
-void ProcessPV::processInstance(const InstanceData& instance) const
+void ProcessPV::beginPosition(double turn_coef, const MoveData& selected) const { 
+#ifdef L1BALL_NO_SORT
+  agsum = 0; 
+  this->selected.clear();
+  Analyzer::makeInstanceOne(turn_coef, selected, count, min_count, this->selected);
+  adot = LogLoss::dot(this->selected, w);
+#endif
+}
+
+void ProcessPV::endPosition() const
 {
+#ifdef L1BALL_NO_SORT
+  LogLoss::addGradientSep(selected, agsum, gradient[thread_id]);
+#endif
+}
+
+void ProcessPV::processInstance(double turn_coef, const MoveData& selected, const MoveData& sibling) const
+{
+  instance.clear();
   double loss = 0;
+#ifdef L1BALL_NO_SORT
+  Analyzer::makeInstanceOne(turn_coef, sibling, count, min_count, instance);
+  loss = LogLoss::addGradientSep(w, adot, this->selected, instance, gradient[thread_id], agsum);
+#else
+  Analyzer::makeInstance(turn_coef, selected, sibling, count, min_count, instance);
+  if (instance.index.empty())
+    return;
+
   if (loss_function == "sigmoid") {
     if (make_hv)
       loss = SigmoidLoss::addGradient(w, instance, gradient[thread_id], v_for_Hv, Hv[thread_id], sigmoid_asymmetry);
@@ -327,6 +363,7 @@ void ProcessPV::processInstance(const InstanceData& instance) const
     else
       loss = LogLoss::addGradient(w, instance, gradient[thread_id]);
   }
+#endif
   errors[thread_id].add(loss);
 }
 
