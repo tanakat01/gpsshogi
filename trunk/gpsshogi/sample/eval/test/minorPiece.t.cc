@@ -100,8 +100,13 @@ TEST(PromotedMinorPiecesTest, features)
     PromotedMinorPiecesTest test;
     test.getFeatures(state, features);
     ASSERT_EQ(2, features.size());
+#ifdef L1BALL_NO_SORT
+    EXPECT_EQ(0, features[1].first);
+    EXPECT_EQ(1, features[1].second);
+#else
     EXPECT_EQ(0, features[0].first);
     EXPECT_EQ(1, features[0].second);
+#endif
   }
 
   {
