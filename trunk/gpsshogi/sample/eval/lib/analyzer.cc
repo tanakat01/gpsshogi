@@ -567,6 +567,25 @@ Analyzer::makeInstance(double turn_coef, const MoveData& selected, const MoveDat
   }
 }
 
+void
+gpsshogi::
+Analyzer::makeInstanceOne(double turn_coef, const MoveData& data, 
+			  const vector<size_t>& frequency, int min_frequency, InstanceData& instance)
+{
+  instance.index.reserve(data.diffs.size()+1);
+  instance.y = 1-std::max(0.0, turn_coef);  
+  
+  for (MoveData::vector_t::const_iterator p = data.diffs.begin();
+       p!=data.diffs.end(); ++p) {
+    if (min_frequency && frequency[p->first] < min_frequency) 
+      continue;
+    const int index = p->first;
+    double diff = p->second;
+    instance.index.push_back(index);
+    instance.value.push_back(diff);
+  }
+}
+
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
 // ;;; mode:c++

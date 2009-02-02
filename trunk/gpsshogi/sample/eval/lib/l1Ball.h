@@ -97,6 +97,11 @@ namespace gpsshogi
 			      const valarray_t& v, valarray_t& Hv);
     static double addGradient(const valarray_t& w, const InstanceData&, valarray_t& gradient,
 			      const valarray_t& v, valarray_t& Hv);
+
+    // x = b-a
+    static double addGradientSep(const valarray_t& w, double adot, const InstanceData& a,
+				 const InstanceData& b, valarray_t& gradient, double& agsum);
+    static void addGradientSep(const InstanceData& a, double agsum, valarray_t& gradient);
   };
 
   struct HingeLoss : public ValarrayUtil
