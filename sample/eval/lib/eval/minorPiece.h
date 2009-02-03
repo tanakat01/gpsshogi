@@ -420,6 +420,16 @@ namespace gpsshogi
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
   };
+
+  class KnightHeadOppPiecePawnOnStand : public FeaturesOneNonUniq
+  {
+  public:
+    KnightHeadOppPiecePawnOnStand() : FeaturesOneNonUniq(PTYPE_SIZE * 9) { }
+    const std::string name() const { return "KnightHeadOppPiecePawnOnStand"; }
+  protected:
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+  };
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_MINORPIECE_H */

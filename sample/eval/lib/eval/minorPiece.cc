@@ -1403,3 +1403,30 @@ KnightHead::featuresOneNonUniq(
     }
   }
 }
+
+void gpsshogi::
+KnightHeadOppPiecePawnOnStand::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int i = PtypeTraits<KNIGHT>::indexMin;
+       i < PtypeTraits<KNIGHT>::indexLimit;
+       ++i)
+  {
+    const Piece knight = state.getPieceOf(i);
+    if (knight.isOnBoard() && !knight.isPromoted())
+    {
+      const Position up = Board_Table.nextPosition(knight.owner(),
+						   knight.position(), U);
+      const Piece up_piece = state.getPieceAt(up);
+      if (up_piece.isPiece() && up_piece.owner() != knight.owner() &&
+	  state.hasPieceOnStand<PAWN>(up_piece.owner()))
+      {
+	const int y = (knight.owner() == BLACK ? knight.position().y() :
+		       10 - knight.position().y());
+	features.add(up_piece.ptype() * 9 + y - 1,
+		     knight.owner() == BLACK ? 1 : -1);
+      }
+    }
+  }
+}
