@@ -2169,6 +2169,84 @@ int gpsshogi::KingXBlockedY::index(const NumEffectState &state,
   }
 }
 
+void gpsshogi::KingXBothBlocked::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &diffs) const
+{
+  King8Info black = state.king8Info(BLACK);
+  if ((black.liberty() & (DirectionTraits<UL>::mask |
+			  DirectionTraits<L>::mask |
+			  DirectionTraits<DL>::mask |
+			  DirectionTraits<UR>::mask |
+			  DirectionTraits<R>::mask |
+			  DirectionTraits<DR>::mask)) == 0)
+  {
+    int x = state.getKingPosition<BLACK>().x();
+    if (x > 5)
+    {
+      x = 10 - x;
+    }
+    diffs.add(x - 1, 1);
+  }
+
+  King8Info white = state.king8Info(WHITE);
+  if ((white.liberty() & (DirectionTraits<UL>::mask |
+			  DirectionTraits<L>::mask |
+			  DirectionTraits<DL>::mask |
+			  DirectionTraits<UR>::mask |
+			  DirectionTraits<R>::mask |
+			  DirectionTraits<DR>::mask)) == 0)
+  {
+    int x = state.getKingPosition<WHITE>().x();
+    if (x > 5)
+    {
+      x = 10 - x;
+    }
+    diffs.add(x - 1, -1);
+  }
+}
+
+void gpsshogi::KingXBothBlockedY::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &diffs) const
+{
+  King8Info black = state.king8Info(BLACK);
+  if ((black.liberty() & (DirectionTraits<UL>::mask |
+			  DirectionTraits<L>::mask |
+			  DirectionTraits<DL>::mask |
+			  DirectionTraits<UR>::mask |
+			  DirectionTraits<R>::mask |
+			  DirectionTraits<DR>::mask)) == 0)
+  {
+    const Position pos = state.getKingPosition<BLACK>();
+    int x = pos.x();
+    const int y = pos.y();
+    if (x > 5)
+    {
+      x = 10 - x;
+    }
+    diffs.add((y - 1) * 5 + x - 1, 1);
+  }
+
+  King8Info white = state.king8Info(WHITE);
+  if ((white.liberty() & (DirectionTraits<UL>::mask |
+			  DirectionTraits<L>::mask |
+			  DirectionTraits<DL>::mask |
+			  DirectionTraits<UR>::mask |
+			  DirectionTraits<R>::mask |
+			  DirectionTraits<DR>::mask)) == 0)
+  {
+    const Position pos = state.getKingPosition<WHITE>();
+    int x = pos.x();
+    const int y = 10 - pos.y();
+    if (x > 5)
+    {
+      x = 10 - x;
+    }
+    diffs.add((y - 1) * 5 + x - 1, -1);
+  }
+}
+
 
 int gpsshogi::AnagumaEmpty::index(const NumEffectState &state,
 				  Position king, Position target)
