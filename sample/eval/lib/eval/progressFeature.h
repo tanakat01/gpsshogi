@@ -12,7 +12,6 @@ namespace gpsshogi
   {
   protected:
     boost::ptr_vector<EvalComponent> all;
-  private:
     int max_progress;
     size_t dim, max_active;
   public:
@@ -24,6 +23,7 @@ namespace gpsshogi
     /** call once in constructor of subclass, after all EvalComponents added */
     void addFinished();
   public:
+    int progress(const NumEffectState&) const;
     int eval(const NumEffectState&) const;
     int newValue(const NumEffectState& new_state, Move moved, int old_value) const;
 
@@ -46,7 +46,7 @@ namespace gpsshogi
 	  return all[i].add(index, delta);
 	index -= all[i].dimension();
       }
-      max_progress = delta;
+      max_progress += delta;
     }
     size_t dimension() const { return dim; }
     size_t lambdaStart() const { return osl::PTYPE_SIZE; };
@@ -105,6 +105,15 @@ namespace gpsshogi
     EffectProgressFeatureEval();
     ~EffectProgressFeatureEval() { }
     double meanAbsProgress() const;
+  };
+
+  class StableEffectProgressFeatureEval : public ProgressFeatureBase
+  {
+  public:
+    StableEffectProgressFeatureEval();
+    ~StableEffectProgressFeatureEval() { }
+    double meanAbsProgress() const;
+    void setWeight(const double*);
   };
 }
 

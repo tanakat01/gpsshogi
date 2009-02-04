@@ -359,6 +359,45 @@ TEST_F(EvalTest, testSymmetry)
   } 
 }
 
+#ifdef LEARN_TEST_PROGRESS
+TEST_F(EvalTest, testStableProgress)
+{  
+  gpsshogi::StableEffectProgressFeatureEval progress;
+  {
+    std::string filename = OslConfig::home();
+    filename += "/data/test-progress.txt";
+    progress.load(filename.c_str());
+  }
+  using namespace osl;
+  std::ifstream ifs(OslConfig::testCsaFile("FILES"));
+  ASSERT_TRUE(ifs);
+  std::string file_name;
+
+  osl::progress::experimental::TestProgress::setUp();
+  ASSERT_EQ(osl::progress::experimental::TestProgress::maxProgress(),
+	    progress.maxProgress() / 4) << progress.maxProgress();
+  for (int i=0;i<(isShortTest ? 10 : 200) && (ifs >> file_name) ; i++)
+  {
+    if (file_name == "")
+      break;
+    file_name = OslConfig::testCsaFile(file_name);
+    const Record rec=CsaFile(file_name).getRecord();
+    const vector<osl::Move> moves=rec.getMoves();
+    NumEffectState state(rec.getInitialState());
+    osl::progress::experimental::TestProgress test_progress(state);
+    for (unsigned int i=0; i<moves.size(); i++){
+      const Move m = moves[i];
+      ApplyMoveOfTurn::doMove(state, m);
+      test_progress.update(state, m);
+      EXPECT_EQ(test_progress.progress(),
+		std::max(std::min(progress.progress(state),
+				  progress.maxProgress() - 4), 0) / 4)
+	<< state << m;
+    }
+  } 
+}
+#endif
+
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
 // ;;; mode:c++
