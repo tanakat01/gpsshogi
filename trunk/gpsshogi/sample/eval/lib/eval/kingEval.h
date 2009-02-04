@@ -902,6 +902,24 @@ namespace gpsshogi
     const std::string name() const { return "KingXBlockedY"; }
   };
 
+  class KingXBothBlocked : public FeaturesOneNonUniq
+  {
+  public:
+    KingXBothBlocked() : FeaturesOneNonUniq(5) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
+    const std::string name() const { return "KingXBothBlocked"; }
+  };
+
+  class KingXBothBlockedY : public FeaturesOneNonUniq
+  {
+  public:
+    KingXBothBlockedY() : FeaturesOneNonUniq(9 * 5) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
+    const std::string name() const { return "KingXBothBlockedY"; }
+  };
+
   class AnagumaEmpty : public EvalComponent
   {
   private:
