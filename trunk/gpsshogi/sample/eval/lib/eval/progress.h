@@ -178,6 +178,7 @@ namespace gpsshogi
   public:
     ProgressBonus2() : EvalComponent(256) { }
     int eval(const osl::state::NumEffectState &state) const;
+    int eval(Progress16 black, Progress16 white) const;
     void features(const osl::state::NumEffectState &state, double& value,
 		  osl::stl::vector<std::pair<int, double> >&diffs,
 		  int offset) const;

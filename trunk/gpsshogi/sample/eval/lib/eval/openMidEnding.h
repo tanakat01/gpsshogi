@@ -24,8 +24,9 @@ namespace gpsshogi
     /** call once in constructor of subclass, after all EvalComponents added */
     void addFinished();
   public:
-    virtual int progressMax() const;
-    virtual int progress(const NumEffectState &state) const;
+    int progressMax() const;
+    int progress(const NumEffectState &state) const;
+    int progress(int progress_value) const;
 
     int eval(const NumEffectState&) const;
     int newValue(const NumEffectState& new_state, Move moved, int old_value) const;

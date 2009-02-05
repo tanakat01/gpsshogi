@@ -73,9 +73,14 @@ int gpsshogi::OpenMidEndingBase::progressMax() const
 int gpsshogi::OpenMidEndingBase::progress(const NumEffectState &state) const
 {
   osl::progress::experimental::TestProgress progress(state);
+  return this->progress(progress.progress());
+}
+
+int gpsshogi::OpenMidEndingBase::progress(int progress_value) const
+{
   if (progress_max_16)
-    return progress.progress()*16/(1+osl::progress::experimental::TestProgress::maxProgress()); // [0:15]
-  return progress.progress();
+    return progress_value*16/(1+progress::experimental::TestProgress::maxProgress()); // [0:15]
+  return progress_value;
 }
 
 size_t gpsshogi::
@@ -91,13 +96,14 @@ class gpsshogi::OpenMidEndingBase::Stack : public EvalValueStack
   struct Entry
   {
     int sum;
+    progress::experimental::TestProgress progress;
     CArray<int,OthersLimit> flat;
     CArray<int,OthersLimit> opening;
     CArray<int,OthersLimit> midgame;
     CArray<int,OthersLimit> endgame;
     bool opening_valid, endgame_valid;
     CArray<CArray<int, 3> ,OthersLimit> triple;
-    Entry() : sum(0) {}
+    Entry() : sum(0), progress(NumEffectState()) {}
   };
   osl::stack<Entry> values;
 public:  
@@ -109,7 +115,8 @@ public:
     assert((int)eval->triple.size() <= OthersLimit);
     Entry e;
     e.sum = 0;
-    const int progress = eval->progress(state), progress_max = ev->progressMax(), c = progress_max/2;
+    e.progress = progress::experimental::TestProgress(state);
+    const int progress = eval->progress(e.progress.progress()), progress_max = ev->progressMax(), c = progress_max/2;
     e.opening_valid = e.endgame_valid = false;
     for (size_t i=0; i<eval->flat.size(); ++i)
       e.flat[i] = eval->flat[i].eval(state);
@@ -157,11 +164,16 @@ public:
   {
     Entry e = values.top();
     e.sum = 0;
+    e.progress.update(new_state, moved);
     const int progress_max = eval->progressMax(), c = progress_max/2;
-    const int progress = eval->progress(new_state);
+    const int progress = eval->progress(e.progress.progress());
     for (size_t i=0; i<eval->flat.size(); ++i)
-      e.flat[i] = eval->flat[i].evalWithUpdate(new_state, moved, e.flat[i]);
-
+    {
+      if (const ProgressBonus2 *p = dynamic_cast<const ProgressBonus2*>(&(eval->flat[i])))
+	e.flat[i] = p->eval(e.progress.progress16(BLACK), e.progress.progress16(WHITE));
+      else
+	e.flat[i] = eval->flat[i].evalWithUpdate(new_state, moved, e.flat[i]);
+    }
     if (progress < c) 
     {
       if (e.opening_valid) 
