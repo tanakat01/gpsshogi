@@ -826,11 +826,8 @@ void gpsshogi::ProgressBonus::showSummary(std::ostream &os) const
 
 
 int gpsshogi::ProgressBonus2::eval(
-  const osl::state::NumEffectState &state) const
+  Progress16 black, Progress16 white) const
 {
-  osl::progress::experimental::TestProgress progress(state);
-  const Progress16 black = progress.progress16(BLACK);
-  const Progress16 white = progress.progress16(WHITE);
   if (black.value() == white.value())
   {
     return 0;
@@ -843,6 +840,13 @@ int gpsshogi::ProgressBonus2::eval(
   {
     return -value(index(white, black));
   }
+}
+
+int gpsshogi::ProgressBonus2::eval(
+  const osl::state::NumEffectState &state) const
+{
+  osl::progress::experimental::TestProgress progress(state);
+  return eval(progress.progress16(BLACK), progress.progress16(WHITE));
 }
 
 void gpsshogi::ProgressBonus2::features(
