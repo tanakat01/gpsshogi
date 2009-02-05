@@ -297,7 +297,7 @@ struct ProcessPV : public ProcessPVBase
 {
   const valarray_t& w;
   bool make_hv;
-  mutable InstanceData selected, instance;
+  mutable MoveData selected, instance;
 #ifdef L1BALL_NO_SORT
   mutable double agsum, adot;
 #endif
@@ -313,16 +313,15 @@ struct ProcessPV : public ProcessPVBase
 void ProcessPV::beginPosition(double turn_coef, const MoveData& selected) const { 
 #ifdef L1BALL_NO_SORT
   agsum = 0; 
-  this->selected.clear();
-  Analyzer::makeInstanceOne(turn_coef, selected, count, min_count, this->selected);
-  adot = LogLoss::dot(this->selected, w);
+  this->selected = selected;
+  adot = LogLoss::dot(this->selected.diffs, w, count, min_count);
 #endif
 }
 
 void ProcessPV::endPosition() const
 {
 #ifdef L1BALL_NO_SORT
-  LogLoss::addGradientSep(selected, agsum, gradient[thread_id]);
+  LogLoss::addGradientSep(selected.diffs, count, min_count, agsum, gradient[thread_id]);
 #endif
 }
 
@@ -331,8 +330,8 @@ void ProcessPV::processInstance(double turn_coef, const MoveData& selected, cons
   instance.clear();
   double loss = 0;
 #ifdef L1BALL_NO_SORT
-  Analyzer::makeInstanceOne(turn_coef, sibling, count, min_count, instance);
-  loss = LogLoss::addGradientSep(w, adot, this->selected, instance, gradient[thread_id], agsum);
+  loss = LogLoss::addGradientSep(w, adot, this->selected.diffs, sibling.diffs, turn_coef, count, min_count,
+				 gradient[thread_id], agsum);
 #else
   Analyzer::makeInstance(turn_coef, selected, sibling, count, min_count, instance);
   if (instance.index.empty())

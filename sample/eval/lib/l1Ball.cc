@@ -354,6 +354,20 @@ double gpsshogi::ValarrayUtil::dot(const InstanceData& x, const valarray_t& w)
   return sum;
 }
 
+double gpsshogi::ValarrayUtil::
+dot(const sparse_vector_t& l, const valarray_t& r, const osl::vector<size_t>& frequency, int min_frequency)
+{
+  double sum = 0.0;
+  for (size_t i=0; i<l.size(); ++i) {
+    size_t j = l[i].first;
+    double v = l[i].second;
+    if (min_frequency && frequency[j] < min_frequency)
+      continue;
+    sum += r[j]*v;
+  }
+  return sum;
+}
+
 /* ------------------------------------------------------------------------- */
 
 double gpsshogi::LogLoss::
@@ -409,6 +423,42 @@ void gpsshogi::LogLoss::addGradientSep(const InstanceData& a, double agsum, vala
   for (size_t i=0; i<a.size(); ++i) {
     size_t j = a.index[i];
     double v = a.value[i];
+    gradient[j] += agsum*v;
+  }
+}
+
+double gpsshogi::LogLoss::addGradientSep(const valarray_t& w, double adot, const sparse_vector_t& a,
+					 const sparse_vector_t& b, double turn_coef,
+					 const osl::vector<size_t>& frequency, int min_frequency,
+					 valarray_t& gradient, double& agsum)
+{
+  const double y = -turn_coef;
+  assert(y == 1 || y == -1);
+  // x = b-a
+  assert(dot(a, w) == adot);
+  assert(gradient.size() == w.size());
+  const double d = dot(b, w, frequency, min_frequency) - adot;
+  const double B = -y*d, A = exp(B), err = log(1.0+A);
+  for (size_t i=0; i<b.size(); ++i) {
+    const size_t j = b[i].first;
+    const double v = b[i].second;
+    if (min_frequency && frequency[j] < min_frequency)
+      continue;
+    gradient[j] += -1.0/(1.0+A)*A*y*v;
+  }
+  agsum += 1.0/(1.0+A)*A*y;
+  return err;
+}
+void gpsshogi::LogLoss::addGradientSep(const sparse_vector_t& a, 
+				       const osl::vector<size_t>& frequency, int min_frequency,
+				       double agsum, valarray_t& gradient)
+{
+  // x = b-a
+  for (size_t i=0; i<a.size(); ++i) {
+    size_t j = a[i].first;
+    double v = a[i].second;
+    if (min_frequency && frequency[j] < min_frequency)
+      continue;
     gradient[j] += agsum*v;
   }
 }
