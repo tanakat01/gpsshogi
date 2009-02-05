@@ -3,7 +3,9 @@
 #ifndef _L1BALL_H
 #define _L1BALL_H
 
+#include "osl/stl/vector.h"
 #include <valarray>
+#include <utility>
 
 namespace gpsshogi
 {
@@ -80,11 +82,13 @@ namespace gpsshogi
 			      const valarray_t& v, valarray_t& Hv) = 0;
   };
 
+  typedef osl::vector<std::pair<int,double> > sparse_vector_t;
   struct ValarrayUtil
   {
     typedef std::valarray<double> valarray_t;
     static double dot(const valarray_t& l, const valarray_t& r);
     static double dot(const InstanceData& l, const valarray_t& r);
+    static double dot(const sparse_vector_t& l, const valarray_t& r, const osl::vector<size_t>& frequency, int min_frequency);
   };
 
   struct LogLoss : public ValarrayUtil
@@ -101,7 +105,14 @@ namespace gpsshogi
     // x = b-a
     static double addGradientSep(const valarray_t& w, double adot, const InstanceData& a,
 				 const InstanceData& b, valarray_t& gradient, double& agsum);
+    static double addGradientSep(const valarray_t& w, double adot, const sparse_vector_t& a,
+				 const sparse_vector_t& b, double turn_coef,
+				 const osl::vector<size_t>& frequency, int min_frequency,
+				 valarray_t& gradient, double& agsum);
     static void addGradientSep(const InstanceData& a, double agsum, valarray_t& gradient);
+    static void addGradientSep(const sparse_vector_t& a, 
+			       const osl::vector<size_t>& frequency, int min_frequency,
+			       double agsum, valarray_t& gradient);
   };
 
   struct HingeLoss : public ValarrayUtil

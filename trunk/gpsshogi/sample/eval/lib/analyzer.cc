@@ -353,8 +353,9 @@ Analyzer::analyzeLeaf(NumEffectState& state,
   data.diffs.reserve(eval.maxActive()*2);
   eval.features(state, value, data.diffs);
   data.value = (int)value;
+#ifndef L1BALL_NO_SORT
   assert(__gnu_cxx::is_sorted(data.diffs.begin(), data.diffs.end()));
-
+#endif
   osl::PieceEval pe(state);
   data.piece_value = pe.value();
 #ifdef DEBUG_ALL
@@ -573,6 +574,7 @@ Analyzer::makeInstanceOne(double turn_coef, const MoveData& data,
 			  const vector<size_t>& frequency, int min_frequency, InstanceData& instance)
 {
   instance.index.reserve(data.diffs.size()+1);
+  instance.value.reserve(data.diffs.size()+1);
   instance.y = 1-std::max(0.0, turn_coef);  
   
   for (MoveData::vector_t::const_iterator p = data.diffs.begin();
