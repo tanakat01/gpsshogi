@@ -435,7 +435,7 @@ double gpsshogi::LogLoss::addGradientSep(const valarray_t& w, double adot, const
   const double y = -turn_coef;
   assert(y == 1 || y == -1);
   // x = b-a
-  assert(dot(a, w) == adot);
+  assert(abs(dot(a, w, frequency, min_frequency) - adot) < 0.01);
   assert(gradient.size() == w.size());
   const double d = dot(b, w, frequency, min_frequency) - adot;
   const double B = -y*d, A = exp(B), err = log(1.0+A);
