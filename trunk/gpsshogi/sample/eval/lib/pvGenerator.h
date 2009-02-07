@@ -61,6 +61,12 @@ namespace gpsshogi
     static void distributeJob(size_t n, RecordConfig *out, size_t start, size_t num_records,
 			      const std::vector<std::string>& files, size_t min_rating);
   protected:
+    static void splitFile(const std::string& file, size_t first, size_t last,
+			  int num_assignment, double average_records, 
+			  RecordConfig *out, int& written, bool verbose);
+    static void splitFileWithMoves(const std::string& file, size_t first, size_t last,
+				   int num_assignment, double average_records, 
+				   RecordConfig *out, int& written, bool verbose);
     virtual void init();
     virtual void forEachPosition(int record_id, int position_id, 
 				 Quiesce& quiesce, osl::NumEffectState& state, osl::Move best_move)=0;
