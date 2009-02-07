@@ -131,6 +131,57 @@ void gpsshogi::KisenAnalyzer::operator()()
 #define VERBOSE_ASSIGN
 
 void gpsshogi::
+KisenAnalyzer::splitFile(const std::string& file, size_t first, size_t last, int num_assignment, double average_records, 
+			 RecordConfig *out, int& written, bool verbose)
+{
+  for (int j=0; j<num_assignment; ++j) {
+    size_t last_j = (j+1 == num_assignment) ? last : first+(int)floor(average_records);
+#ifdef VERBOSE_ASSIGN
+    if (verbose)
+      std::cerr << "   " << written << " " << file << " " << first << " " << last_j << std::endl;
+#endif
+    out[written] = RecordConfig(written, first, last_j, file);
+    ++written;
+    first = last_j;
+  }
+}
+
+void gpsshogi::
+KisenAnalyzer::splitFileWithMoves(const std::string& file, size_t first, size_t last, int num_assignment, double average_records, 
+				  RecordConfig *out, int& written, bool verbose)
+{
+  if (num_assignment == 0 || first == last)
+    return;
+  KisenFile kisen_file(file);
+  vector<size_t> moves(last-first+1);
+  for (size_t i=first; i<last; ++i)
+    moves[i-first+1] = kisen_file.getMoves(i).size() + moves[i-first];
+  const size_t average_moves = moves.back()/num_assignment;
+  size_t cur = first;
+  for (int j=0; j<num_assignment; ++j) {
+    size_t last_j;
+    if (j+1 == num_assignment) 
+    {
+      last_j = last;
+    }
+    else 
+    {
+      last_j = cur+1;
+      while (moves[last_j-first] - moves[cur-first] < average_moves)
+	++last_j;
+    }
+#ifdef VERBOSE_ASSIGN
+    if (verbose)
+      std::cerr << "   " << written << " " << file << " " << cur << " " << last_j
+		<< " (" << moves[last_j-first] - moves[cur-first] << ")" << std::endl;
+#endif
+    out[written] = RecordConfig(written, cur, last_j, file);
+    ++written;
+    cur = last_j;
+  }
+}
+
+void gpsshogi::
 KisenAnalyzer::distributeJob(size_t split, RecordConfig *out, size_t kisen_start, size_t num_records,
 			     const std::vector<std::string>& files, size_t min_rating)
 {
@@ -209,27 +260,14 @@ KisenAnalyzer::distributeJob(size_t split, RecordConfig *out, size_t kisen_start
       first = kisen_start - totals[start_file];
     if (file_id+1 == end_file) 
       last -= (totals[end_file]-num_records-offset-totals[start_file]);
-
-    for (int j=0; j<assignment[file_id]; ++j) {
-      size_t last_j = (j+1 == assignment[file_id]) ? last : first+(int)floor(amount[file_id]);
-#ifdef VERBOSE_ASSIGN
-      if (files.size() > 1)
-	std::cerr << "   " << written << " " << files[file_id] << " " << first << " " << last_j << std::endl;
+#if 1
+    splitFileWithMoves(files[file_id], first, last, assignment[file_id], amount[file_id], out, written,
+		       files.size() > 1);
+#else
+    splitFile(files[file_id], first, last, assignment[file_id], amount[file_id], out, written,
+	      files.size() > 1);
 #endif
-      out[written] = RecordConfig(written, first, last_j, files[file_id]);
-      ++written;
-      first = last_j;
-    }
   }
-#if 0  
-  // the world is so simple if there exists only one file
-  size_t first = kisen_start;
-  for (int j=0; j<split; ++j) {
-    size_t last = (j+1 == split) ? kisen_start+num_records : first+num_records/split;
-    out[j] = RecordConfig(j, first, last, files[0]);
-    first = last;
-  }
-#endif
 }
 
 /* ------------------------------------------------------------------------- */
