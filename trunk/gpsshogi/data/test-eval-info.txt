@@ -129,3 +129,5 @@ RookPromoteDefense 768
 PawnDropPawnStand 54
 PawnDropPawnStandX 270
 PawnDropPawnStandY 486
+King25Effect2 42432
+King25EffectY2 381888
