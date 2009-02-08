@@ -510,6 +510,9 @@ gpsshogi::
 Analyzer::makeInstance(double turn_coef, const MoveData& selected, const MoveData& sibling,
 		       const vector<size_t>& frequency, int min_frequency, InstanceData& instance)
 {
+  assert(__gnu_cxx::is_sorted(selected.diffs.begin(), selected.diffs.end()));
+  assert(__gnu_cxx::is_sorted(sibling.diffs.begin(), sibling.diffs.end()));
+
   instance.index.reserve(selected.diffs.size()+sibling.diffs.size()+1);
   instance.value.reserve(selected.diffs.size()+sibling.diffs.size()+1);
   instance.y = 1-std::max(0.0, turn_coef); 
