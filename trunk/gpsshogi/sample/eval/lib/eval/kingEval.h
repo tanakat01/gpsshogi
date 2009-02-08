@@ -592,6 +592,66 @@ namespace gpsshogi
     const std::string name() const { return "King25EffectY2"; };
   };
 
+  class King25EffectSupported : public FeaturesOneNonUniq
+  {
+    int index(int piece_count, int supported) const
+    {
+      return supported * 17 + piece_count;
+    }
+  public:
+    King25EffectSupported() : FeaturesOneNonUniq(17 * 17) { }
+    size_t maxActive() const { return 10; }
+    void featuresOneNonUniq(const NumEffectState &,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "King25EffectSupported"; };
+    static void countEffectAndPieces(
+      const osl::state::NumEffectState &state,
+      const osl::Player attack,
+      int &piece,
+      int &supported,
+      int &king_y)
+    {
+      const Player king_player = alt(attack);
+      const Position king = state.getKingPosition(king_player);
+      if (king_player == BLACK)
+	king_y = king.y();
+      else
+	king_y = 10 - king.y();
+      const int min_x = std::max(1, king.x() - 2);
+      const int max_x = std::min(9, king.x() + 2);
+      const int min_y = std::max(1, king.y() - 2);
+      const int max_y = std::min(9, king.y() + 2);
+
+      PieceMask mask;
+      for (int y = min_y; y <= max_y; ++y)
+      {
+	for (int x = min_x; x <= max_x; ++x)
+	{
+	  const Position target(x, y);
+	  mask = mask | state.getEffect(target);
+	}
+      }
+      mask = mask & state.getOnBoardMask(attack);
+      piece = std::min(16,  mask.countBit());
+      mask = mask & state.effectedMask(attack);
+      supported = std::min(16, mask.countBit());
+    }
+  };
+
+  class King25EffectSupportedY : public FeaturesOneNonUniq
+  {
+    int index(int piece_count, int supported, int y) const
+    {
+      return (supported * 17 + piece_count) * 9 + y - 1;
+    }
+  public:
+    King25EffectSupportedY() : FeaturesOneNonUniq(17 * 17 * 9) { }
+    size_t maxActive() const { return 10; }
+    void featuresOneNonUniq(const NumEffectState &,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "King25EffectSupportedY"; };
+  };
+
   class King25Empty : public EvalComponent
   {
   protected:

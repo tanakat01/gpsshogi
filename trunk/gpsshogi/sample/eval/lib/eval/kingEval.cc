@@ -1481,6 +1481,32 @@ void gpsshogi::King25EffectY2::featuresOneNonUniq(
 }
 
 
+void gpsshogi::King25EffectSupported::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  int black_effect, black_supported, white_effect, white_supported, dummy;
+  countEffectAndPieces(state, osl::BLACK, black_effect,
+		       black_supported, dummy);
+  countEffectAndPieces(state, osl::WHITE, white_effect,
+		       white_supported, dummy);
+  features.add(index(black_effect, black_supported), 1);
+  features.add(index(white_effect, white_supported), -1);
+}
+
+void gpsshogi::King25EffectSupportedY::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  int black_effect, black_supported, white_effect, white_supported, y;
+  King25EffectSupported::countEffectAndPieces(state, osl::BLACK, black_effect,
+					      black_supported, y);
+  King25EffectSupported::countEffectAndPieces(state, osl::WHITE, white_effect,
+					      white_supported, y);
+  features.add(index(black_effect, black_supported, y), 1);
+  features.add(index(white_effect, white_supported, y), -1);
+}
+
 
 namespace gpsshogi
 {
