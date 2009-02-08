@@ -79,7 +79,7 @@ ProgressRichEvalBase::maxActive() const
 class gpsshogi::ProgressRichEvalBase::Stack : public EvalValueStack
 {
   const ProgressRichEvalBase *eval;
-  enum { OthersLimit = 32 };
+  enum { OthersLimit = 64 };
   struct Entry
   {
     int sum;
@@ -654,6 +654,8 @@ StableTestEval::StableTestEval()
   both.push_back(new EvalComponentBoth(new PawnDropPawnStand));
   both.push_back(new EvalComponentBoth(new PawnDropPawnStandX));
   both.push_back(new EvalComponentBoth(new PawnDropPawnStandY));
+  both.push_back(new EvalComponentBoth(new King25Effect2));
+  both.push_back(new EvalComponentBoth(new King25EffectY2));
   addFinished();
 }
 
@@ -791,6 +793,8 @@ gpsshogi::YProgressProgress::YProgressProgress()
   both.push_back(new EvalComponentBoth(new PawnDropPawnStand));
   both.push_back(new EvalComponentBoth(new PawnDropPawnStandX));
   both.push_back(new EvalComponentBoth(new PawnDropPawnStandY));
+  both.push_back(new EvalComponentBoth(new King25Effect2));
+  both.push_back(new EvalComponentBoth(new King25EffectY2));
   addFinished();
 }
 

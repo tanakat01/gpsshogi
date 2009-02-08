@@ -92,7 +92,7 @@ OpenMidEndingBase::maxActive() const
 class gpsshogi::OpenMidEndingBase::Stack : public EvalValueStack
 {
   const OpenMidEndingBase *eval;
-  enum { OthersLimit = 32 };
+  enum { OthersLimit = 64 };
   struct Entry
   {
     int sum;
@@ -754,6 +754,8 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new EvalComponentTri(new PawnDropPawnStand));
   triple.push_back(new EvalComponentTri(new PawnDropPawnStandX));
   triple.push_back(new EvalComponentTri(new PawnDropPawnStandY));
+  triple.push_back(new EvalComponentTri(new King25Effect2));
+  triple.push_back(new EvalComponentTri(new King25EffectY2));
   addFinished();
 }
 
@@ -896,6 +898,8 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new EvalComponentTri(new PawnDropPawnStand));
   triple.push_back(new EvalComponentTri(new PawnDropPawnStandX));
   triple.push_back(new EvalComponentTri(new PawnDropPawnStandY));
+  triple.push_back(new EvalComponentTri(new King25Effect2));
+  triple.push_back(new EvalComponentTri(new King25EffectY2));
   addFinished();
 }
 
