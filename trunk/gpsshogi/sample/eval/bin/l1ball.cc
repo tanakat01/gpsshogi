@@ -16,6 +16,7 @@
 #include <boost/scoped_ptr.hpp>
 #include <boost/program_options.hpp>
 #include <boost/thread/thread.hpp>
+#include <ext/algorithm>
 #include <vector>
 #include <algorithm>
 #include <valarray>
@@ -212,8 +213,8 @@ struct ProcessPVBase
   }
   virtual ~ProcessPVBase() {}
   void operator()() const;
-  virtual void beginPosition(double turn_coef, const MoveData& selected) const {}
-  virtual void processInstance(double turn_coef, const MoveData& selected, const MoveData& sibling) const=0;
+  virtual void beginPosition(double turn_coef, MoveData& selected) const {}
+  virtual void processInstance(double turn_coef, MoveData& selected, MoveData& sibling) const=0;
   virtual void endPosition() const {}
 };
 
@@ -274,11 +275,21 @@ struct ProcessPVCount : public ProcessPVBase
   explicit ProcessPVCount(int tid) : ProcessPVBase(tid, 0)
   {
   }
-  void processInstance(double, const MoveData&, const MoveData&) const;
+  void beginPosition(double /*turn_coef*/, MoveData& selected) const
+  {
+#ifdef L1BALL_NO_SORT
+    std::sort(selected.diffs.begin(), selected.diffs.end());
+#endif
+  }
+  void processInstance(double, MoveData&, MoveData&) const;
 };
 
-void ProcessPVCount::processInstance(double turn_coef, const MoveData& selected, const MoveData& sibling) const
+void ProcessPVCount::processInstance(double turn_coef, MoveData& selected, MoveData& sibling) const
 {
+  assert(__gnu_cxx::is_sorted(selected.diffs.begin(), selected.diffs.end()));
+#ifdef L1BALL_NO_SORT
+  std::sort(sibling.diffs.begin(), sibling.diffs.end());
+#endif
   instance.clear();
   Analyzer::makeInstance(turn_coef, selected, sibling, count, min_count, instance);
   if (instance.index.empty())
@@ -305,12 +316,12 @@ struct ProcessPV : public ProcessPVBase
     : ProcessPVBase(tid, min_frequency), w(iw), make_hv(hv)
   {
   }
-  void beginPosition(double turn_coef, const MoveData& selected) const;
-  void processInstance(double, const MoveData&, const MoveData&) const;
+  void beginPosition(double turn_coef, MoveData& selected) const;
+  void processInstance(double, MoveData&, MoveData&) const;
   void endPosition() const;
 };
 
-void ProcessPV::beginPosition(double turn_coef, const MoveData& selected) const { 
+void ProcessPV::beginPosition(double turn_coef, MoveData& selected) const { 
 #ifdef L1BALL_NO_SORT
   agsum = 0; 
   this->selected = selected;
@@ -325,7 +336,7 @@ void ProcessPV::endPosition() const
 #endif
 }
 
-void ProcessPV::processInstance(double turn_coef, const MoveData& selected, const MoveData& sibling) const
+void ProcessPV::processInstance(double turn_coef, MoveData& selected, MoveData& sibling) const
 {
   instance.clear();
   double loss = 0;
