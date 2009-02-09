@@ -309,6 +309,28 @@ namespace gpsshogi
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
     const std::string name() const { return "RookPromoteDefense"; }
   };
+
+  class KingRookBishop : public FeaturesOneNonUniq
+  {
+  public:
+    // rook rel x, y, bishop rel x, y, rook same player, bishop same player
+    // rook promoted, bishop promoted (374544)
+    KingRookBishop() : FeaturesOneNonUniq(9 * 17 * 9 * 17 * 2 * 2 * 2 * 2) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "KingRookBishop"; }
+    size_t maxActive() const { return 24; }
+  private:
+    template <Player King>
+    int index(const Position king, const Piece rook, const Piece bishop) const
+    {
+      const int rook_x = std::abs(king.x() - rook.position().x());
+      const int bishop_x = std::abs(king.x() - bishop.position().x());
+      const int rook_y = (King == BLACK ? rook.position().y() - king.y() : king.y() - rook.position().y());
+      const int bishop_y = (King == BLACK ? bishop.position().y() - king.y() : king.y() - bishop.position().y());
+      return bishop_y + 8 + 17 * (bishop_x + 9 * (rook_y + 8 + 17 * (rook_x + 9 * (bishop.owner() == King ? 1 : 0 + 2 * (rook.owner() == King ? 1 : 0 + 2 * (2 * (bishop.isPromoted() ? 1 : 0) + (rook.isPromoted() ? 1 : 0)))))));
+    }
+  };
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_MAJORPIECE_H */
