@@ -880,8 +880,42 @@ RookPromoteDefense::featuresOneNonUniq(
 	}
       }
     }
-  }  
+  }
 }
+
+void gpsshogi::
+KingRookBishop::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  const CArray<Position,2> kings = {{
+      state.getKingPosition(BLACK),
+      state.getKingPosition(WHITE),
+    }};
+  for (int i = PtypeTraits<ROOK>::indexMin;
+       i < PtypeTraits<ROOK>::indexLimit;
+       ++i)
+  {
+    const Piece rook = state.getPieceOf(i);
+    if (!rook.isOnBoard())
+    {
+      continue;
+    }
+    for (int j = PtypeTraits<BISHOP>::indexMin;
+	 j < PtypeTraits<BISHOP>::indexLimit;
+	 ++j)
+    {
+      const Piece bishop = state.getPieceOf(j);
+      if (!bishop.isOnBoard())
+      {
+	continue;
+      }
+      features.add(index<BLACK>(kings[BLACK], rook, bishop), 1);
+      features.add(index<WHITE>(kings[WHITE], rook, bishop), -1);
+    }
+  }
+}
+
 
 
 namespace gpsshogi
