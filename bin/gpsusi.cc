@@ -37,7 +37,7 @@ struct ThreadRun
     void operator()() const
     {
 	const int time = (search_state->state().getTurn() == BLACK) ? btime : wtime;	
-	move = player->selectBestMove(*search_state, time/1000, byoyomi/1000);
+	move = player->selectBestMove(*search_state, time/1000, time/1000, byoyomi/1000);
 	os << "bestmove " << record::usi::show(move.move) << "\n" << std::flush;
     }
 };
