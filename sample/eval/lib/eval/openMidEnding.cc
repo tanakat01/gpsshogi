@@ -756,6 +756,9 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new EvalComponentTri(new PawnDropPawnStandY));
   triple.push_back(new EvalComponentTri(new King25Effect2));
   triple.push_back(new EvalComponentTri(new King25EffectY2));
+  triple.push_back(new EvalComponentTri(new KnightHeadOppPiecePawnOnStand));
+  triple.push_back(new EvalComponentTri(new KingXBothBlocked));
+  triple.push_back(new EvalComponentTri(new KingXBothBlockedY));
   addFinished();
 }
 
@@ -900,6 +903,9 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new EvalComponentTri(new PawnDropPawnStandY));
   triple.push_back(new EvalComponentTri(new King25Effect2));
   triple.push_back(new EvalComponentTri(new King25EffectY2));
+  triple.push_back(new EvalComponentTri(new KnightHeadOppPiecePawnOnStand));
+  triple.push_back(new EvalComponentTri(new KingXBothBlocked));
+  triple.push_back(new EvalComponentTri(new KingXBothBlockedY));
   addFinished();
 }
 
