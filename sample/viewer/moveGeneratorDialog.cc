@@ -231,7 +231,7 @@ void MoveGeneratorDialog::updateMoves()
 	= osl::EffectUtil::isKingInCheck(new_state.getTurn(), new_state);
     osl::eval::ProgressEval eval(new_state);
     generator.init(limit, &record, eval, new_state, true, osl::Move(), limit == 0);
-    osl::checkmate::DualCheckmateSearcher<> checkmate;
+    osl::search::SearchState2::checkmate_t checkmate;
     osl::search::SearchState2 sstate(new_state, checkmate);
     sstate.setHistory(history);
     generator.generateAll(new_state.getTurn(), sstate, category_moves);
