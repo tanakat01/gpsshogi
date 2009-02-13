@@ -131,3 +131,6 @@ PawnDropPawnStandX 270
 PawnDropPawnStandY 486
 King25Effect2 42432
 King25EffectY2 381888
+KnightHeadOppPiecePawnOnStand 432
+KingXBothBlocked 15
+KingXBothBlockedY 135
