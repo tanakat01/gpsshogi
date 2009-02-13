@@ -371,21 +371,15 @@ void gpsshogi::PieceStandY::featuresOneNonUniq(
       state.countPiecesOnStand(osl::BLACK, osl::PieceStand::order[i]);
     const int white_count =
       state.countPiecesOnStand(osl::WHITE, osl::PieceStand::order[i]);
-    if (black_count > white_count)
+    for (int j = 0; j < black_count; ++j)
     {
-      for (int j = white_count; j < black_count; ++j)
-      {
-	features.add(index(ptype, BLACK, kings[WHITE], j, true), 1);
-	features.add(index(ptype, BLACK, kings[BLACK], j, false), 1);
-      }
+      features.add(index(ptype, BLACK, kings[WHITE], j, true), 1);
+      features.add(index(ptype, BLACK, kings[BLACK], j, false), 1);
     }
-    else if (black_count < white_count)
+    for (int j = 0; j < white_count; ++j)
     {
-      for (int j = black_count; j < white_count; ++j)
-      {
-	features.add(index(ptype, WHITE, kings[BLACK], j, true), -1);
-	features.add(index(ptype, WHITE, kings[WHITE], j, false), -1);
-      }
+      features.add(index(ptype, WHITE, kings[BLACK], j, true), -1);
+      features.add(index(ptype, WHITE, kings[WHITE], j, false), -1);
     }
   }
 }
