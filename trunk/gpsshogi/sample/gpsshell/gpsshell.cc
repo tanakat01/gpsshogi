@@ -439,7 +439,7 @@ void generateMoves(const std::vector<string>& params)
     std::istringstream is(params[1]);
     is >> limit;
   }
-  static DualCheckmateSearcher<> checkmate;
+  static search::SearchState2::checkmate_t checkmate;
   const NumEffectState state = board->getState();
   search::SearchState2 sstate(state, checkmate);
   search::MoveGenerator generator;

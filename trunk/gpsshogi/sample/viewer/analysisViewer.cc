@@ -69,7 +69,7 @@ static void fillMoves(const osl::SimpleHashRecord* record,
   osl::eval::ProgressEval eval(state);
   generator.init(2000, r, eval, state, true, osl::Move());
 
-  static osl::DualCheckmateSearcher<> c; // XXX
+  static osl::search::SearchState2::checkmate_t c;
   osl::search::SearchState2 search_state(state, c);
   search_state.setHistory(history);
   generator.generateAll(state.getTurn(), search_state, moves);
