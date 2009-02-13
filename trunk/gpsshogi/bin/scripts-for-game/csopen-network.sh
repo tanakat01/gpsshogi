@@ -9,7 +9,7 @@ server="gserver.computer-shogi.org"
 table_size=4800000 # for 8GB?
 
 export TABLE_SIZE=$table_size
-export TABLE_RECORD_LIMIT=100  
+export TABLE_RECORD_LIMIT=200  
 
 export SHOGIUSER=TeamGPS
 export SHOGIPASS=os4QRTvls
@@ -18,6 +18,6 @@ export SHOGIPASS=os4QRTvls
 #export CHALLENGE=t
 export SERVER=$server;
 export LIMIT=1600
-export GPSOPTS="-a -P -m35 -N8"
+export GPSOPTS="-a -P -m35 -N8 -e test"
 
 exec ./network.pl
