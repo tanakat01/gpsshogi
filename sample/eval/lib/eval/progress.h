@@ -186,6 +186,42 @@ namespace gpsshogi
     const std::string name() const { return "ProgressBonus2"; };
     size_t maxActive() const { return 1; }
   };
+
+  class ProgressBonusAttackDefense : public EvalComponent
+  {
+  private:
+    int index(Progress16 attack, Progress16 defense) const
+    {
+      return attack.value() * 16 + defense.value();
+    }
+  public:
+    ProgressBonusAttackDefense() : EvalComponent(256) { }
+    int eval(const osl::state::NumEffectState &state) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    const std::string name() const { return "ProgressBonusAttackDefense"; };
+    size_t maxActive() const { return 2; }
+  };
+
+  class ProgressBonusAttackDefenseAll : public EvalComponent
+  {
+  private:
+    int index(Progress16 black_attack, Progress16 white_defense,
+	      Progress16 white_attack, Progress16 black_defense) const
+    {
+      return white_attack.value() + 16 * (black_defense.value() +
+					  16 * (black_attack.value() * 16 + white_defense.value()));
+    }
+  public:
+    ProgressBonusAttackDefenseAll() : EvalComponent(65536) { }
+    int eval(const osl::state::NumEffectState &state) const;
+    void features(const osl::state::NumEffectState &state, double& value,
+		  osl::stl::vector<std::pair<int, double> >&diffs,
+		  int offset) const;
+    const std::string name() const { return "ProgressBonusAttackDefenseAll"; };
+    size_t maxActive() const { return 1; }
+  };
 }
 
 #endif // _PROGRESS_H

@@ -462,6 +462,9 @@ ProgressRichEval::ProgressRichEval(int richness)
   if (richness == 0)
   {
     all.push_back(new PieceEvalComponent);
+    all.push_back(new ProgressBonusAttackDefense);
+    all.push_back(new ProgressBonusAttackDefenseAll);
+    both.push_back(new EvalComponentBoth(new KingRookBishop));
   }
   else if (richness == 1)
   {
@@ -887,6 +890,98 @@ void gpsshogi::ProgressBonus2::showSummary(std::ostream &os) const
       os << value(i * 16 + j) << " ";
     }
     os << std::endl;
+  }
+}
+
+
+int gpsshogi::ProgressBonusAttackDefense::eval(
+  const osl::state::NumEffectState &state) const
+{
+  osl::progress::experimental::TestProgress progress(state);
+  return value(index(progress.progressAttack(BLACK), progress.progressDefense(WHITE))) -
+    value(index(progress.progressAttack(WHITE), progress.progressDefense(BLACK)));
+}
+
+void gpsshogi::ProgressBonusAttackDefense::features(
+  const osl::state::NumEffectState &state, double& value,
+  osl::stl::vector<std::pair<int, double> >&diffs,
+  int offset) const
+{
+  osl::progress::experimental::TestProgress progress(state);
+  const Progress16 black_attack = progress.progressAttack(BLACK);
+  const Progress16 white_attack = progress.progressAttack(WHITE);
+  const Progress16 black_defense = progress.progressDefense(BLACK);
+  const Progress16 white_defense = progress.progressDefense(WHITE);
+  value = 0;
+  if (black_attack == white_attack && black_defense == white_defense)
+  {
+    return;
+  }
+  else
+  {
+    value = this->value(index(black_attack, white_defense)) - this->value(index(white_attack, black_defense));
+    diffs.push_back(std::make_pair(index(black_attack, white_defense) + offset, 1));
+    diffs.push_back(std::make_pair(index(white_attack, black_defense) + offset, -1));
+  }
+}
+
+
+int gpsshogi::ProgressBonusAttackDefenseAll::eval(
+  const osl::state::NumEffectState &state) const
+{
+  osl::progress::experimental::TestProgress progress(state);
+  Progress16 black_attack = progress.progressAttack(BLACK);
+  Progress16 white_defense = progress.progressDefense(WHITE);
+  Progress16 white_attack = progress.progressAttack(WHITE);
+  Progress16 black_defense = progress.progressDefense(BLACK);
+  if (black_attack.value() == white_attack.value() &&
+      black_defense.value() == black_defense.value())
+  {
+    return 0;
+  }
+  else if (black_attack.value() + white_defense.value() >=
+      white_attack.value() + black_defense.value())
+  {
+    return value(index(black_attack, white_defense,
+		       white_attack, black_defense));
+  }
+  else
+  {
+    return -value(index(white_attack, black_defense,
+			black_attack, white_defense));
+  }
+}
+
+void gpsshogi::ProgressBonusAttackDefenseAll::features(
+  const osl::state::NumEffectState &state, double& value,
+  osl::stl::vector<std::pair<int, double> >&diffs,
+  int offset) const
+{
+  osl::progress::experimental::TestProgress progress(state);
+  const Progress16 black_attack = progress.progressAttack(BLACK);
+  const Progress16 white_attack = progress.progressAttack(WHITE);
+  const Progress16 black_defense = progress.progressDefense(BLACK);
+  const Progress16 white_defense = progress.progressDefense(WHITE);
+  if (black_attack.value() == white_attack.value() &&
+      black_defense.value() == black_defense.value())
+  {
+    value = 0;
+    return;
+  }
+  else if (black_attack.value() + white_defense.value() >=
+      white_attack.value() + black_defense.value())
+  {
+    const int i = index(black_attack, white_defense,
+			white_attack, black_defense);
+    value = this->value(i);
+    diffs.push_back(std::make_pair(i + offset, 1));
+  }
+  else
+  {
+    const int i = index(white_attack, black_defense,
+			black_attack, white_defense);
+    value = -this->value(i);
+    diffs.push_back(std::make_pair(i + offset, -1));
   }
 }
 
