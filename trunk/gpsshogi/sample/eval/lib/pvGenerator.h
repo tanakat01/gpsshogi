@@ -5,7 +5,9 @@
 
 #include "osl/state/numEffectState.h"
 #include "osl/stat/average.h"
+#include "osl/stl/vector.h"
 #include <boost/shared_ptr.hpp>
+#include <boost/tuple/tuple.hpp>
 #include <string>
 #include <vector>
 namespace gpsshogi
@@ -22,9 +24,11 @@ namespace gpsshogi
       size_t first, last;
       size_t thread_id;
       std::string kisen_filename;
+      bool allow_skip_in_cross_validation;
 
       explicit RecordConfig(size_t thread_id=0, 
-			    size_t first=0, size_t last=0, const std::string& kisen="");
+			    size_t first=0, size_t last=0, const std::string& kisen="",
+			    bool allow_skip_in_cross_validation=true);
     };
     struct OtherConfig
     {
@@ -39,6 +43,9 @@ namespace gpsshogi
       double node_count;
       int record_processed, skip_by_rating;
       osl::stat::Average werrors, order_lb, order_ub, toprated, toprated_strict;
+      /** validation による棋譜並べ替えのためのみのデータ */
+      osl::vector<boost::tuple<int,double> > all_errors;
+      double last_error;
       Result() : node_count(0), skip_by_rating(0)
       {
       }

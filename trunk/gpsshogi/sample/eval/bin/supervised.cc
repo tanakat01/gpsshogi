@@ -8,7 +8,7 @@
 #include "osl/record/csa.h"
 #include "osl/state/numEffectState.h"
 #include "osl/apply_move/applyMove.h"
-#include "osl/misc/realTime.h"
+#include "osl/misc/milliSeconds.h"
 #include "osl/rating/bradleyTerry.h"
 #include <boost/program_options.hpp>
 #include <boost/scoped_ptr.hpp>
@@ -340,7 +340,7 @@ void learn()
   // frequency, y
   time_t now = time(0);
   std::cerr << "start count " << ctime(&now);
-  misc::RealTime timer(0);
+  MilliSeconds timer = MilliSeconds::now();
   double consumed = clock();
   valarray_t y = makeY(num_cpus);
   std::cerr << " y " << y.size() << "\n";

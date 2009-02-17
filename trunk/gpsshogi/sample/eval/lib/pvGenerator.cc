@@ -38,8 +38,8 @@ static const osl::rating::FeatureSet& feature_set()
 }
 
 gpsshogi::KisenAnalyzer::
-RecordConfig::RecordConfig(size_t tid, size_t f, size_t l, const std::string& kisen)
-  : first(f), last(l), thread_id(tid), kisen_filename(kisen)
+RecordConfig::RecordConfig(size_t tid, size_t f, size_t l, const std::string& kisen, bool a)
+  : first(f), last(l), thread_id(tid), kisen_filename(kisen), allow_skip_in_cross_validation(a)
 {
 }
 
@@ -70,6 +70,7 @@ void gpsshogi::KisenAnalyzer::operator()()
   result->werrors.clear();
   result->record_processed = result->skip_by_rating = 0;
   result->node_count = 0;
+  result->all_errors.clear();
 
   init();
   KisenFile kisen_file(record.kisen_filename.c_str());
@@ -78,7 +79,7 @@ void gpsshogi::KisenAnalyzer::operator()()
     ipx.reset(new KisenIpxFile(rating::BradleyTerry::makeIpx(record.kisen_filename)));
   
   for (size_t i=record.first; i<record.last; i++) {
-    if (isCrossValidation()) {
+    if (record.allow_skip_in_cross_validation && isCrossValidation()) {
       if (i % 4)
 	continue;
     }    
@@ -104,6 +105,7 @@ void gpsshogi::KisenAnalyzer::operator()()
     const vector<Move> moves=kisen_file.getMoves(i);
 
     Quiesce quiesce(config.my_eval, 1, 4); 
+    stat::Average record_errors;
     for (size_t j=0; j<moves.size(); j++) {
       const Position opponent_king 
 	= state.getKingPosition(alt(state.getTurn()));
@@ -118,12 +120,19 @@ void gpsshogi::KisenAnalyzer::operator()()
 	if (progress.progress16().value() > config.max_progress)
 	  break;
       }
-      if (! isCrossValidation() || (j+config.cross_validation_randomness) % 4 == 0)
+      if (! isCrossValidation() || (j+config.cross_validation_randomness) % 4 == 0) {
 	forEachPosition(i, j, quiesce, state, moves[j]);
+	if (isCrossValidation())
+	  record_errors.add(result->last_error);
+      }
       result->node_count += quiesce.nodeCount();
       quiesce.clear();
       ApplyMoveOfTurn::doMove(state, moves[j]);
     }
+
+    if (isCrossValidation())
+      result->all_errors.push_back(boost::make_tuple
+				   (i, record_errors.getAverage()));    
   }
   std::cerr << "#" << std::flush;
 }
@@ -153,10 +162,15 @@ KisenAnalyzer::splitFileWithMoves(const std::string& file, size_t first, size_t 
   if (num_assignment == 0 || first == last)
     return;
   KisenFile kisen_file(file);
-  vector<size_t> moves(last-first+1);
+  vector<int> moves(last-first+1);
   for (size_t i=first; i<last; ++i)
-    moves[i-first+1] = kisen_file.getMoves(i).size() + moves[i-first];
-  const size_t average_moves = moves.back()/num_assignment;
+    moves[i-first+1] = 
+      kisen_file.getMoves(i).size()
+      + std::max((int)kisen_file.getMoves(i).size()-60, 0)
+      + std::max((int)kisen_file.getMoves(i).size()-120, 0)
+      + std::max((int)kisen_file.getMoves(i).size()-180, 0)
+      + moves[i-first];
+  const int average_moves = moves.back()/num_assignment;
   size_t cur = first;
   for (int j=0; j<num_assignment; ++j) {
     size_t last_j;
@@ -167,7 +181,10 @@ KisenAnalyzer::splitFileWithMoves(const std::string& file, size_t first, size_t 
     else 
     {
       last_j = cur+1;
-      while (moves[last_j-first] - moves[cur-first] < average_moves)
+      while (moves[last_j-first] - moves[cur-first] < average_moves
+	     && (last_j == cur+1
+		 || (average_moves - (moves[last_j-first] - moves[cur-first])
+		     > (moves[last_j+1-first] - moves[cur-first]) - average_moves)))
 	++last_j;
     }
 #ifdef VERBOSE_ASSIGN
@@ -295,6 +312,7 @@ Validator::forEachPosition(int record_id, int position_id,
 {
   const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
   double cur_errors = 0.0;
+  result->last_error = 0.0;
   MoveVector pv;
   pv.push_back(best_move);
   int best_value;
@@ -336,6 +354,7 @@ Validator::forEachPosition(int record_id, int position_id,
   result->order_lb.add(values.end() - std::lower_bound(values.begin(), values.end(), best_value));
   result->order_ub.add(values.end() - std::upper_bound(values.begin(), values.end(), best_value));
   result->werrors.add(cur_errors);
+  result->last_error = cur_errors;
 }
 
 /* ------------------------------------------------------------------------- */
@@ -418,6 +437,7 @@ PVGenerator::forEachPosition(int record_id, int position_id,
   }
 
   const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
+  double cur_errors = 0.0;
   size_t move_id = 0;
   vector<std::pair<int,MoveVector> > values;
   values.reserve(moves.size());
@@ -451,6 +471,7 @@ PVGenerator::forEachPosition(int record_id, int position_id,
       assert(! state.hasEffectBy(WHITE, state.getKingPosition<BLACK>()));
     }
 #endif
+    cur_errors += SigmoidUtil::tx((value - best_value)*turn_coef, config.my_eval->pawnValue());
     values.push_back(std::make_pair(value*turn_coef, pv));
   }
   if (limit_sibling_10) {
@@ -463,6 +484,8 @@ PVGenerator::forEachPosition(int record_id, int position_id,
   }
   for (size_t i=0; i<values.size(); ++i)
     pw->addPv(values[i].second);
+  result->werrors.add(cur_errors);
+  result->last_error = cur_errors;
 }
 
 /* ------------------------------------------------------------------------- */

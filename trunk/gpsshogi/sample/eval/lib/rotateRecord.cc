@@ -1,0 +1,68 @@
+/* rotateRecord.cc
+ */
+#include "rotateRecord.h"
+#include "osl/record/kisen.h"
+#include "osl/stat/average.h"
+#include <cassert>
+#include <iostream>
+
+gpsshogi::RotateRecord::
+RotateRecord(const std::string& src, int w, const std::string& work)
+  : src_filename(src), work_filename(work), window(w), cur(0)
+{
+  osl::record::KisenFile kisen(src_filename);
+  if ((int)kisen.size() < window) {
+    std::cerr << "warning kisen.size() is smaller than window " 
+	      << kisen.size() << " " << window << "\n";
+    window = kisen.size();
+  }
+
+  std::ofstream os(work_filename.c_str());
+  osl::record::OKisenStream out(os);
+  for (int i=0; i<window; ++i) {
+    osl::vector<osl::Move> moves = kisen.getMoves(i);
+    out.save(kisen.getInitialState(), moves);
+  }
+  cur = window;
+}
+gpsshogi::RotateRecord::
+~RotateRecord()
+{
+}
+
+void gpsshogi::RotateRecord::
+rotate(const osl::vector<boost::tuple<int,double> >& all, double average)
+{
+  assert((int)all.size() == window);
+  osl::vector<int> used;
+  used.reserve(window);
+  for (size_t i=0; i<all.size(); ++i)
+    if (all[i].get<1>() > average)
+      used.push_back(all[i].get<0>());
+  std::sort(used.begin(), used.end());
+  osl::record::KisenFile kisen(src_filename);
+  int sorted = used.size();
+  for ( ; (int)used.size() < window; ++cur) {
+    if (cur >= (int)kisen.size())
+      cur %= kisen.size();
+    if (std::binary_search(used.begin(), used.begin()+sorted, cur))
+      continue;
+    used.push_back(cur);
+  }
+  std::random_shuffle(used.begin(), used.end());
+  std::ofstream os(work_filename.c_str());
+  osl::record::OKisenStream out(os);
+  osl::stat::Average average_moves;
+  for (int i=0; i<window; ++i) {
+    osl::vector<osl::Move> moves = kisen.getMoves(used[i]);
+    out.save(kisen.getInitialState(), moves);
+    average_moves.add(moves.size());
+  }
+  std::cerr << "  preserved " << sorted << " records, add " << window - sorted << " records"
+	    << ", cur " << cur << ", moves " << average_moves.getAverage() << "\n";  
+}
+
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
