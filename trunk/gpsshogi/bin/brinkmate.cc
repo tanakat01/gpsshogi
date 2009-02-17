@@ -4,7 +4,6 @@
 #include "osl/record/csa.h"
 #include "osl/state/hashEffectState.h"
 #include "osl/misc/perfmon.h"
-#include "osl/misc/alarm.h"
 #include "osl/misc/log/htmlPerformanceLog.h"
 
 #include <iostream>
@@ -68,15 +67,15 @@ int main(int argc, char **argv)
   }
 }
 
-volatile int stop_flag = Alarm::WATCHING;
+volatile int stop_flag = 0;
 void stop_search_function(int)
 {
-  stop_flag = Alarm::TIMEOUT;
+  stop_flag = 1;
 }
 
 void process_file(const char *filename)
 {
-  stop_flag = Alarm::WATCHING;
+  stop_flag = 0;
   std::cout << "\nloading " << filename << "\n";
   CsaFile file(filename);
   const vector<osl::Move> moves = file.getRecord().getMoves();
