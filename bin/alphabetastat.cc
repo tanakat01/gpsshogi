@@ -243,7 +243,7 @@ void processFile(const char *filename)
 	      << " progress " << eval.progress32().value() << "\n";
   }
 
-  misc::RealTime timer(seconds);
+  const MilliSeconds started = MilliSeconds::elapsed();
     
   AlphaBetaType searcher(state,checker,&table,recorder);
   searcher.setNextIterationCoefficient(3.0);
@@ -253,10 +253,10 @@ void processFile(const char *filename)
      search_options.deepening_step, 
      search_options.initial_limit, 
      search_options.node_limit,
-     timer);
+     search::TimeAssigned(MilliSeconds::Interval(seconds*1000)));
   nodes = recorder.nodeCount();
   qnodes = recorder.quiescenceCount();
-  double consumed = timer.getConsumedInDouble();
+  double consumed = started.elapsedSeconds();
 
   std::cerr << best_move << "\n";
 
