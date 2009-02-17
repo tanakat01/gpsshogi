@@ -10,7 +10,7 @@
 #include "osl/record/kisen.h"
 #include "osl/state/numEffectState.h"
 #include "osl/apply_move/applyMove.h"
-#include "osl/misc/realTime.h"
+#include "osl/misc/milliSeconds.h"
 #include "osl/eval/experimental/testEval.h"
 #include "osl/progress/experimental/testProgress.h"
 

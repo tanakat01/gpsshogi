@@ -15,7 +15,7 @@
 #include "osl/state/numEffectState.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/move_generator/legalMoves.h"
-#include "osl/misc/realTime.h"
+#include "osl/misc/milliSeconds.h"
 #include "osl/eval/experimental/testEval.h"
 #include "osl/progress/experimental/testProgress.h"
 
@@ -599,7 +599,7 @@ void analyze(const std::string& output_prefix,
       break;
     now = time(0);
     os << " start search " << ctime(&now);
-    misc::RealTime timer(0);
+    MilliSeconds timer = MilliSeconds::now();
     
     now = time(0);
     os << " start l1ball " << ctime(&now);

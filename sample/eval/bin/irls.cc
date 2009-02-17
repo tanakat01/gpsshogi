@@ -9,7 +9,7 @@
 #include "osl/record/kisen.h"
 #include "osl/state/numEffectState.h"
 #include "osl/apply_move/applyMove.h"
-#include "osl/misc/realTime.h"
+#include "osl/misc/milliSeconds.h"
 #include "osl/rating/featureSet.h"
 #include "osl/eval/experimental/testEval.h"
 #include "osl/progress/experimental/testProgress.h"
@@ -431,7 +431,7 @@ void analyze(size_t split, const std::string& output_prefix,
       break;
     now = time(0);
     os << " start search " << ctime(&now);
-    misc::RealTime timer(0);
+    MilliSeconds timer = MilliSeconds::now();
     double total_node_count = 0.0, skip_by_rating = 0;
     double consumed = clock();
     {
@@ -454,8 +454,8 @@ void analyze(size_t split, const std::string& output_prefix,
       }
     }
     consumed = clock() - consumed;
-    std::cerr << "\n  " << total_node_count << " nodes " << timer.getConsumedInDouble() << " sec "
-	      << total_node_count / timer.getConsumedInDouble() << " nodes/sec\n";
+    std::cerr << "\n  " << total_node_count << " nodes " << timer.elapsedSeconds() << " sec "
+	      << total_node_count / timer.elapsedSeconds() << " nodes/sec\n";
     std::cerr << "  cpu time " << consumed / CLOCKS_PER_SEC 
 	      << "  skip by rating " << skip_by_rating << "\n";
     

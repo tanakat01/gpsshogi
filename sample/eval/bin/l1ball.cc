@@ -5,12 +5,13 @@
 #include "analyzer.h"
 #include "pvFile.h"
 #include "pvGenerator.h"
+#include "rotateRecord.h"
 #include "osl/record/kisen.h"
 #include "osl/state/numEffectState.h"
 #include "osl/apply_move/applyMove.h"
-#include "osl/misc/realTime.h"
 #include "osl/eval/experimental/testEval.h"
 #include "osl/progress/experimental/testProgress.h"
+#include "osl/misc/milliSeconds.h"
 
 #include <boost/ptr_container/ptr_vector.hpp>
 #include <boost/scoped_ptr.hpp>
@@ -50,6 +51,9 @@ std::string pv_base;
 bool smd, fix_step_size;
 bool accelerate_minor_features, clear_infrequent;
 int second_cross_start;
+bool rotate_record_mode;
+
+boost::scoped_ptr<RotateRecord> rotate_record;
 
 int main(int argc, char **argv)
 {
@@ -145,6 +149,9 @@ int main(int argc, char **argv)
     ("clear-infrequent-features",
      po::value<bool>(&clear_infrequent)->default_value(0),
      "set the weights to 0 for features appeared less than 200 times")
+    ("rotate-record",
+     po::value<bool>(&rotate_record_mode)->default_value(false),
+     "rotate records")
     ("help", "produce help message")
     ;
 
@@ -165,7 +172,8 @@ int main(int argc, char **argv)
     std::cerr << options << std::endl;
     return 1;
   }
-  if (vm.count("help") || (fix_step_size && smd)) {
+  if (vm.count("help") || (fix_step_size && smd) 
+      || (rotate_record_mode && (kisen_start || kisen_filenames.size() != 1 || second_cross_start != -1))) {
     std::cerr << options << std::endl;
     return 0;
   }
@@ -185,7 +193,12 @@ int main(int argc, char **argv)
     // fall through as this might not be fatal depending on eval type used
   }
   PVGenerator::setLimitSibling10(limit_sibling_10);
-  
+  if (rotate_record_mode) {
+    std::string work_filename = "working.kif";
+    rotate_record.reset(new RotateRecord(kisen_filenames[0], num_records, work_filename));
+    kisen_filenames[0] = work_filename;
+    cross_start = 0;
+  }
   analyze(output_prefix, kisen_start, num_records,
 	  initial_value, cross_start, 
 	  max_progress, high_rating_only);
@@ -587,7 +600,7 @@ struct AggregateStream
   }
 };
 
-double run_cross_validation(int cross_start, int cross_num, int max_progress)
+double run_cross_validation(int cross_start, int cross_num, int max_progress, bool allow_skip)
 {
   const KisenAnalyzer::OtherConfig config = 
     {
@@ -601,6 +614,7 @@ double run_cross_validation(int cross_start, int cross_num, int max_progress)
   KisenAnalyzer::distributeJob(num_cpus, &cross_configs[0], cross_start, cross_num,
 			       kisen_filenames, min_rating);
   for (size_t j=0; j<num_cpus; ++j) {
+    cross_configs[j].allow_skip_in_cross_validation = allow_skip;
     threads.push_back(new boost::thread(Validator(cross_configs[j], config, results+j)));
   }
   stat::Average werror;
@@ -651,26 +665,37 @@ void analyze(const std::string& output_prefix,
     os << "iteration " << i << "\n";
     time_t now = time(0);
     os << " cross validation " << ctime(&now);
-    double error = run_cross_validation(cross_start, num_records, max_progress);
+    const double error = run_cross_validation(cross_start, num_records, max_progress, i == 0 || ! rotate_record);
     os << "\n  mean errors in search " << error << "\n";
     os.flush();
 
     if (second_cross_start >= 0) {
+      assert(! rotate_record);
       time_t now = time(0);
       os << " cross validation (2) " << ctime(&now);
-      double error = run_cross_validation(second_cross_start, num_records, max_progress);
+      double error = run_cross_validation(second_cross_start, num_records, max_progress, true);
       os << "\n  mean errors in search " << error << "\n";
       os.flush();
     }
 
     if (i == num_iteration)
       break;
+
+    if (i && rotate_record) {
+      now = time(0);
+      os << " rotate record " << ctime(&now);
+      osl::vector<boost::tuple<int,double> > all;
+      for (size_t j=0; j<num_cpus; ++j)
+	all.insert(all.end(), results[j].all_errors.begin(), results[j].all_errors.end());
+      rotate_record->rotate(all, error);
+    }
+
     now = time(0);
     os << " start search " << ctime(&now);
-    misc::RealTime timer(0);
+    MilliSeconds timer = MilliSeconds::now();
     double total_node_count = 0.0, skip_by_rating = 0;
-    double consumed = clock();
     {
+      double consumed = clock();
       const KisenAnalyzer::OtherConfig config = 
 	{
 	  search_window, max_progress, cross_validation_randomness,
@@ -683,17 +708,21 @@ void analyze(const std::string& output_prefix,
 	threads.push_back(new boost::thread(PVGenerator(pv_base, false,
 							record_configs[j], config, results+j)));
       }
+      stat::Average werror;
       for (size_t j=0; j<num_cpus; ++j) {
 	threads[j].join();
+	werror.merge(results[j].werrors);
 	total_node_count += results[j].node_count;
 	skip_by_rating += results[j].skip_by_rating;
       }
+      consumed = clock() - consumed;
+      std::cerr << "\n  " << total_node_count << " nodes " << timer.elapsedSeconds() << " sec "
+		<< total_node_count / timer.elapsedSeconds() << " nodes/sec\n";
+      std::cerr << "  cpu time " << consumed / CLOCKS_PER_SEC 
+		<< "  skip by rating " << skip_by_rating << "\n";
+      os << "  mean errors in search (training data) " << error << "\n";
+      os.flush();
     }
-    consumed = clock() - consumed;
-    std::cerr << "\n  " << total_node_count << " nodes " << timer.getConsumedInDouble() << " sec "
-	      << total_node_count / timer.getConsumedInDouble() << " nodes/sec\n";
-    std::cerr << "  cpu time " << consumed / CLOCKS_PER_SEC 
-	      << "  skip by rating " << skip_by_rating << "\n";
     
     now = time(0);
     os << " count " << ctime(&now);
@@ -710,7 +739,7 @@ void analyze(const std::string& output_prefix,
     }
     now = time(0);
     os << " start l1ball " << ctime(&now);
-    consumed = clock();
+    double consumed = clock();
     learn(w);
     consumed = clock() - consumed;
     std::cerr << "  cpu time " << consumed / CLOCKS_PER_SEC << "\n";
