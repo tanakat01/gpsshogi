@@ -243,7 +243,7 @@ void processFile(const char *filename)
 	      << " progress " << eval.progress32().value() << "\n";
   }
 
-  const MilliSeconds started = MilliSeconds::elapsed();
+  const MilliSeconds started = MilliSeconds::now();
     
   AlphaBetaType searcher(state,checker,&table,recorder);
   searcher.setNextIterationCoefficient(3.0);
