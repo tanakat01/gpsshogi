@@ -128,7 +128,7 @@ KifuAnalyzer::KifuAnalyzer(const osl::state::SimpleState &state,
 
   for (size_t i = 0; i < moves.size(); i++)
   {
-    player->searchWithSecondsForThisMove(*game_state, 5);
+    player->selectBestMove(*game_state, 0, 0, 5);
     addResult(moves[i], *player, *game_state);
     game_state->pushMove(moves[i]);
   }

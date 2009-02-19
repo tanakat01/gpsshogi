@@ -628,7 +628,7 @@ public:
     : player(player), gameState(gameState), time(time) {
   }
   virtual void run() {
-    player.searchWithSecondsForThisMove(gameState, time);
+    player.selectBestMove(gameState, 0, 0, time);
   }
 private:
   osl::game_playing::SearchPlayer& player;
@@ -746,7 +746,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   player->setNextIterationCoefficient(1);
   const int time = searchTime;
 #ifdef OSL_NOTHREADS
-  player->searchWithSecondsForThisMove(gameState, time);
+  player->selectBestMove(gameState, 0, 0, time);
 #else
   SearchThread thread(*player, gameState, time);
   thread.start();
