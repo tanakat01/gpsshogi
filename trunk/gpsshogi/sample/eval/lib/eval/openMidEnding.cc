@@ -630,6 +630,8 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   flat.push_back(new King25Effect);
   flat.push_back(new King25EffectY);
   flat.push_back(new ProgressBonus2);
+  flat.push_back(new ProgressBonusAttackDefense);
+  flat.push_back(new ProgressBonusAttackDefenseAll);
   // 
   opening.push_back(new PieceStand);
   opening.push_back(new Pin);
@@ -759,6 +761,7 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new EvalComponentTri(new KnightHeadOppPiecePawnOnStand));
   triple.push_back(new EvalComponentTri(new KingXBothBlocked));
   triple.push_back(new EvalComponentTri(new KingXBothBlockedY));
+  triple.push_back(new EvalComponentTri(new KingRookBishop));
   addFinished();
 }
 
@@ -777,6 +780,8 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   flat.push_back(new King25Effect);
   flat.push_back(new King25EffectY);
   flat.push_back(new ProgressBonus2);
+  flat.push_back(new ProgressBonusAttackDefense);
+  flat.push_back(new ProgressBonusAttackDefenseAll);
   // 
   opening.push_back(new PieceStand);
   opening.push_back(new Pin);
@@ -906,6 +911,7 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new EvalComponentTri(new KnightHeadOppPiecePawnOnStand));
   triple.push_back(new EvalComponentTri(new KingXBothBlocked));
   triple.push_back(new EvalComponentTri(new KingXBothBlockedY));
+  triple.push_back(new EvalComponentTri(new KingRookBishop));
   addFinished();
 }
 
