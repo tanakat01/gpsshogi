@@ -390,7 +390,7 @@ void benchmark(SearchPlayer& player)
   misc::PerfMon clock;
   const int seconds = match_options.byoyomi ? match_options.byoyomi : 30;
   const Move best_move
-    = player.searchWithSecondsForThisMove(state, seconds).move;
+    = player.selectBestMove(state, 0, 0, seconds).move;
   const unsigned long long cycles = clock.stop();
 
   const osl::search::SearchRecorder& recorder = player.recorder();
