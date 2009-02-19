@@ -4,6 +4,8 @@ PiecePair 13296
 King25EffectAttack 2176
 King25EffectYAttack 19584
 ProgressBonus2 256
+ProgressBonusAttackDefense 256
+ProgressBonusAttackDefenseAll 65536
 #* opening
 PieceStand 40
 Pin 2142
@@ -134,3 +136,4 @@ King25EffectY2 381888
 KnightHeadOppPiecePawnOnStand 432
 KingXBothBlocked 15
 KingXBothBlockedY 135
+KingRookBishop 1123632
