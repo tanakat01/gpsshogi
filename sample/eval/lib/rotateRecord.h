@@ -14,7 +14,7 @@ namespace gpsshogi
     std::string src_filename, work_filename;
     int window, cur;
   public:
-    RotateRecord(const std::string& src, int window, const std::string& work);
+    RotateRecord(const std::string& src, int window, const std::string& work, int start=0);
     ~RotateRecord();
 
     void rotate(const osl::vector<boost::tuple<int,double> >& all, double average);
