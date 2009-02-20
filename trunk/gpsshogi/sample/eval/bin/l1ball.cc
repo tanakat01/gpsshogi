@@ -173,7 +173,7 @@ int main(int argc, char **argv)
     return 1;
   }
   if (vm.count("help") || (fix_step_size && smd) 
-      || (rotate_record_mode && (kisen_start || kisen_filenames.size() != 1 || second_cross_start != -1))) {
+      || (rotate_record_mode && (kisen_filenames.size() != 1 || second_cross_start != -1))) {
     std::cerr << options << std::endl;
     return 0;
   }
@@ -195,7 +195,8 @@ int main(int argc, char **argv)
   PVGenerator::setLimitSibling10(limit_sibling_10);
   if (rotate_record_mode) {
     std::string work_filename = "working.kif";
-    rotate_record.reset(new RotateRecord(kisen_filenames[0], num_records, work_filename));
+    rotate_record.reset(new RotateRecord(kisen_filenames[0], num_records, work_filename, kisen_start));
+    kisen_start = 0;
     kisen_filenames[0] = work_filename;
     cross_start = 0;
   }
@@ -720,7 +721,7 @@ void analyze(const std::string& output_prefix,
 		<< total_node_count / timer.elapsedSeconds() << " nodes/sec\n";
       std::cerr << "  cpu time " << consumed / CLOCKS_PER_SEC 
 		<< "  skip by rating " << skip_by_rating << "\n";
-      os << "  mean errors in search (training data) " << error << "\n";
+      os << "  mean errors in search (training data) " << werror.getAverage() << "\n";
       os.flush();
     }
     

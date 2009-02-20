@@ -7,8 +7,8 @@
 #include <iostream>
 
 gpsshogi::RotateRecord::
-RotateRecord(const std::string& src, int w, const std::string& work)
-  : src_filename(src), work_filename(work), window(w), cur(0)
+RotateRecord(const std::string& src, int w, const std::string& work, int start)
+  : src_filename(src), work_filename(work), window(w), cur(start)
 {
   osl::record::KisenFile kisen(src_filename);
   if ((int)kisen.size() < window) {
@@ -16,14 +16,19 @@ RotateRecord(const std::string& src, int w, const std::string& work)
 	      << kisen.size() << " " << window << "\n";
     window = kisen.size();
   }
+  if (start >= (int)kisen.size()) {
+    std::cerr << "warning kisen.size() is smaller than start " 
+	      << kisen.size() << " " << start << "\n";
+    start = 0;
+  }
 
   std::ofstream os(work_filename.c_str());
   osl::record::OKisenStream out(os);
   for (int i=0; i<window; ++i) {
-    osl::vector<osl::Move> moves = kisen.getMoves(i);
+    osl::vector<osl::Move> moves = kisen.getMoves((i+start)%kisen.size());
     out.save(kisen.getInitialState(), moves);
   }
-  cur = window;
+  cur = start+window;
 }
 gpsshogi::RotateRecord::
 ~RotateRecord()
