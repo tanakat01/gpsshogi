@@ -137,3 +137,7 @@ KnightHeadOppPiecePawnOnStand 432
 KingXBothBlocked 15
 KingXBothBlockedY 135
 KingRookBishop 1123632
+PromotedMinorPiecesY 486
+King25EffectSupported 867
+King25EffectSupportedY 7803
+NonPawnAttackedKingRelatve 58752
