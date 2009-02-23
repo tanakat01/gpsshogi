@@ -762,6 +762,10 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new EvalComponentTri(new KingXBothBlocked));
   triple.push_back(new EvalComponentTri(new KingXBothBlockedY));
   triple.push_back(new EvalComponentTri(new KingRookBishop));
+  triple.push_back(new EvalComponentTri(new PromotedMinorPiecesY));
+  triple.push_back(new EvalComponentTri(new King25EffectSupported));
+  triple.push_back(new EvalComponentTri(new King25EffectSupportedY));
+  triple.push_back(new EvalComponentTri(new NonPawnAttackedKingRelatve));
   addFinished();
 }
 
@@ -912,6 +916,10 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new EvalComponentTri(new KingXBothBlocked));
   triple.push_back(new EvalComponentTri(new KingXBothBlockedY));
   triple.push_back(new EvalComponentTri(new KingRookBishop));
+  triple.push_back(new EvalComponentTri(new PromotedMinorPiecesY));
+  triple.push_back(new EvalComponentTri(new King25EffectSupported));
+  triple.push_back(new EvalComponentTri(new King25EffectSupportedY));
+  triple.push_back(new EvalComponentTri(new NonPawnAttackedKingRelatve));
   addFinished();
 }
 
