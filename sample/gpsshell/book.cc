@@ -42,23 +42,14 @@ Book::showState(const osl::SimpleState& state,
   const int black_win = the_book->getBlackWinCount(state_index);
   const int white_win = the_book->getWhiteWinCount(state_index);
   const int trial     = black_win + white_win;
+  const int nwins  = turn == osl::BLACK ? black_win : white_win; 
   double win_rate = 0.0;
   double standard_deviation = 0.0;
   double cd = 0.0; // cumulative distribution
   if (trial > 0)
   {
-    if (turn == osl::BLACK)
-    {
-      win_rate = 1.0 * black_win / trial;
-      //cd = gsl_cdf_binomial_Q(1, 0.5, 2); // 0.25
-      //cd = gsl_cdf_binomial_P(1, 0.5, 2); // 0.75
-      cd = gsl_cdf_binomial_P(black_win, 0.5, trial);
-    }
-    else
-    {
-      win_rate = 1.0 * white_win / trial;
-      cd = gsl_cdf_binomial_P(white_win, 0.5, trial);
-    }
+    win_rate = 1.0 * nwins / trial;
+    cd = gsl_cdf_binomial_P(nwins, 0.5, trial);
     standard_deviation = sqrt( win_rate * (1-win_rate) / trial);
   }
 
@@ -81,9 +72,19 @@ Book::showState(const osl::SimpleState& state,
        each != wmoves.end(); ++each)
   {
     if (--max_count < 0) break;
-    std::cout << boost::format("[% 6d] %s\n") % each->getWeight() 
-                                              % osl::record::csa::show(each->getMove());
-    // const int next_index = each->getStateIndex();
+
+    const Player turn = each->getMove().player();
+    const int next_state_index = each->getStateIndex();
+    const int black_win = the_book->getBlackWinCount(next_state_index);
+    const int white_win = the_book->getWhiteWinCount(next_state_index);
+    const int trial     = black_win + white_win;
+    const int nwins     = turn == osl::BLACK ? black_win : white_win;
+    const double win_rate = 1.0 * nwins / trial;
+    std::cout << boost::format("[% 6d] %s  wins:% 6d  rate:% 7.4f\n") 
+                                % each->getWeight() 
+                                % osl::record::csa::show(each->getMove())
+                                % nwins
+                                % win_rate;
     //printer.print(the_book->getBoard(next_index));
   }
 }
