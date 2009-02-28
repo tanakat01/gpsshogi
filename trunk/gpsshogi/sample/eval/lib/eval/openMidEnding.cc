@@ -766,6 +766,7 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new EvalComponentTri(new King25EffectSupported));
   triple.push_back(new EvalComponentTri(new King25EffectSupportedY));
   triple.push_back(new EvalComponentTri(new NonPawnAttackedKingRelatve));
+  triple.push_back(new EvalComponentTri(new NonPawnAttackedPtype));
   addFinished();
 }
 
@@ -920,6 +921,7 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new EvalComponentTri(new King25EffectSupported));
   triple.push_back(new EvalComponentTri(new King25EffectSupportedY));
   triple.push_back(new EvalComponentTri(new NonPawnAttackedKingRelatve));
+  triple.push_back(new EvalComponentTri(new NonPawnAttackedPtype));
   addFinished();
 }
 
