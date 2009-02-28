@@ -2274,6 +2274,119 @@ void gpsshogi::KingXBothBlockedY::featuresOneNonUniq(
 }
 
 
+void gpsshogi::KingXBlocked3::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication>&diffs) const
+{
+  King8Info black = state.king8Info(BLACK);
+  if ((black.liberty() & (DirectionTraits<UL>::mask |
+			  DirectionTraits<L>::mask |
+			  DirectionTraits<DL>::mask)) == 0)
+  {
+    diffs.add(
+      index<BLACK>(state.getKingPosition<BLACK>(),
+		   true,
+		   (black.liberty() & DirectionTraits<U>::mask) == 0,
+		   (black.liberty() & DirectionTraits<UR>::mask) == 0,
+		   (black.liberty() & DirectionTraits<R>::mask) == 0),
+      1);
+  }
+  if ((black.liberty() & (DirectionTraits<UR>::mask |
+			  DirectionTraits<R>::mask |
+			  DirectionTraits<DR>::mask)) == 0)
+  {
+    diffs.add(
+      index<BLACK>(state.getKingPosition<BLACK>(),
+		   false,
+		   (black.liberty() & DirectionTraits<U>::mask) == 0,
+		   (black.liberty() & DirectionTraits<UL>::mask) == 0,
+		   (black.liberty() & DirectionTraits<L>::mask) == 0),
+      1);
+  }
+  King8Info white = state.king8Info(WHITE);
+  if ((white.liberty() & (DirectionTraits<UL>::mask |
+			  DirectionTraits<L>::mask |
+			  DirectionTraits<DL>::mask)) == 0)
+  {
+    diffs.add(
+      index<WHITE>(state.getKingPosition<WHITE>(),
+		   true,
+		   (white.liberty() & DirectionTraits<U>::mask) == 0,
+		   (white.liberty() & DirectionTraits<UR>::mask) == 0,
+		   (white.liberty() & DirectionTraits<R>::mask) == 0),
+      -1);
+  }
+  if ((white.liberty() & (DirectionTraits<UR>::mask |
+			  DirectionTraits<R>::mask |
+			  DirectionTraits<DR>::mask)) == 0)
+  {
+    diffs.add(
+      index<WHITE>(state.getKingPosition<WHITE>(),
+		   false,
+		   (white.liberty() & DirectionTraits<U>::mask) == 0,
+		   (white.liberty() & DirectionTraits<UL>::mask) == 0,
+		   (white.liberty() & DirectionTraits<L>::mask) == 0),
+      -1);
+  }
+}
+
+void gpsshogi::KingXBlocked3Y::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication>&diffs) const
+{
+  King8Info black = state.king8Info(BLACK);
+  if ((black.liberty() & (DirectionTraits<UL>::mask |
+			  DirectionTraits<L>::mask |
+			  DirectionTraits<DL>::mask)) == 0)
+  {
+    diffs.add(
+      index<BLACK>(state.getKingPosition<BLACK>(),
+		   true,
+		   (black.liberty() & DirectionTraits<U>::mask) == 0,
+		   (black.liberty() & DirectionTraits<UR>::mask) == 0,
+		   (black.liberty() & DirectionTraits<R>::mask) == 0),
+      1);
+  }
+  if ((black.liberty() & (DirectionTraits<UR>::mask |
+			  DirectionTraits<R>::mask |
+			  DirectionTraits<DR>::mask)) == 0)
+  {
+    diffs.add(
+      index<BLACK>(state.getKingPosition<BLACK>(),
+		   false,
+		   (black.liberty() & DirectionTraits<U>::mask) == 0,
+		   (black.liberty() & DirectionTraits<UL>::mask) == 0,
+		   (black.liberty() & DirectionTraits<L>::mask) == 0),
+      1);
+  }
+  King8Info white = state.king8Info(WHITE);
+  if ((white.liberty() & (DirectionTraits<UL>::mask |
+			  DirectionTraits<L>::mask |
+			  DirectionTraits<DL>::mask)) == 0)
+  {
+    diffs.add(
+      index<WHITE>(state.getKingPosition<WHITE>(),
+		   true,
+		   (white.liberty() & DirectionTraits<U>::mask) == 0,
+		   (white.liberty() & DirectionTraits<UR>::mask) == 0,
+		   (white.liberty() & DirectionTraits<R>::mask) == 0),
+      -1);
+  }
+  if ((white.liberty() & (DirectionTraits<UR>::mask |
+			  DirectionTraits<R>::mask |
+			  DirectionTraits<DR>::mask)) == 0)
+  {
+    diffs.add(
+      index<WHITE>(state.getKingPosition<WHITE>(),
+		   false,
+		   (white.liberty() & DirectionTraits<U>::mask) == 0,
+		   (white.liberty() & DirectionTraits<UL>::mask) == 0,
+		   (white.liberty() & DirectionTraits<L>::mask) == 0),
+      -1);
+  }
+}
+
+
 int gpsshogi::AnagumaEmpty::index(const NumEffectState &state,
 				  Position king, Position target)
 {

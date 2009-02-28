@@ -980,6 +980,67 @@ namespace gpsshogi
     const std::string name() const { return "KingXBothBlockedY"; }
   };
 
+  class KingXBlocked3 : public FeaturesOneNonUniq
+  {
+  public:
+    // king x, L or R, U, UR, R
+    KingXBlocked3() : FeaturesOneNonUniq(5 * 2 * 2 * 2 * 2) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
+    const std::string name() const { return "KingXBothBlocked3"; }
+  private:
+    template <Player P>
+    int index(const Position king, bool is_l,
+	      bool u_blocked, bool opp_u_blocked, bool opp_blocked) const
+    {
+      int x = king.x();
+      if (x >= 6)
+      {
+	x = 10 - x;
+	if (P == BLACK)
+	{
+	  is_l = !is_l;
+	}
+      }
+      else if (P == WHITE && x <= 4)
+      {
+	is_l = !is_l;
+      }
+      return x - 1 + 5 * (is_l ? 1 : 0 + 2 * (u_blocked ? 1 : 0 + 2 * (opp_u_blocked ? 1  : 0 + 2 * (opp_blocked ? 1 : 0))));
+    }
+  };
+
+  class KingXBlocked3Y : public FeaturesOneNonUniq
+  {
+  public:
+    // king x, king y, L or R, U, UR, R
+    KingXBlocked3Y() : FeaturesOneNonUniq(5 * 9 * 2 * 2 * 2 * 2) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
+    const std::string name() const { return "KingXBothBlocked3Y"; }
+  private:
+    template <Player P>
+    int index(const Position king, bool is_l,
+	      bool u_blocked, bool opp_u_blocked, bool opp_blocked) const
+    {
+      int x = king.x();
+      const int y = (P == BLACK ? king.y() : 10 - king.y());
+      if (x >= 6)
+      {
+	x = 10 - x;
+	if (P == BLACK)
+	{
+	  is_l = !is_l;
+	}
+      }
+      else if (P == WHITE && x <= 4)
+      {
+	is_l = !is_l;
+      }
+      return x - 1 + 5 * (y - 1 + 9 * (is_l ? 1 : 0 + 2 * (u_blocked ? 1 : 0 + 2 * (opp_u_blocked ? 1  : 0 + 2 * (opp_blocked ? 1 : 0)))));
+    }
+  };
+
   class AnagumaEmpty : public EvalComponent
   {
   private:
