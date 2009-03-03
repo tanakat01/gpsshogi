@@ -142,3 +142,4 @@ King25EffectSupported 867
 King25EffectSupportedY 7803
 NonPawnAttackedKingRelatve 58752
 NonPawnAttackedPtype 3072
+PtypeCount 480
