@@ -32,6 +32,8 @@
 #include <boost/algorithm/string.hpp>
 #include <boost/program_options.hpp>
 #include <boost/tokenizer.hpp>
+#include <boost/format.hpp>
+#include <boost/foreach.hpp>
 
 #include <iostream>
 #include <vector>
@@ -634,6 +636,84 @@ void openingNext(const std::vector<string>& params)
   move(command);
 }
 
+/**
+ *
+ * oinclude <file_name> <n-th move>
+ */
+void openingInclude(const std::vector<string>& params)
+{
+  const static std::string USAGE = "USAGE: oinclude <file_name> <n-th move>\n";
+  if (!the_book)
+    return;
+
+  if (params.size() != 3)
+  {
+    std::cerr << USAGE;
+    return;
+  }
+
+  const boost::filesystem::path path(params[1]);
+  const std::string ext = boost::filesystem::extension(path);
+  if (!boost::algorithm::iequals(".csa", ext))
+  {
+    std::cerr << boost::format("Incorrect file name: %s\n") % params[1];
+    std::cerr << USAGE;
+    return;
+  }
+
+  size_t nth_move = 0;
+  try
+  {
+    nth_move = boost::lexical_cast<size_t>(params[2]);
+  }
+  catch (boost::bad_lexical_cast& blc) 
+  {
+    std::cerr << blc.what() << std::endl;
+    std::cerr << "USAGE: oinclude <file_name> <n-th move>" << std::endl;
+    return;
+  }
+
+  try
+  {
+    const CsaFile file(path.native_file_string());
+    const osl::record::Record record = file.getRecord();
+    const osl::vector<Move> moves = record.getMoves();
+
+    if (nth_move > moves.size())
+    {
+      std::cerr << boost::format("Invalid argument. %d is too large for the file %s [%d moves]\n")
+                   % nth_move % path.native_file_string() % moves.size();
+      std::cerr << USAGE;
+      return;
+    }
+
+    SimpleState state((HIRATE));
+    BOOST_FOREACH(const Move& move, moves)
+    {
+      ApplyMoveOfTurn::doMove(state, move);
+    }
+
+    Player self = nth_move % 2 == 1 ? BLACK : WHITE;
+    const boost::shared_ptr<osl::record::opening::WeightedBook> book = 
+      the_book->getWeightedBook();
+    const int rc =  book->getStateIndex(state, false, self);
+    if (rc == -1)
+    {
+      std::cout << "The state is not found in the book\n";
+    }
+    else
+    {
+      std::cout << "The state is included in the book\n";
+    }
+  }
+  catch (osl::record::csa::CsaIOError& e)
+  {
+    std::cerr << boost::format("Failed to open the csa file: %s\n") % path.native_file_string();
+    std::cerr << USAGE;
+    return;
+  }
+}
+
 #ifdef OSL_SMP
 void setNumCPUs(const std::vector<string>& params)
 {
@@ -792,9 +872,11 @@ void setCommands(SReadline& reader,
   container.push_back( MyElement( "set_white_color",  osl::gpsshell::setWhiteColor ) );
   container.push_back( MyElement( "set_last_color",   osl::gpsshell::setLastColor ) );
   container.push_back( MyElement( "set_verbose",   osl::gpsshell::setVerbose ) );
+  // --- commands rerated with opening books
   container.push_back( MyElement( "set_openingbook",  osl::gpsshell::setOpeningBook ) );
   container.push_back( MyElement( "oshow",            osl::gpsshell::openingShow ) );
   container.push_back( MyElement( "onext",            osl::gpsshell::openingNext ) );
+  container.push_back( MyElement( "oinclude",         osl::gpsshell::openingInclude ) );
 #ifdef OSL_SMP
   container.push_back( MyElement( "set_num_cpus",   osl::gpsshell::setNumCPUs ) );
 #endif
