@@ -3,7 +3,7 @@
 
 #include "osl/state/simpleState.h"
 #include "osl/record/opening/openingBook.h"
-#include <boost/scoped_ptr.hpp>
+#include <boost/shared_ptr.hpp>
 #include <string>
 
 namespace osl
@@ -14,7 +14,7 @@ namespace osl
     
     class Book
     {
-      boost::scoped_ptr<osl::record::opening::WeightedBook> the_book;
+      boost::shared_ptr<osl::record::opening::WeightedBook> the_book;
     public:
       Book(const std::string& filename)
       {
@@ -50,6 +50,13 @@ namespace osl
        */
       WMoveContainer getMoves(const osl::SimpleState& state, 
                               const osl::vector<osl::Move>& moves) const;
+      /**
+       * Return a WeightedBook object.
+       */
+      const boost::shared_ptr<osl::record::opening::WeightedBook> getWeightedBook() const
+      {
+        return the_book;
+      }
     };
   }
 }
