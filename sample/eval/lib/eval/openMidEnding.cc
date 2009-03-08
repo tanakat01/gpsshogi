@@ -11,6 +11,7 @@
 #include "eval/minorPiece.h"
 #include "eval/majorPiece.h"
 #include "eval/ptypeAttacked.h"
+#include "eval/ptypeEval.h"
 #include "eval/pieceEvalComponent.h"
 #include "eval/ptypeEval.h"
 #include "osl/progress/experimental/testProgress.h"
@@ -769,6 +770,8 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new EvalComponentTri(new NonPawnAttackedKingRelatve));
   triple.push_back(new EvalComponentTri(new NonPawnAttackedPtype));
   triple.push_back(new EvalComponentTri(new PtypeCount));
+  triple.push_back(new EvalComponentTri(new KingXBlocked3));
+  triple.push_back(new EvalComponentTri(new KingXBlocked3Y));
   addFinished();
 }
 
@@ -925,6 +928,8 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new EvalComponentTri(new NonPawnAttackedKingRelatve));
   triple.push_back(new EvalComponentTri(new NonPawnAttackedPtype));
   triple.push_back(new EvalComponentTri(new PtypeCount));
+  triple.push_back(new EvalComponentTri(new KingXBlocked3));
+  triple.push_back(new EvalComponentTri(new KingXBlocked3Y));
   addFinished();
 }
 
