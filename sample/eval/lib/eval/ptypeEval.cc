@@ -1,7 +1,6 @@
 /* ptypeEval.cc
  */
 #include "eval/ptypeEval.h"
-#include <ext/hash_map>
 
 void gpsshogi::PtypeCount::
 featuresOneNonUniq(const NumEffectState &state,
