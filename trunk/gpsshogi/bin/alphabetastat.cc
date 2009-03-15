@@ -27,10 +27,6 @@
 #include <unistd.h>
 #include <libgen.h>
 
-#ifdef LEARN_TEST_PROGRESS
-# error "recompile without LEARN_TEST_PROGRESS.  it is not suitable for playing."
-#endif
-
 using namespace osl;
 
 template <class AlphaBetaType>

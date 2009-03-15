@@ -38,10 +38,6 @@
 #include <windows.h>
 #endif
 
-#ifdef LEARN_TEST_PROGRESS
-# error "recompile without LEARN_TEST_PROGRESS.  it is not suitable for playing."
-#endif
-
 using namespace osl;
 using namespace osl::record::opening;
 using namespace osl::game_playing;
