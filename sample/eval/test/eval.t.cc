@@ -118,11 +118,9 @@ TEST_F(EvalTest, testStableTestEval)
       ApplyMoveOfTurn::doMove(state, m);
       test_eval.update(state, m);
       // test_eval.debug();
-      if (test_eval.needOpening())
-	ASSERT_EQ(test_eval.openingValue(), eval.openingValue(state)) << state << m;
+      ASSERT_EQ(test_eval.openingValue(), eval.openingValue(state)) << state << m;
       ASSERT_EQ(test_eval.midgameValue(), eval.midgameValue(state)) << state << m;
-      if (test_eval.needEndgame())
-	ASSERT_EQ(test_eval.endgameValue(), eval.endgameValue(state)) << state << m;
+      ASSERT_EQ(test_eval.endgameValue(), eval.endgameValue(state)) << state << m;
       ASSERT_EQ(test_eval.progressIndependentValue(), eval.progressIndependentValue(state)) << state << m;
       ASSERT_NEAR(test_eval.value(), eval.eval(state), 2.0) << state << m;
     }
