@@ -18,6 +18,16 @@ namespace gpsshogi
 			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
     const std::string name() const { return "PtypeCount"; }
   };
+
+  class PtypeCountXY : public FeaturesOneNonUniq
+  {
+  public:
+    // x, x board, y, y board
+    PtypeCountXY() : FeaturesOneNonUniq(160 * (9 + 5)) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
+    const std::string name() const { return "PtypeCountXY"; }
+  };
 }
 
 #endif // _PTYPE_EVAL_H
