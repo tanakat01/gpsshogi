@@ -513,50 +513,6 @@ void SearchMoveTree::showRecord()
 			   QString(srecord.c_str()), QMessageBox::Ok);
 }
 
-void SearchMoveTree::showHistoryMoves()
-{
-  QDialog *dialog = new QDialog(this);
-
-  osl::state::NumEffectState state(initial_state);
-  {
-    SearchMoveTreeItem *item = (SearchMoveTreeItem *) selectedItem();
-    if (!item)
-      return;
-    osl::stl::vector<osl::Move> moves;
-    for (; item; item = (SearchMoveTreeItem *)item->parent())
-    {
-      moves.push_back(item->getMove());
-    }
-    for (int i = moves.size() - 1; i >= 0; i--)
-    {
-      if (moves[i].isInvalid())
-	break;
-      osl::ApplyMoveOfTurn::doMove(state, moves[i]);
-    }
-  }
-
-  osl::container::MoveLogProbVector v;
-  player->historyTable().getMoves(state, v);
-  MoveTree *tree = new MoveTree(dialog);
-  tree->addColumn("Move");
-  tree->addColumn("Probability");
-  for (size_t i = 0; i < v.size(); i++)
-  {
-    new MoveTreeItem(tree, v[i].getMove(),
-		     gpsshogi::gui::Util::moveToString(v[i].getMove()),
-		     QString("%1").arg(v[i].getLogProb()));
-  }
-  QVBoxLayout *layout = new QVBoxLayout(dialog);
-  layout->addWidget(tree);
-  QPushButton *button = new QPushButton(dialog);
-  button->setText("&OK");
-  layout->addWidget(button);
-  connect(button, SIGNAL(clicked()), dialog, SLOT(accept()));
-  dialog->resize(layout->sizeHint());
-
-  dialog->exec();
-}
-
 void SearchMoveTree::showSubtree()
 {
   SearchMoveTreeItem *item = (SearchMoveTreeItem *) selectedItem();
