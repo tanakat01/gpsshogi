@@ -138,7 +138,6 @@ struct MatchOptions
   std::string black_name, white_name;
   unsigned int time_left, byoyomi;
   std::string output_filename, initial_csa_file;
-  bool table_reuse;
   bool csa_mode, use_alpha_beta, random_player, sente, think_opponent_time;
   bool send_move_with_comment;
 
@@ -158,7 +157,7 @@ struct MatchOptions
        "filename of game record")
       ("initial-position,f", po::value<std::string>(&initial_csa_file)->default_value(""),
        "csa file of initial position")
-      ("no-table-reuse,R", "initialize table for each move (automatically turned on in alphabeta)")
+      ("no-table-reuse,R", "no effect (preserved only for backward compatibility)")
       ("csa,c", "use csa protocol, instead of gnushogi compatible mode")
       ("alphabeta,a", "use alphabeta, instead of mtd(f)")
       ("random,r", "random playing")
@@ -171,8 +170,6 @@ struct MatchOptions
   {
     csa_mode = vm.count("csa");
     use_alpha_beta = vm.count("alphabeta");
-    table_reuse = 
-      (! vm.count("no-table-reuse")) && (! use_alpha_beta);
     random_player = vm.count("random");
     sente = vm.count("sente");
     think_opponent_time = vm.count("opponent-time");

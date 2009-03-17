@@ -239,11 +239,9 @@ void play(int argc,char **argv)
 
     black_search->setVerbose(match_options.sente ? verbose*2 : 0);
     search_options.setConfig(*black_search);
-    black_search->enableTableStack(match_options.table_reuse);
 
     white_search->setVerbose((! match_options.sente) ? verbose*2 : 0);
     search_options.setConfig(*white_search);
-    white_search->enableTableStack(match_options.table_reuse);
   
     if (! match_options.think_opponent_time)
     {
