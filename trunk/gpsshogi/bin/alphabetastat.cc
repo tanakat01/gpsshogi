@@ -5,6 +5,7 @@
 #include "osl/search/searchRecorder.h"
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
+#include "osl/search/moveWithComment.h"
 #include "osl/search/analyzer/tableAnalyzer.h"
 #include "osl/misc/perfmon.h"
 #include "osl/record/kanjiPrint.h"
@@ -172,21 +173,16 @@ int main(int argc, char **argv)
   }
 }
 
-void showPVWithMove(const char *name, const SimpleHashTable &table,
-		    const HashKey& key, const Move move)
+void showPVWithMove(const char *name, const Move move, const MoveWithComment& pv)
 {
-  MoveVector pv;
-  const HashKey new_key = key.newHashWithMove(move);
-  table.getPV(new_key, pv);
-  const SimpleHashRecord *record = table.find(new_key);
-  if (record && record->hasLowerBound(0))
-    std::cout << "' " << name << "\t" << record->lowerBound() << "\t";
+  if (! pv.moves.empty())
+    std::cout << "' " << name << "\t" << pv.value << "\t";
   else
     std::cout << "\t";
   std::cout << record::csa::show(move) << " ";
-  for (size_t i = 0; i < pv.size(); ++i)
+  for (size_t i = 0; i < pv.moves.size(); ++i)
   {
-    std::cout << record::csa::show(pv[i]) << " ";
+    std::cout << record::csa::show(pv.moves[i]) << " ";
   }
   std::cout << std::endl;
 }
@@ -244,12 +240,14 @@ void processFile(const char *filename)
   AlphaBetaType searcher(state,checker,&table,recorder);
   searcher.setNextIterationCoefficient(3.0);
   searcher.setHistory(history);
+  MoveWithComment pv;
   best_move = searcher.computeBestMoveIteratively
     (search_options.search_limit, 
      search_options.deepening_step, 
      search_options.initial_limit, 
      search_options.node_limit,
-     search::TimeAssigned(MilliSeconds::Interval(seconds*1000)));
+     search::TimeAssigned(MilliSeconds::Interval(seconds*1000)),
+     &pv);
   nodes = recorder.nodeCount();
   qnodes = recorder.quiescenceCount();
   double consumed = started.elapsedSeconds();
@@ -279,13 +277,13 @@ void processFile(const char *filename)
     const char *name = basename(const_cast<char*>(filename));
     if (show_pv)
     {
-      showPVWithMove(name, table, key, moves[go_forward]);
+      showPVWithMove(name, moves[go_forward], pv);
     }
     if (best_move == moves[go_forward])
       ++num_correct;
     else if (show_pv)
     {
-      showPVWithMove(name, table, key, best_move);
+      showPVWithMove(name, best_move, pv);
     }
     ++num_total;
   }
