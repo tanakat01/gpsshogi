@@ -71,11 +71,15 @@ SearchPlayer *makePlayer(const std::string& eval_type, bool use_alpha_beta)
 {
     if (OslConfig::verbose())
       std::cerr << "using alpha beta\n";
+#ifndef MINIMAL
     if (eval_type == "test")
+#endif
       return new AlphaBeta2TestEvalPlayer();
+#ifndef MINIMAL
     if (eval_type != "progress")
       std::cerr << "unsupported eval type " << eval_type << "\n";
     return new AlphaBeta2ProgressEvalPlayer();
+#endif
 }
 
 volatile int *force_resign_flag = 0;
@@ -146,13 +150,21 @@ void play(int argc,char **argv)
 #endif
   
   const bool load_success 
+#ifndef MINIMAL
     = (eval_options.eval_type == "test"
+#else
+    = ( true
+#endif
        ? (eval_options.pair_table_filename.empty() 
 	  ? eval::experimental::TestEval::setUp()
 	  : eval::experimental::TestEval::setUp(eval_options.pair_table_filename.c_str()))
+#ifndef MINIMAL
        : (eval_options.pair_table_filename.empty() 
 	  ? eval::ProgressEval::setUp()
 	  : eval::ProgressEval::setUp(eval_options.pair_table_filename.c_str())));
+#else
+       : false);
+#endif
   if ( !load_success)
   {
     std::cerr << eval_options.pair_table_filename << " read error\n";
@@ -387,7 +399,7 @@ void benchmark(SearchPlayer& player)
     = player.selectBestMove(state, 0, 0, seconds).move;
   const unsigned long long cycles = clock.stop();
 
-  const osl::search::SearchRecorder& recorder = player.recorder();
+  const osl::search::CountRecorder& recorder = player.recorder();
   const unsigned int nodes = recorder.nodeCount();
   const unsigned int qnodes = recorder.quiescenceCount();
   misc::PerfMon::message(cycles, "search ", nodes + qnodes);
