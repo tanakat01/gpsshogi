@@ -41,9 +41,9 @@ OBJS = $(patsubst %.cc,%.o,$(SRCS))
 CC = $(CXX)
 PROGRAMS = $(PROGRAM_SRCS:.cc=)
 
-gpsone: gpsone.cc gpsone.gcda gpsone.gcno
+gpsone: gpsone.cc gpsone.gcda gpsone.gcno gpsshogi.cc gpsoneprof
 	$(CXX) -o $@ $(CXXFLAGS) -fprofile-use $(LDFLAGS) $< $(LDLIBS) $(LOADLIBES)
-gpsoneprof: gpsone.cc
+gpsoneprof: gpsone.cc gpsshogi.cc
 	$(CXX) -o $@ $(CXXFLAGS) -fprofile-generate $(LDFLAGS) $< $(LDLIBS) $(LOADLIBES)
 
 gpsusi gpsshogi: $(FILE_OSL_STD)
