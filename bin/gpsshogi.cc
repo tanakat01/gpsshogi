@@ -89,7 +89,7 @@ void force_resign(int)
     *force_resign_flag = 1;
 }
 
-void benchmark(SearchPlayer&);
+void benchmark(SearchPlayer&, const std::string&);
 
 static bool game_started = false;
 void play(int argc,char **argv) 
@@ -187,7 +187,7 @@ void play(int argc,char **argv)
     std::auto_ptr<SearchPlayer> player
       (makePlayer(eval_options.eval_type, match_options.use_alpha_beta));
     search_options.setConfig(*player);
-    benchmark(*player);
+    benchmark(*player, match_options.initial_csa_file);
     return;
   }
 
@@ -378,7 +378,7 @@ int main(int argc, char **argv)
   return 0;
 }
 
-void benchmark(SearchPlayer& player)
+void benchmark(SearchPlayer& player, const std::string& filename)
 {
   player.setVerbose(2);
   player.setNextIterationCoefficient(1.0);
@@ -396,6 +396,10 @@ void benchmark(SearchPlayer& player)
 			  "P+00KA00KI00KI00FU00FU\n"
 			  "P-00GI00FU00FU\n"
 			  "+\n").getInitialState());
+  if (! filename.empty()) {
+    CsaFile file(filename);
+    nstate = NumEffectState(file.getInitialState());
+  }
   std::cerr << "benchmark start\n" << nstate << "\n";
   GameState state(nstate);
   misc::PerfMon clock;
