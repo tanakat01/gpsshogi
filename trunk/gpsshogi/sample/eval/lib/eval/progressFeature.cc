@@ -945,6 +945,8 @@ int gpsshogi::ProgressPieceStand::evalWithUpdate(
   const osl::state::NumEffectState &state, osl::Move moved,
   int last_value) const
 {
+  if (moved.isPass())
+    return last_value;
   osl::Ptype captured = moved.capturePtype();
   if (moved.isDrop())
   {

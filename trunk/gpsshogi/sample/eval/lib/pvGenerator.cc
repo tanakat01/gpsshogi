@@ -103,8 +103,11 @@ void gpsshogi::KisenAnalyzer::operator()()
 
     NumEffectState state(kisen_file.getInitialState());
     const vector<Move> moves=kisen_file.getMoves(i);
-
+#ifdef LEARN_DEEP_SEARCH
+    Quiesce quiesce(config.my_eval, 2, 5);
+#else
     Quiesce quiesce(config.my_eval, 1, 4); 
+#endif
     stat::Average record_errors;
     for (size_t j=0; j<moves.size(); j++) {
       const Position opponent_king 
@@ -121,6 +124,7 @@ void gpsshogi::KisenAnalyzer::operator()()
 	  break;
       }
       if (! isCrossValidation() || (j+config.cross_validation_randomness) % 4 == 0) {
+	assert(j < moves.size());
 	forEachPosition(i, j, quiesce, state, moves[j]);
 	if (isCrossValidation())
 	  record_errors.add(result->last_error);

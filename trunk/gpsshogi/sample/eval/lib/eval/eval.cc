@@ -106,6 +106,8 @@ PieceEval::newStack(const NumEffectState& state)
 int gpsshogi::
 PieceEval::diff(Move moved) const
 {
+  if (moved.isPass())
+    return 0;
   int diff = value(moved.ptypeO()) - value(moved.oldPtypeO());
   if (moved.capturePtype() != PTYPE_EMPTY) {
     diff -= value(moved.capturePtypeO());

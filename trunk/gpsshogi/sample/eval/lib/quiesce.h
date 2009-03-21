@@ -82,9 +82,10 @@ namespace gpsshogi
   private:
     int search(int alpha, int beta, int depth_left);
     void generateAllMoves(MoveVector&) const;
+    void generateAllMovesSeePlus(MoveVector&, int threshold) const;
     void generateTacticalMoves(MoveVector&) const;
     void generateTakeBack(MoveVector&, Position) const;
-    void selectSeePlus(const NumEffectState&, const MoveVector&, MoveVector&) const;
+    void selectSeePlus(const NumEffectState&, const MoveVector&, MoveVector&, int threshold=0) const;
   public:
     void clear();
     size_t nodeCount() const { return node_count; }

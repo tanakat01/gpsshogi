@@ -205,6 +205,8 @@ int gpsshogi::
 PawnAdvance::evalWithUpdate(const osl::state::NumEffectState &state,
 			    osl::Move moved, int last_value) const
 {
+  if (moved.isPass())
+    return last_value;
   if (moved.ptype() == PAWN)
   {
     if (cantAdvance(state, moved.ptypeO(), moved.to()))
@@ -1049,6 +1051,8 @@ int gpsshogi::PtypeY::eval(const NumEffectState &state) const
 int gpsshogi::PtypeY::evalWithUpdate(const osl::state::NumEffectState &state,
 				     osl::Move moved, int last_value) const
 {
+  if (moved.isPass())
+    return last_value;
   int result = last_value;
 
   if (!moved.isDrop())
@@ -1158,6 +1162,8 @@ int gpsshogi::PtypeX::eval(const NumEffectState &state) const
 int gpsshogi::PtypeX::evalWithUpdate(const osl::state::NumEffectState &state,
 				     osl::Move moved, int last_value) const
 {
+  if (moved.isPass())
+    return last_value;
   int result = last_value;
 
   if (!moved.isDrop())
