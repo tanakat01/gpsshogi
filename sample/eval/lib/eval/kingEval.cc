@@ -362,6 +362,8 @@ PieceKingRelativeBoth::evalWithUpdateBoth(
   Move moved,
   const CArray<int, 2> &last_values) const
 {
+  if (moved.isPass())
+    return last_values;
   if (moved.ptype() == KING)
   {
     return evalBoth(state);
@@ -374,6 +376,8 @@ PieceKingRelativeTri::evalWithUpdateTri(
   Move moved,
   const CArray<int, 3> &last_values) const
 {
+  if (moved.isPass())
+    return last_values;
   if (moved.ptype() == KING)
   {
     return evalTri(state);
@@ -404,6 +408,8 @@ int gpsshogi::PieceKingRelativeAbsBase<DIM, is_x>::evalWithUpdate(
   const osl::state::NumEffectState &state,
   osl::Move moved, int last_value) const
 {
+  if (moved.isPass())
+    return last_value;
   if (moved.ptype() == osl::KING)
   {
     return eval(state);
@@ -515,6 +521,8 @@ int gpsshogi::PieceKingRelativeAbs::evalWithUpdate(
   const osl::state::NumEffectState &state,
   osl::Move moved, int last_value) const
 {
+  if (moved.isPass())
+    return last_value;
   if (moved.ptype() == osl::KING)
   {
     return eval(state);
@@ -643,6 +651,8 @@ int gpsshogi::SimpleAttackKing::evalWithUpdate(
   const osl::state::NumEffectState &state, osl::Move moved,
   int last_value) const
 {
+  if (moved.isPass())
+    return last_value;
   if (moved.ptype() == osl::KING)
   {
     return eval(state);
@@ -774,6 +784,8 @@ int gpsshogi::PieceKingRelativeBase::evalWithUpdate(
   const osl::state::NumEffectState &state, osl::Move moved,
   int last_value) const
 {
+  if (moved.isPass())
+    return last_value;
   if (moved.ptype() == osl::KING)
   {
     return eval(state);
@@ -1687,6 +1699,8 @@ int gpsshogi::King25EmptyAbs::evalWithUpdate(
   const osl::state::NumEffectState &state, osl::Move moved,
   int last_value) const
 {
+  if (moved.isPass())
+    return last_value;
   if (moved.ptype() == osl::KING)
   {
     return eval(state);
@@ -1850,6 +1864,8 @@ int gpsshogi::
 King25EffectEach::evalWithUpdate(const NumEffectState &state,
 				 Move move, int last_value) const
 {
+  if (move.isPass())
+    return last_value;
   BoardMask mask = state.changedEffects();
   mask.set(move.from());
   mask.set(move.to());
@@ -1940,6 +1956,8 @@ osl::misc::CArray<int, 2> gpsshogi::King25EffectEachY::evalWithUpdateBoth(
   Move moved,
   const CArray<int, 2> &last_values) const
 {
+  if (moved.isPass())
+    return last_values;
   BoardMask mask = state.changedEffects();
   mask.set(moved.from());
   mask.set(moved.to());
@@ -1954,6 +1972,8 @@ osl::misc::CArray<int, 3> gpsshogi::King25EffectEachYTri::evalWithUpdateTri(
   Move moved,
   const CArray<int, 3> &last_values) const
 {
+  if (moved.isPass())
+    return last_values;
   BoardMask mask = state.changedEffects();
   mask.set(moved.from());
   mask.set(moved.to());
@@ -2000,6 +2020,8 @@ osl::misc::CArray<int, 2> gpsshogi::King25EffectEachX::evalWithUpdateBoth(
   Move moved,
   const CArray<int, 2> &last_values) const
 {
+  if (moved.isPass())
+    return last_values;
   BoardMask mask = state.changedEffects();
   mask.set(moved.from());
   mask.set(moved.to());
@@ -2014,6 +2036,8 @@ osl::misc::CArray<int, 3> gpsshogi::King25EffectEachXTri::evalWithUpdateTri(
   Move moved,
   const CArray<int, 3> &last_values) const
 {
+  if (moved.isPass())
+    return last_values;
   BoardMask mask = state.changedEffects();
   mask.set(moved.from());
   mask.set(moved.to());
@@ -2059,6 +2083,8 @@ osl::misc::CArray<int, 2> gpsshogi::King25EffectEachXY::evalWithUpdateBoth(
   Move moved,
   const CArray<int, 2> &last_values) const
 {
+  if (moved.isPass())
+    return last_values;
   BoardMask mask = state.changedEffects();
   mask.set(moved.from());
   mask.set(moved.to());
@@ -2073,6 +2099,8 @@ osl::misc::CArray<int, 3> gpsshogi::King25EffectEachXYTri::evalWithUpdateTri(
   Move moved,
   const CArray<int, 3> &last_values) const
 {
+  if (moved.isPass())
+    return last_values;
   BoardMask mask = state.changedEffects();
   mask.set(moved.from());
   mask.set(moved.to());
@@ -2567,6 +2595,8 @@ osl::misc::CArray<int, N> gpsshogi::PtypeYYFeatures::evalWithUpdateMulti(
   Move moved,
   const CArray<int, N> &last_values, const Weights& w)
 {
+  if (moved.isPass())
+    return last_values;
   assert(moved.ptype() != KING);
   CArray<int, N> result = last_values;
   const size_t dim = DIM;
@@ -2609,6 +2639,8 @@ osl::misc::CArray<int, 2> gpsshogi::PtypeYY::evalWithUpdateBoth(
   Move moved,
   const CArray<int, 2> &last_values) const
 {
+  if (moved.isPass())
+    return last_values;
   if (moved.ptype() == KING)
   {
     return evalBoth(state);
@@ -2620,6 +2652,8 @@ osl::misc::CArray<int, 3> gpsshogi::PtypeYYTri::evalWithUpdateTri(
   Move moved,
   const CArray<int, 3> &last_values) const
 {
+  if (moved.isPass())
+    return last_values;
   if (moved.ptype() == KING)
   {
     return evalTri(state);

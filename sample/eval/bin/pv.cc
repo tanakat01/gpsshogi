@@ -10,6 +10,8 @@
 #include "osl/move_generator/legalMoves.h"
 #include "osl/record/csaRecord.h"
 #include "osl/misc/perfmon.h"
+#include "osl/eval/experimental/testEval.h"
+#include "osl/progress/experimental/testProgress.h"
 #include <boost/program_options.hpp>
 #include <boost/scoped_ptr.hpp>
 #include <iostream>
@@ -20,7 +22,7 @@ using namespace gpsshogi;
 boost::scoped_ptr<gpsshogi::Eval> my_eval;
 std::string eval_type, kisen_filename, csa_filename, eval_data;
 size_t record_id, position_id, move_id;
-bool all_move = false; // true;
+bool all_move = true; // false; // true;
 
 int main(int argc, char **argv)
 {
@@ -68,6 +70,14 @@ int main(int argc, char **argv)
     return 0;
   }
 
+  if (!osl::eval::experimental::TestEval::setUp()) {
+    std::cerr << "TestEval set up failed";
+    // fall through as this might not be fatal depending on eval type used
+  }
+  if (!osl::progress::experimental::TestProgress::setUp()) {
+    std::cerr << "TestProgress set up failed";
+    // fall through as this might not be fatal depending on eval type used
+  }
   my_eval.reset(gpsshogi::EvalFactory::newEval(eval_type));
   if (my_eval == NULL) {
     std::cerr << "unknown eval type " << eval_type << "\n";
@@ -95,7 +105,11 @@ int main(int argc, char **argv)
   KisenFile kisen_file(kisen_filename.c_str());
   NumEffectState state(kisen_file.getInitialState());
   const vector<Move> moves=kisen_file.getMoves(record_id);
-  Quiesce quiesce(my_eval.get(), 5, 8); 
+  Quiesce quiesce(my_eval.get(), 2, 5); 
+  if (position_id >= moves.size()) {
+    std::cerr << "position_id too large " << position_id << " " << moves.size() << "\n";
+    return 1;
+  }
   for (size_t j=0; j<position_id; j++) {
     const Position opponent_king 
       = state.getKingPosition(alt(state.getTurn()));
@@ -122,6 +136,11 @@ int main(int argc, char **argv)
     }
     std::cerr << "best value " << best_value << "\n";
 
+    if (move_id >= moves.size()) {
+      std::cerr << "move_id too large " << move_id << " " << moves.size() << "\n";
+      if (moves.empty()) return 1;
+      move_id = moves.size()-1;
+    }
     int value;
     for (size_t i=(all_move ? 0 : move_id); i<=move_id; ++i) {
       std::cerr << "root " << moves[i] << "\n";
@@ -129,7 +148,8 @@ int main(int argc, char **argv)
       pv.clear();
       pv.push_back(moves[i]);
       misc::PerfMon clock;
-      quiesce.quiesce(state, value, pv, best_value-300, best_value+300);
+      const int width = my_eval->pawnValue()*16;
+      quiesce.quiesce(state, value, pv, best_value-width, best_value+width);
       consumed += clock.stop();
       std::cerr << pv << value << "\n";
     }

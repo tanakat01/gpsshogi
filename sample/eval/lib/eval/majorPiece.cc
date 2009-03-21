@@ -345,6 +345,8 @@ int gpsshogi::RookEffect::eval(const NumEffectState &state) const
 int gpsshogi::RookEffect::evalWithUpdate(const NumEffectState &state,
 					 Move moved, int last_value) const
 {
+  if (moved.isPass())
+    return last_value;
   if (state.anyEffectChanged<ROOK>() || moved.ptype() == KING)
     return eval(state);
 
@@ -479,6 +481,8 @@ int gpsshogi::BishopEffect::eval(const NumEffectState &state) const
 int gpsshogi::BishopEffect::evalWithUpdate(const NumEffectState &state,
 					   Move moved, int last_value) const
 {
+  if (moved.isPass())
+    return last_value;
   if (state.anyEffectChanged<BISHOP>() || moved.ptype() == KING)
     return eval(state);
 
@@ -653,6 +657,8 @@ MajorEffectPiece<MajorPiece>::evalWithUpdateBoth(
   Move moved,
   const CArray<int, 2> &last_values) const
 {
+  if (moved.isPass())
+    return last_values;
   if (state.anyEffectChanged<MajorPiece>())
     return evalBoth(state);
 
@@ -666,6 +672,8 @@ MajorEffectPieceTri<MajorPiece>::evalWithUpdateTri(
   Move moved,
   const CArray<int, 3> &last_values) const
 {
+  if (moved.isPass())
+    return last_values;
   if (state.anyEffectChanged<MajorPiece>())
     return evalTri(state);
 

@@ -24,6 +24,8 @@ const size_t debug_time = NoDebug;
 // const size_t debug_time = NoDebug-1;
 // const size_t debug_time = 240;
 
+#define LEARN_PVS
+
 gpsshogi::
 Table::Table()
 {
@@ -91,7 +93,7 @@ Quiesce::quiesce(NumEffectState& state,
 
   root_depth_left = all_moves_depth + quiesce_depth;
   value = search(alpha, beta, root_depth_left);
-
+  assert(history.size() < this->pv.size());
   pv = this->pv[history.size()];
 
   this->state = 0;
@@ -99,12 +101,13 @@ Quiesce::quiesce(NumEffectState& state,
 }
 
 void gpsshogi::
-Quiesce::selectSeePlus(const NumEffectState& state, const MoveVector& src, MoveVector& dst) const
+Quiesce::selectSeePlus(const NumEffectState& state, const MoveVector& src, MoveVector& dst,
+		       int threshold) const
 {
   RatedMoveVector moves;
   for (size_t i=0; i<src.size(); ++i) {
     const int see = osl::eval::PieceEval::computeDiffAfterMoveForRP(state, src[i]);
-    if (see < 0)
+    if (see < threshold)
       continue;
     moves.push_back(RatedMove(src[i], see));
   }
@@ -140,6 +143,13 @@ Quiesce::generateAllMoves(MoveVector& moves) const
   GenerateAllMoves::generate(state->getTurn(), *state, moves);
   search::SortCaptureMoves::sortByTakeBack(*state, moves);
 }
+void gpsshogi::
+Quiesce::generateAllMovesSeePlus(MoveVector& moves, int threshold) const
+{
+  MoveVector tmp;
+  GenerateAllMoves::generate(state->getTurn(), *state, tmp);
+  selectSeePlus(*state, tmp, moves, threshold);
+}
 
 void gpsshogi::
 Quiesce::generateTakeBack(MoveVector& out, Position to) const
@@ -171,6 +181,7 @@ Quiesce::search(int alpha, int beta, int depth_left)
   const bool in_full_search = root_depth_left - all_moves_depth < depth_left;
 
   const Player turn = state->getTurn();
+  assert(! eval::betterThan(turn, alpha, beta));
   if (EffectUtil::isKingInCheck(alt(turn), *state))
     return infty(turn);
 
@@ -178,18 +189,20 @@ Quiesce::search(int alpha, int beta, int depth_left)
   int best_value = -infty(turn);
   const bool is_king_in_check = EffectUtil::isKingInCheck(turn, *state);
   Move best_move;
+  assert(history.size() < this->pv.size());
   MoveVector& cur_pv = pv[history.size()];
   cur_pv = history;
   // TODO: tsumero?
+  const int stand_pat = eval_value->value();
   if (! is_king_in_check) {
-    assert(eval_value->value() == eval->eval(*state));
-    const int stand_pat = eval_value->value();
+    // assert(eval_value->value() == eval->eval(*state));
     if (my_time == debug_time)
       std::cerr << "stand_pat " << stand_pat << "\n";
     if (eval::notLessThan(turn, stand_pat, beta)) {
       return stand_pat;
     }
-    if (eval::betterThan(turn, stand_pat, best_value)) {
+    if (! in_full_search
+	&& eval::betterThan(turn, stand_pat, best_value)) {
       best_value = stand_pat;
       best_move = Move::PASS(turn);
       alpha = eval::max(turn, alpha, best_value);
@@ -198,13 +211,11 @@ Quiesce::search(int alpha, int beta, int depth_left)
 
   // table
   Record *record = table.allocate(key);
-#if 1
   if (! in_pv) {
     int previous_visit = std::max(record->lower_depth, record->upper_depth);
     if (previous_visit > depth_left)
       return infty(turn);
   }
-#endif
   const int checkmate_special_depth = 100;
 
   if (! in_pv && record->lower_depth >= depth_left) {
@@ -247,6 +258,63 @@ Quiesce::search(int alpha, int beta, int depth_left)
     }
   }
 
+  // search specials
+  FixedCapacityVector<Move,2> first_moves;
+  if (record->best_move.isNormal())
+    if (in_full_search 
+	|| (depth_left > 0 && record->best_move.capturePtype() != PTYPE_EMPTY))
+      first_moves.push_back(record->best_move);
+#ifdef LEARN_DEEP_SEARCH
+  if (! state->inCheck() && in_full_search && eval::betterThan(turn, stand_pat, alpha))
+    first_moves.push_back(Move::PASS(turn));
+#endif
+  for (size_t i=0; i<first_moves.size(); ++i) {
+    const Move m = first_moves[i];
+    const int reduction = m.isPass() ? 2 : 1;
+    assert(eval::notLessThan(turn, alpha, best_value));
+    assert(eval::notLessThan(turn, beta, alpha));
+
+    int value;
+    {
+      const HashKey old_hash = key;
+      DoUndoMoveLock lock(*state, m);
+      history.push_back(m);
+
+      key = old_hash.newHashWithMove(m);
+      eval_value->push(*state, m);
+#ifdef LEARN_PVS
+      if (in_pv && i > 0 && root_depth_left == depth_left) 
+      {
+	value = search(alpha+eval::delta(turn), alpha, depth_left-reduction);
+	if (eval::betterThan(turn, value, alpha)) {
+	  value = search(beta, alpha, depth_left-reduction);
+	}
+      }
+      else 
+#endif
+      {
+	value = search(beta, alpha, depth_left-reduction);
+      }
+      key = old_hash;
+      eval_value->pop();
+      history.pop_back();
+    }
+    if (eval::betterThan(turn, value, best_value)) {
+      assert(history.size()+1 < this->pv.size());
+      cur_pv = pv[history.size()+1];
+      if (eval::betterThan(turn, value, alpha)) {
+	if (eval::notLessThan(turn, value, beta)) {
+	  record->setLowerBound(my_time, depth_left, value, in_pv);
+	  record->best_move = m;
+	  return value;
+	}
+	alpha = value;
+      }
+      best_value = value;
+      best_move = m;
+    }
+  }
+
   // move generation
   MoveVector moves;
   if (is_king_in_check) {
@@ -259,30 +327,28 @@ Quiesce::search(int alpha, int beta, int depth_left)
   }
   else {
     if (in_full_search) {
+#ifdef LEARN_DEEP_SEARCH
+      generateAllMovesSeePlus(moves, -200*(all_moves_depth - (root_depth_left - depth_left)));
+#else
       generateAllMoves(moves);
+#endif
     }
-    if (depth_left > 0) {
+    else if (depth_left > 0) {
       generateTacticalMoves(moves);
-    }else {
+    } else {
       generateTakeBack(moves, history[history.size()-1].to());
     }
   }
-  
   if (my_time == debug_time-1)
     std::cerr << "time " << my_time << " best_move " << best_move << " " << record->best_move << "\n";
-
-  if (record->best_move.isNormal()) {
-    MoveVector::iterator p = std::remove(moves.begin(), moves.end(), record->best_move);
-    if (p!=moves.end()) {
-      *p++ = record->best_move;
-      while (p != moves.end())
-	moves.pop_back();
-      std::rotate(&moves[0], &moves[0]+moves.size()-1, &moves[0]+moves.size());
-    }
-  }
-  // search
+  
+  // search all
+  if (first_moves.empty())
+    first_moves.push_back(Move::PASS(turn));
   const int reduction = (is_king_in_check && moves.size() == 1) ? 0 : 1;
   for (MoveVector::const_iterator p=moves.begin(); p!=moves.end(); ++p) {
+    if (first_moves[0] == *p)
+      continue;
     if (my_time == debug_time)
       std::cerr << "try " << *p << " " << cur_pv;
     assert(eval::notLessThan(turn, alpha, best_value));
@@ -296,13 +362,17 @@ Quiesce::search(int alpha, int beta, int depth_left)
 
       key = old_hash.newHashWithMove(*p);
       eval_value->push(*state, *p);
-      if (in_pv) {
+#ifdef LEARN_PVS
+      if (in_pv && root_depth_left == depth_left) 
+      {
 	value = search(alpha+eval::delta(turn), alpha, depth_left-reduction);
 	if (eval::betterThan(turn, value, alpha)) {
 	  value = search(beta, alpha, depth_left-reduction);
 	}
       }
-      else {
+      else 
+#endif
+      {
 	value = search(beta, alpha, depth_left-reduction);
       }
       if (debug_time != NoDebug && time >= debug_time+1)
@@ -313,6 +383,7 @@ Quiesce::search(int alpha, int beta, int depth_left)
       history.pop_back();
     }
     if (eval::betterThan(turn, value, best_value)) {
+      assert(history.size()+1 < this->pv.size());
       cur_pv = pv[history.size()+1];
       if (eval::betterThan(turn, value, alpha)) {
 	if (eval::notLessThan(turn, value, beta)) {
