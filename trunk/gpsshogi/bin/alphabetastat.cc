@@ -136,6 +136,7 @@ int main(int argc, char **argv)
     }
   }
   // always load progress eval
+#ifndef MINIMAL
   {
     const bool load_success 
       = eval_options.pair_table_filename.empty() 
@@ -147,7 +148,7 @@ int main(int argc, char **argv)
       return 1;
     }
   }
-  
+#endif
   if (html_filename == "-") {
     logger.reset(new misc::log::TextPerformanceLog());
   }
@@ -163,12 +164,16 @@ int main(int argc, char **argv)
   for (size_t i=0; i<filenames.size(); ++i)
   {
     const char *filename = filenames[i].c_str();
+#ifndef MINIMAL
     if (use_alphabeta3)
       processFile<AlphaBeta3>(filename);
     else if (use_test_eval)
+#endif
       processFile<AlphaBeta2TestEval>(filename);
+#ifndef MINIMAL
     else
       processFile<AlphaBeta2ProgressEval>(filename);
+#endif
     std::cerr << "performance " << num_correct << " / " << num_total << "\n";
   }
 }
@@ -229,12 +234,13 @@ void processFile(const char *filename)
 			search_options.table_record_limit);
   table.setVerbose(verbose);
 
+#ifndef MINIMAL
   if (verbose > 1) {
     eval::ProgressEval eval(state);
     std::cerr << state << "eval " << eval.value()
 	      << " progress " << eval.progress32().value() << "\n";
   }
-
+#endif
   const MilliSeconds started = MilliSeconds::now();
     
   AlphaBetaType searcher(state,checker,&table,recorder);
