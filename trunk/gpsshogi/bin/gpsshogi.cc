@@ -198,6 +198,7 @@ void play(int argc,char **argv)
     black_book.reset(new NullBook());
     white_book.reset(new NullBook());
   }
+#ifndef MINIMAL
   else if (opening_options.kisen_id >= 0)
   {
     const RecordTracer tracer = 
@@ -207,6 +208,7 @@ void play(int argc,char **argv)
     black_book.reset(new RecordTracer(tracer));
     white_book.reset(new RecordTracer(tracer));
   }
+#endif
   else if (!opening_options.csa_filename.empty())
   {
     record::csa::CsaFile csa(opening_options.csa_filename);
@@ -281,18 +283,21 @@ void play(int argc,char **argv)
   std::auto_ptr<CsaLogger> logger(new CsaLogger(*output));
 
   boost::scoped_ptr<CuiClient> client;
+#ifndef MINIMAL
   if (match_options.csa_mode)
+#endif
   {
     CsaClient *c = new CsaClient(black.get(), white.get(), logger.release(), 
 				 std::cin, std::cout);
     c->setShowMoveWithComment(match_options.send_move_with_comment);
     client.reset(c);
   }
+#ifndef MINIMAL
   else {
     client.reset(new GnuShogiClient(black.get(), white.get(), logger.release(), 
 				    std::cin, std::cout));
   }
-
+#endif
   if (! ignore_time_in_csa_file)
     client->setTimeLeft(match_options.time_left, match_options.time_left);
   if (! match_options.initial_csa_file.empty())
