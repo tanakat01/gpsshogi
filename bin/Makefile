@@ -1,4 +1,8 @@
 GPSSHOGI_HOME = ..
+ifdef PROFILE
+RELEASE = true
+endif
+
 -include makefile.local
 include $(GPSSHOGI_HOME)/makefile.conf
 
