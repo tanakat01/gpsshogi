@@ -90,15 +90,19 @@ void force_resign(int)
 }
 
 void benchmark(SearchPlayer&, const std::string&);
+void benchmark_more(SearchPlayer&, int num_problems);
 
 static bool game_started = false;
 void play(int argc,char **argv) 
 {
   bool verbose = false;
-
+  int num_benchmark = 0;
   po::options_description other_options("Other options");
   other_options.add_options()
     ("benchmark", "test search performance")
+    ("benchmark-more", 
+     po::value<int>(&num_benchmark)->default_value(0),
+     "number of problems for benchmark")
     ("help,h", "produce help message")
     ("verbose,v", "produce verbose output")
     ;
@@ -131,7 +135,7 @@ void play(int argc,char **argv)
   if (verbose)
     std::cerr << "start up in " << (double)clock()/CLOCKS_PER_SEC
 	      << "sec" << std::endl;
-  if (match_options.csa_mode || vm.count("benchmark")) {
+  if (match_options.csa_mode || vm.count("benchmark") || num_benchmark) {
     OslConfig::setVerbose(true);
     OslConfig::showOslHome();
     ++verbose;
@@ -188,6 +192,13 @@ void play(int argc,char **argv)
       (makePlayer(eval_options.eval_type, match_options.use_alpha_beta));
     search_options.setConfig(*player);
     benchmark(*player, match_options.initial_csa_file);
+    return;
+  }
+  if (num_benchmark) {
+    std::auto_ptr<SearchPlayer> player
+      (makePlayer(eval_options.eval_type, match_options.use_alpha_beta));
+    search_options.setConfig(*player);
+    benchmark_more(*player, num_benchmark);
     return;
   }
 
@@ -396,11 +407,13 @@ void benchmark(SearchPlayer& player, const std::string& filename)
 			  "P+00KA00KI00KI00FU00FU\n"
 			  "P-00GI00FU00FU\n"
 			  "+\n").getInitialState());
+  vector<Move> moves;
   if (! filename.empty()) {
     CsaFile file(filename);
     nstate = NumEffectState(file.getInitialState());
+    moves = file.getRecord().getMoves();
   }
-  std::cerr << "benchmark start\n" << nstate << "\n";
+  std::cerr << "benchmark start " << filename << "\n" << nstate << "\n";
   GameState state(nstate);
   misc::PerfMon clock;
   const int seconds = match_options.byoyomi ? match_options.byoyomi : 30;
@@ -414,6 +427,107 @@ void benchmark(SearchPlayer& player, const std::string& filename)
   misc::PerfMon::message(cycles, "search ", nodes + qnodes);
   misc::PerfMon::message(cycles, "search+checkmate ", 
 			 nodes + qnodes + recorder.checkmateCount());
+  if (! moves.empty()) {
+    std::cerr << "  recorded ";
+    for (size_t i=0; i<moves.size(); ++i) 
+      std::cerr << " " << record::csa::show(moves[i]);
+    std::cerr << "\n";
+  }
+}
+
+void benchmark_more(SearchPlayer& player, int num_problems) 
+{
+  const char *bad_moves[] = 
+    {
+      "../data/problems/floodgate_problems/bad_move/001.csa",
+      "../data/problems/floodgate_problems/bad_move/002.csa",
+      "../data/problems/floodgate_problems/bad_move/003.csa",
+      "../data/problems/floodgate_problems/bad_move/004.csa",
+      "../data/problems/floodgate_problems/bad_move/005.csa",
+      "../data/problems/floodgate_problems/bad_move/006.csa",
+      "../data/problems/floodgate_problems/bad_move/007.csa",
+      "../data/problems/floodgate_problems/bad_move/008.csa",
+      "../data/problems/floodgate_problems/bad_move/009.csa",
+      "../data/problems/floodgate_problems/bad_move/010.csa",
+      "../data/problems/floodgate_problems/bad_move/011.csa",
+      "../data/problems/floodgate_problems/bad_move/012.csa",
+      "../data/problems/floodgate_problems/bad_move/013.csa",
+      "../data/problems/floodgate_problems/bad_move/014.csa",
+      "../data/problems/floodgate_problems/bad_move/015.csa",
+      "../data/problems/floodgate_problems/bad_move/016.csa",
+      "../data/problems/floodgate_problems/bad_move/017.csa",
+      "../data/problems/floodgate_problems/bad_move/018.csa",
+      "../data/problems/floodgate_problems/bad_move/019.csa",
+      "../data/problems/floodgate_problems/bad_move/020.csa",
+      "../data/problems/floodgate_problems/bad_move/021.csa",
+      "../data/problems/floodgate_problems/bad_move/022.csa",
+      "../data/problems/floodgate_problems/bad_move/023.csa",
+      "../data/problems/floodgate_problems/bad_move/024.csa",
+      "../data/problems/floodgate_problems/bad_move/025.csa",
+      "../data/problems/floodgate_problems/bad_move/026.csa",
+      "../data/problems/floodgate_problems/bad_move/027.csa",
+      "../data/problems/floodgate_problems/bad_move/028.csa",
+      "../data/problems/floodgate_problems/bad_move/029.csa",
+      "../data/problems/floodgate_problems/bad_move/030.csa",
+      "../data/problems/floodgate_problems/bad_move/031.csa",
+      "../data/problems/floodgate_problems/bad_move/032.csa",
+      "../data/problems/floodgate_problems/bad_move/033.csa",
+      "../data/problems/floodgate_problems/bad_move/034.csa",
+      "../data/problems/floodgate_problems/bad_move/035.csa",
+      "../data/problems/floodgate_problems/bad_move/036.csa",
+      "../data/problems/floodgate_problems/bad_move/037.csa",
+      "../data/problems/floodgate_problems/bad_move/038.csa",
+      "../data/problems/floodgate_problems/bad_move/039.csa",
+      "../data/problems/floodgate_problems/bad_move/040.csa",
+      "../data/problems/floodgate_problems/bad_move/041.csa",
+      "../data/problems/floodgate_problems/bad_move/042.csa",
+      "../data/problems/floodgate_problems/bad_move/043.csa",
+      "../data/problems/floodgate_problems/bad_move/044.csa",
+      "../data/problems/floodgate_problems/bad_move/045.csa",
+      "../data/problems/floodgate_problems/bad_move/046.csa",
+      "../data/problems/floodgate_problems/bad_move/047.csa",
+      "../data/problems/floodgate_problems/bad_move/048.csa",
+      "../data/problems/floodgate_problems/bad_move/049.csa",
+    };
+  const int n_bad_moves = sizeof(bad_moves)/sizeof(const char*);
+  const char *good_moves[] = 
+    {
+      "../data/problems/floodgate_problems/good_move/001.csa",
+      "../data/problems/floodgate_problems/good_move/002.csa",
+      "../data/problems/floodgate_problems/good_move/003.csa",
+      "../data/problems/floodgate_problems/good_move/004.csa",
+      "../data/problems/floodgate_problems/good_move/005.csa",
+      "../data/problems/floodgate_problems/good_move/006.csa",
+      "../data/problems/floodgate_problems/good_move/007.csa",
+      "../data/problems/floodgate_problems/good_move/008.csa",
+      "../data/problems/floodgate_problems/good_move/009.csa",
+      "../data/problems/floodgate_problems/good_move/010.csa",
+      "../data/problems/floodgate_problems/good_move/011.csa",
+      "../data/problems/floodgate_problems/good_move/012.csa",
+      "../data/problems/floodgate_problems/good_move/013.csa",
+      "../data/problems/floodgate_problems/good_move/014.csa",
+      "../data/problems/floodgate_problems/good_move/015.csa",
+      "../data/problems/floodgate_problems/good_move/016.csa",
+      "../data/problems/floodgate_problems/good_move/017.csa",
+      "../data/problems/floodgate_problems/good_move/018.csa",
+      "../data/problems/floodgate_problems/good_move/019.csa",
+      "../data/problems/floodgate_problems/good_move/020.csa",
+      "../data/problems/floodgate_problems/good_move/021.csa",
+      "../data/problems/floodgate_problems/good_move/022.csa",
+      "../data/problems/floodgate_problems/good_move/023.csa",
+      "../data/problems/floodgate_problems/good_move/024.csa",
+      "../data/problems/floodgate_problems/good_move/025.csa",
+      "../data/problems/floodgate_problems/good_move/026.csa",
+      "../data/problems/floodgate_problems/good_move/027.csa",
+      "../data/problems/floodgate_problems/good_move/028.csa",
+      "../data/problems/floodgate_problems/good_move/029.csa",
+    };
+  const int n_good_moves = sizeof(good_moves)/sizeof(const char*);
+  int count = 0;
+  for (int i=0; i<n_bad_moves && count < num_problems; ++i,++count)
+    benchmark(player, bad_moves[i]);
+  for (int i=0; i<n_good_moves && count < num_problems; ++i,++count)
+    benchmark(player, good_moves[i]);
 }
 
 // ;;; Local Variables:
