@@ -860,6 +860,199 @@ namespace gpsshogi
     const std::string name() const { return "AttackPieces5x5"; }
   };
 
+  class AttackPieces5x5Y : public EvalComponent
+  {
+    void effectPieces(
+      const osl::state::NumEffectState &state,
+      const osl::Player player,
+      int &rook, int &bishop, int &gold, int &silver,
+      int &promoted) const
+    {
+      const Position king = state.getKingPosition(alt(player));
+      const int min_x = std::max(1, king.x() - 2);
+      const int max_x = std::min(9, king.x() + 2);
+      const int min_y = std::max(1, king.y() - 2);
+      const int max_y = std::min(9, king.y() + 2);
+
+      PieceMask mask;
+      for (int y = min_y; y <= max_y; ++y)
+      {
+	for (int x = min_x; x <= max_x; ++x)
+	{
+	  const Position target(x, y);
+	  mask = mask | state.getEffect(target);
+	}
+      }
+      mask = mask & state.getOnBoardMask(player);
+
+      rook = mask.selectBit<ROOK>().countBit();
+      bishop = mask.selectBit<BISHOP>().countBit();
+      gold = mask.selectBit<GOLD>().countBit();
+      silver = mask.selectBit<SILVER>().countBit();
+      PieceMask promoted_pieces = mask & state.promotedPieces();
+      promoted_pieces.clearBit<ROOK>();
+      promoted_pieces.clearBit<BISHOP>();
+      promoted = std::min(promoted_pieces.countBit(), 4);
+    }
+    int index(int rook, int bishop, int gold, int silver, int promoted,
+	      int king_y) const
+    {
+      assert(0 <= promoted && promoted <= 4);
+      return king_y - 1 +
+	9 * (promoted + 5 * (silver + 5 * (gold + 5 * (bishop + 3 * rook))));
+    }
+  public:
+    // rook, bishop, gold, silver, promoted (up to 4), king_y
+    AttackPieces5x5Y() : EvalComponent(3 * 3 * 5 * 5 * 5 * 9) { }
+    int eval(const osl::state::NumEffectState& state) const
+    {
+      int rook, bishop, gold, silver, promoted;
+      effectPieces(state, BLACK, rook, bishop, gold, silver, promoted);
+      const int black_index =
+	index(rook + state.countPiecesOnStand<ROOK>(BLACK),
+	      bishop + state.countPiecesOnStand<BISHOP>(BLACK),
+	      gold + state.countPiecesOnStand<GOLD>(BLACK),
+	      silver + state.countPiecesOnStand<SILVER>(BLACK),
+	      promoted,
+	      10 - state.getKingPosition<WHITE>().y());
+      effectPieces(state, WHITE, rook, bishop, gold, silver, promoted);
+      const int white_index =
+	index(rook + state.countPiecesOnStand<ROOK>(WHITE),
+	      bishop + state.countPiecesOnStand<BISHOP>(WHITE),
+	      gold + state.countPiecesOnStand<GOLD>(WHITE),
+	      silver + state.countPiecesOnStand<SILVER>(WHITE),
+	      promoted,
+	      state.getKingPosition<BLACK>().y());
+      return value(black_index) + value(white_index);
+    }
+    void features(const osl::state::NumEffectState& state,
+		  double& value,
+		  osl::stl::vector<std::pair<int, double> >& out,
+		  int offset) const
+    {
+      value = 0.0;
+      int rook, bishop, gold, silver, promoted;
+      effectPieces(state, BLACK, rook, bishop, gold, silver, promoted);
+      const int black_index =
+	index(rook + state.countPiecesOnStand<ROOK>(BLACK),
+	      bishop + state.countPiecesOnStand<BISHOP>(BLACK),
+	      gold + state.countPiecesOnStand<GOLD>(BLACK),
+	      silver + state.countPiecesOnStand<SILVER>(BLACK),
+	      promoted,
+	      10 - state.getKingPosition<WHITE>().y());
+      effectPieces(state, WHITE, rook, bishop, gold, silver, promoted);
+      out.push_back(std::make_pair(offset + black_index, 1));
+      value += this->value(black_index);
+      const int white_index =
+	index(rook + state.countPiecesOnStand<ROOK>(WHITE),
+	      bishop + state.countPiecesOnStand<BISHOP>(WHITE),
+	      gold + state.countPiecesOnStand<GOLD>(WHITE),
+	      silver + state.countPiecesOnStand<SILVER>(WHITE),
+	      promoted,
+	      state.getKingPosition<BLACK>().y());
+      out.push_back(std::make_pair(offset + white_index, 1));
+      value += this->value(white_index);
+    }
+    const std::string name() const { return "AttackPieces5x5Y"; }
+  };
+
+  class AttackPieces5x5X : public EvalComponent
+  {
+    void effectPieces(
+      const osl::state::NumEffectState &state,
+      const osl::Player player,
+      int &rook, int &bishop, int &gold, int &silver,
+      int &promoted) const
+    {
+      const Position king = state.getKingPosition(alt(player));
+      const int min_x = std::max(1, king.x() - 2);
+      const int max_x = std::min(9, king.x() + 2);
+      const int min_y = std::max(1, king.y() - 2);
+      const int max_y = std::min(9, king.y() + 2);
+
+      PieceMask mask;
+      for (int y = min_y; y <= max_y; ++y)
+      {
+	for (int x = min_x; x <= max_x; ++x)
+	{
+	  const Position target(x, y);
+	  mask = mask | state.getEffect(target);
+	}
+      }
+      mask = mask & state.getOnBoardMask(player);
+
+      rook = mask.selectBit<ROOK>().countBit();
+      bishop = mask.selectBit<BISHOP>().countBit();
+      gold = mask.selectBit<GOLD>().countBit();
+      silver = mask.selectBit<SILVER>().countBit();
+      PieceMask promoted_pieces = mask & state.promotedPieces();
+      promoted_pieces.clearBit<ROOK>();
+      promoted_pieces.clearBit<BISHOP>();
+      promoted = std::min(promoted_pieces.countBit(), 4);
+    }
+    int index(int rook, int bishop, int gold, int silver, int promoted,
+	      int king_x) const
+    {
+      assert(0 <= promoted && promoted <= 4);
+      if (king_x > 5)
+	king_x = 10 - king_x;
+      return king_x - 1 +
+	5 * (promoted + 5 * (silver + 5 * (gold + 5 * (bishop + 3 * rook))));
+    }
+  public:
+    // rook, bishop, gold, silver, promoted (up to 4), king_x
+    AttackPieces5x5X() : EvalComponent(3 * 3 * 5 * 5 * 5 * 5) { }
+    int eval(const osl::state::NumEffectState& state) const
+    {
+      int rook, bishop, gold, silver, promoted;
+      effectPieces(state, BLACK, rook, bishop, gold, silver, promoted);
+      const int black_index =
+	index(rook + state.countPiecesOnStand<ROOK>(BLACK),
+	      bishop + state.countPiecesOnStand<BISHOP>(BLACK),
+	      gold + state.countPiecesOnStand<GOLD>(BLACK),
+	      silver + state.countPiecesOnStand<SILVER>(BLACK),
+	      promoted,
+	      state.getKingPosition<WHITE>().x());
+      effectPieces(state, WHITE, rook, bishop, gold, silver, promoted);
+      const int white_index =
+	index(rook + state.countPiecesOnStand<ROOK>(WHITE),
+	      bishop + state.countPiecesOnStand<BISHOP>(WHITE),
+	      gold + state.countPiecesOnStand<GOLD>(WHITE),
+	      silver + state.countPiecesOnStand<SILVER>(WHITE),
+	      promoted,
+	      state.getKingPosition<BLACK>().x());
+      return value(black_index) + value(white_index);
+    }
+    void features(const osl::state::NumEffectState& state,
+		  double& value,
+		  osl::stl::vector<std::pair<int, double> >& out,
+		  int offset) const
+    {
+      value = 0.0;
+      int rook, bishop, gold, silver, promoted;
+      effectPieces(state, BLACK, rook, bishop, gold, silver, promoted);
+      const int black_index =
+	index(rook + state.countPiecesOnStand<ROOK>(BLACK),
+	      bishop + state.countPiecesOnStand<BISHOP>(BLACK),
+	      gold + state.countPiecesOnStand<GOLD>(BLACK),
+	      silver + state.countPiecesOnStand<SILVER>(BLACK),
+	      promoted,
+	      state.getKingPosition<WHITE>().x());
+      effectPieces(state, WHITE, rook, bishop, gold, silver, promoted);
+      out.push_back(std::make_pair(offset + black_index, 1));
+      value += this->value(black_index);
+      const int white_index =
+	index(rook + state.countPiecesOnStand<ROOK>(WHITE),
+	      bishop + state.countPiecesOnStand<BISHOP>(WHITE),
+	      gold + state.countPiecesOnStand<GOLD>(WHITE),
+	      silver + state.countPiecesOnStand<SILVER>(WHITE),
+	      promoted,
+	      state.getKingPosition<BLACK>().x());
+      out.push_back(std::make_pair(offset + white_index, 1));
+      value += this->value(white_index);
+    }
+    const std::string name() const { return "AttackPieces5x5X"; }
+  };
   class EffectState5x5 : public EvalComponent
   {
   private:
@@ -1046,12 +1239,14 @@ gpsshogi::EffectProgressFeatureEval::EffectProgressFeatureEval()
   all.push_back(new EffectState5x5);
   all.push_back(new Effect5x3XY<false>);
   all.push_back(new Effect5x3PerEffect<true>);
+  all.push_back(new AttackPieces5x5X);
+  all.push_back(new AttackPieces5x5Y);
   addFinished();
 }
 
 double gpsshogi::EffectProgressFeatureEval::meanAbsProgress() const
 {
-  return 16.0;
+  return 1.0;
 }
 #endif
 gpsshogi::StableEffectProgressFeatureEval::StableEffectProgressFeatureEval()
@@ -1064,6 +1259,8 @@ gpsshogi::StableEffectProgressFeatureEval::StableEffectProgressFeatureEval()
   all.push_back(new EffectState5x5);
   all.push_back(new Effect5x3XY<false>);
   all.push_back(new Effect5x3PerEffect<true>);
+  all.push_back(new AttackPieces5x5X);
+  all.push_back(new AttackPieces5x5Y);
   addFinished();
 }
 
