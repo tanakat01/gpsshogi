@@ -264,9 +264,11 @@ void play(int argc,char **argv)
 
     black_search->setVerbose(match_options.sente ? verbose*2 : 0);
     search_options.setConfig(*black_search);
+    black_search->enableSavePV(match_options.save_pv);
 
     white_search->setVerbose((! match_options.sente) ? verbose*2 : 0);
     search_options.setConfig(*white_search);
+    white_search->enableSavePV(match_options.save_pv);
   
     if (! match_options.think_opponent_time)
     {

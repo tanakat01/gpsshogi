@@ -139,7 +139,7 @@ struct MatchOptions
   unsigned int time_left, byoyomi;
   std::string output_filename, initial_csa_file;
   bool csa_mode, use_alpha_beta, random_player, sente, think_opponent_time;
-  bool send_move_with_comment;
+  bool send_move_with_comment, save_pv;
 
   po::options_description options;
   MatchOptions(const std::string& program_name) : options("Match options")
@@ -158,6 +158,7 @@ struct MatchOptions
       ("initial-position,f", po::value<std::string>(&initial_csa_file)->default_value(""),
        "csa file of initial position")
       ("no-table-reuse,R", "no effect (preserved only for backward compatibility)")
+      ("save-pv", po::value<bool>(&save_pv)->default_value(true), "use pv of previous search results")
       ("csa,c", "use csa protocol, instead of gnushogi compatible mode")
       ("alphabeta,a", "use alphabeta, instead of mtd(f)")
       ("random,r", "random playing")
