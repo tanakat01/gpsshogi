@@ -96,7 +96,7 @@ static void fillMoves(const osl::SimpleHashRecord* record,
     if (! best_move.record) {
       best_move.record = const_cast<osl::SimpleHashRecord*>
 	(table.find(key.newHashWithMove(best_move.getMove())));
-      r->setBestMove(best_move);
+      r->setBestMove(best_move.getMove());
     }
   }
   if (record->qrecord.moves_size() == 0)
@@ -533,7 +533,7 @@ void SearchMoveTree::showSubtree()
     gameState.pushMove(moves[i]);
   }
 
-  const osl::HashKey& key = gameState.state().getHash();
+  const osl::HashKey key(gameState.state());
   const osl::search::SimpleHashRecord *record = table->find(key);
 
   if (!record)
@@ -736,7 +736,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   progress.setProgress(time*4);
 #endif
   const osl::search::SimpleHashTable& table = *player->table();
-  const osl::HashKey& key = gameState.state().getHash();
+  const osl::HashKey key(gameState.state());
   record = table.find(key);
 
   const bool need_move_generation 
@@ -767,13 +767,13 @@ void AnalysisViewer::saveSearchValue(const SearchDialogImpl& dialog)
   searchTime = dialog.searchTimeBox->value();
 }
 
-void AnalysisViewer::bestMoves(const osl::HashEffectState& state, 
+void AnalysisViewer::bestMoves(const osl::NumEffectState& state, 
 			       bool need_move_generation,
 			       const osl::search::SimpleHashTable& table,
 			       const osl::search::SimpleHashRecord *record)
 {
   if (need_move_generation) {
-    const osl::HashKey key = state.getHash();
+    const osl::HashKey key(state);
     osl::MoveVector moves;
     osl::LegalMoves::generate(state, moves);
     for (osl::MoveVector::const_iterator p=moves.begin();

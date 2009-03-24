@@ -317,15 +317,15 @@ void gpsshogi::Analyzer::merge(const Analyzer& other)
 
 
 void gpsshogi::
-Analyzer::makeLeaf(DoUndoMoveStack<NumEffectState>& stack, NumEffectState& state, const MoveVector& pv)
+Analyzer::makeLeaf(HistoryState& state, const MoveVector& pv)
 {
   for (MoveVector::const_iterator p=pv.begin(); p!=pv.end(); ++p) {
-    stack.push(state, *p);
+    state.makeMove(*p);
   }
 }
 
 void gpsshogi::
-Analyzer::analyzeLeaf(NumEffectState& state, 
+Analyzer::analyzeLeaf(const NumEffectState& state, 
 		      const MoveVector& pv, int value,
 		      MoveData& data) const
 {
@@ -334,15 +334,15 @@ Analyzer::analyzeLeaf(NumEffectState& state,
 }
 
 void gpsshogi::
-Analyzer::analyzeLeaf(NumEffectState& state, 
+Analyzer::analyzeLeaf(const NumEffectState& state_org, 
 		      const MoveVector& pv, Eval& eval,
 		      MoveData& data)
 {
-  DoUndoMoveStack<NumEffectState> stack;
-  makeLeaf(stack, state, pv);
+  HistoryState state(state_org);
+  makeLeaf(state, pv);
 
-  assert(! state.hasEffectBy(BLACK, state.getKingPosition<WHITE>()));
-  assert(! state.hasEffectBy(WHITE, state.getKingPosition<BLACK>()));
+  assert(! state.state().inCheck(BLACK));
+  assert(! state.state().inCheck(WHITE));
 
 #ifdef DEBUG_ALL
   std::cerr << state;
@@ -365,7 +365,7 @@ Analyzer::analyzeLeaf(NumEffectState& state,
 
 void gpsshogi::
 Analyzer::analyzePair(const MoveData& selected, const MoveVector& pv_selected,
-		      NumEffectState& state, 
+		      const NumEffectState& state, 
 		      const MoveVector& pv, int value)
 {
   MoveData sibling;
@@ -385,14 +385,14 @@ Analyzer::analyzePair(const MoveData& selected, const MoveVector& pv_selected,
   analyzer->analyzePair(turn_coef, coef, selected, sibling);
 #ifdef DEBUG_ALL
   if (sibling.value != selected.value) {
-    DoUndoMoveStack<NumEffectState> stack;
+    HistoryState stack(state);
     std::cerr << "selected " << selected.value << "\n" << pv_selected;
-    makeLeaf(stack, state, pv_selected);
+    makeLeaf(stack, pv_selected);
     std::cerr << state;
-    stack.clear();
+    stack.setRoot(state);
     std::cerr << selected << "\n";
     std::cerr << "sibling " << sibling.value << "\n" << pv;
-    makeLeaf(stack, state, pv);
+    makeLeaf(stack, pv);
     std::cerr << state;
     std::cerr << sibling << "\n";
     std::cerr << "coef " << coef << " " << turn_coef << " " << coef*turn_coef
@@ -403,17 +403,18 @@ Analyzer::analyzePair(const MoveData& selected, const MoveVector& pv_selected,
 
 void gpsshogi::
 Analyzer::analyzePosition(Quiesce& quiesce,
-			  NumEffectState& state, Move best_move)
+			  const NumEffectState& state, Move best_move)
 {
   MoveData selected;
   MoveVector pv_selected;
   pv_selected.push_back(best_move);
   int value;
   {
-    DoUndoMoveLock l(state, best_move);
-    quiesce.quiesce(state, value, pv_selected);
+    NumEffectState new_state = state;
+    ApplyMoveOfTurn::doMove(new_state, best_move);
+    quiesce.quiesce(new_state, value, pv_selected);
 #ifdef DEBUG_ALL
-    std::cerr << "*BEST*\n" << state << pv_selected;
+    std::cerr << "*BEST*\n" << new_state << pv_selected;
 #endif
   }
   analyzeLeaf(state, pv_selected, value, selected);
@@ -431,9 +432,10 @@ Analyzer::analyzePosition(Quiesce& quiesce,
     MoveVector pv;
     int value;
     {
-      DoUndoMoveLock l(state, *p);
+      NumEffectState new_state = state;
+      ApplyMoveOfTurn::doMove(new_state, *p);
       pv.push_back(*p);
-      quiesce.quiesce(state, value, pv, selected.value-3*eval->pawnValue(), selected.value+3*eval->pawnValue());
+      quiesce.quiesce(new_state, value, pv, selected.value-3*eval->pawnValue(), selected.value+3*eval->pawnValue());
     }
     if (abs(value) == quiesce.infty(BLACK))
       continue;

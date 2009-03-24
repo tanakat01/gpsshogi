@@ -29,7 +29,7 @@ boost::scoped_ptr<game_playing::ComputerPlayer> player;
 game_playing::SearchPlayer *search_player;
 boost::scoped_ptr<boost::thread> search_thread;
 int btime, wtime, byoyomi;
-game_playing::MoveWithComment move;
+search::MoveWithComment move;
 struct ThreadRun
 {
     std::ostream& os;

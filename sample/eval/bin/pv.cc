@@ -6,7 +6,6 @@
 #include "osl/record/kisen.h"
 #include "osl/state/numEffectState.h"
 #include "osl/apply_move/applyMove.h"
-#include "osl/apply_move/doUndoMoveLock.h"
 #include "osl/move_generator/legalMoves.h"
 #include "osl/record/csaRecord.h"
 #include "osl/misc/perfmon.h"
@@ -129,9 +128,10 @@ int main(int argc, char **argv)
     std::cerr << state << next_move << "\n";
     int best_value;
     {
-      DoUndoMoveLock l(state, next_move);
+      NumEffectState new_state = state;
+      ApplyMoveOfTurn::doMove(new_state, next_move);
       misc::PerfMon clock;
-      quiesce.quiesce(state, best_value, pv);
+      quiesce.quiesce(new_state, best_value, pv);
       consumed += clock.stop();
     }
     std::cerr << "best value " << best_value << "\n";
@@ -144,12 +144,13 @@ int main(int argc, char **argv)
     int value;
     for (size_t i=(all_move ? 0 : move_id); i<=move_id; ++i) {
       std::cerr << "root " << moves[i] << "\n";
-      DoUndoMoveLock l(state, moves[i]);
+      NumEffectState new_state = state;
+      ApplyMoveOfTurn::doMove(new_state, moves[i]);
       pv.clear();
       pv.push_back(moves[i]);
       misc::PerfMon clock;
       const int width = my_eval->pawnValue()*16;
-      quiesce.quiesce(state, value, pv, best_value-width, best_value+width);
+      quiesce.quiesce(new_state, value, pv, best_value-width, best_value+width);
       consumed += clock.stop();
       std::cerr << pv << value << "\n";
     }

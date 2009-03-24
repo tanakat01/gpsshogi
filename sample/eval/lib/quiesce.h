@@ -5,6 +5,7 @@
 
 #include "eval/eval.h"
 #include "osl/hash/hashKey.h"
+#include "osl/state/historyState.h"
 #include "osl/container/moveVector.h"
 #include "osl/stl/hash_map.h"
 #include "osl/stl/vector.h"
@@ -60,7 +61,7 @@ namespace gpsshogi
   class Quiesce
   {
     Eval *eval;			// acquaintance
-    NumEffectState *state;
+    HistoryState history_state;
     HashKey key;
     Table table;
     int all_moves_depth, quiesce_depth;
@@ -95,6 +96,8 @@ namespace gpsshogi
     {
       return (turn == BLACK) ? black_infty : -black_infty;
     }
+
+    const NumEffectState *state() const { return &history_state.state(); }
   };
 }
 
