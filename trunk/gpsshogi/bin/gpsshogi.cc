@@ -146,8 +146,11 @@ void play(int argc,char **argv)
     match_options.use_alpha_beta = true;
     search_options.search_limit = 1000;
   }
-
 #ifdef OSL_SMP
+  if (search_options.num_cpus > osl::OslConfig::MaxThreads) {
+    std::cerr << "number of cpu exceeds max threads(" << osl::OslConfig::MaxThreads << ")\n";
+    throw std::runtime_error("Number of cpus exceeds max thread failure");
+  }
   osl::OslConfig::setNumCPUs(search_options.num_cpus);
   if (verbose)
     std::cerr << "use cpu " << search_options.num_cpus << "\n";
