@@ -13,7 +13,6 @@
 #include "osl/progress/effect5x3.h"
 #include "osl/move_generator/legalMoves.h"
 #include "osl/apply_move/applyMove.h"
-#include "osl/apply_move/doUndoMoveLock.h"
 
 #include <algorithm>
 #include <numeric>
@@ -312,7 +311,7 @@ Validator::isCrossValidation() const
 
 void gpsshogi::
 Validator::forEachPosition(int record_id, int position_id, 
-			   Quiesce& quiesce, NumEffectState& state, Move best_move)
+			   Quiesce& quiesce, const NumEffectState& state, Move best_move)
 {
   const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
   double cur_errors = 0.0;
@@ -321,8 +320,9 @@ Validator::forEachPosition(int record_id, int position_id,
   pv.push_back(best_move);
   int best_value;
   {
-    DoUndoMoveLock l(state, best_move);
-    if (! quiesce.quiesce(state, best_value, pv))
+    NumEffectState new_state = state;
+    ApplyMoveOfTurn::doMove(new_state, best_move);
+    if (! quiesce.quiesce(new_state, best_value, pv))
       return;
   }
   if (abs(best_value) == quiesce.infty(BLACK))
@@ -340,10 +340,11 @@ Validator::forEachPosition(int record_id, int position_id,
     pv.clear();
     int value;
     {
-      DoUndoMoveLock l(state, *p);
+      NumEffectState new_state = state;
+      ApplyMoveOfTurn::doMove(new_state, *p);
       pv.push_back(*p);
       const int width = (int)(config.window_by_pawn*config.my_eval->pawnValue());
-      if (! quiesce.quiesce(state, value, pv, best_value - width, best_value + width))
+      if (! quiesce.quiesce(new_state, value, pv, best_value - width, best_value + width))
 	continue;
     }
     if (abs(value) == quiesce.infty(BLACK))
@@ -393,17 +394,18 @@ PVGenerator::init()
 
 void gpsshogi::
 PVGenerator::forEachPosition(int record_id, int position_id, 
-			     Quiesce& quiesce, NumEffectState& state, Move best_move)
+			     Quiesce& quiesce, const NumEffectState& state, Move best_move)
 {
   MoveVector pv;
   pv.push_back(best_move);
   int best_value;
   {
-    DoUndoMoveLock l(state, best_move);
-    if (! quiesce.quiesce(state, best_value, pv))
+    NumEffectState new_state = state;
+    ApplyMoveOfTurn::doMove(new_state, best_move);
+    if (! quiesce.quiesce(new_state, best_value, pv))
       return;
 #ifdef DEBUG_ALL
-    std::cerr << "*BEST*\n" << state << pv;
+    std::cerr << "*BEST*\n" << new_state << pv;
 #endif
   }
   if (abs(best_value) == quiesce.infty(BLACK))
@@ -452,27 +454,27 @@ PVGenerator::forEachPosition(int record_id, int position_id,
     pv.clear();
     int value;
     {
-      DoUndoMoveLock l(state, *p);
+      NumEffectState new_state = state;
+      ApplyMoveOfTurn::doMove(new_state, *p);
       pv.push_back(*p);
       const int width = (int)(config.window_by_pawn*config.my_eval->pawnValue());
-      if (! quiesce.quiesce(state, value, pv, best_value - width, best_value + width))
+      if (! quiesce.quiesce(new_state, value, pv, best_value - width, best_value + width))
 	continue;
     }
     if (abs(value) == quiesce.infty(BLACK))
       continue;
 #ifdef DEBUG_PV
     {
-      DoUndoMoveStack<NumEffectState> stack;
-      Analyzer::makeLeaf(stack, state, pv);
-      if (state.hasEffectBy(BLACK, state.getKingPosition<WHITE>())
-	  || state.hasEffectBy(WHITE, state.getKingPosition<BLACK>())) {
+      HistoryState stack;
+      Analyzer::makeLeaf(stack, pv);
+      if (stack.state.inCheck(BLACK) || stack.state.inCheck(WHITE)) {
 	// continue;
 	std::cerr << state << pv << value << "\n" << record_id << " "
 		  << position_id << " " << move_id << "\n";
       }
 
-      assert(! state.hasEffectBy(BLACK, state.getKingPosition<WHITE>()));
-      assert(! state.hasEffectBy(WHITE, state.getKingPosition<BLACK>()));
+      assert(! stack.state.inCheck(BLACK));
+      assert(! stack.state.inCheck(WHITE));
     }
 #endif
     cur_errors += SigmoidUtil::tx((value - best_value)*turn_coef, config.my_eval->pawnValue());

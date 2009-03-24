@@ -4,8 +4,7 @@
 #define GPSSHOGI_LEARN_ANALYZER_H
 
 #include "instanceData.h"
-#include "osl/state/numEffectState.h"
-#include "osl/apply_move/doUndoMoveStack.h"
+#include "osl/state/historyState.h"
 #include "osl/container/moveVector.h"
 #include "osl/stat/average.h"
 
@@ -109,28 +108,27 @@ namespace gpsshogi
     ~Analyzer();
 
     /** state から pv をたどり偏微分する.  state は関数を出る時に元に戻る */
-    void analyzeLeaf(NumEffectState& state, 
+    void analyzeLeaf(const NumEffectState& state, 
 		     const MoveVector& pv, int value,
 		     MoveData& data) const;
 
     /** selected が棋譜の指手，他は兄弟 */
     void analyzePair(const MoveData& selected,
 		     const MoveVector& pv_selected,
-		     NumEffectState& state, 
+		     const NumEffectState& state, 
 		     const MoveVector& pv, int value);
 
-    void analyzePosition(Quiesce&, NumEffectState& state, Move best_move);
+    void analyzePosition(Quiesce&, const NumEffectState& state, Move best_move);
     void analyzeRecord(NumEffectState& initial, const vector<Move>&);
     void update(int delta);
 
     void merge(const Analyzer& other);
     void reset();
 
-    static void analyzeLeaf(NumEffectState& state, 
+    static void analyzeLeaf(const NumEffectState& state, 
 			    const MoveVector& pv, Eval&,
 			    MoveData& data);
-    static void makeLeaf(DoUndoMoveStack<NumEffectState>& stack, NumEffectState& state,
-			 const MoveVector& pv);
+    static void makeLeaf(HistoryState& state, const MoveVector& pv);
 
     static boost::shared_ptr<InstanceData> 
     makeInstance(double turn_coef, const MoveData& selected, const MoveData& sibling,

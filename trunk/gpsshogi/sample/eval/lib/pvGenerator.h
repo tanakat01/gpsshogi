@@ -76,7 +76,7 @@ namespace gpsshogi
 				   RecordConfig *out, int& written, bool verbose);
     virtual void init();
     virtual void forEachPosition(int record_id, int position_id, 
-				 Quiesce& quiesce, osl::NumEffectState& state, osl::Move best_move)=0;
+				 Quiesce& quiesce, const osl::NumEffectState& state, osl::Move best_move)=0;
     virtual bool isCrossValidation() const;
   };
 
@@ -89,7 +89,7 @@ namespace gpsshogi
 
   protected:
     void forEachPosition(int record_id, int position_id, 
-			 Quiesce& quiesce, osl::NumEffectState& state, osl::Move best_move);
+			 Quiesce& quiesce, const osl::NumEffectState& state, osl::Move best_move);
     bool isCrossValidation() const;
   };
 
@@ -109,7 +109,7 @@ namespace gpsshogi
   protected:
     void init();
     void forEachPosition(int record_id, int position_id, 
-			 Quiesce& quiesce, osl::NumEffectState& state, osl::Move best_move);
+			 Quiesce& quiesce, const osl::NumEffectState& state, osl::Move best_move);
     static bool limit_sibling_10;
   };
 }

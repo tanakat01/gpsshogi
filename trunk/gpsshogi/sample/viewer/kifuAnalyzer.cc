@@ -145,7 +145,7 @@ void KifuAnalyzer::addResult(const osl::Move move,
 			     const osl::game_playing::GameState& state)
 {
   const osl::search::SimpleHashTable& table = *player.table();
-  const osl::HashKey& key = state.state().getHash();
+  const osl::HashKey key(state.state());
   const osl::search::SimpleHashRecord *record = table.find(key);
 
   if (record)

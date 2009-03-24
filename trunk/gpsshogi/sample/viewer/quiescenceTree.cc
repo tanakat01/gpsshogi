@@ -30,7 +30,7 @@ static void fillMoves(const osl::SimpleHashRecord* record,
   osl::NumEffectState state(sstate);
   osl::move_generator::LegalMoves::generate(state, moves);
 
-  const osl::HashKey key = osl::HashKey::calcHash(state);
+  const osl::HashKey key(state);
   osl::MoveVector found_moves;
   for (osl::MoveVector::const_iterator p=moves.begin(); p!=moves.end(); ++p) {
     const osl::SimpleHashRecord *new_record = table.find(key.newHashWithMove(*p));
