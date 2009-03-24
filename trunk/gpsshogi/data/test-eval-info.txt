@@ -146,3 +146,4 @@ PtypeCount 480
 KingXBothBlocked3 240
 KingXBothBlocked3Y 2160
 PtypeCountXY 6720
+PtypeCountXYAttack 6720
