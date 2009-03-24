@@ -19,6 +19,7 @@ namespace gpsshogi
     const std::string name() const { return "PtypeCount"; }
   };
 
+
   class PtypeCountXY : public FeaturesOneNonUniq
   {
   public:
@@ -27,6 +28,16 @@ namespace gpsshogi
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
     const std::string name() const { return "PtypeCountXY"; }
+  };
+
+  class PtypeCountXYAttack : public FeaturesOneNonUniq
+  {
+  public:
+    // x, x board, y, y board
+    PtypeCountXYAttack() : FeaturesOneNonUniq(160 * (9 + 5)) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
+    const std::string name() const { return "PtypeCountXYAttack"; }
   };
 }
 
