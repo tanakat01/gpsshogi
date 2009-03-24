@@ -42,9 +42,9 @@ CC = $(CXX)
 PROGRAMS = $(PROGRAM_SRCS:.cc=)
 
 gpsone: gpsone.cc gpsone.gcno gpsshogi.cc gpsoneprof
-	$(CXX) -o $@ $(CXXFLAGS) -fprofile-use $(LDFLAGS) $< $(LDLIBS) $(LOADLIBES)
+	$(CXX) -o $@ $(CXXFLAGS) -fwhole-program -fprofile-use $(LDFLAGS) $< $(LDLIBS) $(LOADLIBES)
 gpsoneprof: gpsone.cc gpsshogi.cc
-	$(CXX) -o $@ $(CXXFLAGS) -fprofile-generate $(LDFLAGS) $< $(LDLIBS) $(LOADLIBES)
+	$(CXX) -o $@ $(CXXFLAGS) -fwhole-program -fprofile-generate $(LDFLAGS) $< $(LDLIBS) $(LOADLIBES)
 
 gpsusi gpsshogi: $(FILE_OSL_STD)
 alphabetastat brinkmate: $(FILE_OSL_ALL)
