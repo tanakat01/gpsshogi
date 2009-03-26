@@ -442,93 +442,115 @@ void benchmark(SearchPlayer& player, const std::string& filename)
 
 void benchmark_more(SearchPlayer& player, int num_problems) 
 {
+  const char *selected[] = 
+    {
+      "../data/problems/floodgate_problems/bad_move/002.csa", // 0
+      "../data/problems/floodgate_problems/bad_move/004.csa", // 1
+      "../data/problems/floodgate_problems/bad_move/006.csa", // 2
+      "../data/problems/floodgate_problems/bad_move/001.csa", // 3
+      "../data/problems/floodgate_problems/bad_move/009.csa", // 4
+      "../data/problems/floodgate_problems/bad_move/016.csa", // 5
+      "../data/problems/floodgate_problems/bad_move/039.csa", // 6
+      "../data/problems/floodgate_problems/bad_move/026.csa", // 7
+      "../data/problems/floodgate_problems/bad_move/011.csa", // 8
+      "../data/problems/floodgate_problems/bad_move/044.csa", // 9
+      "../data/problems/floodgate_problems/bad_move/003.csa", // 10
+      "../data/checkmate-problems/disproof-20k-200k/5.csa", // 11
+      "../data/checkmate-problems/disproof-20k-200k/9.csa", // 12
+      "../data/checkmate-problems/disproof-20k-200k/23.csa", // 13
+      "../data/checkmate-problems/disproof-20k-200k/1.csa", // 14
+      "../data/checkmate-problems/disproof-20k-200k/7.csa", // 15
+    };
+  const int n_selected = sizeof(selected)/sizeof(const char*);
   const char *bad_moves[] = 
     {
-      "../data/problems/floodgate_problems/bad_move/001.csa",
-      "../data/problems/floodgate_problems/bad_move/002.csa",
-      "../data/problems/floodgate_problems/bad_move/003.csa",
-      "../data/problems/floodgate_problems/bad_move/004.csa",
-      "../data/problems/floodgate_problems/bad_move/005.csa",
-      "../data/problems/floodgate_problems/bad_move/006.csa",
-      "../data/problems/floodgate_problems/bad_move/007.csa",
-      "../data/problems/floodgate_problems/bad_move/008.csa",
-      "../data/problems/floodgate_problems/bad_move/009.csa",
-      "../data/problems/floodgate_problems/bad_move/010.csa",
-      "../data/problems/floodgate_problems/bad_move/011.csa",
-      "../data/problems/floodgate_problems/bad_move/012.csa",
-      "../data/problems/floodgate_problems/bad_move/013.csa",
-      "../data/problems/floodgate_problems/bad_move/014.csa",
-      "../data/problems/floodgate_problems/bad_move/015.csa",
-      "../data/problems/floodgate_problems/bad_move/016.csa",
-      "../data/problems/floodgate_problems/bad_move/017.csa",
-      "../data/problems/floodgate_problems/bad_move/018.csa",
-      "../data/problems/floodgate_problems/bad_move/019.csa",
-      "../data/problems/floodgate_problems/bad_move/020.csa",
-      "../data/problems/floodgate_problems/bad_move/021.csa",
-      "../data/problems/floodgate_problems/bad_move/022.csa",
-      "../data/problems/floodgate_problems/bad_move/023.csa",
-      "../data/problems/floodgate_problems/bad_move/024.csa",
-      "../data/problems/floodgate_problems/bad_move/025.csa",
-      "../data/problems/floodgate_problems/bad_move/026.csa",
-      "../data/problems/floodgate_problems/bad_move/027.csa",
-      "../data/problems/floodgate_problems/bad_move/028.csa",
-      "../data/problems/floodgate_problems/bad_move/029.csa",
-      "../data/problems/floodgate_problems/bad_move/030.csa",
-      "../data/problems/floodgate_problems/bad_move/031.csa",
-      "../data/problems/floodgate_problems/bad_move/032.csa",
-      "../data/problems/floodgate_problems/bad_move/033.csa",
-      "../data/problems/floodgate_problems/bad_move/034.csa",
-      "../data/problems/floodgate_problems/bad_move/035.csa",
-      "../data/problems/floodgate_problems/bad_move/036.csa",
-      "../data/problems/floodgate_problems/bad_move/037.csa",
-      "../data/problems/floodgate_problems/bad_move/038.csa",
-      "../data/problems/floodgate_problems/bad_move/039.csa",
-      "../data/problems/floodgate_problems/bad_move/040.csa",
-      "../data/problems/floodgate_problems/bad_move/041.csa",
-      "../data/problems/floodgate_problems/bad_move/042.csa",
-      "../data/problems/floodgate_problems/bad_move/043.csa",
-      "../data/problems/floodgate_problems/bad_move/044.csa",
-      "../data/problems/floodgate_problems/bad_move/045.csa",
-      "../data/problems/floodgate_problems/bad_move/046.csa",
-      "../data/problems/floodgate_problems/bad_move/047.csa",
-      "../data/problems/floodgate_problems/bad_move/048.csa",
-      "../data/problems/floodgate_problems/bad_move/049.csa",
+      "../data/problems/floodgate_problems/bad_move/001.csa", // 3
+      "../data/problems/floodgate_problems/bad_move/002.csa", // 0
+      "../data/problems/floodgate_problems/bad_move/003.csa", // 10
+      "../data/problems/floodgate_problems/bad_move/004.csa", // 1
+      "../data/problems/floodgate_problems/bad_move/005.csa", // 3
+      "../data/problems/floodgate_problems/bad_move/006.csa", // 2
+      "../data/problems/floodgate_problems/bad_move/007.csa", // 0
+      "../data/problems/floodgate_problems/bad_move/008.csa", // 0
+      "../data/problems/floodgate_problems/bad_move/009.csa", // 4
+      "../data/problems/floodgate_problems/bad_move/010.csa", // 2
+      "../data/problems/floodgate_problems/bad_move/011.csa", // 8
+      "../data/problems/floodgate_problems/bad_move/012.csa", // 0
+      "../data/problems/floodgate_problems/bad_move/013.csa", // 1
+      "../data/problems/floodgate_problems/bad_move/014.csa", // 1
+      "../data/problems/floodgate_problems/bad_move/015.csa", // 0
+      "../data/problems/floodgate_problems/bad_move/016.csa", // 5
+      "../data/problems/floodgate_problems/bad_move/017.csa", // 2
+      "../data/problems/floodgate_problems/bad_move/018.csa", // 0
+      "../data/problems/floodgate_problems/bad_move/019.csa", // 0
+      "../data/problems/floodgate_problems/bad_move/020.csa", // 0
+      "../data/problems/floodgate_problems/bad_move/021.csa", // 2
+      "../data/problems/floodgate_problems/bad_move/022.csa", // 3
+      "../data/problems/floodgate_problems/bad_move/023.csa", // 1
+      "../data/problems/floodgate_problems/bad_move/024.csa", // 1
+      "../data/problems/floodgate_problems/bad_move/025.csa", // 2
+      "../data/problems/floodgate_problems/bad_move/026.csa", // 7
+      "../data/problems/floodgate_problems/bad_move/027.csa", // 8
+      "../data/problems/floodgate_problems/bad_move/028.csa", // 3
+      "../data/problems/floodgate_problems/bad_move/029.csa", // 5
+      "../data/problems/floodgate_problems/bad_move/030.csa", // 1
+      "../data/problems/floodgate_problems/bad_move/031.csa", // 0
+      "../data/problems/floodgate_problems/bad_move/032.csa", // 0
+      "../data/problems/floodgate_problems/bad_move/033.csa", // 0
+      "../data/problems/floodgate_problems/bad_move/034.csa", // 0
+      "../data/problems/floodgate_problems/bad_move/035.csa", // 0
+      "../data/problems/floodgate_problems/bad_move/036.csa", // 0
+      "../data/problems/floodgate_problems/bad_move/037.csa", // 1
+      "../data/problems/floodgate_problems/bad_move/038.csa", // 0
+      "../data/problems/floodgate_problems/bad_move/039.csa", // 6
+      "../data/problems/floodgate_problems/bad_move/040.csa", // 0
+      "../data/problems/floodgate_problems/bad_move/041.csa", // 2
+      "../data/problems/floodgate_problems/bad_move/042.csa", // 8
+      "../data/problems/floodgate_problems/bad_move/043.csa", // 5
+      "../data/problems/floodgate_problems/bad_move/044.csa", // 9
+      "../data/problems/floodgate_problems/bad_move/045.csa", // 3
+      "../data/problems/floodgate_problems/bad_move/046.csa", // 1
+      "../data/problems/floodgate_problems/bad_move/047.csa", // 0
+      "../data/problems/floodgate_problems/bad_move/048.csa", // 0
+      "../data/problems/floodgate_problems/bad_move/049.csa", // 0
     };
   const int n_bad_moves = sizeof(bad_moves)/sizeof(const char*);
   const char *good_moves[] = 
     {
-      "../data/problems/floodgate_problems/good_move/001.csa",
-      "../data/problems/floodgate_problems/good_move/002.csa",
-      "../data/problems/floodgate_problems/good_move/003.csa",
-      "../data/problems/floodgate_problems/good_move/004.csa",
-      "../data/problems/floodgate_problems/good_move/005.csa",
-      "../data/problems/floodgate_problems/good_move/006.csa",
-      "../data/problems/floodgate_problems/good_move/007.csa",
-      "../data/problems/floodgate_problems/good_move/008.csa",
-      "../data/problems/floodgate_problems/good_move/009.csa",
-      "../data/problems/floodgate_problems/good_move/010.csa",
-      "../data/problems/floodgate_problems/good_move/011.csa",
-      "../data/problems/floodgate_problems/good_move/012.csa",
-      "../data/problems/floodgate_problems/good_move/013.csa",
-      "../data/problems/floodgate_problems/good_move/014.csa",
-      "../data/problems/floodgate_problems/good_move/015.csa",
-      "../data/problems/floodgate_problems/good_move/016.csa",
-      "../data/problems/floodgate_problems/good_move/017.csa",
-      "../data/problems/floodgate_problems/good_move/018.csa",
-      "../data/problems/floodgate_problems/good_move/019.csa",
-      "../data/problems/floodgate_problems/good_move/020.csa",
-      "../data/problems/floodgate_problems/good_move/021.csa",
-      "../data/problems/floodgate_problems/good_move/022.csa",
-      "../data/problems/floodgate_problems/good_move/023.csa",
-      "../data/problems/floodgate_problems/good_move/024.csa",
-      "../data/problems/floodgate_problems/good_move/025.csa",
-      "../data/problems/floodgate_problems/good_move/026.csa",
-      "../data/problems/floodgate_problems/good_move/027.csa",
-      "../data/problems/floodgate_problems/good_move/028.csa",
-      "../data/problems/floodgate_problems/good_move/029.csa",
+      "../data/problems/floodgate_problems/good_move/001.csa", // 0
+      "../data/problems/floodgate_problems/good_move/002.csa", // 0
+      "../data/problems/floodgate_problems/good_move/003.csa", // 4
+      "../data/problems/floodgate_problems/good_move/004.csa", // 1
+      "../data/problems/floodgate_problems/good_move/005.csa", // 2
+      "../data/problems/floodgate_problems/good_move/006.csa", // 2
+      "../data/problems/floodgate_problems/good_move/007.csa", // 6
+      "../data/problems/floodgate_problems/good_move/008.csa", // 3
+      "../data/problems/floodgate_problems/good_move/009.csa", // 6
+      "../data/problems/floodgate_problems/good_move/010.csa", // 2
+      "../data/problems/floodgate_problems/good_move/011.csa", // 4
+      "../data/problems/floodgate_problems/good_move/012.csa", // 0
+      "../data/problems/floodgate_problems/good_move/013.csa", // 10
+      "../data/problems/floodgate_problems/good_move/014.csa", // 0
+      "../data/problems/floodgate_problems/good_move/015.csa", // 0
+      "../data/problems/floodgate_problems/good_move/016.csa", // 3
+      "../data/problems/floodgate_problems/good_move/017.csa", // 0
+      "../data/problems/floodgate_problems/good_move/018.csa", // 0
+      "../data/problems/floodgate_problems/good_move/019.csa", // 4
+      "../data/problems/floodgate_problems/good_move/020.csa", // 4
+      "../data/problems/floodgate_problems/good_move/021.csa", // 0
+      "../data/problems/floodgate_problems/good_move/022.csa", // 10
+      "../data/problems/floodgate_problems/good_move/023.csa", // 0
+      "../data/problems/floodgate_problems/good_move/024.csa", // 0
+      "../data/problems/floodgate_problems/good_move/025.csa", // 3
+      "../data/problems/floodgate_problems/good_move/026.csa", // 0
+      "../data/problems/floodgate_problems/good_move/027.csa", // 0
+      "../data/problems/floodgate_problems/good_move/028.csa", // 4
+      "../data/problems/floodgate_problems/good_move/029.csa", // 4
     };
   const int n_good_moves = sizeof(good_moves)/sizeof(const char*);
   int count = 0;
+  for (int i=0; i<n_selected && count < num_problems; ++i,++count)
+    benchmark(player, selected[i]);
   for (int i=0; i<n_bad_moves && count < num_problems; ++i,++count)
     benchmark(player, bad_moves[i]);
   for (int i=0; i<n_good_moves && count < num_problems; ++i,++count)
