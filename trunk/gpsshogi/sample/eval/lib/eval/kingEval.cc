@@ -384,6 +384,20 @@ PieceKingRelativeTri::evalWithUpdateTri(
   }
   return PieceKingRelativeFeature::evalWithUpdateMulti<3>(state, moved, last_values, *this);
 }
+osl::misc::CArray<int, 4> gpsshogi::
+PieceKingRelativeQuad::evalWithUpdateQuad(
+  const NumEffectState& state,
+  Move moved,
+  const CArray<int, 4> &last_values) const
+{
+  if (moved.isPass())
+    return last_values;
+  if (moved.ptype() == KING)
+  {
+    return evalQuad(state);
+  }
+  return PieceKingRelativeFeature::evalWithUpdateMulti<4>(state, moved, last_values, *this);
+}
 
 
 
@@ -1983,6 +1997,22 @@ osl::misc::CArray<int, 3> gpsshogi::King25EffectEachYTri::evalWithUpdateTri(
 
   return last_values;
 }
+osl::misc::CArray<int, 4> gpsshogi::King25EffectEachYQuad::evalWithUpdateQuad(
+  const NumEffectState& state,
+  Move moved,
+  const CArray<int, 4> &last_values) const
+{
+  if (moved.isPass())
+    return last_values;
+  BoardMask mask = state.changedEffects();
+  mask.set(moved.from());
+  mask.set(moved.to());
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
+      mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
+    return evalQuad(state);
+
+  return last_values;
+}
 
 template <osl::Player Defense>
 void gpsshogi::King25EffectEachXFeatures::featureOne(
@@ -2046,6 +2076,21 @@ osl::misc::CArray<int, 3> gpsshogi::King25EffectEachXTri::evalWithUpdateTri(
     return evalTri(state);
   return last_values;
 }
+osl::misc::CArray<int, 4> gpsshogi::King25EffectEachXQuad::evalWithUpdateQuad(
+  const NumEffectState& state,
+  Move moved,
+  const CArray<int, 4> &last_values) const
+{
+  if (moved.isPass())
+    return last_values;
+  BoardMask mask = state.changedEffects();
+  mask.set(moved.from());
+  mask.set(moved.to());
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
+      mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
+    return evalQuad(state);
+  return last_values;
+}
 
 template <osl::Player Defense>
 void gpsshogi::King25EffectEachXYFeatures::featureOne(
@@ -2107,6 +2152,22 @@ osl::misc::CArray<int, 3> gpsshogi::King25EffectEachXYTri::evalWithUpdateTri(
   if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
       mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
     return evalTri(state);
+
+  return last_values;
+}
+osl::misc::CArray<int, 4> gpsshogi::King25EffectEachXYQuad::evalWithUpdateQuad(
+  const NumEffectState& state,
+  Move moved,
+  const CArray<int, 4> &last_values) const
+{
+  if (moved.isPass())
+    return last_values;
+  BoardMask mask = state.changedEffects();
+  mask.set(moved.from());
+  mask.set(moved.to());
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
+      mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
+    return evalQuad(state);
 
   return last_values;
 }
@@ -2659,6 +2720,19 @@ osl::misc::CArray<int, 3> gpsshogi::PtypeYYTri::evalWithUpdateTri(
     return evalTri(state);
   }
   return PtypeYYFeatures::evalWithUpdateMulti<3>(state, moved, last_values, *this);
+}
+osl::misc::CArray<int, 4> gpsshogi::PtypeYYQuad::evalWithUpdateQuad(
+  const NumEffectState& state,
+  Move moved,
+  const CArray<int, 4> &last_values) const
+{
+  if (moved.isPass())
+    return last_values;
+  if (moved.ptype() == KING)
+  {
+    return evalQuad(state);
+  }
+  return PtypeYYFeatures::evalWithUpdateMulti<4>(state, moved, last_values, *this);
 }
 
 

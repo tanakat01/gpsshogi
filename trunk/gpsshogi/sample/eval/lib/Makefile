@@ -32,7 +32,8 @@ OBJS = quiesce.o analyzer.o sparseIRLS.o pvFile.o pvGenerator.o \
 	eval/ptypeAttacked.o eval/fromEffect.o eval/piecePair.o \
 	eval/progress.o eval/pin.o eval/pieceStand.o \
 	eval/mobility.o eval/minorPiece.o eval/majorPiece.o \
-	eval/progressFeature.o eval/openMidEnding.o eval/ptypeEval.o
+	eval/progressFeature.o eval/openMidEnding.o \
+	eval/openMid2Ending.o eval/ptypeEval.o
 SRCS = $(OBJS:.o=.cc)
 
 libeval.a : $(OBJS)

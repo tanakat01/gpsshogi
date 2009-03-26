@@ -271,13 +271,6 @@ OpenMidEndingBase::progressIndependentValue(const NumEffectState& state) const
 int gpsshogi::
 OpenMidEndingBase::openingValue(const NumEffectState& state) const
 {
-#if 0
-  std::cerr << "KOpenMidEnding opening\n";
-  for (size_t i=0; i<opening.size(); ++i)
-    std::cerr << "  " << opening[i].name() << " " << opening[i].eval(state) << "\n";
-  for (size_t i = 0; i < triple.size(); ++i)
-    std::cerr << "  " << triple[i].name() << " " << triple[i].evalTri(state)[0] << "\n";
-#endif
   int sum = 0;
   for (size_t i=0; i<opening.size(); ++i)
     sum += opening[i].eval(state);

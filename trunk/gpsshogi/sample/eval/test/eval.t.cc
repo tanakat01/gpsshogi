@@ -2,6 +2,7 @@
 #include "eval/progress.h"
 #include "eval/progressFeature.h"
 #include "eval/openMidEnding.h"
+#include "eval/openMid2Ending.h"
 #include "analyzer.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/record/csaString.h"
@@ -239,6 +240,7 @@ TEST_F(EvalTest, testConsistentProgress)
   evals.push_back(new gpsshogi::YProgressProgress());
   evals.push_back(new gpsshogi::OpenMidEndingForTest(1));
   evals.push_back(new gpsshogi::KOpenMidEnding());
+  evals.push_back(new gpsshogi::KOpenMid2Ending());
   testConsistentBase(evals, 0.1 * 16);
 }
 
@@ -260,6 +262,7 @@ TEST_F(EvalTest, testConsistentUpdate)
   evals.push_back(new gpsshogi::YProgressProgress());
   evals.push_back(new gpsshogi::OpenMidEndingForTest(1));
   evals.push_back(new gpsshogi::KOpenMidEnding());
+  evals.push_back(new gpsshogi::KOpenMid2Ending());
 //  evals.push_back(new gpsshogi::ProgressEval());
 
   osl::vector<int> values(evals.size());
@@ -332,6 +335,7 @@ TEST_F(EvalTest, testSymmetry)
   evals.push_back(new gpsshogi::YProgressProgress());
   evals.push_back(new gpsshogi::OpenMidEndingForTest(1));
   evals.push_back(new gpsshogi::KOpenMidEnding());
+  evals.push_back(new gpsshogi::KOpenMid2Ending());
   // evals.push_back(new gpsshogi::ProgressEval());
   for (size_t j=0; j<evals.size(); ++j) {
     evals[j].setRandom();

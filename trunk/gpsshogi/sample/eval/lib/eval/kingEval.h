@@ -116,6 +116,15 @@ namespace gpsshogi
       Move moved,
       const CArray<int, 3> &last_values) const;
   };
+  class PieceKingRelativeQuad : public EvalComponentQuad
+  {
+  public:
+    PieceKingRelativeQuad() : EvalComponentQuad(new PieceKingRelativeFeature) { }
+    CArray<int, 4> evalWithUpdateQuad(
+      const NumEffectState& state,
+      Move moved,
+      const CArray<int, 4> &last_values) const;
+  };
 
   class PieceKingRelativeBase : public EvalComponent
   {
@@ -806,6 +815,16 @@ namespace gpsshogi
       Move moved,
       const CArray<int, 3> &last_values) const;
   };
+  class King25EffectEachYQuad : public EvalComponentQuad
+  {
+  public:
+    King25EffectEachYQuad() : EvalComponentQuad(new King25EffectEachYFeatures) { }
+
+    CArray<int, 4> evalWithUpdateQuad(
+      const NumEffectState& state,
+      Move moved,
+      const CArray<int, 4> &last_values) const;
+  };
 
   class King25EffectEachXFeatures : public FeaturesOneNonUniq
   {
@@ -868,6 +887,15 @@ namespace gpsshogi
       const NumEffectState& state,
       Move moved,
       const CArray<int, 3> &last_values) const;
+  };
+  class King25EffectEachXQuad : public EvalComponentQuad
+  {
+  public:
+    King25EffectEachXQuad() : EvalComponentQuad(new King25EffectEachXFeatures) { }
+    CArray<int, 4> evalWithUpdateQuad(
+      const NumEffectState& state,
+      Move moved,
+      const CArray<int, 4> &last_values) const;
   };
 
   class King25EffectEachXYFeatures : public FeaturesOneNonUniq
@@ -935,6 +963,16 @@ namespace gpsshogi
       const NumEffectState& state,
       Move moved,
       const CArray<int, 3> &last_values) const;
+  };
+  class King25EffectEachXYQuad : public EvalComponentQuad
+  {
+  public:
+    King25EffectEachXYQuad()
+      : EvalComponentQuad(new King25EffectEachXYFeatures) { }
+    CArray<int, 4> evalWithUpdateQuad(
+      const NumEffectState& state,
+      Move moved,
+      const CArray<int, 4> &last_values) const;
   };
 
   class KingXBlocked : public EvalComponent
@@ -1144,6 +1182,16 @@ namespace gpsshogi
       const NumEffectState& state,
       Move moved,
       const CArray<int, 3> &last_values) const;
+
+  };
+  class PtypeYYQuad : public EvalComponentQuad
+  {
+  public:
+    PtypeYYQuad() : EvalComponentQuad(new PtypeYYFeatures) { }
+    CArray<int, 4> evalWithUpdateQuad(
+      const NumEffectState& state,
+      Move moved,
+      const CArray<int, 4> &last_values) const;
 
   };
 
