@@ -4,6 +4,7 @@
 #include "eval/progress.h"
 #include "eval/progressFeature.h"
 #include "eval/openMidEnding.h"
+#include "eval/openMid2Ending.h"
 #include "osl/eval/experimental/testEval.h"
 
 gpsshogi::Eval *
@@ -76,6 +77,12 @@ gpsshogi::EvalFactory::newEval(const std::string &name)
   }
   else if (name == "stableopenmidending") {
     return new gpsshogi::StableOpenMidEnding();
+  }
+  else if (name == "kopenmid2ending") {
+    return new gpsshogi::KOpenMid2Ending();
+  }
+  else if (name == "stableopenmid2ending") {
+    return new gpsshogi::StableOpenMid2Ending();
   }
   return NULL;
 }

@@ -314,6 +314,78 @@ namespace gpsshogi
     int endgameValue(int i) const { return stageValue(i, 2); }
   };
 
+  class EvalComponentQuad : public EvalComponentMulti<4>
+  {
+  public:
+    explicit EvalComponentQuad(FeaturesOneNonUniq *f) : EvalComponentMulti<4>(f)
+    {
+    }
+    virtual CArray<int, 4> evalQuad(const NumEffectState &state) const
+    {
+      return evalMulti(state);
+    }
+    virtual CArray<int, 4> evalWithUpdateQuad(
+      const NumEffectState& state,
+      Move moved,
+      const CArray<int, 4> & last_values) const
+    {
+      return evalWithUpdateMulti(state, moved, last_values);
+    }
+    void featuresQuad(const NumEffectState &state,
+		     CArray<double, 4>& value,
+		     vector<std::pair<int, double> > &diffs,
+		     int offset,
+		     int progress, int progress_max) const
+    {
+      const int c0 = progress_max/3, c1 = c0*2, w2 = progress_max - c1;
+      // [0, c0]  : w2*(opening * (c0 - progress) + midgame * progress)
+      // [c0,c1]  : w2*(midgame * (c1 - progress) + midgame2 * (progress-c0))
+      // [c1,pmax]: c0*(midgame2 * (pmax - progress) + endgame * (progress - c1))
+      value.fill(0);
+      FixedCapacityVector<std::pair<int, int>,MaxActiveWithDuplication> values;
+      featuresOne(state, values);
+#ifndef L1BALL_NO_SORT
+      assert(values.size() <= maxActiveOne());
+#endif
+      FixedCapacityVector<std::pair<int, int>, MaxActiveWithDuplication> delay_diffs;
+      for (size_t i = 0; i < values.size(); ++i)
+      {
+	if (progress < c0) 
+	{
+	  diffs.push_back(std::make_pair(values[i].first + offset,
+					 values[i].second * w2 * (c0 - progress)));
+	  delay_diffs.push_back(std::make_pair(values[i].first + offset + one_dim,
+					       values[i].second * w2 * progress));
+	  value[0] += values[i].second * openingValue(values[i].first);
+	  value[1] += values[i].second * midgameValue(values[i].first);
+	}
+	else if (progress < c1) 
+	{
+	  diffs.push_back(std::make_pair(values[i].first + offset + one_dim,
+					 values[i].second * w2 * (c1 - progress)));
+	  delay_diffs.push_back(std::make_pair(values[i].first + offset + one_dim*2,
+					       values[i].second * w2 * (progress - c0)));
+	  value[1] += values[i].second * midgameValue(values[i].first);
+	  value[2] += values[i].second * midgame2Value(values[i].first);
+	}
+	else 
+	{
+	  diffs.push_back(std::make_pair(values[i].first + offset + one_dim*2,
+					 values[i].second * c0 * (progress_max - progress)));
+	  delay_diffs.push_back(std::make_pair(values[i].first + offset + one_dim*3,
+					       values[i].second * c0 * (progress - c1)));
+	  value[2] += values[i].second * midgame2Value(values[i].first);
+	  value[3] += values[i].second * endgameValue(values[i].first);
+	}
+      }
+      diffs.insert(diffs.end(), delay_diffs.begin(), delay_diffs.end());
+    }
+    int openingValue(int i) const { return stageValue(i, 0); }
+    int midgameValue(int i) const { return stageValue(i, 1); }
+    int midgame2Value(int i) const { return stageValue(i, 2); }
+    int endgameValue(int i) const { return stageValue(i, 3); }
+  };
+
 
 
   class RichEval : public Eval

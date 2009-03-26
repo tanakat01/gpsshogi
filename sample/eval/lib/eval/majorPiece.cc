@@ -681,6 +681,21 @@ MajorEffectPieceTri<MajorPiece>::evalWithUpdateTri(
 }
 
 template <osl::Ptype MajorPiece>
+osl::misc::CArray<int, 4> gpsshogi::
+MajorEffectPieceQuad<MajorPiece>::evalWithUpdateQuad(
+  const NumEffectState& state,
+  Move moved,
+  const CArray<int, 4> &last_values) const
+{
+  if (moved.isPass())
+    return last_values;
+  if (state.anyEffectChanged<MajorPiece>())
+    return evalQuad(state);
+
+  return last_values;
+}
+
+template <osl::Ptype MajorPiece>
 void gpsshogi::
 MajorEffectPieceFeatures<MajorPiece>::showSummary(const Weights& w, std::ostream &os) const
 {
@@ -934,6 +949,8 @@ namespace gpsshogi
   template class MajorEffectPiece<BISHOP>;
   template class MajorEffectPieceTri<ROOK>;
   template class MajorEffectPieceTri<BISHOP>;
+  template class MajorEffectPieceQuad<ROOK>;
+  template class MajorEffectPieceQuad<BISHOP>;
   template class MajorEffectPieceKingRelative<ROOK>;
   template class MajorEffectPieceKingRelative<BISHOP>;
 }

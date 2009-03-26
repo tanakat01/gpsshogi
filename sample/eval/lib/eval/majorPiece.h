@@ -223,6 +223,24 @@ namespace gpsshogi
   };
 
   template <osl::Ptype MajorPiece>
+  class MajorEffectPieceQuad : public EvalComponentQuad
+  {
+  public:
+    MajorEffectPieceQuad() : EvalComponentQuad(new MajorEffectPieceFeatures<MajorPiece>()) { } 
+    CArray<int, 4> evalWithUpdateQuad(
+      const NumEffectState& state,
+      Move moved,
+      const CArray<int, 4> &last_values) const;
+  };
+
+  class RookEffectPieceQuad : public MajorEffectPieceQuad<ROOK>
+  {
+  };
+  class BishopEffectPieceQuad : public MajorEffectPieceQuad<BISHOP>
+  {
+  };
+
+  template <osl::Ptype MajorPiece>
   class MajorEffectPieceKingRelative : public FeaturesOneNonUniq
   {
   private:
