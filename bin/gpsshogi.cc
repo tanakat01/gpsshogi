@@ -177,7 +177,9 @@ void play(int argc,char **argv)
     std::cerr << eval_options.pair_table_filename << " read error\n";
     throw std::runtime_error("evaluation function setup failure");
   }
+#ifndef MINIMAL
   if (eval_options.eval_type == "test")
+#endif
   {
     const bool load_success 
       = (eval_options.progress_filename.empty()

@@ -4,7 +4,6 @@
 #ifndef NDEBUG
 #  define NDEBUG
 #endif
-#define OSL_HOME "../../osl"
 
 #include "../../osl/lib/rating/feature.cc"
 #include "../../osl/lib/rating/group.cc"
