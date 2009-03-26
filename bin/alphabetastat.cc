@@ -192,6 +192,25 @@ void showPVWithMove(const char *name, const Move move, const MoveWithComment& pv
   std::cout << std::endl;
 }
 
+void showPVWithMove(const char *name, const SimpleHashTable &table,
+		    const HashKey& key, const Move move)
+{  
+  MoveVector pv; 
+  const HashKey new_key = key.newHashWithMove(move);
+  table.getPV(new_key, pv);
+  const SimpleHashRecord *record = table.find(new_key);
+  if (record && record->hasLowerBound(0))
+    std::cout << "' " << name << "\t" << record->lowerBound() << "\t";
+  else
+    std::cout << "\t";
+  std::cout << record::csa::show(move) << " ";
+  for (size_t i = 0; i < pv.size(); ++i)
+  {
+    std::cout << record::csa::show(pv[i]) << " "; 
+  }
+  std::cout << std::endl;
+}
+
 template <class AlphaBetaType>
 void processFile(const char *filename)
 {
@@ -283,14 +302,12 @@ void processFile(const char *filename)
     const char *name = basename(const_cast<char*>(filename));
     if (show_pv)
     {
-      showPVWithMove(name, moves[go_forward], pv);
+      if (best_move != moves[go_forward])
+	showPVWithMove(name, table, key, moves[go_forward]);
+      showPVWithMove(name, best_move, pv);
     }
     if (best_move == moves[go_forward])
       ++num_correct;
-    else if (show_pv)
-    {
-      showPVWithMove(name, best_move, pv);
-    }
     ++num_total;
   }
 }
