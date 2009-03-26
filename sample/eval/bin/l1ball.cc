@@ -12,6 +12,7 @@
 #include "osl/eval/experimental/testEval.h"
 #include "osl/progress/experimental/testProgress.h"
 #include "osl/misc/milliSeconds.h"
+#include "osl/misc/ncores.h"
 
 #include <boost/ptr_container/ptr_vector.hpp>
 #include <boost/scoped_ptr.hpp>
@@ -177,7 +178,7 @@ int main(int argc, char **argv)
     std::cerr << options << std::endl;
     return 0;
   }
-  if (num_cpus == 0 || num_cpus > 8) {
+  if (num_cpus == 0 || (int)num_cpus > osl::misc::ncores()) {
     std::cerr << "do you really have so many cpus? " << num_cpus << "\n";
     return 1;
   }    
