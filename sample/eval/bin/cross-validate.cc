@@ -47,6 +47,7 @@ static void validate(double search_window_for_validation,
     order_lb.merge(results[j].order_lb);
     order_ub.merge(results[j].order_ub);
     toprated.merge(results[j].toprated);
+    toprated_strict.merge(results[j].toprated_strict);
     record_processed += results[j].record_processed;
   }
   os << "\n  mean errors in search " << werror.getAverage() << "\n";
