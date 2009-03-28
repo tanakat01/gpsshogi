@@ -57,6 +57,7 @@
 #include "../../osl/lib/effect/liberty8.cc"
 #include "../../osl/lib/effect/liberty8Table.cc"
 #include "../../osl/lib/effect/numSimpleEffect.cc"
+#include "../../osl/lib/effect/effectedNumTable.cc"
 #include "../../osl/lib/mobility/allMobility.cc"
 #include "../../osl/lib/mobility/mobilityTable.cc"
 #include "../../osl/lib/container/bitXmask.cc"
