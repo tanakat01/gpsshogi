@@ -18,6 +18,7 @@
 #include <boost/scoped_ptr.hpp>
 #include <boost/program_options.hpp>
 #include <boost/thread/thread.hpp>
+#include <boost/tuple/tuple.hpp>
 #include <ext/algorithm>
 #include <vector>
 #include <algorithm>
@@ -602,7 +603,7 @@ struct AggregateStream
   }
 };
 
-double run_cross_validation(int cross_start, int cross_num, int max_progress, bool allow_skip)
+boost::tuple<double,double,double> run_cross_validation(int cross_start, int cross_num, int max_progress, bool allow_skip)
 {
   const KisenAnalyzer::OtherConfig config = 
     {
@@ -619,12 +620,14 @@ double run_cross_validation(int cross_start, int cross_num, int max_progress, bo
     cross_configs[j].allow_skip_in_cross_validation = allow_skip;
     threads.push_back(new boost::thread(Validator(cross_configs[j], config, results+j)));
   }
-  stat::Average werror;
+  stat::Average werror, toprated, toprated_strict;
   for (size_t j=0; j<num_cpus; ++j) {
     threads[j].join();
     werror.merge(results[j].werrors);
+    toprated.merge(results[j].toprated);
+    toprated_strict.merge(results[j].toprated_strict);
   }
-  return werror.getAverage();
+  return boost::make_tuple(werror.getAverage(), toprated.getAverage(), toprated_strict.getAverage());
 }
 
 void analyze(const std::string& output_prefix, 
@@ -667,16 +670,22 @@ void analyze(const std::string& output_prefix,
     os << "iteration " << i << "\n";
     time_t now = time(0);
     os << " cross validation " << ctime(&now);
-    const double error = run_cross_validation(cross_start, num_records, max_progress, i == 0 || ! rotate_record);
-    os << "\n  mean errors in search " << error << "\n";
+    boost::tuple<double, double, double> error
+      = run_cross_validation(cross_start, num_records, max_progress, i == 0 || ! rotate_record);
+    os << "\n  mean errors in search " << error.get<0>() 
+       << " top " << error.get<1>()*100.0
+       << "% (" << error.get<2>()*100.0 << "%)" << "\n";
     os.flush();
 
     if (second_cross_start >= 0) {
       assert(! rotate_record);
       time_t now = time(0);
       os << " cross validation (2) " << ctime(&now);
-      double error = run_cross_validation(second_cross_start, num_records, max_progress, true);
-      os << "\n  mean errors in search " << error << "\n";
+      boost::tuple<double, double, double> error
+	= run_cross_validation(second_cross_start, num_records, max_progress, true);
+      os << "\n  mean errors in search " << error.get<0>() 
+	 << " top " << error.get<1>()*100.0
+	 << "% (" << error.get<2>()*100.0 << "%)" << "\n";
       os.flush();
     }
 
@@ -689,7 +698,7 @@ void analyze(const std::string& output_prefix,
       osl::vector<boost::tuple<int,double> > all;
       for (size_t j=0; j<num_cpus; ++j)
 	all.insert(all.end(), results[j].all_errors.begin(), results[j].all_errors.end());
-      rotate_record->rotate(all, error);
+      rotate_record->rotate(all, error.get<0>());
     }
 
     now = time(0);
@@ -710,10 +719,12 @@ void analyze(const std::string& output_prefix,
 	threads.push_back(new boost::thread(PVGenerator(pv_base, false,
 							record_configs[j], config, results+j)));
       }
-      stat::Average werror;
+      stat::Average werror, toprated, toprated_strict;
       for (size_t j=0; j<num_cpus; ++j) {
 	threads[j].join();
 	werror.merge(results[j].werrors);
+	toprated.merge(results[j].toprated);
+	toprated_strict.merge(results[j].toprated_strict);
 	total_node_count += results[j].node_count;
 	skip_by_rating += results[j].skip_by_rating;
       }
@@ -722,7 +733,9 @@ void analyze(const std::string& output_prefix,
 		<< total_node_count / timer.elapsedSeconds() << " nodes/sec\n";
       std::cerr << "  cpu time " << consumed / CLOCKS_PER_SEC 
 		<< "  skip by rating " << skip_by_rating << "\n";
-      os << "  mean errors in search (training data) " << werror.getAverage() << "\n";
+      os << "\n  mean errors in search " << werror.getAverage()
+	 << " top " << toprated.getAverage()*100.0
+	 << "% (" << toprated_strict.getAverage()*100.0 << "%)" << "\n";
       os.flush();
     }
     
