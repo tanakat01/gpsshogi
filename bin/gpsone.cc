@@ -4,6 +4,7 @@
 #ifndef NDEBUG
 #  define NDEBUG
 #endif
+#define GPSONE
 
 #include "../../osl/lib/rating/feature.cc"
 #include "../../osl/lib/rating/group.cc"
@@ -155,8 +156,6 @@
 #include "../../osl/lib/effect_util/neighboring25Direct.cc"
 #include "../../osl/lib/effect_util/sendOffPosition.cc"
 #include "../../osl/lib/effect_util/neighboring8Effect.cc"
-#include "../../osl/lib/effect_util/pin.cc"
-// #include "../../osl/lib/effect_util/virtualPin.cc"
 
 #include "../../osl/lib/checkmate/immediateCheckmateTable.cc"
 #include "../../osl/lib/checkmate/proofNumberTable.cc"
