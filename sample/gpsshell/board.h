@@ -22,8 +22,8 @@ namespace osl
      public:
        Board();
        ~Board();
-       bool next();
-       bool prev();
+       bool next(size_t n=1);
+       bool prev(size_t n=1);
        void first();
        void last();
        void move(const osl::Move move);

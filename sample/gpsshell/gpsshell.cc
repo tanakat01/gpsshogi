@@ -1,5 +1,6 @@
 #include "board.h"
 #include "httpclient.h"
+#include "ignorelist.h"
 #include "SReadline.h"
 #include "book.h"
 #include "osl/eval/progressEval.h"
@@ -68,6 +69,7 @@ static boost::scoped_ptr<osl::gpsshell::Board> board;
 static std::vector<osl::gpsshell::Board> boards;
 
 static boost::scoped_ptr<osl::gpsshell::Book> the_book;
+static osl::gpsshell::IgnoreList the_ignorelist;
     
 struct MyElement : public Element
 {
@@ -180,6 +182,8 @@ void open(const std::vector<string>& params)
     board->setMoves(file.getInitialState(), moves);
     board->setTime(time);
     board->setSearchInfo(search_info);
+    if (params.size() == 3)
+      board->next(boost::lexical_cast<size_t>(params[2]));
   }
   else if (boost::algorithm::iequals(".ki2", ext))
   {
@@ -714,6 +718,91 @@ void openingInclude(const std::vector<string>& params)
   }
 }
 
+void setIgnoreList(const std::vector<string>& params)
+{
+  if (params.size() != 2)
+    return;
+  const std::string& path = params[1];
+  the_ignorelist.openFile(path);
+}
+
+void ignoreListShow(const std::vector<string>& params)
+{
+  if (the_ignorelist.isEmpty())
+    return;
+
+  const osl::gpsshell::IgnoreList::index_t index = the_ignorelist.getCurrentIndex();
+  std::vector<std::string> args;
+  args.push_back("open");
+  args.push_back(index.get<0>().file_string());
+  args.push_back(boost::lexical_cast<std::string>(index.get<1>()));
+  const std::string& comment = index.get<2>();
+  if (!comment.empty())
+  std::cout << boost::format("%s\n") % comment;
+
+  std::cout << boost::format("%s %s\n")
+               % args[1] % args[2];
+  open(args);
+}
+
+void ignoreListNext(const std::vector<std::string>& params)
+{
+  if (!the_ignorelist.hasNext())
+  {
+    std::cout << "There is no next game.\n";
+    return;
+  }
+
+  the_ignorelist.next();
+  std::vector<std::string> args;
+  args.push_back("ignorelist_show");
+  ignoreListShow(args);
+}
+
+void ignoreListPrev(const std::vector<std::string>& params)
+{
+  if (!the_ignorelist.hasPrev())
+  {
+    std::cout << "There is no previous game.\n";
+    return;
+  }
+
+  the_ignorelist.prev();
+  std::vector<std::string> args;
+  args.push_back("ignorelist_show");
+  ignoreListShow(args);
+}
+
+void ignoreListFirst(const std::vector<std::string>& params)
+{
+  the_ignorelist.first();
+  std::vector<std::string> args;
+  args.push_back("ignorelist_show");
+  ignoreListShow(args);
+}
+
+void ignoreListLast(const std::vector<std::string>& params)
+{
+  the_ignorelist.last();
+  std::vector<std::string> args;
+  args.push_back("ignorelist_show");
+  ignoreListShow(args);
+}
+
+void ignoreListShowAll(const std::vector<std::string>& params)
+{
+  the_ignorelist.first();
+  std::vector<std::string> args;
+  while (the_ignorelist.hasNext())
+  {
+    args.clear();
+    args.push_back("ignorelist_next");
+    ignoreListNext(args);
+
+    std::cout << "\n";
+  }
+}
+
 #ifdef OSL_SMP
 void setNumCPUs(const std::vector<string>& params)
 {
@@ -877,6 +966,14 @@ void setCommands(SReadline& reader,
   container.push_back( MyElement( "oshow",            osl::gpsshell::openingShow ) );
   container.push_back( MyElement( "onext",            osl::gpsshell::openingNext ) );
   container.push_back( MyElement( "oinclude",         osl::gpsshell::openingInclude ) );
+  // --- commands rerated with ignore lists
+  container.push_back( MyElement( "set_ignorelists",    osl::gpsshell::setIgnoreList ) );
+  container.push_back( MyElement( "ignorelist_show",    osl::gpsshell::ignoreListShow ) );
+  container.push_back( MyElement( "ignorelist_showall", osl::gpsshell::ignoreListShowAll ) );
+  container.push_back( MyElement( "ignorelist_next",    osl::gpsshell::ignoreListNext ) );
+  container.push_back( MyElement( "ignorelist_prev",    osl::gpsshell::ignoreListPrev ) );
+  container.push_back( MyElement( "ignorelist_first",   osl::gpsshell::ignoreListFirst ) );
+  container.push_back( MyElement( "ignorelist_last",    osl::gpsshell::ignoreListLast ) );
 #ifdef OSL_SMP
   container.push_back( MyElement( "set_num_cpus",   osl::gpsshell::setNumCPUs ) );
 #endif

@@ -23,32 +23,34 @@ Board::~Board()
 }
 
 bool osl::gpsshell::
-Board::next()
+Board::next(size_t n)
 {
-  if (current_move >= moves.size())
+  while (n--)
   {
-    std::cout << "false" << std::endl;
-    return false;
+    if (current_move >= moves.size())
+    {
+      std::cout << "false" << std::endl;
+      return false;
+    }
+    else
+      current_move++;
   }
-  else
-  {
-    current_move++;
-    return true;
-  }
+  return true;
 }
 
 bool osl::gpsshell::
-Board::prev()
+Board::prev(size_t n)
 {
-  if (current_move <= 0)
+  while (n--)
   {
-    return false;
+    if (current_move <= 0)
+    {
+      return false;
+    }
+    else
+      current_move--;
   }
-  else
-  {
-    current_move--;
-    return true;
-  }
+  return true;
 }
 
 void osl::gpsshell::
