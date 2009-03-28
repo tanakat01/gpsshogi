@@ -321,8 +321,7 @@ CheckMoveViewer::check_state CheckMoveViewer::analyze(const osl::state::SimpleSt
   osl::Move checkmateMove;
   osl::checkmate::AttackOracleAges age;
   osl::state::HashEffectState state(sstate);
-  const bool king_in_check
-    = osl::EffectUtil::isKingInCheck(state.getTurn(), state);
+  const bool king_in_check = state.inCheck();
   if (change_turn && (!king_in_check))
     state.changeTurn();
   const osl::PathEncoding path(state.getTurn());
