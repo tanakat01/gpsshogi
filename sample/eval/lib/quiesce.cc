@@ -180,12 +180,12 @@ Quiesce::search(int alpha, int beta, int depth_left)
 
   const Player turn = state()->getTurn();
   assert(! eval::betterThan(turn, alpha, beta));
-  if (EffectUtil::isKingInCheck(alt(turn), *state()))
+  if (state()->inCheck(alt(turn)))
     return infty(turn);
 
   const int initial_alpha = alpha;
   int best_value = -infty(turn);
-  const bool is_king_in_check = EffectUtil::isKingInCheck(turn, *state());
+  const bool is_king_in_check = state()->inCheck();
   Move best_move;
   assert(history.size() < this->pv.size());
   MoveVector& cur_pv = pv[history.size()];
