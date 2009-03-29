@@ -720,17 +720,20 @@ void openingInclude(const std::vector<string>& params)
 
 void setIgnoreList(const std::vector<string>& params)
 {
-  if (params.size() != 2)
+  if (params.size() != 2) {
+    std::cerr << "set_ignorelists filename\n";
     return;
+  }
   const std::string& path = params[1];
   the_ignorelist.openFile(path);
 }
 
 void ignoreListShow(const std::vector<string>& params)
 {
-  if (the_ignorelist.isEmpty())
+  if (the_ignorelist.isEmpty()) {
+    std::cerr << "set \"set_ignorelists filename\" first\n";
     return;
-
+  }
   const osl::gpsshell::IgnoreList::index_t index = the_ignorelist.getCurrentIndex();
   std::vector<std::string> args;
   args.push_back("open");
@@ -775,6 +778,10 @@ void ignoreListPrev(const std::vector<std::string>& params)
 
 void ignoreListFirst(const std::vector<std::string>& params)
 {
+  if (the_ignorelist.isEmpty()) {
+    std::cerr << "set \"set_ignorelists filename\" first\n";
+    return;
+  }
   the_ignorelist.first();
   std::vector<std::string> args;
   args.push_back("ignorelist_show");
@@ -783,6 +790,10 @@ void ignoreListFirst(const std::vector<std::string>& params)
 
 void ignoreListLast(const std::vector<std::string>& params)
 {
+  if (the_ignorelist.isEmpty()) {
+    std::cerr << "set \"set_ignorelists filename\" first\n";
+    return;
+  }
   the_ignorelist.last();
   std::vector<std::string> args;
   args.push_back("ignorelist_show");
@@ -791,8 +802,14 @@ void ignoreListLast(const std::vector<std::string>& params)
 
 void ignoreListShowAll(const std::vector<std::string>& params)
 {
+  if (the_ignorelist.isEmpty()) {
+    std::cerr << "set \"set_ignorelists filename\" first\n";
+    return;
+  }
   the_ignorelist.first();
   std::vector<std::string> args;
+  args.push_back("ignorelist_show");
+  ignoreListShow(args);
   while (the_ignorelist.hasNext())
   {
     args.clear();
@@ -967,7 +984,7 @@ void setCommands(SReadline& reader,
   container.push_back( MyElement( "onext",            osl::gpsshell::openingNext ) );
   container.push_back( MyElement( "oinclude",         osl::gpsshell::openingInclude ) );
   // --- commands rerated with ignore lists
-  container.push_back( MyElement( "set_ignorelists",    osl::gpsshell::setIgnoreList ) );
+  container.push_back( MyElement( "set_ignorelists %file",    osl::gpsshell::setIgnoreList ) );
   container.push_back( MyElement( "ignorelist_show",    osl::gpsshell::ignoreListShow ) );
   container.push_back( MyElement( "ignorelist_showall", osl::gpsshell::ignoreListShowAll ) );
   container.push_back( MyElement( "ignorelist_next",    osl::gpsshell::ignoreListNext ) );

@@ -48,7 +48,7 @@ namespace osl
        */
       bool hasNext() const
       {
-        return isEmpty() || 
+        return ! isEmpty() &&
                (current < lines.size()-1);
       }
 
@@ -57,7 +57,7 @@ namespace osl
        */
       bool hasPrev() const
       {
-        return isEmpty() || (current > 0);
+        return ! isEmpty() && (current > 0);
       }
 
       /**
