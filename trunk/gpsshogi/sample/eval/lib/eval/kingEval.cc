@@ -2830,6 +2830,59 @@ void gpsshogi::King3PiecesXY::featuresKing(
 	   DIAGONAL), weight);
 }
 
+template <osl::Player Defense, osl::Ptype PTYPE>
+void gpsshogi::GoldAndSilverNearKing::countPiece(const NumEffectState &state,
+						 CArray<int, 3> &out) const
+{
+  const Position king = state.getKingPosition<Defense>();
+  for (int i = PtypeTraits<PTYPE>::indexMin;
+       i < PtypeTraits<PTYPE>::indexLimit;
+       ++i)
+  {
+    const Piece piece = state.getPieceOf(i);
+    if (piece.isOnBoard() && piece.owner() == Defense)
+    {
+      const Position pos = piece.position();
+      const int y_diff = std::abs(pos.y() - king.y());
+      const int x_diff = std::abs(pos.x() - king.x());
+      if (y_diff <= 2 && x_diff <= 3)
+      {
+	++out[std::max(x_diff, y_diff) - 1];
+      }
+    }
+  }
+}
+
+template <osl::Player Defense>
+void gpsshogi::GoldAndSilverNearKing::featuresKing(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &diffs) const
+{
+  CArray<int, 3> count;
+  count.fill(0);
+  countPiece<Defense, GOLD>(state, count);
+  countPiece<Defense, SILVER>(state, count);
+  int total = 0;
+  for (size_t i = 0; i < count.size(); ++i)
+  {
+    total += count[i];
+    if (total != 0)
+    {
+      diffs.add(index<Defense>(state.getKingPosition<Defense>(), i, total),
+		Defense == BLACK ? 1 : -1);
+    }
+  }
+}
+
+void gpsshogi::GoldAndSilverNearKing::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &diffs) const
+{
+  featuresKing<BLACK>(state, diffs);
+  featuresKing<WHITE>(state, diffs);
+}
+
+
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
 // ;;; mode:c++

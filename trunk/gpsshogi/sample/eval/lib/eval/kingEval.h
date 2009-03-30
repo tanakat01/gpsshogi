@@ -1299,6 +1299,34 @@ namespace gpsshogi
       const NumEffectState &state,
       IndexCacheI<MaxActiveWithDuplication> &diffs) const;
   };
+  
+  class GoldAndSilverNearKing : public FeaturesOneNonUniq
+  {
+  public:
+    // gold + silver, king_x, king_y, distance [1-3]
+    GoldAndSilverNearKing() : FeaturesOneNonUniq(9 * 5 * 9 * 3) { }
+    const std::string name() const { return "GoldAndSilverNearKing"; }
+    size_t macActive() const { return 2; }
+  protected:
+    void featuresOneNonUniq(
+      const NumEffectState &state,
+      IndexCacheI<MaxActiveWithDuplication> &diffs) const;
+  private:
+    template <Player Defense>
+    void featuresKing(
+      const NumEffectState &state,
+      IndexCacheI<MaxActiveWithDuplication> &diffs) const;
+    template <Player Defense, Ptype PTYPE>
+    void countPiece(const NumEffectState &state,
+		    CArray<int, 3> &out) const;
+    template <Player Defense>
+    int index(const Position king, int distance0, int count) const
+    {
+      int king_x = (king.x() > 5 ? 10 - king.x() : king.x());
+      int king_y = (Defense == WHITE ? 10 - king.y() : king.y());
+      return king_x + 5 * (king_y + 9 * (distance0 + 3 * count));
+    }
+  };
 }
 
 
