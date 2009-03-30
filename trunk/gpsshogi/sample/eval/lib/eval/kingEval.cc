@@ -2891,25 +2891,25 @@ featuresKing(const NumEffectState &state,
   const int weight = (P == BLACK ? 1 : -1);
   if (P == BLACK)
   {
-    diffs.add(index<BLACK, UL>(king, state.getKingMobility(P, UL), 0), weight);
-    diffs.add(index<BLACK, U>(king, state.getKingMobility(P, U), 1), weight);
-    diffs.add(index<BLACK, UR>(king, state.getKingMobility(P, UR), 2), weight);
-    diffs.add(index<BLACK, L>(king, state.getKingMobility(P, L), 3), weight);
-    diffs.add(index<BLACK, R>(king, state.getKingMobility(P, R), 4), weight);
-    diffs.add(index<BLACK, DL>(king, state.getKingMobility(P, DL), 5), weight);
-    diffs.add(index<BLACK, D>(king, state.getKingMobility(P, D), 6), weight);
-    diffs.add(index<BLACK, DR>(king, state.getKingMobility(P, DR), 7), weight);
+    diffs.add(index<BLACK, UL>(king, state.kingMobilityAbs(P, UL), 0), weight);
+    diffs.add(index<BLACK, U>(king, state.kingMobilityAbs(P, U), 1), weight);
+    diffs.add(index<BLACK, UR>(king, state.kingMobilityAbs(P, UR), 2), weight);
+    diffs.add(index<BLACK, L>(king, state.kingMobilityAbs(P, L), 3), weight);
+    diffs.add(index<BLACK, R>(king, state.kingMobilityAbs(P, R), 4), weight);
+    diffs.add(index<BLACK, DL>(king, state.kingMobilityAbs(P, DL), 5), weight);
+    diffs.add(index<BLACK, D>(king, state.kingMobilityAbs(P, D), 6), weight);
+    diffs.add(index<BLACK, DR>(king, state.kingMobilityAbs(P, DR), 7), weight);
   }
   else
   {
-    diffs.add(index<WHITE, UL>(king, state.getKingMobility(P, UL), 7), weight);
-    diffs.add(index<WHITE, U>(king, state.getKingMobility(P, U), 6), weight);
-    diffs.add(index<WHITE, UR>(king, state.getKingMobility(P, UR), 5), weight);
-    diffs.add(index<WHITE, L>(king, state.getKingMobility(P, L), 4), weight);
-    diffs.add(index<WHITE, R>(king, state.getKingMobility(P, R), 3), weight);
-    diffs.add(index<WHITE, DL>(king, state.getKingMobility(P, DL), 2), weight);
-    diffs.add(index<WHITE, D>(king, state.getKingMobility(P, D), 1), weight);
-    diffs.add(index<WHITE, DR>(king, state.getKingMobility(P, DR), 0), weight);
+    diffs.add(index<WHITE, UL>(king, state.kingMobilityAbs(P, UL), 7), weight);
+    diffs.add(index<WHITE, U>(king, state.kingMobilityAbs(P, U), 6), weight);
+    diffs.add(index<WHITE, UR>(king, state.kingMobilityAbs(P, UR), 5), weight);
+    diffs.add(index<WHITE, L>(king, state.kingMobilityAbs(P, L), 4), weight);
+    diffs.add(index<WHITE, R>(king, state.kingMobilityAbs(P, R), 3), weight);
+    diffs.add(index<WHITE, DL>(king, state.kingMobilityAbs(P, DL), 2), weight);
+    diffs.add(index<WHITE, D>(king, state.kingMobilityAbs(P, D), 1), weight);
+    diffs.add(index<WHITE, DR>(king, state.kingMobilityAbs(P, DR), 0), weight);
   }
 }
 
@@ -2932,7 +2932,7 @@ featuresKing(const NumEffectState &state,
   for (int i = UL; i <= DR; ++i)
   {
     const Direction dir = static_cast<Direction>(i);
-    const Position end = state.getKingMobility(P, dir);
+    const Position end = state.kingMobilityAbs(P, dir);
     sum += ((dir == L || dir == R) ? std::abs(king.x() - end.x()) :
 	    std::abs(king.y() - end.y()));
   }
