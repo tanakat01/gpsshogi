@@ -1241,7 +1241,7 @@ namespace gpsshogi
   public:
     King3PiecesXY() : FeaturesOneNonUniq(DIM) { }
     const std::string name() const { return "King3PiecesXY"; }
-    size_t macActive() const { return 16; }
+    size_t maxActive() const { return 16; }
   protected:
     void featuresOneNonUniq(
       const NumEffectState &state,
@@ -1326,6 +1326,53 @@ namespace gpsshogi
       int king_y = (Defense == WHITE ? 10 - king.y() : king.y());
       return king_x + 5 * (king_y + 9 * (distance0 + 3 * count));
     }
+  };
+
+  class KingMobility : public FeaturesOneNonUniq
+  {
+  private:
+    template<Player P, Direction Dir>
+    int index(Position king, Position end, int dir) const
+    {
+      const int king_x = (king.x() > 5 ? 10 - king.x() : king.x()) - 1;
+      const int king_y = (P == BLACK ? king.y() : 10 - king.y()) - 1;
+      const int mobility = ((Dir == L || Dir == R) ?
+			    std::abs(end.x() - king.x()) :
+			    std::abs(end.y() - king.y())) - 1;
+      return king_x + 5 * (king_y + 9 * (dir + 8 * mobility));
+    }
+    template <Player P>
+    void featuresKing(const NumEffectState &state,
+		      IndexCacheI<MaxActiveWithDuplication> &diffs) const;
+  public:
+    // Mobility, Dir, king_x, king_y
+    KingMobility() : FeaturesOneNonUniq(9 * 8 * 5 * 9) { }
+    void featuresOneNonUniq(const NumEffectState &,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "KingMobility"; }
+    size_t maxActive() const { return 16; }
+  };
+
+  class KingMobilitySum : public FeaturesOneNonUniq
+  {
+  private:
+    template<Player P>
+    int index(Position king, int mobility) const
+    {
+      const int king_x = (king.x() > 5 ? 10 - king.x() : king.x()) - 1;
+      const int king_y = (P == BLACK ? king.y() : 10 - king.y()) - 1;
+      return king_x + 5 * (king_y + 9 * mobility);
+    }
+    template <Player P>
+    void featuresKing(const NumEffectState &state,
+		      IndexCacheI<MaxActiveWithDuplication> &diffs) const;
+  public:
+    // Mobility, king_x, king_y
+    KingMobilitySum() : FeaturesOneNonUniq(65 * 5 * 9) { }
+    void featuresOneNonUniq(const NumEffectState &,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "KingMobilitySum"; }
+    size_t maxActive() const { return 2; }
   };
 }
 
