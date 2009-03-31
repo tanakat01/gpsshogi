@@ -214,7 +214,6 @@ void play(int argc,char **argv)
     black_book.reset(new NullBook());
     white_book.reset(new NullBook());
   }
-#ifndef MINIMAL
   else if (opening_options.kisen_id >= 0)
   {
     const RecordTracer tracer = 
@@ -224,7 +223,6 @@ void play(int argc,char **argv)
     black_book.reset(new RecordTracer(tracer));
     white_book.reset(new RecordTracer(tracer));
   }
-#endif
   else if (!opening_options.csa_filename.empty())
   {
     record::csa::CsaFile csa(opening_options.csa_filename);
