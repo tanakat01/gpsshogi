@@ -1241,6 +1241,7 @@ gpsshogi::EffectProgressFeatureEval::EffectProgressFeatureEval()
   all.push_back(new Effect5x3PerEffect<true>);
   all.push_back(new AttackPieces5x5X);
   all.push_back(new AttackPieces5x5Y);
+  all.push_back(new Effect5x3PerEffect<false>);
   addFinished();
 }
 
@@ -1261,12 +1262,13 @@ gpsshogi::StableEffectProgressFeatureEval::StableEffectProgressFeatureEval()
   all.push_back(new Effect5x3PerEffect<true>);
   all.push_back(new AttackPieces5x5X);
   all.push_back(new AttackPieces5x5Y);
+  all.push_back(new Effect5x3PerEffect<false>);
   addFinished();
 }
 
 double gpsshogi::StableEffectProgressFeatureEval::meanAbsProgress() const
 {
-  return 16.0;
+  return 1.0;
 }
 
 void gpsshogi::
