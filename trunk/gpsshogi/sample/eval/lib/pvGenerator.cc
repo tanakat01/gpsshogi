@@ -67,6 +67,10 @@ KisenAnalyzer::init()
 void gpsshogi::KisenAnalyzer::operator()()
 {
   result->werrors.clear();
+  result->toprated.clear();
+  result->toprated_strict.clear();
+  result->order_lb.clear();
+  result->order_ub.clear();
   result->record_processed = result->skip_by_rating = 0;
   result->node_count = 0;
   result->all_errors.clear();
@@ -480,8 +484,10 @@ PVGenerator::forEachPosition(int record_id, int position_id,
     cur_errors += SigmoidUtil::tx((value - best_value)*turn_coef, config.my_eval->pawnValue());
     values.push_back(std::make_pair(value*turn_coef, pv));
   }
+  std::sort(values.begin(), values.end());
+  result->toprated.add(values.back().first <= best_value*turn_coef);
+  result->toprated_strict.add(values.back().first < best_value*turn_coef);
   if (limit_sibling_10) {
-    std::sort(values.begin(), values.end());
     size_t i=0;
     for (;i<values.size(); ++i) 
       if (values[i].first > best_value*turn_coef)

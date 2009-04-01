@@ -282,9 +282,8 @@ namespace gpsshogi
       featuresOne(state, values);
 #ifndef L1BALL_NO_SORT
       assert(values.size() <= maxActiveOne());
-#endif
-
       FixedCapacityVector<std::pair<int, int>, MaxActiveWithDuplication> delay_diffs;
+#endif
       for (size_t i = 0; i < values.size(); ++i)
       {
 	const int c = progress_max/2;
@@ -292,8 +291,13 @@ namespace gpsshogi
 	{
 	  diffs.push_back(std::make_pair(values[i].first + offset,
 					 values[i].second * 2 * (c - progress)));
-	  delay_diffs.push_back(std::make_pair(values[i].first + offset + one_dim,
-					       values[i].second * 2 * progress));
+	  std::pair<int, double> mid = std::make_pair(values[i].first + offset + one_dim,
+						      values[i].second * 2 * progress);
+#ifdef L1BALL_NO_SORT
+	  diffs.push_back(mid);
+#else
+	  delay_diffs.push_back(mid);
+#endif
 	  value[0] += values[i].second * openingValue(values[i].first);
 	  value[1] += values[i].second * midgameValue(values[i].first);
 	}
@@ -301,13 +305,20 @@ namespace gpsshogi
 	{
 	  diffs.push_back(std::make_pair(values[i].first + offset + one_dim,
 					 values[i].second * 2 * (progress_max - progress)));
-	  delay_diffs.push_back(std::make_pair(values[i].first + offset + one_dim*2,
-					       values[i].second * 2 * (progress - c)));
+	  std::pair<int, double> endgame = std::make_pair(values[i].first + offset + one_dim*2,
+							  values[i].second * 2 * (progress - c));
+#ifdef L1BALL_NO_SORT
+	  diffs.push_back(endgame);
+#else
+	  delay_diffs.push_back(endgame);
+#endif
 	  value[1] += values[i].second * midgameValue(values[i].first);
 	  value[2] += values[i].second * endgameValue(values[i].first);
 	}
       }
+#ifndef L1BALL_NO_SORT
       diffs.insert(diffs.end(), delay_diffs.begin(), delay_diffs.end());
+#endif
     }
     int openingValue(int i) const { return stageValue(i, 0); }
     int midgameValue(int i) const { return stageValue(i, 1); }
@@ -346,16 +357,21 @@ namespace gpsshogi
       featuresOne(state, values);
 #ifndef L1BALL_NO_SORT
       assert(values.size() <= maxActiveOne());
-#endif
       FixedCapacityVector<std::pair<int, int>, MaxActiveWithDuplication> delay_diffs;
+#endif
       for (size_t i = 0; i < values.size(); ++i)
       {
 	if (progress < c0) 
 	{
 	  diffs.push_back(std::make_pair(values[i].first + offset,
 					 values[i].second * w2 * (c0 - progress)));
-	  delay_diffs.push_back(std::make_pair(values[i].first + offset + one_dim,
-					       values[i].second * w2 * progress));
+	  std::pair<int,double> midgame = std::make_pair(values[i].first + offset + one_dim,
+							 values[i].second * w2 * progress);
+#ifdef L1BALL_NO_SORT
+	  diffs.push_back(midgame);
+#else
+	  delay_diffs.push_back(midgame);
+#endif
 	  value[0] += values[i].second * openingValue(values[i].first);
 	  value[1] += values[i].second * midgameValue(values[i].first);
 	}
@@ -363,8 +379,13 @@ namespace gpsshogi
 	{
 	  diffs.push_back(std::make_pair(values[i].first + offset + one_dim,
 					 values[i].second * w2 * (c1 - progress)));
-	  delay_diffs.push_back(std::make_pair(values[i].first + offset + one_dim*2,
-					       values[i].second * w2 * (progress - c0)));
+	  std::pair<int,double> midgame2 = std::make_pair(values[i].first + offset + one_dim*2,
+							  values[i].second * w2 * (progress - c0));
+#ifdef L1BALL_NO_SORT
+	  diffs.push_back(midgame2);
+#else
+	  delay_diffs.push_back(midgame2);
+#endif
 	  value[1] += values[i].second * midgameValue(values[i].first);
 	  value[2] += values[i].second * midgame2Value(values[i].first);
 	}
@@ -372,13 +393,20 @@ namespace gpsshogi
 	{
 	  diffs.push_back(std::make_pair(values[i].first + offset + one_dim*2,
 					 values[i].second * c0 * (progress_max - progress)));
-	  delay_diffs.push_back(std::make_pair(values[i].first + offset + one_dim*3,
-					       values[i].second * c0 * (progress - c1)));
+	  std::pair<int,double> endgame = std::make_pair(values[i].first + offset + one_dim*3,
+							 values[i].second * c0 * (progress - c1));
+#ifdef L1BALL_NO_SORT
+	  diffs.push_back(endgame);
+#else
+	  delay_diffs.push_back(endgame);
+#endif
 	  value[2] += values[i].second * midgame2Value(values[i].first);
 	  value[3] += values[i].second * endgameValue(values[i].first);
 	}
       }
+#ifndef L1BALL_NO_SORT
       diffs.insert(diffs.end(), delay_diffs.begin(), delay_diffs.end());
+#endif
     }
     int openingValue(int i) const { return stageValue(i, 0); }
     int midgameValue(int i) const { return stageValue(i, 1); }
