@@ -733,7 +733,7 @@ void analyze(const std::string& output_prefix,
 		<< total_node_count / timer.elapsedSeconds() << " nodes/sec\n";
       std::cerr << "  cpu time " << consumed / CLOCKS_PER_SEC 
 		<< "  skip by rating " << skip_by_rating << "\n";
-      os << "\n  mean errors in search " << werror.getAverage()
+      os << "\n  mean errors in search (training data) " << werror.getAverage()
 	 << " top " << toprated.getAverage()*100.0
 	 << "% (" << toprated_strict.getAverage()*100.0 << "%)" << "\n";
       os.flush();
