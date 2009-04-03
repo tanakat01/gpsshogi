@@ -43,9 +43,11 @@ PROGRAMS = $(PROGRAM_SRCS:.cc=)
 OSL_HOME_FLAGS = -DOSL_HOME=\"$(shell dirname `dirname \`pwd\``)/osl\"
 
 gpsone: gpsone.cc gpsone.gcno gpsshogi.cc gpsoneprof
-	$(CXX) -o $@ $(CXXFLAGS) $(OSL_HOME_FLAGS) -fwhole-program -fprofile-use $(LDFLAGS) $< $(LDLIBS) $(LOADLIBES)
+	$(CXX) -o $@ $(CXXFLAGS) $(OSL_HOME_FLAGS) $(PROFILE_USE) $(LDFLAGS) $< $(LDLIBS) $(LOADLIBES)
 gpsoneprof: gpsone.cc gpsshogi.cc
-	$(CXX) -o $@ $(CXXFLAGS) $(OSL_HOME_FLAGS) -fwhole-program -fprofile-generate $(LDFLAGS) $< $(LDLIBS) $(LOADLIBES)
+	$(CXX) -o $@ $(CXXFLAGS) $(OSL_HOME_FLAGS) $(PROFILE_GENERATE) $(LDFLAGS) $< $(LDLIBS) $(LOADLIBES)
+gpsone-static: gpsone.cc
+	$(CXX) -o $@ $(CXXFLAGS) $(OSL_HOME_FLAGS) $(LDFLAGS) $< $(LDLIBS) $(LOADLIBES)
 
 gpsusi gpsshogi: $(FILE_OSL_STD)
 alphabetastat brinkmate: $(FILE_OSL_ALL)
