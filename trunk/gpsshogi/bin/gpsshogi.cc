@@ -95,7 +95,7 @@ void benchmark_more(SearchPlayer&, int num_problems);
 static bool game_started = false;
 void play(int argc,char **argv) 
 {
-  bool verbose = false;
+  int verbose = 0;
   int num_benchmark = 0;
   po::options_description other_options("Other options");
   other_options.add_options()
