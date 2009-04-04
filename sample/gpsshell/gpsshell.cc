@@ -979,7 +979,7 @@ void setCommands(SReadline& reader,
   container.push_back( MyElement( "set_last_color",   osl::gpsshell::setLastColor ) );
   container.push_back( MyElement( "set_verbose",   osl::gpsshell::setVerbose ) );
   // --- commands rerated with opening books
-  container.push_back( MyElement( "set_openingbook",  osl::gpsshell::setOpeningBook ) );
+  container.push_back( MyElement( "set_openingbook %file",  osl::gpsshell::setOpeningBook ) );
   container.push_back( MyElement( "oshow",            osl::gpsshell::openingShow ) );
   container.push_back( MyElement( "onext",            osl::gpsshell::openingNext ) );
   container.push_back( MyElement( "oinclude",         osl::gpsshell::openingInclude ) );
