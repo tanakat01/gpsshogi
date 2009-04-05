@@ -6,7 +6,8 @@ echo $0
 #server='wdoor.c.u-tokyo.ac.jp' # for test
 server="gserver.computer-shogi.org"
 
-table_size=4800000 # for 8GB?
+#table_size=4800000 # for 8GB?
+table_size=8000000 # for 16GB?
 
 export TABLE_SIZE=$table_size
 export TABLE_RECORD_LIMIT=200  
@@ -18,6 +19,6 @@ export SHOGIPASS=os4QRTvls
 #export CHALLENGE=t
 export SERVER=$server;
 export LIMIT=1600
-export GPSOPTS="-a -P -m35 -N8 -e test"
-
+export GPSOPTS="-a -P -m35 -N16 -e test"
+export GPSNAME="./gpsone -v -c"
 exec ./network.pl
