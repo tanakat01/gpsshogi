@@ -170,3 +170,33 @@ featuresOneNonUniq(const NumEffectState &state,
     }
   }
 }
+
+void gpsshogi::PtypeYPawnY::
+featuresOneNonUniq(const NumEffectState &state,
+		   IndexCacheI<MaxActiveWithDuplication>&diffs) const
+{
+  CArray2d<int, 2, 9> pawn_y;
+  pawn_y.fill(0);
+  for (int i = PtypeTraits<PAWN>::indexMin;
+       i < PtypeTraits<PAWN>::indexLimit;
+       ++i)
+  {
+    const Piece pawn = state.getPieceOf(i);
+    if (!pawn.isOnBoard())
+      continue;
+    pawn_y[pawn.owner()][pawn.position().x() - 1] = pawn.position().y();
+  }
+
+  for (int i = 0; i < Piece::SIZE; ++i)
+  {
+    const Piece piece = state.getPieceOf(i);
+    // only skip pawn, not ppawns
+    if (piece.ptype() == PAWN)
+      continue;
+    if (!piece.isOnBoard())
+      continue;
+    diffs.add(index(piece.owner(), piece.ptype(), piece.position().y(),
+		    pawn_y[piece.owner()][piece.position().x() - 1]),
+	      piece.owner() == BLACK ? 1 : -1);
+  }
+}
