@@ -147,3 +147,6 @@ KingXBothBlocked3 240
 KingXBothBlocked3Y 2160
 PtypeCountXY 6720
 PtypeCountXYAttack 6720
+LanceEffectPieceKingRelative 29376
+KingMobility 9720
+KingMobilitySum 8775
