@@ -8,7 +8,8 @@
 #include <tbb/concurrent_queue.h>
 #include <boost/shared_ptr.hpp>
 #include <boost/scoped_ptr.hpp>
-#include <boost/thread.hpp>
+#include <boost/thread/thread.hpp>
+#include <boost/thread/condition.hpp>
 
 namespace gpsshogi
 {
