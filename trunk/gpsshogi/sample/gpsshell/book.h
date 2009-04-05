@@ -58,6 +58,62 @@ namespace osl
         return the_book;
       }
     };
+
+
+    class WMoveStats
+    {
+      osl::record::opening::WMove wmove;
+      int black_wins;
+      int white_wins;    
+
+    public:
+      WMoveStats(const osl::record::opening::WMove& wmove,
+                 const int black_wins,
+                 const int white_wins)
+        : wmove(wmove),
+          black_wins(black_wins),
+          white_wins(white_wins)
+      {} 
+
+      const osl::record::opening::WMove& getWmove() const { return wmove; } 
+      int blackWins() const { return black_wins; }
+      int whiteWins() const { return white_wins; }
+      int trials() const { return black_wins + white_wins; }
+      double nwins() const
+      {
+        return (wmove.getMove().player() == osl::BLACK ? black_wins : white_wins);
+      }
+      double nlosses() const
+      {
+        return (wmove.getMove().player() == osl::BLACK ? white_wins : black_wins);
+      }
+      double winRate() const
+      {
+        return 1.0 * nwins() / trials();
+      }
+      double deviation() const
+      {
+        const double win_rate = winRate();
+        return sqrt( win_rate * (1.0-win_rate) / trials());
+      }
+    };
+
+    struct WMoveStatsSortByWeight : public std::binary_function<WMoveStats, WMoveStats, bool>
+    {
+      bool operator()(const WMoveStats& l, const WMoveStats& r) const 
+      {
+        return l.getWmove().getWeight() > r.getWmove().getWeight();
+      }
+    };
+
+    struct WMoveStatsSortByWins : public std::binary_function<WMoveStats, WMoveStats, bool>
+    {
+      bool operator()(const WMoveStats& l, const WMoveStats& r) const 
+      {
+        return l.nwins() > r.nwins();
+      }
+    };
+
   }
 }
 
