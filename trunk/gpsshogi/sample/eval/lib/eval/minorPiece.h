@@ -430,6 +430,36 @@ namespace gpsshogi
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
   };
+
+  class LanceEffectPieceKingRelative : public FeaturesOneNonUniq
+  {
+  private:
+    int index(Player p, Position pos, Position king,
+	      PtypeO ptypeO, bool attack) const
+    {
+      const int y_diff = (p == BLACK ? king.y() - pos.y() : pos.y() - king.y());
+      const int x_diff = std::abs(king.x() - pos.x());
+      if (p == WHITE)
+      {
+	ptypeO = newPtypeO(alt(getOwner(ptypeO)), getPtype(ptypeO));
+      }
+      return y_diff + 8 + x_diff * 17 + (ptypeO - PTYPEO_MIN) * 17 * 9 +
+	(attack ? 0 : 4896);
+    }
+
+    void addOne(const NumEffectState &state,
+		const Position pos, const Player player,
+		IndexCacheI<MaxActiveWithDuplication> &features) const;
+  public:
+    LanceEffectPieceKingRelative()
+      // attack, x_diff, y_diff
+      : FeaturesOneNonUniq(PTYPEO_SIZE * 2 * 9 * 17) { } 
+    const std::string name() const { return "LanceEffectPieceKingRelative"; }
+    size_t maxActive() const { return 8; }
+  protected:
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+  };
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_MINORPIECE_H */

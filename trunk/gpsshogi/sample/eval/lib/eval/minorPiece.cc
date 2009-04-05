@@ -1436,3 +1436,50 @@ KnightHeadOppPiecePawnOnStand::featuresOneNonUniq(
     }
   }
 }
+
+void gpsshogi::
+LanceEffectPieceKingRelative::addOne(
+  const NumEffectState &state,
+  const Position pos,
+  const Player player,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  const Offset offset = Board_Table.getOffset(player, U);
+  const Position self_king = state.getKingPosition(player);
+  const Position opp_king = state.getKingPosition(alt(player));
+  const int weight = (player == BLACK ? 1 : -1);
+  Position p = pos + offset;
+  while (state.getPieceAt(p).isEmpty())
+  {
+    p += offset;
+  }
+  if (!p.isOnBoard())
+  {
+    features.add(0 + 0 + (PTYPEO_EDGE - PTYPEO_MIN) * 17 * 9, weight);
+    features.add(0 + 0 + (PTYPEO_EDGE - PTYPEO_MIN) * 17 * 9 + 4896, weight);
+  }
+  else
+  {
+    features.add(index(player, p, opp_king, state.getPieceAt(p).ptypeO(),
+		       true), weight);
+    features.add(index(player, p, self_king, state.getPieceAt(p).ptypeO(),
+		       false), weight);
+  }
+}
+
+void gpsshogi::
+LanceEffectPieceKingRelative::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int i = PtypeTraits<LANCE>::indexMin;
+       i < PtypeTraits<LANCE>::indexLimit;
+       ++i)
+  {
+    const Piece p = state.getPieceOf(i);
+    if (p.isOnBoard() && !p.isPromoted())
+    {
+      addOne(state, p.position(), p.owner(), features);
+    }
+  }
+}
