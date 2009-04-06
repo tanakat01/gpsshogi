@@ -283,31 +283,33 @@ const std::string adjust_move_string(const std::string& src, const NumEffectStat
 
 void move(const std::vector<string>& params)
 {
-  if (params.size() != 2) {
+  if (params.size() < 2) {
     cout << "The move command supposes a move string" << endl;
     return;
   }
-  const std::string move_string = adjust_move_string(params[1], board->getState());
-  osl::Move move;
-  try {
-    move = osl::record::csa::strToMove(move_string, board->getState());
+  for (size_t i=1; i<params.size(); ++i) {
+    const std::string move_string = adjust_move_string(params[i], board->getState());
+    osl::Move move;
+    try {
+      move = osl::record::csa::strToMove(move_string, board->getState());
+    }
+    catch (std::runtime_error& e) {
+      std::cerr << "parse error " << e.what() << "\n";
+      return;
+    }
+    if (!move.isValid() || ! board->getState().isValidMove(move))
+    {
+      cout << "Invalid move: " << move << endl;
+      return;
+    }
+    if (!board->isEndOfMoves())
+    {
+      pushBoard();
+      board->shrink();
+    }
+    board->move(move);
+    board->showState();
   }
-  catch (std::runtime_error& e) {
-    std::cerr << "parse error " << e.what() << "\n";
-    return;
-  }
-  if (!move.isValid() || ! board->getState().isValidMove(move))
-  {
-    cout << "Invalid move: " << move << endl;
-    return;
-  }
-  if (!board->isEndOfMoves())
-  {
-    pushBoard();
-    board->shrink();
-  }
-  board->move(move);
-  board->showState();
 }
 
 void eval(const std::vector<string>& /*params*/)
