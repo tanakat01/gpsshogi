@@ -10,7 +10,10 @@ namespace osl
 {
   namespace gpsshell
   {
+    class WMoveStats;
+
     typedef std::vector<osl::record::opening::WMove> WMoveContainer;
+    typedef std::vector<WMoveStats> WMoveStatsContainer;
     
     class Book
     {
@@ -50,6 +53,15 @@ namespace osl
        */
       WMoveContainer getMoves(const osl::SimpleState& state, 
                               const osl::vector<osl::Move>& moves) const;
+      /**
+       * Return an array of WMoveStats in the book from a state. The items
+       * are sorted by weight and wins (desc).
+       *
+       * @param state a target state
+       * @param moves moves from the initial position to the state
+       */
+      WMoveStatsContainer getWMoveStats(const osl::SimpleState& state, 
+                                        const osl::vector<osl::Move>& moves) const;
       /**
        * Return a WeightedBook object.
        */

@@ -66,34 +66,9 @@ Book::showState(const osl::SimpleState& state,
   printer.print(state);
   std::cout << "\n";
 
-  osl::gpsshell::WMoveContainer wmoves = the_book->getMoves(state_index);
-  std::cout << boost::format("found %d moves\n") % wmoves.size();
+  osl::gpsshell::WMoveStatsContainer wstats = getWMoveStats(state, moves);
+  std::cout << boost::format("found %d moves\n") % wstats.size();
 
-  std::vector<osl::gpsshell::WMoveStats> wstats;
-  wstats.reserve(wmoves.size());
-  BOOST_FOREACH(const osl::record::opening::WMove& wmove, wmoves)
-  {
-    const int next_state_index = wmove.getStateIndex();
-    const int black_win        = the_book->getBlackWinCount(next_state_index);
-    const int white_win        = the_book->getWhiteWinCount(next_state_index);
-    osl::gpsshell::WMoveStats st(wmove, black_win, white_win);
-    wstats.push_back(st);
-  }
-
-  /*
-   * Sort:
-   *   weight such as wegiht > 0
-   *   #wins such as weight == 0
-   */
-  std::sort(wstats.begin(), wstats.end(), osl::gpsshell::WMoveStatsSortByWeight());
-  std::vector<osl::gpsshell::WMoveStats>::iterator it = wstats.begin();
-  for (/* none */; it != wstats.end(); ++it)
-  {
-    if (it->getWmove().getWeight() < 1)
-      break;
-  }
-  std::sort(it, wstats.end(), osl::gpsshell::WMoveStatsSortByWins());
-  
   BOOST_FOREACH(const osl::gpsshell::WMoveStats& st, wstats)
   {
     if (--max_count < 0) break;
@@ -113,15 +88,59 @@ osl::gpsshell::WMoveContainer osl::gpsshell::
 Book::getMoves(const osl::SimpleState& state, 
                const osl::vector<osl::Move>& moves) const
 {
-  const int state_index = getStateIndex(state, moves);
-  if (state_index < 0)
+  const osl::gpsshell::WMoveStatsContainer wstats
+    = getWMoveStats(state, moves);
+  
+  osl::gpsshell::WMoveContainer wmoves;
+
+  if (wstats.empty())
+    return wmoves; // empty
+  
+  BOOST_FOREACH(const osl::gpsshell::WMoveStats& ws, wstats)
   {
-    return WMoveContainer(); // empty
+    wmoves.push_back(ws.getWmove());
   }
 
-  WMoveContainer wmoves = the_book->getMoves(state_index);
-  std::sort(wmoves.begin(), wmoves.end(), osl::record::opening::WMoveSort());
   return wmoves;
+}
+
+osl::gpsshell::WMoveStatsContainer osl::gpsshell::
+Book::getWMoveStats(const osl::SimpleState& state, 
+                    const osl::vector<osl::Move>& moves) const
+{
+  const int state_index = getStateIndex(state, moves);
+  osl::gpsshell::WMoveStatsContainer wstats;
+
+  if (state_index < 0)
+    return wstats; // empty
+
+  {
+    WMoveContainer wmoves = the_book->getMoves(state_index);
+    wstats.reserve(wmoves.size());
+    BOOST_FOREACH(const osl::record::opening::WMove& wmove, wmoves)
+    {
+      const int next_state_index = wmove.getStateIndex();
+      const int black_win        = the_book->getBlackWinCount(next_state_index);
+      const int white_win        = the_book->getWhiteWinCount(next_state_index);
+      osl::gpsshell::WMoveStats st(wmove, black_win, white_win);
+      wstats.push_back(st);
+    }
+  }
+
+  /*
+   * Sort:
+   *   weight such as wegiht > 0
+   *   #wins such as weight == 0
+   */
+  std::sort(wstats.begin(), wstats.end(), osl::gpsshell::WMoveStatsSortByWeight());
+  osl::gpsshell::WMoveStatsContainer::iterator it = wstats.begin();
+  for (/* none */; it != wstats.end(); ++it)
+  {
+    if (it->getWmove().getWeight() < 1)
+      break;
+  }
+  std::sort(it, wstats.end(), osl::gpsshell::WMoveStatsSortByWins());
+  return wstats;
 }
 
 // ;;; Local Variables:
