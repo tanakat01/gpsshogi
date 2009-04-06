@@ -101,7 +101,7 @@ void osl::gpsshell::
 Board::showHistory() const
 {
   for (size_t i=0; i<current_move; ++i) {
-    std::cout << record::csa::show(moves[i]);
+    std::cout << " " << record::csa::show(moves[i]);
   }
   std::cout << std::endl;
 }
