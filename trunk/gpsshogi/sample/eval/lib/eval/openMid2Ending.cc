@@ -886,6 +886,10 @@ KOpenMid2Ending() : OpenMid2EndingBase(true)
   quadruple.push_back(new EvalComponentQuad(new KingXBlocked3));
   quadruple.push_back(new EvalComponentQuad(new KingXBlocked3Y));
   quadruple.push_back(new EvalComponentQuad(new PtypeCountXY));
+  quadruple.push_back(new EvalComponentQuad(new PtypeCountXYAttack));
+  quadruple.push_back(new EvalComponentQuad(new LanceEffectPieceKingRelative));
+  quadruple.push_back(new EvalComponentQuad(new KingMobility));
+  quadruple.push_back(new EvalComponentQuad(new KingMobilitySum));
   addFinished();
 }
 
@@ -1076,6 +1080,10 @@ StableOpenMid2Ending() : OpenMid2EndingBase(false)
   quadruple.push_back(new EvalComponentQuad(new KingXBlocked3));
   quadruple.push_back(new EvalComponentQuad(new KingXBlocked3Y));
   quadruple.push_back(new EvalComponentQuad(new PtypeCountXY));
+  quadruple.push_back(new EvalComponentQuad(new PtypeCountXYAttack));
+  quadruple.push_back(new EvalComponentQuad(new LanceEffectPieceKingRelative));
+  quadruple.push_back(new EvalComponentQuad(new KingMobility));
+  quadruple.push_back(new EvalComponentQuad(new KingMobilitySum));
   addFinished();
 }
 
