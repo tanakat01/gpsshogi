@@ -642,6 +642,12 @@ void openingNext(const std::vector<string>& params)
     std::cout << "There is no next move." << std::endl;
     return;
   }
+  if (wmoves.at(0).getWeight() == 0 && params.size() == 1)
+  {
+    // do not visit a zero-weighted move automatically.
+    std::cout << "There is no weighted move. Specify an index (starting with zero) you want to visit.\n";
+    return;
+  }
   const osl::record::opening::WMove wmove = wmoves.at(std::min(nth, wmoves.size()-1));
   const std::string move_str = osl::record::csa::show(wmove.getMove());
   std::vector<std::string> command;
