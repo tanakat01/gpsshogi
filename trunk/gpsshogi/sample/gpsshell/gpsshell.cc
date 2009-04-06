@@ -312,9 +312,12 @@ void move(const std::vector<string>& params)
   }
 }
 
-void eval(const std::vector<string>& /*params*/)
+void eval(const std::vector<string>& params)
 {
-  board->showEval();
+  std::string name = "test";
+  if (params.size() >= 2)
+    name = params[1];
+  board->showEval(name);
 }
 
 void search(const std::vector<string>& params)

@@ -48,7 +48,7 @@ namespace osl
        } 
        void showState() const;
        void showHistory() const;
-       void showEval() const;
+       void showEval(const std::string& name) const;
        void setMoves(const SimpleState& state,
 		     const osl::vector<osl::Move>& _moves, const size_t _current_move = 0)
        {
