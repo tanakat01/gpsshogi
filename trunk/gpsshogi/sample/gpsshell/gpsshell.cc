@@ -266,6 +266,11 @@ void last(const std::vector<string>& /*params*/)
   board->showState();
 }
 
+void history(const std::vector<string>& /*params*/)
+{
+  board->showHistory();
+}
+
 const std::string adjust_move_string(const std::string& src, const NumEffectState& state)
 {
   std::string result = src;
@@ -962,6 +967,7 @@ void setCommands(SReadline& reader,
   container.push_back( MyElement( "p",          osl::gpsshell::prev ) );
   container.push_back( MyElement( "first",      osl::gpsshell::first ) );
   container.push_back( MyElement( "last",       osl::gpsshell::last ) );
+  container.push_back( MyElement( "history",    osl::gpsshell::history ) );
   container.push_back( MyElement( "move",       osl::gpsshell::move ) );
   container.push_back( MyElement( "rollback",   osl::gpsshell::rollBack ) );
   container.push_back( MyElement( "eval",       osl::gpsshell::eval ) );
