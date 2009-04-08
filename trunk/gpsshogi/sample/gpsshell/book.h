@@ -5,6 +5,7 @@
 #include "osl/record/opening/openingBook.h"
 #include <boost/shared_ptr.hpp>
 #include <string>
+#include <cmath>
 
 namespace osl
 {
