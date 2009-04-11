@@ -92,10 +92,18 @@ protected:
 
 TEST_F(EvalTest, testStableTestEval)
 {  
+#ifdef EVAL_QUAD
+  gpsshogi::StableOpenMid2Ending eval;
+#else
   gpsshogi::StableOpenMidEnding eval;
+#endif
   {
     std::string filename = OslConfig::home();
+#ifdef EVAL_QUAD
+    filename += "/data/test-eval-quad.txt";
+#else
     filename += "/data/test-eval.txt";
+#endif
     eval.load(filename.c_str());
   }
   using namespace osl;
@@ -121,6 +129,9 @@ TEST_F(EvalTest, testStableTestEval)
       // test_eval.debug();
       ASSERT_EQ(test_eval.openingValue(), eval.openingValue(state)) << state << m;
       ASSERT_EQ(test_eval.midgameValue(), eval.midgameValue(state)) << state << m;
+#ifdef EVAL_QUAD
+      ASSERT_EQ(test_eval.midgame2Value(), eval.midgame2Value(state)) << state << m;
+#endif
       ASSERT_EQ(test_eval.endgameValue(), eval.endgameValue(state)) << state << m;
       ASSERT_EQ(test_eval.progressIndependentValue(), eval.progressIndependentValue(state)) << state << m;
       ASSERT_NEAR(test_eval.value(), eval.eval(state), 2.0) << state << m;
