@@ -157,33 +157,39 @@ public:
   }
   void makeSum(Entry& e, int progress, int progress_max, int c0, int c1, int w2)
   {
+    int c0_c = c0, w2_c = w2;
+    if (! eval->progress_max_16) {
+      assert(c0 == w2);
+      c0_c = 1;
+      w2_c = 1;
+    }
     // sum
     e.sum = 0;
     for (size_t i=0; i<eval->flat.size(); ++i)
-      e.sum += e.flat[i] * c0*w2;
+      e.sum += e.flat[i] * c0*w2_c;
     if (progress < c0) {
-      const int scale = w2 * (c0 - progress);
+      const int scale = w2_c * (c0 - progress);
       for (size_t i=0; i<eval->opening.size(); ++i)
 	e.sum += e.opening[i] * scale;
       for (size_t i=0; i<eval->quadruple.size(); ++i)
 	e.sum += e.quadruple[i][0] * scale;
     }
     if (progress > 0 && progress < c1) {
-      const int scale = (progress < c0) ? (w2 * progress) : (w2 * (c1 - progress));
+      const int scale = (progress < c0) ? (w2_c * progress) : (w2_c * (c1 - progress));
       for (size_t i=0; i<eval->midgame.size(); ++i)
 	e.sum += e.midgame[i] * scale;
       for (size_t i=0; i<eval->quadruple.size(); ++i)
 	e.sum += e.quadruple[i][1] * scale;
     }
     if (progress > c0) {
-      const int scale = (progress < c1) ? (w2 * (progress-c0)) : (c0 * (progress_max - progress));
+      const int scale = (progress < c1) ? (w2_c * (progress-c0)) : (c0_c * (progress_max - progress));
       for (size_t i=0; i<eval->midgame2.size(); ++i)
 	e.sum += e.midgame2[i] * scale;
       for (size_t i=0; i<eval->quadruple.size(); ++i)
 	e.sum += e.quadruple[i][2] * scale;
     }
     if (progress > c1) {
-      const int scale = c0 * (progress - c1);
+      const int scale = c0_c * (progress - c1);
       for (size_t i=0; i<eval->endgame.size(); ++i)
 	e.sum += e.endgame[i] * scale;
       for (size_t i=0; i<eval->quadruple.size(); ++i)
@@ -345,21 +351,26 @@ OpenMid2EndingBase::eval(const NumEffectState& state) const
 {
   const int progress_max = progressMax(), c0 = progress_max/3, c1 = c0*2, w2 = progress_max - c1;
   const int progress = this->progress(state);
-  int sum = progressIndependentValue(state) * c0 * w2;
+  int c0_c = c0, w2_c = w2;
+  if (! progress_max_16) {
+    c0_c = w2_c = 1;
+    assert(c0 == w2);
+  }
+  int sum = progressIndependentValue(state) * c0_c * w2;
   if (progress < c0) 
   {
-    sum += openingValue(state) * w2 * (c0 - progress);
-    sum += midgameValue(state) * w2 * progress;
+    sum += openingValue(state) * w2_c * (c0 - progress);
+    sum += midgameValue(state) * w2_c * progress;
   }
   else if (progress < c1) 
   {
-    sum += midgameValue(state)  * w2 * (c1 - progress);
-    sum += midgame2Value(state) * w2 * (progress-c0);
+    sum += midgameValue(state)  * w2_c * (c1 - progress);
+    sum += midgame2Value(state) * w2_c * (progress-c0);
   }
   else 
   {
-    sum += midgame2Value(state) * c0 * (progress_max - progress);
-    sum += endgameValue(state)  * c0 * (progress - c1);
+    sum += midgame2Value(state) * c0_c * (progress_max - progress);
+    sum += endgameValue(state)  * c0_c * (progress - c1);
   }
   return sum;
 }
