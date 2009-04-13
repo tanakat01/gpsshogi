@@ -1,3 +1,4 @@
+# generated Sat Apr  4 08:22:23 2009
 #* all
 Effect5x3XY 25
 Effect5x3KX 225
@@ -10,4 +11,5 @@ Effect5x3PerEffect 225
 AttackPieces5x5X 5625
 AttackPieces5x5Y 10125
 Effect5x3PerEffectD 225
+Effect5x3PerEffectY 2025
 MaxProgress 1
