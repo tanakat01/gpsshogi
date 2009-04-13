@@ -770,6 +770,80 @@ namespace gpsshogi
     }
   };
 
+  template <bool Attack>
+  class Effect5x3PerEffectY : public EvalComponent
+  {
+    template <Player P>
+    static int index(Position king, Position target,
+		     int count)
+    {
+      const int king_y = (P == BLACK ? king.y() : 10 - king.y());
+      const int x_diff = std::abs(king.x() - target.x()); // [0, 4]
+      const int y_diff = (P == BLACK ? king.y() - target.y() :
+			  target.y() - king.y()) + 2; // [-2, 2] + 2
+      return king_y - 1 + 9 * (x_diff * 5 + y_diff + std::min(8, count) * 25);
+    }
+
+    template <osl::Player P, class Cache>
+    static void effect5x3(const osl::state::NumEffectState &state,
+			  Cache &result)
+    {
+      const Position king = state.getKingPosition<P>();
+      const Player effect_player = (Attack ? PlayerTraits<P>::opponent : P);
+      const Position center = Centering5x3::adjustCenter(king);
+      const int min_x = center.x() - 2;
+      const int min_y = center.y() - 1;
+
+      for (int dx=0; dx<5; ++dx)
+      {
+	for (int dy=0; dy<3; ++dy)
+	{
+	  const Position target(min_x+dx,min_y+dy);
+	  result.add(index<P>(king, target,
+			      state.countEffect(effect_player, target)), 1);
+	}
+      }
+    }
+  public:
+    Effect5x3PerEffectY() : EvalComponent(25 * 9 * 9)
+    {
+      for (size_t i = 0; i < dimension(); ++i)
+	values[i] = 2;
+    }
+    int eval(const osl::state::NumEffectState& state) const
+    {
+      IndexCacheI<30> features;
+      effect5x3<BLACK>(state, features);
+      effect5x3<WHITE>(state, features);
+      int result = 0;
+      for (size_t i = 0; i < features.size(); ++i)
+      {
+	result += value(features[i].first) * features[i].second;
+      }
+      return result;
+    }
+    void features(const osl::state::NumEffectState& state,
+		  double& value,
+		  osl::stl::vector<std::pair<int, double> >& out,
+		  int offset) const
+    {
+      IndexCache<30> feature_value;
+      effect5x3<BLACK>(state, feature_value);
+      effect5x3<WHITE>(state, feature_value);
+      size_t start = out.size();
+      feature_value.uniqWrite(out, offset);
+      value = 0.0;
+      for (size_t i = start; i < out.size(); ++i)
+      {
+	value += this->value(out[i].first - offset) * out[i].second;
+      }
+    }
+    const std::string name() const
+    {
+      return Attack ? "Effect5x3PerEffectY" : "Effect5x3PerEffectYD";
+    }
+  };
+
   class AttackPieces5x5 : public EvalComponent
   {
     void effectPieces(
@@ -1242,6 +1316,7 @@ gpsshogi::EffectProgressFeatureEval::EffectProgressFeatureEval()
   all.push_back(new AttackPieces5x5X);
   all.push_back(new AttackPieces5x5Y);
   all.push_back(new Effect5x3PerEffect<false>);
+  all.push_back(new Effect5x3PerEffectY<true>);
   addFinished();
 }
 
@@ -1263,6 +1338,7 @@ gpsshogi::StableEffectProgressFeatureEval::StableEffectProgressFeatureEval()
   all.push_back(new AttackPieces5x5X);
   all.push_back(new AttackPieces5x5Y);
   all.push_back(new Effect5x3PerEffect<false>);
+  all.push_back(new Effect5x3PerEffectY<true>);
   addFinished();
 }
 
