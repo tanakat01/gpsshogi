@@ -46,6 +46,7 @@
 #include "../../osl/lib/search/alphaBeta2Parallel.cc"
 #include "../../osl/lib/search/moveGenerator.cc"
 #include "../../osl/lib/search/moveWithComment.cc"
+#include "../../osl/lib/search/moveStackRejections.cc"
 #include "../../osl/lib/threatmate/kfendPredictor.cc"
 
 #include "../../osl/lib/stl/pool_allocator.cc"
