@@ -182,7 +182,7 @@ featuresOneNonUniq(const NumEffectState &state,
        ++i)
   {
     const Piece pawn = state.getPieceOf(i);
-    if (!pawn.isOnBoard())
+    if (!pawn.isOnBoard() || pawn.isPromoted())
       continue;
     pawn_y[pawn.owner()][pawn.position().x() - 1] = pawn.position().y();
   }
