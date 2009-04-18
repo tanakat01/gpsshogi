@@ -1374,6 +1374,43 @@ namespace gpsshogi
     const std::string name() const { return "KingMobilitySum"; }
     size_t maxActive() const { return 2; }
   };
+
+  class King25BothSide : public FeaturesOneNonUniq
+  {
+  public:
+    King25BothSide() : FeaturesOneNonUniq(64 * 64 * 8) { }
+    void featuresOneNonUniq(const NumEffectState &,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "King25BothSide"; }
+    size_t maxActive() const { return 6; }
+  private:
+    int index(int effect1, int effect2, int i) const
+    {
+      assert(0 <= effect1 && effect1 < 64);
+      assert(0 <= effect2 && effect2 < 64);
+      return effect1 + 64 * (effect2 + 64 * i);
+    }
+    template <Player P>
+    void featuresKing(const NumEffectState &state,
+		      IndexCacheI<MaxActiveWithDuplication> &diffs) const;
+    template <Player Defense>
+    int effectVertical(const NumEffectState &state, int index) const
+    {
+      Position king = state.getKingPosition<Defense>();
+      int result = 0;
+      const int x = king.x() + (Defense == BLACK ? -2 + index : 2 - index);
+      for (int y_diff = -2; y_diff <= 2; ++y_diff)
+      {
+	const int y = king.y() + y_diff;
+	if (x < 1 || x > 9 || y < 1 || y > 9 ||
+	    state.hasEffectBy<PlayerTraits<Defense>::opponent>(Position(x, y)))
+	{
+	  result |= (1 << (Defense == BLACK ? y_diff + 2 : -y_diff + 2));
+	}
+      }
+      return result;
+    }
+  };
 }
 
 
