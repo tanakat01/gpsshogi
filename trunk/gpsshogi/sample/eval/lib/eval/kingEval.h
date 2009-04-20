@@ -1378,7 +1378,7 @@ namespace gpsshogi
   class King25BothSide : public FeaturesOneNonUniq
   {
   public:
-    King25BothSide() : FeaturesOneNonUniq(64 * 64 * 8) { }
+    King25BothSide() : FeaturesOneNonUniq(32 * 32 * 8) { }
     void featuresOneNonUniq(const NumEffectState &,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
     const std::string name() const { return "King25BothSide"; }
@@ -1386,9 +1386,9 @@ namespace gpsshogi
   private:
     int index(int effect1, int effect2, int i) const
     {
-      assert(0 <= effect1 && effect1 < 64);
-      assert(0 <= effect2 && effect2 < 64);
-      return effect1 + 64 * (effect2 + 64 * i);
+      assert(0 <= effect1 && effect1 < 32);
+      assert(0 <= effect2 && effect2 < 32);
+      return effect1 + 32 * (effect2 + 32 * i);
     }
     template <Player P>
     void featuresKing(const NumEffectState &state,
