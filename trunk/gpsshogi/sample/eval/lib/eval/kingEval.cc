@@ -2977,6 +2977,57 @@ void gpsshogi::King25BothSide::featuresOneNonUniq(
   featuresKing<BLACK>(state, diffs);
   featuresKing<WHITE>(state, diffs);
 }
+
+template <osl::Ptype MajorPiece>
+template <osl::Player P>
+void gpsshogi::KingMobilityWithMajor<MajorPiece>::
+featuresKing(const NumEffectState &state,
+	    IndexCacheI<MaxActiveWithDuplication> &diffs) const
+{
+  assert(MajorPiece == ROOK || MajorPiece == BISHOP);
+  const Position king = state.getKingPosition<P>();
+  const int weight = (P == BLACK ? 1 : -1);
+  if (!state.hasPieceOnStand<MajorPiece>(alt(P)))
+    return;
+  if (P == BLACK)
+  {
+    diffs.add(index<BLACK, UL>(king, state.kingMobilityAbs(P, UL), 0), weight);
+    diffs.add(index<BLACK, U>(king, state.kingMobilityAbs(P, U), 1), weight);
+    diffs.add(index<BLACK, UR>(king, state.kingMobilityAbs(P, UR), 2), weight);
+    diffs.add(index<BLACK, L>(king, state.kingMobilityAbs(P, L), 3), weight);
+    diffs.add(index<BLACK, R>(king, state.kingMobilityAbs(P, R), 4), weight);
+    diffs.add(index<BLACK, DL>(king, state.kingMobilityAbs(P, DL), 5), weight);
+    diffs.add(index<BLACK, D>(king, state.kingMobilityAbs(P, D), 6), weight);
+    diffs.add(index<BLACK, DR>(king, state.kingMobilityAbs(P, DR), 7), weight);
+  }
+  else
+  {
+    diffs.add(index<WHITE, UL>(king, state.kingMobilityAbs(P, UL), 7), weight);
+    diffs.add(index<WHITE, U>(king, state.kingMobilityAbs(P, U), 6), weight);
+    diffs.add(index<WHITE, UR>(king, state.kingMobilityAbs(P, UR), 5), weight);
+    diffs.add(index<WHITE, L>(king, state.kingMobilityAbs(P, L), 4), weight);
+    diffs.add(index<WHITE, R>(king, state.kingMobilityAbs(P, R), 3), weight);
+    diffs.add(index<WHITE, DL>(king, state.kingMobilityAbs(P, DL), 2), weight);
+    diffs.add(index<WHITE, D>(king, state.kingMobilityAbs(P, D), 1), weight);
+    diffs.add(index<WHITE, DR>(king, state.kingMobilityAbs(P, DR), 0), weight);
+  }
+}
+
+template <osl::Ptype MajorPiece>
+void gpsshogi::KingMobilityWithMajor<MajorPiece>::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &diffs) const
+{
+  featuresKing<BLACK>(state, diffs);
+  featuresKing<WHITE>(state, diffs);
+}
+
+namespace gpsshogi
+{
+  template class KingMobilityWithMajor<ROOK>;
+  template class KingMobilityWithMajor<BISHOP>;
+}
+
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
 // ;;; mode:c++

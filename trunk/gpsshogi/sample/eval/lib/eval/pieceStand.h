@@ -111,6 +111,16 @@ namespace gpsshogi
 	(attack ? 0 : osl::Piece::SIZE * 9);
     }
   };
+
+  class PieceStandCombinationBoth : public FeaturesOneNonUniq
+  {
+  public:
+    PieceStandCombinationBoth() : FeaturesOneNonUniq(1 << 14) { }
+    void featuresOneNonUniq(const NumEffectState &,
+			    IndexCacheI<MaxActiveWithDuplication>&) const;
+    const std::string name() const { return "PieceStandCombinationBoth"; };
+    size_t maxActive() const { return 1; };
+  };
 }
 // ;;; Local Variables:
 // ;;; mode:c++
