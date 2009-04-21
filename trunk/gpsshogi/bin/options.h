@@ -105,7 +105,7 @@ struct OpeningOptions
   std::string normal_book_filename;
   int kisen_id;
   unsigned int book_moves;
-  bool is_determinate;
+  unsigned int determinate_level;
 
   po::options_description options;
   OpeningOptions() : options("Opening options", 78)
@@ -122,9 +122,8 @@ struct OpeningOptions
       ("no-opening-book", "do not use opening book")
       ("book-moves,m", po::value<unsigned int>(&book_moves)->default_value(30),
        "maximum depth traced in book")
-      ("enable-determinate-book", po::value<bool>(&is_determinate)->default_value(false),
-       "if true, the most weighted move is always selected; otherwise randomness affects "
-       "selection in some extent. (default false)")
+      ("enable-determinate-book", po::value<unsigned int>(&determinate_level)->default_value(0),
+       "if a specified value (N) > 0, a move is selected among the top N weighted moves with a probability propotional to each move's weight (default 0 [disabled])")
       ;
   }
   void update(const po::variables_map& vm)

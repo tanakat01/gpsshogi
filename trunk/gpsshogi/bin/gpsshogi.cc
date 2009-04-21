@@ -237,12 +237,14 @@ void play(int argc,char **argv)
   else
   {
     // normal book
-    if (opening_options.is_determinate)
+    if (opening_options.determinate_level > 0)
     {
       black_book.reset(new DeterminateWeightTracer(makeWeightedBook(),
-                                        verbose && match_options.sente));
+                                        verbose && match_options.sente, 
+                                        opening_options.determinate_level));
       white_book.reset(new DeterminateWeightTracer(makeWeightedBook(),
-                                        verbose && (! match_options.sente)));
+                                        verbose && (! match_options.sente),
+                                        opening_options.determinate_level));
     } else {
       black_book.reset(new WeightTracer(makeWeightedBook(),
                                         verbose && match_options.sente));
