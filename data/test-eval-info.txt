@@ -151,3 +151,4 @@ LanceEffectPieceKingRelative 29376
 KingMobility 9720
 KingMobilitySum 8775
 PtypeYPawnY 4320
+GoldAndSilverNearKing 3645
