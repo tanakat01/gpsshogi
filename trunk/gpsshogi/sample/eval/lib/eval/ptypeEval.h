@@ -58,6 +58,28 @@ namespace gpsshogi
       return pawn_y + 10 * (y - 1 + 9 * ptype);
     }
   };
+
+  class PtypeCombination : public FeaturesOneNonUniq
+  {
+  public:
+    PtypeCombination() : FeaturesOneNonUniq(1 << 13) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
+    const std::string name() const { return "PtypeCombination"; }
+    size_t maxActive() const { return 2; }
+  private:
+    template <Ptype PTYPE, int INDEX>
+    void updatePtype(const NumEffectState &state, CArray<int, 2> &ptypes) const
+    {
+      for (int i = PtypeTraits<PTYPE>::indexMin;
+	   i < PtypeTraits<PTYPE>::indexLimit; ++i)
+      {
+	const Piece p = state.getPieceOf(i);
+	const int index = INDEX - (p.isPromoted() ? 6 : 0);
+	ptypes[p.owner()] |= (1 << index);
+      }
+    }
+  };
 }
 
 #endif // _PTYPE_EVAL_H
