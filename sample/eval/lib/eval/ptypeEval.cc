@@ -200,3 +200,23 @@ featuresOneNonUniq(const NumEffectState &state,
 	      piece.owner() == BLACK ? 1 : -1);
   }
 }
+
+void gpsshogi::PtypeCombination::
+featuresOneNonUniq(const NumEffectState &state,
+		   IndexCacheI<MaxActiveWithDuplication>&diffs) const
+{
+  CArray<int, 2> ptypes;
+  ptypes.fill(0);
+  updatePtype<PAWN, 12>(state, ptypes);
+  updatePtype<LANCE, 11>(state, ptypes);
+  updatePtype<KNIGHT, 10>(state, ptypes);
+  updatePtype<SILVER, 9>(state, ptypes);
+  updatePtype<BISHOP, 8>(state, ptypes);
+  updatePtype<ROOK, 7>(state, ptypes);
+  updatePtype<GOLD, 0>(state, ptypes);
+  if (ptypes[0] == ptypes[1])
+    return;
+
+  diffs.add(ptypes[0], 1);
+  diffs.add(ptypes[1], -1);
+}
