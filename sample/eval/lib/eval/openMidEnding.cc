@@ -771,6 +771,7 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new EvalComponentTri(new KingMobility));
   triple.push_back(new EvalComponentTri(new KingMobilitySum));
   triple.push_back(new EvalComponentTri(new PtypeYPawnY));
+  triple.push_back(new EvalComponentTri(new GoldAndSilverNearKing));
   addFinished();
 }
 
@@ -935,6 +936,7 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new EvalComponentTri(new KingMobility));
   triple.push_back(new EvalComponentTri(new KingMobilitySum));
   triple.push_back(new EvalComponentTri(new PtypeYPawnY));
+  triple.push_back(new EvalComponentTri(new GoldAndSilverNearKing));
   addFinished();
 }
 
