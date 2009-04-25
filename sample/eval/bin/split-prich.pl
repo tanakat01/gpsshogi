@@ -37,7 +37,7 @@ while (my $info=<INFO>) {
     my $out = "$output/$mode/$eval.txt";
     print STDERR "  write in $out, $dim lines\n"
       if ($verbose);
-    print STDERR "\a  WARNING $out exists\n"
+    print STDERR "  WARNING $out exists\n"
       if (-f $out);
     open OUT, "> $out" || die "open $!";
     foreach my $f (1..$dim) {
