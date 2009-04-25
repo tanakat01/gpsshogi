@@ -127,6 +127,23 @@ namespace osl
       }
     };
 
+    enum VisitFlag 
+    {
+      UNVISITED=0, 
+      ENTERED, 
+      VISITED
+    };
+
+    struct VisitState
+    {
+      int state_index;
+      vector<Move> moves;
+      
+      explicit VisitState(const int state_index) 
+        : state_index(state_index)
+      {}
+    }; 
+
   }
 }
 
