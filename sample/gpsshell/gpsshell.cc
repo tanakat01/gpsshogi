@@ -38,6 +38,7 @@
 
 #include <iostream>
 #include <vector>
+#include <deque>
 #include <string>
 #include <map>
 #include <list>
@@ -66,7 +67,8 @@ typedef function< void ( const std::vector<string>& ) > Func;
 typedef pair<string, Func> Element;
 
 static boost::scoped_ptr<osl::gpsshell::Board> board;
-static std::vector<osl::gpsshell::Board> boards;
+/* The stack of the boards the have ever been seen*/
+static std::deque<osl::gpsshell::Board> boards;
 
 static boost::scoped_ptr<osl::gpsshell::Book> the_book;
 static osl::gpsshell::IgnoreList the_ignorelist;
@@ -111,22 +113,22 @@ class Shelp_executor
 public:
   // Memorises the list of completers
   Shelp_executor(const MyContainer&  completers) :
-    Completers(completers)
+    completers(completers)
   {}
 
   // Prints all the completers on the std out
   void operator() (const std::vector<string>&  /*params*/)
   {
     cout << "List of the command variations:" << endl;
-    for (MyContainer::const_iterator  k=Completers.begin();
-          k != Completers.end(); ++k)
+    for (MyContainer::const_iterator k=completers.begin();
+          k != completers.end(); ++k)
     {
       cout << static_cast<const string&>(*k) << endl;
     }
     cout << "Press Ctrl+D for gracefull exit" << endl;
   }
 private:
-  const MyContainer& Completers;
+  const MyContainer& completers;
 };
 
 
@@ -734,6 +736,66 @@ void openingInclude(const std::vector<string>& params)
   }
 }
 
+/**
+ * Show the N shortest lines in a book.
+ * command: oshow_shortest_lines [top_n]
+ */
+void openingShowShortestLines(const std::vector<string>& params)
+{
+  const static std::string USAGE = "USAGE: oshow_shortest_lines [top_n]\n";
+  if (!the_book)
+    return;
+
+  if (params.size() >= 3) {
+    std::cerr << USAGE;
+    return;
+  }
+
+  static int TOPN = 3; // default value
+  if (params.size() == 2)
+    TOPN = boost::lexical_cast<int>(params[1]);
+
+  boost::shared_ptr<osl::record::opening::WeightedBook> book = the_book->getWeightedBook();
+
+  std::vector<osl::gpsshell::VisitFlag> history(book->getTotalState(), osl::gpsshell::UNVISITED);
+  std::deque<osl::gpsshell::VisitState> fronts;
+  fronts.push_back(osl::gpsshell::VisitState(book->getStartState()));
+  
+  int temp_top = TOPN; 
+  while (!fronts.empty()) {
+    osl::gpsshell::VisitState vs = fronts.front(); 
+    fronts.pop_front();
+    history[vs.state_index] = osl::gpsshell::VISITED;
+
+    const record::opening::WeightedBook::WMoveContainer wmoves = book->getMoves(vs.state_index, false);
+    if (wmoves.empty()) {
+      // found a leaf node!
+      std::cout << "\n";
+      BOOST_FOREACH(const Move& m, vs.moves) {
+        std::cout << osl::record::csa::show(m);
+      }
+      std::cout << "\n";
+      the_book->showState(book->getBoard(vs.state_index), vs.moves, 3);
+      if (--temp_top < 1) 
+        break; // exit the whole loop
+      else
+        continue;
+    }
+
+    BOOST_FOREACH(const record::opening::WMove& wmove, wmoves) {
+      const int next_index = wmove.getStateIndex();
+      if (! history[next_index] == osl::gpsshell::UNVISITED)
+        continue;
+
+      osl::gpsshell::VisitState next(next_index);
+      next.moves = vs.moves; // copy
+      next.moves.push_back(wmove.getMove());
+      fronts.push_back(next);
+      history[next_index] = ENTERED;
+    } // for wmoves
+  } // while
+}
+
 void setIgnoreList(const std::vector<string>& params)
 {
   if (params.size() != 2) {
@@ -867,11 +929,13 @@ public:
 
 void MyObserver::update(record::RecordVisitor* rv)
 {
-  const Move& new_move = rv->getLastMove()->getMove();
+  const record::MoveRecord *move_record = rv->getLastMove();
+  const Move& new_move = move_record->getMove();
   std::vector<std::string> params;
   params.push_back("move");
   params.push_back(record::csa::show(new_move));
   osl::gpsshell::move(params);
+  std::cout << "time: " << move_record->getTime() << std::endl;
 }
 
 
@@ -996,10 +1060,11 @@ void setCommands(SReadline& reader,
   container.push_back( MyElement( "set_last_color",   osl::gpsshell::setLastColor ) );
   container.push_back( MyElement( "set_verbose",   osl::gpsshell::setVerbose ) );
   // --- commands rerated with opening books
-  container.push_back( MyElement( "set_openingbook %file",  osl::gpsshell::setOpeningBook ) );
-  container.push_back( MyElement( "oshow",            osl::gpsshell::openingShow ) );
-  container.push_back( MyElement( "onext",            osl::gpsshell::openingNext ) );
-  container.push_back( MyElement( "oinclude",         osl::gpsshell::openingInclude ) );
+  container.push_back( MyElement( "set_openingbook %file", osl::gpsshell::setOpeningBook ) );
+  container.push_back( MyElement( "oshow",                 osl::gpsshell::openingShow ) );
+  container.push_back( MyElement( "onext",                 osl::gpsshell::openingNext ) );
+  container.push_back( MyElement( "oinclude",              osl::gpsshell::openingInclude ) );
+  container.push_back( MyElement( "oshow_shortest_lines",  osl::gpsshell::openingShowShortestLines) );
   // --- commands rerated with ignore lists
   container.push_back( MyElement( "set_ignorelists %file",    osl::gpsshell::setIgnoreList ) );
   container.push_back( MyElement( "ignorelist_show",    osl::gpsshell::ignoreListShow ) );
