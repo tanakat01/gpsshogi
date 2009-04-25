@@ -110,7 +110,7 @@ Board::showHistory() const
 void osl::gpsshell::
 Board::showState() const
 {
-  osl::NumEffectState state = getState();
+  const osl::NumEffectState state = getState();
   const osl::Move move = getCurrentMove();
   const boost::shared_ptr<osl::record::KIFCharacters> characters(new osl::record::KIFCharacters());
   osl::record::KanjiPrint printer(std::cout, characters);
