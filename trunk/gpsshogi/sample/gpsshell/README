@@ -1,8 +1,10 @@
 PREREQUIRES
 ===========
 
-readline: ftp.gnu.org:/pub/gnu/readline/readline-5.0.tar.gz
-Poco: http://poco.sourceforge.net/
+- readline: ftp.gnu.org:/pub/gnu/readline/readline-5.0.tar.gz
+- Poco: http://poco.sourceforge.net/
+- The GNU Scientific Library (GSL): http://www.gnu.org/software/gsl
+  (For Debian, install by $ sudo aptitude install libgsl0-dev)
 
 
 RECOMMEDATIONS
