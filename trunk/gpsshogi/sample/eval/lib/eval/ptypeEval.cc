@@ -234,8 +234,6 @@ featuresOneNonUniq(const NumEffectState &state,
   updatePtype<BISHOP, 8>(state, ptypes);
   updatePtype<ROOK, 7>(state, ptypes);
   updatePtype<GOLD, 0>(state, ptypes);
-  if (ptypes[0] == ptypes[1])
-    return;
 
   diffs.add((state.getKingPosition<BLACK>().y() - 1) * (1 << 13) + ptypes[0],
 	    1);
@@ -277,8 +275,6 @@ featuresOneNonUniq(const NumEffectState &state,
   updatePtype<BISHOP, 8>(state, ptypes);
   updatePtype<ROOK, 7>(state, ptypes);
   updatePtype<GOLD, 0>(state, ptypes);
-  if (ptypes[0] == ptypes[1])
-    return;
 
   diffs.add((state.getKingPosition<BLACK>().y() - 1) * (1 << 13) + ptypes[0],
 	    1);
