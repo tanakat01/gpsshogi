@@ -153,3 +153,4 @@ KingMobilitySum 8775
 PtypeYPawnY 4320
 GoldAndSilverNearKing 3645
 PtypeCombination 24576
+PieceStandCombinationBoth 49152
