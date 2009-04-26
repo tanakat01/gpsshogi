@@ -1444,6 +1444,95 @@ namespace gpsshogi
     }
   };
 
+  class King25BothSideY : public FeaturesOneNonUniq
+  {
+  public:
+    King25BothSideY() : FeaturesOneNonUniq(32 * 32 * 8 * 9) { }
+    void featuresOneNonUniq(const NumEffectState &,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "King25BothSide"; }
+    size_t maxActive() const { return 6; }
+  private:
+    template <Player P>
+    int index(Position king, int effect1, int effect2, int i) const
+    {
+      const int king_y = (P == BLACK ? king.y() : 10 - king.y());
+      assert(0 <= effect1 && effect1 < 32);
+      assert(0 <= effect2 && effect2 < 32);
+      return king_y - 1 + 9 *(effect1 + 32 * (effect2 + 32 * i));
+    }
+    template <Player P>
+    void featuresKing(const NumEffectState &state,
+		      IndexCacheI<MaxActiveWithDuplication> &diffs) const;
+    template <Player Defense>
+    int effectVertical(const NumEffectState &state, int index) const
+    {
+      Position king = state.getKingPosition<Defense>();
+      int result = 0;
+      const int x = king.x() + (Defense == BLACK ? -2 + index : 2 - index);
+      for (int y_diff = -2; y_diff <= 2; ++y_diff)
+      {
+	const int y = king.y() + y_diff;
+	if (x < 1 || x > 9 || y < 1 || y > 9 ||
+	    state.hasEffectBy<PlayerTraits<Defense>::opponent>(Position(x, y)))
+	{
+	  result |= (1 << (Defense == BLACK ? y_diff + 2 : -y_diff + 2));
+	}
+      }
+      return result;
+    }
+  };
+
+  class King25BothSideX : public FeaturesOneNonUniq
+  {
+  public:
+    King25BothSideX() : FeaturesOneNonUniq(32 * 32 * 8 * 5) { }
+    void featuresOneNonUniq(const NumEffectState &,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "King25BothSideX"; }
+    size_t maxActive() const { return 6; }
+  private:
+    template <Player P>
+    int index(Position king, int effect1, int effect2, int i, int j) const
+    {
+      const int king_x = (king.x() >= 6 ? 10 - king.x() : king.x());
+      if ((P == BLACK && king.x() > 5) ||
+	  (P == WHITE && king.x() < 5))
+      {
+	const int tmp = effect1;
+	effect1 = effect2;
+	effect2 = tmp;
+	const int tmp2 = i;
+	i = 4 - j;
+	j = 4 - tmp2;
+      }
+      const int combination = (i * 3 + j - 2);
+      assert(0 <= effect1 && effect1 < 32);
+      assert(0 <= effect2 && effect2 < 32);
+      return king_x - 1 + 5 * (effect1 + 32 * (effect2 + 32 * combination));
+    }
+    template <Player P>
+    void featuresKing(const NumEffectState &state,
+		      IndexCacheI<MaxActiveWithDuplication> &diffs) const;
+    template <Player Defense>
+    int effectVertical(const NumEffectState &state, int index) const
+    {
+      Position king = state.getKingPosition<Defense>();
+      int result = 0;
+      const int x = king.x() + (Defense == BLACK ? -2 + index : 2 - index);
+      for (int y_diff = -2; y_diff <= 2; ++y_diff)
+      {
+	const int y = king.y() + y_diff;
+	if (x < 1 || x > 9 || y < 1 || y > 9 ||
+	    state.hasEffectBy<PlayerTraits<Defense>::opponent>(Position(x, y)))
+	{
+	  result |= (1 << (Defense == BLACK ? y_diff + 2 : -y_diff + 2));
+	}
+      }
+      return result;
+    }
+  };
+
   template <Ptype MajorPiece>
   class KingMobilityWithMajor : public FeaturesOneNonUniq
   {
