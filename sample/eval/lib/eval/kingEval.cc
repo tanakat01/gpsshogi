@@ -2978,6 +2978,71 @@ void gpsshogi::King25BothSide::featuresOneNonUniq(
   featuresKing<WHITE>(state, diffs);
 }
 
+template <osl::Player P>
+void gpsshogi::King25BothSideY::
+featuresKing(const NumEffectState &state,
+	    IndexCacheI<MaxActiveWithDuplication> &diffs) const
+{
+  const int weight = (P == BLACK ? 1 : -1);
+  CArray<int, 5> effects;
+  for (int i = 0; i < effects.size(); ++i)
+  {
+    effects[i] = effectVertical<P>(state, i);
+  }
+  for (int i = 0; i <= 2; i++)
+  {
+    for (int j = 2; j <= 4; j++)
+    {
+      if (i == 2 && j ==2)
+	continue;
+      const int second = i == 2 ? j - 1 : j;
+      diffs.add(index<P>(state.getKingPosition<P>(),
+			 effects[i], effects[j], i * 3 + second - 2), weight);
+    }
+  }
+}
+
+void gpsshogi::King25BothSideY::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &diffs) const
+{
+  featuresKing<BLACK>(state, diffs);
+  featuresKing<WHITE>(state, diffs);
+}
+
+#include <iostream>
+template <osl::Player P>
+void gpsshogi::King25BothSideX::
+featuresKing(const NumEffectState &state,
+	    IndexCacheI<MaxActiveWithDuplication> &diffs) const
+{
+  const int weight = (P == BLACK ? 1 : -1);
+  CArray<int, 5> effects;
+  for (int i = 0; i < effects.size(); ++i)
+  {
+    effects[i] = effectVertical<P>(state, i);
+  }
+  for (int i = 0; i <= 2; i++)
+  {
+    for (int j = 2; j <= 4; j++)
+    {
+      if (i == 2 && j ==2)
+	continue;
+      const int second = i == 2 ? j - 1 : j;
+      diffs.add(index<P>(state.getKingPosition<P>(),
+			 effects[i], effects[j], i, second), weight);
+    }
+  }
+}
+
+void gpsshogi::King25BothSideX::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &diffs) const
+{
+  featuresKing<BLACK>(state, diffs);
+  featuresKing<WHITE>(state, diffs);
+}
+
 template <osl::Ptype MajorPiece>
 template <osl::Player P>
 void gpsshogi::KingMobilityWithMajor<MajorPiece>::
