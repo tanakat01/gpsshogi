@@ -161,9 +161,7 @@
 #include "../../osl/lib/checkmate/proofNumberTable.cc"
 #include "../../osl/lib/checkmate/king8Info.cc"
 
-#include "../../osl/lib/checkmate/twinList.cc"
 #include "../../osl/lib/checkmate/pieceCost.cc"
-#include "../../osl/lib/checkmate/twinTable.cc"
 #include "../../osl/lib/checkmate/proofPieces.cc"
 #include "../../osl/lib/checkmate/disproofPieces.cc"
 #include "../../osl/lib/checkmate/fixedDepthSearcher.cc"
@@ -173,6 +171,8 @@
 #  include "../../osl/lib/checkmate/dfpn.cc"
 #  include "../../osl/lib/checkmate/dualDfpn.cc"
 #else
+#  include "../../osl/lib/checkmate/twinList.cc"
+#  include "../../osl/lib/checkmate/twinTable.cc"
 #  include "../../osl/lib/checkmate/dualCheckmateSearcher.cc"
 #  include "../../osl/lib/checkmate/checkMoveListProvider.cc"
 #  include "../../osl/lib/checkmate/checkStack.cc"
