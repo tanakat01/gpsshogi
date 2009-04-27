@@ -3010,7 +3010,6 @@ void gpsshogi::King25BothSideY::featuresOneNonUniq(
   featuresKing<WHITE>(state, diffs);
 }
 
-#include <iostream>
 template <osl::Player P>
 void gpsshogi::King25BothSideX::
 featuresKing(const NumEffectState &state,
@@ -3028,9 +3027,8 @@ featuresKing(const NumEffectState &state,
     {
       if (i == 2 && j ==2)
 	continue;
-      const int second = i == 2 ? j - 1 : j;
       diffs.add(index<P>(state.getKingPosition<P>(),
-			 effects[i], effects[j], i, second), weight);
+			 effects[i], effects[j], i, j), weight);
     }
   }
 }

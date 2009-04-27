@@ -1506,6 +1506,8 @@ namespace gpsshogi
 	i = 4 - j;
 	j = 4 - tmp2;
       }
+      if (i == 2)
+	--j;
       const int combination = (i * 3 + j - 2);
       assert(0 <= effect1 && effect1 < 32);
       assert(0 <= effect2 && effect2 < 32);
