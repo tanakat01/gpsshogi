@@ -49,7 +49,12 @@ gpsoneprof: gpsone.cc gpsshogi.cc
 gpsone-static: gpsone.cc
 	$(CXX) -o $@ $(CXXFLAGS) $(OSL_HOME_FLAGS) $(LDFLAGS) $< $(LDLIBS) $(LOADLIBES)
 
-gpsusi gpsshogi: $(FILE_OSL_STD)
+run-profile: gpsoneprof
+	./gpsoneprof -e test --benchmark-more=16 -B45	
+run-profile-mp: gpsoneprof
+	./gpsoneprof -e test --benchmark-more=16 -B45 -N1
+
+gpsusi gpsshogi gpsone gpsoneprof gpsone-static: $(FILE_OSL_STD)
 alphabetastat brinkmate: $(FILE_OSL_ALL)
 
 clean:
