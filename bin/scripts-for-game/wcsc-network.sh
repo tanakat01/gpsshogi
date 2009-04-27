@@ -6,10 +6,10 @@ server=192.168.0.1
 #server="gserver.computer-shogi.org"
 #server='wdoor.c.u-tokyo.ac.jp' # for test
 
-table_size=10000000 # for 6GB
+table_size=8000000 # for 16GB?
 
 export TABLE_SIZE=$table_size
-export TABLE_RECORD_LIMIT=-2 #-5? 
+export TABLE_RECORD_LIMIT=200  
 
 export SHOGIUSER=TeamGPS
 export SHOGIPASS=os4QRTvls
@@ -19,7 +19,8 @@ export SHOGIPASS=os4QRTvls
 
 #export CHALLENGE=t
 export SERVER=$server;
-export LIMIT=1400
-export GPSOPTS="-a -P -m45"
+export LIMIT=1600
+export GPSOPTS="-aP -m35 -N16 -e test"
+export GPSNAME="./gpsone -vc"
 
 exec ./network.pl
