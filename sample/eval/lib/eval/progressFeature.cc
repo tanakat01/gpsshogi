@@ -1356,6 +1356,10 @@ StableEffectProgressFeatureEval::setWeight(const double *w)
     dim += all[i].dimension();
   }
   max_progress = w[dimension()-1];
+#ifdef EVAL_QUAD
+  while (((max_progress/4) % 3) && max_progress > 0)
+    --max_progress;
+#endif
 }
 
 /* ------------------------------------------------------------------------- */
