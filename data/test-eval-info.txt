@@ -157,4 +157,4 @@ PtypeCombination 24576
 PieceStandCombinationBoth 49152
 King25BothSide 24576
 King25BothSideX 122880
-King25BothSide 221184
+King25BothSideY 221184
