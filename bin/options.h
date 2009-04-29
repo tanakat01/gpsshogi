@@ -106,6 +106,8 @@ struct OpeningOptions
   int kisen_id;
   unsigned int book_moves;
   unsigned int determinate_level;
+  int weight_coef_for_the_initial_move;
+  int weight_coef;
 
   po::options_description options;
   OpeningOptions() : options("Opening options", 78)
@@ -124,6 +126,10 @@ struct OpeningOptions
        "maximum depth traced in book")
       ("enable-determinate-book", po::value<unsigned int>(&determinate_level)->default_value(0),
        "if a specified value (N) > 0, a move is selected among the top N weighted moves with a probability propotional to each move's weight (default 0 [disabled])")
+      ("weight-initial-coef", po::value<int>(&weight_coef_for_the_initial_move)->default_value(16),
+       "weight coefficient to the top moves, which is used to filter moves only for the initial one.")
+      ("weight-coef", po::value<int>(&weight_coef)->default_value(10),
+       "weight coefficient to the top moves, which is used to filter moves except the initial one.")
       ;
   }
   void update(const po::variables_map& vm)
