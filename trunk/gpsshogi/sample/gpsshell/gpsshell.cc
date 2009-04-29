@@ -14,6 +14,7 @@
 #include "osl/record/opening/openingBook.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/game_playing/gameState.h"
+#include "osl/misc/random.h"
 #include "osl/search/searchState2.h"
 #include "osl/search/moveGenerator.h"
 #include "osl/rating/featureSet.h"
@@ -658,6 +659,64 @@ void openingNext(const std::vector<string>& params)
   move(command);
 }
 
+void openingNextRandomLevel(const std::vector<string>& params)
+{
+  if (!the_book)
+    return;
+
+  osl::gpsshell::WMoveContainer wmoves = 
+    the_book->getMoves(board->getState(), board->getMovesToCurrent());
+
+  osl::gpsshell::deleteLessWeightedMoves(wmoves, 1); // remove zero-weighted moves
+  if (wmoves.empty()) {
+    std::cout << "There is no next move." << std::endl;
+    return;
+  }
+
+  const size_t index = osl::misc::time_seeded_random() % wmoves.size();
+  std::cout << boost::format("selected %2d of %2d move(s) [1,2,...]\n")
+               % (index+1) % wmoves.size();
+  const osl::record::opening::WMove wmove = wmoves.at(index);
+  const std::string move_str = osl::record::csa::show(wmove.getMove());
+  std::vector<std::string> command;
+  command.push_back(params[0]);
+  command.push_back(move_str);
+  move(command);
+}
+
+void openingNextRandomWeight(const std::vector<string>& params)
+{
+  if (!the_book)
+    return;
+
+  osl::gpsshell::WMoveContainer wmoves = 
+    the_book->getMoves(board->getState(), board->getMovesToCurrent());
+
+  osl::gpsshell::deleteLessWeightedMoves(wmoves, 1); // remove zero-weighted moves
+  if (wmoves.empty()) {
+    std::cout << "There is no next move." << std::endl;
+    return;
+  }
+
+  const int sum = osl::gpsshell::getSumOfWeights(wmoves);
+  const int target_weight = osl::misc::time_seeded_random() % sum;
+  osl::gpsshell::WMoveContainer::iterator it = wmoves.begin();
+  for (int total = 0; it != wmoves.end(); ++it) {
+    total += it->getWeight();
+    if (target_weight < total)
+      break;
+  }
+
+  std::cout << boost::format("selected %2d of %2d move(s) [1,2,...]\n")
+               % (std::distance(wmoves.begin(), it) + 1) % wmoves.size();
+  const osl::record::opening::WMove wmove = *it;
+  const std::string move_str = osl::record::csa::show(wmove.getMove());
+  std::vector<std::string> command;
+  command.push_back(params[0]);
+  command.push_back(move_str);
+  move(command);
+}
+
 /**
  *
  * oinclude <file_name> <n-th move>
@@ -1063,6 +1122,8 @@ void setCommands(SReadline& reader,
   container.push_back( MyElement( "set_openingbook %file", osl::gpsshell::setOpeningBook ) );
   container.push_back( MyElement( "oshow",                 osl::gpsshell::openingShow ) );
   container.push_back( MyElement( "onext",                 osl::gpsshell::openingNext ) );
+  container.push_back( MyElement( "onext_random_level",    osl::gpsshell::openingNextRandomLevel ) );
+  container.push_back( MyElement( "onext_random_weight",   osl::gpsshell::openingNextRandomWeight ) );
   container.push_back( MyElement( "oinclude",              osl::gpsshell::openingInclude ) );
   container.push_back( MyElement( "oshow_shortest_lines",  osl::gpsshell::openingShowShortestLines) );
   // --- commands rerated with ignore lists
