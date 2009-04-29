@@ -247,9 +247,13 @@ void play(int argc,char **argv)
                                         opening_options.determinate_level));
     } else {
       black_book.reset(new WeightTracer(makeWeightedBook(),
-                                        verbose && match_options.sente));
+                                        verbose && match_options.sente,
+                                        opening_options.weight_coef_for_the_initial_move,
+                                        opening_options.weight_coef));
       white_book.reset(new WeightTracer(makeWeightedBook(),
-                                        verbose && (! match_options.sente)));
+                                        verbose && (! match_options.sente),
+                                        opening_options.weight_coef_for_the_initial_move,
+                                        opening_options.weight_coef));
     }
   }
 
