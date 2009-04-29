@@ -20,7 +20,7 @@ export SHOGIPASS=os4QRTvls
 #export CHALLENGE=t
 export SERVER=$server;
 export LIMIT=1600
-export GPSOPTS="-aP -m35 -N16 -e test --enable-determinate-book 2"
+export GPSOPTS="-aP -m35 -N16 -e test --weight-coef 3 --weight-initial-coef 3"
 export GPSNAME="./gpsone -vc"
 
 exec ./network.pl
