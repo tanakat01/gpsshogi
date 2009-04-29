@@ -30,14 +30,16 @@ featuresOneNonUniq(const NumEffectState &state,
       if (count[i][j] != 0)
       {
 	const Ptype ptype = static_cast<Ptype>(j);
-	const int index = unpromote(ptype) + isPromoted(ptype) ? 40 : 0 +
+	const int index = Ptype_Table.getIndexMin(unpromote(ptype)) +
+	  isPromoted(ptype) ? 40 : 0 +
 	  count[i][j] - 1;
 	diffs.add(index, i == playerToIndex(BLACK) ? 1 : -1);
       }
       if (board_count[i][j] != 0)
       {
 	const Ptype ptype = static_cast<Ptype>(j);
-	const int index = unpromote(ptype) + isPromoted(ptype) ? 40 : 0 +
+	const int index = Ptype_Table.getIndexMin(unpromote(ptype)) +
+	  isPromoted(ptype) ? 40 : 0 +
 	  board_count[i][j] - 1 + 80;
 	diffs.add(index, i == playerToIndex(BLACK) ? 1 : -1);
       }
@@ -84,10 +86,10 @@ featuresOneNonUniq(const NumEffectState &state,
       {
 	const Ptype ptype = static_cast<Ptype>(j);
 	const int index_x = x - 1 + 5 *
-	  (unpromote(ptype) + isPromoted(ptype) ? 40 : 0 +
+	  (Ptype_Table.getIndexMin(unpromote(ptype)) + isPromoted(ptype) ? 40 : 0 +
 	   count[i][j] - 1);
 	const int index_y = y - 1 + 9 *
-	  (unpromote(ptype) + isPromoted(ptype) ? 40 : 0 +
+	  (Ptype_Table.getIndexMin(unpromote(ptype)) + isPromoted(ptype) ? 40 : 0 +
 	   count[i][j] - 1) + 800;
 	diffs.add(index_x, i == playerToIndex(BLACK) ? 1 : -1);
 	diffs.add(index_y, i == playerToIndex(BLACK) ? 1 : -1);
@@ -96,10 +98,10 @@ featuresOneNonUniq(const NumEffectState &state,
       {
 	const Ptype ptype = static_cast<Ptype>(j);
 	const int index_x = x - 1 + 5 *
-	  (unpromote(ptype) + isPromoted(ptype) ? 40 : 0 +
+	  (Ptype_Table.getIndexMin(unpromote(ptype)) + isPromoted(ptype) ? 40 : 0 +
 	   board_count[i][j] - 1) + 400;
 	const int index_y = y - 1 + 9 *
-	  (unpromote(ptype) + isPromoted(ptype) ? 40 : 0 +
+	  (Ptype_Table.getIndexMin(unpromote(ptype)) + isPromoted(ptype) ? 40 : 0 +
 	   board_count[i][j] - 1) + 720 + 800;
 	diffs.add(index_x, i == playerToIndex(BLACK) ? 1 : -1);
 	diffs.add(index_y, i == playerToIndex(BLACK) ? 1 : -1);
@@ -147,10 +149,10 @@ featuresOneNonUniq(const NumEffectState &state,
       {
 	const Ptype ptype = static_cast<Ptype>(j);
 	const int index_x = x - 1 + 5 *
-	  (unpromote(ptype) + isPromoted(ptype) ? 40 : 0 +
+	  (Ptype_Table.getIndexMin(unpromote(ptype)) + isPromoted(ptype) ? 40 : 0 +
 	   count[i][j] - 1);
 	const int index_y = y - 1 + 9 *
-	  (unpromote(ptype) + isPromoted(ptype) ? 40 : 0 +
+	  (Ptype_Table.getIndexMin(unpromote(ptype)) + isPromoted(ptype) ? 40 : 0 +
 	   count[i][j] - 1) + 800;
 	diffs.add(index_x, i == playerToIndex(BLACK) ? 1 : -1);
 	diffs.add(index_y, i == playerToIndex(BLACK) ? 1 : -1);
@@ -159,10 +161,10 @@ featuresOneNonUniq(const NumEffectState &state,
       {
 	const Ptype ptype = static_cast<Ptype>(j);
 	const int index_x = x - 1 + 5 *
-	  (unpromote(ptype) + isPromoted(ptype) ? 40 : 0 +
+	  (Ptype_Table.getIndexMin(unpromote(ptype)) + isPromoted(ptype) ? 40 : 0 +
 	   board_count[i][j] - 1) + 400;
 	const int index_y = y - 1 + 9 *
-	  (unpromote(ptype) + isPromoted(ptype) ? 40 : 0 +
+	  (Ptype_Table.getIndexMin(unpromote(ptype)) + isPromoted(ptype) ? 40 : 0 +
 	   board_count[i][j] - 1) + 720 + 800;
 	diffs.add(index_x, i == playerToIndex(BLACK) ? 1 : -1);
 	diffs.add(index_y, i == playerToIndex(BLACK) ? 1 : -1);

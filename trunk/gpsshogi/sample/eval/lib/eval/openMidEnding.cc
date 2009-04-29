@@ -774,6 +774,9 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new EvalComponentTri(new GoldAndSilverNearKing));
   triple.push_back(new EvalComponentTri(new PtypeCombination));
   triple.push_back(new EvalComponentTri(new PieceStandCombinationBoth));
+  triple.push_back(new EvalComponentTri(new King25BothSide));
+  triple.push_back(new EvalComponentTri(new King25BothSideX));
+  triple.push_back(new EvalComponentTri(new King25BothSideY));
   addFinished();
 }
 
@@ -941,6 +944,9 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new EvalComponentTri(new GoldAndSilverNearKing));
   triple.push_back(new EvalComponentTri(new PtypeCombination));
   triple.push_back(new EvalComponentTri(new PieceStandCombinationBoth));
+  triple.push_back(new EvalComponentTri(new King25BothSide));
+  triple.push_back(new EvalComponentTri(new King25BothSideX));
+  triple.push_back(new EvalComponentTri(new King25BothSideY));
   addFinished();
 }
 
