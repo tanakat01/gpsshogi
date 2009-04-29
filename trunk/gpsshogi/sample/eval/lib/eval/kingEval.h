@@ -1450,7 +1450,7 @@ namespace gpsshogi
     King25BothSideY() : FeaturesOneNonUniq(32 * 32 * 8 * 9) { }
     void featuresOneNonUniq(const NumEffectState &,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
-    const std::string name() const { return "King25BothSide"; }
+    const std::string name() const { return "King25BothSideY"; }
     size_t maxActive() const { return 6; }
   private:
     template <Player P>
