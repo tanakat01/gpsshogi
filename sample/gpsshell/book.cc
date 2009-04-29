@@ -143,6 +143,51 @@ Book::getWMoveStats(const osl::SimpleState& state,
   return wstats;
 }
 
+// ==============================================
+// Utility functions
+// ==============================================
+
+int osl::gpsshell::getMaxWeight(const osl::gpsshell::WMoveContainer& moves)
+{
+  int max_weight = 0;
+  BOOST_FOREACH(const osl::record::opening::WMove& wmove, moves) {
+    if (max_weight < wmove.getWeight()) {
+      max_weight = wmove.getWeight();
+    }
+  }
+  return max_weight;
+}
+
+int osl::gpsshell::getSumOfWeights(const osl::gpsshell::WMoveContainer& moves)
+{
+  int sum = 0;
+  BOOST_FOREACH(const osl::record::opening::WMove& wmove, moves) {
+    sum += wmove.getWeight();
+  }
+  return sum;
+}
+
+struct WeightLessThan
+{
+  int criteria;
+
+  explicit WeightLessThan(const int criteria)
+    : criteria(criteria)
+  {}
+
+  bool operator()(const osl::record::opening::WMove& wmove) const
+  {
+    return (wmove.getWeight() < criteria ? true : false);
+  }
+};
+
+void osl::gpsshell::deleteLessWeightedMoves(osl::gpsshell::WMoveContainer& wmoves,
+                                            const int criteria)
+{
+  wmoves.erase(std::remove_if(wmoves.begin(), wmoves.end(), WeightLessThan(criteria)), 
+               wmoves.end());
+}
+
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2

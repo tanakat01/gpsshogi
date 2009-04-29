@@ -144,7 +144,15 @@ namespace osl
       {}
     }; 
 
-  }
+    // ==============================================
+    // Utility functions
+    // ==============================================
+
+    int getMaxWeight(const WMoveContainer& moves);
+    int getSumOfWeights(const WMoveContainer& moves);
+    void deleteLessWeightedMoves(WMoveContainer& wmoves, const int criteria);
+ 
+  } // namespace gpsshell
 }
 
 #endif /* _GPS_GPSSHELL_BOOK_H */
