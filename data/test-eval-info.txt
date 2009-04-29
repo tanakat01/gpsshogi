@@ -1,3 +1,4 @@
+# generated Tue Apr 28 20:22:17 2009
 #* flat
 PieceEvalComponent 16
 PiecePair 13296
@@ -154,3 +155,6 @@ PtypeYPawnY 4320
 GoldAndSilverNearKing 3645
 PtypeCombination 24576
 PieceStandCombinationBoth 49152
+King25BothSide 24576
+King25BothSideX 122880
+King25BothSide 221184
