@@ -659,6 +659,9 @@ void openingNext(const std::vector<string>& params)
   move(command);
 }
 
+/**
+ * usage: onext_random_level
+ */
 void openingNextRandomLevel(const std::vector<string>& params)
 {
   if (!the_book)
@@ -684,21 +687,37 @@ void openingNextRandomLevel(const std::vector<string>& params)
   move(command);
 }
 
+/**
+ * usage: onext_random_weight [coef]
+ */
 void openingNextRandomWeight(const std::vector<string>& params)
 {
   if (!the_book)
     return;
+  static int coef = 3;
+  if (params.size() == 2)
+    coef = boost::lexical_cast<int>(params[1]);
+  if (coef <= 0) {
+    std::cout << "coef should be > 0\n";
+    coef = 3;
+    return;
+  }
 
   osl::gpsshell::WMoveContainer wmoves = 
     the_book->getMoves(board->getState(), board->getMovesToCurrent());
 
-  osl::gpsshell::deleteLessWeightedMoves(wmoves, 1); // remove zero-weighted moves
+  const int max_weight = osl::gpsshell::getMaxWeight(wmoves);
+  int criteria = max_weight / coef;
+  if (criteria < 1)
+    criteria = 1;
+  osl::gpsshell::deleteLessWeightedMoves(wmoves, criteria);
   if (wmoves.empty()) {
     std::cout << "There is no next move." << std::endl;
     return;
   }
 
   const int sum = osl::gpsshell::getSumOfWeights(wmoves);
+  assert(sum>0);
   const int target_weight = osl::misc::time_seeded_random() % sum;
   osl::gpsshell::WMoveContainer::iterator it = wmoves.begin();
   for (int total = 0; it != wmoves.end(); ++it) {
