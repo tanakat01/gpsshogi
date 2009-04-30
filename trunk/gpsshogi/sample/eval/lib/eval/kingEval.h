@@ -1414,7 +1414,7 @@ namespace gpsshogi
     void featuresOneNonUniq(const NumEffectState &,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
     const std::string name() const { return "King25BothSide"; }
-    size_t maxActive() const { return 6; }
+    size_t maxActive() const { return 16; }
   private:
     int index(int effect1, int effect2, int i) const
     {
@@ -1451,7 +1451,7 @@ namespace gpsshogi
     void featuresOneNonUniq(const NumEffectState &,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
     const std::string name() const { return "King25BothSideY"; }
-    size_t maxActive() const { return 6; }
+    size_t maxActive() const { return 16; }
   private:
     template <Player P>
     int index(Position king, int effect1, int effect2, int i) const
@@ -1490,7 +1490,7 @@ namespace gpsshogi
     void featuresOneNonUniq(const NumEffectState &,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
     const std::string name() const { return "King25BothSideX"; }
-    size_t maxActive() const { return 6; }
+    size_t maxActive() const { return 16; }
   private:
     template <Player P>
     int index(Position king, int effect1, int effect2, int i, int j) const
@@ -1571,6 +1571,138 @@ namespace gpsshogi
   {
   public:
     const std::string name() const { return "KingMobilityWithBishop"; }
+  };
+
+  class King25KingMobility : public FeaturesOneNonUniq
+  {
+  public:
+    King25KingMobility() : FeaturesOneNonUniq(32 * 32 * 4) { }
+    void featuresOneNonUniq(const NumEffectState &,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "King25KingMobility"; }
+    size_t maxActive() const { return 8; }
+  private:
+    int index(int effect1, int effect2, int i) const
+    {
+      assert(0 <= effect1 && effect1 < 32);
+      assert(0 <= effect2 && effect2 < 32);
+      return effect1 + 32 * (effect2 + 32 * i);
+    }
+    template <Player P>
+    void featuresKing(const NumEffectState &state,
+		      IndexCacheI<MaxActiveWithDuplication> &diffs) const;
+    template <Player Defense>
+    int effectVertical(const NumEffectState &state, int index) const
+    {
+      Position king = state.getKingPosition<Defense>();
+      int result = 0;
+      const int x = king.x() + (Defense == BLACK ? -2 + index : 2 - index);
+      for (int y_diff = -2; y_diff <= 2; ++y_diff)
+      {
+	const int y = king.y() + y_diff;
+	if (x >= 1 && x <= 9 && y >= 1 && y <= 9)
+	{
+	  const Position pos(x, y);
+	  const Piece piece = state.getPieceAt(pos);
+	  if (!state.hasEffectBy<PlayerTraits<Defense>::opponent>(pos) &&
+	      (piece.isEmpty() || piece.owner() != Defense))
+	  result |= (1 << (Defense == BLACK ? y_diff + 2 : -y_diff + 2));
+	}
+      }
+      return result;
+    }
+  };
+
+  class King25KingMobilityY : public FeaturesOneNonUniq
+  {
+  public:
+    King25KingMobilityY() : FeaturesOneNonUniq(32 * 32 * 4 * 9) { }
+    void featuresOneNonUniq(const NumEffectState &,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "King25KingMobilityY"; }
+    size_t maxActive() const { return 8; }
+  private:
+    template <Player Defense>
+    int index(Position king, int effect1, int effect2, int i) const
+    {
+      const int king_y = (Defense == BLACK ? king.y() : 10 - king.y());
+      assert(0 <= effect1 && effect1 < 32);
+      assert(0 <= effect2 && effect2 < 32);
+      return king_y - 1 + 9 * (effect1 + 32 * (effect2 + 32 * i));
+    }
+    template <Player P>
+    void featuresKing(const NumEffectState &state,
+		      IndexCacheI<MaxActiveWithDuplication> &diffs) const;
+    template <Player Defense>
+    int effectVertical(const NumEffectState &state, int index) const
+    {
+      Position king = state.getKingPosition<Defense>();
+      int result = 0;
+      const int x = king.x() + (Defense == BLACK ? -2 + index : 2 - index);
+      for (int y_diff = -2; y_diff <= 2; ++y_diff)
+      {
+	const int y = king.y() + y_diff;
+	if (x >= 1 && x <= 9 && y >= 1 && y <= 9)
+	{
+	  const Position pos(x, y);
+	  const Piece piece = state.getPieceAt(pos);
+	  if (!state.hasEffectBy<PlayerTraits<Defense>::opponent>(pos) &&
+	      (piece.isEmpty() || piece.owner() != Defense))
+	  result |= (1 << (Defense == BLACK ? y_diff + 2 : -y_diff + 2));
+	}
+      }
+      return result;
+    }
+  };
+
+  class King25KingMobilityX : public FeaturesOneNonUniq
+  {
+  public:
+    King25KingMobilityX() : FeaturesOneNonUniq(32 * 32 * 4 * 5) { }
+    void featuresOneNonUniq(const NumEffectState &,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "King25KingMobilityX"; }
+    size_t maxActive() const { return 8; }
+  private:
+    template <Player Defense>
+    int index(Position king, int effect1, int effect2, int i) const
+    {
+      const int king_x = (king.x() > 5 ? 10 - king.x() : king.x());
+      if ((Defense == BLACK && king.x() > 5) ||
+	  (Defense == WHITE && king.x() < 5))
+      {
+	const int tmp = effect1;
+	effect1 = effect2;
+	effect2 = tmp;
+	i = 4 - i;
+      }
+      assert(0 <= effect1 && effect1 < 32);
+      assert(0 <= effect2 && effect2 < 32);
+      return king_x - 1 + 5 * (effect1 + 32 * (effect2 + 32 * i));
+    }
+    template <Player P>
+    void featuresKing(const NumEffectState &state,
+		      IndexCacheI<MaxActiveWithDuplication> &diffs) const;
+    template <Player Defense>
+    int effectVertical(const NumEffectState &state, int index) const
+    {
+      Position king = state.getKingPosition<Defense>();
+      int result = 0;
+      const int x = king.x() + (Defense == BLACK ? -2 + index : 2 - index);
+      for (int y_diff = -2; y_diff <= 2; ++y_diff)
+      {
+	const int y = king.y() + y_diff;
+	if (x >= 1 && x <= 9 && y >= 1 && y <= 9)
+	{
+	  const Position pos(x, y);
+	  const Piece piece = state.getPieceAt(pos);
+	  if (!state.hasEffectBy<PlayerTraits<Defense>::opponent>(pos) &&
+	      (piece.isEmpty() || piece.owner() != Defense))
+	  result |= (1 << (Defense == BLACK ? y_diff + 2 : -y_diff + 2));
+	}
+      }
+      return result;
+    }
   };
 }
 
