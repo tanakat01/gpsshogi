@@ -940,6 +940,85 @@ KingRookBishop::featuresOneNonUniq(
 }
 
 
+template <int N>
+void gpsshogi::
+NumPiecesBetweenBishopAndKing<N>::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int i = PtypeTraits<BISHOP>::indexMin;
+       i < PtypeTraits<BISHOP>::indexLimit;
+       ++i)
+  {
+    const Piece bishop = state.getPieceOf(i);
+    if (!bishop.isOnBoard())
+    {
+      continue;
+    }
+    features.add(countBetween(state,
+			      state.getKingPosition(alt(bishop.owner())),
+			      bishop),
+		 bishop.owner() == BLACK ? 1 : -1);
+  }
+}
+
+template <int N>
+  int gpsshogi::
+  NumPiecesBetweenBishopAndKing<N>::countBetween(
+    const NumEffectState &state, Position king, Piece bishop)
+{
+  assert(bishop.isOnBoard());
+  if ((king.x() + king.y() != bishop.position().x() + bishop.position().y()) &&
+	(king.x() - king.y() != bishop.position().x() - bishop.position().y()))
+  {
+    return 8;
+  }
+  Direction dir;
+  assert(king.x() != bishop.position().x());
+  assert(king.y() != bishop.position().y());
+  if (king.x() < bishop.position().x())
+  {
+    if (king.y() < bishop.position().y())
+    {
+	dir = UR;
+    }
+    else
+    {
+	dir = DR;
+    }
+  }
+  else
+  {
+    if (king.y() < bishop.position().y())
+    {
+	dir = UL;
+    }
+    else
+    {
+	dir = DL;
+    }
+  }
+  assert(0 <= N && N <= 2);
+  const Player player = bishop.owner();
+  const Direction move_dir = (player == BLACK ? dir : inverse(dir));
+  int result = 0;
+  for (Position pos = state.getMobility(dir, bishop.number());
+	 pos != king; pos = Board_Table.nextPosition(player, pos, move_dir))
+  {
+    assert(pos.isOnBoard());
+    const Piece piece = state.getPieceAt(pos);
+    if (!piece.isEmpty())
+    {
+	if ((N == 0 && piece.owner() == player) ||
+	    (N == 1 && piece.owner() != player) ||
+	    (N == 2))
+	{
+	  ++result;
+	}
+    }
+  }
+  return result;
+}
 
 namespace gpsshogi
 {
@@ -953,4 +1032,7 @@ namespace gpsshogi
   template class MajorEffectPieceQuad<BISHOP>;
   template class MajorEffectPieceKingRelative<ROOK>;
   template class MajorEffectPieceKingRelative<BISHOP>;
+  template class NumPiecesBetweenBishopAndKing<0>;
+  template class NumPiecesBetweenBishopAndKing<1>;
+  template class NumPiecesBetweenBishopAndKing<2>;
 }
