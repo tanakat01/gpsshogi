@@ -349,6 +349,49 @@ namespace gpsshogi
       return bishop_y + 8 + 17 * (bishop_x + 9 * (rook_y + 8 + 17 * (rook_x + 9 * (bishop.owner() == King ? 1 : 0 + 2 * (rook.owner() == King ? 1 : 0 + 2 * (2 * (bishop.isPromoted() ? 1 : 0) + (rook.isPromoted() ? 1 : 0)))))));
     }
   };
+
+  // N: 0 =>self
+  //    1 =>opponent
+  //    2 =>all
+  template <int N>
+  class NumPiecesBetweenBishopAndKing : public FeaturesOneNonUniq
+  {
+  public:
+    NumPiecesBetweenBishopAndKing() : FeaturesOneNonUniq(9) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "NumPiecesBetweenBishopAndKing"; }
+    size_t maxActive() const { return 2; }
+    static int countBetween(const NumEffectState &state,
+			    Position king, Piece bishop);
+  };
+  class NumPiecesBetweenBishopAndKingSelf
+    : public NumPiecesBetweenBishopAndKing<0>
+  {
+  public:
+    const std::string name() const
+    {
+      return "NumPiecesBetweenBishopAndKingSelf";
+    }
+  };
+  class NumPiecesBetweenBishopAndKingOpp
+    : public NumPiecesBetweenBishopAndKing<1>
+  {
+  public:
+    const std::string name() const
+    {
+      return "NumPiecesBetweenBishopAndKingOpp";
+    }
+  };
+  class NumPiecesBetweenBishopAndKingAll
+    : public NumPiecesBetweenBishopAndKing<2>
+  {
+  public:
+    const std::string name() const
+    {
+      return "NumPiecesBetweenBishopAndKingAll";
+    }
+  };
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_MAJORPIECE_H */
