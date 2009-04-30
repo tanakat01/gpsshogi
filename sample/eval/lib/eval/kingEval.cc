@@ -3139,6 +3139,82 @@ namespace gpsshogi
   template class KingMobilityWithMajor<BISHOP>;
 }
 
+template <osl::Player P>
+void gpsshogi::King25KingMobility::
+featuresKing(const NumEffectState &state,
+	    IndexCacheI<MaxActiveWithDuplication> &diffs) const
+{
+  const int weight = (P == BLACK ? 1 : -1);
+  CArray<int, 5> effects;
+  for (int i = 0; i < effects.size(); ++i)
+  {
+    effects[i] = effectVertical<P>(state, i);
+  }
+  for (size_t i = 1; i < effects.size(); ++i)
+  {
+    diffs.add(index(effects[i - 1], effects[i], i - 1), weight);
+  }
+}
+
+void gpsshogi::King25KingMobility::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &diffs) const
+{
+  featuresKing<BLACK>(state, diffs);
+  featuresKing<WHITE>(state, diffs);
+}
+
+template <osl::Player P>
+void gpsshogi::King25KingMobilityY::
+featuresKing(const NumEffectState &state,
+	    IndexCacheI<MaxActiveWithDuplication> &diffs) const
+{
+  const int weight = (P == BLACK ? 1 : -1);
+  const Position king = state.getKingPosition<P>();
+  CArray<int, 5> effects;
+  for (int i = 0; i < effects.size(); ++i)
+  {
+    effects[i] = effectVertical<P>(state, i);
+  }
+  for (size_t i = 1; i < effects.size(); ++i)
+  {
+    diffs.add(index<P>(king, effects[i - 1], effects[i], i - 1), weight);
+  }
+}
+
+void gpsshogi::King25KingMobilityY::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &diffs) const
+{
+  featuresKing<BLACK>(state, diffs);
+  featuresKing<WHITE>(state, diffs);
+}
+
+template <osl::Player P>
+void gpsshogi::King25KingMobilityX::
+featuresKing(const NumEffectState &state,
+	    IndexCacheI<MaxActiveWithDuplication> &diffs) const
+{
+  const int weight = (P == BLACK ? 1 : -1);
+  const Position king = state.getKingPosition<P>();
+  CArray<int, 5> effects;
+  for (int i = 0; i < effects.size(); ++i)
+  {
+    effects[i] = effectVertical<P>(state, i);
+  }
+  for (size_t i = 1; i < effects.size(); ++i)
+  {
+    diffs.add(index<P>(king, effects[i - 1], effects[i], i - 1), weight);
+  }
+}
+
+void gpsshogi::King25KingMobilityX::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &diffs) const
+{
+  featuresKing<BLACK>(state, diffs);
+  featuresKing<WHITE>(state, diffs);
+}
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
 // ;;; mode:c++
