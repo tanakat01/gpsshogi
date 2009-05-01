@@ -1674,7 +1674,7 @@ namespace gpsshogi
 	const int tmp = effect1;
 	effect1 = effect2;
 	effect2 = tmp;
-	i = 4 - i;
+	i = 3 - i;
       }
       assert(0 <= effect1 && effect1 < 32);
       assert(0 <= effect2 && effect2 < 32);
