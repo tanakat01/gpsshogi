@@ -346,7 +346,7 @@ namespace gpsshogi
       const int bishop_x = std::abs(king.x() - bishop.position().x());
       const int rook_y = (King == BLACK ? rook.position().y() - king.y() : king.y() - rook.position().y());
       const int bishop_y = (King == BLACK ? bishop.position().y() - king.y() : king.y() - bishop.position().y());
-      return bishop_y + 8 + 17 * (bishop_x + 9 * (rook_y + 8 + 17 * (rook_x + 9 * (bishop.owner() == King ? 1 : 0 + 2 * (rook.owner() == King ? 1 : 0 + 2 * (2 * (bishop.isPromoted() ? 1 : 0) + (rook.isPromoted() ? 1 : 0)))))));
+      return bishop_y + 8 + 17 * (bishop_x + 9 * (rook_y + 8 + 17 * (rook_x + 9 * ((bishop.owner() == King ? 1 : 0) + 2 * ((rook.owner() == King ? 1 : 0) + 2 * (2 * (bishop.isPromoted() ? 1 : 0) + (rook.isPromoted() ? 1 : 0)))))));
     }
   };
 
