@@ -10,6 +10,7 @@
 #include <boost/thread/mutex.hpp>
 #include <ext/algorithm>
 #include <iostream>
+#include <cstdio>
 
 // #define DEBUG_ALL
 
