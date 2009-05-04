@@ -160,3 +160,6 @@ King25BothSideY 221184
 GoldAndSilverNearKingCombination 29160
 KingMobilityWithRook 9720
 KingMobilityWithBishop 9720
+NumPiecesBetweenBishopAndKingSelf 27
+NumPiecesBetweenBishopAndKingOpp 27
+NumPiecesBetweenBishopAndKingAll 27
