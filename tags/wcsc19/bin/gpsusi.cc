@@ -1,0 +1,146 @@
+/* gpsusi.cc
+ */
+#include "osl/record/usi.h"
+#include "osl/state/numEffectState.h"
+#include "osl/game_playing/alphaBetaPlayer.h"
+#include "osl/game_playing/gameState.h"
+#include "osl/game_playing/weightTracer.h"
+#include "osl/game_playing/bookPlayer.h"
+#include "osl/eval/experimental/testEval.h"
+#include "osl/eval/progressEval.h"
+#include "osl/rating/featureSet.h"
+#include "osl/progress/experimental/testProgress.h"
+#include "osl/record/opening/openingBook.h"
+#include "osl/oslConfig.h"
+#include "osl/sennichite.h"
+#include <boost/scoped_ptr.hpp>
+#include <boost/thread/thread.hpp>
+#include <string>
+#include <sstream>
+#include <iostream>
+
+const bool debug=true;
+
+using namespace osl;
+boost::scoped_ptr<SimpleState> initial_state;
+boost::scoped_ptr<game_playing::GameState> search_state;
+MoveVector moves;
+boost::scoped_ptr<game_playing::ComputerPlayer> player;
+game_playing::SearchPlayer *search_player;
+boost::scoped_ptr<boost::thread> search_thread;
+int btime, wtime, byoyomi;
+search::MoveWithComment move;
+struct ThreadRun
+{
+    std::ostream& os;
+    ThreadRun(std::ostream& o) : os(o) {}
+    void operator()() const
+    {
+	const int time = (search_state->state().getTurn() == BLACK) ? btime : wtime;	
+	move = player->selectBestMove(*search_state, time/1000, time/1000, byoyomi/1000);
+	os << "bestmove " << record::usi::show(move.move) << "\n" << std::flush;
+    }
+};
+
+
+void do_search(std::ostream& os)
+{
+    static osl::record::opening::WeightedBook book(OslConfig::openingBook());
+    search_player = new game_playing::AlphaBeta2TestEvalPlayer;
+    search_player->setNextIterationCoefficient(1.7);
+    search_player->setTableLimit(3000000, 0);
+    search_player->setVerbose(0);
+    search_player->setDepthLimit(2000, 400, 200);
+    player.reset(new game_playing::BookPlayer(new game_playing::WeightTracer(book), search_player));
+
+    search_state.reset(new game_playing::GameState(*initial_state));
+    for (size_t i=0; i<moves.size(); ++i) {
+	player->pushMove(moves[i]);
+	search_state->pushMove(moves[i]);
+    }
+
+    search_thread.reset(new boost::thread(ThreadRun(os)));
+}
+
+void play(std::istream& is, std::ostream& os)
+{
+    std::string line;
+    std::getline(is, line);
+#ifdef OSL_SMP
+    os << "id name gpsshogi (usi, smp)\n";
+#else
+    os << "id name gpsshogi (usi)\n";
+#endif
+    os << "id author teamgps\n";
+    os << "usiok\n" << std::flush;
+    
+    while (std::getline(is, line)) {
+	if (debug)
+	    std::cerr << "recv: " << line << "\n";
+	if (line == "isready") {
+	    eval::experimental::TestEval::setUp();
+	    progress::experimental::TestProgress::setUp();
+	    eval::ProgressEval::setUp();
+	    rating::StandardFeatureSet::instance();
+	    os << "readyok\n";
+	    continue;
+	}
+	if (line.find("setoption") == 0)
+	    continue;
+	if (line.find("usinewgame") == 0)
+	    continue;
+	if (line.find("position") == 0) {
+	    if (! initial_state)
+		initial_state.reset(new SimpleState);
+	    record::usi::parse(line.substr(8), *initial_state, moves);
+	    continue;
+	}
+	if (line.find("stop") == 0) {
+	    search_player->stopSearchNow();
+	    search_thread->join();
+	    continue;
+	}
+	if (line.find("go mate") == 0) {
+	    os << "checkmate notimplemented\n";
+	    continue;
+	}
+	if (line.find("go") == 0) {
+	    btime=wtime=1000; byoyomi=0;
+	    std::string option;
+	    std::istringstream is(line);
+	    while (is >> option) {
+		if (option == "btime")
+		    is >> btime;
+		else if (option == "wtime")
+		    is >> wtime;
+		else if (option == "byoyomi")
+		    is >> byoyomi;
+		else if (option == "infinite")
+		    byoyomi = 60*60*1000; // 1hour
+	    }
+	    do_search(os);
+	    continue;
+	}
+	// stop
+	// ponderhit
+	if (line.find("quit") == 0)
+	    return;
+	if (line.find("gameover"))
+	    continue;
+    }
+}
+
+int main()
+{
+    OslConfig::setUsiMode();
+    setvbuf(stdout, NULL, _IONBF, 0);
+    setvbuf(stdin, NULL, _IONBF, 0);
+    play(std::cin, std::cout);
+}
+
+
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
+

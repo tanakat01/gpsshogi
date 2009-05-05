@@ -1,0 +1,15 @@
+# generated Sat Apr  4 08:22:23 2009
+#* all
+Effect5x3XY 25
+Effect5x3KX 225
+Effect5x3KY 225
+ProgressPieceStand 40
+AttackPieces5x5 1125
+EffectState5x5 75
+Effect5x3D 25
+Effect5x3PerEffect 225
+AttackPieces5x5X 5625
+AttackPieces5x5Y 10125
+Effect5x3PerEffectD 225
+Effect5x3PerEffectY 2025
+MaxProgress 1
