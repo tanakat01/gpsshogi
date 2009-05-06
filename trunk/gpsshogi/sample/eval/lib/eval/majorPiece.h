@@ -364,6 +364,9 @@ namespace gpsshogi
     size_t maxActive() const { return 2; }
     static int countBetween(const NumEffectState &state,
 			    Position king, Piece bishop);
+    void showAllOne(const Weights&,
+		    int n,
+		    std::ostream &os) const;
   };
   class NumPiecesBetweenBishopAndKingSelf
     : public NumPiecesBetweenBishopAndKing<0>

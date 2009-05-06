@@ -1020,6 +1020,19 @@ NumPiecesBetweenBishopAndKing<N>::countBetween(
   return result;
 }
 
+template <int N>
+void gpsshogi::
+NumPiecesBetweenBishopAndKing<N>::showAllOne(const Weights &weights,
+					     int n,
+					     std::ostream &os) const
+{
+  os << name() << " " << n << std::endl;
+  for (size_t i = 0; i < dimension(); ++i)
+  {
+    os << weights.value(i + n * dimension()) << " ";
+  }
+  os << std::endl;
+}
 void gpsshogi::
 NumPiecesBetweenBishopAndKingCombination::featuresOneNonUniq(
   const NumEffectState &state,
