@@ -240,6 +240,13 @@ FeaturesOneNonUniq::showSummary(const Weights&, std::ostream &os) const
 {
 }
 
+void gpsshogi::
+FeaturesOneNonUniq::showAllOne(const Weights&,
+			       int n,
+			       std::ostream &os) const
+{
+}
+
 /* ------------------------------------------------------------------------- */
 
 gpsshogi::
