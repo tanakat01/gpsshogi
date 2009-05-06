@@ -151,6 +151,9 @@ namespace gpsshogi
     virtual size_t maxActive() const;
     size_t dimension() const { return one_dim; }
     virtual void showSummary(const Weights&, std::ostream &os) const;
+    virtual void showAllOne(const Weights&,
+			    int n,
+			    std::ostream &os) const;
   };
 
   template <int N>
@@ -174,6 +177,13 @@ namespace gpsshogi
     size_t maxActive() const { return delegate->maxActive()*Stages; }
     size_t maxActiveOne() const { return delegate->maxActive(); }
     void showSummary(std::ostream &os) const { delegate->showSummary(*this, os); };
+    void showAll(std::ostream &os) const
+    {
+      for (int i = 0; i < N; ++i)
+      {
+	delegate->showAllOne(*this, i, os);
+      };
+    }
     CArray<int, Stages> evalMulti(const NumEffectState &state) const
     {
       CArray<int, Stages> result;
