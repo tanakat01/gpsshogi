@@ -26,7 +26,7 @@ require 'digest/sha1'
 include ERB::Util
 
 def kifu_download(url)
-  if /\.csa$/ =~ url
+  if /\.csa$/ =~ url || /gps.tanaka.ecc.u-tokyo.ac.jp\// =~ url
     kifu = open(url,
         "Accept" => "text/plain") do |f|
       f.read
