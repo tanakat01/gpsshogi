@@ -392,6 +392,21 @@ namespace gpsshogi
       return "NumPiecesBetweenBishopAndKingAll";
     }
   };
+
+  class NumPiecesBetweenBishopAndKingCombination : public FeaturesOneNonUniq
+  {
+  public:
+    NumPiecesBetweenBishopAndKingCombination()
+      // self, opp
+      : FeaturesOneNonUniq(9 * 9) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "NumPiecesBetweenBishopAndKingCombination"; }
+    size_t maxActive() const { return 2; }
+    static void countBetween(const NumEffectState &state,
+			     Position king, Piece bishop,
+			     int &self, int &opp);
+  };
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_MAJORPIECE_H */

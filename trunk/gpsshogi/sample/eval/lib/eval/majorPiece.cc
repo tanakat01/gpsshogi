@@ -963,9 +963,9 @@ NumPiecesBetweenBishopAndKing<N>::featuresOneNonUniq(
 }
 
 template <int N>
-  int gpsshogi::
-  NumPiecesBetweenBishopAndKing<N>::countBetween(
-    const NumEffectState &state, Position king, Piece bishop)
+int gpsshogi::
+NumPiecesBetweenBishopAndKing<N>::countBetween(
+  const NumEffectState &state, Position king, Piece bishop)
 {
   assert(bishop.isOnBoard());
   if ((king.x() + king.y() != bishop.position().x() + bishop.position().y()) &&
@@ -1018,6 +1018,88 @@ template <int N>
     }
   }
   return result;
+}
+
+void gpsshogi::
+NumPiecesBetweenBishopAndKingCombination::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int i = PtypeTraits<BISHOP>::indexMin;
+       i < PtypeTraits<BISHOP>::indexLimit;
+       ++i)
+  {
+    const Piece bishop = state.getPieceOf(i);
+    if (!bishop.isOnBoard())
+    {
+      continue;
+    }
+    int self, opp;
+    countBetween(state,
+		 state.getKingPosition(alt(bishop.owner())),
+		 bishop, self, opp);
+    features.add(self + 9 * opp,
+		 bishop.owner() == BLACK ? 1 : -1);
+  }
+}
+
+void gpsshogi::
+NumPiecesBetweenBishopAndKingCombination::countBetween(
+  const NumEffectState &state, Position king, Piece bishop,
+  int &self, int &opp)
+{
+  self = opp = 0;
+  assert(bishop.isOnBoard());
+  if ((king.x() + king.y() != bishop.position().x() + bishop.position().y()) &&
+	(king.x() - king.y() != bishop.position().x() - bishop.position().y()))
+  {
+    self = opp = 8;
+    return;
+  }
+  Direction dir;
+  assert(king.x() != bishop.position().x());
+  assert(king.y() != bishop.position().y());
+  if (king.x() < bishop.position().x())
+  {
+    if (king.y() < bishop.position().y())
+    {
+	dir = UR;
+    }
+    else
+    {
+	dir = DR;
+    }
+  }
+  else
+  {
+    if (king.y() < bishop.position().y())
+    {
+	dir = UL;
+    }
+    else
+    {
+	dir = DL;
+    }
+  }
+  const Player player = bishop.owner();
+  const Direction move_dir = (player == BLACK ? dir : inverse(dir));
+  for (Position pos = state.getMobility(dir, bishop.number());
+	 pos != king; pos = Board_Table.nextPosition(player, pos, move_dir))
+  {
+    assert(pos.isOnBoard());
+    const Piece piece = state.getPieceAt(pos);
+    if (!piece.isEmpty())
+    {
+      if (piece.owner() == player)
+      {
+	++self;
+      }
+      else
+      {
+	++opp;
+      }
+    }
+  }
 }
 
 namespace gpsshogi
