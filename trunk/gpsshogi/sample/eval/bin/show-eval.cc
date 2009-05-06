@@ -5,6 +5,7 @@
 #include "eval/progress.h"
 #include "osl/record/csaRecord.h"
 #include "osl/eval/progressEval.h"
+#include "osl/progress/experimental/testProgress.h"
 #include "osl/apply_move/applyMove.h"
 #include <boost/scoped_ptr.hpp>
 #include <boost/program_options.hpp>
@@ -52,6 +53,7 @@ int main(int argc, char *argv[])
     return 0;
   }
 
+  osl::progress::experimental::TestProgress::setUp();
   my_eval.reset(gpsshogi::EvalFactory::newEval(eval_type));
   if (my_eval == NULL) {
     std::cerr << "unknown eval type " << eval_type << "\n";
