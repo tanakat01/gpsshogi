@@ -94,7 +94,7 @@ OpenMidEndingBase::maxActive() const
 class gpsshogi::OpenMidEndingBase::Stack : public EvalValueStack
 {
   const OpenMidEndingBase *eval;
-  enum { OthersLimit = 64 };
+  enum { OthersLimit = 128 };
   struct Entry
   {
     int sum;
