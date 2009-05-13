@@ -1483,3 +1483,34 @@ LanceEffectPieceKingRelative::featuresOneNonUniq(
     }
   }
 }
+
+void gpsshogi::
+SilverHeadPawnKingRelative::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int i = PtypeTraits<SILVER>::indexMin;
+       i < PtypeTraits<SILVER>::indexLimit;
+       ++i)
+  {
+    const Piece p = state.getPieceOf(i);
+    if (p.isOnBoard() && !p.isPromoted())
+    {
+      const Position up = Board_Table.nextPosition(p.owner(), p.position(), U);
+      if (!up.isOnBoard())
+	continue;
+      const Piece up_piece = state.getPieceAt(up);
+      if (up_piece.isEmpty() &&
+	  (state.hasEffectByPtype<PAWN>(alt(p.owner()), up) ||
+	   !state.isPawnMaskSet(alt(p.owner()), p.position().x())))
+      {
+	const Position king = state.getKingPosition(p.owner());
+	const int x_diff = std::abs(king.x() - p.position().x());
+	const int y_diff = (p.owner() == BLACK ?
+			    p.position().y() - king.y() :
+			    king.y() - p.position().y());
+	features.add(x_diff + 9 * (y_diff + 8), p.owner() == BLACK ? 1 : -1);
+      }
+    }
+  }
+}
