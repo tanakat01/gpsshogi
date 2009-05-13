@@ -23,30 +23,29 @@ namespace gpsshogi
   };
 
 
-  class PtypeCountXY : public FeaturesOneNonUniq
+  template <bool Attack>
+  class PtypeCountXYBase : public FeaturesOneNonUniq
   {
   public:
     // x, x board, y, y board
-    PtypeCountXY() : FeaturesOneNonUniq(160 * (9 + 5)) { }
+    PtypeCountXYBase() : FeaturesOneNonUniq(160 * (9 + 5)) { }
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
-    const std::string name() const { return "PtypeCountXY"; }
     void showAllOne(const Weights&,
 		    int n,
 		    std::ostream &os) const;
   };
 
-  class PtypeCountXYAttack : public FeaturesOneNonUniq
+  class PtypeCountXY : public PtypeCountXYBase<false>
   {
   public:
-    // x, x board, y, y board
-    PtypeCountXYAttack() : FeaturesOneNonUniq(160 * (9 + 5)) { }
-    void featuresOneNonUniq(const NumEffectState &state,
-			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
+    const std::string name() const { return "PtypeCountXY"; }
+  };
+
+  class PtypeCountXYAttack : public PtypeCountXYBase<true>
+  {
+  public:
     const std::string name() const { return "PtypeCountXYAttack"; }
-    void showAllOne(const Weights&,
-		    int n,
-		    std::ostream &os) const;
   };
 
   class PtypeYPawnY : public FeaturesOneNonUniq
