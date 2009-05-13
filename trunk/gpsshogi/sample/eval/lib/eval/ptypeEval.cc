@@ -47,6 +47,36 @@ featuresOneNonUniq(const NumEffectState &state,
   }
 }
 
+void gpsshogi::
+PtypeCount::showAllOne(const Weights &weights,
+		       int n,
+		       std::ostream &os) const
+{
+  os << name() << " " << n << std::endl;
+  for (int i = PTYPE_MIN; i <= PTYPE_MAX; ++i)
+  {
+    const Ptype ptype = static_cast<Ptype>(i);
+    if (!isPiece(ptype))
+      continue;
+    os << ptype << " (all)";
+    for (int j = Ptype_Table.getIndexMin(unpromote(ptype));
+	 j < Ptype_Table.getIndexLimit(unpromote(ptype)); ++j)
+    {
+      os << " " << weights.value(j + n * dimension() +
+				 (isPromoted(ptype) ? 40 : 0));
+    }
+    os << std::endl;
+    os << ptype << " (on board)";
+    for (int j = Ptype_Table.getIndexMin(unpromote(ptype));
+	 j < Ptype_Table.getIndexLimit(unpromote(ptype)); ++j)
+    {
+      os << " " << weights.value(j + n * dimension() + 80 +
+				 (isPromoted(ptype) ? 40 : 0));
+    }
+    os << std::endl;
+  }
+}
+
 void gpsshogi::PtypeCountXY::
 featuresOneNonUniq(const NumEffectState &state,
 		   IndexCacheI<MaxActiveWithDuplication>&diffs) const
@@ -110,6 +140,66 @@ featuresOneNonUniq(const NumEffectState &state,
   }
 }
 
+void gpsshogi::
+PtypeCountXY::showAllOne(const Weights &weights,
+		       int n,
+		       std::ostream &os) const
+{
+  os << name() << " " << n << std::endl;
+  for (int x = 0; x < 5; ++x)
+  {
+    os << "King X: " << x + 1<< std::endl;
+    for (int i = PTYPE_MIN; i <= PTYPE_MAX; ++i)
+    {
+      const Ptype ptype = static_cast<Ptype>(i);
+      if (!isPiece(ptype))
+	continue;
+      os << ptype << " (all)";
+      for (int j = Ptype_Table.getIndexMin(unpromote(ptype));
+	   j < Ptype_Table.getIndexLimit(unpromote(ptype)); ++j)
+      {
+	os << " " << weights.value(n * dimension() + x +
+				   5 * (j + (isPromoted(ptype) ? 40 : 0)));
+      }
+      os << std::endl;
+      os << ptype << " (on board)";
+      for (int j = Ptype_Table.getIndexMin(unpromote(ptype));
+	   j < Ptype_Table.getIndexLimit(unpromote(ptype)); ++j)
+      {
+	os << " " << weights.value(n * dimension() + x + 400 +
+				   5 * (j + (isPromoted(ptype) ? 40 : 0)));
+      }
+      os << std::endl;
+    }
+  }
+  for (int y = 0; y < 9; ++y)
+  {
+    os << "King Y: " << y + 1 << std::endl;
+    for (int i = PTYPE_MIN; i <= PTYPE_MAX; ++i)
+    {
+      const Ptype ptype = static_cast<Ptype>(i);
+      if (!isPiece(ptype))
+	continue;
+      os << ptype << " (all)";
+      for (int j = Ptype_Table.getIndexMin(unpromote(ptype));
+	   j < Ptype_Table.getIndexLimit(unpromote(ptype)); ++j)
+      {
+	os << " " << weights.value(n * dimension() + y + 800 +
+				   9 * (j + (isPromoted(ptype) ? 40 : 0)));
+      }
+      os << std::endl;
+      os << ptype << " (on board)";
+      for (int j = Ptype_Table.getIndexMin(unpromote(ptype));
+	   j < Ptype_Table.getIndexLimit(unpromote(ptype)); ++j)
+      {
+	os << " " << weights.value(n * dimension() + y + 720 + 800 +
+				   9 * (j + (isPromoted(ptype) ? 40 : 0)));
+      }
+      os << std::endl;
+    }
+  }
+}
+
 void gpsshogi::PtypeCountXYAttack::
 featuresOneNonUniq(const NumEffectState &state,
 		   IndexCacheI<MaxActiveWithDuplication>&diffs) const
@@ -169,6 +259,66 @@ featuresOneNonUniq(const NumEffectState &state,
 	diffs.add(index_x, i == playerToIndex(BLACK) ? 1 : -1);
 	diffs.add(index_y, i == playerToIndex(BLACK) ? 1 : -1);
       }
+    }
+  }
+}
+
+void gpsshogi::
+PtypeCountXYAttack::showAllOne(const Weights &weights,
+			       int n,
+			       std::ostream &os) const
+{
+  os << name() << " " << n << std::endl;
+  for (int x = 0; x < 5; ++x)
+  {
+    os << "King X: " << x + 1<< std::endl;
+    for (int i = PTYPE_MIN; i <= PTYPE_MAX; ++i)
+    {
+      const Ptype ptype = static_cast<Ptype>(i);
+      if (!isPiece(ptype))
+	continue;
+      os << ptype << " (all)";
+      for (int j = Ptype_Table.getIndexMin(unpromote(ptype));
+	   j < Ptype_Table.getIndexLimit(unpromote(ptype)); ++j)
+      {
+	os << " " << weights.value(n * dimension() + x +
+				   5 * (j + (isPromoted(ptype) ? 40 : 0)));
+      }
+      os << std::endl;
+      os << ptype << " (on board)";
+      for (int j = Ptype_Table.getIndexMin(unpromote(ptype));
+	   j < Ptype_Table.getIndexLimit(unpromote(ptype)); ++j)
+      {
+	os << " " << weights.value(n * dimension() + x + 400 +
+				   5 * (j + (isPromoted(ptype) ? 40 : 0)));
+      }
+      os << std::endl;
+    }
+  }
+  for (int y = 0; y < 9; ++y)
+  {
+    os << "King Y: " << y + 1 << std::endl;
+    for (int i = PTYPE_MIN; i <= PTYPE_MAX; ++i)
+    {
+      const Ptype ptype = static_cast<Ptype>(i);
+      if (!isPiece(ptype))
+	continue;
+      os << ptype << " (all)";
+      for (int j = Ptype_Table.getIndexMin(unpromote(ptype));
+	   j < Ptype_Table.getIndexLimit(unpromote(ptype)); ++j)
+      {
+	os << " " << weights.value(n * dimension() + y + 800 +
+				   9 * (j + (isPromoted(ptype) ? 40 : 0)));
+      }
+      os << std::endl;
+      os << ptype << " (on board)";
+      for (int j = Ptype_Table.getIndexMin(unpromote(ptype));
+	   j < Ptype_Table.getIndexLimit(unpromote(ptype)); ++j)
+      {
+	os << " " << weights.value(n * dimension() + y + 720 + 800 +
+				   9 * (j + (isPromoted(ptype) ? 40 : 0)));
+      }
+      os << std::endl;
     }
   }
 }
