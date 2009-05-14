@@ -110,6 +110,8 @@ namespace gpsshogi
       return (king_y - 1) * 40 + Ptype_Table.getIndexMin(ptype) + count +
 	(attack ? 0 : osl::Piece::SIZE * 9);
     }
+    void showAllOne(const Weights &weights,
+		    int n, std::ostream&) const;
   };
 
   class PieceStandCombinationBoth : public FeaturesOneNonUniq
