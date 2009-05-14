@@ -388,6 +388,48 @@ void gpsshogi::PieceStandY::featuresOneNonUniq(
   }
 }
 
+void gpsshogi::PieceStandY::showAllOne(const Weights &weights,
+				       int n, std::ostream &os) const
+{
+  os << name() << " " << n << std::endl
+     << "Attack" << std::endl;
+  for (int y = 0; y < 9; ++y)
+  {
+    os << "Y: " << y + 1 << std::endl;
+    for (int i = PTYPE_MIN; i <= PTYPE_MAX; ++i)
+    {
+      const Ptype ptype = static_cast<Ptype>(i);
+      if (!isPiece(ptype) || isPromoted(ptype))
+	continue;
+      os << ptype << " ";
+      for (int j = Ptype_Table.getIndexMin(unpromote(ptype));
+	   j < Ptype_Table.getIndexLimit(unpromote(ptype)); ++j)
+      {
+	os << " " << weights.value(y * 40 + j);
+      }
+      os << std::endl;
+    }
+  }
+  os << "Defense" << std::endl;
+  for (int y = 0; y < 9; ++y)
+  {
+    os << "Y: " << y + 1 << std::endl;
+    for (int i = PTYPE_MIN; i <= PTYPE_MAX; ++i)
+    {
+      const Ptype ptype = static_cast<Ptype>(i);
+      if (!isPiece(ptype) || isPromoted(ptype))
+	continue;
+      os << ptype << " ";
+      for (int j = Ptype_Table.getIndexMin(unpromote(ptype));
+	   j < Ptype_Table.getIndexLimit(unpromote(ptype)); ++j)
+      {
+	os << " " << weights.value(y * 40 + j + 360);
+      }
+      os << std::endl;
+    }
+  }
+}
+
 #if 0
 // seems not to work at least in r1645
 osl::misc::CArray<int, 2> gpsshogi::
