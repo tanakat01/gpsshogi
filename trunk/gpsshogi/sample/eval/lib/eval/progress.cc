@@ -478,10 +478,8 @@ ProgressRichEval::ProgressRichEval(int richness)
   {
     opening.push_back(new PieceEvalComponent);
     opening.push_back(new PiecePair);    
-    opening.push_back(new KingArea);
     endgame.push_back(new PieceEvalComponent);
     opening.push_back(new PiecePair);    
-    opening.push_back(new KingArea);
     endgame.push_back(new ProgressBonus);
     endgame.push_back(new SimpleAttackKing);
     endgame.push_back(new SimpleAttackKing(false));

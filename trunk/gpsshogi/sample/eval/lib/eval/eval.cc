@@ -4,7 +4,6 @@
 #include "eval/kingEval.h"
 #include "eval/piecePair.h"
 #include "eval/ptypeAttacked.h"
-#include "eval/fromEffect.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/eval/progressEval.h"
 #include "osl/mobility/allMobility.h"
@@ -256,23 +255,7 @@ RichEval::RichEval(int richness, bool fix)
   if (richness == 2) 
   {
     others.push_back(new PiecePair);
-    others.push_back(new PtypePosition);
-    others.push_back(new KingArea);
-    others.push_back(new PtypeAttackedLong);
-    others.push_back(new FromEffect);
   } 
-  else
-  {
-    // tactical
-    if (richness < 2)
-      others.push_back(new PtypeAttacked);
-    others.push_back(new FromEffect);
-    if (richness) {
-      // position
-      others.push_back(new PtypePosition);
-      others.push_back(new KingArea);
-    }
-  }
 
   // compute dimension
   {

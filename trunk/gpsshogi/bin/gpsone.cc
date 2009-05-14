@@ -75,10 +75,6 @@
 #include "../../osl/lib/eval/pieceEval.cc"
 #include "../../osl/lib/eval/see.cc"
 #include "../../osl/lib/eval/experimental/weights.cc"
-#include "../../osl/lib/eval/experimental/ptypeAttackedLong.cc"
-#include "../../osl/lib/eval/experimental/fromEffect.cc"
-#include "../../osl/lib/eval/experimental/ptypePosition.cc"
-#include "../../osl/lib/eval/experimental/kingArea.cc"
 #include "../../osl/lib/eval/experimental/piecePair.cc"
 #include "../../osl/lib/eval/experimental/testEval.cc"
 #include "../../osl/lib/eval/experimental/pieceEval.cc"
@@ -127,6 +123,7 @@
 #include "../../osl/lib/misc/ncores.cc"
 #include "../../osl/lib/misc/ctime.cc"
 #include "../../osl/lib/misc/fastCopier.cc"
+#include "../../osl/lib/misc/align16New.cc"
 #include "../../osl/lib/enter_king/enterKing.cc"
 
 #include "../../osl/lib/move_generator/open.cc"
