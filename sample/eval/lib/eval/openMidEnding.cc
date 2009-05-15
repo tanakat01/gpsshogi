@@ -783,6 +783,7 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new EvalComponentTri(new NumPiecesBetweenBishopAndKingSelf));
   triple.push_back(new EvalComponentTri(new NumPiecesBetweenBishopAndKingOpp));
   triple.push_back(new EvalComponentTri(new NumPiecesBetweenBishopAndKingAll));
+  triple.push_back(new EvalComponentTri(new King25Effect3));
   addFinished();
 }
 
@@ -959,6 +960,7 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new EvalComponentTri(new NumPiecesBetweenBishopAndKingSelf));
   triple.push_back(new EvalComponentTri(new NumPiecesBetweenBishopAndKingOpp));
   triple.push_back(new EvalComponentTri(new NumPiecesBetweenBishopAndKingAll));
+  triple.push_back(new EvalComponentTri(new King25Effect3));
   addFinished();
 }
 
