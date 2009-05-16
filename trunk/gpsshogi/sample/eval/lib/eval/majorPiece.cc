@@ -732,7 +732,6 @@ MajorEffectPieceKingRelative<MajorPiece>::index(
     (attack ? 0 : 19584);
 }
 
-
 template <osl::Ptype MajorPiece>
 void gpsshogi::
 MajorEffectPieceKingRelative<MajorPiece>::addOne(
@@ -814,6 +813,34 @@ MajorEffectPieceKingRelative<MajorPiece>::featuresOneNonUniq(
 	       p.isPromoted(),
 	       features);
       }
+    }
+  }
+}
+
+template <osl::Ptype MajorPiece>
+void gpsshogi::
+MajorEffectPieceKingRelative<MajorPiece>::showAllOne(const Weights &weights,
+						     int n,
+						     std::ostream &os) const
+{
+  // Warning.  This function prints only part of the values
+  os << name() << " " << n << std::endl;
+  for (int i = PTYPEO_MIN; i <= PTYPEO_MAX; ++i)
+  {
+    const PtypeO ptypeO = static_cast<PtypeO>(i);
+    if (!isPiece(ptypeO))
+      continue;
+    os << ptypeO << std::endl;
+    for (int y_diff = 0; y_diff < 17; ++y_diff)
+    {
+      os << "Y: " << y_diff - 8 << std::endl;
+      for (int x_diff = 0; x_diff < 9; ++x_diff)
+      {
+	os << weights.value(y_diff + x_diff * 17 +
+			    (ptypeO - PTYPEO_MIN) * 17 * 9 + n * dimension())
+	   << " ";
+      }
+      os << std::endl;
     }
   }
 }
