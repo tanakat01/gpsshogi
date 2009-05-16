@@ -21,7 +21,7 @@ SiblingUtil::generateSiblings(const NumEffectState& state,
   
   const Player turn = state.getTurn();
   move_action::Store store(siblings);
-  if (EffectUtil::isKingInCheck(turn, state))
+  if (state.inCheck())
   {
     if (turn == BLACK)
       Escape<BLACK,move_action::Store>::
