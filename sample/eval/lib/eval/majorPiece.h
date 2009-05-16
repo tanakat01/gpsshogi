@@ -261,6 +261,9 @@ namespace gpsshogi
 	"BishopEffectPieceKingRelative";
     }
     size_t maxActive() const { return 32; }
+    void showAllOne(const Weights&,
+		    int n,
+		    std::ostream &os) const;
   protected:
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
