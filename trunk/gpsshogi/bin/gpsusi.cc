@@ -9,6 +9,7 @@
 #include "osl/eval/experimental/testEval.h"
 #include "osl/eval/progressEval.h"
 #include "osl/rating/featureSet.h"
+#include "osl/misc/ctime.h"
 #include "osl/progress/experimental/testProgress.h"
 #include "osl/record/opening/openingBook.h"
 #include "osl/oslConfig.h"
@@ -19,7 +20,11 @@
 #include <sstream>
 #include <iostream>
 
+#ifndef NDEBUG
 const bool debug=true;
+#else
+const bool debug=false;
+#endif
 
 using namespace osl;
 boost::scoped_ptr<SimpleState> initial_state;
@@ -37,8 +42,13 @@ struct ThreadRun
     void operator()() const
     {
 	const int time = (search_state->state().getTurn() == BLACK) ? btime : wtime;	
-	move = player->selectBestMove(*search_state, time/1000, time/1000, byoyomi/1000);
-	os << "bestmove " << record::usi::show(move.move) << "\n" << std::flush;
+	// usi does not tell us the time limit initially we have at the start position
+	const int initial_time_guess = time * std::min(200, (int)moves.size()+1);
+	move = player->selectBestMove(*search_state, initial_time_guess/1000, (initial_time_guess-time)/1000, byoyomi/1000);
+	std::string result = "bestmove " + record::usi::show(move.move);
+	os << result << "\n" << std::flush;
+	if (debug)
+	  std::cerr << "sent: " << result << "\n";
     }
 };
 
@@ -59,6 +69,9 @@ void do_search(std::ostream& os)
 	search_state->pushMove(moves[i]);
     }
 
+  if (debug)
+    std::cerr << "search for " << search_state->state() << "\n";
+
     search_thread.reset(new boost::thread(ThreadRun(os)));
 }
 
@@ -75,14 +88,20 @@ void play(std::istream& is, std::ostream& os)
     os << "usiok\n" << std::flush;
     
     while (std::getline(is, line)) {
-	if (debug)
-	    std::cerr << "recv: " << line << "\n";
+      if (debug) {
+	const time_t now = time(0);
+	char ctime_buf[64];
+	std::cerr << osl::ctime_r(&now, ctime_buf);
+	std::cerr << "recv: " << line << "\n" << std::flush;
+      }
 	if (line == "isready") {
 	    eval::experimental::TestEval::setUp();
 	    progress::experimental::TestProgress::setUp();
 	    eval::ProgressEval::setUp();
 	    rating::StandardFeatureSet::instance();
 	    os << "readyok\n";
+	    if (debug)
+	      std::cerr << "readyok\n";
 	    continue;
 	}
 	if (line.find("setoption") == 0)
