@@ -43,7 +43,7 @@ struct ThreadRun
     {
 	const int time = (search_state->state().getTurn() == BLACK) ? btime : wtime;	
 	// usi does not tell us the time limit initially we have at the start position
-	const int initial_time_guess = time * std::min(200, (int)moves.size()+1);
+	const int initial_time_guess = time + time / (201 - std::min(200, (int)moves.size())) * moves.size();
 	move = player->selectBestMove(*search_state, initial_time_guess/1000, (initial_time_guess-time)/1000, byoyomi/1000);
 	std::string result = "bestmove " + record::usi::show(move.move);
 	os << result << "\n" << std::flush;
@@ -79,11 +79,12 @@ void play(std::istream& is, std::ostream& os)
 {
     std::string line;
     std::getline(is, line);
+    std::string name = "id name gpsshogi ";
 #ifdef OSL_SMP
-    os << "id name gpsshogi (usi, smp)\n";
-#else
-    os << "id name gpsshogi (usi)\n";
+    name += "(smp) ";
 #endif
+    std::string version = "r1878";
+    os << name << version << "\n";
     os << "id author teamgps\n";
     os << "usiok\n" << std::flush;
     
