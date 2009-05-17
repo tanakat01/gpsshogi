@@ -1305,18 +1305,12 @@ void gpsshogi::ProgressPieceStand::showSummary(std::ostream &os) const
 #if (defined LEARN_TEST_PROGRESS)
 gpsshogi::EffectProgressFeatureEval::EffectProgressFeatureEval()
 {
-  all.push_back(new Effect5x3XY<true>);
-  all.push_back(new Effect5x3KX);
-  all.push_back(new Effect5x3KY);
+  all.push_back(new Effect5x3Features);
   all.push_back(new ProgressPieceStand);
   all.push_back(new AttackPieces5x5);
   all.push_back(new EffectState5x5);
-  all.push_back(new Effect5x3XY<false>);
-  all.push_back(new Effect5x3PerEffect<true>);
   all.push_back(new AttackPieces5x5X);
   all.push_back(new AttackPieces5x5Y);
-  all.push_back(new Effect5x3PerEffect<false>);
-  all.push_back(new Effect5x3PerEffectY<true>);
   addFinished();
 }
 
@@ -1327,18 +1321,12 @@ double gpsshogi::EffectProgressFeatureEval::meanAbsProgress() const
 #endif
 gpsshogi::StableEffectProgressFeatureEval::StableEffectProgressFeatureEval()
 {
-  all.push_back(new Effect5x3XY<true>);
-  all.push_back(new Effect5x3KX);
-  all.push_back(new Effect5x3KY);
+  all.push_back(new Effect5x3Features);
   all.push_back(new ProgressPieceStand);
   all.push_back(new AttackPieces5x5);
   all.push_back(new EffectState5x5);
-  all.push_back(new Effect5x3XY<false>);
-  all.push_back(new Effect5x3PerEffect<true>);
   all.push_back(new AttackPieces5x5X);
   all.push_back(new AttackPieces5x5Y);
-  all.push_back(new Effect5x3PerEffect<false>);
-  all.push_back(new Effect5x3PerEffectY<true>);
   addFinished();
 }
 
