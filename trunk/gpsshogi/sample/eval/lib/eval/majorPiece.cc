@@ -665,20 +665,6 @@ MajorEffectPiece<MajorPiece>::evalWithUpdateBoth(
   return last_values;
 }
 
-template <osl::Ptype MajorPiece>
-osl::misc::CArray<int, 3> gpsshogi::
-MajorEffectPieceTri<MajorPiece>::evalWithUpdateTri(
-  const NumEffectState& state,
-  Move moved,
-  const CArray<int, 3> &last_values) const
-{
-  if (moved.isPass())
-    return last_values;
-  if (state.anyEffectChanged<MajorPiece>())
-    return evalTri(state);
-
-  return last_values;
-}
 
 template <osl::Ptype MajorPiece>
 osl::misc::CArray<int, 4> gpsshogi::
@@ -691,6 +677,21 @@ MajorEffectPieceQuad<MajorPiece>::evalWithUpdateQuad(
     return last_values;
   if (state.anyEffectChanged<MajorPiece>())
     return evalQuad(state);
+
+  return last_values;
+}
+
+template <osl::Ptype MajorPiece>
+osl::MultiInt gpsshogi::
+MajorEffectPieceStages<MajorPiece>::evalWithUpdateMulti(
+  const NumEffectState& state,
+  Move moved,
+  const MultiInt &last_values) const
+{
+  if (moved.isPass())
+    return last_values;
+  if (state.anyEffectChanged<MajorPiece>())
+    return evalMulti(state);
 
   return last_values;
 }
@@ -1148,10 +1149,10 @@ namespace gpsshogi
   template class MajorPieceYBase<BISHOP>;
   template class MajorEffectPiece<ROOK>;
   template class MajorEffectPiece<BISHOP>;
-  template class MajorEffectPieceTri<ROOK>;
-  template class MajorEffectPieceTri<BISHOP>;
   template class MajorEffectPieceQuad<ROOK>;
   template class MajorEffectPieceQuad<BISHOP>;
+  template class MajorEffectPieceStages<ROOK>;
+  template class MajorEffectPieceStages<BISHOP>;
   template class MajorEffectPieceKingRelative<ROOK>;
   template class MajorEffectPieceKingRelative<BISHOP>;
   template class NumPiecesBetweenBishopAndKing<0>;

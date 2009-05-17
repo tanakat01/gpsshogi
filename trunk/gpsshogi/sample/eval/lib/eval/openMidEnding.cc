@@ -104,7 +104,7 @@ class gpsshogi::OpenMidEndingBase::Stack : public EvalValueStack
     CArray<int,OthersLimit> midgame;
     CArray<int,OthersLimit> endgame;
     bool opening_valid, endgame_valid;
-    CArray<CArray<int, 3> ,OthersLimit> triple;
+    CArray<MultiInt ,OthersLimit> triple;
     Entry() : sum(0), progress(NumEffectState()) {}
   };
   osl::stack<Entry> values;
@@ -134,8 +134,11 @@ public:
       for (size_t i=0; i<eval->endgame.size(); ++i)
 	e.endgame[i] = eval->endgame[i].eval(state);
     }
-    for (size_t i=0; i<eval->triple.size(); ++i)
-      e.triple[i] = eval->triple[i].evalTri(state);
+    MultiInt multi_sum;
+    for (size_t i=0; i<eval->triple.size(); ++i) {
+      e.triple[i] = eval->triple[i].evalMulti(state);
+      multi_sum += e.triple[i];
+    }
     // sum
     for (size_t i=0; i<eval->flat.size(); ++i)
       e.sum += e.flat[i] * progress_max;
@@ -144,10 +147,8 @@ public:
 	e.sum += e.opening[i] * 2*(c - progress);
       for (size_t i=0; i<eval->midgame.size(); ++i)
 	e.sum += e.midgame[i] * 2*progress;
-      for (size_t i=0; i<eval->triple.size(); ++i) {
-	e.sum += e.triple[i][0] * 2*(c - progress);
-	e.sum += e.triple[i][1] * 2*progress;
-      }
+      e.sum += multi_sum[0] * 2*(c - progress);
+      e.sum += multi_sum[1] * 2*progress;
     }
     else {
       assert(progress >= c);
@@ -155,10 +156,8 @@ public:
 	e.sum += e.midgame[i] * 2*(progress_max - progress);
       for (size_t i=0; i<eval->endgame.size(); ++i)
 	e.sum += e.endgame[i] * 2*(progress - c);
-      for (size_t i=0; i<eval->triple.size(); ++i) {
-	e.sum += e.triple[i][1] * 2*(progress_max - progress);
-	e.sum += e.triple[i][2] * 2*(progress - c);
-      }
+      e.sum += multi_sum[1] * 2*(progress_max - progress);
+      e.sum += multi_sum[2] * 2*(progress - c);
     }
     values.push(e);
   }
@@ -213,8 +212,11 @@ public:
     else
       e.endgame_valid = false;
 
-    for (size_t i=0; i<eval->triple.size(); ++i)
-      e.triple[i] = eval->triple[i].evalWithUpdateTri(new_state, moved, e.triple[i]);
+    MultiInt multi_sum;
+    for (size_t i=0; i<eval->triple.size(); ++i) {
+      e.triple[i] = eval->triple[i].evalWithUpdateMulti(new_state, moved, e.triple[i]);
+      multi_sum += e.triple[i];
+    }
     // sum
     for (size_t i=0; i<eval->flat.size(); ++i)
       e.sum += e.flat[i] * progress_max;
@@ -223,10 +225,8 @@ public:
 	e.sum += e.opening[i] * 2*(c - progress);
       for (size_t i=0; i<eval->midgame.size(); ++i)
 	e.sum += e.midgame[i] * 2*progress;
-      for (size_t i=0; i<eval->triple.size(); ++i) {
-	e.sum += e.triple[i][0] * 2*(c - progress);
-	e.sum += e.triple[i][1] * 2*progress;
-      }
+      e.sum += multi_sum[0] * 2*(c - progress);
+      e.sum += multi_sum[1] * 2*progress;
     }
     else {
       assert(progress >= c);
@@ -234,10 +234,8 @@ public:
 	e.sum += e.midgame[i] * 2*(progress_max - progress);
       for (size_t i=0; i<eval->endgame.size(); ++i)
 	e.sum += e.endgame[i] * 2*(progress-c);
-      for (size_t i=0; i<eval->triple.size(); ++i) {
-	e.sum += e.triple[i][1] * 2*(progress_max - progress);
-	e.sum += e.triple[i][2] * 2*(progress-c);
-      }
+      e.sum += multi_sum[1] * 2*(progress_max - progress);
+      e.sum += multi_sum[2] * 2*(progress-c);
     }
     values.push(e);
   }
@@ -275,7 +273,7 @@ OpenMidEndingBase::openingValue(const NumEffectState& state) const
   for (size_t i=0; i<opening.size(); ++i)
     sum += opening[i].eval(state);
   for (size_t i = 0; i < triple.size(); ++i)
-    sum += triple[i].evalTri(state)[0];
+    sum += triple[i].evalMulti(state)[0];
   return sum;
 }
 int gpsshogi::
@@ -285,7 +283,7 @@ OpenMidEndingBase::midgameValue(const NumEffectState& state) const
   for (size_t i=0; i<midgame.size(); ++i)
     sum += midgame[i].eval(state);
   for (size_t i = 0; i < triple.size(); ++i)
-    sum += triple[i].evalTri(state)[1];
+    sum += triple[i].evalMulti(state)[1];
   return sum;
 }
 int gpsshogi::
@@ -295,7 +293,7 @@ OpenMidEndingBase::endgameValue(const NumEffectState& state) const
   for (size_t i=0; i<endgame.size(); ++i)
     sum += endgame[i].eval(state);
   for (size_t i = 0; i < triple.size(); ++i)
-    sum += triple[i].evalTri(state)[2];
+    sum += triple[i].evalMulti(state)[2];
   return sum;
 }
 
@@ -493,21 +491,23 @@ OpenMidEndingBase::features(const NumEffectState& state, double& value,
     out[i].second *= 2*(progress-c);
   }
   start = out.size();
+  MultiInt multi_sum;
   for (size_t i=0; i<triple.size(); ++i) {
-    CArray<double, 3> his_value;
-    triple[i].featuresTri(state, his_value, out, offset+dim,
-			  progress, progress_max);
-    if (progress < c) 
-    {
-      value += his_value[0] * 2*(c - progress);
-      value += his_value[1] * 2*progress;
-    }
-    else 
-    {
-      value += his_value[1] * 2*(progress_max - progress);
-      value += his_value[2] * 2*(progress - c);
-    }
+    MultiInt his_value;
+    triple[i].featuresMulti(state, his_value, out, offset+dim,
+			    progress, progress_max);
+    multi_sum += his_value;
     dim += triple[i].dimension();
+  }
+  if (progress < c) 
+  {
+    value += multi_sum[0] * 2*(c - progress);
+    value += multi_sum[1] * 2*progress;
+  }
+  else 
+  {
+    value += multi_sum[1] * 2*(progress_max - progress);
+    value += multi_sum[2] * 2*(progress - c);
   }
   assert(out.size() <= maxActive());
 }
@@ -720,70 +720,70 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   endgame.push_back(new PawnDropY(false));
   endgame.push_back(new PawnDropY);
   endgame.push_back(new KnightCheck);
-  triple.push_back(new PieceKingRelativeTri);
-  triple.push_back(new EvalComponentTri(new NonPawnPieceStandCombination));
-  triple.push_back(new EvalComponentTri(new NonPawnPieceStandTurn));
-  triple.push_back(new King25EffectEachXTri);
-  triple.push_back(new King25EffectEachYTri);
-  triple.push_back(new EvalComponentTri(new RookPawnY));
-  triple.push_back(new RookEffectPieceTri);
-  triple.push_back(new BishopEffectPieceTri);
-  triple.push_back(new EvalComponentTri(new PieceStandY));
-  triple.push_back(new EvalComponentTri(new RookEffectPieceKingRelative));
-  triple.push_back(new EvalComponentTri(new BishopEffectPieceKingRelative));
-  triple.push_back(new EvalComponentTri(new RookPawnYX));
-  triple.push_back(new EvalComponentTri(new PawnPtypeOPtypeO));
-  triple.push_back(new EvalComponentTri(new CanCheckNonPawnPieceStandCombination));
-  triple.push_back(new EvalComponentTri(new PromotedMinorPieces));
-  triple.push_back(new EvalComponentTri(new PieceKingRelativeNoSupport));
-  triple.push_back(new EvalComponentTri(new NonPawnAttacked));
-  triple.push_back(new PtypeYYTri);
-  triple.push_back(new EvalComponentTri(new PawnPtypeOPtypeOY));
-  triple.push_back(new EvalComponentTri(new PawnDropX));
-  triple.push_back(new EvalComponentTri(new King3Pieces));
-  triple.push_back(new EvalComponentTri(new King3PiecesXY));
-  triple.push_back(new King25EffectEachXYTri);
-  triple.push_back(new EvalComponentTri(new BishopHead));
-  triple.push_back(new EvalComponentTri(new BishopHeadKingRelative));
-  triple.push_back(new EvalComponentTri(new KnightCheckY));
-  triple.push_back(new EvalComponentTri(new KnightHead));
-  triple.push_back(new EvalComponentTri(new RookPromoteDefense));
-  triple.push_back(new EvalComponentTri(new PawnDropPawnStand));
-  triple.push_back(new EvalComponentTri(new PawnDropPawnStandX));
-  triple.push_back(new EvalComponentTri(new PawnDropPawnStandY));
-  triple.push_back(new EvalComponentTri(new King25Effect2));
-  triple.push_back(new EvalComponentTri(new King25EffectY2));
-  triple.push_back(new EvalComponentTri(new KnightHeadOppPiecePawnOnStand));
-  triple.push_back(new EvalComponentTri(new KingXBothBlocked));
-  triple.push_back(new EvalComponentTri(new KingXBothBlockedY));
-  triple.push_back(new EvalComponentTri(new KingRookBishop));
-  triple.push_back(new EvalComponentTri(new PromotedMinorPiecesY));
-  triple.push_back(new EvalComponentTri(new King25EffectSupported));
-  triple.push_back(new EvalComponentTri(new King25EffectSupportedY));
-  triple.push_back(new EvalComponentTri(new NonPawnAttackedKingRelatve));
-  triple.push_back(new EvalComponentTri(new NonPawnAttackedPtype));
-  triple.push_back(new EvalComponentTri(new PtypeCount));
-  triple.push_back(new EvalComponentTri(new KingXBlocked3));
-  triple.push_back(new EvalComponentTri(new KingXBlocked3Y));
-  triple.push_back(new EvalComponentTri(new PtypeCountXY));
-  triple.push_back(new EvalComponentTri(new PtypeCountXYAttack));
-  triple.push_back(new EvalComponentTri(new LanceEffectPieceKingRelative));
-  triple.push_back(new EvalComponentTri(new KingMobility));
-  triple.push_back(new EvalComponentTri(new KingMobilitySum));
-  triple.push_back(new EvalComponentTri(new PtypeYPawnY));
-  triple.push_back(new EvalComponentTri(new GoldAndSilverNearKing));
-  triple.push_back(new EvalComponentTri(new PtypeCombination));
-  triple.push_back(new EvalComponentTri(new PieceStandCombinationBoth));
-  triple.push_back(new EvalComponentTri(new King25BothSide));
-  triple.push_back(new EvalComponentTri(new King25BothSideX));
-  triple.push_back(new EvalComponentTri(new King25BothSideY));
-  triple.push_back(new EvalComponentTri(new GoldAndSilverNearKingCombination));
-  triple.push_back(new EvalComponentTri(new KingMobilityWithRook));
-  triple.push_back(new EvalComponentTri(new KingMobilityWithBishop));
-  triple.push_back(new EvalComponentTri(new NumPiecesBetweenBishopAndKingSelf));
-  triple.push_back(new EvalComponentTri(new NumPiecesBetweenBishopAndKingOpp));
-  triple.push_back(new EvalComponentTri(new NumPiecesBetweenBishopAndKingAll));
-  triple.push_back(new EvalComponentTri(new King25Effect3));
+  triple.push_back(new PieceKingRelativeStages);
+  triple.push_back(new EvalComponentStages(new NonPawnPieceStandCombination));
+  triple.push_back(new EvalComponentStages(new NonPawnPieceStandTurn));
+  triple.push_back(new King25EffectEachXStages);
+  triple.push_back(new King25EffectEachYStages);
+  triple.push_back(new EvalComponentStages(new RookPawnY));
+  triple.push_back(new RookEffectPieceStages);
+  triple.push_back(new BishopEffectPieceStages);
+  triple.push_back(new EvalComponentStages(new PieceStandY));
+  triple.push_back(new EvalComponentStages(new RookEffectPieceKingRelative));
+  triple.push_back(new EvalComponentStages(new BishopEffectPieceKingRelative));
+  triple.push_back(new EvalComponentStages(new RookPawnYX));
+  triple.push_back(new EvalComponentStages(new PawnPtypeOPtypeO));
+  triple.push_back(new EvalComponentStages(new CanCheckNonPawnPieceStandCombination));
+  triple.push_back(new EvalComponentStages(new PromotedMinorPieces));
+  triple.push_back(new EvalComponentStages(new PieceKingRelativeNoSupport));
+  triple.push_back(new EvalComponentStages(new NonPawnAttacked));
+  triple.push_back(new PtypeYYStages);
+  triple.push_back(new EvalComponentStages(new PawnPtypeOPtypeOY));
+  triple.push_back(new EvalComponentStages(new PawnDropX));
+  triple.push_back(new EvalComponentStages(new King3Pieces));
+  triple.push_back(new EvalComponentStages(new King3PiecesXY));
+  triple.push_back(new King25EffectEachXYStages);
+  triple.push_back(new EvalComponentStages(new BishopHead));
+  triple.push_back(new EvalComponentStages(new BishopHeadKingRelative));
+  triple.push_back(new EvalComponentStages(new KnightCheckY));
+  triple.push_back(new EvalComponentStages(new KnightHead));
+  triple.push_back(new EvalComponentStages(new RookPromoteDefense));
+  triple.push_back(new EvalComponentStages(new PawnDropPawnStand));
+  triple.push_back(new EvalComponentStages(new PawnDropPawnStandX));
+  triple.push_back(new EvalComponentStages(new PawnDropPawnStandY));
+  triple.push_back(new EvalComponentStages(new King25Effect2));
+  triple.push_back(new EvalComponentStages(new King25EffectY2));
+  triple.push_back(new EvalComponentStages(new KnightHeadOppPiecePawnOnStand));
+  triple.push_back(new EvalComponentStages(new KingXBothBlocked));
+  triple.push_back(new EvalComponentStages(new KingXBothBlockedY));
+  triple.push_back(new EvalComponentStages(new KingRookBishop));
+  triple.push_back(new EvalComponentStages(new PromotedMinorPiecesY));
+  triple.push_back(new EvalComponentStages(new King25EffectSupported));
+  triple.push_back(new EvalComponentStages(new King25EffectSupportedY));
+  triple.push_back(new EvalComponentStages(new NonPawnAttackedKingRelatve));
+  triple.push_back(new EvalComponentStages(new NonPawnAttackedPtype));
+  triple.push_back(new EvalComponentStages(new PtypeCount));
+  triple.push_back(new EvalComponentStages(new KingXBlocked3));
+  triple.push_back(new EvalComponentStages(new KingXBlocked3Y));
+  triple.push_back(new EvalComponentStages(new PtypeCountXY));
+  triple.push_back(new EvalComponentStages(new PtypeCountXYAttack));
+  triple.push_back(new EvalComponentStages(new LanceEffectPieceKingRelative));
+  triple.push_back(new EvalComponentStages(new KingMobility));
+  triple.push_back(new EvalComponentStages(new KingMobilitySum));
+  triple.push_back(new EvalComponentStages(new PtypeYPawnY));
+  triple.push_back(new EvalComponentStages(new GoldAndSilverNearKing));
+  triple.push_back(new EvalComponentStages(new PtypeCombination));
+  triple.push_back(new EvalComponentStages(new PieceStandCombinationBoth));
+  triple.push_back(new EvalComponentStages(new King25BothSide));
+  triple.push_back(new EvalComponentStages(new King25BothSideX));
+  triple.push_back(new EvalComponentStages(new King25BothSideY));
+  triple.push_back(new EvalComponentStages(new GoldAndSilverNearKingCombination));
+  triple.push_back(new EvalComponentStages(new KingMobilityWithRook));
+  triple.push_back(new EvalComponentStages(new KingMobilityWithBishop));
+  triple.push_back(new EvalComponentStages(new NumPiecesBetweenBishopAndKingSelf));
+  triple.push_back(new EvalComponentStages(new NumPiecesBetweenBishopAndKingOpp));
+  triple.push_back(new EvalComponentStages(new NumPiecesBetweenBishopAndKingAll));
+  triple.push_back(new EvalComponentStages(new King25Effect3));
   addFinished();
 }
 
@@ -897,70 +897,70 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   endgame.push_back(new PawnDropY(false));
   endgame.push_back(new PawnDropY);
   endgame.push_back(new KnightCheck);
-  triple.push_back(new PieceKingRelativeTri);
-  triple.push_back(new EvalComponentTri(new NonPawnPieceStandCombination));
-  triple.push_back(new EvalComponentTri(new NonPawnPieceStandTurn));
-  triple.push_back(new King25EffectEachXTri);
-  triple.push_back(new King25EffectEachYTri);
-  triple.push_back(new EvalComponentTri(new RookPawnY));
-  triple.push_back(new RookEffectPieceTri);
-  triple.push_back(new BishopEffectPieceTri);
-  triple.push_back(new EvalComponentTri(new PieceStandY));
-  triple.push_back(new EvalComponentTri(new RookEffectPieceKingRelative));
-  triple.push_back(new EvalComponentTri(new BishopEffectPieceKingRelative));
-  triple.push_back(new EvalComponentTri(new RookPawnYX));
-  triple.push_back(new EvalComponentTri(new PawnPtypeOPtypeO));
-  triple.push_back(new EvalComponentTri(new CanCheckNonPawnPieceStandCombination));
-  triple.push_back(new EvalComponentTri(new PromotedMinorPieces));
-  triple.push_back(new EvalComponentTri(new PieceKingRelativeNoSupport));
-  triple.push_back(new EvalComponentTri(new NonPawnAttacked));
-  triple.push_back(new PtypeYYTri);
-  triple.push_back(new EvalComponentTri(new PawnPtypeOPtypeOY));
-  triple.push_back(new EvalComponentTri(new PawnDropX));
-  triple.push_back(new EvalComponentTri(new King3Pieces));
-  triple.push_back(new EvalComponentTri(new King3PiecesXY));
-  triple.push_back(new King25EffectEachXYTri);
-  triple.push_back(new EvalComponentTri(new BishopHead));
-  triple.push_back(new EvalComponentTri(new BishopHeadKingRelative));
-  triple.push_back(new EvalComponentTri(new KnightCheckY));
-  triple.push_back(new EvalComponentTri(new KnightHead));
-  triple.push_back(new EvalComponentTri(new RookPromoteDefense));
-  triple.push_back(new EvalComponentTri(new PawnDropPawnStand));
-  triple.push_back(new EvalComponentTri(new PawnDropPawnStandX));
-  triple.push_back(new EvalComponentTri(new PawnDropPawnStandY));
-  triple.push_back(new EvalComponentTri(new King25Effect2));
-  triple.push_back(new EvalComponentTri(new King25EffectY2));
-  triple.push_back(new EvalComponentTri(new KnightHeadOppPiecePawnOnStand));
-  triple.push_back(new EvalComponentTri(new KingXBothBlocked));
-  triple.push_back(new EvalComponentTri(new KingXBothBlockedY));
-  triple.push_back(new EvalComponentTri(new KingRookBishop));
-  triple.push_back(new EvalComponentTri(new PromotedMinorPiecesY));
-  triple.push_back(new EvalComponentTri(new King25EffectSupported));
-  triple.push_back(new EvalComponentTri(new King25EffectSupportedY));
-  triple.push_back(new EvalComponentTri(new NonPawnAttackedKingRelatve));
-  triple.push_back(new EvalComponentTri(new NonPawnAttackedPtype));
-  triple.push_back(new EvalComponentTri(new PtypeCount));
-  triple.push_back(new EvalComponentTri(new KingXBlocked3));
-  triple.push_back(new EvalComponentTri(new KingXBlocked3Y));
-  triple.push_back(new EvalComponentTri(new PtypeCountXY));
-  triple.push_back(new EvalComponentTri(new PtypeCountXYAttack));
-  triple.push_back(new EvalComponentTri(new LanceEffectPieceKingRelative));
-  triple.push_back(new EvalComponentTri(new KingMobility));
-  triple.push_back(new EvalComponentTri(new KingMobilitySum));
-  triple.push_back(new EvalComponentTri(new PtypeYPawnY));
-  triple.push_back(new EvalComponentTri(new GoldAndSilverNearKing));
-  triple.push_back(new EvalComponentTri(new PtypeCombination));
-  triple.push_back(new EvalComponentTri(new PieceStandCombinationBoth));
-  triple.push_back(new EvalComponentTri(new King25BothSide));
-  triple.push_back(new EvalComponentTri(new King25BothSideX));
-  triple.push_back(new EvalComponentTri(new King25BothSideY));
-  triple.push_back(new EvalComponentTri(new GoldAndSilverNearKingCombination));
-  triple.push_back(new EvalComponentTri(new KingMobilityWithRook));
-  triple.push_back(new EvalComponentTri(new KingMobilityWithBishop));
-  triple.push_back(new EvalComponentTri(new NumPiecesBetweenBishopAndKingSelf));
-  triple.push_back(new EvalComponentTri(new NumPiecesBetweenBishopAndKingOpp));
-  triple.push_back(new EvalComponentTri(new NumPiecesBetweenBishopAndKingAll));
-  triple.push_back(new EvalComponentTri(new King25Effect3));
+  triple.push_back(new PieceKingRelativeStages);
+  triple.push_back(new EvalComponentStages(new NonPawnPieceStandCombination));
+  triple.push_back(new EvalComponentStages(new NonPawnPieceStandTurn));
+  triple.push_back(new King25EffectEachXStages);
+  triple.push_back(new King25EffectEachYStages);
+  triple.push_back(new EvalComponentStages(new RookPawnY));
+  triple.push_back(new RookEffectPieceStages);
+  triple.push_back(new BishopEffectPieceStages);
+  triple.push_back(new EvalComponentStages(new PieceStandY));
+  triple.push_back(new EvalComponentStages(new RookEffectPieceKingRelative));
+  triple.push_back(new EvalComponentStages(new BishopEffectPieceKingRelative));
+  triple.push_back(new EvalComponentStages(new RookPawnYX));
+  triple.push_back(new EvalComponentStages(new PawnPtypeOPtypeO));
+  triple.push_back(new EvalComponentStages(new CanCheckNonPawnPieceStandCombination));
+  triple.push_back(new EvalComponentStages(new PromotedMinorPieces));
+  triple.push_back(new EvalComponentStages(new PieceKingRelativeNoSupport));
+  triple.push_back(new EvalComponentStages(new NonPawnAttacked));
+  triple.push_back(new PtypeYYStages);
+  triple.push_back(new EvalComponentStages(new PawnPtypeOPtypeOY));
+  triple.push_back(new EvalComponentStages(new PawnDropX));
+  triple.push_back(new EvalComponentStages(new King3Pieces));
+  triple.push_back(new EvalComponentStages(new King3PiecesXY));
+  triple.push_back(new King25EffectEachXYStages);
+  triple.push_back(new EvalComponentStages(new BishopHead));
+  triple.push_back(new EvalComponentStages(new BishopHeadKingRelative));
+  triple.push_back(new EvalComponentStages(new KnightCheckY));
+  triple.push_back(new EvalComponentStages(new KnightHead));
+  triple.push_back(new EvalComponentStages(new RookPromoteDefense));
+  triple.push_back(new EvalComponentStages(new PawnDropPawnStand));
+  triple.push_back(new EvalComponentStages(new PawnDropPawnStandX));
+  triple.push_back(new EvalComponentStages(new PawnDropPawnStandY));
+  triple.push_back(new EvalComponentStages(new King25Effect2));
+  triple.push_back(new EvalComponentStages(new King25EffectY2));
+  triple.push_back(new EvalComponentStages(new KnightHeadOppPiecePawnOnStand));
+  triple.push_back(new EvalComponentStages(new KingXBothBlocked));
+  triple.push_back(new EvalComponentStages(new KingXBothBlockedY));
+  triple.push_back(new EvalComponentStages(new KingRookBishop));
+  triple.push_back(new EvalComponentStages(new PromotedMinorPiecesY));
+  triple.push_back(new EvalComponentStages(new King25EffectSupported));
+  triple.push_back(new EvalComponentStages(new King25EffectSupportedY));
+  triple.push_back(new EvalComponentStages(new NonPawnAttackedKingRelatve));
+  triple.push_back(new EvalComponentStages(new NonPawnAttackedPtype));
+  triple.push_back(new EvalComponentStages(new PtypeCount));
+  triple.push_back(new EvalComponentStages(new KingXBlocked3));
+  triple.push_back(new EvalComponentStages(new KingXBlocked3Y));
+  triple.push_back(new EvalComponentStages(new PtypeCountXY));
+  triple.push_back(new EvalComponentStages(new PtypeCountXYAttack));
+  triple.push_back(new EvalComponentStages(new LanceEffectPieceKingRelative));
+  triple.push_back(new EvalComponentStages(new KingMobility));
+  triple.push_back(new EvalComponentStages(new KingMobilitySum));
+  triple.push_back(new EvalComponentStages(new PtypeYPawnY));
+  triple.push_back(new EvalComponentStages(new GoldAndSilverNearKing));
+  triple.push_back(new EvalComponentStages(new PtypeCombination));
+  triple.push_back(new EvalComponentStages(new PieceStandCombinationBoth));
+  triple.push_back(new EvalComponentStages(new King25BothSide));
+  triple.push_back(new EvalComponentStages(new King25BothSideX));
+  triple.push_back(new EvalComponentStages(new King25BothSideY));
+  triple.push_back(new EvalComponentStages(new GoldAndSilverNearKingCombination));
+  triple.push_back(new EvalComponentStages(new KingMobilityWithRook));
+  triple.push_back(new EvalComponentStages(new KingMobilityWithBishop));
+  triple.push_back(new EvalComponentStages(new NumPiecesBetweenBishopAndKingSelf));
+  triple.push_back(new EvalComponentStages(new NumPiecesBetweenBishopAndKingOpp));
+  triple.push_back(new EvalComponentStages(new NumPiecesBetweenBishopAndKingAll));
+  triple.push_back(new EvalComponentStages(new King25Effect3));
   addFinished();
 }
 

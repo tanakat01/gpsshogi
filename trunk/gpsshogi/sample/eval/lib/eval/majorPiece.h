@@ -205,20 +205,19 @@ namespace gpsshogi
   };
 
   template <osl::Ptype MajorPiece>
-  class MajorEffectPieceTri : public EvalComponentTri
+  class MajorEffectPieceStages : public EvalComponentStages
   {
   public:
-    MajorEffectPieceTri() : EvalComponentTri(new MajorEffectPieceFeatures<MajorPiece>()) { } 
-    CArray<int, 3> evalWithUpdateTri(
+    MajorEffectPieceStages() : EvalComponentStages(new MajorEffectPieceFeatures<MajorPiece>()) { } 
+    MultiInt evalWithUpdateMulti(
       const NumEffectState& state,
       Move moved,
-      const CArray<int, 3> &last_values) const;
+      const MultiInt &last_values) const;
   };
-
-  class RookEffectPieceTri : public MajorEffectPieceTri<ROOK>
+  class RookEffectPieceStages : public MajorEffectPieceStages<ROOK>
   {
   };
-  class BishopEffectPieceTri : public MajorEffectPieceTri<BISHOP>
+  class BishopEffectPieceStages : public MajorEffectPieceStages<BISHOP>
   {
   };
 
