@@ -13,18 +13,6 @@ gpsshogi::EvalFactory::newEval(const std::string &name)
   if (name == "piece") {
     return new gpsshogi::PieceEval();
   }
-  else if (name == "rich0") {
-    return new gpsshogi::RichEval(0);
-  }
-  else if (name == "rich1") {
-    return new gpsshogi::RichEval(1);
-  }
-  else if (name == "frich0") {
-    return new gpsshogi::RichEval(0, true);
-  }
-  else if (name == "frich1") {
-    return new gpsshogi::RichEval(1, true);
-  }
   else if (name == "frich2") {
     return new gpsshogi::RichEval(2, true);
   }
@@ -36,18 +24,6 @@ gpsshogi::EvalFactory::newEval(const std::string &name)
   }
   else if (name == "prich2") {
     return new gpsshogi::ProgressRichEval(2);
-  }
-  else if (name == "kprich") {
-    return new gpsshogi::KProgressRichEval(0);
-  }
-  else if (name == "kprich1") {
-    return new gpsshogi::KProgressRichEval(1);
-  }
-  else if (name == "kprich2") {
-    return new gpsshogi::KProgressRichEval(2);
-  }
-  else if (name == "progress") {
-    return new gpsshogi::ProgressEval();
   }
   else if (name == "progresskingtable") {
     return new gpsshogi::ProgressKingTable();

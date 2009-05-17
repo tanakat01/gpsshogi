@@ -658,39 +658,6 @@ StableTestEval::StableTestEval()
   addFinished();
 }
 
-gpsshogi::
-KProgressRichEval::KProgressRichEval(int richness)
-{
-  all.push_back(new PieceEvalComponent);
-  if (richness) {
-    opening.push_back(new SimplePieceStand);
-    all.push_back(new RookMobility);
-    all.push_back(new BishopMobility);
-    all.push_back(new LanceMobility);
-    if (richness > 1)
-      all.push_back(new PiecePair);    
-  }
-  {
-    PieceEvalComponent *p = new PieceEvalComponent;
-    p->setZero();
-    endgame.push_back(p);
-  }
-  if (richness) {
-    endgame.push_back(new SimpleAttackKing);
-    endgame.push_back(new SimpleAttackKing(false));
-    endgame.push_back(new SimplePieceStand);
-  }
-  endgame.push_back(new ProgressBonus);
-
-  addFinished();
-}
-
-gpsshogi::
-KProgressRichEval::~KProgressRichEval()
-{
-}
-
-
 
 
 gpsshogi::YProgressProgress::YProgressProgress()

@@ -230,10 +230,7 @@ TEST_F(EvalTest, testConsistent)
 {
   boost::ptr_vector<gpsshogi::Eval> evals;
   evals.push_back(new gpsshogi::PieceEval);
-  evals.push_back(new gpsshogi::RichEval(0));
-  evals.push_back(new gpsshogi::RichEval(1));
   evals.push_back(new gpsshogi::RichEval(2));
-  evals.push_back(new gpsshogi::ProgressEval());
   testConsistentBase(evals, 0.1);
 }
 
@@ -259,8 +256,6 @@ TEST_F(EvalTest, testConsistentUpdate)
 {
   boost::ptr_vector<gpsshogi::Eval> evals;
   evals.push_back(new gpsshogi::PieceEval);
-  evals.push_back(new gpsshogi::RichEval(0));
-  evals.push_back(new gpsshogi::RichEval(1));
   evals.push_back(new gpsshogi::RichEval(2));
   evals.push_back(new gpsshogi::ProgressRichEval(0));
   evals.push_back(new gpsshogi::ProgressRichEval(1));
@@ -274,7 +269,6 @@ TEST_F(EvalTest, testConsistentUpdate)
   evals.push_back(new gpsshogi::OpenMidEndingForTest(1));
   evals.push_back(new gpsshogi::KOpenMidEnding());
   evals.push_back(new gpsshogi::KOpenMid2Ending());
-//  evals.push_back(new gpsshogi::ProgressEval());
 
   osl::vector<int> values(evals.size());
   for (size_t j=0; j<evals.size(); ++j) {
@@ -332,8 +326,6 @@ TEST_F(EvalTest, testSymmetry)
 {  
   boost::ptr_vector<gpsshogi::Eval> evals;
   evals.push_back(new gpsshogi::PieceEval);
-  evals.push_back(new gpsshogi::RichEval(0));
-  evals.push_back(new gpsshogi::RichEval(1));
   evals.push_back(new gpsshogi::RichEval(2));
   evals.push_back(new gpsshogi::ProgressRichEval(0));
   evals.push_back(new gpsshogi::ProgressRichEval(1));
@@ -347,7 +339,7 @@ TEST_F(EvalTest, testSymmetry)
   evals.push_back(new gpsshogi::OpenMidEndingForTest(1));
   evals.push_back(new gpsshogi::KOpenMidEnding());
   evals.push_back(new gpsshogi::KOpenMid2Ending());
-  // evals.push_back(new gpsshogi::ProgressEval());
+
   for (size_t j=0; j<evals.size(); ++j) {
     evals[j].setRandom();
   }

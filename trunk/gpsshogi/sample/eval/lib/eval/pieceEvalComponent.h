@@ -23,10 +23,6 @@ namespace gpsshogi
       piece_eval.features(state, value, diffs, offset);
     }
     // int value(size_t index) const { return piece_eval.value(index); }
-    void add(int index, int delta) { 
-      piece_eval.add(index, delta); 
-      EvalComponent::add(index, delta);
-    }
     void setWeightScale(const double *w, const double& scale) {
       piece_eval.setWeightScale(w, scale);
       for (size_t i=0; i<dimension(); ++i)
