@@ -471,6 +471,17 @@ namespace gpsshogi
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
   };
+
+  class GoldKnightKingRelative : public FeaturesOneNonUniq
+  {
+  public:
+    GoldKnightKingRelative() : FeaturesOneNonUniq(9 * 17) { }
+    const std::string name() const { return "GoldKnightKingRelative"; }
+    size_t maxActive() const { return 4; }
+  protected:
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+  };
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_MINORPIECE_H */
