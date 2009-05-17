@@ -246,6 +246,12 @@ FeaturesOneNonUniq::showAllOne(const Weights&,
 {
 }
 
+int gpsshogi::
+FeaturesOneNonUniq::pieceValue(const NumEffectState&, Piece) const
+{
+  return 0;
+}
+
 /* ------------------------------------------------------------------------- */
 
 gpsshogi::
@@ -469,6 +475,36 @@ RichEval::showEvalSummary(const NumEffectState& state) const
     }
     std::cerr << "\n";
   }
+}
+
+
+/* ------------------------------------------------------------------------- */
+
+gpsshogi::
+EvalComponentStages::~EvalComponentStages()
+{
+}
+
+void gpsshogi::
+EvalComponentStages::setWeightScale(const double *w, const double& scale)
+{
+  for (size_t i=0; i<one_dim; ++i) {
+    MultiInt value;
+    for (size_t s=0; s<value.size(); ++s)
+      value[s] = (int)round(w[one_dim*s + i] * scale);
+    weight.setValue(i, value);
+  }
+}
+
+const gpsshogi::Weights gpsshogi::
+EvalComponentStages::convertToWeights() const
+{
+  Weights result(one_dim*MultiInt::size());
+  for (size_t i=0; i<one_dim; ++i) {
+    for (size_t s=0; s<MultiInt::size(); ++s)
+      result.setValue(one_dim*s + i, weight.value(i)[s]);
+  }
+  return result;
 }
 
 /* ------------------------------------------------------------------------- */

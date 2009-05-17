@@ -119,6 +119,64 @@ PieceKingRelativeFeature::evalWithUpdateMulti(const NumEffectState& state,
   }
   return value;
 }
+osl::MultiInt gpsshogi::
+PieceKingRelativeFeature::evalWithUpdateStages(const NumEffectState& state,
+					      Move moved,
+					      const MultiInt &last_values,
+					      const MultiWeights& w)
+{
+  assert(moved.ptype() != KING);
+  MultiInt value = last_values;
+  if (moved.isDrop())
+  {
+    Player p = moved.player();
+    const int index_attack = index(p, state.getKingPosition(alt(p)),
+				   moved.ptype(), moved.to());
+    const int index_defense = index(p, state.getKingPosition(p),
+				    moved.ptype(), moved.to()) + ONE_DIM;
+    if (moved.player() == BLACK)
+      value += (w.value(index_attack) + w.value(index_defense));
+    else
+      value -= (w.value(index_attack) + w.value(index_defense));
+    return value;
+  }
+  Ptype captured = moved.capturePtype();
+  if (captured != PTYPE_EMPTY)
+  {
+    const Player p = alt(moved.player());
+    const int index_attack = index(p, state.getKingPosition(alt(p)),
+				   captured, moved.to());
+    const int index_defense = index(p, state.getKingPosition(p),
+				    captured, moved.to()) + ONE_DIM;
+    if (moved.player() == BLACK)
+      value += (w.value(index_attack) + w.value(index_defense));
+    else
+      value -= (w.value(index_attack) + w.value(index_defense));
+  }
+  {
+    const Player p = moved.player();
+    const int index_attack = index(p, state.getKingPosition(alt(p)),
+				   moved.oldPtype(), moved.from());
+    const int index_defense = index(p, state.getKingPosition(p),
+				    moved.oldPtype(), moved.from()) + ONE_DIM;
+    if (moved.player() == BLACK)
+      value -= (w.value(index_attack) + w.value(index_defense));
+    else
+      value += (w.value(index_attack) + w.value(index_defense));
+  }
+  {
+    const Player p = moved.player();
+    const int index_attack = index(p, state.getKingPosition(alt(p)),
+				   moved.ptype(), moved.to());
+    const int index_defense = index(p, state.getKingPosition(p),
+				    moved.ptype(), moved.to()) + ONE_DIM;
+    if (moved.player() == BLACK)
+      value += (w.value(index_attack) + w.value(index_defense));
+    else
+      value -= (w.value(index_attack) + w.value(index_defense));
+  }
+  return value;
+}
 
 osl::misc::CArray<int, 2> gpsshogi::
 PieceKingRelativeBoth::evalWithUpdateBoth(
@@ -134,20 +192,6 @@ PieceKingRelativeBoth::evalWithUpdateBoth(
   }
   return PieceKingRelativeFeature::evalWithUpdateMulti<2>(state, moved, last_values, *this);
 }
-osl::misc::CArray<int, 3> gpsshogi::
-PieceKingRelativeTri::evalWithUpdateTri(
-  const NumEffectState& state,
-  Move moved,
-  const CArray<int, 3> &last_values) const
-{
-  if (moved.isPass())
-    return last_values;
-  if (moved.ptype() == KING)
-  {
-    return evalTri(state);
-  }
-  return PieceKingRelativeFeature::evalWithUpdateMulti<3>(state, moved, last_values, *this);
-}
 osl::misc::CArray<int, 4> gpsshogi::
 PieceKingRelativeQuad::evalWithUpdateQuad(
   const NumEffectState& state,
@@ -161,6 +205,20 @@ PieceKingRelativeQuad::evalWithUpdateQuad(
     return evalQuad(state);
   }
   return PieceKingRelativeFeature::evalWithUpdateMulti<4>(state, moved, last_values, *this);
+}
+osl::MultiInt gpsshogi::
+PieceKingRelativeStages::evalWithUpdateMulti(
+  const NumEffectState& state,
+  Move moved,
+  const MultiInt &last_values) const
+{
+  if (moved.isPass())
+    return last_values;
+  if (moved.ptype() == KING)
+  {
+    return evalMulti(state);
+  }
+  return PieceKingRelativeFeature::evalWithUpdateStages(state, moved, last_values, weight);
 }
 
 
@@ -1745,22 +1803,6 @@ osl::misc::CArray<int, 2> gpsshogi::King25EffectEachY::evalWithUpdateBoth(
 
   return last_values;
 }
-osl::misc::CArray<int, 3> gpsshogi::King25EffectEachYTri::evalWithUpdateTri(
-  const NumEffectState& state,
-  Move moved,
-  const CArray<int, 3> &last_values) const
-{
-  if (moved.isPass())
-    return last_values;
-  BoardMask mask = state.changedEffects();
-  mask.set(moved.from());
-  mask.set(moved.to());
-  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
-      mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
-    return evalTri(state);
-
-  return last_values;
-}
 osl::misc::CArray<int, 4> gpsshogi::King25EffectEachYQuad::evalWithUpdateQuad(
   const NumEffectState& state,
   Move moved,
@@ -1774,6 +1816,22 @@ osl::misc::CArray<int, 4> gpsshogi::King25EffectEachYQuad::evalWithUpdateQuad(
   if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
       mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
     return evalQuad(state);
+
+  return last_values;
+}
+osl::MultiInt gpsshogi::King25EffectEachYStages::evalWithUpdateMulti(
+  const NumEffectState& state,
+  Move moved,
+  const MultiInt &last_values) const
+{
+  if (moved.isPass())
+    return last_values;
+  BoardMask mask = state.changedEffects();
+  mask.set(moved.from());
+  mask.set(moved.to());
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
+      mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
+    return evalMulti(state);
 
   return last_values;
 }
@@ -1825,21 +1883,6 @@ osl::misc::CArray<int, 2> gpsshogi::King25EffectEachX::evalWithUpdateBoth(
 
   return last_values;
 }
-osl::misc::CArray<int, 3> gpsshogi::King25EffectEachXTri::evalWithUpdateTri(
-  const NumEffectState& state,
-  Move moved,
-  const CArray<int, 3> &last_values) const
-{
-  if (moved.isPass())
-    return last_values;
-  BoardMask mask = state.changedEffects();
-  mask.set(moved.from());
-  mask.set(moved.to());
-  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
-      mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
-    return evalTri(state);
-  return last_values;
-}
 osl::misc::CArray<int, 4> gpsshogi::King25EffectEachXQuad::evalWithUpdateQuad(
   const NumEffectState& state,
   Move moved,
@@ -1853,6 +1896,21 @@ osl::misc::CArray<int, 4> gpsshogi::King25EffectEachXQuad::evalWithUpdateQuad(
   if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
       mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
     return evalQuad(state);
+  return last_values;
+}
+osl::MultiInt gpsshogi::King25EffectEachXStages::evalWithUpdateMulti(
+  const NumEffectState& state,
+  Move moved,
+  const MultiInt &last_values) const
+{
+  if (moved.isPass())
+    return last_values;
+  BoardMask mask = state.changedEffects();
+  mask.set(moved.from());
+  mask.set(moved.to());
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
+      mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
+    return evalMulti(state);
   return last_values;
 }
 
@@ -1903,22 +1961,6 @@ osl::misc::CArray<int, 2> gpsshogi::King25EffectEachXY::evalWithUpdateBoth(
 
   return last_values;
 }
-osl::misc::CArray<int, 3> gpsshogi::King25EffectEachXYTri::evalWithUpdateTri(
-  const NumEffectState& state,
-  Move moved,
-  const CArray<int, 3> &last_values) const
-{
-  if (moved.isPass())
-    return last_values;
-  BoardMask mask = state.changedEffects();
-  mask.set(moved.from());
-  mask.set(moved.to());
-  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
-      mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
-    return evalTri(state);
-
-  return last_values;
-}
 osl::misc::CArray<int, 4> gpsshogi::King25EffectEachXYQuad::evalWithUpdateQuad(
   const NumEffectState& state,
   Move moved,
@@ -1932,6 +1974,22 @@ osl::misc::CArray<int, 4> gpsshogi::King25EffectEachXYQuad::evalWithUpdateQuad(
   if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
       mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
     return evalQuad(state);
+
+  return last_values;
+}
+osl::MultiInt gpsshogi::King25EffectEachXYStages::evalWithUpdateMulti(
+  const NumEffectState& state,
+  Move moved,
+  const MultiInt &last_values) const
+{
+  if (moved.isPass())
+    return last_values;
+  BoardMask mask = state.changedEffects();
+  mask.set(moved.from());
+  mask.set(moved.to());
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
+      mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
+    return evalMulti(state);
 
   return last_values;
 }
@@ -2459,6 +2517,44 @@ osl::misc::CArray<int, N> gpsshogi::PtypeYYFeatures::evalWithUpdateMulti(
   }
   return result;
 }
+osl::MultiInt gpsshogi::PtypeYYFeatures::evalWithUpdateMulti(
+  const NumEffectState& state,
+  Move moved,
+  const MultiInt &last_values, const MultiWeights& w)
+{
+  if (moved.isPass())
+    return last_values;
+  assert(moved.ptype() != KING);
+  MultiInt result = last_values;
+  if (!moved.isDrop())
+  {
+    const int index_black = index<BLACK>(moved.oldPtypeO(), moved.from(),
+					 state.getKingPosition<BLACK>());
+    const int index_white = index<WHITE>(moved.oldPtypeO(), moved.from(),
+					 state.getKingPosition<WHITE>());
+    result -= (w.value(index_black) - w.value(index_white));
+  }
+  Ptype captured = moved.capturePtype();
+  if (captured != PTYPE_EMPTY)
+  {
+    const PtypeO ptypeO = newPtypeO(alt(moved.player()), captured);
+    const int index_black = index<BLACK>(ptypeO, moved.to(),
+					 state.getKingPosition<BLACK>());
+    const int index_white = index<WHITE>(ptypeO, moved.to(),
+					 state.getKingPosition<WHITE>());
+    result -= (w.value(index_black) - w.value(index_white));
+  }
+
+  {
+    const int index_black = index<BLACK>(moved.ptypeO(), moved.to(),
+					 state.getKingPosition<BLACK>());
+    const int index_white = index<WHITE>(moved.ptypeO(), moved.to(),
+					 state.getKingPosition<WHITE>());
+    result += (w.value(index_black) - w.value(index_white));
+  }
+  return result;
+}
+
 osl::misc::CArray<int, 2> gpsshogi::PtypeYY::evalWithUpdateBoth(
   const NumEffectState& state,
   Move moved,
@@ -2472,19 +2568,6 @@ osl::misc::CArray<int, 2> gpsshogi::PtypeYY::evalWithUpdateBoth(
   }
   return PtypeYYFeatures::evalWithUpdateMulti<2>(state, moved, last_values, *this);
 }
-osl::misc::CArray<int, 3> gpsshogi::PtypeYYTri::evalWithUpdateTri(
-  const NumEffectState& state,
-  Move moved,
-  const CArray<int, 3> &last_values) const
-{
-  if (moved.isPass())
-    return last_values;
-  if (moved.ptype() == KING)
-  {
-    return evalTri(state);
-  }
-  return PtypeYYFeatures::evalWithUpdateMulti<3>(state, moved, last_values, *this);
-}
 osl::misc::CArray<int, 4> gpsshogi::PtypeYYQuad::evalWithUpdateQuad(
   const NumEffectState& state,
   Move moved,
@@ -2497,6 +2580,19 @@ osl::misc::CArray<int, 4> gpsshogi::PtypeYYQuad::evalWithUpdateQuad(
     return evalQuad(state);
   }
   return PtypeYYFeatures::evalWithUpdateMulti<4>(state, moved, last_values, *this);
+}
+osl::MultiInt gpsshogi::PtypeYYStages::evalWithUpdateMulti(
+  const NumEffectState& state,
+  Move moved,
+  const MultiInt &last_values) const
+{
+  if (moved.isPass())
+    return last_values;
+  if (moved.ptype() == KING)
+  {
+    return evalMulti(state);
+  }
+  return PtypeYYFeatures::evalWithUpdateMulti(state, moved, last_values, weight);
 }
 
 

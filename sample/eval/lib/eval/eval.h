@@ -68,6 +68,7 @@ namespace gpsshogi
   };
 
   typedef osl::eval::experimental::Weights Weights;
+  typedef osl::eval::experimental::MultiWeights MultiWeights;
 
   template <class EvalOrEvalBase>
   class HasWeights : public EvalOrEvalBase, public Weights
@@ -152,6 +153,7 @@ namespace gpsshogi
     virtual void showAllOne(const Weights&,
 			    int n,
 			    std::ostream &os) const;
+    virtual int pieceValue(const NumEffectState&, Piece) const;
   };
 
   template <int N>
@@ -259,79 +261,6 @@ namespace gpsshogi
     int openingValue(int i) const { return stageValue(i, 0); }
     int endgameValue(int i) const { return stageValue(i, 1); }
   };
-  class EvalComponentTri : public EvalComponentMulti<3>
-  {
-  public:
-    explicit EvalComponentTri(FeaturesOneNonUniq *f) : EvalComponentMulti<3>(f)
-    {
-    }
-    virtual CArray<int, 3> evalTri(const NumEffectState &state) const
-    {
-      return evalMulti(state);
-    }
-    virtual CArray<int, 3> evalWithUpdateTri(
-      const NumEffectState& state,
-      Move moved,
-      const CArray<int, 3> & last_values) const
-    {
-      return evalWithUpdateMulti(state, moved, last_values);
-    }
-    void featuresTri(const NumEffectState &state,
-		     CArray<double, 3>& value,
-		     vector<std::pair<int, double> > &diffs,
-		     int offset,
-		     int progress, int progress_max) const
-    {
-      // c = progress_max/2
-      // [0, c-1]         : 2*(opening * (c - progress) + mid * progress)
-      // [c, progress_max]: 2*(mid * (progress_max - progress) + ending * (progress - c))
-      value.fill(0);
-      FixedCapacityVector<std::pair<int, int>,MaxActiveWithDuplication> values;
-      featuresOne(state, values);
-#ifndef L1BALL_NO_SORT
-      assert(values.size() <= maxActiveOne());
-      FixedCapacityVector<std::pair<int, int>, MaxActiveWithDuplication> delay_diffs;
-#endif
-      for (size_t i = 0; i < values.size(); ++i)
-      {
-	const int c = progress_max/2;
-	if (progress < c) 
-	{
-	  diffs.push_back(std::make_pair(values[i].first + offset,
-					 values[i].second * 2 * (c - progress)));
-	  std::pair<int, double> mid = std::make_pair(values[i].first + offset + one_dim,
-						      values[i].second * 2 * progress);
-#ifdef L1BALL_NO_SORT
-	  diffs.push_back(mid);
-#else
-	  delay_diffs.push_back(mid);
-#endif
-	  value[0] += values[i].second * openingValue(values[i].first);
-	  value[1] += values[i].second * midgameValue(values[i].first);
-	}
-	else 
-	{
-	  diffs.push_back(std::make_pair(values[i].first + offset + one_dim,
-					 values[i].second * 2 * (progress_max - progress)));
-	  std::pair<int, double> endgame = std::make_pair(values[i].first + offset + one_dim*2,
-							  values[i].second * 2 * (progress - c));
-#ifdef L1BALL_NO_SORT
-	  diffs.push_back(endgame);
-#else
-	  delay_diffs.push_back(endgame);
-#endif
-	  value[1] += values[i].second * midgameValue(values[i].first);
-	  value[2] += values[i].second * endgameValue(values[i].first);
-	}
-      }
-#ifndef L1BALL_NO_SORT
-      diffs.insert(diffs.end(), delay_diffs.begin(), delay_diffs.end());
-#endif
-    }
-    int openingValue(int i) const { return stageValue(i, 0); }
-    int midgameValue(int i) const { return stageValue(i, 1); }
-    int endgameValue(int i) const { return stageValue(i, 2); }
-  };
 
   class EvalComponentQuad : public EvalComponentMulti<4>
   {
@@ -422,7 +351,141 @@ namespace gpsshogi
     int endgameValue(int i) const { return stageValue(i, 3); }
   };
 
+  class EvalComponentStages
+  {
+  protected:
+    boost::scoped_ptr<FeaturesOneNonUniq> delegate;
+    MultiWeights weight;
+    size_t one_dim;
+  public:
+    explicit EvalComponentStages(FeaturesOneNonUniq *f) 
+      : weight(f->dimension()), one_dim(weight.oneDimension())
+    {
+      delegate.reset(f);
+    }
+    virtual ~EvalComponentStages();
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &out) const
+    {
+      delegate->featuresOneNonUniq(state, out);
+    }
+    const std::string name() const { return delegate->name(); }
+    size_t dimension() const { return weight.oneDimension()*MultiInt::size(); }
+    size_t maxActive() const { return delegate->maxActive()*MultiInt::size(); }
+    size_t maxActiveOne() const { return delegate->maxActive(); }
+    int pieceValue(const NumEffectState& state, Piece p) const { return delegate->pieceValue(state, p); }
+    void showSummary(std::ostream &os) const { 
+      const Weights w = convertToWeights();
+      delegate->showSummary(w, os); 
+    }
+    void showAll(std::ostream &os) const
+    {
+      const Weights w = convertToWeights();
+      for (size_t i = 0; i < MultiInt::size(); ++i)
+      {
+	delegate->showAllOne(w, i, os);
+      };
+    }
+    MultiInt evalMulti(const NumEffectState &state) const
+    {
+      MultiInt result;
+      IndexCacheI<MaxActiveWithDuplication> values;
+      featuresOneNonUniq(state, values);
+      for (size_t i = 0; i < values.size(); ++i)
+      {
+	MultiInt weight = this->weight.value(values[i].first);
+	weight *= values[i].second;
+	result += weight;
+      }
+      return result;
+    }
+    virtual MultiInt evalWithUpdateMulti(
+      const NumEffectState& state,
+      Move /*moved */,
+      const MultiInt&/*last_values*/) const
+    {
+      return evalMulti(state);
+    }
 
+    // compatibility: 
+    // int stageValue(int index, int stage) const { return value(index + one_dim*stage); }
+    // value(index + one_dim*stage) == weight.value(index)[stage] }
+    void setWeightScale(const double *w, const double& scale);
+    int value(size_t index) const { 
+      const int index_one = index % one_dim;
+      const int stage = index / one_dim;
+      return weight.value(index_one)[stage]; 
+    }
+    const Weights convertToWeights() const;
+    void setRandom() { weight.setRandom(); }
+    void saveWeight(double *w) const
+    {
+      for (size_t i=0; i<one_dim*MultiInt::size(); ++i)
+	w[i] = value(i);
+    }
+  public:
+    void featuresMulti(const NumEffectState &state,
+		       MultiInt& value,
+		       vector<std::pair<int, double> > &diffs,
+		       int offset,
+		       int progress, int progress_max) const
+    {
+#ifndef L1BALL_NO_SORT
+#  errer "not supported"
+#endif
+      // c = progress_max/2
+      // [0, c-1]         : 2*(opening * (c - progress) + mid * progress)
+      // [c, progress_max]: 2*(mid * (progress_max - progress) + ending * (progress - c))
+      value.clear();
+      IndexCacheI<MaxActiveWithDuplication> values;
+      featuresOneNonUniq(state, values);
+      for (size_t i = 0; i < values.size(); ++i)
+      {
+	const int c = progress_max/2;
+	MultiInt weight = this->weight.value(values[i].first);
+	weight *= values[i].second;
+	value += weight;
+#ifdef EVAL_QUAD
+	if (progress < c0) 
+	{
+	  diffs.push_back(std::make_pair(values[i].first + offset,
+					 values[i].second * w2 * (c0 - progress)));
+	  diffs.push_back(std::make_pair(values[i].first + offset + one_dim,
+					 values[i].second * w2 * progress));
+	}
+	else if (progress < c1) 
+	{
+	  diffs.push_back(std::make_pair(values[i].first + offset + one_dim,
+					 values[i].second * w2 * (c1 - progress)));
+	  diffs.push_back(std::make_pair(values[i].first + offset + one_dim*2,
+					 values[i].second * w2 * (progress - c0)));
+	}
+	else 
+	{
+	  diffs.push_back(std::make_pair(values[i].first + offset + one_dim*2,
+					 values[i].second * c0 * (progress_max - progress)));
+	  diffs.push_back(std::make_pair(values[i].first + offset + one_dim*3,
+					 values[i].second * c0 * (progress - c1)));
+	}
+#else
+	if (progress < c) 
+	{
+	  diffs.push_back(std::make_pair(values[i].first + offset,
+					 values[i].second * 2 * (c - progress)));
+	  diffs.push_back(std::make_pair(values[i].first + offset + one_dim,
+					 values[i].second * 2 * progress));
+	}
+	else 
+	{
+	  diffs.push_back(std::make_pair(values[i].first + offset + one_dim,
+					 values[i].second * 2 * (progress_max - progress)));
+	  diffs.push_back(std::make_pair(values[i].first + offset + one_dim*2,
+					 values[i].second * 2 * (progress - c)));
+	}
+#endif
+      }
+    }
+  };
 
   class RichEval : public Eval
   {

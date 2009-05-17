@@ -48,6 +48,10 @@ namespace gpsshogi
 					      Move moved,
 					      const CArray<int, N> &last_values,
 					      const Weights& w);
+    static MultiInt evalWithUpdateStages(const NumEffectState& state,
+					 Move moved,
+					 const MultiInt &last_values,
+					 const MultiWeights& w);
   };
   class PieceKingRelativeBoth : public EvalComponentBoth
   {
@@ -59,15 +63,6 @@ namespace gpsshogi
       Move moved,
       const CArray<int, 2> &last_values) const;
   };
-  class PieceKingRelativeTri : public EvalComponentTri
-  {
-  public:
-    PieceKingRelativeTri() : EvalComponentTri(new PieceKingRelativeFeature) { }
-    CArray<int, 3> evalWithUpdateTri(
-      const NumEffectState& state,
-      Move moved,
-      const CArray<int, 3> &last_values) const;
-  };
   class PieceKingRelativeQuad : public EvalComponentQuad
   {
   public:
@@ -76,6 +71,15 @@ namespace gpsshogi
       const NumEffectState& state,
       Move moved,
       const CArray<int, 4> &last_values) const;
+  };
+  class PieceKingRelativeStages : public EvalComponentStages
+  {
+  public:
+    PieceKingRelativeStages() : EvalComponentStages(new PieceKingRelativeFeature) { }
+    MultiInt evalWithUpdateMulti(
+      const NumEffectState& state,
+      Move moved,
+      const MultiInt &last_values) const;
   };
 
   class PieceKingRelativeBase : public EvalComponent
@@ -757,16 +761,6 @@ namespace gpsshogi
       Move moved,
       const CArray<int, 2> &last_values) const;
   };
-  class King25EffectEachYTri : public EvalComponentTri
-  {
-  public:
-    King25EffectEachYTri() : EvalComponentTri(new King25EffectEachYFeatures) { }
-
-    CArray<int, 3> evalWithUpdateTri(
-      const NumEffectState& state,
-      Move moved,
-      const CArray<int, 3> &last_values) const;
-  };
   class King25EffectEachYQuad : public EvalComponentQuad
   {
   public:
@@ -776,6 +770,16 @@ namespace gpsshogi
       const NumEffectState& state,
       Move moved,
       const CArray<int, 4> &last_values) const;
+  };
+  class King25EffectEachYStages : public EvalComponentStages
+  {
+  public:
+    King25EffectEachYStages() : EvalComponentStages(new King25EffectEachYFeatures) { }
+
+    MultiInt evalWithUpdateMulti(
+      const NumEffectState& state,
+      Move moved,
+      const MultiInt &last_values) const;
   };
 
   class King25EffectEachXFeatures : public FeaturesOneNonUniq
@@ -831,15 +835,6 @@ namespace gpsshogi
       Move moved,
       const CArray<int, 2> &last_values) const;
   };
-  class King25EffectEachXTri : public EvalComponentTri
-  {
-  public:
-    King25EffectEachXTri() : EvalComponentTri(new King25EffectEachXFeatures) { }
-    CArray<int, 3> evalWithUpdateTri(
-      const NumEffectState& state,
-      Move moved,
-      const CArray<int, 3> &last_values) const;
-  };
   class King25EffectEachXQuad : public EvalComponentQuad
   {
   public:
@@ -848,6 +843,15 @@ namespace gpsshogi
       const NumEffectState& state,
       Move moved,
       const CArray<int, 4> &last_values) const;
+  };
+  class King25EffectEachXStages : public EvalComponentStages
+  {
+  public:
+    King25EffectEachXStages() : EvalComponentStages(new King25EffectEachXFeatures) { }
+    MultiInt evalWithUpdateMulti(
+      const NumEffectState& state,
+      Move moved,
+      const MultiInt &last_values) const;
   };
 
   class King25EffectEachXYFeatures : public FeaturesOneNonUniq
@@ -906,15 +910,15 @@ namespace gpsshogi
       Move moved,
       const CArray<int, 2> &last_values) const;
   };
-  class King25EffectEachXYTri : public EvalComponentTri
+  class King25EffectEachXYStages : public EvalComponentStages
   {
   public:
-    King25EffectEachXYTri()
-      : EvalComponentTri(new King25EffectEachXYFeatures) { }
-    CArray<int, 3> evalWithUpdateTri(
+    King25EffectEachXYStages()
+      : EvalComponentStages(new King25EffectEachXYFeatures) { }
+    MultiInt evalWithUpdateMulti(
       const NumEffectState& state,
       Move moved,
-      const CArray<int, 3> &last_values) const;
+      const MultiInt &last_values) const;
   };
   class King25EffectEachXYQuad : public EvalComponentQuad
   {
@@ -1115,6 +1119,11 @@ namespace gpsshogi
       Move moved,
       const CArray<int, N> &last_values,
       const Weights& w);
+    static MultiInt evalWithUpdateMulti(
+      const NumEffectState& state,
+      Move moved,
+      const MultiInt &last_values,
+      const MultiWeights& w);
   };
   class PtypeYY : public EvalComponentBoth
   {
@@ -1126,16 +1135,6 @@ namespace gpsshogi
       const CArray<int, 2> &last_values) const;
 
   };
-  class PtypeYYTri : public EvalComponentTri
-  {
-  public:
-    PtypeYYTri() : EvalComponentTri(new PtypeYYFeatures) { }
-    CArray<int, 3> evalWithUpdateTri(
-      const NumEffectState& state,
-      Move moved,
-      const CArray<int, 3> &last_values) const;
-
-  };
   class PtypeYYQuad : public EvalComponentQuad
   {
   public:
@@ -1145,6 +1144,15 @@ namespace gpsshogi
       Move moved,
       const CArray<int, 4> &last_values) const;
 
+  };
+  class PtypeYYStages : public EvalComponentStages
+  {
+  public:
+    PtypeYYStages() : EvalComponentStages(new PtypeYYFeatures) { }
+    MultiInt evalWithUpdateMulti(
+      const NumEffectState& state,
+      Move moved,
+      const MultiInt &last_values) const;
   };
 
   class King3Pieces : public FeaturesOneNonUniq {

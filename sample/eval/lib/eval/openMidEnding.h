@@ -14,7 +14,7 @@ namespace gpsshogi
     boost::ptr_vector<EvalComponent> opening;
     boost::ptr_vector<EvalComponent> midgame;
     boost::ptr_vector<EvalComponent> endgame;
-    boost::ptr_vector<EvalComponentTri> triple;
+    boost::ptr_vector<EvalComponentStages> triple;
   private:
     size_t dim, max_active;
     bool progress_max_16;
