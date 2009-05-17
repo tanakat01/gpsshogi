@@ -5,6 +5,7 @@
 
 #include "eval/eval.h"
 #include "osl/eval/experimental/testEval.h"
+#include "osl/misc/loki.h"
 #include <algorithm>
 namespace gpsshogi
 {
@@ -129,18 +130,9 @@ namespace gpsshogi
 
   struct Effect5x3Util
   {
-    template <class Null5x3Type>
-    static void featuresEachBlack(
-      Null5x3Type,
-      Position king, Position target,
-      int attack_count, int defense_count,
-      int offset,
-      IndexCacheI<MaxActiveWithDuplication> &out)
-    {
-    }
-    template <class Null5x3Type>
-    static void featuresEachWhite(
-      Null5x3Type,
+    template <class Null5x3Type, Player P>
+    static void featuresEach(
+      Null5x3Type, Player2Type<P>,
       Position king, Position target,
       int attack_count, int defense_count,
       int offset,
@@ -148,34 +140,19 @@ namespace gpsshogi
     {
     }
 
-    template <class Head, class Tail>
-    static void featuresEachBlack(
-      Feature5x3List<Head, Tail>,
+    template <class Head, class Tail, Player P>
+    static void featuresEach(
+      Feature5x3List<Head, Tail>, Player2Type<P>,
       Position king, Position target,
       int attack_count, int defense_count,
       int offset,
       IndexCacheI<MaxActiveWithDuplication> &out)
     {
-      Head::template features<BLACK>(king, target,
+      Head::template features<P>(king, target,
 				       attack_count, defense_count,
 				       offset, out);
-      featuresEachBlack(Tail(), king, target,
-			attack_count, defense_count, offset + Head::DIM, out);
-    }
-
-    template <class Head, class Tail>
-    static void featuresEachWhite(
-      Feature5x3List<Head, Tail>,
-      Position king, Position target,
-      int attack_count, int defense_count,
-      int offset,
-      IndexCacheI<MaxActiveWithDuplication> &out)
-    {
-      Head::template features<WHITE>(king, target,
-				       attack_count, defense_count,
-				       offset, out);
-      featuresEachWhite(Tail(), king, target,
-			attack_count, defense_count, offset + Head::DIM, out);
+      featuresEach(Tail(), Player2Type<P>(), king, target,
+		   attack_count, defense_count, offset + Head::DIM, out);
     }
 
     template <osl::Player Defense, typename Features>
@@ -197,18 +174,9 @@ namespace gpsshogi
 	  const int attack_count =
 	    effect.countEffect(PlayerTraits<Defense>::opponent);
 	  const int defense_count = effect.countEffect(Defense);
-	  if (Defense == BLACK)
-	  {
-	    featuresEachBlack(Features(), king, target,
-			 attack_count, defense_count,
-			 offset, out);
-	  }
-	  else
-	  {
-	    featuresEachWhite(Features(), king, target,
-			      attack_count, defense_count,
-			      offset, out);
-	  }
+	  featuresEach(Features(), Player2Type<Defense>(), king, target,
+		       attack_count, defense_count,
+		       offset, out);
 	}
       }
     }
