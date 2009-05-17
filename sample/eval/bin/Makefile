@@ -23,7 +23,7 @@ INCLUDES += -I../lib
 CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
 LOADLIBES += -lboost_program_options$(BOOST_POSTFIX) -lboost_thread$(BOOST_POSTFIX_MT) -ltbb -lz
 
-SRCS = learn.cc irls.cc pv.cc show-eval.cc cross-validate.cc \
+SRCS = pv.cc show-eval.cc cross-validate.cc \
   supervised.cc l1ball.cc move-rating.cc select-record.cc
 PROGRAMS = $(SRCS:.cc=)
 

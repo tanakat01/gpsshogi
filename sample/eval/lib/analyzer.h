@@ -63,68 +63,11 @@ namespace gpsshogi
     virtual void update(int delta);
     virtual void reset();
   };
-  /** main code for Analyzer */
-  class RealAnalyzer : public PairAnalyzer
-  {
-    /** average of partial differential of J */
-    vector<stat::Average> total;
-    stat::Average errors;    
-  public:
-    RealAnalyzer(Eval *e);
-    ~RealAnalyzer();
-    void analyzePair(int turn_coef, double coef, 
-		     const MoveData& selected,
-		     const MoveData& sibling);
-    void merge(const PairAnalyzer& a);
-    void update(int delta);
-    void reset();
-
-    double averageErrors() const { return errors.getAverage(); }
-    size_t numInstances() const { return errors.numElements(); }
-  };
-  /** write down x matrix */
-  class LogAnalyzer : public PairAnalyzer
-  {
-    const char *name_x, *name_y;
-    FILE *fx, *fy;
-    size_t lines_x, lines_y;
-    bool add_piece_value;
-  public:
-    LogAnalyzer(Eval *e, const char *filename_x, const char *filename_y);
-    ~LogAnalyzer();
-
-    void analyzePair(int turn_coef, double coef, 
-		     const MoveData& selected, const MoveData& sibling);
-  };
 
   /** framework of analyses of sibling relation */
   class Analyzer : protected SigmoidUtil
   {
-    const size_t dimension;
-    Eval *eval;			// acquaintance
-    PairAnalyzer *analyzer;	// acquaintance
   public:
-    explicit Analyzer(Eval *, PairAnalyzer*);
-    ~Analyzer();
-
-    /** state から pv をたどり偏微分する.  state は関数を出る時に元に戻る */
-    void analyzeLeaf(const NumEffectState& state, 
-		     const MoveVector& pv, int value,
-		     MoveData& data) const;
-
-    /** selected が棋譜の指手，他は兄弟 */
-    void analyzePair(const MoveData& selected,
-		     const MoveVector& pv_selected,
-		     const NumEffectState& state, 
-		     const MoveVector& pv, int value);
-
-    void analyzePosition(Quiesce&, const NumEffectState& state, Move best_move);
-    void analyzeRecord(NumEffectState& initial, const vector<Move>&);
-    void update(int delta);
-
-    void merge(const Analyzer& other);
-    void reset();
-
     static void analyzeLeaf(const NumEffectState& state, 
 			    const MoveVector& pv, Eval&,
 			    MoveData& data);

@@ -65,34 +65,6 @@ namespace gpsshogi
       assert(0);
       return 0;
     }
-    void add(int index, int delta) {
-      for (size_t i=0; i<flat.size(); ++i) {
-	if (index < flat[i].dimension())
-	  return flat[i].add(index, delta);
-	index -= flat[i].dimension();
-      }
-      for (size_t i=0; i<opening.size(); ++i) {
-	if (index < opening[i].dimension())
-	  return opening[i].add(index, delta);
-	index -= opening[i].dimension();
-      }
-      for (size_t i=0; i<midgame.size(); ++i) {
-	if (index < midgame[i].dimension())
-	  return midgame[i].add(index, delta);
-	index -= midgame[i].dimension();
-      }
-      for (size_t i=0; i<endgame.size(); ++i) {
-	if (index < endgame[i].dimension())
-	  return endgame[i].add(index, delta);
-	index -= endgame[i].dimension();
-      }
-      for (size_t i=0; i<triple.size(); ++i) {
-	if (index < triple[i].dimension())
-	  return triple[i].add(index, delta);
-	index -= triple[i].dimension();
-      }
-      assert(0);
-    }
     
     size_t dimension() const {
       return dim;

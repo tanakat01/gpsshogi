@@ -58,29 +58,6 @@ namespace gpsshogi
       assert(0);
       return 0;
     }
-    void add(int index, int delta) {
-      for (size_t i=0; i<opening.size(); ++i) {
-	if (index < (int)opening[i].dimension())
-	  return opening[i].add(index, delta);
-	index -= opening[i].dimension();
-      }
-      for (size_t i=0; i<all.size(); ++i) {
-	if (index < (int)all[i].dimension())
-	  return all[i].add(index, delta);
-	index -= all[i].dimension();
-      }
-      for (size_t i=0; i<endgame.size(); ++i) {
-	if (index < (int)endgame[i].dimension())
-	  return endgame[i].add(index, delta);
-	index -= endgame[i].dimension();
-      }
-      for (size_t i=0; i<both.size(); ++i) {
-	if (index < (int)both[i].dimension())
-	  return both[i].add(index, delta);
-	index -= both[i].dimension();
-      }
-      assert(0);
-    }
     
     size_t dimension() const {
       return dim;
@@ -124,12 +101,6 @@ namespace gpsshogi
   public:
     ProgressRichEval(int richness);
     ~ProgressRichEval();
-  };
-  class KProgressRichEval : public ProgressRichEvalBase
-  {
-  public:
-    KProgressRichEval(int richness);
-    ~KProgressRichEval();
   };
   
   class ProgressKingTable : public ProgressRichEvalBase

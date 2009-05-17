@@ -40,14 +40,6 @@ namespace gpsshogi
       }
       return max_progress;
     }
-    void add(int index, int delta) {
-      for (size_t i=0; i<all.size(); ++i) {
-	if (index < (int)all[i].dimension())
-	  return all[i].add(index, delta);
-	index -= all[i].dimension();
-      }
-      max_progress += delta;
-    }
     size_t dimension() const { return dim; }
     size_t lambdaStart() const { return osl::PTYPE_SIZE; };
     void features(const NumEffectState&, double& value,

@@ -33,7 +33,6 @@ namespace gpsshogi
     virtual ~EvalBase();
     virtual int eval(const NumEffectState&) const=0;
 
-    virtual void add(int index, int delta)=0;
     virtual void setWeight(const double*)=0;
     virtual void saveWeight(double*) const=0;
 
@@ -81,7 +80,6 @@ namespace gpsshogi
     size_t dimension() const { return Weights::dimension(); }
     virtual size_t maxActive() const;
 
-    virtual void add(int index, int delta) { values[index] += delta; }
     virtual void setWeightScale(const double*, const double& scale);
     virtual void setWeight(const double *w) { setWeightScale(w, 1.0); }
     virtual void saveWeight(double*) const;
@@ -462,25 +460,6 @@ namespace gpsshogi
       assert(0);
       return 0;
     }
-    void add(int index, int delta) {
-      if (fix_piece) {
-	if (index == 0)
-	  return;
-	--index;
-      } else {
-	int pdim = piece.dimension();
-	if (index < pdim)
-	  piece.add(index, delta);
-	index -= pdim;
-      }
-      for (size_t i=0; i<others.size(); ++i) {
-	if (index < (int)others[i].dimension())
-	  return others[i].add(index, delta);
-	index -= others[i].dimension();
-      }
-      assert(0);
-    }
-    
     size_t dimension() const {
       return dim;
     }
@@ -500,37 +479,6 @@ namespace gpsshogi
     class Stack;
     friend class Stack;
     EvalValueStack *newStack(const NumEffectState& state);
-  };
-
-  /**
-   * osl::eval::ProgressEval に feature を追加
-   */
-  class ProgressEval : public HasWeights<Eval>
-  {
-  public:
-    ProgressEval();
-    ~ProgressEval();
-    int eval(const NumEffectState&) const;
-    int evalOther(const NumEffectState&) const;
-    int newValue(const NumEffectState& new_state, Move moved, int old_value) const;
-
-    bool load(const char *filename);
-    void save(const char *filename) const;
-    void setWeight(const double*);
-    int flatValue(size_t index) const { return HasWeights<Eval>::value(index); }
-    
-    void features(const NumEffectState&, double& value,
-		  vector<std::pair<int, double> >&, int) const;
-    double differential(const NumEffectState& state, size_t index) const;
-    void showSummary(std::ostream&) const;
-    size_t lambdaStart() const { return 1; };
-
-    static int index(const NumEffectState& state, Piece);
-    enum { MobilityLimit = 8 };
-
-    class Stack;
-    EvalValueStack *newStack(const NumEffectState& state);
-    void setRandom();
   };
 
 } // namespace gpsshogi
