@@ -1284,7 +1284,7 @@ namespace gpsshogi
     {
       int king_x = (king.x() > 5 ? 10 - king.x() : king.x());
       int king_y = (Defense == WHITE ? 10 - king.y() : king.y());
-      return king_x + 5 * (king_y + 9 * (distance0 + 3 * count));
+      return king_x - 1 + 5 * (king_y - 1 + 9 * (distance0 + 3 * count));
     }
   };
 
