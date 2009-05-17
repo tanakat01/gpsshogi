@@ -430,6 +430,313 @@ namespace gpsshogi
       return "Effect5x3Features";
     }
   };
+
+  class Null5x5Type { };
+  template <class L, class R>
+  struct Feature5x5List
+  {
+  };
+
+  template <class FeatureList>
+  struct FeatureDimension;
+  template <>
+  struct FeatureDimension<Null5x5Type>
+  {
+    enum { value = 0 };
+  };
+  template <class Head, class Tail>
+  struct FeatureDimension<Feature5x5List<Head, Tail> >
+  {
+    enum { value = Head::DIM + FeatureDimension<Tail>::value };
+  };
+  struct Effect5x5Util
+  {
+    template <class Null5x5Type, Player P>
+    static void featuresEach(
+      Null5x5Type, Player2Type<P>,
+      Position king, Position target,
+      int attack_count, int defense_count,
+      int offset,
+      IndexCacheI<MaxActiveWithDuplication> &out)
+    {
+    }
+
+    template <class Head, class Tail, Player P>
+    static void featuresEach(
+      Feature5x5List<Head, Tail>, Player2Type<P>,
+      Position king, Position target,
+      int attack_count, int defense_count,
+      int offset,
+      IndexCacheI<MaxActiveWithDuplication> &out)
+    {
+      Head::template featuresPosition<P>(king, target,
+					 attack_count, defense_count,
+					 offset, out);
+      featuresEach(Tail(), Player2Type<P>(), king, target,
+		   attack_count, defense_count, offset + Head::DIM, out);
+    }
+
+    template <class Null5x5Type, Player Attack>
+    static void featuresMask(
+      Null5x5Type, Player2Type<Attack>,
+      const NumEffectState &state,
+      Position king,
+      const PieceMask &king25,
+      int offset,
+      IndexCacheI<MaxActiveWithDuplication> &out)
+    {
+    }
+
+    template <class Head, class Tail, Player P>
+    static void featuresMask(
+      Feature5x5List<Head, Tail>, Player2Type<P>,
+      const NumEffectState &state,
+      Position king,
+      const PieceMask &king25,
+      int offset,
+      IndexCacheI<MaxActiveWithDuplication> &out)
+    {
+      Head::template featuresMask<P>(state, king, king25, offset, out);
+      featuresMask(Tail(), Player2Type<P>(),
+		   state, king, king25, offset + Head::DIM, out);
+    }
+
+    template <osl::Player Attack, typename Features>
+    static void effect5x5(const osl::state::NumEffectState &state,
+			  int offset,
+			  IndexCacheI<MaxActiveWithDuplication> &out)
+    {
+      const Position king =
+	state.getKingPosition<PlayerTraits<Attack>::opponent>();
+      const int min_x = std::max(1, king.x() - 2);
+      const int max_x = std::min(9, king.x() + 2);
+      const int min_y = std::max(1, king.y() - 2);
+      const int max_y = std::min(9, king.y() + 2);
+
+      PieceMask mask;
+      for (int y = min_y; y <= max_y; ++y)
+      {
+	for (int x = min_x; x <= max_x; ++x)
+	{
+	  const Position target(x, y);
+	  const NumBitmapEffect effect = state.getEffect(target);
+	  mask = mask | effect;
+	  const int attack_count = effect.countEffect(Attack);
+	  const int defense_count =
+	    effect.countEffect(PlayerTraits<Attack>::opponent);
+	  featuresEach(Features(), Player2Type<Attack>(), king, target,
+		       attack_count, defense_count,
+		       offset, out);
+	}
+      }
+      mask = mask & state.getOnBoardMask(Attack);
+      featuresMask(Features(), Player2Type<Attack>(),
+		   state, king, mask, offset, out);
+    }
+
+    template <typename Features>
+    static void featuresAll(
+      const osl::state::NumEffectState &state,
+      IndexCacheI<MaxActiveWithDuplication> &out)
+    {
+      effect5x5<BLACK, Features>(state, 0, out);
+      effect5x5<WHITE, Features>(state, 0, out);
+    }
+  };
+  class Feature5x5Base
+  {
+  public:
+    template <Player Attack>
+    static void featuresPosition(Position king, Position target,
+				 int attack_count, int defense_count,
+				 int offset,
+				 IndexCacheI<MaxActiveWithDuplication> &out)
+    {
+    }
+    template <Player Attack>
+    static void featuresMask(const NumEffectState &state,
+			     Position king,
+			     const PieceMask &king25,
+			     int offset,
+			     IndexCacheI<MaxActiveWithDuplication> &out) { }
+  };
+
+  class EffectState5x5T : public Feature5x5Base
+  {
+  public:
+    enum { DIM = 75 };
+    template <Player Attack>
+    static void featuresPosition(Position king, Position target,
+				 int attack_count, int defense_count,
+				 int offset,
+				 IndexCacheI<MaxActiveWithDuplication> &out)
+    {
+      const int effect_diff = attack_count - defense_count;
+      const int x_diff = std::abs(target.x() - king.x()); // [0, 2]
+      // [-2, 2]
+      const int y_diff = (Attack == BLACK ? king.y() - target.y() :
+			  target.y() - king.y());
+      int index = std::max(std::min(effect_diff, 2), -2) + 2 + 5 * x_diff +
+	5 * 3 * (y_diff + 2);
+      out.add(index + offset, 1);
+    }
+  };
+
+  class AttackPieces5x5T : public Feature5x5Base
+  {
+  public:
+    enum { DIM = 1125 };
+    template <Player Attack>
+    static void featuresMask(const NumEffectState &state,
+			     Position king,
+			     const PieceMask &king25,
+			     int offset,
+			     IndexCacheI<MaxActiveWithDuplication> &out)
+    {
+      PieceMask mask = king25;
+      const int rook = mask.selectBit<ROOK>().countBit();
+      const int bishop = mask.selectBit<BISHOP>().countBit();
+      const int gold = mask.selectBit<GOLD>().countBit();
+      const int silver = mask.selectBit<SILVER>().countBit();
+      PieceMask promoted_pieces = mask & state.promotedPieces();
+      promoted_pieces.clearBit<ROOK>();
+      promoted_pieces.clearBit<BISHOP>();
+      const int promoted = std::min(promoted_pieces.countBit(), 4);
+      out.add(index(rook + state.countPiecesOnStand<ROOK>(Attack),
+		    bishop + state.countPiecesOnStand<BISHOP>(Attack),
+		    gold + state.countPiecesOnStand<GOLD>(Attack),
+		    silver + state.countPiecesOnStand<SILVER>(Attack),
+		    promoted) + offset, 1);
+    }
+  private:
+    static int index(int rook, int bishop, int gold, int silver, int promoted)
+    {
+      assert(0 <= promoted && promoted <= 4);
+      return promoted + 5 * (silver + 5 * (gold + 5 * (bishop + 3 * rook)));
+    }
+  };
+
+  class AttackPieces5x5XT : public Feature5x5Base
+  {
+  public:
+    enum { DIM = 5625 };
+    template <Player Attack>
+    static void featuresMask(const NumEffectState &state,
+			     Position king,
+			     const PieceMask &king25,
+			     int offset,
+			     IndexCacheI<MaxActiveWithDuplication> &out)
+    {
+      PieceMask mask = king25;
+      const int rook = mask.selectBit<ROOK>().countBit();
+      const int bishop = mask.selectBit<BISHOP>().countBit();
+      const int gold = mask.selectBit<GOLD>().countBit();
+      const int silver = mask.selectBit<SILVER>().countBit();
+      PieceMask promoted_pieces = mask & state.promotedPieces();
+      promoted_pieces.clearBit<ROOK>();
+      promoted_pieces.clearBit<BISHOP>();
+      const int promoted = std::min(promoted_pieces.countBit(), 4);
+      out.add(index(rook + state.countPiecesOnStand<ROOK>(Attack),
+		    bishop + state.countPiecesOnStand<BISHOP>(Attack),
+		    gold + state.countPiecesOnStand<GOLD>(Attack),
+		    silver + state.countPiecesOnStand<SILVER>(Attack),
+		    promoted,
+		    king.x()) + offset, 1);
+    }
+  private:
+    static int index(int rook, int bishop, int gold, int silver, int promoted,
+		     int king_x)
+    {
+      assert(0 <= promoted && promoted <= 4);
+      if (king_x > 5)
+	king_x = 10 - king_x;
+      return king_x - 1 +
+	5 * (promoted + 5 * (silver + 5 * (gold + 5 * (bishop + 3 * rook))));
+    }
+  };
+
+  class AttackPieces5x5YT : public Feature5x5Base
+  {
+  public:
+    enum { DIM = 10125 };
+    template <Player Attack>
+    static void featuresMask(const NumEffectState &state,
+			     Position king,
+			     const PieceMask &king25,
+			     int offset,
+			     IndexCacheI<MaxActiveWithDuplication> &out)
+    {
+      PieceMask mask = king25;
+      const int rook = mask.selectBit<ROOK>().countBit();
+      const int bishop = mask.selectBit<BISHOP>().countBit();
+      const int gold = mask.selectBit<GOLD>().countBit();
+      const int silver = mask.selectBit<SILVER>().countBit();
+      PieceMask promoted_pieces = mask & state.promotedPieces();
+      promoted_pieces.clearBit<ROOK>();
+      promoted_pieces.clearBit<BISHOP>();
+      const int promoted = std::min(promoted_pieces.countBit(), 4);
+      out.add(index(rook + state.countPiecesOnStand<ROOK>(Attack),
+		    bishop + state.countPiecesOnStand<BISHOP>(Attack),
+		    gold + state.countPiecesOnStand<GOLD>(Attack),
+		    silver + state.countPiecesOnStand<SILVER>(Attack),
+		    promoted,
+		    Attack == BLACK ? 10 - king.y() : king.y()) + offset, 1);
+    }
+  private:
+    static int index(int rook, int bishop, int gold, int silver, int promoted,
+		     int king_y)
+    {
+      assert(0 <= promoted && promoted <= 4);
+      return king_y - 1 +
+	9 * (promoted + 5 * (silver + 5 * (gold + 5 * (bishop + 3 * rook))));
+    }
+  };
+  typedef Feature5x5List<
+    AttackPieces5x5T,
+    Feature5x5List<
+      EffectState5x5T,
+      Feature5x5List<
+	AttackPieces5x5XT,
+	Feature5x5List<AttackPieces5x5YT, Null5x5Type> > > >
+  Effect5x5List;
+  class Effect5x5Features : public EvalComponent
+  {
+  public:
+    Effect5x5Features() :
+      EvalComponent(FeatureDimension<Effect5x5List>::value) {
+    } 
+    int eval(const osl::state::NumEffectState& state) const
+    {
+      IndexCacheI<MaxActiveWithDuplication> values;
+      Effect5x5Util::featuresAll<Effect5x5List>(state, values);
+      int result = 0;
+      for (size_t i = 0; i < values.size(); ++i)
+      {
+	result += values[i].second * value(values[i].first);
+      }
+      return result;
+    }
+    void features(const osl::state::NumEffectState& state,
+		  double& value,
+		  osl::stl::vector<std::pair<int, double> >& out,
+		  int offset) const
+    {
+      IndexCacheI<MaxActiveWithDuplication> values;
+      Effect5x5Util::featuresAll<Effect5x5List>(state, values);
+      FixedCapacityVector<std::pair<int, int>, MaxActiveWithDuplication> uniq;
+      values.uniqWrite(uniq, 0);
+      value = 0.0;
+      for (size_t i = 0; i < uniq.size(); ++i)
+      {
+	out.push_back(std::make_pair(uniq[i].first, uniq[i].second + offset));
+	value += uniq[i].second * this->value(uniq[i].first);
+      }
+    }
+    const std::string name() const
+    {
+      return "Effect5x5Features";
+    }
+  };
 }
 
 #endif /* _PROGRESSFEATURE_H */
