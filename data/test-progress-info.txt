@@ -1,8 +1,5 @@
 #* all
 Effect5x3Features 2975
 ProgressPieceStand 40
-AttackPieces5x5 1125
-EffectState5x5 75
-AttackPieces5x5X 5625
-AttackPieces5x5Y 10125
+Effect5x5Features 16950
 MaxProgress 1
