@@ -1514,3 +1514,35 @@ SilverHeadPawnKingRelative::featuresOneNonUniq(
     }
   }
 }
+
+void gpsshogi::
+GoldKnightKingRelative::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int i = PtypeTraits<GOLD>::indexMin;
+       i < PtypeTraits<GOLD>::indexLimit;
+       ++i)
+  {
+    const Piece p = state.getPieceOf(i);
+    if (p.isOnBoard())
+    {
+      const Position uur =
+	Board_Table.nextPosition(p.owner(), p.position(), UUR);
+      const Position uul =
+	Board_Table.nextPosition(p.owner(), p.position(), UUL);
+      if ((uul.isOnBoard() && state.getPieceAt(uul).isEmpty() &&
+	   !state.hasEffectBy(p.owner(), uul)) ||
+	  (uur.isOnBoard() && state.getPieceAt(uur).isEmpty() &&
+	   !state.hasEffectBy(p.owner(), uur)))
+      {
+	const Position king = state.getKingPosition(p.owner());
+	const int x_diff = std::abs(king.x() - p.position().x());
+	const int y_diff = (p.owner() == BLACK ?
+			    p.position().y() - king.y() :
+			    king.y() - p.position().y());
+	features.add(x_diff + 9 * (y_diff + 8), p.owner() == BLACK ? 1 : -1);
+      }
+    }
+  }
+}
