@@ -22,7 +22,6 @@
 #include "osl/search/searchRecorder.h"
 #include "osl/oslConfig.h"
 
-#include <glog/logging.h>
 #include <boost/shared_ptr.hpp>
 #include <boost/lexical_cast.hpp>
 #include <memory>
@@ -381,7 +380,6 @@ void sleep_before_exit()
 
 int main(int argc, char **argv)
 {
-  google::InstallFailureSignalHandler();
   try
   {
     play(argc, argv);
