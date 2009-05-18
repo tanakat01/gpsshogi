@@ -394,8 +394,7 @@ namespace gpsshogi
       for (size_t i = 0; i < values.size(); ++i)
       {
 	MultiInt weight = this->weight.value(values[i].first);
-	weight *= values[i].second;
-	result += weight;
+	result += multiply(weight, values[i].second);
       }
       return result;
     }
@@ -418,6 +417,15 @@ namespace gpsshogi
     }
     const Weights convertToWeights() const;
     void setRandom() { weight.setRandom(); }
+    static MultiInt multiply(const MultiInt& a, int b)
+    {
+      MultiInt result;
+      for (int i=0; i<b; ++i)
+	result += a;
+      for (int i=0; i>b; --i)
+	result -= a;
+      return result;
+    }
     void saveWeight(double *w) const
     {
       for (size_t i=0; i<one_dim*MultiInt::size(); ++i)
@@ -443,8 +451,7 @@ namespace gpsshogi
       {
 	const int c = progress_max/2;
 	MultiInt weight = this->weight.value(values[i].first);
-	weight *= values[i].second;
-	value += weight;
+	value += multiply(weight, values[i].second);
 #ifdef EVAL_QUAD
 	if (progress < c0) 
 	{
