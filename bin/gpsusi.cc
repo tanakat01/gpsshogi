@@ -83,7 +83,7 @@ void play(std::istream& is, std::ostream& os)
 #ifdef OSL_SMP
     name += "(smp) ";
 #endif
-    std::string version = "r1878";
+    std::string version = "r1896";
     os << name << version << "\n";
     os << "id author teamgps\n";
     os << "usiok\n" << std::flush;
