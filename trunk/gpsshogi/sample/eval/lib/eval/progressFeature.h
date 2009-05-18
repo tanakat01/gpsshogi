@@ -421,7 +421,7 @@ namespace gpsshogi
       value = 0.0;
       for (size_t i = 0; i < uniq.size(); ++i)
       {
-	out.push_back(std::make_pair(uniq[i].first, uniq[i].second + offset));
+	out.push_back(std::make_pair(uniq[i].first + offset, uniq[i].second));
 	value += uniq[i].second * this->value(uniq[i].first);
       }
     }
@@ -728,7 +728,7 @@ namespace gpsshogi
       value = 0.0;
       for (size_t i = 0; i < uniq.size(); ++i)
       {
-	out.push_back(std::make_pair(uniq[i].first, uniq[i].second + offset));
+	out.push_back(std::make_pair(uniq[i].first + offset, uniq[i].second));
 	value += uniq[i].second * this->value(uniq[i].first);
       }
     }
