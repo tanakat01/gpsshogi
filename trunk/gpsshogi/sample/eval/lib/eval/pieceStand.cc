@@ -3,6 +3,7 @@
 #include "eval/minorPiece.h"
 #include "osl/checkmate/king8Info.h"
 
+#ifdef USE_OLD_FEATURE
 int gpsshogi::SimplePieceStand::evalWithUpdate(
   const osl::state::NumEffectState &state, osl::Move moved,
   int last_value) const
@@ -67,7 +68,7 @@ void gpsshogi::SimplePieceStand::showSummary(std::ostream &os) const
   }
   os << std::endl;
 }
-
+#endif
 
 int gpsshogi::PieceStand::evalWithUpdate(
   const osl::state::NumEffectState &state, osl::Move moved,

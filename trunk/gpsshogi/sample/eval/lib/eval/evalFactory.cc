@@ -39,9 +39,6 @@ gpsshogi::EvalFactory::newEval(const std::string &name)
   else if (name == "yprogressprogress") {
     return new gpsshogi::YProgressProgress();
   }
-  else if (name == "stabletesteval") {
-    return new gpsshogi::StableTestEval();
-  }
   else if (name == "openmidendingtest0") {
     return new gpsshogi::OpenMidEndingForTest(0);
   }
