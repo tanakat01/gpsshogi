@@ -470,9 +470,11 @@ ProgressRichEval::ProgressRichEval(int richness)
   {
     all.push_back(new PieceEvalComponent);
     endgame.push_back(new ProgressBonus);
+#ifdef USE_OLD_FEATURE
     endgame.push_back(new SimpleAttackKing);
     endgame.push_back(new SimpleAttackKing(false));
     endgame.push_back(new SimplePieceStand);
+#endif
   }
   else if (richness == 2)
   {
@@ -481,14 +483,18 @@ ProgressRichEval::ProgressRichEval(int richness)
     endgame.push_back(new PieceEvalComponent);
     opening.push_back(new PiecePair);    
     endgame.push_back(new ProgressBonus);
+#ifdef USE_OLD_FEATURE
     endgame.push_back(new SimpleAttackKing);
     endgame.push_back(new SimpleAttackKing(false));
     endgame.push_back(new SimplePieceStand);
+#endif
   }
   else
   {
 //    all.push_back(new PieceEvalComponent);
+#ifdef USE_OLD_FEATURE
     all.push_back(new PieceKingRelative);
+#endif
   }
 
   addFinished();
@@ -513,8 +519,10 @@ ProgressKingTable::ProgressKingTable()
   all.push_back(new King25EffectY);
   all.push_back(new King25EffectY(false));
   opening.push_back(new PieceStand);
+#ifdef USE_OLD_FEATURE
   opening.push_back(new PieceKingRelative);
   opening.push_back(new PieceKingRelative(false));
+#endif
   opening.push_back(new Pin);
   opening.push_back(new King25EffectEach);
   opening.push_back(new PawnDrop);
@@ -533,8 +541,10 @@ ProgressKingTable::ProgressKingTable()
   opening.push_back(new AnagumaEmpty);
   opening.push_back(new NonPawnPieceStand);
   endgame.push_back(new PieceStand);
+#ifdef USE_OLD_FEATURE
   endgame.push_back(new PieceKingRelative);
   endgame.push_back(new PieceKingRelative(false));
+#endif
   endgame.push_back(new Pin);
   endgame.push_back(new King25EffectEach);
   endgame.push_back(new PawnDrop);
@@ -552,109 +562,6 @@ ProgressKingTable::ProgressKingTable()
   endgame.push_back(new PtypeY);
   endgame.push_back(new AnagumaEmpty);
   endgame.push_back(new NonPawnPieceStand);
-  addFinished();
-}
-
-gpsshogi::
-StableTestEval::StableTestEval()
-  : ProgressTestProgressEvalBase(false)
-{
-  all.push_back(new PieceEvalComponent);
-  all.push_back(new PiecePair);
-  all.push_back(new King25Effect);
-  all.push_back(new King25EffectY);
-  all.push_back(new ProgressBonus2);
-  opening.push_back(new PieceStand);
-  opening.push_back(new Pin);
-  opening.push_back(new King25EffectEach);
-  opening.push_back(new PawnDrop);
-  opening.push_back(new PawnDrop(false));
-  opening.push_back(new NoPawnOnStand);
-  opening.push_back(new GoldRetreat);
-  opening.push_back(new SilverRetreat);
-  opening.push_back(new KnightAdvance);
-  opening.push_back(new AllMajor);
-  opening.push_back(new KingXBlocked);
-  opening.push_back(new KingXBlockedY);
-  opening.push_back(new AllGold);
-  opening.push_back(new PtypeX);
-  opening.push_back(new PtypeY);
-  opening.push_back(new AnagumaEmpty);
-  opening.push_back(new NonPawnPieceStand);
-  opening.push_back(new King25Effect(false));
-  opening.push_back(new King25EffectY(false));
-  opening.push_back(new RookMobility);
-  opening.push_back(new BishopMobility);
-  opening.push_back(new LanceMobility);
-  opening.push_back(new RookEffect);
-  opening.push_back(new RookEffect(false));
-  opening.push_back(new BishopEffect);
-  opening.push_back(new BishopEffect(false));
-  opening.push_back(new PawnAdvance);
-  opening.push_back(new PawnDropY(false));
-  opening.push_back(new PawnDropY);
-  opening.push_back(new KnightCheck);
-  endgame.push_back(new PieceStand);
-  endgame.push_back(new Pin);
-  endgame.push_back(new King25EffectEach);
-  endgame.push_back(new PawnDrop);
-  endgame.push_back(new PawnDrop(false));
-  endgame.push_back(new NoPawnOnStand);
-  endgame.push_back(new GoldRetreat);
-  endgame.push_back(new SilverRetreat);
-  endgame.push_back(new KnightAdvance);
-  endgame.push_back(new AllMajor);
-  endgame.push_back(new KingXBlocked);
-  endgame.push_back(new KingXBlockedY);
-  endgame.push_back(new AllGold);
-  endgame.push_back(new PtypeX);
-  endgame.push_back(new PtypeY);
-  endgame.push_back(new AnagumaEmpty);
-  endgame.push_back(new NonPawnPieceStand);
-  endgame.push_back(new King25Effect(false));
-  endgame.push_back(new King25EffectY(false));
-  endgame.push_back(new RookMobility);
-  endgame.push_back(new BishopMobility);
-  endgame.push_back(new LanceMobility);
-  endgame.push_back(new RookEffect);
-  endgame.push_back(new RookEffect(false));
-  endgame.push_back(new BishopEffect);
-  endgame.push_back(new BishopEffect(false));
-  endgame.push_back(new PawnAdvance);
-  endgame.push_back(new PawnDropY(false));
-  endgame.push_back(new PawnDropY);
-  endgame.push_back(new KnightCheck);
-  both.push_back(new PieceKingRelativeBoth);
-  both.push_back(new EvalComponentBoth(new NonPawnPieceStandCombination));
-  both.push_back(new EvalComponentBoth(new NonPawnPieceStandTurn));
-  both.push_back(new King25EffectEachX);
-  both.push_back(new King25EffectEachY);
-  both.push_back(new EvalComponentBoth(new RookPawnY));
-  both.push_back(new RookEffectPiece);
-  both.push_back(new BishopEffectPiece);
-  both.push_back(new EvalComponentBoth(new PieceStandY));
-  both.push_back(new EvalComponentBoth(new RookEffectPieceKingRelative));
-  both.push_back(new EvalComponentBoth(new BishopEffectPieceKingRelative));
-  both.push_back(new EvalComponentBoth(new RookPawnYX));
-  both.push_back(new EvalComponentBoth(new PawnPtypeOPtypeO));
-  both.push_back(new EvalComponentBoth(new CanCheckNonPawnPieceStandCombination));
-  both.push_back(new EvalComponentBoth(new PromotedMinorPieces));
-  both.push_back(new EvalComponentBoth(new PieceKingRelativeNoSupport));
-  both.push_back(new EvalComponentBoth(new NonPawnAttacked));
-  both.push_back(new PtypeYY);
-  both.push_back(new EvalComponentBoth(new PawnPtypeOPtypeOY));
-  both.push_back(new EvalComponentBoth(new PawnDropX));
-  both.push_back(new EvalComponentBoth(new King3Pieces));
-  both.push_back(new EvalComponentBoth(new King3PiecesXY));
-  both.push_back(new King25EffectEachXY);
-  both.push_back(new EvalComponentBoth(new BishopHead));
-  both.push_back(new EvalComponentBoth(new BishopHeadKingRelative));
-  both.push_back(new EvalComponentBoth(new KnightCheckY));
-  both.push_back(new EvalComponentBoth(new KnightHead));
-  both.push_back(new EvalComponentBoth(new RookPromoteDefense));
-  both.push_back(new EvalComponentBoth(new PawnDropPawnStand));
-  both.push_back(new EvalComponentBoth(new PawnDropPawnStandX));
-  both.push_back(new EvalComponentBoth(new PawnDropPawnStandY));
   addFinished();
 }
 

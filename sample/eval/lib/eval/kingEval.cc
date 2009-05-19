@@ -223,6 +223,7 @@ PieceKingRelativeStages::evalWithUpdateMulti(
 
 
 
+#ifdef USE_OLD_FEATURE
 template <int DIM, bool is_x>
 int gpsshogi::PieceKingRelativeAbsBase<DIM, is_x>::eval(
   const NumEffectState &state) const
@@ -712,6 +713,7 @@ void gpsshogi::PieceKingRelative::showAll(std::ostream &os) const
     }
   }
 }
+#endif
 
 
 
@@ -1358,6 +1360,7 @@ void gpsshogi::King25EffectSupportedY::featuresOneNonUniq(
 
 namespace gpsshogi
 {
+#ifdef USE_OLD_FEATURE
   template class PieceKingRelativeAbsBase<((osl::PTYPE_MAX - osl::PTYPE_PIECE_MIN + 1) *
 					   9 * 9 * 17), true>;
   template class PieceKingRelativeAbsBase<((osl::PTYPE_MAX - osl::PTYPE_PIECE_MIN + 1) *
@@ -1366,6 +1369,7 @@ namespace gpsshogi
 					   5 * 9 * 17), true>;
   template class PieceKingRelativeAbsBase<((osl::PTYPE_MAX - osl::PTYPE_PIECE_MIN + 1) *
 					   5 * 9 * 17), false>;
+#endif
 }
 
 
@@ -1475,6 +1479,7 @@ bool gpsshogi::King25EmptyNoEffect::isTarget(const NumEffectState &state,
 
 
 
+#ifdef USE_OLD_FEATURE
 int gpsshogi::King25EmptyAbs::index(Position king,
 				    Position target,
 				    Player player) const
@@ -1628,7 +1633,7 @@ void gpsshogi::King25EmptyAbs::features(
     }
   }
 }
-
+#endif
 
 
 gpsshogi::King25EffectEach::EffectState gpsshogi::

@@ -81,7 +81,7 @@ namespace gpsshogi
       Move moved,
       const MultiInt &last_values) const;
   };
-
+#ifdef USE_OLD_FEATURE
   class PieceKingRelativeBase : public EvalComponent
   {
   protected:
@@ -238,7 +238,7 @@ namespace gpsshogi
     void showAll(std::ostream& os) const;
     const std::string name() const;
   };
-
+#endif
   class King8EffectBase : public EvalComponent
   {
   public:
@@ -648,7 +648,7 @@ namespace gpsshogi
     King25EmptyNoEffect() : King25Empty() { }
     virtual const std::string name() const { return "King25EmptyNoEffect"; }
   };
-
+#ifdef USE_OLD_FEATURE
   class King25EmptyAbs : public EvalComponent
   {
   private:
@@ -672,7 +672,7 @@ namespace gpsshogi
 		  int offset) const;
     const std::string name() const { return "King25EmptyAbs"; }
   };
-
+#endif
   class King25EffectEach : public EvalComponent
   {
   public:

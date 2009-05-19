@@ -6,6 +6,7 @@
 
 namespace gpsshogi
 {
+#ifdef USE_OLD_FEATURE
   class SimplePieceStand : public EvalComponent
   {
   public:
@@ -20,7 +21,7 @@ namespace gpsshogi
     void showSummary(std::ostream &os) const;
     const std::string name() const { return "SimplePieceStand"; };
   };
-
+#endif
   class PieceStand : public EvalComponent
   {
   public:
