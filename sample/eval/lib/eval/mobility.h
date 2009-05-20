@@ -64,7 +64,7 @@ namespace gpsshogi
   class RookMobilitySum : public FeaturesOneNonUniq
   {
   public:
-    RookMobilitySum() : FeaturesOneNonUniq(17) { }
+    RookMobilitySum() : FeaturesOneNonUniq(17 * 2) { }
     void featuresOneNonUniq(
       const NumEffectState &state,
       IndexCacheI<MaxActiveWithDuplication> &features) const;
