@@ -23,6 +23,17 @@ namespace gpsshogi
     const std::string name() const { return "RookMobility"; }
   };
 
+  class RookMobilitySum : public FeaturesOneNonUniq
+  {
+  public:
+    RookMobilitySum() : FeaturesOneNonUniq(17) { }
+    void featuresOneNonUniq(
+      const NumEffectState &state,
+      IndexCacheI<MaxActiveWithDuplication> &features) const;
+    const std::string name() const { return "RookMobilitySum"; }
+    size_t maxActive() const { return 2; };
+  };
+
   class BishopMobility : public EvalComponent
   {
   private:

@@ -98,6 +98,27 @@ RookMobility::showSummary(std::ostream &os) const
 }
 
 
+void gpsshogi::RookMobilitySum::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int i = PtypeTraits<ROOK>::indexMin;
+       i < PtypeTraits<ROOK>::indexLimit;
+       ++i)
+  {
+    const Piece p = state.getPieceOf(i);
+    if (p.isOnBoard())
+    {
+      const int count =
+	osl::mobility::RookMobility::countHorizontalAll(p.owner(), state, p) +
+	osl::mobility::RookMobility::countVerticalAll(p.owner(), state, p);
+      features.add(count + (p.isPromoted() ? 17 : 0),
+		   p.owner() == BLACK ? 1 : -1);
+    }
+  }
+}
+
+
 
 int gpsshogi::BishopMobility::index(
   const osl::state::NumEffectState &state,
