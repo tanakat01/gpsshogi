@@ -97,6 +97,51 @@ RookMobility::showSummary(std::ostream &os) const
   os << std::endl;
 }
 
+void gpsshogi::RookMobilityX::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int i = PtypeTraits<ROOK>::indexMin;
+       i < PtypeTraits<ROOK>::indexLimit;
+       ++i)
+  {
+    const Piece p = state.getPieceOf(i);
+    if (p.isOnBoard())
+    {
+      const int weight = (p.owner() == BLACK ? 1 : -1);
+      features.add(index(p,
+			 osl::mobility::RookMobility::countHorizontalAll(
+			   p.owner(), state, p), false), weight);
+      features.add(index(p,
+			 osl::mobility::RookMobility::countVerticalAll(
+			   p.owner(), state, p), true), weight);
+    }
+  }
+}
+
+
+void gpsshogi::RookMobilityY::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int i = PtypeTraits<ROOK>::indexMin;
+       i < PtypeTraits<ROOK>::indexLimit;
+       ++i)
+  {
+    const Piece p = state.getPieceOf(i);
+    if (p.isOnBoard())
+    {
+      const int weight = (p.owner() == BLACK ? 1 : -1);
+      features.add(index(p,
+			 osl::mobility::RookMobility::countHorizontalAll(
+			   p.owner(), state, p), false), weight);
+      features.add(index(p,
+			 osl::mobility::RookMobility::countVerticalAll(
+			   p.owner(), state, p), true), weight);
+    }
+  }
+}
+
 
 void gpsshogi::RookMobilitySum::featuresOneNonUniq(
   const NumEffectState &state,

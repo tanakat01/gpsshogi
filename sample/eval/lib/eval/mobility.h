@@ -23,6 +23,44 @@ namespace gpsshogi
     const std::string name() const { return "RookMobility"; }
   };
 
+  class RookMobilityX : public FeaturesOneNonUniq
+  {
+  private:
+    int index(Piece rook, int count, bool vertical) const
+    {
+      const int x = (rook.position().x() > 5 ?
+		     10 - rook.position().x() : rook.position().x());
+      return x - 1 + 5 * ((rook.isPromoted() ? 1 : 0) +
+			  2 * (vertical ? 1 : 0));
+    }
+  public:
+    RookMobilityX() : FeaturesOneNonUniq(9 * 2 * 2 * 5) { }
+    size_t maxActive() const { return 4; }
+    const std::string name() const { return "RookMobilityX"; }
+    void featuresOneNonUniq(
+      const NumEffectState &state,
+      IndexCacheI<MaxActiveWithDuplication> &features) const;
+  };
+
+  class RookMobilityY : public FeaturesOneNonUniq
+  {
+  private:
+    int index(Piece rook, int count, bool vertical) const
+    {
+      const int y = (rook.owner() == BLACK ?
+		     rook.position().y() : 10 - rook.position().y());
+      return y - 1 + 9 * ((rook.isPromoted() ? 1 : 0) +
+			  2 * (vertical ? 1 : 0));
+    }
+  public:
+    RookMobilityY() : FeaturesOneNonUniq(9 * 2 * 2 * 9) { }
+    size_t maxActive() const { return 4; }
+    const std::string name() const { return "RookMobilityY"; }
+    void featuresOneNonUniq(
+      const NumEffectState &state,
+      IndexCacheI<MaxActiveWithDuplication> &features) const;
+  };
+
   class RookMobilitySum : public FeaturesOneNonUniq
   {
   public:
