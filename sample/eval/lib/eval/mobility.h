@@ -89,6 +89,17 @@ namespace gpsshogi
     const std::string name() const { return "BishopMobility"; }
   };
 
+  class BishopMobilityEach : public FeaturesOneNonUniq
+  {
+  public:
+    BishopMobilityEach() : FeaturesOneNonUniq(9 * 2) { }
+    size_t maxActive() const { return 4; }
+    const std::string name() const { return "BishopMobilityEach"; }
+    void featuresOneNonUniq(
+      const NumEffectState &state,
+      IndexCacheI<MaxActiveWithDuplication> &features) const;
+  };
+
   class LanceMobility : public EvalComponent
   {
   public:

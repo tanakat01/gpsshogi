@@ -238,6 +238,30 @@ BishopMobility::showSummary(std::ostream &os) const
   os << std::endl;
 }
 
+void gpsshogi::BishopMobilityEach::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int i = PtypeTraits<BISHOP>::indexMin;
+       i < PtypeTraits<BISHOP>::indexLimit;
+       ++i)
+  {
+    const Piece p = state.getPieceOf(i);
+    if (p.isOnBoard())
+    {
+      const int weight = p.owner() == BLACK ? 1 : -1;
+      features.add(
+	osl::mobility::BishopMobility::countAllDir<UL>(p.owner(), state, p) +
+	osl::mobility::BishopMobility::countAllDir<DR>(p.owner(), state, p) +
+	(p.isPromoted() ? 9 : 0), weight);
+      features.add(
+	osl::mobility::BishopMobility::countAllDir<UR>(p.owner(), state, p) +
+	osl::mobility::BishopMobility::countAllDir<DL>(p.owner(), state, p) +
+	(p.isPromoted() ? 9 : 0), weight);
+    }
+  }
+}
+
 
 
 int gpsshogi::LanceMobility::eval(const osl::state::NumEffectState &state) const
