@@ -558,6 +558,15 @@ OpenMidEndingBase::showEvalSummary(const NumEffectState& state) const
   }
 }
 
+void gpsshogi::
+OpenMidEndingBase::debug(const NumEffectState& state) const
+{
+  for (size_t i=0; i<legacy.size(); ++i)
+    std::cerr << legacy[i].name() << " " << legacyValue(i, state)[0] << "\n";
+  for (size_t i = 0; i < triple.size(); ++i)
+    std::cerr << triple[i].name() << " " << triple[i].evalMulti(state)[0] << "\n";
+}
+
 /* ------------------------------------------------------------------------- */
 
 gpsshogi::OpenMidEndingForTest::

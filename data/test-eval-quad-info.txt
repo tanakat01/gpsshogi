@@ -1,4 +1,4 @@
-# generated Sat Apr 11 07:26:49 2009
+# generated Thu May 21 18:48:09 2009
 #* flat
 PieceEvalComponent 16
 PiecePair 13296
@@ -182,3 +182,18 @@ PtypeCountXYAttack 8960
 LanceEffectPieceKingRelative 39168
 KingMobility 12960
 KingMobilitySum 11700
+PtypeYPawnY 5760
+GoldAndSilverNearKing 4860
+PtypeCombination 32768
+PieceStandCombinationBoth 65536
+King25BothSide 32768
+King25BothSideX 163840
+King25BothSideY 294912
+GoldAndSilverNearKingCombination 38880
+KingMobilityWithRook 12960
+KingMobilityWithBishop 12960
+NumPiecesBetweenBishopAndKingSelf 36
+NumPiecesBetweenBishopAndKingOpp 36
+NumPiecesBetweenBishopAndKingAll 36
+King25Effect3 9600
+SilverHeadPawnKingRelative 612
