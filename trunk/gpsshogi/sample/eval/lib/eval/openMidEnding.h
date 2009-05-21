@@ -129,6 +129,7 @@ namespace gpsshogi
       }
 #endif    
     }
+    void debug(const NumEffectState& state) const;
   };
 
   class OpenMidEndingForTest : public OpenMidEndingBase

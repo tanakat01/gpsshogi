@@ -122,7 +122,14 @@ TEST_F(EvalTest, testStableTestEval)
       ApplyMoveOfTurn::doMove(state, m);
       test_eval.update(state, m);
       // test_eval.debug();
-      ASSERT_EQ(test_eval.openingValue(), eval.openingValue(state)) << state << m;
+      if (test_eval.openingValue() != eval.openingValue(state)) {
+	std::cerr << "osl\n";
+	test_eval.debug();
+	std::cerr << "gpsshogi\n";
+	eval.debug(state);
+      }
+      ASSERT_EQ(test_eval.openingValue(), eval.openingValue(state)) << state << m << " progress " << eval.progress(state)
+								    << " progress max " << eval.progressMax();
       ASSERT_EQ(test_eval.midgameValue(), eval.midgameValue(state)) << state << m;
 #ifdef EVAL_QUAD
       ASSERT_EQ(test_eval.midgame2Value(), eval.midgame2Value(state)) << state << m;
