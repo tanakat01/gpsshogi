@@ -82,3 +82,63 @@ TEST(NumPiecesBetweenBishopAndKingTest, countBetween)
 		state.getPieceAt(Position(8, 6))));
   }
 }
+
+TEST(BishopBishopPieceTest, feature)
+{
+  {
+    const NumEffectState state(CsaString(
+				 "P1-KY-KE-GI-KI-OU-KI-GI-KE-KY\n"
+				 "P2 * -HI *  *  *  *  * -KA * \n"
+				 "P3-FU-FU-FU-FU-FU-FU * -FU-FU\n"
+				 "P4 *  *  *  *  *  * -FU *  * \n"
+				 "P5 *  *  *  *  *  *  *  *  * \n"
+				 "P6 *  *  *  *  *  *  *  *  * \n"
+				 "P7+FU+FU+FU+FU+FU+FU+FU+FU+FU\n"
+				 "P8 * +KA *  *  *  *  * +HI * \n"
+				 "P9+KY+KE+GI+KI+OU+KI+GI+KE+KY\n"
+				 "+\n").getInitialState());
+    gpsshogi::BishopBishopPiece bbp;
+    gpsshogi::IndexCacheI<gpsshogi::MaxActiveWithDuplication> features;
+    bbp.featuresOneNonUniq(state, features);
+    ASSERT_EQ(1, features.size());
+    ASSERT_EQ(bbp.index(osl::newPtypeO(BLACK, PAWN), true, true),
+	      features[0].first);
+  }
+  {
+    const NumEffectState state(CsaString(
+				 "P1-KY-KE-GI-KI-OU-KI-GI-KE-KY\n"
+				 "P2 * -HI *  *  *  *  * -KA * \n"
+				 "P3-FU-FU-FU-FU-FU-FU * -FU-FU\n"
+				 "P4 *  *  *  *  *  * -FU *  * \n"
+				 "P5 *  *  *  *  *  *  *  *  * \n"
+				 "P6 *  *  *  *  *  *  *  *  * \n"
+				 "P7+FU+FU+FU+FU+FU+FU+FU+FU+FU\n"
+				 "P8 * +KA+GI *  *  *  * +HI * \n"
+				 "P9+KY+KE * +KI+OU+KI+GI+KE+KY\n"
+				 "+\n").getInitialState());
+    gpsshogi::BishopBishopPiece bbp;
+    gpsshogi::IndexCacheI<gpsshogi::MaxActiveWithDuplication> features;
+    bbp.featuresOneNonUniq(state, features);
+    ASSERT_EQ(1, features.size());
+    ASSERT_EQ(features[0].first,
+	      bbp.index(osl::newPtypeO(BLACK, PAWN), false, true));
+  }
+
+  {
+    const NumEffectState state(CsaString(
+				 "P1-KY-KE-GI-KI-OU-KI-GI-KE-KY\n"
+				 "P2 * -HI *  *  *  *  * -KA * \n"
+				 "P3-FU-FU-FU-FU-FU-FU * -FU-FU\n"
+				 "P4 *  *  *  *  *  * -FU *  * \n"
+				 "P5 *  *  *  *  *  *  *  *  * \n"
+				 "P6 *  *  * +GI *  *  *  *  * \n"
+				 "P7+FU+FU+FU+FU+FU+FU+FU+FU+FU\n"
+				 "P8 * +KA *  *  *  *  * +HI * \n"
+				 "P9+KY+KE * +KI+OU+KI+GI+KE+KY\n"
+				 "+\n").getInitialState());
+    gpsshogi::BishopBishopPiece bbp;
+    gpsshogi::IndexCacheI<gpsshogi::MaxActiveWithDuplication> features;
+    bbp.featuresOneNonUniq(state, features);
+    ASSERT_EQ(0, features.size());
+  }
+}

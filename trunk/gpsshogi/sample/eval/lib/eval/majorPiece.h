@@ -376,6 +376,28 @@ namespace gpsshogi
 			     Position king, Piece bishop,
 			     int &self, int &opp);
   };
+
+  class BishopBishopPiece : public FeaturesOneNonUniq
+  {
+  public:
+    BishopBishopPiece() : FeaturesOneNonUniq(PTYPE_SIZE * 2 * 2) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "BishopBishopPiece"; }
+    size_t maxActive() const { return 1; }
+    int index(PtypeO ptypeO, bool black_with_support,
+	      bool white_with_support) const
+    {
+      if (getOwner(ptypeO) == BLACK)
+	return getPtype(ptypeO) +
+	  PTYPE_SIZE * ((black_with_support ? 1 : 0) +
+			2 * (white_with_support ? 1 : 0));
+      else
+	return getPtype(ptypeO) +
+	  PTYPE_SIZE * ((white_with_support ? 1 : 0) +
+			2 * (black_with_support ? 1 : 0));
+    }
+  };
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_MAJORPIECE_H */
