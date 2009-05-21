@@ -16,8 +16,8 @@ namespace gpsshogi
   public:
     PiecePair();
     ~PiecePair();
-    void features(const NumEffectState&, double& value,
-    		  vector<std::pair<int, double> >&, int) const;
+    void featuresNonUniq(const NumEffectState&, 
+			 index_list_t&, int) const;
     size_t maxActive() const;
 
     void showSummary(std::ostream&) const;

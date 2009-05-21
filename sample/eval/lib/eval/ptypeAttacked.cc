@@ -67,12 +67,11 @@ MajorGoldSilverAttacked::featureOne(const NumEffectState &state,
   }
 }
 void gpsshogi::MajorGoldSilverAttacked::features(
-  const NumEffectState &state, double &value,
-  vector<std::pair<int, double> > &diffs, int offset) const
+  const NumEffectState &state, 
+  index_list_t &diffs, int offset) const
 {
   CArray<int, PTYPE_SIZE * 2> feature_count;
   feature_count.fill(0);
-  value = 0.0;
   featureOne<ROOK>(state, feature_count);
   featureOne<BISHOP>(state, feature_count);
   featureOne<GOLD>(state, feature_count);
@@ -81,8 +80,7 @@ void gpsshogi::MajorGoldSilverAttacked::features(
   {
     if (feature_count[i] != 0)
     {
-      diffs.push_back(std::make_pair(offset + i, feature_count[i]));
-      value += this->value(i) * feature_count[i];
+      diffs.add(offset + i, feature_count[i]);
     }
   }
 }

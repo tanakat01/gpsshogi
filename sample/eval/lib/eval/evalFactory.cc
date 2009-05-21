@@ -4,7 +4,6 @@
 #include "eval/progress.h"
 #include "eval/progressFeature.h"
 #include "eval/openMidEnding.h"
-#include "eval/openMid2Ending.h"
 #include "osl/eval/experimental/testEval.h"
 
 gpsshogi::Eval *
@@ -16,18 +15,6 @@ gpsshogi::EvalFactory::newEval(const std::string &name)
   else if (name == "frich2") {
     return new gpsshogi::RichEval(2, true);
   }
-  else if (name == "prich0") {
-    return new gpsshogi::ProgressRichEval(0);
-  }
-  else if (name == "prich1") {
-    return new gpsshogi::ProgressRichEval(1);
-  }
-  else if (name == "prich2") {
-    return new gpsshogi::ProgressRichEval(2);
-  }
-  else if (name == "progresskingtable") {
-    return new gpsshogi::ProgressKingTable();
-  }
 #if (defined LEARN_TEST_PROGRESS)
   else if (name == "handprogress") {
     return new gpsshogi::HandProgressFeatureEval();
@@ -36,9 +23,6 @@ gpsshogi::EvalFactory::newEval(const std::string &name)
     return new gpsshogi::EffectProgressFeatureEval();
   }
 #endif
-  else if (name == "yprogressprogress") {
-    return new gpsshogi::YProgressProgress();
-  }
   else if (name == "openmidendingtest0") {
     return new gpsshogi::OpenMidEndingForTest(0);
   }
@@ -50,12 +34,6 @@ gpsshogi::EvalFactory::newEval(const std::string &name)
   }
   else if (name == "stableopenmidending") {
     return new gpsshogi::StableOpenMidEnding();
-  }
-  else if (name == "kopenmid2ending") {
-    return new gpsshogi::KOpenMid2Ending();
-  }
-  else if (name == "stableopenmid2ending") {
-    return new gpsshogi::StableOpenMid2Ending();
   }
   return NULL;
 }

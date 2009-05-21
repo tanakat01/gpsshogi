@@ -11,12 +11,11 @@ namespace gpsshogi
   {
   protected:
     boost::ptr_vector<EvalComponent> flat;
-    boost::ptr_vector<EvalComponent> opening;
-    boost::ptr_vector<EvalComponent> midgame;
-    boost::ptr_vector<EvalComponent> endgame;
+    mutable boost::ptr_vector<EvalComponentMulti> legacy;
+    boost::ptr_vector<MultiWeights> legacy_weights;
     boost::ptr_vector<EvalComponentStages> triple;
   private:
-    size_t dim, max_active;
+    size_t dim, max_active, legacy_one_dim;
     bool progress_max_16;
   protected:
     explicit OpenMidEndingBase(bool progress_max_16);
@@ -42,20 +41,12 @@ namespace gpsshogi
 	  return flat[i].value(index);
 	index -= flat[i].dimension();
       }
-      for (size_t i=0; i<opening.size(); ++i) {
-	if (index < opening[i].dimension())
-	  return opening[i].value(index);
-	index -= opening[i].dimension();
-      }
-      for (size_t i=0; i<midgame.size(); ++i) {
-	if (index < midgame[i].dimension())
-	  return midgame[i].value(index);
-	index -= midgame[i].dimension();
-      }
-      for (size_t i=0; i<endgame.size(); ++i) {
-	if (index < endgame[i].dimension())
-	  return endgame[i].value(index);
-	index -= endgame[i].dimension();
+      for (size_t s=0; s<MultiInt::size(); ++s) {
+	for (size_t i=0; i<legacy.size(); ++i) {
+	  if (index < legacy[i].dimensionOne())
+	    return legacy_weights[i].value(index)[s];
+	  index -= legacy[i].dimensionOne();
+	}
       }
       for (size_t i=0; i<triple.size(); ++i) {
 	if (index < triple[i].dimension())
@@ -89,8 +80,55 @@ namespace gpsshogi
     // for debug
     int progressIndependentValue(const NumEffectState& state) const;
     int openingValue(const NumEffectState& state) const;
-    int endgameValue(const NumEffectState& state) const;
     int midgameValue(const NumEffectState& state) const;
+#ifdef EVAL_QUAD
+    int midgame2Value(const NumEffectState& state) const;
+#endif
+    int endgameValue(const NumEffectState& state) const;
+    MultiInt legacyValue(size_t i, const NumEffectState& state) const;
+
+    int compose(int flat, MultiInt value, int progress) const
+    {
+#ifdef EVAL_QUAD
+      const int progress_max = progressMax();
+      const int c0 = progress_max/3, c1 = c0*2, w2 = progress_max - c1;
+      int c0_c = c0, w2_c = w2;
+      if (! progress_max_16) {
+	c0_c = w2_c = 1;
+	assert(c0 == w2);
+      }
+      int sum = flat * c0 * w2_c;
+      if (progress < c0) {
+	const int scale = w2_c * (c0 - progress);
+	sum += value[0] * scale;
+      }
+      if (progress > 0 && progress < c1) {
+	const int scale = (progress < c0) ? (w2_c * progress) : (w2_c * (c1 - progress));
+	sum += value[1] * scale;
+      }
+      if (progress > c0) {
+	const int scale = (progress < c1) ? (w2_c * (progress-c0)) : (c0_c * (progress_max - progress));
+	sum += value[2] * scale;
+      }
+      if (progress > c1) {
+	const int scale = c0_c * (progress - c1);
+	sum += value[3] * scale;
+      }
+      return sum;
+#else
+      const int progress_max = progressMax(), c = progress_max/2;
+      if (progress < c) 
+      {
+	return flat * progress_max + value[0] * 2*(c - progress) + value[1] * 2*progress;
+      }
+      else 
+      {
+	return flat * progress_max
+	  + value[1] * 2*(progress_max - progress)
+	  + value[2] * 2*(progress - c);
+      }
+#endif    
+    }
   };
 
   class OpenMidEndingForTest : public OpenMidEndingBase

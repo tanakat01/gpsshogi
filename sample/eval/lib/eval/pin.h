@@ -13,26 +13,26 @@ namespace gpsshogi
   public:
     SimplePin();
     int eval(const osl::state::NumEffectState &state) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
     void showSummary(std::ostream &os) const;
     const std::string name() const { return "SimplePin"; };
   };
 
   template <int DIM, class IndexFunc>
-  class PinBase : public EvalComponent
+  class PinBase : public EvalComponentMulti
   {
   private:
     IndexFunc f;
   public:
-    PinBase() : EvalComponent(DIM) { }
-    int eval(const osl::state::NumEffectState &state) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    PinBase() : EvalComponentMulti(DIM) { }
+    MultiInt eval(const NumEffectState& state, const MultiWeights& w) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os) const;
-    size_t maxActive() const { return 16; }
+    void showSummary(std::ostream &os, const MultiWeights&) const;
+    size_t maxActiveOne() const { return 16; }
     const std::string name() const { return "PinBase"; };
   };
 

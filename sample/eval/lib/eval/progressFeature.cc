@@ -310,11 +310,10 @@ struct gpsshogi::HandProgressFeatureEval::HandProgress : public EvalComponent
   {
     return values[progress::Effect5x3(state).progress16().value()];
   }
-  void features(const osl::state::NumEffectState& state, double& value, osl::stl::vector<std::pair<int, double> >& out, int offset) const
+  void featuresNonUniq(const osl::state::NumEffectState& state, index_list_t& out, int offset) const
   {
     const int progress = progress::Effect5x3(state).progress16().value();
-    out.push_back(std::make_pair(progress+offset, 1.0));
-    value = values[progress];
+    out.add(progress+offset, 1);
   }
   const std::string name() const
   {
@@ -360,9 +359,8 @@ namespace gpsshogi
     int eval(const osl::state::NumEffectState &state) const;
     int evalWithUpdate(const osl::state::NumEffectState &state,
 		       osl::Move moved, int last_value) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
-		  int offset) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+			 index_list_t&diffs, int offset) const;
     void showSummary(std::ostream &os) const;
     const std::string name() const { return "ProgressPieceStand"; };
   };
@@ -778,12 +776,11 @@ int gpsshogi::ProgressPieceStand::eval(
   return result;
 }
 
-void gpsshogi::ProgressPieceStand::features(
-  const osl::state::NumEffectState &state, double& value,
-  osl::stl::vector<std::pair<int, double> >&diffs,
+void gpsshogi::ProgressPieceStand::featuresNonUniq(
+  const osl::state::NumEffectState &state, 
+  index_list_t&diffs,
   int offset) const
 {
-  value = 0.0;
   for (size_t i = 0; i < osl::PieceStand::order.size(); ++i)
   {
     const Ptype ptype = osl::PieceStand::order[i];
@@ -796,14 +793,12 @@ void gpsshogi::ProgressPieceStand::features(
     for (int j = 0; j < min; ++j)
     {
       const int index = Ptype_Table.getIndexMin(ptype) + j;
-      value += this->value(index) * 2;
-      diffs.push_back(std::make_pair(offset + index, 2));
+      diffs.add(offset + index, 2);
     }
     for (int j = min; j < max; ++j)
     {
       const int index = Ptype_Table.getIndexMin(ptype) + j;
-      value += this->value(index) * 1;
-      diffs.push_back(std::make_pair(offset + index, 1));
+      diffs.add(offset + index, 1);
     }
   }
 }

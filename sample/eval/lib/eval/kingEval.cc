@@ -178,34 +178,6 @@ PieceKingRelativeFeature::evalWithUpdateStages(const NumEffectState& state,
   return value;
 }
 
-osl::misc::CArray<int, 2> gpsshogi::
-PieceKingRelativeBoth::evalWithUpdateBoth(
-  const NumEffectState& state,
-  Move moved,
-  const CArray<int, 2> &last_values) const
-{
-  if (moved.isPass())
-    return last_values;
-  if (moved.ptype() == KING)
-  {
-    return evalBoth(state);
-  }
-  return PieceKingRelativeFeature::evalWithUpdateMulti<2>(state, moved, last_values, *this);
-}
-osl::misc::CArray<int, 4> gpsshogi::
-PieceKingRelativeQuad::evalWithUpdateQuad(
-  const NumEffectState& state,
-  Move moved,
-  const CArray<int, 4> &last_values) const
-{
-  if (moved.isPass())
-    return last_values;
-  if (moved.ptype() == KING)
-  {
-    return evalQuad(state);
-  }
-  return PieceKingRelativeFeature::evalWithUpdateMulti<4>(state, moved, last_values, *this);
-}
 osl::MultiInt gpsshogi::
 PieceKingRelativeStages::evalWithUpdateMulti(
   const NumEffectState& state,
@@ -773,12 +745,11 @@ King8EffectBase::eval(const osl::state::NumEffectState &state) const
 }
 
 void gpsshogi::
-King8EffectBase::features(
-  const osl::state::NumEffectState &state, double& value,
-  osl::stl::vector<std::pair<int, double> >&diffs,
+King8EffectBase::featuresNonUniq(
+  const osl::state::NumEffectState &state, 
+  index_list_t&diffs,
   int offset) const
 {
-  value = 0.0;
   King8Info black_king = state.king8Info(BLACK);
   King8Info white_king = state.king8Info(WHITE);
   const Piece black_king_piece = state.getKingPiece<BLACK>();
@@ -803,13 +774,11 @@ King8EffectBase::features(
     {
       if (black_index != -1)
       {
-	value -= this->value(black_index);
-	diffs.push_back(std::make_pair(offset + black_index, -1));
+	diffs.add(offset + black_index, -1);
       }
       if (white_index != -1)
       {
-	value += this->value(white_index);
-	diffs.push_back(std::make_pair(offset + white_index, 1));
+	diffs.add(offset + white_index, 1);
       }
     }
   }
@@ -956,11 +925,12 @@ gpsshogi::King8EffectDefensePosition::effectState(
 }
 
 
-void gpsshogi::King25Effect::countEffectAndPieces(
+void gpsshogi::King25EffectCommon::countEffectAndPieces(
+  bool is_attack,
   const osl::state::NumEffectState &state,
   const osl::Player player,
   int &effect,
-  int &piece) const
+  int &piece)
 {
   const Position king = state.getKingPosition(is_attack ? alt(player) : player);
   const int min_x = std::max(1, king.x() - 2);
@@ -984,52 +954,57 @@ void gpsshogi::King25Effect::countEffectAndPieces(
   piece = std::min(16,  mask.countBit());
 }
 
-int gpsshogi::King25Effect::index(int effect, int piece_count) const
+int gpsshogi::King25EffectCommon::index(int effect, int piece_count)
 {
   return effect + 128 * piece_count;
 }
 
-int gpsshogi::King25Effect::eval(const osl::state::NumEffectState &state) const
+void gpsshogi::King25EffectCommon::featuresNonUniq(
+  bool is_attack,
+  const osl::state::NumEffectState &state, 
+  index_list_t&diffs,
+  int offset)
 {
   int black_effect, black_piece, white_effect, white_piece;
-  countEffectAndPieces(state, osl::BLACK, black_effect, black_piece);
-  countEffectAndPieces(state, osl::WHITE, white_effect, white_piece);
-  return value(index(black_effect, black_piece)) - value(index(white_effect, white_piece));
-}
-
-void gpsshogi::King25Effect::features(
-  const osl::state::NumEffectState &state, double& value,
-  osl::stl::vector<std::pair<int, double> >&diffs,
-  int offset) const
-{
-  value = 0.0;
-  int black_effect, black_piece, white_effect, white_piece;
-  countEffectAndPieces(state, osl::BLACK, black_effect, black_piece);
-  countEffectAndPieces(state, osl::WHITE, white_effect, white_piece);
+  countEffectAndPieces(is_attack, state, osl::BLACK, black_effect, black_piece);
+  countEffectAndPieces(is_attack, state, osl::WHITE, white_effect, white_piece);
   if (black_effect != white_effect || black_piece != white_piece)
   {
     const int black_index = index(black_effect, black_piece);
-    value += this->value(black_index);
-
     const int white_index = index(white_effect, white_piece);
-    value -= this->value(white_index);
 
     if (black_index < white_index) 
     {
-      diffs.push_back(std::make_pair(offset + black_index,1));
-      diffs.push_back(std::make_pair(offset + white_index,-1));
+      diffs.add(offset + black_index,1);
+      diffs.add(offset + white_index,-1);
     }
     else
     {
-      diffs.push_back(std::make_pair(offset + white_index,-1));
-      diffs.push_back(std::make_pair(offset + black_index,1));
+      diffs.add(offset + white_index,-1);
+      diffs.add(offset + black_index,1);
     }
   }
 }
 
-void gpsshogi::King25Effect::showSummary(std::ostream &os) const
+int gpsshogi::King25EffectAttack::eval(const osl::state::NumEffectState &state) const
 {
-  os << "King25Effect" << (is_attack ? " A" : " D") << std::endl;
+  int black_effect, black_piece, white_effect, white_piece;
+  countEffectAndPieces(true, state, osl::BLACK, black_effect, black_piece);
+  countEffectAndPieces(true, state, osl::WHITE, white_effect, white_piece);
+  return value(index(black_effect, black_piece)) - value(index(white_effect, white_piece));
+}
+
+void gpsshogi::King25EffectAttack::featuresNonUniq(
+  const osl::state::NumEffectState &state, 
+  index_list_t&diffs,
+  int offset) const
+{
+  King25EffectCommon::featuresNonUniq(true, state, diffs, offset);
+}
+
+void gpsshogi::King25EffectAttack::showSummary(std::ostream &os) const
+{
+  os << "King25Effect A" << std::endl;
   for (int piece_count = 0; piece_count <= 16; ++piece_count)
   {
     os << piece_count << ": ";
@@ -1041,13 +1016,46 @@ void gpsshogi::King25Effect::showSummary(std::ostream &os) const
   }
 }
 
+osl::MultiInt gpsshogi::King25EffectDefense::eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const
+{
+  int black_effect, black_piece, white_effect, white_piece;
+  countEffectAndPieces(false, state, osl::BLACK, black_effect, black_piece);
+  countEffectAndPieces(false, state, osl::WHITE, white_effect, white_piece);
+  return weights.value(index(black_effect, black_piece)) - weights.value(index(white_effect, white_piece));
+}
+
+void gpsshogi::King25EffectDefense::featuresNonUniq(
+  const osl::state::NumEffectState &state, 
+  index_list_t&diffs,
+  int offset) const
+{
+  return King25EffectCommon::featuresNonUniq(false, state, diffs, offset);
+}
+
+void gpsshogi::King25EffectDefense::showSummary(std::ostream &os, const MultiWeights& weights) const
+{
+  for (size_t s=0; s<MultiInt::size(); ++s) {
+    os << "King25Effect D" << std::endl;
+    for (int piece_count = 0; piece_count <= 16; ++piece_count)
+    {
+      os << piece_count << ": ";
+      for (int effect_count = 0; effect_count < 128; ++effect_count)
+      {
+	os << weights.value(index(effect_count, piece_count))[s] << " ";
+      }
+      os << std::endl;
+    }
+  }
+}
+
 
-void gpsshogi::King25EffectY::countEffectAndPieces(
+void gpsshogi::King25EffectYCommon::countEffectAndPieces(
+  bool is_attack,
   const osl::state::NumEffectState &state,
   const osl::Player player,
   int &effect,
   int &piece,
-  int &king_y) const
+  int &king_y)
 {
   const Player king_player = is_attack ? alt(player) : player;
   const Position king = state.getKingPosition(king_player);
@@ -1076,61 +1084,65 @@ void gpsshogi::King25EffectY::countEffectAndPieces(
   piece = std::min(16,  mask.countBit());
 }
 
-int gpsshogi::King25EffectY::index(int king_y, int effect,
-				   int piece_count) const
+int gpsshogi::King25EffectYCommon::index(int king_y, int effect,
+					 int piece_count)
 {
   return effect + 128 * piece_count + 128 * 17 * (king_y - 1);
 }
 
-int gpsshogi::King25EffectY::eval(const osl::state::NumEffectState &state) const
+void gpsshogi::King25EffectYCommon::featuresNonUniq(
+  bool is_attack,
+  const osl::state::NumEffectState &state, 
+  index_list_t&diffs,
+  int offset)
 {
-  int black_effect, black_piece, white_effect, white_piece;
-  int king_y_to_black, king_y_to_white;
-  countEffectAndPieces(state, osl::BLACK, black_effect, black_piece,
-		       king_y_to_black);
-  countEffectAndPieces(state, osl::WHITE, white_effect, white_piece,
-		       king_y_to_white);
-  return value(index(king_y_to_black, black_effect, black_piece)) -
-    value(index(king_y_to_white, white_effect, white_piece));
-}
-
-void gpsshogi::King25EffectY::features(
-  const osl::state::NumEffectState &state, double& value,
-  osl::stl::vector<std::pair<int, double> >&diffs,
-  int offset) const
-{
-  value = 0.0;
   int black_effect, black_piece, white_effect, white_piece,
     king_y_to_black, king_y_to_white;
-  countEffectAndPieces(state, osl::BLACK, black_effect, black_piece,
+  countEffectAndPieces(is_attack, state, osl::BLACK, black_effect, black_piece,
 		       king_y_to_black);
-  countEffectAndPieces(state, osl::WHITE, white_effect, white_piece,
+  countEffectAndPieces(is_attack, state, osl::WHITE, white_effect, white_piece,
 		       king_y_to_white);
   if (black_effect != white_effect || black_piece != white_piece ||
       king_y_to_black != king_y_to_white)
   {
     const int black_index = index(king_y_to_black, black_effect, black_piece);
-    value += this->value(black_index);
-
     const int white_index = index(king_y_to_white, white_effect, white_piece);
-    value -= this->value(white_index);
-
     if (black_index < white_index) 
     {  
-      diffs.push_back(std::make_pair(offset + black_index, 1));
-      diffs.push_back(std::make_pair(offset + white_index, -1));
+      diffs.add(offset + black_index, 1);
+      diffs.add(offset + white_index, -1);
     }
     else
     {
-      diffs.push_back(std::make_pair(offset + white_index, -1));
-      diffs.push_back(std::make_pair(offset + black_index, 1));
+      diffs.add(offset + white_index, -1);
+      diffs.add(offset + black_index, 1);
     }
   }
 }
 
-void gpsshogi::King25EffectY::showAll(std::ostream &os) const
+int gpsshogi::King25EffectYAttack::eval(const osl::state::NumEffectState &state) const
 {
-  os << "King25EffectY" << (is_attack ? " A" : " D") << std::endl;
+  int black_effect, black_piece, white_effect, white_piece;
+  int king_y_to_black, king_y_to_white;
+  countEffectAndPieces(true, state, osl::BLACK, black_effect, black_piece,
+		       king_y_to_black);
+  countEffectAndPieces(true, state, osl::WHITE, white_effect, white_piece,
+		       king_y_to_white);
+  return value(index(king_y_to_black, black_effect, black_piece)) -
+    value(index(king_y_to_white, white_effect, white_piece));
+}
+
+void gpsshogi::King25EffectYAttack::featuresNonUniq(
+  const osl::state::NumEffectState &state, 
+  index_list_t&diffs,
+  int offset) const
+{
+  return King25EffectYCommon::featuresNonUniq(true, state, diffs, offset);
+}
+
+void gpsshogi::King25EffectYAttack::showAll(std::ostream &os) const
+{
+  os << "King25EffectY A" << std::endl;
   for (int y = 1; y <= 9; y++)
   {
     os << "Y: " << y << std::endl;
@@ -1142,6 +1154,47 @@ void gpsshogi::King25EffectY::showAll(std::ostream &os) const
 	os << value(index(y, effect_count, piece_count)) << " ";
       }
       os << std::endl;
+    }
+  }
+}
+
+osl::MultiInt gpsshogi::King25EffectYDefense::eval(
+  const osl::state::NumEffectState &state, const MultiWeights& weights) const
+{
+  int black_effect, black_piece, white_effect, white_piece;
+  int king_y_to_black, king_y_to_white;
+  countEffectAndPieces(false, state, osl::BLACK, black_effect, black_piece,
+		       king_y_to_black);
+  countEffectAndPieces(false, state, osl::WHITE, white_effect, white_piece,
+		       king_y_to_white);
+  return weights.value(index(king_y_to_black, black_effect, black_piece)) -
+    weights.value(index(king_y_to_white, white_effect, white_piece));
+}
+
+void gpsshogi::King25EffectYDefense::featuresNonUniq(
+  const osl::state::NumEffectState &state, 
+  index_list_t&diffs,
+  int offset) const
+{
+  return King25EffectYCommon::featuresNonUniq(false, state, diffs, offset);
+}
+
+void gpsshogi::King25EffectYDefense::showAll(std::ostream &os, const MultiWeights& weights) const
+{
+  for (size_t s=0; s<MultiInt::size(); ++s) {
+    os << "King25EffectY D" << std::endl;
+    for (int y = 1; y <= 9; y++)
+    {
+      os << "Y: " << y << std::endl;
+      for (int piece_count = 0; piece_count <= 16; ++piece_count)
+      {
+	os << piece_count << ": ";
+	for (int effect_count = 0; effect_count < 128; ++effect_count)
+	{
+	  os << weights.value(index(y, effect_count, piece_count))[s] << " ";
+	}
+	os << std::endl;
+      }
     }
   }
 }
@@ -1215,12 +1268,11 @@ int gpsshogi::King25EffectXY::eval(const osl::state::NumEffectState &state) cons
     value(indexX(king_x_to_white, white_effect, white_piece));
 }
 
-void gpsshogi::King25EffectXY::features(
-  const osl::state::NumEffectState &state, double& value,
-  osl::stl::vector<std::pair<int, double> >&diffs,
+void gpsshogi::King25EffectXY::featuresNonUniq(
+  const osl::state::NumEffectState &state, 
+  index_list_t&diffs,
   int offset) const
 {
-  value = 0.0;
   int black_effect, black_piece, white_effect, white_piece,
     king_x_to_black, king_x_to_white, king_y_to_black, king_y_to_white;
   countEffectAndPieces(state, osl::BLACK, black_effect, black_piece,
@@ -1231,27 +1283,19 @@ void gpsshogi::King25EffectXY::features(
       king_y_to_black != king_y_to_white)
   {
     const int black_index = indexY(king_y_to_black, black_effect, black_piece);
-    diffs.push_back(std::make_pair(offset + black_index,
-				   1));
-    value += this->value(black_index);
+    diffs.add(offset + black_index, 1);
 
     const int white_index = indexY(king_y_to_white, white_effect, white_piece);
-    diffs.push_back(std::make_pair(offset + white_index,
-				   -1));
-    value -= this->value(white_index);
+    diffs.add(offset + white_index, -1);
   }
   if (black_effect != white_effect || black_piece != white_piece ||
       king_x_to_black != king_x_to_white)
   {
     const int black_index = indexX(king_x_to_black, black_effect, black_piece);
-    diffs.push_back(std::make_pair(offset + black_index,
-				   1));
-    value += this->value(black_index);
+    diffs.add(offset + black_index, 1);
 
     const int white_index = indexX(king_x_to_white, white_effect, white_piece);
-    diffs.push_back(std::make_pair(offset + white_index,
-				   -1));
-    value -= this->value(white_index);
+    diffs.add(offset + white_index, -1);
   }
 }
 
@@ -1419,12 +1463,11 @@ int gpsshogi::King25Empty::eval(const NumEffectState &state) const
   return result;
 }
 
-void gpsshogi::King25Empty::features(
-  const osl::state::NumEffectState &state, double& value,
-  osl::stl::vector<std::pair<int, double> >&diffs,
+void gpsshogi::King25Empty::featuresNonUniq(
+  const osl::state::NumEffectState &state, 
+  index_list_t&diffs,
   int offset) const
 {
-  value = 0.0;
   CArray<int, DIM> feature_count;
   feature_count.fill(0);
   stateOne<BLACK>(state, feature_count);
@@ -1433,8 +1476,7 @@ void gpsshogi::King25Empty::features(
   {
     if (feature_count[i] != 0)
     {
-      diffs.push_back(std::make_pair(offset+i, feature_count[i]));
-      value += this->value(i) * feature_count[i];
+      diffs.add(offset+i, feature_count[i]);
     }
   }
 }
@@ -1650,7 +1692,7 @@ King25EffectEach::effectState(const NumEffectState &state,
 }
 
 int gpsshogi::King25EffectEach::index(
-  const NumEffectState &state, Position target, Player defense) const
+  const NumEffectState &state, Position target, Player defense)
 {
   const Position king = state.getKingPosition(defense);
   const Piece piece = state.getPieceAt(target);
@@ -1672,11 +1714,11 @@ int gpsshogi::King25EffectEach::index(
   return val;
 }
 
-template <osl::Player Defense>
-int gpsshogi::King25EffectEach::evalOne(
-  const osl::state::NumEffectState &state) const
+template <osl::Player Defense, typename Integer, class W>
+Integer gpsshogi::King25EffectEach::evalOne(
+  const osl::state::NumEffectState &state, Integer initial, const W& weights)
 {
-  int result = 0;
+  Integer result = initial;
   const Position king = state.getKingPosition<Defense>();
   const int min_x = std::max(1, king.x() - 2);
   const int max_x = std::min(9, king.x() + 2);
@@ -1687,7 +1729,7 @@ int gpsshogi::King25EffectEach::evalOne(
     for (int y = min_y; y <= max_y; ++y)
     {
       Position target(x, y);
-      result += value(index(state, target, Defense));
+      result += weights.value(index(state, target, Defense));
     }
   }
   if (Defense == BLACK)
@@ -1696,14 +1738,15 @@ int gpsshogi::King25EffectEach::evalOne(
     return -result;
 }
 
-int gpsshogi::King25EffectEach::eval(const NumEffectState &state) const
+osl::MultiInt gpsshogi::King25EffectEach::eval(const NumEffectState& state, const MultiWeights& w) const
 {
-  return evalOne<BLACK>(state) + evalOne<WHITE>(state);
+  return evalOne<BLACK, MultiInt, MultiWeights>(state, MultiInt(), w) 
+    + evalOne<WHITE, MultiInt, MultiWeights>(state, MultiInt(), w);
 }
 
-int gpsshogi::
-King25EffectEach::evalWithUpdate(const NumEffectState &state,
-				 Move move, int last_value) const
+osl::MultiInt gpsshogi::
+King25EffectEach::evalWithUpdate(
+  const NumEffectState& state, Move move, MultiInt last_value, const MultiWeights& weights) const
 {
   if (move.isPass())
     return last_value;
@@ -1712,8 +1755,7 @@ King25EffectEach::evalWithUpdate(const NumEffectState &state,
   mask.set(move.to());
   if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
       mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
-    return eval(state);
-
+    return eval(state, weights);
   return last_value;
 }
 
@@ -1740,12 +1782,11 @@ void gpsshogi::King25EffectEach::featureOne(
   }
 }
 
-void gpsshogi::King25EffectEach::features(
-  const osl::state::NumEffectState &state, double& value,
-  osl::stl::vector<std::pair<int, double> >&diffs,
+void gpsshogi::King25EffectEach::featuresNonUniq(
+  const osl::state::NumEffectState &state, 
+  index_list_t&diffs,
   int offset) const
 {
-  value = 0.0;
   CArray<int, DIM> feature_count;
   feature_count.fill(0);
   featureOne<BLACK>(state, feature_count);
@@ -1754,8 +1795,7 @@ void gpsshogi::King25EffectEach::features(
   {
     if (feature_count[i] != 0)
     {
-      diffs.push_back(std::make_pair(offset+i, feature_count[i]));
-      value += feature_count[i] * this->value(i);
+      diffs.add(offset+i, feature_count[i]);
     }
   }
 }
@@ -1792,38 +1832,6 @@ void gpsshogi::King25EffectEachYFeatures::featuresOneNonUniq(
   featureOne<WHITE>(state, diffs);
 }
 
-osl::misc::CArray<int, 2> gpsshogi::King25EffectEachY::evalWithUpdateBoth(
-  const NumEffectState& state,
-  Move moved,
-  const CArray<int, 2> &last_values) const
-{
-  if (moved.isPass())
-    return last_values;
-  BoardMask mask = state.changedEffects();
-  mask.set(moved.from());
-  mask.set(moved.to());
-  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
-      mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
-    return evalBoth(state);
-
-  return last_values;
-}
-osl::misc::CArray<int, 4> gpsshogi::King25EffectEachYQuad::evalWithUpdateQuad(
-  const NumEffectState& state,
-  Move moved,
-  const CArray<int, 4> &last_values) const
-{
-  if (moved.isPass())
-    return last_values;
-  BoardMask mask = state.changedEffects();
-  mask.set(moved.from());
-  mask.set(moved.to());
-  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
-      mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
-    return evalQuad(state);
-
-  return last_values;
-}
 osl::MultiInt gpsshogi::King25EffectEachYStages::evalWithUpdateMulti(
   const NumEffectState& state,
   Move moved,
@@ -1872,37 +1880,6 @@ void gpsshogi::King25EffectEachXFeatures::featuresOneNonUniq(
   featureOne<WHITE>(state, diffs);
 }
 
-osl::misc::CArray<int, 2> gpsshogi::King25EffectEachX::evalWithUpdateBoth(
-  const NumEffectState& state,
-  Move moved,
-  const CArray<int, 2> &last_values) const
-{
-  if (moved.isPass())
-    return last_values;
-  BoardMask mask = state.changedEffects();
-  mask.set(moved.from());
-  mask.set(moved.to());
-  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
-      mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
-    return evalBoth(state);
-
-  return last_values;
-}
-osl::misc::CArray<int, 4> gpsshogi::King25EffectEachXQuad::evalWithUpdateQuad(
-  const NumEffectState& state,
-  Move moved,
-  const CArray<int, 4> &last_values) const
-{
-  if (moved.isPass())
-    return last_values;
-  BoardMask mask = state.changedEffects();
-  mask.set(moved.from());
-  mask.set(moved.to());
-  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
-      mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
-    return evalQuad(state);
-  return last_values;
-}
 osl::MultiInt gpsshogi::King25EffectEachXStages::evalWithUpdateMulti(
   const NumEffectState& state,
   Move moved,
@@ -1950,38 +1927,6 @@ void gpsshogi::King25EffectEachXYFeatures::featuresOneNonUniq(
   featureOne<WHITE>(state, diffs);
 }
 
-osl::misc::CArray<int, 2> gpsshogi::King25EffectEachXY::evalWithUpdateBoth(
-  const NumEffectState& state,
-  Move moved,
-  const CArray<int, 2> &last_values) const
-{
-  if (moved.isPass())
-    return last_values;
-  BoardMask mask = state.changedEffects();
-  mask.set(moved.from());
-  mask.set(moved.to());
-  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
-      mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
-    return evalBoth(state);
-
-  return last_values;
-}
-osl::misc::CArray<int, 4> gpsshogi::King25EffectEachXYQuad::evalWithUpdateQuad(
-  const NumEffectState& state,
-  Move moved,
-  const CArray<int, 4> &last_values) const
-{
-  if (moved.isPass())
-    return last_values;
-  BoardMask mask = state.changedEffects();
-  mask.set(moved.from());
-  mask.set(moved.to());
-  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
-      mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
-    return evalQuad(state);
-
-  return last_values;
-}
 osl::MultiInt gpsshogi::King25EffectEachXYStages::evalWithUpdateMulti(
   const NumEffectState& state,
   Move moved,
@@ -2041,29 +1986,27 @@ bool gpsshogi::KingXBlocked::isBlocked(const NumEffectState &state,
   return true;
 }
 
-int gpsshogi::KingXBlocked::eval(const NumEffectState &state) const
+osl::MultiInt gpsshogi::KingXBlocked::eval(const NumEffectState &state, const MultiWeights& weights) const
 {
-  int val = 0;
+  MultiInt val;
   const Piece black_king = state.getKingPiece<BLACK>();
   const Piece white_king = state.getKingPiece<WHITE>();
   if (isBlocked<BLACK>(state, 1))
-    val += value(index(state, black_king, 1));
+    val += weights.value(index(state, black_king, 1));
   if (isBlocked<BLACK>(state, -1))
-    val += value(index(state, black_king, -1));
+    val += weights.value(index(state, black_king, -1));
   if (isBlocked<WHITE>(state, 1))
-    val -= value(index(state, white_king, 1));
+    val -= weights.value(index(state, white_king, 1));
   if (isBlocked<WHITE>(state, -1))
-    val -= value(index(state, white_king, -1));
+    val -= weights.value(index(state, white_king, -1));
   return val;
 }
 
-void gpsshogi::KingXBlocked::features(
+void gpsshogi::KingXBlocked::featuresNonUniq(
   const NumEffectState &state,
-  double& value,
-  osl::stl::vector<std::pair<int, double> >&diffs,
+  index_list_t&diffs,
   int offset) const
 {
-  value = 0.0;
   CArray<int, 90> feature_count;
   feature_count.fill(0);
   const Piece black_king = state.getKingPiece<BLACK>();
@@ -2081,8 +2024,7 @@ void gpsshogi::KingXBlocked::features(
   {
     if (feature_count[i] != 0)
     {
-      diffs.push_back(std::make_pair(offset+i, feature_count[i]));
-      value += feature_count[i] * this->value(i);
+      diffs.add(offset+i, feature_count[i]);
     }
   }
 }
@@ -2309,9 +2251,9 @@ int gpsshogi::AnagumaEmpty::index(const NumEffectState &state,
   return std::abs(king.x() - target.x()) + std::abs(king.y() - target.y()) * 2;
 }
 
-int gpsshogi::AnagumaEmpty::eval(const NumEffectState &state) const
+osl::MultiInt gpsshogi::AnagumaEmpty::eval(const NumEffectState &state, const MultiWeights& weights) const
 {
-  int result = 0;
+  MultiInt result;
   CArray<int, DIM> feature_count;
   feature_count.fill(0);
   featureOne<BLACK>(state, feature_count);
@@ -2321,7 +2263,7 @@ int gpsshogi::AnagumaEmpty::eval(const NumEffectState &state) const
   {
     if (feature_count[i] != 0)
     {
-      result += feature_count[i] * this->value(i);
+      result += EvalComponentStages::multiply(weights.value(i), feature_count[i]);
     }
   }
   return result;
@@ -2350,13 +2292,11 @@ void gpsshogi::AnagumaEmpty::featureOne(const NumEffectState &state,
   }
 }
 
-void gpsshogi::AnagumaEmpty::features(
+void gpsshogi::AnagumaEmpty::featuresNonUniq(
   const NumEffectState &state,
-  double& value,
-  osl::stl::vector<std::pair<int, double> >&diffs,
+  index_list_t&diffs,
   int offset) const
 {
-  value = 0.0;
   CArray<int, DIM> feature_count;
   feature_count.fill(0);
   featureOne<BLACK>(state, feature_count);
@@ -2366,20 +2306,21 @@ void gpsshogi::AnagumaEmpty::features(
   {
     if (feature_count[i] != 0)
     {
-      diffs.push_back(std::make_pair(offset+i, feature_count[i]));
-      value += feature_count[i] * this->value(i);
+      diffs.add(offset+i, feature_count[i]);
     }
   }
 }
 
-void gpsshogi::AnagumaEmpty::showSummary(std::ostream &os) const
+void gpsshogi::AnagumaEmpty::showSummary(std::ostream &os, const MultiWeights& weights) const
 {
-  os << name();
-  for (size_t i = 0; i < DIM; ++i)
-  {
-    os << " " << value(i);
+  for (size_t s=0; s<MultiInt::size(); ++s) {
+    os << name();
+    for (size_t i = 0; i < DIM; ++i)
+    {
+      os << " " << weights.value(i)[s];
+    }
+    os << std::endl;
   }
-  os << std::endl;
 }
 
 
@@ -2560,32 +2501,6 @@ osl::MultiInt gpsshogi::PtypeYYFeatures::evalWithUpdateMulti(
   return result;
 }
 
-osl::misc::CArray<int, 2> gpsshogi::PtypeYY::evalWithUpdateBoth(
-  const NumEffectState& state,
-  Move moved,
-  const CArray<int, 2> &last_values) const
-{
-  if (moved.isPass())
-    return last_values;
-  if (moved.ptype() == KING)
-  {
-    return evalBoth(state);
-  }
-  return PtypeYYFeatures::evalWithUpdateMulti<2>(state, moved, last_values, *this);
-}
-osl::misc::CArray<int, 4> gpsshogi::PtypeYYQuad::evalWithUpdateQuad(
-  const NumEffectState& state,
-  Move moved,
-  const CArray<int, 4> &last_values) const
-{
-  if (moved.isPass())
-    return last_values;
-  if (moved.ptype() == KING)
-  {
-    return evalQuad(state);
-  }
-  return PtypeYYFeatures::evalWithUpdateMulti<4>(state, moved, last_values, *this);
-}
 osl::MultiInt gpsshogi::PtypeYYStages::evalWithUpdateMulti(
   const NumEffectState& state,
   Move moved,

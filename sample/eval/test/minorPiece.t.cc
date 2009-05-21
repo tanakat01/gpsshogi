@@ -9,16 +9,16 @@ using namespace osl::state;
 using namespace osl::record;
 
 typedef osl::FixedCapacityVector<std::pair<int,int>,gpsshogi::MaxActiveWithDuplication> features_t;
-class PromotedMinorPiecesTest : public gpsshogi::EvalComponentBoth
+class PromotedMinorPiecesTest : public gpsshogi::EvalComponentStages
 {
 public:
-  PromotedMinorPiecesTest() : gpsshogi::EvalComponentBoth(new gpsshogi::PromotedMinorPieces)
+  PromotedMinorPiecesTest() : gpsshogi::EvalComponentStages(new gpsshogi::PromotedMinorPieces)
   {
   }
   void getFeatures(const osl::state::NumEffectState &state,
-		   features_t &features) const
+		   gpsshogi::index_list_t &features) const
   {
-    featuresOne(state, features);
+    featuresOneNonUniq(state, features);
   }
 };
 
@@ -36,7 +36,7 @@ TEST(PromotedMinorPiecesTest, features)
 				 "P8 * +KA *  *  *  *  * +HI * \n"
 				 "P9+KY+KE+GI+KI+OU+KI+GI+KE+KY\n"
 				 "+\n").getInitialState());
-    features_t features;
+    gpsshogi::index_list_t features;
     PromotedMinorPiecesTest test;
     test.getFeatures(state, features);
     ASSERT_EQ(0, features.size());
@@ -54,7 +54,7 @@ TEST(PromotedMinorPiecesTest, features)
 				 "P8 * +KA *  *  *  *  * +HI * \n"
 				 "P9+KY+KE+GI+KI+OU+KI+GI+KE * \n"
 				 "+\n").getInitialState());
-    features_t features;
+    gpsshogi::index_list_t features;
     PromotedMinorPiecesTest test;
     test.getFeatures(state, features);
     ASSERT_EQ(1, features.size());
@@ -74,7 +74,7 @@ TEST(PromotedMinorPiecesTest, features)
 				 "P8 * +KA *  *  *  *  * +HI * \n"
 				 "P9+KY+KE+GI+KI+OU+KI+GI+KE+KY\n"
 				 "+\n").getInitialState());
-    features_t features;
+    gpsshogi::index_list_t features;
     PromotedMinorPiecesTest test;
     test.getFeatures(state, features);
     ASSERT_EQ(2, features.size());
@@ -96,7 +96,7 @@ TEST(PromotedMinorPiecesTest, features)
 				 "P8 * +KA *  *  *  *  * +HI * \n"
 				 "P9+KY+KE+GI+KI+OU+KI+GI+KE+KY\n"
 				 "+\n").getInitialState());
-    features_t features;
+    gpsshogi::index_list_t features;
     PromotedMinorPiecesTest test;
     test.getFeatures(state, features);
     ASSERT_EQ(2, features.size());
@@ -121,7 +121,7 @@ TEST(PromotedMinorPiecesTest, features)
 				 "P8 * +KA *  *  *  *  * +HI * \n"
 				 "P9+KY+KE+GI+KI+OU+KI+GI+KE+KY\n"
 				 "+\n").getInitialState());
-    features_t features;
+    gpsshogi::index_list_t features;
     PromotedMinorPiecesTest test;
     test.getFeatures(state, features);
     ASSERT_EQ(1, features.size());

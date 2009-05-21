@@ -2,7 +2,6 @@
 #include "eval/progress.h"
 #include "eval/progressFeature.h"
 #include "eval/openMidEnding.h"
-#include "eval/openMid2Ending.h"
 #include "analyzer.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/record/csaString.h"
@@ -92,11 +91,7 @@ protected:
 
 TEST_F(EvalTest, testStableTestEval)
 {  
-#ifdef EVAL_QUAD
-  gpsshogi::StableOpenMid2Ending eval;
-#else
   gpsshogi::StableOpenMidEnding eval;
-#endif
   {
     std::string filename = OslConfig::home();
 #ifdef EVAL_QUAD
@@ -237,18 +232,12 @@ TEST_F(EvalTest, testConsistent)
 TEST_F(EvalTest, testConsistentProgress)
 {
   boost::ptr_vector<gpsshogi::Eval> evals;
-  evals.push_back(new gpsshogi::ProgressRichEval(0));
-  evals.push_back(new gpsshogi::ProgressRichEval(1));
-  evals.push_back(new gpsshogi::ProgressRichEval(2));
-  evals.push_back(new gpsshogi::ProgressKingTable());
 #ifdef LEARN_TEST_PROGRESS
   evals.push_back(new gpsshogi::HandProgressFeatureEval());
   evals.push_back(new gpsshogi::EffectProgressFeatureEval());
 #endif
-  evals.push_back(new gpsshogi::YProgressProgress());
   evals.push_back(new gpsshogi::OpenMidEndingForTest(1));
   evals.push_back(new gpsshogi::KOpenMidEnding());
-  evals.push_back(new gpsshogi::KOpenMid2Ending());
   testConsistentBase(evals, 0.1 * 16);
 }
 
@@ -257,18 +246,12 @@ TEST_F(EvalTest, testConsistentUpdate)
   boost::ptr_vector<gpsshogi::Eval> evals;
   evals.push_back(new gpsshogi::PieceEval);
   evals.push_back(new gpsshogi::RichEval(2));
-  evals.push_back(new gpsshogi::ProgressRichEval(0));
-  evals.push_back(new gpsshogi::ProgressRichEval(1));
-  evals.push_back(new gpsshogi::ProgressRichEval(2));
-  evals.push_back(new gpsshogi::ProgressKingTable());
 #ifdef LEARN_TEST_PROGRESS
   evals.push_back(new gpsshogi::HandProgressFeatureEval());
   evals.push_back(new gpsshogi::EffectProgressFeatureEval());
 #endif
-  evals.push_back(new gpsshogi::YProgressProgress());
   evals.push_back(new gpsshogi::OpenMidEndingForTest(1));
   evals.push_back(new gpsshogi::KOpenMidEnding());
-  evals.push_back(new gpsshogi::KOpenMid2Ending());
 
   osl::vector<int> values(evals.size());
   for (size_t j=0; j<evals.size(); ++j) {
@@ -327,18 +310,12 @@ TEST_F(EvalTest, testSymmetry)
   boost::ptr_vector<gpsshogi::Eval> evals;
   evals.push_back(new gpsshogi::PieceEval);
   evals.push_back(new gpsshogi::RichEval(2));
-  evals.push_back(new gpsshogi::ProgressRichEval(0));
-  evals.push_back(new gpsshogi::ProgressRichEval(1));
-  evals.push_back(new gpsshogi::ProgressRichEval(2));
-  evals.push_back(new gpsshogi::ProgressKingTable());
 #ifdef LEARN_TEST_PROGRESS
   evals.push_back(new gpsshogi::HandProgressFeatureEval());
   evals.push_back(new gpsshogi::EffectProgressFeatureEval());
 #endif
-  evals.push_back(new gpsshogi::YProgressProgress());
   evals.push_back(new gpsshogi::OpenMidEndingForTest(1));
   evals.push_back(new gpsshogi::KOpenMidEnding());
-  evals.push_back(new gpsshogi::KOpenMid2Ending());
 
   for (size_t j=0; j<evals.size(); ++j) {
     evals[j].setRandom();

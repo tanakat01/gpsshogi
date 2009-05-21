@@ -53,25 +53,6 @@ namespace gpsshogi
 					 const MultiInt &last_values,
 					 const MultiWeights& w);
   };
-  class PieceKingRelativeBoth : public EvalComponentBoth
-  {
-  public:
-    // attack, defense
-    PieceKingRelativeBoth() : EvalComponentBoth(new PieceKingRelativeFeature) { }
-    CArray<int, 2> evalWithUpdateBoth(
-      const NumEffectState& state,
-      Move moved,
-      const CArray<int, 2> &last_values) const;
-  };
-  class PieceKingRelativeQuad : public EvalComponentQuad
-  {
-  public:
-    PieceKingRelativeQuad() : EvalComponentQuad(new PieceKingRelativeFeature) { }
-    CArray<int, 4> evalWithUpdateQuad(
-      const NumEffectState& state,
-      Move moved,
-      const CArray<int, 4> &last_values) const;
-  };
   class PieceKingRelativeStages : public EvalComponentStages
   {
   public:
@@ -103,8 +84,8 @@ namespace gpsshogi
     int eval(const osl::state::NumEffectState &state) const;
     int evalWithUpdate(const osl::state::NumEffectState &state,
 		       osl::Move moved, int last_value) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
     int pieceValue(const osl::state::NumEffectState &state,
 		   const osl::Piece piece) const;
@@ -150,8 +131,8 @@ namespace gpsshogi
     int eval(const osl::state::NumEffectState &state) const;
     int evalWithUpdate(const osl::state::NumEffectState &state,
 		       osl::Move moved, int last_value) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
     virtual const std::string name() const { return "PieceKingRelativeAbsBase"; }
     size_t maxActive () const { return 40; }
@@ -203,8 +184,8 @@ namespace gpsshogi
     int eval(const osl::state::NumEffectState &state) const;
     int evalWithUpdate(const osl::state::NumEffectState &state,
 		       osl::Move moved, int last_value) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
     virtual const std::string name() const {
       return (std::string("PieceKingRelativeAbs") +
@@ -231,8 +212,8 @@ namespace gpsshogi
     int eval(const osl::state::NumEffectState &state) const;
     int evalWithUpdate(const osl::state::NumEffectState &state,
 		       osl::Move moved, int last_value) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
     void showSummary(std::ostream &os) const;
     void showAll(std::ostream& os) const;
@@ -252,8 +233,8 @@ namespace gpsshogi
     };
     King8EffectBase(int dim) : EvalComponent(dim) { }
     int eval(const osl::state::NumEffectState &state) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
     virtual void showSummary(std::ostream &os) const = 0;
   protected:
@@ -416,51 +397,83 @@ namespace gpsshogi
     }
   };
 
-  class King25Effect : public EvalComponent
+  struct King25EffectCommon
   {
-  private:
-    void countEffectAndPieces(const osl::state::NumEffectState &state,
-			      const osl::Player attack,
-			      int &effect,
-			      int &piece) const;
-    int index(int effect, int piece_count) const;
-    bool is_attack;
+    static void countEffectAndPieces(bool is_attack,
+				     const osl::state::NumEffectState &state,
+				     const osl::Player attack,
+				     int &effect,
+				     int &piece);
+    static int index(int effect, int piece_count);
+    static void featuresNonUniq(bool is_attack, const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
+		  int offset);
+  };
+  class King25EffectAttack : public EvalComponent, King25EffectCommon
+  {
   public:
-    King25Effect(bool attack=true) : EvalComponent(17 * 128),
-				     is_attack(attack) { }
+    King25EffectAttack() : EvalComponent(17 * 128) { }
     int eval(const osl::state::NumEffectState &state) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
     size_t maxActive() const { return 2; }
     void showSummary(std::ostream &os) const;
     const std::string name() const {
-      return std::string("King25Effect") + (is_attack ? "Attack" : "Defense");
-    };
+      return "King25EffectAttack";
+    }
+  };
+  class King25EffectDefense : public EvalComponentMulti, King25EffectCommon
+  {
+  public:
+    King25EffectDefense() : EvalComponentMulti(17 * 128) { }
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
+		  int offset) const;
+    size_t maxActiveOne() const { return 2; }
+    void showSummary(std::ostream &os, const MultiWeights& weights) const;
+    const std::string name() const { return "King25EffectDefense"; }
   };
 
-  class King25EffectY : public EvalComponent
+  struct King25EffectYCommon
   {
-  private:
-    void countEffectAndPieces(const osl::state::NumEffectState &state,
-			      const osl::Player attack,
-			      int &effect,
-			      int &piece,
-			      int & king_y) const;
-    int index(int king_y, int effect, int piece_count) const;
-    bool is_attack;
+    static void countEffectAndPieces(bool is_attack,
+				     const osl::state::NumEffectState &state,
+				     const osl::Player attack,
+				     int &effect,
+				     int &piece,
+				     int & king_y);
+    static int index(int king_y, int effect, int piece_count);
+    static void featuresNonUniq(bool is_attack, const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
+		  int offset);
+  };
+  class King25EffectYAttack : public EvalComponent, King25EffectYCommon
+  {
   public:
-    King25EffectY(bool attack=true) : EvalComponent(17 * 128 * 9),
-				      is_attack(attack) { }
+    King25EffectYAttack() : EvalComponent(17 * 128 * 9) { }
     int eval(const osl::state::NumEffectState &state) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
     size_t maxActive() const { return 2; }
     void showAll(std::ostream &os) const;
+    const std::string name() const { return "King25EffectYAttack"; }
+  };
+  class King25EffectYDefense : public EvalComponentMulti, King25EffectYCommon
+  {
+  public:
+    King25EffectYDefense() : EvalComponentMulti(17 * 128 * 9) { }
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
+		  int offset) const;
+    size_t maxActiveOne() const { return 2; }
+    void showAll(std::ostream &os, const MultiWeights& weights) const;
     const std::string name() const {
-      return std::string("King25EffectY") + (is_attack ? "Attack" : "Defense");
-    };
+      return "King25EffectYDefense";
+    }
   };
 
   class King25EffectXY : public EvalComponent
@@ -484,8 +497,8 @@ namespace gpsshogi
     King25EffectXY(bool attack=true) : EvalComponent(DIM_X + DIM_Y),
 				       is_attack(attack) { }
     int eval(const osl::state::NumEffectState &state) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
     size_t maxActive() const { return 4; }
     void showAll(std::ostream &os) const;
@@ -631,8 +644,8 @@ namespace gpsshogi
   public:
     King25Empty() : EvalComponent(DIM) { }
     int eval(const osl::state::NumEffectState &state) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
     void showSummary(std::ostream &os) const;
     virtual const std::string name() const { return "King25Empty"; }
@@ -667,13 +680,13 @@ namespace gpsshogi
       const NumEffectState &state, osl::Move moved,
       int last_value) const;
     int eval(const osl::state::NumEffectState &state) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
     const std::string name() const { return "King25EmptyAbs"; }
   };
 #endif
-  class King25EffectEach : public EvalComponent
+  class King25EffectEach : public EvalComponentMulti
   {
   public:
     enum EffectState
@@ -691,20 +704,19 @@ namespace gpsshogi
   private:
     // rel_y, abs_x, effect state, owner of piece
     enum { DIM = 5 * 3 * STATE_MAX * 3 };
-    int index(const NumEffectState &state, Position target,
-	      Player defense) const;
-    template <osl::Player Defense>
-    int evalOne(const osl::state::NumEffectState &state) const;
+    static int index(const NumEffectState &state, Position target,
+	      Player defense);
+    template <osl::Player Defense, typename Integer, class Weights>
+    static Integer evalOne(const osl::state::NumEffectState &state, Integer initial, const Weights&);
     template <osl::Player Defense>
     void featureOne(const osl::state::NumEffectState &state,
 		    CArray<int, DIM> &feature_count) const;
   public:
-    King25EffectEach() : EvalComponent(DIM) { }
-    int eval(const osl::state::NumEffectState &state) const;
-    int evalWithUpdate(const osl::state::NumEffectState &state,
-		       osl::Move moved, int last_value) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    King25EffectEach() : EvalComponentMulti(DIM) { }
+    MultiInt eval(const NumEffectState& state, const MultiWeights& w) const;
+    MultiInt evalWithUpdate(const NumEffectState& state, Move moved, MultiInt last_value, const MultiWeights& w) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
     static EffectState effectState(const NumEffectState &state,
 				   Position target,
@@ -750,26 +762,6 @@ namespace gpsshogi
 			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
     const std::string name() const { return "King25EffectEachY"; }
     size_t maxActive() const { return 5*5*2; }
-  };
-  class King25EffectEachY : public EvalComponentBoth
-  {
-  public:
-    King25EffectEachY() : EvalComponentBoth(new King25EffectEachYFeatures) { }
-
-    CArray<int, 2> evalWithUpdateBoth(
-      const NumEffectState& state,
-      Move moved,
-      const CArray<int, 2> &last_values) const;
-  };
-  class King25EffectEachYQuad : public EvalComponentQuad
-  {
-  public:
-    King25EffectEachYQuad() : EvalComponentQuad(new King25EffectEachYFeatures) { }
-
-    CArray<int, 4> evalWithUpdateQuad(
-      const NumEffectState& state,
-      Move moved,
-      const CArray<int, 4> &last_values) const;
   };
   class King25EffectEachYStages : public EvalComponentStages
   {
@@ -825,24 +817,6 @@ namespace gpsshogi
 			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
     const std::string name() const { return "King25EffectEachX"; }
     size_t maxActive() const { return 5*5*2; }
-  };
-  class King25EffectEachX : public EvalComponentBoth
-  {
-  public:
-    King25EffectEachX() : EvalComponentBoth(new King25EffectEachXFeatures) { }
-    CArray<int, 2> evalWithUpdateBoth(
-      const NumEffectState& state,
-      Move moved,
-      const CArray<int, 2> &last_values) const;
-  };
-  class King25EffectEachXQuad : public EvalComponentQuad
-  {
-  public:
-    King25EffectEachXQuad() : EvalComponentQuad(new King25EffectEachXFeatures) { }
-    CArray<int, 4> evalWithUpdateQuad(
-      const NumEffectState& state,
-      Move moved,
-      const CArray<int, 4> &last_values) const;
   };
   class King25EffectEachXStages : public EvalComponentStages
   {
@@ -900,16 +874,6 @@ namespace gpsshogi
     const std::string name() const { return "King25EffectEachXY"; }
   };
 
-  class King25EffectEachXY : public EvalComponentBoth
-  {
-  public:
-    King25EffectEachXY()
-      : EvalComponentBoth(new King25EffectEachXYFeatures) { }
-    CArray<int, 2> evalWithUpdateBoth(
-      const NumEffectState& state,
-      Move moved,
-      const CArray<int, 2> &last_values) const;
-  };
   class King25EffectEachXYStages : public EvalComponentStages
   {
   public:
@@ -920,18 +884,8 @@ namespace gpsshogi
       Move moved,
       const MultiInt &last_values) const;
   };
-  class King25EffectEachXYQuad : public EvalComponentQuad
-  {
-  public:
-    King25EffectEachXYQuad()
-      : EvalComponentQuad(new King25EffectEachXYFeatures) { }
-    CArray<int, 4> evalWithUpdateQuad(
-      const NumEffectState& state,
-      Move moved,
-      const CArray<int, 4> &last_values) const;
-  };
 
-  class KingXBlocked : public EvalComponent
+  class KingXBlocked : public EvalComponentMulti
   {
   protected:
     virtual int index(const NumEffectState &state, Piece king, int diff) const;
@@ -939,10 +893,10 @@ namespace gpsshogi
     static bool isBlocked(const NumEffectState &state,
 			  int diff);
   public:
-    KingXBlocked(int dim=10) : EvalComponent(dim) { }
-    int eval(const osl::state::NumEffectState &state) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    KingXBlocked(int dim=10) : EvalComponentMulti(dim) { }
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
     const std::string name() const { return "KingXBlocked"; }
   };
@@ -1035,7 +989,7 @@ namespace gpsshogi
     }
   };
 
-  class AnagumaEmpty : public EvalComponent
+  class AnagumaEmpty : public EvalComponentMulti
   {
   private:
     enum { DIM = 4 };
@@ -1045,12 +999,12 @@ namespace gpsshogi
     void featureOne(const NumEffectState &state,
 		    CArray<int, DIM> &features) const;
   public:
-    AnagumaEmpty() : EvalComponent(DIM) { }
-    int eval(const osl::state::NumEffectState &state) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    AnagumaEmpty() : EvalComponentMulti(DIM) { }
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os) const;
+    void showSummary(std::ostream &os, const MultiWeights& weights) const;
     const std::string name() const { return "AnagumaEmpty"; }
   };
 
@@ -1124,26 +1078,6 @@ namespace gpsshogi
       Move moved,
       const MultiInt &last_values,
       const MultiWeights& w);
-  };
-  class PtypeYY : public EvalComponentBoth
-  {
-  public:
-    PtypeYY() : EvalComponentBoth(new PtypeYYFeatures) { }
-    CArray<int, 2> evalWithUpdateBoth(
-      const NumEffectState& state,
-      Move moved,
-      const CArray<int, 2> &last_values) const;
-
-  };
-  class PtypeYYQuad : public EvalComponentQuad
-  {
-  public:
-    PtypeYYQuad() : EvalComponentQuad(new PtypeYYFeatures) { }
-    CArray<int, 4> evalWithUpdateQuad(
-      const NumEffectState& state,
-      Move moved,
-      const CArray<int, 4> &last_values) const;
-
   };
   class PtypeYYStages : public EvalComponentStages
   {

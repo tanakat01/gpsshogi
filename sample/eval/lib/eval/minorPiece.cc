@@ -27,10 +27,10 @@ SilverRetreat::canRetreat(const osl::state::NumEffectState &state,
   return true;
 }
 
-int gpsshogi::
-SilverRetreat::eval(const osl::state::NumEffectState &state) const
+osl::MultiInt gpsshogi::
+SilverRetreat::eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const
 {
-  int result = 0;
+  MultiInt result;
   for (int i = PtypeTraits<SILVER>::indexMin;
        i < PtypeTraits<SILVER>::indexLimit; ++i)
   {
@@ -38,22 +38,21 @@ SilverRetreat::eval(const osl::state::NumEffectState &state) const
     if (!canRetreat(state, silver))
     {
       if (silver.owner() == BLACK)
-	result += value(index(silver.owner(), silver.position()));
+	result += weights.value(index(silver.owner(), silver.position()));
       else
-	result -= value(index(silver.owner(), silver.position()));
+	result -= weights.value(index(silver.owner(), silver.position()));
     }
   }
   return result;
 }
 
 void gpsshogi::
-SilverRetreat::features(const osl::state::NumEffectState &state, double& value,
-			osl::stl::vector<std::pair<int, double> >&diffs,
+SilverRetreat::featuresNonUniq(const osl::state::NumEffectState &state, 
+			index_list_t&diffs,
 			int offset) const
 {
   CArray<int, DIM> feature_count;
   feature_count.fill(0);
-  value = 0.0;
   for (int i = PtypeTraits<SILVER>::indexMin;
        i < PtypeTraits<SILVER>::indexLimit; ++i)
   {
@@ -70,22 +69,23 @@ SilverRetreat::features(const osl::state::NumEffectState &state, double& value,
   {
     if (feature_count[i] != 0)
     {
-      diffs.push_back(std::make_pair(offset + i, feature_count[i]));
-      value += this->value(i) * feature_count[i];
+      diffs.add(offset + i, feature_count[i]);
     }
   }
 }
 
 void gpsshogi::
-SilverRetreat::showSummary(std::ostream &os) const
+SilverRetreat::showSummary(std::ostream &os, const MultiWeights& weights) const
 {
-  os << name() << " ";
-
-  for (size_t i = 0; i < dimension(); ++i)
+  for (size_t s=0; s<MultiInt::size(); ++s) 
   {
-    os << value(i) << " ";
+    os << name() << " ";
+    for (size_t i = 0; i < dimensionOne(); ++i)
+    {
+      os << weights.value(i)[s] << " ";
+    }
+    os << std::endl;
   }
-  os << std::endl;
 }
 
 
@@ -110,10 +110,10 @@ GoldRetreat::canRetreat(const osl::state::NumEffectState &state,
   return true;
 }
 
-int gpsshogi::
-GoldRetreat::eval(const osl::state::NumEffectState &state) const
+osl::MultiInt gpsshogi::
+GoldRetreat::eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const
 {
-  int result = 0;
+  MultiInt result;
   for (int i = PtypeTraits<GOLD>::indexMin;
        i < PtypeTraits<GOLD>::indexLimit; ++i)
   {
@@ -121,22 +121,21 @@ GoldRetreat::eval(const osl::state::NumEffectState &state) const
     if (!canRetreat(state, gold))
     {
       if (gold.owner() == BLACK)
-	result += value(index(gold.owner(), gold.position()));
+	result += weights.value(index(gold.owner(), gold.position()));
       else
-	result -= value(index(gold.owner(), gold.position()));
+	result -= weights.value(index(gold.owner(), gold.position()));
     }
   }
   return result;
 }
 
 void gpsshogi::
-GoldRetreat::features(const osl::state::NumEffectState &state, double& value,
-		      osl::stl::vector<std::pair<int, double> >&diffs,
+GoldRetreat::featuresNonUniq(const osl::state::NumEffectState &state, 
+		      index_list_t&diffs,
 		      int offset) const
 {
   CArray<int, DIM> feature_count;
   feature_count.fill(0);
-  value = 0.0;
   for (int i = PtypeTraits<GOLD>::indexMin;
        i < PtypeTraits<GOLD>::indexLimit; ++i)
   {
@@ -153,22 +152,24 @@ GoldRetreat::features(const osl::state::NumEffectState &state, double& value,
   {
     if (feature_count[i] != 0)
     {
-      diffs.push_back(std::make_pair(offset + i, feature_count[i]));
-      value += this->value(i) * feature_count[i];
+      diffs.add(offset + i, feature_count[i]);
     }
   }
 }
 
 void gpsshogi::
-GoldRetreat::showSummary(std::ostream &os) const
+GoldRetreat::showSummary(std::ostream &os, const MultiWeights& weights) const
 {
-  os << name() << " ";
-
-  for (size_t i = 0; i < dimension(); ++i)
+  for (size_t s=0; s<MultiInt::size(); ++s) 
   {
-    os << value(i) << " ";
+    os << name() << " ";
+
+    for (size_t i = 0; i < dimensionOne(); ++i)
+    {
+      os << weights.value(i)[s] << " ";
+    }
+    os << std::endl;
   }
-  os << std::endl;
 }
 
 
@@ -183,9 +184,9 @@ bool gpsshogi::PawnAdvance::cantAdvance(const NumEffectState &state,
 						   U)).isOnBoardByOwner(getOwner(ptypeO));
 }
 
-int gpsshogi::PawnAdvance::eval(const NumEffectState &state) const
+osl::MultiInt gpsshogi::PawnAdvance::eval(const NumEffectState &state, const MultiWeights& weights) const
 {
-  int result = 0;
+  MultiInt result;
   for (int i = PtypeTraits<PAWN>::indexMin;
        i < PtypeTraits<PAWN>::indexLimit; ++i)
   {
@@ -193,17 +194,17 @@ int gpsshogi::PawnAdvance::eval(const NumEffectState &state) const
     if (pawn.isOnBoard() && !pawn.isPromoted() && cantAdvance(state, pawn))
     {
       if (pawn.owner() == BLACK)
-	result += value(index(pawn.owner(), pawn.position()));
+	result += weights.value(index(pawn.owner(), pawn.position()));
       else
-	result -= value(index(pawn.owner(), pawn.position()));
+	result -= weights.value(index(pawn.owner(), pawn.position()));
     }
   }
   return result;
 }
 
-int gpsshogi::
+osl::MultiInt gpsshogi::
 PawnAdvance::evalWithUpdate(const osl::state::NumEffectState &state,
-			    osl::Move moved, int last_value) const
+			    osl::Move moved, MultiInt last_value, const MultiWeights& weights) const
 {
   if (moved.isPass())
     return last_value;
@@ -211,17 +212,20 @@ PawnAdvance::evalWithUpdate(const osl::state::NumEffectState &state,
   {
     if (cantAdvance(state, moved.ptypeO(), moved.to()))
     {
-      return last_value + value(index(moved.player(), moved.to())) *
-	(moved.player() == BLACK ? 1 : -1);
+      return last_value 
+	+ ((moved.player() == BLACK)
+	   ? weights.value(index(moved.player(), moved.to()))
+	   : -weights.value(index(moved.player(), moved.to())));
     }
   }
-  int result = last_value;
+  MultiInt result = last_value;
   Ptype captured = moved.capturePtype();
   if (captured == PAWN)
   {
     if (cantAdvance(state, moved.capturePtypeO(), moved.to()))
-      result += value(index(alt(moved.player()), moved.to())) *
-		      (moved.player() == BLACK ? 1 : -1);
+      result += (moved.player() == BLACK)
+	? weights.value(index(alt(moved.player()), moved.to()))
+	: -weights.value(index(alt(moved.player()), moved.to()));
   }
   else if (captured != PTYPE_EMPTY)
   {
@@ -229,8 +233,10 @@ PawnAdvance::evalWithUpdate(const osl::state::NumEffectState &state,
       Board_Table.nextPosition(alt(moved.player()), moved.to(), D));
     if (piece.isOnBoardByOwner(alt(moved.player())) &&
 	piece.ptype() == PAWN)
-      result += value(index(piece.owner(), piece.position())) *
-	(moved.player() == BLACK ? 1 : -1);
+      result += (moved.player() == BLACK)
+	? weights.value(index(piece.owner(), piece.position()))
+	: -weights.value(index(piece.owner(), piece.position()))
+	;
   }
   if (!moved.isDrop())
   {
@@ -238,28 +244,29 @@ PawnAdvance::evalWithUpdate(const osl::state::NumEffectState &state,
       Board_Table.nextPosition(moved.player(), moved.from(), D));
     if (piece.isOnBoardByOwner(moved.player()) &&
 	piece.ptype() == PAWN)
-      result -= value(index(piece.owner(), piece.position())) *
-	(moved.player() == BLACK ? 1 : -1);
+      result -= (moved.player() == BLACK)
+	? weights.value(index(piece.owner(), piece.position()))
+	: -weights.value(index(piece.owner(), piece.position()));
   }
   {
     const Piece piece = state.getPieceAt(
       Board_Table.nextPosition(moved.player(), moved.to(), D));
     if (piece.isOnBoardByOwner(moved.player()) &&
 	piece.ptype() == PAWN)
-      result += value(index(piece.owner(), piece.position())) *
-	(moved.player() == BLACK ? 1 : -1);
+      result += (moved.player() == BLACK)
+	? weights.value(index(piece.owner(), piece.position()))
+	: -weights.value(index(piece.owner(), piece.position()));
   }
   return result;
 }
 
 void gpsshogi::
-PawnAdvance::features(const osl::state::NumEffectState &state, double& value,
-		      osl::stl::vector<std::pair<int, double> >&diffs,
+PawnAdvance::featuresNonUniq(const osl::state::NumEffectState &state, 
+		      index_list_t&diffs,
 		      int offset) const
 {
   CArray<int, DIM> feature_count;
   feature_count.fill(0);
-  value = 0.0;
   for (int i = PtypeTraits<PAWN>::indexMin;
        i < PtypeTraits<PAWN>::indexLimit; ++i)
   {
@@ -276,22 +283,24 @@ PawnAdvance::features(const osl::state::NumEffectState &state, double& value,
   {
     if (feature_count[i] != 0)
     {
-      diffs.push_back(std::make_pair(offset + i, feature_count[i]));
-      value += this->value(i) * feature_count[i];
+      diffs.add(offset + i, feature_count[i]);
     }
   }
 }
 
 void gpsshogi::
-PawnAdvance::showSummary(std::ostream &os) const
+PawnAdvance::showSummary(std::ostream &os, const MultiWeights& weights) const
 {
+  for (size_t s=0; s<MultiInt::size(); ++s) 
+  {  
   os << name() << " ";
 
-  for (size_t i = 0; i < dimension(); ++i)
+  for (size_t i = 0; i < dimensionOne(); ++i)
   {
-    os << value(i) << " ";
+    os << weights.value(i)[s] << " ";
   }
   os << std::endl;
+  }
 }
 
 
@@ -312,9 +321,9 @@ bool gpsshogi::KnightAdvance::cantAdvance(const NumEffectState &state,
 	   state.getPieceAt(uur).isOnBoardByOwner(getOwner(ptypeO))));
 }
 
-int gpsshogi::KnightAdvance::eval(const NumEffectState &state) const
+osl::MultiInt gpsshogi::KnightAdvance::eval(const NumEffectState &state, const MultiWeights& weights) const
 {
-  int result = 0;
+  MultiInt result;
   for (int i = PtypeTraits<KNIGHT>::indexMin;
        i < PtypeTraits<KNIGHT>::indexLimit; ++i)
   {
@@ -323,22 +332,21 @@ int gpsshogi::KnightAdvance::eval(const NumEffectState &state) const
 	cantAdvance(state, knight))
     {
       if (knight.owner() == BLACK)
-	result += value(knight.position().y() - 1);
+	result += weights.value(knight.position().y() - 1);
       else
-	result -= value(9 - knight.position().y());
+	result -= weights.value(9 - knight.position().y());
     }
   }
   return result;
 }
 
 void gpsshogi::
-KnightAdvance::features(const osl::state::NumEffectState &state, double& value,
-			osl::stl::vector<std::pair<int, double> >&diffs,
+KnightAdvance::featuresNonUniq(const osl::state::NumEffectState &state, 
+			index_list_t&diffs,
 			int offset) const
 {
   CArray<int, DIM> feature_count;
   feature_count.fill(0);
-  value = 0.0;
   for (int i = PtypeTraits<KNIGHT>::indexMin;
        i < PtypeTraits<KNIGHT>::indexLimit; ++i)
   {
@@ -356,22 +364,24 @@ KnightAdvance::features(const osl::state::NumEffectState &state, double& value,
   {
     if (feature_count[i] != 0)
     {
-      diffs.push_back(std::make_pair(offset + i, feature_count[i]));
-      value += this->value(i) * feature_count[i];
+      diffs.add(offset + i, feature_count[i]);
     }
   }
 }
 
 void gpsshogi::
-KnightAdvance::showSummary(std::ostream &os) const
+KnightAdvance::showSummary(std::ostream &os, const MultiWeights& weights) const
 {
-  os << "Knight Advance ";
-
-  for (size_t i = 0; i < dimension(); ++i)
+  for (size_t s=0; s<MultiInt::size(); ++s) 
   {
-    os << value(i) << " ";
+    os << "Knight Advance ";
+
+    for (size_t i = 0; i < dimensionOne(); ++i)
+    {
+      os << weights.value(i)[s] << " ";
+    }
+    os << std::endl;
   }
-  os << std::endl;
 }
 
 
@@ -403,23 +413,19 @@ bool gpsshogi::KnightCheck::canCheck(const NumEffectState &state,
   return false;
 }
 
-int gpsshogi::KnightCheck::eval(const NumEffectState &state) const
+osl::MultiInt gpsshogi::KnightCheck::eval(const NumEffectState &state, const MultiWeights& weights) const
 {
   int can_check = 0;
   if (canCheck(state, state.getKingPiece<BLACK>()))
     ++can_check;
   if (canCheck(state, state.getKingPiece<WHITE>()))
     --can_check;
-  if (can_check != 0)
-    return value(0) * can_check;
-
-  return 0;
+  return EvalComponentStages::multiply(weights.value(0), can_check);
 }
 
-void gpsshogi::KnightCheck::features(
+void gpsshogi::KnightCheck::featuresNonUniq(
   const NumEffectState &state,
-  double &value,
-  osl::stl::vector<std::pair<int, double> > &diffs,
+  index_list_t &diffs,
   int offset) const
 {
   int can_check = 0;
@@ -429,14 +435,15 @@ void gpsshogi::KnightCheck::features(
     --can_check;
   if (can_check != 0)
   {
-    diffs.push_back(std::make_pair(offset, can_check));
-    value = this->value(0) * can_check;
+    diffs.add(offset, can_check);
   }
 }
 
-void gpsshogi::KnightCheck::showSummary(std::ostream &os) const
+void gpsshogi::KnightCheck::showSummary(std::ostream &os, const MultiWeights& weights) const
 {
-  os << name() << " " << value(0) << std::endl;
+  for (size_t s=0; s<MultiInt::size(); ++s) {
+    os << name() << " " << weights.value(0)[s] << std::endl;
+  }
 }
 
 
@@ -465,9 +472,9 @@ void gpsshogi::KnightCheckY::showSummary(const Weights& w, std::ostream &os) con
 
 
 
-int gpsshogi::PawnDrop::eval(const NumEffectState &state) const
+osl::MultiInt gpsshogi::PawnDrop::eval(const NumEffectState &state, const MultiWeights& weights) const
 {
-  int result = 0;
+  MultiInt result;
   const Position black_king = state.getKingPosition<BLACK>();
   const Position white_king = state.getKingPosition<WHITE>();
   for (int x = 1; x <= 9; ++x)
@@ -475,29 +482,28 @@ int gpsshogi::PawnDrop::eval(const NumEffectState &state) const
     if (!state.isPawnMaskSet<BLACK>(x))
     {
       if (is_defense)
-	result += value(std::abs(x - black_king.x()));
+	result += weights.value(std::abs(x - black_king.x()));
       else
-	result += value(std::abs(x - white_king.x()));
+	result += weights.value(std::abs(x - white_king.x()));
     }
     if (!state.isPawnMaskSet<WHITE>(x))
     {
       if (is_defense)
-	result -= value(std::abs(x - white_king.x()));
+	result -= weights.value(std::abs(x - white_king.x()));
       else
-	result -= value(std::abs(x - black_king.x()));
+	result -= weights.value(std::abs(x - black_king.x()));
     }
   }
   return result;
 }
 
-void gpsshogi::PawnDrop::features(
-  const osl::state::NumEffectState &state, double& value,
-  osl::stl::vector<std::pair<int, double> >&diffs,
+void gpsshogi::PawnDrop::featuresNonUniq(
+  const osl::state::NumEffectState &state, 
+  index_list_t&diffs,
   int offset) const
 {
   CArray<int, 9> feature_count;
   feature_count.fill(0);
-  value = 0.0;
   const Position black_king = state.getKingPosition<BLACK>();
   const Position white_king = state.getKingPosition<WHITE>();
   for (int x = 1; x <= 9; ++x)
@@ -521,20 +527,21 @@ void gpsshogi::PawnDrop::features(
   {
     if (feature_count[i] != 0)
     {
-      diffs.push_back(std::make_pair(offset+i, feature_count[i]));
-      value += feature_count[i] * this->value(i);
+      diffs.add(offset+i, feature_count[i]);
     }
   }
 }
 
-void gpsshogi::PawnDrop::showSummary(std::ostream &os) const
+void gpsshogi::PawnDrop::showSummary(std::ostream &os, const MultiWeights& weights) const
 {
-  os << name() << " ";
-  for (size_t i = 0; i < dimension(); ++i)
-  {
-    os << value(i) << " ";
+  for (size_t s=0; s<MultiInt::size(); ++s) {
+    os << name() << " ";
+    for (size_t i = 0; i < dimensionOne(); ++i)
+    {
+      os << weights.value(i)[s] << " ";
+    }
+    os << std::endl;
   }
-  os << std::endl;
 }
 
 
@@ -561,9 +568,9 @@ void gpsshogi::PawnDropX::featuresOneNonUniq(
 
 
 
-int gpsshogi::PawnDropY::eval(const NumEffectState &state) const
+osl::MultiInt gpsshogi::PawnDropY::eval(const NumEffectState &state, const MultiWeights& weights) const
 {
-  int result = 0;
+  MultiInt result;
   const Piece black_king = state.getKingPiece<BLACK>();
   const Piece white_king = state.getKingPiece<WHITE>();
   for (int x = 1; x <= 9; ++x)
@@ -571,29 +578,28 @@ int gpsshogi::PawnDropY::eval(const NumEffectState &state) const
     if (!state.isPawnMaskSet<BLACK>(x))
     {
       if (is_defense)
-	result += value(index(black_king, x));
+	result += weights.value(index(black_king, x));
       else
-	result += value(index(white_king, x));
+	result += weights.value(index(white_king, x));
     }
     if (!state.isPawnMaskSet<WHITE>(x))
     {
       if (is_defense)
-	result -= value(index(white_king, x));
+	result -= weights.value(index(white_king, x));
       else
-	result -= value(index(black_king, x));
+	result -= weights.value(index(black_king, x));
     }
   }
   return result;
 }
 
-void gpsshogi::PawnDropY::features(
-  const osl::state::NumEffectState &state, double& value,
-  osl::stl::vector<std::pair<int, double> >&diffs,
+void gpsshogi::PawnDropY::featuresNonUniq(
+  const osl::state::NumEffectState &state, 
+  index_list_t&diffs,
   int offset) const
 {
   CArray<int, 81> feature_count;
   feature_count.fill(0);
-  value = 0.0;
   const Piece black_king = state.getKingPiece<BLACK>();
   const Piece white_king = state.getKingPiece<WHITE>();
   for (int x = 1; x <= 9; ++x)
@@ -617,23 +623,24 @@ void gpsshogi::PawnDropY::features(
   {
     if (feature_count[i] != 0)
     {
-      diffs.push_back(std::make_pair(offset+i, feature_count[i]));
-      value += feature_count[i] * this->value(i);
+      diffs.add(offset+i, feature_count[i]);
     }
   }
 }
 
-void gpsshogi::PawnDropY::showSummary(std::ostream &os) const
+void gpsshogi::PawnDropY::showSummary(std::ostream &os, const MultiWeights& weights) const
 {
-  os << name() << std::endl;
-  for (int y = 0; y < 9; ++y)
-  {
-    os << y << " ";
-    for (int rel_x = 0; rel_x < 9; ++rel_x)
+  for (size_t s=0; s<MultiInt::size(); ++s) {
+    os << name() << std::endl;
+    for (int y = 0; y < 9; ++y)
     {
-      os << value(rel_x * 9 + y) << " ";
+      os << y << " ";
+      for (int rel_x = 0; rel_x < 9; ++rel_x)
+      {
+	os << weights.value(rel_x * 9 + y)[s] << " ";
+      }
+      os << std::endl;
     }
-    os << std::endl;
   }
 }
 
@@ -741,29 +748,31 @@ gpsshogi::NoPawnOnStand::getPawnState(const NumEffectState &state) const
 }
 
 
-int gpsshogi::NoPawnOnStand::eval(const NumEffectState &state) const
+osl::MultiInt gpsshogi::NoPawnOnStand::eval(const NumEffectState &state, const MultiWeights& weights) const
 {
-  return this->value(0) * getPawnState(state);
+  const State pawn_state = getPawnState(state);
+  if (pawn_state == OTHER)
+    return MultiInt();
+  return (pawn_state == BLACK) ? weights.value(0) : -weights.value(0);
 }
 
-void gpsshogi::NoPawnOnStand::features(
-  const osl::state::NumEffectState &state, double& value,
-  osl::stl::vector<std::pair<int, double> >&diffs,
+void gpsshogi::NoPawnOnStand::featuresNonUniq(
+  const osl::state::NumEffectState &state, 
+  index_list_t&diffs,
   int offset) const
 {
-  value = 0.0;
   State pawn_state = getPawnState(state);
   if (pawn_state != OTHER)
   {
-    value = this->value(0) * pawn_state;
-    diffs.push_back(std::make_pair(offset, pawn_state));
-    
+    diffs.add(offset, pawn_state);
   }
 }
 
-void gpsshogi::NoPawnOnStand::showSummary(std::ostream &os) const
+;void gpsshogi::NoPawnOnStand::showSummary(std::ostream &os, const MultiWeights& weights) const
 {
-  os << name() << " " << this->value(0) << std::endl;
+  for (size_t s=0; s<MultiInt::size(); ++s) {
+    os << name() << " " << weights.value(0)[s] << std::endl;
+  }
 }
 
 int gpsshogi::PawnAndEmptyAndPieceBase::eval(const NumEffectState &state) const
@@ -808,9 +817,9 @@ int gpsshogi::PawnAndEmptyAndPieceBase::ptypeOIndex(
   return osl::ptypeOIndex(NEW_PTYPEO(alt(target.owner()), target.ptype()));
 }
 
-void gpsshogi::PawnAndEmptyAndPieceBase::features(
-  const NumEffectState &state, double& value,
-  osl::stl::vector<std::pair<int, double> >&diffs,
+void gpsshogi::PawnAndEmptyAndPieceBase::featuresNonUniq(
+  const NumEffectState &state, 
+  index_list_t &diffs,
   int offset) const
 {
   CArray<int, PTYPEO_SIZE * 9> feature_count;
@@ -845,8 +854,7 @@ void gpsshogi::PawnAndEmptyAndPieceBase::features(
   {
     if (feature_count[i] != 0)
     {
-      diffs.push_back(std::make_pair(offset+i, feature_count[i]));
-      value += feature_count[i] * this->value(i);
+      diffs.add(offset+i, feature_count[i]);
     }
   }
 }
@@ -970,7 +978,7 @@ PawnPtypeOPtypeOY::featuresOneNonUniq(
 }
 
 
-int gpsshogi::AllGold::eval(const NumEffectState &state) const
+osl::MultiInt gpsshogi::AllGold::eval(const NumEffectState &state, const MultiWeights& weights) const
 {
   int black_gold_count = 0;
   for (int i = PtypeTraits<GOLD>::indexMin;
@@ -982,20 +990,18 @@ int gpsshogi::AllGold::eval(const NumEffectState &state) const
       ++black_gold_count;
   }
   if (black_gold_count == 0)
-    return -value(0);
+    return -weights.value(0);
   else if (black_gold_count == 4)
-    return value(0);
+    return weights.value(0);
 
-  return 0;
+  return MultiInt();
 }
 
-void gpsshogi::AllGold::features(
+void gpsshogi::AllGold::featuresNonUniq(
   const osl::state::NumEffectState &state,
-  double& value,
-  osl::stl::vector<std::pair<int, double> >&diffs,
+  index_list_t&diffs,
   int offset) const
 {
-  value = 0.0;
   int black_gold_count = 0;
   for (int i = PtypeTraits<GOLD>::indexMin;
        i < PtypeTraits<GOLD>::indexLimit;
@@ -1007,19 +1013,19 @@ void gpsshogi::AllGold::features(
   }
   if (black_gold_count == 0)
   {
-    diffs.push_back(std::make_pair(offset, -1));
-    value = -this->value(0);
+    diffs.add(offset, -1);
   }
   else if (black_gold_count == 4)
   {
-    diffs.push_back(std::make_pair(offset, 1));
-    value = this->value(0);
+    diffs.add(offset, 1);
   }
 }
 
-void gpsshogi::AllGold::showSummary(std::ostream &os) const
+void gpsshogi::AllGold::showSummary(std::ostream &os, const MultiWeights& weights) const
 {
-  os << name() << " " << value(0) << std::endl;
+  for (size_t s=0; s<MultiInt::size(); ++s) {
+    os << name() << " " << weights.value(0)[s] << std::endl;
+  }
 }
 
 int gpsshogi::PtypeY::index(const Player player,
@@ -1030,15 +1036,15 @@ int gpsshogi::PtypeY::index(const Player player,
   return ptype * 9 + y;
 }
 
-int gpsshogi::PtypeY::eval(const NumEffectState &state) const
+osl::MultiInt gpsshogi::PtypeY::eval(const NumEffectState &state, const MultiWeights& weights) const
 {
-  int result = 0;
+  MultiInt result;
   for (int i = 0; i < Piece::SIZE; ++i)
   {
     const Piece p = state.getPieceOf(i);
     if (!p.isOnBoard())
       continue;
-    const int weight = value(index(p));
+    const MultiInt weight = weights.value(index(p));
     if (p.owner() == BLACK)
       result += weight;
     else
@@ -1048,17 +1054,17 @@ int gpsshogi::PtypeY::eval(const NumEffectState &state) const
 }
 
 
-int gpsshogi::PtypeY::evalWithUpdate(const osl::state::NumEffectState &state,
-				     osl::Move moved, int last_value) const
+osl::MultiInt gpsshogi::PtypeY::evalWithUpdate(const osl::state::NumEffectState &state,
+					       osl::Move moved, MultiInt last_value, const MultiWeights& weights) const
 {
   if (moved.isPass())
     return last_value;
-  int result = last_value;
+  MultiInt result = last_value;
 
   if (!moved.isDrop())
   {
-    const int weight =
-      value(index(moved.player(), moved.oldPtype(), moved.from()));
+    const MultiInt weight =
+      weights.value(index(moved.player(), moved.oldPtype(), moved.from()));
     if (moved.player() == BLACK)
       result -= weight;
     else
@@ -1067,16 +1073,16 @@ int gpsshogi::PtypeY::evalWithUpdate(const osl::state::NumEffectState &state,
   Ptype captured = moved.capturePtype();
   if (captured != PTYPE_EMPTY)
   {
-    const int weight =
-      value(index(alt(moved.player()), captured, moved.to()));
+    const MultiInt weight =
+      weights.value(index(alt(moved.player()), captured, moved.to()));
     if (moved.player() == BLACK)
       result += weight;
     else
       result -= weight;
   }
   {
-    const int weight =
-      value(index(moved.player(), moved.ptype(), moved.to()));
+    const MultiInt weight =
+      weights.value(index(moved.player(), moved.ptype(), moved.to()));
     if (moved.player() == BLACK)
       result += weight;
     else
@@ -1086,14 +1092,13 @@ int gpsshogi::PtypeY::evalWithUpdate(const osl::state::NumEffectState &state,
   return result;
 }
 
-void gpsshogi::PtypeY::features(
-  const osl::state::NumEffectState &state, double& value,
-  osl::stl::vector<std::pair<int, double> >&diffs,
+void gpsshogi::PtypeY::featuresNonUniq(
+  const osl::state::NumEffectState &state, 
+  index_list_t &diffs,
   int offset) const
 {
   CArray<int, 9 * PTYPE_SIZE> feature_count;
   feature_count.fill(0);
-  value = 0.0;
   for (int i = 0; i < Piece::SIZE; ++i)
   {
     const Piece p = state.getPieceOf(i);
@@ -1108,27 +1113,28 @@ void gpsshogi::PtypeY::features(
   {
     if (feature_count[i] != 0)
     {
-      diffs.push_back(std::make_pair(offset+i, feature_count[i]));
-      value += feature_count[i] * this->value(i);
+      diffs.add(offset+i, feature_count[i]);
     }
   }
 }
 
-void gpsshogi::PtypeY::showSummary(std::ostream &os) const
+void gpsshogi::PtypeY::showSummary(std::ostream &os, const MultiWeights& weights) const
 {
-  os << name() << std::endl;
-  for (int i = 0 ; i < PTYPE_SIZE; ++i)
-  {
-    Ptype ptype = static_cast<Ptype>(i);
-    if (!isPiece(ptype))
-      continue;
-
-    os << ptype;
-    for (int y = 0; y < 9; ++y)
+  for (size_t s=0; s<MultiInt::size(); ++s) {
+    os << name() << std::endl;
+    for (int i = 0 ; i < PTYPE_SIZE; ++i)
     {
-      os << " " << value(ptype * 9 + y);
+      Ptype ptype = static_cast<Ptype>(i);
+      if (!isPiece(ptype))
+	continue;
+
+      os << ptype;
+      for (int y = 0; y < 9; ++y)
+      {
+	os << " " << weights.value(ptype * 9 + y)[s];
+      }
+      os << std::endl;
     }
-    os << std::endl;
   }
 }
 
@@ -1141,15 +1147,15 @@ int gpsshogi::PtypeX::index(const Player player,
   return ptype * 5 + x;
 }
 
-int gpsshogi::PtypeX::eval(const NumEffectState &state) const
+osl::MultiInt gpsshogi::PtypeX::eval(const NumEffectState &state, const MultiWeights& weights) const
 {
-  int result = 0;
+  MultiInt result;
   for (int i = 0; i < Piece::SIZE; ++i)
   {
     const Piece p = state.getPieceOf(i);
     if (!p.isOnBoard())
       continue;
-    const int weight = value(index(p));
+    const MultiInt weight = weights.value(index(p));
     if (p.owner() == BLACK)
       result += weight;
     else
@@ -1159,17 +1165,18 @@ int gpsshogi::PtypeX::eval(const NumEffectState &state) const
 }
 
 
-int gpsshogi::PtypeX::evalWithUpdate(const osl::state::NumEffectState &state,
-				     osl::Move moved, int last_value) const
+osl::MultiInt gpsshogi::PtypeX::evalWithUpdate(
+    const osl::state::NumEffectState &state,
+    osl::Move moved, MultiInt last_value, const MultiWeights& weights) const
 {
   if (moved.isPass())
     return last_value;
-  int result = last_value;
+  MultiInt result = last_value;
 
   if (!moved.isDrop())
   {
-    const int weight =
-      value(index(moved.player(), moved.oldPtype(), moved.from()));
+    const MultiInt weight =
+      weights.value(index(moved.player(), moved.oldPtype(), moved.from()));
     if (moved.player() == BLACK)
       result -= weight;
     else
@@ -1178,16 +1185,16 @@ int gpsshogi::PtypeX::evalWithUpdate(const osl::state::NumEffectState &state,
   Ptype captured = moved.capturePtype();
   if (captured != PTYPE_EMPTY)
   {
-    const int weight =
-      value(index(alt(moved.player()), captured, moved.to()));
+    const MultiInt weight =
+      weights.value(index(alt(moved.player()), captured, moved.to()));
     if (moved.player() == BLACK)
       result += weight;
     else
       result -= weight;
   }
   {
-    const int weight =
-      value(index(moved.player(), moved.ptype(), moved.to()));
+    const MultiInt weight =
+      weights.value(index(moved.player(), moved.ptype(), moved.to()));
     if (moved.player() == BLACK)
       result += weight;
     else
@@ -1197,14 +1204,13 @@ int gpsshogi::PtypeX::evalWithUpdate(const osl::state::NumEffectState &state,
   return result;
 }
 
-void gpsshogi::PtypeX::features(
-  const osl::state::NumEffectState &state, double& value,
-  osl::stl::vector<std::pair<int, double> >&diffs,
+void gpsshogi::PtypeX::featuresNonUniq(
+  const osl::state::NumEffectState &state, 
+  index_list_t &diffs,
   int offset) const
 {
   CArray<int, 9 * PTYPE_SIZE> feature_count;
   feature_count.fill(0);
-  value = 0.0;
   for (int i = 0; i < Piece::SIZE; ++i)
   {
     const Piece p = state.getPieceOf(i);
@@ -1219,27 +1225,28 @@ void gpsshogi::PtypeX::features(
   {
     if (feature_count[i] != 0)
     {
-      diffs.push_back(std::make_pair(offset+i, feature_count[i]));
-      value += feature_count[i] * this->value(i);
+      diffs.add(offset+i, feature_count[i]);
     }
   }
 }
 
-void gpsshogi::PtypeX::showSummary(std::ostream &os) const
+void gpsshogi::PtypeX::showSummary(std::ostream &os, const MultiWeights& weights) const
 {
-  os << name() << std::endl;
-  for (int i = 0 ; i < PTYPE_SIZE; ++i)
-  {
-    Ptype ptype = static_cast<Ptype>(i);
-    if (!isPiece(ptype))
-      continue;
-
-    os << ptype;
-    for (int x = 0; x < 5; ++x)
+  for (size_t s=0; s<MultiInt::size(); ++s) {
+    os << name() << std::endl;
+    for (int i = 0 ; i < PTYPE_SIZE; ++i)
     {
-      os << " " << value(ptype * 5 + x);
+      Ptype ptype = static_cast<Ptype>(i);
+      if (!isPiece(ptype))
+	continue;
+
+      os << ptype;
+      for (int x = 0; x < 5; ++x)
+      {
+	os << " " << weights.value(ptype * 5 + x)[s];
+      }
+      os << std::endl;
     }
-    os << std::endl;
   }
 }
 
@@ -1546,3 +1553,8 @@ GoldKnightKingRelative::featuresOneNonUniq(
     }
   }
 }
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
+

@@ -70,9 +70,9 @@ void gpsshogi::SimplePieceStand::showSummary(std::ostream &os) const
 }
 #endif
 
-int gpsshogi::PieceStand::evalWithUpdate(
+osl::MultiInt gpsshogi::PieceStand::evalWithUpdate(
   const osl::state::NumEffectState &state, osl::Move moved,
-  int last_value) const
+  MultiInt last_value, const MultiWeights& weights) const
 {
   if (moved.isPass())
     return last_value;
@@ -80,26 +80,28 @@ int gpsshogi::PieceStand::evalWithUpdate(
   if (moved.isDrop())
   {
     int count = state.countPiecesOnStand(moved.player(), moved.ptype()) + 1;
-    return last_value -
-      value(Ptype_Table.getIndexMin(moved.ptype()) + count - 1) *
-      (moved.player() == BLACK ? 1 : -1);
+    return (moved.player() == BLACK 
+	    ? last_value - weights.value(Ptype_Table.getIndexMin(moved.ptype()) + count - 1)
+	    : last_value + weights.value(Ptype_Table.getIndexMin(moved.ptype()) + count - 1)
+      );
   }
   else if (captured != PTYPE_EMPTY)
   {
     Ptype ptype = unpromote(captured);
     int count = state.countPiecesOnStand(moved.player(), ptype);
-    return last_value +
-      value(Ptype_Table.getIndexMin(ptype) + count - 1) *
-      (moved.player() == BLACK ? 1 : -1);
+    return (moved.player() == BLACK 
+	    ? last_value + weights.value(Ptype_Table.getIndexMin(ptype) + count - 1)
+	    : last_value - weights.value(Ptype_Table.getIndexMin(ptype) + count - 1)
+      );
   }
   else
     return last_value;
 }
 
-int gpsshogi::PieceStand::eval(
-  const osl::state::NumEffectState &state) const
+osl::MultiInt gpsshogi::PieceStand::eval(
+  const osl::state::NumEffectState &state, const MultiWeights& weights) const
 {
-  int result = 0;
+  MultiInt result;
   for (size_t i = 0; i < osl::PieceStand::order.size(); ++i)
   {
     const Ptype ptype = osl::PieceStand::order[i];
@@ -109,22 +111,21 @@ int gpsshogi::PieceStand::eval(
       state.countPiecesOnStand(osl::WHITE, osl::PieceStand::order[i]);
     for (int j = 0; j < black_count; ++j)
     {
-      result += value(Ptype_Table.getIndexMin(ptype) + j);
+      result += weights.value(Ptype_Table.getIndexMin(ptype) + j);
     }
     for (int j = 0; j < white_count; ++j)
     {
-      result -= value(Ptype_Table.getIndexMin(ptype) + j);
+      result -= weights.value(Ptype_Table.getIndexMin(ptype) + j);
     }
   }
   return result;
 }
 
-void gpsshogi::PieceStand::features(
-  const osl::state::NumEffectState &state, double& value,
-  osl::stl::vector<std::pair<int, double> >&diffs,
+void gpsshogi::PieceStand::featuresNonUniq(
+  const osl::state::NumEffectState &state, 
+  index_list_t&diffs,
   int offset) const
 {
-  value = 0.0;
   const CArray<Ptype,8> order = {{ PAWN, KNIGHT, SILVER, GOLD, KING, LANCE, BISHOP, ROOK }};
 
   for (size_t i = 0; i < order.size(); ++i)
@@ -139,8 +140,7 @@ void gpsshogi::PieceStand::features(
       for (int j = white_count; j < black_count; ++j)
       {
 	const int index = Ptype_Table.getIndexMin(ptype) + j;
-	value += this->value(index);
-	diffs.push_back(std::make_pair(offset + index, 1));
+	diffs.add(offset + index, 1);
       }
     }
     else if (black_count < white_count)
@@ -148,33 +148,34 @@ void gpsshogi::PieceStand::features(
       for (int j = black_count; j < white_count; ++j)
       {
 	const int index = Ptype_Table.getIndexMin(ptype) + j;
-	value -= this->value(index);
-	diffs.push_back(std::make_pair(offset + index, -1));
+	diffs.add(offset + index, -1);
       }
     }
   }
 }
 
-void gpsshogi::PieceStand::showSummary(std::ostream &os) const
+void gpsshogi::PieceStand::showSummary(std::ostream &os, const MultiWeights& weights) const
 {
-  os << "Stand ";
-  for (size_t i = 0; i < osl::PieceStand::order.size(); ++i)
-  {
-    Ptype ptype = osl::PieceStand::order[i];
-    os << ptype << " ";
-    for (int j = Ptype_Table.getIndexMin(ptype);
-	 j < Ptype_Table.getIndexLimit(ptype);
-	 ++j)
+  for (size_t s=0; s<MultiInt::size(); ++s) {
+    os << "Stand ";
+    for (size_t i = 0; i < osl::PieceStand::order.size(); ++i)
     {
-      os << this->value(j) << " ";
+      Ptype ptype = osl::PieceStand::order[i];
+      os << ptype << " ";
+      for (int j = Ptype_Table.getIndexMin(ptype);
+	   j < Ptype_Table.getIndexLimit(ptype);
+	   ++j)
+      {
+	os << weights.value(j)[s] << " ";
+      }
+      os << std::endl;
     }
-    os << std::endl;
   }
 }
 
 
-int gpsshogi::NonPawnPieceStand::eval(
-  const osl::state::NumEffectState &state) const
+osl::MultiInt gpsshogi::NonPawnPieceStand::eval(
+  const osl::state::NumEffectState &state, const MultiWeights& weights) const
 {
   int black_total = 0;
   int white_total = 0;
@@ -188,15 +189,14 @@ int gpsshogi::NonPawnPieceStand::eval(
     white_total +=
       state.countPiecesOnStand(osl::WHITE, ptype);
   }
-  return value(black_total) - value(white_total);
+  return weights.value(black_total) - weights.value(white_total);
 }
 
-void gpsshogi::NonPawnPieceStand::features(
-  const osl::state::NumEffectState &state, double& value,
-  osl::stl::vector<std::pair<int, double> >&diffs,
+void gpsshogi::NonPawnPieceStand::featuresNonUniq(
+  const osl::state::NumEffectState &state, 
+  index_list_t&diffs,
   int offset) const
 {
-  value = 0.0;
   int black_total = 0;
   int white_total = 0;
   for (size_t i = 0; i < osl::PieceStand::order.size(); ++i)
@@ -211,31 +211,31 @@ void gpsshogi::NonPawnPieceStand::features(
   }
   if (black_total != white_total)
   {
-    value += this->value(black_total);
-    value -= this->value(white_total);
     if (black_total < white_total) 
     {
-      diffs.push_back(std::make_pair(offset + black_total, 1));
-      diffs.push_back(std::make_pair(offset + white_total, -1));
+      diffs.add(offset + black_total, 1);
+      diffs.add(offset + white_total, -1);
     }
     else 
     {
-      diffs.push_back(std::make_pair(offset + white_total, -1));
-      diffs.push_back(std::make_pair(offset + black_total, 1));
+      diffs.add(offset + white_total, -1);
+      diffs.add(offset + black_total, 1);
     }
   }
 }
 
-void gpsshogi::NonPawnPieceStand::showSummary(std::ostream &os) const
+void gpsshogi::NonPawnPieceStand::showSummary(std::ostream &os, const MultiWeights& weights) const
 {
-  os << name();
-  for (size_t i = 0; i < dimension(); ++i)
-  {
-    os << " " << value(i);
-    if (i != 0 && i % 5 == 0)
-      os << std::endl;
+  for (size_t s=0; s<MultiInt::size(); ++s) { 
+    os << name();
+    for (size_t i = 0; i < dimensionOne(); ++i)
+    {
+      os << " " << weights.value(i)[s];
+      if (i != 0 && i % 5 == 0)
+	os << std::endl;
+    }
+    os << std::endl;
   }
-  os << std::endl;
 }
 
 
@@ -430,69 +430,6 @@ void gpsshogi::PieceStandY::showAllOne(const Weights &weights,
     }
   }
 }
-
-#if 0
-// seems not to work at least in r1645
-osl::misc::CArray<int, 2> gpsshogi::
-PieceStandY::evalWithUpdateBoth(const NumEffectState &state,
-				Move moved,
-				const CArray<int, 2> &last_value) const
-{
-  return evalBoth(state);
-
-  if (moved.ptype() == KING)
-    return evalBoth(state);
-
-
-  CArray<int, 2> result = last_value;
-  if (moved.isDrop())
-  {
-    const Ptype ptype = moved.ptype();
-    const int count = state.countPiecesOnStand(moved.player(), ptype);
-    const int attack_index = index(ptype, moved.player(),
-				   state.getKingPosition(alt(moved.player())),
-				   count, true);
-    const int defense_index = index(ptype, moved.player(),
-				    state.getKingPosition(moved.player()),
-				    count, false);
-    if (moved.player() == BLACK)
-    {
-      result[0] -= (openingValue(attack_index) + openingValue(defense_index));
-      result[1] -= (endgameValue(attack_index) + endgameValue(defense_index));
-    }
-    else
-    {
-      result[0] += (openingValue(attack_index) + openingValue(defense_index));
-      result[1] += (endgameValue(attack_index) + endgameValue(defense_index));
-    }
-  }
-
-  Ptype captured = moved.capturePtype();
-  if (captured != PTYPE_EMPTY)
-  {
-    const Ptype ptype = unpromote(captured);
-    const int count = state.countPiecesOnStand(moved.player(), ptype) - 1;
-    const int attack_index = index(ptype, moved.player(),
-				   state.getKingPosition(alt(moved.player())),
-				   count, true);
-    const int defense_index = index(ptype, moved.player(),
-				    state.getKingPosition(moved.player()),
-				    count, false);
-    if (moved.player() == BLACK)
-    {
-      result[0] += (openingValue(attack_index) + openingValue(defense_index));
-      result[1] += (endgameValue(attack_index) + endgameValue(defense_index));
-    }
-    else
-    {
-      result[0] -= (openingValue(attack_index) + openingValue(defense_index));
-      result[1] -= (endgameValue(attack_index) + endgameValue(defense_index));
-    }
-  }
-
-  return result;
-}
-#endif
 
 void gpsshogi::PieceStandCombinationBoth::featuresOneNonUniq(
   const NumEffectState &state,

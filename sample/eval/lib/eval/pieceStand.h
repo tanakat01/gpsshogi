@@ -15,37 +15,36 @@ namespace gpsshogi
     int eval(const osl::state::NumEffectState &state) const;
     int evalWithUpdate(const osl::state::NumEffectState &state,
 		       osl::Move moved, int last_value) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
     void showSummary(std::ostream &os) const;
     const std::string name() const { return "SimplePieceStand"; };
   };
 #endif
-  class PieceStand : public EvalComponent
+  class PieceStand : public EvalComponentMulti
   {
   public:
-    PieceStand() : EvalComponent(osl::Piece::SIZE) {
+    PieceStand() : EvalComponentMulti(osl::Piece::SIZE) {
     }
-    int eval(const osl::state::NumEffectState &state) const;
-    int evalWithUpdate(const osl::state::NumEffectState &state,
-		       osl::Move moved, int last_value) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    MultiInt eval(const NumEffectState& state, const MultiWeights& w) const;
+    MultiInt evalWithUpdate(const NumEffectState& state, Move moved, MultiInt last_value, const MultiWeights& w) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os) const;
+    void showSummary(std::ostream &os, const MultiWeights&) const;
     const std::string name() const { return "PieceStand"; };
   };
 
-  class NonPawnPieceStand : public EvalComponent
+  class NonPawnPieceStand : public EvalComponentMulti
   {
   public:
-    NonPawnPieceStand() : EvalComponent(21) { }  // 0 to 20 (40 - 18 - 2).
-    int eval(const osl::state::NumEffectState &state) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    NonPawnPieceStand() : EvalComponentMulti(21) { }  // 0 to 20 (40 - 18 - 2).
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os) const;
+    void showSummary(std::ostream &os, const MultiWeights& weights) const;
     const std::string name() const { return "NonPawnPieceStand"; };
   };
 

@@ -7,7 +7,7 @@
 
 namespace gpsshogi
 {
-  class SilverRetreat : public EvalComponent
+  class SilverRetreat : public EvalComponentMulti
   {
   private:
     bool canRetreat(const osl::state::NumEffectState &state,
@@ -18,16 +18,16 @@ namespace gpsshogi
     }
     enum { DIM = 9 };
   public:
-    SilverRetreat() : EvalComponent(DIM) { }
-    int eval(const osl::state::NumEffectState &state) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    SilverRetreat() : EvalComponentMulti(DIM) { }
+    osl::MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights&) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os) const;
+    void showSummary(std::ostream &os, const MultiWeights&) const;
     const std::string name() const { return "SilverRetreat"; };
   };
 
-  class GoldRetreat : public EvalComponent
+  class GoldRetreat : public EvalComponentMulti
   {
   private:
     bool canRetreat(const osl::state::NumEffectState &state,
@@ -38,16 +38,16 @@ namespace gpsshogi
     }
     enum { DIM = 9 };
   public:
-    GoldRetreat() : EvalComponent(DIM) { }
-    int eval(const osl::state::NumEffectState &state) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    GoldRetreat() : EvalComponentMulti(DIM) { }
+    osl::MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights&) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os) const;
+    void showSummary(std::ostream &os, const MultiWeights&) const;
     const std::string name() const { return "GoldRetreat"; };
   };
 
-  class PawnAdvance : public EvalComponent
+  class PawnAdvance : public EvalComponentMulti
   {
     bool cantAdvance(const NumEffectState &state, const Piece pawn) const
     {
@@ -61,18 +61,18 @@ namespace gpsshogi
     }
     enum { DIM = 9 };
   public:
-    PawnAdvance() : EvalComponent(DIM) { }
-    int eval(const osl::state::NumEffectState &state) const;
-    int evalWithUpdate(const osl::state::NumEffectState &state,
-		       osl::Move moved, int last_value) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    PawnAdvance() : EvalComponentMulti(DIM) { }
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
+    MultiInt evalWithUpdate(const osl::state::NumEffectState &state,
+		       osl::Move moved, MultiInt last_value, const MultiWeights& weights) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os) const;
+    void showSummary(std::ostream &os, const MultiWeights& weights) const;
     const std::string name() const { return "PawnAdvance"; };
   };
 
-  class KnightAdvance : public EvalComponent
+  class KnightAdvance : public EvalComponentMulti
   {
     bool cantAdvance(const NumEffectState &state, const Piece pawn) const
     {
@@ -82,24 +82,24 @@ namespace gpsshogi
 		     const PtypeO ptypeO, const Position position) const;
     enum { DIM = 9 };
   public:
-    KnightAdvance() : EvalComponent(DIM) { }
-    int eval(const osl::state::NumEffectState &state) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    KnightAdvance() : EvalComponentMulti(DIM) { }
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights&) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os) const;
+    void showSummary(std::ostream &os, const MultiWeights&) const;
     const std::string name() const { return "KnightAdvance"; };
   };
 
-  class KnightCheck : public EvalComponent
+  class KnightCheck : public EvalComponentMulti
   {
   public:
-    KnightCheck() : EvalComponent(1) { }
-    int eval(const osl::state::NumEffectState &state) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    KnightCheck() : EvalComponentMulti(1) { }
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os) const;
+    void showSummary(std::ostream &os, const MultiWeights& weights) const;
     const std::string name() const { return "KnightCheck"; };
     static bool canCheck(const NumEffectState &state, const Piece king);
   };
@@ -115,17 +115,17 @@ namespace gpsshogi
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
   };
 
-  class PawnDrop : public EvalComponent
+  class PawnDrop : public EvalComponentMulti
   {
   private:
     bool is_defense;
   public:
-    PawnDrop(bool defense=true) : EvalComponent(9), is_defense(defense) { }
-    int eval(const osl::state::NumEffectState &state) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    PawnDrop(bool defense=true) : EvalComponentMulti(9), is_defense(defense) { }
+    MultiInt eval(const NumEffectState& state, const MultiWeights& w) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os) const;
+    void showSummary(std::ostream &os, const MultiWeights&) const;
     const std::string name() const {
       return std::string("PawnDrop") + (is_defense ? "Defense" : "Attack"); };
   };
@@ -150,7 +150,7 @@ namespace gpsshogi
     }
   };
 
-  class PawnDropY : public EvalComponent
+  class PawnDropY : public EvalComponentMulti
   {
   private:
     bool is_defense;
@@ -161,12 +161,12 @@ namespace gpsshogi
       return std::abs(x - king.position().x()) * 9 + king_y - 1;
     }
   public:
-    PawnDropY(bool defense=true) : EvalComponent(81), is_defense(defense) { }
-    int eval(const osl::state::NumEffectState &state) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    PawnDropY(bool defense=true) : EvalComponentMulti(81), is_defense(defense) { }
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os) const;
+    void showSummary(std::ostream &os, const MultiWeights& weights) const;
     const std::string name() const {
       return std::string("PawnDropY") + (is_defense ? "Defense" : "Attack"); };
   };
@@ -228,18 +228,18 @@ namespace gpsshogi
     }
   };
 
-  class NoPawnOnStand :  public EvalComponent
+  class NoPawnOnStand :  public EvalComponentMulti
   {
   private:
     enum State { OTHER = 0, BLACK = 1, WHITE = -1 };
     State getPawnState(const NumEffectState &state) const;
   public:
-    NoPawnOnStand() : EvalComponent(1) { }
-    int eval(const osl::state::NumEffectState &state) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    NoPawnOnStand() : EvalComponentMulti(1) { }
+    MultiInt eval(const NumEffectState& state, const MultiWeights& w) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os) const;
+    void showSummary(std::ostream &os, const MultiWeights&) const;
     const std::string name() const { return "NoPawnOnStand"; };
   };
 
@@ -248,8 +248,8 @@ namespace gpsshogi
   public:
     PawnAndEmptyAndPieceBase(int dim) : EvalComponent(dim) { }
     int eval(const osl::state::NumEffectState &state) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
     const std::string name() const { return "PawnAndEmptyAndPieceBase"; }
     size_t maxActive() const { return 20; }
@@ -320,19 +320,19 @@ namespace gpsshogi
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
   };
 
-  class AllGold : public EvalComponent
+  class AllGold : public EvalComponentMulti
   {
   public:
-    AllGold() : EvalComponent(1) { }
-    int eval(const osl::state::NumEffectState &state) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    AllGold() : EvalComponentMulti(1) { }
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os) const;
+    void showSummary(std::ostream &os, const MultiWeights& weights) const;
     const std::string name() const { return "AllGold"; };
   };
 
-  class PtypeY : public EvalComponent
+  class PtypeY : public EvalComponentMulti
   {
   private:
     int index(const Piece piece) const
@@ -341,18 +341,17 @@ namespace gpsshogi
     }
     int index(const Player, const Ptype ptype, const Position pos) const;
   public:
-    PtypeY() : EvalComponent(9 * PTYPE_SIZE) { }
-    int eval(const osl::state::NumEffectState &state) const;
-    int evalWithUpdate(const osl::state::NumEffectState &state,
-		       osl::Move moved, int last_value) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    PtypeY() : EvalComponentMulti(9 * PTYPE_SIZE) { }
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
+    MultiInt evalWithUpdate(const NumEffectState& state, Move moved, MultiInt last_value, const MultiWeights& w) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os) const;
+    void showSummary(std::ostream &os, const MultiWeights& weights) const;
     const std::string name() const { return "PtypeY"; };
   };
 
-  class PtypeX : public EvalComponent
+  class PtypeX : public EvalComponentMulti
   {
   private:
     int index(const Piece piece) const
@@ -361,14 +360,13 @@ namespace gpsshogi
     }
     int index(const Player, const Ptype ptype, const Position pos) const;
   public:
-    PtypeX() : EvalComponent(5 * PTYPE_SIZE) { }
-    int eval(const osl::state::NumEffectState &state) const;
-    int evalWithUpdate(const osl::state::NumEffectState &state,
-		       osl::Move moved, int last_value) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    PtypeX() : EvalComponentMulti(5 * PTYPE_SIZE) { }
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
+    MultiInt evalWithUpdate(const NumEffectState& state, Move moved, MultiInt last_value, const MultiWeights& w) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os) const;
+    void showSummary(std::ostream &os, const MultiWeights& weights) const;
     const std::string name() const { return "PtypeX"; };
   };
 

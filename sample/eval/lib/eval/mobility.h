@@ -6,20 +6,20 @@
 #include "eval/eval.h"
 namespace gpsshogi
 {
-  class RookMobility : public EvalComponent
+  class RookMobility : public EvalComponentMulti
   {
   private:
     int index(const osl::state::NumEffectState &state,
 	      const osl::Piece &rook, bool vertical) const;
   public:
     // vectical and horizontal, unpromoted and promoted
-    RookMobility() : EvalComponent(18 * 2) { }
-    int eval(const osl::state::NumEffectState &state) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    RookMobility() : EvalComponentMulti(18 * 2) { }
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os) const;
-    size_t maxActive() const { return 4; }
+    void showSummary(std::ostream &os, const MultiWeights& weights) const;
+    size_t maxActiveOne() const { return 4; }
     const std::string name() const { return "RookMobility"; }
   };
 
@@ -72,20 +72,20 @@ namespace gpsshogi
     size_t maxActive() const { return 2; };
   };
 
-  class BishopMobility : public EvalComponent
+  class BishopMobility : public EvalComponentMulti
   {
   private:
     int index(const osl::state::NumEffectState &state,
 	      const osl::Piece &bishop) const;
   public:
     // unpromoted and promoted
-    BishopMobility() : EvalComponent(18 * 2) { }
-    int eval(const osl::state::NumEffectState &state) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    BishopMobility() : EvalComponentMulti(18 * 2) { }
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os) const;
-    size_t maxActive() const { return 2; }
+    void showSummary(std::ostream &os, const MultiWeights& weights) const;
+    size_t maxActiveOne() const { return 2; }
     const std::string name() const { return "BishopMobility"; }
   };
 
@@ -100,16 +100,16 @@ namespace gpsshogi
       IndexCacheI<MaxActiveWithDuplication> &features) const;
   };
 
-  class LanceMobility : public EvalComponent
+  class LanceMobility : public EvalComponentMulti
   {
   public:
-    LanceMobility() : EvalComponent(9) { }
-    int eval(const osl::state::NumEffectState &state) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    LanceMobility() : EvalComponentMulti(9) { }
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os) const;
-    size_t maxActive() const { return 4; }
+    void showSummary(std::ostream &os, const MultiWeights& weights) const;
+    size_t maxActiveOne() const { return 4; }
     const std::string name() const { return "LanceMobility"; }
   };
 }
