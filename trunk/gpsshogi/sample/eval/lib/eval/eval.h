@@ -17,7 +17,8 @@
 namespace gpsshogi
 {
   using namespace osl;
-
+  enum { MaxActiveWithDuplication = 2048 }; // XXX: MaxActive + alpha
+  typedef IndexCacheI<MaxActiveWithDuplication> index_list_t;
   class EvalValueStack
   {
   public:
@@ -126,11 +127,32 @@ namespace gpsshogi
     /** 可能なら差分計算 */
     virtual int evalWithUpdate(const NumEffectState& state, Move moved, int last_value) const;
     virtual const std::string name() const=0;
-    virtual void features(const NumEffectState&, double& value,
-			  vector<std::pair<int, double> >&, int offset) const=0;
+    void features(const NumEffectState&, double& value,
+			  vector<std::pair<int, double> >&, int offset) const;
+    virtual void featuresNonUniq(const NumEffectState& state, index_list_t&, int offset) const = 0;
   };
 
-  enum { MaxActiveWithDuplication = 2048 }; // XXX: MaxActive + alpha
+  /** MultiIntを使うfeature 重みは外部に持つ */
+  class EvalComponentMulti
+  {
+  protected:
+    size_t one_dim;
+  public:
+    explicit EvalComponentMulti(size_t o) : one_dim(o) {}
+    size_t dimensionOne() const { return one_dim; }
+    virtual ~EvalComponentMulti();
+    virtual const std::string name() const=0;
+    virtual size_t maxActiveOne() const { return one_dim; }
+    virtual void featuresNonUniq(const NumEffectState& state, index_list_t&, int offset) const = 0;
+
+    virtual MultiInt eval(const NumEffectState& state, const MultiWeights& w) const;
+    virtual MultiInt evalWithUpdate(const NumEffectState& state, Move moved, MultiInt last_value, const MultiWeights& w) const;
+
+    virtual void showSummary(std::ostream&, const MultiWeights& weights) const;
+    virtual void showAll(std::ostream&, const MultiWeights& weights) const;
+    virtual MultiInt pieceValue(const NumEffectState&, Piece, const MultiWeights&) const;
+  };
+
   class FeaturesOneNonUniq
   {
     size_t one_dim;
@@ -138,11 +160,11 @@ namespace gpsshogi
     explicit FeaturesOneNonUniq(size_t dim) : one_dim(dim) {}
     virtual ~FeaturesOneNonUniq();
     virtual void featuresOneNonUniq(const NumEffectState &state,
-				    IndexCacheI<MaxActiveWithDuplication> &out) const=0;
+				    index_list_t &out) const=0;
     typedef FixedCapacityVector<std::pair<int, int>, MaxActiveWithDuplication> features_one_t;
     virtual void featuresOne(const NumEffectState &state, features_one_t&out) const
     {
-      IndexCacheI<MaxActiveWithDuplication> features;
+      index_list_t features;
       featuresOneNonUniq(state, features);
       features.uniqWrite(out, 0);
     }
@@ -153,204 +175,10 @@ namespace gpsshogi
     virtual void showAllOne(const Weights&,
 			    int n,
 			    std::ostream &os) const;
-    virtual int pieceValue(const NumEffectState&, Piece) const;
+    virtual MultiInt pieceValue(const NumEffectState&, Piece, const MultiWeights&) const;
   };
 
-  template <int N>
-  class EvalComponentMulti : public HasWeights<EvalBase>
-  {
-    boost::scoped_ptr<FeaturesOneNonUniq> delegate;
-  public:
-    enum { Stages=N }; 
-    explicit EvalComponentMulti(FeaturesOneNonUniq *f) 
-      : HasWeights<EvalBase>(f->dimension() * Stages),
-	one_dim(f->dimension())
-    {
-      delegate.reset(f);
-    }
-    void featuresOneNonUniq(const NumEffectState &state,
-			    IndexCacheI<MaxActiveWithDuplication> &out) const
-    {
-      delegate->featuresOneNonUniq(state, out);
-    }
-    const std::string name() const { return delegate->name(); }
-    size_t maxActive() const { return delegate->maxActive()*Stages; }
-    size_t maxActiveOne() const { return delegate->maxActive(); }
-    void showSummary(std::ostream &os) const { delegate->showSummary(*this, os); };
-    void showAll(std::ostream &os) const
-    {
-      for (int i = 0; i < N; ++i)
-      {
-	delegate->showAllOne(*this, i, os);
-      };
-    }
-    CArray<int, Stages> evalMulti(const NumEffectState &state) const
-    {
-      CArray<int, Stages> result;
-      result.fill(0);
-      IndexCacheI<MaxActiveWithDuplication> values; 
-      featuresOneNonUniq(state, values);
-      for (size_t i = 0; i < values.size(); ++i)
-      {
-	for (int j=0; j<Stages; ++j)
-	  result[j] += values[i].second * stageValue(values[i].first, j);
-      }
-      return result;
-    }
-    CArray<int, Stages> evalWithUpdateMulti(
-      const NumEffectState& state,
-      Move /*moved */,
-      const CArray<int, Stages> &/*last_values*/) const
-    {
-      return evalMulti(state);
-    }
-  protected:
-    void featuresOne(const NumEffectState &state,
-		     FixedCapacityVector<std::pair<int, int>, MaxActiveWithDuplication>&out) const
-    {
-      delegate->featuresOne(state, out);
-    }
-    int stageValue(int index, int stage) const { return value(index + one_dim*stage); }
-    int one_dim;
-  private:
-    virtual int eval(const NumEffectState &state) const { return 0;}
-    virtual int evalWithUpdate(const NumEffectState& state, Move moved, int last_value) const { return 0; }
-    virtual void features(const NumEffectState&, double& value,
-			  vector<std::pair<int,double> >&, int) const { }
-  };
-  class EvalComponentBoth : public EvalComponentMulti<2>
-  {
-  public:
-    explicit EvalComponentBoth(FeaturesOneNonUniq *f) : EvalComponentMulti<2>(f)
-    {
-    }
-    ~EvalComponentBoth();
-    virtual CArray<int, 2> evalBoth(const NumEffectState &state) const
-    {
-      return evalMulti(state);
-    }
-    virtual CArray<int, 2> evalWithUpdateBoth(
-      const NumEffectState& state,
-      Move moved,
-      const CArray<int, 2> & last_values) const
-    {
-      return evalWithUpdateMulti(state, moved, last_values);
-    }
-    void featuresBoth(const NumEffectState &state,
-		      CArray<double, 2>& value,
-		      vector<std::pair<int,double> > &diffs,
-		      int offset,
-		      int progress, int progress_max) const
-    {
-      value.fill(0);
-      FixedCapacityVector<std::pair<int, int>, MaxActiveWithDuplication> values;
-      featuresOne(state, values);
-
-      FixedCapacityVector<std::pair<int, int>, MaxActiveWithDuplication> delay_diffs;
-      for (size_t i = 0; i < values.size(); ++i)
-      {
-	diffs.push_back(std::make_pair(values[i].first + offset,
-				       values[i].second * (progress_max - progress)));
-	delay_diffs.push_back(std::make_pair(values[i].first + offset + one_dim,
-				       values[i].second * progress));
-	value[0] += values[i].second * openingValue(values[i].first);
-	value[1] += values[i].second * endgameValue(values[i].first);
-      }
-      diffs.insert(diffs.end(), delay_diffs.begin(), delay_diffs.end());
-    }
-    int openingValue(int i) const { return stageValue(i, 0); }
-    int endgameValue(int i) const { return stageValue(i, 1); }
-  };
-
-  class EvalComponentQuad : public EvalComponentMulti<4>
-  {
-  public:
-    explicit EvalComponentQuad(FeaturesOneNonUniq *f) : EvalComponentMulti<4>(f)
-    {
-    }
-    virtual CArray<int, 4> evalQuad(const NumEffectState &state) const
-    {
-      return evalMulti(state);
-    }
-    virtual CArray<int, 4> evalWithUpdateQuad(
-      const NumEffectState& state,
-      Move moved,
-      const CArray<int, 4> & last_values) const
-    {
-      return evalWithUpdateMulti(state, moved, last_values);
-    }
-    void featuresQuad(const NumEffectState &state,
-		     CArray<double, 4>& value,
-		     vector<std::pair<int, double> > &diffs,
-		     int offset,
-		     int progress, int progress_max) const
-    {
-      const int c0 = progress_max/3, c1 = c0*2, w2 = progress_max - c1;
-      // [0, c0]  : w2*(opening * (c0 - progress) + midgame * progress)
-      // [c0,c1]  : w2*(midgame * (c1 - progress) + midgame2 * (progress-c0))
-      // [c1,pmax]: c0*(midgame2 * (pmax - progress) + endgame * (progress - c1))
-      value.fill(0);
-      FixedCapacityVector<std::pair<int, int>,MaxActiveWithDuplication> values;
-      featuresOne(state, values);
-#ifndef L1BALL_NO_SORT
-      assert(values.size() <= maxActiveOne());
-      FixedCapacityVector<std::pair<int, int>, MaxActiveWithDuplication> delay_diffs;
-#endif
-      for (size_t i = 0; i < values.size(); ++i)
-      {
-	if (progress < c0) 
-	{
-	  diffs.push_back(std::make_pair(values[i].first + offset,
-					 values[i].second * w2 * (c0 - progress)));
-	  std::pair<int,double> midgame = std::make_pair(values[i].first + offset + one_dim,
-							 values[i].second * w2 * progress);
-#ifdef L1BALL_NO_SORT
-	  diffs.push_back(midgame);
-#else
-	  delay_diffs.push_back(midgame);
-#endif
-	  value[0] += values[i].second * openingValue(values[i].first);
-	  value[1] += values[i].second * midgameValue(values[i].first);
-	}
-	else if (progress < c1) 
-	{
-	  diffs.push_back(std::make_pair(values[i].first + offset + one_dim,
-					 values[i].second * w2 * (c1 - progress)));
-	  std::pair<int,double> midgame2 = std::make_pair(values[i].first + offset + one_dim*2,
-							  values[i].second * w2 * (progress - c0));
-#ifdef L1BALL_NO_SORT
-	  diffs.push_back(midgame2);
-#else
-	  delay_diffs.push_back(midgame2);
-#endif
-	  value[1] += values[i].second * midgameValue(values[i].first);
-	  value[2] += values[i].second * midgame2Value(values[i].first);
-	}
-	else 
-	{
-	  diffs.push_back(std::make_pair(values[i].first + offset + one_dim*2,
-					 values[i].second * c0 * (progress_max - progress)));
-	  std::pair<int,double> endgame = std::make_pair(values[i].first + offset + one_dim*3,
-							 values[i].second * c0 * (progress - c1));
-#ifdef L1BALL_NO_SORT
-	  diffs.push_back(endgame);
-#else
-	  delay_diffs.push_back(endgame);
-#endif
-	  value[2] += values[i].second * midgame2Value(values[i].first);
-	  value[3] += values[i].second * endgameValue(values[i].first);
-	}
-      }
-#ifndef L1BALL_NO_SORT
-      diffs.insert(diffs.end(), delay_diffs.begin(), delay_diffs.end());
-#endif
-    }
-    int openingValue(int i) const { return stageValue(i, 0); }
-    int midgameValue(int i) const { return stageValue(i, 1); }
-    int midgame2Value(int i) const { return stageValue(i, 2); }
-    int endgameValue(int i) const { return stageValue(i, 3); }
-  };
-
+  /** MultiIntを使うfeature 重みは自分で持つ FeaturesOneNonUniq を活用 */
   class EvalComponentStages
   {
   protected:
@@ -365,7 +193,7 @@ namespace gpsshogi
     }
     virtual ~EvalComponentStages();
     void featuresOneNonUniq(const NumEffectState &state,
-			    IndexCacheI<MaxActiveWithDuplication> &out) const
+			    index_list_t &out) const
     {
       delegate->featuresOneNonUniq(state, out);
     }
@@ -373,7 +201,7 @@ namespace gpsshogi
     size_t dimension() const { return weight.oneDimension()*MultiInt::size(); }
     size_t maxActive() const { return delegate->maxActive()*MultiInt::size(); }
     size_t maxActiveOne() const { return delegate->maxActive(); }
-    int pieceValue(const NumEffectState& state, Piece p) const { return delegate->pieceValue(state, p); }
+    MultiInt pieceValue(const NumEffectState& state, Piece p) const { return delegate->pieceValue(state, p, weight); }
     void showSummary(std::ostream &os) const { 
       const Weights w = convertToWeights();
       delegate->showSummary(w, os); 
@@ -389,7 +217,7 @@ namespace gpsshogi
     MultiInt evalMulti(const NumEffectState &state) const
     {
       MultiInt result;
-      IndexCacheI<MaxActiveWithDuplication> values;
+      index_list_t values;
       featuresOneNonUniq(state, values);
       for (size_t i = 0; i < values.size(); ++i)
       {
@@ -445,14 +273,14 @@ namespace gpsshogi
       // [0, c-1]         : 2*(opening * (c - progress) + mid * progress)
       // [c, progress_max]: 2*(mid * (progress_max - progress) + ending * (progress - c))
       value.clear();
-      IndexCacheI<MaxActiveWithDuplication> values;
+      index_list_t values;
       featuresOneNonUniq(state, values);
       for (size_t i = 0; i < values.size(); ++i)
       {
-	const int c = progress_max/2;
 	MultiInt weight = this->weight.value(values[i].first);
 	value += multiply(weight, values[i].second);
 #ifdef EVAL_QUAD
+	const int c0 = progress_max/3, c1 = c0*2, w2 = progress_max - c1;
 	if (progress < c0) 
 	{
 	  diffs.push_back(std::make_pair(values[i].first + offset,
@@ -475,6 +303,7 @@ namespace gpsshogi
 					 values[i].second * c0 * (progress - c1)));
 	}
 #else
+	const int c = progress_max/2;
 	if (progress < c) 
 	{
 	  diffs.push_back(std::make_pair(values[i].first + offset,

@@ -17,8 +17,8 @@ namespace gpsshogi
   public:
     MajorPieceYBase() : EvalComponent(9) { }
     int eval(const osl::state::NumEffectState &state) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
     void showSummary(std::ostream &os) const;
     virtual const std::string name() const { return "MajorPieceYBase"; };
@@ -63,8 +63,8 @@ namespace gpsshogi
     // how about pawn under rook?
     RookPawn() : EvalComponent(1) { }
     int eval(const osl::state::NumEffectState &state) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
     void showSummary(std::ostream &os) const;
     const std::string name() const { return "RookPawn"; };
@@ -99,23 +99,23 @@ namespace gpsshogi
 	      bool attack) const;
   };
 
-  class AllMajor : public EvalComponent
+  class AllMajor : public EvalComponentMulti
   {
   public:
-    AllMajor() : EvalComponent(1) { }
-    int eval(const osl::state::NumEffectState &state) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    AllMajor() : EvalComponentMulti(1) { }
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights&) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os) const;
+    void showSummary(std::ostream &os, const MultiWeights&) const;
     const std::string name() const { return "AllMajor"; };
   };
 
-  class RookEffect : public EvalComponent
+  class RookEffect : public EvalComponentMulti
   {
   private:
-    int evalOne(const NumEffectState &state, const Position king,
-		const Piece rook, const Offset dir) const;
+    MultiInt evalOne(const NumEffectState &state, const Position king,
+		     const Piece rook, const Offset dir, const MultiWeights&) const;
     int index(Player p, Position pos, Position king, bool horizontal,
 	      bool promoted) const;
     void featureOne(const NumEffectState &state,
@@ -126,23 +126,23 @@ namespace gpsshogi
     bool is_attack;
   public:
     RookEffect(bool attack=true)
-      : EvalComponent(612), is_attack(attack) { } // 2 * 2 * 9 * 17
-    int eval(const osl::state::NumEffectState &state) const;
-    int evalWithUpdate(const NumEffectState &state, Move,
-		       int last_value) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+      : EvalComponentMulti(612), is_attack(attack) { } // 2 * 2 * 9 * 17
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& w) const;
+    MultiInt evalWithUpdate(const NumEffectState &state, Move,
+			    MultiInt last_value, const MultiWeights& w) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os) const;
+    void showSummary(std::ostream &os, const MultiWeights&) const;
     const std::string name() const {
       return is_attack ? "RookEffect" : "RookEffectDefense"; };
   };
 
-  class BishopEffect : public EvalComponent
+  class BishopEffect : public EvalComponentMulti
   {
   private:
-    int evalOne(const NumEffectState &state, const Position king,
-		const Piece bishop, const Direction dir) const;
+    MultiInt evalOne(const NumEffectState &state, const Position king,
+		     const Piece bishop, const Direction dir, const MultiWeights&) const;
     int index(Player p, Position pos, Position king, bool ur,
 	      bool promoted) const;
     void featureOne(const NumEffectState &state,
@@ -152,15 +152,15 @@ namespace gpsshogi
 		    CArray<int, 612>& feature) const;
     bool is_attack;
   public:
-    BishopEffect(bool attack=true)
-      : EvalComponent(612), is_attack(attack) { } // 2 * 2 * 9 * 17
-    int eval(const osl::state::NumEffectState &state) const;
-    int evalWithUpdate(const NumEffectState &state, Move,
-		       int last_value) const;
-    void features(const osl::state::NumEffectState &state, double& value,
-		  osl::stl::vector<std::pair<int, double> >&diffs,
+    explicit BishopEffect(bool attack=true)
+      : EvalComponentMulti(612), is_attack(attack) { } // 2 * 2 * 9 * 17
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& w) const;
+    MultiInt evalWithUpdate(const NumEffectState &state, Move,
+			    MultiInt last_value, const MultiWeights& w) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os) const;
+    void showSummary(std::ostream &os, const MultiWeights& w) const;
     const std::string name() const {
       return is_attack ? "BishopEffect" : "BishopEffectDefense"; };
   };
@@ -187,24 +187,6 @@ namespace gpsshogi
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
   };
   template <osl::Ptype MajorPiece>
-  class MajorEffectPiece : public EvalComponentBoth
-  {
-  public:
-    MajorEffectPiece() : EvalComponentBoth(new MajorEffectPieceFeatures<MajorPiece>()) { } 
-    CArray<int, 2> evalWithUpdateBoth(
-      const NumEffectState& state,
-      Move moved,
-      const CArray<int, 2> &last_values) const;
-  };
-
-  class RookEffectPiece : public MajorEffectPiece<ROOK>
-  {
-  };
-  class BishopEffectPiece : public MajorEffectPiece<BISHOP>
-  {
-  };
-
-  template <osl::Ptype MajorPiece>
   class MajorEffectPieceStages : public EvalComponentStages
   {
   public:
@@ -218,24 +200,6 @@ namespace gpsshogi
   {
   };
   class BishopEffectPieceStages : public MajorEffectPieceStages<BISHOP>
-  {
-  };
-
-  template <osl::Ptype MajorPiece>
-  class MajorEffectPieceQuad : public EvalComponentQuad
-  {
-  public:
-    MajorEffectPieceQuad() : EvalComponentQuad(new MajorEffectPieceFeatures<MajorPiece>()) { } 
-    CArray<int, 4> evalWithUpdateQuad(
-      const NumEffectState& state,
-      Move moved,
-      const CArray<int, 4> &last_values) const;
-  };
-
-  class RookEffectPieceQuad : public MajorEffectPieceQuad<ROOK>
-  {
-  };
-  class BishopEffectPieceQuad : public MajorEffectPieceQuad<BISHOP>
   {
   };
 

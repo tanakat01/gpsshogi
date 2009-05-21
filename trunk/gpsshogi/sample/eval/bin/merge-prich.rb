@@ -21,7 +21,7 @@ File.open(ARGV[0]) {|f|
   while l = f.gets
     l.chomp!
 
-    if l =~ /^#\*\s+([a-z]+)$/ then
+    if l =~ /^#\*\s+([a-z0-9]+)$/ then
       mode = $1
     elsif l =~ /^#/ then
       next

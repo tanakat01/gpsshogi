@@ -36,26 +36,18 @@ OpenMidEndingBase::~OpenMidEndingBase()
 void gpsshogi::
 OpenMidEndingBase::addFinished()
 {
-  dim = max_active = 0;
+  dim = max_active = legacy_one_dim = 0;
   for (size_t i = 0; i < flat.size(); ++i)
   {
     dim += flat[i].dimension();
     max_active += flat[i].maxActive();
   }
-  for (size_t i = 0; i < opening.size(); ++i)
+  for (size_t i = 0; i < legacy.size(); ++i)
   {
-    dim += opening[i].dimension();
-    max_active += opening[i].maxActive();
-  }
-  for (size_t i = 0; i < midgame.size(); ++i)
-  {
-    dim += midgame[i].dimension();
-    max_active += midgame[i].maxActive();
-  }
-  for (size_t i = 0; i < endgame.size(); ++i)
-  {
-    dim += endgame[i].dimension();
-    max_active += endgame[i].maxActive();
+    legacy_one_dim += legacy[i].dimensionOne();
+    dim += legacy[i].dimensionOne() * MultiInt::size();
+    max_active += legacy[i].maxActiveOne() * MultiInt::size();
+    legacy_weights.push_back(new MultiWeights(legacy[i].dimensionOne()));
   }
   for (size_t i = 0; i < triple.size(); ++i)
   {
@@ -100,10 +92,7 @@ class gpsshogi::OpenMidEndingBase::Stack : public EvalValueStack
     int sum;
     progress::experimental::TestProgress progress;
     CArray<int,OthersLimit> flat;
-    CArray<int,OthersLimit> opening;
-    CArray<int,OthersLimit> midgame;
-    CArray<int,OthersLimit> endgame;
-    bool opening_valid, endgame_valid;
+    CArray<MultiInt,OthersLimit> legacy;
     CArray<MultiInt ,OthersLimit> triple;
     Entry() : sum(0), progress(NumEffectState()) {}
   };
@@ -111,54 +100,27 @@ class gpsshogi::OpenMidEndingBase::Stack : public EvalValueStack
 public:  
   Stack(OpenMidEndingBase *ev, const NumEffectState& state) : eval(ev) { 
     assert((int)eval->flat.size() <= OthersLimit);
-    assert((int)eval->opening.size() <= OthersLimit);
-    assert((int)eval->midgame.size() <= OthersLimit);
-    assert((int)eval->endgame.size() <= OthersLimit);
+    assert((int)eval->legacy.size() <= OthersLimit);
     assert((int)eval->triple.size() <= OthersLimit);
     Entry e;
     e.sum = 0;
     e.progress = progress::experimental::TestProgress(state);
-    const int progress = eval->progress(e.progress.progress()), progress_max = ev->progressMax(), c = progress_max/2;
-    e.opening_valid = e.endgame_valid = false;
+    const int progress = eval->progress(e.progress.progress());
     for (size_t i=0; i<eval->flat.size(); ++i)
       e.flat[i] = eval->flat[i].eval(state);
-    if (progress < c) {
-      e.opening_valid = true;
-      for (size_t i=0; i<eval->opening.size(); ++i)
-	e.opening[i] = eval->opening[i].eval(state);
-    }
-    for (size_t i=0; i<eval->midgame.size(); ++i)
-      e.midgame[i] = eval->midgame[i].eval(state);
-    if (progress > c) {
-      e.endgame_valid = true;
-      for (size_t i=0; i<eval->endgame.size(); ++i)
-	e.endgame[i] = eval->endgame[i].eval(state);
-    }
     MultiInt multi_sum;
+    for (size_t i=0; i<eval->legacy.size(); ++i) {
+      e.legacy[i] = eval->legacyValue(i, state);
+      multi_sum += e.legacy[i];
+    }
     for (size_t i=0; i<eval->triple.size(); ++i) {
       e.triple[i] = eval->triple[i].evalMulti(state);
       multi_sum += e.triple[i];
     }
     // sum
     for (size_t i=0; i<eval->flat.size(); ++i)
-      e.sum += e.flat[i] * progress_max;
-    if (progress < c) {
-      for (size_t i=0; i<eval->opening.size(); ++i)
-	e.sum += e.opening[i] * 2*(c - progress);
-      for (size_t i=0; i<eval->midgame.size(); ++i)
-	e.sum += e.midgame[i] * 2*progress;
-      e.sum += multi_sum[0] * 2*(c - progress);
-      e.sum += multi_sum[1] * 2*progress;
-    }
-    else {
-      assert(progress >= c);
-      for (size_t i=0; i<eval->midgame.size(); ++i)
-	e.sum += e.midgame[i] * 2*(progress_max - progress);
-      for (size_t i=0; i<eval->endgame.size(); ++i)
-	e.sum += e.endgame[i] * 2*(progress - c);
-      e.sum += multi_sum[1] * 2*(progress_max - progress);
-      e.sum += multi_sum[2] * 2*(progress - c);
-    }
+      e.sum += e.flat[i];
+    e.sum = eval->compose(e.sum, multi_sum, progress);
     values.push(e);
   }
   void push(const NumEffectState& new_state, Move moved)
@@ -166,7 +128,6 @@ public:
     Entry e = values.top();
     e.sum = 0;
     e.progress.update(new_state, moved);
-    const int progress_max = eval->progressMax(), c = progress_max/2;
     const int progress = eval->progress(e.progress.progress());
     for (size_t i=0; i<eval->flat.size(); ++i)
     {
@@ -175,68 +136,19 @@ public:
       else
 	e.flat[i] = eval->flat[i].evalWithUpdate(new_state, moved, e.flat[i]);
     }
-    if (progress < c) 
-    {
-      if (e.opening_valid) 
-      {
-	for (size_t i=0; i<eval->opening.size(); ++i)
-	  e.opening[i] = eval->opening[i].evalWithUpdate(new_state, moved, e.opening[i]);
-      }
-      else 
-      {
-	for (size_t i=0; i<eval->opening.size(); ++i)
-	  e.opening[i] = eval->opening[i].eval(new_state);
-	e.opening_valid = true;
-      }
-    }
-    else
-      e.opening_valid = false;
-
-    for (size_t i=0; i<eval->midgame.size(); ++i)
-      e.midgame[i] = eval->midgame[i].evalWithUpdate(new_state, moved, e.midgame[i]);
-
-    if (progress > c) 
-    {
-      if (e.endgame_valid) 
-      {
-	for (size_t i=0; i<eval->endgame.size(); ++i)
-	  e.endgame[i] = eval->endgame[i].evalWithUpdate(new_state, moved, e.endgame[i]);
-      }
-      else 
-      {
-	for (size_t i=0; i<eval->endgame.size(); ++i)
-	  e.endgame[i] = eval->endgame[i].eval(new_state);
-	e.endgame_valid = true;
-      }
-    }
-    else
-      e.endgame_valid = false;
-
     MultiInt multi_sum;
+    for (size_t i=0; i<eval->legacy.size(); ++i) {
+      e.legacy[i] = eval->legacyValue(i, new_state); // todo
+      multi_sum += e.legacy[i];
+    }
     for (size_t i=0; i<eval->triple.size(); ++i) {
       e.triple[i] = eval->triple[i].evalWithUpdateMulti(new_state, moved, e.triple[i]);
       multi_sum += e.triple[i];
     }
     // sum
     for (size_t i=0; i<eval->flat.size(); ++i)
-      e.sum += e.flat[i] * progress_max;
-    if (progress < c) {
-      for (size_t i=0; i<eval->opening.size(); ++i)
-	e.sum += e.opening[i] * 2*(c - progress);
-      for (size_t i=0; i<eval->midgame.size(); ++i)
-	e.sum += e.midgame[i] * 2*progress;
-      e.sum += multi_sum[0] * 2*(c - progress);
-      e.sum += multi_sum[1] * 2*progress;
-    }
-    else {
-      assert(progress >= c);
-      for (size_t i=0; i<eval->midgame.size(); ++i)
-	e.sum += e.midgame[i] * 2*(progress_max - progress);
-      for (size_t i=0; i<eval->endgame.size(); ++i)
-	e.sum += e.endgame[i] * 2*(progress-c);
-      e.sum += multi_sum[1] * 2*(progress_max - progress);
-      e.sum += multi_sum[2] * 2*(progress-c);
-    }
+      e.sum += e.flat[i];
+    e.sum = eval->compose(e.sum, multi_sum, progress);
     values.push(e);
   }
   void pop() { assert(! values.empty()); values.pop(); }
@@ -270,8 +182,8 @@ int gpsshogi::
 OpenMidEndingBase::openingValue(const NumEffectState& state) const
 {
   int sum = 0;
-  for (size_t i=0; i<opening.size(); ++i)
-    sum += opening[i].eval(state);
+  for (size_t i=0; i<legacy.size(); ++i)
+    sum += legacyValue(i, state)[0];
   for (size_t i = 0; i < triple.size(); ++i)
     sum += triple[i].evalMulti(state)[0];
   return sum;
@@ -280,29 +192,74 @@ int gpsshogi::
 OpenMidEndingBase::midgameValue(const NumEffectState& state) const
 {
   int sum = 0;
-  for (size_t i=0; i<midgame.size(); ++i)
-    sum += midgame[i].eval(state);
+  for (size_t i=0; i<legacy.size(); ++i)
+    sum += legacyValue(i, state)[1];
   for (size_t i = 0; i < triple.size(); ++i)
     sum += triple[i].evalMulti(state)[1];
   return sum;
 }
+#ifdef EVAL_QUAD
+int gpsshogi::
+OpenMidEndingBase::midgame2Value(const NumEffectState& state) const
+{
+  int sum = 0;
+  for (size_t i=0; i<legacy.size(); ++i)
+    sum += legacyValue(i, state)[2];
+  for (size_t i = 0; i < triple.size(); ++i)
+    sum += triple[i].evalMulti(state)[2];
+  return sum;
+}
+#endif
 int gpsshogi::
 OpenMidEndingBase::endgameValue(const NumEffectState& state) const
 {
   int sum = 0;
-  for (size_t i=0; i<endgame.size(); ++i)
-    sum += endgame[i].eval(state);
+  for (size_t i=0; i<legacy.size(); ++i)
+    sum += legacyValue(i, state)[EndgameIndex];
   for (size_t i = 0; i < triple.size(); ++i)
-    sum += triple[i].evalMulti(state)[2];
+    sum += triple[i].evalMulti(state)[EndgameIndex];
   return sum;
+}
+
+osl::MultiInt gpsshogi::
+OpenMidEndingBase::legacyValue(size_t i, const NumEffectState& state) const
+{
+  assert(i < legacy.size());
+  return legacy[i].eval(state, legacy_weights[i]);
 }
 
 int gpsshogi::
 OpenMidEndingBase::eval(const NumEffectState& state) const
 {
   // TODO: optimize this to use "tri" more effectively.
-  const int progress_max = progressMax(), c = progress_max/2;
+  const int progress_max = progressMax();
   const int progress = this->progress(state);
+#ifdef EVAL_QUAD
+  const int c0 = progress_max/3, c1 = c0*2, w2 = progress_max - c1;
+  int c0_c = c0, w2_c = w2;
+  if (! progress_max_16) {
+    c0_c = w2_c = 1;
+    assert(c0 == w2);
+  }
+  int sum = progressIndependentValue(state) * c0_c * w2;
+  if (progress < c0) {
+    const int scale = w2_c * (c0 - progress);
+    sum += openingValue(state) * scale;
+  }
+  if (progress > 0 && progress < c1) {
+    const int scale = (progress < c0) ? (w2_c * progress) : (w2_c * (c1 - progress));
+    sum += midgameValue(state) * scale;
+  }
+  if (progress > c0) {
+    const int scale = (progress < c1) ? (w2_c * (progress-c0)) : (c0_c * (progress_max - progress));
+    sum += midgame2Value(state) * scale;
+  }
+  if (progress > c1) {
+    const int scale = c0_c * (progress - c1);
+    sum += endgameValue(state) * scale;
+  }
+#else
+  const int c = progress_max/2;
   int sum = progressIndependentValue(state) * progress_max;
   if (progress < c) 
   {
@@ -314,6 +271,7 @@ OpenMidEndingBase::eval(const NumEffectState& state) const
     sum += midgameValue(state) * 2*(progress_max - progress);
     sum += endgameValue(state) * 2*(progress - c);
   }
+#endif
   return sum;
 }
 
@@ -336,17 +294,11 @@ OpenMidEndingBase::save(const char *filename) const
     for (size_t j=0; j<flat[i].dimension(); ++j)
       os << flat[i].value(j) << std::endl;
   }
-  for (size_t i=0; i<opening.size(); ++i) {
-    for (size_t j=0; j<opening[i].dimension(); ++j)
-      os << opening[i].value(j) << std::endl;
-  }
-  for (size_t i=0; i<midgame.size(); ++i) {
-    for (size_t j=0; j<midgame[i].dimension(); ++j)
-      os << midgame[i].value(j) << std::endl;
-  }
-  for (size_t i=0; i<endgame.size(); ++i) {
-    for (size_t j=0; j<endgame[i].dimension(); ++j)
-      os << endgame[i].value(j) << std::endl;
+  for (size_t s=0; s<MultiInt::size(); ++s) {
+    for (size_t i=0; i<legacy.size(); ++i) {
+      for (size_t j=0; j<legacy[i].dimensionOne(); ++j)
+	os << legacy_weights[i].value(j)[s] << std::endl;
+    }
   }
   for (size_t i=0; i<triple.size(); ++i) {
     for (size_t j=0; j<triple[i].dimension(); ++j)
@@ -366,15 +318,24 @@ OpenMidEndingBase::save(const char *filename) const
     for (size_t i=0; i<flat.size(); ++i) 
       os << flat[i].name() << " " << flat[i].dimension() << std::endl;
     os << "#* opening" << std::endl;
-    for (size_t i=0; i<opening.size(); ++i) 
-      os << opening[i].name() << " " << opening[i].dimension() << std::endl;
+    for (size_t i=0; i<legacy.size(); ++i) 
+      os << legacy[i].name() << " " << legacy[i].dimensionOne() << std::endl;
     os << "#* midgame" << std::endl;
-    for (size_t i=0; i<midgame.size(); ++i) 
-      os << midgame[i].name() << " " << midgame[i].dimension() << std::endl;
+    for (size_t i=0; i<legacy.size(); ++i) 
+      os << legacy[i].name() << " " << legacy[i].dimensionOne() << std::endl;
+#ifdef EVAL_QUAD
+    os << "#* midgame2" << std::endl;
+    for (size_t i=0; i<legacy.size(); ++i) 
+      os << legacy[i].name() << " " << legacy[i].dimensionOne() << std::endl;
+#endif
     os << "#* endgame" << std::endl;
-    for (size_t i=0; i<endgame.size(); ++i) 
-      os << endgame[i].name() << " " << endgame[i].dimension() << std::endl;
+    for (size_t i=0; i<legacy.size(); ++i) 
+      os << legacy[i].name() << " " << legacy[i].dimensionOne() << std::endl;
+#ifdef EVAL_QUAD
+    os << "#* quadruple" << std::endl;
+#else
     os << "#* triple" << std::endl;
+#endif
     for (size_t i=0; i<triple.size(); ++i) 
       os << triple[i].name() << " " << triple[i].dimension() << std::endl;
   }
@@ -391,18 +352,16 @@ OpenMidEndingBase::setWeight(const double *w)
     flat[i].setWeightScale(&w[0]+dim, pawn);
     dim += flat[i].dimension();
   }
-  for (size_t i=0; i<opening.size(); ++i) {
-    opening[i].setWeightScale(&w[0]+dim, pawn);
-    dim += opening[i].dimension();
+  for (size_t i=0; i<legacy.size(); ++i) {
+    for (size_t j=0; j<legacy[i].dimensionOne(); ++j) {
+      MultiInt value;
+      for (size_t s=0; s<value.size(); ++s)
+	value[s] = (int)round(w[legacy_one_dim*s + dim + j] * pawn);
+      legacy_weights[i].setValue(j, value);
+    }
+    dim += legacy[i].dimensionOne();
   }
-  for (size_t i=0; i<midgame.size(); ++i) {
-    midgame[i].setWeightScale(&w[0]+dim, pawn);
-    dim += midgame[i].dimension();
-  }
-  for (size_t i=0; i<endgame.size(); ++i) {
-    endgame[i].setWeightScale(&w[0]+dim, pawn);
-    dim += endgame[i].dimension();
-  }
+  dim += legacy_one_dim*(MultiInt::size()-1);
   for (size_t i=0; i<triple.size(); ++i) {
     triple[i].setWeightScale(&w[0]+dim, pawn);
     dim += triple[i].dimension();
@@ -417,17 +376,12 @@ OpenMidEndingBase::saveWeight(double *w) const
     flat[i].saveWeight(&w[0]+dim);
     dim += flat[i].dimension();
   }
-  for (size_t i=0; i<opening.size(); ++i) {
-    opening[i].saveWeight(&w[0]+dim);
-    dim += opening[i].dimension();
-  }
-  for (size_t i=0; i<midgame.size(); ++i) {
-    midgame[i].saveWeight(&w[0]+dim);
-    dim += midgame[i].dimension();
-  }
-  for (size_t i=0; i<endgame.size(); ++i) {
-    endgame[i].saveWeight(&w[0]+dim);
-    dim += endgame[i].dimension();
+  for (size_t s=0; s<MultiInt::size(); ++s) {
+    for (size_t i=0; i<legacy.size(); ++i) {
+      for (size_t j=0; j<legacy[i].dimensionOne(); ++j)
+	w[j+dim] = legacy_weights[i].value(j)[s];
+      dim += legacy[i].dimensionOne();
+    }
   }
   for (size_t i=0; i<triple.size(); ++i) {
     triple[i].saveWeight(&w[0]+dim);
@@ -437,61 +391,84 @@ OpenMidEndingBase::saveWeight(double *w) const
 
 void gpsshogi::
 OpenMidEndingBase::features(const NumEffectState& state, double& value,
-			       vector<std::pair<int, double> >& out,
-			       int offset) const
+			    vector<std::pair<int, double> >& out,
+			    int offset) const
 {
-  const int progress_max = progressMax(), c = progress_max/2;
+  const int progress_max = progressMax();
   const int progress = this->progress(state);
+#ifdef EVAL_QUAD
+  const int c0 = progress_max/3, c1 = c0*2, w2 = progress_max - c1;
+  const int flat_scale = c0 * w2;
+#else
+  const int c = progress_max/2;
+  const int flat_scale = progress_max;
+#endif
+  value = 0.0;
   int dim = 0;
   for (size_t i=0; i<flat.size(); ++i) {
     double his_value = 0.0;
     flat[i].features(state, his_value, out, offset+dim);
-    value += his_value * progress_max;
+    value += his_value;
     dim += flat[i].dimension();
   }
   size_t start = out.size();
   for (size_t i = 0; i < start; ++i) {
-    out[i].second *= progress_max;
-  }
-  start = out.size();
-  for (size_t i=0; i<opening.size(); ++i) {
-    if (progress < c) {
-      double his_value = 0.0;
-      opening[i].features(state, his_value, out, offset+dim);
-      value += his_value * 2*(c - progress);
-    }
-    dim += opening[i].dimension();
-  }
-  for (size_t i = start; i < out.size(); ++i) {
-    out[i].second *= 2*(c - progress);
-  }
-  start = out.size();
-  const int scale = (progress < c) ? (2*progress) : (2*(progress_max - progress));
-  for (size_t i=0; i<midgame.size(); ++i) {
-    if (progress) {
-      double his_value = 0.0;
-      midgame[i].features(state, his_value, out, offset+dim);
-      value += his_value * scale;
-    }
-    dim += midgame[i].dimension();
-  }
-  for (size_t i = start; i < out.size(); ++i) {
-    out[i].second *= scale;
-  }
-  start = out.size();
-  for (size_t i=0; i<endgame.size(); ++i) {
-    if (progress > c) {
-      double his_value = 0.0;
-      endgame[i].features(state, his_value, out, offset+dim);
-      value += his_value * 2*(progress-c);
-    }
-    dim += endgame[i].dimension();
-  }
-  for (size_t i = start; i < out.size(); ++i) {
-    out[i].second *= 2*(progress-c);
+    out[i].second *= flat_scale;
   }
   start = out.size();
   MultiInt multi_sum;
+  for (size_t i=0; i<legacy.size(); ++i) {
+    index_list_t his_features;
+    legacy[i].featuresNonUniq(state, his_features, 0);
+    for (size_t j=0; j<his_features.size(); ++j) {
+      MultiInt w = legacy_weights[i].value(his_features[j].first);
+      multi_sum += EvalComponentStages::multiply(w, (int)his_features[j].second);
+#ifdef EVAL_QUAD
+      // [0, c0]  : w2*(opening * (c0 - progress) + midgame * progress)
+      // [c0,c1]  : w2*(midgame * (c1 - progress) + midgame2 * (progress-c0))
+      // [c1,pmax]: c0*(midgame2 * (pmax - progress) + endgame * (progress - c1))
+      if (progress < c0) 
+      {
+	out.push_back(std::make_pair(his_features[j].first + offset + dim,
+				     his_features[j].second * w2 * (c0 - progress)));
+	out.push_back(std::make_pair(his_features[j].first + offset + dim + legacy_one_dim,
+				     his_features[j].second * w2 * progress));
+      }
+      else if (progress < c1) 
+      {
+	out.push_back(std::make_pair(his_features[j].first + offset + dim + legacy_one_dim,
+				     his_features[j].second * w2 * (c1 - progress)));
+	out.push_back(std::make_pair(his_features[j].first + offset + dim + legacy_one_dim*2,
+				     his_features[j].second * w2 * (progress - c0)));
+      }
+      else 
+      {
+	out.push_back(std::make_pair(his_features[j].first + offset + dim + legacy_one_dim*2,
+				     his_features[j].second * c0 * (progress_max - progress)));
+	out.push_back(std::make_pair(his_features[j].first + offset + dim + legacy_one_dim*3,
+				     his_features[j].second * c0 * (progress - c1)));
+      }
+#else
+      if (progress < c) 
+      {
+	out.push_back(std::make_pair(his_features[j].first + offset + dim,
+				     his_features[j].second * 2 * (c - progress)));
+	out.push_back(std::make_pair(his_features[j].first + offset + dim + legacy_one_dim,
+				     his_features[j].second * 2 * progress));
+      }
+      else 
+      {
+	out.push_back(std::make_pair(his_features[j].first + offset + dim + legacy_one_dim,
+				     his_features[j].second * 2 * (progress_max - progress)));
+	out.push_back(std::make_pair(his_features[j].first + offset + dim + legacy_one_dim*2,
+				     his_features[j].second * 2 * (progress - c)));
+      }
+#endif
+    }
+    dim += legacy[i].dimensionOne();
+  }
+  dim += legacy_one_dim * (MultiInt::size()-1);
+  start = out.size();
   for (size_t i=0; i<triple.size(); ++i) {
     MultiInt his_value;
     triple[i].featuresMulti(state, his_value, out, offset+dim,
@@ -499,16 +476,7 @@ OpenMidEndingBase::features(const NumEffectState& state, double& value,
     multi_sum += his_value;
     dim += triple[i].dimension();
   }
-  if (progress < c) 
-  {
-    value += multi_sum[0] * 2*(c - progress);
-    value += multi_sum[1] * 2*progress;
-  }
-  else 
-  {
-    value += multi_sum[1] * 2*(progress_max - progress);
-    value += multi_sum[2] * 2*(progress - c);
-  }
+  value = compose(value, multi_sum, progress);
   assert(out.size() <= maxActive());
 }
 
@@ -517,12 +485,11 @@ OpenMidEndingBase::showSummary(std::ostream& os) const
 {
   for (size_t i=0; i<flat.size(); ++i)
     flat[i].showSummary(os);
-  for (size_t i=0; i<opening.size(); ++i)
-    opening[i].showSummary(os);
-  for (size_t i=0; i<midgame.size(); ++i)
-    midgame[i].showSummary(os);
-  for (size_t i=0; i<endgame.size(); ++i)
-    endgame[i].showSummary(os);
+  for (size_t s=0; s<MultiInt::size(); ++s) {
+    for (size_t i=0; i<legacy.size(); ++i) {
+      legacy[i].showSummary(os, legacy_weights[i]);
+    }
+  }
   for (size_t i=0; i<triple.size(); ++i)
     triple[i].showSummary(os);
 }
@@ -532,12 +499,11 @@ OpenMidEndingBase::showAll(std::ostream& os) const
 {
   for (size_t i=0; i<flat.size(); ++i)
     flat[i].showAll(os);
-  for (size_t i=0; i<opening.size(); ++i)
-    opening[i].showAll(os);
-  for (size_t i=0; i<midgame.size(); ++i)
-    midgame[i].showAll(os);
-  for (size_t i=0; i<endgame.size(); ++i)
-    endgame[i].showAll(os);
+  for (size_t s=0; s<MultiInt::size(); ++s) {
+    for (size_t i=0; i<legacy.size(); ++i) {
+      legacy[i].showAll(os, legacy_weights[i]);
+    }
+  }
   for (size_t i=0; i<triple.size(); ++i)
     triple[i].showAll(os);
 }
@@ -547,12 +513,8 @@ OpenMidEndingBase::setRandom()
 {
   for (size_t i=0; i<flat.size(); ++i)
     flat[i].setRandom();
-  for (size_t i=0; i<opening.size(); ++i)
-    opening[i].setRandom();
-  for (size_t i=0; i<midgame.size(); ++i)
-    midgame[i].setRandom();
-  for (size_t i=0; i<endgame.size(); ++i)
-    endgame[i].setRandom();
+  for (size_t i=0; i<legacy.size(); ++i)
+    legacy_weights[i].setRandom();
   for (size_t i=0; i<triple.size(); ++i)
     triple[i].setRandom();
 }
@@ -561,17 +523,17 @@ int gpsshogi::
 OpenMidEndingBase::pieceValue(const NumEffectState& state, Piece p) const
 {
   int sum = 0;
+  MultiInt multi_sum;
   for (size_t i=0; i<flat.size(); ++i)
     sum += flat[i].pieceValue(state, p);
-  for (size_t i=0; i<opening.size(); ++i)
-    sum += opening[i].pieceValue(state, p);
-  for (size_t i=0; i<midgame.size(); ++i)
-    sum += midgame[i].pieceValue(state, p);
-  for (size_t i=0; i<endgame.size(); ++i)
-    sum += endgame[i].pieceValue(state, p);
+  for (size_t s=0; s<MultiInt::size(); ++s) {
+    for (size_t i=0; i<legacy.size(); ++i) {
+      multi_sum += legacy[i].pieceValue(state, p, legacy_weights[i]);
+    }
+  }
   for (size_t i=0; i<triple.size(); ++i)
-    sum += triple[i].pieceValue(state, p);
-  return sum;
+    multi_sum += triple[i].pieceValue(state, p);
+  return compose(sum, multi_sum, progress(state));
 }
 
 bool gpsshogi::
@@ -602,11 +564,7 @@ gpsshogi::OpenMidEndingForTest::
 OpenMidEndingForTest(int richness) : OpenMidEndingBase(true)
 {
   flat.push_back(new PieceEvalComponent);
-  if (richness > 0) 
-  {
-    midgame.push_back(new PieceEvalComponent);
-    endgame.push_back(new PieceEvalComponent);
-  }
+  // legacy.push_back(new PieceEvalComponent);
   addFinished();
 }
 
@@ -622,104 +580,43 @@ KOpenMidEnding() : OpenMidEndingBase(true)
 {
   flat.push_back(new PieceEvalComponent);
   flat.push_back(new PiecePair);
-  flat.push_back(new King25Effect);
-  flat.push_back(new King25EffectY);
+  flat.push_back(new King25EffectAttack);
+  flat.push_back(new King25EffectYAttack);
   flat.push_back(new ProgressBonus2);
   flat.push_back(new ProgressBonusAttackDefense);
   flat.push_back(new ProgressBonusAttackDefenseAll);
   // 
-  opening.push_back(new PieceStand);
-  opening.push_back(new Pin);
-  opening.push_back(new King25EffectEach);
-  opening.push_back(new PawnDrop);
-  opening.push_back(new PawnDrop(false));
-  opening.push_back(new NoPawnOnStand);
-  opening.push_back(new GoldRetreat);
-  opening.push_back(new SilverRetreat);
-  opening.push_back(new KnightAdvance);
-  opening.push_back(new AllMajor);
-  opening.push_back(new KingXBlocked);
-  opening.push_back(new KingXBlockedY);
-  opening.push_back(new AllGold);
-  opening.push_back(new PtypeX);
-  opening.push_back(new PtypeY);
-  opening.push_back(new AnagumaEmpty);
-  opening.push_back(new NonPawnPieceStand);
-  opening.push_back(new King25Effect(false));
-  opening.push_back(new King25EffectY(false));
-  opening.push_back(new RookMobility);
-  opening.push_back(new BishopMobility);
-  opening.push_back(new LanceMobility);
-  opening.push_back(new RookEffect);
-  opening.push_back(new RookEffect(false));
-  opening.push_back(new BishopEffect);
-  opening.push_back(new BishopEffect(false));
-  opening.push_back(new PawnAdvance);
-  opening.push_back(new PawnDropY(false));
-  opening.push_back(new PawnDropY);
-  opening.push_back(new KnightCheck);
+  legacy.push_back(new PieceStand);
+  legacy.push_back(new Pin);
+  legacy.push_back(new King25EffectEach);
+  legacy.push_back(new PawnDrop);
+  legacy.push_back(new PawnDrop(false));
+  legacy.push_back(new NoPawnOnStand);
+  legacy.push_back(new GoldRetreat);
+  legacy.push_back(new SilverRetreat);
+  legacy.push_back(new KnightAdvance);
+  legacy.push_back(new AllMajor);
+  legacy.push_back(new KingXBlocked);
+  legacy.push_back(new KingXBlockedY);
+  legacy.push_back(new AllGold);
+  legacy.push_back(new PtypeX);
+  legacy.push_back(new PtypeY);
+  legacy.push_back(new AnagumaEmpty);
+  legacy.push_back(new NonPawnPieceStand);
+  legacy.push_back(new King25EffectDefense);
+  legacy.push_back(new King25EffectYDefense);
+  legacy.push_back(new RookMobility);
+  legacy.push_back(new BishopMobility);
+  legacy.push_back(new LanceMobility);
+  legacy.push_back(new RookEffect);
+  legacy.push_back(new RookEffect(false));
+  legacy.push_back(new BishopEffect);
+  legacy.push_back(new BishopEffect(false));
+  legacy.push_back(new PawnAdvance);
+  legacy.push_back(new PawnDropY(false));
+  legacy.push_back(new PawnDropY);
+  legacy.push_back(new KnightCheck);
   // 
-  midgame.push_back(new PieceStand);
-  midgame.push_back(new Pin);
-  midgame.push_back(new King25EffectEach);
-  midgame.push_back(new PawnDrop);
-  midgame.push_back(new PawnDrop(false));
-  midgame.push_back(new NoPawnOnStand);
-  midgame.push_back(new GoldRetreat);
-  midgame.push_back(new SilverRetreat);
-  midgame.push_back(new KnightAdvance);
-  midgame.push_back(new AllMajor);
-  midgame.push_back(new KingXBlocked);
-  midgame.push_back(new KingXBlockedY);
-  midgame.push_back(new AllGold);
-  midgame.push_back(new PtypeX);
-  midgame.push_back(new PtypeY);
-  midgame.push_back(new AnagumaEmpty);
-  midgame.push_back(new NonPawnPieceStand);
-  midgame.push_back(new King25Effect(false));
-  midgame.push_back(new King25EffectY(false));
-  midgame.push_back(new RookMobility);
-  midgame.push_back(new BishopMobility);
-  midgame.push_back(new LanceMobility);
-  midgame.push_back(new RookEffect);
-  midgame.push_back(new RookEffect(false));
-  midgame.push_back(new BishopEffect);
-  midgame.push_back(new BishopEffect(false));
-  midgame.push_back(new PawnAdvance);
-  midgame.push_back(new PawnDropY(false));
-  midgame.push_back(new PawnDropY);
-  midgame.push_back(new KnightCheck);
-  //
-  endgame.push_back(new PieceStand);
-  endgame.push_back(new Pin);
-  endgame.push_back(new King25EffectEach);
-  endgame.push_back(new PawnDrop);
-  endgame.push_back(new PawnDrop(false));
-  endgame.push_back(new NoPawnOnStand);
-  endgame.push_back(new GoldRetreat);
-  endgame.push_back(new SilverRetreat);
-  endgame.push_back(new KnightAdvance);
-  endgame.push_back(new AllMajor);
-  endgame.push_back(new KingXBlocked);
-  endgame.push_back(new KingXBlockedY);
-  endgame.push_back(new AllGold);
-  endgame.push_back(new PtypeX);
-  endgame.push_back(new PtypeY);
-  endgame.push_back(new AnagumaEmpty);
-  endgame.push_back(new NonPawnPieceStand);
-  endgame.push_back(new King25Effect(false));
-  endgame.push_back(new King25EffectY(false));
-  endgame.push_back(new RookMobility);
-  endgame.push_back(new BishopMobility);
-  endgame.push_back(new LanceMobility);
-  endgame.push_back(new RookEffect);
-  endgame.push_back(new RookEffect(false));
-  endgame.push_back(new BishopEffect);
-  endgame.push_back(new BishopEffect(false));
-  endgame.push_back(new PawnAdvance);
-  endgame.push_back(new PawnDropY(false));
-  endgame.push_back(new PawnDropY);
-  endgame.push_back(new KnightCheck);
   triple.push_back(new PieceKingRelativeStages);
   triple.push_back(new EvalComponentStages(new NonPawnPieceStandCombination));
   triple.push_back(new EvalComponentStages(new NonPawnPieceStandTurn));
@@ -800,104 +697,43 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
 {
   flat.push_back(new PieceEvalComponent);
   flat.push_back(new PiecePair);
-  flat.push_back(new King25Effect);
-  flat.push_back(new King25EffectY);
+  flat.push_back(new King25EffectAttack);
+  flat.push_back(new King25EffectYAttack);
   flat.push_back(new ProgressBonus2);
   flat.push_back(new ProgressBonusAttackDefense);
   flat.push_back(new ProgressBonusAttackDefenseAll);
   // 
-  opening.push_back(new PieceStand);
-  opening.push_back(new Pin);
-  opening.push_back(new King25EffectEach);
-  opening.push_back(new PawnDrop);
-  opening.push_back(new PawnDrop(false));
-  opening.push_back(new NoPawnOnStand);
-  opening.push_back(new GoldRetreat);
-  opening.push_back(new SilverRetreat);
-  opening.push_back(new KnightAdvance);
-  opening.push_back(new AllMajor);
-  opening.push_back(new KingXBlocked);
-  opening.push_back(new KingXBlockedY);
-  opening.push_back(new AllGold);
-  opening.push_back(new PtypeX);
-  opening.push_back(new PtypeY);
-  opening.push_back(new AnagumaEmpty);
-  opening.push_back(new NonPawnPieceStand);
-  opening.push_back(new King25Effect(false));
-  opening.push_back(new King25EffectY(false));
-  opening.push_back(new RookMobility);
-  opening.push_back(new BishopMobility);
-  opening.push_back(new LanceMobility);
-  opening.push_back(new RookEffect);
-  opening.push_back(new RookEffect(false));
-  opening.push_back(new BishopEffect);
-  opening.push_back(new BishopEffect(false));
-  opening.push_back(new PawnAdvance);
-  opening.push_back(new PawnDropY(false));
-  opening.push_back(new PawnDropY);
-  opening.push_back(new KnightCheck);
+  legacy.push_back(new PieceStand);
+  legacy.push_back(new Pin);
+  legacy.push_back(new King25EffectEach);
+  legacy.push_back(new PawnDrop);
+  legacy.push_back(new PawnDrop(false));
+  legacy.push_back(new NoPawnOnStand);
+  legacy.push_back(new GoldRetreat);
+  legacy.push_back(new SilverRetreat);
+  legacy.push_back(new KnightAdvance);
+  legacy.push_back(new AllMajor);
+  legacy.push_back(new KingXBlocked);
+  legacy.push_back(new KingXBlockedY);
+  legacy.push_back(new AllGold);
+  legacy.push_back(new PtypeX);
+  legacy.push_back(new PtypeY);
+  legacy.push_back(new AnagumaEmpty);
+  legacy.push_back(new NonPawnPieceStand);
+  legacy.push_back(new King25EffectDefense);
+  legacy.push_back(new King25EffectYDefense);
+  legacy.push_back(new RookMobility);
+  legacy.push_back(new BishopMobility);
+  legacy.push_back(new LanceMobility);
+  legacy.push_back(new RookEffect);
+  legacy.push_back(new RookEffect(false));
+  legacy.push_back(new BishopEffect);
+  legacy.push_back(new BishopEffect(false));
+  legacy.push_back(new PawnAdvance);
+  legacy.push_back(new PawnDropY(false));
+  legacy.push_back(new PawnDropY);
+  legacy.push_back(new KnightCheck);
   // 
-  midgame.push_back(new PieceStand);
-  midgame.push_back(new Pin);
-  midgame.push_back(new King25EffectEach);
-  midgame.push_back(new PawnDrop);
-  midgame.push_back(new PawnDrop(false));
-  midgame.push_back(new NoPawnOnStand);
-  midgame.push_back(new GoldRetreat);
-  midgame.push_back(new SilverRetreat);
-  midgame.push_back(new KnightAdvance);
-  midgame.push_back(new AllMajor);
-  midgame.push_back(new KingXBlocked);
-  midgame.push_back(new KingXBlockedY);
-  midgame.push_back(new AllGold);
-  midgame.push_back(new PtypeX);
-  midgame.push_back(new PtypeY);
-  midgame.push_back(new AnagumaEmpty);
-  midgame.push_back(new NonPawnPieceStand);
-  midgame.push_back(new King25Effect(false));
-  midgame.push_back(new King25EffectY(false));
-  midgame.push_back(new RookMobility);
-  midgame.push_back(new BishopMobility);
-  midgame.push_back(new LanceMobility);
-  midgame.push_back(new RookEffect);
-  midgame.push_back(new RookEffect(false));
-  midgame.push_back(new BishopEffect);
-  midgame.push_back(new BishopEffect(false));
-  midgame.push_back(new PawnAdvance);
-  midgame.push_back(new PawnDropY(false));
-  midgame.push_back(new PawnDropY);
-  midgame.push_back(new KnightCheck);
-  //
-  endgame.push_back(new PieceStand);
-  endgame.push_back(new Pin);
-  endgame.push_back(new King25EffectEach);
-  endgame.push_back(new PawnDrop);
-  endgame.push_back(new PawnDrop(false));
-  endgame.push_back(new NoPawnOnStand);
-  endgame.push_back(new GoldRetreat);
-  endgame.push_back(new SilverRetreat);
-  endgame.push_back(new KnightAdvance);
-  endgame.push_back(new AllMajor);
-  endgame.push_back(new KingXBlocked);
-  endgame.push_back(new KingXBlockedY);
-  endgame.push_back(new AllGold);
-  endgame.push_back(new PtypeX);
-  endgame.push_back(new PtypeY);
-  endgame.push_back(new AnagumaEmpty);
-  endgame.push_back(new NonPawnPieceStand);
-  endgame.push_back(new King25Effect(false));
-  endgame.push_back(new King25EffectY(false));
-  endgame.push_back(new RookMobility);
-  endgame.push_back(new BishopMobility);
-  endgame.push_back(new LanceMobility);
-  endgame.push_back(new RookEffect);
-  endgame.push_back(new RookEffect(false));
-  endgame.push_back(new BishopEffect);
-  endgame.push_back(new BishopEffect(false));
-  endgame.push_back(new PawnAdvance);
-  endgame.push_back(new PawnDropY(false));
-  endgame.push_back(new PawnDropY);
-  endgame.push_back(new KnightCheck);
   triple.push_back(new PieceKingRelativeStages);
   triple.push_back(new EvalComponentStages(new NonPawnPieceStandCombination));
   triple.push_back(new EvalComponentStages(new NonPawnPieceStandTurn));

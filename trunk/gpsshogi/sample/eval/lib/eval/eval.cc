@@ -216,12 +216,66 @@ EvalComponent::evalWithUpdate(const NumEffectState& state, Move moved, int last_
   return eval(state);
 }
 
-/* ------------------------------------------------------------------------- */
+void gpsshogi::
+EvalComponent::features(const NumEffectState& state, double& value,
+			vector<std::pair<int, double> >& out, int offset) const
+{
+  value = 0;
+  index_list_t values;
+  featuresNonUniq(state, values, offset);
+#ifndef L1BALL_NO_SORT
+#  error "add uniqWrite here"
+#endif
+  for (size_t i=0; i<values.size(); ++i) {
+    value += this->value(values[i].first - offset) * values[i].second;
+    out.push_back(std::make_pair(values[i].first, (double)values[i].second));
+  }
+}
+
+
 
 gpsshogi::
-EvalComponentBoth::~EvalComponentBoth()
+EvalComponentMulti::~EvalComponentMulti()
 {
 }
+
+osl::MultiInt gpsshogi::
+EvalComponentMulti::eval(const NumEffectState& state, const MultiWeights& weights) const
+{
+  index_list_t features;
+  featuresNonUniq(state, features, 0);
+  MultiInt result;
+  for (size_t j=0; j<features.size(); ++j) {
+    const MultiInt w = weights.value(features[j].first);
+    result += EvalComponentStages::multiply(w, features[j].second);
+  }
+  return result;
+}
+
+osl::MultiInt gpsshogi::
+EvalComponentMulti::evalWithUpdate(const NumEffectState& state, Move, MultiInt, const MultiWeights& weights) const
+{
+  return eval(state, weights);
+}
+
+void gpsshogi::
+EvalComponentMulti::showSummary(std::ostream& os, const MultiWeights& w) const
+{
+}
+
+void gpsshogi::
+EvalComponentMulti::showAll(std::ostream& os, const MultiWeights& w) const
+{
+  showSummary(os, w);
+}
+
+osl::MultiInt gpsshogi::
+EvalComponentMulti::pieceValue(const NumEffectState&, Piece, const MultiWeights&) const
+{
+  return MultiInt();
+}
+
+/* ------------------------------------------------------------------------- */
 
 gpsshogi::
 FeaturesOneNonUniq::~FeaturesOneNonUniq()
@@ -246,10 +300,10 @@ FeaturesOneNonUniq::showAllOne(const Weights&,
 {
 }
 
-int gpsshogi::
-FeaturesOneNonUniq::pieceValue(const NumEffectState&, Piece) const
+osl::MultiInt gpsshogi::
+FeaturesOneNonUniq::pieceValue(const NumEffectState&, Piece, const MultiWeights&) const
 {
-  return 0;
+  return MultiInt();
 }
 
 /* ------------------------------------------------------------------------- */

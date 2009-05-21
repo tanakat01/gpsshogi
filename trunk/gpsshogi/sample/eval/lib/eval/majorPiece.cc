@@ -24,11 +24,10 @@ int gpsshogi::MajorPieceYBase<MajorPiece>::eval(const NumEffectState &state) con
 
 template <osl::Ptype MajorPiece>
 void gpsshogi::
-MajorPieceYBase<MajorPiece>::features(const osl::state::NumEffectState &state, double& value,
-		    osl::stl::vector<std::pair<int, double> >&diffs,
+MajorPieceYBase<MajorPiece>::featuresNonUniq(const osl::state::NumEffectState &state, 
+		    index_list_t &diffs,
 		    int offset) const
 {
-  value = 0.0;
   CArray<int, 9> feature_count;
   feature_count.fill(0);
   for (int i = PtypeTraits<MajorPiece>::indexMin;
@@ -49,8 +48,7 @@ MajorPieceYBase<MajorPiece>::features(const osl::state::NumEffectState &state, d
   {
     if (feature_count[i] != 0)
     {
-      diffs.push_back(std::make_pair(offset+i, feature_count[i]));
-      value += feature_count[i] * this->value(i);
+      diffs.add(offset+i, feature_count[i]);
     }
   }
 }
@@ -87,14 +85,12 @@ int gpsshogi::RookPawn::eval(const NumEffectState &state) const
   return result;
 }
 
-void gpsshogi::RookPawn::features(
+void gpsshogi::RookPawn::featuresNonUniq(
   const osl::state::NumEffectState &state,
-  double& value,
-  osl::stl::vector<std::pair<int, double> >&diffs,
+  index_list_t &diffs,
   int offset) const
 {
   int count = 0;
-  value = 0.0;
   for (int i = PtypeTraits<ROOK>::indexMin;
        i < PtypeTraits<ROOK>::indexLimit;
        ++i)
@@ -111,8 +107,7 @@ void gpsshogi::RookPawn::features(
   }
   if (count != 0)
   {
-    value += count * this->value(0);
-    diffs.push_back(std::make_pair(offset, count));
+    diffs.add(offset, count);
   }
 }
 
@@ -223,7 +218,7 @@ void gpsshogi::RookPawnYX::featuresOneNonUniq(
 
 
 
-int gpsshogi::AllMajor::eval(const NumEffectState &state) const
+osl::MultiInt gpsshogi::AllMajor::eval(const NumEffectState &state, const MultiWeights& weights) const
 {
   int black_major_count = 0;
   for (int i = PtypeTraits<ROOK>::indexMin;
@@ -243,20 +238,18 @@ int gpsshogi::AllMajor::eval(const NumEffectState &state) const
       ++black_major_count;
   }
   if (black_major_count == 0)
-    return -value(0);
+    return -weights.value(0);
   else if (black_major_count == 4)
-    return value(0);
+    return weights.value(0);
 
-  return 0;
+  return MultiInt();
 }
 
-void gpsshogi::AllMajor::features(
+void gpsshogi::AllMajor::featuresNonUniq(
   const osl::state::NumEffectState &state,
-  double& value,
-  osl::stl::vector<std::pair<int, double> >&diffs,
+  index_list_t &diffs,
   int offset) const
 {
-  value = 0.0;
   int black_major_count = 0;
   for (int i = PtypeTraits<ROOK>::indexMin;
        i < PtypeTraits<ROOK>::indexLimit;
@@ -276,19 +269,20 @@ void gpsshogi::AllMajor::features(
   }
   if (black_major_count == 0)
   {
-    diffs.push_back(std::make_pair(offset, -1));
-    value -= this->value(0);
+    diffs.add(offset, -1);
   }
   else if (black_major_count == 4)
   {
-    diffs.push_back(std::make_pair(offset, 1));
-    value += this->value(0);
+    diffs.add(offset, 1);
   }
 }
 
-void gpsshogi::AllMajor::showSummary(std::ostream &os) const
-{
-  os << name() << " " << value(0) << std::endl;
+void gpsshogi::AllMajor::showSummary(std::ostream &os, const MultiWeights& weights) const
+{  
+  for (size_t s=0; s<MultiInt::size(); ++s) 
+  {
+    os << name() << " " << weights.value(0)[s] << std::endl;
+  }
 }
 
 
@@ -301,26 +295,27 @@ int gpsshogi::RookEffect::index(Player p, Position pos, Position king,
     + (promoted ? 306 : 0);
 }
 
-int gpsshogi::RookEffect::evalOne(const NumEffectState &state,
+osl::MultiInt gpsshogi::RookEffect::evalOne(const NumEffectState &state,
 				  const Position king,
 				  const Piece rook,
-				  const Offset dir) const
+				  const Offset dir,
+				  const MultiWeights& weights) const
 {
-  int value = 0;
+  MultiInt value;
   for (Position pos = rook.position() + dir; state.getPieceAt(pos).isEmpty();
        pos += dir)
   {
-    const int weight =
-      this->value(index(rook.owner(), king, pos, dir.dy() == 0,
+    const MultiInt weight =
+      weights.value(index(rook.owner(), king, pos, dir.dy() == 0,
 			rook.isPromoted()));
     value += (rook.owner() == BLACK ? weight : -weight);
   }
   return value;
 }
 
-int gpsshogi::RookEffect::eval(const NumEffectState &state) const
+osl::MultiInt gpsshogi::RookEffect::eval(const NumEffectState &state, const MultiWeights& weights) const
 {
-  int value = 0;
+  MultiInt value;
   for (int i = PtypeTraits<ROOK>::indexMin; i < PtypeTraits<ROOK>::indexLimit;
        ++i)
   {
@@ -330,25 +325,26 @@ int gpsshogi::RookEffect::eval(const NumEffectState &state) const
       const Position king =
 	state.getKingPosition(is_attack ? alt(p.owner()) : p.owner());
       value += evalOne(state, king, p,
-		       Board_Table.getOffset(p.owner(), L));
+		       Board_Table.getOffset(p.owner(), L), weights);
       value += evalOne(state, king, p,
-		       Board_Table.getOffset(p.owner(), R));
+		       Board_Table.getOffset(p.owner(), R), weights);
       value += evalOne(state, king, p,
-		       Board_Table.getOffset(p.owner(), U));
+		       Board_Table.getOffset(p.owner(), U), weights);
       value += evalOne(state, king, p,
-		       Board_Table.getOffset(p.owner(), D));
+		       Board_Table.getOffset(p.owner(), D), weights);
     }
   }
   return value;
 }
 
-int gpsshogi::RookEffect::evalWithUpdate(const NumEffectState &state,
-					 Move moved, int last_value) const
+osl::MultiInt gpsshogi::RookEffect::evalWithUpdate(
+    const NumEffectState &state,
+    Move moved, MultiInt last_value, const MultiWeights& weights) const
 {
   if (moved.isPass())
     return last_value;
   if (state.anyEffectChanged<ROOK>() || moved.ptype() == KING)
-    return eval(state);
+    return eval(state, weights);
 
   return last_value;
 }
@@ -367,12 +363,11 @@ void gpsshogi::RookEffect::featureOne(const NumEffectState &state,
   }
 }
 
-void gpsshogi::RookEffect::features(
-  const NumEffectState &state, double& value,
-  osl::stl::vector<std::pair<int, double> >&diffs,
+void gpsshogi::RookEffect::featuresNonUniq(
+  const NumEffectState &state, 
+  index_list_t &diffs,
   int offset) const
 {
-  value = 0.0;
   CArray<int, 612> feature_count;
   feature_count.fill(0);
   for (int i = PtypeTraits<ROOK>::indexMin; i < PtypeTraits<ROOK>::indexLimit;
@@ -397,31 +392,32 @@ void gpsshogi::RookEffect::features(
   {
     if (feature_count[i] != 0)
     {
-      diffs.push_back(std::make_pair(offset+i, feature_count[i]));
-      value += feature_count[i] * this->value(i);
+      diffs.add(offset+i, feature_count[i]);
     }
   }
 }
 
-void gpsshogi::RookEffect::showSummary(std::ostream &os) const
+void gpsshogi::RookEffect::showSummary(std::ostream &os, const MultiWeights& weights) const
 {
-  os << "Rook V: " << std::endl;
-  for (int y = 0; y < 17; ++y)
-  {
-    for (int x = 0; x < 9; ++x)
+  for (size_t s=0; s<MultiInt::size(); ++s) {
+    os << "Rook V: " << std::endl;
+    for (int y = 0; y < 17; ++y)
     {
-      os << value(y + x * 17) << " ";
+      for (int x = 0; x < 9; ++x)
+      {
+        os << weights.value(y + x * 17)[s] << " ";
+      }
+      os << std::endl;
     }
-    os << std::endl;
-  }
-  os << "H: " << std::endl;
-  for (int y = 0; y < 17; ++y)
-  {
-    for (int x = 0; x < 9; ++x)
+    os << "H: " << std::endl;
+    for (int y = 0; y < 17; ++y)
     {
-      os << value(y + x * 17 + 153) << " ";
+      for (int x = 0; x < 9; ++x)
+      {
+        os << weights.value(y + x * 17 + 153)[s] << " ";
+      }
+      os << std::endl;
     }
-    os << std::endl;
   }
 }
 
@@ -438,28 +434,27 @@ int gpsshogi::BishopEffect::index(Player p, Position pos, Position king,
   return y_diff + 8 + x_diff * 17 + (ur ? 153 : 0) + (promoted ? 306 : 0);
 }
 
-int gpsshogi::BishopEffect::evalOne(const NumEffectState &state,
-				    const Position king,
-				    const Piece bishop,
-				    Direction dir) const
+osl::MultiInt gpsshogi::BishopEffect::evalOne(
+    const NumEffectState &state, const Position king,
+    const Piece bishop, Direction dir, const MultiWeights& weights) const
 {
-  int value = 0;
+  MultiInt value;
   const Offset offset = Board_Table.getOffset(bishop.owner(), dir);
   for (Position pos = bishop.position() + offset;
        state.getPieceAt(pos).isEmpty();
        pos += offset)
   {
-    const int weight =
-      this->value(index(bishop.owner(), king, pos, (dir == UR || dir == DL),
+    const MultiInt weight =
+      weights.value(index(bishop.owner(), king, pos, (dir == UR || dir == DL),
 			bishop.isPromoted()));
     value += (bishop.owner() == BLACK ? weight : -weight);
   }
   return value;
 }
 
-int gpsshogi::BishopEffect::eval(const NumEffectState &state) const
+osl::MultiInt gpsshogi::BishopEffect::eval(const NumEffectState &state, const MultiWeights& weights) const
 {
-  int value = 0;
+  MultiInt value;
   for (int i = PtypeTraits<BISHOP>::indexMin;
        i < PtypeTraits<BISHOP>::indexLimit;
        ++i)
@@ -469,22 +464,22 @@ int gpsshogi::BishopEffect::eval(const NumEffectState &state) const
     {
       const Position king =
 	state.getKingPosition(is_attack ? alt(p.owner()) : p.owner());
-      value += evalOne(state, king, p, UL);
-      value += evalOne(state, king, p, UR);
-      value += evalOne(state, king, p, DL);
-      value += evalOne(state, king, p, DR);
+      value += evalOne(state, king, p, UL, weights);
+      value += evalOne(state, king, p, UR, weights);
+      value += evalOne(state, king, p, DL, weights);
+      value += evalOne(state, king, p, DR, weights);
     }
   }
   return value;
 }
 
-int gpsshogi::BishopEffect::evalWithUpdate(const NumEffectState &state,
-					   Move moved, int last_value) const
+osl::MultiInt gpsshogi::BishopEffect::evalWithUpdate(
+  const NumEffectState &state, Move moved, MultiInt last_value, const MultiWeights& weights) const
 {
   if (moved.isPass())
     return last_value;
   if (state.anyEffectChanged<BISHOP>() || moved.ptype() == KING)
-    return eval(state);
+    return eval(state, weights);
 
   return last_value;
 }
@@ -506,12 +501,11 @@ void gpsshogi::BishopEffect::featureOne(const NumEffectState &state,
   }
 }
 
-void gpsshogi::BishopEffect::features(
-  const NumEffectState &state, double& value,
-  osl::stl::vector<std::pair<int, double> >&diffs,
+void gpsshogi::BishopEffect::featuresNonUniq(
+  const NumEffectState &state, 
+  index_list_t &diffs,
   int offset) const
 {
-  value = 0.0;
   CArray<int, 612> feature_count;
   feature_count.fill(0);
   for (int i = PtypeTraits<BISHOP>::indexMin; i < PtypeTraits<BISHOP>::indexLimit;
@@ -532,31 +526,32 @@ void gpsshogi::BishopEffect::features(
   {
     if (feature_count[i] != 0)
     {
-      diffs.push_back(std::make_pair(offset+i, feature_count[i]));
-      value += feature_count[i] * this->value(i);
+      diffs.add(offset+i, feature_count[i]);
     }
   }
 }
 
-void gpsshogi::BishopEffect::showSummary(std::ostream &os) const
+void gpsshogi::BishopEffect::showSummary(std::ostream &os, const MultiWeights& weights) const
 {
-  os << "Bishop UR: " << std::endl;
-  for (int y = 0; y < 17; ++y)
-  {
-    for (int x = 0; x < 9; ++x)
+  for (size_t s=0; s<MultiInt::size(); ++s) {
+    os << "Bishop UR: " << std::endl;
+    for (int y = 0; y < 17; ++y)
     {
-      os << value(y + x * 17) << " ";
+      for (int x = 0; x < 9; ++x)
+      {
+	os << weights.value(y + x * 17)[s] << " ";
+      }
+      os << std::endl;
     }
-    os << std::endl;
-  }
-  os << "UL: " << std::endl;
-  for (int y = 0; y < 17; ++y)
-  {
-    for (int x = 0; x < 9; ++x)
+    os << "UL: " << std::endl;
+    for (int y = 0; y < 17; ++y)
     {
-      os << value(y + x * 17 + 153) << " ";
+      for (int x = 0; x < 9; ++x)
+      {
+	os << weights.value(y + x * 17 + 153)[s] << " ";
+      }
+      os << std::endl;
     }
-    os << std::endl;
   }
 }
 
@@ -648,37 +643,6 @@ MajorEffectPieceFeatures<MajorPiece>::featuresOneNonUniq(
       }
     }
   }
-}
-
-template <osl::Ptype MajorPiece>
-osl::misc::CArray<int, 2> gpsshogi::
-MajorEffectPiece<MajorPiece>::evalWithUpdateBoth(
-  const NumEffectState& state,
-  Move moved,
-  const CArray<int, 2> &last_values) const
-{
-  if (moved.isPass())
-    return last_values;
-  if (state.anyEffectChanged<MajorPiece>())
-    return evalBoth(state);
-
-  return last_values;
-}
-
-
-template <osl::Ptype MajorPiece>
-osl::misc::CArray<int, 4> gpsshogi::
-MajorEffectPieceQuad<MajorPiece>::evalWithUpdateQuad(
-  const NumEffectState& state,
-  Move moved,
-  const CArray<int, 4> &last_values) const
-{
-  if (moved.isPass())
-    return last_values;
-  if (state.anyEffectChanged<MajorPiece>())
-    return evalQuad(state);
-
-  return last_values;
 }
 
 template <osl::Ptype MajorPiece>
@@ -1147,10 +1111,6 @@ namespace gpsshogi
 {
   template class MajorPieceYBase<ROOK>;
   template class MajorPieceYBase<BISHOP>;
-  template class MajorEffectPiece<ROOK>;
-  template class MajorEffectPiece<BISHOP>;
-  template class MajorEffectPieceQuad<ROOK>;
-  template class MajorEffectPieceQuad<BISHOP>;
   template class MajorEffectPieceStages<ROOK>;
   template class MajorEffectPieceStages<BISHOP>;
   template class MajorEffectPieceKingRelative<ROOK>;
@@ -1159,3 +1119,7 @@ namespace gpsshogi
   template class NumPiecesBetweenBishopAndKing<1>;
   template class NumPiecesBetweenBishopAndKing<2>;
 }
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

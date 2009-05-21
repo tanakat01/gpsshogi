@@ -23,8 +23,8 @@ namespace gpsshogi
     ~MajorGoldSilverAttacked() { }
     int eval(const NumEffectState &state) const;
 
-    void features(const NumEffectState &state, double &value,
-    		  vector<std::pair<int, double> > &diffs, int offset) const;
+    void features(const NumEffectState &state, 
+    		  index_list_t &diffs, int offset) const;
 
     void showSummary(std::ostream &os) const;
     const std::string name() const { return "MajorGoldSilverAttacked"; };

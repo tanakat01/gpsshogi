@@ -29,11 +29,10 @@ eval(const osl::state::NumEffectState &state) const
 }
 
 void gpsshogi::SimplePin::
-features(const osl::state::NumEffectState &state, double& value,
-	 osl::stl::vector<std::pair<int, double> >&diffs,
+featuresNonUniq(const osl::state::NumEffectState &state, 
+	 index_list_t &diffs,
 	 int offset) const
 {
-  value = 0.0;
   osl::misc::CArray<int, PTYPE_SIZE> values;
   values.fill(0);
   
@@ -55,8 +54,7 @@ features(const osl::state::NumEffectState &state, double& value,
   {
     if (values[i] != 0)
     {
-      diffs.push_back(std::make_pair(i+offset, values[i]));
-      value += this->value(i) * values[i];
+      diffs.add(i+offset, values[i]);
     }
   }
 }
@@ -75,56 +73,50 @@ SimplePin::showSummary(std::ostream& os) const
 
 
 template <int DIM, class IndexFunc>
-int gpsshogi::PinBase<DIM, IndexFunc>::
-eval(const osl::state::NumEffectState &state) const
+osl::MultiInt gpsshogi::PinBase<DIM, IndexFunc>::
+eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const
 {
-  int result = 0;
+  MultiInt result;
   osl::container::PieceMask black_mask = state.pin(BLACK);
   while (black_mask.any())
   {
     const osl::Piece piece = state.getPieceOf(black_mask.takeOneBit());
-    result += value(f(state.getKingPosition<BLACK>(), piece));
+    result += weights.value(f(state.getKingPosition<BLACK>(), piece));
   }
   osl::container::PieceMask white_mask = state.pin(WHITE);
   while (white_mask.any())
   {
     const osl::Piece piece = state.getPieceOf(white_mask.takeOneBit());
-    result -= value(f(state.getKingPosition<WHITE>(), piece));
+    result -= weights.value(f(state.getKingPosition<WHITE>(), piece));
   }
   return result;
 }
 
 template <int DIM, class IndexFunc>
 void gpsshogi::PinBase<DIM, IndexFunc>::
-features(const osl::state::NumEffectState &state, double& value,
-	 osl::stl::vector<std::pair<int, double> >&diffs,
+featuresNonUniq(const osl::state::NumEffectState &state, 
+	 index_list_t&values,
 	 int offset) const
 {
-  value = 0.0;
-  IndexCache<40> values;
-  
   osl::container::PieceMask black_mask = state.pin(BLACK);
   while (black_mask.any())
   {
     const osl::Piece piece = state.getPieceOf(black_mask.takeOneBit());
     const int idx = f(state.getKingPosition<BLACK>(), piece);
-    values.add(idx, 1.0);
-    value += this->value(idx);
+    values.add(offset + idx, 1);
   }
   osl::container::PieceMask white_mask = state.pin(WHITE);
   while (white_mask.any())
   {
     const osl::Piece piece = state.getPieceOf(white_mask.takeOneBit());
     const int idx = f(state.getKingPosition<WHITE>(), piece);
-    values.add(idx, -1.0);
-    value -= this->value(idx);
+    values.add(offset + idx, -1);
   }
-  values.uniqWrite(diffs, offset);
 }
 
 template <int DIM, class IndexFunc>
 void gpsshogi::
-PinBase<DIM, IndexFunc>::showSummary(std::ostream& os) const
+PinBase<DIM, IndexFunc>::showSummary(std::ostream& os, const MultiWeights&) const
 {
   os << name() << " done" << std::endl;
 }

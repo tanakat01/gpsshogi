@@ -20,11 +20,12 @@ PiecePair::~PiecePair()
 }
 
 void gpsshogi::
-PiecePair::features(const NumEffectState& state, double& value,
-		   vector<std::pair<int, double> >& v, int offset) const
+PiecePair::featuresNonUniq(const NumEffectState& state, 
+			   index_list_t& out, int offset) const
 {
-  value = 0.0;
+#ifndef L1BALL_NO_SORT
   CArray<IndexCache<40*10>,3> indices;
+#endif
   for (int i=0; i<Piece::SIZE; i++) {
     const Piece p = state.getPieceOf(i);
     if (! p.isOnBoard())
@@ -39,13 +40,18 @@ PiecePair::features(const NumEffectState& state, double& value,
       for (size_t i=0; i<index.size(); ++i) {
 	if (index[i] == 0)
 	  continue;
+#ifndef L1BALL_NO_SORT
 	indices[i].add(abs(index[i]), index[i] > 0 ? 1.0 : -1.0);
-	value += (index[i] > 0 ? 1.0 : -1.0)*values[abs(index[i])];
+#else
+	out.add(abs(index[i]) + offset, index[i] > 0 ? 1 : -1);	
+#endif
       }
     }
   }
+#ifndef L1BALL_NO_SORT
   for (int i=0; i<3; ++i)
-    indices[i].uniqWrite(v, offset);
+    indices[i].uniqWrite(out, offset);
+#endif
 }
 
 void gpsshogi::

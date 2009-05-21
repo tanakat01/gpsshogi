@@ -20,9 +20,9 @@ int gpsshogi::RookMobility::index(
   return result;
 }
 
-int gpsshogi::RookMobility::eval(const osl::state::NumEffectState &state) const
+osl::MultiInt gpsshogi::RookMobility::eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const
 {
-  int result = 0;
+  MultiInt result;
   for (int i = osl::PtypeTraits<osl::ROOK>::indexMin;
        i < osl::PtypeTraits<osl::ROOK>::indexLimit;
        ++i)
@@ -30,18 +30,20 @@ int gpsshogi::RookMobility::eval(const osl::state::NumEffectState &state) const
     const osl::Piece piece = state.getPieceOf(i);
     if (piece.isOnBoard())
     {
-      result += value(index(state, piece, true)) *
-	(piece.owner() == osl::BLACK ? 1 : -1);
-      result += value(index(state, piece, false)) *
-	(piece.owner() == osl::BLACK ? 1 : -1);
+      result += (piece.owner() == osl::BLACK) 
+	? weights.value(index(state, piece, true)) 
+	: -weights.value(index(state, piece, true));
+      result += (piece.owner() == osl::BLACK)
+	? weights.value(index(state, piece, false))
+	: -weights.value(index(state, piece, false));
     }
   }
   return result;
 }
 
-void gpsshogi::RookMobility::features(
-  const osl::state::NumEffectState &state, double& value,
-  osl::stl::vector<std::pair<int, double> >&diffs,
+void gpsshogi::RookMobility::featuresNonUniq(
+  const osl::state::NumEffectState &state, 
+  index_list_t &diffs,
   int offset) const
 {
   osl::misc::CArray<int, 18 * 2> mobility;
@@ -60,41 +62,42 @@ void gpsshogi::RookMobility::features(
       mobility[horizontal_index] += (piece.owner() == osl::BLACK ? 1 : -1);
     }
   }
-  value = 0.0;
   for (size_t i = 0; i < mobility.size(); ++i)
   {
     if (mobility[i] != 0)
     {
-      diffs.push_back(std::make_pair(offset + i, mobility[i]));
-      value += mobility[i] * this->value(i);
+      diffs.add(offset + i, mobility[i]);
     }
   }
 }
 
 void gpsshogi::
-RookMobility::showSummary(std::ostream &os) const
+RookMobility::showSummary(std::ostream &os, const MultiWeights& weights) const
 {
+  for (size_t s=0; s<MultiInt::size(); ++s) 
+  {
   os << "HI v ";
   for (int i = 0; i < 9; ++i)
   {
-    os << value(i) << " ";
+    os << weights.value(i)[s] << " ";
   }
   os << std::endl << "HI h ";
   for (int i = 9; i < 18; ++i)
   {
-    os << value(i) << " ";
+    os << weights.value(i)[s] << " ";
   }
   os << std::endl << "RY v ";
   for (int i = 18; i < 27; ++i)
   {
-    os << value(i) << " ";
+    os << weights.value(i)[s] << " ";
   }
   os << std::endl << "RY h ";
   for (int i = 27; i < 36; ++i)
   {
-    os << value(i) << " ";
+    os << weights.value(i)[s] << " ";
   }
   os << std::endl;
+  }
 }
 
 void gpsshogi::RookMobilityX::featuresOneNonUniq(
@@ -176,9 +179,9 @@ int gpsshogi::BishopMobility::index(
   return result;
 }
 
-int gpsshogi::BishopMobility::eval(const osl::state::NumEffectState &state) const
+osl::MultiInt gpsshogi::BishopMobility::eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const
 {
-  int result = 0;
+  MultiInt result;
   for (int i = osl::PtypeTraits<osl::BISHOP>::indexMin;
        i < osl::PtypeTraits<osl::BISHOP>::indexLimit;
        ++i)
@@ -186,16 +189,17 @@ int gpsshogi::BishopMobility::eval(const osl::state::NumEffectState &state) cons
     const osl::Piece piece = state.getPieceOf(i);
     if (piece.isOnBoard())
     {
-      result += value(index(state, piece)) *
-	(piece.owner() == osl::BLACK ? 1 : -1);
+      result += (piece.owner() == osl::BLACK)
+	? weights.value(index(state, piece))
+	: -weights.value(index(state, piece));
     }
   }
   return result;
 }
 
-void gpsshogi::BishopMobility::features(
-  const osl::state::NumEffectState &state, double& value,
-  osl::stl::vector<std::pair<int, double> >&diffs,
+void gpsshogi::BishopMobility::featuresNonUniq(
+  const osl::state::NumEffectState &state, 
+  index_list_t &diffs,
   int offset) const
 {
   osl::misc::CArray<int, 18 * 2> mobility;
@@ -211,31 +215,32 @@ void gpsshogi::BishopMobility::features(
       mobility[index(state, piece)] += (piece.owner() == osl::BLACK ? 1 : -1);
     }
   }
-  value = 0.0;
   for (size_t i = 0; i < mobility.size(); ++i)
   {
     if (mobility[i] != 0)
     {
-      diffs.push_back(std::make_pair(offset + i, mobility[i]));
-      value += mobility[i] * this->value(i);
+      diffs.add(offset + i, mobility[i]);
     }
   }
 }
 
 void gpsshogi::
-BishopMobility::showSummary(std::ostream &os) const
+BishopMobility::showSummary(std::ostream &os, const MultiWeights& weights) const
 {
+  for (size_t s=0; s<MultiInt::size(); ++s) 
+  {
   os << "KA ";
   for (int i = 0; i < 18; ++i)
   {
-    os << value(i) << " ";
+    os << weights.value(i)[s] << " ";
   }
   os << std::endl << "UM ";
   for (int i = 18; i < 36; ++i)
   {
-    os << value(i) << " ";
+    os << weights.value(i)[s] << " ";
   }
   os << std::endl;
+  }
 }
 
 void gpsshogi::BishopMobilityEach::featuresOneNonUniq(
@@ -264,9 +269,9 @@ void gpsshogi::BishopMobilityEach::featuresOneNonUniq(
 
 
 
-int gpsshogi::LanceMobility::eval(const osl::state::NumEffectState &state) const
+osl::MultiInt gpsshogi::LanceMobility::eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const
 {
-  int result = 0;
+  MultiInt result;
   for (int i = osl::PtypeTraits<osl::LANCE>::indexMin;
        i < osl::PtypeTraits<osl::LANCE>::indexLimit;
        ++i)
@@ -274,17 +279,17 @@ int gpsshogi::LanceMobility::eval(const osl::state::NumEffectState &state) const
     const osl::Piece piece = state.getPieceOf(i);
     if (piece.isOnBoard() && !piece.isPromoted())
     {
-      result += value(osl::mobility::LanceMobility::countAll(piece.owner(),
-							     state, piece)) *
-	(piece.owner() == osl::BLACK ? 1 : -1);
+      result += (piece.owner() == osl::BLACK)
+	? weights.value(osl::mobility::LanceMobility::countAll(piece.owner(), state, piece))
+	: -weights.value(osl::mobility::LanceMobility::countAll(piece.owner(), state, piece));
     }
   }
   return result;
 }
 
-void gpsshogi::LanceMobility::features(
-  const osl::state::NumEffectState &state, double& value,
-  osl::stl::vector<std::pair<int, double> >&diffs,
+void gpsshogi::LanceMobility::featuresNonUniq(
+  const osl::state::NumEffectState &state, 
+  index_list_t &diffs,
   int offset) const
 {
   osl::misc::CArray<int, 9> mobility;
@@ -302,24 +307,30 @@ void gpsshogi::LanceMobility::features(
 	(piece.owner() == osl::BLACK ? 1 : -1);
     }
   }
-  value = 0.0;
   for (size_t i = 0; i < mobility.size(); ++i)
   {
     if (mobility[i] != 0)
     {
-      diffs.push_back(std::make_pair(offset + i, mobility[i]));
-      value += mobility[i] * this->value(i);
+      diffs.add(offset + i, mobility[i]);
     }
   }
 }
 
 void gpsshogi::
-LanceMobility::showSummary(std::ostream &os) const
+LanceMobility::showSummary(std::ostream &os, const MultiWeights& weights) const
 {
+  for (size_t s=0; s<MultiInt::size(); ++s) 
+  {
   os << "KY ";
   for (int i = 0; i < 9; ++i)
   {
-    os << value(i) << " ";
+    os << weights.value(i)[s] << " ";
   }
   os << std::endl;
+  }
 }
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
+

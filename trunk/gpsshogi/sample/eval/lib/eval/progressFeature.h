@@ -409,21 +409,11 @@ namespace gpsshogi
       }
       return result;
     }
-    void features(const osl::state::NumEffectState& state,
-		  double& value,
-		  osl::stl::vector<std::pair<int, double> >& out,
-		  int offset) const
+    void featuresNonUniq(const osl::state::NumEffectState& state,
+			 index_list_t& out,
+			 int offset) const
     {
-      IndexCacheI<MaxActiveWithDuplication> values;
-      Effect5x3Util::featuresAll<Effect5x3List>(state, values);
-      FixedCapacityVector<std::pair<int, int>, MaxActiveWithDuplication> uniq;
-      values.uniqWrite(uniq, 0);
-      value = 0.0;
-      for (size_t i = 0; i < uniq.size(); ++i)
-      {
-	out.push_back(std::make_pair(uniq[i].first + offset, uniq[i].second));
-	value += uniq[i].second * this->value(uniq[i].first);
-      }
+      Effect5x3Util::featuresAll<Effect5x3List>(state, out);
     }
     const std::string name() const
     {
@@ -536,11 +526,11 @@ namespace gpsshogi
 
     template <typename Features>
     static void featuresAll(
-      const osl::state::NumEffectState &state,
+      const osl::state::NumEffectState &state, int offset,
       IndexCacheI<MaxActiveWithDuplication> &out)
     {
-      effect5x5<BLACK, Features>(state, 0, out);
-      effect5x5<WHITE, Features>(state, 0, out);
+      effect5x5<BLACK, Features>(state, offset, out);
+      effect5x5<WHITE, Features>(state, offset, out);
     }
   };
   class Feature5x5Base
@@ -708,7 +698,7 @@ namespace gpsshogi
     int eval(const osl::state::NumEffectState& state) const
     {
       IndexCacheI<MaxActiveWithDuplication> values;
-      Effect5x5Util::featuresAll<Effect5x5List>(state, values);
+      Effect5x5Util::featuresAll<Effect5x5List>(state, 0, values);
       int result = 0;
       for (size_t i = 0; i < values.size(); ++i)
       {
@@ -716,21 +706,11 @@ namespace gpsshogi
       }
       return result;
     }
-    void features(const osl::state::NumEffectState& state,
-		  double& value,
-		  osl::stl::vector<std::pair<int, double> >& out,
-		  int offset) const
+    void featuresNonUniq(const osl::state::NumEffectState& state,
+			 index_list_t& out,
+			 int offset) const
     {
-      IndexCacheI<MaxActiveWithDuplication> values;
-      Effect5x5Util::featuresAll<Effect5x5List>(state, values);
-      FixedCapacityVector<std::pair<int, int>, MaxActiveWithDuplication> uniq;
-      values.uniqWrite(uniq, 0);
-      value = 0.0;
-      for (size_t i = 0; i < uniq.size(); ++i)
-      {
-	out.push_back(std::make_pair(uniq[i].first + offset, uniq[i].second));
-	value += uniq[i].second * this->value(uniq[i].first);
-      }
+      Effect5x5Util::featuresAll<Effect5x5List>(state, offset, out);
     }
     const std::string name() const
     {
