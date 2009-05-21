@@ -1107,6 +1107,65 @@ NumPiecesBetweenBishopAndKingCombination::countBetween(
   }
 }
 
+
+void gpsshogi::
+BishopBishopPiece::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  const Piece bishop1 = state.getPieceOf(PtypeTraits<BISHOP>::indexMin);
+  const Piece bishop2 = state.getPieceOf(PtypeTraits<BISHOP>::indexMin + 1);
+  if (!bishop1.isOnBoard() || !bishop2.isOnBoard() ||
+      bishop1.owner() == bishop2.owner())
+    return;
+  if (bishop1.position().x() + bishop1.position().y() !=
+      bishop2.position().x() + bishop2.position().y() &&
+      bishop1.position().x() - bishop1.position().y() !=
+      bishop2.position().x() - bishop2.position().y())
+    return;
+
+  if (state.hasEffectByPtype<BISHOP>(bishop2.owner(), bishop1.position()))
+    return;
+
+  Direction dir;
+  if (bishop1.position().x() < bishop2.position().x())
+  {
+    if (bishop1.position().y() < bishop2.position().y())
+    {
+	dir = UR;
+    }
+    else
+    {
+	dir = DR;
+    }
+  }
+  else
+  {
+    if (bishop1.position().y() < bishop2.position().y())
+    {
+	dir = UL;
+    }
+    else
+    {
+	dir = DL;
+    }
+  }
+  Position p1 = state.getMobility(inverse(dir), bishop1.number());
+  Position p2 = state.getMobility(dir, bishop2.number());
+  if (p1 == p2)
+  {
+    const Piece p = state.getPieceAt(p1);
+    const bool black_with_support =
+      state.hasEffectBy<BLACK>(bishop1.owner() == BLACK ?
+			       bishop1.position() : bishop2.position());
+    const bool white_with_support =
+      state.hasEffectBy<WHITE>(bishop1.owner() == WHITE ?
+			       bishop1.position() : bishop2.position());
+    features.add(index(p.ptypeO(), black_with_support, white_with_support),
+		 p.owner() == BLACK ? 1 : -1);
+  }
+}
+
 namespace gpsshogi
 {
   template class MajorPieceYBase<ROOK>;
