@@ -163,6 +163,9 @@ void play(std::istream& is, std::ostream& os)
 int main()
 {
     OslConfig::setUsiMode();
+#if OSL_WORDSIZE == 32
+    osl::OslConfig::setNumCPUs(std::min(2, osl::OslConfig::numCPUs()));
+#endif
     setvbuf(stdout, NULL, _IONBF, 0);
     setvbuf(stdin, NULL, _IONBF, 0);
     play(std::cin, std::cout);
