@@ -165,3 +165,4 @@ NumPiecesBetweenBishopAndKingOpp 27
 NumPiecesBetweenBishopAndKingAll 27
 King25Effect3 7200
 SilverHeadPawnKingRelative 459
+GoldKnightKingRelative 459
