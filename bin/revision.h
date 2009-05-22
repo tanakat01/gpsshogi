@@ -6,7 +6,7 @@
 
 namespace gpsshogi
 {
-  std::string gpsshogi_revision = "r1910";
+  std::string gpsshogi_revision = "r1914";
 }
 
 #endif /* GPSSHOGI_REVISION_H */
