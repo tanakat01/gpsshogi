@@ -46,56 +46,29 @@ int align_success()
   return (reinterpret_cast<size_t>(&dummy) % 16);
 }
 
-void callee()
-{
-#ifdef _WIN32
-  {
-    const int offset = align_success();
-    if (offset)
-      std::cerr << "stack adjust error " << offset << "\n";
-  }
-#endif
-  const int time = (search_state->state().getTurn() == BLACK) ? btime : wtime;
-  // usi does not tell us the time limit initially we have at the start position
-  const int initial_time_guess = time + time / (201 - std::min(200, (int)moves.size())) * moves.size();
-  move = player->selectBestMove(*search_state, initial_time_guess/1000, (initial_time_guess-time)/1000, byoyomi/1000);
-  std::string result = "bestmove " + record::usi::show(move.move);
-  std::cout << result << "\n" << std::flush;
-  if (debug)
-    std::cerr << "sent: " << result << "\n";
-}
-
-
-// http://kikyou.info/diary/?200610
-__attribute__((noinline)) void call_cushion()
-{
-  return callee();
-  
-}
-
-__attribute__((noinline)) void call_align()
-{  
-  // alloca を呼び出すと、コンパイラは -fomit-frame-pointer を指定されていても
-  // フレームポインタを作らざるを得なくなる
-  alloca(1);
-  
-  // スタックをalign
-  asm __volatile__ ("andl $-16, %%esp" :: : "%esp" );
-  
-  // call_cushion を呼ぶ (この場にcalleeがインライン展開されるとたぶん困る)
-  return call_cushion();
-  
-}
-
 struct ThreadRun
 {
-    std::ostream& os;
-    ThreadRun(std::ostream& o) : os(o) {}
-    void operator()() const
-      __attribute__((force_align_arg_pointer))
+  std::ostream& os;
+  ThreadRun(std::ostream& o) : os(o) {}
+  void operator()() const
+    __attribute__((noinline)) __attribute__((force_align_arg_pointer))
+  {
+#ifdef _WIN32
     {
-      call_align();
+      const int offset = align_success();
+      if (offset)
+	std::cerr << "stack adjust error " << offset << "\n";
     }
+#endif
+    const int time = (search_state->state().getTurn() == BLACK) ? btime : wtime;
+    // usi does not tell us the time limit initially we have at the start position
+    const int initial_time_guess = time + time / (201 - std::min(200, (int)moves.size())) * moves.size();
+    move = player->selectBestMove(*search_state, initial_time_guess/1000, (initial_time_guess-time)/1000, byoyomi/1000);
+    std::string result = "bestmove " + record::usi::show(move.move);
+    std::cout << result << "\n" << std::flush;
+    if (debug)
+      std::cerr << "sent: " << result << "\n";
+  }
 };
 
 
@@ -130,7 +103,7 @@ void do_search(std::ostream& os)
     search_thread.reset(new boost::thread(ThreadRun(os)));
 }
 
-void play(std::istream& is, std::ostream& os) __attribute__((force_align_arg_pointer));
+void play(std::istream& is, std::ostream& os) __attribute__((noinline, force_align_arg_pointer));
 void play(std::istream& is, std::ostream& os)
 {
     std::string line;
