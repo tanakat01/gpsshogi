@@ -691,6 +691,7 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new EvalComponentStages(new NumPiecesBetweenBishopAndKingAll));
   triple.push_back(new EvalComponentStages(new King25Effect3));
   triple.push_back(new EvalComponentStages(new SilverHeadPawnKingRelative));
+  triple.push_back(new EvalComponentStages(new GoldKnightKingRelative));
   addFinished();
 }
 
@@ -808,6 +809,7 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new EvalComponentStages(new NumPiecesBetweenBishopAndKingAll));
   triple.push_back(new EvalComponentStages(new King25Effect3));
   triple.push_back(new EvalComponentStages(new SilverHeadPawnKingRelative));
+  triple.push_back(new EvalComponentStages(new GoldKnightKingRelative));
   addFinished();
 }
 
