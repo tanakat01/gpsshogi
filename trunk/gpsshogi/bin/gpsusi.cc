@@ -21,7 +21,9 @@
 #include <string>
 #include <sstream>
 #include <iostream>
-
+#ifdef _WIN32
+#  include <malloc.h>
+#endif
 #ifndef NDEBUG
 const bool debug=true;
 #else
@@ -37,13 +39,28 @@ game_playing::SearchPlayer *search_player;
 boost::scoped_ptr<boost::thread> search_thread;
 int btime, wtime, byoyomi;
 search::MoveWithComment move;
+
+int align_success()
+{
+  int dummy __attribute__ ((aligned (16)));
+  return (reinterpret_cast<size_t>(&dummy) % 16);
+}
+
 struct ThreadRun
 {
     std::ostream& os;
     ThreadRun(std::ostream& o) : os(o) {}
     void operator()() const
+      __attribute__((force_align_arg_pointer))
     {
-	const int time = (search_state->state().getTurn() == BLACK) ? btime : wtime;	
+#ifdef _WIN32
+        {
+          const int offset = align_success();
+          if (offset)
+    	std::cerr << "stack adjust error " << offset << "\n";
+        }
+#endif
+	const int time = (search_state->state().getTurn() == BLACK) ? btime : wtime;
 	// usi does not tell us the time limit initially we have at the start position
 	const int initial_time_guess = time + time / (201 - std::min(200, (int)moves.size())) * moves.size();
 	move = player->selectBestMove(*search_state, initial_time_guess/1000, (initial_time_guess-time)/1000, byoyomi/1000);
