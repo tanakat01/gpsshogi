@@ -1,5 +1,6 @@
 /* gpsusi.cc
  */
+#include "revision.h"
 #include "osl/record/usi.h"
 #include "osl/state/numEffectState.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
@@ -9,6 +10,7 @@
 #include "osl/eval/experimental/testEval.h"
 #include "osl/eval/progressEval.h"
 #include "osl/rating/featureSet.h"
+#include "osl/record/compactBoard.h"
 #include "osl/misc/ctime.h"
 #include "osl/progress/experimental/testProgress.h"
 #include "osl/record/opening/openingBook.h"
@@ -61,7 +63,16 @@ void do_search(std::ostream& os)
     search_player->setTableLimit(3000000, 0);
     search_player->setVerbose(0);
     search_player->setDepthLimit(2000, 400, 200);
-    player.reset(new game_playing::BookPlayer(new game_playing::WeightTracer(book), search_player));
+    bool use_book = true;
+    {
+      const SimpleState usual(HIRATE);
+      if (! record::CompactBoard(*initial_state).isEqual(record::CompactBoard(usual)))
+	use_book = false;
+    }
+    if (use_book)
+      player.reset(new game_playing::BookPlayer(new game_playing::WeightTracer(book), search_player));
+    else
+      player.reset(search_player);
 
     search_state.reset(new game_playing::GameState(*initial_state));
     for (size_t i=0; i<moves.size(); ++i) {
@@ -83,8 +94,7 @@ void play(std::istream& is, std::ostream& os)
 #ifdef OSL_SMP
     name += "(smp) ";
 #endif
-    std::string version = "r1896";
-    os << name << version << "\n";
+    os << name << gpsshogi::gpsshogi_revision << "\n";
     os << "id author teamgps\n";
     os << "usiok\n" << std::flush;
     
