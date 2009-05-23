@@ -51,7 +51,10 @@ struct ThreadRun
   std::ostream& os;
   ThreadRun(std::ostream& o) : os(o) {}
   void operator()() const
-    __attribute__((noinline)) __attribute__((force_align_arg_pointer))
+    __attribute__((noinline))
+#ifdef _WIN32
+    __attribute__((force_align_arg_pointer))
+#endif
   {
 #ifdef _WIN32
     {
@@ -103,7 +106,9 @@ void do_search(std::ostream& os)
     search_thread.reset(new boost::thread(ThreadRun(os)));
 }
 
+#ifdef _WIN32
 void play(std::istream& is, std::ostream& os) __attribute__((noinline, force_align_arg_pointer));
+#endif
 void play(std::istream& is, std::ostream& os)
 {
     std::string line;
