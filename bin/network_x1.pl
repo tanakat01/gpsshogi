@@ -54,6 +54,11 @@ sub set_config ($$$$$)
     my ($sente, $initial_filename, $opname, $timeleft, $byoyomi) = @_;
     my $black = ( $sente ? "gps" : $opname);
     my $white = (!$sente ? "gps" : $opname);
+    if ($opname =~ /human/) {
+	print STDERR "disable prediction search for human opponent\n";
+	$gps_opts =~ s/-P / /;
+	$gps_opts =~ s/P//;
+    }
     my $config = { initial_filename => $initial_filename,
 		   opponent => $opname,
 		   sente => $sente,
