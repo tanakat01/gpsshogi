@@ -315,6 +315,9 @@ namespace gpsshogi
     PawnPtypeOPtypeOY() : FeaturesOneNonUniq(1024 * 9) { }
     const std::string name() const { return "PawnPtypePtypeY"; }
     size_t maxActive() const { return 40; }
+    void showAllOne(const Weights&,
+		    int n,
+		    std::ostream &os) const;
   protected:
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;

@@ -977,6 +977,29 @@ PawnPtypeOPtypeOY::featuresOneNonUniq(
   }  
 }
 
+void gpsshogi::PawnPtypeOPtypeOY::showAllOne(const Weights& weights,
+					     int n,
+					     std::ostream &os) const
+{
+  os << name() << " " << n << std::endl;
+  for (int y = 0; y < 9; ++y)
+  {
+    os << "Y: " << y + 1 << std::endl;
+    for (int ptypeO1 = PTYPEO_MIN; ptypeO1 <= PTYPEO_MAX; ++ptypeO1)
+    {
+      for (int ptypeO2 = PTYPEO_MIN; ptypeO2 <= PTYPEO_MAX; ++ptypeO2)
+      {
+	os << static_cast<PtypeO>(ptypeO1)
+	   << " " << static_cast<PtypeO>(ptypeO2)
+	   << " "
+	   << weights.value((ptypeO1 - PTYPEO_MIN) * 32 +
+			    (ptypeO2 - PTYPEO_MIN) +
+			    1024 * y + n * dimension()) << std::endl;
+      }
+    }
+  }
+}
+
 
 osl::MultiInt gpsshogi::AllGold::eval(const NumEffectState &state, const MultiWeights& weights) const
 {
