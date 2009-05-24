@@ -11,6 +11,7 @@
 #include <boost/scoped_array.hpp>
 #include <boost/scoped_ptr.hpp>
 #include <boost/ptr_container/ptr_vector.hpp>
+#include <boost/tuple/tuple.hpp>
 #include <utility>
 #include <iosfwd>
 
@@ -55,6 +56,7 @@ namespace gpsshogi
     virtual void save(const char *filename) const=0;
     virtual size_t lambdaStart() const=0;
     virtual int flatValue(size_t index) const=0;
+    virtual boost::tuple<std::string, int, int> findFeature(size_t index) const;
     virtual size_t dimension() const=0;
     virtual size_t maxActive() const;
 
@@ -198,7 +200,8 @@ namespace gpsshogi
       delegate->featuresOneNonUniq(state, out);
     }
     const std::string name() const { return delegate->name(); }
-    size_t dimension() const { return weight.oneDimension()*MultiInt::size(); }
+    size_t dimension() const { return one_dim*MultiInt::size(); }
+    size_t dimensionOne() const { return one_dim; }
     size_t maxActive() const { return delegate->maxActive()*MultiInt::size(); }
     size_t maxActiveOne() const { return delegate->maxActive(); }
     MultiInt pieceValue(const NumEffectState& state, Piece p) const { return delegate->pieceValue(state, p, weight); }

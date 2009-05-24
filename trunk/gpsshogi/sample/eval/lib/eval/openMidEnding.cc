@@ -83,6 +83,30 @@ OpenMidEndingBase::maxActive() const
   return max_active;
 }
 
+boost::tuple<std::string, int, int> gpsshogi::
+OpenMidEndingBase::findFeature(size_t index) const
+{
+  for (size_t i=0; i<flat.size(); ++i) {
+    if (index < flat[i].dimension())
+      return boost::make_tuple(flat[i].name(), index, flat[i].dimension());
+    index -= flat[i].dimension();
+  }
+  for (size_t s=0; s<MultiInt::size(); ++s) {
+    for (size_t i=0; i<legacy.size(); ++i) {
+      if (index < legacy[i].dimensionOne())
+	return boost::make_tuple(legacy[i].name(), index + legacy[i].dimensionOne()*s, legacy[i].dimensionOne());
+      index -= legacy[i].dimensionOne();
+    }
+  }
+  for (size_t i=0; i<triple.size(); ++i) {
+    if (index < triple[i].dimension())
+      return boost::make_tuple(triple[i].name(), index, triple[i].dimensionOne());
+    index -= triple[i].dimension();
+  }
+  assert(0);
+  return boost::make_tuple("not found", 0, 0);
+}
+
 class gpsshogi::OpenMidEndingBase::Stack : public EvalValueStack
 {
   const OpenMidEndingBase *eval;

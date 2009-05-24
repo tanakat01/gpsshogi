@@ -63,6 +63,12 @@ Eval::maxActive() const
   return dimension();
 }    
 
+boost::tuple<std::string, int, int> 
+gpsshogi::Eval::findFeature(size_t index) const
+{
+  return boost::make_tuple("not_imlemented", 0, 0);
+}
+
 /* ------------------------------------------------------------------------- */
 
 gpsshogi::
