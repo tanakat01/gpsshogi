@@ -49,7 +49,9 @@ namespace gpsshogi
   class Pin : public PinBase<(osl::PTYPE_MAX- osl::PTYPE_PIECE_MIN + 1) * 17 * 9,
 			     PinF>
   {
+  public:
     const std::string name() const { return "Pin"; };
+    void showAll(std::ostream &os, const MultiWeights& weights) const;
   };
 
   struct PinYF
