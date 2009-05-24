@@ -56,6 +56,7 @@ namespace gpsshogi
       assert(0);
       return 0;
     }
+    boost::tuple<std::string, int, int> findFeature(size_t index) const;
     
     size_t dimension() const {
       return dim;

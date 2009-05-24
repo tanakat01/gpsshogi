@@ -53,6 +53,7 @@ std::string pv_base;
 bool smd, fix_step_size;
 bool accelerate_minor_features, clear_infrequent;
 int second_cross_start;
+int watch_threshold;
 bool rotate_record_mode;
 
 boost::scoped_ptr<RotateRecord> rotate_record;
@@ -154,6 +155,9 @@ int main(int argc, char **argv)
     ("rotate-record",
      po::value<bool>(&rotate_record_mode)->default_value(false),
      "rotate records")
+    ("watch-threshold",
+     po::value<int>(&watch_threshold)->default_value(800),
+     "report details about features whose absolute value is greater than this")
     ("help", "produce help message")
     ;
 
@@ -215,10 +219,16 @@ static int cross_validation_randomness = 1;
 
 valarray_t gradient[MaxThreads], Hv[MaxThreads], v_for_Hv;
 stat::Average errors[MaxThreads];
+/** feature の出現率 */
 valarray_t frequency[MaxThreads];
+/** feature の出現回数 */
 vector<size_t> count;
+/** feature の出現棋譜数. [0] を合計に代用 */
+valarray_t count_by_record[MaxThreads];
 valarray_t variance, reduce_scale;
 long long total[MaxThreads];
+/** 監視対象の重み */
+vector<int> watch_list;
 
 struct ProcessPVBase
 {
@@ -232,6 +242,7 @@ struct ProcessPVBase
   virtual void beginPosition(double turn_coef, MoveData& selected) const {}
   virtual void processInstance(double turn_coef, MoveData& selected, MoveData& sibling) const=0;
   virtual void endPosition() const {}
+  virtual void finishRecord() const {}
 };
 
 void ProcessPVBase::operator()() const
@@ -255,6 +266,7 @@ void ProcessPVBase::operator()() const
     if (record != cur_record) {
       cur_record = record;
       moves = kisen_file.getMoves(cur_record);
+      finishRecord();
     }
     if (position == 0) {
       cur_position = 0;
@@ -283,12 +295,14 @@ void ProcessPVBase::operator()() const
     }
     endPosition();
   }
+  finishRecord();
 }
 
 struct ProcessPVCount : public ProcessPVBase
 {
   mutable InstanceData instance;
-  explicit ProcessPVCount(int tid) : ProcessPVBase(tid, 0)
+  mutable vector<size_t> count_work;
+  explicit ProcessPVCount(int tid) : ProcessPVBase(tid, 0), count_work(my_eval->dimension())
   {
   }
   void beginPosition(double /*turn_coef*/, MoveData& selected) const
@@ -298,6 +312,7 @@ struct ProcessPVCount : public ProcessPVBase
 #endif
   }
   void processInstance(double, MoveData&, MoveData&) const;
+  void finishRecord() const;
 };
 
 void ProcessPVCount::processInstance(double turn_coef, MoveData& selected, MoveData& sibling) const
@@ -315,6 +330,17 @@ void ProcessPVCount::processInstance(double turn_coef, MoveData& selected, MoveD
     if (i && instance.index[i] == instance.index[i-1]) // unique?
       continue;
     frequency[thread_id][instance.index[i]] += 1.0;
+    count_work[instance.index[i]]++;
+  }
+}
+
+void ProcessPVCount::finishRecord() const
+{
+  for (size_t i=0; i<count_work.size(); ++i) {    
+    if (count_work[i] == 0)
+      continue;
+    count_by_record[thread_id][i] += 1.0;
+    count_work[i] = 0;
   }
 }
 
@@ -528,15 +554,19 @@ void count_all()
     frequency[i].resize(my_eval->dimension());
     frequency[i] = 0.0;
     total[i] = 0;
+    count_by_record[i].resize(my_eval->dimension());
+    count_by_record[i] = 0.0;
   }
   boost::ptr_vector<boost::thread> threads;
   for (size_t i=0; i<num_cpus; ++i)
     threads.push_back(new boost::thread(ProcessPVCount(i)));
-  for (size_t i=0; i<num_cpus; ++i)
+  for (size_t i=0; i<num_cpus; ++i) {
     threads[i].join();
-  for (size_t i=1; i<num_cpus; ++i) {
+    if (i == 0)
+      continue;
     frequency[0] += frequency[i];
     total[0] += total[i];
+    count_by_record[0] += count_by_record[i];
   }
   count.resize(frequency[0].size());
   copy(&frequency[0][0], &frequency[0][0]+frequency[0].size(), count.begin());
@@ -669,6 +699,18 @@ void analyze(const std::string& output_prefix,
   for (size_t i=0; i<num_iteration+1; ++i) {
     os << "iteration " << i << "\n";
     time_t now = time(0);
+    os << " weight analyses for watch " << ctime(&now);
+    {
+      for (size_t i=my_eval->lambdaStart(); i<my_eval->dimension(); ++i) {
+	if (abs(my_eval->flatValue(i)) > watch_threshold) {
+	  os << "  " << i << " " << my_eval->flatValue(i);
+	  boost::tuple<std::string, int, int> name_index_dim = my_eval->findFeature(i);
+	  os << "  " << name_index_dim.get<0>() << " " << name_index_dim.get<1>()
+	     << " / " << name_index_dim.get<2>()<< "\n";
+	  watch_list.push_back(i);
+	}
+      }
+    }
     os << " cross validation " << ctime(&now);
     boost::tuple<double, double, double> error
       = run_cross_validation(cross_start, num_records, max_progress, i == 0 || ! rotate_record);
@@ -742,6 +784,14 @@ void analyze(const std::string& output_prefix,
     now = time(0);
     os << " count " << ctime(&now);
     count_all();
+    if (! watch_list.empty()) {
+      os << " watch list\n";
+      for (size_t i=0; i<watch_list.size(); ++i) {
+	const size_t index = watch_list[i];
+	os << "  " << index << " " << my_eval->findFeature(index).get<0>() 
+	   << " count " << count[index] << " record " << count_by_record[0][index] << "\n";
+      }
+    }
     if (clear_infrequent) {
       size_t cleared = 0;
       for (size_t i=0; i<count.size(); ++i) {
@@ -768,6 +818,15 @@ void analyze(const std::string& output_prefix,
       my_eval->save(ss.str().c_str());
     }
     my_eval->saveWeight(&scaled_w[0]);	// after scaling
+    if (! watch_list.empty()) {
+      os << " watch list\n";
+      for (size_t i=0; i<watch_list.size(); ++i) {
+	const size_t index = watch_list[i];
+	const bool warn = abs(scaled_w[index]) > abs(old_w[index]);
+	os << " !"[warn] << " " << index << " " << my_eval->findFeature(index).get<0>() 
+	   << " " << old_w[index] << " => " << scaled_w[index] << "\n";
+      }
+    }
     old_w -= scaled_w;
     old_w = abs(old_w);
     os << "weight change: max " << old_w.max() << " ave. " << old_w.sum()/old_w.size()
