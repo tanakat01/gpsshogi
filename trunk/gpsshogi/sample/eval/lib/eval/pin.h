@@ -8,18 +8,6 @@
 
 namespace gpsshogi
 {
-  class SimplePin : public EvalComponent
-  {
-  public:
-    SimplePin();
-    int eval(const osl::state::NumEffectState &state) const;
-    void featuresNonUniq(const osl::state::NumEffectState &state, 
-		  index_list_t &diffs,
-		  int offset) const;
-    void showSummary(std::ostream &os) const;
-    const std::string name() const { return "SimplePin"; };
-  };
-
   template <int DIM, class IndexFunc>
   class PinBase : public EvalComponentMulti
   {
