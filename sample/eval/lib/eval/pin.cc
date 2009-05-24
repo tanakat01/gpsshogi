@@ -79,6 +79,59 @@ void gpsshogi::Pin::showAll(std::ostream &os,
   }
 }
 
+template <osl::Player Defense>
+void gpsshogi::
+PinPtype::featuresOneKing(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  const Position king = state.getKingPosition<Defense>();
+  const int weight = (Defense == BLACK ? 1 : -1);
+  osl::container::PieceMask pin_mask = state.pin(Defense);
+  while (pin_mask.any())
+  {
+    const Piece piece = state.getPieceOf(pin_mask.takeOneBit());
+    if (!state.hasEffectBy<Defense>(piece.position()))
+      continue;
+    if (king.y() == piece.position().y()) // rook h
+    {
+      features.add(piece.ptype() + PTYPE_SIZE * 1, weight);
+    }
+    else if (king.x() == piece.position().x())
+    {
+      if (state.hasEffectByPtypeStrict<LANCE>(PlayerTraits<Defense>::opponent,
+					      piece.position())) // lance
+      {
+	features.add(piece.ptype() + PTYPE_SIZE * 4, weight);
+      }
+      else // rook v
+      {
+	features.add(piece.ptype() + PTYPE_SIZE * 0, weight);
+      }
+    }
+    else // bishop
+    {
+      if ((Defense == BLACK && piece.position().y() < king.y()) ||
+	  (Defense == WHITE && piece.position().y() > king.y())) // u
+      {
+	features.add(piece.ptype() + PTYPE_SIZE * 2, weight);
+      }
+      else
+      {
+	features.add(piece.ptype() + PTYPE_SIZE * 3, weight);
+      }
+    }
+  }
+}
+void gpsshogi::
+PinPtype::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  featuresOneKing<BLACK>(state, features);
+  featuresOneKing<WHITE>(state, features);
+}
+
 namespace gpsshogi
 {
   template class PinBase<2142, PinF>;
