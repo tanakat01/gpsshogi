@@ -762,6 +762,9 @@ namespace gpsshogi
 			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
     const std::string name() const { return "King25EffectEachY"; }
     size_t maxActive() const { return 5*5*2; }
+    void showAllOne(const Weights&,
+		    int n,
+		    std::ostream &os) const;
   };
   class King25EffectEachYStages : public EvalComponentStages
   {
