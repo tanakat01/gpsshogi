@@ -6,22 +6,6 @@
 
 namespace gpsshogi
 {
-#ifdef USE_OLD_FEATURE
-  class SimplePieceStand : public EvalComponent
-  {
-  public:
-    SimplePieceStand() : EvalComponent(osl::PieceStand::order.size()) {
-    }
-    int eval(const osl::state::NumEffectState &state) const;
-    int evalWithUpdate(const osl::state::NumEffectState &state,
-		       osl::Move moved, int last_value) const;
-    void featuresNonUniq(const osl::state::NumEffectState &state, 
-		  index_list_t &diffs,
-		  int offset) const;
-    void showSummary(std::ostream &os) const;
-    const std::string name() const { return "SimplePieceStand"; };
-  };
-#endif
   class PieceStand : public EvalComponentMulti
   {
   public:
