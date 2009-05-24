@@ -76,6 +76,22 @@ namespace gpsshogi
     void featuresOneKing(const NumEffectState &state,
 			 IndexCacheI<MaxActiveWithDuplication> &) const;
   };
+
+  class PinPtypeDistance : public FeaturesOneNonUniq
+  {
+  public:
+    // rook v, rook h, bishop u, bishop d, lance, distance [1-7]
+    PinPtypeDistance() : FeaturesOneNonUniq(PTYPE_SIZE * 5 * 7) { }
+    const std::string name() const { return "PinPtypeDistance"; }
+    size_t maxActive() const { return 16; }
+  protected:
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+  private:
+    template <Player Defense>
+    void featuresOneKing(const NumEffectState &state,
+			 IndexCacheI<MaxActiveWithDuplication> &) const;
+  };
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_PIN_H */
