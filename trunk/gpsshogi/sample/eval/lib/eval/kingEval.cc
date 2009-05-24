@@ -1832,6 +1832,41 @@ void gpsshogi::King25EffectEachYFeatures::featuresOneNonUniq(
   featureOne<WHITE>(state, diffs);
 }
 
+void gpsshogi::
+King25EffectEachYFeatures::showAllOne(const Weights& weights,
+				      int n,
+				      std::ostream &os) const
+{
+  CArray<std::string, 3> owners = {{ "empty", "defense", "offense" }};
+  os << name() << " " << n << std::endl;
+  for (int y = 0; y < 9; ++y)
+  {
+    os << "King Y: " << y + 1 << std::endl;
+    for (int y_diff = 0; y_diff < 5; ++y_diff)
+    {
+      os << "Y: " << y_diff - 2  << std::endl;
+      for (int owner = 0; owner < 3; ++owner)
+      {
+	os << owners[owner] << std::endl;
+	for (int state = King25EffectEach::NO_ATTACK_DEFENSE_0;
+	     state < King25EffectEach::STATE_MAX; ++state)
+	{
+	  os << " " << state << ": ";
+	  for (int x_diff = 0; x_diff < 3; ++x_diff)
+	  {
+	    os << " "
+	       << weights.value((y_diff + x_diff * 5 +
+				 state * 5 * 3 + owner * 5 * 3 * 8) * 9 +
+				y + n * dimension());
+	  }
+	  os << std::endl;
+	}
+      }
+    }
+  }
+}
+
+
 osl::MultiInt gpsshogi::King25EffectEachYStages::evalWithUpdateMulti(
   const NumEffectState& state,
   Move moved,
