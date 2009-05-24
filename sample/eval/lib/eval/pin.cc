@@ -121,6 +121,33 @@ PinBase<DIM, IndexFunc>::showSummary(std::ostream& os, const MultiWeights&) cons
   os << name() << " done" << std::endl;
 }
 
+void gpsshogi::Pin::showAll(std::ostream &os,
+			    const MultiWeights& weights) const
+{
+  // TODO: quad?
+  for (int stage = 0; stage < 3; ++stage)
+  {
+    os << name() << " " << stage << std::endl;
+    for (int y_diff = 0; y_diff < 17; ++y_diff)
+    {
+      os << "Y: " << y_diff - 8 << std::endl;
+      for (int ptype = PTYPE_MIN; ptype <= PTYPE_MAX; ++ptype)
+      {
+	if (!isPiece(static_cast<Ptype>(ptype)))
+	  continue;
+	os << static_cast<Ptype>(ptype);
+	for (int x_diff = 0; x_diff < 9; ++x_diff)
+	{
+	  os << " "
+	     << weights.value((ptype - PTYPE_PIECE_MIN) * 17 * 9 +
+			      x_diff * 17 + y_diff)[stage];
+	}
+	os << std::endl;
+      }
+    }
+  }
+}
+
 namespace gpsshogi
 {
   template class PinBase<2142, PinF>;
