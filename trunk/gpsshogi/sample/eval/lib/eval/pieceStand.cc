@@ -263,6 +263,41 @@ NonPawnPieceStandCombination::featuresOneNonUniq(
   }
 }
 
+void gpsshogi::NonPawnPieceStandCombination::showAllOne(const Weights& weights,
+							int n,
+							std::ostream &os) const
+{
+  os << name() << " " << n << std::endl;
+  for (int rook = 0; rook <= 2; ++rook)
+  {
+    for (int bishop = 0; bishop <= 2; ++bishop)
+    {
+      for (int gold = 0; gold <= 4; ++gold)
+      {
+	for (int silver = 0; silver <= 4; ++silver)
+	{
+	  for (int knight = 0; knight <= 4; ++knight)
+	  {
+	    for (int lance = 0; lance <= 4; ++lance)
+	    {
+	      os << ROOK << " " << rook << " "
+		 << BISHOP << " " << bishop << " "
+		 << GOLD << " " << gold << " "
+		 << SILVER << " " << silver << " "
+		 << KNIGHT << " " << knight << " "
+		 << LANCE << " " << lance << " "
+		 << weights.value(index(rook, bishop, gold, silver,
+					knight, lance) +
+				  n * dimension()) << std::endl;
+	    }
+	  }
+	}
+      }
+    }
+  }
+  
+}
+
 void gpsshogi::
 CanCheckNonPawnPieceStandCombination::featuresOneNonUniq(
   const NumEffectState &state,

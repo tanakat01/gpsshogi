@@ -65,6 +65,9 @@ namespace gpsshogi
       return lance +
 	5 * (knight + 5 * (silver + 5 * (gold + 5 * (3 * bishop + rook))));
     }
+    void showAllOne(const Weights&,
+		    int n,
+		    std::ostream &os) const;
   };
 
   class CanCheckNonPawnPieceStandCombination
