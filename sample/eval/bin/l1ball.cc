@@ -44,7 +44,7 @@ boost::scoped_ptr<gpsshogi::Eval> my_eval;
 std::string eval_type, loss_function;
 size_t num_iteration, num_iteration_internal;
 double lambda;
-size_t min_rating = 1500, min_frequency;
+size_t min_rating = 1500, min_frequency, min_frequency_record;
 double search_window, search_window_for_validation;
 std::vector<std::string> kisen_filenames;
 double scaling_factor, eta_increment, sigmoid_asymmetry;
@@ -149,6 +149,9 @@ int main(int argc, char **argv)
     ("frequency-min",
      po::value<size_t>(&min_frequency)->default_value(200),
      "do not modify the weights of the features whose frequency is less than 200 times")
+    ("frequency-record-min",
+     po::value<size_t>(&min_frequency_record)->default_value(10),
+     "do not modify the weights of the features that appear in less than 10 records")
     ("clear-infrequent-features",
      po::value<bool>(&clear_infrequent)->default_value(0),
      "set the weights to 0 for features appeared less than 200 times")
@@ -573,11 +576,17 @@ void count_all()
   frequency[0] /= total[0];
   std::cerr << "  frequency max " << frequency[0].max() << " ave " << frequency[0].sum()/frequency[0].size()
 	    << " #instance " << total[0] << "\n";
+  int ignored_by_record_count = 0;
   for (size_t i=0; i<frequency[0].size(); ++i) {
     frequency[0][i] = std::min(0.5, frequency[0][i]);
+    if (count_by_record[0][i] < min_frequency_record && count[i] >= min_frequency) {
+      ++ignored_by_record_count;
+      count[i] = 0;
+    }
     if (count[i] < min_frequency)
       frequency[0][i] = 0;
   }
+  std::cerr << "  ignored_by_record_count " << ignored_by_record_count << "\n";
   variance.resize(my_eval->dimension());
   variance = frequency[0];
   variance *= (1.0 - frequency[0]);
