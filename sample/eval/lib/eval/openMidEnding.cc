@@ -716,6 +716,9 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new EvalComponentStages(new King25Effect3));
   triple.push_back(new EvalComponentStages(new SilverHeadPawnKingRelative));
   triple.push_back(new EvalComponentStages(new GoldKnightKingRelative));
+  triple.push_back(new EvalComponentStages(new RookMobilitySum));
+  triple.push_back(new EvalComponentStages(new RookMobilityX));
+  triple.push_back(new EvalComponentStages(new RookMobilityY));
   addFinished();
 }
 
@@ -834,6 +837,9 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new EvalComponentStages(new King25Effect3));
   triple.push_back(new EvalComponentStages(new SilverHeadPawnKingRelative));
   triple.push_back(new EvalComponentStages(new GoldKnightKingRelative));
+  triple.push_back(new EvalComponentStages(new RookMobilitySum));
+  triple.push_back(new EvalComponentStages(new RookMobilityX));
+  triple.push_back(new EvalComponentStages(new RookMobilityY));
   addFinished();
 }
 
