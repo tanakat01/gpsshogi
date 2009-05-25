@@ -30,13 +30,15 @@ BJAM_OPTIONS="-d2 -q"
 #  * -j2 concurrency
 #  * debug-synbols=on or off
 #  * -a  forcely rebuild all files
-BJAM_OPTIONS="$BJAM_OPTIONS -j2 debug-symbols=on"
+BJAM_OPTIONS="$BJAM_OPTIONS -j2"
 BJAM_COMMANDS=""
 
 export BOOST_ROOT=/usr/local/src/boost
 export BOOST_BUILD_PATH=/usr/local/src/boost/tools/build/v2
-BJAM=/usr/local/src/boost/tools/jam/stage/boost-jam-3.1.17-1-linuxx86/bjam
+BOOST_COPYRIGHT=/usr/share/doc/libboost1.38-dev/copyright
+BJAM=/usr/local/src/boost/tools/jam/stage/bin.linuxx86_64/bjam
 INSTALL=/usr/bin/install
+NKF=/usr/bin/nkf
 
 GPS_DIR=~/cprojects/gpsshogi/gpsshogi
 OSL_DIR=~/cprojects/gpsshogi/osl
@@ -50,6 +52,19 @@ fi
 ##
 # Main
 #
+
+# Copy FROM file to TO file. Then correct line breaks for Windows.
+# @param from
+# @param to
+#
+function install_txt()
+{
+  $INSTALL -m 644 $1 $2
+  if [ "$OS" = windows ] ; then
+    $NKF -Es -Lw -c --overwrite $2
+  fi
+
+}
 
 echo OS="$OS"
 echo ARCH="$ARCH"
@@ -72,16 +87,26 @@ mkdir $DATA_DIR
 
 ### DATA ###
 cd $GPS_DIR
-for dir in category bigram rating
+for dir in rating
 do
   mkdir $DATA_DIR/$dir
-  cp -a data/$dir/*.txt $DATA_DIR/$dir
+  $INSTALL -m 644 data/$dir/*.txt $DATA_DIR/$dir
 done
-cp -a data/sibling*.pair $DATA_DIR
-cp -a data/joseki.dat $DATA_DIR
-cp -a data/*.txt $DATA_DIR
 
-tar czvf $OUTPUT_DIR/gpsshogi-data_${DATE}.tar.gz -C $DATA_DIR/.. data
+for file in sibling-attack.pair test-eval.txt test-eval-info.txt test-progress.txt test-progress-info.txt
+do
+  $INSTALL -m 644 data/$file $DATA_DIR
+done
+
+$INSTALL -m 644 data/joseki.dat $DATA_DIR
+
+for file in AUTHORS LICENSE
+do
+  install_txt $file $DATA_DIR/$file
+done
+
+cd $DATA_DIR/..
+zip -r $OUTPUT_DIR/gpsshogi-data_${DATE}.zip data
 
 ### OSL executables ###
 #cd $OSL_DIR
@@ -129,11 +154,41 @@ env GPSOPTS="-P -x" TABLE_SIZE=150000 TABLE_RECORD_LIMIT=-4 SHOGIUSER=\${name}_p
 EOF
 done
 
-### tar ###
+## LICENSE FILES ##
+
+for dir in $SINGLE_EXE $SMP_EXE ; do
+  # OSL
+  for file in AUTHORS LICENSE ; do
+    install_txt $OSL_DIR/$file $dir/$file.osl
+  done
+
+  # GPS
+  for file in AUTHORS COPYING LICENSE ; do
+    install_txt $GPS_DIR/$file $dir/$file
+  done
+
+  # BOOST
+  install_txt $BOOST_COPYRIGHT $dir/copyright.boost
+
+  # TCMALLOC
+  if [ "$OS" != windows ] ; then
+    for file in AUTHORS COPYING ; do
+      install_txt $OSL_DIR/$file $dir/$file.google_perftools
+    done
+  fi
+
+  # MinGW
+  if [ "$OS" = windows ] ; then
+    install_txt /usr/share/doc/mingw32-runtime/copyright $dir/copyright.mingw
+  fi
+done
+
+
+### zip ###
 cd $SINGLE_EXE
-tar czvf $OUTPUT_DIR/gpsshogi-bin-single-${OS}-${ARCH}_${DATE}.tar.gz *
+zip -r $OUTPUT_DIR/gpsshogi-bin-single-${OS}-${ARCH}_${DATE}.zip *
 cd $SMP_EXE
-tar czvf $OUTPUT_DIR/gpsshogi-bin-smp-${OS}-${ARCH}_${DATE}.tar.gz *
+zip -r $OUTPUT_DIR/gpsshogi-bin-smp-${OS}-${ARCH}_${DATE}.zip *
 
 ### OUTPUT ###
 cp -ar $OUTPUT_DIR $HOME/temp/current
