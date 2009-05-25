@@ -166,3 +166,6 @@ NumPiecesBetweenBishopAndKingAll 27
 King25Effect3 7200
 SilverHeadPawnKingRelative 459
 GoldKnightKingRelative 459
+RookMobilitySum 102
+RookMobilityX 540
+RookMobilityY 972
