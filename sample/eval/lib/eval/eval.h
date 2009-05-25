@@ -18,7 +18,7 @@
 namespace gpsshogi
 {
   using namespace osl;
-  enum { MaxActiveWithDuplication = 2048 }; // XXX: MaxActive + alpha
+  enum { MaxActiveWithDuplication = 6144 }; // XXX: MaxActive + alpha
   typedef IndexCacheI<MaxActiveWithDuplication> index_list_t;
   class EvalValueStack
   {
