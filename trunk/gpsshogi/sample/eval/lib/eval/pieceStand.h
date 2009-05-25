@@ -54,6 +54,30 @@ namespace gpsshogi
 		    std::ostream &os) const;
   };
 
+  class NonPawnPieceStandCombinationEach : public FeaturesOneNonUniq
+  {
+  public:
+    // 3 * 3 * 5 * 5 * 5 * 5
+    // rook bishop gold silver knight lance
+    NonPawnPieceStandCombinationEach() : FeaturesOneNonUniq(5625) { }
+    const std::string name() const
+    {
+      return "NonPawnPieceStandCombinationEach";
+    }
+    void featuresOneNonUniq(const NumEffectState &,
+			    IndexCacheI<MaxActiveWithDuplication>&) const;
+    int index(int rook, int bishop, int gold, int silver,
+	       int knight, int lance) const
+    {
+      return lance +
+	5 * (knight + 5 * (silver + 5 * (gold + 5 * (3 * bishop + rook))));
+    }
+  private:
+    template <Player P>
+    void featuresPlayer(const NumEffectState &,
+			IndexCacheI<MaxActiveWithDuplication>&) const;
+  };
+
   class CanCheckNonPawnPieceStandCombination
     : public NonPawnPieceStandCombination
   {
