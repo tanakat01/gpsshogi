@@ -18,6 +18,18 @@
 # 3. Run this script
 #    $ ./binary-dist.sh linux pentium4 2>&1 | tee binary-dist.log
 
+while getopts d:h option
+do
+  case "$option" in
+    d)
+      DATE="$OPTARG";;
+    h)
+      echo "USAGE: $0 [-d DATE] os arch" 
+      exit 0;;
+  esac
+done
+shift `expr "$OPTIND" - 1`
+
 ##
 # Variables. Configure them as you like.
 #
@@ -76,7 +88,7 @@ SINGLE_EXE=$TMP_DIR/dist
 SMP_EXE=$TMP_DIR/dist-smp
 DATA_DIR=$TMP_DIR/data
 
-DATE=`date +%Y%m%d`
+DATE=${DATE:-`date +%Y%m%d`}
 
 rm -fr $TMP_DIR
 mkdir $TMP_DIR
@@ -100,8 +112,7 @@ done
 
 $INSTALL -m 644 data/joseki.dat $DATA_DIR
 
-for file in AUTHORS LICENSE
-do
+for file in AUTHORS COPYING LICENSE ; do
   install_txt $file $DATA_DIR/$file
 done
 
