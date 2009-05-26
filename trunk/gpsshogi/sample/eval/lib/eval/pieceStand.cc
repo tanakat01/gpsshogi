@@ -250,6 +250,66 @@ NonPawnPieceStandCombinationEach::featuresOneNonUniq(
   featuresPlayer<WHITE>(state, diffs);
 }
 
+
+template <osl::Player P>
+void gpsshogi::
+CanCheckNonPawnPieceStandCombinationEach::featuresPlayer(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication>&diffs) const
+{
+  const King8Info king = state.king8Info(P);
+  if (!KnightCheck::canCheck(state, state.getKingPiece<P>()) &&
+      king.dropCandidate() == 0 && king.moveCandidate() == 0)
+    return;
+
+  const int weight = (P == BLACK ? 1 : -1);
+  const int rook_count = state.countPiecesOnStand<ROOK>(P);
+  const int bishop_count = state.countPiecesOnStand<BISHOP>(P);
+  const int gold_count = state.countPiecesOnStand<GOLD>(P);
+  const int silver_count = state.countPiecesOnStand<SILVER>(P);
+  const int knight_count = state.countPiecesOnStand<KNIGHT>(P);
+  const int lance_count = state.countPiecesOnStand<LANCE>(P);
+  if (rook_count + bishop_count + gold_count +
+      silver_count + knight_count + lance_count == 0)
+  {
+    diffs.add(0, weight);
+    return;
+  }
+  for (int rook = 0; rook <= rook_count; ++rook)
+  {
+    for (int bishop = 0; bishop <= bishop_count; ++bishop)
+    {
+      for (int gold = 0; gold <= gold_count; ++gold)
+      {
+	for (int silver = 0; silver <= silver_count; ++silver)
+	{
+	  for (int knight = 0; knight <= knight_count; ++knight)
+	  {
+	    for (int lance = 0; lance <= lance_count; ++lance)
+	    {
+	      if (rook + bishop + gold + silver + knight + lance == 0)
+	      {
+		continue;
+	      }
+	      diffs.add(index(rook, bishop, gold, silver, knight, lance),
+			weight);
+	    }
+	  }
+	}
+      }
+    }
+  }
+}
+
+void gpsshogi::
+CanCheckNonPawnPieceStandCombinationEach::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication>&diffs) const
+{
+  featuresPlayer<BLACK>(state, diffs);
+  featuresPlayer<WHITE>(state, diffs);
+}
+
 void gpsshogi::NonPawnPieceStandCombination::showAllOne(const Weights& weights,
 							int n,
 							std::ostream &os) const
