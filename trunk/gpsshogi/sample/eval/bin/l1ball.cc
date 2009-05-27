@@ -53,7 +53,7 @@ std::string pv_base;
 bool smd, fix_step_size;
 bool accelerate_minor_features, clear_infrequent;
 int second_cross_start;
-int watch_threshold;
+int watch_threshold, watch_threshold_seed;
 bool rotate_record_mode;
 
 boost::scoped_ptr<RotateRecord> rotate_record;
@@ -159,8 +159,8 @@ int main(int argc, char **argv)
      po::value<bool>(&rotate_record_mode)->default_value(false),
      "rotate records")
     ("watch-threshold",
-     po::value<int>(&watch_threshold)->default_value(800),
-     "report details about features whose absolute value is greater than this")
+     po::value<int>(&watch_threshold_seed)->default_value(-10),
+     "report details about features whose absolute value is greater than this, or negative value for top-k values")
     ("help", "produce help message")
     ;
 
@@ -710,6 +710,16 @@ void analyze(const std::string& output_prefix,
     time_t now = time(0);
     os << " weight analyses for watch " << ctime(&now);
     {
+      if (watch_threshold_seed >= 0)
+	watch_threshold = watch_threshold_seed;
+      else 
+      {
+	valarray_t tmp(my_eval->dimension());
+	my_eval->saveWeight(&tmp[0]);
+	std::sort(&tmp[0], &tmp[0]+tmp.size());
+	const int k = std::min((int)my_eval->dimension(), -watch_threshold_seed);
+	watch_threshold = tmp[my_eval->dimension()-k];
+      }
       for (size_t i=my_eval->lambdaStart(); i<my_eval->dimension(); ++i) {
 	if (abs(my_eval->flatValue(i)) > watch_threshold) {
 	  os << "  " << i << " " << my_eval->flatValue(i);

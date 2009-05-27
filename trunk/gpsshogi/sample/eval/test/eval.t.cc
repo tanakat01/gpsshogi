@@ -13,6 +13,7 @@
 #include <ext/algorithm>
 #include <fstream>
 #include <iostream>
+#include <valarray>
 
 #include "gtest/gtest.h"
 
@@ -310,6 +311,28 @@ TEST_F(EvalTest, testConsistentUpdate)
       }
     }
   }
+}
+
+TEST_F(EvalTest, testSaveWeight)
+{
+  boost::ptr_vector<gpsshogi::Eval> evals;
+  evals.push_back(new gpsshogi::PieceEval);
+  evals.push_back(new gpsshogi::RichEval(2));
+#ifdef LEARN_TEST_PROGRESS
+  evals.push_back(new gpsshogi::HandProgressFeatureEval());
+  evals.push_back(new gpsshogi::EffectProgressFeatureEval());
+#endif
+  evals.push_back(new gpsshogi::OpenMidEndingForTest(1));
+  evals.push_back(new gpsshogi::KOpenMidEnding());
+
+  osl::vector<int> values(evals.size());
+  for (size_t j=0; j<evals.size(); ++j) {
+    evals[j].setRandom();
+    std::valarray<double> weight(evals[j].dimension());
+    evals[j].saveWeight(&weight[0]);
+    for (size_t i=0; i<evals[j].dimension(); ++i)
+      ASSERT_EQ(evals[j].flatValue(i), weight[i]);
+  }  
 }
 
 TEST_F(EvalTest, testSymmetry)

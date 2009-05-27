@@ -53,6 +53,7 @@ namespace gpsshogi
     int pawnValue() const;
 
     int maxProgress() const { return max_progress; }
+    boost::tuple<std::string, int, int> findFeature(size_t index) const;
 
     class Stack;
     friend class Stack;
