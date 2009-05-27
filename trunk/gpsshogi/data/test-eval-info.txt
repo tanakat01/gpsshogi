@@ -8,7 +8,6 @@ ProgressBonusAttackDefense 256
 ProgressBonusAttackDefenseAll 65536
 #* opening
 PieceStand 40
-Pin 2142
 King25EffectEach 360
 PawnDropDefense 9
 PawnDropAttack 9
@@ -39,7 +38,6 @@ PawnDropYDefense 81
 KnightCheck 1
 #* midgame
 PieceStand 40
-Pin 2142
 King25EffectEach 360
 PawnDropDefense 9
 PawnDropAttack 9
@@ -70,7 +68,6 @@ PawnDropYDefense 81
 KnightCheck 1
 #* endgame
 PieceStand 40
-Pin 2142
 King25EffectEach 360
 PawnDropDefense 9
 PawnDropAttack 9
@@ -169,3 +166,5 @@ GoldKnightKingRelative 459
 RookMobilitySum 102
 RookMobilityX 540
 RookMobilityY 972
+PinPtype 240
+PinPtypeDistance 1680
