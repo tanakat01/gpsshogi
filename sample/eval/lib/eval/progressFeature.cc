@@ -204,6 +204,7 @@ ProgressFeatureBase::saveWeight(double *w) const
     all[i].saveWeight(&w[0]+dim);
     dim += all[i].dimension();
   }
+  w[dimension()-1] = max_progress;
 }
 
 void gpsshogi::
@@ -278,6 +279,17 @@ ProgressFeatureBase::setRandom()
 {
   for (size_t i=0; i<all.size(); ++i)
     all[i].setRandom();
+}
+
+boost::tuple<std::string, int, int> 
+gpsshogi::ProgressFeatureBase::findFeature(size_t index) const
+{
+  for (size_t i=0; i<all.size(); ++i) {
+    if (index < all[i].dimension())
+      return boost::make_tuple(all[i].name(), index, all[i].dimension());
+    index -= all[i].dimension();
+  }
+  return boost::make_tuple("max_progress", index, 1);
 }
 
 /* ------------------------------------------------------------------------- */
