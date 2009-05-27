@@ -620,7 +620,6 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   flat.push_back(new ProgressBonusAttackDefenseAll);
   // 
   legacy.push_back(new PieceStand);
-  legacy.push_back(new Pin);
   legacy.push_back(new King25EffectEach);
   legacy.push_back(new PawnDrop);
   legacy.push_back(new PawnDrop(false));
@@ -719,6 +718,8 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new EvalComponentStages(new RookMobilitySum));
   triple.push_back(new EvalComponentStages(new RookMobilityX));
   triple.push_back(new EvalComponentStages(new RookMobilityY));
+  triple.push_back(new EvalComponentStages(new PinPtype));
+  triple.push_back(new EvalComponentStages(new PinPtypeDistance));
   addFinished();
 }
 
@@ -741,7 +742,6 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   flat.push_back(new ProgressBonusAttackDefenseAll);
   // 
   legacy.push_back(new PieceStand);
-  legacy.push_back(new Pin);
   legacy.push_back(new King25EffectEach);
   legacy.push_back(new PawnDrop);
   legacy.push_back(new PawnDrop(false));
@@ -840,6 +840,8 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new EvalComponentStages(new RookMobilitySum));
   triple.push_back(new EvalComponentStages(new RookMobilityX));
   triple.push_back(new EvalComponentStages(new RookMobilityY));
+  triple.push_back(new EvalComponentStages(new PinPtype));
+  triple.push_back(new EvalComponentStages(new PinPtypeDistance));
   addFinished();
 }
 
