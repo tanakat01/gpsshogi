@@ -51,7 +51,7 @@ double scaling_factor, eta_increment, sigmoid_asymmetry;
 size_t num_cpus;
 std::string pv_base;
 bool smd, fix_step_size;
-bool accelerate_minor_features, clear_infrequent;
+bool accelerate_minor_features, clear_infrequent, clear_infrequent_by_record;
 int second_cross_start;
 int watch_threshold, watch_threshold_seed;
 bool rotate_record_mode;
@@ -155,6 +155,9 @@ int main(int argc, char **argv)
     ("clear-infrequent-features",
      po::value<bool>(&clear_infrequent)->default_value(0),
      "set the weights to 0 for features appeared less than 200 times")
+    ("clear-infrequent-features-by-record-count",
+     po::value<bool>(&clear_infrequent_by_record)->default_value(0),
+     "set the weights to 0 for features appeared less than 10 records")
     ("rotate-record",
      po::value<bool>(&rotate_record_mode)->default_value(false),
      "rotate records")
@@ -815,6 +818,16 @@ void analyze(const std::string& output_prefix,
       size_t cleared = 0;
       for (size_t i=0; i<count.size(); ++i) {
 	if (count[i] < min_frequency && w[i]) {
+	  ++cleared;
+	  w[i] = 0;
+	}
+      }
+      os << "  cleared " << cleared << "\n";
+    }
+    if (clear_infrequent_by_record) {
+      size_t cleared = 0;
+      for (size_t i=0; i<count.size(); ++i) {
+	if (count_by_record[0][i] < min_frequency_record && w[i]) {
 	  ++cleared;
 	  w[i] = 0;
 	}
