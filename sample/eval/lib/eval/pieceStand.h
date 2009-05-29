@@ -72,6 +72,8 @@ namespace gpsshogi
       return lance +
 	5 * (knight + 5 * (silver + 5 * (gold + 5 * (3 * bishop + rook))));
     }
+    void showAllOne(const Weights &weights,
+		    int n, std::ostream&) const;
   private:
     template <Player P>
     void featuresPlayer(const NumEffectState &,
