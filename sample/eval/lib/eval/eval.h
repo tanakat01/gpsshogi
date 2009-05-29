@@ -250,12 +250,16 @@ namespace gpsshogi
     void setRandom() { weight.setRandom(); }
     static MultiInt multiply(const MultiInt& a, int b)
     {
+#ifdef OSL_USE_SSE41
+      return a * b;
+#else
       MultiInt result;
       for (int i=0; i<b; ++i)
 	result += a;
       for (int i=0; i>b; --i)
 	result -= a;
       return result;
+#endif
     }
     void saveWeight(double *w) const
     {
