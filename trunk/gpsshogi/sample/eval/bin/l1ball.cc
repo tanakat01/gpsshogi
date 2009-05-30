@@ -728,6 +728,7 @@ void analyze(const std::string& output_prefix,
 	const int k = std::min((int)my_eval->dimension(), -watch_threshold_seed);
 	watch_threshold = tmp[my_eval->dimension()-k];
       }
+      watch_list.clear();
       for (size_t i=my_eval->lambdaStart(); i<my_eval->dimension(); ++i) {
 	if (abs(my_eval->flatValue(i)) > watch_threshold) {
 	  os << "  " << i << " " << my_eval->flatValue(i);
