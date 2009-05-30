@@ -69,6 +69,7 @@ int main(int argc, char **argv)
   int cross_start;
   int max_progress;
   bool high_rating_only, limit_sibling_10;
+  int quiesce_depth;
 
   options.add_options()
     ("num-records,n",
@@ -164,6 +165,9 @@ int main(int argc, char **argv)
     ("watch-threshold",
      po::value<int>(&watch_threshold_seed)->default_value(-10),
      "report details about features whose absolute value is greater than this, or negative value for top-k values")
+    ("quiesce-depth",
+     po::value<int>(&quiesce_depth)->default_value(4),
+     "adjust quiescence depth")
     ("help", "produce help message")
     ;
 
@@ -205,6 +209,7 @@ int main(int argc, char **argv)
     // fall through as this might not be fatal depending on eval type used
   }
   PVGenerator::setLimitSibling10(limit_sibling_10);
+  PVGenerator::setQuiesceDepth(quiesce_depth);
   if (rotate_record_mode) {
     std::string work_filename = "working.kif";
     rotate_record.reset(new RotateRecord(kisen_filenames[0], num_records, work_filename, kisen_start));

@@ -64,7 +64,6 @@
 #include "../../osl/lib/container/bitXmask.cc"
 #include "../../osl/lib/container/pieceMask.cc"
 #include "../../osl/lib/container/moveStack.cc"
-#include "../../osl/lib/container/moveVector.cc"
 #include "../../osl/lib/container/moveLogProbVector.cc"
 #include "../../osl/lib/container/pieceVector.cc"
 #include "../../osl/lib/container/ptypeOPositionVector.cc"
