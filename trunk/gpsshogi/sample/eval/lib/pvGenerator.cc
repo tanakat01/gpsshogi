@@ -19,18 +19,13 @@
 #include <sstream>
 #include <iostream>
 
+int gpsshogi::KisenAnalyzer::quiesce_depth = 4;
 bool gpsshogi::PVGenerator::limit_sibling_10 = false;
-// tmp
+#if 0
 namespace osl
 {
-  inline bool
-  operator<(const MoveVector& l, const MoveVector& r)
-  { 
-    return std::lexicographical_compare(l.begin(), l.end(),
-					r.begin(), r.end()); 
-  }
 }
-
+#endif
 static const osl::rating::FeatureSet& feature_set()
 {
   return osl::rating::StandardFeatureSet::instance();
@@ -109,7 +104,7 @@ void gpsshogi::KisenAnalyzer::operator()()
 #ifdef LEARN_DEEP_SEARCH
     Quiesce quiesce(config.my_eval, 2, 5);
 #else
-    Quiesce quiesce(config.my_eval, 1, 4); 
+    Quiesce quiesce(config.my_eval, 1, quiesce_depth); 
 #endif
     stat::Average record_errors;
     for (size_t j=0; j<moves.size(); j++) {

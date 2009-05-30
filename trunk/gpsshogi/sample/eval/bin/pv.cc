@@ -20,7 +20,7 @@ using namespace osl;
 using namespace gpsshogi;
 boost::scoped_ptr<gpsshogi::Eval> my_eval;
 std::string eval_type, kisen_filename, csa_filename, eval_data;
-size_t record_id, position_id, move_id;
+size_t record_id, position_id, move_id, full_width_depth, quiesce_depth;
 bool all_move = true; // false; // true;
 
 int main(int argc, char **argv)
@@ -48,6 +48,10 @@ int main(int argc, char **argv)
      "evaluation function (king or piece)")
     ("eval-data",
      po::value<std::string>(&eval_data)->default_value(""))
+    ("depth",
+     po::value<size_t>(&full_width_depth)->default_value(1))
+    ("quiesce-depth",
+     po::value<size_t>(&quiesce_depth)->default_value(4))
     ("help", "produce help message")
     ;
 
@@ -93,7 +97,7 @@ int main(int argc, char **argv)
     MoveVector pv;
     std::cerr << state << "\n";
     int value;
-    Quiesce quiesce(my_eval.get(), 1, 4); 
+    Quiesce quiesce(my_eval.get(), full_width_depth, quiesce_depth); 
     {
       quiesce.quiesce(state, value, pv, -1000, 1000);
       std::cerr << pv << value << "\n";
@@ -104,7 +108,7 @@ int main(int argc, char **argv)
   KisenFile kisen_file(kisen_filename.c_str());
   NumEffectState state(kisen_file.getInitialState());
   const vector<Move> moves=kisen_file.getMoves(record_id);
-  Quiesce quiesce(my_eval.get(), 2, 5); 
+  Quiesce quiesce(my_eval.get(), full_width_depth, quiesce_depth); 
   if (position_id >= moves.size()) {
     std::cerr << "position_id too large " << position_id << " " << moves.size() << "\n";
     return 1;
@@ -134,7 +138,7 @@ int main(int argc, char **argv)
       quiesce.quiesce(new_state, best_value, pv);
       consumed += clock.stop();
     }
-    std::cerr << "best value " << best_value << "\n";
+    std::cerr << "best value " << best_value << " " << pv << "\n";
 
     if (move_id >= moves.size()) {
       std::cerr << "move_id too large " << move_id << " " << moves.size() << "\n";
@@ -152,7 +156,7 @@ int main(int argc, char **argv)
       const int width = my_eval->pawnValue()*16;
       quiesce.quiesce(new_state, value, pv, best_value-width, best_value+width);
       consumed += clock.stop();
-      std::cerr << pv << value << "\n";
+      std::cerr << value << " " << pv << "\n";
     }
   }
   std::cerr << "cycles/node " << (double)consumed/quiesce.nodeCount() << "\n";
