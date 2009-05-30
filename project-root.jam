@@ -1,0 +1,217 @@
+import toolset : flags ;
+import feature : feature ;
+import os ;
+import testing ;
+
+path-constant TOP : . ;
+path-constant BOOST_ROOT : [ os.environ BOOST_ROOT ] ;
+
+# The following codes should be written in /etc/site-config.jam
+# feature smp : off on : composite propagated optional ;
+# feature.compose <smp>on  : <define>OSL_SMP ;
+# feature.compose <smp>off : ;
+
+
+rule my-rule ( properties * )
+{
+    local result ;
+    ECHO "$(properties)" ;
+
+    # +++++ Common +++++
+  
+    #   +++ address-model
+    if <address-model>64 in $(properties)
+    {
+        ECHO "+++ <address-model>64 +++" ;
+        result += <define>__WORDSIZE=64 ;
+    } # 64 bits
+
+    if <address-model>32 in $(properties)
+    {
+        ECHO "+++ <address-model>32 +++" ;
+        result += <define>__WORDSIZE=32 ;
+    } # 32 bits
+
+    #   +++ DEBUG macro
+    if <optimization>off in $(properties)
+    {
+        if ! <define>NDEBUG in $(properties)
+        {
+            result += <define>DEBUG ;
+        }
+    }
+
+    if <optimization>speed in $(properties)
+    {
+        ECHO "+++ <optimization>speed +++" ;
+        if ! <define>DEBUG in $(properties)
+        {
+            result += <define>NDEBUG ;
+        }
+    }
+
+    #  +++ SMP
+    if <optimization>off in $(properties)
+    {
+        if ! <smp>on in $(properties)
+        {
+            ECHO "+++ SMP OFF +++" ; 
+            result += <smp>off ; 
+        }
+        else
+        {
+            ECHO "+++ SMP ON +++" ; 
+        }
+    }
+
+    if <optimization>speed in $(properties)
+    {
+        if ! <smp>off in $(properties)
+        {
+            ECHO "+++ SMP ON +++" ; 
+            result += <smp>on ; 
+        }
+        else
+        {
+            ECHO "+++ SMP OFF +++" ;
+        }
+    }
+
+    # +++++ GCC on all platforms +++++
+    if <toolset>gcc in $(properties) || <toolset>darwin in $(properties)
+    {
+        result += <define>_REENTRANT ;
+        result += <cxxflags>"-pipe" ;
+
+        if <optimization>speed in $(properties)
+        {
+            result += <cxxflags>"-Wextra -Wno-deprecated -Wno-unused-parameter -Wno-missing-field-initializers -Wwrite-strings -Wstrict-aliasing=2 -Woverloaded-virtual -Wcast-align -Wwrite-strings -Wpointer-arith -fomit-frame-pointer -funroll-loops -funswitch-loops -fpeel-loops --param large-function-growth=48000 " ;
+        }
+
+        if <inlining>full in $(properties)
+        {
+            ECHO "+++ <inlining>full +++" ;
+            result += <cxxflags>"--param inline-unit-growth=8000 --param max-inline-insns-single=8000" ;
+        }
+        if <profiling>off in $(properties)
+        {
+            # nothing 
+        }
+    }
+
+    # +++++ UNIX +++++
+    if <os>LINUX in $(properties)
+    {
+        # +++ UNIX with gcc
+        if <toolset>darwin in $(properties)
+        {
+            # nothing
+        } # UNIX with GCC
+
+        # +++ UNIX with icc
+        if <toolset>intel in $(properties)
+        {
+            result += <cxxflags>-w1 ;
+
+            if <optimization>speed in $(properties)
+            {
+                result += <cxxflags>"-wp_ipo -ipo_obj -unroll8" ;
+            }
+        }
+    }
+    
+    if <os>MACOSX in $(properties)
+    {
+        # +++ MACOSX with gcc
+        if <toolset>gcc in $(properties) || <toolset>darwin in $(properties)
+        {
+            result += <cxxflags>"-fno-common" ;
+            result += <linkflags>"-flat_namespace -undefined suppress" ;
+            if <address-model>64 in $(properties)
+            {
+                result += <library-path>/usr/local/lib64 ;
+            } # 64 bits
+        } # MAXOSX with GCC (Darwin)
+    } # MAXOSX
+
+    if <target-os>windows in $(properties)
+    {
+      result += <define>USE_GPL_POOL_ALLOCATOR=1 ;
+    } # for windows
+    return $(result) ;
+}   
+
+
+rule usage-requirements ( properties * )
+{
+    local result ;
+    result += <threading>multi ;
+    if <target-os>windows in $(properties)
+    {
+        result += <library>$(BOOST_ROOT)/libs/thread/build//boost_thread/<threadapi>win32 ;
+        result += <include>$(TOP)/../gpsshogi/include ;
+    }
+    else
+    {
+        result += <library>$(BOOST_ROOT)/libs/thread/build//boost_thread/<threadapi>pthread ;
+        result += <library>$(TOP)/lib/third_party/tcmalloc-0.93//libosltcmalloc-0.93 ;
+    }
+    return $(result) ;
+}
+
+rule require-requirements ( properties * )
+{
+    local result ;
+    result += <threading>multi ;
+    if <target-os>windows in $(properties) 
+    {
+        result += <use>$(BOOST_ROOT)/libs/thread/build//boost_thread/<threadapi>win32 ;
+        result += <include>$(TOP)/../gpsshogi/include ;
+    }
+    else
+    {
+        result += <use>$(BOOST_ROOT)/libs/thread/build//boost_thread/<threadapi>pthread ;
+        result += <use>$(TOP)/lib/third_party/tcmalloc-0.93//libosltcmalloc-0.93 ;
+    }
+    return $(result) ;
+}
+
+
+rule run-tests ( sources * : extra-sources * : requirements * )
+{
+     for local s in $(sources)
+     {
+         local testexe = [ MATCH ^(.+)\.[^\.]+$ : $(s) ] ;
+         run $(s) $(extra-sources)
+             : "-s"
+             :
+             : $(requirements)  
+             ;
+         # unit-test $(testexe) : $(s) $(extra-sources) : $(requirements) ;
+     }
+} 
+
+
+rule osl-sources ( name : sources * : requirements * )
+{
+  lib $(name) 
+        : $(sources) 
+        : $(requirements) 
+          <include>$(TOP)/include
+          <include>$(BOOST_ROOT)
+          <define>OSL_HOME=\"\\\"/usr/local/share/osl/\\\"\"
+          <use>$(BOOST_ROOT)/libs/filesystem/build//boost_filesystem
+          <conditional>@require-requirements
+        : 
+        : <include>$(TOP)/include
+          <include>$(BOOST_ROOT)
+          <library>$(BOOST_ROOT)/libs/filesystem/build//boost_filesystem
+          <conditional>@usage-requirements
+        ;
+}
+#          <variant>release:<warnings-as-errors>on
+
+project
+    : requirements <conditional>@my-rule
+    ;
+
