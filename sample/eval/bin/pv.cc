@@ -21,7 +21,9 @@ using namespace gpsshogi;
 boost::scoped_ptr<gpsshogi::Eval> my_eval;
 std::string eval_type, kisen_filename, csa_filename, eval_data;
 size_t record_id, position_id, move_id, full_width_depth, quiesce_depth;
-bool all_move = true; // false; // true;
+bool all_move;
+
+void run(const NumEffectState& state, Move best_move);
 
 int main(int argc, char **argv)
 {
@@ -52,6 +54,8 @@ int main(int argc, char **argv)
      po::value<size_t>(&full_width_depth)->default_value(1))
     ("quiesce-depth",
      po::value<size_t>(&quiesce_depth)->default_value(4))
+    ("all-move,a",
+     po::value<bool>(&all_move)->default_value(true))
     ("help", "produce help message")
     ;
 
@@ -97,10 +101,17 @@ int main(int argc, char **argv)
     MoveVector pv;
     std::cerr << state << "\n";
     int value;
-    Quiesce quiesce(my_eval.get(), full_width_depth, quiesce_depth); 
+    if (moves.empty()) 
     {
-      quiesce.quiesce(state, value, pv, -1000, 1000);
-      std::cerr << pv << value << "\n";
+      Quiesce quiesce(my_eval.get(), full_width_depth, quiesce_depth); 
+      {
+	quiesce.quiesce(state, value, pv);
+	std::cerr << pv << value << "\n";
+      }
+    }
+    else
+    {
+      run(state, moves[0]);
     }
     return 0;
   }
@@ -108,7 +119,6 @@ int main(int argc, char **argv)
   KisenFile kisen_file(kisen_filename.c_str());
   NumEffectState state(kisen_file.getInitialState());
   const vector<Move> moves=kisen_file.getMoves(record_id);
-  Quiesce quiesce(my_eval.get(), full_width_depth, quiesce_depth); 
   if (position_id >= moves.size()) {
     std::cerr << "position_id too large " << position_id << " " << moves.size() << "\n";
     return 1;
@@ -122,42 +132,47 @@ int main(int argc, char **argv)
     assert(! state.hasEffectBy(turn, opponent_king));
     ApplyMoveOfTurn::doMove(state, moves[j]);
   }
-  size_t consumed = 0;
   Move next_move = moves[position_id];
+  run(state, next_move);
+}
+
+void run(const NumEffectState& state, Move best_move)
+{
+  Quiesce quiesce(my_eval.get(), full_width_depth, quiesce_depth); 
+  size_t consumed = 0;
+  MoveVector pv;
+  MoveVector moves;
+  LegalMoves::generate(state, moves);
+
+  std::cerr << state << best_move << "\n";
+  int best_value;
   {
+    NumEffectState new_state = state;
+    ApplyMoveOfTurn::doMove(new_state, best_move);
+    misc::PerfMon clock;
+    quiesce.quiesce(new_state, best_value, pv);
+    consumed += clock.stop();
+  }
+  std::cerr << "best value " << best_value << " " << pv << "\n";
+
+  if (move_id >= moves.size()) {
+    std::cerr << "move_id too large " << move_id << " " << moves.size() << "\n";
+    if (moves.empty()) return;
+    move_id = moves.size()-1;
+  }
+  for (size_t i=(all_move ? 0 : move_id); i<=move_id; ++i) {
+    std::cerr << "root " << i << " " << moves[i] << "\n";
+    NumEffectState new_state = state;
+    ApplyMoveOfTurn::doMove(new_state, moves[i]);
     MoveVector pv;
-    MoveVector moves;
-    LegalMoves::generate(state, moves);
-
-    std::cerr << state << next_move << "\n";
-    int best_value;
-    {
-      NumEffectState new_state = state;
-      ApplyMoveOfTurn::doMove(new_state, next_move);
-      misc::PerfMon clock;
-      quiesce.quiesce(new_state, best_value, pv);
-      consumed += clock.stop();
-    }
-    std::cerr << "best value " << best_value << " " << pv << "\n";
-
-    if (move_id >= moves.size()) {
-      std::cerr << "move_id too large " << move_id << " " << moves.size() << "\n";
-      if (moves.empty()) return 1;
-      move_id = moves.size()-1;
-    }
+    pv.push_back(moves[i]);
+    misc::PerfMon clock;
+    const int width = my_eval->pawnValue()*16;
     int value;
-    for (size_t i=(all_move ? 0 : move_id); i<=move_id; ++i) {
-      std::cerr << "root " << moves[i] << "\n";
-      NumEffectState new_state = state;
-      ApplyMoveOfTurn::doMove(new_state, moves[i]);
-      pv.clear();
-      pv.push_back(moves[i]);
-      misc::PerfMon clock;
-      const int width = my_eval->pawnValue()*16;
-      quiesce.quiesce(new_state, value, pv, best_value-width, best_value+width);
-      consumed += clock.stop();
-      std::cerr << value << " " << pv << "\n";
-    }
+    quiesce.quiesce(new_state, value, pv, best_value-width, best_value+width);
+    consumed += clock.stop();
+    std::cerr << value << " " << pv << "\n";
+
   }
   std::cerr << "cycles/node " << (double)consumed/quiesce.nodeCount() << "\n";
   std::cerr << "node count " << quiesce.nodeCount() << "\n";  
