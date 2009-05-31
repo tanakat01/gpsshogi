@@ -192,15 +192,14 @@ Quiesce::search(int alpha, int beta, int depth_left)
   cur_pv = history;
   // TODO: tsumero?
   const int stand_pat = eval_value->value();
-  if (! is_king_in_check) {
+  if (! is_king_in_check && ! in_full_search) {
     // assert(eval_value->value() == eval->eval(*state()));
     if (my_time == debug_time)
       std::cerr << "stand_pat " << stand_pat << "\n";
     if (eval::notLessThan(turn, stand_pat, beta)) {
       return stand_pat;
     }
-    if (! in_full_search
-	&& eval::betterThan(turn, stand_pat, best_value)) {
+    if (eval::betterThan(turn, stand_pat, best_value)) {
       best_value = stand_pat;
       best_move = Move::PASS(turn);
       alpha = eval::max(turn, alpha, best_value);
