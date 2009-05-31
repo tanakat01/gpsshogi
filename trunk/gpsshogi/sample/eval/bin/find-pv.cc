@@ -51,6 +51,7 @@ int main(int argc, char **argv)
 {
   std::string kisen_filename, predicate_name;
   std::vector<std::string> pv_filenames;
+  bool show_record_move;
 
   boost::program_options::options_description command_line_options;
   command_line_options.add_options()
@@ -63,6 +64,9 @@ int main(int argc, char **argv)
     ("kisen-file,k",
      po::value<std::string>(&kisen_filename)->default_value(""),
      "Kisen filename corresponding to pv file")
+    ("show-record-move",
+     po::value<bool>(&show_record_move)->default_value(false),
+     "show record move in addition to position when predicate matches")
     ;
   po::variables_map vm;
   try
@@ -139,6 +143,8 @@ int main(int argc, char **argv)
 	if (predicate->match(current_state))
 	{
 	  std::cout << cur_record << " " << cur_position << std::endl;
+	  if (show_record_move && cur_position < (int)moves.size())
+	      std::cout << " next record move " << moves[cur_position] << std::endl;
 	  std::cout << state;
 	  for (size_t j = 0; j < pv.size(); ++j)
 	  {
