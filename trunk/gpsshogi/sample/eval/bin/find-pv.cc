@@ -1,0 +1,156 @@
+#include "pvFile.h"
+#include "osl/apply_move/applyMove.h"
+#include "osl/state/numEffectState.h"
+#include "osl/record/kisen.h"
+
+#include <boost/program_options.hpp>
+#include <boost/scoped_ptr.hpp>
+#include <iostream>
+
+namespace po = boost::program_options;
+
+class StatePredicate
+{
+public:
+  StatePredicate() { }
+  virtual ~StatePredicate() { }
+  virtual bool match (const osl::state::NumEffectState &state) const
+  {
+    return false;
+  }
+  virtual bool isLoaded() const { return false; }
+};
+
+class KingUpPredicate : public StatePredicate
+{
+private:
+  bool match(const osl::state::NumEffectState &state, osl::Player player) const
+  {
+    const osl::Position king = state.getKingPosition(player);
+    if ((player == osl::BLACK && king.y() == 8) ||
+	(player == osl::WHITE && king.y() == 2))
+    {
+      const osl::Position up = osl::Board_Table.nextPosition(player,
+							     king, osl::U);
+      const osl::Piece p = state.getPieceAt(up);
+      return (!p.isEmpty() && p.owner() == alt(player) &&
+	      state.countEffect(player, up) >= 2 &&
+	      state.countEffect(alt(player), up) == 0);
+    }
+    return false;
+  }
+public:
+      KingUpPredicate() : StatePredicate() { }
+  bool match (const osl::state::NumEffectState &state) const
+  {
+    return match(state, osl::BLACK) || match(state, osl::WHITE);
+  }
+};
+
+int main(int argc, char **argv)
+{
+  std::string kisen_filename, predicate_name;
+  std::vector<std::string> pv_filenames;
+
+  boost::program_options::options_description command_line_options;
+  command_line_options.add_options()
+    ("predicate",
+     boost::program_options::value<std::string>(&predicate_name)->
+     default_value("king_up"),
+     "Predicate to use.  Valid options is king_up")
+    ("pv-file", po::value<std::vector<std::string> >(),
+     "filename containing PVs")
+    ("kisen-file,k",
+     po::value<std::string>(&kisen_filename)->default_value(""),
+     "Kisen filename corresponding to pv file")
+    ;
+  po::variables_map vm;
+  try
+  {
+    po::store(po::parse_command_line(argc, argv, command_line_options), vm);
+    po::notify(vm);
+    if (vm.count("pv-file"))
+      pv_filenames = vm["pv-file"].as<std::vector<std::string> >();
+    else
+    {
+      std::cerr << "PV file wasn't specified" << std::endl;
+      return 1;
+    }
+  }
+  catch (std::exception& e)
+  {
+    std::cerr << "error in parsing options" << std::endl
+	      << e.what() << std::endl;
+    std::cerr << command_line_options << std::endl;
+    return 1;
+  }
+
+  osl::record::KisenFile kisen(kisen_filename);
+
+
+  boost::scoped_ptr<StatePredicate> predicate;
+  if (predicate_name == "king_up")
+  {
+    predicate.reset(new KingUpPredicate());
+  }
+  else
+  {
+    std::cerr << "Unknown predicate "  << predicate_name;
+    return 1;
+  }
+
+  std::vector<osl::Move> moves;
+  osl::state::NumEffectState state(kisen.getInitialState());
+
+  for (size_t i = 0; i < pv_filenames.size(); ++i)
+  {
+    gpsshogi::PVFileReader pr(pv_filenames[i].c_str());
+    int record, position;
+    int cur_record = -1;
+    int cur_position = 0;
+    while (pr.newPosition(record, position))
+    {
+      if (record != cur_record)
+      {
+	cur_record = record;
+	moves = kisen.getMoves(cur_record);
+      }
+      if (position == 0)
+      {
+	state = osl::state::NumEffectState(kisen.getInitialState());
+	cur_position = 0;
+      }
+      else
+      {
+	while (position > cur_position)
+	{
+	  osl::apply_move::ApplyMoveOfTurn::doMove(state, moves[cur_position]);
+	  ++cur_position;
+	} 
+      }
+      osl::container::MoveVector pv;
+      while (pr.readPv(pv))
+      {
+	osl::NumEffectState current_state(state);
+	for (size_t j = 0; j < pv.size(); ++j)
+	{
+	  osl::apply_move::ApplyMoveOfTurn::doMove(current_state, pv[j]);
+	}
+	if (predicate->match(current_state))
+	{
+	  std::cout << cur_record << " " << cur_position << std::endl;
+	  std::cout << state;
+	  for (size_t j = 0; j < pv.size(); ++j)
+	  {
+	    std::cout << pv[j] << " ";
+	  }
+	  std::cout << std::endl;
+	  std::cout << current_state;
+	}
+	pv.clear();
+      }
+    }
+  }
+
+  return 0;
+}
