@@ -14,7 +14,7 @@ class StatePredicate
 public:
   StatePredicate() { }
   virtual ~StatePredicate() { }
-  virtual bool match (const osl::state::NumEffectState &state) const
+  virtual bool match (const osl::state::NumEffectState &state, const osl::MoveVector&) const
   {
     return false;
   }
@@ -41,9 +41,30 @@ private:
   }
 public:
       KingUpPredicate() : StatePredicate() { }
-  bool match (const osl::state::NumEffectState &state) const
+  bool match (const osl::state::NumEffectState &state, const osl::MoveVector&) const
   {
     return match(state, osl::BLACK) || match(state, osl::WHITE);
+  }
+};
+
+class AnyPredicate : public StatePredicate
+{
+public:
+  AnyPredicate() : StatePredicate() { }
+  bool match (const osl::state::NumEffectState &state, const osl::MoveVector&) const
+  {
+    return true;
+  }
+};
+
+class LengthPredicate : public StatePredicate
+{
+  size_t length;
+public:
+  LengthPredicate(size_t l) : StatePredicate(), length(l) { }
+  bool match (const osl::state::NumEffectState &state, const osl::MoveVector& moves) const
+  {
+    return moves.size() >= length;
   }
 };
 
@@ -52,13 +73,18 @@ int main(int argc, char **argv)
   std::string kisen_filename, predicate_name;
   std::vector<std::string> pv_filenames;
   bool show_record_move;
+  int pv_length;
 
   boost::program_options::options_description command_line_options;
   command_line_options.add_options()
     ("predicate",
      boost::program_options::value<std::string>(&predicate_name)->
      default_value("king_up"),
-     "Predicate to use.  Valid options is king_up")
+     "Predicate to use.  Valid options is king_up, any")
+    ("pv-length",
+     boost::program_options::value<int>(&pv_length)->
+     default_value(0),
+     "If positive, use LengthPredicate + this length.")
     ("pv-file", po::value<std::vector<std::string> >(),
      "filename containing PVs")
     ("kisen-file,k",
@@ -93,9 +119,17 @@ int main(int argc, char **argv)
 
 
   boost::scoped_ptr<StatePredicate> predicate;
-  if (predicate_name == "king_up")
+  if (pv_length > 0) 
+  {
+    predicate.reset(new LengthPredicate(pv_length));
+  }
+  else if (predicate_name == "king_up")
   {
     predicate.reset(new KingUpPredicate());
+  }
+  else if (predicate_name == "any")
+  {
+    predicate.reset(new AnyPredicate());
   }
   else
   {
@@ -140,7 +174,7 @@ int main(int argc, char **argv)
 	{
 	  osl::apply_move::ApplyMoveOfTurn::doMove(current_state, pv[j]);
 	}
-	if (predicate->match(current_state))
+	if (predicate->match(current_state, pv))
 	{
 	  std::cout << cur_record << " " << cur_position << std::endl;
 	  if (show_record_move && cur_position < (int)moves.size())
@@ -150,7 +184,7 @@ int main(int argc, char **argv)
 	  {
 	    std::cout << pv[j] << " ";
 	  }
-	  std::cout << std::endl;
+	  std::cout << pv.size() << std::endl;
 	  std::cout << current_state;
 	}
 	pv.clear();
