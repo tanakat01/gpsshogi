@@ -10,6 +10,7 @@
 #include "osl/rating/bradleyTerry.h"
 #include "osl/rating/featureSet.h"
 #include "osl/rating/ratingEnv.h"
+#include "osl/search/shouldPromoteCut.h"
 #include "osl/progress/effect5x3.h"
 #include "osl/move_generator/legalMoves.h"
 #include "osl/apply_move/applyMove.h"
@@ -448,6 +449,9 @@ PVGenerator::forEachPosition(int record_id, int position_id,
   values.reserve(moves.size());
   for (MoveVector::const_iterator p=moves.begin(); p!=moves.end(); ++p, ++move_id) {
     if (*p == best_move)
+      continue;
+    if (osl::search::ShouldPromoteCut::canIgnoreAndNotDrop(*p)
+	&& state.hasEffectBy(alt(p->player()), p->to()))
       continue;
 
     pv.clear();
