@@ -8,6 +8,7 @@
 #include <iostream>
 
 namespace po = boost::program_options;
+using namespace osl;
 
 class StatePredicate
 {
@@ -68,6 +69,37 @@ public:
   }
 };
 
+class PawnPtype3Predicate : public StatePredicate
+{
+public:
+  PawnPtype3Predicate() : StatePredicate() { }
+  bool match (const osl::state::NumEffectState &state,
+	      const osl::MoveVector&) const
+  {
+    for (int x = 1; x <= 9; ++x)
+    {
+      const Piece p3 = state.getPieceAt(Position(x, 3));
+      const Piece p2 = state.getPieceAt(Position(x, 2));
+      const Piece p1 = state.getPieceAt(Position(x, 1));
+
+      const Piece p7 = state.getPieceAt(Position(x, 7));
+      const Piece p8 = state.getPieceAt(Position(x, 8));
+      const Piece p9 = state.getPieceAt(Position(x, 9));
+
+      if ((!p3.isEmpty() && p3.owner() == BLACK && p3.ptype() == PAWN &&
+	   !p2.isEmpty() && p2.owner() == WHITE && p2.ptype() == PAWN &&
+	   !p1.isEmpty() && p1.owner() == WHITE && p1.ptype() == LANCE) ||
+	  (!p7.isEmpty() && p7.owner() == WHITE && p3.ptype() == PAWN &&
+	   !p8.isEmpty() && p8.owner() == BLACK && p2.ptype() == PAWN &&
+	   !p9.isEmpty() && p9.owner() == BLACK && p1.ptype() == LANCE))
+      {
+	return true;
+      }
+    }
+    return false;
+  }
+};
+
 int main(int argc, char **argv)
 {
   std::string kisen_filename, predicate_name;
@@ -80,7 +112,7 @@ int main(int argc, char **argv)
     ("predicate",
      boost::program_options::value<std::string>(&predicate_name)->
      default_value("king_up"),
-     "Predicate to use.  Valid options is king_up, any")
+     "Predicate to use.  Valid options is king_up, any, pawnptype3")
     ("pv-length",
      boost::program_options::value<int>(&pv_length)->
      default_value(0),
@@ -130,6 +162,10 @@ int main(int argc, char **argv)
   else if (predicate_name == "any")
   {
     predicate.reset(new AnyPredicate());
+  }
+  else if (predicate_name == "pawnptype3")
+  {
+    predicate.reset(new PawnPtype3Predicate());
   }
   else
   {
