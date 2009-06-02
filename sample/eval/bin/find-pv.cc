@@ -1,6 +1,7 @@
 #include "pvFile.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/state/numEffectState.h"
+#include "osl/search/shouldPromoteCut.h"
 #include "osl/record/kisen.h"
 
 #include <boost/program_options.hpp>
@@ -62,10 +63,31 @@ class LengthPredicate : public StatePredicate
 {
   size_t length;
 public:
-  LengthPredicate(size_t l) : StatePredicate(), length(l) { }
+  LengthPredicate(size_t l) : length(l) { }
   bool match (const osl::state::NumEffectState &state, const osl::MoveVector& moves) const
   {
     return moves.size() >= length;
+  }
+};
+
+class InCheckPredicate : public StatePredicate
+{
+public:
+  bool match (const osl::state::NumEffectState &state, const osl::MoveVector&) const
+  {
+    return state.inCheck();
+  }
+};
+
+class NoPromotePredicate : public StatePredicate
+{
+public:
+  bool match (const osl::state::NumEffectState &state, const osl::MoveVector& moves) const
+  {
+    for (size_t i=0; i<moves.size(); ++i)
+      if (osl::search::ShouldPromoteCut::canIgnoreAndNotDrop(moves[i]))
+	return true;
+    return false;
   }
 };
 
@@ -112,7 +134,7 @@ int main(int argc, char **argv)
     ("predicate",
      boost::program_options::value<std::string>(&predicate_name)->
      default_value("king_up"),
-     "Predicate to use.  Valid options is king_up, any, pawnptype3")
+     "Predicate to use.  Valid options is king_up, any, pawnptype3, in_check, no_promote")
     ("pv-length",
      boost::program_options::value<int>(&pv_length)->
      default_value(0),
@@ -158,6 +180,14 @@ int main(int argc, char **argv)
   else if (predicate_name == "king_up")
   {
     predicate.reset(new KingUpPredicate());
+  }
+  else if (predicate_name == "in_check")
+  {
+    predicate.reset(new InCheckPredicate());
+  }
+  else if (predicate_name == "no_promote")
+  {
+    predicate.reset(new NoPromotePredicate());
   }
   else if (predicate_name == "any")
   {
@@ -230,3 +260,7 @@ int main(int argc, char **argv)
 
   return 0;
 }
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
