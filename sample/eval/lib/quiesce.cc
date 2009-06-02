@@ -2,6 +2,7 @@
  */
 #include "quiesce.h"
 #include "osl/search/sortCaptureMoves.h"
+#include "osl/search/shouldPromoteCut.h"
 #include "osl/move_order/captureSort.h"
 #include "osl/checkmate/immediateCheckmate.h"
 #include "osl/eval/evalTraits.h"
@@ -345,6 +346,8 @@ Quiesce::search(int alpha, int beta, int depth_left)
   const int reduction = (is_king_in_check && moves.size() == 1) ? 0 : 1;
   for (MoveVector::const_iterator p=moves.begin(); p!=moves.end(); ++p) {
     if (first_moves[0] == *p)
+      continue;
+    if (osl::search::ShouldPromoteCut::canIgnoreAndNotDrop(*p))
       continue;
     if (my_time == debug_time)
       std::cerr << "try " << *p << " " << cur_pv;
