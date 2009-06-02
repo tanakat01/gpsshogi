@@ -111,9 +111,39 @@ public:
       if ((!p3.isEmpty() && p3.owner() == BLACK && p3.ptype() == PAWN &&
 	   !p2.isEmpty() && p2.owner() == WHITE && p2.ptype() == PAWN &&
 	   !p1.isEmpty() && p1.owner() == WHITE && p1.ptype() == LANCE) ||
-	  (!p7.isEmpty() && p7.owner() == WHITE && p3.ptype() == PAWN &&
-	   !p8.isEmpty() && p8.owner() == BLACK && p2.ptype() == PAWN &&
-	   !p9.isEmpty() && p9.owner() == BLACK && p1.ptype() == LANCE))
+	  (!p7.isEmpty() && p7.owner() == WHITE && p7.ptype() == PAWN &&
+	   !p8.isEmpty() && p8.owner() == BLACK && p8.ptype() == PAWN &&
+	   !p9.isEmpty() && p9.owner() == BLACK && p9.ptype() == LANCE))
+      {
+	return true;
+      }
+    }
+    return false;
+  }
+};
+
+class PawnPtype7Predicate : public StatePredicate
+{
+public:
+  PawnPtype7Predicate() : StatePredicate() { }
+  bool match (const osl::state::NumEffectState &state,
+	      const osl::MoveVector&) const
+  {
+    for (int x = 1; x <= 9; ++x)
+    {
+      const Piece p7 = state.getPieceAt(Position(x, 7));
+      const Piece p6 = state.getPieceAt(Position(x, 6));
+      const Piece p5 = state.getPieceAt(Position(x, 5));
+
+      const Piece p3 = state.getPieceAt(Position(x, 3));
+      const Piece p4 = state.getPieceAt(Position(x, 4));
+
+      if ((!p7.isEmpty() && p7.owner() == BLACK && p7.ptype() == PAWN &&
+	   !p6.isEmpty() && p6.owner() == WHITE && p6.ptype() == PAWN &&
+	   !p5.isEmpty() && p5.owner() == WHITE && p5.ptype() == LANCE) ||
+	  (!p3.isEmpty() && p3.owner() == WHITE && p3.ptype() == PAWN &&
+	   !p4.isEmpty() && p4.owner() == BLACK && p4.ptype() == PAWN &&
+	   !p5.isEmpty() && p5.owner() == BLACK && p5.ptype() == LANCE))
       {
 	return true;
       }
@@ -134,7 +164,8 @@ int main(int argc, char **argv)
     ("predicate",
      boost::program_options::value<std::string>(&predicate_name)->
      default_value("king_up"),
-     "Predicate to use.  Valid options is king_up, any, pawnptype3, in_check, no_promote")
+     "Predicate to use.  Valid options are king_up, any, in_check, "
+     "no_promote, pawnptype3 and pawnptype7")
     ("pv-length",
      boost::program_options::value<int>(&pv_length)->
      default_value(0),
@@ -196,6 +227,10 @@ int main(int argc, char **argv)
   else if (predicate_name == "pawnptype3")
   {
     predicate.reset(new PawnPtype3Predicate());
+  }
+  else if (predicate_name == "pawnptype7")
+  {
+    predicate.reset(new PawnPtype7Predicate());
   }
   else
   {
