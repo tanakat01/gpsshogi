@@ -168,3 +168,5 @@ RookMobilityX 540
 RookMobilityY 972
 PinPtype 240
 PinPtypeDistance 1680
+BishopMobilityEach 54
+BishopBishopPiece 192
