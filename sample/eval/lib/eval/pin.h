@@ -92,6 +92,23 @@ namespace gpsshogi
     void featuresOneKing(const NumEffectState &state,
 			 IndexCacheI<MaxActiveWithDuplication> &) const;
   };
+
+  class PinPtypePawnAttack : public FeaturesOneNonUniq
+  {
+  public:
+    // rook h, bishop u, bishop d
+    PinPtypePawnAttack() : FeaturesOneNonUniq(PTYPE_SIZE * 3) { }
+    const std::string name() const { return "PinPtypePawnAttack"; }
+    size_t maxActive() const { return 16; }
+  protected:
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+  private:
+    template <Player Defense>
+    void featuresOneKing(const NumEffectState &state,
+			 IndexCacheI<MaxActiveWithDuplication> &) const;
+  };
+
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_PIN_H */
