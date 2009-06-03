@@ -209,8 +209,9 @@ PinPtypePawnAttack::featuresOneKing(
     if (!up.isOnBoard() ||
 	(!state.hasEffectByPtypeStrict<PAWN>(PlayerTraits<Defense>::opponent,
 					     up) &&
-	 state.isPawnMaskSet(PlayerTraits<Defense>::opponent,
-			     piece.position().x())))
+	 (state.isPawnMaskSet(PlayerTraits<Defense>::opponent,
+			      piece.position().x()) ||
+	  !state.getPieceAt(up).isEmpty())))
     {
       continue;
     }
