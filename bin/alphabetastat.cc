@@ -6,7 +6,6 @@
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
 #include "osl/search/moveWithComment.h"
-#include "osl/search/analyzer/tableAnalyzer.h"
 #include "osl/misc/perfmon.h"
 #include "osl/record/kanjiPrint.h"
 #include "osl/record/csaRecord.h"
