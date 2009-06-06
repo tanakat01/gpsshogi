@@ -90,8 +90,7 @@ void do_search(std::ostream& os)
     {
       search_player->setTableLimit(3000000, 200);
     }
-    // search_player->setVerbose(0);
-    search_player->setVerbose(2);
+    search_player->setVerbose(0);
     search_player->setDepthLimit(2000, 400, 200);
     bool use_book = true;
     {
