@@ -80,8 +80,18 @@ void do_search(std::ostream& os)
     static osl::record::opening::WeightedBook book(OslConfig::openingBook());
     search_player = new game_playing::AlphaBeta2TestEvalPlayer;
     search_player->setNextIterationCoefficient(1.7);
-    search_player->setTableLimit(3000000, 0);
-    search_player->setVerbose(0);
+    if (OslConfig::isMemoryLimitEffective()) 
+    {
+      search_player->setTableLimit(std::numeric_limits<size_t>::max(), 200);
+      search_player->setTotalCheckmateLimit(std::numeric_limits<size_t>::max());
+      search_player->setNodeLimit(std::numeric_limits<size_t>::max());
+    }
+    else
+    {
+      search_player->setTableLimit(3000000, 200);
+    }
+    // search_player->setVerbose(0);
+    search_player->setVerbose(2);
     search_player->setDepthLimit(2000, 400, 200);
     bool use_book = true;
     {
@@ -104,6 +114,19 @@ void do_search(std::ostream& os)
     std::cerr << "search for " << search_state->state() << "\n";
 
     search_thread.reset(new boost::thread(ThreadRun(os)));
+}
+
+void setOption(std::string& line) 
+{
+  std::istringstream ss(line);
+  std::string set_option, name_str, name, value_str;
+  ss >> set_option >> name_str >> name;
+  
+  if (name == "USI_Hash") {
+    size_t value;
+    ss >> value_str >> value;
+    OslConfig::setMemoryUseLimit(value*1024*1024);
+  }
 }
 
 #ifdef _WIN32
@@ -138,8 +161,10 @@ void play(std::istream& is, std::ostream& os)
 	      std::cerr << "readyok\n";
 	    continue;
 	}
-	if (line.find("setoption") == 0)
-	    continue;
+	if (line.find("setoption") == 0) {
+	  setOption(line);
+	  continue;
+	}
 	if (line.find("usinewgame") == 0)
 	    continue;
 	if (line.find("position") == 0) {
