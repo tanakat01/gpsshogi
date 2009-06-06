@@ -695,10 +695,20 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   player->setDepthLimit(depthLimit,
 			initialDepthLimit,
 			deepningStep);
-  player->setNodeLimit(nodeLimit);
-  player->setTotalCheckmateLimit(checkmateNodeLimit);
-  player->setTableLimit(tableSizeLimit,
-			tableRecordLimit);
+  if (osl::OslConfig::isMemoryLimitEffective()) 
+  {
+    player->setTableLimit(std::numeric_limits<size_t>::max(), 
+			  tableRecordLimit);
+    player->setTotalCheckmateLimit(std::numeric_limits<size_t>::max());
+    player->setNodeLimit(std::numeric_limits<size_t>::max());
+  }
+  else 
+  {
+    player->setNodeLimit(nodeLimit);
+    player->setTotalCheckmateLimit(checkmateNodeLimit);
+    player->setTableLimit(tableSizeLimit,
+			  tableRecordLimit);
+  }  
   player->setNextIterationCoefficient(1);
   const int time = searchTime;
 #ifdef OSL_NOTHREADS
