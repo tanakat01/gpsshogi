@@ -152,6 +152,33 @@ public:
   }
 };
 
+class RookEffectPredicateP37 : public StatePredicate
+{
+public:
+  bool match(const osl::state::NumEffectState &state,
+	     const osl::container::MoveVector &) const
+  {
+    for (int i = PtypeTraits<ROOK>::indexMin;
+	 i < PtypeTraits<ROOK>::indexLimit; ++i)
+    {
+      const Piece rook = state.getPieceOf(i);
+      const Position pos = state.getMobility(rook.owner() == BLACK ? D : U, i);
+      if (pos.isOnBoard())
+      {
+	const Piece p = state.getPieceAt(pos);
+	const Position king = state.getKingPosition(alt(rook.owner()));
+	if (p.ptype() == PAWN && p.owner() == alt(rook.owner()) &&
+	    std::abs(king.y() - pos.y()) == 7 &&
+	    std::abs(king.x() - pos.x()) == 3)
+	{
+	  return true;
+	}
+      }
+    }
+    return false;
+  }
+};
+
 int main(int argc, char **argv)
 {
   std::string kisen_filename, predicate_name;
@@ -231,6 +258,10 @@ int main(int argc, char **argv)
   else if (predicate_name == "pawnptype7")
   {
     predicate.reset(new PawnPtype7Predicate());
+  }
+  else if (predicate_name == "rookp37")
+  {
+    predicate.reset(new RookEffectPredicateP37());
   }
   else
   {
