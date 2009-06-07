@@ -3,6 +3,7 @@
 #include "osl/state/numEffectState.h"
 #include "osl/search/shouldPromoteCut.h"
 #include "osl/record/kisen.h"
+#include "osl/eval/pieceEval.h"
 
 #include <boost/program_options.hpp>
 #include <boost/scoped_ptr.hpp>
@@ -16,7 +17,9 @@ class StatePredicate
 public:
   StatePredicate() { }
   virtual ~StatePredicate() { }
-  virtual bool match (const osl::state::NumEffectState &state, const osl::MoveVector&) const
+  virtual bool match(const osl::state::NumEffectState &state,
+		     const osl::state::NumEffectState &oriinal_state,
+		     const osl::MoveVector&) const
   {
     return false;
   }
@@ -26,7 +29,8 @@ public:
 class KingUpPredicate : public StatePredicate
 {
 private:
-  bool match(const osl::state::NumEffectState &state, osl::Player player) const
+  bool match(const osl::state::NumEffectState &state,
+	     osl::Player player) const
   {
     const osl::Position king = state.getKingPosition(player);
     if ((player == osl::BLACK && king.y() == 8) ||
@@ -43,7 +47,9 @@ private:
   }
 public:
       KingUpPredicate() : StatePredicate() { }
-  bool match (const osl::state::NumEffectState &state, const osl::MoveVector&) const
+  bool match(const osl::state::NumEffectState &state,
+	     const osl::state::NumEffectState &oriinal_state,
+	     const osl::MoveVector&) const
   {
     return match(state, osl::BLACK) || match(state, osl::WHITE);
   }
@@ -53,7 +59,9 @@ class AnyPredicate : public StatePredicate
 {
 public:
   AnyPredicate() : StatePredicate() { }
-  bool match (const osl::state::NumEffectState &state, const osl::MoveVector&) const
+  bool match(const osl::state::NumEffectState &state,
+	     const osl::state::NumEffectState &oriinal_state,
+	     const osl::MoveVector&) const
   {
     return true;
   }
@@ -64,7 +72,9 @@ class LengthPredicate : public StatePredicate
   size_t length;
 public:
   LengthPredicate(size_t l) : length(l) { }
-  bool match (const osl::state::NumEffectState &state, const osl::MoveVector& moves) const
+  bool match(const osl::state::NumEffectState &state,
+	     const osl::state::NumEffectState &oriinal_state,
+	     const osl::MoveVector& moves) const
   {
     return moves.size() >= length;
   }
@@ -73,7 +83,9 @@ public:
 class InCheckPredicate : public StatePredicate
 {
 public:
-  bool match (const osl::state::NumEffectState &state, const osl::MoveVector&) const
+  bool match(const osl::state::NumEffectState &state,
+	     const osl::state::NumEffectState &oriinal_state,
+	     const osl::MoveVector&) const
   {
     return state.inCheck();
   }
@@ -82,7 +94,9 @@ public:
 class NoPromotePredicate : public StatePredicate
 {
 public:
-  bool match (const osl::state::NumEffectState &state, const osl::MoveVector& moves) const
+  bool match(const osl::state::NumEffectState &state,
+	     const osl::state::NumEffectState &oriinal_state,
+	     const osl::MoveVector& moves) const
   {
     for (size_t i=0; i<moves.size(); ++i)
       if (osl::search::ShouldPromoteCut::canIgnoreAndNotDrop(moves[i]))
@@ -95,8 +109,9 @@ class PawnPtype3Predicate : public StatePredicate
 {
 public:
   PawnPtype3Predicate() : StatePredicate() { }
-  bool match (const osl::state::NumEffectState &state,
-	      const osl::MoveVector&) const
+  bool match(const osl::state::NumEffectState &state,
+	     const osl::state::NumEffectState &oriinal_state,
+	     const osl::MoveVector&) const
   {
     for (int x = 1; x <= 9; ++x)
     {
@@ -126,8 +141,9 @@ class PawnPtype7Predicate : public StatePredicate
 {
 public:
   PawnPtype7Predicate() : StatePredicate() { }
-  bool match (const osl::state::NumEffectState &state,
-	      const osl::MoveVector&) const
+  bool match(const osl::state::NumEffectState &state,
+	     const osl::state::NumEffectState &oriinal_state,
+	     const osl::MoveVector&) const
   {
     for (int x = 1; x <= 9; ++x)
     {
@@ -156,6 +172,7 @@ class RookEffectPredicateP37 : public StatePredicate
 {
 public:
   bool match(const osl::state::NumEffectState &state,
+	     const osl::state::NumEffectState &oriinal_state,
 	     const osl::container::MoveVector &) const
   {
     for (int i = PtypeTraits<ROOK>::indexMin;
@@ -176,6 +193,73 @@ public:
       }
     }
     return false;
+  }
+};
+
+class BishopEffectPredicateR55 : public StatePredicate
+{
+private:
+  bool match(const NumEffectState &state,
+	     Piece bishop,
+	     Position pos) const
+  {
+    if (pos.isOnBoard())
+    {
+      const Piece p = state.getPieceAt(pos);
+      const Position king = state.getKingPosition(alt(bishop.owner()));
+      if (p.ptype() == ROOK && p.owner() == alt(bishop.owner()) &&
+	  ((bishop.owner() == BLACK && king.y() - pos.y() == -5) ||
+	   (bishop.owner() == WHITE && king.y() - pos.y() == 5)) &&
+	  std::abs(king.x() - pos.x()) == 5)
+      {
+	return true;
+      }
+    }
+    return false;
+  }
+public:
+  bool match(const osl::state::NumEffectState &state,
+	     const osl::state::NumEffectState &oriinal_state,
+	     const osl::container::MoveVector &) const
+  {
+    for (int i = PtypeTraits<BISHOP>::indexMin;
+	 i < PtypeTraits<BISHOP>::indexLimit; ++i)
+    {
+      const Piece bishop = state.getPieceOf(i);
+      const Position pos1 =
+	state.getMobility(bishop.owner() == BLACK ? UL : DR, i);
+      const Position pos2 =
+	state.getMobility(bishop.owner() == BLACK ? DR : UL, i);
+      if (match(state, bishop, pos1) ||
+	  match(state, bishop, pos2))
+      {
+	return true;
+      }
+    }
+    return false;
+  }
+};
+
+class NoRecapturePredicate : public StatePredicate
+{
+public:
+  bool match(const osl::state::NumEffectState &state,
+	     const osl::state::NumEffectState &original_state,
+	     const osl::container::MoveVector &v) const
+  {
+    if (v.empty())
+      return false;
+    const int see =
+      osl::eval::PieceEval::computeDiffAfterMoveForRP(original_state, v[0]);
+    if (see >= 0)
+      return false;
+
+    for (size_t i = 1; i < v.size(); ++i)
+    {
+      if (v[i].to() == v[0].to())
+	return false;
+    }
+    return true;
   }
 };
 
@@ -263,6 +347,14 @@ int main(int argc, char **argv)
   {
     predicate.reset(new RookEffectPredicateP37());
   }
+  else if (predicate_name == "bishopr55")
+  {
+    predicate.reset(new BishopEffectPredicateR55());
+  }
+  else if (predicate_name == "norecapture")
+  {
+    predicate.reset(new NoRecapturePredicate());
+  }
   else
   {
     std::cerr << "Unknown predicate "  << predicate_name;
@@ -306,7 +398,7 @@ int main(int argc, char **argv)
 	{
 	  osl::apply_move::ApplyMoveOfTurn::doMove(current_state, pv[j]);
 	}
-	if (predicate->match(current_state, pv))
+	if (predicate->match(current_state, state, pv))
 	{
 	  std::cout << cur_record << " " << cur_position << std::endl;
 	  if (show_record_move && cur_position < (int)moves.size())
