@@ -98,7 +98,6 @@ PawnDropYDefense 81
 KnightCheck 1
 #* triple
 PieceKingRelativeBoth 12852
-NonPawnPieceStandCombination 16875
 NonPawnPieceStandTurn 132
 King25EffectEachX 9000
 King25EffectEachY 9720
@@ -110,7 +109,6 @@ RookEffectPieceKingRelative 117504
 BishopEffectPieceKingRelative 117504
 RookPawnYX 9720
 PawnPtypePtype 3072
-CanCheckNonPawnPieceStandCombination 16875
 PromotedMinorPieces 27
 PieceKingRelativeNoSupport 12852
 NonPawnAttacked 192
@@ -170,3 +168,5 @@ PinPtype 240
 PinPtypeDistance 1680
 BishopMobilityEach 54
 BishopBishopPiece 192
+NonPawnPieceStandCombinationEach 16875
+CanCheckNonPawnPieceStandCombinationEach 16875
