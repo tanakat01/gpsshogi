@@ -8,8 +8,8 @@
 #include "osl/record/csaRecord.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/oslConfig.h"
-#include "osl/eval/experimental/testEval.h"
-#include "osl/progress/experimental/testProgress.h"
+#include "osl/eval/ml/testEval.h"
+#include "osl/progress/ml/testProgress.h"
 #include <ext/algorithm>
 #include <fstream>
 #include <iostream>
@@ -26,8 +26,8 @@ class EvalTest : public testing::Test
 protected:
   void SetUp()
   {
-    osl::eval::experimental::TestEval::setUp();
-    osl::progress::experimental::TestProgress::setUp();
+    osl::eval::ml::TestEval::setUp();
+    osl::progress::ml::TestProgress::setUp();
   }
   int Gold() { return gpsshogi::PieceEval().value(GOLD); }
   int Rook() { return gpsshogi::PieceEval().value(ROOK); }
@@ -107,8 +107,8 @@ TEST_F(EvalTest, testStableTestEval)
   ASSERT_TRUE(ifs);
   std::string file_name;
 
-  osl::eval::experimental::TestEval::setUp();
-  osl::progress::experimental::TestProgress::setUp();
+  osl::eval::ml::TestEval::setUp();
+  osl::progress::ml::TestProgress::setUp();
   for (int i=0;i<(isShortTest ? 10 : 200) && (ifs >> file_name) ; i++)
   {
     if (file_name == "")
@@ -117,7 +117,7 @@ TEST_F(EvalTest, testStableTestEval)
     const Record rec=CsaFile(file_name).getRecord();
     const vector<osl::Move> moves=rec.getMoves();
     NumEffectState state(rec.getInitialState());
-    osl::eval::experimental::TestEval test_eval(state);
+    osl::eval::ml::TestEval test_eval(state);
     for (unsigned int i=0; i<moves.size(); i++){
       const Move m = moves[i];
       ApplyMoveOfTurn::doMove(state, m);
@@ -180,8 +180,8 @@ TEST_F(EvalTest, testAllDifferential)
 
 TEST_F(EvalTest, testConstruct)
 {
-  ASSERT_TRUE(osl::eval::experimental::TestEval::setUp());
-  ASSERT_TRUE(osl::progress::experimental::TestProgress::setUp());
+  ASSERT_TRUE(osl::eval::ml::TestEval::setUp());
+  ASSERT_TRUE(osl::progress::ml::TestProgress::setUp());
   gpsshogi::PieceEval eval;
   gpsshogi::RichEval reval(0);
   {
@@ -396,8 +396,8 @@ TEST_F(EvalTest, testStableProgress)
   ASSERT_TRUE(ifs);
   std::string file_name;
 
-  osl::progress::experimental::TestProgress::setUp();
-  ASSERT_EQ(osl::progress::experimental::TestProgress::maxProgress(),
+  osl::progress::ml::TestProgress::setUp();
+  ASSERT_EQ(osl::progress::ml::TestProgress::maxProgress(),
 	    progress.maxProgress() / 4) << progress.maxProgress();
   for (int i=0;i<(isShortTest ? 10 : 200) && (ifs >> file_name) ; i++)
   {
@@ -407,7 +407,7 @@ TEST_F(EvalTest, testStableProgress)
     const Record rec=CsaFile(file_name).getRecord();
     const vector<osl::Move> moves=rec.getMoves();
     NumEffectState state(rec.getInitialState());
-    osl::progress::experimental::TestProgress test_progress(state);
+    osl::progress::ml::TestProgress test_progress(state);
     for (unsigned int i=0; i<moves.size(); i++){
       const Move m = moves[i];
       ApplyMoveOfTurn::doMove(state, m);

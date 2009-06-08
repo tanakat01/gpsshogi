@@ -2,7 +2,7 @@
 #include "osl/state/numEffectState.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/eval/progressEval.h"
-#include "osl/eval/experimental/testEval.h"
+#include "osl/eval/ml/testEval.h"
 #include "osl/progress/effect5x3.h"
 #include "osl/record/csa.h"
 #include "osl/threatmate/richPredictor.h"
@@ -141,8 +141,8 @@ Board::showEval(const std::string& name) const
   osl::NumEffectState state = getState();
   if (name == "test") 
   {
-    osl::progress::experimental::TestProgress progress(state);
-    osl::eval::experimental::TestEval eval(state);
+    osl::progress::ml::TestProgress progress(state);
+    osl::eval::ml::TestEval eval(state);
     std::cout << "É¾²ÁÃÍ: "
 	      << eval.value() << " ("
 	      << eval.openingValue()*progress.maxProgress() << " "

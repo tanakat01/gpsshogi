@@ -16,8 +16,8 @@
 #include "osl/state/simpleState.h"
 #include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/progressEval.h"
-#include "osl/eval/experimental/testEval.h"
-#include "osl/progress/experimental/testProgress.h"
+#include "osl/eval/ml/testEval.h"
+#include "osl/progress/ml/testProgress.h"
 #include "osl/misc/perfmon.h"
 #include "osl/search/searchRecorder.h"
 #include "osl/oslConfig.h"
@@ -163,8 +163,8 @@ void play(int argc,char **argv)
     = ( true
 #endif
        ? (eval_options.pair_table_filename.empty() 
-	  ? eval::experimental::TestEval::setUp()
-	  : eval::experimental::TestEval::setUp(eval_options.pair_table_filename.c_str()))
+	  ? eval::ml::TestEval::setUp()
+	  : eval::ml::TestEval::setUp(eval_options.pair_table_filename.c_str()))
 #ifndef MINIMAL
        : (eval_options.pair_table_filename.empty() 
 	  ? eval::ProgressEval::setUp()
@@ -183,8 +183,8 @@ void play(int argc,char **argv)
   {
     const bool load_success 
       = (eval_options.progress_filename.empty()
-	 ? progress::experimental::TestProgress::setUp()
-	 : progress::experimental::TestProgress::setUp(
+	 ? progress::ml::TestProgress::setUp()
+	 : progress::ml::TestProgress::setUp(
 	   eval_options.progress_filename.c_str()));
     if (! load_success)
     {

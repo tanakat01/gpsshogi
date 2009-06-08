@@ -5,12 +5,12 @@
 
 #include "eval/eval.h"
 #include "eval/pieceFeature.h"
-#include "osl/eval/experimental/piecePair.h"
+#include "osl/eval/ml/piecePair.h"
 namespace gpsshogi
 {
   using namespace osl;
 
-  typedef osl::eval::experimental::PiecePair PiecePairFeature;
+  typedef osl::eval::ml::PiecePair PiecePairFeature;
   class PiecePair : public PieceFeatureIncremental<PiecePairFeature>
   {
   public:
