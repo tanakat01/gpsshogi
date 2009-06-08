@@ -650,7 +650,6 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   legacy.push_back(new KnightCheck);
   // 
   triple.push_back(new PieceKingRelativeStages);
-  triple.push_back(new EvalComponentStages(new NonPawnPieceStandCombination));
   triple.push_back(new EvalComponentStages(new NonPawnPieceStandTurn));
   triple.push_back(new King25EffectEachXStages);
   triple.push_back(new King25EffectEachYStages);
@@ -662,7 +661,6 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new EvalComponentStages(new BishopEffectPieceKingRelative));
   triple.push_back(new EvalComponentStages(new RookPawnYX));
   triple.push_back(new EvalComponentStages(new PawnPtypeOPtypeO));
-  triple.push_back(new EvalComponentStages(new CanCheckNonPawnPieceStandCombination));
   triple.push_back(new EvalComponentStages(new PromotedMinorPieces));
   triple.push_back(new EvalComponentStages(new PieceKingRelativeNoSupport));
   triple.push_back(new EvalComponentStages(new NonPawnAttacked));
@@ -722,6 +720,8 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new EvalComponentStages(new PinPtypeDistance));
   triple.push_back(new EvalComponentStages(new BishopMobilityEach));
   triple.push_back(new EvalComponentStages(new BishopBishopPiece));
+  triple.push_back(new EvalComponentStages(new NonPawnPieceStandCombinationEach));
+  triple.push_back(new EvalComponentStages(new CanCheckNonPawnPieceStandCombinationEach));
   addFinished();
 }
 
@@ -774,7 +774,6 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   legacy.push_back(new KnightCheck);
   // 
   triple.push_back(new PieceKingRelativeStages);
-  triple.push_back(new EvalComponentStages(new NonPawnPieceStandCombination));
   triple.push_back(new EvalComponentStages(new NonPawnPieceStandTurn));
   triple.push_back(new King25EffectEachXStages);
   triple.push_back(new King25EffectEachYStages);
@@ -786,7 +785,6 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new EvalComponentStages(new BishopEffectPieceKingRelative));
   triple.push_back(new EvalComponentStages(new RookPawnYX));
   triple.push_back(new EvalComponentStages(new PawnPtypeOPtypeO));
-  triple.push_back(new EvalComponentStages(new CanCheckNonPawnPieceStandCombination));
   triple.push_back(new EvalComponentStages(new PromotedMinorPieces));
   triple.push_back(new EvalComponentStages(new PieceKingRelativeNoSupport));
   triple.push_back(new EvalComponentStages(new NonPawnAttacked));
@@ -846,6 +844,8 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new EvalComponentStages(new PinPtypeDistance));
   triple.push_back(new EvalComponentStages(new BishopMobilityEach));
   triple.push_back(new EvalComponentStages(new BishopBishopPiece));
+  triple.push_back(new EvalComponentStages(new NonPawnPieceStandCombinationEach));
+  triple.push_back(new EvalComponentStages(new CanCheckNonPawnPieceStandCombinationEach));
   addFinished();
 }
 
