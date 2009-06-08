@@ -16,8 +16,8 @@
 #include "osl/apply_move/applyMove.h"
 #include "osl/move_generator/legalMoves.h"
 #include "osl/misc/milliSeconds.h"
-#include "osl/eval/experimental/testEval.h"
-#include "osl/progress/experimental/testProgress.h"
+#include "osl/eval/ml/testEval.h"
+#include "osl/progress/ml/testProgress.h"
 
 #include <boost/ptr_container/ptr_vector.hpp>
 #include <boost/scoped_ptr.hpp>

@@ -11,8 +11,8 @@
 #include "osl/state/numEffectState.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/misc/milliSeconds.h"
-#include "osl/eval/experimental/testEval.h"
-#include "osl/progress/experimental/testProgress.h"
+#include "osl/eval/ml/testEval.h"
+#include "osl/progress/ml/testProgress.h"
 
 #include <boost/thread/thread.hpp>
 #include <boost/ptr_container/ptr_vector.hpp>
@@ -258,11 +258,11 @@ int main(int argc, char **argv)
     std::cerr << options << std::endl;
     return 0;
   }
-  if (!osl::eval::experimental::TestEval::setUp()) {
+  if (!osl::eval::ml::TestEval::setUp()) {
     std::cerr << "TestEval set up failed";
     // fall through as this might not be fatal depending on eval type used
   }
-  if (!osl::progress::experimental::TestProgress::setUp()) {
+  if (!osl::progress::ml::TestProgress::setUp()) {
     std::cerr << "TestProgress set up failed";
     // fall through as this might not be fatal depending on eval type used
   }

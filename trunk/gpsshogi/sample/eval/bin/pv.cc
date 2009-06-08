@@ -9,8 +9,8 @@
 #include "osl/move_generator/legalMoves.h"
 #include "osl/record/csaRecord.h"
 #include "osl/misc/perfmon.h"
-#include "osl/eval/experimental/testEval.h"
-#include "osl/progress/experimental/testProgress.h"
+#include "osl/eval/ml/testEval.h"
+#include "osl/progress/ml/testProgress.h"
 #include <boost/program_options.hpp>
 #include <boost/scoped_ptr.hpp>
 #include <iostream>
@@ -77,11 +77,11 @@ int main(int argc, char **argv)
     return 0;
   }
 
-  if (!osl::eval::experimental::TestEval::setUp()) {
+  if (!osl::eval::ml::TestEval::setUp()) {
     std::cerr << "TestEval set up failed";
     // fall through as this might not be fatal depending on eval type used
   }
-  if (!osl::progress::experimental::TestProgress::setUp()) {
+  if (!osl::progress::ml::TestProgress::setUp()) {
     std::cerr << "TestProgress set up failed";
     // fall through as this might not be fatal depending on eval type used
   }

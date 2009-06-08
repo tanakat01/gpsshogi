@@ -11,9 +11,9 @@
 #include "osl/eval/progressEval.h"
 #include "osl/eval/endgame/attackDefense.h"
 #include "osl/eval/endgame/kingPieceValues.h"
-#include "osl/eval/experimental/testEval.h"
+#include "osl/eval/ml/testEval.h"
 
-using namespace osl::eval::experimental;
+using namespace osl::eval::ml;
 
 class EvalDebugModel : public QAbstractTableModel
 {
@@ -408,13 +408,13 @@ public:
     return QModelIndex();
   }
   void setStatus(const osl::state::SimpleState &state);
-  osl::eval::experimental::TestEvalDebugInfo debugInfo() const {
+  osl::eval::ml::TestEvalDebugInfo debugInfo() const {
     return debug_info;
   }
   const osl::state::NumEffectState &getState() const { return state; }
 private:
   QStringList headers;
-  osl::eval::experimental::TestEvalDebugInfo debug_info;
+  osl::eval::ml::TestEvalDebugInfo debug_info;
   osl::state::NumEffectState state;
 };
 
@@ -422,7 +422,7 @@ TestEvalDebugModel::TestEvalDebugModel(const osl::state::NumEffectState &s,
 				       QObject *parent)
   : QAbstractItemModel(parent), state(s)
 {
-  osl::eval::experimental::TestEval eval(state);
+  osl::eval::ml::TestEval eval(state);
   debug_info = eval.debugInfo(s);
   headers << "Eval (normalized)" << "Opening" << "Endgame"
 	  << "Progress Independent"
@@ -506,7 +506,7 @@ QVariant TestEvalDebugModel::headerData(int section,
 void TestEvalDebugModel::setStatus(const osl::state::SimpleState &s_state)
 {
   state = osl::state::NumEffectState(s_state);
-  osl::eval::experimental::TestEval eval(state);
+  osl::eval::ml::TestEval eval(state);
   debug_info = eval.debugInfo(state);
   emit dataChanged(createIndex(0, 0), createIndex(0, headers.size()));
 }

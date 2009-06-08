@@ -14,7 +14,7 @@
 #include "eval/ptypeEval.h"
 #include "eval/pieceEvalComponent.h"
 #include "eval/ptypeEval.h"
-#include "osl/progress/experimental/testProgress.h"
+#include "osl/progress/ml/testProgress.h"
 #include "osl/stl/stack.h"
 
 #include <iomanip>
@@ -25,7 +25,7 @@ gpsshogi::
 OpenMidEndingBase::OpenMidEndingBase(bool p)
   : progress_max_16(p)
 {
-  assert(osl::progress::experimental::TestProgress::initialized());
+  assert(osl::progress::ml::TestProgress::initialized());
 }
 
 gpsshogi::
@@ -60,20 +60,20 @@ int gpsshogi::OpenMidEndingBase::progressMax() const
 {
   if (progress_max_16)
     return 16;
-  return osl::progress::experimental::TestProgress::maxProgress();
+  return osl::progress::ml::TestProgress::maxProgress();
 }
 
 
 int gpsshogi::OpenMidEndingBase::progress(const NumEffectState &state) const
 {
-  osl::progress::experimental::TestProgress progress(state);
+  osl::progress::ml::TestProgress progress(state);
   return this->progress(progress.progress());
 }
 
 int gpsshogi::OpenMidEndingBase::progress(int progress_value) const
 {
   if (progress_max_16)
-    return progress_value*16/(1+progress::experimental::TestProgress::maxProgress()); // [0:15]
+    return progress_value*16/(1+progress::ml::TestProgress::maxProgress()); // [0:15]
   return progress_value;
 }
 
@@ -114,7 +114,7 @@ class gpsshogi::OpenMidEndingBase::Stack : public EvalValueStack
   struct Entry
   {
     int sum;
-    progress::experimental::TestProgress progress;
+    progress::ml::TestProgress progress;
     CArray<int,OthersLimit> flat;
     CArray<MultiInt,OthersLimit> legacy;
     CArray<MultiInt ,OthersLimit> triple;
@@ -128,7 +128,7 @@ public:
     assert((int)eval->triple.size() <= OthersLimit);
     Entry e;
     e.sum = 0;
-    e.progress = progress::experimental::TestProgress(state);
+    e.progress = progress::ml::TestProgress(state);
     const int progress = eval->progress(e.progress.progress());
     for (size_t i=0; i<eval->flat.size(); ++i)
       e.flat[i] = eval->flat[i].eval(state);

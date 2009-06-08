@@ -5,7 +5,7 @@
 
 #include "eval/indexCache.h"
 #include "osl/state/numEffectState.h"
-#include "osl/eval/experimental/weights.h"
+#include "osl/eval/ml/weights.h"
 #include "osl/misc/random.h"
 #include "osl/stl/vector.h"
 #include <boost/scoped_array.hpp>
@@ -70,8 +70,8 @@ namespace gpsshogi
     }
   };
 
-  typedef osl::eval::experimental::Weights Weights;
-  typedef osl::eval::experimental::MultiWeights MultiWeights;
+  typedef osl::eval::ml::Weights Weights;
+  typedef osl::eval::ml::MultiWeights MultiWeights;
 
   template <class EvalOrEvalBase>
   class HasWeights : public EvalOrEvalBase, public Weights

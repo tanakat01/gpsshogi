@@ -4,7 +4,7 @@
 #include "eval/progress.h"
 #include "eval/progressFeature.h"
 #include "eval/openMidEnding.h"
-#include "osl/eval/experimental/testEval.h"
+#include "osl/eval/ml/testEval.h"
 
 gpsshogi::Eval *
 gpsshogi::EvalFactory::newEval(const std::string &name)

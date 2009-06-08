@@ -4,7 +4,7 @@
 #include "SReadline.h"
 #include "book.h"
 #include "osl/eval/progressEval.h"
-#include "osl/eval/experimental/testEval.h"
+#include "osl/eval/ml/testEval.h"
 #include "osl/state/numEffectState.h"
 #include "osl/record/csa.h"
 #include "osl/record/csaRecord.h"
@@ -1165,8 +1165,8 @@ int main(int argc, char **argv)
 {
   Poco::Net::HTTPStreamFactory::registerFactory();
   osl::eval::ProgressEval::setUp();
-  osl::eval::experimental::TestEval::setUp();
-  osl::progress::experimental::TestProgress::setUp();
+  osl::eval::ml::TestEval::setUp();
+  osl::progress::ml::TestProgress::setUp();
   board.reset(new gpsshell::Board());
 
   boost::program_options::variables_map vm;

@@ -7,12 +7,12 @@
 #include "osl/game_playing/gameState.h"
 #include "osl/game_playing/weightTracer.h"
 #include "osl/game_playing/bookPlayer.h"
-#include "osl/eval/experimental/testEval.h"
+#include "osl/eval/ml/testEval.h"
 #include "osl/eval/progressEval.h"
 #include "osl/rating/featureSet.h"
 #include "osl/record/compactBoard.h"
 #include "osl/misc/ctime.h"
-#include "osl/progress/experimental/testProgress.h"
+#include "osl/progress/ml/testProgress.h"
 #include "osl/record/opening/openingBook.h"
 #include "osl/oslConfig.h"
 #include "osl/sennichite.h"
@@ -151,8 +151,8 @@ void play(std::istream& is, std::ostream& os)
 	std::cerr << "recv: " << line << "\n" << std::flush;
       }
 	if (line == "isready") {
-	    eval::experimental::TestEval::setUp();
-	    progress::experimental::TestProgress::setUp();
+	    eval::ml::TestEval::setUp();
+	    progress::ml::TestProgress::setUp();
 	    eval::ProgressEval::setUp();
 	    rating::StandardFeatureSet::instance();
 	    os << "readyok\n";
