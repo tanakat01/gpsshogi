@@ -724,9 +724,22 @@ void analyze(const std::string& output_prefix,
       {
 	valarray_t tmp(my_eval->dimension());
 	my_eval->saveWeight(&tmp[0]);
-	std::sort(&tmp[0], &tmp[0]+tmp.size());
-	const int k = std::min((int)my_eval->dimension(), -watch_threshold_seed);
-	watch_threshold = tmp[my_eval->dimension()-k];
+	for (size_t i = 0; i < tmp.size(); ++i)
+	{
+	  tmp[i] = std::abs(tmp[i]);
+	}
+	if (my_eval->lambdaStart() < tmp.size())
+	{
+	  std::sort(&tmp[my_eval->lambdaStart()], &tmp[0]+tmp.size());
+	  const int k = std::min(
+	    (int)(my_eval->dimension() - my_eval->lambdaStart()),
+	    -watch_threshold_seed + 1);
+	  watch_threshold = tmp[my_eval->dimension()-k];
+	}
+	else
+	{
+	  watch_threshold = 1 << 20;
+	}
       }
       watch_list.clear();
       for (size_t i=my_eval->lambdaStart(); i<my_eval->dimension(); ++i) {
