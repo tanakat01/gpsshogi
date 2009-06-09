@@ -1,5 +1,6 @@
 #include "eval/majorPiece.h"
 #include "eval/indexCache.h"
+#include <algorithm>
 
 template <osl::Ptype MajorPiece>
 int gpsshogi::MajorPieceYBase<MajorPiece>::eval(const NumEffectState &state) const
@@ -1165,6 +1166,92 @@ BishopBishopPiece::featuresOneNonUniq(
 		 p.owner() == BLACK ? 1 : -1);
   }
 }
+
+void gpsshogi::
+RookRook::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  Piece rook1 = state.getPieceOf(PtypeTraits<ROOK>::indexMin);
+  Piece rook2 = state.getPieceOf(PtypeTraits<ROOK>::indexMin + 1);
+
+  // symmetric
+  if (rook1.isPromoted() == rook2.isPromoted() &&
+      rook1.owner() != rook2.owner() &&
+      rook1.isOnBoard() == rook2.isOnBoard() &&
+      (!rook1.isOnBoard() ||
+       rook1.position().y() + rook2.position().y()  == 10))
+  {
+    return;
+  }
+
+  if (rook1.owner() != rook2.owner())
+  {
+    if (rook1.owner() != BLACK)
+    {
+      std::swap(rook1, rook2);
+    }
+    const int y1 = (rook1.isOnBoard() ? rook1.position().y() : 0);
+    const int y2 = (rook2.isOnBoard() ? rook2.position().y() : 0);
+    if (y1 + y2 > 10 || !rook1.isOnBoard() ||
+	(y1 + y2 == 10 && rook1.isPromoted()))
+    {
+      features.add(index(rook1, rook2, y1, y2), 1);
+    }
+    else
+    {
+      features.add(index(rook2, rook1, (10 - y2) % 10, (10 - y1) % 10), -1);
+    }
+  }
+  else
+  {
+    int y1 = (rook1.isOnBoard() ? rook1.position().y() : 0);
+    int y2 = (rook2.isOnBoard() ? rook2.position().y() : 0);
+    if (y1 > y2 || (y1 == y2 && !rook1.isPromoted() && rook2.isPromoted()))
+    {
+      std::swap(rook1, rook2);
+      std::swap(y1, y2);
+    }
+    if (y1 == 0)
+    {
+      if (y2 <= 5)
+      {
+	features.add(index(rook1, rook2, y1, y2),
+		     rook1.owner() == BLACK ? 1 : -1);
+      }
+      else
+      {
+	features.add(index(rook1, rook2, y1, (10 - y2) % 10),
+		     rook1.owner() == BLACK ? 1 : -1);
+      }
+    }
+    else if (y1 == y2)
+    {
+      if (y1 + y2 > 10)
+      {
+	features.add(index(rook1, rook2, (10 - y1) % 10, (10 - y2) % 10),
+		     rook1.owner() == BLACK ? 1 : -1);
+      }
+      else
+      {
+	features.add(index(rook1, rook2, y1, y2),
+		     rook1.owner() == BLACK ? 1 : -1);
+      }
+    }
+    else if (y1 + y2 > 10 || (!rook1.isOnBoard() && y2 <= 5) ||
+	     (y1 + y2 == 10 && rook1.isPromoted()))
+    {
+      features.add(index(rook1, rook2, y1, y2),
+		   rook1.owner() == BLACK ? 1 : -1);
+    }
+    else
+    {
+      features.add(index(rook2, rook1, (10 - y2) % 10, (10 - y1) % 10),
+		   rook1.owner() == BLACK ? 1 : -1);
+    }
+  }
+}
+
 
 namespace gpsshogi
 {
