@@ -1252,6 +1252,66 @@ RookRook::featuresOneNonUniq(
   }
 }
 
+void gpsshogi::
+RookRookPiece::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  const Piece rook1 = state.getPieceOf(PtypeTraits<ROOK>::indexMin);
+  const Piece rook2 = state.getPieceOf(PtypeTraits<ROOK>::indexMin + 1);
+  if (!rook1.isOnBoard() || !rook2.isOnBoard() ||
+      rook1.owner() == rook2.owner())
+    return;
+
+  if (state.hasEffectByPtype<ROOK>(rook2.owner(), rook1.position()))
+    return;
+
+  Direction dir;
+  bool vertical = false;
+  if (rook1.position().x() == rook2.position().x())
+  {
+    vertical = true;
+    if (rook1.position().y() < rook2.position().y())
+    {
+	dir = D;
+    }
+    else
+    {
+	dir = U;
+    }
+  }
+  else if (rook1.position().y() == rook2.position().y())
+  {
+    if (rook1.position().x() < rook2.position().x())
+    {
+	dir = L;
+    }
+    else
+    {
+	dir = R;
+    }
+  }
+  else
+  {
+    return;
+  }
+  Position p1 = state.getMobility(dir, rook1.number());
+  Position p2 = state.getMobility(inverse(dir), rook2.number());
+  assert(p1.isOnBoard() && p2.isOnBoard());
+  if (p1 == p2)
+  {
+    const Piece p = state.getPieceAt(p1);
+    const bool black_with_support =
+      state.hasEffectBy<BLACK>(rook1.owner() == BLACK ?
+			       rook1.position() : rook2.position());
+    const bool white_with_support =
+      state.hasEffectBy<WHITE>(rook1.owner() == WHITE ?
+			       rook1.position() : rook2.position());
+    features.add(index(p.ptypeO(), black_with_support, white_with_support,
+		       vertical),
+		 p.owner() == BLACK ? 1 : -1);
+  }
+}
 
 namespace gpsshogi
 {
