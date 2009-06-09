@@ -417,6 +417,31 @@ namespace gpsshogi
 		     (rook1.owner() == rook2.owner() ? 1 : 0))));
     }
   };
+
+  class RookRookPiece : public FeaturesOneNonUniq
+  {
+  public:
+    // ptype in between, with support black, white, horizontal or vertical
+    RookRookPiece() : FeaturesOneNonUniq(PTYPE_SIZE * 2 * 2 * 2) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "RookRookPiece"; }
+    size_t maxActive() const { return 1; }
+    int index(PtypeO ptypeO, bool black_with_support,
+	      bool white_with_support, bool vertical) const
+    {
+      if (getOwner(ptypeO) == BLACK)
+	return getPtype(ptypeO) +
+	  PTYPE_SIZE * ((black_with_support ? 1 : 0) +
+			2 * (white_with_support ? 1 : 0)) +
+	  (vertical ? PTYPE_SIZE * 2 * 2 : 0);
+      else
+	return getPtype(ptypeO) +
+	  PTYPE_SIZE * ((white_with_support ? 1 : 0) +
+			2 * (black_with_support ? 1 : 0)) +
+	  (vertical ? PTYPE_SIZE * 2 * 2 : 0);
+    }
+  };
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_MAJORPIECE_H */
