@@ -398,6 +398,25 @@ namespace gpsshogi
 			2 * (black_with_support ? 1 : 0));
     }
   };
+
+  class RookRook : public FeaturesOneNonUniq
+  {
+  public:
+    // Y, Y, promoted?, promoted?, same player
+    RookRook() : FeaturesOneNonUniq(10 * 10 * 2 * 2 * 2) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "RookRook"; }
+    size_t maxActive() const { return 1; }
+  private:
+    int index(Piece rook1, Piece rook2, int y1, int y2) const
+    {
+      return y1 + 10 *
+	(y2 + 10 * ((rook1.isPromoted() ? 1 : 0) + 2 *
+		    ((rook2.isPromoted() ? 1 : 0) + 2 *
+		     (rook1.owner() == rook2.owner() ? 1 : 0))));
+    }
+  };
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_MAJORPIECE_H */
