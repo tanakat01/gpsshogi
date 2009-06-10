@@ -148,6 +148,8 @@ int main(int argc, char **argv)
     }
   }
 
+  std::valarray<double> scaled_weights(my_eval->dimension());
+  my_eval->saveWeight(&scaled_weights[0]);
   for (size_t i = 0; i < my_eval->dimension(); ++i)
   {
     const int sum = positive_position_count[i] + negative_position_count[i];
@@ -163,6 +165,7 @@ int main(int argc, char **argv)
 		  << " " << sum
 		  << " " << positive_position_count[i]
 		  << " " << negative_position_count[i]
+		  << " " << scaled_weights[i]
 		  << std::endl;
       }
     }
