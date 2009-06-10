@@ -20,6 +20,7 @@ int main(int argc, char **argv)
   std::string kisen_filename;
   std::string eval_type, eval_file;
   std::vector<std::string> pv_filenames;
+  double positive_ratio, negative_ratio;
 
   boost::program_options::options_description command_line_options;
   command_line_options.add_options()
@@ -34,6 +35,12 @@ int main(int argc, char **argv)
     ("eval,e",
      po::value<std::string>(&eval_type)->default_value(std::string("piece")),
      "evaluation function (piece, rich0, rich1)")
+    ("positive-ratio",
+     po::value<double>(&positive_ratio)->default_value(0.9),
+     "Show features with more than this positive example ratio")
+    ("negative-ratio",
+     po::value<double>(&negative_ratio)->default_value(0.9),
+     "Show features with less than this negative example ratio")
     ;
   po::variables_map vm;
   try
@@ -157,7 +164,7 @@ int main(int argc, char **argv)
     {
       const double ratio =
 	static_cast<double>(positive_position_count[i]) / sum;
-      if (ratio < 0.01 || ratio > 0.90)
+      if (ratio < negative_ratio || ratio > positive_ratio)
       {
 	std::cout << "index " << i << " "
 		  << my_eval->findFeature(i).get<0>()
