@@ -117,8 +117,6 @@ void play(int argc,char **argv)
     match_options.update(vm);
     opening_options.update(vm);
     verbose = vm.count("verbose");
-    OslConfig oslConfig;
-    oslConfig.setVerbose(verbose);
   }
   catch (std::exception& e)
   {
@@ -146,6 +144,8 @@ void play(int argc,char **argv)
     match_options.use_alpha_beta = true;
     search_options.search_limit = 1000;
   }
+  if (verbose)
+    OslConfig::setVerbose(verbose);
 #ifdef OSL_SMP
   if (search_options.num_cpus > osl::OslConfig::MaxThreads) {
     std::cerr << "number of cpu exceeds max threads(" << osl::OslConfig::MaxThreads << ")\n";
@@ -154,6 +154,11 @@ void play(int argc,char **argv)
   osl::OslConfig::setNumCPUs(search_options.num_cpus);
   if (verbose)
     std::cerr << "use cpu " << search_options.num_cpus << "\n";
+#endif
+
+#ifndef MINIMAL
+  if (eval_options.eval_random)
+    OslConfig::setEvalRandom(eval_options.eval_random);
 #endif
   
   const bool load_success 
