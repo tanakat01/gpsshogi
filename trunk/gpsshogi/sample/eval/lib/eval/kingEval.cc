@@ -3054,6 +3054,33 @@ void gpsshogi::King25Effect3::featuresOneNonUniq(
 	      -1);
   }
 }
+
+void gpsshogi::King25Effect3Y::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &diffs) const
+{
+  {
+    int piece_count, stand_count, attacked_count;
+    bool with_knight, stand_with_knight;
+    countPieces<BLACK>(state, piece_count, with_knight,
+		       stand_count, stand_with_knight, attacked_count);
+    diffs.add(index(piece_count, with_knight,
+		    stand_count, stand_with_knight, attacked_count,
+		    state.getKingPosition<WHITE>().y()),
+	      1);
+  }
+  {
+    int piece_count, stand_count, attacked_count;
+    bool with_knight, stand_with_knight;
+    countPieces<WHITE>(state, piece_count, with_knight,
+		       stand_count, stand_with_knight, attacked_count);
+    diffs.add(index(piece_count, with_knight,
+		    stand_count, stand_with_knight, attacked_count,
+		    10 - state.getKingPosition<BLACK>().y()),
+	      -1);
+  }
+}
+
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
 // ;;; mode:c++

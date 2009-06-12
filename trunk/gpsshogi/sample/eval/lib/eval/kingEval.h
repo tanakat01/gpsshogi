@@ -1677,6 +1677,81 @@ namespace gpsshogi
       attacked_count = std::min(5, attacking.countBit());
     }
   };
+  class King25Effect3Y : public FeaturesOneNonUniq
+  {
+    int index(int piece_count, bool with_knight,
+	      int stand_count, bool with_knight_on_stand,
+	      int attacked_count, int king_y) const
+    {
+      return (piece_count + 10 *
+	      ((with_knight ? 1 : 0) + 2 *
+	       (stand_count + 10 * ((with_knight_on_stand ? 1 : 0) +
+				    2 * attacked_count)))) * 9 + king_y - 1;
+    }
+  public:
+    // piece count, with knight, stand HI KA KI GI count, with knight on stand,
+    // HI KA KI GI attacked not from attacking pieces
+    King25Effect3Y() : FeaturesOneNonUniq(10 * 2 * 10 * 2 * 6 * 9) { }
+    size_t maxActive() const { return 2; }
+    void featuresOneNonUniq(const NumEffectState &,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "King25Effect3Y"; };
+    template <Player Attack>
+    static void countPieces(
+      const osl::state::NumEffectState &state,
+      int &piece_count,
+      bool &with_knight,
+      int &stand_count,
+      bool &stand_with_knight,
+      int &attacked_count)
+    {
+      const Player Defense = PlayerTraits<Attack>::opponent;
+      const Position king = state.getKingPosition<Defense>();
+      const int min_x = std::max(1, king.x() - 2);
+      const int max_x = std::min(9, king.x() + 2);
+      const int min_y = std::max(1, king.y() - 2);
+      const int max_y = std::min(9, king.y() + 2);
+
+      PieceMask mask;
+      for (int y = min_y; y <= max_y; ++y)
+      {
+	for (int x = min_x; x <= max_x; ++x)
+	{
+	  const Position target(x, y);
+	  mask = mask | state.getEffect(target);
+	}
+      }
+      mask = mask & state.getOnBoardMask(Attack);
+      const PieceMask promoted_mask = (mask & state.promotedPieces());
+      with_knight = (mask & ~state.promotedPieces()).selectBit<KNIGHT>().any();
+      mask.clearBit<KNIGHT>();
+      mask.clearBit<LANCE>();
+      mask.clearBit<PAWN>();
+      mask = mask | promoted_mask;
+      piece_count = std::min(9,  mask.countBit());
+      stand_count = std::min(9,
+			     state.countPiecesOnStand<ROOK>(Attack) +
+			     state.countPiecesOnStand<BISHOP>(Attack) +
+			     state.countPiecesOnStand<GOLD>(Attack) +
+			     state.countPiecesOnStand<SILVER>(Attack));
+      stand_with_knight = state.hasPieceOnStand<KNIGHT>(Attack);
+      // mask without small pieces is better or mask with small pieces
+      // is better?
+      PieceMask attacked =
+	state.effectedMask(Attack) & state.getOnBoardMask(Defense);
+      attacked.clearBit<KNIGHT>();
+      attacked.clearBit<LANCE>();
+      attacked.clearBit<PAWN>();
+      PieceMask attacking;
+      while (attacked.any())
+      {
+	const Piece piece = state.getPieceOf(attacked.takeOneBit());
+	attacking = attacking | state.getEffect(piece.position());
+      }
+      attacking = (attacking & state.getOnBoardMask(Attack) & ~mask);
+      attacked_count = std::min(5, attacking.countBit());
+    }
+  };
 }
 
 
