@@ -170,3 +170,4 @@ BishopMobilityEach 54
 BishopBishopPiece 192
 NonPawnPieceStandCombinationEach 16875
 CanCheckNonPawnPieceStandCombinationEach 16875
+King25Effect3Y 64800
