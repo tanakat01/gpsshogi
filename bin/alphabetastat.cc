@@ -19,6 +19,7 @@
 #include "osl/apply_move/applyMove.h"
 #include "osl/misc/log/htmlPerformanceLog.h"
 #include "osl/misc/log/textPerformanceLog.h"
+#include "osl/hash/hashRandom.h"
 
 #include <boost/scoped_ptr.hpp>
 #include <iostream>
@@ -105,7 +106,10 @@ int main(int argc, char **argv)
     std::cerr << visible_options << std::endl;
     return 1;
   }
-
+#ifndef MINIMAL
+  if (eval_options.eval_random)
+    OslConfig::setEvalRandom(eval_options.eval_random);
+#endif
   const bool use_alphabeta3 = (eval_options.eval_type == "test3");
   const bool use_test_eval = (eval_options.eval_type == "test");
 
@@ -220,7 +224,14 @@ void processFile(const char *filename)
   static osl::CountRecorder recorder;
 #endif
   record::KanjiPrint printer(std::cerr);
-  
+
+#ifndef MINIMAL
+  if (OslConfig::evalRandom()) {
+    const PtypeO white_pawn = newPtypeO(WHITE,PAWN);
+    const int pawn_value = AlphaBetaType::eval_t::captureValue(white_pawn)/2;
+    HashRandom::setUp(1.0*OslConfig::evalRandom()*pawn_value/100);
+  }
+#endif  
   std::cerr << "\n\nloading " << filename << std::flush;
 
   CsaFile file(filename);
