@@ -598,6 +598,7 @@ OpenMidEndingForTest(int richness) : OpenMidEndingBase(true)
 {
   flat.push_back(new PieceEvalComponent);
   // legacy.push_back(new PieceEvalComponent);
+  triple.push_back(new EvalComponentStages(new RookRook));
   addFinished();
 }
 
@@ -722,6 +723,7 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new EvalComponentStages(new BishopBishopPiece));
   triple.push_back(new EvalComponentStages(new NonPawnPieceStandCombinationEach));
   triple.push_back(new EvalComponentStages(new CanCheckNonPawnPieceStandCombinationEach));
+  triple.push_back(new EvalComponentStages(new King25Effect3Y));
   addFinished();
 }
 
@@ -846,6 +848,7 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new EvalComponentStages(new BishopBishopPiece));
   triple.push_back(new EvalComponentStages(new NonPawnPieceStandCombinationEach));
   triple.push_back(new EvalComponentStages(new CanCheckNonPawnPieceStandCombinationEach));
+  triple.push_back(new EvalComponentStages(new King25Effect3Y));
   addFinished();
 }
 
