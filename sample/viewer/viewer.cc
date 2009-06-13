@@ -32,6 +32,7 @@
 #include "osl/record/csa.h"
 #include "osl/search/simpleHashRecord.h"
 #include "osl/threatmate/richPredictor.h"
+#include "osl/apply_move/applyMove.h"
 #include <QFileDialog>
 #include <qlayout.h>
 #include <qtabwidget.h>
@@ -174,6 +175,8 @@ double Viewer::checkmateProbability()
     return 0;
 
   osl::state::NumEffectState nState(state);
+  for (size_t i=0; i<moves.size(); ++i)
+    osl::ApplyMoveOfTurn::doMove(nState, moves[i]);
   osl::threatmate::RichPredictor predictor;
   return predictor.predict(nState, moves.back());
 }
