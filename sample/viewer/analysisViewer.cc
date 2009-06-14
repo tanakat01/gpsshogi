@@ -50,15 +50,12 @@
 
 using gpsshogi::gui::Util;
 
-const QString AnalysisViewer::PROGRESS_MTDF = QString("Progress MTDF");
-const QString AnalysisViewer::PLAIN_MTDF = QString("Piece Only MTDF");
 const QString AnalysisViewer::PROGRESS_ALPHA_BETA = QString("Progress Alpha Beta2");
 const QString AnalysisViewer::TEST_ALPHA_BETA = QString("TestEval Alpha Beta2");
 
 
 static void generateMoves(const osl::SimpleHashRecord *record,
 			  const osl::SimpleState& sstate,
-			  const osl::search::SimpleHashTable& table,
 			  const osl::MoveStack& history,
 			  osl::MoveLogProbVector& moves)
 {
@@ -88,7 +85,7 @@ static bool hasChildAfterMove(const osl::SimpleState& state,
   osl::MoveStack new_history = history;
   new_history.push(move);
   osl::MoveLogProbVector moves;
-  generateMoves(child_record, child_state, table, new_history, moves);
+  generateMoves(child_record, child_state, new_history, moves);
   for (size_t i=0; i<moves.size(); ++i)
     if (table.find(child_key.newHashWithMove(moves[i].getMove())))
       return true;
@@ -269,7 +266,7 @@ void SearchMoveTreeItem::setOpen(bool open)
     move_history.push(history[history.size()-2]);
   if (! history.empty()) 
     move_history.push(history[history.size()-1]);
-  generateMoves(record, state, tree->getTable(), move_history, moves);
+  generateMoves(record, state, move_history, moves);
   const osl::HashKey key(state);
   if (open && ! childCount() && record)
   {
@@ -416,7 +413,7 @@ void SearchMoveTree::addRootItem(const osl::search::SimpleHashRecord *root_recor
 				 const osl::MoveStack& history)
 {
   osl::MoveLogProbVector moves;
-  generateMoves(root_record, initial_state, *table, history, moves);
+  generateMoves(root_record, initial_state, history, moves);
   const osl::HashKey key(initial_state);
   for (size_t i=0; i<moves.size(); ++i)
   {
@@ -568,7 +565,7 @@ private:
 AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
   : BoardAndListTabChild(parent, name),
     record(0),
-    algorithm(PROGRESS_MTDF),
+    algorithm(TEST_ALPHA_BETA),
     algorithmIndex(0),
     depthLimit(SearchDialogImpl::DEFAULT_NODE_DEPTH_LIMIT),
     initialDepthLimit(SearchDialogImpl::DEFAULT_NODE_INITIAL_DEPTH_LIMIT),
@@ -613,8 +610,8 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
 {
   QStringList strList;
   strList
-    << PROGRESS_ALPHA_BETA
     << TEST_ALPHA_BETA
+    << PROGRESS_ALPHA_BETA
     ;
   boost::scoped_ptr<SearchDialogImpl>
     dialog(new SearchDialogImpl(&strList,
@@ -728,7 +725,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
 					    player.get(),
 					    gameState.moveHistory());
   }
-  bestMoves(gameState.state(), table, record);
+  bestMoves(gameState.state(), table);
 
   return true;
 }
@@ -748,8 +745,7 @@ void AnalysisViewer::saveSearchValue(const SearchDialogImpl& dialog)
 }
 
 void AnalysisViewer::bestMoves(const osl::NumEffectState& state, 
-			       const osl::search::SimpleHashTable& table,
-			       const osl::search::SimpleHashRecord *record)
+			       const osl::search::SimpleHashTable& table)
 {
   {
     const osl::HashKey key(state);

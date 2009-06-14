@@ -86,8 +86,8 @@ struct EvalOptions
   {
     options.add_options()
       ("eval,e",
-       po::value<std::string>(&eval_type)->default_value(std::string("progress")),
-       "evaluation function (progress or piece)")
+       po::value<std::string>(&eval_type)->default_value(std::string("test")),
+       "evaluation function (test or progress")
       ("pair-table,p",
        po::value<std::string>(&pair_table_filename)->default_value(""),
        "filename for piece pair evaluation function")
