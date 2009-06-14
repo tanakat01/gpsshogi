@@ -210,7 +210,7 @@ int main(int argc, char **argv)
 	      << " "
 	      << my_eval->findFeature(*it).get<0>()
 	      << " Original count: " << original_count[*it]
-	      << " Cleared count: " << new_count[*it];
+	      << " Cleared count: " << new_count[*it] << std::endl;
   }
   return 0;
 }
