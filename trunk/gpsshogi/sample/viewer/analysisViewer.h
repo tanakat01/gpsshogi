@@ -58,8 +58,7 @@ private slots:
 #endif
 private:
   void bestMoves(const osl::NumEffectState&, 
-		 const osl::search::SimpleHashTable&,
-		 const osl::search::SimpleHashRecord *record);
+		 const osl::search::SimpleHashTable&);
   int getRecordValue(const osl::search::SimpleHashRecord *r,
 		     osl::Player turn);
   void saveSearchValue(const SearchDialogImpl& dialog);
