@@ -176,11 +176,6 @@ void QuiescenceItem::setOpen(bool open)
 
   if (open && ! childCount() && record)
   {
-    if (record->moves().size() == 0)
-    {
-      setExpandable(false);
-    }
-
     listView()->setUpdatesEnabled(false);
     const osl::search::QuiescenceRecord& qrecord = record->qrecord;
 

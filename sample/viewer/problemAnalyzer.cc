@@ -88,14 +88,7 @@ protected:
   const osl::search::SimpleHashRecord *nextRecord(const osl::search::SimpleHashRecord *record, osl::Move move) {
     if (move.isInvalid() || ! record)
       return 0;
-
-    osl::search::SearchMoveSet::const_range r(record->moves());
-    for (osl::search::SearchMoveSet::const_iterator it= r.first;
-	 it != r.last; it++)
-    {
-      if (it->getMove() == move)
-	return it->record;
-    }
+    // TODO HashKeyとSimpleHashTableが必要
     return 0;
   }
 };
