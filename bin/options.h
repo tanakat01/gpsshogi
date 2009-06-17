@@ -19,6 +19,7 @@ struct SearchOptions
 #ifdef OSL_SMP
   int num_cpus;
 #endif
+  bool ignore_node_counts;
   po::options_description options;
 
   SearchOptions()
@@ -53,6 +54,9 @@ struct SearchOptions
       ("check-table-size",
        po::value<int>(&check_table_size)->default_value(-1),
        "number of entries in table")
+      ("ignore-node-counts",
+       po::value<bool>(&ignore_node_counts)->default_value(osl::OslConfig::isMemoryLimitEffective()),
+       "ignore {node,checkmate} counts and table size and continue search until memory exhausts")
       ("draw-coef",
        po::value<int>(&draw_coef)->default_value(-1),
        "preference for draw (prefer if positive, escape if negative), relative to pawn value")
@@ -66,10 +70,19 @@ struct SearchOptions
   void setConfig(osl::game_playing::SearchPlayer& player)
   {
     player.setDepthLimit(search_limit, initial_limit, deepening_step);
-    player.setNodeLimit(node_limit);
-    player.setTableLimit(table_size, table_record_limit);
-    if (check_table_size > 0)
-      player.setTotalCheckmateLimit(check_table_size);
+    if (ignore_node_counts) 
+    {
+      player.setTableLimit(std::numeric_limits<size_t>::max(), 200);
+      player.setTotalCheckmateLimit(std::numeric_limits<size_t>::max());
+      player.setNodeLimit(std::numeric_limits<size_t>::max());
+    }
+    else
+    {
+      player.setNodeLimit(node_limit);
+      player.setTableLimit(table_size, table_record_limit);
+      if (check_table_size > 0)
+	player.setTotalCheckmateLimit(check_table_size);
+    }
     player.setDrawCoef(draw_coef);
   }
 };
