@@ -211,7 +211,8 @@ int main()
 {
     OslConfig::setUsiMode();
 #if OSL_WORDSIZE == 32
-    osl::OslConfig::setNumCPUs(std::min(2, osl::OslConfig::numCPUs()));
+    if (! OslConfig::isMemoryLimitEffective())
+      osl::OslConfig::setNumCPUs(std::min(2, osl::OslConfig::numCPUs()));
 #endif
     setvbuf(stdout, NULL, _IONBF, 0);
     setvbuf(stdin, NULL, _IONBF, 0);
