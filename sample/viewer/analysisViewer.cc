@@ -271,7 +271,7 @@ void SearchMoveTreeItem::setOpen(bool open)
   if (open && ! childCount() && record)
   {
     listView()->setUpdatesEnabled(false);
-    for (size_t i=1; i<moves.size(); ++i)
+    for (size_t i=0; i<moves.size(); ++i)
     {
       const osl::Move move = moves[i].getMove();
       const osl::HashKey child_key = key.newHashWithMove(move);
