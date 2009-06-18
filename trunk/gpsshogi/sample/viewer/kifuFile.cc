@@ -50,8 +50,11 @@ void CsaFile::getRecordData(const osl::record::Record &record)
     
   osl::stl::vector<std::string> rawComments;
   record.getMoves(moves, time, rawComments, searchInfo);
-  playerName[playerToIndex(osl::BLACK)] = QString(record.getPlayer(osl::BLACK).c_str());
-  playerName[playerToIndex(osl::WHITE)] = QString(record.getPlayer(osl::WHITE).c_str());
+  QTextCodec *codec_s = QTextCodec::codecForName("Shift-JIS");
+  const std::string black = record.getPlayer(osl::BLACK);
+  const std::string white = record.getPlayer(osl::WHITE);
+  playerName[playerToIndex(osl::BLACK)] = codec_s->toUnicode(black.c_str(), black.length());
+  playerName[playerToIndex(osl::WHITE)] = codec_s->toUnicode(white.c_str(), white.length());
   QTextCodec *codec = QTextCodec::codecForName("EUC-JP");
   for (size_t i = 0; i < rawComments.size(); i++)
   {

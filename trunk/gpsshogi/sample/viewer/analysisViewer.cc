@@ -19,6 +19,7 @@
 #include "osl/apply_move/applyMove.h"
 #include "osl/sennichite.h"
 #include "osl/record/csa.h"
+#include "osl/record/ki2.h"
 
 #include "gpsshogi/gui/util.h"
 #include "gpsshogi/gui/board.h"
@@ -43,6 +44,7 @@
 #include <qmessagebox.h>
 #include <qthread.h>
 #include <qapplication.h>
+#include <qtextcodec.h>
 
 #include <boost/scoped_ptr.hpp>
 #include <sstream>
@@ -487,7 +489,7 @@ void SearchMoveTree::showRecord()
 void SearchMoveTree::showMoves()
 {
   SearchMoveTreeItem *item = (SearchMoveTreeItem *) selectedItem();
-  if (!item || !item->getRecord())
+  if (!item)
     return;
 
   osl::MoveVector moves;
@@ -496,6 +498,31 @@ void SearchMoveTree::showMoves()
   for (size_t i = 0; i < moves.size(); ++i)
   {
     moves_text.append(osl::record::csa::show(moves[i]).c_str()).append("\n");
+  }
+  
+  QMessageBox::information(this, "Moves",
+			   moves_text, QMessageBox::Ok);
+}
+
+void SearchMoveTree::showMovesInKanji()
+{
+  SearchMoveTreeItem *item = (SearchMoveTreeItem *) selectedItem();
+  if (!item)
+    return;
+
+  osl::MoveVector moves;
+  item->getMovesToCurrent(moves);
+  osl::NumEffectState state(initial_state);
+  QString moves_text;
+  QTextCodec *codec = QTextCodec::codecForName("EUC-JP");
+  for (size_t i = 0; i < moves.size(); ++i)
+  {
+    std::string euc_move = i 
+      ? osl::record::ki2::show(moves[i], state, moves[i-1])
+      : osl::record::ki2::show(moves[i], state);
+    moves_text.append(codec->toUnicode(euc_move.c_str(), euc_move.length()))
+      .append("\n");
+    osl::ApplyMoveOfTurn::doMove(state, moves[i]);
   }
   
   QMessageBox::information(this, "Moves",
@@ -567,6 +594,12 @@ void SearchMoveTree::showContextMenu(Q3PopupMenu * contextMenu)
   showMovesAction->addTo(contextMenu);
   connect(showMovesAction, SIGNAL(activated()),
 	  this, SLOT(showMoves()));
+
+  Q3Action *showMovesInKanjiAction = new Q3Action("Show moves to this node in Kanji", 0,
+					    contextMenu);
+  showMovesInKanjiAction->addTo(contextMenu);
+  connect(showMovesInKanjiAction, SIGNAL(activated()),
+	  this, SLOT(showMovesInKanji()));
 }
 
 
