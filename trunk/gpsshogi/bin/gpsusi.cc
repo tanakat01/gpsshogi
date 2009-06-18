@@ -1,6 +1,6 @@
 /* gpsusi.cc
  */
-#include "revision.h"
+#include "gpsshogi/revision.h"
 #include "osl/record/usi.h"
 #include "osl/state/numEffectState.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
