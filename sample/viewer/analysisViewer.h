@@ -102,6 +102,7 @@ private slots:
   void showQuiescenceRecord();
   void showSubtree();
   void showRecord();
+  void showMoves();
 private:
   void addRootItem(const osl::search::SimpleHashRecord *record,
 		   const osl::container::MoveStack& history);

@@ -18,6 +18,7 @@
 #include "osl/effect_util/effectUtil.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/sennichite.h"
+#include "osl/record/csa.h"
 
 #include "gpsshogi/gui/util.h"
 #include "gpsshogi/gui/board.h"
@@ -187,6 +188,15 @@ public:
   const osl::search::SimpleHashRecord *getRecord() const {
     return record;
   }
+  void getMovesToCurrent(osl::MoveVector& moves) 
+  {
+    SearchMoveTreeItem *i = this;
+    while (i) {
+      moves.push_back(i->getMove());
+      i = i->parent_item;
+    }
+    std::reverse(moves.begin(), moves.end());
+  }
 private:
   void setupText(osl::Move m, int v,
 		 const osl::search::SimpleHashRecord *record) {
@@ -224,15 +234,6 @@ private:
       return -1;
     else
       return 1;
-  }
-  void getMovesToCurrent(osl::MoveVector& moves) 
-  {
-    SearchMoveTreeItem *i = this;
-    while (i) {
-      moves.push_back(i->getMove());
-      i = i->parent_item;
-    }
-    std::reverse(moves.begin(), moves.end());
   }
 
   int value;
@@ -483,6 +484,24 @@ void SearchMoveTree::showRecord()
 			   QString(srecord.c_str()), QMessageBox::Ok);
 }
 
+void SearchMoveTree::showMoves()
+{
+  SearchMoveTreeItem *item = (SearchMoveTreeItem *) selectedItem();
+  if (!item || !item->getRecord())
+    return;
+
+  osl::MoveVector moves;
+  item->getMovesToCurrent(moves);
+  QString moves_text;
+  for (size_t i = 0; i < moves.size(); ++i)
+  {
+    moves_text.append(osl::record::csa::show(moves[i]).c_str()).append("\n");
+  }
+  
+  QMessageBox::information(this, "Moves",
+			   moves_text, QMessageBox::Ok);
+}
+
 void SearchMoveTree::showSubtree()
 {
   SearchMoveTreeItem *item = (SearchMoveTreeItem *) selectedItem();
@@ -542,6 +561,12 @@ void SearchMoveTree::showContextMenu(Q3PopupMenu * contextMenu)
   showRecordAction->addTo(contextMenu);
   connect(showRecordAction, SIGNAL(activated()),
 	  this, SLOT(showRecord()));
+
+  Q3Action *showMovesAction = new Q3Action("Show moves to this node", 0,
+					    contextMenu);
+  showMovesAction->addTo(contextMenu);
+  connect(showMovesAction, SIGNAL(activated()),
+	  this, SLOT(showMoves()));
 }
 
 
