@@ -8,9 +8,9 @@
 #include "osl/threatmate/richPredictor.h"
 #include <iostream>
 
-osl::gpsshell::
+gpsshell::
 Board::Board()
-  : initial((SimpleState(HIRATE))),
+  : initial((osl::SimpleState(osl::HIRATE))),
     current_move(0),
     black_color(osl::record::Color::NONE),
     white_color(osl::record::Color::NONE),
@@ -18,12 +18,12 @@ Board::Board()
 {
 }
 
-osl::gpsshell::
+gpsshell::
 Board::~Board()
 {
 }
 
-bool osl::gpsshell::
+bool gpsshell::
 Board::next(size_t n)
 {
   while (n--)
@@ -39,7 +39,7 @@ Board::next(size_t n)
   return true;
 }
 
-bool osl::gpsshell::
+bool gpsshell::
 Board::prev(size_t n)
 {
   while (n--)
@@ -54,21 +54,21 @@ Board::prev(size_t n)
   return true;
 }
 
-void osl::gpsshell::
+void gpsshell::
 Board::first()
 {
   while(prev())
   {}
 }
 
-void osl::gpsshell::
+void gpsshell::
 Board::last()
 {
   while(next())
   {}
 }
 
-void osl::gpsshell::
+void gpsshell::
 Board::move(const osl::Move move)
 {
   assert(current_move == moves.size());
@@ -77,7 +77,7 @@ Board::move(const osl::Move move)
   return;
 }
 
-void osl::gpsshell::
+void gpsshell::
 Board::shrink()
 {
   moves.resize(current_move);
@@ -85,29 +85,29 @@ Board::shrink()
   search_info.resize(current_move);
 }
 
-osl::NumEffectState osl::gpsshell::
+osl::NumEffectState gpsshell::
 Board::getState() const
 {
-  NumEffectState state = initial;
+  osl::NumEffectState state = initial;
   // TODO Ask Kaneko osl::NumEffectState state(osl::state::SimpleState(HIRATE)); // no function error
   for (size_t i=0; i < current_move; i++)
   {
      osl::Move move = moves[i];
-     ApplyMoveOfTurn::doMove(state, move);
+     osl::ApplyMoveOfTurn::doMove(state, move);
   }
   return state;
 }
 
-void osl::gpsshell::
+void gpsshell::
 Board::showHistory() const
 {
   for (size_t i=0; i<current_move; ++i) {
-    std::cout << " " << record::csa::show(moves[i]);
+    std::cout << " " << osl::record::csa::show(moves[i]);
   }
   std::cout << std::endl;
 }
 
-void osl::gpsshell::
+void gpsshell::
 Board::showState() const
 {
   const osl::NumEffectState state = getState();
@@ -135,7 +135,7 @@ Board::showState() const
   }
 }
 
-void osl::gpsshell::
+void gpsshell::
 Board::showEval(const std::string& name) const
 {
   osl::NumEffectState state = getState();

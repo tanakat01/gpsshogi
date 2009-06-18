@@ -7,8 +7,6 @@
 #include <string>
 #include <cmath>
 
-namespace osl
-{
   namespace gpsshell
   {
     class WMoveStats;
@@ -137,7 +135,7 @@ namespace osl
     struct VisitState
     {
       int state_index;
-      vector<Move> moves;
+      osl::vector<osl::Move> moves;
       
       explicit VisitState(const int state_index) 
         : state_index(state_index)
@@ -153,7 +151,6 @@ namespace osl
     void deleteLessWeightedMoves(WMoveContainer& wmoves, const int criteria);
  
   } // namespace gpsshell
-}
 
 #endif /* _GPS_GPSSHELL_BOOK_H */
 

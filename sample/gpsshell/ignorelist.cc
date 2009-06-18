@@ -5,7 +5,7 @@
 #include <fstream>
 #include <sstream>
 
-void osl::gpsshell::
+void gpsshell::
 IgnoreList::openFile(const std::string& file)
 {
   using namespace boost::filesystem;
@@ -49,7 +49,7 @@ IgnoreList::openFile(const std::string& file)
                % lines.size();
 }
 
-void osl::gpsshell::
+void gpsshell::
 IgnoreList::next()
 {
   if (!hasNext())
@@ -61,7 +61,7 @@ IgnoreList::next()
   ++current;
 }
 
-void osl::gpsshell::
+void gpsshell::
 IgnoreList::prev()
 {
   if (!hasPrev())
@@ -73,7 +73,7 @@ IgnoreList::prev()
   --current;
 }
 
-void osl::gpsshell::
+void gpsshell::
 IgnoreList::first()
 {
   while (hasPrev())
@@ -81,7 +81,7 @@ IgnoreList::first()
 }
 
 
-void osl::gpsshell::
+void gpsshell::
 IgnoreList::last()
 {
   while (hasNext())

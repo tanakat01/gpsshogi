@@ -12,7 +12,7 @@
 
 using namespace boost::lambda;
 
-int osl::gpsshell::
+int gpsshell::
 Book::getStateIndex(const osl::SimpleState& state, 
                     const osl::vector<osl::Move>& moves) const
 {
@@ -22,7 +22,7 @@ Book::getStateIndex(const osl::SimpleState& state,
   return state_index;
 }
 
-void osl::gpsshell::
+void gpsshell::
 Book::showState(const osl::SimpleState& state, 
                 const osl::vector<osl::Move>& moves,
                 int max_count) const
@@ -39,7 +39,7 @@ Book::showState(const osl::SimpleState& state,
     return;
   }
 
-  const Player turn   = state.getTurn();
+  const osl::Player turn   = state.getTurn();
   const int black_win = the_book->getBlackWinCount(state_index);
   const int white_win = the_book->getWhiteWinCount(state_index);
   const int trial     = black_win + white_win;
@@ -66,10 +66,10 @@ Book::showState(const osl::SimpleState& state,
   printer.print(state);
   std::cout << "\n";
 
-  osl::gpsshell::WMoveStatsContainer wstats = getWMoveStats(state, moves);
+  gpsshell::WMoveStatsContainer wstats = getWMoveStats(state, moves);
   std::cout << boost::format("found %d moves\n") % wstats.size();
 
-  BOOST_FOREACH(const osl::gpsshell::WMoveStats& st, wstats)
+  BOOST_FOREACH(const gpsshell::WMoveStats& st, wstats)
   {
     if (--max_count < 0) break;
 
@@ -84,19 +84,19 @@ Book::showState(const osl::SimpleState& state,
   }
 }
 
-osl::gpsshell::WMoveContainer osl::gpsshell::
+gpsshell::WMoveContainer gpsshell::
 Book::getMoves(const osl::SimpleState& state, 
                const osl::vector<osl::Move>& moves) const
 {
-  const osl::gpsshell::WMoveStatsContainer wstats
+  const gpsshell::WMoveStatsContainer wstats
     = getWMoveStats(state, moves);
   
-  osl::gpsshell::WMoveContainer wmoves;
+  gpsshell::WMoveContainer wmoves;
 
   if (wstats.empty())
     return wmoves; // empty
   
-  BOOST_FOREACH(const osl::gpsshell::WMoveStats& ws, wstats)
+  BOOST_FOREACH(const gpsshell::WMoveStats& ws, wstats)
   {
     wmoves.push_back(ws.getWmove());
   }
@@ -104,12 +104,12 @@ Book::getMoves(const osl::SimpleState& state,
   return wmoves;
 }
 
-osl::gpsshell::WMoveStatsContainer osl::gpsshell::
+gpsshell::WMoveStatsContainer gpsshell::
 Book::getWMoveStats(const osl::SimpleState& state, 
                     const osl::vector<osl::Move>& moves) const
 {
   const int state_index = getStateIndex(state, moves);
-  osl::gpsshell::WMoveStatsContainer wstats;
+  gpsshell::WMoveStatsContainer wstats;
 
   if (state_index < 0)
     return wstats; // empty
@@ -122,7 +122,7 @@ Book::getWMoveStats(const osl::SimpleState& state,
       const int next_state_index = wmove.getStateIndex();
       const int black_win        = the_book->getBlackWinCount(next_state_index);
       const int white_win        = the_book->getWhiteWinCount(next_state_index);
-      osl::gpsshell::WMoveStats st(wmove, black_win, white_win);
+      gpsshell::WMoveStats st(wmove, black_win, white_win);
       wstats.push_back(st);
     }
   }
@@ -132,14 +132,14 @@ Book::getWMoveStats(const osl::SimpleState& state,
    *   weight such as wegiht > 0
    *   #wins such as weight == 0
    */
-  std::sort(wstats.begin(), wstats.end(), osl::gpsshell::WMoveStatsSortByWeight());
-  osl::gpsshell::WMoveStatsContainer::iterator it = wstats.begin();
+  std::sort(wstats.begin(), wstats.end(), gpsshell::WMoveStatsSortByWeight());
+  gpsshell::WMoveStatsContainer::iterator it = wstats.begin();
   for (/* none */; it != wstats.end(); ++it)
   {
     if (it->getWmove().getWeight() < 1)
       break;
   }
-  std::sort(it, wstats.end(), osl::gpsshell::WMoveStatsSortByWins());
+  std::sort(it, wstats.end(), gpsshell::WMoveStatsSortByWins());
   return wstats;
 }
 
@@ -147,7 +147,7 @@ Book::getWMoveStats(const osl::SimpleState& state,
 // Utility functions
 // ==============================================
 
-int osl::gpsshell::getMaxWeight(const osl::gpsshell::WMoveContainer& moves)
+int gpsshell::getMaxWeight(const gpsshell::WMoveContainer& moves)
 {
   int max_weight = 0;
   BOOST_FOREACH(const osl::record::opening::WMove& wmove, moves) {
@@ -158,7 +158,7 @@ int osl::gpsshell::getMaxWeight(const osl::gpsshell::WMoveContainer& moves)
   return max_weight;
 }
 
-int osl::gpsshell::getSumOfWeights(const osl::gpsshell::WMoveContainer& moves)
+int gpsshell::getSumOfWeights(const gpsshell::WMoveContainer& moves)
 {
   int sum = 0;
   BOOST_FOREACH(const osl::record::opening::WMove& wmove, moves) {
@@ -181,7 +181,7 @@ struct WeightLessThan
   }
 };
 
-void osl::gpsshell::deleteLessWeightedMoves(osl::gpsshell::WMoveContainer& wmoves,
+void gpsshell::deleteLessWeightedMoves(gpsshell::WMoveContainer& wmoves,
                                             const int criteria)
 {
   wmoves.erase(std::remove_if(wmoves.begin(), wmoves.end(), WeightLessThan(criteria)), 
