@@ -10,6 +10,7 @@
 #include "viewer.h"
 #include "copyLabel.h"
 #include "clickableLabel.h"
+#include "gpsshogi/revision.h"
 
 MainWindow::MainWindow(QWidget *parent, const char *name)
   : QMainWindow(parent, name)
@@ -272,6 +273,16 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   filenameLabel->setAlignment(Qt::AlignHCenter);
   filenameLabel->setMinimumSize(filenameLabel->sizeHint());
   statusBar()->addWidget(filenameLabel);
+
+  std::string gpsname = "gpsshogi ";
+#ifdef OSL_SMP
+  gpsname += "(smp) ";
+#endif
+  gpsname += gpsshogi::gpsshogi_revision;
+  QLabel *revisionLabel = new CopyLabel(QString::fromStdString(gpsname), statusBar());
+  revisionLabel->setAlignment(Qt::AlignHCenter);
+  revisionLabel->setMinimumSize(revisionLabel->sizeHint());
+  statusBar()->addWidget(revisionLabel);
 
   connect(viewer, SIGNAL(statusChanged()),
 	  this, SLOT(updateStatusBar()));
