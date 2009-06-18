@@ -4,12 +4,9 @@
 #define HTTPCLIENT_H
 #include <string>
 
-namespace osl
+namespace gpsshell
 {
-  namespace gpsshell
-  {
-    int getFileOverHttp(const std::string& url, const std::string& tempfile_name);
-  }
+  int getFileOverHttp(const std::string& url, const std::string& tempfile_name);
 }
 
 #endif /* HTTPCLIENT_H */

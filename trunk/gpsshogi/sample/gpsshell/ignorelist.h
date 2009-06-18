@@ -7,8 +7,6 @@
 #include <string>
 #include <vector>
 
-namespace osl
-{
   namespace gpsshell
   {
     /**
@@ -96,7 +94,5 @@ namespace osl
       void openFile(const std::string& file);
     };
   }
-
-}
 
 #endif /* _GPS_GPSSHELL_IGNORELIST_H */

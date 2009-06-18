@@ -9,11 +9,7 @@
 #include <fstream>
 #include <string>
 
-namespace osl
-{
-  namespace gpsshell
-  {
-int getFileOverHttp(const std::string& url, const std::string& tempfile_name)
+int gpsshell::getFileOverHttp(const std::string& url, const std::string& tempfile_name)
 {
   try
   {
@@ -35,5 +31,3 @@ int getFileOverHttp(const std::string& url, const std::string& tempfile_name)
   return 0;
 }
 
-}
-}

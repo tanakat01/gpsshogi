@@ -7,13 +7,11 @@
 #include "osl/record/kanjiPrint.h"
 #include "osl/record/searchInfo.h"
 
-namespace osl
-{
   namespace gpsshell
   {
      class Board
      {
-       NumEffectState initial;
+       osl::NumEffectState initial;
        osl::vector<osl::Move> moves;
        osl::vector<int> time;
        osl::vector<osl::record::SearchInfo> search_info;
@@ -49,10 +47,10 @@ namespace osl
        void showState() const;
        void showHistory() const;
        void showEval(const std::string& name) const;
-       void setMoves(const SimpleState& state,
+       void setMoves(const osl::SimpleState& state,
 		     const osl::vector<osl::Move>& _moves, const size_t _current_move = 0)
        {
-	 initial = NumEffectState(state);
+	 initial = osl::NumEffectState(state);
          moves = _moves;
          current_move = _current_move;
 	 time.clear();
@@ -96,7 +94,6 @@ namespace osl
      };
 
   } // namespace gpsshell
-} // namespace osl
 
 #endif /* BOARD_H */
 

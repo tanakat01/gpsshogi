@@ -21,6 +21,7 @@
 #include "osl/rating/ratingEnv.h"
 #include "osl/c/facade.h"
 #include "osl/oslConfig.h"
+#include "gpsshogi/revision.h"
 
 #include "SReadline.h"
 #include "Poco/Net/HTTPStreamFactory.h"
@@ -67,12 +68,12 @@ boost::filesystem::path cache_dir;
 typedef function< void ( const std::vector<string>& ) > Func;
 typedef pair<string, Func> Element;
 
-static boost::scoped_ptr<osl::gpsshell::Board> board;
+static boost::scoped_ptr<gpsshell::Board> board;
 /* The stack of the boards the have ever been seen*/
-static std::deque<osl::gpsshell::Board> boards;
+static std::deque<gpsshell::Board> boards;
 
-static boost::scoped_ptr<osl::gpsshell::Book> the_book;
-static osl::gpsshell::IgnoreList the_ignorelist;
+static boost::scoped_ptr<gpsshell::Book> the_book;
+static ::gpsshell::IgnoreList the_ignorelist;
     
 struct MyElement : public Element
 {
@@ -133,11 +134,9 @@ private:
 };
 
 
-namespace osl
+namespace gpsshell
 {
-  namespace gpsshell
-{
-
+  using namespace osl;
 void pushBoard()
 {
   if (!board->isInitialState())
@@ -222,7 +221,7 @@ void openurl(const std::vector<string>& params)
   const string& url = params[1];
   const boost::filesystem::path temp_file 
     = cache_dir / boost::algorithm::replace_all_copy(url, "/", "_");
-  if (osl::gpsshell::getFileOverHttp(url, temp_file.native_file_string()))
+  if (gpsshell::getFileOverHttp(url, temp_file.native_file_string()))
     return;
   std::vector<string> tokens_to_pass;
   tokens_to_pass.push_back("open");
@@ -617,7 +616,7 @@ void setOpeningBook(const std::vector<string>& params)
   if (params.size() != 2)
     return;
   const std::string& path = params[1];
-  the_book.reset(new osl::gpsshell::Book(path));
+  the_book.reset(new ::gpsshell::Book(path));
 }
 
 void openingShow(const std::vector<string>& params)
@@ -638,7 +637,7 @@ void openingNext(const std::vector<string>& params)
   if (params.size() == 2)
     nth = boost::lexical_cast<size_t>(params[1]);
 
-  const osl::gpsshell::WMoveContainer wmoves = 
+  const ::gpsshell::WMoveContainer wmoves = 
     the_book->getMoves(board->getState(), board->getMovesToCurrent());
   if (wmoves.empty())
   {
@@ -667,10 +666,10 @@ void openingNextRandomLevel(const std::vector<string>& params)
   if (!the_book)
     return;
 
-  osl::gpsshell::WMoveContainer wmoves = 
+  ::gpsshell::WMoveContainer wmoves = 
     the_book->getMoves(board->getState(), board->getMovesToCurrent());
 
-  osl::gpsshell::deleteLessWeightedMoves(wmoves, 1); // remove zero-weighted moves
+  ::gpsshell::deleteLessWeightedMoves(wmoves, 1); // remove zero-weighted moves
   if (wmoves.empty()) {
     std::cout << "There is no next move." << std::endl;
     return;
@@ -703,23 +702,23 @@ void openingNextRandomWeight(const std::vector<string>& params)
     return;
   }
 
-  osl::gpsshell::WMoveContainer wmoves = 
+  ::gpsshell::WMoveContainer wmoves = 
     the_book->getMoves(board->getState(), board->getMovesToCurrent());
 
-  const int max_weight = osl::gpsshell::getMaxWeight(wmoves);
+  const int max_weight = ::gpsshell::getMaxWeight(wmoves);
   int criteria = max_weight / coef;
   if (criteria < 1)
     criteria = 1;
-  osl::gpsshell::deleteLessWeightedMoves(wmoves, criteria);
+  ::gpsshell::deleteLessWeightedMoves(wmoves, criteria);
   if (wmoves.empty()) {
     std::cout << "There is no next move." << std::endl;
     return;
   }
 
-  const int sum = osl::gpsshell::getSumOfWeights(wmoves);
+  const int sum = ::gpsshell::getSumOfWeights(wmoves);
   assert(sum>0);
   const int target_weight = osl::misc::time_seeded_random() % sum;
-  osl::gpsshell::WMoveContainer::iterator it = wmoves.begin();
+  ::gpsshell::WMoveContainer::iterator it = wmoves.begin();
   for (int total = 0; it != wmoves.end(); ++it) {
     total += it->getWeight();
     if (target_weight < total)
@@ -835,15 +834,15 @@ void openingShowShortestLines(const std::vector<string>& params)
 
   boost::shared_ptr<osl::record::opening::WeightedBook> book = the_book->getWeightedBook();
 
-  std::vector<osl::gpsshell::VisitFlag> history(book->getTotalState(), osl::gpsshell::UNVISITED);
-  std::deque<osl::gpsshell::VisitState> fronts;
-  fronts.push_back(osl::gpsshell::VisitState(book->getStartState()));
+  std::vector<gpsshell::VisitFlag> history(book->getTotalState(), gpsshell::UNVISITED);
+  std::deque<gpsshell::VisitState> fronts;
+  fronts.push_back(gpsshell::VisitState(book->getStartState()));
   
   int temp_top = TOPN; 
   while (!fronts.empty()) {
-    osl::gpsshell::VisitState vs = fronts.front(); 
+    gpsshell::VisitState vs = fronts.front(); 
     fronts.pop_front();
-    history[vs.state_index] = osl::gpsshell::VISITED;
+    history[vs.state_index] = gpsshell::VISITED;
 
     const record::opening::WeightedBook::WMoveContainer wmoves = book->getMoves(vs.state_index, false);
     if (wmoves.empty()) {
@@ -862,10 +861,10 @@ void openingShowShortestLines(const std::vector<string>& params)
 
     BOOST_FOREACH(const record::opening::WMove& wmove, wmoves) {
       const int next_index = wmove.getStateIndex();
-      if (! history[next_index] == osl::gpsshell::UNVISITED)
+      if (! history[next_index] == gpsshell::UNVISITED)
         continue;
 
-      osl::gpsshell::VisitState next(next_index);
+      gpsshell::VisitState next(next_index);
       next.moves = vs.moves; // copy
       next.moves.push_back(wmove.getMove());
       fronts.push_back(next);
@@ -890,7 +889,7 @@ void ignoreListShow(const std::vector<string>& params)
     std::cerr << "set \"set_ignorelists filename\" first\n";
     return;
   }
-  const osl::gpsshell::IgnoreList::index_t index = the_ignorelist.getCurrentIndex();
+  const gpsshell::IgnoreList::index_t index = the_ignorelist.getCurrentIndex();
   std::vector<std::string> args;
   args.push_back("open");
   args.push_back(index.get<0>().file_string());
@@ -994,8 +993,16 @@ void setNumCPUs(const std::vector<string>& params)
 }
 #endif
 
+void version(const std::vector<string>& params)
+{
+  std::string name = "gpsshogi ";
+#ifdef OSL_SMP
+  name += "(smp) ";
+#endif
+  std::cout << name << gpsshogi::gpsshogi_revision << std::endl;
+}
+
 } // namespace gpsshell
-} // namespace osl
 
 class MyObserver : public record::RecordVisitorObserver
 {
@@ -1012,7 +1019,7 @@ void MyObserver::update(record::RecordVisitor* rv)
   std::vector<std::string> params;
   params.push_back("move");
   params.push_back(record::csa::show(new_move));
-  osl::gpsshell::move(params);
+  gpsshell::move(params);
   std::cout << "time: " << move_record->getTime() << std::endl;
 }
 
@@ -1112,49 +1119,51 @@ void setCommands(SReadline& reader,
   );
 
   container.push_back( MyElement( "exit", 0 ) );
-  container.push_back( MyElement( "open %file", osl::gpsshell::open ) );
-  container.push_back( MyElement( "openurl",    osl::gpsshell::openurl ) );
-  container.push_back( MyElement( "next",       osl::gpsshell::next ) );
-  container.push_back( MyElement( "n",          osl::gpsshell::next ) );
-  container.push_back( MyElement( "prev",       osl::gpsshell::prev ) );
-  container.push_back( MyElement( "p",          osl::gpsshell::prev ) );
-  container.push_back( MyElement( "first",      osl::gpsshell::first ) );
-  container.push_back( MyElement( "last",       osl::gpsshell::last ) );
-  container.push_back( MyElement( "history",    osl::gpsshell::history ) );
-  container.push_back( MyElement( "move",       osl::gpsshell::move ) );
-  container.push_back( MyElement( "rollback",   osl::gpsshell::rollBack ) );
-  container.push_back( MyElement( "eval",       osl::gpsshell::eval ) );
-  container.push_back( MyElement( "search",     osl::gpsshell::search ) );
-  container.push_back( MyElement( "checkmate_attack", osl::gpsshell::checkmate_attack ) );
-  container.push_back( MyElement( "checkmate_escape", osl::gpsshell::checkmate_escape ) );
-  container.push_back( MyElement( "threatmate", osl::gpsshell::threatmate ) );
-  container.push_back( MyElement( "generatemoves",    osl::gpsshell::generateMoves ) );
-  container.push_back( MyElement( "rating",     osl::gpsshell::rating ) );
-  container.push_back( MyElement( "annotate",   osl::gpsshell::annotate ) );
-  container.push_back( MyElement( "csashow",    osl::gpsshell::csaShow ) );
-  container.push_back( MyElement( "showstates", osl::gpsshell::showStates ) );
-  container.push_back( MyElement( "set_black_color",  osl::gpsshell::setBlackColor ) );
-  container.push_back( MyElement( "set_white_color",  osl::gpsshell::setWhiteColor ) );
-  container.push_back( MyElement( "set_last_color",   osl::gpsshell::setLastColor ) );
-  container.push_back( MyElement( "set_verbose",   osl::gpsshell::setVerbose ) );
+  container.push_back( MyElement( "quit", 0 ) );
+  container.push_back( MyElement( "version",    gpsshell::version ) );
+  container.push_back( MyElement( "open %file", gpsshell::open ) );
+  container.push_back( MyElement( "openurl",    gpsshell::openurl ) );
+  container.push_back( MyElement( "next",       gpsshell::next ) );
+  container.push_back( MyElement( "n",          gpsshell::next ) );
+  container.push_back( MyElement( "prev",       gpsshell::prev ) );
+  container.push_back( MyElement( "p",          gpsshell::prev ) );
+  container.push_back( MyElement( "first",      gpsshell::first ) );
+  container.push_back( MyElement( "last",       gpsshell::last ) );
+  container.push_back( MyElement( "history",    gpsshell::history ) );
+  container.push_back( MyElement( "move",       gpsshell::move ) );
+  container.push_back( MyElement( "rollback",   gpsshell::rollBack ) );
+  container.push_back( MyElement( "eval",       gpsshell::eval ) );
+  container.push_back( MyElement( "search",     gpsshell::search ) );
+  container.push_back( MyElement( "checkmate_attack", gpsshell::checkmate_attack ) );
+  container.push_back( MyElement( "checkmate_escape", gpsshell::checkmate_escape ) );
+  container.push_back( MyElement( "threatmate", gpsshell::threatmate ) );
+  container.push_back( MyElement( "generatemoves",    gpsshell::generateMoves ) );
+  container.push_back( MyElement( "rating",     gpsshell::rating ) );
+  container.push_back( MyElement( "annotate",   gpsshell::annotate ) );
+  container.push_back( MyElement( "csashow",    gpsshell::csaShow ) );
+  container.push_back( MyElement( "showstates", gpsshell::showStates ) );
+  container.push_back( MyElement( "set_black_color",  gpsshell::setBlackColor ) );
+  container.push_back( MyElement( "set_white_color",  gpsshell::setWhiteColor ) );
+  container.push_back( MyElement( "set_last_color",   gpsshell::setLastColor ) );
+  container.push_back( MyElement( "set_verbose",   gpsshell::setVerbose ) );
   // --- commands rerated with opening books
-  container.push_back( MyElement( "set_openingbook %file", osl::gpsshell::setOpeningBook ) );
-  container.push_back( MyElement( "oshow",                 osl::gpsshell::openingShow ) );
-  container.push_back( MyElement( "onext",                 osl::gpsshell::openingNext ) );
-  container.push_back( MyElement( "onext_random_level",    osl::gpsshell::openingNextRandomLevel ) );
-  container.push_back( MyElement( "onext_random_weight",   osl::gpsshell::openingNextRandomWeight ) );
-  container.push_back( MyElement( "oinclude",              osl::gpsshell::openingInclude ) );
-  container.push_back( MyElement( "oshow_shortest_lines",  osl::gpsshell::openingShowShortestLines) );
+  container.push_back( MyElement( "set_openingbook %file", gpsshell::setOpeningBook ) );
+  container.push_back( MyElement( "oshow",                 gpsshell::openingShow ) );
+  container.push_back( MyElement( "onext",                 gpsshell::openingNext ) );
+  container.push_back( MyElement( "onext_random_level",    gpsshell::openingNextRandomLevel ) );
+  container.push_back( MyElement( "onext_random_weight",   gpsshell::openingNextRandomWeight ) );
+  container.push_back( MyElement( "oinclude",              gpsshell::openingInclude ) );
+  container.push_back( MyElement( "oshow_shortest_lines",  gpsshell::openingShowShortestLines) );
   // --- commands rerated with ignore lists
-  container.push_back( MyElement( "set_ignorelists %file",    osl::gpsshell::setIgnoreList ) );
-  container.push_back( MyElement( "ignorelist_show",    osl::gpsshell::ignoreListShow ) );
-  container.push_back( MyElement( "ignorelist_showall", osl::gpsshell::ignoreListShowAll ) );
-  container.push_back( MyElement( "ignorelist_next",    osl::gpsshell::ignoreListNext ) );
-  container.push_back( MyElement( "ignorelist_prev",    osl::gpsshell::ignoreListPrev ) );
-  container.push_back( MyElement( "ignorelist_first",   osl::gpsshell::ignoreListFirst ) );
-  container.push_back( MyElement( "ignorelist_last",    osl::gpsshell::ignoreListLast ) );
+  container.push_back( MyElement( "set_ignorelists %file",    gpsshell::setIgnoreList ) );
+  container.push_back( MyElement( "ignorelist_show",    gpsshell::ignoreListShow ) );
+  container.push_back( MyElement( "ignorelist_showall", gpsshell::ignoreListShowAll ) );
+  container.push_back( MyElement( "ignorelist_next",    gpsshell::ignoreListNext ) );
+  container.push_back( MyElement( "ignorelist_prev",    gpsshell::ignoreListPrev ) );
+  container.push_back( MyElement( "ignorelist_first",   gpsshell::ignoreListFirst ) );
+  container.push_back( MyElement( "ignorelist_last",    gpsshell::ignoreListLast ) );
 #ifdef OSL_SMP
-  container.push_back( MyElement( "set_num_cpus",   osl::gpsshell::setNumCPUs ) );
+  container.push_back( MyElement( "set_num_cpus",   gpsshell::setNumCPUs ) );
 #endif
   // Now register the completers.
   // Actually it is possible to re-register another set at any time
@@ -1204,7 +1213,7 @@ int main(int argc, char **argv)
   }
 
   const char *path = osl::OslConfig::openingBook(); // default 
-  the_book.reset(new osl::gpsshell::Book(path));
+  the_book.reset(new gpsshell::Book(path));
   board->showState();
 
   bool end_of_input = false; // true when we should exit
@@ -1233,7 +1242,8 @@ int main(int argc, char **argv)
       }
     }
 
-    if (*tokens.begin() == "exit") break;
+    if (tokens.front() == "exit" || tokens.front() == "quit")
+      break;
 
     MyContainer::iterator found = 
       find_if(advanced_completers.begin(), 

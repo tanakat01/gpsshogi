@@ -15,7 +15,7 @@ int main(int argc, char **argv)
   const string filename = "./test.html";
 
   Poco::Net::HTTPStreamFactory::registerFactory();
-  osl::gpsshell::getFileOverHttp(url, filename);
+  gpsshell::getFileOverHttp(url, filename);
 
   return 0;
 }
