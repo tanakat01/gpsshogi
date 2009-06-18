@@ -103,6 +103,7 @@ private slots:
   void showSubtree();
   void showRecord();
   void showMoves();
+  void showMovesInKanji();
 private:
   void addRootItem(const osl::search::SimpleHashRecord *record,
 		   const osl::container::MoveStack& history);
