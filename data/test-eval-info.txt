@@ -171,3 +171,5 @@ BishopBishopPiece 192
 NonPawnPieceStandCombinationEach 16875
 CanCheckNonPawnPieceStandCombinationEach 16875
 King25Effect3Y 64800
+RookRook 2400
+RookRookPiece 384
