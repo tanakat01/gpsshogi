@@ -1,0 +1,207 @@
+#!/bin/sh
+#
+# Script for building binaries to distribute them.
+#
+# 1. Set up a following directory tree
+#
+#   binary-dist.sh
+#   osl/
+#   gpsshogi/
+#
+# 2. Set up a bjam build environment.
+#   * BOOST_HOME
+#   * BOOST_BUILD_PATH
+#   * Build the latest bjam command
+#   * /etc/site-config.jam
+#   * ~/user-config.jam
+#
+# 3. Run this script
+#    $ ./binary-dist.sh linux pentium4 2>&1 | tee binary-dist.log
+
+while getopts d:h option
+do
+  case "$option" in
+    d)
+      DATE="$OPTARG";;
+    h)
+      echo "USAGE: $0 [-d DATE] os arch" 
+      exit 0;;
+  esac
+done
+shift `expr "$OPTIND" - 1`
+
+##
+# Variables. Configure them as you like.
+#
+
+# linux or windows
+OS=${1:-linux}
+# pentium4 or amd64
+ARCH=${2:-pentium4}
+BJAM_OPTIONS="-d2 -q"
+#  * -j2 concurrency
+#  * debug-synbols=on or off
+#  * -a  forcely rebuild all files
+BJAM_OPTIONS="$BJAM_OPTIONS -j2"
+BJAM_COMMANDS=""
+
+export BOOST_ROOT=/usr/local/src/boost
+export BOOST_BUILD_PATH=/usr/local/src/boost/tools/build/v2
+BOOST_COPYRIGHT=/usr/share/doc/libboost1.38-dev/copyright
+BJAM=/usr/local/src/boost/tools/jam/stage/bin.linuxx86_64/bjam
+INSTALL=/usr/bin/install
+NKF=/usr/bin/nkf
+
+GPS_DIR=~/cprojects/gpsshogi/gpsshogi
+OSL_DIR=~/cprojects/gpsshogi/osl
+TMP_DIR=/dev/shm/gpsshogi
+
+if [ "$OS" = windows ] ; then
+  BJAM_OPTIONS="$BJAM_OPTIONS -sJAMUNAME=CYGWIN"
+  BJAM_COMMANDS="$BJAM_COMMANDS address-model=32 instruction-set=$ARCH cxxflags=-fno-strict-aliasing toolset=gcc-4.2 target-os=windows"
+fi
+
+##
+# Main
+#
+
+# Copy FROM file to TO file. Then correct line breaks for Windows.
+# @param from
+# @param to
+#
+function install_txt()
+{
+  $INSTALL -m 644 $1 $2
+  if [ "$OS" = windows ] ; then
+    $NKF -Es -Lw -c --overwrite $2
+  fi
+
+}
+
+echo OS="$OS"
+echo ARCH="$ARCH"
+echo BJAM_OPTIONS="$BJAM_OPTIONS $BJAM_COMMANDS"
+
+CURRENT_DIR=`pwd`
+OUTPUT_DIR=$TMP_DIR/output
+SINGLE_EXE=$TMP_DIR/dist
+SMP_EXE=$TMP_DIR/dist-smp
+DATA_DIR=$TMP_DIR/data
+
+DATE=${DATE:-`date +%Y%m%d`}
+
+rm -fr $TMP_DIR
+mkdir $TMP_DIR
+mkdir $OUTPUT_DIR
+mkdir $SINGLE_EXE
+mkdir $SMP_EXE
+mkdir $DATA_DIR
+
+### DATA ###
+cd $GPS_DIR
+for dir in rating
+do
+  mkdir $DATA_DIR/$dir
+  $INSTALL -m 644 data/$dir/*.txt $DATA_DIR/$dir
+done
+
+for file in sibling-attack.pair test-eval.txt test-eval-info.txt test-progress.txt test-progress-info.txt
+do
+  $INSTALL -m 644 data/$file $DATA_DIR
+done
+
+$INSTALL -m 644 data/joseki.dat $DATA_DIR
+
+for file in AUTHORS COPYING LICENSE ; do
+  install_txt $file $DATA_DIR/$file
+done
+
+cd $DATA_DIR/..
+zip -r $OUTPUT_DIR/gpsshogi-data_${DATE}.zip data
+
+### OSL executables ###
+#cd $OSL_DIR
+#"$BJAM" $BJAM_OPTIONS install $BJAM_COMMANDS release smp=off link=static
+#"$BJAM" $BJAM_OPTIONS install $BJAM_COMMANDS release smp=on  link=static
+#"$BJAM" binary-dist binary-dist-smp $BJAM_OPTIONS $BJAM_COMMANDS 
+#rm dist/release/usr/bin/*
+#rm dist-smp/release/usr/bin/*
+#cp dist/release/usr/bin/*     $SINGLE_EXE
+#cp dist-smp/release/usr/bin/* $SMP_EXE
+
+### GPS executables ###
+cd $GPS_DIR
+rm dist/release/usr/bin/*
+rm dist-smp/release/usr/bin/*
+"$BJAM" $BJAM_OPTIONS binary-dist binary-dist-smp $BJAM_COMMANDS 
+cp dist/release/usr/bin/*     $SINGLE_EXE
+cp dist-smp/release/usr/bin/* $SMP_EXE
+if [ $OS = windows ] ; then
+  cp /usr/share/doc/mingw32-runtime/mingwm10.dll.gz $TMP_DIR
+  gunzip $TMP_DIR/mingwm10.dll.gz
+  for dir in $SINGLE_EXE $SMP_EXE ; do
+    cp $TMP_DIR/mingwm10.dll $dir
+  done
+fi
+
+### GPS scripts ###
+cd $GPS_DIR
+for dir in $SINGLE_EXE $SMP_EXE ; do
+  mkdir $dir/network
+  $INSTALL -m 644 bin/network/*.{pm,pl} $dir/network
+  $INSTALL -m 755 bin/network_x1.pl $dir
+
+  touch $dir/connect-wdoor.sh
+  chmod 755 $dir/connect-wdoor.sh
+ cat <<EOF >> $dir/connect-wdoor.sh
+#!/bin/sh -
+name="anonymous"
+if test -n "\$HOST" ; then
+  name=\$HOST
+elif test -n "\$USER" ; then
+  name=\$USER
+fi
+env GPSOPTS="-P -x" TABLE_SIZE=150000 TABLE_RECORD_LIMIT=-4 SHOGIUSER=\${name}_pub_gps SHOGIPASS=\${name}_pub_gps LOOP=1 GAMENAME=gps-1500-0 ./network_x1.pl
+EOF
+done
+
+## LICENSE FILES ##
+
+for dir in $SINGLE_EXE $SMP_EXE ; do
+  # OSL
+  for file in AUTHORS LICENSE ; do
+    install_txt $OSL_DIR/$file $dir/$file.osl
+  done
+
+  # GPS
+  for file in AUTHORS COPYING LICENSE ; do
+    install_txt $GPS_DIR/$file $dir/$file
+  done
+
+  # BOOST
+  install_txt $BOOST_COPYRIGHT $dir/copyright.boost
+
+  # TCMALLOC
+  if [ "$OS" != windows ] ; then
+    for file in AUTHORS COPYING ; do
+      install_txt $OSL_DIR/$file $dir/$file.google_perftools
+    done
+  fi
+
+  # MinGW
+  if [ "$OS" = windows ] ; then
+    install_txt /usr/share/doc/mingw32-runtime/copyright $dir/copyright.mingw
+  fi
+done
+
+
+### zip ###
+cd $SINGLE_EXE
+zip -r $OUTPUT_DIR/gpsshogi-bin-single-${OS}-${ARCH}_${DATE}.zip *
+cd $SMP_EXE
+zip -r $OUTPUT_DIR/gpsshogi-bin-smp-${OS}-${ARCH}_${DATE}.zip *
+
+### OUTPUT ###
+cp -ar $OUTPUT_DIR $HOME/temp/current
+
+rm -fr $TMP_DIR

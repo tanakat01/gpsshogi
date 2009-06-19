@@ -1,0 +1,5 @@
+#* all
+Effect5x3Features 2975
+ProgressPieceStand 40
+Effect5x5Features 16950
+MaxProgress 1
