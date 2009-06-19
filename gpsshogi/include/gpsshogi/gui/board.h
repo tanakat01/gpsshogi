@@ -1,0 +1,65 @@
+#ifndef GPSSHOGI_GUI_BOARD_H
+#define GPSSHOGI_GUI_BOARD_H
+#include "gpsshogi/gui/abstractBoard.h"
+#include "osl/state/simpleState.h"
+
+namespace gpsshogi
+{
+  namespace gui
+  {
+    class Board : public AbstractBoard
+    {
+      Q_OBJECT
+    public:
+      Board(osl::SimpleState state, QWidget *parent = 0);
+      void toggleOrientation();
+      void setView(bool sente);
+      const osl::state::SimpleState& getState() const {
+	return state;
+      }
+      void setManualMovement(bool enable) {
+	allowManualMovement = enable;
+      }
+      bool isSenteView() const {
+	return senteView;
+      }
+      enum EffectType { NONE, BLACK, WHITE, BOTH };
+      void setEffectType(EffectType type) {
+	effect = type;
+	update();
+      }
+      EffectType getEffectType() const {
+	return effect;
+      }
+    protected:
+      void paintEvent(QPaintEvent *);
+      void mousePressEvent(QMouseEvent *);
+      void mouseReleaseEvent(QMouseEvent *);
+    public slots:
+      void move(osl::Move m);
+      void setState(osl::state::SimpleState state);
+    signals:
+      void moved(osl::Move);
+      void statusChanged();
+    protected:
+      virtual osl::Piece getPieceOf(int i);
+      virtual int countPiecesOnStand(osl::Player, osl::Ptype);
+      virtual osl::Piece getPieceAt(osl::Position);
+      virtual osl::Piece getReservePiece(osl::Ptype);
+      virtual osl::Piece getStandPiece(osl::Player, osl::Ptype);
+      virtual bool reversed() const {
+	return !senteView;
+      }
+      bool senteView;
+      osl::state::SimpleState state;
+    private:
+      bool allowManualMovement;
+      EffectType effect;
+    };
+  }
+}
+#endif // GPSSHOGI_GUI_BOARD_H
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
