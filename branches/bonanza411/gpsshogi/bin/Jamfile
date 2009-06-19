@@ -1,0 +1,10 @@
+exe gpsshogi 
+    : gpsshogi.cc
+      ../../osl/lib//libosl
+      $(BOOST_ROOT)/libs/program_options/build//boost_program_options
+    ;
+
+exe gpsusi
+    : gpsusi.cc
+      ../../osl/lib//libosl
+    ;
