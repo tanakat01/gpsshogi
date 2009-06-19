@@ -16,6 +16,7 @@
 #include "osl/state/simpleState.h"
 #include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/progressEval.h"
+#include "osl/eval/bonanza411Eval.h"
 #include "osl/eval/ml/testEval.h"
 #include "osl/progress/ml/testProgress.h"
 #include "osl/misc/perfmon.h"
@@ -76,6 +77,9 @@ SearchPlayer *makePlayer(const std::string& eval_type, bool use_alpha_beta)
 #endif
       return new AlphaBeta2TestEvalPlayer();
 #ifndef MINIMAL
+    if (eval_type == "bonanza411"){
+      return new AlphaBeta2Bonanza411EvalPlayer();
+    }
     if (eval_type != "progress")
       std::cerr << "unsupported eval type " << eval_type << "\n";
     return new AlphaBeta2ProgressEvalPlayer();
@@ -197,6 +201,21 @@ void play(int argc,char **argv)
     throw std::runtime_error("TestProgress setup failure");
     }
   }
+#ifndef MINIMAL
+  if (eval_options.eval_type == "bonanza411")
+  {
+    const bool load_success 
+      = (eval_options.progress_filename.empty()
+	 ? eval::Bonanza411Eval::setUp()
+	 : eval::Bonanza411Eval::setUp(
+	   eval_options.bonanza_fv_filename.c_str()));
+    if (! load_success)
+    {
+      std::cerr << "Bonanza411Eval data read error\n";
+    throw std::runtime_error("Bonanza411Eval setup failure");
+    }
+  }
+#endif
   if (vm.count("benchmark")) {
     std::auto_ptr<SearchPlayer> player
       (makePlayer(eval_options.eval_type, match_options.use_alpha_beta));

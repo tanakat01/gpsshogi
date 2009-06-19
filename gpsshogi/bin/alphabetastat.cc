@@ -15,6 +15,7 @@
 #include "osl/eval/pieceEval.h"
 #include "osl/eval/progressEval.h"
 #include "osl/progress/ml/testProgress.h"
+#include "osl/eval/bonanza411Eval.h"
 #include "osl/moveLogProb.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/misc/log/htmlPerformanceLog.h"
@@ -112,6 +113,7 @@ int main(int argc, char **argv)
 #endif
   const bool use_alphabeta3 = (eval_options.eval_type == "test3");
   const bool use_test_eval = (eval_options.eval_type == "test");
+  const bool use_bonanza411_eval = (eval_options.eval_type == "bonanza411");
 
   if (use_test_eval || use_alphabeta3)
   {
@@ -151,6 +153,18 @@ int main(int argc, char **argv)
       return 1;
     }
   }
+  if(use_bonanza411_eval)
+  {
+    const bool load_success 
+      = eval_options.pair_table_filename.empty() 
+      ? eval::Bonanza411Eval::setUp()
+      : eval::Bonanza411Eval::setUp(eval_options.bonanza_fv_filename.c_str());
+    if (! load_success)
+    {
+      std::cerr << eval_options.bonanza_fv_filename << " read error\n";
+      return 1;
+    }
+  }
 #endif
   if (html_filename == "-") {
     logger.reset(new misc::log::TextPerformanceLog());
@@ -174,6 +188,8 @@ int main(int argc, char **argv)
 #endif
       processFile<AlphaBeta2TestEval>(filename);
 #ifndef MINIMAL
+    else if(use_bonanza411_eval)
+      processFile<AlphaBeta2Bonanza411Eval>(filename);
     else
       processFile<AlphaBeta2ProgressEval>(filename);
 #endif
