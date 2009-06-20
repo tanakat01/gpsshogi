@@ -124,12 +124,12 @@ const EvalInfo Viewer::evalState()
   if (nState.getKingPiece(osl::BLACK).isOnBoard() &&
       nState.getKingPiece(osl::WHITE).isOnBoard())
   {
-    osl::eval::ProgressEval eval(nState);
-    result.total   = eval.value();
-    result.opening = eval.openingValue() * (16 - eval.progress16().value());
-    result.ending  = eval.endgameValue() * eval.progress16().value();
-    result.attack_defense  = eval.attackDefenseBonus();
-    result.minor   = eval.minorPieceValue();
+    osl::eval::ml::TestEval eval(nState);
+    result.total =
+      eval.value() / osl::progress::ml::TestProgress::maxProgress();;
+    result.opening = eval.openingValue();
+    result.mid = eval.midgameValue();
+    result.ending  = eval.endgameValue();
   }
   return result;
 }
@@ -148,10 +148,10 @@ void Viewer::progressOfState(osl::stl::vector<int>& out)
   if (nState.getKingPiece(osl::BLACK).isOnBoard() &&
       nState.getKingPiece(osl::WHITE).isOnBoard())
   {
-    osl::progress::Effect5x3WithBonus progress(nState);
+    osl::progress::ml::TestProgress progress(nState);
     out.push_back(progress.progress16().value());
-    out.push_back(progress.progress16bonus(osl::BLACK).value());
-    out.push_back(progress.progress16bonus(osl::WHITE).value());
+    out.push_back(progress.progress16(osl::BLACK).value());
+    out.push_back(progress.progress16(osl::WHITE).value());
   }
   else
   {
