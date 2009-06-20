@@ -7,7 +7,10 @@ endif
 include $(GPSSHOGI_HOME)/makefile.conf
 
 #
-all: gpsshogi gpsusi alphabetastat brinkmate
+all:
+	$(MAKE) -C $(GPSSHOGI_HOME) update-revision
+	$(MAKE) programs
+programs: gpsshogi gpsusi alphabetastat brinkmate
 
 ifdef PROFILE
 PROF = $(PROFILE_FLAGS)

@@ -35,7 +35,9 @@ SRCS = gpsshell.cc board.cc book.cc httpclient.cc ignorelist.cc
 OBJS = $(patsubst %.cc,%.o,$(SRCS))
 PROGRAMS = gpsshell httpclient-sample
 
-all: $(PROGRAMS)
+all: update-revision $(PROGRAMS)
+update-revision:
+	$(MAKE) -C $(GPSSHOGI_HOME) update-revision
 gpsshell: $(OBJS) 
 httpclient-sample : httpclient-sample.o httpclient.o
 
