@@ -26,7 +26,7 @@ clean:
 	cd lib; $(MAKE) clean
 
 update-revision:
-	cat $(GPSSHOGI_REVISION_H) | sed -e 's/r[0-9][0-9]*[A-Z]*/r'`svnversion`'/g' > $(GPSSHOGI_REVISION_H).new
+	cat $(GPSSHOGI_REVISION_H) | sed -e 's/r[0-9][0-9A-Z:]*/r'`svnversion`'/g' > $(GPSSHOGI_REVISION_H).new
 	if cmp $(GPSSHOGI_REVISION_H) $(GPSSHOGI_REVISION_H).new > /dev/null; then \
 	  rm $(GPSSHOGI_REVISION_H).new; \
 	else \
