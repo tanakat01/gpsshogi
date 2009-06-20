@@ -1,6 +1,7 @@
 /* discriminationInstance.cc
  */
 #include "osl/ppair/discriminationInstance.h"
+#include <cstdio>
 
 void osl::ppair::DiscriminationInstance::show()
 {
