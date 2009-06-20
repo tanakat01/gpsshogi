@@ -28,7 +28,7 @@ class QPixmap;
 struct EvalInfo
 {
   int total;
-  int opening, ending, attack_defense, minor;
+  int opening, mid, ending;
 };
 
 

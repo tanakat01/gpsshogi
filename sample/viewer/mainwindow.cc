@@ -249,8 +249,8 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 
   evalLabel = new ClickableLabel(QString::fromUtf8("評価値: 1234567890"),
 				 statusBar());
-  evalLabel->setToolTip(QString::fromUtf8("評価値: 合計 (序盤 終盤"
-					  " 危険-安全 駒補正)"));
+  evalLabel->setToolTip(QString::fromUtf8("評価値: 合計 (序盤 中盤 終盤"
+					  ")"));
   evalLabel->setAlignment(Qt::AlignHCenter);
   evalLabel->setMinimumSize(evalLabel->sizeHint());
   statusBar()->addWidget(evalLabel);
@@ -302,9 +302,9 @@ void MainWindow::updateStatusBar()
     turnLabel->setText(QString::fromUtf8("後手"));
 
   const EvalInfo eval = viewer->evalState();
-  evalLabel->setText(QString::fromUtf8("評価値: %1 (%2 %3 %4 %5)")
-		     .arg(eval.total).arg(eval.opening).arg(eval.ending) 
-		     .arg(eval.attack_defense).arg(eval.minor));
+  evalLabel->setText(QString::fromUtf8("評価値: %1 (%2 %3 %4)")
+		     .arg(eval.total).arg(eval.opening).arg(eval.mid)
+		     .arg(eval.ending));
   osl::stl::vector<int> progress;
   viewer->progressOfState(progress);
   progressLabel->setText(QString::fromUtf8("進行度: %1 %2 %3").arg(progress[0]).arg(progress[1]).arg(progress[2]));
