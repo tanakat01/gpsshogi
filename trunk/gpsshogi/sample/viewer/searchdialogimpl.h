@@ -1,9 +1,9 @@
 #ifndef _SEARCH_DIALOG_IMPL_H
 #define _SEARCH_DIALOG_IMPL_H
-#include "searchdialog.h"
+#include "ui_searchdialog4.h"
 #include "osl/checkmate/checkmateSearcher.h"
 
-class SearchDialogImpl : public SearchDialog
+class SearchDialogImpl : public QDialog, public Ui::SearchDialog
 {
   Q_OBJECT
 public:

@@ -11,8 +11,8 @@
 #include "networkViewer.h"
 #include "piecePairDialog.h"
 #include "moveGeneratorDialog.h"
-#include "kisendialog.h"
-#include "networkdialog.h"
+#include "ui_kisendialog4.h"
+#include "ui_networkdialog4.h"
 #include "kifuFile.h"
 #include "evalDebug.h"
 
@@ -300,7 +300,9 @@ void Viewer::open()
       }
       else
       {
-	boost::scoped_ptr<KisenDialog> dialog(new KisenDialog(this));
+	boost::scoped_ptr<QDialog> qdialog(new QDialog(this));
+	boost::scoped_ptr<Ui::KisenDialog> dialog(new Ui::KisenDialog());
+        dialog->setupUi(qdialog.get());
 	QTextCodec *codec = QTextCodec::codecForName("Shift-JIS");
 	for (size_t i = 0; i < ipx.size(); i++)
 	{
@@ -318,7 +320,7 @@ void Viewer::open()
 					 white_title.length()),
 			codec->toUnicode(white.c_str(), white.length()));
 	}
-	int ret = dialog->exec();
+	int ret = qdialog->exec();
 	if (ret == QDialog::Accepted)
 	{
 	  KisenItem *item = (KisenItem *)dialog->player->selectedItem();
@@ -401,9 +403,11 @@ void Viewer::hirate()
 
 void Viewer::network()
 {
-  boost::scoped_ptr<NetworkDialog> dialog(new NetworkDialog(this));
+  boost::scoped_ptr<QDialog> qdialog(new QDialog(this));
+  boost::scoped_ptr<Ui::NetworkDialog> dialog(new Ui::NetworkDialog());
+  dialog->setupUi(qdialog.get());
 
-  dialog->exec();
+  qdialog->exec();
 
   networkViewer->setHostname(dialog->servername->text());
   networkViewer->setUsername(dialog->username->text());

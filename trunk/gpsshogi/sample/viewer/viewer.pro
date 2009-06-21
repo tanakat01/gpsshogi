@@ -24,10 +24,9 @@ qt4 = $$find(qt_version, "^4")
 CONFIG += debug
 count (qt4, 1) {
   QT += qt3support xml network
-  CONFIG += uic3
   RESOURCES = viewer.qrc
   # FIXME
-  FORMS3 += searchdialog.ui kisendialog.ui networkdialog.ui
+  FORMS += searchdialog4.ui kisendialog4.ui networkdialog4.ui
   HEADERS += httpwindow.h
   SOURCES += httpwindow.cpp
 } else {
