@@ -257,23 +257,25 @@ void SearchMoveTreeItem::setOpen(bool open)
     setExpandable(false);
     return;
   }
-  osl::MoveVector history;
-  getMovesToCurrent(history);
-  osl::SimpleState state = tree->initialState();
-  for (size_t i=0; i<history.size(); ++i)
-    osl::ApplyMoveOfTurn::doMove(state, history[i]);
-  
-  osl::MoveLogProbVector moves;
-  osl::MoveStack move_history;
-  if (history.size() > 1) 
-    move_history.push(history[history.size()-2]);
-  if (! history.empty()) 
-    move_history.push(history[history.size()-1]);
-  generateMoves(record, state, move_history, moves);
-  const osl::HashKey key(state);
   if (open && ! childCount() && record)
   {
     listView()->setUpdatesEnabled(false);
+
+    osl::MoveVector history;
+    getMovesToCurrent(history);
+    osl::SimpleState state = tree->initialState();
+    for (size_t i=0; i<history.size(); ++i)
+      osl::ApplyMoveOfTurn::doMove(state, history[i]);
+  
+    osl::MoveLogProbVector moves;
+    osl::MoveStack move_history;
+    if (history.size() > 1) 
+      move_history.push(history[history.size()-2]);
+    if (! history.empty()) 
+      move_history.push(history[history.size()-1]);
+    generateMoves(record, state, move_history, moves);
+    const osl::HashKey key(state);
+
     for (size_t i=0; i<moves.size(); ++i)
     {
       const osl::Move move = moves[i].getMove();
