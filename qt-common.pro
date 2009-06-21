@@ -5,9 +5,9 @@ isEmpty(OSL_HOME_QT) {
 contains(TEMPLATE, app) {
  OSL_LIB *= lib
  equals(OSL_LIB, lib) {
- LIBS += -L$$OSL_HOME_QT/lib -losl_search -losl_board -losl_std -lboost_filesystem$$BOOST_POSTFIX
+ LIBS += -L$$OSL_HOME_QT/lib -losl_search -losl_board -lboost_filesystem$$BOOST_POSTFIX
  } else {
- LIBS += -L$$OSL_HOME_QT/release -losl_search -losl_board -losl_std -lboost_filesystem$$BOOST_POSTFIX
+ LIBS += -L$$OSL_HOME_QT/release -losl_search -losl_board -lboost_filesystem$$BOOST_POSTFIX
  }
 }
 

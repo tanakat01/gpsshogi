@@ -57,8 +57,7 @@ run-profile: gpsoneprof
 run-profile-mp: gpsoneprof
 	./gpsoneprof -e test --benchmark-more=16 -B45 -N1
 
-gpsusi gpsshogi gpsone gpsoneprof gpsone-static: $(FILE_OSL_STD)
-alphabetastat brinkmate: $(FILE_OSL_ALL)
+gpsusi gpsshogi gpsone gpsoneprof alphabetastat brinkmate: $(FILE_OSL_ALL)
 
 clean:
 	-rm *.o $(PROGRAMS)
