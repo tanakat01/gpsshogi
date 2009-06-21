@@ -3,14 +3,8 @@
 
 #include "gpsshogi/gui/board.h"
 
-#include "osl/eval/pieceEval.h"
-#include "osl/eval/progressEval.h"
-#ifdef USE_EACH_PLAYER_PROGRESS_PLAYER
-#  include "osl/eval/eachPlayerAttackDefense.h"
-#endif
-#include "osl/eval/ppair/piecePairEval.h"
+#include "osl/eval/ml/testEval.h"
 #include "osl/search/quiescenceSearch2.h"
-#include "osl/checkmate/dualCheckmateSearcher.h"
 #include "osl/apply_move/applyMove.h"
 
 #include <qcombobox.h>
@@ -56,8 +50,7 @@ bool QuiescenceViewer::analyze(const osl::state::SimpleState& s,
       ? moves[moves.size() - 1] 
       : osl::Move::PASS(osl::alt(initialState.getTurn()));
  
-  analyze<osl::eval::ProgressEval>(initialState, last_move, depth);
-  // analyze<osl::eval::ProgressEval>(initialState, last_move, depth); // PieceEval もdummy の pins() 等を加えれば使える
+  analyze<osl::eval::ml::TestEval>(initialState, last_move, depth);
 
   return true;
 }

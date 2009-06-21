@@ -19,38 +19,19 @@
 #endif
 #include <sstream>
 
-static void fillMoves(const osl::SimpleHashRecord* record,
-		      const osl::SimpleState& sstate,
-		      const osl::search::SimpleHashTable& table)
+static bool hasChildAfterMove(const osl::SimpleState& state,
+			      const osl::search::SimpleHashTable& table,
+			      const osl::HashKey& child_key,
+			      const osl::Move move)
 {
-  if (record->qrecord.moves_size())
-    return;
-  osl::SimpleHashRecord *r = const_cast<osl::SimpleHashRecord*>(record); // XXX
+  osl::NumEffectState child_state(state);
+  osl::ApplyMoveOfTurn::doMove(child_state, move);
   osl::MoveVector moves;
-  osl::NumEffectState state(sstate);
-  osl::move_generator::LegalMoves::generate(state, moves);
-
-  const osl::HashKey key(state);
-  osl::MoveVector found_moves;
-  for (osl::MoveVector::const_iterator p=moves.begin(); p!=moves.end(); ++p) {
-    const osl::SimpleHashRecord *new_record = table.find(key.newHashWithMove(*p));
-    if (! new_record)
-      continue;
-    found_moves.push_back(*p);
-  }
-  r->qrecord.addKillerMoves(found_moves);
-}
-
-static void fillMoves(const osl::SimpleHashRecord* record,
-		      const osl::SimpleState& sstate,
-		      const osl::MoveVector& moves,
-		      const osl::search::SimpleHashTable& table)
-{
-  osl::SimpleState state = sstate;
-  for (size_t i=0; i<moves.size(); ++i) {
-    osl::ApplyMoveOfTurn::doMove(state, moves[i]);
-  }
-  fillMoves(record, state, table);
+  osl::LegalMoves::generate(child_state, moves);
+  for (size_t i=0; i<moves.size(); ++i)
+    if (table.find(child_key.newHashWithMove(moves[i])))
+      return true;
+  return false;
 }
 
 class QuiescenceItem : public MoveTreeItem
@@ -177,10 +158,17 @@ void QuiescenceItem::setOpen(bool open)
   if (open && ! childCount() && record)
   {
     listView()->setUpdatesEnabled(false);
-    const osl::search::QuiescenceRecord& qrecord = record->qrecord;
 
-    osl::MoveVector moves;
-    qrecord.loadMoves(moves);
+    const osl::search::QuiescenceRecord& qrecord = record->qrecord;
+    osl::MoveVector history, moves;
+    getMovesToCurrent(history);
+    osl::NumEffectState state(tree->initialState());
+    for (size_t i=0; i<history.size(); ++i)
+      osl::ApplyMoveOfTurn::doMove(state, history[i]);
+    osl::move_generator::LegalMoves::generate(state, moves);
+  
+    const osl::HashKey key(state);
+
     for (size_t i = 0; i < moves.size(); i++)
     {
       QuiescenceItem *item;
@@ -188,21 +176,16 @@ void QuiescenceItem::setOpen(bool open)
       const osl::hash::HashKey newKey = key.newHashWithMove(move);
       const osl::search::SimpleHashRecord *newRecord = table->find(newKey);
 
-      if (newRecord && newRecord->qrecord.moves_size() == 0) {
-	osl::MoveVector moves;
-	getMovesToCurrent(moves);
-	moves.push_back(move);
-	fillMoves(newRecord, tree->initialState(), moves, *table);
-      }
-
+      if (! newRecord) 
+	continue;
+      
       item = new QuiescenceItem(this, move,
 				qrecord.bestMove() == move,
 				newRecord,
 				newKey,
 				table);
-
-      if (newRecord && newRecord->qrecord.moves_size() > 0)
-	item->setExpandable(true);
+      item->setExpandable(hasChildAfterMove(state, *table, 
+					    newKey, move));
     }
     listView()->setUpdatesEnabled(true);
   }
@@ -235,8 +218,6 @@ void QuiescenceTree::showRecord(const osl::hash::HashKey& key,
   clear();
   initial_state = state;
   const osl::search::SimpleHashRecord *record = table->find(key);
-  if (record)
-    fillMoves(record, initial_state, *table);
 
   addItem(0, 0, key, initial_state, table, record);
   // Root
@@ -264,13 +245,17 @@ void QuiescenceTree::addItem(int depth, QuiescenceItem *parent,
 
   const osl::search::QuiescenceRecord& qrecord = record->qrecord;
   osl::MoveVector moves;
-  qrecord.loadMoves(moves);
+  osl::NumEffectState initial(initial_state);
+  osl::LegalMoves::generate(initial, moves);
+
   for (size_t i = 0; i < moves.size(); i++)
   {
     QuiescenceItem *item;
     const osl::Move move = moves[i];
     const osl::hash::HashKey newKey = key.newHashWithMove(move);
     const osl::search::SimpleHashRecord *newRecord = table->find(newKey);
+    if (! newRecord)
+      continue;
     if (parent)
       item = new QuiescenceItem(parent, move,
 				qrecord.bestMove() == move,
@@ -283,14 +268,8 @@ void QuiescenceTree::addItem(int depth, QuiescenceItem *parent,
 				newRecord,
 				newKey,
 				table);
-    if (! newRecord)
-      continue;
-    osl::SimpleState new_state = state;
-    osl::ApplyMoveOfTurn::doMove(new_state, move);
-    if (newRecord->qrecord.moves_size() == 0) 
-      fillMoves(newRecord, new_state, *table);    
-    if (newRecord->qrecord.moves_size() > 0)
-      item->setExpandable(true);
+    item->setExpandable(hasChildAfterMove(state, *table, 
+					  newKey, move));
   }
 }
 
