@@ -27,3 +27,22 @@ install binary-dist-smp
       <smp>on
     ;
 
+# Combining with binary-dist causes a duplicated file error.
+# Separating like this is a workaround.
+install binary-dist-viewer
+    : sample/viewer//gpsshogi_viewer
+    : <install-type>EXE
+      <location>dist/release/usr/bin
+    : <variant>release 
+      <link>static
+      <smp>off
+    ;
+
+install binary-dist-smp-viewer
+    : sample/viewer//gpsshogi_viewer
+    : <install-type>EXE
+      <location>dist-smp/release/usr/bin
+    : <variant>release 
+      <link>static
+      <smp>on
+    ;
