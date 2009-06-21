@@ -1,0 +1,18 @@
+lib libgpsshogigui
+    : gui.qrc
+      board.cc util.cc abstractBoard.cc editBoard2.cc
+      #
+      $(TOP)/include/gpsshogi/gui/board.h
+      $(TOP)/include/gpsshogi/gui/util.h
+      $(TOP)/include/gpsshogi/gui/abstractBoard.h
+      $(TOP)/include/gpsshogi/gui/editBoard2.h
+    : <include>$(TOP)/include
+      <use>$(TOP)/../osl/lib//libosl
+      <qt3support>on
+      <use>/qt//Qt3Support/<link>shared
+    :
+    : <include>$(TOP)/include
+      <library>$(TOP)/../osl/lib//libosl
+      <qt3support>on
+      <library>/qt//Qt3Support/<link>shared
+    ;
