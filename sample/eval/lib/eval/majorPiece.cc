@@ -1212,42 +1212,22 @@ RookRook::featuresOneNonUniq(
       std::swap(rook1, rook2);
       std::swap(y1, y2);
     }
-    if (y1 == 0)
-    {
-      if (y2 <= 5)
-      {
-	features.add(index(rook1, rook2, y1, y2),
-		     rook1.owner() == BLACK ? 1 : -1);
-      }
-      else
-      {
-	features.add(index(rook1, rook2, y1, (10 - y2) % 10),
-		     rook1.owner() == BLACK ? 1 : -1);
-      }
-    }
-    else if (y1 == y2)
-    {
-      if (y1 + y2 > 10)
-      {
-	features.add(index(rook1, rook2, (10 - y1) % 10, (10 - y2) % 10),
-		     rook1.owner() == BLACK ? 1 : -1);
-      }
-      else
-      {
-	features.add(index(rook1, rook2, y1, y2),
-		     rook1.owner() == BLACK ? 1 : -1);
-      }
-    }
-    else if (y1 + y2 > 10 || (!rook1.isOnBoard() && y2 <= 5) ||
-	     (y1 + y2 == 10 && rook1.isPromoted()))
+    if (rook1.owner() == BLACK)
     {
       features.add(index(rook1, rook2, y1, y2),
 		   rook1.owner() == BLACK ? 1 : -1);
     }
     else
     {
-      features.add(index(rook2, rook1, (10 - y2) % 10, (10 - y1) % 10),
-		   rook1.owner() == BLACK ? 1 : -1);
+      if (y1 == 0 || y1 == y2)
+      {
+	features.add(index(rook1, rook2, (10 - y1) % 10, (10 - y2) % 10),
+		     rook1.owner() == BLACK ? 1 : -1);
+      }
+      else {
+	features.add(index(rook2, rook1, (10 - y2) % 10, (10 - y1) % 10),
+		     rook1.owner() == BLACK ? 1 : -1);
+      }
     }
   }
 }

@@ -726,6 +726,7 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new EvalComponentStages(new King25Effect3Y));
   triple.push_back(new EvalComponentStages(new RookRook));
   triple.push_back(new EvalComponentStages(new RookRookPiece));
+  triple.push_back(new EvalComponentStages(new PinPtypePawnAttack));
   addFinished();
 }
 
@@ -853,6 +854,7 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new EvalComponentStages(new King25Effect3Y));
   triple.push_back(new EvalComponentStages(new RookRook));
   triple.push_back(new EvalComponentStages(new RookRookPiece));
+  triple.push_back(new EvalComponentStages(new PinPtypePawnAttack));
   addFinished();
 }
 
