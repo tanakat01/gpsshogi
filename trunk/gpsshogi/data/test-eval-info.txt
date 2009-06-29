@@ -174,3 +174,6 @@ King25Effect3Y 64800
 RookRook 2400
 RookRookPiece 384
 PinPtypePawnAttack 144
+King25KingMobility 12288
+King25KingMobilityX 61440
+King25KingMobilityY 110592
