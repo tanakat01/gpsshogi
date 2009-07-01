@@ -1752,6 +1752,66 @@ namespace gpsshogi
       attacked_count = std::min(5, attacking.countBit());
     }
   };
+
+  class King25EffectCountCombination : public FeaturesOneNonUniq
+  {
+    int index(int attack_count, int defense_count) const
+    {
+      return attack_count + 10 * defense_count;
+    }
+  public:
+    King25EffectCountCombination() : FeaturesOneNonUniq(10 * 10) { }
+    size_t maxActive() const { return 10; }
+    void featuresOneNonUniq(const NumEffectState &,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "King25EffectCountCombination"; };
+    template <Player Attack>
+    static void countPieces(
+      const osl::state::NumEffectState &state,
+      int &attack_count,
+      int &defense_count)
+    {
+      const Player Defense = PlayerTraits<Attack>::opponent;
+      const Position king = state.getKingPosition<Defense>();
+      const int min_x = std::max(1, king.x() - 2);
+      const int max_x = std::min(9, king.x() + 2);
+      const int min_y = std::max(1, king.y() - 2);
+      const int max_y = std::min(9, king.y() + 2);
+
+      PieceMask mask;
+      for (int y = min_y; y <= max_y; ++y)
+      {
+	for (int x = min_x; x <= max_x; ++x)
+	{
+	  const Position target(x, y);
+	  mask = mask | state.getEffect(target);
+	}
+      }
+      PieceMask attack_mask = mask & state.getOnBoardMask(Attack);
+      PieceMask defense_mask = mask & state.getOnBoardMask(Defense);
+      const PieceMask attack_promoted_mask = (attack_mask & state.promotedPieces());
+      attack_mask.clearBit<KNIGHT>();
+      attack_mask.clearBit<LANCE>();
+      attack_mask.clearBit<PAWN>();
+      attack_mask = attack_mask | attack_promoted_mask;
+      attack_count = std::min(9, attack_mask.countBit() +
+			      state.countPiecesOnStand<ROOK>(Attack) +
+			      state.countPiecesOnStand<BISHOP>(Attack) +
+			      state.countPiecesOnStand<GOLD>(Attack) +
+			      state.countPiecesOnStand<SILVER>(Attack));
+      const PieceMask defense_promoted_mask = (defense_mask & state.promotedPieces());
+      defense_mask.clearBit<KNIGHT>();
+      defense_mask.clearBit<LANCE>();
+      defense_mask.clearBit<PAWN>();
+      defense_mask = defense_mask | defense_promoted_mask;
+      defense_count = std::min(9, defense_mask.countBit() +
+			       state.countPiecesOnStand<ROOK>(Defense) +
+			       state.countPiecesOnStand<BISHOP>(Defense) +
+			       state.countPiecesOnStand<GOLD>(Defense) +
+			       state.countPiecesOnStand<SILVER>(Defense));
+    }
+  };
+
 }
 
 
