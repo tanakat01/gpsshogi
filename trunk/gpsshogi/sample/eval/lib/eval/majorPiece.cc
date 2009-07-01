@@ -1224,7 +1224,8 @@ RookRook::featuresOneNonUniq(
 	features.add(index(rook1, rook2, (10 - y1) % 10, (10 - y2) % 10),
 		     rook1.owner() == BLACK ? 1 : -1);
       }
-      else {
+      else
+      {
 	features.add(index(rook2, rook1, (10 - y2) % 10, (10 - y1) % 10),
 		     rook1.owner() == BLACK ? 1 : -1);
       }
