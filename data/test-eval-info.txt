@@ -178,3 +178,4 @@ King25KingMobility 12288
 King25KingMobilityX 61440
 King25KingMobilityY 110592
 King25EffectCountCombination 300
+GoldSideMove 42
