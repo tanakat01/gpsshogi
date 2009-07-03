@@ -173,6 +173,49 @@ GoldRetreat::showSummary(std::ostream &os, const MultiWeights& weights) const
 }
 
 
+bool gpsshogi::
+GoldSideMove::canMove(const osl::state::NumEffectState &state,
+		      const osl::Piece gold) const
+{
+  if (!gold.isOnBoard())
+    return true;
+  {
+    Position r = Board_Table.nextPosition(gold.owner(),
+					  gold.position(), R);
+    Position l = Board_Table.nextPosition(gold.owner(),
+					  gold.position(), L);
+    // check effect is from lesser pieces?
+    if ((!r.isOnBoard() ||
+	 state.getPieceAt(r).isOnBoardByOwner(gold.owner()) ||
+	 state.hasEffectBy(alt(gold.owner()), r)) &&
+	(!l.isOnBoard() ||
+	 state.getPieceAt(l).isOnBoardByOwner(gold.owner()) ||
+	 state.hasEffectBy(alt(gold.owner()), l)))
+    {
+      return false;
+    }
+  }
+  return true;
+}
+
+void gpsshogi::
+GoldSideMove::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int i = PtypeTraits<GOLD>::indexMin;
+       i < PtypeTraits<GOLD>::indexLimit; ++i)
+  {
+    const Piece gold = state.getPieceOf(i);
+    const int weight = (gold.owner() == BLACK ? 1 : -1);
+    if (!canMove(state, gold))
+    {
+      features.add(indexX(gold.position()), weight);
+      features.add(indexY(gold.owner(), gold.position()), weight);
+    }
+  }
+}
+
 
 bool gpsshogi::PawnAdvance::cantAdvance(const NumEffectState &state,
 					const PtypeO ptypeO,

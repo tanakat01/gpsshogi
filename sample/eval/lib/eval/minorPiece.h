@@ -47,6 +47,31 @@ namespace gpsshogi
     const std::string name() const { return "GoldRetreat"; };
   };
 
+  class GoldSideMove : public FeaturesOneNonUniq
+  {
+  private:
+    bool canMove(const osl::state::NumEffectState &state,
+		 const osl::Piece gold) const;
+    int indexX(Position pos) const
+    {
+      return (pos.x() > 5 ? 9 - pos.x() : pos.x() - 1);
+    }
+    int indexY(Player P, Position pos) const
+    {
+      return (P == BLACK ? (pos.y() - 1) : (9 - pos.y())) + 5;
+    }
+    enum { DIM = 14 };
+  public:
+    GoldSideMove() : FeaturesOneNonUniq(DIM) { }
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+		  index_list_t &diffs,
+		  int offset) const;
+    const std::string name() const { return "GoldSideMove"; };
+  protected:
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+  };
+
   class PawnAdvance : public EvalComponentMulti
   {
     bool cantAdvance(const NumEffectState &state, const Piece pawn) const
