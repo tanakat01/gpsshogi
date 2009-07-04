@@ -260,6 +260,28 @@ namespace gpsshogi
     }
   };
 
+  class BishopHeadX : public FeaturesOneNonUniq
+  {
+  public:
+    BishopHeadX() : FeaturesOneNonUniq(32 * 5) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "BishopHeadX"; }
+  private:
+    int index(Player player, PtypeO ptypeO, int bishop_x) const
+    {
+      if (bishop_x > 5)
+      {
+	bishop_x = 10 - bishop_x;
+      }
+      if (player == WHITE && isPiece(ptypeO))
+      {
+	ptypeO = newPtypeO(alt(getOwner(ptypeO)), getPtype(ptypeO));
+      }
+      return bishop_x - 1 + 5 * ptypeOIndex(ptypeO);
+    }
+  };
+
   class BishopHeadKingRelative : public FeaturesOneNonUniq
   {
   public:
