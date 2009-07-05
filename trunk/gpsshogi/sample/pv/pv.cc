@@ -10,9 +10,11 @@
 #include "osl/stl/vector.h"
 #include "osl/record/csaRecord.h"
 #include <boost/program_options.hpp>
+#include <boost/filesystem.hpp>
 #include <boost/thread/thread.hpp>
 #include <boost/thread/mutex.hpp>
 #include <boost/ptr_container/ptr_vector.hpp>
+#include <boost/scoped_ptr.hpp>
 #include <iostream>
 #include <sstream>
 
@@ -30,7 +32,13 @@ static void intToString(unsigned int x, std::string &str)
 class NextState
 {
 public:
-  NextState(const std::vector<std::string> &f,
+  virtual std::string nextState() = 0;
+};
+
+class FileNameNextState : public NextState
+{
+public:
+  FileNameNextState(const std::vector<std::string> &f,
 	   boost::mutex &m) : files(f), mutex(m), index(0) { }
   std::string nextState()
   {
@@ -45,6 +53,27 @@ private:
   const std::vector<std::string> &files;
   boost::mutex &mutex;
   size_t index;
+};
+
+class BoostDirNextState : public NextState
+{
+public:
+  BoostDirNextState(const std::string &dir,
+		    boost::mutex &m) : dir_it(dir), mutex(m) { }
+  std::string nextState()
+  {
+    boost::mutex::scoped_lock lock(mutex);
+    if (dir_it != boost::filesystem::directory_iterator())
+    {
+      std::string path = dir_it->string();
+      ++dir_it;
+      return path;
+    }
+    return "";
+  }
+private:
+  boost::filesystem::directory_iterator dir_it;
+  boost::mutex &mutex;
 };
 
 struct ComputePV
@@ -102,6 +131,7 @@ int main(int argc, char **argv)
 {
   int limit;
   int num_threads;
+  std::string input_dir;
 
   boost::program_options::options_description command_line_options;
   command_line_options.add_options()
@@ -110,6 +140,8 @@ int main(int argc, char **argv)
      "maximum limit of search")
     ("input-file", po::value<std::vector<std::string> >(),
      "input CSA files")
+    ("input-dir", po::value<std::string>(&input_dir),
+     "input directory with CSA files")
     ("threads,N", po::value<int>(&num_threads)->default_value(1),
      "number of threads to use")
     ;
@@ -125,7 +157,10 @@ int main(int argc, char **argv)
 	      options(command_line_options).positional(p).run(),
 	      vm);
     po::notify(vm);
-    files = vm["input-file"].as<std::vector<std::string> >();
+    if (vm.count("input-file"))
+    {
+      files = vm["input-file"].as<std::vector<std::string> >();
+    }
   }
   catch (std::exception& e)
   {
@@ -143,6 +178,19 @@ int main(int argc, char **argv)
   if (!progress::ml::TestProgress::setUp())
   {
     std::cerr << "Failed to load progress data" << std::endl;
+    return 1;
+  }
+
+  if (!input_dir.empty() && !files.empty())
+  {
+    std::cerr << "input-file and input-dir cannot be specified at the "
+	      << "same time" << std::endl;
+    return 1;
+  }
+  else if (input_dir.empty() && files.empty())
+  {
+    std::cerr << "input-file or input-dir needs to be specified"
+	      << std::endl;
     return 1;
   }
 
@@ -165,12 +213,21 @@ int main(int argc, char **argv)
 
   try
   {
+    boost::scoped_ptr<NextState> next_state;
     boost::mutex mutex;
-    NextState next_state(files, mutex);
+    if (!files.empty())
+    {
+      next_state.reset(new FileNameNextState(files, mutex));
+    }
+    else
+    {
+      next_state.reset(new BoostDirNextState(input_dir, mutex));
+    }
     boost::ptr_vector<boost::thread> threads;
     for (int i = 0; i < num_threads; ++i)
     {
-      threads.push_back(new boost::thread(ComputePV(hdb, limit, &next_state)));
+      threads.push_back(new boost::thread(ComputePV(hdb, limit,
+						    next_state.get())));
     }
     for (int i = 0; i < num_threads; ++i)
     {
