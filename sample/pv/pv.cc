@@ -88,13 +88,22 @@ struct ComputePV
     {
       CsaFile file(filename);
       NumEffectState state = file.getInitialState();
-      // only use initial state, no moves
+      Record r = file.getRecord();
+      const vector<Move> moves = r.getMoves();
+      MoveStack history;
+
+      for (size_t i = 0; i < moves.size(); ++i)
+      {
+	history.push(moves[i]);
+	ApplyMoveOfTurn::doMove(state, moves[i]);
+      }
       search::SearchState2::checkmate_t checker;
       osl::CountRecorder recorder;
 
       SimpleHashTable table(std::numeric_limits<size_t>::max(), 200);
       table.setVerbose(2); // debug
       AlphaBeta2TestEval searcher(state, checker, &table, recorder);
+      searcher.setHistory(history);
 
       MoveWithComment pv;
       const Move best_move = searcher.computeBestMoveIteratively(
