@@ -10,6 +10,9 @@
 #include "osl/stl/vector.h"
 #include "osl/record/csaRecord.h"
 #include <boost/program_options.hpp>
+#include <boost/thread/thread.hpp>
+#include <boost/thread/mutex.hpp>
+#include <boost/ptr_container/ptr_vector.hpp>
 #include <iostream>
 #include <sstream>
 
@@ -24,9 +27,81 @@ static void intToString(unsigned int x, std::string &str)
   }
 }
 
+class NextState
+{
+public:
+  NextState(const std::vector<std::string> &f,
+	   boost::mutex &m) : files(f), mutex(m), index(0) { }
+  std::string nextState()
+  {
+    boost::mutex::scoped_lock lock(mutex);
+    if (index < files.size())
+    {
+      return files[index++];
+    }
+    return "";
+  }
+private:
+  const std::vector<std::string> &files;
+  boost::mutex &mutex;
+  size_t index;
+};
+
+struct ComputePV
+{
+  ComputePV(TCHDB *t, int l, NextState *next)
+    : hdb(t), limit(l), next_state(next) { }
+
+  void operator()()
+  {
+    std::string filename;
+    while (!(filename = next_state->nextState()).empty())
+    {
+      CsaFile file(filename);
+      NumEffectState state = file.getInitialState();
+      // only use initial state, no moves
+      search::SearchState2::checkmate_t checker;
+      osl::CountRecorder recorder;
+
+      SimpleHashTable table(std::numeric_limits<size_t>::max(), 200);
+      table.setVerbose(2); // debug
+      AlphaBeta2TestEval searcher(state, checker, &table, recorder);
+
+      MoveWithComment pv;
+      const Move best_move = searcher.computeBestMoveIteratively(
+	limit, 200, 400,
+	std::numeric_limits<size_t>::max(),
+	search::TimeAssigned(MilliSeconds::Interval(120*120)),
+	&pv);
+      std::string value;
+      value.reserve((pv.moves.size() + 1) * 4);
+      intToString(best_move.intValue(), value);
+      for (size_t j = 0; j < pv.moves.size(); ++j)
+      {
+	intToString(pv.moves[j].intValue(), value);
+      }
+      record::CompactBoard board(state);
+      std::ostringstream oss(std::ostringstream::out);
+      oss << board;
+      const std::string &key = oss.str();
+      if (!tchdbput(hdb, key.data(), key.length(),
+		    value.data(), value.length()))
+      {
+	std::cerr << "failed to write " << state << best_move << std::endl;
+      }
+    }
+  }
+
+private:
+  TCHDB *hdb;
+  int limit;
+  NextState *next_state;
+};
+
 int main(int argc, char **argv)
 {
   int limit;
+  int num_threads;
 
   boost::program_options::options_description command_line_options;
   command_line_options.add_options()
@@ -35,6 +110,8 @@ int main(int argc, char **argv)
      "maximum limit of search")
     ("input-file", po::value<std::vector<std::string> >(),
      "input CSA files")
+    ("threads,N", po::value<int>(&num_threads)->default_value(1),
+     "number of threads to use")
     ;
 
   po::positional_options_description p;
@@ -72,6 +149,13 @@ int main(int argc, char **argv)
   TCHDB *hdb;
   hdb = tchdbnew();
 
+  if (!tchdbsetmutex(hdb))
+  {
+    int ecode = tchdbecode(hdb);
+    std::cerr << "mutex error: " << tchdberrmsg(ecode) << std::endl;
+    return 1;
+  }
+
   if (!tchdbopen(hdb, "pvs.tch", HDBOWRITER | HDBOCREAT))
   {
     int ecode = tchdbecode(hdb);
@@ -81,40 +165,16 @@ int main(int argc, char **argv)
 
   try
   {
-    for (size_t i = 0; i < files.size(); ++i)
+    boost::mutex mutex;
+    NextState next_state(files, mutex);
+    boost::ptr_vector<boost::thread> threads;
+    for (int i = 0; i < num_threads; ++i)
     {
-      CsaFile file(files[i]);
-      NumEffectState state = file.getInitialState();
-      // only use initial state, no moves
-      search::SearchState2::checkmate_t checker;
-      osl::CountRecorder recorder;
-
-      SimpleHashTable table(std::numeric_limits<size_t>::max(), 200);
-      table.setVerbose(2); // debug
-      AlphaBeta2TestEval searcher(state, checker, &table, recorder);
-
-      MoveWithComment pv;
-      const Move best_move = searcher.computeBestMoveIteratively(
-	limit, 200, 400,
-	std::numeric_limits<size_t>::max(),
-	search::TimeAssigned(MilliSeconds::Interval(120*120)),
-	&pv);
-      std::string value;
-      value.reserve((pv.moves.size() + 1) * 4);
-      intToString(best_move.intValue(), value);
-      for (size_t j = 0; j < pv.moves.size(); ++j)
-      {
-	intToString(pv.moves[j].intValue(), value);
-      }
-      record::CompactBoard board(state);
-      std::ostringstream oss(std::ostringstream::out);
-      oss << board;
-      const std::string &key = oss.str();
-      if (!tchdbput(hdb, key.data(), key.length(),
-		    value.data(), value.length()))
-      {
-	std::cerr << "failed to write " << state << best_move << std::endl;
-      }
+      threads.push_back(new boost::thread(ComputePV(hdb, limit, &next_state)));
+    }
+    for (int i = 0; i < num_threads; ++i)
+    {
+      threads[i].join();
     }
   }
   catch (...)
