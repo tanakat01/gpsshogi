@@ -1,0 +1,3 @@
+message Moves {
+  repeated int32 moves = 1;
+}

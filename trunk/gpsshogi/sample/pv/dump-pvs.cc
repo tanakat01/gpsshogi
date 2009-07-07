@@ -1,5 +1,6 @@
 #include <tcutil.h>
 #include <tchdb.h>
+#include "moves.pb.h"
 #include "osl/record/compactBoard.h"
 #include "osl/state/numEffectState.h"
 #include "osl/record/csaRecord.h"
@@ -11,14 +12,13 @@ using namespace osl;
 
 static void valueToMoves(std::string str, std::vector<Move> &moves)
 {
-  for (size_t i = 0; i < str.length() / 4; ++i)
+  Moves pv_moves;
+  if (pv_moves.ParseFromString(str))
   {
-    int value = 0;
-    for (int j = 0; j < 4; ++j)
+    for (int i = 0; i < pv_moves.moves_size(); ++i)
     {
-      value += ((static_cast<int>(str[i * 4 + j]) & 255) << (j * 8));
+      moves.push_back(Move::makeDirect(pv_moves.moves(i)));
     }
-    moves.push_back(Move::makeDirect(value));
   }
 }
 
