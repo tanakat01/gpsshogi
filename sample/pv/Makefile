@@ -16,16 +16,22 @@ endif
 endif
 
 CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
-LOADLIBES += -lboost_program_options$(BOOST_POSTFIX) -lboost_thread$(BOOST_POSTFIX) -ltokyocabinet -lz -lrt -lpthread -lm -lc
+LOADLIBES += -lboost_program_options$(BOOST_POSTFIX) -lboost_thread$(BOOST_POSTFIX) -ltokyocabinet -lz -lrt -lpthread -lm -lc $(OSL_HOME)/lib/third_party/$(PROTOBUF)/src/.libs/libprotobuf.a
+INCLUDES += -I$(OSL_HOME)/lib/third_party/$(PROTOBUF)/src
 
 SRCS = pv.cc dump-pvs.cc
 PROGRAMS = $(SRCS:.cc=)
 
 all:
 	$(MAKE) $(PROGRAMS)
-$(PROGRAMS): $(FILE_OSL_ALL)
+$(PROGRAMS): $(FILE_OSL_ALL) protoc_middleman moves.pb.o
 
 CC = $(CXX)
+
+protoc_middleman: moves.proto
+	$(OSL_HOME)/lib/third_party/$(PROTOBUF)/src/protoc --cpp_out=. moves.proto
+	@touch protoc_middleman
+moves.pb.o: moves.pb.cc
 
 clean: 
 	-rm -f core *.o $(PROGRAMS) nohup.out *~

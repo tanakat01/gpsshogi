@@ -1,6 +1,7 @@
 #include <tcutil.h>
 #include <tchdb.h>
 
+#include "moves.pb.h"
 #include "osl/record/compactBoard.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/state/numEffectState.h"
@@ -20,14 +21,6 @@
 
 namespace po = boost::program_options;
 using namespace osl;
-
-static void intToString(unsigned int x, std::string &str)
-{
-  for (int i = 0; i < 4; ++i)
-  {
-    str += static_cast<char>((x >> (8 * i)) & 255);
-  }
-}
 
 class NextState
 {
@@ -111,17 +104,18 @@ struct ComputePV
 	std::numeric_limits<size_t>::max(),
 	search::TimeAssigned(MilliSeconds::Interval(120*120)),
 	&pv);
-      std::string value;
-      value.reserve((pv.moves.size() + 1) * 4);
-      intToString(best_move.intValue(), value);
+      Moves pv_moves;
+      pv_moves.add_moves(best_move.intValue());
       for (size_t j = 0; j < pv.moves.size(); ++j)
       {
-	intToString(pv.moves[j].intValue(), value);
+	pv_moves.add_moves(pv.moves[j].intValue());
       }
       record::CompactBoard board(state);
       std::ostringstream oss(std::ostringstream::out);
       oss << board;
       const std::string &key = oss.str();
+      std::string value;
+      pv_moves.SerializeToString(&value);
       if (!tchdbput(hdb, key.data(), key.length(),
 		    value.data(), value.length()))
       {
