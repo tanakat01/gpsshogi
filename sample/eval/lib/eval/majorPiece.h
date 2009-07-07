@@ -233,13 +233,27 @@ namespace gpsshogi
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
   };
 
-  class RookEffectPieceKingRelative
-    : public MajorEffectPieceKingRelative<ROOK>
+  class RookEffectPieceKingRelative : public EvalComponentStages 
   {
+  public:
+    RookEffectPieceKingRelative() : EvalComponentStages(new MajorEffectPieceKingRelative<ROOK>)
+    {
+    }
+    MultiInt evalWithUpdateMulti(
+      const NumEffectState& state,
+      Move moved,
+      const MultiInt &last_values) const;
   };
-  class BishopEffectPieceKingRelative
-    : public MajorEffectPieceKingRelative<BISHOP>
+  class BishopEffectPieceKingRelative : public EvalComponentStages 
   {
+  public:
+    BishopEffectPieceKingRelative() : EvalComponentStages(new MajorEffectPieceKingRelative<BISHOP>)
+    {
+    }
+    MultiInt evalWithUpdateMulti(
+      const NumEffectState& state,
+      Move moved,
+      const MultiInt &last_values) const;
   };
 
   class BishopHead : public FeaturesOneNonUniq

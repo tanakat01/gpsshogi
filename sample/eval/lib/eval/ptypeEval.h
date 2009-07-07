@@ -95,15 +95,14 @@ namespace gpsshogi
     }
   };
 
-  class PtypeYPawnY : public FeaturesOneNonUniq
+  class PtypeYPawnYFeature : public FeaturesOneNonUniq
   {
   public:
-    PtypeYPawnY() : FeaturesOneNonUniq(9 * PTYPE_SIZE * 10) { }
+    PtypeYPawnYFeature() : FeaturesOneNonUniq(9 * PTYPE_SIZE * 10) { }
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
     const std::string name() const { return "PtypeYPawnY"; }
-  private:
-    int index(Player player, Ptype ptype, int y, int pawn_y) const
+    static int index(Player player, Ptype ptype, int y, int pawn_y)
     {
       if (player == WHITE)
       {
@@ -112,6 +111,15 @@ namespace gpsshogi
       }
       return pawn_y + 10 * (y - 1 + 9 * ptype);
     }
+  };
+  class PtypeYPawnY : public EvalComponentStages 
+  {
+  public:
+    PtypeYPawnY() : EvalComponentStages(new PtypeYPawnYFeature()) {}
+    MultiInt evalWithUpdateMulti(
+      const NumEffectState& state,
+      Move moved,
+      const MultiInt &last_values) const;
   };
 
   class PtypeCombination : public FeaturesOneNonUniq

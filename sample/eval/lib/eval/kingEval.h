@@ -1304,10 +1304,10 @@ namespace gpsshogi
     size_t maxActive() const { return 2; }
   };
 
-  class King25BothSide : public FeaturesOneNonUniq
+  class King25BothSideFeatures : public FeaturesOneNonUniq
   {
   public:
-    King25BothSide() : FeaturesOneNonUniq(32 * 32 * 8) { }
+    King25BothSideFeatures() : FeaturesOneNonUniq(32 * 32 * 8) { }
     void featuresOneNonUniq(const NumEffectState &,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
     const std::string name() const { return "King25BothSide"; }
@@ -1341,10 +1341,22 @@ namespace gpsshogi
     }
   };
 
-  class King25BothSideY : public FeaturesOneNonUniq
+  class King25BothSide : public EvalComponentStages
   {
   public:
-    King25BothSideY() : FeaturesOneNonUniq(32 * 32 * 8 * 9) { }
+    King25BothSide() : EvalComponentStages(new King25BothSideFeatures)
+    {
+    }
+    MultiInt evalWithUpdateMulti(
+      const NumEffectState& state,
+      Move moved,
+      const MultiInt &last_values) const;
+  };
+  
+  class King25BothSideYFeatures : public FeaturesOneNonUniq
+  {
+  public:
+    King25BothSideYFeatures() : FeaturesOneNonUniq(32 * 32 * 8 * 9) { }
     void featuresOneNonUniq(const NumEffectState &,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
     const std::string name() const { return "King25BothSideY"; }
@@ -1380,10 +1392,22 @@ namespace gpsshogi
     }
   };
 
-  class King25BothSideX : public FeaturesOneNonUniq
+  class King25BothSideY : public EvalComponentStages
   {
   public:
-    King25BothSideX() : FeaturesOneNonUniq(32 * 32 * 8 * 5) { }
+    King25BothSideY() : EvalComponentStages(new King25BothSideYFeatures)
+    {
+    }
+    MultiInt evalWithUpdateMulti(
+      const NumEffectState& state,
+      Move moved,
+      const MultiInt &last_values) const;
+  };
+
+  class King25BothSideXFeatures : public FeaturesOneNonUniq
+  {
+  public:
+    King25BothSideXFeatures() : FeaturesOneNonUniq(32 * 32 * 8 * 5) { }
     void featuresOneNonUniq(const NumEffectState &,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
     const std::string name() const { return "King25BothSideX"; }
@@ -1432,6 +1456,18 @@ namespace gpsshogi
     }
   };
 
+  class King25BothSideX : public EvalComponentStages
+  {
+  public:
+    King25BothSideX() : EvalComponentStages(new King25BothSideXFeatures)
+    {
+    }
+    MultiInt evalWithUpdateMulti(
+      const NumEffectState& state,
+      Move moved,
+      const MultiInt &last_values) const;
+  };
+
   template <Ptype MajorPiece>
   class KingMobilityWithMajor : public FeaturesOneNonUniq
   {
@@ -1470,10 +1506,10 @@ namespace gpsshogi
     const std::string name() const { return "KingMobilityWithBishop"; }
   };
 
-  class King25KingMobility : public FeaturesOneNonUniq
+  class King25KingMobilityFeatures : public FeaturesOneNonUniq
   {
   public:
-    King25KingMobility() : FeaturesOneNonUniq(32 * 32 * 4) { }
+    King25KingMobilityFeatures() : FeaturesOneNonUniq(32 * 32 * 4) { }
     void featuresOneNonUniq(const NumEffectState &,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
     const std::string name() const { return "King25KingMobility"; }
@@ -1510,10 +1546,22 @@ namespace gpsshogi
     }
   };
 
-  class King25KingMobilityY : public FeaturesOneNonUniq
+  class King25KingMobility : public EvalComponentStages
   {
   public:
-    King25KingMobilityY() : FeaturesOneNonUniq(32 * 32 * 4 * 9) { }
+    King25KingMobility() : EvalComponentStages(new King25KingMobilityFeatures())
+    {
+    }
+    MultiInt evalWithUpdateMulti(
+      const NumEffectState& state,
+      Move moved,
+      const MultiInt &last_values) const;
+  };
+
+  class King25KingMobilityYFeatures : public FeaturesOneNonUniq
+  {
+  public:
+    King25KingMobilityYFeatures() : FeaturesOneNonUniq(32 * 32 * 4 * 9) { }
     void featuresOneNonUniq(const NumEffectState &,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
     const std::string name() const { return "King25KingMobilityY"; }
@@ -1552,10 +1600,22 @@ namespace gpsshogi
     }
   };
 
-  class King25KingMobilityX : public FeaturesOneNonUniq
+  class King25KingMobilityY : public EvalComponentStages
   {
   public:
-    King25KingMobilityX() : FeaturesOneNonUniq(32 * 32 * 4 * 5) { }
+    King25KingMobilityY() : EvalComponentStages(new King25KingMobilityYFeatures())
+    {
+    }
+    MultiInt evalWithUpdateMulti(
+      const NumEffectState& state,
+      Move moved,
+      const MultiInt &last_values) const;
+  };
+
+  class King25KingMobilityXFeatures : public FeaturesOneNonUniq
+  {
+  public:
+    King25KingMobilityXFeatures() : FeaturesOneNonUniq(32 * 32 * 4 * 5) { }
     void featuresOneNonUniq(const NumEffectState &,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
     const std::string name() const { return "King25KingMobilityX"; }
@@ -1602,6 +1662,18 @@ namespace gpsshogi
     }
   };
 
+  class King25KingMobilityX : public EvalComponentStages
+  {
+  public:
+    King25KingMobilityX() : EvalComponentStages(new King25KingMobilityXFeatures())
+    {
+    }
+    MultiInt evalWithUpdateMulti(
+      const NumEffectState& state,
+      Move moved,
+      const MultiInt &last_values) const;
+  };
+  
   class King25Effect3 : public FeaturesOneNonUniq
   {
     int index(int piece_count, bool with_knight,

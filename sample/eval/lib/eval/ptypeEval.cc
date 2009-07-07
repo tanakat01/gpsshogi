@@ -470,7 +470,7 @@ PtypeCountXYBase<Attack>::showAllOne(const Weights &weights,
   }
 }
 
-void gpsshogi::PtypeYPawnY::
+void gpsshogi::PtypeYPawnYFeature::
 featuresOneNonUniq(const NumEffectState &state,
 		   IndexCacheI<MaxActiveWithDuplication>&diffs) const
 {
@@ -498,6 +498,139 @@ featuresOneNonUniq(const NumEffectState &state,
 		    pawn_y[piece.owner()][piece.position().x() - 1]),
 	      piece.owner() == BLACK ? 1 : -1);
   }
+}
+
+osl::MultiInt gpsshogi::PtypeYPawnY::
+evalWithUpdateMulti(const NumEffectState& state,
+		    Move moved,
+		    const MultiInt &last_values) const
+{
+  if (moved.isPass())
+    return last_values;
+
+  const Player player = moved.player();
+  MultiInt diff;
+  if (moved.isDrop()) 
+  {
+    if (moved.ptype() != PAWN)
+    {
+      int pawn_y=9;
+      for (; pawn_y >= 1; --pawn_y)
+      {
+	const Piece p = state.getPieceAt(Position(moved.to().x(), pawn_y));
+	if (p.isOnBoardByOwner(player) && p.ptype() == PAWN)
+	  break;
+      }
+      const int index
+	= PtypeYPawnYFeature::index(player, moved.ptype(), moved.to().y(),
+				    pawn_y);
+      diff += weight.value(index);
+      return last_values + ((player == BLACK) ? diff : -diff);
+    }
+    for (int y=1; y<=9; ++y)
+    {
+      if (y == moved.to().y())
+	continue;
+      const Piece p = state.getPieceAt(Position(moved.to().x(), y));
+      if (! p.isOnBoardByOwner(player))
+	continue;
+      const int index
+	= PtypeYPawnYFeature::index(player, p.ptype(), y,
+				    moved.to().y());
+      diff += weight.value(index);
+      const int old_index
+	= PtypeYPawnYFeature::index(player, p.ptype(), y, 0);
+      diff -= weight.value(old_index);
+    }
+    return last_values + ((player == BLACK) ? diff : -diff);
+  }
+
+  if (moved.capturePtype() == PAWN)
+  {
+    const int x = moved.to().x(), old_y = moved.to().y();
+    const int new_y = 0;
+    for (int y=1; y<=9; ++y)
+    {
+      const Piece p = state.getPieceAt(Position(x, y));
+      if (! p.isOnBoardByOwner(alt(player)))
+	continue;
+      const int index
+	= PtypeYPawnYFeature::index(alt(player), p.ptype(), y, new_y);
+      diff += -weight.value(index);
+      const int old_index
+	= PtypeYPawnYFeature::index(alt(player), p.ptype(), y, old_y);
+      diff -= -weight.value(old_index);
+    }    
+  }
+
+  if (moved.oldPtype() == PAWN)
+  {
+    const int x = moved.from().x(), old_y = moved.from().y();
+    const int new_y = moved.isPromote() ? 0 : moved.to().y();    
+    Piece op_pawn;
+    for (int y=1; y<=9; ++y)
+    {
+      if (y == new_y)
+	continue;
+      const Piece p = state.getPieceAt(Position(x, y));
+      if (! p.isPiece())
+	continue;
+      if (p.owner() != player) 
+      {
+	if (p.ptype() == PAWN)
+	  op_pawn = p;
+	continue;
+      }
+      const int index
+	= PtypeYPawnYFeature::index(player, p.ptype(), y, new_y);
+      diff += weight.value(index);
+      if (y != moved.to().y()) 
+      {
+	const int old_index
+	  = PtypeYPawnYFeature::index(player, p.ptype(), y, old_y);
+	diff -= weight.value(old_index);
+      }
+    }
+    if (moved.capturePtype() != PTYPE_EMPTY
+	&& moved.capturePtype() != PAWN) 
+    {
+      const int old_index
+	= PtypeYPawnYFeature::index(alt(player), moved.capturePtype(), moved.to().y(), 
+				    op_pawn.isPiece() ? op_pawn.position().y() : 0);
+      diff -= -weight.value(old_index);
+    }
+    return last_values + ((player == BLACK) ? diff : -diff);
+  }
+
+  CArray2d<int, 2, 9> pawn_y = {{{ 0 }}};
+  for (int i = PtypeTraits<PAWN>::indexMin;
+       i < PtypeTraits<PAWN>::indexLimit;
+       ++i)
+  {
+    const Piece pawn = state.getPieceOf(i);
+    if (!pawn.isOnBoard() || pawn.isPromoted())
+      continue;
+    pawn_y[pawn.owner()][pawn.position().x() - 1] = pawn.position().y();
+  }
+  assert(! moved.from().isPieceStand());
+  {
+    const int index
+      = PtypeYPawnYFeature::index(player, moved.oldPtype(), moved.from().y(),
+			   pawn_y[player][moved.from().x() - 1]);
+    diff -= weight.value(index);
+  }
+  if (moved.capturePtype() != PTYPE_EMPTY && moved.capturePtype() != PAWN)
+  {
+    const int index
+      = PtypeYPawnYFeature::index(alt(player), moved.capturePtype(), moved.to().y(),
+			   pawn_y[alt(player)][moved.to().x() - 1]);
+    diff -= -weight.value(index);
+  }
+  const int index
+    = PtypeYPawnYFeature::index(player, moved.ptype(), moved.to().y(),
+			 pawn_y[player][moved.to().x() - 1]);
+  diff += weight.value(index);
+  return last_values + ((player == BLACK) ? diff : -diff);
 }
 
 void gpsshogi::PtypeCombination::

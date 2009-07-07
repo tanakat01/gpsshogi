@@ -827,6 +827,34 @@ MajorEffectPieceKingRelative<MajorPiece>::showAllOne(const Weights &weights,
   }
 }
 
+osl::MultiInt gpsshogi::RookEffectPieceKingRelative::
+evalWithUpdateMulti(
+  const NumEffectState& state,
+  Move moved,
+  const MultiInt &last_value) const
+{
+  if (moved.isPass())
+    return last_value;
+  if (state.anyEffectChanged<ROOK>() || moved.ptype() == KING)
+    return evalMulti(state);
+
+  return last_value;
+}
+osl::MultiInt gpsshogi::BishopEffectPieceKingRelative::
+evalWithUpdateMulti(
+  const NumEffectState& state,
+  Move moved,
+  const MultiInt &last_value) const
+{
+  if (moved.isPass())
+    return last_value;
+  if (state.anyEffectChanged<BISHOP>() || moved.ptype() == KING)
+    return evalMulti(state);
+
+  return last_value;
+}
+
+
 void gpsshogi::BishopHead::featuresOneNonUniq(
   const NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &features) const
