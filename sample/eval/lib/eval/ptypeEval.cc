@@ -2,7 +2,16 @@
  */
 #include "eval/ptypeEval.h"
 
-void gpsshogi::PtypeCount::
+inline int gpsshogi::PtypeCountFeatures::
+index(Ptype ptype, int count)
+{
+  assert(count > 0);
+  return Ptype_Table.getIndexMin(unpromote(ptype)) +
+    (isPromoted(ptype) ? 40 : 0) +
+    count - 1;
+}
+
+void gpsshogi::PtypeCountFeatures::
 featuresOneNonUniq(const NumEffectState &state,
 		   IndexCacheI<MaxActiveWithDuplication>&diffs) const
 {
@@ -30,17 +39,13 @@ featuresOneNonUniq(const NumEffectState &state,
       if (count[i][j] != 0)
       {
 	const Ptype ptype = static_cast<Ptype>(j);
-	const int index = Ptype_Table.getIndexMin(unpromote(ptype)) +
-	  (isPromoted(ptype) ? 40 : 0) +
-	  count[i][j] - 1;
+	const int index = this->index(ptype, count[i][j]);
 	diffs.add(index, i == playerToIndex(BLACK) ? 1 : -1);
       }
       if (board_count[i][j] != 0)
       {
 	const Ptype ptype = static_cast<Ptype>(j);
-	const int index = Ptype_Table.getIndexMin(unpromote(ptype)) +
-	  (isPromoted(ptype) ? 40 : 0) +
-	  board_count[i][j] - 1 + 80;
+	const int index = this->index(ptype, board_count[i][j]) + 80;
 	diffs.add(index, i == playerToIndex(BLACK) ? 1 : -1);
       }
     }
@@ -48,7 +53,7 @@ featuresOneNonUniq(const NumEffectState &state,
 }
 
 void gpsshogi::
-PtypeCount::showAllOne(const Weights &weights,
+PtypeCountFeatures::showAllOne(const Weights &weights,
 		       int n,
 		       std::ostream &os) const
 {
@@ -75,6 +80,143 @@ PtypeCount::showAllOne(const Weights &weights,
     }
     os << std::endl;
   }
+}
+
+osl::MultiInt gpsshogi::PtypeCount::
+evalWithUpdateMulti(const NumEffectState& state, Move moved,
+		    const MultiInt &last_values) const
+{
+  if (moved.isPass())
+    return last_values;
+  if (moved.capturePtype() == PTYPE_EMPTY && !moved.isPromote()
+      && !moved.isDrop())
+    return last_values;
+
+  MultiInt diff;
+  const Ptype ptype = moved.ptype(), uptype = unpromote(ptype);
+  const Player player = moved.player();
+  CArray<int,2> ptype_board_count = {{0}};
+  for (int j = Ptype_Table.getIndexMin(uptype);
+       j < Ptype_Table.getIndexLimit(uptype); ++j)
+  {
+    const Piece p = state.getPieceOf(j);
+    if (p.isOnBoardByOwner(player))
+      ++ptype_board_count[p.ptype() != uptype]; // 0 unpromote, 1 promote
+  }
+  if (moved.isDrop()) 
+  {
+    const int index = PtypeCountFeatures::index(ptype, ptype_board_count[0])+80;
+    diff += weight.value(index);
+    if (ptype_board_count[0] > 1) 
+    {
+      const int old_index = PtypeCountFeatures::index
+	(ptype, ptype_board_count[0]-1) + 80;
+      diff -= weight.value(old_index);
+    }
+    return last_values + ((player == BLACK) ? diff : -diff);
+  }
+  if (moved.isPromote()) 
+  {
+    // promoted
+    assert(ptype_board_count[1] > 0);
+    const int pindex = PtypeCountFeatures::index(ptype, ptype_board_count[1]);
+    diff += weight.value(pindex);
+    diff += weight.value(pindex+80); // ptype_count==ptype_board_count (promoted)
+    if (ptype_board_count[1] > 1) 
+    {
+      diff -= weight.value(pindex-1);
+      diff -= weight.value(pindex+80-1);
+    }
+    // not promoted
+    const int hand = state.countPiecesOnStand(player, uptype)
+      - ((moved.capturePtype() != PTYPE_EMPTY && uptype == unpromote(moved.capturePtype())) ? 1 : 0);
+    const int old_uindex 
+      = PtypeCountFeatures::index(uptype, ptype_board_count[0]+hand+1);
+    const int old_uindex_board
+      = PtypeCountFeatures::index(uptype, ptype_board_count[0]+1)+80;
+    diff -= weight.value(old_uindex);
+    diff -= weight.value(old_uindex_board);
+    if (hand + ptype_board_count[0] > 0) 
+    {
+      diff += weight.value(old_uindex-1);
+      if (ptype_board_count[0] > 0) 
+	diff += weight.value(old_uindex_board-1);
+    }
+  }
+  if (moved.capturePtype() == PTYPE_EMPTY)
+    return last_values + ((player == BLACK) ? diff : -diff);
+  const Ptype cptype = moved.capturePtype(), ucptype = unpromote(cptype);
+  CArray2d<int,2,2> ctype_board_count = {{{0}}};
+  for (int j = Ptype_Table.getIndexMin(ucptype);
+       j < Ptype_Table.getIndexLimit(ucptype); ++j)
+  {
+    const Piece p = state.getPieceOf(j);
+    if (p.isOnBoard())
+      ++ctype_board_count[p.owner()][p.ptype() != ucptype]; // 0 unpromote, 1 promote
+  }
+  // player
+  {
+    const int chand = state.countPiecesOnStand(player, ucptype);
+    const int index = PtypeCountFeatures::index(ucptype, ctype_board_count[player][0]+chand);
+    diff += weight.value(index);
+    if (ctype_board_count[player][0]+chand > 1) 
+      diff -= weight.value(index-1);
+  }
+  // opponent
+  {
+    const int cur_board = ctype_board_count[alt(player)][cptype != ucptype];
+    const int cur_hand = (cptype == ucptype) ? state.countPiecesOnStand(alt(player), ucptype) : 0;
+    const int old_index = PtypeCountFeatures::index(cptype, cur_board+cur_hand+1);
+    const int old_index_board = PtypeCountFeatures::index(cptype, cur_board+1) + 80;
+    if (cur_board + cur_hand)
+    {
+      diff += -weight.value(old_index-1);
+      if (cur_board)
+	diff += -weight.value(old_index_board-1);
+    }
+    diff -= -weight.value(old_index);
+    diff -= -weight.value(old_index_board);
+  }
+
+  return last_values + ((player == BLACK) ? diff : -diff);
+}
+
+
+template <bool Attack>
+int gpsshogi::PtypeCountXYBase<Attack>::
+indexX(int x, Ptype ptype, int count)
+{
+  assert(count > 0);
+  return x - 1 + 5 *
+	  (Ptype_Table.getIndexMin(unpromote(ptype)) + (isPromoted(ptype) ? 40 : 0) +
+	   count - 1);
+}
+template <bool Attack>
+int gpsshogi::PtypeCountXYBase<Attack>::
+indexY(int y, Ptype ptype, int count)
+{
+  assert(count > 0);
+  return y - 1 + 9 *
+	  (Ptype_Table.getIndexMin(unpromote(ptype)) + (isPromoted(ptype) ? 40 : 0) +
+	   count - 1) + 800;
+}
+template <bool Attack>
+int gpsshogi::PtypeCountXYBase<Attack>::
+indexXBoard(int x, Ptype ptype, int count)
+{
+  assert(count > 0);
+  return x - 1 + 5 *
+	  (Ptype_Table.getIndexMin(unpromote(ptype)) + (isPromoted(ptype) ? 40 : 0) +
+	   count - 1) + 400;
+}
+template <bool Attack>
+int gpsshogi::PtypeCountXYBase<Attack>::
+indexYBoard(int y, Ptype ptype, int count)
+{
+  assert(count > 0);
+  return y - 1 + 9 *
+	  (Ptype_Table.getIndexMin(unpromote(ptype)) + (isPromoted(ptype) ? 40 : 0) +
+	   count - 1) + 720 + 800;
 }
 
 template <bool Attack>
@@ -116,29 +258,155 @@ featuresOneNonUniq(const NumEffectState &state,
       if (count[i][j] != 0)
       {
 	const Ptype ptype = static_cast<Ptype>(j);
-	const int index_x = x - 1 + 5 *
-	  (Ptype_Table.getIndexMin(unpromote(ptype)) + (isPromoted(ptype) ? 40 : 0) +
-	   count[i][j] - 1);
-	const int index_y = y - 1 + 9 *
-	  (Ptype_Table.getIndexMin(unpromote(ptype)) + (isPromoted(ptype) ? 40 : 0) +
-	   count[i][j] - 1) + 800;
+	const int index_x = indexX(x, ptype, count[i][j]);
+	const int index_y = indexY(y, ptype, count[i][j]);
 	diffs.add(index_x, i == playerToIndex(BLACK) ? 1 : -1);
 	diffs.add(index_y, i == playerToIndex(BLACK) ? 1 : -1);
       }
       if (board_count[i][j] != 0)
       {
 	const Ptype ptype = static_cast<Ptype>(j);
-	const int index_x = x - 1 + 5 *
-	  (Ptype_Table.getIndexMin(unpromote(ptype)) + (isPromoted(ptype) ? 40 : 0) +
-	   board_count[i][j] - 1) + 400;
-	const int index_y = y - 1 + 9 *
-	  (Ptype_Table.getIndexMin(unpromote(ptype)) + (isPromoted(ptype) ? 40 : 0) +
-	   board_count[i][j] - 1) + 720 + 800;
+	const int index_x = indexXBoard(x, ptype, board_count[i][j]);
+	const int index_y = indexYBoard(y, ptype, board_count[i][j]);
 	diffs.add(index_x, i == playerToIndex(BLACK) ? 1 : -1);
 	diffs.add(index_y, i == playerToIndex(BLACK) ? 1 : -1);
       }
     }
   }
+}
+
+template <bool Attack>
+osl::MultiInt gpsshogi::PtypeCountXYBase<Attack>::
+evalWithUpdateMulti(
+    const NumEffectState& state,
+    Move moved,
+    const MultiInt &last_values, const MultiWeights& weight) const
+{
+  assert(moved.isNormal());
+  assert(moved.ptype() != KING);
+  if (moved.capturePtype() == PTYPE_EMPTY && !moved.isPromote()
+      && !moved.isDrop())
+    return last_values;
+
+  CArray<int, 2> kings_x = {{ state.getKingPosition<BLACK>().x(),
+			      state.getKingPosition<WHITE>().x() }};
+  CArray<int, 2> kings_y = {{ state.getKingPosition<BLACK>().y(),
+			      10 - state.getKingPosition<WHITE>().y() }};
+  if (kings_x[0] > 5)
+    kings_x[0] = 10 - kings_x[0];
+  if (kings_x[1] > 5)
+    kings_x[1] = 10 - kings_x[1];
+
+  MultiInt diff;
+  const Ptype ptype = moved.ptype(), uptype = unpromote(ptype);
+  const Player player = moved.player();
+  CArray<int,2> ptype_board_count = {{0}};
+  for (int j = Ptype_Table.getIndexMin(uptype);
+       j < Ptype_Table.getIndexLimit(uptype); ++j)
+  {
+    const Piece p = state.getPieceOf(j);
+    if (p.isOnBoardByOwner(player))
+      ++ptype_board_count[p.ptype() != uptype]; // 0 unpromote, 1 promote
+  }
+
+  const int x = kings_x[Attack ? alt(player) : player];
+  const int y = kings_y[Attack ? alt(player) : player];
+
+  if (moved.isDrop()) 
+  {
+    const int index_x = indexXBoard(x, ptype, ptype_board_count[0]);
+    const int index_y = indexYBoard(y, ptype, ptype_board_count[0]);
+    diff += weight.value(index_x);
+    diff += weight.value(index_y);
+    if (ptype_board_count[0] > 1) 
+    {
+      const int old_index_x = indexXBoard(x, ptype, ptype_board_count[0]-1);
+      const int old_index_y = indexYBoard(y, ptype, ptype_board_count[0]-1);
+      diff -= weight.value(old_index_x);
+      diff -= weight.value(old_index_y);
+    }
+    return last_values + ((player == BLACK) ? diff : -diff);
+  }
+
+  if (moved.isPromote()) 
+  {
+    // promoted
+    assert(ptype_board_count[1] > 0);
+    diff += weight.value(indexX(x, ptype, ptype_board_count[1]));
+    diff += weight.value(indexY(y, ptype, ptype_board_count[1]));
+    diff += weight.value(indexXBoard(x, ptype, ptype_board_count[1])); // ptype_count==ptype_board_count (promoted)
+    diff += weight.value(indexYBoard(y, ptype, ptype_board_count[1]));
+    if (ptype_board_count[1] > 1) 
+    {
+      diff -= weight.value(indexX(x, ptype, ptype_board_count[1]-1));
+      diff -= weight.value(indexY(y, ptype, ptype_board_count[1]-1));
+      diff -= weight.value(indexXBoard(x, ptype, ptype_board_count[1]-1));
+      diff -= weight.value(indexYBoard(y, ptype, ptype_board_count[1]-1));
+    }
+    // not promoted
+    const int hand = state.countPiecesOnStand(player, uptype)
+      - ((moved.capturePtype() != PTYPE_EMPTY && uptype == unpromote(moved.capturePtype())) ? 1 : 0);
+    diff -= weight.value(indexX(x, uptype, ptype_board_count[0]+hand+1));
+    diff -= weight.value(indexY(y, uptype, ptype_board_count[0]+hand+1));
+    diff -= weight.value(indexXBoard(x, uptype, ptype_board_count[0]+1));
+    diff -= weight.value(indexYBoard(y, uptype, ptype_board_count[0]+1));
+    if (hand + ptype_board_count[0] > 0) 
+    {
+      diff += weight.value(indexX(x, uptype, ptype_board_count[0]+hand));
+      diff += weight.value(indexY(y, uptype, ptype_board_count[0]+hand));
+      if (ptype_board_count[0] > 0) {
+	diff += weight.value(indexXBoard(x, uptype, ptype_board_count[0]));
+	diff += weight.value(indexYBoard(y, uptype, ptype_board_count[0]));
+      }
+    }
+  }
+  if (moved.capturePtype() == PTYPE_EMPTY)
+    return last_values + ((player == BLACK) ? diff : -diff);
+
+  const Ptype cptype = moved.capturePtype(), ucptype = unpromote(cptype);
+  CArray2d<int,2,2> ctype_board_count = {{{0}}};
+  for (int j = Ptype_Table.getIndexMin(ucptype);
+       j < Ptype_Table.getIndexLimit(ucptype); ++j)
+  {
+    const Piece p = state.getPieceOf(j);
+    if (p.isOnBoard())
+      ++ctype_board_count[p.owner()][p.ptype() != ucptype]; // 0 unpromote, 1 promote
+  }
+  // player
+  {
+    const int chand = state.countPiecesOnStand(player, ucptype);
+    const int cboard = ctype_board_count[player][0];
+    diff += weight.value(indexX(x, ucptype, cboard+chand));
+    diff += weight.value(indexY(y, ucptype, cboard+chand));
+    if (cboard+chand > 1) 
+    {
+      diff -= weight.value(indexX(x, ucptype, cboard+chand-1));
+      diff -= weight.value(indexY(y, ucptype, cboard+chand-1));
+    }
+  }
+  // opponent
+  {
+    const int op_x = kings_x[Attack ? player : alt(player)];
+    const int op_y = kings_y[Attack ? player : alt(player)];
+    const int cur_board = ctype_board_count[alt(player)][cptype != ucptype];
+    const int cur_hand = (cptype == ucptype) ? state.countPiecesOnStand(alt(player), ucptype) : 0;
+    if (cur_board + cur_hand)
+    {
+      diff += -weight.value(indexX(op_x, cptype, cur_board+cur_hand));
+      diff += -weight.value(indexY(op_y, cptype, cur_board+cur_hand));
+      if (cur_board)
+      {
+	diff += -weight.value(indexXBoard(op_x, cptype, cur_board));
+	diff += -weight.value(indexYBoard(op_y, cptype, cur_board));
+      }
+    }
+    diff -= -weight.value(indexX(op_x, cptype, cur_board+cur_hand+1));
+    diff -= -weight.value(indexY(op_y, cptype, cur_board+cur_hand+1));
+    diff -= -weight.value(indexXBoard(op_x, cptype, cur_board+1));
+    diff -= -weight.value(indexYBoard(op_y, cptype, cur_board+1));
+  }
+
+  return last_values + ((player == BLACK) ? diff : -diff);
 }
 
 template <bool Attack>
@@ -318,3 +586,8 @@ namespace gpsshogi
   template class PtypeCountXYBase<true>;
   template class PtypeCountXYBase<false>;
 }
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
+
