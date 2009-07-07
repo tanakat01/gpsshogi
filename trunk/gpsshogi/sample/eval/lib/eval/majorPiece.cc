@@ -296,20 +296,22 @@ int gpsshogi::RookEffect::index(Player p, Position pos, Position king,
     + (promoted ? 306 : 0);
 }
 
+template <osl::Player RookOwner>
 osl::MultiInt gpsshogi::RookEffect::evalOne(const NumEffectState &state,
 				  const Position king,
 				  const Piece rook,
 				  const Offset dir,
 				  const MultiWeights& weights) const
 {
+  assert(rook.owner() == RookOwner);
   MultiInt value;
   for (Position pos = rook.position() + dir; state.getPieceAt(pos).isEmpty();
        pos += dir)
   {
     const MultiInt weight =
-      weights.value(index(rook.owner(), king, pos, dir.dy() == 0,
+      weights.value(index(RookOwner, king, pos, dir.dy() == 0,
 			rook.isPromoted()));
-    value += (rook.owner() == BLACK ? weight : -weight);
+    value += (RookOwner == BLACK ? weight : -weight);
   }
   return value;
 }
@@ -325,14 +327,28 @@ osl::MultiInt gpsshogi::RookEffect::eval(const NumEffectState &state, const Mult
     {
       const Position king =
 	state.getKingPosition(is_attack ? alt(p.owner()) : p.owner());
-      value += evalOne(state, king, p,
-		       Board_Table.getOffset(p.owner(), L), weights);
-      value += evalOne(state, king, p,
-		       Board_Table.getOffset(p.owner(), R), weights);
-      value += evalOne(state, king, p,
-		       Board_Table.getOffset(p.owner(), U), weights);
-      value += evalOne(state, king, p,
-		       Board_Table.getOffset(p.owner(), D), weights);
+      if (p.owner() == BLACK) 
+      {
+	value += evalOne<BLACK>(state, king, p,
+			 Board_Table.getOffset(p.owner(), L), weights);
+	value += evalOne<BLACK>(state, king, p,
+			 Board_Table.getOffset(p.owner(), R), weights);
+	value += evalOne<BLACK>(state, king, p,
+			 Board_Table.getOffset(p.owner(), U), weights);
+	value += evalOne<BLACK>(state, king, p,
+			 Board_Table.getOffset(p.owner(), D), weights);
+      }
+      else 
+      {
+	value += evalOne<WHITE>(state, king, p,
+			 Board_Table.getOffset(p.owner(), L), weights);
+	value += evalOne<WHITE>(state, king, p,
+			 Board_Table.getOffset(p.owner(), R), weights);
+	value += evalOne<WHITE>(state, king, p,
+			 Board_Table.getOffset(p.owner(), U), weights);
+	value += evalOne<WHITE>(state, king, p,
+			 Board_Table.getOffset(p.owner(), D), weights);
+      }
     }
   }
   return value;

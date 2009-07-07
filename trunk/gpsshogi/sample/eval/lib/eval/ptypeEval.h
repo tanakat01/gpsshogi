@@ -10,18 +10,29 @@ namespace gpsshogi
 {
   using namespace osl;
 
-  class PtypeCount : public FeaturesOneNonUniq
+  class PtypeCountFeatures : public FeaturesOneNonUniq
   {
   public:
-    PtypeCount() : FeaturesOneNonUniq(160) { }
+    PtypeCountFeatures() : FeaturesOneNonUniq(160) { }
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
     const std::string name() const { return "PtypeCount"; }
     void showAllOne(const Weights&,
 		    int n,
 		    std::ostream &os) const;
+
+    static int index(Ptype ptype, int count);
   };
 
+  class PtypeCount : public EvalComponentStages 
+  {
+  public:
+    PtypeCount() : EvalComponentStages(new PtypeCountFeatures()) {}
+    MultiInt evalWithUpdateMulti(
+      const NumEffectState& state,
+      Move moved,
+      const MultiInt &last_values) const;
+  };
 
   template <bool Attack>
   class PtypeCountXYBase : public FeaturesOneNonUniq
@@ -31,21 +42,57 @@ namespace gpsshogi
     PtypeCountXYBase() : FeaturesOneNonUniq(160 * (9 + 5)) { }
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
+    MultiInt evalWithUpdateMulti(
+      const NumEffectState& state,
+      Move moved,
+      const MultiInt &last_values, const MultiWeights&) const;
     void showAllOne(const Weights&,
 		    int n,
 		    std::ostream &os) const;
+    const std::string name() const 
+    { 
+      return Attack ? "PtypeCountXYAttack" : "PtypeCountXY"; 
+    }
+    static int indexX(int x, Ptype ptype, int count);
+    static int indexY(int y, Ptype ptype, int count);
+    static int indexXBoard(int x, Ptype ptype, int count);
+    static int indexYBoard(int y, Ptype ptype, int count);
   };
 
-  class PtypeCountXY : public PtypeCountXYBase<false>
+  class PtypeCountXY : public EvalComponentStages 
   {
   public:
-    const std::string name() const { return "PtypeCountXY"; }
+    PtypeCountXY() : EvalComponentStages(new PtypeCountXYBase<false>()) {}
+    MultiInt evalWithUpdateMulti(
+      const NumEffectState& state,
+      Move moved,
+      const MultiInt &last_values) const
+    {
+      if (moved.isPass())
+	return last_values;
+      if (moved.ptype() == KING) 
+	return evalMulti(state);
+      return static_cast<PtypeCountXYBase<false>&>(*delegate).evalWithUpdateMulti
+	(state, moved, last_values, weight);
+    }
   };
 
-  class PtypeCountXYAttack : public PtypeCountXYBase<true>
+  class PtypeCountXYAttack : public EvalComponentStages
   {
   public:
-    const std::string name() const { return "PtypeCountXYAttack"; }
+    PtypeCountXYAttack() : EvalComponentStages(new PtypeCountXYBase<true>()) {}
+    MultiInt evalWithUpdateMulti(
+      const NumEffectState& state,
+      Move moved,
+      const MultiInt &last_values) const
+    {
+      if (moved.isPass())
+	return last_values;
+      if (moved.ptype() == KING) 
+	return evalMulti(state);
+      return static_cast<PtypeCountXYBase<true>&>(*delegate).evalWithUpdateMulti
+	(state, moved, last_values, weight);
+    }
   };
 
   class PtypeYPawnY : public FeaturesOneNonUniq

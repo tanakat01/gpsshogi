@@ -114,6 +114,7 @@ namespace gpsshogi
   class RookEffect : public EvalComponentMulti
   {
   private:
+    template <Player RookOwner>
     MultiInt evalOne(const NumEffectState &state, const Position king,
 		     const Piece rook, const Offset dir, const MultiWeights&) const;
     int index(Player p, Position pos, Position king, bool horizontal,
