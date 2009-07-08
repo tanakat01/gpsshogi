@@ -132,6 +132,8 @@ namespace gpsshogi
     void features(const NumEffectState&, double& value,
 			  vector<std::pair<int, double> >&, int offset) const;
     virtual void featuresNonUniq(const NumEffectState& state, index_list_t&, int offset) const = 0;
+    void convert(const index_list_t&, double& value,
+		 vector<std::pair<int, double> >&, int offset) const;
   };
 
   /** MultiIntを使うfeature 重みは外部に持つ */
