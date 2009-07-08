@@ -155,8 +155,8 @@ public:
     const int progress = eval->progress(e.progress.progress());
     for (size_t i=0; i<eval->flat.size(); ++i)
     {
-      if (const ProgressBonus2 *p = dynamic_cast<const ProgressBonus2*>(&(eval->flat[i])))
-	e.flat[i] = p->eval(e.progress.progress16(BLACK), e.progress.progress16(WHITE));
+      if (const EvalProgress *p = dynamic_cast<const EvalProgress*>(&(eval->flat[i])))
+	e.flat[i] = p->eval(new_state, e.progress);
       else
 	e.flat[i] = eval->flat[i].evalWithUpdate(new_state, moved, e.flat[i]);
     }
@@ -419,7 +419,8 @@ OpenMidEndingBase::features(const NumEffectState& state, double& value,
 			    int offset) const
 {
   const int progress_max = progressMax();
-  const int progress = this->progress(state);
+  const osl::progress::ml::TestProgress raw_progress(state);
+  const int progress = this->progress(raw_progress.progress());
 #ifdef EVAL_QUAD
   const int c0 = progress_max/3, c1 = c0*2, w2 = progress_max - c1;
   const int flat_scale = c0 * w2;
@@ -431,7 +432,14 @@ OpenMidEndingBase::features(const NumEffectState& state, double& value,
   int dim = 0;
   for (size_t i=0; i<flat.size(); ++i) {
     double his_value = 0.0;
-    flat[i].features(state, his_value, out, offset+dim);
+    if (const EvalProgress *p = dynamic_cast<const EvalProgress*>(&flat[i])) 
+    {
+      index_list_t his_features;
+      p->featuresNonUniq(state, raw_progress, his_features, offset+dim);
+      flat[i].convert(his_features, his_value, out, offset+dim);
+    }
+    else
+      flat[i].features(state, his_value, out, offset+dim);
     value += his_value;
     dim += flat[i].dimension();
   }

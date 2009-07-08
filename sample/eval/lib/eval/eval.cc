@@ -226,12 +226,19 @@ void gpsshogi::
 EvalComponent::features(const NumEffectState& state, double& value,
 			vector<std::pair<int, double> >& out, int offset) const
 {
-  value = 0;
   index_list_t values;
   featuresNonUniq(state, values, offset);
 #ifndef L1BALL_NO_SORT
 #  error "add uniqWrite here"
 #endif
+  convert(values, value, out, offset);
+}
+
+void gpsshogi::
+EvalComponent::convert(const index_list_t& values, double& value,
+		       vector<std::pair<int, double> >& out, int offset) const
+{
+  value = 0;
   for (size_t i=0; i<values.size(); ++i) {
     value += this->value(values[i].first - offset) * values[i].second;
     out.push_back(std::make_pair(values[i].first, (double)values[i].second));

@@ -5,6 +5,7 @@
 #include "osl/state/numEffectState.h"
 #include "osl/stl/vector.h"
 #include "osl/progress/progress16.h"
+#include "osl/progress/ml/testProgress.h"
 
 namespace gpsshogi
 {
@@ -23,7 +24,20 @@ namespace gpsshogi
     const std::string name() const { return "ProgressBonus"; };
   };
 
-  class ProgressBonus2 : public EvalComponent
+  class EvalProgress 
+  {
+  public:
+    typedef const osl::progress::ml::TestProgress progress_t;
+    virtual ~EvalProgress();
+    virtual int eval(const osl::NumEffectState&, const osl::progress::ml::TestProgress&) const=0;
+    virtual void featuresNonUniq(const osl::state::NumEffectState &state, 
+				 const progress_t& progress,
+				 index_list_t &diffs,
+				 int offset) const=0;
+  };
+  
+
+  class ProgressBonus2 : public EvalComponent, public EvalProgress
   {
   private:
     int index(Progress16 black, Progress16 white) const
@@ -33,16 +47,20 @@ namespace gpsshogi
   public:
     ProgressBonus2() : EvalComponent(256) { }
     int eval(const osl::state::NumEffectState &state) const;
-    int eval(Progress16 black, Progress16 white) const;
+    int eval(const osl::NumEffectState&, const progress_t&) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+			 const progress_t& progress,
+			 index_list_t &diffs,
+			 int offset) const;
     void showSummary(std::ostream &os) const;
     const std::string name() const { return "ProgressBonus2"; };
     size_t maxActive() const { return 1; }
   };
 
-  class ProgressBonusAttackDefense : public EvalComponent
+  class ProgressBonusAttackDefense : public EvalComponent, public EvalProgress
   {
   private:
     int index(Progress16 attack, Progress16 defense) const
@@ -52,14 +70,19 @@ namespace gpsshogi
   public:
     ProgressBonusAttackDefense() : EvalComponent(256) { }
     int eval(const osl::state::NumEffectState &state) const;
+    int eval(const osl::NumEffectState&, const progress_t&) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 			 index_list_t&diffs,
+			 int offset) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+			 const progress_t& progress,
+			 index_list_t &diffs,
 			 int offset) const;
     const std::string name() const { return "ProgressBonusAttackDefense"; };
     size_t maxActive() const { return 2; }
   };
 
-  class ProgressBonusAttackDefenseAll : public EvalComponent
+  class ProgressBonusAttackDefenseAll : public EvalComponent, public EvalProgress
   {
   private:
     int index(Progress16 black_attack, Progress16 white_defense,
@@ -71,8 +94,13 @@ namespace gpsshogi
   public:
     ProgressBonusAttackDefenseAll() : EvalComponent(65536) { }
     int eval(const osl::state::NumEffectState &state) const;
+    int eval(const osl::NumEffectState&, const progress_t&) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 			 index_list_t&diffs,
+			 int offset) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+			 const progress_t& progress,
+			 index_list_t &diffs,
 			 int offset) const;
     const std::string name() const { return "ProgressBonusAttackDefenseAll"; };
     size_t maxActive() const { return 1; }
