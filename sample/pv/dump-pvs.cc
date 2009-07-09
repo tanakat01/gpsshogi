@@ -2,12 +2,15 @@
 #include <tchdb.h>
 #include "moves.pb.h"
 #include "osl/record/compactBoard.h"
+#include "osl/apply_move/applyMove.h"
 #include "osl/state/numEffectState.h"
 #include "osl/record/csaRecord.h"
 
 #include <iostream>
 #include <sstream>
+#include <boost/program_options.hpp>
 
+namespace po = boost::program_options;
 using namespace osl;
 
 static void valueToMoves(std::string str, std::vector<Move> &moves)
@@ -24,6 +27,29 @@ static void valueToMoves(std::string str, std::vector<Move> &moves)
 
 int main(int argc, char **argv)
 {
+  bool validate;
+  boost::program_options::options_description command_line_options;
+  command_line_options.add_options()
+    ("validate",
+     po::value<bool>(&validate)->default_value(false),
+     "validate PV file")
+    ;
+
+  po::variables_map vm;
+  try
+  {
+    po::store(po::parse_command_line(argc, argv, command_line_options),
+	      vm);
+    po::notify(vm);
+  }
+  catch (std::exception& e)
+  {
+    std::cerr << "error in parsing options" << std::endl
+	      << e.what() << std::endl;
+    std::cerr << command_line_options << std::endl;
+    return 1;
+  }
+
   TCHDB *hdb;
   hdb = tchdbnew();
 
@@ -50,16 +76,39 @@ int main(int argc, char **argv)
 	std::string k(key, key_len);
 	std::istringstream iss(k);
 	iss >> board;
-	std::cout << board.getState();
+	SimpleState state = board.getState();
 	std::string v(value, value_len);
 	std::vector<Move> moves;
 	valueToMoves(v, moves);
-	for (size_t i = 0; i < moves.size(); ++i)
-	{
-	  std::cout << record::csa::show(moves[i]) << " ";
-	}
-	std::cout << std::endl;
 	free(value);
+	if (!validate)
+	{
+	  std::cout << state;
+	  for (size_t i = 0; i < moves.size(); ++i)
+	  {
+	    std::cout << record::csa::show(moves[i]) << " ";
+	  }
+	  std::cout << std::endl;
+	}
+	else
+	{
+	  SimpleState new_state(state);
+	  for (size_t i = 0; i < moves.size(); ++i)
+	  {
+	    if (moves[i].isPass())
+	    {
+	      new_state.changeTurn();
+	      continue;
+	    }
+	    else if (!new_state.isValidMove(moves[i]))
+	    {
+	      std::cout << "Invalid move" << moves[i] << std::endl
+			<< new_state << std::endl;
+	      break;
+	    }
+	    apply_move::ApplyMoveOfTurn::doMove(new_state, moves[i]);
+	  }
+	}
       }
       free(key);
     }
