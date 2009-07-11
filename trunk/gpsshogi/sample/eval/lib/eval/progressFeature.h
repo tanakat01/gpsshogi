@@ -379,6 +379,35 @@ namespace gpsshogi
     }
   };
 
+  class Effect5x3PerEffectXT
+  {
+  private:
+    template <Player P>
+    static int index(Position king, Position target,
+		     int count)
+    {
+      const int king_x = (king.x() > 5 ? 10 - king.x() : king.x());
+      int x_diff = king.x() - target.x(); // [-4, 4]
+      if ((P == BLACK && (king.x() > 5)) ||
+	  (P == WHITE && (king.x() >= 5)))
+	x_diff = -x_diff;
+      const int y_diff = (P == BLACK ? king.y() - target.y() :
+			  target.y() - king.y()) + 2; // [-2, 2] + 2
+      return king_x - 1 + 5 * (x_diff + 4 +
+			       9 * (y_diff + 5 *  std::min(8, count)));
+    }
+  public:
+    enum { DIM = 2025 };
+    template <Player Defense>
+    static void features(Position king, Position target,
+			 int attack_count, int defense_count,
+			 int offset,
+			 IndexCacheI<MaxActiveWithDuplication> &out)
+    {
+      out.add(index<Defense>(king, target, attack_count) + offset, 1);
+    }
+  };
+
   typedef Feature5x3List<
     Effect5x3T,
     Feature5x3List<
@@ -392,7 +421,9 @@ namespace gpsshogi
 	    Feature5x3List<
 	      Effect5x3PerEffectDT,
 	      Feature5x3List<
-		Effect5x3PerEffectYT, Null5x3Type> > > > > > >
+		Effect5x3PerEffectYT,
+		Feature5x3List<
+		  Effect5x3PerEffectXT, Null5x3Type> > > > > > > >
   Effect5x3List;
   class Effect5x3Features : public EvalComponent
   {
@@ -588,7 +619,7 @@ namespace gpsshogi
       const int rook = mask.selectBit<ROOK>().countBit();
       const int bishop = mask.selectBit<BISHOP>().countBit();
       const int gold = mask.selectBit<GOLD>().countBit();
-      const int silver = mask.selectBit<SILVER>().countBit();
+      const int silver = (mask & ~state.promotedPieces()).selectBit<SILVER>().countBit();
       PieceMask promoted_pieces = mask & state.promotedPieces();
       promoted_pieces.clearBit<ROOK>();
       promoted_pieces.clearBit<BISHOP>();
@@ -622,7 +653,7 @@ namespace gpsshogi
       const int rook = mask.selectBit<ROOK>().countBit();
       const int bishop = mask.selectBit<BISHOP>().countBit();
       const int gold = mask.selectBit<GOLD>().countBit();
-      const int silver = mask.selectBit<SILVER>().countBit();
+      const int silver = (mask & ~state.promotedPieces()).selectBit<SILVER>().countBit();
       PieceMask promoted_pieces = mask & state.promotedPieces();
       promoted_pieces.clearBit<ROOK>();
       promoted_pieces.clearBit<BISHOP>();
@@ -661,7 +692,7 @@ namespace gpsshogi
       const int rook = mask.selectBit<ROOK>().countBit();
       const int bishop = mask.selectBit<BISHOP>().countBit();
       const int gold = mask.selectBit<GOLD>().countBit();
-      const int silver = mask.selectBit<SILVER>().countBit();
+      const int silver = (mask & ~state.promotedPieces()).selectBit<SILVER>().countBit();
       PieceMask promoted_pieces = mask & state.promotedPieces();
       promoted_pieces.clearBit<ROOK>();
       promoted_pieces.clearBit<BISHOP>();

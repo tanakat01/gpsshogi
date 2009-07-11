@@ -377,367 +377,64 @@ namespace gpsshogi
     const std::string name() const { return "ProgressPieceStand"; };
   };
 
-  class AttackPieces5x5 : public EvalComponent
+  class ProgressPieceKingRelative : public EvalComponent
   {
-    void effectPieces(
-      const osl::state::NumEffectState &state,
-      const osl::Player player,
-      int &rook, int &bishop, int &gold, int &silver,
-      int &promoted) const
-    {
-      const Position king = state.getKingPosition(alt(player));
-      const int min_x = std::max(1, king.x() - 2);
-      const int max_x = std::min(9, king.x() + 2);
-      const int min_y = std::max(1, king.y() - 2);
-      const int max_y = std::min(9, king.y() + 2);
-
-      PieceMask mask;
-      for (int y = min_y; y <= max_y; ++y)
-      {
-	for (int x = min_x; x <= max_x; ++x)
-	{
-	  const Position target(x, y);
-	  mask = mask | state.getEffect(target);
-	}
-      }
-      mask = mask & state.getOnBoardMask(player);
-
-      rook = mask.selectBit<ROOK>().countBit();
-      bishop = mask.selectBit<BISHOP>().countBit();
-      gold = mask.selectBit<GOLD>().countBit();
-      silver = mask.selectBit<SILVER>().countBit();
-      PieceMask promoted_pieces = mask & state.promotedPieces();
-      promoted_pieces.clearBit<ROOK>();
-      promoted_pieces.clearBit<BISHOP>();
-      promoted = std::min(promoted_pieces.countBit(), 4);
-    }
-    int index(int rook, int bishop, int gold, int silver, int promoted) const
-    {
-      assert(0 <= promoted && promoted <= 4);
-      return promoted + 5 * (silver + 5 * (gold + 5 * (bishop + 3 * rook)));
-    }
   public:
-    // rook, bishop, gold, silver, promoted (up to 4)
-    AttackPieces5x5() : EvalComponent(3 * 3 * 5 * 5 * 5) { }
-    int eval(const osl::state::NumEffectState& state) const
+    enum { ONE_DIM = 2142 };
+    ProgressPieceKingRelative() : EvalComponent(ONE_DIM * 2) { }
+    static int index(const Player player, const Position king,
+		     const Ptype ptype, const Position pos)
     {
-      int rook, bishop, gold, silver, promoted;
-      effectPieces(state, BLACK, rook, bishop, gold, silver, promoted);
-      const int black_index =
-	index(rook + state.countPiecesOnStand<ROOK>(BLACK),
-	      bishop + state.countPiecesOnStand<BISHOP>(BLACK),
-	      gold + state.countPiecesOnStand<GOLD>(BLACK),
-	      silver + state.countPiecesOnStand<SILVER>(BLACK),
-	      promoted);
-      effectPieces(state, WHITE, rook, bishop, gold, silver, promoted);
-      const int white_index =
-	index(rook + state.countPiecesOnStand<ROOK>(WHITE),
-	      bishop + state.countPiecesOnStand<BISHOP>(WHITE),
-	      gold + state.countPiecesOnStand<GOLD>(WHITE),
-	      silver + state.countPiecesOnStand<SILVER>(WHITE),
-	      promoted);
-      return value(black_index) + value(white_index);
+      const int x = std::abs(pos.x() - king.x());
+      const int y = (king.y() - pos.y()) *
+	(player == osl::BLACK ? 1 : -1) + 8;
+      return (ptype - osl::PTYPE_PIECE_MIN) * 17 * 9 + (x * 17 + y);
     }
-    void features(const osl::state::NumEffectState& state,
-		  double& value,
-		  osl::stl::vector<std::pair<int, double> >& out,
-		  int offset) const
+
+    static int index(const Player player, const Position king,
+		     const Piece piece)
     {
-      value = 0.0;
-      int rook, bishop, gold, silver, promoted;
-      effectPieces(state, BLACK, rook, bishop, gold, silver, promoted);
-      const int black_index =
-	index(rook + state.countPiecesOnStand<ROOK>(BLACK),
-	      bishop + state.countPiecesOnStand<BISHOP>(BLACK),
-	      gold + state.countPiecesOnStand<GOLD>(BLACK),
-	      silver + state.countPiecesOnStand<SILVER>(BLACK),
-	      promoted);
-      effectPieces(state, WHITE, rook, bishop, gold, silver, promoted);
-      out.push_back(std::make_pair(offset + black_index, 1));
-      value += this->value(black_index);
-      const int white_index =
-	index(rook + state.countPiecesOnStand<ROOK>(WHITE),
-	      bishop + state.countPiecesOnStand<BISHOP>(WHITE),
-	      gold + state.countPiecesOnStand<GOLD>(WHITE),
-	      silver + state.countPiecesOnStand<SILVER>(WHITE),
-	      promoted);
-      out.push_back(std::make_pair(offset + white_index, 1));
-      value += this->value(white_index);
+      return index(player, king, piece.ptype(), piece.position());
     }
-    const std::string name() const { return "AttackPieces5x5"; }
-  };
-
-  class AttackPieces5x5Y : public EvalComponent
-  {
-    void effectPieces(
-      const osl::state::NumEffectState &state,
-      const osl::Player player,
-      int &rook, int &bishop, int &gold, int &silver,
-      int &promoted) const
+    size_t maxActive() const { return 160; }
+    const std::string name() const { return "ProgressPieceKingRelative"; };
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &diffs) const
     {
-      const Position king = state.getKingPosition(alt(player));
-      const int min_x = std::max(1, king.x() - 2);
-      const int max_x = std::min(9, king.x() + 2);
-      const int min_y = std::max(1, king.y() - 2);
-      const int max_y = std::min(9, king.y() + 2);
-
-      PieceMask mask;
-      for (int y = min_y; y <= max_y; ++y)
+      const CArray<Position,2> kings = {{ 
+	  state.getKingPosition(BLACK),
+	  state.getKingPosition(WHITE),
+	}};
+      for (int i = 0; i < osl::Piece::SIZE; ++i)
       {
-	for (int x = min_x; x <= max_x; ++x)
-	{
-	  const Position target(x, y);
-	  mask = mask | state.getEffect(target);
-	}
-      }
-      mask = mask & state.getOnBoardMask(player);
-
-      rook = mask.selectBit<ROOK>().countBit();
-      bishop = mask.selectBit<BISHOP>().countBit();
-      gold = mask.selectBit<GOLD>().countBit();
-      silver = mask.selectBit<SILVER>().countBit();
-      PieceMask promoted_pieces = mask & state.promotedPieces();
-      promoted_pieces.clearBit<ROOK>();
-      promoted_pieces.clearBit<BISHOP>();
-      promoted = std::min(promoted_pieces.countBit(), 4);
-    }
-    int index(int rook, int bishop, int gold, int silver, int promoted,
-	      int king_y) const
-    {
-      assert(0 <= promoted && promoted <= 4);
-      return king_y - 1 +
-	9 * (promoted + 5 * (silver + 5 * (gold + 5 * (bishop + 3 * rook))));
-    }
-  public:
-    // rook, bishop, gold, silver, promoted (up to 4), king_y
-    AttackPieces5x5Y() : EvalComponent(3 * 3 * 5 * 5 * 5 * 9) { }
-    int eval(const osl::state::NumEffectState& state) const
-    {
-      int rook, bishop, gold, silver, promoted;
-      effectPieces(state, BLACK, rook, bishop, gold, silver, promoted);
-      const int black_index =
-	index(rook + state.countPiecesOnStand<ROOK>(BLACK),
-	      bishop + state.countPiecesOnStand<BISHOP>(BLACK),
-	      gold + state.countPiecesOnStand<GOLD>(BLACK),
-	      silver + state.countPiecesOnStand<SILVER>(BLACK),
-	      promoted,
-	      10 - state.getKingPosition<WHITE>().y());
-      effectPieces(state, WHITE, rook, bishop, gold, silver, promoted);
-      const int white_index =
-	index(rook + state.countPiecesOnStand<ROOK>(WHITE),
-	      bishop + state.countPiecesOnStand<BISHOP>(WHITE),
-	      gold + state.countPiecesOnStand<GOLD>(WHITE),
-	      silver + state.countPiecesOnStand<SILVER>(WHITE),
-	      promoted,
-	      state.getKingPosition<BLACK>().y());
-      return value(black_index) + value(white_index);
-    }
-    void features(const osl::state::NumEffectState& state,
-		  double& value,
-		  osl::stl::vector<std::pair<int, double> >& out,
-		  int offset) const
-    {
-      value = 0.0;
-      int rook, bishop, gold, silver, promoted;
-      effectPieces(state, BLACK, rook, bishop, gold, silver, promoted);
-      const int black_index =
-	index(rook + state.countPiecesOnStand<ROOK>(BLACK),
-	      bishop + state.countPiecesOnStand<BISHOP>(BLACK),
-	      gold + state.countPiecesOnStand<GOLD>(BLACK),
-	      silver + state.countPiecesOnStand<SILVER>(BLACK),
-	      promoted,
-	      10 - state.getKingPosition<WHITE>().y());
-      effectPieces(state, WHITE, rook, bishop, gold, silver, promoted);
-      out.push_back(std::make_pair(offset + black_index, 1));
-      value += this->value(black_index);
-      const int white_index =
-	index(rook + state.countPiecesOnStand<ROOK>(WHITE),
-	      bishop + state.countPiecesOnStand<BISHOP>(WHITE),
-	      gold + state.countPiecesOnStand<GOLD>(WHITE),
-	      silver + state.countPiecesOnStand<SILVER>(WHITE),
-	      promoted,
-	      state.getKingPosition<BLACK>().y());
-      out.push_back(std::make_pair(offset + white_index, 1));
-      value += this->value(white_index);
-    }
-    const std::string name() const { return "AttackPieces5x5Y"; }
-  };
-
-  class AttackPieces5x5X : public EvalComponent
-  {
-    void effectPieces(
-      const osl::state::NumEffectState &state,
-      const osl::Player player,
-      int &rook, int &bishop, int &gold, int &silver,
-      int &promoted) const
-    {
-      const Position king = state.getKingPosition(alt(player));
-      const int min_x = std::max(1, king.x() - 2);
-      const int max_x = std::min(9, king.x() + 2);
-      const int min_y = std::max(1, king.y() - 2);
-      const int max_y = std::min(9, king.y() + 2);
-
-      PieceMask mask;
-      for (int y = min_y; y <= max_y; ++y)
-      {
-	for (int x = min_x; x <= max_x; ++x)
-	{
-	  const Position target(x, y);
-	  mask = mask | state.getEffect(target);
-	}
-      }
-      mask = mask & state.getOnBoardMask(player);
-
-      rook = mask.selectBit<ROOK>().countBit();
-      bishop = mask.selectBit<BISHOP>().countBit();
-      gold = mask.selectBit<GOLD>().countBit();
-      silver = mask.selectBit<SILVER>().countBit();
-      PieceMask promoted_pieces = mask & state.promotedPieces();
-      promoted_pieces.clearBit<ROOK>();
-      promoted_pieces.clearBit<BISHOP>();
-      promoted = std::min(promoted_pieces.countBit(), 4);
-    }
-    int index(int rook, int bishop, int gold, int silver, int promoted,
-	      int king_x) const
-    {
-      assert(0 <= promoted && promoted <= 4);
-      if (king_x > 5)
-	king_x = 10 - king_x;
-      return king_x - 1 +
-	5 * (promoted + 5 * (silver + 5 * (gold + 5 * (bishop + 3 * rook))));
-    }
-  public:
-    // rook, bishop, gold, silver, promoted (up to 4), king_x
-    AttackPieces5x5X() : EvalComponent(3 * 3 * 5 * 5 * 5 * 5) { }
-    int eval(const osl::state::NumEffectState& state) const
-    {
-      int rook, bishop, gold, silver, promoted;
-      effectPieces(state, BLACK, rook, bishop, gold, silver, promoted);
-      const int black_index =
-	index(rook + state.countPiecesOnStand<ROOK>(BLACK),
-	      bishop + state.countPiecesOnStand<BISHOP>(BLACK),
-	      gold + state.countPiecesOnStand<GOLD>(BLACK),
-	      silver + state.countPiecesOnStand<SILVER>(BLACK),
-	      promoted,
-	      state.getKingPosition<WHITE>().x());
-      effectPieces(state, WHITE, rook, bishop, gold, silver, promoted);
-      const int white_index =
-	index(rook + state.countPiecesOnStand<ROOK>(WHITE),
-	      bishop + state.countPiecesOnStand<BISHOP>(WHITE),
-	      gold + state.countPiecesOnStand<GOLD>(WHITE),
-	      silver + state.countPiecesOnStand<SILVER>(WHITE),
-	      promoted,
-	      state.getKingPosition<BLACK>().x());
-      return value(black_index) + value(white_index);
-    }
-    void features(const osl::state::NumEffectState& state,
-		  double& value,
-		  osl::stl::vector<std::pair<int, double> >& out,
-		  int offset) const
-    {
-      value = 0.0;
-      int rook, bishop, gold, silver, promoted;
-      effectPieces(state, BLACK, rook, bishop, gold, silver, promoted);
-      const int black_index =
-	index(rook + state.countPiecesOnStand<ROOK>(BLACK),
-	      bishop + state.countPiecesOnStand<BISHOP>(BLACK),
-	      gold + state.countPiecesOnStand<GOLD>(BLACK),
-	      silver + state.countPiecesOnStand<SILVER>(BLACK),
-	      promoted,
-	      state.getKingPosition<WHITE>().x());
-      effectPieces(state, WHITE, rook, bishop, gold, silver, promoted);
-      out.push_back(std::make_pair(offset + black_index, 1));
-      value += this->value(black_index);
-      const int white_index =
-	index(rook + state.countPiecesOnStand<ROOK>(WHITE),
-	      bishop + state.countPiecesOnStand<BISHOP>(WHITE),
-	      gold + state.countPiecesOnStand<GOLD>(WHITE),
-	      silver + state.countPiecesOnStand<SILVER>(WHITE),
-	      promoted,
-	      state.getKingPosition<BLACK>().x());
-      out.push_back(std::make_pair(offset + white_index, 1));
-      value += this->value(white_index);
-    }
-    const std::string name() const { return "AttackPieces5x5X"; }
-  };
-  class EffectState5x5 : public EvalComponent
-  {
-  private:
-    template <Player Attack, class Cache>
-    void feature(const NumEffectState &state,
-		 Cache &features) const
-    {
-      const Position king =
-	state.getKingPosition<PlayerTraits<Attack>::opponent>();
-      const int min_x = std::max(1, king.x() - 2);
-      const int max_x = std::min(9, king.x() + 2);
-      const int min_y = std::max(1, king.y() - 2);
-      const int max_y = std::min(9, king.y() + 2);
-
-      for (int y = min_y; y <= max_y; ++y)
-      {
-	for (int x = min_x; x <= max_x; ++x)
-	{
-	  const Position target(x, y);
-	  const NumBitmapEffect effect = state.getEffect(target);
-	  const int effect_diff = effect.countEffect(Attack) -
-	    effect.countEffect(PlayerTraits<Attack>::opponent);
-	  const int x_diff = std::abs(x - king.x()); // [0, 2]
-	  // [-2, 2]
-	  const int y_diff = (Attack == BLACK ? king.y() - y : y - king.y());
-	  int index = std::max(std::min(effect_diff, 2), -2) + 2 + 5 * x_diff +
-	    5 * 3 * (y_diff + 2);
-	  features.add(index, 1);
-	}
+	const osl::Piece piece = state.getPieceOf(i);
+	if (piece.ptype() == osl::KING || !piece.isOnBoard())
+	  continue;
+	Player pl = piece.owner();
+	const int index_attack = index(piece.owner(), kings[alt(pl)],
+				       piece);
+	const int index_defense = index(piece.owner(), kings[pl],
+					piece) + ONE_DIM;
+	diffs.add(index_attack, 1);
+	diffs.add(index_defense, 1);
       }
     }
-  public:
-    // 3 * 5 * 5 (x, y, effect)
-    EffectState5x5() : EvalComponent(75) { }
     int eval(const NumEffectState &state) const
     {
+      IndexCacheI<MaxActiveWithDuplication> values;
       int result = 0;
-      IndexCacheI<100> feature_value;
-      feature<BLACK>(state, feature_value);
-      feature<WHITE>(state, feature_value);
-      for (size_t i = 0; i < feature_value.size(); ++i)
+      featuresOneNonUniq(state, values);
+      for (size_t i = 0; i < values.size(); ++i)
       {
-	result += value(feature_value[i].first) * feature_value[i].second;
+	result += this->value(values[i].first) * values[i].second;
       }
       return result;
     }
-    void features(const NumEffectState& state,
-		  double& value,
-		  vector<std::pair<int, double> >& out,
-		  int offset) const
-    {
-      IndexCache<100> feature_value;
-      feature<BLACK>(state, feature_value);
-      feature<WHITE>(state, feature_value);
-      size_t start = out.size();
-      feature_value.uniqWrite(out, offset);
-      value = 0.0;
-      for (size_t i = start; i < out.size(); ++i)
-      {
-	value += this->value(out[i].first - offset) * out[i].second;
-      }
-    }
-    const std::string name() const { return "EffectState5x5"; }
-    void showSummary(std::ostream &os) const
-    {
-      for (int effect = 0; effect < 5; ++effect)
-      {
-	for (int y = 0; y < 5; ++y)
-	{
-	  for (int x = 0; x < 3; ++x)
-	  {
-	    os << value(effect + 5 * x + 5 * 3 * y) << " ";
-	  }
-	  os << std::endl;
-	}
-	os << std::endl;
-      }
-    }
+#if 0
+    int evalWithUpdate(const NumEffectState& state,
+		       Move moved,
+		       const int &last_values) const;
+#endif
   };
 };
 
@@ -838,6 +535,7 @@ gpsshogi::EffectProgressFeatureEval::EffectProgressFeatureEval()
   all.push_back(new Effect5x3Features);
   all.push_back(new ProgressPieceStand);
   all.push_back(new Effect5x5Features);
+  all.push_back(new ProgressPieceKingRelative);
   addFinished();
 }
 
