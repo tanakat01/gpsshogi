@@ -1,5 +1,6 @@
+# generated Mon Jun 15 10:07:50 2009
 #* all
-Effect5x3Features 2975
+Effect5x3Features 5000
 ProgressPieceStand 40
 Effect5x5Features 16950
 MaxProgress 1
