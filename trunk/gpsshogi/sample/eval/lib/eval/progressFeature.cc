@@ -398,8 +398,8 @@ namespace gpsshogi
     }
     size_t maxActive() const { return 160; }
     const std::string name() const { return "ProgressPieceKingRelative"; };
-    void featuresOneNonUniq(const NumEffectState &state,
-			    IndexCacheI<MaxActiveWithDuplication> &diffs) const
+    void featuresNonUniq(const NumEffectState &state,
+			 index_list_t &diffs, int offset) const
     {
       const CArray<Position,2> kings = {{ 
 	  state.getKingPosition(BLACK),
@@ -415,15 +415,15 @@ namespace gpsshogi
 				       piece);
 	const int index_defense = index(piece.owner(), kings[pl],
 					piece) + ONE_DIM;
-	diffs.add(index_attack, 1);
-	diffs.add(index_defense, 1);
+	diffs.add(index_attack + offset, 1);
+	diffs.add(index_defense + offset, 1);
       }
     }
     int eval(const NumEffectState &state) const
     {
-      IndexCacheI<MaxActiveWithDuplication> values;
+      index_list_t values;
       int result = 0;
-      featuresOneNonUniq(state, values);
+      featuresNonUniq(state, values, 0);
       for (size_t i = 0; i < values.size(); ++i)
       {
 	result += this->value(values[i].first) * values[i].second;
@@ -535,7 +535,6 @@ gpsshogi::EffectProgressFeatureEval::EffectProgressFeatureEval()
   all.push_back(new Effect5x3Features);
   all.push_back(new ProgressPieceStand);
   all.push_back(new Effect5x5Features);
-  all.push_back(new ProgressPieceKingRelative);
   addFinished();
 }
 
