@@ -68,31 +68,31 @@ private:
   EvalDebug *debug;
 };
 
-class TestEvalDebugModel;
-class TestEvalDebug : public QWidget
+class OpenMidEndingEvalDebugModel;
+class OpenMidEndingEvalDebug : public QWidget
 {
   Q_OBJECT
 public:
-  TestEvalDebug(
+  OpenMidEndingEvalDebug(
     const osl::state::NumEffectState &s,
     QWidget *parent = 0, const char *name = 0);
   void setStatus(const osl::state::SimpleState &state);
 private:
-  TestEvalDebugModel *model;
+  OpenMidEndingEvalDebugModel *model;
 };
 
-class TestEvalDebugDialog : public QDialog
+class OpenMidEndingEvalDebugDialog : public QDialog
 {
   Q_OBJECT
 public:
-  TestEvalDebugDialog(const osl::state::SimpleState &s,
+  OpenMidEndingEvalDebugDialog(const osl::state::SimpleState &s,
 		      QWidget *parent = 0, const char *name = 0);
 public slots:
   void setStatus(const osl::state::SimpleState &state,
 		 const osl::stl::vector<osl::Move> &,
 		 int, osl::Move);
 private:
-  TestEvalDebug *debug;
+  OpenMidEndingEvalDebug *debug;
 };
 
 #endif // _EVAL_DEBUG_H

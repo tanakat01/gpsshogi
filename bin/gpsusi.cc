@@ -78,7 +78,7 @@ struct ThreadRun
 void do_search(std::ostream& os)
 {
     static osl::record::opening::WeightedBook book(OslConfig::openingBook());
-    search_player = new game_playing::AlphaBeta2TestEvalPlayer;
+    search_player = new game_playing::AlphaBeta2OpenMidEndingEvalPlayer;
     search_player->setNextIterationCoefficient(1.7);
     if (OslConfig::isMemoryLimitEffective()) 
     {
@@ -151,7 +151,7 @@ void play(std::istream& is, std::ostream& os)
 	std::cerr << "recv: " << line << "\n" << std::flush;
       }
 	if (line == "isready") {
-	    eval::ml::TestEval::setUp();
+	    eval::ml::OpenMidEndingEval::setUp();
 	    progress::ml::TestProgress::setUp();
 	    eval::ProgressEval::setUp();
 	    rating::StandardFeatureSet::instance();

@@ -200,8 +200,8 @@ int main(int argc, char **argv)
   if (! high_rating_only)
     min_rating = 0;
 
-  if (!osl::eval::ml::TestEval::setUp()) {
-    std::cerr << "TestEval set up failed";
+  if (!osl::eval::ml::OpenMidEndingEval::setUp()) {
+    std::cerr << "OpenMidEndingEval set up failed";
     // fall through as this might not be fatal depending on eval type used
   }
   if (!osl::progress::ml::TestProgress::setUp()) {

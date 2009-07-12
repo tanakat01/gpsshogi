@@ -23,12 +23,12 @@
 namespace po = boost::program_options;
 using namespace osl;
 
-class AlphaBeta2Test : public AlphaBeta2TestEval
+class AlphaBeta2Test : public AlphaBeta2OpenMidEndingEval
 {
 public:
   AlphaBeta2Test(const NumEffectState& s, checkmate_t& checker,
 		 SimpleHashTable *t, CountRecorder&r)
-    : AlphaBeta2TestEval(s, checker, t, r) { }
+    : AlphaBeta2OpenMidEndingEval(s, checker, t, r) { }
 
   void computeMoves(int limit,
 		    const int step, 
@@ -127,7 +127,7 @@ struct ComputePV
 
     PvPerIter pv_moves;
     pv_moves.set_ply(ply);
-    eval::ml::TestEval eval(state);
+    eval::ml::OpenMidEndingEval eval(state);
     pv_moves.set_static_value(eval.value());
     pv_moves.set_progress(eval.progress16().value());
     searcher.computeMoves(
@@ -234,7 +234,7 @@ int main(int argc, char **argv)
     return 1;
   }
 
-  if (!eval::ml::TestEval::setUp())
+  if (!eval::ml::OpenMidEndingEval::setUp())
   {
     std::cerr << "Failed to load eval data" << std::endl;
     return 1;

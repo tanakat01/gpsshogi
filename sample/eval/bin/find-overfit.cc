@@ -61,8 +61,8 @@ int main(int argc, char **argv)
     return 1;
   }
 
-  if (!osl::eval::ml::TestEval::setUp()) {
-    std::cerr << "TestEval set up failed";
+  if (!osl::eval::ml::OpenMidEndingEval::setUp()) {
+    std::cerr << "OpenMidEndingEval set up failed";
     return 1;
   }
   if (!osl::progress::ml::TestProgress::setUp()) {
