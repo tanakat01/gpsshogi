@@ -5,7 +5,7 @@
 #include "osl/state/numEffectState.h"
 #include "osl/stl/vector.h"
 #include "osl/progress/progress16.h"
-#include "osl/progress/ml/testProgress.h"
+#include "osl/progress/ml/newProgress.h"
 
 namespace gpsshogi
 {

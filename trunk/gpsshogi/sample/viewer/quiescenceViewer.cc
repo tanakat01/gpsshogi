@@ -3,7 +3,7 @@
 
 #include "gpsshogi/gui/board.h"
 
-#include "osl/eval/ml/testEval.h"
+#include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/search/quiescenceSearch2.h"
 #include "osl/apply_move/applyMove.h"
 

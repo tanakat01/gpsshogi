@@ -12,7 +12,7 @@
 
 #include "osl/progress/effect5x3.h"
 #include "osl/progress/effect5x3d.h"
-#include "osl/progress/ml/testProgress.h"
+#include "osl/progress/ml/newProgress.h"
 #include "osl/stl/stack.h"
 
 #include <iomanip>

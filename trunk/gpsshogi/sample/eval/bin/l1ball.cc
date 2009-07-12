@@ -9,8 +9,8 @@
 #include "osl/record/kisen.h"
 #include "osl/state/numEffectState.h"
 #include "osl/apply_move/applyMove.h"
-#include "osl/eval/ml/testEval.h"
-#include "osl/progress/ml/testProgress.h"
+#include "osl/eval/ml/openMidEndingEval.h"
+#include "osl/progress/ml/newProgress.h"
 #include "osl/misc/milliSeconds.h"
 #include "osl/misc/ncores.h"
 

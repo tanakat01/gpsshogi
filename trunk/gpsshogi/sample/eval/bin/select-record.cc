@@ -11,8 +11,8 @@
 #include "osl/state/numEffectState.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/misc/milliSeconds.h"
-#include "osl/eval/ml/testEval.h"
-#include "osl/progress/ml/testProgress.h"
+#include "osl/eval/ml/openMidEndingEval.h"
+#include "osl/progress/ml/newProgress.h"
 
 #include <boost/thread/thread.hpp>
 #include <boost/ptr_container/ptr_vector.hpp>
