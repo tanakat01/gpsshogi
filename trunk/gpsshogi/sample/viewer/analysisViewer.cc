@@ -54,7 +54,7 @@
 using gpsshogi::gui::Util;
 
 const QString AnalysisViewer::PROGRESS_ALPHA_BETA = QString("Progress Alpha Beta2");
-const QString AnalysisViewer::TEST_ALPHA_BETA = QString("TestEval Alpha Beta2");
+const QString AnalysisViewer::TEST_ALPHA_BETA = QString("OpenMidEndingEval Alpha Beta2");
 
 
 static void generateMoves(const osl::SimpleHashRecord *record,
@@ -715,7 +715,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   }
   else if (algorithm == TEST_ALPHA_BETA)
   {
-    player.reset(new osl::game_playing::AlphaBeta2TestEvalPlayer());
+    player.reset(new osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer());
   }
  else
   {

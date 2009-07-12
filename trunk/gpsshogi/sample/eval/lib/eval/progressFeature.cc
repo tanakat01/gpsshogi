@@ -11,16 +11,16 @@
 #include <iostream>
 #include <cmath>
 
-typedef osl::eval::ml::TestEval test_eval_t;
+typedef osl::eval::ml::OpenMidEndingEval ome_eval_t;
 
 gpsshogi::
 ProgressFeatureBase::ProgressFeatureBase()
   : max_progress(32)
 {
-  assert(test_eval_t::initialized());
+  assert(ome_eval_t::initialized());
   static bool initialized = false;
   if (! initialized) {
-    test_eval_t::setUp();
+    ome_eval_t::setUp();
     initialized = true;
   }
 }
@@ -56,7 +56,7 @@ class gpsshogi::ProgressFeatureBase::Stack : public EvalValueStack
   enum { OthersLimit = 16 };
   struct Entry
   {
-    test_eval_t test_eval;
+    ome_eval_t test_eval;
     int eval_value;
     CArray<int,OthersLimit> all;
     explicit Entry(const NumEffectState& state=NumEffectState(SimpleState(HIRATE))) 
@@ -113,7 +113,7 @@ ProgressFeatureBase::newStack(const NumEffectState& state)
 int gpsshogi::
 ProgressFeatureBase::pawnValue() const
 {
-  return test_eval_t::captureValue(newPtypeO(WHITE, PAWN))/2;
+  return ome_eval_t::captureValue(newPtypeO(WHITE, PAWN))/2;
 }
 
 int gpsshogi::
@@ -130,7 +130,7 @@ ProgressFeatureBase::progress(const NumEffectState& state) const
 int gpsshogi::
 ProgressFeatureBase::eval(const NumEffectState& state) const
 {
-  test_eval_t eval(state);
+  ome_eval_t eval(state);
   int progress = 0;
   for (size_t i=0; i<all.size(); ++i) {
     const int value = all[i].eval(state);
@@ -212,7 +212,7 @@ ProgressFeatureBase::features(const NumEffectState& state, double& value,
 			   vector<std::pair<int, double> >& out,
 			   int offset) const
 {
-  test_eval_t eval(state);
+  ome_eval_t eval(state);
 #ifndef L1BALL_NO_SORT
   const size_t org_size = out.size();  
 #endif

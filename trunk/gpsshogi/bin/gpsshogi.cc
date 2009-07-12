@@ -74,7 +74,7 @@ SearchPlayer *makePlayer(const std::string& eval_type, bool use_alpha_beta)
 #ifndef MINIMAL
     if (eval_type == "test")
 #endif
-      return new AlphaBeta2TestEvalPlayer();
+      return new AlphaBeta2OpenMidEndingEvalPlayer();
 #ifndef MINIMAL
     if (eval_type != "progress")
       std::cerr << "unsupported eval type " << eval_type << "\n";
@@ -168,8 +168,8 @@ void play(int argc,char **argv)
     = ( true
 #endif
        ? (eval_options.pair_table_filename.empty() 
-	  ? eval::ml::TestEval::setUp()
-	  : eval::ml::TestEval::setUp(eval_options.pair_table_filename.c_str()))
+	  ? eval::ml::OpenMidEndingEval::setUp()
+	  : eval::ml::OpenMidEndingEval::setUp(eval_options.pair_table_filename.c_str()))
 #ifndef MINIMAL
        : (eval_options.pair_table_filename.empty() 
 	  ? eval::ProgressEval::setUp()

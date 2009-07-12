@@ -51,7 +51,7 @@ Viewer::Viewer(QWidget *parent, const char *name)
   : QTabWidget(parent, name), chatIcon(false)
 {
   osl::eval::ProgressEval::setUp();
-  osl::eval::ml::TestEval::setUp();
+  osl::eval::ml::OpenMidEndingEval::setUp();
   osl::eval::ml::TestProgress::setUp();
   kifuViewer = new KifuViewer(this);
   addTab(kifuViewer, "Kifu");
@@ -124,7 +124,7 @@ const EvalInfo Viewer::evalState()
   if (nState.getKingPiece(osl::BLACK).isOnBoard() &&
       nState.getKingPiece(osl::WHITE).isOnBoard())
   {
-    osl::eval::ml::TestEval eval(nState);
+    osl::eval::ml::OpenMidEndingEval eval(nState);
     result.total =
       eval.value() / osl::progress::ml::TestProgress::maxProgress();;
     result.opening = eval.openingValue();
@@ -818,8 +818,8 @@ void Viewer::evalDebug()
 void Viewer::testEvalDebug()
 {
   TabChild *child = (TabChild *)currentPage();
-  TestEvalDebugDialog *dialog = new TestEvalDebugDialog(child->getState(),
-							this);
+  OpenMidEndingEvalDebugDialog *dialog =
+    new OpenMidEndingEvalDebugDialog(child->getState(), this);
   if (child->inherits("BoardTabChild"))
   {
     BoardTabChild *board_tab_child = (BoardTabChild *)child;

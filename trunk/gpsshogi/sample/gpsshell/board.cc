@@ -142,7 +142,7 @@ Board::showEval(const std::string& name) const
   if (name == "test") 
   {
     osl::progress::ml::TestProgress progress(state);
-    osl::eval::ml::TestEval eval(state);
+    osl::eval::ml::OpenMidEndingEval eval(state);
     std::cout << "É¾²ÁÃÍ: "
 	      << eval.value() << " ("
 	      << eval.openingValue()*progress.maxProgress() << " "

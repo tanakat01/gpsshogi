@@ -95,7 +95,7 @@ struct ComputePV
 
       SimpleHashTable table(std::numeric_limits<size_t>::max(), 200);
       table.setVerbose(2); // debug
-      AlphaBeta2TestEval searcher(state, checker, &table, recorder);
+      AlphaBeta2OpenMidEndingEval searcher(state, checker, &table, recorder);
       searcher.setHistory(history);
 
       MoveWithComment pv;
@@ -173,7 +173,7 @@ int main(int argc, char **argv)
     return 1;
   }
 
-  if (!eval::ml::TestEval::setUp())
+  if (!eval::ml::OpenMidEndingEval::setUp())
   {
     std::cerr << "Failed to load eval data" << std::endl;
     return 1;

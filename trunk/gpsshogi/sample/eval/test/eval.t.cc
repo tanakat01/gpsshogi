@@ -26,7 +26,7 @@ class EvalTest : public testing::Test
 protected:
   void SetUp()
   {
-    osl::eval::ml::TestEval::setUp();
+    osl::eval::ml::OpenMidEndingEval::setUp();
     osl::progress::ml::TestProgress::setUp();
   }
   int Gold() { return gpsshogi::PieceEval().value(GOLD); }
@@ -90,7 +90,7 @@ protected:
   }
 };
 
-TEST_F(EvalTest, testStableTestEval)
+TEST_F(EvalTest, testStableOpenMidEndingEval)
 {  
   gpsshogi::StableOpenMidEnding eval;
   {
@@ -107,7 +107,7 @@ TEST_F(EvalTest, testStableTestEval)
   ASSERT_TRUE(ifs);
   std::string file_name;
 
-  osl::eval::ml::TestEval::setUp();
+  osl::eval::ml::OpenMidEndingEval::setUp();
   osl::progress::ml::TestProgress::setUp();
   for (int i=0;i<(isShortTest ? 10 : 200) && (ifs >> file_name) ; i++)
   {
@@ -117,7 +117,7 @@ TEST_F(EvalTest, testStableTestEval)
     const Record rec=CsaFile(file_name).getRecord();
     const vector<osl::Move> moves=rec.getMoves();
     NumEffectState state(rec.getInitialState());
-    osl::eval::ml::TestEval test_eval(state);
+    osl::eval::ml::OpenMidEndingEval test_eval(state);
     for (unsigned int i=0; i<moves.size(); i++){
       const Move m = moves[i];
       ApplyMoveOfTurn::doMove(state, m);
@@ -180,7 +180,7 @@ TEST_F(EvalTest, testAllDifferential)
 
 TEST_F(EvalTest, testConstruct)
 {
-  ASSERT_TRUE(osl::eval::ml::TestEval::setUp());
+  ASSERT_TRUE(osl::eval::ml::OpenMidEndingEval::setUp());
   ASSERT_TRUE(osl::progress::ml::TestProgress::setUp());
   gpsshogi::PieceEval eval;
   gpsshogi::RichEval reval(0);

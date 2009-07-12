@@ -117,8 +117,8 @@ int main(int argc, char **argv)
   {
     const bool load_success 
       = eval_options.pair_table_filename.empty() 
-      ? eval::ml::TestEval::setUp()
-      : eval::ml::TestEval::setUp(eval_options.pair_table_filename.c_str());
+      ? eval::ml::OpenMidEndingEval::setUp()
+      : eval::ml::OpenMidEndingEval::setUp(eval_options.pair_table_filename.c_str());
     if (! load_success)
     {
       std::cerr << eval_options.pair_table_filename << " read error\n";
@@ -172,7 +172,7 @@ int main(int argc, char **argv)
       processFile<AlphaBeta3>(filename);
     else if (use_test_eval)
 #endif
-      processFile<AlphaBeta2TestEval>(filename);
+      processFile<AlphaBeta2OpenMidEndingEval>(filename);
 #ifndef MINIMAL
     else
       processFile<AlphaBeta2ProgressEval>(filename);

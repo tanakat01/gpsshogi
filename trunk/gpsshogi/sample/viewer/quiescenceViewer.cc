@@ -50,7 +50,7 @@ bool QuiescenceViewer::analyze(const osl::state::SimpleState& s,
       ? moves[moves.size() - 1] 
       : osl::Move::PASS(osl::alt(initialState.getTurn()));
  
-  analyze<osl::eval::ml::TestEval>(initialState, last_move, depth);
+  analyze<osl::eval::ml::OpenMidEndingEval>(initialState, last_move, depth);
 
   return true;
 }

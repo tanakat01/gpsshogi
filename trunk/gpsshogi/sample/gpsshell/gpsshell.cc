@@ -1174,7 +1174,7 @@ int main(int argc, char **argv)
 {
   Poco::Net::HTTPStreamFactory::registerFactory();
   osl::eval::ProgressEval::setUp();
-  osl::eval::ml::TestEval::setUp();
+  osl::eval::ml::OpenMidEndingEval::setUp();
   osl::progress::ml::TestProgress::setUp();
   board.reset(new gpsshell::Board());
 
