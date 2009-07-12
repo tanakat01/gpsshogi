@@ -127,6 +127,9 @@ struct ComputePV
 
     PvPerIter pv_moves;
     pv_moves.set_ply(ply);
+    eval::ml::TestEval eval(state);
+    pv_moves.set_static_value(eval.value());
+    pv_moves.set_progress(eval.progress16().value());
     searcher.computeMoves(
       limit, 200, 400,
       std::numeric_limits<size_t>::max(),
