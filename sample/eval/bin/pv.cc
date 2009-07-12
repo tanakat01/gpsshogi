@@ -9,8 +9,8 @@
 #include "osl/move_generator/legalMoves.h"
 #include "osl/record/csaRecord.h"
 #include "osl/misc/perfmon.h"
-#include "osl/eval/ml/testEval.h"
-#include "osl/progress/ml/testProgress.h"
+#include "osl/eval/ml/openMidEndingEval.h"
+#include "osl/progress/ml/newProgress.h"
 #include <boost/program_options.hpp>
 #include <boost/scoped_ptr.hpp>
 #include <iostream>

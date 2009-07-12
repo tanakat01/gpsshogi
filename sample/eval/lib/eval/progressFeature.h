@@ -4,7 +4,7 @@
 #define _PROGRESSFEATURE_H
 
 #include "eval/eval.h"
-#include "osl/eval/ml/testEval.h"
+#include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/misc/loki.h"
 #include <algorithm>
 namespace gpsshogi

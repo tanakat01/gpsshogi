@@ -5,7 +5,7 @@
 #include "eval/progress.h"
 #include "osl/record/csaRecord.h"
 #include "osl/eval/progressEval.h"
-#include "osl/progress/ml/testProgress.h"
+#include "osl/progress/ml/newProgress.h"
 #include "osl/apply_move/applyMove.h"
 #include <boost/scoped_ptr.hpp>
 #include <boost/program_options.hpp>

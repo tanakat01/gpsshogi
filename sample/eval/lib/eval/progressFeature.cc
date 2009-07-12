@@ -1,7 +1,7 @@
 /* progressFeature.cc
  */
 #include "eval/progressFeature.h"
-#include "osl/eval/ml/testEval.h"
+#include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/stl/stack.h"
 #include "osl/progress/effect5x3.h"
 #include "osl/pieceStand.h"

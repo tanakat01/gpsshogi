@@ -14,7 +14,7 @@
 #include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/eval/progressEval.h"
-#include "osl/progress/ml/testProgress.h"
+#include "osl/progress/ml/newProgress.h"
 #include "osl/moveLogProb.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/misc/log/htmlPerformanceLog.h"

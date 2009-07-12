@@ -4,8 +4,8 @@
 #include "osl/apply_move/applyMove.h"
 #include "osl/state/numEffectState.h"
 #include "osl/record/kisen.h"
-#include "osl/eval/ml/testEval.h"
-#include "osl/progress/ml/testProgress.h"
+#include "osl/eval/ml/openMidEndingEval.h"
+#include "osl/progress/ml/newProgress.h"
 
 #include <boost/program_options.hpp>
 #include <boost/scoped_ptr.hpp>

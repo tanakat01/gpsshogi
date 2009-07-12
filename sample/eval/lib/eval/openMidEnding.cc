@@ -14,7 +14,7 @@
 #include "eval/ptypeEval.h"
 #include "eval/pieceEvalComponent.h"
 #include "eval/ptypeEval.h"
-#include "osl/progress/ml/testProgress.h"
+#include "osl/progress/ml/newProgress.h"
 #include "osl/stl/stack.h"
 
 #include <iomanip>

@@ -11,7 +11,7 @@
 #include "osl/eval/progressEval.h"
 #include "osl/eval/endgame/attackDefense.h"
 #include "osl/eval/endgame/kingPieceValues.h"
-#include "osl/eval/ml/testEval.h"
+#include "osl/eval/ml/openMidEndingEval.h"
 
 using namespace osl::eval::ml;
 
