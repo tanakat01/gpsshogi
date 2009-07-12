@@ -141,7 +141,7 @@ Board::showEval(const std::string& name) const
   osl::NumEffectState state = getState();
   if (name == "test") 
   {
-    osl::progress::ml::TestProgress progress(state);
+    osl::progress::ml::NewProgress progress(state);
     osl::eval::ml::OpenMidEndingEval eval(state);
     std::cout << "É¾²ÁÃÍ: "
 	      << eval.value() << " ("

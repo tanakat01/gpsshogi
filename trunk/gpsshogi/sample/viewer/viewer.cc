@@ -52,7 +52,7 @@ Viewer::Viewer(QWidget *parent, const char *name)
 {
   osl::eval::ProgressEval::setUp();
   osl::eval::ml::OpenMidEndingEval::setUp();
-  osl::eval::ml::TestProgress::setUp();
+  osl::eval::ml::NewProgress::setUp();
   kifuViewer = new KifuViewer(this);
   addTab(kifuViewer, "Kifu");
   analysisViewer = 0;
@@ -126,7 +126,7 @@ const EvalInfo Viewer::evalState()
   {
     osl::eval::ml::OpenMidEndingEval eval(nState);
     result.total =
-      eval.value() / osl::progress::ml::TestProgress::maxProgress();;
+      eval.value() / osl::progress::ml::NewProgress::maxProgress();;
     result.opening = eval.openingValue();
     result.mid = eval.midgameValue();
     result.ending  = eval.endgameValue();
@@ -148,7 +148,7 @@ void Viewer::progressOfState(osl::stl::vector<int>& out)
   if (nState.getKingPiece(osl::BLACK).isOnBoard() &&
       nState.getKingPiece(osl::WHITE).isOnBoard())
   {
-    osl::progress::ml::TestProgress progress(nState);
+    osl::progress::ml::NewProgress progress(nState);
     out.push_back(progress.progress16().value());
     out.push_back(progress.progress16(osl::BLACK).value());
     out.push_back(progress.progress16(osl::WHITE).value());

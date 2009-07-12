@@ -106,7 +106,7 @@ struct EvalOptions
        "filename for piece pair evaluation function")
       ("progress-file",
        po::value<std::string>(&progress_filename)->default_value(""),
-       "filename for TestProgress data")
+       "filename for NewProgress data")
 #ifndef MINIMAL
       ("eval-randomness",
        po::value<unsigned int>(&eval_random)->default_value(0),

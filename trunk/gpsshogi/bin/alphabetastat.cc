@@ -128,12 +128,12 @@ int main(int argc, char **argv)
     {
       const bool load_success 
 	= (eval_options.progress_filename.empty()
-	   ? progress::ml::TestProgress::setUp()
-	   : progress::ml::TestProgress::setUp(
+	   ? progress::ml::NewProgress::setUp()
+	   : progress::ml::NewProgress::setUp(
 	     eval_options.progress_filename.c_str()));
       if (! load_success)
       {
-	std::cerr << "TestProgress data read error\n";
+	std::cerr << "NewProgress data read error\n";
 	return 1;
       }
     }

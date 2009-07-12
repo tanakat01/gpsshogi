@@ -1175,7 +1175,7 @@ int main(int argc, char **argv)
   Poco::Net::HTTPStreamFactory::registerFactory();
   osl::eval::ProgressEval::setUp();
   osl::eval::ml::OpenMidEndingEval::setUp();
-  osl::progress::ml::TestProgress::setUp();
+  osl::progress::ml::NewProgress::setUp();
   board.reset(new gpsshell::Board());
 
   boost::program_options::variables_map vm;

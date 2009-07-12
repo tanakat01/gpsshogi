@@ -152,7 +152,7 @@ void play(std::istream& is, std::ostream& os)
       }
 	if (line == "isready") {
 	    eval::ml::OpenMidEndingEval::setUp();
-	    progress::ml::TestProgress::setUp();
+	    progress::ml::NewProgress::setUp();
 	    eval::ProgressEval::setUp();
 	    rating::StandardFeatureSet::instance();
 	    os << "readyok\n";
