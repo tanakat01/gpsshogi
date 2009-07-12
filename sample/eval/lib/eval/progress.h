@@ -27,9 +27,9 @@ namespace gpsshogi
   class EvalProgress 
   {
   public:
-    typedef const osl::progress::ml::TestProgress progress_t;
+    typedef const osl::progress::ml::NewProgress progress_t;
     virtual ~EvalProgress();
-    virtual int eval(const osl::NumEffectState&, const osl::progress::ml::TestProgress&) const=0;
+    virtual int eval(const osl::NumEffectState&, const osl::progress::ml::NewProgress&) const=0;
     virtual void featuresNonUniq(const osl::state::NumEffectState &state, 
 				 const progress_t& progress,
 				 index_list_t &diffs,

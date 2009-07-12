@@ -262,8 +262,8 @@ int main(int argc, char **argv)
     std::cerr << "OpenMidEndingEval set up failed";
     // fall through as this might not be fatal depending on eval type used
   }
-  if (!osl::progress::ml::TestProgress::setUp()) {
-    std::cerr << "TestProgress set up failed";
+  if (!osl::progress::ml::NewProgress::setUp()) {
+    std::cerr << "NewProgress set up failed";
     // fall through as this might not be fatal depending on eval type used
   }
   std::cerr << "Q " << Q << " eval " << eval_type << "\n";

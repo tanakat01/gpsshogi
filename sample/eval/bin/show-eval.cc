@@ -53,7 +53,7 @@ int main(int argc, char *argv[])
     return 0;
   }
 
-  osl::progress::ml::TestProgress::setUp();
+  osl::progress::ml::NewProgress::setUp();
   my_eval.reset(gpsshogi::EvalFactory::newEval(eval_type));
   if (my_eval == NULL) {
     std::cerr << "unknown eval type " << eval_type << "\n";

@@ -178,7 +178,7 @@ int main(int argc, char **argv)
     std::cerr << "Failed to load eval data" << std::endl;
     return 1;
   }
-  if (!progress::ml::TestProgress::setUp())
+  if (!progress::ml::NewProgress::setUp())
   {
     std::cerr << "Failed to load progress data" << std::endl;
     return 1;

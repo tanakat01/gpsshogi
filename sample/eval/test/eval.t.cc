@@ -27,7 +27,7 @@ protected:
   void SetUp()
   {
     osl::eval::ml::OpenMidEndingEval::setUp();
-    osl::progress::ml::TestProgress::setUp();
+    osl::progress::ml::NewProgress::setUp();
   }
   int Gold() { return gpsshogi::PieceEval().value(GOLD); }
   int Rook() { return gpsshogi::PieceEval().value(ROOK); }
@@ -108,7 +108,7 @@ TEST_F(EvalTest, testStableOpenMidEndingEval)
   std::string file_name;
 
   osl::eval::ml::OpenMidEndingEval::setUp();
-  osl::progress::ml::TestProgress::setUp();
+  osl::progress::ml::NewProgress::setUp();
   for (int i=0;i<(isShortTest ? 10 : 200) && (ifs >> file_name) ; i++)
   {
     if (file_name == "")
@@ -181,7 +181,7 @@ TEST_F(EvalTest, testAllDifferential)
 TEST_F(EvalTest, testConstruct)
 {
   ASSERT_TRUE(osl::eval::ml::OpenMidEndingEval::setUp());
-  ASSERT_TRUE(osl::progress::ml::TestProgress::setUp());
+  ASSERT_TRUE(osl::progress::ml::NewProgress::setUp());
   gpsshogi::PieceEval eval;
   gpsshogi::RichEval reval(0);
   {
@@ -396,8 +396,8 @@ TEST_F(EvalTest, testStableProgress)
   ASSERT_TRUE(ifs);
   std::string file_name;
 
-  osl::progress::ml::TestProgress::setUp();
-  ASSERT_EQ(osl::progress::ml::TestProgress::maxProgress(),
+  osl::progress::ml::NewProgress::setUp();
+  ASSERT_EQ(osl::progress::ml::NewProgress::maxProgress(),
 	    progress.maxProgress() / 4) << progress.maxProgress();
   for (int i=0;i<(isShortTest ? 10 : 200) && (ifs >> file_name) ; i++)
   {
@@ -407,7 +407,7 @@ TEST_F(EvalTest, testStableProgress)
     const Record rec=CsaFile(file_name).getRecord();
     const vector<osl::Move> moves=rec.getMoves();
     NumEffectState state(rec.getInitialState());
-    osl::progress::ml::TestProgress test_progress(state);
+    osl::progress::ml::NewProgress test_progress(state);
     for (unsigned int i=0; i<moves.size(); i++){
       const Move m = moves[i];
       ApplyMoveOfTurn::doMove(state, m);

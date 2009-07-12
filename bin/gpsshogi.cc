@@ -188,13 +188,13 @@ void play(int argc,char **argv)
   {
     const bool load_success 
       = (eval_options.progress_filename.empty()
-	 ? progress::ml::TestProgress::setUp()
-	 : progress::ml::TestProgress::setUp(
+	 ? progress::ml::NewProgress::setUp()
+	 : progress::ml::NewProgress::setUp(
 	   eval_options.progress_filename.c_str()));
     if (! load_success)
     {
-      std::cerr << "TestProgress data read error\n";
-    throw std::runtime_error("TestProgress setup failure");
+      std::cerr << "NewProgress data read error\n";
+    throw std::runtime_error("NewProgress setup failure");
     }
   }
   if (vm.count("benchmark")) {

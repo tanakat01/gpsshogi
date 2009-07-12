@@ -25,7 +25,7 @@ gpsshogi::
 OpenMidEndingBase::OpenMidEndingBase(bool p)
   : progress_max_16(p)
 {
-  assert(osl::progress::ml::TestProgress::initialized());
+  assert(osl::progress::ml::NewProgress::initialized());
 }
 
 gpsshogi::
@@ -60,20 +60,20 @@ int gpsshogi::OpenMidEndingBase::progressMax() const
 {
   if (progress_max_16)
     return 16;
-  return osl::progress::ml::TestProgress::maxProgress();
+  return osl::progress::ml::NewProgress::maxProgress();
 }
 
 
 int gpsshogi::OpenMidEndingBase::progress(const NumEffectState &state) const
 {
-  osl::progress::ml::TestProgress progress(state);
+  osl::progress::ml::NewProgress progress(state);
   return this->progress(progress.progress());
 }
 
 int gpsshogi::OpenMidEndingBase::progress(int progress_value) const
 {
   if (progress_max_16)
-    return progress_value*16/(1+progress::ml::TestProgress::maxProgress()); // [0:15]
+    return progress_value*16/(1+progress::ml::NewProgress::maxProgress()); // [0:15]
   return progress_value;
 }
 
@@ -114,7 +114,7 @@ class gpsshogi::OpenMidEndingBase::Stack : public EvalValueStack
   struct Entry
   {
     int sum;
-    progress::ml::TestProgress progress;
+    progress::ml::NewProgress progress;
     CArray<int,OthersLimit> flat;
     CArray<MultiInt,OthersLimit> legacy;
     CArray<MultiInt ,OthersLimit> triple;
@@ -128,7 +128,7 @@ public:
     assert((int)eval->triple.size() <= OthersLimit);
     Entry e;
     e.sum = 0;
-    e.progress = progress::ml::TestProgress(state);
+    e.progress = progress::ml::NewProgress(state);
     const int progress = eval->progress(e.progress.progress());
     for (size_t i=0; i<eval->flat.size(); ++i)
       e.flat[i] = eval->flat[i].eval(state);
@@ -419,7 +419,7 @@ OpenMidEndingBase::features(const NumEffectState& state, double& value,
 			    int offset) const
 {
   const int progress_max = progressMax();
-  const osl::progress::ml::TestProgress raw_progress(state);
+  const osl::progress::ml::NewProgress raw_progress(state);
   const int progress = this->progress(raw_progress.progress());
 #ifdef EVAL_QUAD
   const int c0 = progress_max/3, c1 = c0*2, w2 = progress_max - c1;
