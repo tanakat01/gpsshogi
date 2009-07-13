@@ -1884,6 +1884,19 @@ namespace gpsshogi
     }
   };
 
+  class King25EffectCountCombinationY : public FeaturesOneNonUniq
+  {
+    int index(int attack_count, int defense_count, int y) const
+    {
+      return y - 1 + 9 * (attack_count + 10 * defense_count);
+    }
+  public:
+    King25EffectCountCombinationY() : FeaturesOneNonUniq(10 * 10 * 9) { }
+    size_t maxActive() const { return 100; }
+    void featuresOneNonUniq(const NumEffectState &,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "King25EffectCountCombinationY"; };
+  };
 }
 
 

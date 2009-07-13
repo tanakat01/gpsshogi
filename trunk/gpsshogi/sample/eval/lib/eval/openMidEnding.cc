@@ -740,6 +740,7 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new King25KingMobilityY);
   triple.push_back(new EvalComponentStages(new King25EffectCountCombination));
   triple.push_back(new EvalComponentStages(new GoldSideMove));
+  triple.push_back(new EvalComponentStages(new King25EffectCountCombinationY));
   addFinished();
 }
 
@@ -873,6 +874,7 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new King25KingMobilityY);
   triple.push_back(new EvalComponentStages(new King25EffectCountCombination));
   triple.push_back(new EvalComponentStages(new GoldSideMove));
+  triple.push_back(new EvalComponentStages(new King25EffectCountCombinationY));
   addFinished();
 }
 
