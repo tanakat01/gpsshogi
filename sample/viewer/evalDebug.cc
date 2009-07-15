@@ -386,10 +386,10 @@ void EvalDebugDialog::setStatus(
 
 
 
-class TestEvalDebugModel : public QAbstractItemModel
+class OpenMidEndingEvalDebugModel : public QAbstractItemModel
 {
 public:
-  TestEvalDebugModel(const osl::state::NumEffectState &s,
+  OpenMidEndingEvalDebugModel(const osl::state::NumEffectState &s,
 		     QObject *parent = 0);
   int rowCount(const QModelIndex &parent = QModelIndex()) const;
   int columnCount(const QModelIndex &parent = QModelIndex()) const;
@@ -408,21 +408,21 @@ public:
     return QModelIndex();
   }
   void setStatus(const osl::state::SimpleState &state);
-  osl::eval::ml::TestEvalDebugInfo debugInfo() const {
+  osl::eval::ml::OpenMidEndingEvalDebugInfo debugInfo() const {
     return debug_info;
   }
   const osl::state::NumEffectState &getState() const { return state; }
 private:
   QStringList headers;
-  osl::eval::ml::TestEvalDebugInfo debug_info;
+  osl::eval::ml::OpenMidEndingEvalDebugInfo debug_info;
   osl::state::NumEffectState state;
 };
 
-TestEvalDebugModel::TestEvalDebugModel(const osl::state::NumEffectState &s,
+OpenMidEndingEvalDebugModel::OpenMidEndingEvalDebugModel(const osl::state::NumEffectState &s,
 				       QObject *parent)
   : QAbstractItemModel(parent), state(s)
 {
-  osl::eval::ml::TestEval eval(state);
+  osl::eval::ml::OpenMidEndingEval eval(state);
   debug_info = eval.debugInfo(s);
   headers << "Eval (normalized)" << "Opening" << "Endgame"
 	  << "Progress Independent"
@@ -448,17 +448,17 @@ TestEvalDebugModel::TestEvalDebugModel(const osl::state::NumEffectState &s,
 	  << "Stand Except Pawn O" << "Stand Except Pawn E";
 }
 
-int TestEvalDebugModel::rowCount(const QModelIndex &) const
+int OpenMidEndingEvalDebugModel::rowCount(const QModelIndex &) const
 {
   return 1;
 }
 
-int TestEvalDebugModel::columnCount(const QModelIndex &) const
+int OpenMidEndingEvalDebugModel::columnCount(const QModelIndex &) const
 {
   return headers.size();
 }
 
-QVariant TestEvalDebugModel::data(const QModelIndex &index, int role) const
+QVariant OpenMidEndingEvalDebugModel::data(const QModelIndex &index, int role) const
 {
   if (!index.isValid() || index.row() > rowCount() ||
       index.column() >  columnCount())
@@ -466,19 +466,19 @@ QVariant TestEvalDebugModel::data(const QModelIndex &index, int role) const
 
   if (role == Qt::DisplayRole)
   {
-    if (index.column() == TestEvalDebugInfo::EVAL)
+    if (index.column() == OpenMidEndingEvalDebugInfo::EVAL)
     {
-      return debug_info.values[index.column()] / TestEval::seeScale();
+      return debug_info.values[index.column()] / OpenMidEndingEval::seeScale();
     }
-    else if (index.column() == TestEvalDebugInfo::OPENING)
+    else if (index.column() == OpenMidEndingEvalDebugInfo::OPENING)
     {
-      return QString("%1 (%2)").arg(debug_info.values[index.column()] * (16 - debug_info.values[TestEvalDebugInfo::PROGRESS])).arg(debug_info.values[index.column()]);
+      return QString("%1 (%2)").arg(debug_info.values[index.column()] * (16 - debug_info.values[OpenMidEndingEvalDebugInfo::PROGRESS])).arg(debug_info.values[index.column()]);
     }
-    else if (index.column() == TestEvalDebugInfo::ENDGAME)
+    else if (index.column() == OpenMidEndingEvalDebugInfo::ENDGAME)
     {
-      return QString("%1 (%2)").arg(debug_info.values[index.column()] * debug_info.values[TestEvalDebugInfo::PROGRESS]).arg(debug_info.values[index.column()]);
+      return QString("%1 (%2)").arg(debug_info.values[index.column()] * debug_info.values[OpenMidEndingEvalDebugInfo::PROGRESS]).arg(debug_info.values[index.column()]);
     }
-    else if (index.column() == TestEvalDebugInfo::PROGRESS_INDEPENDENT)
+    else if (index.column() == OpenMidEndingEvalDebugInfo::PROGRESS_INDEPENDENT)
     {
       return QString("%1 (%2)").arg(debug_info.values[index.column()] * 16).arg(debug_info.values[index.column()]);
     }
@@ -493,7 +493,7 @@ QVariant TestEvalDebugModel::data(const QModelIndex &index, int role) const
   }
 }
 
-QVariant TestEvalDebugModel::headerData(int section,
+QVariant OpenMidEndingEvalDebugModel::headerData(int section,
 					Qt::Orientation /*orientation*/,
 					int role) const
 {
@@ -503,37 +503,37 @@ QVariant TestEvalDebugModel::headerData(int section,
   return headers[section];
 }
 
-void TestEvalDebugModel::setStatus(const osl::state::SimpleState &s_state)
+void OpenMidEndingEvalDebugModel::setStatus(const osl::state::SimpleState &s_state)
 {
   state = osl::state::NumEffectState(s_state);
-  osl::eval::ml::TestEval eval(state);
+  osl::eval::ml::OpenMidEndingEval eval(state);
   debug_info = eval.debugInfo(state);
   emit dataChanged(createIndex(0, 0), createIndex(0, headers.size()));
 }
 
-void TestEvalDebug::setStatus(const osl::state::SimpleState &state)
+void OpenMidEndingEvalDebug::setStatus(const osl::state::SimpleState &state)
 {
   model->setStatus(state);
 }
 
-TestEvalDebug::TestEvalDebug(const osl::state::NumEffectState &s,
+OpenMidEndingEvalDebug::OpenMidEndingEvalDebug(const osl::state::NumEffectState &s,
 			     QWidget *parent, const char *name)
   : QWidget(parent, name)
 {
-  model = new TestEvalDebugModel(s, this);
+  model = new OpenMidEndingEvalDebugModel(s, this);
   QTreeView *view = new QTreeView(this);
   view->setModel(model);
   QHBoxLayout *layout = new QHBoxLayout(this);
   layout->addWidget(view);
 }
 
-TestEvalDebugDialog::TestEvalDebugDialog(
+OpenMidEndingEvalDebugDialog::OpenMidEndingEvalDebugDialog(
   const osl::state::SimpleState &s,
   QWidget *parent, const char *name)
   : QDialog(parent, name)
 {
   QVBoxLayout *layout = new QVBoxLayout(this);
-  debug = new TestEvalDebug(osl::state::NumEffectState(s), this);
+  debug = new OpenMidEndingEvalDebug(osl::state::NumEffectState(s), this);
   layout->addWidget(debug);
 
   QPushButton *button = new QPushButton(this);
@@ -542,7 +542,7 @@ TestEvalDebugDialog::TestEvalDebugDialog(
   connect(button, SIGNAL(clicked()), this, SLOT(accept()));
 }
 
-void TestEvalDebugDialog::setStatus(
+void OpenMidEndingEvalDebugDialog::setStatus(
   const osl::state::SimpleState &state,
   const osl::stl::vector<osl::Move> &,
   int, osl::Move)
