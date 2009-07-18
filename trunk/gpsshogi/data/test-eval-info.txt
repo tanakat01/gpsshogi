@@ -180,3 +180,4 @@ King25KingMobilityY 110592
 King25EffectCountCombination 300
 GoldSideMove 42
 King25EffectCountCombinationY 2700
+RookPromoteDefenseRookH 432
