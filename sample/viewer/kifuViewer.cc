@@ -300,6 +300,8 @@ void KifuViewer::open(KifuFile *file)
 					file->getPlayerName(osl::BLACK)));
   players->insertItem(new Q3ListBoxText(QString::fromUtf8("後手: ") +
 					file->getPlayerName(osl::WHITE)));
+  for (size_t i=0; i<file->getInitialComment().size(); ++i)
+    players->insertItem(new Q3ListBoxText(file->getInitialComment()[i]));
   comments = file->getComments();
   move_info = file->getSearchInfo();
   if (file != kifuFile.get())

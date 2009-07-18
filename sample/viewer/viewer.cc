@@ -29,6 +29,7 @@
 #include "osl/state/numEffectState.h"
 #include "osl/progress/effect5x3.h"
 #include "osl/record/kisen.h"
+#include "osl/record/kakinoki.h"
 #include "osl/record/csa.h"
 #include "osl/search/simpleHashRecord.h"
 #include "osl/threatmate/richPredictor.h"
@@ -214,6 +215,12 @@ void Viewer::open(const std::string &fileName)
   showPage(kifuViewer);
 }
 
+void Viewer::openKakinoki(const std::string &fileName)
+{
+  kifuViewer->open(new KakinokiFile(fileName.c_str()));
+  showPage(kifuViewer);
+}
+
 void Viewer::open(const std::string &fileName, int index)
 {
   kifuViewer->open(new KisenFile(fileName.c_str(), index));
@@ -270,26 +277,30 @@ void Viewer::open()
   QStringList filters = dialog->filters();
   filters << "Kisen (*.kpf *.kif)";
   filters << "CSA (*.csa)";
+  filters << "Kakinoki (*.kif)";
   filters << "Shogi files (*.csa *.kpf *.kif)";
   dialog->setFilters(filters);
   if (dialog->exec() == QDialog::Accepted)
   {
     const QString& selectedFile = dialog->selectedFile();
+    std::string fileName(selectedFile.ascii());
     if (selectedFile.endsWith(".csa"))
     {
-      std::string fileName(dialog->selectedFile().ascii());
       open(fileName);
+    }
+    else if (selectedFile.endsWith(".kif")
+	     && osl::KakinokiFile::isKakinokiFile(fileName))
+    {
+      openKakinoki(fileName);
     }
     else if (selectedFile.endsWith(".kif") || selectedFile.endsWith(".kpf"))
     {
-      std::string fileName(dialog->selectedFile().ascii());
       QString ipxFile(selectedFile);
       ipxFile.replace(ipxFile.length() - 3, 3, "ipx");
       osl::record::KisenIpxFile ipx(ipxFile.ascii());
       if (ipx.size() > 1000)
       {
 	bool ok;
-	std::string fileName(dialog->selectedFile().ascii());
 	int index = QInputDialog::getInteger("Kisen Index",
 					     QString("Choose Kisen Index %1").arg(ipx.size()),
 					     0, 0, ipx.size(), 1, &ok, this);
@@ -382,7 +393,11 @@ void Viewer::openUrl()
   http->show();
   if (http->exec() == QDialog::Accepted)
   {
-    open(http->getFilename().toStdString());
+    std::string filename = http->getFilename().toStdString();
+    if (http->getFilename().endsWith(".kif"))
+      openKakinoki(filename);
+    else
+      open(filename);
     kifuViewer->toLastState();
   }
 #endif

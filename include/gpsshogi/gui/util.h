@@ -1,7 +1,6 @@
 #ifndef GPSSHOGI_GUI_UTIL_H
 #define GPSSHOGI_GUI_UTIL_H
-#include "osl/ptype.h"
-#include "osl/move.h"
+#include "osl/state/numEffectState.h"
 #include <qstring.h>
 
 namespace gpsshogi
@@ -13,6 +12,8 @@ namespace gpsshogi
     public:
       static QString getKanjiPiece(osl::Ptype p);
       static QString moveToString(osl::Move m);
+      static QString moveToString(osl::Move m, const osl::NumEffectState&,
+				  osl::Move last_move = osl::Move());
       static int compare(osl::Move m1, osl::Move m2);
     };
   }

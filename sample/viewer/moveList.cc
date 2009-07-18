@@ -37,13 +37,17 @@ void MoveList::setState(const osl::state::SimpleState& initialState,
   state = initialState;
   moves = m;
   timeList = t;
+  osl::NumEffectState s(state);
   for (unsigned int i = 0; i < m.size(); i++)
   {
     QString moveNumber;
     moveNumber.sprintf("%3d  ", i + 1);
-    insertItem(new Q3ListBoxText(moveNumber
-				 + gpsshogi::gui::Util::moveToString(m[i])
+    QString ms = (i == 0)
+	? gpsshogi::gui::Util::moveToString(m[i], s)
+	: gpsshogi::gui::Util::moveToString(m[i], s, m[i-1]);
+    insertItem(new Q3ListBoxText(moveNumber + ms
 				 + ",          " + QString("%1").arg(t[i])));
+    osl::ApplyMoveOfTurn::doMove(s, m[i]);
   }
 }
 
