@@ -1,5 +1,6 @@
 #include "eval/majorPiece.h"
 #include "eval/indexCache.h"
+#include "osl/mobility/rookMobility.h"
 #include <algorithm>
 
 template <osl::Ptype MajorPiece>
@@ -964,6 +965,54 @@ RookPromoteDefense::featuresOneNonUniq(
     }
   }
 }
+
+void gpsshogi::
+RookPromoteDefenseRookH::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int i = PtypeTraits<ROOK>::indexMin;
+       i < PtypeTraits<ROOK>::indexLimit;
+       ++i)
+  {
+    const Piece p = state.getPieceOf(i);
+    if (p.isOnBoard() && !p.isPromoted() &&
+	!p.position().canPromote(p.owner()))
+    {
+      // TODO: use getMobility.
+      for (Position pos = Board_Table.nextPosition(p.owner(),
+						   p.position(), U);
+	   pos.isOnBoard(); pos = Board_Table.nextPosition(p.owner(),
+							   pos, U))
+      {
+	const Piece attacked = state.getPieceAt(pos);
+	if (!attacked.isEmpty())
+	{
+	  if (attacked.owner() != p.owner())
+	  {
+	    NumBitmapEffect effect = state.getEffect(pos);
+	    if (effect.countEffect(attacked.owner()) == 1)
+	    {
+	      PieceMask mask = effect & state.getOnBoardMask(attacked.owner());
+	      const Piece effect_piece = state.getPieceOf(mask.takeOneBit());
+	      if (effect_piece.ptype() == ROOK &&
+		  effect_piece.position().x() != p.position().x())
+	      {
+		features.add(
+		  attacked.ptype() * 9 +
+		  mobility::RookMobility::countHorizontalAll(p.owner(),
+							     state, p),
+		  (p.owner() == BLACK ? 1 : -1));
+	      }
+	    }
+	  }
+	  break;
+	}
+      }
+    }
+  }
+}
+
 
 void gpsshogi::
 KingRookBishop::featuresOneNonUniq(
