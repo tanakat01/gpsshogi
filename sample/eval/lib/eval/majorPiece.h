@@ -331,6 +331,16 @@ namespace gpsshogi
     const std::string name() const { return "RookPromoteDefense"; }
   };
 
+  class RookPromoteDefenseRookH : public FeaturesOneNonUniq
+  {
+  public:
+    // Attacked ptype, rook horizontal mobility
+    RookPromoteDefenseRookH() : FeaturesOneNonUniq(PTYPE_SIZE * 9) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "RookPromoteDefenseRookH"; }
+  };
+
   class KingRookBishop : public FeaturesOneNonUniq
   {
   public:
