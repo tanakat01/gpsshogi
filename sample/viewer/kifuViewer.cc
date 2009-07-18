@@ -48,10 +48,10 @@ KifuViewer::KifuViewer(QWidget *parent, const char *name)
   updateTime();
 
   QVBoxLayout *eastLayout = new QVBoxLayout;
-  eastLayout->addWidget(players);
-  eastLayout->addWidget(timeView);
-  eastLayout->addWidget(moveInfoView, 1);
-  eastLayout->addWidget(commentView, 1);
+  eastLayout->addWidget(players, 2);
+  eastLayout->addWidget(timeView, 2);
+  eastLayout->addWidget(moveInfoView, 5);
+  eastLayout->addWidget(commentView, 6);
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(list);
   mainLayout->addWidget(board);
