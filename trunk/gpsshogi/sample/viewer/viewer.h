@@ -44,6 +44,7 @@ public:
   int moveCount() const;
   osl::Player turn() const;
   void open(const std::string& fileName); // csa
+  void openKakinoki(const std::string& fileName); // kakinoki
   void open(const std::string& fileName, int index); // kisen
   void moveTo(int index); // only works on kifuView for now
   bool isSenteView() const;

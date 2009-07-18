@@ -3,6 +3,7 @@
 #include "osl/record/csaIOError.h"
 #include "osl/record/csaString.h"
 #include "osl/record/kisen.h"
+#include "osl/record/kakinoki.h"
 
 #include <boost/scoped_ptr.hpp>
 
@@ -15,6 +16,40 @@
 #  include <QDateTime>
 #  include <QTextStream>
 #endif
+
+#include <sstream>
+
+void KifuFile::getRecordData(const osl::record::Record &record)
+{
+  moves.clear();
+  time.clear();
+  searchInfo.clear();
+    
+  osl::stl::vector<std::string> rawComments;
+  record.getMoves(moves, time, rawComments, searchInfo);
+  QTextCodec *codec = QTextCodec::codecForName("EUC-JP");
+  const std::string black = record.getPlayer(osl::BLACK);
+  const std::string white = record.getPlayer(osl::WHITE);
+  playerName[playerToIndex(osl::BLACK)] = codec->toUnicode(black.c_str(), black.length());
+  playerName[playerToIndex(osl::WHITE)] = codec->toUnicode(white.c_str(), white.length());
+  std::string s = record.getInitialComment();
+  if (! s.empty()) 
+  {
+    std::istringstream is(s);
+    std::string line;
+    while (std::getline(is, line))
+      initial_comment.push_back(codec->toUnicode(line.c_str(),
+						 line.size()));
+  }
+  for (size_t i = 0; i < rawComments.size(); i++)
+  {
+    const std::string& comment = rawComments[i];
+    comments.push_back(codec->toUnicode(comment.c_str(),
+					comment.length()));
+  }
+}
+
+
 
 CsaFile::CsaFile(QString f)
   : KifuFile(f), loaded(false)
@@ -41,27 +76,6 @@ bool CsaFile::loadData()
     loaded = true;
   }
   return true;
-}
-void CsaFile::getRecordData(const osl::record::Record &record)
-{
-  moves.clear();
-  time.clear();
-  searchInfo.clear();
-    
-  osl::stl::vector<std::string> rawComments;
-  record.getMoves(moves, time, rawComments, searchInfo);
-  QTextCodec *codec_s = QTextCodec::codecForName("Shift-JIS");
-  const std::string black = record.getPlayer(osl::BLACK);
-  const std::string white = record.getPlayer(osl::WHITE);
-  playerName[playerToIndex(osl::BLACK)] = codec_s->toUnicode(black.c_str(), black.length());
-  playerName[playerToIndex(osl::WHITE)] = codec_s->toUnicode(white.c_str(), white.length());
-  QTextCodec *codec = QTextCodec::codecForName("EUC-JP");
-  for (size_t i = 0; i < rawComments.size(); i++)
-  {
-    const std::string& comment = rawComments[i];
-    comments.push_back(codec->toUnicode(comment.c_str(),
-					comment.length()));
-  }
 }
 
 bool CsaFile::reloadIfChanged()
@@ -115,6 +129,68 @@ KifuFile *CsaFile::prevFile() const
     if (files[i] == name && i > 0)
     {
       return new CsaFile(dir.absPath() + "/" + files[i-1]);
+    }
+  }
+  return NULL;
+}
+
+
+KakinokiFile::KakinokiFile(QString f)
+  : KifuFile(f), loaded(false)
+{
+}
+
+bool KakinokiFile::loadData()
+{
+  if (!loaded)
+  {
+    boost::scoped_ptr<osl::KakinokiFile> file;
+    try
+    {
+      file.reset(new osl::KakinokiFile(filename.ascii()));
+    }
+    catch (osl::KakinokiIOError&)
+    {
+      return false;
+    }
+    state = file->getInitialState();
+    getRecordData(file->getRecord());
+    loaded = true;
+  }
+  return true;
+}
+
+KifuFile *KakinokiFile::nextFile() const
+{
+  QFileInfo fileInfo(filename);
+  QDir dir = fileInfo.dirPath(true);
+
+  QString name = fileInfo.fileName();
+  QStringList files = dir.entryList("*.kif");
+
+  for (size_t i = 0; i < (size_t)files.size(); i++)
+  {
+    if (files[i] == name && i + 1 < (size_t)files.size())
+    {
+      return new KakinokiFile(dir.absPath() + "/" + files[i+1]);
+    }
+  }
+  return NULL;
+}
+
+KifuFile *KakinokiFile::prevFile() const
+{
+  QFileInfo fileInfo(filename);
+  QDir dir = fileInfo.dirPath(true);
+
+  QString name = fileInfo.fileName();
+  QStringList files = dir.entryList("*.kif");
+
+  for (size_t i = 0; i < (size_t)files.size(); i++)
+  {
+    if (files[i] == name && i > 0)
+    {
+      return new KakinokiFile(dir.absPath() + "/" + files[i-1]);
     }
   }
   return NULL;

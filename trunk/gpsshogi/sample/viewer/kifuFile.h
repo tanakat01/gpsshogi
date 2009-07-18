@@ -37,10 +37,14 @@ public:
     loadData();
     return searchInfo;
   }
-
+  const osl::vector<QString>& getInitialComment() const 
+  {  
+    return initial_comment; 
+  }
   virtual bool loadData() = 0;
   virtual QString getFilename() { return filename; }
   virtual bool reloadIfChanged() { return false; }
+  void getRecordData(const osl::Record& record);
 protected:
   KifuFile(QString f) : filename(f) {}
 
@@ -51,6 +55,7 @@ protected:
   osl::stl::vector<int> time;
   osl::stl::vector<QString> comments;
   osl::stl::vector<osl::record::SearchInfo> searchInfo;
+  osl::vector<QString> initial_comment;
 };
 
 class CsaFile : public KifuFile
@@ -63,9 +68,20 @@ public:
   bool loadData();
   bool reloadIfChanged();
 private:
-  void getRecordData(const osl::record::Record &record);
   bool loaded;
   uint lastLoadedTime;
+};
+
+class KakinokiFile : public KifuFile
+{
+public:
+  KakinokiFile(QString filename);
+  virtual ~KakinokiFile() {}
+  KifuFile *nextFile() const;
+  KifuFile *prevFile() const;
+  bool loadData();
+private:
+  bool loaded;
 };
 
 class KisenFile : public KifuFile
