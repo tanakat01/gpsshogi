@@ -1139,11 +1139,9 @@ namespace gpsshogi
     King3PiecesXY() : FeaturesOneNonUniq(DIM) { }
     const std::string name() const { return "King3PiecesXY"; }
     size_t maxActive() const { return 16; }
-  protected:
     void featuresOneNonUniq(
       const NumEffectState &state,
       IndexCacheI<MaxActiveWithDuplication> &diffs) const;
-  private:
     enum Direction
     {
       HORIZONTAL = 0,
@@ -1191,6 +1189,7 @@ namespace gpsshogi
       return ptypeOIndex(p1) * 32 + ptypeOIndex(p2) + 1024 * dir
 	+ (king_x - 1) * 32 * 32 * 3;
     }
+  private:
     template <Player King>
     void featuresKing(
       const NumEffectState &state,
@@ -1255,6 +1254,26 @@ namespace gpsshogi
       int king_y = (Defense == WHITE ? 10 - king.y() : king.y());
       return king_x + 5 * (king_y + 9 * (count0 + 6 * (count1 + 6 * count2)));
     }
+  };
+
+  class GoldNearKing : public FeaturesOneNonUniq
+  {
+  public:
+    // distance 1, 2, 3, 4
+    GoldNearKing() : FeaturesOneNonUniq(5 * 5 * 5 * 5) { }
+    const std::string name() const { return "GoldNearKing"; }
+  private:
+    int index(const CArray<int, 4> &golds) const
+    {
+      return golds[0] + 5 * (golds[1] + 5 * (golds[2] + 5 * golds[3]));
+    }
+    template <Player P>
+    void countGold(const NumEffectState &state,
+		   CArray<int, 4> &golds) const;
+  protected:
+    void featuresOneNonUniq(
+      const NumEffectState &state,
+      IndexCacheI<MaxActiveWithDuplication> &diffs) const;
   };
 
   class KingMobility : public FeaturesOneNonUniq

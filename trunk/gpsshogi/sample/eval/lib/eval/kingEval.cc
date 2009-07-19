@@ -2999,6 +2999,43 @@ void gpsshogi::GoldAndSilverNearKingCombination::featuresOneNonUniq(
   featuresKing<WHITE>(state, diffs);
 }
 
+template <osl::Player P>
+void gpsshogi::GoldNearKing::countGold(const NumEffectState &state,
+				       CArray<int, 4> &golds) const
+{
+  const Position king = state.getKingPosition<P>();
+  for (int i = PtypeTraits<GOLD>::indexMin;
+       i < PtypeTraits<GOLD>::indexLimit; ++i)
+  {
+    const Piece gold = state.getPieceOf(i);
+    if (gold.owner() != P || !gold.isOnBoard())
+      continue;
+    const int distance = (((P == BLACK && gold.position().y() < king.y()) ||
+			   (P == WHITE && gold.position().y() > king.y())) ?
+			  std::abs(gold.position().x() - king.x()) +
+			  std::abs(gold.position().y() - king.y()) :
+			  std::max(std::abs(gold.position().x() - king.x()),
+				   std::abs(gold.position().y() - king.y())));
+    if (distance <= 4)
+    {
+      ++golds[distance - 1];
+    }
+  }
+}
+
+void gpsshogi::GoldNearKing::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &diffs) const
+{
+  CArray<int, 4> golds;
+  golds.fill(0);
+  countGold<BLACK>(state, golds);
+  diffs.add(index(golds), 1);
+  golds.fill(0);
+  countGold<WHITE>(state, golds);
+  diffs.add(index(golds), -1);
+}
+
 namespace gpsshogi
 {
   template class KingMobilityWithMajor<ROOK>;
