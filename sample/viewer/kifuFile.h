@@ -84,6 +84,18 @@ private:
   bool loaded;
 };
 
+class Ki2File : public KifuFile
+{
+public:
+  Ki2File(QString filename);
+  virtual ~Ki2File() {}
+  KifuFile *nextFile() const;
+  KifuFile *prevFile() const;
+  bool loadData();
+private:
+  bool loaded;
+};
+
 class KisenFile : public KifuFile
 {
 public:

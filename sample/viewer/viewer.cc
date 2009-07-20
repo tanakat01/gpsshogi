@@ -221,6 +221,12 @@ void Viewer::openKakinoki(const std::string &fileName)
   showPage(kifuViewer);
 }
 
+void Viewer::openKi2(const std::string &fileName)
+{
+  kifuViewer->open(new Ki2File(fileName.c_str()));
+  showPage(kifuViewer);
+}
+
 void Viewer::open(const std::string &fileName, int index)
 {
   kifuViewer->open(new KisenFile(fileName.c_str(), index));
@@ -278,7 +284,7 @@ void Viewer::open()
   filters << "Kisen (*.kpf *.kif)";
   filters << "CSA (*.csa)";
   filters << "Kakinoki (*.kif)";
-  filters << "Shogi files (*.csa *.kpf *.kif)";
+  filters << "Shogi files (*.csa *.kpf *.kif *.ki2)";
   dialog->setFilters(filters);
   if (dialog->exec() == QDialog::Accepted)
   {
@@ -287,6 +293,10 @@ void Viewer::open()
     if (selectedFile.endsWith(".csa"))
     {
       open(fileName);
+    }
+    else if (selectedFile.endsWith(".ki2"))
+    {
+      openKi2(fileName);
     }
     else if (selectedFile.endsWith(".kif")
 	     && osl::KakinokiFile::isKakinokiFile(fileName))
@@ -396,6 +406,8 @@ void Viewer::openUrl()
     std::string filename = http->getFilename().toStdString();
     if (http->getFilename().endsWith(".kif"))
       openKakinoki(filename);
+    if (http->getFilename().endsWith(".ki2"))
+      openKi2(filename);
     else
       open(filename);
     kifuViewer->toLastState();
