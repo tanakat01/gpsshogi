@@ -5,6 +5,7 @@
 #include "osl/apply_move/applyMove.h"
 #include "osl/state/numEffectState.h"
 #include "osl/record/csaRecord.h"
+#include "gpsshogi/dbm/tokyoCabinet.h"
 
 #include <iostream>
 #include <sstream>
@@ -50,85 +51,46 @@ int main(int argc, char **argv)
     return 1;
   }
 
-  TCHDB *hdb;
-  hdb = tchdbnew();
+  gpsshogi::dbm::TokyoCabinetWrapper tc("pvs.tch", HDBOREADER);
 
-  if (!tchdbopen(hdb, "pvs.tch", HDBOREADER))
+  tc.initIterator();
+  std::string key, value;
+  while (tc.next(key, value))
   {
-    int ecode = tchdbecode(hdb);
-    std::cerr << "open error: " << tchdberrmsg(ecode) << std::endl;
-    return 1;
-  }
-
-  try
-  {
-    tchdbiterinit(hdb);
-    char *key;
-    int key_len;
-    while ((key = static_cast<char *>(tchdbiternext(hdb, &key_len))) != NULL)
+    record::CompactBoard board;
+    std::istringstream iss(key);
+    iss >> board;
+    SimpleState state = board.getState();
+    std::vector<Move> moves;
+    valueToMoves(value, moves);
+    if (!validate)
     {
-      int value_len;
-      char *value =
-	static_cast<char *>(tchdbget(hdb, key, key_len, &value_len));
-      if (value)
+      std::cout << state;
+      for (size_t i = 0; i < moves.size(); ++i)
       {
-	record::CompactBoard board;
-	std::string k(key, key_len);
-	std::istringstream iss(k);
-	iss >> board;
-	SimpleState state = board.getState();
-	std::string v(value, value_len);
-	std::vector<Move> moves;
-	valueToMoves(v, moves);
-	free(value);
-	if (!validate)
-	{
-	  std::cout << state;
-	  for (size_t i = 0; i < moves.size(); ++i)
-	  {
-	    std::cout << record::csa::show(moves[i]) << " ";
-	  }
-	  std::cout << std::endl;
-	}
-	else
-	{
-	  SimpleState new_state(state);
-	  for (size_t i = 0; i < moves.size(); ++i)
-	  {
-	    if (moves[i].isPass())
-	    {
-	      new_state.changeTurn();
-	      continue;
-	    }
-	    else if (!new_state.isValidMove(moves[i]))
-	    {
-	      std::cout << "Invalid move" << moves[i] << std::endl
-			<< new_state << std::endl;
-	      break;
-	    }
-	    apply_move::ApplyMoveOfTurn::doMove(new_state, moves[i]);
-	  }
-	}
+	std::cout << record::csa::show(moves[i]) << " ";
       }
-      free(key);
+      std::cout << std::endl;
     }
-  }
-  catch (...)
-  {
-    if (!tchdbclose(hdb))
+    else
     {
-      int ecode = tchdbecode(hdb);
-      std::cerr << "close error: " << tchdberrmsg(ecode) << std::endl;
+      SimpleState new_state(state);
+      for (size_t i = 0; i < moves.size(); ++i)
+      {
+	if (moves[i].isPass())
+	{
+	  new_state.changeTurn();
+	  continue;
+	}
+	else if (!new_state.isValidMove(moves[i]))
+	{
+	  std::cout << "Invalid move" << moves[i] << std::endl
+		    << new_state << std::endl;
+	  break;
+	}
+	apply_move::ApplyMoveOfTurn::doMove(new_state, moves[i]);
+      }
     }
-    throw;
   }
-
-  if (!tchdbclose(hdb))
-  {
-    int ecode = tchdbecode(hdb);
-    std::cerr << "close error: " << tchdberrmsg(ecode) << std::endl;
-  }
-
-  tchdbdel(hdb);
   return 0;
 }
