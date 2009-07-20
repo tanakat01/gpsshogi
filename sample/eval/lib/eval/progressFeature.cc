@@ -535,6 +535,7 @@ gpsshogi::EffectProgressFeatureEval::EffectProgressFeatureEval()
   all.push_back(new Effect5x3Features);
   all.push_back(new ProgressPieceStand);
   all.push_back(new Effect5x5Features);
+  all.push_back(new ProgressPieceKingRelative);
   addFinished();
 }
 
@@ -548,6 +549,7 @@ gpsshogi::StableEffectProgressFeatureEval::StableEffectProgressFeatureEval()
   all.push_back(new Effect5x3Features);
   all.push_back(new ProgressPieceStand);
   all.push_back(new Effect5x5Features);
+  all.push_back(new ProgressPieceKingRelative);
   addFinished();
 }
 
