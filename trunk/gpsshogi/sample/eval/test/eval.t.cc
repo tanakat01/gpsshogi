@@ -398,7 +398,7 @@ TEST_F(EvalTest, testStableProgress)
 
   osl::progress::ml::NewProgress::setUp();
   ASSERT_EQ(osl::progress::ml::NewProgress::maxProgress(),
-	    progress.maxProgress() / 4) << progress.maxProgress();
+	    progress.maxProgress() / 16) << progress.maxProgress();
   for (int i=0;i<(isShortTest ? 10 : 200) && (ifs >> file_name) ; i++)
   {
     if (file_name == "")
@@ -414,7 +414,7 @@ TEST_F(EvalTest, testStableProgress)
       test_progress.update(state, m);
       EXPECT_EQ(test_progress.progress(),
 		std::max(std::min(progress.progress(state),
-				  progress.maxProgress() - 4), 0) / 4)
+				  progress.maxProgress() - 16), 0) / 16)
 	<< state << m;
     }
   } 
