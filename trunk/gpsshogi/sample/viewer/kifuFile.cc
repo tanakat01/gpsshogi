@@ -4,6 +4,8 @@
 #include "osl/record/csaString.h"
 #include "osl/record/kisen.h"
 #include "osl/record/kakinoki.h"
+#include "osl/record/ki2.h"
+#include "osl/record/ki2IOError.h"
 
 #include <boost/scoped_ptr.hpp>
 
@@ -191,6 +193,68 @@ KifuFile *KakinokiFile::prevFile() const
     if (files[i] == name && i > 0)
     {
       return new KakinokiFile(dir.absPath() + "/" + files[i-1]);
+    }
+  }
+  return NULL;
+}
+
+
+Ki2File::Ki2File(QString f)
+  : KifuFile(f), loaded(false)
+{
+}
+
+bool Ki2File::loadData()
+{
+  if (!loaded)
+  {
+    boost::scoped_ptr<osl::Ki2File> file;
+    try
+    {
+      file.reset(new osl::Ki2File(filename.ascii()));
+    }
+    catch (osl::Ki2IOError&)
+    {
+      return false;
+    }
+    state = file->getInitialState();
+    getRecordData(file->getRecord());
+    loaded = true;
+  }
+  return true;
+}
+
+KifuFile *Ki2File::nextFile() const
+{
+  QFileInfo fileInfo(filename);
+  QDir dir = fileInfo.dirPath(true);
+
+  QString name = fileInfo.fileName();
+  QStringList files = dir.entryList("*.kif");
+
+  for (size_t i = 0; i < (size_t)files.size(); i++)
+  {
+    if (files[i] == name && i + 1 < (size_t)files.size())
+    {
+      return new Ki2File(dir.absPath() + "/" + files[i+1]);
+    }
+  }
+  return NULL;
+}
+
+KifuFile *Ki2File::prevFile() const
+{
+  QFileInfo fileInfo(filename);
+  QDir dir = fileInfo.dirPath(true);
+
+  QString name = fileInfo.fileName();
+  QStringList files = dir.entryList("*.kif");
+
+  for (size_t i = 0; i < (size_t)files.size(); i++)
+  {
+    if (files[i] == name && i > 0)
+    {
+      return new Ki2File(dir.absPath() + "/" + files[i-1]);
     }
   }
   return NULL;
