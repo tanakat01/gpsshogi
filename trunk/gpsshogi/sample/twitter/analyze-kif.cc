@@ -27,7 +27,7 @@ int main(int argc, char **argv)
   std::string filename;
   options.add_options()
     ("filename,f", po::value<std::string>(&filename),
-     "specify .kif file to be analyzed")
+     "specify .kif or .ki2 file to be analyzed")
     ("moves,m", po::value<size_t>(&move_number),
      "specify move number")
     ("seconds,S",
@@ -63,9 +63,18 @@ int main(int argc, char **argv)
   NumEffectState state;
   try 
   {
-    KakinokiFile file(filename);
-    moves = file.getRecord().getMoves();
-    state = file.getRecord().getInitialState();
+    if (filename.find(".kif") == filename.size()-4) 
+    {
+      KakinokiFile file(filename);
+      moves = file.getRecord().getMoves();
+      state = file.getRecord().getInitialState();
+    } 
+    else if (filename.find(".ki2") == filename.size()-4) 
+    {
+      Ki2File file(filename);
+      moves = file.getRecord().getMoves();
+      state = file.getRecord().getInitialState();
+    }
   }
   catch (KakinokiIOError&) 
   {
