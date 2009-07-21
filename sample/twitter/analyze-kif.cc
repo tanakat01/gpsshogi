@@ -125,7 +125,7 @@ void analyze(const NumEffectState& src, const vector<Move>& moves)
     for (size_t i=0; i<move_number-1; ++i)
       ApplyMoveOfTurn::doMove(s, moves[i]);
     ret << record::ki2::show(moves[move_number-1], s) << "]\n";
-    ret_en << record::psn::show(moves[move_number-1]) << "]\n";
+    ret_en << record::psn::showXP(moves[move_number-1]) << "]\n";
     ApplyMoveOfTurn::doMove(s, moves[move_number-1]);
   }
   ret << "  " << move.value;
@@ -133,11 +133,11 @@ void analyze(const NumEffectState& src, const vector<Move>& moves)
   if (move.move.isNormal())
   {
     ret << ' ' << record::ki2::show(move.move, s, move_number ? moves[move_number-1] : Move());
-    ret_en << ' ' << record::psn::show(move.move);
+    ret_en << ' ' << record::psn::showXP(move.move);
     ApplyMoveOfTurn::doMove(s, move.move);      
     for (size_t i=0; i<move.moves.size(); ++i) {
       ret << record::ki2::show(move.moves[i], s, i ? move.moves[i-1] : move.move);
-      ret_en << ' ' << record::psn::show(move.moves[i]);
+      ret_en << ' ' << record::psn::showXP(move.moves[i]);
       ApplyMoveOfTurn::doMove(s, move.moves[i]);      
     }
   }
