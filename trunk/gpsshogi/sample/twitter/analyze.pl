@@ -3,13 +3,16 @@ use strict;
 use Getopt::Std;
 use NKF;
 my %options;
-getopts('u:S:s:e:T', \%options);
+getopts('k:u:S:s:e:Tt:R', \%options);
 
-# -T write twitter
+# -T write twitter, -k stopprocess
 # ./analyze.pl -u http://live3.shogi.or.jp/kisei/kifu/data/kisei20090717.kif -S 20 -s 35 -e 36
 # ./analyze.pl -u http://www5.hokkaido-np.co.jp/50oui-challenge/text.php -S 20 -s 35 -e 36
+# 2009-07-21 echo '2009年7月21日　第22期竜王戦決勝トーナメント 羽生善治名人　対　片上大輔六段' > title
+# ./analyze.pl -u http://live3.shogi.or.jp/ryuou/kifu/data/ryuou20090721.kif -S 120 -s 35 -e 36 -t title -k 12557
 
 my $name = "gpsshogi";
+my $name_en = "gpsshogi_en";
 open(PASS, "passwd") || die "open $!";
 my $pass = <PASS>;
 close PASS;
@@ -17,8 +20,14 @@ my $dryrun = ! defined $options{T};
 
 sub say ($) {
   my ($content) = @_;
-  print STDERR "\nSEND:$content\n\n";
+  print STDERR "\nSEND $name:$content\n\n";
   system("curl", "-u", "$name:$pass", "-d", "status=$content", "http://twitter.com/statuses/update.json")
+    unless $dryrun;
+}
+sub say_en ($) {
+  my ($content) = @_;
+  print STDERR "\nSEND $name_en:$content\n\n";
+  system("curl", "-u", "$name_en:$pass", "-d", "status=$content", "http://twitter.com/statuses/update.json")
     unless $dryrun;
 }
 
@@ -38,6 +47,7 @@ sub resignedkif ($) {
 }
 
 sub updatekif ($$) {
+  # 柿木形式
   my ($url,$out) = @_;
   if ($out =~ /.kif$/) {
     system("curl", "-o", $out, $url);
@@ -56,7 +66,7 @@ sub updatekif ($$) {
   @all = split(/\|/, join("", @all));
 
   my $resigned = 0;
-  open (OUT, "| nkf -s > $out") || die "open $!";
+  open (OUT, "| /usr/bin/nkf -s > $out") || die "open $!";
   while (@all) {
     my $n = shift @all;
     my $move = shift @all;
@@ -76,21 +86,36 @@ my $url = $options{u};
 my $seconds = $options{S};
 my $start = $options{s} || 35;
 my $end = $options{e} || 350;
+my $titlefile = $options{t};
+my $kill_process = $options{k};
+my $silent_rejume = $options{R};
 
 exit 1
-  unless ($url && $seconds);
+  unless ($url && $seconds && $titlefile);
+open (TITLE, "/usr/bin/nkf -w $titlefile|") || die "open $!";
+my $title = <TITLE>;
+close TITLE;
 
 my $kif = ($url =~ /.kif$/) ? "target.kif" : "target.ki2";
 open (PROG, "./analyze-kif --version|") || die "open $!";
 my $version = <PROG>; chomp $version;
 close PROG;
-say("gpsshogi ". $version . " (" . $seconds . " sec)\n" . $url);
+say("gpsshogi ". $version . " (" . $seconds . " sec)  \n" . $title . " " . $url)
+  unless $silent_rejume;
+say_en("gpsshogi ". $version . " (" . $seconds . " sec)  \n" . " " . $url)
+  unless $silent_rejume;
 my $move = $start;
 my $resigned = 0;
 while ($move < $end) {
   $resigned = updatekif($url, $kif);
   print STDERR "finish? " . $resigned . "\n";
   my $status = 0;
+
+  if ($kill_process) {
+    print STDERR "sending kill STOP to $kill_process\n";
+    kill "STOP" => $kill_process;
+  }
+
   while ($status == 0 && $move < $end) {
     print STDERR "\nGO $move\n\n";
     $status = system("./analyze-kif", "-f", $kif, "-m", $move, "-S", $seconds);
@@ -100,10 +125,22 @@ while ($move < $end) {
       my @ret = <RET>;
       close RET;
       say(join("", @ret));
+
+      my $retfile_en = "analyses".$move."-en.txt";
+      open(RET, $retfile_en) || die "open $!";
+      my @ret = <RET>;
+      close RET;
+      say_en(join("", @ret));
+
       ++$move;
     }
   }
-  exit
-    if ($status == 1 || $resigned);
-  sleep 120;
+  if ($kill_process) {
+    print STDERR "sending kill CONT to $kill_process\n";
+    kill "CONT" => $kill_process;
+  }
+  exit if ($status == 1 || $resigned);
+
+  print STDERR "\nWAIT for kif update\n\n";
+  sleep 30;
 }

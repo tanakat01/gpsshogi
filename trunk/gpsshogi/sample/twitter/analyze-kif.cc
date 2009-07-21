@@ -7,6 +7,7 @@
 #include "osl/record/kakinoki.h"
 #include "osl/record/record.h"
 #include "osl/record/ki2.h"
+#include "osl/record/psn.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/misc/iconvConvert.h"
 #include <boost/program_options.hpp>
@@ -80,7 +81,7 @@ int main(int argc, char **argv)
   {
     return 1;
   }
-  if (move_number >= moves.size())
+  if (move_number > moves.size())
     return 2;
   for (size_t i=0; i<move_number; ++i) {
     if (! state.isValidMove(moves[i]))
@@ -115,29 +116,42 @@ void analyze(const NumEffectState& src, const vector<Move>& moves)
   search::TimeAssigned time(MilliSeconds::Interval(seconds*1000));
   
   MoveWithComment move = player.searchWithSecondsForThisMove(state, time);
-  std::ostringstream ret;
+  std::ostringstream ret, ret_en;
   ret << "[(" << move_number << ") ";
+  ret_en << "[(" << move_number << ") ";
   NumEffectState s;
   if (move_number) 
   {
     for (size_t i=0; i<move_number-1; ++i)
       ApplyMoveOfTurn::doMove(s, moves[i]);
     ret << record::ki2::show(moves[move_number-1], s) << "]\n";
+    ret_en << record::psn::show(moves[move_number-1]) << "]\n";
     ApplyMoveOfTurn::doMove(s, moves[move_number-1]);
   }
   ret << "  " << move.value;
+  ret_en << "  " << move.value;
   if (move.move.isNormal())
   {
     ret << ' ' << record::ki2::show(move.move, s, move_number ? moves[move_number-1] : Move());
-    ApplyMoveOfTurn::doMove(s, move.move);
-    for (size_t i=0; i<move.moves.size(); ++i)
+    ret_en << ' ' << record::psn::show(move.move);
+    ApplyMoveOfTurn::doMove(s, move.move);      
+    for (size_t i=0; i<move.moves.size(); ++i) {
       ret << record::ki2::show(move.moves[i], s, i ? move.moves[i-1] : move.move);
+      ret_en << ' ' << record::psn::show(move.moves[i]);
+      ApplyMoveOfTurn::doMove(s, move.moves[i]);      
+    }
   }
+  // japanese
   std::string utf8 = misc::IconvConvert::convert("EUC-JP", "UTF-8", ret.str());
   std::ostringstream outfile;
   outfile << "analyses" << move_number << ".txt";
   std::ofstream os(outfile.str().c_str());
   os << utf8;
+  // english
+  std::ostringstream outfile_en;
+  outfile_en << "analyses" << move_number << "-en.txt";
+  std::ofstream os_en(outfile_en.str().c_str());
+  os_en << ret_en.str();
 }
 
 // ;;; Local Variables:
