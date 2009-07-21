@@ -128,9 +128,9 @@ while ($move < $end) {
 
       my $retfile_en = "analyses".$move."-en.txt";
       open(RET, $retfile_en) || die "open $!";
-      my @ret = <RET>;
+      my @ret_en = <RET>;
       close RET;
-      say_en(join("", @ret));
+      say_en(join("", @ret_en));
 
       ++$move;
     }
