@@ -406,7 +406,7 @@ void Viewer::openUrl()
     std::string filename = http->getFilename().toStdString();
     if (http->getFilename().endsWith(".kif"))
       openKakinoki(filename);
-    if (http->getFilename().endsWith(".ki2"))
+    else if (http->getFilename().endsWith(".ki2"))
       openKi2(filename);
     else
       open(filename);

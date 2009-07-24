@@ -85,7 +85,7 @@ receive_board(QString content)
 
     initialState = csa.getInitialState();
     board->setState(csa.getInitialState());
-    moveList->setState(initialState, moves, consumed_time);
+    moveList->setState(initialState, moves, consumed_time, osl::vector<QString>());
   } catch (osl::CsaIOError& e) {
     std::cerr << "receive_board " << e.what() << "\n" << content.ascii() << "\n";
   }

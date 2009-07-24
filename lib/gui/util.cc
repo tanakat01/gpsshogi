@@ -1,6 +1,7 @@
 #include "gpsshogi/gui/util.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/record/ki2.h"
+#include "osl/record/kanjiCode.h"
 #include <qtextcodec.h>
 #include <string>
 
@@ -46,6 +47,8 @@ Util::moveToString(osl::Move m, const osl::NumEffectState& state,
 		   osl::Move last_move)
 {
   std::string euc = osl::record::ki2::show(m, state, last_move);
+  for (size_t i=0; euc.size() < 14; ++i)
+    euc += osl::record::K_SPACE;
   QTextCodec *codec = QTextCodec::codecForName("EUC-JP");
   return codec->toUnicode(euc.c_str(), euc.length());  
 }
