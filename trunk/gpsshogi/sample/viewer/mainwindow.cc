@@ -46,6 +46,14 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 	  viewer->open(fileName, index);
       }
     }
+    else if (strcmp("-kif", qApp->argv()[i]) == 0)
+    {
+      if (i + 1 < qApp->argc() && qApp->argv()[i + 1][0] != '-')
+      {
+	std::string fileName(qApp->argv()[i + 1]);
+	viewer->openKakinoki(fileName);
+      }
+    }
   }
 
   QMenu *fileMenu = menuBar()->addMenu(tr("&File"));

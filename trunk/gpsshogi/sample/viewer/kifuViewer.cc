@@ -294,7 +294,7 @@ void KifuViewer::open(KifuFile *file)
   resetState();
   initialState = file->getInitialState();
   board->setState(initialState);
-  list->setState(initialState, file->getMoves(), file->getTime());
+  list->setState(initialState, file->getMoves(), file->getTime(), file->getComments());
   filename = file->getFilename();
   players->insertItem(new Q3ListBoxText(QString::fromUtf8("先手: ") +
 					file->getPlayerName(osl::BLACK)));
@@ -319,8 +319,9 @@ void KifuViewer::open(const osl::state::SimpleState& state,
   initialState = state;
   filename = "";
   board->setState(initialState);
-  list->setState(initialState, board_moves, consumed_time);
+  list->setState(initialState, board_moves, consumed_time, osl::vector<QString>());
 }
+
 
 void KifuViewer::watchFile(bool enable)
 {

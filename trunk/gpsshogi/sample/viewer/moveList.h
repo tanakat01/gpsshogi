@@ -18,7 +18,8 @@ public:
   MoveList(QWidget *parent = 0);
   void setState(const osl::state::SimpleState& initialState,
 		const osl::vector<osl::Move>& m,
-		const osl::vector<int>& t);
+		const osl::vector<int>& t,
+		const osl::vector<QString>&);
   osl::Move getMove(unsigned int n) const;
   void pushMove(osl::Move move);
   int getTime(unsigned int n) const;
