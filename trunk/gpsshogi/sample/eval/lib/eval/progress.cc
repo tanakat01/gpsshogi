@@ -188,8 +188,11 @@ int gpsshogi::ProgressBonusAttackDefenseAll::eval(
   {
     return 0;
   }
-  else if (black_attack.value() + white_defense.value() >=
-      white_attack.value() + black_defense.value())
+  else if ((black_attack.value() + white_defense.value() >
+	    white_attack.value() + black_defense.value()) ||
+	   (black_attack.value() + white_defense.value() ==
+	    white_attack.value() + black_defense.value() &&
+	    black_attack.value() > white_attack.value()))
   {
     return value(index(black_attack, white_defense,
 		       white_attack, black_defense));
@@ -225,8 +228,11 @@ void gpsshogi::ProgressBonusAttackDefenseAll::featuresNonUniq(
   {
     return;
   }
-  else if (black_attack.value() + white_defense.value() >=
-      white_attack.value() + black_defense.value())
+  else if ((black_attack.value() + white_defense.value() >
+	    white_attack.value() + black_defense.value()) ||
+	   (black_attack.value() + white_defense.value() ==
+	    white_attack.value() + black_defense.value() &&
+	    black_attack.value() > white_attack.value()))
   {
     const int i = index(black_attack, white_defense,
 			white_attack, black_defense);
