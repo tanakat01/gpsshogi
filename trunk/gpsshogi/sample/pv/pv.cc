@@ -10,6 +10,7 @@
 #include "osl/search/simpleHashTable.h"
 #include "osl/stl/vector.h"
 #include "osl/record/csaRecord.h"
+#include "gpsshogi/dbm/tokyoCabinet.h"
 #include <boost/program_options.hpp>
 #include <boost/filesystem.hpp>
 #include <boost/thread/thread.hpp>
@@ -71,8 +72,8 @@ private:
 
 struct ComputePV
 {
-  ComputePV(TCHDB *t, int l, NextState *next)
-    : hdb(t), limit(l), next_state(next) { }
+  ComputePV(gpsshogi::dbm::TokyoCabinetWrapper *t, int l, NextState *next)
+    : db(t), limit(l), next_state(next) { }
 
   void operator()()
   {
@@ -90,6 +91,11 @@ struct ComputePV
 	history.push(moves[i]);
 	ApplyMoveOfTurn::doMove(state, moves[i]);
       }
+      record::CompactBoard board(state);
+      std::ostringstream oss(std::ostringstream::out);
+      oss << board;
+      const std::string &key = oss.str();
+
       search::SearchState2::checkmate_t checker;
       osl::CountRecorder recorder;
 
@@ -110,14 +116,9 @@ struct ComputePV
       {
 	pv_moves.add_moves(pv.moves[j].intValue());
       }
-      record::CompactBoard board(state);
-      std::ostringstream oss(std::ostringstream::out);
-      oss << board;
-      const std::string &key = oss.str();
       std::string value;
       pv_moves.SerializeToString(&value);
-      if (!tchdbput(hdb, key.data(), key.length(),
-		    value.data(), value.length()))
+      if (!db->put(key, value))
       {
 	std::cerr << "failed to write " << state << best_move << std::endl;
       }
@@ -125,7 +126,7 @@ struct ComputePV
   }
 
 private:
-  TCHDB *hdb;
+  gpsshogi::dbm::TokyoCabinetWrapper *db;
   int limit;
   NextState *next_state;
 };
@@ -197,62 +198,29 @@ int main(int argc, char **argv)
     return 1;
   }
 
-  TCHDB *hdb;
-  hdb = tchdbnew();
+  gpsshogi::dbm::TokyoCabinetWrapper wrapper("pvs.tch",
+					     HDBOWRITER | HDBOCREAT);
 
-  if (!tchdbsetmutex(hdb))
+  boost::scoped_ptr<NextState> next_state;
+  boost::mutex mutex;
+  if (!files.empty())
   {
-    int ecode = tchdbecode(hdb);
-    std::cerr << "mutex error: " << tchdberrmsg(ecode) << std::endl;
-    return 1;
+    next_state.reset(new FileNameNextState(files, mutex));
+  }
+  else
+  {
+    next_state.reset(new BoostDirNextState(input_dir, mutex));
+  }
+  boost::ptr_vector<boost::thread> threads;
+  for (int i = 0; i < num_threads; ++i)
+  {
+    threads.push_back(new boost::thread(ComputePV(&wrapper, limit,
+						  next_state.get())));
+  }
+  for (int i = 0; i < num_threads; ++i)
+  {
+    threads[i].join();
   }
 
-  if (!tchdbopen(hdb, "pvs.tch", HDBOWRITER | HDBOCREAT))
-  {
-    int ecode = tchdbecode(hdb);
-    std::cerr << "open error: " << tchdberrmsg(ecode) << std::endl;
-    return 1;
-  }
-
-  try
-  {
-    boost::scoped_ptr<NextState> next_state;
-    boost::mutex mutex;
-    if (!files.empty())
-    {
-      next_state.reset(new FileNameNextState(files, mutex));
-    }
-    else
-    {
-      next_state.reset(new BoostDirNextState(input_dir, mutex));
-    }
-    boost::ptr_vector<boost::thread> threads;
-    for (int i = 0; i < num_threads; ++i)
-    {
-      threads.push_back(new boost::thread(ComputePV(hdb, limit,
-						    next_state.get())));
-    }
-    for (int i = 0; i < num_threads; ++i)
-    {
-      threads[i].join();
-    }
-  }
-  catch (...)
-  {
-    if (!tchdbclose(hdb))
-    {
-      int ecode = tchdbecode(hdb);
-      std::cerr << "close error: " << tchdberrmsg(ecode) << std::endl;
-    }
-    throw;
-  }
-
-  if (!tchdbclose(hdb))
-  {
-    int ecode = tchdbecode(hdb);
-    std::cerr << "close error: " << tchdberrmsg(ecode) << std::endl;
-  }
-
-  tchdbdel(hdb);
   return 0;
 }
