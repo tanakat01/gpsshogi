@@ -15,7 +15,11 @@ getopts('k:u:S:s:e:Tt:R', \%options);
 # ./analyze.pl -u http://topics.hokkaido-np.co.jp/50oui-2/2009oui2.kif -S 300 -s 25 -t title -k 12557
 # 2009-07-23 第22期竜王戦決勝トーナメント 松尾歩七段　対　豊島将之五段
 # ./analyze.pl -u http://live3.shogi.or.jp/ryuou/kifu/data/ryuou20090723.kif -S 60 -s 75 -t title -k 12557
-#
+# 2009-07-25 第3期マイナビ女子オープン予選 先手：里見香奈倉敷藤花 後手：石橋幸緒女流王位
+# 103手目まで91手目の指手の棋譜の記載に誤り
+# ./analyze.pl -u http://mynavi-open.jp/090725/090725_1-1_b.kif -S 30 -s 43 -t title -k 12557
+# 2009-07-27 第57期王座戦挑戦者決定戦 中川大輔七段　対　山崎隆之七段
+# ./analyze.pl -u http://live3.shogi.or.jp/ouza/kifu/data/ouza20090727.kif -S 120 -s 20 -t title -k 27167
 
 my $name = "gpsshogi";
 my $name_en = "gpsshogi_en";
@@ -147,13 +151,13 @@ while ($move < $end) {
 	&announce_title($title, $url, $seconds, 1);
 	$last_announce = $now;
       }
-      my $retfile = "analyses".$move.".txt";
+      my $retfile = sprintf("analyses%03d.txt", $move);
       open(RET, $retfile) || die "open $!";
       my @ret = <RET>;
       close RET;
       say(join("", @ret));
 
-      my $retfile_en = "analyses".$move."-en.txt";
+      my $retfile_en = sprintf("analyses%03d-en.txt", $move);
       open(RET, $retfile_en) || die "open $!";
       my @ret_en = <RET>;
       close RET;
