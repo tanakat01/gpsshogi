@@ -12,6 +12,7 @@
 #include "osl/misc/iconvConvert.h"
 #include <boost/program_options.hpp>
 #include <iostream>
+#include <iomanip>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -144,12 +145,12 @@ void analyze(const NumEffectState& src, const vector<Move>& moves)
   // japanese
   std::string utf8 = misc::IconvConvert::convert("EUC-JP", "UTF-8", ret.str());
   std::ostringstream outfile;
-  outfile << "analyses" << move_number << ".txt";
+  outfile << "analyses" << std::setw(3) << std::setfill('0') << move_number << ".txt";
   std::ofstream os(outfile.str().c_str());
   os << utf8;
   // english
   std::ostringstream outfile_en;
-  outfile_en << "analyses" << move_number << "-en.txt";
+  outfile_en << "analyses" << std::setw(3) << std::setfill('0') << move_number << "-en.txt";
   std::ofstream os_en(outfile_en.str().c_str());
   os_en << ret_en.str();
 }
