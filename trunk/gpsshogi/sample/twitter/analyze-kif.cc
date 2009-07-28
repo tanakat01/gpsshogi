@@ -60,6 +60,7 @@ int main(int argc, char **argv)
       std::cout << gpsshogi::gpsshogi_revision << std::endl;
       return 0;
     }
+    min_seconds = std::min(min_seconds, seconds);
   }
   catch (std::exception& e)
   {
