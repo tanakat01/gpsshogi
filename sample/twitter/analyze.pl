@@ -131,6 +131,7 @@ my $kif = ($url =~ /.kif$/) ? "target.kif" : "target.ki2";
 &announce_title($title, $url, $seconds, 0)
   unless $silent_rejume;
 my $last_announce = time();
+my $last_announce_move = $start;
 my $move = $start;
 my $resigned = 0;
 while ($move < $end) {
@@ -165,9 +166,11 @@ while ($move < $end) {
 
       # search result
       my $now = time();
-      if ($now - $last_announce > 60*60) { # TODO 20 moves
+      if ($now - $last_announce > 60*60*2
+	  || $move >= $last_announce_move + 20) {
 	&announce_title($title, $url, $seconds, 1);
 	$last_announce = $now;
+	$last_announce_move = $move;
       }
       $status = system("./analyze-kif", "-f", $kif, "-m", $move, "-S", $seconds);
       warn "status changed? $status" if $status;
