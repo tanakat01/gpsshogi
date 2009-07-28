@@ -3,6 +3,7 @@
 #include "gpsshogi/revision.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/game_playing/gameState.h"
+#include "osl/checkmate/dualDfpn.h"
 #include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/record/kakinoki.h"
 #include "osl/record/record.h"
@@ -21,8 +22,10 @@ namespace po = boost::program_options;
 using namespace osl;
 
 void analyze(const NumEffectState& state, const vector<Move>& moves);
+void analyze_root(const NumEffectState& state, const vector<Move>& moves);
 size_t move_number;
-int seconds;
+int seconds, min_seconds;
+bool root_info;
 int main(int argc, char **argv)
 {
   po::options_description options;
@@ -35,6 +38,12 @@ int main(int argc, char **argv)
     ("seconds,S",
      po::value<int>(&seconds)->default_value(300),
      "seconds for search")
+    ("min-seconds",
+     po::value<int>(&min_seconds)->default_value(45),
+     "minimum seconds for search")
+    ("root-info,i",
+     po::value<bool>(&root_info)->default_value(false),
+     "analyze characteristics of root position and the previous move (do not search best move)")
     ("version", "Show revision number")
     ("help,h", "Show help message");
   po::variables_map vm;
@@ -92,7 +101,11 @@ int main(int argc, char **argv)
   eval::ml::OpenMidEndingEval::setUp();
   progress::ml::NewProgress::setUp();
   
-  analyze(state, moves);
+  if (root_info)
+    analyze_root(state, moves);
+  else
+    analyze(state, moves);
+  return 0;
 }
 
 void analyze(const NumEffectState& src, const vector<Move>& moves)
@@ -114,9 +127,14 @@ void analyze(const NumEffectState& src, const vector<Move>& moves)
   player.setDepthLimit(1800, 400, 200);
 
   game_playing::GameState state(src);
-  search::TimeAssigned time(MilliSeconds::Interval(seconds*1000));
-  
+  const int sec = (moves.size() == move_number) ? seconds : min_seconds;
+  search::TimeAssigned time(MilliSeconds::Interval(sec*1000));
+
+  const MilliSeconds start_time = MilliSeconds::now();
   MoveWithComment move = player.searchWithSecondsForThisMove(state, time);
+  const MilliSeconds finish_time = MilliSeconds::now();
+  const double consumed = (finish_time - start_time).toSeconds();
+
   std::ostringstream ret, ret_en;
   ret << "[(" << move_number << ") ";
   ret_en << "[(" << move_number << ") ";
@@ -142,6 +160,8 @@ void analyze(const NumEffectState& src, const vector<Move>& moves)
       ApplyMoveOfTurn::doMove(s, move.moves[i]);      
     }
   }
+  ret << " (" << consumed << " sec)";
+  ret_en << " (" << consumed << " sec)";
   // japanese
   std::string utf8 = misc::IconvConvert::convert("EUC-JP", "UTF-8", ret.str());
   std::ostringstream outfile;
@@ -151,6 +171,50 @@ void analyze(const NumEffectState& src, const vector<Move>& moves)
   // english
   std::ostringstream outfile_en;
   outfile_en << "analyses" << std::setw(3) << std::setfill('0') << move_number << "-en.txt";
+  std::ofstream os_en(outfile_en.str().c_str());
+  os_en << ret_en.str();
+}
+
+void analyze_root(const NumEffectState& src, const vector<Move>& moves)
+{
+  std::ostringstream ret, ret_en;
+  ret << "[(" << move_number << ") ";
+  ret_en << "[(" << move_number << ") ";
+  NumEffectState s;
+  if (move_number) 
+  {
+    for (size_t i=0; i<move_number-1; ++i)
+      ApplyMoveOfTurn::doMove(s, moves[i]);
+    ret << record::ki2::show(moves[move_number-1], s) << "]\n";
+    ret_en << record::psn::showXP(moves[move_number-1]) << "]\n";
+    ApplyMoveOfTurn::doMove(s, moves[move_number-1]);
+  }
+
+  assert(s == src);
+  if (s.inCheck())
+    return;
+
+  DualDfpn dfpn;
+  s.changeTurn();
+  Move threatmate_move;
+  const bool threatmate
+    = dfpn.isWinningState(1000000, s, HashKey(s), PathEncoding(s.getTurn()),
+			  threatmate_move, Move::PASS(alt(s.getTurn())));
+  if (! threatmate)
+    return;
+
+  ret << record::ki2::show(threatmate_move, s) << "(以下)の詰めろ";
+  ret_en << "threatmate (" << record::psn::showXP(threatmate_move) << ")";
+
+  // japanese
+  std::string utf8 = misc::IconvConvert::convert("EUC-JP", "UTF-8", ret.str());
+  std::ostringstream outfile;
+  outfile << "info" << std::setw(3) << std::setfill('0') << move_number << ".txt";
+  std::ofstream os(outfile.str().c_str());
+  os << utf8;
+  // english
+  std::ostringstream outfile_en;
+  outfile_en << "info" << std::setw(3) << std::setfill('0') << move_number << "-en.txt";
   std::ofstream os_en(outfile_en.str().c_str());
   os_en << ret_en.str();
 }
