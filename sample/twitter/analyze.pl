@@ -11,7 +11,7 @@ getopts('k:u:S:s:e:Tt:R', \%options);
 # ./analyze.pl -u http://www5.hokkaido-np.co.jp/50oui-challenge/text.php -S 20 -s 35 -e 36
 # 2009-07-21 echo '2009年7月21日　第22期竜王戦決勝トーナメント 羽生善治名人　対　片上大輔六段' > title
 # ./analyze.pl -u http://live3.shogi.or.jp/ryuou/kifu/data/ryuou20090721.kif -S 120 -s 35 -e 36 -t title -k 12557
-# 2009-07-22
+# 2009-07-22 王位戦
 # ./analyze.pl -u http://topics.hokkaido-np.co.jp/50oui-2/2009oui2.kif -S 300 -s 25 -t title -k 12557
 # 2009-07-23 第22期竜王戦決勝トーナメント 松尾歩七段　対　豊島将之五段
 # ./analyze.pl -u http://live3.shogi.or.jp/ryuou/kifu/data/ryuou20090723.kif -S 60 -s 75 -t title -k 12557
@@ -20,6 +20,8 @@ getopts('k:u:S:s:e:Tt:R', \%options);
 # ./analyze.pl -u http://mynavi-open.jp/090725/090725_1-1_b.kif -S 30 -s 43 -t title -k 12557
 # 2009-07-27 第57期王座戦挑戦者決定戦 中川大輔七段　対　山崎隆之七段
 # ./analyze.pl -u http://live3.shogi.or.jp/ouza/kifu/data/ouza20090727.kif -S 120 -s 20 -t title -k 27167
+# 2009-07-28 第22期竜王戦決勝トーナメント 久保利明棋王　対　松尾歩七段
+# ./analyze.pl -u http://live3.shogi.or.jp/ryuou/kifu/data/ryuou20090728.kif -S 120 -s 20 -t title -k 27167
 
 my $name = "gpsshogi";
 my $name_en = "gpsshogi_en";
@@ -54,8 +56,8 @@ sub announce_title ($$$) {
     $name = " ( " . $name;
     $url = $url . " ) ";
   }
-  say($name . $version . " (" . $seconds . " sec)  \n" . $title . " " . $url);
-  say_en($name . $version . " (" . $seconds . " sec)  \n" . " " . $url);
+  say($name . $version . " (max " . $seconds . " sec)  \n" . $title . " " . $url);
+  say_en($name . $version . " (max " . $seconds . " sec)  \n" . " " . $url);
 }
 
 
@@ -143,14 +145,32 @@ while ($move < $end) {
 
   while ($status == 0 && $move < $end) {
     print STDERR "\nGO $move\n\n";
-    $status = system("./analyze-kif", "-f", $kif, "-m", $move, "-S", $seconds);
+    $status = system("./analyze-kif", "-i", "1", "-f", $kif, "-m", $move, "-S", $seconds);
     if ($status == 0) {
+      # root info
+      my $infofile = sprintf("info%03d.txt", $move);
+      if ( -r $infofile) {
+	open(INFO, $infofile) || die "open $!";
+	my @info = <INFO>;
+	close INFO;
+	say(join("", @info));
+      }
+      my $infofile_en = sprintf("info%03d-en.txt", $move);
+      if ( -r $infofile_en) {
+	open(INFO, $infofile_en) || die "open $!";
+	my @info_en = <INFO>;
+	close INFO;
+	say_en(join("", @info_en));
+      }
 
+      # search result
       my $now = time();
-      if ($now - $last_announce > 60*60) {
+      if ($now - $last_announce > 60*60) { # TODO 20 moves
 	&announce_title($title, $url, $seconds, 1);
 	$last_announce = $now;
       }
+      $status = system("./analyze-kif", "-f", $kif, "-m", $move, "-S", $seconds);
+      warn "status changed? $status" if $status;
       my $retfile = sprintf("analyses%03d.txt", $move);
       open(RET, $retfile) || die "open $!";
       my @ret = <RET>;
