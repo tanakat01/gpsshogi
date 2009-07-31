@@ -1,10 +1,10 @@
 /* analyze-kif.cc
  */
-#include "rootAnalyzer.h"
 #include "gpsshogi/revision.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/game_playing/gameState.h"
 #include "osl/eval/ml/openMidEndingEval.h"
+#include "osl/annotate/facade.h"
 #include "osl/record/kakinoki.h"
 #include "osl/record/record.h"
 #include "osl/record/ki2.h"
@@ -193,7 +193,7 @@ void analyze_root(const NumEffectState& src, const vector<Move>& moves)
   }
 
   std::string japanase_euc, english;
-  if (! match(src, moves, move_number-1, japanase_euc, english))
+  if (! annotate::match(src, moves, move_number-1, japanase_euc, english))
     return;
   ret << japanase_euc;
   ret_en << english;
