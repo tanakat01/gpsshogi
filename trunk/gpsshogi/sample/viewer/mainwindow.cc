@@ -316,7 +316,7 @@ void MainWindow::updateStatusBar()
   osl::stl::vector<int> progress;
   viewer->progressOfState(progress);
   progressLabel->setText(QString::fromUtf8("進行度: %1 %2 %3").arg(progress[0]).arg(progress[1]).arg(progress[2]));
-  threatmateLabel->setText(QString::fromUtf8("詰めろ確率: %1").arg(viewer->checkmateProbability()));
+  threatmateLabel->setText(QString::fromUtf8("詰めろ確率: %1").arg(viewer->checkmateProbability()*100));
   filenameLabel->setText(viewer->getFilename());
 }
 

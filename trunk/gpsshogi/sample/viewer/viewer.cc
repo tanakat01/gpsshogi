@@ -32,7 +32,7 @@
 #include "osl/record/kakinoki.h"
 #include "osl/record/csa.h"
 #include "osl/search/simpleHashRecord.h"
-#include "osl/threatmate/richPredictor.h"
+#include "osl/threatmate/mlPredictor.h"
 #include "osl/apply_move/applyMove.h"
 #include <QFileDialog>
 #include <qlayout.h>
@@ -178,8 +178,8 @@ double Viewer::checkmateProbability()
   osl::state::NumEffectState nState(state);
   for (size_t i=0; i<moves.size(); ++i)
     osl::ApplyMoveOfTurn::doMove(nState, moves[i]);
-  osl::threatmate::RichPredictor predictor;
-  return predictor.predict(nState, moves.back());
+  osl::threatmate::MlPredictor predictor;
+  return predictor.probability(nState, moves.back());
 }
 
 
