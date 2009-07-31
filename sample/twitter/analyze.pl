@@ -22,7 +22,9 @@ getopts('k:u:S:s:e:Tt:R', \%options);
 # ./analyze.pl -u http://live3.shogi.or.jp/ouza/kifu/data/ouza20090727.kif -S 120 -s 20 -t title -k 27167
 # 2009-07-28 Âè22´üÎµ²¦Àï·è¾¡¥È¡¼¥Ê¥á¥ó¥È µ×ÊÝÍøÌÀ´ý²¦¡¡ÂÐ¡¡¾¾ÈøÊâ¼·ÃÊ
 # ./analyze.pl -u http://live3.shogi.or.jp/ryuou/kifu/data/ryuou20090728.kif -S 120 -s 20 -t title -k 27167
-
+# 2009-07-30 Âè50´ü²¦°ÌÀïÂè3¶É
+# ./analyze.pl -u http://www.kobe-np.co.jp/50oui/text.html -S 180 -s 30 -t title -k 27167
+# ./analyze.pl -u http://www4.kobe-np.co.jp/50oui/kifu/ -S 180 -s 42 -t title -k 27167 -R
 my $name = "gpsshogi";
 my $name_en = "gpsshogi_en";
 open(PASS, "passwd") || die "open $!";
@@ -79,37 +81,41 @@ sub resignedkif ($) {
 sub updatekif ($$) {
   # ³ÁÌÚ·Á¼°
   my ($url,$out) = @_;
-  if ($out =~ /.kif$/) {
+  if ($url =~ /.kif$/) {
     system("curl", "-o", $out, $url);
     return resignedkif($out);
   }
-  die "unsupported $out" unless $out =~ /.ki2$/;
-  # ²¦°ÌÀïÍÑ ÀéÆü¼êÈóÂÐ±þ
-  # e.g., http://www5.hokkaido-np.co.jp/50oui-challenge/text.php
-  my ($black, $white) = ("¢¥", "¢¤");
-  my $w3m_command = "/usr/bin/w3m -halfdump -o ext_halfdump=1 -o strict_iso2022=0 -o fix_width_conv=1 -o use_jisx0201=0 -o ucs_conv=1 -O EUC-JP -T text/html -t 8 -cols 72 -o display_image=off";
-  open (URL, "$w3m_command $url|") || die "open $!";
-  my @all = <URL>;
-  close URL;
-  @all = grep { /^\|[0-9]+\|/ } map { s/<[^>]*>//g; s/ +//g; s/¡¡+//g; chomp; $_ } @all;
-  @all = map { s/^\|//; s/\|\|/|/g; s/\|$//; $_; } join("", @all);
-  @all = split(/\|/, join("", @all));
-
-  my $resigned = 0;
-  open (OUT, "| /usr/bin/nkf -s > $out") || die "open $!";
-  while (@all) {
-    my $n = shift @all;
-    my $move = shift @all;
-    $move =~ s/[0-9]//g;
-    if ($move =~ /ÅêÎ»/) {
-      $resigned = 1;
-      last;
+  # ²¦°ÌÀïÍÑ javascript²òÀÏ
+  my $tmpfile = "tmp";
+  system("curl", "-o", $tmpfile, $url);
+  open (TMP, "/usr/bin/nkf -e $tmpfile|") || die "open $!";
+  open (OUT, "|/usr/bin/nkf -s >$out") || die "open $!";
+  print OUT "# KIFU\n";
+  my @file=("£°", "£±", "£²", "£³", "£´", "£µ", "£¶", "£·", "£¸", "£¹");
+  my @rank=("Îí", "°ì", "Æó", "»°", "»Í", "¸Þ", "Ï»", "¼·", "È¬", "¶å");
+  my @koma=("", "Êâ", "¤È", "¹á", "À®¹á", "·Ë", "À®·Ë",
+	    "¶ä",		# 7
+	    "À®¶ä",
+	    "³Ñ", 		# 9
+	    "ÇÏ",
+	    "Èô",
+	    "Îµ",
+	    "¶â", # 13,
+	    "À®¶â?",
+	    "¶Ì");
+  while (<TMP>) {
+    next unless / *te\[[0-9]+\]= *([0-9]+); *co\[[0-9]+\]=[0-9]; *ki\[[0-9]+\]=([0-9]+); *fx\[[0-9]+\]=([0-9]+); *fy\[[0-9]+\]=([0-9]+); *tx\[[0-9]+\]=([0-9]); *ty\[[0-9]+\]=([0-9]); *na\[[0-9]+\]=([0-9]);/;
+    my ($number, $ptype, $fromx, $fromy, $tox, $toy, $promote) = ($1, $2, $3, $4, $5, $6, $7);
+    if ($fromx < 10) {
+      printf(OUT "%4d %s%s%s(%d%d)\n", $number, $file[$tox], $rank[$toy],
+	     $koma[$ptype].($promote?"À®" : ""), $fromx, $fromy);
+    } else {
+      printf(OUT "%4d %s%s%s\n", $number, $file[$tox], $rank[$toy], $koma[$ptype]."ÂÇ");
     }
-    print OUT (($n % 2) ? $black : $white);
-    print OUT "$move\n";
   }
   close OUT;
-  return $resigned;
+  close TMP;
+  return 0;
 }
 
 my $url = $options{u};
@@ -126,7 +132,8 @@ open (TITLE, "/usr/bin/nkf -w $titlefile|") || die "open $!";
 my $title = <TITLE>;
 close TITLE;
 
-my $kif = ($url =~ /.kif$/) ? "target.kif" : "target.ki2";
+# my $kif = ($url =~ /.kif$/) ? "target.kif" : "target.ki2";
+my $kif = "target.kif";
 
 &announce_title($title, $url, $seconds, 0)
   unless $silent_rejume;

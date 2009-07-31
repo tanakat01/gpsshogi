@@ -23,12 +23,14 @@ endif
 
 CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
 
-SRCS = analyze-kif.cc
+SRCS = rootAnalyzer.cc
 OBJS = $(patsubst %.cc,%.o,$(SRCS))
-PROGRAMS = analyze-kif
+PROGRAMS = analyze-kif analyze-info-all
 CC = $(CXX)
 
-analyze-kif: $(OBJS) $(FILE_OSL_ALL)
+all: $(PROGRAMS)
+analyze-kif: analyze-kif.o $(OBJS) $(FILE_OSL_ALL)
+analyze-info-all: analyze-info-all.o $(OBJS) $(FILE_OSL_ALL)
 
 clean:
 	-rm *.o $(PROGRAMS)
