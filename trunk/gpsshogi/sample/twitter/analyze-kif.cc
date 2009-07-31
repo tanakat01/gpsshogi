@@ -1,9 +1,9 @@
 /* analyze-kif.cc
  */
+#include "rootAnalyzer.h"
 #include "gpsshogi/revision.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/game_playing/gameState.h"
-#include "osl/checkmate/dualDfpn.h"
 #include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/record/kakinoki.h"
 #include "osl/record/record.h"
@@ -176,6 +176,7 @@ void analyze(const NumEffectState& src, const vector<Move>& moves)
   os_en << ret_en.str();
 }
 
+
 void analyze_root(const NumEffectState& src, const vector<Move>& moves)
 {
   std::ostringstream ret, ret_en;
@@ -191,22 +192,12 @@ void analyze_root(const NumEffectState& src, const vector<Move>& moves)
     ApplyMoveOfTurn::doMove(s, moves[move_number-1]);
   }
 
-  assert(s == src);
-  if (s.inCheck())
+  std::string japanase_euc, english;
+  if (! match(src, moves, move_number-1, japanase_euc, english))
     return;
-
-  DualDfpn dfpn;
-  s.changeTurn();
-  Move threatmate_move;
-  const bool threatmate
-    = dfpn.isWinningState(1000000, s, HashKey(s), PathEncoding(s.getTurn()),
-			  threatmate_move, Move::PASS(alt(s.getTurn())));
-  if (! threatmate)
-    return;
-
-  ret << record::ki2::show(threatmate_move, s) << "(以下)の詰めろ";
-  ret_en << "threatmate (" << record::psn::showXP(threatmate_move) << ")";
-
+  ret << japanase_euc;
+  ret_en << english;
+  
   // japanese
   std::string utf8 = misc::IconvConvert::convert("EUC-JP", "UTF-8", ret.str());
   std::ostringstream outfile;
