@@ -1,0 +1,6 @@
+message PositionInfo {
+  optional int32 win = 1;
+  optional int32 loss = 2;
+  optional int32 draw = 3;
+}
+
