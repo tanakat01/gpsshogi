@@ -29,6 +29,9 @@ struct EvalInfo
 {
   int total;
   int opening, mid, ending;
+  EvalInfo() : total(0), opening(0), mid(0), ending(0)
+  {
+  }
 };
 
 
