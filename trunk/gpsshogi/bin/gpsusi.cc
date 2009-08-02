@@ -95,7 +95,7 @@ void do_search(std::ostream& os)
     bool use_book = true;
     {
       const SimpleState usual(HIRATE);
-      if (! record::CompactBoard(*initial_state).isEqual(record::CompactBoard(usual)))
+      if (! (record::CompactBoard(*initial_state) == record::CompactBoard(usual)))
 	use_book = false;
     }
     if (use_book)

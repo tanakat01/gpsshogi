@@ -1,6 +1,7 @@
 #ifndef GPSSHOGI_DBM_TOKYO_CABINET_H
 #define GPSSHOGI_DBM_TOKYO_CABINET_H
 #include "gpsshogi/dbm/dbm.h"
+#include <boost/noncopyable.hpp>
 #include <exception>
 #include <tcutil.h>
 #include <tchdb.h>
@@ -18,7 +19,7 @@ namespace gpsshogi
       }
     };
 
-    class TokyoCabinetWrapper : public DBMWrapper
+    class TokyoCabinetWrapper : public DBMWrapper, boost::noncopyable
     {
     public:
       TokyoCabinetWrapper(const std::string &filename,
