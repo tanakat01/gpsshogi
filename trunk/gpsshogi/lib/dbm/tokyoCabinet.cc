@@ -1,5 +1,5 @@
 #include "gpsshogi/dbm/tokyoCabinet.h"
-
+#include <stdint.h>
 gpsshogi::dbm::TokyoCabinetWrapper::
 TokyoCabinetWrapper(const std::string &filename,
 		    int flag)
@@ -100,4 +100,18 @@ bool gpsshogi::dbm::TokyoCabinetWrapper::next(std::string &key,
     return get(key, value);
   }
   return false;
+}
+
+bool gpsshogi::dbm::TokyoCabinetWrapper::resize(size_t new_bucket)
+{
+  return tchdboptimize(hdb, new_bucket, -1, -1, /*UINT8_MAX*/255);
+}
+
+uint64_t gpsshogi::dbm::TokyoCabinetWrapper::size() 
+{
+  return tchdbrnum(hdb);
+}
+uint64_t gpsshogi::dbm::TokyoCabinetWrapper::bucketSize() 
+{
+  return tchdbbnum(hdb);
 }

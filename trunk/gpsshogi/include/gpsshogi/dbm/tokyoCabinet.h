@@ -31,6 +31,11 @@ namespace gpsshogi
       // Not C++ iterator because there could exist only one iterator.
       void initIterator();
       bool next(std::string &key, std::string &value);
+
+      /** @param new_bucket use tokyo cabinet default (=size()*2) if 0 */
+      bool resize(size_t new_bucket=0);
+      uint64_t size();
+      uint64_t bucketSize();
     private:
       TCHDB *hdb;
       bool opened;
