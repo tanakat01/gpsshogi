@@ -25,6 +25,13 @@ getopts('k:u:S:s:e:Tt:R', \%options);
 # 2009-07-30 第50期王位戦第3局
 # ./analyze.pl -u http://www.kobe-np.co.jp/50oui/text.html -S 180 -s 30 -t title -k 27167
 # ./analyze.pl -u http://www4.kobe-np.co.jp/50oui/kifu/ -S 180 -s 42 -t title -k 27167 -R
+# 2009-08-01 第3回朝日杯将棋オープン戦一次予選 2009年8月1日　北浜健介七段 − 金内辰明アマ
+# ./analyze.pl -u http://live3.shogi.or.jp/asahi/kifu/data/20090801asahi_11.kif -S 90 -s 30 -t title -k 27167 -T
+# 2009-08-03 第3回朝日杯将棋オープン戦一次予選 飯塚祐紀六段 - 長岡俊勝アマ
+# ./analyze.pl -u http://live3.shogi.or.jp/asahi/kifu/data/20090803asahi_11.kif -S 90 -s 30 -t title -k 6597
+# 2009-08-04 第５０期王位戦 第４局
+# ./analyze.pl -u http://event.nishinippon.co.jp/shogi/oui/50oui/kifu/2009oui.kif -S 180 -s 30 -t title -k 6597
+
 my $name = "gpsshogi";
 my $name_en = "gpsshogi_en";
 open(PASS, "passwd") || die "open $!";
@@ -169,6 +176,21 @@ while ($move < $end) {
 	my @info_en = <INFO>;
 	close INFO;
 	say_en(join("", @info_en));
+      }
+      # recorddb
+      if ( ! -r $infofile && $move % 5 == 0) {
+	open(DB, "./querydb.pl $kif $move|") || die "open $!";
+	my @db = <DB>;
+	close DB;
+	my $contents = join("", @db);
+	if ($contents) {
+	  $contents = nkf("-w", $contents);
+	  my $dbfile = sprintf("recorddb%03d.txt", $move);
+	  open(DBOUT, "> $dbfile") || die "open $!";
+	  print DBOUT $contents;
+	  close DBOUT;
+	  say("* ".$contents);
+	}
       }
 
       # search result

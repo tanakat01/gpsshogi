@@ -1,6 +1,15 @@
+message RecordInfo {
+  optional string category = 1;
+  required string path = 2; // relative to nodist/data
+  optional int32 sub_index = 3; // kisen etc.
+}
 message PositionInfo {
   optional int32 win = 1;
   optional int32 loss = 2;
   optional int32 draw = 3;
+  repeated RecordInfo reference = 4;
+  optional double average_moves = 5;
+  optional int32 count_for_average = 6;
+  optional int32 win_by_gps = 7;
+  optional int32 loss_by_gps = 8;
 }
-

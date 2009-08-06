@@ -1,10 +1,10 @@
 /* analyze-kif.cc
  */
+#include "annotate.h"
 #include "gpsshogi/revision.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/game_playing/gameState.h"
 #include "osl/eval/ml/openMidEndingEval.h"
-#include "osl/annotate/facade.h"
 #include "osl/record/kakinoki.h"
 #include "osl/record/record.h"
 #include "osl/record/ki2.h"
@@ -187,28 +187,38 @@ void analyze_root(const NumEffectState& src, const vector<Move>& moves)
   {
     for (size_t i=0; i<move_number-1; ++i)
       ApplyMoveOfTurn::doMove(s, moves[i]);
-    ret << record::ki2::show(moves[move_number-1], s) << "]\n";
-    ret_en << record::psn::showXP(moves[move_number-1]) << "]\n";
+    ret << record::ki2::show(moves[move_number-1], s);
+    ret_en << record::psn::showXP(moves[move_number-1]);
     ApplyMoveOfTurn::doMove(s, moves[move_number-1]);
   }
+  ret << "]\n* ";
+  ret_en << "]\n* ";
 
   std::string japanase_euc, english;
-  if (! annotate::match(src, moves, move_number-1, japanase_euc, english))
-    return;
-  ret << japanase_euc;
-  ret_en << english;
-  
-  // japanese
-  std::string utf8 = misc::IconvConvert::convert("EUC-JP", "UTF-8", ret.str());
-  std::ostringstream outfile;
-  outfile << "info" << std::setw(3) << std::setfill('0') << move_number << ".txt";
-  std::ofstream os(outfile.str().c_str());
-  os << utf8;
-  // english
-  std::ostringstream outfile_en;
-  outfile_en << "info" << std::setw(3) << std::setfill('0') << move_number << "-en.txt";
-  std::ofstream os_en(outfile_en.str().c_str());
-  os_en << ret_en.str();
+  annotate::AnalysesResult shared;
+  annotate::analyze(src, moves, move_number-1, shared);
+  explain(src, shared, japanase_euc, english);
+  std::cerr << shared << "\n";
+  std::cerr << ret.str() << " " << japanase_euc << "\n";
+  if (! japanase_euc.empty())
+  {
+    // japanese
+    ret << japanase_euc;
+    std::string utf8 = misc::IconvConvert::convert("EUC-JP", "UTF-8", ret.str());
+    std::ostringstream outfile;
+    outfile << "info" << std::setw(3) << std::setfill('0') << move_number << ".txt";
+    std::ofstream os(outfile.str().c_str());
+    os << utf8;
+  }
+  if (! english.empty())
+  {
+    // english
+    ret_en << english;
+    std::ostringstream outfile_en;
+    outfile_en << "info" << std::setw(3) << std::setfill('0') << move_number << "-en.txt";
+    std::ofstream os_en(outfile_en.str().c_str());
+    os_en << ret_en.str();
+  }
 }
 
 // ;;; Local Variables:
