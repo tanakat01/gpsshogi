@@ -6,7 +6,7 @@
 namespace osl
 {
   /**
-   * piece pair ¤Ë¤è¤ëÉ¾²Á´Ø¿ô
+   * piece pair ã«ã‚ˆã‚‹è©•ä¾¡é–¢æ•°
    */
   namespace ppair
   {

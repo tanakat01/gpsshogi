@@ -42,8 +42,8 @@ namespace osl
   namespace 
   {
     const int hotnessThreshold = 100;
-    // ¼Î¶ğ¤Ê¤É¤ÏÆÉ¤ß¤ÎÆş¤Ã¤¿¼ê¤È¤¤¤¦¤³¤È¤Ç¡¤Îã¤«¤é¤Ï¤º¤¹¤¿¤á¤Ë
-    // ÍÑ¤¤¤ë
+    // æ¨é§’ãªã©ã¯èª­ã¿ã®å…¥ã£ãŸæ‰‹ã¨ã„ã†ã“ã¨ã§ï¼Œä¾‹ã‹ã‚‰ã¯ãšã™ãŸã‚ã«
+    // ç”¨ã„ã‚‹
     bool isHotMove(Player P, int pieceEval)
     {
       if (P == BLACK)
@@ -79,7 +79,7 @@ SiblingUtil::generateInstances(NumEffectState& state,
       DiscriminationInstance& example = out[out.size()-1];
       PairDifference::computeDifference(state, progress.progress(), 
 					nextMove, true, activities, example);
-      example.value -= pieceVal; // ¶ğÂ»ÆÀ¤Î½Å¤ß¤ò1¤Ë¸ÇÄê
+      example.value -= pieceVal; // é§’æå¾—ã®é‡ã¿ã‚’1ã«å›ºå®š
     }
     if (policy == IGNORE)
       goto next;
@@ -99,11 +99,11 @@ SiblingUtil::generateInstances(NumEffectState& state,
 	continue;
       
       out.push_back();
-      // ´ıÉè¤ÎÀµÎã¤òÂ­¤¹ÉôÊ¬¤ò¤³¤³¤Ë¤¤¤ì¤ëÉ¬Í×¤¬¤¢¤ë¡¥
+      // æ£‹è­œã®æ­£ä¾‹ã‚’è¶³ã™éƒ¨åˆ†ã‚’ã“ã“ã«ã„ã‚Œã‚‹å¿…è¦ãŒã‚ã‚‹ï¼
       DiscriminationInstance& example = out[out.size()-1];
       PairDifference::computeDifference
 	(state, progress.progress(), m, false, activities, example);
-      example.value -= siblingPieceVal;	// ¶ğÂ»ÆÀ¤Î½Å¤ß¤ò1¤Ë¸ÇÄê
+      example.value -= siblingPieceVal;	// é§’æå¾—ã®é‡ã¿ã‚’1ã«å›ºå®š
     }
   next:
     ApplyMoveOfTurn::doMove(state, moves[j]);

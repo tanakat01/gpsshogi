@@ -11,33 +11,33 @@ namespace osl
   {
     struct Element
     {
-      /** ´Ø·¸ID */
+      /** é–¢ä¿‚ID */
       size_t id;
-      /** ÃÍ (0/1 ¤Ş¤¿¤Ï progress) */
+      /** å€¤ (0/1 ã¾ãŸã¯ progress) */
       int val;
       Element(size_t i, int v) : id(i), val(v)
       {
       }
-      /** ½é´ü²½¤·¤Ê¤¤ constructor */
+      /** åˆæœŸåŒ–ã—ãªã„ constructor */
       Element() {}
     };
     /**
-     * È½ÊÌ´Ø¿ô³Ø½¬ÍÑ¥Ç¡¼¥¿
+     * åˆ¤åˆ¥é–¢æ•°å­¦ç¿’ç”¨ãƒ‡ãƒ¼ã‚¿
      */
     struct DiscriminationInstance
     {
-      /** Â¿ÊÑÎÌ²òÀÏ¤Ç¤ÎÌÜÉ¸ÃÍ. ÄÌ¾ï¤ÎÈ½ÊÌ´Ø¿ô¤Ç¤Ï 1/-1 */
+      /** å¤šå¤‰é‡è§£æã§ã®ç›®æ¨™å€¤. é€šå¸¸ã®åˆ¤åˆ¥é–¢æ•°ã§ã¯ 1/-1 */
       int value;
-      /** ·»Äï¥Î¡¼¥É¤ÎÈæ³Ó¤Ë½¼Ê¬¤Ê¿ô */
+      /** å…„å¼Ÿãƒãƒ¼ãƒ‰ã®æ¯”è¼ƒã«å……åˆ†ãªæ•° */
       FixedCapacityVector<Element, 159*2> data;
       void clear() { data.clear(); }
       void show();
     };
 
     /**
-     * 1»î¹çÊ¬
+     * 1è©¦åˆåˆ†
      *
-     * ¼ê¿ô°Ê¾å¤Ï¤¦¤Á¤­¤ê
+     * æ‰‹æ•°ä»¥ä¸Šã¯ã†ã¡ãã‚Š
      */
     struct DiscriminationInstanceArray
       : public osl::vector<DiscriminationInstance>
@@ -51,7 +51,7 @@ namespace osl
       {
 	base_t::push_back(e);
       }
-      /** ËöÈø¤Ë¥¨¥ó¥È¥ê¤ò°ì¤ÄÁı¤ä¤·¤Æ½é´ü²½¤¹¤ë */
+      /** æœ«å°¾ã«ã‚¨ãƒ³ãƒˆãƒªã‚’ä¸€ã¤å¢—ã‚„ã—ã¦åˆæœŸåŒ–ã™ã‚‹ */
       void push_back()
       {
 	base_t::push_back(DiscriminationInstance());

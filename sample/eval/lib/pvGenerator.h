@@ -43,7 +43,7 @@ namespace gpsshogi
       double node_count;
       int record_processed, skip_by_rating;
       osl::stat::Average werrors, order_lb, order_ub, toprated, toprated_strict;
-      /** validation ¤Ë¤è¤ë´ıÉèÊÂ¤ÙÂØ¤¨¤Î¤¿¤á¤Î¤ß¤Î¥Ç¡¼¥¿ */
+      /** validation ã«ã‚ˆã‚‹æ£‹è­œä¸¦ã¹æ›¿ãˆã®ãŸã‚ã®ã¿ã®ãƒ‡ãƒ¼ã‚¿ */
       osl::vector<boost::tuple<int,double> > all_errors;
       double last_error;
       Result() : node_count(0), skip_by_rating(0)
@@ -61,10 +61,10 @@ namespace gpsshogi
     void operator()();
 
     /**
-     * n ÊÂÎó¤Ëfiles ¤òÃµº÷¤¹¤ë¾ì¹ç¤Ë´ıÉè¤Î¿ô¤ò¶ÑÅù¤ËÊ¬¤±¤ë 
-     * @param start ºÇ½é¤Îstart´ıÉè¤ò¥¹¥­¥Ã¥×¤¹¤ë¡£(filesÁ´¤ÆÄÌ¤·¤Æ¤Î¿ô)
-     * @param num_records °·¤¦¹ç·×¤Î´ıÉè
-     * @param min_rating 0 ¤Ê¤éÁ´¤Æ»È¤¦
+     * n ä¸¦åˆ—ã«files ã‚’æ¢ç´¢ã™ã‚‹å ´åˆã«æ£‹è­œã®æ•°ã‚’å‡ç­‰ã«åˆ†ã‘ã‚‹ 
+     * @param start æœ€åˆã®startæ£‹è­œã‚’ã‚¹ã‚­ãƒƒãƒ—ã™ã‚‹ã€‚(fileså…¨ã¦é€šã—ã¦ã®æ•°)
+     * @param num_records æ‰±ã†åˆè¨ˆã®æ£‹è­œ
+     * @param min_rating 0 ãªã‚‰å…¨ã¦ä½¿ã†
      */
     static void distributeJob(size_t n, RecordConfig *out, size_t start, size_t num_records,
 			      const std::vector<std::string>& files, size_t min_rating);

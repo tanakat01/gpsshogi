@@ -11,7 +11,7 @@ namespace osl
   {
 
     /**
-     * PiecePairEvalTable ¤ÎÉ¾²Á´Ø¿ôÍÑ¤ÎÅı·×¾ğÊó
+     * PiecePairEvalTable ã®è©•ä¾¡é–¢æ•°ç”¨ã®çµ±è¨ˆæƒ…å ±
      */
     struct Probability : public stat::Probability
     {
@@ -27,15 +27,15 @@ namespace osl
       {
 	return base_t::probability(stabilizer);
       }
-      /** °­·Á¤Î(»Ø¤µ¤ì¤Ê¤«¤Ã¤¿)³ÎÎ¨ */
+      /** æ‚ªå½¢ã®(æŒ‡ã•ã‚Œãªã‹ã£ãŸ)ç¢ºç‡ */
       double badShapeProbability() const
       {
 	return 1.0-probability();
       }
       /**
-       * ¤¢¤ê¤½¤¦¤Ê¼ê¤Û¤É¹â¤¤ÅÀ¤òÊÖ¤¹
-       * °­¤¤·Á¤ò¸µ¤Ë¤·¤¿¥Ğ¡¼¥¸¥ç¥ó
-       * Â¿Ê¬ obsolete
+       * ã‚ã‚Šãã†ãªæ‰‹ã»ã©é«˜ã„ç‚¹ã‚’è¿”ã™
+       * æ‚ªã„å½¢ã‚’å…ƒã«ã—ãŸãƒãƒ¼ã‚¸ãƒ§ãƒ³
+       * å¤šåˆ† obsolete
        */
       double scaledLogProbability(double scale, double bias) const
       {
@@ -46,7 +46,7 @@ namespace osl
 	return std::min(upper_limit,
 			-log(badShapeProbability())*scale + bias);
       }
-      /** 1¹Ô¤Ë¥Æ¥­¥¹¥È½ĞÎÏ */
+      /** 1è¡Œã«ãƒ†ã‚­ã‚¹ãƒˆå‡ºåŠ› */
       void printIfNonZero(int i, std::ostream& os) const;
     };
 

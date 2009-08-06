@@ -11,7 +11,7 @@ namespace osl
   namespace progress
   {
     /**
-     * �Ťߤ˴�Ť��ʹ���
+     * 重みに基づく進行度
      */
     class ProgressWeights
     {

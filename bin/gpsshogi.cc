@@ -358,13 +358,13 @@ void play(int argc,char **argv)
     if (match_options.csa_mode)
       break;
     
-    // log ¼è¤êÂØ¤¨
+    // log å–ã‚Šæ›¿ãˆ
     ++record_id;
     boost::shared_ptr<std::ofstream> 
       new_output = makeOutput(match_options.csa_mode, 
 			      match_options.output_filename, record_id);
-    client->resetLogger(new CsaLogger(*new_output)); // ¸Å¤¤logger¤òÍøÍÑÉÔ²Ä¤Ë¤·¤Æ¤«¤é
-    output = new_output;	// destructor ¤ò¸Æ¤Ö
+    client->resetLogger(new CsaLogger(*new_output)); // å¤ã„loggerã‚’åˆ©ç”¨ä¸å¯ã«ã—ã¦ã‹ã‚‰
+    output = new_output;	// destructor ã‚’å‘¼ã¶
   }
 }
 

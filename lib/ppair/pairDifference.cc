@@ -83,9 +83,9 @@ PairDifference::diffWithMove(const NumEffectState& state, Move m,
       {
 	foundFrom = true;
 	continue; 
-        // drop ¤Î¾ì¹çÊ£¿ô¤Î¶ğ¤¬indexFrom ¤Ë¥Ş¥Ã¥Á¤¹¤ë¤³¤È¤¬¤¢¤ë¤Î¤Ç
-	// (target == indexFrom) ¤Î»ş¤ÇºÇ½é¤Ë¤Ç¤Æ¤­¤¿¤â¤Î¤À¤±
-	// continue ¤¹¤ë
+        // drop ã®å ´åˆè¤‡æ•°ã®é§’ãŒindexFrom ã«ãƒãƒƒãƒã™ã‚‹ã“ã¨ãŒã‚ã‚‹ã®ã§
+	// (target == indexFrom) ã®æ™‚ã§æœ€åˆã«ã§ã¦ããŸã‚‚ã®ã ã‘
+	// continue ã™ã‚‹
       }
       added.push_back(PiecePairIndex::indexOf(target, indexTo));
       removed.push_back(PiecePairIndex::indexOf(target, indexFrom));
@@ -111,7 +111,7 @@ PairDifference::diffWithMove(const NumEffectState& state, Move m,
       if ((! foundFrom) && (target == indexFrom))
       {
 	foundFrom = true;
-	continue; // drop ¤Î¾ì¹çÊ£¿ô¤Î¶ğ¤¬indexFrom ¤Ë¥Ş¥Ã¥Á¤¹¤ë¤³¤È¤¬¤¢¤ë
+	continue; // drop ã®å ´åˆè¤‡æ•°ã®é§’ãŒindexFrom ã«ãƒãƒƒãƒã™ã‚‹ã“ã¨ãŒã‚ã‚‹
       }
       if (target == indexVictim)
 	continue;

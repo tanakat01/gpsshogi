@@ -10,9 +10,9 @@ namespace osl
   {
     class DiscriminationInstanceArray;
     /**
-     * ´ıÉè¤«¤é·±ÎıÎã¤òºî¤ë
+     * æ£‹è­œã‹ã‚‰è¨“ç·´ä¾‹ã‚’ä½œã‚‹
      *
-     * TODO: template method ¤Ë¤·¤¿¤Û¤¦¤¬ÎÉ¤¤?
+     * TODO: template method ã«ã—ãŸã»ã†ãŒè‰¯ã„?
      */
     class InstanceGenerator
     {

@@ -17,21 +17,21 @@ namespace osl
     struct PairDifference
     {
       /**
-       * Áı¤¨¤ë¤â¤Î: Æ°¤¤¤¿Àè¤Î¶ğ ¤ÈÂ¾¤Î(Æ°¤«¤Ê¤«¤Ã¤¿)¶ğ¤Î´Ø·¸
-       * ¸º¤ë¤â¤Î  : Æ°¤¤¤¿¸µ¤Î¶ğ ¼è¤é¤ì¤¿¶ğ ¤ÈÂ¾¤Î¶ğ¤Î´Ø·¸
+       * å¢—ãˆã‚‹ã‚‚ã®: å‹•ã„ãŸå…ˆã®é§’ ã¨ä»–ã®(å‹•ã‹ãªã‹ã£ãŸ)é§’ã®é–¢ä¿‚
+       * æ¸›ã‚‹ã‚‚ã®  : å‹•ã„ãŸå…ƒã®é§’ å–ã‚‰ã‚ŒãŸé§’ ã¨ä»–ã®é§’ã®é–¢ä¿‚
        */
       static void diffWithMove(const NumEffectState& state, Move m,
 			       IndexList& added, IndexList& removed);
 
      /**
-      * state ¤Ë m ¤ò»Ø¤·¤¿¸å¤È¤Î¶ÉÌÌ¤Îº¹Ê¬¤ò¼è¤ê out ¤Ë½ĞÎÏ¤¹¤ë
+      * state ã« m ã‚’æŒ‡ã—ãŸå¾Œã¨ã®å±€é¢ã®å·®åˆ†ã‚’å–ã‚Š out ã«å‡ºåŠ›ã™ã‚‹
       */
       static void computeDifference(const NumEffectState& state, 
 				    int progress, Move m,
 				    bool supported, const stat::ActivityCount&,
 				    DiscriminationInstance& out);
       /** 
-       * index ¤¬ïçÃÍ°Ê¾å¤Ê¤é out ¤Ë²Ã¤¨¤ë
+       * index ãŒé–¾å€¤ä»¥ä¸Šãªã‚‰ out ã«åŠ ãˆã‚‹
        */
       static void addIf(size_t index, int progress, 
 			const stat::ActivityCount&, 
@@ -39,7 +39,7 @@ namespace osl
 
 
 
-      /** value ¤Ëº¹Ê¬¤òÂ­¤·¹ş¤à */
+      /** value ã«å·®åˆ†ã‚’è¶³ã—è¾¼ã‚€ */
       static int applyDifference(int value, 
 				 const IndexList& added, 
 				 const IndexList& removed);

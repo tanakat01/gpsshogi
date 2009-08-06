@@ -16,7 +16,7 @@ namespace osl
   namespace ppair
   {
     /**
-     * ¾¯¤·ÀÎ¤ÎÄ¾¸å¤Î¼è¤êÊÖ¤·¤·¤«¹Í¤¨¤Ê¤¤¥Ğ¡¼¥¸¥ç¥ó
+     * å°‘ã—æ˜”ã®ç›´å¾Œã®å–ã‚Šè¿”ã—ã—ã‹è€ƒãˆãªã„ãƒãƒ¼ã‚¸ãƒ§ãƒ³
      */
     class SiblingUtilGenerator : public InstanceGenerator
     {

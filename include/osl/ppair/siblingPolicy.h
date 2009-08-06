@@ -8,12 +8,12 @@ namespace osl
   namespace ppair
   {
     /**
-     * generateInstances ¤Ç sibling ¤ËÍ¿¤¨¤ë½Å¤ß
+     * generateInstances ã§ sibling ã«ä¸ãˆã‚‹é‡ã¿
      */
     enum SiblingPolicy { 
-      /** sibling ¤ÏÌµ»ë (instance ¤òºî¤é¤Ê¤¤) */
+      /** sibling ã¯ç„¡è¦– (instance ã‚’ä½œã‚‰ãªã„) */
       IGNORE, 
-      /** ´ıÉè¤Î»Ø¼ê¤Î·ë²Ì-sibling ¤ò¤½¤ì¤¾¤ìÉ¾²Á */
+      /** æ£‹è­œã®æŒ‡æ‰‹ã®çµæœ-sibling ã‚’ãã‚Œãã‚Œè©•ä¾¡ */
       CHAIN,
     };
   } // namespace ppair

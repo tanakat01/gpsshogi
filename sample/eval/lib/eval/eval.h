@@ -126,7 +126,7 @@ namespace gpsshogi
     explicit EvalComponent(size_t dim=0) : HasWeights<EvalBase>(dim)
     {
     }
-    /** ²ÄÇ½¤Ê¤éº¹Ê¬·×»» */
+    /** å¯èƒ½ãªã‚‰å·®åˆ†è¨ˆç®— */
     virtual int evalWithUpdate(const NumEffectState& state, Move moved, int last_value) const;
     virtual const std::string name() const=0;
     void features(const NumEffectState&, double& value,
@@ -136,7 +136,7 @@ namespace gpsshogi
 		 vector<std::pair<int, double> >&, int offset) const;
   };
 
-  /** MultiInt¤ò»È¤¦feature ½Å¤ß¤Ï³°Éô¤Ë»ı¤Ä */
+  /** MultiIntã‚’ä½¿ã†feature é‡ã¿ã¯å¤–éƒ¨ã«æŒã¤ */
   class EvalComponentMulti
   {
   protected:
@@ -182,7 +182,7 @@ namespace gpsshogi
     virtual MultiInt pieceValue(const NumEffectState&, Piece, const MultiWeights&) const;
   };
 
-  /** MultiInt¤ò»È¤¦feature ½Å¤ß¤Ï¼«Ê¬¤Ç»ı¤Ä FeaturesOneNonUniq ¤ò³èÍÑ */
+  /** MultiIntã‚’ä½¿ã†feature é‡ã¿ã¯è‡ªåˆ†ã§æŒã¤ FeaturesOneNonUniq ã‚’æ´»ç”¨ */
   class EvalComponentStages
   {
   protected:
