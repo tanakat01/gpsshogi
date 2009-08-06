@@ -6,13 +6,13 @@
 #include "positionInfo.pb.h"
 #include "gpsshogi/dbm/tokyoCabinet.h"
 #include "osl/record/miniBoardChar50.h"
-
+#include <iostream>
 class RecordDB
 {
   gpsshogi::dbm::TokyoCabinetWrapper db;
 public:
-  explicit RecordDB(const char *filename)
-    : db(filename, HDBOWRITER | HDBOCREAT | HDBOREADER)
+  RecordDB(const char *filename, bool readonly)
+    : db(filename, readonly ? HDBOREADER : (HDBOWRITER | HDBOCREAT | HDBOREADER))
   {
   }
   static const std::string makeKey(const osl::SimpleState& state) 
@@ -41,6 +41,11 @@ public:
   bool put(const osl::SimpleState& state, const PositionInfo& info) 
   {
     return put(makeKey(state), info);
+  }
+  bool optimize()
+  {
+    return db.bucketSize() > db.size()*2
+      || db.resize(db.size()*2);
   }
 };
 
