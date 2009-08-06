@@ -7,10 +7,10 @@ namespace gpsshogi
   namespace gui
   {
     /**
-     * �Խ���ǽ�� Board.
+     * 編集可能な Board.
      *
-     * ���λ��𤫤�/�ؤζ�ΰ�ư�����ܤ����.
-     * �ޤ����طʤ˲�����ɽ�����뤳�Ȥ�Ǥ���.
+     * 後手の持駒から/への駒の移動が基本の操作.
+     * また，背景に画像を表示することもできる.
      */
     class EditBoard : public Board
     {

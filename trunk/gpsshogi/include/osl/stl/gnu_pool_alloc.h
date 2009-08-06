@@ -1,9 +1,9 @@
 /* gnu_pool_alloc.h
  */
-// GCC 3.4 ¤Î pool_allocator.h ¥«¥¹¥¿¥Ş¥¤¥ºÈÇ
-// _S_max_bytes ¤ò 128 -> 192 ¤ËÊÑ¹¹
-// namespace osl ¤Ç°Ï¤à
-// _S_force_new ¤òÄê¿ô¤Ë
+// GCC 3.4 ã® pool_allocator.h ã‚«ã‚¹ã‚¿ãƒã‚¤ã‚ºç‰ˆ
+// _S_max_bytes ã‚’ 128 -> 192 ã«å¤‰æ›´
+// namespace osl ã§å›²ã‚€
+// _S_force_new ã‚’å®šæ•°ã«
 
 #ifndef OSL_GNU_POOL_ALLOC_H
 #define OSL_GNU_POOL_ALLOC_H

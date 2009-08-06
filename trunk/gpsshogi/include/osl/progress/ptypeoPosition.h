@@ -11,7 +11,7 @@ namespace osl
   namespace progress
   {
     /**
-     * ptypeo * position ¤Ë½Å¤ß¤¬¤¢¤ë¤È¹Í¤¨¤¿¾ì¹ç¤Î¿Ê¹ÔÅÙ
+     * ptypeo * position ã«é‡ã¿ãŒã‚ã‚‹ã¨è€ƒãˆãŸå ´åˆã®é€²è¡Œåº¦
      */
     class PtypeOPosition : ProgressWeights
     {

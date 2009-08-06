@@ -112,7 +112,7 @@ void gpsshogi::KisenAnalyzer::operator()()
       const Position opponent_king 
 	= state.getKingPosition(alt(state.getTurn()));
       const Player turn = state.getTurn();
-      // ¼«Ê¬¤Î¼êÈÖ¤ÇÁê¼ê¤Î²¦¤¬Íø¤­¤¬¤¢¤ë => Ä¾Á°¤Î¼ê¤¬Èó¹çË¡¼ê
+      // è‡ªåˆ†ã®æ‰‹ç•ªã§ç›¸æ‰‹ã®ç‹ãŒåˆ©ããŒã‚ã‚‹ => ç›´å‰ã®æ‰‹ãŒéåˆæ³•æ‰‹
       if (state.hasEffectBy(turn, opponent_king)) {
 	std::cerr << "e"; // state;
 	break;

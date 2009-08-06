@@ -30,8 +30,8 @@ void gpsshogi::gui::EditBoard2::initPieces()
        i < osl::PtypeTraits<ptype>::indexLimit;
        ++i)
   {
-    // Reserve ¤Ë¤¢¤ë¶ğ¤Î owner ¤Ï´Ø·¸¤Ê¤¤¤±¤É¡¢°ì±şÈ¾Ê¬¤ËÊ¬¤±¤Æ¤ª¤¯
-    // ¶ğ¤Î¿ô¤Ï¶ö¿ô¤Ê¤Î¤Ç¤Á¤ã¤ó¤ÈÊ¬¤«¤ì¤ë¡£
+    // Reserve ã«ã‚ã‚‹é§’ã® owner ã¯é–¢ä¿‚ãªã„ã‘ã©ã€ä¸€å¿œåŠåˆ†ã«åˆ†ã‘ã¦ãŠã
+    // é§’ã®æ•°ã¯å¶æ•°ãªã®ã§ã¡ã‚ƒã‚“ã¨åˆ†ã‹ã‚Œã‚‹ã€‚
     pieces[i] =
       osl::Piece(i < (osl::PtypeTraits<ptype>::indexLimit +
 		      osl::PtypeTraits<ptype>::indexMin) ?
@@ -111,19 +111,19 @@ void gpsshogi::gui::EditBoard2::mouseReleaseEvent(QMouseEvent *e)
     osl::Position pos = getPosition(e->x(), e->y());
     if (pos.isValid() && pos.isOnBoard() && getPieceAt(pos).isEmpty())
     {
-      // È×¾å
+      // ç›¤ä¸Š
       if (selectedPiece.position().isValid() && selectedPiece.isOnBoard())
       {
 	board[selectedPiece.position().index()] = osl::Piece::EMPTY();
       }
-      // number ¤¬¥ê¥»¥Ã¥È¤µ¤ì¤ë¤ß¤¿¤¤
+      // number ãŒãƒªã‚»ãƒƒãƒˆã•ã‚Œã‚‹ã¿ãŸã„
       // selectedPiece.setPosition(pos);
       osl::Piece piece(selectedPiece.owner(), selectedPiece.ptype(),
 		       selectedPiece.number(), pos);
       pieces[selectedPiece.number()] = piece;
       board[pos.index()] = piece;
     }
-    // ¶ğÂæ
+    // é§’å°
     else if ((e->x() >= BLACK_STAND_X || e->x() <= STAND_SIZE) &&
 	     selectedPiece.ptype() != osl::KING)
     {
@@ -137,7 +137,7 @@ void gpsshogi::gui::EditBoard2::mouseReleaseEvent(QMouseEvent *e)
       pieces[selectedPiece.number()] = piece;
     }
   }
-  // À®¤ë
+  // æˆã‚‹
   else if (e->button() == Qt::MidButton ||
 	   (e->button() == Qt::LeftButton && modifiers & Qt::SHIFT))
   {
@@ -155,7 +155,7 @@ void gpsshogi::gui::EditBoard2::mouseReleaseEvent(QMouseEvent *e)
       }
     }
   }
-  // È¿Å¾
+  // åè»¢
   else if (e->button() == Qt::RightButton)
   {
     osl::Position pos = getPosition(e->x(), e->y());
@@ -233,7 +233,7 @@ void gpsshogi::gui::EditBoard2::setState(const osl::state::SimpleState &state)
 {
   for (int i = 0; i < board.size(); ++i)
   {
-    // Edge ¤Ï»È¤ï¤Ê¤¤¤Î¤Çµ¤¤Ë¤·¤Ê¤¤¡£
+    // Edge ã¯ä½¿ã‚ãªã„ã®ã§æ°—ã«ã—ãªã„ã€‚
     board[i] = osl::Piece::EMPTY();
   }
 

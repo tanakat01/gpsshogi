@@ -22,7 +22,7 @@ const int BUTTONS_SIZE = 60;
 
 
 /* ShowPicture
- *  ²èÁü¤òÉ½¼¨¤·¡¤¤½¤Î
+ *  ç”»åƒã‚’è¡¨ç¤ºã—ï¼Œãã®
  */
 class ShowPicture : public QDialog
 {
@@ -112,7 +112,7 @@ readPict()
   QImage image;
   if (FALSE == image.load(s)) return;
 
-  /* ²èÁü¤òÉ½¼¨¤·¡¤¤É¤ÎÉôÊ¬¤òÀÚ¤ê½Ğ¤¹¤«Áª¤ó¤Ç¤â¤é¤¦.
+  /* ç”»åƒã‚’è¡¨ç¤ºã—ï¼Œã©ã®éƒ¨åˆ†ã‚’åˆ‡ã‚Šå‡ºã™ã‹é¸ã‚“ã§ã‚‚ã‚‰ã†.
    */
   QRect area;
   ShowPicture sp(this, "", s, area);
@@ -137,7 +137,7 @@ readPict()
   image = image.convertDepth(32);
 
 
-  /* 0xc0 ¤òïçÃÍ¤Ë¤·¤¿¥Õ¥£¥ë¥¿¤Ë¤«¤±¤ë.
+  /* 0xc0 ã‚’é–¾å€¤ã«ã—ãŸãƒ•ã‚£ãƒ«ã‚¿ã«ã‹ã‘ã‚‹.
    */
   for (int y = 0; y < image.height(); y++)
   {
@@ -249,7 +249,7 @@ mousePressEvent(QMouseEvent *e)
     if (!piece.isEmpty())
     {
 #if 0
-      /* ¶ğ¤Î¤¢¤ë¥Ş¥¹¤¬Áª¤Ğ¤ì¤¿(ºï½ü¤¹¤ë¤«¡©).
+      /* é§’ã®ã‚ã‚‹ãƒã‚¹ãŒé¸ã°ã‚ŒãŸ(å‰Šé™¤ã™ã‚‹ã‹ï¼Ÿ).
        */
       Q3PopupMenu menu(this);
       menu.insertItem("Remove", 1);
@@ -265,7 +265,7 @@ mousePressEvent(QMouseEvent *e)
     }
     else
     {
-      /* È×ÌÌ¾å¤Î¶õ¤Î¥Ş¥¹¤¬Áª¤Ğ¤ì¤¿.
+      /* ç›¤é¢ä¸Šã®ç©ºã®ãƒã‚¹ãŒé¸ã°ã‚ŒãŸ.
        */
       osl::Player player;
       osl::Ptype ptype;
@@ -281,7 +281,7 @@ mousePressEvent(QMouseEvent *e)
   {
     if (x >= SUB_STAND_X && x <= SUB_STAND_X + BUTTONS_SIZE)
     {
-      /* Àè¼ê¤Î»ı¶ğ¤ò¸å¼ê¤Î¶ğÂæ¤ØÌá¤¹.
+      /* å…ˆæ‰‹ã®æŒé§’ã‚’å¾Œæ‰‹ã®é§’å°ã¸æˆ»ã™.
        */
       osl::Player player;
       osl::Ptype ptype = get_ptype(player, true);
@@ -305,7 +305,7 @@ mousePressEvent(QMouseEvent *e)
     }
     else if (x >= ADD_STAND_X && x <= ADD_STAND_X + BUTTONS_SIZE)
     {
-      /* Àè¼ê¤Î¶ğÂæ¤Ø¶ğ¤ò²Ã¤¨¤ë.
+      /* å…ˆæ‰‹ã®é§’å°ã¸é§’ã‚’åŠ ãˆã‚‹.
        */
       osl::Player player;
       osl::Ptype ptype = get_ptype(player, true);

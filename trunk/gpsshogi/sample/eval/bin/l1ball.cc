@@ -230,15 +230,15 @@ static int cross_validation_randomness = 1;
 
 valarray_t gradient[MaxThreads], Hv[MaxThreads], v_for_Hv;
 stat::Average errors[MaxThreads];
-/** feature ¤Î½Ğ¸½Î¨ */
+/** feature ã®å‡ºç¾ç‡ */
 valarray_t frequency[MaxThreads];
-/** feature ¤Î½Ğ¸½²ó¿ô */
+/** feature ã®å‡ºç¾å›æ•° */
 vector<size_t> count;
-/** feature ¤Î½Ğ¸½´ıÉè¿ô. [0] ¤ò¹ç·×¤ËÂåÍÑ */
+/** feature ã®å‡ºç¾æ£‹è­œæ•°. [0] ã‚’åˆè¨ˆã«ä»£ç”¨ */
 valarray_t count_by_record[MaxThreads];
 valarray_t variance, reduce_scale;
 long long total[MaxThreads];
-/** ´Æ»ëÂĞ¾İ¤Î½Å¤ß */
+/** ç›£è¦–å¯¾è±¡ã®é‡ã¿ */
 vector<int> watch_list;
 
 struct ProcessPVBase

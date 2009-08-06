@@ -13,8 +13,8 @@ namespace osl
   {
     using namespace osl::eval;
     /**
-     * PiecePairEvalTable ¤ÎÉ¾²Á´Ø¿ôÍÑ¤ÎÅı·×¾ğÊó
-     * Àè¼ê¸å¼ê¤½¤ì¤¾¤ì¤ÎÎ©¾ì¤«¤é¸«¤¿¡¤¥Ú¥¢¤ÎÀ¸À®³ÎÎ¨¤ÎÉ½
+     * PiecePairEvalTable ã®è©•ä¾¡é–¢æ•°ç”¨ã®çµ±è¨ˆæƒ…å ±
+     * å…ˆæ‰‹å¾Œæ‰‹ãã‚Œãã‚Œã®ç«‹å ´ã‹ã‚‰è¦‹ãŸï¼Œãƒšã‚¢ã®ç”Ÿæˆç¢ºç‡ã®è¡¨
      */
     struct Table
     {
@@ -34,7 +34,7 @@ namespace osl
 	return PiecePairIndex::indexOf(i1, i2);
       }
       /**
-       * index1 ¤È index2 ¤Î½çÈÖ¤Ë¤ÏÌµÆÜÃå¡£¤¢¤È¤Ç makeSymmetric ¤ÇÄ´À°¤¹¤ë
+       * index1 ã¨ index2 ã®é †ç•ªã«ã¯ç„¡é “ç€ã€‚ã‚ã¨ã§ makeSymmetric ã§èª¿æ•´ã™ã‚‹
        */
       void adjustRelation(Player P, unsigned int index1, unsigned int index2,
 			  bool supported)
@@ -43,8 +43,8 @@ namespace osl
 	adjustProbability(array[indexOf(index1, index2)], supported);
       }
       /**
-       * valueOf(i1,i2) ¤È valueOf(i2,i1) ¤¬Æ±¤¸¤Ë¤Ê¤ë¤è¤¦¤ËÄ´À°¤¹¤ë
-       * @return <ºÇ¾®ÃÍ,ºÇÂçÃÍ>
+       * valueOf(i1,i2) ã¨ valueOf(i2,i1) ãŒåŒã˜ã«ãªã‚‹ã‚ˆã†ã«èª¿æ•´ã™ã‚‹
+       * @return <æœ€å°å€¤,æœ€å¤§å€¤>
        */
       std::pair<double,double> makeSymmetric();
       double makeSymmetricOf(Probability& p1, Probability& p2)
@@ -78,7 +78,7 @@ namespace osl
       }
       size_t occurrence(unsigned int index) const
       {
-	// À¸À®³ÎÎ¨¥Æ¡¼¥Ö¥ë¤¬Á°Äó
+	// ç”Ÿæˆç¢ºç‡ãƒ†ãƒ¼ãƒ–ãƒ«ãŒå‰æ
 	return blackProbabilities[index].denominator
 	  + whiteProbabilities[index].denominator;
       }

@@ -44,10 +44,10 @@ namespace gpsshogi
   };
 
   /** 
-   * »È¤¤¤«¤¿: 
-   * - RepeatingProducer::Worker¤ò·Ñ¾µ¤·¶ñÂÎ¤¯¤é¤¹¤òºî¤ë
-   * - ptr_vector<RepeatingProducer> threads ¤òºîÀ®¤·¡¢Worker¤òÅĞÏ¿
-   * - QMultiplier¤ò·Ñ¾µ¤·¡¢ startThread() ¤ÎÃæ¤Ç¡¢threaids[i].restart()¤ò¸Æ¤Ö
+   * ä½¿ã„ã‹ãŸ: 
+   * - RepeatingProducer::Workerã‚’ç¶™æ‰¿ã—å…·ä½“ãã‚‰ã™ã‚’ä½œã‚‹
+   * - ptr_vector<RepeatingProducer> threads ã‚’ä½œæˆã—ã€Workerã‚’ç™»éŒ²
+   * - QMultiplierã‚’ç¶™æ‰¿ã—ã€ startThread() ã®ä¸­ã§ã€threaids[i].restart()ã‚’å‘¼ã¶
    */
   class RepeatingProducer
   {
@@ -58,7 +58,7 @@ namespace gpsshogi
       virtual ~Worker();
       virtual void produceSequence()=0;
     };
-    /** thread ´Ö¤Î¶¦ÄÌ¥Ç¡¼¥¿ */
+    /** thread é–“ã®å…±é€šãƒ‡ãƒ¼ã‚¿ */
     struct Shared
     {
       boost::mutex mutex;
@@ -78,7 +78,7 @@ namespace gpsshogi
     size_t thread_id;
     boost::scoped_ptr<Shared> shared;
   public:
-    /** @param worker ½êÍ­¸¢°Ñ¾ù */
+    /** @param worker æ‰€æœ‰æ¨©å§”è­² */
     RepeatingProducer(size_t tid, Worker *worker);
     ~RepeatingProducer();
 

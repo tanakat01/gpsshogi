@@ -8,7 +8,7 @@ namespace osl
   namespace ppair
   { 
     /**
-     * 1»î¹ç¤Îannotation
+     * 1è©¦åˆã®annotation
      */
     class CaptureAnnotations
     {

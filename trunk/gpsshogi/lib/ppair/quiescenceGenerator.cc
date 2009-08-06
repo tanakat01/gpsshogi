@@ -64,7 +64,7 @@ generate(size_t matchID,
       DiscriminationInstance& example = out[out.size()-1];
       PairDifference::computeDifference
 	(state, progressVal, nextMove, true, activities, example);
-      example.value -= pieceVal; // ¶ğÂ»ÆÀ¤Î½Å¤ß¤ò1¤Ë¸ÇÄê
+      example.value -= pieceVal; // é§’æå¾—ã®é‡ã¿ã‚’1ã«å›ºå®š
       goto next;
     }
     
@@ -80,22 +80,22 @@ generate(size_t matchID,
 	const Move m = siblings[k];
 	if (m == nextMove)
 	  continue;
-	// ÀÅ¤±¤µ¤ÎÈ½Äê
-	// ËÜÍè¤Ï QuiescenceSearch ¤ò¸Æ¤ÖÉ¬Í×¤¬¤¢¤ë¤¬¡¤
-	// takeBackVal ¤ÇÂåÍÑ
+	// é™ã‘ã•ã®åˆ¤å®š
+	// æœ¬æ¥ã¯ QuiescenceSearch ã‚’å‘¼ã¶å¿…è¦ãŒã‚ã‚‹ãŒï¼Œ
+	// takeBackVal ã§ä»£ç”¨
 	const int siblingTakeBack
 	  = PieceEval::computeDiffAfterMove(state, m);
 	if (siblingTakeBack != takeBackVal)
 	  continue;
       
-	// ´ıÉè¤Î»Ø¼ê¤ÇÁı¤¨¤ëÊ¬¤òÅĞÏ¿
+	// æ£‹è­œã®æŒ‡æ‰‹ã§å¢—ãˆã‚‹åˆ†ã‚’ç™»éŒ²
 	out.push_back();
 	DiscriminationInstance& example = out[out.size()-1];
 	PairDifference::computeDifference
 	  (state, progressVal, nextMove, true, activities, example);
-	example.value -= pieceVal; // ¶ğÂ»ÆÀ¤Î½Å¤ß¤ò1¤Ë¸ÇÄê
+	example.value -= pieceVal; // é§’æå¾—ã®é‡ã¿ã‚’1ã«å›ºå®š
 
-	// sibling (¤ò»Ø¤µ¤Ê¤«¤Ã¤¿¤Î)¤Ç¸º¤ëÊ¬¤òÄÉ²Ã
+	// sibling (ã‚’æŒ‡ã•ãªã‹ã£ãŸã®)ã§æ¸›ã‚‹åˆ†ã‚’è¿½åŠ 
 	IndexList added, removed;
 	PairDifference::diffWithMove(state, m, added, removed);
 	for (IndexList::const_iterator p=added.begin(); p!=added.end(); ++p)

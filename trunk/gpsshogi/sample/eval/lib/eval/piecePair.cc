@@ -33,7 +33,7 @@ PiecePair::featuresNonUniq(const NumEffectState& state,
     for (size_t i=0; i<PiecePairFeature::offsets.size(); ++i) {
       const Position target = p.position() + offsets[i];
       const Piece q = state.getPieceAt(target);
-      if (! q.isPiece() || q.number() <= p.number()) // È¿ÂÐ¸þ¤­¤Î½ÅÊ£ÇÓ½ü
+      if (! q.isPiece() || q.number() <= p.number()) // åå¯¾å‘ãã®é‡è¤‡æŽ’é™¤
 	continue;
       assert(!target.isPieceStand() && p.isOnBoard() && q.isOnBoard());
       CArray<int,3> index = PiecePairFeature::index(i, q, p);

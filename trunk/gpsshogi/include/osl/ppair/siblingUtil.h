@@ -26,8 +26,8 @@ namespace osl
 				   MoveVector& siblings);
 
       /**
-       * @param out DiscriminationInstance ¤ò½ñ¤­¹ş¤à¡¥
-       *   ºÇ½é¤Ë clear ¤µ¤ì¤ë¡¥
+       * @param out DiscriminationInstance ã‚’æ›¸ãè¾¼ã‚€ï¼
+       *   æœ€åˆã« clear ã•ã‚Œã‚‹ï¼
        */
       static void generateInstances(NumEffectState& initial,
 				    const osl::vector<Move>& moves,
