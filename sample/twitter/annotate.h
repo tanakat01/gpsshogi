@@ -3,6 +3,8 @@
 #ifndef GPSSHOGI_ANNOTATE_H
 #define GPSSHOGI_ANNOTATE_H
 
+// This file is intentionally written in EUC-JP.
+
 #include "osl/annotate/facade.h"
 #include "osl/record/ki2.h"
 #include "osl/record/psn.h"

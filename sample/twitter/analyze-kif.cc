@@ -113,7 +113,7 @@ void analyze(const NumEffectState& src, const vector<Move>& moves)
 {
   std::cerr << src;
   game_playing::AlphaBeta2OpenMidEndingEvalPlayer player;
-  player.setNextIterationCoefficient(2.0);
+  player.setNextIterationCoefficient(3.0);
   player.setVerbose(2);
   if (osl::OslConfig::isMemoryLimitEffective()) 
   {
@@ -198,8 +198,6 @@ void analyze_root(const NumEffectState& src, const vector<Move>& moves)
   annotate::AnalysesResult shared;
   annotate::analyze(src, moves, move_number-1, shared);
   explain(src, shared, japanase_euc, english);
-  std::cerr << shared << "\n";
-  std::cerr << ret.str() << " " << japanase_euc << "\n";
   if (! japanase_euc.empty())
   {
     // japanese

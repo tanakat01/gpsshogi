@@ -14,11 +14,11 @@ exit 0
 
 if ($black_win + $black_loss > 20) {
   print "多くの対局に現れている局面． \n";
-  if ($black_win*1.0 / ($black_win + $black_loss) > 0.55)
-    print "勝率は先手が若干有利か． \n";
+  print "勝率は先手が若干有利か． \n"
+    if ($black_win*1.0 / ($black_win + $black_loss) > 0.55);
 }
 elsif ($black_win + $black_loss > 1) {
-  print "依然，前例のある局面． \n";
+  print "前例のある局面． \n";
 }
 
 open (GPS, "$query -d ../recorddb/floodgate.tch -m $moves $kif|") || die $!;
