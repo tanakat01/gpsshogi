@@ -18,7 +18,7 @@ public:
   StatePredicate() { }
   virtual ~StatePredicate() { }
   virtual bool match(const osl::state::NumEffectState &state,
-		     const osl::state::NumEffectState &oriinal_state,
+		     const osl::state::NumEffectState &original_state,
 		     const osl::MoveVector&) const
   {
     return false;
@@ -48,7 +48,7 @@ private:
 public:
       KingUpPredicate() : StatePredicate() { }
   bool match(const osl::state::NumEffectState &state,
-	     const osl::state::NumEffectState &oriinal_state,
+	     const osl::state::NumEffectState &original_state,
 	     const osl::MoveVector&) const
   {
     return match(state, osl::BLACK) || match(state, osl::WHITE);
@@ -60,7 +60,7 @@ class AnyPredicate : public StatePredicate
 public:
   AnyPredicate() : StatePredicate() { }
   bool match(const osl::state::NumEffectState &state,
-	     const osl::state::NumEffectState &oriinal_state,
+	     const osl::state::NumEffectState &original_state,
 	     const osl::MoveVector&) const
   {
     return true;
@@ -73,7 +73,7 @@ class LengthPredicate : public StatePredicate
 public:
   LengthPredicate(size_t l) : length(l) { }
   bool match(const osl::state::NumEffectState &state,
-	     const osl::state::NumEffectState &oriinal_state,
+	     const osl::state::NumEffectState &original_state,
 	     const osl::MoveVector& moves) const
   {
     return moves.size() >= length;
@@ -84,7 +84,7 @@ class InCheckPredicate : public StatePredicate
 {
 public:
   bool match(const osl::state::NumEffectState &state,
-	     const osl::state::NumEffectState &oriinal_state,
+	     const osl::state::NumEffectState &original_state,
 	     const osl::MoveVector&) const
   {
     return state.inCheck();
@@ -95,7 +95,7 @@ class NoPromotePredicate : public StatePredicate
 {
 public:
   bool match(const osl::state::NumEffectState &state,
-	     const osl::state::NumEffectState &oriinal_state,
+	     const osl::state::NumEffectState &original_state,
 	     const osl::MoveVector& moves) const
   {
     for (size_t i=0; i<moves.size(); ++i)
@@ -110,7 +110,7 @@ class PawnPtype3Predicate : public StatePredicate
 public:
   PawnPtype3Predicate() : StatePredicate() { }
   bool match(const osl::state::NumEffectState &state,
-	     const osl::state::NumEffectState &oriinal_state,
+	     const osl::state::NumEffectState &original_state,
 	     const osl::MoveVector&) const
   {
     for (int x = 1; x <= 9; ++x)
@@ -142,7 +142,7 @@ class PawnPtype7Predicate : public StatePredicate
 public:
   PawnPtype7Predicate() : StatePredicate() { }
   bool match(const osl::state::NumEffectState &state,
-	     const osl::state::NumEffectState &oriinal_state,
+	     const osl::state::NumEffectState &original_state,
 	     const osl::MoveVector&) const
   {
     for (int x = 1; x <= 9; ++x)
@@ -172,7 +172,7 @@ class RookEffectPredicateP37 : public StatePredicate
 {
 public:
   bool match(const osl::state::NumEffectState &state,
-	     const osl::state::NumEffectState &oriinal_state,
+	     const osl::state::NumEffectState &original_state,
 	     const osl::container::MoveVector &) const
   {
     for (int i = PtypeTraits<ROOK>::indexMin;
@@ -219,7 +219,7 @@ private:
   }
 public:
   bool match(const osl::state::NumEffectState &state,
-	     const osl::state::NumEffectState &oriinal_state,
+	     const osl::state::NumEffectState &original_state,
 	     const osl::container::MoveVector &) const
   {
     for (int i = PtypeTraits<BISHOP>::indexMin;
@@ -263,12 +263,30 @@ public:
   }
 };
 
+class KingPositionPredicate : public StatePredicate
+{
+public:
+  KingPositionPredicate(int x, int y) : king_position(x, y)
+  {
+  }
+  bool match(const osl::state::NumEffectState &state,
+	     const osl::state::NumEffectState &original_state,
+	     const osl::container::MoveVector &v) const
+  {
+    const Player P = state.getTurn();
+    return state.getKingPosition(P).positionForBlack(P)
+      == king_position;
+  }
+private:
+  Position king_position;
+};
+
 int main(int argc, char **argv)
 {
   std::string kisen_filename, predicate_name;
   std::vector<std::string> pv_filenames;
-  bool show_record_move;
-  int pv_length;
+  bool show_record_move, quiet;
+  int pv_length, king_position;
 
   boost::program_options::options_description command_line_options;
   command_line_options.add_options()
@@ -286,9 +304,15 @@ int main(int argc, char **argv)
     ("kisen-file,k",
      po::value<std::string>(&kisen_filename)->default_value(""),
      "Kisen filename corresponding to pv file")
+    ("king-position",
+     po::value<int>(&king_position)->default_value(0),
+     "King position to match")
     ("show-record-move",
      po::value<bool>(&show_record_move)->default_value(false),
      "show record move in addition to position when predicate matches")
+    ("quiet,q",
+     po::value<bool>(&quiet)->default_value(false),
+     "counting only.  do not show positions matched.")
     ;
   po::variables_map vm;
   try
@@ -318,6 +342,10 @@ int main(int argc, char **argv)
   if (pv_length > 0) 
   {
     predicate.reset(new LengthPredicate(pv_length));
+  }
+  else if (king_position > 0)
+  {
+    predicate.reset(new KingPositionPredicate(king_position / 10, king_position % 10));
   }
   else if (predicate_name == "king_up")
   {
@@ -363,7 +391,7 @@ int main(int argc, char **argv)
 
   std::vector<osl::Move> moves;
   osl::state::NumEffectState state(kisen.getInitialState());
-
+  size_t matched = 0;
   for (size_t i = 0; i < pv_filenames.size(); ++i)
   {
     gpsshogi::PVFileReader pr(pv_filenames[i].c_str());
@@ -400,22 +428,26 @@ int main(int argc, char **argv)
 	}
 	if (predicate->match(current_state, state, pv))
 	{
-	  std::cout << cur_record << " " << cur_position << std::endl;
-	  if (show_record_move && cur_position < (int)moves.size())
-	      std::cout << " next record move " << moves[cur_position] << std::endl;
-	  std::cout << state;
-	  for (size_t j = 0; j < pv.size(); ++j)
+	  if (! quiet)
 	  {
-	    std::cout << pv[j] << " ";
+	    std::cout << cur_record << " " << cur_position << std::endl;
+	    if (show_record_move && cur_position < (int)moves.size())
+	      std::cout << " next record move " << moves[cur_position] << std::endl;
+	    std::cout << state;
+	    for (size_t j = 0; j < pv.size(); ++j)
+	    {
+	      std::cout << pv[j] << " ";
+	    }
+	    std::cout << pv.size() << std::endl;
+	    std::cout << current_state;
 	  }
-	  std::cout << pv.size() << std::endl;
-	  std::cout << current_state;
+	  ++matched;
 	}
 	pv.clear();
       }
     }
   }
-
+  std::cout << "match " << matched << "\n";
   return 0;
 }
 // ;;; Local Variables:
