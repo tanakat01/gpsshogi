@@ -2,7 +2,8 @@
 use strict;
 use Getopt::Std;
 use NKF;
-use URI::Escape;
+use Net::Twitter;
+
 my %options;
 getopts('t:TS:u:', \%options);
 
@@ -18,23 +19,36 @@ my $url = $options{u};
 my $seconds = $options{S};
 my $titlefile = $options{t};
 
-my $twitter_com = "twitter.com"; # "128.121.146.228";
+my $twit = Net::Twitter->new({username=>$name, password=>$pass});
+my $twit_en = Net::Twitter->new({username=>$name_en, password=>$pass});
+
+#my $twitter_com = "twitter.com"; # "128.121.146.228";
+#  my $ret = system("curl", "-v", "-u", "$name:$pass", "-d", "status=$content", "http://$twitter_com/statuses/update.json")
 
 sub say ($) {
-  my ($content) = @_;
+  my ($original) = @_;
+  my $content = nkf("-w", $original);
   print STDERR "\nSEND $name:$content\n\n";
-  my $ret = system("curl", "-v", "-u", "$name:$pass", "-d", "status=$content", "http://$twitter_com/statuses/update.json")
-    unless $dryrun;
-  print STDERR "result $ret\n";
-  sleep 1;
+  return
+    if ($dryrun);
+  foreach my $i (1..3) {
+    my $ret = $twit->update({status => $content});
+    sleep 1;
+    return $ret;
+    print STDERR "failed $i\n"; 
+  }
 }
 sub say_en ($) {
-  my ($original) = @_;
-  my $content = uri_escape($original);
-  print STDERR "\nSEND $name_en:$content ($original)\n\n";
-  system("curl", "-A", "test", "-v", "-u", "$name_en:$pass", "-d", "status=$content", "http://$twitter_com/statuses/update.json")
-    unless $dryrun;
-  sleep 1;
+  my ($content) = @_;
+  print STDERR "\nSEND $name_en:$content\n\n";
+  return
+    if ($dryrun);
+  foreach my $i (1..3) {
+    my $ret = $twit_en->update({status => $content});
+    sleep 1;
+    return $ret;
+    print STDERR "failed $i\n";
+  }
 }
 
 sub announce_title ($$$$) {
