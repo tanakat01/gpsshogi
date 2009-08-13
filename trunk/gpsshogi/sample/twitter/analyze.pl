@@ -33,6 +33,8 @@ getopts('k:u:S:s:e:Tt:R', \%options);
 # ./analyze.pl -u http://event.nishinippon.co.jp/shogi/oui/50oui/kifu/2009oui.kif -S 180 -s 30 -t title -k 6597
 # 2009-08-07 第22期竜王戦決勝トーナメント 羽生善治名人　対　森内俊之九段
 # ./analyze.pl -u http://live3.shogi.or.jp/ryuou/kifu/data/ryuou20090807.kif -S 250 -s 30 -t title -k 6597
+# 2009-08-10 第22期竜王戦決勝トーナメント 深浦康市王位　対　久保利明棋王
+# ./analyze.pl -u http://live3.shogi.or.jp/ryuou/kifu/data/ryuou20090810.kif -S 180 -s 30 -t title -k 6597
 
 my $name = "gpsshogi";
 my $name_en = "gpsshogi_en";
