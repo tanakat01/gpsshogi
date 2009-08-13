@@ -10,6 +10,7 @@
 #include "osl/record/kanjiPrint.h"
 #include "osl/record/csaRecord.h"
 #include "osl/record/csa.h"
+#include "osl/record/kakinoki.h"
 #include "osl/state/hashEffectState.h"
 #include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/pieceEval.h"
@@ -234,9 +235,20 @@ void processFile(const char *filename)
 #endif  
   std::cerr << "\n\nloading " << filename << std::flush;
 
-  CsaFile file(filename);
-  SimpleState sstate = file.getInitialState();
-  Record r = file.getRecord();
+  SimpleState sstate;
+  Record r;
+  if (std::string(filename).rfind(".kif") == std::string(filename).size()-4)
+  {
+    KakinokiFile file(filename);
+    sstate = file.getInitialState();
+    r = file.getRecord();
+  }
+  else
+  {
+    CsaFile file(filename);
+    sstate = file.getInitialState();
+    r = file.getRecord();
+  }
   const osl::vector<osl::Move> moves=r.getMoves();
 
   MoveStack history;
@@ -245,6 +257,12 @@ void processFile(const char *filename)
   {
     history.push(moves[i]);
     ApplyMoveOfTurn::doMove(sstate, moves[i]);
+  }
+
+  if (OslConfig::isMemoryLimitEffective()) 
+  {
+    search_options.table_size = std::numeric_limits<size_t>::max();
+    search_options.node_limit = std::numeric_limits<size_t>::max();
   }
   
   HashEffectState state(sstate);
@@ -256,7 +274,10 @@ void processFile(const char *filename)
 		    << state << "\n";
 #endif
   Move best_move;
-  search::SearchState2::checkmate_t checker;
+  search::SearchState2::checkmate_t checker
+    (OslConfig::isMemoryLimitEffective()
+     ? std::numeric_limits<size_t>::max()
+     : CHECKMATE_DEFAULT_TOTAL_NODE_LIMIT);
   unsigned int nodes, qnodes;
 
   SimpleHashTable table(search_options.table_size,
