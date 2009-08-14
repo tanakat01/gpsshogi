@@ -14,6 +14,8 @@ namespace gpsshogi
       bool hasKey(const std::string &key);
       bool get(const std::string &key, std::string &value);
       bool put(const std::string &key, const std::string &value);
+      void initIterator() {}
+      bool next(std::string &key, std::string &value) { return false; }
     };
   }
 }

@@ -9,8 +9,10 @@ OTHERFLAGS = -pipe -Wall -g $(CPUOPTION)
 CXXFLAGS = -DOSL_HOME=\"`pwd`/../..\" $(CXXOPTFLAGS) $(OTHERFLAGS) $(PROF) $(INCLUDES)
 all : libgpsshogidbm.a
 
-# TODO.  only add tokyoCaibent.o when USE_TOKYO_CABINET is defined.
-OBJS = doNothing.o tokyoCabinet.o
+OBJS = doNothing.o
+ifeq ($(USE_TOKYO_CABINET),1)
+ tokyoCabinet.o
+endif
 SRCS = $(OBJS:.o=.cc)
 
 -include $(patsubst %.cc,.deps/%.cc.d,$(SRCS))

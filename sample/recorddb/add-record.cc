@@ -1,6 +1,6 @@
 /* add-record.cc
  */
-#include "recordDb.h"
+#include "gpsshogi/recorddb/recordDb.h"
 #include "osl/state/numEffectState.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/record/kakinoki.h"
@@ -13,6 +13,10 @@
 #include <boost/filesystem.hpp>
 #include <boost/progress.hpp>
 #include <iostream>
+
+#ifndef USE_TOKYO_CABINET
+#  error "programs here are useless without USE_TOKYO_CABINET=1"
+#endif
 
 namespace po = boost::program_options;
 using namespace osl;
