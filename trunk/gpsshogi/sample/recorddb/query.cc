@@ -1,6 +1,6 @@
 /* query.cc
  */
-#include "recordDb.h"
+#include "gpsshogi/recorddb/recordDb.h"
 #include "osl/state/numEffectState.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/record/kakinoki.h"
