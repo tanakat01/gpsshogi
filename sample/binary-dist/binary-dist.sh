@@ -42,13 +42,17 @@ BJAM_OPTIONS="-d2 -q"
 #  * -j2 concurrency
 #  * debug-synbols=on or off
 #  * -a  forcely rebuild all files
-BJAM_OPTIONS="$BJAM_OPTIONS -j2"
+BJAM_OPTIONS="$BJAM_OPTIONS -j7"
 BJAM_COMMANDS=""
 
-export BOOST_ROOT=/usr/local/src/boost
+
+if [ "$OS" = windows ] ; then
+  export BOOST_ROOT=/usr/local/src/boost
+fi
 export BOOST_BUILD_PATH=/usr/local/src/boost/tools/build/v2
-BOOST_COPYRIGHT=/usr/share/doc/libboost1.38-dev/copyright
-BJAM=/usr/local/src/boost/tools/jam/stage/bin.linuxx86_64/bjam
+BOOST_COPYRIGHT=/usr/local/src/boost_1_35_0/LICENSE_1_0.txt
+QT_COPYRIGHT=/usr/share/doc/libqt4-dev/copyright
+BJAM=/usr/local/src/boost/tools/jam/src/bin.linuxx86_64/bjam
 INSTALL=/usr/bin/install
 NKF=/usr/bin/nkf
 
@@ -134,6 +138,9 @@ cd $GPS_DIR
 rm dist/release/usr/bin/*
 rm dist-smp/release/usr/bin/*
 "$BJAM" $BJAM_OPTIONS binary-dist binary-dist-smp $BJAM_COMMANDS 
+if [ $OS = linux ] ; then
+  "$BJAM" $BJAM_OPTIONS binary-dist-viewer binary-dist-smp-viewer $BJAM_COMMANDS 
+fi
 cp dist/release/usr/bin/*     $SINGLE_EXE
 cp dist-smp/release/usr/bin/* $SMP_EXE
 if [ $OS = windows ] ; then
@@ -181,10 +188,15 @@ for dir in $SINGLE_EXE $SMP_EXE ; do
   # BOOST
   install_txt $BOOST_COPYRIGHT $dir/copyright.boost
 
+  if [ "$OS" = linux ] ; then
+    # Qt
+    install_txt $QT_COPYRIGHT $dir/copyright.qt
+  fi
+
   # TCMALLOC
   if [ "$OS" != windows ] ; then
     for file in AUTHORS COPYING ; do
-      install_txt $OSL_DIR/$file $dir/$file.google_perftools
+      install_txt $OSL_DIR/lib/third_party/tcmalloc-0.93/$file $dir/$file.google_perftools
     done
   fi
 

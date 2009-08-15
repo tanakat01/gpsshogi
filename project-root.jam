@@ -2,14 +2,20 @@ import toolset : flags ;
 import feature : feature ;
 import os ;
 import testing ;
+import boost ;
 
 path-constant TOP : . ;
+
+#
+# Put your Boost configuration in ~/user-config.jam
+# See tools/build/v2/contrib/boost.jam
+#
+boost.use-project ;
 
 # The following codes should be written in /etc/site-config.jam
 # feature smp : off on : composite propagated optional ;
 # feature.compose <smp>on  : <define>OSL_SMP ;
 # feature.compose <smp>off : ;
-
 
 rule my-rule ( properties * )
 {
@@ -136,6 +142,8 @@ rule my-rule ( properties * )
     if <target-os>windows in $(properties)
     {
       result += <define>USE_GPL_POOL_ALLOCATOR=1 ;
+      result += <define>_WIN32_WINNT=0x0500 ; # Windows 2000 or later; see w32api.h in detail
+      result += <threadapi>win32 ;
     } # for windows
     return $(result) ;
 }   
@@ -145,14 +153,14 @@ rule usage-requirements ( properties * )
 {
     local result ;
     result += <threading>multi ;
+
     if <target-os>windows in $(properties)
     {
-        result += <library>$(BOOST_ROOT)/libs/thread/build//boost_thread/<threadapi>win32 ;
+        result += <library>$(TOP)//psapi ;
         result += <include>$(TOP)/../gpsshogi/include ;
     }
     else
     {
-        result += <library>$(BOOST_ROOT)/libs/thread/build//boost_thread/<threadapi>pthread ;
         result += <library>$(TOP)/lib/third_party/tcmalloc-0.93//libosltcmalloc-0.93 ;
     }
     return $(result) ;
@@ -162,14 +170,14 @@ rule require-requirements ( properties * )
 {
     local result ;
     result += <threading>multi ;
+
     if <target-os>windows in $(properties) 
     {
-        result += <use>$(BOOST_ROOT)/libs/thread/build//boost_thread/<threadapi>win32 ;
+        result += <use>$(TOP)//psapi ;
         result += <include>$(TOP)/../gpsshogi/include ;
     }
     else
     {
-        result += <use>$(BOOST_ROOT)/libs/thread/build//boost_thread/<threadapi>pthread ;
         result += <use>$(TOP)/lib/third_party/tcmalloc-0.93//libosltcmalloc-0.93 ;
     }
     return $(result) ;
@@ -197,18 +205,21 @@ rule osl-sources ( name : sources * : requirements * )
         : $(sources) 
         : $(requirements) 
           <include>$(TOP)/include
-          <include>$(BOOST_ROOT)
           <define>OSL_HOME=\"\\\"/usr/local/share/osl/\\\"\"
-          <use>$(BOOST_ROOT)/libs/filesystem/build//boost_filesystem
+          <use>/boost//filesystem
+          <use>/boost//thread
+          <use>/boost//system
           <conditional>@require-requirements
+          # Set off (or comment out) for mingw
+#          <variant>release:<warnings-as-errors>on
         : 
         : <include>$(TOP)/include
-          <include>$(BOOST_ROOT)
-          <library>$(BOOST_ROOT)/libs/filesystem/build//boost_filesystem
+          <library>/boost//filesystem
+          <library>/boost//thread
+          <library>/boost//system
           <conditional>@usage-requirements
         ;
 }
-#          <variant>release:<warnings-as-errors>on
 
 project
     : requirements <conditional>@my-rule
