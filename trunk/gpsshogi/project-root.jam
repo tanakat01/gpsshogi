@@ -4,7 +4,6 @@ import os ;
 import testing ;
 
 path-constant TOP : . ;
-path-constant BOOST_ROOT : [ os.environ BOOST_ROOT ] ;
 
 # The following codes should be written in /etc/site-config.jam
 # feature smp : off on : composite propagated optional ;
