@@ -46,6 +46,7 @@ public:
   double checkmateProbability();
   int moveCount() const;
   osl::Player turn() const;
+  const osl::state::SimpleState& getState();
   void open(const std::string& fileName); // csa
   void openKakinoki(const std::string& fileName); // kakinoki
   void openKi2(const std::string& fileName); // ki2

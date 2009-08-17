@@ -11,7 +11,9 @@
 #include "copyLabel.h"
 #include "clickableLabel.h"
 #include "gpsshogi/revision.h"
-
+#ifdef USE_TOKYO_CABINET
+#  include "gpsshogi/recorddb/facade.h"
+#endif
 MainWindow::MainWindow(QWidget *parent, const char *name)
   : QMainWindow(parent, name)
 {
@@ -282,6 +284,13 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   filenameLabel->setMinimumSize(filenameLabel->sizeHint());
   statusBar()->addWidget(filenameLabel);
 
+#ifdef USE_TOKYO_CABINET
+  recordDBLabel = new QLabel(QString::fromUtf8("プロ 100-100 55.5% GPS 0-0 55.5% (0-0 55.5%)"), 
+			     statusBar());
+  recordDBLabel->setMinimumSize(recordDBLabel->sizeHint());
+  statusBar()->addWidget(recordDBLabel);
+#endif
+
   std::string gpsname = "gpsshogi ";
 #ifdef OSL_SMP
   gpsname += "(smp) ";
@@ -318,6 +327,15 @@ void MainWindow::updateStatusBar()
   progressLabel->setText(QString::fromUtf8("進行度: %1 %2 %3").arg(progress[0]).arg(progress[1]).arg(progress[2]));
   threatmateLabel->setText(QString::fromUtf8("詰めろ確率: %1").arg(viewer->checkmateProbability()*100));
   filenameLabel->setText(viewer->getFilename());
+
+#ifdef USE_TOKYO_CABINET
+  int win, loss, gps_win, gps_loss, bonanza_win, bonanza_loss;
+  gpsshogi::recorddb::query(viewer->getState(), win, loss, gps_win, gps_loss, bonanza_win, bonanza_loss);
+  recordDBLabel->setText(QString::fromUtf8("プロ %1-%2 %3% GPS %4-%5 %6% (%7-%8 %9%)") 
+			 .arg(win).arg(loss).arg(100.0*win/(win+loss),0,'g',3)
+			 .arg(gps_win).arg(gps_loss).arg(100.0*gps_win/(gps_win+gps_loss),0,'g',3)
+			 .arg(bonanza_win).arg(bonanza_loss).arg(100.0*bonanza_win/(bonanza_win+bonanza_loss),0,'g',3));
+#endif
 }
 
 void MainWindow::updateFlipButton(bool sente)

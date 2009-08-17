@@ -28,6 +28,7 @@ private:
   QAction *flipAction;
   QAction *effectAction;
   CopyLabel *filenameLabel;
+  QLabel *recordDBLabel;
 };
 
 #endif // _MAINWINDOW_H
