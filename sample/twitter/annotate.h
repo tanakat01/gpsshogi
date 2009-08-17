@@ -22,7 +22,7 @@ void explain(const osl::NumEffectState& state, const osl::annotate::AnalysesResu
     japanese_euc += "詰みで";
     japanese_euc += (state.getTurn() == BLACK) ? K_WHITE : K_BLACK;
     japanese_euc += "の勝ち． ";
-    english += (state.getTurn() == BLACK) ? "Sente" : "Gote";
+    english += (state.getTurn() == BLACK) ? "Gote" : "Sente";
     english += " can win by checkmate.  ";
   }
   // checkmate win
