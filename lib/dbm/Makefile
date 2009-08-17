@@ -11,7 +11,7 @@ all : libgpsshogidbm.a
 
 OBJS = doNothing.o
 ifeq ($(USE_TOKYO_CABINET),1)
- tokyoCabinet.o
+OBJS += tokyoCabinet.o
 endif
 SRCS = $(OBJS:.o=.cc)
 

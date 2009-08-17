@@ -35,6 +35,12 @@ getopts('k:u:S:s:e:Tt:R', \%options);
 # ./analyze.pl -u http://live3.shogi.or.jp/ryuou/kifu/data/ryuou20090807.kif -S 250 -s 30 -t title -k 6597
 # 2009-08-10 Âè22´üÎµ²¦Àï·è¾¡¥È¡¼¥Ê¥á¥ó¥È ¿¼±º¹¯»Ô²¦°Ì¡¡ÂÐ¡¡µ×ÊÝÍøÌÀ´ý²¦
 # ./analyze.pl -u http://live3.shogi.or.jp/ryuou/kifu/data/ryuou20090810.kif -S 180 -s 30 -t title -k 6597
+# 2009-08-15 Âè3²óÄ«ÆüÇÕ¾­´ý¥ª¡¼¥×¥óÀï°ì¼¡Í½Áª ÀéÍÕ¹¬À¸¸ÞÃÊ ¡Ý À¶¿å¾åÅ°¥¢¥Þ
+# ./analyze.pl -u http://live3.shogi.or.jp/asahi/kifu/data/20090815asahi_11.kif -S 120 -s 25 -t title -k 24547
+# Âè3²óÄ«ÆüÇÕ¾­´ý¥ª¡¼¥×¥óÀï°ì¼¡Í½Áª ¾åÌîÍµÏÂ¸ÞÃÊ ¡Ý À¶¿å¾åÅ°¥¢¥Þ
+# ./analyze.pl -u http://live3.shogi.or.jp/asahi/kifu/data/20090815asahi_12.kif -S 120 -s 25 -t title -k 24547
+# 2009-08-17 Âè22´üÎµ²¦Àï·è¾¡¥È¡¼¥Ê¥á¥ó¥È¡¡Ä©Àï¼Ô·è¾¡·èÄê»°ÈÖ¾¡Éé
+# ./analyze.pl -u http://live3.shogi.or.jp/ryuou/kifu/data/ryuou20090817.kif -S 180 -s 20 -t title -k 27385
 
 my $name = "gpsshogi";
 my $name_en = "gpsshogi_en";
@@ -54,7 +60,7 @@ sub say ($) {
     if ($dryrun);
   foreach my $i (1..3) {
     my $ret = $twit->update({status => $content});
-    sleep 1;
+    sleep 2;
     return $ret;
     print STDERR "failed $i\n";
   }
@@ -66,7 +72,7 @@ sub say_en ($) {
     if ($dryrun);
   foreach my $i (1..3) {
     my $ret = $twit_en->update({status => $content});
-    sleep 1;
+    sleep 2;
     return $ret;
     print STDERR "failed $i\n";
   }
@@ -165,6 +171,7 @@ my $last_announce = time();
 my $last_announce_move = $start;
 my $move = $start;
 my $resigned = 0;
+my $sleep_count = 0;
 while ($move < $end) {
   $resigned = updatekif($url, $kif);
   print STDERR "finish? " . $resigned . "\n";
@@ -233,6 +240,9 @@ while ($move < $end) {
       say_en(join("", @ret_en));
 
       ++$move;
+      $sleep_count = 0;
+    } else {
+      ++$sleep_count;
     }
   }
   if ($kill_process) {
@@ -241,6 +251,8 @@ while ($move < $end) {
   }
   exit if ($status == 1 || $resigned);
 
-  print STDERR "\nWAIT for kif update\n\n";
-  sleep 30;
+  my $wait = $sleep_count*10;
+  $wait = 120 if ($wait > 120);
+  print STDERR "\nWAIT $wait seconds for kif update\n\n";
+  sleep $wait;
 }

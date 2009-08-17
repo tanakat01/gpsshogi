@@ -483,6 +483,12 @@ osl::Player Viewer::turn() const
   return child->turn();
 }
 
+const osl::state::SimpleState& Viewer::getState()
+{
+  TabChild *child = (TabChild *)currentPage();
+  return child->getState();
+}
+
 void Viewer::analyze()
 {
   analyze(false);
