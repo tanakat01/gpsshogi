@@ -191,7 +191,7 @@ namespace gpsshogi
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os, const MultiWeights& weights) const;
+    void showAll(std::ostream &os, const MultiWeights& weights) const;
     const std::string name() const {
       return std::string("PawnDropY") + (is_defense ? "Defense" : "Attack"); };
   };

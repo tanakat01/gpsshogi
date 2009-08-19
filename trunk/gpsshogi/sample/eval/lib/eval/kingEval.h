@@ -266,7 +266,7 @@ namespace gpsshogi
   public:
     King8EffectEmptyPositionY() : King8EffectBase(8 * 4 * 9) { }
     const std::string name() const { return "King8EffectEmptyPositionY"; };
-    virtual void showSummary(std::ostream &os) const;
+    void showAll(std::ostream &os) const;
   protected:
     virtual int index(Piece king,
 		      const Direction dir,
@@ -418,7 +418,7 @@ namespace gpsshogi
 		  index_list_t &diffs,
 		  int offset) const;
     size_t maxActive() const { return 2; }
-    void showSummary(std::ostream &os) const;
+    void showAll(std::ostream &os) const;
     const std::string name() const {
       return "King25EffectAttack";
     }
@@ -432,7 +432,7 @@ namespace gpsshogi
 		  index_list_t &diffs,
 		  int offset) const;
     size_t maxActiveOne() const { return 2; }
-    void showSummary(std::ostream &os, const MultiWeights& weights) const;
+    void showAll(std::ostream &os, const MultiWeights& weights) const;
     const std::string name() const { return "King25EffectDefense"; }
   };
 

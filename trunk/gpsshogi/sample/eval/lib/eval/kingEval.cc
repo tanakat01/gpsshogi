@@ -818,7 +818,7 @@ King8EffectEmptyPositionY::index(Piece king,
   return (dir * 4 + state) * 9 + y - 1;
 }
 
-void gpsshogi::King8EffectEmptyPositionY::showSummary(std::ostream &os) const
+void gpsshogi::King8EffectEmptyPositionY::showAll(std::ostream &os) const
 {
   os << name() << std::endl;
   for (int y = 1; y <= 9; ++y)
@@ -1002,7 +1002,7 @@ void gpsshogi::King25EffectAttack::featuresNonUniq(
   King25EffectCommon::featuresNonUniq(true, state, diffs, offset);
 }
 
-void gpsshogi::King25EffectAttack::showSummary(std::ostream &os) const
+void gpsshogi::King25EffectAttack::showAll(std::ostream &os) const
 {
   os << "King25Effect A" << std::endl;
   for (int piece_count = 0; piece_count <= 16; ++piece_count)
@@ -1032,7 +1032,7 @@ void gpsshogi::King25EffectDefense::featuresNonUniq(
   return King25EffectCommon::featuresNonUniq(false, state, diffs, offset);
 }
 
-void gpsshogi::King25EffectDefense::showSummary(std::ostream &os, const MultiWeights& weights) const
+void gpsshogi::King25EffectDefense::showAll(std::ostream &os, const MultiWeights& weights) const
 {
   for (size_t s=0; s<MultiInt::size(); ++s) {
     os << "King25Effect D" << std::endl;

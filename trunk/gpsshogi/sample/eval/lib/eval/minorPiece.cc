@@ -671,7 +671,7 @@ void gpsshogi::PawnDropY::featuresNonUniq(
   }
 }
 
-void gpsshogi::PawnDropY::showSummary(std::ostream &os, const MultiWeights& weights) const
+void gpsshogi::PawnDropY::showAll(std::ostream &os, const MultiWeights& weights) const
 {
   for (size_t s=0; s<MultiInt::size(); ++s) {
     os << name() << std::endl;

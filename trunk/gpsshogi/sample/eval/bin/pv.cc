@@ -90,6 +90,7 @@ int main(int argc, char **argv)
     std::cerr << "unknown eval type " << eval_type << "\n";
     throw std::runtime_error("unknown eval type");
   }
+  std::cerr << "pawn value " << my_eval->pawnValue() << "\n";
   if (!eval_data.empty()) {
     my_eval->load(eval_data.c_str());
   }

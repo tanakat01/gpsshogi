@@ -6,6 +6,7 @@ King25EffectYAttack 19584
 ProgressBonus2 256
 ProgressBonusAttackDefense 256
 ProgressBonusAttackDefenseAll 65536
+PiecePairKing 1488375
 #* opening
 PieceStand 40
 King25EffectEach 360

@@ -57,7 +57,7 @@ MajorPieceYBase<MajorPiece>::featuresNonUniq(const osl::state::NumEffectState &s
 
 template <osl::Ptype MajorPiece>
 void gpsshogi::
-MajorPieceYBase<MajorPiece>::showSummary(std::ostream &os) const
+MajorPieceYBase<MajorPiece>::showAll(std::ostream &os) const
 {
   os << name() << std::endl;
   for (size_t i = 0; i < dimension(); ++i)
@@ -415,7 +415,7 @@ void gpsshogi::RookEffect::featuresNonUniq(
   }
 }
 
-void gpsshogi::RookEffect::showSummary(std::ostream &os, const MultiWeights& weights) const
+void gpsshogi::RookEffect::showAll(std::ostream &os, const MultiWeights& weights) const
 {
   for (size_t s=0; s<MultiInt::size(); ++s) {
     os << "Rook V: " << std::endl;
@@ -549,7 +549,7 @@ void gpsshogi::BishopEffect::featuresNonUniq(
   }
 }
 
-void gpsshogi::BishopEffect::showSummary(std::ostream &os, const MultiWeights& weights) const
+void gpsshogi::BishopEffect::showAll(std::ostream &os, const MultiWeights& weights) const
 {
   for (size_t s=0; s<MultiInt::size(); ++s) {
     os << "Bishop UR: " << std::endl;
@@ -680,9 +680,9 @@ MajorEffectPieceStages<MajorPiece>::evalWithUpdateMulti(
 
 template <osl::Ptype MajorPiece>
 void gpsshogi::
-MajorEffectPieceFeatures<MajorPiece>::showSummary(const Weights& w, std::ostream &os) const
+MajorEffectPieceFeatures<MajorPiece>::showAllOne(const Weights& w, int n, std::ostream &os) const
 {
-  os << name();
+  os << name() << n;
   for (size_t i = 0; i < dimension(); ++i)
   {
     os << " " << w.value(i);
