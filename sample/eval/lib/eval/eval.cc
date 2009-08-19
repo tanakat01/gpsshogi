@@ -245,6 +245,25 @@ EvalComponent::convert(const index_list_t& values, double& value,
   }
 }
 
+void gpsshogi::
+EvalComponent::showSummary(std::ostream& os) const
+{
+  size_t count = 0, sum = 0;
+  int minw=value(0), maxw=value(0);
+  for (size_t i=1; i<dimension(); ++i)
+  {
+    minw = std::min(value(i), minw);
+    maxw = std::max(value(i), maxw);
+    sum += std::abs(value(i));
+    if (value(i))
+      ++count;
+  }
+  os << name() << " min " << minw << " max " << maxw
+     << " nonzero " << count << " " << count*100.0/dimension() << "% "
+     << " ave(abs) " << 1.0*sum/count << " " << 1.0*sum/dimension() << "\n";
+}
+
+
 
 
 gpsshogi::
@@ -274,6 +293,23 @@ EvalComponentMulti::evalWithUpdate(const NumEffectState& state, Move, MultiInt, 
 void gpsshogi::
 EvalComponentMulti::showSummary(std::ostream& os, const MultiWeights& w) const
 {
+  MultiInt minw=w.value(0), maxw=w.value(0);
+  MultiInt count, sum;
+  for (size_t i=1; i<w.oneDimension(); ++i)
+  {
+    for (size_t s=0; s<MultiInt::size(); ++s)
+    {
+      minw[s] = std::min(w.value(i)[s], minw[s]);
+      maxw[s] = std::max(w.value(i)[s], maxw[s]);
+      sum[s] += std::abs(w.value(i)[s]);
+      if (w.value(i)[s])
+	++count[s];
+    }
+  }
+  for (size_t s=0; s<MultiInt::size(); ++s)
+    os << name() << " min " << minw[s] << " max " << maxw[s]
+     << " nonzero " << count[s] << " " << count[s]*100.0/w.oneDimension() << "% "
+     << " ave(abs) " << 1.0*sum[s]/count[s] << " " << 1.0*sum[s]/w.oneDimension() << "\n";
 }
 
 void gpsshogi::
@@ -302,15 +338,29 @@ FeaturesOneNonUniq::maxActive() const
 }
 
 void gpsshogi::
-FeaturesOneNonUniq::showSummary(const Weights&, std::ostream &os) const
+FeaturesOneNonUniq::showSummary(const Weights& w, std::ostream &os) const
 {
+  int minw=w.value(0), maxw=w.value(0);
+  size_t count = 0, sum = 0;
+  for (size_t i=1; i<w.dimension(); ++i)
+  {
+    minw = std::min(w.value(i), minw);
+    maxw = std::max(w.value(i), maxw);
+    sum += std::abs(w.value(i));
+    if (w.value(i))
+      ++count;
+  }
+  os << name() << " min " << minw << " max " << maxw
+     << " nonzero " << count << " " << count*100.0/w.dimension() << "% "
+     << " ave(abs) " << 1.0*sum/count << " " << 1.0*sum/w.dimension() << "\n";
 }
 
 void gpsshogi::
-FeaturesOneNonUniq::showAllOne(const Weights&,
+FeaturesOneNonUniq::showAllOne(const Weights& w,
 			       int n,
 			       std::ostream &os) const
 {
+  showSummary(w, os);
 }
 
 osl::MultiInt gpsshogi::

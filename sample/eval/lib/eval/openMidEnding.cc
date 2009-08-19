@@ -14,6 +14,7 @@
 #include "eval/ptypeEval.h"
 #include "eval/pieceEvalComponent.h"
 #include "eval/ptypeEval.h"
+#include "eval/piecePairKing.h"
 #include "osl/progress/ml/newProgress.h"
 #include "osl/stl/stack.h"
 
@@ -627,6 +628,7 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   flat.push_back(new ProgressBonus2);
   flat.push_back(new ProgressBonusAttackDefense);
   flat.push_back(new ProgressBonusAttackDefenseAll);
+  flat.push_back(new PiecePairKingFlat);
   // 
   legacy.push_back(new PieceStand);
   legacy.push_back(new King25EffectEach);
@@ -763,6 +765,7 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   flat.push_back(new ProgressBonus2);
   flat.push_back(new ProgressBonusAttackDefense);
   flat.push_back(new ProgressBonusAttackDefenseAll);
+  flat.push_back(new PiecePairKingFlat);
   // 
   legacy.push_back(new PieceStand);
   legacy.push_back(new King25EffectEach);

@@ -20,8 +20,8 @@ namespace gpsshogi
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os) const;
-    virtual const std::string name() const { return "MajorPieceYBase"; };
+    void showAll(std::ostream &os) const;
+    const std::string name() const { return "MajorPieceYBase"; };
   };
 
   class RookY : public MajorPieceYBase<ROOK>
@@ -134,7 +134,7 @@ namespace gpsshogi
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os, const MultiWeights&) const;
+    void showAll(std::ostream &os, const MultiWeights&) const;
     const std::string name() const {
       return is_attack ? "RookEffect" : "RookEffectDefense"; };
   };
@@ -161,7 +161,7 @@ namespace gpsshogi
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;
-    void showSummary(std::ostream &os, const MultiWeights& w) const;
+    void showAll(std::ostream &os, const MultiWeights& w) const;
     const std::string name() const {
       return is_attack ? "BishopEffect" : "BishopEffectDefense"; };
   };
@@ -179,7 +179,7 @@ namespace gpsshogi
 		   IndexCacheI<MaxActiveWithDuplication> &features) const;
   public:
     MajorEffectPieceFeatures() : FeaturesOneNonUniq(PTYPEO_SIZE) { } 
-    void showSummary(const Weights&, std::ostream &os) const;
+    void showAllOne(const Weights&, int n, std::ostream &os) const;
     const std::string name() const
     { return (MajorPiece == ROOK ? "RookEffectPiece" : "BishopEffectPiece"); }
     size_t maxActive() const { return 16; }
