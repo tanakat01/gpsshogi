@@ -41,6 +41,10 @@ getopts('k:u:S:s:e:Tt:R', \%options);
 # ./analyze.pl -u http://live3.shogi.or.jp/asahi/kifu/data/20090815asahi_12.kif -S 120 -s 25 -t title -k 24547
 # 2009-08-17 第22期竜王戦決勝トーナメント　挑戦者決勝決定三番勝負
 # ./analyze.pl -u http://live3.shogi.or.jp/ryuou/kifu/data/ryuou20090817.kif -S 180 -s 20 -t title -k 27385
+# 2009-08-18 第58期王座戦一次予選 塚田泰明九段　対　石橋幸緒女流王位
+# ./analyze.pl -u http://live3.shogi.or.jp/ouza/kifu/data/ouza20090818.kif -S 180 -s 20 -t title -k 27385
+# 2009-08-20 第50期王位戦 第5局 http://www3.topics.or.jp/50oui/kifu/
+# ./analyze.pl -u http://www3.topics.or.jp/50oui/kifu/ -S 180 -s 40 -t title -k 10711
 
 my $name = "gpsshogi";
 my $name_en = "gpsshogi_en";
@@ -240,7 +244,7 @@ while ($move < $end) {
       say_en(join("", @ret_en));
 
       ++$move;
-      $sleep_count = 0;
+      $sleep_count = -1;
     } else {
       ++$sleep_count;
     }
@@ -251,8 +255,10 @@ while ($move < $end) {
   }
   exit if ($status == 1 || $resigned);
 
-  my $wait = $sleep_count*10;
-  $wait = 120 if ($wait > 120);
-  print STDERR "\nWAIT $wait seconds for kif update\n\n";
-  sleep $wait;
+  if ($sleep_count >= 1) {
+    my $wait = $sleep_count*10;
+    $wait = 120 if ($wait > 120);
+    print STDERR "\nWAIT $wait seconds for kif update\n\n";
+    sleep $wait;
+  }
 }
