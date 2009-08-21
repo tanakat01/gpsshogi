@@ -20,7 +20,7 @@ using namespace osl;
 using namespace gpsshogi;
 boost::scoped_ptr<gpsshogi::Eval> my_eval;
 std::string eval_type, kisen_filename, csa_filename, eval_data;
-size_t record_id, position_id, move_id, full_width_depth, quiesce_depth;
+size_t record_id, position_id, move_id, full_width_depth, quiesce_depth, quiesce_window;
 bool all_move;
 
 void run(const NumEffectState& state, Move best_move);
@@ -54,6 +54,8 @@ int main(int argc, char **argv)
      po::value<size_t>(&full_width_depth)->default_value(1))
     ("quiesce-depth",
      po::value<size_t>(&quiesce_depth)->default_value(4))
+    ("quiesce-window",
+     po::value<size_t>(&quiesce_window)->default_value(16))
     ("all-move,a",
      po::value<bool>(&all_move)->default_value(true))
     ("help", "produce help message")
@@ -168,7 +170,7 @@ void run(const NumEffectState& state, Move best_move)
     MoveVector pv;
     pv.push_back(moves[i]);
     misc::PerfMon clock;
-    const int width = my_eval->pawnValue()*16;
+    const int width = my_eval->pawnValue()*quiesce_window;
     int value;
     quiesce.quiesce(new_state, value, pv, best_value-width, best_value+width);
     consumed += clock.stop();
