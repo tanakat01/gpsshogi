@@ -15,6 +15,7 @@ namespace gpsshogi
     boost::ptr_vector<EvalComponent> all;
     int max_progress;
     size_t dim, max_active;
+    double scale;
   public:
     ProgressFeatureBase();
     ~ProgressFeatureBase();

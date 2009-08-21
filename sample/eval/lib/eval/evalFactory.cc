@@ -22,6 +22,9 @@ gpsshogi::EvalFactory::newEval(const std::string &name)
   else if (name == "effectprogress") {
     return new gpsshogi::EffectProgressFeatureEval();
   }
+  else if (name == "stableeffectprogress") {
+    return new gpsshogi::StableEffectProgressFeatureEval();
+  }
 #endif
   else if (name == "openmidendingtest0") {
     return new gpsshogi::OpenMidEndingForTest(0);

@@ -15,7 +15,7 @@ typedef osl::eval::ml::OpenMidEndingEval ome_eval_t;
 
 gpsshogi::
 ProgressFeatureBase::ProgressFeatureBase()
-  : max_progress(32)
+  : max_progress(32), scale(1.0)
 {
   assert(ome_eval_t::initialized());
   static bool initialized = false;
@@ -113,7 +113,7 @@ ProgressFeatureBase::newStack(const NumEffectState& state)
 int gpsshogi::
 ProgressFeatureBase::pawnValue() const
 {
-  return ome_eval_t::captureValue(newPtypeO(WHITE, PAWN))/2;
+  return ome_eval_t::captureValue(newPtypeO(WHITE, PAWN))/2 / scale * 16; // should be consistent with osl::progress::ml::NewProgress
 }
 
 int gpsshogi::
@@ -184,7 +184,7 @@ ProgressFeatureBase::save(const char *filename) const
 void gpsshogi::
 ProgressFeatureBase::setWeight(const double *w)
 {
-  double scale = 0.0;
+  scale = 0.0;
   for (size_t i=0; i<dimension(); ++i)
     scale += std::abs(w[i]);
   scale = meanAbsProgress()/scale*dimension();
@@ -561,6 +561,7 @@ double gpsshogi::StableEffectProgressFeatureEval::meanAbsProgress() const
 void gpsshogi::
 StableEffectProgressFeatureEval::setWeight(const double *w)
 {
+  scale = 1.0;
   int dim = 0;
   for (size_t i=0; i<all.size(); ++i) {
     all[i].setWeightScale(&w[0]+dim, 1.0);

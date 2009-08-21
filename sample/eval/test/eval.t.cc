@@ -396,9 +396,11 @@ TEST_F(EvalTest, testStableProgress)
   ASSERT_TRUE(ifs);
   std::string file_name;
 
+  const int osl_progress_scale = 16;
+
   osl::progress::ml::NewProgress::setUp();
   ASSERT_EQ(osl::progress::ml::NewProgress::maxProgress(),
-	    progress.maxProgress() / 16) << progress.maxProgress();
+	    progress.maxProgress() / osl_progress_scale) << progress.maxProgress();
   for (int i=0;i<(isShortTest ? 10 : 200) && (ifs >> file_name) ; i++)
   {
     if (file_name == "")
@@ -414,10 +416,22 @@ TEST_F(EvalTest, testStableProgress)
       test_progress.update(state, m);
       EXPECT_EQ(test_progress.progress(),
 		std::max(std::min(progress.progress(state),
-				  progress.maxProgress() - 16), 0) / 16)
+				  progress.maxProgress() - 16), 0) / osl_progress_scale)
 	<< state << m;
     }
   } 
+
+  gpsshogi::StableOpenMidEnding eval;
+  {
+    std::string filename = OslConfig::home();
+#ifdef EVAL_QUAD
+    filename += "/data/test-eval-quad.txt";
+#else
+    filename += "/data/test-eval.txt";
+#endif
+    eval.load(filename.c_str());
+  }
+  ASSERT_EQ(progress.pawnValue(), eval.pawnValue() * osl_progress_scale);
 }
 #endif
 
