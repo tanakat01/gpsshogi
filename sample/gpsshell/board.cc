@@ -132,6 +132,8 @@ Board::showState() const
       }
       std::cout << std::endl;
     }
+    if (id < comments.size())
+      std::cout << comments[id] << std::endl;
   }
 }
 

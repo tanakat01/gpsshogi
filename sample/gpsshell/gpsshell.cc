@@ -11,6 +11,7 @@
 #include "osl/record/csaIOError.h"
 #include "osl/record/kisen.h"
 #include "osl/record/ki2.h"
+#include "osl/record/kakinoki.h"
 #include "osl/record/opening/openingBook.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/game_playing/gameState.h"
@@ -183,6 +184,7 @@ void open(const std::vector<string>& params)
     record.getMoves(moves, time, comments, search_info);
     board->setMoves(file.getInitialState(), moves);
     board->setTime(time);
+    board->setComments(comments);
     board->setSearchInfo(search_info);
     if (params.size() == 3)
       board->next(boost::lexical_cast<size_t>(params[2]));
@@ -192,6 +194,19 @@ void open(const std::vector<string>& params)
     const Ki2File file(path.native_file_string());
     const osl::vector<Move> moves = file.getRecord().getMoves();
     board->setMoves(file.getInitialState(), moves);
+  }
+  else if (boost::algorithm::iequals(".kif", ext) 
+	   && osl::KakinokiFile::isKakinokiFile(path.native_file_string()))
+  {
+    const KakinokiFile file(path.native_file_string());
+    const osl::record::Record record = file.getRecord();
+    osl::vector<Move> moves;
+    osl::vector<int> time;
+    osl::vector<std::string> comments;
+    osl::vector<osl::record::SearchInfo> search_info;
+    record.getMoves(moves, time, comments, search_info);
+    board->setMoves(file.getInitialState(), moves);
+    board->setComments(comments);
   }
   else if (boost::algorithm::iequals(".kif", ext))
   {
