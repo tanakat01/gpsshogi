@@ -257,7 +257,7 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   turnLabel->setMinimumSize(turnLabel->sizeHint());
   statusBar()->addWidget(turnLabel);
 
-  evalLabel = new ClickableLabel(QString::fromUtf8("評価値: 1234567890"),
+  evalLabel = new ClickableLabel(QString::fromUtf8("評価値: -1234 (-1234 -1234 -1234)"),
 				 statusBar());
   evalLabel->setToolTip(QString::fromUtf8("評価値: 合計 (序盤 中盤 終盤"
 					  ")"));
@@ -266,14 +266,14 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   statusBar()->addWidget(evalLabel);
   connect(evalLabel, SIGNAL(clicked()), viewer, SLOT(evalDebug()));
 
-  progressLabel = new QLabel(QString::fromUtf8("進行度: 12"),
-			     statusBar());
+  progressLabel = new CopyRateLabel(QString::fromUtf8("進行度: 12"),
+				    statusBar());
   progressLabel->setAlignment(Qt::AlignHCenter);
   progressLabel->setMinimumSize(progressLabel->sizeHint());
   statusBar()->addWidget(progressLabel);
 
-  threatmateLabel = new QLabel(QString::fromUtf8("詰めろ確率: 1234"),
-			       statusBar());
+  threatmateLabel = new CopyRateLabel(QString::fromUtf8("詰めろ確率: 1234"),
+				      statusBar());
   threatmateLabel->setAlignment(Qt::AlignHCenter);
   threatmateLabel->setMinimumSize(threatmateLabel->sizeHint());
   statusBar()->addWidget(threatmateLabel);
@@ -285,10 +285,21 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   statusBar()->addWidget(filenameLabel);
 
 #ifdef USE_TOKYO_CABINET
-  recordDBLabel = new QLabel(QString::fromUtf8("プロ 100-100 55.5% GPS 0-0 55.5% (0-0 55.5%)"), 
-			     statusBar());
-  recordDBLabel->setMinimumSize(recordDBLabel->sizeHint());
-  statusBar()->addWidget(recordDBLabel);
+  proDBLabel = new CopyRateLabel(QString::fromUtf8("プロ 123-123 55.5%"), 
+				 statusBar());
+  proDBLabel->setToolTip(QString::fromUtf8("先手勝 後手勝 先手勝率"));
+  blackGpsDBLabel = new CopyRateLabel(QString::fromUtf8("GPS 12-12 55.5%"), 
+				      statusBar());
+  blackGpsDBLabel->setToolTip(QString::fromUtf8("GPS-Bonanza 先手勝 後手勝 先手勝率"));
+  whiteGpsDBLabel = new CopyRateLabel(QString::fromUtf8("12-12 55.5%"), 
+				      statusBar());
+  whiteGpsDBLabel->setToolTip(QString::fromUtf8("Bonanza-GPS 先手勝 後手勝 先手勝率"));
+  proDBLabel->setColor(QColor(255, 50, 50), QColor(50, 50, 255));
+  blackGpsDBLabel->setColor(QColor(255, 50, 50), QColor(50, 50, 255));
+  whiteGpsDBLabel->setColor(QColor(50, 50, 255), QColor(255, 50, 50));
+  statusBar()->addWidget(proDBLabel);
+  statusBar()->addWidget(blackGpsDBLabel);
+  statusBar()->addWidget(whiteGpsDBLabel);
 #endif
 
   std::string gpsname = "gpsshogi ";
@@ -322,19 +333,31 @@ void MainWindow::updateStatusBar()
   evalLabel->setText(QString::fromUtf8("評価値: %1 (%2 %3 %4)")
 		     .arg(eval.total).arg(eval.opening).arg(eval.mid)
 		     .arg(eval.ending));
+  evalLabel->setRate(eval.total / 3000.0);
   osl::stl::vector<int> progress;
   viewer->progressOfState(progress);
   progressLabel->setText(QString::fromUtf8("進行度: %1 %2 %3").arg(progress[0]).arg(progress[1]).arg(progress[2]));
-  threatmateLabel->setText(QString::fromUtf8("詰めろ確率: %1").arg(viewer->checkmateProbability()*100));
+  progressLabel->setRate(progress[0]/16.0);
+  const double threatmate_probability = viewer->checkmateProbability();
+  threatmateLabel->setText(QString::fromUtf8("詰めろ確率: %1").arg(threatmate_probability*100,0,'g',3));
+  threatmateLabel->setRate(threatmate_probability);
   filenameLabel->setText(viewer->getFilename());
 
 #ifdef USE_TOKYO_CABINET
   int win, loss, gps_win, gps_loss, bonanza_win, bonanza_loss;
   gpsshogi::recorddb::query(viewer->getState(), win, loss, gps_win, gps_loss, bonanza_win, bonanza_loss);
-  recordDBLabel->setText(QString::fromUtf8("プロ %1-%2 %3% GPS %4-%5 %6% (%7-%8 %9%)") 
-			 .arg(win).arg(loss).arg(100.0*win/(win+loss),0,'g',3)
-			 .arg(gps_win).arg(gps_loss).arg(100.0*gps_win/(gps_win+gps_loss),0,'g',3)
-			 .arg(bonanza_win).arg(bonanza_loss).arg(100.0*bonanza_win/(bonanza_win+bonanza_loss),0,'g',3));
+  double rate = (win+loss) ? (1.0*win/(win+loss)) : 0.5;
+  proDBLabel->setText(QString::fromUtf8("プロ %1-%2 %3%") 
+		      .arg(win).arg(loss).arg(100.0*rate,0,'g',3));
+  proDBLabel->setRate(rate*2-1.0);
+  rate = (gps_win+gps_loss) ? (1.0*gps_win/(gps_win+gps_loss)) : 0.5;
+  blackGpsDBLabel->setText(QString::fromUtf8("GPS %1-%2 %3%")
+			   .arg(gps_win).arg(gps_loss).arg(100.0*rate,0,'g',3));
+  blackGpsDBLabel->setRate(rate*2-1.0);
+  rate = (bonanza_win+bonanza_loss) ? (1.0*bonanza_win/(bonanza_win+bonanza_loss)) : 0.5;
+  whiteGpsDBLabel->setText(QString::fromUtf8("%1-%2 %3%") 
+			 .arg(bonanza_win).arg(bonanza_loss).arg(100.0*rate,0,'g',3));
+  whiteGpsDBLabel->setRate(rate*2-1.0);
 #endif
 }
 

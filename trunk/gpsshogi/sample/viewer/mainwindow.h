@@ -6,6 +6,7 @@ class Viewer;
 class MoveListView;
 class QLabel;
 class CopyLabel;
+class CopyRateLabel;
 class QAction;
 class QPixmap;
 class MainWindow : public QMainWindow
@@ -22,13 +23,13 @@ private:
   Viewer *viewer;
   QLabel *moveLabel;
   QLabel *turnLabel;
-  QLabel *evalLabel;
-  QLabel *progressLabel;
-  QLabel *threatmateLabel;
+  CopyRateLabel *evalLabel;
+  CopyRateLabel *progressLabel;
+  CopyRateLabel *threatmateLabel;
   QAction *flipAction;
   QAction *effectAction;
   CopyLabel *filenameLabel;
-  QLabel *recordDBLabel;
+  CopyRateLabel *proDBLabel, *blackGpsDBLabel, *whiteGpsDBLabel;
 };
 
 #endif // _MAINWINDOW_H

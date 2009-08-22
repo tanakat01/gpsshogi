@@ -53,9 +53,9 @@ KifuViewer::KifuViewer(QWidget *parent, const char *name)
   eastLayout->addWidget(moveInfoView, 5);
   eastLayout->addWidget(commentView, 6);
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
-  mainLayout->addWidget(list);
-  mainLayout->addWidget(board);
-  mainLayout->addLayout(eastLayout);
+  mainLayout->addWidget(list, 1);
+  mainLayout->addWidget(board, 4);
+  mainLayout->addLayout(eastLayout, 2);
 
   timer = new QTimer(this);
 
