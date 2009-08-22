@@ -9,6 +9,10 @@ PROF = -pg -g
 LDFLAGS += $(PROF)
 endif
 
+
+ifeq ($(USE_TOKYO_CABINET),1)
+LOADLIBES += -ltokyocabinet $(OSL_HOME)/lib/third_party/$(PROTOBUF)/src/.libs/libprotobuf.a
+endif
 LOADLIBES += -lboost_thread$(BOOST_POSTFIX_MT) -lboost_program_options$(BOOST_POSTFIX_MT) \
 	     -lPocoNet -lPocoFoundation -lreadline -lncurses -lgsl -lgslcblas -lpthread 
 INCLUDES += -I. -I/usr/include/gsl
@@ -38,7 +42,10 @@ PROGRAMS = gpsshell httpclient-sample
 all: update-revision $(PROGRAMS)
 update-revision:
 	$(MAKE) -C $(GPSSHOGI_HOME) update-revision
-gpsshell: $(OBJS) 
+gpsshell: $(OBJS)
+ifeq ($(USE_TOKYO_CABINET),1)
+gpsshell: $(GPSSHOGI_HOME)/lib/recorddb/libgpsshogirecorddb.a $(GPSSHOGI_HOME)/lib/dbm/libgpsshogidbm.a
+endif
 httpclient-sample : httpclient-sample.o httpclient.o
 
 CC = $(CXX)
