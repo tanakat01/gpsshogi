@@ -94,10 +94,10 @@ AbstractBoard::paintEvent(QPaintEvent *)
 
   for (int i = 0; i < 10; i++)
   {
-    painter.drawLine(STAND_SIZE, i * BOX_SIZE,
-		     STAND_SIZE + BOX_SIZE * 9, i * BOX_SIZE);
-    painter.drawLine(STAND_SIZE + i * BOX_SIZE, 0,
-		     STAND_SIZE + i * BOX_SIZE, BOX_SIZE * 9);
+    painter.drawLine(STAND_SIZE, i * BOX_SIZE + MARGIN_HEAD,
+		     STAND_SIZE + BOX_SIZE * 9, i * BOX_SIZE + MARGIN_HEAD);
+    painter.drawLine(STAND_SIZE + i * BOX_SIZE, 0 + MARGIN_HEAD,
+		     STAND_SIZE + i * BOX_SIZE, BOX_SIZE * 9 + MARGIN_HEAD);
   }
 
   osl::misc::CArray<int, osl::PTYPE_MAX + 1> edit_pieces;
@@ -204,6 +204,7 @@ AbstractBoard::isOnBoard(int x, int y) const
 const osl::Position gpsshogi::gui::
 AbstractBoard::getPosition(int x, int y) const
 {
+  y -= MARGIN_HEAD;
   if (isOnBoard(x, y))
   {
     int board_x = 9 - (x - STAND_SIZE) / BOX_SIZE;
@@ -226,6 +227,7 @@ AbstractBoard::getPosition(int x, int y) const
 const osl::Piece gpsshogi::gui::
 AbstractBoard::getPiece(int x, int y)
 {
+  y -= MARGIN_HEAD;
   if (isOnBoard(x, y))
   {
     int board_x = 9 - (x - STAND_SIZE) / BOX_SIZE;
@@ -277,5 +279,5 @@ AbstractBoard::positionToPoint(osl::Position position) const
     y = 10 - y;
   }
   return QPoint(STAND_SIZE + BOX_SIZE * (9 - x),
-		BOX_SIZE * (y - 1));
+		BOX_SIZE * (y - 1) + MARGIN_HEAD);
 }

@@ -19,6 +19,12 @@ gpsshogi::gui::Board::Board(osl::state::SimpleState state,
     senteView(true), state(state), allowManualMovement(true),
     effect(NONE)
 {
+  QColor color(245, 245, 153); 
+  // (255, 255, 153); // (204, 153, 051);
+  QPalette palette; 
+  palette.setColor(QPalette::Window, color); 
+  setPalette(palette); 
+  setAutoFillBackground(true);
   setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 }
 

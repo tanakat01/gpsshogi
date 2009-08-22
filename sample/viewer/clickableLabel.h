@@ -4,12 +4,12 @@
 
 class QMouseEvent;
 
-class ClickableLabel : public CopyLabel
+class ClickableLabel : public CopyRateLabel
 {
 Q_OBJECT
 public:
   ClickableLabel(const QString &text, QWidget *parent, const char *name = 0)
-    : CopyLabel(text, parent, name) {
+    : CopyRateLabel(text, parent, name) {
   }
 protected:
   void mousePressEvent(QMouseEvent *event);

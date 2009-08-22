@@ -1,6 +1,7 @@
 /* query.cc
  */
 #include "gpsshogi/recorddb/recordDb.h"
+#include "gpsshogi/recorddb/facade.h"
 #include "osl/state/numEffectState.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/record/kakinoki.h"
@@ -10,15 +11,18 @@
 #include "osl/record/csaIOError.h"
 #include "osl/record/kisen.h"
 #include <boost/program_options.hpp>
+#include <boost/scoped_ptr.hpp>
 #include <iostream>
 
 namespace po = boost::program_options;
 using namespace osl;
 using namespace gpsshogi;
 
-void run(RecordDB&, const std::string& filename, int move_number);
-void run_kisen(RecordDB&, const std::string& filename, int id, int move_number);
-void query(RecordDB& db, const NumEffectState& state);
+boost::scoped_ptr<RecordDB> db;
+
+void run(const std::string& filename, int move_number);
+void run_kisen(const std::string& filename, int id, int move_number);
+void query(const NumEffectState& state);
 
 int verbose;
 int main(int argc, char **argv)
@@ -35,7 +39,7 @@ int main(int argc, char **argv)
      "id of kisen file")
     ("move-number,m", po::value<int>(&move_number)->default_value(0),
      "move number, -1 for all")
-    ("database,d", po::value<std::string>(&database)->default_value("recorddb.tch"),
+    ("database,d", po::value<std::string>(&database)->default_value(""),
      "filename for database")
     ("verbose,v", po::value<int>(&verbose)->default_value(0),
      "set verbose level")
@@ -71,26 +75,40 @@ int main(int argc, char **argv)
     return 1;
   }
 
-  RecordDB db(database.c_str(), true);
+  if (database != "")
+  {
+    db.reset(new RecordDB(database.c_str(), true));
+  }
   if (filenames.empty() && kisen_filename == "") 
   {
     NumEffectState state;
-    query(db, state);
+    query(state);
   }
   else
   {
     for (size_t i=0; i<filenames.size(); ++i)
-      run(db, filenames[i], move_number);
+      run(filenames[i], move_number);
     if (kisen_filename != "")
-      run_kisen(db, kisen_filename, kisen_id, move_number);
+      run_kisen(kisen_filename, kisen_id, move_number);
   }
 }
 
-void query(RecordDB& db, const NumEffectState& state)
+void query(const NumEffectState& state)
 {
-  std::string key = db.makeKey(state);
+  if (! db)
+  {
+    int win, loss, gps_win, gps_loss, bonanza_win, bonanza_loss;
+    recorddb::query(state, win, loss, gps_win, gps_loss, bonanza_win, bonanza_loss);
+    std::cout << win << " " << loss
+	      << "  " << gps_win << " " << gps_loss
+	      << "  " << bonanza_win << " " << bonanza_loss
+	      << "\n";
+    return;
+  }
+  
+  std::string key = db->makeKey(state);
   PositionInfo info;
-  db.get(key, info);
+  db->get(key, info);
   if (verbose) 
     std::cerr << info.DebugString() << "\n";
   int win = info.win(), loss = info.loss(), gps_win = info.win_by_gps(), gps_loss = info.loss_by_gps();
@@ -107,7 +125,7 @@ void query(RecordDB& db, const NumEffectState& state)
 	    << "  " << gps_win << " " << gps_loss << "\n"; 
 }
 
-void run(RecordDB& db, const std::string& filename, int move_number) 
+void run(const std::string& filename, int move_number) 
 {
   Record record;
   try 
@@ -138,20 +156,20 @@ void run(RecordDB& db, const std::string& filename, int move_number)
   for (size_t i=0; i<moves.size(); ++i)  
   {  
     if ((int)i == move_number || move_number < 0)
-      query(db, state);
+      query(state);
     ApplyMoveOfTurn::doMove(state, moves[i]);
   }
   if ((int)moves.size() == move_number || move_number < 0)
-    query(db, state);
+    query(state);
 }
-void run_kisen(RecordDB& db, const std::string& filename, int kisen_id, int move_number)
+void run_kisen(const std::string& filename, int kisen_id, int move_number)
 {
   KisenFile kisen(filename);
   NumEffectState state = kisen.getInitialState();
   vector<Move> moves = kisen.getMoves(kisen_id);
   for (int i=0; i<move_number; ++i) 
     ApplyMoveOfTurn::doMove(state, moves[i]);
-  query(db, state);
+  query(state);
 }
 
 // ;;; Local Variables:

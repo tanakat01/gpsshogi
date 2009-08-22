@@ -10,10 +10,23 @@ Q_OBJECT
 public:
   CopyLabel(const QString &text, QWidget *parent, const char *name = 0)
     : QLabel(text, parent, name) {
+    setMinimumSize(sizeHint());
   }
   void contextMenuEvent(QContextMenuEvent *);
 private slots:
   void copy();
+};
+
+class CopyRateLabel : public CopyLabel
+{
+Q_OBJECT
+public:
+  CopyRateLabel(const QString &text, QWidget *parent, const char *name = 0);
+  void setColor(QColor p, QColor n ) { positive = p; negative = n; }
+  void setRate(double r);
+private:
+  QColor positive, negative;
+  double rate; // [-1,1]
 };
 
 #endif // _COPY_LABEL_H
