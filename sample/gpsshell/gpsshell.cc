@@ -3,6 +3,11 @@
 #include "ignorelist.h"
 #include "SReadline.h"
 #include "book.h"
+
+#ifdef USE_TOKYO_CABINET
+#  include "gpsshogi/recorddb/facade.h"
+#endif
+#include "gpsshogi/revision.h"
 #include "osl/eval/progressEval.h"
 #include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/state/numEffectState.h"
@@ -22,11 +27,8 @@
 #include "osl/rating/ratingEnv.h"
 #include "osl/c/facade.h"
 #include "osl/oslConfig.h"
-#include "gpsshogi/revision.h"
 
-#include "SReadline.h"
-#include "Poco/Net/HTTPStreamFactory.h"
-
+#include <Poco/Net/HTTPStreamFactory.h>
 #include <boost/scoped_ptr.hpp>
 #include <boost/function.hpp>
 #include <boost/functional.hpp>
@@ -337,6 +339,23 @@ void eval(const std::vector<string>& params)
   board->showEval(name);
 }
 
+void recorddb(const std::vector<string>& params)
+{
+#ifdef USE_TOKYO_CABINET
+  osl::NumEffectState state = board->getState();
+  int win, loss, gps_win, gps_loss, bonanza_win, bonanza_loss;
+  gpsshogi::recorddb::query(state, win, loss, gps_win, gps_loss, bonanza_win, bonanza_loss);
+  if (win + loss)
+    std::cout << "¥×¥í " << win << "¾¡" << loss << "ÇÔ " << 100.0*win/(win+loss) << "%" << std::endl;
+  if (gps_win + gps_loss)
+    std::cout << "GPS v.s. Bonanza " << gps_win << "¾¡" << gps_loss << "ÇÔ "
+	      << 100.0*gps_win/(gps_win+gps_loss) << "%" << std::endl;
+  if (bonanza_win + bonanza_loss)
+    std::cout << "Bonanza v.s. GPS " << bonanza_win << "¾¡" << bonanza_loss << "ÇÔ "
+	      << 100.0*bonanza_win/(bonanza_win+bonanza_loss) << "%" << std::endl;
+#endif
+}
+
 void search(const std::vector<string>& params)
 {
   static const size_t time_default = 30;
@@ -478,7 +497,7 @@ void generateMoves(const std::vector<string>& params)
   search::MoveGenerator generator;
   generator.initOnce();
   search::SimpleHashRecord record;
-  generator.init(limit, &record, eval::ProgressEval(state),
+  generator.init(limit, &record, eval::ml::OpenMidEndingEval(state),
 		 state, true, Move());
   MoveLogProbVector moves;
   generator.generateAll(state.getTurn(), sstate, moves);
@@ -1148,6 +1167,7 @@ void setCommands(SReadline& reader,
   container.push_back( MyElement( "move",       gpsshell::move ) );
   container.push_back( MyElement( "rollback",   gpsshell::rollBack ) );
   container.push_back( MyElement( "eval",       gpsshell::eval ) );
+  container.push_back( MyElement( "recorddb",       gpsshell::recorddb ) );
   container.push_back( MyElement( "search",     gpsshell::search ) );
   container.push_back( MyElement( "checkmate_attack", gpsshell::checkmate_attack ) );
   container.push_back( MyElement( "checkmate_escape", gpsshell::checkmate_escape ) );
