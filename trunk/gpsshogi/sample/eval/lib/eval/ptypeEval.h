@@ -31,7 +31,8 @@ namespace gpsshogi
     MultiInt evalWithUpdateMulti(
       const NumEffectState& state,
       Move moved,
-      const MultiInt &last_values) const;
+      const MultiInt &last_values,
+      CArray<MultiInt,2>& save_state) const;
   };
 
   template <bool Attack>
@@ -66,12 +67,13 @@ namespace gpsshogi
     MultiInt evalWithUpdateMulti(
       const NumEffectState& state,
       Move moved,
-      const MultiInt &last_values) const
+      const MultiInt &last_values,
+      CArray<MultiInt,2>& save_state) const
     {
       if (moved.isPass())
 	return last_values;
       if (moved.ptype() == KING) 
-	return evalMulti(state);
+	return evalMulti(state, save_state);
       return static_cast<PtypeCountXYBase<false>&>(*delegate).evalWithUpdateMulti
 	(state, moved, last_values, weight);
     }
@@ -84,12 +86,13 @@ namespace gpsshogi
     MultiInt evalWithUpdateMulti(
       const NumEffectState& state,
       Move moved,
-      const MultiInt &last_values) const
+      const MultiInt &last_values,
+      CArray<MultiInt,2>& save_state) const
     {
       if (moved.isPass())
 	return last_values;
       if (moved.ptype() == KING) 
-	return evalMulti(state);
+	return evalMulti(state, save_state);
       return static_cast<PtypeCountXYBase<true>&>(*delegate).evalWithUpdateMulti
 	(state, moved, last_values, weight);
     }
@@ -119,7 +122,8 @@ namespace gpsshogi
     MultiInt evalWithUpdateMulti(
       const NumEffectState& state,
       Move moved,
-      const MultiInt &last_values) const;
+      const MultiInt &last_values,
+      CArray<MultiInt,2>& save_state) const;
   };
 
   class PtypeCombination : public FeaturesOneNonUniq

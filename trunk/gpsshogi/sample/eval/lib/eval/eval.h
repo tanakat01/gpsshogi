@@ -220,24 +220,14 @@ namespace gpsshogi
 	delegate->showAllOne(w, i, os);
       };
     }
-    MultiInt evalMulti(const NumEffectState &state) const
-    {
-      MultiInt result;
-      index_list_t values;
-      featuresOneNonUniq(state, values);
-      for (size_t i = 0; i < values.size(); ++i)
-      {
-	MultiInt weight = this->weight.value(values[i].first);
-	result += multiply(weight, values[i].second);
-      }
-      return result;
-    }
+    virtual MultiInt evalMulti(const NumEffectState &state, CArray<MultiInt,2>& /*save_state*/) const;
     virtual MultiInt evalWithUpdateMulti(
       const NumEffectState& state,
       Move /*moved */,
-      const MultiInt&/*last_values*/) const
+      const MultiInt&/*last_values*/,
+      CArray<MultiInt,2>& save_state) const
     {
-      return evalMulti(state);
+      return evalMulti(state, save_state);
     }
 
     // compatibility: 
@@ -332,6 +322,21 @@ namespace gpsshogi
       }
     }
   };
+
+  class EvalComponentStagesBW : public EvalComponentStages
+  {
+  public:
+    explicit EvalComponentStagesBW(FeaturesOneNonUniq *f) : EvalComponentStages(f)
+    {
+    }
+    MultiInt evalMulti(const NumEffectState &state, CArray<MultiInt,2>& /*save_state*/) const;
+  protected:
+    MultiInt evalBlack(const NumEffectState &state) const;
+    MultiInt evalWhite(const NumEffectState &state) const;    
+    virtual void featureOneBlack(const NumEffectState &state, index_list_t&) const=0;
+    virtual void featureOneWhite(const NumEffectState &state, index_list_t&) const=0;    
+  };
+
 
   class RichEval : public Eval
   {
