@@ -60,7 +60,8 @@ namespace gpsshogi
     MultiInt evalWithUpdateMulti(
       const NumEffectState& state,
       Move moved,
-      const MultiInt &last_values) const;
+      const MultiInt &last_values,
+      CArray<MultiInt,2>& saved_state) const;
   };
 #ifdef USE_OLD_FEATURE
   class PieceKingRelativeBase : public EvalComponent
@@ -754,8 +755,8 @@ namespace gpsshogi
       return val;
     }
     template <osl::Player Defense>
-    void featureOne(const osl::state::NumEffectState &state,
-		    IndexCacheI<MaxActiveWithDuplication> &features) const;
+    static void featureOne(const osl::state::NumEffectState &state,
+			   IndexCacheI<MaxActiveWithDuplication> &features);
   public:
     King25EffectEachYFeatures() : FeaturesOneNonUniq(DIM) { }
     void featuresOneNonUniq(const NumEffectState &state,
@@ -766,15 +767,25 @@ namespace gpsshogi
 		    int n,
 		    std::ostream &os) const;
   };
-  class King25EffectEachYStages : public EvalComponentStages
+  class King25EffectEachYStages : public EvalComponentStagesBW
   {
   public:
-    King25EffectEachYStages() : EvalComponentStages(new King25EffectEachYFeatures) { }
+    King25EffectEachYStages() : EvalComponentStagesBW(new King25EffectEachYFeatures) { }
 
     MultiInt evalWithUpdateMulti(
       const NumEffectState& state,
       Move moved,
-      const MultiInt &last_values) const;
+      const MultiInt &last_values,
+      CArray<MultiInt,2>& saved_state) const;
+
+    void featureOneBlack(const NumEffectState &state, index_list_t& out) const
+    {
+      King25EffectEachYFeatures::featureOne<BLACK>(state, out);
+    }
+    void featureOneWhite(const NumEffectState &state, index_list_t& out) const
+    {
+      King25EffectEachYFeatures::featureOne<WHITE>(state, out);
+    }
   };
 
   class King25EffectEachXFeatures : public FeaturesOneNonUniq
@@ -812,8 +823,8 @@ namespace gpsshogi
       return val;
     }
     template <osl::Player Defense>
-    void featureOne(const osl::state::NumEffectState &state,
-		    IndexCacheI<MaxActiveWithDuplication> &features) const;
+    static void featureOne(const osl::state::NumEffectState &state,
+			   IndexCacheI<MaxActiveWithDuplication> &features);
   public:
     King25EffectEachXFeatures() : FeaturesOneNonUniq(DIM) { }
     void featuresOneNonUniq(const NumEffectState &state,
@@ -821,21 +832,31 @@ namespace gpsshogi
     const std::string name() const { return "King25EffectEachX"; }
     size_t maxActive() const { return 5*5*2; }
   };
-  class King25EffectEachXStages : public EvalComponentStages
+  class King25EffectEachXStages : public EvalComponentStagesBW
   {
   public:
-    King25EffectEachXStages() : EvalComponentStages(new King25EffectEachXFeatures) { }
+    King25EffectEachXStages() : EvalComponentStagesBW(new King25EffectEachXFeatures) { }
     MultiInt evalWithUpdateMulti(
       const NumEffectState& state,
       Move moved,
-      const MultiInt &last_values) const;
+      const MultiInt &last_values,
+      CArray<MultiInt,2>& saved_state) const;
+
+    void featureOneBlack(const NumEffectState &state, index_list_t& out) const
+    {
+      King25EffectEachXFeatures::featureOne<BLACK>(state, out);
+    }
+    void featureOneWhite(const NumEffectState &state, index_list_t& out) const
+    {
+      King25EffectEachXFeatures::featureOne<WHITE>(state, out);
+    }
   };
 
   class King25EffectEachXYFeatures : public FeaturesOneNonUniq
   {
   private:
-    int index(const NumEffectState &state, Position target,
-	      Player defense) const
+    static int index(const NumEffectState &state, Position target,
+		     Player defense)
     {
       const Position king = state.getKingPosition(defense);
       const Piece piece = state.getPieceAt(target);
@@ -864,9 +885,6 @@ namespace gpsshogi
 		  piece_owner * 5 * 5 * 8) * 9 + king_y - 1) * 5 + king_x - 1;
       return val;
     }
-    template <osl::Player Defense>
-    void featureOne(const osl::state::NumEffectState &state,
-		    IndexCacheI<MaxActiveWithDuplication> &features) const;
   public:
     // x, y, rel_x, rel_y, effect state, owner of piece
     King25EffectEachXYFeatures()
@@ -875,17 +893,23 @@ namespace gpsshogi
 			    IndexCacheI<MaxActiveWithDuplication>&diffs) const;
     size_t maxActive() const { return 5*5*2; }
     const std::string name() const { return "King25EffectEachXY"; }
+    template <osl::Player Defense>
+    static void featureOne(const osl::state::NumEffectState &state,
+			   IndexCacheI<MaxActiveWithDuplication> &features);
   };
 
-  class King25EffectEachXYStages : public EvalComponentStages
+  class King25EffectEachXYStages : public EvalComponentStagesBW
   {
   public:
     King25EffectEachXYStages()
-      : EvalComponentStages(new King25EffectEachXYFeatures) { }
+      : EvalComponentStagesBW(new King25EffectEachXYFeatures) { }
     MultiInt evalWithUpdateMulti(
       const NumEffectState& state,
       Move moved,
-      const MultiInt &last_values) const;
+      const MultiInt &last_values,
+      CArray<MultiInt,2>& saved_state) const;
+    void featureOneBlack(const NumEffectState &state, index_list_t&) const;
+    void featureOneWhite(const NumEffectState &state, index_list_t&) const;
   };
 
   class KingXBlocked : public EvalComponentMulti
@@ -1089,7 +1113,8 @@ namespace gpsshogi
     MultiInt evalWithUpdateMulti(
       const NumEffectState& state,
       Move moved,
-      const MultiInt &last_values) const;
+      const MultiInt &last_values,
+      CArray<MultiInt,2>& saved_state) const;
   };
 
   class King3Pieces : public FeaturesOneNonUniq {
@@ -1332,17 +1357,19 @@ namespace gpsshogi
     const std::string name() const { return "King25BothSide"; }
     size_t maxActive() const { return 16; }
   private:
-    int index(int effect1, int effect2, int i) const
+    static int index(int effect1, int effect2, int i)
     {
       assert(0 <= effect1 && effect1 < 32);
       assert(0 <= effect2 && effect2 < 32);
       return effect1 + 32 * (effect2 + 32 * i);
     }
+  public:
     template <Player P>
-    void featuresKing(const NumEffectState &state,
-		      IndexCacheI<MaxActiveWithDuplication> &diffs) const;
+    static void featuresKing(const NumEffectState &state,
+			     IndexCacheI<MaxActiveWithDuplication> &diffs);
+  private:
     template <Player Defense>
-    int effectVertical(const NumEffectState &state, int index) const
+    static int effectVertical(const NumEffectState &state, int index)
     {
       Position king = state.getKingPosition<Defense>();
       int result = 0;
@@ -1360,16 +1387,26 @@ namespace gpsshogi
     }
   };
 
-  class King25BothSide : public EvalComponentStages
+  class King25BothSide : public EvalComponentStagesBW
   {
   public:
-    King25BothSide() : EvalComponentStages(new King25BothSideFeatures)
+    King25BothSide() : EvalComponentStagesBW(new King25BothSideFeatures)
     {
     }
     MultiInt evalWithUpdateMulti(
       const NumEffectState& state,
       Move moved,
-      const MultiInt &last_values) const;
+      const MultiInt &last_values,
+      CArray<MultiInt,2>& saved_state) const;
+
+    void featureOneBlack(const NumEffectState &state, index_list_t& out) const
+    {
+      King25BothSideFeatures::featuresKing<BLACK>(state, out);
+    }
+    void featureOneWhite(const NumEffectState &state, index_list_t& out) const
+    {
+      King25BothSideFeatures::featuresKing<WHITE>(state, out);
+    }
   };
   
   class King25BothSideYFeatures : public FeaturesOneNonUniq
@@ -1382,18 +1419,20 @@ namespace gpsshogi
     size_t maxActive() const { return 16; }
   private:
     template <Player P>
-    int index(Position king, int effect1, int effect2, int i) const
+    static int index(Position king, int effect1, int effect2, int i)
     {
       const int king_y = (P == BLACK ? king.y() : 10 - king.y());
       assert(0 <= effect1 && effect1 < 32);
       assert(0 <= effect2 && effect2 < 32);
       return king_y - 1 + 9 *(effect1 + 32 * (effect2 + 32 * i));
     }
+  public:
     template <Player P>
-    void featuresKing(const NumEffectState &state,
-		      IndexCacheI<MaxActiveWithDuplication> &diffs) const;
+    static void featuresKing(const NumEffectState &state,
+		      IndexCacheI<MaxActiveWithDuplication> &diffs);
+  private:
     template <Player Defense>
-    int effectVertical(const NumEffectState &state, int index) const
+    static int effectVertical(const NumEffectState &state, int index)
     {
       Position king = state.getKingPosition<Defense>();
       int result = 0;
@@ -1411,16 +1450,26 @@ namespace gpsshogi
     }
   };
 
-  class King25BothSideY : public EvalComponentStages
+  class King25BothSideY : public EvalComponentStagesBW
   {
   public:
-    King25BothSideY() : EvalComponentStages(new King25BothSideYFeatures)
+    King25BothSideY() : EvalComponentStagesBW(new King25BothSideYFeatures)
     {
     }
     MultiInt evalWithUpdateMulti(
       const NumEffectState& state,
       Move moved,
-      const MultiInt &last_values) const;
+      const MultiInt &last_values,
+      CArray<MultiInt,2>& saved_state) const;
+
+    void featureOneBlack(const NumEffectState &state, index_list_t& out) const
+    {
+      King25BothSideYFeatures::featuresKing<BLACK>(state, out);
+    }
+    void featureOneWhite(const NumEffectState &state, index_list_t& out) const
+    {
+      King25BothSideYFeatures::featuresKing<WHITE>(state, out);
+    }
   };
 
   class King25BothSideXFeatures : public FeaturesOneNonUniq
@@ -1433,7 +1482,7 @@ namespace gpsshogi
     size_t maxActive() const { return 16; }
   private:
     template <Player P>
-    int index(Position king, int effect1, int effect2, int i, int j) const
+    static int index(Position king, int effect1, int effect2, int i, int j)
     {
       const int king_x = (king.x() >= 6 ? 10 - king.x() : king.x());
       if ((P == BLACK && king.x() > 5) ||
@@ -1453,11 +1502,13 @@ namespace gpsshogi
       assert(0 <= effect2 && effect2 < 32);
       return king_x - 1 + 5 * (effect1 + 32 * (effect2 + 32 * combination));
     }
+  public:
     template <Player P>
-    void featuresKing(const NumEffectState &state,
-		      IndexCacheI<MaxActiveWithDuplication> &diffs) const;
+    static void featuresKing(const NumEffectState &state,
+			     IndexCacheI<MaxActiveWithDuplication> &diffs);
+  private:
     template <Player Defense>
-    int effectVertical(const NumEffectState &state, int index) const
+    static int effectVertical(const NumEffectState &state, int index)
     {
       Position king = state.getKingPosition<Defense>();
       int result = 0;
@@ -1475,16 +1526,26 @@ namespace gpsshogi
     }
   };
 
-  class King25BothSideX : public EvalComponentStages
+  class King25BothSideX : public EvalComponentStagesBW
   {
   public:
-    King25BothSideX() : EvalComponentStages(new King25BothSideXFeatures)
+    King25BothSideX() : EvalComponentStagesBW(new King25BothSideXFeatures)
     {
     }
     MultiInt evalWithUpdateMulti(
       const NumEffectState& state,
       Move moved,
-      const MultiInt &last_values) const;
+      const MultiInt &last_values,
+      CArray<MultiInt,2>& saved_state) const;
+
+    void featureOneBlack(const NumEffectState &state, index_list_t& out) const
+    {
+      King25BothSideXFeatures::featuresKing<BLACK>(state, out);
+    }
+    void featureOneWhite(const NumEffectState &state, index_list_t& out) const
+    {
+      King25BothSideXFeatures::featuresKing<WHITE>(state, out);
+    }
   };
 
   template <Ptype MajorPiece>
@@ -1534,17 +1595,19 @@ namespace gpsshogi
     const std::string name() const { return "King25KingMobility"; }
     size_t maxActive() const { return 8; }
   private:
-    int index(int effect1, int effect2, int i) const
+    static int index(int effect1, int effect2, int i)
     {
       assert(0 <= effect1 && effect1 < 32);
       assert(0 <= effect2 && effect2 < 32);
       return effect1 + 32 * (effect2 + 32 * i);
     }
+  public:
     template <Player P>
-    void featuresKing(const NumEffectState &state,
-		      IndexCacheI<MaxActiveWithDuplication> &diffs) const;
+    static void featuresKing(const NumEffectState &state,
+			     IndexCacheI<MaxActiveWithDuplication> &diffs);
+  private:
     template <Player Defense>
-    int effectVertical(const NumEffectState &state, int index) const
+    static int effectVertical(const NumEffectState &state, int index)
     {
       Position king = state.getKingPosition<Defense>();
       int result = 0;
@@ -1565,16 +1628,25 @@ namespace gpsshogi
     }
   };
 
-  class King25KingMobility : public EvalComponentStages
+  class King25KingMobility : public EvalComponentStagesBW
   {
   public:
-    King25KingMobility() : EvalComponentStages(new King25KingMobilityFeatures())
+    King25KingMobility() : EvalComponentStagesBW(new King25KingMobilityFeatures())
     {
     }
     MultiInt evalWithUpdateMulti(
       const NumEffectState& state,
       Move moved,
-      const MultiInt &last_values) const;
+      const MultiInt &last_values,
+      CArray<MultiInt,2>& saved_state) const;
+    void featureOneBlack(const NumEffectState &state, index_list_t& out) const
+    {
+      King25KingMobilityFeatures::featuresKing<BLACK>(state, out);
+    }
+    void featureOneWhite(const NumEffectState &state, index_list_t& out) const
+    {
+      King25KingMobilityFeatures::featuresKing<WHITE>(state, out);
+    }
   };
 
   class King25KingMobilityYFeatures : public FeaturesOneNonUniq
@@ -1587,18 +1659,20 @@ namespace gpsshogi
     size_t maxActive() const { return 8; }
   private:
     template <Player Defense>
-    int index(Position king, int effect1, int effect2, int i) const
+    static int index(Position king, int effect1, int effect2, int i)
     {
       const int king_y = (Defense == BLACK ? king.y() : 10 - king.y());
       assert(0 <= effect1 && effect1 < 32);
       assert(0 <= effect2 && effect2 < 32);
       return king_y - 1 + 9 * (effect1 + 32 * (effect2 + 32 * i));
     }
+  public:
     template <Player P>
-    void featuresKing(const NumEffectState &state,
-		      IndexCacheI<MaxActiveWithDuplication> &diffs) const;
+    static void featuresKing(const NumEffectState &state,
+		      IndexCacheI<MaxActiveWithDuplication> &diffs);
+  private:
     template <Player Defense>
-    int effectVertical(const NumEffectState &state, int index) const
+    static int effectVertical(const NumEffectState &state, int index)
     {
       Position king = state.getKingPosition<Defense>();
       int result = 0;
@@ -1619,16 +1693,25 @@ namespace gpsshogi
     }
   };
 
-  class King25KingMobilityY : public EvalComponentStages
+  class King25KingMobilityY : public EvalComponentStagesBW
   {
   public:
-    King25KingMobilityY() : EvalComponentStages(new King25KingMobilityYFeatures())
+    King25KingMobilityY() : EvalComponentStagesBW(new King25KingMobilityYFeatures())
     {
     }
     MultiInt evalWithUpdateMulti(
       const NumEffectState& state,
       Move moved,
-      const MultiInt &last_values) const;
+      const MultiInt &last_values,
+      CArray<MultiInt,2>& saved_state) const;
+    void featureOneBlack(const NumEffectState &state, index_list_t& out) const
+    {
+      King25KingMobilityYFeatures::featuresKing<BLACK>(state, out);
+    }
+    void featureOneWhite(const NumEffectState &state, index_list_t& out) const
+    {
+      King25KingMobilityYFeatures::featuresKing<WHITE>(state, out);
+    }
   };
 
   class King25KingMobilityXFeatures : public FeaturesOneNonUniq
@@ -1641,7 +1724,7 @@ namespace gpsshogi
     size_t maxActive() const { return 8; }
   private:
     template <Player Defense>
-    int index(Position king, int effect1, int effect2, int i) const
+    static int index(Position king, int effect1, int effect2, int i)
     {
       const int king_x = (king.x() > 5 ? 10 - king.x() : king.x());
       if ((Defense == BLACK && king.x() > 5) ||
@@ -1656,11 +1739,13 @@ namespace gpsshogi
       assert(0 <= effect2 && effect2 < 32);
       return king_x - 1 + 5 * (effect1 + 32 * (effect2 + 32 * i));
     }
+  public:
     template <Player P>
-    void featuresKing(const NumEffectState &state,
-		      IndexCacheI<MaxActiveWithDuplication> &diffs) const;
+    static void featuresKing(const NumEffectState &state,
+			     IndexCacheI<MaxActiveWithDuplication> &diffs);
+  private:
     template <Player Defense>
-    int effectVertical(const NumEffectState &state, int index) const
+    static int effectVertical(const NumEffectState &state, int index)
     {
       Position king = state.getKingPosition<Defense>();
       int result = 0;
@@ -1681,16 +1766,26 @@ namespace gpsshogi
     }
   };
 
-  class King25KingMobilityX : public EvalComponentStages
+  class King25KingMobilityX : public EvalComponentStagesBW
   {
   public:
-    King25KingMobilityX() : EvalComponentStages(new King25KingMobilityXFeatures())
+    King25KingMobilityX() : EvalComponentStagesBW(new King25KingMobilityXFeatures())
     {
     }
     MultiInt evalWithUpdateMulti(
       const NumEffectState& state,
       Move moved,
-      const MultiInt &last_values) const;
+      const MultiInt &last_values,
+      CArray<MultiInt,2>& saved_state) const;
+
+    void featureOneBlack(const NumEffectState &state, index_list_t& out) const
+    {
+      King25KingMobilityXFeatures::featuresKing<BLACK>(state, out);
+    }
+    void featureOneWhite(const NumEffectState &state, index_list_t& out) const
+    {
+      King25KingMobilityXFeatures::featuresKing<WHITE>(state, out);
+    }
   };
   
   class King25Effect3 : public FeaturesOneNonUniq

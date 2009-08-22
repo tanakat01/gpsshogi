@@ -602,6 +602,20 @@ EvalComponentStages::~EvalComponentStages()
 {
 }
 
+osl::MultiInt gpsshogi::
+EvalComponentStages::evalMulti(const NumEffectState &state, CArray<MultiInt,2>& /*save_state*/) const
+{
+  MultiInt result;
+  index_list_t values;
+  featuresOneNonUniq(state, values);
+  for (size_t i = 0; i < values.size(); ++i)
+  {
+    MultiInt weight = this->weight.value(values[i].first);
+    result += multiply(weight, values[i].second);
+  }
+  return result;
+}
+
 void gpsshogi::
 EvalComponentStages::setWeightScale(const double *w, const double& scale)
 {
@@ -622,6 +636,45 @@ EvalComponentStages::convertToWeights() const
       result.setValue(one_dim*s + i, weight.value(i)[s]);
   }
   return result;
+}
+
+
+/* ------------------------------------------------------------------------- */
+
+osl::MultiInt gpsshogi::
+EvalComponentStagesBW::evalMulti(const NumEffectState &state, CArray<MultiInt,2>& save_state) const
+{
+  save_state[BLACK] = evalBlack(state);
+  save_state[WHITE] = evalWhite(state);
+  return save_state[BLACK]+save_state[WHITE];
+}
+
+osl::MultiInt gpsshogi::
+EvalComponentStagesBW::evalBlack(const NumEffectState &state) const
+{
+  MultiInt result;
+  index_list_t values;
+  featureOneBlack(state, values);
+  for (size_t i = 0; i < values.size(); ++i)
+  {
+    MultiInt weight = this->weight.value(values[i].first);
+    result += multiply(weight, values[i].second);
+  }
+  return  result;
+}
+
+osl::MultiInt gpsshogi::
+EvalComponentStagesBW::evalWhite(const NumEffectState &state) const
+{
+  MultiInt result;
+  index_list_t values;
+  featureOneWhite(state, values);
+  for (size_t i = 0; i < values.size(); ++i)
+  {
+    MultiInt weight = this->weight.value(values[i].first);
+    result += multiply(weight, values[i].second);
+  }
+  return  result;
 }
 
 /* ------------------------------------------------------------------------- */

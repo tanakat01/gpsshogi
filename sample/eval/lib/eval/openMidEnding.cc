@@ -119,6 +119,7 @@ class gpsshogi::OpenMidEndingBase::Stack : public EvalValueStack
     CArray<int,OthersLimit> flat;
     CArray<MultiInt,OthersLimit> legacy;
     CArray<MultiInt ,OthersLimit> triple;
+    CArray<CArray<MultiInt,2> ,OthersLimit> triple_state;
     Entry() : sum(0), progress(NumEffectState()) {}
   };
   osl::stack<Entry> values;
@@ -139,7 +140,7 @@ public:
       multi_sum += e.legacy[i];
     }
     for (size_t i=0; i<eval->triple.size(); ++i) {
-      e.triple[i] = eval->triple[i].evalMulti(state);
+      e.triple[i] = eval->triple[i].evalMulti(state, e.triple_state[i]);
       multi_sum += e.triple[i];
     }
     // sum
@@ -167,7 +168,7 @@ public:
       multi_sum += e.legacy[i];
     }
     for (size_t i=0; i<eval->triple.size(); ++i) {
-      e.triple[i] = eval->triple[i].evalWithUpdateMulti(new_state, moved, e.triple[i]);
+      e.triple[i] = eval->triple[i].evalWithUpdateMulti(new_state, moved, e.triple[i], e.triple_state[i]);
       multi_sum += e.triple[i];
     }
     // sum
@@ -209,8 +210,9 @@ OpenMidEndingBase::openingValue(const NumEffectState& state) const
   int sum = 0;
   for (size_t i=0; i<legacy.size(); ++i)
     sum += legacyValue(i, state)[0];
+  CArray<MultiInt,2> tmp;
   for (size_t i = 0; i < triple.size(); ++i)
-    sum += triple[i].evalMulti(state)[0];
+    sum += triple[i].evalMulti(state, tmp)[0];
   return sum;
 }
 int gpsshogi::
@@ -219,8 +221,9 @@ OpenMidEndingBase::midgameValue(const NumEffectState& state) const
   int sum = 0;
   for (size_t i=0; i<legacy.size(); ++i)
     sum += legacyValue(i, state)[1];
+  CArray<MultiInt,2> tmp;
   for (size_t i = 0; i < triple.size(); ++i)
-    sum += triple[i].evalMulti(state)[1];
+    sum += triple[i].evalMulti(state, tmp)[1];
   return sum;
 }
 #ifdef EVAL_QUAD
@@ -228,10 +231,11 @@ int gpsshogi::
 OpenMidEndingBase::midgame2Value(const NumEffectState& state) const
 {
   int sum = 0;
+  CArray<MultiInt,2> tmp;
   for (size_t i=0; i<legacy.size(); ++i)
     sum += legacyValue(i, state)[2];
   for (size_t i = 0; i < triple.size(); ++i)
-    sum += triple[i].evalMulti(state)[2];
+    sum += triple[i].evalMulti(state, tmp)[2];
   return sum;
 }
 #endif
@@ -241,8 +245,9 @@ OpenMidEndingBase::endgameValue(const NumEffectState& state) const
   int sum = 0;
   for (size_t i=0; i<legacy.size(); ++i)
     sum += legacyValue(i, state)[EndgameIndex];
+  CArray<MultiInt,2> tmp;
   for (size_t i = 0; i < triple.size(); ++i)
-    sum += triple[i].evalMulti(state)[EndgameIndex];
+    sum += triple[i].evalMulti(state, tmp)[EndgameIndex];
   return sum;
 }
 
@@ -596,8 +601,9 @@ OpenMidEndingBase::debug(const NumEffectState& state) const
 {
   for (size_t i=0; i<legacy.size(); ++i)
     std::cerr << legacy[i].name() << " " << legacyValue(i, state)[0] << "\n";
+  CArray<MultiInt,2> tmp;
   for (size_t i = 0; i < triple.size(); ++i)
-    std::cerr << triple[i].name() << " " << triple[i].evalMulti(state)[0] << "\n";
+    std::cerr << triple[i].name() << " " << triple[i].evalMulti(state, tmp)[0] << "\n";
 }
 
 /* ------------------------------------------------------------------------- */

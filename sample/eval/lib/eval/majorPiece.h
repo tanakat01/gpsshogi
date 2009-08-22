@@ -171,12 +171,12 @@ namespace gpsshogi
   class MajorEffectPieceFeatures : public FeaturesOneNonUniq
   {
   public:
-    PtypeO getPtypeO(const NumEffectState &state,
-		     const Position pos, const Player player,
-		     const Direction dir) const;
-    void addPtypeO(const Piece rook,
-		   const PtypeO ptypeO,
-		   IndexCacheI<MaxActiveWithDuplication> &features) const;
+    static PtypeO getPtypeO(const NumEffectState &state,
+			    const Position pos, const Player player,
+			    const Direction dir);
+    static void addPtypeO(const Piece rook,
+			  const PtypeO ptypeO,
+			  IndexCacheI<MaxActiveWithDuplication> &features);
   public:
     MajorEffectPieceFeatures() : FeaturesOneNonUniq(PTYPEO_SIZE) { } 
     void showAllOne(const Weights&, int n, std::ostream &os) const;
@@ -186,16 +186,23 @@ namespace gpsshogi
   protected:
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
+  public:
+    static void featuresOneNonUniq(int piece_number, const NumEffectState &state,
+				   IndexCacheI<MaxActiveWithDuplication> &);
   };
   template <osl::Ptype MajorPiece>
   class MajorEffectPieceStages : public EvalComponentStages
   {
   public:
     MajorEffectPieceStages() : EvalComponentStages(new MajorEffectPieceFeatures<MajorPiece>()) { } 
+    MultiInt evalMulti(const NumEffectState &state, CArray<MultiInt,2>& save_state) const;
     MultiInt evalWithUpdateMulti(
       const NumEffectState& state,
       Move moved,
-      const MultiInt &last_values) const;
+      const MultiInt &last_values,
+      CArray<MultiInt,2>& save_state) const;
+  private:
+    MultiInt evalOne(const NumEffectState &state, int piece_number) const;
   };
   class RookEffectPieceStages : public MajorEffectPieceStages<ROOK>
   {
@@ -242,7 +249,8 @@ namespace gpsshogi
     MultiInt evalWithUpdateMulti(
       const NumEffectState& state,
       Move moved,
-      const MultiInt &last_values) const;
+      const MultiInt &last_values,
+      CArray<MultiInt,2>& save_state) const;
   };
   class BishopEffectPieceKingRelative : public EvalComponentStages 
   {
@@ -253,7 +261,8 @@ namespace gpsshogi
     MultiInt evalWithUpdateMulti(
       const NumEffectState& state,
       Move moved,
-      const MultiInt &last_values) const;
+      const MultiInt &last_values,
+      CArray<MultiInt,2>& save_state) const;
   };
 
   class BishopHead : public FeaturesOneNonUniq

@@ -182,13 +182,14 @@ osl::MultiInt gpsshogi::
 PieceKingRelativeStages::evalWithUpdateMulti(
   const NumEffectState& state,
   Move moved,
-  const MultiInt &last_values) const
+  const MultiInt &last_values,
+  CArray<MultiInt,2>& saved_state) const
 {
   if (moved.isPass())
     return last_values;
   if (moved.ptype() == KING)
   {
-    return evalMulti(state);
+    return evalMulti(state, saved_state);
   }
   return PieceKingRelativeFeature::evalWithUpdateStages(state, moved, last_values, weight);
 }
@@ -1804,7 +1805,7 @@ void gpsshogi::King25EffectEach::featuresNonUniq(
 template <osl::Player Defense>
 void gpsshogi::King25EffectEachYFeatures::featureOne(
   const osl::state::NumEffectState &state,
-  IndexCacheI<MaxActiveWithDuplication> &features) const
+  IndexCacheI<MaxActiveWithDuplication> &features)
 {
   const Position king = state.getKingPosition<Defense>();
   const int min_x = std::max(1, king.x() - 2);
@@ -1870,24 +1871,26 @@ King25EffectEachYFeatures::showAllOne(const Weights& weights,
 osl::MultiInt gpsshogi::King25EffectEachYStages::evalWithUpdateMulti(
   const NumEffectState& state,
   Move moved,
-  const MultiInt &last_values) const
+  const MultiInt &last_values,
+  CArray<MultiInt,2>& saved_state) const
 {
   if (moved.isPass())
     return last_values;
   BoardMask mask = state.changedEffects();
   mask.set(moved.from());
   mask.set(moved.to());
-  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
-      mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
-    return evalMulti(state);
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())))
+    saved_state[BLACK] = evalBlack(state);
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
+    saved_state[WHITE] = evalWhite(state);
 
-  return last_values;
+  return saved_state[BLACK] + saved_state[WHITE];
 }
 
 template <osl::Player Defense>
 void gpsshogi::King25EffectEachXFeatures::featureOne(
   const osl::state::NumEffectState &state,
-  IndexCacheI<MaxActiveWithDuplication> &features) const
+  IndexCacheI<MaxActiveWithDuplication> &features)
 {
   const Position king = state.getKingPosition<Defense>();
   const int min_x = std::max(1, king.x() - 2);
@@ -1918,23 +1921,25 @@ void gpsshogi::King25EffectEachXFeatures::featuresOneNonUniq(
 osl::MultiInt gpsshogi::King25EffectEachXStages::evalWithUpdateMulti(
   const NumEffectState& state,
   Move moved,
-  const MultiInt &last_values) const
+  const MultiInt &last_values,
+  CArray<MultiInt,2>& saved_state) const
 {
   if (moved.isPass())
     return last_values;
   BoardMask mask = state.changedEffects();
   mask.set(moved.from());
   mask.set(moved.to());
-  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
-      mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
-    return evalMulti(state);
-  return last_values;
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())))
+    saved_state[BLACK] = evalBlack(state);
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
+    saved_state[WHITE] = evalWhite(state);
+  return saved_state[BLACK] + saved_state[WHITE];
 }
 
 template <osl::Player Defense>
 void gpsshogi::King25EffectEachXYFeatures::featureOne(
   const osl::state::NumEffectState &state,
-  IndexCacheI<MaxActiveWithDuplication> &features) const
+  IndexCacheI<MaxActiveWithDuplication> &features)
 {
   const Position king = state.getKingPosition<Defense>();
   const int min_x = std::max(1, king.x() - 2);
@@ -1962,21 +1967,34 @@ void gpsshogi::King25EffectEachXYFeatures::featuresOneNonUniq(
   featureOne<WHITE>(state, diffs);
 }
 
+void gpsshogi::King25EffectEachXYStages::
+featureOneBlack(const NumEffectState &state, index_list_t& values) const
+{
+  King25EffectEachXYFeatures::featureOne<BLACK>(state, values);
+}
+void gpsshogi::King25EffectEachXYStages::
+featureOneWhite(const NumEffectState &state, index_list_t& values) const
+{
+  King25EffectEachXYFeatures::featureOne<WHITE>(state, values);
+}
+
 osl::MultiInt gpsshogi::King25EffectEachXYStages::evalWithUpdateMulti(
   const NumEffectState& state,
   Move moved,
-  const MultiInt &last_values) const
+  const MultiInt &last_values,
+  CArray<MultiInt,2>& saved_state) const
 {
   if (moved.isPass())
     return last_values;
   BoardMask mask = state.changedEffects();
   mask.set(moved.from());
   mask.set(moved.to());
-  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
-      mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
-    return evalMulti(state);
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())))
+    saved_state[BLACK] = evalBlack(state);
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
+    saved_state[WHITE] = evalWhite(state);
 
-  return last_values;
+  return saved_state[BLACK] + saved_state[WHITE];
 }
 
 
@@ -2539,13 +2557,14 @@ osl::MultiInt gpsshogi::PtypeYYFeatures::evalWithUpdateMulti(
 osl::MultiInt gpsshogi::PtypeYYStages::evalWithUpdateMulti(
   const NumEffectState& state,
   Move moved,
-  const MultiInt &last_values) const
+  const MultiInt &last_values,
+  CArray<MultiInt,2>& saved_state) const
 {
   if (moved.isPass())
     return last_values;
   if (moved.ptype() == KING)
   {
-    return evalMulti(state);
+    return evalMulti(state, saved_state);
   }
   return PtypeYYFeatures::evalWithUpdateMulti(state, moved, last_values, weight);
 }
@@ -2765,7 +2784,7 @@ void gpsshogi::KingMobilitySum::featuresOneNonUniq(
 template <osl::Player P>
 void gpsshogi::King25BothSideFeatures::
 featuresKing(const NumEffectState &state,
-	    IndexCacheI<MaxActiveWithDuplication> &diffs) const
+	    IndexCacheI<MaxActiveWithDuplication> &diffs)
 {
   const int weight = (P == BLACK ? 1 : -1);
   CArray<int, 5> effects;
@@ -2795,25 +2814,34 @@ void gpsshogi::King25BothSideFeatures::featuresOneNonUniq(
 
 osl::MultiInt gpsshogi::King25BothSide::
 evalWithUpdateMulti(
-      const NumEffectState& state,
-      Move moved,
-      const MultiInt &last_values) const
+  const NumEffectState& state,
+  Move moved,
+  const MultiInt &last_values,
+  CArray<MultiInt,2>& saved_state) const
 {
-  if (moved.isPass() || moved.ptype() == KING)
-    return evalMulti(state);
-  
-  const Position kb = state.getKingPosition<BLACK>(), kw = state.getKingPosition<WHITE>();
-  const BoardMask mb = state.changedEffects(BLACK), mw = state.changedEffects(WHITE);
-  if (mb.anyInRange(Board_Mask_Table5x5.mask(kw)) 
-      || mw.anyInRange(Board_Mask_Table5x5.mask(kb)))
-    return evalMulti(state);
-  return last_values;
+  if (moved.isPass())
+    return last_values;
+  const CArray<Position,2> kings = {{
+      state.getKingPosition<BLACK>(), 
+      state.getKingPosition<WHITE>()
+    }};
+  CArray<BoardMask,2> changes = {{ 
+      state.changedEffects(BLACK), 
+      state.changedEffects(WHITE)
+    }};
+  if (moved.ptype() == KING)
+    changes[alt(moved.player())].set(moved.to());
+  if (changes[BLACK].anyInRange(Board_Mask_Table5x5.mask(kings[WHITE])))
+    saved_state[WHITE] = evalWhite(state);
+  if (changes[WHITE].anyInRange(Board_Mask_Table5x5.mask(kings[BLACK])))
+    saved_state[BLACK] = evalBlack(state);
+  return saved_state[BLACK] + saved_state[WHITE];
 }
 
 template <osl::Player P>
 void gpsshogi::King25BothSideYFeatures::
 featuresKing(const NumEffectState &state,
-	    IndexCacheI<MaxActiveWithDuplication> &diffs) const
+	    IndexCacheI<MaxActiveWithDuplication> &diffs)
 {
   const int weight = (P == BLACK ? 1 : -1);
   CArray<int, 5> effects;
@@ -2844,25 +2872,34 @@ void gpsshogi::King25BothSideYFeatures::featuresOneNonUniq(
 
 osl::MultiInt gpsshogi::King25BothSideY::
 evalWithUpdateMulti(
-      const NumEffectState& state,
-      Move moved,
-      const MultiInt &last_values) const
+  const NumEffectState& state,
+  Move moved,
+  const MultiInt &last_values,
+  CArray<MultiInt,2>& saved_state) const
 {
-  if (moved.isPass() || moved.ptype() == KING)
-    return evalMulti(state);
-  
-  const Position kb = state.getKingPosition<BLACK>(), kw = state.getKingPosition<WHITE>();
-  const BoardMask mb = state.changedEffects(BLACK), mw = state.changedEffects(WHITE);
-  if (mb.anyInRange(Board_Mask_Table5x5.mask(kw)) 
-      || mw.anyInRange(Board_Mask_Table5x5.mask(kb)))
-    return evalMulti(state);
-  return last_values;
+  if (moved.isPass())
+    return last_values;
+  const CArray<Position,2> kings = {{
+      state.getKingPosition<BLACK>(), 
+      state.getKingPosition<WHITE>()
+    }};
+  CArray<BoardMask,2> changes = {{ 
+      state.changedEffects(BLACK), 
+      state.changedEffects(WHITE)
+    }};
+  if (moved.ptype() == KING)
+    changes[alt(moved.player())].set(moved.to());
+  if (changes[BLACK].anyInRange(Board_Mask_Table5x5.mask(kings[WHITE])))
+    saved_state[WHITE] = evalWhite(state);
+  if (changes[WHITE].anyInRange(Board_Mask_Table5x5.mask(kings[BLACK])))
+    saved_state[BLACK] = evalBlack(state);
+  return saved_state[BLACK] + saved_state[WHITE];
 }
 
 template <osl::Player P>
 void gpsshogi::King25BothSideXFeatures::
 featuresKing(const NumEffectState &state,
-	    IndexCacheI<MaxActiveWithDuplication> &diffs) const
+	    IndexCacheI<MaxActiveWithDuplication> &diffs)
 {
   const int weight = (P == BLACK ? 1 : -1);
   CArray<int, 5> effects;
@@ -2894,17 +2931,26 @@ osl::MultiInt gpsshogi::King25BothSideX::
 evalWithUpdateMulti(
       const NumEffectState& state,
       Move moved,
-      const MultiInt &last_values) const
+      const MultiInt &last_values,
+      CArray<MultiInt,2>& saved_state) const
 {
-  if (moved.isPass() || moved.ptype() == KING)
-    return evalMulti(state);
-  
-  const Position kb = state.getKingPosition<BLACK>(), kw = state.getKingPosition<WHITE>();
-  const BoardMask mb = state.changedEffects(BLACK), mw = state.changedEffects(WHITE);
-  if (mb.anyInRange(Board_Mask_Table5x5.mask(kw)) 
-      || mw.anyInRange(Board_Mask_Table5x5.mask(kb)))
-    return evalMulti(state);
-  return last_values;
+  if (moved.isPass())
+    return last_values;
+  const CArray<Position,2> kings = {{
+      state.getKingPosition<BLACK>(), 
+      state.getKingPosition<WHITE>()
+    }};
+  CArray<BoardMask,2> changes = {{ 
+      state.changedEffects(BLACK), 
+      state.changedEffects(WHITE)
+    }};
+  if (moved.ptype() == KING)
+    changes[alt(moved.player())].set(moved.to());
+  if (changes[BLACK].anyInRange(Board_Mask_Table5x5.mask(kings[WHITE])))
+    saved_state[WHITE] = evalWhite(state);
+  if (changes[WHITE].anyInRange(Board_Mask_Table5x5.mask(kings[BLACK])))
+    saved_state[BLACK] = evalBlack(state);
+  return saved_state[BLACK] + saved_state[WHITE];
 }
 
 template <osl::Ptype MajorPiece>
@@ -3045,7 +3091,7 @@ namespace gpsshogi
 template <osl::Player P>
 void gpsshogi::King25KingMobilityFeatures::
 featuresKing(const NumEffectState &state,
-	    IndexCacheI<MaxActiveWithDuplication> &diffs) const
+	    IndexCacheI<MaxActiveWithDuplication> &diffs)
 {
   const int weight = (P == BLACK ? 1 : -1);
   CArray<int, 5> effects;
@@ -3071,25 +3117,27 @@ osl::MultiInt gpsshogi::King25KingMobility::
 evalWithUpdateMulti(
   const NumEffectState& state,
   Move moved,
-  const MultiInt &last_values) const
+  const MultiInt &last_values,
+  CArray<MultiInt,2>& saved_state) const
 {
-  if (moved.isPass() || moved.ptype() == KING)
-    return evalMulti(state);
+  if (moved.isPass())
+    return last_values;
   
   const Position kb = state.getKingPosition<BLACK>(), kw = state.getKingPosition<WHITE>();
   BoardMask mb = state.changedEffects(BLACK), mw = state.changedEffects(WHITE);
   mb.set(Position(moved.to())); mb.set(Position(moved.from()));
   mw.set(Position(moved.to())); mw.set(Position(moved.from()));
-  if (mb.anyInRange(Board_Mask_Table5x5.mask(kw)) 
-      || mw.anyInRange(Board_Mask_Table5x5.mask(kb)))
-    return evalMulti(state);
-  return last_values;
+  if (mb.anyInRange(Board_Mask_Table5x5.mask(kw)))
+    saved_state[WHITE] = evalWhite(state);
+  if (mw.anyInRange(Board_Mask_Table5x5.mask(kb)))
+    saved_state[BLACK] = evalBlack(state);
+  return saved_state[BLACK] + saved_state[WHITE];
 }
 
 template <osl::Player P>
 void gpsshogi::King25KingMobilityYFeatures::
 featuresKing(const NumEffectState &state,
-	    IndexCacheI<MaxActiveWithDuplication> &diffs) const
+	    IndexCacheI<MaxActiveWithDuplication> &diffs)
 {
   const int weight = (P == BLACK ? 1 : -1);
   const Position king = state.getKingPosition<P>();
@@ -3116,25 +3164,27 @@ osl::MultiInt gpsshogi::King25KingMobilityY::
 evalWithUpdateMulti(
   const NumEffectState& state,
   Move moved,
-  const MultiInt &last_values) const
+  const MultiInt &last_values,
+  CArray<MultiInt,2>& saved_state) const
 {
-  if (moved.isPass() || moved.ptype() == KING)
-    return evalMulti(state);
+  if (moved.isPass())
+    return last_values;
   
   const Position kb = state.getKingPosition<BLACK>(), kw = state.getKingPosition<WHITE>();
   BoardMask mb = state.changedEffects(BLACK), mw = state.changedEffects(WHITE);
   mb.set(Position(moved.to())); mb.set(Position(moved.from()));
   mw.set(Position(moved.to())); mw.set(Position(moved.from()));
-  if (mb.anyInRange(Board_Mask_Table5x5.mask(kw)) 
-      || mw.anyInRange(Board_Mask_Table5x5.mask(kb)))
-    return evalMulti(state);
-  return last_values;
+  if (mb.anyInRange(Board_Mask_Table5x5.mask(kw)))
+    saved_state[WHITE] = evalWhite(state);
+  if (mw.anyInRange(Board_Mask_Table5x5.mask(kb)))
+    saved_state[BLACK] = evalBlack(state);
+  return saved_state[BLACK] + saved_state[WHITE];
 }
 
 template <osl::Player P>
 void gpsshogi::King25KingMobilityXFeatures::
 featuresKing(const NumEffectState &state,
-	    IndexCacheI<MaxActiveWithDuplication> &diffs) const
+	    IndexCacheI<MaxActiveWithDuplication> &diffs)
 {
   const int weight = (P == BLACK ? 1 : -1);
   const Position king = state.getKingPosition<P>();
@@ -3161,19 +3211,21 @@ osl::MultiInt gpsshogi::King25KingMobilityX::
 evalWithUpdateMulti(
   const NumEffectState& state,
   Move moved,
-  const MultiInt &last_values) const
+  const MultiInt &last_values,
+  CArray<MultiInt,2>& saved_state) const
 {
-  if (moved.isPass() || moved.ptype() == KING)
-    return evalMulti(state);
+  if (moved.isPass())
+    return last_values;
   
   const Position kb = state.getKingPosition<BLACK>(), kw = state.getKingPosition<WHITE>();
   BoardMask mb = state.changedEffects(BLACK), mw = state.changedEffects(WHITE);
   mb.set(Position(moved.to())); mb.set(Position(moved.from()));
   mw.set(Position(moved.to())); mw.set(Position(moved.from()));
-  if (mb.anyInRange(Board_Mask_Table5x5.mask(kw)) 
-      || mw.anyInRange(Board_Mask_Table5x5.mask(kb)))
-    return evalMulti(state);
-  return last_values;
+  if (mb.anyInRange(Board_Mask_Table5x5.mask(kw)))
+    saved_state[WHITE] = evalWhite(state);
+  if (mw.anyInRange(Board_Mask_Table5x5.mask(kb)))
+    saved_state[BLACK] = evalBlack(state);
+  return saved_state[BLACK] + saved_state[WHITE];
 }
 
 
