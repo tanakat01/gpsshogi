@@ -15,6 +15,7 @@
        osl::vector<osl::Move> moves;
        osl::vector<int> time;
        osl::vector<osl::record::SearchInfo> search_info;
+       osl::vector<std::string> comments;
        /** N-th move, not index of the moves array */
        size_t current_move;
      public:
@@ -59,6 +60,10 @@
        void setTime(const osl::vector<int>& t)
        {
 	 time = t;
+       }
+       void setComments(const osl::vector<std::string>& c)
+       {
+	 comments = c;
        }
        void setSearchInfo(const osl::vector<osl::record::SearchInfo>& info) 
        {
