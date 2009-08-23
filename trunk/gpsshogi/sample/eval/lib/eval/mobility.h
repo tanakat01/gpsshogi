@@ -14,7 +14,8 @@ namespace gpsshogi
   public:
     // vectical and horizontal, unpromoted and promoted
     RookMobility() : EvalComponentMulti(18 * 2) { }
-    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
+		  CArray<MultiInt,2>& saved_state) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;
@@ -80,7 +81,8 @@ namespace gpsshogi
   public:
     // unpromoted and promoted
     BishopMobility() : EvalComponentMulti(18 * 2) { }
-    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
+		  CArray<MultiInt,2>& saved_state) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;
@@ -104,7 +106,8 @@ namespace gpsshogi
   {
   public:
     LanceMobility() : EvalComponentMulti(9) { }
-    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
+		  CArray<MultiInt,2>& saved_state) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;

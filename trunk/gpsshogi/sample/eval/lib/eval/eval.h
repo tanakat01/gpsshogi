@@ -150,8 +150,10 @@ namespace gpsshogi
     virtual size_t maxActiveOne() const { return one_dim; }
     virtual void featuresNonUniq(const NumEffectState& state, index_list_t&, int offset) const = 0;
 
-    virtual MultiInt eval(const NumEffectState& state, const MultiWeights& w) const;
-    virtual MultiInt evalWithUpdate(const NumEffectState& state, Move moved, MultiInt last_value, const MultiWeights& w) const;
+    virtual MultiInt eval(const NumEffectState& state, const MultiWeights& w,
+			  CArray<MultiInt,2>& /*save_state*/) const;
+    virtual MultiInt evalWithUpdate(const NumEffectState& state, Move moved, MultiInt last_value, const MultiWeights& w,
+				    CArray<MultiInt,2>& /*saved_state*/) const;
 
     virtual void showSummary(std::ostream&, const MultiWeights& weights) const;
     virtual void showAll(std::ostream&, const MultiWeights& weights) const;
@@ -220,14 +222,16 @@ namespace gpsshogi
 	delegate->showAllOne(w, i, os);
       };
     }
+    /** @param save_state evalWithUpdateMulti等で利用する値 King別, 大ごまのどちらかなど. */
     virtual MultiInt evalMulti(const NumEffectState &state, CArray<MultiInt,2>& /*save_state*/) const;
+    /** @param saved_state 前の局面の計算で保存された値 */
     virtual MultiInt evalWithUpdateMulti(
       const NumEffectState& state,
       Move /*moved */,
       const MultiInt&/*last_values*/,
-      CArray<MultiInt,2>& save_state) const
+      CArray<MultiInt,2>& saved_state) const
     {
-      return evalMulti(state, save_state);
+      return evalMulti(state, saved_state);
     }
 
     // compatibility: 
@@ -321,6 +325,7 @@ namespace gpsshogi
 #endif
       }
     }
+    MultiInt makeValue(const index_list_t&) const;
   };
 
   class EvalComponentStagesBW : public EvalComponentStages

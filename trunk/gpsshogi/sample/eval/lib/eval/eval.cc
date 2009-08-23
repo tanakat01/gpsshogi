@@ -272,7 +272,8 @@ EvalComponentMulti::~EvalComponentMulti()
 }
 
 osl::MultiInt gpsshogi::
-EvalComponentMulti::eval(const NumEffectState& state, const MultiWeights& weights) const
+EvalComponentMulti::eval(const NumEffectState& state, const MultiWeights& weights,
+      CArray<MultiInt,2>& saved_state) const
 {
   index_list_t features;
   featuresNonUniq(state, features, 0);
@@ -285,9 +286,10 @@ EvalComponentMulti::eval(const NumEffectState& state, const MultiWeights& weight
 }
 
 osl::MultiInt gpsshogi::
-EvalComponentMulti::evalWithUpdate(const NumEffectState& state, Move, MultiInt, const MultiWeights& weights) const
+EvalComponentMulti::evalWithUpdate(const NumEffectState& state, Move, MultiInt, const MultiWeights& weights,
+      CArray<MultiInt,2>& saved_state) const
 {
-  return eval(state, weights);
+  return eval(state, weights, saved_state);
 }
 
 void gpsshogi::
@@ -636,6 +638,18 @@ EvalComponentStages::convertToWeights() const
       result.setValue(one_dim*s + i, weight.value(i)[s]);
   }
   return result;
+}
+
+osl::MultiInt gpsshogi::
+EvalComponentStages::makeValue(const index_list_t& features) const
+{
+  MultiInt result;
+  for (size_t i = 0; i < features.size(); ++i)
+  {
+    MultiInt weight = this->weight.value(features[i].first);
+    result += multiply(weight, features[i].second);
+  }
+  return  result;
 }
 
 

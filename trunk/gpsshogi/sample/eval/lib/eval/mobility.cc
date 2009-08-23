@@ -20,7 +20,8 @@ int gpsshogi::RookMobility::index(
   return result;
 }
 
-osl::MultiInt gpsshogi::RookMobility::eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const
+osl::MultiInt gpsshogi::RookMobility::eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
+					   CArray<MultiInt,2>& saved_state) const
 {
   MultiInt result;
   for (int i = osl::PtypeTraits<osl::ROOK>::indexMin;
@@ -179,7 +180,8 @@ int gpsshogi::BishopMobility::index(
   return result;
 }
 
-osl::MultiInt gpsshogi::BishopMobility::eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const
+osl::MultiInt gpsshogi::BishopMobility::eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
+					     CArray<MultiInt,2>& saved_state) const
 {
   MultiInt result;
   for (int i = osl::PtypeTraits<osl::BISHOP>::indexMin;
@@ -269,7 +271,8 @@ void gpsshogi::BishopMobilityEach::featuresOneNonUniq(
 
 
 
-osl::MultiInt gpsshogi::LanceMobility::eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const
+osl::MultiInt gpsshogi::LanceMobility::eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
+					    CArray<MultiInt,2>& saved_state) const
 {
   MultiInt result;
   for (int i = osl::PtypeTraits<osl::LANCE>::indexMin;

@@ -1017,7 +1017,8 @@ void gpsshogi::King25EffectAttack::showAll(std::ostream &os) const
   }
 }
 
-osl::MultiInt gpsshogi::King25EffectDefense::eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const
+osl::MultiInt gpsshogi::King25EffectDefense::eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
+      CArray<MultiInt,2>& saved_state) const
 {
   int black_effect, black_piece, white_effect, white_piece;
   countEffectAndPieces(false, state, osl::BLACK, black_effect, black_piece);
@@ -1160,7 +1161,8 @@ void gpsshogi::King25EffectYAttack::showAll(std::ostream &os) const
 }
 
 osl::MultiInt gpsshogi::King25EffectYDefense::eval(
-  const osl::state::NumEffectState &state, const MultiWeights& weights) const
+  const osl::state::NumEffectState &state, const MultiWeights& weights,
+      CArray<MultiInt,2>& saved_state) const
 {
   int black_effect, black_piece, white_effect, white_piece;
   int king_y_to_black, king_y_to_white;
@@ -1739,25 +1741,29 @@ Integer gpsshogi::King25EffectEach::evalOne(
     return -result;
 }
 
-osl::MultiInt gpsshogi::King25EffectEach::eval(const NumEffectState& state, const MultiWeights& w) const
+osl::MultiInt gpsshogi::King25EffectEach::eval(const NumEffectState& state, const MultiWeights& w,
+      CArray<MultiInt,2>& saved_state) const
 {
-  return evalOne<BLACK, MultiInt, MultiWeights>(state, MultiInt(), w) 
-    + evalOne<WHITE, MultiInt, MultiWeights>(state, MultiInt(), w);
+  saved_state[BLACK] = evalOne<BLACK, MultiInt, MultiWeights>(state, MultiInt(), w);
+  saved_state[WHITE] = evalOne<WHITE, MultiInt, MultiWeights>(state, MultiInt(), w);
+  return saved_state[BLACK] + saved_state[WHITE];
 }
 
 osl::MultiInt gpsshogi::
 King25EffectEach::evalWithUpdate(
-  const NumEffectState& state, Move move, MultiInt last_value, const MultiWeights& weights) const
+  const NumEffectState& state, Move move, MultiInt last_value, const MultiWeights& weights,
+      CArray<MultiInt,2>& saved_state) const
 {
   if (move.isPass())
     return last_value;
   BoardMask mask = state.changedEffects();
   mask.set(move.from());
   mask.set(move.to());
-  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())) ||
-      mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
-    return eval(state, weights);
-  return last_value;
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())))
+    saved_state[BLACK] = evalOne<BLACK, MultiInt, MultiWeights>(state, MultiInt(), weights);
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
+    saved_state[WHITE] = evalOne<WHITE, MultiInt, MultiWeights>(state, MultiInt(), weights);
+  return saved_state[BLACK] + saved_state[WHITE];
 }
 
 template <osl::Player Defense>
@@ -2039,7 +2045,8 @@ bool gpsshogi::KingXBlocked::isBlocked(const NumEffectState &state,
   return true;
 }
 
-osl::MultiInt gpsshogi::KingXBlocked::eval(const NumEffectState &state, const MultiWeights& weights) const
+osl::MultiInt gpsshogi::KingXBlocked::eval(const NumEffectState &state, const MultiWeights& weights,
+      CArray<MultiInt,2>& saved_state) const
 {
   MultiInt val;
   const Piece black_king = state.getKingPiece<BLACK>();
@@ -2304,7 +2311,8 @@ int gpsshogi::AnagumaEmpty::index(const NumEffectState &state,
   return std::abs(king.x() - target.x()) + std::abs(king.y() - target.y()) * 2;
 }
 
-osl::MultiInt gpsshogi::AnagumaEmpty::eval(const NumEffectState &state, const MultiWeights& weights) const
+osl::MultiInt gpsshogi::AnagumaEmpty::eval(const NumEffectState &state, const MultiWeights& weights,
+					   CArray<MultiInt,2>& saved_state) const
 {
   MultiInt result;
   CArray<int, DIM> feature_count;

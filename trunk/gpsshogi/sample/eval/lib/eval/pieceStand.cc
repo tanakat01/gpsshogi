@@ -5,7 +5,8 @@
 
 osl::MultiInt gpsshogi::PieceStand::evalWithUpdate(
   const osl::state::NumEffectState &state, osl::Move moved,
-  MultiInt last_value, const MultiWeights& weights) const
+  MultiInt last_value, const MultiWeights& weights,
+  CArray<MultiInt,2>& saved_state) const
 {
   if (moved.isPass())
     return last_value;
@@ -32,7 +33,8 @@ osl::MultiInt gpsshogi::PieceStand::evalWithUpdate(
 }
 
 osl::MultiInt gpsshogi::PieceStand::eval(
-  const osl::state::NumEffectState &state, const MultiWeights& weights) const
+  const osl::state::NumEffectState &state, const MultiWeights& weights,
+  CArray<MultiInt,2>& saved_state) const
 {
   MultiInt result;
   for (size_t i = 0; i < osl::PieceStand::order.size(); ++i)
@@ -108,7 +110,8 @@ void gpsshogi::PieceStand::showSummary(std::ostream &os, const MultiWeights& wei
 
 
 osl::MultiInt gpsshogi::NonPawnPieceStand::eval(
-  const osl::state::NumEffectState &state, const MultiWeights& weights) const
+  const osl::state::NumEffectState &state, const MultiWeights& weights,
+  CArray<MultiInt,2>& saved_state) const
 {
   int black_total = 0;
   int white_total = 0;
