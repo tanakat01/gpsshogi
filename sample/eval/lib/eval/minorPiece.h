@@ -19,7 +19,8 @@ namespace gpsshogi
     enum { DIM = 9 };
   public:
     SilverRetreat() : EvalComponentMulti(DIM) { }
-    osl::MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights&) const;
+    osl::MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights&,
+		       CArray<MultiInt,2>& saved_state) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;
@@ -39,7 +40,8 @@ namespace gpsshogi
     enum { DIM = 9 };
   public:
     GoldRetreat() : EvalComponentMulti(DIM) { }
-    osl::MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights&) const;
+    osl::MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights&,
+		       CArray<MultiInt,2>& saved_state) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;
@@ -87,9 +89,11 @@ namespace gpsshogi
     enum { DIM = 9 };
   public:
     PawnAdvance() : EvalComponentMulti(DIM) { }
-    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
+		  CArray<MultiInt,2>& saved_state) const;
     MultiInt evalWithUpdate(const osl::state::NumEffectState &state,
-		       osl::Move moved, MultiInt last_value, const MultiWeights& weights) const;
+		       osl::Move moved, MultiInt last_value, const MultiWeights& weights,
+			    CArray<MultiInt,2>& saved_state) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;
@@ -108,7 +112,8 @@ namespace gpsshogi
     enum { DIM = 9 };
   public:
     KnightAdvance() : EvalComponentMulti(DIM) { }
-    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights&) const;
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights&,
+		  CArray<MultiInt,2>& saved_state) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;
@@ -120,7 +125,8 @@ namespace gpsshogi
   {
   public:
     KnightCheck() : EvalComponentMulti(1) { }
-    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
+		  CArray<MultiInt,2>& saved_state) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;
@@ -146,7 +152,8 @@ namespace gpsshogi
     bool is_defense;
   public:
     PawnDrop(bool defense=true) : EvalComponentMulti(9), is_defense(defense) { }
-    MultiInt eval(const NumEffectState& state, const MultiWeights& w) const;
+    MultiInt eval(const NumEffectState& state, const MultiWeights& w,
+		  CArray<MultiInt,2>& saved_state) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;
@@ -187,7 +194,8 @@ namespace gpsshogi
     }
   public:
     PawnDropY(bool defense=true) : EvalComponentMulti(81), is_defense(defense) { }
-    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
+		  CArray<MultiInt,2>& saved_state) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;
@@ -260,7 +268,8 @@ namespace gpsshogi
     State getPawnState(const NumEffectState &state) const;
   public:
     NoPawnOnStand() : EvalComponentMulti(1) { }
-    MultiInt eval(const NumEffectState& state, const MultiWeights& w) const;
+    MultiInt eval(const NumEffectState& state, const MultiWeights& w,
+		  CArray<MultiInt,2>& saved_state) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;
@@ -332,6 +341,18 @@ namespace gpsshogi
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
   };
+  class PawnPtypeOPtypeOStages : public EvalComponentStages
+  {
+  public:
+    explicit PawnPtypeOPtypeOStages() : EvalComponentStages(new PawnPtypeOPtypeO())
+    {
+    }
+    MultiInt evalWithUpdateMulti(
+      const NumEffectState& state,
+      Move moved,
+      const MultiInt &last_values,
+      CArray<MultiInt,2>& saved_state) const;
+  };
 
   class PawnPtypeOPtypeOY : public FeaturesOneNonUniq
   {
@@ -347,12 +368,25 @@ namespace gpsshogi
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
   };
+  class PawnPtypeOPtypeOYStages : public EvalComponentStages
+  {
+  public:
+    explicit PawnPtypeOPtypeOYStages() : EvalComponentStages(new PawnPtypeOPtypeOY())
+    {
+    }
+    MultiInt evalWithUpdateMulti(
+      const NumEffectState& state,
+      Move moved,
+      const MultiInt &last_values,
+      CArray<MultiInt,2>& saved_state) const;
+  };
 
   class AllGold : public EvalComponentMulti
   {
   public:
     AllGold() : EvalComponentMulti(1) { }
-    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
+		  CArray<MultiInt,2>& saved_state) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;
@@ -370,8 +404,10 @@ namespace gpsshogi
     int index(const Player, const Ptype ptype, const Position pos) const;
   public:
     PtypeY() : EvalComponentMulti(9 * PTYPE_SIZE) { }
-    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
-    MultiInt evalWithUpdate(const NumEffectState& state, Move moved, MultiInt last_value, const MultiWeights& w) const;
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
+		  CArray<MultiInt,2>& saved_state) const;
+    MultiInt evalWithUpdate(const NumEffectState& state, Move moved, MultiInt last_value, const MultiWeights& w,
+			    CArray<MultiInt,2>& saved_state) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;
@@ -389,8 +425,10 @@ namespace gpsshogi
     int index(const Player, const Ptype ptype, const Position pos) const;
   public:
     PtypeX() : EvalComponentMulti(5 * PTYPE_SIZE) { }
-    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
-    MultiInt evalWithUpdate(const NumEffectState& state, Move moved, MultiInt last_value, const MultiWeights& w) const;
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
+		  CArray<MultiInt,2>& saved_state) const;
+    MultiInt evalWithUpdate(const NumEffectState& state, Move moved, MultiInt last_value, const MultiWeights& w,
+			    CArray<MultiInt,2>& saved_state) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;

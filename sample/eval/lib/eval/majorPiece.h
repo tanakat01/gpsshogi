@@ -103,7 +103,8 @@ namespace gpsshogi
   {
   public:
     AllMajor() : EvalComponentMulti(1) { }
-    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights&) const;
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights&,
+		  CArray<MultiInt,2>& saved_state) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;
@@ -115,10 +116,10 @@ namespace gpsshogi
   {
   private:
     template <Player RookOwner>
-    MultiInt evalOne(const NumEffectState &state, const Position king,
-		     const Piece rook, const Offset dir, const MultiWeights&) const;
-    int index(Player p, Position pos, Position king, bool horizontal,
-	      bool promoted) const;
+    static MultiInt evalOne(const NumEffectState &state, const Position king,
+		     const Piece rook, const Offset dir, const MultiWeights&);
+    static int index(Player p, Position pos, Position king, bool horizontal,
+		     bool promoted);
     void featureOne(const NumEffectState &state,
 		    const Position king,
 		    const Piece rook,
@@ -128,15 +129,20 @@ namespace gpsshogi
   public:
     RookEffect(bool attack=true)
       : EvalComponentMulti(612), is_attack(attack) { } // 2 * 2 * 9 * 17
-    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& w) const;
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& w,
+		  CArray<MultiInt,2>& saved_state) const;
     MultiInt evalWithUpdate(const NumEffectState &state, Move,
-			    MultiInt last_value, const MultiWeights& w) const;
+			    MultiInt last_value, const MultiWeights& w,
+			    CArray<MultiInt,2>& saved_state) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;
     void showAll(std::ostream &os, const MultiWeights&) const;
     const std::string name() const {
       return is_attack ? "RookEffect" : "RookEffectDefense"; };
+  private:
+    MultiInt evalOnePiece(int piece_number, 
+			  const osl::state::NumEffectState &state, const MultiWeights& w) const;
   };
 
   class BishopEffect : public EvalComponentMulti
@@ -155,15 +161,20 @@ namespace gpsshogi
   public:
     explicit BishopEffect(bool attack=true)
       : EvalComponentMulti(612), is_attack(attack) { } // 2 * 2 * 9 * 17
-    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& w) const;
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& w,
+		  CArray<MultiInt,2>& saved_state) const;
     MultiInt evalWithUpdate(const NumEffectState &state, Move,
-			    MultiInt last_value, const MultiWeights& w) const;
+			    MultiInt last_value, const MultiWeights& w,
+			    CArray<MultiInt,2>& saved_state) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;
     void showAll(std::ostream &os, const MultiWeights& w) const;
     const std::string name() const {
       return is_attack ? "BishopEffect" : "BishopEffectDefense"; };
+  private:
+    MultiInt evalOnePiece(int piece_number, const osl::state::NumEffectState &state, 
+			  const MultiWeights& w) const;
   };
 
   
@@ -215,13 +226,13 @@ namespace gpsshogi
   class MajorEffectPieceKingRelative : public FeaturesOneNonUniq
   {
   private:
-    int index(Player p, Position pos, Position king,
-	      PtypeO ptypeO, bool attack,
-	      bool horizontal, bool promoted) const;
-    void addOne(const NumEffectState &state,
-		const Position pos, const Player player,
-		const Direction dir, const bool promoted,
-		IndexCacheI<MaxActiveWithDuplication> &features) const;
+    static int index(Player p, Position pos, Position king,
+		     PtypeO ptypeO, bool attack,
+		     bool horizontal, bool promoted);
+    static void addOne(const NumEffectState &state,
+		       const Position pos, const Player player,
+		       const Direction dir, const bool promoted,
+		       IndexCacheI<MaxActiveWithDuplication> &features);
   public:
     MajorEffectPieceKingRelative()
       // attack, vertical, promoted, x_diff, y_diff
@@ -238,6 +249,9 @@ namespace gpsshogi
   protected:
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
+  public:
+    static void featuresOneNonUniq(int piece_number, const NumEffectState &state,
+				   IndexCacheI<MaxActiveWithDuplication> &);
   };
 
   class RookEffectPieceKingRelative : public EvalComponentStages 
@@ -246,6 +260,7 @@ namespace gpsshogi
     RookEffectPieceKingRelative() : EvalComponentStages(new MajorEffectPieceKingRelative<ROOK>)
     {
     }
+    MultiInt evalMulti(const NumEffectState &state, CArray<MultiInt,2>& save_state) const;
     MultiInt evalWithUpdateMulti(
       const NumEffectState& state,
       Move moved,
@@ -258,6 +273,7 @@ namespace gpsshogi
     BishopEffectPieceKingRelative() : EvalComponentStages(new MajorEffectPieceKingRelative<BISHOP>)
     {
     }
+    MultiInt evalMulti(const NumEffectState &state, CArray<MultiInt,2>& save_state) const;
     MultiInt evalWithUpdateMulti(
       const NumEffectState& state,
       Move moved,

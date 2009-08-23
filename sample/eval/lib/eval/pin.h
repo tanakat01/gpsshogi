@@ -15,7 +15,8 @@ namespace gpsshogi
     IndexFunc f;
   public:
     PinBase() : EvalComponentMulti(DIM) { }
-    MultiInt eval(const NumEffectState& state, const MultiWeights& w) const;
+    MultiInt eval(const NumEffectState& state, const MultiWeights& w,
+		  CArray<MultiInt,2>& saved_state) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;

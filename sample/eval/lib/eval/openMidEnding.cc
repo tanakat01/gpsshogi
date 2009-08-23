@@ -119,6 +119,7 @@ class gpsshogi::OpenMidEndingBase::Stack : public EvalValueStack
     CArray<int,OthersLimit> flat;
     CArray<MultiInt,OthersLimit> legacy;
     CArray<MultiInt ,OthersLimit> triple;
+    CArray<CArray<MultiInt,2> ,OthersLimit> legacy_state;
     CArray<CArray<MultiInt,2> ,OthersLimit> triple_state;
     Entry() : sum(0), progress(NumEffectState()) {}
   };
@@ -136,7 +137,7 @@ public:
       e.flat[i] = eval->flat[i].eval(state);
     MultiInt multi_sum;
     for (size_t i=0; i<eval->legacy.size(); ++i) {
-      e.legacy[i] = eval->legacyValue(i, state);
+      e.legacy[i] = eval->legacy[i].eval(state, eval->legacy_weights[i], e.legacy_state[i]);
       multi_sum += e.legacy[i];
     }
     for (size_t i=0; i<eval->triple.size(); ++i) {
@@ -164,7 +165,7 @@ public:
     }
     MultiInt multi_sum;
     for (size_t i=0; i<eval->legacy.size(); ++i) {
-      e.legacy[i] = eval->legacyValue(i, new_state); // todo
+      e.legacy[i] = eval->legacy[i].evalWithUpdate(new_state, moved, e.legacy[i], eval->legacy_weights[i], e.legacy_state[i]);
       multi_sum += e.legacy[i];
     }
     for (size_t i=0; i<eval->triple.size(); ++i) {
@@ -254,8 +255,9 @@ OpenMidEndingBase::endgameValue(const NumEffectState& state) const
 osl::MultiInt gpsshogi::
 OpenMidEndingBase::legacyValue(size_t i, const NumEffectState& state) const
 {
+  CArray<MultiInt,2> tmp;
   assert(i < legacy.size());
-  return legacy[i].eval(state, legacy_weights[i]);
+  return legacy[i].eval(state, legacy_weights[i], tmp);
 }
 
 int gpsshogi::
@@ -677,12 +679,12 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new RookEffectPieceKingRelative);
   triple.push_back(new BishopEffectPieceKingRelative);
   triple.push_back(new EvalComponentStages(new RookPawnYX));
-  triple.push_back(new EvalComponentStages(new PawnPtypeOPtypeO));
+  triple.push_back(new PawnPtypeOPtypeOStages);
   triple.push_back(new EvalComponentStages(new PromotedMinorPieces));
   triple.push_back(new EvalComponentStages(new PieceKingRelativeNoSupport));
   triple.push_back(new EvalComponentStages(new NonPawnAttacked));
   triple.push_back(new PtypeYYStages);
-  triple.push_back(new EvalComponentStages(new PawnPtypeOPtypeOY));
+  triple.push_back(new PawnPtypeOPtypeOYStages);
   triple.push_back(new EvalComponentStages(new PawnDropX));
   triple.push_back(new EvalComponentStages(new King3Pieces));
   triple.push_back(new EvalComponentStages(new King3PiecesXY));
@@ -814,12 +816,12 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new RookEffectPieceKingRelative);
   triple.push_back(new BishopEffectPieceKingRelative);
   triple.push_back(new EvalComponentStages(new RookPawnYX));
-  triple.push_back(new EvalComponentStages(new PawnPtypeOPtypeO));
+  triple.push_back(new PawnPtypeOPtypeOStages);
   triple.push_back(new EvalComponentStages(new PromotedMinorPieces));
   triple.push_back(new EvalComponentStages(new PieceKingRelativeNoSupport));
   triple.push_back(new EvalComponentStages(new NonPawnAttacked));
   triple.push_back(new PtypeYYStages);
-  triple.push_back(new EvalComponentStages(new PawnPtypeOPtypeOY));
+  triple.push_back(new PawnPtypeOPtypeOYStages);
   triple.push_back(new EvalComponentStages(new PawnDropX));
   triple.push_back(new EvalComponentStages(new King3Pieces));
   triple.push_back(new EvalComponentStages(new King3PiecesXY));

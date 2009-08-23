@@ -11,8 +11,10 @@ namespace gpsshogi
   public:
     PieceStand() : EvalComponentMulti(osl::Piece::SIZE) {
     }
-    MultiInt eval(const NumEffectState& state, const MultiWeights& w) const;
-    MultiInt evalWithUpdate(const NumEffectState& state, Move moved, MultiInt last_value, const MultiWeights& w) const;
+    MultiInt eval(const NumEffectState& state, const MultiWeights& w,
+      CArray<MultiInt,2>& saved_state) const;
+    MultiInt evalWithUpdate(const NumEffectState& state, Move moved, MultiInt last_value, const MultiWeights& w,
+      CArray<MultiInt,2>& saved_state) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;
@@ -24,7 +26,8 @@ namespace gpsshogi
   {
   public:
     NonPawnPieceStand() : EvalComponentMulti(21) { }  // 0 to 20 (40 - 18 - 2).
-    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
+      CArray<MultiInt,2>& saved_state) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;

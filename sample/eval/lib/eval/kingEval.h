@@ -428,7 +428,8 @@ namespace gpsshogi
   {
   public:
     King25EffectDefense() : EvalComponentMulti(17 * 128) { }
-    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
+      CArray<MultiInt,2>& saved_state) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;
@@ -466,7 +467,8 @@ namespace gpsshogi
   {
   public:
     King25EffectYDefense() : EvalComponentMulti(17 * 128 * 9) { }
-    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
+      CArray<MultiInt,2>& saved_state) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;
@@ -714,8 +716,10 @@ namespace gpsshogi
 		    CArray<int, DIM> &feature_count) const;
   public:
     King25EffectEach() : EvalComponentMulti(DIM) { }
-    MultiInt eval(const NumEffectState& state, const MultiWeights& w) const;
-    MultiInt evalWithUpdate(const NumEffectState& state, Move moved, MultiInt last_value, const MultiWeights& w) const;
+    MultiInt eval(const NumEffectState& state, const MultiWeights& w,
+      CArray<MultiInt,2>& saved_state) const;
+    MultiInt evalWithUpdate(const NumEffectState& state, Move moved, MultiInt last_value, const MultiWeights& w,
+      CArray<MultiInt,2>& saved_state) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;
@@ -921,7 +925,8 @@ namespace gpsshogi
 			  int diff);
   public:
     KingXBlocked(int dim=10) : EvalComponentMulti(dim) { }
-    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
+      CArray<MultiInt,2>& saved_state) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;
@@ -1027,7 +1032,8 @@ namespace gpsshogi
 		    CArray<int, DIM> &features) const;
   public:
     AnagumaEmpty() : EvalComponentMulti(DIM) { }
-    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const;
+    MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
+      CArray<MultiInt,2>& saved_state) const;
     void featuresNonUniq(const osl::state::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;

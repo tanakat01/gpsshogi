@@ -5,7 +5,8 @@
 
 template <int DIM, class IndexFunc>
 osl::MultiInt gpsshogi::PinBase<DIM, IndexFunc>::
-eval(const osl::state::NumEffectState &state, const MultiWeights& weights) const
+eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
+     CArray<MultiInt,2>& saved_state) const
 {
   MultiInt result;
   osl::container::PieceMask black_mask = state.pin(BLACK);
