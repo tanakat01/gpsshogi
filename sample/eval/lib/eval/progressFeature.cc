@@ -113,7 +113,8 @@ ProgressFeatureBase::newStack(const NumEffectState& state)
 int gpsshogi::
 ProgressFeatureBase::pawnValue() const
 {
-  return ome_eval_t::captureValue(newPtypeO(WHITE, PAWN))/2 * 16; // should be consistent with osl::progress::ml::NewProgress
+  return ome_eval_t::captureValue(newPtypeO(WHITE, PAWN))/2 
+    * maxProgress() / osl::progress::ml::NewProgress::maxProgress(); // should be consistent with osl::progress::ml::NewProgress
 }
 
 int gpsshogi::

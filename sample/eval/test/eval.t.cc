@@ -431,7 +431,8 @@ TEST_F(EvalTest, testStableProgress)
 #endif
     eval.load(filename.c_str());
   }
-  ASSERT_EQ(progress.pawnValue(), eval.pawnValue() * osl_progress_scale);
+  ASSERT_NEAR(progress.pawnValue() / osl_progress_scale, eval.pawnValue(),
+    eval.pawnValue() / 10);
 }
 #endif
 
