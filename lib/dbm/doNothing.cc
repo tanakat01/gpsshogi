@@ -16,3 +16,12 @@ bool gpsshogi::dbm::DoNothingWrapper::get(const std::string &key,
 {
   return false;
 }
+
+uint64_t gpsshogi::dbm::DoNothingWrapper::size() 
+{
+  return 0;
+}
+bool gpsshogi::dbm::DoNothingWrapper::optimize()
+{
+  return true;
+}

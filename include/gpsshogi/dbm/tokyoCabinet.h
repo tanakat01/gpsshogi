@@ -36,6 +36,7 @@ namespace gpsshogi
       bool resize(size_t new_bucket=0);
       uint64_t size();
       uint64_t bucketSize();
+      bool optimize();
     private:
       TCHDB *hdb;
       bool opened;

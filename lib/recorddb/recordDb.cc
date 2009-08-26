@@ -58,14 +58,7 @@ RecordDB::put(const osl::SimpleState& state, const PositionInfo& info)
 bool gpsshogi::
 RecordDB::optimize()
 {
-#ifdef USE_TOKYO_CABINET
-  dbm::TokyoCabinetWrapper *tdb = dynamic_cast<dbm::TokyoCabinetWrapper*>(db.get());
-  return tdb && 
-    (tdb->bucketSize() > tdb->size()*2
-     || tdb->resize(tdb->size()*2));
-#else
-  return true;
-#endif
+  return db->optimize();
 }
 void gpsshogi::
 RecordDB::initIterator() 

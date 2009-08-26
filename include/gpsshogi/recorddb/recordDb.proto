@@ -13,3 +13,13 @@ message PositionInfo {
   optional int32 win_by_gps = 7;
   optional int32 loss_by_gps = 8;
 }
+
+message EvalInfo {
+  message Info {
+    required int32 depth = 1; // -1: raw, 0-8: quiesce, 300-: alphabeta
+    required int32 eval = 2;
+    optional int32 best_move = 3;
+    optional int32 node_count = 4;
+  }
+  repeated Info info = 1;
+}
