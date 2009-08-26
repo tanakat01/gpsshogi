@@ -2,13 +2,6 @@
  */
 #include "gpsshogi/recorddb/recordDb.h"
 #include "osl/state/numEffectState.h"
-#include "osl/apply_move/applyMove.h"
-#include "osl/record/kakinoki.h"
-#include "osl/record/ki2.h"
-#include "osl/record/ki2IOError.h"
-#include "osl/record/csaRecord.h"
-#include "osl/record/csaIOError.h"
-#include "osl/record/kisen.h"
 #include <boost/program_options.hpp>
 #include <iostream>
 

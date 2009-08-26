@@ -115,3 +115,8 @@ uint64_t gpsshogi::dbm::TokyoCabinetWrapper::bucketSize()
 {
   return tchdbbnum(hdb);
 }
+bool gpsshogi::dbm::TokyoCabinetWrapper::optimize()
+{
+  return bucketSize() > size()*2
+     || resize(size()*2);
+}

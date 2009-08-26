@@ -13,7 +13,7 @@ all:
 	$(MAKE) -C$(GPSSHOGI_HOME)/include/gpsshogi/recorddb
 	$(MAKE) libgpsshogirecorddb.a
 
-OBJS = recordDb.o facade.o
+OBJS = recordDb.o facade.o evalDb.o
 SRCS = $(OBJS:.o=.cc)
 
 -include $(patsubst %.cc,.deps/%.cc.d,$(SRCS))

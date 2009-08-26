@@ -23,6 +23,7 @@ namespace gpsshogi
     bool put(const std::string& key, const PositionInfo& info);
     bool put(const osl::SimpleState& state, const PositionInfo& info);
     bool optimize();
+    size_t size() { return db->size(); }
 
     void initIterator();
     bool next(osl::record::MiniBoardChar50 &state, PositionInfo &info);

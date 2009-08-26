@@ -1,5 +1,6 @@
 #ifndef GPSSHOGI_DBM_DBM_H
 #define GPSSHOGI_DBM_DBM_H
+#include <boost/cstdint.hpp>
 #include <string>
 
 namespace gpsshogi
@@ -16,6 +17,8 @@ namespace gpsshogi
       virtual bool put(const std::string &key, const std::string &value) = 0;
       virtual void initIterator() = 0;
       virtual bool next(std::string &key, std::string &value) = 0;
+      virtual uint64_t size() = 0;
+      virtual bool optimize() = 0;
     };
   }
 }
