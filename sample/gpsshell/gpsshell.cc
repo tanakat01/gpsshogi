@@ -17,6 +17,7 @@
 #include "osl/record/kisen.h"
 #include "osl/record/ki2.h"
 #include "osl/record/kakinoki.h"
+#include "osl/record/myshogi.h"
 #include "osl/record/opening/openingBook.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/game_playing/gameState.h"
@@ -591,6 +592,16 @@ void csaShow(const std::vector<string>& params)
   }
   std::ofstream os(params[1].c_str());
   os << board->getState();
+}
+
+void myshogi(const std::vector<string>& params)
+{
+  if (params.size() == 1) {
+    std::cout << record::myshogi::show(board->getState());
+    return;
+  }
+  std::ofstream os(params[1].c_str());
+  os << record::myshogi::show(board->getState());
 }
 
 void setBlackColor(const std::vector<string>& params)
@@ -1176,6 +1187,7 @@ void setCommands(SReadline& reader,
   container.push_back( MyElement( "rating",     gpsshell::rating ) );
   container.push_back( MyElement( "annotate",   gpsshell::annotate ) );
   container.push_back( MyElement( "csashow",    gpsshell::csaShow ) );
+  container.push_back( MyElement( "myshogi",    gpsshell::myshogi ) );
   container.push_back( MyElement( "showstates", gpsshell::showStates ) );
   container.push_back( MyElement( "set_black_color",  gpsshell::setBlackColor ) );
   container.push_back( MyElement( "set_white_color",  gpsshell::setWhiteColor ) );
