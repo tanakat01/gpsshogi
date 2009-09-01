@@ -25,6 +25,8 @@ class BoardEditor;
 class BoardEditor2;
 class QPixmap;
 
+namespace viewer
+{  
 struct EvalInfo
 {
   int total;
@@ -33,6 +35,7 @@ struct EvalInfo
   {
   }
 };
+}
 
 
 class Viewer : public QTabWidget
@@ -41,7 +44,7 @@ Q_OBJECT
 public:
   QString dirPath;
   Viewer(QWidget *parent = 0, const char *name = 0);
-  const EvalInfo evalState();
+  const viewer::EvalInfo evalState();
   void progressOfState(osl::stl::vector<int>&);
   double checkmateProbability();
   int moveCount() const;

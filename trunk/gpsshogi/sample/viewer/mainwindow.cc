@@ -329,7 +329,7 @@ void MainWindow::updateStatusBar()
   else
     turnLabel->setText(QString::fromUtf8("後手"));
 
-  const EvalInfo eval = viewer->evalState();
+  const viewer::EvalInfo eval = viewer->evalState();
   evalLabel->setText(QString::fromUtf8("評価値: %1 (%2 %3 %4)")
 		     .arg(eval.total).arg(eval.opening).arg(eval.mid)
 		     .arg(eval.ending));

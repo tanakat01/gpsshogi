@@ -117,7 +117,7 @@ Viewer::Viewer(QWidget *parent, const char *name)
   resetIcon();
 }
 
-const EvalInfo Viewer::evalState()
+const viewer::EvalInfo Viewer::evalState()
 {
   EvalInfo result;
   TabChild *child = (TabChild *)currentPage();
