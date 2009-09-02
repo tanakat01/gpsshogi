@@ -119,7 +119,7 @@ Viewer::Viewer(QWidget *parent, const char *name)
 
 const viewer::EvalInfo Viewer::evalState()
 {
-  EvalInfo result;
+  viewer::EvalInfo result;
   TabChild *child = (TabChild *)currentPage();
   osl::state::NumEffectState nState(child->getState());
   if (nState.getKingPiece(osl::BLACK).isOnBoard() &&

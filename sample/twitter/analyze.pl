@@ -45,6 +45,8 @@ getopts('k:u:S:s:e:Tt:R', \%options);
 # ./analyze.pl -u http://live3.shogi.or.jp/ouza/kifu/data/ouza20090818.kif -S 180 -s 20 -t title -k 27385
 # 2009-08-20 Âè50´ü²¦°ÌÀï Âè5¶É http://www3.topics.or.jp/50oui/kifu/
 # ./analyze.pl -u http://www3.topics.or.jp/50oui/kifu/ -S 180 -s 40 -t title -k 10711
+# 2009-09-01 Âè22´üÎµ²¦Àï¡¡Ä©Àï¼Ô·èÄê»°ÈÖ¾¡Éé ¡ÌÂè2¶É¡Í¡¡¿¼±º¹¯»Ô²¦°Ì¡¡ÂĞ¡¡¿¹Æâ½ÓÇ·¶åÃÊ
+# ./analyze.pl -u http://live3.shogi.or.jp/ryuou/kifu/data/ryuou20090901.kif -S 180 -s 25 -t title -k 30438
 
 my $name = "gpsshogi";
 my $name_en = "gpsshogi_en";
