@@ -57,6 +57,7 @@ int main(int argc, char **argv)
   {
     PvPerIter pv;
     pv.ParseFromString(value);
+    int prev = 0;
     for (int i = 0; i < pv.iter_size(); ++i)
     {
       if (std::abs(pv.iter(i).value()) > 3000)
@@ -66,12 +67,18 @@ int main(int argc, char **argv)
     }
     for (int i = 1; i < pv.iter_size(); ++i)
     {
+      if (pv.iter(i).depth() == pv.iter(prev).depth())
+      {
+	continue;
+      }
+      const int depth = (pv.iter(i).depth() - 400) / 200;
       const int bucket = std::min(std::abs(pv.iter(i - 1).value() - pv.iter(i).value()) / 128,
 				  static_cast<int>(histogram_all.size() - 1));
       ++histogram_all[bucket];
       ++histogram_progress[pv.progress()][bucket];
-      ++histogram_depth[i - 1][bucket];
-      ++histogram_progress_depth[pv.progress()][i - 1][bucket];
+      ++histogram_depth[depth][bucket];
+      ++histogram_progress_depth[pv.progress()][depth][bucket];
+      prev = i;
     }
     if (max_records >= 0 &&
 	++count >= max_records)
