@@ -43,19 +43,12 @@ public:
     for (size_t i = 0; i < this->shared_root->last_pv.size(); ++i)
     {
       PvPerIter::Iter *iter = pvs.add_iter();
-      if (i == 0)
-      {
-	iter->set_depth(0);
-      }
-      else
-      {
-	iter->set_depth(initialLimit + step * (i - 1));
-      }
-      iter->set_value(this->shared_root->last_root_value[i] * scale);
-      for (size_t j = 0; j < this->shared_root->last_pv[i].size(); ++j)
+      iter->set_depth(this->shared_root->last_pv[i].depth);
+      iter->set_value(this->shared_root->last_pv[i].eval * scale);
+      for (size_t j = 0; j < this->shared_root->last_pv[i].pv.size(); ++j)
       {
 	iter->mutable_pv()->add_moves(
-	  this->shared_root->last_pv[i][j].intValue());
+	  this->shared_root->last_pv[i].pv[j].intValue());
       }
     }
   }
