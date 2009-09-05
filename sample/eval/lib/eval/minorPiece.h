@@ -204,6 +204,25 @@ namespace gpsshogi
       return std::string("PawnDropY") + (is_defense ? "Defense" : "Attack"); };
   };
 
+  class PawnStateKingRelative : public FeaturesOneNonUniq
+  {
+    enum { BOTH_ON_BOARD, SELF_ON_BOARD, OPP_ON_BOARD, BOTH_ON_STAND };
+  public:
+    PawnStateKingRelative() : FeaturesOneNonUniq(9 * 4) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "PawnStateKingRelative"; }
+  };
+
+  class PawnDropNonDrop : public FeaturesOneNonUniq
+  {
+  public:
+    PawnDropNonDrop() : FeaturesOneNonUniq(5 * 2) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "PawnDropNonDrop"; }
+  };
+
   class PawnDropPawnStand : public FeaturesOneNonUniq
   {
   public:

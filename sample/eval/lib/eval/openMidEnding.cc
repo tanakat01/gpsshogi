@@ -753,6 +753,8 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new EvalComponentStages(new King25EffectCountCombinationY));
   triple.push_back(new EvalComponentStages(new RookPromoteDefenseRookH));
   triple.push_back(new EvalComponentStages(new BishopHeadX));
+  triple.push_back(new EvalComponentStages(new PawnDropNonDrop));
+  triple.push_back(new EvalComponentStages(new PawnStateKingRelative));
   addFinished();
 }
 
@@ -890,6 +892,8 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new EvalComponentStages(new King25EffectCountCombinationY));
   triple.push_back(new EvalComponentStages(new RookPromoteDefenseRookH));
   triple.push_back(new EvalComponentStages(new BishopHeadX));
+  triple.push_back(new EvalComponentStages(new PawnDropNonDrop));
+  triple.push_back(new EvalComponentStages(new PawnStateKingRelative));
   addFinished();
 }
 
