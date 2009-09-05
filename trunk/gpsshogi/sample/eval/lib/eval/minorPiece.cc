@@ -696,6 +696,66 @@ void gpsshogi::PawnDropY::showAll(std::ostream &os, const MultiWeights& weights)
 }
 
 
+void gpsshogi::PawnDropNonDrop::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int x = 1; x <= 9; ++x)
+  {
+    const int index_x = (x > 5 ? 10 - x : x);
+    const bool black_on_board = state.isPawnMaskSet<BLACK>(x);
+    const bool white_on_board = state.isPawnMaskSet<WHITE>(x);
+    if (black_on_board && !white_on_board)
+    {
+      features.add(index_x - 1, 1);
+      features.add(index_x - 1 + 5, -1);
+    }
+    else if (!black_on_board && white_on_board)
+    {
+      features.add(index_x - 1 + 5, 1);
+      features.add(index_x - 1, -1);
+    }
+  }
+}
+
+void gpsshogi::PawnStateKingRelative::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int x = 1; x <= 9; ++x)
+  {
+    const CArray<Position, 2> kings = {{ state.getKingPosition<BLACK>(),
+					 state.getKingPosition<WHITE>() }};
+    const bool black_on_board = state.isPawnMaskSet<BLACK>(x);
+    const bool white_on_board = state.isPawnMaskSet<WHITE>(x);
+    if (black_on_board && white_on_board)
+    {
+      features.add(std::abs(kings[BLACK].x() - x) + BOTH_ON_BOARD * 9, 1);
+      features.add(std::abs(kings[WHITE].x() - x) + BOTH_ON_BOARD * 9, -1);
+    }
+    else if (black_on_board && !white_on_board)
+    {
+      features.add(std::abs(kings[BLACK].x() - x) + SELF_ON_BOARD * 9, 1);
+      features.add(std::abs(kings[WHITE].x() - x) + OPP_ON_BOARD * 9, -1);
+    }
+    else if (!black_on_board && white_on_board)
+    {
+      features.add(std::abs(kings[BLACK].x() - x) + OPP_ON_BOARD * 9, 1);
+      features.add(std::abs(kings[WHITE].x() - x) + SELF_ON_BOARD * 9, -1);
+    }
+    else if (!black_on_board && !white_on_board)
+    {
+      features.add(std::abs(kings[BLACK].x() - x) + BOTH_ON_STAND * 9, 1);
+      features.add(std::abs(kings[WHITE].x() - x) + BOTH_ON_STAND * 9, -1);
+    }
+    else
+    {
+      abort();
+    }
+  }
+}
+
+
 void gpsshogi::PawnDropPawnStand::featuresOneNonUniq(
   const NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &features) const
@@ -707,7 +767,7 @@ void gpsshogi::PawnDropPawnStand::featuresOneNonUniq(
   const CArray<Position, 2> kings = {{ state.getKingPosition<BLACK>(),
 				       state.getKingPosition<WHITE>() }};
 
-    for (int x = 1; x <= 9; ++x)
+  for (int x = 1; x <= 9; ++x)
   {
     if (!state.isPawnMaskSet<BLACK>(x) && has_pawn[BLACK])
     {
