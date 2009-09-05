@@ -183,3 +183,5 @@ GoldSideMove 42
 King25EffectCountCombinationY 2700
 RookPromoteDefenseRookH 432
 BishopHeadX 480
+PawnDropNonDrop 30
+PawnStateKingRelative 108
