@@ -17,9 +17,9 @@ endif
 INCLUDES += -I../eval/lib
 LIB_EVAL = ../eval/lib/libeval.a
 CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
-LOADLIBES += -lboost_program_options$(BOOST_POSTFIX)
+LOADLIBES += -lboost_thread$(BOOST_POSTFIX) -lboost_program_options$(BOOST_POSTFIX)
 
-SRCS = win-ratio.cc kisen-result.cc values.cc show-states.cc
+SRCS = win-ratio.cc kisen-result.cc values.cc show-states.cc values2.cc
 PROGRAMS = $(SRCS:.cc=)
 
 all:
