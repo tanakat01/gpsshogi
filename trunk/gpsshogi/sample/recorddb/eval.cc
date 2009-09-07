@@ -14,6 +14,7 @@
 #include <boost/progress.hpp>
 #include <boost/thread/thread.hpp>
 #include <boost/ptr_container/ptr_vector.hpp>
+#include <boost/tuple/tuple.hpp>
 #include <tbb/concurrent_queue.h>
 #include <iostream>
 
@@ -93,7 +94,7 @@ int main(int argc, char **argv)
 
 tbb::concurrent_queue<std::pair<record::MiniBoardChar50,PositionInfo> > read_queue;
 tbb::concurrent_queue<std::pair<record::MiniBoardChar50,EvalInfo> > search_queue;
-tbb::concurrent_queue<std::pair<record::MiniBoardChar50,EvalInfo> > write_queue;
+tbb::concurrent_queue<boost::tuple<record::MiniBoardChar50,EvalInfo,bool> > write_queue;
 volatile size_t added = 0;
 
 struct Converter
@@ -137,7 +138,7 @@ struct Converter
 	info->set_eval(ome_eval_t(state).value()*100/pawn);
       }
 
-      write_queue.push(std::make_pair(data.first, eval));
+      write_queue.push(boost::make_tuple(data.first, eval, true));
       if (checkmate->mainNodeCount() >= 1000000)
 	checkmate.reset(new checkmate_t);
       if (table->size() > table->capacity()/2)
@@ -155,14 +156,15 @@ struct Writer
   void operator()()
   { 
     boost::progress_display progress(db_size);
-    std::pair<record::MiniBoardChar50, EvalInfo> data;
+    boost::tuple<record::MiniBoardChar50, EvalInfo, bool> data;
     for (size_t i=0; true; ++i, ++progress) 
     {
       write_queue.pop(data);
-      if (data.first == record::MiniBoardChar50())
+      if (data.get<0>() == record::MiniBoardChar50())
 	break;
-      if (! dbout.put(data.first.toString(), data.second))
-	std::cerr << "put failed\n" << data.first.toSimpleState() << data.second.DebugString() << "\n";
+      if (data.get<2>() == false)
+	continue;
+      dbout.put(data.get<0>().toString(), data.get<1>());
       if (i % 1024 == 0)
 	dbout.optimize();
       ++added;
@@ -201,7 +203,7 @@ void initialize()
     read_queue.push(std::make_pair(record::MiniBoardChar50(), PositionInfo()));
   for (size_t i=0; i<num_threads; ++i)
     converters[i].join();
-  write_queue.push(std::make_pair(record::MiniBoardChar50(), EvalInfo()));
+  write_queue.push(boost::make_tuple(record::MiniBoardChar50(), EvalInfo(), false));
   writer.join();
   
   std::cerr << "read " << all << " wrote " << added << "\n";
@@ -228,6 +230,7 @@ struct Searcher
       // add to db
 
       // quiesce
+      bool modified = false;
       bool has_data = false;
       for (size_t i=0; i<data.second.info_size(); ++i)
 	if (data.second.info(i).depth() == 4)
@@ -237,6 +240,7 @@ struct Searcher
 	}
       if (! has_data)
       {
+	modified = true;
 	search::AlphaBeta2<ome_eval_t> search(state, *checkmate, &*table, recorder);
 	search::MoveWithComment additional_info;
 	Move best_move = search.computeBestMoveIteratively
@@ -259,6 +263,7 @@ struct Searcher
 	}
 	if (has_data)
 	  continue;
+	modified = true;
 	search::AlphaBeta2<ome_eval_t> search(state, *checkmate, &*table, recorder);
 	search::MoveWithComment additional_info;
 	Move best_move = search.computeBestMoveIteratively
@@ -271,7 +276,7 @@ struct Searcher
 	info->set_node_count(search.nodeCount());
       }
 
-      write_queue.push(data);
+      write_queue.push(boost::make_tuple(data.first, data.second, modified));
       if (checkmate->mainNodeCount() >= 100000)
 	checkmate.reset(new checkmate_t);
       if (table->size() > table->capacity()/2)
@@ -307,7 +312,7 @@ void evaluate()
     search_queue.push(std::make_pair(record::MiniBoardChar50(), EvalInfo()));
   for (size_t i=0; i<num_threads; ++i) 
     searchers[i].join();
-  write_queue.push(std::make_pair(record::MiniBoardChar50(), EvalInfo()));
+  write_queue.push(boost::make_tuple(record::MiniBoardChar50(), EvalInfo(), false));
   writer.join();
   
   std::cerr << "elapsed " << start.elapsedSeconds() << " seconds\n";
