@@ -565,6 +565,73 @@ namespace gpsshogi
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
   };
+
+  class PawnAttackBase : public FeaturesOneNonUniq
+  {
+    enum SupportState
+    {
+      NO_SUPPORT,
+      KING_ONLY,
+      MAJOR_ONLY,
+      MINOR
+    };
+  public:
+    // king x, king y, pawn x, pawn y, opp pawn effect, support state
+    PawnAttackBase() : FeaturesOneNonUniq(5 * 9 * 9 * 9 * 2 * 4) { }
+    const std::string name() const { return "PawnAttackBase"; }
+    size_t maxActive() const { return 20; };
+  protected:
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+  private:
+    int index(const Player player,
+	      const Position king, const Position pawn,
+	      const bool has_pawn_effect,
+	      PieceMask effect_mask) const
+    {
+      int x = pawn.x();
+      const int y = (player == BLACK ? pawn.y() : 10 - pawn.y());
+      int king_x = king.x();
+      const int king_y = (player == BLACK ? king.y() : 10 - king.y());
+      if (player == BLACK && king_x > 5)
+      {
+	king_x = 10 - king_x;
+	x = 10 - x;
+      }
+      else if (player == WHITE && king_x >= 5)
+      {
+	king_x = 10 - king_x;
+	x = 10 - x;
+      }
+      SupportState support = NO_SUPPORT;
+      if (effect_mask.any())
+      {
+	PieceMask mask = effect_mask;
+	mask.clearBit<ROOK>();
+	mask.clearBit<BISHOP>();
+	mask.clearBit<KING>();
+	effect_mask.clearBit<KING>();
+	if (mask.any())
+	{
+	  support = MINOR;
+	}
+	else if (!effect_mask.any())
+	{
+	  support = KING_ONLY;
+	}
+	else
+	{
+	  support = MAJOR_ONLY;
+	}
+      }
+      return (king_y - 1) +
+	9 * (king_x - 1 +
+	     5 * (y - 1 +
+		  9 * (x - 1 +
+		       5 * ((has_pawn_effect ? 1 : 0) +
+			    2 * support))));
+    }
+  };
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_MINORPIECE_H */

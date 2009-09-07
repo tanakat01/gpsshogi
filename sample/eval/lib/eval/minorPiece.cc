@@ -1738,6 +1738,36 @@ GoldKnightKingRelative::featuresOneNonUniq(
     }
   }
 }
+
+void gpsshogi::
+PawnAttackBase::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  const CArray<Position, 2> kings = {{ state.getKingPosition<BLACK>(),
+				       state.getKingPosition<WHITE>() }};
+  for (int i = PtypeTraits<PAWN>::indexMin;
+       i < PtypeTraits<PAWN>::indexLimit;
+       ++i)
+  {
+    const Piece pawn = state.getPieceOf(i);
+    if (!pawn.isOnBoard() || pawn.isPromoted())
+    {
+      continue;
+    }
+    const Position up = Board_Table.nextPosition(pawn.owner(),
+						 pawn.position(), U);
+    const bool has_pawn_effect =
+      state.hasEffectByPtypeStrict<PAWN>(alt(pawn.owner()), up);
+    features.add(index(pawn.owner(),
+		       kings[alt(pawn.owner())], pawn.position(),
+		       has_pawn_effect,
+		       state.getEffect(pawn.position()) &
+		       state.getOnBoardMask(pawn.owner())),
+		 pawn.owner() == BLACK ? 1 : -1);
+  }
+}
+
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2
