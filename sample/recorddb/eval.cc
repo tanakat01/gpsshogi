@@ -2,6 +2,7 @@
  */
 #include "gpsshogi/recorddb/recordDb.h"
 #include "gpsshogi/recorddb/evalDb.h"
+#include "gpsshogi/recorddb/facade.h"
 #include "osl/state/numEffectState.h"
 #include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/progress/ml/newProgress.h"
@@ -25,14 +26,16 @@ using namespace gpsshogi;
 // ./eval --init 1 --in recorddb.tch --out evaldb.tch --checkmate 10000 // init and add data of raw evaluation
 // ./eval --eval 1 --limit 400 --db evaldb.tch // add data of alphabetasearch with threshold upto 400
 // ./eval --show-all 1 --db evaldb.tch
+// ./eval --draw 1 --db evaldb.tch --limit 4
 
 unsigned int threshold, verbose, checkmate_limit, num_threads;
-bool initialize_mode, eval_mode, show_all_mode;
+bool initialize_mode, eval_mode, show_all_mode, draw_mode;
 int limit;
 std::string src, dst, dbname;
 void initialize();
 void evaluate();
 void show_all();
+void draw();
 int main(int argc, char **argv)
 {
   po::options_description options;
@@ -52,6 +55,8 @@ int main(int argc, char **argv)
     ("limit,l", po::value<int>(&limit)->default_value(1000),
      "threshold for reallization probability in search")
     ("show-all-mode", po::value<bool>(&show_all_mode)->default_value(0),
+     "show data in evaldb")
+    ("draw-mode", po::value<bool>(&draw_mode)->default_value(1),
      "show data in evaldb")
     ("num-threads,N", po::value<unsigned int>(&num_threads)->default_value(1),
      "set number of thread parallelization")
@@ -73,7 +78,7 @@ int main(int argc, char **argv)
     return 1;
   }
   if (vm.count("help") 
-      || (! initialize_mode && ! eval_mode && ! show_all_mode)
+      || (! initialize_mode && ! eval_mode && ! show_all_mode && !draw_mode)
       || (initialize_mode && (src == "" || dst == ""))
       || (! initialize_mode && (dbname == "")))
   {
@@ -90,6 +95,8 @@ int main(int argc, char **argv)
     evaluate();
   else if (show_all_mode)
     show_all();
+  else if (draw_mode)
+    draw();
 }
 
 tbb::concurrent_queue<std::pair<record::MiniBoardChar50,PositionInfo> > read_queue;
@@ -155,7 +162,7 @@ struct Writer
   }
   void operator()()
   { 
-    boost::progress_display progress(db_size);
+    boost::progress_display progress(db_size, std::cerr);
     boost::tuple<record::MiniBoardChar50, EvalInfo, bool> data;
     for (size_t i=0; true; ++i, ++progress) 
     {
@@ -232,7 +239,7 @@ struct Searcher
       // quiesce
       bool modified = false;
       bool has_data = false;
-      for (size_t i=0; i<data.second.info_size(); ++i)
+      for (int i=0; i<data.second.info_size(); ++i)
 	if (data.second.info(i).depth() == 4)
 	{
 	  has_data = true;
@@ -255,7 +262,7 @@ struct Searcher
       for (int depth=400; depth<=limit; depth+=200)
       {
 	has_data = false;
-	for (size_t i=0; i<data.second.info_size(); ++i)
+	for (int i=0; i<data.second.info_size(); ++i)
 	  if (data.second.info(i).depth() == depth)
 	{
 	  has_data = true;
@@ -328,6 +335,60 @@ void show_all()
   {
     NumEffectState state(key.toSimpleState(BLACK));
     std::cout << state << value.DebugString();
+  }
+}
+
+bool has_eval(const EvalInfo& info, int& eval)
+{
+  for (int i=0; i<info.info_size(); ++i)
+  {
+    if (info.info(i).depth() == limit)
+    {
+      eval = info.info(i).eval();
+      return true;
+    }
+  }
+  return false;
+}
+void draw()
+{
+  EvalDB db(dbname.c_str(), true);
+  boost::progress_display progress(db.size(), std::cerr);
+  db.initIterator();
+  record::MiniBoardChar50 key;
+  EvalInfo value;
+  // [-2050,-1951],[-1950,-1851],...,[-50,50],...[1951,2050]
+  // 
+  CArray<int,41> wins, losses;
+  wins.fill(0);
+  losses.fill(0);
+  double total = 0;
+  for (; db.next(key, value); ++progress)
+  {
+    int eval;
+    if (has_eval(value, eval))
+    {
+      int win, loss, gps_win, gps_loss, bonanza_win, bonanza_loss;
+      gpsshogi::recorddb::query(key.toSimpleState(), win, loss, gps_win, gps_loss, bonanza_win, bonanza_loss);
+      total += win + loss;
+      if (abs(eval) <= 2050)
+      {
+	if (eval > 0)
+	  --eval;
+	const size_t index = (eval+2050)/100;
+	wins[index] += win;
+	losses[index] += loss;
+      }
+    }
+  }
+  for (size_t i=0; i<wins.size(); ++i)
+  {
+    if (wins[i] + losses[i] < 100)
+      continue;
+    std::cout << static_cast<int>(i)*100 - 2050
+	      << " " << wins[i] << " " << losses[i]
+	      << (wins[i] + losses[i])/total
+	      << "\n";
   }
 }
 
