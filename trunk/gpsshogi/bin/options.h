@@ -14,7 +14,7 @@ struct SearchOptions
   int initial_limit, deepening_step, search_limit;
   int table_size, check_table_size;
   int table_record_limit;
-  int node_limit;
+  uint64_t node_limit, node_count_hard_limit;
   int draw_coef;
 #ifdef OSL_SMP
   int num_cpus;
@@ -46,8 +46,11 @@ struct SearchOptions
        po::value<int>(&table_record_limit)->default_value(200),
        "minimum depth left of storing record")
       ("node-limit,n",
-       po::value<int>(&node_limit)->default_value(16000000),
-       "maximum number of search nodes")
+       po::value<uint64_t>(&node_limit)->default_value(16000000),
+       "maximum number of search nodes (tested at each iteration)")
+      ("node-count-hard-limit",
+       po::value<uint64_t>(&node_count_hard_limit)->default_value(std::numeric_limits<uint64_t>::max()),
+       "maximum number of search nodes (tested at every nodes)")
       ("table-size,t",
        po::value<int>(&table_size)->default_value(4800000), // for 8GB
        "number of entries in table")
@@ -70,6 +73,7 @@ struct SearchOptions
   void setConfig(osl::game_playing::SearchPlayer& player)
   {
     player.setDepthLimit(search_limit, initial_limit, deepening_step);
+    player.setNodeCountHardLimit(node_count_hard_limit);
     if (ignore_node_counts) 
     {
       player.setTableLimit(std::numeric_limits<size_t>::max(), 200);
