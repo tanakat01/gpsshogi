@@ -18,11 +18,15 @@ using namespace osl;
 int main(int argc, char **argv)
 {
   int max_records;
+  bool tsv;
   boost::program_options::options_description command_line_options;
   command_line_options.add_options()
     ("max-records",
      po::value<int>(&max_records)->default_value(-1),
      "Number of records to process.  -1 means all records.")
+    ("tsv",
+     po::value<bool>(&tsv)->default_value(false),
+     "Output result in TSV format")
     ;
 
   po::variables_map vm;
@@ -88,36 +92,101 @@ int main(int argc, char **argv)
   done:
     ;
   }
-  for (size_t i = 0; i < histogram_all.size(); ++i)
+  if (tsv)
   {
-    std::cout << i << " " << histogram_all[i] << std::endl;
-  }
-  for (size_t i = 0; i < histogram_progress.size1(); ++i)
-  {
-    std::cout << "Progress " << i << std::endl;
+    for (size_t i = 0; i < histogram_all.size(); ++i)
+    {
+      std::cout << i << "\t";
+    }
+    std::cout << std::endl;
+    for (size_t i = 0; i < histogram_all.size(); ++i)
+    {
+      std::cout << histogram_all[i] << "\t";
+    }
+    std::cout << std::endl;
+    std::cout << "Progress/bucket" << "\t";
     for (size_t j = 0; j < histogram_progress.size2(); ++j)
     {
-      std::cout << j << " " << histogram_progress[i][j] << std::endl;
+      std::cout << j << "\t";
     }
-  }
-  for (size_t i = 0; i < histogram_depth.size1(); ++i)
-  {
-    std::cout << "Depth " << i << std::endl;
+    std::cout << std::endl;
+    for (size_t i = 0; i < histogram_progress.size1(); ++i)
+    {
+      std::cout << i << "\t";
+      for (size_t j = 0; j < histogram_progress.size2(); ++j)
+      {
+	std::cout << histogram_progress[i][j] << "\t";
+      }
+      std::cout << std::endl;
+    }
+    std::cout << "Depth/bucket" << "\t";
     for (size_t j = 0; j < histogram_depth.size2(); ++j)
     {
-      std::cout << j << " " << histogram_depth[i][j] << std::endl;
+      std::cout << j << "\t";
     }
-  }
-
-  for (size_t i = 0; i < histogram_progress_depth.size(); ++i)
-  {
-    std::cout << "Progress " << i << std::endl;
-    for (size_t j = 0; j < histogram_progress_depth[i].size1(); ++j)
+    std::cout << std::endl;
+    for (size_t i = 0; i < histogram_depth.size1(); ++i)
     {
-    std::cout << "Depth " << j << std::endl;
+      std::cout << i << "\t";
+      for (size_t j = 0; j < histogram_depth.size2(); ++j)
+      {
+	std::cout << histogram_depth[i][j] << "\t";
+      }
+      std::cout << std::endl;
+    }
+    for (size_t i = 0; i < histogram_progress_depth.size(); ++i)
+    {
+      std::cout << "Progress " << i << std::endl;
+      std::cout << "Depth/bucket" << "\t";
       for (size_t k = 0; k < histogram_progress_depth[i].size2(); ++k)
       {
-	std::cout << k << " " << histogram_progress_depth[i][j][k] << std::endl;
+	std::cout << k << "\t";
+      }
+      std::cout << std::endl;
+      for (size_t j = 0; j < histogram_progress_depth[i].size1(); ++j)
+      {
+	std::cout << j << "\t";
+	for (size_t k = 0; k < histogram_progress_depth[i].size2(); ++k)
+	{
+	  std::cout << histogram_progress_depth[i][j][k] << "\t";
+	}
+	std::cout << std::endl;
+      }
+    }
+  }
+  else
+  {
+    for (size_t i = 0; i < histogram_all.size(); ++i)
+    {
+      std::cout << i << " " << histogram_all[i] << std::endl;
+    }
+    for (size_t i = 0; i < histogram_progress.size1(); ++i)
+    {
+      std::cout << "Progress " << i << std::endl;
+      for (size_t j = 0; j < histogram_progress.size2(); ++j)
+      {
+	std::cout << j << " " << histogram_progress[i][j] << std::endl;
+      }
+    }
+    for (size_t i = 0; i < histogram_depth.size1(); ++i)
+    {
+      std::cout << "Depth " << i << std::endl;
+      for (size_t j = 0; j < histogram_depth.size2(); ++j)
+      {
+	std::cout << j << " " << histogram_depth[i][j] << std::endl;
+      }
+    }
+
+    for (size_t i = 0; i < histogram_progress_depth.size(); ++i)
+    {
+      std::cout << "Progress " << i << std::endl;
+      for (size_t j = 0; j < histogram_progress_depth[i].size1(); ++j)
+      {
+	std::cout << "Depth " << j << std::endl;
+	for (size_t k = 0; k < histogram_progress_depth[i].size2(); ++k)
+	{
+	  std::cout << k << " " << histogram_progress_depth[i][j][k] << std::endl;
+	}
       }
     }
   }
