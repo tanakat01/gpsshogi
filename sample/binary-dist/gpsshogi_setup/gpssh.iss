@@ -7,7 +7,7 @@
 AppCopyright=TeamGPS
 AppId={{8CB5EA8F-DCE8-428A-B848-502B097D7F12}
 AppName=GPSShogi
-AppVerName=GPSShogi @20090526
+AppVerName=GPSShogi @20090913
 AppPublisher=TeamGPS
 AppPublisherURL=http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/
 AppSupportURL=http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/
@@ -16,7 +16,7 @@ DefaultDirName={pf}\gpsshogi
 DefaultGroupName=GPSShogi
 LicenseFile=gpsshogi\single\COPYING
 OutputDir=R:\
-OutputBaseFilename=setup_gpsshogi_20090526
+OutputBaseFilename=setup_gpsshogi_20090913
 Compression=lzma
 SolidCompression=yes
 UsePreviousAppDir=no
@@ -27,10 +27,10 @@ Name: "japanese"; MessagesFile: "compiler:Languages\Japanese.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]
-Source: "README.txt";   DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "README.ja.txt";   DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "README.txt";   DestDir: "{app}"; Flags: ignoreversion
+Source: "README.ja.txt";   DestDir: "{app}"; Flags: ignoreversion
 ; data
-Source: "gpsshogi\data\*";   DestDir: "{app}\data"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "gpsshogi\data\*";   DestDir: "{app}\data"; Flags: ignoreversion recursesubdirs
 ; single
 Source: "gpsshogi\single\*"; DestDir: "{app}\single"; Flags: ignoreversion
 ; smp
