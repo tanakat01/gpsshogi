@@ -2,21 +2,30 @@
 #
 # Script for building binaries to distribute them.
 #
-# 1. Set up a following directory tree
+# 1. Set up the following directory layout
 #
-#   binary-dist.sh
+#   binary-dist.sh (copied from gpsshogi/sample/binary-dist/binary-dist.sh)
 #   osl/
 #   gpsshogi/
 #
 # 2. Set up a bjam build environment.
-#   * BOOST_HOME
-#   * BOOST_BUILD_PATH
-#   * Build the latest bjam command
-#   * /etc/site-config.jam
-#   * ~/user-config.jam
+#   * Do _not_ export BOOST_ROOT (i.e. unset BOOST_ROOT).
+#   * export BOOST_BUILD_PATH (=/usr/local/src/boost/tools/build/v2)
+#     - Build the latest bjam exacutable
+#   * Configure bjam conf files
+#     - /etc/site-config.jam
+#       + See osl/site-config.jam.sample
+#     - ~/user-config.jam
+#       + See osl/user-config.jam.sample
 #
 # 3. Run this script
+#    binary-dist.sh [-d date] <os> <arch>
+#      os:   linux, windows
+#      arch: pentium4, amd64
+#
+#    For example, 
 #    $ ./binary-dist.sh linux pentium4 2>&1 | tee binary-dist.log
+#    $ ./binary-dist.sh windows pentium4 2>&1 | tee binary-dist.log
 
 while getopts d:h option
 do
@@ -46,10 +55,6 @@ BJAM_OPTIONS="$BJAM_OPTIONS -j7"
 BJAM_COMMANDS=""
 
 
-if [ "$OS" = windows ] ; then
-  export BOOST_ROOT=/usr/local/src/boost
-fi
-export BOOST_BUILD_PATH=/usr/local/src/boost/tools/build/v2
 BOOST_COPYRIGHT=/usr/local/src/boost_1_35_0/LICENSE_1_0.txt
 QT_COPYRIGHT=/usr/share/doc/libqt4-dev/copyright
 BJAM=/usr/local/src/boost/tools/jam/src/bin.linuxx86_64/bjam
