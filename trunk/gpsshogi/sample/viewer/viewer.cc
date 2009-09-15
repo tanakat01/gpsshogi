@@ -33,6 +33,7 @@
 #include "osl/record/csa.h"
 #include "osl/search/simpleHashRecord.h"
 #include "osl/threatmate/mlPredictor.h"
+#include "osl/threatmate/treePredictor.h"
 #include "osl/apply_move/applyMove.h"
 #include <QFileDialog>
 #include <qlayout.h>
@@ -162,24 +163,26 @@ void Viewer::progressOfState(osl::stl::vector<int>& out)
   }
 }
 
-double Viewer::checkmateProbability()
+std::pair<double,double> Viewer::checkmateProbability()
 {
   TabChild *child = (TabChild *)currentPage();
   osl::stl::vector<osl::Move> moves;
   osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
 
   if ((moves.size() == 0) || (! moves.back().isNormal()))
-    return 0;
+    return std::make_pair(0.0, 0.0);
 
   if (!state.getKingPiece(osl::BLACK).isOnBoard() ||
       !state.getKingPiece(osl::WHITE).isOnBoard())
-    return 0;
+    return std::make_pair(0.0, 0.0);
 
   osl::state::NumEffectState nState(state);
   for (size_t i=0; i<moves.size(); ++i)
     osl::ApplyMoveOfTurn::doMove(nState, moves[i]);
   osl::threatmate::MlPredictor predictor;
-  return predictor.probability(nState, moves.back());
+  osl::threatmate::TreePredictor tree;
+  return std::make_pair(predictor.probability(nState, moves.back()),
+			tree.probability(nState, moves.back()));
 }
 
 

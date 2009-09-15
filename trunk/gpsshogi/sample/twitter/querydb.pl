@@ -27,5 +27,9 @@ close GPS;
 
 exit 0
   if ($black_com_win == 0 && $black_com_loss == 0);
-printf "GPS将棋対Bonanzaの対局では，先手がGPS将棋で先手の%d勝%d敗．先手がBonanzaで先手の%d勝%d敗． \n",
-  $black_gps_win, $black_gps_loss, ($black_com_win - $black_gps_win), ($black_com_loss - $black_gps_loss);
+print "GPS将棋対Bonanzaの対局では，";
+printf "先手がGPS将棋で先手の%d勝%d敗．", $black_gps_win, $black_gps_loss
+  if ($black_gps_win + $black_gps_loss);
+printf "先手がBonanzaで先手の%d勝%d敗．", ($black_com_win - $black_gps_win), ($black_com_loss - $black_gps_loss)
+  if (($black_com_win - $black_gps_win) + ($black_com_loss - $black_gps_loss));
+print " \n";

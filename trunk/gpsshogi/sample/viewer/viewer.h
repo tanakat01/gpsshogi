@@ -3,7 +3,7 @@
 #include <qtabwidget.h>
 #include "osl/state/simpleState.h"
 #include "osl/stl/vector.h"
-
+#include <utility>
 namespace gpsshogi
 {
   namespace gui
@@ -46,7 +46,7 @@ public:
   Viewer(QWidget *parent = 0, const char *name = 0);
   const viewer::EvalInfo evalState();
   void progressOfState(osl::stl::vector<int>&);
-  double checkmateProbability();
+  std::pair<double,double> checkmateProbability();
   int moveCount() const;
   osl::Player turn() const;
   const osl::state::SimpleState& getState();
