@@ -47,6 +47,12 @@ getopts('k:u:S:s:e:Tt:R', \%options);
 # ./analyze.pl -u http://www3.topics.or.jp/50oui/kifu/ -S 180 -s 40 -t title -k 10711
 # 2009-09-01 第22期竜王戦　挑戦者決定三番勝負 〔第2局〕　深浦康市王位　対　森内俊之九段
 # ./analyze.pl -u http://live3.shogi.or.jp/ryuou/kifu/data/ryuou20090901.kif -S 180 -s 25 -t title -k 30438
+# 2009-09-04 第57期王座戦五番勝負第1局 羽生善治王座　対　山崎隆之七段
+# ./analyze.pl -u http://live3.shogi.or.jp/ouza/kifu/data/ouza20090904.kif -S 180 -s 15 -t title -k 30438
+# 2009-09-08 第５０期王位戦　第６局 先手 木村一基八段  後手 深浦康市王位
+# ./analyze.pl -u http://www.chunichi.co.jp/s/igo-shogi/shogi/kifu/s1205.html  -S 180 -s 30 -t title -k 32169
+# 2009-09-11 第22期竜王戦　挑戦者決定三番勝負 〔第3局〕　深浦康市王位　対　森内俊之九段
+# ./analyze.pl -u http://live3.shogi.or.jp/ryuou/kifu/data/ryuou20090911.kif  -S 180 -s 48 -t title -k 32169
 
 my $name = "gpsshogi";
 my $name_en = "gpsshogi_en";

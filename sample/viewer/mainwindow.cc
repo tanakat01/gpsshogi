@@ -338,9 +338,11 @@ void MainWindow::updateStatusBar()
   viewer->progressOfState(progress);
   progressLabel->setText(QString::fromUtf8("進行度: %1 %2 %3").arg(progress[0]).arg(progress[1]).arg(progress[2]));
   progressLabel->setRate(progress[0]/16.0);
-  const double threatmate_probability = viewer->checkmateProbability();
-  threatmateLabel->setText(QString::fromUtf8("詰めろ確率: %1").arg(threatmate_probability*100,0,'g',3));
-  threatmateLabel->setRate(threatmate_probability);
+  const std::pair<double,double> threatmate_probability = viewer->checkmateProbability();
+  threatmateLabel->setText(QString::fromUtf8("詰めろ確率: %1 %2")
+			   .arg(threatmate_probability.first*100,0,'g',3)
+			   .arg(threatmate_probability.second*100,0,'g',3));
+  threatmateLabel->setRate(threatmate_probability.first);
   filenameLabel->setText(viewer->getFilename());
 
 #ifdef USE_TOKYO_CABINET
