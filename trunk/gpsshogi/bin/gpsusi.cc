@@ -56,17 +56,26 @@ struct ThreadRun
     __attribute__((force_align_arg_pointer))
 #endif
   {
-#ifdef _WIN32
     {
       const int offset = align_success();
-      if (offset)
+      if (offset) {
 	std::cerr << "stack adjust error " << offset << "\n";
+	return;
+      }
     }
-#endif
-    const int time = (search_state->state().getTurn() == BLACK) ? btime : wtime;
-    // usi does not tell us the time limit initially we have at the start position
-    const int initial_time_guess = time + time / (201 - std::min(200, (int)moves.size())) * moves.size();
-    move = player->selectBestMove(*search_state, initial_time_guess/1000, (initial_time_guess-time)/1000, byoyomi/1000);
+    try
+    {
+      const int time = (search_state->state().getTurn() == BLACK) ? btime : wtime;
+      // usi does not tell us the time limit initially we have at the start position
+      const int initial_time_guess = time + time / (201 - std::min(200, (int)moves.size())) * moves.size();
+      move = player->selectBestMove(*search_state, initial_time_guess/1000, (initial_time_guess-time)/1000, byoyomi/1000);
+    }
+    catch (std::exception& e) {
+      std::cerr << "search failed by exception: " << e.what() << "\n";
+    }
+    catch (...) {
+      std::cerr << "search failed\n";
+    }
     std::string result = "bestmove " + record::usi::show(move.move);
     std::cout << result << "\n" << std::flush;
     if (debug)
@@ -124,7 +133,10 @@ void setOption(std::string& line)
   if (name == "USI_Hash") {
     size_t value;
     ss >> value_str >> value;
-    OslConfig::setMemoryUseLimit(value*1024*1024);
+    value = std::max(value, (size_t)300);
+    value *= 1024*1024;
+    value = std::min(value, OslConfig::memoryUseLimit());
+    OslConfig::setMemoryUseLimit(value);
   }
 }
 
