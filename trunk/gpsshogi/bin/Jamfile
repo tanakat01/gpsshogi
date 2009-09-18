@@ -3,10 +3,13 @@ exe gpsshogi
       ../../osl/lib//libosl
       /boost//program_options
     : <include>$(TOP)/include
+      <target-os>windows:<library>$(TOP)//tbbmalloc
+
     ;
 
 exe gpsusi
     : gpsusi.cc
       ../../osl/lib//libosl
     : <include>$(TOP)/include
+      <target-os>windows:<library>$(TOP)//tbbmalloc
     ;
