@@ -48,6 +48,7 @@ SearchOptions search_options;
 EvalOptions eval_options;
 MatchOptions match_options("gpsshogi");
 OpeningOptions opening_options;
+int sleep_seconds;
 
 WeightedBook& makeWeightedBook()
 {
@@ -103,6 +104,9 @@ void play(int argc,char **argv)
     ("benchmark-more", 
      po::value<int>(&num_benchmark)->default_value(0),
      "number of problems for benchmark")
+    ("sleep-at-exit", 
+     po::value<int>(&sleep_seconds)->default_value(10),
+     "seconds of sleeping at exit")
     ("help,h", "produce help message")
     ("verbose,v", "produce verbose output")
     ;
@@ -372,14 +376,13 @@ void sleep_before_exit()
 {
   std::cout << std::flush;
   std::cerr << std::flush;
-  if (! game_started)
+  if (! game_started || sleep_seconds <= 0)
     return;
-  const int seconds = 10;
-  std::cerr << "sleeping " << seconds << " seconds before exit\n";
+  std::cerr << "sleeping " << sleep_seconds << " seconds before exit\n";
 #ifdef __MINGW32__
-  Sleep(seconds);
+  Sleep(sleep_seconds);
 #else
-  sleep(seconds);
+  sleep(sleep_seconds);
 #endif
 }
 
