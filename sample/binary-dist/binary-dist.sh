@@ -68,6 +68,9 @@ TMP_DIR=/dev/shm/gpsshogi
 if [ "$OS" = windows ] ; then
   BJAM_OPTIONS="$BJAM_OPTIONS -sJAMUNAME=CYGWIN"
   BJAM_COMMANDS="$BJAM_COMMANDS address-model=32 instruction-set=$ARCH cxxflags=-fno-strict-aliasing toolset=gcc-4.2 target-os=windows"
+else if [ "$ARCH" = pentium4 ]; then
+  BJAM_COMMANDS="$BJAM_COMMANDS address-model=32 instruction-set=$ARCH architecture=x86"
+fi
 fi
 
 ##
@@ -151,8 +154,9 @@ cp dist-smp/release/usr/bin/* $SMP_EXE
 if [ $OS = windows ] ; then
   cp /usr/share/doc/mingw32-runtime/mingwm10.dll.gz $TMP_DIR
   gunzip $TMP_DIR/mingwm10.dll.gz
+  chmod a+x $TMP_DIR/mingwm10.dll
   for dir in $SINGLE_EXE $SMP_EXE ; do
-    cp $TMP_DIR/mingwm10.dll $dir
+    cp -p $TMP_DIR/mingwm10.dll $dir
   done
 fi
 
