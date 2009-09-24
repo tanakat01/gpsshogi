@@ -43,7 +43,7 @@ int num_correct=0, num_total=0;
 int seconds;
 int verbose = 2;
 bool show_pv = false;
-
+unsigned int multi_pv;
 boost::scoped_ptr<misc::log::PerformanceLog> logger;
 int main(int argc, char **argv)
 {
@@ -55,7 +55,6 @@ int main(int argc, char **argv)
   po::options_description other_options("Other options");
   other_options.add_options()
     ("help", "produce help message")
-    ("realization-probability,C", "use realization-probability (this is default unless USE_FULL_WIDTH is defined)")
     ("self-play,c", "play continuously by self-play")
     ("forward,f",
      po::value<size_t>(&go_forward)->default_value(0),
@@ -69,6 +68,9 @@ int main(int argc, char **argv)
     ("show-pv",
      po::value<bool>(&show_pv)->default_value(false),
      "Output PV of best move and correct move if exist.")
+    ("multi-pv",
+     po::value<unsigned int>(&multi_pv)->default_value(0),
+     "Conduct multi-pv search if greater than zero (only effective in search with AlphaBeta2).")
     ("verbose,v", 
      po::value<int>(&verbose)->default_value(2),
      "set verboseness")
@@ -296,6 +298,8 @@ void processFile(const char *filename)
   AlphaBetaType searcher(state,checker,&table,recorder);
   searcher.setNextIterationCoefficient(3.0);
   searcher.setHistory(history);
+  if (multi_pv)
+    searcher.enableMultiPV(multi_pv);
   MoveWithComment pv;
   best_move = searcher.computeBestMoveIteratively
     (search_options.search_limit, 
