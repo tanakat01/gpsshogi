@@ -4,6 +4,7 @@
 #include "gpsshogi/revision.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/game_playing/gameState.h"
+#include "osl/search/alphaBeta2.h"
 #include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/record/kakinoki.h"
 #include "osl/record/record.h"
@@ -111,6 +112,7 @@ int main(int argc, char **argv)
 
 void analyze(const NumEffectState& src, const vector<Move>& moves)
 {
+  static double scale = eval::ml::OpenMidEndingEval::captureValue(newPtypeO(WHITE,PAWN))/200.0;
   std::cerr << src;
   game_playing::AlphaBeta2OpenMidEndingEvalPlayer player;
   player.setNextIterationCoefficient(3.0);
@@ -132,7 +134,8 @@ void analyze(const NumEffectState& src, const vector<Move>& moves)
   search::TimeAssigned time(MilliSeconds::Interval(sec*1000));
 
   const MilliSeconds start_time = MilliSeconds::now();
-  MoveWithComment move = player.searchWithSecondsForThisMove(state, time);
+  search::AlphaBeta2SharedRoot root_info;
+  MoveWithComment move = player.analyzeWithSeconds(state, time, root_info, 200);
   const MilliSeconds finish_time = MilliSeconds::now();
   const double consumed = (finish_time - start_time).toSeconds();
 
@@ -144,36 +147,72 @@ void analyze(const NumEffectState& src, const vector<Move>& moves)
   {
     for (size_t i=0; i<move_number-1; ++i)
       ApplyMoveOfTurn::doMove(s, moves[i]);
-    ret << record::ki2::show(moves[move_number-1], s) << "]\n";
-    ret_en << record::psn::showXP(moves[move_number-1]) << "]\n";
+    ret << record::ki2::show(moves[move_number-1], s) << "]";
+    ret_en << record::psn::showXP(moves[move_number-1]) << "]";
     ApplyMoveOfTurn::doMove(s, moves[move_number-1]);
   }
-  ret << "  " << move.value;
-  ret_en << "  " << move.value;
+  ret << " " << move.value;
+  ret_en << " " << move.value;
+  const Move last_move = move_number ? moves[move_number-1] : Move();
   if (move.move.isNormal())
   {
-    ret << ' ' << record::ki2::show(move.move, s, move_number ? moves[move_number-1] : Move());
+    ret << ' ' << record::ki2::show(move.move, s, last_move);
     ret_en << ' ' << record::psn::showXP(move.move);
     ApplyMoveOfTurn::doMove(s, move.move);      
-    for (size_t i=0; i<move.moves.size(); ++i) {
+    for (size_t i=0; i<std::min((size_t)10, move.moves.size()); ++i) {
       ret << record::ki2::show(move.moves[i], s, i ? move.moves[i-1] : move.move);
       ret_en << ' ' << record::psn::showXP(move.moves[i]);
       ApplyMoveOfTurn::doMove(s, move.moves[i]);      
     }
   }
-  ret << " (" << consumed << " sec)";
-  ret_en << " (" << consumed << " sec)";
+  ret << " (" << (int)consumed << " sec)";
+  ret_en << " (" << (int)consumed << " sec)";
+
+  // other moves
+  if (move.move.isNormal() && root_info.last_pv.size() > 1)
+  {
+    const int root_limit = root_info.last_pv.back().depth;
+    const vector<search::RootPV>& last_pv = root_info.last_pv;
+
+    // sort by evaluation values
+    vector<std::pair<int,search::SearchState2::PVVector> > others;
+    for (int i=last_pv.size()-1; i>=0 && last_pv[i].depth == root_limit; --i) {
+      if (last_pv[i].pv.empty() || last_pv[i].pv[0] == move.move)
+	continue;
+      others.push_back(std::make_pair(last_pv[i].eval/scale*eval::delta(src.getTurn()),
+				      last_pv[i].pv));
+    }
+    if (! others.empty()) {
+      std::sort(others.begin(), others.end());
+      for (int i=others.size()-1; i>=0; --i) {
+	ret << " / " << static_cast<int>(others[i].first*eval::delta(src.getTurn()));
+	ret_en << " / " << static_cast<int>(others[i].first*eval::delta(src.getTurn()));
+	s = src;
+	const Move move = others[i].second[0];
+	ret << ' ' << record::ki2::show(move, s, last_move);
+	ret_en << ' ' << record::psn::showXP(move);
+	ApplyMoveOfTurn::doMove(s, move);      
+	for (size_t j=1; j<std::min((size_t)4, others[i].second.size()); ++j) {
+	  const Move move = others[i].second[j];
+	  ret << record::ki2::show(move, s, others[i].second[j-1]);
+	  ret_en << ' ' << record::psn::showXP(move);
+	  ApplyMoveOfTurn::doMove(s, move);      
+	}
+      }
+    }
+  }
+
   // japanese
   std::string utf8 = misc::IconvConvert::convert("EUC-JP", "UTF-8", ret.str());
   std::ostringstream outfile;
   outfile << "analyses" << std::setw(3) << std::setfill('0') << move_number << ".txt";
   std::ofstream os(outfile.str().c_str());
-  os << utf8;
+  os << utf8 << "\n";
   // english
   std::ostringstream outfile_en;
   outfile_en << "analyses" << std::setw(3) << std::setfill('0') << move_number << "-en.txt";
   std::ofstream os_en(outfile_en.str().c_str());
-  os_en << ret_en.str();
+  os_en << ret_en.str() << "\n";
 }
 
 
