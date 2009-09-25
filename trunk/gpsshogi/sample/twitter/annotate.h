@@ -9,6 +9,8 @@
 #include "osl/record/ki2.h"
 #include "osl/record/psn.h"
 #include "osl/record/kanjiCode.h"
+#include "osl/apply_move/applyMove.h"
+#include <boost/lexical_cast.hpp>
 
 void explain(const osl::NumEffectState& state, const osl::annotate::AnalysesResult& shared,
 	     std::string& japanese_euc, std::string& english)
@@ -133,9 +135,12 @@ void explain(const osl::NumEffectState& state, const osl::annotate::AnalysesResu
       japanese_euc += "あるいは";
     else
       japanese_euc += "仮に";
-    japanese_euc += "質駒の";
-    for (size_t i=0; i<shared.threatmate_if_more_pieces.board_ptype.size(); ++i)
-      japanese_euc += ki2::show(shared.threatmate_if_more_pieces.board_ptype[i]);
+    japanese_euc += "盤上の";
+    for (size_t i=0; i<shared.threatmate_if_more_pieces.board_ptype.size(); ++i) {
+      const Piece p = shared.threatmate_if_more_pieces.board_ptype[i];
+      japanese_euc += ki2::show(unpromote(p.ptype()));
+      japanese_euc += "(" + ki2::show(p.position()) + ")";
+    }
     if (shared.threatmate_if_more_pieces.board_ptype.size() > 1)
       japanese_euc += "のいずれか";
     japanese_euc += "が";
@@ -154,11 +159,32 @@ void explain(const osl::NumEffectState& state, const osl::annotate::AnalysesResu
 	english += " and ";
       else if (i)
 	english += ", ";
-      english += Ptype_Table.getName(shared.threatmate_if_more_pieces.board_ptype[i]);
+      const Piece p = shared.threatmate_if_more_pieces.board_ptype[i];
+      english += Ptype_Table.getName(unpromote(p.ptype()));
+      english += "(" + psn::show(p.position()) + ")";
     }
     english += ".  ";
   }
-
+  if (! shared.vision.pv.empty())
+  {
+    const vector<Move>& pv = shared.vision.pv;
+    japanese_euc += "続けて指せるなら";
+    english += "Threat to ";
+    english += ((state.getTurn() == BLACK) ? "Sente: " : "Gote: ");
+    NumEffectState s = state;
+    s.changeTurn();
+    for (size_t i=0; i<std::min(pv.size(), (size_t)3); ++i) {
+      japanese_euc += record::ki2::show(pv[i], s);
+      english += record::psn::showXP(pv[i])+' ';
+      ApplyMoveOfTurn::doMove(s, pv[i]);
+    }
+    japanese_euc += "("+boost::lexical_cast<std::string>(shared.vision.cur_eval);
+    japanese_euc += " → ";
+    japanese_euc += boost::lexical_cast<std::string>(shared.vision.eval)+"). "; 
+    english += "("+boost::lexical_cast<std::string>(shared.vision.cur_eval); 
+    english += " -> ";
+    english += boost::lexical_cast<std::string>(shared.vision.eval)+").  "; 
+  }
 }
 
 

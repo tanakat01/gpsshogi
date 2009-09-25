@@ -55,6 +55,12 @@ getopts('k:u:S:s:e:Tt:R', \%options);
 # ./analyze.pl -u http://live3.shogi.or.jp/ryuou/kifu/data/ryuou20090911.kif  -S 180 -s 48 -t title -k 32169
 # 2009-09-15 第57期王座戦五番勝負第2局 羽生善治王座　対　山崎隆之七段
 # ./analyze.pl -u http://live3.shogi.or.jp/ouza/kifu/data/ouza20090916.kif  -S 180 -s 30 -t title -k 32169
+# 2009-09-18 第3回朝日杯将棋オープン戦一次予選 宮田敦史五段-長岡俊勝アマ
+# ./analyze.pl -u http://live3.shogi.or.jp/asahi/kifu/data/20090918asahi_11.kif -S 120 -s 35 -t title
+# 2009-09-23 第3回朝日杯将棋オープン戦一次予選 松本佳介六段-清水上徹アマ
+# ./analyze.pl -u http://live3.shogi.or.jp/asahi/kifu/data/20090923asahi_11.kif -S 120 -s 35 -t title
+# 2009-09-25 第57期王座戦五番勝負第3局 羽生善治王座 対 山崎隆之七段
+# ./analyze.pl -u http://live3.shogi.or.jp/ouza/kifu/data/ouza20090925.kif -S 180 -s 20 -t title
 
 my $name = "gpsshogi";
 my $name_en = "gpsshogi_en";
@@ -100,7 +106,10 @@ sub announce_title ($$$) {
   my $name = "gpsshogi ";
   if ($cont) {
     $name = " ( " . $name;
-    $url = $url . " ) ";
+    # $url = $url . " ) ";
+    $url = ")";
+  } else {
+    $url = "";
   }
   say($name . $version . " (max " . $seconds . " sec)  \n" . $title . " " . $url);
   say_en($name . $version . " (max " . $seconds . " sec)  \n" . " " . $url);
