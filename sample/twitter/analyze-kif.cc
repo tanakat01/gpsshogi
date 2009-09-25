@@ -24,7 +24,7 @@ using namespace osl;
 
 void analyze(const NumEffectState& state, const vector<Move>& moves);
 void analyze_root(const NumEffectState& state, const vector<Move>& moves);
-size_t move_number;
+size_t move_number, multi_pv;
 int seconds, min_seconds;
 bool root_info;
 int main(int argc, char **argv)
@@ -45,6 +45,8 @@ int main(int argc, char **argv)
     ("root-info,i",
      po::value<bool>(&root_info)->default_value(false),
      "analyze characteristics of root position and the previous move (do not search best move)")
+    ("multi-pv", po::value<size_t>(&multi_pv)->default_value(300),
+     "specify move number")
     ("version", "Show revision number")
     ("help,h", "Show help message");
   po::variables_map vm;
@@ -135,7 +137,7 @@ void analyze(const NumEffectState& src, const vector<Move>& moves)
 
   const MilliSeconds start_time = MilliSeconds::now();
   search::AlphaBeta2SharedRoot root_info;
-  MoveWithComment move = player.analyzeWithSeconds(state, time, root_info, 200);
+  MoveWithComment move = player.analyzeWithSeconds(state, time, root_info, multi_pv);
   const MilliSeconds finish_time = MilliSeconds::now();
   const double consumed = (finish_time - start_time).toSeconds();
 
@@ -165,8 +167,8 @@ void analyze(const NumEffectState& src, const vector<Move>& moves)
       ApplyMoveOfTurn::doMove(s, move.moves[i]);      
     }
   }
-  ret << " (" << (int)consumed << " sec)";
-  ret_en << " (" << (int)consumed << " sec)";
+  ret << " (" << (int)consumed << "sec)";
+  ret_en << " (" << (int)consumed << "sec)";
 
   // other moves
   if (move.move.isNormal() && root_info.last_pv.size() > 1)
