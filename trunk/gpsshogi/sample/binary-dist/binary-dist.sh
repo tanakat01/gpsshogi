@@ -213,6 +213,12 @@ for dir in $SINGLE_EXE $SMP_EXE ; do
   if [ "$OS" = windows ] ; then
     install_txt /usr/share/doc/mingw32-runtime/copyright $dir/copyright.mingw
   fi
+
+  # TBB
+  if [ "$OS" = windows ] ; then
+    install_txt /usr/share/doc/libtbb-dev/copyright $dir/copyright.tbb
+    install_txt /usr/share/common-licenses/GPL-2 $dir/GPL-2
+  fi
 done
 
 
