@@ -57,8 +57,8 @@ sub get_record_info ($)
     my ($record) = @_;
     $record->{moves} = 0;
     $record->{result} = 'unknown';
-    open CSA, $record->{file}
-	|| die "$!";
+    open (CSA, $record->{file})
+	|| die "open $!";
     while (<CSA>) {
 	chomp;
 	if (/^[+-][0-9][0-9][0-9][0-9]/) {
@@ -190,10 +190,10 @@ sub write_match ($$$$) {
     return (1, $count, $filename, $latest);
 }
 
-my $ire = '[A-Za-z0-9_@-]+';
+my $ire = '[A-Za-z0-9_@.-]+';
 foreach my $dir (@ARGV) {
-    opendir DIR, $dir
-	|| die "$!";
+    opendir (DIR, $dir)
+	|| die "open $dir $!";
     $event = basename $dir;
     while (my $file=readdir(DIR)) {
 	next
@@ -228,7 +228,7 @@ foreach my $dir (@ARGV) {
     closedir DIR;
 }
 
-my $INDEX = new FileHandle "> index.html"
+my $INDEX = (new FileHandle "> index.html")
     || die "open $!";
 print $INDEX '<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">'."\n";
 print $INDEX '<html lang="ja">'."<head><title>Game Summary</title>\n"
@@ -319,7 +319,7 @@ foreach my $ym (sort {$b cmp $a} keys %matches) {
 
     make_table($INDEX, $ym, $pair_table, $pair_list);
 
-    my $YM = new FileHandle "> $ym.html"
+    my $YM = (new FileHandle "> $ym.html")
 	|| die "open $!";
     print $YM '<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">'."\n";
     print $YM '<html lang="ja">'."<head><title>Game Summary $ym</title>\n"

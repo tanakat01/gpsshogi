@@ -17,11 +17,11 @@ my $user = undef;
 my $user_plus = undef;
 my $user_at = undef;
 my $show_self_play = 0;
-my $view = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/index.cgi?go_last=on&amp;csa=";
+my $view = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view-a/index.cgi?go_last=on&amp;csa=";
 my $table = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/latest-table.cgi?";
 my $show_player = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/show-player.cgi?";
 
-my $ire = '[A-Za-z0-9_@-]+';
+my $ire = '[A-Za-z0-9_@.-]+';
 
 my @todays_result = (0,0,0);
 my %todays_win;
@@ -30,7 +30,7 @@ my %todays_loss;
 my @year_result = (0,0,0);
 my %year_win;
 my %year_loss;
-my $range = 365;
+my $range = 7;
 
 sub make_today ($) {
     my ($offset) = @_;
@@ -70,7 +70,7 @@ sub diff_str ($) {
 
 sub make_date($){
     my ($record) = @_;
-    return $record->{month} . $record->{date}
+    return $record->{year} . $record->{month} . $record->{date}
 	. $record->{hour} . $record->{minute} . $record->{second};
 }
 
@@ -129,9 +129,12 @@ sub player_link ($) {
 }
 
 sub day_link ($) {
-    my ($range) = @_;
+    my ($link_range) = @_;
+    my $content = $link_range;
+    $content = "[".$content."]"
+      if ($link_range == $range);
     return '<a href="'.$show_player.'&amp;user='.$user
-	.'&amp;range='.$range.'">'."$range</a>";
+	.'&amp;range='.$link_range.'">'.$content."</a>";
 }
 
 ### migrated from bi.pl
@@ -210,7 +213,9 @@ sub pickup ($$$$$$) {
 	$record->{reason} = $reason;
 	next
 	    unless (($record->{year} == $year)
-		    && ($record->{month} >= $mon -1));
+		    || ($record->{year} == $year-1
+			&& ($record->{month} >= $mon))
+		   );
 	next
 	    if ($user
 		&& $record->{sente} !~ /^$user(@.*)*$/
@@ -363,7 +368,7 @@ if ($query->param) {
 	$filter = $query->param('filter');
     }
     if (defined $query->param('user')
-	&& ($query->param('user') =~ /^[A-Za-z0-9-_@\+]+$/)) {
+	&& ($query->param('user') =~ /^[A-Za-z0-9-_@\+.]+$/)) {
 	$user = $query->param('user');
 	$user_at = $user;
 	$user =~ s/@[^+]*//;

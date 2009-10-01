@@ -5,7 +5,7 @@ use FileHandle;
 my %finished;
 my %playing;
 
-my $ire = '[A-Za-z0-9_@-]+';
+my $ire = '[A-Za-z0-9_@.-]+';
 
 my $clear_finished = 1;
 
@@ -38,6 +38,7 @@ sub get_record_info ($$)
     $record->{moves} = 0;
     $record->{result} = 'unknown';
     $record->{time} = [0,0];
+    $record->{summary} = $record->{reason} = $record->{win} = $record->{lose} = "N/A";
     my $turn = 0;
     open (CSA, $dir . "/" . $record->{file})
 	|| die "$!";
@@ -110,7 +111,7 @@ sub add_record ($$$) {
 sub update ($$) {
     %playing = ();
     my ($dir, $verbose) = @_;
-    opendir DIR, $dir || die "opendir $dir !";
+    opendir(DIR, $dir) || warn "opendir $dir !";
     while (my $file=readdir(DIR)) {
 	next
 	    if $file =~ /^\./;
@@ -134,7 +135,8 @@ sub update ($$) {
 	    $playing{$file} = $record;
 	}
     }
-    closedir DIR;
+    closedir(DIR)
+      || warn "closedir $dir: $!";
     my $playing_fh = new FileHandle "> playing.txt" || die "open $!";
     foreach my $file (keys %playing) {
 	my $record = $playing{$file};
@@ -159,11 +161,14 @@ my $dir = make_directory($now);
 my $dir_yesterday = make_directory($now-86400);
 
 while (1) {
-    update($dir_yesterday, 1);
-    update($dir, 1);
+    update($dir_yesterday, 0);
+    update($dir, 0);
 
     $now = time;
-    $dir = make_directory($now);
+    my $new_dir = make_directory($now);
+    print STDERR $new_dir."\n"
+	if ($new_dir ne $dir);
+    $dir = $new_dir;
     $dir_yesterday = make_directory($now-86400);
     sleep 5;
 }
