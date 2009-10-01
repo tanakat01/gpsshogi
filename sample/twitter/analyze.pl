@@ -7,60 +7,6 @@ my %options;
 getopts('k:u:S:s:e:Tt:R', \%options);
 
 # -T write twitter, -k stopprocess
-# ./analyze.pl -u http://live3.shogi.or.jp/kisei/kifu/data/kisei20090717.kif -S 20 -s 35 -e 36
-# ./analyze.pl -u http://www5.hokkaido-np.co.jp/50oui-challenge/text.php -S 20 -s 35 -e 36
-# 2009-07-21 echo '2009年7月21日　第22期竜王戦決勝トーナメント 羽生善治名人　対　片上大輔六段' > title
-# ./analyze.pl -u http://live3.shogi.or.jp/ryuou/kifu/data/ryuou20090721.kif -S 120 -s 35 -e 36 -t title -k 12557
-# 2009-07-22 王位戦
-# ./analyze.pl -u http://topics.hokkaido-np.co.jp/50oui-2/2009oui2.kif -S 300 -s 25 -t title -k 12557
-# 2009-07-23 第22期竜王戦決勝トーナメント 松尾歩七段　対　豊島将之五段
-# ./analyze.pl -u http://live3.shogi.or.jp/ryuou/kifu/data/ryuou20090723.kif -S 60 -s 75 -t title -k 12557
-# 2009-07-25 第3期マイナビ女子オープン予選 先手：里見香奈倉敷藤花 後手：石橋幸緒女流王位
-# 103手目まで91手目の指手の棋譜の記載に誤り
-# ./analyze.pl -u http://mynavi-open.jp/090725/090725_1-1_b.kif -S 30 -s 43 -t title -k 12557
-# 2009-07-27 第57期王座戦挑戦者決定戦 中川大輔七段　対　山崎隆之七段
-# ./analyze.pl -u http://live3.shogi.or.jp/ouza/kifu/data/ouza20090727.kif -S 120 -s 20 -t title -k 27167
-# 2009-07-28 第22期竜王戦決勝トーナメント 久保利明棋王　対　松尾歩七段
-# ./analyze.pl -u http://live3.shogi.or.jp/ryuou/kifu/data/ryuou20090728.kif -S 120 -s 20 -t title -k 27167
-# 2009-07-30 第50期王位戦第3局
-# ./analyze.pl -u http://www.kobe-np.co.jp/50oui/text.html -S 180 -s 30 -t title -k 27167
-# ./analyze.pl -u http://www4.kobe-np.co.jp/50oui/kifu/ -S 180 -s 42 -t title -k 27167 -R
-# 2009-08-01 第3回朝日杯将棋オープン戦一次予選 2009年8月1日　北浜健介七段 − 金内辰明アマ
-# ./analyze.pl -u http://live3.shogi.or.jp/asahi/kifu/data/20090801asahi_11.kif -S 90 -s 30 -t title -k 27167 -T
-# 2009-08-03 第3回朝日杯将棋オープン戦一次予選 飯塚祐紀六段 - 長岡俊勝アマ
-# ./analyze.pl -u http://live3.shogi.or.jp/asahi/kifu/data/20090803asahi_11.kif -S 90 -s 30 -t title -k 6597
-# 2009-08-04 第５０期王位戦 第４局
-# ./analyze.pl -u http://event.nishinippon.co.jp/shogi/oui/50oui/kifu/2009oui.kif -S 180 -s 30 -t title -k 6597
-# 2009-08-07 第22期竜王戦決勝トーナメント 羽生善治名人　対　森内俊之九段
-# ./analyze.pl -u http://live3.shogi.or.jp/ryuou/kifu/data/ryuou20090807.kif -S 250 -s 30 -t title -k 6597
-# 2009-08-10 第22期竜王戦決勝トーナメント 深浦康市王位　対　久保利明棋王
-# ./analyze.pl -u http://live3.shogi.or.jp/ryuou/kifu/data/ryuou20090810.kif -S 180 -s 30 -t title -k 6597
-# 2009-08-15 第3回朝日杯将棋オープン戦一次予選 千葉幸生五段 − 清水上徹アマ
-# ./analyze.pl -u http://live3.shogi.or.jp/asahi/kifu/data/20090815asahi_11.kif -S 120 -s 25 -t title -k 24547
-# 第3回朝日杯将棋オープン戦一次予選 上野裕和五段 − 清水上徹アマ
-# ./analyze.pl -u http://live3.shogi.or.jp/asahi/kifu/data/20090815asahi_12.kif -S 120 -s 25 -t title -k 24547
-# 2009-08-17 第22期竜王戦決勝トーナメント　挑戦者決勝決定三番勝負
-# ./analyze.pl -u http://live3.shogi.or.jp/ryuou/kifu/data/ryuou20090817.kif -S 180 -s 20 -t title -k 27385
-# 2009-08-18 第58期王座戦一次予選 塚田泰明九段　対　石橋幸緒女流王位
-# ./analyze.pl -u http://live3.shogi.or.jp/ouza/kifu/data/ouza20090818.kif -S 180 -s 20 -t title -k 27385
-# 2009-08-20 第50期王位戦 第5局 http://www3.topics.or.jp/50oui/kifu/
-# ./analyze.pl -u http://www3.topics.or.jp/50oui/kifu/ -S 180 -s 40 -t title -k 10711
-# 2009-09-01 第22期竜王戦　挑戦者決定三番勝負 〔第2局〕　深浦康市王位　対　森内俊之九段
-# ./analyze.pl -u http://live3.shogi.or.jp/ryuou/kifu/data/ryuou20090901.kif -S 180 -s 25 -t title -k 30438
-# 2009-09-04 第57期王座戦五番勝負第1局 羽生善治王座　対　山崎隆之七段
-# ./analyze.pl -u http://live3.shogi.or.jp/ouza/kifu/data/ouza20090904.kif -S 180 -s 15 -t title -k 30438
-# 2009-09-08 第５０期王位戦　第６局 先手 木村一基八段  後手 深浦康市王位
-# ./analyze.pl -u http://www.chunichi.co.jp/s/igo-shogi/shogi/kifu/s1205.html  -S 180 -s 30 -t title -k 32169
-# 2009-09-11 第22期竜王戦　挑戦者決定三番勝負 〔第3局〕　深浦康市王位　対　森内俊之九段
-# ./analyze.pl -u http://live3.shogi.or.jp/ryuou/kifu/data/ryuou20090911.kif  -S 180 -s 48 -t title -k 32169
-# 2009-09-15 第57期王座戦五番勝負第2局 羽生善治王座　対　山崎隆之七段
-# ./analyze.pl -u http://live3.shogi.or.jp/ouza/kifu/data/ouza20090916.kif  -S 180 -s 30 -t title -k 32169
-# 2009-09-18 第3回朝日杯将棋オープン戦一次予選 宮田敦史五段-長岡俊勝アマ
-# ./analyze.pl -u http://live3.shogi.or.jp/asahi/kifu/data/20090918asahi_11.kif -S 120 -s 35 -t title
-# 2009-09-23 第3回朝日杯将棋オープン戦一次予選 松本佳介六段-清水上徹アマ
-# ./analyze.pl -u http://live3.shogi.or.jp/asahi/kifu/data/20090923asahi_11.kif -S 120 -s 35 -t title
-# 2009-09-25 第57期王座戦五番勝負第3局 羽生善治王座 対 山崎隆之七段
-# ./analyze.pl -u http://live3.shogi.or.jp/ouza/kifu/data/ouza20090925.kif -S 180 -s 20 -t title
 
 my $name = "gpsshogi";
 my $name_en = "gpsshogi_en";
@@ -103,13 +49,11 @@ sub announce_title ($$$) {
   open (PROG, "./analyze-kif --version|") || die "open $!";
   my $version = <PROG>; chomp $version;
   close PROG;
+  $url =~ s|http://||;
   my $name = "gpsshogi ";
   if ($cont) {
     $name = " ( " . $name;
-    # $url = $url . " ) ";
-    $url = ")";
-  } else {
-    $url = "";
+    $url = $url . " ) ";
   }
   say($name . $version . " (max " . $seconds . " sec)  \n" . $title . " " . $url);
   say_en($name . $version . " (max " . $seconds . " sec)  \n" . " " . $url);
