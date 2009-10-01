@@ -11,15 +11,15 @@ my $event = "LATEST";
 my $filter = undef;
 my $user = undef;
 my $show_self_play = 0;
-my $view = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/index.cgi?go_last=on&amp;csa=";
+my $view = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view-a/index.cgi?go_last=on&amp;csa=";
 my $table = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/latest-table.cgi?";
 my $show_player = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/show-player.cgi?";
 
-my $ire = '[A-Za-z0-9_@-]+';
+my $ire = '[A-Za-z0-9_@.-]+';
 
 sub make_date($){
     my ($record) = @_;
-    return $record->{month} . $record->{date}
+    return $record->{year} . $record->{month} . $record->{date}
 	. $record->{hour} . $record->{minute} . $record->{second};
 }
 
@@ -81,8 +81,11 @@ sub pickup_index ($$$) {
 	$record->{result} = $result;
 	$record->{reason} = $reason;
 	next
-	    unless (($record->{year} == $year)
-		    && ($record->{month} >= $mon -1));
+	  unless (($record->{year} == $year
+		   && $record->{month} >= $mon -1)
+		  || ($record->{year} == $year-1
+		      && ($record->{month} >= $mon+11))
+		   );
 	next
 	    if ($user
 		&& $record->{sente} !~ /^$user(@.*)*$/
@@ -192,7 +195,7 @@ print $query->start_html(-title=>'Recent Game Records', -encoding=>"EUC-JP",
 );
 
 my $begin = 0;
-my $step = 50;
+my $step = 40;
 if ($query->param) {
     if (defined $query->param('begin')
 	&& ($query->param('begin') =~ /^\d+$/)) {
