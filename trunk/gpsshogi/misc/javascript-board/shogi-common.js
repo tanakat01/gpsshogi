@@ -303,7 +303,7 @@ Board.prototype.setTurn = function(turn) {
   this.turn = turn;
 }
 
-Board.prototype.getTurn = function(turn) {
+Board.prototype.getTurn = function() {
   return this.turn;
 }
 
@@ -311,7 +311,7 @@ Board.prototype.setMoves = function(moves) {
   this.moves = moves;
 }
 
-Board.prototype.getMoves = function(moves) {
+Board.prototype.getMoves = function() {
   return this.moves;
 }
 
@@ -520,13 +520,17 @@ function parseCsaBoard(body) {
       for (var i = 0; i < moves.length - length; i++) {
 	move_comments.push("");
       }
-      move_comments.push(line.substring(3, line.length));
+      var data = line.substring(3, line.length);
+      data=String(data).replace(/</g,"&lt;").replace(/>/g,"&gt;");
+      move_comments.push(data);
     } else if (line.substr(0, 8) == "'summary") {
       var length = comments.length;
       for (var i = 0; i < moves.length - length; i++) {
 	comments.push("");
       }
-      comments.push(line.substring(1, line.length));
+      var data = line.substring(1, line.length);
+      data=String(data).replace(/</g,"&lt;").replace(/>/g,"&gt;");
+      comments.push(data);
     } else if (line.substr(0, 3) == "'* ") {
       var length = comments.length;
       for (var i = 0; i < moves.length - length; i++) {

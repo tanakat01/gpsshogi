@@ -99,6 +99,7 @@ ENV['PATH'] = "/usr/bin"
 
 unless @cgi["csa"].empty?
   url  = @cgi["csa"]
+  url = url.sub("<", "&lt;").sub(">", "&gt;");
   kifu = kifu_download(url)
   go_last = @cgi["go_last"].empty? ? nil : "last"
   move   = @cgi["move_to"].empty? ? nil : @cgi["move_to"]

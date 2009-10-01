@@ -279,18 +279,38 @@ DisplayTable.prototype.updateCommentButton = function(index, comments) {
 
 function csaMoveToKanji(move) {
   var turn = move.substr(0, 1);
-  return ((turn == "+") ? "▲" : "△") + move.substr(3, 1) + kanjiNumber[move.substr(4, 1)] + pieceKanjiMap[move.substr(5, 2)];
+  return ((turn == "+") ? "▲" : "△") + move.substr(3, 1) + kanjiNumber[move.substr(4, 1)] + pieceKanjiMap[move.substr(5, 2)]
+  // + (move.substr(1,2) == "00" ? "(打)" : "")
+  ;
+}
+function csaMoveToKanji2(move, prev) {
+  var pos = move.substr(3,2);
+  var ppos = prev.substr(3,2);
+  if (pos == ppos) {
+    var turn = move.substr(0, 1);
+    return ((turn == "+") ? "▲" : "△") 
+	 + move.substr(3, 1) + kanjiNumber[move.substr(4, 1)]
+	 + "同"
+	 + pieceKanjiMap[move.substr(5, 2)];
+  }
+  return csaMoveToKanji(move);
 }
 
 DisplayTable.prototype.setPlayers = function(black, white) {
   var cell_black = this.table.rows[0].cells[2];
   var cell_white = this.table.rows[1].cells[2];
+  black=String(black).replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  white=String(white).replace(/</g, "&lt;").replace(/>/g, "&gt;");
   cell_black.innerHTML = "先手: " + black;
   cell_white.innerHTML = "後手: " + white;
 }
 
-DisplayTable.prototype.updateMoveNumber = function(n, last_move, consumed) {
-  this.table.rows[2].cells[2].innerHTML = n + "手目" + (last_move ? csaMoveToKanji(last_move)+"まで" : "");
+DisplayTable.prototype.updateMoveNumber = function(n, last_move, consumed, last2_move) {
+  this.table.rows[2].cells[2].innerHTML = n + "手目" 
+    + (last_move 
+     ? (last2_move ? csaMoveToKanji2(last_move, last2_move) : csaMoveToKanji(last_move))
+       +"まで"
+      : "");
 }
 
 DisplayTable.prototype.getSouthCell = function() {
@@ -333,10 +353,11 @@ function BoardManager(table, board, display_id, csa_id, csa_text) {
     row.cells[0].innerHTML = i+1;
     row.cells[0].onclick = closure;
     row.cells[0].style.textAlign = "right";
-    row.cells[1].innerHTML = String(moves[i]).replace(/([+-][0-9]{4}[A-Z]{2})/g, 
-      function (all,s1) { 
-        return csaMoveToKanji(s1);
-    });
+    row.cells[1].innerHTML = i ? csaMoveToKanji2(moves[i], moves[i-1]) : csaMoveToKanji(moves[i]);
+//    row.cells[1].innerHTML = String(moves[i]).replace(/([+-][0-9]{4}[A-Z]{2})/g, 
+//      function (all,s1) { 
+//        return csaMoveToKanji(s1);
+//    });
     row.cells[1].setAttribute("nowrap", "true");
     row.cells[1].setAttribute("class", "clickable");
     row.cells[1].onclick = closure;
@@ -410,7 +431,8 @@ BoardManager.prototype.update = function(update_display) {
     table.updateComment(comment, move_comment);
     table.updateCommentButton(this.index - 1, comments);
     table.updateMoveNumber(this.index, moves[this.index - 1],
-                           current_consumed);
+                           current_consumed,
+	this.index-1 ? moves[this.index - 2] : moves[this.index - 1]);
   }
   if (old_x == 0 && old_y == 0) {
     var turn = turn_symbol == "+";
@@ -440,6 +462,7 @@ BoardManager.prototype.update = function(update_display) {
     table.setPieceOnBoard(x, y, turn_symbol + ptype);
     // update internal state
     board.setPiece(old_x, old_y, false);
+    // board.setPiece(x, y, piece);
     board.setPiece(x, y, turn_symbol + ptype);
   }
   board.setTurn(!board.getTurn());
