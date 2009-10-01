@@ -168,13 +168,16 @@ void explain(const osl::NumEffectState& state, const osl::annotate::AnalysesResu
   if (! shared.vision.pv.empty())
   {
     const vector<Move>& pv = shared.vision.pv;
-    japanese_euc += "続けて指せるなら";
+    japanese_euc += "次の狙いはたぶん";
     english += "Threat to ";
     english += ((state.getTurn() == BLACK) ? "Sente: " : "Gote: ");
     NumEffectState s = state;
     s.changeTurn();
     for (size_t i=0; i<std::min(pv.size(), (size_t)3); ++i) {
-      japanese_euc += record::ki2::show(pv[i], s);
+      if (i == 0)
+	japanese_euc += record::ki2::show(pv[i], s);
+      else
+	japanese_euc += record::ki2::show(pv[i], s, pv[i-1]);
       english += record::psn::showXP(pv[i])+' ';
       ApplyMoveOfTurn::doMove(s, pv[i]);
     }
