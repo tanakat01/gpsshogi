@@ -154,9 +154,17 @@ void Viewer::progressOfState(osl::stl::vector<int>& out)
     out.push_back(progress.progress16().value());
     out.push_back(progress.progress16(osl::BLACK).value());
     out.push_back(progress.progress16(osl::WHITE).value());
+    out.push_back(progress.progressAttack(osl::BLACK).value()-8);
+    out.push_back(progress.progressDefense(osl::BLACK).value()-8);
+    out.push_back(progress.progressAttack(osl::WHITE).value()-8);
+    out.push_back(progress.progressDefense(osl::WHITE).value()-8);
   }
   else
   {
+    out.push_back(0);
+    out.push_back(0);
+    out.push_back(0);
+    out.push_back(0);
     out.push_back(0);
     out.push_back(0);
     out.push_back(0);

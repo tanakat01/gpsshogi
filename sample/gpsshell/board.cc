@@ -157,7 +157,17 @@ Board::showEval(const std::string& name) const
 	      << progress.progress16().value() << " "
 	      << progress.progress16(osl::BLACK).value() << " "
 	      << progress.progress16(osl::WHITE).value() << " "
-	      << std::endl;    
+	      << progress.progressAttack(osl::BLACK).value() << " "
+	      << progress.progressAttack(osl::WHITE).value() << " "
+	      << progress.progressDefense(osl::BLACK).value() << " "
+	      << progress.progressDefense(osl::WHITE).value() << " "
+	      << std::endl;
+    osl::progress::ml::NewProgressData rp = progress.rawData();
+    for (int i=0; i<2; ++i)
+      std::cout << rp.progresses[i] << " " << rp.attack5x5_progresses[i] << " "
+		<< rp.stand_progresses[i] << " " << rp.effect_progresses[i] << " "
+		<< rp.defenses[i] << " " << rp.king_relative_attack[i]
+		<< " " << rp.king_relative_defense[i] << "\n";
   }
   else 
   {

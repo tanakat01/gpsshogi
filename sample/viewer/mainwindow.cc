@@ -266,7 +266,7 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   statusBar()->addWidget(evalLabel);
   connect(evalLabel, SIGNAL(clicked()), viewer, SLOT(evalDebug()));
 
-  progressLabel = new CopyRateLabel(QString::fromUtf8("進行度: 12"),
+  progressLabel = new CopyRateLabel(QString::fromUtf8("進行度: 12 (12 12) (-8 -8 -8 -8)"),
 				    statusBar());
   progressLabel->setAlignment(Qt::AlignHCenter);
   progressLabel->setMinimumSize(progressLabel->sizeHint());
@@ -336,7 +336,9 @@ void MainWindow::updateStatusBar()
   evalLabel->setRate(eval.total / 3000.0);
   osl::stl::vector<int> progress;
   viewer->progressOfState(progress);
-  progressLabel->setText(QString::fromUtf8("進行度: %1 %2 %3").arg(progress[0]).arg(progress[1]).arg(progress[2]));
+  progressLabel->setText(QString::fromUtf8("進行度: %1 (%2 %3) (%4 %5 %6 %7)")
+			 .arg(progress[0]).arg(progress[1]).arg(progress[2])
+			 .arg(progress[3]).arg(progress[4]).arg(progress[5]).arg(progress[6]));
   progressLabel->setRate(progress[0]/16.0);
   const std::pair<double,double> threatmate_probability = viewer->checkmateProbability();
   threatmateLabel->setText(QString::fromUtf8("詰めろ確率: %1 %2")
