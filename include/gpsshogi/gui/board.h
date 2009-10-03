@@ -31,13 +31,17 @@ namespace gpsshogi
       EffectType getEffectType() const {
 	return effect;
       }
+      void highlightLastMove(bool on) { 
+	highlight_enabled = on; 
+	update();
+      }
     protected:
       void paintEvent(QPaintEvent *);
       void mousePressEvent(QMouseEvent *);
       void mouseReleaseEvent(QMouseEvent *);
     public slots:
       void move(osl::Move m);
-      void setState(osl::state::SimpleState state);
+      void setState(osl::state::SimpleState state, osl::Move last_move=osl::Move());
     signals:
       void moved(osl::Move);
       void statusChanged();
@@ -54,7 +58,9 @@ namespace gpsshogi
       osl::state::SimpleState state;
     private:
       bool allowManualMovement;
+      osl::Position highlight;
       EffectType effect;
+      static bool highlight_enabled;
     };
   }
 }

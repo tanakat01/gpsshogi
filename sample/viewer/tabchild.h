@@ -32,6 +32,8 @@ public:
   virtual bool effectEnabled() {
     return false;
   }
+  virtual void highlightLastMove(bool) {
+  }
   virtual QWidget *moveGenerateDialog() = 0;
 };
 

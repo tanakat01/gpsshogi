@@ -13,14 +13,15 @@
 #include <QMouseEvent>
 #endif
 
+bool gpsshogi::gui::Board::highlight_enabled = false;
+
 gpsshogi::gui::Board::Board(osl::state::SimpleState state,
 			    QWidget *parent)
   : AbstractBoard(parent),
     senteView(true), state(state), allowManualMovement(true),
     effect(NONE)
 {
-  QColor color(245, 245, 153); 
-  // (255, 255, 153); // (204, 153, 051);
+  QColor color(255, 255, 223); 
   QPalette palette; 
   palette.setColor(QPalette::Window, color); 
   setPalette(palette); 
@@ -139,18 +140,20 @@ Board::mouseReleaseEvent(QMouseEvent *e)
 void gpsshogi::gui::
 Board::move(osl::Move m)
 {
-  osl::ApplyMoveOfTurn::doMove(state, m);
+  osl::ApplyMoveOfTurn::doMove(state, m);  
+  highlight = m.to();
   emit moved(m);
   emit statusChanged();
   update();
 }
 
 void gpsshogi::gui::
-Board::setState(osl::state::SimpleState sstate)
+Board::setState(osl::state::SimpleState sstate, osl::Move last_move)
 {
   if (!(state == sstate))
   {
     state = sstate;
+    highlight = last_move.isNormal() ? last_move.to() : osl::Position();
     update();
     emit statusChanged();
   }
@@ -236,6 +239,12 @@ void gpsshogi::gui::Board::paintEvent(QPaintEvent *pe)
 	}
       }
     }
+  }
+  if (highlight_enabled && highlight.isOnBoard()) 
+  {
+    QPoint point = positionToPoint(highlight);
+    QBrush brush(QColor(255, 230, 200));
+    painter.fillRect(point.x(), point.y(), BOX_SIZE, BOX_SIZE, brush);
   }
   painter.end();
   AbstractBoard::paintEvent(pe);

@@ -699,7 +699,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   moveList->clear();
   moveTree->clear();
   initialState = s;
-  osl::game_playing::GameState gameState(s);
+  osl::game_playing::GameState gameState(s);  
   for (int i = 0; i < (int)moves.size(); i++)
   {
     if (moves[i].isInvalid())

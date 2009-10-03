@@ -25,6 +25,7 @@ public:
   void copyBoardAndMoves();
   void enableEffect(bool on);
   bool effectEnabled();
+  void highlightLastMove(bool on);
   virtual osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves) = 0;
   virtual int getLimit() { return 1000; };
 public slots:

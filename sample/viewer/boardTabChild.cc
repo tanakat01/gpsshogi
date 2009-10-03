@@ -96,6 +96,11 @@ bool BoardTabChild::effectEnabled()
   return board->getEffectType() == gpsshogi::gui::Board::BOTH;
 }
 
+void BoardTabChild::highlightLastMove(bool on)
+{
+  board->highlightLastMove(on);
+}
+
 QWidget *BoardTabChild::moveGenerateDialog()
 {
   osl::stl::vector<osl::Move> moves;

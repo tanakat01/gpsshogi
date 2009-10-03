@@ -47,14 +47,16 @@ void BoardAndListTabChild::updateBoard(Q3ListViewItem *li)
     moves.push_back(item->getMove());
   }
   osl::state::SimpleState newState(initialState);
+  osl::Move last_moved;
   for (int i = moves.size() - 1; i >= 0; i--)
   {
     if (moves[i].isInvalid())
       continue;
     osl::ApplyMoveOfTurn::doMove(newState, moves[i]);
+    last_moved = moves[i];
   }
   numMoves = moves.size();
-  board->setState(newState); 
+  board->setState(newState, last_moved); 
 }
 
 void BoardAndListTabChild::forward()

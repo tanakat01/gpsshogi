@@ -227,6 +227,13 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   QAction *evalGraphAction = new QAction(tr("Evaluation Graph"), this);
   evalGraphAction->addTo(viewMenu);
   connect(evalGraphAction, SIGNAL(activated()), viewer, SLOT(openEvalGraph()));  
+  lastMoveAction = new QAction(tr("Highlight &Last Move"), this);
+  connect(lastMoveAction, SIGNAL(toggled(bool)), viewer,
+	  SLOT(highlightLastMove(bool)));
+  lastMoveAction->setToggleAction(true);
+  lastMoveAction->addTo(viewMenu);
+  lastMoveAction->toggle();
+
   menuBar()->insertItem(tr("&File"), fileMenu);
   menuBar()->insertItem(tr("&Edit"), editMenu);
   menuBar()->insertItem(tr("&Go"), goMenu);
