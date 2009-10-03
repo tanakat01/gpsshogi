@@ -786,6 +786,11 @@ void Viewer::enableEffect(bool on)
   ((TabChild *)currentPage())->enableEffect(on);
 }
 
+void Viewer::highlightLastMove(bool on)
+{
+  ((TabChild *)currentPage())->highlightLastMove(on);
+}
+
 void Viewer::notifyEffect(QWidget *widget)
 {
   if (widget->inherits("BoardTabChild"))

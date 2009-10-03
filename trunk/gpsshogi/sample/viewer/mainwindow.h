@@ -27,7 +27,7 @@ private:
   CopyRateLabel *progressLabel;
   CopyRateLabel *threatmateLabel;
   QAction *flipAction;
-  QAction *effectAction;
+  QAction *effectAction, *lastMoveAction;
   CopyLabel *filenameLabel;
   CopyRateLabel *proDBLabel, *blackGpsDBLabel, *whiteGpsDBLabel;
 };
