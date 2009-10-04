@@ -45,7 +45,7 @@ int main(int argc, char **argv)
     ("root-info,i",
      po::value<bool>(&root_info)->default_value(false),
      "analyze characteristics of root position and the previous move (do not search best move)")
-    ("multi-pv", po::value<size_t>(&multi_pv)->default_value(300),
+    ("multi-pv", po::value<size_t>(&multi_pv)->default_value(200),
      "specify move number")
     ("version", "Show revision number")
     ("help,h", "Show help message");

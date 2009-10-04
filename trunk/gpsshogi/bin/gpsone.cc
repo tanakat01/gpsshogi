@@ -73,6 +73,7 @@
 #include "../../osl/lib/eval/see.cc"
 #include "../../osl/lib/eval/ml/weights.cc"
 #include "../../osl/lib/eval/ml/piecePair.cc"
+#include "../../osl/lib/eval/ml/piecePairKing.cc"
 #include "../../osl/lib/eval/ml/openMidEndingEval.cc"
 #include "../../osl/lib/eval/ml/pieceEval.cc"
 #include "../../osl/lib/eval/ml/pin.cc"

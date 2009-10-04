@@ -58,6 +58,9 @@ run-profile-mp: gpsoneprof
 	./gpsoneprof -e test --benchmark-more=16 -B45 -N1
 
 gpsusi gpsshogi gpsone gpsoneprof alphabetastat brinkmate: $(FILE_OSL_ALL)
+gpsusi: gpsusi.o $(FILE_OSL_ALL)
+	$(CXX) -o $@ $(CXXFLAGS) $(OSL_HOME_FLAGS) $(LDFLAGS) $^ $(LDLIBS) $(FILE_TCMALLOC) $(LOADLIBES) -ltbb
+
 
 clean:
 	-rm *.o $(PROGRAMS)
