@@ -52,9 +52,9 @@ gpsoneprof: gpsone.cc gpsshogi.cc
 gpsone-static: gpsone.cc gpsshogi.cc
 	$(CXX) -o $@ $(CXXFLAGS) $(OSL_HOME_FLAGS) $(LDFLAGS) $< $(LDLIBS) $(FILE_TCMALLOC)  $(LOADLIBES)
 
-gpsusione: gpsusione.cc gpsusione.gcda gpsshogi.cc gpsusioneprof
+gpsusione: gpsusione.cc gpsusione.gcda gpsusi.cc gpsusioneprof
 	$(CXX) -o $@ $(CXXFLAGS) $(OSL_HOME_FLAGS) $(PROFILE_USE) $(LDFLAGS) $< $(LDLIBS) $(FILE_TCMALLOC) $(LOADLIBES) -ltbb
-gpsusioneprof: gpsusione.cc gpsshogi.cc
+gpsusioneprof: gpsusione.cc gpsusi.cc
 	$(CXX) -o $@ $(CXXFLAGS) $(OSL_HOME_FLAGS) $(PROFILE_GENERATE) $(LDFLAGS) $< $(LDLIBS) $(FILE_TCMALLOC) $(LOADLIBES) -ltbb
 gpsusione-static: gpsusione.cc gpsusi.cc
 	$(CXX) -o $@ $(CXXFLAGS) $(OSL_HOME_FLAGS) $(LDFLAGS) $< $(LDLIBS) $(FILE_TCMALLOC)  $(LOADLIBES) -ltbb
@@ -66,11 +66,15 @@ run-profile-mp: gpsoneprof
 
 run-profile-usi: gpsusioneprof
 	./gpsusioneprof --profile --benchmark-more=16 --benchmark-seconds=45
+update-gpsusione:
+	rm gpsusioneprof gpsusione
+	$(MAKE) gpsusioneprof RELEASE=t
+	$(MAKE) run-profile-usi
+	$(MAKE) gpsusione RELEASE=t
 
 gpsusi gpsshogi gpsone gpsoneprof alphabetastat brinkmate: $(FILE_OSL_ALL)
 gpsusi: gpsusi.o $(FILE_OSL_ALL)
 	$(CXX) -o $@ $(CXXFLAGS) $(OSL_HOME_FLAGS) $(LDFLAGS) $^ $(LDLIBS) $(FILE_TCMALLOC) $(LOADLIBES) -ltbb
-
 
 clean:
 	-rm *.o $(PROGRAMS)
@@ -80,3 +84,5 @@ light-clean:
 	-rm -rf .deps .objs .gch 
 
 -include $(patsubst %.cc,.deps/%.cc.d,$(SRCS))
+
+.PHONY: all clean light-clean run-profile run-profile-mp run-profile-usi update-gpsusione
