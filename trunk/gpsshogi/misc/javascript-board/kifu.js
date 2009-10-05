@@ -240,7 +240,7 @@ DisplayTable.prototype.updateTime = function(turn, time) {
 }
 
 DisplayTable.prototype.updateComment = function(comment, move_comment) {
-  content = "<textarea style=\"height:150px;\" readonly wrap=off>" + comment + "\n";
+  content = "<textarea style=\"height:150px;\" readonly wrap=on>" + comment + "\n";
   content += String(move_comment).replace(/ *((%[^ ]*)|([+-][0-9]{4}[A-Z]{2}))/g, 
     function (all,s1) { 
       return "\n " + (s1.charAt(0) == '%' 
@@ -341,7 +341,7 @@ function BoardManager(table, board, display_id, csa_id, csa_text) {
   var times = board.getTimes();
   var moves_div = table.getMovesDiv();
   moves_div.style.height = "250px";
-  moves_div.style.width = "10em";
+  moves_div.style.width = "11em";
   moves_div.style.overflow = "scroll";
   moves_div.style.fontFamily = "monospace";
   moves_div.setAttribute("class", "moves");
