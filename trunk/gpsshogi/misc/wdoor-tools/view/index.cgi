@@ -1,53 +1,42 @@
 #!/usr/bin/ruby
-#    Copyright (C) 2006  Daigo Moriwaki <daigo@debian.org>
+# -*- coding: euc-jp -*-
+# $Id$
 #
-#    This program is free software; you can redistribute it and/or modify
-#    it under the terms of the GNU General Public License as published by
-#    the Free Software Foundation; either version 2 of the License, or
-#    (at your option) any later version.
+# Author:: Team GPS
 #
-#    This program is distributed in the hope that it will be useful,
-#    but WITHOUT ANY WARRANTY; without even the implied warranty of
-#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#    GNU General Public License for more details.
+#--
+# Copyright (C) 2006-2009 Team GPS
 #
-#    You should have received a copy of the GNU General Public License
-#    along with this program; if not, write to the Free Software
-#    Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301 USA
- 
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, write to the Free Software
+# Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+#++
+#
+#
+$:.unshift(File.expand_path(File.dirname(__FILE__)))
 require 'cgi'
 require 'erb'
-require 'open-uri'
-require 'eval_graph.rb'
 require 'stringio'
 require 'digest/sha1'
 
+$KCODE='e'
+require 'download_manager'
+require 'eval_graph'
+require 'kifu2csa'
 
 include ERB::Util
 
-def kifu_download(url)
-  if /\.csa$/ =~ url || /gps.tanaka.ecc.u-tokyo.ac.jp\// =~ url
-    kifu = open(url,
-        "Accept" => "text/plain") do |f|
-      f.read
-    end
-  else
-    cgi = CGI.new("html4")
-    cgi.header("type" => "text/html", "status" => "FORBIDDEN")
-    cgi.out({"content-type" => "text/html"}) do
-      cgi.html do
-        cgi.head {cgi.title{"403 FORBIDDEN"}} +
-        cgi.body do
-          cgi.h1{"403 FORBIDDEN"} +
-          cgi.p{"You don't have permission to access the page you request on this server."}
-        end
-      end
-    end
-    exit
-  end
-  return kifu
-end
-
+FILE_NAME=File.basename(__FILE__)
 
 def first_attack(csa)
   require 'shogi-server'
@@ -99,23 +88,45 @@ ENV['PATH'] = "/usr/bin"
 
 unless @cgi["csa"].empty?
   url  = @cgi["csa"]
-  url = url.sub("<", "&lt;").sub(">", "&gt;");
-  kifu = kifu_download(url)
+  dm = DownloadManager.new(url)
+  kifu = ""
+  begin
+    kifu = dm.kifu_download
+    if dm.is_kifu?
+      flag = (FILE_NAME == "kifu.cgi")
+      kifu = Kifu2Csa.new.kifu_to_csa(kifu, flag)
+    end
+  rescue DownloadManager::ForbiddenError
+    cgi = CGI.new("html4")
+    cgi.header("type" => "text/html", "status" => "FORBIDDEN")
+    cgi.out({"content-type" => "text/html"}) do
+      cgi.html do
+        cgi.head {cgi.title{"403 FORBIDDEN"}} +
+        cgi.body do
+          cgi.h1{"403 FORBIDDEN"} +
+          cgi.p{"You don't have permission to access the page you request on this server."}
+        end
+      end
+    end
+    exit
+  end
   go_last = @cgi["go_last"].empty? ? nil : "last"
   move   = @cgi["move_to"].empty? ? nil : @cgi["move_to"]
   move ||= @cgi["move"].empty? ? nil : @cgi["move"]
   move ||= go_last
   
   # Generate an eval graph
-  file = "cache/" + Digest::SHA1.hexdigest(@cgi["csa"])
-  original_file_name = nil
-  if %r!/(.*?\.csa$)! =~ @cgi["csa"]
-    original_file_name= $1
+  if ! dm.is_kifu?
+    file = "cache/" + Digest::SHA1.hexdigest(@cgi["csa"])
+    original_file_name = nil
+    if %r!/(.*?\.csa$)! =~ @cgi["csa"]
+      original_file_name= $1
+    end
+    file_svg = "#{file}.svg"
+    read(StringIO.new(kifu).readlines, file, original_file_name)
+    str = reformat_svg( open(file_svg){|f| f.read})
+    open(file_svg,"w+") {|f| f << str}
   end
-  file_svg = "#{file}.svg"
-  read(StringIO.new(kifu).readlines, file, original_file_name)
-  str = reformat_svg( open(file_svg){|f| f.read})
-  open(file_svg,"w+") {|f| f << str}
 end
 
  
@@ -143,7 +154,7 @@ __END__
   </style>
 </head>
 <body>
-<h1><a href="index.cgi">CSA Viewer</a></h1>
+<h1><a href="<%=FILE_NAME%>">CSA Viewer</a></h1>
 <% if kifu %>
 <pre id="csa" class="hidden">
 <%= h kifu %></pre>
@@ -155,21 +166,23 @@ __END__
 <script type="text/javascript" src="./kifu.js"></script>
 <script type="text/javascript">makeBoard('board', 'csa' <%= parse_move(move, kifu) %>)</script>
 
+<% if ! dm.is_kifu? %>
 <div style="text-align: center">
 <object width="800" height="500" data="<%=file_svg%>" type="image/svg+xml">
   <param name="src" value="<%=file_svg%>" />
 <a href="<%=file_svg%>">Evaluatin value graph</a>
 </object>
 </div>
+<% end %>
 
-URL: <a href="<%= h url %>"><%= h url %></a>
+URL: <a href="<%= dm.h_url %>"><%= dm.h_url %></a>
 <% end %>
 
 <h2>Input URL</h2>
 <p><a href="http://www.sodan.org/~penny/shogi/kifu.html">棋譜再生用 Javascript 将棋盤</a>を利用して棋譜を表示します。</p>
 
 <div>
-<form method="get" action="index.cgi" enctype="application/x-www-form-urlencoded">
+<form method="get" action="<%=FILE_NAME%>" enctype="application/x-www-form-urlencoded">
 URL for csa file: <input type="text" name="csa" size="80" value="<%=@cgi["csa"]%>" /><br />
 <input type="checkbox" name="go_last" value="on" <%=@cgi["go_last"] == "on" ? 'checked="checked"' : ""%> />show the last state<br />
 <fieldset>
