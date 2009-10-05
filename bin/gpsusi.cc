@@ -1,6 +1,8 @@
 /* gpsusi.cc
  */
 #include "gpsshogi/revision.h"
+#include "benchmark.h"
+
 #include "osl/record/usi.h"
 #include "osl/state/numEffectState.h"
 #include "osl/game_playing/speculativeSearchPlayer.h"
@@ -20,6 +22,8 @@
 #include <boost/scoped_ptr.hpp>
 #include <boost/thread/thread.hpp>
 #include <boost/thread/mutex.hpp>
+#include <boost/program_options.hpp>
+namespace po = boost::program_options;
 #include <tbb/concurrent_queue.h>
 #include <string>
 #include <sstream>
@@ -230,7 +234,6 @@ void play(std::istream& is, std::ostream& os)
     if (line == "isready") {
       eval::ml::OpenMidEndingEval::setUp();
       progress::ml::NewProgress::setUp();
-      eval::ProgressEval::setUp();
       rating::StandardFeatureSet::instance();
       os << "readyok\n";
       if (debug)
@@ -283,16 +286,72 @@ void play(std::istream& is, std::ostream& os)
   }
 }
 
-int main()
+int main(int argc, char **argv)
 {
-    OslConfig::setUsiMode();
-#if OSL_WORDSIZE == 32
-    if (! OslConfig::isMemoryLimitEffective())
-      osl::OslConfig::setNumCPUs(std::min(2, osl::OslConfig::numCPUs()));
+  int num_benchmark, benchmark_seconds;
+  po::options_description options("Options");
+  options.add_options()
+    ("benchmark", "test search performance")
+    ("benchmark-more", 
+     po::value<int>(&num_benchmark)->default_value(0),
+     "number of problems for benchmark")
+    ("benchmark-seconds", 
+     po::value<int>(&benchmark_seconds)->default_value(30),
+     "seconds for benchmark")
+    ("profile", "profile mode (run in 1 thread even when OSL_SMP is defined)")
+    ("help,h", "produce help message")
+    ;
+  po::variables_map vm;
+  try
+  {
+    po::store(po::parse_command_line(argc, argv, options), vm);
+    po::notify(vm);
+  }
+  catch (std::exception& e)
+  {
+    std::cerr << "error in parsing options" << std::endl
+	      << e.what() << std::endl;
+    std::cerr << options << std::endl;
+    throw;
+  }
+  if (vm.count("help")) {
+    std::cerr << options << std::endl;
+    return 0;
+  }
+  if (vm.count("benchmark") || num_benchmark) {
+    eval::ml::OpenMidEndingEval::setUp();
+    progress::ml::NewProgress::setUp();
+    rating::StandardFeatureSet::instance();
+  }
+  if (vm.count("benchmark")) {
+    game_playing::AlphaBeta2OpenMidEndingEvalPlayer player;
+    player.setDepthLimit(2000, 400, 200);
+    player.setNodeLimit(std::numeric_limits<size_t>::max());
+    player.setTableLimit(std::numeric_limits<size_t>::max(), 200);
+    benchmark(player, "", benchmark_seconds);
+    return 0;
+  }
+  if (num_benchmark) {
+#ifdef OSL_SMP
+    if (vm.count("profile"))
+      osl::OslConfig::setNumCPUs(1);
 #endif
-    setvbuf(stdout, NULL, _IONBF, 0);
-    setvbuf(stdin, NULL, _IONBF, 0);
-    play(std::cin, std::cout);
+    game_playing::AlphaBeta2OpenMidEndingEvalPlayer player;
+    player.setDepthLimit(2000, 400, 200);
+    player.setNodeLimit(std::numeric_limits<size_t>::max());
+    player.setTableLimit(std::numeric_limits<size_t>::max(), 200);
+    benchmark_more(player, num_benchmark, benchmark_seconds);
+    return 0;
+  }
+
+  OslConfig::setUsiMode();
+#if OSL_WORDSIZE == 32
+  if (! OslConfig::isMemoryLimitEffective())
+    osl::OslConfig::setNumCPUs(std::min(2, osl::OslConfig::numCPUs()));
+#endif
+  setvbuf(stdout, NULL, _IONBF, 0);
+  setvbuf(stdin, NULL, _IONBF, 0);
+  play(std::cin, std::cout);
 }
 
 // 
@@ -322,7 +381,7 @@ game_playing::ComputerPlayer *makePlayer(Player turn, const SimpleState& initial
   {
     search_player->setTableLimit(3000000, 200);
   }
-  search_player->setVerbose(debug || ponder_enabled);
+  search_player->setVerbose((debug || ponder_enabled) ? 2 : 0);
   search_player->setDepthLimit(2000, 400, 200);
   bool use_book = true;
   {
