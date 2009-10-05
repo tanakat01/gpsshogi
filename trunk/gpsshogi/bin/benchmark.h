@@ -10,6 +10,7 @@
 #include "osl/record/csaRecord.h"
 #include "osl/record/csaString.h"
 #include "osl/misc/perfmon.h"
+#include <iostream>
 
 void benchmark(osl::game_playing::SearchPlayer& player, const std::string& filename, int seconds)
 {
