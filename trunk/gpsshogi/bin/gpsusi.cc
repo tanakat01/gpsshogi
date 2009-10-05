@@ -15,6 +15,7 @@
 #include "osl/rating/featureSet.h"
 #include "osl/record/compactBoard.h"
 #include "osl/misc/ctime.h"
+#include "osl/misc/ncores.h"
 #include "osl/progress/ml/newProgress.h"
 #include "osl/record/opening/openingBook.h"
 #include "osl/oslConfig.h"
@@ -41,6 +42,7 @@ using namespace osl;
 CArray<int,2> bwtime;
 int byoyomi;
 bool ponder_enabled = false;
+int limit_depth = 10;
 
 struct UsiState
 {
@@ -188,6 +190,44 @@ void do_search()
   search_thread.reset(new boost::thread(ThreadRun()));  
 }
 
+std::string make_filename()
+{
+  // issue:
+  // - 開発者には $HOME ではなく OSL_HOME の方が使い分ける都合が良い
+  // - 一方、配布版では OSL_HOME は共有ディレクトリで書き込めないかもしれない
+  // - windows だと $HOME はどこに?
+  return OslConfig::home() + "/gpsusi.conf";
+}
+
+void read_config_file()
+{
+  std::string filename = make_filename();
+  std::ifstream is(filename.c_str());
+  std::string key;
+  while (is >> key) {
+    if (key == "LimitDepth") {
+      int value;
+      if (is >> value)
+	limit_depth = value;
+      continue;
+    }
+    if (key == "Thread") {
+      int value;
+      if (is >> value)
+	OslConfig::setNumCPUs(value);
+      continue;
+    }
+  }
+  
+}
+void write_config_file()
+{
+  std::string filename = make_filename();
+  std::ofstream os(filename.c_str());
+  os << "LimitDepth " << limit_depth << "\n";
+  os << "Thread " << OslConfig::numCPUs() << "\n";
+}
+
 void setOption(std::string& line) 
 {
   std::istringstream ss(line);
@@ -201,12 +241,25 @@ void setOption(std::string& line)
     value *= 1024*1024;
     value = std::min(value, OslConfig::memoryUseLimit());
     OslConfig::setMemoryUseLimit(value);
+    return;
   }
   if (name == "USI_Ponder") {
     std::string value;
     ss >> value_str >> value;
     ponder_enabled = (value == "true");
+    return;
   }
+  if (name == "LimitDepth") {
+    int value;
+    ss >> value_str >> value;
+    limit_depth = value;
+  }
+  else if (name == "Thread") {
+    int value;
+    ss >> value_str >> value;
+    OslConfig::setNumCPUs(value);
+  }
+  write_config_file();
 }
 
 #ifdef _WIN32
@@ -216,12 +269,24 @@ void play(std::istream& is, std::ostream& os)
 {
   std::string line;
   std::getline(is, line);
+#ifdef GPSUSIONE
+  std::string name = "id name gpsusione ";
+#else
   std::string name = "id name gpsshogi ";
+#endif
 #ifdef OSL_SMP
   name += "(smp) ";
 #endif
   os << name << gpsshogi::gpsshogi_revision << "\n";
   os << "id author teamgps\n";
+#ifndef _WIN32
+  read_config_file();
+  os << "option name LimitDepth type spin default " << limit_depth << " min 4 max 10\n";
+#  ifdef OSL_SMP
+  os << "option name Thread type spin default " << OslConfig::numCPUs() << " min 1 max "
+     << std::max(1, osl::misc::ncores()) << "\n";
+#  endif
+#endif
   os << "usiok\n" << std::flush;
     
   while (std::getline(is, line)) {
@@ -382,7 +447,7 @@ game_playing::ComputerPlayer *makePlayer(Player turn, const SimpleState& initial
     search_player->setTableLimit(3000000, 200);
   }
   search_player->setVerbose((debug || ponder_enabled) ? 2 : 0);
-  search_player->setDepthLimit(2000, 400, 200);
+  search_player->setDepthLimit(limit_depth*200, 400, 200);
   bool use_book = true;
   {
     const SimpleState usual(HIRATE);
