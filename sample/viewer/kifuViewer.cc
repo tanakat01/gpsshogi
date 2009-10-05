@@ -149,7 +149,7 @@ void KifuViewer::updateState()
   {
     osl::ApplyMoveOfTurn::doMove(state, manualMoves[i]);
   }
-  if (manualIndex < (int)manualMoves.size())
+  if (manualIndex >= 0 && manualIndex < (int)manualMoves.size())
     board->setState(state, manualMoves[manualIndex]);
   else
     board->setState(state);
