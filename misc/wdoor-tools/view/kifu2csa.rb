@@ -61,7 +61,7 @@ class Kifu2Csa
         move.sub!(/　/,"")
         move.sub!(/打/,"(00)")
         if /^(.)(.)(.+)\((\d+)\)/ =~ move
-          csa << "'* %s" % [comment.join(". ")] if enable_comment
+          csa << "'* %s" % [comment.join("　")] if enable_comment
           comment.clear
           prev = $1 + $2
           black_or_white = number.to_i.odd? ? '+' : '-'
@@ -73,7 +73,7 @@ class Kifu2Csa
           csa << move
         end
       when /^\*(.+)/
-        comment << $1
+        comment << $1.strip
       when /先手：(.+)/
         csa << "N+#$1"
       when /後手：(.+)/
