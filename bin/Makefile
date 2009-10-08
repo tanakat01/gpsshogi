@@ -67,7 +67,7 @@ run-profile-mp: gpsoneprof
 run-profile-usi: gpsusioneprof
 	./gpsusioneprof --profile --benchmark-more=16 --benchmark-seconds=45
 update-gpsusione:
-	rm gpsusioneprof gpsusione
+	-rm gpsusioneprof gpsusione gpsusione.gcda 
 	$(MAKE) gpsusioneprof RELEASE=t
 	$(MAKE) run-profile-usi
 	$(MAKE) gpsusione RELEASE=t
