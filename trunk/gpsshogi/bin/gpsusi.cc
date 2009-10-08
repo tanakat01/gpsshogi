@@ -211,12 +211,14 @@ void read_config_file()
 	limit_depth = value;
       continue;
     }
+#ifndef MINIMAL
     if (key == "Thread") {
       int value;
       if (is >> value)
 	OslConfig::setNumCPUs(value);
       continue;
     }
+#endif
   }
   
 }
@@ -233,7 +235,10 @@ void setOption(std::string& line)
   std::istringstream ss(line);
   std::string set_option, name_str, name, value_str;
   ss >> set_option >> name_str >> name;
-  
+#ifdef MINIMAL
+  // for safety against human errors, ignore options that can be fixed in advance.
+  ponder_enabled = true;
+#else
   if (name == "USI_Hash") {
     size_t value;
     ss >> value_str >> value;
@@ -249,16 +254,19 @@ void setOption(std::string& line)
     ponder_enabled = (value == "true");
     return;
   }
+#endif
   if (name == "LimitDepth") {
     int value;
     ss >> value_str >> value;
     limit_depth = value;
   }
+#ifndef MINIMAL
   else if (name == "Thread") {
     int value;
     ss >> value_str >> value;
     OslConfig::setNumCPUs(value);
   }
+#endif
   write_config_file();
 }
 
