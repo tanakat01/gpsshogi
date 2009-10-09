@@ -122,7 +122,7 @@ void play(int argc,char **argv)
     throw;
   }
   if (vm.count("help")) {
-    std::cerr << command_line_options << std::endl;
+    std::cout << command_line_options << std::endl;
     return;
   }
 
