@@ -373,6 +373,7 @@ int main(int argc, char **argv)
      "seconds for benchmark")
     ("profile", "profile mode (run in 1 thread even when OSL_SMP is defined)")
     ("help,h", "produce help message")
+    ("version", "show version info")
     ;
   po::variables_map vm;
   try
@@ -389,6 +390,11 @@ int main(int argc, char **argv)
   }
   if (vm.count("help")) {
     std::cout << options << std::endl;
+    return 0;
+  }
+  if (vm.count("version")) {
+    std::cout << "gpsusi " << gpsshogi::gpsshogi_revision << "\n\n"
+      << "Copyright (C) 2003-2009 Team GPS, the University of Tokyo.\n";
     return 0;
   }
   if (vm.count("benchmark") || num_benchmark) {
