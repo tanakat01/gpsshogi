@@ -388,7 +388,7 @@ int main(int argc, char **argv)
     throw;
   }
   if (vm.count("help")) {
-    std::cerr << options << std::endl;
+    std::cout << options << std::endl;
     return 0;
   }
   if (vm.count("benchmark") || num_benchmark) {
