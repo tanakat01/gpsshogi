@@ -1,5 +1,6 @@
 #include "options.h"
 #include "benchmark.h"
+#include "gpsshogi/revision.h"
 
 #include "osl/game_playing/gnuShogiClient.h"
 #include "osl/game_playing/csaClient.h"
@@ -101,6 +102,7 @@ void play(int argc,char **argv)
      "seconds of sleeping at exit")
     ("help,h", "produce help message")
     ("verbose,v", "produce verbose output")
+    ("version", "show version info")
     ;
   po::options_description command_line_options;
   command_line_options.add(search_options.options).add(eval_options.options)
@@ -123,6 +125,11 @@ void play(int argc,char **argv)
   }
   if (vm.count("help")) {
     std::cout << command_line_options << std::endl;
+    return;
+  }
+  if (vm.count("version")) {
+    std::cout << "gpsshogi " << gpsshogi::gpsshogi_revision << "\n\n"
+      << "Copyright (C) 2003-2009 Team GPS, the University of Tokyo.\n";
     return;
   }
 
