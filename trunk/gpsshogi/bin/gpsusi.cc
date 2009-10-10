@@ -43,6 +43,12 @@ CArray<int,2> bwtime;
 int byoyomi;
 bool ponder_enabled = false;
 int limit_depth = 10;
+// set option 対応にしても良いけどあまり需要ないかも
+#ifdef MINIMAL
+const int book_width_root = 16, book_width = 3;
+#else
+const int book_width_root = 16, book_width = 10;
+#endif
 
 struct UsiState
 {
@@ -192,16 +198,14 @@ void do_search()
 
 std::string make_filename()
 {
-  // issue:
-  // - 開発者には $HOME ではなく OSL_HOME の方が使い分ける都合が良い
-  // - 一方、配布版では OSL_HOME は共有ディレクトリで書き込めないかもしれない
-  // - windows だと $HOME はどこに?
-  return OslConfig::home() + "/gpsusi.conf";
+  return OslConfig::gpsusiConf();
 }
 
 void read_config_file()
 {
   std::string filename = make_filename();
+  if (debug)
+    std::cerr << "reading " << filename << "\n";
   std::ifstream is(filename.c_str());
   std::string key;
   while (is >> key) {
@@ -473,8 +477,11 @@ game_playing::ComputerPlayer *makePlayer(Player turn, const SimpleState& initial
     result = new game_playing::SpeculativeSearchPlayer(turn, search_player);
     result->allowSpeculativeSearch(true);
   }
-  if (use_book)
-    return new game_playing::BookPlayer(new game_playing::WeightTracer(book), result);
+  if (use_book) {
+    game_playing::WeightTracer *tracer = new game_playing::WeightTracer
+      (book, (debug || ponder_enabled), book_width_root, book_width);
+    return new game_playing::BookPlayer(tracer, result);
+  }
   else
     return result;
 }
