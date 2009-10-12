@@ -63,6 +63,11 @@ run-profile: gpsoneprof
 	./gpsoneprof -e test --benchmark-more=16 -B45	
 run-profile-mp: gpsoneprof
 	./gpsoneprof -e test --benchmark-more=16 -B45 -N1
+update-gpsone:
+	-rm gpsoneprof gpsone gpsone.gcda 
+	$(MAKE) gpsoneprof RELEASE=t RELEASE_CXX_OPTFLAGS="-O3 -funroll-loops"
+	$(MAKE) run-profile
+	$(MAKE) gpsone RELEASE=t RELEASE_CXX_OPTFLAGS="-O3 -funroll-loops"
 
 run-profile-usi: gpsusioneprof
 	./gpsusioneprof --profile --benchmark-more=16 --benchmark-seconds=45
@@ -72,7 +77,7 @@ update-gpsusione:
 	$(MAKE) run-profile-usi
 	$(MAKE) gpsusione RELEASE=t
 
-gpsusi gpsshogi gpsone gpsoneprof alphabetastat brinkmate: $(FILE_OSL_ALL)
+gpsusi gpsshogi alphabetastat brinkmate: $(FILE_OSL_ALL)
 gpsusi: gpsusi.o $(FILE_OSL_ALL)
 	$(CXX) -o $@ $(CXXFLAGS) $(OSL_HOME_FLAGS) $(LDFLAGS) $^ $(LDLIBS) $(FILE_TCMALLOC) $(LOADLIBES) -ltbb
 
