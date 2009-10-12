@@ -185,6 +185,7 @@ void KifuViewer::updateTime()
   new Q3ListViewItem(timeView, QString::fromUtf8("先手  "),
 		     secondToTime(consumedTime(osl::BLACK)));
   moveInfoView->clear();
+  commentView->clear();
   if (0 <= index && manualIndex == -1)
   {
     if (index < (int) comments.size())

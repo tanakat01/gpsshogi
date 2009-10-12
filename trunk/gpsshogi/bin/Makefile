@@ -65,9 +65,9 @@ run-profile-mp: gpsoneprof
 	./gpsoneprof -e test --benchmark-more=16 -B45 -N1
 update-gpsone:
 	-rm gpsoneprof gpsone gpsone.gcda 
-	$(MAKE) gpsoneprof RELEASE=t RELEASE_CXX_OPTFLAGS="-O3 -funroll-loops"
+	$(MAKE) gpsoneprof RELEASE=t
 	$(MAKE) run-profile
-	$(MAKE) gpsone RELEASE=t RELEASE_CXX_OPTFLAGS="-O3 -funroll-loops"
+	$(MAKE) gpsone RELEASE=t
 
 run-profile-usi: gpsusioneprof
 	./gpsusioneprof --profile --benchmark-more=16 --benchmark-seconds=45
