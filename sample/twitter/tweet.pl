@@ -3,6 +3,8 @@ use strict;
 use Getopt::Std;
 use NKF;
 use Net::Twitter;
+#use utf8;
+use Encode;
 
 my %options;
 getopts('t:TS:u:', \%options);
@@ -28,26 +30,38 @@ my $twit_en = Net::Twitter->new({username=>$name_en, password=>$pass});
 sub say ($) {
   my ($original) = @_;
   my $content = nkf("-w", $original);
+  my $utf8 = Encode::decode_utf8($content);
+  my @utf8chars = split(//,$utf8);
+  my $len = (@utf8chars+0 > 140) ? 140 : @utf8chars+0;
+  $content = Encode::encode_utf8(join('', @utf8chars[0..$len]));
   print STDERR "\nSEND $name:$content\n\n";
   return
     if ($dryrun);
   foreach my $i (1..3) {
     my $ret = $twit->update({status => $content});
+    print STDERR $twit_en->http_code."\n";
+    print STDERR $twit_en->http_message."\n";
     sleep 1;
-    return $ret;
-    print STDERR "failed $i\n"; 
+    return $ret if $ret;
+    print STDERR "failed $i\n";
+    print STDERR %{$twit_en->get_error}."\n";
   }
 }
 sub say_en ($) {
   my ($content) = @_;
+  $content = substr($content, 0, 140)
+    if (length($content) > 140);
   print STDERR "\nSEND $name_en:$content\n\n";
   return
     if ($dryrun);
   foreach my $i (1..3) {
     my $ret = $twit_en->update({status => $content});
+    print STDERR $twit_en->http_code."\n";
+    print STDERR $twit_en->http_message."\n";
     sleep 1;
-    return $ret;
+    return $ret if $ret;
     print STDERR "failed $i\n";
+    print STDERR %{$twit_en->get_error}."\n";
   }
 }
 
