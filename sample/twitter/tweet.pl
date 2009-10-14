@@ -3,7 +3,6 @@ use strict;
 use Getopt::Std;
 use NKF;
 use Net::Twitter;
-#use utf8;
 use Encode;
 
 my %options;
@@ -31,9 +30,8 @@ sub say ($) {
   my ($original) = @_;
   my $content = nkf("-w", $original);
   my $utf8 = Encode::decode_utf8($content);
-  my @utf8chars = split(//,$utf8);
-  my $len = (@utf8chars+0 > 140) ? 140 : @utf8chars+0;
-  $content = Encode::encode_utf8(join('', @utf8chars[0..$len]));
+  $content = Encode::encode_utf8(substr($utf8, 0, 140))
+    if (length($utf8) > 140);
   print STDERR "\nSEND $name:$content\n\n";
   return
     if ($dryrun);
