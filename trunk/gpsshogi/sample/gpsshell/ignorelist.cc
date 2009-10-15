@@ -39,7 +39,8 @@ IgnoreList::openFile(const std::string& file)
     std::istringstream ss(line);
     std::string filename;
     ss >> filename;
-    const path p(this->index_path.parent_path() / filename);
+    const path p(this->index_path.branch_path() / filename);
+      // parent_path for boost 1.36.0 or later
     size_t i;
     ss >> i;
     lines.push_back(boost::make_tuple(p, i, previous_comment));
