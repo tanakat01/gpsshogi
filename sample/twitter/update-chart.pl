@@ -33,7 +33,7 @@ my $shortened = <ISGD>;
 close ISGD;
 
 open (CHART, ">$chartfile") || die "open $!";
-print CHART "今までの流れ: $shortened\n";
+print CHART "これまでの流れ: $shortened\n";
 close CHART;
 
 open (CHART_EN, ">$chartfile_en") || die "open $!";

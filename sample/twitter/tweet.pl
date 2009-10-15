@@ -20,8 +20,12 @@ my $url = $options{u};
 my $seconds = $options{S};
 my $titlefile = $options{t};
 
-my $twit = Net::Twitter->new({username=>$name, password=>$pass});
-my $twit_en = Net::Twitter->new({username=>$name_en, password=>$pass});
+my $host = 'twitter.com';
+my $apiurl = "http://$host";
+my $apihost = "$host:80";
+
+my $twit = Net::Twitter->new({username=>$name, password=>$pass, apiurl=>$apiurl, apihost=>$apihost});
+my $twit_en = Net::Twitter->new({username=>$name_en, password=>$pass, apiurl=>$apiurl, apihost=>$apihost});
 
 #my $twitter_com = "twitter.com"; # "128.121.146.228";
 #  my $ret = system("curl", "-v", "-u", "$name:$pass", "-d", "status=$content", "http://$twitter_com/statuses/update.json")
@@ -37,12 +41,12 @@ sub say ($) {
     if ($dryrun);
   foreach my $i (1..3) {
     my $ret = $twit->update({status => $content});
-    print STDERR $twit_en->http_code."\n";
-    print STDERR $twit_en->http_message."\n";
+    print STDERR $twit->http_code."\n";
+    print STDERR $twit->http_message."\n";
     sleep 1;
     return $ret if $ret;
     print STDERR "failed $i\n";
-    print STDERR %{$twit_en->get_error}."\n";
+    print STDERR %{$twit->get_error}."\n";
   }
 }
 sub say_en ($) {

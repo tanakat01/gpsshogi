@@ -3,6 +3,7 @@ use strict;
 use Getopt::Std;
 use NKF;
 use Net::Twitter;
+use Encode;
 my %options;
 getopts('k:u:S:s:e:Tt:R', \%options);
 
@@ -21,26 +22,35 @@ my $twit_en = Net::Twitter->new({username=>$name_en, password=>$pass});
 sub say ($) {
   my ($original) = @_;
   my $content = nkf("-w", $original);
+  my $utf8 = Encode::decode_utf8($content);
+  $content = Encode::encode_utf8(substr($utf8, 0, 140))
+    if (length($utf8) > 140);
   print STDERR "\nSEND $name:$content\n\n";
   return
     if ($dryrun);
   foreach my $i (1..3) {
     my $ret = $twit->update({status => $content});
+    print STDERR $twit->http_code." ".$twit->http_message."\n";
     sleep 2;
-    return $ret;
+    return $ret if $ret;
     print STDERR "failed $i\n";
+    print STDERR join(' ', %{$twit->get_error})."\n";
   }
 }
 sub say_en ($) {
   my ($content) = @_;
+  $content = substr($content, 0, 140)
+    if (length($content) > 140);
   print STDERR "\nSEND $name_en:$content\n\n";
   return
     if ($dryrun);
   foreach my $i (1..3) {
     my $ret = $twit_en->update({status => $content});
+    print STDERR $twit_en->http_code." ".$twit_en->http_message."\n";
     sleep 2;
     return $ret;
     print STDERR "failed $i\n";
+    print STDERR join(' ', %{$twit_en->get_error})."\n";
   }
 }
 
@@ -153,6 +163,10 @@ while ($move < $end) {
     print STDERR "\nGO $move\n\n";
     $status = system("./analyze-kif", "-i", "1", "-f", $kif, "-m", $move, "-S", $seconds);
     if ($status == 0) {
+      # evalchart
+      if ($move % 10 == 0 && $move >= 50) {
+	system("./update-chart.pl -n $move analyses*[0-9].txt");
+      }
       # root info
       my $infofile = sprintf("info%03d.txt", $move);
       if ( -r $infofile) {
