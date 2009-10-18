@@ -729,13 +729,11 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   {
     player->setTableLimit(std::numeric_limits<size_t>::max(), 
 			  tableRecordLimit);
-    player->setTotalCheckmateLimit(std::numeric_limits<size_t>::max());
     player->setNodeLimit(std::numeric_limits<size_t>::max());
   }
   else 
   {
     player->setNodeLimit(nodeLimit);
-    player->setTotalCheckmateLimit(checkmateNodeLimit);
     player->setTableLimit(tableSizeLimit,
 			  tableRecordLimit);
   }  

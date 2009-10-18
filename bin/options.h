@@ -56,7 +56,7 @@ struct SearchOptions
        "number of entries in table")
       ("check-table-size",
        po::value<int>(&check_table_size)->default_value(-1),
-       "number of entries in table")
+       "ignored.  just for backward compatibility.")
       ("ignore-node-counts",
        po::value<bool>(&ignore_node_counts)->default_value(osl::OslConfig::isMemoryLimitEffective()),
        "ignore {node,checkmate} counts and table size and continue search until memory exhausts")
@@ -77,15 +77,12 @@ struct SearchOptions
     if (ignore_node_counts) 
     {
       player.setTableLimit(std::numeric_limits<size_t>::max(), 200);
-      player.setTotalCheckmateLimit(std::numeric_limits<size_t>::max());
       player.setNodeLimit(std::numeric_limits<size_t>::max());
     }
     else
     {
       player.setNodeLimit(node_limit);
       player.setTableLimit(table_size, table_record_limit);
-      if (check_table_size > 0)
-	player.setTotalCheckmateLimit(check_table_size);
     }
     player.setDrawCoef(draw_coef);
   }

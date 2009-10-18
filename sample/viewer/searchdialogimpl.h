@@ -1,7 +1,6 @@
 #ifndef _SEARCH_DIALOG_IMPL_H
 #define _SEARCH_DIALOG_IMPL_H
 #include "ui_searchdialog4.h"
-#include "osl/checkmate/checkmateSearcher.h"
 
 class SearchDialogImpl : public QDialog, public Ui::SearchDialog
 {
@@ -37,7 +36,7 @@ public:
 
   static const int DEFAULT_TABLE_SIZE_LIMIT = 5000000;
   static const int DEFAULT_TABLE_RECORD_LIMIT = 200;
-  static const int DEFAULT_CHECKMATE_NODE_LIMIT = CHECKMATE_DEFAULT_TOTAL_NODE_LIMIT;
+  static const int DEFAULT_CHECKMATE_NODE_LIMIT = 1;
   static const int DEFAULT_TIME = 120;
 };
 
