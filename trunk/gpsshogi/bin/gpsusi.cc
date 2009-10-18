@@ -457,7 +457,6 @@ game_playing::ComputerPlayer *makePlayer(Player turn, const SimpleState& initial
   if (OslConfig::isMemoryLimitEffective()) 
   {
     search_player->setTableLimit(std::numeric_limits<size_t>::max(), 200);
-    search_player->setTotalCheckmateLimit(std::numeric_limits<size_t>::max());
     search_player->setNodeLimit(std::numeric_limits<size_t>::max());
   }
   else

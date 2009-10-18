@@ -276,10 +276,7 @@ void processFile(const char *filename)
 		    << state << "\n";
 #endif
   Move best_move;
-  search::SearchState2::checkmate_t checker
-    (OslConfig::isMemoryLimitEffective()
-     ? std::numeric_limits<size_t>::max()
-     : CHECKMATE_DEFAULT_TOTAL_NODE_LIMIT);
+  search::SearchState2::checkmate_t checker;
   unsigned int nodes, qnodes;
 
   SimpleHashTable table(search_options.table_size,

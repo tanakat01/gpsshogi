@@ -4,7 +4,8 @@
 #include "moveTree.h"
 
 #include "osl/state/hashEffectState.h"
-#include "osl/checkmate/dualCheckmateSearcher.h"
+#include "osl/checkmate/dualDfpn.h"
+#include "osl/checkmate/dfpn.h"
 
 #include <boost/scoped_ptr.hpp>
 
@@ -19,11 +20,12 @@ public:
   ~CheckMoveViewer();
   bool analyze(const osl::state::SimpleState &state, int node_limit,
 	       bool change_turn);
+  const osl::state::SimpleState initialState() const { return initial_state; }
+  const osl::checkmate::DfpnTable& getTable() const { return *table; }
 private slots:
   void showRecord();
-  void showParentRecord();
 protected:
-  void showRecord(const osl::CheckHashRecord *record);
+  void showRecord(const osl::checkmate::DfpnRecord& record);
   void showContextMenu(Q3PopupMenu *);
 private:
   enum check_state
@@ -37,8 +39,10 @@ private:
   check_state analyze(const osl::state::SimpleState &state, int table_size,
 		      int node_limit, bool change_turn);
 
-  typedef osl::checkmate::DualCheckmateSearcher<osl::checkmate::DominanceTable> searcher_t;
+  typedef osl::checkmate::DualDfpn searcher_t;
   boost::scoped_ptr<searcher_t> searcher;
+  osl::state::SimpleState initial_state;
+  const osl::checkmate::DfpnTable *table; // acquaintance
 #if QT_VERSION <= 0x040000
   MoveCountTip *tip;
 #endif

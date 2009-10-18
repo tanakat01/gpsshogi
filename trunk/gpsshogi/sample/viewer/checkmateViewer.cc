@@ -1,9 +1,11 @@
 #include "checkmateViewer.h"
 #include "gpsshogi/gui/util.h"
 #include "gpsshogi/gui/board.h"
-#include "osl/checkmate/analyzer/proofTreeDepth.h"
 #include "osl/effect_util/effectUtil.h"
 #include "osl/apply_move/applyMove.h"
+#include "osl/checkmate/dfpnRecord.h"
+#include "osl/checkmate/proofTreeDepthDfpn.h"
+#include "osl/move_generator/legalMoves.h"
 
 #include <qmessagebox.h>
 #include <qtooltip.h>
@@ -27,21 +29,27 @@ namespace
 {
   template <class Parent>
   void addItemAttack(Parent *parent,
-		     const osl::CheckHashRecord *record)
+		     const osl::checkmate::DfpnRecord& record,
+		     const osl::NumEffectState& state,
+		     const osl::checkmate::DfpnTable& table)
   {
     assert(parent);
-    if (! record)
+    if (! record.proof_disproof.isFinal())
       return;
-    const osl::checkmate::CheckMove *best_move = record->bestMove;
-    if (best_move)
+    const osl::Move best_move = record.best_move;
+    if (best_move.isNormal())
     {
-      osl::checkmate::analyzer::ProofTreeDepth depth_analyzer;
-      int solution_depth = record->proofDisproof().isCheckmateSuccess() ? 1 : -1;
-      if (best_move->record
- 	  && best_move->record->proofDisproof().isCheckmateSuccess())
-	solution_depth = depth_analyzer.depth(best_move->record, false) + 1;
-      new CheckMoveItem(parent, best_move->move, solution_depth, record, true);
+      osl::checkmate::ProofTreeDepthDfpn depth_analyzer(table);
+      osl::HashKey key(state);
+      int solution_depth = -1;
+      if (record.proof_disproof.isCheckmateSuccess())
+	solution_depth = depth_analyzer.depth(key, state, true);
+      osl::checkmate::DfpnRecord child
+	= table.probe(key.newHashWithMove(best_move),
+		      osl::PieceStand(osl::WHITE,state).nextStand(osl::WHITE,best_move));
+      new CheckMoveItem(parent, best_move, solution_depth, record, child, true);
     }
+#if 0
     if (! show_side_nodes)
       return;
     for (osl::checkmate::CheckMoveList::const_iterator i = record->moves.begin();
@@ -49,31 +57,43 @@ namespace
     {
       if (best_move && i->move == best_move->move)
 	continue;
-      osl::checkmate::analyzer::ProofTreeDepth depth_analyzer;
+      osl::checkmate::ProofTreeDepthDfpn depth_analyzer(table);
       int solution_depth = -1;
       if (i->record && i->record->proofDisproof().isCheckmateSuccess())
 	solution_depth = depth_analyzer.depth(i->record, false) + 1;
       new CheckMoveItem(parent, i->move, solution_depth, record, true);
     }
+#endif
   }
 
   template <class Parent>
   void addItemDefense(Parent *parent,
-		      const osl::CheckHashRecord *record)
+		      const osl::checkmate::DfpnRecord& record,
+		      const osl::NumEffectState& state,
+		      const osl::checkmate::DfpnTable& table)
   {
     assert(parent);
-    if (! record)
+    if (! record.proof_disproof.isFinal())
       return;
+    osl::MoveVector moves;
+    osl::LegalMoves::generate(state, moves);
+    const osl::HashKey key(state);
+    for (osl::MoveVector::const_iterator p=moves.begin();
+	 p!=moves.end(); ++p) {
+      osl::HashKey new_key = key.newHashWithMove(*p);
 
-    for (osl::checkmate::CheckMoveList::const_iterator i = record->moves.begin();
-	 i != record->moves.end(); i++)
-    {
-      osl::checkmate::analyzer::ProofTreeDepth depth_analyzer;
-      int solution_depth = record->proofDisproof().isCheckmateSuccess()
-	? 0 : -1;
-      if (i->record && i->record->proofDisproof().isCheckmateSuccess())
-	solution_depth = depth_analyzer.depth(i->record, true) + 1;
-      new CheckMoveItem(parent, i->move, solution_depth, record, false);
+      int solution_depth = -1;
+      osl::checkmate::DfpnRecord child
+	= table.probe(osl::HashKey(state).newHashWithMove(*p),
+		      osl::PieceStand(osl::WHITE,state).nextStand(osl::WHITE,*p));
+      if (child.proof_disproof.isCheckmateSuccess())
+      {
+	osl::checkmate::ProofTreeDepthDfpn depth_analyzer(table);
+	osl::NumEffectState new_state(state);
+	osl::ApplyMoveOfTurn::doMove(new_state, *p);
+	solution_depth = depth_analyzer.depth(osl::HashKey(new_state), new_state, true)+1;
+      }
+      new CheckMoveItem(parent, *p, solution_depth, record, child, false);
     }
   }
 }
@@ -81,16 +101,18 @@ namespace
 class CheckMoveItem : public MoveTreeItem
 {
 public:
-  CheckMoveItem(MoveTree *parent, osl::Move move, int moves, 
-		const osl::CheckHashRecord *r, bool attack) :
+  CheckMoveItem(CheckMoveViewer *parent, osl::Move move, int moves, 
+		const osl::checkmate::DfpnRecord& pr,
+		const osl::checkmate::DfpnRecord& mr, bool attack) :
     MoveTreeItem(parent, move, move.isPass() ? "PASS" : Util::moveToString(move)),
-    numMoves(moves), parent_record(r), record(0), is_attack(attack) {
+    numMoves(moves), parent_record(pr), record(mr), is_attack(attack), tree(parent), parent_item(0) {
     setRecord();
   }
-  CheckMoveItem(MoveTreeItem *parent, osl::Move move, int moves,
-		const osl::CheckHashRecord *r, bool attack) :
+  CheckMoveItem(CheckMoveItem *parent, osl::Move move, int moves,
+		const osl::checkmate::DfpnRecord& pr, 
+		const osl::checkmate::DfpnRecord& mr, bool attack) :
     MoveTreeItem(parent, move, move.isPass() ? "PASS" : Util::moveToString(move)),
-    numMoves(moves), parent_record(r), record(0), is_attack(attack) {
+    numMoves(moves), parent_record(pr), record(mr), is_attack(attack), tree(parent->tree), parent_item(parent) {
     setRecord();
   }
   bool isBestMove() const {
@@ -112,34 +134,19 @@ public:
   void paintCell(QPainter *p, const QColorGroup &cg,
 		 int column, int width, int align);
 
-  const osl::CheckHashRecord *getRecord() const { return record; }
-  const osl::CheckHashRecord *getParent() const { return parent_record; }
+  const osl::checkmate::DfpnRecord getRecord() const { return record; }
   bool isAttack() const { return is_attack; }
 
-  static const osl::CheckHashRecord* next(const osl::CheckHashRecord *record,
-					  osl::Move move)
+  static const QString proofString(const osl::checkmate::DfpnRecord record)
   {
-    if (! record)
-      return 0;
-    if (record->finalByDominance())
-      record = record->finalByDominance();
-    const osl::checkmate::CheckMove *check_move = record->moves.find(move);
-    return check_move ? check_move->record : 0;
-  }
-  static const QString proofString(const osl::CheckHashRecord *record)
-  {
-    if (!record)
-      return QString("N/A");
-    const int proof = record->proofDisproof().proof();
+    const int proof = record.proof_disproof.proof();
     if (proof > osl::ProofDisproof::PROOF_LIMIT)
       return QString("INF");
     return QString::number(proof);
   }
-  static const QString disproofString(const osl::CheckHashRecord *record)
+  static const QString disproofString(const osl::checkmate::DfpnRecord record)
   {
-    if (!record)
-      return QString("N/A");
-    const int disproof = record->proofDisproof().disproof();
+    const int disproof = record.proof_disproof.disproof();
     if (disproof > osl::ProofDisproof::DISPROOF_LIMIT)
       return QString("INF");
     return QString::number(disproof);
@@ -147,37 +154,40 @@ public:
 private:
   void setRecord()
   {
-    if (! parent_record)
-      return;
-    if (parent_record->bestMove && parent_record->bestMove->move == getMove())
-      record = parent_record->bestMove->record;
-    else
-      record = next(parent_record, getMove());
-    if (record 
-	&& (! record->moves.empty() 
-	    || (record->finalByDominance() 
-		&& (! record->finalByDominance()->moves.empty()))))
-      setExpandable(true);
+    setExpandable(true);
     if (show_side_nodes) {
       setText(1, proofString(record));
       setText(2, disproofString(record));
     }
   }
+  void getMovesToCurrent(osl::MoveVector& moves) 
+  {
+    CheckMoveItem *i = this;
+    while (i) {
+      moves.push_back(i->getMove());
+      i = i->parent_item;
+    }
+    std::reverse(moves.begin(), moves.end());
+  }
 
   int numMoves;
-  const osl::CheckHashRecord *parent_record, *record;
+  const osl::checkmate::DfpnRecord parent_record, record;
   bool is_attack;
+  CheckMoveViewer *tree;
+  CheckMoveItem *parent_item;
 };
 
 void CheckMoveItem::setOpen(bool open)
 {
   if (open && childCount() == 0)
   {
-    const osl::CheckHashRecord *target 
-      = (record && record->finalByDominance())
-      ? record->finalByDominance()
-      : record;
-    if (depth() >= 256 || !target || target->moves.empty())
+    osl::MoveVector history;
+    getMovesToCurrent(history);
+    osl::NumEffectState state(tree->initialState());
+    for (size_t i=0; i<history.size(); ++i)
+      osl::ApplyMoveOfTurn::doMove(state, history[i]);
+
+    if (depth() >= 256)
     {
       setExpandable(false);
       return;
@@ -188,9 +198,9 @@ void CheckMoveItem::setOpen(bool open)
     listView()->setUpdatesEnabled(false);
 #endif
     if (is_attack)
-      addItemDefense(this, target);
+      addItemDefense(this, record, state, tree->getTable());
     else
-      addItemAttack(this, target);
+      addItemAttack(this, record, state, tree->getTable());
 #if 0
     listView()->setUpdatesEnabled(true);
 #endif
@@ -319,7 +329,6 @@ CheckMoveViewer::check_state CheckMoveViewer::analyze(const osl::state::SimpleSt
   searcher.reset(new searcher_t(table_size));
 
   osl::Move checkmateMove;
-  osl::checkmate::AttackOracleAges age;
   osl::state::HashEffectState state(sstate);
   const bool king_in_check = state.inCheck();
   if (change_turn && (!king_in_check))
@@ -329,42 +338,38 @@ CheckMoveViewer::check_state CheckMoveViewer::analyze(const osl::state::SimpleSt
   const bool win 
     = (is_defense
        ? searcher->isLosingState(limit, state, state.getHash(), path)
-       : searcher->isWinningState(limit, state, state.getHash(), path, checkmateMove, age));
+       : searcher->isWinningState(limit, state, state.getHash(), path, checkmateMove));
 
-  const searcher_t::table_t& table
-    = searcher->getTable(is_defense ? alt(state.getTurn()) : state.getTurn());
-  const osl::checkmate::CheckHashRecord *record = table.find(state.getHash());
-  assert(record);
+  this->table
+    = &(searcher->table(is_defense ? alt(state.getTurn()) : state.getTurn()));
+  initial_state = sstate;
+  const osl::checkmate::DfpnRecord record = table->probe(state.getHash(), osl::PieceStand(osl::WHITE,state));
   if (win || show_side_nodes)
   {
     if (!change_turn && !king_in_check)
-      addItemAttack(this, record);
+      addItemAttack(this, record, state, *table);
     else if (king_in_check)
     {
-      addItemDefense(this, record);
+      addItemDefense(this, record, state, *table);
     }
     else
     {
       assert(change_turn && !king_in_check);
       CheckMoveItem *item = new CheckMoveItem(this,
-					      osl::Move::PASS(osl::alt(path.turn())),
-					      0, record, false);
-      addItemAttack(item, record);
+					      osl::Move::PASS(osl::alt(path.turn())), 
+					      0, osl::checkmate::DfpnRecord(), record, false);
+      addItemAttack(item, record, state, *table);
     }
   }
 
   check_state result = UNKNOWN;
-  if (record->proofDisproof().isCheckmateSuccess())
+  if (record.proof_disproof.isCheckmateSuccess())
   {
     result = CHECKMATE;
   }
-  else if (record->proofDisproof().isCheckmateFail())
+  else if (record.proof_disproof.isCheckmateFail())
   {
     result = NO_CHECKMATE;
-  }
-  else if (record->findLoop(path, table.getTwinTable()))
-  {
-    result = NO_CHECKMATE_LOOP;
   }
   
   return result;
@@ -378,24 +383,20 @@ void CheckMoveViewer::showContextMenu(Q3PopupMenu *contextMenu)
   showRecordAction->addTo(contextMenu);
   connect(showRecordAction, SIGNAL(activated()),
 	  this, SLOT(showRecord()));
-
-  Q3Action *showParentAction = new Q3Action("Dump Parent Record", 0,
-					    contextMenu);
-  showParentAction->addTo(contextMenu);
-  connect(showParentAction, SIGNAL(activated()),
-	  this, SLOT(showParentRecord()));
 }
 
-void CheckMoveViewer::showRecord(const osl::CheckHashRecord *record)
+void CheckMoveViewer::showRecord(const osl::checkmate::DfpnRecord& record)
 {
+#if 0 
   if (! record)
     return;
-  
+  // not yet implemented
   std::ostringstream oss(std::ostringstream::out);
   record->dump(oss, 1);
   const std::string &record_string = oss.str();
   QMessageBox::information(this, "QuiescenceRecord Dump",
 			   QString(record_string.c_str()), QMessageBox::Ok);
+#endif
 }
 
 void CheckMoveViewer::showRecord()
@@ -404,14 +405,6 @@ void CheckMoveViewer::showRecord()
   if (!item)
     return;
   showRecord(item->getRecord());
-}
-
-void CheckMoveViewer::showParentRecord()
-{
-  CheckMoveItem *item = dynamic_cast<CheckMoveItem*>(selectedItem());
-  if (!item)
-    return;
-  showRecord(item->getParent());
 }
 
 CheckmateViewer::CheckmateViewer(QWidget *parent, const char *name)
