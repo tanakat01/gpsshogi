@@ -3,7 +3,7 @@
 #include "boardAndListTabChild.h"
 #include "moveTree.h"
 
-#include "osl/state/hashEffectState.h"
+#include "osl/state/numEffectState.h"
 #include "osl/checkmate/dualDfpn.h"
 #include "osl/checkmate/dfpn.h"
 

@@ -4,7 +4,7 @@
 #include "moveTree.h"
 
 #include "osl/state/simpleState.h"
-#include "osl/state/hashEffectState.h"
+#include "osl/state/numEffectState.h"
 #include "osl/search/simpleHashTable.h"
 #include "osl/game_playing/gameState.h"
 #include "osl/game_playing/searchPlayer.h"

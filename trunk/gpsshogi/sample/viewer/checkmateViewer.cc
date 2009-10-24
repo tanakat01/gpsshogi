@@ -329,7 +329,7 @@ CheckMoveViewer::check_state CheckMoveViewer::analyze(const osl::state::SimpleSt
   searcher.reset(new searcher_t(table_size));
 
   osl::Move checkmateMove;
-  osl::state::HashEffectState state(sstate);
+  osl::state::NumEffectState state(sstate);
   const bool king_in_check = state.inCheck();
   if (change_turn && (!king_in_check))
     state.changeTurn();
@@ -337,13 +337,13 @@ CheckMoveViewer::check_state CheckMoveViewer::analyze(const osl::state::SimpleSt
   const bool is_defense = king_in_check && change_turn;
   const bool win 
     = (is_defense
-       ? searcher->isLosingState(limit, state, state.getHash(), path)
-       : searcher->isWinningState(limit, state, state.getHash(), path, checkmateMove));
+       ? searcher->isLosingState(limit, state, osl::HashKey(state), path)
+       : searcher->isWinningState(limit, state, osl::HashKey(state), path, checkmateMove));
 
   this->table
     = &(searcher->table(is_defense ? alt(state.getTurn()) : state.getTurn()));
   initial_state = sstate;
-  const osl::checkmate::DfpnRecord record = table->probe(state.getHash(), osl::PieceStand(osl::WHITE,state));
+  const osl::checkmate::DfpnRecord record = table->probe(osl::HashKey(state), osl::PieceStand(osl::WHITE,state));
   if (win || show_side_nodes)
   {
     if (!change_turn && !king_in_check)

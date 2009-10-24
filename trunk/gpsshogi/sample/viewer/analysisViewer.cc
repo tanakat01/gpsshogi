@@ -460,14 +460,14 @@ void SearchMoveTree::showQuiescenceRecord()
   {
     moves.push_back(item->getMove());
   }
-  osl::state::HashEffectState newState(initial_state);
+  osl::state::NumEffectState newState(initial_state);
   for (int i = moves.size() - 1; i >= 0; i--)
   {
     if (moves[i].isInvalid())
       break;
     osl::ApplyMoveOfTurn::doMove(newState, moves[i]);
   }
-  QuiescenceDialog *dialog = new QuiescenceDialog(newState.getHash(),
+  QuiescenceDialog *dialog = new QuiescenceDialog(osl::HashKey(newState),
 						  newState,
 						  table,
 						  this);

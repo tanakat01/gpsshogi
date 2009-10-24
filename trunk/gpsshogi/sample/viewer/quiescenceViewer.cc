@@ -61,7 +61,7 @@ void QuiescenceViewer::analyze(const osl::state::SimpleState& s,
 			       int depth)
 {
   typedef osl::search::QuiescenceSearch2<Eval> qsearch_t;
-  osl::state::HashEffectState state(s);
+  osl::state::NumEffectState state(s);
   table.reset(new osl::search::SimpleHashTable(100000, -16, false));
   osl::search::SearchState2Core::checkmate_t checkmate_searcher;
   osl::search::SearchState2Core core(state, checkmate_searcher);
@@ -71,7 +71,7 @@ void QuiescenceViewer::analyze(const osl::state::SimpleState& s,
   assert(! last_move.isInvalid());
   qs.search(state.getTurn(), ev, last_move, depth);
   std::cerr << "#quiescence " << qs.nodeCount() << "\n";
-  const osl::hash::HashKey& key = state.getHash();
+  const osl::hash::HashKey key(state);
   ((QuiescenceTree *)moveTree)->showRecord(key, state, &*table);
 }
 // ;;; Local Variables:
