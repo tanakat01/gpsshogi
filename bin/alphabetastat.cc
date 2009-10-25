@@ -11,7 +11,6 @@
 #include "osl/record/csaRecord.h"
 #include "osl/record/csa.h"
 #include "osl/record/kakinoki.h"
-#include "osl/state/hashEffectState.h"
 #include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/eval/progressEval.h"
@@ -267,7 +266,7 @@ void processFile(const char *filename)
     search_options.node_limit = std::numeric_limits<size_t>::max();
   }
   
-  HashEffectState state(sstate);
+  NumEffectState state(sstate);
   std::cerr << " done\n" << std::flush;
 #ifdef EXTRA_DEBUG
   recorder.stream() << "\nTesting" << filename
@@ -319,7 +318,7 @@ void processFile(const char *filename)
     std::cerr << " correct move: " << moves[go_forward] << "\n";
     std::cerr << "search result: " << best_move << "\n";
 
-    const HashKey& key = state.getHash();
+    const HashKey key(state);
     const SimpleHashRecord *record = table.find(key);
     int depth = 0;
     if (record) {
