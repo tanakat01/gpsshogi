@@ -10,6 +10,8 @@
 #include "osl/game_playing/gameState.h"
 #include "osl/game_playing/weightTracer.h"
 #include "osl/game_playing/bookPlayer.h"
+#include "osl/checkmate/dfpn.h"
+#include "osl/checkmate/dfpnParallel.h"
 #include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/eval/progressEval.h"
 #include "osl/rating/featureSet.h"
@@ -196,6 +198,44 @@ void do_search()
   search_thread.reset(new boost::thread(ThreadRun()));  
 }
 
+#ifndef GPSUSIONE
+void do_checkmate(int seconds)
+{
+  NumEffectState state(input_state->initial_state);
+  for (size_t i=0; i<input_state->moves.size(); ++i)
+    ApplyMoveOfTurn::doMove(state, input_state->moves[i]);
+  
+#ifdef OSL_DFPN_SMP
+  checkmate::DfpnParallel dfpn(OslConfig::numCPUs());
+#else
+  checkmate::Dfpn dfpn;
+#endif
+  checkmate::DfpnTable table(state.getTurn());
+  dfpn.setTable(&table);
+  std::cerr << state;
+  
+  const PathEncoding path(state.getTurn());
+  Move checkmate_move;
+  vector<Move> pv;
+  MilliSeconds timer = MilliSeconds::now();
+  size_t limit = 20000 * seconds;
+  ProofDisproof result = dfpn.
+    hasCheckmateMove(state, HashKey(state), path, limit, checkmate_move, Move(), &pv);
+  if (! result.isFinal()) {
+    std::cout << "checkmate timeout\n";
+    return;
+  }
+  if (! result.isCheckmateSuccess()) {
+    std::cout << "checkmate nomate\n";
+    return;
+  }
+  std::cout << "checkmate";
+  for (size_t i=0; i<pv.size(); ++i)
+    std::cout << " " << record::usi::show(pv[i]);
+  std::cout << "\n";
+}
+#endif
+
 std::string make_filename()
 {
   return OslConfig::gpsusiConf();
@@ -334,7 +374,16 @@ void play(std::istream& is, std::ostream& os)
       continue;
     }
     if (line.find("go mate") == 0) {
+#if (! defined ALLOW_KING_ABSENCE) || (defined GPSUSIONE)
       os << "checkmate notimplemented\n";
+#else
+      int seconds = 60, millisec;
+      std::string option;
+      std::istringstream is(line.substr(std::string("go mate").size()));
+      if (is >> millisec)
+	seconds = std::max(std::min(seconds, millisec/1000), 1);
+      do_checkmate(seconds);
+#endif
       continue;
     }
     if (line.find("go") == 0) {

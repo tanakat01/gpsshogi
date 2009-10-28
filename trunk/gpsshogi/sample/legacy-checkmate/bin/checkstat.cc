@@ -16,7 +16,7 @@
 #include "nullCost.h"
 #include "osl/record/csaString.h"
 #include "osl/record/csaRecord.h"
-#include "osl/state/hashEffectState.h"
+#include "osl/state/numEffectState.h"
 #include "osl/misc/perfmon.h"
 #include "osl/misc/milliSeconds.h"
 
@@ -232,7 +232,7 @@ void testWinOrLose(const char *curFilename,
 		   const SimpleState& sstate, int limit)
 {
   typedef typename Searcher::table_t table_t;
-  HashEffectState state((NumEffectState(sstate)));
+  NumEffectState state(sstate);
   const PathEncoding path(state.getTurn());
   const Position my_king = state.template getKingPosition<P>();
   if ((! force_attack) 
@@ -242,11 +242,11 @@ void testWinOrLose(const char *curFilename,
     MilliSeconds timer = MilliSeconds::now();
     misc::PerfMon clock;
     const bool lose
-      = searcher.template isLosingState<P>(limit, state, state.getHash(), path);
+      = searcher.template isLosingState<P>(limit, state, HashKey(state), path);
     total_cycles += clock.stop();
     real_seconds = timer.elapsedSeconds();
 
-    const HashKey& key = state.getHash();
+    const HashKey key(state);
     const table_t& table = searcher.getTable(alt(P));
     const CheckHashRecord *record = table.find(key);
     if (lose) {
@@ -322,15 +322,15 @@ void testWinOrLose(const char *curFilename,
     PerfMon clock;
     AttackOracleAges age;
     const bool win = searcher.
-      template isWinningState<P>(limit, state, state.getHash(), path, checkmateMove, age);
+      template isWinningState<P>(limit, state, HashKey(state), path, checkmateMove, age);
     total_cycles += clock.stop();
     real_seconds = timer.elapsedSeconds();
 #if 0
     std::cerr << " done\n";
 #endif
-    const HashKey& key = state.getHash();
+    const HashKey key(state);
     const table_t& table = searcher.getTable(P);
-    const CheckHashRecord *record = table.find(state.getHash());
+    const CheckHashRecord *record = table.find(HashKey(state));
     if (win) {
       ++num_checkmate;
     }
