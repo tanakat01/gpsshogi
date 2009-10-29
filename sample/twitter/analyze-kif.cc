@@ -122,7 +122,6 @@ void analyze(const NumEffectState& src, const vector<Move>& moves)
   if (osl::OslConfig::isMemoryLimitEffective()) 
   {
     player.setTableLimit(std::numeric_limits<size_t>::max(), 200);
-    player.setTotalCheckmateLimit(std::numeric_limits<size_t>::max());
     player.setNodeLimit(std::numeric_limits<size_t>::max());
   }
   else 
