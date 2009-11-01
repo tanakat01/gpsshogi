@@ -10,6 +10,7 @@
 #include "osl/game_playing/gameState.h"
 #include "osl/game_playing/weightTracer.h"
 #include "osl/game_playing/bookPlayer.h"
+#include "osl/game_playing/csaLogger.h"
 #include "osl/checkmate/dfpn.h"
 #include "osl/checkmate/dfpnParallel.h"
 #include "osl/eval/ml/openMidEndingEval.h"
@@ -45,6 +46,7 @@ CArray<int,2> bwtime;
 int byoyomi;
 bool ponder_enabled = false;
 int limit_depth = 10;
+std::string csa_file = "";
 // set option 対応にしても良いけどあまり需要ないかも
 #ifdef MINIMAL
 const int book_width_root = 16, book_width = 3;
@@ -65,6 +67,24 @@ struct UsiState
   }
 };
 
+boost::scoped_ptr<std::ofstream> csa_stream;
+boost::scoped_ptr<game_playing::CsaLogger> csa_logger;
+struct StopWatch
+{
+  MilliSeconds prev;
+  void init()
+  {
+    prev = MilliSeconds::now();
+  }
+  int elapsedCSA() 
+  {
+    MilliSeconds now = MilliSeconds::now();
+    int result = std::max(1, (int)floor((now - prev).toSeconds()));
+    prev = now;
+    return result;
+  }
+} stop_watch;
+
 class StatefulPlayer
 {
   UsiState usi_state;
@@ -81,10 +101,19 @@ public:
       player(p), my_turn(turn)
   {
     initial_time.fill(-1);
+    if (csa_logger) {
+      if (turn == BLACK)
+	csa_logger->init("gpsshogi", "human", state.state());
+      else
+	csa_logger->init("human", "gpsshogi", state.state());
+    }
     for (size_t i=0; i<usi_state.moves.size(); ++i) {
       state.pushMove(usi_state.moves[i]);
       player->pushMove(usi_state.moves[i]);
+      if (csa_logger)
+	csa_logger->pushMove(usi_state.moves[i], 0);
     }
+    stop_watch.init();
   }
   void search()
   {
@@ -109,7 +138,9 @@ public:
       boost::mutex::scoped_lock lk(mutex);
       usi_state.moves.push_back(ret.move);
       state.pushMove(ret.move);
-      player->pushMove(ret.move);      
+      player->pushMove(ret.move);
+      if (csa_logger)
+	csa_logger->pushMove(ret, stop_watch.elapsedCSA());
     }
     std::string result = "bestmove " + record::usi::show(ret.move);
     std::cout << result << "\n" << std::flush;
@@ -118,6 +149,8 @@ public:
   }
   void newMove(Move move)
   {
+    if (csa_logger)
+      csa_logger->pushMove(move, stop_watch.elapsedCSA());
     {
       boost::mutex::scoped_lock lk(mutex);
       usi_state.moves.push_back(move);
@@ -193,6 +226,10 @@ void do_search()
     turn = alt(input_state->moves.back().player());
   if (debug)
     std::cerr << "new game " << turn << "\n";
+  if (csa_file != "") {
+    csa_stream.reset(new std::ofstream(csa_file.c_str()));
+    csa_logger.reset(new game_playing::CsaLogger(*csa_stream));
+  } 
   game_playing::ComputerPlayer *searcher = makePlayer(turn, input_state->initial_state);
   player.reset(new StatefulPlayer(*input_state, searcher, turn));
   search_thread.reset(new boost::thread(ThreadRun()));  
@@ -212,7 +249,8 @@ void do_checkmate(int seconds)
 #endif
   checkmate::DfpnTable table(state.getTurn());
   dfpn.setTable(&table);
-  std::cerr << state;
+  if (debug)
+    std::cerr << state;
   
   const PathEncoding path(state.getTurn());
   Move checkmate_move;
@@ -246,22 +284,33 @@ void read_config_file()
   std::string filename = make_filename();
   if (debug)
     std::cerr << "reading " << filename << "\n";
-  std::ifstream is(filename.c_str());
+  std::ifstream fs(filename.c_str());
   std::string key;
-  while (is >> key) {
+  std::string line;
+  while (std::getline(fs, line)) {
+    std::istringstream is(line);
+    is >> key;
     if (key == "LimitDepth") {
       int value;
       if (is >> value)
 	limit_depth = value;
       continue;
     }
-#ifndef MINIMAL
+    if (key == "CSAFile") {
+      std::string value;
+      if (is >> value)
+	csa_file = value;
+      continue;
+    }
+#ifdef OSL_SMP
+#  ifndef MINIMAL
     if (key == "Thread") {
       int value;
       if (is >> value)
 	OslConfig::setNumCPUs(value);
       continue;
     }
+#  endif
 #endif
   }
   
@@ -271,6 +320,7 @@ void write_config_file()
   std::string filename = make_filename();
   std::ofstream os(filename.c_str());
   os << "LimitDepth " << limit_depth << "\n";
+  os << "CSAFile " << csa_file << "\n";
   os << "Thread " << OslConfig::numCPUs() << "\n";
 }
 
@@ -304,6 +354,11 @@ void setOption(std::string& line)
     ss >> value_str >> value;
     limit_depth = value;
   }
+  else if (name == "CSAFile") {
+    std::string value;
+    ss >> value_str >> value;
+    csa_file = value;
+  }
 #ifndef MINIMAL
   else if (name == "Thread") {
     int value;
@@ -331,14 +386,14 @@ void play(std::istream& is, std::ostream& os)
 #endif
   os << name << gpsshogi::gpsshogi_revision << "\n";
   os << "id author teamgps\n";
-#ifndef _WIN32
   read_config_file();
   os << "option name LimitDepth type spin default " << limit_depth << " min 4 max 10\n";
+  os << "option name CSAFile type string default "
+     << ((csa_file != "") ? csa_file : std::string("<empty>")) << "\n";
 #  ifdef OSL_SMP
   os << "option name Thread type spin default " << OslConfig::numCPUs() << " min 1 max "
      << std::max(1, osl::misc::ncores()) << "\n";
 #  endif
-#endif
   os << "usiok\n" << std::flush;
     
   while (std::getline(is, line)) {
