@@ -2,6 +2,7 @@ package CsaClient;
 use IO::Handle;
 use Socket;
 use strict;
+use POSIX;
 
 ### TODO:
 ### CSA or X1
@@ -318,7 +319,7 @@ sub wait_opponent ($$)
 	elsif ($line =~ /^Byoyomi:(.+)/)
 	{
 	    $byoyomi = $1;
-	    $byoyomi -= $byoyomi / 10
+	    $byoyomi -= int(POSIX::floor($byoyomi / 10))
 		if ($byoyomi / 10 > 0);
 	}
 	elsif ($line =~ /^BEGIN Position/)
