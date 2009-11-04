@@ -146,12 +146,7 @@ __END__
   <meta http-equiv="Content-Type" content="text/html; charset=EUC-JP" />
   <meta http-equiv="Content-Script-Type" content="text/javascript" />
   <meta http-equiv="Content-Style-Type" content="text/css" />
-  <style type="text/css" media="screen">
-  .hidden { display: none; }
-  .board  { border: 1px solid #333333; border-style: outset;  width: 700px;  padding: 2.5% 0% 1% 0%; margin-left: auto; margin-right: auto; }
-  .clickable:hover { color:blue; }
-  .moves { font-family:monospace; border: 1px solid #333333; border-style: inset; }
-  </style>
+  <link rel="StyleSheet" type="text/css" href="../shogi.css">
 </head>
 <body>
 <h1><a href="<%=FILE_NAME%>">CSA Viewer</a></h1>
@@ -167,7 +162,8 @@ __END__
 <script type="text/javascript">makeBoard('board', 'csa' <%= parse_move(move, kifu) %>)</script>
 
 <% if ! dm.is_kifu? %>
-<div style="text-align: center">
+<p>評価値グラフ</p>
+<div style="text-align: center" class="graph">
 <object width="800" height="500" data="<%=file_svg%>" type="image/svg+xml">
   <param name="src" value="<%=file_svg%>" />
 <a href="<%=file_svg%>">Evaluatin value graph</a>

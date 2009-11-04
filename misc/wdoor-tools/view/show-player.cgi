@@ -9,17 +9,18 @@ use FileHandle;
 use YAML::Tiny;
 use Date::Calc qw( Delta_Days );
 
-my $url_base = "http://wdoor.c.u-tokyo.ac.jp/shogi/logs/";
-my $file_base = "/var/www/shogi/logs/";
+my $url_base = "http://".$ENV{HTTP_HOST}.$ENV{REQUEST_URI};
+$url_base =~ s|view/.*||;
+my $file_base = "/var/www/shogi/";
 my $event = "LATEST";
 my $filter = undef;
 my $user = undef;
 my $user_plus = undef;
 my $user_at = undef;
 my $show_self_play = 0;
-my $view = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view-a/index.cgi?go_last=on&amp;csa=";
-my $table = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/latest-table.cgi?";
-my $show_player = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/show-player.cgi?";
+my $view = "/shogi/view/index.cgi?go_last=on&amp;csa=";
+my $table = "/shogi/view/latest-table.cgi?";
+my $show_player = "/shogi/view/show-player.cgi?";
 
 my $ire = '[A-Za-z0-9_@.-]+';
 
@@ -194,7 +195,7 @@ sub pickup ($$$$$$) {
     $mon += 1;
 
     my @records;
-    open INDEX, $file_base."/$indexname"
+    open (INDEX, "/usr/bin/tac $file_base/$indexname|")
 	|| die "$!";
     while (my $line=<INDEX>) {
 	my ($file, $sente, $gote, $moves, $time_black, $time_white,
@@ -207,11 +208,7 @@ sub pickup ($$$$$$) {
 		       year => $5, month => $6, date => $7, hour => $8,
 		       minute => $9, second => $10, file => $file_base."/".$file,
 		     };
-	$record->{moves}  = $moves;
-	$record->{time}   = [$time_black, $time_white];
-	$record->{result} = $result;
-	$record->{reason} = $reason;
-	next
+	last
 	    unless (($record->{year} == $year)
 		    || ($record->{year} == $year-1
 			&& ($record->{month} >= $mon))
@@ -224,6 +221,10 @@ sub pickup ($$$$$$) {
 	    if ($show_self_play == 0
 		&& substr($record->{sente}, 0, 3)
 		eq substr($record->{gote}, 0, 3));
+	$record->{moves}  = $moves;
+	$record->{time}   = [$time_black, $time_white];
+	$record->{result} = $result;
+	$record->{reason} = $reason;
 	push(@records, $record);
 	if ($file =~ /$today/o) {
 	    if ($record->{result} eq "sente") {
@@ -452,11 +453,7 @@ if ($user) {
 	show($begin, $step, @playing);
     }
     if ($year_result[0]+$year_result[1]) {
-	print "<h2><a href=\"$table\">Summary</a>";
-	print " (recent days: ".&day_link(1).", ".&day_link(2)
-	    .", ".&day_link(7).", ".&day_link(14).", ".&day_link(30)
-		.", ".&day_link(365).")";
-	print "</h2>\n";
+	print "<h2>Summary</h2>";
 	print "<table cellspacing=0 cellpadding=4  class=\"summary\">\n";
 	print "<tr><th>v.s.</th><th>wins</th><th>(&Delta;day)</th><th>losses</th><th>(&Delta;day)</th><th>%</th><th>(today)</th></tr>\n";
 	my $printed = 0;
@@ -509,6 +506,12 @@ if ($user) {
 		&addparen(&ratio($todays_win{$opponent}, $todays_loss{$opponent}));
 	}
 	print "</table>\n";
+
+	print "<ul><li>List player's games: <a href=\"$table\">all</a>";
+	print "<li>Recent days: ".&day_link(1).", ".&day_link(2)
+	    .", ".&day_link(7).", ".&day_link(14).", ".&day_link(30)
+		.", ".&day_link(365)."";
+	print "</ul>\n";
     }
 #    my $monthly = $url_base."html/#".$user."-0";
 #    print "<h2><a href=\"$monthly\">Monthly Summary</a></h2>\n";
