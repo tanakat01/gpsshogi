@@ -5,15 +5,16 @@ use CGI;
 use File::Basename;
 use URI::Escape;
 
-my $url_base = "http://wdoor.c.u-tokyo.ac.jp/shogi/logs/";
-my $file_base = "/var/www/shogi/logs/";
+my $url_base = "http://".$ENV{HTTP_HOST}.$ENV{REQUEST_URI};
+$url_base =~ s|view/.*||;
+my $file_base = "/home/shogi-server/www/";
 my $event = "LATEST";
 my $filter = undef;
 my $user = undef;
 my $show_self_play = 0;
-my $view = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view-a/index.cgi?go_last=on&amp;csa=";
-my $table = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/latest-table.cgi?";
-my $show_player = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/show-player.cgi?";
+my $view = "/shogi/view/index.cgi?go_last=on&amp;csa=";
+my $table = "/shogi/view/latest-table.cgi?";
+my $show_player = "/shogi/view/show-player.cgi?";
 
 my $ire = '[A-Za-z0-9_@.-]+';
 
@@ -63,8 +64,8 @@ sub pickup_index ($$$) {
     $mon += 1;
 
     my @records;
-    open INDEX, $file_base."/$indexname"
-	|| die "$!";
+    open (INDEX, "/usr/bin/tac $file_base/$indexname|")
+	|| die "$! $file_base/$indexname";
     while (my $line=<INDEX>) {
 	my ($file, $sente, $gote, $moves, $time_black, $time_white,
 	    $result, $reason) = split(/\s+/,$line,8);
@@ -80,7 +81,7 @@ sub pickup_index ($$$) {
 	$record->{time}   = [$time_black, $time_white];
 	$record->{result} = $result;
 	$record->{reason} = $reason;
-	next
+	last
 	  unless (($record->{year} == $year
 		   && $record->{month} >= $mon -1)
 		  || ($record->{year} == $year-1

@@ -28,6 +28,8 @@ class DownloadManager
   class ForbiddenError < Exception; end
 
   WHITE_LIST = %w(
+    ^http://localhost/
+    ^http://.*\.ac\.jp/
     ^http://gps\.tanaka\.ecc\.u-tokyo\.ac\.jp/
     ^http://wdoor\.c\.u-tokyo\.ac\.jp/
     ^http://.*\.shogi\.or\.jp/
