@@ -2,28 +2,24 @@
 use strict;
 use FileHandle;
 
+my $prepare_rating = "/home/shogi-server/bin/mk_rate-grep";
+
 my %finished;
 my %playing;
 
 my $ire = '[A-Za-z0-9_@.-]+';
 
-my $clear_finished = 1;
-
 my $finished_fh;
-if ($clear_finished) {
-    $finished_fh = new FileHandle "> finished.txt" || die "open $!";
-} else {
-    if (open F, "finished.txt") {
-	while (<F>) {
-	    my ($file) = split(/\s+/,$_);
-	    $finished{$file} = 1;
-	}
-	close F;
-    }
-    $finished_fh = new FileHandle "> finished.txt" || die "open $!";
-}
+$finished_fh = new FileHandle "> finished.txt" || die "open $!";
 $finished_fh->autoflush(1);
 
+my $floodgate_rating_fh;
+$floodgate_rating_fh = new FileHandle "|$prepare_rating > floodgate-results.txt" || die "open $!";
+$floodgate_rating_fh->autoflush(1);
+
+my $others_rating_fh;
+$others_rating_fh = new FileHandle "|$prepare_rating > others-results.txt" || die "open $!";
+$others_rating_fh->autoflush(1);
 
 my $finished_store = "../tmp";
 mkdir $finished_store."/floodgate";
@@ -100,6 +96,11 @@ sub add_record_finished ($$$) {
 	$dst .= "/others";
     }
     system "cp", "$dir/".$record->{file}, $dst;
+    if ($record->{game} =~ /floodgate-/) {
+      print $floodgate_rating_fh $dst."/".$record->{file}."\n";
+    } else {
+      print $others_rating_fh $dst."/".$record->{file}."\n";
+    }
 }
 sub add_record ($$$) {
     my ($fh, $dir, $record) = @_;
