@@ -119,7 +119,7 @@ sub make_match_link($$) {
 	= localtime(time);
     $year += 1900;
     $mon += 1;
-    return sprintf('%shtml/%04d-%02d-%s-%s.html',
+    return sprintf('%shtml/current/%04d-%02d-%s-%s.html',
 		   $url_base,$year,$mon,$sente,$gote);
 #    return sprintf('%s%04d/%02d/html/%04d-%02d-%s-%s.html',
 #		   $url_base,$year,$mon,$year,$mon,$sente,$gote);
@@ -193,6 +193,9 @@ print $query->header(-charset=>'euc-jp');
 print $query->start_html(-title=>'Recent Game Records', -encoding=>"EUC-JP",
 			 -lang=>"ja",
 			 -style=>{'src'=>'/shogi/shogi.css'},
+			 -head=>CGI::Link({-rel=>'shortcut icon',
+					   -href=>'/shogi/favicon.ico',
+					   -type=>"image/jpeg"})
 );
 
 my $begin = 0;
