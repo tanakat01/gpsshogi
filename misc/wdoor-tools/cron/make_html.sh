@@ -5,11 +5,9 @@ renice 20 $$ >/dev/null 2>&1
 
 go () {
   event=$1
-  mkdir $HOME/www/$event/html > /dev/null 2>&1
-  cd $HOME/www/$event/html
-  year=`date +%Y`
-  month=`date +%m`
-  nice perl -w $HOME/bin/summary.pl ../$year/$month/[0-9]* 
+  mkdir -p $HOME/www/$event/html/current > /dev/null 2>&1
+  cd $HOME/www/$event/html/current
+  nice perl -w $HOME/bin/summary.pl
   # rating
   cd $HOME/www/
   rm tmp.yaml 2>/dev/null

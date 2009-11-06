@@ -4,14 +4,19 @@ use File::Basename;
 use URI::Escape;
 use FileHandle;
 
-my $cgi_base = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/index.cgi?go_last=on&csa=";
-my $top_url = "http://wdoor.c.u-tokyo.ac.jp/shogi/";
-my $record_base = "http://wdoor.c.u-tokyo.ac.jp/shogi/logs/";
+my $db = '/home/shogi-server/www/x/finished.txt';
+my $db_cur = '/home/shogi-server/www/x/playing.txt';
+my $dir = '/home/shogi-server/www/x/';
+my $cgi_base = "/shogi/tools/view/index.cgi?go_last=on&csa=";
+my $top_url = "/shogi/";
+my $record_base = "http://wdoor.c.u-tokyo.ac.jp/shogi/x/";
 my $css = '<link rel="StyleSheet" type="text/css" href="/shogi/shogi.css">';
 my $ignore_users = "(test|yowai|debug|chu.*gps)";
 my $threshold = 1;
-my $table = "http://wdoor.c.u-tokyo.ac.jp/shogi/tools/view/latest-table.cgi?show_self_play=1";
-my $event = "";
+my $table = "/shogi/view/latest-table.cgi?show_self_play=1";
+my $event = "LATEST";
+my $use_year = 0;
+my $use_month = 0;
 my %matches;
 
 my %user_month;
@@ -51,48 +56,6 @@ sub make_date_time ($)
     return &make_year_month($record). "-$record->{date} $record->{hour}:$record->{minute}";
 }
 
-
-sub get_record_info ($)
-{
-    my ($record) = @_;
-    $record->{moves} = 0;
-    $record->{result} = 'unknown';
-    open (CSA, $record->{file})
-	|| die "open $!";
-    while (<CSA>) {
-	chomp;
-	if (/^[+-][0-9][0-9][0-9][0-9]/) {
-	    ++$record->{moves};
-	    next;
-	}
-	if (/^\'summary:([^:]+):([^:]+):([^:]+)/) {
-	    $record->{summary} = $_;
-	    $record->{reason} = $1;
-	    $record->{win} = $3;
-	    $record->{lose} = $2;
-	    if ($record->{lose} =~ /win$/) {
-		my $tmp = $record->{win};
-		$record->{win} = $record->{lose};
-		$record->{lose} = $tmp;
-	    }
-	    next
-		if ($record->{reason} =~ /abnormal/
-		   || $record->{reason} =~ /time up/);
-	    if ($record->{win} =~ /win$/) {
-		if ($record->{win} =~ /^$record->{sente} win$/) {
-		    $record->{result} = 'sente';
-		} elsif ($record->{win} =~ /^$record->{gote} win$/) {
-		    $record->{result} = 'gote';
-		}
-	    } elsif ($record->{win} =~ /draw/) {
-		$record->{result} = 'draw';
-	    }
-	    next;
-	}
-    }
-    return $record;
-}
-
 sub write_match_of ($$$)
 {
     my ($fh, $match, $records) = @_;
@@ -112,9 +75,7 @@ sub write_match_of ($$$)
 	    my $class = ($printed++ % 2) ? "odd" : "even";
 	    print $fh '<tr class="'.$class.'"><td><a href="' . $url . '">' 
 		. &make_date_time($record) . "</a>\n";
-	    print $fh '(<a href="' . $record->{file} . '">csa</a>'.")\n";
-#	    my $svg = $record->{file} . ".svg";
-#	    print $fh '(<a href="' . $svg . '">svg</a>'.")"
+	    print $fh '(<a href="../../' . $record->{file} . '">csa</a>'.")\n";
 	    print $fh "</td>\n";
 	    if ($record->{win}) {
 		print $fh "<td>$record->{win}</td><td>$record->{reason}</td>";
@@ -123,7 +84,6 @@ sub write_match_of ($$$)
 	    }
 	    print $fh "<td align=\"right\">$record->{moves}</td>\n";
 	    print $fh "<td>".$record->{game}."</td>\n";
-	    # $record->{second} $record->{game}
 	    ++$count->{$record->{result}};
 	}
 	print $fh "</table></div>\n";
@@ -147,7 +107,9 @@ sub write_match ($$$$) {
     my $filename = $ym . "-" . $match . ".html";
     my $fh = new FileHandle "> $filename"
 	|| die "$!";
-    print $fh "<html><head><title>$match</title></head>\n"
+    print $fh "<html><head><title>$match</title>"
+      . '<link rel="shortcut icon" href="/shogi/favicon.ico" type="image/jpeg" />'
+      . "</head>\n"
 	. $css ."\n"
 	. "<body><h1>$match</h1>\n";
 
@@ -191,48 +153,79 @@ sub write_match ($$$$) {
     return (1, $count, $filename, $latest);
 }
 
+my ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst)
+  = localtime(time);
+$year += 1900; $mon += 1;
+$use_year = $year;
+$use_month = $mon;
 my $ire = '[A-Za-z0-9_@.-]+';
-foreach my $dir (@ARGV) {
-    opendir (DIR, $dir)
-	|| die "open $dir $!";
-    $event = basename $dir;
-    while (my $file=readdir(DIR)) {
-	next
-	    if $file =~ /^\./;
-	next
-	    unless $file =~ /^($ire)\+($ire\-[0-9]+-[0-9]+)[\+:]($ire)[\+:]($ire)[\+:]([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})\.csa$/;
-	my $record = { event => $1, game => $2, sente => $3, gote => $4,
-		       year => $5, month => $6, date => $7, hour => $8,
-		       minute => $9, second => $10, file => "$dir/$file"
-		     };
-	next
-	    if ($record->{sente} =~ /$ignore_users/o
-		&& $record->{game} !~ /floodgate/);
-	next
-	    if ($record->{gote} =~ /$ignore_users/o
-		&& $record->{game} !~ /floodgate/);
-	my $key = &make_key($record->{sente}, $record->{gote});
-	my $ym = &make_year_month($record);
-	$matches{$ym} = {}
-	    unless defined $matches{$ym};
-	$matches{$ym}->{players} = {}
-	    unless defined $matches{$ym}->{players};
-	$matches{$ym}->{matches} = {}
-	    unless defined $matches{$ym}->{matches};
-	$matches{$ym}->{matches}->{$key} = ()
-	    unless defined $matches{$ym}->{matches}->{$key};
-	push(@{$matches{$ym}->{matches}->{$key}}, $record);
-	$matches{$ym}->{players}->{$record->{sente}}++;
-	$matches{$ym}->{players}->{$record->{gote}}++;
-	get_record_info($record);
+
+sub get_records ($) {
+  my ($db) = @_;
+  open (DB, "/usr/bin/tac $db|")
+    || die "$! $db";
+  while (my $line=<DB>) {
+    my ($file, $sente, $gote, $moves, $time_black, $time_white,
+	$result, $reason) = split(/\s+/,$line,8);
+    next
+      unless $file =~ /^($ire)\+($ire\-[0-9]+-[0-9]+)[\+:]($ire)[\+:]($ire)[\+:]([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})\.csa$/o;
+    my $record = { event => $1, game => $2, sente => $3, gote => $4,
+		   year => $5, month => $6, date => $7, hour => $8,
+		   minute => $9, second => $10, file => "$5/$6/$7/$file"
+		 };
+    last
+      if ($use_year > $record->{year});
+    next
+      unless ($use_year == $record->{year});
+    last
+      if ($use_month > 0 && $use_year == $record->{year} && $use_month > $record->{month});
+    next
+      unless ($use_month <= 0 || $use_month == $record->{month});
+    next
+      if ($record->{sente} =~ /$ignore_users/o
+	  && $record->{game} !~ /floodgate/);
+    next
+      if ($record->{gote} =~ /$ignore_users/o
+	  && $record->{game} !~ /floodgate/);
+    $record->{moves} = $moves;
+    $record->{result} = $result || "unknown";
+    $record->{reason} = $reason;
+    if ($result eq 'sente') {
+      $record->{win} = $sente;
+      $record->{lose} = $gote;
+    } elsif ($result eq 'gote') {
+      $record->{win} = $gote;
+      $record->{lose} = $sente;
     }
-    closedir DIR;
+
+    my $key = &make_key($record->{sente}, $record->{gote});
+    my $ym = &make_year_month($record);
+    $matches{$ym} = {}
+      unless defined $matches{$ym};
+    $matches{$ym}->{players} = {}
+      unless defined $matches{$ym}->{players};
+    $matches{$ym}->{matches} = {}
+      unless defined $matches{$ym}->{matches};
+    $matches{$ym}->{matches}->{$key} = ()
+      unless defined $matches{$ym}->{matches}->{$key};
+    push(@{$matches{$ym}->{matches}->{$key}}, $record);
+    $matches{$ym}->{players}->{$record->{sente}}++;
+    $matches{$ym}->{players}->{$record->{gote}}++;
+  }
+  close DB;
 }
+
+$use_year = $ARGV[0] if ($ARGV[0]);
+$use_month = $ARGV[1] if ($ARGV[1]);
+
+&get_records($db_cur);
+&get_records($db);
 
 my $INDEX = (new FileHandle "> index.html")
     || die "open $!";
 print $INDEX '<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">'."\n";
 print $INDEX '<html lang="ja">'."<head><title>Game Summary</title>\n"
+    . '<link rel="shortcut icon" href="/shogi/favicon.ico" type="image/jpeg" />'
     . $css ."\n"
     ."</head>\n";
 print $INDEX "<body><h1>Game Summary</h1>\n";
