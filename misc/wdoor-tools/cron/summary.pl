@@ -113,8 +113,9 @@ sub write_match_of ($$$)
 	    print $fh '<tr class="'.$class.'"><td><a href="' . $url . '">' 
 		. &make_date_time($record) . "</a>\n";
 	    print $fh '(<a href="' . $record->{file} . '">csa</a>'.")\n";
-	    my $svg = $record->{file} . ".svg";
-	    print $fh '(<a href="' . $svg . '">svg</a>'.")</td>\n";
+#	    my $svg = $record->{file} . ".svg";
+#	    print $fh '(<a href="' . $svg . '">svg</a>'.")"
+	    print $fh "</td>\n";
 	    if ($record->{win}) {
 		print $fh "<td>$record->{win}</td><td>$record->{reason}</td>";
 	    } else {
