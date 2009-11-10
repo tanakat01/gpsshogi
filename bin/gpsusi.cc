@@ -256,9 +256,24 @@ void do_checkmate(int seconds)
   Move checkmate_move;
   vector<Move> pv;
   MilliSeconds timer = MilliSeconds::now();
-  size_t limit = 20000 * seconds;
-  ProofDisproof result = dfpn.
-    hasCheckmateMove(state, HashKey(state), path, limit, checkmate_move, Move(), &pv);
+  size_t step = 100000, scale = 1, total = 0;
+  ProofDisproof result;
+  MilliSeconds start = MilliSeconds::now();
+  for (size_t limit = step; true; limit = step*scale) {
+    result = dfpn.
+      hasCheckmateMove(state, HashKey(state), path, limit, checkmate_move, Move(), &pv);
+    double elapsed = (MilliSeconds::now()-start).toSeconds();
+    double memory = OslConfig::memoryUseRatio();
+    uint64_t node_count = dfpn.nodeCount();
+    total += limit;
+    std::cout << "info time " << static_cast<int>(elapsed*1000)
+	      << " nodes " << node_count << " nps " << node_count/elapsed 
+	      << " hashfull " << static_cast<int>(memory*1000) << "\n";
+    if (result.isFinal() || elapsed >= seconds || memory > 0.9)
+      break;
+    scale = static_cast<size_t>(total * std::min(seconds/elapsed, 1.0/memory) / 2.0 / step);
+    scale = std::max(std::min((size_t)16, scale), (size_t)1);
+  }
   if (! result.isFinal()) {
     std::cout << "checkmate timeout\n";
     return;
