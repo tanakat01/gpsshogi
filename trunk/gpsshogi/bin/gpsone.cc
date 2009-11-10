@@ -160,6 +160,7 @@
 #include "../../osl/lib/checkmate/proofDisproof.cc"
 #include "../../osl/lib/checkmate/limitToCheckCount.cc"
 #include "../../osl/lib/checkmate/dfpn.cc"
+#include "../../osl/lib/checkmate/dfpnParallel.cc"
 #include "../../osl/lib/checkmate/dualDfpn.cc"
 #include "../../osl/lib/checkmate/checkmateIfCapture.cc"
 #include "../../osl/lib/checkmate/immediateCheckmate.cc"

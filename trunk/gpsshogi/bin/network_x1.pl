@@ -31,6 +31,7 @@ $user = $ENV{SHOGIUSER}
     if ($ENV{SHOGIUSER});
 $pass = $ENV{SHOGIPASS}
     if ($ENV{SHOGIPASS});
+my $gpsname = $ENV{GPSNAME} ? $ENV{GPSNAME} : "./gpsshogi -v -c";
 my $limit = ($ENV{LIMIT}
 	     ? $ENV{LIMIT} : 1600);
 my $node_limit = ($ENV{NODELIMIT} ? $ENV{NODELIMIT} : 16000000);
@@ -68,7 +69,8 @@ sub set_config ($$$$$)
 		   node_limit => $node_limit,
 		   timeleft => $timeleft, byoyomi => $byoyomi,
 		   logfile_basename => $logfile_basename,
-		   other_options => $gps_opts
+		   other_options => $gps_opts,
+		   base_command => $gpsname
 		 };
     return $config;
 }
