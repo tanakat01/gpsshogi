@@ -27,9 +27,11 @@
 
 #include <stdio.h>
 
-#include <readline/readline.h>
-#include <readline/history.h>
-#include <readline/keymaps.h>
+#ifndef MINIMAL_GPSSHELL
+#  include <readline/readline.h>
+#  include <readline/history.h>
+#  include <readline/keymaps.h>
+#endif
 
 #include <string>
 #include <fstream>

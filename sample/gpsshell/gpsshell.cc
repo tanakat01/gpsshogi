@@ -1,7 +1,9 @@
 #include "board.h"
 #include "httpclient.h"
 #include "ignorelist.h"
-#include "SReadline.h"
+#ifndef MINIMAL_GPSSHELL
+#  include "SReadline.h"
+#endif
 #include "book.h"
 
 #ifdef USE_TOKYO_CABINET
@@ -29,7 +31,9 @@
 #include "osl/c/facade.h"
 #include "osl/oslConfig.h"
 
-#include <Poco/Net/HTTPStreamFactory.h>
+#ifndef MINIMAL_GPSSHELL
+#  include <Poco/Net/HTTPStreamFactory.h>
+#endif
 #include <boost/scoped_ptr.hpp>
 #include <boost/function.hpp>
 #include <boost/functional.hpp>
@@ -59,7 +63,9 @@
 #include <unistd.h>
 
 using namespace osl;
+#ifndef MINIMAL_GPSSHELL
 using namespace swift;
+#endif
 using namespace boost;
 using namespace std;
     
@@ -140,7 +146,6 @@ private:
 
 namespace gpsshell
 {
-  using namespace osl;
 void pushBoard()
 {
   if (!board->isInitialState())
@@ -492,13 +497,13 @@ void generateMoves(const std::vector<string>& params)
     std::istringstream is(params[1]);
     is >> limit;
   }
-  static search::SearchState2::checkmate_t checkmate;
+  static osl::search::SearchState2::checkmate_t checkmate;
   const NumEffectState state = board->getState();
-  search::SearchState2 sstate(state, checkmate);
-  search::MoveGenerator generator;
+  osl::search::SearchState2 sstate(state, checkmate);
+  osl::search::MoveGenerator generator;
   generator.initOnce();
-  search::SimpleHashRecord record;
-  generator.init(limit, &record, eval::ml::OpenMidEndingEval(state),
+  osl::search::SimpleHashRecord record;
+  generator.init(limit, &record, osl::eval::ml::OpenMidEndingEval(state),
 		 state, true, Move());
   MoveLogProbVector moves;
   generator.generateAll(state.getTurn(), sstate, moves);
@@ -527,7 +532,7 @@ void rating(const std::vector<string>& params)
     std::istringstream is(params[1]);
     is >> min_rate;
   }
-  static const rating::StandardFeatureSet& fs=rating::StandardFeatureSet::instance();
+  static const osl::rating::StandardFeatureSet& fs=osl::rating::StandardFeatureSet::instance();
   const NumEffectState state = board->getState();
   RatingEnv e;
   e.make(state);
@@ -545,7 +550,7 @@ void rating(const std::vector<string>& params)
 
 void annotate(const std::vector<string>& params)
 {
-  static rating::StandardFeatureSet fs;
+  static osl::rating::StandardFeatureSet fs;
 
   if (params.size() != 2) {
     cout << "The annotate command supposes a move string" << endl;
@@ -1149,20 +1154,8 @@ void processGpsshellHome(boost::filesystem::path& readline_home)
   readline_home = home / "gpsshell";
 }
 
-void setCommands(SReadline& reader, 
-                 Shelp_executor& help_executor, 
-                 MyContainer& container)
+void setCommandsMain(MyContainer& container)
 {
-  // The following is supported:
-  // - "identifiers"
-  // - special identifier %file - means to perform a file name completion
-  container.push_back(
-    MyElement("help", 
-              boost::bind1st(boost::mem_fun(&Shelp_executor::operator()),
-                              &help_executor) 
-             ) 
-  );
-
   container.push_back( MyElement( "exit", 0 ) );
   container.push_back( MyElement( "quit", 0 ) );
   container.push_back( MyElement( "version",    gpsshell::version ) );
@@ -1212,14 +1205,35 @@ void setCommands(SReadline& reader,
 #ifdef OSL_SMP
   container.push_back( MyElement( "set_num_cpus",   gpsshell::setNumCPUs ) );
 #endif
+}
+
+#ifdef MINIMAL_GPSSHELL
+template <class SReadline, class Shelp_executor>
+void setCommands(SReadline& reader, 
+                 Shelp_executor& help_executor, 
+                 MyContainer& container)
+{
+  // The following is supported:
+  // - "identifiers"
+  // - special identifier %file - means to perform a file name completion
+  container.push_back(
+    MyElement("help", 
+              boost::bind1st(boost::mem_fun(&Shelp_executor::operator()),
+                              &help_executor) 
+             ) 
+  );
+  setCommandsMain(container);
   // Now register the completers.
   // Actually it is possible to re-register another set at any time
   reader.RegisterCompletions( container );
 }
+#endif
 
 int main(int argc, char **argv)
 {
+#ifndef MINIMAL_GPSSHELL
   Poco::Net::HTTPStreamFactory::registerFactory();
+#endif
   osl::eval::ProgressEval::setUp();
   osl::eval::ml::OpenMidEndingEval::setUp();
   osl::progress::ml::NewProgress::setUp();
@@ -1232,13 +1246,18 @@ int main(int argc, char **argv)
   const static size_t max_stored_commands = 32;
   boost::filesystem::path readline_home;
   processGpsshellHome(readline_home);
+#ifndef MINIMAL_GPSSHELL
   SReadline reader(readline_home.native_file_string(), max_stored_commands);
-
+#endif
   // Completers with functions to be called
   MyContainer advanced_completers;
   // Help executor functor
+#ifndef MINIMAL_GPSSHELL
   Shelp_executor help_executor(advanced_completers);
   setCommands(reader, help_executor, advanced_completers);
+#else
+  setCommandsMain(advanced_completers);
+#endif
 
   if (vm.count("stdin"))
   {
@@ -1268,14 +1287,24 @@ int main(int argc, char **argv)
   while(true)
   {
     // We get the list of tokens
+#ifdef MINIMAL_GPSSHELL
+    std::cerr << "> " << std::flush;
+    tokens.clear();
+    std::string line, word;
+    std::getline(cin, line);
+    std::istringstream is(line);
+    while (is >> word) 
+      tokens.push_back(word);
+#else
     reader.GetLine( "> ", tokens, end_of_input );
+#endif
 
     if (end_of_input)
     {
       cout << "End of the session. Exiting." << endl;
       break;
     }
-
+#ifndef MINIMAL_GPSSHELL
     if (tokens.empty())
     {
       // if no command, try the last command.
@@ -1288,7 +1317,7 @@ int main(int argc, char **argv)
         SplitTokens(last_command, tokens);
       }
     }
-
+#endif
     if (tokens.front() == "exit" || tokens.front() == "quit")
       break;
 
