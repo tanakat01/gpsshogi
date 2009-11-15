@@ -1,7 +1,9 @@
 #include "book.h"
 #include "osl/record/kanjiPrint.h"
 #include "osl/record/csa.h"
-#include <gsl_cdf.h>
+#ifndef MINIMAL_GPSSHELL
+#  include <gsl_cdf.h>
+#endif
 #include <boost/shared_ptr.hpp>
 #include <boost/foreach.hpp>
 #include <boost/format.hpp>
@@ -50,7 +52,11 @@ Book::showState(const osl::SimpleState& state,
   if (trial > 0)
   {
     win_rate = 1.0 * nwins / trial;
+#ifndef MINIMAL_GPSSHELL
     cd = gsl_cdf_binomial_P(nwins, 0.5, trial);
+#else
+    cd = 0;
+#endif
     deviation = sqrt( win_rate * (1-win_rate) / trial);
   }
 
