@@ -2,11 +2,11 @@
 # policy: comment out/in 
 echo $0
 
-server='192.168.0.1' # for gpw
+server='192.168.14.1' # for gpw
 #server='wdoor.c.u-tokyo.ac.jp' # for test
 
 #table_size=150000 # for 1GB
-table_size=300000 # for 2GB?
+table_size=600000 # for 2GB?
 
 export TABLE_SIZE=$table_size
 export TABLE_RECORD_LIMIT=299
