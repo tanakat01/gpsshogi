@@ -437,6 +437,52 @@ namespace gpsshogi
 		       const int &last_values) const;
 #endif
   };
+
+  class AttackedPieces : public EvalComponent
+  {
+  public:
+    AttackedPieces() : EvalComponent(21 + 40) { }
+
+    size_t maxActive() const { return 4; }
+    const std::string name() const { return "AttackedPieces"; };
+    template <Player Attacked>
+    void countOne(const NumEffectState &state,
+		  int &pawn, int &non_pawn) const
+    {
+      PieceMask mask = (state.effectedMask(PlayerTraits<Attacked>::opponent) &
+			state.getOnBoardMask(Attacked));
+      mask.reset(state.getKingPiece<Attacked>().number());
+      mask_t black_ppawn = (state.promotedPieces().getMask<PAWN>() &
+			    mask.selectBit<PAWN>());
+
+      pawn = mask.selectBit<PAWN>().countBit();
+      mask.clearBit<PAWN>();
+      non_pawn = black_ppawn.countBit() + mask.countBit();
+    }
+    void featuresNonUniq(const NumEffectState &state,
+			 index_list_t &diffs, int offset) const
+    {
+      int black_pawn, black_non_pawn;
+      countOne<BLACK>(state, black_pawn, black_non_pawn);
+      diffs.add(black_pawn + offset, 1);
+      diffs.add(black_non_pawn + 21 + offset, 1);
+      int white_pawn, white_non_pawn;
+      countOne<WHITE>(state, white_pawn, white_non_pawn);
+      diffs.add(white_pawn + offset, 1);
+      diffs.add(white_non_pawn + 21 + offset, 1);
+    }
+    int eval(const NumEffectState &state) const
+    {
+      index_list_t values;
+      int result = 0;
+      featuresNonUniq(state, values, 0);
+      for (size_t i = 0; i < values.size(); ++i)
+      {
+	result += this->value(values[i].first) * values[i].second;
+      }
+      return result;
+    }
+  };
 };
 
 int gpsshogi::ProgressPieceStand::evalWithUpdate(
