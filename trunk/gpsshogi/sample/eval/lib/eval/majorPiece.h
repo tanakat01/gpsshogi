@@ -514,6 +514,16 @@ namespace gpsshogi
 	  (vertical ? PTYPE_SIZE * 2 * 2 : 0);
     }
   };
+
+  class BishopStandRank5 : public FeaturesOneNonUniq
+  {
+  public:
+    BishopStandRank5() : FeaturesOneNonUniq(PTYPEO_SIZE) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "BishopStandRank5"; }
+    size_t maxActive() const { return 2; }
+  };
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_MAJORPIECE_H */

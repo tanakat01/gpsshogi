@@ -1549,6 +1549,28 @@ RookRookPiece::featuresOneNonUniq(
 		 p.owner() == BLACK ? 1 : -1);
   }
 }
+
+
+void gpsshogi::
+BishopStandRank5::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  if (state.hasPieceOnStand<BISHOP>(BLACK))
+  {
+    features.add(ptypeOIndex(state.getPieceAt(Position(5, 3)).ptypeO()), 1);
+  }
+  if (state.hasPieceOnStand<BISHOP>(WHITE))
+  {
+    PtypeO ptypeO = state.getPieceAt(Position(5, 7)).ptypeO();
+    if (isPiece(ptypeO))
+    {
+      ptypeO = NEW_PTYPEO(alt(getOwner(ptypeO)), getPtype(ptypeO));
+    }
+    features.add(ptypeOIndex(ptypeO), -1);
+  }
+}
+
 
 namespace gpsshogi
 {
