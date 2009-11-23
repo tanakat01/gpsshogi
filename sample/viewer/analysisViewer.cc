@@ -73,7 +73,7 @@ static void generateMoves(const osl::SimpleHashRecord *record,
   osl::search::SearchState2 search_state(state, c);
   search_state.setHistory(history);
   generator.generateAll(state.getTurn(), search_state, moves);
-  if (! record->is_king_in_check)
+  if (! record->inCheck())
     moves.push_back(osl::MoveLogProb(osl::Move::PASS(state.getTurn()), 200));
 }
 static bool hasChildAfterMove(const osl::SimpleState& state,
