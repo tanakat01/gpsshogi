@@ -580,6 +580,33 @@ void gpsshogi::PieceStandCombinationBoth::featuresOneNonUniq(
     features.add((white_index << 7) | black_index, -1);
   }
 }
+
+void gpsshogi::PieceStandOnBoard::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int i = 0; i < Piece::SIZE; ++i)
+  {
+    const Piece piece = state.getPieceOf(i);
+    if (!piece.isOnBoard())
+    {
+      continue;
+    }
+    for (size_t j = 0; j < osl::PieceStand::order.size(); ++ j)
+    {
+      const Ptype ptype = osl::PieceStand::order[j];
+      if (state.hasPieceOnStand(BLACK, ptype))
+      {
+	features.add(index<BLACK>(j, piece), 1);
+      }
+      if (state.hasPieceOnStand(WHITE, ptype))
+      {
+	features.add(index<WHITE>(j, piece), -1);
+      }
+    }
+  }
+}
+
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2

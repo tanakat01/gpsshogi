@@ -163,6 +163,35 @@ namespace gpsshogi
     const std::string name() const { return "PieceStandCombinationBoth"; };
     size_t maxActive() const { return 1; };
   };
+
+  class PieceStandOnBoard : public FeaturesOneNonUniq
+  {
+  public:
+    // 1080
+    PieceStandOnBoard() : FeaturesOneNonUniq(7 * 5 * 9 * PTYPEO_SIZE) { }
+    void featuresOneNonUniq(const NumEffectState &,
+			    IndexCacheI<MaxActiveWithDuplication>&) const;
+    const std::string name() const { return "PieceStandOnBoard"; };
+    size_t maxActive() const { return 14 * 40; };
+  private:
+    template <Player Owner>
+    int index(int order, Piece on_board_piece) const
+    {
+      int x = on_board_piece.position().x();
+      int y = on_board_piece.position().y();
+      PtypeO ptypeO = on_board_piece.ptypeO();
+      if (x > 5)
+      {
+	x = 10 - x;
+      }
+      if (Owner == WHITE)
+      {
+	y = 10 - y;
+	ptypeO = NEW_PTYPEO(alt(getOwner(ptypeO)), getPtype(ptypeO));
+      }
+      return x - 1 + 5 * (y - 1 + 9 * (order + 7 * ptypeOIndex(ptypeO)));
+    }
+  };
 }
 // ;;; Local Variables:
 // ;;; mode:c++
