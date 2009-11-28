@@ -387,7 +387,7 @@ void draw()
       continue;
     std::cout << static_cast<int>(i)*100 - 2050
 	      << " " << wins[i] << " " << losses[i]
-	      << (wins[i] + losses[i])/total
+	      << " " << (wins[i] + losses[i])/total
 	      << "\n";
   }
 }
