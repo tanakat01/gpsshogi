@@ -171,7 +171,11 @@ public:
   }
 };
 boost::scoped_ptr<StatefulPlayer> player;
+#if TBB_VERSION_MAJOR >= 2 && TBB_VERSION_MINOR >= 2
+tbb::concurrent_bounded_queue<Move> queue;
+#else
 tbb::concurrent_queue<Move> queue;
+#endif
 
 struct ThreadRun
 {
@@ -218,8 +222,12 @@ void do_search()
     queue.push(Move());
     search_thread->join();
     Move dummy;
+#if TBB_VERSION_MAJOR >= 2 && TBB_VERSION_MINOR >= 2
+    queue.clear();
+#else
     while (queue.pop_if_present(dummy))
       ;
+#endif
   }
   Player turn = input_state->initial_state.getTurn();
   if (! input_state->moves.empty())
