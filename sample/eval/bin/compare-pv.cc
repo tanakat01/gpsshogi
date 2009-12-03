@@ -38,7 +38,7 @@ public:
   virtual ~PVCompare()
   {
   }
-  virtual void init(const NumEffectState& state, Move) { this->state = &state; }
+  virtual void init(const NumEffectState& state, const vector<Move>&, int next) { this->state = &state; }
   virtual void add(const MoveVector& pv)=0;
   virtual void finish() {}
 };
@@ -48,9 +48,9 @@ class PassIsBetter : public PVCompare
   MoveVector pv_main, pv_pass;
   Move next_move;
 public:
-  void init(const NumEffectState& state, Move next) { 
+  void init(const NumEffectState& state, const vector<Move>& moves, int next) { 
     this->state = &state;
-    next_move = next;
+    next_move = moves[next];
     pv_main.clear(); pv_pass.clear(); 
   }
   void add(const MoveVector& pv)
@@ -76,6 +76,36 @@ public:
   }
 };
 
+class MoveAfterPass : public PVCompare
+{
+  MoveVector pv_pass;
+  Move next2_move;
+public:
+  void init(const NumEffectState& state, const vector<Move>& moves, int next) { 
+    this->state = &state;
+    next2_move = Move();
+    if (next+1 < (int)moves.size())
+      next2_move = moves[next+1];
+    pv_pass.clear(); 
+  }
+  void add(const MoveVector& pv)
+  {
+    if (pv.empty())
+      return;
+    if (pv[0].isPass())
+      pv_pass = pv;
+  }
+  void finish() 
+  {
+    if (!next2_move.isNormal() || pv_pass.size() < 2)
+      return;
+    if (pv_pass[1] != next2_move) {
+      std::cout << *state;
+      std::cout << next2_move << "\n" << pv_pass << "\n";
+    }
+  }
+};
+
 class EvalRange : public PVCompare
 {
   vector<double> values;
@@ -87,12 +117,12 @@ public:
   ~EvalRange() 
   {
   }
-  void init(const NumEffectState& state, Move next) 
+  void init(const NumEffectState& state, const vector<Move>& moves, int next) 
   { 
     this->state = &state;
     values.clear();
     turn = state.getTurn();
-    next_move = next;
+    next_move = moves[next];
   }
   void add(const MoveVector& pv)
   {
@@ -138,7 +168,7 @@ int main(int argc, char **argv)
      boost::program_options::value<std::string>(&predicate_name)->
      default_value("pass_is_better"),
      "Predicate to use.  Valid options are pass_is_better, "
-     "and eval_range")
+     "move_after_pass, and eval_range")
     ("pv-file", po::value<std::vector<std::string> >(),
      "filename containing PVs")
     ("kisen-file,k",
@@ -204,13 +234,17 @@ int main(int argc, char **argv)
   {
     compare.reset(new EvalRange);
   }
+  else if (predicate_name == "move_after_pass")
+  {
+    compare.reset(new MoveAfterPass);
+  }
   else
   {
     std::cerr << "Unknown predicate "  << predicate_name;
     return 1;
   }
 
-  std::vector<osl::Move> moves;
+  osl::vector<osl::Move> moves;
   osl::state::NumEffectState state(kisen.getInitialState());
   for (size_t i = 0; i < pv_filenames.size(); ++i)
   {
@@ -241,7 +275,7 @@ int main(int argc, char **argv)
       if (cur_position >= (int)moves.size())
 	continue;
       
-      compare->init(state, moves[cur_position]);
+      compare->init(state, moves, cur_position);
       MoveVector pv;
       while (pr.readPv(pv))
       {
