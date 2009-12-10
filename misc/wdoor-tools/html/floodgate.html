@@ -102,7 +102,7 @@
 <ul>
 <!--
   <li>ログイン出来たか確認するには?<br>
-      -- ブラウザで<a
+      ブラウザで<a
       href="http://wdoor.c.u-tokyo.ac.jp/shogi-server/who">ログインリ
       スト</a>を見て名前を確認する 
 -->
@@ -116,8 +116,12 @@
       </ul>
 
   <li>対戦相手の決定方法は?<br>
-      -- 2008年2月現在はランダム。2月19日より、
-      勝者同士、敗者同士の対戦を優先。引き続き、良いアルゴリズ
+      -- <a
+  href="http://www.sgtpepper.net/kaneko/diary/20080514.html#p03">現在
+  の仕様</a>は、勝ち同士、負け同士をレートの近さを考慮して組み合わせる。
+      勝ちの場合は各プレイヤのレーティングにrandom(800)を負けの場合はrandom(200)を
+  加えてsortして順に組み合わせる。<!-- 2008年2月現在はランダム。2月19日より、
+      勝者同士、敗者同士の対戦を優先。--> 引き続き、良いアルゴリズ
       ム募集中
   <li>コメントを送る<br>
       -- ひとまず<a
@@ -184,6 +188,10 @@ CSAのサーバで対局できれば、shogi-serverでもほとんど変更なく対局でき
 <h2>観戦プログラム作成用interface</h2>
 
 <ul>
+  <li><a
+  href="http://wdoor.c.u-tokyo.ac.jp/shogi/LATEST/playing.txt">http://wdoor.c.u-tokyo.ac.jp/shogi/LATEST/playing.txt</a>
+  (対局中の試合一覧)<br>
+      <code>ファイル名 先手 後手 指手の数 先手消費時間 後手消費時間</code>
   <li><a href="http://wdoor.c.u-tokyo.ac.jp/shogi/LATEST/floodgate-players.txt">http://wdoor.c.u-tokyo.ac.jp/shogi/LATEST/floodgate-players.txt</a><br>
       <code>プレイヤ名 レーティング レーティング2週間 通算勝数 通算負数 今日の勝数 今日の負数</code>
   <li><a href="http://wdoor.c.u-tokyo.ac.jp/shogi/logs/LATEST/floodgate-history.txt">http://wdoor.c.u-tokyo.ac.jp/shogi/logs/LATEST/floodgate-history.txt</a><br>

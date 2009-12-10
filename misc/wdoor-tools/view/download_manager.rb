@@ -40,6 +40,7 @@ class DownloadManager
     ^http://.*.*topics.*or.*jp/
     ^http://www.*chunichi.*co.*jp/
   )
+#    ^http://www.geocities.jp/
 
   def initialize(url)
     @url = url.sub("<", "&lt;").sub(">", "&gt;");
@@ -56,7 +57,7 @@ class DownloadManager
   end
 
   def is_csa?
-    return /\.csa$/ =~ @url
+    return /\.csa$/ =~ @url || /viewvc\.cgi\/.*\.csa\?/ =~ @url
   end
 
   def is_kifu?

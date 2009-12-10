@@ -61,3 +61,10 @@ th { background: #EEDEBB; }
 
 .moreloss { color: red;   font-size: 60%; vertical-align:super; }
 .morewin  { color: green; font-size: 60%; vertical-align:super; }
+
+.super { font-size: 60%; vertical-align:super; }
+.newplayer { 
+    border-top: 1px; border-color: #AA0000; 
+    border-style: solid none none none; 
+    background: #FFEECC;
+}
