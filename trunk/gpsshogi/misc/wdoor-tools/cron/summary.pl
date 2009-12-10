@@ -196,6 +196,8 @@ sub get_records ($) {
     } elsif ($result eq 'gote') {
       $record->{win} = $gote;
       $record->{lose} = $sente;
+    } elsif ($result eq 'draw') {
+      $record->{win} = $record->{loss} = "draw";
     }
 
     my $key = &make_key($record->{sente}, $record->{gote});
