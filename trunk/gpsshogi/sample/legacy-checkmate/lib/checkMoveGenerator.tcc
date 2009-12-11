@@ -37,16 +37,20 @@ generateAttack(const NumEffectState& state, CheckMoveListProvider& src,
     {
 #if 0
       // 速いと思われるがコードサイズは1割増える
-      move_action::Store store(moves);
-      typedef move_action::CheckFilter<P,move_action::Store> check_filter_t;
-      check_filter_t checkFilter(state,store);
-      move_generator::Escape<P,check_filter_t>::
-	generateKingEscape(state, last_move, checkFilter);
+      {
+	move_action::Store store(moves);
+	typedef move_action::CheckFilter<P,move_action::Store> check_filter_t;
+	check_filter_t checkFilter(state,store);
+	move_generator::Escape<P,check_filter_t>::
+	  generateKingEscape(state, last_move, checkFilter);
+      }
 #else
       MoveVector escape;
-      move_action::Store store(escape);
-      move_generator::Escape<P,move_action::Store>::
-	generateKingEscape(state, store);
+      {
+	move_action::Store store(escape);
+	move_generator::Escape<P,move_action::Store>::
+	  generateKingEscape(state, store);
+      }
       for (size_t i=0; i<escape.size(); ++i)
       {
 	if (MoveAdaptor<Check<P> >::isMember(state, escape[i]))
