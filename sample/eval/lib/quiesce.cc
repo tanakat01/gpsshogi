@@ -120,19 +120,20 @@ Quiesce::generateTacticalMoves(MoveVector& out) const
 {
   const Player turn = state()->getTurn();
   MoveVector moves;
-  move_action::Store store(moves);
-  // capture
-  for (int i=0; i<Piece::SIZE; ++i) {
-    const Piece piece = state()->getPieceOf(i);
-    if (! piece.isOnBoardByOwner(alt(turn)))
-      continue;
+  {
+    move_action::Store store(moves);
+    // capture
+    for (int i=0; i<Piece::SIZE; ++i) {
+      const Piece piece = state()->getPieceOf(i);
+      if (! piece.isOnBoardByOwner(alt(turn)))
+	continue;
 
-    move_generator::GenerateCapture::generate(turn, *state(), piece.position(), 
-					      store);
+      move_generator::GenerateCapture::generate(turn, *state(), piece.position(), 
+						store);
+    }
+    // promote
+    move_generator::GeneratePromote<true>::generate(turn, *state(), store);    
   }
-  // promote
-  move_generator::GeneratePromote<true>::generate(turn, *state(), store);    
-  
   selectSeePlus(*state(), moves, out);
 }
 
@@ -154,8 +155,10 @@ void gpsshogi::
 Quiesce::generateTakeBack(MoveVector& out, Position to) const
 {
   MoveVector moves;
-  move_action::Store store(moves);
-  move_generator::GenerateCapture::generate(state()->getTurn(), *state(), to, store);
+  {
+    move_action::Store store(moves);
+    move_generator::GenerateCapture::generate(state()->getTurn(), *state(), to, store);
+  }
 
   selectSeePlus(*state(), moves, out);
 }

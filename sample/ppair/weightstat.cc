@@ -174,9 +174,11 @@ void OrderTest::getOrder(HashEffectState& state, Move recorded, int val)
 {
   const Player turn = state.getTurn();
   MoveVector moves;
-  move_action::Store store(moves);
-  move_generator::AllMoves<NumEffectState,move_action::Store>::
-    generateMoves(turn, state, store);
+  {
+    move_action::Store store(moves);
+    move_generator::AllMoves<NumEffectState,move_action::Store>::
+      generateMoves(turn, state, store);
+  }
   this->allMoves.add(moves.size());
 
   typedef std::multimap<int,Move,std::greater<int> > sorter_t;
