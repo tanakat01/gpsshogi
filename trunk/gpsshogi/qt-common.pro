@@ -16,11 +16,19 @@ isEmpty(TCMALLOC) {
   TCMALLOC = tcmalloc-0.93
 }
 
-equals(OSL_MALLOC, pool) {
-DEFINES += USE_GPL_POOL_ALLOCATOR
-} else { 
+contains(OSL_MALLOC,tbb) {
+  DEFINES += USE_TBB_SCALABLE_ALLOCATOR
   contains(TEMPLATE, app) {
-    LIBS += -L$$OSL_HOME_QT/lib/third_party/$$TCMALLOC -ltcmalloc
+    LIBS += -ltbbmalloc
+  }
+}
+else {
+  contains(OSL_MALLOC, pool) {
+    DEFINES += USE_GPL_POOL_ALLOCATOR
+  } else {
+    contains(TEMPLATE, app) {
+       LIBS += -L$$OSL_HOME_QT/lib/third_party/$$TCMALLOC -ltcmalloc
+    }
   }
 }
 
