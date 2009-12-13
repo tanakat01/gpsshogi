@@ -24,7 +24,7 @@ CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
 LOADLIBES += -lboost_program_options$(BOOST_POSTFIX) -lboost_thread$(BOOST_POSTFIX_MT) -ltbb -lz
 
 SRCS = pv.cc show-eval.cc cross-validate.cc \
-  supervised.cc l1ball.cc move-rating.cc select-record.cc find-pv.cc \
+  l1ball.cc move-rating.cc select-record.cc find-pv.cc \
   one-sided-features.cc find-overfit.cc compare-pv.cc
 PROGRAMS = $(SRCS:.cc=)
 
