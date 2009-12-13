@@ -32,13 +32,13 @@ namespace osl
 	SameBoardList colleagues;
 	void setKey(const HashKey& key)
 	{
-	  board_key = key.getSignatureKey().getBoardKey();
+	  board_key = key.boardKey();
 	}
 	bool unused() const { return colleagues.empty(); }
 	/** value(1)は比較済であることが前提 */
 	bool equalKey(const HashKey& key) const
 	{
-	  return board_key == key.getSignatureKey().getBoardKey();
+	  return board_key == key.boardKey();
 	}
 	CheckHashRecord *find(const HashKey& key)
 	{
@@ -114,7 +114,7 @@ namespace osl
       const Player attacker;
       static unsigned int makeHash(const HashKey& key)
       {
-	return key.getSignature() % bucketSize;
+	return key.signature() % bucketSize;
       }
       CheckHashRecord rootNode;
     public:

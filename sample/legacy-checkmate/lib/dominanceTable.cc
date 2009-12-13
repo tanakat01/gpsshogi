@@ -9,14 +9,14 @@
 #include <algorithm>
 #include <iostream>
 
-struct osl::checkmate::DominanceTable::Table : public hash_map<SignatureKey,checkmate::SameBoardList>
+struct osl::checkmate::DominanceTable::Table : public hash_map<BoardKey,checkmate::SameBoardList>
 {
 #ifdef OSL_SMP
   static const int initial_capacity = 100;
 #else
   static const int initial_capacity = 1000000;
 #endif
-  typedef hash_map<SignatureKey,checkmate::SameBoardList> hash_map_t;
+  typedef hash_map<BoardKey,checkmate::SameBoardList> hash_map_t;
 
   explicit Table(size_t capacity) : hash_map_t(capacity)
   {

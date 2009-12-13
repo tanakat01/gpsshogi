@@ -3,7 +3,7 @@
 #ifndef _ORACLEDISPROVER_H
 #define _ORACLEDISPROVER_H
 
-#include "osl/checkmate/disproofOracle.h"
+#include "disproofOracle.h"
 #include "osl/state/numEffectState.h"
 #include "osl/hash/hashKey.h"
 #include "osl/player.h"

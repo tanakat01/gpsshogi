@@ -3,7 +3,7 @@
 #ifndef _ORACLEPROVERLIGHT_H
 #define _ORACLEPROVERLIGHT_H
 
-#include "osl/checkmate/proofOracle.h"
+#include "proofOracle.h"
 #include "osl/checkmate/fixedDepthSearcher.h"
 #include "osl/state/numEffectState.h"
 #include "osl/player.h"
