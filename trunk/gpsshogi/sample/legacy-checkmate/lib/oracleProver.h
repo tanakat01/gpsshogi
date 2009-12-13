@@ -3,7 +3,7 @@
 #ifndef _ORACLEPROVER_H
 #define _ORACLEPROVER_H
 
-#include "osl/checkmate/proofOracle.h"
+#include "proofOracle.h"
 #include "osl/checkmate/fixedDepthSearcher.h"
 #include "osl/state/numEffectState.h"
 #include "osl/hash/hashKey.h"
