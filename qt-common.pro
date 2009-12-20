@@ -24,7 +24,7 @@ contains(OSL_MALLOC,tbb) {
 }
 else {
   contains(OSL_MALLOC, pool) {
-    DEFINES += USE_GPL_POOL_ALLOCATOR
+    DEFINES += USE_BOOST_POOL_ALLOCATOR
   } else {
     contains(TEMPLATE, app) {
        LIBS += -L$$OSL_HOME_QT/lib/third_party/$$TCMALLOC -ltcmalloc
