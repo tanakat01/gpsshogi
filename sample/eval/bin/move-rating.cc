@@ -10,7 +10,6 @@
 #include "osl/rating/group.h"
 #include "osl/rating/group/captureGroup.h"
 #include "osl/rating/group.h"
-#include "osl/rating/bradleyTerry.h"
 #include "osl/record/kisen.h"
 #include "osl/state/numEffectState.h"
 #include "osl/apply_move/applyMove.h"
@@ -268,7 +267,7 @@ void MakeGradient::operator()() const
   // const std::string kisen_filename = record_configs[thread_id].kisen_filename;
   const std::string kisen_filename = kisen_filenames[0];
   KisenFile kisen_file(kisen_filename.c_str());
-  KisenIpxFile ipx(rating::BradleyTerry::makeIpx(kisen_filename));
+  KisenIpxFile ipx(kisen_file.ipxFileName());
 
   skip[thread_id] = 0;
   const int width = num_records/num_cpus;
@@ -499,7 +498,7 @@ struct Validation
   {
     const std::string kisen_filename = kisen_filenames[0];
     KisenFile kisen_file(kisen_filename.c_str());
-    KisenIpxFile ipx(rating::BradleyTerry::makeIpx(kisen_filename));
+    KisenIpxFile ipx(kisen_file.ipxFileName());
 
     skip[thread_id]=0;
     const int width = num_records/num_cpus;
