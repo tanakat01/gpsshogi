@@ -141,12 +141,13 @@ rule my-rule ( properties * )
 
     if <target-os>windows in $(properties)
     {
-      result += <define>USE_TBB_SCALABLE_ALLOCATOR=1 ;
+      result += <define>USE_BOOST_POOL_ALLOCATOR=1 ;
       result += <define>_WIN32_WINNT=0x0500 ; # Windows 2000 or later; see w32api.h in detail
       result += <threadapi>win32 ;
     } # for windows
     return $(result) ;
 }   
+#      result += <define>USE_TBB_SCALABLE_ALLOCATOR=1 ;
 
 
 rule usage-requirements ( properties * )
