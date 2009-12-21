@@ -154,6 +154,8 @@ Quiesce::generateAllMovesSeePlus(MoveVector& moves, int threshold) const
 void gpsshogi::
 Quiesce::generateTakeBack(MoveVector& out, Position to) const
 {
+  if (to.isPieceStand())
+    return;
   MoveVector moves;
   {
     move_action::Store store(moves);

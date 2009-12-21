@@ -68,8 +68,8 @@ int main(int argc, char **argv)
   po::options_description options("all_options");
   int cross_start;
   int max_progress;
-  bool high_rating_only, limit_sibling_10;
-  int quiesce_depth;
+  bool high_rating_only, limit_sibling_10, compare_pass;
+  int quiesce_depth, use_percent;
 
   options.add_options()
     ("num-records,n",
@@ -168,6 +168,12 @@ int main(int argc, char **argv)
     ("quiesce-depth",
      po::value<int>(&quiesce_depth)->default_value(4),
      "adjust quiescence depth")
+    ("record-coverage",
+     po::value<int>(&use_percent)->default_value(100),
+     "randomlly skip (100 - this)% of specified records")
+    ("compare-pass",
+     po::value<bool>(&compare_pass)->default_value(false),
+     "include pass in sibling moves to be compared unless in check")
     ("help", "produce help message")
     ;
 
@@ -210,6 +216,8 @@ int main(int argc, char **argv)
   }
   PVGenerator::setLimitSibling10(limit_sibling_10);
   PVGenerator::setQuiesceDepth(quiesce_depth);
+  PVGenerator::setUsePercent(use_percent);
+  PVGenerator::setComparePass(compare_pass);
   if (rotate_record_mode) {
     std::string work_filename = "working.kif";
     rotate_record.reset(new RotateRecord(kisen_filenames[0], num_records, work_filename, kisen_start));
