@@ -1,9 +1,0 @@
-lib libgpsshogi
-    : [ glob ppair/*.cc progress/*.cc stat/*.cc ]
-    : <include>$(TOP)/include
-      <use>$(TOP)/../osl/lib//libosl
-    :
-    : <include>$(TOP)/include 
-      <library>$(TOP)/../osl/lib//libosl
-    ;
-    
