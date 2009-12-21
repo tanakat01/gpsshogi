@@ -1,0 +1,619 @@
+/* gpsusi.cc
+ */
+#include "gpsshogi/revision.h"
+#include "benchmark.h"
+
+#include "osl/record/usi.h"
+#include "osl/state/numEffectState.h"
+#include "osl/game_playing/speculativeSearchPlayer.h"
+#include "osl/game_playing/alphaBetaPlayer.h"
+#include "osl/game_playing/gameState.h"
+#include "osl/game_playing/weightTracer.h"
+#include "osl/game_playing/bookPlayer.h"
+#include "osl/game_playing/csaLogger.h"
+#include "osl/checkmate/dfpn.h"
+#include "osl/checkmate/dfpnParallel.h"
+#include "osl/eval/ml/openMidEndingEval.h"
+#include "osl/eval/progressEval.h"
+#include "osl/rating/featureSet.h"
+#include "osl/record/compactBoard.h"
+#include "osl/misc/ctime.h"
+#include "osl/misc/ncores.h"
+#include "osl/progress/ml/newProgress.h"
+#include "osl/record/opening/openingBook.h"
+#include "osl/oslConfig.h"
+#include "osl/sennichite.h"
+#include <boost/scoped_ptr.hpp>
+#include <boost/thread/thread.hpp>
+#include <boost/thread/mutex.hpp>
+#include <boost/program_options.hpp>
+namespace po = boost::program_options;
+#include <tbb/concurrent_queue.h>
+#include <string>
+#include <sstream>
+#include <iostream>
+#ifdef _WIN32
+#  include <malloc.h>
+#endif
+#ifndef NDEBUG
+const bool debug=true;
+#else
+const bool debug=false;
+#endif
+
+using namespace osl;
+CArray<int,2> bwtime;
+int byoyomi;
+bool ponder_enabled = false;
+int limit_depth = 10;
+std::string csa_file = "";
+// set option 対応にしても良いけどあまり需要ないかも
+#ifdef MINIMAL
+const int book_width_root = 16, book_width = 3;
+#else
+const int book_width_root = 16, book_width = 10;
+#endif
+
+struct UsiState
+{
+  SimpleState initial_state;
+  vector<Move> moves;
+
+  bool isSuccessorOf(const UsiState& parent)
+  {
+    return initial_state == parent.initial_state
+      && moves.size() == parent.moves.size()+1
+      && std::equal(parent.moves.begin(), parent.moves.end(), moves.begin());
+  }
+};
+
+boost::scoped_ptr<std::ofstream> csa_stream;
+boost::scoped_ptr<game_playing::CsaLogger> csa_logger;
+struct StopWatch
+{
+  MilliSeconds prev;
+  void init()
+  {
+    prev = MilliSeconds::now();
+  }
+  int elapsedCSA() 
+  {
+    MilliSeconds now = MilliSeconds::now();
+    int result = std::max(1, (int)floor((now - prev).toSeconds()));
+    prev = now;
+    return result;
+  }
+} stop_watch;
+
+class StatefulPlayer
+{
+  UsiState usi_state;
+  game_playing::GameState state;
+  boost::scoped_ptr<game_playing::ComputerPlayer> player;
+  CArray<int,2> initial_time;
+  Player my_turn;
+public:
+  mutable boost::mutex mutex;
+  StatefulPlayer(const UsiState& initial_state,
+		 game_playing::ComputerPlayer *p,
+		 Player turn)
+    : usi_state(initial_state), state(initial_state.initial_state),
+      player(p), my_turn(turn)
+  {
+    initial_time.fill(-1);
+    if (csa_logger) {
+      if (turn == BLACK)
+	csa_logger->init("gpsshogi", "human", state.state());
+      else
+	csa_logger->init("human", "gpsshogi", state.state());
+    }
+    for (size_t i=0; i<usi_state.moves.size(); ++i) {
+      state.pushMove(usi_state.moves[i]);
+      player->pushMove(usi_state.moves[i]);
+      if (csa_logger)
+	csa_logger->pushMove(usi_state.moves[i], 0);
+    }
+    stop_watch.init();
+  }
+  void search()
+  {
+    if (debug || ponder_enabled)
+      std::cerr << state.state() << "\n";
+    assert(state.state().getTurn() == my_turn);
+    if (initial_time[BLACK] < 0) initial_time[BLACK] = bwtime[BLACK];
+    if (initial_time[WHITE] < 0) initial_time[WHITE] = bwtime[WHITE];
+    MoveWithComment ret;
+    try
+    {
+      ret = player->selectBestMove(state, initial_time[my_turn]/1000, 
+			     (initial_time[my_turn]-bwtime[my_turn])/1000, byoyomi/1000);
+    }
+    catch (std::exception& e) {
+      std::cerr << "search failed by exception: " << e.what() << "\n";
+    }
+    catch (...) {
+      std::cerr << "search failed\n";
+    }
+    if (ret.move.isNormal()) {
+      boost::mutex::scoped_lock lk(mutex);
+      usi_state.moves.push_back(ret.move);
+      state.pushMove(ret.move);
+      player->pushMove(ret.move);
+      if (csa_logger)
+	csa_logger->pushMove(ret, stop_watch.elapsedCSA());
+    }
+    std::string result = "bestmove " + record::usi::show(ret.move);
+    std::cout << result << "\n" << std::flush;
+    if (debug || ponder_enabled)
+      std::cerr << "sent: " << result << "\n";
+  }
+  void newMove(Move move)
+  {
+    if (csa_logger)
+      csa_logger->pushMove(move, stop_watch.elapsedCSA());
+    {
+      boost::mutex::scoped_lock lk(mutex);
+      usi_state.moves.push_back(move);
+      state.pushMove(move);
+      player->pushMove(move);
+    }
+    assert(move.player() != my_turn);
+    search();
+  }
+  const UsiState current() const
+  {
+    boost::mutex::scoped_lock lk(mutex);
+    return usi_state;
+  }
+  void stopSearchNow()
+  {
+    player->stopSearchNow();
+  }
+};
+boost::scoped_ptr<StatefulPlayer> player;
+#if TBB_VERSION_MAJOR >= 2 && TBB_VERSION_MINOR >= 2
+tbb::concurrent_bounded_queue<Move> queue;
+#else
+tbb::concurrent_queue<Move> queue;
+#endif
+
+struct ThreadRun
+{
+  ThreadRun()
+  {
+  }
+  void operator()() const
+    __attribute__((noinline))
+#ifdef _WIN32
+    __attribute__((force_align_arg_pointer))
+#endif
+  {
+    if (! goodAlignment())
+      return;
+    player->search(); 
+    while (true) {
+      if (debug)
+	std::cerr << "wait for opponent\n";
+      Move move;
+      queue.pop(move);
+      if (debug)
+	std::cerr << "got " << move << "\n";
+      if (! move.isNormal())
+	return;
+      player->newMove(move);
+    }
+  }
+  static bool goodAlignment();
+};
+
+boost::scoped_ptr<UsiState> input_state;
+boost::scoped_ptr<boost::thread> search_thread;
+
+game_playing::ComputerPlayer *makePlayer(Player turn, const SimpleState&);
+void do_search()
+{
+  if (search_thread && input_state->isSuccessorOf(player->current())) {
+    if (debug)
+      std::cerr << "game continued\n";
+    queue.push(input_state->moves.back());
+    return;
+  }
+  if (search_thread) {
+    queue.push(Move());
+    search_thread->join();
+    Move dummy;
+#if TBB_VERSION_MAJOR >= 2 && TBB_VERSION_MINOR >= 2
+    queue.clear();
+#else
+    while (queue.pop_if_present(dummy))
+      ;
+#endif
+  }
+  Player turn = input_state->initial_state.getTurn();
+  if (! input_state->moves.empty())
+    turn = alt(input_state->moves.back().player());
+  if (debug)
+    std::cerr << "new game " << turn << "\n";
+  if (csa_file != "") {
+    csa_stream.reset(new std::ofstream(csa_file.c_str()));
+    csa_logger.reset(new game_playing::CsaLogger(*csa_stream));
+  } 
+  game_playing::ComputerPlayer *searcher = makePlayer(turn, input_state->initial_state);
+  player.reset(new StatefulPlayer(*input_state, searcher, turn));
+  search_thread.reset(new boost::thread(ThreadRun()));  
+}
+
+#ifndef GPSUSIONE
+void do_checkmate(int seconds)
+{
+  NumEffectState state(input_state->initial_state);
+  for (size_t i=0; i<input_state->moves.size(); ++i)
+    ApplyMoveOfTurn::doMove(state, input_state->moves[i]);
+  
+#ifdef OSL_DFPN_SMP
+  checkmate::DfpnParallel dfpn(OslConfig::numCPUs());
+#else
+  checkmate::Dfpn dfpn;
+#endif
+  checkmate::DfpnTable table(state.getTurn());
+  dfpn.setTable(&table);
+  if (debug)
+    std::cerr << state;
+  
+  const PathEncoding path(state.getTurn());
+  Move checkmate_move;
+  vector<Move> pv;
+  MilliSeconds timer = MilliSeconds::now();
+  size_t step = 100000, scale = 1, total = 0;
+  ProofDisproof result;
+  MilliSeconds start = MilliSeconds::now();
+  for (size_t limit = step; true; limit = step*scale) {
+    result = dfpn.
+      hasCheckmateMove(state, HashKey(state), path, limit, checkmate_move, Move(), &pv);
+    double elapsed = (MilliSeconds::now()-start).toSeconds();
+    double memory = OslConfig::memoryUseRatio();
+    uint64_t node_count = dfpn.nodeCount();
+    total += limit;
+    std::cout << "info time " << static_cast<int>(elapsed*1000)
+	      << " nodes " << node_count << " nps " << node_count/elapsed 
+	      << " hashfull " << static_cast<int>(memory*1000) << "\n";
+    if (result.isFinal() || elapsed >= seconds || memory > 0.9)
+      break;
+    scale = static_cast<size_t>(total * std::min(seconds/elapsed, 1.0/memory) / 2.0 / step);
+    scale = std::max(std::min((size_t)16, scale), (size_t)1);
+  }
+  if (! result.isFinal()) {
+    std::cout << "checkmate timeout\n";
+    return;
+  }
+  if (! result.isCheckmateSuccess()) {
+    std::cout << "checkmate nomate\n";
+    return;
+  }
+  std::cout << "checkmate";
+  for (size_t i=0; i<pv.size(); ++i)
+    std::cout << " " << record::usi::show(pv[i]);
+  std::cout << "\n";
+}
+#endif
+
+std::string make_filename()
+{
+  return OslConfig::gpsusiConf();
+}
+
+void read_config_file()
+{
+  std::string filename = make_filename();
+  if (debug)
+    std::cerr << "reading " << filename << "\n";
+  std::ifstream fs(filename.c_str());
+  std::string key;
+  std::string line;
+  while (std::getline(fs, line)) {
+    std::istringstream is(line);
+    is >> key;
+    if (key == "LimitDepth") {
+      int value;
+      if (is >> value)
+	limit_depth = value;
+      continue;
+    }
+    if (key == "CSAFile") {
+      std::string value;
+      if (is >> value)
+	csa_file = value;
+      continue;
+    }
+#ifdef OSL_SMP
+#  ifndef MINIMAL
+    if (key == "Thread") {
+      int value;
+      if (is >> value)
+	OslConfig::setNumCPUs(value);
+      continue;
+    }
+#  endif
+#endif
+  }
+  
+}
+void write_config_file()
+{
+  std::string filename = make_filename();
+  std::ofstream os(filename.c_str());
+  os << "LimitDepth " << limit_depth << "\n";
+  os << "CSAFile " << csa_file << "\n";
+  os << "Thread " << OslConfig::numCPUs() << "\n";
+}
+
+void setOption(std::string& line) 
+{
+  std::istringstream ss(line);
+  std::string set_option, name_str, name, value_str;
+  ss >> set_option >> name_str >> name;
+#ifdef MINIMAL
+  // for safety against human errors, ignore options that can be fixed in advance.
+  ponder_enabled = true;
+#else
+  if (name == "USI_Hash") {
+    size_t value;
+    ss >> value_str >> value;
+    value = std::max(value, (size_t)300);
+    value *= 1024*1024;
+    value = std::min(value, OslConfig::memoryUseLimit());
+    OslConfig::setMemoryUseLimit(value);
+    return;
+  }
+  if (name == "USI_Ponder") {
+    std::string value;
+    ss >> value_str >> value;
+    ponder_enabled = (value == "true");
+    return;
+  }
+#endif
+  if (name == "LimitDepth") {
+    int value;
+    ss >> value_str >> value;
+    limit_depth = value;
+  }
+  else if (name == "CSAFile") {
+    std::string value;
+    ss >> value_str >> value;
+    csa_file = value;
+  }
+#ifndef MINIMAL
+  else if (name == "Thread") {
+    int value;
+    ss >> value_str >> value;
+    OslConfig::setNumCPUs(value);
+  }
+#endif
+  write_config_file();
+}
+
+#ifdef _WIN32
+void play(std::istream& is, std::ostream& os) __attribute__((noinline, force_align_arg_pointer));
+#endif
+void play(std::istream& is, std::ostream& os)
+{
+  std::string line;
+  std::getline(is, line);
+#ifdef GPSUSIONE
+  std::string name = "id name gpsusione ";
+#else
+  std::string name = "id name gpsshogi ";
+#endif
+#ifdef OSL_SMP
+  name += "(smp) ";
+#endif
+  os << name << gpsshogi::gpsshogi_revision << "\n";
+  os << "id author teamgps\n";
+  read_config_file();
+  os << "option name LimitDepth type spin default " << limit_depth << " min 4 max 10\n";
+  os << "option name CSAFile type string default "
+     << ((csa_file != "") ? csa_file : std::string("<empty>")) << "\n";
+#  ifdef OSL_SMP
+  os << "option name Thread type spin default " << OslConfig::numCPUs() << " min 1 max "
+     << std::max(1, osl::misc::ncores()) << "\n";
+#  endif
+  os << "usiok\n" << std::flush;
+    
+  while (std::getline(is, line)) {
+    if (debug) {
+      const time_t now = time(0);
+      char ctime_buf[64];
+      std::cerr << osl::ctime_r(&now, ctime_buf);
+      std::cerr << "recv: " << line << "\n" << std::flush;
+    }
+    if (line == "isready") {
+      eval::ml::OpenMidEndingEval::setUp();
+      progress::ml::NewProgress::setUp();
+      rating::StandardFeatureSet::instance();
+      os << "readyok\n";
+      if (debug)
+	std::cerr << "readyok\n";
+      continue;
+    }
+    if (line.find("setoption") == 0) {
+      setOption(line);
+      continue;
+    }
+    if (line.find("usinewgame") == 0)
+      continue;
+    if (line.find("position") == 0) {
+      if (! input_state)
+	input_state.reset(new UsiState);
+      record::usi::parse(line.substr(8), input_state->initial_state, input_state->moves);
+      continue;
+    }
+    if (line.find("stop") == 0) {
+      player->stopSearchNow();
+      continue;
+    }
+    if (line.find("go mate") == 0) {
+#if (! defined ALLOW_KING_ABSENCE) || (defined GPSUSIONE)
+      os << "checkmate notimplemented\n";
+#else
+      int seconds = 60, millisec;
+      std::string option;
+      std::istringstream is(line.substr(std::string("go mate").size()));
+      if (is >> millisec)
+	seconds = std::max(std::min(seconds, millisec/1000), 1);
+      do_checkmate(seconds);
+#endif
+      continue;
+    }
+    if (line.find("go") == 0) {
+      bwtime.fill(1000); byoyomi=0;
+      std::string option;
+      std::istringstream is(line);
+      while (is >> option) {
+	if (option == "btime")
+	  is >> bwtime[BLACK];
+	else if (option == "wtime")
+	  is >> bwtime[WHITE];
+	else if (option == "byoyomi")
+	  is >> byoyomi;
+	else if (option == "infinite")
+	  byoyomi = 60*60*1000; // 1hour
+      }
+      do_search();
+      continue;
+    }
+    // stop
+    // ponderhit
+    if (line.find("quit") == 0)
+      return;
+    if (line.find("gameover"))
+      continue;
+  }
+}
+
+int main(int argc, char **argv)
+{
+  int num_benchmark, benchmark_seconds;
+  po::options_description options("Options");
+  options.add_options()
+    ("benchmark", "test search performance")
+    ("benchmark-more", 
+     po::value<int>(&num_benchmark)->default_value(0),
+     "number of problems for benchmark")
+    ("benchmark-seconds", 
+     po::value<int>(&benchmark_seconds)->default_value(30),
+     "seconds for benchmark")
+    ("profile", "profile mode (run in 1 thread even when OSL_SMP is defined)")
+    ("help,h", "produce help message")
+    ("version", "show version info")
+    ;
+  po::variables_map vm;
+  try
+  {
+    po::store(po::parse_command_line(argc, argv, options), vm);
+    po::notify(vm);
+  }
+  catch (std::exception& e)
+  {
+    std::cerr << "error in parsing options" << std::endl
+	      << e.what() << std::endl;
+    std::cerr << options << std::endl;
+    throw;
+  }
+  if (vm.count("help")) {
+    std::cout << options << std::endl;
+    return 0;
+  }
+  if (vm.count("version")) {
+    std::cout << "gpsusi " << gpsshogi::gpsshogi_revision << "\n\n"
+      << "Copyright (C) 2003-2009 Team GPS, the University of Tokyo.\n";
+    return 0;
+  }
+  if (vm.count("benchmark") || num_benchmark) {
+    eval::ml::OpenMidEndingEval::setUp();
+    progress::ml::NewProgress::setUp();
+    rating::StandardFeatureSet::instance();
+  }
+  if (vm.count("benchmark")) {
+    game_playing::AlphaBeta2OpenMidEndingEvalPlayer player;
+    player.setDepthLimit(2000, 400, 200);
+    player.setNodeLimit(std::numeric_limits<size_t>::max());
+    player.setTableLimit(std::numeric_limits<size_t>::max(), 200);
+    benchmark(player, "", benchmark_seconds);
+    return 0;
+  }
+  if (num_benchmark) {
+#ifdef OSL_SMP
+    if (vm.count("profile"))
+      osl::OslConfig::setNumCPUs(1);
+#endif
+    game_playing::AlphaBeta2OpenMidEndingEvalPlayer player;
+    player.setDepthLimit(2000, 400, 200);
+    player.setNodeLimit(std::numeric_limits<size_t>::max());
+    player.setTableLimit(std::numeric_limits<size_t>::max(), 200);
+    benchmark_more(player, num_benchmark, benchmark_seconds);
+    return 0;
+  }
+
+  OslConfig::setUsiMode();
+#if OSL_WORDSIZE == 32
+  if (! OslConfig::isMemoryLimitEffective())
+    osl::OslConfig::setNumCPUs(std::min(2, osl::OslConfig::numCPUs()));
+#endif
+  setvbuf(stdout, NULL, _IONBF, 0);
+  setvbuf(stdin, NULL, _IONBF, 0);
+  play(std::cin, std::cout);
+}
+
+// 
+bool ThreadRun::goodAlignment()
+{
+  int dummy __attribute__ ((aligned (16)));
+  int offset = (reinterpret_cast<size_t>(&dummy) % 16);
+  if (offset) {
+    std::cerr << "stack adjust error " << offset << "\n";
+    return false;
+  }
+  return true;
+}
+
+game_playing::ComputerPlayer *makePlayer(Player turn, const SimpleState& initial_state)
+{
+  static osl::record::opening::WeightedBook book(OslConfig::openingBook());
+  game_playing::SearchPlayer *search_player = new game_playing::AlphaBeta2OpenMidEndingEvalPlayer;
+  search_player->setNextIterationCoefficient(byoyomi > 0 ? 1.0 : 1.7);
+  if (OslConfig::isMemoryLimitEffective()) 
+  {
+    search_player->setTableLimit(std::numeric_limits<size_t>::max(), 200);
+    search_player->setNodeLimit(std::numeric_limits<size_t>::max());
+  }
+  else
+  {
+    search_player->setTableLimit(3000000, 200);
+  }
+  search_player->setVerbose((debug || ponder_enabled) ? 2 : 0);
+  search_player->setDepthLimit(limit_depth*200, 400, 200);
+  bool use_book = true;
+  {
+    const SimpleState usual(HIRATE);
+    if (! (record::CompactBoard(initial_state) == record::CompactBoard(usual)))
+      use_book = false;
+  }
+  game_playing::ComputerPlayer *result = search_player;
+  if (ponder_enabled) {
+    result = new game_playing::SpeculativeSearchPlayer(turn, search_player);
+    result->allowSpeculativeSearch(true);
+  }
+  if (use_book) {
+    game_playing::WeightTracer *tracer = new game_playing::WeightTracer
+      (book, (debug || ponder_enabled), book_width_root, book_width);
+    return new game_playing::BookPlayer(tracer, result);
+  }
+  else
+    return result;
+}
+
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
+

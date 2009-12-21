@@ -1,0 +1,629 @@
+/* progressFeature.cc
+ */
+#include "eval/progressFeature.h"
+#include "osl/eval/ml/openMidEndingEval.h"
+#include "osl/stl/stack.h"
+#include "osl/progress/effect5x3.h"
+#include "osl/pieceStand.h"
+#include <functional>
+#include <numeric>
+#include <fstream>
+#include <iostream>
+#include <cmath>
+
+typedef osl::eval::ml::OpenMidEndingEval ome_eval_t;
+
+gpsshogi::
+ProgressFeatureBase::ProgressFeatureBase()
+  : max_progress(32), scale(1.0)
+{
+  assert(ome_eval_t::initialized());
+  static bool initialized = false;
+  if (! initialized) {
+    ome_eval_t::setUp();
+    initialized = true;
+  }
+}
+
+gpsshogi::
+ProgressFeatureBase::~ProgressFeatureBase()
+{
+}
+
+void gpsshogi::
+ProgressFeatureBase::addFinished()
+{
+  dim = max_active = 0;
+  for (size_t i = 0; i < all.size(); ++i)
+  {
+    dim += all[i].dimension();
+    max_active += all[i].maxActive();
+  }
+  // for max_progress
+  ++dim;
+  ++max_active;
+}
+
+size_t gpsshogi::
+ProgressFeatureBase::maxActive() const
+{
+  return max_active;
+}
+
+class gpsshogi::ProgressFeatureBase::Stack : public EvalValueStack
+{
+  const ProgressFeatureBase *eval;
+  enum { OthersLimit = 16 };
+  struct Entry
+  {
+    ome_eval_t test_eval;
+    int eval_value;
+    CArray<int,OthersLimit> all;
+    explicit Entry(const NumEffectState& state=NumEffectState(SimpleState(HIRATE))) 
+      : test_eval(state), eval_value(0) 
+    {
+    }
+  };
+  osl::stack<Entry> values;
+public:  
+  Stack(ProgressFeatureBase *ev, const NumEffectState& state) : eval(ev) { 
+    assert((int)eval->all.size() <= OthersLimit);
+    Entry e(state);
+    int progress = 0;
+    for (size_t i=0; i<eval->all.size(); ++i) {
+      e.all[i] = eval->all[i].eval(state);
+      progress += e.all[i];
+    }
+    int max = eval->maxProgress();
+    e.eval_value = compose(progress, max,
+			   e.test_eval.progressIndependentValue(),
+			   e.test_eval.openingValue(),
+			   e.test_eval.midgameValue(),
+			   e.test_eval.endgameValue());
+    values.push(e);
+  }
+  void push(const NumEffectState& new_state, Move moved)
+  {
+    Entry e = values.top();
+    e.test_eval.update(new_state, moved);
+    int progress = 0;
+    for (size_t i=0; i<eval->all.size(); ++i) {
+      e.all[i] =
+	eval->all[i].evalWithUpdate(new_state, moved, e.all[i]);
+      progress += e.all[i];
+    }
+    int max = eval->maxProgress();
+    e.eval_value = compose(progress, max,
+			   e.test_eval.progressIndependentValue(),
+			   e.test_eval.openingValue(),
+			   e.test_eval.midgameValue(),
+			   e.test_eval.endgameValue());
+    values.push(e);
+  }
+  void pop() { assert(! values.empty()); values.pop(); }
+  int value() const { assert(! values.empty()); return values.top().eval_value; }
+};
+
+gpsshogi::EvalValueStack * gpsshogi::
+ProgressFeatureBase::newStack(const NumEffectState& state)
+{
+  return new Stack(this, state);
+}
+
+int gpsshogi::
+ProgressFeatureBase::pawnValue() const
+{
+  return ome_eval_t::captureValue(newPtypeO(WHITE, PAWN))/2 
+    * maxProgress() / osl::progress::ml::NewProgress::maxProgress(); // should be consistent with osl::progress::ml::NewProgress
+}
+
+int gpsshogi::
+ProgressFeatureBase::progress(const NumEffectState& state) const
+{
+  int progress = 0;
+  for (size_t i=0; i<all.size(); ++i) {
+    const int value = all[i].eval(state);
+    progress += value;
+  }
+  return progress;
+}
+
+int gpsshogi::
+ProgressFeatureBase::eval(const NumEffectState& state) const
+{
+  ome_eval_t eval(state);
+  int progress = 0;
+  for (size_t i=0; i<all.size(); ++i) {
+    const int value = all[i].eval(state);
+    progress += value;
+  }
+  return compose(progress, maxProgress(),
+		 eval.progressIndependentValue(),
+		 eval.openingValue(),
+		 eval.midgameValue(),
+		 eval.endgameValue());
+}
+
+bool gpsshogi::
+ProgressFeatureBase::load(const char *filename)
+{
+  boost::scoped_array<double> values(new double[dimension()]);
+  std::ifstream is(filename);
+  for (size_t i=0; i<dimension(); ++i)
+    is >> values[i];
+  setWeight(&values[0]);
+  return is;
+}
+
+void gpsshogi::
+ProgressFeatureBase::save(const char *filename) const
+{
+  std::ofstream os(filename);
+  for (size_t i=0; i<all.size(); ++i) {
+    for (size_t j=0; j<all[i].dimension(); ++j)
+      os << all[i].value(j) << std::endl;
+  }
+  os << max_progress << std::endl;
+
+  std::string f = filename;
+  std::cerr << f << " " << f.find(".txt") << " " << f.substr(0, f.find(".txt")) + "-info.txt" << std::endl;
+  
+  if (f.find(".txt") != f.npos) {
+    f = f.substr(0, f.find(".txt")) + "-info.txt";
+    std::ofstream os(f.c_str());
+
+    const time_t now = time(0);
+    char ctime_buf[64];
+    os << "# generated " << ctime_r(&now, ctime_buf);
+    os << "#* all" << std::endl;
+    for (size_t i=0; i<all.size(); ++i) 
+      os << all[i].name() << " " << all[i].dimension() << std::endl;
+    os << "MaxProgress 1" << std::endl;
+  }
+}
+
+void gpsshogi::
+ProgressFeatureBase::setWeight(const double *w)
+{
+  scale = 0.0;
+  for (size_t i=0; i<dimension(); ++i)
+    scale += std::abs(w[i]);
+  scale = meanAbsProgress()/scale*dimension();
+  int dim = 0;
+  for (size_t i=0; i<all.size(); ++i) {
+    all[i].setWeightScale(&w[0]+dim, scale);
+    dim += all[i].dimension();
+  }
+  max_progress = round(w[dimension()-1]*scale);
+}
+
+void gpsshogi::
+ProgressFeatureBase::saveWeight(double *w) const
+{
+  int dim = 0;
+  for (size_t i=0; i<all.size(); ++i) {
+    all[i].saveWeight(&w[0]+dim);
+    dim += all[i].dimension();
+  }
+  w[dimension()-1] = max_progress;
+}
+
+void gpsshogi::
+ProgressFeatureBase::features(const NumEffectState& state, double& value,
+			   vector<std::pair<int, double> >& out,
+			   int offset) const
+{
+  ome_eval_t eval(state);
+#ifndef L1BALL_NO_SORT
+  const size_t org_size = out.size();  
+#endif
+  int dim = 0, progress = 0;
+  for (size_t i=0; i<all.size(); ++i) {
+    double his_value = 0.0;
+    all[i].features(state, his_value, out, offset+dim);
+    progress += his_value;
+    dim += all[i].dimension();
+  }
+  const int max = maxProgress();
+  if (progress <= 0 || progress >= max) {
+    out.clear();
+    if (progress <= 0)
+      out.push_back(std::make_pair(dimension()-1, eval.openingValue()+eval.progressIndependentValue()));
+    else
+      out.push_back(std::make_pair(dimension()-1, eval.endgameValue()+eval.progressIndependentValue()));
+  } else {
+    const int c = max/2;
+    if (progress == c) {
+      out.clear();
+      out.push_back(std::make_pair(dimension()-1, eval.midgameValue()+eval.progressIndependentValue()));
+    } else if (progress < c) {
+      const double scale = eval.midgameValue() - eval.openingValue();
+      for (size_t i = 0; i < out.size(); ++i)
+	out[i].second *= 2*scale;
+      out.push_back(std::make_pair(dimension()-1, eval.openingValue()+eval.progressIndependentValue()));
+    } else {
+      assert(c < progress && c < max);
+      const double scale = eval.endgameValue() - eval.midgameValue();
+      for (size_t i = 0; i < out.size(); ++i)
+	out[i].second *= 2*scale;
+      out.push_back(std::make_pair(dimension()-1, eval.midgameValue()*2 - eval.endgameValue() +eval.progressIndependentValue()));      
+    }
+  }
+  value = compose(progress, max, 
+		  eval.progressIndependentValue(),
+		  eval.openingValue(),
+		  eval.midgameValue(),
+		  eval.endgameValue());
+#ifndef L1BALL_NO_SORT
+  std::sort(out.begin()+org_size, out.end()); // todo: sort output of each feature
+#endif
+}
+
+void gpsshogi::
+ProgressFeatureBase::showSummary(std::ostream& os) const
+{
+  for (size_t i=0; i<all.size(); ++i)
+    all[i].showSummary(os);
+  os << "max_progress " << max_progress << "\n";
+}
+
+void gpsshogi::
+ProgressFeatureBase::showAll(std::ostream& os) const
+{
+  for (size_t i=0; i<all.size(); ++i)
+    all[i].showAll(os);
+  os << "max_progress " << max_progress << "\n";
+}
+
+void gpsshogi::
+ProgressFeatureBase::setRandom()
+{
+  for (size_t i=0; i<all.size(); ++i)
+    all[i].setRandom();
+}
+
+boost::tuple<std::string, int, int> 
+gpsshogi::ProgressFeatureBase::findFeature(size_t index) const
+{
+  for (size_t i=0; i<all.size(); ++i) {
+    if (index < all[i].dimension())
+      return boost::make_tuple(all[i].name(), index, all[i].dimension());
+    index -= all[i].dimension();
+  }
+  return boost::make_tuple("max_progress", index, 1);
+}
+
+/* ------------------------------------------------------------------------- */
+
+gpsshogi::NullProgressFeatureEval::NullProgressFeatureEval()
+{
+  addFinished();
+}
+
+gpsshogi::NullProgressFeatureEval::~NullProgressFeatureEval()
+{
+}
+
+double gpsshogi::NullProgressFeatureEval::meanAbsProgress() const
+{
+  return 1.0;
+}
+
+/* ------------------------------------------------------------------------- */
+
+#if (defined LEARN_TEST_PROGRESS)
+struct gpsshogi::HandProgressFeatureEval::HandProgress : public EvalComponent
+{
+  HandProgress() : EvalComponent(16)
+  {
+    for (int i=0; i<16; ++i)
+      values[i] = i; // 1;
+  }
+  int eval(const osl::state::NumEffectState& state) const
+  {
+    return values[progress::Effect5x3(state).progress16().value()];
+  }
+  void featuresNonUniq(const osl::state::NumEffectState& state, index_list_t& out, int offset) const
+  {
+    const int progress = progress::Effect5x3(state).progress16().value();
+    out.add(progress+offset, 1);
+  }
+  const std::string name() const
+  {
+    return "HandProgress";
+  }
+  void showSummary(std::ostream& os) const
+  {
+    os << name();
+    for (int i=0; i<16; ++i)
+      os << ' ' << values[i];
+    os << "\n";
+  }
+};
+
+gpsshogi::HandProgressFeatureEval::HandProgressFeatureEval()
+{
+  all.push_back(new HandProgress());
+  addFinished();
+}
+
+gpsshogi::HandProgressFeatureEval::~HandProgressFeatureEval()
+{
+}
+
+double gpsshogi::HandProgressFeatureEval::meanAbsProgress() const
+{
+  return 8.0;
+}
+#endif
+
+
+namespace gpsshogi
+{
+  using namespace osl;
+
+  class ProgressPieceStand : public EvalComponent
+  {
+  public:
+    ProgressPieceStand() : EvalComponent(osl::Piece::SIZE) {
+      for (size_t i = 0; i < dimension(); ++i)
+	values[i] = 1;
+    }
+    int eval(const osl::state::NumEffectState &state) const;
+    int evalWithUpdate(const osl::state::NumEffectState &state,
+		       osl::Move moved, int last_value) const;
+    void featuresNonUniq(const osl::state::NumEffectState &state, 
+			 index_list_t&diffs, int offset) const;
+    void showSummary(std::ostream &os) const;
+    const std::string name() const { return "ProgressPieceStand"; };
+  };
+
+  class ProgressPieceKingRelative : public EvalComponent
+  {
+  public:
+    enum { ONE_DIM = 2142 };
+    ProgressPieceKingRelative() : EvalComponent(ONE_DIM * 2) { }
+    static int index(const Player player, const Position king,
+		     const Ptype ptype, const Position pos)
+    {
+      const int x = std::abs(pos.x() - king.x());
+      const int y = (king.y() - pos.y()) *
+	(player == osl::BLACK ? 1 : -1) + 8;
+      return (ptype - osl::PTYPE_PIECE_MIN) * 17 * 9 + (x * 17 + y);
+    }
+
+    static int index(const Player player, const Position king,
+		     const Piece piece)
+    {
+      return index(player, king, piece.ptype(), piece.position());
+    }
+    size_t maxActive() const { return 160; }
+    const std::string name() const { return "ProgressPieceKingRelative"; };
+    void featuresNonUniq(const NumEffectState &state,
+			 index_list_t &diffs, int offset) const
+    {
+      const CArray<Position,2> kings = {{ 
+	  state.getKingPosition(BLACK),
+	  state.getKingPosition(WHITE),
+	}};
+      for (int i = 0; i < osl::Piece::SIZE; ++i)
+      {
+	const osl::Piece piece = state.getPieceOf(i);
+	if (piece.ptype() == osl::KING || !piece.isOnBoard())
+	  continue;
+	Player pl = piece.owner();
+	const int index_attack = index(piece.owner(), kings[alt(pl)],
+				       piece);
+	const int index_defense = index(piece.owner(), kings[pl],
+					piece) + ONE_DIM;
+	diffs.add(index_attack + offset, 1);
+	diffs.add(index_defense + offset, 1);
+      }
+    }
+    int eval(const NumEffectState &state) const
+    {
+      index_list_t values;
+      int result = 0;
+      featuresNonUniq(state, values, 0);
+      for (size_t i = 0; i < values.size(); ++i)
+      {
+	result += this->value(values[i].first) * values[i].second;
+      }
+      return result;
+    }
+#if 0
+    int evalWithUpdate(const NumEffectState& state,
+		       Move moved,
+		       const int &last_values) const;
+#endif
+  };
+
+  class AttackedPieces : public EvalComponent
+  {
+  public:
+    AttackedPieces() : EvalComponent(21 + 40) { }
+
+    size_t maxActive() const { return 4; }
+    const std::string name() const { return "AttackedPieces"; };
+    template <Player Attacked>
+    void countOne(const NumEffectState &state,
+		  int &pawn, int &non_pawn) const
+    {
+      PieceMask mask = (state.effectedMask(PlayerTraits<Attacked>::opponent) &
+			state.getOnBoardMask(Attacked));
+      mask.reset(state.getKingPiece<Attacked>().number());
+      mask_t black_ppawn = (state.promotedPieces().getMask<PAWN>() &
+			    mask.selectBit<PAWN>());
+
+      pawn = mask.selectBit<PAWN>().countBit();
+      mask.clearBit<PAWN>();
+      non_pawn = black_ppawn.countBit() + mask.countBit();
+    }
+    void featuresNonUniq(const NumEffectState &state,
+			 index_list_t &diffs, int offset) const
+    {
+      int black_pawn, black_non_pawn;
+      countOne<BLACK>(state, black_pawn, black_non_pawn);
+      diffs.add(black_pawn + offset, 1);
+      diffs.add(black_non_pawn + 21 + offset, 1);
+      int white_pawn, white_non_pawn;
+      countOne<WHITE>(state, white_pawn, white_non_pawn);
+      diffs.add(white_pawn + offset, 1);
+      diffs.add(white_non_pawn + 21 + offset, 1);
+    }
+    int eval(const NumEffectState &state) const
+    {
+      index_list_t values;
+      int result = 0;
+      featuresNonUniq(state, values, 0);
+      for (size_t i = 0; i < values.size(); ++i)
+      {
+	result += this->value(values[i].first) * values[i].second;
+      }
+      return result;
+    }
+  };
+};
+
+int gpsshogi::ProgressPieceStand::evalWithUpdate(
+  const osl::state::NumEffectState &state, osl::Move moved,
+  int last_value) const
+{
+  if (moved.isPass())
+    return last_value;
+  osl::Ptype captured = moved.capturePtype();
+  if (moved.isDrop())
+  {
+    int count = state.countPiecesOnStand(moved.player(), moved.ptype()) + 1;
+    return last_value -
+      value(Ptype_Table.getIndexMin(moved.ptype()) + count - 1);
+  }
+  else if (captured != PTYPE_EMPTY)
+  {
+    Ptype ptype = unpromote(captured);
+    int count = state.countPiecesOnStand(moved.player(), ptype);
+    return last_value +
+      value(Ptype_Table.getIndexMin(ptype) + count - 1) ;
+  }
+  else
+    return last_value;
+}
+
+int gpsshogi::ProgressPieceStand::eval(
+  const osl::state::NumEffectState &state) const
+{
+  int result = 0;
+  for (size_t i = 0; i < osl::PieceStand::order.size(); ++i)
+  {
+    const Ptype ptype = osl::PieceStand::order[i];
+    const int black_count =
+      state.countPiecesOnStand(osl::BLACK, osl::PieceStand::order[i]);
+    const int white_count =
+      state.countPiecesOnStand(osl::WHITE, osl::PieceStand::order[i]);
+    for (int j = 0; j < black_count; ++j)
+    {
+      result += value(Ptype_Table.getIndexMin(ptype) + j);
+    }
+    for (int j = 0; j < white_count; ++j)
+    {
+      result += value(Ptype_Table.getIndexMin(ptype) + j);
+    }
+  }
+  return result;
+}
+
+void gpsshogi::ProgressPieceStand::featuresNonUniq(
+  const osl::state::NumEffectState &state, 
+  index_list_t&diffs,
+  int offset) const
+{
+  for (size_t i = 0; i < osl::PieceStand::order.size(); ++i)
+  {
+    const Ptype ptype = osl::PieceStand::order[i];
+    const int black_count =
+      state.countPiecesOnStand(osl::BLACK, osl::PieceStand::order[i]);
+    const int white_count =
+      state.countPiecesOnStand(osl::WHITE, osl::PieceStand::order[i]);
+    const int max = std::max(black_count, white_count);
+    const int min = std::min(black_count, white_count);
+    for (int j = 0; j < min; ++j)
+    {
+      const int index = Ptype_Table.getIndexMin(ptype) + j;
+      diffs.add(offset + index, 2);
+    }
+    for (int j = min; j < max; ++j)
+    {
+      const int index = Ptype_Table.getIndexMin(ptype) + j;
+      diffs.add(offset + index, 1);
+    }
+  }
+}
+
+void gpsshogi::ProgressPieceStand::showSummary(std::ostream &os) const
+{
+  os << "Stand ";
+  for (size_t i = 0; i < osl::PieceStand::order.size(); ++i)
+  {
+    Ptype ptype = osl::PieceStand::order[i];
+    os << ptype << " ";
+    for (int j = Ptype_Table.getIndexMin(ptype);
+	 j < Ptype_Table.getIndexLimit(ptype);
+	 ++j)
+    {
+      os << this->value(j) << " ";
+    }
+    os << std::endl;
+  }
+}
+
+#if (defined LEARN_TEST_PROGRESS)
+gpsshogi::EffectProgressFeatureEval::EffectProgressFeatureEval()
+{
+  all.push_back(new Effect5x3Features);
+  all.push_back(new ProgressPieceStand);
+  all.push_back(new Effect5x5Features);
+  all.push_back(new ProgressPieceKingRelative);
+  addFinished();
+}
+
+double gpsshogi::EffectProgressFeatureEval::meanAbsProgress() const
+{
+  return 1.0;
+}
+#endif
+gpsshogi::StableEffectProgressFeatureEval::StableEffectProgressFeatureEval()
+{
+  all.push_back(new Effect5x3Features);
+  all.push_back(new ProgressPieceStand);
+  all.push_back(new Effect5x5Features);
+  all.push_back(new ProgressPieceKingRelative);
+  addFinished();
+}
+
+double gpsshogi::StableEffectProgressFeatureEval::meanAbsProgress() const
+{
+  return 1.0;
+}
+
+void gpsshogi::
+StableEffectProgressFeatureEval::setWeight(const double *w)
+{
+  scale = 1.0;
+  int dim = 0;
+  for (size_t i=0; i<all.size(); ++i) {
+    all[i].setWeightScale(&w[0]+dim, 1.0);
+    dim += all[i].dimension();
+  }
+  max_progress = w[dimension()-1];
+#ifdef EVAL_QUAD
+  while (((max_progress/4) % 3) && max_progress > 0)
+    --max_progress;
+#endif
+}
+
+/* ------------------------------------------------------------------------- */
+
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

@@ -1,0 +1,123 @@
+/* pvGenerator.h
+ */
+#ifndef GPSSHOGI_EVAL_PVGENERATOR_H
+#define GPSSHOGI_EVAL_PVGENERATOR_H
+
+#include "osl/state/numEffectState.h"
+#include "osl/stat/average.h"
+#include "osl/stl/vector.h"
+#include <boost/shared_ptr.hpp>
+#include <boost/tuple/tuple.hpp>
+#include <string>
+#include <vector>
+namespace gpsshogi
+{
+  class PVFileWriter;
+  class Quiesce;
+  class Eval;
+  /** run in thread */
+  class KisenAnalyzer
+  {
+  public:
+    struct RecordConfig
+    {
+      size_t first, last;
+      size_t thread_id;
+      std::string kisen_filename;
+      bool allow_skip_in_cross_validation;
+
+      explicit RecordConfig(size_t thread_id=0, 
+			    size_t first=0, size_t last=0, const std::string& kisen="",
+			    bool allow_skip_in_cross_validation=true);
+    };
+    struct OtherConfig
+    {
+      /** search window relative to pawn value */
+      double window_by_pawn;
+      int max_progress, cross_validation_randomness;
+      size_t min_rating;
+      Eval *my_eval;
+    };
+    struct Result
+    {
+      double node_count;
+      int record_processed, skip_by_rating;
+      osl::stat::Average werrors, order_lb, order_ub, toprated, toprated_strict;
+      /** validation による棋譜並べ替えのためのみのデータ */
+      osl::vector<boost::tuple<int,double> > all_errors;
+      double last_error;
+      Result() : node_count(0), skip_by_rating(0)
+      {
+      }
+    };
+  protected:
+    RecordConfig record;
+    OtherConfig config;
+    Result *result;
+    static int quiesce_depth;
+  public:
+    KisenAnalyzer(const RecordConfig&, const OtherConfig& , Result *result);
+    virtual ~KisenAnalyzer();
+    void operator()();
+
+    /**
+     * n 並列にfiles を探索する場合に棋譜の数を均等に分ける 
+     * @param start 最初のstart棋譜をスキップする。(files全て通しての数)
+     * @param num_records 扱う合計の棋譜
+     * @param min_rating 0 なら全て使う
+     */
+    static void distributeJob(size_t n, RecordConfig *out, size_t start, size_t num_records,
+			      const std::vector<std::string>& files, size_t min_rating);
+  protected:
+    static void splitFile(const std::string& file, size_t first, size_t last,
+			  int num_assignment, double average_records, 
+			  RecordConfig *out, int& written, bool verbose);
+    static void splitFileWithMoves(const std::string& file, size_t first, size_t last,
+				   int num_assignment, double average_records, 
+				   RecordConfig *out, int& written, bool verbose);
+    virtual void init();
+    virtual void forEachPosition(int record_id, int position_id, 
+				 Quiesce& quiesce, const osl::NumEffectState& state, osl::Move best_move)=0;
+    virtual bool isCrossValidation() const;
+  };
+
+  /** run in thread */
+  class Validator : public KisenAnalyzer
+  {
+  public:
+    Validator(const RecordConfig&, const OtherConfig& , Result *result);
+    ~Validator();  
+
+  protected:
+    void forEachPosition(int record_id, int position_id, 
+			 Quiesce& quiesce, const osl::NumEffectState& state, osl::Move best_move);
+    bool isCrossValidation() const;
+  };
+
+  /** run in thread */
+  class PVGenerator : public KisenAnalyzer
+  {
+    std::string pv_filename;
+    bool selection_by_move_rating;
+    boost::shared_ptr<PVFileWriter> pw;
+  public:
+    PVGenerator(const std::string& pv_base, bool selection_by_move_rating,
+		const RecordConfig&, const OtherConfig& , Result *result);
+    ~PVGenerator();  
+
+    static const std::string pv_file(const std::string& pv_base, size_t thread_id);
+    static void setLimitSibling10(bool enable=true) { limit_sibling_10 = enable; }
+    static void setQuiesceDepth(int new_depth) { quiesce_depth = new_depth; }
+  protected:
+    void init();
+    void forEachPosition(int record_id, int position_id, 
+			 Quiesce& quiesce, const osl::NumEffectState& state, osl::Move best_move);
+    static bool limit_sibling_10;
+  };
+}
+
+#endif /* GPSSHOGI_EVAL_PVGENERATOR_H */
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
