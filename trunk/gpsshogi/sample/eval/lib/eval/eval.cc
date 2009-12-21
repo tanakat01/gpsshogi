@@ -6,7 +6,6 @@
 #include "eval/ptypeAttacked.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/eval/progressEval.h"
-#include "osl/mobility/allMobility.h"
 #include "osl/misc/fixedCapacityVector.h"
 #include "osl/stl/stack.h"
 #include <fstream>

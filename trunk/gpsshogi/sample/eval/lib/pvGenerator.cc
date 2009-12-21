@@ -7,7 +7,6 @@
 
 #include "osl/record/kisen.h"
 #include "osl/record/csaIOError.h"
-#include "osl/rating/bradleyTerry.h"
 #include "osl/rating/featureSet.h"
 #include "osl/rating/ratingEnv.h"
 #include "osl/search/shouldPromoteCut.h"
@@ -15,18 +14,17 @@
 #include "osl/move_generator/legalMoves.h"
 #include "osl/apply_move/applyMove.h"
 
+#include <boost/foreach.hpp>
 #include <algorithm>
 #include <numeric>
 #include <sstream>
 #include <iostream>
 
 int gpsshogi::KisenAnalyzer::quiesce_depth = 4;
+int gpsshogi::KisenAnalyzer::use_percent = 100;
+bool gpsshogi::KisenAnalyzer::compare_pass = false;
 bool gpsshogi::PVGenerator::limit_sibling_10 = false;
-#if 0
-namespace osl
-{
-}
-#endif
+
 static const osl::rating::FeatureSet& feature_set()
 {
   return osl::rating::StandardFeatureSet::instance();
@@ -75,9 +73,16 @@ void gpsshogi::KisenAnalyzer::operator()()
   KisenFile kisen_file(record.kisen_filename.c_str());
   boost::scoped_ptr<KisenIpxFile> ipx;
   if (config.min_rating)
-    ipx.reset(new KisenIpxFile(rating::BradleyTerry::makeIpx(record.kisen_filename)));
-  
-  for (size_t i=record.first; i<record.last; i++) {
+    ipx.reset(new KisenIpxFile(KisenFile::ipxFileName(record.kisen_filename)));
+
+  vector<size_t> orders(record.last - record.first);
+  for (size_t i=0; i<orders.size(); ++i)
+    orders[i] = i + record.first;
+  if (use_percent < 100) {
+    std::random_shuffle(orders.begin(), orders.end());
+    orders.resize(orders.size()*use_percent/100);
+  }
+  BOOST_FOREACH(size_t i, orders) {
     if (record.allow_skip_in_cross_validation && isCrossValidation()) {
       if (i % 4)
 	continue;
@@ -330,6 +335,8 @@ Validator::forEachPosition(int record_id, int position_id,
 
   MoveVector moves;
   LegalMoves::generate(state, moves);
+  if (compare_pass && ! state.inCheck())
+    moves.push_back(Move::PASS(state.getTurn()));
 
   size_t move_id = 0;
   vector<int> values; values.reserve(moves.size());
@@ -441,6 +448,8 @@ PVGenerator::forEachPosition(int record_id, int position_id,
   else {
     LegalMoves::generate(state, moves);
   }
+  if (compare_pass && ! state.inCheck())
+    moves.push_back(Move::PASS(state.getTurn()));
 
   const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
   double cur_errors = 0.0;
@@ -450,7 +459,8 @@ PVGenerator::forEachPosition(int record_id, int position_id,
   for (MoveVector::const_iterator p=moves.begin(); p!=moves.end(); ++p, ++move_id) {
     if (*p == best_move)
       continue;
-    if (osl::search::ShouldPromoteCut::canIgnoreAndNotDrop(*p)
+    if (! p->isPass()
+	&& osl::search::ShouldPromoteCut::canIgnoreAndNotDrop(*p)
 	&& state.hasEffectBy(alt(p->player()), p->to()))
       continue;
 
