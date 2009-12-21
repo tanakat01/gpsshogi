@@ -76,7 +76,8 @@ struct SearchOptions
     player.setNodeCountHardLimit(node_count_hard_limit);
     if (ignore_node_counts) 
     {
-      player.setTableLimit(std::numeric_limits<size_t>::max(), 200);
+      player.setTableLimit(std::numeric_limits<size_t>::max(), 
+			   table_record_limit);
       player.setNodeLimit(std::numeric_limits<size_t>::max());
     }
     else
