@@ -50,7 +50,7 @@ std::vector<std::string> kisen_filenames;
 double scaling_factor, eta_increment, sigmoid_asymmetry;
 size_t num_cpus;
 std::string pv_base;
-bool smd, fix_step_size;
+bool smd, fix_step_size, opaque_opening;
 bool accelerate_minor_features, clear_infrequent, clear_infrequent_by_record;
 int second_cross_start;
 int watch_threshold, watch_threshold_seed;
@@ -174,6 +174,9 @@ int main(int argc, char **argv)
     ("compare-pass",
      po::value<bool>(&compare_pass)->default_value(false),
      "include pass in sibling moves to be compared unless in check")
+    ("opaque-opening",
+     po::value<bool>(&opaque_opening)->default_value(false),
+     "give more importance to instances near endgame than those of opening")
     ("help", "produce help message")
     ;
 
@@ -259,7 +262,8 @@ struct ProcessPVBase
   virtual ~ProcessPVBase() {}
   void operator()() const;
   virtual void beginPosition(double turn_coef, MoveData& selected) const {}
-  virtual void processInstance(double turn_coef, MoveData& selected, MoveData& sibling) const=0;
+  virtual void processInstance(double turn_coef, MoveData& selected, MoveData& sibling,
+			       double weight) const=0;
   virtual void endPosition() const {}
   virtual void finishRecord() const {}
 };
@@ -310,7 +314,8 @@ void ProcessPVBase::operator()() const
     while (pr.readPv(pv)) {
       ++num_pv; ++num_sibling;
       Analyzer::analyzeLeaf(state, pv, *my_eval, sibling);
-      processInstance(turn_coef, selected, sibling);
+      double weight = opaque_opening ? (0.5+0.5*cur_position/moves.size()) : 1.0;
+      processInstance(turn_coef, selected, sibling, weight);
     }
     endPosition();
   }
@@ -330,11 +335,11 @@ struct ProcessPVCount : public ProcessPVBase
     std::sort(selected.diffs.begin(), selected.diffs.end());
 #endif
   }
-  void processInstance(double, MoveData&, MoveData&) const;
+  void processInstance(double, MoveData&, MoveData&, double) const;
   void finishRecord() const;
 };
 
-void ProcessPVCount::processInstance(double turn_coef, MoveData& selected, MoveData& sibling) const
+void ProcessPVCount::processInstance(double turn_coef, MoveData& selected, MoveData& sibling, double) const
 {
   assert(__gnu_cxx::is_sorted(selected.diffs.begin(), selected.diffs.end()));
 #ifdef L1BALL_NO_SORT
@@ -378,7 +383,7 @@ struct ProcessPV : public ProcessPVBase
   {
   }
   void beginPosition(double turn_coef, MoveData& selected) const;
-  void processInstance(double, MoveData&, MoveData&) const;
+  void processInstance(double, MoveData&, MoveData&, double) const;
   void endPosition() const;
 };
 
@@ -397,13 +402,13 @@ void ProcessPV::endPosition() const
 #endif
 }
 
-void ProcessPV::processInstance(double turn_coef, MoveData& selected, MoveData& sibling) const
+void ProcessPV::processInstance(double turn_coef, MoveData& selected, MoveData& sibling, double instance_weight) const
 {
   instance.clear();
   double loss = 0;
 #ifdef L1BALL_NO_SORT
   loss = LogLoss::addGradientSep(w, adot, this->selected.diffs, sibling.diffs, turn_coef, count, min_count,
-				 gradient[thread_id], agsum);
+				 gradient[thread_id], agsum, instance_weight);
 #else
   Analyzer::makeInstance(turn_coef, selected, sibling, count, min_count, instance);
   if (instance.index.empty())
