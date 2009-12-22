@@ -45,7 +45,7 @@ using namespace osl;
 CArray<int,2> bwtime;
 int byoyomi;
 bool ponder_enabled = false;
-int limit_depth = 10;
+int limit_depth = 10, book_depth = 30;
 std::string csa_file = "";
 // set option 対応にしても良いけどあまり需要ないかも
 #ifdef MINIMAL
@@ -319,6 +319,12 @@ void read_config_file()
 	limit_depth = value;
       continue;
     }
+    if (key == "BookDepth") {
+      int value;
+      if (is >> value)
+	book_depth = value;
+      continue;
+    }
     if (key == "CSAFile") {
       std::string value;
       if (is >> value)
@@ -343,6 +349,7 @@ void write_config_file()
   std::string filename = make_filename();
   std::ofstream os(filename.c_str());
   os << "LimitDepth " << limit_depth << "\n";
+  os << "BookDepth " << book_depth << "\n";
   os << "CSAFile " << csa_file << "\n";
   os << "Thread " << OslConfig::numCPUs() << "\n";
 }
@@ -376,6 +383,11 @@ void setOption(std::string& line)
     int value;
     ss >> value_str >> value;
     limit_depth = value;
+  }
+  else if (name == "BookDepth") {
+    int value;
+    ss >> value_str >> value;
+    book_depth = value;
   }
   else if (name == "CSAFile") {
     std::string value;
@@ -411,6 +423,7 @@ void play(std::istream& is, std::ostream& os)
   os << "id author teamgps\n";
   read_config_file();
   os << "option name LimitDepth type spin default " << limit_depth << " min 4 max 10\n";
+  os << "option name BookDepth type spin default " << book_depth << " min 0 max 100\n";
   os << "option name CSAFile type string default "
      << ((csa_file != "") ? csa_file : std::string("<empty>")) << "\n";
 #  ifdef OSL_SMP
@@ -606,7 +619,10 @@ game_playing::ComputerPlayer *makePlayer(Player turn, const SimpleState& initial
   if (use_book) {
     game_playing::WeightTracer *tracer = new game_playing::WeightTracer
       (book, (debug || ponder_enabled), book_width_root, book_width);
-    return new game_playing::BookPlayer(tracer, result);
+    game_playing::BookPlayer *player
+      = new game_playing::BookPlayer(tracer, result);
+    player->setBookLimit(book_depth);
+    return player;
   }
   else
     return result;
