@@ -430,7 +430,7 @@ void gpsshogi::LogLoss::addGradientSep(const InstanceData& a, double agsum, vala
 double gpsshogi::LogLoss::addGradientSep(const valarray_t& w, double adot, const sparse_vector_t& a,
 					 const sparse_vector_t& b, double turn_coef,
 					 const osl::vector<size_t>& frequency, int min_frequency,
-					 valarray_t& gradient, double& agsum)
+					 valarray_t& gradient, double& agsum, double instance_weight)
 {
   const double y = -turn_coef;
   assert(y == 1 || y == -1);
@@ -438,13 +438,13 @@ double gpsshogi::LogLoss::addGradientSep(const valarray_t& w, double adot, const
   assert(abs(dot(a, w, frequency, min_frequency) - adot) < 0.01);
   assert(gradient.size() == w.size());
   const double d = dot(b, w, frequency, min_frequency) - adot;
-  const double B = -y*d, A = exp(B), err = log(1.0+A);
+  const double B = -y*d, A = exp(B), err = log(1.0+A)*instance_weight;
   for (size_t i=0; i<b.size(); ++i) {
     const size_t j = b[i].first;
     const double v = b[i].second;
     if (min_frequency && frequency[j] < min_frequency)
       continue;
-    gradient[j] += -1.0/(1.0+A)*A*y*v;
+    gradient[j] += -1.0/(1.0+A)*A*y*v*instance_weight;
   }
   agsum += 1.0/(1.0+A)*A*y;
   return err;
