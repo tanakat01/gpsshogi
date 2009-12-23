@@ -180,6 +180,13 @@ void analyze(const NumEffectState& src, const vector<Move>& moves)
     for (int i=last_pv.size()-1; i>=0 && last_pv[i].depth == root_limit; --i) {
       if (last_pv[i].pv.empty() || last_pv[i].pv[0] == move.move)
 	continue;
+      // secondary moves will be reported many times when checkmate is found on pv
+      bool found = false;
+      for (size_t j=0; j<others.size(); ++j)
+	if (others[j].second[0] == last_pv[i].pv[0])
+	  found = true;
+      if (found)
+	break;			// moves after this move were the results of old iteration
       others.push_back(std::make_pair(last_pv[i].eval/scale*eval::delta(src.getTurn()),
 				      last_pv[i].pv));
     }
