@@ -11,7 +11,7 @@ contains(TEMPLATE, app) {
  }
 }
 
-OSL_MALLOC *= pool
+// OSL_MALLOC *= pool
 isEmpty(TCMALLOC) {
   TCMALLOC = tcmalloc-0.93
 }
@@ -22,13 +22,12 @@ contains(OSL_MALLOC,tbb) {
     LIBS += -ltbbmalloc
   }
 }
-else {
-  contains(OSL_MALLOC, pool) {
-    DEFINES += USE_BOOST_POOL_ALLOCATOR
-  } else {
-    contains(TEMPLATE, app) {
+contains(OSL_MALLOC,pool) {
+  DEFINES += USE_BOOST_POOL_ALLOCATOR1
+}
+contains(OSL_MALLOC,tcmalloc) {
+  contains(TEMPLATE,app) {
        LIBS += -L$$OSL_HOME_QT/lib/third_party/$$TCMALLOC -ltcmalloc
-    }
   }
 }
 
