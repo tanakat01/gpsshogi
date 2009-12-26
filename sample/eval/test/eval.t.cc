@@ -396,7 +396,7 @@ TEST_F(EvalTest, testStableProgress)
   ASSERT_TRUE(ifs);
   std::string file_name;
 
-  const int osl_progress_scale = 16;
+  const int osl_progress_scale = osl::progress::ml::NewProgress::ProgressScale;
 
   osl::progress::ml::NewProgress::setUp();
   ASSERT_EQ(osl::progress::ml::NewProgress::maxProgress(),
@@ -416,7 +416,7 @@ TEST_F(EvalTest, testStableProgress)
       test_progress.update(state, m);
       EXPECT_EQ(test_progress.progress(),
 		std::max(std::min(progress.progress(state),
-				  progress.maxProgress() - 16), 0) / osl_progress_scale)
+				  progress.maxProgress() - osl_progress_scale), 0) / osl_progress_scale)
 	<< state << m;
     }
   } 
