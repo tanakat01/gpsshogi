@@ -1207,7 +1207,7 @@ void setCommandsMain(MyContainer& container)
 #endif
 }
 
-#ifdef MINIMAL_GPSSHELL
+#ifndef MINIMAL_GPSSHELL
 template <class SReadline, class Shelp_executor>
 void setCommands(SReadline& reader, 
                  Shelp_executor& help_executor, 
