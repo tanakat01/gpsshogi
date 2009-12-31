@@ -2030,6 +2030,17 @@ template <osl::Player P>
 bool gpsshogi::KingXBlocked::isBlocked(const NumEffectState &state,
 				       int diff)
 {
+#if 1
+  const King8Info info(state.Iking8Info(P));
+  if ((diff == 1) ^ (P == BLACK))
+    return (info.liberty() & (DirectionTraits<UR>::mask 
+			      | DirectionTraits<R>::mask 
+			      | DirectionTraits<DR>::mask)) == 0;
+  assert((diff == 1 && P == BLACK) || (diff == -1 && P == WHITE));
+  return (info.liberty() & (DirectionTraits<UL>::mask 
+			    | DirectionTraits<L>::mask 
+			    | DirectionTraits<DL>::mask)) == 0;
+#else
   const Position pos = state.getKingPosition<P>();
   const int target_x = pos.x() + diff;
   for (int y = pos.y() - 1; y <= pos.y() + 1; ++y)
@@ -2043,6 +2054,7 @@ bool gpsshogi::KingXBlocked::isBlocked(const NumEffectState &state,
     }
   }
   return true;
+#endif
 }
 
 osl::MultiInt gpsshogi::KingXBlocked::eval(const NumEffectState &state, const MultiWeights& weights,

@@ -297,7 +297,7 @@ CanCheckNonPawnPieceStandCombinationEach::featuresPlayer(
   const Player defense = PlayerTraits<P>::opponent;
   const King8Info king = state.king8Info(defense);
   if (!KnightCheck::canCheck(state, state.getKingPiece<defense>()) &&
-      king.dropCandidate() == 0 && king.moveCandidate() == 0)
+      king.dropCandidate() == 0 && king.hasMoveCandidate<P>(state) == 0)
     return;
 
   const int weight = (P == BLACK ? 1 : -1);
@@ -392,7 +392,7 @@ CanCheckNonPawnPieceStandCombination::featuresOneNonUniq(
 
   const King8Info white_king = state.king8Info(WHITE);
   if (KnightCheck::canCheck(state, state.getKingPiece<WHITE>()) ||
-      white_king.dropCandidate() != 0 || white_king.moveCandidate() != 0)
+      white_king.dropCandidate() != 0 || white_king.hasMoveCandidate<BLACK>(state))
   {
     black_index = index(state.countPiecesOnStand<ROOK>(BLACK),
 			state.countPiecesOnStand<BISHOP>(BLACK),
@@ -404,7 +404,7 @@ CanCheckNonPawnPieceStandCombination::featuresOneNonUniq(
   int white_index = -1;
   const King8Info black_king = state.king8Info(BLACK);
   if (KnightCheck::canCheck(state, state.getKingPiece<BLACK>()) ||
-      black_king.dropCandidate() != 0 || black_king.moveCandidate() != 0)
+      black_king.dropCandidate() != 0 || black_king.hasMoveCandidate<WHITE>(state))
   {
     white_index = index(state.countPiecesOnStand<ROOK>(WHITE),
 			state.countPiecesOnStand<BISHOP>(WHITE),
