@@ -24,6 +24,8 @@ public:
   const osl::checkmate::DfpnTable& getTable() const { return *table; }
 private slots:
   void showRecord();
+  void showMoves();
+  void showMovesInKanji();
 protected:
   void showRecord(const osl::checkmate::DfpnRecord& record);
   void showContextMenu(Q3PopupMenu *);
