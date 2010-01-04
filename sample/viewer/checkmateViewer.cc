@@ -6,7 +6,10 @@
 #include "osl/checkmate/dfpnRecord.h"
 #include "osl/checkmate/proofTreeDepthDfpn.h"
 #include "osl/move_generator/legalMoves.h"
+#include "osl/record/csa.h"
+#include "osl/record/ki2.h"
 
+#include <qtextcodec.h>
 #include <qmessagebox.h>
 #include <qtooltip.h>
 #include <qlayout.h>
@@ -160,6 +163,7 @@ private:
       setText(2, disproofString(record));
     }
   }
+public:
   void getMovesToCurrent(osl::MoveVector& moves) 
   {
     CheckMoveItem *i = this;
@@ -169,7 +173,7 @@ private:
     }
     std::reverse(moves.begin(), moves.end());
   }
-
+private:
   int numMoves;
   const osl::checkmate::DfpnRecord parent_record, record;
   bool is_attack;
@@ -383,6 +387,18 @@ void CheckMoveViewer::showContextMenu(Q3PopupMenu *contextMenu)
   showRecordAction->addTo(contextMenu);
   connect(showRecordAction, SIGNAL(activated()),
 	  this, SLOT(showRecord()));
+
+  Q3Action *showMovesAction = new Q3Action("Show moves to this node", 0,
+					    contextMenu);
+  showMovesAction->addTo(contextMenu);
+  connect(showMovesAction, SIGNAL(activated()),
+	  this, SLOT(showMoves()));
+
+  Q3Action *showMovesInKanjiAction = new Q3Action("Show moves to this node in Kanji", 0,
+					    contextMenu);
+  showMovesInKanjiAction->addTo(contextMenu);
+  connect(showMovesInKanjiAction, SIGNAL(activated()),
+	  this, SLOT(showMovesInKanji()));
 }
 
 void CheckMoveViewer::showRecord(const osl::checkmate::DfpnRecord& record)
@@ -405,6 +421,49 @@ void CheckMoveViewer::showRecord()
   if (!item)
     return;
   showRecord(item->getRecord());
+}
+
+void CheckMoveViewer::showMoves()
+{
+  CheckMoveItem *item = dynamic_cast<CheckMoveItem*>(selectedItem());
+  if (!item)
+    return;
+
+  osl::MoveVector moves;
+  item->getMovesToCurrent(moves);
+  QString moves_text;
+  for (size_t i = 0; i < moves.size(); ++i)
+  {
+    moves_text.append(osl::record::csa::show(moves[i]).c_str()).append("\n");
+  }
+  
+  QMessageBox::information(this, "Moves",
+			   moves_text, QMessageBox::Ok);
+}
+
+void CheckMoveViewer::showMovesInKanji()
+{
+  CheckMoveItem *item = dynamic_cast<CheckMoveItem*>(selectedItem());
+  if (!item)
+    return;
+
+  osl::MoveVector moves;
+  item->getMovesToCurrent(moves);
+  osl::NumEffectState state(initial_state);
+  QString moves_text;
+  QTextCodec *codec = QTextCodec::codecForName("EUC-JP");
+  for (size_t i = 0; i < moves.size(); ++i)
+  {
+    std::string euc_move = i 
+      ? osl::record::ki2::show(moves[i], state, moves[i-1])
+      : osl::record::ki2::show(moves[i], state);
+    moves_text.append(codec->toUnicode(euc_move.c_str(), euc_move.length()))
+      .append("\n");
+    osl::ApplyMoveOfTurn::doMove(state, moves[i]);
+  }
+  
+  QMessageBox::information(this, "Moves",
+			   moves_text, QMessageBox::Ok);
 }
 
 CheckmateViewer::CheckmateViewer(QWidget *parent, const char *name)
