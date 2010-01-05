@@ -79,7 +79,7 @@ disproofNoPromote(NumEffectState& state,
 #ifdef CHECKMATE_DEBUG
   static stat::Ratio disproven("defense disproof:nopromote");
 #endif
-  check_assert(guide.move.noPromote() == target.move);
+  check_assert(guide.move.unpromote() == target.move);
   const bool result = disproof(state, new_key, new_path, table, target, 
 			       guide.record, node_count);
   if (result)

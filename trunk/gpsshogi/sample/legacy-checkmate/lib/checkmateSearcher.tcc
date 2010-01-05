@@ -181,8 +181,9 @@ setUpAttackNode(CheckHashRecord *record)
     return true;
   }
 #endif
+  bool has_pawn_checkmate=false;
   CheckMoveGenerator<P>::generateAttack(*state, table.listProvider(),
-					record->moves);
+					record->moves, has_pawn_checkmate);
   for (CheckMoveList::iterator p=record->moves.begin(); p!=record->moves.end(); ++p)
   {
     CostEstimator::setAttackCost(P, *state, *p);
@@ -195,11 +196,13 @@ setUpAttackNode(CheckHashRecord *record)
       check_assert(p->h_proof && p->h_disproof);
     }
   }
+  if (has_pawn_checkmate)
+    record->updateBestResultInSolvedAttack(ProofDisproof::PawnCheckmate());
   if (record->moves.empty())		// 王手をかける手がない
   {
     record->setDisproofPieces(DisproofPieces::leaf(*state, alt(P), 
 						   record->stand(alt(P))));
-    record->propagateNoCheckmate<P>(in_check 
+    record->propagateNoCheckmate<P>((in_check || has_pawn_checkmate)
 				    ? ProofDisproof::PawnCheckmate()
 				    : ProofDisproof::NoCheckmate());
     return true; // 不詰み
@@ -478,7 +481,7 @@ attack(unsigned int proof_limit, unsigned int disproof_limit,
 		 == ProofDisproof::PawnCheckmate())))
 	&& PawnCheckmateMoves::hasParingNoPromote(best_move->move))
     {
-      const Move try_nopromote = best_move->move.noPromote();
+      const Move try_nopromote = best_move->move.unpromote();
       for (CheckMoveList::iterator p=record->moves.begin(); 
 	   p!=record->moves.end(); ++p)
       {
