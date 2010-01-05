@@ -7,12 +7,12 @@
 #include "checkMoveList.h"
 #include "checkMoveListProvider.h"
 #include "checkAssert.h"
+#include "safeFilter.h"
+#include "checkFilter.h"
 #include "osl/checkmate/pawnCheckmateMoves.h"
 #include "osl/move_generator/escape_.h"
-#include "osl/move_generator/addEffect_.h"
+#include "osl/move_generator/addEffectWithEffect.h"
 #include "osl/move_action/store.h"
-#include "osl/move_action/safeFilter.h"
-#include "osl/move_action/checkFilter.h"
 #include "osl/move_classifier/check_.h"
 #include "osl/move_classifier/moveAdaptor.h"
 #include "osl/move_classifier/pawnDropCheckmate.h"
@@ -24,8 +24,9 @@
 template <osl::Player P>
 void osl::checkmate::CheckMoveGenerator<P>::
 generateAttack(const NumEffectState& state, CheckMoveListProvider& src,
-	       CheckMoveList& out)
+	       CheckMoveList& out, bool& has_pawn_checkmate)
 {
+  has_pawn_checkmate = false;
   using namespace move_classifier;
   check_assert(out.empty());
   const Position targetKing
@@ -46,11 +47,8 @@ generateAttack(const NumEffectState& state, CheckMoveListProvider& src,
       }
 #else
       MoveVector escape;
-      {
-	move_action::Store store(escape);
-	move_generator::Escape<P,move_action::Store>::
-	  generateKingEscape(state, store);
-      }
+      move_generator::GenerateEscape<P>::
+	generateKingEscape(state, escape);
       for (size_t i=0; i<escape.size(); ++i)
       {
 	if (MoveAdaptor<Check<P> >::isMember(state, escape[i]))
@@ -61,10 +59,9 @@ generateAttack(const NumEffectState& state, CheckMoveListProvider& src,
     else
     {
       move_action::Store store(moves);
-      typedef move_action::SafeFilter<P,move_action::Store> safe_filter_t;
-      safe_filter_t safeFilter(state,store);
-      move_generator::AddEffect<P,true>::generate
-	(state,targetKing,safeFilter);
+      move_generator::AddEffectWithEffect<move_action::Store>
+	::generate<P,true>
+	(state,targetKing,store,has_pawn_checkmate);
     }
   }
   
@@ -162,11 +159,8 @@ generateEscape(const NumEffectState& state, CheckMoveListProvider& src,
   unsigned int simple_king_moves = 0;
 
   MoveVector moves;
-  {
-    move_action::Store store(moves);
-    move_generator::Escape<Defense,move_action::Store>::
-      generateKingEscape(state, store);
-  }
+  move_generator::GenerateEscape<Defense>::
+    generateKingEscape(state, moves);
   assert(out.empty());
   out.setSize(moves.size(), src);
 #ifdef DELAY_INTERPOSE

@@ -264,9 +264,13 @@ attack(CheckHashRecord *record, ProofOracleAttack<P> oracle)
   Move check_move = OracleAdjust::attack(*state, oracle.oracle());
   if (! check_move.isNormal())
     return;
-  if (record->moves.empty())
+  bool has_pawn_checkmate=false;
+  if (record->moves.empty()) {
     CheckMoveGenerator<P>::generateAttack(*state, table.listProvider(),
-					  record->moves);
+					  record->moves, has_pawn_checkmate);
+    if (has_pawn_checkmate)
+      record->updateBestResultInSolvedAttack(ProofDisproof::PawnCheckmate());
+  }
   
   record->bestMove = 0;
   for (CheckMoveList::iterator p=record->moves.begin();
@@ -353,7 +357,9 @@ failure_end:
   {
     record->setDisproofPieces(DisproofPieces::leaf(*state, alt(P), 
 						   record->stand(alt(P))));
-    record->propagateNoCheckmate<P>(ProofDisproof::NoCheckmate());
+    record->propagateNoCheckmate<P>(has_pawn_checkmate 
+				    ? ProofDisproof::PawnCheckmate()
+				    : ProofDisproof::NoCheckmate());
   }
   else
   {

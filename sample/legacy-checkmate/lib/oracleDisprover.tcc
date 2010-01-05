@@ -206,16 +206,21 @@ attack(CheckHashRecord *record, const DisproofOracleAttack<P>& oracle)
   
   if (record->needMoveGeneration())
   {
+    bool has_pawn_checkmate=false;
     CheckMoveGenerator<P>::generateAttack(*state, table.listProvider(),
-					  record->moves);
+					  record->moves, has_pawn_checkmate);
     if (record->moves.empty()) 
     {
       record->setDisproofPieces(DisproofPieces::leaf(*state, alt(P), 
 						     record->stand(alt(P))));
-      record->propagateNoCheckmate<P>(ProofDisproof::NoCheckmate());
+      record->propagateNoCheckmate<P>(has_pawn_checkmate
+				      ? ProofDisproof::NoCheckmate()
+				      : ProofDisproof::PawnCheckmate());
       CheckmateRecorder::setLeaveReason("no attack moves");
       return;
     }
+    if (has_pawn_checkmate)
+      record->updateBestResultInSolvedAttack(ProofDisproof::PawnCheckmate());
     check_assert(record->moves.size());
     record->setProofDisproof(1, record->moves.size());
   }
@@ -497,10 +502,10 @@ defense(CheckHashRecord *record, const DisproofOracleDefense<P>& oracle)
   assert(escape_move.isValid());
   if (! escape_move.isDrop())
   {
-    const Ptype existing = state->getPieceOnBoard(escape_move.to()).ptype();
-    if (existing == KING)
+    const Piece existing = state->getPieceOnBoard(escape_move.to());
+    if (existing.ptype() == KING)
       return;
-    escape_move.setCapturePtype(existing);
+    escape_move = escape_move.newCapture(existing);
   }
   if (! (*state).template isAlmostValidMove<false>(escape_move))
   {

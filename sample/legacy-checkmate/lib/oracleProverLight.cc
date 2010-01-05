@@ -141,12 +141,9 @@ defense(ProofOracleDefense<Attacker> oracle)
     return ProofDisproof::NoCheckmate();
 
   MoveVector moves;
-  {
-    move_action::Store store(moves);
-    const Piece king_piece=state->getKingPiece<Defense>();
-    move_generator::Escape<Defense,move_action::Store>::
-      generateMoves(*state,king_piece,store);
-  }
+  move_generator::GenerateEscape<Defense>::
+    generateKingEscape(*state,moves);
+
   if (moves.empty())
     return ProofDisproof::NoEscape();
   for (MoveVector::const_iterator p=moves.begin(); p!=moves.end(); ++p)

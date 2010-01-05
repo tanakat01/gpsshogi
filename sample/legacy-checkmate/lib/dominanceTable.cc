@@ -51,7 +51,7 @@ DominanceTable::~DominanceTable()
 osl::checkmate::CheckHashRecord * osl::checkmate::  
 DominanceTable::find(const HashKey& key)
 {
-  Table::iterator p=table->find(key.getSignatureKey());
+  Table::iterator p=table->find(key.boardKey());
   if (p==table->end()) 
     return 0;
   return p->second.find(key.blackStand());
@@ -62,7 +62,7 @@ DominanceTable::allocate(const HashKey& key, const PieceStand& white_stand,
 			 const PathEncoding& path)
 {
   size_t count = 0;
-  SameBoardList& l = (*table)[key.getSignatureKey()];
+  SameBoardList& l = (*table)[key.boardKey()];
   if (attacker == BLACK)
     return l.allocate<BLACK>(key.blackStand(), white_stand, path, count);
   else
@@ -79,7 +79,7 @@ DominanceTable::clear()
 const osl::checkmate::CheckHashRecord * osl::checkmate::  
 DominanceTable::find(const HashKey& key) const
 {
-  Table::const_iterator p=table->find(key.getSignatureKey());
+  Table::const_iterator p=table->find(key.boardKey());
   if (p==table->end()) 
     return 0;
   return p->second.find(key.blackStand());
