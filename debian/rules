@@ -16,10 +16,11 @@ DEB_INSTALL_MANPAGES_gpsshogi += debian/gpsusi.1 debian/gpsshogi.1
 DEB_INSTALL_DIRS_gpsshogi_data += usr/share/gpsshogi-data/data
 
 build/gpsshogi::
-	$(MAKE) -C bin OSL_HOME=/usr/share/libosl-dev OSL_HOME_FLAGS=-DOSL_HOME=\\\"/usr/share/gpsshogi\\\" FILE_TCMALLOC=-ltcmalloc_minimal FILE_OSL_ALL='' LDLIBS='-losl -lboost_system-mt -lboost_filesystem-mt' RELEASE=t gpsusi gpsshogi
-	for file in gpsusi gpsshogi ; do \
-	  help2man $(CURDIR)/bin/$$file > $(CURDIR)/debian/$$file.1 ; \
-	done
+	$(MAKE) -C bin OSL_HOME=/usr/share/libosl-dev OSL_HOME_FLAGS=-DOSL_HOME=\\\"/usr/share/gpsshogi-data\\\" FILE_TCMALLOC=-ltcmalloc_minimal FILE_OSL_ALL='' LDLIBS='-losl -lboost_system-mt -lboost_filesystem-mt' RELEASE=t gpsshogi gpsusi
+	help2man -n "GPSShogi for XShogi and the CSA protocol" --no-info \
+	  $(CURDIR)/bin/gpsshogi > $(CURDIR)/debian/gpsshogi.1
+	help2man -n "GPSShogi for the USI protocol" --no-info \
+	  $(CURDIR)/bin/gpsusi > $(CURDIR)/debian/gpsusi.1
 
 binary-install/gpsshogi::
 	for file in gpsusi gpsshogi ; do \
