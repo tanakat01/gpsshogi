@@ -146,7 +146,8 @@ L1Ball::updateWeight(valarray_t& w, const valarray_t& eta, const valarray_t& gra
 void gpsshogi::
 L1Ball::solve(valarray_t& w)
 {
-  valarray_t best_w(w), best_w_gradient(w.size());
+  const double initial_norm = l2norm(w);
+  valarray_t best_w(w), best_w_gradient(w.size()), initial_w(w);
   valarray_t eta(w.size()), prev_sign(w.size());
   osl::vector<int> same_signs(w.size()), sign_changes(w.size());
   int max_same_signs = 0;
@@ -209,6 +210,12 @@ L1Ball::solve(valarray_t& w)
     }
     adjust_eta = true;
     prev_error = err;
+    const double changed = l2norm(w - initial_w);
+    if (changed > initial_norm && initial_norm > 0) {
+      std::cerr << "early stopping by norm2 " << changed
+		<< " > " << initial_norm << "\n";
+      break;
+    }
   }
   w = best_w;
   last_iteration = t;
