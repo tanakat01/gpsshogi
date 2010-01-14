@@ -1,3 +1,4 @@
+# generated Mon Jan 11 14:39:27 2010
 #* flat
 PieceEvalComponent 16
 PiecePair 13296
@@ -185,3 +186,5 @@ RookPromoteDefenseRookH 432
 BishopHeadX 480
 PawnDropNonDrop 30
 PawnStateKingRelative 108
+SilverFork 15
+BishopRookFork 1536
