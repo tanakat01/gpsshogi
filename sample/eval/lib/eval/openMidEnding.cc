@@ -755,6 +755,8 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new EvalComponentStages(new BishopHeadX));
   triple.push_back(new EvalComponentStages(new PawnDropNonDrop));
   triple.push_back(new EvalComponentStages(new PawnStateKingRelative));
+  triple.push_back(new EvalComponentStages(new SilverFork));
+  triple.push_back(new EvalComponentStages(new BishopRookFork));
   addFinished();
 }
 
@@ -894,6 +896,8 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new EvalComponentStages(new BishopHeadX));
   triple.push_back(new EvalComponentStages(new PawnDropNonDrop));
   triple.push_back(new EvalComponentStages(new PawnStateKingRelative));
+  triple.push_back(new EvalComponentStages(new SilverFork));
+  triple.push_back(new EvalComponentStages(new BishopRookFork));
   addFinished();
 }
 
