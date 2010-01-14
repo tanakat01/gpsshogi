@@ -74,6 +74,47 @@ namespace gpsshogi
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
   };
 
+  class SilverFork : public FeaturesOneNonUniq
+  {
+    static std::pair<int,int> matchRook(const NumEffectState& state, Piece rook,
+			 const CArray<bool,2>& has_silver);
+    static std::pair<int,int> matchGold(const NumEffectState& state, Piece gold, 
+			 const CArray<bool,2>& has_silver);
+  public:
+    enum { DIM = 5 };
+    SilverFork() : FeaturesOneNonUniq(DIM) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "SilverFork"; };
+  };
+  class BishopRookFork : public FeaturesOneNonUniq
+  {
+  public:
+    enum { DROP_DIM = PTYPE_SIZE*PTYPE_SIZE, DIM = DROP_DIM*2 };
+    BishopRookFork() : FeaturesOneNonUniq(DIM) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "BishopRookFork"; };
+    static bool isBishopForkPosition(const NumEffectState& state, Player defense, const Position a, const Position b);
+    static bool isRookForkPosition(const NumEffectState& state, Player defense, const Position a, const Position b);
+    static int bishopIndex(Ptype a, Ptype b)
+    {
+      if (a > b)
+	std::swap(a,b);
+      return a * PTYPE_SIZE + b;
+    }
+    static int rookIndex(Ptype a, Ptype b)
+    {
+      return bishopIndex(a,b) + DROP_DIM;
+    }
+  private:
+    static bool findDropInLine(const NumEffectState& state, Player defense, 
+			       const Position a, const Position b, Piece king);
+    static bool testCenter(const NumEffectState& state, Player defense, 
+			   const Position a, const Position b, Piece king,
+			   Position center);
+  };
+
   class PawnAdvance : public EvalComponentMulti
   {
     bool cantAdvance(const NumEffectState &state, const Piece pawn) const

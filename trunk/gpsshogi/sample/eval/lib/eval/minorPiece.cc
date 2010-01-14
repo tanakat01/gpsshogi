@@ -1,4 +1,5 @@
 #include "eval/minorPiece.h"
+#include "osl/container/pieceVector.h"
 
 bool gpsshogi::
 SilverRetreat::canRetreat(const osl::state::NumEffectState &state,
@@ -218,7 +219,228 @@ GoldSideMove::featuresOneNonUniq(
   }
 }
 
+inline
+std::pair<int,int> gpsshogi::
+SilverFork::matchRook(const NumEffectState& state, Piece rook,
+		      const CArray<bool,2>& has_silver)
+{
+  const Position sq = rook.position();
+  if (rook.isPromoted() || sq.isPieceStand())
+    return std::make_pair(0,0);
+  const Player owner = rook.owner();
+  if (! has_silver[alt(owner)] || ! sq.canPromote(alt(owner)))
+    return std::make_pair(0,0);
+  const CArray<Offset,2> offset = {{
+      Board_Table.getOffset(owner, UL), Board_Table.getOffset(owner, UR)
+    }};
+  for (size_t i=0; i<offset.size(); ++i) {
+    const Position next = sq+offset[i], next2 = next+offset[i];
+    if (! state.getPieceAt(next).isEmpty() || state.hasEffectBy(owner, next))
+      continue;
+    const Piece p = state.getPieceAt(next2);
+    if (! p.isOnBoardByOwner(owner)) 
+      continue;
+    if (p.ptype() == ROOK)
+      return std::make_pair(playerToMul(owner), 0);
+    if (p.ptype() == GOLD)
+      return std::make_pair(playerToMul(owner), state.hasEffectBy(owner, next2) ? 1 : 2);
+  }
+  return std::make_pair(0,0);
+}
+inline
+std::pair<int,int> gpsshogi::
+SilverFork::matchGold(const NumEffectState& state, Piece gold,
+		      const CArray<bool,2>& has_silver)
+{
+  const Position sq = gold.position();
+  if (sq.isPieceStand())
+    return std::make_pair(0,0);
+  const Player owner = gold.owner();
+  if (! has_silver[alt(owner)] || ! sq.canPromote(alt(owner)))
+    return std::make_pair(0,0);
+  const CArray<Offset,2> offset = {{
+      Board_Table.getOffset(BLACK, L), Board_Table.getOffset(BLACK, R)
+    }};
+  const bool guarded = state.hasEffectBy(owner, sq);
+  for (size_t i=0; i<offset.size(); ++i) {
+    const Position next = sq+offset[i], next2 = next+offset[i];
+    const Piece np = state.getPieceAt(next);
+    if (np.isEdge())
+      continue;
+    const Position next_down = next + Board_Table.getOffset(owner, D);
+    if (! state.getPieceAt(next_down).isEmpty() || state.hasEffectBy(owner, next_down))
+      continue;
+    const Piece p = state.getPieceAt(next2);
+    if (! p.isOnBoardByOwner(owner))
+      continue;
+    if (p.ptype() == ROOK || p.ptype() == GOLD) {
+      const bool recaputure = guarded
+	|| (p.ptype() == GOLD && state.hasEffectBy(owner, next2))
+	|| (np.canMoveOn(owner) && ! state.hasEffectBy(alt(owner), next));
+      return std::make_pair(playerToMul(owner), 3 + recaputure);
+    }
+  }
+  return std::make_pair(0,0);
+}
+void gpsshogi::
+SilverFork::featuresOneNonUniq
+(const NumEffectState &state, IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  const CArray<bool,2> has_silver = {{ 
+      state.hasPieceOnStand<SILVER>(BLACK), 
+      state.hasPieceOnStand<SILVER>(WHITE),
+    }};
+  if (! has_silver[BLACK] && ! has_silver[WHITE])
+    return;
+  for (int i = PtypeTraits<ROOK>::indexMin;
+       i < PtypeTraits<ROOK>::indexLimit; ++i) 
+  {
+    const Piece rook = state.getPieceOf(i);
+    std::pair<int,int> match = matchRook(state, rook, has_silver);
+    if (match.first)
+      features.add(match.second, match.first);
+  }
+  for (int i = PtypeTraits<GOLD>::indexMin;
+       i < PtypeTraits<GOLD>::indexLimit; ++i) 
+  {
+    const Piece gold = state.getPieceOf(i);
+    std::pair<int,int> match = matchGold(state, gold, has_silver);
+    if (match.first)
+      features.add(match.second, match.first);
+  }
+}
 
+
+inline
+bool gpsshogi::
+BishopRookFork::findDropInLine(const NumEffectState& state, Player defense, 
+			       const Position a, const Position b, Piece king)
+{
+  Offset offset = Board_Table.getShortOffset(Offset32(b,a));
+  bool drop_position_found = false;
+  Position sq=a+offset;
+  for (Piece p=state.getPieceAt(sq); p.isEmpty(); sq+=offset, p=state.getPieceAt(sq))
+  {
+    drop_position_found |= ! state.hasEffectBy(defense, sq)
+      || (state.hasEffectBy(alt(defense), sq)
+	  && ! state.hasEffectNotBy(defense, king, sq));
+  }
+  return sq == b && drop_position_found;
+}
+inline
+bool gpsshogi::
+BishopRookFork::testCenter(const NumEffectState& state, Player defense, 
+			   const Position a, const Position b, Piece king,
+			   Position center)
+{
+  const Piece p = state.getPieceAt(center);
+  if (! p.isEmpty() 
+      || (state.hasEffectBy(defense, center)
+	  && (! state.hasEffectBy(alt(defense), center)
+	      || state.hasEffectNotBy(defense, king, center))))
+    return false;
+  return state.isEmptyBetween(center, a, true)
+    && state.isEmptyBetween(center, b, true);
+}
+
+bool gpsshogi::
+BishopRookFork::isBishopForkPosition(const NumEffectState& state, Player defense, 
+				 const Position a, const Position b)
+{
+  const int cx = b.x() - a.x(), cy = b.y() - a.y();
+  if ((cx + cy) % 2)
+    return false;
+  const int p = (cx+cy)/2, q = (cx-cy)/2;
+  const Piece king = state.getKingPiece(defense);
+  if (p == 0 || q == 0) 
+    return findDropInLine(state, defense, a, b, king);
+
+  const CArray<Position,2> centers = {{
+      b + Offset(-p,-p), b + Offset(-q,q)
+    }};
+  
+  for (size_t i=0; i<centers.size(); ++i) {
+    if (! centers[i].isOnBoardRegion())
+      continue;
+    if (testCenter(state, defense, a, b, king, centers[i]))
+      return true;
+  }
+  return false;
+}
+
+bool gpsshogi::
+BishopRookFork::isRookForkPosition(const NumEffectState& state, Player defense, 
+				   const Position a, const Position b)
+{
+  const Piece king = state.getKingPiece(defense);
+  const CArray<Position,2> centers = {{
+      Position(a.x(), b.y()), Position(b.x(), a.y())
+    }};
+  if (centers[0] == a || centers[0] == b)
+    return findDropInLine(state, defense, a, b, king);
+  for (size_t i=0; i<centers.size(); ++i) 
+  {
+    assert(centers[i].isOnBoardRegion());
+    if (testCenter(state, defense, a, b, king, centers[i])) 
+      return true;
+  }
+  return false;
+}
+
+void gpsshogi::
+BishopRookFork::featuresOneNonUniq
+(const NumEffectState &state, IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  const CArray<bool,2> has_bishop = {{ 
+      state.hasPieceOnStand<BISHOP>(BLACK), 
+      state.hasPieceOnStand<BISHOP>(WHITE),
+    }};
+  const CArray<bool,2> has_rook = {{ 
+      state.hasPieceOnStand<ROOK>(BLACK), 
+      state.hasPieceOnStand<ROOK>(WHITE),
+    }};
+  if (has_bishop[BLACK] + has_bishop[WHITE]
+      + has_rook[BLACK] + has_rook[WHITE] == 0)
+    return;
+  const Player turn = state.getTurn();
+  CArray<PieceVector,2> pieces;
+  {
+    PieceMask notcovered = ~state.effectedMask(alt(turn)); 
+    notcovered &= ~state.effectedMask(turn);
+    notcovered.clearBit<PAWN>();
+    notcovered.setBit<KING>();
+    for (int z=0; z<2; ++z) 
+    {
+      PieceMask target = notcovered & state.getOnBoardMask(indexToPlayer(z));
+      while (target.any())
+	pieces[z].push_back(state.getPieceOf(target.takeOneBit()));
+    }
+  }
+  for (int z=0; z<2; ++z) 	// owner of target pieces
+  {
+    const Player defense = indexToPlayer(z);
+    if (! has_bishop[alt(defense)] && ! has_rook[alt(defense)])
+      continue;
+    for (size_t i=0; i<pieces[z].size(); ++i) 
+    {
+      const Piece pi = pieces[z][i];
+      assert(pi.isOnBoardByOwner(defense));
+      for (size_t j=i+1; j<pieces[z].size(); ++j) 
+      {
+	const Piece pj = pieces[z][j];
+	assert(pj.isOnBoardByOwner(defense));
+	if (has_bishop[alt(defense)] 
+	    && isBishopForkPosition(state, defense, pi.position(), pj.position()))
+	  features.add(bishopIndex(pi.ptype(), pj.ptype()), playerToMul(defense));
+	if (has_rook[alt(defense)] 
+	    && isRookForkPosition(state, defense, pi.position(), pj.position()))
+	  features.add(rookIndex(pi.ptype(), pj.ptype()), playerToMul(defense));
+      }
+    }
+  }
+}
+
+
 bool gpsshogi::PawnAdvance::cantAdvance(const NumEffectState &state,
 					const PtypeO ptypeO,
 					const Position position) const
