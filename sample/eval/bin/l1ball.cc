@@ -50,7 +50,7 @@ std::vector<std::string> kisen_filenames;
 double scaling_factor, eta_increment, sigmoid_asymmetry;
 size_t num_cpus;
 std::string pv_base;
-bool smd, fix_step_size, opaque_opening;
+bool smd, fix_step_size, weight_midgame, weight_winner;
 bool accelerate_minor_features, clear_infrequent, clear_infrequent_by_record;
 int second_cross_start;
 int watch_threshold, watch_threshold_seed;
@@ -174,9 +174,12 @@ int main(int argc, char **argv)
     ("compare-pass",
      po::value<bool>(&compare_pass)->default_value(false),
      "include pass in sibling moves to be compared unless in check")
-    ("opaque-opening",
-     po::value<bool>(&opaque_opening)->default_value(false),
-     "give more importance to instances near endgame than those of opening")
+    ("weight-midgame",
+     po::value<bool>(&weight_midgame)->default_value(false),
+     "give more importance to instances in midgame than those in opening or endgame")
+    ("weight-winner",
+     po::value<bool>(&weight_winner)->default_value(false),
+     "give more importance to winner's move")
     ("help", "produce help message")
     ;
 
@@ -314,7 +317,11 @@ void ProcessPVBase::operator()() const
     while (pr.readPv(pv)) {
       ++num_pv; ++num_sibling;
       Analyzer::analyzeLeaf(state, pv, *my_eval, sibling);
-      double weight = opaque_opening ? (0.5+0.5*cur_position/moves.size()) : 1.0;
+      double progress = 1.0*cur_position/moves.size(); // [0,1]
+      double weight = weight_midgame ? (1.0 - abs(0.5-progress)) : 1.0;
+      if (weight_winner && moves.size() < 256 
+	  && ((moves.size() % 2) == (cur_position % 2))) // moves[size] corresponds to toryo
+	weight = std::min(0.5, weight);
       processInstance(turn_coef, selected, sibling, weight);
     }
     endPosition();
