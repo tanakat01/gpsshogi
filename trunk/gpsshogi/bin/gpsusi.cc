@@ -45,7 +45,7 @@ using namespace osl;
 CArray<int,2> bwtime;
 int byoyomi;
 bool ponder_enabled = false;
-int limit_depth = 10, book_depth = 30;
+int limit_depth = 10, book_depth = 30, multi_pv_width = 0;
 std::string csa_file = "";
 // set option 対応にしても良いけどあまり需要ないかも
 #ifdef MINIMAL
@@ -325,6 +325,12 @@ void read_config_file()
 	book_depth = value;
       continue;
     }
+    if (key == "MultiPVWidth") {
+      int value;
+      if (is >> value)
+	multi_pv_width = value;
+      continue;
+    }
     if (key == "CSAFile") {
       std::string value;
       if (is >> value)
@@ -350,6 +356,7 @@ void write_config_file()
   std::ofstream os(filename.c_str());
   os << "LimitDepth " << limit_depth << "\n";
   os << "BookDepth " << book_depth << "\n";
+  os << "MultiPVWidth " << multi_pv_width << "\n";
   os << "CSAFile " << csa_file << "\n";
   os << "Thread " << OslConfig::numCPUs() << "\n";
 }
@@ -389,6 +396,11 @@ void setOption(std::string& line)
     ss >> value_str >> value;
     book_depth = value;
   }
+  else if (name == "MultiPVWidth") {
+    int value;
+    ss >> value_str >> value;
+    multi_pv_width = value;
+  }
   else if (name == "CSAFile") {
     std::string value;
     ss >> value_str >> value;
@@ -424,6 +436,7 @@ void play(std::istream& is, std::ostream& os)
   read_config_file();
   os << "option name LimitDepth type spin default " << limit_depth << " min 4 max 10\n";
   os << "option name BookDepth type spin default " << book_depth << " min 0 max 100\n";
+  os << "option name MultiPVWidth type spin default " << multi_pv_width << " min 0 max 1000\n";
   os << "option name CSAFile type string default "
      << ((csa_file != "") ? csa_file : std::string("<empty>")) << "\n";
 #  ifdef OSL_SMP
@@ -593,6 +606,8 @@ game_playing::ComputerPlayer *makePlayer(Player turn, const SimpleState& initial
 {
   static osl::record::opening::WeightedBook book(OslConfig::openingBook());
   game_playing::SearchPlayer *search_player = new game_playing::AlphaBeta2OpenMidEndingEvalPlayer;
+  dynamic_cast<game_playing::AlphaBeta2OpenMidEndingEvalPlayer&>(*search_player)
+    .enableMultiPV(multi_pv_width);
   search_player->setNextIterationCoefficient(byoyomi > 0 ? 1.0 : 1.7);
   if (OslConfig::isMemoryLimitEffective()) 
   {
