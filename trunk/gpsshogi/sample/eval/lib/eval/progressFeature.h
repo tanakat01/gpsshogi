@@ -20,7 +20,7 @@ namespace gpsshogi
     ProgressFeatureBase();
     ~ProgressFeatureBase();
 
-    virtual double meanAbsProgress() const=0;
+    virtual double maxProgressConstraint() const=0;
   protected:
     /** call once in constructor of subclass, after all EvalComponents added */
     void addFinished();
@@ -83,7 +83,7 @@ namespace gpsshogi
   public:
     NullProgressFeatureEval();
     ~NullProgressFeatureEval();
-    double meanAbsProgress() const;
+    double maxProgressConstraint() const;
   };
   class HandProgressFeatureEval : public ProgressFeatureBase
   {
@@ -91,7 +91,7 @@ namespace gpsshogi
   public:
     HandProgressFeatureEval();
     ~HandProgressFeatureEval();
-    double meanAbsProgress() const;
+    double maxProgressConstraint() const;
   };
 
   class EffectProgressFeatureEval : public ProgressFeatureBase
@@ -99,7 +99,7 @@ namespace gpsshogi
   public:
     EffectProgressFeatureEval();
     ~EffectProgressFeatureEval() { }
-    double meanAbsProgress() const;
+    double maxProgressConstraint() const;
   };
 
   class StableEffectProgressFeatureEval : public ProgressFeatureBase
@@ -107,7 +107,7 @@ namespace gpsshogi
   public:
     StableEffectProgressFeatureEval();
     ~StableEffectProgressFeatureEval() { }
-    double meanAbsProgress() const;
+    double maxProgressConstraint() const;
     void setWeight(const double*);
   };
 
