@@ -633,9 +633,6 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   flat.push_back(new PiecePair);
   flat.push_back(new King25EffectAttack);
   flat.push_back(new King25EffectYAttack);
-  flat.push_back(new ProgressBonus2);
-  flat.push_back(new ProgressBonusAttackDefense);
-  flat.push_back(new ProgressBonusAttackDefenseAll);
   flat.push_back(new PiecePairKingFlat);
   // 
   legacy.push_back(new PieceStand);
@@ -697,8 +694,6 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new EvalComponentStages(new PawnDropPawnStand));
   triple.push_back(new EvalComponentStages(new PawnDropPawnStandX));
   triple.push_back(new EvalComponentStages(new PawnDropPawnStandY));
-  triple.push_back(new EvalComponentStages(new King25Effect2));
-  triple.push_back(new EvalComponentStages(new King25EffectY2));
   triple.push_back(new EvalComponentStages(new KnightHeadOppPiecePawnOnStand));
   triple.push_back(new EvalComponentStages(new KingXBothBlocked));
   triple.push_back(new EvalComponentStages(new KingXBothBlockedY));
@@ -774,9 +769,6 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   flat.push_back(new PiecePair);
   flat.push_back(new King25EffectAttack);
   flat.push_back(new King25EffectYAttack);
-  flat.push_back(new ProgressBonus2);
-  flat.push_back(new ProgressBonusAttackDefense);
-  flat.push_back(new ProgressBonusAttackDefenseAll);
   flat.push_back(new PiecePairKingFlat);
   // 
   legacy.push_back(new PieceStand);
@@ -838,8 +830,6 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new EvalComponentStages(new PawnDropPawnStand));
   triple.push_back(new EvalComponentStages(new PawnDropPawnStandX));
   triple.push_back(new EvalComponentStages(new PawnDropPawnStandY));
-  triple.push_back(new EvalComponentStages(new King25Effect2));
-  triple.push_back(new EvalComponentStages(new King25EffectY2));
   triple.push_back(new EvalComponentStages(new KnightHeadOppPiecePawnOnStand));
   triple.push_back(new EvalComponentStages(new KingXBothBlocked));
   triple.push_back(new EvalComponentStages(new KingXBothBlockedY));
