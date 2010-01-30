@@ -185,10 +185,7 @@ ProgressFeatureBase::save(const char *filename) const
 void gpsshogi::
 ProgressFeatureBase::setWeight(const double *w)
 {
-  scale = 0.0;
-  for (size_t i=0; i<dimension(); ++i)
-    scale += std::abs(w[i]);
-  scale = meanAbsProgress()/scale*dimension();
+  scale = maxProgressConstraint()/w[dimension()-1];
   int dim = 0;
   for (size_t i=0; i<all.size(); ++i) {
     all[i].setWeightScale(&w[0]+dim, scale);
@@ -304,9 +301,9 @@ gpsshogi::NullProgressFeatureEval::~NullProgressFeatureEval()
 {
 }
 
-double gpsshogi::NullProgressFeatureEval::meanAbsProgress() const
+double gpsshogi::NullProgressFeatureEval::maxProgressConstraint() const
 {
-  return 1.0;
+  return 16;
 }
 
 /* ------------------------------------------------------------------------- */
@@ -351,9 +348,9 @@ gpsshogi::HandProgressFeatureEval::~HandProgressFeatureEval()
 {
 }
 
-double gpsshogi::HandProgressFeatureEval::meanAbsProgress() const
+double gpsshogi::HandProgressFeatureEval::maxProgressConstraint() const
 {
-  return 8.0;
+  return 16;
 }
 #endif
 
@@ -586,9 +583,9 @@ gpsshogi::EffectProgressFeatureEval::EffectProgressFeatureEval()
   addFinished();
 }
 
-double gpsshogi::EffectProgressFeatureEval::meanAbsProgress() const
+double gpsshogi::EffectProgressFeatureEval::maxProgressConstraint() const
 {
-  return 1.0;
+  return 1024;
 }
 #endif
 gpsshogi::StableEffectProgressFeatureEval::StableEffectProgressFeatureEval()
@@ -600,9 +597,9 @@ gpsshogi::StableEffectProgressFeatureEval::StableEffectProgressFeatureEval()
   addFinished();
 }
 
-double gpsshogi::StableEffectProgressFeatureEval::meanAbsProgress() const
+double gpsshogi::StableEffectProgressFeatureEval::maxProgressConstraint() const
 {
-  return 1.0;
+  return 1024;
 }
 
 void gpsshogi::

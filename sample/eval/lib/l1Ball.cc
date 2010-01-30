@@ -126,7 +126,8 @@ L1Ball::~L1Ball()
 }
 
 void gpsshogi::
-L1Ball::updateWeight(valarray_t& w, const valarray_t& eta, const valarray_t& gradient) const
+L1Ball::updateWeight(valarray_t& w, valarray_t& eta, const valarray_t& gradient,
+		     bool adjust_eta) const
 {
   if (fix_step_size) {
     valarray_t signs(gradient.size());
@@ -139,6 +140,16 @@ L1Ball::updateWeight(valarray_t& w, const valarray_t& eta, const valarray_t& gra
     w = projection(w - eta*signs, mean_abs_weight*w.size());
   }
   else {
+    if (adjust_eta) {
+      const double initial_w = l2norm(w);
+      while (initial_w > 0) {
+	valarray_t wn = projection(w - eta*gradient, mean_abs_weight*w.size());
+	double changed = l2norm(w - wn);
+	if (changed < initial_w/4)
+	  break;
+	eta *= 0.5;
+      } 
+    }
     w = projection(w - eta*gradient, mean_abs_weight*w.size());
   }
 }
@@ -189,7 +200,7 @@ L1Ball::solve(valarray_t& w)
       best_w_gradient = gradient;
       min_error = err;
     }
-    updateWeight(w, eta, gradient);
+    updateWeight(w, eta, gradient, t==0);
     for (size_t i=0; i<w.size(); ++i) {
       if (adjust_eta) {
 	if (prev_sign[i] != sign(gradient[i])) {

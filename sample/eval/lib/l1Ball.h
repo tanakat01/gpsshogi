@@ -62,7 +62,8 @@ namespace gpsshogi
     void setFixStepSize(bool new_fix_step_size) { fix_step_size = new_fix_step_size; }
     void solve(valarray_t& w);
   protected:
-    void updateWeight(valarray_t& w, const valarray_t& eta, const valarray_t& gradient) const;
+    void updateWeight(valarray_t& w, valarray_t& eta, const valarray_t& gradient,
+		      bool adjust_eta=false) const;
     virtual void makeGradient(const valarray_t& w, valarray_t& gradient, double& error) = 0;
   };
 
