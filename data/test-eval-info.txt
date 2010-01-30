@@ -3,9 +3,6 @@ PieceEvalComponent 16
 PiecePair 13296
 King25EffectAttack 2176
 King25EffectYAttack 19584
-ProgressBonus2 256
-ProgressBonusAttackDefense 256
-ProgressBonusAttackDefenseAll 65536
 PiecePairKing 1488375
 #* opening
 PieceStand 40
@@ -127,8 +124,6 @@ RookPromoteDefense 768
 PawnDropPawnStand 54
 PawnDropPawnStandX 270
 PawnDropPawnStandY 486
-King25Effect2 42432
-King25EffectY2 381888
 KnightHeadOppPiecePawnOnStand 432
 KingXBothBlocked 15
 KingXBothBlockedY 135
