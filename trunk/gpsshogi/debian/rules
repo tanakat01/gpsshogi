@@ -40,6 +40,6 @@ binary-install/gpsshogi-data::
 	done
 
 clean::
-	$(MAKE) -C bin clean
+	$(MAKE) -C bin OSL_HOME=/usr/share/libosl-dev clean
 	-rm -f $(CURDIR)/debian/*.1
 
