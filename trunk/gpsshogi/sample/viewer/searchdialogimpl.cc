@@ -10,7 +10,7 @@ SearchDialogImpl::SearchDialogImpl(const QStringList *list,
 				   int depthLimit, int initialDepthLimit,
 				   int deepningStep, int nodeLimit,
 				   int tableSizeLimit, int tableRecordLimit,
-				   int checkmateNodeLimit,
+				   int multiPVWidth,
 				   int searchTime,
 				   QWidget *parent, const char *name)
   : QDialog(parent, name),
@@ -18,7 +18,7 @@ SearchDialogImpl::SearchDialogImpl(const QStringList *list,
     depthLimit(depthLimit), initialDepthLimit(initialDepthLimit),
     deepningStep(deepningStep), nodeLimit(nodeLimit),
     tableSizeLimit(tableSizeLimit), tableRecordLimit(tableRecordLimit),
-    checkmateNodeLimit(checkmateNodeLimit),
+    multiPVWidth(multiPVWidth),
     searchTime(searchTime)
 {
   setupUi(this);
@@ -41,7 +41,7 @@ void SearchDialogImpl::setDefaultValue()
   nodeLimitBox->setValue(DEFAULT_NODE_LIMIT);
   tableSizeLimitBox->setValue(DEFAULT_TABLE_SIZE_LIMIT);
   tableRecordLimitBox->setValue(DEFAULT_TABLE_RECORD_LIMIT);
-  checkmateNodeLimitBox->setValue(DEFAULT_CHECKMATE_NODE_LIMIT);
+  multiPVWidthBox->setValue(DEFAULT_MULTI_PV_WIDTH);
   searchTimeBox->setValue(DEFAULT_TIME);
 }
 
@@ -54,6 +54,6 @@ void SearchDialogImpl::resetValue()
   nodeLimitBox->setValue(nodeLimit);
   tableSizeLimitBox->setValue(tableSizeLimit);
   tableRecordLimitBox->setValue(tableRecordLimit);
-  checkmateNodeLimitBox->setValue(checkmateNodeLimit);
+  multiPVWidthBox->setValue(multiPVWidth);
   searchTimeBox->setValue(searchTime);
 }
