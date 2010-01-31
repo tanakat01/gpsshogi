@@ -633,7 +633,7 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
     nodeLimit(SearchDialogImpl::DEFAULT_NODE_LIMIT),
     tableSizeLimit(SearchDialogImpl::DEFAULT_TABLE_SIZE_LIMIT),
     tableRecordLimit(SearchDialogImpl::DEFAULT_TABLE_RECORD_LIMIT),
-    checkmateNodeLimit(SearchDialogImpl::DEFAULT_CHECKMATE_NODE_LIMIT),
+    multiPVWidth(SearchDialogImpl::DEFAULT_MULTI_PV_WIDTH),
     searchTime(SearchDialogImpl::DEFAULT_TIME)
 {
   moveTree = new SearchMoveTree(this);
@@ -682,7 +682,7 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
 				nodeLimit,
 				tableSizeLimit,
 				tableRecordLimit,
-				checkmateNodeLimit,
+				multiPVWidth,
 				searchTime));
   int result = dialog->exec();
   if (result != QDialog::Accepted)
@@ -716,6 +716,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   else if (algorithm == TEST_ALPHA_BETA)
   {
     player.reset(new osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer());
+    dynamic_cast<osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer&>(*player).enableMultiPV(multiPVWidth);
   }
  else
   {
@@ -736,7 +737,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
     player->setNodeLimit(nodeLimit);
     player->setTableLimit(tableSizeLimit,
 			  tableRecordLimit);
-  }  
+  }
   player->setNextIterationCoefficient(1);
   const int time = searchTime;
 #ifdef OSL_NOTHREADS
@@ -798,7 +799,7 @@ void AnalysisViewer::saveSearchValue(const SearchDialogImpl& dialog)
   nodeLimit = dialog.nodeLimitBox->value();
   tableSizeLimit = dialog.tableSizeLimitBox->value();
   tableRecordLimit = dialog.tableRecordLimitBox->value();
-  checkmateNodeLimit = dialog.checkmateNodeLimitBox->value();
+  multiPVWidth = dialog.multiPVWidthBox->value();
   searchTime = dialog.searchTimeBox->value();
 }
 

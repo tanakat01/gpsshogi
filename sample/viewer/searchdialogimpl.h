@@ -25,7 +25,7 @@ private:
   int nodeLimit;
   int tableSizeLimit;
   int tableRecordLimit;
-  int checkmateNodeLimit;
+  int multiPVWidth;
   int searchTime;
 
 public:
@@ -36,7 +36,7 @@ public:
 
   static const int DEFAULT_TABLE_SIZE_LIMIT = 5000000;
   static const int DEFAULT_TABLE_RECORD_LIMIT = 200;
-  static const int DEFAULT_CHECKMATE_NODE_LIMIT = 1;
+  static const int DEFAULT_MULTI_PV_WIDTH = 0;
   static const int DEFAULT_TIME = 120;
 };
 

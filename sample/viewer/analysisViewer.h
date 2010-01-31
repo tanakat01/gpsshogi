@@ -75,7 +75,7 @@ private:
   int nodeLimit;
   int tableSizeLimit;
   int tableRecordLimit;
-  int checkmateNodeLimit;
+  int multiPVWidth;
   int searchTime;
 
   static const QString PROGRESS_MTDF;
