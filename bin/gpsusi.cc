@@ -17,6 +17,7 @@
 #include "osl/eval/progressEval.h"
 #include "osl/rating/featureSet.h"
 #include "osl/record/compactBoard.h"
+#include "osl/misc/pointerQueue.h"
 #include "osl/misc/ctime.h"
 #include "osl/misc/ncores.h"
 #include "osl/progress/ml/newProgress.h"
@@ -28,7 +29,6 @@
 #include <boost/thread/mutex.hpp>
 #include <boost/program_options.hpp>
 namespace po = boost::program_options;
-#include <tbb/concurrent_queue.h>
 #include <string>
 #include <sstream>
 #include <iostream>
@@ -171,11 +171,28 @@ public:
   }
 };
 boost::scoped_ptr<StatefulPlayer> player;
-#if TBB_VERSION_MAJOR >= 2 && TBB_VERSION_MINOR >= 2
-tbb::concurrent_bounded_queue<Move> queue;
-#else
-tbb::concurrent_queue<Move> queue;
-#endif
+
+struct Queue : osl::misc::PointerQueue<Move>
+{
+  void pop(Move& move) 
+  {
+    move = *pop_front();
+  }
+  bool pop_if_present(Move& move) 
+  {
+    boost::shared_ptr<Move> ret = pop_front_non_block();
+    if (ret)
+      move = *ret;
+    return ret;
+  }
+  void push(Move move)
+  {
+    boost::shared_ptr<Move> ptr(new Move(move));
+    push_back(ptr);
+  }
+};
+
+Queue queue;
 
 struct ThreadRun
 {
@@ -222,12 +239,8 @@ void do_search()
     queue.push(Move());
     search_thread->join();
     Move dummy;
-#if TBB_VERSION_MAJOR >= 2 && TBB_VERSION_MINOR >= 2
-    queue.clear();
-#else
     while (queue.pop_if_present(dummy))
       ;
-#endif
   }
   Player turn = input_state->initial_state.getTurn();
   if (! input_state->moves.empty())
@@ -509,8 +522,13 @@ void play(std::istream& is, std::ostream& os)
     }
     // stop
     // ponderhit
-    if (line.find("quit") == 0)
+    if (line.find("quit") == 0) {
+      if (search_thread) {
+	queue.push(Move());
+	search_thread->join();
+      }
       return;
+    }
     if (line.find("gameover"))
       continue;
   }
