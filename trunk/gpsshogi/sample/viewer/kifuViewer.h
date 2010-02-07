@@ -6,6 +6,7 @@
 #include "osl/stl/vector.h"
 #include "kifuFile.h"
 #include <boost/scoped_ptr.hpp>
+#include <boost/thread/mutex.hpp>
 
 #if QT_VERSION < 0x040000
 #define Q3ListBox QListBox
@@ -23,6 +24,7 @@ class KifuViewer : public BoardTabChild
 Q_OBJECT
 public:
   KifuViewer(QWidget *parent = 0, const char *name = 0);
+  ~KifuViewer();
   void forward();
   void backward();
   void open(const osl::state::SimpleState& state,
@@ -44,20 +46,25 @@ public:
     return filename;
   }
   QWidget *moveGenerateDialog();
+  static void setAnalyzeOnline(bool enable);
   void analyze();
-
 public slots:
   void updateIndex(int i);
   void openEvalGraph(bool force);
+  void updateStatusForAnalysis(const osl::state::SimpleState &state,
+			       const osl::stl::vector<osl::Move> &moves,
+			       int limit, osl::Move next_move);
 protected:
   osl::Move getNextMove();
 private slots:
   void boardMoved(osl::Move move);
   void updateTime();
   void reloadFile();
+  void stopAnalysisOnline();
 signals:
   void stateReset();  
   void indexUpdate(int);  
+  void analyzeOnlineDisabled();
 private:
   int consumedTime(osl::Player player) const;
   QString secondToTime(int time);
@@ -79,7 +86,14 @@ private:
   osl::stl::vector<osl::record::SearchInfo> move_info;
   QString filename;
   boost::scoped_ptr<KifuFile> kifuFile;
+  boost::mutex kifuFileMutex;
   bool ignoreMoveSignal;
+  static bool analyzeOnlineEnabled;
+  struct AnalysisOnlineThread;
+  static boost::scoped_ptr<AnalysisOnlineThread> thread;
+public:
+  class AnalysisOnlineDialog;
+  static AnalysisOnlineDialog *analysisOnlineDialog;
 };
 
 #endif // _KIFU_VIEWER_H

@@ -61,6 +61,7 @@ signals:
   void statusChanged();
   void orientationChanged(bool sente);
   void effectChanged(bool on);
+  void analyzeOnlineDisabled();
 public slots:
   void open();
   void nextFile();
@@ -94,6 +95,7 @@ public slots:
   void setOrientation(bool gote);
   void enableEffect(bool on);
   void highlightLastMove(bool on);
+  void setAnalyzeOnline(bool enable);
   void kifuAnalyze();
   void openEvalGraph();
   void editState();

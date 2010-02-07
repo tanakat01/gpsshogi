@@ -212,6 +212,12 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 	  SLOT(testEvalDebug()));
   testEvalDebugAction->addTo(analysisMenu);
 
+  analyzeOnlineAction = new QAction(tr("Analyze Online"), this);
+  connect(analyzeOnlineAction, SIGNAL(toggled(bool)), viewer,
+	  SLOT(setAnalyzeOnline(bool)));
+  analyzeOnlineAction->setToggleAction(true);
+  analyzeOnlineAction->addTo(analysisMenu);
+
   QMenu *viewMenu = new QMenu(this);
 
   flipAction = new QAction(tr("&Flip View"), this);
@@ -325,6 +331,8 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 	  this, SLOT(updateFlipButton(bool)));
   connect(viewer, SIGNAL(effectChanged(bool)),
 	  this, SLOT(updateEffectButton(bool)));
+  connect(viewer, SIGNAL(analyzeOnlineDisabled()),
+	  this, SLOT(turnOffAnalyzeOnlineButton()));
   updateStatusBar();
 }
 
@@ -380,6 +388,11 @@ void MainWindow::updateFlipButton(bool sente)
 void MainWindow::updateEffectButton(bool on)
 {
   effectAction->setOn(on);
+}
+
+void MainWindow::turnOffAnalyzeOnlineButton()
+{
+  analyzeOnlineAction->setOn(false);
 }
 
 QPixmap MainWindow::loadPixmap(const QString &name)

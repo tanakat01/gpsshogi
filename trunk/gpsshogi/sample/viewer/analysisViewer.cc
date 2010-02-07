@@ -9,6 +9,7 @@
 #include "osl/search/moveGenerator.h"
 #include "osl/search/fixedEval.h"
 #include "osl/search/searchState2.h"
+#include "osl/search/searchMonitor.h"
 #include "osl/search/analyzer/recordSet_.h"
 #include "osl/eval/progressEval.h"
 #include "osl/apply_move/applyMove.h"
@@ -693,6 +694,61 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
   return analyzeWithSavedValue(s, moves);
 }
 
+class ViewerSearchMonitor : public osl::search::SearchMonitor
+{
+  QLabel *label;
+  QTextCodec *codec;
+  const osl::NumEffectState& root;
+  osl::Move root_move;
+  size_t node_count;
+  double elapsed;
+  int pv_value;
+  std::vector<osl::Move> pv;
+public:
+  ViewerSearchMonitor(QLabel *l, const osl::NumEffectState& state)
+    : label(l), codec(QTextCodec::codecForName("EUC-JP")), root(state),
+      node_count(0), elapsed(0)
+  {
+  }
+  void showPV(int depth, size_t node_count, double elapsed, int value, osl::Move cur, const osl::Move *first, const osl::Move *last)
+  {
+    pv.clear();
+    pv.push_back(cur);
+    pv.insert(pv.end(), first, last);
+    pv_value = value;
+    this->node_count = node_count;
+    this->elapsed = elapsed;
+    update();
+  }
+  void rootMove(osl::Move cur)
+  {
+    root_move = cur;
+    update();
+  }
+  void rootLowFailMove(osl::Move cur)
+  {
+    root_move = cur;
+    update();
+  }
+  void timeInfo(size_t node_count, double elapsed)
+  {
+    this->node_count = node_count;
+    this->elapsed = elapsed;
+    update();
+  }		      
+  void update()
+  {
+    std::string euc_pv = osl::record::ki2::show(&*pv.begin(), &*pv.end(), root);
+    std::string euc_move = osl::record::ki2::show(root_move, root);
+    label->setText(QString::fromUtf8("探索中 %1 節点 %2 %3秒\n%4 %5")
+		   .arg(codec->toUnicode(euc_move.c_str(), euc_move.length()))
+		   .arg(node_count).arg(elapsed, 0, 'g', 3)
+		   .arg(pv_value, 5)
+		   .arg(codec->toUnicode(euc_pv.c_str(), euc_pv.length()))
+      );
+  }
+};
+
 bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
 					   const osl::stl::vector<osl::Move> &moves)
 {
@@ -743,11 +799,18 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
 #ifdef OSL_NOTHREADS
   player->selectBestMove(gameState, 0, 0, time);
 #else
+  Q3ProgressDialog progress("Searching...........................................", "Abort Search", time,
+			    this, 0, true);
+  QLabel *search_info = new QLabel(QString::fromUtf8("Searching"));
+  progress.setLabel(search_info);
+  
+  boost::shared_ptr<osl::search::SearchMonitor> monitor
+    (new ViewerSearchMonitor(search_info, gameState.state()));
+  player->addMonitor(monitor);
+
   SearchThread thread(*player, gameState, time);
   thread.start();
-  Q3ProgressDialog progress("Searching...", "Abort Search", time*4,
-			    this, 0, true);
-  for (int i = 0; i < time*4; i++)
+  for (int i = 0; i < time; i++)
   {
     timespec rq = { 0, 250000000 }, rm;
     while (nanosleep(&rq, &rm) == -1) 
