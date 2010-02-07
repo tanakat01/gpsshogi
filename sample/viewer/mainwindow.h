@@ -18,6 +18,7 @@ private slots:
   void updateStatusBar();
   void updateFlipButton(bool sente);
   void updateEffectButton(bool on);
+  void turnOffAnalyzeOnlineButton();
 private:
   QPixmap loadPixmap(const QString &name);
   Viewer *viewer;
@@ -27,7 +28,7 @@ private:
   CopyRateLabel *progressLabel;
   CopyRateLabel *threatmateLabel;
   QAction *flipAction;
-  QAction *effectAction, *lastMoveAction;
+  QAction *effectAction, *lastMoveAction, *analyzeOnlineAction;
   CopyLabel *filenameLabel;
   CopyRateLabel *proDBLabel, *blackGpsDBLabel, *whiteGpsDBLabel;
 };

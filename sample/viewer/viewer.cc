@@ -88,6 +88,8 @@ Viewer::Viewer(QWidget *parent, const char *name)
 	  this, SIGNAL(statusChanged()));
   connect(kifuViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
+  connect(kifuViewer, SIGNAL(analyzeOnlineDisabled()),
+	  this, SIGNAL(analyzeOnlineDisabled()));
   connect(checkmateViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
 #ifdef ENABLE_NTESUKI
@@ -474,6 +476,8 @@ void Viewer::viewInNewTab()
 
   KifuViewer *viewer = new KifuViewer(this);
   connect(viewer, SIGNAL(statusChanged()), this, SIGNAL(statusChanged()));
+  connect(viewer, SIGNAL(analyzeOnlineDisabled()),
+	  this, SIGNAL(analyzeOnlineDisabled()));
   osl::stl::vector<osl::Move> moves;
   osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
   viewer->open(state, moves);
@@ -767,6 +771,22 @@ void Viewer::setOrientation(bool gote)
   if (currentPage()->inherits("BoardTabChild"))
   {
     return ((BoardTabChild *)currentPage())->setOrientation(!gote);
+  }
+}
+
+void Viewer::setAnalyzeOnline(bool enable)
+{
+  KifuViewer::setAnalyzeOnline(enable);
+  if (enable)
+  {
+    if (currentPage()->inherits("KifuViewer")) {
+      osl::state::SimpleState s;
+      osl::stl::vector<osl::Move> m;
+      s = ((KifuViewer *)currentPage())->getStateAndMovesToCurrent(m);
+      ((KifuViewer *)currentPage())->updateStatusForAnalysis(s, m, 0, osl::Move());
+    }
+    else
+      showPage(kifuViewer);
   }
 }
 
