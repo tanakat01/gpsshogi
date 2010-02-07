@@ -39,9 +39,8 @@ SRCS = gpsshell.cc board.cc book.cc httpclient.cc ignorelist.cc
 OBJS = $(patsubst %.cc,%.o,$(SRCS))
 PROGRAMS = gpsshell httpclient-sample
 
-all: update-revision $(PROGRAMS)
-update-revision:
-	$(MAKE) -C $(GPSSHOGI_HOME) update-revision
+all: $(PROGRAMS)
+
 gpsshell: $(OBJS)
 ifeq ($(USE_TOKYO_CABINET),1)
 gpsshell: $(GPSSHOGI_HOME)/lib/recorddb/libgpsshogirecorddb.a $(GPSSHOGI_HOME)/lib/dbm/libgpsshogidbm.a
