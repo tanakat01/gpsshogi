@@ -1091,11 +1091,12 @@ int parseCommandLine(int argc, char **argv,
 {
   boost::program_options::options_description command_line_options;
   command_line_options.add_options()
-    ("color", boost::program_options::value<std::string>(),
-              "Specify three comma-separated colors to show colorful pieces for BLACK, WHITE and the last move, respectively. eX. --color blue,brown,red")
-    ("stdin", boost::program_options::value<std::string>(),
-              "Read a file from a specified type from the stdin.")
-    ("help,h", "Show help message");
+    ("color",   boost::program_options::value<std::string>(),
+                "Specify three comma-separated colors to show colorful pieces for BLACK, WHITE and the last move, respectively. eX. --color blue,brown,red")
+    ("stdin",   boost::program_options::value<std::string>(),
+                "Read a file from a specified type from the stdin.")
+    ("version", "Show version information")
+    ("help,h",  "Show help message");
   boost::program_options::positional_options_description p;
 
   try
@@ -1107,6 +1108,16 @@ int parseCommandLine(int argc, char **argv,
     if (vm.count("help"))
     {
       printUsage(cout, argv, command_line_options);
+      return 0;
+    }
+    if (vm.count("version")) 
+    {
+      std::string name = "gpsshell ";
+#ifdef OSL_SMP
+      name += "(smp) ";
+#endif
+      std::cout << name << gpsshogi::gpsshogi_revision << "\n\n"
+        << gpsshogi::gpsshogi_copyright << "\n";
       return 0;
     }
   }
