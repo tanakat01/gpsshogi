@@ -41,6 +41,8 @@
 bool KifuViewer::analyzeOnlineEnabled = false;
 boost::scoped_ptr<KifuViewer::AnalysisOnlineThread> KifuViewer::thread;
 KifuViewer::AnalysisOnlineDialog *KifuViewer::analysisOnlineDialog = 0;
+static boost::mutex analysisOnlineMutex;
+
 
 KifuViewer::KifuViewer(QWidget *parent, const char *name)
   : BoardTabChild(parent, name), lastReadTime(0),
@@ -277,6 +279,36 @@ void KifuViewer::reloadFile()
   }
 }
 
+class OnlineViewItem : public Q3ListViewItem
+{
+  int depth;
+  double elapsed;
+public:
+  OnlineViewItem(Q3ListView *pvList, int depth, double elapsed, size_t node_count, 
+		 int value, QString pv)
+    : Q3ListViewItem(pvList, QString("%1").arg(depth, 2),
+		     QString("%1").arg(elapsed, 0, 'f', 1),
+		     QString("%1").arg(node_count, 6),
+		     QString("%1").arg(value, 5), pv),
+      depth(depth), elapsed(elapsed)
+  {
+  }
+  int compare(Q3ListViewItem *i, int col, bool ascending) const
+  {
+    if (col == 0) {
+      const double me = depth*60*60*24 + elapsed;
+      const double other = ((OnlineViewItem*)i)->depth*60*60*24+((OnlineViewItem*)i)->elapsed;
+      if (me < other)
+	return 1;
+      if (me == other)
+	return 0;
+      return -1;
+    }
+    return Q3ListViewItem::compare(i, col, ascending);
+  }
+};
+
+
 class KifuViewer::AnalysisOnlineDialog : public QDialog
 {
   QLabel *status;
@@ -288,11 +320,12 @@ class KifuViewer::AnalysisOnlineDialog : public QDialog
   double elapsed;
   static QRect lastGeometry;
 public:
+  volatile bool closed;
   explicit AnalysisOnlineDialog(const osl::NumEffectState& state, 
 				QWidget *parent = 0, const char *name = 0)
     : QDialog(parent, name), status(0), pvList(0),
       codec(QTextCodec::codecForName("EUC-JP")), 
-      root(state), node_count(0), elapsed(0)
+      root(state), node_count(0), elapsed(0), closed(false)
   {
     QVBoxLayout *layout = new QVBoxLayout(this);
     status = new QLabel("Searching");
@@ -308,6 +341,7 @@ public:
     pvList->setColumnAlignment(1, Qt::AlignRight);
     pvList->setColumnAlignment(2, Qt::AlignRight);
     pvList->setColumnAlignment(3, Qt::AlignRight);
+    pvList->setAllColumnsShowFocus(true) ;
     layout->addWidget(pvList);
 
     QPushButton *button = new QPushButton(this);
@@ -317,8 +351,9 @@ public:
   }
   void updateStatus()
   {
-    if (! cur_move.isNormal())
+    if (! cur_move.isNormal() || closed)
       return;
+    boost::mutex::scoped_lock lk(analysisOnlineMutex);
     std::string euc_move = osl::record::ki2::show(cur_move, root);
     status->setText(QString::fromUtf8("探索中 %1 %2秒 NPS %3")
 		    .arg(codec->toUnicode(euc_move.c_str(), euc_move.length()))
@@ -328,15 +363,20 @@ public:
   void showPV(int depth, size_t node_count, double elapsed, int value,
 	      const std::vector<osl::Move>& pv)
   {
+    if (closed)
+      return;
     std::string euc_pv = osl::record::ki2::show(&*pv.begin(), &*pv.end(), root);
-    Q3ListViewItem *item =
-      new Q3ListViewItem(pvList, QString("%1").arg(depth, 2),
-			 QString("%1").arg(elapsed, 0, 'f', 1),
-			 QString("%1").arg(node_count, 6),
-			 QString("%1").arg(value, 5),
-			 codec->toUnicode(euc_pv.c_str(), euc_pv.length()));
-    pvList->ensureItemVisible(item);
-
+    {
+      boost::mutex::scoped_lock lk(analysisOnlineMutex);
+      pvList->setUpdatesEnabled(false);
+      Q3ListViewItem *item =
+	new OnlineViewItem(pvList, depth, elapsed, node_count, 
+			   value*osl::playerToMul(root.getTurn()),
+			   codec->toUnicode(euc_pv.c_str(), euc_pv.length()));
+      pvList->sort();
+      pvList->setUpdatesEnabled(true);
+      pvList->ensureItemVisible(item);
+    }
     this->node_count = node_count;
     this->elapsed = elapsed;
     updateStatus();
@@ -369,7 +409,7 @@ public:
   }
 };
 
-QRect KifuViewer::AnalysisOnlineDialog::lastGeometry(100, 100, 600, 150);
+QRect KifuViewer::AnalysisOnlineDialog::lastGeometry(100, 100, 700, 300);
 
 class OnlineSearchMonitor : public osl::search::SearchMonitor
 {
@@ -383,7 +423,8 @@ public:
   void showPV(int depth, size_t node_count, double elapsed, int value, osl::Move cur, const osl::Move *first, const osl::Move *last)
   {
     std::vector<osl::Move> pv;
-    pv.push_back(cur);
+    if (first == 0 || *first != cur)
+      pv.push_back(cur);
     while (first != last)
       pv.push_back(*first++);
     dialog->showPV(depth, node_count, elapsed, value, pv);
@@ -477,9 +518,9 @@ void KifuViewer::updateStatusForAnalysis(const osl::state::SimpleState &origin,
   osl::state::NumEffectState state(origin);
   for (size_t i = 0; i < moves.size(); i++)
     osl::ApplyMoveOfTurn::doMove(state, moves[i]);
-
-  if (analysisOnlineDialog) {
-    AnalysisOnlineDialog *dialog = analysisOnlineDialog;
+  boost::mutex::scoped_lock lk(analysisOnlineMutex);
+  if (AnalysisOnlineDialog *dialog = analysisOnlineDialog) {
+    dialog->closed = true;
     analysisOnlineDialog = 0;
     dialog->close();
     analyzeOnlineEnabled = true;
@@ -511,7 +552,9 @@ void KifuViewer::setAnalyzeOnline(bool enable)
     thread.reset();
   }
   if (analysisOnlineDialog && !enable) {
+    boost::mutex::scoped_lock lk(analysisOnlineMutex);
     AnalysisOnlineDialog *dialog = analysisOnlineDialog;
+    dialog->closed = true;
     analysisOnlineDialog = 0;
     dialog->close();
   }
