@@ -344,7 +344,9 @@ public:
   void rootMove(osl::Move cur)
   {
     cur_move = cur;
-    updateStatus();
+    // Too many rootMove() can be called in a short period.
+    // Thus, updateStatus() will be delayed until timeInfo() comes.
+    // updateStatus();
   }
   void timeInfo(size_t node_count, double elapsed)
   {

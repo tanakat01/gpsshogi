@@ -217,7 +217,7 @@ AbstractBoard::getPosition(int x, int y) const
     return osl::Position(board_x, board_y);
   }
   else if (STAND_SIZE <= x &&
-	   x <= STAND_SIZE + BOX_SIZE * (osl::PieceStand::order.size()  + 1) &&
+	   x <= STAND_SIZE + BOX_SIZE * ((int)osl::PieceStand::order.size()  + 1) &&
 	   y >= 10 * BOX_SIZE && y <= 11 * BOX_SIZE)
     return osl::Position(0, 0);
   else
@@ -240,7 +240,7 @@ AbstractBoard::getPiece(int x, int y)
     return getPieceAt(osl::Position(board_x, board_y));
   }
   else if (STAND_SIZE <= x &&
-	   x <= STAND_SIZE + BOX_SIZE * (osl::PieceStand::order.size()  + 1) &&
+	   x <= STAND_SIZE + BOX_SIZE * ((int)osl::PieceStand::order.size()  + 1) &&
 	   y >= 10 * BOX_SIZE && y <= 11 * BOX_SIZE)
   {
     if (x <= STAND_SIZE + BOX_SIZE)
