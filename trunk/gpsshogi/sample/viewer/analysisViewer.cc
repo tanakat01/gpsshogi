@@ -710,7 +710,7 @@ public:
       node_count(0), elapsed(0)
   {
   }
-  void showPV(int depth, size_t node_count, double elapsed, int value, osl::Move cur, const osl::Move *first, const osl::Move *last)
+  void showPV(int /*depth*/, size_t node_count, double elapsed, int value, osl::Move cur, const osl::Move *first, const osl::Move *last)
   {
     pv.clear();
     pv.push_back(cur);
@@ -799,7 +799,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
 #ifdef OSL_NOTHREADS
   player->selectBestMove(gameState, 0, 0, time);
 #else
-  Q3ProgressDialog progress("Searching...........................................", "Abort Search", time,
+  Q3ProgressDialog progress("Searching...........................................", "Abort Search", time*8,
 			    this, 0, true);
   QLabel *search_info = new QLabel(QString::fromUtf8("Searching"));
   progress.setLabel(search_info);
@@ -810,9 +810,9 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
 
   SearchThread thread(*player, gameState, time);
   thread.start();
-  for (int i = 0; i < time; i++)
+  for (int i = 0; i < time*8; i++)
   {
-    timespec rq = { 0, 250000000 }, rm;
+    timespec rq = { 0, 125000000 }, rm;
     while (nanosleep(&rq, &rm) == -1) 
       rq = rm;
     progress.setProgress(i);

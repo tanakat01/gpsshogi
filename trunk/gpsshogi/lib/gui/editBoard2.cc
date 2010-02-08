@@ -231,7 +231,7 @@ osl::state::SimpleState gpsshogi::gui::EditBoard2::getState()
 
 void gpsshogi::gui::EditBoard2::setState(const osl::state::SimpleState &state)
 {
-  for (int i = 0; i < board.size(); ++i)
+  for (int i = 0; i < (int)board.size(); ++i)
   {
     // Edge は使わないので気にしない。
     board[i] = osl::Piece::EMPTY();
@@ -286,7 +286,7 @@ void gpsshogi::gui::EditBoard2::moveReserve(osl::Player player,
 
 void gpsshogi::gui::EditBoard2::reserveToStand(osl::Player player)
 {
-  for (int i = 0; i < pieces.size(); ++i)
+  for (int i = 0; i < (int)pieces.size(); ++i)
   {
     if (!pieces[i].position().isValid() && pieces[i].ptype() != osl::KING)
     {
