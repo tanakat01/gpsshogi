@@ -282,22 +282,23 @@ void KifuViewer::reloadFile()
 class OnlineViewItem : public Q3ListViewItem
 {
   int depth;
-  double elapsed;
+  int relative_value;
 public:
   OnlineViewItem(Q3ListView *pvList, int depth, double elapsed, size_t node_count, 
-		 int value, QString pv)
+		 int value, QString pv, osl::Player turn)
     : Q3ListViewItem(pvList, QString("%1").arg(depth, 2),
 		     QString("%1").arg(elapsed, 0, 'f', 1),
 		     QString("%1").arg(node_count, 6),
-		     QString("%1").arg(value, 5), pv),
-      depth(depth), elapsed(elapsed)
+		     QString("%1").arg(value*osl::playerToMul(turn), 5), 
+		     pv),
+      depth(depth), relative_value(value)
   {
   }
   int compare(Q3ListViewItem *i, int col, bool ascending) const
   {
     if (col == 0) {
-      const double me = depth*60*60*24 + elapsed;
-      const double other = ((OnlineViewItem*)i)->depth*60*60*24+((OnlineViewItem*)i)->elapsed;
+      const double me = depth*1e6 + relative_value;
+      const double other = ((OnlineViewItem*)i)->depth*1e6+((OnlineViewItem*)i)->relative_value;
       if (me < other)
 	return 1;
       if (me == other)
@@ -309,7 +310,8 @@ public:
 };
 
 
-class KifuViewer::AnalysisOnlineDialog : public QDialog
+class KifuViewer::AnalysisOnlineDialog
+  : public QDialog, public osl::misc::Align16New
 {
   QLabel *status;
   Q3ListView *pvList;
@@ -371,8 +373,9 @@ public:
       pvList->setUpdatesEnabled(false);
       Q3ListViewItem *item =
 	new OnlineViewItem(pvList, depth, elapsed, node_count, 
-			   value*osl::playerToMul(root.getTurn()),
-			   codec->toUnicode(euc_pv.c_str(), euc_pv.length()));
+			   value,
+			   codec->toUnicode(euc_pv.c_str(), euc_pv.length()),
+			   root.getTurn());
       pvList->sort();
       pvList->setUpdatesEnabled(true);
       pvList->ensureItemVisible(item);
@@ -445,7 +448,7 @@ public:
 
 struct KifuViewer::AnalysisOnlineThread
 {
-  struct Work
+  struct Work : public osl::misc::Align16New
   {
     osl::NumEffectState input;
     boost::scoped_ptr<osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer> player;
@@ -482,6 +485,7 @@ struct KifuViewer::AnalysisOnlineThread
 	work->player->setDepthLimit(2000, 400, 200);
 	work->player->setNodeLimit(std::numeric_limits<size_t>::max());
 	work->player->setTableLimit(std::numeric_limits<size_t>::max(), 200);
+	work->player->enableMultiPV(100);
 	work->player->setVerbose(0);
       }
       osl::MoveWithComment ret
