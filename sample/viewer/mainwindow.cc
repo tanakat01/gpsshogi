@@ -231,7 +231,7 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 	  SLOT(testEvalDebug()));
   testEvalDebugAction->addTo(analysisMenu);
 #endif
-  analyzeOnlineAction = new QAction(tr("Analyze Online"), this);
+  analyzeOnlineAction = new QAction(tr("Analyze &Online"), this);
   connect(analyzeOnlineAction, SIGNAL(toggled(bool)), viewer,
 	  SLOT(setAnalyzeOnline(bool)));
   analyzeOnlineAction->setToggleAction(true);

@@ -71,6 +71,7 @@ private:
   void updateStateToIndex(int n);
   void updateState();
   void resetState();
+  void clearState();
 
   MoveList *list;
   Q3ListView *timeView;

@@ -309,7 +309,6 @@ public:
   }
 };
 
-
 class KifuViewer::AnalysisOnlineDialog
   : public QDialog, public osl::misc::Align16New
 {
@@ -319,7 +318,7 @@ class KifuViewer::AnalysisOnlineDialog
   osl::NumEffectState root;
   osl::Move cur_move;
   size_t node_count;
-  double elapsed;
+  double elapsed, memory;
   static QRect lastGeometry;
 public:
   volatile bool closed;
@@ -327,7 +326,7 @@ public:
 				QWidget *parent = 0, const char *name = 0)
     : QDialog(parent, name), status(0), pvList(0),
       codec(QTextCodec::codecForName("EUC-JP")), 
-      root(state), node_count(0), elapsed(0), closed(false)
+      root(state), node_count(0), elapsed(0), memory(0), closed(false)
   {
     QVBoxLayout *layout = new QVBoxLayout(this);
     status = new QLabel("Searching");
@@ -357,9 +356,10 @@ public:
       return;
     boost::mutex::scoped_lock lk(analysisOnlineMutex);
     std::string euc_move = osl::record::ki2::show(cur_move, root);
-    status->setText(QString::fromUtf8("探索中 %1 %2秒 NPS %3")
+    status->setText(QString::fromUtf8("探索中 %1 %2秒 NPS %3 Memory %4%")
 		    .arg(codec->toUnicode(euc_move.c_str(), euc_move.length()))
 		    .arg(elapsed, 0, 'g', 3).arg((int)(node_count/elapsed))
+		    .arg((int)memory)
 		    );
   }
   void showPV(int depth, size_t node_count, double elapsed, int value,
@@ -396,6 +396,10 @@ public:
     this->node_count = node_count;
     this->elapsed = elapsed;
     updateStatus();
+  }
+  void hashInfo(double ratio)
+  {
+    memory = ratio*100;
   }
   void showEvent(QShowEvent *event)
   {
@@ -443,6 +447,10 @@ public:
   void timeInfo(size_t node_count, double elapsed)
   {
     dialog->timeInfo(node_count, elapsed);
+  }		      
+  void hashInfo(double ratio)
+  {
+    dialog->hashInfo(ratio);
   }		      
 };
 
@@ -564,7 +572,7 @@ void KifuViewer::setAnalyzeOnline(bool enable)
   }
 }
 
-void KifuViewer::resetState()
+void KifuViewer::clearState()
 {
   comments.clear();
   move_info.clear();
@@ -573,6 +581,11 @@ void KifuViewer::resetState()
   manualMoves.clear();
   index = -1;
   manualIndex = -1;
+}
+
+void KifuViewer::resetState()
+{
+  clearState();
   emit stateReset();
 }
 
@@ -606,7 +619,7 @@ void KifuViewer::open(const osl::state::SimpleState& state,
 void KifuViewer::open(KifuFile *file)
 {
   boost::mutex::scoped_lock lk(kifuFileMutex);
-  resetState();
+  clearState();
   initialState = file->getInitialState();
   board->setState(initialState);
   list->setState(initialState, file->getMoves(), file->getTime(), file->getComments());
@@ -624,17 +637,19 @@ void KifuViewer::open(KifuFile *file)
     kifuFile.reset(file);
   }
   openEvalGraph(false);
+  emit stateReset();
 }
 
 void KifuViewer::open(const osl::state::SimpleState& state,
 		      const osl::stl::vector<osl::Move>& board_moves,
 		      const osl::stl::vector<int>& consumed_time)
 {
-  resetState();
+  clearState();
   initialState = state;
   filename = "";
   board->setState(initialState);
   list->setState(initialState, board_moves, consumed_time, osl::vector<QString>());
+  emit stateReset();
 }
 
 
