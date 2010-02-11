@@ -7,6 +7,10 @@
 #include <qstatusbar.h>
 #include <qtooltip.h>
 
+#if QT_VERSION >= 0x040000
+#  include "httpwindow.h"
+#endif
+
 #include "viewer.h"
 #include "copyLabel.h"
 #include "clickableLabel.h"
@@ -56,6 +60,16 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 	viewer->openKakinoki(fileName);
       }
     }
+#if QT_VERSION >= 0x040000
+    else if (strcmp("-url", qApp->argv()[i]) == 0)
+    {
+      if (i + 1 < qApp->argc() && qApp->argv()[i + 1][0] != '-')
+      {
+	HttpWindow::setLastUrl(qApp->argv()[i + 1]);
+	viewer->reloadUrl();
+      }
+    }
+#endif
   }
 
   QMenu *fileMenu = menuBar()->addMenu(tr("&File"));
@@ -76,6 +90,11 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   urlAction->setShortcut(tr("Ctrl+u"));
   connect(urlAction, SIGNAL(activated()), viewer, SLOT(openUrl()));
   urlAction->addTo(fileMenu);
+
+  QAction *reloadUrlAction = new QAction(tr("&Reload Url"), this);
+  reloadUrlAction->setShortcut(tr("Ctrl+r"));
+  connect(reloadUrlAction, SIGNAL(activated()), viewer, SLOT(reloadUrl()));
+  reloadUrlAction->addTo(fileMenu);
 
   QAction *hirateAction = new QAction(tr("&Hirate"), this);
   connect(hirateAction, SIGNAL(activated()), viewer, SLOT(hirate()));
@@ -162,11 +181,11 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(analyzeInNewTabAction, SIGNAL(activated()), viewer,
 	  SLOT(analyzeInNewTab()));
   analyzeInNewTabAction->addTo(analysisMenu);
-
+#ifndef OSL_PUBLIC_RELEASE
   QAction *analyzeProblemsAction = new QAction(tr("Analy&ze Problems"), this);
   connect(analyzeProblemsAction, SIGNAL(activated()), viewer, SLOT(analyzeProblems()));
   analyzeProblemsAction->addTo(analysisMenu);
-
+#endif
   QAction *checkmateAction = new QAction(tr("&Checkmate Search"), this);
   connect(checkmateAction, SIGNAL(activated()), viewer, SLOT(checkmateSearch()));
   checkmateAction->addTo(analysisMenu);
@@ -180,7 +199,7 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(ntesukiAction, SIGNAL(activated()), viewer, SLOT(ntesukiSearch()));
   ntesukiAction->addTo(analysisMenu);
 #endif
-
+#ifndef OSL_PUBLIC_RELEASE
   QAction *quiescenceAction = new QAction(tr("&Quiescence Search"), this);
   connect(quiescenceAction, SIGNAL(activated()), viewer, SLOT(quiescenceSearch()));
   quiescenceAction->addTo(analysisMenu);
@@ -211,7 +230,7 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(testEvalDebugAction, SIGNAL(activated()), viewer,
 	  SLOT(testEvalDebug()));
   testEvalDebugAction->addTo(analysisMenu);
-
+#endif
   analyzeOnlineAction = new QAction(tr("Analyze Online"), this);
   connect(analyzeOnlineAction, SIGNAL(toggled(bool)), viewer,
 	  SLOT(setAnalyzeOnline(bool)));

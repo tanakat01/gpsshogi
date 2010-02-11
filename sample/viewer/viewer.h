@@ -68,6 +68,7 @@ public slots:
   void prevFile();
   void watchFile(bool enable);
   void openUrl();
+  void reloadUrl();
   void hirate();
   void network();
   void view();
@@ -108,6 +109,7 @@ private slots:
   void chatReceived();
   void chatDisplayed();
 private:
+  void openUrl(bool reload);
   void resetIcon();
   void setChatIcon();
   void analyze(bool newTab);

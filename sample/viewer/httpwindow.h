@@ -39,8 +39,10 @@ class HttpWindow : public QDialog
     Q_OBJECT
 
 public:
-    HttpWindow(QWidget *parent = 0);
+    HttpWindow(QWidget *parent = 0, bool reload = false);
     const QString& getFilename() const { return fileName; }
+    const QString& getLastUrl() const { return lastUrl; }
+    static void setLastUrl(QString url) { lastUrl = url; }
 private slots:
     void downloadFile();
     void cancelDownload();

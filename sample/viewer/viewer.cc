@@ -409,10 +409,10 @@ void Viewer::watchFile(bool enable)
   kifuViewer->watchFile(enable);
 }
 
-void Viewer::openUrl()
+void Viewer::openUrl(bool reload)
 {
 #if QT_VERSION >= 0x040000
-  HttpWindow *http = new HttpWindow(this);
+  HttpWindow *http = new HttpWindow(this, reload);
   http->show();
   if (http->exec() == QDialog::Accepted)
   {
@@ -426,6 +426,16 @@ void Viewer::openUrl()
     kifuViewer->toLastState();
   }
 #endif
+}
+
+void Viewer::openUrl()
+{
+  openUrl(false);
+}
+
+void Viewer::reloadUrl()
+{
+  openUrl(true);
 }
 
 void Viewer::hirate()

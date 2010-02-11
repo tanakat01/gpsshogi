@@ -30,7 +30,7 @@ QString HttpWindow::lastUrl(
     "http://live3.shogi.or.jp/kisei/kifu/data/kisei20090717.kif"
     );
 
-HttpWindow::HttpWindow(QWidget *parent)
+HttpWindow::HttpWindow(QWidget *parent, bool reload)
     : QDialog(parent)
 {
     setModal(true);
@@ -77,6 +77,8 @@ HttpWindow::HttpWindow(QWidget *parent)
 
     setWindowTitle(tr("HTTP"));
     urlLineEdit->setFocus();
+    if (reload)
+	downloadFile();
 }
 
 void HttpWindow::downloadFile()
