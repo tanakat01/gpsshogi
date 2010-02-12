@@ -182,3 +182,4 @@ PawnDropNonDrop 30
 PawnStateKingRelative 108
 SilverFork 15
 BishopRookFork 1536
+BishopStandRank5 96
