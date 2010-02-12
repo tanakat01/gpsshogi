@@ -68,6 +68,11 @@ update-gpsone:
 	$(MAKE) gpsoneprof RELEASE=t
 	$(MAKE) run-profile
 	$(MAKE) gpsone RELEASE=t
+update-gpsone-mp:
+	-rm gpsoneprof gpsone gpsone.gcda 
+	$(MAKE) gpsoneprof RELEASE=t
+	$(MAKE) run-profile-mp
+	$(MAKE) gpsone RELEASE=t
 
 run-profile-usi: gpsusioneprof
 	./gpsusioneprof --profile --benchmark-more=16 --benchmark-seconds=45

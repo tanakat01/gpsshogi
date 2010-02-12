@@ -162,6 +162,7 @@
 #include "../../osl/lib/checkmate/dualDfpn.cc"
 #include "../../osl/lib/checkmate/checkmateIfCapture.cc"
 #include "../../osl/lib/checkmate/immediateCheckmate.cc"
+#include "../../osl/lib/checkmate/proofTreeDepthDfpn.cc"
 
 #include "../../osl/lib/game_playing/gameState.cc"
 #include "../../osl/lib/game_playing/computerPlayer.cc"
