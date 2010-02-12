@@ -713,9 +713,10 @@ public:
   void showPV(int /*depth*/, size_t node_count, double elapsed, int value, osl::Move cur, const osl::Move *first, const osl::Move *last)
   {
     pv.clear();
-    pv.push_back(cur);
+    if (first == last || cur != *first)
+      pv.push_back(cur);
     pv.insert(pv.end(), first, last);
-    pv_value = value;
+    pv_value = value * osl::playerToMul(root.getTurn());
     this->node_count = node_count;
     this->elapsed = elapsed;
     update();

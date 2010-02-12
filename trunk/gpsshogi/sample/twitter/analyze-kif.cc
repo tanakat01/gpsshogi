@@ -136,7 +136,8 @@ void analyze(const NumEffectState& src, const vector<Move>& moves)
 
   const MilliSeconds start_time = MilliSeconds::now();
   search::AlphaBeta2SharedRoot root_info;
-  MoveWithComment move = player.analyzeWithSeconds(state, time, root_info, multi_pv);
+  player.enableMultiPV(multi_pv);
+  MoveWithComment move = player.analyzeWithSeconds(state, time, root_info);
   const MilliSeconds finish_time = MilliSeconds::now();
   const double consumed = (finish_time - start_time).toSeconds();
 
