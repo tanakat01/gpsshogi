@@ -51,9 +51,10 @@ public:
 public slots:
   void updateIndex(int i);
   void openEvalGraph(bool force);
-  void updateStatusForAnalysis(const osl::state::SimpleState &state,
-			       const osl::stl::vector<osl::Move> &moves,
-			       int limit, osl::Move next_move);
+  void updateStatusForAnalysis();
+  void prepareUpdateForAnalysis(const osl::state::SimpleState &state,
+				const osl::stl::vector<osl::Move> &moves,
+				int limit, osl::Move next_move);
 protected:
   osl::Move getNextMove();
 private slots:
@@ -89,9 +90,11 @@ private:
   boost::scoped_ptr<KifuFile> kifuFile;
   boost::mutex kifuFileMutex;
   bool ignoreMoveSignal;
-  static bool analyzeOnlineEnabled;
+  static volatile bool analyzeOnlineEnabled, stateForAnalysisChanged;
+  volatile bool watchFileEnabled;
   struct AnalysisOnlineThread;
   static boost::scoped_ptr<AnalysisOnlineThread> thread;
+  static boost::scoped_ptr<osl::NumEffectState> stateForAnalysis;
 public:
   class AnalysisOnlineDialog;
   static AnalysisOnlineDialog *analysisOnlineDialog;
