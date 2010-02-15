@@ -793,7 +793,7 @@ void Viewer::setAnalyzeOnline(bool enable)
       osl::state::SimpleState s;
       osl::stl::vector<osl::Move> m;
       s = ((KifuViewer *)currentPage())->getStateAndMovesToCurrent(m);
-      ((KifuViewer *)currentPage())->updateStatusForAnalysis(s, m, 0, osl::Move());
+      ((KifuViewer *)currentPage())->prepareUpdateForAnalysis(s, m, 0, osl::Move());
     }
     else
       showPage(kifuViewer);

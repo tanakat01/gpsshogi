@@ -646,8 +646,8 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
   moveList->setColumnAlignment(1, Qt::AlignRight);
 
   QVBoxLayout *moveLayout = new QVBoxLayout;
-  moveLayout->addWidget(moveTree);
-  moveLayout->addWidget(moveList);
+  moveLayout->addWidget(moveTree, 2);
+  moveLayout->addWidget(moveList, 1);
 
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(board);
