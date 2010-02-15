@@ -37,6 +37,11 @@ rule my-rule ( properties * )
         result += <define>__WORDSIZE=32 ;
     } # 32 bits
 
+    if <instruction-set>pentium3 in $(properties)
+    {
+       result += <define>OSL_NO_SSE=1 ;
+    }
+
     #   +++ DEBUG macro
     if <optimization>off in $(properties)
     {
@@ -81,6 +86,9 @@ rule my-rule ( properties * )
             ECHO "+++ SMP OFF +++" ;
         }
     }
+
+    # common switches
+    result += <define>OSL_PUBLIC_RELEASE=1 ;
 
     # +++++ GCC on all platforms +++++
     if <toolset>gcc in $(properties) || <toolset>darwin in $(properties)
@@ -147,7 +155,6 @@ rule my-rule ( properties * )
     } # for windows
     return $(result) ;
 }   
-#      result += <define>USE_TBB_SCALABLE_ALLOCATOR=1 ;
 
 
 rule usage-requirements ( properties * )
@@ -209,7 +216,6 @@ rule osl-sources ( name : sources * : requirements * )
           <define>OSL_HOME=\"\\\"/usr/local/share/osl/\\\"\"
           <use>/boost//filesystem
           <use>/boost//thread
-          <use>/boost//system
           <conditional>@require-requirements
           # Set off (or comment out) for mingw
 #          <variant>release:<warnings-as-errors>on
@@ -217,7 +223,6 @@ rule osl-sources ( name : sources * : requirements * )
         : <include>$(TOP)/include
           <library>/boost//filesystem
           <library>/boost//thread
-          <library>/boost//system
           <conditional>@usage-requirements
         ;
 }
