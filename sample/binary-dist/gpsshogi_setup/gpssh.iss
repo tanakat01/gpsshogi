@@ -7,7 +7,7 @@
 AppCopyright=TeamGPS
 AppId={{8CB5EA8F-DCE8-428A-B848-502B097D7F12}
 AppName=GPSShogi
-AppVerName=GPSShogi @20090913
+AppVerName=GPSShogi @20100215
 AppPublisher=TeamGPS
 AppPublisherURL=http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/
 AppSupportURL=http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/
@@ -16,7 +16,7 @@ DefaultDirName={pf}\gpsshogi
 DefaultGroupName=GPSShogi
 LicenseFile=gpsshogi\single\COPYING
 OutputDir=R:\
-OutputBaseFilename=setup_gpsshogi_20090913
+OutputBaseFilename=setup_gpsshogi_20100215
 Compression=lzma
 SolidCompression=yes
 UsePreviousAppDir=no
@@ -32,9 +32,9 @@ Source: "README.ja.txt";   DestDir: "{app}"; Flags: ignoreversion
 ; data
 Source: "gpsshogi\data\*";   DestDir: "{app}\data"; Flags: ignoreversion recursesubdirs
 ; single
-Source: "gpsshogi\single\*"; DestDir: "{app}\single"; Flags: ignoreversion
+Source: "gpsshogi\single\*"; DestDir: "{app}\single"; Flags: ignoreversion recursesubdirs
 ; smp
-Source: "gpsshogi\smp\*";    DestDir: "{app}\smp"; Flags: ignoreversion
+Source: "gpsshogi\smp\*";    DestDir: "{app}\smp"; Flags: ignoreversion recursesubdirs
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files
 
 [Icons]
