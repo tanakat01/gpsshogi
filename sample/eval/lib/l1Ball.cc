@@ -225,6 +225,7 @@ L1Ball::solve(valarray_t& w)
     if (changed > initial_norm && initial_norm > 0) {
       std::cerr << "early stopping by norm2 " << changed
 		<< " > " << initial_norm << "\n";
+      eta *= 0.25;
       break;
     }
   }
