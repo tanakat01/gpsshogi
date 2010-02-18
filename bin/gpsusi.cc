@@ -40,6 +40,8 @@ const bool debug=true;
 #else
 const bool debug=false;
 #endif
+bool read_from_file = false;
+volatile bool suspend_reading = false;
 
 using namespace osl;
 CArray<int,2> bwtime;
@@ -146,6 +148,7 @@ public:
     std::cout << result << "\n" << std::flush;
     if (debug || ponder_enabled)
       std::cerr << "sent: " << result << "\n";
+    suspend_reading = false;
   }
   void newMove(Move move)
   {
@@ -480,14 +483,29 @@ void play(std::istream& is, std::ostream& os)
     }
     if (line.find("usinewgame") == 0)
       continue;
+    if (line.find("stop") == 0) {
+      player->stopSearchNow();
+      continue;
+    }
+    if (line.find("quit") == 0) {
+      if (search_thread) {
+	queue.push(Move());
+	search_thread->join();
+      }
+      return;
+    }
+    if (line.find("sleep") == 0) {
+      boost::this_thread::sleep(boost::posix_time::seconds(60));
+    }
+
+    // do not read next search command while previous search is in progress
+    while (read_from_file && suspend_reading)
+      boost::this_thread::sleep(boost::posix_time::milliseconds(200));
+
     if (line.find("position") == 0) {
       if (! input_state)
 	input_state.reset(new UsiState);
       record::usi::parse(line.substr(8), input_state->initial_state, input_state->moves);
-      continue;
-    }
-    if (line.find("stop") == 0) {
-      player->stopSearchNow();
       continue;
     }
     if (line.find("go mate") == 0) {
@@ -517,20 +535,21 @@ void play(std::istream& is, std::ostream& os)
 	else if (option == "infinite")
 	  byoyomi = 60*60*1000; // 1hour
       }
+      suspend_reading = true;
       do_search();
       continue;
     }
-    // stop
     // ponderhit
-    if (line.find("quit") == 0) {
-      if (search_thread) {
-	queue.push(Move());
-	search_thread->join();
-      }
-      return;
-    }
     if (line.find("gameover"))
       continue;
+  }
+  if (read_from_file) {
+    std::cerr << "end of input\n";
+    boost::this_thread::sleep(boost::posix_time::seconds(60));
+    if (search_thread) {
+      queue.push(Move());
+      search_thread->join();
+    }
   }
 }
 
@@ -538,6 +557,7 @@ int main(int argc, char **argv)
 {
   int num_benchmark, benchmark_seconds;
   po::options_description options("Options");
+  std::string input_file;
   options.add_options()
     ("benchmark", "test search performance")
     ("benchmark-more", 
@@ -547,6 +567,7 @@ int main(int argc, char **argv)
      po::value<int>(&benchmark_seconds)->default_value(30),
      "seconds for benchmark")
     ("profile", "profile mode (run in 1 thread even when OSL_SMP is defined)")
+    ("read-from-file", po::value<std::string>(&input_file)->default_value(""), "input for debug")
     ("help,h", "produce help message")
     ("version", "show version info")
     ;
@@ -605,7 +626,16 @@ int main(int argc, char **argv)
 #endif
   setvbuf(stdout, NULL, _IONBF, 0);
   setvbuf(stdin, NULL, _IONBF, 0);
-  play(std::cin, std::cout);
+  if (input_file != "") 
+  {
+    read_from_file = true;
+    std::ifstream is(input_file.c_str());
+    play(is, std::cout);
+  }
+  else 
+  {
+    play(std::cin, std::cout);
+  }
 }
 
 // 
