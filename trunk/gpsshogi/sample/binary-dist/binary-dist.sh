@@ -55,9 +55,9 @@ BJAM_OPTIONS="$BJAM_OPTIONS -j7"
 BJAM_COMMANDS=""
 
 
-BOOST_COPYRIGHT=/usr/local/src/boost_1_35_0/LICENSE_1_0.txt
+BOOST_COPYRIGHT=/usr/local/src/boost_1_40_0/LICENSE_1_0.txt
 QT_COPYRIGHT=/usr/share/doc/libqt4-dev/copyright
-BJAM=/usr/local/src/boost/tools/jam/src/bin.linuxx86_64/bjam
+BJAM=/usr/local/src/boost_1_40_0/tools/jam/src/bin.linuxx86_64/bjam
 INSTALL=/usr/bin/install
 NKF=/usr/bin/nkf
 
