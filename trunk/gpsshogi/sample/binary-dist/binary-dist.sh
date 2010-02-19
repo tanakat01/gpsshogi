@@ -128,6 +128,9 @@ for file in AUTHORS COPYING LICENSE ; do
   install_txt $file $DATA_DIR/$file
 done
 
+# GPL
+install_txt /usr/share/common-licenses/GPL-2 $DATA_DIR
+
 cd $DATA_DIR/..
 zip -r $OUTPUT_DIR/gpsshogi-data_${DATE}.zip data
 
@@ -193,6 +196,9 @@ for dir in $SINGLE_EXE $SMP_EXE ; do
   for file in AUTHORS COPYING LICENSE ; do
     install_txt $GPS_DIR/$file $dir/$file
   done
+
+  # GPL
+  install_txt /usr/share/common-licenses/GPL-2 $dir
 
   # BOOST
   install_txt $BOOST_COPYRIGHT $dir/copyright.boost
