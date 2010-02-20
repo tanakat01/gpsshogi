@@ -115,6 +115,24 @@ namespace gpsshogi
 			   Position center);
   };
 
+  class KnightFork : public FeaturesOneNonUniq
+  {
+  public:
+    enum { DROP_DIM = PTYPE_SIZE*PTYPE_SIZE, DIM = DROP_DIM*2 };
+    KnightFork() : FeaturesOneNonUniq(DIM) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "KnightFork"; };
+    static bool isForkPosition(const NumEffectState& state, Player defense, 
+			       int y, int x0, int x1);
+    static int index(Ptype a, Ptype b)
+    {
+      if (a > b)
+	std::swap(a,b);
+      return a * PTYPE_SIZE + b;
+    }
+  };
+
   class PawnAdvance : public EvalComponentMulti
   {
     bool cantAdvance(const NumEffectState &state, const Piece pawn) const

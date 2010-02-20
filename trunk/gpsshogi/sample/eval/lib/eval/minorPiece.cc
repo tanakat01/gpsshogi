@@ -441,6 +441,87 @@ BishopRookFork::featuresOneNonUniq
 }
 
 
+
+bool gpsshogi::
+KnightFork::isForkPosition(const NumEffectState& state, Player defense, 
+			   int y, int x0, int x1)
+{
+  if (abs(x0 -x1) != 2)
+    return false;
+  const Position drop = Position((x0+x1)/2, y);
+  return state.getPieceAt(drop).isEmpty() && ! state.hasEffectBy(defense, drop);
+}
+
+void gpsshogi::
+KnightFork::featuresOneNonUniq
+(const NumEffectState &state, IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  const CArray<bool,2> has_knight = {{ 
+      state.hasPieceOnStand<KNIGHT>(BLACK), 
+      state.hasPieceOnStand<KNIGHT>(WHITE),
+    }};
+  
+  const CArray<bool,2> may_have_knight = {{ 
+      has_knight[BLACK] 
+      || (state.effectedMask(BLACK).selectBit<KNIGHT>() 
+	  & ~state.effectedMask(WHITE).selectBit<KNIGHT>() 
+	  & state.getOnBoardMask(WHITE).getMask(PtypeFuns<KNIGHT>::indexNum)).any(),
+      has_knight[WHITE]
+      || (state.effectedMask(WHITE).selectBit<KNIGHT>() 
+	  & ~state.effectedMask(BLACK).selectBit<KNIGHT>() 
+	  & state.getOnBoardMask(BLACK).getMask(PtypeFuns<KNIGHT>::indexNum)).any(),
+    }};
+  if (has_knight[BLACK] + has_knight[WHITE]
+      + may_have_knight[BLACK] + may_have_knight[WHITE] == 0)
+    return;
+  // const Player turn = state.getTurn();
+  CArray<CArray<PieceVector,10>,2> pieces;
+  {
+    PieceMask not_target;
+    not_target.setBit<PAWN>();
+    not_target.setBit<LANCE>();
+    not_target.setBit<KNIGHT>();
+    for (int z=0; z<2; ++z) 
+    {
+      PieceMask target = state.getOnBoardMask(indexToPlayer(z));
+      target &= ~not_target;
+      while (target.any()) {
+	const Piece p = state.getPieceOf(target.takeOneBit());
+	pieces[z][p.position().y()].push_back(p);
+      }
+    }
+  }
+  for (int z=0; z<2; ++z) 	// owner of target pieces
+  {
+    const Player defense = indexToPlayer(z);
+    if (has_knight[alt(defense)] + may_have_knight[alt(defense)] == 0)
+      continue;
+    for (int y=3-z*2; y<=9-z*2; ++y) {
+      for (size_t i=0; i<pieces[z][y].size(); ++i) 
+      {
+	const Piece pi = pieces[z][y][i];
+	assert(pi.isOnBoardByOwner(defense));
+	assert(pi.position().y() == y);
+	for (size_t j=i+1; j<pieces[z][y].size(); ++j) 
+	{
+	  const Piece pj = pieces[z][y][j];
+	  assert(pj.isOnBoardByOwner(defense));
+	  assert(pj.position().y() == y);
+	  if (! isForkPosition(state, defense, y - playerToMul(defense)*2,
+			       pi.position().x(), pj.position().x()))
+	    continue;
+	  int found = index(pi.ptype(), pj.ptype());
+	  if (! has_knight[alt(defense)])
+	    found += DROP_DIM;
+	  features.add(found, playerToMul(defense));
+	}
+      }
+    }
+  }
+}
+
+
+
 bool gpsshogi::PawnAdvance::cantAdvance(const NumEffectState &state,
 					const PtypeO ptypeO,
 					const Position position) const

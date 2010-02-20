@@ -753,6 +753,7 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new EvalComponentStages(new SilverFork));
   triple.push_back(new EvalComponentStages(new BishopRookFork));
   triple.push_back(new EvalComponentStages(new BishopStandRank5));
+  triple.push_back(new EvalComponentStages(new KnightFork));
   addFinished();
 }
 
@@ -890,6 +891,7 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new EvalComponentStages(new SilverFork));
   triple.push_back(new EvalComponentStages(new BishopRookFork));
   triple.push_back(new EvalComponentStages(new BishopStandRank5));
+  triple.push_back(new EvalComponentStages(new KnightFork));
   addFinished();
 }
 
