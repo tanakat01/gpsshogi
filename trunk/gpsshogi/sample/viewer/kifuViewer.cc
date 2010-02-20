@@ -476,7 +476,7 @@ public:
     if (cur_depth >= MinimumDepth)
       dialog->rootMove(key, cur);    
   }
-  void rootLowFailMove(osl::Move cur)
+  void rootFirstMove(osl::Move cur)
   {
     if (cur_depth >= MinimumDepth)
       dialog->rootMove(key, cur);    
