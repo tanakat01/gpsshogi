@@ -200,10 +200,6 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   ntesukiAction->addTo(analysisMenu);
 #endif
 #ifndef OSL_PUBLIC_RELEASE
-  QAction *quiescenceAction = new QAction(tr("&Quiescence Search"), this);
-  connect(quiescenceAction, SIGNAL(activated()), viewer, SLOT(quiescenceSearch()));
-  quiescenceAction->addTo(analysisMenu);
-
   QAction *quiescenceHalfAction = new QAction(tr("Q&uiescence Search Half Depth"), this);
   connect(quiescenceHalfAction, SIGNAL(activated()), viewer, SLOT(quiescenceSearchHalf()));
   quiescenceHalfAction->addTo(analysisMenu);

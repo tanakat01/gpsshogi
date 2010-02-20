@@ -726,7 +726,7 @@ public:
     root_move = cur;
     update();
   }
-  void rootLowFailMove(osl::Move cur)
+  void rootFirstMove(osl::Move cur)
   {
     root_move = cur;
     update();
