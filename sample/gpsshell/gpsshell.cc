@@ -10,6 +10,7 @@
 #  include "gpsshogi/recorddb/facade.h"
 #endif
 #include "gpsshogi/revision.h"
+#include "osl/eval/pieceEval.h"
 #include "osl/eval/progressEval.h"
 #include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/state/numEffectState.h"
@@ -24,8 +25,11 @@
 #include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/game_playing/gameState.h"
 #include "osl/misc/random.h"
-#include "osl/search/searchState2.h"
 #include "osl/search/moveGenerator.h"
+#include "osl/search/searchState2.h"
+#include "osl/search/simpleHashTable.h"
+#include "osl/search/quiescenceSearch2.h"
+#include "osl/search/quiescenceSearch2.tcc"
 #include "osl/rating/featureSet.h"
 #include "osl/rating/ratingEnv.h"
 #include "osl/c/facade.h"
@@ -388,6 +392,48 @@ void search(const std::vector<string>& params)
   char move[8] =  {'\0'};
   ::search(os.str().c_str(), time, verbose, move);
   std::cout << move << std::endl;
+}
+
+/**
+ * Show an evaluation value after quiecense search.
+ */
+void qsearch(const std::vector<string>& params)
+{
+  using namespace osl;
+  using namespace osl::search;
+  using namespace osl::misc;
+  typedef QuiescenceSearch2<eval::ml::OpenMidEndingEval> qsearch_t;
+
+  static const int depth_default = -2;
+  static int depth = depth_default;
+  static const bool verbose = false;
+
+  if (params.size() >= 2) {
+    try {
+      depth = boost::lexical_cast<int>(params[1]);
+    } 
+    catch (boost::bad_lexical_cast& blc) {
+      std::cerr << blc.what() << std::endl;
+      std::cerr << "USAGE: qsearch [depth]\n"
+                << "  depth: depth [default=" << depth_default << "]\n"
+                << "\n"
+                << "Queicense-search the current state\n"
+                << std::endl;
+      return;
+    }
+  }
+
+  const NumEffectState state(board->getState());
+  SimpleHashTable table(1000000, depth, verbose);
+  SearchState2Core::checkmate_t  checkmate_searcher;
+  SearchState2Core core(state, checkmate_searcher);
+  qsearch_t qs(core, table);
+  eval::ml::OpenMidEndingEval ev(state);
+
+  const Move last_move = board->getCurrentMove();
+  const int val = qs.search(state.getTurn(), ev, last_move, 4);
+  const int normalized_val = static_cast<int>(val*200.0/eval::ml::OpenMidEndingEval::captureValue(newPtypeO(WHITE,PAWN)));
+  std::cout << normalized_val << std::endl;
 }
 
 void checkmate_attack(const std::vector<string>& params)
@@ -1184,6 +1230,7 @@ void setCommandsMain(MyContainer& container)
   container.push_back( MyElement( "eval",       gpsshell::eval ) );
   container.push_back( MyElement( "recorddb",       gpsshell::recorddb ) );
   container.push_back( MyElement( "search",     gpsshell::search ) );
+  container.push_back( MyElement( "qsearch",     gpsshell::qsearch ) );
   container.push_back( MyElement( "checkmate_attack", gpsshell::checkmate_attack ) );
   container.push_back( MyElement( "checkmate_escape", gpsshell::checkmate_escape ) );
   container.push_back( MyElement( "threatmate", gpsshell::threatmate ) );
