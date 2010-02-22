@@ -50,6 +50,7 @@ bool ponder_enabled = false;
 int limit_depth = 10, book_depth = 30, multi_pv_width = 0;
 std::string csa_file = "";
 std::string input_log_file = "";
+std::string error_log_file = "";
 // set option 対応にしても良いけどあまり需要ないかも
 #ifdef MINIMAL
 const int book_width_root = 16, book_width = 3;
@@ -360,6 +361,12 @@ void read_config_file()
 	input_log_file = value;
       continue;
     }
+    if (key == "ErrorLogFile") {
+      std::string value;
+      if (is >> value)
+	error_log_file = value;
+      continue;
+    }
 #ifdef OSL_SMP
 #  ifndef MINIMAL
     if (key == "Thread") {
@@ -382,6 +389,7 @@ void write_config_file()
   os << "MultiPVWidth " << multi_pv_width << "\n";
   os << "CSAFile " << csa_file << "\n";
   os << "InputLogFile " << input_log_file << "\n";
+  os << "ErrorLogFile " << error_log_file << "\n";
   os << "Thread " << OslConfig::numCPUs() << "\n";
 }
 
@@ -435,6 +443,11 @@ void setOption(std::string& line)
     ss >> value_str >> value;
     input_log_file = value;
   }
+  else if (name == "ErrorLogFile") {
+    std::string value;
+    ss >> value_str >> value;
+    error_log_file = value;
+  }
 #ifndef MINIMAL
   else if (name == "Thread") {
     int value;
@@ -470,6 +483,8 @@ void play(std::istream& is, std::ostream& os)
      << ((csa_file != "") ? csa_file : std::string("<empty>")) << "\n";
   os << "option name InputLogFile type string default "
      << ((input_log_file != "") ? input_log_file : std::string("<empty>")) << "\n";
+  os << "option name ErrorLogFile type string default "
+     << ((error_log_file != "") ? error_log_file : std::string("<empty>")) << "\n";
 #  ifdef OSL_SMP
   os << "option name Thread type spin default " << OslConfig::numCPUs() << " min 1 max "
      << std::max(1, osl::misc::ncores()) << "\n";
@@ -480,6 +495,8 @@ void play(std::istream& is, std::ostream& os)
     input_log_stream.reset(new std::ofstream(input_log_file.c_str()));
     *input_log_stream << line << "\n" << std::flush;
   }
+  if (error_log_file != "")
+    freopen(error_log_file.c_str(), "w", stderr);
     
   while (std::getline(is, line)) {
     if (debug) {
