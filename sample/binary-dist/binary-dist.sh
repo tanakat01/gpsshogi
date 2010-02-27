@@ -2,21 +2,31 @@
 #
 # Script for building binaries to distribute them.
 #
-# 1. Set up the following directory layout
+# 0. Install Debian Lenny
+#   - mingw is required to build Windows binaries
+#   % sudo aptitude install mingw32 mingw32-binutils mingw32-runtime
 #
+# 1. Set up the following directory layout for osl and gpsshogi
 #   binary-dist.sh (copied from gpsshogi/sample/binary-dist/binary-dist.sh)
 #   osl/
 #   gpsshogi/
 #
-# 2. Set up a bjam build environment.
-#   * Do _not_ export BOOST_ROOT (i.e. unset BOOST_ROOT).
-#   * export BOOST_BUILD_PATH (=/usr/local/src/boost/tools/build/v2)
-#     - Build the latest bjam exacutable
+#   * Edit binary-dist.sh (this file)
+#
+# 2. Prepare Boost source and bjam build environment.
+#   /usr/local/src/boost_1_40_0
+#
+#   * Do _NOT_ export BOOST_ROOT (i.e. unset BOOST_ROOT).
+#
+#   * export BOOST_BUILD_PATH (=/usr/local/src/boost_1_40_0/tools/build/v2)
+#
+#   * Build bjam command:
+#     % cd tools/jam/src
+#     % ./build.sh 
+#
 #   * Configure bjam conf files
-#     - /etc/site-config.jam
-#       + See osl/site-config.jam.sample
-#     - ~/user-config.jam
-#       + See osl/user-config.jam.sample
+#     - osl/site-config.jam                 # see osl/site-config.jam.sample
+#     - osl/user-config-{windows,linux}.jam # see osl/user-config.jam.sample
 #
 # 3. Run this script
 #    binary-dist.sh [-d date] <os> <arch>
@@ -26,6 +36,9 @@
 #    For example, 
 #    $ ./binary-dist.sh linux pentium4 2>&1 | tee binary-dist.log
 #    $ ./binary-dist.sh windows pentium4 2>&1 | tee binary-dist.log
+#
+#    * Binaries will be put in $HOME/temp/current/
+#
 
 while getopts d:h option
 do
@@ -55,14 +68,16 @@ BJAM_OPTIONS="$BJAM_OPTIONS -j7"
 BJAM_COMMANDS=""
 
 
-BOOST_COPYRIGHT=/usr/local/src/boost_1_40_0/LICENSE_1_0.txt
+BOOSTDIR=${BOOSTDIR:-/usr/local/src/boost_1_40_0}
+BOOST_COPYRIGHT=$BOOSTDIR/LICENSE_1_0.txt
+BJAM=$BOOSTDIR/tools/jam/src/bin.linuxx86_64/bjam
 QT_COPYRIGHT=/usr/share/doc/libqt4-dev/copyright
-BJAM=/usr/local/src/boost_1_40_0/tools/jam/src/bin.linuxx86_64/bjam
 INSTALL=/usr/bin/install
 NKF=/usr/bin/nkf
 
-GPS_DIR=~/cprojects/gpsshogi/gpsshogi
-OSL_DIR=~/cprojects/gpsshogi/osl
+CURRENT_DIR=$(cd $(dirname $0) && pwd)
+GPS_DIR=$CURRENT_DIR/gpsshogi
+OSL_DIR=$CURRENT_DIR/osl
 TMP_DIR=/dev/shm/gpsshogi
 
 if [ "$OS" = windows ] ; then
@@ -94,7 +109,6 @@ echo OS="$OS"
 echo ARCH="$ARCH"
 echo BJAM_OPTIONS="$BJAM_OPTIONS $BJAM_COMMANDS"
 
-CURRENT_DIR=`pwd`
 OUTPUT_DIR=$TMP_DIR/output
 SINGLE_EXE=$TMP_DIR/dist
 SMP_EXE=$TMP_DIR/dist-smp
@@ -148,7 +162,9 @@ zip -r $OUTPUT_DIR/gpsshogi-data_${DATE}.zip data
 cd $GPS_DIR
 rm dist/release/usr/bin/*
 rm dist-smp/release/usr/bin/*
-"$BJAM" $BJAM_OPTIONS binary-dist binary-dist-smp $BJAM_COMMANDS 
+"$BJAM" $BJAM_OPTIONS \
+        --user-config=$OSL_DIR/user-config-$OS.jam --site-config=$OSL_DIR/site-config.jam \
+        binary-dist binary-dist-smp $BJAM_COMMANDS 
 if [ $OS = linux ] ; then
   "$BJAM" $BJAM_OPTIONS binary-dist-viewer binary-dist-smp-viewer $BJAM_COMMANDS 
 fi
