@@ -7,7 +7,7 @@
 AppCopyright=TeamGPS
 AppId={{8CB5EA8F-DCE8-428A-B848-502B097D7F12}
 AppName=GPSShogi
-AppVerName=GPSShogi @20100215
+AppVerName=GPSShogi @20100227
 AppPublisher=TeamGPS
 AppPublisherURL=http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/
 AppSupportURL=http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/
@@ -16,7 +16,7 @@ DefaultDirName={pf}\gpsshogi
 DefaultGroupName=GPSShogi
 LicenseFile=gpsshogi\single\COPYING
 OutputDir=R:\
-OutputBaseFilename=setup_gpsshogi_20100215
+OutputBaseFilename=setup_gpsshogi_20100227
 Compression=lzma
 SolidCompression=yes
 UsePreviousAppDir=no
