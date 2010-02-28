@@ -148,6 +148,13 @@ sub read ($)
     return $line;
 }
 
+sub finish ($) {
+  my ($this) = @_;
+  print STDERR "waitpid ".$this->{pid}."\n";
+  waitpid $this->{pid}, 0;
+  print STDERR "wait done\n";
+}
+
 # utility
 sub make_time_string() {
     my ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst) = localtime(time);

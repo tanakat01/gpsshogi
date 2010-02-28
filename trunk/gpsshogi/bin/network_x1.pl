@@ -121,6 +121,9 @@ for (my $i=0; $loop_limit < 0 || $i<$loop_limit; ++$i) {
 
     print STDERR "end game\n";
     close $log_handle;
+    $program->finish();
+    last
+	unless ($ENV{'LOOP'});
     sleep 10;			# cpu cool down
 }
 
