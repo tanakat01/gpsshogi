@@ -25,7 +25,6 @@
 #     % ./build.sh 
 #
 #   * Configure bjam conf files
-#     - osl/site-config.jam                 # see osl/site-config.jam.sample
 #     - osl/user-config-{windows,linux}.jam # see osl/user-config.jam.sample
 #
 # 3. Run this script
@@ -87,6 +86,7 @@ else if [ "$ARCH" = pentium4 ]; then
   BJAM_COMMANDS="$BJAM_COMMANDS address-model=32 instruction-set=$ARCH architecture=x86"
 fi
 fi
+BJAM_OPTIONS="$BJAM_OPTIONS --user-config=$OSL_DIR/user-config-$OS.jam"
 
 ##
 # Main
@@ -116,6 +116,8 @@ DATA_DIR=$TMP_DIR/data
 
 DATE=${DATE:-`date +%Y%m%d`}
 
+### CLEAN ###
+echo "Cleaning..."
 rm -fr $TMP_DIR
 mkdir $TMP_DIR
 mkdir $OUTPUT_DIR
@@ -124,6 +126,7 @@ mkdir $SMP_EXE
 mkdir $DATA_DIR
 
 ### DATA ###
+echo "Preparing data files..."
 cd $GPS_DIR
 for dir in rating
 do
@@ -143,7 +146,7 @@ for file in AUTHORS COPYING LICENSE ; do
 done
 
 # GPL
-install_txt /usr/share/common-licenses/GPL-2 $DATA_DIR
+install_txt /usr/share/common-licenses/GPL-2 $DATA_DIR/GPL-2
 
 cd $DATA_DIR/..
 zip -r $OUTPUT_DIR/gpsshogi-data_${DATE}.zip data
@@ -159,12 +162,11 @@ zip -r $OUTPUT_DIR/gpsshogi-data_${DATE}.zip data
 #cp dist-smp/release/usr/bin/* $SMP_EXE
 
 ### GPS executables ###
+echo "Compiling..."
 cd $GPS_DIR
 rm dist/release/usr/bin/*
 rm dist-smp/release/usr/bin/*
-"$BJAM" $BJAM_OPTIONS \
-        --user-config=$OSL_DIR/user-config-$OS.jam --site-config=$OSL_DIR/site-config.jam \
-        binary-dist binary-dist-smp $BJAM_COMMANDS 
+"$BJAM" $BJAM_OPTIONS binary-dist binary-dist-smp $BJAM_COMMANDS 
 if [ $OS = linux ] ; then
   "$BJAM" $BJAM_OPTIONS binary-dist-viewer binary-dist-smp-viewer $BJAM_COMMANDS 
 fi
@@ -180,6 +182,7 @@ if [ $OS = windows ] ; then
 fi
 
 ### GPS scripts ###
+echo "Preparing GPS scripts..."
 cd $GPS_DIR
 for dir in $SINGLE_EXE $SMP_EXE ; do
   mkdir $dir/network
@@ -201,7 +204,7 @@ EOF
 done
 
 ## LICENSE FILES ##
-
+echo "Preparing license files..."
 for dir in $SINGLE_EXE $SMP_EXE ; do
   # OSL
   for file in AUTHORS LICENSE ; do
@@ -214,7 +217,7 @@ for dir in $SINGLE_EXE $SMP_EXE ; do
   done
 
   # GPL
-  install_txt /usr/share/common-licenses/GPL-2 $dir
+  install_txt /usr/share/common-licenses/GPL-2 $dir/GPL-2
 
   # BOOST
   install_txt $BOOST_COPYRIGHT $dir/copyright.boost
@@ -239,12 +242,18 @@ done
 
 
 ### zip ###
+echo "Archiving..."
 cd $SINGLE_EXE
 zip -r $OUTPUT_DIR/gpsshogi-bin-single-${OS}-${ARCH}_${DATE}.zip *
 cd $SMP_EXE
 zip -r $OUTPUT_DIR/gpsshogi-bin-smp-${OS}-${ARCH}_${DATE}.zip *
 
 ### OUTPUT ###
+echo "Copying results..."
 cp -ar $OUTPUT_DIR $HOME/temp/current
 
 rm -fr $TMP_DIR
+
+echo "Finished"
+
+exit 0
