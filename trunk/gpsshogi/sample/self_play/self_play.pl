@@ -163,6 +163,7 @@ sub play ($$$) {
 
     $client->play($program);
 
+    $program->finish();
     sleep 10;			# cpu cool down
 }
 
