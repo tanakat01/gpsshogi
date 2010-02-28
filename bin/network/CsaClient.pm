@@ -421,8 +421,11 @@ sub play ($$) {
 	($gameend,$line,@skip) = $this->read_or_gameend();
 	record_move($record_handle, $line);
 	map { record_move($record_handle, $_) } @skip;
-	last
-	    if ($gameend);
+	if ($gameend) {
+	    $program->send ('%TORYO'."\n");
+	    last;
+	}
+
 	$line =~ s/,T(\d+)$//;
 	$program->send ($line);
 	if ($line =~ /^%/) {
