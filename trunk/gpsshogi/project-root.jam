@@ -12,11 +12,6 @@ path-constant TOP : . ;
 #
 boost.use-project ;
 
-# The following codes should be written in /etc/site-config.jam
-# feature smp : off on : composite propagated optional ;
-# feature.compose <smp>on  : <define>OSL_SMP ;
-# feature.compose <smp>off : ;
-
 rule my-rule ( properties * )
 {
     local result ;
