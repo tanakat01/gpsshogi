@@ -180,7 +180,7 @@ RookPromoteDefenseRookH 432
 BishopHeadX 480
 PawnDropNonDrop 30
 PawnStateKingRelative 108
-SilverFork 15
-BishopRookFork 1536
+SilverFork 30
+BishopRookFork 3072
 BishopStandRank5 96
-KnightFork 1536
+KnightFork 3072
