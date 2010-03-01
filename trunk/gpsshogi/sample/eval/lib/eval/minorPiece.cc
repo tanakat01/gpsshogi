@@ -292,21 +292,24 @@ SilverFork::featuresOneNonUniq
     }};
   if (! has_silver[BLACK] && ! has_silver[WHITE])
     return;
+  const Player turn = state.getTurn();
   for (int i = PtypeTraits<ROOK>::indexMin;
        i < PtypeTraits<ROOK>::indexLimit; ++i) 
   {
     const Piece rook = state.getPieceOf(i);
     std::pair<int,int> match = matchRook(state, rook, has_silver);
-    if (match.first)
-      features.add(match.second, match.first);
+    if (! match.first)
+      continue;
+    features.add(match.second*2 + (rook.owner() == turn), match.first);
   }
   for (int i = PtypeTraits<GOLD>::indexMin;
        i < PtypeTraits<GOLD>::indexLimit; ++i) 
   {
     const Piece gold = state.getPieceOf(i);
     std::pair<int,int> match = matchGold(state, gold, has_silver);
-    if (match.first)
-      features.add(match.second, match.first);
+    if (! match.first)
+      continue;
+    features.add(match.second*2 + (gold.owner() == turn), match.first);
   }
 }
 
@@ -431,10 +434,16 @@ BishopRookFork::featuresOneNonUniq
 	assert(pj.isOnBoardByOwner(defense));
 	if (has_bishop[alt(defense)] 
 	    && isBishopForkPosition(state, defense, pi.position(), pj.position()))
-	  features.add(bishopIndex(pi.ptype(), pj.ptype()), playerToMul(defense));
+	{
+	  const int index = bishopIndex(pi.ptype(), pj.ptype())*2 + (defense == turn);
+	  features.add(index, playerToMul(defense));
+	}
 	if (has_rook[alt(defense)] 
 	    && isRookForkPosition(state, defense, pi.position(), pj.position()))
-	  features.add(rookIndex(pi.ptype(), pj.ptype()), playerToMul(defense));
+	{
+	  const int index = rookIndex(pi.ptype(), pj.ptype())*2 + (defense == turn);
+	  features.add(index, playerToMul(defense));
+	}
       }
     }
   }
@@ -474,7 +483,7 @@ KnightFork::featuresOneNonUniq
   if (has_knight[BLACK] + has_knight[WHITE]
       + may_have_knight[BLACK] + may_have_knight[WHITE] == 0)
     return;
-  // const Player turn = state.getTurn();
+  const Player turn = state.getTurn();
   CArray<CArray<PieceVector,10>,2> pieces;
   {
     PieceMask not_target;
@@ -513,6 +522,7 @@ KnightFork::featuresOneNonUniq
 	  int found = index(pi.ptype(), pj.ptype());
 	  if (! has_knight[alt(defense)])
 	    found += DROP_DIM;
+	  found = found*2 + (defense == turn);
 	  features.add(found, playerToMul(defense));
 	}
       }

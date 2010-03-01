@@ -81,7 +81,7 @@ namespace gpsshogi
     static std::pair<int,int> matchGold(const NumEffectState& state, Piece gold, 
 			 const CArray<bool,2>& has_silver);
   public:
-    enum { DIM = 5 };
+    enum { OWNER_DIM = 5, DIM = OWNER_DIM*2 };
     SilverFork() : FeaturesOneNonUniq(DIM) { }
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
@@ -90,7 +90,7 @@ namespace gpsshogi
   class BishopRookFork : public FeaturesOneNonUniq
   {
   public:
-    enum { DROP_DIM = PTYPE_SIZE*PTYPE_SIZE, DIM = DROP_DIM*2 };
+    enum { DROP_DIM = PTYPE_SIZE*PTYPE_SIZE, OWNER_DIM = DROP_DIM*2, DIM = OWNER_DIM*2 };
     BishopRookFork() : FeaturesOneNonUniq(DIM) { }
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
@@ -118,7 +118,7 @@ namespace gpsshogi
   class KnightFork : public FeaturesOneNonUniq
   {
   public:
-    enum { DROP_DIM = PTYPE_SIZE*PTYPE_SIZE, DIM = DROP_DIM*2 };
+    enum { DROP_DIM = PTYPE_SIZE*PTYPE_SIZE, OWNER_DIM = DROP_DIM*2, DIM = OWNER_DIM*2 };
     KnightFork() : FeaturesOneNonUniq(DIM) { }
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
