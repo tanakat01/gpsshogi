@@ -97,6 +97,33 @@ namespace gpsshogi
 	      (has_support ? 0 : PTYPE_SIZE * 2)) * 16 + attack_ptype;
     }
   };
+
+  class NonPawnAttackedPtypePair : public FeaturesOneNonUniq
+  {
+  public:
+    // (ptype, with self support, attacking ptype)^2
+    NonPawnAttackedPtypePair()
+      : FeaturesOneNonUniq((PTYPE_SIZE * 2 * PTYPE_SIZE)*(PTYPE_SIZE * 2 * PTYPE_SIZE)) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "NonPawnAttackedPtypePair"; }
+  private:
+    static int index1(const NumEffectState &state, Piece piece)
+    {
+      const Ptype attack_ptype
+	= state.findCheapThreat(alt(piece.owner()), piece.position()).ptype();
+      const bool has_support = state.hasEffectBy(piece.owner(),
+						 piece.position());
+      return (piece.ptype() + 
+	      (has_support ? 0 : PTYPE_SIZE)) * PTYPE_SIZE + attack_ptype;
+    }
+    static int index2(int i0, int i1) 
+    {
+      if (i0 > i1) 
+	std::swap(i0, i1);
+      return i0 * PTYPE_SIZE * 2 * PTYPE_SIZE + i1;
+    }
+  };
 }
 #endif /* _PTYPEATTACKED_H */
 // ;;; Local Variables:

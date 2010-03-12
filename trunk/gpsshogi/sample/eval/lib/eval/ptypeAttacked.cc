@@ -200,6 +200,50 @@ NonPawnAttackedPtype::featuresOneNonUniq(
     }
   }
 }
+
+void gpsshogi::
+NonPawnAttackedPtypePair::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  PieceMask black_attacked = state.effectedMask(WHITE) & state.getOnBoardMask(BLACK);
+  black_attacked.reset(state.getKingPiece<BLACK>().number());
+  mask_t black_ppawn = state.promotedPieces().getMask<PAWN>() & black_attacked.selectBit<PAWN>();
+  black_attacked.clearBit<PAWN>();
+  black_attacked.orMask(PtypeFuns<PAWN>::indexNum, black_ppawn);
+  PieceVector pieces;
+  while (black_attacked.any())
+  {
+    const Piece piece = state.getPieceOf(black_attacked.takeOneBit());
+    pieces.push_back(piece);
+  }
+  for (size_t i=0; i+1<pieces.size(); ++i) {
+    const int i0 = index1(state, pieces[i]);
+    for (size_t j=i+1; j<pieces.size(); ++j) {
+      const int i1 = index1(state, pieces[j]);
+      features.add(index2(i0, i1), 1);
+    }
+  }
+  pieces.clear();
+
+  PieceMask white_attacked = state.effectedMask(BLACK) & state.getOnBoardMask(WHITE);
+  white_attacked.reset(state.getKingPiece<WHITE>().number());
+  mask_t white_ppawn = state.promotedPieces().getMask<PAWN>() & white_attacked.selectBit<PAWN>();
+  white_attacked.clearBit<PAWN>();
+  white_attacked.orMask(PtypeFuns<PAWN>::indexNum, white_ppawn);
+  while (white_attacked.any())
+  {
+    const Piece piece = state.getPieceOf(white_attacked.takeOneBit());
+    pieces.push_back(piece);
+  }
+  for (size_t i=0; i+1<pieces.size(); ++i) {
+    const int i0 = index1(state, pieces[i]);
+    for (size_t j=i+1; j<pieces.size(); ++j) {
+      const int i1 = index1(state, pieces[j]);
+      features.add(index2(i0, i1), -1);
+    }
+  }
+}
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
 // ;;; mode:c++
