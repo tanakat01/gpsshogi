@@ -739,6 +739,8 @@ public:
   }		      
   void update()
   {
+    if (! root_move.isNormal())
+      return;
     std::string euc_pv = osl::record::ki2::show(&*pv.begin(), &*pv.end(), root);
     std::string euc_move = osl::record::ki2::show(root_move, root);
     label->setText(QString::fromUtf8("探索中 %1 節点 %2 %3秒\n%4 %5")
