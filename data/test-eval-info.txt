@@ -184,3 +184,4 @@ SilverFork 30
 BishopRookFork 3072
 BishopStandRank5 96
 KnightFork 3072
+NonPawnAttackedPtypePair 786432
