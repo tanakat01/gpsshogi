@@ -45,6 +45,7 @@ volatile bool suspend_reading = false;
 
 using namespace osl;
 CArray<int,2> bwtime;
+MoveVector ignore_moves;
 int byoyomi;
 bool ponder_enabled = false;
 int limit_depth = 10, book_depth = 30, multi_pv_width = 0;
@@ -68,6 +69,13 @@ struct UsiState
     return initial_state == parent.initial_state
       && moves.size() == parent.moves.size()+1
       && std::equal(parent.moves.begin(), parent.moves.end(), moves.begin());
+  }
+  const NumEffectState currentState() const
+  {
+    NumEffectState state(initial_state);
+    for (size_t i=0; i<moves.size(); ++i)
+      ApplyMoveOfTurn::doMove(state, moves[i]);
+    return state;
   }
 };
 
@@ -129,6 +137,8 @@ public:
     MoveWithComment ret;
     try
     {
+      if (! ignore_moves.empty())
+	player->setRootIgnoreMoves(&ignore_moves, false);
       ret = player->selectBestMove(state, initial_time[my_turn]/1000, 
 			     (initial_time[my_turn]-bwtime[my_turn])/1000, byoyomi/1000);
     }
@@ -151,6 +161,8 @@ public:
     if (debug || ponder_enabled)
       std::cerr << "sent: " << result << "\n";
     suspend_reading = false;
+    player->setRootIgnoreMoves(0, false);
+    ignore_moves.clear();
   }
   void newMove(Move move)
   {
@@ -264,9 +276,7 @@ void do_search()
 #ifndef GPSUSIONE
 void do_checkmate(int seconds)
 {
-  NumEffectState state(input_state->initial_state);
-  for (size_t i=0; i<input_state->moves.size(); ++i)
-    ApplyMoveOfTurn::doMove(state, input_state->moves[i]);
+  NumEffectState state(input_state->currentState());
   
 #ifdef OSL_DFPN_SMP
   checkmate::DfpnParallel dfpn(OslConfig::numCPUs());
@@ -576,6 +586,20 @@ void play(std::istream& is, std::ostream& os)
       }
       suspend_reading = true;
       do_search();
+      continue;
+    }
+    if (line.find("ignore_moves") == 0) {
+      assert(ignore_moves.empty());
+      assert(input_state);
+      if (input_state) {
+	std::istringstream is(line);
+	std::string word;
+	is >> word;
+	NumEffectState state(input_state->currentState());
+	while (is >> word) {
+	  ignore_moves.push_back(record::usi::strToMove(word, state));
+	}
+      }
       continue;
     }
     // ponderhit
