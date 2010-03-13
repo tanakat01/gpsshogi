@@ -372,11 +372,10 @@ Validator::forEachPosition(int record_id, int position_id,
 /* ------------------------------------------------------------------------- */
 
 gpsshogi::
-PVGenerator::PVGenerator(const std::string& pv_base, bool selection,
+PVGenerator::PVGenerator(const std::string& pv_base, 
 			 const RecordConfig& r, const OtherConfig& c, Result *out)
   : KisenAnalyzer(r, c, out),
-    pv_filename(pv_file(pv_base, r.thread_id)),
-    selection_by_move_rating(selection)
+    pv_filename(pv_file(pv_base, r.thread_id))
 {
 }
 
@@ -422,32 +421,7 @@ PVGenerator::forEachPosition(int record_id, int position_id,
   pw->addPv(pv);
 
   MoveVector moves;
-  if (selection_by_move_rating) {
-    static int randomness = 0;
-    ++randomness;
-    MoveLogProbVector rmoves;
-    RatingEnv env;
-    env.make(state);
-    feature_set().generateLogProb(state, env, 2000, rmoves);
-    size_t i=0;
-    for (; i<8 && i<rmoves.size(); ++i)
-      moves.push_back(rmoves[i].getMove());
-    for (; i<16 && i<rmoves.size(); ++i)
-      if ((i+randomness) % 3 != 0)
-	moves.push_back(rmoves[i].getMove());
-    for (; i<32 && i<rmoves.size(); ++i)
-      if ((i+randomness) % 2 == 0)
-	moves.push_back(rmoves[i].getMove());
-    for (; i<64 && i<rmoves.size(); ++i)
-      if ((i+randomness) % 4 == 0)
-	moves.push_back(rmoves[i].getMove());
-    for (;i<rmoves.size(); ++i)
-      if ((i+randomness) % 8 == 0)
-	moves.push_back(rmoves[i].getMove());
-  }
-  else {
-    LegalMoves::generate(state, moves);
-  }
+  LegalMoves::generate(state, moves);
   if (compare_pass && ! state.inCheck())
     moves.push_back(Move::PASS(state.getTurn()));
 
