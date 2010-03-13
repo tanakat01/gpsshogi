@@ -819,7 +819,7 @@ void analyze(const std::string& output_prefix,
       KisenAnalyzer::distributeJob(num_cpus, &record_configs[0], kisen_start, num_records,
 				   kisen_filenames, min_rating);
       for (size_t j=0; j<num_cpus; ++j) {
-	threads.push_back(new boost::thread(PVGenerator(pv_base, false,
+	threads.push_back(new boost::thread(PVGenerator(pv_base, 
 							record_configs[j], config, results+j)));
       }
       stat::Average werror, toprated, toprated_strict;

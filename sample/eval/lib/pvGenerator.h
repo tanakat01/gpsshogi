@@ -100,10 +100,9 @@ namespace gpsshogi
   class PVGenerator : public KisenAnalyzer
   {
     std::string pv_filename;
-    bool selection_by_move_rating;
     boost::shared_ptr<PVFileWriter> pw;
   public:
-    PVGenerator(const std::string& pv_base, bool selection_by_move_rating,
+    PVGenerator(const std::string& pv_base, 
 		const RecordConfig&, const OtherConfig& , Result *result);
     ~PVGenerator();  
 
