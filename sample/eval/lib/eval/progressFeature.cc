@@ -613,7 +613,7 @@ StableEffectProgressFeatureEval::setWeight(const double *w)
   }
   max_progress = w[dimension()-1];
 #ifdef EVAL_QUAD
-  while (((max_progress/4) % 3) && max_progress > 0)
+  while (((max_progress/osl::progress::ml::NewProgress::ProgressScale) % 3) && max_progress > 0)
     --max_progress;
 #endif
 }

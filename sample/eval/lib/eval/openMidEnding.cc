@@ -191,7 +191,19 @@ OpenMidEndingBase::newStack(const NumEffectState& state)
 int gpsshogi::
 OpenMidEndingBase::pawnValue() const
 {
-  return 128.0 * progressMax();
+#ifdef EVAL_QUAD
+  const int progress_max = progressMax();
+  const int c0 = progress_max/3, c1 = c0*2, w2 = progress_max - c1;
+  int c0_c = c0, w2_c = w2;
+  if (! progress_max_16) {
+    c0_c = w2_c = 1;
+    assert(c0 == w2);
+  }
+  const int scale = c0_c * w2;
+#else
+  const int scale = progressMax();
+#endif
+  return 128.0 * scale;
 }
 
 int gpsshogi::
