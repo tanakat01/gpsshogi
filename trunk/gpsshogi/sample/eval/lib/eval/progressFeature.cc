@@ -4,6 +4,7 @@
 #include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/stl/stack.h"
 #include "osl/progress/effect5x3.h"
+#include "osl/container/pieceVector.h"
 #include "osl/pieceStand.h"
 #include <functional>
 #include <numeric>
@@ -185,6 +186,9 @@ ProgressFeatureBase::save(const char *filename) const
 void gpsshogi::
 ProgressFeatureBase::setWeight(const double *w)
 {
+  if (! w[dimension()-1] > 0)
+    std::cerr << "error ProgressFeatureBase::setWeight max_progress is not positive.\n" << " " << w[dimension()-1] << "\n";
+  assert(w[dimension()-1] > 0);
   scale = maxProgressConstraint()/w[dimension()-1];
   int dim = 0;
   for (size_t i=0; i<all.size(); ++i) {
@@ -480,7 +484,85 @@ namespace gpsshogi
       return result;
     }
   };
-};
+
+
+  class ProgressNonPawnAttackedPtypePair : public EvalComponent
+  {
+  public:
+    // (ptype, with self support, attacking ptype)^2
+    ProgressNonPawnAttackedPtypePair()
+      : EvalComponent((PTYPE_SIZE * 2 * PTYPE_SIZE)*(PTYPE_SIZE * 2 * PTYPE_SIZE))
+    { 
+    }
+    void countOne(PieceMask attacked, const NumEffectState& state,
+		  index_list_t &features, int offset) const
+    {
+      // 評価関数用との違いは、後手番の符号
+      PieceVector pieces;
+      while (attacked.any())
+      {
+	const Piece piece = state.getPieceOf(attacked.takeOneBit());
+	pieces.push_back(piece);
+      }
+      for (size_t i=0; i+1<pieces.size(); ++i) {
+	const int i0 = index1(state, pieces[i]);
+	for (size_t j=i+1; j<pieces.size(); ++j) {
+	  const int i1 = index1(state, pieces[j]);
+	  features.add(index2(i0, i1) + offset, 1);
+	}
+      }
+    }
+    void featuresNonUniq(const NumEffectState &state,
+			 index_list_t &features, int offset) const
+    {
+      PieceMask black_attacked = state.effectedMask(WHITE) & state.getOnBoardMask(BLACK);
+      black_attacked.reset(state.getKingPiece<BLACK>().number());
+      mask_t black_ppawn = state.promotedPieces().getMask<PAWN>() & black_attacked.selectBit<PAWN>();
+      black_attacked.clearBit<PAWN>();
+      black_attacked.orMask(PtypeFuns<PAWN>::indexNum, black_ppawn);
+      countOne(black_attacked, state, features, offset);
+
+      PieceMask white_attacked = state.effectedMask(BLACK) & state.getOnBoardMask(WHITE);
+      white_attacked.reset(state.getKingPiece<WHITE>().number());
+      mask_t white_ppawn = state.promotedPieces().getMask<PAWN>() & white_attacked.selectBit<PAWN>();
+      white_attacked.clearBit<PAWN>();
+      white_attacked.orMask(PtypeFuns<PAWN>::indexNum, white_ppawn);
+      countOne(white_attacked, state, features, offset);
+    }
+    const std::string name() const { return "ProgressNonPawnAttackedPtypePair"; }
+    size_t maxActive() const { return 40*40*2; }
+
+    // 重複
+    int eval(const NumEffectState &state) const
+    {
+      index_list_t values;
+      int result = 0;
+      featuresNonUniq(state, values, 0);
+      for (size_t i = 0; i < values.size(); ++i)
+      {
+	result += this->value(values[i].first) * values[i].second;
+      }
+      return result;
+    }
+  private:
+    static int index1(const NumEffectState &state, Piece piece)
+    {
+      const Ptype attack_ptype
+	= state.findCheapThreat(alt(piece.owner()), piece.position()).ptype();
+      const bool has_support = state.hasEffectBy(piece.owner(),
+						 piece.position());
+      return (piece.ptype() + 
+	      (has_support ? 0 : PTYPE_SIZE)) * PTYPE_SIZE + attack_ptype;
+    }
+    static int index2(int i0, int i1) 
+    {
+      if (i0 > i1) 
+	std::swap(i0, i1);
+      return i0 * PTYPE_SIZE * 2 * PTYPE_SIZE + i1;
+    }
+  };
+
+}
 
 int gpsshogi::ProgressPieceStand::evalWithUpdate(
   const osl::state::NumEffectState &state, osl::Move moved,
@@ -580,6 +662,7 @@ gpsshogi::EffectProgressFeatureEval::EffectProgressFeatureEval()
   all.push_back(new ProgressPieceStand);
   all.push_back(new Effect5x5Features);
   all.push_back(new ProgressPieceKingRelative);
+  all.push_back(new ProgressNonPawnAttackedPtypePair);
   addFinished();
 }
 
@@ -594,6 +677,7 @@ gpsshogi::StableEffectProgressFeatureEval::StableEffectProgressFeatureEval()
   all.push_back(new ProgressPieceStand);
   all.push_back(new Effect5x5Features);
   all.push_back(new ProgressPieceKingRelative);
+  all.push_back(new ProgressNonPawnAttackedPtypePair);
   addFinished();
 }
 
