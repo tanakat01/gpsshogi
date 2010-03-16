@@ -107,6 +107,7 @@ namespace gpsshogi
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
     const std::string name() const { return "NonPawnAttackedPtypePair"; }
+    size_t maxActive() const { return 40*40*2; }
   private:
     static int index1(const NumEffectState &state, Piece piece)
     {

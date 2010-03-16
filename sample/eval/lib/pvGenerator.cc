@@ -25,11 +25,6 @@ int gpsshogi::KisenAnalyzer::use_percent = 100;
 bool gpsshogi::KisenAnalyzer::compare_pass = false;
 bool gpsshogi::PVGenerator::limit_sibling_10 = false;
 
-static const osl::rating::FeatureSet& feature_set()
-{
-  return osl::rating::StandardFeatureSet::instance();
-}
-
 gpsshogi::KisenAnalyzer::
 RecordConfig::RecordConfig(size_t tid, size_t f, size_t l, const std::string& kisen, bool a)
   : first(f), last(l), thread_id(tid), kisen_filename(kisen), allow_skip_in_cross_validation(a)
