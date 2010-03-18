@@ -129,7 +129,7 @@ public:
   }
   void search()
   {
-    if (debug || ponder_enabled)
+    if (debug || ponder_enabled || error_log_file != "")
       std::cerr << state.state() << "\n";
     assert(state.state().getTurn() == my_turn);
     if (initial_time[BLACK] < 0) initial_time[BLACK] = bwtime[BLACK];
@@ -158,7 +158,7 @@ public:
     }
     std::string result = "bestmove " + record::usi::show(ret.move);
     std::cout << result << "\n" << std::flush;
-    if (debug || ponder_enabled)
+    if (debug || ponder_enabled || error_log_file != "")
       std::cerr << "sent: " << result << "\n";
     suspend_reading = false;
     player->setRootIgnoreMoves(0, false);
@@ -729,7 +729,8 @@ game_playing::ComputerPlayer *makePlayer(Player turn, const SimpleState& initial
   {
     search_player->setTableLimit(3000000, 200);
   }
-  search_player->setVerbose((debug || ponder_enabled) ? 2 : 0);
+  search_player->setVerbose((debug || ponder_enabled || error_log_file != "")
+			    ? 2 : 0);
   search_player->setDepthLimit(limit_depth*200, 400, 200);
   bool use_book = true;
   {
@@ -744,7 +745,7 @@ game_playing::ComputerPlayer *makePlayer(Player turn, const SimpleState& initial
   }
   if (use_book) {
     game_playing::WeightTracer *tracer = new game_playing::WeightTracer
-      (book, (debug || ponder_enabled), book_width_root, book_width);
+      (book, (debug || ponder_enabled || error_log_file != ""), book_width_root, book_width);
     game_playing::BookPlayer *player
       = new game_playing::BookPlayer(tracer, result);
     player->setBookLimit(book_depth);
