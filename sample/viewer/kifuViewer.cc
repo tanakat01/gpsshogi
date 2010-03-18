@@ -385,7 +385,7 @@ public:
   }
   void showPV(const osl::HashKey& key,
 	      int depth, size_t node_count, double elapsed, int value,
-	      const std::vector<osl::Move>& pv)
+	      const std::vector<osl::Move>& pv, const char *additional_message="")
   {
     if (closed || key != root_key)
       return;
@@ -396,7 +396,7 @@ public:
       Q3ListViewItem *item =
 	new OnlineViewItem(pvList, depth, elapsed, node_count, 
 			   value,
-			   codec->toUnicode(euc_pv.c_str(), euc_pv.length()),
+			   codec->toUnicode(euc_pv.c_str(), euc_pv.length())+additional_message,
 			   root.getTurn());
       pvList->sort();
       pvList->setUpdatesEnabled(true);
@@ -415,6 +415,21 @@ public:
     // Thus, updateStatus() will be delayed until timeInfo() comes.
     // updateStatus();
   }
+  void rootForcedMove(const osl::HashKey& key, osl::Move the_move)
+  {
+    if (closed || key != root_key)
+      return;
+    std::vector<osl::Move> pv;
+    pv.push_back(the_move);
+    showPV(key, 100, this->node_count, this->elapsed, 0, pv, " (forced move)");
+  }
+  void rootLossByCheckmate(const osl::HashKey& key)
+  {
+    if (closed || key != root_key)
+      return;
+    std::vector<osl::Move> pv;
+    showPV(key, 100, this->node_count, this->elapsed, -10000000, pv, "(loss by checkmate)");
+  }	      
   void timeInfo(const osl::HashKey& key, size_t node_count, double elapsed)
   {
     if (closed || key != root_key)
@@ -445,7 +460,7 @@ public:
 };
 
 QRect KifuViewer::AnalysisOnlineDialog::lastGeometry(100, 100, 700, 300);
-
+#include <iostream>
 class OnlineSearchMonitor : public osl::search::SearchMonitor
 {
   KifuViewer::AnalysisOnlineDialog *dialog;
@@ -468,7 +483,7 @@ public:
     while (first != last)
       pv.push_back(*first++);
     cur_depth = std::max(cur_depth, depth);
-    if (cur_depth >= MinimumDepth)
+    if (cur_depth >= MinimumDepth || abs(value) >= 1000000)
       dialog->showPV(key, depth, node_count, elapsed, value, pv);
   }
   void rootMove(osl::Move cur)
@@ -490,7 +505,16 @@ public:
   {
     if (cur_depth >= MinimumDepth)
       dialog->hashInfo(key, ratio);
-  }		      
+  }
+  void rootForcedMove(osl::Move the_move)
+  {
+    dialog->rootForcedMove(key, the_move);
+  }
+  void rootLossByCheckmate()
+  {
+    std::cerr << "rootLossByCheckmate\n";
+    dialog->rootLossByCheckmate(key);
+  }	      
 };
 
 struct KifuViewer::AnalysisOnlineThread
@@ -525,6 +549,7 @@ struct KifuViewer::AnalysisOnlineThread
   {
     while (! work->stop) {
       boost::scoped_ptr<osl::game_playing::GameState> state;
+      osl::HashKey key;
       {
 	boost::mutex::scoped_lock lk(work->mutex);
 	state.reset(new osl::game_playing::GameState(work->input));
@@ -536,9 +561,12 @@ struct KifuViewer::AnalysisOnlineThread
 	work->player->setTableLimit(std::numeric_limits<size_t>::max(), 200);
 	work->player->enableMultiPV(100);
 	work->player->setVerbose(0);
+	key = work->key;
       }
       osl::MoveWithComment ret
 	= work->player->selectBestMove(*state, 0,0,3600);
+      while (! work->stop && key == work->key)
+	boost::this_thread::sleep(boost::posix_time::milliseconds(500));
     }
   }
   void setState(const osl::NumEffectState& state)
