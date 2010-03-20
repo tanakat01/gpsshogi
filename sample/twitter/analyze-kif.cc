@@ -5,6 +5,7 @@
 #include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/game_playing/gameState.h"
 #include "osl/search/alphaBeta2.h"
+#include "osl/search/searchMonitor.h"
 #include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/record/kakinoki.h"
 #include "osl/record/record.h"
@@ -112,11 +113,25 @@ int main(int argc, char **argv)
   return 0;
 }
 
+struct ForcedMoveMonitor : public osl::search::SearchMonitor
+{
+  bool forced_move;
+  ForcedMoveMonitor() : forced_move(false)
+  {
+  }
+  void rootForcedMove(Move the_move)
+  {
+    forced_move = true;
+  }
+};
+
 void analyze(const NumEffectState& src, const vector<Move>& moves)
 {
   static double scale = eval::ml::OpenMidEndingEval::captureValue(newPtypeO(WHITE,PAWN))/200.0;
   std::cerr << src;
+  const boost::shared_ptr<ForcedMoveMonitor> monitor(new ForcedMoveMonitor);
   game_playing::AlphaBeta2OpenMidEndingEvalPlayer player;
+  player.addMonitor(monitor);
   player.setNextIterationCoefficient(3.0);
   player.setVerbose(2);
   if (osl::OslConfig::isMemoryLimitEffective()) 
@@ -153,8 +168,16 @@ void analyze(const NumEffectState& src, const vector<Move>& moves)
     ret_en << record::psn::showXP(moves[move_number-1]) << "]";
     ApplyMoveOfTurn::doMove(s, moves[move_number-1]);
   }
-  ret << " " << move.value;
-  ret_en << " " << move.value;
+  if (monitor->forced_move) 
+  {
+    ret << " ?";
+    ret_en << " ?";
+  }
+  else 
+  {
+    ret << " " << move.value;
+    ret_en << " " << move.value;
+  }
   const Move last_move = move_number ? moves[move_number-1] : Move();
   if (move.move.isNormal())
   {
@@ -166,6 +189,11 @@ void analyze(const NumEffectState& src, const vector<Move>& moves)
       ret_en << ' ' << record::psn::showXP(move.moves[i]);
       ApplyMoveOfTurn::doMove(s, move.moves[i]);      
     }
+  }
+  if (monitor->forced_move) 
+  {
+    ret << " (" << forced_move_in_japanese << ")";
+    ret_en << " (forced move)";
   }
   ret << " (" << (int)consumed << "sec)";
   ret_en << " (" << (int)consumed << "sec)";
