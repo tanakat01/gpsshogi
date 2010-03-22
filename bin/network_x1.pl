@@ -42,6 +42,10 @@ my $table_record_limit = 200;	# for 8GB
 $table_record_limit = $ENV{TABLE_RECORD_LIMIT}
     if ($ENV{TABLE_RECORD_LIMIT});
 my $gps_opts = ($ENV{GPSOPTS} ? $ENV{GPSOPTS} : "");
+my $gps_opts_human = $gps_opts;
+$gps_opts_human =~ s/-P / /;
+$gps_opts_human =~ s/P//;
+
 
 my $logfile_basename = "logs/x1_";
 my $csafile_basename = "csa/x1_";
@@ -57,8 +61,6 @@ sub set_config ($$$$$)
     my $white = (!$sente ? "gps" : $opname);
     if ($opname =~ /human/) {
 	print STDERR "disable prediction search for human opponent\n";
-	$gps_opts =~ s/-P / /;
-	$gps_opts =~ s/P//;
     }
     my $config = { initial_filename => $initial_filename,
 		   opponent => $opname,
@@ -69,7 +71,9 @@ sub set_config ($$$$$)
 		   node_limit => $node_limit,
 		   timeleft => $timeleft, byoyomi => $byoyomi,
 		   logfile_basename => $logfile_basename,
-		   other_options => $gps_opts,
+		   other_options => (($opname =~ /human/)
+				     ? $gps_opts_human
+				     : $gps_opts),
 		   base_command => $gpsname
 		 };
     return $config;
