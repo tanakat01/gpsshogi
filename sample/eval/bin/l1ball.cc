@@ -103,7 +103,7 @@ int main(int argc, char **argv)
      "search window for validation, relative to pawn value")
     ("lambda",
      po::value<double>(&lambda)->default_value(100),
-     "lambda for l2 regularization")
+     "lambda for l1 regularization")
     ("initial-value-file,f",
      po::value<std::string>(&initial_value)->default_value(""),
      "File with initial eval values")
@@ -115,7 +115,7 @@ int main(int argc, char **argv)
      "When non-negative, only use states where progress is less than this "
       "value.")
     ("high-rating-only",
-     po::value<bool>(&high_rating_only)->default_value(true),
+     po::value<bool>(&high_rating_only)->default_value(false),
       "When true only consider plays where both player have at least "
       "1500 rating value")
     ("cross-validation-start",
@@ -172,10 +172,10 @@ int main(int argc, char **argv)
      po::value<int>(&use_percent)->default_value(100),
      "randomlly skip (100 - this)% of specified records")
     ("compare-pass",
-     po::value<bool>(&compare_pass)->default_value(false),
+     po::value<bool>(&compare_pass)->default_value(true),
      "include pass in sibling moves to be compared unless in check")
     ("weight-midgame",
-     po::value<bool>(&weight_midgame)->default_value(false),
+     po::value<bool>(&weight_midgame)->default_value(true),
      "give more importance to instances in midgame than those in opening or endgame")
     ("weight-winner",
      po::value<bool>(&weight_winner)->default_value(false),
