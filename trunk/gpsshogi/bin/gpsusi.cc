@@ -28,6 +28,7 @@
 #include <boost/thread/thread.hpp>
 #include <boost/thread/mutex.hpp>
 #include <boost/program_options.hpp>
+#include <boost/foreach.hpp>
 namespace po = boost::program_options;
 #include <string>
 #include <sstream>
@@ -73,8 +74,8 @@ struct UsiState
   const NumEffectState currentState() const
   {
     NumEffectState state(initial_state);
-    for (size_t i=0; i<moves.size(); ++i)
-      ApplyMoveOfTurn::doMove(state, moves[i]);
+    BOOST_FOREACH(Move m, moves)
+      ApplyMoveOfTurn::doMove(state, m);
     return state;
   }
 };
@@ -119,11 +120,11 @@ public:
       else
 	csa_logger->init("human", "gpsshogi", state.state());
     }
-    for (size_t i=0; i<usi_state.moves.size(); ++i) {
-      state.pushMove(usi_state.moves[i]);
-      player->pushMove(usi_state.moves[i]);
+    BOOST_FOREACH(Move m, usi_state.moves) {
+      state.pushMove(m);
+      player->pushMove(m);
       if (csa_logger)
-	csa_logger->pushMove(usi_state.moves[i], 0);
+	csa_logger->pushMove(m, 0);
     }
     stop_watch.init();
   }
@@ -588,6 +589,10 @@ void play(std::istream& is, std::ostream& os)
       do_search();
       continue;
     }
+    // ponderhit
+    if (line.find("gameover") == 0)
+      continue;
+    // non-standard commands
     if (line.find("ignore_moves") == 0) {
       assert(ignore_moves.empty());
       assert(input_state);
@@ -602,9 +607,69 @@ void play(std::istream& is, std::ostream& os)
       }
       continue;
     }
-    // ponderhit
-    if (line.find("gameover"))
+    os << "querytest " << (line.find("query") == 0) << "\n";
+    if (line.find("query progress") == 0) {
+      assert(input_state);
+      if (input_state) {
+	NumEffectState state(input_state->currentState());
+	const osl::progress::Effect5x3 progress(state);
+	os << progress.progress16().value()
+	   << ' ' << progress.progress16(BLACK).value()
+	   << ' ' << progress.progress16(WHITE).value()
+	   << "\n";
+      }
+      else {
+	os << "error position not specified\n";
+      }
       continue;
+    }
+    if (line.find("query eval") == 0) {
+      assert(input_state);
+      if (input_state) {
+	NumEffectState state(input_state->currentState());
+	const osl::eval::ml::OpenMidEndingEval eval(state);
+	os << eval.value()
+	   << ' ' << eval.captureValue(osl::newPtypeO(osl::WHITE,osl::PAWN))/2
+	   << ' ' << eval.progressIndependentValue()
+	   << ' ' << eval.openingValue()
+	   << ' ' << eval.midgameValue()
+	   << ' ' << eval.midgame2Value()
+	   << ' ' << eval.endgameValue()
+	   << "\n";
+      }
+      else {
+	os << "error position not specified\n";
+      }
+      continue;
+    }
+    if (line.find("query searchtime ") == 0) {
+      assert(input_state);
+      if (input_state) {
+	std::istringstream is(line);
+	std::string dummy;
+	int amount, byoyomi, elapsed;
+	if (is >> dummy >> dummy >> amount >> byoyomi >> elapsed) {
+	  osl::game_playing::GameState state(input_state->initial_state);
+	  BOOST_FOREACH(Move m, input_state->moves) 
+	    state.pushMove(m);
+	  const osl::search::TimeAssigned assigned
+	    = osl::game_playing::SearchPlayer::assignTime(state, amount, elapsed, byoyomi, 0);
+	  os << assigned.standard.value()
+	     << ' ' << assigned.max.value() << "\n";
+	}
+	else {
+	  os << "error in arguments";
+	}
+      }
+      else {
+	os << "error position not specified\n";
+      }
+      continue;      
+    }
+    if (line.find("query") == 0) {
+      os << "error unknown query\n";
+      continue;      
+    }    
   }
   if (read_from_file) {
     std::cerr << "end of input\n";
