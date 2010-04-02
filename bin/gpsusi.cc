@@ -555,7 +555,13 @@ void play(std::istream& is, std::ostream& os)
     if (line.find("position") == 0) {
       if (! input_state)
 	input_state.reset(new UsiState);
-      record::usi::parse(line.substr(8), input_state->initial_state, input_state->moves);
+      try {
+	record::usi::parse(line.substr(8), input_state->initial_state, input_state->moves);
+      }
+      catch (std::exception& e) {
+	std::cerr << "usi parse error " << e.what() << "\n";
+	throw e;
+      }
       continue;
     }
     if (line.find("go mate") == 0) {
@@ -612,7 +618,7 @@ void play(std::istream& is, std::ostream& os)
       if (input_state) {
 	NumEffectState state(input_state->currentState());
 	const osl::progress::Effect5x3 progress(state);
-	os << progress.progress16().value()
+	os << "answer progress " << progress.progress16().value()
 	   << ' ' << progress.progress16(BLACK).value()
 	   << ' ' << progress.progress16(WHITE).value()
 	   << "\n";
@@ -627,7 +633,7 @@ void play(std::istream& is, std::ostream& os)
       if (input_state) {
 	NumEffectState state(input_state->currentState());
 	const osl::eval::ml::OpenMidEndingEval eval(state);
-	os << eval.value()
+	os << "answer eval " << eval.value()
 	   << ' ' << eval.captureValue(osl::newPtypeO(osl::WHITE,osl::PAWN))/2
 	   << ' ' << eval.progressIndependentValue()
 	   << ' ' << eval.openingValue()
@@ -653,7 +659,7 @@ void play(std::istream& is, std::ostream& os)
 	    state.pushMove(m);
 	  const osl::search::TimeAssigned assigned
 	    = osl::game_playing::SearchPlayer::assignTime(state, amount, elapsed, byoyomi, 0);
-	  os << assigned.standard.value()
+	  os << "answer searchtime " << assigned.standard.value()
 	     << ' ' << assigned.max.value() << "\n";
 	}
 	else {
@@ -677,6 +683,8 @@ void play(std::istream& is, std::ostream& os)
       queue.push(Move());
       search_thread->join();
     }
+  } else {
+    std::cerr << "stdin closed\n";
   }
 }
 
