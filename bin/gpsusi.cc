@@ -607,7 +607,6 @@ void play(std::istream& is, std::ostream& os)
       }
       continue;
     }
-    os << "querytest " << (line.find("query") == 0) << "\n";
     if (line.find("query progress") == 0) {
       assert(input_state);
       if (input_state) {
