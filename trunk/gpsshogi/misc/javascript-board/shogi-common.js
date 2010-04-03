@@ -443,6 +443,58 @@ Board.prototype.toKi2CsaStyle = function() {
   return str;
 }
 
+Board.prototype.toUsiCsaStyle = function() {
+  var str = "";
+
+  for (var y = 1; y < 10; y++) {
+    for (var x = 9; x > 0; x--) {
+      var piece = this.getPiece(x, y);
+      str += (piece ? piece : " * ");
+    }
+    if (y < 9)
+      str += "/";
+  }
+
+  str += (this.turn ? " b " : " w ") + "\n";
+
+  var piece_in_black_stand = false;
+  str += ""
+  for (var i = 0; i < STAND_PIECES.length; i++) {
+    var ptype = STAND_PIECES[i];
+    var count = this.getPieceOnStand(true, ptype);
+    if (count > 0) {
+      piece_in_black_stand = true;
+      if (count > 1)
+	str += count;
+      ptype = ptype.replace(/FU/g, "P").replace(/KY/g, "L").replace(/KE/g, "N")
+	  .replace(/GI/g, "S").replace(/KI/g, "G").replace(/KA/g, "B")
+	  .replace(/HI/g, "R");
+      str += ptype;
+    }
+  }
+  var piece_in_white_stand = false;
+  str += ""
+  for (var i = 0; i < STAND_PIECES.length; i++) {
+    var ptype = STAND_PIECES[i];
+    var count = this.getPieceOnStand(false, ptype);
+    if (count > 0) {
+      piece_in_white_stand = true;
+      ptype = ptype.replace(/FU/g, "p").replace(/KY/g, "l").replace(/KE/g, "n")
+	  .replace(/GI/g, "s").replace(/KI/g, "g").replace(/KA/g, "b")
+	  .replace(/HI/g, "r");
+      if (count > 1)
+	str += count;
+      str += ptype;
+    }
+  }
+  if (! piece_in_black_stand && ! piece_in_white_stand)
+    str += "-";
+  str += "\n";
+
+
+  return str;
+}
+
 // End Class Board
 
 function parseCsaBoard(body) {
