@@ -23,7 +23,7 @@ my $mode = "";
 while (my $info=<INFO>) {
   print $info;
   chomp $info;
-  if ($info =~ /^\#\*\s+([a-z]+)$/) {
+  if ($info =~ /^\#\*\s+([a-z0-9]+)$/) {
     $mode = $1;
     print STDERR "  make $output/$mode\n"
       if ($verbose);
