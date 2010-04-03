@@ -47,7 +47,7 @@ volatile bool suspend_reading = false;
 using namespace osl;
 CArray<int,2> bwtime;
 MoveVector ignore_moves;
-int byoyomi;
+int byoyomi, byoyomi_extension;
 bool ponder_enabled = false;
 int limit_depth = 10, book_depth = 30, multi_pv_width = 0;
 std::string csa_file = "";
@@ -140,8 +140,21 @@ public:
     {
       if (! ignore_moves.empty())
 	player->setRootIgnoreMoves(&ignore_moves, false);
-      ret = player->selectBestMove(state, initial_time[my_turn]/1000, 
-			     (initial_time[my_turn]-bwtime[my_turn])/1000, byoyomi/1000);
+      if (byoyomi_extension > 0) {
+	assert(byoyomi > 0);
+	const osl::MilliSeconds::Interval b(byoyomi);
+	const osl::MilliSeconds::Interval bmax(byoyomi_extension);
+	osl::search::TimeAssigned msec(b, bmax);
+	if (osl::game_playing::ComputerPlayerSelectBestMoveInTime *p
+	    = dynamic_cast<osl::game_playing::ComputerPlayerSelectBestMoveInTime *>(player.get()))
+	  ret = p->selectBestMoveInTime(state, msec);
+	else
+	  throw std::runtime_error("type error in byoyomi_extension");
+      }
+      else
+	ret = player->selectBestMove(state, initial_time[my_turn]/1000, 
+				     (initial_time[my_turn]-bwtime[my_turn])/1000, 
+				     byoyomi/1000);
     }
     catch (std::exception& e) {
       std::cerr << "search failed by exception: " << e.what() << "\n";
@@ -578,7 +591,8 @@ void play(std::istream& is, std::ostream& os)
       continue;
     }
     if (line.find("go") == 0) {
-      bwtime.fill(1000); byoyomi=0;
+      bwtime.fill(1000);
+      byoyomi = 0; byoyomi_extension = 0;
       std::string option;
       std::istringstream is(line);
       while (is >> option) {
@@ -588,8 +602,14 @@ void play(std::istream& is, std::ostream& os)
 	  is >> bwtime[WHITE];
 	else if (option == "byoyomi")
 	  is >> byoyomi;
+	else if (option == "byoyomi_extension")
+	  is >> byoyomi_extension;
 	else if (option == "infinite")
 	  byoyomi = 60*60*1000; // 1hour
+      }
+      if (byoyomi_extension && (byoyomi == 0 || ponder_enabled)) {
+	std::cerr << "warning ignored byoyomi_extension\n";
+	byoyomi_extension = 0;
       }
       suspend_reading = true;
       do_search();
@@ -804,7 +824,7 @@ game_playing::ComputerPlayer *makePlayer(Player turn, const SimpleState& initial
   search_player->setVerbose((debug || ponder_enabled || error_log_file != "")
 			    ? 2 : 0);
   search_player->setDepthLimit(limit_depth*200, 400, 200);
-  bool use_book = true;
+  bool use_book = book_depth > 0;
   {
     const SimpleState usual(HIRATE);
     if (! (record::CompactBoard(initial_state) == record::CompactBoard(usual)))
