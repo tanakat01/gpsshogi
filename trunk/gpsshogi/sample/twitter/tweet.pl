@@ -46,7 +46,7 @@ sub say ($) {
     sleep 1;
     return $ret if $ret;
     print STDERR "failed $i\n";
-    print STDERR %{$twit->get_error}."\n";
+    print STDERR join(' ', %{$twit->get_error})."\n";
   }
 }
 sub say_en ($) {
