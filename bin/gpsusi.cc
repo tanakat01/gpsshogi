@@ -287,43 +287,94 @@ void do_search()
   search_thread.reset(new boost::thread(ThreadRun()));  
 }
 
-#ifndef GPSUSIONE
+#ifdef OSL_DFPN_SMP
+struct GoMate
+{
+  checkmate::DfpnParallel& dfpn;
+  NumEffectState& state;
+  PathEncoding path;
+  Move& checkmate_move;
+  vector<Move>& pv;
+  ProofDisproof& result;
+  GoMate(checkmate::DfpnParallel& d, NumEffectState& s, PathEncoding p, 
+	 Move& c, vector<Move>& v, ProofDisproof& r)
+    : dfpn(d), state(s), path(p), checkmate_move(c), pv(v), result(r)
+  {
+  }
+  void operator()()
+  {
+    result = dfpn.
+      hasCheckmateMove(state, HashKey(state), path, 
+		       std::numeric_limits<size_t>::max(), checkmate_move, Move(), &pv);
+  }
+};
+#endif
+
 void do_checkmate(int seconds)
 {
   NumEffectState state(input_state->currentState());
-  
+#if (! defined ALLOW_KING_ABSENCE)
+  if (state.getKingPosition(state.getTurn()).isPieceStand()) {
+    std::cout << "checkmate notimplemented\n";
+    return;
+  }
+#endif  
+  checkmate::DfpnTable table(state.getTurn());
+  const PathEncoding path(state.getTurn());
+  Move checkmate_move;
+  vector<Move> pv;
+  ProofDisproof result;
+  if (debug)
+    std::cerr << state;
 #ifdef OSL_DFPN_SMP
   checkmate::DfpnParallel dfpn(OslConfig::numCPUs());
 #else
   checkmate::Dfpn dfpn;
 #endif
-  checkmate::DfpnTable table(state.getTurn());
   dfpn.setTable(&table);
-  if (debug)
-    std::cerr << state;
-  
-  const PathEncoding path(state.getTurn());
-  Move checkmate_move;
-  vector<Move> pv;
-  MilliSeconds timer = MilliSeconds::now();
-  size_t step = 100000, scale = 1, total = 0;
-  ProofDisproof result;
   MilliSeconds start = MilliSeconds::now();
-  for (size_t limit = step; true; limit = step*scale) {
+#ifdef OSL_DFPN_SMP
+  boost::thread thread(GoMate(dfpn, state, path, checkmate_move, pv, result));
+  boost::this_thread::sleep(boost::posix_time::milliseconds(850));
+  while (true) {
+    double elapsed = start.elapsedSeconds();
+    size_t node_count = dfpn.nodeCount();
+    double memory = OslConfig::memoryUseRatio();
+    std::cout << "info time " << static_cast<int>(elapsed*1000)
+	      << " nodes " << node_count << " nps " << static_cast<int>(node_count/elapsed)
+	      << " hashfull " << static_cast<int>(memory*1000) << "\n";
+    if ((seconds*0.94-elapsed)*1000 < 110)
+      break;
+    double wait = std::min((seconds*0.94-elapsed)*1000 - 100, 1000.0);
+    boost::this_thread::sleep(boost::posix_time::milliseconds((size_t)wait));
+  }
+  dfpn.stopNow();
+  thread.join();
+  if (debug)
+    std::cerr << "elapsed " << start.elapsedSeconds() << "\n";
+#else  
+  size_t step = 100000, total = 0;
+  double scale = 1.0; 
+  for (size_t limit = step; true; limit = static_cast<size_t>(step*scale)) {
     result = dfpn.
       hasCheckmateMove(state, HashKey(state), path, limit, checkmate_move, Move(), &pv);
-    double elapsed = (MilliSeconds::now()-start).toSeconds();
+    double elapsed = start.elapsedSeconds();
     double memory = OslConfig::memoryUseRatio();
     uint64_t node_count = dfpn.nodeCount();
     total += limit;
     std::cout << "info time " << static_cast<int>(elapsed*1000)
-	      << " nodes " << node_count << " nps " << node_count/elapsed 
+	      << " nodes " << node_count << " nps " << static_cast<int>(node_count/elapsed)
 	      << " hashfull " << static_cast<int>(memory*1000) << "\n";
     if (result.isFinal() || elapsed >= seconds || memory > 0.9)
       break;
-    scale = static_cast<size_t>(total * std::min(seconds/elapsed, 1.0/memory) / 2.0 / step);
-    scale = std::max(std::min((size_t)16, scale), (size_t)1);
+    // estimate: total * std::min(seconds/elapsed, 1.0/memory)
+    // next: (estimate - total) / 2 + total
+    scale = (total * std::min(seconds/elapsed, 1.0/memory) - total) / 2.0 / step;
+    scale = std::max(std::min(16.0, scale), 0.1);
   }
+  if (debug)
+    std::cerr << "elapsed " << start.elapsedSeconds() << "\n";
+#endif
   if (! result.isFinal()) {
     std::cout << "checkmate timeout\n";
     return;
@@ -337,7 +388,6 @@ void do_checkmate(int seconds)
     std::cout << " " << record::usi::show(pv[i]);
   std::cout << "\n";
 }
-#endif
 
 std::string make_filename()
 {
@@ -578,16 +628,12 @@ void play(std::istream& is, std::ostream& os)
       continue;
     }
     if (line.find("go mate") == 0) {
-#if (! defined ALLOW_KING_ABSENCE) || (defined GPSUSIONE)
-      os << "checkmate notimplemented\n";
-#else
       int seconds = 60, millisec;
       std::string option;
       std::istringstream is(line.substr(std::string("go mate").size()));
       if (is >> millisec)
 	seconds = std::max(std::min(seconds, millisec/1000), 1);
       do_checkmate(seconds);
-#endif
       continue;
     }
     if (line.find("go") == 0) {
