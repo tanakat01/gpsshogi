@@ -134,6 +134,9 @@ function DisplayTable(display_id, csa_id, move_length, board) {
       var exp2 = document.createElement("p");
       exp2.innerHTML = "KI2にエクスポート";
       exp2.setAttribute("class", "clickable");
+      var exp3 = document.createElement("p");
+      exp3.innerHTML = "USIにエクスポート";
+      exp3.setAttribute("class", "clickable");
       var close = document.createElement("p");
       close.innerHTML = "閉じる";
       close.setAttribute("class", "hidden");
@@ -141,12 +144,14 @@ function DisplayTable(display_id, csa_id, move_length, board) {
       exp.onclick = function() {
 	  exp.setAttribute("class", "hidden");
 	  exp2.setAttribute("class", "hidden");
+	  exp3.setAttribute("class", "hidden");
 	  close.setAttribute("class", "clickable");
 	  csa_body.innerHTML = "<pre>"+state.toCsa().replace(/\n/g, "\r\n")+"</pre>";
       };
       exp2.onclick = function() {
 	  exp.setAttribute("class", "hidden");
 	  exp2.setAttribute("class", "hidden");
+	  exp3.setAttribute("class", "hidden");
 	  close.setAttribute("class", "clickable");
 	  csa_body.innerHTML = "<pre>"
 	+state.toKi2CsaStyle()
@@ -171,14 +176,46 @@ function DisplayTable(display_id, csa_id, move_length, board) {
 	.replace(/\n/g, "\r\n")
 	+"</pre>";
       };
+      exp3.onclick = function() {
+	  exp.setAttribute("class", "hidden");
+	  exp2.setAttribute("class", "hidden");
+	  exp3.setAttribute("class", "hidden");
+	  close.setAttribute("class", "clickable");
+	  csa_body.innerHTML = "<pre>sfen "
+	+state.toUsiCsaStyle()
+	.replace(/\+FU/g, "P").replace(/\+KY/g, "L").replace(/\+KE/g, "N")
+	.replace(/\+GI/g, "S").replace(/\+KI/g, "G").replace(/\+KA/g, "B")
+	.replace(/\+HI/g, "R").replace(/\+TO/g, "+P").replace(/\+NY/g, "+L")
+	.replace(/\+NK/g, "+N").replace(/\+NG/g, "+S").replace(/\+UM/g, "+B")
+	.replace(/\+RY/g, "+R").replace(/\+OU/g, "K")
+	.replace(/-FU/g, "p").replace(/-KY/g, "l").replace(/-KE/g, "n")
+	.replace(/-GI/g, "s").replace(/-KI/g, "g").replace(/-KA/g, "b")
+	.replace(/-HI/g, "r").replace(/-TO/g, "+p").replace(/-NY/g, "+l")
+	.replace(/-NK/g, "+n").replace(/-NG/g, "+s").replace(/-UM/g, "+b")
+	.replace(/-RY/g, "+r").replace(/-OU/g, "k")
+	.replace(/ \*  \*  \*  \*  \*  \*  \*  \*  \* /g, "9")
+	.replace(/ \*  \*  \*  \*  \*  \*  \*  \* /g, "8")
+	.replace(/ \*  \*  \*  \*  \*  \*  \* /g, "7")
+	.replace(/ \*  \*  \*  \*  \*  \* /g, "6")
+	.replace(/ \*  \*  \*  \*  \* /g, "5")
+	.replace(/ \*  \*  \*  \* /g, "4")
+	.replace(/ \*  \*  \* /g, "3")
+	.replace(/ \*  \* /g, "2")
+	.replace(/ \* /g, "1")
+	.replace(/:/g, " ").replace(/00/g, "").replace(/none/g, "-")
+	.replace(/\n/g, "")
+	+" 1</pre>";
+      };
       close.onclick = function() {
 	  exp.setAttribute("class", "clickable");
 	  exp2.setAttribute("class", "clickable");
+	  exp3.setAttribute("class", "clickable");
 	  close.setAttribute("class", "hidden");
 	  csa_body.innerHTML = "";
       }
       td.appendChild(exp);
       td.appendChild(exp2);
+      td.appendChild(exp3);
       td.appendChild(close);
     }
     south_tr.appendChild(td);
