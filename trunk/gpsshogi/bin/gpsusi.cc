@@ -310,7 +310,7 @@ struct GoMate
 };
 #endif
 
-void do_checkmate(int seconds)
+void do_checkmate(double seconds)
 {
   NumEffectState state(input_state->currentState());
 #if (! defined ALLOW_KING_ABSENCE)
@@ -335,7 +335,7 @@ void do_checkmate(int seconds)
   MilliSeconds start = MilliSeconds::now();
 #ifdef OSL_DFPN_SMP
   boost::thread thread(GoMate(dfpn, state, path, checkmate_move, pv, result));
-  boost::this_thread::sleep(boost::posix_time::milliseconds(850));
+  boost::this_thread::sleep(boost::posix_time::milliseconds(450));
   while (true) {
     double elapsed = start.elapsedSeconds();
     size_t node_count = dfpn.nodeCount();
@@ -657,11 +657,11 @@ void play(std::istream& is, std::ostream& os)
       continue;
     }
     if (line.find("go mate") == 0) {
-      int seconds = 60, millisec;
+      double seconds = 60, millisec;
       std::string option;
       std::istringstream is(line.substr(std::string("go mate").size()));
       if (is >> millisec)
-	seconds = std::max(std::min(seconds, millisec/1000), 1);
+	seconds = std::max(std::min(seconds, millisec/1000.0), 0.5);
       do_checkmate(seconds);
       continue;
     }
