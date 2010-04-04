@@ -472,10 +472,8 @@ void setOption(std::string& line)
   std::istringstream ss(line);
   std::string set_option, name_str, name, value_str;
   ss >> set_option >> name_str >> name;
-#ifdef MINIMAL
+#ifndef MINIMAL
   // for safety against human errors, ignore options that can be fixed in advance.
-  ponder_enabled = true;
-#else
   if (name == "USI_Hash") {
     size_t value;
     ss >> value_str >> value;
@@ -485,13 +483,13 @@ void setOption(std::string& line)
     OslConfig::setMemoryUseLimit(value);
     return;
   }
+#endif
   if (name == "USI_Ponder") {
     std::string value;
     ss >> value_str >> value;
     ponder_enabled = (value == "true");
     return;
   }
-#endif
   if (name == "LimitDepth") {
     int value;
     ss >> value_str >> value;
