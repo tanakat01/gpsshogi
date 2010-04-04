@@ -666,15 +666,22 @@ void play(std::istream& is, std::ostream& os)
     if (line.find("ignore_moves") == 0) {
       assert(ignore_moves.empty());
       assert(input_state);
-      if (input_state) {
-	std::istringstream is(line);
-	std::string word;
-	is >> word;
-	NumEffectState state(input_state->currentState());
-	while (is >> word) {
-	  ignore_moves.push_back(record::usi::strToMove(word, state));
-	}
+      if (! input_state) {
+	std::cerr << "error ignore_moves without position\n";
+	continue;
       }
+      if (book_depth > 0) {
+	std::cerr << "error ignore_moves not supported with book\n";
+	continue;
+      }
+      std::istringstream is(line);
+      std::string word;
+      is >> word;
+      NumEffectState state(input_state->currentState());
+      while (is >> word) {
+ 	ignore_moves.push_back(record::usi::strToMove(word, state));
+      }
+      std::cerr << "accept ignore_moves\n";
       continue;
     }
     if (line.find("query progress") == 0) {
