@@ -389,6 +389,35 @@ void do_checkmate(int seconds)
   std::cout << "\n";
 }
 
+void play_by_book()
+{
+  static osl::record::opening::WeightedBook book(OslConfig::openingBook());
+  if (HashKey(input_state->initial_state)
+      == HashKey(SimpleState(HIRATE))) {
+    game_playing::GameState state(input_state->initial_state);
+    game_playing::WeightTracer tracer
+      (book, (debug || error_log_file != ""), book_width_root, book_width);
+    BOOST_FOREACH(Move m, input_state->moves) {
+      tracer.update(m);
+      state.pushMove(m);
+    }
+    if (! tracer.isOutOfBook()) {
+      const Move best_move = tracer.selectMove();
+      if (best_move.isNormal()
+	  && (! state.isIllegal(best_move))) {
+	std::string result = "bestmove " + record::usi::show(best_move);
+	std::cout << result << "\n" << std::flush;
+	if (debug || error_log_file != "")
+	  std::cerr << "sent: " << result << "\n";
+	return;
+      }
+    }
+  }
+  std::cout << "bestmove pass\n" << std::flush;
+  if (debug || error_log_file != "")
+    std::cerr << "sent: " << "bestmove pass\n";
+}
+
 std::string make_filename()
 {
   return OslConfig::gpsusiConf();
@@ -632,6 +661,10 @@ void play(std::istream& is, std::ostream& os)
       if (is >> millisec)
 	seconds = std::max(std::min(seconds, millisec/1000), 1);
       do_checkmate(seconds);
+      continue;
+    }
+    if (line.find("go book") == 0) {
+      play_by_book();
       continue;
     }
     if (line.find("go") == 0) {
