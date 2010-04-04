@@ -389,11 +389,13 @@ void do_checkmate(int seconds)
   std::cout << "\n";
 }
 
-void play_by_book()
+void play_by_book(int depth_limit)
 {
   static osl::record::opening::WeightedBook book(OslConfig::openingBook());
   if (HashKey(input_state->initial_state)
-      == HashKey(SimpleState(HIRATE))) {
+      == HashKey(SimpleState(HIRATE))
+      && (int)input_state->moves.size() < depth_limit)
+  {
     game_playing::GameState state(input_state->initial_state);
     game_playing::WeightTracer tracer
       (book, (debug || error_log_file != ""), book_width_root, book_width);
@@ -664,7 +666,11 @@ void play(std::istream& is, std::ostream& os)
       continue;
     }
     if (line.find("go book") == 0) {
-      play_by_book();
+      int limit = book_depth, value;
+      std::istringstream is(line.substr(std::string("go book").size()));
+      if (is >> value)
+	limit = value;
+      play_by_book(limit);
       continue;
     }
     if (line.find("go") == 0) {
