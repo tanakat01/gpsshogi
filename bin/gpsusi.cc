@@ -60,14 +60,23 @@ const int book_width_root = 16, book_width = 3;
 const int book_width_root = 16, book_width = 10;
 #endif
 
+volatile int go_count = 0;
+volatile int bestmove_count = 0;
+volatile int search_count = 0;
+boost::mutex go_stop_mutex;
+boost::condition go_stop_condition;
+
 struct UsiState
 {
   SimpleState initial_state;
   vector<Move> moves;
+  volatile bool aborted;
+  UsiState() : aborted(false) {}
 
   bool isSuccessorOf(const UsiState& parent)
   {
-    return initial_state == parent.initial_state
+    return ! aborted && ! parent.aborted
+      && initial_state == parent.initial_state
       && moves.size() == parent.moves.size()+1
       && std::equal(parent.moves.begin(), parent.moves.end(), moves.begin());
   }
@@ -140,6 +149,9 @@ public:
     {
       if (! ignore_moves.empty())
 	player->setRootIgnoreMoves(&ignore_moves, false);
+      boost::mutex::scoped_lock lk(go_stop_mutex);
+      ++search_count;
+      go_stop_condition.notify_all();
       if (byoyomi_extension > 0) {
 	assert(byoyomi > 0);
 	const osl::MilliSeconds::Interval b(byoyomi);
@@ -169,6 +181,9 @@ public:
       player->pushMove(ret.move);
       if (csa_logger)
 	csa_logger->pushMove(ret, stop_watch.elapsedCSA());
+    } else {
+      boost::mutex::scoped_lock lk(mutex);
+      usi_state.aborted = true;
     }
     std::string result = "bestmove " + record::usi::show(ret.move);
     std::cout << result << "\n" << std::flush;
@@ -177,6 +192,9 @@ public:
     suspend_reading = false;
     player->setRootIgnoreMoves(0, false);
     ignore_moves.clear();
+    boost::mutex::scoped_lock lk(go_stop_mutex);
+    ++bestmove_count;
+    go_stop_condition.notify_all();
   }
   void newMove(Move move)
   {
@@ -238,6 +256,7 @@ struct ThreadRun
   {
     if (! goodAlignment())
       return;
+
     player->search(); 
     while (true) {
       if (debug)
@@ -285,6 +304,10 @@ void do_search()
   game_playing::ComputerPlayer *searcher = makePlayer(turn, input_state->initial_state);
   player.reset(new StatefulPlayer(*input_state, searcher, turn));
   search_thread.reset(new boost::thread(ThreadRun()));  
+
+  boost::mutex::scoped_lock lk(go_stop_mutex);
+  while (go_count > search_count)
+    go_stop_condition.wait(lk);
 }
 
 #ifdef OSL_DFPN_SMP
@@ -601,7 +624,11 @@ void play(std::istream& is, std::ostream& os)
   if (error_log_file != "")
     freopen(error_log_file.c_str(), "w", stderr);
     
-  while (std::getline(is, line)) {
+  while (true) {
+    if (debug)
+      std::cerr << "readyinput\n";
+    if (! std::getline(is, line))
+      break;
     if (debug) {
       const time_t now = time(0);
       char ctime_buf[64];
@@ -627,6 +654,9 @@ void play(std::istream& is, std::ostream& os)
       continue;
     if (line.find("stop") == 0) {
       player->stopSearchNow();
+      boost::mutex::scoped_lock lk(go_stop_mutex);
+      while (go_count > bestmove_count)
+	go_stop_condition.wait(lk);
       continue;
     }
     if (line.find("quit") == 0) {
@@ -696,6 +726,8 @@ void play(std::istream& is, std::ostream& os)
       }
       suspend_reading = true;
       do_search();
+      boost::mutex::scoped_lock lk(go_stop_mutex);
+      ++go_count;
       continue;
     }
     // ponderhit
