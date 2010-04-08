@@ -30,7 +30,7 @@ SilverRetreat::canRetreat(const osl::state::NumEffectState &state,
 
 osl::MultiInt gpsshogi::
 SilverRetreat::eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
-		    CArray<MultiInt,2>& saved_state) const
+		    CArray<MultiInt,2>& /*saved_state*/) const
 {
   MultiInt result;
   for (int i = PtypeTraits<SILVER>::indexMin;
@@ -114,7 +114,7 @@ GoldRetreat::canRetreat(const osl::state::NumEffectState &state,
 
 osl::MultiInt gpsshogi::
 GoldRetreat::eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
-		  CArray<MultiInt,2>& saved_state) const
+		  CArray<MultiInt,2>& /*saved_state*/) const
 {
   MultiInt result;
   for (int i = PtypeTraits<GOLD>::indexMin;
@@ -543,7 +543,7 @@ bool gpsshogi::PawnAdvance::cantAdvance(const NumEffectState &state,
 }
 
 osl::MultiInt gpsshogi::PawnAdvance::eval(const NumEffectState &state, const MultiWeights& weights,
-					  CArray<MultiInt,2>& saved_state) const
+					  CArray<MultiInt,2>& /*saved_state*/) const
 {
   MultiInt result;
   for (int i = PtypeTraits<PAWN>::indexMin;
@@ -564,7 +564,7 @@ osl::MultiInt gpsshogi::PawnAdvance::eval(const NumEffectState &state, const Mul
 osl::MultiInt gpsshogi::
 PawnAdvance::evalWithUpdate(const osl::state::NumEffectState &state,
 			    osl::Move moved, MultiInt last_value, const MultiWeights& weights,
-			    CArray<MultiInt,2>& saved_state) const
+			    CArray<MultiInt,2>& /*saved_state*/) const
 {
   if (moved.isPass())
     return last_value;
@@ -682,7 +682,7 @@ bool gpsshogi::KnightAdvance::cantAdvance(const NumEffectState &state,
 }
 
 osl::MultiInt gpsshogi::KnightAdvance::eval(const NumEffectState &state, const MultiWeights& weights,
-					    CArray<MultiInt,2>& saved_state) const
+					    CArray<MultiInt,2>& /*saved_state*/) const
 {
   MultiInt result;
   for (int i = PtypeTraits<KNIGHT>::indexMin;
@@ -775,7 +775,7 @@ bool gpsshogi::KnightCheck::canCheck(const NumEffectState &state,
 }
 
 osl::MultiInt gpsshogi::KnightCheck::eval(const NumEffectState &state, const MultiWeights& weights,
-					  CArray<MultiInt,2>& saved_state) const
+					  CArray<MultiInt,2>& /*saved_state*/) const
 {
   int can_check = 0;
   if (canCheck(state, state.getKingPiece<BLACK>()))
@@ -835,7 +835,7 @@ void gpsshogi::KnightCheckY::showSummary(const Weights& w, std::ostream &os) con
 
 
 osl::MultiInt gpsshogi::PawnDrop::eval(const NumEffectState &state, const MultiWeights& weights,
-				       CArray<MultiInt,2>& saved_state) const
+				       CArray<MultiInt,2>& /*saved_state*/) const
 {
   MultiInt result;
   const Position black_king = state.getKingPosition<BLACK>();
@@ -932,7 +932,7 @@ void gpsshogi::PawnDropX::featuresOneNonUniq(
 
 
 osl::MultiInt gpsshogi::PawnDropY::eval(const NumEffectState &state, const MultiWeights& weights,
-					CArray<MultiInt,2>& saved_state) const
+					CArray<MultiInt,2>& /*saved_state*/) const
 {
   MultiInt result;
   const Piece black_king = state.getKingPiece<BLACK>();
@@ -1173,7 +1173,7 @@ gpsshogi::NoPawnOnStand::getPawnState(const NumEffectState &state) const
 
 
 osl::MultiInt gpsshogi::NoPawnOnStand::eval(const NumEffectState &state, const MultiWeights& weights,
-					    CArray<MultiInt,2>& saved_state) const
+					    CArray<MultiInt,2>& /*saved_state*/) const
 {
   const State pawn_state = getPawnState(state);
   if (pawn_state == OTHER)
@@ -1233,7 +1233,7 @@ int gpsshogi::PawnAndEmptyAndPieceBase::eval(const NumEffectState &state) const
 }
 
 int gpsshogi::PawnAndEmptyAndPieceBase::ptypeOIndex(
-  const NumEffectState &state,
+  const NumEffectState &,
   const Piece pawn,
   const Piece target)
 {
@@ -1472,7 +1472,7 @@ PawnPtypeOPtypeOYStages::evalWithUpdateMulti(
 
 
 osl::MultiInt gpsshogi::AllGold::eval(const NumEffectState &state, const MultiWeights& weights,
-				      CArray<MultiInt,2>& saved_state) const
+				      CArray<MultiInt,2>& /*saved_state*/) const
 {
   int black_gold_count = 0;
   for (int i = PtypeTraits<GOLD>::indexMin;
@@ -1531,7 +1531,7 @@ int gpsshogi::PtypeY::index(const Player player,
 }
 
 osl::MultiInt gpsshogi::PtypeY::eval(const NumEffectState &state, const MultiWeights& weights,
-				     CArray<MultiInt,2>& saved_state) const
+				     CArray<MultiInt,2>& /*saved_state*/) const
 {
   MultiInt result;
   for (int i = 0; i < Piece::SIZE; ++i)
@@ -1549,9 +1549,9 @@ osl::MultiInt gpsshogi::PtypeY::eval(const NumEffectState &state, const MultiWei
 }
 
 
-osl::MultiInt gpsshogi::PtypeY::evalWithUpdate(const osl::state::NumEffectState &state,
+osl::MultiInt gpsshogi::PtypeY::evalWithUpdate(const osl::state::NumEffectState &,
 					       osl::Move moved, MultiInt last_value, const MultiWeights& weights,
-					       CArray<MultiInt,2>& saved_state) const
+					       CArray<MultiInt,2>& /*saved_state*/) const
 {
   if (moved.isPass())
     return last_value;
@@ -1635,7 +1635,7 @@ void gpsshogi::PtypeY::showSummary(std::ostream &os, const MultiWeights& weights
 }
 
 
-int gpsshogi::PtypeX::index(const Player player,
+int gpsshogi::PtypeX::index(const Player ,
 			    const Ptype ptype,
 			    const Position pos) const
 {
@@ -1644,7 +1644,7 @@ int gpsshogi::PtypeX::index(const Player player,
 }
 
 osl::MultiInt gpsshogi::PtypeX::eval(const NumEffectState &state, const MultiWeights& weights,
-				     CArray<MultiInt,2>& saved_state) const
+				     CArray<MultiInt,2>& /*saved_state*/) const
 {
   MultiInt result;
   for (int i = 0; i < Piece::SIZE; ++i)
@@ -1663,9 +1663,9 @@ osl::MultiInt gpsshogi::PtypeX::eval(const NumEffectState &state, const MultiWei
 
 
 osl::MultiInt gpsshogi::PtypeX::evalWithUpdate(
-    const osl::state::NumEffectState &state,
+    const osl::state::NumEffectState &,
     osl::Move moved, MultiInt last_value, const MultiWeights& weights,
-    CArray<MultiInt,2>& saved_state) const
+    CArray<MultiInt,2>& /*saved_state*/) const
 {
   if (moved.isPass())
     return last_value;

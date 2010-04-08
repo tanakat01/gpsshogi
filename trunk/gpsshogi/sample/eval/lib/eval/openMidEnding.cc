@@ -623,7 +623,7 @@ OpenMidEndingBase::debug(const NumEffectState& state) const
 /* ------------------------------------------------------------------------- */
 
 gpsshogi::OpenMidEndingForTest::
-OpenMidEndingForTest(int richness) : OpenMidEndingBase(true)
+OpenMidEndingForTest(int /*richness*/) : OpenMidEndingBase(true)
 {
   flat.push_back(new PieceEvalComponent);
   // legacy.push_back(new PieceEvalComponent);

@@ -53,7 +53,7 @@ gpsshogi::EvalProgress::~EvalProgress()
 }
 
 int gpsshogi::ProgressBonus2::eval(
-  const NumEffectState& state, const progress::ml::NewProgress& progress
+  const NumEffectState& /*state*/, const progress::ml::NewProgress& progress
   ) const
 {
   const osl::Progress16 black = progress.progress16(BLACK), white = progress.progress16(WHITE);
@@ -88,7 +88,7 @@ void gpsshogi::ProgressBonus2::featuresNonUniq(
 }
 
 void gpsshogi::ProgressBonus2::featuresNonUniq(
-  const osl::state::NumEffectState &state, 
+  const osl::state::NumEffectState &, 
   const progress_t& progress,
   index_list_t&diffs,
   int offset) const
@@ -130,7 +130,7 @@ int gpsshogi::ProgressBonusAttackDefense::eval(
 }
 
 int gpsshogi::ProgressBonusAttackDefense::eval(
-  const NumEffectState& state, const progress::ml::NewProgress& progress
+  const NumEffectState&, const progress::ml::NewProgress& progress
   ) const
 {
   return value(index(progress.progressAttack(BLACK), progress.progressDefense(WHITE))) -
@@ -147,7 +147,7 @@ void gpsshogi::ProgressBonusAttackDefense::featuresNonUniq(
 }
 
 void gpsshogi::ProgressBonusAttackDefense::featuresNonUniq(
-  const osl::state::NumEffectState &state, 
+  const osl::state::NumEffectState &, 
   const progress_t& progress,
   index_list_t&diffs,
   int offset) const
@@ -176,7 +176,7 @@ int gpsshogi::ProgressBonusAttackDefenseAll::eval(
 }
 
 int gpsshogi::ProgressBonusAttackDefenseAll::eval(
-  const NumEffectState& state, const progress::ml::NewProgress& progress
+  const NumEffectState&, const progress::ml::NewProgress& progress
   ) const
 {
   Progress16 black_attack = progress.progressAttack(BLACK);
@@ -214,7 +214,7 @@ void gpsshogi::ProgressBonusAttackDefenseAll::featuresNonUniq(
 }
 
 void gpsshogi::ProgressBonusAttackDefenseAll::featuresNonUniq(
-  const osl::state::NumEffectState &state, 
+  const osl::state::NumEffectState &, 
   const progress_t& progress,
   index_list_t&diffs,
   int offset) const

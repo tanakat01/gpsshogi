@@ -84,7 +84,7 @@ gpsshogi::L1BallBase::projection(const valarray_t& v, double z)
   return mu;    
 }
 
-void gpsshogi::L1BallBase::iterationHead(int i, const valarray_t& w, double)
+void gpsshogi::L1BallBase::iterationHead(int /*i*/, const valarray_t& /*w*/, double)
 {
 }
 
@@ -109,7 +109,7 @@ void gpsshogi::L1BallBase::initializeEta(valarray_t& eta, double eta0) const
   eta = eta0;
 }
 
-void gpsshogi::L1BallBase::reduceEta(valarray_t& eta, int update_failed, const valarray_t& prev_sign, const valarray_t& gradient) const
+void gpsshogi::L1BallBase::reduceEta(valarray_t& eta, int /*update_failed*/, const valarray_t& /*prev_sign*/, const valarray_t& /*gradient*/) const
 {
   eta *= 0.125;
 }

@@ -42,7 +42,7 @@ namespace gpsshogi
       for (size_t i=0; i<dimension(); ++i)
 	setValue(i, piece_eval.flatValue(i));
     }
-    int evalWithUpdate(const NumEffectState& state,
+    int evalWithUpdate(const NumEffectState& /*state*/,
 		       Move moved, int last_value) const {
       return last_value + piece_eval.diff(moved);
     }
