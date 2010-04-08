@@ -1018,7 +1018,7 @@ void gpsshogi::King25EffectAttack::showAll(std::ostream &os) const
 }
 
 osl::MultiInt gpsshogi::King25EffectDefense::eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
-      CArray<MultiInt,2>& saved_state) const
+						  CArray<MultiInt,2>& /*saved_state*/) const
 {
   int black_effect, black_piece, white_effect, white_piece;
   countEffectAndPieces(false, state, osl::BLACK, black_effect, black_piece);
@@ -1162,7 +1162,7 @@ void gpsshogi::King25EffectYAttack::showAll(std::ostream &os) const
 
 osl::MultiInt gpsshogi::King25EffectYDefense::eval(
   const osl::state::NumEffectState &state, const MultiWeights& weights,
-      CArray<MultiInt,2>& saved_state) const
+  CArray<MultiInt,2>& /*saved_state*/) const
 {
   int black_effect, black_piece, white_effect, white_piece;
   int king_y_to_black, king_y_to_white;
@@ -2004,7 +2004,7 @@ osl::MultiInt gpsshogi::King25EffectEachXYStages::evalWithUpdateMulti(
 }
 
 
-int gpsshogi::KingXBlocked::index(const NumEffectState &state,
+int gpsshogi::KingXBlocked::index(const NumEffectState &/*state*/,
 				  Piece king, int diff) const
 {
   const int king_x = king.position().x();
@@ -2058,7 +2058,7 @@ bool gpsshogi::KingXBlocked::isBlocked(const NumEffectState &state,
 }
 
 osl::MultiInt gpsshogi::KingXBlocked::eval(const NumEffectState &state, const MultiWeights& weights,
-      CArray<MultiInt,2>& saved_state) const
+					   CArray<MultiInt,2>& /*saved_state*/) const
 {
   MultiInt val;
   const Piece black_king = state.getKingPiece<BLACK>();
@@ -2101,7 +2101,7 @@ void gpsshogi::KingXBlocked::featuresNonUniq(
   }
 }
 
-int gpsshogi::KingXBlockedY::index(const NumEffectState &state,
+int gpsshogi::KingXBlockedY::index(const NumEffectState &/*state*/,
 				   Piece king, int diff) const
 {
   const int king_x = king.position().x();
@@ -2317,14 +2317,14 @@ void gpsshogi::KingXBlocked3Y::featuresOneNonUniq(
 }
 
 
-int gpsshogi::AnagumaEmpty::index(const NumEffectState &state,
+int gpsshogi::AnagumaEmpty::index(const NumEffectState &/*state*/,
 				  Position king, Position target)
 {
   return std::abs(king.x() - target.x()) + std::abs(king.y() - target.y()) * 2;
 }
 
 osl::MultiInt gpsshogi::AnagumaEmpty::eval(const NumEffectState &state, const MultiWeights& weights,
-					   CArray<MultiInt,2>& saved_state) const
+					   CArray<MultiInt,2>& /*saved_state*/) const
 {
   MultiInt result;
   CArray<int, DIM> feature_count;

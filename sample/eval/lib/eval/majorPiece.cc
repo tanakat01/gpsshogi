@@ -221,7 +221,7 @@ void gpsshogi::RookPawnYX::featuresOneNonUniq(
 
 
 osl::MultiInt gpsshogi::AllMajor::eval(const NumEffectState &state, const MultiWeights& weights,
-				       CArray<MultiInt,2>& saved_state) const
+				       CArray<MultiInt,2>& /*saved_state*/) const
 {
   int black_major_count = 0;
   for (int i = PtypeTraits<ROOK>::indexMin;

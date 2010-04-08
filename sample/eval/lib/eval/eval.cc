@@ -63,7 +63,7 @@ Eval::maxActive() const
 }    
 
 boost::tuple<std::string, int, int> 
-gpsshogi::Eval::findFeature(size_t index) const
+gpsshogi::Eval::findFeature(size_t /*index*/) const
 {
   return boost::make_tuple("not_imlemented", 0, 0);
 }
@@ -216,7 +216,7 @@ PieceEval::showSummary(std::ostream& os) const
 /* ------------------------------------------------------------------------- */
 
 int gpsshogi::
-EvalComponent::evalWithUpdate(const NumEffectState& state, Move moved, int last_value) const
+EvalComponent::evalWithUpdate(const NumEffectState& state, Move, int) const
 {
   return eval(state);
 }
@@ -272,7 +272,7 @@ EvalComponentMulti::~EvalComponentMulti()
 
 osl::MultiInt gpsshogi::
 EvalComponentMulti::eval(const NumEffectState& state, const MultiWeights& weights,
-      CArray<MultiInt,2>& saved_state) const
+			 CArray<MultiInt,2>& /*saved_state*/) const
 {
   index_list_t features;
   featuresNonUniq(state, features, 0);
@@ -358,7 +358,7 @@ FeaturesOneNonUniq::showSummary(const Weights& w, std::ostream &os) const
 
 void gpsshogi::
 FeaturesOneNonUniq::showAllOne(const Weights& w,
-			       int n,
+			       int /*n*/,
 			       std::ostream &os) const
 {
   showSummary(w, os);

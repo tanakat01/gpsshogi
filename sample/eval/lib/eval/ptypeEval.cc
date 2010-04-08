@@ -85,7 +85,7 @@ PtypeCountFeatures::showAllOne(const Weights &weights,
 osl::MultiInt gpsshogi::PtypeCount::
 evalWithUpdateMulti(const NumEffectState& state, Move moved,
 		    const MultiInt &last_values,
-		    CArray<MultiInt,2>& save_state) const
+		    CArray<MultiInt,2>& /*save_state*/) const
 {
   if (moved.isPass())
     return last_values;
@@ -505,7 +505,7 @@ osl::MultiInt gpsshogi::PtypeYPawnY::
 evalWithUpdateMulti(const NumEffectState& state,
 		    Move moved,
 		    const MultiInt &last_values,
-		    CArray<MultiInt,2>& save_state) const
+		    CArray<MultiInt,2>& /*save_state*/) const
 {
   if (moved.isPass())
     return last_values;

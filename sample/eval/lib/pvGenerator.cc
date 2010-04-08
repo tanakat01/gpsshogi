@@ -159,7 +159,7 @@ KisenAnalyzer::splitFile(const std::string& file, size_t first, size_t last, int
 }
 
 void gpsshogi::
-KisenAnalyzer::splitFileWithMoves(const std::string& file, size_t first, size_t last, int num_assignment, double average_records, 
+KisenAnalyzer::splitFileWithMoves(const std::string& file, size_t first, size_t last, int num_assignment, double /*average_records*/, 
 				  RecordConfig *out, int& written, bool verbose)
 {
   if (num_assignment == 0 || first == last)
@@ -203,7 +203,7 @@ KisenAnalyzer::splitFileWithMoves(const std::string& file, size_t first, size_t 
 
 void gpsshogi::
 KisenAnalyzer::distributeJob(size_t split, RecordConfig *out, size_t kisen_start, size_t num_records,
-			     const std::vector<std::string>& files, size_t min_rating)
+			     const std::vector<std::string>& files, size_t /*min_rating*/)
 {
   size_t total = 0;
   vector<size_t> totals(files.size()+1), sizes(files.size());
@@ -310,7 +310,7 @@ Validator::isCrossValidation() const
 }
 
 void gpsshogi::
-Validator::forEachPosition(int record_id, int position_id, 
+Validator::forEachPosition(int /*record_id*/, int /*position_id*/, 
 			   Quiesce& quiesce, const NumEffectState& state, Move best_move)
 {
   const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
