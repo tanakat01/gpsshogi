@@ -220,6 +220,10 @@ public:
   {
     player->stopSearchNow();
   }
+  void needRestartNext()
+  {
+    usi_state.aborted = true;
+  }
 };
 boost::scoped_ptr<StatefulPlayer> player;
 
@@ -543,22 +547,31 @@ void setOption(std::string& line)
   if (name == "USI_Ponder") {
     std::string value;
     ss >> value_str >> value;
+    if (ponder_enabled != (value == "true")
+	&& player)
+      player->needRestartNext();
     ponder_enabled = (value == "true");
     return;
   }
   if (name == "LimitDepth") {
     int value;
     ss >> value_str >> value;
+    if (limit_depth != value && player)
+      player->needRestartNext();
     limit_depth = value;
   }
   else if (name == "BookDepth") {
     int value;
     ss >> value_str >> value;
+    if (book_depth != value && player)
+      player->needRestartNext();
     book_depth = value;
   }
   else if (name == "MultiPVWidth") {
     int value;
     ss >> value_str >> value;
+    if (multi_pv_width != value && player)
+      player->needRestartNext();
     multi_pv_width = value;
   }
   else if (name == "CSAFile") {
