@@ -149,9 +149,11 @@ public:
     {
       if (! ignore_moves.empty())
 	player->setRootIgnoreMoves(&ignore_moves, false);
-      boost::mutex::scoped_lock lk(go_stop_mutex);
-      ++search_count;
-      go_stop_condition.notify_all();
+      {
+	boost::mutex::scoped_lock lk(go_stop_mutex);
+	++search_count;
+	go_stop_condition.notify_all();
+      }
       if (byoyomi_extension > 0) {
 	assert(byoyomi > 0);
 	const osl::MilliSeconds::Interval b(byoyomi);
@@ -653,6 +655,14 @@ void play(std::istream& is, std::ostream& os)
     if (line.find("usinewgame") == 0)
       continue;
     if (line.find("stop") == 0) {
+      {
+	boost::mutex::scoped_lock lk(go_stop_mutex);
+	if (go_count <= bestmove_count) {
+	  std::cerr << "warning stop ignored (go " << go_count
+		    << " times, bestmove " << bestmove_count << " times)\n";
+	  continue;
+	}
+      }
       player->stopSearchNow();
       boost::mutex::scoped_lock lk(go_stop_mutex);
       while (go_count > bestmove_count)
