@@ -4,6 +4,7 @@
 #define GPSSHOGI_EVAL_PVGENERATOR_H
 
 #include "osl/state/numEffectState.h"
+#include "osl/progress/progress16.h"
 #include "osl/stat/average.h"
 #include "osl/stl/vector.h"
 #include <boost/shared_ptr.hpp>
@@ -56,7 +57,7 @@ namespace gpsshogi
     Result *result;
     static int quiesce_depth;
     static int use_percent;
-    static bool compare_pass;
+    static bool compare_pass, more_depth_in_opening;
   public:
     KisenAnalyzer(const RecordConfig&, const OtherConfig& , Result *result);
     virtual ~KisenAnalyzer();
@@ -79,7 +80,8 @@ namespace gpsshogi
 				   RecordConfig *out, int& written, bool verbose);
     virtual void init();
     virtual void forEachPosition(int record_id, int position_id, 
-				 Quiesce& quiesce, const osl::NumEffectState& state, osl::Move best_move)=0;
+				 Quiesce& quiesce, const osl::NumEffectState& state, 
+				 osl::Progress16, osl::Move best_move)=0;
     virtual bool isCrossValidation() const;
   };
 
@@ -92,7 +94,8 @@ namespace gpsshogi
 
   protected:
     void forEachPosition(int record_id, int position_id, 
-			 Quiesce& quiesce, const osl::NumEffectState& state, osl::Move best_move);
+			 Quiesce& quiesce, const osl::NumEffectState& state, 
+			 osl::Progress16, osl::Move best_move);
     bool isCrossValidation() const;
   };
 
@@ -114,7 +117,8 @@ namespace gpsshogi
   protected:
     void init();
     void forEachPosition(int record_id, int position_id, 
-			 Quiesce& quiesce, const osl::NumEffectState& state, osl::Move best_move);
+			 Quiesce& quiesce, const osl::NumEffectState& state, 
+			 osl::Progress16, osl::Move best_move);
     static bool limit_sibling_10;
   };
 }

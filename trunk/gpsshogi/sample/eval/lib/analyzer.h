@@ -4,6 +4,7 @@
 #define GPSSHOGI_LEARN_ANALYZER_H
 
 #include "instanceData.h"
+#include "pvVector.h"
 #include "osl/state/historyState.h"
 #include "osl/container/moveVector.h"
 #include "osl/stat/average.h"
@@ -69,9 +70,9 @@ namespace gpsshogi
   {
   public:
     static void analyzeLeaf(const NumEffectState& state, 
-			    const MoveVector& pv, Eval&,
+			    const PVVector& pv, Eval&,
 			    MoveData& data);
-    static void makeLeaf(HistoryState& state, const MoveVector& pv);
+    static void makeLeaf(HistoryState& state, const PVVector& pv);
 
     static boost::shared_ptr<InstanceData> 
     makeInstance(double turn_coef, const MoveData& selected, const MoveData& sibling,

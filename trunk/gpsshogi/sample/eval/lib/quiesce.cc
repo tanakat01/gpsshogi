@@ -3,6 +3,7 @@
 #include "quiesce.h"
 #include "osl/search/sortCaptureMoves.h"
 #include "osl/search/shouldPromoteCut.h"
+#include "osl/search/quiescenceGenerator.h"
 #include "osl/move_order/captureSort.h"
 #include "osl/checkmate/immediateCheckmate.h"
 #include "osl/eval/evalTraits.h"
@@ -16,6 +17,7 @@
 #include "osl/move_action/store.h"
 #include "osl/move_classifier/check_.h"
 #include "osl/rating/ratedMoveVector.h"
+#include <boost/foreach.hpp>
 #include <iostream>
 
 const size_t NoDebug = (size_t)-1;
@@ -28,6 +30,15 @@ const size_t debug_time = NoDebug;
 #endif
 
 #define LEARN_PVS
+
+std::ostream& 
+gpsshogi::operator<<(std::ostream& os, 
+		     const gpsshogi::PVVector& pv)
+{
+  BOOST_FOREACH(Move m, pv)
+    os << m << ' ';
+  return os << "\n";
+}
 
 gpsshogi::
 Table::Table()
@@ -74,14 +85,14 @@ Quiesce::clear()
     
 bool gpsshogi::
 Quiesce::quiesce(NumEffectState& state,
-		 int& value, MoveVector& pv)
+		 int& value, PVVector& pv)
 {
   return quiesce(state, value, pv, -infty(BLACK), infty(BLACK));
 }
 
 bool gpsshogi::
 Quiesce::quiesce(NumEffectState& state,
-		 int& value, MoveVector& pv, int alpha, int beta)
+		 int& value, PVVector& pv, int alpha, int beta)
 {
   assert(alpha != beta);
   history = pv;
@@ -168,6 +179,19 @@ Quiesce::generateTakeBack(MoveVector& out, Position to) const
   selectSeePlus(*state(), moves, out);
 }
 
+void gpsshogi::
+Quiesce::generateEscapeFromLastMove(MoveVector& moves, Move last_move) const
+{
+  typedef osl::PieceEval eval_t;
+  MoveVector all;
+  if (state()->getTurn() == BLACK)
+    search::QuiescenceGenerator<BLACK>::escapeFromLastMove<eval_t>(*state(), last_move, all);
+  else
+    search::QuiescenceGenerator<WHITE>::escapeFromLastMove<eval_t>(*state(), last_move, all);
+  for (size_t i=0; i<std::min(all.size(), (size_t)2); ++i)
+    moves.push_back(all[i]);
+}
+
 int gpsshogi::
 Quiesce::search(int alpha, int beta, int depth_left)
 {
@@ -199,7 +223,7 @@ Quiesce::search(int alpha, int beta, int depth_left)
   const bool is_king_in_check = state()->inCheck();
   Move best_move;
   assert(history.size() < this->pv.size());
-  MoveVector& cur_pv = pv[history.size()];
+  PVVector& cur_pv = pv[history.size()];
   cur_pv = history;
   // TODO: tsumero?
   const int stand_pat = eval_value->value();
@@ -209,7 +233,8 @@ Quiesce::search(int alpha, int beta, int depth_left)
     if (my_time == debug_time)
       std::cerr << "stand_pat " << stand_pat << "\n";
 #endif
-    if (eval::notLessThan(turn, stand_pat, beta)) {
+    if (eval::notLessThan(turn, stand_pat, beta)
+	|| history.size()+1 >= history.capacity()) {
       return stand_pat;
     }
     if (eval::betterThan(turn, stand_pat, best_value)) {
@@ -334,7 +359,7 @@ Quiesce::search(int alpha, int beta, int depth_left)
   // move generation
   MoveVector moves;
   if (is_king_in_check) {
-    GenerateEscapeKing::generate(*state(), moves);
+    GenerateEscapeKing::generateCheap(*state(), moves);
     if (moves.empty()) {
       record->setValue(my_time, checkmate_special_depth, -infty(turn));
       return -infty(turn);
@@ -351,6 +376,9 @@ Quiesce::search(int alpha, int beta, int depth_left)
     }
     else if (depth_left > 0) {
       generateTacticalMoves(moves);
+      if (root_depth_left == all_moves_depth + depth_left
+	  && ! history.empty())
+	generateEscapeFromLastMove(moves, history.back());
     } else {
       generateTakeBack(moves, history[history.size()-1].to());
     }

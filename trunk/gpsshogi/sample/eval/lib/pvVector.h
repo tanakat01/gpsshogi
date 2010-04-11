@@ -1,0 +1,20 @@
+/* pvVector.h
+ */
+#ifndef GPSSHOGI_PVVECTOR_H
+#define GPSSHOGI_PVVECTOR_H
+
+#include "osl/move.h"
+#include "osl/misc/fixedCapacityVector.h"
+namespace gpsshogi
+{
+  enum { PvMaxDepth = 32 };
+  struct PVVector : public osl::FixedCapacityVector<osl::Move,PvMaxDepth> 
+  {
+  };
+}
+
+#endif /* GPSSHOGI_PVVECTOR_H */
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

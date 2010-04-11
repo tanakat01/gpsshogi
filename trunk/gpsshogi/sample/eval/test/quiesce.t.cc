@@ -31,7 +31,7 @@ TEST(QuiesceTest, testPv)
 			  "P9+KY+KE+GI+KI+OU+KI+GI+KE+KY\n"
 			  "+\n").getInitialState()));
   
-  MoveVector pv;
+  gpsshogi::PVVector pv;
   int value;
   gpsshogi::PieceEval eval;
   gpsshogi::Quiesce quiesce(&eval, 1, 4);
@@ -45,7 +45,7 @@ TEST(QuiesceTest, testConstruct)
   {
     NumEffectState state((SimpleState(HIRATE)));
     gpsshogi::Quiesce quiesce(&eval);
-    MoveVector pv;
+    gpsshogi::PVVector pv;
     int value;
     quiesce.quiesce(state, value, pv);
     EXPECT_EQ(0, value);
@@ -70,7 +70,7 @@ TEST(QuiesceTest, testCapture)
 			   "P9+KY+KE+GI+KI+OU+KI+GI+KE+KY\n"
 			   "P+00FU\n"
 			   "+\n").getInitialState());
-    MoveVector pv;
+    gpsshogi::PVVector pv;
     int value;
     quiesce.quiesce(state, value, pv);
     EXPECT_EQ(Gold*2, value);
@@ -91,7 +91,7 @@ TEST(QuiesceTest, testCapture)
 			   "P9+KY+KE+GI+KI+OU+KI+GI+KE+KY\n"
 			   "P+00FU\n"
 			   "+\n").getInitialState());
-    MoveVector pv;
+    gpsshogi::PVVector pv;
     int value;
     quiesce.quiesce(state, value, pv);
     EXPECT_EQ(0, value);
@@ -109,7 +109,7 @@ TEST(QuiesceTest, testCapture)
 			   "P8 * +KA *  *  *  *  * +HI * \n"
 			   "P9+KY+KE+GI+KI+OU+KI+GI+KE+KY\n"
 			   "+\n").getInitialState());
-    MoveVector pv;
+    gpsshogi::PVVector pv;
     int value;
     quiesce.quiesce(state, value, pv);
     EXPECT_EQ(Rook*2, value);
@@ -127,7 +127,7 @@ TEST(QuiesceTest, testCapture)
 			   "P8 * +KA *  *  *  *  *  *  * \n"
 			   "P9+KY+KE+GI+KI+OU+KI+GI+KE+KY\n"
 			   "+\n").getInitialState());
-    MoveVector pv;
+    gpsshogi::PVVector pv;
     int value;
     quiesce.quiesce(state, value, pv);
     EXPECT_EQ(0, value);
@@ -145,7 +145,7 @@ TEST(QuiesceTest, testCapture)
 			   "P8 * +KA *  *  *  *  * +HI * \n"
 			   "P9+KY+KE+GI+KI+OU * +GI+KE+KY\n"
 			   "+\n").getInitialState());
-    MoveVector pv;
+    gpsshogi::PVVector pv;
     int value;
     quiesce.quiesce(state, value, pv);
     EXPECT_EQ(Rook*2 - Gold*2, value);
@@ -172,7 +172,7 @@ TEST(QuiesceTest, testCheckmate)
 			   "P9 *  *  * +OU *  *  *  *  * \n"
 			   "P-00AL\n"
 			   "+\n").getInitialState());
-    MoveVector pv;
+    gpsshogi::PVVector pv;
     int value;
     quiesce.quiesce(state, value, pv);
     EXPECT_EQ(quiesce.infty(BLACK), value);
@@ -193,7 +193,7 @@ TEST(QuiesceTest, testCheckmate)
 			   "P9 *  *  * +OU *  *  *  *  * \n"
 			   "P+00AL\n"
 			   "-\n").getInitialState());
-    MoveVector pv;
+    gpsshogi::PVVector pv;
     int value;
     quiesce.quiesce(state, value, pv);
     EXPECT_EQ(quiesce.infty(WHITE), value);
@@ -213,7 +213,7 @@ TEST(QuiesceTest, testCheckmate)
 			   "P8 * +KA * +GI *  *  * +HI * \n"
 			   "P9+KY+KE * +KI+OU+KI+GI+KE+KY\n"
 			   "-\n").getInitialState());
-    MoveVector pv;
+    gpsshogi::PVVector pv;
     int value;
     quiesce.quiesce(state, value, pv);
     EXPECT_LT(value, -Bishop*2);

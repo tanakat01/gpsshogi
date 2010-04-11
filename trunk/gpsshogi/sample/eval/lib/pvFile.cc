@@ -1,6 +1,7 @@
 /* pvFile.cc
  */
 #include "pvFile.h"
+#include "pvVector.h"
 
 gpsshogi::
 PVFileWriter::PVFileWriter(const char *filename)
@@ -27,7 +28,7 @@ PVFileWriter::newPosition(int record, int position)
 }
 
 void gpsshogi::
-PVFileWriter::addPv(const MoveVector& pv)
+PVFileWriter::addPv(const PVVector& pv)
 {
   assert(! pv.empty());
   gzwrite(fp, &pv[0], sizeof(Move)*pv.size());
@@ -57,7 +58,7 @@ PVFileReader::newPosition(int& record, int& position)
 }
 
 bool gpsshogi::
-PVFileReader::readPv(MoveVector& pv)
+PVFileReader::readPv(PVVector& pv)
 {
   pv.clear();
   Move m;
@@ -78,7 +79,7 @@ PVFileReader::count(const char *filename, int& num_position, int& num_pv)
 
   PVFileReader pr(filename);
   int record, position;
-  MoveVector pv;
+  PVVector pv;
   while (pr.newPosition(record, position)) {
     ++num_position;
     while (pr.readPv(pv))

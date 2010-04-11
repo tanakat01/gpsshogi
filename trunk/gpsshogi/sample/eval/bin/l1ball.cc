@@ -4,6 +4,7 @@
 #include "l1Ball.h"
 #include "analyzer.h"
 #include "pvFile.h"
+#include "pvVector.h"
 #include "pvGenerator.h"
 #include "rotateRecord.h"
 #include "osl/record/kisen.h"
@@ -281,7 +282,7 @@ void ProcessPVBase::operator()() const
 
   PVFileReader pr(filename.c_str());
   int record, position;
-  MoveVector pv_best, pv;
+  PVVector pv_best, pv;
 
   int cur_record=-1, cur_position=-1;
   NumEffectState state(kisen_file.getInitialState());
@@ -320,7 +321,7 @@ void ProcessPVBase::operator()() const
       double progress = 1.0*cur_position/moves.size(); // [0,1]
       double weight = weight_midgame ? (1.0 - abs(0.5-progress)) : 1.0;
       if (weight_winner && moves.size() < 256 
-	  && ((moves.size() % 2) == (cur_position % 2))) // moves[size] corresponds to toryo
+	  && (((int)moves.size() % 2) == (cur_position % 2))) // moves[size] corresponds to toryo
 	weight = std::min(0.5, weight);
       processInstance(turn_coef, selected, sibling, weight);
     }

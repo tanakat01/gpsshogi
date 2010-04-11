@@ -12,6 +12,7 @@
 #include "osl/search/shouldPromoteCut.h"
 #include "osl/progress/effect5x3.h"
 #include "osl/move_generator/legalMoves.h"
+#include "osl/progress/ml/newProgress.h"
 #include "osl/apply_move/applyMove.h"
 
 #include <boost/foreach.hpp>
@@ -23,6 +24,7 @@
 int gpsshogi::KisenAnalyzer::quiesce_depth = 4;
 int gpsshogi::KisenAnalyzer::use_percent = 100;
 bool gpsshogi::KisenAnalyzer::compare_pass = false;
+bool gpsshogi::KisenAnalyzer::more_depth_in_opening = false;
 bool gpsshogi::PVGenerator::limit_sibling_10 = false;
 
 gpsshogi::KisenAnalyzer::
@@ -107,30 +109,29 @@ void gpsshogi::KisenAnalyzer::operator()()
 #else
     Quiesce quiesce(config.my_eval, 1, quiesce_depth); 
 #endif
+    osl::progress::ml::NewProgress progress(state);
     stat::Average record_errors;
     for (size_t j=0; j<moves.size(); j++) {
-      const Position opponent_king 
-	= state.getKingPosition(alt(state.getTurn()));
       const Player turn = state.getTurn();
       // 自分の手番で相手の王が利きがある => 直前の手が非合法手
-      if (state.hasEffectBy(turn, opponent_king)) {
+      if (state.inCheck(alt(turn))) {
 	std::cerr << "e"; // state;
 	break;
       }
       if (config.max_progress < 16) {
-	progress::Effect5x3 progress(state);
 	if (progress.progress16().value() > config.max_progress)
 	  break;
       }
       if (! isCrossValidation() || (j+config.cross_validation_randomness) % 4 == 0) {
 	assert(j < moves.size());
-	forEachPosition(i, j, quiesce, state, moves[j]);
+	forEachPosition(i, j, quiesce, state, progress.progress16(), moves[j]);
 	if (isCrossValidation())
 	  record_errors.add(result->last_error);
       }
       result->node_count += quiesce.nodeCount();
       quiesce.clear();
       ApplyMoveOfTurn::doMove(state, moves[j]);
+      progress.update(state, moves[j]);
     }
 
     if (isCrossValidation())
@@ -311,14 +312,15 @@ Validator::isCrossValidation() const
 
 void gpsshogi::
 Validator::forEachPosition(int /*record_id*/, int /*position_id*/, 
-			   Quiesce& quiesce, const NumEffectState& state, Move best_move)
+			   Quiesce& quiesce, const NumEffectState& state, 
+			   osl::Progress16, Move best_move)
 {
   const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
   double cur_errors = 0.0;
   result->last_error = 0.0;
-  MoveVector pv;
+  PVVector pv;
   pv.push_back(best_move);
-  int best_value;
+  int best_value;  
   {
     NumEffectState new_state = state;
     ApplyMoveOfTurn::doMove(new_state, best_move);
@@ -395,15 +397,26 @@ PVGenerator::init()
 
 void gpsshogi::
 PVGenerator::forEachPosition(int record_id, int position_id, 
-			     Quiesce& quiesce, const NumEffectState& state, Move best_move)
+			     Quiesce& quiesce, const NumEffectState& state, 
+			     osl::Progress16 progress, Move best_move)
 {
-  MoveVector pv;
+  const bool in_opening = more_depth_in_opening && progress.value() == 0
+    && ((record_id+position_id)%3 == 0);
+
+  PVVector pv;
   pv.push_back(best_move);
   int best_value;
+  const int full_depth = quiesce.fullWidthDepth();
+  const int quiesce_depth = quiesce.quiesceDepth();
   {
     NumEffectState new_state = state;
     ApplyMoveOfTurn::doMove(new_state, best_move);
-    if (! quiesce.quiesce(new_state, best_value, pv))
+    if (in_opening)
+      quiesce.setDepth(0, quiesce_depth);
+    const bool good_pv = quiesce.quiesce(new_state, best_value, pv);
+    if (in_opening)
+      quiesce.setDepth(full_depth, quiesce_depth);
+    if (! good_pv)
       return;
 #ifdef DEBUG_ALL
     std::cerr << "*BEST*\n" << new_state << pv;
@@ -411,7 +424,9 @@ PVGenerator::forEachPosition(int record_id, int position_id,
   }
   if (abs(best_value) == quiesce.infty(BLACK))
     return;
-
+#ifdef WATCH_PV
+  std::cerr << state << pv;
+#endif
   pw->newPosition(record_id, position_id);
   pw->addPv(pv);
 
@@ -423,49 +438,73 @@ PVGenerator::forEachPosition(int record_id, int position_id,
   const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
   double cur_errors = 0.0;
   size_t move_id = 0;
-  vector<std::pair<int,MoveVector> > values;
-  values.reserve(moves.size());
-  for (MoveVector::const_iterator p=moves.begin(); p!=moves.end(); ++p, ++move_id) {
-    if (*p == best_move)
-      continue;
-    if (! p->isPass()
-	&& osl::search::ShouldPromoteCut::canIgnoreAndNotDrop(*p)
-	&& state.hasEffectBy(alt(p->player()), p->to()))
-      continue;
-
-    pv.clear();
-    int value;
-    {
-      NumEffectState new_state = state;
-      ApplyMoveOfTurn::doMove(new_state, *p);
-      pv.push_back(*p);
-      const int width = (int)(config.window_by_pawn*config.my_eval->pawnValue());
-      if (! quiesce.quiesce(new_state, value, pv, best_value - width, best_value + width))
+  typedef vector<std::pair<int,PVVector> > vector_t;
+  vector_t values;
+  values.reserve(in_opening ? moves.size()*2 : moves.size());
+  for (int d=0; d<(in_opening ? 2 : 1); ++d) 
+  {
+    if (in_opening)
+      quiesce.setDepth((d == 0) ? 2 : 0, quiesce_depth);
+    for (MoveVector::const_iterator p=moves.begin(); p!=moves.end(); ++p, ++move_id) {
+      if (*p == best_move)
 	continue;
-    }
-    if (abs(value) == quiesce.infty(BLACK))
-      continue;
-#ifdef DEBUG_PV
-    {
-      HistoryState stack;
-      Analyzer::makeLeaf(stack, pv);
-      if (stack.state.inCheck(BLACK) || stack.state.inCheck(WHITE)) {
-	// continue;
-	std::cerr << state << pv << value << "\n" << record_id << " "
-		  << position_id << " " << move_id << "\n";
-      }
+      if (! p->isPass()
+	  && osl::search::ShouldPromoteCut::canIgnoreAndNotDrop(*p)
+	  && state.hasEffectBy(alt(p->player()), p->to()))
+	continue;
 
-      assert(! stack.state.inCheck(BLACK));
-      assert(! stack.state.inCheck(WHITE));
-    }
+      pv.clear();
+      int value;
+      {
+	NumEffectState new_state = state;
+	ApplyMoveOfTurn::doMove(new_state, *p);
+	pv.push_back(*p);
+	const int width = (int)(config.window_by_pawn*config.my_eval->pawnValue());
+	if (! quiesce.quiesce(new_state, value, pv, best_value - width, best_value + width))
+	  continue;
+      }
+      if (abs(value) == quiesce.infty(BLACK))
+	continue;
+      if (d > 0 && pv.size() > 2)
+	break;
+#ifdef WATCH_PV
+      if (p - moves.begin() < 4)
+	std::cerr << pv;
 #endif
-    cur_errors += SigmoidUtil::tx((value - best_value)*turn_coef, config.my_eval->pawnValue());
-    values.push_back(std::make_pair(value*turn_coef, pv));
+#ifdef DEBUG_PV
+      {
+	HistoryState stack;
+	Analyzer::makeLeaf(stack, pv);
+	if (stack.state.inCheck(BLACK) || stack.state.inCheck(WHITE)) {
+	  // continue;
+	  std::cerr << state << pv << value << "\n" << record_id << " "
+		    << position_id << " " << move_id << "\n";
+	}
+
+	assert(! stack.state.inCheck(BLACK));
+	assert(! stack.state.inCheck(WHITE));
+      }
+#endif
+      cur_errors += SigmoidUtil::tx((value - best_value)*turn_coef, config.my_eval->pawnValue());
+      values.push_back(std::make_pair(value*turn_coef, pv));
+    }
   }
-  std::sort(values.begin(), values.end());
-  result->toprated.add(values.back().first <= best_value*turn_coef);
-  result->toprated_strict.add(values.back().first < best_value*turn_coef);
-  if (limit_sibling_10) {
+  if (in_opening)	// restore
+    quiesce.setDepth(full_depth, quiesce_depth);
+  if (values.empty())
+    return;
+  if (! limit_sibling_10) 
+  {
+    vector_t::const_iterator p
+      = std::max_element(values.begin(), values.end());
+    result->toprated.add(p->first <= best_value*turn_coef);
+    result->toprated_strict.add(p->first < best_value*turn_coef);    
+  }
+  else
+  {
+    std::sort(values.begin(), values.end());
+    result->toprated.add(values.back().first <= best_value*turn_coef);
+    result->toprated_strict.add(values.back().first < best_value*turn_coef);
     size_t i=0;
     for (;i<values.size(); ++i) 
       if (values[i].first > best_value*turn_coef)
@@ -482,4 +521,5 @@ PVGenerator::forEachPosition(int record_id, int position_id,
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2
+// ;;; coding:utf-8
 // ;;; End:
