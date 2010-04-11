@@ -4,6 +4,7 @@
 #define GPSSHOGI_LEARN_QUIESCE_H
 
 #include "eval/eval.h"
+#include "pvVector.h"
 #include "osl/hash/hashKey.h"
 #include "osl/state/historyState.h"
 #include "osl/container/moveVector.h"
@@ -58,17 +59,19 @@ namespace gpsshogi
     Record *allocate(const HashKey&);
     void clear();
   };
+
   class Quiesce
   {
+  private:
     Eval *eval;			// acquaintance
     HistoryState history_state;
     HashKey key;
     Table table;
     int all_moves_depth, quiesce_depth;
     int root_depth_left;
-    MoveVector history;
+    PVVector history;
     size_t time;
-    vector<MoveVector> pv;
+    vector<PVVector> pv;
     uint64_t node_count;
     boost::scoped_ptr<EvalValueStack> eval_value;
   public:
@@ -77,14 +80,22 @@ namespace gpsshogi
     
     /** return false if pv is sceptical */
     bool quiesce(NumEffectState& state,
-		 int& value, MoveVector& pv);
+		 int& value, PVVector& pv);
     bool quiesce(NumEffectState& state,
-		 int& value, MoveVector& pv, int alpha, int beta);
+		 int& value, PVVector& pv, int alpha, int beta);
+    void setDepth(int all, int quiesce) 
+    {
+      all_moves_depth = all;
+      quiesce_depth = quiesce;
+    }
+    int fullWidthDepth() const { return all_moves_depth; }
+    int quiesceDepth() const { return quiesce_depth; }
   private:
     int search(int alpha, int beta, int depth_left);
     void generateAllMoves(MoveVector&) const;
     void generateAllMovesSeePlus(MoveVector&, int threshold) const;
     void generateTacticalMoves(MoveVector&) const;
+    void generateEscapeFromLastMove(MoveVector&, Move last_move) const;
     void generateTakeBack(MoveVector&, Position) const;
     void selectSeePlus(const NumEffectState&, const MoveVector&, MoveVector&, int threshold=0) const;
   public:
@@ -99,6 +110,7 @@ namespace gpsshogi
 
     const NumEffectState *state() const { return &history_state.state(); }
   };
+  std::ostream& operator<<(std::ostream&, const gpsshogi::PVVector&);
 }
 
 #endif /* GPSSHOGI_LEARN_QUIESCE_H */

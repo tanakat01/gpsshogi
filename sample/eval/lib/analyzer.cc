@@ -8,6 +8,7 @@
 #include "osl/apply_move/applyMove.h"
 #include "osl/eval/pieceEval.h"
 #include <boost/thread/mutex.hpp>
+#include <boost/foreach.hpp>
 #include <ext/algorithm>
 #include <iostream>
 #include <cstdio>
@@ -47,16 +48,15 @@ std::ostream& gpsshogi::operator<<(std::ostream& os, const gpsshogi::MoveData& m
 /* ------------------------------------------------------------------------- */
 
 void gpsshogi::
-Analyzer::makeLeaf(HistoryState& state, const MoveVector& pv)
+Analyzer::makeLeaf(HistoryState& state, const PVVector& pv)
 {
-  for (MoveVector::const_iterator p=pv.begin(); p!=pv.end(); ++p) {
-    state.makeMove(*p);
-  }
+  BOOST_FOREACH(Move m, pv)
+    state.makeMove(m);
 }
 
 void gpsshogi::
 Analyzer::analyzeLeaf(const NumEffectState& state_org, 
-		      const MoveVector& pv, Eval& eval,
+		      const PVVector& pv, Eval& eval,
 		      MoveData& data)
 {
   HistoryState state(state_org);

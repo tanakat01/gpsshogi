@@ -1,15 +1,16 @@
 /* pvFile.h
  */
-#ifndef _PVFILE_H
-#define _PVFILE_H
+#ifndef GPSSHOGI_PVFILE_H
+#define GPSSHOGI_PVFILE_H
 
+#include "pvVector.h"
 #include "osl/container/moveVector.h"
 #include <zlib.h>
 
 namespace gpsshogi
 {
   using namespace osl;
-  /** 
+  /**
    * file := [record-id, position-id, pv*, MOVE_INVALID]*
    * pv := MOVE+ MOVE_INVALID
    */
@@ -22,7 +23,7 @@ namespace gpsshogi
     ~PVFileWriter();
 
     void newPosition(int record, int position);
-    void addPv(const MoveVector&);
+    void addPv(const PVVector&);
   };
   class PVFileReader
   {
@@ -32,7 +33,7 @@ namespace gpsshogi
     ~PVFileReader();
 
     bool newPosition(int& record, int& position);
-    bool readPv(MoveVector&);
+    bool readPv(PVVector&);
 
     static int countPosition(const char *filename);
     static void count(const char *filename, int& position, int& pv);

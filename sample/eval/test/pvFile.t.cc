@@ -19,7 +19,7 @@ TEST(PvFileTest, testConstruct)
 
 TEST(PvFileTest, testRW)
 {
-  MoveVector pv;
+  PVVector pv;
   pv.push_back(Move(Position(7,7),Position(7,6),PAWN,PTYPE_EMPTY,false,BLACK));
   pv.push_back(Move(Position(3,3),Position(3,4),PAWN,PTYPE_EMPTY,false,WHITE));
   {
@@ -41,7 +41,7 @@ TEST(PvFileTest, testRW)
     EXPECT_EQ(3, r);
     EXPECT_EQ(4, p);
 
-    MoveVector pv2;
+    PVVector pv2;
     pr.readPv(pv2);
     EXPECT_EQ(pv.size(), pv2.size());
     EXPECT_TRUE(std::equal(pv.begin(), pv.end(), pv2.begin()));
