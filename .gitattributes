@@ -1,1 +1,2 @@
 /data/joseki.dat filter=lfs diff=lfs merge=lfs -text
+/trunk/gpsshogi/data/joseki.dat filter=lfs diff=lfs merge=lfs -text
