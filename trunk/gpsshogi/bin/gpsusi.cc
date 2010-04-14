@@ -53,12 +53,18 @@ int limit_depth = 10, book_depth = 30, multi_pv_width = 0;
 std::string csa_file = "";
 std::string input_log_file = "";
 std::string error_log_file = "";
-// set option ÂĞ±ş¤Ë¤·¤Æ¤âÎÉ¤¤¤±¤É¤¢¤Ş¤ê¼ûÍ×¤Ê¤¤¤«¤â
+int verbose = 0;
+// set option å¯¾å¿œã«ã—ã¦ã‚‚è‰¯ã„ã‘ã©ã‚ã¾ã‚Šéœ€è¦ãªã„ã‹ã‚‚
 #ifdef MINIMAL
 const int book_width_root = 16, book_width = 3;
 #else
 const int book_width_root = 16, book_width = 10;
 #endif
+
+bool is_verbose()
+{
+  return debug || verbose || ponder_enabled || error_log_file != "";
+}
 
 volatile int go_count = 0;
 volatile int bestmove_count = 0;
@@ -139,7 +145,7 @@ public:
   }
   void search()
   {
-    if (debug || ponder_enabled || error_log_file != "")
+    if (is_verbose())
       std::cerr << state.state() << "\n";
     assert(state.state().getTurn() == my_turn);
     if (initial_time[BLACK] < 0) initial_time[BLACK] = bwtime[BLACK];
@@ -189,7 +195,7 @@ public:
     }
     std::string result = "bestmove " + record::usi::show(ret.move);
     std::cout << result << "\n" << std::flush;
-    if (debug || ponder_enabled || error_log_file != "")
+    if (is_verbose())
       std::cerr << "sent: " << result << "\n";
     suspend_reading = false;
     player->setRootIgnoreMoves(0, false);
@@ -427,7 +433,7 @@ void play_by_book(int depth_limit)
   {
     game_playing::GameState state(input_state->initial_state);
     game_playing::WeightTracer tracer
-      (book, (debug || error_log_file != ""), book_width_root, book_width);
+      (book, is_verbose(), book_width_root, book_width);
     BOOST_FOREACH(Move m, input_state->moves) {
       tracer.update(m);
       state.pushMove(m);
@@ -438,14 +444,14 @@ void play_by_book(int depth_limit)
 	  && (! state.isIllegal(best_move))) {
 	std::string result = "bestmove " + record::usi::show(best_move);
 	std::cout << result << "\n" << std::flush;
-	if (debug || error_log_file != "")
+	if (is_verbose())
 	  std::cerr << "sent: " << result << "\n";
 	return;
       }
     }
   }
   std::cout << "bestmove pass\n" << std::flush;
-  if (debug || error_log_file != "")
+  if (is_verbose())
     std::cerr << "sent: " << "bestmove pass\n";
 }
 
@@ -501,6 +507,12 @@ void read_config_file()
 	error_log_file = value;
       continue;
     }
+    if (key == "Verbose") {
+      int value;
+      if (is >> value)
+	verbose = value;
+      continue;
+    }
 #ifdef OSL_SMP
 #  ifndef MINIMAL
     if (key == "Thread") {
@@ -523,7 +535,7 @@ void write_config_file()
   os << "MultiPVWidth " << multi_pv_width << "\n";
   os << "CSAFile " << csa_file << "\n";
   os << "InputLogFile " << input_log_file << "\n";
-  os << "ErrorLogFile " << error_log_file << "\n";
+  os << "Verbose " << verbose << "\n";
   os << "Thread " << OslConfig::numCPUs() << "\n";
 }
 
@@ -536,12 +548,15 @@ void setOption(std::string& line)
   // for safety against human errors, ignore options that can be fixed in advance.
   if (name == "USI_Hash") {
     size_t value;
-    ss >> value_str >> value;
-    value = std::max(value, (size_t)300);
-    value *= 1024*1024;
-    value = std::min(value, OslConfig::memoryUseLimit());
-    OslConfig::setMemoryUseLimit(value);
-    return;
+    if (ss >> value_str >> value) {
+      value = std::max(value, (size_t)300);
+      value *= 1024*1024;
+      value = std::min(value, OslConfig::memoryUseLimit());
+      OslConfig::setMemoryUseLimit(value);
+      return;
+    } else {
+      std::cerr << "error setoption " << line << "\n";
+    }
   }
 #endif
   if (name == "USI_Ponder") {
@@ -555,24 +570,33 @@ void setOption(std::string& line)
   }
   if (name == "LimitDepth") {
     int value;
-    ss >> value_str >> value;
-    if (limit_depth != value && player)
-      player->needRestartNext();
-    limit_depth = value;
+    if (ss >> value_str >> value) {
+      if (limit_depth != value && player)
+	player->needRestartNext();
+      limit_depth = value;
+    } else {
+      std::cerr << "error setoption " << line << "\n";
+    }
   }
   else if (name == "BookDepth") {
     int value;
-    ss >> value_str >> value;
-    if (book_depth != value && player)
-      player->needRestartNext();
-    book_depth = value;
+    if (ss >> value_str >> value) {
+      if (book_depth != value && player)
+	player->needRestartNext();
+      book_depth = value;
+    } else {
+      std::cerr << "error setoption " << line << "\n";
+    }
   }
   else if (name == "MultiPVWidth") {
     int value;
-    ss >> value_str >> value;
-    if (multi_pv_width != value && player)
-      player->needRestartNext();
-    multi_pv_width = value;
+    if (ss >> value_str >> value) {
+      if (multi_pv_width != value && player)
+	player->needRestartNext();
+      multi_pv_width = value;
+    } else {
+      std::cerr << "error setoption " << line << "\n";
+    }
   }
   else if (name == "CSAFile") {
     std::string value;
@@ -588,14 +612,25 @@ void setOption(std::string& line)
     std::string value;
     ss >> value_str >> value;
     error_log_file = value;
-    if (error_log_file != "")
-      freopen(error_log_file.c_str(), "w", stderr);
+  }
+  else if (name == "Verbose") {
+    int value;
+    if (ss >> value_str >> value) {
+      if (verbose != value && player)
+	player->needRestartNext();
+      verbose = value;
+    } else {
+      std::cerr << "error setoption " << line << "\n";
+    }
   }
 #ifndef MINIMAL
   else if (name == "Thread") {
     int value;
-    ss >> value_str >> value;
-    OslConfig::setNumCPUs(value);
+    if (ss >> value_str >> value) {
+      OslConfig::setNumCPUs(value);
+    } else {
+      std::cerr << "error setoption " << line << "\n";
+    }
   }
 #endif
   write_config_file();
@@ -628,6 +663,7 @@ void play(std::istream& is, std::ostream& os)
      << ((input_log_file != "") ? input_log_file : std::string("<empty>")) << "\n";
   os << "option name ErrorLogFile type string default "
      << ((error_log_file != "") ? error_log_file : std::string("<empty>")) << "\n";
+  os << "option name Verbose type spin default " << verbose << " min 0 max 1\n";
 #  ifdef OSL_SMP
   os << "option name Thread type spin default " << OslConfig::numCPUs() << " min 1 max "
      << std::max(1, osl::misc::ncores()) << "\n";
@@ -638,8 +674,6 @@ void play(std::istream& is, std::ostream& os)
     input_log_stream.reset(new std::ofstream(input_log_file.c_str()));
     *input_log_stream << line << "\n" << std::flush;
   }
-  if (error_log_file != "")
-    freopen(error_log_file.c_str(), "w", stderr);
     
   while (true) {
     if (debug)
@@ -655,9 +689,15 @@ void play(std::istream& is, std::ostream& os)
     if (input_log_stream)
       *input_log_stream << line << "\n" << std::flush;
     if (line == "isready") {
-      eval::ml::OpenMidEndingEval::setUp();
-      progress::ml::NewProgress::setUp();
-      rating::StandardFeatureSet::instance();
+      static bool initalized = false;
+      if (! initalized) {
+	if (error_log_file != "")
+	  freopen(error_log_file.c_str(), "w", stderr);
+	eval::ml::OpenMidEndingEval::setUp();
+	progress::ml::NewProgress::setUp();
+	rating::StandardFeatureSet::instance();
+	initalized = true;
+      }
       os << "readyok\n";
       if (debug)
 	std::cerr << "readyok\n";
@@ -968,8 +1008,7 @@ game_playing::ComputerPlayer *makePlayer(Player turn, const SimpleState& initial
   {
     search_player->setTableLimit(3000000, 200);
   }
-  search_player->setVerbose((debug || ponder_enabled || error_log_file != "")
-			    ? 2 : 0);
+  search_player->setVerbose(is_verbose() ? 2 : 0);
   search_player->setDepthLimit(limit_depth*200, 400, 200);
   bool use_book = book_depth > 0;
   {
@@ -984,7 +1023,7 @@ game_playing::ComputerPlayer *makePlayer(Player turn, const SimpleState& initial
   }
   if (use_book) {
     game_playing::WeightTracer *tracer = new game_playing::WeightTracer
-      (book, (debug || ponder_enabled || error_log_file != ""), book_width_root, book_width);
+      (book, is_verbose(), book_width_root, book_width);
     game_playing::BookPlayer *player
       = new game_playing::BookPlayer(tracer, result);
     player->setBookLimit(book_depth);
