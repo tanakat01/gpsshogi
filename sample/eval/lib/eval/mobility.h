@@ -32,7 +32,7 @@ namespace gpsshogi
       const int x = (rook.position().x() > 5 ?
 		     10 - rook.position().x() : rook.position().x());
       return x - 1 + 5 * ((rook.isPromoted() ? 1 : 0) +
-			  2 * (vertical ? 1 : 0));
+			  2 * ((vertical ? 1 : 0) + 2 * count));
     }
   public:
     RookMobilityX() : FeaturesOneNonUniq(9 * 2 * 2 * 5) { }
@@ -51,7 +51,7 @@ namespace gpsshogi
       const int y = (rook.owner() == BLACK ?
 		     rook.position().y() : 10 - rook.position().y());
       return y - 1 + 9 * ((rook.isPromoted() ? 1 : 0) +
-			  2 * (vertical ? 1 : 0));
+			  2 * ((vertical ? 1 : 0) + 2 * count));
     }
   public:
     RookMobilityY() : FeaturesOneNonUniq(9 * 2 * 2 * 9) { }
