@@ -588,6 +588,8 @@ void setOption(std::string& line)
     std::string value;
     ss >> value_str >> value;
     error_log_file = value;
+    if (error_log_file != "")
+      freopen(error_log_file.c_str(), "w", stderr);
   }
 #ifndef MINIMAL
   else if (name == "Thread") {
