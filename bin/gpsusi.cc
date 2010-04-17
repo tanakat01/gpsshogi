@@ -351,6 +351,12 @@ struct GoMateThread
 {
   struct NotifyLock
   {
+    NotifyLock()
+    {
+      boost::mutex::scoped_lock lk(go_stop_mutex);
+      ++search_count;
+      go_stop_condition.notify_all();
+    }
     ~NotifyLock()
     {
       boost::mutex::scoped_lock lk(go_stop_mutex);
@@ -370,11 +376,6 @@ void GoMateThread::operator()()
 {
   NotifyLock lock;
   NumEffectState state(input_state->currentState());
-  {
-    boost::mutex::scoped_lock lk(go_stop_mutex);
-    ++search_count;
-    go_stop_condition.notify_all();
-  }
 #if (! defined ALLOW_KING_ABSENCE)
   if (state.getKingPosition(state.getTurn()).isPieceStand()) {
     std::cout << "checkmate notimplemented\n";
@@ -807,10 +808,10 @@ void play(std::istream& is, std::ostream& os)
     }
     if (line.find("go") == 0) {
       boost::mutex::scoped_lock lk(go_stop_mutex);
-      if (go_count > bestmove_count) {
-	std::cerr << "warning go ignored (go " << go_count
+      while (go_count > bestmove_count) {
+	std::cerr << "delay go (go " << go_count
 		  << " times, bestmove " << bestmove_count << " times)\n";
-	continue;
+	go_stop_condition.wait(lk);
       }
       last_go_is_checkmate = false;
     }
