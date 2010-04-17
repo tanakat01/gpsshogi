@@ -393,16 +393,18 @@ void GoMateThread::operator()()
 #ifdef OSL_DFPN_SMP
   boost::thread thread(GoMate(dfpn, state, path, checkmate_move, pv, result));
   boost::this_thread::sleep(boost::posix_time::milliseconds(450));
-  while (true) {
+  for (int i=0; true; ++i) {
     double elapsed = start.elapsedSeconds();
     size_t node_count = dfpn.nodeCount();
-    double memory = OslConfig::memoryUseRatio();
-    std::cout << "info time " << static_cast<int>(elapsed*1000)
-	      << " nodes " << node_count << " nps " << static_cast<int>(node_count/elapsed)
-	      << " hashfull " << static_cast<int>(memory*1000) << "\n";
+    if (i % 4 == 0) {
+      double memory = OslConfig::memoryUseRatio();
+      std::cout << "info time " << static_cast<int>(elapsed*1000)
+		<< " nodes " << node_count << " nps " << static_cast<int>(node_count/elapsed)
+		<< " hashfull " << static_cast<int>(memory*1000) << "\n";
+    }
     if ((seconds*0.94-elapsed)*1000 < 110 || stop_checkmate)
       break;
-    double wait = std::min((seconds*0.94-elapsed)*1000 - 100, 1000.0);
+    double wait = std::min((seconds*0.94-elapsed)*1000 - 100, 250.0);
     boost::this_thread::sleep(boost::posix_time::milliseconds((size_t)wait));
   }
   dfpn.stopNow();
@@ -772,6 +774,8 @@ void play(std::istream& is, std::ostream& os)
 	input_state.reset(new UsiState);
       try {
 	record::usi::parse(line.substr(8), input_state->initial_state, input_state->moves);
+	if (is_verbose())
+	  std::cerr << "new position " << input_state->moves.size() << "\n";
       }
       catch (std::exception& e) {
 	std::cerr << "usi parse error " << e.what() << "\n";
