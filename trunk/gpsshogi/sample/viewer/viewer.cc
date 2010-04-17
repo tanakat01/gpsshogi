@@ -240,6 +240,12 @@ void Viewer::openKi2(const std::string &fileName)
   showPage(kifuViewer);
 }
 
+void Viewer::openUsi(const std::string &fileName)
+{
+  kifuViewer->open(new UsiFile(fileName.c_str()));
+  showPage(kifuViewer);
+}
+
 void Viewer::open(const std::string &fileName, int index)
 {
   kifuViewer->open(new KisenFile(fileName.c_str(), index));
@@ -297,7 +303,8 @@ void Viewer::open()
   filters << "Kisen (*.kpf *.kif)";
   filters << "CSA (*.csa)";
   filters << "Kakinoki (*.kif)";
-  filters << "Shogi files (*.csa *.kpf *.kif *.ki2)";
+  filters << "Usi (*.usi)";
+  filters << "Shogi files (*.csa *.kpf *.kif *.ki2 *.usi)";
   dialog->setFilters(filters);
   if (dialog->exec() == QDialog::Accepted)
   {
@@ -306,6 +313,10 @@ void Viewer::open()
     if (selectedFile.endsWith(".csa"))
     {
       open(fileName);
+    }
+    else if (selectedFile.endsWith(".usi"))
+    {
+      openUsi(fileName);
     }
     else if (selectedFile.endsWith(".ki2"))
     {
@@ -421,6 +432,8 @@ void Viewer::openUrl(bool reload)
       openKakinoki(filename);
     else if (http->getFilename().endsWith(".ki2"))
       openKi2(filename);
+    else if (http->getFilename().endsWith(".usi"))
+      openUsi(filename);
     else
       open(filename);
     kifuViewer->toLastState();
@@ -725,6 +738,18 @@ void Viewer::copyBoardAndMoves()
 {
   TabChild *child = (TabChild *)currentPage();
   child->copyBoardAndMoves();
+}
+
+void Viewer::copyUsi()
+{
+  TabChild *child = (TabChild *)currentPage();
+  child->copyUsi();
+}
+
+void Viewer::copyBoardAndMovesUsi()
+{
+  TabChild *child = (TabChild *)currentPage();
+  child->copyBoardAndMovesUsi();
 }
 
 QString Viewer::getFilename()

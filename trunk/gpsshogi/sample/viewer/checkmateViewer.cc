@@ -401,7 +401,7 @@ void CheckMoveViewer::showContextMenu(Q3PopupMenu *contextMenu)
 	  this, SLOT(showMovesInKanji()));
 }
 
-void CheckMoveViewer::showRecord(const osl::checkmate::DfpnRecord& record)
+void CheckMoveViewer::showRecord(const osl::checkmate::DfpnRecord& /*record*/)
 {
 #if 0 
   if (! record)

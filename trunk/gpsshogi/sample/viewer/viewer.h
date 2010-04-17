@@ -51,6 +51,7 @@ public:
   osl::Player turn() const;
   const osl::state::SimpleState& getState();
   void open(const std::string& fileName); // csa
+  void openUsi(const std::string& fileName);
   void openKakinoki(const std::string& fileName); // kakinoki
   void openKi2(const std::string& fileName); // ki2
   void open(const std::string& fileName, int index); // kisen
@@ -93,6 +94,8 @@ public slots:
   void exportCurrent();
   void copy();
   void copyBoardAndMoves();
+  void copyUsi();
+  void copyBoardAndMovesUsi();
   void setOrientation(bool gote);
   void enableEffect(bool on);
   void highlightLastMove(bool on);

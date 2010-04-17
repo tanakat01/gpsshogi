@@ -15,6 +15,7 @@
 #include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/state/numEffectState.h"
 #include "osl/record/csa.h"
+#include "osl/record/usi.h"
 #include "osl/record/csaRecord.h"
 #include "osl/record/csaIOError.h"
 #include "osl/record/kisen.h"
@@ -645,6 +646,24 @@ void csaShow(const std::vector<string>& params)
   os << board->getState();
 }
 
+void usiShow(const std::vector<string>& params)
+{
+  if (params.size() == 1) {
+    std::cout << "position " 
+	      << record::usi::show(board->getState())
+	      << std::endl;
+    return;
+  }
+  std::ofstream os(params[1].c_str());
+  os << "position " 
+     << record::usi::show(board->getState())
+     << std::endl;
+}
+void usiHistory(const std::vector<string>& /*params*/)
+{
+  board->showUsiHistory();
+}
+
 void myshogi(const std::vector<string>& params)
 {
   if (params.size() == 1) {
@@ -1238,6 +1257,8 @@ void setCommandsMain(MyContainer& container)
   container.push_back( MyElement( "rating",     gpsshell::rating ) );
   container.push_back( MyElement( "annotate",   gpsshell::annotate ) );
   container.push_back( MyElement( "csashow",    gpsshell::csaShow ) );
+  container.push_back( MyElement( "usishow",    gpsshell::usiShow ) );
+  container.push_back( MyElement( "usihistory", gpsshell::usiHistory ) );
   container.push_back( MyElement( "myshogi",    gpsshell::myshogi ) );
   container.push_back( MyElement( "showstates", gpsshell::showStates ) );
   container.push_back( MyElement( "set_black_color",  gpsshell::setBlackColor ) );
