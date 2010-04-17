@@ -69,6 +69,8 @@ bool is_verbose()
 volatile int go_count = 0;
 volatile int bestmove_count = 0;
 volatile int search_count = 0;
+volatile bool last_go_is_checkmate = false;
+volatile bool stop_checkmate = false;
 boost::mutex go_stop_mutex;
 boost::condition go_stop_condition;
 
@@ -345,8 +347,28 @@ struct GoMate
 };
 #endif
 
-void do_checkmate(double seconds)
+struct GoMateThread
 {
+  struct NotifyLock
+  {
+    ~NotifyLock()
+    {
+      boost::mutex::scoped_lock lk(go_stop_mutex);
+      ++bestmove_count;
+      go_stop_condition.notify_all();
+      stop_checkmate = false;
+    }
+  };
+  double seconds;
+  explicit GoMateThread(double s) : seconds(s)
+  {
+  }
+  void operator()();
+};
+
+void GoMateThread::operator()() 
+{
+  NotifyLock lock;
   NumEffectState state(input_state->currentState());
 #if (! defined ALLOW_KING_ABSENCE)
   if (state.getKingPosition(state.getTurn()).isPieceStand()) {
@@ -362,7 +384,7 @@ void do_checkmate(double seconds)
   if (debug)
     std::cerr << state;
 #ifdef OSL_DFPN_SMP
-  checkmate::DfpnParallel dfpn(OslConfig::numCPUs());
+  checkmate::DfpnParallel dfpn(std::min(OslConfig::numCPUs(), 8));
 #else
   checkmate::Dfpn dfpn;
 #endif
@@ -378,15 +400,13 @@ void do_checkmate(double seconds)
     std::cout << "info time " << static_cast<int>(elapsed*1000)
 	      << " nodes " << node_count << " nps " << static_cast<int>(node_count/elapsed)
 	      << " hashfull " << static_cast<int>(memory*1000) << "\n";
-    if ((seconds*0.94-elapsed)*1000 < 110)
+    if ((seconds*0.94-elapsed)*1000 < 110 || stop_checkmate)
       break;
     double wait = std::min((seconds*0.94-elapsed)*1000 - 100, 1000.0);
     boost::this_thread::sleep(boost::posix_time::milliseconds((size_t)wait));
   }
   dfpn.stopNow();
   thread.join();
-  if (debug)
-    std::cerr << "elapsed " << start.elapsedSeconds() << "\n";
 #else  
   size_t step = 100000, total = 0;
   double scale = 1.0; 
@@ -400,16 +420,16 @@ void do_checkmate(double seconds)
     std::cout << "info time " << static_cast<int>(elapsed*1000)
 	      << " nodes " << node_count << " nps " << static_cast<int>(node_count/elapsed)
 	      << " hashfull " << static_cast<int>(memory*1000) << "\n";
-    if (result.isFinal() || elapsed >= seconds || memory > 0.9)
+    if (result.isFinal() || elapsed >= seconds || memory > 0.9 || stop_checkmate)
       break;
     // estimate: total * std::min(seconds/elapsed, 1.0/memory)
     // next: (estimate - total) / 2 + total
     scale = (total * std::min(seconds/elapsed, 1.0/memory) - total) / 2.0 / step;
     scale = std::max(std::min(16.0, scale), 0.1);
   }
-  if (debug)
-    std::cerr << "elapsed " << start.elapsedSeconds() << "\n";
 #endif
+  if (is_verbose())
+    std::cerr << "elapsed " << start.elapsedSeconds() << "\n";
   if (! result.isFinal()) {
     std::cout << "checkmate timeout\n";
     return;
@@ -422,6 +442,11 @@ void do_checkmate(double seconds)
   for (size_t i=0; i<pv.size(); ++i)
     std::cout << " " << record::usi::show(pv[i]);
   std::cout << "\n";
+}
+
+void do_checkmate(double seconds)
+{
+  boost::shared_ptr<boost::thread> (new boost::thread(GoMateThread(seconds)));
 }
 
 void play_by_book(int depth_limit)
@@ -718,7 +743,10 @@ void play(std::istream& is, std::ostream& os)
 	  continue;
 	}
       }
-      player->stopSearchNow();
+      if (last_go_is_checkmate)
+	stop_checkmate = true;
+      else
+	player->stopSearchNow();
       boost::mutex::scoped_lock lk(go_stop_mutex);
       while (go_count > bestmove_count)
 	go_stop_condition.wait(lk);
@@ -751,12 +779,26 @@ void play(std::istream& is, std::ostream& os)
       }
       continue;
     }
+    if (line.find("go") == 0) {
+      boost::mutex::scoped_lock lk(go_stop_mutex);
+      if (go_count > bestmove_count) {
+	std::cerr << "warning go ignored (go " << go_count
+		  << " times, bestmove " << bestmove_count << " times)\n";
+	continue;
+      }
+      last_go_is_checkmate = false;
+    }
     if (line.find("go mate") == 0) {
       double seconds = 60, millisec;
       std::string option;
       std::istringstream is(line.substr(std::string("go mate").size()));
       if (is >> millisec)
 	seconds = std::max(std::min(seconds, millisec/1000.0), 0.5);
+      {
+	boost::mutex::scoped_lock lk(go_stop_mutex);
+	++go_count;
+	last_go_is_checkmate = true;
+      }
       do_checkmate(seconds);
       continue;
     }
