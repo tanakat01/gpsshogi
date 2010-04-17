@@ -370,6 +370,11 @@ void GoMateThread::operator()()
 {
   NotifyLock lock;
   NumEffectState state(input_state->currentState());
+  {
+    boost::mutex::scoped_lock lk(go_stop_mutex);
+    ++search_count;
+    go_stop_condition.notify_all();
+  }
 #if (! defined ALLOW_KING_ABSENCE)
   if (state.getKingPosition(state.getTurn()).isPieceStand()) {
     std::cout << "checkmate notimplemented\n";
