@@ -3,6 +3,7 @@
 #include "gpsshogi/gui/board.h"
 #include "moveGeneratorDialog.h"
 #include "osl/record/csa.h"
+#include "osl/record/usi.h"
 
 #include <qclipboard.h>
 #include <qapplication.h>
@@ -85,6 +86,43 @@ void BoardTabChild::copyBoardAndMoves()
   }
 }
 
+void BoardTabChild::copyUsi()
+{
+  std::ostringstream oss(std::ostringstream::out);
+  oss << "position " << osl::record::usi::show(board->getState());
+  const std::string &board_string = oss.str();
+  QString boardString (board_string.c_str());
+
+  QClipboard *clipboard = QApplication::clipboard();
+  clipboard->setText(boardString, QClipboard::Clipboard);
+  if (clipboard->supportsSelection())
+  {
+    clipboard->setText(boardString, QClipboard::Selection);
+  }
+}
+
+void BoardTabChild::copyBoardAndMovesUsi()
+{
+  std::ostringstream oss(std::ostringstream::out);
+  osl::stl::vector<osl::Move> moves;
+  osl::state::SimpleState state = getStateAndMovesToCurrent(moves);
+  oss << "position " << osl::record::usi::show(state) << " moves";
+  for (size_t i = 0; i < moves.size(); i++)
+  {
+    oss << " " << osl::record::usi::show(moves[i]);
+  }
+
+  const std::string &board_string = oss.str();
+  QString boardString (board_string.c_str());
+
+  QClipboard *clipboard = QApplication::clipboard();
+  clipboard->setText(boardString, QClipboard::Clipboard);
+  if (clipboard->supportsSelection())
+  {
+    clipboard->setText(boardString, QClipboard::Selection);
+  }
+}
+
 void BoardTabChild::enableEffect(bool on)
 {
   board->setEffectType(on ? gpsshogi::gui::Board::BOTH :
@@ -121,3 +159,7 @@ void BoardTabChild::notifyState()
   s = getStateAndMovesToCurrent(m);
   emit statusChanged(s, m, getLimit(), getNextMove());
 }
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

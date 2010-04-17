@@ -109,6 +109,18 @@ private:
   bool loaded;
 };
 
+class UsiFile : public KifuFile
+{
+public:
+  UsiFile(QString filename);
+  virtual ~UsiFile() {}
+  KifuFile *nextFile() const;
+  KifuFile *prevFile() const;
+  bool loadData();
+private:
+  bool loaded;
+};
+
 #endif // GPSSHOGI_SAMPLE_VIEWER_KIFUFILE_H
 // ;;; Local Variables:
 // ;;; mode:c++

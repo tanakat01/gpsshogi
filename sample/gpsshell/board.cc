@@ -5,6 +5,7 @@
 #include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/progress/effect5x3.h"
 #include "osl/record/csa.h"
+#include "osl/record/usi.h"
 #include "osl/threatmate/richPredictor.h"
 #include <iostream>
 
@@ -103,6 +104,18 @@ Board::showHistory() const
 {
   for (size_t i=0; i<current_move; ++i) {
     std::cout << " " << osl::record::csa::show(moves[i]);
+  }
+  std::cout << std::endl;
+}
+
+void gpsshell::
+Board::showUsiHistory() const
+{
+  std::cout << "position "
+	    << osl::record::usi::show(initial)
+	    << " moves";
+  for (size_t i=0; i<current_move; ++i) {
+    std::cout << " " << osl::record::usi::show(moves[i]);
   }
   std::cout << std::endl;
 }

@@ -6,6 +6,7 @@
 #include "osl/record/kakinoki.h"
 #include "osl/record/ki2.h"
 #include "osl/record/ki2IOError.h"
+#include "osl/record/usi.h"
 
 #include <boost/scoped_ptr.hpp>
 
@@ -352,6 +353,68 @@ KifuFile *KisenFile::prevFile() const
   }
   catch (osl::CsaIOError&)
   {
+  }
+  return NULL;
+}
+
+
+UsiFile::UsiFile(QString f)
+  : KifuFile(f), loaded(false)
+{
+}
+
+bool UsiFile::loadData()
+{
+  if (!loaded)
+  {
+    boost::scoped_ptr<osl::UsiFile> file;
+    try
+    {
+      file.reset(new osl::UsiFile(filename.ascii()));
+    }
+    catch (osl::record::usi::ParseError&)
+    {
+      return false;
+    }
+    state = file->getInitialState();
+    getRecordData(file->getRecord());
+    loaded = true;
+  }
+  return true;
+}
+
+KifuFile *UsiFile::nextFile() const
+{
+  QFileInfo fileInfo(filename);
+  QDir dir = fileInfo.dirPath(true);
+
+  QString name = fileInfo.fileName();
+  QStringList files = dir.entryList("*.usi");
+
+  for (size_t i = 0; i < (size_t)files.size(); i++)
+  {
+    if (files[i] == name && i + 1 < (size_t)files.size())
+    {
+      return new UsiFile(dir.absPath() + "/" + files[i+1]);
+    }
+  }
+  return NULL;
+}
+
+KifuFile *UsiFile::prevFile() const
+{
+  QFileInfo fileInfo(filename);
+  QDir dir = fileInfo.dirPath(true);
+
+  QString name = fileInfo.fileName();
+  QStringList files = dir.entryList("*.usi");
+
+  for (size_t i = 0; i < (size_t)files.size(); i++)
+  {
+    if (files[i] == name && i > 0)
+    {
+      return new UsiFile(dir.absPath() + "/" + files[i-1]);
+    }
   }
   return NULL;
 }

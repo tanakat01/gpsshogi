@@ -60,6 +60,14 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 	viewer->openKakinoki(fileName);
       }
     }
+    else if (strcmp("-usi", qApp->argv()[i]) == 0)
+    {
+      if (i + 1 < qApp->argc() && qApp->argv()[i + 1][0] != '-')
+      {
+	std::string fileName(qApp->argv()[i + 1]);
+	viewer->openUsi(fileName);
+      }
+    }
 #if QT_VERSION >= 0x040000
     else if (strcmp("-url", qApp->argv()[i]) == 0)
     {
@@ -141,6 +149,16 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(copyBoardAndMovesAction, SIGNAL(activated()),
 	  viewer, SLOT(copyBoardAndMoves()));
   copyBoardAndMovesAction->addTo(editMenu);
+
+  QAction *copyUsiAction = new QAction(tr("Copy &USI"), this);
+  connect(copyUsiAction, SIGNAL(activated()), viewer, SLOT(copyUsi()));
+  copyUsiAction->addTo(editMenu);
+
+  QAction *copyBoardAndMovesUsiAction =
+    new QAction(tr("Copy Board and Moves USI"), this);
+  connect(copyBoardAndMovesUsiAction, SIGNAL(activated()),
+	  viewer, SLOT(copyBoardAndMovesUsi()));
+  copyBoardAndMovesUsiAction->addTo(editMenu);
 
   QAction *editStateAction = new QAction(tr("Edit B&oard"), this);
   connect(editStateAction, SIGNAL(activated()),

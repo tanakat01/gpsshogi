@@ -47,6 +47,7 @@
        } 
        void showState() const;
        void showHistory() const;
+       void showUsiHistory() const;
        void showEval(const std::string& name) const;
        void setMoves(const osl::SimpleState& state,
 		     const osl::vector<osl::Move>& _moves, const size_t _current_move = 0)

@@ -23,6 +23,8 @@ public:
   bool isSenteView() const;
   void copy();
   void copyBoardAndMoves();
+  void copyUsi();
+  void copyBoardAndMovesUsi();
   void enableEffect(bool on);
   bool effectEnabled();
   void highlightLastMove(bool on);
