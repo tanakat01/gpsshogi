@@ -545,6 +545,12 @@ void read_config_file()
 	verbose = value;
       continue;
     }
+    if (key == "UsiOutputPawnValue") {
+      int value;
+      if (is >> value)
+	OslConfig::setUsiOutputPawnValue(value);
+      continue;
+    }
 #ifdef OSL_SMP
 #  ifndef MINIMAL
     if (key == "Thread") {
@@ -567,7 +573,9 @@ void write_config_file()
   os << "MultiPVWidth " << multi_pv_width << "\n";
   os << "CSAFile " << csa_file << "\n";
   os << "InputLogFile " << input_log_file << "\n";
+  os << "ErrorLogFile " << error_log_file << "\n";
   os << "Verbose " << verbose << "\n";
+  os << "UsiOutputPawnValue " << OslConfig::usiOutputPawnValue() << "\n";
   os << "Thread " << OslConfig::numCPUs() << "\n";
 }
 
@@ -655,6 +663,14 @@ void setOption(std::string& line)
       std::cerr << "error setoption " << line << "\n";
     }
   }
+  else if (name == "UsiOutputPawnValue") {
+    int value;
+    if (ss >> value_str >> value) {
+      OslConfig::setUsiOutputPawnValue(value);
+    } else {
+      std::cerr << "error setoption " << line << "\n";
+    }
+  }
 #ifndef MINIMAL
   else if (name == "Thread") {
     int value;
@@ -696,6 +712,7 @@ void play(std::istream& is, std::ostream& os)
   os << "option name ErrorLogFile type string default "
      << ((error_log_file != "") ? error_log_file : std::string("<empty>")) << "\n";
   os << "option name Verbose type spin default " << verbose << " min 0 max 1\n";
+  os << "option name UsiOutputPawnValue type spin default " << OslConfig::usiOutputPawnValue() << " min 100 max 10000\n";
 #  ifdef OSL_SMP
   os << "option name Thread type spin default " << OslConfig::numCPUs() << " min 1 max "
      << std::max(1, osl::misc::ncores()) << "\n";
