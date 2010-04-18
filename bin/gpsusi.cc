@@ -22,6 +22,8 @@
 #include "osl/misc/ncores.h"
 #include "osl/progress/ml/newProgress.h"
 #include "osl/record/opening/openingBook.h"
+#include "osl/move_generator/legalMoves.h"
+#include "osl/rating/ratingEnv.h"
 #include "osl/oslConfig.h"
 #include "osl/sennichite.h"
 #include <boost/scoped_ptr.hpp>
@@ -488,6 +490,34 @@ void play_by_book(int depth_limit)
     std::cerr << "sent: " << "bestmove pass\n";
 }
 
+void genmoves()
+{
+  NumEffectState state(input_state->currentState());
+  std::cout << "genmoves";
+  MoveVector moves;
+  LegalMoves::generate(state, moves);
+  BOOST_FOREACH(Move move, moves)
+    std::cout << " " << record::usi::show(move);
+  std::cout << "\n";
+}
+
+void genmoves_probability(int limit)
+{
+  NumEffectState state(input_state->currentState());
+  const rating::StandardFeatureSet& feature_set
+    = rating::StandardFeatureSet::instance();
+  std::cout << "genmoves_probability";
+  MoveLogProbVector moves;
+  rating::RatingEnv env;
+  progress::ml::NewProgress progress(state);
+  env.make(state, state.pin(state.getTurn()), state.pin(alt(state.getTurn())),
+	   progress.progress16());
+  feature_set.generateLogProbNormalized(state, env, limit, moves);
+  BOOST_FOREACH(MoveLogProb move, moves)
+    std::cout << " " << record::usi::show(move.getMove()) << " " << move.getLogProb();
+  std::cout << "\n";
+}
+
 std::string make_filename()
 {
   return OslConfig::gpsusiConf();
@@ -786,6 +816,19 @@ void play(std::istream& is, std::ostream& os)
     }
     if (line.find("sleep") == 0) {
       boost::this_thread::sleep(boost::posix_time::seconds(60));
+      continue;
+    }
+    if (line.find("genmoves_probability") == 0) {
+      int limit = 2000, value;
+      std::istringstream is(line.substr(std::string("genmoves_probability").size()));
+      if (is >> value)
+	limit = value;
+      genmoves_probability(limit);
+      continue;
+    }
+    if (line.find("genmoves") == 0) {
+      genmoves();
+      continue;
     }
 
     // do not read next search command while previous search is in progress
