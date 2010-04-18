@@ -202,6 +202,12 @@ void open(const std::vector<string>& params)
     if (params.size() == 3)
       board->next(boost::lexical_cast<size_t>(params[2]));
   }
+  else if (boost::algorithm::iequals(".usi", ext))
+  {
+    const UsiFile file(path.native_file_string());
+    const osl::vector<Move> moves = file.getRecord().getMoves();
+    board->setMoves(file.getInitialState(), moves);
+  }
   else if (boost::algorithm::iequals(".ki2", ext))
   {
     const Ki2File file(path.native_file_string());
