@@ -4,6 +4,7 @@ use IO::Handle;
 use File::Basename;
 use network::CsaClient;
 use network::GpsShogi;
+use network::CsaFileClient;
 
 #--- Global Variables
 my $test = shift || 0;
@@ -32,6 +33,8 @@ my $gps_opts = ($ENV{GPSOPTS} ? $ENV{GPSOPTS} : "");
 my $challenge_needed = 0;
 $challenge_needed = 1
     if ($ENV{CHALLENGE});
+
+my $use_file_session = $ENV{CSAFILESESSION} || 0;
 
 my $logfile_basename = "logs/network_";
 my $csafile_basename = "csa/network_";
@@ -89,7 +92,7 @@ while (1) {
 
     my $config = &set_config($sente, $initial_filename, $opname,
 			     $timeleft, $byoyomi);
-    my $program = new GpsShogi($config);
+    my $program = ($use_file_session ? new CsaFileClient($config) : new GpsShogi($config));
     my $command = $program->{command};
     print $log_handle "$command\n";
     $program->set_logger($log_handle);
