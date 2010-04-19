@@ -3,6 +3,10 @@
 #include "gpsshogi/revision.h"
 #include "benchmark.h"
 
+// Note: -DMINIMAL の場合(i.e., gpsusione) の特別動作
+// - setoption Thread を無視 (-N x は可)
+// - setoption USI_Hash を無視 (常に最大を利用)
+
 #include "osl/record/usi.h"
 #include "osl/state/numEffectState.h"
 #include "osl/game_playing/speculativeSearchPlayer.h"
@@ -583,14 +587,19 @@ void read_config_file()
       continue;
     }
 #ifdef OSL_SMP
-#  ifndef MINIMAL
     if (key == "Thread") {
       int value;
-      if (is >> value)
+      if (is >> value) {
+#  ifndef MINIMAL
 	OslConfig::setNumCPUs(value);
+#  else
+	if (value != OslConfig::numCPUs())
+	  std::cerr << "ignored Thread config " << value << ' ' << OslConfig::numCPUs()
+		    << "\n";
+#  endif
+      }
       continue;
     }
-#  endif
 #endif
   }
   
@@ -702,16 +711,21 @@ void setOption(std::string& line)
       std::cerr << "error setoption " << line << "\n";
     }
   }
-#ifndef MINIMAL
   else if (name == "Thread") {
     int value;
     if (ss >> value_str >> value) {
+#ifndef MINIMAL
       OslConfig::setNumCPUs(value);
+#else
+      if (value != OslConfig::numCPUs())
+	std::cerr << "ignored Thread config " << value 
+		  << " v.s. " << OslConfig::numCPUs()
+		  << "\n";
+#endif
     } else {
       std::cerr << "error setoption " << line << "\n";
     }
   }
-#endif
   write_config_file();
 }
 
@@ -732,7 +746,6 @@ void play(std::istream& is, std::ostream& os)
 #endif
   os << name << gpsshogi::gpsshogi_revision << "\n";
   os << "id author teamgps\n";
-  read_config_file();
   os << "option name LimitDepth type spin default " << limit_depth << " min 4 max 10\n";
   os << "option name BookDepth type spin default " << book_depth << " min 0 max 100\n";
   os << "option name MultiPVWidth type spin default " << multi_pv_width << " min 0 max 1000\n";
@@ -1012,6 +1025,9 @@ int main(int argc, char **argv)
   int num_benchmark, benchmark_seconds;
   po::options_description options("Options");
   std::string input_file;
+#ifdef OSL_SMP
+  int num_cpus;
+#endif
   options.add_options()
     ("benchmark", "test search performance")
     ("benchmark-more", 
@@ -1022,6 +1038,11 @@ int main(int argc, char **argv)
      "seconds for benchmark")
     ("profile", "profile mode (run in 1 thread even when OSL_SMP is defined)")
     ("read-from-file", po::value<std::string>(&input_file)->default_value(""), "input for debug")
+#ifdef OSL_SMP
+    ("num-cpus,N",
+     po::value<int>(&num_cpus)->default_value(-1),
+     "num cpus for parallel search")
+#endif
     ("help,h", "produce help message")
     ("version", "show version info")
     ;
@@ -1074,6 +1095,13 @@ int main(int argc, char **argv)
   }
 
   OslConfig::setUsiMode();
+  read_config_file();
+#ifdef OSL_SMP
+  if (num_cpus > 0 && num_cpus != OslConfig::numCPUs()) {
+    std::cerr << "set num-cpus " << OslConfig::numCPUs() << " => " << num_cpus << "\n";
+    OslConfig::setNumCPUs(num_cpus);
+  }
+#endif
 #if OSL_WORDSIZE == 32
   if (! OslConfig::isMemoryLimitEffective())
     osl::OslConfig::setNumCPUs(std::min(2, osl::OslConfig::numCPUs()));
