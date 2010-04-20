@@ -742,6 +742,8 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new EvalComponentStages(new RookMobilitySum));
   triple.push_back(new EvalComponentStages(new RookMobilityX));
   triple.push_back(new EvalComponentStages(new RookMobilityY));
+  triple.push_back(new EvalComponentStages(new RookMobilitySumKingX));
+  triple.push_back(new EvalComponentStages(new RookMobilityXKingX));
   triple.push_back(new EvalComponentStages(new PinPtype));
   triple.push_back(new EvalComponentStages(new PinPtypeDistance));
   triple.push_back(new EvalComponentStages(new BishopMobilityEach));
@@ -881,6 +883,8 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new EvalComponentStages(new RookMobilitySum));
   triple.push_back(new EvalComponentStages(new RookMobilityX));
   triple.push_back(new EvalComponentStages(new RookMobilityY));
+  triple.push_back(new EvalComponentStages(new RookMobilitySumKingX));
+  triple.push_back(new EvalComponentStages(new RookMobilityXKingX));
   triple.push_back(new EvalComponentStages(new PinPtype));
   triple.push_back(new EvalComponentStages(new PinPtypeDistance));
   triple.push_back(new EvalComponentStages(new BishopMobilityEach));

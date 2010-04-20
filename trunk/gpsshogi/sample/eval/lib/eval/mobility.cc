@@ -123,6 +123,28 @@ void gpsshogi::RookMobilityX::featuresOneNonUniq(
   }
 }
 
+void gpsshogi::RookMobilityXKingX::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int i = PtypeTraits<ROOK>::indexMin;
+       i < PtypeTraits<ROOK>::indexLimit;
+       ++i)
+  {
+    const Piece p = state.getPieceOf(i);
+    if (p.isOnBoard() && ! p.isPromoted())
+    {
+      const int weight = (p.owner() == BLACK ? 1 : -1);
+      const Piece king = state.getKingPiece(p.owner());
+      features.add(index(p, king,
+			 osl::mobility::RookMobility::countHorizontalAll(
+			   p.owner(), state, p), false), weight);
+      features.add(index(p, king,
+			 osl::mobility::RookMobility::countVerticalAll(
+			   p.owner(), state, p), true), weight);
+    }
+  }
+}
 
 void gpsshogi::RookMobilityY::featuresOneNonUniq(
   const NumEffectState &state,
@@ -162,6 +184,28 @@ void gpsshogi::RookMobilitySum::featuresOneNonUniq(
 	osl::mobility::RookMobility::countHorizontalAll(p.owner(), state, p) +
 	osl::mobility::RookMobility::countVerticalAll(p.owner(), state, p);
       features.add(count + (p.isPromoted() ? 17 : 0),
+		   p.owner() == BLACK ? 1 : -1);
+    }
+  }
+}
+
+void gpsshogi::RookMobilitySumKingX::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int i = PtypeTraits<ROOK>::indexMin;
+       i < PtypeTraits<ROOK>::indexLimit;
+       ++i)
+  {
+    const Piece p = state.getPieceOf(i);
+    if (p.isOnBoard() && ! p.isPromoted())
+    {
+      const int count =
+	osl::mobility::RookMobility::countHorizontalAll(p.owner(), state, p) +
+	osl::mobility::RookMobility::countVerticalAll(p.owner(), state, p);
+      const Position king = state.getKingPosition(p.owner());
+      const int diff_x = std::abs(p.position().x() - king.x());
+      features.add(count + 17 * diff_x,
 		   p.owner() == BLACK ? 1 : -1);
     }
   }
