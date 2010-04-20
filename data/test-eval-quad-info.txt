@@ -1,4 +1,3 @@
-# generated Tue Mar 16 13:50:18 2010
 #* flat
 PieceEvalComponent 16
 PiecePair 13296
@@ -191,6 +190,8 @@ GoldKnightKingRelative 612
 RookMobilitySum 136
 RookMobilityX 720
 RookMobilityY 1296
+RookMobilitySumKingX 612
+RookMobilityXKingX 3240
 PinPtype 320
 PinPtypeDistance 2240
 BishopMobilityEach 72
