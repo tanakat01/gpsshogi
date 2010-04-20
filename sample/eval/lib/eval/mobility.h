@@ -43,6 +43,28 @@ namespace gpsshogi
       IndexCacheI<MaxActiveWithDuplication> &features) const;
   };
 
+  class RookMobilityXKingX : public FeaturesOneNonUniq
+  {
+  private:
+    static int index(Piece rook, Piece king, int count, bool vertical)
+    {
+      assert(! rook.isPromoted());
+      const Position r = rook.owner() == BLACK ? rook.position() : rook.position().rotate180();
+      const Position k = rook.owner() == BLACK ? king.position() : king.position().rotate180();
+      const bool flip = r.x() > 5;
+      const int x = (flip ? 10 - r.x() : r.x());
+      const int king_x = (flip ? 10 - k.x() : k.x());
+      return king_x - 1 + 9 * (x - 1 + 5 * ((vertical ? 1 : 0) + 2 * count));
+    }
+  public:
+    RookMobilityXKingX() : FeaturesOneNonUniq(9 * 2 * 5 * 9) { }
+    size_t maxActive() const { return 4; }
+    const std::string name() const { return "RookMobilityXKingX"; }
+    void featuresOneNonUniq(
+      const NumEffectState &state,
+      IndexCacheI<MaxActiveWithDuplication> &features) const;
+  };
+
   class RookMobilityY : public FeaturesOneNonUniq
   {
   private:
@@ -70,6 +92,17 @@ namespace gpsshogi
       const NumEffectState &state,
       IndexCacheI<MaxActiveWithDuplication> &features) const;
     const std::string name() const { return "RookMobilitySum"; }
+    size_t maxActive() const { return 2; };
+  };
+
+  class RookMobilitySumKingX : public FeaturesOneNonUniq
+  {
+  public:
+    RookMobilitySumKingX() : FeaturesOneNonUniq(17 * 9) { }
+    void featuresOneNonUniq(
+      const NumEffectState &state,
+      IndexCacheI<MaxActiveWithDuplication> &features) const;
+    const std::string name() const { return "RookMobilitySumKingX"; }
     size_t maxActive() const { return 2; };
   };
 
