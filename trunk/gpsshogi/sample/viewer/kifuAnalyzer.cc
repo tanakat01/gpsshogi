@@ -96,8 +96,8 @@ KifuAnalyzer::KifuAnalyzer(const osl::state::SimpleState &state,
 			   QWidget *parent, const char *name)
   : QDialog(parent, name), initial_state(state), moves(moves)
 {
-  boost::scoped_ptr<osl::game_playing::AlphaBeta2ProgressEvalPlayer>
-    player(new osl::game_playing::AlphaBeta2ProgressEvalPlayer());
+  boost::scoped_ptr<osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer>
+    player(new osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer());
 
   QTabWidget *tab = new QTabWidget(this);
 
