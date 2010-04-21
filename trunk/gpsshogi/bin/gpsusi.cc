@@ -62,9 +62,9 @@ std::string error_log_file = "";
 int verbose = 0;
 // set option 対応にしても良いけどあまり需要ないかも
 #ifdef MINIMAL
-const int book_width_root = 16, book_width = 3;
+int book_width_root = 16, book_width = 3;
 #else
-const int book_width_root = 16, book_width = 10;
+int book_width_root = 16, book_width = 10;
 #endif
 
 bool is_verbose()
@@ -1038,6 +1038,12 @@ int main(int argc, char **argv)
      "seconds for benchmark")
     ("profile", "profile mode (run in 1 thread even when OSL_SMP is defined)")
     ("read-from-file", po::value<std::string>(&input_file)->default_value(""), "input for debug")
+    ("book-width", 
+     po::value<int>(&book_width)->default_value(book_width),
+     "relative width of book")
+    ("book-width-root", 
+     po::value<int>(&book_width_root)->default_value(book_width_root),
+     "relative width of book at the initial position")
 #ifdef OSL_SMP
     ("num-cpus,N",
      po::value<int>(&num_cpus)->default_value(-1),
