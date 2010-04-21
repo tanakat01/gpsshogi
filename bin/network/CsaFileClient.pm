@@ -10,10 +10,17 @@ BEGIN {
 sub new ($$) {
   my ($pkg, $config) = @_;
   my $this = { config => $config, command => "CsaFileClient" };
-  my $dir = $this->{dir} = make_time_string();
-  mkdir ($dir, 0755) || die "mkdir $dir";
-  mkdir ($dir. "/in",  0755) || die "mkdir $dir/in";
-  mkdir ($dir. "/out", 0755) || die "mkdir $dir/out";
+  my $dir = $config->{csa_file_session_dir} || make_time_string();
+  $this->{dir} = $dir;
+  if (! -d $dir) {
+    mkdir ($dir, 0755) || die "mkdir $dir";
+  }
+  if (! -d "$dir/in") {
+    mkdir ($dir. "/in",  0755) || die "mkdir $dir/in";
+  }
+  if (! -d "$dir/out") {
+    mkdir ($dir. "/out", 0755) || die "mkdir $dir/out";
+  }
   $this->{session_in}  = new CsaFileSession($dir."/in", 0);
   $this->{session_out} = new CsaFileSession($dir."/out", 0);
 
