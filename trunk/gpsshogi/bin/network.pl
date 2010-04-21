@@ -35,6 +35,7 @@ $challenge_needed = 1
     if ($ENV{CHALLENGE});
 
 my $use_file_session = $ENV{CSAFILESESSION} || 0;
+my $file_session_dir = $ENV{CSAFILESESSIONDIR};
 
 my $logfile_basename = "logs/network_";
 my $csafile_basename = "csa/network_";
@@ -58,7 +59,8 @@ sub set_config ($$$$$)
 		   timeleft => $timeleft, byoyomi => $byoyomi,
 		   logfile_basename => $logfile_basename,
 		   other_options => $gps_opts,
-		   base_command => $gpsname
+		   base_command => $gpsname,
+		   csa_file_session_dir => $file_session_dir
 		 };
     return $config;
 }
