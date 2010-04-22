@@ -494,10 +494,10 @@ void play_by_book(int depth_limit)
     std::cerr << "sent: " << "bestmove pass\n";
 }
 
-void genmoves()
+void genmove()
 {
   NumEffectState state(input_state->currentState());
-  std::cout << "genmoves";
+  std::cout << "genmove";
   MoveVector moves;
   LegalMoves::generate(state, moves);
   BOOST_FOREACH(Move move, moves)
@@ -505,12 +505,12 @@ void genmoves()
   std::cout << "\n";
 }
 
-void genmoves_probability(int limit)
+void genmove_probability(int limit)
 {
   NumEffectState state(input_state->currentState());
   const rating::StandardFeatureSet& feature_set
     = rating::StandardFeatureSet::instance();
-  std::cout << "genmoves_probability";
+  std::cout << "genmove_probability";
   MoveLogProbVector moves;
   rating::RatingEnv env;
   progress::ml::NewProgress progress(state);
@@ -831,16 +831,16 @@ void play(std::istream& is, std::ostream& os)
       boost::this_thread::sleep(boost::posix_time::seconds(60));
       continue;
     }
-    if (line.find("genmoves_probability") == 0) {
+    if (line.find("genmove_probability") == 0) {
       int limit = 2000, value;
-      std::istringstream is(line.substr(std::string("genmoves_probability").size()));
+      std::istringstream is(line.substr(std::string("genmove_probability").size()));
       if (is >> value)
 	limit = value;
-      genmoves_probability(limit);
+      genmove_probability(limit);
       continue;
     }
-    if (line.find("genmoves") == 0) {
-      genmoves();
+    if (line.find("genmove") == 0) {
+      genmove();
       continue;
     }
 
