@@ -25,6 +25,10 @@ sub new ($$) {
   $this->{session_out} = new CsaFileSession($dir."/out", 0);
 
   bless $this;
+  $this->send("isready\n");
+  my $ready = $this->read();
+  chomp $ready;
+  die unless ($ready eq "readyok");
   return $this;
 }
 

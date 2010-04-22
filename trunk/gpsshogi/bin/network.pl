@@ -34,7 +34,7 @@ my $challenge_needed = 0;
 $challenge_needed = 1
     if ($ENV{CHALLENGE});
 
-my $use_file_session = $ENV{CSAFILESESSION} || 0;
+my $use_file_session = $ENV{CSAFILESESSION} || $ENV{CSAFILESESSIONDIR} || 0;
 my $file_session_dir = $ENV{CSAFILESESSIONDIR};
 
 my $logfile_basename = "logs/network_";
@@ -60,7 +60,6 @@ sub set_config ($$$$$)
 		   logfile_basename => $logfile_basename,
 		   other_options => $gps_opts,
 		   base_command => $gpsname,
-		   csa_file_session_dir => $file_session_dir
 		 };
     return $config;
 }
@@ -74,6 +73,9 @@ $client->send("CHALLENGE\n")
   if ($challenge_needed);
 
 while (1) {
+  my $file_session_config = { csa_file_session_dir => $file_session_dir };
+  my $file_client = $use_file_session
+    ? new CsaFileClient($file_session_config) : undef;
     my ($sente, $initial_filename, $opname, $timeleft, $byoyomi)
 	= $client->wait_opponent($csafile_basename);
     if ($sente == -1) {
@@ -94,7 +96,7 @@ while (1) {
 
     my $config = &set_config($sente, $initial_filename, $opname,
 			     $timeleft, $byoyomi);
-    my $program = ($use_file_session ? new CsaFileClient($config) : new GpsShogi($config));
+    my $program = ($use_file_session ? $file_client : new GpsShogi($config));
     my $command = $program->{command};
     print $log_handle "$command\n";
     $program->set_logger($log_handle);
