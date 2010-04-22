@@ -20,6 +20,11 @@ my $session_out = new CsaFileSession($dir."/out", 0);
 
 $| = 1;
 
+my $ready = $session_in->read();
+chomp $ready;
+die "protocol error $ready" unless $ready eq "isready";
+$session_out->write("readyok\n");
+
 my $line;
 if ($sente) {
   $line = <$reader>;
