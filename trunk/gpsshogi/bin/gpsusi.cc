@@ -1023,6 +1023,7 @@ void play(std::istream& is, std::ostream& os)
 int main(int argc, char **argv)
 {
   int num_benchmark, benchmark_seconds;
+  bool use_log_linear_probability;
   po::options_description options("Options");
   std::string input_file;
 #ifdef OSL_SMP
@@ -1049,6 +1050,9 @@ int main(int argc, char **argv)
      po::value<int>(&num_cpus)->default_value(-1),
      "num cpus for parallel search")
 #endif
+    ("use-log-linear-probability",
+     po::value<bool>(&use_log_linear_probability)->default_value(false),
+     "alternative configuration for realization probability search (experimental)")
     ("help,h", "produce help message")
     ("version", "show version info")
     ;
@@ -1087,6 +1091,7 @@ int main(int argc, char **argv)
     benchmark(player, "", benchmark_seconds);
     return 0;
   }
+  OslConfig::enableLogLinearProbability(use_log_linear_probability);
   if (num_benchmark) {
 #ifdef OSL_SMP
     if (vm.count("profile"))
