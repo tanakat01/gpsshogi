@@ -504,6 +504,11 @@ void genmove()
     std::cout << " " << record::usi::show(move);
   std::cout << "\n";
 }
+void csashow()
+{
+  NumEffectState state(input_state->currentState());
+  std::cerr << state;
+}
 
 void genmove_probability(int limit)
 {
@@ -843,6 +848,10 @@ void play(std::istream& is, std::ostream& os)
       genmove();
       continue;
     }
+    if (line.find("csashow") == 0) {
+      csashow();
+      continue;
+    }
 
     // do not read next search command while previous search is in progress
     while (read_from_file && suspend_reading)
@@ -854,7 +863,8 @@ void play(std::istream& is, std::ostream& os)
       try {
 	record::usi::parse(line.substr(8), input_state->initial_state, input_state->moves);
 	if (is_verbose())
-	  std::cerr << "new position " << input_state->moves.size() << "\n";
+	  std::cerr << "new position " << input_state->moves.size()
+		    << " " << line << "\n";
       }
       catch (std::exception& e) {
 	std::cerr << "usi parse error " << e.what() << "\n";
