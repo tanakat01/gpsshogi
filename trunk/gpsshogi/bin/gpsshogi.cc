@@ -94,6 +94,7 @@ void play(int argc,char **argv)
   po::options_description other_options("Other options");
   other_options.add_options()
     ("benchmark", "test search performance")
+    ("benchmark-single", "test search performance")
     ("benchmark-more", 
      po::value<int>(&num_benchmark)->default_value(0),
      "number of problems for benchmark")
@@ -136,7 +137,9 @@ void play(int argc,char **argv)
   if (verbose)
     std::cerr << "start up in " << (double)clock()/CLOCKS_PER_SEC
 	      << "sec" << std::endl;
-  if (match_options.csa_mode || vm.count("benchmark") || num_benchmark) {
+  if (match_options.csa_mode
+      || vm.count("benchmark") || vm.count("benchmark-single")
+      || num_benchmark) {
     OslConfig::setVerbose(true);
     OslConfig::showOslHome();
     ++verbose;
@@ -200,7 +203,7 @@ void play(int argc,char **argv)
     throw std::runtime_error("NewProgress setup failure");
     }
   }
-  if (vm.count("benchmark")) {
+  if (vm.count("benchmark") || vm.count("benchmark-single")) {
     std::auto_ptr<SearchPlayer> player
       (makePlayer(eval_options.eval_type, match_options.use_alpha_beta));
     search_options.setConfig(*player);
