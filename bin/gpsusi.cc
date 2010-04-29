@@ -1031,6 +1031,7 @@ int main(int argc, char **argv)
 #endif
   options.add_options()
     ("benchmark", "test search performance")
+    ("benchmark-single", "test search performance")
     ("benchmark-more", 
      po::value<int>(&num_benchmark)->default_value(0),
      "number of problems for benchmark")
@@ -1078,7 +1079,9 @@ int main(int argc, char **argv)
       << "Copyright (C) 2003-2009 Team GPS, the University of Tokyo.\n";
     return 0;
   }
-  if (vm.count("benchmark") || num_benchmark) {
+  if (vm.count("benchmark")
+      || vm.count("benchmark-single")
+      || num_benchmark) {
     eval::ml::OpenMidEndingEval::setUp();
     progress::ml::NewProgress::setUp();
     rating::StandardFeatureSet::instance();
