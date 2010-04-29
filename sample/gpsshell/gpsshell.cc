@@ -245,6 +245,24 @@ void open(const std::vector<string>& params)
   board->showState();
 }
 
+void usiposition(const std::vector<string>& params)
+{
+  std::string all = params[0];
+  for (size_t i=1; i<params.size(); ++i)
+    all += " " + params[i];
+  NumEffectState initial_state;
+  osl::vector<Move> moves;
+  try {
+    record::usi::parse(all.substr(8), initial_state, moves);
+  }
+  catch (std::exception& e) {
+    std::cerr << "usi parse error " << e.what() << "\n";
+    return;
+  }
+  board->setMoves(initial_state, moves);
+  board->showState();
+}
+
 void openurl(const std::vector<string>& params)
 {
   if (params.size() < 2) {
@@ -1243,6 +1261,7 @@ void setCommandsMain(MyContainer& container)
   container.push_back( MyElement( "version",    gpsshell::version ) );
   container.push_back( MyElement( "open %file", gpsshell::open ) );
   container.push_back( MyElement( "openurl",    gpsshell::openurl ) );
+  container.push_back( MyElement( "position",   gpsshell::usiposition ) );
   container.push_back( MyElement( "next",       gpsshell::next ) );
   container.push_back( MyElement( "n",          gpsshell::next ) );
   container.push_back( MyElement( "prev",       gpsshell::prev ) );
