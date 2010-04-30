@@ -186,9 +186,11 @@ public:
     }
     catch (std::exception& e) {
       std::cerr << "search failed by exception: " << e.what() << "\n";
+      throw;
     }
     catch (...) {
       std::cerr << "search failed\n";
+      throw;
     }
     if (ret.move.isNormal()) {
       boost::mutex::scoped_lock lk(mutex);
