@@ -210,6 +210,7 @@ public:
     suspend_reading = false;
     player->setRootIgnoreMoves(0, false);
     ignore_moves.clear();
+    OslConfig::resetRootNullWindow();
     boost::mutex::scoped_lock lk(go_stop_mutex);
     ++bestmove_count;
     go_stop_condition.notify_all();
@@ -509,7 +510,15 @@ void genmove()
 void csashow()
 {
   NumEffectState state(input_state->currentState());
-  std::cerr << state;
+  std::cout << state;
+  std::cout << "csashowok\n";
+}
+
+void csamove(std::string str)
+{
+  const NumEffectState state(input_state->currentState());
+  const Move move = record::usi::strToMove(str, state);
+  std::cout << "csamove " << record::csa::show(move) << "\n";
 }
 
 void genmove_probability(int limit)
@@ -854,6 +863,10 @@ void play(std::istream& is, std::ostream& os)
       csashow();
       continue;
     }
+    if (line.find("csamove ") == 0) {
+      csamove(line.substr(8));
+      continue;
+    }
 
     // do not read next search command while previous search is in progress
     while (read_from_file && suspend_reading)
@@ -905,11 +918,49 @@ void play(std::istream& is, std::ostream& os)
       play_by_book(limit);
       continue;
     }
-    if (line.find("go") == 0) {
+    if (line.find("go nullwindow ") == 0) {
+      if (ponder_enabled) {
+	std::string err
+	  = "go nullwindow not supported with ponder enabled";
+	std::cerr << err << "\n";
+	  throw std::runtime_error(err);
+      }
+      bwtime.fill(1000);
+      byoyomi = 1000;
+      std::string option;
+      std::istringstream is(line.substr(strlen("go nullwindow ")));
+      int null_window;
+      if (! (is >> null_window)) {
+	std::string err
+	  = "go nullwindow: window error ";
+	std::cerr << err << "\n";
+	  throw std::runtime_error(err);
+      }
+      std::cerr <<"hello nullwindow " << null_window << " " << (bool)is << "\n";
+      
+      while (is >> option) {
+	if (option == "byoyomi")
+	  is >> byoyomi;
+	else {
+	  std::string err
+	    = "unknown option in go null_window " + option;
+	  std::cerr << err << "\n";
+	  throw std::runtime_error(err);
+	}
+      }
+      byoyomi_extension = byoyomi;
+      OslConfig::setRootNullWindow(null_window);
+      suspend_reading = true;
+      do_search();
+      boost::mutex::scoped_lock lk(go_stop_mutex);
+      ++go_count;
+      continue;
+    }
+    if (line.find("go ") == 0) {
       bwtime.fill(1000);
       byoyomi = 0; byoyomi_extension = 0;
       std::string option;
-      std::istringstream is(line);
+      std::istringstream is(line.substr(3));
       while (is >> option) {
 	if (option == "btime")
 	  is >> bwtime[BLACK];
@@ -921,6 +972,12 @@ void play(std::istream& is, std::ostream& os)
 	  is >> byoyomi_extension;
 	else if (option == "infinite")
 	  byoyomi = 60*60*1000; // 1hour
+	else {
+	  std::string err
+	    = "unknown option in go " + option;
+	  std::cerr << err << "\n";
+	  throw std::runtime_error(err);
+	}
       }
       if (byoyomi_extension && (byoyomi == 0 || ponder_enabled)) {
 	std::cerr << "warning ignored byoyomi_extension\n";
