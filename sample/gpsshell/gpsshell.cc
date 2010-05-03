@@ -33,6 +33,7 @@
 #include "osl/search/quiescenceSearch2.tcc"
 #include "osl/rating/featureSet.h"
 #include "osl/rating/ratingEnv.h"
+#include "osl/move_generator/legalMoves.h"
 #include "osl/c/facade.h"
 #include "osl/oslConfig.h"
 
@@ -594,6 +595,15 @@ void generateMoves(const std::vector<string>& params)
     }
     std::cout << "\n";
   }
+}
+
+void generateLegalMoves(const std::vector<string>& params)
+{
+  const NumEffectState state = board->getState();
+  MoveVector moves;
+  LegalMoves::generate(state, moves);
+  BOOST_FOREACH(Move m, moves)
+    std::cout << record::csa::show(m) << "\n";
 }
 
 void rating(const std::vector<string>& params)
@@ -1261,7 +1271,6 @@ void setCommandsMain(MyContainer& container)
   container.push_back( MyElement( "version",    gpsshell::version ) );
   container.push_back( MyElement( "open %file", gpsshell::open ) );
   container.push_back( MyElement( "openurl",    gpsshell::openurl ) );
-  container.push_back( MyElement( "position",   gpsshell::usiposition ) );
   container.push_back( MyElement( "next",       gpsshell::next ) );
   container.push_back( MyElement( "n",          gpsshell::next ) );
   container.push_back( MyElement( "prev",       gpsshell::prev ) );
@@ -1279,6 +1288,7 @@ void setCommandsMain(MyContainer& container)
   container.push_back( MyElement( "checkmate_escape", gpsshell::checkmate_escape ) );
   container.push_back( MyElement( "threatmate", gpsshell::threatmate ) );
   container.push_back( MyElement( "generatemoves",    gpsshell::generateMoves ) );
+  container.push_back( MyElement( "generatelegalmoves",    gpsshell::generateLegalMoves ) );
   container.push_back( MyElement( "rating",     gpsshell::rating ) );
   container.push_back( MyElement( "annotate",   gpsshell::annotate ) );
   container.push_back( MyElement( "csashow",    gpsshell::csaShow ) );
@@ -1286,6 +1296,7 @@ void setCommandsMain(MyContainer& container)
   container.push_back( MyElement( "usihistory", gpsshell::usiHistory ) );
   container.push_back( MyElement( "myshogi",    gpsshell::myshogi ) );
   container.push_back( MyElement( "showstates", gpsshell::showStates ) );
+  container.push_back( MyElement( "position",   gpsshell::usiposition ) );
   container.push_back( MyElement( "set_black_color",  gpsshell::setBlackColor ) );
   container.push_back( MyElement( "set_white_color",  gpsshell::setWhiteColor ) );
   container.push_back( MyElement( "set_last_color",   gpsshell::setLastColor ) );
