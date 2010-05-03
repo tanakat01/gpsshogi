@@ -21,6 +21,8 @@ system "mkdir", "-p", "$localdir/in";
 system "mkdir", "-p", "$localdir/out";
 system "ssh $host mkdir -p $remotedir/in";
 system "ssh $host mkdir -p $remotedir/out";
+system "ssh $host chmod 777 $remotedir/in";
+system "ssh $host chmod 777 $remotedir/out";
 
 {
   my $pid=fork;
