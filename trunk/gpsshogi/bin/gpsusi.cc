@@ -497,16 +497,49 @@ void play_by_book(int depth_limit)
     std::cerr << "sent: " << "bestmove pass\n";
 }
 
+MoveVector generate_good_moves()
+{
+  game_playing::GameState state(input_state->initial_state);
+  BOOST_FOREACH(Move m, input_state->moves) 
+    state.pushMove(m);
+
+  MoveVector normal_or_win_or_draw, loss;
+  state.generateNotLosingMoves(normal_or_win_or_draw, loss);
+  if (is_verbose()) {
+    BOOST_FOREACH(Move m, loss)
+      std::cerr << "  removed losing move " << record::csa::show(m) << "\n";
+  }
+  return normal_or_win_or_draw;
+}
+
 void genmove()
 {
-  NumEffectState state(input_state->currentState());
+  MoveVector moves = generate_good_moves();
   std::cout << "genmove";
-  MoveVector moves;
-  LegalMoves::generate(state, moves);
   BOOST_FOREACH(Move move, moves)
     std::cout << " " << record::usi::show(move);
   std::cout << "\n";
 }
+
+void genmove_probability(int limit)
+{
+  MoveVector good_moves = generate_good_moves();
+  NumEffectState state(input_state->currentState());
+  const rating::StandardFeatureSet& feature_set
+    = rating::StandardFeatureSet::instance();
+  std::cout << "genmove_probability";
+  MoveLogProbVector moves;
+  rating::RatingEnv env;
+  progress::ml::NewProgress progress(state);
+  env.make(state, state.pin(state.getTurn()), state.pin(alt(state.getTurn())),
+	   progress.progress16());
+  feature_set.generateLogProbNormalized(state, env, limit, moves);
+  BOOST_FOREACH(MoveLogProb move, moves)
+    if (good_moves.isMember(move.getMove()))
+      std::cout << " " << record::usi::show(move.getMove()) << " " << move.getLogProb();
+  std::cout << "\n";
+}
+
 void csashow()
 {
   NumEffectState state(input_state->currentState());
@@ -519,23 +552,6 @@ void csamove(std::string str)
   const NumEffectState state(input_state->currentState());
   const Move move = record::usi::strToMove(str, state);
   std::cout << "csamove " << record::csa::show(move) << "\n";
-}
-
-void genmove_probability(int limit)
-{
-  NumEffectState state(input_state->currentState());
-  const rating::StandardFeatureSet& feature_set
-    = rating::StandardFeatureSet::instance();
-  std::cout << "genmove_probability";
-  MoveLogProbVector moves;
-  rating::RatingEnv env;
-  progress::ml::NewProgress progress(state);
-  env.make(state, state.pin(state.getTurn()), state.pin(alt(state.getTurn())),
-	   progress.progress16());
-  feature_set.generateLogProbNormalized(state, env, limit, moves);
-  BOOST_FOREACH(MoveLogProb move, moves)
-    std::cout << " " << record::usi::show(move.getMove()) << " " << move.getLogProb();
-  std::cout << "\n";
 }
 
 std::string make_filename()
