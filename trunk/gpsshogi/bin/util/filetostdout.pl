@@ -5,7 +5,7 @@ use Getopt::Std;
 use network::CsaFileSession;
 
 my %options;
-getopts("s:d:",\%options);
+getopts("s:d:k",\%options);
 
 my $dir = $options{d} || ".";
 my $id = $options{s} || 0;
