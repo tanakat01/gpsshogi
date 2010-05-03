@@ -20,9 +20,11 @@ while (1) {
     print $message."\n";
     print STDERR "wait for $dir/".$session->id()."\n";
   } else {
-    Time::HiRes::usleep(20);
-    $sleep_count += 20;
-    print "\n"
-      if ($keep_alive && $sleep_count >= 60*1000);
+    Time::HiRes::usleep(50*1000);
+    $sleep_count += 50;
+    if ($keep_alive && $sleep_count >= 60*1000) {
+      print "\n";
+      $sleep_count = 0;
+    }
   }
 }
