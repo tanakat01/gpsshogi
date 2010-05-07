@@ -1,0 +1,13 @@
+exe gpsshogi 
+    : gpsshogi.cc
+      ../../osl/lib//libosl
+      /boost//program_options
+    : <include>$(TOP)/include
+    ;
+
+exe gpsusi
+    : gpsusi.cc
+      ../../osl/lib//libosl
+      /boost//program_options
+    : <include>$(TOP)/include
+    ;
