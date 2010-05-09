@@ -1,4 +1,5 @@
 #include "pvFile.h"
+#include "pvVector.h"
 #include "quiesce.h"
 #include "eval/eval.h"
 #include "eval/evalFactory.h"
@@ -140,7 +141,7 @@ int main(int argc, char **argv)
 	  ++cur_position;
 	} 
       }
-      osl::container::MoveVector pv;
+      gpsshogi::PVVector pv;
       vector<std::pair<int, double> > diffs;
       diffs.reserve(my_eval->maxActive() * 2);
       hash_set<int> found_features;

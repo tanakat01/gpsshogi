@@ -1,4 +1,5 @@
 #include "pvFile.h"
+#include "pvVector.h"
 #include "eval/eval.h"
 #include "eval/evalFactory.h"
 
@@ -22,7 +23,7 @@ namespace po = boost::program_options;
 using namespace osl;
 
 boost::scoped_ptr<gpsshogi::Eval> my_eval;
-int evaluate(const NumEffectState& src, const MoveVector& pv)
+int evaluate(const NumEffectState& src, const gpsshogi::PVVector& pv)
 {
   HistoryState state(src);
   for (size_t i=0; i<pv.size(); ++i)
@@ -39,13 +40,13 @@ public:
   {
   }
   virtual void init(const NumEffectState& state, const vector<Move>&, int next) { this->state = &state; }
-  virtual void add(const MoveVector& pv)=0;
+  virtual void add(const gpsshogi::PVVector& pv)=0;
   virtual void finish() {}
 };
 
 class PassIsBetter : public PVCompare
 {
-  MoveVector pv_main, pv_pass;
+  gpsshogi::PVVector pv_main, pv_pass;
   Move next_move;
 public:
   void init(const NumEffectState& state, const vector<Move>& moves, int next) { 
@@ -53,7 +54,7 @@ public:
     next_move = moves[next];
     pv_main.clear(); pv_pass.clear(); 
   }
-  void add(const MoveVector& pv)
+  void add(const gpsshogi::PVVector& pv)
   {
     if (pv.empty())
       return;
@@ -78,7 +79,7 @@ public:
 
 class MoveAfterPass : public PVCompare
 {
-  MoveVector pv_pass;
+  gpsshogi::PVVector pv_pass;
   Move next2_move;
 public:
   void init(const NumEffectState& state, const vector<Move>& moves, int next) { 
@@ -88,7 +89,7 @@ public:
       next2_move = moves[next+1];
     pv_pass.clear(); 
   }
-  void add(const MoveVector& pv)
+  void add(const gpsshogi::PVVector& pv)
   {
     if (pv.empty())
       return;
@@ -124,7 +125,7 @@ public:
     turn = state.getTurn();
     next_move = moves[next];
   }
-  void add(const MoveVector& pv)
+  void add(const gpsshogi::PVVector& pv)
   {
     const double eval = evaluate(*state, pv)
       *eval::delta(turn)*100.0/my_eval->pawnValue();
@@ -276,7 +277,7 @@ int main(int argc, char **argv)
 	continue;
       
       compare->init(state, moves, cur_position);
-      MoveVector pv;
+      gpsshogi::PVVector pv;
       while (pr.readPv(pv))
       {
 	compare->add(pv);

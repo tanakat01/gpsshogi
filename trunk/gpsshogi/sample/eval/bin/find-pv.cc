@@ -1,4 +1,5 @@
 #include "pvFile.h"
+#include "pvVector.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/state/numEffectState.h"
 #include "osl/search/shouldPromoteCut.h"
@@ -11,6 +12,7 @@
 
 namespace po = boost::program_options;
 using namespace osl;
+using namespace gpsshogi;
 
 class StatePredicate
 {
@@ -19,7 +21,7 @@ public:
   virtual ~StatePredicate() { }
   virtual bool match(const osl::state::NumEffectState &state,
 		     const osl::state::NumEffectState &original_state,
-		     const osl::MoveVector&) const
+		     const PVVector&) const
   {
     return false;
   }
@@ -49,7 +51,7 @@ public:
       KingUpPredicate() : StatePredicate() { }
   bool match(const osl::state::NumEffectState &state,
 	     const osl::state::NumEffectState &original_state,
-	     const osl::MoveVector&) const
+	     const PVVector&) const
   {
     return match(state, osl::BLACK) || match(state, osl::WHITE);
   }
@@ -61,7 +63,7 @@ public:
   AnyPredicate() : StatePredicate() { }
   bool match(const osl::state::NumEffectState &state,
 	     const osl::state::NumEffectState &original_state,
-	     const osl::MoveVector&) const
+	     const PVVector&) const
   {
     return true;
   }
@@ -74,7 +76,7 @@ public:
   LengthPredicate(size_t l) : length(l) { }
   bool match(const osl::state::NumEffectState &state,
 	     const osl::state::NumEffectState &original_state,
-	     const osl::MoveVector& moves) const
+	     const PVVector& moves) const
   {
     return moves.size() >= length;
   }
@@ -85,7 +87,7 @@ class InCheckPredicate : public StatePredicate
 public:
   bool match(const osl::state::NumEffectState &state,
 	     const osl::state::NumEffectState &original_state,
-	     const osl::MoveVector&) const
+	     const PVVector&) const
   {
     return state.inCheck();
   }
@@ -96,7 +98,7 @@ class NoPromotePredicate : public StatePredicate
 public:
   bool match(const osl::state::NumEffectState &state,
 	     const osl::state::NumEffectState &original_state,
-	     const osl::MoveVector& moves) const
+	     const PVVector& moves) const
   {
     for (size_t i=0; i<moves.size(); ++i)
       if (osl::search::ShouldPromoteCut::canIgnoreAndNotDrop(moves[i]))
@@ -111,7 +113,7 @@ public:
   PawnPtype3Predicate() : StatePredicate() { }
   bool match(const osl::state::NumEffectState &state,
 	     const osl::state::NumEffectState &original_state,
-	     const osl::MoveVector&) const
+	     const PVVector&) const
   {
     for (int x = 1; x <= 9; ++x)
     {
@@ -143,7 +145,7 @@ public:
   PawnPtype7Predicate() : StatePredicate() { }
   bool match(const osl::state::NumEffectState &state,
 	     const osl::state::NumEffectState &original_state,
-	     const osl::MoveVector&) const
+	     const PVVector&) const
   {
     for (int x = 1; x <= 9; ++x)
     {
@@ -173,7 +175,7 @@ class RookEffectPredicateP37 : public StatePredicate
 public:
   bool match(const osl::state::NumEffectState &state,
 	     const osl::state::NumEffectState &original_state,
-	     const osl::container::MoveVector &) const
+	     const PVVector &) const
   {
     for (int i = PtypeTraits<ROOK>::indexMin;
 	 i < PtypeTraits<ROOK>::indexLimit; ++i)
@@ -220,7 +222,7 @@ private:
 public:
   bool match(const osl::state::NumEffectState &state,
 	     const osl::state::NumEffectState &original_state,
-	     const osl::container::MoveVector &) const
+	     const PVVector &) const
   {
     for (int i = PtypeTraits<BISHOP>::indexMin;
 	 i < PtypeTraits<BISHOP>::indexLimit; ++i)
@@ -245,7 +247,7 @@ class NoRecapturePredicate : public StatePredicate
 public:
   bool match(const osl::state::NumEffectState &state,
 	     const osl::state::NumEffectState &original_state,
-	     const osl::container::MoveVector &v) const
+	     const PVVector &v) const
   {
     if (v.empty())
       return false;
@@ -271,7 +273,7 @@ public:
   }
   bool match(const osl::state::NumEffectState &state,
 	     const osl::state::NumEffectState &original_state,
-	     const osl::container::MoveVector &v) const
+	     const PVVector &v) const
   {
     const Player P = state.getTurn();
     return state.getKingPosition(P).positionForBlack(P)
@@ -418,7 +420,7 @@ int main(int argc, char **argv)
 	  ++cur_position;
 	} 
       }
-      osl::container::MoveVector pv;
+      PVVector pv;
       while (pr.readPv(pv))
       {
 	osl::NumEffectState current_state(state);
