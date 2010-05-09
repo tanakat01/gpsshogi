@@ -1,6 +1,7 @@
 /* pv.cc
  */
 #include "quiesce.h"
+#include "pvVector.h"
 #include "eval/eval.h"
 #include "eval/evalFactory.h"
 #include "osl/record/kisen.h"
@@ -101,7 +102,7 @@ int main(int argc, char **argv)
     CsaFile file(csa_filename);
     const vector<osl::Move> moves = file.getRecord().getMoves();
     NumEffectState state(file.getInitialState());
-    MoveVector pv;
+    PVVector pv;
     std::cerr << state << "\n";
     int value;
     if (moves.empty()) 
@@ -143,7 +144,7 @@ void run(const NumEffectState& state, Move best_move)
 {
   Quiesce quiesce(my_eval.get(), full_width_depth, quiesce_depth); 
   size_t consumed = 0;
-  MoveVector pv;
+  PVVector pv;
   MoveVector moves;
   LegalMoves::generate(state, moves);
 
@@ -167,7 +168,7 @@ void run(const NumEffectState& state, Move best_move)
     std::cerr << "root " << i << " " << moves[i] << "\n";
     NumEffectState new_state = state;
     ApplyMoveOfTurn::doMove(new_state, moves[i]);
-    MoveVector pv;
+    PVVector pv;
     pv.push_back(moves[i]);
     misc::PerfMon clock;
     const int width = my_eval->pawnValue()*quiesce_window;

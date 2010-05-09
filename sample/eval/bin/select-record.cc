@@ -3,6 +3,7 @@
 #include "eval/eval.h"
 #include "eval/evalFactory.h"
 #include "eval/progress.h"
+#include "pvVector.h"
 #include "l1Ball.h"
 #include "analyzer.h"
 #include "pvFile.h"
@@ -130,7 +131,7 @@ void run(const char *filename, PVRun *run)
 {
   PVFileReader pr(filename);
   int record, position;
-  MoveVector pv_best, pv;
+  PVVector pv_best, pv;
 
   int cur_record=-1, cur_position=-1;
   int num_records = 0;

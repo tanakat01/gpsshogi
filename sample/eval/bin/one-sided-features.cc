@@ -1,4 +1,5 @@
 #include "pvFile.h"
+#include "pvVector.h"
 #include "eval/eval.h"
 #include "eval/evalFactory.h"
 #include "osl/apply_move/applyMove.h"
@@ -120,7 +121,7 @@ int main(int argc, char **argv)
 	  ++cur_position;
 	} 
       }
-      osl::container::MoveVector pv;
+      gpsshogi::PVVector pv;
       bool first = true;
       vector<std::pair<int, double> > diffs;
       diffs.reserve(my_eval->maxActive() * 2);

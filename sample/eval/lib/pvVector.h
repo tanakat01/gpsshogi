@@ -11,6 +11,7 @@ namespace gpsshogi
   struct PVVector : public osl::FixedCapacityVector<osl::Move,PvMaxDepth> 
   {
   };
+  std::ostream& operator<<(std::ostream&, const PVVector&);
 }
 
 #endif /* GPSSHOGI_PVVECTOR_H */
