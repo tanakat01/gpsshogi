@@ -95,11 +95,7 @@ TEST_F(EvalTest, testStableOpenMidEndingEval)
   gpsshogi::StableOpenMidEnding eval;
   {
     std::string filename = OslConfig::home();
-#ifdef EVAL_QUAD
-    filename += "/data/test-eval-quad.txt";
-#else
-    filename += "/data/test-eval.txt";
-#endif
+    filename += "/data/eval.txt";
     eval.load(filename.c_str());
   }
   using namespace osl;
@@ -388,7 +384,7 @@ TEST_F(EvalTest, testStableProgress)
   gpsshogi::StableEffectProgressFeatureEval progress;
   {
     std::string filename = OslConfig::home();
-    filename += "/data/test-progress.txt";
+    filename += "/data/progress.txt";
     progress.load(filename.c_str());
   }
   using namespace osl;
@@ -424,11 +420,7 @@ TEST_F(EvalTest, testStableProgress)
   gpsshogi::StableOpenMidEnding eval;
   {
     std::string filename = OslConfig::home();
-#ifdef EVAL_QUAD
-    filename += "/data/test-eval-quad.txt";
-#else
-    filename += "/data/test-eval.txt";
-#endif
+    filename += "/data/eval.txt";
     eval.load(filename.c_str());
   }
   ASSERT_NEAR(progress.pawnValue() / osl_progress_scale, eval.pawnValue(),
