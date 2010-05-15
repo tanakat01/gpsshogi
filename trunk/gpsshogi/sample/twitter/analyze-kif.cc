@@ -6,6 +6,7 @@
 #include "osl/game_playing/gameState.h"
 #include "osl/search/alphaBeta2.h"
 #include "osl/search/searchMonitor.h"
+#include "osl/search/simpleHashTable.h"
 #include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/record/kakinoki.h"
 #include "osl/record/record.h"
@@ -142,6 +143,15 @@ struct ForcedMoveMonitor : public osl::search::SearchMonitor
   }
 };
 
+bool is_threatmate(const NumEffectState& state,
+		   const search::SimpleHashTable *table)
+{
+  const search::SimpleHashRecord *record = table 
+    ? table->find(HashKey(state)) : 0;
+  return record
+    && record->threatmate().isThreatmate(state.getTurn());
+}
+
 void analyze(const NumEffectState& src, const vector<Move>& moves, size_t move_number)
 {
   static double scale = eval::ml::OpenMidEndingEval::captureValue(newPtypeO(WHITE,PAWN))/200.0;
@@ -195,6 +205,7 @@ void analyze(const NumEffectState& src, const vector<Move>& moves, size_t move_n
     ret << " " << move.value;
     ret_en << " " << move.value;
   }
+  const SimpleHashTable *table = player.table();
   const Move last_move = move_number ? moves[move_number-1] : Move();
   if (move.move.isNormal())
   {
@@ -205,6 +216,10 @@ void analyze(const NumEffectState& src, const vector<Move>& moves, size_t move_n
     if (multi_pv)
       max_pv_length = std::min((size_t)10, max_pv_length);
     for (size_t i=0; i<max_pv_length; ++i) {
+      if (is_threatmate(s, table)) {
+	ret << "(" << record::K_TSUMERO << ")";
+	ret_en << " (threatmate) ";
+      }
       ret << record::ki2::show(move.moves[i], s, i ? move.moves[i-1] : move.move);
       ret_en << ' ' << record::psn::showXP(move.moves[i]);
       ApplyMoveOfTurn::doMove(s, move.moves[i]);      
@@ -250,6 +265,10 @@ void analyze(const NumEffectState& src, const vector<Move>& moves, size_t move_n
 	ret_en << ' ' << record::psn::showXP(move);
 	ApplyMoveOfTurn::doMove(s, move);      
 	for (size_t j=1; j<std::min((size_t)4, others[i].second.size()); ++j) {
+	  if (is_threatmate(s, table)) {
+	    ret << "(" << record::K_TSUMERO << ")";
+	    ret_en << " (threatmate) ";
+	  }
 	  const Move move = others[i].second[j];
 	  ret << record::ki2::show(move, s, others[i].second[j-1]);
 	  ret_en << ' ' << record::psn::showXP(move);
