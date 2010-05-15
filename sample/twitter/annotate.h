@@ -190,7 +190,7 @@ void explain(const osl::NumEffectState& state, const osl::annotate::AnalysesResu
   }
 }
 
-const std::string forced_move_in_japanese = "絶対手";
+const std::string forced_move_in_japanese = "初手は絶対手";
 
 #endif /* GPSSHOGI_ANNOTATE_H */
 // ;;; Local Variables:
