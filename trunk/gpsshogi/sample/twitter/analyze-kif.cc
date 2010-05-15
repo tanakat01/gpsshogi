@@ -11,6 +11,7 @@
 #include "osl/record/record.h"
 #include "osl/record/ki2.h"
 #include "osl/record/psn.h"
+#include "osl/record/csaRecord.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/misc/iconvConvert.h"
 #include <boost/program_options.hpp>
@@ -23,20 +24,26 @@
 namespace po = boost::program_options;
 using namespace osl;
 
-void analyze(const NumEffectState& state, const vector<Move>& moves);
-void analyze_root(const NumEffectState& state, const vector<Move>& moves);
-size_t move_number, multi_pv;
+void analyze(const NumEffectState& state, const vector<Move>& moves, size_t move_number);
+void analyze_root(const NumEffectState& state, const vector<Move>& moves, size_t move_number);
+size_t multi_pv, skip_first_moves;
 int seconds, min_seconds;
-bool root_info;
+bool root_info, analyze_all_moves;
 int main(int argc, char **argv)
 {
+  size_t move_number;
   po::options_description options;
   std::string filename;
   options.add_options()
     ("filename,f", po::value<std::string>(&filename),
-     "specify .kif or .ki2 file to be analyzed")
+     "specify .kif, .ki2 or .csa file to be analyzed")
     ("moves,m", po::value<size_t>(&move_number),
      "specify move number")
+    ("all", po::value<bool>(&analyze_all_moves)->default_value(false),
+     "analyze all moves")
+    ("skip-first",
+     po::value<size_t>(&skip_first_moves)->default_value(20),
+     "the number of opening moves to be ignored when analyze all moves")
     ("seconds,S",
      po::value<int>(&seconds)->default_value(300),
      "seconds for search")
@@ -91,25 +98,35 @@ int main(int argc, char **argv)
       moves = file.getRecord().getMoves();
       state = file.getRecord().getInitialState();
     }
+    else if (filename.find(".csa") == filename.size()-4) 
+    {
+      CsaFile file(filename);
+      moves = file.getRecord().getMoves();
+      state = file.getRecord().getInitialState();
+    }
   }
   catch (KakinokiIOError&) 
   {
     return 1;
   }
-  if (move_number > moves.size())
+  if (move_number > moves.size() && !analyze_all_moves)
     return 2;
-  for (size_t i=0; i<move_number; ++i) {
+  eval::ml::OpenMidEndingEval::setUp();
+  progress::ml::NewProgress::setUp();
+
+  for (size_t i=0; i<moves.size(); ++i) {
     if (! state.isValidMove(moves[i]))
       return 2;
     ApplyMoveOfTurn::doMove(state, moves[i]);
-  }
-  eval::ml::OpenMidEndingEval::setUp();
-  progress::ml::NewProgress::setUp();
-  
-  if (root_info)
-    analyze_root(state, moves);
-  else
-    analyze(state, moves);
+    if (i+1 == move_number || (analyze_all_moves && i>= skip_first_moves)) {
+      if (root_info)
+	analyze_root(state, moves, i+1);
+      else
+	analyze(state, moves, i+1);
+    }
+    if (i+1 == move_number && ! analyze_all_moves)
+      break;
+  }  
   return 0;
 }
 
@@ -125,7 +142,7 @@ struct ForcedMoveMonitor : public osl::search::SearchMonitor
   }
 };
 
-void analyze(const NumEffectState& src, const vector<Move>& moves)
+void analyze(const NumEffectState& src, const vector<Move>& moves, size_t move_number)
 {
   static double scale = eval::ml::OpenMidEndingEval::captureValue(newPtypeO(WHITE,PAWN))/200.0;
   std::cerr << src;
@@ -183,8 +200,11 @@ void analyze(const NumEffectState& src, const vector<Move>& moves)
   {
     ret << ' ' << record::ki2::show(move.move, s, last_move);
     ret_en << ' ' << record::psn::showXP(move.move);
-    ApplyMoveOfTurn::doMove(s, move.move);      
-    for (size_t i=0; i<std::min((size_t)10, move.moves.size()); ++i) {
+    ApplyMoveOfTurn::doMove(s, move.move);
+    size_t max_pv_length = move.moves.size();
+    if (multi_pv)
+      max_pv_length = std::min((size_t)10, max_pv_length);
+    for (size_t i=0; i<max_pv_length; ++i) {
       ret << record::ki2::show(move.moves[i], s, i ? move.moves[i-1] : move.move);
       ret_en << ' ' << record::psn::showXP(move.moves[i]);
       ApplyMoveOfTurn::doMove(s, move.moves[i]);      
@@ -253,7 +273,7 @@ void analyze(const NumEffectState& src, const vector<Move>& moves)
 }
 
 
-void analyze_root(const NumEffectState& src, const vector<Move>& moves)
+void analyze_root(const NumEffectState& src, const vector<Move>& moves, size_t move_number)
 {
   std::ostringstream ret, ret_en;
   ret << "[(" << move_number << ") ";
