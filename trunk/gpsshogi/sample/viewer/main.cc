@@ -1,13 +1,8 @@
-#include <qapplication.h>
 #include "mainwindow.h"
+#include "gpsshogi/revision.h"
+#include <qapplication.h>
 #include <iostream>
 #include <string>
-
-namespace gpsshogi
-{
-  extern std::string gpsshogi_revision;
-  extern std::string gpsshogi_copyright;
-}
 
 int main(int argc, char **argv)
 {
