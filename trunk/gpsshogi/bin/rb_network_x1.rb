@@ -17,6 +17,7 @@ $node_limit         = (ENV['NODELIMIT']          || 16000000).to_i
 $table_size         = (ENV['TABLE_SIZE']         || 4800000).to_i # for 8GB
 $table_record_limit = (ENV['TABLE_RECORD_LIMIT'] || 200).to_i	  # for 8GB
 $gps_opts           = ENV['GPSOPTS']             || ""
+$base_command       = ENV['BASE_COMMAND']        || "./gpsshogi -v -c"
 $logfile_basename   = "logs/x1_"
 $csafile_basename   = "csa/x1_"
 [$logfile_basename, $csafile_basename].each do |file|
@@ -49,7 +50,8 @@ def set_config(sente, initial_filename, opname,
              :timeleft => timeleft, 
              :byoyomi => byoyomi,
              :logfile_basename => $logfile_basename,
-             :other_options => $gps_opts
+             :other_options => $gps_opts,
+             :base_command => $base_command
            }
   return config
 end
