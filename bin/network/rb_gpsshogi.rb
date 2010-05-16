@@ -22,7 +22,6 @@ class GpsShogi
     raise "record_filename or csa_file not defined" unless @config[:record_filename] || @config[:csa_file]
     raise "log_filename not defined" unless @config[:log_filename]
     
-    @config[:base_command] ||= "./gpsshogi -v -c"
     command = []
     command << @config[:base_command] << @config[:other_options]
     command << "-s" if @config[:sente]
