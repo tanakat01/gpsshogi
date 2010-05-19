@@ -241,7 +241,9 @@ void analyze(const NumEffectState& src, const vector<Move>& moves, size_t move_n
 
     // sort by evaluation values
     vector<std::pair<int,search::SearchState2::PVVector> > others;
-    for (int i=last_pv.size()-1; i>=0 && last_pv[i].depth == root_limit; --i) {
+    for (int i=last_pv.size()-1; 
+	 i>=0 && last_pv[i].depth == root_limit && last_pv.size()-i <= 6;
+	 --i) {
       if (last_pv[i].pv.empty() || last_pv[i].pv[0] == move.move)
 	continue;
       // secondary moves will be reported many times when checkmate is found on pv
