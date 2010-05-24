@@ -883,6 +883,11 @@ void play(std::istream& is, std::ostream& os)
       csamove(line.substr(8));
       continue;
     }
+    if (line.find("echo ") == 0) {
+      std::cout << line.substr(5) << "\n";
+      std::cerr << line.substr(5) << "\n";
+      continue;
+    }
 
     // do not read next search command while previous search is in progress
     while (read_from_file && suspend_reading)
@@ -1092,6 +1097,7 @@ void play(std::istream& is, std::ostream& os)
       os << "error unknown query\n";
       continue;      
     }    
+    std::cerr << "unknown command " << line << "\n";
   }
   if (read_from_file) {
     std::cerr << "end of input\n";
