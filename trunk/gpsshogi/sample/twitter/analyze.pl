@@ -9,16 +9,18 @@ getopts('k:u:S:s:e:Tt:R', \%options);
 
 # -T write twitter, -k stopprocess
 
-my $name = "gpsshogi";
-my $name_en = "gpsshogi_en";
+my $name = "";
+my $name_en = "";
 my @tokens;
 {
   open(PASS, "token") || die "open $!";
+  $name = <PASS>;
   push(@tokens, [ map {chomp; $_} <PASS>]);
   close PASS;
 }
+if (open(PASS, "token-en")) 
 {
-  open(PASS, "token-en") || die "open $!";
+  $name_en = <PASS>;
   push(@tokens, [ map {chomp; $_} <PASS>]);
   close PASS;
 }
@@ -32,14 +34,16 @@ my $twit = Net::Twitter::Lite->new(
                            );
 $twit->access_token($tokens[0]->[2]);
 $twit->access_token_secret($tokens[0]->[3]);
-my $twit_en = Net::Twitter::Lite->new(
-				traits          => ['API::REST', 'OAuth'],
-				consumer_key    => $tokens[1]->[0],
-				consumer_secret => $tokens[1]->[1],
-                           );
-$twit_en->access_token($tokens[1]->[2]);
-$twit_en->access_token_secret($tokens[1]->[3]);
-
+my $twit_en;
+if ($name_en) {
+    $twit_en  = Net::Twitter::Lite->new(
+	traits          => ['API::REST', 'OAuth'],
+	consumer_key    => $tokens[1]->[0],
+	consumer_secret => $tokens[1]->[1],
+	);
+    $twit_en->access_token($tokens[1]->[2]);
+    $twit_en->access_token_secret($tokens[1]->[3]);
+}
 sub say ($) {
   my ($original) = @_;
   my $content = nkf("-w", $original);
@@ -56,6 +60,8 @@ sub say ($) {
 }
 sub say_en ($) {
   my ($content) = @_;
+  return
+    if (!$twit_en);
   $content = substr($content, 0, 140)
     if (length($content) > 140);
   print STDERR "\nSEND $name_en:$content\n\n";
