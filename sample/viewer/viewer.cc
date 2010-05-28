@@ -318,7 +318,7 @@ void Viewer::open()
     {
       openUsi(fileName);
     }
-    else if (selectedFile.endsWith(".ki2"))
+    else if ( selectedFile.endsWith(".ki2") || selectedFile.endsWith(".KI2") )
     {
       openKi2(fileName);
     }
@@ -430,7 +430,7 @@ void Viewer::openUrl(bool reload)
     std::string filename = http->getFilename().toStdString();
     if (http->getFilename().endsWith(".kif"))
       openKakinoki(filename);
-    else if (http->getFilename().endsWith(".ki2"))
+    else if (http->getFilename().endsWith(".ki2") || http->getFilename().endsWith(".KI2"))
       openKi2(filename);
     else if (http->getFilename().endsWith(".usi"))
       openUsi(filename);
