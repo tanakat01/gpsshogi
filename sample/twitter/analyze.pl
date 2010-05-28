@@ -2,7 +2,7 @@
 use strict;
 use Getopt::Std;
 use NKF;
-use Net::Twitter;
+use Net::Twitter::Lite;
 use Encode;
 my %options;
 getopts('k:u:S:s:e:Tt:R', \%options);
@@ -11,13 +11,34 @@ getopts('k:u:S:s:e:Tt:R', \%options);
 
 my $name = "gpsshogi";
 my $name_en = "gpsshogi_en";
-open(PASS, "passwd") || die "open $!";
-my $pass = <PASS>;
-close PASS;
+my @tokens;
+{
+  open(PASS, "token") || die "open $!";
+  push(@tokens, [ map {chomp; $_} <PASS>]);
+  close PASS;
+}
+{
+  open(PASS, "token-en") || die "open $!";
+  push(@tokens, [ map {chomp; $_} <PASS>]);
+  close PASS;
+}
+
 my $dryrun = ! defined $options{T};
 
-my $twit = Net::Twitter->new({username=>$name, password=>$pass});
-my $twit_en = Net::Twitter->new({username=>$name_en, password=>$pass});
+my $twit = Net::Twitter::Lite->new(
+                            traits          => ['API::REST', 'OAuth'],
+                            consumer_key    => $tokens[0]->[0],
+                            consumer_secret => $tokens[0]->[1],
+                           );
+$twit->access_token($tokens[0]->[2]);
+$twit->access_token_secret($tokens[0]->[3]);
+my $twit_en = Net::Twitter::Lite->new(
+				traits          => ['API::REST', 'OAuth'],
+				consumer_key    => $tokens[1]->[0],
+				consumer_secret => $tokens[1]->[1],
+                           );
+$twit_en->access_token($tokens[1]->[2]);
+$twit_en->access_token_secret($tokens[1]->[3]);
 
 sub say ($) {
   my ($original) = @_;
@@ -28,14 +49,10 @@ sub say ($) {
   print STDERR "\nSEND $name:$content\n\n";
   return
     if ($dryrun);
-  foreach my $i (1..3) {
-    my $ret = $twit->update({status => $content});
-    print STDERR $twit->http_code." ".$twit->http_message."\n";
-    sleep 2;
-    return $ret if $ret;
-    print STDERR "failed $i\n";
-    print STDERR join(' ', %{$twit->get_error})."\n";
-  }
+
+  $content = Encode::decode_utf8($content);
+  eval { $twit->update({status => $content}); };
+  warn "twitter: $@\n" if $@;
 }
 sub say_en ($) {
   my ($content) = @_;
@@ -44,14 +61,8 @@ sub say_en ($) {
   print STDERR "\nSEND $name_en:$content\n\n";
   return
     if ($dryrun);
-  foreach my $i (1..3) {
-    my $ret = $twit_en->update({status => $content});
-    print STDERR $twit_en->http_code." ".$twit_en->http_message."\n";
-    sleep 2;
-    return $ret;
-    print STDERR "failed $i\n";
-    print STDERR join(' ', %{$twit_en->get_error})."\n";
-  }
+  eval { $twit_en->update({status => $content}); };
+  warn "twitter_en: $@\n" if $@;
 }
 
 sub announce_title ($$$) {

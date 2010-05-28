@@ -30,10 +30,6 @@ my $url = $options{u};
 my $seconds = $options{S};
 my $titlefile = $options{t};
 
-my $host = 'twitter.com';
-my $apiurl = "http://$host";
-my $apihost = "$host:80";
-
 my $twit = Net::Twitter::Lite->new(
                             traits          => ['API::REST', 'OAuth'],
                             consumer_key    => $tokens[0]->[0],
