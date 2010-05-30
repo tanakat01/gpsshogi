@@ -63,7 +63,7 @@ BJAM_OPTIONS="-d2 -q"
 #  * -j2 concurrency
 #  * debug-synbols=on or off
 #  * -a  forcely rebuild all files
-BJAM_OPTIONS="$BJAM_OPTIONS -j7"
+BJAM_OPTIONS="$BJAM_OPTIONS -j2"
 BJAM_COMMANDS=""
 
 
@@ -134,7 +134,7 @@ do
   $INSTALL -m 644 data/$dir/*.txt $DATA_DIR/$dir
 done
 
-for file in sibling-attack.pair test-eval.txt test-eval-info.txt test-progress.txt test-progress-info.txt
+for file in sibling-attack.pair eval.txt eval-info.txt progress.txt progress-info.txt
 do
   $INSTALL -m 644 data/$file $DATA_DIR
 done
@@ -180,28 +180,6 @@ if [ $OS = windows ] ; then
     cp -p $TMP_DIR/mingwm10.dll $dir
   done
 fi
-
-### GPS scripts ###
-echo "Preparing GPS scripts..."
-cd $GPS_DIR
-for dir in $SINGLE_EXE $SMP_EXE ; do
-  mkdir $dir/network
-  $INSTALL -m 644 bin/network/*.{pm,pl} $dir/network
-  $INSTALL -m 755 bin/network_x1.pl $dir
-
-  touch $dir/connect-wdoor.sh
-  chmod 755 $dir/connect-wdoor.sh
- cat <<EOF >> $dir/connect-wdoor.sh
-#!/bin/sh -
-name="anonymous"
-if test -n "\$HOST" ; then
-  name=\$HOST
-elif test -n "\$USER" ; then
-  name=\$USER
-fi
-env GPSOPTS="-P -x" TABLE_SIZE=150000 TABLE_RECORD_LIMIT=-4 SHOGIUSER=\${name}_pub_gps SHOGIPASS=\${name}_pub_gps LOOP=1 GAMENAME=gps-1500-0 ./network_x1.pl
-EOF
-done
 
 ## LICENSE FILES ##
 echo "Preparing license files..."
