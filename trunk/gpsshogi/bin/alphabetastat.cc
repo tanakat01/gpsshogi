@@ -100,6 +100,7 @@ int main(int argc, char **argv)
       return 0;
     }
     filenames = vm["search-file"].as<std::vector<std::string> >();
+    osl::OslConfig::enableLogLinearProbability(search_options.use_log_linear_probability);
   }
   catch (std::exception& e) {
     std::cerr << "error in parsing options" << std::endl
