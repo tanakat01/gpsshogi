@@ -14,27 +14,28 @@
 #   * Edit binary-dist.sh (this file)
 #
 # 2. Prepare Boost source and bjam build environment.
-#   /usr/local/src/boost_1_40_0
+#   $HOME/local/boost_1_40_0
 #
 #   * Do _NOT_ export BOOST_ROOT (i.e. unset BOOST_ROOT).
 #
-#   * export BOOST_BUILD_PATH (=/usr/local/src/boost_1_40_0/tools/build/v2)
+#   * export BOOST_BUILD_PATH (=$HOME/local/boost_1_40_0/tools/build/v2)
 #
 #   * Build bjam command:
 #     % cd tools/jam/src
 #     % ./build.sh 
 #
 #   * Configure bjam conf files
-#     - osl/user-config-{windows,linux}.jam # see osl/user-config.jam.sample
+#     - osl/user-config-{windows,linux,mac}.jam # see osl/user-config.jam.sample
 #
 # 3. Run this script
 #    binary-dist.sh [-d date] <os> <arch>
-#      os:   linux, windows
-#      arch: pentium4, amd64
+#      os:   linux, windows, mac
+#      arch: pentium4, amd64, core2
 #
 #    For example, 
 #    $ ./binary-dist.sh linux pentium4 2>&1 | tee binary-dist.log
 #    $ ./binary-dist.sh windows pentium4 2>&1 | tee binary-dist.log
+#    $ ./binary-dist.sh mac core2 2>&1 | tee binary-dist.log
 #
 #    * Binaries will be put in $HOME/temp/current/
 #
@@ -55,9 +56,9 @@ shift `expr "$OPTIND" - 1`
 # Variables. Configure them as you like.
 #
 
-# linux or windows
+# linux or windows or mac
 OS=${1:-linux}
-# pentium4 or amd64
+# pentium4 or amd64 for linux, pentirum4 for windows, core2 for mac
 ARCH=${2:-pentium4}
 BJAM_OPTIONS="-d2 -q"
 #  * -j2 concurrency
@@ -67,17 +68,29 @@ BJAM_OPTIONS="$BJAM_OPTIONS -j2"
 BJAM_COMMANDS=""
 
 
-BOOSTDIR=${BOOSTDIR:-/usr/local/src/boost_1_40_0}
+BOOSTDIR=${BOOSTDIR:-$HOME/local/boost_1_40_0}
 BOOST_COPYRIGHT=$BOOSTDIR/LICENSE_1_0.txt
-BJAM=$BOOSTDIR/tools/jam/src/bin.linuxx86_64/bjam
+if [ "$OS" = mac ] ; then
+  BJAM=$BOOSTDIR/tools/jam/src/bin.macosxx86_64/bjam
+else
+  BJAM=$BOOSTDIR/tools/jam/src/bin.linuxx86_64/bjam
+fi
 QT_COPYRIGHT=/usr/share/doc/libqt4-dev/copyright
+# only for mac
+QT_SRC=$HOME/local/qt-everywhere-opensource-src-4.6.2
 INSTALL=/usr/bin/install
 NKF=/usr/bin/nkf
+TBB_HOME=${TBB_HOME:-$HOME/local/tbb}
 
 CURRENT_DIR=$(cd $(dirname $0) && pwd)
 GPS_DIR=$CURRENT_DIR/gpsshogi
+BINARY_DIST_DIR=$GPS_DIR/sample/binary-dist
 OSL_DIR=$CURRENT_DIR/osl
-TMP_DIR=/dev/shm/gpsshogi
+if [ "$OS" = mac ] ; then
+  TMP_DIR=/tmp/gpsshogi
+else
+  TMP_DIR=/dev/shm/gpsshogi
+fi
 
 if [ "$OS" = windows ] ; then
   BJAM_OPTIONS="$BJAM_OPTIONS -sJAMUNAME=CYGWIN"
@@ -85,6 +98,9 @@ if [ "$OS" = windows ] ; then
 else if [ "$ARCH" = pentium4 ]; then
   BJAM_COMMANDS="$BJAM_COMMANDS address-model=32 instruction-set=$ARCH architecture=x86"
 fi
+fi
+if [ "$OS" = mac ] ; then
+  BJAM_COMMANDS="$BJAM_COMMANDS toolset=darwin instruction-set=conroe"
 fi
 BJAM_OPTIONS="$BJAM_OPTIONS --user-config=$OSL_DIR/user-config-$OS.jam"
 
@@ -146,7 +162,11 @@ for file in AUTHORS COPYING LICENSE ; do
 done
 
 # GPL
-install_txt /usr/share/common-licenses/GPL-2 $DATA_DIR/GPL-2
+if [ "$OS" != mac ] ; then
+  install_txt /usr/share/common-licenses/GPL-2 $DATA_DIR/GPL-2
+else
+  install_txt $BINARY_DIST_DIR/GPL-2 $DATA_DIR/GPL-2
+fi
 
 cd $DATA_DIR/..
 zip -r $OUTPUT_DIR/gpsshogi-data_${DATE}.zip data
@@ -170,6 +190,9 @@ rm dist-smp/release/usr/bin/*
 if [ $OS = linux ] ; then
   "$BJAM" $BJAM_OPTIONS binary-dist-viewer binary-dist-smp-viewer $BJAM_COMMANDS 
 fi
+if [ $OS = mac ] ; then
+  "$BJAM" $BJAM_OPTIONS binary-dist-viewer binary-dist-smp-viewer $BJAM_COMMANDS 
+fi
 cp dist/release/usr/bin/*     $SINGLE_EXE
 cp dist-smp/release/usr/bin/* $SMP_EXE
 if [ $OS = windows ] ; then
@@ -178,6 +201,17 @@ if [ $OS = windows ] ; then
   chmod a+x $TMP_DIR/mingwm10.dll
   for dir in $SINGLE_EXE $SMP_EXE ; do
     cp -p $TMP_DIR/mingwm10.dll $dir
+  done
+fi
+if [ $OS = mac ] ; then
+  for dir in $SINGLE_EXE $SMP_EXE ; do
+    mkdir $dir/gpsshogi_viewer.app
+    mkdir $dir/gpsshogi_viewer.app/Contents
+    mkdir $dir/gpsshogi_viewer.app/Contents/MacOS
+    mkdir $dir/gpsshogi_viewer.app/Contents/Resources
+    mv $dir/gpsshogi_viewer $dir/gpsshogi_viewer.app/Contents/MacOS
+    cp $BINARY_DIST_DIR/Info.plist $dir/gpsshogi_viewer.app
+    cp -a $QT_SRC/src/gui/mac/qt_menu.nib $dir/gpsshogi_viewer.app/Contents/Resources
   done
 fi
 
@@ -195,7 +229,11 @@ for dir in $SINGLE_EXE $SMP_EXE ; do
   done
 
   # GPL
-  install_txt /usr/share/common-licenses/GPL-2 $dir/GPL-2
+  if [ "$OS" != mac ] ; then
+    install_txt /usr/share/common-licenses/GPL-2 $dir/GPL-2
+  else
+    install_txt $BINARY_DIST_DIR/GPL-2 $dir/GPL-2
+  fi
 
   # BOOST
   install_txt $BOOST_COPYRIGHT $dir/copyright.boost
@@ -206,10 +244,15 @@ for dir in $SINGLE_EXE $SMP_EXE ; do
   fi
 
   # TCMALLOC
-  if [ "$OS" != windows ] ; then
+  if [ "$OS" = linux ] ; then
     for file in AUTHORS COPYING ; do
       install_txt $OSL_DIR/lib/third_party/tcmalloc-0.93/$file $dir/$file.google_perftools
     done
+  fi
+
+  # TBB
+  if [ "$OS" = mac ] ; then
+    install_txt $TBB_HOME/COPYING $dir/copyright.tbb
   fi
 
   # MinGW
@@ -228,7 +271,11 @@ zip -r $OUTPUT_DIR/gpsshogi-bin-smp-${OS}-${ARCH}_${DATE}.zip *
 
 ### OUTPUT ###
 echo "Copying results..."
-cp -ar $OUTPUT_DIR $HOME/temp/current
+if [ "$OS" != mac ] ; then
+  cp -ar $OUTPUT_DIR $HOME/temp/current
+else
+  cp -a $OUTPUT_DIR $HOME/temp/current
+fi
 
 rm -fr $TMP_DIR
 
