@@ -8,6 +8,9 @@
 // - setoption USI_Hash を無視 (常に最大を利用)
 
 #include "osl/record/usi.h"
+#include "osl/record/opening/openingBook.h"
+#include "osl/record/csaRecord.h"
+#include "osl/record/csaIOError.h"
 #include "osl/state/numEffectState.h"
 #include "osl/game_playing/speculativeSearchPlayer.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
@@ -20,12 +23,10 @@
 #include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/eval/progressEval.h"
 #include "osl/rating/featureSet.h"
-#include "osl/record/compactBoard.h"
 #include "osl/misc/pointerQueue.h"
 #include "osl/misc/ctime.h"
 #include "osl/misc/ncores.h"
 #include "osl/progress/ml/newProgress.h"
-#include "osl/record/opening/openingBook.h"
 #include "osl/move_generator/legalMoves.h"
 #include "osl/rating/ratingEnv.h"
 #include "osl/oslConfig.h"
@@ -407,8 +408,10 @@ void GoMateThread::operator()()
   MilliSeconds start = MilliSeconds::now();
 #ifdef OSL_DFPN_SMP
   boost::thread thread(GoMate(dfpn, state, path, checkmate_move, pv, result));
-  boost::this_thread::sleep(boost::posix_time::milliseconds(450));
+  double wait = 450;
   for (int i=0; true; ++i) {
+    if (thread.timed_join(boost::posix_time::milliseconds((size_t)wait)))
+      break;
     double elapsed = start.elapsedSeconds();
     size_t node_count = dfpn.nodeCount();
     if (i % 4 == 0) {
@@ -419,8 +422,7 @@ void GoMateThread::operator()()
     }
     if ((seconds*0.94-elapsed)*1000 < 110 || stop_checkmate)
       break;
-    double wait = std::min((seconds*0.94-elapsed)*1000 - 100, 250.0);
-    boost::this_thread::sleep(boost::posix_time::milliseconds((size_t)wait));
+    wait = std::min((seconds*0.94-elapsed)*1000 - 100, 250.0);
   }
   dfpn.stopNow();
   thread.join();
@@ -1097,6 +1099,28 @@ void play(std::istream& is, std::ostream& os)
       os << "error unknown query\n";
       continue;      
     }    
+    if (line.find("open ") == 0) {
+      if (! input_state)
+	input_state.reset(new UsiState);
+      std::istringstream is(line);
+      std::string dummy, filename;
+      bool ok = true;
+      ok &= static_cast<bool>(is >> dummy >> filename);
+      if (ok) {
+	try {
+	  CsaFile csa(filename.c_str());
+	  input_state->initial_state = csa.getInitialState();
+	  input_state->moves = csa.getRecord().getMoves();
+	}
+	catch (record::csa::CsaIOError& e) {
+	  std::cerr << e.what() << "\n";
+	  ok = false;
+	}
+      }
+      if (! ok)
+	std::cerr << "open failed " << line << "\n";
+      continue;
+    }
     std::cerr << "unknown command " << line << "\n";
   }
   if (read_from_file) {
