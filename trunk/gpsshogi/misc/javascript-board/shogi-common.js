@@ -249,6 +249,8 @@ function Board() {
   this.players = new Array();
   this.players[0] = "";
   this.players[1] = "";
+  this.eventname = "";
+  this.move_index = 0;
 }
 
 Board.prototype.incPieceOnStand = function(turn, ptype) {
@@ -348,8 +350,28 @@ Board.prototype.getPlayer = function(turn) {
   return this.players[turn ? 0 : 1];
 }
 
+Board.prototype.setEvent = function(event) {
+  this.eventname = event;
+}
+
+Board.prototype.getEvent = function() {
+  return this.eventname;
+}
+
+Board.prototype.setMoveIndex = function(index) {
+  this.move_index = index;
+}
+
+Board.prototype.getMoveIndex = function() {
+  return this.move_index;
+}
+
 Board.prototype.toCsa = function() {
   var str = "";
+  str += "N+" + this.getPlayer(true) + "\n";
+  str += "N-" + this.getPlayer(false) + "\n";
+  if (this.getEvent())
+    str += "$EVENT:" + this.getEvent() + "\n";
   for (var y = 1; y < 10; y++) {
     str += "P" + y;
     for (var x = 9; x > 0; x--) {
@@ -589,7 +611,9 @@ function parseCsaBoard(body) {
 	comments.push("");
       }
       comments.push(line.substring(3, line.length));
-    } 
+    } else if (line.substr(0, 7) == "$EVENT:") {
+      board.setEvent(line.substring(7, line.length));
+    }
   }
   board.setMoves(moves);
   board.setTimes(times);
