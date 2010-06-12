@@ -154,8 +154,9 @@ function DisplayTable(display_id, csa_id, move_length, board) {
 	  exp3.setAttribute("class", "hidden");
 	  close.setAttribute("class", "clickable");
 	  csa_body.innerHTML = "<pre>"
+	+"後手："+state.getPlayer(false)+"\r\n"
 	+state.toKi2CsaStyle()
-	.replace(/P\+/g, "先手の持駒:").replace(/P-/g, "後手の持駒:")
+	.replace(/P\+/g, "先手の持駒：").replace(/P-/g, "後手の持駒：")
 	.replace(/\* /g, "・").replace(/\+/g, " ").replace(/-/g, "v")
 	.replace(/FU/g, "歩").replace(/KY/g, "香").replace(/KE/g, "桂")
 	.replace(/GI/g, "銀").replace(/KI/g, "金").replace(/KA/g, "角")
@@ -174,6 +175,10 @@ function DisplayTable(display_id, csa_id, move_length, board) {
 	   function (all,s1,s2) { return "|"+s2+"|"+kanjiNumber[s1]+"\n"; })
 	.replace(/([0-9])/g, function (all,s1) { return kanjiNumber[s1]; })
 	.replace(/\n/g, "\r\n")
+	+"先手："+state.getPlayer(true)+"\r\n"
+	+"*" + state.getEvent() + "\r\n"
+	+"手数=" + state.getMoveIndex() + "\r\n"
+	+(state.getTurn() ? "" : "後手番\r\n")
 	+"</pre>";
       };
       exp3.onclick = function() {
@@ -438,6 +443,7 @@ BoardManager.prototype.update = function(update_display) {
   var comments = board.getComments();
   var move_comments = board.getMoveComments();
 
+  board.setMoveIndex(this.index);
   if (this.index == 0)
     return;
 
