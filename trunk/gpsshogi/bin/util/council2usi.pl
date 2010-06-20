@@ -176,16 +176,16 @@ sub handle_server_message ($$) {
 }
 
 sub valid_usi_move ($) {
-  my ($_) = @_;
-  s/^(resign|pass)$//;
-  s/^[1-9][a-z][1-9][a-z]\+?//g;
-  s/^[PLNSGBR]\*[1-9][a-z]\+?//g;
-  return ! $_;
+  my ($move) = @_;
+  $move =~ s/^(resign|pass)$//;
+  $move =~ s/^[1-9][a-z][1-9][a-z]\+?//g;
+  $move =~ s/^[PLNSGBR]\*[1-9][a-z]\+?//g;
+  return $move =~ /^$/;
 }
 
 sub valid_usi_pv ($) {
-  my ($_) = @_;
-  my @pv = split(/\s+/, $_);
+  my ($pvstr) = @_;
+  my @pv = split(/\s+/, $pvstr);
   foreach $_ (@pv) {
     return undef unless valid_usi_move($_);
   }
@@ -288,6 +288,10 @@ sub init_server ($$) {
 }
 
 sub unittest () {
+  valid_usi_move("resign") || die "unittest";
+  valid_usi_move("7g7f") || die "unittest";
+  valid_usi_move("7g7F") && die "unittest";
+
   my $status = { id=>0 };
   initilize_board($status) unless $status->{board};
   usi2csa($status, "7g7f")  eq "7776FU" || die "unittest";
