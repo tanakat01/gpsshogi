@@ -162,6 +162,7 @@ Board::showEval(const std::string& name) const
 	      << eval.value() << " ("
 	      << eval.openingValue()*progress.maxProgress() << " "
 	      << eval.midgameValue()*progress.maxProgress() << " "
+	      << eval.midgame2Value()*progress.maxProgress() << " "
 	      << eval.endgameValue()*progress.maxProgress() << ")"
 	      << std::endl;
     std::cout << "¿Ê¹ÔÅÙ: "
