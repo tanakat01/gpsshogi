@@ -294,16 +294,13 @@ void ProcessPVBase::operator()() const
       cur_record = record;
       moves = kisen_file.getMoves(cur_record);
       finishRecord();
-    }
-    if (position == 0) {
       cur_position = 0;
       state = NumEffectState(kisen_file.getInitialState());
-    } else {
-      assert(position > cur_position);
-      while (position > cur_position) {
-	ApplyMoveOfTurn::doMove(state, moves[cur_position]);
-	++cur_position;
-      }
+    }
+    assert(position > cur_position || cur_position == 0);
+    while (position > cur_position) {
+      ApplyMoveOfTurn::doMove(state, moves[cur_position]);
+      ++cur_position;
     }
     
     bool has_best_move = pr.readPv(pv);

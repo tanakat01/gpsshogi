@@ -14,6 +14,7 @@
 #include "osl/move_generator/legalMoves.h"
 #include "osl/progress/ml/newProgress.h"
 #include "osl/apply_move/applyMove.h"
+#include "osl/stl/hash_set.h"
 
 #include <boost/foreach.hpp>
 #include <algorithm>
@@ -79,6 +80,7 @@ void gpsshogi::KisenAnalyzer::operator()()
     std::random_shuffle(orders.begin(), orders.end());
     orders.resize(orders.size()*use_percent/100);
   }
+  hash_set<HashKey,osl::stl::hash<HashKey> > visited;
   BOOST_FOREACH(size_t i, orders) {
     if (record.allow_skip_in_cross_validation && isCrossValidation()) {
       if (i % 4)
@@ -122,8 +124,12 @@ void gpsshogi::KisenAnalyzer::operator()()
 	if (progress.progress16().value() > config.max_progress)
 	  break;
       }
-      if (! isCrossValidation() || (j+config.cross_validation_randomness) % 4 == 0) {
-	assert(j < moves.size());
+      assert(j < moves.size());
+      HashKey key(state);
+      key[1] += moves[j].intValue();
+      const bool ignore = (j < 40) && ! visited.insert(key).second;
+      if (! ignore
+	  && (! isCrossValidation() || (j+config.cross_validation_randomness) % 4 == 0)) {
 	forEachPosition(i, j, quiesce, state, progress.progress16(), moves[j]);
 	if (isCrossValidation())
 	  record_errors.add(result->last_error);
