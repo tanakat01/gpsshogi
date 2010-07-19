@@ -106,7 +106,7 @@ sub updatekif ($$) {
   # ³ÁÌÚ·Á¼°
   my ($url,$out) = @_;
   if ($url =~ /.kif$/) {
-    system("curl", "-o", $out, $url);
+    system("curl", "-m", "10", "-o", $out, $url);
     return resignedkif($out);
   }
   # ²¦°ÌÀïÍÑ javascript²òÀÏ
