@@ -85,13 +85,16 @@ sub yaml_name($$) {
     return $yaml.".yaml";
 }
 
+my %yaml_cache;
 sub read_rating ($) {
     my ($filename) = @_;
-    my $yaml = YAML::Tiny->new;
-    $yaml = YAML::Tiny->read($filename);
-
+    my $root = $yaml_cache{$filename};
+    unless ($root) {
+      my $yaml = YAML::Tiny->new;
+      $yaml = YAML::Tiny->read($filename);
+      $root = $yaml_cache{$filename} = $yaml->[0]->{players};
+    }
     my $rating = {};
-    my $root = $yaml->[0]->{players};
     foreach my $gid (keys %$root) {
 	my $group = $root->{$gid};
 	foreach my $user (keys %$group) {
@@ -100,6 +103,7 @@ sub read_rating ($) {
     }
     return $rating;
 }
+
 sub find_rating ($$) {
     my ($filename, $user) = @_;
     my $rating = read_rating($filename);
@@ -187,6 +191,14 @@ sub confidence_bi ($$$) {
 }
 ###
 
+my ($last_date, $last_range);
+sub delta_days($$$$$$) {
+  my ($year0, $mon0, $day0, $year1, $mon1, $day1) = @_;
+  return $last_range if ($last_date eq "$year0/$mon0/$day0");
+  $last_date = "$year0/$mon0/$day0";
+  return ($last_range = Delta_Days($year0, $mon0, $day0, $year1, $mon1, $day1));
+}
+
 sub pickup ($$$$$$) {
     my ($indexname, $file_base, $begin, $step, $filter) = @_;
     my ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst)
@@ -203,7 +215,7 @@ sub pickup ($$$$$$) {
 	next
 	    if ($filter && $file !~ /$filter-/);
 	next
-	    unless $file =~ /^($ire)\+($ire\-[0-9]+-[0-9]+)[\+:]($ire)[\+:]($ire)[\+:]([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})\.csa$/;
+	    unless $file =~ /^($ire)\+($ire\-[0-9]+-[0-9]+)[\+:]($ire)[\+:]($ire)[\+:]([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})\.csa$/o;
 	my $record = { event => $1, game => $2, sente => $3, gote => $4,
 		       year => $5, month => $6, date => $7, hour => $8,
 		       minute => $9, second => $10, file => $file_base."/".$file,
@@ -225,7 +237,6 @@ sub pickup ($$$$$$) {
 	$record->{time}   = [$time_black, $time_white];
 	$record->{result} = $result;
 	$record->{reason} = $reason;
-	push(@records, $record);
 	if ($file =~ /$today/o) {
 	    if ($record->{result} eq "sente") {
 		if ($record->{sente} =~ /^$user(@.*)*$/) {
@@ -247,9 +258,12 @@ sub pickup ($$$$$$) {
 		$todays_result[2]++;
 	    }
 	}
-	#if ($file =~ /$this_year/o) {
-	if (Delta_Days($record->{year},$record->{month},$record->{date},
-		       $year,$mon,$mday) < $range) {
+	last unless (delta_days($record->{year},$record->{month},$record->{date},
+				$year,$mon,$mday) < $range);
+	$record->{key} = make_date($record);
+	push(@records, $record);
+
+	{
 	    if ($record->{result} eq "sente") {
 		if ($record->{sente} =~ /^$user(@.*)*$/) {
 		    $year_result[0]++;
@@ -273,7 +287,7 @@ sub pickup ($$$$$$) {
     }
     close INDEX;
     my @result =
-	sort { make_date($b) cmp make_date($a) } @records;
+	sort { $b->{key} cmp $a->{key} } @records;
     my $end = $begin+$step-1;
     $end = $#result
 	if ($end > $#result);
@@ -460,11 +474,14 @@ if ($user) {
 	print "<table cellspacing=0 cellpadding=4  class=\"summary\">\n";
 	print "<tr><th>v.s.</th><th>wins</th><th>(&Delta;day)</th><th>losses</th><th>(&Delta;day)</th><th>%</th><th>(today)</th></tr>\n";
 	my $printed = 0;
-	foreach my $opponent (sort { my ($aa) = &find_rating($yaml_file, $a); my ($bb) = &find_rating($yaml_file, $b); $bb->{rate} <=> $aa->{rate} } uniq(keys %year_win, keys %year_loss)) {
-	    next
-		unless ($todays_win{$opponent} + $todays_loss{$opponent}
-			|| $year_win{$opponent} + $year_loss{$opponent});
-	    my ($op_rating) = find_rating($yaml_file, $opponent);
+	my @opponents = grep { $todays_win{$_} + $todays_loss{$_} + $year_win{$_} + $year_loss{$_} } uniq(keys %year_win, keys %year_loss);
+	my %ratings;
+	foreach my $opponent (@opponents) {
+	  my ($r) = &find_rating($yaml_file, $opponent);
+	  $ratings{$opponent} = $r;
+	}
+	foreach my $opponent (sort { $ratings{$b}->{rate} <=> $ratings{$a}->{rate} } @opponents) {
+	    my $op_rating = $ratings{$opponent};
 	    my $rwin = $year_win{$opponent} / ($year_win{$opponent}+$year_loss{$opponent});
 	    my $rwinr = 1.0/(1.0+exp(log(10.0)/400.0
 				    *($op_rating->{rate}-$my_rating->{rate})));
