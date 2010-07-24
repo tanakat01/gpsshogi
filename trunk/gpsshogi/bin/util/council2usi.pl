@@ -221,14 +221,22 @@ sub handle_client_message ($$) {
     $move = usi2csa($status, $move) if $move;
     my $message = "";
     $message .= " move=".$move if $move;
-    $message .= " v=".$score.'e' if $score;
+    # $message .= " v=".$score.'e' if $score;
     $message .= " n=".$nodes if $nodes;
     write_line($status->{server}, "pid=".$status->{id}.$message) if $message;
+    $status->{haspv} = $status->{id} if ($move);
     return;
   }
-  elsif ($line =~ /^bestmove/) {
+  elsif ($line =~ /^bestmove\s+(.+)/) {
+    my $move = $1;
+    die "unknown syntax $line" unless (valid_usi_move($move));
     $status->{bestmove} = $status->{id};
-    warn "a client should not return bestmove until the server sent stop\n";
+    if (defined $status->{haspv} && $status->{haspv} == $status->{id}) {
+	warn "a client should not return bestmove until the server sent stop\n";
+    } else {
+	my $csa = usi2csa($status, $move);
+	write_line($status->{server}, "pid=".$status->{id}." move=".$csa." book") if $move;
+    }
   }
   else {
     warn "unknown message\n";
@@ -274,6 +282,7 @@ sub init_client ($)
     $client->{id} = $1 if ($line =~ /^id name\s+(.*)/);
     last if ($line =~ /^readyok/);
   }
+  $client->{id} =~ s/ /_/g;
   return $client;
 }
 
