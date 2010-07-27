@@ -145,7 +145,8 @@ void play(int argc,char **argv)
     ++verbose;
   }
   else {
-    std::cout << "gpsshogi (compatible with GNU Shogi)\n" << std::flush;
+    std::cout << "gpsshogi " << gpsshogi::gpsshogi_revision
+	      << " (compatible with GNU Shogi)\n" << std::flush;
     // signal(SIGTERM, SIG_IGN);
     match_options.use_alpha_beta = true;
     search_options.search_limit = 1000;
@@ -400,6 +401,9 @@ int main(int argc, char **argv)
     std::cerr << e.what() << "\n";
     sleep_before_exit();
     return 1;
+  }
+  catch (GnuShogiQuit&) {
+    return 0;
   }
   catch (...)
   {
