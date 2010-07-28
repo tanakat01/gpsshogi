@@ -67,6 +67,7 @@ int book_width_root = 16, book_width = 3;
 #else
 int book_width_root = 16, book_width = 10;
 #endif
+uint64_t node_count_hard_limit = 0;
 
 bool is_verbose()
 {
@@ -1138,7 +1139,6 @@ void play(std::istream& is, std::ostream& os)
 int main(int argc, char **argv)
 {
   int num_benchmark, benchmark_seconds;
-  bool use_log_linear_probability;
   po::options_description options("Options");
   std::string input_file;
 #ifdef OSL_SMP
@@ -1161,14 +1161,14 @@ int main(int argc, char **argv)
     ("book-width-root", 
      po::value<int>(&book_width_root)->default_value(book_width_root),
      "relative width of book at the initial position")
+    ("node-count-hard-limit",
+     po::value<uint64_t>(&node_count_hard_limit)->default_value(0),
+     "nodes limit for each search (0 for infinity)")
 #ifdef OSL_SMP
     ("num-cpus,N",
      po::value<int>(&num_cpus)->default_value(-1),
      "num cpus for parallel search")
 #endif
-    ("use-log-linear-probability",
-     po::value<bool>(&use_log_linear_probability)->default_value(false),
-     "alternative configuration for realization probability search (experimental)")
     ("help,h", "produce help message")
     ("version", "show version info")
     ;
@@ -1209,7 +1209,6 @@ int main(int argc, char **argv)
     benchmark(player, "", benchmark_seconds);
     return 0;
   }
-  OslConfig::enableLogLinearProbability(use_log_linear_probability);
   if (num_benchmark) {
 #ifdef OSL_SMP
     if (vm.count("profile"))
@@ -1279,6 +1278,8 @@ game_playing::ComputerPlayer *makePlayer(Player turn, const SimpleState& initial
   }
   search_player->setVerbose(is_verbose() ? 2 : 0);
   search_player->setDepthLimit(limit_depth*200, 400, 200);
+  if (node_count_hard_limit)
+    search_player->setNodeCountHardLimit(node_count_hard_limit);
   bool use_book = book_depth > 0;
   {
     const SimpleState usual(HIRATE);
