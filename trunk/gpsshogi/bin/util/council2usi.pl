@@ -6,13 +6,15 @@ use IO::Handle;
 use IO::Socket;
 use IO::Select;
 my $options = {};
-getopts("h:p:c:v",$options);
+getopts("h:p:c:n:f:v",$options);
 ### options
 # -h hostname -p port number -c "command + args"
 my $hostname = $options->{h} || "localhost";
 my $port = $options->{p} || 4082;
 my $command = $options->{c} || die "command not specified";
 my $verbose = $options->{v};
+my $name = $options->{n};
+my $factor = $options->{f};
 
 sub init_client ($);
 sub init_server ($$);
@@ -30,7 +32,10 @@ $| = 1;
 my $client = init_client($command);
 my $server = init_server($hostname, $port);
 print STDERR "client is $client->{id}\n";
-write_line($server, $client->{id});
+my $client_name = $name || $client->{id};
+$client_name =~ s/ /_/g;
+$client_name .= " ".$factor if (defined $factor && $factor =~ /^[0-9.-]+$/);
+write_line($server, $client_name);
 
 ### new game
 while (1) {
@@ -124,7 +129,7 @@ sub usi2csa ($$) {
 
 sub csa2usi ($$$$) {
   my ($status, $from, $to, $ptype) = @_;
-  my ($usi, $promote);
+  my ($usi, $promote) = (undef, undef);
   if ($from eq "00") {
     $usi = $status->{usitype}->{$ptype} . "*";
   }
@@ -138,8 +143,8 @@ sub csa2usi ($$$$) {
 
 sub make_move ($$$$) {
   my ($status, $from, $to, $ptype) = @_;
-  my $usi = csa2usi($status, $from, $to, $ptype);
   $status->{board} = [ @{$status->{prev}} ];
+  my $usi = csa2usi($status, $from, $to, $ptype);
   $status->{board}->[board_index($to)] = $ptype;
   $status->{board}->[board_index($from)] = "  " if ($from ne "00");
   push(@{$status->{moves}}, $usi);
@@ -282,7 +287,6 @@ sub init_client ($)
     $client->{id} = $1 if ($line =~ /^id name\s+(.*)/);
     last if ($line =~ /^readyok/);
   }
-  $client->{id} =~ s/ /_/g;
   return $client;
 }
 
