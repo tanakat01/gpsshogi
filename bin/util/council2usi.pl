@@ -47,6 +47,9 @@ if ($logfile) {
 ### new game
 while (1) {
   my $status = { id=>0, server=>$server, client=>$client, moves=>[] };
+  my ($sec,$min,$hour,$mday,$mon,$year) = localtime(time);
+  printf STDERR "\nnew game %d-%02d-%02d %02d:%02d:%02d\n\n",
+    $year,$mon,$mday,$hour,$min,$sec;
   while (my $line = read_line($server) || die "server closed") {
     last if $line =~ /^new$/;
   }
