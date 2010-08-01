@@ -333,6 +333,13 @@ const std::string adjust_move_string(const std::string& src, const NumEffectStat
     result[i] = toupper(result[i]);
   if (result[0] != '+' && result[0] != '-')
     result.insert(0, record::csa::show(state.getTurn()));
+  if (result.size() == 5) {
+    const int from = (result[1]-'0')*10 + (result[2]-'0');
+    if (from > 0 && from < 81 && (from % 10)) {
+      Ptype ptype = state.getPieceOnBoard(Position(from/10, from%10)).ptype();
+      result += Ptype_Table.getCsaName(ptype);
+    }
+  }
   return result;
 }
 
