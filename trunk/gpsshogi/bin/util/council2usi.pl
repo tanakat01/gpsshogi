@@ -27,6 +27,13 @@ sub start_search ($);
 sub unittest ();
 
 &unittest();
+die "factor is not a number" if (defined $factor && $factor !~ /^-?[0-9.]+$/);
+my $log_handle = undef;
+if ($logfile) {
+  open($log_handle, "> $logfile") || die $!;
+  $log_handle->autoflush(1);
+  print $log_handle "log start\n";
+}
 
 $| = 1;
 ### initialize
@@ -37,12 +44,6 @@ my $client_name = $name || $client->{id};
 $client_name =~ s/ /_/g;
 $client_name .= " ".$factor if (defined $factor && $factor =~ /^[0-9.-]+$/);
 write_line($server, $client_name);
-my $log_handle = undef;
-if ($logfile) {
-  open($log_handle, "> $logfile") || die $!;
-  $log_handle->autoflush(1);
-  print $log_handle "log start\n";
-}
 
 ### new game
 while (1) {
