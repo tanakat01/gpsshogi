@@ -6,7 +6,7 @@ use IO::Handle;
 use IO::Socket;
 use IO::Select;
 my $options = {};
-getopts("h:p:c:n:f:v",$options);
+getopts("h:p:c:n:f:l:v",$options);
 ### options
 # -h hostname -p port number -c "command + args"
 my $hostname = $options->{h} || "localhost";
@@ -15,6 +15,7 @@ my $command = $options->{c} || die "command not specified";
 my $verbose = $options->{v};
 my $name = $options->{n};
 my $factor = $options->{f};
+my $logfile = $options->{l};
 
 sub init_client ($);
 sub init_server ($$);
@@ -36,6 +37,12 @@ my $client_name = $name || $client->{id};
 $client_name =~ s/ /_/g;
 $client_name .= " ".$factor if (defined $factor && $factor =~ /^[0-9.-]+$/);
 write_line($server, $client_name);
+my $log_handle = undef;
+if ($logfile) {
+  open($log_handle, "> $logfile") || die $!;
+  $log_handle->autoflush(1);
+  print $log_handle "log start\n";
+}
 
 ### new game
 while (1) {
@@ -165,12 +172,16 @@ sub handle_server_message ($$) {
   if ($line =~ /(move|alter)\s+([0-9]{2})([0-9]{2})([A-Z]{2})\s+(\d+)/) {
     my ($command, $from, $to, $ptype, $new_id) = ($1, $2, $3, $4, $5);
     stop_and_wait_bestmove($status);
+    print $log_handle ($status->{score} || 0).' '.join(' ',@{$status->{pv}})."\n"
+      if (defined $status->{haspv} && $status->{haspv} == $status->{id}
+	  && @{$status->{pv}} && $log_handle);
     $status->{prev} = [ @{$status->{board}} ] if ($command eq "move");
     pop(@{$status->{moves}}) if ($command eq "alter");
     make_move($status, $from, $to, $ptype);
     $status->{id} = $new_id;
     show($status);
     start_search($status);
+    print $log_handle "$line\n" if ($log_handle);
     return;
   }
   if ($line =~ /^idle/) {
@@ -222,14 +233,16 @@ sub handle_client_message ($$) {
     my $depth = ($line =~ /\s+depth\s+([0-9]+)/) && $1;
     my $score = ($line =~ /\s+score cp\s+(-?[0-9.]+)/) && $1;
     my $nodes = ($line =~ /\s+nodes\s+([0-9.]+)/) && $1;
-    my ($move, $pv) = ($line =~ /\s+pv\s+(.+)/) && split(/\s+/, $1);
+    my ($move, @pv) = ($line =~ /\s+pv\s+(.+)/) && split(/\s+/, $1);
+    $status->{haspv} = $status->{id} if ($move);
+    $status->{pv} = [ $move, @pv ] if ($move);
+    $status->{score} = $score if ($move && defined $score);
     $move = usi2csa($status, $move) if $move;
     my $message = "";
     $message .= " move=".$move if $move;
     # $message .= " v=".$score.'e' if $score;
     $message .= " n=".$nodes if $nodes;
     write_line($status->{server}, "pid=".$status->{id}.$message) if $message;
-    $status->{haspv} = $status->{id} if ($move);
     return;
   }
   elsif ($line =~ /^bestmove\s+(.+)/) {
