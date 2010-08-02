@@ -205,14 +205,14 @@ public:
       boost::mutex::scoped_lock lk(mutex);
       usi_state.aborted = true;
     }
+    player->setRootIgnoreMoves(0, false);
+    ignore_moves.clear();
+    OslConfig::resetRootNullWindow();
     std::string result = "bestmove " + record::usi::show(ret.move);
     std::cout << result << "\n" << std::flush;
     if (is_verbose())
       std::cerr << "sent: " << result << "\n";
     suspend_reading = false;
-    player->setRootIgnoreMoves(0, false);
-    ignore_moves.clear();
-    OslConfig::resetRootNullWindow();
     boost::mutex::scoped_lock lk(go_stop_mutex);
     ++bestmove_count;
     go_stop_condition.notify_all();
