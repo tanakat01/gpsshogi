@@ -862,6 +862,8 @@ void play(std::istream& is, std::ostream& os)
       }
       return;
     }
+
+    // extended commands
     if (line.find("sleep") == 0) {
       boost::this_thread::sleep(boost::posix_time::seconds(60));
       continue;
@@ -892,6 +894,7 @@ void play(std::istream& is, std::ostream& os)
       continue;
     }
 
+    // searc related commands 
     // do not read next search command while previous search is in progress
     while (read_from_file && suspend_reading)
       boost::this_thread::sleep(boost::posix_time::milliseconds(200));
@@ -1117,6 +1120,15 @@ void play(std::istream& is, std::ostream& os)
 	  std::cerr << e.what() << "\n";
 	  ok = false;
 	}
+      }
+      if (ok) {
+	std::cout << "position "
+		  << record::usi::show(input_state->initial_state)
+		  << " moves";
+	BOOST_FOREACH(Move move, input_state->moves)
+	  std::cout << " " << record::usi::show(move);
+	std::cout << "\n";
+	std::cout << "openok\n";	
       }
       if (! ok)
 	std::cerr << "open failed " << line << "\n";
