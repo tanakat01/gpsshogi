@@ -536,7 +536,7 @@ void genmove_probability(int limit)
   progress::ml::NewProgress progress(state);
   env.make(state, state.pin(state.getTurn()), state.pin(alt(state.getTurn())),
 	   progress.progress16());
-  feature_set.generateLogProbNormalized(state, env, limit, moves);
+  feature_set.generateLogProb(state, env, limit, moves);
   BOOST_FOREACH(MoveLogProb move, moves)
     if (good_moves.isMember(move.getMove()))
       std::cout << " " << record::usi::show(move.getMove()) << " " << move.getLogProb();
