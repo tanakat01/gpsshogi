@@ -1,6 +1,7 @@
 #include "eval/eval.h"
 #include "eval/evalFactory.h"
 #include "eval/progress.h"
+#include "loss.h"
 #include "l1Ball.h"
 #include "analyzer.h"
 #include "pvFile.h"

@@ -1,3 +1,4 @@
+#include "loss.h"
 #include "eval/eval.h"
 #include "eval/evalFactory.h"
 #include "eval/progress.h"
@@ -128,10 +129,10 @@ int main(int argc, char **argv)
     ("eta-increment",
      po::value<double>(&eta_increment)->default_value(1.2),
      "scale to modify eta")
-#ifndef L1BALL_NO_SORT
     ("loss-function,l",
      po::value<std::string>(&loss_function)->default_value(std::string("log")),
      "loss function (log, hinge, exp, sigmoid)")
+#ifndef L1BALL_NO_SORT
     ("smd",
      po::value<bool>(&smd)->default_value(0),
      "enable stochastic meta descent if 1")
@@ -396,14 +397,17 @@ void ProcessPV::beginPosition(double turn_coef, MoveData& selected) const {
 #ifdef L1BALL_NO_SORT
   agsum = 0; 
   this->selected = selected;
-  adot = LogLoss::dot(this->selected.diffs, w, count, min_count);
+  adot = ValarrayUtil::dot(this->selected.diffs, w, count, min_count);
 #endif
 }
 
 void ProcessPV::endPosition() const
 {
 #ifdef L1BALL_NO_SORT
-  LogLoss::addGradientSep(selected.diffs, count, min_count, agsum, gradient[thread_id]);
+  if (loss_function == "sigmoid")
+    SigmoidLoss::addGradientSep(selected.diffs, count, min_count, agsum, gradient[thread_id]);
+  else
+    LogLoss::addGradientSep(selected.diffs, count, min_count, agsum, gradient[thread_id]);
 #endif
 }
 
@@ -412,8 +416,12 @@ void ProcessPV::processInstance(double turn_coef, MoveData& selected, MoveData& 
   instance.clear();
   double loss = 0;
 #ifdef L1BALL_NO_SORT
-  loss = LogLoss::addGradientSep(w, adot, this->selected.diffs, sibling.diffs, turn_coef, count, min_count,
-				 gradient[thread_id], agsum, instance_weight);
+  if (loss_function == "sigmoid")
+    loss = SigmoidLoss::addGradientSep(w, adot, this->selected.diffs, sibling.diffs, turn_coef, count, min_count,
+				   gradient[thread_id], agsum, instance_weight);
+  else
+    loss = LogLoss::addGradientSep(w, adot, this->selected.diffs, sibling.diffs, turn_coef, count, min_count,
+				   gradient[thread_id], agsum, instance_weight);
 #else
   Analyzer::makeInstance(turn_coef, selected, sibling, count, min_count, instance);
   if (instance.index.empty())

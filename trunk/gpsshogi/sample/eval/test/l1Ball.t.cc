@@ -1,4 +1,5 @@
 #include "l1Ball.h"
+#include "loss.h"
 #include "gtest/gtest.h"
 #include <iostream>
 #include <fstream>
