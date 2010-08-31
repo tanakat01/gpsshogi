@@ -207,7 +207,7 @@ public:
     }
     player->setRootIgnoreMoves(0, false);
     ignore_moves.clear();
-    OslConfig::resetRootNullWindow();
+    OslConfig::resetRootWindow();
     std::string result = "bestmove " + record::usi::show(ret.move);
     std::cout << result << "\n" << std::flush;
     if (is_verbose())
@@ -945,38 +945,38 @@ void play(std::istream& is, std::ostream& os)
       play_by_book(limit);
       continue;
     }
-    if (line.find("go nullwindow ") == 0) {
+    if (line.find("go window ") == 0) {
       if (ponder_enabled) {
 	std::string err
-	  = "go nullwindow not supported with ponder enabled";
+	  = "go window not supported if ponder enabled";
 	std::cerr << err << "\n";
 	  throw std::runtime_error(err);
       }
       bwtime.fill(1000);
       byoyomi = 1000;
       std::string option;
-      std::istringstream is(line.substr(strlen("go nullwindow ")));
-      int null_window;
-      if (! (is >> null_window)) {
+      std::istringstream is(line.substr(strlen("go window ")));
+      int alpha, beta;
+      if (! (is >> alpha >> beta)) {
 	std::string err
-	  = "go nullwindow: window error ";
+	  = "go window: window error ";
 	std::cerr << err << "\n";
 	  throw std::runtime_error(err);
       }
-      std::cerr <<"hello nullwindow " << null_window << " " << (bool)is << "\n";
+      std::cerr <<"window is " << alpha << ' ' << beta << " " << (bool)is << "\n";
       
       while (is >> option) {
 	if (option == "byoyomi")
 	  is >> byoyomi;
 	else {
 	  std::string err
-	    = "unknown option in go null_window " + option;
+	    = "unknown option in go window " + option;
 	  std::cerr << err << "\n";
 	  throw std::runtime_error(err);
 	}
       }
       byoyomi_extension = byoyomi;
-      OslConfig::setRootNullWindow(null_window);
+      OslConfig::setRootWindow(alpha, beta);
       suspend_reading = true;
       do_search();
       boost::mutex::scoped_lock lk(go_stop_mutex);
