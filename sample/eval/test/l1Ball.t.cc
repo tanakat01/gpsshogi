@@ -9,11 +9,11 @@ extern bool isShortTest;
 using namespace gpsshogi;
 
 /* ------------------------------------------------------------------------- */
-int num_f = 10, num_e = 10;
-double mean_abs_value = 0.5;
+static int num_f = 10, num_e = 10;
+static double mean_abs_value = 0.5;
 typedef std::valarray<double> valarray_t;
-std::vector<valarray_t> x;
-valarray_t y, w;
+static std::vector<valarray_t> x;
+static valarray_t y, w;
 
 class L1BallLogreg : public L1Ball
 {

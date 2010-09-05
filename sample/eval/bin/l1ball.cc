@@ -55,7 +55,7 @@ std::string pv_base;
 bool smd, fix_step_size, weight_midgame, weight_winner;
 bool accelerate_minor_features, clear_infrequent, clear_infrequent_by_record;
 int second_cross_start;
-int watch_threshold, watch_threshold_seed;
+int watch_threshold, watch_threshold_seed, endgame_margin;
 bool rotate_record_mode;
 
 boost::scoped_ptr<RotateRecord> rotate_record;
@@ -182,6 +182,9 @@ int main(int argc, char **argv)
     ("weight-winner",
      po::value<bool>(&weight_winner)->default_value(false),
      "give more importance to winner's move")
+    ("endgame-margin",
+     po::value<int>(&endgame_margin)->default_value(0),
+     "bestvalue >= anothermove+margin*'pawn value'")
     ("help", "produce help message")
     ;
 
@@ -268,7 +271,7 @@ struct ProcessPVBase
   void operator()() const;
   virtual void beginPosition(double turn_coef, MoveData& selected) const {}
   virtual void processInstance(double turn_coef, MoveData& selected, MoveData& sibling,
-			       double weight) const=0;
+			       double weight, double progress) const=0;
   virtual void endPosition() const {}
   virtual void finishRecord() const {}
 };
@@ -321,7 +324,7 @@ void ProcessPVBase::operator()() const
       if (weight_winner && moves.size() < 256 
 	  && (((int)moves.size() % 2) == (cur_position % 2))) // moves[size] corresponds to toryo
 	weight = std::min(0.5, weight);
-      processInstance(turn_coef, selected, sibling, weight);
+      processInstance(turn_coef, selected, sibling, weight, progress);
     }
     endPosition();
   }
@@ -341,18 +344,17 @@ struct ProcessPVCount : public ProcessPVBase
     std::sort(selected.diffs.begin(), selected.diffs.end());
 #endif
   }
-  void processInstance(double, MoveData&, MoveData&, double) const;
+  void processInstance(double, MoveData&, MoveData&, double, double) const;
   void finishRecord() const;
 };
 
-void ProcessPVCount::processInstance(double turn_coef, MoveData& selected, MoveData& sibling, double) const
+void ProcessPVCount::processInstance(double turn_coef, MoveData& selected, MoveData& sibling, double, double) const
 {
   assert(__gnu_cxx::is_sorted(selected.diffs.begin(), selected.diffs.end()));
-#ifdef L1BALL_NO_SORT
   std::sort(sibling.diffs.begin(), sibling.diffs.end());
-#endif
   instance.clear();
-  Analyzer::makeInstance(turn_coef, selected, sibling, count, min_count, instance);
+  Analyzer::makeInstanceSorted(turn_coef, selected.diffs, sibling.diffs,
+			       count, min_count, instance);
   if (instance.index.empty())
     return;
   total[thread_id]++;
@@ -389,7 +391,7 @@ struct ProcessPV : public ProcessPVBase
   {
   }
   void beginPosition(double turn_coef, MoveData& selected) const;
-  void processInstance(double, MoveData&, MoveData&, double) const;
+  void processInstance(double, MoveData&, MoveData&, double, double) const;
   void endPosition() const;
 };
 
@@ -411,19 +413,24 @@ void ProcessPV::endPosition() const
 #endif
 }
 
-void ProcessPV::processInstance(double turn_coef, MoveData& selected, MoveData& sibling, double instance_weight) const
+void ProcessPV::processInstance(double turn_coef, MoveData& selected, MoveData& sibling, double instance_weight, double progress) const
 {
   instance.clear();
   double loss = 0;
 #ifdef L1BALL_NO_SORT
+  double margin = 0.0;
+  if (endgame_margin) 
+    margin = 128*endgame_margin/scaling_factor;
   if (loss_function == "sigmoid")
     loss = SigmoidLoss::addGradientSep(w, adot, this->selected.diffs, sibling.diffs, turn_coef, count, min_count,
-				   gradient[thread_id], agsum, instance_weight);
+				       gradient[thread_id], agsum, instance_weight,
+				       margin);
   else
     loss = LogLoss::addGradientSep(w, adot, this->selected.diffs, sibling.diffs, turn_coef, count, min_count,
-				   gradient[thread_id], agsum, instance_weight);
+				   gradient[thread_id], agsum, instance_weight,
+				   margin);
 #else
-  Analyzer::makeInstance(turn_coef, selected, sibling, count, min_count, instance);
+  Analyzer::makeInstanceSorted(turn_coef, selected, sibling, count, min_count, instance);
   if (instance.index.empty())
     return;
 
@@ -457,13 +464,13 @@ void ProcessPV::processInstance(double turn_coef, MoveData& selected, MoveData& 
 }
 
 /* ------------------------------------------------------------------------- */
-class L1BallLogregUtil
+class GradientDescentUtil
 {
 protected:
   double prev_error, min_error;
   int prev_i;
 
-  L1BallLogregUtil()
+  GradientDescentUtil()
   {
     prev_error = min_error = 1e8;
     prev_i = -1;
@@ -472,7 +479,7 @@ protected:
   void makeGradient(const valarray_t& w, valarray_t& gradient, double& error, bool make_hv);
 };
 
-void L1BallLogregUtil::makeGradient(const valarray_t& w, valarray_t& out, double& error, bool make_hv)
+void GradientDescentUtil::makeGradient(const valarray_t& w, valarray_t& out, double& error, bool make_hv)
 {
   for (size_t i=0; i<num_cpus; ++i) {
     gradient[i].resize(w.size());
@@ -499,7 +506,7 @@ void L1BallLogregUtil::makeGradient(const valarray_t& w, valarray_t& out, double
   error = errors[0].getAverage();
 }
 
-void L1BallLogregUtil::iterationHead(int i, const valarray_t& w, double error)
+void GradientDescentUtil::iterationHead(int i, const valarray_t& w, double error)
 {
   if (i == 0 || prev_i == i) 
     return;
@@ -524,16 +531,16 @@ void L1BallLogregUtil::iterationHead(int i, const valarray_t& w, double error)
   }
 }
 
-class L1BallLogreg : public gpsshogi::L1Ball, L1BallLogregUtil
+class GradientDescent : public gpsshogi::L1Ball, GradientDescentUtil
 {
 public:
   void iterationHead(int i, const valarray_t& w, double prev_error)
   {
-    L1BallLogregUtil::iterationHead(i, w, prev_error);
+    GradientDescentUtil::iterationHead(i, w, prev_error);
   }
   void makeGradient(const valarray_t& w, valarray_t& gradient, double& error)
   {
-    L1BallLogregUtil::makeGradient(w, gradient, error, false);
+    GradientDescentUtil::makeGradient(w, gradient, error, false);
   }
   void initializeEta(valarray_t& eta, double eta0) const
   {
@@ -563,19 +570,19 @@ public:
 };
 
 /* ------------------------------------------------------------------------- */
-class L1BallSMDLogreg : public gpsshogi::L1BallSMD, L1BallLogregUtil
+class GradientDescentSMD : public gpsshogi::L1BallSMD, GradientDescentUtil
 {
 public:
   void iterationHead(int i, const valarray_t& w, double prev_error)
   {
-    L1BallLogregUtil::iterationHead(i, w, prev_error);
+    GradientDescentUtil::iterationHead(i, w, prev_error);
   }
   void makeGradient(const valarray_t& w, valarray_t& gradient, double& error,
 		    const valarray_t& v, valarray_t& hv_out)
   {
     v_for_Hv.resize(v.size());
     v_for_Hv = v;
-    L1BallLogregUtil::makeGradient(w, gradient, error, true);
+    GradientDescentUtil::makeGradient(w, gradient, error, true);
     hv_out.resize(w.size());
     hv_out = 0.0;
     for (size_t i=0; i<num_cpus; ++i) {
@@ -639,9 +646,9 @@ void learn(valarray_t& w)
 {
   boost::scoped_ptr<L1BallBase> solver;
   if (smd)
-    solver.reset(new L1BallSMDLogreg);
+    solver.reset(new GradientDescentSMD);
   else {
-    L1BallLogreg *l = new L1BallLogreg;
+    GradientDescent *l = new GradientDescent;
     if (fix_step_size)
       l->setFixStepSize(true);
     solver.reset(l);
@@ -729,7 +736,8 @@ void analyze(const std::string& output_prefix,
 
   valarray_t w(my_eval->dimension()), old_w(my_eval->dimension()), scaled_w(my_eval->dimension());
   my_eval->saveWeight(&old_w[0]);
-  if (scaling_factor) {
+  if (scaling_factor) 
+  {
     w = old_w;
     w *= 1.0/scaling_factor;
     double mean_abs_value = L1Ball::l1norm(w)/w.size();
@@ -739,6 +747,8 @@ void analyze(const std::string& output_prefix,
       std::cerr << "adjusted w max " << w.max() << " min " << w.min() << " mean abs value " << L1Ball::l1norm(w)/w.size() << "\n";
     }
   }
+  else
+    scaling_factor = 1024;
   for (size_t i=0; i<num_iteration+1; ++i) {
     os << "iteration " << i << "\n";
     time_t now = time(0);

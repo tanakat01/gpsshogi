@@ -1,7 +1,7 @@
 /* indexCache.h
  */
-#ifndef _INDEXCACHE_H
-#define _INDEXCACHE_H
+#ifndef GPSSHOGI_INDEXCACHE_H
+#define GPSSHOGI_INDEXCACHE_H
 
 #include "osl/stl/vector.h"
 #include "osl/misc/fixedCapacityVector.h"
@@ -19,8 +19,8 @@ namespace gpsshogi
     {
       indices.push_back(std::make_pair(index, coef));
     }
-    void uniqWrite(osl::vector<std::pair<int, double> >& out,
-		   size_t offset);
+    void output(osl::vector<std::pair<int, double> >& out,
+		size_t offset);
   };    
 
   template <size_t Capacity>
@@ -32,8 +32,8 @@ namespace gpsshogi
       indices.push_back(std::make_pair(index, coef));
     }
     template <size_t Capacity2>
-    void uniqWrite(osl::FixedCapacityVector<std::pair<int, int>, Capacity2>& out,
-		   size_t offset=0);
+    void output(osl::FixedCapacityVector<std::pair<int, int>, Capacity2>& out,
+		size_t offset=0);
     const std::pair<int, int>& operator[](size_t i) const 
     {
       return indices[i];
@@ -44,64 +44,26 @@ namespace gpsshogi
 
 template <size_t Capacity>
 void gpsshogi::
-IndexCache<Capacity>::uniqWrite(osl::vector<std::pair<int, double> >& out,
-				size_t offset)
+IndexCache<Capacity>::output(osl::vector<std::pair<int, double> >& out,
+			     size_t offset)
 {
-#ifdef L1BALL_NO_SORT
   for (size_t i=0; i < indices.size(); ++i)
     out.push_back(std::make_pair(indices[i].first+offset, indices[i].second));
   return;
-#endif
-  std::sort(indices.begin(), indices.end());
-  // uniq
-  int cur = -1;
-  double cur_weight = 0.0;
-  
-  for (size_t i=0; i < indices.size(); ++i) {
-    if (indices[i].first != cur) {
-      if (cur >= 0 && cur_weight != 0.0) {
-	out.push_back(std::make_pair(cur+offset, cur_weight));
-      }
-      cur = indices[i].first;
-      cur_weight = 0.0;
-    }
-    cur_weight += indices[i].second;
-  }
-  if (cur >= 0 && cur_weight != 0.0)
-    out.push_back(std::make_pair(cur+offset, cur_weight));
 }
 
 template <size_t Capacity>
 template <size_t Capacity2>
 void gpsshogi::
-IndexCacheI<Capacity>::uniqWrite(osl::FixedCapacityVector<std::pair<int, int>, Capacity2>& out,
-				 size_t offset)
+IndexCacheI<Capacity>::output(osl::FixedCapacityVector<std::pair<int, int>, Capacity2>& out,
+			      size_t offset)
 {
-#ifdef L1BALL_NO_SORT
   for (size_t i=0; i < indices.size(); ++i)
     out.push_back(std::make_pair(indices[i].first+offset, indices[i].second));
   return;
-#endif
-  std::sort(indices.begin(), indices.end());
-  // uniq
-  int cur = -1;
-  int cur_weight = 0;
-  
-  for (size_t i=0; i < indices.size(); ++i) {
-    if (indices[i].first != cur) {
-      if (cur >= 0 && cur_weight != 0) {
-	out.push_back(std::make_pair(cur+offset, cur_weight));
-      }
-      cur = indices[i].first;
-      cur_weight = 0;
-    }
-    cur_weight += indices[i].second;
-  }
-  if (cur >= 0 && cur_weight != 0)
-    out.push_back(std::make_pair(cur+offset, cur_weight));
 }
 
-#endif /* _INDEXCACHE_H */
+#endif /* GPSSHOGI_INDEXCACHE_H */
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2

@@ -56,8 +56,8 @@ PieceKingRelativeFeature::featuresOne(const NumEffectState &state,
     feature_count[0].add(index_attack, weight);
     feature_count[1].add(index_defense, weight);
   }
-  feature_count[0].uniqWrite(out);
-  feature_count[1].uniqWrite(out);
+  feature_count[0].output(out);
+  feature_count[1].output(out);
 }
 
 template <int N>
@@ -2469,8 +2469,8 @@ PieceKingRelativeNoSupport::featuresOne(
     diffs[0].add(index_attack, -1);
     diffs[1].add(index_defense, -1);
   }
-  diffs[0].uniqWrite(out);
-  diffs[1].uniqWrite(out);
+  diffs[0].output(out);
+  diffs[1].output(out);
 }
 
 void gpsshogi::PtypeYYFeatures::featuresOneNonUniq(

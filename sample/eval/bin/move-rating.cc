@@ -52,7 +52,7 @@ double lambda;
 size_t min_rating = 1500;
 double search_window, search_window_for_validation;
 std::vector<std::string> kisen_filenames;
-double scaling_factor, eta_increment, sigmoid_asymmetry;
+double scaling_factor, eta_increment;
 size_t num_cpus;
 bool smd, fix_step_size;
 size_t mini_batch_size;
@@ -130,9 +130,6 @@ int main(int argc, char **argv)
     ("loss-function,l",
      po::value<std::string>(&loss_function)->default_value(std::string("log")),
      "loss function (log, hinge, exp, sigmoid)")
-    ("sigmoid-asymmetry",
-     po::value<double>(&sigmoid_asymmetry)->default_value(1.0),
-     "asymmetry (only effective when the loss function is sigmoid)")
     ("eta-increment",
      po::value<double>(&eta_increment)->default_value(1.2),
      "scale to modify eta")
@@ -307,9 +304,9 @@ void MakeGradient::operator()() const
 	double loss = 0;
 	if (loss_function == "sigmoid") {
 	  if (make_hv)
-	    loss = SigmoidLoss::addGradient(w, instance, gradient[thread_id], v_for_Hv, Hv[thread_id], sigmoid_asymmetry);
+	    loss = SigmoidLoss::addGradient(w, instance, gradient[thread_id], v_for_Hv, Hv[thread_id]);
 	  else
-	    loss = SigmoidLoss::addGradient(w, instance, gradient[thread_id], sigmoid_asymmetry);
+	    loss = SigmoidLoss::addGradient(w, instance, gradient[thread_id]);
 	}
 	else if (loss_function == "hinge") {
 	  if (make_hv)

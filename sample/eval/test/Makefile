@@ -26,7 +26,7 @@ update-lib:
 	cd ../lib; $(MAKE)
 
 TEST_OBJS = eval.t.o minorPiece.t.o majorPiece.t.o \
-	quiesce.t.o pvFile.t.o l1Ball.t.o
+	quiesce.t.o pvFile.t.o l1Ball.t.o loss.t.o
 OBJS = testAll.o $(TEST_OBJS)
 SRCS = $(patsubst %.o,%.cc,$(OBJS))
 
