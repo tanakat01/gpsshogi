@@ -331,6 +331,7 @@ sub wait_opponent ($$)
 		|| die "CsaClient: open $!";
 	    print CSAFILE "N+$sente_name\n";
 	    print CSAFILE "N-$gote_name\n";
+	    my $moves = 0;
 	    while (1)
 	    {
 		$line = $this->read_skip_chat();
@@ -338,12 +339,13 @@ sub wait_opponent ($$)
 		    if ($line =~ /^Jishogi_Declaration:/);
 		last
 		    if ($line =~ /^END Position/);
-		print CSAFILE $line
-		    unless $line =~ /P[\+|\-]/;
+		print CSAFILE $line;
+		++$moves if ($line =~ /^[+-][0-9]{4}[A-Z]{2}/);
 	    }
 	    close CSAFILE;
 	    system "cp", "$csafilename", $this->{record_file};
 	    chmod 0644, $this->{record_file};
+	    $this->{initial_moves} = $moves;
 	}
 	last
 	    if ($line =~ /^END Game_Summary/);
@@ -390,7 +392,8 @@ sub play ($$) {
 	|| die "open $! " . $this->{record_file}."\n";
     $record_handle->autoflush(1);
 
-    if ($this->{sente} == 0) {
+    if (($this->{sente} == 0 && $this->{initial_moves} %2 == 0)
+	|| ($this->{sente} && $this->{initial_moves} %2 == 1)) {
 	# op turn
 	my ($gameend,$line,@skip) = $this->read_or_gameend();
 	record_move($record_handle, $line);
