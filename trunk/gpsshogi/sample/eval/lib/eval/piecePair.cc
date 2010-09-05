@@ -23,9 +23,6 @@ void gpsshogi::
 PiecePair::featuresNonUniq(const NumEffectState& state, 
 			   index_list_t& out, int offset) const
 {
-#ifndef L1BALL_NO_SORT
-  CArray<IndexCache<40*10>,3> indices;
-#endif
   for (int i=0; i<Piece::SIZE; i++) {
     const Piece p = state.getPieceOf(i);
     if (! p.isOnBoard())
@@ -40,18 +37,10 @@ PiecePair::featuresNonUniq(const NumEffectState& state,
       for (size_t i=0; i<index.size(); ++i) {
 	if (index[i] == 0)
 	  continue;
-#ifndef L1BALL_NO_SORT
-	indices[i].add(abs(index[i]), index[i] > 0 ? 1.0 : -1.0);
-#else
 	out.add(abs(index[i]) + offset, index[i] > 0 ? 1 : -1);	
-#endif
       }
     }
   }
-#ifndef L1BALL_NO_SORT
-  for (int i=0; i<3; ++i)
-    indices[i].uniqWrite(out, offset);
-#endif
 }
 
 void gpsshogi::

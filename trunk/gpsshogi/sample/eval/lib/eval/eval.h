@@ -173,7 +173,7 @@ namespace gpsshogi
     {
       index_list_t features;
       featuresOneNonUniq(state, features);
-      features.uniqWrite(out, 0);
+      features.output(out, 0);
     }
     virtual const std::string name() const=0;
     virtual size_t maxActive() const;

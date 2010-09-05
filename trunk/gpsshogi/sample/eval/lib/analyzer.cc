@@ -19,23 +19,6 @@ const double gpsshogi::SigmoidUtil::eps;
 
 /* ------------------------------------------------------------------------- */
 
-namespace 
-{
-  struct sort_by_index
-  {
-    bool operator()(const std::pair<int,double>& l, 
-		    const std::pair<int,double>& r) const 
-    {
-      return l.first < r.first;
-    }
-  };
-}
-
-void gpsshogi::MoveData::sort()
-{
-  std::sort(diffs.begin(), diffs.end(), sort_by_index());
-}
-
 std::ostream& gpsshogi::operator<<(std::ostream& os, const gpsshogi::MoveData& md)
 {
   os << "value " << md.value << " data";
@@ -74,9 +57,6 @@ Analyzer::analyzeLeaf(const NumEffectState& state_org,
   data.diffs.reserve(eval.maxActive()*2);
   eval.features(state, value, data.diffs);
   data.value = (int)value;
-#ifndef L1BALL_NO_SORT
-  assert(__gnu_cxx::is_sorted(data.diffs.begin(), data.diffs.end()));
-#endif
   osl::PieceEval pe(state);
   data.piece_value = pe.value();
 #ifdef DEBUG_ALL
@@ -84,47 +64,25 @@ Analyzer::analyzeLeaf(const NumEffectState& state_org,
 #endif
 }
 
-boost::shared_ptr<gpsshogi::InstanceData> 
-gpsshogi::
-Analyzer::makeInstance(double turn_coef, const MoveData& selected, const MoveData& sibling)
-{
-  vector<size_t> dummy;
-  return makeInstance(turn_coef, selected, sibling, dummy, 0);
-}
-
 void gpsshogi::
-Analyzer::makeInstance(double turn_coef, const MoveData& selected, const MoveData& sibling, InstanceData& out)
+Analyzer::makeInstanceSorted
+(double turn_coef, 
+ const sparse_vector_t& selected, const sparse_vector_t& sibling,
+ const vector<size_t>& frequency, int min_frequency, InstanceData& instance)
 {
-  vector<size_t> dummy;
-  makeInstance(turn_coef, selected, sibling, dummy, 0, out);
-}
+  assert(__gnu_cxx::is_sorted(selected.begin(), selected.end()));
+  assert(__gnu_cxx::is_sorted(sibling.begin(), sibling.end()));
 
-boost::shared_ptr<gpsshogi::InstanceData> 
-gpsshogi::
-Analyzer::makeInstance(double turn_coef, const MoveData& selected, const MoveData& sibling,
-		       const vector<size_t>& frequency, int min_frequency)
-{
-  boost::shared_ptr<InstanceData> instance(new InstanceData);
-  makeInstance(turn_coef, selected, sibling, frequency, min_frequency, *instance);
-  return instance;
-}
-
-void
-gpsshogi::
-Analyzer::makeInstance(double turn_coef, const MoveData& selected, const MoveData& sibling,
-		       const vector<size_t>& frequency, int min_frequency, InstanceData& instance)
-{
-  assert(__gnu_cxx::is_sorted(selected.diffs.begin(), selected.diffs.end()));
-  assert(__gnu_cxx::is_sorted(sibling.diffs.begin(), sibling.diffs.end()));
-
-  instance.index.reserve(selected.diffs.size()+sibling.diffs.size()+1);
-  instance.value.reserve(selected.diffs.size()+sibling.diffs.size()+1);
+  instance.index.reserve(selected.size()+sibling.size()+1);
+  instance.value.reserve(selected.size()+sibling.size()+1);
+  // NOTE: black = 0, white = 1 for backward compatibility
   instance.y = 1-std::max(0.0, turn_coef); 
-  
-  MoveData::vector_t::const_iterator p = sibling.diffs.begin();
-  MoveData::vector_t::const_iterator q = selected.diffs.begin();
 
-  while (p != sibling.diffs.end() && q != selected.diffs.end()) {
+  // NOTE: sibling - selected
+  sparse_vector_t::const_iterator p = sibling.begin();
+  sparse_vector_t::const_iterator q = selected.begin();
+
+  while (p != sibling.end() && q != selected.end()) {
     if (min_frequency) {
       if (frequency[p->first] < min_frequency) {
 	++p;
@@ -155,7 +113,7 @@ Analyzer::makeInstance(double turn_coef, const MoveData& selected, const MoveDat
       instance.value.push_back(diff);
     }
   }
-  while (p != sibling.diffs.end()) {
+  while (p != sibling.end()) {
     const int index = p->first;
     const double diff = p->second; // seleceted[index] == 0
     ++p;
@@ -164,7 +122,7 @@ Analyzer::makeInstance(double turn_coef, const MoveData& selected, const MoveDat
       instance.value.push_back(diff);
     }
   }
-  while (q != selected.diffs.end()) {
+  while (q != selected.end()) {
     const int index = q->first;
     const double diff = - (q->second); // sibling[index] == 0
     ++q;
@@ -175,25 +133,6 @@ Analyzer::makeInstance(double turn_coef, const MoveData& selected, const MoveDat
   }
 }
 
-void
-gpsshogi::
-Analyzer::makeInstanceOne(double turn_coef, const MoveData& data, 
-			  const vector<size_t>& frequency, int min_frequency, InstanceData& instance)
-{
-  instance.index.reserve(data.diffs.size()+1);
-  instance.value.reserve(data.diffs.size()+1);
-  instance.y = 1-std::max(0.0, turn_coef);  
-  
-  for (MoveData::vector_t::const_iterator p = data.diffs.begin();
-       p!=data.diffs.end(); ++p) {
-    if (min_frequency && frequency[p->first] < min_frequency) 
-      continue;
-    const int index = p->first;
-    double diff = p->second;
-    instance.index.push_back(index);
-    instance.value.push_back(diff);
-  }
-}
 
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:

@@ -49,19 +49,20 @@ addGradient(const valarray_t& w, const valarray_t& x, double y, valarray_t& grad
   return err;
 }
 
-double gpsshogi::LogLoss::addGradient(const valarray_t& w, const InstanceData& x, valarray_t& gradient)
+double gpsshogi::LogLoss::addGradient(const valarray_t& w, const InstanceData& x, valarray_t& gradient, double instance_weight, double margin)
 {
   assert(gradient.size() == w.size());
+  assert(margin >= 0);
   double d = dot(x, w);
   double y = x.y;
   if (x.y == 0) 
     y = -1;		// [0,1] => [-1,1]
   assert(y == 1 || y == -1);
-  double B = -y*d, A = exp(B), err = log(1.0+A);
+  double B = -y*d+margin, A = exp(B), err = log(1.0+A);
   for (size_t i=0; i<x.size(); ++i) {
     size_t j = x.index[i];
     double v = x.value[i];
-    gradient[j] += -1.0/(1.0+A)*A*y*v;
+    gradient[j] += -1.0/(1.0+A)*A*y*v*instance_weight;
   }
   return err;
 }
@@ -99,15 +100,17 @@ void gpsshogi::LogLoss::addGradientSep(const InstanceData& a, double agsum, vala
 double gpsshogi::LogLoss::addGradientSep(const valarray_t& w, double adot, const sparse_vector_t& a,
 					 const sparse_vector_t& b, double turn_coef,
 					 const osl::vector<size_t>& frequency, int min_frequency,
-					 valarray_t& gradient, double& agsum, double instance_weight)
+					 valarray_t& gradient, double& agsum, 
+					 double instance_weight, double margin)
 {
   const double y = -turn_coef;
   assert(y == 1 || y == -1);
+  assert(margin >= 0.0);
   // x = b-a
   assert(abs(dot(a, w, frequency, min_frequency) - adot) < 0.01);
   assert(gradient.size() == w.size());
   const double d = dot(b, w, frequency, min_frequency) - adot;
-  const double B = -y*d, A = exp(B), err = log(1.0+A)*instance_weight;
+  const double B = -y*d + margin, A = exp(B), err = log(1.0+A);
   for (size_t i=0; i<b.size(); ++i) {
     const size_t j = b[i].first;
     const double v = b[i].second;
@@ -115,7 +118,7 @@ double gpsshogi::LogLoss::addGradientSep(const valarray_t& w, double adot, const
       continue;
     gradient[j] += -1.0/(1.0+A)*A*y*v*instance_weight;
   }
-  agsum += 1.0/(1.0+A)*A*y;
+  agsum += 1.0/(1.0+A)*A*y*instance_weight;
   return err;
 }
 void gpsshogi::LogLoss::addGradientSep(const sparse_vector_t& a, 
@@ -206,22 +209,19 @@ double gpsshogi::ExpLoss::addGradient(const valarray_t& w, const InstanceData& x
 }
 
 /* ------------------------------------------------------------------------- */
-double gpsshogi::SigmoidLoss::addGradient(const valarray_t& w, const InstanceData& x, valarray_t& gradient,
-					  double negative_range_extension)
+double gpsshogi::SigmoidLoss::addGradient(const valarray_t& w, const InstanceData& x, valarray_t& gradient, double instance_weight, double margin)
 {
   assert(gradient.size() == w.size());
   double y = x.y;
   if (x.y == 0) 
     y = -1;		// [0,1] => [-1,1]
   assert(y == 1 || y == -1);
-  double d = dot(x, w), B = y*d;
-  if (B < 0)
-    B /= negative_range_extension;
+  double d = dot(x, w), B = y*d - margin;
   double err = 1.0/(1.0+exp(B)), A = err*(1.0-err);
   for (size_t i=0; i<x.size(); ++i) {
     size_t j = x.index[i];
     double v = x.value[i];
-    gradient[j] += A * (-y)*v;
+    gradient[j] += A * (-y)*v * instance_weight;
   }
   return err;
 }
@@ -231,7 +231,7 @@ addGradientSep(const valarray_t& w, double adot, const sparse_vector_t& a,
 	       const sparse_vector_t& b, double turn_coef,
 	       const osl::vector<size_t>& frequency, int min_frequency,
 	       valarray_t& gradient, double& agsum,
-	       double instance_weight)
+	       double instance_weight, double margin)
 {
   const double y = -turn_coef;
   assert(y == 1 || y == -1);
@@ -239,16 +239,16 @@ addGradientSep(const valarray_t& w, double adot, const sparse_vector_t& a,
   assert(abs(dot(a, w, frequency, min_frequency) - adot) < 0.01);
   assert(gradient.size() == w.size());
   const double d = dot(b, w, frequency, min_frequency) - adot;
-  const double B = y*d, err = 1.0/(1.0+exp(B)), A = err*(1.0-err);
+  const double B = y*d - margin, err = 1.0/(1.0+exp(B)), A = err*(1.0-err);
 
   for (size_t i=0; i<b.size(); ++i) {
     const size_t j = b[i].first;
     const double v = b[i].second;
     if (min_frequency && frequency[j] < min_frequency)
       continue;
-    gradient[j] += A * (-y)*v;
+    gradient[j] += A * (-y)*v*instance_weight;
   }
-  agsum += A*y;
+  agsum += A*y*instance_weight;
   return err;
 }
 
@@ -261,7 +261,7 @@ addGradientSep(const sparse_vector_t& a,
 }
 
 double gpsshogi::SigmoidLoss::addGradient(const valarray_t& w, const InstanceData& x, valarray_t& gradient,
-					  const valarray_t& v, valarray_t& Hv, double negative_range_extension)
+					  const valarray_t& v, valarray_t& Hv)
 {
   assert(gradient.size() == w.size());
   double y = x.y;
@@ -269,12 +269,8 @@ double gpsshogi::SigmoidLoss::addGradient(const valarray_t& w, const InstanceDat
     y = -1;		// [0,1] => [-1,1]
   assert(y == 1 || y == -1);
   double d = dot(x, w), B = y*d;
-  if (B < 0)
-    B /= negative_range_extension;
   double err = 1.0/(1.0+exp(B)), A = err*(1.0-err);
   double C = y*(2.0*err-1.0)*dot(x, v);
-  if (B < 0)
-    C /= negative_range_extension;
   for (size_t i=0; i<x.size(); ++i) {
     size_t j = x.index[i];
     double v = x.value[i];

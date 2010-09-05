@@ -23,7 +23,7 @@ namespace gpsshogi
   {
     /** @return loss for this sample */
     static double addGradient(const valarray_t& w, const valarray_t& x, double y, valarray_t& gradient);
-    static double addGradient(const valarray_t& w, const InstanceData&, valarray_t& gradient);
+    static double addGradient(const valarray_t& w, const InstanceData&, valarray_t& gradient, double instance_weight=1.0, double margin=0.0);
 
     static double addGradient(const valarray_t& w, const valarray_t& x, double y, valarray_t& gradient,
 			      const valarray_t& v, valarray_t& Hv);
@@ -37,7 +37,7 @@ namespace gpsshogi
 				 const sparse_vector_t& b, double turn_coef,
 				 const osl::vector<size_t>& frequency, int min_frequency,
 				 valarray_t& gradient, double& agsum,
-				 double instance_weight=1.0);
+				 double instance_weight=1.0, double margin=0.0);
     static void addGradientSep(const InstanceData& a, double agsum, valarray_t& gradient);
     static void addGradientSep(const sparse_vector_t& a, 
 			       const osl::vector<size_t>& frequency, int min_frequency,
@@ -58,18 +58,16 @@ namespace gpsshogi
   };
   struct SigmoidLoss : public ValarrayUtil
   {
+    static double addGradient(const valarray_t& w, const InstanceData&, valarray_t& gradient, double instance_weight=1.0, double margin=0.0);
     static double addGradient(const valarray_t& w, const InstanceData&, valarray_t& gradient,
-			      double negative_range_extension=1.0);
-    static double addGradient(const valarray_t& w, const InstanceData&, valarray_t& gradient,
-			      const valarray_t& v, valarray_t& Hv,
-			      double negative_range_extension=1.0);
+			      const valarray_t& v, valarray_t& Hv);
 
     // x = b-a
     static double addGradientSep(const valarray_t& w, double adot, const sparse_vector_t& a,
 				 const sparse_vector_t& b, double turn_coef,
 				 const osl::vector<size_t>& frequency, int min_frequency,
 				 valarray_t& gradient, double& agsum,
-				 double instance_weight=1.0);
+				 double instance_weight=1.0, double margin=0.0);
     static void addGradientSep(const sparse_vector_t& a, 
 			       const osl::vector<size_t>& frequency, int min_frequency,
 			       double agsum, valarray_t& gradient);
@@ -77,3 +75,8 @@ namespace gpsshogi
 }
 
 #endif /* GPSSHOGI_LOSS_H */
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; coding:utf-8
+// ;;; End:
