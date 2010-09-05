@@ -2,6 +2,7 @@ package GpsShogi;
 use strict;
 use IPC::Open2;
 use IO::Handle;
+use IO::Select;
 require("ctime.pl");
 
 BEGIN {
@@ -146,6 +147,14 @@ sub read ($)
 	return $this->respawn_and_read();
     }
     return $line;
+}
+
+sub read_or_timeout ($$)
+{
+  my ($this, $timeout) = @_;
+  my $selector = new IO::Select($this->{reader});
+  return (undef,1) unless $selector->can_read($timeout);
+  return ($this->read, undef);
 }
 
 sub finish ($) {

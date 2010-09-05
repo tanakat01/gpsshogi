@@ -75,8 +75,9 @@ sub read ($)
     my ($this) = @_;
     my $line;
     while (1) {
+        my $timeout = $this->{x1} ? 90.0 : 531.0;
 	return $line
-	    if (defined ($line = $this->try_read_in_sec(531.0)));
+	    if (defined ($line = $this->try_read_in_sec($timeout)));
 	$this->send("\n");
     }
 }
@@ -206,6 +207,7 @@ sub login_x1 ($)
     die "ERR :$line" 
 	unless $line =~ /OK/;
     print STDERR "SYSTEM:login ok\n";
+    $this->{x1} = 1;
 }
 
 sub login ($)
@@ -403,8 +405,12 @@ sub play ($$) {
 
     while (1) {
 	# my turn
-	my ($line,$gameend,@skip);
-	$line = $program->read();
+	my ($line,$gameend,@skip,$timeout);
+	while (1) {
+	  ($line, $timeout) = $program->read_or_timeout(90.0);
+	  last unless $timeout;
+	  $this->send("\n") if $this->{x1};
+	}
 	last
 	    if (! defined $line);
 
