@@ -302,6 +302,13 @@ boost::scoped_ptr<UsiState> input_state;
 boost::scoped_ptr<boost::thread> search_thread;
 
 game_playing::ComputerPlayer *makePlayer(Player turn, const SimpleState&);
+Player input_turn() 
+{
+  Player turn = input_state->initial_state.getTurn();
+  if (! input_state->moves.empty())
+    turn = alt(input_state->moves.back().player());
+  return turn;
+}
 void do_search()
 {
   if (search_thread && input_state->isSuccessorOf(player->current())) {
@@ -317,9 +324,7 @@ void do_search()
     while (queue.pop_if_present(dummy))
       ;
   }
-  Player turn = input_state->initial_state.getTurn();
-  if (! input_state->moves.empty())
-    turn = alt(input_state->moves.back().player());
+  const Player turn = input_turn();
   if (debug)
     std::cerr << "new game " << turn << "\n";
   if (csa_file != "") {
@@ -963,8 +968,14 @@ void play(std::istream& is, std::ostream& os)
 	std::cerr << err << "\n";
 	  throw std::runtime_error(err);
       }
-      std::cerr <<"window is " << alpha << ' ' << beta << " " << (bool)is << "\n";
-      
+      std::cerr <<"window is " << alpha << ' ' << beta << " "
+		<< (bool)is << ' ' << input_turn() << "\n";
+      if (input_turn() == WHITE) {
+	std::swap(alpha, beta);
+	alpha = -alpha;
+	beta = -beta;
+	std::cerr <<"window adjustment " << alpha << ' ' << beta << " " << (bool)is << "\n";
+      }
       while (is >> option) {
 	if (option == "byoyomi")
 	  is >> byoyomi;
