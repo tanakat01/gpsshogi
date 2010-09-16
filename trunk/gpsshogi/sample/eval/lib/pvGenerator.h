@@ -57,7 +57,7 @@ namespace gpsshogi
     Result *result;
     static int quiesce_depth;
     static int use_percent;
-    static bool compare_pass, more_depth_in_opening;
+    static bool compare_pass;
   public:
     KisenAnalyzer(const RecordConfig&, const OtherConfig& , Result *result);
     virtual ~KisenAnalyzer();
