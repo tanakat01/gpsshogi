@@ -98,7 +98,7 @@ sub read_rating ($) {
     foreach my $gid (keys %$root) {
 	my $group = $root->{$gid};
 	foreach my $user (keys %$group) {
-	    $rating->{$user} = $group->{$user};
+	    $rating->{$user} = $group->{$user} if $group->{$user}->{rate};
 	}
     }
     return $rating;
@@ -384,6 +384,7 @@ if ($query->param) {
     if (defined $query->param('filter')
 	&& ($query->param('filter') =~ /^[A-z0-9-]+$/)) {
 	$filter = $query->param('filter');
+	$filter =~ s/-[0-9]+-[0-9]+-?//;
     }
     if (defined $query->param('user')
 	&& ($query->param('user') =~ /^[A-Za-z0-9-_@\+.]+$/)) {
