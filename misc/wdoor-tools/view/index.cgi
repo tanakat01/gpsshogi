@@ -161,6 +161,14 @@ __END__
 <script type="text/javascript" src="./kifu.js"></script>
 <script type="text/javascript">makeBoard('board', 'csa' <%= parse_move(move, kifu) %>)</script>
 
+<div>
+<form method="get" action="<%=FILE_NAME%>" enctype="application/x-www-form-urlencoded">
+<input type="hidden" name="csa" value="<%=@cgi["csa"]%>" />
+<input type="hidden" name="go_last" value="on" />
+<input type="submit" name="submit" value="最新の棋譜に更新" />
+</form>
+</div>
+
 <% if ! dm.is_kifu? %>
 <p>評価値グラフ</p>
 <div style="text-align: center" class="graph">
