@@ -853,8 +853,10 @@ void play(std::istream& is, std::ostream& os)
       }
       if (last_go_is_checkmate)
 	stop_checkmate = true;
-      else
+      else {
 	player->stopSearchNow();
+	player->needRestartNext();
+      }
       boost::mutex::scoped_lock lk(go_stop_mutex);
       while (go_count > bestmove_count)
 	go_stop_condition.wait(lk);
