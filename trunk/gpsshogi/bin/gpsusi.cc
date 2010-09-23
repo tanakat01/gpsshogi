@@ -1050,6 +1050,8 @@ void play(std::istream& is, std::ostream& os)
  	ignore_moves.push_back(record::usi::strToMove(word, state));
       }
       std::cerr << "accept ignore_moves\n";
+      if (player)
+	player->needRestartNext();
       continue;
     }
     if (line.find("query progress") == 0) {
