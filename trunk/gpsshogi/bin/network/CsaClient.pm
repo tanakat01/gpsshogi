@@ -351,7 +351,12 @@ sub wait_opponent ($$)
 	    if ($line =~ /^END Game_Summary/);
     }
     sleep 2;
-    $this->send("AGREE\n");
+    if (symlink($$, $ENV{HOME}."/gpsshogi-in-use")) {
+	$this->send("AGREE\n");
+	system($ENV{HOME}."/bin/start_gpsshogi") if (-x $ENV{HOME}."/bin/start_gpsshogi");
+    } else {
+	$this->send("REJECT\n");
+    }
     $line = $this->read_skip_chat();
     $sente = -2
 	if ($line =~ /^REJECT/);
@@ -384,6 +389,8 @@ sub play ($$) {
     my ($this, $program) = @_;
     if (! $this->{in_game}) {
 	warn "CsaClient: cannot play not in_game status\n";
+	unlink($ENV{HOME}."/gpsshogi-in-use");
+	system($ENV{HOME}."/bin/contl1ball") if (-x $ENV{HOME}."/bin/contl1ball");
 	return;
     }
     $program->set_master_record($this->{record_file});
@@ -400,6 +407,8 @@ sub play ($$) {
 	map { record_move($record_handle, $_) } @skip;
 	if ($gameend) {
 	    $program->send ('%TORYO'."\n");
+	    unlink($ENV{HOME}."/gpsshogi-in-use");
+	    system($ENV{HOME}."/bin/finish_gpsshogi") if (-x $ENV{HOME}."/bin/finish_gpsshogi");
 	    return;
 	}
 	$line =~ s/,T(\d+)$//;
@@ -448,6 +457,8 @@ sub play ($$) {
 	}
     }
     close $record_handle;
+    unlink($ENV{HOME}."/gpsshogi-in-use");
+    system($ENV{HOME}."/bin/finish_gpsshogi") if (-x $ENV{HOME}."/bin/finish_gpsshogi");
 }
 
 # END
