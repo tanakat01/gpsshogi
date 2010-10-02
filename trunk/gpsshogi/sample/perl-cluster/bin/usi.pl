@@ -22,7 +22,7 @@ sub go_benchmark ($);
 
 my @master_and_slave = TreeSearch::read_config($config_file,1);
 $num_slaves = @master_and_slave-1 if ($num_slaves < 0);
-unless (-r $benchmark_file) {
+if ($benchmark_file && ! -r $benchmark_file) {
   warn "$benchmark_file not found";
   $benchmark_file = undef;
 }
@@ -102,6 +102,7 @@ sub try_read ($) {
       my $line = substr($stdin_buf, 0, $len+1);
       $stdin_buf = substr($stdin_buf, $len+1);
       $line =~ s/\r?\n$//;
+      $line =~ s/^\s+//;
       print STDERR "U<<< $line time=".time."\n";
       return $line;
     }

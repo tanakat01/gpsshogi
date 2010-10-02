@@ -199,7 +199,7 @@ sub new ($$) {
      options => {}, buf => ""
     };
   $stop_flag[$this->{id}] = -1;
-  $last_received[$this->{id}] = $last_ping[$this->{id}] = 0;
+  $last_received[$this->{id}] = $last_ping[$this->{id}] = StopWatch::current_time;
   mkdir $this->{logdir};
   $this->{io} = $this->{logdir}."/"."io-".$this->{id}.".txt";
   $this->{stderr} = $this->{logdir}."/"."stderr-".$this->{id}.".txt";
@@ -218,7 +218,7 @@ sub new ($$) {
       $this->{name} = $1;
     } elsif ($line =~ /^id\s+author\s+(.*)/) {
       $this->{author} = $1;
-    } elsif ($line =~ /^setoption\s+name\s+(.*)\s+value\s+(.*)/) {
+    } elsif ($line =~ /^option\s+name\s+([^\s]*)\s+(.*)/) {
       $this->{options}->{$1} = $2;
     }
     last if $line =~ /^usiok/;
@@ -277,7 +277,7 @@ sub init ($) {
     if (defined $this->{options}->{Verbose});
   $this->send("setoption name ErrorLogFile value\n")
     if (defined $this->{options}->{ErrorLogFile});
-  $this->send("setoption name InputLogFile value local-".$this->{id}.".txt\n")
+  $this->send("setoption name InputLogFile value\n")
     if (defined $this->{options}->{InputLogFile});
   $this->send("setoption name BookDepth value 0\n")
     if (defined $this->{options}->{BookDepth});
@@ -394,10 +394,13 @@ sub file_to_usiposition ($$) {
   return new UsiPosition($line);
 }
 
-sub gobook ($$) {
+sub gobook ($@) {
   my ($this, $move_limit) = @_;
   die "position not specified" unless $this->{position};
-  $this->send(sprintf("go book %d\n", $move_limit));
+  my $command = "go book";
+  $move_limit = 35 if (! $move_limit && $this->{name} =~ /gpsshogi/);
+  $command .= sprintf " %d", $move_limit if ($move_limit);
+  $this->send($command."\n");
   while (my $line = $this->read()) {
     chomp $line;
     return $1
@@ -668,7 +671,7 @@ my $gpsusi = undef;
 my $logger = undef;
 my $show_moves_in_csa = 0; #1;
 my $stop_pid = -1;
-my $ignore_factor = 200;
+my $ignore_factor = 2000;
 my $value_checkmate_win = 1000000;
 my $almost_final_pid = -1;
 # debug
@@ -1318,7 +1321,7 @@ sub input ($$) {
     $this->{pid}++;
     printf $job_queue "GO pid %d\n", $this->{pid};
     $this->{masterusi}->set_position(new UsiPosition($this->{position}));
-    my $bookmove = $this->{masterusi}->gobook(35);
+    my $bookmove = $this->{masterusi}->gobook();
     if ($bookmove !~ /(resign|pass)/) {
       $this->{out}->enqueue({pid=>$this->{pid}, id=>0, line => "bestmove $bookmove", position=>$this->{position}});
       $this->{nosearch}->{$this->{pid}} = 1;
@@ -1646,7 +1649,8 @@ sub process_output ($) {
       return $this->output_msg($msg);
     }
     # misc info
-    if ($this->{last_output}+1000 < $now) {
+    next unless ($this->{last_output}+1000 < $now);
+    {
       my @node_count = grep { $_->[1] >= 1.0 } map { [$_, $this->{nodes}->{$_}/1000.0] } sort {$this->{nodes}->{$b} <=> $this->{nodes}->{$a}} keys %{$this->{nodes}};
       if ($this->num_slaves >= 3) {
 	my $msg = sprintf "explored max %.1fk (%d) med %.1fk (%d) min %.1fk (%d) busy %d / %d nps %.1fk",
@@ -1678,7 +1682,7 @@ sub process_output ($) {
 	print STDERR $msg;
 	print $job_queue $msg;
       }
-      if ($last_activity+2500 < $now || $error) {
+      if ($last_activity+3500 < $now || $error) {
 	my $msg = sprintf "SLAVE %2d was REMOVED by %s (%s)\a\n",
 	  $id, ($error || ($now-$last_activity)/1000.0."s"),
 	    $this->{programs}->[$id];
@@ -1835,7 +1839,7 @@ sub go_benchmark ($);
 
 my @master_and_slave = TreeSearch::read_config($config_file,1);
 $num_slaves = @master_and_slave-1 if ($num_slaves < 0);
-unless (-r $benchmark_file) {
+if ($benchmark_file && ! -r $benchmark_file) {
   warn "$benchmark_file not found";
   $benchmark_file = undef;
 }
@@ -1915,6 +1919,7 @@ sub try_read ($) {
       my $line = substr($stdin_buf, 0, $len+1);
       $stdin_buf = substr($stdin_buf, $len+1);
       $line =~ s/\r?\n$//;
+      $line =~ s/^\s+//;
       print STDERR "U<<< $line time=".time."\n";
       return $line;
     }
