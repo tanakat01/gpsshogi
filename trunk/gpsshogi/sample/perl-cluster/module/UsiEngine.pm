@@ -34,7 +34,7 @@ sub new ($$) {
      options => {}, buf => ""
     };
   $stop_flag[$this->{id}] = -1;
-  $last_received[$this->{id}] = $last_ping[$this->{id}] = 0;
+  $last_received[$this->{id}] = $last_ping[$this->{id}] = StopWatch::current_time;
   mkdir $this->{logdir};
   $this->{io} = $this->{logdir}."/"."io-".$this->{id}.".txt";
   $this->{stderr} = $this->{logdir}."/"."stderr-".$this->{id}.".txt";
@@ -53,7 +53,7 @@ sub new ($$) {
       $this->{name} = $1;
     } elsif ($line =~ /^id\s+author\s+(.*)/) {
       $this->{author} = $1;
-    } elsif ($line =~ /^setoption\s+name\s+(.*)\s+value\s+(.*)/) {
+    } elsif ($line =~ /^option\s+name\s+([^\s]*)\s+(.*)/) {
       $this->{options}->{$1} = $2;
     }
     last if $line =~ /^usiok/;
@@ -112,8 +112,6 @@ sub init ($) {
     if (defined $this->{options}->{Verbose});
   $this->send("setoption name ErrorLogFile value\n")
     if (defined $this->{options}->{ErrorLogFile});
-  $this->send("setoption name InputLogFile value local-".$this->{id}.".txt\n")
-    if (defined $this->{options}->{InputLogFile});
   $this->send("setoption name BookDepth value 0\n")
     if (defined $this->{options}->{BookDepth});
   $this->send("setoption name LimitDepth value $default_depth\n")

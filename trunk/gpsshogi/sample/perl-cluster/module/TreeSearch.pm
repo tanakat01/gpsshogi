@@ -466,7 +466,7 @@ sub process_output ($) {
 	print STDERR $msg;
 	print $job_queue $msg;
       }
-      if ($last_activity+2500 < $now || $error) {
+      if ($last_activity+3500 < $now || $error) {
 	my $msg = sprintf "SLAVE %2d was REMOVED by %s (%s)\a\n",
 	  $id, ($error || ($now-$last_activity)/1000.0."s"),
 	    $this->{programs}->[$id];
