@@ -209,7 +209,10 @@ public:
     ignore_moves.clear();
     OslConfig::resetRootWindow();
     std::string result = "bestmove " + record::usi::show(ret.move);
-    std::cout << result << "\n" << std::flush;
+    {
+      boost::mutex::scoped_lock lk(OslConfig::lock_io);
+      std::cout << result << "\n" << std::flush;
+    }
     if (is_verbose())
       std::cerr << "sent: " << result << "\n";
     suspend_reading = false;
@@ -394,6 +397,7 @@ void GoMateThread::operator()()
   NumEffectState state(input_state->currentState());
 #if (! defined ALLOW_KING_ABSENCE)
   if (state.getKingPosition(state.getTurn()).isPieceStand()) {
+    boost::mutex::scoped_lock lk(OslConfig::lock_io);
     std::cout << "checkmate notimplemented\n";
     return;
   }
@@ -422,6 +426,7 @@ void GoMateThread::operator()()
     size_t node_count = dfpn.nodeCount();
     if (i % 4 == 0) {
       double memory = OslConfig::memoryUseRatio();
+      boost::mutex::scoped_lock lk(OslConfig::lock_io);
       std::cout << "info time " << static_cast<int>(elapsed*1000)
 		<< " nodes " << node_count << " nps " << static_cast<int>(node_count/elapsed)
 		<< " hashfull " << static_cast<int>(memory*1000) << "\n";
@@ -442,6 +447,7 @@ void GoMateThread::operator()()
     double memory = OslConfig::memoryUseRatio();
     uint64_t node_count = dfpn.nodeCount();
     total += limit;
+    boost::mutex::scoped_lock lk(OslConfig::lock_io);
     std::cout << "info time " << static_cast<int>(elapsed*1000)
 	      << " nodes " << node_count << " nps " << static_cast<int>(node_count/elapsed)
 	      << " hashfull " << static_cast<int>(memory*1000) << "\n";
@@ -456,13 +462,16 @@ void GoMateThread::operator()()
   if (is_verbose())
     std::cerr << "elapsed " << start.elapsedSeconds() << "\n";
   if (! result.isFinal()) {
+    boost::mutex::scoped_lock lk(OslConfig::lock_io);
     std::cout << "checkmate timeout\n";
     return;
   }
   if (! result.isCheckmateSuccess()) {
+    boost::mutex::scoped_lock lk(OslConfig::lock_io);
     std::cout << "checkmate nomate\n";
     return;
   }
+  boost::mutex::scoped_lock lk(OslConfig::lock_io);
   std::cout << "checkmate";
   for (size_t i=0; i<pv.size(); ++i)
     std::cout << " " << record::usi::show(pv[i]);
@@ -492,6 +501,7 @@ void play_by_book(int depth_limit)
       const Move best_move = tracer.selectMove();
       if (best_move.isNormal()
 	  && (! state.isIllegal(best_move))) {
+	boost::mutex::scoped_lock lk(OslConfig::lock_io);
 	std::string result = "bestmove " + record::usi::show(best_move);
 	std::cout << result << "\n" << std::flush;
 	if (is_verbose())
@@ -500,6 +510,7 @@ void play_by_book(int depth_limit)
       }
     }
   }
+  boost::mutex::scoped_lock lk(OslConfig::lock_io);
   std::cout << "bestmove pass\n" << std::flush;
   if (is_verbose())
     std::cerr << "sent: " << "bestmove pass\n";
@@ -523,6 +534,7 @@ MoveVector generate_good_moves()
 void genmove()
 {
   MoveVector moves = generate_good_moves();
+  boost::mutex::scoped_lock lk(OslConfig::lock_io);
   std::cout << "genmove";
   BOOST_FOREACH(Move move, moves)
     std::cout << " " << record::usi::show(move);
@@ -535,13 +547,14 @@ void genmove_probability(int limit)
   NumEffectState state(input_state->currentState());
   const rating::StandardFeatureSet& feature_set
     = rating::StandardFeatureSet::instance();
-  std::cout << "genmove_probability";
   MoveLogProbVector moves;
   rating::RatingEnv env;
   progress::ml::NewProgress progress(state);
   env.make(state, state.pin(state.getTurn()), state.pin(alt(state.getTurn())),
 	   progress.progress16());
   feature_set.generateLogProb(state, env, limit, moves);
+  boost::mutex::scoped_lock lk(OslConfig::lock_io);
+  std::cout << "genmove_probability";
   BOOST_FOREACH(MoveLogProb move, moves)
     if (good_moves.isMember(move.getMove()))
       std::cout << " " << record::usi::show(move.getMove()) << " " << move.getLogProb();
@@ -551,6 +564,7 @@ void genmove_probability(int limit)
 void csashow()
 {
   NumEffectState state(input_state->currentState());
+  boost::mutex::scoped_lock lk(OslConfig::lock_io);
   std::cout << state;
   std::cout << "csashowok\n";
 }
@@ -559,6 +573,7 @@ void csamove(std::string str)
 {
   const NumEffectState state(input_state->currentState());
   const Move move = record::usi::strToMove(str, state);
+  boost::mutex::scoped_lock lk(OslConfig::lock_io);
   std::cout << "csamove " << record::csa::show(move) << "\n";
 }
 
@@ -896,6 +911,7 @@ void play(std::istream& is, std::ostream& os)
       continue;
     }
     if (line.find("echo ") == 0) {
+      boost::mutex::scoped_lock lk(OslConfig::lock_io);
       std::cout << line.substr(5) << "\n";
       std::cerr << line.substr(5) << "\n";
       continue;
@@ -1061,12 +1077,14 @@ void play(std::istream& is, std::ostream& os)
       if (input_state) {
 	NumEffectState state(input_state->currentState());
 	const osl::progress::Effect5x3 progress(state);
+	boost::mutex::scoped_lock lk(OslConfig::lock_io);
 	os << "answer progress " << progress.progress16().value()
 	   << ' ' << progress.progress16(BLACK).value()
 	   << ' ' << progress.progress16(WHITE).value()
 	   << "\n";
       }
       else {
+	boost::mutex::scoped_lock lk(OslConfig::lock_io);
 	os << "error position not specified\n";
       }
       continue;
@@ -1076,6 +1094,7 @@ void play(std::istream& is, std::ostream& os)
       if (input_state) {
 	NumEffectState state(input_state->currentState());
 	const osl::eval::ml::OpenMidEndingEval eval(state);
+	boost::mutex::scoped_lock lk(OslConfig::lock_io);
 	os << "answer eval " << eval.value()
 	   << ' ' << eval.captureValue(osl::newPtypeO(osl::WHITE,osl::PAWN))/2
 	   << ' ' << eval.progressIndependentValue()
@@ -1086,6 +1105,7 @@ void play(std::istream& is, std::ostream& os)
 	   << "\n";
       }
       else {
+	boost::mutex::scoped_lock lk(OslConfig::lock_io);
 	os << "error position not specified\n";
       }
       continue;
@@ -1102,10 +1122,12 @@ void play(std::istream& is, std::ostream& os)
 	    state.pushMove(m);
 	  const osl::search::TimeAssigned assigned
 	    = osl::game_playing::SearchPlayer::assignTime(state, amount, elapsed, byoyomi, 0);
+	  boost::mutex::scoped_lock lk(OslConfig::lock_io);
 	  os << "answer searchtime " << assigned.standard.value()
 	     << ' ' << assigned.max.value() << "\n";
 	}
 	else {
+	  boost::mutex::scoped_lock lk(OslConfig::lock_io);
 	  os << "error in arguments";
 	}
       }
@@ -1115,6 +1137,7 @@ void play(std::istream& is, std::ostream& os)
       continue;      
     }
     if (line.find("query") == 0) {
+      boost::mutex::scoped_lock lk(OslConfig::lock_io);
       os << "error unknown query\n";
       continue;      
     }    
@@ -1137,6 +1160,7 @@ void play(std::istream& is, std::ostream& os)
 	}
       }
       if (ok) {
+	boost::mutex::scoped_lock lk(OslConfig::lock_io);
 	std::cout << "position "
 		  << record::usi::show(input_state->initial_state)
 		  << " moves";
