@@ -11,7 +11,7 @@ my $gpsusi = undef;
 my $logger = undef;
 my $show_moves_in_csa = 0; #1;
 my $stop_pid = -1;
-my $ignore_factor = 200;
+my $ignore_factor = 2000;
 my $value_checkmate_win = 1000000;
 my $almost_final_pid = -1;
 # debug

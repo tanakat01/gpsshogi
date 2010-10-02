@@ -112,6 +112,8 @@ sub init ($) {
     if (defined $this->{options}->{Verbose});
   $this->send("setoption name ErrorLogFile value\n")
     if (defined $this->{options}->{ErrorLogFile});
+  $this->send("setoption name InputLogFile value\n")
+    if (defined $this->{options}->{InputLogFile});
   $this->send("setoption name BookDepth value 0\n")
     if (defined $this->{options}->{BookDepth});
   $this->send("setoption name LimitDepth value $default_depth\n")
@@ -231,6 +233,7 @@ sub gobook ($@) {
   my ($this, $move_limit) = @_;
   die "position not specified" unless $this->{position};
   my $command = "go book";
+  $move_limit = 35 if (! $move_limit && $this->{name} =~ /gpsshogi/);
   $command .= sprintf " %d", $move_limit if ($move_limit);
   $this->send($command."\n");
   while (my $line = $this->read()) {

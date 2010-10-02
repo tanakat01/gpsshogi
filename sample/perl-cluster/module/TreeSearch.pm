@@ -434,7 +434,8 @@ sub process_output ($) {
       return $this->output_msg($msg);
     }
     # misc info
-    if ($this->{last_output}+1000 < $now) {
+    next unless ($this->{last_output}+1000 < $now);
+    {
       my @node_count = grep { $_->[1] >= 1.0 } map { [$_, $this->{nodes}->{$_}/1000.0] } sort {$this->{nodes}->{$b} <=> $this->{nodes}->{$a}} keys %{$this->{nodes}};
       if ($this->num_slaves >= 3) {
 	my $msg = sprintf "explored max %.1fk (%d) med %.1fk (%d) min %.1fk (%d) busy %d / %d nps %.1fk",
