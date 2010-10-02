@@ -1,0 +1,602 @@
+package TreeSearch;
+use strict;
+use IO::Handle;
+use module::TreeNode;
+use module::UsiPosition;
+use module::UsiEngine;
+use module::StopWatch;
+use threads::shared;
+
+my $probe_enabled = 1;
+my $probe_msec = 1000;
+my @slave_status;
+my $quit_all;
+#debug
+my $debug_stopping = 0;
+
+sub status_busy { 2; }
+sub status_wait_queue { 1; }
+sub status_ready { -1; }
+
+
+BEGIN {
+  share(@slave_status);
+  share($quit_all);
+}
+
+# functions
+sub read_config ($@) {
+  my ($filename, $verbose) = @_;
+  my @lines;
+  open (IN, $filename) || die "open $!";
+  while (<IN>) {
+    chomp;
+    next if /^#/;
+    next unless /[0-9a-zA-Z]/;
+    push(@lines, $_);
+  }
+  close IN;
+  print STDERR "master ".$lines[0]."\n" if ($verbose);
+  print STDERR "slave ".(@lines+0-1)."\n" if ($verbose);
+  return @lines;
+}
+
+# methods
+sub new ($$$$) {
+  my ($pkg, $logdir, $num_slaves, @programs) = @_;
+  my $this = { objects => {}, programs => [@programs],
+	       in => {}, out => new Thread::Queue,
+	       pid => -1, pid_done => -1,
+	       book => {}, last_output => 0, probing => {},
+	       # slave management
+	       living_slaves => [(1..$num_slaves)],
+	       last_received => {},
+	       nodes => {}, last_job => {} # for each search
+	     };
+  mkdir $logdir unless -d $logdir;
+  $this->{job_queue} = new FileHandle "> $logdir/job_queue.txt";
+  $this->{job_queue}->autoflush(1);
+  my $master_config = {id=>0, command=>$programs[0], logdir=>$logdir };
+  $this->{masterusi} = new UsiEngine($master_config);
+  $this->{masterusi}->init;
+  TreeNode::setMasterUsiEngine($this->{masterusi});
+  TreeNode::setLogger($this->{job_queue});
+  @slave_status = map {0} (0..$num_slaves);
+  foreach my $i (1..$num_slaves) {
+    Time::HiRes::sleep 0.1
+	if ($i > 1 && $programs[$i] =~ /ssh\s+/
+	    && $programs[$i-1] =~ /ssh\s+/);
+    my $in = new Thread::Queue;
+    $this->{in}->{$i} = $in;
+    $this->{objects}->{$i}
+      = new threads(\&slave_run, $i, $programs[$i], $logdir, $in, $this->{out});
+    $this->{last_received}->{$i} = 0;
+    $this->{nodes}->{$i} = 0.0;
+    $this->{last_job}->{$i} = undef;
+  }
+  bless $this;
+  sleep 2;
+  return $this;
+}
+
+sub num_slaves ($) {
+  my ($this) = @_;
+  return @{$this->{living_slaves}}+0;
+}
+sub slave_list ($) {
+  my ($this) = @_;
+  return @{$this->{living_slaves}};
+}
+
+sub input ($$) {
+  my ($this, $line) = @_;
+  my $job_queue = $this->{job_queue};
+  print $job_queue "IN $line\n";
+  printf $job_queue "counts pid %d done %d ready %d busy %d\n",
+    $this->{pid}, $this->{pid_done}, count_ready(), count_busy();
+  if ($line =~ /^position/) {
+    print $job_queue "\n\nnew position $line\n\n";
+    $this->{position} = $line;
+    $this->{root} = new TreeNode(new UsiPosition($line), undef);
+  }
+  elsif ($line =~ /^stop/) {
+    $this->stop_all;
+  }
+  elsif ($line =~ /^go/) {
+    $this->{pid}++;
+    printf $job_queue "GO pid %d\n", $this->{pid};
+    $this->{masterusi}->set_position(new UsiPosition($this->{position}));
+    my $bookmove = $this->{masterusi}->gobook();
+    if ($bookmove !~ /(resign|pass)/) {
+      $this->{out}->enqueue({pid=>$this->{pid}, id=>0, line => "bestmove $bookmove", position=>$this->{position}});
+      $this->{nosearch}->{$this->{pid}} = 1;
+      $this->{probing}->{$this->{pid}} = {};
+    }
+    else {
+      $this->start_search;
+    }
+  }
+  elsif ($line =~ /^usinewgame/) {
+    $this->{nosearch} = {};
+    $this->{pid} = -1;
+    $this->{pid_done} = -1;
+    $this->{probing} = {};
+    TreeNode::setStopPID(-1);
+    foreach my $i ($this->slave_list) {
+      $this->{nodes}->{$i} = 0.0;
+      $this->{last_received}->{$i} = 0;
+      $this->{last_job}->{$i} = undef;
+    }
+    $this->stop_all if $this->{root}; # clear stop_flag in UsiEngine
+    TreeNode::clearAlmostFinal();
+    print $job_queue "\n\n\nNEW GAME\n\n";
+  }
+  elsif ($line =~ /^status/) {
+    print STDERR "\nROOT\n".$this->{root}->child_summary(300);
+    $this->show_status;
+  }
+  else {
+    print $job_queue "\nerror $line\n";
+    die $line;
+  }
+}
+
+sub elapsed ($) {
+  my ($this) = @_;
+  return (StopWatch::current_time - $this->{start_time}) / 1000.0;
+}
+
+sub start_search ($) {
+  my ($this) = @_;
+  $this->{root}->genmove_probability;
+  if ($this->{root}->move_count == 0) {
+    $this->{nosearch}->{$this->{pid}} = 1;
+    $this->{out}->enqueue({pid=>$this->{pid}, id=>0, line => "bestmove resign", position=>$this->{position}});
+    return;
+  }
+  elsif ($this->{root}->move_count == 1) {
+    $this->{nosearch}->{$this->{pid}} = 1;
+    my ($move) = keys %{$this->{root}->{moves}};
+    $this->{out}->enqueue({pid=>$this->{pid}, id=>0, line => "bestmove $move", position=>$this->{position}});
+    return;
+  }
+  $this->go_all;
+  $this->{start_time} = $this->{root}->{start_time} = StopWatch::current_time;
+  if ($this->num_slaves == 1) {
+    my $job = {pid=>$this->{pid}, command=>"go", position=>$this->{position}};
+    $this->{last_job}->{1} = $job;
+    $this->{in}->{1}->enqueue($job);
+  }
+  else {
+    my $root = $this->{root};
+    $this->start_probe_node($root, [$this->slave_list]);
+  }
+}
+
+sub select_living ($$) {
+  my ($this, $slaves) = @_;
+  my $result = [ grep { my $a = $_; grep { $_ == $a } $this->slave_list } @$slaves ];
+  print { $this->{job_queue} } "select_living: ".join(',',@$slaves)
+    ." => ".join(',', @$result)."\n";
+  return $result;
+}
+
+sub split_node ($$) {
+  my ($this, $node) = @_;
+  my $job_queue = $this->{job_queue};
+  $node->{probing} = $this->select_living($node->{probing});
+  my $assignments = $node->assign_by_probe;
+  my $elapsed = $this->elapsed;
+  my $pid = $this->{pid};
+  printf $job_queue "SPLIT at %s %.2fs. %s\n", $node->csahistory_from_root||"root", $elapsed,
+    join('-', map {$node->csamove($_->[0]).":".join(',',@{$_->[1]})} @$assignments);
+  my @done;
+  foreach my $a (@$assignments) {
+    my ($move, $slaves) = @$a;
+    my $child = $node->child($move);
+    my $slave_count = @$slaves+0;
+    die unless $slave_count > 0;
+    if ($move eq "other") {
+      die unless $slave_count == 1;
+      my $id = $slaves->[0];
+      # print $job_queue "split $id ".$node->csahistory_from_root." [".(@done+0)."]\n";
+      delete $this->{probing}->{$pid}->{$id};
+      my $job = {pid=>$this->{pid}, command=>"go", position=>$node->{position}->to_s, ignores=>[@done]};
+      $this->{last_job}->{$id} = $job;
+      $this->{in}->{$id}->enqueue($job);
+      last;
+    }
+    die unless $child;
+    if ($slave_count == 1) {
+      my $id = $slaves->[0];
+      # print $job_queue "split $id ".$child->csahistory_from_root."\n";
+      delete $this->{probing}->{$pid}->{$id};
+      my $job = {pid=>$this->{pid}, command=>"go", position=>$child->{position}->to_s};
+      $this->{last_job}->{$id} = $job;
+      $this->{in}->{$id}->enqueue($job);
+    } else {
+      $this->start_probe_node($child, $slaves);
+    }
+    push (@done, $move);
+  }
+  $node->hide_children(@done);
+}
+
+sub start_probe_node ($$) {
+  my ($this, $node, $slaves) = @_;
+  my $job_queue = $this->{job_queue};
+  $slaves = $this->select_living($slaves);
+  my @moves = $node->sort_moves;
+  if (! $probe_enabled || $moves[0] eq "resign") {
+    shift @moves if $moves[0] eq "resign";
+    $this->start_search_infinite($node, [@moves], $slaves);
+  } else {
+    die if (@moves+0 == 0);
+    if (@moves+0 == 1) {
+      warn "probe one reply $moves[0] at ".$node->csahistory_from_root;	# todo test
+      my $child = $node->create_child($moves[0]);
+      return $this->start_probe_node($child, $slaves);
+    }
+    $node->{start_probe} = StopWatch::current_time;
+    $node->{probing} = [@$slaves];
+    my $pid = $this->{pid};
+    my $num_slaves = @$slaves + 0;
+    $#moves = $num_slaves-2 # 1 for other
+      if($#moves > $num_slaves-1);
+    my $msg = sprintf ("PROBE at %s %.2f --", $node->csahistory_from_root || "root",
+		       $this->elapsed);
+    foreach my $i (0..$#moves) {
+      my $move = $moves[$i];
+      my $id = $slaves->[$i];
+      my $new_position = $node->create_child($move)->{position};
+      $this->{probing}->{$pid}->{$id} = $node;
+      $msg .= sprintf " %s:%d", $node->csamove($move), $id;
+      my $job = {pid=>$this->{pid}, command=>"go_probe", position=>$new_position->to_s,
+		 ts_enqueue=>StopWatch::current_time};
+      $this->{last_job}->{$id} = $job;
+      $this->{in}->{$id}->enqueue($job);
+    }
+    if ($node->move_count > $num_slaves) {
+      my $id = $slaves->[$num_slaves-1];
+      $msg .= " other:$id";
+      my $job = {pid=>$this->{pid}, command=>"go_probe", position=>$node->{position}->to_s,
+		 ignores=>[@moves], ts_enqueue=>StopWatch::current_time};
+      $this->{last_job}->{$id} = $job;
+      $this->{in}->{$id}->enqueue($job);
+      $this->{probing}->{$pid}->{$id} = $node;
+    }
+    print $job_queue $msg."\n";
+    # print STDERR $msg."\n";
+  }
+}
+
+sub start_search_infinite ($$$$) {
+  my ($this, $node, $moves_ref, $slaves) = @_;
+  $slaves = $this->select_living($slaves);
+  my $job_queue = $this->{job_queue};
+  my $num_slaves = @$slaves + 0;
+  my @moves = @$moves_ref;
+  $#moves = $num_slaves-2 # 1 for other
+    if($#moves > $num_slaves-1);
+  print $job_queue "SPLIT infinite ".join(',',@moves)."--".join(',',@$slaves)."\n";
+  foreach my $i (0..$#moves) {
+    my $move = $moves[$i];
+    my $id = $slaves->[$i];
+    my $child = $node->create_child($move);
+    my $new_position = $child->{position};
+    print $job_queue "split $id ".$child->csahistory_from_root."\n";
+    delete $this->{probing}->{$this->{pid}}->{$id};
+    my $job = {pid=>$this->{pid}, command=>"go", position=>$new_position->to_s};
+    $this->{last_job}->{$id} = $job;
+    $this->{in}->{$id}->enqueue($job);
+  }
+  if ($node->move_count > $num_slaves) {
+    my $id = $slaves->[$num_slaves-1];
+    print $job_queue "split $id ".$node->csahistory_from_root." (other)\n";
+    delete $this->{probing}->{$this->{pid}}->{$id};
+    my $job = {pid=>$this->{pid}, command=>"go", position=>$node->{position}->to_s, ignores=>[@moves]};
+    $this->{last_job}->{$id} = $job;
+    $this->{in}->{$id}->enqueue($job);
+  }
+}
+
+sub stop_all ($) {
+  my ($this) = @_;
+  print STDERR "stop_all $this->{pid}\n";
+  $this->{stopping_pid} = $this->{pid};
+  TreeNode::setStopPID($this->{pid});
+  foreach my $i ($this->slave_list) {
+    $this->stop_search_of_id($i, $this->{pid});
+  }
+}
+
+sub stopping ($) {
+  my ($this) = @_;
+  return ($this->{stopping_pid}||-1) == $this->{pid};
+}
+
+sub node_sum ($) {
+  my ($this) = @_;
+  my $sum = 0.0;
+  foreach my $i ($this->slave_list) {
+    $sum += $this->{nodes}->{$i};
+  }
+  return $sum;
+}
+
+sub has_output ($) {
+  my ($this) = @_;
+  return $this->{out}->peek;
+}
+
+sub output_msg ($$) {
+  my ($this, $msg) = @_;
+  my $job_queue = $this->{job_queue};
+  $this->{last_output} = StopWatch::current_time;
+  print $job_queue "OUT $msg time=".int($this->{last_output}/1000)."\n";
+  return $msg;
+}
+
+sub output_root_bestmove ($$) {
+  my ($this, $bestmove_msg) = @_;
+  $this->{pid_done} = $this->{pid};
+  unless ($this->{nosearch}->{$this->{pid_done}}) {
+    $this->add_job_separator;
+    my $finish_count = count_ready();
+    if ($finish_count < $this->num_slaves) {
+      print STDERR "\nwait for all slaves $finish_count < ".$this->num_slaves."\n";
+      while ($finish_count < $this->num_slaves) {
+	$finish_count = count_ready();
+      }
+    }
+  }
+  my $job_queue = $this->{job_queue};
+  print $job_queue "OUT $bestmove_msg time=".time."\n";
+  return $bestmove_msg;
+}
+
+sub idle_test ($) {
+  my ($this) = @_;
+  return unless $this->{pid} < $this->{pid_done};
+  my $now = StopWatch::current_time;
+  print {$this->{job_queue}} "ping $now\n";
+  $this->{out}->enqueue({ping=>1, ts_ping=>$now});
+}
+
+sub process_search_output ($$$) {
+  my ($this, $now, $ret) = @_;
+  my $job_queue = $this->{job_queue};
+  if ($ret->{pid} != $this->{pid} || $ret->{pid} <= $this->{pid_done}) {
+    warn "$ret->{pid} != $this->{pid} || $ret->{pid} <= $this->{pid_done}";
+    return;
+  }
+  die unless $ret->{line};
+  return if ($ret->{line} =~ /^info\s+depth\s+[0-9]+\s*$/);
+  my $position = new UsiPosition($ret->{position});
+  my $history = $position->sequence_from($this->{root}->{position});
+  my $node = $this->{root}->find($position)
+    || die "tree broken ".$ret->{id}.' at '.$position."\n";
+
+  my $received = sprintf "slave %3d %s", $ret->{id}, $ret->{line};
+  my $probe_root = $this->{probing}->{$ret->{pid}}->{$ret->{id}};
+  my $timestamp_test = $ret->{line} =~ /bestmove/ && !$this->stopping && ! $this->{nosearch}->{$this->{pid}} && $probe_root;
+  if ($timestamp_test) {
+    $received .= sprintf " timestamp %.2f %.2f %.2f %.2f %.2f",
+      ($ret->{ts_enqueue}-$this->{root}->{start_time})/1000.0,
+	($ret->{ts_dequeue}-$this->{root}->{start_time})/1000.0,
+	  ($ret->{ts_go}-$this->{root}->{start_time})/1000.0,
+	    ($ret->{ts_go_finish}-$this->{root}->{start_time})/1000.0,
+	      ($now-$this->{root}->{start_time})/1000.0;
+  }
+  printf $job_queue $received."\n";
+  warn $received if ($timestamp_test && $ret->{ts_go}-$ret->{ts_enqueue} > 100);
+
+  $this->{last_received}->{$ret->{id}} = $now;
+  $this->{nodes}->{$ret->{id}} = $1
+    if ($ret->{line} =~ /^info.*nodes\s+([0-9]+)/);
+  my $msg = $node->update_leaf($ret, $this->{in});
+  if ($probe_root && ! $this->stopping) {
+    if ($probe_root->is_final) {
+      my $msg = sprintf "probe finish %s => %s\n",
+	$probe_root->csahistory_from_root || "root",
+	  $probe_root->csamove($probe_root->is_final);
+      print $job_queue $msg;
+      $this->split_node($probe_root);
+    }
+    return;
+  }
+  if ($this->stopping && !$msg && $debug_stopping) {
+    print $job_queue "\nROOT\n".$this->{root}->child_summary(300);
+    while ($node->{parent}) {
+      $node = $node->{parent};
+      print $job_queue "\nnode ".$node->csahistory_from_root."\n".$node->child_summary(300);
+    }
+  }
+  return $msg;
+}
+
+sub process_output ($) {
+  my ($this) = @_;
+  my $job_queue = $this->{job_queue};
+  while ($this->has_output) {
+    my $ret = $this->{out}->dequeue;
+    my $now = StopWatch::current_time;
+    my $msg = undef;
+    $msg = $this->process_search_output($now, $ret) unless $ret->{ping};
+    if ($msg) {
+      return $this->output_root_bestmove($msg)
+	if ($this->{root}->is_final);
+      if (TreeNode::isAlmostFinal($this->{pid})) {
+	print STDERR "stop all\n";
+	$this->stop_all;
+	TreeNode::clearAlmostFinal();
+      }
+      return $this->output_msg($msg);
+    }
+    # misc info
+    if ($this->{last_output}+1000 < $now) {
+      my @node_count = grep { $_->[1] >= 1.0 } map { [$_, $this->{nodes}->{$_}/1000.0] } sort {$this->{nodes}->{$b} <=> $this->{nodes}->{$a}} keys %{$this->{nodes}};
+      if ($this->num_slaves >= 3) {
+	my $msg = sprintf "explored max %.1fk (%d) med %.1fk (%d) min %.1fk (%d) busy %d / %d nps %.1fk",
+	  $node_count[0]->[1], $node_count[0]->[0],
+	    $node_count[@node_count/2]->[1], $node_count[@node_count/2]->[0],
+	      $node_count[$#node_count]->[1], $node_count[$#node_count]->[0],
+		count_busy(), $this->num_slaves,
+		  1.0 * $this->node_sum/($now - $this->{root}->{start_time});
+	print $job_queue $msg."\n";
+	print STDERR $msg."\n"
+	  if (($this->{last_node_output}||-1) == $this->{last_output});
+      }
+      if (($this->{last_node_output}||-1) == $this->{last_output}) {
+	$this->{last_output} = $now;
+	return $this->{root}->usi_info_pv;
+      } else {
+	$this->{last_node_output} = $this->{last_output} = $now;
+	return "info nodes ".$this->node_sum." time ".($now - $this->{root}->{start_time})
+	  ." nps ".int($this->node_sum/(($now - $this->{root}->{start_time})/1000));
+      }
+    }
+    # look around health of slaves
+    foreach my $id ($this->slave_list) {
+      my ($received, $ping, $error) = UsiEngine::receive_status_of_id($id);
+      my $last_activity = ($received > $ping) ? $received : $ping;
+      if ($last_activity && $last_activity+1500 < $now) {
+	my $msg = sprintf "slave %2d does not respond in %.1fs. (%s)\n",
+	  $id, ($now-$last_activity)/1000.0, $this->{programs}->[$id];
+	print STDERR $msg;
+	print $job_queue $msg;
+      }
+      if ($last_activity+2500 < $now || $error) {
+	my $msg = sprintf "SLAVE %2d was REMOVED by %s (%s)\a\n",
+	  $id, ($error || ($now-$last_activity)/1000.0."s"),
+	    $this->{programs}->[$id];
+	my ($job, $node) = (undef, undef);
+	if ($slave_status[$id] == status_busy) {
+	  $job = $this->{last_job}->{$id};
+	  $node = $this->{root}->find(new UsiPosition($job->{position}))
+	    || die "tree broken ".$ret->{id}.' at '.$job->{position}."\n";
+	  $msg .= sprintf "  working on %s\n", $node->csahistory_from_root || "root";
+	}
+	print STDERR $msg;
+	print $job_queue $msg;
+	$this->{living_slaves} = [ grep { $_ != $id } $this->slave_list ];
+	if ($job) {
+	  if ($job->{ignores}) {
+	    $node->{other}->{final} = 1;
+	    $node->update($this->{pid});
+	  } else {
+	    die unless $node->{parent};
+	    $node->{final} = $node->{leaf}->{final} = $node->{leaf}->{pv}
+	      ? $node->{leaf}->{pv}->[0] : "resign";
+	    $node->{parent}->update($this->{pid});
+	    foreach my $key (keys %{$node->{leaf}}) {
+	      print STDERR "$key $node->{leaf}->{$key}\n";
+	    }
+	  }
+	}
+	print STDERR "\nROOT\n".$this->{root}->child_summary(300);
+	$this->show_status;
+      }
+    }
+  }
+  return undef;
+}
+
+sub stop_search_of_id ($$$) {
+  my ($this, $id, $pid) = @_;
+  UsiEngine::stop_by_pid($id, $pid);
+}
+
+sub slave_run ($$$$) {
+  my ($id, $program, $logdir, $in, $out) = @_;
+  die $id unless $program;
+  my $config = {id=>$id, command=>$program, logdir=>$logdir };
+  my $slaveusi = new UsiEngine($config);
+  $slaveusi->init;
+  $slaveusi->set_depth(10);
+  while (! $quit_all) {
+    {
+      lock(@slave_status);
+      while ((!$slave_status[$id]||$slave_status[$id]!=status_wait_queue) && !$quit_all) {
+	cond_wait(@slave_status);
+      }
+    }
+    last if ($quit_all);
+    while (my $data = $in->dequeue) {
+      # print STDERR "status $id => 2\n";
+      $slave_status[$id] = status_busy;
+      ### command
+      $data->{out} = $out;
+      $data->{id} = $id;
+      $data->{ts_dequeue} = StopWatch::current_time;
+      if ($data->{command} eq "go") {
+	$slaveusi->go_infinite($data);
+      }
+      elsif ($data->{command} eq "go_probe") {
+	$data->{msec} = $probe_msec;
+	$slaveusi->go_probe($data);
+      }
+      else {
+	# todo probe
+	die "$data->{command}";
+      }
+      # print STDERR "status $id => 1\n";
+      $slave_status[$id] = status_wait_queue;
+    }
+    # print STDERR "status $id => -1\n";
+    $slave_status[$id] = status_ready;
+  }
+  $slaveusi->finish;
+  sleep 1;
+}
+
+sub count_ready () {
+  return (grep { defined $_ && $_ == status_ready } @slave_status)+0;
+}
+sub count_busy () {
+  return (grep { defined $_ && $_ == status_busy } @slave_status)+0;
+}
+sub go_all ($) {
+  my ($this) = @_;
+  lock(@slave_status);
+  foreach my $id ($this->slave_list) {
+    $slave_status[$id] = 1;
+  }
+  cond_broadcast(@slave_status);
+}
+
+sub add_job_separator ($) {
+  my ($this) = @_;
+  foreach my $id ($this->slave_list) {
+    $this->{in}->{$id}->enqueue(undef);
+  }
+}
+
+sub finish ($) {
+  my ($this) = @_;
+  $quit_all = 1;
+  {
+    lock(@slave_status);
+    cond_broadcast(@slave_status);
+  }
+  $this->{masterusi}->finish;
+
+  foreach my $id (keys %{$this->{objects}}) {
+    if (grep { $_ == $id } $this->slave_list) {
+      $this->{objects}->{$id}->join;
+    } else {
+      $this->{objects}->{$id}->detach;
+    }
+  }
+}
+
+sub show_status ($) {
+  my ($this) = @_;
+  print STDERR "working slaves: total ".$this->num_slaves."\n";
+  foreach my $id ($this->slave_list) {
+    print STDERR "  id = $id  status = $slave_status[$id]\n";
+  }
+}
+
+# END
+1;
