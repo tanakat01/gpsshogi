@@ -7,6 +7,7 @@ use Getopt::Std;
 use FileHandle;
 use module::UsiEngine;
 use module::TreeSearch;
+use module::CsaBoard;
 use IO::Select;
 
 my $options = {};
@@ -126,6 +127,5 @@ sub go_benchmark ($) {
   $search->input("usinewgame");
   $search->input($position->to_s);
   $search->input("go infinite");
-  print STDERR $search->{masterusi}->csashow."\n";
   return $record_move;
 }

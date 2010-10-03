@@ -4,12 +4,13 @@ use IO::Handle;
 use module::UsiPosition;
 use module::UsiEngine;
 use module::StopWatch;
+use module::CsaBoard;
 use threads::shared;
 
 my $object_id = 0;
-my $gpsusi = undef;
+my $master_usi = undef;
 my $logger = undef;
-my $show_moves_in_csa = 0; #1;
+my $show_moves_in_csa = 1;
 my $stop_pid = -1;
 my $ignore_factor = 2000;
 my $pending_factor = 2;
@@ -21,7 +22,7 @@ my $show_interim_probe = 1;
 # functions
 sub setMasterUsiEngine ($) {
   my ($master) = @_;
-  $gpsusi = $master;
+  $master_usi = $master;
 }
 sub setLogger ($) {
   my ($new_logger) = @_;
@@ -79,8 +80,8 @@ sub log_prob ($$) {
 sub genmove_probability ($) {
   my ($this) = @_;
   unless ($this->move_count()) {
-    $gpsusi->set_position($this->{position});
-    $this->{moves} = $gpsusi->genmove_probability();
+    $master_usi->set_position($this->{position});
+    $this->{moves} = $master_usi->genmove_probability();
   }
 }
 
@@ -120,18 +121,34 @@ sub last_move ($) {
   return $this->{parent}->move_of_child($this);
 }
 
+sub csashow ($) {
+  my ($this) = @_;
+  $this->{csa} = CsaBoard::parse_usi($this->{position}->to_s)->clone
+    unless $this->{csa};
+  return $this->{csa}->csa_show;
+}
+
 sub csamove ($$) {
   my ($this, $usi) = @_;
   return $usi if ($usi eq "other" || ! $show_moves_in_csa);
-  $gpsusi->set_position($this->{position});
-  return $gpsusi->csamove($usi);
+  $this->{csa} = CsaBoard::parse_usi($this->{position}->to_s)->clone
+    unless $this->{csa};
+  return $this->{csa}->usi2csa($usi);
 }
 
 sub csamoves ($$) {
   my ($this,$moves) = @_;
   return join(":",@$moves) unless $show_moves_in_csa;
-  $gpsusi->set_position($this->{position});
-  return join("", $gpsusi->csamoves($moves));
+  $this->{csa} = CsaBoard::parse_usi($this->{position}->to_s)->clone
+    unless $this->{csa};
+  my $board = $this->{csa}->clone;
+  my $ret = "";
+  foreach my $move (@$moves) {
+    my $csa = $board->usi2csa($move);
+    $ret .= $csa;
+    $board->make_csamove($csa);
+  }
+  return $ret;
 }
 
 sub csahistory_from_root ($) {
