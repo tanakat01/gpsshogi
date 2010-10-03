@@ -672,6 +672,7 @@ my $logger = undef;
 my $show_moves_in_csa = 0; #1;
 my $stop_pid = -1;
 my $ignore_factor = 2000;
+my $pending_factor = 2;
 my $value_checkmate_win = 1000000;
 my $almost_final_pid = -1;
 # debug
@@ -881,7 +882,7 @@ sub update_leaf ($$$) {
   if ($ret->{line} =~ /^info.*score\s+cp\s+(-?[0-9]+).*pv\s+([0-9A-z+* ]+)/) {
     my ($value, $pv) = ($1*$this->{sign}, $2);
     if ($ret->{ignores}) {
-      $this->{other} = {value => $value, pv => [split(/\s+/,$pv)],nodes=>$this->{nodes},
+      $this->{other} = {value => $value, pv => [split(/\s+/,$pv)],nodes=>$this->{other_nodes},
 			update=>$now};
       delete $this->{other_maybe_forced};
       return $this->update($ret->{pid});
@@ -1029,11 +1030,18 @@ sub update ($$) {
   my $list = [];
   my $all_final = $this->is_other_final
     || $this->child_count == $this->move_count;
-  my $node_count = $this->{other_nodes};
+  my $node_count = ($this->{other_nodes}||0);
+  $node_count = $this->{old_other}->{nodes}
+    if ($this->{old_other} && ($this->{old_other}->{nodes}||0) > $node_count);
   my $max_child_nodes = $this->{other_nodes};
   my $last_update = ($this->{other} && $this->{other}->{update}) || 0;
+  my $num_last_results = $this->{sorted_results} ? (@{$this->{sorted_results}}+0) : 0;
   # count all children
   foreach my $move (keys %{$this->{children}}) {
+    unless (defined $this->log_prob($move)) {
+      warn "$move at ".$this->csahistory_from_root;
+      next;
+    }
     my $child = $this->child($move);
     $node_count += $child->{nodes};
     $max_child_nodes = $child->{nodes} if ($max_child_nodes < $child->{nodes});
@@ -1043,7 +1051,7 @@ sub update ($$) {
     if (!$cpv
 	|| ($child->{sorted_results} # ignore unstable results just after split
 	    && $child->{sorted_results}->[0]
-	    && $child->{nodes} >= $child->{leaf}->{nodes}*2)) {
+	    && $child->{nodes} >= $child->{leaf}->{nodes}*$pending_factor)) {
       $cpv = $child->{sorted_results}->[0];
     }
     next unless $cpv && $cpv->{pv};
@@ -1052,10 +1060,21 @@ sub update ($$) {
     push(@$list, {value=>$cpv->{value}, pv=>[$move, @{$cpv->{pv}}], nodes=>$cpv->{nodes}, final=>$child->is_final, update=>$cpv->{update}});
     $last_update = $cpv->{update} if ($last_update < $cpv->{update});
   }
-  if ($this->{other}) {
-    push(@$list, {value=>$this->{other}->{value}, pv=>[ @{$this->{other}->{pv}} ],
-		  nodes=>$this->{other_nodes}, final=>$this->is_other_final, update=>$this->{other}->{update}});
-    warn "other at ".$this->csahistory_from_root unless defined $this->{other}->{value};
+  if ($this->{other} && ! $this->{noothermoves}) {
+    my $cpv = $this->{other};
+    $cpv = $this->{old_other}
+      if ($this->{old_other} &&
+	  (($this->{old_other}->{nodes} || 0)
+	   > ($this->{other}->{nodes} || 0)*$pending_factor));
+    warn "other at ".$this->csahistory_from_root unless defined $cpv->{value};
+    my $move = $cpv->{pv}->[0];
+    unless ($move eq "resign" || defined $this->log_prob($move)) {
+      warn "$move at ".$this->csahistory_from_root;
+    } else {
+      push(@$list, {value=>$cpv->{value}, pv=>[ @{$cpv->{pv}} ],
+		    nodes=>($cpv->{nodes} || $this->{other_nodes}),
+		    final=>$cpv->{final}, update=>$cpv->{update}});
+    }
   }
   $list = [sort { my ($va, $vb) = ($a->{value}*$this->{sign}, $b->{value}*$this->{sign});
 		  ($va != $vb) ? $vb <=> $va : $b->{update} <=> $a->{update} } @$list];
@@ -1066,7 +1085,7 @@ sub update ($$) {
 	   && ! $list->[0]->{final}) {
       my $removed = shift @$list;
       if ($now - $this->root->{start_time} > 1000) {
-	my $msg = "REMOVED $removed->{pv}->[0]: $removed->{nodes} * $ignore_factor < $max_child_nodes\n";
+	my $msg = "REMOVED $removed->{pv}->[0]: $removed->{nodes} * $ignore_factor < $max_child_nodes at ".$this->csahistory_from_root."\n";
 	print $logger "$msg" if $logger && !$this->{parent};
 	print STDERR "$msg" if !$this->{parent};
       }
@@ -1081,6 +1100,7 @@ sub update ($$) {
       || $this->{last_bestmove} ne ($list->[0]->{pv}->[0] || "nopv"); # move
     $update ||= $this->{sorted_results}->[0]->{value} != $list->[0]->{value} # eval
       if ($now > $this->{start_time}+800);
+    $update ||= ((@$list+0) >= $this->child_count) && ($num_last_results < $this->child_count);
   }
   $this->{sorted_results} = $list;
   $this->{update} = $last_update;
@@ -1098,6 +1118,7 @@ sub update ($$) {
 
   if ($this->{parent}) {
     return $this->{parent}->update($pid)
+      if ($this->{final} || (@{$this->{sorted_results}}+0) >= $this->child_count); # todo other
   } else {
     # root
     if ($update) {
@@ -1106,18 +1127,22 @@ sub update ($$) {
 	$elapsed/1000.0, 1.0*$node_count/($now-$this->{start_time});
       $summary .= $this->child_summary(4);
       $summary .= "\n";
-      print STDERR $summary unless $stop_pid >= $pid;
+      print STDERR $summary
+	if ($stop_pid < $pid
+	    && ((@{$this->{sorted_results}}+0) >= $this->child_count # todo: other
+		|| $this->is_final || ($bestmove_become_final && ! $this->{probing})));
       print $logger $summary if $logger;
       my $bestpv = $list->[0];
       return "bestmove ".$bestpv->{pv}->[0] if ($this->is_final);
-      if ($this->{last_bestmove} ne $bestpv->{pv}->[0]
-	  || $bestmove_become_final
-	  || $this->{last_update}+1000 < $now) {
+      my $is_almost_final = $bestpv->{final}
+	&& $bestpv->{value} * $this->{sign} >= $value_checkmate_win;
+      if ($bestmove_become_final || $is_almost_final
+	  || ((@{$this->{sorted_results}}+0) >= $this->child_count # todo: other
+	      && ($this->{last_bestmove} ne $bestpv->{pv}->[0]
+		  || $this->{last_update}+1000 < $now))) {
 	$this->{last_update} = $now;
 	$this->{last_bestmove} = $bestpv->{pv}->[0];
-	$almost_final_pid = $pid
-	  if ($bestpv->{value} * $this->{sign} >= $value_checkmate_win
-	      && $bestpv->{final});
+	$almost_final_pid = $pid if ($is_almost_final);
 	return $this->usi_info_pv;
       }
     }
@@ -1155,7 +1180,8 @@ sub assign_by_probe ($) {
       }
       $this->create_child($move);
       if ($this->{other}->{pv} && $this->{other}->{pv}->[0] eq $move) {
-	$this->child($move)->{leaf} = $this->{other};
+	$this->child($move)->{leaf} = { %{$this->{other}} };
+	$this->child($move)->{leaf}->{pv} = [ @{$this->{other}->{pv}} ];
 	shift @{$this->child($move)->{leaf}->{pv}};
       }
     }
@@ -1163,6 +1189,10 @@ sub assign_by_probe ($) {
   }
   delete $this->{probing};
   delete $this->{final};
+  delete $this->{leaf}->{final} if $this->{leaf};
+  $this->{old_other} = {};
+  $this->{old_other} = $this->{other} if $this->{other};
+  delete $this->{old_other}->{final} if $this->{old_other};
   delete $this->{other};
   my $move0 = $list->[0]->{pv}->[0];
   $this->child($move0)->genmove_probability
@@ -1261,7 +1291,7 @@ sub new ($$$$) {
   my ($pkg, $logdir, $num_slaves, @programs) = @_;
   my $this = { objects => {}, programs => [@programs],
 	       in => {}, out => new Thread::Queue,
-	       pid => -1, pid_done => -1,
+	       pid => 0, pid_done => 0,
 	       book => {}, last_output => 0, probing => {},
 	       # slave management
 	       living_slaves => [(1..$num_slaves)],
@@ -1317,6 +1347,9 @@ sub input ($$) {
   elsif ($line =~ /^stop/) {
     $this->stop_all;
   }
+  elsif ($line =~ /^echo\s+(.*)/) {
+    print STDERR "$1\n";
+  }
   elsif ($line =~ /^go/) {
     $this->{pid}++;
     printf $job_queue "GO pid %d\n", $this->{pid};
@@ -1333,8 +1366,8 @@ sub input ($$) {
   }
   elsif ($line =~ /^usinewgame/) {
     $this->{nosearch} = {};
-    $this->{pid} = -1;
-    $this->{pid_done} = -1;
+    $this->{pid} = 0;
+    $this->{pid_done} = 0;
     $this->{probing} = {};
     TreeNode::setStopPID(-1);
     foreach my $i ($this->slave_list) {
@@ -1376,7 +1409,8 @@ sub start_search ($) {
     return;
   }
   $this->go_all;
-  $this->{start_time} = $this->{root}->{start_time} = StopWatch::current_time;
+  $this->{last_output} = $this->{start_time} = $this->{root}->{start_time}
+    = StopWatch::current_time;
   if ($this->num_slaves == 1) {
     my $job = {pid=>$this->{pid}, command=>"go", position=>$this->{position}};
     $this->{last_job}->{1} = $job;
@@ -1392,7 +1426,8 @@ sub select_living ($$) {
   my ($this, $slaves) = @_;
   my $result = [ grep { my $a = $_; grep { $_ == $a } $this->slave_list } @$slaves ];
   print { $this->{job_queue} } "select_living: ".join(',',@$slaves)
-    ." => ".join(',', @$result)."\n";
+    ." => ".join(',', @$result)."\n"
+      if (@$slaves+0 > @$result+0);
   return $result;
 }
 
@@ -1408,7 +1443,6 @@ sub split_node ($$) {
   my @done;
   foreach my $a (@$assignments) {
     my ($move, $slaves) = @$a;
-    my $child = $node->child($move);
     my $slave_count = @$slaves+0;
     die unless $slave_count > 0;
     if ($move eq "other") {
@@ -1421,6 +1455,7 @@ sub split_node ($$) {
       $this->{in}->{$id}->enqueue($job);
       last;
     }
+    my $child = $node->child($move);
     die unless $child;
     if ($slave_count == 1) {
       my $id = $slaves->[0];
@@ -1604,7 +1639,7 @@ sub process_search_output ($$$) {
 	      ($now-$this->{root}->{start_time})/1000.0;
   }
   printf $job_queue $received."\n";
-  warn $received if ($timestamp_test && $ret->{ts_go}-$ret->{ts_enqueue} > 100);
+  warn $received if ($timestamp_test && $ret->{ts_go}-$ret->{ts_enqueue} > 200);
 
   $this->{last_received}->{$ret->{id}} = $now;
   $this->{nodes}->{$ret->{id}} = $1
@@ -1652,7 +1687,7 @@ sub process_output ($) {
     next unless ($this->{last_output}+1000 < $now);
     {
       my @node_count = grep { $_->[1] >= 1.0 } map { [$_, $this->{nodes}->{$_}/1000.0] } sort {$this->{nodes}->{$b} <=> $this->{nodes}->{$a}} keys %{$this->{nodes}};
-      if ($this->num_slaves >= 3) {
+      if ($this->num_slaves >= 3 && ! $this->stopping) {
 	my $msg = sprintf "explored max %.1fk (%d) med %.1fk (%d) min %.1fk (%d) busy %d / %d nps %.1fk",
 	  $node_count[0]->[1], $node_count[0]->[0],
 	    $node_count[@node_count/2]->[1], $node_count[@node_count/2]->[0],
@@ -1943,5 +1978,6 @@ sub go_benchmark ($) {
   $search->input("usinewgame");
   $search->input($position->to_s);
   $search->input("go infinite");
+  print STDERR $search->{masterusi}->csashow."\n";
   return $record_move;
 }
