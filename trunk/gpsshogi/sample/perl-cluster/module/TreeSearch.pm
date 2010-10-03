@@ -46,7 +46,7 @@ sub new ($$$$) {
   my ($pkg, $logdir, $num_slaves, @programs) = @_;
   my $this = { objects => {}, programs => [@programs],
 	       in => {}, out => new Thread::Queue,
-	       pid => -1, pid_done => -1,
+	       pid => 0, pid_done => 0,
 	       book => {}, last_output => 0, probing => {},
 	       # slave management
 	       living_slaves => [(1..$num_slaves)],
@@ -102,6 +102,9 @@ sub input ($$) {
   elsif ($line =~ /^stop/) {
     $this->stop_all;
   }
+  elsif ($line =~ /^echo\s+(.*)/) {
+    print STDERR "$1\n";
+  }
   elsif ($line =~ /^go/) {
     $this->{pid}++;
     printf $job_queue "GO pid %d\n", $this->{pid};
@@ -118,8 +121,8 @@ sub input ($$) {
   }
   elsif ($line =~ /^usinewgame/) {
     $this->{nosearch} = {};
-    $this->{pid} = -1;
-    $this->{pid_done} = -1;
+    $this->{pid} = 0;
+    $this->{pid_done} = 0;
     $this->{probing} = {};
     TreeNode::setStopPID(-1);
     foreach my $i ($this->slave_list) {
@@ -161,7 +164,8 @@ sub start_search ($) {
     return;
   }
   $this->go_all;
-  $this->{start_time} = $this->{root}->{start_time} = StopWatch::current_time;
+  $this->{last_output} = $this->{start_time} = $this->{root}->{start_time}
+    = StopWatch::current_time;
   if ($this->num_slaves == 1) {
     my $job = {pid=>$this->{pid}, command=>"go", position=>$this->{position}};
     $this->{last_job}->{1} = $job;
@@ -177,7 +181,8 @@ sub select_living ($$) {
   my ($this, $slaves) = @_;
   my $result = [ grep { my $a = $_; grep { $_ == $a } $this->slave_list } @$slaves ];
   print { $this->{job_queue} } "select_living: ".join(',',@$slaves)
-    ." => ".join(',', @$result)."\n";
+    ." => ".join(',', @$result)."\n"
+      if (@$slaves+0 > @$result+0);
   return $result;
 }
 
@@ -193,7 +198,6 @@ sub split_node ($$) {
   my @done;
   foreach my $a (@$assignments) {
     my ($move, $slaves) = @$a;
-    my $child = $node->child($move);
     my $slave_count = @$slaves+0;
     die unless $slave_count > 0;
     if ($move eq "other") {
@@ -206,6 +210,7 @@ sub split_node ($$) {
       $this->{in}->{$id}->enqueue($job);
       last;
     }
+    my $child = $node->child($move);
     die unless $child;
     if ($slave_count == 1) {
       my $id = $slaves->[0];
@@ -389,7 +394,7 @@ sub process_search_output ($$$) {
 	      ($now-$this->{root}->{start_time})/1000.0;
   }
   printf $job_queue $received."\n";
-  warn $received if ($timestamp_test && $ret->{ts_go}-$ret->{ts_enqueue} > 100);
+  warn $received if ($timestamp_test && $ret->{ts_go}-$ret->{ts_enqueue} > 200);
 
   $this->{last_received}->{$ret->{id}} = $now;
   $this->{nodes}->{$ret->{id}} = $1
@@ -437,7 +442,7 @@ sub process_output ($) {
     next unless ($this->{last_output}+1000 < $now);
     {
       my @node_count = grep { $_->[1] >= 1.0 } map { [$_, $this->{nodes}->{$_}/1000.0] } sort {$this->{nodes}->{$b} <=> $this->{nodes}->{$a}} keys %{$this->{nodes}};
-      if ($this->num_slaves >= 3) {
+      if ($this->num_slaves >= 3 && ! $this->stopping) {
 	my $msg = sprintf "explored max %.1fk (%d) med %.1fk (%d) min %.1fk (%d) busy %d / %d nps %.1fk",
 	  $node_count[0]->[1], $node_count[0]->[0],
 	    $node_count[@node_count/2]->[1], $node_count[@node_count/2]->[0],
