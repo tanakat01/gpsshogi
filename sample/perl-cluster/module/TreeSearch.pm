@@ -4,6 +4,7 @@ use IO::Handle;
 use module::TreeNode;
 use module::UsiPosition;
 use module::UsiEngine;
+use module::CsaBoard;
 use module::StopWatch;
 use threads::shared;
 
@@ -98,6 +99,8 @@ sub input ($$) {
     print $job_queue "\n\nnew position $line\n\n";
     $this->{position} = $line;
     $this->{root} = new TreeNode(new UsiPosition($line), undef);
+    print $job_queue $this->{root}->csashow;
+    print STDERR $this->{root}->csashow;
   }
   elsif ($line =~ /^stop/) {
     $this->stop_all;
@@ -442,7 +445,7 @@ sub process_output ($) {
     next unless ($this->{last_output}+1000 < $now);
     {
       my @node_count = grep { $_->[1] >= 1.0 } map { [$_, $this->{nodes}->{$_}/1000.0] } sort {$this->{nodes}->{$b} <=> $this->{nodes}->{$a}} keys %{$this->{nodes}};
-      if ($this->num_slaves >= 3 && ! $this->stopping) {
+      if ($this->num_slaves >= 3 && ! $this->stopping && (@node_count+0 >= 3)) {
 	my $msg = sprintf "explored max %.1fk (%d) med %.1fk (%d) min %.1fk (%d) busy %d / %d nps %.1fk",
 	  $node_count[0]->[1], $node_count[0]->[0],
 	    $node_count[@node_count/2]->[1], $node_count[@node_count/2]->[0],

@@ -1,4 +1,4 @@
-MODULES = module/StopWatch.pm module/UsiPosition.pm \
+MODULES = module/StopWatch.pm module/CsaBoard.pm module/UsiPosition.pm \
   module/UsiEngine.pm module/TreeNode.pm module/TreeSearch.pm
 usi.pl: $(MODULES) bin/usi.pl
 	-rm $@
