@@ -200,8 +200,17 @@ sub sort_moves ($) {
   $this->genmove_probability if ($this->move_count == 0);
   my $counter = $this->last_move && $this->{parent}->counter_move($this->last_move);
   if ($counter && $counter ne "resign" && !defined $this->{moves}->{$counter}) {
-    warn "counter $counter invalid at ".$this->csahistory_from_root;
-    $counter = undef;
+    if (defined $this->log_prob($counter.'+')) {
+      # todo: nopromote moves of pawn, bishop, rook
+      my $msg = sprintf "pv has nopromote move %s (%s) at %s\n",
+	$counter, $this->csamove($counter), $this->csahistory_from_root;
+      print $logger $msg if $logger;
+      print STDERR $msg;
+      $this->{moves}->{$counter} = $this->log_prob($counter.'+');
+    } else {
+      warn "counter $counter invalid at ".$this->csahistory_from_root;
+      $counter = undef;
+    }
   }
   my @ret = sort { $this->log_prob($a) <=> $this->log_prob($b) } keys %{$this->{moves}};
   @ret = ($counter, grep { $_ ne $counter } @ret) if $counter;
@@ -265,8 +274,6 @@ sub update_leaf ($$$) {
   }
   if ($ret->{line} =~ /^bestmove\s+(.*)/) {
     my $bestmove = $1;
-    printf STDERR "slave %3d BESTMOVE %s\n", $ret->{id}, $bestmove
-      unless $stop_pid >= $ret->{pid} || $ret->{command} eq "go_probe";
     if ($ret->{ignores}) {
       if ($this->{other} && $this->{other}->{pv}->[0] eq $bestmove) {
 	$this->{other}->{final} = 1;
@@ -356,6 +363,8 @@ sub update_leaf ($$$) {
 	  }
 	  die "$this->{maybe_forced} $bestmove, id = $ret->{id}"
 	    if $this->{maybe_forced};
+	  $value = -$value_checkmate_win*$this->{sign}
+	    if ($bestmove eq "resign" && ! defined $value);
 	}
 	$this->{leaf} = {value=>$value, pv=>[$bestmove], nodes=>$this->{nodes} || 1,
 			 final=>1, update=>$now};
@@ -425,8 +434,17 @@ sub update ($$) {
 	   > ($this->{other}->{nodes} || 0)*$pending_factor));
     warn "other at ".$this->csahistory_from_root unless defined $cpv->{value};
     my $move = $cpv->{pv}->[0];
+    if (! defined $this->log_prob($move)
+	&& defined $this->log_prob($move.'+')) {
+      # todo: nopromote moves of pawn, bishop, rook
+      my $msg = sprintf "nopromote move %s (%s) is returned at %s\n",
+	$move, $this->csamove($move), $this->csahistory_from_root;
+      print $logger $msg if $logger;
+      print STDERR $msg;
+      $this->{moves}->{$move} = $this->log_prob($move.'+');
+    }
     unless ($move eq "resign" || defined $this->log_prob($move)) {
-      warn "$move at ".$this->csahistory_from_root;
+      warn "$move at ".$this->csahistory_from_root." in ".join(',', keys %{$this->{moves}})." v.s. ".join(',', keys %{$this->{children}});
     } else {
       push(@$list, {value=>$cpv->{value}, pv=>[ @{$cpv->{pv}} ],
 		    nodes=>($cpv->{nodes} || $this->{other_nodes}),
