@@ -11,12 +11,14 @@ use module::CsaBoard;
 use IO::Select;
 
 my $options = {};
-getopts('c:f:N:S:v:', $options);
+getopts('a:c:f:N:S:v:n:', $options);
 my $num_slaves = $options->{N} || -1;
 my $verbose = $options->{v} || 0;
 my $config_file = $options->{c} || "config";
 my $benchmark_file = $options->{f};
 my $benchmark_seconds = $options->{S};
+my $name = $options->{n} || "gpsshogi_expt";
+my $author = $options->{a} || "teamgps";
 my $logdir = "log";
 sub try_read ($);
 sub go_benchmark ($);
@@ -31,8 +33,8 @@ if ($benchmark_file && ! -r $benchmark_file) {
 ### main
 my $search;
 my $line = ($benchmark_file || <>);
-print "id name gpsshogi_expt\n";
-print "id author teamgps\n";
+print "id name $name\n";
+print "id author $author\n";
 print "usiok\n";
 while ($benchmark_file || ($line = <>)) {
   chomp $line;

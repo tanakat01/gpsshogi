@@ -241,7 +241,8 @@ sub start_probe_node ($$) {
   } else {
     die if (@moves+0 == 0);
     if (@moves+0 == 1) {
-      warn "probe one reply $moves[0] at ".$node->csahistory_from_root;	# todo test
+      my $msg = "probe one reply $moves[0] at ".$node->csahistory_from_root;
+      print $job_queue $msg."\n";
       my $child = $node->create_child($moves[0]);
       return $this->start_probe_node($child, $slaves);
     }
