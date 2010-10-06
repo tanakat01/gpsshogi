@@ -1192,7 +1192,9 @@ int main(int argc, char **argv)
   int num_benchmark, benchmark_seconds;
   po::options_description options("Options");
   std::string input_file;
+#ifndef MINIMAL
   unsigned int eval_random;
+#endif
 #ifdef OSL_SMP
   int num_cpus;
 #endif
@@ -1262,7 +1264,7 @@ int main(int argc, char **argv)
     progress::ml::NewProgress::setUp();
     rating::StandardFeatureSet::instance();
   }
-  if (vm.count("benchmark")) {
+  if (vm.count("benchmark") || vm.count("benchmark-single")) {
     game_playing::AlphaBeta2OpenMidEndingEvalPlayer player;
     player.setDepthLimit(2000, 400, 200);
     player.setNodeLimit(std::numeric_limits<size_t>::max());
