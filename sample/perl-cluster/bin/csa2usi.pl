@@ -124,8 +124,9 @@ sub init_server ($) {
   my $in_game_summary = undef;
   while (1) {
     my $line = read_line($server, keep_alive);
-    if (!$line && time - $server->{last_activity} >= keep_alive) {
-      write_line($server, "");
+    if (!$line) {
+      write_line($server, "")
+	if (time - $server->{last_activity} >= keep_alive);
       next;
     }
     die if ($line =~ /^LOGIN:incorrect/);
