@@ -567,8 +567,9 @@ sub init_server ($) {
   my $in_game_summary = undef;
   while (1) {
     my $line = read_line($server, keep_alive);
-    if (!$line && time - $server->{last_activity} >= keep_alive) {
-      write_line($server, "");
+    if (!$line) {
+      write_line($server, "")
+	if (time - $server->{last_activity} >= keep_alive);
       next;
     }
     die if ($line =~ /^LOGIN:incorrect/);
@@ -648,10 +649,10 @@ sub assign_time ($) {
   printf STDERR "time used %ds %ds\n", $status->{time_used}->{'+'},
     $status->{time_used}->{'-'}
       if $status->{phase} != phase_puzzling;
-  my $left = $config->{sec_limit} - $status->{time_used}->{$status->{board}->{turn}};
+  my $left = $config->{sec_limit} - $status->{time_used}->{$status->{my_color}};
   if ($config->{sec_limit_up} > 0) {
     my $a = $config->{sec_limit_up}*2;
-    my $t = ($nmoves < 125) ? (125 - $nmoves)/2+1 : 10;
+    my $t = ($nmoves < 130) ? (130 - $nmoves)/2+1 : 10;
     $a = 1.0 * $left / $t if $a < 1.0 * $left / $t;
     $status->{sec_standard} = $a;
     $status->{sec_hard} = $a*2 < $left ? $a*2 : $left;
@@ -665,7 +666,7 @@ sub assign_time ($) {
     $status->{sec_hard} = 2;
     return;
   }
-  my $t = ($nmoves < 125) ? (125 - $nmoves)/2+1 : 10;
+  my $t = ($nmoves < 130) ? (130 - $nmoves)/2+1 : 10;
   my $a = 1.0*($left - 60) / $t + 1;
   $status->{sec_standard} = $a;
   $status->{sec_hard} = $a*2.5 < ($left-60) ? $a*2.5 : ($left-60);

@@ -11,7 +11,7 @@ use module::CsaBoard;
 use IO::Select;
 
 my $options = {};
-getopts('a:c:f:N:S:v:n:DB:P:', $options);
+getopts('a:c:f:N:S:v:n:DB:P:L:', $options);
 my $num_slaves = $options->{N} || -1;
 my $verbose = $options->{v} || 0;
 my $config_file = $options->{c} || "config";
@@ -20,6 +20,7 @@ my $benchmark_seconds = $options->{S};
 my $name = $options->{n} || "gpsshogi_expt";
 my $author = $options->{a} || "teamgps";
 my $book_depth = $options->{B} || 30;
+my $leaf_width = $options->{L} || 3;
 my $probe_msec = $options->{P} || 1000;
 my $logdir = "log";
 sub try_read ($);
@@ -33,6 +34,7 @@ if ($benchmark_file && ! -r $benchmark_file) {
 }
 TreeNode::setShowMovesInCSA(1) if ($options->{D});
 die unless $probe_msec >= 1000;
+die unless $leaf_width >= 1;
 
 ### main
 my $search;
@@ -46,6 +48,7 @@ while ($benchmark_file || ($line = <>)) {
     $search = new TreeSearch($logdir, $num_slaves, @master_and_slave);
     $search->set_book_depth($book_depth);
     $search->set_probe_msec($probe_msec);
+    TreeNode::setLeafWidth($leaf_width);
     print "readyok\n";
     last;
   }
