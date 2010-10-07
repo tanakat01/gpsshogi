@@ -11,7 +11,7 @@ use module::CsaBoard;
 use IO::Select;
 
 my $options = {};
-getopts('a:c:f:N:S:v:n:', $options);
+getopts('a:c:f:N:S:v:n:D', $options);
 my $num_slaves = $options->{N} || -1;
 my $verbose = $options->{v} || 0;
 my $config_file = $options->{c} || "config";
@@ -29,6 +29,7 @@ if ($benchmark_file && ! -r $benchmark_file) {
   warn "$benchmark_file not found";
   $benchmark_file = undef;
 }
+TreeNode::setShowMovesInCSA(1) if ($options->{D});
 
 ### main
 my $search;

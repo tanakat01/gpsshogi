@@ -65,6 +65,12 @@ BEGIN {
 }
 
 # functions
+sub turn_sign ($) {
+  my ($turn) = @_;
+  die "turn? $turn" unless ($turn eq '+' || $turn eq '-');
+  return ($turn eq '+') ? 1 : -1;
+}
+
 sub alt_turn ($) {
   my ($turn) = @_;
   die "turn? $turn" unless ($turn eq '+' || $turn eq '-');
@@ -238,6 +244,11 @@ sub square ($$) {
   return $this->{board}->[board_index($sq)];
 }
 
+sub sign ($) {
+  my ($this) = @_;
+  return turn_sign($this->{turn});
+}
+
 sub is_foul_move ($$$$) {
   my ($this, $turn, $from, $to, $ptype) = @_;
   return "turn error" unless $turn ne $this->{turn};
@@ -279,6 +290,18 @@ sub usi2csa ($$) {
     if ($promote && !defined $csa_promote->{$ptype});
   $ptype = $csa_promote->{$ptype} if ($promote);
   return $turn.$from.$to.$ptype;
+}
+
+sub usimoves2csa ($$) {
+  my ($this, $usi_moves) = @_;
+  my $board = $this->clone;
+  my $ret = [];
+  foreach my $move (@$usi_moves) {
+    my $csa = $board->usi2csa($move);
+    push(@$ret, $csa);
+    $board->make_csamove($csa);
+  }
+  return $ret;
 }
 
 sub csamove2usi ($$) {
@@ -580,7 +603,7 @@ sub new ($$) {
     };
   $stop_flag[$this->{id}] = -1;
   $last_received[$this->{id}] = $last_ping[$this->{id}] = StopWatch::current_time;
-  mkdir $this->{logdir};
+  (mkdir($this->{logdir}) || die $!) unless -d $this->{logdir};
   $this->{io} = $this->{logdir}."/"."io-".$this->{id}.".txt";
   $this->{stderr} = $this->{logdir}."/"."stderr-".$this->{id}.".txt";
   die "command not specified" unless $config->{command};
@@ -873,10 +896,12 @@ sub internal_wait_search ($$) {
     elsif ($line =~ /^info string loss by checkmate/) {
       $table->{resign} = { depth=>$last_depth };
     }
-    elsif ($line =~ /^info.*\s+depth\s?([0-9]+).*\s+score\s+cp\s+([0-9-+]+).*\s+pv\s+((\s?[A-Za-z0-9+*]+)*)\s*$/) {
-      my ($depth, $value) = ($1,$2);
+    elsif ($line =~ /^info.*\s+score\s+cp\s+([0-9-+]+).*\s+pv\s+((\s?[A-Za-z0-9+*]+)*)\s*$/) {
+      my $value = $1;
       $value *= $this->{position}->turn_sign();
-      my @pv = split(/\s+/, $3);
+      my @pv = split(/\s+/, $2);
+      my $depth = @pv+0;
+      $depth = $1 if $line =~ /\s+depth\s+([0-9]+)/;
       die "pv not found" unless $pv[0];
       $table->{$pv[0]} = { depth=>$depth, value=>$value, pv=>[@pv] };
     }
@@ -1049,14 +1074,14 @@ use threads::shared;
 my $object_id = 0;
 my $master_usi = undef;
 my $logger = undef;
-my $show_moves_in_csa = 1;
+my $show_moves_in_csa = 0;
 my $stop_pid = -1;
 my $ignore_factor = 2000;
 my $pending_factor = 2;
 my $value_checkmate_win = 1000000;
 my $almost_final_pid = -1;
 # debug
-my $show_interim_probe = 1;
+my $show_interim_probe = 0;
 
 # functions
 sub setMasterUsiEngine ($) {
@@ -1077,6 +1102,10 @@ sub isAlmostFinal ($) {
 }
 sub clearAlmostFinal () {
   $almost_final_pid = -1;
+}
+sub setShowMovesInCSA ($) {
+  my ($value) = @_;
+  $show_moves_in_csa = $value;
 }
 
 # methods
@@ -1121,6 +1150,11 @@ sub genmove_probability ($) {
   unless ($this->move_count()) {
     $master_usi->set_position($this->{position});
     $this->{moves} = $master_usi->genmove_probability();
+  }
+  if ($this->{ignore_moves}) {
+    foreach my $move (@{$this->{ignore_moves}}) {
+      delete $this->{moves}->{$move};
+    }
   }
 }
 
@@ -1180,14 +1214,7 @@ sub csamoves ($$) {
   return join(":",@$moves) unless $show_moves_in_csa;
   $this->{csa} = CsaBoard::parse_usi($this->{position}->to_s)->clone
     unless $this->{csa};
-  my $board = $this->{csa}->clone;
-  my $ret = "";
-  foreach my $move (@$moves) {
-    my $csa = $board->usi2csa($move);
-    $ret .= $csa;
-    $board->make_csamove($csa);
-  }
-  return $ret;
+  return join('', @{$this->{csa}->usimoves2csa($moves)});
 }
 
 sub csahistory_from_root ($) {
@@ -1527,7 +1554,8 @@ sub update ($$) {
       $this->csahistory_from_root || "root",
 	$this->is_final ? $this->csamove($this->is_final) : "not yet";
     $summary .= $this->child_summary(300);
-    print $logger $summary if $logger && $show_interim_probe;
+    print $logger $summary
+      if $logger && ($show_interim_probe || $this->is_final);
   }
 
   if ($this->{parent}) {
@@ -1560,6 +1588,8 @@ sub update ($$) {
 	return $this->usi_info_pv;
       }
     }
+  }
+  if ($this->{probing} && $this->is_final) {
   }
   return undef;
 }
@@ -1712,7 +1742,7 @@ sub new ($$$$) {
 	       last_received => {},
 	       nodes => {}, last_job => {} # for each search
 	     };
-  mkdir $logdir unless -d $logdir;
+  (mkdir($logdir) || die $!) unless -d $logdir;
   $this->{job_queue} = new FileHandle "> $logdir/job_queue.txt";
   $this->{job_queue}->autoflush(1);
   my $master_config = {id=>0, command=>$programs[0], logdir=>$logdir };
@@ -1799,6 +1829,9 @@ sub input ($$) {
     print STDERR "\nROOT\n".$this->{root}->child_summary(300);
     $this->show_status;
   }
+  elsif ($line =~ /^ignore_moves\s+(.*)/) {
+    $this->{root}->{ignore_moves} = [split(/\s+/,$1)];
+  }
   else {
     print $job_queue "\nerror $line\n";
     die $line;
@@ -1867,6 +1900,8 @@ sub split_node ($$) {
       # print $job_queue "split $id ".$node->csahistory_from_root." [".(@done+0)."]\n";
       delete $this->{probing}->{$pid}->{$id};
       my $job = {pid=>$this->{pid}, command=>"go", position=>$node->{position}->to_s, ignores=>[@done]};
+      push (@{$job->{ignores}}, @{$node->{ignore_moves}})
+	if $node->{ignore_moves};
       $this->{last_job}->{$id} = $job;
       $this->{in}->{$id}->enqueue($job);
       last;
@@ -1928,6 +1963,8 @@ sub start_probe_node ($$) {
       $msg .= " other:$id";
       my $job = {pid=>$this->{pid}, command=>"go_probe", position=>$node->{position}->to_s,
 		 ignores=>[@moves], ts_enqueue=>StopWatch::current_time};
+      push (@{$job->{ignores}}, @{$node->{ignore_moves}})
+	if $node->{ignore_moves};
       $this->{last_job}->{$id} = $job;
       $this->{in}->{$id}->enqueue($job);
       $this->{probing}->{$pid}->{$id} = $node;
@@ -2279,7 +2316,7 @@ use FileHandle;
 use IO::Select;
 
 my $options = {};
-getopts('a:c:f:N:S:v:n:', $options);
+getopts('a:c:f:N:S:v:n:D', $options);
 my $num_slaves = $options->{N} || -1;
 my $verbose = $options->{v} || 0;
 my $config_file = $options->{c} || "config";
@@ -2297,6 +2334,7 @@ if ($benchmark_file && ! -r $benchmark_file) {
   warn "$benchmark_file not found";
   $benchmark_file = undef;
 }
+TreeNode::setShowMovesInCSA(1) if ($options->{D});
 
 ### main
 my $search;
