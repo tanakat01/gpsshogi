@@ -1589,8 +1589,6 @@ sub update ($$) {
       }
     }
   }
-  if ($this->{probing} && $this->is_final) {
-  }
   return undef;
 }
 
@@ -1697,7 +1695,7 @@ use IO::Handle;
 use threads::shared;
 
 my $probe_enabled = 1;
-my $probe_msec = 1000;
+my $probe_msec;
 my @slave_status;
 my $quit_all;
 #debug
@@ -1711,6 +1709,8 @@ sub status_ready { -1; }
 BEGIN {
   share(@slave_status);
   share($quit_all);
+  share($probe_msec);
+  $probe_msec = 1000;
 }
 
 # functions
@@ -1736,7 +1736,7 @@ sub new ($$$$) {
   my $this = { objects => {}, programs => [@programs],
 	       in => {}, out => new Thread::Queue,
 	       pid => 0, pid_done => 0,
-	       book => {}, last_output => 0, probing => {},
+	       book_depth => 30, last_output => 0, probing => {},
 	       # slave management
 	       living_slaves => [(1..$num_slaves)],
 	       last_received => {},
@@ -1766,6 +1766,15 @@ sub new ($$$$) {
   bless $this;
   sleep 2;
   return $this;
+}
+
+sub set_book_depth ($$) {
+  my ($this, $new_depth) = @_;
+  $this->{book_depth} = $new_depth;
+}
+sub set_probe_msec ($$) {
+  my ($this, $new_msec) = @_;
+  $probe_msec = $new_msec;
 }
 
 sub num_slaves ($) {
@@ -1799,8 +1808,10 @@ sub input ($$) {
   elsif ($line =~ /^go/) {
     $this->{pid}++;
     printf $job_queue "GO pid %d\n", $this->{pid};
-    $this->{masterusi}->set_position(new UsiPosition($this->{position}));
-    my $bookmove = $this->{masterusi}->gobook();
+    my $position = new UsiPosition($this->{position});
+    $this->{masterusi}->set_position($position);
+    my $bookmove = $position->move_count < $this->{book_depth}
+      ? $this->{masterusi}->gobook() : "pass";
     if ($bookmove !~ /(resign|pass)/) {
       $this->{out}->enqueue({pid=>$this->{pid}, id=>0, line => "bestmove $bookmove", position=>$this->{position}});
       $this->{nosearch}->{$this->{pid}} = 1;
@@ -2316,7 +2327,7 @@ use FileHandle;
 use IO::Select;
 
 my $options = {};
-getopts('a:c:f:N:S:v:n:D', $options);
+getopts('a:c:f:N:S:v:n:DB:P:', $options);
 my $num_slaves = $options->{N} || -1;
 my $verbose = $options->{v} || 0;
 my $config_file = $options->{c} || "config";
@@ -2324,6 +2335,8 @@ my $benchmark_file = $options->{f};
 my $benchmark_seconds = $options->{S};
 my $name = $options->{n} || "gpsshogi_expt";
 my $author = $options->{a} || "teamgps";
+my $book_depth = $options->{B} || 30;
+my $probe_msec = $options->{P} || 1000;
 my $logdir = "log";
 sub try_read ($);
 sub go_benchmark ($);
@@ -2335,6 +2348,7 @@ if ($benchmark_file && ! -r $benchmark_file) {
   $benchmark_file = undef;
 }
 TreeNode::setShowMovesInCSA(1) if ($options->{D});
+die unless $probe_msec >= 1000;
 
 ### main
 my $search;
@@ -2346,6 +2360,8 @@ while ($benchmark_file || ($line = <>)) {
   chomp $line;
   if ($benchmark_file || $line =~ /^isready/) {
     $search = new TreeSearch($logdir, $num_slaves, @master_and_slave);
+    $search->set_book_depth($book_depth);
+    $search->set_probe_msec($probe_msec);
     print "readyok\n";
     last;
   }
