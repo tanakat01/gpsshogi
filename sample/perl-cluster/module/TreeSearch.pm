@@ -54,7 +54,7 @@ sub new ($$$$) {
 	       last_received => {},
 	       nodes => {}, last_job => {} # for each search
 	     };
-  mkdir $logdir unless -d $logdir;
+  (mkdir($logdir) || die $!) unless -d $logdir;
   $this->{job_queue} = new FileHandle "> $logdir/job_queue.txt";
   $this->{job_queue}->autoflush(1);
   my $master_config = {id=>0, command=>$programs[0], logdir=>$logdir };
@@ -141,6 +141,9 @@ sub input ($$) {
     print STDERR "\nROOT\n".$this->{root}->child_summary(300);
     $this->show_status;
   }
+  elsif ($line =~ /^ignore_moves\s+(.*)/) {
+    $this->{root}->{ignore_moves} = [split(/\s+/,$1)];
+  }
   else {
     print $job_queue "\nerror $line\n";
     die $line;
@@ -209,6 +212,8 @@ sub split_node ($$) {
       # print $job_queue "split $id ".$node->csahistory_from_root." [".(@done+0)."]\n";
       delete $this->{probing}->{$pid}->{$id};
       my $job = {pid=>$this->{pid}, command=>"go", position=>$node->{position}->to_s, ignores=>[@done]};
+      push (@{$job->{ignores}}, @{$node->{ignore_moves}})
+	if $node->{ignore_moves};
       $this->{last_job}->{$id} = $job;
       $this->{in}->{$id}->enqueue($job);
       last;
@@ -270,6 +275,8 @@ sub start_probe_node ($$) {
       $msg .= " other:$id";
       my $job = {pid=>$this->{pid}, command=>"go_probe", position=>$node->{position}->to_s,
 		 ignores=>[@moves], ts_enqueue=>StopWatch::current_time};
+      push (@{$job->{ignores}}, @{$node->{ignore_moves}})
+	if $node->{ignore_moves};
       $this->{last_job}->{$id} = $job;
       $this->{in}->{$id}->enqueue($job);
       $this->{probing}->{$pid}->{$id} = $node;

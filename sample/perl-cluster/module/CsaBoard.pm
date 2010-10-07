@@ -23,6 +23,12 @@ BEGIN {
 }
 
 # functions
+sub turn_sign ($) {
+  my ($turn) = @_;
+  die "turn? $turn" unless ($turn eq '+' || $turn eq '-');
+  return ($turn eq '+') ? 1 : -1;
+}
+
 sub alt_turn ($) {
   my ($turn) = @_;
   die "turn? $turn" unless ($turn eq '+' || $turn eq '-');
@@ -196,6 +202,11 @@ sub square ($$) {
   return $this->{board}->[board_index($sq)];
 }
 
+sub sign ($) {
+  my ($this) = @_;
+  return turn_sign($this->{turn});
+}
+
 sub is_foul_move ($$$$) {
   my ($this, $turn, $from, $to, $ptype) = @_;
   return "turn error" unless $turn ne $this->{turn};
@@ -237,6 +248,18 @@ sub usi2csa ($$) {
     if ($promote && !defined $csa_promote->{$ptype});
   $ptype = $csa_promote->{$ptype} if ($promote);
   return $turn.$from.$to.$ptype;
+}
+
+sub usimoves2csa ($$) {
+  my ($this, $usi_moves) = @_;
+  my $board = $this->clone;
+  my $ret = [];
+  foreach my $move (@$usi_moves) {
+    my $csa = $board->usi2csa($move);
+    push(@$ret, $csa);
+    $board->make_csamove($csa);
+  }
+  return $ret;
 }
 
 sub csamove2usi ($$) {

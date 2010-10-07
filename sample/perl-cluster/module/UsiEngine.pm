@@ -35,7 +35,7 @@ sub new ($$) {
     };
   $stop_flag[$this->{id}] = -1;
   $last_received[$this->{id}] = $last_ping[$this->{id}] = StopWatch::current_time;
-  mkdir $this->{logdir};
+  (mkdir($this->{logdir}) || die $!) unless -d $this->{logdir};
   $this->{io} = $this->{logdir}."/"."io-".$this->{id}.".txt";
   $this->{stderr} = $this->{logdir}."/"."stderr-".$this->{id}.".txt";
   die "command not specified" unless $config->{command};
@@ -328,10 +328,12 @@ sub internal_wait_search ($$) {
     elsif ($line =~ /^info string loss by checkmate/) {
       $table->{resign} = { depth=>$last_depth };
     }
-    elsif ($line =~ /^info.*\s+depth\s?([0-9]+).*\s+score\s+cp\s+([0-9-+]+).*\s+pv\s+((\s?[A-Za-z0-9+*]+)*)\s*$/) {
-      my ($depth, $value) = ($1,$2);
+    elsif ($line =~ /^info.*\s+score\s+cp\s+([0-9-+]+).*\s+pv\s+((\s?[A-Za-z0-9+*]+)*)\s*$/) {
+      my $value = $1;
       $value *= $this->{position}->turn_sign();
-      my @pv = split(/\s+/, $3);
+      my @pv = split(/\s+/, $2);
+      my $depth = @pv+0;
+      $depth = $1 if $line =~ /\s+depth\s+([0-9]+)/;
       die "pv not found" unless $pv[0];
       $table->{$pv[0]} = { depth=>$depth, value=>$value, pv=>[@pv] };
     }

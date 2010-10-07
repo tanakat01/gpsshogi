@@ -10,14 +10,14 @@ use threads::shared;
 my $object_id = 0;
 my $master_usi = undef;
 my $logger = undef;
-my $show_moves_in_csa = 1;
+my $show_moves_in_csa = 0;
 my $stop_pid = -1;
 my $ignore_factor = 2000;
 my $pending_factor = 2;
 my $value_checkmate_win = 1000000;
 my $almost_final_pid = -1;
 # debug
-my $show_interim_probe = 1;
+my $show_interim_probe = 0;
 
 # functions
 sub setMasterUsiEngine ($) {
@@ -38,6 +38,10 @@ sub isAlmostFinal ($) {
 }
 sub clearAlmostFinal () {
   $almost_final_pid = -1;
+}
+sub setShowMovesInCSA ($) {
+  my ($value) = @_;
+  $show_moves_in_csa = $value;
 }
 
 # methods
@@ -82,6 +86,11 @@ sub genmove_probability ($) {
   unless ($this->move_count()) {
     $master_usi->set_position($this->{position});
     $this->{moves} = $master_usi->genmove_probability();
+  }
+  if ($this->{ignore_moves}) {
+    foreach my $move (@{$this->{ignore_moves}}) {
+      delete $this->{moves}->{$move};
+    }
   }
 }
 
@@ -141,14 +150,7 @@ sub csamoves ($$) {
   return join(":",@$moves) unless $show_moves_in_csa;
   $this->{csa} = CsaBoard::parse_usi($this->{position}->to_s)->clone
     unless $this->{csa};
-  my $board = $this->{csa}->clone;
-  my $ret = "";
-  foreach my $move (@$moves) {
-    my $csa = $board->usi2csa($move);
-    $ret .= $csa;
-    $board->make_csamove($csa);
-  }
-  return $ret;
+  return join('', @{$this->{csa}->usimoves2csa($moves)});
 }
 
 sub csahistory_from_root ($) {
@@ -488,7 +490,8 @@ sub update ($$) {
       $this->csahistory_from_root || "root",
 	$this->is_final ? $this->csamove($this->is_final) : "not yet";
     $summary .= $this->child_summary(300);
-    print $logger $summary if $logger && $show_interim_probe;
+    print $logger $summary
+      if $logger && ($show_interim_probe || $this->is_final);
   }
 
   if ($this->{parent}) {
