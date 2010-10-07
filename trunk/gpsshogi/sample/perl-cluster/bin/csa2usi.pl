@@ -122,7 +122,12 @@ sub init_server ($) {
   $status->{csa}->autoflush(1);
   my $my_color = "+";
   my $in_game_summary = undef;
-  while (my $line = read_line($server)) {
+  while (1) {
+    my $line = read_line($server, keep_alive);
+    if (!$line && time - $server->{last_activity} >= keep_alive) {
+      write_line($server, "");
+      next;
+    }
     die if ($line =~ /^LOGIN:incorrect/);
     next if ($line =~ /^LOGIN.*OK/);
     if ($line =~ /^BEGIN Game_Summary/) {
@@ -203,7 +208,7 @@ sub assign_time ($) {
   my $left = $config->{sec_limit} - $status->{time_used}->{$status->{board}->{turn}};
   if ($config->{sec_limit_up} > 0) {
     my $a = $config->{sec_limit_up}*2;
-    my $t = ($nmoves < 120) ? (120 - $nmoves)/2+1 : 10;
+    my $t = ($nmoves < 125) ? (125 - $nmoves)/2+1 : 10;
     $a = 1.0 * $left / $t if $a < 1.0 * $left / $t;
     $status->{sec_standard} = $a;
     $status->{sec_hard} = $a*2 < $left ? $a*2 : $left;
@@ -217,7 +222,7 @@ sub assign_time ($) {
     $status->{sec_hard} = 2;
     return;
   }
-  my $t = ($nmoves < 120) ? (120 - $nmoves)/2+1 : 10;
+  my $t = ($nmoves < 125) ? (125 - $nmoves)/2+1 : 10;
   my $a = 1.0*($left - 60) / $t + 1;
   $status->{sec_standard} = $a;
   $status->{sec_hard} = $a*2.5 < ($left-60) ? $a*2.5 : ($left-60);
@@ -339,7 +344,7 @@ sub handle_server_message ($$) {
   if ($status->{phase} == phase_pondering
       && $status->{ponder}->{current} eq $color.$move) {
     # ponder hit, continue searching
-    print STDERR "ponder hit\n";
+    print STDERR "\nponder hit\n\n";
     $status->{phase} = phase_thinking;
     return;
   }
