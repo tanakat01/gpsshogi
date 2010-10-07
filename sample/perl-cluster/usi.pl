@@ -1080,6 +1080,7 @@ my $ignore_factor = 2000;
 my $pending_factor = 2;
 my $value_checkmate_win = 1000000;
 my $almost_final_pid = -1;
+my $leaf_width = 3;
 # debug
 my $show_interim_probe = 0;
 
@@ -1091,6 +1092,11 @@ sub setMasterUsiEngine ($) {
 sub setLogger ($) {
   my ($new_logger) = @_;
   $logger = $new_logger;
+}
+sub setLeafWidth ($) {
+  my ($new_width) = @_;
+  die unless $new_width > 0;
+  $leaf_width = $new_width;
 }
 sub setStopPID ($) {
   my ($new_id) = @_;
@@ -1606,7 +1612,8 @@ sub assign_by_probe ($) {
   my ($this) = @_;
   die unless $this->{probing};
   my @slaves = @{$this->{probing}};
-  die unless @slaves+0 > 1;
+  die if @slaves+0 == 0;
+  return [["other", [$slaves[0]]]] if @slaves+0 == 1;
   my $list = [];
   foreach my $pv (@{$this->{sorted_results}}) {
     delete $pv->{final};
@@ -1636,6 +1643,14 @@ sub assign_by_probe ($) {
   $this->{old_other} = $this->{other} if $this->{other};
   delete $this->{old_other}->{final} if $this->{old_other};
   delete $this->{other};
+  if ($#slaves < $leaf_width && @$list + 0 > $#slaves) {
+    my $ret = [];
+    foreach my $i (0..$#slaves) {
+      my $move = ($i < $#slaves) ? $list->[$i]->{pv}->[0] : "other";
+      push(@$ret, [ $move, [$slaves[$i]] ]);
+    }
+    return $ret;
+  }
   my $move0 = $list->[0]->{pv}->[0];
   $this->child($move0)->genmove_probability
     if ($this->child($move0)->move_count == 0);
@@ -2327,7 +2342,7 @@ use FileHandle;
 use IO::Select;
 
 my $options = {};
-getopts('a:c:f:N:S:v:n:DB:P:', $options);
+getopts('a:c:f:N:S:v:n:DB:P:L:', $options);
 my $num_slaves = $options->{N} || -1;
 my $verbose = $options->{v} || 0;
 my $config_file = $options->{c} || "config";
@@ -2336,6 +2351,7 @@ my $benchmark_seconds = $options->{S};
 my $name = $options->{n} || "gpsshogi_expt";
 my $author = $options->{a} || "teamgps";
 my $book_depth = $options->{B} || 30;
+my $leaf_width = $options->{L} || 3;
 my $probe_msec = $options->{P} || 1000;
 my $logdir = "log";
 sub try_read ($);
@@ -2349,6 +2365,7 @@ if ($benchmark_file && ! -r $benchmark_file) {
 }
 TreeNode::setShowMovesInCSA(1) if ($options->{D});
 die unless $probe_msec >= 1000;
+die unless $leaf_width >= 1;
 
 ### main
 my $search;
@@ -2362,6 +2379,7 @@ while ($benchmark_file || ($line = <>)) {
     $search = new TreeSearch($logdir, $num_slaves, @master_and_slave);
     $search->set_book_depth($book_depth);
     $search->set_probe_msec($probe_msec);
+    TreeNode::setLeafWidth($leaf_width);
     print "readyok\n";
     last;
   }
