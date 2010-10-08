@@ -159,6 +159,18 @@ sub csamoves ($$) {
   return join('', @{$this->{csa}->usimoves2csa($moves)});
 }
 
+sub csamoves_with_rank ($$) {
+  my ($this,$head,@tail) = @_;
+  return "" unless $head;
+  if (! $this->{probing} && $this->{rank}->{$head}) {
+    my $rank = "[".$this->{rank}->{$head}."]";
+    return $rank.$this->csamoves([$head,@tail]) unless $this->child($head);
+    my $csamove = $this->csamove($head);
+    return $rank.$csamove.$this->child($head)->csamoves_with_rank(@tail);
+  }
+  return $this->csamoves([$head,@tail]);
+}
+
 sub csahistory_from_root ($) {
   my ($this) = @_;
   my $root = $this->root;
@@ -551,6 +563,8 @@ sub assign_by_probe ($) {
   die if @slaves+0 == 0;
   return [["other", [$slaves[0]]]] if @slaves+0 == 1;
   my $list = [];
+  my $rank = 1;
+  $this->{rank} = {};
   foreach my $pv (@{$this->{sorted_results}}) {
     delete $pv->{final};
     my $move = $pv->{pv}->[0];
@@ -570,6 +584,7 @@ sub assign_by_probe ($) {
 	shift @{$this->child($move)->{leaf}->{pv}};
       }
     }
+    $this->{rank}->{$move} = $rank++;
     push(@$list, $pv);
   }
   delete $this->{probing};
@@ -627,8 +642,9 @@ sub child_summary ($$) {
     my $pv = $list->[$i];
     my $move = $pv->{pv}->[0];
     my $is_other = ! $this->child($move);
+    my $pv_with_rank = $this->csamoves_with_rank(@{$pv->{pv}});
     $summary .= sprintf "%10.1f (%2d) %s (%.1fk) %s %s\n", $pv->{value}/10.0,
-      @{$pv->{pv}}+0, $this->csamoves($pv->{pv}),
+      @{$pv->{pv}}+0, $pv_with_rank,
 	($is_other ? $this->{other_nodes} : $this->child($move)->{nodes}) / 1000.0,
 	  $is_other ? '*' : "",
 	    ($is_other ? $this->is_other_final : $this->child($move)->is_final)
