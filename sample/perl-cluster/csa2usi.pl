@@ -690,8 +690,8 @@ sub new_position ($) {
   write_line($status->{client}, "go infinite");
   assign_time($status);
   if ($status->{phase} == phase_puzzling) {
-    $status->{sec_standard} /= 4.0;
-    $status->{sec_hard} /= 4.0;
+    $status->{sec_standard} /= 5.0;
+    $status->{sec_hard} /= 5.0;
     $status->{sec_standard} = 1 if $status->{sec_standard} < 1;
     $status->{sec_hard} = 1 if $status->{sec_hard} < 1;
   }
