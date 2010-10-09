@@ -1783,7 +1783,7 @@ sub new ($$$$) {
   TreeNode::setLogger($this->{job_queue});
   @slave_status = map {0} (0..$num_slaves);
   foreach my $i (1..$num_slaves) {
-    Time::HiRes::sleep 0.1
+    Time::HiRes::sleep 0.2
 	if ($i > 1 && $programs[$i] =~ /ssh\s+/
 	    && $programs[$i-1] =~ /ssh\s+/);
     my $in = new Thread::Queue;
@@ -1795,7 +1795,16 @@ sub new ($$$$) {
     $this->{last_job}->{$i} = undef;
   }
   bless $this;
-  sleep 2;
+  while (1) {
+    print "waiting ".count_ready()." / ".$num_slaves."\n";
+    if ($num_slaves - count_ready() < 3) {
+      print STDERR join("\n", map { "  ".$_." ".$programs[$_] } enum_uninitialized());
+    } elsif ($num_slaves - count_ready() < 10) {
+      print STDERR "  ".join(',', enum_uninitialized())."\n"
+    }
+    sleep 1;
+    last if count_ready() == $num_slaves;
+  }
   return $this;
 }
 
@@ -2261,6 +2270,7 @@ sub slave_run ($$$$) {
   my $slaveusi = new UsiEngine($config);
   $slaveusi->init;
   $slaveusi->set_depth(10);
+  $slave_status[$id] = status_ready;
   while (! $quit_all) {
     {
       lock(@slave_status);
@@ -2302,6 +2312,13 @@ sub count_ready () {
 }
 sub count_busy () {
   return (grep { defined $_ && $_ == status_busy } @slave_status)+0;
+}
+sub enum_uninitialized () {
+  my @ret = ();
+  foreach my $i (1..$#slave_status) {
+    push(@ret, $i) if ($slave_status[$i] == 0);
+  }
+  return @ret;
 }
 sub go_all ($) {
   my ($this) = @_;
