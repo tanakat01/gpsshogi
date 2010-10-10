@@ -81,7 +81,7 @@ sub new ($$$$) {
   while (1) {
     print "waiting ".count_ready()." / ".$num_slaves."\n";
     if ($num_slaves - count_ready() < 3) {
-      print STDERR join("\n", map { "  ".$_." ".$programs[$_] } enum_uninitialized());
+      print STDERR join("", map { "  ".$_." ".$programs[$_]."\n" } enum_uninitialized());
     } elsif ($num_slaves - count_ready() < 10) {
       print STDERR "  ".join(',', enum_uninitialized())."\n"
     }
@@ -472,6 +472,17 @@ sub process_output ($) {
       return $this->output_msg($msg);
     }
     # misc info
+    if ($this->stopping) {
+      my $busy = count_busy();
+      print STDERR "wait stop #".($busy)."\n";
+      if ($busy < 8) {
+	foreach my $id ($this->slave_list) {
+	  next unless $slave_status[$id] == status_busy;
+	  print STDERR "  $id ".$this->{programs}->[$id]."\n";
+	}
+      }
+      $this->idle_test;
+    }
     next unless ($this->{last_output}+1000 < $now);
     {
       my @node_count = grep { $_->[1] >= 1.0 } map { [$_, $this->{nodes}->{$_}/1000.0] } sort {$this->{nodes}->{$b} <=> $this->{nodes}->{$a}} keys %{$this->{nodes}};
@@ -596,12 +607,16 @@ sub count_ready () {
 sub count_busy () {
   return (grep { defined $_ && $_ == status_busy } @slave_status)+0;
 }
-sub enum_uninitialized () {
+sub enum_slaves_of_status ($) {
+  my ($status) = @_;
   my @ret = ();
   foreach my $i (1..$#slave_status) {
-    push(@ret, $i) if ($slave_status[$i] == 0);
+    push(@ret, $i) if ($slave_status[$i] == $status);
   }
   return @ret;
+}
+sub enum_uninitialized () {
+  return enum_slaves_of_status(0);
 }
 sub go_all ($) {
   my ($this) = @_;

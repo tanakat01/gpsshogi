@@ -14,7 +14,7 @@ my $show_moves_in_csa = 0;
 my $stop_pid = -1;
 my $ignore_factor = 2000;
 my $pending_factor = 2;
-my $value_checkmate_win = 1000000;
+my $value_checkmate_win = 10000000; # todo: dependency to pawn value
 my $almost_final_pid = -1;
 my $leaf_width = 3;
 # debug
