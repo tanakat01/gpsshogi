@@ -640,7 +640,8 @@ sub read_line ($@) {
 
 sub assign_time ($) {
   my ($status) = @_;
-  if ($config->{sec_limit} < $config->{sec_limit_up}*2) {
+  my $left = $config->{sec_limit} - $status->{time_used}->{$status->{board}->{turn}};
+  if ($left < $config->{sec_limit_up}*2) {
     $status->{sec_standard} = $status->{sec_hard}
       = $config->{sec_limit_up};
     return;
@@ -649,7 +650,6 @@ sub assign_time ($) {
   printf STDERR "time used %ds %ds\n", $status->{time_used}->{'+'},
     $status->{time_used}->{'-'}
       if $status->{phase} != phase_puzzling;
-  my $left = $config->{sec_limit} - $status->{time_used}->{$status->{board}->{turn}};
   if ($config->{sec_limit_up} > 0) {
     my $a = $config->{sec_limit_up}*2;
     my $t = ($nmoves < 125) ? (125 - $nmoves)/2+1 : 10;
@@ -843,7 +843,7 @@ sub handle_client_message ($$) {
     $status->{search}->{$move} ||= {};
     my $info = $status->{search}->{$move};
     $info->{pv}=$status->{board}->usimoves2csa([$usimove, @pv]);
-    shift @{$info->{pv}};
+    # shift @{$info->{pv}};
     $info->{score} = $score;
     $info->{nodes} = $nodes;
     my $now = StopWatch::current_time;
