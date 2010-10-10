@@ -20,8 +20,8 @@ my $benchmark_seconds = $options->{S};
 my $name = $options->{n} || "gpsshogi_expt";
 my $author = $options->{a} || "teamgps";
 my $book_depth = $options->{B} || 30;
-my $leaf_width = $options->{L} || 3;
-my $probe_msec = $options->{P} || 1000;
+my $leaf_width_option = $options->{L} || 3;
+my $probe_msec_option = $options->{P} || 1000;
 my $logdir = "log";
 sub try_read ($);
 sub go_benchmark ($);
@@ -33,8 +33,8 @@ if ($benchmark_file && ! -r $benchmark_file) {
   $benchmark_file = undef;
 }
 TreeNode::setShowMovesInCSA(1) if ($options->{D});
-die unless $probe_msec >= 1000;
-die unless $leaf_width >= 1;
+die unless $probe_msec_option >= 1000;
+die unless $leaf_width_option >= 1;
 
 ### main
 my $search;
@@ -47,8 +47,8 @@ while ($benchmark_file || ($line = <>)) {
   if ($benchmark_file || $line =~ /^isready/) {
     $search = new TreeSearch($logdir, $num_slaves, @master_and_slave);
     $search->set_book_depth($book_depth);
-    $search->set_probe_msec($probe_msec);
-    TreeNode::setLeafWidth($leaf_width);
+    $search->set_probe_msec($probe_msec_option);
+    TreeNode::setLeafWidth($leaf_width_option);
     print "readyok\n";
     last;
   }

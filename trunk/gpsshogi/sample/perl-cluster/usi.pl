@@ -1078,7 +1078,7 @@ my $show_moves_in_csa = 0;
 my $stop_pid = -1;
 my $ignore_factor = 2000;
 my $pending_factor = 2;
-my $value_checkmate_win = 1000000;
+my $value_checkmate_win = 10000000; # todo: dependency to pawn value
 my $almost_final_pid = -1;
 my $leaf_width = 3;
 # debug
@@ -1798,7 +1798,7 @@ sub new ($$$$) {
   while (1) {
     print "waiting ".count_ready()." / ".$num_slaves."\n";
     if ($num_slaves - count_ready() < 3) {
-      print STDERR join("\n", map { "  ".$_." ".$programs[$_] } enum_uninitialized());
+      print STDERR join("", map { "  ".$_." ".$programs[$_]."\n" } enum_uninitialized());
     } elsif ($num_slaves - count_ready() < 10) {
       print STDERR "  ".join(',', enum_uninitialized())."\n"
     }
@@ -2189,6 +2189,17 @@ sub process_output ($) {
       return $this->output_msg($msg);
     }
     # misc info
+    if ($this->stopping) {
+      my $busy = count_busy();
+      print STDERR "wait stop #".($busy)."\n";
+      if ($busy < 8) {
+	foreach my $id ($this->slave_list) {
+	  next unless $slave_status[$id] == status_busy;
+	  print STDERR "  $id ".$this->{programs}->[$id]."\n";
+	}
+      }
+      $this->idle_test;
+    }
     next unless ($this->{last_output}+1000 < $now);
     {
       my @node_count = grep { $_->[1] >= 1.0 } map { [$_, $this->{nodes}->{$_}/1000.0] } sort {$this->{nodes}->{$b} <=> $this->{nodes}->{$a}} keys %{$this->{nodes}};
@@ -2313,12 +2324,16 @@ sub count_ready () {
 sub count_busy () {
   return (grep { defined $_ && $_ == status_busy } @slave_status)+0;
 }
-sub enum_uninitialized () {
+sub enum_slaves_of_status ($) {
+  my ($status) = @_;
   my @ret = ();
   foreach my $i (1..$#slave_status) {
-    push(@ret, $i) if ($slave_status[$i] == 0);
+    push(@ret, $i) if ($slave_status[$i] == $status);
   }
   return @ret;
+}
+sub enum_uninitialized () {
+  return enum_slaves_of_status(0);
 }
 sub go_all ($) {
   my ($this) = @_;
@@ -2384,8 +2399,8 @@ my $benchmark_seconds = $options->{S};
 my $name = $options->{n} || "gpsshogi_expt";
 my $author = $options->{a} || "teamgps";
 my $book_depth = $options->{B} || 30;
-my $leaf_width = $options->{L} || 3;
-my $probe_msec = $options->{P} || 1000;
+my $leaf_width_option = $options->{L} || 3;
+my $probe_msec_option = $options->{P} || 1000;
 my $logdir = "log";
 sub try_read ($);
 sub go_benchmark ($);
@@ -2397,8 +2412,8 @@ if ($benchmark_file && ! -r $benchmark_file) {
   $benchmark_file = undef;
 }
 TreeNode::setShowMovesInCSA(1) if ($options->{D});
-die unless $probe_msec >= 1000;
-die unless $leaf_width >= 1;
+die unless $probe_msec_option >= 1000;
+die unless $leaf_width_option >= 1;
 
 ### main
 my $search;
@@ -2411,8 +2426,8 @@ while ($benchmark_file || ($line = <>)) {
   if ($benchmark_file || $line =~ /^isready/) {
     $search = new TreeSearch($logdir, $num_slaves, @master_and_slave);
     $search->set_book_depth($book_depth);
-    $search->set_probe_msec($probe_msec);
-    TreeNode::setLeafWidth($leaf_width);
+    $search->set_probe_msec($probe_msec_option);
+    TreeNode::setLeafWidth($leaf_width_option);
     print "readyok\n";
     last;
   }

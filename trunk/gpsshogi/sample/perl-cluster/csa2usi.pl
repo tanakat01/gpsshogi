@@ -649,10 +649,10 @@ sub assign_time ($) {
   printf STDERR "time used %ds %ds\n", $status->{time_used}->{'+'},
     $status->{time_used}->{'-'}
       if $status->{phase} != phase_puzzling;
-  my $left = $config->{sec_limit} - $status->{time_used}->{$status->{my_color}};
+  my $left = $config->{sec_limit} - $status->{time_used}->{$status->{board}->{turn}};
   if ($config->{sec_limit_up} > 0) {
     my $a = $config->{sec_limit_up}*2;
-    my $t = ($nmoves < 130) ? (130 - $nmoves)/2+1 : 10;
+    my $t = ($nmoves < 125) ? (125 - $nmoves)/2+1 : 10;
     $a = 1.0 * $left / $t if $a < 1.0 * $left / $t;
     $status->{sec_standard} = $a;
     $status->{sec_hard} = $a*2 < $left ? $a*2 : $left;
@@ -666,7 +666,7 @@ sub assign_time ($) {
     $status->{sec_hard} = 2;
     return;
   }
-  my $t = ($nmoves < 130) ? (130 - $nmoves)/2+1 : 10;
+  my $t = ($nmoves < 125) ? (125 - $nmoves)/2+1 : 10;
   my $a = 1.0*($left - 60) / $t + 1;
   $status->{sec_standard} = $a;
   $status->{sec_hard} = $a*2.5 < ($left-60) ? $a*2.5 : ($left-60);
@@ -690,8 +690,8 @@ sub new_position ($) {
   write_line($status->{client}, "go infinite");
   assign_time($status);
   if ($status->{phase} == phase_puzzling) {
-    $status->{sec_standard} /= 5.0;
-    $status->{sec_hard} /= 5.0;
+    $status->{sec_standard} /= 4.0;
+    $status->{sec_hard} /= 4.0;
     $status->{sec_standard} = 1 if $status->{sec_standard} < 1;
     $status->{sec_hard} = 1 if $status->{sec_hard} < 1;
   }
@@ -843,6 +843,7 @@ sub handle_client_message ($$) {
     $status->{search}->{$move} ||= {};
     my $info = $status->{search}->{$move};
     $info->{pv}=$status->{board}->usimoves2csa([$usimove, @pv]);
+    shift @{$info->{pv}};
     $info->{score} = $score;
     $info->{nodes} = $nodes;
     my $now = StopWatch::current_time;

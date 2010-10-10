@@ -400,6 +400,7 @@ sub handle_client_message ($$) {
     $status->{search}->{$move} ||= {};
     my $info = $status->{search}->{$move};
     $info->{pv}=$status->{board}->usimoves2csa([$usimove, @pv]);
+    shift @{$info->{pv}};
     $info->{score} = $score;
     $info->{nodes} = $nodes;
     my $now = StopWatch::current_time;
