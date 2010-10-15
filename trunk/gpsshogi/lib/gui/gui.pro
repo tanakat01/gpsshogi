@@ -7,7 +7,8 @@ include(../../qt-common-local.pro)
 include(../../qt-common.pro)
 INCLUDEPATH += . $$OSL_HOME_QT/include ../../include
 DEPENDPATH  += . $$OSL_HOME_QT/include ../../include
-LIBS += -L$$OSL_HOME_QT/lib -losl_std
+LIBPATH += $$OSL_HOME_QT/lib 
+LIBS += -losl_std
 qt_version = $$[QT_VERSION]
 qt4 = $$find(qt_version, "^4")
 
