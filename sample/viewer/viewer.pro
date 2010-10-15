@@ -23,9 +23,11 @@ macx {
 }
 
 
-LIBS += -L$$GPSSHOGIGUI -lgpsshogigui -lboost_thread$$BOOST_POSTFIX_MT
+LIBPATH += $$GPSSHOGIGUI 
+LIBS += -lgpsshogigui -lboost_thread$$BOOST_POSTFIX_MT
 equals(USE_TOKYO_CABINET,1) {
-  LIBS = -L$$GPSSHOGIRECORDDB -L$$GPSSHOGIDBM -lgpsshogirecorddb  -lgpsshogidbm -ltokyocabinet $$OSL_HOME_QT/lib/third_party/$$PROTOBUF/src/.libs/libprotobuf.a $$LIBS
+  LIBPATH += $$GPSSHOGIRECORDDB $$GPSSHOGIDBM 
+  LIBS += -lgpsshogirecorddb  -lgpsshogidbm -ltokyocabinet $$OSL_HOME_QT/lib/third_party/$$PROTOBUF/src/.libs/libprotobuf.a $$LIBS
 }
 LIBS += $$ADDITIONAL_LIBS
 
