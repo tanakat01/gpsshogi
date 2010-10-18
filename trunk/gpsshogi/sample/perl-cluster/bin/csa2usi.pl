@@ -72,7 +72,8 @@ while (1) {
   if (my $line = read_line($status->{server}, $status->{timeout})) {
     handle_server_message($line, $status);
     if ($line =~ /^[%#]/ || $line eq connection_closed) {
-      stop_and_wait_bestmove($status) if $config->{ponder};
+      stop_and_wait_bestmove($status)
+	if $config->{ponder} || $status->{phase} != phase_puzzling;
       warn "server down in GAME" if ($line eq connection_closed);
       last;
     }
