@@ -18,7 +18,7 @@ my $config = { usi_engine    => '',
 	       sec_limit     => 300,
 	       sec_limit_up  => 0,
 	       time_response => 0.5,
-	       ponder        => '',
+	       ponder        => 1,
 	       verbose       => '',
 	       send_pv       => 1,
 	       stop_interval => 0,
@@ -72,7 +72,7 @@ while (1) {
   if (my $line = read_line($status->{server}, $status->{timeout})) {
     handle_server_message($line, $status);
     if ($line =~ /^[%#]/ || $line eq connection_closed) {
-      stop_and_wait_bestmove($status);
+      stop_and_wait_bestmove($status) if $config->{ponder};
       warn "server down in GAME" if ($line eq connection_closed);
       last;
     }
@@ -244,13 +244,17 @@ sub new_position ($) {
 		      @ignores));
     }
   }
-  write_line($status->{client}, "go infinite");
+  write_line($status->{client}, "go infinite")
+    if ($config->{ponder} || $status->{phase} != phase_puzzling);
   assign_time($status);
   if ($status->{phase} == phase_puzzling) {
     $status->{sec_standard} /= 4.0;
     $status->{sec_hard} /= 4.0;
     $status->{sec_standard} = 1 if $status->{sec_standard} < 1;
     $status->{sec_hard} = 1 if $status->{sec_hard} < 1;
+    $status->{sec_standard} = $status->{sec_hard}
+      = ($config->{sec_limit} + $config->{sec_limit_up})*2+1
+	if (! $config->{ponder});
   }
   printf STDERR "newposition %d turn %s (%s) phase %d time %.1fs (%.1fs)\n",
     $status->{id}, $status->{board}->{turn}, $status->{my_color},
@@ -349,9 +353,11 @@ sub handle_server_message ($$) {
     $status->{phase} = phase_thinking;
     return;
   }
-  stop_and_wait_bestmove($status);
-  $status->{board}->unmake_move
-    if ($status->{phase} == phase_pondering);
+  if ($config->{ponder}) {
+    stop_and_wait_bestmove($status);
+    $status->{board}->unmake_move
+      if ($status->{phase} == phase_pondering);
+  }
   print STDERR "<= ".$color.$move."\n";
   $status->{board}->make_csamove($color.$move); # opponent move
   print STDERR $status->{board}->csa_show;

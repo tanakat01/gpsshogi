@@ -496,6 +496,10 @@ sub update ($$) {
     $update ||= $this->{sorted_results}->[0]->{value} != $list->[0]->{value} # eval
       if ($now > $this->{start_time}+800);
     $update ||= ((@$list+0) >= $this->child_count) && ($num_last_results < $this->child_count);
+    if ($now > $this->{start_time}+10000 && ! $update) {
+      $update ||= $this->{sorted_results}->[1]->{value} != $list->[1]->{value}
+	if $this->{sorted_results}->[1];
+    }
   }
   $this->{sorted_results} = $list;
   $this->{update} = $last_update;
@@ -530,7 +534,7 @@ sub update ($$) {
       print $logger $summary if $logger;
       my $bestpv = $list->[0];
       return "bestmove ".$bestpv->{pv}->[0] if ($this->is_final);
-      my $is_almost_final = $bestpv->{final}
+      my $is_almost_final = $bestpv->{final} && ! $this->{probing}
 	&& $bestpv->{value} * $this->{sign} >= $value_checkmate_win;
       if ($bestmove_become_final || $is_almost_final
 	  || ((@{$this->{sorted_results}}+0) >= $this->child_count # todo: other
