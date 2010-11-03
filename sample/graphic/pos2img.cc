@@ -32,7 +32,7 @@ namespace {
 ImagePtr
 PieceImage::image(const osl::PtypeO& ptypeO) const
 {
-  const std::string& kanji_piece = standardCharacters.kanji(ptypeO);
+  const std::string kanji_piece = standardCharacters.kanji(ptypeO);
   ImagePtr piece = image(toUtf8(kanji_piece));
   if (getOwner(ptypeO) == osl::WHITE)
     piece->rotate(180);
@@ -42,23 +42,23 @@ PieceImage::image(const osl::PtypeO& ptypeO) const
 ImagePtr
 PieceImage::image(const std::string& s) const
 {
-  // 大きな画像で描画し縮小する（文字つぶれ対策）
-  const static double a_scale  = 3.0;
-  const double an_image_width  = cell_width*a_scale;
-  const double an_image_height = an_image_width*scale;
+  /* 大きな画像で描画し縮小する（文字つぶれ対策）*/
+  const static double large_scale  = 3.0;
+  const double large_image_width  = cell_width*large_scale;
+  const double large_image_height = large_image_width*scale;
 
-  ImagePtr piece(
-    new Magick::Image(Magick::Geometry(an_image_width, an_image_height),
-                      Magick::Color(bg_color)));
+  ImagePtr piece(new Magick::Image(Magick::Geometry(large_image_width, large_image_height),
+                                   Magick::Color(bg_color)));
   piece->strokeAntiAlias(true);
   piece->strokeColor("black");
   piece->strokeWidth(0.1);
   piece->font("VL-Gothic-regular"); // VLGothic or DejimaMincho
-  const int font_size = (cell_width * a_scale / dpi * 72.0) - 4; /// 1 point = 1/72 inchi
+  const static double margin_space_factor = 4.0;
+  const int font_size = (cell_width * large_scale / dpi * 72.0) - 
+                        margin_space_factor; /// 1 point = 1/72 inchi
   piece->fontPointsize(font_size);
   piece->density(Magick::Geometry(dpi, dpi));
   piece->annotate(s, Magick::CenterGravity);
-  //piece->resize(Magick::Geometry(cell_width*0.83, cell_height*0.83));
   piece->resize(Magick::Geometry(cell_width, cell_height));
   return piece;
 }
@@ -141,13 +141,15 @@ BoardImage::draw()
     if (!pos.isOnBoard())
       continue;
 
+    static const std::string threatmate_color = "violet";
+    static const std::string non_threatmate_color = "yellow";
     std::string bg_color = "white";
     if (last_move.isNormal() &&
         pos == last_move.to()) {
       if (is_threatmate)
-        bg_color = "red";
+        bg_color = threatmate_color;
       else
-        bg_color = "yellow";
+        bg_color = non_threatmate_color;
     }
     const double x0 = board_origin_x + cell_width*(9-pos.x());// + cell_width*0.5;
     const double y0 = board_origin_y + cell_height*(pos.y()-1);// + cell_height*0.5;
@@ -155,28 +157,29 @@ BoardImage::draw()
     ImagePtr piece = pieceImage.image(p.ptypeO());
     image->composite(*piece, x0+LINE_WIDTH*2, y0+LINE_WIDTH*2*scale, Magick::OverCompositeOp);
   }
-  /* pieces on Black's stand */
-  const std::string& black_stands = blackStand();
-  for (int i=0; i<black_stands.size()/3; ++i) {
-    // UTF-8: each string is of 3-byte size
-    const std::string s(black_stands.substr(i*3, 3));
+  {
+    /* pieces on Black's stand */
     PieceImage pieceImage(cell_width*0.8, scale);
-    ImagePtr piece = pieceImage.image(s);
-    const double x0 = board_origin_x + cell_width*10;
-    const double y0 = board_origin_y + piece->size().height()*i;
-    image->composite(*piece, x0, y0, Magick::OverCompositeOp);
-  }
-  /* pieces on White's stand */
-  const std::string& white_stands = whiteStand();
-  for (int i=0; i<white_stands.size()/3; ++i) {
-    // UTF-8: each string is of 3-byte size
-    const std::string s(white_stands.substr(i*3, 3));
-    PieceImage pieceImage(cell_width*0.8, scale);
-    ImagePtr piece = pieceImage.image(s);
-    const double x0 = board_origin_x - cell_width;
-    const double y0 = board_origin_y + board_hegiht - piece->size().height()*(i+1);
-    piece->rotate(180);
-    image->composite(*piece, x0, y0, Magick::OverCompositeOp);
+    const std::string black_stands = blackStand();
+    for (int i=0; i<black_stands.size()/3; ++i) {
+      // UTF-8: each string is of 3-byte size
+      const std::string s(black_stands.substr(i*3, 3));
+      ImagePtr piece = pieceImage.image(s);
+      const double x0 = board_origin_x + cell_width*10;
+      const double y0 = board_origin_y + piece->size().height()*i;
+      image->composite(*piece, x0, y0, Magick::OverCompositeOp);
+    }
+    /* pieces on White's stand */
+    const std::string white_stands = whiteStand();
+    for (int i=0; i<white_stands.size()/3; ++i) {
+      // UTF-8: each string is of 3-byte size
+      const std::string s(white_stands.substr(i*3, 3));
+      ImagePtr piece = pieceImage.image(s);
+      const double x0 = board_origin_x - cell_width;
+      const double y0 = board_origin_y + board_hegiht - piece->size().height()*(i+1);
+      piece->rotate(180);
+      image->composite(*piece, x0, y0, Magick::OverCompositeOp);
+    }
   }
 }
 
@@ -214,7 +217,7 @@ ProcessBoard::isPossibleSfenMoveCharacters(const std::string& str) const
     return false;
 
   static const boost::regex e1("^[1-9][a-i][1-9][a-i]$", boost::regex::perl);
-  static const boost::regex e2("^[PLNSGBR]\\*[1-9][a-i]$", boost::regex::perl);
+  static const boost::regex e2("^[PLNSGBR]\\*[1-9][a-i]$", boost::regex::perl); // drop move
   if (!boost::regex_match(str, e1) &&
       !boost::regex_match(str, e2))
     return false;
@@ -224,11 +227,10 @@ ProcessBoard::isPossibleSfenMoveCharacters(const std::string& str) const
 std::string
 ProcessBoard::eliminateSfen(const std::string& sfen) const
 {
-  const std::string without_sfen(sfen);
-  std::string::size_type loc = without_sfen.find("sfen ", 0);
+  const std::string::size_type loc = sfen.find("sfen ", 0);
   if (loc == 0)
-    return without_sfen.substr(5, without_sfen.size()-5);
-  return without_sfen;
+    return sfen.substr(5, sfen.size()-5);
+  return sfen;
 }
 
 boost::shared_ptr<BoardImage>
@@ -253,12 +255,12 @@ ProcessBoard::generate_image(const std::string& line,
 
     assert(moves.size() <= 1);
 
-    if (moves.empty())
+    if (moves.empty()) {
       ret.reset(new BoardImage(state));
-    else {
+    } else {
       const osl::Move move = moves.front();
-      assert(move.isNormal());
-      assert(state.isValidMove(move));
+      if (!move.isNormal() || !state.isValidMove(move))
+        return ret; // NULL
       osl::ApplyMoveOfTurn::doMove(state, move);
       assert(state.isConsistent());
       bool is_threatmate = false;
