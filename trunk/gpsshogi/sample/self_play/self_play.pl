@@ -147,7 +147,7 @@ sub play ($$$) {
 
     $client->offer_game_x1($gamename, $sente_string);
     my ($sente, $csafilename, $opname, $timeleft, $byoyomi)
-	= $client->wait_opponent("$directory/csa/");
+	= $client->wait_opponent("$directory/csa/", 1);
     if ($sente == -1) {
     	$client->logout();
 	$client->disconnect();
