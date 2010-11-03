@@ -1215,6 +1215,7 @@ int main(int argc, char **argv)
 #ifdef OSL_SMP
   int num_cpus;
 #endif
+  double memory_use_percent;
   options.add_options()
     ("benchmark", "test search performance")
     ("benchmark-single", "test search performance")
@@ -1245,6 +1246,9 @@ int main(int argc, char **argv)
      po::value<int>(&num_cpus)->default_value(-1),
      "num cpus for parallel search")
 #endif
+    ("memory-use-percent",
+     po::value<double>(&memory_use_percent)->default_value(100.0),
+     "percentage for memory use (normally 100)")
     ("help,h", "produce help message")
     ("version", "show version info")
     ;
@@ -1270,6 +1274,7 @@ int main(int argc, char **argv)
       << "Copyright (C) 2003-2009 Team GPS, the University of Tokyo.\n";
     return 0;
   }
+  osl::OslConfig::setMemoryUsePercent(memory_use_percent);
 #ifndef MINIMAL
   if (eval_random)
     OslConfig::setEvalRandom(eval_random);

@@ -162,6 +162,7 @@ void play(int argc,char **argv)
   if (verbose)
     std::cerr << "use cpu " << search_options.num_cpus << "\n";
 #endif
+  osl::OslConfig::setMemoryUsePercent(search_options.memory_use_percent);
 
 #ifndef MINIMAL
   if (eval_options.eval_random)
