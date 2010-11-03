@@ -31,6 +31,7 @@
 #include "osl/rating/ratingEnv.h"
 #include "osl/oslConfig.h"
 #include "osl/sennichite.h"
+#include "osl/enter_king/enterKing.h"
 #include <boost/scoped_ptr.hpp>
 #include <boost/thread/thread.hpp>
 #include <boost/thread/mutex.hpp>
@@ -516,6 +517,18 @@ void play_by_book(int depth_limit)
     std::cerr << "sent: " << "bestmove pass\n";
 }
 
+void play_declare_win()
+{
+  const bool can_declare_win
+    = EnterKing::canDeclareWin(input_state->currentState());
+  const std::string msg = std::string("bestmove ")
+    + (can_declare_win ? "win" : "pass") + "\n" ;
+  boost::mutex::scoped_lock lk(OslConfig::lock_io);
+  std::cout << msg << std::flush;
+  if (is_verbose())
+    std::cerr << "sent: " << msg;
+}
+
 MoveVector generate_good_moves()
 {
   game_playing::GameState state(input_state->initial_state);
@@ -966,6 +979,10 @@ void play(std::istream& is, std::ostream& os)
       if (is >> value)
 	limit = value;
       play_by_book(limit);
+      continue;
+    }
+    if (line.find("go declare_win") == 0) {
+      play_declare_win();
       continue;
     }
     if (line.find("go window ") == 0) {

@@ -135,6 +135,8 @@ sub input ($$) {
     $this->{masterusi}->set_position($position);
     my $bookmove = $position->move_count < $this->{book_depth}
       ? $this->{masterusi}->gobook() : "pass";
+    $bookmove = $this->{masterusi}->godeclarewin()
+      if ($bookmove =~ /(resign|pass)/);
     if ($bookmove !~ /(resign|pass)/) {
       $this->{out}->enqueue({pid=>$this->{pid}, id=>0, line => "bestmove $bookmove", position=>$this->{position}});
       $this->{nosearch}->{$this->{pid}} = 1;

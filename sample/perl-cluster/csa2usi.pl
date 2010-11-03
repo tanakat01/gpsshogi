@@ -267,6 +267,7 @@ sub is_foul_move ($$$$) {
 sub usi2csa ($$) {
   my ($this, $usi_string) = @_;
   return '%TORYO' if ($usi_string =~ /^resign/);
+  return '%KACHI' if ($usi_string =~ /^win/);
   return '%PASS' if ($usi_string =~ /^pass/); # client must not resign
   my @usi_move = split(//, $usi_string);
   my $turn = $this->{turn};
@@ -707,7 +708,7 @@ sub new_position ($) {
 
 sub valid_usi_move ($) {
   my ($move) = @_;
-  $move =~ s/^(resign|pass)$//;
+  $move =~ s/^(resign|pass|win)$//;
   $move =~ s/^[1-9][a-z][1-9][a-z]\+?//g;
   $move =~ s/^[PLNSGBR]\*[1-9][a-z]\+?//g;
   return $move =~ /^$/;

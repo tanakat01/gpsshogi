@@ -44,6 +44,7 @@ void benchmark(osl::game_playing::SearchPlayer& player, const std::string& filen
   const Move best_move
     = player.selectBestMove(state, 0, 0, seconds).move;
   const unsigned long long cycles = clock.stop();
+  std::cout << record::csa::show(best_move) << "\n";
 
   const osl::search::CountRecorder& recorder = player.recorder();
   const unsigned int nodes = recorder.nodeCount();

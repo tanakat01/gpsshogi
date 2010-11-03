@@ -333,6 +333,8 @@ sub update_leaf ($$$) {
 	    $bestmove = "resign";
 	  } elsif ($bestmove eq "resign") {
 	    $value = -$value_checkmate_win*$this->{sign};
+	  } elsif ($bestmove eq "win") {
+	    $value = $value_checkmate_win*$this->{sign};
 	  }
 	  die "$this->{other_maybe_forced} $bestmove, id = $ret->{id}"
 	    if $this->{other_maybe_forced};
@@ -385,6 +387,8 @@ sub update_leaf ($$$) {
 	    if $this->{maybe_forced};
 	  $value = -$value_checkmate_win*$this->{sign}
 	    if ($bestmove eq "resign" && ! defined $value);
+	  $value = $value_checkmate_win*$this->{sign}
+	    if ($bestmove eq "win" && ! defined $value);
 	}
 	$this->{leaf} = {value=>$value, pv=>[$bestmove], nodes=>$this->{nodes} || 1,
 			 final=>1, update=>$now};
@@ -463,7 +467,7 @@ sub update ($$) {
       print STDERR $msg;
       $this->{moves}->{$move} = $this->log_prob($move.'+');
     }
-    unless ($move eq "resign" || defined $this->log_prob($move)) {
+    unless ($move eq "resign" || $move eq "win" || defined $this->log_prob($move)) {
       warn "$move at ".$this->csahistory_from_root." in ".join(',', keys %{$this->{moves}})." v.s. ".join(',', keys %{$this->{children}});
     } else {
       push(@$list, {value=>$cpv->{value}, pv=>[ @{$cpv->{pv}} ],

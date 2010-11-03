@@ -224,7 +224,7 @@ sub file_to_usiposition ($$) {
   # assume usi
   open (IN, $filename) || die "open $!";
   my $line = <IN>;
-  die "usi parse failure" unless $line =~ /^(position\s?)*startpos/;
+  die "usi parse failure" unless $line =~ /^(position\s?)*(startpos)?/;
   close IN;
   return new UsiPosition($line);
 }
@@ -240,7 +240,21 @@ sub gobook ($@) {
     chomp $line;
     return $1
       if ($line =~ /^bestmove\s+([A-Za-z0-9+*]+)\s?$/);
-    die "unexpected $line in gomate";
+    die "unexpected $line in gobook";
+  }
+  return undef;
+}
+
+sub godeclarewin ($@) {
+  my ($this) = @_;
+  die "position not specified" unless $this->{position};
+  my $command = "go declare_win";
+  $this->send($command."\n");
+  while (my $line = $this->read()) {
+    chomp $line;
+    return $1
+      if ($line =~ /^bestmove\s+([A-Za-z0-9+*]+)\s?$/);
+    die "unexpected $line in godeclarewin";
   }
   return undef;
 }
