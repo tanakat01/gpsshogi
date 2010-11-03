@@ -13,7 +13,8 @@
 typedef boost::shared_ptr<Magick::Image> ImagePtr;
 
 /**
- * PieceImage represents an image of a piece.  */
+ * PieceImage represents an image of a piece.
+ */
 class PieceImage
 {
 private:
@@ -34,12 +35,16 @@ public:
       standardCharacters(),
       bg_color(_bg_color)
   {}
+  /**
+   * Return an image of a ptypeO.
+   */
   ImagePtr image(const osl::PtypeO& ptypeO) const;
   /**
-   * @param s UTF-8 strings
+   * Return an image of a representing string.
    */
   ImagePtr image(const std::string& s) const;
 };
+
 
 /**
  * BoardImage reprensets an image of a board.
@@ -61,6 +66,15 @@ private:
   double cell_width;
   double cell_height;
   boost::scoped_ptr<Magick::Image> image;
+
+  /**
+   * Return a piece string in Black's stand
+   */
+  std::string blackStand() const;
+  /**
+   * Return a piece string in White's stand
+   */
+  std::string whiteStand() const;
 public:
   /**
    * Constructor.
@@ -85,26 +99,26 @@ public:
     cell_width     = board_width/9.0;
     cell_height    = cell_width*scale;
   }
-  /** Return a piece string in Black's stand */
-  std::string blackStand() const;
-  /** Return a piece string in White's stand */
-  std::string whiteStand() const;
-  /** Draw an image in a memory area*/
+  /**
+   * Draw an image in a memory area
+   */
   void draw();
   /** 
-   * Write an image in memory to a file.
+   * Write an in-memory image to a file.
    * Draw() must be called beforehand.
    */
   void write(const std::string& file_name) const;
   /**
-   * After draw() is called, write an image to Magick::Blob in memory.
+   * Write an image to Magick::Blob in memory.
+   * Draw() must be called beforehand.
    */
   void write(Magick::Blob& blob, const std::string& file_type="PNG") const;
 };
 
+
 class ProcessBoard
 {
-  int checkmate_limit;
+  const int checkmate_limit;
 public:
   explicit ProcessBoard(int _checkmate_limit)
     : checkmate_limit(_checkmate_limit)
@@ -119,6 +133,8 @@ public:
    */
   std::string generate(const std::string& line,
                        Magick::Blob& blob) const;
+
+private:
   /**
    * Valid syntax (in the escaped format):
    * 1. board only: sfen <sfenstring without moveth>
@@ -135,9 +151,11 @@ public:
   bool splitMove(const std::string& source,
                  std::string& sfen_string,
                  std::string& move1) const;
-private:
+  /**
+   * If a string sfen begins with "sfen ", eliminate the characters; return
+   * a string sfen as it is, otherwise.
+   */
   std::string eliminateSfen(const std::string& sfen) const;
-  //bool isOld(const boost::filesystem::path& file) const;
   /**
    * See if an sfen consists of the characters allowed for the escaped format.
    *
