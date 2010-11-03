@@ -1,22 +1,19 @@
-#ifndef _POS2IMG_H
-#define _POS2IMG_H
+#ifndef _GPS_POS2IMG_H
+#define _GPS_POS2IMG_H
 
 #include "osl/ptype.h"
+#include "osl/record/kanjiPrint.h"
 #include "osl/state/simpleState.h"
 #include <Magick++.h> 
+#include <boost/filesystem.hpp>
 #include <boost/scoped_ptr.hpp>
 #include <boost/shared_ptr.hpp>
-#include <boost/filesystem.hpp>
 #include <string>
-
-namespace bf = boost::filesystem;
-using namespace osl;
 
 typedef boost::shared_ptr<Magick::Image> ImagePtr;
 
 /**
- * PieceImage represents an image of a piece.
- */
+ * PieceImage represents an image of a piece.  */
 class PieceImage
 {
 private:
@@ -24,10 +21,23 @@ private:
   const double cell_width;
   const double cell_height;
   const double scale; /// ratio: cell_width to cell_hight
+  const osl::record::StandardCharacters standardCharacters;
+  const std::string bg_color; /// background color of this piece
 public:
-  explicit PieceImage(const double cell_width, const double scale)
-    : dpi(72.0), cell_width(cell_width), scale(scale), cell_height(cell_width*scale) {}
-  ImagePtr image(const PtypeO& ptypeO) const;
+  explicit PieceImage(const double _cell_width,
+                      const double _scale,
+                      const std::string& _bg_color="white")
+    : dpi(72.0), 
+      cell_width(_cell_width),
+      cell_height(_cell_width*_scale),
+      scale(_scale),
+      standardCharacters(),
+      bg_color(_bg_color)
+  {}
+  ImagePtr image(const osl::PtypeO& ptypeO) const;
+  /**
+   * @param s UTF-8 strings
+   */
   ImagePtr image(const std::string& s) const;
 };
 
@@ -37,7 +47,10 @@ public:
 class BoardImage
 {
 private:
-  const SimpleState state;
+  const osl::SimpleState state;
+  const osl::record::StandardCharacters standardCharacters;
+  const osl::Move last_move;
+  const bool is_threatmate;
   double scale; /// ratio of width to height
   double image_width;
   double image_height;
@@ -49,8 +62,18 @@ private:
   double cell_height;
   boost::scoped_ptr<Magick::Image> image;
 public:
-  explicit BoardImage(const SimpleState& state)
-    : state(state) 
+  /**
+   * Constructor.
+   * @param _state a state to be drawn (after the last move)
+   * @param _last_move the last move.
+   */
+  explicit BoardImage(const osl::SimpleState& _state,
+                      const osl::Move _last_move=osl::Move(),
+                      bool _is_threatmate=false)
+    : state(_state),
+      standardCharacters(),
+      last_move(_last_move),
+      is_threatmate(_is_threatmate)
   {
     scale          = 1.1; // width-height ratio of the board
     image_width    = 297.0;
@@ -62,35 +85,89 @@ public:
     cell_width     = board_width/9.0;
     cell_height    = cell_width*scale;
   }
-  /** BLACKの持ち駒の文字列を返す */
+  /** Return a piece string in Black's stand */
   std::string blackStand() const;
-  /** WHITEの持ち駒の文字列を返す */
+  /** Return a piece string in White's stand */
   std::string whiteStand() const;
-  /** （メモリ上に）盤面の画像を描画する */
+  /** Draw an image in a memory area*/
   void draw();
-  /** drawされた盤面の画像をファイルに書く。先にdraw()を呼び出すこと。 */
+  /** 
+   * Write an image in memory to a file.
+   * Draw() must be called beforehand.
+   */
   void write(const std::string& file_name) const;
+  /**
+   * After draw() is called, write an image to Magick::Blob in memory.
+   */
+  void write(Magick::Blob& blob, const std::string& file_type="PNG") const;
 };
 
 class ProcessBoard
 {
-private:
-  const bf::path dir;
+  int checkmate_limit;
 public:
-  ProcessBoard(const bf::path& dir)
-    : dir(dir) {}
-  std::string generate(const std::string& board_id) const;
+  explicit ProcessBoard(int _checkmate_limit)
+    : checkmate_limit(_checkmate_limit)
+  {}
+  /**
+   * Generate an image of a board_id as a file under a directory.
+   */
+  std::string generate(const std::string& line,
+                       const boost::filesystem::path& dir) const;
+  /**
+   * Generate an image of a board_id in a memory area.
+   */
+  std::string generate(const std::string& line,
+                       Magick::Blob& blob) const;
+  /**
+   * Valid syntax (in the escaped format):
+   * 1. board only: sfen <sfenstring without moveth>
+   * 2. board and last move: sfen <sfenstring with move-th> moves <move1>
+   *
+   * For the (1) format, move1 is empty.
+   *
+   * ex. sfen.lnsgkgsnl_1r5b1_ppppppppp_9_9_9_PPPPPPPPP_1B5R1_LNSGKGSNL.b.-.png
+   * ex. sfen.lnsgkgsnl_1r5b1_ppppppppp_9_9_9_PPPPPPPPP_1B5R1_LNSGKGSNL.b.-.1.moves.7g7f.png
+   * ex. sfen.l4g2l_1r4sk1_p3p2pp_1p3bp2_5n1N1_3P2P2_PP2PP1PP_4K2GG_LNSG2@l1@r.w.N3Pb2sp.1.moves.B*7f.png
+   *
+   * @return true for a valid syntax; false otherwise.
+   */
+  bool splitMove(const std::string& source,
+                 std::string& sfen_string,
+                 std::string& move1) const;
+private:
   std::string eliminateSfen(const std::string& sfen) const;
-  bool isOld(const bf::path& file) const;
+  //bool isOld(const boost::filesystem::path& file) const;
+  /**
+   * See if an sfen consists of the characters allowed for the escaped format.
+   *
+   * Return true if valid; otherwise, false
+   */
   bool isPossibleSfenCharacters(const std::string& sfen) const;
+  /**
+   * See if a move string str consists of the characters allowed for the escaped format.
+   *
+   * Return true if valid; otherwise, false
+   */
+  bool isPossibleSfenMoveCharacters(const std::string& str) const;
+  /**
+   * Generate a png image file of a board specifyed by a line.
+   * @param line an Escaped SFEN string.
+   *        ex. sfen.lnsgkgsnl_1r5b1_ppppppppp_9_9_9_PPPPPPPPP_1B5R1_LNSGKGSNL.b.-
+   * @param file_name [out]
+   *        ex. sfen.lnsgkgsnl_1r5b1_ppppppppp_9_9_9_PPPPPPPPP_1B5R1_LNSGKGSNL.b.-.png
+   * @return an instance of BoardImage. If a line is invalid, return a null pointer.
+   */
+  boost::shared_ptr<BoardImage> generate_image(const std::string& line,
+                                               std::string& file_name) const;
+  bool checkmateEscape(const osl::SimpleState& state) const;
 };
 
+#endif /* _GPS_POS2IMG_H */
 
-/** 駒の漢字表記を返す  */
-std::string kanji(const PtypeO& ptypeO);
-/** 漢数字を返す（持ち駒の数などで用いる） */
-std::string kanjiNumber(const int n);
-std::string processBoard(const std::string& board_id, 
-                         const bf::path& dir);
-
-#endif /* _POS2IMG_H */
+/* vim: set ts=2 sw=2 ft=cpp : */
+/* ------------------------------------------------------------------------- */
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
