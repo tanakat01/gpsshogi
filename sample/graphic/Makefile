@@ -6,10 +6,10 @@ include $(GPSSHOGI_HOME)/makefile.conf
 # type make DEBUG=yes to build programs for debugging
 
 LDFLAGS += -L$(OSL_LIB_DIR) `Magick++-config --ldflags`
-LOADLIBES += /usr/local/lib/libthrift.a -lm -lboost_thread$(BOOST_POSTFIX_MT) -lboost_program_options$(BOOST_POSTFIX) -lboost_filesystem$(BOOST_POSTFIX) -lboost_regex$(BOOST_POSTFIX) `Magick++-config --libs` 
+LOADLIBES += -lzmq -lboost_program_options$(BOOST_POSTFIX) -lboost_filesystem$(BOOST_POSTFIX) -lboost_regex$(BOOST_POSTFIX) -lboost_thread$(BOOST_POSTFIX) `Magick++-config --libs` 
 CXXOPTFLAGS += `Magick++-config --cppflags`
 
-INCLUDES += -I. -I./gen-cpp -I/usr/local/include/thrift
+INCLUDES += -I.
 
 ifndef RELEASE
 CXXOPTFLAGS ?= -O -DDEBUG
@@ -33,29 +33,30 @@ endif
 CXXFLAGS =  -DOSL_HOME=\"$(shell dirname `pwd`)\" $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) \
 	    $(GCH_INCLUDES) $(INCLUDES) $(ADDITIONALFLAGS)
 
-PROGRAMS = graphicserver
+PROGRAMS = graphic_rewritemap graphic_client graphic_broker \
+	   sampleImageGenerator
 CC = $(CXX)
-
-THRIFT_SRCS = gen-cpp/ShogiGraphic.cpp \
-	      gen-cpp/graphicserver_constants.cpp \
-	      gen-cpp/graphicserver_types.cpp
-THRIFT_OBJS = $(THRIFT_SRCS:.cpp=.o)
-GRAPHICSERVER_SRCS = graphicserver.cc pos2img.cc
-GRAPHICSERVER_OBJS = $(GRAPHICSERVER_SRCS:.cc=.o)
 
 .PHONY: all
 all: $(PROGRAMS)
 
-$(THRIFT_SRCS): graphicserver.thrift
-	/usr/local/bin/thrift --gen cpp --gen rb $<
+sampleImageGenerator: pos2img.o $(FILE_OSL_ALL)
 
-$(GRAPHICSERVER_OBJS): $(THRIFT_OBJS)
+graphic_rewritemap: graphic_rewritemap.o myPublisher.o
 
-graphicserver: $(GRAPHICSERVER_OBJS) $(THRIFT_OBJS) $(FILE_OSL_BOARD)
+graphic_client: graphic_client.o pos2img.o mySubscriber.o myPublisher.o $(FILE_OSL_ALL)
+
+graphic_broker: graphic_broker.o mySubscriber.o myPublisher.o
+
+.PHONY: test
+test: sampleImageGenerator
+	LANG=C ./sampleImageGenerator -d images --checkmate-limit 100000 sfen.lnsgkgsnl_1r5b1_ppppppppp_9_9_9_PPPPPPPPP_1B5R1_LNSGKGSNL.b.-.png
+	LANG=C ./sampleImageGenerator -d images --checkmate-limit 100000 sfen.l4g2l_1r4sk1_p3p2pp_1p3bp2_5n1N1_3P2P2_PP2PP1PP_4K2GG_LNSG2@l1@r.w.N3Pb2sp.1.moves.B*7f.png
 
 .PHONY: clean
 clean: 
-	-rm -f core $(GRAPHICSERVER_OBJS) $(PROGRAMS) gen-rb gen-cpp nohup.out *~
+	-rm -f core *.o $(PROGRAMS) gen-rb gen-cpp nohup.out *~
+	-rm images/*.png
 
 .PHONY: distclean
 distclean: clean 
