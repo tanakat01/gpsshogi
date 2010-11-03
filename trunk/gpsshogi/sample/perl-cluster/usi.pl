@@ -268,6 +268,7 @@ sub is_foul_move ($$$$) {
 sub usi2csa ($$) {
   my ($this, $usi_string) = @_;
   return '%TORYO' if ($usi_string =~ /^resign/);
+  return '%KACHI' if ($usi_string =~ /^win/);
   return '%PASS' if ($usi_string =~ /^pass/); # client must not resign
   my @usi_move = split(//, $usi_string);
   my $turn = $this->{turn};
@@ -792,7 +793,7 @@ sub file_to_usiposition ($$) {
   # assume usi
   open (IN, $filename) || die "open $!";
   my $line = <IN>;
-  die "usi parse failure" unless $line =~ /^(position\s?)*startpos/;
+  die "usi parse failure" unless $line =~ /^(position\s?)*(startpos)?/;
   close IN;
   return new UsiPosition($line);
 }
@@ -808,7 +809,21 @@ sub gobook ($@) {
     chomp $line;
     return $1
       if ($line =~ /^bestmove\s+([A-Za-z0-9+*]+)\s?$/);
-    die "unexpected $line in gomate";
+    die "unexpected $line in gobook";
+  }
+  return undef;
+}
+
+sub godeclarewin ($@) {
+  my ($this) = @_;
+  die "position not specified" unless $this->{position};
+  my $command = "go declare_win";
+  $this->send($command."\n");
+  while (my $line = $this->read()) {
+    chomp $line;
+    return $1
+      if ($line =~ /^bestmove\s+([A-Za-z0-9+*]+)\s?$/);
+    die "unexpected $line in godeclarewin";
   }
   return undef;
 }
@@ -1397,6 +1412,8 @@ sub update_leaf ($$$) {
 	    $bestmove = "resign";
 	  } elsif ($bestmove eq "resign") {
 	    $value = -$value_checkmate_win*$this->{sign};
+	  } elsif ($bestmove eq "win") {
+	    $value = $value_checkmate_win*$this->{sign};
 	  }
 	  die "$this->{other_maybe_forced} $bestmove, id = $ret->{id}"
 	    if $this->{other_maybe_forced};
@@ -1449,6 +1466,8 @@ sub update_leaf ($$$) {
 	    if $this->{maybe_forced};
 	  $value = -$value_checkmate_win*$this->{sign}
 	    if ($bestmove eq "resign" && ! defined $value);
+	  $value = $value_checkmate_win*$this->{sign}
+	    if ($bestmove eq "win" && ! defined $value);
 	}
 	$this->{leaf} = {value=>$value, pv=>[$bestmove], nodes=>$this->{nodes} || 1,
 			 final=>1, update=>$now};
@@ -1527,7 +1546,7 @@ sub update ($$) {
       print STDERR $msg;
       $this->{moves}->{$move} = $this->log_prob($move.'+');
     }
-    unless ($move eq "resign" || defined $this->log_prob($move)) {
+    unless ($move eq "resign" || $move eq "win" || defined $this->log_prob($move)) {
       warn "$move at ".$this->csahistory_from_root." in ".join(',', keys %{$this->{moves}})." v.s. ".join(',', keys %{$this->{children}});
     } else {
       push(@$list, {value=>$cpv->{value}, pv=>[ @{$cpv->{pv}} ],
@@ -1856,6 +1875,8 @@ sub input ($$) {
     $this->{masterusi}->set_position($position);
     my $bookmove = $position->move_count < $this->{book_depth}
       ? $this->{masterusi}->gobook() : "pass";
+    $bookmove = $this->{masterusi}->godeclarewin()
+      if ($bookmove =~ /(resign|pass)/);
     if ($bookmove !~ /(resign|pass)/) {
       $this->{out}->enqueue({pid=>$this->{pid}, id=>0, line => "bestmove $bookmove", position=>$this->{position}});
       $this->{nosearch}->{$this->{pid}} = 1;

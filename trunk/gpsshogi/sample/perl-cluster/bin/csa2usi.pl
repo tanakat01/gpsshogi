@@ -264,7 +264,7 @@ sub new_position ($) {
 
 sub valid_usi_move ($) {
   my ($move) = @_;
-  $move =~ s/^(resign|pass)$//;
+  $move =~ s/^(resign|pass|win)$//;
   $move =~ s/^[1-9][a-z][1-9][a-z]\+?//g;
   $move =~ s/^[PLNSGBR]\*[1-9][a-z]\+?//g;
   return $move =~ /^$/;
