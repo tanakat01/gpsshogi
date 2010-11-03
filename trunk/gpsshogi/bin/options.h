@@ -19,6 +19,7 @@ struct SearchOptions
 #ifdef OSL_SMP
   int num_cpus;
 #endif
+  double memory_use_percent;
   bool ignore_node_counts;
   po::options_description options;
 
@@ -68,6 +69,9 @@ struct SearchOptions
        po::value<int>(&num_cpus)->default_value(num_cpus_default),
        "num cpus for parallel search")
 #endif
+      ("memory-use-percent",
+       po::value<double>(&memory_use_percent)->default_value(100.0),
+       "percentage for memory use (normally 100)")
       ;
   }
   void setConfig(osl::game_playing::SearchPlayer& player)

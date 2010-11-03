@@ -108,6 +108,7 @@ int main(int argc, char **argv)
     std::cerr << visible_options << std::endl;
     return 1;
   }
+  osl::OslConfig::setMemoryUsePercent(search_options.memory_use_percent);
 #ifndef MINIMAL
   if (eval_options.eval_random)
     OslConfig::setEvalRandom(eval_options.eval_random);
