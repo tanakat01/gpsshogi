@@ -70,7 +70,7 @@ sub pickup_index ($$$) {
 	my ($file, $sente, $gote, $moves, $time_black, $time_white,
 	    $result, $reason) = split(/\s+/,$line,8);
 	next
-	    if ($filter && $file !~ /$filter-/);
+	    if ($filter && $file !~ /$filter[-+]/);
 	next
 	    unless $file =~ /^($ire)\+($ire\-[0-9]+-[0-9]+)[\+:]($ire)[\+:]($ire)[\+:]([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})\.csa$/;
 	my $record = { event => $1, game => $2, sente => $3, gote => $4,

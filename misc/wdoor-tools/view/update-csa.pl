@@ -109,9 +109,9 @@ sub add_record ($$$) {
 	    $record->{moves}, $record->{time}[0], $record->{time}[1];
 }
 
-sub update ($$) {
+sub update ($$$) {
     %playing = ();
-    my ($dir, $verbose) = @_;
+    my ($dir, $verbose, $refresh_playing) = @_;
     opendir(DIR, $dir) || warn "opendir $dir !";
     while (my $file=readdir(DIR)) {
 	next
@@ -138,7 +138,12 @@ sub update ($$) {
     }
     closedir(DIR)
       || warn "closedir $dir: $!";
-    my $playing_fh = new FileHandle "> playing.txt" || die "open $!";
+    my $playing_fh;
+    if ($refresh_playing) {
+      $playing_fh = (new FileHandle "> playing.txt") || die "open $!";
+    } else {
+      $playing_fh = (new FileHandle ">> playing.txt") || die "open $!";
+    }
     foreach my $file (keys %playing) {
 	my $record = $playing{$file};
 	add_record($playing_fh, $dir, $record);
@@ -148,7 +153,7 @@ sub update ($$) {
 
 foreach my $d (@ARGV) {
     print STDERR "process $d\n";
-    update($d, 0);
+    update($d, 0, 1);
 }
 
 sub make_directory ($) {
@@ -162,8 +167,8 @@ my $dir = make_directory($now);
 my $dir_yesterday = make_directory($now-86400);
 
 while (1) {
-    update($dir_yesterday, 0);
-    update($dir, 0);
+    update($dir_yesterday, 0, 1);
+    update($dir, 0, 0);
 
     $now = time;
     my $new_dir = make_directory($now);
