@@ -163,9 +163,9 @@ __END__
 
 <div>
 <form method="get" action="<%=FILE_NAME%>" enctype="application/x-www-form-urlencoded">
-<input type="hidden" name="csa" value="<%=@cgi["csa"]%>" />
 <input type="hidden" name="go_last" value="on" />
-<input type="submit" name="submit" value="最新の棋譜に更新" />
+<input type="hidden" name="csa" value="<%=@cgi["csa"]%>" />
+<input type="submit" value="最新の棋譜に更新" />
 </form>
 </div>
 
