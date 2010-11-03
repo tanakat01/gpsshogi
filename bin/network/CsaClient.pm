@@ -269,10 +269,10 @@ sub offer_game_x1 ($$$)
     $this->send($game_string);
 }
 
-sub wait_opponent ($$)
+sub wait_opponent ($$@)
 {
+    my ($this, $csafile_basename, $allow_multiple_invocation) = @_;
     print STDERR "SYSTEM: wait_opponent\n";
-    my ($this, $csafile_basename) = @_;
     my $sente = -1;
     my $line;
     my $timeleft = 0;
@@ -351,7 +351,8 @@ sub wait_opponent ($$)
 	    if ($line =~ /^END Game_Summary/);
     }
     sleep 2;
-    if (symlink($$, $ENV{HOME}."/gpsshogi-in-use")) {
+    if ($allow_multiple_invocation
+	|| symlink($$, $ENV{HOME}."/gpsshogi-in-use")) {
 	$this->send("AGREE\n");
 	system($ENV{HOME}."/bin/start_gpsshogi") if (-x $ENV{HOME}."/bin/start_gpsshogi");
     } else {
