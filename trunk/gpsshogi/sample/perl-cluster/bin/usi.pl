@@ -11,7 +11,7 @@ use module::CsaBoard;
 use IO::Select;
 
 my $options = {};
-getopts('a:c:f:N:S:v:n:DB:P:L:', $options);
+getopts('a:c:f:N:S:v:n:DB:P:R:L:', $options);
 my $num_slaves = $options->{N} || -1;
 my $verbose = $options->{v} || 0;
 my $config_file = $options->{c} || "config";
@@ -20,6 +20,7 @@ my $benchmark_seconds = $options->{S};
 my $name = $options->{n} || "gpsshogi_expt";
 my $author = $options->{a} || "teamgps";
 my $book_depth = $options->{B} || 30;
+my $root_width_option = $options->{R} || 2;
 my $leaf_width_option = $options->{L} || 3;
 my $probe_msec_option = $options->{P} || 1000;
 my $logdir = "log";
@@ -49,6 +50,7 @@ while ($benchmark_file || ($line = <>)) {
     $search->set_book_depth($book_depth);
     $search->set_probe_msec($probe_msec_option);
     TreeNode::setLeafWidth($leaf_width_option);
+    TreeNode::setRootWidth($root_width_option);
     print "readyok\n";
     last;
   }

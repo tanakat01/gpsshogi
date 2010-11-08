@@ -9,3 +9,5 @@
 009 declare win
 010 declare win
 011 loss by declare win
+012 in check, limited legal moves
+013 draw by repetition is approaching (6i6h 4b8b)

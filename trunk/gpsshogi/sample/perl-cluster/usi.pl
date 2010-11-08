@@ -1096,6 +1096,7 @@ my $pending_factor = 2;
 my $value_checkmate_win = 10000000; # todo: dependency to pawn value
 my $almost_final_pid = -1;
 my $leaf_width = 3;
+my $root_width = 2;
 # debug
 my $show_interim_probe = 0;
 
@@ -1112,6 +1113,11 @@ sub setLeafWidth ($) {
   my ($new_width) = @_;
   die unless $new_width > 0;
   $leaf_width = $new_width;
+}
+sub setRootWidth ($) {
+  my ($new_width) = @_;
+  die unless $new_width > 0;
+  $root_width = $new_width;
 }
 sub setStopPID ($) {
   my ($new_id) = @_;
@@ -1681,7 +1687,9 @@ sub assign_by_probe ($) {
   $this->{old_other} = $this->{other} if $this->{other};
   delete $this->{old_other}->{final} if $this->{old_other};
   delete $this->{other};
-  if ($#slaves < $leaf_width && @$list + 0 > $#slaves) {
+  my $test_width = $leaf_width;
+  $test_width = $root_width if ($root_width > $test_width && ! $this->{parent});
+  if ($#slaves < $test_width && @$list + 0 > $#slaves) {
     my $ret = [];
     foreach my $i (0..$#slaves) {
       my $move = ($i < $#slaves) ? $list->[$i]->{pv}->[0] : "other";
@@ -1689,26 +1697,32 @@ sub assign_by_probe ($) {
     }
     return $ret;
   }
-  my $move0 = $list->[0]->{pv}->[0];
-  $this->child($move0)->genmove_probability
-    if ($this->child($move0)->move_count == 0);
-  return [[$move0, [$slaves[0]]], ["other", [$slaves[1]]]] # almost win
-    if ($this->child($move0)->move_count == 0);
-  my $move1 = $list->[1] && $list->[1]->{pv}->[0];
-  if ($move1 && $#slaves >= 2) {
-    return [[$move0, [@slaves[0..$#slaves-1]]], ["other", [$slaves[$#slaves]]]]
-      if $list->[1]->{value}*$this->{sign} <= -$value_checkmate_win;
-    $this->child($move1)->genmove_probability
-      if ($this->child($move1)->move_count == 0);
-    return [[$move1, [$slaves[0]]], ["other", [$slaves[1]]]] # almost win
-      if ($this->child($move1)->move_count == 0);
-    my @assign = ([], []);
-    foreach my $i (1..$#slaves) {
-      push(@{$assign[($i-1)%2]}, $slaves[$i]);
+  # todo bestmove is "win" or checkmate
+  my $width = $this->{parent} ? 2 : $root_width;
+  $width = $#slaves if $width > $#slaves;
+  my @moves = map { $list->[$_] && $list->[$_]->{pv}->[0] } (0..$width-1);
+  foreach my $i (0..$#moves) {
+    if (! $moves[$i]) {
+      $#moves = $i-1;
+      last;
     }
-    return [[$move0, $assign[0]], [$move1, $assign[1]], ["other", [$slaves[0]]]];
+    $this->child($moves[$i])->genmove_probability
+      if ($this->child($moves[$i])->move_count == 0);
+    return [[$moves[$i], [$slaves[0]]], ["other", [$slaves[1]]]] # almost win
+      if ($this->child($moves[$i])->move_count == 0);
   }
-  return [[$move0, [@slaves[1..$#slaves]]], ["other", [$slaves[0]]]];
+  foreach my $j (0..$#moves) {
+    my $i = $#moves - $j;	# $#moves..0
+    next if $i && $list->[$i]->{value}*$this->{sign} <= -$value_checkmate_win; # losing
+    my @assign = map { [] } (0..$i);
+    foreach my $i (1..$#slaves) {
+      push(@{$assign[($i-1) % $width]}, $slaves[$i]);
+    }
+    my $ret = [ map { [$moves[$_], $assign[$_]] } (0..$i) ];
+    push(@$ret, ["other", [$slaves[0]]]);
+    return $ret;
+  }
+  die "assign failed";
 }
 
 sub hide_children ($) {
@@ -1754,6 +1768,7 @@ my @slave_status;
 my $quit_all;
 #debug
 my $debug_stopping = 0;
+my $log_all = 0;
 
 sub status_busy { 2; }
 sub status_wait_queue { 1; }
@@ -1797,7 +1812,10 @@ sub new ($$$$) {
 	       nodes => {}, last_job => {} # for each search
 	     };
   (mkdir($logdir) || die $!) unless -d $logdir;
-  $this->{job_queue} = new FileHandle "> $logdir/job_queue.txt";
+  my ($sec,$min,$hour,$mday,$mon,$year) = localtime(time);
+  my $log_filename = sprintf("job_queue-%d%02d%02d-%02d%02d%02d.txt",
+			     1900+$year,$mon+1,$mday,$hour,$min,$sec);
+  $this->{job_queue} = new FileHandle "> $logdir/$log_filename";
   $this->{job_queue}->autoflush(1);
   my $master_config = {id=>0, command=>$programs[0], logdir=>$logdir };
   $this->{masterusi} = new UsiEngine($master_config);
@@ -2168,7 +2186,7 @@ sub process_search_output ($$$) {
 	    ($ret->{ts_go_finish}-$this->{root}->{start_time})/1000.0,
 	      ($now-$this->{root}->{start_time})/1000.0;
   }
-  printf $job_queue $received."\n";
+  printf $job_queue $received."\n" if $log_all || $ret->{line} =~ /(string|pv|checkmate)/;
   warn $received if ($timestamp_test && $ret->{ts_go}-$ret->{ts_enqueue} > 200);
 
   $this->{last_received}->{$ret->{id}} = $now;
@@ -2415,7 +2433,7 @@ use FileHandle;
 use IO::Select;
 
 my $options = {};
-getopts('a:c:f:N:S:v:n:DB:P:L:', $options);
+getopts('a:c:f:N:S:v:n:DB:P:R:L:', $options);
 my $num_slaves = $options->{N} || -1;
 my $verbose = $options->{v} || 0;
 my $config_file = $options->{c} || "config";
@@ -2424,6 +2442,7 @@ my $benchmark_seconds = $options->{S};
 my $name = $options->{n} || "gpsshogi_expt";
 my $author = $options->{a} || "teamgps";
 my $book_depth = $options->{B} || 30;
+my $root_width_option = $options->{R} || 2;
 my $leaf_width_option = $options->{L} || 3;
 my $probe_msec_option = $options->{P} || 1000;
 my $logdir = "log";
@@ -2453,6 +2472,7 @@ while ($benchmark_file || ($line = <>)) {
     $search->set_book_depth($book_depth);
     $search->set_probe_msec($probe_msec_option);
     TreeNode::setLeafWidth($leaf_width_option);
+    TreeNode::setRootWidth($root_width_option);
     print "readyok\n";
     last;
   }
