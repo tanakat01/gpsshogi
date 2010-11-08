@@ -14,6 +14,7 @@ my @slave_status;
 my $quit_all;
 #debug
 my $debug_stopping = 0;
+my $log_all = 0;
 
 sub status_busy { 2; }
 sub status_wait_queue { 1; }
@@ -57,7 +58,10 @@ sub new ($$$$) {
 	       nodes => {}, last_job => {} # for each search
 	     };
   (mkdir($logdir) || die $!) unless -d $logdir;
-  $this->{job_queue} = new FileHandle "> $logdir/job_queue.txt";
+  my ($sec,$min,$hour,$mday,$mon,$year) = localtime(time);
+  my $log_filename = sprintf("job_queue-%d%02d%02d-%02d%02d%02d.txt",
+			     1900+$year,$mon+1,$mday,$hour,$min,$sec);
+  $this->{job_queue} = new FileHandle "> $logdir/$log_filename";
   $this->{job_queue}->autoflush(1);
   my $master_config = {id=>0, command=>$programs[0], logdir=>$logdir };
   $this->{masterusi} = new UsiEngine($master_config);
@@ -428,7 +432,7 @@ sub process_search_output ($$$) {
 	    ($ret->{ts_go_finish}-$this->{root}->{start_time})/1000.0,
 	      ($now-$this->{root}->{start_time})/1000.0;
   }
-  printf $job_queue $received."\n";
+  printf $job_queue $received."\n" if $log_all || $ret->{line} =~ /(string|pv|checkmate)/;
   warn $received if ($timestamp_test && $ret->{ts_go}-$ret->{ts_enqueue} > 200);
 
   $this->{last_received}->{$ret->{id}} = $now;
