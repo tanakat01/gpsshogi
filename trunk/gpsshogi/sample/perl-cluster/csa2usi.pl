@@ -468,12 +468,14 @@ my $config = { usi_engine    => '',
 	       stop_interval => 0,
 	       pawn_value    => 100,
 	       stable_ratio  => 0.4,
+	       usinewgame    => 1,
+	       resign_value  => 0
 	     };
 GetOptions($config, 'usi_engine=s', 'csa_host=s', 'csa_port=i',
 	   'csa_id=s', 'csa_pw=s', 'sec_limit=i', 'sec_limit_up=i',
 	   'time_response=f', 'ponder!', 'verbose!', 'send_pv!',
 	   'stop_interval=f', 'pawn_value=f',
-	   'stable_ratio=f') || die "$!";
+	   'stable_ratio=f', 'usinewgame!', 'resign_value=i') || die "$!";
 
 die "usi_engine not specified" unless $config->{usi_engine};
 
@@ -751,7 +753,7 @@ sub start_game ($) {
   $status->{bestmove} = 0;
   $status->{phase} = ($status->{my_color} eq '+')
     ? phase_thinking : phase_puzzling;
-  write_line($status->{client}, "usinewgame");
+  write_line($status->{client}, "usinewgame") if $config->{usinewgame};
   new_position($status);
 }
 
@@ -911,6 +913,12 @@ sub handle_timer ($) {
 	$status->{prev_pv} = sprintf "%d %s",
 	  $status->{search}->{$move}->{score},
 	    join(' ', @{$status->{search}->{$move}->{pv}});
+	if ($config->{resign_value} > 0 && $status->{search}->{$move}->{score}
+	   && $move =~ /^([+-])/) {
+	  my $sign = ($1 eq "+") ? 1 : -1;
+	  $msg = "%TORYO"
+	    if $status->{search}->{$move}->{score}*$sign < -$config->{resign_value};
+	}
       }
       write_line($status->{server}, $msg);
       $status->{phase} = phase_puzzling;
