@@ -9,6 +9,7 @@ use module::StopWatch;
 use threads::shared;
 
 my $probe_enabled = 1;
+my $kachi_enabled = 1;
 my $probe_msec;
 my @slave_status;
 my $quit_all;
@@ -44,6 +45,12 @@ sub read_config ($@) {
   print STDERR "slave ".(@lines+0-1)."\n" if ($verbose);
   return @lines;
 }
+
+sub enableKachi ($) {
+  my ($value) = @_;
+  $kachi_enabled = $value;
+}
+
 
 # methods
 sub new ($$$$) {
@@ -140,7 +147,7 @@ sub input ($$) {
     my $bookmove = $position->move_count < $this->{book_depth}
       ? $this->{masterusi}->gobook() : "pass";
     $bookmove = $this->{masterusi}->godeclarewin()
-      if ($bookmove =~ /(resign|pass)/);
+      if ($bookmove =~ /(resign|pass)/ && $kachi_enabled);
     if ($bookmove !~ /(resign|pass)/) {
       $this->{out}->enqueue({pid=>$this->{pid}, id=>0, line => "bestmove $bookmove", position=>$this->{position}});
       $this->{nosearch}->{$this->{pid}} = 1;

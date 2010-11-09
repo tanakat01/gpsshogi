@@ -1763,6 +1763,7 @@ use IO::Handle;
 use threads::shared;
 
 my $probe_enabled = 1;
+my $kachi_enabled = 1;
 my $probe_msec;
 my @slave_status;
 my $quit_all;
@@ -1798,6 +1799,12 @@ sub read_config ($@) {
   print STDERR "slave ".(@lines+0-1)."\n" if ($verbose);
   return @lines;
 }
+
+sub enableKachi ($) {
+  my ($value) = @_;
+  $kachi_enabled = $value;
+}
+
 
 # methods
 sub new ($$$$) {
@@ -1894,7 +1901,7 @@ sub input ($$) {
     my $bookmove = $position->move_count < $this->{book_depth}
       ? $this->{masterusi}->gobook() : "pass";
     $bookmove = $this->{masterusi}->godeclarewin()
-      if ($bookmove =~ /(resign|pass)/);
+      if ($bookmove =~ /(resign|pass)/ && $kachi_enabled);
     if ($bookmove !~ /(resign|pass)/) {
       $this->{out}->enqueue({pid=>$this->{pid}, id=>0, line => "bestmove $bookmove", position=>$this->{position}});
       $this->{nosearch}->{$this->{pid}} = 1;
@@ -2433,7 +2440,7 @@ use FileHandle;
 use IO::Select;
 
 my $options = {};
-getopts('a:c:f:N:S:v:n:DB:P:R:L:', $options);
+getopts('a:c:f:N:S:v:n:DB:P:R:L:K', $options);
 my $num_slaves = $options->{N} || -1;
 my $verbose = $options->{v} || 0;
 my $config_file = $options->{c} || "config";
@@ -2445,6 +2452,7 @@ my $book_depth = $options->{B} || 30;
 my $root_width_option = $options->{R} || 2;
 my $leaf_width_option = $options->{L} || 3;
 my $probe_msec_option = $options->{P} || 1000;
+TreeSearch::enableKachi(0) if $options->{K};
 my $logdir = "log";
 sub try_read ($);
 sub go_benchmark ($);
