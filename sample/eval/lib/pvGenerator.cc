@@ -72,6 +72,7 @@ void gpsshogi::KisenAnalyzer::operator()()
   if (config.min_rating)
     ipx.reset(new KisenIpxFile(KisenFile::ipxFileName(record.kisen_filename)));
 
+  assert(record.last >= record.first);
   vector<size_t> orders(record.last - record.first);
   for (size_t i=0; i<orders.size(); ++i)
     orders[i] = i + record.first;

@@ -55,7 +55,8 @@ std::string pv_base;
 bool smd, fix_step_size, weight_midgame, weight_winner;
 bool accelerate_minor_features, clear_infrequent, clear_infrequent_by_record;
 int second_cross_start;
-int watch_threshold, watch_threshold_seed, endgame_margin;
+int watch_threshold, watch_threshold_seed;
+double endgame_margin;
 bool rotate_record_mode;
 
 boost::scoped_ptr<RotateRecord> rotate_record;
@@ -183,8 +184,8 @@ int main(int argc, char **argv)
      po::value<bool>(&weight_winner)->default_value(false),
      "give more importance to winner's move")
     ("endgame-margin",
-     po::value<int>(&endgame_margin)->default_value(0),
-     "bestvalue >= anothermove+margin*'pawn value'")
+     po::value<double>(&endgame_margin)->default_value(0.0),
+     "endgame margin especially for hinge-loss")
     ("help", "produce help message")
     ;
 
@@ -420,9 +421,13 @@ void ProcessPV::processInstance(double turn_coef, MoveData& selected, MoveData& 
 #ifdef L1BALL_NO_SORT
   double margin = 0.0;
   if (endgame_margin) 
-    margin = 128*endgame_margin/scaling_factor;
+    margin = progress*endgame_margin;
   if (loss_function == "sigmoid")
     loss = SigmoidLoss::addGradientSep(w, adot, this->selected.diffs, sibling.diffs, turn_coef, count, min_count,
+				       gradient[thread_id], agsum, instance_weight,
+				       margin);
+  else if (loss_function == "hinge")
+    loss = HingeLoss::addGradientSep(w, adot, this->selected.diffs, sibling.diffs, turn_coef, count, min_count,
 				       gradient[thread_id], agsum, instance_weight,
 				       margin);
   else

@@ -49,7 +49,18 @@ namespace gpsshogi
     static double addGradient(const valarray_t& w, const InstanceData&, valarray_t& gradient);
     static double addGradient(const valarray_t& w, const InstanceData&, valarray_t& gradient,
 			      const valarray_t& v, valarray_t& Hv);
+
+
+    static double addGradientSep(const valarray_t& w, double adot, const sparse_vector_t& a,
+				 const sparse_vector_t& b, double turn_coef,
+				 const osl::vector<size_t>& frequency, int min_frequency,
+				 valarray_t& gradient, double& agsum,
+				 double instance_weight=1.0, double margin=0.0);
+    static void addGradientSep(const sparse_vector_t& a, 
+			       const osl::vector<size_t>& frequency, int min_frequency,
+			       double agsum, valarray_t& gradient);
   };
+
   struct ExpLoss : public ValarrayUtil
   {
     static double addGradient(const valarray_t& w, const InstanceData&, valarray_t& gradient);
