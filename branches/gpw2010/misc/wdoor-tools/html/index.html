@@ -1,0 +1,145 @@
+<!doctype html public "-//ietf//dtd html//en">
+<html> <head>
+<meta http-equiv="content-type" content="text/html; charset=iso-2022-jp">
+<link rel="StyleSheet" type="text/css" href="shogi.css">
+<link rel="shortcut icon" href="/shogi/favicon.ico" type="image/jpeg" />
+<title>コンピュータ将棋対局場</title>
+</head>
+
+<body>
+<h1>コンピュータ将棋対局場</h1>
+
+<h2>お知らせ</h2>
+
+<ul>
+  <li>2010-12-11,12 停電で停止予定
+  <li>2010-10-01 <a
+  href="http://wdoor.c.u-tokyo.ac.jp/shogi/view/latest-table.cgi?filter=lympiad">
+  コンピュータオリンピアード将棋部門非公式会場</a>
+  <li>2010-09-19 <a
+  href="http://wdoor.c.u-tokyo.ac.jp/shogi/view/latest-table.cgi?filter=floodgate-9000-45&show_self_play=1">
+  コンピュータ将棋順位戦(仮) 2時間30分版</a> (<a
+  href="http://wdoor.c.u-tokyo.ac.jp/shogi/view/latest-table.cgi?filter=floodgate-10800-60&show_self_play=1">旧3時間版</a>)
+  <li>2010-07-25 <a
+  href="http://wdoor.c.u-tokyo.ac.jp/shogi/view/latest-table.cgi?filter=floodgate-10800-60&show_self_play=1">
+  コンピュータ将棋順位戦(仮)</a>
+  <li>2010-02-23 人間用<a href="view/81SquareShogi/">フラッシュ
+      クライアント</a>設置
+  <!-- 12/12(土)に停電があります。恐らく金曜の夜から月曜の朝までサーバ
+  停止します。-->
+</ul>
+
+<h2>概要</h2>
+
+<p><a href="http://shogi-server.sourceforge.jp/">shogi-server</a>
+を運用中．
+CSAプロトコル対応のクライアントで対局可能．
+</p>
+
+<h2>観戦</h2>
+
+<ul>
+  <li>対局リスト: <a href="view/latest-table.cgi?filter=floodgate&show_self_play=1">floodgate</a>,
+  <a href="view/latest-table.cgi?show_self_play=1">全て</a><br>
+(ウェブブラウザで見たい対局の時刻の部分をクリックする．javascriptで最
+  新の局面が表示される．自動では更新されないため時々リロードする必要が
+  ある．)
+  <li>便利なクライアント (disclaimer: これらのクライアントの安全性等の
+  判断は使用者の責任で行ってください．)
+      <ul>
+<li>floodgate 観戦室 (<a href="http://www.geocities.jp/shogi_depot/">将棋ソフトのページ</a>)
+<li><a
+    href="http://homepage2.nifty.com/kakinoki_y/floodgate.html">floodgate 観戦プログラム『FloodGate』</a> (柿木さん)
+<li><a
+    href="http://www.shogi-chess.net/i/floodgate/watch.cgi">floodgate Live</a> (柿木さん)
+<li><a
+    href="http://www.geocities.jp/draobdoolf/">Floodboard</a>
+
+    (<a href="http://www.sgtpepper.net/kaneko/diary/20080713.html#c07">うぉっちゃ</a>さん)
+      </ul>
+</ul>
+
+<h2>対局</h2>
+<p>
+人間の方も含めて基本的に自由に対局してください(アカウント登録等はしていません)．
+本名である必要
+はありませんが，test等の紛らわしいものでなくユニークな名前を歓迎します．<br>
+</p>
+
+<h3>連続対局 (floodgate)</h3>
+
+<div>
+ログインしていると毎時0分と30分に対局が組まれます．ログイン方法は
+<ul>
+  <li>拡張モードの場合: <a href="http://shogi-server.sourceforge.jp/protocol.html#gamename">GAMENAME</a>を
+<code>floodgate-900-0</code>とする
+  <li>CSAモードの場合: パスワードを<code>floodgate-900-0,trip</code>と
+      した上で，tripの部分を各自の秘密の文字列で置き換える．
+      (<a
+      href="http://shogi-server.sourceforge.jp/rating.html#csalogin">trip
+      は同名のユーザを区別するための仕組み</a>)
+</ul>
+<p>(<a href="floodgate.html">詳細</a>)</p>
+</div>
+
+<h3>通常対局</h3>
+
+<p>対局開始条件が揃ったクライアントが二つ揃うと対局が始まります．
+(<a href="http://shogi-server.sourceforge.jp/#play">詳細</a>)
+</p>
+
+<h2>免責</h2>
+
+<p>disclaimer: このサーバは"as is"で設置されているもので，
+仮に予想外の事態が生じたとしてもサーバ運営者は何ら責任を負いませ
+ん．例えば:</p>
+<ul>
+  <li>(今までの実績ではそれなりに安定して運用されていますが)サーバは予告なく停止
+      する場合があります．
+  <li>(今のところセキュリティを脅かすような不具合の報告はありませんが)自己責任でご利用下さい．
+  <li>shogi-serverのログや棋譜は公開されています．
+      もしそれに不都合がある場合は接続や対局を避けることで不都合を避けてください．
+</ul>
+
+<h2>情報収集</h2>
+<ul>
+  <li><a href="x/shogi-server.log">shogi-server のログ</a>,
+      <a href="x/shogi-server">shogi-serverのソースコード</a>
+  <li>棋譜倉庫:
+      <ul>
+	<li>プレイヤ別一覧: <a href="x/html/current/">今月</a>,
+	    <a href="x/html/2010">2010年</a>,
+	    <a href="x/html/2009">2009年</a>,
+	    <a href="x/html/2008">2008年</a>,
+	<li>日付別一覧: <a href="x/2010/">2010年</a>, <a href="x/2009/">2009年</a>, <a href="x/2008/">2008年</a> 
+	<li>圧縮CSAファイル(tar.bz2形式): <a
+	    href="x/wdoor2010.tar.bz2">2010年</a> (7月中旬まで), <a href="x/wdoor2009.tar.bz2">2009年</a>,
+	    <a href="x/wdoor2008.tar.bz2">2008年</a> <br>
+	    (floodgate以外の
+	    棋譜も含みます。floodgateの棋譜
+	    を取り出すには、展開後に "wdoor+floodgate-900-0+" で始まる
+	    棋譜を抽出してください)
+      </ul>
+      
+      <br>
+      (2008年8月4日以降(部分的にしか残っていません)と2008年2月8日以前
+      (まったく残っていません)の棋譜をまとめて保存され
+      ている方がもしいらっしゃいましたら御一報下さい．)
+</ul>
+
+<h2>歴史</h2>
+
+<ul>
+  <li>2009年11月 再スタート
+  <li>shogi-serverは2005年頃より運用されていました．
+  <li>連続対局(floodgate)モードは2008年2月9日より運用されていました．
+  <li>2009年年末時点の資料: <a href="http://www.graco.c.u-tokyo.ac.jp/~kaneko/papers/floodgate-csa20.pdf">自動対戦サーバFloodgate</a>
+      森脇大悟, 金子知適. コンピュータ将棋協会誌 Vol. 20, pp. 3--10 (2010). 
+</ul>
+
+<hr>
+<address></address>
+<!-- hhmts start -->
+Last modified: Sat Oct  2 12:11:13 JST 2010
+<!-- hhmts end -->
+</body> </html>
