@@ -11,7 +11,7 @@ use module::CsaBoard;
 use IO::Select;
 
 my $options = {};
-getopts('a:c:f:N:S:v:n:DB:P:R:L:K', $options);
+getopts('a:c:f:N:S:s:v:n:DB:P:R:L:K', $options);
 my $num_slaves = $options->{N} || -1;
 my $verbose = $options->{v} || 0;
 my $config_file = $options->{c} || "config";
@@ -24,6 +24,7 @@ my $root_width_option = $options->{R} || 2;
 my $leaf_width_option = $options->{L} || 3;
 my $probe_msec_option = $options->{P} || 1000;
 TreeSearch::enableKachi(0) if $options->{K};
+TreeSearch::setSSHInterval($options->{s} || 0.1);
 my $logdir = "log";
 sub try_read ($);
 sub go_benchmark ($);
