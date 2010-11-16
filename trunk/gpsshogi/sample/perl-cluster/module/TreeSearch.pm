@@ -10,6 +10,7 @@ use threads::shared;
 
 my $probe_enabled = 1;
 my $kachi_enabled = 1;
+my $ssh_interval = 0.2;
 my $probe_msec;
 my @slave_status;
 my $quit_all;
@@ -51,6 +52,12 @@ sub enableKachi ($) {
   $kachi_enabled = $value;
 }
 
+sub setSSHInterval ($) {
+  my ($value) = @_;
+  die if $value < 0;
+  $ssh_interval = $value;
+}
+
 
 # methods
 sub new ($$$$) {
@@ -77,7 +84,7 @@ sub new ($$$$) {
   TreeNode::setLogger($this->{job_queue});
   @slave_status = map {0} (0..$num_slaves);
   foreach my $i (1..$num_slaves) {
-    Time::HiRes::sleep 0.2
+    Time::HiRes::sleep $ssh_interval
 	if ($i > 1 && $programs[$i] =~ /ssh\s+/
 	    && $programs[$i-1] =~ /ssh\s+/);
     my $in = new Thread::Queue;
