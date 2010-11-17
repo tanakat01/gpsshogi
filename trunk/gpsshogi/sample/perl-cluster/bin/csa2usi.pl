@@ -83,7 +83,6 @@ while (1) {
   }
   if (my $line = read_line($status->{client}, 0.1)) {
     handle_client_message($line, $status);
-    next;
   }
   handle_timer($status);
 }
@@ -456,8 +455,9 @@ sub handle_timer ($) {
   if ($status->{bestmove} == $status->{id}
       || $elapsed > $status->{sec_hard}*1000
       || ($elapsed > $status->{sec_standard}*1000
-	  && ($now >= $status->{search}->{$move}->{last_changed}
-	      + $elapsed*$config->{stable_ratio}))) {
+	  && ($now - $status->{search}->{$move}->{last_changed}
+	      + $status->{search}->{$move}->{total}
+	      >= $elapsed*$config->{stable_ratio}))) {
     stop_and_wait_bestmove($status);
     if ($status->{phase} == phase_thinking) {
       # make my move
