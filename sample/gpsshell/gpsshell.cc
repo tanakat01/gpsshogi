@@ -184,7 +184,24 @@ void open(const std::vector<string>& params)
     openurl(params);
     return;
   }
-  const boost::filesystem::path path(params[1]);
+  std::string path_str(params[1]);
+  if (path_str.size() < 2) {
+    std::cout << "Please specify a valid file path" << std::endl;
+    return;
+  }
+  if (path_str[0] == '~') {
+    if (!getenv("HOME")) {
+      std::cout << "File not found: " << params[1] << std::endl;
+      return;
+    }
+    path_str = std::string(getenv("HOME")) + path_str.substr(1);
+  }
+
+  const boost::filesystem::path path(path_str);
+  if (!boost::filesystem::exists(path)) {
+    std::cout << "File not found: " << path << std::endl;
+    return;
+  }
   const std::string ext = boost::filesystem::extension(path);
 
   if (boost::algorithm::iequals(".csa", ext))
