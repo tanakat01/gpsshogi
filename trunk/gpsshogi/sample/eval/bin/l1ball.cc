@@ -56,7 +56,7 @@ bool smd, fix_step_size, weight_midgame, weight_winner;
 bool accelerate_minor_features, clear_infrequent, clear_infrequent_by_record;
 int second_cross_start;
 int watch_threshold, watch_threshold_seed;
-double endgame_margin;
+double endgame_margin, decay_sibling_weight;
 bool rotate_record_mode;
 
 boost::scoped_ptr<RotateRecord> rotate_record;
@@ -71,8 +71,8 @@ int main(int argc, char **argv)
   po::options_description options("all_options");
   int cross_start;
   int max_progress;
-  bool high_rating_only, limit_sibling_10, compare_pass;
-  int quiesce_depth, use_percent;
+  bool high_rating_only, compare_pass;
+  int quiesce_depth, use_percent, limit_sibling;
 
   options.add_options()
     ("num-records,n",
@@ -144,9 +144,9 @@ int main(int argc, char **argv)
      po::value<double>(&sigmoid_asymmetry)->default_value(1.0),
      "asymmetry (only effective when the loss function is sigmoid)")
 #endif
-    ("limit-greater-sibling10",
-     po::value<bool>(&limit_sibling_10)->default_value(0),
-     "consider only at most 10 moves that have higher evaluation values than that of recorded move for each position")
+    ("limit-greater-sibling",
+     po::value<int>(&limit_sibling)->default_value(0),
+     "consider only at most n moves that have higher evaluation values than that of recorded move for each position")
     ("accelerate-minor-features",
      po::value<bool>(&accelerate_minor_features)->default_value(1),
      "try larger step size in update the weights of less frequent features (only effective when smd == 0)")
@@ -186,6 +186,9 @@ int main(int argc, char **argv)
     ("endgame-margin",
      po::value<double>(&endgame_margin)->default_value(0.0),
      "endgame margin especially for hinge-loss")
+    ("decay-sibling-weight",
+     po::value<double>(&decay_sibling_weight)->default_value(1.0),
+     "decrease learning weight for siblings based on the difference of evaluation (need --limit-sibling=n for sort siblings")
     ("help", "produce help message")
     ;
 
@@ -207,7 +210,8 @@ int main(int argc, char **argv)
     return 1;
   }
   if (vm.count("help") || (fix_step_size && smd) 
-      || (rotate_record_mode && (kisen_filenames.size() != 1 || second_cross_start != -1))) {
+      || (rotate_record_mode && (kisen_filenames.size() != 1 || second_cross_start != -1))
+      || (decay_sibling_weight < 1.0 && limit_sibling == 0)) {
     std::cerr << options << std::endl;
     return 0;
   }
@@ -226,7 +230,7 @@ int main(int argc, char **argv)
     std::cerr << "NewProgress set up failed";
     // fall through as this might not be fatal depending on eval type used
   }
-  PVGenerator::setLimitSibling10(limit_sibling_10);
+  PVGenerator::setLimitSibling(limit_sibling);
   PVGenerator::setQuiesceDepth(quiesce_depth);
   PVGenerator::setUsePercent(use_percent);
   PVGenerator::setComparePass(compare_pass);
@@ -383,12 +387,17 @@ struct ProcessPV : public ProcessPVBase
 {
   const valarray_t& w;
   bool make_hv;
-  mutable MoveData selected, instance;
 #ifdef L1BALL_NO_SORT
   mutable double agsum, adot;
+  mutable MoveData selected;
+#else
+  mutable MoveData instance;
 #endif
+  mutable double sibling_weight;
+  mutable int instance_count;
   ProcessPV(int tid, const valarray_t& iw, bool hv) 
-    : ProcessPVBase(tid, min_frequency), w(iw), make_hv(hv)
+    : ProcessPVBase(tid, min_frequency), w(iw), make_hv(hv),
+      sibling_weight(1.0), instance_count(0)
   {
   }
   void beginPosition(double turn_coef, MoveData& selected) const;
@@ -397,6 +406,8 @@ struct ProcessPV : public ProcessPVBase
 };
 
 void ProcessPV::beginPosition(double turn_coef, MoveData& selected) const { 
+  sibling_weight = 1.0;
+  instance_count = 0;
 #ifdef L1BALL_NO_SORT
   agsum = 0; 
   this->selected = selected;
@@ -416,25 +427,31 @@ void ProcessPV::endPosition() const
 
 void ProcessPV::processInstance(double turn_coef, MoveData& selected, MoveData& sibling, double instance_weight, double progress) const
 {
-  instance.clear();
   double loss = 0;
+  const double weight = instance_weight*sibling_weight;
+  ++instance_count;
 #ifdef L1BALL_NO_SORT
   double margin = 0.0;
   if (endgame_margin) 
     margin = progress*endgame_margin;
   if (loss_function == "sigmoid")
     loss = SigmoidLoss::addGradientSep(w, adot, this->selected.diffs, sibling.diffs, turn_coef, count, min_count,
-				       gradient[thread_id], agsum, instance_weight,
+				       gradient[thread_id], agsum, weight,
 				       margin);
   else if (loss_function == "hinge")
     loss = HingeLoss::addGradientSep(w, adot, this->selected.diffs, sibling.diffs, turn_coef, count, min_count,
-				       gradient[thread_id], agsum, instance_weight,
+				       gradient[thread_id], agsum, weight,
 				       margin);
   else
     loss = LogLoss::addGradientSep(w, adot, this->selected.diffs, sibling.diffs, turn_coef, count, min_count,
-				   gradient[thread_id], agsum, instance_weight,
+				   gradient[thread_id], agsum, weight,
 				   margin);
+  if ((loss_function == "hinge" && loss > 0.0)
+      || (loss_function == "sigmoid" && loss > 0.5)
+      || (loss_function == "log" && loss > log(2.0)))
+    instance_weight *= decay_sibling_weight;
 #else
+  instance.clear();
   Analyzer::makeInstanceSorted(turn_coef, selected, sibling, count, min_count, instance);
   if (instance.index.empty())
     return;
