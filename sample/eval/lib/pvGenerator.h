@@ -110,7 +110,7 @@ namespace gpsshogi
     ~PVGenerator();  
 
     static const std::string pv_file(const std::string& pv_base, size_t thread_id);
-    static void setLimitSibling10(bool enable=true) { limit_sibling_10 = enable; }
+    static void setLimitSibling(int new_value) { limit_sibling = new_value; }
     static void setQuiesceDepth(int new_depth) { quiesce_depth = new_depth; }
     static void setUsePercent(int new_percent) { use_percent = new_percent; }
     static void setComparePass(bool new_compare) { compare_pass = new_compare; }
@@ -119,7 +119,7 @@ namespace gpsshogi
     void forEachPosition(int record_id, int position_id, 
 			 Quiesce& quiesce, const osl::NumEffectState& state, 
 			 osl::Progress16, osl::Move best_move);
-    static bool limit_sibling_10;
+    static int limit_sibling;
   };
 }
 

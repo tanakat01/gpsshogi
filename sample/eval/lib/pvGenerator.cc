@@ -25,7 +25,7 @@
 int gpsshogi::KisenAnalyzer::quiesce_depth = 4;
 int gpsshogi::KisenAnalyzer::use_percent = 100;
 bool gpsshogi::KisenAnalyzer::compare_pass = false;
-bool gpsshogi::PVGenerator::limit_sibling_10 = false;
+int gpsshogi::PVGenerator::limit_sibling = 0;
 
 gpsshogi::KisenAnalyzer::
 RecordConfig::RecordConfig(size_t tid, size_t f, size_t l, const std::string& kisen, bool a)
@@ -481,7 +481,7 @@ PVGenerator::forEachPosition(int record_id, int position_id,
   }
   if (values.empty())
     return;
-  if (! limit_sibling_10) 
+  if (limit_sibling <= 0) 
   {
     vector_t::const_iterator p
       = std::max_element(values.begin(), values.end());
@@ -490,14 +490,14 @@ PVGenerator::forEachPosition(int record_id, int position_id,
   }
   else
   {
-    std::sort(values.begin(), values.end());
+    std::sort(values.begin(), values.end()); // ascending order
     result->toprated.add(values.back().first <= best_value*turn_coef);
     result->toprated_strict.add(values.back().first < best_value*turn_coef);
     size_t i=0;
     for (;i<values.size(); ++i) 
       if (values[i].first > best_value*turn_coef)
 	break;
-    values.resize(std::min(i+10, values.size()));
+    values.resize(std::min(i+limit_sibling, values.size()));
   }
   for (size_t i=0; i<values.size(); ++i)
     pw->addPv(values[i].second);
