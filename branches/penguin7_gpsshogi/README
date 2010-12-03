@@ -38,9 +38,11 @@ FreeBSD, MacOSX等でも動くと期待されます。
 3. 評価関数のデータ
  + data/test-eval.txt
  + data/test-progress.txt
-3. 探索深さと幅の調整用データ
+4. 探索深さと幅の調整用データ
  + rating/特徴名.txt
-4. その他
+5. クラスタ実行用コード
+ + sample/perl-cluster
+6. その他
  + 定跡 data/joseki.dat
  + 古い評価関数用データ data/sibling-attack.pair
 
