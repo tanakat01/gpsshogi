@@ -1,0 +1,1280 @@
+#include "commands.h"
+#include "board.h"
+#include "book.h"
+#include "httpclient.h"
+#include "ignorelist.h"
+#include "gpsshogi/revision.h"
+#ifdef USE_TOKYO_CABINET
+#  include "gpsshogi/recorddb/facade.h"
+#endif
+#include "osl/eval/pieceEval.h"
+#include "osl/eval/progressEval.h"
+#include "osl/eval/ml/openMidEndingEval.h"
+#include "osl/state/numEffectState.h"
+#include "osl/record/csa.h"
+#include "osl/record/usi.h"
+#include "osl/record/csaRecord.h"
+#include "osl/record/csaIOError.h"
+#include "osl/record/kisen.h"
+#include "osl/record/ki2.h"
+#include "osl/record/kakinoki.h"
+#include "osl/record/myshogi.h"
+#include "osl/record/opening/openingBook.h"
+#include "osl/game_playing/alphaBetaPlayer.h"
+#include "osl/game_playing/gameState.h"
+#include "osl/misc/random.h"
+#include "osl/misc/sjis2euc.h"
+#include "osl/search/moveGenerator.h"
+#include "osl/search/searchState2.h"
+#include "osl/search/simpleHashTable.h"
+#include "osl/search/quiescenceSearch2.h"
+#include "osl/search/quiescenceSearch2.tcc"
+#include "osl/rating/featureSet.h"
+#include "osl/rating/ratingEnv.h"
+#include "osl/move_generator/legalMoves.h"
+#include "osl/c/facade.h"
+#include "osl/oslConfig.h"
+
+#include <boost/algorithm/string.hpp>
+#include <boost/date_time/gregorian/gregorian.hpp> // with I/O
+#include <boost/format.hpp>
+#include <boost/foreach.hpp>
+#include <boost/lexical_cast.hpp>
+#include <boost/scoped_ptr.hpp>
+#include <deque>
+#include <iostream>
+
+/*========== Global variables ==========*/
+
+extern boost::filesystem::path cache_dir;
+extern boost::scoped_ptr<gpsshell::Board> board;
+extern boost::scoped_ptr<gpsshell::Book> the_book;
+
+static gpsshell::IgnoreList the_ignorelist;
+/* The stack of the boards the have ever been seen*/
+static std::deque<gpsshell::Board> boards;
+
+namespace { // anonymous
+  const std::string adjust_move_string(const std::string& src, const osl::NumEffectState& state)
+  {
+    std::string result = src;
+    for (size_t i=0; i<result.size(); ++i)
+      result[i] = toupper(result[i]);
+    if (result[0] != '+' && result[0] != '-')
+      result.insert(0, osl::record::csa::show(state.getTurn()));
+    if (result.size() == 5) {
+      const int from = (result[1]-'0')*10 + (result[2]-'0');
+      if (from > 0 && from < 81 && (from % 10)) {
+        osl::Ptype ptype = state.getPieceOnBoard(osl::Position(from/10, from%10)).ptype();
+        result += osl::Ptype_Table.getCsaName(ptype);
+      }
+    }
+    return result;
+  }
+} // anonymous namespace
+
+void setCommandsMain(gpsshell::MySession* s)
+{
+  s->addCommand("exit",                  0 );
+  s->addCommand("quit",                  0 );
+  s->addCommand("help",                  &gpsshell::MySession::help );
+  s->addCommand("version",               &gpsshell::MySession::version );
+  s->addCommand("open %file",            &gpsshell::MySession::open );
+  s->addCommand("openurl",               &gpsshell::MySession::openurl );
+  s->addCommand("next",                  &gpsshell::MySession::next );
+  s->addCommand("n",                     &gpsshell::MySession::next );
+  s->addCommand("prev",                  &gpsshell::MySession::prev );
+  s->addCommand("p",                     &gpsshell::MySession::prev );
+  s->addCommand("first",                 &gpsshell::MySession::first );
+  s->addCommand("last",                  &gpsshell::MySession::last );
+  s->addCommand("history",               &gpsshell::MySession::history );
+  s->addCommand("move",                  &gpsshell::MySession::move );
+  s->addCommand("rollback",              &gpsshell::MySession::rollBack );
+  s->addCommand("eval",                  &gpsshell::MySession::eval );
+  s->addCommand("recorddb",              &gpsshell::MySession::recorddb );
+  s->addCommand("search",                &gpsshell::MySession::search );
+  s->addCommand("qsearch",               &gpsshell::MySession::qsearch );
+  s->addCommand("checkmate_attack",      &gpsshell::MySession::checkmate_attack );
+  s->addCommand("checkmate_escape",      &gpsshell::MySession::checkmate_escape );
+  s->addCommand("threatmate",            &gpsshell::MySession::threatmate );
+  s->addCommand("generatemoves",         &gpsshell::MySession::generateMoves );
+  s->addCommand("generatelegalmoves",    &gpsshell::MySession::generateLegalMoves );
+  s->addCommand("rating",                &gpsshell::MySession::rating );
+  s->addCommand("annotate",              &gpsshell::MySession::annotate );
+  s->addCommand("csashow",               &gpsshell::MySession::csaShow );
+  s->addCommand("usishow",               &gpsshell::MySession::usiShow );
+  s->addCommand("usihistory",            &gpsshell::MySession::usiHistory );
+  s->addCommand("myshogi",               &gpsshell::MySession::myshogi );
+  s->addCommand("showstates",            &gpsshell::MySession::showStates );
+  s->addCommand("position",              &gpsshell::MySession::usiposition );
+  s->addCommand("set_black_color",       &gpsshell::MySession::setBlackColor );
+  s->addCommand("set_white_color",       &gpsshell::MySession::setWhiteColor );
+  s->addCommand("set_last_color",        &gpsshell::MySession::setLastColor );
+  s->addCommand("set_verbose",           &gpsshell::MySession::setVerbose );
+  // --- commands rerated with opening books
+  s->addCommand("set_openingbook %file", &gpsshell::MySession::setOpeningBook );
+  s->addCommand("oshow",                 &gpsshell::MySession::openingShow );
+  s->addCommand("onext",                 &gpsshell::MySession::openingNext );
+  s->addCommand("onext_random_level",    &gpsshell::MySession::openingNextRandomLevel );
+  s->addCommand("onext_random_weight",   &gpsshell::MySession::openingNextRandomWeight );
+  s->addCommand("oinclude",              &gpsshell::MySession::openingInclude );
+  s->addCommand("oshow_shortest_lines",  &gpsshell::MySession::openingShowShortestLines);
+  // --- commands rerated with ignore lists
+  s->addCommand("set_ignorelists %file", &gpsshell::MySession::setIgnoreList );
+  s->addCommand("ignorelist_show",       &gpsshell::MySession::ignoreListShow );
+  s->addCommand("ignorelist_showall",    &gpsshell::MySession::ignoreListShowAll );
+  s->addCommand("ignorelist_next",       &gpsshell::MySession::ignoreListNext );
+  s->addCommand("ignorelist_prev",       &gpsshell::MySession::ignoreListPrev );
+  s->addCommand("ignorelist_first",      &gpsshell::MySession::ignoreListFirst );
+  s->addCommand("ignorelist_last",       &gpsshell::MySession::ignoreListLast );
+#ifdef OSL_SMP
+  s->addCommand("set_num_cpus",          &gpsshell::MySession::setNumCPUs );
+#endif
+}
+
+void gpsshell::
+MySession::addCommand(const std::string& arg1, MemberFunc arg2)
+{
+  advanced_completers.push_back(MyElement(arg1, arg2));
+}
+
+class LookupFunctor
+{
+  const std::vector<std::string>& params;
+
+public:
+  // Creates a functor and memorises a refence to tokens
+  LookupFunctor(const std::vector<std::string>& _params) :
+    params(_params)
+  {}
+
+  // Compares the first token only
+  bool operator()(const gpsshell::MySession::MyElement&  element) const
+  {
+    if (params.empty())
+      return false;
+
+    // accept parital match
+    return strncmp(params.begin()->c_str(),
+                   static_cast<std::string>(element).c_str(),
+                   params.begin()->size()) == 0;
+  }
+};
+
+bool gpsshell::MySession::executeCommand(const std::vector<std::string>& tokens)
+{
+  MyContainer::iterator found = 
+    find_if(advanced_completers.begin(), 
+            advanced_completers.end(), 
+            LookupFunctor(tokens));
+  if (found == advanced_completers.end()) {
+    std::cout << 
+      "Unknown command. Type 'help' for the list of acceptable commands" 
+      << std::endl;
+    return false;
+  }
+
+  if (found->second != 0) {
+    MemberFunc f = found->second; // execute the action
+    f(this, tokens);
+    return true;
+  }
+  return false;
+}
+
+void gpsshell::
+MySession::pushBoard()
+{
+  if (!board->isInitialState())
+  {
+    boards.push_back(*board);
+  }
+}
+
+void gpsshell::
+MySession::popBoard()
+{
+   if (boards.empty())
+     return;
+   *board = boards.back();
+   boards.pop_back();
+}
+
+void gpsshell::
+MySession::help(const std::vector<std::string>& /*params*/)
+{
+  std::cout << "List of the command variations:" << std::endl;
+  for (MyContainer::const_iterator k=advanced_completers.begin();
+        k != advanced_completers.end(); ++k)
+  {
+    std::cout << static_cast<const std::string&>(*k) << std::endl;
+  }
+  std::cout << "Press Ctrl+D for gracefull exit" << std::endl;
+}
+
+void gpsshell::
+MySession::rollBack(const std::vector<std::string>& /*params*/)
+{
+  popBoard();
+}
+
+bool gpsshell::
+MySession::expandTildaInPath(const std::string& in,
+                             std::string& out)
+{
+  if (in.empty())
+    return false;
+
+  if (in[0] == '~') {
+    if (!getenv("HOME")) {
+      return false;
+    }
+    out = std::string(getenv("HOME")) + in.substr(1);
+  } else {
+    out = in;
+  }
+  return true;
+}
+
+void gpsshell::
+MySession::open(const std::vector<std::string>& params)
+{
+  if (params.size() < 2) {
+    std::cout << "The open command supposes a csa or kif file name" << std::endl;
+    return;
+  }
+  if (params[1].find("http://") == 0) {
+    openurl(params);
+    return;
+  }
+  std::string path_str;
+  if (!expandTildaInPath(params[1], path_str)) {
+    std::cout << "Invalid file path: " << params[1] << std::endl;
+    return;
+  }
+
+  const boost::filesystem::path path(path_str);
+  if (!boost::filesystem::exists(path)) {
+    std::cout << "File not found: " << path << std::endl;
+    return;
+  }
+  const std::string ext = boost::filesystem::extension(path);
+
+  if (boost::algorithm::iequals(".csa", ext))
+  {
+    const osl::CsaFile file(path.native_file_string());
+    const osl::record::Record record = file.getRecord();
+    osl::vector<osl::Move> moves;
+    osl::vector<int> time;
+    osl::vector<std::string> comments;
+    osl::vector<osl::record::SearchInfo> search_info;
+    record.getMoves(moves, time, comments, search_info);
+    board->setMoves(file.getInitialState(), moves);
+    board->setTime(time);
+    board->setComments(comments);
+    board->setSearchInfo(search_info);
+    if (params.size() == 3)
+      board->next(boost::lexical_cast<size_t>(params[2]));
+  }
+  else if (boost::algorithm::iequals(".usi", ext))
+  {
+    const osl::UsiFile file(path.native_file_string());
+    const osl::vector<osl::Move> moves = file.getRecord().getMoves();
+    board->setMoves(file.getInitialState(), moves);
+  }
+  else if (boost::algorithm::iequals(".ki2", ext))
+  {
+    const osl::Ki2File file(path.native_file_string());
+    const osl::vector<osl::Move> moves = file.getRecord().getMoves();
+    board->setMoves(file.getInitialState(), moves);
+  }
+  else if (boost::algorithm::iequals(".kif", ext) 
+	   && osl::KakinokiFile::isKakinokiFile(path.native_file_string()))
+  {
+    const osl::KakinokiFile file(path.native_file_string());
+    const osl::record::Record record = file.getRecord();
+    osl::vector<osl::Move> moves;
+    osl::vector<int> time;
+    osl::vector<std::string> comments;
+    osl::vector<osl::record::SearchInfo> search_info;
+    record.getMoves(moves, time, comments, search_info);
+    board->setMoves(file.getInitialState(), moves);
+    board->setComments(comments);
+  }
+  else if (boost::algorithm::iequals(".kif", ext))
+  {
+    size_t index = 0;
+    if (params.size() == 3)
+      index = boost::lexical_cast<size_t>(params[2]);
+    osl::KisenFile file(path.native_file_string());
+    osl::KisenIpxFile ipx(file.ipxFileName());
+    if (index >= file.size())
+    {
+      std::cout << "Error: Out of range " << index << "/" << file.size()-1 <<std::endl;
+      return;
+    }
+      std::cout << "Opened " << index << "/" << file.size()-1 << "\n"
+                << "  StartDate: " << ipx.getStartDate(index) << "\n";
+    const osl::Player both[] = {osl::BLACK, osl::WHITE};
+    BOOST_FOREACH(const osl::Player p, both) {
+      std::cout << "  " << p << ": "
+                << osl::misc::sjis2euc(ipx.getPlayer(index, p))
+                << "@" << ipx.getRating(index, p)
+                << " [" << osl::misc::sjis2euc(ipx.getTitle(index, p))  << "]\n";
+    }
+
+    const osl::vector<osl::Move> moves = file.getMoves(index);
+    board->setMoves(file.getInitialState(), moves);
+  }
+  board->showState();
+}
+
+void gpsshell::
+MySession::usiposition(const std::vector<std::string>& params)
+{
+  std::string all = params[0];
+  for (size_t i=1; i<params.size(); ++i)
+    all += " " + params[i];
+  osl::NumEffectState initial_state;
+  osl::vector<osl::Move> moves;
+  try {
+    osl::record::usi::parse(all.substr(8), initial_state, moves);
+  }
+  catch (std::exception& e) {
+    std::cerr << "usi parse error " << e.what() << "\n";
+    return;
+  }
+  board->setMoves(initial_state, moves);
+  board->showState();
+}
+
+void gpsshell::
+MySession::openurl(const std::vector<std::string>& params)
+{
+  if (params.size() < 2) {
+    std::cout << "the openurl command supposes a url" << std::endl;
+    return;
+  }
+
+  const std::string& url = params[1];
+  const boost::filesystem::path temp_file 
+    = cache_dir / boost::algorithm::replace_all_copy(url, "/", "_");
+  if (gpsshell::getFileOverHttp(url, temp_file.native_file_string()))
+    return;
+  std::vector<std::string> tokens_to_pass;
+  tokens_to_pass.push_back("open");
+  tokens_to_pass.push_back(temp_file.native_file_string());
+  if (params.size() == 3)
+    tokens_to_pass.push_back(params[2]); // index
+  open(tokens_to_pass);
+}
+
+/**
+ * usage: next [step]
+ */
+void gpsshell::
+MySession::next(const std::vector<std::string>& params)
+{
+  int distance = 1;
+  if (params.size() > 1) {
+    std::istringstream is(params[1]);
+    is >> distance;
+  }
+  for (int i=0; i<distance; ++i)
+    board->next();
+  board->showState();
+}
+
+void gpsshell::
+MySession::prev(const std::vector<std::string>& params)
+{
+  int distance = 1;
+  if (params.size() > 1) {
+    std::istringstream is(params[1]);
+    is >> distance;
+  }
+  for (int i=0; i<distance; ++i)
+    board->prev();
+  board->showState();
+}
+
+void gpsshell::
+MySession::first(const std::vector<std::string>& /*params*/)
+{
+  board->first();
+  board->showState();
+}
+
+void gpsshell::
+MySession::last(const std::vector<std::string>& /*params*/)
+{
+  board->last();
+  board->showState();
+}
+
+void gpsshell::
+MySession::history(const std::vector<std::string>& /*params*/)
+{
+  board->showHistory();
+}
+
+void gpsshell::
+MySession::move(const std::vector<std::string>& params)
+{
+  if (params.size() < 2) {
+    std::cout << "The move command supposes a move string" << std::endl;
+    return;
+  }
+  for (size_t i=1; i<params.size(); ++i) {
+    const std::string move_string = adjust_move_string(params[i], board->getState());
+    osl::Move move;
+    try {
+      move = osl::record::csa::strToMove(move_string, board->getState());
+    }
+    catch (std::runtime_error& e) {
+      std::cerr << "parse error " << e.what() << "\n";
+      return;
+    }
+    if (!move.isValid() || ! board->getState().isValidMove(move))
+    {
+      std::cout << "Invalid move: " << move << std::endl;
+      return;
+    }
+    if (!board->isEndOfMoves())
+    {
+      pushBoard();
+      board->shrink();
+    }
+    board->move(move);
+    board->showState();
+  }
+}
+
+void gpsshell::
+MySession::eval(const std::vector<std::string>& params)
+{
+  std::string name = "test";
+  if (params.size() >= 2)
+    name = params[1];
+  board->showEval(name);
+}
+
+void gpsshell::
+MySession::recorddb(const std::vector<std::string>& params)
+{
+#ifdef USE_TOKYO_CABINET
+  osl::NumEffectState state = board->getState();
+  int win, loss, gps_win, gps_loss, bonanza_win, bonanza_loss;
+  gpsshogi::recorddb::query(state, win, loss, gps_win, gps_loss, bonanza_win, bonanza_loss);
+  if (win + loss)
+    std::cout << "¥×¥í " << win << "¾¡" << loss << "ÇÔ " << 100.0*win/(win+loss) << "%" << std::endl;
+  if (gps_win + gps_loss)
+    std::cout << "GPS v.s. Bonanza " << gps_win << "¾¡" << gps_loss << "ÇÔ "
+	      << 100.0*gps_win/(gps_win+gps_loss) << "%" << std::endl;
+  if (bonanza_win + bonanza_loss)
+    std::cout << "Bonanza v.s. GPS " << bonanza_win << "¾¡" << bonanza_loss << "ÇÔ "
+	      << 100.0*bonanza_win/(bonanza_win+bonanza_loss) << "%" << std::endl;
+#endif
+}
+
+void gpsshell::
+MySession::search(const std::vector<std::string>& params)
+{
+  static const size_t time_default = 30;
+  static size_t time = time_default;
+  if (params.size() >= 2) 
+  {
+    try 
+    {
+      time = boost::lexical_cast<size_t>(params[1]);
+    } 
+    catch (boost::bad_lexical_cast& blc) 
+    {
+      std::cerr << blc.what() << std::endl;
+      std::cerr << "USAGE: search <time_in_sec>" << std::endl
+                << "time is now " << time << " "
+                << "(default: " << time_default << ")"
+                << std::endl;
+      return;
+    }
+  }
+
+  std::ostringstream os;
+  os << board->getState();
+  char move[8] =  {'\0'};
+  ::search(os.str().c_str(), time, verbose, move);
+  std::cout << move << std::endl;
+}
+
+/**
+ * Show an evaluation value after quiecense search.
+ */
+void gpsshell::
+MySession::qsearch(const std::vector<std::string>& params)
+{
+  using namespace osl;
+  using namespace osl::search;
+  using namespace osl::misc;
+  typedef QuiescenceSearch2<eval::ml::OpenMidEndingEval> qsearch_t;
+
+  static const int depth_default = -2;
+  static int depth = depth_default;
+
+  if (params.size() >= 2) {
+    try {
+      depth = boost::lexical_cast<int>(params[1]);
+    } 
+    catch (boost::bad_lexical_cast& blc) {
+      std::cerr << blc.what() << std::endl;
+      std::cerr << "USAGE: qsearch [depth]\n"
+                << "  depth: depth [default=" << depth_default << "]\n"
+                << "\n"
+                << "Queicense-search the current state\n"
+                << std::endl;
+      return;
+    }
+  }
+
+  const NumEffectState state(board->getState());
+  SimpleHashTable table(1000000, depth, verbose);
+  SearchState2Core::checkmate_t  checkmate_searcher;
+  SearchState2Core core(state, checkmate_searcher);
+  qsearch_t qs(core, table);
+  eval::ml::OpenMidEndingEval ev(state);
+
+  const Move last_move = board->getCurrentMove();
+  const int val = qs.search(state.getTurn(), ev, last_move, 4);
+  const int normalized_val = static_cast<int>(val*200.0/eval::ml::OpenMidEndingEval::captureValue(newPtypeO(WHITE,PAWN)));
+  std::cout << normalized_val << std::endl;
+}
+
+void gpsshell::
+MySession::checkmate_attack(const std::vector<std::string>& params)
+{
+  static const size_t limit_default = 20000000;
+  int limit = limit_default;
+  if (params.size() >= 2) 
+  {
+    try 
+    {
+      limit = boost::lexical_cast<size_t>(params[1]);
+    } 
+    catch (boost::bad_lexical_cast& blc) 
+    {
+      std::cerr << blc.what() << std::endl;
+      std::cerr << "USAGE: checkmate_attack <limit>" << std::endl
+                << "limit is now " << limit << " "
+                << "(default: " << limit_default << ")"
+                << std::endl;
+      return;
+    }
+  }
+  
+  std::ostringstream os;
+  os << board->getState();
+  char move[8] = { '\0' };
+  const int ret = ::checkmate_attack(os.str().c_str(), limit, move);
+  if (ret)
+  {
+    std::cout << "Checkmate " << move << std::endl;
+    std::cout << "node count " << limit << std::endl;
+  }
+  else
+    std::cout << "No checkmate found" << std::endl;
+}
+
+void gpsshell::
+MySession::checkmate_escape(const std::vector<std::string>& params)
+{
+  static const size_t limit_default = 20000000;
+  static size_t limit = limit_default;
+  if (params.size() >= 2) 
+  {
+    try 
+    {
+      limit = boost::lexical_cast<size_t>(params[1]);
+    } 
+    catch (boost::bad_lexical_cast& blc) 
+    {
+      std::cerr << blc.what() << std::endl;
+      std::cerr << "USAGE: checkmate_escape <limit>" << std::endl
+                << "limit is now " << limit << " "
+                << "(default: " << limit_default << ")"
+                << std::endl;
+      return;
+    }
+  }
+  
+  std::ostringstream os;
+  os << board->getState();
+  const int ret = ::checkmate_escape(os.str().c_str(), limit);
+  if (ret)
+    std::cout << "Losing (Checkmated)" << std::endl;
+  else
+    std::cout << "No checkmate found" << std::endl;
+}
+
+void gpsshell::
+MySession::threatmate(const std::vector<std::string>& params)
+{
+  static const size_t limit_default = 20000000;
+  int limit = limit_default;
+  if (params.size() >= 2) 
+  {
+    try 
+    {
+      limit = boost::lexical_cast<size_t>(params[1]);
+    } 
+    catch (boost::bad_lexical_cast& blc) 
+    {
+      std::cerr << blc.what() << std::endl;
+      std::cerr << "USAGE: checkmate_attack <limit>" << std::endl
+                << "limit is now " << limit << " "
+                << "(default: " << limit_default << ")"
+                << std::endl;
+      return;
+    }
+  }
+  
+  std::ostringstream os;
+  osl::NumEffectState state = board->getState();
+  state.changeTurn();
+  os << state;
+  char move[8] = { '\0' };
+  const int ret = ::checkmate_attack(os.str().c_str(), limit, move);
+  if (ret)
+  {
+    std::cout << "Threatmate " << move << std::endl;
+    std::cout << "node count " << limit << std::endl;
+  }
+  else
+    std::cout << "No checkmate found" << std::endl;
+}
+
+void gpsshell::
+MySession::generateMoves(const std::vector<std::string>& params)
+{
+  static int limit = 1000;
+  if (params.size() > 1) {
+    std::istringstream is(params[1]);
+    is >> limit;
+  }
+  static osl::search::SearchState2::checkmate_t checkmate;
+  const osl::NumEffectState state = board->getState();
+  osl::search::SearchState2 sstate(state, checkmate);
+  osl::search::MoveGenerator generator;
+  generator.initOnce();
+  osl::search::SimpleHashRecord record;
+  generator.init(limit, &record, osl::eval::ml::OpenMidEndingEval(state),
+		 state, true, osl::Move());
+  osl::MoveLogProbVector moves;
+  generator.generateAll(state.getTurn(), sstate, moves);
+
+  osl::RatingEnv e;
+  e.make(state);
+  osl::RatedMoveVector rated_moves;
+  osl::rating::StandardFeatureSet::instance().generateRating(state, e, limit, rated_moves);
+
+  std::cout << "limit " << limit << "\n";
+  for (size_t i=0; i<moves.size(); ++i) {
+    std::cout << osl::record::csa::show(moves[i].getMove()) 
+	      << "  " << moves[i].getLogProb();
+    const osl::RatedMove *r = rated_moves.find(moves[i].getMove());
+    if (r) {
+      std::cout << "  " << r->rating() << "  " << r->optimisticRating();
+    }
+    std::cout << "\n";
+  }
+}
+
+void gpsshell::
+MySession::generateLegalMoves(const std::vector<std::string>& params)
+{
+  const osl::NumEffectState state = board->getState();
+  osl::MoveVector moves;
+  osl::LegalMoves::generate(state, moves);
+  BOOST_FOREACH(osl::Move m, moves)
+    std::cout << osl::record::csa::show(m) << "\n";
+}
+
+void gpsshell::
+MySession::rating(const std::vector<std::string>& params)
+{
+  static int min_rate = -200;
+  if (params.size() > 1) {
+    std::istringstream is(params[1]);
+    is >> min_rate;
+  }
+  static const osl::rating::StandardFeatureSet& fs=osl::rating::StandardFeatureSet::instance();
+  const osl::NumEffectState state = board->getState();
+  osl::RatingEnv e;
+  e.make(state);
+  osl::RatedMoveVector moves;
+  fs.generateRating(state, e, 1400, moves);
+  for (size_t i=0; i<moves.size(); ++i) {
+    if (moves[i].rating() < min_rate)
+      break;
+    std::cout << osl::record::csa::show(moves[i].move()) 
+	      << "  " << moves[i].rating() 
+	      << "  " << moves[i].optimisticRating() 
+	      << "\n";
+  }
+}
+
+void gpsshell::
+MySession::annotate(const std::vector<std::string>& params)
+{
+  static osl::rating::StandardFeatureSet fs;
+
+  if (params.size() != 2) {
+    std::cout << "The annotate command supposes a move string" << std::endl;
+    return;
+  }
+  const std::string move_string = adjust_move_string(params[1], board->getState());
+  osl::Move move;
+  try {
+    move = osl::record::csa::strToMove(move_string, board->getState());
+  }
+  catch (std::runtime_error& e) {
+    std::cerr << "parse error " << e.what() << "\n";
+    return;
+  }
+  const osl::NumEffectState state = board->getState();
+  if (!move.isValid() || !state.isValidMove(move)) {
+    std::cout << "Invalid move: " << move << std::endl;
+    return;
+  }
+
+  osl::RatingEnv env;
+  env.make(state);
+  osl::RatedMoveVector moves;
+  fs.generateRating(state, env, 1400, moves);
+  if (const osl::RatedMove *found = moves.find(move)) {
+    std::cout << found->rating() << " ";
+  }
+  std::cout << "[ " << fs.annotate(state, env, move) << " ]\n";
+  const int see = osl::PieceEval::computeDiffAfterMoveForRP(state, move);
+  std::cout << "see " << see << "\n";
+}
+
+void gpsshell::
+MySession::showStates(const std::vector<std::string>& /*params*/)
+{
+  while(board->next())
+    board->showState();
+}
+
+void gpsshell::
+MySession::csaShow(const std::vector<std::string>& params)
+{
+  if (params.size() == 1) {
+    std::cout << board->getState();
+    return;
+  }
+  std::ofstream os(params[1].c_str());
+  os << board->getState();
+}
+
+void gpsshell::
+MySession::usiShow(const std::vector<std::string>& params)
+{
+  if (params.size() == 1) {
+    std::cout << "position " 
+	      << osl::record::usi::show(board->getState())
+	      << std::endl;
+    return;
+  }
+  std::ofstream os(params[1].c_str());
+  os << "position " 
+     << osl::record::usi::show(board->getState())
+     << std::endl;
+}
+void gpsshell::
+MySession::usiHistory(const std::vector<std::string>& /*params*/)
+{
+  board->showUsiHistory();
+}
+
+void gpsshell::
+MySession::myshogi(const std::vector<std::string>& params)
+{
+  if (params.size() == 1) {
+    std::cout << osl::record::myshogi::show(board->getState());
+    return;
+  }
+  std::ofstream os(params[1].c_str());
+  os << osl::record::myshogi::show(board->getState());
+}
+
+void gpsshell::
+MySession::setBlackColor(const std::vector<std::string>& params)
+{
+  if (params.size() != 2)
+    return;
+
+  const std::string& color_name = params[1];
+  osl::record::Color color = osl::record::Color::colorFor(color_name);
+  board->setBlackColor(color);
+  board->showState();
+}
+
+void gpsshell::
+MySession::setWhiteColor(const std::vector<std::string>& params)
+{
+  if (params.size() != 2)
+    return;
+
+  const std::string& color_name = params[1];
+  osl::record::Color color = osl::record::Color::colorFor(color_name);
+  board->setWhiteColor(color);
+  board->showState();
+}
+
+void gpsshell::
+MySession::setLastColor(const std::vector<std::string>& params)
+{
+  if (params.size() != 2)
+    return;
+
+  const std::string& color_name = params[1];
+  osl::record::Color color = osl::record::Color::colorFor(color_name);
+  board->setLastColor(color);
+  board->showState();
+}
+
+void gpsshell::
+MySession::setVerbose(const std::vector<std::string>& params)
+{
+  if (params.size() != 2)
+    return;
+  try 
+  {
+    verbose = boost::lexical_cast<int>(params[1]);
+  } 
+  catch (boost::bad_lexical_cast& blc) 
+  {
+    std::cerr << blc.what() << std::endl;
+    std::cerr << "USAGE: set_verbose verboseness" << std::endl;
+  }
+}
+
+/**
+ * Set an opening book.
+ * @param params a path of a opening book file.
+ */
+void gpsshell::
+MySession::setOpeningBook(const std::vector<std::string>& params)
+{
+  if (params.size() != 2)
+    return;
+
+  std::string path_str;
+  if (!expandTildaInPath(params[1], path_str)) {
+    std::cout << "Invalid file path: " << params[1] << std::endl;
+    return;
+  }
+
+  the_book.reset(new ::gpsshell::Book(path_str));
+}
+
+void gpsshell::
+MySession::openingShow(const std::vector<std::string>& params)
+{
+  if (!the_book)
+    return;
+  static int opeing_show_count = 3; // default value
+  if (params.size() == 2)
+    opeing_show_count = boost::lexical_cast<int>(params[1]);
+  the_book->showState(board->getState(), board->getMovesToCurrent(), opeing_show_count);
+}
+
+void gpsshell::
+MySession::openingNext(const std::vector<std::string>& params)
+{
+  if (!the_book)
+    return;
+  size_t nth = 0; // default value
+  if (params.size() == 2)
+    nth = boost::lexical_cast<size_t>(params[1]);
+
+  const ::gpsshell::WMoveContainer wmoves = 
+    the_book->getMoves(board->getState(), board->getMovesToCurrent());
+  if (wmoves.empty())
+  {
+    std::cout << "There is no next move." << std::endl;
+    return;
+  }
+  if (wmoves.at(0).getWeight() == 0 && params.size() == 1)
+  {
+    // do not visit a zero-weighted move automatically.
+    std::cout << "There is no weighted move. Specify an index (starting with zero) you want to visit.\n";
+    return;
+  }
+  const osl::record::opening::WMove wmove = wmoves.at(std::min(nth, wmoves.size()-1));
+  const std::string move_str = osl::record::csa::show(wmove.getMove());
+  std::vector<std::string> command;
+  command.push_back(params[0]);
+  command.push_back(move_str);
+  move(command);
+}
+
+/**
+ * usage: onext_random_level
+ */
+void gpsshell::
+MySession::openingNextRandomLevel(const std::vector<std::string>& params)
+{
+  if (!the_book)
+    return;
+
+  ::gpsshell::WMoveContainer wmoves = 
+    the_book->getMoves(board->getState(), board->getMovesToCurrent());
+
+  ::gpsshell::deleteLessWeightedMoves(wmoves, 1); // remove zero-weighted moves
+  if (wmoves.empty()) {
+    std::cout << "There is no next move." << std::endl;
+    return;
+  }
+
+  const size_t index = osl::misc::time_seeded_random() % wmoves.size();
+  std::cout << boost::format("selected %2d of %2d move(s) [1,2,...]\n")
+               % (index+1) % wmoves.size();
+  const osl::record::opening::WMove wmove = wmoves.at(index);
+  const std::string move_str = osl::record::csa::show(wmove.getMove());
+  std::vector<std::string> command;
+  command.push_back(params[0]);
+  command.push_back(move_str);
+  move(command);
+}
+
+/**
+ * usage: onext_random_weight [coef]
+ */
+void gpsshell::
+MySession::openingNextRandomWeight(const std::vector<std::string>& params)
+{
+  if (!the_book)
+    return;
+  static int coef = 3;
+  if (params.size() == 2)
+    coef = boost::lexical_cast<int>(params[1]);
+  if (coef <= 0) {
+    std::cout << "coef should be > 0\n";
+    coef = 3;
+    return;
+  }
+
+  ::gpsshell::WMoveContainer wmoves = 
+    the_book->getMoves(board->getState(), board->getMovesToCurrent());
+
+  const int max_weight = ::gpsshell::getMaxWeight(wmoves);
+  int criteria = max_weight / coef;
+  if (criteria < 1)
+    criteria = 1;
+  ::gpsshell::deleteLessWeightedMoves(wmoves, criteria);
+  if (wmoves.empty()) {
+    std::cout << "There is no next move." << std::endl;
+    return;
+  }
+
+  const int sum = ::gpsshell::getSumOfWeights(wmoves);
+  assert(sum>0);
+  const int target_weight = osl::misc::time_seeded_random() % sum;
+  ::gpsshell::WMoveContainer::iterator it = wmoves.begin();
+  for (int total = 0; it != wmoves.end(); ++it) {
+    total += it->getWeight();
+    if (target_weight < total)
+      break;
+  }
+
+  std::cout << boost::format("selected %2d of %2d move(s) [1,2,...]\n")
+               % (std::distance(wmoves.begin(), it) + 1) % wmoves.size();
+  const osl::record::opening::WMove wmove = *it;
+  const std::string move_str = osl::record::csa::show(wmove.getMove());
+  std::vector<std::string> command;
+  command.push_back(params[0]);
+  command.push_back(move_str);
+  move(command);
+}
+
+/**
+ * oinclude <file_name> <n-th move>
+ */
+void gpsshell::
+MySession::openingInclude(const std::vector<std::string>& params)
+{
+  const static std::string USAGE = "USAGE: oinclude <file_name> <n-th move>\n";
+  if (!the_book)
+    return;
+
+  if (params.size() != 3)
+  {
+    std::cerr << USAGE;
+    return;
+  }
+
+  const boost::filesystem::path path(params[1]);
+  const std::string ext = boost::filesystem::extension(path);
+  if (!boost::algorithm::iequals(".csa", ext))
+  {
+    std::cerr << boost::format("Incorrect file name: %s\n") % params[1];
+    std::cerr << USAGE;
+    return;
+  }
+
+  size_t nth_move = 0;
+  try
+  {
+    nth_move = boost::lexical_cast<size_t>(params[2]);
+  }
+  catch (boost::bad_lexical_cast& blc) 
+  {
+    std::cerr << blc.what() << std::endl;
+    std::cerr << "USAGE: oinclude <file_name> <n-th move>" << std::endl;
+    return;
+  }
+
+  try
+  {
+    const osl::CsaFile file(path.native_file_string());
+    const osl::record::Record record = file.getRecord();
+    const osl::vector<osl::Move> moves = record.getMoves();
+
+    if (nth_move > moves.size())
+    {
+      std::cerr << boost::format("Invalid argument. %d is too large for the file %s [%d moves]\n")
+                   % nth_move % path.native_file_string() % moves.size();
+      std::cerr << USAGE;
+      return;
+    }
+
+    osl::SimpleState state((osl::HIRATE));
+    BOOST_FOREACH(const osl::Move& move, moves)
+    {
+      osl::ApplyMoveOfTurn::doMove(state, move);
+    }
+
+    osl::Player self = nth_move % 2 == 1 ? osl::BLACK : osl::WHITE;
+    const boost::shared_ptr<osl::record::opening::WeightedBook> book = 
+      the_book->getWeightedBook();
+    const int rc =  book->getStateIndex(state, false, self);
+    if (rc == -1)
+    {
+      std::cout << "The state is not found in the book\n";
+    }
+    else
+    {
+      std::cout << "The state is included in the book\n";
+    }
+  }
+  catch (osl::record::csa::CsaIOError& e)
+  {
+    std::cerr << boost::format("Failed to open the csa file: %s\n") % path.native_file_string();
+    std::cerr << USAGE;
+    return;
+  }
+}
+
+/**
+ * Show the N shortest lines in a book.
+ * command: oshow_shortest_lines [top_n]
+ */
+void gpsshell::
+MySession::openingShowShortestLines(const std::vector<std::string>& params)
+{
+  const static std::string USAGE = "USAGE: oshow_shortest_lines [top_n]\n";
+  if (!the_book)
+    return;
+
+  if (params.size() >= 3) {
+    std::cerr << USAGE;
+    return;
+  }
+
+  static int TOPN = 3; // default value
+  if (params.size() == 2)
+    TOPN = boost::lexical_cast<int>(params[1]);
+
+  boost::shared_ptr<osl::record::opening::WeightedBook> book = the_book->getWeightedBook();
+
+  std::vector<gpsshell::VisitFlag> history(book->getTotalState(), gpsshell::UNVISITED);
+  std::deque<gpsshell::VisitState> fronts;
+  fronts.push_back(gpsshell::VisitState(book->getStartState()));
+  
+  int temp_top = TOPN; 
+  while (!fronts.empty()) {
+    gpsshell::VisitState vs = fronts.front(); 
+    fronts.pop_front();
+    history[vs.state_index] = gpsshell::VISITED;
+
+    const osl::record::opening::WeightedBook::WMoveContainer wmoves = book->getMoves(vs.state_index, false);
+    if (wmoves.empty()) {
+      // found a leaf node!
+      std::cout << "\n";
+      BOOST_FOREACH(const osl::Move& m, vs.moves) {
+        std::cout << osl::record::csa::show(m);
+      }
+      std::cout << "\n";
+      the_book->showState(book->getBoard(vs.state_index), vs.moves, 3);
+      if (--temp_top < 1) 
+        break; // exit the whole loop
+      else
+        continue;
+    }
+
+    BOOST_FOREACH(const osl::record::opening::WMove& wmove, wmoves) {
+      const int next_index = wmove.getStateIndex();
+      if (! history[next_index] == gpsshell::UNVISITED)
+        continue;
+
+      gpsshell::VisitState next(next_index);
+      next.moves = vs.moves; // copy
+      next.moves.push_back(wmove.getMove());
+      fronts.push_back(next);
+      history[next_index] = ENTERED;
+    } // for wmoves
+  } // while
+}
+
+void gpsshell::
+MySession::setIgnoreList(const std::vector<std::string>& params)
+{
+  if (params.size() != 2) {
+    std::cerr << "set_ignorelists filename\n";
+    return;
+  }
+  const std::string& path = params[1];
+  the_ignorelist.openFile(path);
+}
+
+void gpsshell::
+MySession::ignoreListShow(const std::vector<std::string>& params)
+{
+  if (the_ignorelist.isEmpty()) {
+    std::cerr << "set \"set_ignorelists filename\" first\n";
+    return;
+  }
+  const gpsshell::IgnoreList::index_t index = the_ignorelist.getCurrentIndex();
+  std::vector<std::string> args;
+  args.push_back("open");
+  args.push_back(index.get<0>().file_string());
+  args.push_back(boost::lexical_cast<std::string>(index.get<1>()));
+  const std::string& comment = index.get<2>();
+  if (!comment.empty())
+  std::cout << boost::format("%s\n") % comment;
+
+  std::cout << boost::format("%s %s\n")
+               % args[1] % args[2];
+  open(args);
+}
+
+void gpsshell::
+MySession::ignoreListNext(const std::vector<std::string>& params)
+{
+  if (!the_ignorelist.hasNext())
+  {
+    std::cout << "There is no next game.\n";
+    return;
+  }
+
+  the_ignorelist.next();
+  std::vector<std::string> args;
+  args.push_back("ignorelist_show");
+  ignoreListShow(args);
+}
+
+void gpsshell::
+MySession::ignoreListPrev(const std::vector<std::string>& params)
+{
+  if (!the_ignorelist.hasPrev())
+  {
+    std::cout << "There is no previous game.\n";
+    return;
+  }
+
+  the_ignorelist.prev();
+  std::vector<std::string> args;
+  args.push_back("ignorelist_show");
+  ignoreListShow(args);
+}
+
+void gpsshell::
+MySession::ignoreListFirst(const std::vector<std::string>& params)
+{
+  if (the_ignorelist.isEmpty()) {
+    std::cerr << "set \"set_ignorelists filename\" first\n";
+    return;
+  }
+  the_ignorelist.first();
+  std::vector<std::string> args;
+  args.push_back("ignorelist_show");
+  ignoreListShow(args);
+}
+
+void gpsshell::
+MySession::ignoreListLast(const std::vector<std::string>& params)
+{
+  if (the_ignorelist.isEmpty()) {
+    std::cerr << "set \"set_ignorelists filename\" first\n";
+    return;
+  }
+  the_ignorelist.last();
+  std::vector<std::string> args;
+  args.push_back("ignorelist_show");
+  ignoreListShow(args);
+}
+
+void gpsshell::
+MySession::ignoreListShowAll(const std::vector<std::string>& params)
+{
+  if (the_ignorelist.isEmpty()) {
+    std::cerr << "set \"set_ignorelists filename\" first\n";
+    return;
+  }
+  the_ignorelist.first();
+  std::vector<std::string> args;
+  args.push_back("ignorelist_show");
+  ignoreListShow(args);
+  while (the_ignorelist.hasNext())
+  {
+    args.clear();
+    args.push_back("ignorelist_next");
+    ignoreListNext(args);
+
+    std::cout << "\n";
+  }
+}
+
+#ifdef OSL_SMP
+void gpsshell::
+MySession::setNumCPUs(const std::vector<std::string>& params)
+{
+  if (params.size() != 2)
+    return;
+  try 
+  {
+    const int num_cpus = boost::lexical_cast<int>(params[1]);
+    osl::OslConfig::setNumCPUs(num_cpus);
+  } 
+  catch (boost::bad_lexical_cast& blc) 
+  {
+    std::cerr << blc.what() << std::endl;
+    std::cerr << "USAGE: set_num_cpus #cpus" << std::endl;
+  }
+}
+#endif
+
+void gpsshell::
+MySession::version(const std::vector<std::string>& params)
+{
+  std::string name = "gpsshogi ";
+#ifdef OSL_SMP
+  name += "(smp) ";
+#endif
+  std::cout << name << gpsshogi::gpsshogi_revision << std::endl;
+}
+
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
