@@ -81,13 +81,17 @@ sub pickup_index ($$$) {
 	$record->{time}   = [$time_black, $time_white];
 	$record->{result} = $result;
 	$record->{reason} = $reason;
-	last
-	  unless (($record->{year} == $year
-		   && $record->{month} >= $mon -1)
-		  || ($record->{year} == $year-1
-		      && ($record->{month} >= $mon+11))
+	if ($filter =~ /-9000/ || $filter =~ /-10800/) {
+	  last unless $record->{year} >= $year-2;
+	} else {
+	  last
+	    unless (($record->{year} == $year
+		     && $record->{month} >= $mon -1)
+		    || ($record->{year} == $year-1
+			&& ($record->{month} >= $mon+11))
 		   );
-	next
+	}
+       	next
 	    if ($user
 		&& $record->{sente} !~ /^$user(@.*)*$/
 		&& $record->{gote} !~ /^$user(@.*)*$/);

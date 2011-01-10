@@ -24,7 +24,7 @@ my %user_month;
 sub make_filename ($) {
     my ($name) = @_;
     $name =~ s|\.\./||g;
-    return $record_base . uri_escape($name);
+    return uri_escape($record_base . $name);
 }
 
 sub write_footer($){
