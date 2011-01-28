@@ -139,7 +139,7 @@ int parseCommandLine(int argc, char **argv,
     assert(each != tokens.end());
     board->setWhiteColor(osl::record::Color::colorFor(*each++));
     assert(each != tokens.end());
-    board->setLastColor(osl::record::Color::colorFor(*each++));
+    board->setLastMoveColor(osl::record::Color::colorFor(*each++));
     assert(each == tokens.end());
   }
   return 1;

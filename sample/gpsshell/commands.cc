@@ -15,6 +15,7 @@
 #include "osl/record/usi.h"
 #include "osl/record/csaRecord.h"
 #include "osl/record/csaIOError.h"
+#include "osl/record/csaString.h"
 #include "osl/record/kisen.h"
 #include "osl/record/ki2.h"
 #include "osl/record/kakinoki.h"
@@ -109,7 +110,7 @@ void setCommandsMain(gpsshell::MySession* s)
   s->addCommand("position",              &gpsshell::MySession::usiposition );
   s->addCommand("set_black_color",       &gpsshell::MySession::setBlackColor );
   s->addCommand("set_white_color",       &gpsshell::MySession::setWhiteColor );
-  s->addCommand("set_last_color",        &gpsshell::MySession::setLastColor );
+  s->addCommand("set_last_color",        &gpsshell::MySession::setLastMoveColor );
   s->addCommand("set_verbose",           &gpsshell::MySession::setVerbose );
   // --- commands rerated with opening books
   s->addCommand("set_openingbook %file", &gpsshell::MySession::setOpeningBook );
@@ -247,6 +248,10 @@ MySession::open(const std::vector<std::string>& params)
     openurl(params);
     return;
   }
+  if (params[1] == "-") {
+    openstdin();
+    return;
+  }
   std::string path_str;
   if (!expandTildaInPath(params[1], path_str)) {
     std::cout << "Invalid file path: " << params[1] << std::endl;
@@ -345,6 +350,29 @@ MySession::usiposition(const std::vector<std::string>& params)
     return;
   }
   board->setMoves(initial_state, moves);
+  board->showState();
+}
+
+void gpsshell::
+MySession::openstdin()
+{
+  std::string lines, line;
+  while (std::getline(std::cin, line)) {
+    if (line == "")
+      break;
+    lines += line + "\n";
+  }
+  const osl::CsaString file(lines.c_str());
+  const osl::record::Record record = file.getRecord();
+  osl::vector<osl::Move> moves;
+  osl::vector<int> time;
+  osl::vector<std::string> comments;
+  osl::vector<osl::record::SearchInfo> search_info;
+  record.getMoves(moves, time, comments, search_info);
+  board->setMoves(file.getInitialState(), moves);
+  board->setTime(time);
+  board->setComments(comments);
+  board->setSearchInfo(search_info);
   board->showState();
 }
 
@@ -467,12 +495,19 @@ MySession::recorddb(const std::vector<std::string>& params)
   int win, loss, gps_win, gps_loss, bonanza_win, bonanza_loss;
   gpsshogi::recorddb::query(state, win, loss, gps_win, gps_loss, bonanza_win, bonanza_loss);
   if (win + loss)
-    std::cout << "¥×¥í " << win << "¾¡" << loss << "ÇÔ " << 100.0*win/(win+loss) << "%" << std::endl;
+    std::cout << IconvConvert::eucToLang("¥×¥í ")
+	      << win << IconvConvert::eucToLang("¾¡")
+	      << loss << IconvConvert::eucToLang("ÇÔ ")
+	      << 100.0*win/(win+loss) << "%" << std::endl;
   if (gps_win + gps_loss)
-    std::cout << "GPS v.s. Bonanza " << gps_win << "¾¡" << gps_loss << "ÇÔ "
+    std::cout << "GPS v.s. Bonanza "
+	      << gps_win << IconvConvert::eucToLang("¾¡")
+	      << gps_loss << IconvConvert::eucToLang("ÇÔ ")
 	      << 100.0*gps_win/(gps_win+gps_loss) << "%" << std::endl;
   if (bonanza_win + bonanza_loss)
-    std::cout << "Bonanza v.s. GPS " << bonanza_win << "¾¡" << bonanza_loss << "ÇÔ "
+    std::cout << "Bonanza v.s. GPS "
+	      << bonanza_win << IconvConvert::eucToLang("¾¡")
+	      << bonanza_loss << IconvConvert::eucToLang("ÇÔ ")
 	      << 100.0*bonanza_win/(bonanza_win+bonanza_loss) << "%" << std::endl;
 #endif
 }
@@ -831,14 +866,14 @@ MySession::setWhiteColor(const std::vector<std::string>& params)
 }
 
 void gpsshell::
-MySession::setLastColor(const std::vector<std::string>& params)
+MySession::setLastMoveColor(const std::vector<std::string>& params)
 {
   if (params.size() != 2)
     return;
 
   const std::string& color_name = params[1];
   osl::record::Color color = osl::record::Color::colorFor(color_name);
-  board->setLastColor(color);
+  board->setLastMoveColor(color);
   board->showState();
 }
 
