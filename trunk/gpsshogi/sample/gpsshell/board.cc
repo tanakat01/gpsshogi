@@ -7,7 +7,9 @@
 #include "osl/record/csa.h"
 #include "osl/record/usi.h"
 #include "osl/threatmate/richPredictor.h"
+#include "osl/misc/iconvConvert.h"
 #include <iostream>
+using osl::IconvConvert;
 
 gpsshell::
 Board::Board()
@@ -17,6 +19,12 @@ Board::Board()
     white_color(osl::record::Color::NONE),
     last_color(osl::record::Color::NONE)
 {
+  static const char *env_term = getenv("TERM");
+  if (env_term && std::string(env_term) != "dumb") {
+    // setBlackColor(osl::record::Color::Green);
+    setWhiteColor(osl::record::Color::Blue);
+    setLastMoveColor(osl::record::Color::Red);
+  }
 }
 
 gpsshell::
@@ -158,17 +166,17 @@ Board::showEval(const std::string& name) const
   {
     osl::progress::ml::NewProgress progress(state);
     osl::eval::ml::OpenMidEndingEval eval(state);
-    std::cout << "É¾²ÁÃÍ: "
+    std::cout << IconvConvert::eucToLang("É¾²ÁÃÍ: ")
 	      << eval.value() << " ("
 	      << eval.openingValue()*progress.maxProgress() << " "
 	      << eval.midgameValue()*progress.maxProgress() << " "
 	      << eval.midgame2Value()*progress.maxProgress() << " "
 	      << eval.endgameValue()*progress.maxProgress() << ")"
 	      << std::endl;
-    std::cout << "¿Ê¹ÔÅÙ: "
+    std::cout << IconvConvert::eucToLang("¿Ê¹ÔÅÙ: ")
 	      << progress.progress() << " / "
 	      << progress.maxProgress() << " "
-	      << progress.progress16().value() << " "
+	      << progress.progress16().value() << " / 16, "
 	      << progress.progress16(osl::BLACK).value() << " "
 	      << progress.progress16(osl::WHITE).value() << " "
 	      << progress.progressAttack(osl::BLACK).value() << " "
@@ -188,7 +196,7 @@ Board::showEval(const std::string& name) const
     if (name != "progress")
       std::cerr << name << " is not supported. use progress instead\n";    
     osl::eval::ProgressEval eval(state);
-    std::cout << "É¾²ÁÃÍ: "
+    std::cout << IconvConvert::eucToLang("É¾²ÁÃÍ: ")
 	      << eval.value() << " ("
 	      << eval.openingValue()*16 << " "
 	      << eval.endgameValue()*16 << " "
@@ -196,7 +204,7 @@ Board::showEval(const std::string& name) const
 	      << eval.minorPieceValue() << ")"
 	      << std::endl;
     osl::progress::Effect5x3 progress(state);
-    std::cout << "¿Ê¹ÔÅÙ: "
+    std::cout << IconvConvert::eucToLang("¿Ê¹ÔÅÙ: ")
 	      << progress.progress16().value() << " "
 	      << progress.progress16(osl::BLACK).value() << " "
 	      << progress.progress16(osl::WHITE).value() << " "
@@ -204,7 +212,7 @@ Board::showEval(const std::string& name) const
   }
   if (current_move > 0 && current_move-1 < moves.size()) {
     osl::threatmate::RichPredictor predictor;
-    std::cout << "µÍ¤á¤í³ÎÎ¨: "
+    std::cout << IconvConvert::eucToLang("µÍ¤á¤í³ÎÎ¨: ")
 	      << predictor.predict(state, moves[current_move-1])
 	      << std::endl;
   }

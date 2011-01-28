@@ -71,6 +71,7 @@ namespace gpsshell
     void help(const std::vector<std::string>& /*params*/);
     void rollBack(const std::vector<std::string>& /*params*/);
     void open(const std::vector<std::string>& params);
+    void openstdin();
     void usiposition(const std::vector<std::string>& params);
     void openurl(const std::vector<std::string>& params);
     void next(const std::vector<std::string>& params);
@@ -100,7 +101,7 @@ namespace gpsshell
 
     void setBlackColor(const std::vector<std::string>& params);
     void setWhiteColor(const std::vector<std::string>& params);
-    void setLastColor(const std::vector<std::string>& params);
+    void setLastMoveColor(const std::vector<std::string>& params);
     void setVerbose(const std::vector<std::string>& params);
 
     void setOpeningBook(const std::vector<std::string>& params);

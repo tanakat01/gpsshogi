@@ -87,7 +87,7 @@
        {
          white_color = color;
        }
-       void setLastColor(const osl::record::Color& color)
+       void setLastMoveColor(const osl::record::Color& color)
        {
          last_color = color;
        }
