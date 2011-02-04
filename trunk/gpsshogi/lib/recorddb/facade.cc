@@ -17,7 +17,7 @@ query(const osl::SimpleState& state, int &pro_win, int& pro_loss,
     std::string filename = osl::OslConfig::home()+"/data/recorddb/pro.tch";
     RecordDB db(filename.c_str(), true);
     std::string key = db.makeKey(state);
-    PositionInfo info;
+    SquareInfo info;
     if (db.get(key, info))
     {
       pro_win = info.win();
@@ -35,7 +35,7 @@ query(const osl::SimpleState& state, int &pro_win, int& pro_loss,
     std::string filename = osl::OslConfig::home()+"/data/recorddb/floodgate.tch";
     RecordDB db(filename.c_str(), true);
     std::string key = db.makeKey(state);
-    PositionInfo info;
+    SquareInfo info;
     if (db.get(key, info))
     {
       gps_win = info.win_by_gps(), gps_loss = info.loss_by_gps();

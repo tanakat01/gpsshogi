@@ -397,7 +397,7 @@ void GoMateThread::operator()()
   NotifyLock lock;
   NumEffectState state(input_state->currentState());
 #if (! defined ALLOW_KING_ABSENCE)
-  if (state.getKingPosition(state.getTurn()).isPieceStand()) {
+  if (state.getKingSquare(state.getTurn()).isPieceStand()) {
     boost::mutex::scoped_lock lk(OslConfig::lock_io);
     std::cout << "checkmate notimplemented\n";
     return;

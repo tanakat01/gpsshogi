@@ -27,19 +27,19 @@ namespace osl
       CheckFilter(const NumEffectState& s, OrigAction & action) 
 	: state(s), action(action) {
       }
-      void simpleMove(Position from,Position to,Ptype ptype, bool isPromote,Player p){
+      void simpleMove(Square from,Square to,Ptype ptype, bool isPromote,Player p){
 	assert(p == P);
 	typedef move_classifier::Check<P> check_t;
 	if(check_t::isDirectCheck(state,ptype,to) ||
 	   move_classifier::OpenCheck<P>::isMember(state,ptype,from,to))
 	  action.simpleMove(from,to,ptype,isPromote,P);
       }
-      void unknownMove(Position from,Position to,Piece p1,Ptype ptype,bool isPromote,Player p){
+      void unknownMove(Square from,Square to,Piece p1,Ptype ptype,bool isPromote,Player p){
 	if(move_classifier::DirectCheck<P>::isMember(state,ptype,to) ||
 	   move_classifier::OpenCheck<P>::isMember(state,ptype,from,to))
 	  action.unknownMove(from,to,p1,ptype,isPromote,P);
       }
-      void dropMove(Position to,Ptype ptype,Player p){
+      void dropMove(Square to,Ptype ptype,Player p){
 	assert(p == P);
 	if(move_classifier::DirectCheck<P>::isMember(state,ptype,to))
 	  action.dropMove(to,ptype,P);

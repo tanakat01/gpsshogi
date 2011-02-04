@@ -33,7 +33,7 @@ namespace osl
 	: prover(p), record(r), oracle(o)
       {
       }
-      void operator()(Position)
+      void operator()(Square)
       {
 	assert(! record->isVisited);
 	(*prover).template defense<P>(record, oracle);
@@ -56,7 +56,7 @@ namespace osl
 	: prover(p), record(r), oracle(o)
       {
       }
-      void operator()(Position)
+      void operator()(Square)
       {
 	assert(! record->isVisited);
 	(*prover).template attack<P>(record, oracle);
@@ -185,10 +185,10 @@ attack(CheckHashRecord *record, const DisproofOracleAttack<P>& oracle)
   check_assert(! record->proofDisproof().isFinal());
 
 #ifndef NDEBUG
-  const Position targetKingPosition
-    =(*state).template getKingPosition<PlayerTraits<P>::opponent>();
+  const Square targetKingSquare
+    =(*state).template getKingSquare<PlayerTraits<P>::opponent>();
   // 逃げる手になっていなかった場合
-  check_assert(! state->hasEffectBy(P,targetKingPosition));
+  check_assert(! state->hasEffectBy(P,targetKingSquare));
 #endif
 
   if (record->sameBoards)
@@ -411,10 +411,10 @@ namespace osl
       ConfirmNoEscape(State *s, bool *r) : state(s), result(r)
       {
       }
-      void operator()(Position)
+      void operator()(Square)
       {
-	const Position defense_king_position
-	  = (*state).template getKingPosition<PlayerTraits<Attacker>::opponent>();
+	const Square defense_king_position
+	  = (*state).template getKingSquare<PlayerTraits<Attacker>::opponent>();
 	*result = state->hasEffectBy(Attacker, defense_king_position);
       }
     };
@@ -456,8 +456,8 @@ defense(CheckHashRecord *record, const DisproofOracleDefense<P>& oracle)
   check_assert(! record->proofDisproof().isFinal());
   check_assert(! record->findLoop(path, table.getTwinTable()));
 #ifdef CHECKMATE_DEBUG
-  const Position attack_king_position=(*state).template getKingPosition<P>();
-  const Position defense_king_position=(*state).template getKingPosition<PlayerTraits<P>::opponent>();
+  const Square attack_king_position=(*state).template getKingSquare<P>();
+  const Square defense_king_position=(*state).template getKingSquare<PlayerTraits<P>::opponent>();
   check_assert(attack_king_position.isPieceStand()
 	       || ! state->hasEffectBy(alt(P),attack_king_position)); // 王手をかけたら自玉が取られる
   check_assert(state->hasEffectBy(P,defense_king_position)); // 王手になってない

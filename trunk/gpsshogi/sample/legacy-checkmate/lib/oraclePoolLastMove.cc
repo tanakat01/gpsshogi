@@ -33,19 +33,19 @@ struct osl::checkmate::OraclePoolLastMove::Table
   /**
    * from と old ptype だけ見る
    */
-  int makeKey(Position king_position, Move last_move) const
+  int makeKey(Square king_position, Move last_move) const
   {
     assert(! last_move.isDrop());
     assert(last_move.player() == defender);
-    int result = king_position.index() * Position::indexMax();
+    int result = king_position.index() * Square::indexMax();
     result += last_move.to().index();
-    result *= Position::indexMax();
+    result *= Square::indexMax();
     result += last_move.from().index();
     result *= PTYPE_SIZE;
     result += last_move.oldPtype();
     return result;
   }
-  const CheckHashRecord *& get(Position king_position, Move last_move)
+  const CheckHashRecord *& get(Square king_position, Move last_move)
   {
     const int key = makeKey(king_position, last_move);
 #ifdef OSL_SMP
@@ -53,7 +53,7 @@ struct osl::checkmate::OraclePoolLastMove::Table
 #endif
     return table[key];
   }
-  const CheckHashRecord * find(Position king_position, Move last_move) const
+  const CheckHashRecord * find(Square king_position, Move last_move) const
   {
     const int key = makeKey(king_position, last_move);
 #ifdef OSL_SMP
@@ -88,7 +88,7 @@ OraclePoolLastMove::addOracle(const SimpleState& state, Move last_move,
   assert(state.getTurn() == alt(oracles->defender));
   if (last_move.isPass())
     return;
-  const Position king_position = state.getKingPosition(oracles->defender);
+  const Square king_position = state.getKingSquare(oracles->defender);
   assert(oracle->hasProofPieces());
   oracles->get(king_position,last_move) = oracle;
 }
@@ -104,7 +104,7 @@ OraclePoolLastMove::findOracle(const SimpleState& state,
   if (last_move.isPass())
     return 0;
   
-  const Position king_position = state.getKingPosition(oracles->defender);
+  const Square king_position = state.getKingSquare(oracles->defender);
   const CheckHashRecord *record = oracles->find(king_position, last_move);
   if (record)
   {
@@ -127,4 +127,5 @@ OraclePoolLastMove::size() const
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2
+// ;;; coding:utf-8
 // ;;; End:

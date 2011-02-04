@@ -131,7 +131,7 @@ AbstractBoard::paintEvent(QPaintEvent *)
       count--;
     if (count > 0)
     {
-      osl::Piece p(player, pt, 0, osl::Position::STAND());
+      osl::Piece p(player, pt, 0, osl::Square::STAND());
       painter.drawPixmap(BLACK_STAND_X + 10, y + 10, pieceToImage(p));
       if (count != 1)
 	painter.drawText(BLACK_STAND_X + 20, y + 30, QString(" %1").arg(count));
@@ -151,7 +151,7 @@ AbstractBoard::paintEvent(QPaintEvent *)
       count--;
     if (count > 0)
     {
-      osl::Piece p(player, pt, 0, osl::Position::STAND());
+      osl::Piece p(player, pt, 0, osl::Square::STAND());
       painter.drawPixmap(x + 10, y + 10, pieceToImage(p));
       if (count != 1)
 	painter.drawText(x + 20, y + 30, QString(" %1").arg(count));
@@ -165,7 +165,7 @@ AbstractBoard::paintEvent(QPaintEvent *)
 	&& !selectedPiece.position().isValid()
 	&& !selectedPiece.ptype() == osl::KING)
       count--;
-    osl::Piece p(osl::BLACK, osl::KING, 0, osl::Position::STAND());
+    osl::Piece p(osl::BLACK, osl::KING, 0, osl::Square::STAND());
     painter.drawPixmap(STAND_SIZE + 10, 10 * BOX_SIZE + 10,
 		       pieceToImage(p));
     if (count != 1)
@@ -179,7 +179,7 @@ AbstractBoard::paintEvent(QPaintEvent *)
 	&& !selectedPiece.position().isValid()
 	&& !selectedPiece.ptype() == osl::KING)
       count--;
-    osl::Piece p(osl::BLACK, osl::PieceStand::order[i], 0, osl::Position::STAND());
+    osl::Piece p(osl::BLACK, osl::PieceStand::order[i], 0, osl::Square::STAND());
     if (count > 0)
       painter.drawPixmap(STAND_SIZE + 10 + BOX_SIZE * (i + 1), 10 * BOX_SIZE + 10,
 			 pieceToImage(p));
@@ -201,8 +201,8 @@ AbstractBoard::isOnBoard(int x, int y) const
     return false;
 }
 
-const osl::Position gpsshogi::gui::
-AbstractBoard::getPosition(int x, int y) const
+const osl::Square gpsshogi::gui::
+AbstractBoard::getSquare(int x, int y) const
 {
   y -= MARGIN_HEAD;
   if (isOnBoard(x, y))
@@ -214,14 +214,14 @@ AbstractBoard::getPosition(int x, int y) const
       board_x = 10 - board_x;
       board_y = 10 - board_y;
     }
-    return osl::Position(board_x, board_y);
+    return osl::Square(board_x, board_y);
   }
   else if (STAND_SIZE <= x &&
 	   x <= STAND_SIZE + BOX_SIZE * ((int)osl::PieceStand::order.size()  + 1) &&
 	   y >= 10 * BOX_SIZE && y <= 11 * BOX_SIZE)
-    return osl::Position(0, 0);
+    return osl::Square(0, 0);
   else
-    return osl::Position::STAND();
+    return osl::Square::STAND();
 }
 
 const osl::Piece gpsshogi::gui::
@@ -237,7 +237,7 @@ AbstractBoard::getPiece(int x, int y)
       board_x = 10 - board_x;
       board_y = 10 - board_y;
     }
-    return getPieceAt(osl::Position(board_x, board_y));
+    return getPieceAt(osl::Square(board_x, board_y));
   }
   else if (STAND_SIZE <= x &&
 	   x <= STAND_SIZE + BOX_SIZE * ((int)osl::PieceStand::order.size()  + 1) &&
@@ -267,7 +267,7 @@ AbstractBoard::getPiece(int x, int y)
 }
 
 const QPoint gpsshogi::gui::
-AbstractBoard::positionToPoint(osl::Position position) const
+AbstractBoard::positionToPoint(osl::Square position) const
 {
   int x = position.x();
   int y = position.y();

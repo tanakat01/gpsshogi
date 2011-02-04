@@ -13,9 +13,9 @@ void gpsshogi::
 PieceKingRelativeFeature::featuresOneNonUniq(const NumEffectState &state,
 					     IndexCacheI<MaxActiveWithDuplication> &feature_count) const
 {
-  const CArray<Position,2> kings = {{ 
-      state.getKingPosition(BLACK),
-      state.getKingPosition(WHITE),
+  const CArray<Square,2> kings = {{ 
+      state.getKingSquare(BLACK),
+      state.getKingSquare(WHITE),
     }};
   for (int i = 0; i < osl::Piece::SIZE; ++i)
   {
@@ -37,9 +37,9 @@ void gpsshogi::
 PieceKingRelativeFeature::featuresOne(const NumEffectState &state,
                  features_one_t &out) const
 {
-  const CArray<Position,2> kings = {{
-      state.getKingPosition(BLACK),
-      state.getKingPosition(WHITE),
+  const CArray<Square,2> kings = {{
+      state.getKingSquare(BLACK),
+      state.getKingSquare(WHITE),
     }};
   CArray<IndexCacheI<80>,2> feature_count;
   for (int i = 0; i < osl::Piece::SIZE; ++i)
@@ -72,9 +72,9 @@ PieceKingRelativeFeature::evalWithUpdateMulti(const NumEffectState& state,
   if (moved.isDrop())
   {
     Player p = moved.player();
-    const int index_attack = index(p, state.getKingPosition(alt(p)),
+    const int index_attack = index(p, state.getKingSquare(alt(p)),
 				   moved.ptype(), moved.to());
-    const int index_defense = index(p, state.getKingPosition(p),
+    const int index_defense = index(p, state.getKingSquare(p),
 				    moved.ptype(), moved.to()) + ONE_DIM;
     for (int i=0; i<N; ++i)
       value[i] +=
@@ -86,9 +86,9 @@ PieceKingRelativeFeature::evalWithUpdateMulti(const NumEffectState& state,
   if (captured != PTYPE_EMPTY)
   {
     const Player p = alt(moved.player());
-    const int index_attack = index(p, state.getKingPosition(alt(p)),
+    const int index_attack = index(p, state.getKingSquare(alt(p)),
 				   captured, moved.to());
-    const int index_defense = index(p, state.getKingPosition(p),
+    const int index_defense = index(p, state.getKingSquare(p),
 				    captured, moved.to()) + ONE_DIM;
     for (int i=0; i<N; ++i)
       value[i] +=
@@ -97,9 +97,9 @@ PieceKingRelativeFeature::evalWithUpdateMulti(const NumEffectState& state,
   }
   {
     const Player p = moved.player();
-    const int index_attack = index(p, state.getKingPosition(alt(p)),
+    const int index_attack = index(p, state.getKingSquare(alt(p)),
 				   moved.oldPtype(), moved.from());
-    const int index_defense = index(p, state.getKingPosition(p),
+    const int index_defense = index(p, state.getKingSquare(p),
 				    moved.oldPtype(), moved.from()) + ONE_DIM;
     for (int i=0; i<N; ++i)
       value[i] -=
@@ -108,9 +108,9 @@ PieceKingRelativeFeature::evalWithUpdateMulti(const NumEffectState& state,
   }
   {
     const Player p = moved.player();
-    const int index_attack = index(p, state.getKingPosition(alt(p)),
+    const int index_attack = index(p, state.getKingSquare(alt(p)),
 				   moved.ptype(), moved.to());
-    const int index_defense = index(p, state.getKingPosition(p),
+    const int index_defense = index(p, state.getKingSquare(p),
 				    moved.ptype(), moved.to()) + ONE_DIM;
     for (int i=0; i<N; ++i)
       value[i] +=
@@ -130,9 +130,9 @@ PieceKingRelativeFeature::evalWithUpdateStages(const NumEffectState& state,
   if (moved.isDrop())
   {
     Player p = moved.player();
-    const int index_attack = index(p, state.getKingPosition(alt(p)),
+    const int index_attack = index(p, state.getKingSquare(alt(p)),
 				   moved.ptype(), moved.to());
-    const int index_defense = index(p, state.getKingPosition(p),
+    const int index_defense = index(p, state.getKingSquare(p),
 				    moved.ptype(), moved.to()) + ONE_DIM;
     if (moved.player() == BLACK)
       value += (w.value(index_attack) + w.value(index_defense));
@@ -144,9 +144,9 @@ PieceKingRelativeFeature::evalWithUpdateStages(const NumEffectState& state,
   if (captured != PTYPE_EMPTY)
   {
     const Player p = alt(moved.player());
-    const int index_attack = index(p, state.getKingPosition(alt(p)),
+    const int index_attack = index(p, state.getKingSquare(alt(p)),
 				   captured, moved.to());
-    const int index_defense = index(p, state.getKingPosition(p),
+    const int index_defense = index(p, state.getKingSquare(p),
 				    captured, moved.to()) + ONE_DIM;
     if (moved.player() == BLACK)
       value += (w.value(index_attack) + w.value(index_defense));
@@ -155,9 +155,9 @@ PieceKingRelativeFeature::evalWithUpdateStages(const NumEffectState& state,
   }
   {
     const Player p = moved.player();
-    const int index_attack = index(p, state.getKingPosition(alt(p)),
+    const int index_attack = index(p, state.getKingSquare(alt(p)),
 				   moved.oldPtype(), moved.from());
-    const int index_defense = index(p, state.getKingPosition(p),
+    const int index_defense = index(p, state.getKingSquare(p),
 				    moved.oldPtype(), moved.from()) + ONE_DIM;
     if (moved.player() == BLACK)
       value -= (w.value(index_attack) + w.value(index_defense));
@@ -166,9 +166,9 @@ PieceKingRelativeFeature::evalWithUpdateStages(const NumEffectState& state,
   }
   {
     const Player p = moved.player();
-    const int index_attack = index(p, state.getKingPosition(alt(p)),
+    const int index_attack = index(p, state.getKingSquare(alt(p)),
 				   moved.ptype(), moved.to());
-    const int index_defense = index(p, state.getKingPosition(p),
+    const int index_defense = index(p, state.getKingSquare(p),
 				    moved.ptype(), moved.to()) + ONE_DIM;
     if (moved.player() == BLACK)
       value += (w.value(index_attack) + w.value(index_defense));
@@ -268,14 +268,14 @@ template <int DIM, bool is_x>
 int gpsshogi::PieceKingRelativeAbsBase<DIM, is_x>::index(
   const NumEffectState &state,
   const PtypeO ptypeO,
-  const Position position) const
+  const Square position) const
 {
   if (is_x)
   {
     // [PTYPE][KING_X (1-5)][X(1-9)][REL_Y(-8-+8)]
     const Player player = getOwner(ptypeO);
-    const Position king =
-      state.getKingPosition(is_attack ? alt(player) : player);
+    const Square king =
+      state.getKingSquare(is_attack ? alt(player) : player);
     const int y = (player == osl::BLACK ? (king.y() - position.y()) : (position.y() - king.y()));
     int normalized_king_x, normalized_piece_x;
     if (king.x() < 5 || (king.x() == 5 && player == BLACK))
@@ -297,8 +297,8 @@ int gpsshogi::PieceKingRelativeAbsBase<DIM, is_x>::index(
   {
     // [PTYPE][KING_Y(1-9)][Y(1-9)][REL_X(-8-+8)]
     const Player player = getOwner(ptypeO);
-    const Position king =
-      state.getKingPosition(is_attack ? alt(player) : player);
+    const Square king =
+      state.getKingSquare(is_attack ? alt(player) : player);
     const int x = (player == osl::BLACK ? (king.x() - position.x()) : (position.x() - king.x()));
     const int king_y = (player == osl::BLACK ? king.y() : 10 - king.y());
     const int piece_y =
@@ -386,12 +386,12 @@ PieceKingRelativeAbs::features(
 int gpsshogi::PieceKingRelativeAbs::index(
   const NumEffectState &state,
   const PtypeO ptypeO,
-  const Position position) const
+  const Square position) const
 {
   // [PTYPE][KING_X(1-9)][KING_Y(1-9)][X(1-9)][Y(1-9)]
   const Player player = getOwner(ptypeO);
-  const Position king =
-    state.getKingPosition(is_attack ? alt(player) : player);
+  const Square king =
+    state.getKingSquare(is_attack ? alt(player) : player);
   const int king_x = (player == osl::BLACK ? king.x() : 10 - king.x());
   const int king_y = (player == osl::BLACK ? king.y() : 10 - king.y());
   const int piece_x =
@@ -409,8 +409,8 @@ int gpsshogi::PieceKingRelativeAbs::index(
 
 
 
-int gpsshogi::SimpleAttackKing::distanceIndex(const osl::Position king,
-					      const osl::Position pos) const
+int gpsshogi::SimpleAttackKing::distanceIndex(const osl::Square king,
+					      const osl::Square pos) const
 {
   return std::max(std::abs(king.x() - pos.x()),
 		  std::abs(king.y() - pos.y())) - 1;
@@ -422,8 +422,8 @@ int gpsshogi::SimpleAttackKing::index(const osl::Ptype ptype,
   return (ptype - osl::PTYPE_PIECE_MIN) * 8  + distanceIndex;
 }
 
-int gpsshogi::SimpleAttackKing::index(const osl::Position king,
-				      const osl::Position pos,
+int gpsshogi::SimpleAttackKing::index(const osl::Square king,
+				      const osl::Square pos,
 				      const osl::Ptype ptype) const
 {
   return index(ptype, distanceIndex(king, pos));
@@ -434,7 +434,7 @@ int gpsshogi::SimpleAttackKing::pieceValue(
   const osl::Piece piece) const
 {
   const osl::Player p = is_attack ? osl::alt(piece.owner()) : piece.owner();
-  osl::Position king = state.getKingPosition(p);
+  osl::Square king = state.getKingSquare(p);
   const int i = index(king, piece.position(), piece.ptype());
   const int value = this->value(i);
   if (piece.owner() == osl::BLACK)
@@ -468,7 +468,7 @@ int gpsshogi::SimpleAttackKing::evalWithUpdate(
     return eval(state);
   }
   const osl::Player p = is_attack ? osl::alt(moved.player()) : moved.player();
-  const osl::Position king = state.getKingPosition(p);
+  const osl::Square king = state.getKingSquare(p);
 
   if (moved.isDrop())
   {
@@ -477,7 +477,7 @@ int gpsshogi::SimpleAttackKing::evalWithUpdate(
   int result = last_value;
   if (osl::isPiece(moved.capturePtype()))
   {
-    result += value(index(state.getKingPosition(osl::alt(p)), moved.to(), moved.capturePtype())) * (moved.player() == osl::BLACK ? 1 : -1);
+    result += value(index(state.getKingSquare(osl::alt(p)), moved.to(), moved.capturePtype())) * (moved.player() == osl::BLACK ? 1 : -1);
   }
   result -= value(index(king, moved.from(), moved.oldPtype())) * (moved.player() == osl::BLACK ? 1 : -1);
   result += value(index(king, moved.to(), moved.ptype())) * (moved.player() == osl::BLACK ? 1 : -1);
@@ -505,7 +505,7 @@ void gpsshogi::SimpleAttackKing::features(
       if (piece.ptype() != ptype || !piece.isOnBoard())
 	continue;
       const osl::Player p = is_attack ? osl::alt(piece.owner()) : piece.owner();
-      distance[distanceIndex(state.getKingPosition(p),
+      distance[distanceIndex(state.getKingSquare(p),
 			     piece.position())] +=
 	(piece.owner() == osl::BLACK) ? 1 : -1;
     }
@@ -549,7 +549,7 @@ const std::string gpsshogi::SimpleAttackKing::name() const
 
 inline
 int gpsshogi::PieceKingRelativeBase::
-pieceValue(const osl::Position king,const osl::Piece piece) const
+pieceValue(const osl::Square king,const osl::Piece piece) const
 {
   const int i = index(piece.owner(), king, piece.position(), piece.ptype());
   const int value = this->value(i);
@@ -565,7 +565,7 @@ int gpsshogi::PieceKingRelativeBase::pieceValue(
   const osl::Piece piece) const
 {
   const osl::Player p = is_attack ? osl::alt(piece.owner()) : piece.owner();
-  osl::Position king = state.getKingPosition(p);
+  osl::Square king = state.getKingSquare(p);
   return pieceValue(king, piece);
 }
 
@@ -573,9 +573,9 @@ int gpsshogi::PieceKingRelativeBase::eval(
   const osl::state::NumEffectState &state) const
 {
   int result = 0;
-  const CArray<Position,2> kings = {{ 
-      state.getKingPosition(BLACK),
-      state.getKingPosition(WHITE),
+  const CArray<Square,2> kings = {{ 
+      state.getKingSquare(BLACK),
+      state.getKingSquare(WHITE),
     }};
   for (int i = 0; i < osl::Piece::SIZE; ++i)
   {
@@ -601,7 +601,7 @@ int gpsshogi::PieceKingRelativeBase::evalWithUpdate(
     return eval(state);
   }
   const osl::Player p = is_attack ? osl::alt(moved.player()) : moved.player();
-  const osl::Position king = state.getKingPosition(p);
+  const osl::Square king = state.getKingSquare(p);
 
   if (moved.isDrop())
   {
@@ -610,7 +610,7 @@ int gpsshogi::PieceKingRelativeBase::evalWithUpdate(
   int result = last_value;
   if (moved.capturePtype() != PTYPE_EMPTY)
   {
-    result += value(index(osl::alt(moved.player()), state.getKingPosition(osl::alt(p)), moved.to(), moved.capturePtype())) * (moved.player() == osl::BLACK ? 1 : -1);
+    result += value(index(osl::alt(moved.player()), state.getKingSquare(osl::alt(p)), moved.to(), moved.capturePtype())) * (moved.player() == osl::BLACK ? 1 : -1);
   }
   result -= value(index(moved.player(), king, moved.from(), moved.oldPtype())) * (moved.player() == osl::BLACK ? 1 : -1);
   result += value(index(moved.player(), king, moved.to(), moved.ptype())) * (moved.player() == osl::BLACK ? 1 : -1);
@@ -634,7 +634,7 @@ void gpsshogi::PieceKingRelativeBase::features(
     const osl::Player p = is_attack ? osl::alt(piece.owner()) : piece.owner();
     const int idx = index(piece.ptype(),
 			  distanceIndex(piece.owner(),
-					state.getKingPosition(p),
+					state.getKingSquare(p),
 					piece.position()));
     double v = (piece.owner()== BLACK) ? 1.0 : -1.0;
     feature_count.add(idx, v);
@@ -661,8 +661,8 @@ int gpsshogi::PieceKingRelative::index(const osl::Ptype ptype,
 }
 
 int gpsshogi::PieceKingRelative::distanceIndex(const osl::Player player,
-				     const osl::Position king,
-				     const osl::Position pos) const
+				     const osl::Square king,
+				     const osl::Square pos) const
 {
   // x is absolute (0-8), y is relative (-8-8)
   const int x = std::abs(pos.x() - king.x());
@@ -696,9 +696,9 @@ gpsshogi::King8EffectBase::effectState(
   const Player defense,
   const Direction dir) const
 {
-  const Position target =
-    Board_Table.nextPosition(defense,
-			     state.getKingPosition(defense),
+  const Square target =
+    Board_Table.nextSquare(defense,
+			     state.getKingSquare(defense),
 			     dir);
   if (!target.isOnBoard() ||
       !state.getPieceAt(target).isEmpty())
@@ -786,14 +786,14 @@ King8EffectBase::featuresNonUniq(
 }
 
 int gpsshogi::
-King8EffectEmptyPosition::index(Piece,
+King8EffectEmptySquare::index(Piece,
 				const Direction dir,
 				EffectState state) const
 {
   return dir * 4 + state;
 }
 
-void gpsshogi::King8EffectEmptyPosition::showSummary(std::ostream &os) const
+void gpsshogi::King8EffectEmptySquare::showSummary(std::ostream &os) const
 {
   os << name() << std::endl;
   for (int i = UL; i <= 7; ++i)
@@ -810,7 +810,7 @@ void gpsshogi::King8EffectEmptyPosition::showSummary(std::ostream &os) const
 }
 
 int gpsshogi::
-King8EffectEmptyPositionY::index(Piece king,
+King8EffectEmptySquareY::index(Piece king,
 				 const Direction dir,
 				 EffectState state) const
 {
@@ -819,7 +819,7 @@ King8EffectEmptyPositionY::index(Piece king,
   return (dir * 4 + state) * 9 + y - 1;
 }
 
-void gpsshogi::King8EffectEmptyPositionY::showAll(std::ostream &os) const
+void gpsshogi::King8EffectEmptySquareY::showAll(std::ostream &os) const
 {
   os << name() << std::endl;
   for (int y = 1; y <= 9; ++y)
@@ -831,7 +831,7 @@ void gpsshogi::King8EffectEmptyPositionY::showAll(std::ostream &os) const
       os << dir << " ";
       for (int j = NO_EFFECT; j <= MORE_EFFECT_KING_ONLY; ++j)
       {
-	os << value(index(Piece::makeKing(BLACK, Position(1, y)),
+	os << value(index(Piece::makeKing(BLACK, Square(1, y)),
 		      dir, static_cast<EffectState>(j))) << " ";
       }
       os << std::endl;
@@ -839,15 +839,15 @@ void gpsshogi::King8EffectEmptyPositionY::showAll(std::ostream &os) const
   }
 }
 
-gpsshogi::King8EffectDefensePositionY::EffectState
-gpsshogi::King8EffectDefensePositionY::effectState(
+gpsshogi::King8EffectDefenseSquareY::EffectState
+gpsshogi::King8EffectDefenseSquareY::effectState(
   const NumEffectState &state,
   const Player defense,
   const Direction dir) const
 {
-  const Position target =
-    Board_Table.nextPosition(defense,
-			     state.getKingPosition(defense),
+  const Square target =
+    Board_Table.nextSquare(defense,
+			     state.getKingSquare(defense),
 			     dir);
   if (!target.isOnBoard() ||
       !state.getPieceAt(target).isOnBoardByOwner(defense))
@@ -866,7 +866,7 @@ gpsshogi::King8EffectDefensePositionY::effectState(
     return LESS_EFFECT;
 }
 
-bool::gpsshogi::King8EffectEmptyPositionDBlocked::isBlocked(
+bool::gpsshogi::King8EffectEmptySquareDBlocked::isBlocked(
   const osl::checkmate::King8Info &info)
 {
   return (info.liberty() & (DirectionTraits<DL>::mask |
@@ -874,7 +874,7 @@ bool::gpsshogi::King8EffectEmptyPositionDBlocked::isBlocked(
 			    DirectionTraits<DR>::mask)) == 0;
 }
 
-bool::gpsshogi::King8EffectEmptyPositionUBlocked::isBlocked(
+bool::gpsshogi::King8EffectEmptySquareUBlocked::isBlocked(
   const osl::checkmate::King8Info &info)
 {
   return (info.liberty() & (DirectionTraits<UL>::mask |
@@ -882,7 +882,7 @@ bool::gpsshogi::King8EffectEmptyPositionUBlocked::isBlocked(
 			    DirectionTraits<UR>::mask)) == 0;
 }
 
-bool::gpsshogi::King8EffectEmptyPositionLBlocked::isBlocked(
+bool::gpsshogi::King8EffectEmptySquareLBlocked::isBlocked(
   const osl::checkmate::King8Info &info)
 {
   return (info.liberty() & (DirectionTraits<UL>::mask |
@@ -890,7 +890,7 @@ bool::gpsshogi::King8EffectEmptyPositionLBlocked::isBlocked(
 			    DirectionTraits<DL>::mask)) == 0;
 }
 
-bool::gpsshogi::King8EffectEmptyPositionRBlocked::isBlocked(
+bool::gpsshogi::King8EffectEmptySquareRBlocked::isBlocked(
   const osl::checkmate::King8Info &info)
 {
   return (info.liberty() & (DirectionTraits<UR>::mask |
@@ -898,15 +898,15 @@ bool::gpsshogi::King8EffectEmptyPositionRBlocked::isBlocked(
 			    DirectionTraits<DR>::mask)) == 0;
 }
 
-gpsshogi::King8EffectDefensePosition::EffectState
-gpsshogi::King8EffectDefensePosition::effectState(
+gpsshogi::King8EffectDefenseSquare::EffectState
+gpsshogi::King8EffectDefenseSquare::effectState(
   const NumEffectState &state,
   const Player defense,
   const Direction dir) const
 {
-  const Position target =
-    Board_Table.nextPosition(defense,
-			     state.getKingPosition(defense),
+  const Square target =
+    Board_Table.nextSquare(defense,
+			     state.getKingSquare(defense),
 			     dir);
   if (!target.isOnBoard() ||
       !state.getPieceAt(target).isOnBoardByOwner(defense))
@@ -933,7 +933,7 @@ void gpsshogi::King25EffectCommon::countEffectAndPieces(
   int &effect,
   int &piece)
 {
-  const Position king = state.getKingPosition(is_attack ? alt(player) : player);
+  const Square king = state.getKingSquare(is_attack ? alt(player) : player);
   const int min_x = std::max(1, king.x() - 2);
   const int max_x = std::min(9, king.x() + 2);
   const int min_y = std::max(1, king.y() - 2);
@@ -945,7 +945,7 @@ void gpsshogi::King25EffectCommon::countEffectAndPieces(
   {
     for (int x = min_x; x <= max_x; ++x)
     {
-      const Position target(x, y);
+      const Square target(x, y);
       count += state.countEffect(player, target);
       mask = mask | state.getEffect(target);
     }
@@ -1060,7 +1060,7 @@ void gpsshogi::King25EffectYCommon::countEffectAndPieces(
   int &king_y)
 {
   const Player king_player = is_attack ? alt(player) : player;
-  const Position king = state.getKingPosition(king_player);
+  const Square king = state.getKingSquare(king_player);
   if (king_player == BLACK)
     king_y = king.y();
   else
@@ -1076,7 +1076,7 @@ void gpsshogi::King25EffectYCommon::countEffectAndPieces(
   {
     for (int x = min_x; x <= max_x; ++x)
     {
-      const Position target(x, y);
+      const Square target(x, y);
       count += state.countEffect(player, target);
       mask = mask | state.getEffect(target);
     }
@@ -1213,7 +1213,7 @@ void gpsshogi::King25EffectXY::countEffectAndPieces(
   int &king_y) const
 {
   const Player king_player = is_attack ? alt(player) : player;
-  const Position king = state.getKingPosition(king_player);
+  const Square king = state.getKingSquare(king_player);
   if (king_player == BLACK)
     king_y = king.y();
   else
@@ -1233,7 +1233,7 @@ void gpsshogi::King25EffectXY::countEffectAndPieces(
   {
     for (int x = min_x; x <= max_x; ++x)
     {
-      const Position target(x, y);
+      const Square target(x, y);
       count += state.countEffect(player, target);
       mask = mask | state.getEffect(target);
     }
@@ -1431,7 +1431,7 @@ template <osl::Player P>
 void gpsshogi::King25Empty::stateOne(const NumEffectState &state,
 				     CArray<int, DIM> &result) const
 {
-  const Position king = state.getKingPosition<P>();
+  const Square king = state.getKingSquare<P>();
   const int min_x = std::max(1, king.x() - 2);
   const int max_x = std::min(9, king.x() + 2);
   const int min_y = std::max(1, king.y() - 2);
@@ -1440,7 +1440,7 @@ void gpsshogi::King25Empty::stateOne(const NumEffectState &state,
   {
     for (int y = min_y; y <= max_y; ++y)
     {
-      Position target(x, y);
+      Square target(x, y);
       if (target.isOnBoard() && isTarget(state, target, P))
       {
 	if (P == BLACK)
@@ -1498,21 +1498,21 @@ void gpsshogi::King25Empty::showSummary(std::ostream &os) const
 }
 
 bool gpsshogi::King25Empty::isTarget(const NumEffectState &state,
-				     const Position pos,
+				     const Square pos,
 				     const Player) const
 {
   return state.getPieceAt(pos).isEmpty();
 }
 
 bool gpsshogi::King25EmptyNoEffect::isTarget(const NumEffectState &state,
-					     const Position pos,
+					     const Square pos,
 					     const Player defense) const
 {
   if (!state.getPieceAt(pos).isEmpty())
     return false;
 
   int defense_effect = state.countEffect(defense, pos);
-  const Position king = state.getKingPosition(defense);
+  const Square king = state.getKingSquare(defense);
   if (std::abs(king.x() - pos.x()) <= 1 &&
       std::abs(king.y() - pos.y()) <= 1)
   {
@@ -1525,8 +1525,8 @@ bool gpsshogi::King25EmptyNoEffect::isTarget(const NumEffectState &state,
 
 
 #ifdef USE_OLD_FEATURE
-int gpsshogi::King25EmptyAbs::index(Position king,
-				    Position target,
+int gpsshogi::King25EmptyAbs::index(Square king,
+				    Square target,
 				    Player player) const
 {
   int x, target_x;
@@ -1553,7 +1553,7 @@ int gpsshogi::King25EmptyAbs::evalOne(
   const osl::state::NumEffectState &state) const
 {
   int result = 0;
-  const Position king = state.getKingPosition<Defense>();
+  const Square king = state.getKingSquare<Defense>();
   const int min_x = std::max(1, king.x() - 2);
   const int max_x = std::min(9, king.x() + 2);
   const int min_y = std::max(1, king.y() - 2);
@@ -1562,7 +1562,7 @@ int gpsshogi::King25EmptyAbs::evalOne(
   {
     for (int y = min_y; y <= max_y; ++y)
     {
-      Position target(x, y);
+      Square target(x, y);
       if (target.isOnBoard() && state.getPieceAt(target).isEmpty())
       {
 	result += value(index(king, target, Defense));
@@ -1591,13 +1591,13 @@ int gpsshogi::King25EmptyAbs::evalWithUpdate(
   {
     return eval(state);
   }
-  const osl::Position self_king = state.getKingPosition(moved.player());
-  const osl::Position opp_king = state.getKingPosition(alt(moved.player()));
+  const osl::Square self_king = state.getKingSquare(moved.player());
+  const osl::Square opp_king = state.getKingSquare(alt(moved.player()));
   int result = last_value;
 
   if (!moved.isDrop())
   {
-    const Position from = moved.from();
+    const Square from = moved.from();
     if (std::abs(self_king.x() - moved.from().x()) <= 2 &&
 	std::abs(self_king.y() - moved.from().y()) <= 2)
     {
@@ -1616,7 +1616,7 @@ int gpsshogi::King25EmptyAbs::evalWithUpdate(
   Ptype captured = moved.capturePtype();
   if (captured == PTYPE_EMPTY)
   {
-    const Position to = moved.to();
+    const Square to = moved.to();
     if (std::abs(self_king.x() - moved.to().x()) <= 2 &&
 	std::abs(self_king.y() - moved.to().y()) <= 2)
     {
@@ -1638,7 +1638,7 @@ void gpsshogi::King25EmptyAbs::oneFeature(
   const osl::state::NumEffectState &state,
   CArray<int, DIM> &features) const
 {
-  const Position king = state.getKingPosition<Defense>();
+  const Square king = state.getKingSquare<Defense>();
   const int min_x = std::max(1, king.x() - 2);
   const int max_x = std::min(9, king.x() + 2);
   const int min_y = std::max(1, king.y() - 2);
@@ -1647,7 +1647,7 @@ void gpsshogi::King25EmptyAbs::oneFeature(
   {
     for (int y = min_y; y <= max_y; ++y)
     {
-      Position target(x, y);
+      Square target(x, y);
       if (target.isOnBoard() && state.getPieceAt(target).isEmpty())
       {
 	if (Defense == BLACK)
@@ -1683,7 +1683,7 @@ void gpsshogi::King25EmptyAbs::features(
 
 gpsshogi::King25EffectEach::EffectState gpsshogi::
 King25EffectEach::effectState(const NumEffectState &state,
-			      Position target, Player defense)
+			      Square target, Player defense)
 {
   if (!state.hasEffectBy(alt(defense), target))
   {
@@ -1695,9 +1695,9 @@ King25EffectEach::effectState(const NumEffectState &state,
 }
 
 int gpsshogi::King25EffectEach::index(
-  const NumEffectState &state, Position target, Player defense)
+  const NumEffectState &state, Square target, Player defense)
 {
-  const Position king = state.getKingPosition(defense);
+  const Square king = state.getKingSquare(defense);
   const Piece piece = state.getPieceAt(target);
   // [0, 2]
   const int rel_x = std::abs(king.x() - target.x());
@@ -1722,7 +1722,7 @@ Integer gpsshogi::King25EffectEach::evalOne(
   const osl::state::NumEffectState &state, Integer initial, const W& weights)
 {
   Integer result = initial;
-  const Position king = state.getKingPosition<Defense>();
+  const Square king = state.getKingSquare<Defense>();
   const int min_x = std::max(1, king.x() - 2);
   const int max_x = std::min(9, king.x() + 2);
   const int min_y = std::max(1, king.y() - 2);
@@ -1731,7 +1731,7 @@ Integer gpsshogi::King25EffectEach::evalOne(
   {
     for (int y = min_y; y <= max_y; ++y)
     {
-      Position target(x, y);
+      Square target(x, y);
       result += weights.value(index(state, target, Defense));
     }
   }
@@ -1759,9 +1759,9 @@ King25EffectEach::evalWithUpdate(
   BoardMask mask = state.changedEffects();
   mask.set(move.from());
   mask.set(move.to());
-  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())))
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingSquare<BLACK>())))
     saved_state[BLACK] = evalOne<BLACK, MultiInt, MultiWeights>(state, MultiInt(), weights);
-  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingSquare<WHITE>())))
     saved_state[WHITE] = evalOne<WHITE, MultiInt, MultiWeights>(state, MultiInt(), weights);
   return saved_state[BLACK] + saved_state[WHITE];
 }
@@ -1771,7 +1771,7 @@ void gpsshogi::King25EffectEach::featureOne(
   const osl::state::NumEffectState &state,
   CArray<int, DIM> &feature_count) const
 {
-  const Position king = state.getKingPosition<Defense>();
+  const Square king = state.getKingSquare<Defense>();
   const int min_x = std::max(1, king.x() - 2);
   const int max_x = std::min(9, king.x() + 2);
   const int min_y = std::max(1, king.y() - 2);
@@ -1780,7 +1780,7 @@ void gpsshogi::King25EffectEach::featureOne(
   {
     for (int y = min_y; y <= max_y; ++y)
     {
-      Position target(x, y);
+      Square target(x, y);
       if (Defense == BLACK)
 	++feature_count[index(state, target, Defense)];
       else
@@ -1813,7 +1813,7 @@ void gpsshogi::King25EffectEachYFeatures::featureOne(
   const osl::state::NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &features)
 {
-  const Position king = state.getKingPosition<Defense>();
+  const Square king = state.getKingSquare<Defense>();
   const int min_x = std::max(1, king.x() - 2);
   const int max_x = std::min(9, king.x() + 2);
   const int min_y = std::max(1, king.y() - 2);
@@ -1822,7 +1822,7 @@ void gpsshogi::King25EffectEachYFeatures::featureOne(
   {
     for (int y = min_y; y <= max_y; ++y)
     {
-      Position target(x, y);
+      Square target(x, y);
       if (Defense == BLACK)
 	features.add(index(state, target, Defense), 1);
       else
@@ -1885,9 +1885,9 @@ osl::MultiInt gpsshogi::King25EffectEachYStages::evalWithUpdateMulti(
   BoardMask mask = state.changedEffects();
   mask.set(moved.from());
   mask.set(moved.to());
-  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())))
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingSquare<BLACK>())))
     saved_state[BLACK] = evalBlack(state);
-  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingSquare<WHITE>())))
     saved_state[WHITE] = evalWhite(state);
 
   return saved_state[BLACK] + saved_state[WHITE];
@@ -1898,7 +1898,7 @@ void gpsshogi::King25EffectEachXFeatures::featureOne(
   const osl::state::NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &features)
 {
-  const Position king = state.getKingPosition<Defense>();
+  const Square king = state.getKingSquare<Defense>();
   const int min_x = std::max(1, king.x() - 2);
   const int max_x = std::min(9, king.x() + 2);
   const int min_y = std::max(1, king.y() - 2);
@@ -1907,7 +1907,7 @@ void gpsshogi::King25EffectEachXFeatures::featureOne(
   {
     for (int y = min_y; y <= max_y; ++y)
     {
-      Position target(x, y);
+      Square target(x, y);
       if (Defense == BLACK)
 	features.add(index(state, target, Defense), 1);
       else
@@ -1935,9 +1935,9 @@ osl::MultiInt gpsshogi::King25EffectEachXStages::evalWithUpdateMulti(
   BoardMask mask = state.changedEffects();
   mask.set(moved.from());
   mask.set(moved.to());
-  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())))
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingSquare<BLACK>())))
     saved_state[BLACK] = evalBlack(state);
-  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingSquare<WHITE>())))
     saved_state[WHITE] = evalWhite(state);
   return saved_state[BLACK] + saved_state[WHITE];
 }
@@ -1947,7 +1947,7 @@ void gpsshogi::King25EffectEachXYFeatures::featureOne(
   const osl::state::NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &features)
 {
-  const Position king = state.getKingPosition<Defense>();
+  const Square king = state.getKingSquare<Defense>();
   const int min_x = std::max(1, king.x() - 2);
   const int max_x = std::min(9, king.x() + 2);
   const int min_y = std::max(1, king.y() - 2);
@@ -1956,7 +1956,7 @@ void gpsshogi::King25EffectEachXYFeatures::featureOne(
   {
     for (int y = min_y; y <= max_y; ++y)
     {
-      Position target(x, y);
+      Square target(x, y);
       if (Defense == BLACK)
 	features.add(index(state, target, Defense), 1);
       else
@@ -1995,9 +1995,9 @@ osl::MultiInt gpsshogi::King25EffectEachXYStages::evalWithUpdateMulti(
   BoardMask mask = state.changedEffects();
   mask.set(moved.from());
   mask.set(moved.to());
-  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<BLACK>())))
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingSquare<BLACK>())))
     saved_state[BLACK] = evalBlack(state);
-  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingPosition<WHITE>())))
+  if (mask.anyInRange(Board_Mask_Table5x5.mask(state.getKingSquare<WHITE>())))
     saved_state[WHITE] = evalWhite(state);
 
   return saved_state[BLACK] + saved_state[WHITE];
@@ -2041,11 +2041,11 @@ bool gpsshogi::KingXBlocked::isBlocked(const NumEffectState &state,
 			    | DirectionTraits<L>::mask 
 			    | DirectionTraits<DL>::mask)) == 0;
 #else
-  const Position pos = state.getKingPosition<P>();
+  const Square pos = state.getKingSquare<P>();
   const int target_x = pos.x() + diff;
   for (int y = pos.y() - 1; y <= pos.y() + 1; ++y)
   {
-    Position p(target_x, y);
+    Square p(target_x, y);
     if (p.isOnBoard() && !state.getPieceAt(p).isOnBoardByOwner<P>() &&
 	!state.hasEffectBy<PlayerTraits<P>::opponent>(p))
 
@@ -2137,7 +2137,7 @@ void gpsshogi::KingXBothBlocked::featuresOneNonUniq(
 			  DirectionTraits<R>::mask |
 			  DirectionTraits<DR>::mask)) == 0)
   {
-    int x = state.getKingPosition<BLACK>().x();
+    int x = state.getKingSquare<BLACK>().x();
     if (x > 5)
     {
       x = 10 - x;
@@ -2153,7 +2153,7 @@ void gpsshogi::KingXBothBlocked::featuresOneNonUniq(
 			  DirectionTraits<R>::mask |
 			  DirectionTraits<DR>::mask)) == 0)
   {
-    int x = state.getKingPosition<WHITE>().x();
+    int x = state.getKingSquare<WHITE>().x();
     if (x > 5)
     {
       x = 10 - x;
@@ -2174,7 +2174,7 @@ void gpsshogi::KingXBothBlockedY::featuresOneNonUniq(
 			  DirectionTraits<R>::mask |
 			  DirectionTraits<DR>::mask)) == 0)
   {
-    const Position pos = state.getKingPosition<BLACK>();
+    const Square pos = state.getKingSquare<BLACK>();
     int x = pos.x();
     const int y = pos.y();
     if (x > 5)
@@ -2192,7 +2192,7 @@ void gpsshogi::KingXBothBlockedY::featuresOneNonUniq(
 			  DirectionTraits<R>::mask |
 			  DirectionTraits<DR>::mask)) == 0)
   {
-    const Position pos = state.getKingPosition<WHITE>();
+    const Square pos = state.getKingSquare<WHITE>();
     int x = pos.x();
     const int y = 10 - pos.y();
     if (x > 5)
@@ -2214,7 +2214,7 @@ void gpsshogi::KingXBlocked3::featuresOneNonUniq(
 			  DirectionTraits<DL>::mask)) == 0)
   {
     diffs.add(
-      index<BLACK>(state.getKingPosition<BLACK>(),
+      index<BLACK>(state.getKingSquare<BLACK>(),
 		   true,
 		   (black.liberty() & DirectionTraits<U>::mask) == 0,
 		   (black.liberty() & DirectionTraits<UR>::mask) == 0,
@@ -2226,7 +2226,7 @@ void gpsshogi::KingXBlocked3::featuresOneNonUniq(
 			  DirectionTraits<DR>::mask)) == 0)
   {
     diffs.add(
-      index<BLACK>(state.getKingPosition<BLACK>(),
+      index<BLACK>(state.getKingSquare<BLACK>(),
 		   false,
 		   (black.liberty() & DirectionTraits<U>::mask) == 0,
 		   (black.liberty() & DirectionTraits<UL>::mask) == 0,
@@ -2239,7 +2239,7 @@ void gpsshogi::KingXBlocked3::featuresOneNonUniq(
 			  DirectionTraits<DL>::mask)) == 0)
   {
     diffs.add(
-      index<WHITE>(state.getKingPosition<WHITE>(),
+      index<WHITE>(state.getKingSquare<WHITE>(),
 		   true,
 		   (white.liberty() & DirectionTraits<U>::mask) == 0,
 		   (white.liberty() & DirectionTraits<UR>::mask) == 0,
@@ -2251,7 +2251,7 @@ void gpsshogi::KingXBlocked3::featuresOneNonUniq(
 			  DirectionTraits<DR>::mask)) == 0)
   {
     diffs.add(
-      index<WHITE>(state.getKingPosition<WHITE>(),
+      index<WHITE>(state.getKingSquare<WHITE>(),
 		   false,
 		   (white.liberty() & DirectionTraits<U>::mask) == 0,
 		   (white.liberty() & DirectionTraits<UL>::mask) == 0,
@@ -2270,7 +2270,7 @@ void gpsshogi::KingXBlocked3Y::featuresOneNonUniq(
 			  DirectionTraits<DL>::mask)) == 0)
   {
     diffs.add(
-      index<BLACK>(state.getKingPosition<BLACK>(),
+      index<BLACK>(state.getKingSquare<BLACK>(),
 		   true,
 		   (black.liberty() & DirectionTraits<U>::mask) == 0,
 		   (black.liberty() & DirectionTraits<UR>::mask) == 0,
@@ -2282,7 +2282,7 @@ void gpsshogi::KingXBlocked3Y::featuresOneNonUniq(
 			  DirectionTraits<DR>::mask)) == 0)
   {
     diffs.add(
-      index<BLACK>(state.getKingPosition<BLACK>(),
+      index<BLACK>(state.getKingSquare<BLACK>(),
 		   false,
 		   (black.liberty() & DirectionTraits<U>::mask) == 0,
 		   (black.liberty() & DirectionTraits<UL>::mask) == 0,
@@ -2295,7 +2295,7 @@ void gpsshogi::KingXBlocked3Y::featuresOneNonUniq(
 			  DirectionTraits<DL>::mask)) == 0)
   {
     diffs.add(
-      index<WHITE>(state.getKingPosition<WHITE>(),
+      index<WHITE>(state.getKingSquare<WHITE>(),
 		   true,
 		   (white.liberty() & DirectionTraits<U>::mask) == 0,
 		   (white.liberty() & DirectionTraits<UR>::mask) == 0,
@@ -2307,7 +2307,7 @@ void gpsshogi::KingXBlocked3Y::featuresOneNonUniq(
 			  DirectionTraits<DR>::mask)) == 0)
   {
     diffs.add(
-      index<WHITE>(state.getKingPosition<WHITE>(),
+      index<WHITE>(state.getKingSquare<WHITE>(),
 		   false,
 		   (white.liberty() & DirectionTraits<U>::mask) == 0,
 		   (white.liberty() & DirectionTraits<UL>::mask) == 0,
@@ -2318,7 +2318,7 @@ void gpsshogi::KingXBlocked3Y::featuresOneNonUniq(
 
 
 int gpsshogi::AnagumaEmpty::index(const NumEffectState &/*state*/,
-				  Position king, Position target)
+				  Square king, Square target)
 {
   return std::abs(king.x() - target.x()) + std::abs(king.y() - target.y()) * 2;
 }
@@ -2346,21 +2346,21 @@ template <osl::Player Defense>
 void gpsshogi::AnagumaEmpty::featureOne(const NumEffectState &state,
 					CArray<int, DIM> &features) const
 {
-  const Position king = state.getKingPosition<Defense>();
+  const Square king = state.getKingSquare<Defense>();
   if ((king.x() == 1 || king.x() == 9) &&
       ((Defense == BLACK && king.y() == 9) ||
        (Defense == WHITE && king.y() == 1)))
   {
     const int x = (king.x() == 1 ? 2 : 8);
     const int y = (Defense == BLACK ? 8 : 2);
-    if (state.getPieceAt(Position(king.x(), y)).isEmpty())
-      features[index(state, king, Position(king.x(), y))] +=
+    if (state.getPieceAt(Square(king.x(), y)).isEmpty())
+      features[index(state, king, Square(king.x(), y))] +=
 	PlayerTraits<Defense>::offsetMul;
-    if (state.getPieceAt(Position(x, y)).isEmpty())
-      features[index(state, king, Position(x, y))] +=
+    if (state.getPieceAt(Square(x, y)).isEmpty())
+      features[index(state, king, Square(x, y))] +=
 	PlayerTraits<Defense>::offsetMul;
-    if (state.getPieceAt(Position(x, king.y())).isEmpty())
-      features[index(state, king, Position(x, king.y()))] +=
+    if (state.getPieceAt(Square(x, king.y())).isEmpty())
+      features[index(state, king, Square(x, king.y()))] +=
 	PlayerTraits<Defense>::offsetMul;
   }
 }
@@ -2402,9 +2402,9 @@ PieceKingRelativeNoSupport::featuresOneNonUniq(
   const NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &diffs) const
 {
-  const CArray<Position,2> kings = {{ 
-      state.getKingPosition(BLACK),
-      state.getKingPosition(WHITE),
+  const CArray<Square,2> kings = {{ 
+      state.getKingSquare(BLACK),
+      state.getKingSquare(WHITE),
     }};
 
   PieceMask black = (~state.effectedMask(BLACK)) & state.getOnBoardMask(BLACK);
@@ -2438,9 +2438,9 @@ PieceKingRelativeNoSupport::featuresOne(
   const NumEffectState &state,
   features_one_t &out) const
 {
-  const CArray<Position,2> kings = {{ 
-      state.getKingPosition(BLACK),
-      state.getKingPosition(WHITE),
+  const CArray<Square,2> kings = {{ 
+      state.getKingSquare(BLACK),
+      state.getKingSquare(WHITE),
     }};
   CArray<IndexCacheI<160>,2> diffs;
 
@@ -2477,9 +2477,9 @@ void gpsshogi::PtypeYYFeatures::featuresOneNonUniq(
   const NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &diffs) const
 {
-  const CArray<Position,2> kings = {{ 
-      state.getKingPosition(BLACK),
-      state.getKingPosition(WHITE),
+  const CArray<Square,2> kings = {{ 
+      state.getKingSquare(BLACK),
+      state.getKingSquare(WHITE),
     }};
   for (int i = 0; i < Piece::SIZE; ++i)
   {
@@ -2505,9 +2505,9 @@ osl::misc::CArray<int, N> gpsshogi::PtypeYYFeatures::evalWithUpdateMulti(
   if (!moved.isDrop())
   {
     const int index_black = index<BLACK>(moved.oldPtypeO(), moved.from(),
-					 state.getKingPosition<BLACK>());
+					 state.getKingSquare<BLACK>());
     const int index_white = index<WHITE>(moved.oldPtypeO(), moved.from(),
-					 state.getKingPosition<WHITE>());
+					 state.getKingSquare<WHITE>());
     for (int i=0; i<N; ++i)
       result[i] -= ((w.value(index_black+i*dim) - w.value(index_white+i*dim)) *
 		    (moved.player() == BLACK ? 1 : 1));
@@ -2517,9 +2517,9 @@ osl::misc::CArray<int, N> gpsshogi::PtypeYYFeatures::evalWithUpdateMulti(
   {
     const PtypeO ptypeO = newPtypeO(alt(moved.player()), captured);
     const int index_black = index<BLACK>(ptypeO, moved.to(),
-					 state.getKingPosition<BLACK>());
+					 state.getKingSquare<BLACK>());
     const int index_white = index<WHITE>(ptypeO, moved.to(),
-					 state.getKingPosition<WHITE>());
+					 state.getKingSquare<WHITE>());
     for (int i=0; i<N; ++i)
       result[i] -= ((w.value(index_black+i*dim) - w.value(index_white+i*dim)) *
 		    (moved.player() == BLACK ? 1 : 1));
@@ -2527,9 +2527,9 @@ osl::misc::CArray<int, N> gpsshogi::PtypeYYFeatures::evalWithUpdateMulti(
 
   {
     const int index_black = index<BLACK>(moved.ptypeO(), moved.to(),
-					 state.getKingPosition<BLACK>());
+					 state.getKingSquare<BLACK>());
     const int index_white = index<WHITE>(moved.ptypeO(), moved.to(),
-					 state.getKingPosition<WHITE>());
+					 state.getKingSquare<WHITE>());
     for (int i=0; i<N; ++i)
       result[i] += ((w.value(index_black+i*dim) - w.value(index_white+i*dim)) *
 		    (moved.player() == BLACK ? 1 : 1));
@@ -2548,9 +2548,9 @@ osl::MultiInt gpsshogi::PtypeYYFeatures::evalWithUpdateMulti(
   if (!moved.isDrop())
   {
     const int index_black = index<BLACK>(moved.oldPtypeO(), moved.from(),
-					 state.getKingPosition<BLACK>());
+					 state.getKingSquare<BLACK>());
     const int index_white = index<WHITE>(moved.oldPtypeO(), moved.from(),
-					 state.getKingPosition<WHITE>());
+					 state.getKingSquare<WHITE>());
     result -= (w.value(index_black) - w.value(index_white));
   }
   Ptype captured = moved.capturePtype();
@@ -2558,17 +2558,17 @@ osl::MultiInt gpsshogi::PtypeYYFeatures::evalWithUpdateMulti(
   {
     const PtypeO ptypeO = newPtypeO(alt(moved.player()), captured);
     const int index_black = index<BLACK>(ptypeO, moved.to(),
-					 state.getKingPosition<BLACK>());
+					 state.getKingSquare<BLACK>());
     const int index_white = index<WHITE>(ptypeO, moved.to(),
-					 state.getKingPosition<WHITE>());
+					 state.getKingSquare<WHITE>());
     result -= (w.value(index_black) - w.value(index_white));
   }
 
   {
     const int index_black = index<BLACK>(moved.ptypeO(), moved.to(),
-					 state.getKingPosition<BLACK>());
+					 state.getKingSquare<BLACK>());
     const int index_white = index<WHITE>(moved.ptypeO(), moved.to(),
-					 state.getKingPosition<WHITE>());
+					 state.getKingSquare<WHITE>());
     result += (w.value(index_black) - w.value(index_white));
   }
   return result;
@@ -2604,26 +2604,26 @@ void gpsshogi::King3Pieces::featuresKing(
   IndexCacheI<MaxActiveWithDuplication> &diffs) const
 {
   const int weight = (King == BLACK ? 1 : -1);
-  const Position king = state.getKingPosition<King>();
+  const Square king = state.getKingSquare<King>();
   diffs.add(
     index(King,
-	  state.getPieceAt(Board_Table.nextPosition(King, king, U)).ptypeO(),
-	  state.getPieceAt(Board_Table.nextPosition(King, king, D)).ptypeO(),
+	  state.getPieceAt(Board_Table.nextSquare(King, king, U)).ptypeO(),
+	  state.getPieceAt(Board_Table.nextSquare(King, king, D)).ptypeO(),
 	  VERTICAL), weight);
   diffs.add(
     index(King,
-	  state.getPieceAt(Board_Table.nextPosition(King, king, L)).ptypeO(),
-	  state.getPieceAt(Board_Table.nextPosition(King, king, R)).ptypeO(),
+	  state.getPieceAt(Board_Table.nextSquare(King, king, L)).ptypeO(),
+	  state.getPieceAt(Board_Table.nextSquare(King, king, R)).ptypeO(),
 	  HORIZONTAL), weight);
   diffs.add(
     index(King,
-	  state.getPieceAt(Board_Table.nextPosition(King, king, UL)).ptypeO(),
-	  state.getPieceAt(Board_Table.nextPosition(King, king, DR)).ptypeO(),
+	  state.getPieceAt(Board_Table.nextSquare(King, king, UL)).ptypeO(),
+	  state.getPieceAt(Board_Table.nextSquare(King, king, DR)).ptypeO(),
 	  DIAGONAL), weight);
   diffs.add(
     index(King,
-	  state.getPieceAt(Board_Table.nextPosition(King, king, UR)).ptypeO(),
-	  state.getPieceAt(Board_Table.nextPosition(King, king, DL)).ptypeO(),
+	  state.getPieceAt(Board_Table.nextSquare(King, king, UR)).ptypeO(),
+	  state.getPieceAt(Board_Table.nextSquare(King, king, DL)).ptypeO(),
 	  DIAGONAL), weight);
 }
 
@@ -2641,46 +2641,46 @@ void gpsshogi::King3PiecesXY::featuresKing(
   IndexCacheI<MaxActiveWithDuplication> &diffs) const
 {
   const int weight = (King == BLACK ? 1 : -1);
-  const Position king = state.getKingPosition<King>();
+  const Square king = state.getKingSquare<King>();
   diffs.add(
     indexX(King, king,
-	   state.getPieceAt(Board_Table.nextPosition(King, king, U)).ptypeO(),
-	   state.getPieceAt(Board_Table.nextPosition(King, king, D)).ptypeO(),
+	   state.getPieceAt(Board_Table.nextSquare(King, king, U)).ptypeO(),
+	   state.getPieceAt(Board_Table.nextSquare(King, king, D)).ptypeO(),
 	   VERTICAL), weight);
   diffs.add(
     indexX(King, king,
-	   state.getPieceAt(Board_Table.nextPosition(King, king, L)).ptypeO(),
-	   state.getPieceAt(Board_Table.nextPosition(King, king, R)).ptypeO(),
+	   state.getPieceAt(Board_Table.nextSquare(King, king, L)).ptypeO(),
+	   state.getPieceAt(Board_Table.nextSquare(King, king, R)).ptypeO(),
 	   HORIZONTAL), weight);
   diffs.add(
     indexX(King, king,
-	   state.getPieceAt(Board_Table.nextPosition(King, king, UL)).ptypeO(),
-	   state.getPieceAt(Board_Table.nextPosition(King, king, DR)).ptypeO(),
+	   state.getPieceAt(Board_Table.nextSquare(King, king, UL)).ptypeO(),
+	   state.getPieceAt(Board_Table.nextSquare(King, king, DR)).ptypeO(),
 	   DIAGONAL), weight);
   diffs.add(
     indexX(King, king,
-	   state.getPieceAt(Board_Table.nextPosition(King, king, UR)).ptypeO(),
-	   state.getPieceAt(Board_Table.nextPosition(King, king, DL)).ptypeO(),
+	   state.getPieceAt(Board_Table.nextSquare(King, king, UR)).ptypeO(),
+	   state.getPieceAt(Board_Table.nextSquare(King, king, DL)).ptypeO(),
 	   DIAGONAL), weight);
   diffs.add(
     indexY(King, king,
-	   state.getPieceAt(Board_Table.nextPosition(King, king, U)).ptypeO(),
-	   state.getPieceAt(Board_Table.nextPosition(King, king, D)).ptypeO(),
+	   state.getPieceAt(Board_Table.nextSquare(King, king, U)).ptypeO(),
+	   state.getPieceAt(Board_Table.nextSquare(King, king, D)).ptypeO(),
 	   VERTICAL), weight);
   diffs.add(
     indexY(King, king,
-	   state.getPieceAt(Board_Table.nextPosition(King, king, L)).ptypeO(),
-	   state.getPieceAt(Board_Table.nextPosition(King, king, R)).ptypeO(),
+	   state.getPieceAt(Board_Table.nextSquare(King, king, L)).ptypeO(),
+	   state.getPieceAt(Board_Table.nextSquare(King, king, R)).ptypeO(),
 	   HORIZONTAL), weight);
   diffs.add(
     indexY(King, king,
-	   state.getPieceAt(Board_Table.nextPosition(King, king, UL)).ptypeO(),
-	   state.getPieceAt(Board_Table.nextPosition(King, king, DR)).ptypeO(),
+	   state.getPieceAt(Board_Table.nextSquare(King, king, UL)).ptypeO(),
+	   state.getPieceAt(Board_Table.nextSquare(King, king, DR)).ptypeO(),
 	   DIAGONAL), weight);
   diffs.add(
     indexY(King, king,
-	   state.getPieceAt(Board_Table.nextPosition(King, king, UR)).ptypeO(),
-	   state.getPieceAt(Board_Table.nextPosition(King, king, DL)).ptypeO(),
+	   state.getPieceAt(Board_Table.nextSquare(King, king, UR)).ptypeO(),
+	   state.getPieceAt(Board_Table.nextSquare(King, king, DL)).ptypeO(),
 	   DIAGONAL), weight);
 }
 
@@ -2688,7 +2688,7 @@ template <osl::Player Defense, osl::Ptype PTYPE>
 void gpsshogi::GoldAndSilverNearKing::countPiece(const NumEffectState &state,
 						 CArray<int, 3> &out) const
 {
-  const Position king = state.getKingPosition<Defense>();
+  const Square king = state.getKingSquare<Defense>();
   for (int i = PtypeTraits<PTYPE>::indexMin;
        i < PtypeTraits<PTYPE>::indexLimit;
        ++i)
@@ -2696,7 +2696,7 @@ void gpsshogi::GoldAndSilverNearKing::countPiece(const NumEffectState &state,
     const Piece piece = state.getPieceOf(i);
     if (piece.isOnBoard() && piece.owner() == Defense)
     {
-      const Position pos = piece.position();
+      const Square pos = piece.position();
       const int y_diff = std::abs(pos.y() - king.y());
       const int x_diff = std::abs(pos.x() - king.x());
       if (y_diff <= 2 && x_diff <= 3)
@@ -2722,7 +2722,7 @@ void gpsshogi::GoldAndSilverNearKing::featuresKing(
     total += count[i];
     if (total != 0)
     {
-      diffs.add(index<Defense>(state.getKingPosition<Defense>(), i, total),
+      diffs.add(index<Defense>(state.getKingSquare<Defense>(), i, total),
 		Defense == BLACK ? 1 : -1);
     }
   }
@@ -2741,7 +2741,7 @@ void gpsshogi::KingMobility::
 featuresKing(const NumEffectState &state,
 	    IndexCacheI<MaxActiveWithDuplication> &diffs) const
 {
-  const Position king = state.getKingPosition<P>();
+  const Square king = state.getKingSquare<P>();
   const int weight = (P == BLACK ? 1 : -1);
   if (P == BLACK)
   {
@@ -2780,13 +2780,13 @@ void gpsshogi::KingMobilitySum::
 featuresKing(const NumEffectState &state,
 	    IndexCacheI<MaxActiveWithDuplication> &diffs) const
 {
-  const Position king = state.getKingPosition<P>();
+  const Square king = state.getKingSquare<P>();
   const int weight = (P == BLACK ? 1 : -1);
   int sum = 0;
   for (int i = UL; i <= DR; ++i)
   {
     const Direction dir = static_cast<Direction>(i);
-    const Position end = state.kingMobilityAbs(P, dir);
+    const Square end = state.kingMobilityAbs(P, dir);
     sum += ((dir == L || dir == R) ? std::abs(king.x() - end.x()) :
 	    std::abs(king.y() - end.y()));
   }
@@ -2841,9 +2841,9 @@ evalWithUpdateMulti(
 {
   if (moved.isPass())
     return last_values;
-  const CArray<Position,2> kings = {{
-      state.getKingPosition<BLACK>(), 
-      state.getKingPosition<WHITE>()
+  const CArray<Square,2> kings = {{
+      state.getKingSquare<BLACK>(), 
+      state.getKingSquare<WHITE>()
     }};
   CArray<BoardMask,2> changes = {{ 
       state.changedEffects(BLACK), 
@@ -2876,7 +2876,7 @@ featuresKing(const NumEffectState &state,
       if (i == 2 && j ==2)
 	continue;
       const int second = i == 2 ? j - 1 : j;
-      diffs.add(index<P>(state.getKingPosition<P>(),
+      diffs.add(index<P>(state.getKingSquare<P>(),
 			 effects[i], effects[j], i * 3 + second - 2), weight);
     }
   }
@@ -2899,9 +2899,9 @@ evalWithUpdateMulti(
 {
   if (moved.isPass())
     return last_values;
-  const CArray<Position,2> kings = {{
-      state.getKingPosition<BLACK>(), 
-      state.getKingPosition<WHITE>()
+  const CArray<Square,2> kings = {{
+      state.getKingSquare<BLACK>(), 
+      state.getKingSquare<WHITE>()
     }};
   CArray<BoardMask,2> changes = {{ 
       state.changedEffects(BLACK), 
@@ -2933,7 +2933,7 @@ featuresKing(const NumEffectState &state,
     {
       if (i == 2 && j ==2)
 	continue;
-      diffs.add(index<P>(state.getKingPosition<P>(),
+      diffs.add(index<P>(state.getKingSquare<P>(),
 			 effects[i], effects[j], i, j), weight);
     }
   }
@@ -2956,9 +2956,9 @@ evalWithUpdateMulti(
 {
   if (moved.isPass())
     return last_values;
-  const CArray<Position,2> kings = {{
-      state.getKingPosition<BLACK>(), 
-      state.getKingPosition<WHITE>()
+  const CArray<Square,2> kings = {{
+      state.getKingSquare<BLACK>(), 
+      state.getKingSquare<WHITE>()
     }};
   CArray<BoardMask,2> changes = {{ 
       state.changedEffects(BLACK), 
@@ -2980,7 +2980,7 @@ featuresKing(const NumEffectState &state,
 	    IndexCacheI<MaxActiveWithDuplication> &diffs) const
 {
   assert(MajorPiece == ROOK || MajorPiece == BISHOP);
-  const Position king = state.getKingPosition<P>();
+  const Square king = state.getKingSquare<P>();
   const int weight = (P == BLACK ? 1 : -1);
   if (!state.hasPieceOnStand<MajorPiece>(alt(P)))
     return;
@@ -3022,7 +3022,7 @@ void gpsshogi::
 GoldAndSilverNearKingCombination::countPiece(const NumEffectState &state,
 					     CArray<int, 3> &out) const
 {
-  const Position king = state.getKingPosition<Defense>();
+  const Square king = state.getKingSquare<Defense>();
   for (int i = PtypeTraits<PTYPE>::indexMin;
        i < PtypeTraits<PTYPE>::indexLimit;
        ++i)
@@ -3030,7 +3030,7 @@ GoldAndSilverNearKingCombination::countPiece(const NumEffectState &state,
     const Piece piece = state.getPieceOf(i);
     if (piece.isOnBoard() && piece.owner() == Defense)
     {
-      const Position pos = piece.position();
+      const Square pos = piece.position();
       const int y_diff = std::abs(pos.y() - king.y());
       const int x_diff = std::abs(pos.x() - king.x());
       if (y_diff <= 2 && x_diff <= 3)
@@ -3050,7 +3050,7 @@ void gpsshogi::GoldAndSilverNearKingCombination::featuresKing(
   count.fill(0);
   countPiece<Defense, GOLD>(state, count);
   countPiece<Defense, SILVER>(state, count);
-  diffs.add(index<Defense>(state.getKingPosition<Defense>(),
+  diffs.add(index<Defense>(state.getKingSquare<Defense>(),
 			   std::min(5, count[0]),
 			   std::min(5, count[1]),
 			   std::min(5, count[2])),
@@ -3069,7 +3069,7 @@ template <osl::Player P>
 void gpsshogi::GoldNearKing::countGold(const NumEffectState &state,
 				       CArray<int, 4> &golds) const
 {
-  const Position king = state.getKingPosition<P>();
+  const Square king = state.getKingSquare<P>();
   for (int i = PtypeTraits<GOLD>::indexMin;
        i < PtypeTraits<GOLD>::indexLimit; ++i)
   {
@@ -3143,10 +3143,10 @@ evalWithUpdateMulti(
   if (moved.isPass())
     return last_values;
   
-  const Position kb = state.getKingPosition<BLACK>(), kw = state.getKingPosition<WHITE>();
+  const Square kb = state.getKingSquare<BLACK>(), kw = state.getKingSquare<WHITE>();
   BoardMask mb = state.changedEffects(BLACK), mw = state.changedEffects(WHITE);
-  mb.set(Position(moved.to())); mb.set(Position(moved.from()));
-  mw.set(Position(moved.to())); mw.set(Position(moved.from()));
+  mb.set(Square(moved.to())); mb.set(Square(moved.from()));
+  mw.set(Square(moved.to())); mw.set(Square(moved.from()));
   if (mb.anyInRange(Board_Mask_Table5x5.mask(kw)))
     saved_state[WHITE] = evalWhite(state);
   if (mw.anyInRange(Board_Mask_Table5x5.mask(kb)))
@@ -3160,7 +3160,7 @@ featuresKing(const NumEffectState &state,
 	    IndexCacheI<MaxActiveWithDuplication> &diffs)
 {
   const int weight = (P == BLACK ? 1 : -1);
-  const Position king = state.getKingPosition<P>();
+  const Square king = state.getKingSquare<P>();
   CArray<int, 5> effects;
   for (int i = 0; i < effects.size(); ++i)
   {
@@ -3190,10 +3190,10 @@ evalWithUpdateMulti(
   if (moved.isPass())
     return last_values;
   
-  const Position kb = state.getKingPosition<BLACK>(), kw = state.getKingPosition<WHITE>();
+  const Square kb = state.getKingSquare<BLACK>(), kw = state.getKingSquare<WHITE>();
   BoardMask mb = state.changedEffects(BLACK), mw = state.changedEffects(WHITE);
-  mb.set(Position(moved.to())); mb.set(Position(moved.from()));
-  mw.set(Position(moved.to())); mw.set(Position(moved.from()));
+  mb.set(Square(moved.to())); mb.set(Square(moved.from()));
+  mw.set(Square(moved.to())); mw.set(Square(moved.from()));
   if (mb.anyInRange(Board_Mask_Table5x5.mask(kw)))
     saved_state[WHITE] = evalWhite(state);
   if (mw.anyInRange(Board_Mask_Table5x5.mask(kb)))
@@ -3207,7 +3207,7 @@ featuresKing(const NumEffectState &state,
 	    IndexCacheI<MaxActiveWithDuplication> &diffs)
 {
   const int weight = (P == BLACK ? 1 : -1);
-  const Position king = state.getKingPosition<P>();
+  const Square king = state.getKingSquare<P>();
   CArray<int, 5> effects;
   for (int i = 0; i < effects.size(); ++i)
   {
@@ -3237,10 +3237,10 @@ evalWithUpdateMulti(
   if (moved.isPass())
     return last_values;
   
-  const Position kb = state.getKingPosition<BLACK>(), kw = state.getKingPosition<WHITE>();
+  const Square kb = state.getKingSquare<BLACK>(), kw = state.getKingSquare<WHITE>();
   BoardMask mb = state.changedEffects(BLACK), mw = state.changedEffects(WHITE);
-  mb.set(Position(moved.to())); mb.set(Position(moved.from()));
-  mw.set(Position(moved.to())); mw.set(Position(moved.from()));
+  mb.set(Square(moved.to())); mb.set(Square(moved.from()));
+  mw.set(Square(moved.to())); mw.set(Square(moved.from()));
   if (mb.anyInRange(Board_Mask_Table5x5.mask(kw)))
     saved_state[WHITE] = evalWhite(state);
   if (mw.anyInRange(Board_Mask_Table5x5.mask(kb)))
@@ -3285,7 +3285,7 @@ void gpsshogi::King25Effect3Y::featuresOneNonUniq(
 		       stand_count, stand_with_knight, attacked_count);
     diffs.add(index(piece_count, with_knight,
 		    stand_count, stand_with_knight, attacked_count,
-		    state.getKingPosition<WHITE>().y()),
+		    state.getKingSquare<WHITE>().y()),
 	      1);
   }
   {
@@ -3295,7 +3295,7 @@ void gpsshogi::King25Effect3Y::featuresOneNonUniq(
 		       stand_count, stand_with_knight, attacked_count);
     diffs.add(index(piece_count, with_knight,
 		    stand_count, stand_with_knight, attacked_count,
-		    10 - state.getKingPosition<BLACK>().y()),
+		    10 - state.getKingSquare<BLACK>().y()),
 	      -1);
   }
 }
@@ -3325,14 +3325,14 @@ void gpsshogi::King25EffectCountCombinationY::featuresOneNonUniq(
     King25EffectCountCombination::countPieces<BLACK>(
       state, attack_count, defense_count);
     diffs.add(index(attack_count, defense_count,
-		    state.getKingPosition<WHITE>().y()), 1);
+		    state.getKingSquare<WHITE>().y()), 1);
   }
   {
     int attack_count, defense_count;
     King25EffectCountCombination::countPieces<WHITE>(
       state, attack_count, defense_count);
     diffs.add(index(attack_count, defense_count,
-		    10 - state.getKingPosition<BLACK>().y()), -1);
+		    10 - state.getKingSquare<BLACK>().y()), -1);
   }
 }
 

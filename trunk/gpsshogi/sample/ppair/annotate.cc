@@ -40,10 +40,10 @@ void processRecord(const osl::vector<Move>& moves, std::ostream& out)
   for (size_t i=0; i<std::min((size_t)256, moves.size()); ++i)
   {
     const Player turn = state.getTurn();
-    const Position opKingPosition 
-      = state.getKingPosition(alt(turn));
+    const Square opKingSquare 
+      = state.getKingSquare(alt(turn));
     // 自分の手番で相手の王が利きがある => 直前の手が非合法手
-    if (state.hasEffectBy(turn, opKingPosition))
+    if (state.hasEffectBy(turn, opKingSquare))
     {
       std::cerr << "e"; // state;
       break;

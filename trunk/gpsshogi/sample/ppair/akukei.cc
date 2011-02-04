@@ -27,7 +27,7 @@ void usage(const char *prog)
 
 using namespace osl;
 using namespace osl::eval;
-#define POS(x,y) Position(x,y)
+#define POS(x,y) Square(x,y)
 
 bool verbose = false;
 void showRelation(size_t index, int diff, Move focus)
@@ -42,7 +42,7 @@ void showRelation(size_t index, int diff, Move focus)
   PiecePairRawTable::meltIndex(index, i1, i2);
 
   PtypeO ptypeo1, ptypeo2;
-  Position pos1, pos2;
+  Square pos1, pos2;
   PiecePairRawTable::meltIndex(i1, pos1, ptypeo1);
   PiecePairRawTable::meltIndex(i2, pos2, ptypeo2);
 
@@ -96,21 +96,21 @@ struct Relations : public map_t
 };
 
 
-template <class PositionSelect>
-void relationsInArea(const PawnMaskState& state, PositionSelect selector,
+template <class SquareSelect>
+void relationsInArea(const PawnMaskState& state, SquareSelect selector,
 		     Relations& out)
 {
   for (int i=0;i<Piece::SIZE;i++)
   {
     const Piece pi = state.getPieceOf(i);
-    const Position posi = pi.position();
+    const Square posi = pi.position();
     if (! selector(posi))
       continue;
     const size_t index1 = PiecePairRawTable::indexOf(pi);
     for (int j=i;j<Piece::SIZE;j++)
     {
       const Piece pj = state.getPieceOf(j);
-      const Position posj = pj.position();
+      const Square posj = pj.position();
       if (! selector(posj))
 	continue;
       const size_t index2 = PiecePairRawTable::indexOf(pj);
@@ -131,7 +131,7 @@ struct RangeSelector
     assert(xmin <= xmax);
     assert(ymin <= ymax);
   }
-  bool operator()(Position pos)
+  bool operator()(Square pos)
   {
     if (pos.isPieceStand())
       return useOffBoard;
@@ -145,8 +145,8 @@ struct RangeSelector
 };
 
 
-template <class PositionSelect>
-int diffWithMove(PawnMaskState& state, Move m, PositionSelect selector,
+template <class SquareSelect>
+int diffWithMove(PawnMaskState& state, Move m, SquareSelect selector,
 		 const Relations& prev)
 {
   DoUndoMoveLock lock(state, m);

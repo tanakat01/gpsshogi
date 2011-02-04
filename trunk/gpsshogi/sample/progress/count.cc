@@ -6,7 +6,7 @@
  * あまり出現しないものは重みの計算から除くため
  */
 
-#include "osl/progress/ptypeoPosition.h"
+#include "osl/progress/ptypeoSquare.h"
 #include "osl/progress/ptypeRank.h"
 #include "osl/stat/activityCount.h"
 #include "osl/record/kisen.h"

@@ -103,7 +103,7 @@ struct osl::checkmate::OraclePool::Table
 #endif
   }
   template <Direction DIR>
-  static void addKey(HashKey& key, const SimpleState& state, Position target)
+  static void addKey(HashKey& key, const SimpleState& state, Square target)
   {
     const Offset offset = Board_Table.getOffsetForBlack(DIR);
     target += offset;	// 8 近傍全て試すなら手番による符合変換は不要
@@ -112,8 +112,8 @@ struct osl::checkmate::OraclePool::Table
   }
   const HashKey makeKey(const SimpleState& state) const
   {
-    const Position target_king=state.getKingPosition(defender);
-    const Position center = Centering3x3::adjustCenter(target_king);
+    const Square target_king=state.getKingSquare(defender);
+    const Square center = Centering3x3::adjustCenter(target_king);
 
     HashKey key;
     hash::Hash_Gen_Table.addHashKey(key, center, 

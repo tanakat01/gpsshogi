@@ -54,8 +54,8 @@ namespace gpsshogi
   private:
     int index(const NumEffectState &state, Piece piece, bool attack) const
     {
-      const Position king =
-	state.getKingPosition(attack ? alt(piece.owner()) : piece.owner());
+      const Square king =
+	state.getKingSquare(attack ? alt(piece.owner()) : piece.owner());
       const int x_diff = std::abs(piece.position().x() - king.x());
       const int y_diff = (piece.owner() == BLACK ?
 			  piece.position().y() - king.y() :

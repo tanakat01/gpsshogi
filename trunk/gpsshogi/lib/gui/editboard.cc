@@ -241,7 +241,7 @@ mousePressEvent(QMouseEvent *e)
   const int x = e->x();
   const int y = e->y();
 
-  osl::Position pos = getPosition(x, y);
+  osl::Square pos = getSquare(x, y);
   osl::Piece piece = state.getPieceAt(pos);
 
   if (!pos.isPieceStand())
@@ -366,7 +366,7 @@ remove_piece(osl::Piece piece)
   piece = osl::Piece(player,
 		     piece.ptype(),
 		     piece.number(),
-		     osl::Position());
+		     osl::Square());
 
   pieces[piece.number()] = piece;
 
@@ -375,7 +375,7 @@ remove_piece(osl::Piece piece)
 
 void gpsshogi::gui::EditBoard::
 place_piece(osl::Player player,
-	    osl::Position pos,
+	    osl::Square pos,
 	    osl::Ptype ptype)
 {
   osl::Piece pieces[40];
@@ -438,6 +438,6 @@ const QPixmap gpsshogi::gui::
 EditBoard::pieceToImage(osl::Player owner,
 			osl::Ptype ptype) const
 {
-  const osl::Piece piece(owner, ptype, 0, osl::Position::STAND());
+  const osl::Piece piece(owner, ptype, 0, osl::Square::STAND());
   return Board::pieceToImage(piece);
 }

@@ -584,7 +584,7 @@ RichEval::showEvalSummary(const NumEffectState& state) const
 {
   for (int y=1; y<=9; ++y) {
     for (int x=9; x>=1; --x) {
-      const Position position(x,y);
+      const Square position(x,y);
       const Piece piece = state.getPieceOnBoard(position);
       if (piece.isPiece())
 	std::cerr << std::setw(4) << pieceValue(state, piece);

@@ -6,7 +6,7 @@
 #include "osl/piece.h"
 #include "osl/ptype.h"
 #include "osl/player.h"
-#include "osl/position.h"
+#include "osl/square.h"
 
 namespace gpsshogi
 {
@@ -26,15 +26,15 @@ namespace gpsshogi
       virtual void paintPiece(QPainter *painter, int x, int y, osl::Piece piece);
       virtual osl::Piece getPieceOf(int i) = 0;
       virtual int countPiecesOnStand(osl::Player, osl::Ptype) = 0;
-      virtual osl::Piece getPieceAt(osl::Position) = 0;
+      virtual osl::Piece getPieceAt(osl::Square) = 0;
       virtual osl::Piece getReservePiece(osl::Ptype) = 0;
       virtual osl::Piece getStandPiece(osl::Player, osl::Ptype) = 0;
       virtual bool reversed() const {
 	return false;
       }
-      const osl::Position getPosition(int x, int y) const;
+      const osl::Square getSquare(int x, int y) const;
       const osl::Piece getPiece(int x, int y);
-      const QPoint positionToPoint(const osl::Position position) const;
+      const QPoint positionToPoint(const osl::Square position) const;
       const QPixmap pieceToImage(osl::Piece) const;
       osl::Piece selectedPiece;
       static const int STAND_SIZE = 80;

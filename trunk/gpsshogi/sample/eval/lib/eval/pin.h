@@ -27,7 +27,7 @@ namespace gpsshogi
 
   struct PinF
   {
-    int operator()(const Position king, const Piece piece) const
+    int operator()(const Square king, const Piece piece) const
     {
       return (piece.ptype() - osl::PTYPE_PIECE_MIN) * 17 * 9 +
 	std::abs(king.x() - piece.position().x()) * 17 + 8 +
@@ -45,7 +45,7 @@ namespace gpsshogi
 
   struct PinYF
   {
-    int operator()(const Position king, const Piece piece) const
+    int operator()(const Square king, const Piece piece) const
     {
       const int king_y = (piece.owner() == BLACK ? king.y() : 10 - king.y());
       const int piece_y = (piece.owner() == BLACK ?

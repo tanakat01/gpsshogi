@@ -49,8 +49,8 @@ namespace gpsshogi
     static int index(Piece rook, Piece king, int count, bool vertical)
     {
       assert(! rook.isPromoted());
-      const Position r = rook.owner() == BLACK ? rook.position() : rook.position().rotate180();
-      const Position k = rook.owner() == BLACK ? king.position() : king.position().rotate180();
+      const Square r = rook.owner() == BLACK ? rook.position() : rook.position().rotate180();
+      const Square k = rook.owner() == BLACK ? king.position() : king.position().rotate180();
       const bool flip = r.x() > 5;
       const int x = (flip ? 10 - r.x() : r.x());
       const int king_x = (flip ? 10 - k.x() : k.x());

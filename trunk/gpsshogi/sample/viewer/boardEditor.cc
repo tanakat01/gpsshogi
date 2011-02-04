@@ -19,7 +19,7 @@ BoardEditor(QWidget *parent, const char *name)
   : BoardAndListTabChild(parent, name), index(0),
     dummy_state(osl::HIRATE)
 {
-  initialState.setPiece(osl::BLACK, osl::Position(), osl::KING);
+  initialState.setPiece(osl::BLACK, osl::Square(), osl::KING);
   initialState.setPieceAll(osl::WHITE);
   board = new gpsshogi::gui::EditBoard(initialState, this);
   moveList = new MoveList(this);

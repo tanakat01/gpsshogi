@@ -116,12 +116,12 @@ namespace gpsshogi
   {
   private:
     template <Player RookOwner>
-    static MultiInt evalOne(const NumEffectState &state, const Position king,
+    static MultiInt evalOne(const NumEffectState &state, const Square king,
 		     const Piece rook, const Offset dir, const MultiWeights&);
-    static int index(Player p, Position pos, Position king, bool horizontal,
+    static int index(Player p, Square pos, Square king, bool horizontal,
 		     bool promoted);
     void featureOne(const NumEffectState &state,
-		    const Position king,
+		    const Square king,
 		    const Piece rook,
 		    const Offset dir,
 		    CArray<int, 612>& feature) const;
@@ -148,12 +148,12 @@ namespace gpsshogi
   class BishopEffect : public EvalComponentMulti
   {
   private:
-    MultiInt evalOne(const NumEffectState &state, const Position king,
+    MultiInt evalOne(const NumEffectState &state, const Square king,
 		     const Piece bishop, const Direction dir, const MultiWeights&) const;
-    int index(Player p, Position pos, Position king, bool ur,
+    int index(Player p, Square pos, Square king, bool ur,
 	      bool promoted) const;
     void featureOne(const NumEffectState &state,
-		    const Position king,
+		    const Square king,
 		    const Piece bishop,
 		    const Direction dir,
 		    CArray<int, 612>& feature) const;
@@ -183,7 +183,7 @@ namespace gpsshogi
   {
   public:
     static PtypeO getPtypeO(const NumEffectState &state,
-			    const Position pos, const Player player,
+			    const Square pos, const Player player,
 			    const Direction dir);
     static void addPtypeO(const Piece rook,
 			  const PtypeO ptypeO,
@@ -226,11 +226,11 @@ namespace gpsshogi
   class MajorEffectPieceKingRelative : public FeaturesOneNonUniq
   {
   private:
-    static int index(Player p, Position pos, Position king,
+    static int index(Player p, Square pos, Square king,
 		     PtypeO ptypeO, bool attack,
 		     bool horizontal, bool promoted);
     static void addOne(const NumEffectState &state,
-		       const Position pos, const Player player,
+		       const Square pos, const Player player,
 		       const Direction dir, const bool promoted,
 		       IndexCacheI<MaxActiveWithDuplication> &features);
   public:
@@ -378,7 +378,7 @@ namespace gpsshogi
     size_t maxActive() const { return 24; }
   private:
     template <Player King>
-    int index(const Position king, const Piece rook, const Piece bishop) const
+    int index(const Square king, const Piece rook, const Piece bishop) const
     {
       const int rook_x = std::abs(king.x() - rook.position().x());
       const int bishop_x = std::abs(king.x() - bishop.position().x());
@@ -401,7 +401,7 @@ namespace gpsshogi
     const std::string name() const { return "NumPiecesBetweenBishopAndKing"; }
     size_t maxActive() const { return 2; }
     static int countBetween(const NumEffectState &state,
-			    Position king, Piece bishop);
+			    Square king, Piece bishop);
     void showAllOne(const Weights&,
 		    int n,
 		    std::ostream &os) const;
@@ -445,7 +445,7 @@ namespace gpsshogi
     const std::string name() const { return "NumPiecesBetweenBishopAndKingCombination"; }
     size_t maxActive() const { return 2; }
     static void countBetween(const NumEffectState &state,
-			     Position king, Piece bishop,
+			     Square king, Piece bishop,
 			     int &self, int &opp);
   };
 

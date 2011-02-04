@@ -130,7 +130,7 @@ void gpsshogi::KisenAnalyzer::operator()()
       const bool ignore = (j < 40) && ! visited.insert(key).second;
       if (! ignore
 	  && (! isCrossValidation() || (j+config.cross_validation_randomness) % 4 == 0)) {
-	forEachPosition(i, j, quiesce, state, progress.progress16(), moves[j]);
+	forEachSquare(i, j, quiesce, state, progress.progress16(), moves[j]);
 	if (isCrossValidation())
 	  record_errors.add(result->last_error);
       }
@@ -317,7 +317,7 @@ Validator::isCrossValidation() const
 }
 
 void gpsshogi::
-Validator::forEachPosition(int /*record_id*/, int /*position_id*/, 
+Validator::forEachSquare(int /*record_id*/, int /*position_id*/, 
 			   Quiesce& quiesce, const NumEffectState& state, 
 			   osl::Progress16, Move best_move)
 {
@@ -402,7 +402,7 @@ PVGenerator::init()
 }
 
 void gpsshogi::
-PVGenerator::forEachPosition(int record_id, int position_id, 
+PVGenerator::forEachSquare(int record_id, int position_id, 
 			     Quiesce& quiesce, const NumEffectState& state, 
 			     osl::Progress16 progress, Move best_move)
 {
@@ -424,7 +424,7 @@ PVGenerator::forEachPosition(int record_id, int position_id,
 #ifdef WATCH_PV
   std::cerr << state << pv;
 #endif
-  pw->newPosition(record_id, position_id);
+  pw->newSquare(record_id, position_id);
   pw->addPv(pv);
 
   MoveVector moves;

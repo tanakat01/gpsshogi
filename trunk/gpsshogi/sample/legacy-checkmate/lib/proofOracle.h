@@ -76,7 +76,7 @@ namespace osl
 	}
 	if (defense.isDrop())
 	{
-	  const Position to = defense.to();
+	  const Square to = defense.to();
 	  for (CheckMoveList::const_iterator p=moves.begin();
 	       p!=moves.end(); ++p)
 	  {

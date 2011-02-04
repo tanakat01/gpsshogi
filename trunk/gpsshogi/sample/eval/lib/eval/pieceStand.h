@@ -143,7 +143,7 @@ namespace gpsshogi
 			    IndexCacheI<MaxActiveWithDuplication>&) const;
     const std::string name() const { return "PieceStandY"; };
     size_t maxActive() const { return Piece::SIZE*2; };
-    static int index(Ptype ptype, Player player, Position king, int count,
+    static int index(Ptype ptype, Player player, Square king, int count,
 		     bool attack) 
     {
       const int king_y = (player == BLACK ? king.y() : 10 - king.y());

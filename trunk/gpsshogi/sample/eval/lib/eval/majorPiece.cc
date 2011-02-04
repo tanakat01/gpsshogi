@@ -133,7 +133,7 @@ int gpsshogi::RookPawnY::index(const NumEffectState &state,
   {
     for (int y = 1; y <= 9; ++y)
     {
-      const Piece piece = state.getPieceAt(Position(rook.position().x(), y));
+      const Piece piece = state.getPieceAt(Square(rook.position().x(), y));
       if (piece.isOnBoardByOwner(rook.owner()) &&
 	  piece.ptype() == PAWN)
       {
@@ -169,8 +169,8 @@ void gpsshogi::RookPawnY::featuresOneNonUniq(
 int gpsshogi::RookPawnYX::index(const NumEffectState &state,
 				const Piece rook, bool attack) const
 {
-  const Position king =
-    state.getKingPosition(attack ? alt(rook.owner()) : rook.owner());
+  const Square king =
+    state.getKingSquare(attack ? alt(rook.owner()) : rook.owner());
   const int x_diff = std::abs(rook.position().x() - king.x());
   const int rook_y =
     (rook.owner() == BLACK ? rook.position().y() : 10 - rook.position().y());
@@ -183,7 +183,7 @@ int gpsshogi::RookPawnYX::index(const NumEffectState &state,
   {
     for (int y = 1; y <= 9; ++y)
     {
-      const Piece piece = state.getPieceAt(Position(rook.position().x(), y));
+      const Piece piece = state.getPieceAt(Square(rook.position().x(), y));
       if (piece.isOnBoardByOwner(rook.owner()) &&
 	  piece.ptype() == PAWN)
       {
@@ -289,7 +289,7 @@ void gpsshogi::AllMajor::showSummary(std::ostream &os, const MultiWeights& weigh
 }
 
 
-int gpsshogi::RookEffect::index(Player p, Position pos, Position king,
+int gpsshogi::RookEffect::index(Player p, Square pos, Square king,
 				bool horizontal, bool promoted)
 {
   const int y_diff = (p == BLACK ? king.y() - pos.y() : pos.y() - king.y());
@@ -300,14 +300,14 @@ int gpsshogi::RookEffect::index(Player p, Position pos, Position king,
 
 template <osl::Player RookOwner>
 osl::MultiInt gpsshogi::RookEffect::evalOne(const NumEffectState &state,
-				  const Position king,
+				  const Square king,
 				  const Piece rook,
 				  const Offset dir,
 				  const MultiWeights& weights)
 {
   assert(rook.owner() == RookOwner);
   MultiInt value;
-  for (Position pos = rook.position() + dir; state.getPieceAt(pos).isEmpty();
+  for (Square pos = rook.position() + dir; state.getPieceAt(pos).isEmpty();
        pos += dir)
   {
     const MultiInt weight =
@@ -326,8 +326,8 @@ evalOnePiece(int piece_number,
   const Piece p = state.getPieceOf(piece_number);
   if (p.isOnBoard())
   {
-    const Position king =
-      state.getKingPosition(is_attack ? alt(p.owner()) : p.owner());
+    const Square king =
+      state.getKingSquare(is_attack ? alt(p.owner()) : p.owner());
     if (p.owner() == BLACK) 
     {
       value += evalOne<BLACK>(state, king, p,
@@ -389,12 +389,12 @@ osl::MultiInt gpsshogi::RookEffect::evalWithUpdate(
 }
 
 void gpsshogi::RookEffect::featureOne(const NumEffectState &state,
-				      const Position king,
+				      const Square king,
 				      const Piece rook,
 				      const Offset dir,
 				      CArray<int, 612>& feature) const
 {
-  for (Position pos = rook.position() + dir; state.getPieceAt(pos).isEmpty();
+  for (Square pos = rook.position() + dir; state.getPieceAt(pos).isEmpty();
        pos += dir)
   {
     feature[index(rook.owner(), king, pos, dir.dy() == 0, rook.isPromoted())]
@@ -415,8 +415,8 @@ void gpsshogi::RookEffect::featuresNonUniq(
     const Piece p = state.getPieceOf(i);
     if (p.isOnBoard())
     {
-      const Position king =
-	state.getKingPosition(is_attack ? alt(p.owner()) : p.owner());
+      const Square king =
+	state.getKingSquare(is_attack ? alt(p.owner()) : p.owner());
       featureOne(state, king, p,
 		 Board_Table.getOffset(p.owner(), L), feature_count);
       featureOne(state, king, p,
@@ -461,7 +461,7 @@ void gpsshogi::RookEffect::showAll(std::ostream &os, const MultiWeights& weights
 }
 
 
-int gpsshogi::BishopEffect::index(Player p, Position pos, Position king,
+int gpsshogi::BishopEffect::index(Player p, Square pos, Square king,
 				  bool ur, bool promoted) const
 {
   const int y_diff = (p == BLACK ? king.y() - pos.y() : pos.y() - king.y());
@@ -474,12 +474,12 @@ int gpsshogi::BishopEffect::index(Player p, Position pos, Position king,
 }
 
 osl::MultiInt gpsshogi::BishopEffect::evalOne(
-    const NumEffectState &state, const Position king,
+    const NumEffectState &state, const Square king,
     const Piece bishop, Direction dir, const MultiWeights& weights) const
 {
   MultiInt value;
   const Offset offset = Board_Table.getOffset(bishop.owner(), dir);
-  for (Position pos = bishop.position() + offset;
+  for (Square pos = bishop.position() + offset;
        state.getPieceAt(pos).isEmpty();
        pos += offset)
   {
@@ -498,8 +498,8 @@ evalOnePiece(int piece_number, const NumEffectState &state, const MultiWeights& 
   const Piece p = state.getPieceOf(piece_number);
   if (p.isOnBoard())
   {
-    const Position king =
-      state.getKingPosition(is_attack ? alt(p.owner()) : p.owner());
+    const Square king =
+      state.getKingSquare(is_attack ? alt(p.owner()) : p.owner());
     value += evalOne(state, king, p, UL, weights);
     value += evalOne(state, king, p, UR, weights);
     value += evalOne(state, king, p, DL, weights);
@@ -543,13 +543,13 @@ osl::MultiInt gpsshogi::BishopEffect::evalWithUpdate(
 }
 
 void gpsshogi::BishopEffect::featureOne(const NumEffectState &state,
-					const Position king,
+					const Square king,
 					const Piece bishop,
 					const Direction dir,
 					CArray<int, 612> &feature) const
 {
   const Offset offset = Board_Table.getOffset(bishop.owner(), dir);
-  for (Position pos = bishop.position() + offset;
+  for (Square pos = bishop.position() + offset;
        state.getPieceAt(pos).isEmpty();
        pos += offset)
   {
@@ -572,8 +572,8 @@ void gpsshogi::BishopEffect::featuresNonUniq(
     const Piece p = state.getPieceOf(i);
     if (p.isOnBoard())
     {
-      const Position king =
-	state.getKingPosition(is_attack ? alt(p.owner()) : p.owner());
+      const Square king =
+	state.getKingSquare(is_attack ? alt(p.owner()) : p.owner());
       featureOne(state, king, p, UL, feature_count);
       featureOne(state, king, p, UR, feature_count);
       featureOne(state, king, p, DL, feature_count);
@@ -617,12 +617,12 @@ void gpsshogi::BishopEffect::showAll(std::ostream &os, const MultiWeights& weigh
 template <osl::Ptype MajorPiece>
 osl::PtypeO gpsshogi::
 MajorEffectPieceFeatures<MajorPiece>::getPtypeO(const NumEffectState &state,
-					const Position pos,
+					const Square pos,
 					const Player player,
 					const Direction dir)
 {
   const Offset offset = Board_Table.getOffset(player, dir);
-  Position p = pos + offset;
+  Square p = pos + offset;
   while (state.getPieceAt(p).isEmpty())
   {
     p += offset;
@@ -777,7 +777,7 @@ MajorEffectPieceFeatures<MajorPiece>::showAllOne(const Weights& w, int n, std::o
 template <osl::Ptype MajorPiece>
 int gpsshogi::
 MajorEffectPieceKingRelative<MajorPiece>::index(
-  Player p, Position pos, Position king,
+  Player p, Square pos, Square king,
   PtypeO ptypeO, bool attack, bool horizontal, bool promoted)
 {
   const int y_diff = (p == BLACK ? king.y() - pos.y() : pos.y() - king.y());
@@ -802,18 +802,18 @@ template <osl::Ptype MajorPiece>
 void gpsshogi::
 MajorEffectPieceKingRelative<MajorPiece>::addOne(
   const NumEffectState &state,
-  const Position pos,
+  const Square pos,
   const Player player,
   const Direction dir,
   const bool promoted,
   IndexCacheI<MaxActiveWithDuplication> &features)
 {
   const Offset offset = Board_Table.getOffset(player, dir);
-  const Position self_king = state.getKingPosition(player);
-  const Position opp_king = state.getKingPosition(alt(player));
+  const Square self_king = state.getKingSquare(player);
+  const Square opp_king = state.getKingSquare(alt(player));
   const bool horizontal = (dir == L || dir == R || dir == UR || dir == DL);
   const int weight = (player == BLACK ? 1 : -1);
-  Position p = pos + offset;
+  Square p = pos + offset;
   while (state.getPieceAt(p).isEmpty())
   {
     p += offset;
@@ -1008,7 +1008,7 @@ void gpsshogi::BishopHead::featuresOneNonUniq(
     const Piece p = state.getPieceOf(i);
     if (p.isOnBoard() && !p.isPromoted())
     {
-      const Position up = Board_Table.nextPosition(p.owner(), p.position(), U);
+      const Square up = Board_Table.nextSquare(p.owner(), p.position(), U);
       if (up.isOnBoard() && !state.hasEffectBy(p.owner(), up))
       {
 	const PtypeO ptypeo = state.getPieceAt(up).ptypeO();
@@ -1030,7 +1030,7 @@ void gpsshogi::BishopHeadX::featuresOneNonUniq(
     const Piece p = state.getPieceOf(i);
     if (p.isOnBoard() && !p.isPromoted())
     {
-      const Position up = Board_Table.nextPosition(p.owner(), p.position(), U);
+      const Square up = Board_Table.nextSquare(p.owner(), p.position(), U);
       if (up.isOnBoard() && !state.hasEffectBy(p.owner(), up))
       {
 	const PtypeO ptypeo = state.getPieceAt(up).ptypeO();
@@ -1052,10 +1052,10 @@ void gpsshogi::BishopHeadKingRelative::featuresOneNonUniq(
     const Piece p = state.getPieceOf(i);
     if (p.isOnBoard() && !p.isPromoted())
     {
-      const Position up = Board_Table.nextPosition(p.owner(), p.position(), U);
+      const Square up = Board_Table.nextSquare(p.owner(), p.position(), U);
       if (up.isOnBoard() && !state.hasEffectBy(p.owner(), up))
       {
-	const Position king = state.getKingPosition(p.owner());
+	const Square king = state.getKingSquare(p.owner());
 	const PtypeO ptypeo = state.getPieceAt(up).ptypeO();
 	features.add(index(p.owner(), ptypeo,
 			   std::abs(p.position().x() - king.x()),
@@ -1081,9 +1081,9 @@ RookPromoteDefense::featuresOneNonUniq(
     if (p.isOnBoard() && !p.isPromoted() &&
 	!p.position().canPromote(p.owner()))
     {
-      for (Position pos = Board_Table.nextPosition(p.owner(),
+      for (Square pos = Board_Table.nextSquare(p.owner(),
 						   p.position(), U);
-	   pos.isOnBoard(); pos = Board_Table.nextPosition(p.owner(),
+	   pos.isOnBoard(); pos = Board_Table.nextSquare(p.owner(),
 							   pos, U))
       {
 	const Piece attacked = state.getPieceAt(pos);
@@ -1121,9 +1121,9 @@ RookPromoteDefenseRookH::featuresOneNonUniq(
 	!p.position().canPromote(p.owner()))
     {
       // TODO: use getMobility.
-      for (Position pos = Board_Table.nextPosition(p.owner(),
+      for (Square pos = Board_Table.nextSquare(p.owner(),
 						   p.position(), U);
-	   pos.isOnBoard(); pos = Board_Table.nextPosition(p.owner(),
+	   pos.isOnBoard(); pos = Board_Table.nextSquare(p.owner(),
 							   pos, U))
       {
 	const Piece attacked = state.getPieceAt(pos);
@@ -1160,9 +1160,9 @@ KingRookBishop::featuresOneNonUniq(
   const NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &features) const
 {
-  const CArray<Position,2> kings = {{
-      state.getKingPosition(BLACK),
-      state.getKingPosition(WHITE),
+  const CArray<Square,2> kings = {{
+      state.getKingSquare(BLACK),
+      state.getKingSquare(WHITE),
     }};
   for (int i = PtypeTraits<ROOK>::indexMin;
        i < PtypeTraits<ROOK>::indexLimit;
@@ -1205,7 +1205,7 @@ NumPiecesBetweenBishopAndKing<N>::featuresOneNonUniq(
       continue;
     }
     features.add(countBetween(state,
-			      state.getKingPosition(alt(bishop.owner())),
+			      state.getKingSquare(alt(bishop.owner())),
 			      bishop),
 		 bishop.owner() == BLACK ? 1 : -1);
   }
@@ -1214,7 +1214,7 @@ NumPiecesBetweenBishopAndKing<N>::featuresOneNonUniq(
 template <int N>
 int gpsshogi::
 NumPiecesBetweenBishopAndKing<N>::countBetween(
-  const NumEffectState &state, Position king, Piece bishop)
+  const NumEffectState &state, Square king, Piece bishop)
 {
   assert(bishop.isOnBoard());
   if ((king.x() + king.y() != bishop.position().x() + bishop.position().y()) &&
@@ -1251,8 +1251,8 @@ NumPiecesBetweenBishopAndKing<N>::countBetween(
   const Player player = bishop.owner();
   const Direction move_dir = (player == BLACK ? dir : inverse(dir));
   int result = 0;
-  for (Position pos = state.getMobility(dir, bishop.number());
-	 pos != king; pos = Board_Table.nextPosition(player, pos, move_dir))
+  for (Square pos = state.getMobility(dir, bishop.number());
+	 pos != king; pos = Board_Table.nextSquare(player, pos, move_dir))
   {
     assert(pos.isOnBoard());
     const Piece piece = state.getPieceAt(pos);
@@ -1298,7 +1298,7 @@ NumPiecesBetweenBishopAndKingCombination::featuresOneNonUniq(
     }
     int self, opp;
     countBetween(state,
-		 state.getKingPosition(alt(bishop.owner())),
+		 state.getKingSquare(alt(bishop.owner())),
 		 bishop, self, opp);
     features.add(self + 9 * opp,
 		 bishop.owner() == BLACK ? 1 : -1);
@@ -1307,7 +1307,7 @@ NumPiecesBetweenBishopAndKingCombination::featuresOneNonUniq(
 
 void gpsshogi::
 NumPiecesBetweenBishopAndKingCombination::countBetween(
-  const NumEffectState &state, Position king, Piece bishop,
+  const NumEffectState &state, Square king, Piece bishop,
   int &self, int &opp)
 {
   self = opp = 0;
@@ -1345,8 +1345,8 @@ NumPiecesBetweenBishopAndKingCombination::countBetween(
   }
   const Player player = bishop.owner();
   const Direction move_dir = (player == BLACK ? dir : inverse(dir));
-  for (Position pos = state.getMobility(dir, bishop.number());
-	 pos != king; pos = Board_Table.nextPosition(player, pos, move_dir))
+  for (Square pos = state.getMobility(dir, bishop.number());
+	 pos != king; pos = Board_Table.nextSquare(player, pos, move_dir))
   {
     assert(pos.isOnBoard());
     const Piece piece = state.getPieceAt(pos);
@@ -1407,8 +1407,8 @@ BishopBishopPiece::featuresOneNonUniq(
 	dir = DL;
     }
   }
-  Position p1 = state.getMobility(inverse(dir), bishop1.number());
-  Position p2 = state.getMobility(dir, bishop2.number());
+  Square p1 = state.getMobility(inverse(dir), bishop1.number());
+  Square p2 = state.getMobility(dir, bishop2.number());
   if (p1 == p2)
   {
     const Piece p = state.getPieceAt(p1);
@@ -1532,8 +1532,8 @@ RookRookPiece::featuresOneNonUniq(
   {
     return;
   }
-  Position p1 = state.getMobility(dir, rook1.number());
-  Position p2 = state.getMobility(inverse(dir), rook2.number());
+  Square p1 = state.getMobility(dir, rook1.number());
+  Square p2 = state.getMobility(inverse(dir), rook2.number());
   assert(p1.isOnBoard() && p2.isOnBoard());
   if (p1 == p2)
   {
@@ -1558,11 +1558,11 @@ BishopStandRank5::featuresOneNonUniq(
 {
   if (state.hasPieceOnStand<BISHOP>(BLACK))
   {
-    features.add(ptypeOIndex(state.getPieceAt(Position(5, 3)).ptypeO()), 1);
+    features.add(ptypeOIndex(state.getPieceAt(Square(5, 3)).ptypeO()), 1);
   }
   if (state.hasPieceOnStand<BISHOP>(WHITE))
   {
-    PtypeO ptypeO = state.getPieceAt(Position(5, 7)).ptypeO();
+    PtypeO ptypeO = state.getPieceAt(Square(5, 7)).ptypeO();
     if (isPiece(ptypeO))
     {
       ptypeO = NEW_PTYPEO(alt(getOwner(ptypeO)), getPtype(ptypeO));

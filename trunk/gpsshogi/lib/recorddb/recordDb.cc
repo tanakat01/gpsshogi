@@ -30,7 +30,7 @@ RecordDB::makeKey(const osl::SimpleState& state)
   return board.toString();
 }
 bool gpsshogi::
-RecordDB::get(const std::string& key, PositionInfo& info)
+RecordDB::get(const std::string& key, SquareInfo& info)
 {
   std::string value;
   if (! db->get(key, value))
@@ -39,19 +39,19 @@ RecordDB::get(const std::string& key, PositionInfo& info)
   return true;
 }
 bool gpsshogi::
-RecordDB::get(const osl::SimpleState& state, PositionInfo& info) 
+RecordDB::get(const osl::SimpleState& state, SquareInfo& info) 
 {
   return get(makeKey(state), info);
 }
 bool gpsshogi::
-RecordDB::put(const std::string& key, const PositionInfo& info) 
+RecordDB::put(const std::string& key, const SquareInfo& info) 
 {
   std::string value;
   info.SerializeToString(&value);
   return db->put(key, value);
 }
 bool gpsshogi::
-RecordDB::put(const osl::SimpleState& state, const PositionInfo& info) 
+RecordDB::put(const osl::SimpleState& state, const SquareInfo& info) 
 {
   return put(makeKey(state), info);
 }
@@ -67,7 +67,7 @@ RecordDB::initIterator()
 }
 
 bool gpsshogi::
-RecordDB::next(osl::record::MiniBoardChar50 &state, PositionInfo &info)
+RecordDB::next(osl::record::MiniBoardChar50 &state, SquareInfo &info)
 {
   std::string key, value;
   if (! db->next(key, value))

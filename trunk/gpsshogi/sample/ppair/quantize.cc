@@ -147,7 +147,7 @@ void showRelation(size_t index)
   PiecePairRawTable::meltIndex(index, i1, i2);
 
   PtypeO ptypeo1, ptypeo2;
-  Position pos1, pos2;
+  Square pos1, pos2;
   PiecePairRawTable::meltIndex(i1, pos1, ptypeo1);
   PiecePairRawTable::meltIndex(i2, pos2, ptypeo2);
 

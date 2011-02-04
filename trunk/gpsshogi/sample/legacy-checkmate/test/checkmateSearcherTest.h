@@ -78,7 +78,7 @@ void CheckmateSearcherTest<Searcher>::testPawnCheckmate()
     Searcher searcher(BLACK,table,total_node_limit);
     searcher.setVerbose(!isShortTest);
     const PathEncoding path(WHITE);
-    const Move lastMove = Move(Position(1,2),PAWN,BLACK);;
+    const Move lastMove = Move(Square(1,2),PAWN,BLACK);;
     ProofDisproof proofDisproof
       =searcher.hasEscapeMove(state,state.getHash(),path,1500,lastMove);
     CPPUNIT_ASSERT_EQUAL(ProofDisproof::PawnCheckmate(),proofDisproof); // bug id 1
@@ -144,7 +144,7 @@ void CheckmateSearcherTest<Searcher>::testPawnCheckmate()
       analyzer.showTree(record, os, 100, true, true);
     }
     CPPUNIT_ASSERT(proofDisproof.isCheckmateSuccess());
-    const Move bestMove=Move(Position(2,4),Position(2,3),PAWN,PAWN,false,BLACK);
+    const Move bestMove=Move(Square(2,4),Square(2,3),PAWN,PAWN,false,BLACK);
     CPPUNIT_ASSERT_EQUAL(bestMove, checkMove);
   }
   {
@@ -167,7 +167,7 @@ void CheckmateSearcherTest<Searcher>::testPawnCheckmate()
     const PathEncoding path(WHITE);
     Searcher searcher(BLACK,table,total_node_limit);
     searcher.setVerbose(!isShortTest);
-    Move lastMove=Move(Position(2,4),Position(2,3),PPAWN,PAWN,true,BLACK);
+    Move lastMove=Move(Square(2,4),Square(2,3),PPAWN,PAWN,true,BLACK);
     ProofDisproof pdp
       =searcher.hasEscapeMove(state,state.getHash(),path,1500,lastMove);
     CPPUNIT_ASSERT(pdp.isCheckmateFail());

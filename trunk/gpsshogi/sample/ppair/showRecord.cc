@@ -82,17 +82,17 @@ void processRecord(state_t& state, const osl::vector<Move>& moves)
     const Player turn = state.getTurn();
     const int myKingIndex=ptypeTable.getKingIndex(turn);
     const int opKingIndex=ptypeTable.getKingIndex(alt(turn));
-    const Position myKingPosition=getPosition(state.getPieceOf(myKingIndex));
-    const Position opKingPosition=getPosition(state.getPieceOf(opKingIndex));
+    const Square myKingSquare=getSquare(state.getPieceOf(myKingIndex));
+    const Square opKingSquare=getSquare(state.getPieceOf(opKingIndex));
 
     // 自分の手番で相手の王が利きがある => 直前の手が非合法手
-    if (state.hasEffectBy(turn,opKingPosition) 
+    if (state.hasEffectBy(turn,opKingSquare) 
 	|| (! state.isAlmostValidMove(moves[j]))) {
       std::cerr << "e"; // eState;
       break;
     }
     // 王手から逃げることしかできないので統計からは外す
-    if (state.hasEffectBy(alt(turn),myKingPosition))
+    if (state.hasEffectBy(alt(turn),myKingSquare))
       goto next;
     
     {

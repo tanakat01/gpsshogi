@@ -43,11 +43,11 @@ bool noMajorPieces(const osl::state::NumEffectState &state,
 
 bool knightDiagonal(const osl::state::NumEffectState &state)
 {
-  const osl::Position king = state.getKingPosition<osl::BLACK>();
+  const osl::Square king = state.getKingSquare<osl::BLACK>();
   if (king.x() <= 7 && king.y() >= 3)
   {
     const osl::Piece target_piece =
-      state.getPieceAt(osl::Position(king.x() + 2, king.y() - 2));
+      state.getPieceAt(osl::Square(king.x() + 2, king.y() - 2));
     if (target_piece.isOnBoardByOwner<osl::WHITE>() &&
 	target_piece.ptype() == osl::KNIGHT)
       return true;
@@ -55,7 +55,7 @@ bool knightDiagonal(const osl::state::NumEffectState &state)
   if (king.x() >= 3 && king.y() >= 3)
   {
     const osl::Piece target_piece =
-      state.getPieceAt(osl::Position(king.x() - 2, king.y() - 2));
+      state.getPieceAt(osl::Square(king.x() - 2, king.y() - 2));
     if (target_piece.isOnBoardByOwner<osl::WHITE>() &&
 	target_piece.ptype() == osl::KNIGHT)
       return true;
@@ -66,12 +66,12 @@ bool knightDiagonal(const osl::state::NumEffectState &state)
 int countRank9Effect(const osl::state::NumEffectState &state)
 {
   int result = 0;
-  const osl::Position king = state.getKingPosition<osl::BLACK>();
-  const osl::Position center = osl::Centering5x3::adjustCenter(king);
+  const osl::Square king = state.getKingSquare<osl::BLACK>();
+  const osl::Square center = osl::Centering5x3::adjustCenter(king);
 
   for (int x = center.x() - 2; x <= center.x() + 2; ++x)
   {
-    result += state.countEffect(osl::WHITE, osl::Position(x, 9));
+    result += state.countEffect(osl::WHITE, osl::Square(x, 9));
   }
 
   return result;
@@ -79,13 +79,13 @@ int countRank9Effect(const osl::state::NumEffectState &state)
 
 bool canGoUp(const osl::state::NumEffectState &state)
 {
-  const osl::Position king = state.getKingPosition<osl::BLACK>();
+  const osl::Square king = state.getKingSquare<osl::BLACK>();
   if (king.y() == 1)
     return true;
   for (int x = std::max(1, king.x() - 1);
        x <= std::min(king.x() + 1, 9); ++x)
   {
-    osl::Position target(x, king.y() - 1);
+    osl::Square target(x, king.y() - 1);
     if (!state.getPieceAt(target).isOnBoardByOwner(osl::BLACK) &&
 	!state.hasEffectBy<osl::WHITE>(target))
       return true;
@@ -95,13 +95,13 @@ bool canGoUp(const osl::state::NumEffectState &state)
 
 bool canGoLeft(const osl::state::NumEffectState &state)
 {
-  const osl::Position king = state.getKingPosition<osl::BLACK>();
+  const osl::Square king = state.getKingSquare<osl::BLACK>();
   if (king.x() == 9)
     return false;
   for (int y = std::max(1, king.y() - 1);
        y <= std::min(king.y() + 1, 9); ++y)
   {
-    osl::Position target(king.x() + 1, y);
+    osl::Square target(king.x() + 1, y);
     if (!state.getPieceAt(target).isOnBoardByOwner(osl::BLACK) &&
 	!state.hasEffectBy<osl::WHITE>(target))
       return true;
@@ -118,8 +118,8 @@ static bool middleKnight(const osl::state::NumEffectState& state)
     if (knight.isOnBoard() && !knight.isPromoted() &&
 	knight.owner() == osl::WHITE && knight.position().y() > 3)
     {
-      const osl::Position up =
-	osl::Board_Table.nextPosition(knight.owner(),
+      const osl::Square up =
+	osl::Board_Table.nextSquare(knight.owner(),
 				      knight.position(),
 				      osl::U);
       if (state.getPieceAt(up).isEmpty() &&
@@ -142,11 +142,11 @@ static bool ownRookRank(const osl::state::NumEffectState& state)
 	!rook.position().canPromote(osl::BLACK) &&
 	state.hasEffectByPtype<osl::SILVER>(
 	  osl::BLACK,
-	  osl::Position(rook.position().x(), 4)) &&
-	!state.getPieceAt(osl::Position(rook.position().x(), 5)).isOnBoardByOwner(osl::WHITE) &&
-	!state.getPieceAt(osl::Position(rook.position().x(), 3)).isOnBoardByOwner(osl::BLACK) &&
+	  osl::Square(rook.position().x(), 4)) &&
+	!state.getPieceAt(osl::Square(rook.position().x(), 5)).isOnBoardByOwner(osl::WHITE) &&
+	!state.getPieceAt(osl::Square(rook.position().x(), 3)).isOnBoardByOwner(osl::BLACK) &&
 	state.countEffect(osl::WHITE, 
-			  osl::Position(rook.position().x(), 3)) <= 1)
+			  osl::Square(rook.position().x(), 3)) <= 1)
       return true;
   }
   return false;

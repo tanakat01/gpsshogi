@@ -4,7 +4,6 @@
 #include <qcursor.h>
 
 #include "gpsshogi/gui/board.h"
-#include "osl/position.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/pieceStand.h"
 #include "osl/state/numEffectState.h"
@@ -34,7 +33,7 @@ Board::mousePressEvent(QMouseEvent *e)
 {
   if (!allowManualMovement)
     return;
-  osl::Position pos = getPosition(e->x(), e->y());
+  osl::Square pos = getSquare(e->x(), e->y());
   if (!pos.isValid())
     return;
   if (! pos.isPieceStand())
@@ -64,7 +63,7 @@ Board::mousePressEvent(QMouseEvent *e)
       for (int i = 0; i < 40; i++)
       {
 	const osl::Piece p = getPieceOf(i);
-	if (p.ptype() == pt && p.position() == osl::Position::STAND()
+	if (p.ptype() == pt && p.position() == osl::Square::STAND()
 	    && p.owner() == state.getTurn())
 	{
 	  selectedPiece = p;
@@ -86,7 +85,7 @@ Board::mouseReleaseEvent(QMouseEvent *e)
 {
   if (!selectedPiece.isEmpty())
   {
-    osl::Position pos = getPosition(e->x(), e->y());
+    osl::Square pos = getSquare(e->x(), e->y());
     if (pos.isValid() && pos.isOnBoard() && getPieceAt(pos).ptype() != osl::KING)
     {
       osl::Move mv = osl::Move::INVALID();
@@ -99,7 +98,7 @@ Board::mouseReleaseEvent(QMouseEvent *e)
 
       osl::Ptype piece = selectedPiece.ptype();
       if (osl::isBasic(piece) && piece != osl::KING && piece != osl::GOLD
-	  && selectedPiece.position() != osl::Position::STAND()
+	  && selectedPiece.position() != osl::Square::STAND()
 	  && (((state.getTurn() == osl::BLACK && 1 <= pos.y() && pos.y() <= 3)
 	      || (state.getTurn() == osl::WHITE
 		  && 7 <= pos.y() && pos.y() <= 9))
@@ -153,7 +152,7 @@ Board::setState(osl::state::SimpleState sstate, osl::Move last_move)
   if (!(state == sstate))
   {
     state = sstate;
-    highlight = last_move.isNormal() ? last_move.to() : osl::Position();
+    highlight = last_move.isNormal() ? last_move.to() : osl::Square();
     update();
     emit statusChanged();
   }
@@ -178,7 +177,7 @@ osl::Piece gpsshogi::gui::Board::getPieceOf(int i)
   return state.getPieceOf(i);
 }
 
-osl::Piece gpsshogi::gui::Board::getPieceAt(osl::Position pos)
+osl::Piece gpsshogi::gui::Board::getPieceAt(osl::Square pos)
 {
   return state.getPieceAt(pos);
 }
@@ -221,7 +220,7 @@ void gpsshogi::gui::Board::paintEvent(QPaintEvent *pe)
 	int r = 255;
 	int g = 255;
 	int b = 255;
-	const osl::Position pos(x, y);
+	const osl::Square pos(x, y);
 	int black_count = nState.countEffect(osl::BLACK, pos);
 	int white_count = nState.countEffect(osl::WHITE, pos);
 

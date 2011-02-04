@@ -34,11 +34,11 @@ private:
   bool match(const osl::state::NumEffectState &state,
 	     osl::Player player) const
   {
-    const osl::Position king = state.getKingPosition(player);
+    const osl::Square king = state.getKingSquare(player);
     if ((player == osl::BLACK && king.y() == 8) ||
 	(player == osl::WHITE && king.y() == 2))
     {
-      const osl::Position up = osl::Board_Table.nextPosition(player,
+      const osl::Square up = osl::Board_Table.nextSquare(player,
 							     king, osl::U);
       const osl::Piece p = state.getPieceAt(up);
       return (!p.isEmpty() && p.owner() == alt(player) &&
@@ -117,13 +117,13 @@ public:
   {
     for (int x = 1; x <= 9; ++x)
     {
-      const Piece p3 = state.getPieceAt(Position(x, 3));
-      const Piece p2 = state.getPieceAt(Position(x, 2));
-      const Piece p1 = state.getPieceAt(Position(x, 1));
+      const Piece p3 = state.getPieceAt(Square(x, 3));
+      const Piece p2 = state.getPieceAt(Square(x, 2));
+      const Piece p1 = state.getPieceAt(Square(x, 1));
 
-      const Piece p7 = state.getPieceAt(Position(x, 7));
-      const Piece p8 = state.getPieceAt(Position(x, 8));
-      const Piece p9 = state.getPieceAt(Position(x, 9));
+      const Piece p7 = state.getPieceAt(Square(x, 7));
+      const Piece p8 = state.getPieceAt(Square(x, 8));
+      const Piece p9 = state.getPieceAt(Square(x, 9));
 
       if ((!p3.isEmpty() && p3.owner() == BLACK && p3.ptype() == PAWN &&
 	   !p2.isEmpty() && p2.owner() == WHITE && p2.ptype() == PAWN &&
@@ -149,12 +149,12 @@ public:
   {
     for (int x = 1; x <= 9; ++x)
     {
-      const Piece p7 = state.getPieceAt(Position(x, 7));
-      const Piece p6 = state.getPieceAt(Position(x, 6));
-      const Piece p5 = state.getPieceAt(Position(x, 5));
+      const Piece p7 = state.getPieceAt(Square(x, 7));
+      const Piece p6 = state.getPieceAt(Square(x, 6));
+      const Piece p5 = state.getPieceAt(Square(x, 5));
 
-      const Piece p3 = state.getPieceAt(Position(x, 3));
-      const Piece p4 = state.getPieceAt(Position(x, 4));
+      const Piece p3 = state.getPieceAt(Square(x, 3));
+      const Piece p4 = state.getPieceAt(Square(x, 4));
 
       if ((!p7.isEmpty() && p7.owner() == BLACK && p7.ptype() == PAWN &&
 	   !p6.isEmpty() && p6.owner() == WHITE && p6.ptype() == PAWN &&
@@ -181,11 +181,11 @@ public:
 	 i < PtypeTraits<ROOK>::indexLimit; ++i)
     {
       const Piece rook = state.getPieceOf(i);
-      const Position pos = state.getMobility(rook.owner() == BLACK ? D : U, i);
+      const Square pos = state.getMobility(rook.owner() == BLACK ? D : U, i);
       if (pos.isOnBoard())
       {
 	const Piece p = state.getPieceAt(pos);
-	const Position king = state.getKingPosition(alt(rook.owner()));
+	const Square king = state.getKingSquare(alt(rook.owner()));
 	if (p.ptype() == PAWN && p.owner() == alt(rook.owner()) &&
 	    std::abs(king.y() - pos.y()) == 7 &&
 	    std::abs(king.x() - pos.x()) == 3)
@@ -203,12 +203,12 @@ class BishopEffectPredicateR55 : public StatePredicate
 private:
   bool match(const NumEffectState &state,
 	     Piece bishop,
-	     Position pos) const
+	     Square pos) const
   {
     if (pos.isOnBoard())
     {
       const Piece p = state.getPieceAt(pos);
-      const Position king = state.getKingPosition(alt(bishop.owner()));
+      const Square king = state.getKingSquare(alt(bishop.owner()));
       if (p.ptype() == ROOK && p.owner() == alt(bishop.owner()) &&
 	  ((bishop.owner() == BLACK && king.y() - pos.y() == -5) ||
 	   (bishop.owner() == WHITE && king.y() - pos.y() == 5)) &&
@@ -228,9 +228,9 @@ public:
 	 i < PtypeTraits<BISHOP>::indexLimit; ++i)
     {
       const Piece bishop = state.getPieceOf(i);
-      const Position pos1 =
+      const Square pos1 =
 	state.getMobility(bishop.owner() == BLACK ? UL : DR, i);
-      const Position pos2 =
+      const Square pos2 =
 	state.getMobility(bishop.owner() == BLACK ? DR : UL, i);
       if (match(state, bishop, pos1) ||
 	  match(state, bishop, pos2))
@@ -265,10 +265,10 @@ public:
   }
 };
 
-class KingPositionPredicate : public StatePredicate
+class KingSquarePredicate : public StatePredicate
 {
 public:
-  KingPositionPredicate(int x, int y) : king_position(x, y)
+  KingSquarePredicate(int x, int y) : king_position(x, y)
   {
   }
   bool match(const osl::state::NumEffectState &state,
@@ -276,11 +276,11 @@ public:
 	     const PVVector &v) const
   {
     const Player P = state.getTurn();
-    return state.getKingPosition(P).positionForBlack(P)
+    return state.getKingSquare(P).squareForBlack(P)
       == king_position;
   }
 private:
-  Position king_position;
+  Square king_position;
 };
 
 int main(int argc, char **argv)
@@ -347,7 +347,7 @@ int main(int argc, char **argv)
   }
   else if (king_position > 0)
   {
-    predicate.reset(new KingPositionPredicate(king_position / 10, king_position % 10));
+    predicate.reset(new KingSquarePredicate(king_position / 10, king_position % 10));
   }
   else if (predicate_name == "king_up")
   {
@@ -400,7 +400,7 @@ int main(int argc, char **argv)
     int record, position;
     int cur_record = -1;
     int cur_position = 0;
-    while (pr.newPosition(record, position))
+    while (pr.newSquare(record, position))
     {
       if (record != cur_record)
       {

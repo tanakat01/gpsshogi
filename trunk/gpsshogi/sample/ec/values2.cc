@@ -133,8 +133,8 @@ int main(int argc, char **argv)
     state = kisen.getInitialState();
     for (size_t j = 0; j <= end_index; j++)
     {
-      const osl::Position black_king = state.getKingPosition(osl::BLACK);
-      const osl::Position white_king = state.getKingPosition(osl::WHITE);
+      const osl::Square black_king = state.getKingSquare(osl::BLACK);
+      const osl::Square white_king = state.getKingSquare(osl::WHITE);
 
       std::cout << i << " " << ratingb << " " << ratingw << " ";
       std::cout << result << " " << j << " " << eval.progress16().value() << " ";

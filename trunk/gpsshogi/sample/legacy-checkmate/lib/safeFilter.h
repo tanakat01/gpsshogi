@@ -23,17 +23,17 @@ namespace osl
     public:
       SafeFilter(const NumEffectState& s, OrigAction & action) 
 	: state(s), action(action) {
-	assert(state.template getKingPosition<P>().isPieceStand()
+	assert(state.template getKingSquare<P>().isPieceStand()
 	       || !state.template 
 	       hasEffectBy<PlayerTraits<P>::opponent>(state.template
-						      getKingPosition<P>())
+						      getKingSquare<P>())
 	       || (state.dump(), 0));
       }
-      bool isSafeMove(Ptype ptype,Position from,Position to)
+      bool isSafeMove(Ptype ptype,Square from,Square to)
       {
 	return move_classifier::SafeMove<P>::isMember(state, ptype, from, to);
       }
-      void simpleMove(Position from,Position to,Ptype ptype, bool isPromote,Player
+      void simpleMove(Square from,Square to,Ptype ptype, bool isPromote,Player
 #ifndef NDEBUG
 		      p
 #endif
@@ -43,7 +43,7 @@ namespace osl
 	  action.simpleMove(from,to,ptype,isPromote,P);
       
       }
-      void unknownMove(Position from,Position to,Piece p1,Ptype ptype,bool isPromote,Player 
+      void unknownMove(Square from,Square to,Piece p1,Ptype ptype,bool isPromote,Player 
 #ifndef NDEBUG
 		       p
 #endif
@@ -55,7 +55,7 @@ namespace osl
       /**
        * dropMoveが自殺手になることはない
        */
-      void dropMove(Position to,Ptype ptype,Player
+      void dropMove(Square to,Ptype ptype,Player
 #ifndef NDEBUG
 		    p
 #endif

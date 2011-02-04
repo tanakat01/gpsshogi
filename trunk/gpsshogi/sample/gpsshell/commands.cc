@@ -66,7 +66,7 @@ namespace { // anonymous
     if (result.size() == 5) {
       const int from = (result[1]-'0')*10 + (result[2]-'0');
       if (from > 0 && from < 81 && (from % 10)) {
-        osl::Ptype ptype = state.getPieceOnBoard(osl::Position(from/10, from%10)).ptype();
+        osl::Ptype ptype = state.getPieceOnBoard(osl::Square(from/10, from%10)).ptype();
         result += osl::Ptype_Table.getCsaName(ptype);
       }
     }

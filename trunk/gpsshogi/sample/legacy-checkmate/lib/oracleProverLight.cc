@@ -22,7 +22,7 @@ namespace osl
       OracleProverLight<Attacker> *prover;
       ProofOracleDefense<Attacker> oracle;
       ProofDisproof result;
-      void operator()(Position)
+      void operator()(Square)
       {
 	result = prover->defense(oracle);
       }
@@ -37,7 +37,7 @@ namespace osl
       OracleProverLight<Attacker> *prover;
       ProofOracleAttack<Attacker> oracle;
       ProofDisproof result;
-      void operator()(Position)
+      void operator()(Square)
       {
 	result = prover->attack(oracle);
       }

@@ -18,11 +18,11 @@ namespace gpsshogi
     const std::string name() const { return "PiecePairKing"; }
     size_t maxActive() const { return 38*38; }
 
-    static int indexWhite(Position p)
+    static int indexWhite(Square p)
     {
       return p.x()-1 + (p.y()-1)*9;
     }
-    static int indexKing(Player owner, Position king, bool& flipx)
+    static int indexKing(Player owner, Square king, bool& flipx)
     {
       if (owner == BLACK)
 	king = king.rotate180();
@@ -36,7 +36,7 @@ namespace gpsshogi
 	flipx = false;
       return (king.x()-1 + (king.y()-1)*5)*45*7*45*7;
     }
-    static int indexPiece(Player owner, Position position, Ptype ptype, bool flipx)
+    static int indexPiece(Player owner, Square position, Ptype ptype, bool flipx)
     {
       assert(! isPromoted(ptype));
       if (owner == BLACK)
@@ -50,7 +50,7 @@ namespace gpsshogi
     {
       return i0 < i1 ? (king + i0*45*7 + i1) : (king + i1*45*7 + i0);
     }
-    static int indexWhite(Position king, Piece p0, Piece p1)
+    static int indexWhite(Square king, Piece p0, Piece p1)
     {
       assert(king.y() <= 3);
       assert(! p0.isPromoted());
@@ -61,10 +61,10 @@ namespace gpsshogi
       const int i1 = indexPiece(WHITE, p1.position(), p1.ptype(), flipx);
       return composeIndex(king_index, i0, i1);
     }
-    static int indexBlack(Position king, Piece p0, Piece p1)
+    static int indexBlack(Square king, Piece p0, Piece p1)
     {
-      p0.setPosition(p0.position().rotate180());
-      p1.setPosition(p1.position().rotate180());
+      p0.setSquare(p0.position().rotate180());
+      p1.setSquare(p1.position().rotate180());
       return indexWhite(king.rotate180(), p0, p1);
     }
   };
@@ -82,9 +82,9 @@ namespace gpsshogi
     int eval(const NumEffectState& state) const;
     void featuresNonUniq(const NumEffectState& state, index_list_t& out, int offset) const;
   private:
-    int add(const NumEffectState& state, Player player, Position to, Ptype ptype) const;
-    int sub(const NumEffectState& state, Player player, Position from, Ptype ptype) const;
-    int addSub(const NumEffectState& state, Player player, Position to, Ptype ptype, Position from) const;
+    int add(const NumEffectState& state, Player player, Square to, Ptype ptype) const;
+    int sub(const NumEffectState& state, Player player, Square from, Ptype ptype) const;
+    int addSub(const NumEffectState& state, Player player, Square to, Ptype ptype, Square from) const;
   };
 }
 

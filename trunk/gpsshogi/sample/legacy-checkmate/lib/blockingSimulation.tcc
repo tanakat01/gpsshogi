@@ -31,7 +31,7 @@ namespace osl
 	: result(r), prover(p), state(s), key(k), path(pa), oracle(o)
       {
       }
-      void operator()(Position)
+      void operator()(Square)
       {
 	Move check_move; // 本当は不要 interface 増やす?
 	*result = (*prover).template proofWin<P>
@@ -105,7 +105,7 @@ proofSibling(NumEffectState& state,
 #ifdef CHECKMATE_DEBUG
   static stat::Ratio proven("blocking proof:sibling");
 #endif
-  const Position to = guide.move.to();
+  const Square to = guide.move.to();
   for (CheckMoveList::iterator p=record->moves.begin();
        p!=record->moves.end(); ++p)
   {

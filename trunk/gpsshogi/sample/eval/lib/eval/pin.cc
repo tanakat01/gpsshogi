@@ -13,13 +13,13 @@ eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
   while (black_mask.any())
   {
     const osl::Piece piece = state.getPieceOf(black_mask.takeOneBit());
-    result += weights.value(f(state.getKingPosition<BLACK>(), piece));
+    result += weights.value(f(state.getKingSquare<BLACK>(), piece));
   }
   osl::container::PieceMask white_mask = state.pin(WHITE);
   while (white_mask.any())
   {
     const osl::Piece piece = state.getPieceOf(white_mask.takeOneBit());
-    result -= weights.value(f(state.getKingPosition<WHITE>(), piece));
+    result -= weights.value(f(state.getKingSquare<WHITE>(), piece));
   }
   return result;
 }
@@ -34,14 +34,14 @@ featuresNonUniq(const osl::state::NumEffectState &state,
   while (black_mask.any())
   {
     const osl::Piece piece = state.getPieceOf(black_mask.takeOneBit());
-    const int idx = f(state.getKingPosition<BLACK>(), piece);
+    const int idx = f(state.getKingSquare<BLACK>(), piece);
     values.add(offset + idx, 1);
   }
   osl::container::PieceMask white_mask = state.pin(WHITE);
   while (white_mask.any())
   {
     const osl::Piece piece = state.getPieceOf(white_mask.takeOneBit());
-    const int idx = f(state.getKingPosition<WHITE>(), piece);
+    const int idx = f(state.getKingSquare<WHITE>(), piece);
     values.add(offset + idx, -1);
   }
 }
@@ -86,7 +86,7 @@ PinPtype::featuresOneKing(
   const NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &features) const
 {
-  const Position king = state.getKingPosition<Defense>();
+  const Square king = state.getKingSquare<Defense>();
   const int weight = (Defense == BLACK ? 1 : -1);
   osl::container::PieceMask pin_mask = state.pin(Defense);
   while (pin_mask.any())
@@ -139,7 +139,7 @@ PinPtypeDistance::featuresOneKing(
   const NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &features) const
 {
-  const Position king = state.getKingPosition<Defense>();
+  const Square king = state.getKingSquare<Defense>();
   const int weight = (Defense == BLACK ? 1 : -1);
   osl::container::PieceMask pin_mask = state.pin(Defense);
   while (pin_mask.any())
@@ -197,7 +197,7 @@ PinPtypePawnAttack::featuresOneKing(
   const NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &features) const
 {
-  const Position king = state.getKingPosition<Defense>();
+  const Square king = state.getKingSquare<Defense>();
   const int weight = (Defense == BLACK ? 1 : -1);
   osl::container::PieceMask pin_mask = state.pin(Defense);
   while (pin_mask.any())
@@ -205,7 +205,7 @@ PinPtypePawnAttack::featuresOneKing(
     const Piece piece = state.getPieceOf(pin_mask.takeOneBit());
     if (!state.hasEffectBy<Defense>(piece.position()))
       continue;
-    const Position up =
+    const Square up =
       piece.position() + DirectionPlayerTraits<U, Defense>::offset();
     if (!up.isOnBoard() ||
 	(!state.hasEffectByPtypeStrict<PAWN>(PlayerTraits<Defense>::opponent,

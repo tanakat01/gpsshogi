@@ -1,6 +1,6 @@
 // learn.cc
 // 判別関数による進行度の学習
-#include "osl/progress/ptypeoPosition.h"
+#include "osl/progress/ptypeoSquare.h"
 #include "osl/progress/ptypeRank.h"
 #include "osl/stat/sparseRegressionMultiplier.h"
 #include "osl/stat/diagonalPreconditioner.h"
@@ -90,12 +90,12 @@ int main(int argc, char **argv)
     if (use_ptype_rank)
       processRecord<PtypeRank>(moves);
     else
-      processRecord<PtypeOPosition>(moves);
+      processRecord<PtypeOSquare>(moves);
   }
   if (use_ptype_rank)
     learn<PtypeRank>(output_filename, tmp_filename);
   else
-    learn<PtypeOPosition>(output_filename, tmp_filename);
+    learn<PtypeOSquare>(output_filename, tmp_filename);
   return 0;
 }
 

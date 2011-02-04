@@ -35,7 +35,7 @@ namespace osl
 	: prover(p), record(r), oracle(o)
       {
       }
-      void operator()(Position)
+      void operator()(Square)
       {
 	(*prover).template defense<P>(record, oracle);
 	record->isVisited = false;
@@ -56,7 +56,7 @@ namespace osl
 	: prover(p), record(r), oracle(o)
       {
       }
-      void operator()(Position)
+      void operator()(Square)
       {
 	(*prover).template attack<P>(record, oracle);
 	record->isVisited = false;
@@ -227,9 +227,9 @@ attack(CheckHashRecord *record, ProofOracleAttack<P> oracle)
   check_assert(oracle.isValid());
   record->isVisited = true;
 #ifdef CHECKMATE_DEBUG
-  const Position targetKingPosition
-    =(*state).template getKingPosition<PlayerTraits<P>::opponent>();
-  check_assert(! state->hasEffectBy(P,targetKingPosition)); // 逃げる手になっていなかった
+  const Square targetKingSquare
+    =(*state).template getKingSquare<PlayerTraits<P>::opponent>();
+  check_assert(! state->hasEffectBy(P,targetKingSquare)); // 逃げる手になっていなかった
 #endif
   if (record->needMoveGeneration())
   {
@@ -391,8 +391,8 @@ defense(CheckHashRecord *record, ProofOracleDefense<P> oracle)
   check_assert(! record->isVisited);
   record->isVisited = true;
 #ifndef NDEBUG
-  const Position attack_king_position=(*state).template getKingPosition<P>();
-  const Position defense_king_position=(*state).template getKingPosition<PlayerTraits<P>::opponent>();
+  const Square attack_king_position=(*state).template getKingSquare<P>();
+  const Square defense_king_position=(*state).template getKingSquare<PlayerTraits<P>::opponent>();
   // 王手をかけたら自玉が取られる状態 or 王手になっていなかった場合
   // 今はないはず
   check_assert((attack_king_position.isPieceStand()

@@ -26,8 +26,8 @@ template<typename State> inline
 void osl::checkmate::PieceCost2::
 setAttackCost(Player attacker, const State& state, CheckMove& move)
 {
-  const Position from=move.move.from();
-  const Position to=move.move.to();
+  const Square from=move.move.from();
+  const Square to=move.move.to();
   const Ptype capturePtype = move.move.capturePtype();
   const Player defender = alt(attacker);
   // 駒取り以外で，ただでとられる駒は後回し

@@ -49,7 +49,7 @@ int main(int argc, char **argv)
   RecordDB dbout(dst.c_str(), false);
   dbin.initIterator();
   osl::record::MiniBoardChar50 key((SimpleState(HIRATE)));
-  PositionInfo value;
+  SquareInfo value;
   size_t all = 0, added = 0, stat1 = 0, stat2 = 0;
   while (dbin.next(key, value)) 
   {

@@ -261,7 +261,7 @@ void OracleProverTest::testInvalidDefense()
   const bool checkmate = checker.isWinningState<BLACK>
     (10, e_state, e_state.getHash(), path, check_move, oracle_age);
   CPPUNIT_ASSERT_EQUAL(true, checkmate);
-  const Move m23KE = Move(Position(2,3),KNIGHT,BLACK);
+  const Move m23KE = Move(Square(2,3),KNIGHT,BLACK);
   CPPUNIT_ASSERT_EQUAL(m23KE, check_move);
 
   SimpleState state2=CsaString(
@@ -344,7 +344,7 @@ void OracleProverTest::testInvalidDefenseLose()
   DualCheckmateSearcher<> checker(limit);
   checker.setVerbose(!isShortTest);
   PathEncoding path(WHITE);
-  const Move last_move = Move(Position(2,3),KNIGHT,BLACK);
+  const Move last_move = Move(Square(2,3),KNIGHT,BLACK);
   const bool checkmate = checker.isLosingState<WHITE>
     (10, e_state, e_state.getHash(), path, last_move);
   CPPUNIT_ASSERT_EQUAL(true, checkmate);
@@ -431,7 +431,7 @@ void OracleProverTest::testDistance()
   const bool win = checker.isWinningState<BLACK>(10, e_state, e_state.getHash(), path, check_move,
 						 oracle_age);
   CPPUNIT_ASSERT_EQUAL(true, win);
-  CPPUNIT_ASSERT_EQUAL(Move(Position(2,2),GOLD,BLACK), check_move);
+  CPPUNIT_ASSERT_EQUAL(Move(Square(2,2),GOLD,BLACK), check_move);
 
   SimpleState stateSimilar=CsaString(
     "P1 *  *  *  *  *  *  * -OU * \n"
@@ -468,7 +468,7 @@ void OracleProverTest::testDistance()
 void OracleProverTest::testAdjustMove()
 {
   const Move m1 = 
-    Move(Position(8,9),Position(7,9),KING,PTYPE_EMPTY,false,BLACK);
+    Move(Square(8,9),Square(7,9),KING,PTYPE_EMPTY,false,BLACK);
   Move m2 = m1;
   m2.setCapturePtype(PAWN);
   CPPUNIT_ASSERT(m1 != m2);
@@ -602,7 +602,7 @@ void OracleProverTest::testAdjustMove()
     CPPUNIT_ASSERT_EQUAL(checkmate_move.ptype(), checkmate_move2.ptype());
     CPPUNIT_ASSERT_EQUAL(checkmate_move.capturePtype(), checkmate_move2.capturePtype());
     CPPUNIT_ASSERT(checkmate_move.from() != checkmate_move2.from());
-    CPPUNIT_ASSERT_EQUAL(Position(6,1), checkmate_move2.from());
+    CPPUNIT_ASSERT_EQUAL(Square(6,1), checkmate_move2.from());
   }
 }
 
@@ -697,32 +697,32 @@ void OracleProverTest::testCheck()
 
   // 類似局面も詰む
   best_move = Move::INVALID();
-  ApplyMoveOfTurn::doMove(e_state, Move(Position(3,7),PAWN,WHITE));
-  ApplyMoveOfTurn::doMove(e_state, Move(Position(8,2),PAWN,BLACK));
+  ApplyMoveOfTurn::doMove(e_state, Move(Square(3,7),PAWN,WHITE));
+  ApplyMoveOfTurn::doMove(e_state, Move(Square(8,2),PAWN,BLACK));
   CPPUNIT_ASSERT_EQUAL(true, prover.proofWin(e_state, path, oracle, best_move));
   CPPUNIT_ASSERT_EQUAL(best_move, oracle->bestMove->move);
 
   // 駒が足りないと詰まない
   {
     HashEffectState h2 = e_state;
-    ApplyMoveOfTurn::doMove(h2, Move(Position(3,8),GOLD,WHITE));
-    ApplyMoveOfTurn::doMove(h2, Move(Position(4,3),PAWN,BLACK));
+    ApplyMoveOfTurn::doMove(h2, Move(Square(3,8),GOLD,WHITE));
+    ApplyMoveOfTurn::doMove(h2, Move(Square(4,3),PAWN,BLACK));
     CPPUNIT_ASSERT_EQUAL(false, prover.proofWin(h2, path, oracle, best_move));
   }
   
   // 玉が動いても詰まない
   {
     HashEffectState h2 = e_state;
-    ApplyMoveOfTurn::doMove(h2, Move(Position(9,3),PAWN,WHITE));
-    ApplyMoveOfTurn::doMove(h2, Move(Position(8,9),Position(7,9),KING,PTYPE_EMPTY,false,BLACK));
+    ApplyMoveOfTurn::doMove(h2, Move(Square(9,3),PAWN,WHITE));
+    ApplyMoveOfTurn::doMove(h2, Move(Square(8,9),Square(7,9),KING,PTYPE_EMPTY,false,BLACK));
     const bool result = prover.proofWin(h2, path, oracle, best_move);
     CPPUNIT_ASSERT_EQUAL(false, result);
   }
   // 王手でも詰まない
   {
     HashEffectState h2 = e_state;
-    ApplyMoveOfTurn::doMove(h2, Move(Position(9,3),PAWN,WHITE));
-    ApplyMoveOfTurn::doMove(h2, Move(Position(4,1),GOLD,BLACK));
+    ApplyMoveOfTurn::doMove(h2, Move(Square(9,3),PAWN,WHITE));
+    ApplyMoveOfTurn::doMove(h2, Move(Square(4,1),GOLD,BLACK));
     const bool result = prover.proofWin(h2, path, oracle, best_move);
     CPPUNIT_ASSERT_EQUAL(false, result);
   }
@@ -765,15 +765,15 @@ void OracleProverTest::testPawnCheckmate()
 
   // 類似局面も詰む
   best_move = Move::INVALID();
-  ApplyMoveOfTurn::doMove(e_state, Move(Position(3,7),PAWN,WHITE));
-  ApplyMoveOfTurn::doMove(e_state, Move(Position(4,3),PAWN,BLACK));
+  ApplyMoveOfTurn::doMove(e_state, Move(Square(3,7),PAWN,WHITE));
+  ApplyMoveOfTurn::doMove(e_state, Move(Square(4,3),PAWN,BLACK));
   CPPUNIT_ASSERT_EQUAL(true, prover.proofWin(e_state, path, oracle, best_move));
   CPPUNIT_ASSERT_EQUAL(best_move, oracle->bestMove->move);
 
   // 同じ手順では打歩詰になる
   best_move = Move::INVALID();
-  ApplyMoveOfTurn::doMove(e_state, Move(Position(7,3),LANCE,WHITE));
-  ApplyMoveOfTurn::doMove(e_state, Move(Position(9,9),PAWN,BLACK));
+  ApplyMoveOfTurn::doMove(e_state, Move(Square(7,3),LANCE,WHITE));
+  ApplyMoveOfTurn::doMove(e_state, Move(Square(9,9),PAWN,BLACK));
   CPPUNIT_ASSERT_EQUAL(false, prover.proofWin(e_state, path, oracle, best_move));
 }
 
@@ -797,7 +797,7 @@ void OracleProverTest::testPawnCheckmateLose()
   DualCheckmateSearcher<> checker(limit);
   checker.setVerbose(!isShortTest);
   CheckHashTable& table = checker.getTable(BLACK);
-  const Move last_move = Move(Position(2,3), PAWN, BLACK);
+  const Move last_move = Move(Square(2,3), PAWN, BLACK);
   const bool win = checker.isLosingState<WHITE>(500, e_state, e_state.getHash(), path);
   CPPUNIT_ASSERT(win);
 
@@ -854,16 +854,16 @@ void OracleProverTest::testCheckAfterAttack()
   CPPUNIT_ASSERT_EQUAL(true, prover.proofLose(e_state, path, oracle));
 
   // 類似局面も詰む
-  ApplyMoveOfTurn::doMove(e_state, Move(Position(4,3),PAWN,BLACK));
-  ApplyMoveOfTurn::doMove(e_state, Move(Position(3,7),PAWN,WHITE));
+  ApplyMoveOfTurn::doMove(e_state, Move(Square(4,3),PAWN,BLACK));
+  ApplyMoveOfTurn::doMove(e_state, Move(Square(3,7),PAWN,WHITE));
   CPPUNIT_ASSERT_EQUAL(true, prover.proofLose(e_state, path, oracle));
   CPPUNIT_ASSERT_EQUAL(true, checker.isLosingState<BLACK>(1, e_state, e_state.getHash(), path));
 
   // 玉が動くと同じ手順では詰まない
   {
     HashEffectState h2 = e_state;
-    ApplyMoveOfTurn::doMove(h2, Move(Position(8,9),Position(7,9),KING,PTYPE_EMPTY,false,BLACK));
-    ApplyMoveOfTurn::doMove(h2, Move(Position(9,9),Position(8,9),GOLD,PTYPE_EMPTY,false,WHITE));
+    ApplyMoveOfTurn::doMove(h2, Move(Square(8,9),Square(7,9),KING,PTYPE_EMPTY,false,BLACK));
+    ApplyMoveOfTurn::doMove(h2, Move(Square(9,9),Square(8,9),GOLD,PTYPE_EMPTY,false,WHITE));
     CPPUNIT_ASSERT_EQUAL(false, prover.proofLose(h2, path ,oracle));
   }
 }

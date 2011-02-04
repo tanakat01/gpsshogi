@@ -1,7 +1,7 @@
 /*
- * show weights in progress::PtypeOPosition
+ * show weights in progress::PtypeOSquare
  */
-#include "osl/progress/ptypeoPosition.h"
+#include "osl/progress/ptypeoSquare.h"
 #include "osl/progress/ptypeRank.h"
 
 #include <iostream>
@@ -57,7 +57,7 @@ int main(int argc, char **argv)
     }
     else
     {
-      PtypeOPosition progress(weights_filename);
+      PtypeOSquare progress(weights_filename);
       progress.show(std::cout);
     }
   }

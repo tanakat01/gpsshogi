@@ -128,8 +128,8 @@ int main(int argc, char **argv)
     return 1;
   }
   for (size_t j=0; j<position_id; j++) {
-    const Position opponent_king 
-      = state.getKingPosition(alt(state.getTurn()));
+    const Square opponent_king 
+      = state.getKingSquare(alt(state.getTurn()));
 #ifndef NDEBUG
     const Player turn = state.getTurn();
 #endif

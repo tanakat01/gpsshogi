@@ -1,9 +1,9 @@
 /*
- * show progress::PtypeOPosition, PtypeRank
+ * show progress::PtypeOSquare, PtypeRank
  */
 
 #include "osl/progress/progressAnalyzer.h"
-#include "osl/progress/ptypeoPosition.h"
+#include "osl/progress/ptypeoSquare.h"
 #include "osl/progress/ptypeRank.h"
 #include "osl/record/record.h"
 #include "osl/record/csa.h"
@@ -148,7 +148,7 @@ int main(int argc, char **argv)
 			 weights_filename, kisenFilename, argc, argv,
 			 skip, num_records);
     else
-      analyze<PtypeOPosition>(raw_output,
+      analyze<PtypeOSquare>(raw_output,
 			      weights_filename, kisenFilename, argc, argv,
 			      skip, num_records);
   }

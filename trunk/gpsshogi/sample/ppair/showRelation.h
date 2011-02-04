@@ -10,7 +10,7 @@
 
 namespace osl
 {
-  void showPiece(PtypeO ptypeo, Position pos)
+  void showPiece(PtypeO ptypeo, Square pos)
   {
     const Player player = getOwner(ptypeo);
     const Ptype ptype = getPtype(ptypeo);

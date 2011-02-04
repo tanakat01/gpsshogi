@@ -1,6 +1,6 @@
 /* show.cc
  */
-#include "osl/category/bigramPosition.h"
+#include "osl/category/bigramSquare.h"
 #include "osl/move_generator/legalMoves.h"
 #include "osl/container/moveVector.h"
 #include "osl/record/csaRecord.h"

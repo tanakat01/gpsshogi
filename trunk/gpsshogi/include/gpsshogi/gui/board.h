@@ -48,7 +48,7 @@ namespace gpsshogi
     protected:
       virtual osl::Piece getPieceOf(int i);
       virtual int countPiecesOnStand(osl::Player, osl::Ptype);
-      virtual osl::Piece getPieceAt(osl::Position);
+      virtual osl::Piece getPieceAt(osl::Square);
       virtual osl::Piece getReservePiece(osl::Ptype);
       virtual osl::Piece getStandPiece(osl::Player, osl::Ptype);
       virtual bool reversed() const {
@@ -58,7 +58,7 @@ namespace gpsshogi
       osl::state::SimpleState state;
     private:
       bool allowManualMovement;
-      osl::Position highlight;
+      osl::Square highlight;
       EffectType effect;
       static bool highlight_enabled;
     };

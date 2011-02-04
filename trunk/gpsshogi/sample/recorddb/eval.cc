@@ -99,7 +99,7 @@ int main(int argc, char **argv)
     draw();
 }
 
-tbb::concurrent_queue<std::pair<record::MiniBoardChar50,PositionInfo> > read_queue;
+tbb::concurrent_queue<std::pair<record::MiniBoardChar50,SquareInfo> > read_queue;
 tbb::concurrent_queue<std::pair<record::MiniBoardChar50,EvalInfo> > search_queue;
 tbb::concurrent_queue<boost::tuple<record::MiniBoardChar50,EvalInfo,bool> > write_queue;
 volatile size_t added = 0;
@@ -115,7 +115,7 @@ struct Converter
     boost::scoped_ptr<checkmate_t> checkmate(new checkmate_t);
     boost::scoped_ptr<search::SimpleHashTable> table(new search::SimpleHashTable(1000000, 400));
     search::CountRecorder recorder;
-    std::pair<record::MiniBoardChar50, PositionInfo> data;
+    std::pair<record::MiniBoardChar50, SquareInfo> data;
     for (size_t i=0; true; ++i)
     {
       read_queue.pop(data);
@@ -190,7 +190,7 @@ void initialize()
   size_t db_size = dbin.size();
   dbin.initIterator();
   record::MiniBoardChar50 key((SimpleState(HIRATE)));
-  PositionInfo value;
+  SquareInfo value;
   boost::thread writer((Writer(dbout, db_size)));
   boost::ptr_vector<boost::thread> converters;
   for (size_t i=0; i<num_threads; ++i)
@@ -207,7 +207,7 @@ void initialize()
   }
   std::cerr << "finish input\n";
   for (size_t i=0; i<num_threads; ++i)
-    read_queue.push(std::make_pair(record::MiniBoardChar50(), PositionInfo()));
+    read_queue.push(std::make_pair(record::MiniBoardChar50(), SquareInfo()));
   for (size_t i=0; i<num_threads; ++i)
     converters[i].join();
   write_queue.push(boost::make_tuple(record::MiniBoardChar50(), EvalInfo(), false));
