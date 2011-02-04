@@ -1,5 +1,5 @@
 Capture	-198	358	-198	358	1
-PositionY	-28.9	113	-28.9	113	1
+SquareY	-28.9	113	-28.9	113	1
 KingRelAX	-56	113	-56	113	1
 FromEffect	59.1	159	27.5	113	0.466
 PatternU	0.672	95.2	0.672	95.2	1
@@ -15,7 +15,7 @@ PatternR	-1.42	54.8	-1.42	54.8	1
 KingRelDX	-34	54.5	-34	54.5	1
 PatternUR	0.363	54.3	0.363	54.3	1
 PatternUL	-0.506	53.3	-0.506	53.3	1
-PositionX	-9.37	53.2	-9.37	53.2	1
+SquareX		-9.37	53.2	-9.37	53.2	1
 PatternDL	-3.85	48.2	-3.85	48.2	1
 KingRelDY	-14.9	43.5	-14.9	43.5	1
 PatternUUR	-3.69	42.9	-3.69	42.9	1

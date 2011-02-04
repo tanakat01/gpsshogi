@@ -107,7 +107,7 @@ void query(const NumEffectState& state)
   }
   
   std::string key = db->makeKey(state);
-  PositionInfo info;
+  SquareInfo info;
   db->get(key, info);
   if (verbose) 
     std::cerr << info.DebugString() << "\n";

@@ -12,7 +12,7 @@ namespace gpsshogi
   private:
     bool canRetreat(const osl::state::NumEffectState &state,
 		    const osl::Piece silver) const;
-    int index(Player P, Position pos) const
+    int index(Player P, Square pos) const
     {
       return (P == BLACK ? (pos.y() - 1) : (9 - pos.y()));
     }
@@ -33,7 +33,7 @@ namespace gpsshogi
   private:
     bool canRetreat(const osl::state::NumEffectState &state,
 		    const osl::Piece gold) const;
-    int index(Player P, Position pos) const
+    int index(Player P, Square pos) const
     {
       return (P == BLACK ? (pos.y() - 1) : (9 - pos.y()));
     }
@@ -54,11 +54,11 @@ namespace gpsshogi
   private:
     bool canMove(const osl::state::NumEffectState &state,
 		 const osl::Piece gold) const;
-    int indexX(Position pos) const
+    int indexX(Square pos) const
     {
       return (pos.x() > 5 ? 9 - pos.x() : pos.x() - 1);
     }
-    int indexY(Player P, Position pos) const
+    int indexY(Player P, Square pos) const
     {
       return (P == BLACK ? (pos.y() - 1) : (9 - pos.y())) + 5;
     }
@@ -95,8 +95,8 @@ namespace gpsshogi
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
     const std::string name() const { return "BishopRookFork"; };
-    static bool isBishopForkPosition(const NumEffectState& state, Player defense, const Position a, const Position b);
-    static bool isRookForkPosition(const NumEffectState& state, Player defense, const Position a, const Position b);
+    static bool isBishopForkSquare(const NumEffectState& state, Player defense, const Square a, const Square b);
+    static bool isRookForkSquare(const NumEffectState& state, Player defense, const Square a, const Square b);
     static int bishopIndex(Ptype a, Ptype b)
     {
       if (a > b)
@@ -109,10 +109,10 @@ namespace gpsshogi
     }
   private:
     static bool findDropInLine(const NumEffectState& state, Player defense, 
-			       const Position a, const Position b, Piece king);
+			       const Square a, const Square b, Piece king);
     static bool testCenter(const NumEffectState& state, Player defense, 
-			   const Position a, const Position b, Piece king,
-			   Position center);
+			   const Square a, const Square b, Piece king,
+			   Square center);
   };
 
   class KnightFork : public FeaturesOneNonUniq
@@ -123,7 +123,7 @@ namespace gpsshogi
     void featuresOneNonUniq(const NumEffectState &state,
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
     const std::string name() const { return "KnightFork"; };
-    static bool isForkPosition(const NumEffectState& state, Player defense, 
+    static bool isForkSquare(const NumEffectState& state, Player defense, 
 			       int y, int x0, int x1);
     static int index(Ptype a, Ptype b)
     {
@@ -140,8 +140,8 @@ namespace gpsshogi
       return cantAdvance(state, pawn.ptypeO(), pawn.position());
     }
     bool cantAdvance(const NumEffectState &state,
-		     const PtypeO ptypeO, const Position position) const;
-    int index(Player P, Position pos) const
+		     const PtypeO ptypeO, const Square position) const;
+    int index(Player P, Square pos) const
     {
       return (P == BLACK ? (pos.y() - 1) : (9 - pos.y()));
     }
@@ -167,7 +167,7 @@ namespace gpsshogi
       return cantAdvance(state, pawn.ptypeO(), pawn.position());
     }
     bool cantAdvance(const NumEffectState &state,
-		     const PtypeO ptypeO, const Position position) const;
+		     const PtypeO ptypeO, const Square position) const;
     enum { DIM = 9 };
   public:
     KnightAdvance() : EvalComponentMulti(DIM) { }
@@ -292,7 +292,7 @@ namespace gpsshogi
     const std::string name() const { return "PawnDropPawnStand"; };
   private:
     template <bool Attack>
-    int index(const Position king, int x) const
+    int index(const Square king, int x) const
     {
       return std::abs(king.x() - x) + (Attack ? 0 : 9);
     }
@@ -479,7 +479,7 @@ namespace gpsshogi
     {
       return index(piece.owner(), piece.ptype(), piece.position());
     }
-    int index(const Player, const Ptype ptype, const Position pos) const;
+    int index(const Player, const Ptype ptype, const Square pos) const;
   public:
     PtypeY() : EvalComponentMulti(9 * PTYPE_SIZE) { }
     MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
@@ -500,7 +500,7 @@ namespace gpsshogi
     {
       return index(piece.owner(), piece.ptype(), piece.position());
     }
-    int index(const Player, const Ptype ptype, const Position pos) const;
+    int index(const Player, const Ptype ptype, const Square pos) const;
   public:
     PtypeX() : EvalComponentMulti(5 * PTYPE_SIZE) { }
     MultiInt eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
@@ -545,7 +545,7 @@ namespace gpsshogi
     void featuresX(const NumEffectState &state,
 		   const PieceMask promoted,
 		   IndexCacheI<MaxActiveWithDuplication> &features) const;
-    int index(bool attack, const Position king,
+    int index(bool attack, const Square king,
 	      const Player owner, int x_diff) const
     {
       const int y = (owner == BLACK ? king.y() : 10 - king.y());
@@ -576,7 +576,7 @@ namespace gpsshogi
   class LanceEffectPieceKingRelative : public FeaturesOneNonUniq
   {
   private:
-    int index(Player p, Position pos, Position king,
+    int index(Player p, Square pos, Square king,
 	      PtypeO ptypeO, bool attack) const
     {
       const int y_diff = (p == BLACK ? king.y() - pos.y() : pos.y() - king.y());
@@ -590,7 +590,7 @@ namespace gpsshogi
     }
 
     void addOne(const NumEffectState &state,
-		const Position pos, const Player player,
+		const Square pos, const Player player,
 		IndexCacheI<MaxActiveWithDuplication> &features) const;
   public:
     LanceEffectPieceKingRelative()
@@ -644,7 +644,7 @@ namespace gpsshogi
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
   private:
     int index(const Player player,
-	      const Position king, const Position pawn,
+	      const Square king, const Square pawn,
 	      const bool has_pawn_effect,
 	      PieceMask effect_mask) const
     {

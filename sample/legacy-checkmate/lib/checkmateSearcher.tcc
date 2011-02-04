@@ -67,7 +67,7 @@ namespace osl
       {
 	check_assert(record && (! record->proofDisproof().isFinal()));
       }
-      void operator()(Position)
+      void operator()(Square)
       {
 	searcher.template defense<P>
 	  (proof_number, disproof_number, parent, record);
@@ -90,7 +90,7 @@ namespace osl
       {
 	check_assert(record && (! record->proofDisproof().isFinal()));
       }
-      void operator()(Position)
+      void operator()(Square)
       {
 	searcher.template attack<P>(proof_number,disproof_number,parent,record);
 	record->isVisited = false;
@@ -153,8 +153,8 @@ bool osl::checkmate::CheckmateSearcher<Table,HEstimator,CostEstimator>::
 setUpAttackNode(CheckHashRecord *record)
 {
   check_assert(record->needMoveGeneration()); // 初めて訪れる局面    
-  const Position op_king_position
-    =(*state).template getKingPosition<PlayerTraits<P>::opponent>();
+  const Square op_king_position
+    =(*state).template getKingSquare<PlayerTraits<P>::opponent>();
 #ifndef NDEBUG
   check_assert(! state->hasEffectBy(P,op_king_position)); // 逃げる手になっていなかった
 #endif  
@@ -514,7 +514,7 @@ setUpDefenseNode(CheckHashRecord *record)
 {
   check_assert(record->needMoveGeneration()); // 初めて訪れる局面
 #ifdef CHECKMATE_DEBUG
-  const Position op_king_position=(*state).template getKingPosition<P>();
+  const Square op_king_position=(*state).template getKingSquare<P>();
   // 王手をかけたら自玉が取られる状態
   check_assert(op_king_position.isPieceStand()
 	       || ! state->hasEffectBy(alt(P),op_king_position));
@@ -936,7 +936,7 @@ hasEscapeMove(state_t& s, const HashKey& root_key, const PathEncoding& root_path
   key = root_key;
   CheckmateRecorder::setState(state);
   fixed_searcher.setState(*state);
-  check_assert(state->hasEffectBy(P,(*state).template getKingPosition<PlayerTraits<P>::opponent>()));
+  check_assert(state->hasEffectBy(P,(*state).template getKingSquare<PlayerTraits<P>::opponent>()));
 
   CheckHashRecord *record = table.find(key);
   if (! record)

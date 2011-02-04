@@ -378,8 +378,8 @@ namespace gpsshogi
   public:
     enum { ONE_DIM = 2142 };
     ProgressPieceKingRelative() : EvalComponent(ONE_DIM * 2) { }
-    static int index(const Player player, const Position king,
-		     const Ptype ptype, const Position pos)
+    static int index(const Player player, const Square king,
+		     const Ptype ptype, const Square pos)
     {
       const int x = std::abs(pos.x() - king.x());
       const int y = (king.y() - pos.y()) *
@@ -387,7 +387,7 @@ namespace gpsshogi
       return (ptype - osl::PTYPE_PIECE_MIN) * 17 * 9 + (x * 17 + y);
     }
 
-    static int index(const Player player, const Position king,
+    static int index(const Player player, const Square king,
 		     const Piece piece)
     {
       return index(player, king, piece.ptype(), piece.position());
@@ -397,9 +397,9 @@ namespace gpsshogi
     void featuresNonUniq(const NumEffectState &state,
 			 index_list_t &diffs, int offset) const
     {
-      const CArray<Position,2> kings = {{ 
-	  state.getKingPosition(BLACK),
-	  state.getKingPosition(WHITE),
+      const CArray<Square,2> kings = {{ 
+	  state.getKingSquare(BLACK),
+	  state.getKingSquare(WHITE),
 	}};
       for (int i = 0; i < osl::Piece::SIZE; ++i)
       {

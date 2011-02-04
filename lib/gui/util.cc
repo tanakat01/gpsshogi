@@ -24,8 +24,8 @@ Util::moveToString(osl::Move m)
     return "PASS";
   else if (m.isInvalid())
     return "INVALID";
-  const osl::Position pos = m.to();
-  const osl::Position fromPos = m.from();
+  const osl::Square pos = m.to();
+  const osl::Square fromPos = m.from();
   const std::string player = kanjiPlayer[playerToIndex(m.player())];
 
   QString result = QString::fromUtf8(player.c_str(), player.length());

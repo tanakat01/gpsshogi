@@ -27,7 +27,7 @@ void checkHashRecordTest::testTwins()
 {
   CheckHashRecord record;
   PathEncoding pathBefore(BLACK);
-  CheckMove move(Move(Position(7,3),GOLD,BLACK), &record);
+  CheckMove move(Move(Square(7,3),GOLD,BLACK), &record);
   PathEncoding pathAfter = pathBefore;
   pathAfter.pushMove(move.move);
 

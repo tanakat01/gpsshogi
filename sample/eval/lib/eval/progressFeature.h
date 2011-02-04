@@ -135,7 +135,7 @@ namespace gpsshogi
     template <class Null5x3Type, Player P>
     static void featuresEach(
       Null5x3Type, Player2Type<P>,
-      Position, Position,
+      Square, Square,
       int, int,
       int,
       IndexCacheI<MaxActiveWithDuplication> &)
@@ -145,7 +145,7 @@ namespace gpsshogi
     template <class Head, class Tail, Player P>
     static void featuresEach(
       Feature5x3List<Head, Tail>, Player2Type<P>,
-      Position king, Position target,
+      Square king, Square target,
       int attack_count, int defense_count,
       int offset,
       IndexCacheI<MaxActiveWithDuplication> &out)
@@ -162,8 +162,8 @@ namespace gpsshogi
 			  int offset,
 			  IndexCacheI<MaxActiveWithDuplication> &out)
     {
-      const Position king = state.getKingPosition<Defense>();
-      const Position center = Centering5x3::adjustCenter(king);
+      const Square king = state.getKingSquare<Defense>();
+      const Square center = Centering5x3::adjustCenter(king);
       const int min_x = center.x() - 2;
       const int min_y = center.y() - 1;
 
@@ -171,7 +171,7 @@ namespace gpsshogi
       {
 	for (int dy=0; dy<3; ++dy)
 	{
-	  const Position target(min_x+dx,min_y+dy);
+	  const Square target(min_x+dx,min_y+dy);
 	  const NumBitmapEffect effect = state.getEffect(target);
 	  const int attack_count =
 	    effect.countEffect(PlayerTraits<Defense>::opponent);
@@ -197,7 +197,7 @@ namespace gpsshogi
   {
   private:
     template <Player P>
-    static int index(Position king, Position target)
+    static int index(Square king, Square target)
     {
       const int x_diff = std::abs(king.x() - target.x()); // [0, 4]
       const int y_diff = (P == BLACK ? king.y() - target.y() :
@@ -207,7 +207,7 @@ namespace gpsshogi
   public:
     enum { DIM = 25 };
     template <Player Defense>
-    static void features(Position king, Position target,
+    static void features(Square king, Square target,
 			 int attack_count, int /*defense_count*/,
 			 int offset,
 			 IndexCacheI<MaxActiveWithDuplication> &out)
@@ -223,7 +223,7 @@ namespace gpsshogi
   {
   private:
     template <Player P>
-    static int index(Position king, Position target)
+    static int index(Square king, Square target)
     {
       const int x_diff = std::abs(king.x() - target.x()); // [0, 4]
       const int y_diff = (P == BLACK ? king.y() - target.y() :
@@ -233,7 +233,7 @@ namespace gpsshogi
   public:
     enum { DIM = 25 };
     template <Player Defense>
-    static void features(Position king, Position target,
+    static void features(Square king, Square target,
 			 int /*attack_count*/, int defense_count,
 			 int offset,
 			 IndexCacheI<MaxActiveWithDuplication> &out)
@@ -249,7 +249,7 @@ namespace gpsshogi
   {
   private:
     template <Player P>
-    static int index(Position king, Position target)
+    static int index(Square king, Square target)
     {
       int target_x = (king.x() > 5 ? 10 - king.x() : king.x()); // [1, 5]
       int x_diff = king.x() - target.x(); // [-4, 4]
@@ -268,7 +268,7 @@ namespace gpsshogi
   public:
     enum { DIM = 225 };
     template <Player Defense>
-    static void features(Position king, Position target,
+    static void features(Square king, Square target,
 			 int attack_count, int /*defense_count*/,
 			 int offset,
 			 IndexCacheI<MaxActiveWithDuplication> &out)
@@ -284,7 +284,7 @@ namespace gpsshogi
   {
   private:
     template <Player P>
-    static int index(Position king, Position target)
+    static int index(Square king, Square target)
     {
       const int x_diff = std::abs(king.x() - target.x()); // [0, 4]
       const int y_diff = (P == BLACK ? king.y() - target.y() :
@@ -295,7 +295,7 @@ namespace gpsshogi
   public:
     enum { DIM = 225 };
     template <Player Defense>
-    static void features(Position king, Position target,
+    static void features(Square king, Square target,
 			 int attack_count, int /*defense_count*/,
 			 int offset,
 			 IndexCacheI<MaxActiveWithDuplication> &out)
@@ -311,7 +311,7 @@ namespace gpsshogi
   {
   private:
     template <Player P>
-    static int index(Position king, Position target,
+    static int index(Square king, Square target,
 		     int count)
     {
       const int x_diff = std::abs(king.x() - target.x()); // [0, 4]
@@ -322,7 +322,7 @@ namespace gpsshogi
   public:
     enum { DIM = 225 };
     template <Player Defense>
-    static void features(Position king, Position target,
+    static void features(Square king, Square target,
 			 int attack_count, int /*defense_count*/,
 			 int offset,
 			 IndexCacheI<MaxActiveWithDuplication> &out)
@@ -335,7 +335,7 @@ namespace gpsshogi
   {
   private:
     template <Player P>
-    static int index(Position king, Position target,
+    static int index(Square king, Square target,
 		     int count)
     {
       const int x_diff = std::abs(king.x() - target.x()); // [0, 4]
@@ -346,7 +346,7 @@ namespace gpsshogi
   public:
     enum { DIM = 225 };
     template <Player Defense>
-    static void features(Position king, Position target,
+    static void features(Square king, Square target,
 			 int /*attack_count*/, int defense_count,
 			 int offset,
 			 IndexCacheI<MaxActiveWithDuplication> &out)
@@ -359,7 +359,7 @@ namespace gpsshogi
   {
   private:
     template <Player P>
-    static int index(Position king, Position target,
+    static int index(Square king, Square target,
 		     int count)
     {
       const int king_y = (P == BLACK ? king.y() : 10 - king.y());
@@ -371,7 +371,7 @@ namespace gpsshogi
   public:
     enum { DIM = 2025 };
     template <Player Defense>
-    static void features(Position king, Position target,
+    static void features(Square king, Square target,
 			 int attack_count, int /*defense_count*/,
 			 int offset,
 			 IndexCacheI<MaxActiveWithDuplication> &out)
@@ -384,7 +384,7 @@ namespace gpsshogi
   {
   private:
     template <Player P>
-    static int index(Position king, Position target,
+    static int index(Square king, Square target,
 		     int count)
     {
       const int king_x = (king.x() > 5 ? 10 - king.x() : king.x());
@@ -400,7 +400,7 @@ namespace gpsshogi
   public:
     enum { DIM = 2025 };
     template <Player Defense>
-    static void features(Position king, Position target,
+    static void features(Square king, Square target,
 			 int attack_count, int /*defense_count*/,
 			 int offset,
 			 IndexCacheI<MaxActiveWithDuplication> &out)
@@ -478,7 +478,7 @@ namespace gpsshogi
     template <class Null5x5Type, Player P>
     static void featuresEach(
       Null5x5Type, Player2Type<P>,
-      Position /*king*/, Position /*target*/,
+      Square /*king*/, Square /*target*/,
       int /*attack_count*/, int /*defense_count*/,
       int /*offset*/,
       IndexCacheI<MaxActiveWithDuplication> &/*out*/)
@@ -488,12 +488,12 @@ namespace gpsshogi
     template <class Head, class Tail, Player P>
     static void featuresEach(
       Feature5x5List<Head, Tail>, Player2Type<P>,
-      Position king, Position target,
+      Square king, Square target,
       int attack_count, int defense_count,
       int offset,
       IndexCacheI<MaxActiveWithDuplication> &out)
     {
-      Head::template featuresPosition<P>(king, target,
+      Head::template featuresSquare<P>(king, target,
 					 attack_count, defense_count,
 					 offset, out);
       featuresEach(Tail(), Player2Type<P>(), king, target,
@@ -504,7 +504,7 @@ namespace gpsshogi
     static void featuresMask(
       Null5x5Type, Player2Type<Attack>,
       const NumEffectState &,
-      Position ,
+      Square ,
       const PieceMask &,
       int ,
       IndexCacheI<MaxActiveWithDuplication> &)
@@ -515,7 +515,7 @@ namespace gpsshogi
     static void featuresMask(
       Feature5x5List<Head, Tail>, Player2Type<P>,
       const NumEffectState &state,
-      Position king,
+      Square king,
       const PieceMask &king25,
       int offset,
       IndexCacheI<MaxActiveWithDuplication> &out)
@@ -530,8 +530,8 @@ namespace gpsshogi
 			  int offset,
 			  IndexCacheI<MaxActiveWithDuplication> &out)
     {
-      const Position king =
-	state.getKingPosition<PlayerTraits<Attack>::opponent>();
+      const Square king =
+	state.getKingSquare<PlayerTraits<Attack>::opponent>();
       const int min_x = std::max(1, king.x() - 2);
       const int max_x = std::min(9, king.x() + 2);
       const int min_y = std::max(1, king.y() - 2);
@@ -542,7 +542,7 @@ namespace gpsshogi
       {
 	for (int x = min_x; x <= max_x; ++x)
 	{
-	  const Position target(x, y);
+	  const Square target(x, y);
 	  const NumBitmapEffect effect = state.getEffect(target);
 	  mask = mask | effect;
 	  const int attack_count = effect.countEffect(Attack);
@@ -571,7 +571,7 @@ namespace gpsshogi
   {
   public:
     template <Player Attack>
-    static void featuresPosition(Position /*king*/, Position /*target*/,
+    static void featuresSquare(Square /*king*/, Square /*target*/,
 				 int /*attack_count*/, int /*defense_count*/,
 				 int /*offset*/,
 				 IndexCacheI<MaxActiveWithDuplication> &/*out*/)
@@ -579,7 +579,7 @@ namespace gpsshogi
     }
     template <Player Attack>
     static void featuresMask(const NumEffectState &,
-			     Position ,
+			     Square ,
 			     const PieceMask &,
 			     int ,
 			     IndexCacheI<MaxActiveWithDuplication> &) { }
@@ -590,7 +590,7 @@ namespace gpsshogi
   public:
     enum { DIM = 75 };
     template <Player Attack>
-    static void featuresPosition(Position king, Position target,
+    static void featuresSquare(Square king, Square target,
 				 int attack_count, int defense_count,
 				 int offset,
 				 IndexCacheI<MaxActiveWithDuplication> &out)
@@ -612,7 +612,7 @@ namespace gpsshogi
     enum { DIM = 1125 };
     template <Player Attack>
     static void featuresMask(const NumEffectState &state,
-			     Position /*king*/,
+			     Square /*king*/,
 			     const PieceMask &king25,
 			     int offset,
 			     IndexCacheI<MaxActiveWithDuplication> &out)
@@ -646,7 +646,7 @@ namespace gpsshogi
     enum { DIM = 5625 };
     template <Player Attack>
     static void featuresMask(const NumEffectState &state,
-			     Position king,
+			     Square king,
 			     const PieceMask &king25,
 			     int offset,
 			     IndexCacheI<MaxActiveWithDuplication> &out)
@@ -685,7 +685,7 @@ namespace gpsshogi
     enum { DIM = 10125 };
     template <Player Attack>
     static void featuresMask(const NumEffectState &state,
-			     Position king,
+			     Square king,
 			     const PieceMask &king25,
 			     int offset,
 			     IndexCacheI<MaxActiveWithDuplication> &out)

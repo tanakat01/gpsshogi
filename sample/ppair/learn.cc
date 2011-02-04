@@ -175,7 +175,7 @@ void produce()
       NumEffectState initial((PawnMaskState(HIRATE)));
       const osl::vector<Move>& moves=matches.getMoves(initial, i);
       DiscriminationInstanceArray& data = data_pool[count % data_pool_size];
-      generator->generate(i, initial, matches.getPositionID(i), moves, data);
+      generator->generate(i, initial, matches.getSquareID(i), moves, data);
       ++count;
       buf.send(&data);
     }
@@ -195,7 +195,7 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
   /** 現在処理中の試合 */
   mutable const DiscriminationInstanceArray *curMatch;
   /** 現在処理中の試合の局面番号 */
-  mutable size_t curPositionIndex;
+  mutable size_t curSquareIndex;
 
   /** 読みこんだ試合数．何周もするので numMatches を越えうる */
   mutable size_t numMatchesLoaded;
@@ -211,7 +211,7 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
   PPairMultiplier(buffer_t& b, size_t dimA, size_t numMatches, 
 		  size_t skipHead, const double *w, const char *tmp_out)
     : stat::SparseRegressionMultiplier(dimA),
-      buf(b), curMatch(0), curPositionIndex(0), numMatchesLoaded(0),
+      buf(b), curMatch(0), curSquareIndex(0), numMatchesLoaded(0),
       numMatches(numMatches), skipHead(skipHead), 
       weights(w), iteration(0), recorder(tmp_out)
   {
@@ -220,10 +220,10 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
   void setUpData() const
   {
     while ((! curMatch)
-	   || (curPositionIndex >= curMatch->size()))
+	   || (curSquareIndex >= curMatch->size()))
     {
       curMatch = buf.receive(); // may block
-      curPositionIndex = 0;
+      curSquareIndex = 0;
       ++numMatchesLoaded;
     }
   }
@@ -243,7 +243,7 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
   size_t getVector(double& y, unsigned int *non_zero_indices, 
 		   double *non_zero_values) const
   {
-    const DiscriminationInstance& instance = (*curMatch)[curPositionIndex++];
+    const DiscriminationInstance& instance = (*curMatch)[curSquareIndex++];
     
     for (size_t i=0; i<instance.data.size(); ++i)
     {
@@ -263,7 +263,7 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
   }
   void newIteration() const
   {
-    assert(curPositionIndex == 0);
+    assert(curSquareIndex == 0);
     assert(numMatchesLoaded % numMatches == 0);
 
     recorder.write(iteration, dim(), weights);

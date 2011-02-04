@@ -64,7 +64,7 @@ namespace osl
       return moves[matchID];
     }
     /** getMoves が返す第一手目が実際の棋譜の何手目かを調べる */
-    size_t getPositionID(size_t matchID) const
+    size_t getSquareID(size_t matchID) const
     {
       assert(matchID < moves.size());
       return preMoves[matchID].size();

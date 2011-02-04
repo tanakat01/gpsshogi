@@ -34,7 +34,7 @@ namespace osl
 	  oracle(o), last_move(last)
       {
       }
-      void operator()(Position)
+      void operator()(Square)
       {
 	Move escape_move; // 本当は不要 interface 増やす?
 	*result = (*prover).template proofEscape<P>

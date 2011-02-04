@@ -234,7 +234,7 @@ void testWinOrLose(const char *curFilename,
   typedef typename Searcher::table_t table_t;
   NumEffectState state(sstate);
   const PathEncoding path(state.getTurn());
-  const Position my_king = state.template getKingPosition<P>();
+  const Square my_king = state.template getKingSquare<P>();
   if ((! force_attack) 
       && ! my_king.isPieceStand() && state.hasEffectBy(alt(P), my_king))
   {

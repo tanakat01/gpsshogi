@@ -74,7 +74,7 @@ TEST(QuiesceTest, testCapture)
     int value;
     quiesce.quiesce(state, value, pv);
     EXPECT_EQ(Gold*2, value);
-    const Move m25hi(Position(2,8),Position(2,5),ROOK,GOLD,false,BLACK);
+    const Move m25hi(Square(2,8),Square(2,5),ROOK,GOLD,false,BLACK);
     EXPECT_EQ((size_t)1, pv.size());
     EXPECT_EQ(m25hi, pv[0]);
   }
@@ -176,7 +176,7 @@ TEST(QuiesceTest, testCheckmate)
     int value;
     quiesce.quiesce(state, value, pv);
     EXPECT_EQ(quiesce.infty(BLACK), value);
-    const Move m62to(Position(6,3),Position(6,2),PPAWN,PTYPE_EMPTY,true,BLACK);
+    const Move m62to(Square(6,3),Square(6,2),PPAWN,PTYPE_EMPTY,true,BLACK);
     EXPECT_EQ((size_t)1, pv.size());
     EXPECT_EQ(m62to, pv[0]);
   }
@@ -197,7 +197,7 @@ TEST(QuiesceTest, testCheckmate)
     int value;
     quiesce.quiesce(state, value, pv);
     EXPECT_EQ(quiesce.infty(WHITE), value);
-    const Move m68to(Position(6,7),Position(6,8),PPAWN,PTYPE_EMPTY,true,WHITE);
+    const Move m68to(Square(6,7),Square(6,8),PPAWN,PTYPE_EMPTY,true,WHITE);
     EXPECT_EQ((size_t)1, pv.size());
     EXPECT_EQ(m68to, pv[0]);
   }
@@ -217,7 +217,7 @@ TEST(QuiesceTest, testCheckmate)
     int value;
     quiesce.quiesce(state, value, pv);
     EXPECT_LT(value, -Bishop*2);
-    const Move m88um(Position(2,2),Position(8,8),PBISHOP,BISHOP,true,WHITE);
+    const Move m88um(Square(2,2),Square(8,8),PBISHOP,BISHOP,true,WHITE);
     EXPECT_EQ((size_t)1, pv.size());
     EXPECT_EQ(m88um, pv[0]);
 

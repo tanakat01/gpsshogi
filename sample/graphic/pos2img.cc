@@ -137,7 +137,7 @@ BoardImage::draw()
   /* pieces on the board */
   for (int i=0; i<40; ++i) {
     const osl::Piece p = state.getPieceOf(i);
-    const osl::Position pos = p.position();
+    const osl::Square pos = p.position();
     if (!pos.isOnBoard())
       continue;
 

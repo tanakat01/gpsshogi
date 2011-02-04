@@ -242,10 +242,10 @@ featuresOneNonUniq(const NumEffectState &state,
       ++board_count[piece.owner()][piece.ptype()];
     }
   }
-  CArray<int, 2> kings_x = {{ state.getKingPosition<BLACK>().x(),
-			      state.getKingPosition<WHITE>().x() }};
-  CArray<int, 2> kings_y = {{ state.getKingPosition<BLACK>().y(),
-			      10 - state.getKingPosition<WHITE>().y() }};
+  CArray<int, 2> kings_x = {{ state.getKingSquare<BLACK>().x(),
+			      state.getKingSquare<WHITE>().x() }};
+  CArray<int, 2> kings_y = {{ state.getKingSquare<BLACK>().y(),
+			      10 - state.getKingSquare<WHITE>().y() }};
   if (kings_x[0] > 5)
     kings_x[0] = 10 - kings_x[0];
   if (kings_x[1] > 5)
@@ -289,10 +289,10 @@ evalWithUpdateMulti(
       && !moved.isDrop())
     return last_values;
 
-  CArray<int, 2> kings_x = {{ state.getKingPosition<BLACK>().x(),
-			      state.getKingPosition<WHITE>().x() }};
-  CArray<int, 2> kings_y = {{ state.getKingPosition<BLACK>().y(),
-			      10 - state.getKingPosition<WHITE>().y() }};
+  CArray<int, 2> kings_x = {{ state.getKingSquare<BLACK>().x(),
+			      state.getKingSquare<WHITE>().x() }};
+  CArray<int, 2> kings_y = {{ state.getKingSquare<BLACK>().y(),
+			      10 - state.getKingSquare<WHITE>().y() }};
   if (kings_x[0] > 5)
     kings_x[0] = 10 - kings_x[0];
   if (kings_x[1] > 5)
@@ -519,7 +519,7 @@ evalWithUpdateMulti(const NumEffectState& state,
       int pawn_y=9;
       for (; pawn_y >= 1; --pawn_y)
       {
-	const Piece p = state.getPieceAt(Position(moved.to().x(), pawn_y));
+	const Piece p = state.getPieceAt(Square(moved.to().x(), pawn_y));
 	if (p.isOnBoardByOwner(player) && p.ptype() == PAWN)
 	  break;
       }
@@ -533,7 +533,7 @@ evalWithUpdateMulti(const NumEffectState& state,
     {
       if (y == moved.to().y())
 	continue;
-      const Piece p = state.getPieceAt(Position(moved.to().x(), y));
+      const Piece p = state.getPieceAt(Square(moved.to().x(), y));
       if (! p.isOnBoardByOwner(player))
 	continue;
       const int index
@@ -553,7 +553,7 @@ evalWithUpdateMulti(const NumEffectState& state,
     const int new_y = 0;
     for (int y=1; y<=9; ++y)
     {
-      const Piece p = state.getPieceAt(Position(x, y));
+      const Piece p = state.getPieceAt(Square(x, y));
       if (! p.isOnBoardByOwner(alt(player)))
 	continue;
       const int index
@@ -574,7 +574,7 @@ evalWithUpdateMulti(const NumEffectState& state,
     {
       if (y == new_y)
 	continue;
-      const Piece p = state.getPieceAt(Position(x, y));
+      const Piece p = state.getPieceAt(Square(x, y));
       if (! p.isPiece())
 	continue;
       if (p.owner() != player) 
@@ -669,9 +669,9 @@ featuresOneNonUniq(const NumEffectState &state,
   updatePtype<ROOK, 7>(state, ptypes);
   updatePtype<GOLD, 0>(state, ptypes);
 
-  diffs.add((state.getKingPosition<BLACK>().y() - 1) * (1 << 13) + ptypes[0],
+  diffs.add((state.getKingSquare<BLACK>().y() - 1) * (1 << 13) + ptypes[0],
 	    1);
-  diffs.add((9 - state.getKingPosition<WHITE>().y()) * (1 << 13) + ptypes[1],
+  diffs.add((9 - state.getKingSquare<WHITE>().y()) * (1 << 13) + ptypes[1],
 	    -1);
 }
 
@@ -710,9 +710,9 @@ featuresOneNonUniq(const NumEffectState &state,
   updatePtype<ROOK, 7>(state, ptypes);
   updatePtype<GOLD, 0>(state, ptypes);
 
-  diffs.add((state.getKingPosition<BLACK>().y() - 1) * (1 << 13) + ptypes[0],
+  diffs.add((state.getKingSquare<BLACK>().y() - 1) * (1 << 13) + ptypes[0],
 	    1);
-  diffs.add((9 - state.getKingPosition<WHITE>().y()) * (1 << 13) + ptypes[1],
+  diffs.add((9 - state.getKingSquare<WHITE>().y()) * (1 << 13) + ptypes[1],
 	    -1);
 }
 

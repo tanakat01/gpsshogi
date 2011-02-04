@@ -28,7 +28,7 @@ PiecePair::featuresNonUniq(const NumEffectState& state,
     if (! p.isOnBoard())
       continue;
     for (size_t i=0; i<PiecePairFeature::offsets.size(); ++i) {
-      const Position target = p.position() + offsets[i];
+      const Square target = p.position() + offsets[i];
       const Piece q = state.getPieceAt(target);
       if (! q.isPiece() || q.number() <= p.number()) // 反対向きの重複排除
 	continue;

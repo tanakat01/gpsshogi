@@ -417,10 +417,10 @@ void csaTest(RecordTest& tester, const char *csaFileName)
   for (size_t i=0; i<std::min((size_t)256, moves.size()); ++i)
   {
     const Player turn = nstate.getTurn();
-    const Position opKingPosition 
-      = nstate.getKingPosition(alt(turn));
+    const Square opKingSquare 
+      = nstate.getKingSquare(alt(turn));
     // 自分の手番で相手の王が利きがある => 直前の手が非合法手
-    if (nstate.hasEffectBy(turn, opKingPosition))
+    if (nstate.hasEffectBy(turn, opKingSquare))
     {
       std::cerr << "e"; // nstate;
       break;

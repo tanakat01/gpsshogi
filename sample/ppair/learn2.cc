@@ -114,7 +114,7 @@ struct RecordPlayer
   /** 現在処理中の試合 */
   size_t curMatch;
   /** 現在処理中の試合の局面番号 */
-  size_t curPositionIndex;
+  size_t curSquareIndex;
   NumEffectState state;
   osl::vector<Move> moves;
   boost::scoped_array<CaptureAnnotations> annotations;
@@ -125,7 +125,7 @@ struct RecordPlayer
 
   {
     curMatch = 0;
-    curPositionIndex = 0;
+    curSquareIndex = 0;
     numMatchesLoaded = 1;
     moves = kisenFile.getMoves(0);
     std::ifstream is(fileName);
@@ -136,13 +136,13 @@ struct RecordPlayer
   }
   void setUpData()
   {
-    while ((curPositionIndex >= moves.size())
-	   || annotations[curMatch].isTerminal(curPositionIndex))
+    while ((curSquareIndex >= moves.size())
+	   || annotations[curMatch].isTerminal(curSquareIndex))
     {
       curMatch = (curMatch + 1) % numMatches;
       ++numMatchesLoaded;
       moves = kisenFile.getMoves(curMatch);
-      curPositionIndex = 0;
+      curSquareIndex = 0;
       state = NumEffectState((PawnMaskState(HIRATE)));
 
       if (curMatch % 1000 == 0)
@@ -170,18 +170,18 @@ struct RecordPlayer
   size_t getVector(double& y, unsigned int *non_zero_indices,
 		   double *non_zero_values)
   {
-    y = annotations[curMatch].getAnnotation(curPositionIndex);
+    y = annotations[curMatch].getAnnotation(curSquareIndex);
     unsigned int nonZeros = 0;
     // ここで y を差分にして， PairDifference を使えば良いはず
     IndexList added, removed;
-    PairDifference::diffWithMove(state, moves[curPositionIndex], 
+    PairDifference::diffWithMove(state, moves[curSquareIndex], 
 				 added, removed);
     for (IndexList::const_iterator p=added.begin(); p!=added.end(); ++p)
       addIf(*p,  1.0, nonZeros, non_zero_indices, non_zero_values);
     for (IndexList::const_iterator p=removed.begin(); p!=removed.end(); ++p)
       addIf(*p, -1.0, nonZeros, non_zero_indices, non_zero_values);
 
-    ApplyMoveOfTurn::doMove(state, moves[curPositionIndex++]);
+    ApplyMoveOfTurn::doMove(state, moves[curSquareIndex++]);
     setUpData();
     return nonZeros;
   }
@@ -226,7 +226,7 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
   }
   void newIteration() const
   {
-    assert(player.curPositionIndex == 0);
+    assert(player.curSquareIndex == 0);
     assert(player.numMatchesLoaded % player.numMatches == 0);
 
     recorder.write(iteration, dim(), weights);
@@ -309,7 +309,7 @@ struct ValueInitializer
     PiecePairRawTable::meltIndex(i, i1, i2);
     if (i1 == i2)
     {
-      Position pos;
+      Square pos;
       PtypeO ptypeo;
       PiecePairRawTable::meltIndex(i1, pos, ptypeo);
       weights[i] = Ptype_Eval_Table.value(ptypeo);

@@ -23,7 +23,7 @@
  * Last_Move:-0068KA,T24
  * Current_Turn:158
  * END Time
- * BEGIN Position
+ * BEGIN Square
  * Jishogi_Declaration:1.1
  * P1-KY-HI *  *  *  *  *  * -RY
  * P2 *  *  *  *  *  *  *  *  * 
@@ -36,7 +36,7 @@
  * P9 * +KE * -GI+KY *  * -TO * 
  * P-00FU00FU00FU00FU00KE00KE00KE00KI00KI
  * +
- * END Position
+ * END Square
  * END Game_Summary
  */
 NetworkBoard::
@@ -53,13 +53,13 @@ NetworkBoard(const QString& str)
     const QString& line = *line_it;
     if (line_re.search(line) == -1)
     {
-      if (line.find("BEGIN Position") != -1) break;
+      if (line.find("BEGIN Square") != -1) break;
     }
     values[line_re.cap(1)] = line_re.cap(2);
     header.append(line);
   }
 
-  line_it++; //BEGIN Position
+  line_it++; //BEGIN Square
   // line_it++; //Jishogi delcaration
 
   //read board

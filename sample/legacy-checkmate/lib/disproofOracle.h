@@ -216,8 +216,8 @@ namespace osl
 	}
 	{
 	  // 似た手を探す
-	  const Position from = attack.from();
-	  const Position to = attack.to();
+	  const Square from = attack.from();
+	  const Square to = attack.to();
 	  const Ptype ptype = attack.ptype();
 	  if (from.isPieceStand())
 	  {

@@ -107,7 +107,7 @@ void add(RecordDB& db, const std::string& filename, int move_number,
 	 int sub_index = -1)
 {
   std::string key = db.makeKey(state);
-  PositionInfo info;
+  SquareInfo info;
   if (db.get(key, info))
     ++overwrite;
   else
@@ -152,7 +152,7 @@ bool have_same_record(RecordDB& db, const NumEffectState& initial, const vector<
   NumEffectState state(initial);
   for (size_t i=0; i+1<moves.size(); ++i)
     ApplyMoveOfTurn::doMove(state, moves[i]);
-  PositionInfo info;
+  SquareInfo info;
   if (db.get(state, info))
     return true;
   ApplyMoveOfTurn::doMove(state, moves[moves.size()-1]);
@@ -260,7 +260,7 @@ void run_kisen(RecordDB& db, const std::string& filename)
 void show_stat(RecordDB& db)
 {
   NumEffectState state;
-  PositionInfo info;  
+  SquareInfo info;  
   if (db.get(state, info))
   {
     std::cerr << "initial position " << info.win() << ' ' << info.loss() << ' ' << info.draw() << "\n";

@@ -36,7 +36,7 @@ void gpsshogi::gui::EditBoard2::initPieces()
       osl::Piece(i < (osl::PtypeTraits<ptype>::indexLimit +
 		      osl::PtypeTraits<ptype>::indexMin) ?
 		 osl::BLACK : osl::WHITE,
-		 ptype, i, osl::Position(0, 0));
+		 ptype, i, osl::Square(0, 0));
   }
 }
 
@@ -45,7 +45,7 @@ osl::Piece gpsshogi::gui::EditBoard2::getPieceOf(int i)
   return pieces[i];
 }
 
-osl::Piece gpsshogi::gui::EditBoard2::getPieceAt(osl::Position pos)
+osl::Piece gpsshogi::gui::EditBoard2::getPieceAt(osl::Square pos)
 {
   return board[pos.index()];
 }
@@ -108,7 +108,7 @@ void gpsshogi::gui::EditBoard2::mouseReleaseEvent(QMouseEvent *e)
 {
   if (!selectedPiece.isEmpty())
   {
-    osl::Position pos = getPosition(e->x(), e->y());
+    osl::Square pos = getSquare(e->x(), e->y());
     if (pos.isValid() && pos.isOnBoard() && getPieceAt(pos).isEmpty())
     {
       // 盤上
@@ -117,7 +117,7 @@ void gpsshogi::gui::EditBoard2::mouseReleaseEvent(QMouseEvent *e)
 	board[selectedPiece.position().index()] = osl::Piece::EMPTY();
       }
       // number がリセットされるみたい
-      // selectedPiece.setPosition(pos);
+      // selectedPiece.setSquare(pos);
       osl::Piece piece(selectedPiece.owner(), selectedPiece.ptype(),
 		       selectedPiece.number(), pos);
       pieces[selectedPiece.number()] = piece;
@@ -133,7 +133,7 @@ void gpsshogi::gui::EditBoard2::mouseReleaseEvent(QMouseEvent *e)
       }
       osl::Piece piece(e->x() >= BLACK_STAND_X ? osl::BLACK : osl::WHITE,
 		       osl::unpromote(selectedPiece.ptype()),
-		       selectedPiece.number(), osl::Position::STAND());
+		       selectedPiece.number(), osl::Square::STAND());
       pieces[selectedPiece.number()] = piece;
     }
   }
@@ -141,7 +141,7 @@ void gpsshogi::gui::EditBoard2::mouseReleaseEvent(QMouseEvent *e)
   else if (e->button() == Qt::MidButton ||
 	   (e->button() == Qt::LeftButton && modifiers & Qt::SHIFT))
   {
-    osl::Position pos = getPosition(e->x(), e->y());
+    osl::Square pos = getSquare(e->x(), e->y());
     if (pos.isValid() && pos.isOnBoard() && !getPieceAt(pos).isEmpty())
     {
       const osl::Piece p = getPieceAt(pos);
@@ -158,7 +158,7 @@ void gpsshogi::gui::EditBoard2::mouseReleaseEvent(QMouseEvent *e)
   // 反転
   else if (e->button() == Qt::RightButton)
   {
-    osl::Position pos = getPosition(e->x(), e->y());
+    osl::Square pos = getSquare(e->x(), e->y());
     if (pos.isValid() && pos.isOnBoard() && !getPieceAt(pos).isEmpty())
     {
       const osl::Piece p = getPieceAt(pos);
@@ -192,7 +192,7 @@ osl::state::SimpleState gpsshogi::gui::EditBoard2::getState()
     sstream << "P" << y;
     for (int x = 1; x <= 9; ++x)
     {
-      sstream << osl::record::csa::show(getPieceAt(osl::Position(10 - x, y)));
+      sstream << osl::record::csa::show(getPieceAt(osl::Square(10 - x, y)));
     }
     sstream << std::endl;
   }
@@ -257,14 +257,14 @@ void gpsshogi::gui::EditBoard2::clearState()
       board[pieces[i].position().index()] = osl::Piece::EMPTY();
     }
     pieces[i] = osl::Piece(pieces[i].owner(), osl::unpromote(pieces[i].ptype()),
-			   pieces[i].number(), osl::Position(0, 0));
+			   pieces[i].number(), osl::Square(0, 0));
   }
   repaint();
 }
 
 void gpsshogi::gui::EditBoard2::moveReserve(osl::Player player,
 					    osl::Ptype ptype,
-					    osl::Position position)
+					    osl::Square position)
 {
   osl::Piece piece = getReservePiece(ptype);
   if (!piece.isEmpty() && getPieceAt(position).isEmpty())
@@ -290,7 +290,7 @@ void gpsshogi::gui::EditBoard2::reserveToStand(osl::Player player)
   {
     if (!pieces[i].position().isValid() && pieces[i].ptype() != osl::KING)
     {
-      pieces[i] = osl::Piece(player, pieces[i].ptype(), i, osl::Position::STAND());
+      pieces[i] = osl::Piece(player, pieces[i].ptype(), i, osl::Square::STAND());
     }
   }
   update();

@@ -96,7 +96,7 @@ namespace gpsshogi
     void generateAllMovesSeePlus(MoveVector&, int threshold) const;
     void generateTacticalMoves(MoveVector&) const;
     void generateEscapeFromLastMove(MoveVector&, Move last_move) const;
-    void generateTakeBack(MoveVector&, Position) const;
+    void generateTakeBack(MoveVector&, Square) const;
     void selectSeePlus(const NumEffectState&, const MoveVector&, MoveVector&, int threshold=0) const;
   public:
     void clear();

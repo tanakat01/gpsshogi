@@ -485,9 +485,9 @@ void gpsshogi::PieceStandY::featuresOneNonUniq(
   const NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &features) const
 {
-  const CArray<Position,2> kings = {{ 
-      state.getKingPosition(BLACK),
-      state.getKingPosition(WHITE),
+  const CArray<Square,2> kings = {{ 
+      state.getKingSquare(BLACK),
+      state.getKingSquare(WHITE),
     }};
   for (size_t i = 0; i < osl::PieceStand::order.size(); ++i)
   {

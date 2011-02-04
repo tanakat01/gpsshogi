@@ -22,7 +22,7 @@ namespace gpsshogi
     PVFileWriter(const char *filename);
     ~PVFileWriter();
 
-    void newPosition(int record, int position);
+    void newSquare(int record, int position);
     void addPv(const PVVector&);
   };
   class PVFileReader
@@ -32,10 +32,10 @@ namespace gpsshogi
     PVFileReader(const char *filename);
     ~PVFileReader();
 
-    bool newPosition(int& record, int& position);
+    bool newSquare(int& record, int& position);
     bool readPv(PVVector&);
 
-    static int countPosition(const char *filename);
+    static int countSquare(const char *filename);
     static void count(const char *filename, int& position, int& pv);
   };
 }

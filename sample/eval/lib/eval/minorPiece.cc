@@ -11,9 +11,9 @@ SilverRetreat::canRetreat(const osl::state::NumEffectState &state,
   if ((silver.owner() == BLACK && silver.position().y() != 9) ||
       (silver.owner() == WHITE && silver.position().y() != 1))
   {
-    Position dl = Board_Table.nextPosition(silver.owner(),
+    Square dl = Board_Table.nextSquare(silver.owner(),
 					   silver.position(), DL);
-    Position dr = Board_Table.nextPosition(silver.owner(),
+    Square dr = Board_Table.nextSquare(silver.owner(),
 					   silver.position(), DR);
     if ((!dl.isOnBoard() ||
 	 state.getPieceAt(dl).isOnBoardByOwner(silver.owner()) ||
@@ -101,7 +101,7 @@ GoldRetreat::canRetreat(const osl::state::NumEffectState &state,
   if ((gold.owner() == BLACK && gold.position().y() != 9) ||
       (gold.owner() == WHITE && gold.position().y() != 1))
   {
-    Position d = Board_Table.nextPosition(gold.owner(),
+    Square d = Board_Table.nextSquare(gold.owner(),
 					  gold.position(), D);
     if ((state.getPieceAt(d).isOnBoardByOwner(gold.owner()) ||
 	 state.hasEffectBy(alt(gold.owner()), d)))
@@ -183,9 +183,9 @@ GoldSideMove::canMove(const osl::state::NumEffectState &state,
   if (!gold.isOnBoard())
     return true;
   {
-    Position r = Board_Table.nextPosition(gold.owner(),
+    Square r = Board_Table.nextSquare(gold.owner(),
 					  gold.position(), R);
-    Position l = Board_Table.nextPosition(gold.owner(),
+    Square l = Board_Table.nextSquare(gold.owner(),
 					  gold.position(), L);
     // check effect is from lesser pieces?
     if ((!r.isOnBoard() ||
@@ -224,7 +224,7 @@ std::pair<int,int> gpsshogi::
 SilverFork::matchRook(const NumEffectState& state, Piece rook,
 		      const CArray<bool,2>& has_silver)
 {
-  const Position sq = rook.position();
+  const Square sq = rook.position();
   if (rook.isPromoted() || sq.isPieceStand())
     return std::make_pair(0,0);
   const Player owner = rook.owner();
@@ -234,7 +234,7 @@ SilverFork::matchRook(const NumEffectState& state, Piece rook,
       Board_Table.getOffset(owner, UL), Board_Table.getOffset(owner, UR)
     }};
   for (size_t i=0; i<offset.size(); ++i) {
-    const Position next = sq+offset[i], next2 = next+offset[i];
+    const Square next = sq+offset[i], next2 = next+offset[i];
     if (! state.getPieceAt(next).isEmpty() || state.hasEffectBy(owner, next))
       continue;
     const Piece p = state.getPieceAt(next2);
@@ -252,7 +252,7 @@ std::pair<int,int> gpsshogi::
 SilverFork::matchGold(const NumEffectState& state, Piece gold,
 		      const CArray<bool,2>& has_silver)
 {
-  const Position sq = gold.position();
+  const Square sq = gold.position();
   if (sq.isPieceStand())
     return std::make_pair(0,0);
   const Player owner = gold.owner();
@@ -263,11 +263,11 @@ SilverFork::matchGold(const NumEffectState& state, Piece gold,
     }};
   const bool guarded = state.hasEffectBy(owner, sq);
   for (size_t i=0; i<offset.size(); ++i) {
-    const Position next = sq+offset[i], next2 = next+offset[i];
+    const Square next = sq+offset[i], next2 = next+offset[i];
     const Piece np = state.getPieceAt(next);
     if (np.isEdge())
       continue;
-    const Position next_down = next + Board_Table.getOffset(owner, D);
+    const Square next_down = next + Board_Table.getOffset(owner, D);
     if (! state.getPieceAt(next_down).isEmpty() || state.hasEffectBy(owner, next_down))
       continue;
     const Piece p = state.getPieceAt(next2);
@@ -317,11 +317,11 @@ SilverFork::featuresOneNonUniq
 inline
 bool gpsshogi::
 BishopRookFork::findDropInLine(const NumEffectState& state, Player defense, 
-			       const Position a, const Position b, Piece king)
+			       const Square a, const Square b, Piece king)
 {
   Offset offset = Board_Table.getShortOffset(Offset32(b,a));
   bool drop_position_found = false;
-  Position sq=a+offset;
+  Square sq=a+offset;
   for (Piece p=state.getPieceAt(sq); p.isEmpty(); sq+=offset, p=state.getPieceAt(sq))
   {
     drop_position_found |= ! state.hasEffectBy(defense, sq)
@@ -333,8 +333,8 @@ BishopRookFork::findDropInLine(const NumEffectState& state, Player defense,
 inline
 bool gpsshogi::
 BishopRookFork::testCenter(const NumEffectState& state, Player defense, 
-			   const Position a, const Position b, Piece king,
-			   Position center)
+			   const Square a, const Square b, Piece king,
+			   Square center)
 {
   const Piece p = state.getPieceAt(center);
   if (! p.isEmpty() 
@@ -347,8 +347,8 @@ BishopRookFork::testCenter(const NumEffectState& state, Player defense,
 }
 
 bool gpsshogi::
-BishopRookFork::isBishopForkPosition(const NumEffectState& state, Player defense, 
-				 const Position a, const Position b)
+BishopRookFork::isBishopForkSquare(const NumEffectState& state, Player defense, 
+				 const Square a, const Square b)
 {
   const int cx = b.x() - a.x(), cy = b.y() - a.y();
   if ((cx + cy) % 2)
@@ -358,7 +358,7 @@ BishopRookFork::isBishopForkPosition(const NumEffectState& state, Player defense
   if (p == 0 || q == 0) 
     return findDropInLine(state, defense, a, b, king);
 
-  const CArray<Position,2> centers = {{
+  const CArray<Square,2> centers = {{
       b + Offset(-p,-p), b + Offset(-q,q)
     }};
   
@@ -372,12 +372,12 @@ BishopRookFork::isBishopForkPosition(const NumEffectState& state, Player defense
 }
 
 bool gpsshogi::
-BishopRookFork::isRookForkPosition(const NumEffectState& state, Player defense, 
-				   const Position a, const Position b)
+BishopRookFork::isRookForkSquare(const NumEffectState& state, Player defense, 
+				   const Square a, const Square b)
 {
   const Piece king = state.getKingPiece(defense);
-  const CArray<Position,2> centers = {{
-      Position(a.x(), b.y()), Position(b.x(), a.y())
+  const CArray<Square,2> centers = {{
+      Square(a.x(), b.y()), Square(b.x(), a.y())
     }};
   if (centers[0] == a || centers[0] == b)
     return findDropInLine(state, defense, a, b, king);
@@ -433,13 +433,13 @@ BishopRookFork::featuresOneNonUniq
 	const Piece pj = pieces[z][j];
 	assert(pj.isOnBoardByOwner(defense));
 	if (has_bishop[alt(defense)] 
-	    && isBishopForkPosition(state, defense, pi.position(), pj.position()))
+	    && isBishopForkSquare(state, defense, pi.position(), pj.position()))
 	{
 	  const int index = bishopIndex(pi.ptype(), pj.ptype())*2 + (defense == turn);
 	  features.add(index, playerToMul(defense));
 	}
 	if (has_rook[alt(defense)] 
-	    && isRookForkPosition(state, defense, pi.position(), pj.position()))
+	    && isRookForkSquare(state, defense, pi.position(), pj.position()))
 	{
 	  const int index = rookIndex(pi.ptype(), pj.ptype())*2 + (defense == turn);
 	  features.add(index, playerToMul(defense));
@@ -452,12 +452,12 @@ BishopRookFork::featuresOneNonUniq
 
 
 bool gpsshogi::
-KnightFork::isForkPosition(const NumEffectState& state, Player defense, 
+KnightFork::isForkSquare(const NumEffectState& state, Player defense, 
 			   int y, int x0, int x1)
 {
   if (abs(x0 -x1) != 2)
     return false;
-  const Position drop = Position((x0+x1)/2, y);
+  const Square drop = Square((x0+x1)/2, y);
   return state.getPieceAt(drop).isEmpty() && ! state.hasEffectBy(defense, drop);
 }
 
@@ -516,7 +516,7 @@ KnightFork::featuresOneNonUniq
 	  const Piece pj = pieces[z][y][j];
 	  assert(pj.isOnBoardByOwner(defense));
 	  assert(pj.position().y() == y);
-	  if (! isForkPosition(state, defense, y - playerToMul(defense)*2,
+	  if (! isForkSquare(state, defense, y - playerToMul(defense)*2,
 			       pi.position().x(), pj.position().x()))
 	    continue;
 	  int found = index(pi.ptype(), pj.ptype());
@@ -534,10 +534,10 @@ KnightFork::featuresOneNonUniq
 
 bool gpsshogi::PawnAdvance::cantAdvance(const NumEffectState &state,
 					const PtypeO ptypeO,
-					const Position position) const
+					const Square position) const
 {
   assert(getPtype(ptypeO) == PAWN);
-  return state.getPieceAt(Board_Table.nextPosition(getOwner(ptypeO),
+  return state.getPieceAt(Board_Table.nextSquare(getOwner(ptypeO),
 						   position,
 						   U)).isOnBoardByOwner(getOwner(ptypeO));
 }
@@ -590,7 +590,7 @@ PawnAdvance::evalWithUpdate(const osl::state::NumEffectState &state,
   else if (captured != PTYPE_EMPTY)
   {
     const Piece piece = state.getPieceAt(
-      Board_Table.nextPosition(alt(moved.player()), moved.to(), D));
+      Board_Table.nextSquare(alt(moved.player()), moved.to(), D));
     if (piece.isOnBoardByOwner(alt(moved.player())) &&
 	piece.ptype() == PAWN)
       result += (moved.player() == BLACK)
@@ -601,7 +601,7 @@ PawnAdvance::evalWithUpdate(const osl::state::NumEffectState &state,
   if (!moved.isDrop())
   {
     const Piece piece = state.getPieceAt(
-      Board_Table.nextPosition(moved.player(), moved.from(), D));
+      Board_Table.nextSquare(moved.player(), moved.from(), D));
     if (piece.isOnBoardByOwner(moved.player()) &&
 	piece.ptype() == PAWN)
       result -= (moved.player() == BLACK)
@@ -610,7 +610,7 @@ PawnAdvance::evalWithUpdate(const osl::state::NumEffectState &state,
   }
   {
     const Piece piece = state.getPieceAt(
-      Board_Table.nextPosition(moved.player(), moved.to(), D));
+      Board_Table.nextSquare(moved.player(), moved.to(), D));
     if (piece.isOnBoardByOwner(moved.player()) &&
 	piece.ptype() == PAWN)
       result += (moved.player() == BLACK)
@@ -666,13 +666,13 @@ PawnAdvance::showSummary(std::ostream &os, const MultiWeights& weights) const
 
 bool gpsshogi::KnightAdvance::cantAdvance(const NumEffectState &state,
 					  const PtypeO ptypeO,
-					  const Position position) const
+					  const Square position) const
 {
   assert(getPtype(ptypeO) == KNIGHT);
-  const Position uul = Board_Table.nextPosition(getOwner(ptypeO),
+  const Square uul = Board_Table.nextSquare(getOwner(ptypeO),
 						position,
 						UUL);
-  const Position uur = Board_Table.nextPosition(getOwner(ptypeO),
+  const Square uur = Board_Table.nextSquare(getOwner(ptypeO),
 						position,
 						UUR);
   return ((!uul.isOnBoard() ||
@@ -751,8 +751,8 @@ bool gpsshogi::KnightCheck::canCheck(const NumEffectState &state,
 {
   const Player defense = king.owner();
   const Player offense = alt(defense);
-  const Position ul = Board_Table.nextPosition(defense, king.position(), UUL);
-  const Position ur = Board_Table.nextPosition(defense, king.position(), UUR);
+  const Square ul = Board_Table.nextSquare(defense, king.position(), UUL);
+  const Square ur = Board_Table.nextSquare(defense, king.position(), UUR);
   if (ul.isOnBoard())
   {
     const Piece p = state.getPieceAt(ul);
@@ -838,8 +838,8 @@ osl::MultiInt gpsshogi::PawnDrop::eval(const NumEffectState &state, const MultiW
 				       CArray<MultiInt,2>& /*saved_state*/) const
 {
   MultiInt result;
-  const Position black_king = state.getKingPosition<BLACK>();
-  const Position white_king = state.getKingPosition<WHITE>();
+  const Square black_king = state.getKingSquare<BLACK>();
+  const Square white_king = state.getKingSquare<WHITE>();
   for (int x = 1; x <= 9; ++x)
   {
     if (!state.isPawnMaskSet<BLACK>(x))
@@ -867,8 +867,8 @@ void gpsshogi::PawnDrop::featuresNonUniq(
 {
   CArray<int, 9> feature_count;
   feature_count.fill(0);
-  const Position black_king = state.getKingPosition<BLACK>();
-  const Position white_king = state.getKingPosition<WHITE>();
+  const Square black_king = state.getKingSquare<BLACK>();
+  const Square white_king = state.getKingSquare<WHITE>();
   for (int x = 1; x <= 9; ++x)
   {
     if (!state.isPawnMaskSet<BLACK>(x))
@@ -1037,8 +1037,8 @@ void gpsshogi::PawnStateKingRelative::featuresOneNonUniq(
 {
   for (int x = 1; x <= 9; ++x)
   {
-    const CArray<Position, 2> kings = {{ state.getKingPosition<BLACK>(),
-					 state.getKingPosition<WHITE>() }};
+    const CArray<Square, 2> kings = {{ state.getKingSquare<BLACK>(),
+					 state.getKingSquare<WHITE>() }};
     const bool black_on_board = state.isPawnMaskSet<BLACK>(x);
     const bool white_on_board = state.isPawnMaskSet<WHITE>(x);
     if (black_on_board && white_on_board)
@@ -1077,8 +1077,8 @@ void gpsshogi::PawnDropPawnStand::featuresOneNonUniq(
 				      state.hasPieceOnStand<PAWN>(WHITE) }};
   if (!has_pawn[0] && !has_pawn[1])
     return;
-  const CArray<Position, 2> kings = {{ state.getKingPosition<BLACK>(),
-				       state.getKingPosition<WHITE>() }};
+  const CArray<Square, 2> kings = {{ state.getKingSquare<BLACK>(),
+				       state.getKingSquare<WHITE>() }};
 
   for (int x = 1; x <= 9; ++x)
   {
@@ -1212,19 +1212,19 @@ int gpsshogi::PawnAndEmptyAndPieceBase::eval(const NumEffectState &state) const
 	 (pawn.owner() == WHITE && pawn.position().y() <= 7)))
     {
       if (pawn.owner() == BLACK &&
-	  state.getPieceAt(Position(pawn.position().x(),
+	  state.getPieceAt(Square(pawn.position().x(),
 				    pawn.position().y() - 1)).isEmpty())
       {
 	result += value(index(state, pawn,
-			      state.getPieceAt(Position(pawn.position().x(),
+			      state.getPieceAt(Square(pawn.position().x(),
 							pawn.position().y() - 2))));
       }
       else if (pawn.owner() == WHITE &&
-	       state.getPieceAt(Position(pawn.position().x(),
+	       state.getPieceAt(Square(pawn.position().x(),
 					 pawn.position().y() + 1)).isEmpty())
       {
 	result -= value(index(state, pawn,
-			      state.getPieceAt(Position(pawn.position().x(),
+			      state.getPieceAt(Square(pawn.position().x(),
 							pawn.position().y() + 2))));
       }
     }
@@ -1258,19 +1258,19 @@ void gpsshogi::PawnAndEmptyAndPieceBase::featuresNonUniq(
 	 (pawn.owner() == WHITE && pawn.position().y() <= 7)))
     {
       if (pawn.owner() == BLACK &&
-	  state.getPieceAt(Position(pawn.position().x(),
+	  state.getPieceAt(Square(pawn.position().x(),
 				    pawn.position().y() - 1)).isEmpty())
       {
 	++feature_count[index(state, pawn,
-			    state.getPieceAt(Position(pawn.position().x(),
+			    state.getPieceAt(Square(pawn.position().x(),
 						      pawn.position().y() - 2)))];
       }
       else if (pawn.owner() == WHITE &&
-	       state.getPieceAt(Position(pawn.position().x(),
+	       state.getPieceAt(Square(pawn.position().x(),
 					 pawn.position().y() + 1)).isEmpty())
       {
 	--feature_count[index(state, pawn,
-			      state.getPieceAt(Position(pawn.position().x(),
+			      state.getPieceAt(Square(pawn.position().x(),
 							pawn.position().y() + 2)))];
       }
     }
@@ -1332,9 +1332,9 @@ PawnPtypeOPtypeO::featuresOneNonUniq(
     Piece pawn = state.getPieceOf(i);
     if (pawn.isOnBoard() && !pawn.isPromoted())
     {
-      const Position up = Board_Table.nextPosition(pawn.owner(),
+      const Square up = Board_Table.nextSquare(pawn.owner(),
 						   pawn.position(), U);
-      const Position up_up = Board_Table.nextPosition(pawn.owner(),
+      const Square up_up = Board_Table.nextSquare(pawn.owner(),
 						      up, U);
       PtypeO up_p =
 	(up.isOnBoard() ? state.getPieceAt(up).ptypeO() : PTYPEO_EDGE);
@@ -1394,9 +1394,9 @@ PawnPtypeOPtypeOY::featuresOneNonUniq(
     Piece pawn = state.getPieceOf(i);
     if (pawn.isOnBoard() && !pawn.isPromoted())
     {
-      const Position up = Board_Table.nextPosition(pawn.owner(),
+      const Square up = Board_Table.nextSquare(pawn.owner(),
 						   pawn.position(), U);
-      const Position up_up = Board_Table.nextPosition(pawn.owner(),
+      const Square up_up = Board_Table.nextSquare(pawn.owner(),
 						      up, U);
       PtypeO up_p =
 	(up.isOnBoard() ? state.getPieceAt(up).ptypeO() : PTYPEO_EDGE);
@@ -1524,7 +1524,7 @@ void gpsshogi::AllGold::showSummary(std::ostream &os, const MultiWeights& weight
 
 int gpsshogi::PtypeY::index(const Player player,
 			    const Ptype ptype,
-			    const Position pos) const
+			    const Square pos) const
 {
   const int y = (player == BLACK ? pos.y() : 10 - pos.y()) - 1;
   return ptype * 9 + y;
@@ -1637,7 +1637,7 @@ void gpsshogi::PtypeY::showSummary(std::ostream &os, const MultiWeights& weights
 
 int gpsshogi::PtypeX::index(const Player ,
 			    const Ptype ptype,
-			    const Position pos) const
+			    const Square pos) const
 {
   const int x = (pos.x() > 5 ? 10 - pos.x() : pos.x()) - 1;
   return ptype * 5 + x;
@@ -1757,7 +1757,7 @@ PromotedMinorPieces::featuresX(
   IndexCacheI<MaxActiveWithDuplication> &features) const
 {
   PieceMask attack = promoted & state.getOnBoardMask(P);
-  const Position king = state.getKingPosition<PlayerTraits<P>::opponent>();
+  const Square king = state.getKingSquare<PlayerTraits<P>::opponent>();
   int min_left = -10;
   int min_right = 10;
   while (attack.any())
@@ -1819,8 +1819,8 @@ PromotedMinorPiecesY::featuresX(
   IndexCacheI<MaxActiveWithDuplication> &features) const
 {
   PieceMask attack = promoted & state.getOnBoardMask(P);
-  const Position king = state.getKingPosition<PlayerTraits<P>::opponent>();
-  const Position self_king = state.getKingPosition<P>();
+  const Square king = state.getKingSquare<PlayerTraits<P>::opponent>();
+  const Square self_king = state.getKingSquare<P>();
   int min_left = -10;
   int min_right = 10;
   while (attack.any())
@@ -1895,7 +1895,7 @@ KnightHead::featuresOneNonUniq(
     const Piece knight = state.getPieceOf(i);
     if (knight.isOnBoard() && !knight.isPromoted())
     {
-      const Position up = Board_Table.nextPosition(knight.owner(),
+      const Square up = Board_Table.nextSquare(knight.owner(),
 						   knight.position(), U);
       const Piece up_piece = state.getPieceAt(up);
       if ((up_piece.isEmpty() && state.hasPieceOnStand<PAWN>(knight.owner()) &&
@@ -1927,7 +1927,7 @@ KnightHeadOppPiecePawnOnStand::featuresOneNonUniq(
     const Piece knight = state.getPieceOf(i);
     if (knight.isOnBoard() && !knight.isPromoted())
     {
-      const Position up = Board_Table.nextPosition(knight.owner(),
+      const Square up = Board_Table.nextSquare(knight.owner(),
 						   knight.position(), U);
       const Piece up_piece = state.getPieceAt(up);
       if (up_piece.isPiece() && up_piece.owner() != knight.owner() &&
@@ -1945,15 +1945,15 @@ KnightHeadOppPiecePawnOnStand::featuresOneNonUniq(
 void gpsshogi::
 LanceEffectPieceKingRelative::addOne(
   const NumEffectState &state,
-  const Position pos,
+  const Square pos,
   const Player player,
   IndexCacheI<MaxActiveWithDuplication> &features) const
 {
   const Offset offset = Board_Table.getOffset(player, U);
-  const Position self_king = state.getKingPosition(player);
-  const Position opp_king = state.getKingPosition(alt(player));
+  const Square self_king = state.getKingSquare(player);
+  const Square opp_king = state.getKingSquare(alt(player));
   const int weight = (player == BLACK ? 1 : -1);
-  Position p = pos + offset;
+  Square p = pos + offset;
   while (state.getPieceAt(p).isEmpty())
   {
     p += offset;
@@ -2001,7 +2001,7 @@ SilverHeadPawnKingRelative::featuresOneNonUniq(
     const Piece p = state.getPieceOf(i);
     if (p.isOnBoard() && !p.isPromoted())
     {
-      const Position up = Board_Table.nextPosition(p.owner(), p.position(), U);
+      const Square up = Board_Table.nextSquare(p.owner(), p.position(), U);
       if (!up.isOnBoard())
 	continue;
       const Piece up_piece = state.getPieceAt(up);
@@ -2009,7 +2009,7 @@ SilverHeadPawnKingRelative::featuresOneNonUniq(
 	  (state.hasEffectByPtype<PAWN>(alt(p.owner()), up) ||
 	   !state.isPawnMaskSet(alt(p.owner()), p.position().x())))
       {
-	const Position king = state.getKingPosition(p.owner());
+	const Square king = state.getKingSquare(p.owner());
 	const int x_diff = std::abs(king.x() - p.position().x());
 	const int y_diff = (p.owner() == BLACK ?
 			    p.position().y() - king.y() :
@@ -2032,16 +2032,16 @@ GoldKnightKingRelative::featuresOneNonUniq(
     const Piece p = state.getPieceOf(i);
     if (p.isOnBoard())
     {
-      const Position uur =
-	Board_Table.nextPosition(p.owner(), p.position(), UUR);
-      const Position uul =
-	Board_Table.nextPosition(p.owner(), p.position(), UUL);
+      const Square uur =
+	Board_Table.nextSquare(p.owner(), p.position(), UUR);
+      const Square uul =
+	Board_Table.nextSquare(p.owner(), p.position(), UUL);
       if ((uul.isOnBoard() && state.getPieceAt(uul).isEmpty() &&
 	   !state.hasEffectBy(p.owner(), uul)) ||
 	  (uur.isOnBoard() && state.getPieceAt(uur).isEmpty() &&
 	   !state.hasEffectBy(p.owner(), uur)))
       {
-	const Position king = state.getKingPosition(p.owner());
+	const Square king = state.getKingSquare(p.owner());
 	const int x_diff = std::abs(king.x() - p.position().x());
 	const int y_diff = (p.owner() == BLACK ?
 			    p.position().y() - king.y() :
@@ -2057,8 +2057,8 @@ PawnAttackBase::featuresOneNonUniq(
   const NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &features) const
 {
-  const CArray<Position, 2> kings = {{ state.getKingPosition<BLACK>(),
-				       state.getKingPosition<WHITE>() }};
+  const CArray<Square, 2> kings = {{ state.getKingSquare<BLACK>(),
+				       state.getKingSquare<WHITE>() }};
   for (int i = PtypeTraits<PAWN>::indexMin;
        i < PtypeTraits<PAWN>::indexLimit;
        ++i)
@@ -2068,7 +2068,7 @@ PawnAttackBase::featuresOneNonUniq(
     {
       continue;
     }
-    const Position up = Board_Table.nextPosition(pawn.owner(),
+    const Square up = Board_Table.nextSquare(pawn.owner(),
 						 pawn.position(), U);
     const bool has_pawn_effect =
       state.hasEffectByPtypeStrict<PAWN>(alt(pawn.owner()), up);

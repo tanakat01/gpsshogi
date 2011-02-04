@@ -94,7 +94,7 @@ void DualCheckmateSearcherTest::testDistance()
   const bool win = checker.isWinningState<BLACK>
     (10, hState, hState.getHash(), path, check_move, oracle_age);
   CPPUNIT_ASSERT_EQUAL(true, win);
-  CPPUNIT_ASSERT_EQUAL(Move(Position(2,2),GOLD,BLACK), check_move);
+  CPPUNIT_ASSERT_EQUAL(Move(Square(2,2),GOLD,BLACK), check_move);
 
   const CheckHashTable& table = checker.getTable(BLACK);
   const CheckHashRecord *record = table.find(hState.getHash());
@@ -118,7 +118,7 @@ void DualCheckmateSearcherTest::testPawnCheckmate()
     "P-00AL\n"
     "-\n").getInitialState();
   HashEffectState hStateNoEscape(stateNoEscape);
-  const Move last_move = Move(Position(2,3), PAWN, BLACK);
+  const Move last_move = Move(Square(2,3), PAWN, BLACK);
   DualCheckmateSearcher<> checker(limit);
   checker.setVerbose(!isShortTest);
   const PathEncoding path(WHITE);
@@ -169,7 +169,7 @@ void DualCheckmateSearcherTest::testCheck()
     "P-00AL\n"
     "+\n").getInitialState();
 
-  ApplyMoveOfTurn::doMove(state, Move(Position(9,2),PAWN,BLACK));
+  ApplyMoveOfTurn::doMove(state, Move(Square(9,2),PAWN,BLACK));
   HashEffectState hState(state);
 
   size_t rootTreeSize = 0;
@@ -201,7 +201,7 @@ void DualCheckmateSearcherTest::testCheck()
   
   {
     // 一手進めばすぐ詰む
-    ApplyMoveOfTurn::doMove(hState, Move(Position(8,8),GOLD,WHITE));
+    ApplyMoveOfTurn::doMove(hState, Move(Square(8,8),GOLD,WHITE));
     DualCheckmateSearcher<> checker(limit);
     checker.setVerbose(!isShortTest);
     const PathEncoding path(BLACK);

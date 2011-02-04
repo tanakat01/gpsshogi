@@ -63,7 +63,7 @@
 #include "../../osl/lib/container/moveStack.cc"
 #include "../../osl/lib/container/moveLogProbVector.cc"
 #include "../../osl/lib/container/pieceVector.cc"
-#include "../../osl/lib/container/ptypeOPositionVector.cc"
+#include "../../osl/lib/container/ptypeOSquareVector.cc"
 #include "../../osl/lib/container/nearMask.cc"
 #include "../../osl/lib/container/pieceValues.cc"
 #include "../../osl/lib/container/position8.cc"
@@ -146,7 +146,7 @@
 #include "../../osl/lib/effect_util/shadowEffect.cc"
 #include "../../osl/lib/effect_util/neighboring8Direct.cc"
 #include "../../osl/lib/effect_util/neighboring25Direct.cc"
-#include "../../osl/lib/effect_util/sendOffPosition.cc"
+#include "../../osl/lib/effect_util/sendOffSquare.cc"
 #include "../../osl/lib/effect_util/neighboring8Effect.cc"
 
 #include "../../osl/lib/checkmate/immediateCheckmateTable.cc"

@@ -29,8 +29,8 @@ generateAttack(const NumEffectState& state, CheckMoveListProvider& src,
   has_pawn_checkmate = false;
   using namespace move_classifier;
   check_assert(out.empty());
-  const Position targetKing
-    = state.template getKingPosition<PlayerTraits<P>::opponent>();
+  const Square targetKing
+    = state.template getKingSquare<PlayerTraits<P>::opponent>();
   const bool counter_check = state.inCheck(P);
   MoveVector moves;
   {
@@ -69,11 +69,11 @@ generateAttack(const NumEffectState& state, CheckMoveListProvider& src,
   for (size_t i=0; i<moves.size(); ++i)
   {
     CheckMove new_move(moves[i]);
-    const Position from = moves[i].from();
+    const Square from = moves[i].from();
     if (! from.isPieceStand())
     {
       const Ptype ptype = moves[i].ptype();
-      const Position to = moves[i].to();
+      const Square to = moves[i].to();
       // 自殺手はfilter済み
 #ifdef PAWN_CHECKMATE_SENSITIVE
       if (PawnCheckmateMoves::effectiveOnlyIfPawnCheckmate<P>(ptype, from, to))
@@ -83,7 +83,7 @@ generateAttack(const NumEffectState& state, CheckMoveListProvider& src,
 #endif
     }
 #ifdef DELAY_SACRIFICE
-    const Position to = moves[i].to();
+    const Square to = moves[i].to();
     const Ptype capturePtype = moves[i].capturePtype();
     if (capturePtype == PTYPE_EMPTY)
     { 
@@ -172,8 +172,8 @@ generateEscape(const NumEffectState& state, CheckMoveListProvider& src,
   {
     const Move m = moves[i];
     CheckMove cm(m);
-    const Position to = m.to();
-    const Position from = m.from();
+    const Square to = m.to();
+    const Square from = m.from();
     const Ptype ptype = m.ptype();
     if (from.isPieceStand())
     {

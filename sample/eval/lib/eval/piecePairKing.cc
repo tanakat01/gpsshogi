@@ -7,7 +7,7 @@ featuresOneNonUniq(const NumEffectState &state,
 		   index_list_t &feature_count) const
 {
   FixedCapacityVector<Piece,38> pieces;
-  if (state.getKingPosition(BLACK).y() >= 7)
+  if (state.getKingSquare(BLACK).y() >= 7)
   {
     PieceMask black = state.getOnBoardMask(BLACK) & ~state.promotedPieces();
     black.clearBit<KING>();
@@ -18,7 +18,7 @@ featuresOneNonUniq(const NumEffectState &state,
 	pieces.push_back(p);
     }
     bool flipx;
-    const int index_king = indexKing(BLACK, state.getKingPosition(BLACK), flipx);
+    const int index_king = indexKing(BLACK, state.getKingSquare(BLACK), flipx);
     for (size_t i=0; i<pieces.size(); ++i)
     {
       const unsigned int i0 = indexPiece(BLACK, pieces[i].position(), pieces[i].ptype(), flipx);
@@ -26,13 +26,13 @@ featuresOneNonUniq(const NumEffectState &state,
       {
 	const unsigned int i1 = indexPiece(BLACK, pieces[j].position(), pieces[j].ptype(), flipx);
 	const unsigned int index = composeIndex(index_king, i0, i1);
-	assert(index == indexBlack(state.getKingPosition(BLACK), pieces[i], pieces[j]));
+	assert(index == indexBlack(state.getKingSquare(BLACK), pieces[i], pieces[j]));
 	assert(index < dimension());
 	feature_count.add(index, 1);
       }
     }
   }
-  if (state.getKingPosition(WHITE).y() <= 3)
+  if (state.getKingSquare(WHITE).y() <= 3)
   {  
     PieceMask white = state.getOnBoardMask(WHITE) & ~state.promotedPieces();
     white.clearBit<KING>();
@@ -44,7 +44,7 @@ featuresOneNonUniq(const NumEffectState &state,
 	pieces.push_back(p);
     }
     bool flipx;
-    const int index_king = indexKing(WHITE, state.getKingPosition(WHITE), flipx);
+    const int index_king = indexKing(WHITE, state.getKingSquare(WHITE), flipx);
     for (size_t i=0; i<pieces.size(); ++i)
     {
       const unsigned int i0 = indexPiece(WHITE, pieces[i].position(), pieces[i].ptype(), flipx);
@@ -52,7 +52,7 @@ featuresOneNonUniq(const NumEffectState &state,
       {
 	const unsigned int i1 = indexPiece(WHITE, pieces[j].position(), pieces[j].ptype(), flipx);
 	const unsigned int index = composeIndex(index_king, i0, i1);
-	assert(index == indexWhite(state.getKingPosition(WHITE), pieces[i], pieces[j]));
+	assert(index == indexWhite(state.getKingSquare(WHITE), pieces[i], pieces[j]));
 	assert(index < dimension());
 	feature_count.add(index, -1);
       }
@@ -76,9 +76,9 @@ eval(const NumEffectState& state) const
 }
 
 int gpsshogi::PiecePairKingFlat::
-add(const NumEffectState& state, Player player, Position to, Ptype ptype) const
+add(const NumEffectState& state, Player player, Square to, Ptype ptype) const
 {
-  const Position king = state.getKingPosition(player);
+  const Square king = state.getKingSquare(player);
   bool flipx;
   const int index_king = feature.indexKing(player, king, flipx);
   const unsigned int i0 = feature.indexPiece(player, to, ptype, flipx);
@@ -88,7 +88,7 @@ add(const NumEffectState& state, Player player, Position to, Ptype ptype) const
   while (! bitset.none()) 
   {
     const Piece p = state.getPieceOf(bitset.takeOneBit());
-    if (p.position().positionForBlack(player).y() < 5)
+    if (p.position().squareForBlack(player).y() < 5)
       continue;
     const unsigned int i1 = feature.indexPiece(player, p.position(), p.ptype(), flipx);
     const unsigned int index = feature.composeIndex(index_king, i0, i1);
@@ -99,9 +99,9 @@ add(const NumEffectState& state, Player player, Position to, Ptype ptype) const
 }
 
 int gpsshogi::PiecePairKingFlat::
-sub(const NumEffectState& state, Player player, Position from, Ptype ptype) const
+sub(const NumEffectState& state, Player player, Square from, Ptype ptype) const
 {
-  const Position king = state.getKingPosition(player);
+  const Square king = state.getKingSquare(player);
   bool flipx;
   const int index_king = feature.indexKing(player, king, flipx);
   const unsigned int i0 = feature.indexPiece(player, from, ptype, flipx);
@@ -111,7 +111,7 @@ sub(const NumEffectState& state, Player player, Position from, Ptype ptype) cons
   while (! bitset.none()) 
   {
     const Piece p = state.getPieceOf(bitset.takeOneBit());
-    if (p.position().positionForBlack(player).y() < 5)
+    if (p.position().squareForBlack(player).y() < 5)
       continue;
     const unsigned int i1 = feature.indexPiece(player, p.position(), p.ptype(), flipx);
     const unsigned int index = feature.composeIndex(index_king, i0, i1);
@@ -121,9 +121,9 @@ sub(const NumEffectState& state, Player player, Position from, Ptype ptype) cons
 }
 
 int gpsshogi::PiecePairKingFlat::
-addSub(const NumEffectState& state, Player player, Position to, Ptype ptype, Position from) const
+addSub(const NumEffectState& state, Player player, Square to, Ptype ptype, Square from) const
 {
-  const Position king = state.getKingPosition(player);
+  const Square king = state.getKingSquare(player);
   bool flipx;
   const int index_king = feature.indexKing(player, king, flipx);
   const unsigned int i0 = feature.indexPiece(player, to, ptype, flipx);
@@ -135,7 +135,7 @@ addSub(const NumEffectState& state, Player player, Position to, Ptype ptype, Pos
   while (! bitset.none()) 
   {
     const Piece p = state.getPieceOf(bitset.takeOneBit());
-    if (p.position().positionForBlack(player).y() < 5)
+    if (p.position().squareForBlack(player).y() < 5)
       continue;
     const unsigned int i1 = feature.indexPiece(player, p.position(), p.ptype(), flipx);
     const unsigned int index = feature.composeIndex(index_king, i0, i1);
@@ -156,31 +156,31 @@ evalWithUpdate(const NumEffectState& state, Move moved, int last_value) const
   const Player player = moved.player();
   if (moved.ptype() == KING)	// osl ではking別に分けると手間が半分に
     return PiecePairKingFlat::eval(state);
-  const Position rking = state.getKingPosition(player).positionForBlack(player);
+  const Square rking = state.getKingSquare(player).squareForBlack(player);
   if (rking.y() < 7) 
   {
     if (moved.capturePtype() != PTYPE_EMPTY && ! isPromoted(moved.capturePtype()))
     {
-      const Position roking = state.getKingPosition(alt(player)).positionForBlack(alt(player));
-      if (roking.y() >= 7 && moved.to().positionForBlack(alt(player)).y() >= 5)
+      const Square roking = state.getKingSquare(alt(player)).squareForBlack(alt(player));
+      if (roking.y() >= 7 && moved.to().squareForBlack(alt(player)).y() >= 5)
 	return last_value + sub(state, alt(player), moved.to(), moved.capturePtype());
     }
     return last_value;
   }
-  const Position rto = moved.to().positionForBlack(player);
+  const Square rto = moved.to().squareForBlack(player);
   if (moved.isDrop())
   {
     if (rto.y() < 5)
       return last_value;
     return last_value + add(state, player, moved.to(), moved.ptype());
   }
-  const Position rfrom = moved.from().positionForBlack(player);
+  const Square rfrom = moved.from().squareForBlack(player);
   const Ptype captured = moved.capturePtype();
   if (captured != PTYPE_EMPTY && ! isPromoted(captured))
   {
     const Player opponent = alt(player);
-    const Position roking = state.getKingPosition(opponent).positionForBlack(opponent);
-    if (roking.y() >= 7 && moved.to().positionForBlack(opponent).y() >= 5)
+    const Square roking = state.getKingSquare(opponent).squareForBlack(opponent);
+    if (roking.y() >= 7 && moved.to().squareForBlack(opponent).y() >= 5)
       last_value += sub(state, opponent, moved.to(), moved.capturePtype());
   }
 
@@ -211,4 +211,5 @@ featuresNonUniq(const NumEffectState& state, index_list_t& out, int offset) cons
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2
+// ;;; coding:utf-8
 // ;;; End:

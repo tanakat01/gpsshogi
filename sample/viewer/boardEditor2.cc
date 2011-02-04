@@ -70,8 +70,8 @@ void BoardEditor2::processText()
       player = osl::BLACK;
     board->moveReserve(player,
 		       ptype,
-		       pos == 0 ? osl::Position::STAND() :
-		       osl::Position(pos / 10, pos % 10));
+		       pos == 0 ? osl::Square::STAND() :
+		       osl::Square(pos / 10, pos % 10));
     line_edit->setText("");
   }
 }
