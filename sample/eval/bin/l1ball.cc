@@ -297,7 +297,7 @@ void ProcessPVBase::operator()() const
   NumEffectState state(kisen_file.getInitialState());
   vector<Move> moves;
 
-  while (pr.newSquare(record, position)) {
+  while (pr.newPosition(record, position)) {
     ++num_position;
     if (record != cur_record) {
       cur_record = record;

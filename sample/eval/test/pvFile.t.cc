@@ -26,18 +26,18 @@ TEST(PvFileTest, testRW)
     gpsshogi::PVFileWriter pw("pvFile-test.gz");
   }
   {
-    int c = gpsshogi::PVFileReader::countSquare("pvFile-test.gz");
+    int c = gpsshogi::PVFileReader::countPosition("pvFile-test.gz");
     EXPECT_EQ(0, c);
   }
   {
     gpsshogi::PVFileWriter pw("pvFile-test.gz");
-    pw.newSquare(3, 4);
+    pw.newPosition(3, 4);
     pw.addPv(pv);
   }
   {
     gpsshogi::PVFileReader pr("pvFile-test.gz");
     int r, p;
-    pr.newSquare(r, p);
+    pr.newPosition(r, p);
     EXPECT_EQ(3, r);
     EXPECT_EQ(4, p);
 
@@ -47,7 +47,7 @@ TEST(PvFileTest, testRW)
     EXPECT_TRUE(std::equal(pv.begin(), pv.end(), pv2.begin()));
   }
   {
-    int c = gpsshogi::PVFileReader::countSquare("pvFile-test.gz");
+    int c = gpsshogi::PVFileReader::countPosition("pvFile-test.gz");
     EXPECT_EQ(1, c);
   }
 }
