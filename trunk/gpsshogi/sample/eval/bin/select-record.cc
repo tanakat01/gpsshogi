@@ -140,7 +140,7 @@ void run(const char *filename, PVRun *run)
   NumEffectState state(kisen_file.getInitialState());
   vector<Move> moves;
 
-  while (pr.newSquare(record, position)) {
+  while (pr.newPosition(record, position)) {
     if (record != cur_record) {
       if (cur_record >= 0)
 	run->finishRecord(cur_record);

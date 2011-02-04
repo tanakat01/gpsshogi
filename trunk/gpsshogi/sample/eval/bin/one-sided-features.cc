@@ -101,7 +101,7 @@ int main(int argc, char **argv)
     int record, position;
     int cur_record = -1;
     int cur_position = 0;
-    while (pr.newSquare(record, position))
+    while (pr.newPosition(record, position))
     {
       if (record != cur_record)
       {

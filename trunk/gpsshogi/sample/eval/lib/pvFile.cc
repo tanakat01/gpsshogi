@@ -16,7 +16,7 @@ PVFileWriter::~PVFileWriter()
 }
 
 void gpsshogi::
-PVFileWriter::newSquare(int record, int position)
+PVFileWriter::newPosition(int record, int position)
 {
   if (written) {
     Move invalid;
@@ -50,7 +50,7 @@ PVFileReader::~PVFileReader()
 }
 
 bool gpsshogi::
-PVFileReader::newSquare(int& record, int& position)
+PVFileReader::newPosition(int& record, int& position)
 {
   int r0 = gzread(fp, &record, sizeof(record));
   int r1 = gzread(fp, &position, sizeof(position));
@@ -80,7 +80,7 @@ PVFileReader::count(const char *filename, int& num_position, int& num_pv)
   PVFileReader pr(filename);
   int record, position;
   PVVector pv;
-  while (pr.newSquare(record, position)) {
+  while (pr.newPosition(record, position)) {
     ++num_position;
     while (pr.readPv(pv))
       ++num_pv;
@@ -88,7 +88,7 @@ PVFileReader::count(const char *filename, int& num_position, int& num_pv)
 }
 
 int gpsshogi::
-PVFileReader::countSquare(const char *filename)
+PVFileReader::countPosition(const char *filename)
 {
   int position, pv;
   count(filename, position, pv);

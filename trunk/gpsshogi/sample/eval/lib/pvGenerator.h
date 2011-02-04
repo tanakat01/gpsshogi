@@ -79,7 +79,7 @@ namespace gpsshogi
 				   int num_assignment, double average_records, 
 				   RecordConfig *out, int& written, bool verbose);
     virtual void init();
-    virtual void forEachSquare(int record_id, int position_id, 
+    virtual void forEachPosition(int record_id, int position_id, 
 				 Quiesce& quiesce, const osl::NumEffectState& state, 
 				 osl::Progress16, osl::Move best_move)=0;
     virtual bool isCrossValidation() const;
@@ -93,7 +93,7 @@ namespace gpsshogi
     ~Validator();  
 
   protected:
-    void forEachSquare(int record_id, int position_id, 
+    void forEachPosition(int record_id, int position_id, 
 			 Quiesce& quiesce, const osl::NumEffectState& state, 
 			 osl::Progress16, osl::Move best_move);
     bool isCrossValidation() const;
@@ -116,7 +116,7 @@ namespace gpsshogi
     static void setComparePass(bool new_compare) { compare_pass = new_compare; }
   protected:
     void init();
-    void forEachSquare(int record_id, int position_id, 
+    void forEachPosition(int record_id, int position_id, 
 			 Quiesce& quiesce, const osl::NumEffectState& state, 
 			 osl::Progress16, osl::Move best_move);
     static int limit_sibling;
