@@ -76,7 +76,7 @@ MoveOrderModel::MoveOrderModel(
 	osl::RatingEnv env;
 	env.make(state);
 	annotate =
-	  fs.annotate(state, env, p->moves[i].getMove());
+	  fs.annotate(state, env, p->moves[i].move());
       }
       move_data.push_back(MoveData(p->category, p->moves[i], annotate));
     }
@@ -109,9 +109,9 @@ QVariant MoveOrderModel::data(const QModelIndex &index, int role) const
       return move_data[index.row()].category;
     case 1:
       return gpsshogi::gui::Util::moveToString(
-	move_data[index.row()].move.getMove());
+	move_data[index.row()].move.move());
     case 2:
-      return QString("%1").arg(move_data[index.row()].move.getLogProb());
+      return QString("%1").arg(move_data[index.row()].move.logProb());
     case 3:
     {
       return move_data[index.row()].annotate;
@@ -121,7 +121,7 @@ QVariant MoveOrderModel::data(const QModelIndex &index, int role) const
     }
   }
   else if (role == Qt::ForegroundRole && index.column() == 1 &&
-	   move_data[index.row()].move.getMove() == correct_move)
+	   move_data[index.row()].move.move() == correct_move)
   {
     return QBrush(QColor("blue"));
   }
@@ -132,9 +132,9 @@ QVariant MoveOrderModel::data(const QModelIndex &index, int role) const
     case 0:
       return move_data[index.row()].category;
     case 1:
-      return move_data[index.row()].move.getMove().intValue();
+      return move_data[index.row()].move.move().intValue();
     case 2:
-      return static_cast<uint>(move_data[index.row()].move.getLogProb());
+      return static_cast<uint>(move_data[index.row()].move.logProb());
     case 3:
       return move_data[index.row()].annotate;
     default:
@@ -233,7 +233,7 @@ void MoveGeneratorDialog::updateMoves()
     osl::search::SearchState2::checkmate_t checkmate;
     osl::search::SearchState2 sstate(new_state, checkmate);
     sstate.setHistory(history);
-    generator.generateAll(new_state.getTurn(), sstate, category_moves);
+    generator.generateAll(new_state.turn(), sstate, category_moves);
   }
   
   QAbstractItemModel *model =

@@ -137,7 +137,7 @@ namespace gpsshogi
   {
     bool cantAdvance(const NumEffectState &state, const Piece pawn) const
     {
-      return cantAdvance(state, pawn.ptypeO(), pawn.position());
+      return cantAdvance(state, pawn.ptypeO(), pawn.square());
     }
     bool cantAdvance(const NumEffectState &state,
 		     const PtypeO ptypeO, const Square position) const;
@@ -164,7 +164,7 @@ namespace gpsshogi
   {
     bool cantAdvance(const NumEffectState &state, const Piece pawn) const
     {
-      return cantAdvance(state, pawn.ptypeO(), pawn.position());
+      return cantAdvance(state, pawn.ptypeO(), pawn.square());
     }
     bool cantAdvance(const NumEffectState &state,
 		     const PtypeO ptypeO, const Square position) const;
@@ -233,7 +233,7 @@ namespace gpsshogi
   private:
     int index(const Piece king, int x, bool attack) const
     {
-      const int king_x = king.position().x();
+      const int king_x = king.square().x();
       const int target_x = (king_x > 5 ? 10 - king_x : king_x);
       if (king_x >= 6 || (king.owner() == WHITE && king_x == 5))
 	x = 10 - x;
@@ -248,8 +248,8 @@ namespace gpsshogi
     int index(const Piece king, int x) const
     {
       const int king_y = (king.owner() == BLACK ?
-			  king.position().y() : 10 - king.position().y());
-      return std::abs(x - king.position().x()) * 9 + king_y - 1;
+			  king.square().y() : 10 - king.square().y());
+      return std::abs(x - king.square().x()) * 9 + king_y - 1;
     }
   public:
     PawnDropY(bool defense=true) : EvalComponentMulti(81), is_defense(defense) { }
@@ -311,7 +311,7 @@ namespace gpsshogi
     template <bool Attack>
     int index(const Piece king, int x) const
     {
-      const int king_x = king.position().x();
+      const int king_x = king.square().x();
       const int target_x = (king_x > 5 ? 10 - king_x : king_x);
       if (king_x >= 6 || (king.owner() == WHITE && king_x == 5))
 	x = 10 - x;
@@ -333,8 +333,8 @@ namespace gpsshogi
     int index(const Piece king, int x) const
     {
       const int king_y = (king.owner() == BLACK ?
-			  king.position().y() : 10 - king.position().y());
-      return std::abs(x - king.position().x()) * 9 + king_y - 1 +
+			  king.square().y() : 10 - king.square().y());
+      return std::abs(x - king.square().x()) * 9 + king_y - 1 +
 	(Attack ? 0 : 81);
     }
   };
@@ -477,7 +477,7 @@ namespace gpsshogi
   private:
     int index(const Piece piece) const
     {
-      return index(piece.owner(), piece.ptype(), piece.position());
+      return index(piece.owner(), piece.ptype(), piece.square());
     }
     int index(const Player, const Ptype ptype, const Square pos) const;
   public:
@@ -498,7 +498,7 @@ namespace gpsshogi
   private:
     int index(const Piece piece) const
     {
-      return index(piece.owner(), piece.ptype(), piece.position());
+      return index(piece.owner(), piece.ptype(), piece.square());
     }
     int index(const Player, const Ptype ptype, const Square pos) const;
   public:

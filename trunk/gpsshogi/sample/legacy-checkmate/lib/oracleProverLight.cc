@@ -51,7 +51,7 @@ bool osl::checkmate::OracleProverLight<Attacker>::
 proofWin(state_t& state, ProofOracleAttack<Attacker> oracle, Move& best_move)
 {
   check_assert(oracle.isValid());
-  check_assert(state.getTurn() == Attacker);
+  check_assert(state.turn() == Attacker);
   this->state = &state;
   fixed_searcher.setState(state);
   if ((! state.inCheck())
@@ -75,7 +75,7 @@ bool osl::checkmate::OracleProverLight<Attacker>::
 proofLose(state_t& state, ProofOracleDefense<Attacker> oracle, Move last_move)
 {
   check_assert(oracle.isValid());
-  check_assert(state.getTurn() == alt(Attacker));
+  check_assert(state.turn() == alt(Attacker));
   this->state = &state;
   fixed_searcher.setState(state);
 
@@ -92,7 +92,7 @@ attack(ProofOracleAttack<Attacker> oracle)
 {
   ++node_count;
   check_assert(oracle.isValid());
-  check_assert(state->getTurn() == Attacker);
+  check_assert(state->turn() == Attacker);
 #if 0
   if ((! EffectUtil::isKingInCheck(Attacker, *state))
       && ImmediateCheckmate::hasCheckmateMove<Attacker>(*state, best_move))

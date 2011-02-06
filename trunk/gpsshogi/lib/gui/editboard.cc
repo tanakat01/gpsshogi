@@ -83,7 +83,7 @@ setInitialPieces()
 {
   for (int i = 0; i < 40; i++)
   {
-    initial_pieces[i] = state.getPieceOf(i);
+    initial_pieces[i] = state.pieceOf(i);
   }
 }
 
@@ -242,7 +242,7 @@ mousePressEvent(QMouseEvent *e)
   const int y = e->y();
 
   osl::Square pos = getSquare(x, y);
-  osl::Piece piece = state.getPieceAt(pos);
+  osl::Piece piece = state.pieceAt(pos);
 
   if (!pos.isPieceStand())
   {
@@ -290,7 +290,7 @@ mousePressEvent(QMouseEvent *e)
       {
 	for (int i = 0; i < 40; i++)
 	{
-	  osl::Piece piece = state.getPieceOf(i);
+	  osl::Piece piece = state.pieceOf(i);
 	  if (piece.owner() == osl::BLACK &&
 	      piece.ptype() == ptype &&
 	      !piece.isOnBoard())
@@ -353,7 +353,7 @@ remove_piece(osl::Piece piece)
 
   for (int i = 0; i < 40; i++)
   {
-    osl::Piece piece = state.getPieceOf(i);
+    osl::Piece piece = state.pieceOf(i);
     pieces[i] = piece;
   }
 
@@ -385,7 +385,7 @@ place_piece(osl::Player player,
 				     ? player : osl::WHITE);
   for (int i = 0; i < 40; i++)
   {
-    osl::Piece piece = state.getPieceOf(i);
+    osl::Piece piece = state.pieceOf(i);
     if (!placed &&
 	piece.owner() == current_owner &&
 	piece.ptype() == unpromote(ptype) &&
@@ -419,7 +419,7 @@ update_state(osl::Piece pieces[40])
   {
     //bool ret = 
     state.setPiece(pieces[i].owner(),
-		   pieces[i].position(),
+		   pieces[i].square(),
 		   pieces[i].ptype());
 #if 0
     if (ret == false)

@@ -38,21 +38,21 @@ Board::mousePressEvent(QMouseEvent *e)
     return;
   if (! pos.isPieceStand())
   {
-    osl::Piece piece = getPieceAt(pos);
-    if (piece.isPiece() && piece.owner() == state.getTurn())
-      selectedPiece = state.getPieceAt(pos);
+    osl::Piece piece = pieceAt(pos);
+    if (piece.isPiece() && piece.owner() == state.turn())
+      selectedPiece = state.pieceAt(pos);
   }
   else
   {
     int pieceNum = -1;
-    if (((state.getTurn() == osl::BLACK && senteView)
-	 || (state.getTurn() == osl::WHITE && !senteView))
+    if (((state.turn() == osl::BLACK && senteView)
+	 || (state.turn() == osl::WHITE && !senteView))
 	&& BLACK_STAND_X <= e->x() && e->x() <= BLACK_STAND_X + BOX_SIZE)
     {
       pieceNum = (e->y() - BOX_SIZE * 2) / BOX_SIZE;
     }
-    if (((state.getTurn() == osl::WHITE && senteView)
-	 || (state.getTurn() == osl::BLACK && !senteView))
+    if (((state.turn() == osl::WHITE && senteView)
+	 || (state.turn() == osl::BLACK && !senteView))
 	&& 0 <= e->x() && e->x() <= 0 + BOX_SIZE)
     {
       pieceNum = 9 - (e->y() / BOX_SIZE);
@@ -62,9 +62,9 @@ Board::mousePressEvent(QMouseEvent *e)
       osl::Ptype pt = osl::PieceStand::order[pieceNum];
       for (int i = 0; i < 40; i++)
       {
-	const osl::Piece p = getPieceOf(i);
-	if (p.ptype() == pt && p.position() == osl::Square::STAND()
-	    && p.owner() == state.getTurn())
+	const osl::Piece p = pieceOf(i);
+	if (p.ptype() == pt && p.square() == osl::Square::STAND()
+	    && p.owner() == state.turn())
 	{
 	  selectedPiece = p;
 	  break;
@@ -86,31 +86,31 @@ Board::mouseReleaseEvent(QMouseEvent *e)
   if (!selectedPiece.isEmpty())
   {
     osl::Square pos = getSquare(e->x(), e->y());
-    if (pos.isValid() && pos.isOnBoard() && getPieceAt(pos).ptype() != osl::KING)
+    if (pos.isValid() && pos.isOnBoard() && pieceAt(pos).ptype() != osl::KING)
     {
       osl::Move mv = osl::Move::INVALID();
-      osl::Move m(selectedPiece.position(), pos,
+      osl::Move m(selectedPiece.square(), pos,
 		  selectedPiece.ptype(),
-		  getPieceAt(pos).ptype(),
-		  false, state.getTurn());
+		  pieceAt(pos).ptype(),
+		  false, state.turn());
       if (state.isValidMove(m, false))
 	mv = m;
 
       osl::Ptype piece = selectedPiece.ptype();
       if (osl::isBasic(piece) && piece != osl::KING && piece != osl::GOLD
-	  && selectedPiece.position() != osl::Square::STAND()
-	  && (((state.getTurn() == osl::BLACK && 1 <= pos.y() && pos.y() <= 3)
-	      || (state.getTurn() == osl::WHITE
+	  && selectedPiece.square() != osl::Square::STAND()
+	  && (((state.turn() == osl::BLACK && 1 <= pos.y() && pos.y() <= 3)
+	      || (state.turn() == osl::WHITE
 		  && 7 <= pos.y() && pos.y() <= 9))
-	      || ((state.getTurn() == osl::BLACK
-		   && 1 <= selectedPiece.position().y() && selectedPiece.position().y() <= 3)
-		  || (state.getTurn() == osl::WHITE
-		      && 7 <= selectedPiece.position().y() && selectedPiece.position().y() <= 9))))
+	      || ((state.turn() == osl::BLACK
+		   && 1 <= selectedPiece.square().y() && selectedPiece.square().y() <= 3)
+		  || (state.turn() == osl::WHITE
+		      && 7 <= selectedPiece.square().y() && selectedPiece.square().y() <= 9))))
       {
-	osl::Move promote_move(selectedPiece.position(), pos,
+	osl::Move promote_move(selectedPiece.square(), pos,
 			       osl::promote(selectedPiece.ptype()),
-			       state.getPieceAt(pos).ptype(),
-			       true, state.getTurn());
+			       state.pieceAt(pos).ptype(),
+			       true, state.turn());
 	if (state.isValidMove(promote_move, false))
 	{
 	  // non-promote move is invalid
@@ -172,14 +172,14 @@ Board::toggleOrientation()
   update();
 }
 
-osl::Piece gpsshogi::gui::Board::getPieceOf(int i)
+osl::Piece gpsshogi::gui::Board::pieceOf(int i)
 {
-  return state.getPieceOf(i);
+  return state.pieceOf(i);
 }
 
-osl::Piece gpsshogi::gui::Board::getPieceAt(osl::Square pos)
+osl::Piece gpsshogi::gui::Board::pieceAt(osl::Square pos)
 {
-  return state.getPieceAt(pos);
+  return state.pieceAt(pos);
 }
 
 int gpsshogi::gui::Board::countPiecesOnStand(osl::Player p, osl::Ptype ptype)
@@ -196,9 +196,9 @@ osl::Piece gpsshogi::gui::Board::getStandPiece(osl::Player p, osl::Ptype ptype)
 {
   for (size_t i = 0; i < 40; ++i)
   {
-    const osl::Piece piece = getPieceOf(i);
+    const osl::Piece piece = pieceOf(i);
     if (piece.ptype() == ptype &&
-	!piece.position().isValid() && piece.position().isPieceStand() &&
+	!piece.square().isValid() && piece.square().isPieceStand() &&
 	piece.owner() == p)
     {
       return piece;

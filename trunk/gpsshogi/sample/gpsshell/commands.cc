@@ -62,11 +62,11 @@ namespace { // anonymous
     for (size_t i=0; i<result.size(); ++i)
       result[i] = toupper(result[i]);
     if (result[0] != '+' && result[0] != '-')
-      result.insert(0, osl::record::csa::show(state.getTurn()));
+      result.insert(0, osl::record::csa::show(state.turn()));
     if (result.size() == 5) {
       const int from = (result[1]-'0')*10 + (result[2]-'0');
       if (from > 0 && from < 81 && (from % 10)) {
-        osl::Ptype ptype = state.getPieceOnBoard(osl::Square(from/10, from%10)).ptype();
+        osl::Ptype ptype = state.pieceOnBoard(osl::Square(from/10, from%10)).ptype();
         result += osl::Ptype_Table.getCsaName(ptype);
       }
     }
@@ -578,7 +578,7 @@ MySession::qsearch(const std::vector<std::string>& params)
   eval::ml::OpenMidEndingEval ev(state);
 
   const Move last_move = board->getCurrentMove();
-  const int val = qs.search(state.getTurn(), ev, last_move, 4);
+  const int val = qs.search(state.turn(), ev, last_move, 4);
   const int normalized_val = static_cast<int>(val*200.0/eval::ml::OpenMidEndingEval::captureValue(newPtypeO(WHITE,PAWN)));
   std::cout << normalized_val << std::endl;
 }
@@ -703,7 +703,7 @@ MySession::generateMoves(const std::vector<std::string>& params)
   generator.init(limit, &record, osl::eval::ml::OpenMidEndingEval(state),
 		 state, true, osl::Move());
   osl::MoveLogProbVector moves;
-  generator.generateAll(state.getTurn(), sstate, moves);
+  generator.generateAll(state.turn(), sstate, moves);
 
   osl::RatingEnv e;
   e.make(state);
@@ -712,9 +712,9 @@ MySession::generateMoves(const std::vector<std::string>& params)
 
   std::cout << "limit " << limit << "\n";
   for (size_t i=0; i<moves.size(); ++i) {
-    std::cout << osl::record::csa::show(moves[i].getMove()) 
-	      << "  " << moves[i].getLogProb();
-    const osl::RatedMove *r = rated_moves.find(moves[i].getMove());
+    std::cout << osl::record::csa::show(moves[i].move()) 
+	      << "  " << moves[i].logProb();
+    const osl::RatedMove *r = rated_moves.find(moves[i].move());
     if (r) {
       std::cout << "  " << r->rating() << "  " << r->optimisticRating();
     }

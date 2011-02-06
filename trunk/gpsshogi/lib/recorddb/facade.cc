@@ -23,7 +23,7 @@ query(const osl::SimpleState& state, int &pro_win, int& pro_loss,
       pro_win = info.win();
       pro_loss = info.loss();
       found = true;
-      if (state.getTurn() == osl::WHITE) 
+      if (state.turn() == osl::WHITE) 
 	std::swap(pro_win, pro_loss);
     }
   }
@@ -40,7 +40,7 @@ query(const osl::SimpleState& state, int &pro_win, int& pro_loss,
     {
       gps_win = info.win_by_gps(), gps_loss = info.loss_by_gps();
       bonanza_win = info.win() - info.win_by_gps(), bonanza_loss = info.loss() - info.loss_by_gps();
-      if (state.getTurn() == osl::WHITE) 
+      if (state.turn() == osl::WHITE) 
       {
 	std::swap(gps_win, bonanza_loss);
 	std::swap(gps_loss, bonanza_win);

@@ -162,7 +162,7 @@ namespace gpsshogi
 			  int offset,
 			  IndexCacheI<MaxActiveWithDuplication> &out)
     {
-      const Square king = state.getKingSquare<Defense>();
+      const Square king = state.kingSquare<Defense>();
       const Square center = Centering5x3::adjustCenter(king);
       const int min_x = center.x() - 2;
       const int min_y = center.y() - 1;
@@ -172,7 +172,7 @@ namespace gpsshogi
 	for (int dy=0; dy<3; ++dy)
 	{
 	  const Square target(min_x+dx,min_y+dy);
-	  const NumBitmapEffect effect = state.getEffect(target);
+	  const NumBitmapEffect effect = state.effectAt(target);
 	  const int attack_count =
 	    effect.countEffect(PlayerTraits<Defense>::opponent);
 	  const int defense_count = effect.countEffect(Defense);
@@ -531,7 +531,7 @@ namespace gpsshogi
 			  IndexCacheI<MaxActiveWithDuplication> &out)
     {
       const Square king =
-	state.getKingSquare<PlayerTraits<Attack>::opponent>();
+	state.kingSquare<PlayerTraits<Attack>::opponent>();
       const int min_x = std::max(1, king.x() - 2);
       const int max_x = std::min(9, king.x() + 2);
       const int min_y = std::max(1, king.y() - 2);
@@ -543,7 +543,7 @@ namespace gpsshogi
 	for (int x = min_x; x <= max_x; ++x)
 	{
 	  const Square target(x, y);
-	  const NumBitmapEffect effect = state.getEffect(target);
+	  const NumBitmapEffect effect = state.effectAt(target);
 	  mask = mask | effect;
 	  const int attack_count = effect.countEffect(Attack);
 	  const int defense_count =
@@ -553,7 +553,7 @@ namespace gpsshogi
 		       offset, out);
 	}
       }
-      mask = mask & state.getOnBoardMask(Attack);
+      mask = mask & state.piecesOnBoard(Attack);
       featuresMask(Features(), Player2Type<Attack>(),
 		   state, king, mask, offset, out);
     }

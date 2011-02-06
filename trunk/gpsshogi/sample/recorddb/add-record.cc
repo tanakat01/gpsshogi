@@ -117,9 +117,9 @@ void add(RecordDB& db, const std::string& filename, int move_number,
     ++new_position;
   }
   std::string turn = black, opponent = white;
-  if (state.getTurn() != BLACK)
+  if (state.turn() != BLACK)
     std::swap(turn, opponent);
-  if (winner == state.getTurn())
+  if (winner == state.turn())
   {
     info.set_win(info.win()+1);
     if (turn.find("gps") == 0)

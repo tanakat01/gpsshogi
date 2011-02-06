@@ -107,17 +107,17 @@ struct osl::checkmate::OraclePool::Table
   {
     const Offset offset = Board_Table.getOffsetForBlack(DIR);
     target += offset;	// 8 近傍全て試すなら手番による符合変換は不要
-    const Piece piece = state.getPieceOnBoard(target);
+    const Piece piece = state.pieceOnBoard(target);
     hash::Hash_Gen_Table.addHashKey(key, target, piece.ptypeO());
   }
   const HashKey makeKey(const SimpleState& state) const
   {
-    const Square target_king=state.getKingSquare(defender);
+    const Square target_king=state.kingSquare(defender);
     const Square center = Centering3x3::adjustCenter(target_king);
 
     HashKey key;
     hash::Hash_Gen_Table.addHashKey(key, center, 
-				    state.getPieceOnBoard(center).ptypeO());
+				    state.pieceOnBoard(center).ptypeO());
     addKey<UL>(key, state, center);
     addKey<U> (key, state, center);
     addKey<UR>(key, state, center);

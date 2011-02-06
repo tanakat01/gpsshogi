@@ -158,7 +158,7 @@ public:
   {
     if (is_verbose())
       std::cerr << state.state() << "\n";
-    assert(state.state().getTurn() == my_turn);
+    assert(state.state().turn() == my_turn);
     if (initial_time[BLACK] < 0) initial_time[BLACK] = bwtime[BLACK];
     if (initial_time[WHITE] < 0) initial_time[WHITE] = bwtime[WHITE];
     MoveWithComment ret;
@@ -308,7 +308,7 @@ boost::scoped_ptr<boost::thread> search_thread;
 game_playing::ComputerPlayer *makePlayer(Player turn, const SimpleState&);
 Player input_turn() 
 {
-  Player turn = input_state->initial_state.getTurn();
+  Player turn = input_state->initial_state.turn();
   if (! input_state->moves.empty())
     turn = alt(input_state->moves.back().player());
   return turn;
@@ -397,14 +397,14 @@ void GoMateThread::operator()()
   NotifyLock lock;
   NumEffectState state(input_state->currentState());
 #if (! defined ALLOW_KING_ABSENCE)
-  if (state.getKingSquare(state.getTurn()).isPieceStand()) {
+  if (state.kingSquare(state.turn()).isPieceStand()) {
     boost::mutex::scoped_lock lk(OslConfig::lock_io);
     std::cout << "checkmate notimplemented\n";
     return;
   }
 #endif  
-  checkmate::DfpnTable table(state.getTurn());
-  const PathEncoding path(state.getTurn());
+  checkmate::DfpnTable table(state.turn());
+  const PathEncoding path(state.turn());
   Move checkmate_move;
   vector<Move> pv;
   ProofDisproof result;
@@ -563,14 +563,14 @@ void genmove_probability(int limit)
   MoveLogProbVector moves;
   rating::RatingEnv env;
   progress::ml::NewProgress progress(state);
-  env.make(state, state.pin(state.getTurn()), state.pin(alt(state.getTurn())),
+  env.make(state, state.pin(state.turn()), state.pin(alt(state.turn())),
 	   progress.progress16());
   feature_set.generateLogProb(state, env, limit, moves);
   boost::mutex::scoped_lock lk(OslConfig::lock_io);
   std::cout << "genmove_probability";
   BOOST_FOREACH(MoveLogProb move, moves)
-    if (good_moves.isMember(move.getMove()))
-      std::cout << " " << record::usi::show(move.getMove()) << " " << move.getLogProb();
+    if (good_moves.isMember(move.move()))
+      std::cout << " " << record::usi::show(move.move()) << " " << move.logProb();
   std::cout << "\n";
 }
 

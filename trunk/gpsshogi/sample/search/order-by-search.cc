@@ -98,7 +98,7 @@ void genmove_probability(const NumEffectState& state, int limit, MoveLogProbVect
     = rating::StandardFeatureSet::instance();
   rating::RatingEnv env;
   progress::ml::NewProgress progress(state);
-  env.make(state, state.pin(state.getTurn()), state.pin(alt(state.getTurn())),
+  env.make(state, state.pin(state.turn()), state.pin(alt(state.turn())),
 	   progress.progress16());
   feature_set.generateLogProb(state, env, limit, out);
 }
@@ -116,7 +116,7 @@ const CArray<int,N> Width = {{ 2, 4, 8, 16, 32, 64 }};
 CArray<int,7> order_by_search(const NumEffectState& state,
 			      const MoveLogProbVector& moves, Move next)
 {
-  const int sign = -playerToMul(state.getTurn());
+  const int sign = -playerToMul(state.turn());
   MoveLogProbVector values(moves.size());
   for (size_t i=0; i<moves.size(); ++i) {
     boost::shared_ptr<InputData> job(new InputData(state, i));

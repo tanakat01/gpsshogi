@@ -177,8 +177,8 @@ namespace gpsshogi
     template <Player Owner>
     int index(int order, Piece on_board_piece) const
     {
-      int x = on_board_piece.position().x();
-      int y = on_board_piece.position().y();
+      int x = on_board_piece.square().x();
+      int y = on_board_piece.square().y();
       PtypeO ptypeO = on_board_piece.ptypeO();
       if (x > 5)
       {

@@ -102,15 +102,15 @@ void relationsInArea(const PawnMaskState& state, SquareSelect selector,
 {
   for (int i=0;i<Piece::SIZE;i++)
   {
-    const Piece pi = state.getPieceOf(i);
-    const Square posi = pi.position();
+    const Piece pi = state.pieceOf(i);
+    const Square posi = pi.square();
     if (! selector(posi))
       continue;
     const size_t index1 = PiecePairRawTable::indexOf(pi);
     for (int j=i;j<Piece::SIZE;j++)
     {
-      const Piece pj = state.getPieceOf(j);
-      const Square posj = pj.position();
+      const Piece pj = state.pieceOf(j);
+      const Square posj = pj.square();
       if (! selector(posj))
 	continue;
       const size_t index2 = PiecePairRawTable::indexOf(pj);

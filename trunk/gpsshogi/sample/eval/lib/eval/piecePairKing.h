@@ -57,14 +57,14 @@ namespace gpsshogi
       assert(! p1.isPromoted());
       bool flipx;
       const int king_index = indexKing(WHITE, king, flipx);
-      const int i0 = indexPiece(WHITE, p0.position(), p0.ptype(), flipx);
-      const int i1 = indexPiece(WHITE, p1.position(), p1.ptype(), flipx);
+      const int i0 = indexPiece(WHITE, p0.square(), p0.ptype(), flipx);
+      const int i1 = indexPiece(WHITE, p1.square(), p1.ptype(), flipx);
       return composeIndex(king_index, i0, i1);
     }
     static int indexBlack(Square king, Piece p0, Piece p1)
     {
-      p0.setSquare(p0.position().rotate180());
-      p1.setSquare(p1.position().rotate180());
+      p0.setSquare(p0.square().rotate180());
+      p1.setSquare(p1.square().rotate180());
       return indexWhite(king.rotate180(), p0, p1);
     }
   };

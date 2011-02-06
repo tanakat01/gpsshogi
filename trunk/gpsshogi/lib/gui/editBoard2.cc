@@ -40,12 +40,12 @@ void gpsshogi::gui::EditBoard2::initPieces()
   }
 }
 
-osl::Piece gpsshogi::gui::EditBoard2::getPieceOf(int i)
+osl::Piece gpsshogi::gui::EditBoard2::pieceOf(int i)
 {
   return pieces[i];
 }
 
-osl::Piece gpsshogi::gui::EditBoard2::getPieceAt(osl::Square pos)
+osl::Piece gpsshogi::gui::EditBoard2::pieceAt(osl::Square pos)
 {
   return board[pos.index()];
 }
@@ -55,7 +55,7 @@ osl::Piece gpsshogi::gui::EditBoard2::getReservePiece(osl::Ptype ptype)
   for (size_t i = 0; i < pieces.size(); ++i)
   {
     if (pieces[i].ptype() == osl::unpromote(ptype) &&
-	!pieces[i].position().isValid())
+	!pieces[i].square().isValid())
     {
       return pieces[i];
     }
@@ -67,7 +67,7 @@ osl::Piece gpsshogi::gui::EditBoard2::getStandPiece(osl::Player p, osl::Ptype pt
   for (size_t i = 0; i < pieces.size(); ++i)
   {
     if (pieces[i].ptype() == ptype &&
-	pieces[i].position().isValid() && pieces[i].position().isPieceStand() &&
+	pieces[i].square().isValid() && pieces[i].square().isPieceStand() &&
 	pieces[i].owner() == p)
     {
       return pieces[i];
@@ -81,8 +81,8 @@ int gpsshogi::gui::EditBoard2::countPiecesOnStand(osl::Player p, osl::Ptype ptyp
   int count = 0;
   for (int i = 0; i < osl::Piece::SIZE; ++i)
   {
-    if (pieces[i].position().isValid() &&
-	pieces[i].position().isPieceStand() &&
+    if (pieces[i].square().isValid() &&
+	pieces[i].square().isPieceStand() &&
 	pieces[i].owner() == p &&
 	pieces[i].ptype() == ptype)
       ++count;
@@ -109,12 +109,12 @@ void gpsshogi::gui::EditBoard2::mouseReleaseEvent(QMouseEvent *e)
   if (!selectedPiece.isEmpty())
   {
     osl::Square pos = getSquare(e->x(), e->y());
-    if (pos.isValid() && pos.isOnBoard() && getPieceAt(pos).isEmpty())
+    if (pos.isValid() && pos.isOnBoard() && pieceAt(pos).isEmpty())
     {
       // 盤上
-      if (selectedPiece.position().isValid() && selectedPiece.isOnBoard())
+      if (selectedPiece.square().isValid() && selectedPiece.isOnBoard())
       {
-	board[selectedPiece.position().index()] = osl::Piece::EMPTY();
+	board[selectedPiece.square().index()] = osl::Piece::EMPTY();
       }
       // number がリセットされるみたい
       // selectedPiece.setSquare(pos);
@@ -127,9 +127,9 @@ void gpsshogi::gui::EditBoard2::mouseReleaseEvent(QMouseEvent *e)
     else if ((e->x() >= BLACK_STAND_X || e->x() <= STAND_SIZE) &&
 	     selectedPiece.ptype() != osl::KING)
     {
-      if (selectedPiece.position().isValid() && selectedPiece.isOnBoard())
+      if (selectedPiece.square().isValid() && selectedPiece.isOnBoard())
       {
-	board[selectedPiece.position().index()] = osl::Piece::EMPTY();
+	board[selectedPiece.square().index()] = osl::Piece::EMPTY();
       }
       osl::Piece piece(e->x() >= BLACK_STAND_X ? osl::BLACK : osl::WHITE,
 		       osl::unpromote(selectedPiece.ptype()),
@@ -142,9 +142,9 @@ void gpsshogi::gui::EditBoard2::mouseReleaseEvent(QMouseEvent *e)
 	   (e->button() == Qt::LeftButton && modifiers & Qt::SHIFT))
   {
     osl::Square pos = getSquare(e->x(), e->y());
-    if (pos.isValid() && pos.isOnBoard() && !getPieceAt(pos).isEmpty())
+    if (pos.isValid() && pos.isOnBoard() && !pieceAt(pos).isEmpty())
     {
-      const osl::Piece p = getPieceAt(pos);
+      const osl::Piece p = pieceAt(pos);
       if (p.ptype() != osl::GOLD && p.ptype() != osl::KING)
       {
 	const osl::Piece piece =
@@ -159,11 +159,11 @@ void gpsshogi::gui::EditBoard2::mouseReleaseEvent(QMouseEvent *e)
   else if (e->button() == Qt::RightButton)
   {
     osl::Square pos = getSquare(e->x(), e->y());
-    if (pos.isValid() && pos.isOnBoard() && !getPieceAt(pos).isEmpty())
+    if (pos.isValid() && pos.isOnBoard() && !pieceAt(pos).isEmpty())
     {
-      const osl::Piece p = getPieceAt(pos);
+      const osl::Piece p = pieceAt(pos);
       const osl::Piece piece(osl::alt(p.owner()), p.ptype(),
-			     p.number(), p.position());
+			     p.number(), p.square());
       pieces[piece.number()] = piece;
       board[pos.index()] = piece;
     }
@@ -192,14 +192,14 @@ osl::state::SimpleState gpsshogi::gui::EditBoard2::getState()
     sstream << "P" << y;
     for (int x = 1; x <= 9; ++x)
     {
-      sstream << osl::record::csa::show(getPieceAt(osl::Square(10 - x, y)));
+      sstream << osl::record::csa::show(pieceAt(osl::Square(10 - x, y)));
     }
     sstream << std::endl;
   }
   std::ostringstream black_stand, white_stand;
   for (int i = pieces.size() - 1; i >= 0; --i)
   {
-    if (pieces[i].position().isValid() && pieces[i].position().isPieceStand())
+    if (pieces[i].square().isValid() && pieces[i].square().isPieceStand())
     {
       if (pieces[i].owner() == osl::BLACK)
 	black_stand << "00" << osl::record::csa::show(pieces[i].ptype());
@@ -239,11 +239,11 @@ void gpsshogi::gui::EditBoard2::setState(const osl::state::SimpleState &state)
 
   for (int i = 0; i < 40; i++)
   {
-    const osl::Piece p = state.getPieceOf(i);
+    const osl::Piece p = state.pieceOf(i);
     pieces[i] = p;
     if (p.isOnBoard())
     {
-      board[p.position().index()] = p;
+      board[p.square().index()] = p;
     }
   }
 }
@@ -252,9 +252,9 @@ void gpsshogi::gui::EditBoard2::clearState()
 {
   for (int i = 0; i < 40; ++i)
   {
-    if (pieces[i].position().isValid() && pieces[i].position().isOnBoard())
+    if (pieces[i].square().isValid() && pieces[i].square().isOnBoard())
     {
-      board[pieces[i].position().index()] = osl::Piece::EMPTY();
+      board[pieces[i].square().index()] = osl::Piece::EMPTY();
     }
     pieces[i] = osl::Piece(pieces[i].owner(), osl::unpromote(pieces[i].ptype()),
 			   pieces[i].number(), osl::Square(0, 0));
@@ -267,7 +267,7 @@ void gpsshogi::gui::EditBoard2::moveReserve(osl::Player player,
 					    osl::Square position)
 {
   osl::Piece piece = getReservePiece(ptype);
-  if (!piece.isEmpty() && getPieceAt(position).isEmpty())
+  if (!piece.isEmpty() && pieceAt(position).isEmpty())
   {
     if (position.isPieceStand())
     {
@@ -288,7 +288,7 @@ void gpsshogi::gui::EditBoard2::reserveToStand(osl::Player player)
 {
   for (int i = 0; i < (int)pieces.size(); ++i)
   {
-    if (!pieces[i].position().isValid() && pieces[i].ptype() != osl::KING)
+    if (!pieces[i].square().isValid() && pieces[i].ptype() != osl::KING)
     {
       pieces[i] = osl::Piece(player, pieces[i].ptype(), i, osl::Square::STAND());
     }

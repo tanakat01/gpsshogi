@@ -104,14 +104,14 @@ AbstractBoard::paintEvent(QPaintEvent *)
   edit_pieces.fill(0);
   for (int i = 0; i < 40; i++)
   {
-    osl::Piece p = getPieceOf(i);
-    if (!p.position().isValid())
+    osl::Piece p = pieceOf(i);
+    if (!p.square().isValid())
     {
       edit_pieces[osl::unpromote(p.ptype())]++;
     }
     else if (p.isOnBoard() && p != selectedPiece)
     {
-      QPoint point = positionToPoint(p.position());
+      QPoint point = positionToPoint(p.square());
       int x = point.x() + 10; // magic number to center pieces
       int y = point.y() + 10;
 
@@ -126,7 +126,7 @@ AbstractBoard::paintEvent(QPaintEvent *)
     osl::Player player = !reversed() ? osl::BLACK : osl::WHITE;
     int count = countPiecesOnStand(player, pt);
     if (! selectedPiece.isEmpty() && selectedPiece.owner() == player
-	&& selectedPiece.position().isValid()
+	&& selectedPiece.square().isValid()
 	&& !selectedPiece.isOnBoard() && selectedPiece.ptype() == pt)
       count--;
     if (count > 0)
@@ -146,7 +146,7 @@ AbstractBoard::paintEvent(QPaintEvent *)
     osl::Player player = !reversed() ? osl::WHITE : osl::BLACK;
     int count = countPiecesOnStand(player, pt);
     if (! selectedPiece.isEmpty() && selectedPiece.owner() == player
-	&& selectedPiece.position().isValid()
+	&& selectedPiece.square().isValid()
 	&& !selectedPiece.isOnBoard() && selectedPiece.ptype() == pt)
       count--;
     if (count > 0)
@@ -162,7 +162,7 @@ AbstractBoard::paintEvent(QPaintEvent *)
   {
     int count = edit_pieces[osl::KING];
     if (! selectedPiece.isEmpty() && selectedPiece.owner() == osl::BLACK
-	&& !selectedPiece.position().isValid()
+	&& !selectedPiece.square().isValid()
 	&& !selectedPiece.ptype() == osl::KING)
       count--;
     osl::Piece p(osl::BLACK, osl::KING, 0, osl::Square::STAND());
@@ -176,7 +176,7 @@ AbstractBoard::paintEvent(QPaintEvent *)
   {
     int count = edit_pieces[osl::PieceStand::order[i]];
     if (! selectedPiece.isEmpty() && selectedPiece.owner() == osl::BLACK
-	&& !selectedPiece.position().isValid()
+	&& !selectedPiece.square().isValid()
 	&& !selectedPiece.ptype() == osl::KING)
       count--;
     osl::Piece p(osl::BLACK, osl::PieceStand::order[i], 0, osl::Square::STAND());
@@ -237,7 +237,7 @@ AbstractBoard::getPiece(int x, int y)
       board_x = 10 - board_x;
       board_y = 10 - board_y;
     }
-    return getPieceAt(osl::Square(board_x, board_y));
+    return pieceAt(osl::Square(board_x, board_y));
   }
   else if (STAND_SIZE <= x &&
 	   x <= STAND_SIZE + BOX_SIZE * ((int)osl::PieceStand::order.size()  + 1) &&

@@ -121,7 +121,7 @@ int main(int argc, char **argv)
     for (size_t j = 0; j < end_index; j++)
     {
       osl::ApplyMoveOfTurn::doMove(state, moves[j]);
-      if (state.inCheck(alt(state.getTurn())))
+      if (state.inCheck(alt(state.turn())))
       {
 	valid_record = false;
 	break;
@@ -133,8 +133,8 @@ int main(int argc, char **argv)
     state = kisen.getInitialState();
     for (size_t j = 0; j <= end_index; j++)
     {
-      const osl::Square black_king = state.getKingSquare(osl::BLACK);
-      const osl::Square white_king = state.getKingSquare(osl::WHITE);
+      const osl::Square black_king = state.kingSquare(osl::BLACK);
+      const osl::Square white_king = state.kingSquare(osl::WHITE);
 
       std::cout << i << " " << ratingb << " " << ratingw << " ";
       std::cout << result << " " << j << " " << eval.progress16().value() << " ";
@@ -147,7 +147,7 @@ int main(int argc, char **argv)
       for (int d=0; d<=4; d+=2)
       {
 	const int qvalue = qsearch.search(
-	  state.getTurn(), eval,
+	  state.turn(), eval,
 	  j == 0 ? osl::Move::PASS(osl::WHITE) : moves[j-1], d);
 	std::cout << qvalue*100/pawn << " " << osl::record::csa::show(record->qrecord.bestMove())
 		  << " " << qsearch.nodeCount() << " ";

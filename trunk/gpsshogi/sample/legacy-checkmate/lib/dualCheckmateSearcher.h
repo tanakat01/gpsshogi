@@ -140,7 +140,7 @@ namespace osl
 				     const HashKey& key, const PathEncoding& path,
 				     unsigned short& oracle_age)
       {
-	assert(state.getTurn() == P);
+	assert(state.turn() == P);
 	const PieceStand black_stand = key.blackStand();
 	const CheckHashRecord *guide 
 	  = oracles(P).oracles.findDisproofOracle(state, black_stand, oracle_age);
@@ -162,7 +162,7 @@ namespace osl
 					  Move& best_move, Move last_move,
 					  unsigned short& age)
       {
-	if (state.getTurn() == BLACK)
+	if (state.turn() == BLACK)
 	  return isWinningStateByOracleLastMove<BLACK>
 	    (state, key, path, best_move, last_move, age);
 	else

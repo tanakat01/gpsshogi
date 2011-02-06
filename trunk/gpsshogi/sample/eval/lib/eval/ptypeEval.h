@@ -141,7 +141,7 @@ namespace gpsshogi
       for (int i = PtypeTraits<PTYPE>::indexMin;
 	   i < PtypeTraits<PTYPE>::indexLimit; ++i)
       {
-	const Piece p = state.getPieceOf(i);
+	const Piece p = state.pieceOf(i);
 	const int index = INDEX - (p.isPromoted() ? 6 : 0);
 	ptypes[p.owner()] |= (1 << index);
       }
@@ -163,7 +163,7 @@ namespace gpsshogi
       for (int i = PtypeTraits<PTYPE>::indexMin;
 	   i < PtypeTraits<PTYPE>::indexLimit; ++i)
       {
-	const Piece p = state.getPieceOf(i);
+	const Piece p = state.pieceOf(i);
 	const int index = INDEX - (p.isPromoted() ? 6 : 0);
 	ptypes[p.owner()] |= (1 << index);
       }
@@ -185,7 +185,7 @@ namespace gpsshogi
       for (int i = PtypeTraits<PTYPE>::indexMin;
 	   i < PtypeTraits<PTYPE>::indexLimit; ++i)
       {
-	const Piece p = state.getPieceOf(i);
+	const Piece p = state.pieceOf(i);
 	if (!p.isOnBoard())
 	  continue;
 	const int index = INDEX - (p.isPromoted() ? 6 : 0);
@@ -209,7 +209,7 @@ namespace gpsshogi
       for (int i = PtypeTraits<PTYPE>::indexMin;
 	   i < PtypeTraits<PTYPE>::indexLimit; ++i)
       {
-	const Piece p = state.getPieceOf(i);
+	const Piece p = state.pieceOf(i);
 	if (!p.isOnBoard())
 	  continue;
 	const int index = INDEX - (p.isPromoted() ? 6 : 0);

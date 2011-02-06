@@ -350,7 +350,7 @@ addItem(NtesukiMoveItem *parent)
   }
 
   NtesukiMoveList moves;
-  mg->generateSlow(nstate.getTurn(), nstate, moves);
+  mg->generateSlow(nstate.turn(), nstate, moves);
 
   typedef NtesukiMoveList::const_iterator move_it_t;
   for (move_it_t move_it = moves.begin(); move_it != moves.end(); move_it++)
@@ -525,7 +525,7 @@ analyze(const state::SimpleState &sstate)
   int ntesukiNum;
 
   NtesukiSearchThread thread(searcher,
-			     state.getTurn(),
+			     state.turn(),
 			     readNodeLimit,
 			     ntesukiNum);
   try
@@ -625,7 +625,7 @@ analyze(const state::SimpleState &sstate)
   NumEffectState nstate(sstate);
   
   NtesukiMoveList moves;
-  mg->generateSlow(nstate.getTurn(), nstate, moves);
+  mg->generateSlow(nstate.turn(), nstate, moves);
 
   typedef NtesukiMoveList::const_iterator move_it_t;
   for (move_it_t move_it = moves.begin(); move_it != moves.end(); move_it++)

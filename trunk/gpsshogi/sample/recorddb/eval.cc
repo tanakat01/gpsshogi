@@ -126,14 +126,14 @@ struct Converter
       if (state.inCheck())
       {
 	if (checkmate->isLosingState(checkmate_limit, state,
-				     HashKey(state), PathEncoding(state.getTurn())))
+				     HashKey(state), PathEncoding(state.turn())))
 	  continue;
       }
       else
       {
 	Move best_move;
 	if (checkmate->isWinningState(checkmate_limit, state,
-				      HashKey(state), PathEncoding(state.getTurn()),
+				      HashKey(state), PathEncoding(state.turn()),
 				      best_move))
 	  continue;
       }

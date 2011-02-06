@@ -129,9 +129,9 @@ int main(int argc, char **argv)
   }
   for (size_t j=0; j<position_id; j++) {
     const Square opponent_king 
-      = state.getKingSquare(alt(state.getTurn()));
+      = state.kingSquare(alt(state.turn()));
 #ifndef NDEBUG
-    const Player turn = state.getTurn();
+    const Player turn = state.turn();
 #endif
     assert(! state.hasEffectBy(turn, opponent_king));
     ApplyMoveOfTurn::doMove(state, moves[j]);

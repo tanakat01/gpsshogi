@@ -26,7 +26,7 @@ bool noMajorPieces(const osl::state::NumEffectState &state,
        i < osl::PtypeTraits<osl::ROOK>::indexLimit;
        ++i)
   {
-    const osl::Piece rook = state.getPieceOf(i);
+    const osl::Piece rook = state.pieceOf(i);
     if (rook.owner() == player)
       return false;
   }
@@ -34,7 +34,7 @@ bool noMajorPieces(const osl::state::NumEffectState &state,
        i < osl::PtypeTraits<osl::BISHOP>::indexLimit;
        ++i)
   {
-    const osl::Piece rook = state.getPieceOf(i);
+    const osl::Piece rook = state.pieceOf(i);
     if (rook.owner() == player)
       return false;
   }
@@ -43,11 +43,11 @@ bool noMajorPieces(const osl::state::NumEffectState &state,
 
 bool knightDiagonal(const osl::state::NumEffectState &state)
 {
-  const osl::Square king = state.getKingSquare<osl::BLACK>();
+  const osl::Square king = state.kingSquare<osl::BLACK>();
   if (king.x() <= 7 && king.y() >= 3)
   {
     const osl::Piece target_piece =
-      state.getPieceAt(osl::Square(king.x() + 2, king.y() - 2));
+      state.pieceAt(osl::Square(king.x() + 2, king.y() - 2));
     if (target_piece.isOnBoardByOwner<osl::WHITE>() &&
 	target_piece.ptype() == osl::KNIGHT)
       return true;
@@ -55,7 +55,7 @@ bool knightDiagonal(const osl::state::NumEffectState &state)
   if (king.x() >= 3 && king.y() >= 3)
   {
     const osl::Piece target_piece =
-      state.getPieceAt(osl::Square(king.x() - 2, king.y() - 2));
+      state.pieceAt(osl::Square(king.x() - 2, king.y() - 2));
     if (target_piece.isOnBoardByOwner<osl::WHITE>() &&
 	target_piece.ptype() == osl::KNIGHT)
       return true;
@@ -66,7 +66,7 @@ bool knightDiagonal(const osl::state::NumEffectState &state)
 int countRank9Effect(const osl::state::NumEffectState &state)
 {
   int result = 0;
-  const osl::Square king = state.getKingSquare<osl::BLACK>();
+  const osl::Square king = state.kingSquare<osl::BLACK>();
   const osl::Square center = osl::Centering5x3::adjustCenter(king);
 
   for (int x = center.x() - 2; x <= center.x() + 2; ++x)
@@ -79,14 +79,14 @@ int countRank9Effect(const osl::state::NumEffectState &state)
 
 bool canGoUp(const osl::state::NumEffectState &state)
 {
-  const osl::Square king = state.getKingSquare<osl::BLACK>();
+  const osl::Square king = state.kingSquare<osl::BLACK>();
   if (king.y() == 1)
     return true;
   for (int x = std::max(1, king.x() - 1);
        x <= std::min(king.x() + 1, 9); ++x)
   {
     osl::Square target(x, king.y() - 1);
-    if (!state.getPieceAt(target).isOnBoardByOwner(osl::BLACK) &&
+    if (!state.pieceAt(target).isOnBoardByOwner(osl::BLACK) &&
 	!state.hasEffectBy<osl::WHITE>(target))
       return true;
   }
@@ -95,14 +95,14 @@ bool canGoUp(const osl::state::NumEffectState &state)
 
 bool canGoLeft(const osl::state::NumEffectState &state)
 {
-  const osl::Square king = state.getKingSquare<osl::BLACK>();
+  const osl::Square king = state.kingSquare<osl::BLACK>();
   if (king.x() == 9)
     return false;
   for (int y = std::max(1, king.y() - 1);
        y <= std::min(king.y() + 1, 9); ++y)
   {
     osl::Square target(king.x() + 1, y);
-    if (!state.getPieceAt(target).isOnBoardByOwner(osl::BLACK) &&
+    if (!state.pieceAt(target).isOnBoardByOwner(osl::BLACK) &&
 	!state.hasEffectBy<osl::WHITE>(target))
       return true;
   }
@@ -114,15 +114,15 @@ static bool middleKnight(const osl::state::NumEffectState& state)
   for (int i = osl::PtypeTraits<osl::KNIGHT>::indexMin;
        i < osl::PtypeTraits<osl::KNIGHT>::indexLimit; ++i)
   {
-    osl::Piece knight = state.getPieceOf(i);
+    osl::Piece knight = state.pieceOf(i);
     if (knight.isOnBoard() && !knight.isPromoted() &&
-	knight.owner() == osl::WHITE && knight.position().y() > 3)
+	knight.owner() == osl::WHITE && knight.square().y() > 3)
     {
       const osl::Square up =
 	osl::Board_Table.nextSquare(knight.owner(),
-				      knight.position(),
+				      knight.square(),
 				      osl::U);
-      if (state.getPieceAt(up).isEmpty() &&
+      if (state.pieceAt(up).isEmpty() &&
 	  !state.hasEffectBy(knight.owner(), up))
       {
 	return true;
@@ -137,16 +137,16 @@ static bool ownRookRank(const osl::state::NumEffectState& state)
   for (int i = osl::PtypeTraits<osl::ROOK>::indexMin;
        i < osl::PtypeTraits<osl::ROOK>::indexLimit; ++i)
   {
-    const osl::Piece rook = state.getPieceOf(i);
+    const osl::Piece rook = state.pieceOf(i);
     if (rook.isOnBoardByOwner(osl::BLACK) &&
-	!rook.position().canPromote(osl::BLACK) &&
+	!rook.square().canPromote(osl::BLACK) &&
 	state.hasEffectByPtype<osl::SILVER>(
 	  osl::BLACK,
-	  osl::Square(rook.position().x(), 4)) &&
-	!state.getPieceAt(osl::Square(rook.position().x(), 5)).isOnBoardByOwner(osl::WHITE) &&
-	!state.getPieceAt(osl::Square(rook.position().x(), 3)).isOnBoardByOwner(osl::BLACK) &&
+	  osl::Square(rook.square().x(), 4)) &&
+	!state.pieceAt(osl::Square(rook.square().x(), 5)).isOnBoardByOwner(osl::WHITE) &&
+	!state.pieceAt(osl::Square(rook.square().x(), 3)).isOnBoardByOwner(osl::BLACK) &&
 	state.countEffect(osl::WHITE, 
-			  osl::Square(rook.position().x(), 3)) <= 1)
+			  osl::Square(rook.square().x(), 3)) <= 1)
       return true;
   }
   return false;
@@ -264,9 +264,9 @@ int main(int argc, char **argv)
 	  (min <= eval.value() && eval.value() <= max) &&
 	  result == "-" &&
 	  eval.openingValue() < -512 * 2 &&
-	  state.getTurn() == osl::BLACK &&
+	  state.turn() == osl::BLACK &&
 	  eval.attackDefenseBonus() > 0 &&
-	  !osl::EffectUtil::isKingInCheck(state.getTurn(), state))
+	  !osl::EffectUtil::isKingInCheck(state.turn(), state))
       {
 	std::string filename =
 	  (boost::format("%1$05d%2%.csa") % count % result).str();

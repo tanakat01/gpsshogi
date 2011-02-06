@@ -337,7 +337,7 @@ CheckMoveViewer::check_state CheckMoveViewer::analyze(const osl::state::SimpleSt
   const bool king_in_check = state.inCheck();
   if (change_turn && (!king_in_check))
     state.changeTurn();
-  const osl::PathEncoding path(state.getTurn());
+  const osl::PathEncoding path(state.turn());
   const bool is_defense = king_in_check && change_turn;
   const bool win 
     = (is_defense
@@ -345,7 +345,7 @@ CheckMoveViewer::check_state CheckMoveViewer::analyze(const osl::state::SimpleSt
        : searcher->isWinningState(limit, state, osl::HashKey(state), path, checkmateMove));
 
   this->table
-    = &(searcher->table(is_defense ? alt(state.getTurn()) : state.getTurn()));
+    = &(searcher->table(is_defense ? alt(state.turn()) : state.turn()));
   initial_state = sstate;
   const osl::checkmate::DfpnRecord record = table->probe(osl::HashKey(state), osl::PieceStand(osl::WHITE,state));
   if (win || show_side_nodes)

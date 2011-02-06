@@ -48,7 +48,7 @@ bool QuiescenceViewer::analyze(const osl::state::SimpleState& s,
   board->setState(initialState);
   const osl::Move last_move = (moves.size() > 0) 
       ? moves[moves.size() - 1] 
-      : osl::Move::PASS(osl::alt(initialState.getTurn()));
+      : osl::Move::PASS(osl::alt(initialState.turn()));
  
   analyze<osl::eval::ml::OpenMidEndingEval>(initialState, last_move, depth);
 
@@ -69,7 +69,7 @@ void QuiescenceViewer::analyze(const osl::state::SimpleState& s,
 
   Eval ev(state);
   assert(! last_move.isInvalid());
-  qs.search(state.getTurn(), ev, last_move, depth);
+  qs.search(state.turn(), ev, last_move, depth);
   std::cerr << "#quiescence " << qs.nodeCount() << "\n";
   const osl::hash::HashKey key(state);
   ((QuiescenceTree *)moveTree)->showRecord(key, state, &*table);

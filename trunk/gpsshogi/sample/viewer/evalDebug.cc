@@ -162,10 +162,10 @@ void EvalDebugDetail::showEndgameBonus(
   table->setColumnCount(9);
   for (size_t i = 0; i < values.size(); ++i)
   {
-    const osl::Piece piece = state.getPieceOf (i);
+    const osl::Piece piece = state.pieceOf (i);
     if (piece.isOnBoard())
     {
-      table->setItem(piece.position().y() - 1, 9 - piece.position().x(),
+      table->setItem(piece.square().y() - 1, 9 - piece.square().x(),
 		      new QTableWidgetItem(tr("%1").arg(values[i])));
     }
   }

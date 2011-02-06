@@ -50,7 +50,7 @@ proof(NumEffectState& state, const HashKey& new_key,
       const CheckMove& target, const CheckHashRecord *guide,
       size_t& node_count)
 {
-  assert(state.getTurn() == alt(P));
+  assert(state.turn() == alt(P));
   ProofOracleAttack<P> oracle(guide);
   assert(oracle.isValid());
   typedef OracleProver<Table> prover_t;

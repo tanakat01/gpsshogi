@@ -125,8 +125,8 @@ const viewer::EvalInfo Viewer::evalState()
   viewer::EvalInfo result;
   TabChild *child = (TabChild *)currentPage();
   osl::state::NumEffectState nState(child->getState());
-  if (nState.getKingPiece(osl::BLACK).isOnBoard() &&
-      nState.getKingPiece(osl::WHITE).isOnBoard())
+  if (nState.kingPiece(osl::BLACK).isOnBoard() &&
+      nState.kingPiece(osl::WHITE).isOnBoard())
   {
     osl::eval::ml::OpenMidEndingEval eval(nState);
     result.total =
@@ -149,8 +149,8 @@ void Viewer::progressOfState(osl::stl::vector<int>& out)
     return;
   }
   osl::state::NumEffectState nState(child->getState());
-  if (nState.getKingPiece(osl::BLACK).isOnBoard() &&
-      nState.getKingPiece(osl::WHITE).isOnBoard())
+  if (nState.kingPiece(osl::BLACK).isOnBoard() &&
+      nState.kingPiece(osl::WHITE).isOnBoard())
   {
     osl::progress::ml::NewProgress progress(nState);
     out.push_back(progress.progress16().value());
@@ -182,8 +182,8 @@ std::pair<double,double> Viewer::checkmateProbability()
   if ((moves.size() == 0) || (! moves.back().isNormal()))
     return std::make_pair(0.0, 0.0);
 
-  if (!state.getKingPiece(osl::BLACK).isOnBoard() ||
-      !state.getKingPiece(osl::WHITE).isOnBoard())
+  if (!state.kingPiece(osl::BLACK).isOnBoard() ||
+      !state.kingPiece(osl::WHITE).isOnBoard())
     return std::make_pair(0.0, 0.0);
 
   osl::state::NumEffectState nState(state);

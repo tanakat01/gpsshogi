@@ -29,8 +29,8 @@ namespace gpsshogi
   private:
     int index(Piece rook, int count, bool vertical) const
     {
-      const int x = (rook.position().x() > 5 ?
-		     10 - rook.position().x() : rook.position().x());
+      const int x = (rook.square().x() > 5 ?
+		     10 - rook.square().x() : rook.square().x());
       return x - 1 + 5 * ((rook.isPromoted() ? 1 : 0) +
 			  2 * ((vertical ? 1 : 0) + 2 * count));
     }
@@ -49,8 +49,8 @@ namespace gpsshogi
     static int index(Piece rook, Piece king, int count, bool vertical)
     {
       assert(! rook.isPromoted());
-      const Square r = rook.owner() == BLACK ? rook.position() : rook.position().rotate180();
-      const Square k = rook.owner() == BLACK ? king.position() : king.position().rotate180();
+      const Square r = rook.owner() == BLACK ? rook.square() : rook.square().rotate180();
+      const Square k = rook.owner() == BLACK ? king.square() : king.square().rotate180();
       const bool flip = r.x() > 5;
       const int x = (flip ? 10 - r.x() : r.x());
       const int king_x = (flip ? 10 - k.x() : k.x());
@@ -71,7 +71,7 @@ namespace gpsshogi
     int index(Piece rook, int count, bool vertical) const
     {
       const int y = (rook.owner() == BLACK ?
-		     rook.position().y() : 10 - rook.position().y());
+		     rook.square().y() : 10 - rook.square().y());
       return y - 1 + 9 * ((rook.isPromoted() ? 1 : 0) +
 			  2 * ((vertical ? 1 : 0) + 2 * count));
     }

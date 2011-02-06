@@ -297,7 +297,7 @@ TEST_F(EvalTest, testConsistentUpdate)
       if (! state.inCheck()) {
 	state.changeTurn();
 	for (size_t j=0; j<evals.size(); ++j) {
-	  eval_values[j].push(state, Move::PASS(alt(state.getTurn())));
+	  eval_values[j].push(state, Move::PASS(alt(state.turn())));
 	  const int value = evals[j].eval(state);
 	  EXPECT_EQ(value, eval_values[j].value())
 	    << " eval(pass) " << j << "\n" << state << m << "\n";

@@ -41,7 +41,7 @@ Book::showState(const osl::SimpleState& state,
     return;
   }
 
-  const osl::Player turn   = state.getTurn();
+  const osl::Player turn   = state.turn();
   const int black_win = the_book->getBlackWinCount(state_index);
   const int white_win = the_book->getWhiteWinCount(state_index);
   const int trial     = black_win + white_win;

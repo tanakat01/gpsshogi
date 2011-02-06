@@ -318,7 +318,7 @@ void ProcessPVBase::operator()() const
       return;
     MoveData selected, sibling;
     Analyzer::analyzeLeaf(state, pv, *my_eval, selected);
-    const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
+    const int turn_coef = (state.turn() == BLACK) ? 1 : -1;
     beginSquare(turn_coef, selected);
     int num_sibling = 0;
     while (pr.readPv(pv)) {

@@ -41,9 +41,9 @@ void processRecord(const osl::vector<Move>& moves)
   int prevVal = 0;
   for (size_t i=0; i<moves.size(); ++i)
   {
-    const Player turn = state.getTurn();
+    const Player turn = state.turn();
     const Square opKingSquare 
-      = state.getKingSquare(alt(turn));
+      = state.kingSquare(alt(turn));
     // 自分の手番で相手の王が利きがある => 直前の手が非合法手
     if (state.hasEffectBy(turn,opKingSquare))
     {

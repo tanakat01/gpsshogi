@@ -73,9 +73,9 @@ static void generateMoves(const osl::SimpleHashRecord *record,
   static osl::search::SearchState2::checkmate_t c;
   osl::search::SearchState2 search_state(state, c);
   search_state.setHistory(history);
-  generator.generateAll(state.getTurn(), search_state, moves);
+  generator.generateAll(state.turn(), search_state, moves);
   if (! record->inCheck())
-    moves.push_back(osl::MoveLogProb(osl::Move::PASS(state.getTurn()), 200));
+    moves.push_back(osl::MoveLogProb(osl::Move::PASS(state.turn()), 200));
 }
 static bool hasChildAfterMove(const osl::SimpleState& state,
 			      const osl::search::SimpleHashTable& table,
@@ -91,7 +91,7 @@ static bool hasChildAfterMove(const osl::SimpleState& state,
   osl::MoveLogProbVector moves;
   generateMoves(child_record, child_state, new_history, moves);
   for (size_t i=0; i<moves.size(); ++i)
-    if (table.find(child_key.newHashWithMove(moves[i].getMove())))
+    if (table.find(child_key.newHashWithMove(moves[i].move())))
       return true;
   return false;
 }
@@ -279,30 +279,30 @@ void SearchMoveTreeItem::setOpen(bool open)
 
     for (size_t i=0; i<moves.size(); ++i)
     {
-      const osl::Move move = moves[i].getMove();
+      const osl::Move move = moves[i].move();
       const osl::HashKey child_key = key.newHashWithMove(move);
       const osl::SimpleHashRecord *child_record = tree->getTable().find(child_key);
       if (record->threatmate().maybeThreatmate(move.player()) &&
 	  child_record &&
 	  child_record->lowerLimit() == osl::search::SearchTable::CheckmateSpecialDepth &&
-	  child_record->bestMove().getMove().isNormal())
+	  child_record->bestMove().isNormal())
 	continue;
 
       int winState = NO_CHECKMATE;
       if (record->lowerLimit() == osl::search::SearchTable::CheckmateSpecialDepth &&
-	  record->bestMove().getMove().isNormal() &&
-	  move == record->bestMove().getMove())
+	  record->bestMove().isNormal() &&
+	  move == record->bestMove().move())
 	winState = CHECKMATE_WIN;
       else if (child_record &&
 	       child_record->lowerLimit() == osl::search::SearchTable::CheckmateSpecialDepth &&
-	       child_record->bestMove().getMove().isNormal())
+	       child_record->bestMove().isNormal())
 	winState = CHECKMATE_LOSE;
 
       SearchMoveTreeItem *item =
 	new SearchMoveTreeItem(this,
 			       move,
-			       moves[i].getLogProb(),
-			       move == record->bestMove().getMove(),
+			       moves[i].logProb(),
+			       move == record->bestMove().move(),
 			       winState,
 			       child_record);
       if (child_record)
@@ -423,29 +423,29 @@ void SearchMoveTree::addRootItem(const osl::search::SimpleHashRecord *root_recor
   const osl::HashKey key(initial_state);
   for (size_t i=0; i<moves.size(); ++i)
   {
-    const osl::HashKey child_key = key.newHashWithMove(moves[i].getMove());
+    const osl::HashKey child_key = key.newHashWithMove(moves[i].move());
     const osl::SimpleHashRecord *record = table->find(child_key);
     if (record == 0)
       continue;
     int winState = SearchMoveTreeItem::NO_CHECKMATE;
     if (root_record->lowerLimit() == osl::search::SearchTable::CheckmateSpecialDepth &&
-	root_record->bestMove().getMove().isNormal() &&
-	moves[i].getMove() == root_record->bestMove().getMove())
+	root_record->bestMove().isNormal() &&
+	moves[i].move() == root_record->bestMove().move())
       winState = SearchMoveTreeItem::CHECKMATE_WIN;
     else if (record &&
 	     record->lowerLimit() == osl::search::SearchTable::CheckmateSpecialDepth &&
-	     record->bestMove().getMove().isPass())
+	     record->bestMove().isPass())
       winState = SearchMoveTreeItem::CHECKMATE_LOSE;
 
     Q3ListViewItem *item =
       new SearchMoveTreeItem(this,
-			     moves[i].getMove(),
-			     moves[i].getLogProb(),
-			     moves[i].getMove() == root_record->bestMove().getMove(),
+			     moves[i].move(),
+			     moves[i].logProb(),
+			     moves[i].move() == root_record->bestMove().move(),
 			     winState,
 			     record);
     if (record && hasChildAfterMove(initial_state, *table, history, 
-				    child_key, record, moves[i].getMove()))
+				    child_key, record, moves[i].move()))
       item->setExpandable(true);
   }
 }
@@ -716,7 +716,7 @@ public:
     if (first == last || cur != *first)
       pv.push_back(cur);
     pv.insert(pv.end(), first, last);
-    pv_value = value * osl::playerToMul(root.getTurn());
+    pv_value = value * osl::playerToMul(root.turn());
     this->node_count = node_count;
     this->elapsed = elapsed;
     update();

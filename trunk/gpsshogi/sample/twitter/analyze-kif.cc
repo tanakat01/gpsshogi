@@ -149,7 +149,7 @@ bool is_threatmate(const NumEffectState& state,
   const search::SimpleHashRecord *record = table 
     ? table->find(HashKey(state)) : 0;
   return record
-    && record->threatmate().isThreatmate(state.getTurn());
+    && record->threatmate().isThreatmate(state.turn());
 }
 
 void analyze(const NumEffectState& src, const vector<Move>& moves, size_t move_number)
@@ -253,14 +253,14 @@ void analyze(const NumEffectState& src, const vector<Move>& moves, size_t move_n
 	  found = true;
       if (found)
 	break;			// moves after this move were the results of old iteration
-      others.push_back(std::make_pair(last_pv[i].eval/scale*eval::delta(src.getTurn()),
+      others.push_back(std::make_pair(last_pv[i].eval/scale*eval::delta(src.turn()),
 				      last_pv[i].pv));
     }
     if (! others.empty()) {
       std::sort(others.begin(), others.end());
       for (int i=others.size()-1; i>=0; --i) {
-	ret << " / " << static_cast<int>(others[i].first*eval::delta(src.getTurn()));
-	ret_en << " / " << static_cast<int>(others[i].first*eval::delta(src.getTurn()));
+	ret << " / " << static_cast<int>(others[i].first*eval::delta(src.turn()));
+	ret_en << " / " << static_cast<int>(others[i].first*eval::delta(src.turn()));
 	s = src;
 	const Move move = others[i].second[0];
 	ret << ' ' << record::ki2::show(move, s, last_move);

@@ -233,8 +233,8 @@ void testWinOrLose(const char *curFilename,
 {
   typedef typename Searcher::table_t table_t;
   NumEffectState state(sstate);
-  const PathEncoding path(state.getTurn());
-  const Square my_king = state.template getKingSquare<P>();
+  const PathEncoding path(state.turn());
+  const Square my_king = state.template kingSquare<P>();
   if ((! force_attack) 
       && ! my_king.isPieceStand() && state.hasEffectBy(alt(P), my_king))
   {
@@ -413,7 +413,7 @@ void search(const char *filename)
   SimpleState state;
   readCsaState(is, state);
 
-  if (state.getTurn() == BLACK)
+  if (state.turn() == BLACK)
     testWinOrLose<BLACK,searcher_t>(filename, searcher, state, limit);
   else
     testWinOrLose<WHITE,searcher_t>(filename, searcher, state, limit);

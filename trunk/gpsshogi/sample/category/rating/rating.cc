@@ -111,7 +111,7 @@ void verify(const FeatureSet& f,
   RatingEnv env;
   env.make(state);
   for (size_t j=0; j<moves.size(); j++) {
-    const Player turn = state.getTurn();
+    const Player turn = state.turn();
     if (moves.size() > 10 && j<2)
       goto next;
     if (! EffectUtil::isKingInCheck(turn, state)

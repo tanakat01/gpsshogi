@@ -34,13 +34,13 @@ private:
   bool match(const osl::state::NumEffectState &state,
 	     osl::Player player) const
   {
-    const osl::Square king = state.getKingSquare(player);
+    const osl::Square king = state.kingSquare(player);
     if ((player == osl::BLACK && king.y() == 8) ||
 	(player == osl::WHITE && king.y() == 2))
     {
       const osl::Square up = osl::Board_Table.nextSquare(player,
 							     king, osl::U);
-      const osl::Piece p = state.getPieceAt(up);
+      const osl::Piece p = state.pieceAt(up);
       return (!p.isEmpty() && p.owner() == alt(player) &&
 	      state.countEffect(player, up) >= 2 &&
 	      state.countEffect(alt(player), up) == 0);
@@ -117,13 +117,13 @@ public:
   {
     for (int x = 1; x <= 9; ++x)
     {
-      const Piece p3 = state.getPieceAt(Square(x, 3));
-      const Piece p2 = state.getPieceAt(Square(x, 2));
-      const Piece p1 = state.getPieceAt(Square(x, 1));
+      const Piece p3 = state.pieceAt(Square(x, 3));
+      const Piece p2 = state.pieceAt(Square(x, 2));
+      const Piece p1 = state.pieceAt(Square(x, 1));
 
-      const Piece p7 = state.getPieceAt(Square(x, 7));
-      const Piece p8 = state.getPieceAt(Square(x, 8));
-      const Piece p9 = state.getPieceAt(Square(x, 9));
+      const Piece p7 = state.pieceAt(Square(x, 7));
+      const Piece p8 = state.pieceAt(Square(x, 8));
+      const Piece p9 = state.pieceAt(Square(x, 9));
 
       if ((!p3.isEmpty() && p3.owner() == BLACK && p3.ptype() == PAWN &&
 	   !p2.isEmpty() && p2.owner() == WHITE && p2.ptype() == PAWN &&
@@ -149,12 +149,12 @@ public:
   {
     for (int x = 1; x <= 9; ++x)
     {
-      const Piece p7 = state.getPieceAt(Square(x, 7));
-      const Piece p6 = state.getPieceAt(Square(x, 6));
-      const Piece p5 = state.getPieceAt(Square(x, 5));
+      const Piece p7 = state.pieceAt(Square(x, 7));
+      const Piece p6 = state.pieceAt(Square(x, 6));
+      const Piece p5 = state.pieceAt(Square(x, 5));
 
-      const Piece p3 = state.getPieceAt(Square(x, 3));
-      const Piece p4 = state.getPieceAt(Square(x, 4));
+      const Piece p3 = state.pieceAt(Square(x, 3));
+      const Piece p4 = state.pieceAt(Square(x, 4));
 
       if ((!p7.isEmpty() && p7.owner() == BLACK && p7.ptype() == PAWN &&
 	   !p6.isEmpty() && p6.owner() == WHITE && p6.ptype() == PAWN &&
@@ -180,12 +180,12 @@ public:
     for (int i = PtypeTraits<ROOK>::indexMin;
 	 i < PtypeTraits<ROOK>::indexLimit; ++i)
     {
-      const Piece rook = state.getPieceOf(i);
-      const Square pos = state.getMobility(rook.owner() == BLACK ? D : U, i);
+      const Piece rook = state.pieceOf(i);
+      const Square pos = state.mobilityOf(rook.owner() == BLACK ? D : U, i);
       if (pos.isOnBoard())
       {
-	const Piece p = state.getPieceAt(pos);
-	const Square king = state.getKingSquare(alt(rook.owner()));
+	const Piece p = state.pieceAt(pos);
+	const Square king = state.kingSquare(alt(rook.owner()));
 	if (p.ptype() == PAWN && p.owner() == alt(rook.owner()) &&
 	    std::abs(king.y() - pos.y()) == 7 &&
 	    std::abs(king.x() - pos.x()) == 3)
@@ -207,8 +207,8 @@ private:
   {
     if (pos.isOnBoard())
     {
-      const Piece p = state.getPieceAt(pos);
-      const Square king = state.getKingSquare(alt(bishop.owner()));
+      const Piece p = state.pieceAt(pos);
+      const Square king = state.kingSquare(alt(bishop.owner()));
       if (p.ptype() == ROOK && p.owner() == alt(bishop.owner()) &&
 	  ((bishop.owner() == BLACK && king.y() - pos.y() == -5) ||
 	   (bishop.owner() == WHITE && king.y() - pos.y() == 5)) &&
@@ -227,11 +227,11 @@ public:
     for (int i = PtypeTraits<BISHOP>::indexMin;
 	 i < PtypeTraits<BISHOP>::indexLimit; ++i)
     {
-      const Piece bishop = state.getPieceOf(i);
+      const Piece bishop = state.pieceOf(i);
       const Square pos1 =
-	state.getMobility(bishop.owner() == BLACK ? UL : DR, i);
+	state.mobilityOf(bishop.owner() == BLACK ? UL : DR, i);
       const Square pos2 =
-	state.getMobility(bishop.owner() == BLACK ? DR : UL, i);
+	state.mobilityOf(bishop.owner() == BLACK ? DR : UL, i);
       if (match(state, bishop, pos1) ||
 	  match(state, bishop, pos2))
       {
@@ -275,8 +275,8 @@ public:
 	     const osl::state::NumEffectState &original_state,
 	     const PVVector &v) const
   {
-    const Player P = state.getTurn();
-    return state.getKingSquare(P).squareForBlack(P)
+    const Player P = state.turn();
+    return state.kingSquare(P).squareForBlack(P)
       == king_position;
   }
 private:

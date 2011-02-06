@@ -24,9 +24,9 @@ namespace gpsshogi
       void statusChanged();
     protected:
       virtual void paintPiece(QPainter *painter, int x, int y, osl::Piece piece);
-      virtual osl::Piece getPieceOf(int i) = 0;
+      virtual osl::Piece pieceOf(int i) = 0;
       virtual int countPiecesOnStand(osl::Player, osl::Ptype) = 0;
-      virtual osl::Piece getPieceAt(osl::Square) = 0;
+      virtual osl::Piece pieceAt(osl::Square) = 0;
       virtual osl::Piece getReservePiece(osl::Ptype) = 0;
       virtual osl::Piece getStandPiece(osl::Player, osl::Ptype) = 0;
       virtual bool reversed() const {
