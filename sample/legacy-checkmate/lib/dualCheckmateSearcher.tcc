@@ -140,7 +140,7 @@ isWinningStateByOracle(NumEffectState& state,
 		       Move& best_move, unsigned short& oracle_age,
 		       int node_limit)
 {
-  assert(state.getTurn() == P);
+  assert(state.turn() == P);
   const PieceStand black_stand = key.blackStand();
   while (true)
   {
@@ -170,7 +170,7 @@ isWinningStateByOracleLastMove(NumEffectState& state,
 			       unsigned short& oracle_age,
 			       int node_limit)
 {
-  assert(state.getTurn() == P);
+  assert(state.turn() == P);
   if ((! last_move.isNormal()) || last_move.isDrop())
     return false;
 
@@ -190,7 +190,7 @@ isWinningState(int node_limit, NumEffectState& state,
 	       const HashKey& key, const PathEncoding& path,
 	       Move& best_move, AttackOracleAges& oracle_age, Move last_move)
 {
-  assert(state.getTurn() == P);
+  assert(state.turn() == P);
   assert(path.turn() == P);
 #ifdef USE_ORACLE
   if (isWinningStateByOracleLastMove<P>(state, key, path, best_move, last_move,
@@ -309,7 +309,7 @@ bool osl::checkmate::DualCheckmateSearcher<Table,HEstimator,CostEstimator>::
 isLosingState(int node_limit, NumEffectState& state, 
 	      const HashKey& key, const PathEncoding& path, Move last_move)
 {
-  assert(state.getTurn() == P);
+  assert(state.turn() == P);
   assert(path.turn() == P);
   const Player attacker = PlayerTraits<P>::opponent;
   OraclePool& oracles = this->oracles(attacker).oracles_after_attack;
@@ -358,7 +358,7 @@ isWinningState(int node_limit, NumEffectState& state,
 	       const HashKey& key, const PathEncoding& path,
 	       Move& best_move, AttackOracleAges& age, Move last_move)
 {
-  if (state.getTurn() == BLACK)
+  if (state.turn() == BLACK)
     return isWinningState<BLACK>(node_limit, state, key, path, best_move, age, last_move);
   else
     return isWinningState<WHITE>(node_limit, state, key, path, best_move, age, last_move);
@@ -370,7 +370,7 @@ isLosingState(int node_limit, NumEffectState& state,
 	      const HashKey& key, const PathEncoding& path,
 	      Move last_move)
 {
-  if (state.getTurn() == BLACK)
+  if (state.turn() == BLACK)
     return isLosingState<BLACK>(node_limit, state, key, path, last_move);
   else
     return isLosingState<WHITE>(node_limit, state, key, path, last_move);

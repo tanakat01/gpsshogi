@@ -24,12 +24,12 @@ PiecePair::featuresNonUniq(const NumEffectState& state,
 			   index_list_t& out, int offset) const
 {
   for (int i=0; i<Piece::SIZE; i++) {
-    const Piece p = state.getPieceOf(i);
+    const Piece p = state.pieceOf(i);
     if (! p.isOnBoard())
       continue;
     for (size_t i=0; i<PiecePairFeature::offsets.size(); ++i) {
-      const Square target = p.position() + offsets[i];
-      const Piece q = state.getPieceAt(target);
+      const Square target = p.square() + offsets[i];
+      const Piece q = state.pieceAt(target);
       if (! q.isPiece() || q.number() <= p.number()) // 反対向きの重複排除
 	continue;
       assert(!target.isPieceStand() && p.isOnBoard() && q.isOnBoard());

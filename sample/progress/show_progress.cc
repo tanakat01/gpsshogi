@@ -40,7 +40,7 @@ public:
     Progress progress(state);
     for (size_t i=0; i<moves.size(); ++i)
     {
-      if (EffectUtil::isKingInCheck(alt(state.getTurn()), state))
+      if (EffectUtil::isKingInCheck(alt(state.turn()), state))
       {
 	// 自分の手番で相手の王が利きがある => 直前の手が非合法手
 	std::cerr << "e"; // state;

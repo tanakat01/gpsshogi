@@ -150,7 +150,7 @@ void KifuAnalyzer::addResult(const osl::Move move,
 
   if (record)
   {
-    result.push_back(Result(move, record->bestMove().getMove(),
+    result.push_back(Result(move, record->bestMove().move(),
 			    record->lowerBound(), record->lowerLimit()));
   }
   else

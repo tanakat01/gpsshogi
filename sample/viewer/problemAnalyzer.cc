@@ -203,9 +203,9 @@ Q3ListViewItem *ProblemMove::addItem(Q3ListView *view,
   if (type == NORMAL)
     success = true;
   else if (type == GOOD)
-    success = (record && record->bestMove().getMove() == move);
+    success = (record && record->bestMove().move() == move);
   else if (type == BAD)
-    success = (record && record->bestMove().getMove() != move);
+    success = (record && record->bestMove().move() != move);
 
   return new ProblemItem(view, move, type, success);
 }
@@ -217,9 +217,9 @@ Q3ListViewItem *ProblemMove::addItem(Q3ListViewItem *item,
   if (type == NORMAL)
     success = true;
   else if (type == GOOD)
-    success = (record && record->bestMove().getMove() == move);
+    success = (record && record->bestMove().move() == move);
   else if (type == BAD)
-    success = (record && record->bestMove().getMove() != move);
+    success = (record && record->bestMove().move() != move);
 
   return new ProblemItem(item, move, type, success);
 }

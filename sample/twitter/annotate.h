@@ -22,18 +22,18 @@ void explain(const osl::NumEffectState& state, const osl::annotate::AnalysesResu
   if (shared.checkmate == True) 
   {
     japanese_euc += "詰みで";
-    japanese_euc += (state.getTurn() == BLACK) ? K_WHITE : K_BLACK;
+    japanese_euc += (state.turn() == BLACK) ? K_WHITE : K_BLACK;
     japanese_euc += "の勝ち． ";
-    english += (state.getTurn() == BLACK) ? "Gote" : "Sente";
+    english += (state.turn() == BLACK) ? "Gote" : "Sente";
     english += " can win by checkmate.  ";
   }
   // checkmate win
   if (shared.checkmate_win == True)
   {
-    japanese_euc += (state.getTurn() == BLACK) ? K_WHITE : K_BLACK;
+    japanese_euc += (state.turn() == BLACK) ? K_WHITE : K_BLACK;
     japanese_euc += K_KING;
     japanese_euc += "は"+record::ki2::show(shared.checkmate_move, state)+"(以下)詰み． ";
-    english += (state.getTurn() == BLACK) ? "Sente" : "Gote";
+    english += (state.turn() == BLACK) ? "Sente" : "Gote";
     english += " wins by checkmate (" + record::psn::showXP(shared.checkmate_move) + ").  ";
   }
   // threatmate
@@ -42,9 +42,9 @@ void explain(const osl::NumEffectState& state, const osl::annotate::AnalysesResu
       && shared.threatmate_node_count >= 4000)
   {
     using namespace osl::record;
-    japanese_euc += (state.getTurn() == BLACK) ? K_BLACK : K_WHITE;
+    japanese_euc += (state.turn() == BLACK) ? K_BLACK : K_WHITE;
     japanese_euc += K_KING + "は危険になってきたが";
-    english += (state.getTurn() == BLACK) ? "Sente" : "Gote";
+    english += (state.turn() == BLACK) ? "Sente" : "Gote";
     english += "'s king seems to be in danger, ";
     if (shared.threatmate == False)
     {
@@ -65,10 +65,10 @@ void explain(const osl::NumEffectState& state, const osl::annotate::AnalysesResu
     {
       japanese_euc += "王手を回避して，";
     }
-    japanese_euc += (state.getTurn() == BLACK) ? K_BLACK : K_WHITE;
+    japanese_euc += (state.turn() == BLACK) ? K_BLACK : K_WHITE;
     japanese_euc += K_KING + "は";
     japanese_euc += record::ki2::show(shared.threatmate_move, state) + "(以下)の詰めろ． ";
-    english += (state.getTurn() == BLACK) ? "Sente" : "Gote";
+    english += (state.turn() == BLACK) ? "Sente" : "Gote";
     english += " is in threatmate (" + record::psn::showXP(shared.threatmate_move) + ").  ";
   }
   // checkmate for capture
@@ -77,13 +77,13 @@ void explain(const osl::NumEffectState& state, const osl::annotate::AnalysesResu
     if (shared.checkmate_for_capture.safe_count == 0) 
     {
       japanese_euc += "取ると詰む． ";
-      english += ((state.getTurn() == BLACK) ? "Sente" : "Gote");
+      english += ((state.turn() == BLACK) ? "Sente" : "Gote");
       english += " cannot capture this piece.  ";
     }
     else if (shared.checkmate_for_capture.see_plus_checkmate_count)
     {
       japanese_euc = "取り方によっては詰がある． ";
-      english = ((state.getTurn() == BLACK) ? "Sente" : "Gote");
+      english = ((state.turn() == BLACK) ? "Sente" : "Gote");
       english += " is in danger.  ";
     }
   }
@@ -98,7 +98,7 @@ void explain(const osl::NumEffectState& state, const osl::annotate::AnalysesResu
     else
     {
       japanese_euc += "応手によっては詰がある． ";
-      english += ((state.getTurn() == BLACK) ? "Sente" : "Gote");
+      english += ((state.turn() == BLACK) ? "Sente" : "Gote");
       english += " is in danger.";
     }
   }
@@ -111,11 +111,11 @@ void explain(const osl::NumEffectState& state, const osl::annotate::AnalysesResu
     if (shared.threatmate_if_more_pieces.hand_ptype.size() > 1)
       japanese_euc += "のいずれか";
     japanese_euc += "を渡すと";
-    japanese_euc += (state.getTurn() == BLACK) ? K_BLACK : K_WHITE;
+    japanese_euc += (state.turn() == BLACK) ? K_BLACK : K_WHITE;
     japanese_euc += K_KING + "に詰が発生． ";
-    english += (state.getTurn() == BLACK) ? "Sente" : "Gote";
+    english += (state.turn() == BLACK) ? "Sente" : "Gote";
     english += " would be in threatmate if ";
-    english += (state.getTurn() == BLACK) ? "Gote" : "Sente";
+    english += (state.turn() == BLACK) ? "Gote" : "Sente";
     english += " had an extra piece of ";
     if (shared.threatmate_if_more_pieces.hand_ptype.size() > 1)
       english += "any of ";
@@ -139,16 +139,16 @@ void explain(const osl::NumEffectState& state, const osl::annotate::AnalysesResu
     for (size_t i=0; i<shared.threatmate_if_more_pieces.board_ptype.size(); ++i) {
       const Piece p = shared.threatmate_if_more_pieces.board_ptype[i];
       japanese_euc += ki2::show(unpromote(p.ptype()));
-      japanese_euc += "(" + ki2::show(p.position()) + ")";
+      japanese_euc += "(" + ki2::show(p.square()) + ")";
     }
     if (shared.threatmate_if_more_pieces.board_ptype.size() > 1)
       japanese_euc += "のいずれか";
     japanese_euc += "が";
-    japanese_euc += (state.getTurn() == BLACK) ? K_WHITE : K_BLACK;
+    japanese_euc += (state.turn() == BLACK) ? K_WHITE : K_BLACK;
     japanese_euc += "の持駒であれば";
-    japanese_euc += (state.getTurn() == BLACK) ? K_BLACK : K_WHITE;
+    japanese_euc += (state.turn() == BLACK) ? K_BLACK : K_WHITE;
     japanese_euc += K_KING + "に詰がある． ";
-    const std::string turn = (state.getTurn() == BLACK) ? "Sente" : "Gote";
+    const std::string turn = (state.turn() == BLACK) ? "Sente" : "Gote";
     english += turn;
     english += " will be in threatmate if the opponent captures ";
     if (shared.threatmate_if_more_pieces.board_ptype.size() > 1)
@@ -161,7 +161,7 @@ void explain(const osl::NumEffectState& state, const osl::annotate::AnalysesResu
 	english += ", ";
       const Piece p = shared.threatmate_if_more_pieces.board_ptype[i];
       english += Ptype_Table.getName(unpromote(p.ptype()));
-      english += "(" + psn::show(p.position()) + ")";
+      english += "(" + psn::show(p.square()) + ")";
     }
     english += ".  ";
   }
@@ -170,7 +170,7 @@ void explain(const osl::NumEffectState& state, const osl::annotate::AnalysesResu
     const vector<Move>& pv = shared.vision.pv;
     japanese_euc += "次の狙いはたぶん";
     english += "Threat to ";
-    english += ((state.getTurn() == BLACK) ? "Sente: " : "Gote: ");
+    english += ((state.turn() == BLACK) ? "Sente: " : "Gote: ");
     NumEffectState s = state;
     s.changeTurn();
     for (size_t i=0; i<std::min(pv.size(), (size_t)3); ++i) {

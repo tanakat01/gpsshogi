@@ -23,10 +23,10 @@ namespace osl
     public:
       SafeFilter(const NumEffectState& s, OrigAction & action) 
 	: state(s), action(action) {
-	assert(state.template getKingSquare<P>().isPieceStand()
+	assert(state.template kingSquare<P>().isPieceStand()
 	       || !state.template 
 	       hasEffectBy<PlayerTraits<P>::opponent>(state.template
-						      getKingSquare<P>())
+						      kingSquare<P>())
 	       || (state.dump(), 0));
       }
       bool isSafeMove(Ptype ptype,Square from,Square to)

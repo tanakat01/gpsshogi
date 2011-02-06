@@ -30,7 +30,7 @@ generateAttack(const NumEffectState& state, CheckMoveListProvider& src,
   using namespace move_classifier;
   check_assert(out.empty());
   const Square targetKing
-    = state.template getKingSquare<PlayerTraits<P>::opponent>();
+    = state.template kingSquare<PlayerTraits<P>::opponent>();
   const bool counter_check = state.inCheck(P);
   MoveVector moves;
   {

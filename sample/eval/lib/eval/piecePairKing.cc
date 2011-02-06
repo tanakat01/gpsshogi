@@ -7,52 +7,52 @@ featuresOneNonUniq(const NumEffectState &state,
 		   index_list_t &feature_count) const
 {
   FixedCapacityVector<Piece,38> pieces;
-  if (state.getKingSquare(BLACK).y() >= 7)
+  if (state.kingSquare(BLACK).y() >= 7)
   {
-    PieceMask black = state.getOnBoardMask(BLACK) & ~state.promotedPieces();
+    PieceMask black = state.piecesOnBoard(BLACK) & ~state.promotedPieces();
     black.clearBit<KING>();
     while (! black.none()) 
     {
-      const Piece p = state.getPieceOf(black.takeOneBit());
-      if (p.position().y() >= 5)
+      const Piece p = state.pieceOf(black.takeOneBit());
+      if (p.square().y() >= 5)
 	pieces.push_back(p);
     }
     bool flipx;
-    const int index_king = indexKing(BLACK, state.getKingSquare(BLACK), flipx);
+    const int index_king = indexKing(BLACK, state.kingSquare(BLACK), flipx);
     for (size_t i=0; i<pieces.size(); ++i)
     {
-      const unsigned int i0 = indexPiece(BLACK, pieces[i].position(), pieces[i].ptype(), flipx);
+      const unsigned int i0 = indexPiece(BLACK, pieces[i].square(), pieces[i].ptype(), flipx);
       for (size_t j=i+1; j<pieces.size(); ++j)
       {
-	const unsigned int i1 = indexPiece(BLACK, pieces[j].position(), pieces[j].ptype(), flipx);
+	const unsigned int i1 = indexPiece(BLACK, pieces[j].square(), pieces[j].ptype(), flipx);
 	const unsigned int index = composeIndex(index_king, i0, i1);
-	assert(index == indexBlack(state.getKingSquare(BLACK), pieces[i], pieces[j]));
+	assert(index == indexBlack(state.kingSquare(BLACK), pieces[i], pieces[j]));
 	assert(index < dimension());
 	feature_count.add(index, 1);
       }
     }
   }
-  if (state.getKingSquare(WHITE).y() <= 3)
+  if (state.kingSquare(WHITE).y() <= 3)
   {  
-    PieceMask white = state.getOnBoardMask(WHITE) & ~state.promotedPieces();
+    PieceMask white = state.piecesOnBoard(WHITE) & ~state.promotedPieces();
     white.clearBit<KING>();
     pieces.clear();
     while (! white.none()) 
     {
-      const Piece p = state.getPieceOf(white.takeOneBit());
-      if (p.position().y() <= 5)
+      const Piece p = state.pieceOf(white.takeOneBit());
+      if (p.square().y() <= 5)
 	pieces.push_back(p);
     }
     bool flipx;
-    const int index_king = indexKing(WHITE, state.getKingSquare(WHITE), flipx);
+    const int index_king = indexKing(WHITE, state.kingSquare(WHITE), flipx);
     for (size_t i=0; i<pieces.size(); ++i)
     {
-      const unsigned int i0 = indexPiece(WHITE, pieces[i].position(), pieces[i].ptype(), flipx);
+      const unsigned int i0 = indexPiece(WHITE, pieces[i].square(), pieces[i].ptype(), flipx);
       for (size_t j=i+1; j<pieces.size(); ++j)
       {
-	const unsigned int i1 = indexPiece(WHITE, pieces[j].position(), pieces[j].ptype(), flipx);
+	const unsigned int i1 = indexPiece(WHITE, pieces[j].square(), pieces[j].ptype(), flipx);
 	const unsigned int index = composeIndex(index_king, i0, i1);
-	assert(index == indexWhite(state.getKingSquare(WHITE), pieces[i], pieces[j]));
+	assert(index == indexWhite(state.kingSquare(WHITE), pieces[i], pieces[j]));
 	assert(index < dimension());
 	feature_count.add(index, -1);
       }
@@ -78,19 +78,19 @@ eval(const NumEffectState& state) const
 int gpsshogi::PiecePairKingFlat::
 add(const NumEffectState& state, Player player, Square to, Ptype ptype) const
 {
-  const Square king = state.getKingSquare(player);
+  const Square king = state.kingSquare(player);
   bool flipx;
   const int index_king = feature.indexKing(player, king, flipx);
   const unsigned int i0 = feature.indexPiece(player, to, ptype, flipx);
   int sum = 0;
-  PieceMask bitset = state.getOnBoardMask(player) & ~state.promotedPieces();
+  PieceMask bitset = state.piecesOnBoard(player) & ~state.promotedPieces();
   bitset.clearBit<KING>();
   while (! bitset.none()) 
   {
-    const Piece p = state.getPieceOf(bitset.takeOneBit());
-    if (p.position().squareForBlack(player).y() < 5)
+    const Piece p = state.pieceOf(bitset.takeOneBit());
+    if (p.square().squareForBlack(player).y() < 5)
       continue;
-    const unsigned int i1 = feature.indexPiece(player, p.position(), p.ptype(), flipx);
+    const unsigned int i1 = feature.indexPiece(player, p.square(), p.ptype(), flipx);
     const unsigned int index = feature.composeIndex(index_king, i0, i1);
     sum += value(index);
   }
@@ -101,19 +101,19 @@ add(const NumEffectState& state, Player player, Square to, Ptype ptype) const
 int gpsshogi::PiecePairKingFlat::
 sub(const NumEffectState& state, Player player, Square from, Ptype ptype) const
 {
-  const Square king = state.getKingSquare(player);
+  const Square king = state.kingSquare(player);
   bool flipx;
   const int index_king = feature.indexKing(player, king, flipx);
   const unsigned int i0 = feature.indexPiece(player, from, ptype, flipx);
   int sum = 0;
-  PieceMask bitset = state.getOnBoardMask(player) & ~state.promotedPieces();
+  PieceMask bitset = state.piecesOnBoard(player) & ~state.promotedPieces();
   bitset.clearBit<KING>();
   while (! bitset.none()) 
   {
-    const Piece p = state.getPieceOf(bitset.takeOneBit());
-    if (p.position().squareForBlack(player).y() < 5)
+    const Piece p = state.pieceOf(bitset.takeOneBit());
+    if (p.square().squareForBlack(player).y() < 5)
       continue;
-    const unsigned int i1 = feature.indexPiece(player, p.position(), p.ptype(), flipx);
+    const unsigned int i1 = feature.indexPiece(player, p.square(), p.ptype(), flipx);
     const unsigned int index = feature.composeIndex(index_king, i0, i1);
     sum -= value(index);
   }
@@ -123,21 +123,21 @@ sub(const NumEffectState& state, Player player, Square from, Ptype ptype) const
 int gpsshogi::PiecePairKingFlat::
 addSub(const NumEffectState& state, Player player, Square to, Ptype ptype, Square from) const
 {
-  const Square king = state.getKingSquare(player);
+  const Square king = state.kingSquare(player);
   bool flipx;
   const int index_king = feature.indexKing(player, king, flipx);
   const unsigned int i0 = feature.indexPiece(player, to, ptype, flipx);
   const unsigned int s0 = feature.indexPiece(player, from, ptype, flipx);
   int sum = 0;
-  PieceMask bitset = state.getOnBoardMask(player) & ~state.promotedPieces();
+  PieceMask bitset = state.piecesOnBoard(player) & ~state.promotedPieces();
   bitset.clearBit<KING>();
   FixedCapacityVector<Piece,38> pieces;
   while (! bitset.none()) 
   {
-    const Piece p = state.getPieceOf(bitset.takeOneBit());
-    if (p.position().squareForBlack(player).y() < 5)
+    const Piece p = state.pieceOf(bitset.takeOneBit());
+    if (p.square().squareForBlack(player).y() < 5)
       continue;
-    const unsigned int i1 = feature.indexPiece(player, p.position(), p.ptype(), flipx);
+    const unsigned int i1 = feature.indexPiece(player, p.square(), p.ptype(), flipx);
     const unsigned int index = feature.composeIndex(index_king, i0, i1);
     sum += value(index);
     const unsigned int sub_index = feature.composeIndex(index_king, s0, i1);
@@ -156,12 +156,12 @@ evalWithUpdate(const NumEffectState& state, Move moved, int last_value) const
   const Player player = moved.player();
   if (moved.ptype() == KING)	// osl ではking別に分けると手間が半分に
     return PiecePairKingFlat::eval(state);
-  const Square rking = state.getKingSquare(player).squareForBlack(player);
+  const Square rking = state.kingSquare(player).squareForBlack(player);
   if (rking.y() < 7) 
   {
     if (moved.capturePtype() != PTYPE_EMPTY && ! isPromoted(moved.capturePtype()))
     {
-      const Square roking = state.getKingSquare(alt(player)).squareForBlack(alt(player));
+      const Square roking = state.kingSquare(alt(player)).squareForBlack(alt(player));
       if (roking.y() >= 7 && moved.to().squareForBlack(alt(player)).y() >= 5)
 	return last_value + sub(state, alt(player), moved.to(), moved.capturePtype());
     }
@@ -179,7 +179,7 @@ evalWithUpdate(const NumEffectState& state, Move moved, int last_value) const
   if (captured != PTYPE_EMPTY && ! isPromoted(captured))
   {
     const Player opponent = alt(player);
-    const Square roking = state.getKingSquare(opponent).squareForBlack(opponent);
+    const Square roking = state.kingSquare(opponent).squareForBlack(opponent);
     if (roking.y() >= 7 && moved.to().squareForBlack(opponent).y() >= 5)
       last_value += sub(state, opponent, moved.to(), moved.capturePtype());
   }

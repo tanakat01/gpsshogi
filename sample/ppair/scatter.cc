@@ -49,7 +49,7 @@ void processRecord(const osl::vector<Move>& moves,
   int captureVal = 0;
   for (size_t i=0; i<moves.size(); ++i)
   {
-    const Player turn = state.getTurn();
+    const Player turn = state.turn();
     const int prevPieceVal = ev.value();
     const int prevPairVal = pair_ev.rawValue();
     ev.update(state, moves[i]);

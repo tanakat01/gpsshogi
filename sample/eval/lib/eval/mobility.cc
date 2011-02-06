@@ -28,7 +28,7 @@ osl::MultiInt gpsshogi::RookMobility::eval(const osl::state::NumEffectState &sta
        i < osl::PtypeTraits<osl::ROOK>::indexLimit;
        ++i)
   {
-    const osl::Piece piece = state.getPieceOf(i);
+    const osl::Piece piece = state.pieceOf(i);
     if (piece.isOnBoard())
     {
       result += (piece.owner() == osl::BLACK) 
@@ -54,7 +54,7 @@ void gpsshogi::RookMobility::featuresNonUniq(
        i < osl::PtypeTraits<osl::ROOK>::indexLimit;
        ++i)
   {
-    const osl::Piece piece = state.getPieceOf(i);
+    const osl::Piece piece = state.pieceOf(i);
     if (piece.isOnBoard())
     {
       const int vertcal_index = index(state, piece, true);
@@ -109,7 +109,7 @@ void gpsshogi::RookMobilityX::featuresOneNonUniq(
        i < PtypeTraits<ROOK>::indexLimit;
        ++i)
   {
-    const Piece p = state.getPieceOf(i);
+    const Piece p = state.pieceOf(i);
     if (p.isOnBoard())
     {
       const int weight = (p.owner() == BLACK ? 1 : -1);
@@ -131,11 +131,11 @@ void gpsshogi::RookMobilityXKingX::featuresOneNonUniq(
        i < PtypeTraits<ROOK>::indexLimit;
        ++i)
   {
-    const Piece p = state.getPieceOf(i);
+    const Piece p = state.pieceOf(i);
     if (p.isOnBoard() && ! p.isPromoted())
     {
       const int weight = (p.owner() == BLACK ? 1 : -1);
-      const Piece king = state.getKingPiece(p.owner());
+      const Piece king = state.kingPiece(p.owner());
       features.add(index(p, king,
 			 osl::mobility::RookMobility::countHorizontalAll(
 			   p.owner(), state, p), false), weight);
@@ -154,7 +154,7 @@ void gpsshogi::RookMobilityY::featuresOneNonUniq(
        i < PtypeTraits<ROOK>::indexLimit;
        ++i)
   {
-    const Piece p = state.getPieceOf(i);
+    const Piece p = state.pieceOf(i);
     if (p.isOnBoard())
     {
       const int weight = (p.owner() == BLACK ? 1 : -1);
@@ -177,7 +177,7 @@ void gpsshogi::RookMobilitySum::featuresOneNonUniq(
        i < PtypeTraits<ROOK>::indexLimit;
        ++i)
   {
-    const Piece p = state.getPieceOf(i);
+    const Piece p = state.pieceOf(i);
     if (p.isOnBoard())
     {
       const int count =
@@ -197,14 +197,14 @@ void gpsshogi::RookMobilitySumKingX::featuresOneNonUniq(
        i < PtypeTraits<ROOK>::indexLimit;
        ++i)
   {
-    const Piece p = state.getPieceOf(i);
+    const Piece p = state.pieceOf(i);
     if (p.isOnBoard() && ! p.isPromoted())
     {
       const int count =
 	osl::mobility::RookMobility::countHorizontalAll(p.owner(), state, p) +
 	osl::mobility::RookMobility::countVerticalAll(p.owner(), state, p);
-      const Square king = state.getKingSquare(p.owner());
-      const int diff_x = std::abs(p.position().x() - king.x());
+      const Square king = state.kingSquare(p.owner());
+      const int diff_x = std::abs(p.square().x() - king.x());
       features.add(count + 17 * diff_x,
 		   p.owner() == BLACK ? 1 : -1);
     }
@@ -232,7 +232,7 @@ osl::MultiInt gpsshogi::BishopMobility::eval(const osl::state::NumEffectState &s
        i < osl::PtypeTraits<osl::BISHOP>::indexLimit;
        ++i)
   {
-    const osl::Piece piece = state.getPieceOf(i);
+    const osl::Piece piece = state.pieceOf(i);
     if (piece.isOnBoard())
     {
       result += (piece.owner() == osl::BLACK)
@@ -255,7 +255,7 @@ void gpsshogi::BishopMobility::featuresNonUniq(
        i < osl::PtypeTraits<osl::BISHOP>::indexLimit;
        ++i)
   {
-    const osl::Piece piece = state.getPieceOf(i);
+    const osl::Piece piece = state.pieceOf(i);
     if (piece.isOnBoard())
     {
       mobility[index(state, piece)] += (piece.owner() == osl::BLACK ? 1 : -1);
@@ -297,7 +297,7 @@ void gpsshogi::BishopMobilityEach::featuresOneNonUniq(
        i < PtypeTraits<BISHOP>::indexLimit;
        ++i)
   {
-    const Piece p = state.getPieceOf(i);
+    const Piece p = state.pieceOf(i);
     if (p.isOnBoard())
     {
       const int weight = p.owner() == BLACK ? 1 : -1;
@@ -323,7 +323,7 @@ osl::MultiInt gpsshogi::LanceMobility::eval(const osl::state::NumEffectState &st
        i < osl::PtypeTraits<osl::LANCE>::indexLimit;
        ++i)
   {
-    const osl::Piece piece = state.getPieceOf(i);
+    const osl::Piece piece = state.pieceOf(i);
     if (piece.isOnBoard() && !piece.isPromoted())
     {
       result += (piece.owner() == osl::BLACK)
@@ -346,7 +346,7 @@ void gpsshogi::LanceMobility::featuresNonUniq(
        i < osl::PtypeTraits<osl::LANCE>::indexLimit;
        ++i)
   {
-    const osl::Piece piece = state.getPieceOf(i);
+    const osl::Piece piece = state.pieceOf(i);
     if (piece.isOnBoard() && !piece.isPromoted())
     {
       mobility[osl::mobility::LanceMobility::countAll(piece.owner(),

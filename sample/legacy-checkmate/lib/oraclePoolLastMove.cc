@@ -85,10 +85,10 @@ void osl::checkmate::
 OraclePoolLastMove::addOracle(const SimpleState& state, Move last_move, 
 			      const CheckHashRecord* oracle)
 {
-  assert(state.getTurn() == alt(oracles->defender));
+  assert(state.turn() == alt(oracles->defender));
   if (last_move.isPass())
     return;
-  const Square king_position = state.getKingSquare(oracles->defender);
+  const Square king_position = state.kingSquare(oracles->defender);
   assert(oracle->hasProofPieces());
   oracles->get(king_position,last_move) = oracle;
 }
@@ -98,13 +98,13 @@ OraclePoolLastMove::findOracle(const SimpleState& state,
 			       Move last_move, PieceStand black_stand,
 			       unsigned short& oracle_age) const
 {
-  assert(state.getTurn() == alt(oracles->defender));
+  assert(state.turn() == alt(oracles->defender));
   if (oracle_age)
     return 0;
   if (last_move.isPass())
     return 0;
   
-  const Square king_position = state.getKingSquare(oracles->defender);
+  const Square king_position = state.kingSquare(oracles->defender);
   const CheckHashRecord *record = oracles->find(king_position, last_move);
   if (record)
   {

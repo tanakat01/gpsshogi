@@ -35,7 +35,7 @@ void ShowStatesDialog::addMoves(
     return;
   }
 
-  if (player != state.getTurn())
+  if (player != state.turn())
   {
     for (size_t i = 0; i < wmoves.size(); i++)
     {
@@ -77,7 +77,7 @@ ShowStatesDialog::ShowStatesDialog(Editor *editor,
 
   osl::apply_move::DoUndoMoveStack<osl::state::SimpleState> stack;
   osl::stl::vector<osl::record::opening::WMove> moves;
-  addMoves(state.getTurn(), i, stack, state, moves);
+  addMoves(state.turn(), i, stack, state, moves);
 
   if (states.size() == 0)
     return;

@@ -154,7 +154,7 @@ setUpAttackNode(CheckHashRecord *record)
 {
   check_assert(record->needMoveGeneration()); // 初めて訪れる局面    
   const Square op_king_position
-    =(*state).template getKingSquare<PlayerTraits<P>::opponent>();
+    =(*state).template kingSquare<PlayerTraits<P>::opponent>();
 #ifndef NDEBUG
   check_assert(! state->hasEffectBy(P,op_king_position)); // 逃げる手になっていなかった
 #endif  
@@ -514,7 +514,7 @@ setUpDefenseNode(CheckHashRecord *record)
 {
   check_assert(record->needMoveGeneration()); // 初めて訪れる局面
 #ifdef CHECKMATE_DEBUG
-  const Square op_king_position=(*state).template getKingSquare<P>();
+  const Square op_king_position=(*state).template kingSquare<P>();
   // 王手をかけたら自玉が取られる状態
   check_assert(op_king_position.isPieceStand()
 	       || ! state->hasEffectBy(alt(P),op_king_position));
@@ -843,7 +843,7 @@ hasCheckmateMove(state_t& s, const HashKey& root_key,
 		 size_t search_node_limit, Move& best_move)
 {
   assert(P == attacker);
-  check_assert(s.getTurn()==P);
+  check_assert(s.turn()==P);
   assert(node_count == 0);
   state = &s;
   path = root_path;
@@ -929,14 +929,14 @@ hasEscapeMove(state_t& s, const HashKey& root_key, const PathEncoding& root_path
 	      size_t search_node_limit, Move last_move)
 {
   assert(P == attacker);
-  assert(s.getTurn()==alt(P));
+  assert(s.turn()==alt(P));
   assert(node_count == 0);
   state = &s;
   path = root_path;
   key = root_key;
   CheckmateRecorder::setState(state);
   fixed_searcher.setState(*state);
-  check_assert(state->hasEffectBy(P,(*state).template getKingSquare<PlayerTraits<P>::opponent>()));
+  check_assert(state->hasEffectBy(P,(*state).template kingSquare<PlayerTraits<P>::opponent>()));
 
   CheckHashRecord *record = table.find(key);
   if (! record)

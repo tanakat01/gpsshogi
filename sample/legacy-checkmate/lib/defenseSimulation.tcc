@@ -53,7 +53,7 @@ disproof(NumEffectState& state,
 	 const CheckMove& target, CheckHashRecord *guide, size_t& node_count)
 {
   check_assert(target.record);
-  check_assert(state.getTurn() == P);
+  check_assert(state.turn() == P);
   DisproofOracleDefense<P> oracle(guide);
   check_assert(oracle.isValid());
   typedef OracleDisprover<Table> disprover_t;

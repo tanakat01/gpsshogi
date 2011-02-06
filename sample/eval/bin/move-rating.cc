@@ -515,7 +515,7 @@ struct Validation
       env.make(state);
       progress::Effect5x3 progress(state);
       for (size_t j=0; j+1<moves.size(); ++j) {
-	if (state.inCheck(alt(state.getTurn())))
+	if (state.inCheck(alt(state.turn())))
 	  break;			// illegal
 	const Move best_move = moves[j];
 

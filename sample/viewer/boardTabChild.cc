@@ -26,7 +26,7 @@ void BoardTabChild::toInitialState()
 
 osl::Player BoardTabChild::turn() const
 {
-  return board->getState().getTurn();
+  return board->getState().turn();
 }
 
 const osl::state::SimpleState& BoardTabChild::getState()

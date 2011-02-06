@@ -97,7 +97,7 @@ Quiesce::quiesce(NumEffectState& state,
   assert(alpha != beta);
   history = pv;
 
-  const Player turn = state.getTurn();
+  const Player turn = state.turn();
   if (eval::betterThan(turn, alpha, beta))
     std::swap(alpha, beta);
 
@@ -132,17 +132,17 @@ Quiesce::selectSeePlus(const NumEffectState& state, const MoveVector& src, MoveV
 void gpsshogi::
 Quiesce::generateTacticalMoves(MoveVector& out) const
 {
-  const Player turn = state()->getTurn();
+  const Player turn = state()->turn();
   MoveVector moves;
   {
     move_action::Store store(moves);
     // capture
     for (int i=0; i<Piece::SIZE; ++i) {
-      const Piece piece = state()->getPieceOf(i);
+      const Piece piece = state()->pieceOf(i);
       if (! piece.isOnBoardByOwner(alt(turn)))
 	continue;
 
-      move_generator::GenerateCapture::generate(turn, *state(), piece.position(), 
+      move_generator::GenerateCapture::generate(turn, *state(), piece.square(), 
 						store);
     }
     // promote
@@ -154,14 +154,14 @@ Quiesce::generateTacticalMoves(MoveVector& out) const
 void gpsshogi::
 Quiesce::generateAllMoves(MoveVector& moves) const
 {
-  GenerateAllMoves::generate(state()->getTurn(), *state(), moves);
+  GenerateAllMoves::generate(state()->turn(), *state(), moves);
   search::SortCaptureMoves::sortByTakeBack(*state(), moves);
 }
 void gpsshogi::
 Quiesce::generateAllMovesSeePlus(MoveVector& moves, int threshold) const
 {
   MoveVector tmp;
-  GenerateAllMoves::generate(state()->getTurn(), *state(), tmp);
+  GenerateAllMoves::generate(state()->turn(), *state(), tmp);
   selectSeePlus(*state(), tmp, moves, threshold);
 }
 
@@ -173,7 +173,7 @@ Quiesce::generateTakeBack(MoveVector& out, Square to) const
   MoveVector moves;
   {
     move_action::Store store(moves);
-    move_generator::GenerateCapture::generate(state()->getTurn(), *state(), to, store);
+    move_generator::GenerateCapture::generate(state()->turn(), *state(), to, store);
   }
 
   selectSeePlus(*state(), moves, out);
@@ -184,7 +184,7 @@ Quiesce::generateEscapeFromLastMove(MoveVector& moves, Move last_move) const
 {
   typedef osl::PieceEval eval_t;
   MoveVector all;
-  if (state()->getTurn() == BLACK)
+  if (state()->turn() == BLACK)
     search::QuiescenceGenerator<BLACK>::escapeFromLastMove<eval_t>(*state(), last_move, all);
   else
     search::QuiescenceGenerator<WHITE>::escapeFromLastMove<eval_t>(*state(), last_move, all);
@@ -213,7 +213,7 @@ Quiesce::search(int alpha, int beta, int depth_left)
 #endif
   const bool in_full_search = root_depth_left - all_moves_depth < depth_left;
 
-  const Player turn = state()->getTurn();
+  const Player turn = state()->turn();
   assert(! eval::betterThan(turn, alpha, beta));
   if (state()->inCheck(alt(turn)))
     return infty(turn);

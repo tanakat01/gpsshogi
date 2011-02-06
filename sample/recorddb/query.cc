@@ -112,7 +112,7 @@ void query(const NumEffectState& state)
   if (verbose) 
     std::cerr << info.DebugString() << "\n";
   int win = info.win(), loss = info.loss(), gps_win = info.win_by_gps(), gps_loss = info.loss_by_gps();
-  if (state.getTurn() != BLACK)
+  if (state.turn() != BLACK)
   {
     std::swap(win, loss);
     if (gps_win || gps_loss)

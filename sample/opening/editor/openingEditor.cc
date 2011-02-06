@@ -102,7 +102,7 @@ int OpeningEditor::moveCount() const
 
 osl::Player OpeningEditor::turn() const
 {
-  return sstate.getTurn();
+  return sstate.turn();
 }
 
 int OpeningEditor::blackWinCount()

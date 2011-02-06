@@ -114,7 +114,7 @@ void gpsshogi::KisenAnalyzer::operator()()
     osl::progress::ml::NewProgress progress(state);
     stat::Average record_errors;
     for (size_t j=0; j<moves.size(); j++) {
-      const Player turn = state.getTurn();
+      const Player turn = state.turn();
       // 自分の手番で相手の王が利きがある => 直前の手が非合法手
       if (state.inCheck(alt(turn))) {
 	std::cerr << "e"; // state;
@@ -321,7 +321,7 @@ Validator::forEachPosition(int /*record_id*/, int /*position_id*/,
 			   Quiesce& quiesce, const NumEffectState& state, 
 			   osl::Progress16, Move best_move)
 {
-  const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
+  const int turn_coef = (state.turn() == BLACK) ? 1 : -1;
   double cur_errors = 0.0;
   result->last_error = 0.0;
   PVVector pv;
@@ -339,7 +339,7 @@ Validator::forEachPosition(int /*record_id*/, int /*position_id*/,
   MoveVector moves;
   LegalMoves::generate(state, moves);
   if (compare_pass && ! state.inCheck())
-    moves.push_back(Move::PASS(state.getTurn()));
+    moves.push_back(Move::PASS(state.turn()));
 
   size_t move_id = 0;
   vector<int> values; values.reserve(moves.size());
@@ -430,9 +430,9 @@ PVGenerator::forEachPosition(int record_id, int position_id,
   MoveVector moves;
   LegalMoves::generate(state, moves);
   if (compare_pass && ! state.inCheck())
-    moves.push_back(Move::PASS(state.getTurn()));
+    moves.push_back(Move::PASS(state.turn()));
 
-  const int turn_coef = (state.getTurn() == BLACK) ? 1 : -1;
+  const int turn_coef = (state.turn() == BLACK) ? 1 : -1;
   double cur_errors = 0.0;
   size_t move_id = 0;
   typedef vector<std::pair<int,PVVector> > vector_t;

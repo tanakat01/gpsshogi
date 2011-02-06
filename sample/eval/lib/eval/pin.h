@@ -30,8 +30,8 @@ namespace gpsshogi
     int operator()(const Square king, const Piece piece) const
     {
       return (piece.ptype() - osl::PTYPE_PIECE_MIN) * 17 * 9 +
-	std::abs(king.x() - piece.position().x()) * 17 + 8 +
-	(king.y() - piece.position().y()) * (piece.owner() == BLACK ? 1 : -1);
+	std::abs(king.x() - piece.square().x()) * 17 + 8 +
+	(king.y() - piece.square().y()) * (piece.owner() == BLACK ? 1 : -1);
     }
   };
 
@@ -49,9 +49,9 @@ namespace gpsshogi
     {
       const int king_y = (piece.owner() == BLACK ? king.y() : 10 - king.y());
       const int piece_y = (piece.owner() == BLACK ?
-			   piece.position().y() : 10 - piece.position().y());
+			   piece.square().y() : 10 - piece.square().y());
       return (piece.ptype() - osl::PTYPE_PIECE_MIN) * 9 * 9 * 9 +
-	std::abs(king.x() - piece.position().x()) * 9 * 9 +
+	std::abs(king.x() - piece.square().x()) * 9 * 9 +
 	(piece_y - 1) * 9 + king_y - 1;
     }
   };

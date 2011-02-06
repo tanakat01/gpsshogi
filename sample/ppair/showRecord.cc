@@ -38,7 +38,7 @@ typedef EvalState<NumEffectState,PieceEval> state_t;
 // - 損
 int valueOfMove(state_t& state, Move nextMove)
 {
-  return state.computeDiffAfterMoveForRP(state.getTurn(), nextMove);
+  return state.computeDiffAfterMoveForRP(state.turn(), nextMove);
 }
 
 const int hotMoveThreshold = -PtypeEvalTraits<PAWN>::val*2;	// 歩の丸損
@@ -79,11 +79,11 @@ std::pair<int,int> findPriorityOfMove(state_t& state, Move nextMove)
 void processRecord(state_t& state, const osl::vector<Move>& moves)
 {
   for(size_t j=0;j<moves.size();j++){
-    const Player turn = state.getTurn();
+    const Player turn = state.turn();
     const int myKingIndex=ptypeTable.getKingIndex(turn);
     const int opKingIndex=ptypeTable.getKingIndex(alt(turn));
-    const Square myKingSquare=getSquare(state.getPieceOf(myKingIndex));
-    const Square opKingSquare=getSquare(state.getPieceOf(opKingIndex));
+    const Square myKingSquare=getSquare(state.pieceOf(myKingIndex));
+    const Square opKingSquare=getSquare(state.pieceOf(opKingIndex));
 
     // 自分の手番で相手の王が利きがある => 直前の手が非合法手
     if (state.hasEffectBy(turn,opKingSquare) 

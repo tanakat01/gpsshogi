@@ -41,7 +41,7 @@ void processRecord(state_t& state, const osl::vector<Move>& moves)
 {
   for (size_t j=0;j<moves.size();j++)
   {
-    const Player turn = state.getTurn();
+    const Player turn = state.turn();
 
     // 自分の手番で相手の王が利きがある => 直前の手が非合法手
     if (EffectUtil::isKingInCheck(alt(turn), state)

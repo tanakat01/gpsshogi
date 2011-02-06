@@ -600,7 +600,7 @@ OpenMidEndingBase::showEvalSummary(const NumEffectState& state) const
   for (int y=1; y<=9; ++y) {
     for (int x=9; x>=1; --x) {
       const Square position(x,y);
-      const Piece piece = state.getPieceOnBoard(position);
+      const Piece piece = state.pieceOnBoard(position);
       if (piece.isPiece())
 	std::cerr << std::setw(4) << pieceValue(state, piece);
       else

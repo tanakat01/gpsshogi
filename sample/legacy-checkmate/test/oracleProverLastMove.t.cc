@@ -33,9 +33,9 @@ static bool isCheckmate(const char *orginal_str, Move last_move,
 
   DualCheckmateSearcher<> checker(limit);
   checker.setVerbose(!isShortTest);
-  CheckHashTable& table = checker.getTable(original.getTurn());
+  CheckHashTable& table = checker.getTable(original.turn());
   Move check_move;
-  PathEncoding path(original.getTurn());
+  PathEncoding path(original.turn());
   AttackOracleAges oracle_age;
   const bool win = 
     checker.isWinningState(limit, original, original.getHash(),

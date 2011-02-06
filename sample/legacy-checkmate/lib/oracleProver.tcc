@@ -73,7 +73,7 @@ proofWin(state_t& state, const HashKey& key, const PathEncoding& root_path,
 	 ProofOracleAttack<P> oracle, Move& best_move)
 {
   check_assert(oracle.isValid());
-  check_assert(state.getTurn() == P);
+  check_assert(state.turn() == P);
   path = root_path;
   this->state = &state;
   fixed_searcher.setState(state);
@@ -116,7 +116,7 @@ proofLose(state_t& state, const HashKey& key, const PathEncoding& root_path,
 	  ProofOracleDefense<P> oracle, Move last_move)
 {
   check_assert(oracle.isValid());
-  check_assert(state.getTurn() == alt(P));
+  check_assert(state.turn() == alt(P));
   path = root_path;
   this->state = &state;
   fixed_searcher.setState(state);
@@ -219,7 +219,7 @@ attack(CheckHashRecord *record, ProofOracleAttack<P> oracle)
   CheckmateRecorder::Tracer tracer("oracle attack ", record, 
 				   key, path, 0, 0);
 #endif
-  check_assert(state->getTurn() == P);
+  check_assert(state->turn() == P);
   check_assert(record);
   check_assert(! record->proofDisproof().isFinal());
   check_assert(! record->findLoop(path, table.getTwinTable()));
@@ -227,9 +227,9 @@ attack(CheckHashRecord *record, ProofOracleAttack<P> oracle)
   check_assert(oracle.isValid());
   record->isVisited = true;
 #ifdef CHECKMATE_DEBUG
-  const Square targetKingSquare
-    =(*state).template getKingSquare<PlayerTraits<P>::opponent>();
-  check_assert(! state->hasEffectBy(P,targetKingSquare)); // 逃げる手になっていなかった
+  const Square target_king_square
+    =(*state).template kingSquare<PlayerTraits<P>::opponent>();
+  check_assert(! state->hasEffectBy(P,target_king_square)); // 逃げる手になっていなかった
 #endif
   if (record->needMoveGeneration())
   {
@@ -391,8 +391,8 @@ defense(CheckHashRecord *record, ProofOracleDefense<P> oracle)
   check_assert(! record->isVisited);
   record->isVisited = true;
 #ifndef NDEBUG
-  const Square attack_king_position=(*state).template getKingSquare<P>();
-  const Square defense_king_position=(*state).template getKingSquare<PlayerTraits<P>::opponent>();
+  const Square attack_king_position=(*state).template kingSquare<P>();
+  const Square defense_king_position=(*state).template kingSquare<PlayerTraits<P>::opponent>();
   // 王手をかけたら自玉が取られる状態 or 王手になっていなかった場合
   // 今はないはず
   check_assert((attack_king_position.isPieceStand()
@@ -535,7 +535,7 @@ proofWin(state_t& state, const PathEncoding& path,
 	 const CheckHashRecord *record, Move& best_move)
 {
   const HashKey key(state);
-  if (state.getTurn() == BLACK)
+  if (state.turn() == BLACK)
   {
     ProofOracleAttack<BLACK> oracle(record);
     return proofWin(state, key, path, oracle, best_move);
@@ -553,7 +553,7 @@ proofLose(state_t& state, const PathEncoding& path,
 	  const CheckHashRecord *record, Move last_move)
 {
   const HashKey key(state);
-  if (state.getTurn() == BLACK)
+  if (state.turn() == BLACK)
   {
     ProofOracleDefense<WHITE> oracle(record);
     return proofLose(state, key, path, oracle, last_move);

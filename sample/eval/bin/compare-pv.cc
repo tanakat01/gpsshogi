@@ -69,7 +69,7 @@ public:
       return;
     const int eval_main = evaluate(*state, pv_main);
     const int eval_pass = evaluate(*state, pv_pass);
-    if (eval::betterThan(state->getTurn(), eval_pass, eval_main)) {
+    if (eval::betterThan(state->turn(), eval_pass, eval_main)) {
       std::cout << *state;
       std::cout << eval_main << ' ' << pv_main
 		<< eval_pass << ' ' << pv_pass << "\n";
@@ -122,7 +122,7 @@ public:
   { 
     this->state = &state;
     values.clear();
-    turn = state.getTurn();
+    turn = state.turn();
     next_move = moves[next];
   }
   void add(const gpsshogi::PVVector& pv)

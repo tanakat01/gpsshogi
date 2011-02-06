@@ -52,9 +52,9 @@ static bool isCheckmate(const char *org, const char *similar)
 
   DualCheckmateSearcher<> checker(limit);
   checker.setVerbose(! isShortTest);
-  CheckHashTable& table = checker.getTable(state.getTurn());
+  CheckHashTable& table = checker.getTable(state.turn());
   Move check_move;
-  PathEncoding path(state.getTurn());
+  PathEncoding path(state.turn());
   AttackOracleAges oracle_age;
   const bool win = checker.isWinningState(limit, e_state, e_state.getHash(),
 					  path, check_move, oracle_age);
@@ -680,7 +680,7 @@ void OracleProverTest::testCheck()
   checker.setVerbose(!isShortTest);
   CheckHashTable& table = checker.getTable(WHITE);
   Move checkmate_move = Move::INVALID();
-  const PathEncoding path(e_state.getTurn());
+  const PathEncoding path(e_state.turn());
   AttackOracleAges oracle_age;
   const bool win = checker.isWinningState<WHITE>
     (500, e_state, e_state.getHash(), path, checkmate_move, oracle_age);

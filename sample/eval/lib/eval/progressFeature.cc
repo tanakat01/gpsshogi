@@ -390,7 +390,7 @@ namespace gpsshogi
     static int index(const Player player, const Square king,
 		     const Piece piece)
     {
-      return index(player, king, piece.ptype(), piece.position());
+      return index(player, king, piece.ptype(), piece.square());
     }
     size_t maxActive() const { return 160; }
     const std::string name() const { return "ProgressPieceKingRelative"; };
@@ -398,12 +398,12 @@ namespace gpsshogi
 			 index_list_t &diffs, int offset) const
     {
       const CArray<Square,2> kings = {{ 
-	  state.getKingSquare(BLACK),
-	  state.getKingSquare(WHITE),
+	  state.kingSquare(BLACK),
+	  state.kingSquare(WHITE),
 	}};
       for (int i = 0; i < osl::Piece::SIZE; ++i)
       {
-	const osl::Piece piece = state.getPieceOf(i);
+	const osl::Piece piece = state.pieceOf(i);
 	if (piece.ptype() == osl::KING || !piece.isOnBoard())
 	  continue;
 	Player pl = piece.owner();
@@ -445,8 +445,8 @@ namespace gpsshogi
 		  int &pawn, int &non_pawn) const
     {
       PieceMask mask = (state.effectedMask(PlayerTraits<Attacked>::opponent) &
-			state.getOnBoardMask(Attacked));
-      mask.reset(state.getKingPiece<Attacked>().number());
+			state.piecesOnBoard(Attacked));
+      mask.reset(state.kingPiece<Attacked>().number());
       mask_t black_ppawn = (state.promotedPieces().getMask<PAWN>() &
 			    mask.selectBit<PAWN>());
 
@@ -495,7 +495,7 @@ namespace gpsshogi
       PieceVector pieces;
       while (attacked.any())
       {
-	const Piece piece = state.getPieceOf(attacked.takeOneBit());
+	const Piece piece = state.pieceOf(attacked.takeOneBit());
 	pieces.push_back(piece);
       }
       for (size_t i=0; i+1<pieces.size(); ++i) {
@@ -509,15 +509,15 @@ namespace gpsshogi
     void featuresNonUniq(const NumEffectState &state,
 			 index_list_t &features, int offset) const
     {
-      PieceMask black_attacked = state.effectedMask(WHITE) & state.getOnBoardMask(BLACK);
-      black_attacked.reset(state.getKingPiece<BLACK>().number());
+      PieceMask black_attacked = state.effectedMask(WHITE) & state.piecesOnBoard(BLACK);
+      black_attacked.reset(state.kingPiece<BLACK>().number());
       mask_t black_ppawn = state.promotedPieces().getMask<PAWN>() & black_attacked.selectBit<PAWN>();
       black_attacked.clearBit<PAWN>();
       black_attacked.orMask(PtypeFuns<PAWN>::indexNum, black_ppawn);
       countOne(black_attacked, state, features, offset);
 
-      PieceMask white_attacked = state.effectedMask(BLACK) & state.getOnBoardMask(WHITE);
-      white_attacked.reset(state.getKingPiece<WHITE>().number());
+      PieceMask white_attacked = state.effectedMask(BLACK) & state.piecesOnBoard(WHITE);
+      white_attacked.reset(state.kingPiece<WHITE>().number());
       mask_t white_ppawn = state.promotedPieces().getMask<PAWN>() & white_attacked.selectBit<PAWN>();
       white_attacked.clearBit<PAWN>();
       white_attacked.orMask(PtypeFuns<PAWN>::indexNum, white_ppawn);
@@ -542,9 +542,9 @@ namespace gpsshogi
     static int index1(const NumEffectState &state, Piece piece)
     {
       const Ptype attack_ptype
-	= state.findCheapThreat(alt(piece.owner()), piece.position()).ptype();
+	= state.findCheapThreat(alt(piece.owner()), piece.square()).ptype();
       const bool has_support = state.hasEffectBy(piece.owner(),
-						 piece.position());
+						 piece.square());
       return (piece.ptype() + 
 	      (has_support ? 0 : PTYPE_SIZE)) * PTYPE_SIZE + attack_ptype;
     }

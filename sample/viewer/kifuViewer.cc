@@ -397,7 +397,7 @@ public:
 	new OnlineViewItem(pvList, depth, elapsed, node_count, 
 			   value,
 			   codec->toUnicode(euc_pv.c_str(), euc_pv.length())+additional_message,
-			   root.getTurn());
+			   root.turn());
       pvList->sort();
       pvList->setUpdatesEnabled(true);
       pvList->ensureItemVisible(item);

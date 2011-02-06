@@ -364,9 +364,9 @@ static bool isNoCheckmate(const char *org, const char *similar)
   const size_t limit = 100000;
   DualCheckmateSearcher<> checker(limit);
   checker.setVerbose(!isShortTest);
-  CheckHashTable& table = checker.getTable(state.getTurn());
+  CheckHashTable& table = checker.getTable(state.turn());
   Move check_move;
-  const PathEncoding path(state.getTurn());
+  const PathEncoding path(state.turn());
   AttackOracleAges oracle_age;
   const bool win = checker.isWinningState(limit, state, state.getHash(), path, check_move,
 					  oracle_age);
@@ -381,8 +381,8 @@ static bool isNoCheckmate(const char *org, const char *similar)
   HashEffectState state2(CsaString(similar).getInitialState());
   OracleDisprover<CheckHashTable> disprover(table);
 
-  PathEncoding path2(alt(state2.getTurn()));
-  path2.pushMove(Move(Square(5,5),PAWN,alt(state2.getTurn())));
+  PathEncoding path2(alt(state2.turn()));
+  path2.pushMove(Move(Square(5,5),PAWN,alt(state2.turn())));
   CPPUNIT_ASSERT(path != path2);
   
   const bool result = disprover.proofNoCheckmate(state2, path2, record, path);

@@ -111,7 +111,7 @@ getState() const
 osl::Player BoardEditor::
 turn() const
 {
-  return board->getState().getTurn();
+  return board->getState().turn();
 }
 
 osl::state::SimpleState BoardEditor::

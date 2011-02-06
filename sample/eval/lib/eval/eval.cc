@@ -125,7 +125,7 @@ PieceEval::eval(const NumEffectState& state) const
 {
   int sum = 0;
   for (int i=0; i<Piece::SIZE; ++i) {
-    const Piece piece = state.getPieceOf(i);
+    const Piece piece = state.pieceOf(i);
     sum += value(piece.ptypeO());
   }
   return sum;
@@ -187,7 +187,7 @@ PieceEval::differential(const NumEffectState& state, size_t index) const
   double result = 0.0;
   for (int i=Ptype_Table.getIndexMin(unpromote(ptype)); 
        i<Ptype_Table.getIndexLimit(unpromote(ptype)); ++i) {
-    const Piece piece = state.getPieceOf(i);
+    const Piece piece = state.pieceOf(i);
     if (piece.ptype() != ptype) // promote
       continue;
 	
@@ -585,7 +585,7 @@ RichEval::showEvalSummary(const NumEffectState& state) const
   for (int y=1; y<=9; ++y) {
     for (int x=9; x>=1; --x) {
       const Square position(x,y);
-      const Piece piece = state.getPieceOnBoard(position);
+      const Piece piece = state.pieceOnBoard(position);
       if (piece.isPiece())
 	std::cerr << std::setw(4) << pieceValue(state, piece);
       else

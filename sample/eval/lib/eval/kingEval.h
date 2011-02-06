@@ -35,7 +35,7 @@ namespace gpsshogi
     static int index(const Player player, const Square king,
 		     const Piece piece)
     {
-      return index(player, king, piece.ptype(), piece.position());
+      return index(player, king, piece.ptype(), piece.square());
     }
     size_t maxActive() const { return 160; }
     const std::string name() const { return "PieceKingRelativeBoth"; };
@@ -121,7 +121,7 @@ namespace gpsshogi
   protected:
     int index(const NumEffectState &state, const Piece piece) const
     {
-      return index(state, piece.ptypeO(), piece.position());
+      return index(state, piece.ptypeO(), piece.square());
     }
     int index(const NumEffectState &state,
 		      const PtypeO ptypeO, const Square position) const;
@@ -174,7 +174,7 @@ namespace gpsshogi
   protected:
     int index(const NumEffectState &state, const Piece piece) const
     {
-      return index(state, piece.ptypeO(), piece.position());
+      return index(state, piece.ptypeO(), piece.square());
     }
     int index(const NumEffectState &state,
 	      const PtypeO ptypeO, const Square position) const;
@@ -532,7 +532,7 @@ namespace gpsshogi
       int &king_y)
     {
       const Player king_player = alt(attack);
-      const Square king = state.getKingSquare(king_player);
+      const Square king = state.kingSquare(king_player);
       if (king_player == BLACK)
 	king_y = king.y();
       else
@@ -550,11 +550,11 @@ namespace gpsshogi
 	{
 	  const Square target(x, y);
 	  count += state.countEffect(attack, target);
-	  mask = mask | state.getEffect(target);
+	  mask = mask | state.effectAt(target);
 	}
       }
       effect = std::min(63, count);
-      mask = mask & state.getOnBoardMask(attack);
+      mask = mask & state.piecesOnBoard(attack);
       piece = std::min(16,  mask.countBit());
     }
   };
@@ -593,7 +593,7 @@ namespace gpsshogi
       int &king_y)
     {
       const Player king_player = alt(attack);
-      const Square king = state.getKingSquare(king_player);
+      const Square king = state.kingSquare(king_player);
       if (king_player == BLACK)
 	king_y = king.y();
       else
@@ -609,10 +609,10 @@ namespace gpsshogi
 	for (int x = min_x; x <= max_x; ++x)
 	{
 	  const Square target(x, y);
-	  mask = mask | state.getEffect(target);
+	  mask = mask | state.effectAt(target);
 	}
       }
-      mask = mask & state.getOnBoardMask(attack);
+      mask = mask & state.piecesOnBoard(attack);
       piece = std::min(16,  mask.countBit());
       mask = mask & state.effectedMask(attack);
       supported = std::min(16, mask.countBit());
@@ -737,8 +737,8 @@ namespace gpsshogi
     static int index(const NumEffectState &state, Square target,
 		     Player defense)
     {
-      const Square king = state.getKingSquare(defense);
-      const Piece piece = state.getPieceAt(target);
+      const Square king = state.kingSquare(defense);
+      const Piece piece = state.pieceAt(target);
       // [0, 2]
       const int rel_x = std::abs(king.x() - target.x());
       // [-2, +2]
@@ -800,8 +800,8 @@ namespace gpsshogi
     static int index(const NumEffectState &state, Square target,
 		     Player defense)
     {
-      const Square king = state.getKingSquare(defense);
-      const Piece piece = state.getPieceAt(target);
+      const Square king = state.kingSquare(defense);
+      const Piece piece = state.pieceAt(target);
       // [-2, 2]
       int rel_x = king.x() - target.x();
       // [-2, +2]
@@ -862,8 +862,8 @@ namespace gpsshogi
     static int index(const NumEffectState &state, Square target,
 		     Player defense)
     {
-      const Square king = state.getKingSquare(defense);
-      const Piece piece = state.getPieceAt(target);
+      const Square king = state.kingSquare(defense);
+      const Piece piece = state.pieceAt(target);
       // [-2, 2]
       int rel_x = king.x() - target.x();
       // [-2, +2]
@@ -1056,7 +1056,7 @@ namespace gpsshogi
     int index(const Player player, const Square king,
 	      const Piece piece) const
     {
-      return index(player, king, piece.ptype(), piece.position());
+      return index(player, king, piece.ptype(), piece.square());
     }
   public:
     PieceKingRelativeNoSupport() : FeaturesOneNonUniq(ONE_DIM * 2) { }
@@ -1086,7 +1086,7 @@ namespace gpsshogi
     template <Player KingPlayer>
     static int index(const Piece p, const Square king) 
     {
-      return index<KingPlayer>(p.ptypeO(), p.position(), king);
+      return index<KingPlayer>(p.ptypeO(), p.square(), king);
     }
 
     template <Player KingPlayer>
@@ -1377,7 +1377,7 @@ namespace gpsshogi
     template <Player Defense>
     static int effectVertical(const NumEffectState &state, int index)
     {
-      Square king = state.getKingSquare<Defense>();
+      Square king = state.kingSquare<Defense>();
       int result = 0;
       const int x = king.x() + (Defense == BLACK ? -2 + index : 2 - index);
       for (int y_diff = -2; y_diff <= 2; ++y_diff)
@@ -1440,7 +1440,7 @@ namespace gpsshogi
     template <Player Defense>
     static int effectVertical(const NumEffectState &state, int index)
     {
-      Square king = state.getKingSquare<Defense>();
+      Square king = state.kingSquare<Defense>();
       int result = 0;
       const int x = king.x() + (Defense == BLACK ? -2 + index : 2 - index);
       for (int y_diff = -2; y_diff <= 2; ++y_diff)
@@ -1516,7 +1516,7 @@ namespace gpsshogi
     template <Player Defense>
     static int effectVertical(const NumEffectState &state, int index)
     {
-      Square king = state.getKingSquare<Defense>();
+      Square king = state.kingSquare<Defense>();
       int result = 0;
       const int x = king.x() + (Defense == BLACK ? -2 + index : 2 - index);
       for (int y_diff = -2; y_diff <= 2; ++y_diff)
@@ -1615,7 +1615,7 @@ namespace gpsshogi
     template <Player Defense>
     static int effectVertical(const NumEffectState &state, int index)
     {
-      Square king = state.getKingSquare<Defense>();
+      Square king = state.kingSquare<Defense>();
       int result = 0;
       const int x = king.x() + (Defense == BLACK ? -2 + index : 2 - index);
       for (int y_diff = -2; y_diff <= 2; ++y_diff)
@@ -1624,7 +1624,7 @@ namespace gpsshogi
 	if (x >= 1 && x <= 9 && y >= 1 && y <= 9)
 	{
 	  const Square pos(x, y);
-	  const Piece piece = state.getPieceAt(pos);
+	  const Piece piece = state.pieceAt(pos);
 	  if (!state.hasEffectBy<PlayerTraits<Defense>::opponent>(pos) &&
 	      (piece.isEmpty() || piece.owner() != Defense))
 	  result |= (1 << (Defense == BLACK ? y_diff + 2 : -y_diff + 2));
@@ -1680,7 +1680,7 @@ namespace gpsshogi
     template <Player Defense>
     static int effectVertical(const NumEffectState &state, int index)
     {
-      Square king = state.getKingSquare<Defense>();
+      Square king = state.kingSquare<Defense>();
       int result = 0;
       const int x = king.x() + (Defense == BLACK ? -2 + index : 2 - index);
       for (int y_diff = -2; y_diff <= 2; ++y_diff)
@@ -1689,7 +1689,7 @@ namespace gpsshogi
 	if (x >= 1 && x <= 9 && y >= 1 && y <= 9)
 	{
 	  const Square pos(x, y);
-	  const Piece piece = state.getPieceAt(pos);
+	  const Piece piece = state.pieceAt(pos);
 	  if (!state.hasEffectBy<PlayerTraits<Defense>::opponent>(pos) &&
 	      (piece.isEmpty() || piece.owner() != Defense))
 	  result |= (1 << (Defense == BLACK ? y_diff + 2 : -y_diff + 2));
@@ -1753,7 +1753,7 @@ namespace gpsshogi
     template <Player Defense>
     static int effectVertical(const NumEffectState &state, int index)
     {
-      Square king = state.getKingSquare<Defense>();
+      Square king = state.kingSquare<Defense>();
       int result = 0;
       const int x = king.x() + (Defense == BLACK ? -2 + index : 2 - index);
       for (int y_diff = -2; y_diff <= 2; ++y_diff)
@@ -1762,7 +1762,7 @@ namespace gpsshogi
 	if (x >= 1 && x <= 9 && y >= 1 && y <= 9)
 	{
 	  const Square pos(x, y);
-	  const Piece piece = state.getPieceAt(pos);
+	  const Piece piece = state.pieceAt(pos);
 	  if (!state.hasEffectBy<PlayerTraits<Defense>::opponent>(pos) &&
 	      (piece.isEmpty() || piece.owner() != Defense))
 	  result |= (1 << (Defense == BLACK ? y_diff + 2 : -y_diff + 2));
@@ -1823,7 +1823,7 @@ namespace gpsshogi
       int &attacked_count)
     {
       const Player Defense = PlayerTraits<Attack>::opponent;
-      const Square king = state.getKingSquare<Defense>();
+      const Square king = state.kingSquare<Defense>();
       const int min_x = std::max(1, king.x() - 2);
       const int max_x = std::min(9, king.x() + 2);
       const int min_y = std::max(1, king.y() - 2);
@@ -1835,10 +1835,10 @@ namespace gpsshogi
 	for (int x = min_x; x <= max_x; ++x)
 	{
 	  const Square target(x, y);
-	  mask = mask | state.getEffect(target);
+	  mask = mask | state.effectAt(target);
 	}
       }
-      mask = mask & state.getOnBoardMask(Attack);
+      mask = mask & state.piecesOnBoard(Attack);
       const PieceMask promoted_mask = (mask & state.promotedPieces());
       with_knight = (mask & ~state.promotedPieces()).selectBit<KNIGHT>().any();
       mask.clearBit<KNIGHT>();
@@ -1855,17 +1855,17 @@ namespace gpsshogi
       // mask without small pieces is better or mask with small pieces
       // is better?
       PieceMask attacked =
-	state.effectedMask(Attack) & state.getOnBoardMask(Defense);
+	state.effectedMask(Attack) & state.piecesOnBoard(Defense);
       attacked.clearBit<KNIGHT>();
       attacked.clearBit<LANCE>();
       attacked.clearBit<PAWN>();
       PieceMask attacking;
       while (attacked.any())
       {
-	const Piece piece = state.getPieceOf(attacked.takeOneBit());
-	attacking = attacking | state.getEffect(piece.position());
+	const Piece piece = state.pieceOf(attacked.takeOneBit());
+	attacking = attacking | state.effectAt(piece.square());
       }
-      attacking = (attacking & state.getOnBoardMask(Attack) & ~mask);
+      attacking = (attacking & state.piecesOnBoard(Attack) & ~mask);
       attacked_count = std::min(5, attacking.countBit());
     }
   };
@@ -1898,7 +1898,7 @@ namespace gpsshogi
       int &attacked_count)
     {
       const Player Defense = PlayerTraits<Attack>::opponent;
-      const Square king = state.getKingSquare<Defense>();
+      const Square king = state.kingSquare<Defense>();
       const int min_x = std::max(1, king.x() - 2);
       const int max_x = std::min(9, king.x() + 2);
       const int min_y = std::max(1, king.y() - 2);
@@ -1910,10 +1910,10 @@ namespace gpsshogi
 	for (int x = min_x; x <= max_x; ++x)
 	{
 	  const Square target(x, y);
-	  mask = mask | state.getEffect(target);
+	  mask = mask | state.effectAt(target);
 	}
       }
-      mask = mask & state.getOnBoardMask(Attack);
+      mask = mask & state.piecesOnBoard(Attack);
       const PieceMask promoted_mask = (mask & state.promotedPieces());
       with_knight = (mask & ~state.promotedPieces()).selectBit<KNIGHT>().any();
       mask.clearBit<KNIGHT>();
@@ -1930,17 +1930,17 @@ namespace gpsshogi
       // mask without small pieces is better or mask with small pieces
       // is better?
       PieceMask attacked =
-	state.effectedMask(Attack) & state.getOnBoardMask(Defense);
+	state.effectedMask(Attack) & state.piecesOnBoard(Defense);
       attacked.clearBit<KNIGHT>();
       attacked.clearBit<LANCE>();
       attacked.clearBit<PAWN>();
       PieceMask attacking;
       while (attacked.any())
       {
-	const Piece piece = state.getPieceOf(attacked.takeOneBit());
-	attacking = attacking | state.getEffect(piece.position());
+	const Piece piece = state.pieceOf(attacked.takeOneBit());
+	attacking = attacking | state.effectAt(piece.square());
       }
-      attacking = (attacking & state.getOnBoardMask(Attack) & ~mask);
+      attacking = (attacking & state.piecesOnBoard(Attack) & ~mask);
       attacked_count = std::min(5, attacking.countBit());
     }
   };
@@ -1964,7 +1964,7 @@ namespace gpsshogi
       int &defense_count)
     {
       const Player Defense = PlayerTraits<Attack>::opponent;
-      const Square king = state.getKingSquare<Defense>();
+      const Square king = state.kingSquare<Defense>();
       const int min_x = std::max(1, king.x() - 2);
       const int max_x = std::min(9, king.x() + 2);
       const int min_y = std::max(1, king.y() - 2);
@@ -1976,11 +1976,11 @@ namespace gpsshogi
 	for (int x = min_x; x <= max_x; ++x)
 	{
 	  const Square target(x, y);
-	  mask = mask | state.getEffect(target);
+	  mask = mask | state.effectAt(target);
 	}
       }
-      PieceMask attack_mask = mask & state.getOnBoardMask(Attack);
-      PieceMask defense_mask = mask & state.getOnBoardMask(Defense);
+      PieceMask attack_mask = mask & state.piecesOnBoard(Attack);
+      PieceMask defense_mask = mask & state.piecesOnBoard(Defense);
       const PieceMask attack_promoted_mask = (attack_mask & state.promotedPieces());
       attack_mask.clearBit<KNIGHT>();
       attack_mask.clearBit<LANCE>();

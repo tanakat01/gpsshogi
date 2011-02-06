@@ -8,18 +8,18 @@ SilverRetreat::canRetreat(const osl::state::NumEffectState &state,
   if (!silver.isOnBoard() || silver.isPromoted())
     return true;
 
-  if ((silver.owner() == BLACK && silver.position().y() != 9) ||
-      (silver.owner() == WHITE && silver.position().y() != 1))
+  if ((silver.owner() == BLACK && silver.square().y() != 9) ||
+      (silver.owner() == WHITE && silver.square().y() != 1))
   {
     Square dl = Board_Table.nextSquare(silver.owner(),
-					   silver.position(), DL);
+					   silver.square(), DL);
     Square dr = Board_Table.nextSquare(silver.owner(),
-					   silver.position(), DR);
+					   silver.square(), DR);
     if ((!dl.isOnBoard() ||
-	 state.getPieceAt(dl).isOnBoardByOwner(silver.owner()) ||
+	 state.pieceAt(dl).isOnBoardByOwner(silver.owner()) ||
 	 state.hasEffectBy(alt(silver.owner()), dl)) &&
 	(!dr.isOnBoard() ||
-	 state.getPieceAt(dr).isOnBoardByOwner(silver.owner()) ||
+	 state.pieceAt(dr).isOnBoardByOwner(silver.owner()) ||
 	 state.hasEffectBy(alt(silver.owner()), dr)))
     {
       return false;
@@ -36,13 +36,13 @@ SilverRetreat::eval(const osl::state::NumEffectState &state, const MultiWeights&
   for (int i = PtypeTraits<SILVER>::indexMin;
        i < PtypeTraits<SILVER>::indexLimit; ++i)
   {
-    const Piece silver = state.getPieceOf(i);
+    const Piece silver = state.pieceOf(i);
     if (!canRetreat(state, silver))
     {
       if (silver.owner() == BLACK)
-	result += weights.value(index(silver.owner(), silver.position()));
+	result += weights.value(index(silver.owner(), silver.square()));
       else
-	result -= weights.value(index(silver.owner(), silver.position()));
+	result -= weights.value(index(silver.owner(), silver.square()));
     }
   }
   return result;
@@ -58,13 +58,13 @@ SilverRetreat::featuresNonUniq(const osl::state::NumEffectState &state,
   for (int i = PtypeTraits<SILVER>::indexMin;
        i < PtypeTraits<SILVER>::indexLimit; ++i)
   {
-    const Piece silver = state.getPieceOf(i);
+    const Piece silver = state.pieceOf(i);
     if (!canRetreat(state, silver))
     {
       if (silver.owner() == BLACK)
-	++feature_count[index(silver.owner(), silver.position())];
+	++feature_count[index(silver.owner(), silver.square())];
       else
-	--feature_count[index(silver.owner(), silver.position())];
+	--feature_count[index(silver.owner(), silver.square())];
     }
   }
   for (size_t i = 0; i < feature_count.size(); ++i)
@@ -98,12 +98,12 @@ GoldRetreat::canRetreat(const osl::state::NumEffectState &state,
   if (!gold.isOnBoard())
     return true;
 
-  if ((gold.owner() == BLACK && gold.position().y() != 9) ||
-      (gold.owner() == WHITE && gold.position().y() != 1))
+  if ((gold.owner() == BLACK && gold.square().y() != 9) ||
+      (gold.owner() == WHITE && gold.square().y() != 1))
   {
     Square d = Board_Table.nextSquare(gold.owner(),
-					  gold.position(), D);
-    if ((state.getPieceAt(d).isOnBoardByOwner(gold.owner()) ||
+					  gold.square(), D);
+    if ((state.pieceAt(d).isOnBoardByOwner(gold.owner()) ||
 	 state.hasEffectBy(alt(gold.owner()), d)))
     {
       return false;
@@ -120,13 +120,13 @@ GoldRetreat::eval(const osl::state::NumEffectState &state, const MultiWeights& w
   for (int i = PtypeTraits<GOLD>::indexMin;
        i < PtypeTraits<GOLD>::indexLimit; ++i)
   {
-    const Piece gold = state.getPieceOf(i);
+    const Piece gold = state.pieceOf(i);
     if (!canRetreat(state, gold))
     {
       if (gold.owner() == BLACK)
-	result += weights.value(index(gold.owner(), gold.position()));
+	result += weights.value(index(gold.owner(), gold.square()));
       else
-	result -= weights.value(index(gold.owner(), gold.position()));
+	result -= weights.value(index(gold.owner(), gold.square()));
     }
   }
   return result;
@@ -142,13 +142,13 @@ GoldRetreat::featuresNonUniq(const osl::state::NumEffectState &state,
   for (int i = PtypeTraits<GOLD>::indexMin;
        i < PtypeTraits<GOLD>::indexLimit; ++i)
   {
-    const Piece gold = state.getPieceOf(i);
+    const Piece gold = state.pieceOf(i);
     if (!canRetreat(state, gold))
     {
       if (gold.owner() == BLACK)
-	++feature_count[index(gold.owner(), gold.position())];
+	++feature_count[index(gold.owner(), gold.square())];
       else
-	--feature_count[index(gold.owner(), gold.position())];
+	--feature_count[index(gold.owner(), gold.square())];
     }
   }
   for (size_t i = 0; i < feature_count.size(); ++i)
@@ -184,15 +184,15 @@ GoldSideMove::canMove(const osl::state::NumEffectState &state,
     return true;
   {
     Square r = Board_Table.nextSquare(gold.owner(),
-					  gold.position(), R);
+					  gold.square(), R);
     Square l = Board_Table.nextSquare(gold.owner(),
-					  gold.position(), L);
+					  gold.square(), L);
     // check effect is from lesser pieces?
     if ((!r.isOnBoard() ||
-	 state.getPieceAt(r).isOnBoardByOwner(gold.owner()) ||
+	 state.pieceAt(r).isOnBoardByOwner(gold.owner()) ||
 	 state.hasEffectBy(alt(gold.owner()), r)) &&
 	(!l.isOnBoard() ||
-	 state.getPieceAt(l).isOnBoardByOwner(gold.owner()) ||
+	 state.pieceAt(l).isOnBoardByOwner(gold.owner()) ||
 	 state.hasEffectBy(alt(gold.owner()), l)))
     {
       return false;
@@ -209,12 +209,12 @@ GoldSideMove::featuresOneNonUniq(
   for (int i = PtypeTraits<GOLD>::indexMin;
        i < PtypeTraits<GOLD>::indexLimit; ++i)
   {
-    const Piece gold = state.getPieceOf(i);
+    const Piece gold = state.pieceOf(i);
     const int weight = (gold.owner() == BLACK ? 1 : -1);
     if (!canMove(state, gold))
     {
-      features.add(indexX(gold.position()), weight);
-      features.add(indexY(gold.owner(), gold.position()), weight);
+      features.add(indexX(gold.square()), weight);
+      features.add(indexY(gold.owner(), gold.square()), weight);
     }
   }
 }
@@ -224,7 +224,7 @@ std::pair<int,int> gpsshogi::
 SilverFork::matchRook(const NumEffectState& state, Piece rook,
 		      const CArray<bool,2>& has_silver)
 {
-  const Square sq = rook.position();
+  const Square sq = rook.square();
   if (rook.isPromoted() || sq.isPieceStand())
     return std::make_pair(0,0);
   const Player owner = rook.owner();
@@ -235,9 +235,9 @@ SilverFork::matchRook(const NumEffectState& state, Piece rook,
     }};
   for (size_t i=0; i<offset.size(); ++i) {
     const Square next = sq+offset[i], next2 = next+offset[i];
-    if (! state.getPieceAt(next).isEmpty() || state.hasEffectBy(owner, next))
+    if (! state.pieceAt(next).isEmpty() || state.hasEffectBy(owner, next))
       continue;
-    const Piece p = state.getPieceAt(next2);
+    const Piece p = state.pieceAt(next2);
     if (! p.isOnBoardByOwner(owner)) 
       continue;
     if (p.ptype() == ROOK)
@@ -252,7 +252,7 @@ std::pair<int,int> gpsshogi::
 SilverFork::matchGold(const NumEffectState& state, Piece gold,
 		      const CArray<bool,2>& has_silver)
 {
-  const Square sq = gold.position();
+  const Square sq = gold.square();
   if (sq.isPieceStand())
     return std::make_pair(0,0);
   const Player owner = gold.owner();
@@ -264,13 +264,13 @@ SilverFork::matchGold(const NumEffectState& state, Piece gold,
   const bool guarded = state.hasEffectBy(owner, sq);
   for (size_t i=0; i<offset.size(); ++i) {
     const Square next = sq+offset[i], next2 = next+offset[i];
-    const Piece np = state.getPieceAt(next);
+    const Piece np = state.pieceAt(next);
     if (np.isEdge())
       continue;
     const Square next_down = next + Board_Table.getOffset(owner, D);
-    if (! state.getPieceAt(next_down).isEmpty() || state.hasEffectBy(owner, next_down))
+    if (! state.pieceAt(next_down).isEmpty() || state.hasEffectBy(owner, next_down))
       continue;
-    const Piece p = state.getPieceAt(next2);
+    const Piece p = state.pieceAt(next2);
     if (! p.isOnBoardByOwner(owner))
       continue;
     if (p.ptype() == ROOK || p.ptype() == GOLD) {
@@ -292,11 +292,11 @@ SilverFork::featuresOneNonUniq
     }};
   if (! has_silver[BLACK] && ! has_silver[WHITE])
     return;
-  const Player turn = state.getTurn();
+  const Player turn = state.turn();
   for (int i = PtypeTraits<ROOK>::indexMin;
        i < PtypeTraits<ROOK>::indexLimit; ++i) 
   {
-    const Piece rook = state.getPieceOf(i);
+    const Piece rook = state.pieceOf(i);
     std::pair<int,int> match = matchRook(state, rook, has_silver);
     if (! match.first)
       continue;
@@ -305,7 +305,7 @@ SilverFork::featuresOneNonUniq
   for (int i = PtypeTraits<GOLD>::indexMin;
        i < PtypeTraits<GOLD>::indexLimit; ++i) 
   {
-    const Piece gold = state.getPieceOf(i);
+    const Piece gold = state.pieceOf(i);
     std::pair<int,int> match = matchGold(state, gold, has_silver);
     if (! match.first)
       continue;
@@ -322,7 +322,7 @@ BishopRookFork::findDropInLine(const NumEffectState& state, Player defense,
   Offset offset = Board_Table.getShortOffset(Offset32(b,a));
   bool drop_position_found = false;
   Square sq=a+offset;
-  for (Piece p=state.getPieceAt(sq); p.isEmpty(); sq+=offset, p=state.getPieceAt(sq))
+  for (Piece p=state.pieceAt(sq); p.isEmpty(); sq+=offset, p=state.pieceAt(sq))
   {
     drop_position_found |= ! state.hasEffectBy(defense, sq)
       || (state.hasEffectBy(alt(defense), sq)
@@ -336,7 +336,7 @@ BishopRookFork::testCenter(const NumEffectState& state, Player defense,
 			   const Square a, const Square b, Piece king,
 			   Square center)
 {
-  const Piece p = state.getPieceAt(center);
+  const Piece p = state.pieceAt(center);
   if (! p.isEmpty() 
       || (state.hasEffectBy(defense, center)
 	  && (! state.hasEffectBy(alt(defense), center)
@@ -354,7 +354,7 @@ BishopRookFork::isBishopForkSquare(const NumEffectState& state, Player defense,
   if ((cx + cy) % 2)
     return false;
   const int p = (cx+cy)/2, q = (cx-cy)/2;
-  const Piece king = state.getKingPiece(defense);
+  const Piece king = state.kingPiece(defense);
   if (p == 0 || q == 0) 
     return findDropInLine(state, defense, a, b, king);
 
@@ -375,7 +375,7 @@ bool gpsshogi::
 BishopRookFork::isRookForkSquare(const NumEffectState& state, Player defense, 
 				   const Square a, const Square b)
 {
-  const Piece king = state.getKingPiece(defense);
+  const Piece king = state.kingPiece(defense);
   const CArray<Square,2> centers = {{
       Square(a.x(), b.y()), Square(b.x(), a.y())
     }};
@@ -405,7 +405,7 @@ BishopRookFork::featuresOneNonUniq
   if (has_bishop[BLACK] + has_bishop[WHITE]
       + has_rook[BLACK] + has_rook[WHITE] == 0)
     return;
-  const Player turn = state.getTurn();
+  const Player turn = state.turn();
   CArray<PieceVector,2> pieces;
   {
     PieceMask notcovered = ~state.effectedMask(alt(turn)); 
@@ -414,9 +414,9 @@ BishopRookFork::featuresOneNonUniq
     notcovered.setBit<KING>();
     for (int z=0; z<2; ++z) 
     {
-      PieceMask target = notcovered & state.getOnBoardMask(indexToPlayer(z));
+      PieceMask target = notcovered & state.piecesOnBoard(indexToPlayer(z));
       while (target.any())
-	pieces[z].push_back(state.getPieceOf(target.takeOneBit()));
+	pieces[z].push_back(state.pieceOf(target.takeOneBit()));
     }
   }
   for (int z=0; z<2; ++z) 	// owner of target pieces
@@ -433,13 +433,13 @@ BishopRookFork::featuresOneNonUniq
 	const Piece pj = pieces[z][j];
 	assert(pj.isOnBoardByOwner(defense));
 	if (has_bishop[alt(defense)] 
-	    && isBishopForkSquare(state, defense, pi.position(), pj.position()))
+	    && isBishopForkSquare(state, defense, pi.square(), pj.square()))
 	{
 	  const int index = bishopIndex(pi.ptype(), pj.ptype())*2 + (defense == turn);
 	  features.add(index, playerToMul(defense));
 	}
 	if (has_rook[alt(defense)] 
-	    && isRookForkSquare(state, defense, pi.position(), pj.position()))
+	    && isRookForkSquare(state, defense, pi.square(), pj.square()))
 	{
 	  const int index = rookIndex(pi.ptype(), pj.ptype())*2 + (defense == turn);
 	  features.add(index, playerToMul(defense));
@@ -458,7 +458,7 @@ KnightFork::isForkSquare(const NumEffectState& state, Player defense,
   if (abs(x0 -x1) != 2)
     return false;
   const Square drop = Square((x0+x1)/2, y);
-  return state.getPieceAt(drop).isEmpty() && ! state.hasEffectBy(defense, drop);
+  return state.pieceAt(drop).isEmpty() && ! state.hasEffectBy(defense, drop);
 }
 
 void gpsshogi::
@@ -474,16 +474,16 @@ KnightFork::featuresOneNonUniq
       has_knight[BLACK] 
       || (state.effectedMask(BLACK).selectBit<KNIGHT>() 
 	  & ~state.effectedMask(WHITE).selectBit<KNIGHT>() 
-	  & state.getOnBoardMask(WHITE).getMask(PtypeFuns<KNIGHT>::indexNum)).any(),
+	  & state.piecesOnBoard(WHITE).getMask(PtypeFuns<KNIGHT>::indexNum)).any(),
       has_knight[WHITE]
       || (state.effectedMask(WHITE).selectBit<KNIGHT>() 
 	  & ~state.effectedMask(BLACK).selectBit<KNIGHT>() 
-	  & state.getOnBoardMask(BLACK).getMask(PtypeFuns<KNIGHT>::indexNum)).any(),
+	  & state.piecesOnBoard(BLACK).getMask(PtypeFuns<KNIGHT>::indexNum)).any(),
     }};
   if (has_knight[BLACK] + has_knight[WHITE]
       + may_have_knight[BLACK] + may_have_knight[WHITE] == 0)
     return;
-  const Player turn = state.getTurn();
+  const Player turn = state.turn();
   CArray<CArray<PieceVector,10>,2> pieces;
   {
     PieceMask not_target;
@@ -492,11 +492,11 @@ KnightFork::featuresOneNonUniq
     not_target.setBit<KNIGHT>();
     for (int z=0; z<2; ++z) 
     {
-      PieceMask target = state.getOnBoardMask(indexToPlayer(z));
+      PieceMask target = state.piecesOnBoard(indexToPlayer(z));
       target &= ~not_target;
       while (target.any()) {
-	const Piece p = state.getPieceOf(target.takeOneBit());
-	pieces[z][p.position().y()].push_back(p);
+	const Piece p = state.pieceOf(target.takeOneBit());
+	pieces[z][p.square().y()].push_back(p);
       }
     }
   }
@@ -510,14 +510,14 @@ KnightFork::featuresOneNonUniq
       {
 	const Piece pi = pieces[z][y][i];
 	assert(pi.isOnBoardByOwner(defense));
-	assert(pi.position().y() == y);
+	assert(pi.square().y() == y);
 	for (size_t j=i+1; j<pieces[z][y].size(); ++j) 
 	{
 	  const Piece pj = pieces[z][y][j];
 	  assert(pj.isOnBoardByOwner(defense));
-	  assert(pj.position().y() == y);
+	  assert(pj.square().y() == y);
 	  if (! isForkSquare(state, defense, y - playerToMul(defense)*2,
-			       pi.position().x(), pj.position().x()))
+			       pi.square().x(), pj.square().x()))
 	    continue;
 	  int found = index(pi.ptype(), pj.ptype());
 	  if (! has_knight[alt(defense)])
@@ -537,7 +537,7 @@ bool gpsshogi::PawnAdvance::cantAdvance(const NumEffectState &state,
 					const Square position) const
 {
   assert(getPtype(ptypeO) == PAWN);
-  return state.getPieceAt(Board_Table.nextSquare(getOwner(ptypeO),
+  return state.pieceAt(Board_Table.nextSquare(getOwner(ptypeO),
 						   position,
 						   U)).isOnBoardByOwner(getOwner(ptypeO));
 }
@@ -549,13 +549,13 @@ osl::MultiInt gpsshogi::PawnAdvance::eval(const NumEffectState &state, const Mul
   for (int i = PtypeTraits<PAWN>::indexMin;
        i < PtypeTraits<PAWN>::indexLimit; ++i)
   {
-    const Piece pawn = state.getPieceOf(i);
+    const Piece pawn = state.pieceOf(i);
     if (pawn.isOnBoard() && !pawn.isPromoted() && cantAdvance(state, pawn))
     {
       if (pawn.owner() == BLACK)
-	result += weights.value(index(pawn.owner(), pawn.position()));
+	result += weights.value(index(pawn.owner(), pawn.square()));
       else
-	result -= weights.value(index(pawn.owner(), pawn.position()));
+	result -= weights.value(index(pawn.owner(), pawn.square()));
     }
   }
   return result;
@@ -589,33 +589,33 @@ PawnAdvance::evalWithUpdate(const osl::state::NumEffectState &state,
   }
   else if (captured != PTYPE_EMPTY)
   {
-    const Piece piece = state.getPieceAt(
+    const Piece piece = state.pieceAt(
       Board_Table.nextSquare(alt(moved.player()), moved.to(), D));
     if (piece.isOnBoardByOwner(alt(moved.player())) &&
 	piece.ptype() == PAWN)
       result += (moved.player() == BLACK)
-	? weights.value(index(piece.owner(), piece.position()))
-	: -weights.value(index(piece.owner(), piece.position()))
+	? weights.value(index(piece.owner(), piece.square()))
+	: -weights.value(index(piece.owner(), piece.square()))
 	;
   }
   if (!moved.isDrop())
   {
-    const Piece piece = state.getPieceAt(
+    const Piece piece = state.pieceAt(
       Board_Table.nextSquare(moved.player(), moved.from(), D));
     if (piece.isOnBoardByOwner(moved.player()) &&
 	piece.ptype() == PAWN)
       result -= (moved.player() == BLACK)
-	? weights.value(index(piece.owner(), piece.position()))
-	: -weights.value(index(piece.owner(), piece.position()));
+	? weights.value(index(piece.owner(), piece.square()))
+	: -weights.value(index(piece.owner(), piece.square()));
   }
   {
-    const Piece piece = state.getPieceAt(
+    const Piece piece = state.pieceAt(
       Board_Table.nextSquare(moved.player(), moved.to(), D));
     if (piece.isOnBoardByOwner(moved.player()) &&
 	piece.ptype() == PAWN)
       result += (moved.player() == BLACK)
-	? weights.value(index(piece.owner(), piece.position()))
-	: -weights.value(index(piece.owner(), piece.position()));
+	? weights.value(index(piece.owner(), piece.square()))
+	: -weights.value(index(piece.owner(), piece.square()));
   }
   return result;
 }
@@ -630,13 +630,13 @@ PawnAdvance::featuresNonUniq(const osl::state::NumEffectState &state,
   for (int i = PtypeTraits<PAWN>::indexMin;
        i < PtypeTraits<PAWN>::indexLimit; ++i)
   {
-    const Piece pawn = state.getPieceOf(i);
+    const Piece pawn = state.pieceOf(i);
     if (pawn.isOnBoard() && !pawn.isPromoted() && cantAdvance(state, pawn))
     {
       if (pawn.owner() == BLACK)
-	++feature_count[index(pawn.owner(), pawn.position())];
+	++feature_count[index(pawn.owner(), pawn.square())];
       else
-	--feature_count[index(pawn.owner(), pawn.position())];
+	--feature_count[index(pawn.owner(), pawn.square())];
     }
   }
   for (size_t i = 0; i < feature_count.size(); ++i)
@@ -676,9 +676,9 @@ bool gpsshogi::KnightAdvance::cantAdvance(const NumEffectState &state,
 						position,
 						UUR);
   return ((!uul.isOnBoard() ||
-	   state.getPieceAt(uul).isOnBoardByOwner(getOwner(ptypeO))) &&
+	   state.pieceAt(uul).isOnBoardByOwner(getOwner(ptypeO))) &&
 	  (!uur.isOnBoard() ||
-	   state.getPieceAt(uur).isOnBoardByOwner(getOwner(ptypeO))));
+	   state.pieceAt(uur).isOnBoardByOwner(getOwner(ptypeO))));
 }
 
 osl::MultiInt gpsshogi::KnightAdvance::eval(const NumEffectState &state, const MultiWeights& weights,
@@ -688,14 +688,14 @@ osl::MultiInt gpsshogi::KnightAdvance::eval(const NumEffectState &state, const M
   for (int i = PtypeTraits<KNIGHT>::indexMin;
        i < PtypeTraits<KNIGHT>::indexLimit; ++i)
   {
-    const Piece knight = state.getPieceOf(i);
+    const Piece knight = state.pieceOf(i);
     if (knight.isOnBoard() && !knight.isPromoted() &&
 	cantAdvance(state, knight))
     {
       if (knight.owner() == BLACK)
-	result += weights.value(knight.position().y() - 1);
+	result += weights.value(knight.square().y() - 1);
       else
-	result -= weights.value(9 - knight.position().y());
+	result -= weights.value(9 - knight.square().y());
     }
   }
   return result;
@@ -711,14 +711,14 @@ KnightAdvance::featuresNonUniq(const osl::state::NumEffectState &state,
   for (int i = PtypeTraits<KNIGHT>::indexMin;
        i < PtypeTraits<KNIGHT>::indexLimit; ++i)
   {
-    const Piece knight = state.getPieceOf(i);
+    const Piece knight = state.pieceOf(i);
     if (knight.isOnBoard() && !knight.isPromoted() &&
 	cantAdvance(state, knight))
     {
       if (knight.owner() == BLACK)
-	++feature_count[knight.position().y() - 1];
+	++feature_count[knight.square().y() - 1];
       else
-	--feature_count[9 - knight.position().y()];
+	--feature_count[9 - knight.square().y()];
     }
   }
   for (size_t i = 0; i < feature_count.size(); ++i)
@@ -751,11 +751,11 @@ bool gpsshogi::KnightCheck::canCheck(const NumEffectState &state,
 {
   const Player defense = king.owner();
   const Player offense = alt(defense);
-  const Square ul = Board_Table.nextSquare(defense, king.position(), UUL);
-  const Square ur = Board_Table.nextSquare(defense, king.position(), UUR);
+  const Square ul = Board_Table.nextSquare(defense, king.square(), UUL);
+  const Square ur = Board_Table.nextSquare(defense, king.square(), UUR);
   if (ul.isOnBoard())
   {
-    const Piece p = state.getPieceAt(ul);
+    const Piece p = state.pieceAt(ul);
     if (!state.hasEffectBy(defense, ul) &&
 	((p.isEmpty() && state.hasPieceOnStand<KNIGHT>(offense)) ||
 	 (!p.isOnBoardByOwner(offense) &&
@@ -764,7 +764,7 @@ bool gpsshogi::KnightCheck::canCheck(const NumEffectState &state,
   }
   if (ur.isOnBoard())
   {
-    const Piece p = state.getPieceAt(ur);
+    const Piece p = state.pieceAt(ur);
     if (!state.hasEffectBy(defense, ur) &&
 	((p.isEmpty() && state.hasPieceOnStand<KNIGHT>(offense)) ||
 	 (!p.isOnBoardByOwner(offense) &&
@@ -778,9 +778,9 @@ osl::MultiInt gpsshogi::KnightCheck::eval(const NumEffectState &state, const Mul
 					  CArray<MultiInt,2>& /*saved_state*/) const
 {
   int can_check = 0;
-  if (canCheck(state, state.getKingPiece<BLACK>()))
+  if (canCheck(state, state.kingPiece<BLACK>()))
     ++can_check;
-  if (canCheck(state, state.getKingPiece<WHITE>()))
+  if (canCheck(state, state.kingPiece<WHITE>()))
     --can_check;
   return EvalComponentStages::multiply(weights.value(0), can_check);
 }
@@ -791,9 +791,9 @@ void gpsshogi::KnightCheck::featuresNonUniq(
   int offset) const
 {
   int can_check = 0;
-  if (canCheck(state, state.getKingPiece<BLACK>()))
+  if (canCheck(state, state.kingPiece<BLACK>()))
     ++can_check;
-  if (canCheck(state, state.getKingPiece<WHITE>()))
+  if (canCheck(state, state.kingPiece<WHITE>()))
     --can_check;
   if (can_check != 0)
   {
@@ -814,12 +814,12 @@ KnightCheckY::featuresOneNonUniq(
   const NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &features) const
 {
-  const Piece black = state.getKingPiece<BLACK>();
+  const Piece black = state.kingPiece<BLACK>();
   if (KnightCheck::canCheck(state, black))
-    features.add(black.position().y() -1, 1);
-  const Piece white = state.getKingPiece<WHITE>();
+    features.add(black.square().y() -1, 1);
+  const Piece white = state.kingPiece<WHITE>();
   if (KnightCheck::canCheck(state, white))
-    features.add(9 - white.position().y(), -1);
+    features.add(9 - white.square().y(), -1);
 }
 
 void gpsshogi::KnightCheckY::showSummary(const Weights& w, std::ostream &os) const
@@ -838,8 +838,8 @@ osl::MultiInt gpsshogi::PawnDrop::eval(const NumEffectState &state, const MultiW
 				       CArray<MultiInt,2>& /*saved_state*/) const
 {
   MultiInt result;
-  const Square black_king = state.getKingSquare<BLACK>();
-  const Square white_king = state.getKingSquare<WHITE>();
+  const Square black_king = state.kingSquare<BLACK>();
+  const Square white_king = state.kingSquare<WHITE>();
   for (int x = 1; x <= 9; ++x)
   {
     if (!state.isPawnMaskSet<BLACK>(x))
@@ -867,8 +867,8 @@ void gpsshogi::PawnDrop::featuresNonUniq(
 {
   CArray<int, 9> feature_count;
   feature_count.fill(0);
-  const Square black_king = state.getKingSquare<BLACK>();
-  const Square white_king = state.getKingSquare<WHITE>();
+  const Square black_king = state.kingSquare<BLACK>();
+  const Square white_king = state.kingSquare<WHITE>();
   for (int x = 1; x <= 9; ++x)
   {
     if (!state.isPawnMaskSet<BLACK>(x))
@@ -912,8 +912,8 @@ void gpsshogi::PawnDropX::featuresOneNonUniq(
   const NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &features) const
 {
-  const Piece black_king = state.getKingPiece<BLACK>();
-  const Piece white_king = state.getKingPiece<WHITE>();
+  const Piece black_king = state.kingPiece<BLACK>();
+  const Piece white_king = state.kingPiece<WHITE>();
   for (int x = 1; x <= 9; ++x)
   {
     if (!state.isPawnMaskSet<BLACK>(x))
@@ -935,8 +935,8 @@ osl::MultiInt gpsshogi::PawnDropY::eval(const NumEffectState &state, const Multi
 					CArray<MultiInt,2>& /*saved_state*/) const
 {
   MultiInt result;
-  const Piece black_king = state.getKingPiece<BLACK>();
-  const Piece white_king = state.getKingPiece<WHITE>();
+  const Piece black_king = state.kingPiece<BLACK>();
+  const Piece white_king = state.kingPiece<WHITE>();
   for (int x = 1; x <= 9; ++x)
   {
     if (!state.isPawnMaskSet<BLACK>(x))
@@ -964,8 +964,8 @@ void gpsshogi::PawnDropY::featuresNonUniq(
 {
   CArray<int, 81> feature_count;
   feature_count.fill(0);
-  const Piece black_king = state.getKingPiece<BLACK>();
-  const Piece white_king = state.getKingPiece<WHITE>();
+  const Piece black_king = state.kingPiece<BLACK>();
+  const Piece white_king = state.kingPiece<WHITE>();
   for (int x = 1; x <= 9; ++x)
   {
     if (!state.isPawnMaskSet<BLACK>(x))
@@ -1037,8 +1037,8 @@ void gpsshogi::PawnStateKingRelative::featuresOneNonUniq(
 {
   for (int x = 1; x <= 9; ++x)
   {
-    const CArray<Square, 2> kings = {{ state.getKingSquare<BLACK>(),
-					 state.getKingSquare<WHITE>() }};
+    const CArray<Square, 2> kings = {{ state.kingSquare<BLACK>(),
+					 state.kingSquare<WHITE>() }};
     const bool black_on_board = state.isPawnMaskSet<BLACK>(x);
     const bool white_on_board = state.isPawnMaskSet<WHITE>(x);
     if (black_on_board && white_on_board)
@@ -1077,8 +1077,8 @@ void gpsshogi::PawnDropPawnStand::featuresOneNonUniq(
 				      state.hasPieceOnStand<PAWN>(WHITE) }};
   if (!has_pawn[0] && !has_pawn[1])
     return;
-  const CArray<Square, 2> kings = {{ state.getKingSquare<BLACK>(),
-				       state.getKingSquare<WHITE>() }};
+  const CArray<Square, 2> kings = {{ state.kingSquare<BLACK>(),
+				       state.kingSquare<WHITE>() }};
 
   for (int x = 1; x <= 9; ++x)
   {
@@ -1103,8 +1103,8 @@ void gpsshogi::PawnDropPawnStandX::featuresOneNonUniq(
 				      state.hasPieceOnStand<PAWN>(WHITE) }};
   if (!has_pawn[0] && !has_pawn[1])
     return;
-  const CArray<Piece, 2> kings = {{ state.getKingPiece<BLACK>(),
-				    state.getKingPiece<WHITE>() }};
+  const CArray<Piece, 2> kings = {{ state.kingPiece<BLACK>(),
+				    state.kingPiece<WHITE>() }};
 
     for (int x = 1; x <= 9; ++x)
   {
@@ -1129,8 +1129,8 @@ void gpsshogi::PawnDropPawnStandY::featuresOneNonUniq(
 				      state.hasPieceOnStand<PAWN>(WHITE) }};
   if (!has_pawn[0] && !has_pawn[1])
     return;
-  const CArray<Piece, 2> kings = {{ state.getKingPiece<BLACK>(),
-				    state.getKingPiece<WHITE>() }};
+  const CArray<Piece, 2> kings = {{ state.kingPiece<BLACK>(),
+				    state.kingPiece<WHITE>() }};
 
     for (int x = 1; x <= 9; ++x)
   {
@@ -1155,7 +1155,7 @@ gpsshogi::NoPawnOnStand::getPawnState(const NumEffectState &state) const
   for (int i = PtypeTraits<PAWN>::indexMin;
        i < PtypeTraits<PAWN>::indexLimit; ++i)
   {
-    const Piece pawn = state.getPieceOf(i);
+    const Piece pawn = state.pieceOf(i);
     if (pawn.owner() == osl::BLACK)
       ++black_pawn_count;
   }
@@ -1206,26 +1206,26 @@ int gpsshogi::PawnAndEmptyAndPieceBase::eval(const NumEffectState &state) const
   for (int i = PtypeTraits<PAWN>::indexMin;
        i < PtypeTraits<PAWN>::indexLimit; ++i)
   {
-    const Piece pawn = state.getPieceOf(i);
+    const Piece pawn = state.pieceOf(i);
     if (pawn.isOnBoard() && !pawn.isPromoted() &&
-	((pawn.owner() == BLACK && pawn.position().y() >= 3) ||
-	 (pawn.owner() == WHITE && pawn.position().y() <= 7)))
+	((pawn.owner() == BLACK && pawn.square().y() >= 3) ||
+	 (pawn.owner() == WHITE && pawn.square().y() <= 7)))
     {
       if (pawn.owner() == BLACK &&
-	  state.getPieceAt(Square(pawn.position().x(),
-				    pawn.position().y() - 1)).isEmpty())
+	  state.pieceAt(Square(pawn.square().x(),
+				    pawn.square().y() - 1)).isEmpty())
       {
 	result += value(index(state, pawn,
-			      state.getPieceAt(Square(pawn.position().x(),
-							pawn.position().y() - 2))));
+			      state.pieceAt(Square(pawn.square().x(),
+							pawn.square().y() - 2))));
       }
       else if (pawn.owner() == WHITE &&
-	       state.getPieceAt(Square(pawn.position().x(),
-					 pawn.position().y() + 1)).isEmpty())
+	       state.pieceAt(Square(pawn.square().x(),
+					 pawn.square().y() + 1)).isEmpty())
       {
 	result -= value(index(state, pawn,
-			      state.getPieceAt(Square(pawn.position().x(),
-							pawn.position().y() + 2))));
+			      state.pieceAt(Square(pawn.square().x(),
+							pawn.square().y() + 2))));
       }
     }
   }
@@ -1252,26 +1252,26 @@ void gpsshogi::PawnAndEmptyAndPieceBase::featuresNonUniq(
   for (int i = PtypeTraits<PAWN>::indexMin;
        i < PtypeTraits<PAWN>::indexLimit; ++i)
   {
-    const Piece pawn = state.getPieceOf(i);
+    const Piece pawn = state.pieceOf(i);
     if (pawn.isOnBoard() && !pawn.isPromoted() &&
-	((pawn.owner() == BLACK && pawn.position().y() >= 3) ||
-	 (pawn.owner() == WHITE && pawn.position().y() <= 7)))
+	((pawn.owner() == BLACK && pawn.square().y() >= 3) ||
+	 (pawn.owner() == WHITE && pawn.square().y() <= 7)))
     {
       if (pawn.owner() == BLACK &&
-	  state.getPieceAt(Square(pawn.position().x(),
-				    pawn.position().y() - 1)).isEmpty())
+	  state.pieceAt(Square(pawn.square().x(),
+				    pawn.square().y() - 1)).isEmpty())
       {
 	++feature_count[index(state, pawn,
-			    state.getPieceAt(Square(pawn.position().x(),
-						      pawn.position().y() - 2)))];
+			    state.pieceAt(Square(pawn.square().x(),
+						      pawn.square().y() - 2)))];
       }
       else if (pawn.owner() == WHITE &&
-	       state.getPieceAt(Square(pawn.position().x(),
-					 pawn.position().y() + 1)).isEmpty())
+	       state.pieceAt(Square(pawn.square().x(),
+					 pawn.square().y() + 1)).isEmpty())
       {
 	--feature_count[index(state, pawn,
-			      state.getPieceAt(Square(pawn.position().x(),
-							pawn.position().y() + 2)))];
+			      state.pieceAt(Square(pawn.square().x(),
+							pawn.square().y() + 2)))];
       }
     }
   }
@@ -1306,7 +1306,7 @@ int gpsshogi::PawnAndEmptyAndPieceY::index(const NumEffectState &state,
 					   const Piece target) const
 {
   const int ptypeo_index = ptypeOIndex(state, pawn, target);
-  const int y = (pawn.owner() == BLACK ? pawn.position().y() : 10 - pawn.position().y());
+  const int y = (pawn.owner() == BLACK ? pawn.square().y() : 10 - pawn.square().y());
   return ptypeo_index * 9 + y - 1;
 }
 
@@ -1315,8 +1315,8 @@ int gpsshogi::PawnAndEmptyAndPieceX::index(const NumEffectState &state,
 					   const Piece target) const
 {
   const int ptypeo_index = ptypeOIndex(state, pawn, target);
-  const int x = (pawn.position().x() <= 5 ? pawn.position().x() :
-		 10 - pawn.position().x());
+  const int x = (pawn.square().x() <= 5 ? pawn.square().x() :
+		 10 - pawn.square().x());
   return ptypeo_index * 5 + x - 1;
 }
 
@@ -1329,17 +1329,17 @@ PawnPtypeOPtypeO::featuresOneNonUniq(
   for (int i = PtypeTraits<PAWN>::indexMin;
        i < PtypeTraits<PAWN>::indexLimit; ++i)
   {
-    Piece pawn = state.getPieceOf(i);
+    Piece pawn = state.pieceOf(i);
     if (pawn.isOnBoard() && !pawn.isPromoted())
     {
       const Square up = Board_Table.nextSquare(pawn.owner(),
-						   pawn.position(), U);
+						   pawn.square(), U);
       const Square up_up = Board_Table.nextSquare(pawn.owner(),
 						      up, U);
       PtypeO up_p =
-	(up.isOnBoard() ? state.getPieceAt(up).ptypeO() : PTYPEO_EDGE);
+	(up.isOnBoard() ? state.pieceAt(up).ptypeO() : PTYPEO_EDGE);
       PtypeO up_up_p =
-	(up_up.isOnBoard() ? state.getPieceAt(up_up).ptypeO() : PTYPEO_EDGE);
+	(up_up.isOnBoard() ? state.pieceAt(up_up).ptypeO() : PTYPEO_EDGE);
       if (pawn.owner() == BLACK)
       {
 	features.add((up_p - PTYPEO_MIN) * 32 + (up_up_p - PTYPEO_MIN), 1);
@@ -1391,21 +1391,21 @@ PawnPtypeOPtypeOY::featuresOneNonUniq(
   for (int i = PtypeTraits<PAWN>::indexMin;
        i < PtypeTraits<PAWN>::indexLimit; ++i)
   {
-    Piece pawn = state.getPieceOf(i);
+    Piece pawn = state.pieceOf(i);
     if (pawn.isOnBoard() && !pawn.isPromoted())
     {
       const Square up = Board_Table.nextSquare(pawn.owner(),
-						   pawn.position(), U);
+						   pawn.square(), U);
       const Square up_up = Board_Table.nextSquare(pawn.owner(),
 						      up, U);
       PtypeO up_p =
-	(up.isOnBoard() ? state.getPieceAt(up).ptypeO() : PTYPEO_EDGE);
+	(up.isOnBoard() ? state.pieceAt(up).ptypeO() : PTYPEO_EDGE);
       PtypeO up_up_p =
-	(up_up.isOnBoard() ? state.getPieceAt(up_up).ptypeO() : PTYPEO_EDGE);
+	(up_up.isOnBoard() ? state.pieceAt(up_up).ptypeO() : PTYPEO_EDGE);
       if (pawn.owner() == BLACK)
       {
 	features.add((up_p - PTYPEO_MIN) * 32 + (up_up_p - PTYPEO_MIN) +
-		     1024 * (pawn.position().y() - 1), 1);
+		     1024 * (pawn.square().y() - 1), 1);
       }
       else
       {
@@ -1418,7 +1418,7 @@ PawnPtypeOPtypeOY::featuresOneNonUniq(
 	  up_up_p = newPtypeO(alt(getOwner(up_up_p)), getPtype(up_up_p));
 	}
 	features.add((up_p - PTYPEO_MIN) * 32 + (up_up_p - PTYPEO_MIN) +
-		     1024 * (9 - pawn.position().y()), -1);
+		     1024 * (9 - pawn.square().y()), -1);
       }
     }
   }  
@@ -1479,7 +1479,7 @@ osl::MultiInt gpsshogi::AllGold::eval(const NumEffectState &state, const MultiWe
        i < PtypeTraits<GOLD>::indexLimit;
        ++i)
   {
-    const Piece piece = state.getPieceOf(i);
+    const Piece piece = state.pieceOf(i);
     if (piece.owner() == BLACK)
       ++black_gold_count;
   }
@@ -1501,7 +1501,7 @@ void gpsshogi::AllGold::featuresNonUniq(
        i < PtypeTraits<GOLD>::indexLimit;
        ++i)
   {
-    const Piece piece = state.getPieceOf(i);
+    const Piece piece = state.pieceOf(i);
     if (piece.owner() == BLACK)
       ++black_gold_count;
   }
@@ -1536,7 +1536,7 @@ osl::MultiInt gpsshogi::PtypeY::eval(const NumEffectState &state, const MultiWei
   MultiInt result;
   for (int i = 0; i < Piece::SIZE; ++i)
   {
-    const Piece p = state.getPieceOf(i);
+    const Piece p = state.pieceOf(i);
     if (!p.isOnBoard())
       continue;
     const MultiInt weight = weights.value(index(p));
@@ -1597,7 +1597,7 @@ void gpsshogi::PtypeY::featuresNonUniq(
   feature_count.fill(0);
   for (int i = 0; i < Piece::SIZE; ++i)
   {
-    const Piece p = state.getPieceOf(i);
+    const Piece p = state.pieceOf(i);
     if (!p.isOnBoard())
       continue;
     if (p.owner() == BLACK)
@@ -1649,7 +1649,7 @@ osl::MultiInt gpsshogi::PtypeX::eval(const NumEffectState &state, const MultiWei
   MultiInt result;
   for (int i = 0; i < Piece::SIZE; ++i)
   {
-    const Piece p = state.getPieceOf(i);
+    const Piece p = state.pieceOf(i);
     if (!p.isOnBoard())
       continue;
     const MultiInt weight = weights.value(index(p));
@@ -1711,7 +1711,7 @@ void gpsshogi::PtypeX::featuresNonUniq(
   feature_count.fill(0);
   for (int i = 0; i < Piece::SIZE; ++i)
   {
-    const Piece p = state.getPieceOf(i);
+    const Piece p = state.pieceOf(i);
     if (!p.isOnBoard())
       continue;
     if (p.owner() == BLACK)
@@ -1756,15 +1756,15 @@ PromotedMinorPieces::featuresX(
   const PieceMask promoted,
   IndexCacheI<MaxActiveWithDuplication> &features) const
 {
-  PieceMask attack = promoted & state.getOnBoardMask(P);
-  const Square king = state.getKingSquare<PlayerTraits<P>::opponent>();
+  PieceMask attack = promoted & state.piecesOnBoard(P);
+  const Square king = state.kingSquare<PlayerTraits<P>::opponent>();
   int min_left = -10;
   int min_right = 10;
   while (attack.any())
   {
-    const Piece p = state.getPieceOf(attack.takeOneBit());
-    const int x_diff = (P == BLACK ? p.position().x() - king.x() :
-			king.x() - p.position().x());
+    const Piece p = state.pieceOf(attack.takeOneBit());
+    const int x_diff = (P == BLACK ? p.square().x() - king.x() :
+			king.x() - p.square().x());
     const int weight = (P == BLACK ? 1 : -1);
     if (x_diff <= 0)
     {
@@ -1818,16 +1818,16 @@ PromotedMinorPiecesY::featuresX(
   const PieceMask promoted,
   IndexCacheI<MaxActiveWithDuplication> &features) const
 {
-  PieceMask attack = promoted & state.getOnBoardMask(P);
-  const Square king = state.getKingSquare<PlayerTraits<P>::opponent>();
-  const Square self_king = state.getKingSquare<P>();
+  PieceMask attack = promoted & state.piecesOnBoard(P);
+  const Square king = state.kingSquare<PlayerTraits<P>::opponent>();
+  const Square self_king = state.kingSquare<P>();
   int min_left = -10;
   int min_right = 10;
   while (attack.any())
   {
-    const Piece p = state.getPieceOf(attack.takeOneBit());
-    const int x_diff = (P == BLACK ? p.position().x() - king.x() :
-			king.x() - p.position().x());
+    const Piece p = state.pieceOf(attack.takeOneBit());
+    const int x_diff = (P == BLACK ? p.square().x() - king.x() :
+			king.x() - p.square().x());
     const int weight = (P == BLACK ? 1 : -1);
     if (x_diff <= 0)
     {
@@ -1892,14 +1892,14 @@ KnightHead::featuresOneNonUniq(
        i < PtypeTraits<KNIGHT>::indexLimit;
        ++i)
   {
-    const Piece knight = state.getPieceOf(i);
+    const Piece knight = state.pieceOf(i);
     if (knight.isOnBoard() && !knight.isPromoted())
     {
       const Square up = Board_Table.nextSquare(knight.owner(),
-						   knight.position(), U);
-      const Piece up_piece = state.getPieceAt(up);
+						   knight.square(), U);
+      const Piece up_piece = state.pieceAt(up);
       if ((up_piece.isEmpty() && state.hasPieceOnStand<PAWN>(knight.owner()) &&
-	   !state.isPawnMaskSet(knight.owner(), knight.position().x()) &&
+	   !state.isPawnMaskSet(knight.owner(), knight.square().x()) &&
 	   state.countEffect(knight.owner(), up) >=
 	   state.countEffect(alt(knight.owner()), up)) ||
 	  (state.hasEffectByPtypeStrict<PAWN>(knight.owner(), up) &&
@@ -1907,8 +1907,8 @@ KnightHead::featuresOneNonUniq(
 	   state.countEffect(knight.owner(), up) >
 	   state.countEffect(alt(knight.owner()), up)))
       {
-	const int y = (knight.owner() == BLACK ? knight.position().y() :
-		       10 - knight.position().y());
+	const int y = (knight.owner() == BLACK ? knight.square().y() :
+		       10 - knight.square().y());
 	features.add(y - 1, knight.owner() == BLACK ? 1 : -1);
       }
     }
@@ -1924,17 +1924,17 @@ KnightHeadOppPiecePawnOnStand::featuresOneNonUniq(
        i < PtypeTraits<KNIGHT>::indexLimit;
        ++i)
   {
-    const Piece knight = state.getPieceOf(i);
+    const Piece knight = state.pieceOf(i);
     if (knight.isOnBoard() && !knight.isPromoted())
     {
       const Square up = Board_Table.nextSquare(knight.owner(),
-						   knight.position(), U);
-      const Piece up_piece = state.getPieceAt(up);
+						   knight.square(), U);
+      const Piece up_piece = state.pieceAt(up);
       if (up_piece.isPiece() && up_piece.owner() != knight.owner() &&
 	  state.hasPieceOnStand<PAWN>(up_piece.owner()))
       {
-	const int y = (knight.owner() == BLACK ? knight.position().y() :
-		       10 - knight.position().y());
+	const int y = (knight.owner() == BLACK ? knight.square().y() :
+		       10 - knight.square().y());
 	features.add(up_piece.ptype() * 9 + y - 1,
 		     knight.owner() == BLACK ? 1 : -1);
       }
@@ -1950,11 +1950,11 @@ LanceEffectPieceKingRelative::addOne(
   IndexCacheI<MaxActiveWithDuplication> &features) const
 {
   const Offset offset = Board_Table.getOffset(player, U);
-  const Square self_king = state.getKingSquare(player);
-  const Square opp_king = state.getKingSquare(alt(player));
+  const Square self_king = state.kingSquare(player);
+  const Square opp_king = state.kingSquare(alt(player));
   const int weight = (player == BLACK ? 1 : -1);
   Square p = pos + offset;
-  while (state.getPieceAt(p).isEmpty())
+  while (state.pieceAt(p).isEmpty())
   {
     p += offset;
   }
@@ -1965,9 +1965,9 @@ LanceEffectPieceKingRelative::addOne(
   }
   else
   {
-    features.add(index(player, p, opp_king, state.getPieceAt(p).ptypeO(),
+    features.add(index(player, p, opp_king, state.pieceAt(p).ptypeO(),
 		       true), weight);
-    features.add(index(player, p, self_king, state.getPieceAt(p).ptypeO(),
+    features.add(index(player, p, self_king, state.pieceAt(p).ptypeO(),
 		       false), weight);
   }
 }
@@ -1981,10 +1981,10 @@ LanceEffectPieceKingRelative::featuresOneNonUniq(
        i < PtypeTraits<LANCE>::indexLimit;
        ++i)
   {
-    const Piece p = state.getPieceOf(i);
+    const Piece p = state.pieceOf(i);
     if (p.isOnBoard() && !p.isPromoted())
     {
-      addOne(state, p.position(), p.owner(), features);
+      addOne(state, p.square(), p.owner(), features);
     }
   }
 }
@@ -1998,22 +1998,22 @@ SilverHeadPawnKingRelative::featuresOneNonUniq(
        i < PtypeTraits<SILVER>::indexLimit;
        ++i)
   {
-    const Piece p = state.getPieceOf(i);
+    const Piece p = state.pieceOf(i);
     if (p.isOnBoard() && !p.isPromoted())
     {
-      const Square up = Board_Table.nextSquare(p.owner(), p.position(), U);
+      const Square up = Board_Table.nextSquare(p.owner(), p.square(), U);
       if (!up.isOnBoard())
 	continue;
-      const Piece up_piece = state.getPieceAt(up);
+      const Piece up_piece = state.pieceAt(up);
       if (up_piece.isEmpty() &&
 	  (state.hasEffectByPtype<PAWN>(alt(p.owner()), up) ||
-	   !state.isPawnMaskSet(alt(p.owner()), p.position().x())))
+	   !state.isPawnMaskSet(alt(p.owner()), p.square().x())))
       {
-	const Square king = state.getKingSquare(p.owner());
-	const int x_diff = std::abs(king.x() - p.position().x());
+	const Square king = state.kingSquare(p.owner());
+	const int x_diff = std::abs(king.x() - p.square().x());
 	const int y_diff = (p.owner() == BLACK ?
-			    p.position().y() - king.y() :
-			    king.y() - p.position().y());
+			    p.square().y() - king.y() :
+			    king.y() - p.square().y());
 	features.add(x_diff + 9 * (y_diff + 8), p.owner() == BLACK ? 1 : -1);
       }
     }
@@ -2029,23 +2029,23 @@ GoldKnightKingRelative::featuresOneNonUniq(
        i < PtypeTraits<GOLD>::indexLimit;
        ++i)
   {
-    const Piece p = state.getPieceOf(i);
+    const Piece p = state.pieceOf(i);
     if (p.isOnBoard())
     {
       const Square uur =
-	Board_Table.nextSquare(p.owner(), p.position(), UUR);
+	Board_Table.nextSquare(p.owner(), p.square(), UUR);
       const Square uul =
-	Board_Table.nextSquare(p.owner(), p.position(), UUL);
-      if ((uul.isOnBoard() && state.getPieceAt(uul).isEmpty() &&
+	Board_Table.nextSquare(p.owner(), p.square(), UUL);
+      if ((uul.isOnBoard() && state.pieceAt(uul).isEmpty() &&
 	   !state.hasEffectBy(p.owner(), uul)) ||
-	  (uur.isOnBoard() && state.getPieceAt(uur).isEmpty() &&
+	  (uur.isOnBoard() && state.pieceAt(uur).isEmpty() &&
 	   !state.hasEffectBy(p.owner(), uur)))
       {
-	const Square king = state.getKingSquare(p.owner());
-	const int x_diff = std::abs(king.x() - p.position().x());
+	const Square king = state.kingSquare(p.owner());
+	const int x_diff = std::abs(king.x() - p.square().x());
 	const int y_diff = (p.owner() == BLACK ?
-			    p.position().y() - king.y() :
-			    king.y() - p.position().y());
+			    p.square().y() - king.y() :
+			    king.y() - p.square().y());
 	features.add(x_diff + 9 * (y_diff + 8), p.owner() == BLACK ? 1 : -1);
       }
     }
@@ -2057,26 +2057,26 @@ PawnAttackBase::featuresOneNonUniq(
   const NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &features) const
 {
-  const CArray<Square, 2> kings = {{ state.getKingSquare<BLACK>(),
-				       state.getKingSquare<WHITE>() }};
+  const CArray<Square, 2> kings = {{ state.kingSquare<BLACK>(),
+				       state.kingSquare<WHITE>() }};
   for (int i = PtypeTraits<PAWN>::indexMin;
        i < PtypeTraits<PAWN>::indexLimit;
        ++i)
   {
-    const Piece pawn = state.getPieceOf(i);
+    const Piece pawn = state.pieceOf(i);
     if (!pawn.isOnBoard() || pawn.isPromoted())
     {
       continue;
     }
     const Square up = Board_Table.nextSquare(pawn.owner(),
-						 pawn.position(), U);
+						 pawn.square(), U);
     const bool has_pawn_effect =
       state.hasEffectByPtypeStrict<PAWN>(alt(pawn.owner()), up);
     features.add(index(pawn.owner(),
-		       kings[alt(pawn.owner())], pawn.position(),
+		       kings[alt(pawn.owner())], pawn.square(),
 		       has_pawn_effect,
-		       state.getEffect(pawn.position()) &
-		       state.getOnBoardMask(pawn.owner())),
+		       state.effectAt(pawn.square()) &
+		       state.piecesOnBoard(pawn.owner())),
 		 pawn.owner() == BLACK ? 1 : -1);
   }
 }

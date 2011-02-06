@@ -36,8 +36,8 @@ namespace gpsshogi
     int index(const NumEffectState &state, Piece piece) const
     {
       const bool has_support = state.hasEffectBy(piece.owner(),
-						 piece.position());
-      const bool same_turn = state.getTurn() == piece.owner();
+						 piece.square());
+      const bool same_turn = state.turn() == piece.owner();
       return piece.ptype() + (same_turn ? 0 : PTYPE_SIZE) +
 	(has_support ? 0 : PTYPE_SIZE * 2);
     }
@@ -55,14 +55,14 @@ namespace gpsshogi
     int index(const NumEffectState &state, Piece piece, bool attack) const
     {
       const Square king =
-	state.getKingSquare(attack ? alt(piece.owner()) : piece.owner());
-      const int x_diff = std::abs(piece.position().x() - king.x());
+	state.kingSquare(attack ? alt(piece.owner()) : piece.owner());
+      const int x_diff = std::abs(piece.square().x() - king.x());
       const int y_diff = (piece.owner() == BLACK ?
-			  piece.position().y() - king.y() :
-			  king.y() - piece.position().y());
+			  piece.square().y() - king.y() :
+			  king.y() - piece.square().y());
       const bool has_support = state.hasEffectBy(piece.owner(),
-						 piece.position());
-      const bool same_turn = state.getTurn() == piece.owner();
+						 piece.square());
+      const bool same_turn = state.turn() == piece.owner();
       return ((piece.ptype() + (same_turn ? 0 : PTYPE_SIZE) +
 	       (has_support ? 0 : PTYPE_SIZE * 2)) * 9 + x_diff) * 17 +
 	y_diff + 8 + (attack ? 0 : 9792);
@@ -91,8 +91,8 @@ namespace gpsshogi
 	      Ptype attack_ptype) const
     {
       const bool has_support = state.hasEffectBy(piece.owner(),
-						 piece.position());
-      const bool same_turn = state.getTurn() == piece.owner();
+						 piece.square());
+      const bool same_turn = state.turn() == piece.owner();
       return (piece.ptype() + (same_turn ? 0 : PTYPE_SIZE) +
 	      (has_support ? 0 : PTYPE_SIZE * 2)) * 16 + attack_ptype;
     }
@@ -112,9 +112,9 @@ namespace gpsshogi
     static int index1(const NumEffectState &state, Piece piece)
     {
       const Ptype attack_ptype
-	= state.findCheapThreat(alt(piece.owner()), piece.position()).ptype();
+	= state.findCheapThreat(alt(piece.owner()), piece.square()).ptype();
       const bool has_support = state.hasEffectBy(piece.owner(),
-						 piece.position());
+						 piece.square());
       return (piece.ptype() + 
 	      (has_support ? 0 : PTYPE_SIZE)) * PTYPE_SIZE + attack_ptype;
     }

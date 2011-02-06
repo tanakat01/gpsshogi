@@ -88,7 +88,7 @@ processRecord(const osl::vector<Move>& moves,
   PiecePairRawEval ev(state);
   for (size_t i=0; i<moves.size(); ++i)
   {
-    const Player turn = state.getTurn();
+    const Player turn = state.turn();
     const int prevVal = ev.rawValue();
     
     if (EffectUtil::isKingInCheck(alt(turn), state)
@@ -162,7 +162,7 @@ public:
     qsearch_t searcher(core, table);
     DoUndoMoveLock lock(state, m);
     PieceEval ev(state);
-    const int val = (state.getTurn() == BLACK) 
+    const int val = (state.turn() == BLACK) 
       ? searcher.search<BLACK>(ref-2, ref+2, ev, m)
       : searcher.search<WHITE>(ref+2, ref-2, ev, m);
 
@@ -172,7 +172,7 @@ public:
 
 void OrderTest::getOrder(HashEffectState& state, Move recorded, int val)
 {
-  const Player turn = state.getTurn();
+  const Player turn = state.turn();
   MoveVector moves;
   {
     move_action::Store store(moves);
@@ -240,7 +240,7 @@ void OrderTest::processRecord(const osl::vector<Move>& moves,
   int valWithSearch = 0;
   for (size_t i=0; i<moves.size(); ++i)
   {
-    const Player turn = state.getTurn();
+    const Player turn = state.turn();
     // const int prevVal = ev.getVal();
     valWithSearch += annotations.getAnnotation(i);
     
@@ -416,9 +416,9 @@ void csaTest(RecordTest& tester, const char *csaFileName)
   int prevVal = 0;
   for (size_t i=0; i<std::min((size_t)256, moves.size()); ++i)
   {
-    const Player turn = nstate.getTurn();
+    const Player turn = nstate.turn();
     const Square opKingSquare 
-      = nstate.getKingSquare(alt(turn));
+      = nstate.kingSquare(alt(turn));
     // 自分の手番で相手の王が利きがある => 直前の手が非合法手
     if (nstate.hasEffectBy(turn, opKingSquare))
     {

@@ -24,9 +24,9 @@ namespace gpsshogi
     public slots:
       void clearState();
     protected:
-      virtual osl::Piece getPieceOf(int i);
+      virtual osl::Piece pieceOf(int i);
       virtual int countPiecesOnStand(osl::Player, osl::Ptype);
-      virtual osl::Piece getPieceAt(osl::Square);
+      virtual osl::Piece pieceAt(osl::Square);
       virtual osl::Piece getReservePiece(osl::Ptype);
       virtual osl::Piece getStandPiece(osl::Player, osl::Ptype);
       void mousePressEvent(QMouseEvent *);

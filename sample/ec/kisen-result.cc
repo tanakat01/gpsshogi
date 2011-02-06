@@ -77,24 +77,24 @@ int main(int argc, char **argv)
     for (size_t j = 0; j < moves.size(); j++)
     {
       // win by foul
-      if (osl::EffectUtil::isKingInCheck(osl::alt(state.getTurn()), state))
+      if (osl::EffectUtil::isKingInCheck(osl::alt(state.turn()), state))
       {
-	std::cout << state.getTurn() << state.getTurn() << std::endl;
+	std::cout << state.turn() << state.turn() << std::endl;
 	win_found = true;
 	break;
       }
-      if (!osl::EffectUtil::isKingInCheck(state.getTurn(), state))
+      if (!osl::EffectUtil::isKingInCheck(state.turn(), state))
       {
 	osl::Move checkmate_move;
 	osl::checkmate::AttackOracleAges age;
-	const osl::PathEncoding path(state.getTurn());
+	const osl::PathEncoding path(state.turn());
 	osl::checkmate::DualCheckmateSearcher<osl::checkmate::DominanceTable>
 	  searcher;
 	if (searcher.isWinningState(10000, state,
 				    osl::state::HashEffectState(state).getHash(),
 				    path, checkmate_move, age))
 	{
-	  std::cout << state.getTurn() << " " << j << std::endl;
+	  std::cout << state.turn() << " " << j << std::endl;
 	  win_found = true;
 	  break;
 	}
@@ -113,7 +113,7 @@ int main(int argc, char **argv)
       }
       else
       {
-	std::cout << osl::alt(state.getTurn()) << std::endl;
+	std::cout << osl::alt(state.turn()) << std::endl;
       }
     }
   }

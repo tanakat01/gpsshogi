@@ -9,7 +9,7 @@
 int gpsshogi::
 MajorGoldSilverAttacked::index(const NumEffectState &state, Piece piece) const
 {
-  return piece.ptype() + (state.getTurn() == piece.owner() ? 0 : PTYPE_SIZE);
+  return piece.ptype() + (state.turn() == piece.owner() ? 0 : PTYPE_SIZE);
 }
 
 template <osl::Ptype PTYPE>
@@ -21,9 +21,9 @@ MajorGoldSilverAttacked::evalOne(const NumEffectState &state) const
        i < PtypeTraits<PTYPE>::indexLimit;
        ++i)
   {
-    const Piece piece = state.getPieceOf(i);
+    const Piece piece = state.pieceOf(i);
     if (piece.isOnBoard() &&
-	state.hasEffectBy(alt(piece.owner()), piece.position()))
+	state.hasEffectBy(alt(piece.owner()), piece.square()))
     {
       const int weight = value(index(state, piece));
       if (piece.owner() == BLACK)
@@ -55,9 +55,9 @@ MajorGoldSilverAttacked::featureOne(const NumEffectState &state,
        i < PtypeTraits<PTYPE>::indexLimit;
        ++i)
   {
-    const Piece piece = state.getPieceOf(i);
+    const Piece piece = state.pieceOf(i);
     if (piece.isOnBoard() &&
-	state.hasEffectBy(alt(piece.owner()), piece.position()))
+	state.hasEffectBy(alt(piece.owner()), piece.square()))
     {
       if (piece.owner() == BLACK)
 	features[index(state, piece)] += 1;
@@ -105,32 +105,32 @@ NonPawnAttacked::featuresOneNonUniq(
   const NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &features) const
 {
-  PieceMask black_attacked = state.effectedMask(WHITE) & state.getOnBoardMask(BLACK);
-  black_attacked.reset(state.getKingPiece<BLACK>().number());
+  PieceMask black_attacked = state.effectedMask(WHITE) & state.piecesOnBoard(BLACK);
+  black_attacked.reset(state.kingPiece<BLACK>().number());
   mask_t black_ppawn = state.promotedPieces().getMask<PAWN>() & black_attacked.selectBit<PAWN>();
   black_attacked.clearBit<PAWN>();
   while (black_attacked.any())
   {
-    const Piece piece = state.getPieceOf(black_attacked.takeOneBit());
+    const Piece piece = state.pieceOf(black_attacked.takeOneBit());
     features.add(index(state, piece), 1);
   }
   while (black_ppawn.any())
   {
-    const Piece piece = state.getPieceOf(black_ppawn.takeOneBit());
+    const Piece piece = state.pieceOf(black_ppawn.takeOneBit());
     features.add(index(state, piece), 1);
   }
-  PieceMask white_attacked = state.effectedMask(BLACK) & state.getOnBoardMask(WHITE);
-  white_attacked.reset(state.getKingPiece<WHITE>().number());
+  PieceMask white_attacked = state.effectedMask(BLACK) & state.piecesOnBoard(WHITE);
+  white_attacked.reset(state.kingPiece<WHITE>().number());
   mask_t white_ppawn = state.promotedPieces().getMask<PAWN>() & white_attacked.selectBit<PAWN>();
   white_attacked.clearBit<PAWN>();
   while (white_attacked.any())
   {
-    const Piece piece = state.getPieceOf(white_attacked.takeOneBit());
+    const Piece piece = state.pieceOf(white_attacked.takeOneBit());
     features.add(index(state, piece), -1);
   }
   while (white_ppawn.any())
   {
-    const Piece piece = state.getPieceOf(white_ppawn.takeOneBit());
+    const Piece piece = state.pieceOf(white_ppawn.takeOneBit());
     features.add(index(state, piece), -1);
   }
 }
@@ -140,21 +140,21 @@ NonPawnAttackedKingRelatve::featuresOneNonUniq(
   const NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &features) const
 {
-  PieceMask black_attacked = state.effectedMask(WHITE) & state.getOnBoardMask(BLACK);
-  black_attacked.reset(state.getKingPiece<BLACK>().number());
+  PieceMask black_attacked = state.effectedMask(WHITE) & state.piecesOnBoard(BLACK);
+  black_attacked.reset(state.kingPiece<BLACK>().number());
   black_attacked.clearBit<PAWN>();
   while (black_attacked.any())
   {
-    const Piece piece = state.getPieceOf(black_attacked.takeOneBit());
+    const Piece piece = state.pieceOf(black_attacked.takeOneBit());
     features.add(index(state, piece, true), 1);
     features.add(index(state, piece, false), 1);
   }
-  PieceMask white_attacked = state.effectedMask(BLACK) & state.getOnBoardMask(WHITE);
-  white_attacked.reset(state.getKingPiece<WHITE>().number());
+  PieceMask white_attacked = state.effectedMask(BLACK) & state.piecesOnBoard(WHITE);
+  white_attacked.reset(state.kingPiece<WHITE>().number());
   white_attacked.clearBit<PAWN>();
   while (white_attacked.any())
   {
-    const Piece piece = state.getPieceOf(white_attacked.takeOneBit());
+    const Piece piece = state.pieceOf(white_attacked.takeOneBit());
     features.add(index(state, piece, true), -1);
     features.add(index(state, piece, false), -1);
   }
@@ -165,36 +165,36 @@ NonPawnAttackedPtype::featuresOneNonUniq(
   const NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &features) const
 {
-  PieceMask black_attacked = state.effectedMask(WHITE) & state.getOnBoardMask(BLACK);
-  black_attacked.reset(state.getKingPiece<BLACK>().number());
+  PieceMask black_attacked = state.effectedMask(WHITE) & state.piecesOnBoard(BLACK);
+  black_attacked.reset(state.kingPiece<BLACK>().number());
   mask_t black_ppawn = state.promotedPieces().getMask<PAWN>() & black_attacked.selectBit<PAWN>();
   black_attacked.clearBit<PAWN>();
   black_attacked.orMask(PtypeFuns<PAWN>::indexNum, black_ppawn);
   while (black_attacked.any())
   {
-    const Piece piece = state.getPieceOf(black_attacked.takeOneBit());
+    const Piece piece = state.pieceOf(black_attacked.takeOneBit());
     PieceMask attacking =
-      state.getEffect(piece.position()) & state.getOnBoardMask(WHITE);
+      state.effectAt(piece.square()) & state.piecesOnBoard(WHITE);
     while (attacking.any())
     {
-      const Piece attack = state.getPieceOf(attacking.takeOneBit());
+      const Piece attack = state.pieceOf(attacking.takeOneBit());
       assert(attack.owner() == WHITE);
       features.add(index(state, piece, attack.ptype()), 1);
     }
   }
-  PieceMask white_attacked = state.effectedMask(BLACK) & state.getOnBoardMask(WHITE);
-  white_attacked.reset(state.getKingPiece<WHITE>().number());
+  PieceMask white_attacked = state.effectedMask(BLACK) & state.piecesOnBoard(WHITE);
+  white_attacked.reset(state.kingPiece<WHITE>().number());
   mask_t white_ppawn = state.promotedPieces().getMask<PAWN>() & white_attacked.selectBit<PAWN>();
   white_attacked.clearBit<PAWN>();
   white_attacked.orMask(PtypeFuns<PAWN>::indexNum, white_ppawn);
   while (white_attacked.any())
   {
-    const Piece piece = state.getPieceOf(white_attacked.takeOneBit());
+    const Piece piece = state.pieceOf(white_attacked.takeOneBit());
     PieceMask attacking =
-      state.getEffect(piece.position()) & state.getOnBoardMask(BLACK);
+      state.effectAt(piece.square()) & state.piecesOnBoard(BLACK);
     while (attacking.any())
     {
-      const Piece attack = state.getPieceOf(attacking.takeOneBit());
+      const Piece attack = state.pieceOf(attacking.takeOneBit());
       assert(attack.owner() == BLACK);
       features.add(index(state, piece, attack.ptype()), -1);
     }
@@ -206,15 +206,15 @@ NonPawnAttackedPtypePair::featuresOneNonUniq(
   const NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &features) const
 {
-  PieceMask black_attacked = state.effectedMask(WHITE) & state.getOnBoardMask(BLACK);
-  black_attacked.reset(state.getKingPiece<BLACK>().number());
+  PieceMask black_attacked = state.effectedMask(WHITE) & state.piecesOnBoard(BLACK);
+  black_attacked.reset(state.kingPiece<BLACK>().number());
   mask_t black_ppawn = state.promotedPieces().getMask<PAWN>() & black_attacked.selectBit<PAWN>();
   black_attacked.clearBit<PAWN>();
   black_attacked.orMask(PtypeFuns<PAWN>::indexNum, black_ppawn);
   PieceVector pieces;
   while (black_attacked.any())
   {
-    const Piece piece = state.getPieceOf(black_attacked.takeOneBit());
+    const Piece piece = state.pieceOf(black_attacked.takeOneBit());
     pieces.push_back(piece);
   }
   for (size_t i=0; i+1<pieces.size(); ++i) {
@@ -226,14 +226,14 @@ NonPawnAttackedPtypePair::featuresOneNonUniq(
   }
   pieces.clear();
 
-  PieceMask white_attacked = state.effectedMask(BLACK) & state.getOnBoardMask(WHITE);
-  white_attacked.reset(state.getKingPiece<WHITE>().number());
+  PieceMask white_attacked = state.effectedMask(BLACK) & state.piecesOnBoard(WHITE);
+  white_attacked.reset(state.kingPiece<WHITE>().number());
   mask_t white_ppawn = state.promotedPieces().getMask<PAWN>() & white_attacked.selectBit<PAWN>();
   white_attacked.clearBit<PAWN>();
   white_attacked.orMask(PtypeFuns<PAWN>::indexNum, white_ppawn);
   while (white_attacked.any())
   {
-    const Piece piece = state.getPieceOf(white_attacked.takeOneBit());
+    const Piece piece = state.pieceOf(white_attacked.takeOneBit());
     pieces.push_back(piece);
   }
   for (size_t i=0; i+1<pieces.size(); ++i) {

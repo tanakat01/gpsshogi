@@ -75,7 +75,7 @@ proofNoCheckmate(NumEffectState& state,
 		 const DisproofOracleAttack<P>& oracle)
 {
   check_assert(oracle.isValid());
-  check_assert(state.getTurn() == P);
+  check_assert(state.turn() == P);
   path = root_path;
   this->state = &state;
   this->key = key;
@@ -114,7 +114,7 @@ proofEscape(NumEffectState& state,
 	    Move& best_move, Move last_move)
 {
   check_assert(oracle.isValid());
-  check_assert(state.getTurn() == alt(P));
+  check_assert(state.turn() == alt(P));
 #ifdef CHECKMATE_DEBUG
   check_assert(oracle.guide->proofDisproof().isCheckmateFail()
 	       || oracle.guide->findLoop(oracle.path, table.getTwinTable())
@@ -177,7 +177,7 @@ attack(CheckHashRecord *record, const DisproofOracleAttack<P>& oracle)
 				   key, path, 0, 0);
 #endif
   check_assert(oracle.isValid());
-  check_assert(state->getTurn() == P);
+  check_assert(state->turn() == P);
   check_assert(record);
   check_assert(! record->isVisited);
   check_assert(! record->findLoop(path, table.getTwinTable()));
@@ -185,10 +185,10 @@ attack(CheckHashRecord *record, const DisproofOracleAttack<P>& oracle)
   check_assert(! record->proofDisproof().isFinal());
 
 #ifndef NDEBUG
-  const Square targetKingSquare
-    =(*state).template getKingSquare<PlayerTraits<P>::opponent>();
+  const Square target_king_square
+    =(*state).template kingSquare<PlayerTraits<P>::opponent>();
   // 逃げる手になっていなかった場合
-  check_assert(! state->hasEffectBy(P,targetKingSquare));
+  check_assert(! state->hasEffectBy(P,target_king_square));
 #endif
 
   if (record->sameBoards)
@@ -414,7 +414,7 @@ namespace osl
       void operator()(Square)
       {
 	const Square defense_king_position
-	  = (*state).template getKingSquare<PlayerTraits<Attacker>::opponent>();
+	  = (*state).template kingSquare<PlayerTraits<Attacker>::opponent>();
 	*result = state->hasEffectBy(Attacker, defense_king_position);
       }
     };
@@ -456,8 +456,8 @@ defense(CheckHashRecord *record, const DisproofOracleDefense<P>& oracle)
   check_assert(! record->proofDisproof().isFinal());
   check_assert(! record->findLoop(path, table.getTwinTable()));
 #ifdef CHECKMATE_DEBUG
-  const Square attack_king_position=(*state).template getKingSquare<P>();
-  const Square defense_king_position=(*state).template getKingSquare<PlayerTraits<P>::opponent>();
+  const Square attack_king_position=(*state).template kingSquare<P>();
+  const Square defense_king_position=(*state).template kingSquare<PlayerTraits<P>::opponent>();
   check_assert(attack_king_position.isPieceStand()
 	       || ! state->hasEffectBy(alt(P),attack_king_position)); // 王手をかけたら自玉が取られる
   check_assert(state->hasEffectBy(P,defense_king_position)); // 王手になってない
@@ -502,7 +502,7 @@ defense(CheckHashRecord *record, const DisproofOracleDefense<P>& oracle)
   assert(escape_move.isValid());
   if (! escape_move.isDrop())
   {
-    const Piece existing = state->getPieceOnBoard(escape_move.to());
+    const Piece existing = state->pieceOnBoard(escape_move.to());
     if (existing.ptype() == KING)
       return;
     escape_move = escape_move.newCapture(existing);
@@ -685,7 +685,7 @@ proofNoCheckmate(NumEffectState& state, const PathEncoding& path,
 		 const CheckHashRecord *record, const PathEncoding& opath)
 {
   const HashKey key(state);
-  if (state.getTurn() == BLACK)
+  if (state.turn() == BLACK)
   {
     DisproofOracleAttack<BLACK> oracle(record, opath);
     return proofNoCheckmate(state, key, path, oracle);
@@ -704,7 +704,7 @@ proofEscape(NumEffectState& state, const PathEncoding& path,
 	    Move& best_move, Move last_move)
 {
   const HashKey key(state);
-  if (state.getTurn() == BLACK)
+  if (state.turn() == BLACK)
   {
     DisproofOracleDefense<WHITE> oracle(record, opath);
     return proofEscape(state, key, path, oracle, best_move, last_move);
