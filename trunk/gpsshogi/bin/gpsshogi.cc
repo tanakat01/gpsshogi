@@ -175,19 +175,19 @@ void play(int argc,char **argv)
 #else
     = ( true
 #endif
-       ? (eval_options.pair_table_filename.empty() 
+       ? (eval_options.eval_filename.empty() 
 	  ? eval::ml::OpenMidEndingEval::setUp()
-	  : eval::ml::OpenMidEndingEval::setUp(eval_options.pair_table_filename.c_str()))
+	  : eval::ml::OpenMidEndingEval::setUp(eval_options.eval_filename.c_str()))
 #ifndef MINIMAL
-       : (eval_options.pair_table_filename.empty() 
+       : (eval_options.eval_filename.empty() 
 	  ? eval::ProgressEval::setUp()
-	  : eval::ProgressEval::setUp(eval_options.pair_table_filename.c_str())));
+	  : eval::ProgressEval::setUp(eval_options.eval_filename.c_str())));
 #else
        : false);
 #endif
   if ( !load_success)
   {
-    std::cerr << eval_options.pair_table_filename << " read error\n";
+    std::cerr << eval_options.eval_filename << " read error\n";
     throw std::runtime_error("evaluation function setup failure");
   }
 #ifndef MINIMAL
