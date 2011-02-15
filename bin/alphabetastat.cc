@@ -119,12 +119,12 @@ int main(int argc, char **argv)
   if (use_test_eval || use_alphabeta3)
   {
     const bool load_success 
-      = eval_options.pair_table_filename.empty() 
+      = eval_options.eval_filename.empty() 
       ? eval::ml::OpenMidEndingEval::setUp()
-      : eval::ml::OpenMidEndingEval::setUp(eval_options.pair_table_filename.c_str());
+      : eval::ml::OpenMidEndingEval::setUp(eval_options.eval_filename.c_str());
     if (! load_success)
     {
-      std::cerr << eval_options.pair_table_filename << " read error\n";
+      std::cerr << eval_options.eval_filename << " read error\n";
       return 1;
     }
 
@@ -145,12 +145,12 @@ int main(int argc, char **argv)
 #ifndef MINIMAL
   {
     const bool load_success 
-      = eval_options.pair_table_filename.empty() 
+      = eval_options.eval_filename.empty() 
       ? eval::ProgressEval::setUp()
-      : eval::ProgressEval::setUp(eval_options.pair_table_filename.c_str());
+      : eval::ProgressEval::setUp(eval_options.eval_filename.c_str());
     if (! load_success)
     {
-      std::cerr << eval_options.pair_table_filename << " read error\n";
+      std::cerr << eval_options.eval_filename << " read error\n";
       return 1;
     }
   }

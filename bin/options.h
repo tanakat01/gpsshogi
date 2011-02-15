@@ -96,7 +96,7 @@ struct SearchOptions
 struct EvalOptions
 {
   std::string eval_type;
-  std::string pair_table_filename;
+  std::string eval_filename;
   std::string progress_filename;
   unsigned int eval_random;
 
@@ -104,12 +104,12 @@ struct EvalOptions
   EvalOptions() : options("Evaluation options")
   {
     options.add_options()
-      ("eval,e",
+      ("eval-type,e",
        po::value<std::string>(&eval_type)->default_value(std::string("test")),
        "evaluation function (test or progress")
-      ("pair-table,p",
-       po::value<std::string>(&pair_table_filename)->default_value(""),
-       "filename for piece pair evaluation function")
+      ("eval-data",
+       po::value<std::string>(&eval_filename)->default_value(""),
+       "filename for evaluation function")
       ("progress-file",
        po::value<std::string>(&progress_filename)->default_value(""),
        "filename for NewProgress data")
