@@ -6,6 +6,7 @@
 #include "eval/indexCache.h"
 #include "osl/state/numEffectState.h"
 #include "osl/eval/ml/weights.h"
+#include "osl/progress/progress16.h"
 #include "osl/misc/random.h"
 #include "osl/stl/vector.h"
 #include <boost/scoped_array.hpp>
@@ -27,6 +28,8 @@ namespace gpsshogi
     virtual void push(const NumEffectState& new_state, Move moved)=0;
     virtual void pop()=0;
     virtual int value() const=0;
+    virtual Progress16 progress16() const;
+    virtual void reset(const NumEffectState& new_state)=0;
   };
 
   class EvalBase

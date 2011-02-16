@@ -68,8 +68,9 @@ namespace gpsshogi
     HashKey key;
     Table table;
     int all_moves_depth, quiesce_depth;
-    int root_depth_left;
+    int root_depth_left, root_history_size;
     PVVector history;
+    CArray<Move, PvMaxDepth> killers;
     size_t time;
     vector<PVVector> pv;
     uint64_t node_count;
@@ -92,8 +93,7 @@ namespace gpsshogi
     int quiesceDepth() const { return quiesce_depth; }
   private:
     int search(int alpha, int beta, int depth_left);
-    void generateAllMoves(MoveVector&) const;
-    void generateAllMovesSeePlus(MoveVector&, int threshold) const;
+    void generateAllMoves(MoveVector&, int depth_left) const;
     void generateTacticalMoves(MoveVector&) const;
     void generateEscapeFromLastMove(MoveVector&, Move last_move) const;
     void generateTakeBack(MoveVector&, Square) const;

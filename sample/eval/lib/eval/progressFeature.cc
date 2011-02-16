@@ -69,19 +69,7 @@ class gpsshogi::ProgressFeatureBase::Stack : public EvalValueStack
 public:  
   Stack(ProgressFeatureBase *ev, const NumEffectState& state) : eval(ev) { 
     assert((int)eval->all.size() <= OthersLimit);
-    Entry e(state);
-    int progress = 0;
-    for (size_t i=0; i<eval->all.size(); ++i) {
-      e.all[i] = eval->all[i].eval(state);
-      progress += e.all[i];
-    }
-    int max = eval->maxProgress();
-    e.eval_value = compose(progress, max,
-			   e.test_eval.progressIndependentValue(),
-			   e.test_eval.openingValue(),
-			   e.test_eval.midgameValue(),
-			   e.test_eval.endgameValue());
-    values.push(e);
+    reset(state);
   }
   void push(const NumEffectState& new_state, Move moved)
   {
@@ -103,6 +91,24 @@ public:
   }
   void pop() { assert(! values.empty()); values.pop(); }
   int value() const { assert(! values.empty()); return values.top().eval_value; }
+  void reset(const NumEffectState& state)
+  {
+    while (! values.empty())
+      pop();
+    Entry e(state);
+    int progress = 0;
+    for (size_t i=0; i<eval->all.size(); ++i) {
+      e.all[i] = eval->all[i].eval(state);
+      progress += e.all[i];
+    }
+    int max = eval->maxProgress();
+    e.eval_value = compose(progress, max,
+			   e.test_eval.progressIndependentValue(),
+			   e.test_eval.openingValue(),
+			   e.test_eval.midgameValue(),
+			   e.test_eval.endgameValue());
+    values.push(e);
+  }
 };
 
 gpsshogi::EvalValueStack * gpsshogi::

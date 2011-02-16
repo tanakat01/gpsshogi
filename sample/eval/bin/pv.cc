@@ -12,8 +12,10 @@
 #include "osl/misc/perfmon.h"
 #include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/progress/ml/newProgress.h"
+#include "osl/rating/featureSet.h"
 #include <boost/program_options.hpp>
 #include <boost/scoped_ptr.hpp>
+#include <boost/foreach.hpp>
 #include <iostream>
 
 namespace po = boost::program_options;
@@ -22,7 +24,7 @@ using namespace gpsshogi;
 boost::scoped_ptr<gpsshogi::Eval> my_eval;
 std::string eval_type, kisen_filename, csa_filename, eval_data;
 size_t record_id, position_id, move_id, full_width_depth, quiesce_depth, quiesce_window;
-bool all_move;
+bool all_move, quiet;
 
 void run(const NumEffectState& state, Move best_move);
 
@@ -59,6 +61,9 @@ int main(int argc, char **argv)
      po::value<size_t>(&quiesce_window)->default_value(16))
     ("all-move,a",
      po::value<bool>(&all_move)->default_value(true))
+    ("quiet,q",
+     po::value<bool>(&quiet)->default_value(false),
+     "show only cycles elapsed")
     ("help", "produce help message")
     ;
 
@@ -97,6 +102,8 @@ int main(int argc, char **argv)
   if (!eval_data.empty()) {
     my_eval->load(eval_data.c_str());
   }
+
+  rating::StandardFeatureSet::instance();
 
   if (csa_filename != "") {
     CsaFile file(csa_filename);
@@ -157,7 +164,12 @@ void run(const NumEffectState& state, Move best_move)
     quiesce.quiesce(new_state, best_value, pv);
     consumed += clock.stop();
   }
-  std::cerr << "best value " << best_value << " " << pv << "\n";
+  if (! quiet) {
+    std::cerr << "best value " << best_value;
+    BOOST_FOREACH(Move move, pv)
+      std::cerr << " " << record::csa::show(move);
+    std::cerr << "\n";
+  }
 
   if (move_id >= moves.size()) {
     std::cerr << "move_id too large " << move_id << " " << moves.size() << "\n";
@@ -165,7 +177,8 @@ void run(const NumEffectState& state, Move best_move)
     move_id = moves.size()-1;
   }
   for (size_t i=(all_move ? 0 : move_id); i<=move_id; ++i) {
-    std::cerr << "root " << i << " " << moves[i] << "\n";
+    if (! quiet)
+      std::cerr << "root " << i << " " << moves[i] << "\n";
     NumEffectState new_state = state;
     ApplyMoveOfTurn::doMove(new_state, moves[i]);
     PVVector pv;
@@ -175,8 +188,12 @@ void run(const NumEffectState& state, Move best_move)
     int value;
     quiesce.quiesce(new_state, value, pv, best_value-width, best_value+width);
     consumed += clock.stop();
-    std::cerr << value << " " << pv << "\n";
-
+    if (! quiet) {
+      std::cerr << value;
+      BOOST_FOREACH(Move move, pv)
+	std::cerr << " " << record::csa::show(move);
+      std::cerr << "\n";
+    }
   }
   std::cerr << "cycles/node " << (double)consumed/quiesce.nodeCount() << "\n";
   std::cerr << "node count " << quiesce.nodeCount() << "\n";  

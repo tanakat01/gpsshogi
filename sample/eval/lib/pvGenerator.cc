@@ -13,6 +13,7 @@
 #include "osl/progress/effect5x3.h"
 #include "osl/move_generator/legalMoves.h"
 #include "osl/progress/ml/newProgress.h"
+#include "osl/move_probability/featureSet.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/stl/hash_set.h"
 
@@ -109,7 +110,8 @@ void gpsshogi::KisenAnalyzer::operator()()
 #ifdef LEARN_DEEP_SEARCH
     Quiesce quiesce(config.my_eval, 2, 5);
 #else
-    Quiesce quiesce(config.my_eval, 1, quiesce_depth); 
+    // Quiesce quiesce(config.my_eval, 1, quiesce_depth); 
+    Quiesce quiesce(config.my_eval, 2, quiesce_depth); 
 #endif
     osl::progress::ml::NewProgress progress(state);
     stat::Average record_errors;
@@ -426,9 +428,23 @@ PVGenerator::forEachPosition(int record_id, int position_id,
 #endif
   pw->newPosition(record_id, position_id);
   pw->addPv(pv);
-
   MoveVector moves;
+#ifdef USE_ALL_MOVES
   LegalMoves::generate(state, moves);
+#else
+  static const move_probability::StandardFeatureSet& feature_set
+    = move_probability::StandardFeatureSet::instance();
+  MoveLogProbVector all;
+  MoveStack h;
+  move_probability::StateInfo info(state, progress, h);
+  feature_set.generateLogProb2(info, all);
+  size_t i=0;
+  for (; i<std::min(all.size(), (size_t)16); ++i) 
+    moves.push_back(all[i].move());
+  for (; i<all.size(); ++i)
+    if ((record_id + position_id + i) % 8 == 0)
+      moves.push_back(all[i].move());
+#endif
   if (compare_pass && ! state.inCheck())
     moves.push_back(Move::PASS(state.turn()));
 
