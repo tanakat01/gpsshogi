@@ -4,6 +4,9 @@
 #include "osl/search/sortCaptureMoves.h"
 #include "osl/search/shouldPromoteCut.h"
 #include "osl/search/quiescenceGenerator.h"
+#include "osl/move_probability/featureSet.h"
+#include "osl/rating/featureSet.h"
+#include "osl/rating/ratingEnv.h"
 #include "osl/move_order/captureSort.h"
 #include "osl/checkmate/immediateCheckmate.h"
 #include "osl/eval/evalTraits.h"
@@ -67,7 +70,7 @@ Table::clear()
 gpsshogi::
 Quiesce::Quiesce(Eval *e, int a, int q) 
   : eval(e), all_moves_depth(a), quiesce_depth(q),
-    root_depth_left(0), time(0), pv(64), node_count(0)
+    root_depth_left(0), root_history_size(0), time(0), pv(64), node_count(0)
 {
 }
 
@@ -103,13 +106,16 @@ Quiesce::quiesce(NumEffectState& state,
 
   key = HashKey(state);
   history_state.setRoot(state);
-  eval_value.reset(eval->newStack(state));
-
+  if (! eval_value)
+    eval_value.reset(eval->newStack(state));
+  else
+    eval_value->reset(state);
   root_depth_left = all_moves_depth + quiesce_depth;
   value = search(alpha, beta, root_depth_left);
   assert(history.size() < this->pv.size());
   pv = this->pv[history.size()];
-
+  root_history_size = history.size();
+  killers.fill(Move());
   return true;
 }
 
@@ -152,17 +158,30 @@ Quiesce::generateTacticalMoves(MoveVector& out) const
 }
 
 void gpsshogi::
-Quiesce::generateAllMoves(MoveVector& moves) const
+Quiesce::generateAllMoves(MoveVector& moves, int depth_left) const
 {
-  GenerateAllMoves::generate(state()->turn(), *state(), moves);
-  search::SortCaptureMoves::sortByTakeBack(*state(), moves);
-}
-void gpsshogi::
-Quiesce::generateAllMovesSeePlus(MoveVector& moves, int threshold) const
-{
-  MoveVector tmp;
-  GenerateAllMoves::generate(state()->turn(), *state(), tmp);
-  selectSeePlus(*state(), tmp, moves, threshold);
+  MoveLogProbVector all;
+#ifdef USE_OLD_PROBABILITY
+  static const rating::FeatureSet& feature_set
+    = rating::StandardFeatureSet::instance();
+  rating::RatingEnv env;
+  env.make(*state(), state()->pin(state()->turn()),
+	   state()->pin(alt(state()->turn())),
+	   eval_value->progress16());
+  feature_set.generateLogProb(*state(), env, 800, all, false);
+#else
+  static const move_probability::StandardFeatureSet& feature_set
+    = move_probability::StandardFeatureSet::instance();
+  MoveStack h;
+  if (! history.empty())
+    h.push(history[history.size()-1]);
+  move_probability::StateInfo info(*state(), eval_value->progress16(),
+				   h);
+  feature_set.generateLogProb2(info, all);
+#endif
+  const size_t width = (depth_left == root_depth_left) ? 8 : 4;
+  for (size_t i=0; i<std::min(all.size(), width); ++i)
+    moves.push_back(all[i].move());
 }
 
 void gpsshogi::
@@ -211,12 +230,16 @@ Quiesce::search(int alpha, int beta, int depth_left)
     std::cerr << "\nnew node " << (in_pv ? "pv " : "") << depth_left << " t " 
 	      << my_time << " [" << alpha << " " << beta << "] " << history;
 #endif
-  const bool in_full_search = root_depth_left - all_moves_depth < depth_left;
-
+  const int full_search_depth_left
+    = std::max(0, depth_left - (root_depth_left - all_moves_depth));
   const Player turn = state()->turn();
   assert(! eval::betterThan(turn, alpha, beta));
   if (state()->inCheck(alt(turn)))
     return infty(turn);
+  if (history.size() > PvMaxDepth/4*3) {
+    std::cerr << "warn long pv " << history;
+    return state()->inCheck() ? infty(alt(turn)) : infty(turn);
+  }
 
   const int initial_alpha = alpha;
   int best_value = -infty(turn);
@@ -227,7 +250,7 @@ Quiesce::search(int alpha, int beta, int depth_left)
   cur_pv = history;
   // TODO: tsumero?
   const int stand_pat = eval_value->value();
-  if (! is_king_in_check && ! in_full_search) {
+  if (! is_king_in_check && ! full_search_depth_left) {
     // assert(eval_value->value() == eval->eval(*state()));
 #ifdef DEBUG_QUIESCE
     if (my_time == debug_time)
@@ -302,13 +325,13 @@ Quiesce::search(int alpha, int beta, int depth_left)
   // search specials
   FixedCapacityVector<Move,2> first_moves;
   if (record->best_move.isNormal())
-    if (in_full_search 
+    if (full_search_depth_left 
 	|| (depth_left > 0 && record->best_move.capturePtype() != PTYPE_EMPTY))
       first_moves.push_back(record->best_move);
-#ifdef LEARN_DEEP_SEARCH
-  if (! state()->inCheck() && in_full_search && eval::betterThan(turn, stand_pat, alpha))
-    first_moves.push_back(Move::PASS(turn));
-#endif
+  Move killer_move = killers[history.size()-root_history_size];
+  if (killer_move.isNormal()
+      && state()->isAlmostValidMove<false>(killer_move))
+    first_moves.push_back(killer_move);
   for (size_t i=0; i<first_moves.size(); ++i) {
     const Move m = first_moves[i];
     const int reduction = m.isPass() ? 2 : 1;
@@ -344,6 +367,7 @@ Quiesce::search(int alpha, int beta, int depth_left)
       assert(history.size()+1 < this->pv.size());
       cur_pv = pv[history.size()+1];
       if (eval::betterThan(turn, value, alpha)) {
+	killers[history.size()-root_history_size] = m;
 	if (eval::notLessThan(turn, value, beta)) {
 	  record->setLowerBound(my_time, depth_left, value, in_pv);
 	  record->best_move = m;
@@ -367,12 +391,8 @@ Quiesce::search(int alpha, int beta, int depth_left)
     move_order::CaptureSort::sort(moves.begin(), moves.end());
   }
   else {
-    if (in_full_search) {
-#ifdef LEARN_DEEP_SEARCH
-      generateAllMovesSeePlus(moves, -200*(all_moves_depth - (root_depth_left - depth_left)));
-#else
-      generateAllMoves(moves);
-#endif
+    if (full_search_depth_left) {
+      generateAllMoves(moves, depth_left);
     }
     else if (depth_left > 0) {
       generateTacticalMoves(moves);
@@ -388,8 +408,6 @@ Quiesce::search(int alpha, int beta, int depth_left)
     std::cerr << "time " << my_time << " best_move " << best_move << " " << record->best_move << "\n";
 #endif  
   // search all
-  if (first_moves.empty())
-    first_moves.push_back(Move::PASS(turn));
   const int reduction = (is_king_in_check && moves.size() == 1) ? 0 : 1;
   for (MoveVector::const_iterator p=moves.begin(); p!=moves.end(); ++p) {
     if (first_moves[0] == *p)
@@ -437,6 +455,7 @@ Quiesce::search(int alpha, int beta, int depth_left)
       assert(history.size()+1 < this->pv.size());
       cur_pv = pv[history.size()+1];
       if (eval::betterThan(turn, value, alpha)) {
+	killers[history.size()-root_history_size] = *p;
 	if (eval::notLessThan(turn, value, beta)) {
 	  record->setLowerBound(my_time, depth_left, value, in_pv);
 	  record->best_move = *p;

@@ -129,26 +129,7 @@ public:
     assert((int)eval->flat.size() <= OthersLimit);
     assert((int)eval->legacy.size() <= OthersLimit);
     assert((int)eval->triple.size() <= OthersLimit);
-    Entry e;
-    e.sum = 0;
-    e.progress = progress::ml::NewProgress(state);
-    const int progress = eval->progress(e.progress.progress());
-    for (size_t i=0; i<eval->flat.size(); ++i)
-      e.flat[i] = eval->flat[i].eval(state);
-    MultiInt multi_sum;
-    for (size_t i=0; i<eval->legacy.size(); ++i) {
-      e.legacy[i] = eval->legacy[i].eval(state, eval->legacy_weights[i], e.legacy_state[i]);
-      multi_sum += e.legacy[i];
-    }
-    for (size_t i=0; i<eval->triple.size(); ++i) {
-      e.triple[i] = eval->triple[i].evalMulti(state, e.triple_state[i]);
-      multi_sum += e.triple[i];
-    }
-    // sum
-    for (size_t i=0; i<eval->flat.size(); ++i)
-      e.sum += e.flat[i];
-    e.sum = eval->compose(e.sum, multi_sum, progress);
-    values.push(e);
+    reset(state);
   }
   void push(const NumEffectState& new_state, Move moved)
   {
@@ -180,6 +161,35 @@ public:
   }
   void pop() { assert(! values.empty()); values.pop(); }
   int value() const { assert(! values.empty()); return values.top().sum; }
+  Progress16 progress16() const {
+    assert(! values.empty());
+    return values.top().progress.progress16();
+  }
+  void reset(const NumEffectState& state)
+  {
+    while(! values.empty())
+      pop();
+    Entry e;
+    e.sum = 0;
+    e.progress = progress::ml::NewProgress(state);
+    const int progress = eval->progress(e.progress.progress());
+    for (size_t i=0; i<eval->flat.size(); ++i)
+      e.flat[i] = eval->flat[i].eval(state);
+    MultiInt multi_sum;
+    for (size_t i=0; i<eval->legacy.size(); ++i) {
+      e.legacy[i] = eval->legacy[i].eval(state, eval->legacy_weights[i], e.legacy_state[i]);
+      multi_sum += e.legacy[i];
+    }
+    for (size_t i=0; i<eval->triple.size(); ++i) {
+      e.triple[i] = eval->triple[i].evalMulti(state, e.triple_state[i]);
+      multi_sum += e.triple[i];
+    }
+    // sum
+    for (size_t i=0; i<eval->flat.size(); ++i)
+      e.sum += e.flat[i];
+    e.sum = eval->compose(e.sum, multi_sum, progress);
+    values.push(e);
+  }
 };
 
 gpsshogi::EvalValueStack * gpsshogi::

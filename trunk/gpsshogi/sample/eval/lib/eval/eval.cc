@@ -17,6 +17,15 @@ EvalValueStack::~EvalValueStack()
 {
 }    
 
+osl::Progress16 
+gpsshogi::
+EvalValueStack::progress16() const
+{
+  return Progress16(0);
+}
+
+
+
 gpsshogi::
 EvalBase::~EvalBase()
 {
@@ -95,11 +104,17 @@ class gpsshogi::PieceEval::Stack : public IntValueStack
   const PieceEval *eval;
 public:  
   Stack(PieceEval *e, const NumEffectState& state) : eval(e) { 
-    values.push(eval->eval(state)); 
+    reset(state);
   }
   void push(const NumEffectState& /*new_state*/, Move moved)
   {
     values.push(values.top()+eval->diff(moved));
+  }
+  void reset(const NumEffectState& state)
+  {
+    while (! values.empty())
+      pop();
+    values.push(eval->eval(state));
   }
 };
 gpsshogi::EvalValueStack *gpsshogi::
@@ -420,13 +435,7 @@ class gpsshogi::RichEval::Stack : public EvalValueStack
 public:  
   Stack(RichEval *ev, const NumEffectState& state) : eval(ev) { 
     assert((int)eval->others.size() <= OthersLimit);
-    Entry e;
-    e.sum = e.piece = eval->piece.eval(state);
-    for (size_t i=0; i<eval->others.size(); ++i) {
-      e.others[i] = eval->others[i].eval(state);
-      e.sum += e.others[i];
-    }
-    values.push(e);
+    reset(state);
   }
   void push(const NumEffectState& new_state, Move moved)
   {
@@ -442,6 +451,18 @@ public:
   }
   void pop() { assert(! values.empty()); values.pop(); }
   int value() const { assert(! values.empty()); return values.top().sum; }
+  void reset(const NumEffectState& state) 
+  {
+    while (! values.empty())
+      pop();
+    Entry e;
+    e.sum = e.piece = eval->piece.eval(state);
+    for (size_t i=0; i<eval->others.size(); ++i) {
+      e.others[i] = eval->others[i].eval(state);
+      e.sum += e.others[i];
+    }
+    values.push(e);
+  }  
 };
 gpsshogi::EvalValueStack * gpsshogi::
 RichEval::newStack(const NumEffectState& state)
