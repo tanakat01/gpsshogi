@@ -29,10 +29,12 @@
 #include "osl/search/searchState2.h"
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/quiescenceSearch2.h"
-#include "osl/search/quiescenceSearch2.tcc"
+#include "osl/search/quiescenceGenerator.h"
 #include "osl/rating/featureSet.h"
 #include "osl/rating/ratingEnv.h"
+#include "osl/move_probability/featureSet.h"
 #include "osl/move_generator/legalMoves.h"
+#include "osl/misc/iconvConvert.h"
 #include "osl/c/facade.h"
 #include "osl/oslConfig.h"
 
@@ -58,6 +60,8 @@ static std::deque<gpsshell::Board> boards;
 namespace { // anonymous
   const std::string adjust_move_string(const std::string& src, const osl::NumEffectState& state)
   {
+    if (src[0] == '%')
+      return src;
     std::string result = src;
     for (size_t i=0; i<result.size(); ++i)
       result[i] = toupper(result[i]);
@@ -65,7 +69,7 @@ namespace { // anonymous
       result.insert(0, osl::record::csa::show(state.turn()));
     if (result.size() == 5) {
       const int from = (result[1]-'0')*10 + (result[2]-'0');
-      if (from > 0 && from < 81 && (from % 10)) {
+      if (from >= 11 && from <= 99 && (from % 10)) {
         osl::Ptype ptype = state.pieceOnBoard(osl::Square(from/10, from%10)).ptype();
         result += osl::Ptype_Table.getCsaName(ptype);
       }
@@ -101,7 +105,9 @@ void setCommandsMain(gpsshell::MySession* s)
   s->addCommand("generatemoves",         &gpsshell::MySession::generateMoves );
   s->addCommand("generatelegalmoves",    &gpsshell::MySession::generateLegalMoves );
   s->addCommand("rating",                &gpsshell::MySession::rating );
+  s->addCommand("rating2",               &gpsshell::MySession::rating2 );
   s->addCommand("annotate",              &gpsshell::MySession::annotate );
+  s->addCommand("quiescemoves",          &gpsshell::MySession::quiescemoves );
   s->addCommand("csashow",               &gpsshell::MySession::csaShow );
   s->addCommand("usishow",               &gpsshell::MySession::usiShow );
   s->addCommand("usihistory",            &gpsshell::MySession::usiHistory );
@@ -463,7 +469,8 @@ MySession::move(const std::vector<std::string>& params)
       std::cerr << "parse error " << e.what() << "\n";
       return;
     }
-    if (!move.isValid() || ! board->getState().isValidMove(move))
+    if (! move.isPass()
+	&& (!move.isValid() || ! board->getState().isValidMove(move)))
     {
       std::cout << "Invalid move: " << move << std::endl;
       return;
@@ -495,19 +502,19 @@ MySession::recorddb(const std::vector<std::string>& params)
   int win, loss, gps_win, gps_loss, bonanza_win, bonanza_loss;
   gpsshogi::recorddb::query(state, win, loss, gps_win, gps_loss, bonanza_win, bonanza_loss);
   if (win + loss)
-    std::cout << IconvConvert::eucToLang("¥×¥í ")
-	      << win << IconvConvert::eucToLang("¾¡")
-	      << loss << IconvConvert::eucToLang("ÇÔ ")
+    std::cout << osl::IconvConvert::eucToLang("¥×¥í ")
+	      << win << osl::IconvConvert::eucToLang("¾¡")
+	      << loss << osl::IconvConvert::eucToLang("ÇÔ ")
 	      << 100.0*win/(win+loss) << "%" << std::endl;
   if (gps_win + gps_loss)
     std::cout << "GPS v.s. Bonanza "
-	      << gps_win << IconvConvert::eucToLang("¾¡")
-	      << gps_loss << IconvConvert::eucToLang("ÇÔ ")
+	      << gps_win << osl::IconvConvert::eucToLang("¾¡")
+	      << gps_loss << osl::IconvConvert::eucToLang("ÇÔ ")
 	      << 100.0*gps_win/(gps_win+gps_loss) << "%" << std::endl;
   if (bonanza_win + bonanza_loss)
     std::cout << "Bonanza v.s. GPS "
-	      << bonanza_win << IconvConvert::eucToLang("¾¡")
-	      << bonanza_loss << IconvConvert::eucToLang("ÇÔ ")
+	      << bonanza_win << osl::IconvConvert::eucToLang("¾¡")
+	      << bonanza_loss << osl::IconvConvert::eucToLang("ÇÔ ")
 	      << 100.0*bonanza_win/(bonanza_win+bonanza_loss) << "%" << std::endl;
 #endif
 }
@@ -754,6 +761,53 @@ MySession::rating(const std::vector<std::string>& params)
 	      << "  " << moves[i].optimisticRating() 
 	      << "\n";
   }
+}
+
+void gpsshell::
+MySession::rating2(const std::vector<std::string>& params)
+{
+  static int min_rate = -200;
+  if (params.size() > 1) {
+    std::istringstream is(params[1]);
+    is >> min_rate;
+  }
+  static const osl::move_probability::StandardFeatureSet&
+    fs = osl::move_probability::StandardFeatureSet::instance();
+  const osl::NumEffectState state = board->getState();
+  osl::MoveStack history;
+  if (board->getCurrentMove().isNormal())
+    history.push(board->getCurrentMove());
+  osl::progress::ml::NewProgress progress(state);
+  osl::move_probability::StateInfo info(state, progress.progress16().value(),
+					history);
+  osl::MoveLogProbVector moves;
+  fs.generateLogProb2(info, moves);
+  for (size_t i=0; i<moves.size(); ++i) {
+    std::cout << osl::record::csa::show(moves[i].move()) 
+	      << "  " << moves[i].logProb()
+	      << "  " << fs.logProbTakeBack(info, moves[i].move())
+	      << "  " << fs.logProbSeePlus(info, moves[i].move())
+	      << "\n";
+  }
+}
+
+void gpsshell::
+MySession::quiescemoves(const std::vector<std::string>& params)
+{
+  using namespace osl;
+  using osl::search::QuiescenceGenerator;
+  const NumEffectState state = board->getState();
+  MoveVector moves;
+  if (state.turn() == BLACK)
+    QuiescenceGenerator<BLACK>::promote(state, state.pin(alt(state.turn())),
+					moves);
+  else
+    QuiescenceGenerator<WHITE>::promote(state, state.pin(alt(state.turn())),
+					moves);
+  std::cout << "promote";
+  BOOST_FOREACH(Move move, moves)
+    std::cout << " " << osl::record::csa::show(move);
+  std::cout << "\n";
 }
 
 void gpsshell::

@@ -1,0 +1,77 @@
+/* stateInfo.h
+ */
+#ifndef GPSSHOGI_MOVE_PROBABILITY_STATEINFO_H
+#define GPSSHOGI_MOVE_PROBABILITY_STATEINFO_H
+
+#include "osl/state/numEffectState.h"
+#include "osl/progress/ml/newProgress.h"
+#include "osl/checkmate/king8Info.h"
+#include "osl/stl/vector.h"
+#include "osl/misc/fixedCapacityVector.h"
+#include "osl/container/square8.h"
+#include "osl/container/pieceVector.h"
+#include <algorithm>
+
+namespace gpsshogi
+{
+  using namespace osl;
+  struct StateInfo
+  {
+    const NumEffectState& state;
+    const vector<Move>& moves;
+    PieceVector pin_by_opposing_sliders, king8_long_pieces;
+    int last_move;
+    CArray<Piece,2> threatened;
+    typedef FixedCapacityVector<int,8> long_attack_t;
+    CArray2d<long_attack_t,40,8> long_attack_cache; // BlockLong
+    typedef CArray<int,16> pattern_square_t;
+    CArray<pattern_square_t,Square::SIZE> pattern_cache;
+    CArray2d<bool,40,2> attack_shadow;
+    progress::ml::NewProgress progress;
+    PieceMask last_add_effect;
+    Ptype last_move_ptype5;
+    CArray<PieceMask,2> pin;
+    Move threatmate_move;
+    Square8 sendoffs;
+    typedef FixedCapacityVector<std::pair<Square,Piece>,32> pinned_gs_t;
+    pinned_gs_t pinned_gold, pinned_silver;
+    CArray<bool,2> move_candidate_exists; // king => bool
+    CArray<std::pair<Piece,Square>,2> checkmate_defender;
+    mutable NumEffectState copy;
+    
+    StateInfo(const NumEffectState& s, const vector<Move>& m, int l)
+      : state(s), moves(m), last_move(l), progress(s)
+    {
+      updateAfterMove();
+    }
+    void update(Move moved);
+    void setThreatmateAuto();
+    void setThreatmate(Move move) { threatmate_move = move; }
+    
+    bool pinByOpposingSliders(Piece p) const 
+    {
+      return std::find(pin_by_opposing_sliders.begin(), pin_by_opposing_sliders.end(),
+		       p) != pin_by_opposing_sliders.end();
+    }
+    King8Info king8Info(Player pl) const
+    {
+      return King8Info(state.Iking8Info(pl));
+    }
+    int progress8() const
+    {
+      return progress.progress16().value()/2;
+    }
+    static std::pair<Piece,Square> findCheckmateDefender(const NumEffectState& state, Player king);
+  private:
+    void updateAfterMove();
+    void makePinOfLongPieces();
+    void makeLongAttacks();
+  };
+  bool operator==(const StateInfo& l, const StateInfo& r);
+}
+
+#endif /* GPSSHOGI_MOVE_PROBABILITY_STATEINFO_H */
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
