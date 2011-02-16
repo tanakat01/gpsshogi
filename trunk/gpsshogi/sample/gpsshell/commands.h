@@ -91,6 +91,8 @@ namespace gpsshell
     void generateMoves(const std::vector<std::string>& params);
     void generateLegalMoves(const std::vector<std::string>& params);
     void rating(const std::vector<std::string>& params);
+    void rating2(const std::vector<std::string>& params);
+    void quiescemoves(const std::vector<std::string>& params);
     void annotate(const std::vector<std::string>& params);
 
     void showStates(const std::vector<std::string>& /*params*/);

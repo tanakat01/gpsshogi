@@ -11,7 +11,7 @@
 #include "osl/search/searchState2.h"
 #include "osl/search/searchMonitor.h"
 #include "osl/search/analyzer/recordSet_.h"
-#include "osl/eval/progressEval.h"
+#include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/apply_move/applyMove.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/move_generator/legalMoves.h"
@@ -67,7 +67,7 @@ static void generateMoves(const osl::SimpleHashRecord *record,
   osl::search::MoveGenerator generator;
   moves.clear();
 
-  osl::eval::ProgressEval eval(state);
+  osl::eval::ml::OpenMidEndingEval eval(state);
   generator.init(2000, record, eval, state, true, osl::Move());
 
   static osl::search::SearchState2::checkmate_t c;
