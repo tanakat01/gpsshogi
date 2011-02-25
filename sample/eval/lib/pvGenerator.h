@@ -11,6 +11,7 @@
 #include <boost/tuple/tuple.hpp>
 #include <string>
 #include <vector>
+#include <iosfwd>
 namespace gpsshogi
 {
   class PVFileWriter;
@@ -102,8 +103,9 @@ namespace gpsshogi
   /** run in thread */
   class PVGenerator : public KisenAnalyzer
   {
-    std::string pv_filename;
+    std::string pv_filename, stat_filename;
     boost::shared_ptr<PVFileWriter> pw;
+    boost::shared_ptr<std::ostream> stat_out;
   public:
     PVGenerator(const std::string& pv_base, 
 		const RecordConfig&, const OtherConfig& , Result *result);
