@@ -185,7 +185,7 @@ int main(int argc, char **argv)
      "give more importance to winner's move")
     ("endgame-margin",
      po::value<double>(&endgame_margin)->default_value(0.0),
-     "endgame margin especially for hinge-loss")
+     "endgame margin (relative to pawn) especially for hinge-loss")
     ("decay-sibling-weight",
      po::value<double>(&decay_sibling_weight)->default_value(1.0),
      "decrease learning weight for siblings based on the difference of evaluation (need --limit-sibling=n for sort siblings")
@@ -274,10 +274,10 @@ struct ProcessPVBase
   }
   virtual ~ProcessPVBase() {}
   void operator()() const;
-  virtual void beginSquare(double turn_coef, MoveData& selected) const {}
+  virtual void beginPosition(double turn_coef, MoveData& selected) const {}
   virtual void processInstance(double turn_coef, MoveData& selected, MoveData& sibling,
 			       double weight, double progress) const=0;
-  virtual void endSquare() const {}
+  virtual void endPosition() const {}
   virtual void finishRecord() const {}
 };
 
@@ -319,7 +319,7 @@ void ProcessPVBase::operator()() const
     MoveData selected, sibling;
     Analyzer::analyzeLeaf(state, pv, *my_eval, selected);
     const int turn_coef = (state.turn() == BLACK) ? 1 : -1;
-    beginSquare(turn_coef, selected);
+    beginPosition(turn_coef, selected);
     int num_sibling = 0;
     while (pr.readPv(pv)) {
       ++num_pv; ++num_sibling;
@@ -331,7 +331,7 @@ void ProcessPVBase::operator()() const
 	weight = std::min(0.5, weight);
       processInstance(turn_coef, selected, sibling, weight, progress);
     }
-    endSquare();
+    endPosition();
   }
   finishRecord();
 }
@@ -343,7 +343,7 @@ struct ProcessPVCount : public ProcessPVBase
   explicit ProcessPVCount(int tid) : ProcessPVBase(tid, 0), count_work(my_eval->dimension())
   {
   }
-  void beginSquare(double /*turn_coef*/, MoveData& selected) const
+  void beginPosition(double /*turn_coef*/, MoveData& selected) const
   {
 #ifdef L1BALL_NO_SORT
     std::sort(selected.diffs.begin(), selected.diffs.end());
@@ -400,12 +400,12 @@ struct ProcessPV : public ProcessPVBase
       sibling_weight(1.0), instance_count(0)
   {
   }
-  void beginSquare(double turn_coef, MoveData& selected) const;
+  void beginPosition(double turn_coef, MoveData& selected) const;
   void processInstance(double, MoveData&, MoveData&, double, double) const;
-  void endSquare() const;
+  void endPosition() const;
 };
 
-void ProcessPV::beginSquare(double turn_coef, MoveData& selected) const { 
+void ProcessPV::beginPosition(double turn_coef, MoveData& selected) const { 
   sibling_weight = 1.0;
   instance_count = 0;
 #ifdef L1BALL_NO_SORT
@@ -415,11 +415,13 @@ void ProcessPV::beginSquare(double turn_coef, MoveData& selected) const {
 #endif
 }
 
-void ProcessPV::endSquare() const
+void ProcessPV::endPosition() const
 {
 #ifdef L1BALL_NO_SORT
   if (loss_function == "sigmoid")
     SigmoidLoss::addGradientSep(selected.diffs, count, min_count, agsum, gradient[thread_id]);
+  else if (loss_function == "hinge")
+    HingeLoss::addGradientSep(selected.diffs, count, min_count, agsum, gradient[thread_id]);
   else
     LogLoss::addGradientSep(selected.diffs, count, min_count, agsum, gradient[thread_id]);
 #endif
@@ -433,7 +435,7 @@ void ProcessPV::processInstance(double turn_coef, MoveData& selected, MoveData& 
 #ifdef L1BALL_NO_SORT
   double margin = 0.0;
   if (endgame_margin) 
-    margin = progress*endgame_margin;
+    margin = progress*endgame_margin*my_eval->pawnValue()/scaling_factor;
   if (loss_function == "sigmoid")
     loss = SigmoidLoss::addGradientSep(w, adot, this->selected.diffs, sibling.diffs, turn_coef, count, min_count,
 				       gradient[thread_id], agsum, weight,
@@ -744,7 +746,7 @@ void analyze(const std::string& output_prefix,
     std::cerr << "unknown eval type " << eval_type << "\n";
     throw std::runtime_error("unknown eval type");
   }
-  std::cerr << "dimension " << my_eval->dimension() << " max-active " << my_eval->maxActive() << "\n";
+  std::cerr << "dimension " << my_eval->dimension() << " max-active " << my_eval->maxActive() << " pawn value " << my_eval->pawnValue() << "\n";
   if (!initial_file.empty()) {
     std::cerr << "loading " << initial_file << "\n";
     my_eval->load(initial_file.c_str());

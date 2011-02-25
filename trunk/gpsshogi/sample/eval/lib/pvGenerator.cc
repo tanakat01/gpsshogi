@@ -382,6 +382,10 @@ PVGenerator::PVGenerator(const std::string& pv_base,
   : KisenAnalyzer(r, c, out),
     pv_filename(pv_file(pv_base, r.thread_id))
 {
+  std::ostringstream ss;
+  ss << pv_base << r.thread_id << "-stat.txt";
+  stat_filename = ss.str();
+  stat_out.reset(new std::ofstream(stat_filename.c_str()));
 }
 
 gpsshogi::
@@ -408,10 +412,40 @@ PVGenerator::forEachPosition(int record_id, int position_id,
 			     Quiesce& quiesce, const NumEffectState& state, 
 			     osl::Progress16 progress, Move best_move)
 {
+  // generate all
+  MoveVector moves;
+#ifdef USE_ALL_MOVES
+  LegalMoves::generate(state, moves);
+  size_t rank = 0;
+#else
+  static const move_probability::StandardFeatureSet& feature_set
+    = move_probability::StandardFeatureSet::instance();
+  MoveLogProbVector all;
+  MoveStack h;
+  move_probability::StateInfo info(state, progress, h);
+  feature_set.generateLogProb2(info, all);
+  size_t i=0;
+  for (; i<std::min(all.size(), (size_t)48); ++i) 
+    moves.push_back(all[i].move());
+  for (; i<all.size(); ++i)
+    if ((record_id + position_id + i) % 8 == 0)
+      moves.push_back(all[i].move());
+  const MoveLogProb *selected = all.find(best_move);
+  if (!selected)
+    return;
+  size_t rank = selected - &*all.begin();
+#endif
+  if (compare_pass && ! state.inCheck())
+    moves.push_back(Move::PASS(state.turn()));
+
+  // search bestmove
+  const int full_depth = quiesce.fullWidthDepth(), qdepth = quiesce.quiesceDepth();
   PVVector pv;
   pv.push_back(best_move);
   int best_value;
   {
+    if (rank < 8 && full_depth > 0)
+      quiesce.setDepth(full_depth+1, qdepth);
     NumEffectState new_state = state;
     ApplyMoveOfTurn::doMove(new_state, best_move);
     const bool good_pv = quiesce.quiesce(new_state, best_value, pv);
@@ -428,29 +462,11 @@ PVGenerator::forEachPosition(int record_id, int position_id,
 #endif
   pw->newPosition(record_id, position_id);
   pw->addPv(pv);
-  MoveVector moves;
-#ifdef USE_ALL_MOVES
-  LegalMoves::generate(state, moves);
-#else
-  static const move_probability::StandardFeatureSet& feature_set
-    = move_probability::StandardFeatureSet::instance();
-  MoveLogProbVector all;
-  MoveStack h;
-  move_probability::StateInfo info(state, progress, h);
-  feature_set.generateLogProb2(info, all);
-  size_t i=0;
-  for (; i<std::min(all.size(), (size_t)16); ++i) 
-    moves.push_back(all[i].move());
-  for (; i<all.size(); ++i)
-    if ((record_id + position_id + i) % 8 == 0)
-      moves.push_back(all[i].move());
-#endif
-  if (compare_pass && ! state.inCheck())
-    moves.push_back(Move::PASS(state.turn()));
 
+  // search other moves
   const int turn_coef = (state.turn() == BLACK) ? 1 : -1;
   double cur_errors = 0.0;
-  size_t move_id = 0;
+  size_t move_id = 0, seems_better = 0;
   typedef vector<std::pair<int,PVVector> > vector_t;
   vector_t values;
   values.reserve(moves.size());
@@ -461,10 +477,15 @@ PVGenerator::forEachPosition(int record_id, int position_id,
 	&& osl::search::ShouldPromoteCut::canIgnoreAndNotDrop(*p)
 	&& state.hasEffectBy(alt(p->player()), p->to()))
       continue;
-
     pv.clear();
     int value;
     {
+      if (move_id < 4 && rank < 4 && full_depth > 0)
+	quiesce.setDepth(full_depth+1, qdepth);
+      else if (move_id >= 16 && move_id >= rank && full_depth > 0)
+	quiesce.setDepth(full_depth-1, qdepth);
+      else
+	quiesce.setDepth(full_depth, qdepth);
       NumEffectState new_state = state;
       ApplyMoveOfTurn::doMove(new_state, *p);
       pv.push_back(*p);
@@ -474,6 +495,11 @@ PVGenerator::forEachPosition(int record_id, int position_id,
     }
     if (abs(value) == quiesce.infty(BLACK))
       continue;
+    if (value*turn_coef > best_value*turn_coef) {
+      ++seems_better;
+      if (seems_better >= 16)
+	return;
+    }
 #ifdef WATCH_PV
     if (p - moves.begin() < 4)
       std::cerr << pv;
@@ -497,6 +523,7 @@ PVGenerator::forEachPosition(int record_id, int position_id,
   }
   if (values.empty())
     return;
+  (*stat_out) << rank << ' ' << seems_better << ' ' << moves.size() << "\n";
   if (limit_sibling <= 0) 
   {
     vector_t::const_iterator p
@@ -515,8 +542,11 @@ PVGenerator::forEachPosition(int record_id, int position_id,
 	break;
     values.resize(std::min(i+limit_sibling, values.size()));
   }
-  for (size_t i=0; i<values.size(); ++i)
-    pw->addPv(values[i].second);
+  for (size_t i=0; i<values.size(); ++i) {
+    bool good_move = values[i].first > best_value*turn_coef - config.window_by_pawn*config.my_eval->pawnValue();
+    if (good_move || ((record_id + position_id + i) % 8 == 0))
+      pw->addPv(values[i].second);
+  }
   result->werrors.add(cur_errors);
   result->last_error = cur_errors;
 }
