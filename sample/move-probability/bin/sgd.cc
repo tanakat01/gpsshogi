@@ -215,7 +215,6 @@ void run(bool learn_order)
       if (state.inCheck(alt(state.turn())))
 	break;
       info.update(moves[j]);
-      info.setThreatmateAuto();
       book_tracer.update(moves[j]);
     }
     if (i % 256 == 255) {

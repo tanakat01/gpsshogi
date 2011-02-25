@@ -3,6 +3,7 @@
 #ifndef GPSSHOGI_MOVE_PROBABILITY_STATEINFO_H
 #define GPSSHOGI_MOVE_PROBABILITY_STATEINFO_H
 
+#include "osl/move_probability/pinnedGeneral.h"
 #include "osl/state/numEffectState.h"
 #include "osl/progress/ml/newProgress.h"
 #include "osl/checkmate/king8Info.h"
@@ -15,6 +16,7 @@
 namespace gpsshogi
 {
   using namespace osl;
+  using move_probability::PinnedGeneral;
   struct StateInfo
   {
     const NumEffectState& state;
@@ -33,20 +35,22 @@ namespace gpsshogi
     CArray<PieceMask,2> pin;
     Move threatmate_move;
     Square8 sendoffs;
-    typedef FixedCapacityVector<std::pair<Square,Piece>,32> pinned_gs_t;
+    typedef FixedCapacityVector<PinnedGeneral,32> pinned_gs_t;
     pinned_gs_t pinned_gold, pinned_silver;
     CArray<bool,2> move_candidate_exists; // king => bool
     CArray<std::pair<Piece,Square>,2> checkmate_defender;
+    unsigned int possible_threatmate_ptype;
     mutable NumEffectState copy;
+    bool use_adhoc_adjust;
     
     StateInfo(const NumEffectState& s, const vector<Move>& m, int l)
-      : state(s), moves(m), last_move(l), progress(s)
+      : state(s), moves(m), last_move(l), progress(s),
+	possible_threatmate_ptype(0), use_adhoc_adjust(false)
     {
+      setThreatmateAuto();
       updateAfterMove();
     }
     void update(Move moved);
-    void setThreatmateAuto();
-    void setThreatmate(Move move) { threatmate_move = move; }
     
     bool pinByOpposingSliders(Piece p) const 
     {
@@ -66,6 +70,7 @@ namespace gpsshogi
     void updateAfterMove();
     void makePinOfLongPieces();
     void makeLongAttacks();
+    void setThreatmateAuto();
   };
   bool operator==(const StateInfo& l, const StateInfo& r);
 }

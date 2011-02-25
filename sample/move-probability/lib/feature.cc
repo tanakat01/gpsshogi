@@ -193,7 +193,7 @@ BlockLong::makeLongAttackOne(StateInfo& info,
   if (info.threatmate_move.isNormal()) {
     Square threat_at = info.threatmate_move.to();
     if (threat_at == attack_to
-	|| (! Board_Table.getShortOffset(Offset32(threat_at, attack_to)).zero()
+	|| (! Board_Table.getShortOffsetNotKnight(Offset32(threat_at, attack_to)).zero()
 	    && Board_Table.isBetween(threat_at,
 				     piece.square(), attack_to)))
       out.push_back(index + 7); // 7, threatmate block?
@@ -241,7 +241,7 @@ updateCacheOne(const NumEffectState& state, Piece gold,
       const Square target = gold.square()
 	+Board_Table.getOffset(owner, d);
       if (tryAttack(owner, target, state))
-	out.push_back(std::make_pair(target, back));
+	out.push_back(PinnedGeneral(gold, back, target));
     }
   }
   for (int i=0; i<2; ++i) {
@@ -266,7 +266,7 @@ updateCacheOne(const NumEffectState& state, Piece gold,
       if (! tryAttack(owner, t, state))
 	continue;
       BOOST_FOREACH(Piece p, pins)
-	out.push_back(std::make_pair(t, p));
+	out.push_back(PinnedGeneral(gold, p, t));
     }
   }
 }
@@ -309,7 +309,7 @@ updateCacheOne(const NumEffectState& state, Piece silver,
     if (! LureGold::defending(owner, piece, state))
       continue;
     BOOST_FOREACH(Square f, front)
-      out.push_back(std::make_pair(f, piece));
+      out.push_back(PinnedGeneral(silver, piece, f));
   }
   Square su = silver.square() + Board_Table.getOffset(owner,U);
   if (front.isMember(su)) {
@@ -319,7 +319,7 @@ updateCacheOne(const NumEffectState& state, Piece silver,
       const Piece piece = state.pieceAt(sq);
       if (! LureGold::defending(owner, piece, state))
 	continue;
-      out.push_back(std::make_pair(su, piece));
+      out.push_back(PinnedGeneral(silver, piece, su));
     }
   }
 }

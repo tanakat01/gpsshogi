@@ -56,7 +56,8 @@ TEST_F(FeatureSetTest, testPass)
   gpsshogi::StateInfo info(state, moves, 1);
   typedef osl::progress::ml::NewProgress progress_t;
   progress_t progress(state);
-  osl::move_probability::StateInfo osl_info(state, progress.progress16(), history);
+  osl::move_probability::StateInfo osl_info(state, progress.progress16(),
+					    history, info.threatmate_move);
 
   MoveLogProbVector a, b;
   feature_set.generateLogProb(info, a, weights);
@@ -94,15 +95,18 @@ TEST_F(FeatureSetTest, generateLogProb)
     NumEffectState state(record.getInitialState());
     vector<osl::Move> moves=record.getMoves();
     gpsshogi::StateInfo info(state, moves, -1);
+    info.use_adhoc_adjust = true;
     typedef osl::progress::ml::NewProgress progress_t;
     progress_t progress(state);
     MoveStack history;
-    osl::move_probability::StateInfo osl_info(state, progress.progress16(), history);
+    osl::move_probability::StateInfo osl_info(state, progress.progress16(), 
+					      history, info.threatmate_move);
     for (size_t i=0; i<moves.size(); i++) {
       ASSERT_EQ(info.progress8(), osl_info.progress8());
       ASSERT_TRUE(info.pin_by_opposing_sliders == osl_info.pin_by_opposing_sliders);
       ASSERT_TRUE(info.threatened == osl_info.threatened);
-      ASSERT_TRUE(info.long_attack_cache == osl_info.long_attack_cache);
+      ASSERT_TRUE(info.long_attack_cache == osl_info.long_attack_cache)
+	<< state << info.threatmate_move << "\n";
       for (int y=1; y<=9; ++y) {
 	for (int x=1; x<=9; ++x) {
 	  Square square(x,y);
@@ -114,7 +118,7 @@ TEST_F(FeatureSetTest, generateLogProb)
       MoveLogProbVector a, b;
       feature_set.generateLogProb(info, a, weights);
       osl_feature_set.generateLogProb(osl_info, b);
-      ASSERT_EQ(a, b);
+      ASSERT_EQ(a, b) << state << info.threatmate_move << "\n";
 
       BOOST_FOREACH (MoveLogProb move, a) {
 	gpsshogi::index_list_t dummy;
@@ -134,7 +138,8 @@ TEST_F(FeatureSetTest, generateLogProb)
       progress.update(state, moves[i]);
       history.push(moves[i]);
       info.update(moves[i]);
-      osl_info.reset(state, progress.progress16(), history);
+      osl_info.reset(state, progress.progress16(), history,
+		     info.threatmate_move);
     }
   }  
 }

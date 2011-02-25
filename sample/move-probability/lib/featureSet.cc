@@ -277,7 +277,6 @@ StandardFeatureSet()
   pushBack(new Pattern(2,0));	// LL
   pushBack(new Pattern(1,2));	// DDL
   pushBack(new MoveFromOpposingSliders);
-  // pushBack(new AttackFromOpposingSliders);
   pushBack(new AttackToOpposingSliders);
   pushBack(new PawnAttack);
   pushBack(new CapturePtype, 1);
@@ -291,9 +290,15 @@ StandardFeatureSet()
   pushBack(new LureGold);
   pushBack(new LureSilver);
   pushBack(new CheckmateIfCapture);
-  // pushBack(new AttackKing8Long);
   pushBack(new OpposingPawn);
   pushBack(new DropAfterOpposingPawn);
+  pushBack(new LongRecapture);
+  pushBack(new SacrificeAttack);
+  pushBack(new AddEffectLong);
+  pushBack(new King5x5Ptype);
+  pushBack(new KingBlockade);
+  pushBack(new CoverFork);
+  pushBack(new ThreatmateByCapture);
   addFinished();
 }
 
