@@ -14,6 +14,7 @@ struct FeatureTest : public testing::Test
 };
 
 using gpsshogi::StateInfo;
+using gpsshogi::PinnedGeneral;
 TEST_F(FeatureTest, patternCommon)
 {
   ASSERT_EQ(48, gpsshogi::PatternCommon::PromotionBase);
@@ -232,15 +233,15 @@ TEST_F(FeatureTest, lureGold)
 			   "+\n").getInitialState());
     StateInfo info(state,moves,-1);
     ASSERT_EQ(6, info.pinned_gold.size());
-    ASSERT_EQ(Square(5,3), info.pinned_gold[0].first);
+    ASSERT_EQ(Square(5,3), info.pinned_gold[0].attack);
     ASSERT_EQ(state.pieceOnBoard(Square(5,1)),
-	      info.pinned_gold[0].second);
+	      info.pinned_gold[0].covered);
 
-    ASSERT_EQ(Square(4,7), info.pinned_gold[1].first);
-    ASSERT_EQ(Square(3,7), info.pinned_gold[2].first);
-    ASSERT_EQ(Square(2,7), info.pinned_gold[3].first);
+    ASSERT_EQ(Square(4,7), info.pinned_gold[1].attack);
+    ASSERT_EQ(Square(3,7), info.pinned_gold[2].attack);
+    ASSERT_EQ(Square(2,7), info.pinned_gold[3].attack);
     ASSERT_EQ(state.pieceOnBoard(Square(3,9)),
-	      info.pinned_gold[1].second);
+	      info.pinned_gold[1].covered);
   }
   {
     NumEffectState state(CsaString(
@@ -257,7 +258,7 @@ TEST_F(FeatureTest, lureGold)
 			   "-\n").getInitialState());
     StateInfo info(state,moves,-1);
     ASSERT_TRUE(info.pinned_gold.isMember
-		(std::make_pair(Square(5,8),state.pieceAt(Square(6,9)))));
+		(PinnedGeneral(state[Square(6,8)],state[Square(6,9)],Square(5,8))));
   }
   {
     NumEffectState state(CsaString(
@@ -275,7 +276,7 @@ TEST_F(FeatureTest, lureGold)
 			   "+\n").getInitialState());
     StateInfo info(state,moves,-1);
     ASSERT_TRUE(info.pinned_gold.isMember
-		(std::make_pair(Square(2,2),state.pieceAt(Square(4,3)))));
+		(PinnedGeneral(state[Square(3,2)],state[Square(4,3)],Square(2,2))));
   }
 }
 
@@ -298,13 +299,13 @@ TEST_F(FeatureTest, lureSilver)
 			   "+\n").getInitialState());
     StateInfo info(state,moves,-1);
     ASSERT_TRUE(info.pinned_silver.isMember
-		(std::make_pair(Square(5,7), state.pieceAt(Square(4,9)))));
+		(PinnedGeneral(state[Square(5,8)], state[Square(4,9)], Square(5,7))));
     ASSERT_TRUE(info.pinned_silver.isMember
-		(std::make_pair(Square(4,7), state.pieceAt(Square(4,9)))));
+		(PinnedGeneral(state[Square(5,8)], state[Square(4,9)], Square(4,7))));
     ASSERT_TRUE(info.pinned_silver.isMember
-		(std::make_pair(Square(6,3), state.pieceAt(Square(4,1)))));
+		(PinnedGeneral(state[Square(5,2)], state[Square(4,1)], Square(6,3))));
     ASSERT_TRUE(info.pinned_silver.isMember
-		(std::make_pair(Square(4,3), state.pieceAt(Square(4,1)))));
+		(PinnedGeneral(state[Square(5,2)], state[Square(4,1)], Square(4,3))));
     ASSERT_EQ(4, info.pinned_silver.size());
   }
   {
@@ -323,9 +324,9 @@ TEST_F(FeatureTest, lureSilver)
 			   "+\n").getInitialState());
     StateInfo info(state,moves,-1);
     ASSERT_TRUE(info.pinned_silver.isMember
-		(std::make_pair(Square(6,3), state.pieceAt(Square(5,1)))));
+		(PinnedGeneral(state[Square(6,2)], state[Square(5,1)], Square(6,3))));
     ASSERT_TRUE(info.pinned_silver.isMember
-		(std::make_pair(Square(7,3), state.pieceAt(Square(5,1)))));
+		(PinnedGeneral(state[Square(6,2)], state[Square(5,1)], Square(7,3))));
   }
   {
     NumEffectState state(CsaString(
@@ -343,7 +344,7 @@ TEST_F(FeatureTest, lureSilver)
 			   "-\n").getInitialState());
     StateInfo info(state,moves,-1);
     ASSERT_TRUE(info.pinned_silver.isMember
-		(std::make_pair(Square(7,8), state.pieceAt(Square(8,8)))));
+		(PinnedGeneral(state[Square(7,9)], state[Square(8,8)], Square(7,8))));
   }
   {
     NumEffectState state(CsaString(
@@ -361,167 +362,138 @@ TEST_F(FeatureTest, lureSilver)
 			   "+\n").getInitialState());
     StateInfo info(state,moves,-1);
     ASSERT_TRUE(info.pinned_silver.isMember
-		(std::make_pair(Square(3,6), state.pieceAt(Square(4,6)))));
+		(PinnedGeneral(state[Square(3,5)], state[Square(4,6)], Square(3,6))));
   }
 }
 
-TEST_F(FeatureTest, breakThreatmate)
+TEST_F(FeatureTest, testLongRecapture)
 {
   vector<Move> moves;
   { 
     NumEffectState state(CsaString(
-			   "P1+HI *  *  * -GI *  * -KE-KY\n"
-			   "P2 *  *  *  *  * -OU * -KA * \n"
-			   "P3 *  * -FU-FU * -FU-KI-FU-FU\n"
-			   "P4 *  *  *  *  *  * -FU *  * \n"
-			   "P5 * -FU+FU *  *  *  *  *  * \n"
-			   "P6 *  *  *  *  *  *  *  *  * \n"
-			   "P7+KY *  * +FU+FU+FU+FU * +FU\n"
-			   "P8 *  * +GI-HI *  *  * +KY * \n"
-			   "P9 * +KI *  * -KI+GI+OU+KE+KY\n"
-			   "P+00KA00GI00KE00FU00FU00FU00FU\n"
-			   "P-00KI00KE00FU\n"
+			   "P1-KY *  *  *  *  * -OU * +UM\n"
+			   "P2 * -HI * -FU+NG-KE * -KI * \n"
+			   "P3 *  * -KE * +NG *  * -FU * \n"
+			   "P4-FU *  *  *  * -RY-GI * -FU\n"
+			   "P5 *  *  *  * -FU *  *  *  * \n"
+			   "P6+FU *  * +OU * -FU *  * +FU\n"
+			   "P7 * +FU * +FU+FU-KI *  *  * \n"
+			   "P8 *  * +KI+GI *  *  *  *  * \n"
+			   "P9+KY+KE+FU *  *  *  *  * -NY\n"
+			   "P+00KA00KI00KE00FU00FU00FU\n"
+			   "P-00KY00FU00FU00FU\n"
 			   "+\n").getInitialState());
     StateInfo info(state,moves,-1);
-    info.setThreatmateAuto();
-    ASSERT_EQ(record::csa::show(info.threatmate_move), "-0027KE"); // "-5949KI", 
-    Move m58ke(Square(5,8),KNIGHT,BLACK);
-    ASSERT_TRUE(gpsshogi::BreakThreatmate::isDefendingKing8
-		(m58ke, Square(3,9), state));
+    Move m21ka(Square(2,1),BISHOP,BLACK);
+    gpsshogi::LongRecapture feature;
+    gpsshogi::index_list_t out;
+    feature.match(info, gpsshogi::MoveInfo(info, m21ka), 0, out);
+    ASSERT_TRUE(! out.empty());
   }
-  {
+}
+
+TEST_F(FeatureTest, testKingBlockade)
+{
+  vector<Move> moves;
+  { 
     NumEffectState state(CsaString(
-			   "P1-KY *  *  * -FU *  * -KE-KY\n"
-			   "P2 *  * +HI *  * -GI-OU *  * \n"
-			   "P3-FU * -KE * +TO-FU * -FU-FU\n"
-			   "P4 *  * -FU *  * -KI-KA *  * \n"
+			   "P1-OU * +UM-GI *  *  * -KE-KY\n"
+			   "P2-KY * -GI *  *  *  * -HI * \n"
+			   "P3-FU-FU-GI *  *  *  *  *  * \n"
+			   "P4 *  * +FU * -FU *  * +FU-FU\n"
 			   "P5 *  *  *  *  *  *  *  *  * \n"
-			   "P6 * +FU+FU+KA *  *  *  *  * \n"
-			   "P7+FU+OU+GI *  *  * -NG * +FU\n"
-			   "P8 * +KI * +KI *  *  *  *  * \n"
-			   "P9+KY-RY *  *  *  *  * +KE+KY\n"
-			   "P+00KI00FU00FU00FU00FU\n"
-			   "P-00GI00KE00FU00FU00FU\n"
+			   "P6+FU *  * +GI+FU *  *  * +FU\n"
+			   "P7 * +FU * +FU *  * -TO * +KE\n"
+			   "P8 * +OU * +KI * -TO * -TO * \n"
+			   "P9+KY+KE *  *  *  *  *  * +KY\n"
+			   "P+00KI00KE00FU00FU\n"
+			   "P-00HI00KA00KI00KI00FU00FU\n"
 			   "-\n").getInitialState());
     StateInfo info(state,moves,-1);
-    info.setThreatmateAuto();
-    ASSERT_EQ(record::csa::show(info.threatmate_move), "+7242RY");
-    Move m52gi(Square(5,2),SILVER,WHITE);
-    ASSERT_TRUE(gpsshogi::BreakThreatmate::isDefendingKing8
-		(m52gi, Square(3,2), state));
+    Move m76hi(Square(7,6),ROOK,WHITE);
+    gpsshogi::KingBlockade feature;
+    gpsshogi::index_list_t out;
+    feature.match(info, gpsshogi::MoveInfo(info, m76hi), 0, out);
+    ASSERT_EQ(2, out.size());
+    ASSERT_EQ(gpsshogi::KingBlockade::BlockSideWide, out[0].first % 5);
+    ASSERT_EQ(gpsshogi::KingBlockade::BlockBack, out[1].first % 5);
   }
   {
     NumEffectState state(CsaString(
-			   "P1-KY+NK+KA * -KI *  *  * -KY\n"
-			   "P2 *  *  *  * +TO *  * +FU * \n"
-			   "P3 * +TO-FU+NK * -GI * -FU * \n"
-			   "P4-FU *  *  * -FU *  *  * -FU\n"
-			   "P5 *  *  * -FU-OU-UM+FU *  * \n"
-			   "P6 * +HI *  * -KE *  *  * +FU\n"
-			   "P7+FU-FU+KI+FU * +FU *  *  * \n"
-			   "P8 *  *  *  *  * +KI *  *  * \n"
-			   "P9+KY * +GI+OU+KI *  *  * +KY\n"
-			   "P+00GI\n"
-			   "P-00HI00GI00KE00FU00FU00FU\n"
-			   "-\n").getInitialState());
-    StateInfo info(state,moves,-1);
-    info.setThreatmateAuto();
-    ASSERT_EQ(record::csa::show(info.threatmate_move), "+0064GI");
-    Move m62gi(Square(6,2),SILVER,WHITE);
-    ASSERT_TRUE(gpsshogi::BreakThreatmate::isDefendingKing8
-		(m62gi, Square(5,5), state));
-  }
-  {
-    NumEffectState state(CsaString(
-			   "P1-KY+TO *  *  *  *  *  * -KY\n"
-			   "P2 *  *  *  *  *  *  * +RY * \n"
-			   "P3-OU * -FU-FU *  *  *  * -FU\n"
-			   "P4-FU-FU *  * -FU *  *  *  * \n"
-			   "P5 *  *  *  *  * -HI *  *  * \n"
-			   "P6 *  * +FU+UM *  *  *  *  * \n"
-			   "P7+FU+FU * +FU * -UM *  * +FU\n"
-			   "P8 *  * +OU+GI * -FU *  *  * \n"
-			   "P9+KY+KE *  * +KI * -TO * +KY\n"
-			   "P+00KI00GI00GI00KE00KE00FU00FU\n"
-			   "P-00KI00KI00GI00KE00FU00FU\n"
-			   "-\n").getInitialState());
-    StateInfo info(state,moves,-1);
-    info.setThreatmateAuto();
-    ASSERT_EQ(record::csa::show(info.threatmate_move), "+2282RY");
-    Move m42ke(Square(4,2),KNIGHT,WHITE);
-    ASSERT_TRUE(gpsshogi::BreakThreatmate::isDefendingKing8
-		(m42ke, Square(9,3), state));
-  }
-  {
-    NumEffectState state(CsaString(
-			   "P1-KY *  *  *  *  *  * -KE-KY\n"
-			   "P2 *  *  *  *  * -KI * -OU * \n"
-			   "P3-FU+GI+UM * -GI-KI-FU * -FU\n"
-			   "P4 *  * -FU * -FU *  * -FU * \n"
-			   "P5 *  *  *  *  * -FU+FU *  * \n"
-			   "P6 * +GI+FU+KA+FU *  *  *  * \n"
-			   "P7+FU *  *  *  * +FU *  * +FU\n"
-			   "P8 * +OU-GI-TO *  * +HI *  * \n"
-			   "P9+KY+KE *  *  *  *  * +KE+KY\n"
-			   "P+00HI00KE00FU00FU\n"
-			   "P-00KI00KI00FU00FU\n"
+			   "P1-KY-KE *  *  *  *  * -KE-KY\n"
+			   "P2 * -HI *  *  *  * -KI-OU * \n"
+			   "P3-FU-FU-FU-FU *  * +FU-FU-FU\n"
+			   "P4 *  *  *  *  * +GI *  *  * \n"
+			   "P5 *  *  *  *  *  *  * +FU * \n"
+			   "P6 *  * +FU+FU * -UM *  *  * \n"
+			   "P7+FU+FU+GI *  *  *  *  * +FU\n"
+			   "P8 *  * +OU * -NY *  *  *  * \n"
+			   "P9+KY+KE *  *  *  *  * +KE * \n"
+			   "P+00HI00KA00KI00GI00FU00FU\n"
+			   "P-00KI00KI00GI00FU00FU00FU\n"
 			   "+\n").getInitialState());
     StateInfo info(state,moves,-1);
-    info.setThreatmateAuto();
-    ASSERT_EQ(record::csa::show(info.threatmate_move), "-0087KI");
-    Move m87hi(Square(8,7),ROOK,BLACK);
-    ASSERT_TRUE(gpsshogi::BreakThreatmate::isDefendingKing8
-		(m87hi, Square(8,8), state));
+    Move m86ka(Square(8,6),BISHOP,BLACK);
+    gpsshogi::KingBlockade feature;
+    gpsshogi::index_list_t out;
+    feature.match(info, gpsshogi::MoveInfo(info, m86ka), 0, out);
+    ASSERT_EQ(2, out.size());
+    ASSERT_EQ(gpsshogi::KingBlockade::BlockSideWide, out[0].first % 5);
+    ASSERT_EQ(gpsshogi::KingBlockade::BlockBack, out[1].first % 5);
   }
   {
     NumEffectState state(CsaString(
-			   "P1 *  *  *  *  *  * -KI-KE * \n"
-			   "P2 *  *  *  * +NK *  * -OU * \n"
-			   "P3 * +NY * -FU *  * -KE-FU-FU\n"
-			   "P4 *  * -FU * +GI * -FU *  * \n"
-			   "P5-GI *  *  * +KA-FU *  * +FU\n"
-			   "P6 *  * +FU *  *  * +FU+FU * \n"
-			   "P7 *  * +KI *  * +FU *  *  * \n"
-			   "P8-KI+GI *  * -GI *  *  * +HI\n"
-			   "P9 *  * +OU * -UM *  *  *  * \n"
-			   "P+00HI00KI00KE00KY00KY00KY00FU00FU00FU00FU00FU\n"
-			   "P-00FU00FU\n"
+			   "P1-KY-KE+RY *  *  *  *  * -KY\n"
+			   "P2 *  *  *  * -KI+TO *  *  * \n"
+			   "P3-FU-FU-FU-OU-FU-FU * +NG-FU\n"
+			   "P4 *  *  * -FU *  *  * -FU * \n"
+			   "P5 *  *  *  * +FU-UM *  *  * \n"
+			   "P6 *  * -KI *  *  *  *  *  * \n"
+			   "P7+FU+FU-KY+FU+KI+FU *  * +FU\n"
+			   "P8 *  *  * +OU * +KI *  *  * \n"
+			   "P9 * -UM+GI * +KE *  *  * +KY\n"
+			   "P+00HI00GI00KE00FU00FU\n"
+			   "P-00GI00KE00FU\n"
 			   "+\n").getInitialState());
     StateInfo info(state,moves,-1);
-    info.setThreatmateAuto();
-    Move m69um(Square(5,9),Square(6,9),PBISHOP,PTYPE_EMPTY,false,WHITE);
-    ASSERT_EQ(info.threatmate_move, m69um);
-    Move m19hi(Square(1,8),Square(1,9),ROOK,PTYPE_EMPTY,false,BLACK);
-    ASSERT_TRUE(gpsshogi::BreakThreatmate::isDefendingThreatmate
-		(m19hi, m69um, state));
-    ASSERT_TRUE(gpsshogi::BreakThreatmate::isDefendingThreatmate
-		(Move(Square(4,9),ROOK,BLACK), m69um, state));
-    ASSERT_TRUE(! gpsshogi::BreakThreatmate::isDefendingThreatmate
-		(Move(Square(8,9),ROOK,BLACK), m69um, state));
-    ASSERT_TRUE(! gpsshogi::BreakThreatmate::isDefendingThreatmate
-		(Move(Square(3,7),BISHOP,BLACK), m69um, state));
+    Move m86ke(Square(8,6),KNIGHT,BLACK);
+    gpsshogi::KingBlockade feature;
+    gpsshogi::index_list_t out;
+    feature.match(info, gpsshogi::MoveInfo(info, m86ke), 0, out);
+    ASSERT_EQ(3, out.size());
+    ASSERT_EQ(gpsshogi::KingBlockade::BlockLastOne, out[0].first % 5);
+    ASSERT_EQ(gpsshogi::KingBlockade::BlockFront, out[1].first % 5);
+    ASSERT_EQ(gpsshogi::KingBlockade::BlockSideOther, out[2].first % 5);
   }
-  {
+}
+
+TEST_F(FeatureTest, testCoverFork)
+{
+  using gpsshogi::CoverFork;
+  vector<Move> moves;
+  { 
     NumEffectState state(CsaString(
-			   "P1-KY * +RY *  *  *  *  * +KI\n"
-			   "P2 *  *  *  *  * -FU-FU *  * \n"
-			   "P3-FU-FU+TO-FU * -KI * -FU-FU\n"
-			   "P4 *  *  *  *  * +UM-GI * -OU\n"
-			   "P5 * -KE * +FU *  *  *  *  * \n"
-			   "P6 *  *  *  * +FU * +KE+FU * \n"
-			   "P7+FU+FU+KE * +KI * +GI * +FU\n"
-			   "P8 *  * +OU+KI *  *  *  * -RY\n"
-			   "P9+KY *  *  *  *  *  *  *  * \n"
-			   "P+00GI00KY00FU00FU00FU\n"
-			   "P-00KA00GI00KE00KY00FU\n"
-			   "-\n").getInitialState());
+			   "P1-KY *  *  *  * -KI-GI-KE-KY\n"
+			   "P2 *  * +RY *  * -KI-OU-KA * \n"
+			   "P3-FU *  *  *  * -FU * -FU * \n"
+			   "P4-KA *  * +FU-FU * -FU-KE * \n"
+			   "P5 *  *  *  *  *  *  *  *  * \n"
+			   "P6+FU *  *  * +FU+FU+KI * -FU\n"
+			   "P7 *  *  *  * +GI+GI+FU+FU * \n"
+			   "P8 *  *  *  *  *  *  * +OU+FU\n"
+			   "P9 *  * +FU *  * +KI * +KE+KY\n"
+			   "P+00HI00GI00KY00FU00FU\n"
+			   "P-00KE00FU00FU\n"
+			   "+\n").getInitialState());
     StateInfo info(state,moves,-1);
-    info.setThreatmateAuto();
-    Move m15gi(Square(1,5),SILVER,BLACK);
-    ASSERT_EQ(info.threatmate_move, m15gi);
-    Move m15ke(Square(1,5),KNIGHT,WHITE);
-    ASSERT_TRUE(gpsshogi::BreakThreatmate::isDefendingThreatmate
-		(m15ke, m15gi, state));
+    Move m76hi(Square(7,6),ROOK,BLACK);
+    ASSERT_TRUE(CoverFork::defending(state, m76hi, Square(4,9)));
+    ASSERT_TRUE(CoverFork::defending(state, m76hi, Square(7,2)));
+    CoverFork feature;
+    gpsshogi::index_list_t out;
+    feature.match(info, gpsshogi::MoveInfo(info, m76hi), 0, out);
+    ASSERT_EQ(1*4, out.size());
+    ASSERT_EQ(((ROOK*PTYPE_SIZE)+GOLD)*PTYPE_SIZE+PROOK, out[3].first);
   }
 }
 

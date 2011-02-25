@@ -119,7 +119,6 @@ TEST_F(MoveInfoTest, adhocAdjustBreakThreatmate)
 			   "+\n").getInitialState());
     const Move m86ka(Square(9,5),Square(8,6),BISHOP,PTYPE_EMPTY,false,BLACK);
     StateInfo si(state,moves,-1);
-    si.setThreatmateAuto();
     const MoveInfo mi(si, m86ka);
     ASSERT_TRUE(mi.adhocAdjustBreakThreatmate(si));
   }

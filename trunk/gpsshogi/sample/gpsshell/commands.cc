@@ -778,17 +778,23 @@ MySession::rating2(const std::vector<std::string>& params)
   if (board->getCurrentMove().isNormal())
     history.push(board->getCurrentMove());
   osl::progress::ml::NewProgress progress(state);
-  osl::move_probability::StateInfo info(state, progress.progress16().value(),
+  osl::move_probability::StateInfo info(state, progress.progress16(),
 					history);
+  // info.setThreatmateAuto();
+  if (info.threatmate_move.isNormal())
+    std::cout << "note: threatmate "
+	      << osl::record::csa::show(info.threatmate_move) 
+	      << "\n";
   osl::MoveLogProbVector moves;
   fs.generateLogProb2(info, moves);
   for (size_t i=0; i<moves.size(); ++i) {
-    std::cout << osl::record::csa::show(moves[i].move()) 
-	      << "  " << moves[i].logProb()
-	      << "  " << fs.logProbTakeBack(info, moves[i].move())
-	      << "  " << fs.logProbSeePlus(info, moves[i].move())
-	      << "\n";
+    std::cout << std::setw(3) << i 
+	      << std::setw(8) << osl::record::csa::show(moves[i].move()) 
+	      << " " << std::setw(4) << moves[i].logProb();
+    std::cout << ((i % 4 == 3) ? "\n" : "   ");
   }
+  if (((moves.size()+3) % 4) != 3)
+    std::cout << "\n";
 }
 
 void gpsshell::

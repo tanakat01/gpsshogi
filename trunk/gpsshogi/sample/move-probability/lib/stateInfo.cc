@@ -8,11 +8,16 @@
 #include "osl/misc/fastCopier.h"
 #include "osl/ptypeTraits.h"
 #include "osl/hash/hashKey.h"
+#include "osl/stat/ratio.h"
 #include <iostream>
 
 void gpsshogi::
 StateInfo::setThreatmateAuto()
 {
+  static stat::Ratio threatmate2("threatmate2", true);
+  static stat::Ratio threatmate4("threatmate4", true);
+  static stat::Ratio threatmate6("threatmate6", true);
+  threatmate_move = Move();
   if (state.inCheck())
     return;
   NumEffectState copy(state);
@@ -22,8 +27,33 @@ StateInfo::setThreatmateAuto()
   Move best_move;
   const ProofDisproof pdp
     = searcher.hasCheckmateMoveOfTurn(2, best_move);
+  threatmate2.add(pdp.isCheckmateSuccess());
   if (pdp.isCheckmateSuccess())
-    setThreatmate(best_move);
+    threatmate_move = best_move;
+  if (pdp.isFinal())
+    return;
+  if (last_move >= 0) {
+    Move last_move = moves[this->last_move];
+    if (last_move.isNormal() && Neighboring8Direct::hasEffect
+	(state, last_move.ptypeO(), last_move.to(), state.kingSquare(state.turn()))) {
+      const ProofDisproof pdp4
+	= searcher.hasCheckmateMoveOfTurn(4, best_move);
+      threatmate4.add(pdp4.isCheckmateSuccess());
+      if (pdp4.isCheckmateSuccess()) {
+	threatmate_move = best_move;
+	return;
+      }
+      if (state.hasPieceOnStand<GOLD>(alt(state.turn()))) {
+	const ProofDisproof pdp6
+	  = searcher.hasCheckmateMoveOfTurn(6, best_move);
+	threatmate6.add(pdp6.isCheckmateSuccess());
+	if (pdp6.isCheckmateSuccess()) {
+	  threatmate_move = best_move;
+	  return;
+	}
+      }
+    }
+  }
 }
 
 void gpsshogi::
@@ -31,7 +61,6 @@ StateInfo::updateAfterMove()
 {
   misc::FastCopier::copy(&copy, &state);
   const osl::Player turn = state.turn();
-  threatmate_move = Move();
   attack_shadow.fill(false);	// need everytime
   pin[BLACK] = state.pin(BLACK);
   pin[WHITE] = state.pin(WHITE);
@@ -73,6 +102,26 @@ StateInfo::updateAfterMove()
       & state.effectedChanged(alt(turn));
   }
   PatternCommon::updateCache(*this); // depends on attack_shadow
+
+  {				// new
+    possible_threatmate_ptype
+      = checkmate::Immediate_Checkmate_Table.dropPtypeMask(king8Info(alt(state.turn())));
+    const Square king = state.kingSquare(alt(state.turn()));
+    const CArray<Direction,2> directions = {{ UUL, UUR }};
+    BOOST_FOREACH(Direction d, directions) {
+      Square knight_attack = king - Board_Table.getOffset(state.turn(), d);
+      if (state.pieceAt(knight_attack).isEmpty()
+	  && ! state.hasEffectBy(alt(state.turn()), knight_attack)) {
+	possible_threatmate_ptype |= (1<<(KNIGHT-PTYPE_BASIC_MIN));
+	break;
+      }	
+    }
+    for (int p=PTYPE_BASIC_MIN; p<=PTYPE_MAX; ++p) {
+      if (possible_threatmate_ptype & (1<<p))
+	if (state.hasPieceOnStand(state.turn(), static_cast<Ptype>(p)))
+	  p &= ~(1<<p);
+    }
+  }
 }
 
 void gpsshogi::
@@ -85,6 +134,7 @@ StateInfo::update(osl::Move moved)
   pin_by_opposing_sliders.clear();  
   king8_long_pieces.clear();
   long_attack_cache.fill(long_attack_t());
+  setThreatmateAuto();		// prior to pattern update
   // 
   updateAfterMove();
 }

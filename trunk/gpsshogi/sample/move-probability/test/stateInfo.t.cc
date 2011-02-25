@@ -111,6 +111,33 @@ TEST_F(StateInfoTest, findCheckmateDefender)
   }
 }
 
+TEST_F(StateInfoTest, testThreatmateByCapture)
+{
+  vector<Move> moves;
+  { 
+    NumEffectState state(CsaString(
+			   "P1+UM *  *  *  *  *  *  * -KY\n"
+			   "P2 *  * -GI-KI * -GI *  *  * \n"
+			   "P3-OU-FU *  *  * -FU *  *  * \n"
+			   "P4-KE+FU * -FU *  * -FU * -FU\n"
+			   "P5+OU * +HI-KE * +KE * -FU+FU\n"
+			   "P6 *  * +FU *  * +GI+FU-KE * \n"
+			   "P7 * +GI * +KI *  *  *  *  * \n"
+			   "P8 *  * -TO+FU *  *  * -RY * \n"
+			   "P9+KY-KI *  *  *  *  *  * +KY\n"
+			   "P+00KY00FU00FU\n"
+			   "P-00KA00KI00FU00FU00FU00FU\n"
+			   "+\n").getInitialState());
+    gpsshogi::StateInfo info(state, moves, -1);
+    ASSERT_EQ(((1<<(KNIGHT-PTYPE_BASIC_MIN))
+	       | (1<<(SILVER-PTYPE_BASIC_MIN))
+	       | (1<<(GOLD-PTYPE_BASIC_MIN))
+	       | (1<<(BISHOP-PTYPE_BASIC_MIN))
+	       | (1<<(ROOK-PTYPE_BASIC_MIN))),
+	      info.possible_threatmate_ptype);
+  }
+}
+
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
 // ;;; mode:c++

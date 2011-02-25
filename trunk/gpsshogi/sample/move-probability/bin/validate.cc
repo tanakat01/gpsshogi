@@ -53,7 +53,7 @@ weight_t run(const NumEffectState& state, const vector<Move>& history, int next_
   if (l >= threshold || rank >= threshold_rank)
   {
     std::cerr << state << next << ' ' << l
-	      << " (" << rank << ") "
+	      << " (" << rank << " / " << moves.size() << ") "
 	      << moves[0].move() << ' ' << moves[0].logProb() << "\n";
     feature_set->analyze(info, p->move(), weight_order);
     feature_set->analyze(info, moves[0].move(), weight_order);
@@ -99,6 +99,7 @@ void run()
     NumEffectState state(kisen_file.getInitialState());
     const vector<Move> moves=kisen_file.getMoves(orders[i]);
     StateInfo info(state, moves, -1);
+    info.use_adhoc_adjust = true;
     for (size_t j=0; j<moves.size(); ++j) {
       if (state.inCheck(alt(state.turn())))
 	break;
@@ -117,7 +118,6 @@ void run()
       }
       ApplyMoveOfTurn::doMove(state, moves[j]);
       info.update(moves[j]);
-      info.setThreatmateAuto();
       book_tracer.update(moves[j]);
     }
     if (i % 64 == 0) {

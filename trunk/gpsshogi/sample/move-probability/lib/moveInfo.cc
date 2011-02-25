@@ -15,9 +15,11 @@ MoveInfo::MoveInfo(const StateInfo& info, Move m)
     plain_see(see),
     check(PlayerMoveAdaptor<Check>::isMember(info.state, move)),
     open_check(ConditionAdaptor<OpenCheck>::isMember(info.state, move)),
-    player(m.player())
+    player(m.player()), stand_index_cache(-1)
 {
   // ad-hoc adjustment
+  if (! info.use_adhoc_adjust)
+    return;
   if (adhocAdjustBishopFork(info))
     see = 0;
   else if (adhocAdjustSlider(info))
