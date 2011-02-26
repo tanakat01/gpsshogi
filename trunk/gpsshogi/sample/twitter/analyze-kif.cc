@@ -54,7 +54,7 @@ int main(int argc, char **argv)
     ("root-info,i",
      po::value<bool>(&root_info)->default_value(false),
      "analyze characteristics of root position and the previous move (do not search best move)")
-    ("multi-pv", po::value<size_t>(&multi_pv)->default_value(200),
+    ("multi-pv", po::value<size_t>(&multi_pv)->default_value(150),
      "specify move number")
     ("version", "Show revision number")
     ("help,h", "Show help message");
@@ -170,7 +170,7 @@ void analyze(const NumEffectState& src, const vector<Move>& moves, size_t move_n
   {
     player.setTableLimit(3000000, 200);
   }
-  player.setDepthLimit(1800, 400, 200);
+  player.setDepthLimit(2000, 400, 200);
 
   game_playing::GameState state(src);
   const int sec = (moves.size() == move_number) ? seconds : min_seconds;
