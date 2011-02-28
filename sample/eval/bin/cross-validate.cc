@@ -131,7 +131,9 @@ int main(int argc, char **argv)
     std::cerr << "unknown eval type " << eval_type << "\n";
     throw std::runtime_error("unknown eval type");
   }
-  eval->load(initial_value.c_str());
+  if (! eval->load(initial_value.c_str()))
+    std::cerr << "load failed " << initial_value << "\n";
+
   size_t min_rating = high_rating_only ? 1500 : 0;
 
   validate(search_window_for_validation, max_progress,

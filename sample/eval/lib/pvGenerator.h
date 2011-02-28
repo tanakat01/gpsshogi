@@ -15,6 +15,7 @@
 namespace gpsshogi
 {
   class PVFileWriter;
+  class PVVector;
   class Quiesce;
   class Eval;
   /** run in thread */
@@ -36,7 +37,7 @@ namespace gpsshogi
     {
       /** search window relative to pawn value */
       double window_by_pawn;
-      int max_progress, cross_validation_randomness;
+      int max_progress, position_randomness;
       size_t min_rating;
       Eval *my_eval;
     };
@@ -105,7 +106,6 @@ namespace gpsshogi
   {
     std::string pv_filename, stat_filename;
     boost::shared_ptr<PVFileWriter> pw;
-    boost::shared_ptr<std::ostream> stat_out;
   public:
     PVGenerator(const std::string& pv_base, 
 		const RecordConfig&, const OtherConfig& , Result *result);
@@ -116,6 +116,18 @@ namespace gpsshogi
     static void setQuiesceDepth(int new_depth) { quiesce_depth = new_depth; }
     static void setUsePercent(int new_percent) { use_percent = new_percent; }
     static void setComparePass(bool new_compare) { compare_pass = new_compare; }
+
+    typedef std::pair<int,PVVector> value_and_pv_t;
+    typedef osl::vector<value_and_pv_t> values_t;
+    
+    enum SearchResult { SearchOK, DifficultMove, OneReply, BestMoveNotFound, PVCheckmate, BestmoveSearchFailed };
+    static SearchResult
+    searchSiblings(Quiesce& quiesce, int width,
+		   const osl::NumEffectState& state, 
+		   osl::Progress16 progress, osl::Move best_move,
+		   int rand_seed, size_t accept_rank_threshold,
+		   int& best_value, PVVector& best_pv, values_t& out,
+		   size_t& rank_search, size_t& rank_probability);
   protected:
     void init();
     void forEachPosition(int record_id, int position_id, 

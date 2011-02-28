@@ -1,0 +1,207 @@
+/* pvall.cc
+ */
+#include "quiesce.h"
+#include "pvVector.h"
+#include "pvGenerator.h"
+#include "eval/eval.h"
+#include "eval/evalFactory.h"
+#include "osl/record/kisen.h"
+#include "osl/state/numEffectState.h"
+#include "osl/apply_move/applyMove.h"
+#include "osl/move_generator/legalMoves.h"
+#include "osl/move_probability/featureSet.h"
+#include "osl/record/csaRecord.h"
+#include "osl/misc/perfmon.h"
+#include "osl/eval/ml/openMidEndingEval.h"
+#include "osl/progress/ml/newProgress.h"
+#include "osl/rating/featureSet.h"
+#include <boost/program_options.hpp>
+#include <boost/scoped_ptr.hpp>
+#include <boost/foreach.hpp>
+#include <iostream>
+#include <iomanip>
+
+namespace po = boost::program_options;
+using namespace osl;
+using namespace gpsshogi;
+boost::scoped_ptr<gpsshogi::Eval> my_eval;
+std::string eval_type, kisen_filename, csa_filename, eval_data;
+size_t record_id, rand_seed, full_width_depth, quiesce_depth, quiesce_window;
+int position_id, quiet;
+
+void run(NumEffectState& state, const vector<Move>& moves);
+
+int main(int argc, char **argv)
+{
+  po::options_description options("all_options");
+
+  options.add_options()
+    ("record,r",
+     po::value<size_t>(&record_id)->default_value(0),
+     "record-id")
+    ("position,p",
+     po::value<int>(&position_id)->default_value(0),
+     "position-id, -1 for all")
+    ("randomness",
+     po::value<size_t>(&rand_seed)->default_value(1),
+     "move-id")
+    ("kisen-file,k",
+     po::value<std::string>(&kisen_filename)->default_value("titles.kif"),
+     "filename for records to be analyzed")
+    ("csa-file,f",
+     po::value<std::string>(&csa_filename)->default_value(""),
+     "csa filename to be analyzed")
+    ("eval,e",
+     po::value<std::string>(&eval_type)->default_value(std::string("stableopenmidending")),
+     "evaluation function (king or piece)")
+    ("eval-data",
+     po::value<std::string>(&eval_data)->default_value("../../../data/eval.txt"))
+    ("depth",
+     po::value<size_t>(&full_width_depth)->default_value(2))
+    ("quiesce-depth",
+     po::value<size_t>(&quiesce_depth)->default_value(4))
+    ("quiesce-window",
+     po::value<size_t>(&quiesce_window)->default_value(8))
+    ("quiet-threshold,q",
+     po::value<int>(&quiet)->default_value(0),
+     "specifies threshold to print position and pv if positive, quiet if negative")
+    ("help", "produce help message")
+    ;
+
+  po::variables_map vm;
+  try
+  {
+    po::store(po::parse_command_line(argc, argv, options), vm);
+    po::notify(vm);
+  }
+  catch (std::exception& e)
+  {
+    std::cerr << "error in parsing options" << std::endl
+	      << e.what() << std::endl;
+    std::cerr << options << std::endl;
+    return 1;
+  }
+  if (vm.count("help")) {
+    std::cerr << options << std::endl;
+    return 0;
+  }
+
+  if (!osl::eval::ml::OpenMidEndingEval::setUp()) {
+    std::cerr << "OpenMidEndingEval set up failed";
+    // fall through as this might not be fatal depending on eval type used
+  }
+  if (!osl::progress::ml::NewProgress::setUp()) {
+    std::cerr << "NewProgress set up failed";
+    // fall through as this might not be fatal depending on eval type used
+  }
+  my_eval.reset(gpsshogi::EvalFactory::newEval(eval_type));
+  if (my_eval == NULL) {
+    std::cerr << "unknown eval type " << eval_type << "\n";
+    throw std::runtime_error("unknown eval type");
+  }
+  std::cerr << "pawn value " << my_eval->pawnValue()
+	    << " scaled to 100" << "\n";
+  if (!eval_data.empty()) {
+    if (! my_eval->load(eval_data.c_str()))
+      std::cerr << "load failed " << eval_data << "\n";
+  }
+
+  rating::StandardFeatureSet::instance();
+  move_probability::StandardFeatureSet::instance();
+
+  if (csa_filename != "") {
+    CsaFile file(csa_filename);
+    const vector<osl::Move> moves = file.getRecord().getMoves();
+    NumEffectState state(file.getInitialState());
+    run(state, moves);
+    return 0;
+  }
+
+  KisenFile kisen_file(kisen_filename.c_str());
+  NumEffectState state(kisen_file.getInitialState());
+  const vector<Move> moves=kisen_file.getMoves(record_id);
+  run(state, moves);
+}
+
+void run(const NumEffectState& state, const vector<Move>& moves, int position)
+{
+  const Move best_move = moves[position];
+  const double scaling = 100.0/my_eval->pawnValue();
+  const osl::progress::ml::NewProgress progress(state);
+  const int width = quiesce_window * my_eval->pawnValue();
+  int best_value;
+  PVVector best_pv;
+  PVGenerator::values_t values;
+  size_t rank_search, rank_probability;
+  Quiesce quiesce(my_eval.get(), full_width_depth, quiesce_depth); 
+  misc::PerfMon clock;
+  const PVGenerator::SearchResult result = PVGenerator::searchSiblings
+    (quiesce, width, state, progress.progress16(),
+     best_move, record_id+position_id+rand_seed, 64,
+     best_value, best_pv, values,
+     rank_search, rank_probability);
+  const size_t consumed = clock.stop();
+  if (quiet >=0 
+      && (result != PVGenerator::SearchOK || (int)rank_search >= quiet)) {
+    std::cerr << state << "position = " << position << "\n";
+    std::cout << std::setw(9) << "recorded" << "  ";
+    for (size_t i=position; i<std::min((size_t)position+8, moves.size()); ++i)
+      std::cout << record::csa::show(moves[i]);
+    std::cout << "\n";
+    if (! best_pv.empty()) {	
+      std::cout << "***" << std::setw(6) << (int)(best_value*scaling) << "  ";
+      BOOST_FOREACH(Move move, best_pv)
+	std::cout << record::csa::show(move);
+      std::cout << "\n";
+    }
+    std::cerr << "cycles/node " << (double)consumed/quiesce.nodeCount() << "\n";
+    std::cerr << "node count " << quiesce.nodeCount() << "\n";  
+  }
+  if (result != PVGenerator::SearchOK) {
+    if (quiet >=0) {
+      std::cerr << "this position is not appropriate for learning, type "
+		<< result << "\n";
+    }
+    return;
+  }
+  if ((int)rank_search >= quiet && quiet>=0) {
+    std::sort(values.begin(), values.end()); 
+    std::reverse(values.begin(), values.end());
+    std::cout << "rank probability " << rank_probability
+	      << " search " << rank_search << "\n";
+    for (size_t i=0; i<values.size(); ++i) {
+      std::cout << std::setw(3) << i << std::setw(6)
+		<< (int)(values[i].first*scaling) << "  ";
+      BOOST_FOREACH(Move move, values[i].second) {
+	std::cout << record::csa::show(move);
+      }
+      std::cout << "\n";
+    }  
+  }
+}
+
+void run(NumEffectState& state, const vector<Move>& moves)
+{
+  if (position_id >= 0 && (size_t)position_id >= moves.size()) {
+    std::cerr << "position_id too large " << position_id << " " << moves.size() << "\n";
+    return;
+  }
+  for (size_t j=0; j<((position_id >= 0) ? position_id : moves.size()); j++) {
+    const Square opponent_king 
+      = state.kingSquare(alt(state.turn()));
+#ifndef NDEBUG
+    const Player turn = state.turn();
+#endif
+    if (position_id < 0) 
+      run(state, moves, j);
+    assert(! state.hasEffectBy(turn, opponent_king));
+    ApplyMoveOfTurn::doMove(state, moves[j]);
+  }
+  if (position_id >= 0)
+    run(state, moves, position_id);
+}
+
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

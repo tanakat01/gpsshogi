@@ -250,7 +250,7 @@ const int MaxThreads = 64;
 static PVGenerator::Result results[MaxThreads];
 static KisenAnalyzer::RecordConfig record_configs[MaxThreads];
 
-static int cross_validation_randomness = 1;
+static int position_randomness = 1;
 
 valarray_t gradient[MaxThreads], Hv[MaxThreads], v_for_Hv;
 stat::Average errors[MaxThreads];
@@ -712,7 +712,7 @@ boost::tuple<double,double,double> run_cross_validation(int cross_start, int cro
   const KisenAnalyzer::OtherConfig config = 
     {
       search_window_for_validation,
-      max_progress, cross_validation_randomness,
+      max_progress, position_randomness,
       min_rating, my_eval.get()
     };
   boost::ptr_vector<boost::thread> threads;
@@ -749,7 +749,9 @@ void analyze(const std::string& output_prefix,
   std::cerr << "dimension " << my_eval->dimension() << " max-active " << my_eval->maxActive() << " pawn value " << my_eval->pawnValue() << "\n";
   if (!initial_file.empty()) {
     std::cerr << "loading " << initial_file << "\n";
-    my_eval->load(initial_file.c_str());
+    bool ok = my_eval->load(initial_file.c_str());
+    if (! ok)
+      std::cerr << "load failed\n";
   }
 
   std::string log_filename = output_prefix + eval_type + "-l1ball-log.txt";
@@ -852,7 +854,7 @@ void analyze(const std::string& output_prefix,
       double consumed = clock();
       const KisenAnalyzer::OtherConfig config = 
 	{
-	  search_window, max_progress, cross_validation_randomness,
+	  search_window, max_progress, position_randomness+osl::random(),
 	  min_rating, my_eval.get()
 	};
       boost::ptr_vector<boost::thread> threads;

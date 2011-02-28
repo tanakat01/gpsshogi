@@ -222,7 +222,8 @@ int main(int argc, char **argv)
     throw std::runtime_error("unknown eval type");
   }
   if (!eval_data.empty())
-    my_eval->load(eval_data.c_str());
+    if (! my_eval->load(eval_data.c_str()))
+      std::cerr << "load failed " << eval_data << "\n";
 
   osl::record::KisenFile kisen(kisen_filename);
 

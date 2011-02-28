@@ -20,6 +20,7 @@
 #include "osl/move_action/store.h"
 #include "osl/move_classifier/check_.h"
 #include "osl/rating/ratedMoveVector.h"
+#include "osl/record/csa.h"
 #include <boost/foreach.hpp>
 #include <iostream>
 
