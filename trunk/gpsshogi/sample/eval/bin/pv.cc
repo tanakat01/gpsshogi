@@ -100,7 +100,8 @@ int main(int argc, char **argv)
   }
   std::cerr << "pawn value " << my_eval->pawnValue() << "\n";
   if (!eval_data.empty()) {
-    my_eval->load(eval_data.c_str());
+    if (! my_eval->load(eval_data.c_str()))
+      std::cerr << "load failed " << eval_data << "\n";
   }
 
   rating::StandardFeatureSet::instance();
