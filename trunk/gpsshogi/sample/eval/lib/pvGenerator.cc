@@ -14,7 +14,6 @@
 #include "osl/progress/ml/newProgress.h"
 #include "osl/move_generator/legalMoves.h"
 #include "osl/move_probability/featureSet.h"
-#include "osl/apply_move/applyMove.h"
 #include "osl/stl/hash_set.h"
 
 #include <boost/foreach.hpp>
@@ -138,7 +137,7 @@ void gpsshogi::KisenAnalyzer::operator()()
       }
       result->node_count += quiesce.nodeCount();
       quiesce.clear();
-      ApplyMoveOfTurn::doMove(state, moves[j]);
+      state.makeMove(moves[j]);
       progress.update(state, moves[j]);
     }
 
@@ -331,7 +330,7 @@ Validator::forEachPosition(int /*record_id*/, int /*position_id*/,
   int best_value;  
   {
     NumEffectState new_state = state;
-    ApplyMoveOfTurn::doMove(new_state, best_move);
+    new_state.makeMove(best_move);
     if (! quiesce.quiesce(new_state, best_value, pv))
       return;
   }
@@ -353,7 +352,7 @@ Validator::forEachPosition(int /*record_id*/, int /*position_id*/,
     int value;
     {
       NumEffectState new_state = state;
-      ApplyMoveOfTurn::doMove(new_state, *p);
+      new_state.makeMove(*p);
       pv.push_back(*p);
       const int width = (int)(config.window_by_pawn*config.my_eval->pawnValue());
       if (! quiesce.quiesce(new_state, value, pv, best_value - width, best_value + width))
@@ -452,7 +451,7 @@ PVGenerator::searchSiblings(Quiesce& quiesce, int width,
     else if (rank_probability < 8 && full_depth > 0)
       quiesce.setDepth(full_depth+1, qdepth);
     NumEffectState new_state = state;
-    ApplyMoveOfTurn::doMove(new_state, best_move);
+    new_state.makeMove(best_move);
     const bool good_pv = quiesce.quiesce(new_state, best_value, best_pv);
     if (! good_pv)
       return BestmoveSearchFailed;
@@ -485,8 +484,8 @@ PVGenerator::searchSiblings(Quiesce& quiesce, int width,
 	quiesce.setDepth(full_depth-1, qdepth);
       else
 	quiesce.setDepth(full_depth, qdepth);
-      misc::FastCopier::copy(&copy, &state);
-      ApplyMoveOfTurn::doMove(copy, *p);
+      copy.copyFrom(state);
+      copy.makeMove(*p);
       pv.push_back(*p);
       if (! quiesce.quiesce(copy, value, pv, alpha, beta))
 	continue;

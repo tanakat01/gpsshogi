@@ -2,7 +2,6 @@
 #include "gpsshogi/gui/util.h"
 #include "gpsshogi/gui/board.h"
 #include "osl/effect_util/effectUtil.h"
-#include "osl/apply_move/applyMove.h"
 #include "osl/checkmate/dfpnRecord.h"
 #include "osl/checkmate/proofTreeDepthDfpn.h"
 #include "osl/move_generator/legalMoves.h"
@@ -93,7 +92,7 @@ namespace
       {
 	osl::checkmate::ProofTreeDepthDfpn depth_analyzer(table);
 	osl::NumEffectState new_state(state);
-	osl::ApplyMoveOfTurn::doMove(new_state, *p);
+	new_state.makeMove(*p);
 	solution_depth = depth_analyzer.depth(osl::HashKey(new_state), new_state, true)+1;
       }
       new CheckMoveItem(parent, *p, solution_depth, record, child, false);
@@ -189,7 +188,7 @@ void CheckMoveItem::setOpen(bool open)
     getMovesToCurrent(history);
     osl::NumEffectState state(tree->initialState());
     for (size_t i=0; i<history.size(); ++i)
-      osl::ApplyMoveOfTurn::doMove(state, history[i]);
+      state.makeMove(history[i]);
 
     if (depth() >= 256)
     {
@@ -275,7 +274,7 @@ CheckMoveViewer::~CheckMoveViewer()
 #endif
 }
 
-bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate,
+bool CheckMoveViewer::analyze(const osl::state::NumEffectState &sstate,
 			      int limit, bool change_turn)
 {
   int table_size = 20000000;
@@ -325,7 +324,7 @@ bool CheckMoveViewer::analyze(const osl::state::SimpleState &sstate,
   return result == CHECKMATE;
 }
 
-CheckMoveViewer::check_state CheckMoveViewer::analyze(const osl::state::SimpleState &sstate,
+CheckMoveViewer::check_state CheckMoveViewer::analyze(const osl::state::NumEffectState &sstate,
 						      int table_size,
 						      int limit, bool change_turn)
 {
@@ -459,7 +458,7 @@ void CheckMoveViewer::showMovesInKanji()
       : osl::record::ki2::show(moves[i], state);
     moves_text.append(codec->toUnicode(euc_move.c_str(), euc_move.length()))
       .append("\n");
-    osl::ApplyMoveOfTurn::doMove(state, moves[i]);
+    state.makeMove(moves[i]);
   }
   
   QMessageBox::information(this, "Moves",
@@ -478,7 +477,7 @@ CheckmateViewer::CheckmateViewer(QWidget *parent, const char *name)
   init();
 }
 
-bool CheckmateViewer::analyze(const osl::state::SimpleState &state,
+bool CheckmateViewer::analyze(const osl::state::NumEffectState &state,
 			      int node_limit, bool change_turn)
 {
   initialState = state;

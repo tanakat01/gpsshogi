@@ -3,7 +3,6 @@
 #include "quiesce.h"
 #include "eval/eval.h"
 #include "eval/evalFactory.h"
-#include "osl/apply_move/applyMove.h"
 #include "osl/state/numEffectState.h"
 #include "osl/record/kisen.h"
 #include "osl/eval/ml/openMidEndingEval.h"
@@ -137,7 +136,7 @@ int main(int argc, char **argv)
       {
 	while (position > cur_position)
 	{
-	  osl::apply_move::ApplyMoveOfTurn::doMove(state, moves[cur_position]);
+	  state.makeMove(moves[cur_position]);
 	  ++cur_position;
 	} 
       }
@@ -150,7 +149,7 @@ int main(int argc, char **argv)
 	osl::NumEffectState current_state(state);
 	for (size_t j = 0; j < pv.size(); ++j)
 	{
-	  osl::apply_move::ApplyMoveOfTurn::doMove(current_state, pv[j]);
+	  current_state.makeMove(pv[j]);
 	}
 	double value;
 	my_eval->features(current_state, value, diffs);
@@ -171,7 +170,7 @@ int main(int argc, char **argv)
 	     ++it)
 	{
 	  osl::NumEffectState current_state(state);
-	  osl::apply_move::ApplyMoveOfTurn::doMove(current_state, first_move);
+	  current_state.makeMove(first_move);
 	  double original_value = weights[*it];
 	  weights[*it] = 0;
 	  my_eval->setWeight(&weights[0]);
@@ -179,7 +178,7 @@ int main(int argc, char **argv)
 	  quiesce.quiesce(current_state, dummy1, pv);
 	  for (size_t j = 0; j < pv.size(); ++j)
 	  {
-	    osl::apply_move::ApplyMoveOfTurn::doMove(current_state, pv[j]);
+	    current_state.makeMove(pv[j]);
 	  }
 	  double dummy2;
 	  my_eval->features(current_state, dummy2, diffs);

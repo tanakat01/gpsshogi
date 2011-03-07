@@ -6,7 +6,6 @@
 #include "osl/record/csaRecord.h"
 #include "osl/eval/progressEval.h"
 #include "osl/progress/ml/newProgress.h"
-#include "osl/apply_move/applyMove.h"
 #include <boost/scoped_ptr.hpp>
 #include <boost/program_options.hpp>
 #include <iostream>
@@ -80,7 +79,7 @@ int main(int argc, char *argv[])
 		<< peval.endgameValue() << ")\n";
       std::cerr << "value " << my_eval->eval(state) << "\n";
       my_eval->showEvalSummary(state);
-      ApplyMoveOfTurn::doMove(state, moves[i]);
+      state.makeMove(moves[i]);
     }
     std::cerr << state;
     std::cerr << "value " << my_eval->eval(state) << "\n";

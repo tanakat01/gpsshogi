@@ -16,7 +16,6 @@
 #include "osl/eval/progressEval.h"
 #include "osl/progress/ml/newProgress.h"
 #include "osl/moveLogProb.h"
-#include "osl/apply_move/applyMove.h"
 #include "osl/misc/log/htmlPerformanceLog.h"
 #include "osl/misc/log/textPerformanceLog.h"
 #include "osl/hash/hashRandom.h"
@@ -237,18 +236,18 @@ void processFile(const char *filename)
 #endif  
   std::cerr << "\n\nloading " << filename << std::flush;
 
-  SimpleState sstate;
+  NumEffectState sstate;
   Record r;
   if (std::string(filename).rfind(".kif") == std::string(filename).size()-4)
   {
     KakinokiFile file(filename);
-    sstate = file.getInitialState();
+    sstate.copyFrom(NumEffectState(file.getInitialState()));
     r = file.getRecord();
   }
   else
   {
     CsaFile file(filename);
-    sstate = file.getInitialState();
+    sstate.copyFrom(NumEffectState(file.getInitialState()));
     r = file.getRecord();
   }
   const osl::vector<osl::Move> moves=r.getMoves();
@@ -258,7 +257,7 @@ void processFile(const char *filename)
   for (unsigned int i=0; i<go_forward; ++i)
   {
     history.push(moves[i]);
-    ApplyMoveOfTurn::doMove(sstate, moves[i]);
+    sstate.makeMove(moves[i]);
   }
 
   if (OslConfig::isMemoryLimitEffective()) 

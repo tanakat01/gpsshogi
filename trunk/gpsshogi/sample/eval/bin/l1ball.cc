@@ -10,7 +10,6 @@
 #include "rotateRecord.h"
 #include "osl/record/kisen.h"
 #include "osl/state/numEffectState.h"
-#include "osl/apply_move/applyMove.h"
 #include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/progress/ml/newProgress.h"
 #include "osl/misc/milliSeconds.h"
@@ -308,7 +307,7 @@ void ProcessPVBase::operator()() const
     }
     assert(position > cur_position || cur_position == 0);
     while (position > cur_position) {
-      ApplyMoveOfTurn::doMove(state, moves[cur_position]);
+      state.makeMove(moves[cur_position]);
       ++cur_position;
     }
     

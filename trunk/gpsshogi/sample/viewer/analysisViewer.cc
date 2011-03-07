@@ -12,12 +12,10 @@
 #include "osl/search/searchMonitor.h"
 #include "osl/search/analyzer/recordSet_.h"
 #include "osl/eval/ml/openMidEndingEval.h"
-#include "osl/apply_move/applyMove.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/move_generator/legalMoves.h"
 #include "osl/container/moveVector.h"
 #include "osl/effect_util/effectUtil.h"
-#include "osl/apply_move/applyMove.h"
 #include "osl/sennichite.h"
 #include "osl/record/csa.h"
 #include "osl/record/ki2.h"
@@ -84,8 +82,8 @@ static bool hasChildAfterMove(const osl::SimpleState& state,
 			      const osl::SimpleHashRecord *child_record,
 			      const osl::Move move)
 {
-  osl::SimpleState child_state = state;
-  osl::ApplyMoveOfTurn::doMove(child_state, move);
+  osl::NumEffectState child_state(state);
+  child_state.makeMove(move);
   osl::MoveStack new_history = history;
   new_history.push(move);
   osl::MoveLogProbVector moves;
@@ -264,9 +262,9 @@ void SearchMoveTreeItem::setOpen(bool open)
 
     osl::MoveVector history;
     getMovesToCurrent(history);
-    osl::SimpleState state = tree->initialState();
+    osl::NumEffectState state(tree->initialState());
     for (size_t i=0; i<history.size(); ++i)
-      osl::ApplyMoveOfTurn::doMove(state, history[i]);
+      state.makeMove(history[i]);
   
     osl::MoveLogProbVector moves;
     osl::MoveStack move_history;
@@ -466,7 +464,7 @@ void SearchMoveTree::showQuiescenceRecord()
   {
     if (moves[i].isInvalid())
       break;
-    osl::ApplyMoveOfTurn::doMove(newState, moves[i]);
+    newState.makeMove(moves[i]);
   }
   QuiescenceDialog *dialog = new QuiescenceDialog(osl::HashKey(newState),
 						  newState,
@@ -525,7 +523,7 @@ void SearchMoveTree::showMovesInKanji()
       : osl::record::ki2::show(moves[i], state);
     moves_text.append(codec->toUnicode(euc_move.c_str(), euc_move.length()))
       .append("\n");
-    osl::ApplyMoveOfTurn::doMove(state, moves[i]);
+    state.makeMove(moves[i]);
   }
   
   QMessageBox::information(this, "Moves",
@@ -757,14 +755,14 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
 {
   moveList->clear();
   moveTree->clear();
-  initialState = s;
+  initialState.copyFrom(s);
   osl::game_playing::GameState gameState(s);  
   for (int i = 0; i < (int)moves.size(); i++)
   {
     if (moves[i].isInvalid())
       break;
     gameState.pushMove(moves[i]);
-    osl::ApplyMoveOfTurn::doMove(initialState, moves[i]);
+    initialState.makeMove(moves[i]);
   }
   board->setState(initialState);
 

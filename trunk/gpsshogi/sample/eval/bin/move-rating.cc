@@ -13,7 +13,6 @@
 #include "osl/rating/group.h"
 #include "osl/record/kisen.h"
 #include "osl/state/numEffectState.h"
-#include "osl/apply_move/applyMove.h"
 #include "osl/move_generator/legalMoves.h"
 #include "osl/misc/milliSeconds.h"
 #include "osl/eval/ml/openMidEndingEval.h"
@@ -329,7 +328,7 @@ void MakeGradient::operator()() const
 	}
 	errors[thread_id].add(loss);
       }
-      ApplyMoveOfTurn::doMove(state, best_move);
+      state.makeMove(best_move);
       env.update(state, best_move);
     }
   }
@@ -523,7 +522,7 @@ struct Validation
 	features->generateRating(state, env, 2000, moves);
 	top_rated[progress.progress16().value()][thread_id].add(! moves.empty() && moves[0].move() == best_move);
 
-	ApplyMoveOfTurn::doMove(state, best_move);
+	state.makeMove(best_move);
 	env.update(state, best_move);
 	progress.update(state, best_move);
       }

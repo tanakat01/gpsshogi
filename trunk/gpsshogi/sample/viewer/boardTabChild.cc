@@ -11,7 +11,7 @@
 #include <sstream>
 
 BoardTabChild::BoardTabChild(QWidget *parent, const char *name)
- : TabChild(parent, name), initialState(osl::HIRATE)
+ : TabChild(parent, name)
 {
   board = new gpsshogi::gui::Board(initialState, this);
   connect(board, SIGNAL(statusChanged()),
@@ -29,7 +29,7 @@ osl::Player BoardTabChild::turn() const
   return board->getState().turn();
 }
 
-const osl::state::SimpleState& BoardTabChild::getState()
+const osl::NumEffectState& BoardTabChild::getState()
 {
   return board->getState();
 }

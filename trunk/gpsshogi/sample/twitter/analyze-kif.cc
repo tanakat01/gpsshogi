@@ -13,7 +13,6 @@
 #include "osl/record/ki2.h"
 #include "osl/record/psn.h"
 #include "osl/record/csaRecord.h"
-#include "osl/apply_move/applyMove.h"
 #include "osl/misc/iconvConvert.h"
 #include <boost/program_options.hpp>
 #include <iostream>
@@ -118,7 +117,7 @@ int main(int argc, char **argv)
   for (size_t i=0; i<moves.size(); ++i) {
     if (! state.isValidMove(moves[i]))
       return 2;
-    ApplyMoveOfTurn::doMove(state, moves[i]);
+    state.makeMove(moves[i]);
     if (i+1 == move_number || (analyze_all_moves && i>= skip_first_moves)) {
       if (root_info)
 	analyze_root(state, moves, i+1);
@@ -190,10 +189,10 @@ void analyze(const NumEffectState& src, const vector<Move>& moves, size_t move_n
   if (move_number) 
   {
     for (size_t i=0; i<move_number-1; ++i)
-      ApplyMoveOfTurn::doMove(s, moves[i]);
+      s.makeMove(moves[i]);
     ret << record::ki2::show(moves[move_number-1], s) << "]";
     ret_en << record::psn::showXP(moves[move_number-1]) << "]";
-    ApplyMoveOfTurn::doMove(s, moves[move_number-1]);
+    s.makeMove(moves[move_number-1]);
   }
   if (monitor->forced_move) 
   {
@@ -211,7 +210,7 @@ void analyze(const NumEffectState& src, const vector<Move>& moves, size_t move_n
   {
     ret << ' ' << record::ki2::show(move.move, s, last_move);
     ret_en << ' ' << record::psn::showXP(move.move);
-    ApplyMoveOfTurn::doMove(s, move.move);
+    s.makeMove(move.move);
     size_t max_pv_length = move.moves.size();
     if (multi_pv)
       max_pv_length = std::min((size_t)10, max_pv_length);
@@ -222,7 +221,7 @@ void analyze(const NumEffectState& src, const vector<Move>& moves, size_t move_n
       }
       ret << record::ki2::show(move.moves[i], s, i ? move.moves[i-1] : move.move);
       ret_en << ' ' << record::psn::showXP(move.moves[i]);
-      ApplyMoveOfTurn::doMove(s, move.moves[i]);      
+      s.makeMove(move.moves[i]);      
     }
   }
   if (monitor->forced_move) 
@@ -265,7 +264,7 @@ void analyze(const NumEffectState& src, const vector<Move>& moves, size_t move_n
 	const Move move = others[i].second[0];
 	ret << ' ' << record::ki2::show(move, s, last_move);
 	ret_en << ' ' << record::psn::showXP(move);
-	ApplyMoveOfTurn::doMove(s, move);      
+	s.makeMove(move);      
 	for (size_t j=1; j<std::min((size_t)4, others[i].second.size()); ++j) {
 	  if (is_threatmate(s, table)) {
 	    ret << "(" << record::K_TSUMERO << ")";
@@ -274,7 +273,7 @@ void analyze(const NumEffectState& src, const vector<Move>& moves, size_t move_n
 	  const Move move = others[i].second[j];
 	  ret << record::ki2::show(move, s, others[i].second[j-1]);
 	  ret_en << ' ' << record::psn::showXP(move);
-	  ApplyMoveOfTurn::doMove(s, move);      
+	  s.makeMove(move);      
 	}
       }
     }
@@ -303,10 +302,10 @@ void analyze_root(const NumEffectState& src, const vector<Move>& moves, size_t m
   if (move_number) 
   {
     for (size_t i=0; i<move_number-1; ++i)
-      ApplyMoveOfTurn::doMove(s, moves[i]);
+      s.makeMove(moves[i]);
     ret << record::ki2::show(moves[move_number-1], s);
     ret_en << record::psn::showXP(moves[move_number-1]);
-    ApplyMoveOfTurn::doMove(s, moves[move_number-1]);
+    s.makeMove(moves[move_number-1]);
   }
   ret << "]\n* ";
   ret_en << "]\n* ";

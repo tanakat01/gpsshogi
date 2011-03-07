@@ -16,7 +16,7 @@
 class PiecePairView : public QWidget
 {
 public:
-  PiecePairView(const osl::state::SimpleState &state,
+  PiecePairView(const osl::state::NumEffectState &state,
 		QWidget *parent = 0, const char *name = 0)
     : QWidget(parent, name) {
     PiecePair *pair = new OpeningPair(state, this);
@@ -56,7 +56,7 @@ private:
   QVBoxLayout *openingLayout, *endingLayout, *progressLayout;
 };
 
-PiecePairDialog::PiecePairDialog(const osl::state::SimpleState &state,
+PiecePairDialog::PiecePairDialog(const osl::state::NumEffectState &state,
 				 QWidget *parent, const char *name)
   : QDialog(parent, name)
 {

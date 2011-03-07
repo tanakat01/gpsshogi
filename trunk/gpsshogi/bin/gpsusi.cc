@@ -101,7 +101,7 @@ struct UsiState
   {
     NumEffectState state(initial_state);
     BOOST_FOREACH(Move m, moves)
-      ApplyMoveOfTurn::doMove(state, m);
+      state.makeMove(m);
     return state;
   }
 };

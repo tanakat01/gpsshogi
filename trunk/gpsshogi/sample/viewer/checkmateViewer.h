@@ -18,9 +18,9 @@ class CheckMoveViewer : public MoveTree
 public:
   CheckMoveViewer(QWidget *parent = 0, const char *name = 0);
   ~CheckMoveViewer();
-  bool analyze(const osl::state::SimpleState &state, int node_limit,
+  bool analyze(const osl::state::NumEffectState &state, int node_limit,
 	       bool change_turn);
-  const osl::state::SimpleState initialState() const { return initial_state; }
+  const osl::state::NumEffectState initialState() const { return initial_state; }
   const osl::checkmate::DfpnTable& getTable() const { return *table; }
 private slots:
   void showRecord();
@@ -38,12 +38,12 @@ private:
     UNKNOWN
   };
 
-  check_state analyze(const osl::state::SimpleState &state, int table_size,
+  check_state analyze(const osl::state::NumEffectState &state, int table_size,
 		      int node_limit, bool change_turn);
 
   typedef osl::checkmate::DualDfpn searcher_t;
   boost::scoped_ptr<searcher_t> searcher;
-  osl::state::SimpleState initial_state;
+  osl::state::NumEffectState initial_state;
   const osl::checkmate::DfpnTable *table; // acquaintance
 #if QT_VERSION <= 0x040000
   MoveCountTip *tip;
@@ -54,7 +54,7 @@ class CheckmateViewer : public BoardAndListTabChild
 {
 public:
   CheckmateViewer(QWidget *parent = 0, const char *name = 0);
-  bool analyze(const osl::state::SimpleState &state, int node_limit,
+  bool analyze(const osl::state::NumEffectState &state, int node_limit,
 	       bool change_turn=false);
 };
 #endif // _CHECKMATE_VIEWER_H

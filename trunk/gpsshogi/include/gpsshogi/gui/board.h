@@ -1,7 +1,7 @@
 #ifndef GPSSHOGI_GUI_BOARD_H
 #define GPSSHOGI_GUI_BOARD_H
 #include "gpsshogi/gui/abstractBoard.h"
-#include "osl/state/simpleState.h"
+#include "osl/state/numEffectState.h"
 
 namespace gpsshogi
 {
@@ -11,10 +11,10 @@ namespace gpsshogi
     {
       Q_OBJECT
     public:
-      Board(osl::SimpleState state, QWidget *parent = 0);
+      Board(const osl::NumEffectState& state, QWidget *parent = 0);
       void toggleOrientation();
       void setView(bool sente);
-      const osl::state::SimpleState& getState() const {
+      const osl::state::NumEffectState& getState() const {
 	return state;
       }
       void setManualMovement(bool enable) {
@@ -41,7 +41,7 @@ namespace gpsshogi
       void mouseReleaseEvent(QMouseEvent *);
     public slots:
       void move(osl::Move m);
-      void setState(osl::state::SimpleState state, osl::Move last_move=osl::Move());
+      void setState(const osl::state::NumEffectState& state, osl::Move last_move=osl::Move());
     signals:
       void moved(osl::Move);
       void statusChanged();
@@ -55,7 +55,7 @@ namespace gpsshogi
 	return !senteView;
       }
       bool senteView;
-      osl::state::SimpleState state;
+      osl::state::NumEffectState state;
     private:
       bool allowManualMovement;
       osl::Square highlight;

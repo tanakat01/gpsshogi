@@ -12,7 +12,6 @@
 #include "osl/record/csaIOError.h"
 #include "osl/record/kisen.h"
 #include "osl/record/ki2.h"
-#include "osl/apply_move/applyMove.h"
 
 #include "gpsshogi/gui/util.h"
 
@@ -158,10 +157,10 @@ void KifuViewer::updateStateToIndex(int n)
 {
   if (n < (int)list->numMoves())
   {
-    osl::state::SimpleState state(initialState);
+    osl::NumEffectState state(initialState);
     for (int i = 0; i <= n; i++)
     {
-      osl::ApplyMoveOfTurn::doMove(state, list->getMove(i));
+      state.makeMove(list->getMove(i));
     }
     board->setState(state, list->getMove(n));
     list->setSelected(index, true);
@@ -171,14 +170,14 @@ void KifuViewer::updateStateToIndex(int n)
 
 void KifuViewer::updateState()
 {
-  osl::state::SimpleState state(initialState);
+  osl::NumEffectState state(initialState);
   for (int i = 0; i <= index; i++)
   {
-    osl::ApplyMoveOfTurn::doMove(state, list->getMove(i));
+    state.makeMove(list->getMove(i));
   }
   for (int i = 0; i <= manualIndex && i < (int)manualMoves.size(); i++)
   {
-    osl::ApplyMoveOfTurn::doMove(state, manualMoves[i]);
+    state.makeMove(manualMoves[i]);
   }
   if (manualIndex >= 0 && manualIndex < (int)manualMoves.size())
     board->setState(state, manualMoves[manualIndex]);
@@ -599,7 +598,7 @@ void KifuViewer::prepareUpdateForAnalysis(const osl::state::SimpleState &origin,
     return;
   osl::state::NumEffectState state(origin);
   for (size_t i = 0; i < moves.size(); i++)
-    osl::ApplyMoveOfTurn::doMove(state, moves[i]);
+    state.makeMove(moves[i]);
   boost::mutex::scoped_lock lk(analysisOnlineMutex);
   if (! stateForAnalysis)
     stateForAnalysis.reset(new osl::NumEffectState(state));
@@ -707,7 +706,7 @@ void KifuViewer::open(KifuFile *file)
 {
   boost::mutex::scoped_lock lk(kifuFileMutex);
   clearState();
-  initialState = file->getInitialState();
+  initialState.copyFrom(osl::NumEffectState(file->getInitialState()));
   board->setState(initialState);
   list->setState(initialState, file->getMoves(), file->getTime(), file->getComments());
   filename = file->getFilename();
@@ -732,7 +731,7 @@ void KifuViewer::open(const osl::state::SimpleState& state,
 		      const osl::stl::vector<int>& consumed_time)
 {
   clearState();
-  initialState = state;
+  initialState.copyFrom(osl::NumEffectState(state));
   filename = "";
   board->setState(initialState);
   list->setState(initialState, board_moves, consumed_time, osl::vector<QString>());
@@ -745,7 +744,7 @@ void KifuViewer::watchFile(bool enable)
   watchFileEnabled = enable;
 }
 
-osl::state::SimpleState KifuViewer::getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &m)
+osl::NumEffectState KifuViewer::getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &m)
 {
   for (int i = 0; i <= index; i++)
   {

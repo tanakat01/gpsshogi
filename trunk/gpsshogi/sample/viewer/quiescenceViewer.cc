@@ -5,7 +5,6 @@
 
 #include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/search/quiescenceSearch2.h"
-#include "osl/apply_move/applyMove.h"
 
 #include <qcombobox.h>
 #include <qlayout.h>
@@ -40,10 +39,10 @@ bool QuiescenceViewer::analyze(const osl::state::SimpleState& s,
 			       const osl::stl::vector<osl::Move>& moves,
 			       int depth)
 {
-  initialState = s;
+  initialState.copyFrom(osl::NumEffectState(s));
   for (size_t i = 0; i < moves.size(); i++)
   {
-    osl::ApplyMoveOfTurn::doMove(initialState, moves[i]);
+    initialState.makeMove(moves[i]);
   }
   board->setState(initialState);
   const osl::Move last_move = (moves.size() > 0) 

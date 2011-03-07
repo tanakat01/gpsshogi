@@ -7,7 +7,6 @@
 #include "eval/evalFactory.h"
 #include "osl/record/kisen.h"
 #include "osl/state/numEffectState.h"
-#include "osl/apply_move/applyMove.h"
 #include "osl/move_generator/legalMoves.h"
 #include "osl/move_probability/featureSet.h"
 #include "osl/record/csaRecord.h"
@@ -195,7 +194,7 @@ void run(NumEffectState& state, const vector<Move>& moves)
     if (position_id < 0) 
       run(state, moves, j);
     assert(! state.hasEffectBy(turn, opponent_king));
-    ApplyMoveOfTurn::doMove(state, moves[j]);
+    state.makeMove(moves[j]);
   }
   if (position_id >= 0)
     run(state, moves, position_id);

@@ -1,6 +1,5 @@
 #include "pvFile.h"
 #include "pvVector.h"
-#include "osl/apply_move/applyMove.h"
 #include "osl/state/numEffectState.h"
 #include "osl/search/shouldPromoteCut.h"
 #include "osl/record/kisen.h"
@@ -416,7 +415,7 @@ int main(int argc, char **argv)
       {
 	while (position > cur_position)
 	{
-	  osl::apply_move::ApplyMoveOfTurn::doMove(state, moves[cur_position]);
+	  state.makeMove(moves[cur_position]);
 	  ++cur_position;
 	} 
       }
@@ -426,7 +425,7 @@ int main(int argc, char **argv)
 	osl::NumEffectState current_state(state);
 	for (size_t j = 0; j < pv.size(); ++j)
 	{
-	  osl::apply_move::ApplyMoveOfTurn::doMove(current_state, pv[j]);
+	  current_state.makeMove(pv[j]);
 	}
 	if (predicate->match(current_state, state, pv))
 	{

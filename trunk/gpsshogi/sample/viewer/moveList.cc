@@ -1,6 +1,5 @@
 #include "moveList.h"
 
-#include "osl/apply_move/applyMove.h"
 #include "gpsshogi/gui/util.h"
 #include <functional>
 #include <numeric>
@@ -55,7 +54,7 @@ void MoveList::setState(const osl::state::SimpleState& initialState,
     if (i < c.size() && c[i].size() > 0)
       text += QString("*");
     insertItem(new Q3ListBoxText(text));
-    osl::ApplyMoveOfTurn::doMove(s, m[i]);
+    s.makeMove(m[i]);
   }
 }
 
