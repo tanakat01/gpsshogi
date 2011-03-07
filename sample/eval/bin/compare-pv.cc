@@ -3,7 +3,6 @@
 #include "eval/eval.h"
 #include "eval/evalFactory.h"
 
-#include "osl/apply_move/applyMove.h"
 #include "osl/state/numEffectState.h"
 #include "osl/state/historyState.h"
 #include "osl/search/shouldPromoteCut.h"
@@ -270,7 +269,7 @@ int main(int argc, char **argv)
       {
 	while (position > cur_position)
 	{
-	  osl::apply_move::ApplyMoveOfTurn::doMove(state, moves[cur_position]);
+	  state.makeMove(moves[cur_position]);
 	  ++cur_position;
 	} 
       }

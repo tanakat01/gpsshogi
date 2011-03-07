@@ -4,11 +4,9 @@
 #include "gpsshogi/gui/util.h"
 #include "gpsshogi/gui/board.h"
 
-#include "osl/apply_move/applyMove.h"
 #include "osl/record/csaRecord.h"
 #include "osl/record/csaString.h"
 #include "osl/record/csaIOError.h"
-#include "osl/apply_move/applyMove.h"
 
 #include <qmessagebox.h>
 #include <qlayout.h>
@@ -118,10 +116,10 @@ void NetworkViewer::backward()
 
 void NetworkViewer::updateState()
 {
-  osl::state::SimpleState state(initialState);
+  osl::NumEffectState state(initialState);
   for (int i = 0; i < index; i++)
   {
-    osl::ApplyMoveOfTurn::doMove(state, moveList->getMove(i));
+    state.makeMove(moveList->getMove(i));
   }
   board->setState(state);
 }
@@ -137,7 +135,7 @@ int NetworkViewer::moveCount() const
   return index;
 }
 
-osl::state::SimpleState NetworkViewer::
+osl::NumEffectState NetworkViewer::
 getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves)
 {
   moves.reserve(index);

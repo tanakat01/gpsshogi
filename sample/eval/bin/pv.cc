@@ -6,7 +6,6 @@
 #include "eval/evalFactory.h"
 #include "osl/record/kisen.h"
 #include "osl/state/numEffectState.h"
-#include "osl/apply_move/applyMove.h"
 #include "osl/move_generator/legalMoves.h"
 #include "osl/record/csaRecord.h"
 #include "osl/misc/perfmon.h"
@@ -142,7 +141,7 @@ int main(int argc, char **argv)
     const Player turn = state.turn();
 #endif
     assert(! state.hasEffectBy(turn, opponent_king));
-    ApplyMoveOfTurn::doMove(state, moves[j]);
+    state.makeMove(moves[j]);
   }
   Move next_move = moves[position_id];
   run(state, next_move);
@@ -160,7 +159,7 @@ void run(const NumEffectState& state, Move best_move)
   int best_value;
   {
     NumEffectState new_state = state;
-    ApplyMoveOfTurn::doMove(new_state, best_move);
+    new_state.makeMove(best_move);
     misc::PerfMon clock;
     quiesce.quiesce(new_state, best_value, pv);
     consumed += clock.stop();
@@ -181,7 +180,7 @@ void run(const NumEffectState& state, Move best_move)
     if (! quiet)
       std::cerr << "root " << i << " " << moves[i] << "\n";
     NumEffectState new_state = state;
-    ApplyMoveOfTurn::doMove(new_state, moves[i]);
+    new_state.makeMove(moves[i]);
     PVVector pv;
     pv.push_back(moves[i]);
     misc::PerfMon clock;

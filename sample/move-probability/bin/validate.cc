@@ -5,7 +5,6 @@
 #include "osl/record/opening/openingBook.h"
 #include "osl/game_playing/weightTracer.h"
 #include "osl/state/numEffectState.h"
-#include "osl/apply_move/applyMove.h"
 #include "osl/move_generator/legalMoves.h"
 #include "osl/container/moveVector.h"
 #include "osl/stat/variance.h"
@@ -116,7 +115,7 @@ void run()
 #endif
 	}
       }
-      ApplyMoveOfTurn::doMove(state, moves[j]);
+      state.makeMove(moves[j]);
       info.update(moves[j]);
       book_tracer.update(moves[j]);
     }

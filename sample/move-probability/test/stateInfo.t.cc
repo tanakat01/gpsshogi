@@ -1,6 +1,5 @@
 #include "stateInfo.h"
 #include "osl/record/csaString.h"
-#include "osl/apply_move/applyMove.h"
 #include "osl/oslConfig.h"
 #include "gtest/gtest.h"
 
@@ -63,7 +62,7 @@ TEST_F(StateInfoTest, testEquality)
     gpsshogi::StateInfo info(state, history, -1);
     gpsshogi::StateInfo info2(state, history, -1);
     ASSERT_TRUE(info == info2);
-    ApplyMoveOfTurn::doMove(state, m33ky);
+    state.makeMove(m33ky);
     info.update(m33ky);
     ASSERT_TRUE(!(info == info2));
     gpsshogi::StateInfo info3(state, history, 0);

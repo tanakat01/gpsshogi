@@ -102,7 +102,7 @@ Board::getState() const
   for (size_t i=0; i < current_move; i++)
   {
      osl::Move move = moves[i];
-     osl::ApplyMoveOfTurn::doMove(state, move);
+     state.makeMove(move);
   }
   return state;
 }

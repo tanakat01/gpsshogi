@@ -31,10 +31,10 @@ public:
   virtual osl::Player turn() const {
     return osl::BLACK;
   }
-  virtual const osl::state::SimpleState& getState();
+  virtual const osl::NumEffectState& getState();
   virtual void toggleOrientation() {
   }
-  virtual osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &/*moves*/) {
+  virtual osl::NumEffectState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &/*moves*/) {
     return state;
   }
   virtual QWidget *moveGenerateDialog() {
@@ -46,7 +46,7 @@ private slots:
   void reserveToBlack();
   void reserveToWhite();
 private:
-  osl::state::SimpleState state;
+  osl::NumEffectState state;
   osl::Player player;
   gpsshogi::gui::EditBoard2 *board;
   QLineEdit *line_edit;

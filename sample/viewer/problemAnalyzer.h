@@ -24,9 +24,9 @@ public:
   void toLastState();
   int moveCount() const;
   osl::Player turn() const;
-  const osl::state::SimpleState& getState();
+  const osl::NumEffectState& getState();
   void toggleOrientation();
-  osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves);
+  osl::NumEffectState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves);
 
   void contextMenuEvent(QContextMenuEvent *);
   bool analyze();

@@ -2,7 +2,6 @@
 #include "moveTree.h"
 
 #include "osl/stl/vector.h"
-#include "osl/apply_move/applyMove.h"
 
 #include "gpsshogi/gui/board.h"
 #include "moveGeneratorDialog.h"
@@ -46,13 +45,13 @@ void BoardAndListTabChild::updateBoard(Q3ListViewItem *li)
   {
     moves.push_back(item->getMove());
   }
-  osl::state::SimpleState newState(initialState);
+  osl::NumEffectState& newState(initialState);
   osl::Move last_moved;
   for (int i = moves.size() - 1; i >= 0; i--)
   {
     if (moves[i].isInvalid())
       continue;
-    osl::ApplyMoveOfTurn::doMove(newState, moves[i]);
+    newState.makeMove(moves[i]);
     last_moved = moves[i];
   }
   numMoves = moves.size();
@@ -108,7 +107,7 @@ void BoardAndListTabChild::backward()
   }
 }
 
-osl::state::SimpleState BoardAndListTabChild::getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves)
+osl::NumEffectState BoardAndListTabChild::getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves)
 {
   MoveTreeItem *item = (MoveTreeItem *)moveTree->selectedItem();
   if (item && item->getMove().isInvalid())

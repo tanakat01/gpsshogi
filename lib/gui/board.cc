@@ -4,7 +4,6 @@
 #include <qcursor.h>
 
 #include "gpsshogi/gui/board.h"
-#include "osl/apply_move/applyMove.h"
 #include "osl/pieceStand.h"
 #include "osl/state/numEffectState.h"
 
@@ -14,7 +13,7 @@
 
 bool gpsshogi::gui::Board::highlight_enabled = false;
 
-gpsshogi::gui::Board::Board(osl::state::SimpleState state,
+gpsshogi::gui::Board::Board(const osl::state::NumEffectState& state,
 			    QWidget *parent)
   : AbstractBoard(parent),
     senteView(true), state(state), allowManualMovement(true),
@@ -139,7 +138,7 @@ Board::mouseReleaseEvent(QMouseEvent *e)
 void gpsshogi::gui::
 Board::move(osl::Move m)
 {
-  osl::ApplyMoveOfTurn::doMove(state, m);  
+  state.makeMove(m);  
   highlight = m.to();
   emit moved(m);
   emit statusChanged();
@@ -147,7 +146,7 @@ Board::move(osl::Move m)
 }
 
 void gpsshogi::gui::
-Board::setState(osl::state::SimpleState sstate, osl::Move last_move)
+Board::setState(const osl::state::NumEffectState& sstate, osl::Move last_move)
 {
   if (!(state == sstate))
   {

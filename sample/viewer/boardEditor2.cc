@@ -11,7 +11,7 @@
 #include <iostream>
 
 BoardEditor2::BoardEditor2(QWidget *parent)
-  : TabChild(parent), state(osl::HIRATE), player(osl::BLACK)
+  : TabChild(parent), state(), player(osl::BLACK)
 {
   QHBoxLayout *hlayout = new QHBoxLayout;
   board = new gpsshogi::gui::EditBoard2(this);
@@ -38,9 +38,9 @@ BoardEditor2::BoardEditor2(QWidget *parent)
 	  this, SLOT(reserveToWhite()));
 }
 
-const osl::state::SimpleState& BoardEditor2::getState()
+const osl::NumEffectState& BoardEditor2::getState()
 {
-  state = board->getState();
+  state.copyFrom(osl::NumEffectState(board->getState()));
   return state;
 }
 

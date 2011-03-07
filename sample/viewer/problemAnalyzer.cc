@@ -1,7 +1,6 @@
 #include "problemAnalyzer.h"
 #include "analysisViewer.h"
 
-#include "osl/apply_move/applyMove.h"
 #include "osl/record/csa.h"
 #include "osl/record/csaString.h"
 #include "osl/search/simpleHashRecord.h"
@@ -228,14 +227,14 @@ BaseMove *ProblemMoveList::parse(QDomNode &node, const osl::state::SimpleState& 
 {
   // MoveList can contain <move>s and <moveSet> at the end.
   // Otherwise, follwing doMove will fail.
-  osl::state::SimpleState state(s);
+  osl::NumEffectState state(s);
   for (QDomNode n = node.firstChild(); !n.isNull(); n = n.nextSibling())
   {
     BaseMove *move = BaseMove::parseMove(n, state);
     moves.push_back(move);
     if (!move->getMove().isInvalid())
     {
-      osl::apply_move::ApplyMoveOfTurn::doMove(state, move->getMove());
+      state.makeMove(move->getMove());
     }
   }
   return this;
@@ -450,7 +449,7 @@ ProblemItem::ProblemItem(Q3ListViewItem *parent, osl::Move m, int type, bool suc
 ProblemAnalyzer::ProblemAnalyzer(QWidget *parent, const char *name)
   : TabChild(parent, name), analyzed(false)
 {
-  board = new gpsshogi::gui::Board(osl::state::SimpleState(osl::HIRATE), this);
+  board = new gpsshogi::gui::Board(osl::NumEffectState(), this);
   analysisViewer = new AnalysisViewer(this);
 
   moveTree = new Q3ListView(this);
@@ -525,7 +524,7 @@ osl::Player ProblemAnalyzer::turn() const
   return analysisViewer->turn();
 }
 
-const osl::state::SimpleState& ProblemAnalyzer::getState()
+const osl::NumEffectState& ProblemAnalyzer::getState()
 {
   if (analysisViewer->isHidden())
     return board->getState();
@@ -541,7 +540,7 @@ void ProblemAnalyzer::toggleOrientation()
     return analysisViewer->toggleOrientation();
 }
 
-osl::state::SimpleState
+osl::NumEffectState
 ProblemAnalyzer::getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves)
 {
   if (analysisViewer->isHidden())
@@ -671,7 +670,7 @@ void ProblemAnalyzer::showProblem()
   p.parse(n);
 
   moveTree->clear();
-  board->setState(p.getState());
+  board->setState(osl::NumEffectState(p.getState()));
   board->show();
   analysisViewer->hide();
   commentView->setText(p.getComment());

@@ -5,7 +5,6 @@
 #include "quiesce.h"
 #include "osl/progress/effect5x3.h"
 #include "osl/move_generator/legalMoves.h"
-#include "osl/apply_move/applyMove.h"
 #include "osl/eval/pieceEval.h"
 #include <boost/thread/mutex.hpp>
 #include <boost/foreach.hpp>

@@ -40,7 +40,7 @@ public:
   int moveCount() const {
     return index + 1;
   }
-  osl::state::SimpleState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves);
+  osl::NumEffectState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves);
   const KifuFile *getKifuFile();
   QString getFilename() {
     return filename;

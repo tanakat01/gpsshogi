@@ -4,7 +4,6 @@
 #include "osl/search/searchState2.h"
 #include "osl/effect_util/effectUtil.h"
 #include "osl/eval/progressEval.h"
-#include "osl/apply_move/applyMove.h"
 #include "osl/container/moveStack.h"
 #include "osl/rating/featureSet.h"
 #include "osl/rating/ratingEnv.h"
@@ -219,7 +218,7 @@ void MoveGeneratorDialog::updateMoves()
 
   for (size_t i = 0; i < moves.size(); i++)
   {
-    osl::ApplyMoveOfTurn::doMove(new_state, moves[i]);
+    new_state.makeMove(moves[i]);
     history.push(moves[i]);
   }
   osl::search::analyzer::CategoryMoveVector category_moves;

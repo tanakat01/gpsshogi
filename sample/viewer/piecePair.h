@@ -6,7 +6,7 @@
 class PiecePair : public gpsshogi::gui::Board
 {
 public:
-  PiecePair(const osl::state::SimpleState& state,
+  PiecePair(const osl::state::NumEffectState& state,
 	    QWidget *parent = 0);
 protected:
   void paintPiece(QPainter *painter, int x, int y, osl::Piece piece);
@@ -17,7 +17,7 @@ protected:
 class OpeningPair : public PiecePair
 {
 public:
-  OpeningPair(const osl::state::SimpleState& state,
+  OpeningPair(const osl::state::NumEffectState& state,
 	      QWidget *parent = 0)
     : PiecePair(state, parent) {
     updateValues();
@@ -29,7 +29,7 @@ protected:
 class EndingPieces : public PiecePair
 {
 public:
-  EndingPieces(const osl::state::SimpleState& state,
+  EndingPieces(const osl::state::NumEffectState& state,
 	       QWidget *parent = 0)
     : PiecePair(state, parent) {
     updateValues();
@@ -42,7 +42,7 @@ class ProgressPieces : public PiecePair
 {
 Q_OBJECT
 public:
-  ProgressPieces(const osl::state::SimpleState& state,
+  ProgressPieces(const osl::state::NumEffectState& state,
 		 QWidget *parent = 0)
     : PiecePair(state, parent) {
     updateValues();

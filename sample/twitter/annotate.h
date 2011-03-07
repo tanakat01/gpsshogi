@@ -9,7 +9,6 @@
 #include "osl/record/ki2.h"
 #include "osl/record/psn.h"
 #include "osl/record/kanjiCode.h"
-#include "osl/apply_move/applyMove.h"
 #include <boost/lexical_cast.hpp>
 
 void explain(const osl::NumEffectState& state, const osl::annotate::AnalysesResult& shared,
@@ -179,7 +178,7 @@ void explain(const osl::NumEffectState& state, const osl::annotate::AnalysesResu
       else
 	japanese_euc += record::ki2::show(pv[i], s, pv[i-1]);
       english += record::psn::showXP(pv[i])+' ';
-      ApplyMoveOfTurn::doMove(s, pv[i]);
+      s.makeMove(pv[i]);
     }
     japanese_euc += "("+boost::lexical_cast<std::string>(shared.vision.cur_eval);
     japanese_euc += " вк ";

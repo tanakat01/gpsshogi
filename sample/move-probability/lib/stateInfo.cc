@@ -5,7 +5,6 @@
 #include "osl/checkmate/fixedDepthSearcher.h"
 #include "osl/checkmate/immediateCheckmateTable.h"
 #include "osl/effect_util/sendOffSquare.h"
-#include "osl/misc/fastCopier.h"
 #include "osl/ptypeTraits.h"
 #include "osl/hash/hashKey.h"
 #include "osl/stat/ratio.h"
@@ -59,7 +58,7 @@ StateInfo::setThreatmateAuto()
 void gpsshogi::
 StateInfo::updateAfterMove()
 {
-  misc::FastCopier::copy(&copy, &state);
+  copy.copyFrom(state);
   const osl::Player turn = state.turn();
   attack_shadow.fill(false);	// need everytime
   pin[BLACK] = state.pin(BLACK);

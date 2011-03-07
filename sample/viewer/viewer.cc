@@ -34,7 +34,6 @@
 #include "osl/search/simpleHashRecord.h"
 #include "osl/threatmate/mlPredictor.h"
 #include "osl/threatmate/treePredictor.h"
-#include "osl/apply_move/applyMove.h"
 #include <QFileDialog>
 #include <qlayout.h>
 #include <qtabwidget.h>
@@ -188,7 +187,7 @@ std::pair<double,double> Viewer::checkmateProbability()
 
   osl::state::NumEffectState nState(state);
   for (size_t i=0; i<moves.size(); ++i)
-    osl::ApplyMoveOfTurn::doMove(nState, moves[i]);
+    nState.makeMove(moves[i]);
   osl::threatmate::MlPredictor predictor;
   osl::threatmate::TreePredictor tree;
   return std::make_pair(predictor.probability(nState, moves.back()),

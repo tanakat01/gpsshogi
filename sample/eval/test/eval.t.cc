@@ -6,7 +6,6 @@
 #include "osl/eval/pieceEval.h"
 #include "osl/record/csaString.h"
 #include "osl/record/csaRecord.h"
-#include "osl/apply_move/applyMove.h"
 #include "osl/oslConfig.h"
 #include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/progress/ml/newProgress.h"
@@ -64,7 +63,7 @@ protected:
     
       for (unsigned int i=0; i<moves.size(); i++) {
 	const Move m = moves[i];
-	ApplyMoveOfTurn::doMove(state, m);
+	state.makeMove(m);
 
 	for (size_t j=0; j<evals.size(); ++j) {
 	  const int value = evals[j].eval(state);
@@ -116,7 +115,7 @@ TEST_F(EvalTest, testStableOpenMidEndingEval)
     osl::eval::ml::OpenMidEndingEval test_eval(state);
     for (unsigned int i=0; i<moves.size(); i++){
       const Move m = moves[i];
-      ApplyMoveOfTurn::doMove(state, m);
+      state.makeMove(m);
       test_eval.update(state, m);
       // test_eval.debug();
       if (test_eval.openingValue() != eval.openingValue(state)) {
@@ -285,7 +284,7 @@ TEST_F(EvalTest, testConsistentUpdate)
     }
     for (unsigned int i=0; i<moves.size(); i++) {
       const Move m = moves[i];
-      ApplyMoveOfTurn::doMove(state, m);
+      state.makeMove(m);
 
       for (size_t j=0; j<evals.size(); ++j) {
 	const int value = evals[j].eval(state);
@@ -361,7 +360,7 @@ TEST_F(EvalTest, testSymmetry)
     NumEffectState state(rec.getInitialState());
     for (unsigned int i=0; i<moves.size(); i++){
       const Move m = moves[i];
-      ApplyMoveOfTurn::doMove(state, m);
+      state.makeMove(m);
       NumEffectState state_r(state.rotate180());
       for (size_t j=0; j<evals.size(); ++j) {
 	if (evals[j].eval(state) != -evals[j].eval(state_r)) {
@@ -408,7 +407,7 @@ TEST_F(EvalTest, testStableProgress)
     osl::progress::ml::NewProgress test_progress(state);
     for (unsigned int i=0; i<moves.size(); i++){
       const Move m = moves[i];
-      ApplyMoveOfTurn::doMove(state, m);
+      state.makeMove(m);
       test_progress.update(state, m);
       EXPECT_EQ(test_progress.progress(),
 		std::max(std::min(progress.progress(state),

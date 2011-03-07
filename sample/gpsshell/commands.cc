@@ -1143,10 +1143,10 @@ MySession::openingInclude(const std::vector<std::string>& params)
       return;
     }
 
-    osl::SimpleState state((osl::HIRATE));
+    osl::NumEffectState state;
     BOOST_FOREACH(const osl::Move& move, moves)
     {
-      osl::ApplyMoveOfTurn::doMove(state, move);
+      state.makeMove(move);
     }
 
     osl::Player self = nth_move % 2 == 1 ? osl::BLACK : osl::WHITE;

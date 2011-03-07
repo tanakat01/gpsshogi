@@ -7,7 +7,6 @@
 #include "osl/game_playing/weightTracer.h"
 #include "osl/move_generator/legalMoves.h"
 #include "osl/state/numEffectState.h"
-#include "osl/apply_move/applyMove.h"
 #include "osl/container/moveVector.h"
 #include "osl/misc/milliSeconds.h"
 #include "osl/misc/ncores.h"
@@ -211,7 +210,7 @@ void run(bool learn_order)
       } else {
 	skip_moves.add(1);
       }
-      ApplyMoveOfTurn::doMove(state, moves[j]);
+      state.makeMove(moves[j]);
       if (state.inCheck(alt(state.turn())))
 	break;
       info.update(moves[j]);

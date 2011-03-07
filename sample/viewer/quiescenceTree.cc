@@ -3,7 +3,6 @@
 #include "osl/search/simpleHashRecord.h"
 #include "osl/search/simpleHashTable.h"
 #include "osl/move_generator/legalMoves.h"
-#include "osl/apply_move/applyMove.h"
 
 #include "gpsshogi/gui/util.h"
 
@@ -25,7 +24,7 @@ static bool hasChildAfterMove(const osl::SimpleState& state,
 			      const osl::Move move)
 {
   osl::NumEffectState child_state(state);
-  osl::ApplyMoveOfTurn::doMove(child_state, move);
+  child_state.makeMove(move);
   osl::MoveVector moves;
   osl::LegalMoves::generate(child_state, moves);
   for (size_t i=0; i<moves.size(); ++i)
@@ -164,7 +163,7 @@ void QuiescenceItem::setOpen(bool open)
     getMovesToCurrent(history);
     osl::NumEffectState state(tree->initialState());
     for (size_t i=0; i<history.size(); ++i)
-      osl::ApplyMoveOfTurn::doMove(state, history[i]);
+      state.makeMove(history[i]);
     osl::move_generator::LegalMoves::generate(state, moves);
   
     const osl::HashKey key(state);
