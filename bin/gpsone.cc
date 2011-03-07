@@ -118,7 +118,6 @@
 #include "../../osl/lib/misc/nonBlockDelete.cc"
 #include "../../osl/lib/misc/ncores.cc"
 #include "../../osl/lib/misc/ctime.cc"
-#include "../../osl/lib/misc/fastCopier.cc"
 #include "../../osl/lib/misc/align16New.cc"
 #include "../../osl/lib/enter_king/enterKing.cc"
 
