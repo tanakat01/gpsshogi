@@ -182,8 +182,8 @@ generateEscape(const NumEffectState& state, CheckMoveListProvider& src,
 #ifdef DELAY_INTERPOSE
       if (((ptype != cheapest)
 	   && (ptype != secondCheapest))
-	  || ((! state.hasEffectBy(alt(P), to))	// 自分の利きがない
-	      && (! state.hasMultipleEffectBy(P, to))))	// 焦点でもない
+	  || ((! state.hasEffectAt(alt(P), to))	// 自分の利きがない
+	      && (! state.hasMultipleEffectAt(P, to))))	// 焦点でもない
 	cm.flags = MoveFlags::BlockingBySacrifice;
 #endif
     }
@@ -194,7 +194,7 @@ generateEscape(const NumEffectState& state, CheckMoveListProvider& src,
 #ifdef DELAY_INTERPOSE
       if ((ptype != KING)
 	  && (m.capturePtype() == PTYPE_EMPTY)
-	  && (! state.hasMultipleEffectBy(alt(P), to)))
+	  && (! state.hasMultipleEffectAt(alt(P), to)))
       {
 	// 駒を動かす中合
 	cm.flags = MoveFlags::BlockingBySacrifice;

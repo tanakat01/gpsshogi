@@ -156,7 +156,7 @@ setUpAttackNode(CheckHashRecord *record)
   const Square op_king_position
     =(*state).template kingSquare<PlayerTraits<P>::opponent>();
 #ifndef NDEBUG
-  check_assert(! state->hasEffectBy(P,op_king_position)); // 逃げる手になっていなかった
+  check_assert(! state->hasEffectAt(P,op_king_position)); // 逃げる手になっていなかった
 #endif  
   const bool in_check = state->inCheck();
   King8Info info = state->king8Info(alt(P));
@@ -517,7 +517,7 @@ setUpDefenseNode(CheckHashRecord *record)
   const Square op_king_position=(*state).template kingSquare<P>();
   // 王手をかけたら自玉が取られる状態
   check_assert(op_king_position.isPieceStand()
-	       || ! state->hasEffectBy(alt(P),op_king_position));
+	       || ! state->hasEffectAt(alt(P),op_king_position));
 #endif
   const unsigned int simple_king_moves =
     CheckMoveGenerator<P>::generateEscape(*state, table.listProvider(),
@@ -936,7 +936,7 @@ hasEscapeMove(state_t& s, const HashKey& root_key, const PathEncoding& root_path
   key = root_key;
   CheckmateRecorder::setState(state);
   fixed_searcher.setState(*state);
-  check_assert(state->hasEffectBy(P,(*state).template kingSquare<PlayerTraits<P>::opponent>()));
+  check_assert(state->hasEffectAt(P,(*state).template kingSquare<PlayerTraits<P>::opponent>()));
 
   CheckHashRecord *record = table.find(key);
   if (! record)

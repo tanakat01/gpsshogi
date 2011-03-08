@@ -110,7 +110,7 @@ StateInfo::updateAfterMove()
     BOOST_FOREACH(Direction d, directions) {
       Square knight_attack = king - Board_Table.getOffset(state.turn(), d);
       if (state.pieceAt(knight_attack).isEmpty()
-	  && ! state.hasEffectBy(alt(state.turn()), knight_attack)) {
+	  && ! state.hasEffectAt(alt(state.turn()), knight_attack)) {
 	possible_threatmate_ptype |= (1<<(KNIGHT-PTYPE_BASIC_MIN));
 	break;
       }	
@@ -149,14 +149,14 @@ StateInfo::makePinOfLongPieces()
     if (!p.isOnBoard() || p.ptype() == KING)
       continue;
     CArray<mask_t,2> long_effect = {{
-	state.selectLong(p.square(), BLACK),
-	state.selectLong(p.square(), WHITE),
+	state.longEffectAt(p.square(), BLACK),
+	state.longEffectAt(p.square(), WHITE),
       }};
     if (long_effect[0].none() || long_effect[1].none()) continue;
     CArray<Piece,2> attack_piece;
     {
-      attack_piece[0] = state.longEffectOfDirection(p, U);
-      attack_piece[1] = state.longEffectOfDirection(p, D);
+      attack_piece[0] = state.findLongAttackAt(p, U);
+      attack_piece[1] = state.findLongAttackAt(p, D);
       if (attack_piece[0].isPiece() && attack_piece[1].isPiece()
 	  && attack_piece[0].owner() != attack_piece[1].owner()) {
 	pin_by_opposing_sliders.push_back(p);
@@ -166,8 +166,8 @@ StateInfo::makePinOfLongPieces()
     if ((long_effect[0] & mask_t::makeDirect(PtypeFuns<ROOK>::indexMask)).any()
 	&& (long_effect[0] & mask_t::makeDirect(PtypeFuns<ROOK>::indexMask)).any())
     {
-      attack_piece[0] = state.longEffectOfDirection(p, L);
-      attack_piece[1] = state.longEffectOfDirection(p, R);
+      attack_piece[0] = state.findLongAttackAt(p, L);
+      attack_piece[1] = state.findLongAttackAt(p, R);
       if (attack_piece[0].isPiece() && attack_piece[1].isPiece()
 	  && attack_piece[0].owner() != attack_piece[1].owner()) {
 	pin_by_opposing_sliders.push_back(p);
@@ -177,15 +177,15 @@ StateInfo::makePinOfLongPieces()
     if ((long_effect[0] & mask_t::makeDirect(PtypeFuns<BISHOP>::indexMask)).any()
 	&& (long_effect[0] & mask_t::makeDirect(PtypeFuns<BISHOP>::indexMask)).any())
     {
-      attack_piece[0] = state.longEffectOfDirection(p, UL);
-      attack_piece[1] = state.longEffectOfDirection(p, DR);
+      attack_piece[0] = state.findLongAttackAt(p, UL);
+      attack_piece[1] = state.findLongAttackAt(p, DR);
       if (attack_piece[0].isPiece() && attack_piece[1].isPiece()
 	  && attack_piece[0].owner() != attack_piece[1].owner()) {
 	pin_by_opposing_sliders.push_back(p);
 	continue;
       }
-      attack_piece[0] = state.longEffectOfDirection(p, UR);
-      attack_piece[1] = state.longEffectOfDirection(p, DL);
+      attack_piece[0] = state.findLongAttackAt(p, UR);
+      attack_piece[1] = state.findLongAttackAt(p, DL);
       if (attack_piece[0].isPiece() && attack_piece[1].isPiece()
 	  && attack_piece[0].owner() != attack_piece[1].owner()) {
 	pin_by_opposing_sliders.push_back(p);
@@ -205,7 +205,7 @@ StateInfo::findCheckmateDefender(const NumEffectState& state, Player king)
   const Square sq = state.kingSquare(king)
     + Board_Table.getOffset(king, (Direction)misc::BitOp::bsf(spaces));
   assert(state.pieceAt(sq).isEmpty());
-  if (state.countEffect(king, sq) != 2 || ! state.hasEffectBy(alt(king), sq))
+  if (state.countEffect(king, sq) != 2 || ! state.hasEffectAt(alt(king), sq))
     return std::make_pair(Piece::EMPTY(), Square());
   unsigned int drop_candidate = king8info.libertyDropMask();
   drop_candidate &= 0xff00;
@@ -215,7 +215,7 @@ StateInfo::findCheckmateDefender(const NumEffectState& state, Player king)
   while(drop_ptype.any()){
     Ptype ptype=static_cast<Ptype>(drop_ptype.takeOneBit()+PTYPE_BASIC_MIN);
     if (state.hasPieceOnStand(alt(king),ptype))
-      return std::make_pair(state.findCheapThreat(king, sq), sq);
+      return std::make_pair(state.findCheapAttack(king, sq), sq);
   }
   return std::make_pair(Piece::EMPTY(), Square());
 }

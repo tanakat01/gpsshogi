@@ -37,7 +37,7 @@ MoveInfo::adhocAdjustSlider(const StateInfo& info) const
 {
   if (plain_see >= 0)
     return false;
-  const Piece attack = info.state.findCheapThreat(alt(player), move.to());
+  const Piece attack = info.state.findCheapAttack(alt(player), move.to());
   return info.pinByOpposingSliders(attack)
     && (move.isDrop()
 	|| ! info.state.hasEffectByPiece(info.state.pieceAt(move.from()),
@@ -50,7 +50,7 @@ MoveInfo::adhocAdjustBishopFork(const StateInfo& info) const
   if (plain_see >= 0 || !info.state.hasPieceOnStand<BISHOP>(info.state.turn()))
     return false;
 
-  const Piece attack = info.state.findCheapThreat(alt(player), move.to());
+  const Piece attack = info.state.findCheapAttack(alt(player), move.to());
   if (unpromote(attack.ptype()) == ROOK) {
     const Player defense = alt(info.state.turn());
     const Square king = info.state.kingSquare(defense);
@@ -67,10 +67,10 @@ MoveInfo::adhocAdjustBreakThreatmate(const StateInfo& info) const
   if (! info.threatmate_move.isNormal())
     return false;
   
-  const Piece attack = info.state.findCheapThreat(alt(player), move.to());
+  const Piece attack = info.state.findCheapAttack(alt(player), move.to());
   if (attack.isPiece()		// break threatmate by sacrifice
       && info.state.hasEffectByPiece(attack, info.threatmate_move.to()))
-    return ! info.state.hasEffectFromTo(attack.ptypeO(), move.to(),
+    return ! info.state.hasEffectIf(attack.ptypeO(), move.to(),
 					info.threatmate_move.to());
   return false;
 }
@@ -96,7 +96,7 @@ MoveInfo::adhocAdjustKeepCheckmateDefender(const StateInfo& info) const
   const Piece defender = info.checkmate_defender[player].first;
   const Square threat_at = info.checkmate_defender[player].second;
   if (defender.isPiece() && move.from() == defender.square()
-      && ! info.state.hasEffectFromTo(move.ptypeO(), move.to(), threat_at))
+      && ! info.state.hasEffectIf(move.ptypeO(), move.to(), threat_at))
     return true;
   return false;
 }

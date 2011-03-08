@@ -193,7 +193,7 @@ void run(NumEffectState& state, const vector<Move>& moves)
 #endif
     if (position_id < 0) 
       run(state, moves, j);
-    assert(! state.hasEffectBy(turn, opponent_king));
+    assert(! state.hasEffectAt(turn, opponent_king));
     state.makeMove(moves[j]);
   }
   if (position_id >= 0)

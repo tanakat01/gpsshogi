@@ -548,8 +548,8 @@ namespace gpsshogi
     static int index1(const NumEffectState &state, Piece piece)
     {
       const Ptype attack_ptype
-	= state.findCheapThreat(alt(piece.owner()), piece.square()).ptype();
-      const bool has_support = state.hasEffectBy(piece.owner(),
+	= state.findCheapAttack(alt(piece.owner()), piece.square()).ptype();
+      const bool has_support = state.hasEffectAt(piece.owner(),
 						 piece.square());
       return (piece.ptype() + 
 	      (has_support ? 0 : PTYPE_SIZE)) * PTYPE_SIZE + attack_ptype;

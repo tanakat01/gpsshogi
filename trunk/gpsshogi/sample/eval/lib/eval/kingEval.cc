@@ -947,7 +947,7 @@ void gpsshogi::King25EffectCommon::countEffectAndPieces(
     {
       const Square target(x, y);
       count += state.countEffect(player, target);
-      mask = mask | state.effectAt(target);
+      mask = mask | state.effectSetAt(target);
     }
   }
   effect = std::min(127, count);
@@ -1078,7 +1078,7 @@ void gpsshogi::King25EffectYCommon::countEffectAndPieces(
     {
       const Square target(x, y);
       count += state.countEffect(player, target);
-      mask = mask | state.effectAt(target);
+      mask = mask | state.effectSetAt(target);
     }
   }
   effect = std::min(255, count);
@@ -1235,7 +1235,7 @@ void gpsshogi::King25EffectXY::countEffectAndPieces(
     {
       const Square target(x, y);
       count += state.countEffect(player, target);
-      mask = mask | state.effectAt(target);
+      mask = mask | state.effectSetAt(target);
     }
   }
   effect = std::min(255, count);
@@ -1685,7 +1685,7 @@ gpsshogi::King25EffectEach::EffectState gpsshogi::
 King25EffectEach::effectState(const NumEffectState &state,
 			      Square target, Player defense)
 {
-  if (!state.hasEffectBy(alt(defense), target))
+  if (!state.hasEffectAt(alt(defense), target))
   {
     return static_cast<EffectState>(std::min(2, state.countEffect(defense, target)));
   }
@@ -2047,7 +2047,7 @@ bool gpsshogi::KingXBlocked::isBlocked(const NumEffectState &state,
   {
     Square p(target_x, y);
     if (p.isOnBoard() && !state.pieceAt(p).isOnBoardByOwner<P>() &&
-	!state.hasEffectBy<PlayerTraits<P>::opponent>(p))
+	!state.hasEffectAt<PlayerTraits<P>::opponent>(p))
 
     {
       return false;

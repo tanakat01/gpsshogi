@@ -35,7 +35,7 @@ namespace gpsshogi
   private:
     int index(const NumEffectState &state, Piece piece) const
     {
-      const bool has_support = state.hasEffectBy(piece.owner(),
+      const bool has_support = state.hasEffectAt(piece.owner(),
 						 piece.square());
       const bool same_turn = state.turn() == piece.owner();
       return piece.ptype() + (same_turn ? 0 : PTYPE_SIZE) +
@@ -60,7 +60,7 @@ namespace gpsshogi
       const int y_diff = (piece.owner() == BLACK ?
 			  piece.square().y() - king.y() :
 			  king.y() - piece.square().y());
-      const bool has_support = state.hasEffectBy(piece.owner(),
+      const bool has_support = state.hasEffectAt(piece.owner(),
 						 piece.square());
       const bool same_turn = state.turn() == piece.owner();
       return ((piece.ptype() + (same_turn ? 0 : PTYPE_SIZE) +
@@ -90,7 +90,7 @@ namespace gpsshogi
     int index(const NumEffectState &state, Piece piece,
 	      Ptype attack_ptype) const
     {
-      const bool has_support = state.hasEffectBy(piece.owner(),
+      const bool has_support = state.hasEffectAt(piece.owner(),
 						 piece.square());
       const bool same_turn = state.turn() == piece.owner();
       return (piece.ptype() + (same_turn ? 0 : PTYPE_SIZE) +
@@ -112,8 +112,8 @@ namespace gpsshogi
     static int index1(const NumEffectState &state, Piece piece)
     {
       const Ptype attack_ptype
-	= state.findCheapThreat(alt(piece.owner()), piece.square()).ptype();
-      const bool has_support = state.hasEffectBy(piece.owner(),
+	= state.findCheapAttack(alt(piece.owner()), piece.square()).ptype();
+      const bool has_support = state.hasEffectAt(piece.owner(),
 						 piece.square());
       return (piece.ptype() + 
 	      (has_support ? 0 : PTYPE_SIZE)) * PTYPE_SIZE + attack_ptype;

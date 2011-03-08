@@ -17,10 +17,10 @@ SilverRetreat::canRetreat(const osl::state::NumEffectState &state,
 					   silver.square(), DR);
     if ((!dl.isOnBoard() ||
 	 state.pieceAt(dl).isOnBoardByOwner(silver.owner()) ||
-	 state.hasEffectBy(alt(silver.owner()), dl)) &&
+	 state.hasEffectAt(alt(silver.owner()), dl)) &&
 	(!dr.isOnBoard() ||
 	 state.pieceAt(dr).isOnBoardByOwner(silver.owner()) ||
-	 state.hasEffectBy(alt(silver.owner()), dr)))
+	 state.hasEffectAt(alt(silver.owner()), dr)))
     {
       return false;
     }
@@ -104,7 +104,7 @@ GoldRetreat::canRetreat(const osl::state::NumEffectState &state,
     Square d = Board_Table.nextSquare(gold.owner(),
 					  gold.square(), D);
     if ((state.pieceAt(d).isOnBoardByOwner(gold.owner()) ||
-	 state.hasEffectBy(alt(gold.owner()), d)))
+	 state.hasEffectAt(alt(gold.owner()), d)))
     {
       return false;
     }
@@ -190,10 +190,10 @@ GoldSideMove::canMove(const osl::state::NumEffectState &state,
     // check effect is from lesser pieces?
     if ((!r.isOnBoard() ||
 	 state.pieceAt(r).isOnBoardByOwner(gold.owner()) ||
-	 state.hasEffectBy(alt(gold.owner()), r)) &&
+	 state.hasEffectAt(alt(gold.owner()), r)) &&
 	(!l.isOnBoard() ||
 	 state.pieceAt(l).isOnBoardByOwner(gold.owner()) ||
-	 state.hasEffectBy(alt(gold.owner()), l)))
+	 state.hasEffectAt(alt(gold.owner()), l)))
     {
       return false;
     }
@@ -235,7 +235,7 @@ SilverFork::matchRook(const NumEffectState& state, Piece rook,
     }};
   for (size_t i=0; i<offset.size(); ++i) {
     const Square next = sq+offset[i], next2 = next+offset[i];
-    if (! state.pieceAt(next).isEmpty() || state.hasEffectBy(owner, next))
+    if (! state.pieceAt(next).isEmpty() || state.hasEffectAt(owner, next))
       continue;
     const Piece p = state.pieceAt(next2);
     if (! p.isOnBoardByOwner(owner)) 
@@ -243,7 +243,7 @@ SilverFork::matchRook(const NumEffectState& state, Piece rook,
     if (p.ptype() == ROOK)
       return std::make_pair(playerToMul(owner), 0);
     if (p.ptype() == GOLD)
-      return std::make_pair(playerToMul(owner), state.hasEffectBy(owner, next2) ? 1 : 2);
+      return std::make_pair(playerToMul(owner), state.hasEffectAt(owner, next2) ? 1 : 2);
   }
   return std::make_pair(0,0);
 }
@@ -261,22 +261,22 @@ SilverFork::matchGold(const NumEffectState& state, Piece gold,
   const CArray<Offset,2> offset = {{
       Board_Table.getOffset(BLACK, L), Board_Table.getOffset(BLACK, R)
     }};
-  const bool guarded = state.hasEffectBy(owner, sq);
+  const bool guarded = state.hasEffectAt(owner, sq);
   for (size_t i=0; i<offset.size(); ++i) {
     const Square next = sq+offset[i], next2 = next+offset[i];
     const Piece np = state.pieceAt(next);
     if (np.isEdge())
       continue;
     const Square next_down = next + Board_Table.getOffset(owner, D);
-    if (! state.pieceAt(next_down).isEmpty() || state.hasEffectBy(owner, next_down))
+    if (! state.pieceAt(next_down).isEmpty() || state.hasEffectAt(owner, next_down))
       continue;
     const Piece p = state.pieceAt(next2);
     if (! p.isOnBoardByOwner(owner))
       continue;
     if (p.ptype() == ROOK || p.ptype() == GOLD) {
       const bool recaputure = guarded
-	|| (p.ptype() == GOLD && state.hasEffectBy(owner, next2))
-	|| (np.canMoveOn(owner) && ! state.hasEffectBy(alt(owner), next));
+	|| (p.ptype() == GOLD && state.hasEffectAt(owner, next2))
+	|| (np.canMoveOn(owner) && ! state.hasEffectAt(alt(owner), next));
       return std::make_pair(playerToMul(owner), 3 + recaputure);
     }
   }
@@ -324,8 +324,8 @@ BishopRookFork::findDropInLine(const NumEffectState& state, Player defense,
   Square sq=a+offset;
   for (Piece p=state.pieceAt(sq); p.isEmpty(); sq+=offset, p=state.pieceAt(sq))
   {
-    drop_position_found |= ! state.hasEffectBy(defense, sq)
-      || (state.hasEffectBy(alt(defense), sq)
+    drop_position_found |= ! state.hasEffectAt(defense, sq)
+      || (state.hasEffectAt(alt(defense), sq)
 	  && ! state.hasEffectNotBy(defense, king, sq));
   }
   return sq == b && drop_position_found;
@@ -338,8 +338,8 @@ BishopRookFork::testCenter(const NumEffectState& state, Player defense,
 {
   const Piece p = state.pieceAt(center);
   if (! p.isEmpty() 
-      || (state.hasEffectBy(defense, center)
-	  && (! state.hasEffectBy(alt(defense), center)
+      || (state.hasEffectAt(defense, center)
+	  && (! state.hasEffectAt(alt(defense), center)
 	      || state.hasEffectNotBy(defense, king, center))))
     return false;
   return state.isEmptyBetween(center, a, true)
@@ -458,7 +458,7 @@ KnightFork::isForkSquare(const NumEffectState& state, Player defense,
   if (abs(x0 -x1) != 2)
     return false;
   const Square drop = Square((x0+x1)/2, y);
-  return state.pieceAt(drop).isEmpty() && ! state.hasEffectBy(defense, drop);
+  return state.pieceAt(drop).isEmpty() && ! state.hasEffectAt(defense, drop);
 }
 
 void gpsshogi::
@@ -756,7 +756,7 @@ bool gpsshogi::KnightCheck::canCheck(const NumEffectState &state,
   if (ul.isOnBoard())
   {
     const Piece p = state.pieceAt(ul);
-    if (!state.hasEffectBy(defense, ul) &&
+    if (!state.hasEffectAt(defense, ul) &&
 	((p.isEmpty() && state.hasPieceOnStand<KNIGHT>(offense)) ||
 	 (!p.isOnBoardByOwner(offense) &&
 	  state.hasEffectByPtypeStrict<KNIGHT>(offense, ul))))
@@ -765,7 +765,7 @@ bool gpsshogi::KnightCheck::canCheck(const NumEffectState &state,
   if (ur.isOnBoard())
   {
     const Piece p = state.pieceAt(ur);
-    if (!state.hasEffectBy(defense, ur) &&
+    if (!state.hasEffectAt(defense, ur) &&
 	((p.isEmpty() && state.hasPieceOnStand<KNIGHT>(offense)) ||
 	 (!p.isOnBoardByOwner(offense) &&
 	  state.hasEffectByPtypeStrict<KNIGHT>(offense, ur))))
@@ -2037,9 +2037,9 @@ GoldKnightKingRelative::featuresOneNonUniq(
       const Square uul =
 	Board_Table.nextSquare(p.owner(), p.square(), UUL);
       if ((uul.isOnBoard() && state.pieceAt(uul).isEmpty() &&
-	   !state.hasEffectBy(p.owner(), uul)) ||
+	   !state.hasEffectAt(p.owner(), uul)) ||
 	  (uur.isOnBoard() && state.pieceAt(uur).isEmpty() &&
-	   !state.hasEffectBy(p.owner(), uur)))
+	   !state.hasEffectAt(p.owner(), uur)))
       {
 	const Square king = state.kingSquare(p.owner());
 	const int x_diff = std::abs(king.x() - p.square().x());
@@ -2075,7 +2075,7 @@ PawnAttackBase::featuresOneNonUniq(
     features.add(index(pawn.owner(),
 		       kings[alt(pawn.owner())], pawn.square(),
 		       has_pawn_effect,
-		       state.effectAt(pawn.square()) &
+		       state.effectSetAt(pawn.square()) &
 		       state.piecesOnBoard(pawn.owner())),
 		 pawn.owner() == BLACK ? 1 : -1);
   }

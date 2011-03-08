@@ -23,7 +23,7 @@ MajorGoldSilverAttacked::evalOne(const NumEffectState &state) const
   {
     const Piece piece = state.pieceOf(i);
     if (piece.isOnBoard() &&
-	state.hasEffectBy(alt(piece.owner()), piece.square()))
+	state.hasEffectAt(alt(piece.owner()), piece.square()))
     {
       const int weight = value(index(state, piece));
       if (piece.owner() == BLACK)
@@ -57,7 +57,7 @@ MajorGoldSilverAttacked::featureOne(const NumEffectState &state,
   {
     const Piece piece = state.pieceOf(i);
     if (piece.isOnBoard() &&
-	state.hasEffectBy(alt(piece.owner()), piece.square()))
+	state.hasEffectAt(alt(piece.owner()), piece.square()))
     {
       if (piece.owner() == BLACK)
 	features[index(state, piece)] += 1;
@@ -174,7 +174,7 @@ NonPawnAttackedPtype::featuresOneNonUniq(
   {
     const Piece piece = state.pieceOf(black_attacked.takeOneBit());
     PieceMask attacking =
-      state.effectAt(piece.square()) & state.piecesOnBoard(WHITE);
+      state.effectSetAt(piece.square()) & state.piecesOnBoard(WHITE);
     while (attacking.any())
     {
       const Piece attack = state.pieceOf(attacking.takeOneBit());
@@ -191,7 +191,7 @@ NonPawnAttackedPtype::featuresOneNonUniq(
   {
     const Piece piece = state.pieceOf(white_attacked.takeOneBit());
     PieceMask attacking =
-      state.effectAt(piece.square()) & state.piecesOnBoard(BLACK);
+      state.effectSetAt(piece.square()) & state.piecesOnBoard(BLACK);
     while (attacking.any())
     {
       const Piece attack = state.pieceOf(attacking.takeOneBit());

@@ -1009,7 +1009,7 @@ void gpsshogi::BishopHead::featuresOneNonUniq(
     if (p.isOnBoard() && !p.isPromoted())
     {
       const Square up = Board_Table.nextSquare(p.owner(), p.square(), U);
-      if (up.isOnBoard() && !state.hasEffectBy(p.owner(), up))
+      if (up.isOnBoard() && !state.hasEffectAt(p.owner(), up))
       {
 	const PtypeO ptypeo = state.pieceAt(up).ptypeO();
 	features.add(index(p.owner(), ptypeo),
@@ -1031,7 +1031,7 @@ void gpsshogi::BishopHeadX::featuresOneNonUniq(
     if (p.isOnBoard() && !p.isPromoted())
     {
       const Square up = Board_Table.nextSquare(p.owner(), p.square(), U);
-      if (up.isOnBoard() && !state.hasEffectBy(p.owner(), up))
+      if (up.isOnBoard() && !state.hasEffectAt(p.owner(), up))
       {
 	const PtypeO ptypeo = state.pieceAt(up).ptypeO();
 	features.add(index(p.owner(), ptypeo, p.square().x()),
@@ -1053,7 +1053,7 @@ void gpsshogi::BishopHeadKingRelative::featuresOneNonUniq(
     if (p.isOnBoard() && !p.isPromoted())
     {
       const Square up = Board_Table.nextSquare(p.owner(), p.square(), U);
-      if (up.isOnBoard() && !state.hasEffectBy(p.owner(), up))
+      if (up.isOnBoard() && !state.hasEffectAt(p.owner(), up))
       {
 	const Square king = state.kingSquare(p.owner());
 	const PtypeO ptypeo = state.pieceAt(up).ptypeO();
@@ -1091,7 +1091,7 @@ RookPromoteDefense::featuresOneNonUniq(
 	{
 	  if (attacked.owner() != p.owner())
 	  {
-	    NumBitmapEffect effect = state.effectAt(pos);
+	    NumBitmapEffect effect = state.effectSetAt(pos);
 	    if (effect.countEffect(attacked.owner()) == 1)
 	    {
 	      PieceMask mask = effect & state.piecesOnBoard(attacked.owner());
@@ -1131,7 +1131,7 @@ RookPromoteDefenseRookH::featuresOneNonUniq(
 	{
 	  if (attacked.owner() != p.owner())
 	  {
-	    NumBitmapEffect effect = state.effectAt(pos);
+	    NumBitmapEffect effect = state.effectSetAt(pos);
 	    if (effect.countEffect(attacked.owner()) == 1)
 	    {
 	      PieceMask mask = effect & state.piecesOnBoard(attacked.owner());
@@ -1413,10 +1413,10 @@ BishopBishopPiece::featuresOneNonUniq(
   {
     const Piece p = state.pieceAt(p1);
     const bool black_with_support =
-      state.hasEffectBy<BLACK>(bishop1.owner() == BLACK ?
+      state.hasEffectAt<BLACK>(bishop1.owner() == BLACK ?
 			       bishop1.square() : bishop2.square());
     const bool white_with_support =
-      state.hasEffectBy<WHITE>(bishop1.owner() == WHITE ?
+      state.hasEffectAt<WHITE>(bishop1.owner() == WHITE ?
 			       bishop1.square() : bishop2.square());
     features.add(index(p.ptypeO(), black_with_support, white_with_support),
 		 p.owner() == BLACK ? 1 : -1);
@@ -1539,10 +1539,10 @@ RookRookPiece::featuresOneNonUniq(
   {
     const Piece p = state.pieceAt(p1);
     const bool black_with_support =
-      state.hasEffectBy<BLACK>(rook1.owner() == BLACK ?
+      state.hasEffectAt<BLACK>(rook1.owner() == BLACK ?
 			       rook1.square() : rook2.square());
     const bool white_with_support =
-      state.hasEffectBy<WHITE>(rook1.owner() == WHITE ?
+      state.hasEffectAt<WHITE>(rook1.owner() == WHITE ?
 			       rook1.square() : rook2.square());
     features.add(index(p.ptypeO(), black_with_support, white_with_support,
 		       vertical),

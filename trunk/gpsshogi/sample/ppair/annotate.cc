@@ -43,7 +43,7 @@ void processRecord(const osl::vector<Move>& moves, std::ostream& out)
     const Square opKingSquare 
       = state.kingSquare(alt(turn));
     // 自分の手番で相手の王が利きがある => 直前の手が非合法手
-    if (state.hasEffectBy(turn, opKingSquare))
+    if (state.hasEffectAt(turn, opKingSquare))
     {
       std::cerr << "e"; // state;
       break;

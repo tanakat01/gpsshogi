@@ -188,7 +188,7 @@ attack(CheckHashRecord *record, const DisproofOracleAttack<P>& oracle)
   const Square target_king_square
     =(*state).template kingSquare<PlayerTraits<P>::opponent>();
   // 逃げる手になっていなかった場合
-  check_assert(! state->hasEffectBy(P,target_king_square));
+  check_assert(! state->hasEffectAt(P,target_king_square));
 #endif
 
   if (record->sameBoards)
@@ -415,7 +415,7 @@ namespace osl
       {
 	const Square defense_king_position
 	  = (*state).template kingSquare<PlayerTraits<Attacker>::opponent>();
-	*result = state->hasEffectBy(Attacker, defense_king_position);
+	*result = state->hasEffectAt(Attacker, defense_king_position);
       }
     };
   } // namespace checkmate
@@ -459,8 +459,8 @@ defense(CheckHashRecord *record, const DisproofOracleDefense<P>& oracle)
   const Square attack_king_position=(*state).template kingSquare<P>();
   const Square defense_king_position=(*state).template kingSquare<PlayerTraits<P>::opponent>();
   check_assert(attack_king_position.isPieceStand()
-	       || ! state->hasEffectBy(alt(P),attack_king_position)); // 王手をかけたら自玉が取られる
-  check_assert(state->hasEffectBy(P,defense_king_position)); // 王手になってない
+	       || ! state->hasEffectAt(alt(P),attack_king_position)); // 王手をかけたら自玉が取られる
+  check_assert(state->hasEffectAt(P,defense_king_position)); // 王手になってない
 #endif
   if (oracle.guide->proofDisproof() == ProofDisproof::NoEscape())
   {

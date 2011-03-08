@@ -177,14 +177,14 @@ BlockLong::makeLongAttackOne(StateInfo& info,
   out.push_back(index);
   if (Neighboring8::isNeighboring8(attack_to, state.kingSquare(turn)))
     out.push_back(index + 1); // 1,King8
-  if (! state.hasEffectBy(turn, attack_to))
+  if (! state.hasEffectAt(turn, attack_to))
     out.push_back(index + 2); // 2,HasSupport;
   if (attack_to.canPromote(alt(turn)))
     out.push_back(index + 3); // 3,Promotable;
   Piece attacked2 = state.pieceAt(attack_to2);
   if (attacked2.isOnBoardByOwner(turn)) { 
     out.push_back(index + 4); // 4,Shadowing;
-    if (! state.hasEffectBy(turn, attack_to2))
+    if (! state.hasEffectAt(turn, attack_to2))
       out.push_back(index + 5); // 5,
     if (attack_to2.canPromote(alt(turn)))
       out.push_back(index + 6); // 6,
@@ -206,8 +206,8 @@ bool gpsshogi::LureGold::
 defending(Player gold_owner, Piece candidate, const NumEffectState& state)
 {
   return ! (! candidate.isOnBoardByOwner(gold_owner)
-	    || ! state.hasEffectBy(alt(gold_owner), candidate.square())
-	    || state.hasMultipleEffectBy(gold_owner, candidate.square()));
+	    || ! state.hasEffectAt(alt(gold_owner), candidate.square())
+	    || state.hasMultipleEffectAt(gold_owner, candidate.square()));
 }
 
 bool gpsshogi::LureGold::
@@ -219,7 +219,7 @@ tryAttack(Player gold_owner, Square target, const NumEffectState& state)
   int count = state.countEffect(gold_owner, target);
   if (count == 1)
     return true;
-  if (count == 2 && state.hasEffectBy(alt(gold_owner), target)
+  if (count == 2 && state.hasEffectAt(alt(gold_owner), target)
       && state.hasEffectByPiece(state.kingPiece(gold_owner), target))
     return true;
   return false;

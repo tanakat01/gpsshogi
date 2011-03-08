@@ -229,7 +229,7 @@ attack(CheckHashRecord *record, ProofOracleAttack<P> oracle)
 #ifdef CHECKMATE_DEBUG
   const Square target_king_square
     =(*state).template kingSquare<PlayerTraits<P>::opponent>();
-  check_assert(! state->hasEffectBy(P,target_king_square)); // 逃げる手になっていなかった
+  check_assert(! state->hasEffectAt(P,target_king_square)); // 逃げる手になっていなかった
 #endif
   if (record->needMoveGeneration())
   {
@@ -396,8 +396,8 @@ defense(CheckHashRecord *record, ProofOracleDefense<P> oracle)
   // 王手をかけたら自玉が取られる状態 or 王手になっていなかった場合
   // 今はないはず
   check_assert((attack_king_position.isPieceStand()
-		|| ! state->hasEffectBy(alt(P),attack_king_position))
-	       && state->hasEffectBy(P,defense_king_position));
+		|| ! state->hasEffectAt(alt(P),attack_king_position))
+	       && state->hasEffectAt(P,defense_king_position));
 #endif
   if (record->needMoveGeneration())
   {

@@ -206,7 +206,7 @@ namespace gpsshogi
       const int from_to = move.isDrop() ? 0 
 	: fromTo(to, move.from().squareForBlack(P));
       out.add(offset + index + from_to + 3, 1);
-      if (move.isDrop() || move.isPromote())
+      if (move.isDrop() || move.isPromotion())
 	out.add(offset + index + 7, 1);
       out.add(offset + index + state.progress8()+8, 1);
     }
@@ -235,7 +235,7 @@ namespace gpsshogi
       size_t index = ((to-1)*PTYPE_SIZE + move.ptype())*16;
       assert(index+16 <= dimension());
       out.add(offset + index + from_to + 3, 1);
-      if (move.isDrop() || move.isPromote())
+      if (move.isDrop() || move.isPromotion())
 	out.add(offset + index + 7, 1);
       out.add(offset + index + state.progress8()+8, 1);
     }
@@ -264,14 +264,14 @@ namespace gpsshogi
       size_t index = ((to.y()-my_king.y()+8)*PTYPE_SIZE + ptype)*16;
       assert(index+16 <= ONE_DIM);
       out.add(offset + index + from_to + 3, 1);
-      if (move.isDrop() || move.isPromote())
+      if (move.isDrop() || move.isPromotion())
 	out.add(offset + index + 7, 1);
       out.add(offset + index + state.progress8()+8, 1);
 
       index = ((to.y()-op_king.y()+8)*PTYPE_SIZE + ptype)*16;
       assert(index+16 <= ONE_DIM);
       out.add(offset + ONE_DIM + index + from_to + 3, 1);
-      if (move.isDrop() || move.isPromote())
+      if (move.isDrop() || move.isPromotion())
 	out.add(offset + ONE_DIM + index + 7, 1);
       out.add(offset + ONE_DIM + index + state.progress8()+8, 1);
     }
@@ -303,7 +303,7 @@ namespace gpsshogi
       size_t index = (dx*PTYPE_SIZE + ptype)*16;
       assert(index+16 <= ONE_DIM);
       out.add(offset + index + fx + 3, 1);
-      if (move.isDrop() || move.isPromote())
+      if (move.isDrop() || move.isPromotion())
 	out.add(offset + index + 7, 1);
       out.add(offset + index + state.progress8()+8, 1);
 
@@ -315,7 +315,7 @@ namespace gpsshogi
       index = (dx*PTYPE_SIZE + ptype)*16;
       assert(index+16 <= ONE_DIM);
       out.add(offset + ONE_DIM + index + fx + 3, 1);
-      if (move.isDrop() || move.isPromote())
+      if (move.isDrop() || move.isPromotion())
 	out.add(offset + ONE_DIM + index + 7, 1);
       out.add(offset + ONE_DIM + index + state.progress8()+8, 1);
     }
@@ -334,8 +334,8 @@ namespace gpsshogi
 	return;
       const NumEffectState& state = state_info.state;
       const Ptype me = move.oldPtype();
-      const Ptype support = state.findCheapThreat(info.player, move.from()).ptype();
-      const Ptype attack = state.findCheapThreat(alt(info.player), move.from()).ptype();
+      const Ptype support = state.findCheapAttack(info.player, move.from()).ptype();
+      const Ptype attack = state.findCheapAttack(alt(info.player), move.from()).ptype();
       const size_t index = (((me * PTYPE_SIZE) + support) * PTYPE_SIZE) + attack;
       assert(index < dimension());
       out.add(index + offset, 1);
@@ -354,7 +354,7 @@ namespace gpsshogi
     {
       assert(to.isOnBoard());
       PieceMask pieces = state.piecesOnBoard(player)
-	& state.effectAt(to);
+	& state.effectSetAt(to);
       pieces &= ~remove;
       return state.selectCheapPiece(pieces);
     }
@@ -412,14 +412,14 @@ namespace gpsshogi
       const NumEffectState& state = state_info.state;
       const Ptype ptype = move.oldPtype();
       const CArray<bool,3> me = {{
-	  state.selectLong<LANCE>(move.from(), info.player).any(),
-	  state.selectLong<BISHOP>(move.from(), info.player).any(),
-	  state.selectLong<ROOK>(move.from(), info.player).any(),
+	  state.longEffectAt<LANCE>(move.from(), info.player).any(),
+	  state.longEffectAt<BISHOP>(move.from(), info.player).any(),
+	  state.longEffectAt<ROOK>(move.from(), info.player).any(),
 	}};
       const CArray<bool,3> op = {{
-	  state.selectLong<LANCE>(move.from(), alt(info.player)).any(),
-	  state.selectLong<BISHOP>(move.from(), alt(info.player)).any(),
-	  state.selectLong<ROOK>(move.from(), alt(info.player)).any(),
+	  state.longEffectAt<LANCE>(move.from(), alt(info.player)).any(),
+	  state.longEffectAt<BISHOP>(move.from(), alt(info.player)).any(),
+	  state.longEffectAt<ROOK>(move.from(), alt(info.player)).any(),
 	}};
       size_t index = ptype;
       for (int i=0; i<3; ++i) {
@@ -442,7 +442,7 @@ namespace gpsshogi
       const Move move = info.move;
       const NumEffectState& state = state_info.state;
       const Ptype ptype = move.oldPtype();
-      NumBitmapEffect effect=state.effectAt(move.to());
+      NumBitmapEffect effect=state.effectSetAt(move.to());
       if (! move.isDrop())
 	effect.reset(state.pieceOnBoard(move.from()).number()+8);
       const CArray<mask_t,3> pieces = {{
@@ -518,7 +518,7 @@ namespace gpsshogi
       const Move move = info.move;
       const Ptype ptype = move.ptype();
       int basic = ptype*PatternCacheSize;
-      int basic_from = (move.isPromote() ? PTYPE_EDGE : PTYPE_EMPTY)
+      int basic_from = (move.isPromotion() ? PTYPE_EDGE : PTYPE_EMPTY)
 	*PatternCacheSize;
       const Square to = move.to();
       if (TestPromotable && to.canPromote(info.player))
@@ -559,15 +559,15 @@ namespace gpsshogi
     static int longPtype(const NumEffectState& state, Square position, Player player)
     {
       const int offset = PtypeFuns<LANCE>::indexNum*32;
-      mask_t p = state.selectLong<LANCE>(position, player);
+      mask_t p = state.longEffectAt<LANCE>(position, player);
       if (p.any()) 
-	return state.hasEffectBy(player, state.pieceOf(p.takeOneBit()+offset).square());
-      p = state.selectLong<BISHOP>(position, player);
+	return state.hasEffectAt(player, state.pieceOf(p.takeOneBit()+offset).square());
+      p = state.longEffectAt<BISHOP>(position, player);
       if (p.any()) 
-	return 2 + state.hasEffectBy(player, state.pieceOf(p.takeOneBit()+offset).square());
-      p = state.selectLong<ROOK>(position, player);
+	return 2 + state.hasEffectAt(player, state.pieceOf(p.takeOneBit()+offset).square());
+      p = state.longEffectAt<ROOK>(position, player);
       assert(p.any());
-      return 4 + state.hasEffectBy(player, state.pieceOf(p.takeOneBit()+offset).square());
+      return 4 + state.hasEffectAt(player, state.pieceOf(p.takeOneBit()+offset).square());
     }
     void match(const StateInfo& state, const MoveInfo& move, int offset, index_list_t& out) const
     {
@@ -589,7 +589,7 @@ namespace gpsshogi
     void match(const StateInfo& state, const MoveInfo& info, int offset, index_list_t& out) const
     {
       const Move move = info.move;
-      const Piece attack = state.state.findCheapThreat(alt(info.player), move.to());
+      const Piece attack = state.state.findCheapAttack(alt(info.player), move.to());
       if (! state.pinByOpposingSliders(attack))
 	return;
       if (state.state.countEffect(alt(info.player), move.to()) == 1)
@@ -611,7 +611,7 @@ namespace gpsshogi
     {
       const Move move = info.move;
       BOOST_FOREACH(Piece piece, state.pin_by_opposing_sliders) {
-	if (! state.state.hasEffectFromTo(move.ptypeO(), move.to(),
+	if (! state.state.hasEffectIf(move.ptypeO(), move.to(),
 					  piece.square())) 
 	  continue;
 	int base = (piece.owner() == info.player) ? PTYPE_SIZE*PTYPE_SIZE : 0;
@@ -732,13 +732,13 @@ namespace gpsshogi
     static void findAll(const StateInfo& state, Player P,
 			Square target, index_list_t& out, int offset)
     {
-      mask_t m = state.state.selectLong(target, P);
+      mask_t m = state.state.longEffectAt(target, P);
       while (m.any()) {
 	const Piece piece = state.state.pieceOf
 	  (m.takeOneBit() +PtypeFuns<LANCE>::indexNum*32);
 	addPiece(P, state, piece, target, out, offset);
       }
-      m = state.state.selectLong(target, alt(P));
+      m = state.state.longEffectAt(target, alt(P));
       while (m.any()) {
 	const Piece piece = state.state.pieceOf
 	  (m.takeOneBit()+PtypeFuns<LANCE>::indexNum*32);
@@ -807,7 +807,7 @@ namespace gpsshogi
 	out.add(offset + (PTYPE_EMPTY)*BlockLong::LongAttackSize,
 		move.see/1024.0);
 	offset += move.move.ptype() * BlockLong::LongAttackSize;
-	const Piece opponent = state.findCheapThreat(alt(move.player), to);
+	const Piece opponent = state.findCheapAttack(alt(move.player), to);
 	BlockLong::findAll(info, move.player, opponent.square(), out, offset);
       }
     }
@@ -1017,7 +1017,7 @@ namespace gpsshogi
 				      const NumEffectState& state) 
     {
       if (move.to() == threatmate.to()
-	  || state.hasEffectFromTo(move.ptypeO(), move.to(),
+	  || state.hasEffectIf(move.ptypeO(), move.to(),
 				   threatmate.to()))
 	return true;
       if (threatmate.isDrop())
@@ -1036,7 +1036,7 @@ namespace gpsshogi
       if (Neighboring8Direct::hasEffect
 	  (state, move.ptypeO(), move.to(), king))
 	return true;
-      mask_t m = state.selectLong(move.to(), alt(state.turn()));
+      mask_t m = state.longEffectAt(move.to(), alt(state.turn()));
       while (m.any()) {
 	const Piece piece = state.pieceOf
 	  (m.takeOneBit() +PtypeFuns<LANCE>::indexNum*32);
@@ -1153,7 +1153,7 @@ namespace gpsshogi
 	  offset += ONE_DIM;
 	if (gold.general.square() == move.to()+up)
 	  offset += ATTACK_DIM;
-	else if (state.hasEffectFromTo(move.ptypeO(), move.to(), gold.general.square()))
+	else if (state.hasEffectIf(move.ptypeO(), move.to(), gold.general.square()))
 	  offset += ATTACK_DIM*2;
 	int a = gold.covered.ptype()*PTYPE_SIZE, b = move.ptype();
 	out.add(offset, value);
@@ -1164,13 +1164,13 @@ namespace gpsshogi
       }
       // add effect
       BOOST_FOREACH(PinnedGeneral gold, pinned_list) {
-	if (! state.hasEffectFromTo(move.ptypeO(), to, gold.attack))
+	if (! state.hasEffectIf(move.ptypeO(), to, gold.attack))
 	  continue;
 	if (gold.covered.owner() == turn)
 	  offset += ONE_DIM;
 	if (gold.general.square() == move.to()+up)
 	  offset += ATTACK_DIM;
-	else if (state.hasEffectFromTo(move.ptypeO(), move.to(), gold.general.square()))
+	else if (state.hasEffectIf(move.ptypeO(), move.to(), gold.general.square()))
 	  offset += ATTACK_DIM*2;
 	int a = gold.covered.ptype()*PTYPE_SIZE, b = move.ptype();
 	out.add(offset, value);
@@ -1255,7 +1255,7 @@ namespace gpsshogi
     {
       const Move move = info.move;
       BOOST_FOREACH(Piece piece, state.king8_long_pieces) {
-	if (! state.state.hasEffectFromTo(move.ptypeO(), move.to(),
+	if (! state.state.hasEffectIf(move.ptypeO(), move.to(),
 					  piece.square())) 
 	  continue;
 	out.add(offset + PTYPE_EMPTY*PTYPE_SIZE+piece.ptype(), 1);
@@ -1388,9 +1388,9 @@ namespace gpsshogi
 	  || (king == WHITE && center.x() >= 5))
 	dx = -dx;
       int sq_index = (dx+2)*5 + dy+2;
-      bool a = mi.move.isDrop() ? si.state.hasEffectBy(mi.player, to)
+      bool a = mi.move.isDrop() ? si.state.hasEffectAt(mi.player, to)
 	: si.state.countEffect(mi.player,to) >= 2;
-      bool d = si.state.hasEffectBy(alt(mi.player), to);
+      bool d = si.state.hasEffectAt(alt(mi.player), to);
       int index = (sq_index*4 + a*2+d) * PTYPE_SIZE*PTYPE_SIZE
 	+ mi.move.capturePtype()*PTYPE_SIZE + mi.move.ptype();
       out.add(offset + index, 1);
@@ -1425,7 +1425,7 @@ namespace gpsshogi
 	  continue;
 	++liberty;
 	const Square sq = king + Board_Table.getOffset(alt(state.turn()), d);
-	if (! state.hasEffectFromTo(move.ptypeO(), move.to(), sq))
+	if (! state.hasEffectIf(move.ptypeO(), move.to(), sq))
 	  return false;
       }
       return liberty > 0;
@@ -1445,7 +1445,7 @@ namespace gpsshogi
 	const Square sq = king
 	  + Board_Table.getOffset(alt(mi.player),
 				  (Direction)misc::BitOp::bsf(ki.liberty()));
-	if (! state.hasEffectFromTo(mi.move.ptypeO(), mi.move.to(), sq))
+	if (! state.hasEffectIf(mi.move.ptypeO(), mi.move.to(), sq))
 	  return;
 	out.add(offset+BlockLastOne, 1);
 	// fall through
@@ -1484,9 +1484,9 @@ namespace gpsshogi
     {
       if (state.countEffect(alt(state.turn()), target) > 1)
 	return false;
-      if (state.hasEffectFromTo(move.ptypeO(), move.to(), target))
+      if (state.hasEffectIf(move.ptypeO(), move.to(), target))
 	return true;
-      Piece attacking = state.findCheapThreat(alt(state.turn()), target);
+      Piece attacking = state.findCheapAttack(alt(state.turn()), target);
       Offset o = Board_Table.getShortOffsetNotKnight(Offset32(move.to(), target));
       if (o.zero()
 	  || ! Board_Table.isBetween(move.to(), attacking.square(), target))

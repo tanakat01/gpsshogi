@@ -92,7 +92,7 @@ PinPtype::featuresOneKing(
   while (pin_mask.any())
   {
     const Piece piece = state.pieceOf(pin_mask.takeOneBit());
-    if (!state.hasEffectBy<Defense>(piece.square()))
+    if (!state.hasEffectAt<Defense>(piece.square()))
       continue;
     if (king.y() == piece.square().y()) // rook h
     {
@@ -145,7 +145,7 @@ PinPtypeDistance::featuresOneKing(
   while (pin_mask.any())
   {
     const Piece piece = state.pieceOf(pin_mask.takeOneBit());
-    if (!state.hasEffectBy<Defense>(piece.square()))
+    if (!state.hasEffectAt<Defense>(piece.square()))
       continue;
     if (king.y() == piece.square().y()) // rook h
     {
@@ -203,7 +203,7 @@ PinPtypePawnAttack::featuresOneKing(
   while (pin_mask.any())
   {
     const Piece piece = state.pieceOf(pin_mask.takeOneBit());
-    if (!state.hasEffectBy<Defense>(piece.square()))
+    if (!state.hasEffectAt<Defense>(piece.square()))
       continue;
     const Square up =
       piece.square() + DirectionPlayerTraits<U, Defense>::offset();

@@ -194,7 +194,7 @@ evalWithUpdate(const NumEffectState& state, Move moved, int last_value) const
   }
   if (rto.y() < 5 || isPromoted(moved.ptype()))
     return last_value + sub(state, player, moved.from(), moved.oldPtype());
-  assert(! moved.isPromote());
+  assert(! moved.isPromotion());
   return last_value + addSub(state, player, moved.to(), moved.ptype(), moved.from());
 }
 
