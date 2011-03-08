@@ -25,7 +25,7 @@ namespace osl
 	: state(s), action(action) {
 	assert(state.template kingSquare<P>().isPieceStand()
 	       || !state.template 
-	       hasEffectBy<PlayerTraits<P>::opponent>(state.template
+	       hasEffectAt<PlayerTraits<P>::opponent>(state.template
 						      kingSquare<P>())
 	       || (state.dump(), 0));
       }

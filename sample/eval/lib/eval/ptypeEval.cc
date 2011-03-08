@@ -89,7 +89,7 @@ evalWithUpdateMulti(const NumEffectState& state, Move moved,
 {
   if (moved.isPass())
     return last_values;
-  if (moved.capturePtype() == PTYPE_EMPTY && !moved.isPromote()
+  if (moved.capturePtype() == PTYPE_EMPTY && !moved.isPromotion()
       && !moved.isDrop())
     return last_values;
 
@@ -116,7 +116,7 @@ evalWithUpdateMulti(const NumEffectState& state, Move moved,
     }
     return last_values + ((player == BLACK) ? diff : -diff);
   }
-  if (moved.isPromote()) 
+  if (moved.isPromotion()) 
   {
     // promoted
     assert(ptype_board_count[1] > 0);
@@ -285,7 +285,7 @@ evalWithUpdateMulti(
 {
   assert(moved.isNormal());
   assert(moved.ptype() != KING);
-  if (moved.capturePtype() == PTYPE_EMPTY && !moved.isPromote()
+  if (moved.capturePtype() == PTYPE_EMPTY && !moved.isPromotion()
       && !moved.isDrop())
     return last_values;
 
@@ -329,7 +329,7 @@ evalWithUpdateMulti(
     return last_values + ((player == BLACK) ? diff : -diff);
   }
 
-  if (moved.isPromote()) 
+  if (moved.isPromotion()) 
   {
     // promoted
     assert(ptype_board_count[1] > 0);
@@ -568,7 +568,7 @@ evalWithUpdateMulti(const NumEffectState& state,
   if (moved.oldPtype() == PAWN)
   {
     const int x = moved.from().x(), old_y = moved.from().y();
-    const int new_y = moved.isPromote() ? 0 : moved.to().y();    
+    const int new_y = moved.isPromotion() ? 0 : moved.to().y();    
     Piece op_pawn;
     for (int y=1; y<=9; ++y)
     {

@@ -47,7 +47,7 @@ struct King8Pieces : public Base
       for (int y = std::max(1, king.square().y() - 1);
 	   y <= std::min(9, king.square().y() + 1); ++y)
       {
-	osl::effect::NumBitmapEffect e = state.effectAt(osl::Square(x, y));
+	osl::effect::NumBitmapEffect e = state.effectSetAt(osl::Square(x, y));
 	effect = (effect|static_cast<osl::container::PieceMask>(e));
       }
     }
@@ -208,7 +208,7 @@ struct PuR : public Base
 	   pos = osl::Board_Table.nextSquare(rook.owner(), pos, osl::U))
       {
 	if (pos.canPromote(rook.owner()) &&
-	    !state.hasEffectBy(osl::alt(rook.owner()), pos))
+	    !state.hasEffectAt(osl::alt(rook.owner()), pos))
 	  return 0;
       }
       for (osl::Square pos =
@@ -405,7 +405,7 @@ struct King24UnSupportedGS : public Base
     {
       const osl::Piece gold = state.pieceOf(i);
       if (gold.isOnBoardByOwner(player) &&
-	  !state.hasEffectBy(player, gold.square()) &&
+	  !state.hasEffectAt(player, gold.square()) &&
 	  std::abs(x - gold.square().x()) <= 2 &&
 	  std::abs(y - gold.square().y()) <= 2)
 	++result;
@@ -416,7 +416,7 @@ struct King24UnSupportedGS : public Base
     {
       const osl::Piece silver = state.pieceOf(i);
       if (silver.isOnBoardByOwner(player) &&
-	  !state.hasEffectBy(player, silver.square()) &&
+	  !state.hasEffectAt(player, silver.square()) &&
 	  std::abs(x - silver.square().x()) <= 2 &&
 	  std::abs(y - silver.square().y()) <= 2)
 	++result;
@@ -438,7 +438,7 @@ struct King24UnSupportedGS : public Base
     {
       const osl::Piece gold = state.pieceOf(i);
       if (gold.isOnBoardByOwner(player) &&
-	  !state.hasEffectBy(player, gold.square()) &&
+	  !state.hasEffectAt(player, gold.square()) &&
 	  std::abs(x - gold.square().x()) <= 2 &&
 	  std::abs(y - gold.square().y()) <= 2)
 	++result;
@@ -459,7 +459,7 @@ struct King24UnSupportedGS : public Base
     {
       const osl::Piece silver = state.pieceOf(i);
       if (silver.isOnBoardByOwner(player) &&
-	  !state.hasEffectBy(player, silver.square()) &&
+	  !state.hasEffectAt(player, silver.square()) &&
 	  std::abs(x - silver.square().x()) <= 2 &&
 	  std::abs(y - silver.square().y()) <= 2)
 	++result;
@@ -522,7 +522,7 @@ struct King8DefenseEffect : public Base
 	if (pos.isValid() && state.countEffect(player, pos) == 1 &&
 	    (state.pieceAt(pos).isEmpty() ||
 	     state.pieceAt(pos).owner() != player) &&
-	    state.hasEffectBy(osl::alt(player), pos))
+	    state.hasEffectAt(osl::alt(player), pos))
 	{
 	  result++;
 	}
@@ -592,7 +592,7 @@ struct KingY7 : public Base
       for (int x = center.x() - 2; x <= center.x() + 2; ++x)
       {
 	osl::Square p(x, y);
-	if (state.hasEffectBy(osl::alt(player), p, piece))
+	if (state.hasEffectAt(osl::alt(player), p, piece))
 	  sum++;
       }
     }
@@ -742,7 +742,7 @@ struct King8Escape : public Base
       {
 	const osl::Square target(x, y);
 	if (target.isValid() && state.pieceAt(target).isEmpty() &&
-	    !state.hasEffectBy(osl::alt(player), target))
+	    !state.hasEffectAt(osl::alt(player), target))
 	{
 	  std::cout << "1 ";
 	}
@@ -807,12 +807,12 @@ struct KingEscapeRoute : public Base
 	  if (!pos.isValid())
 	    continue;
 	  if (state.pieceAt(pos).isEmpty() &&
-	      !state.hasEffectBy(osl::alt(player), pos))
+	      !state.hasEffectAt(osl::alt(player), pos))
 	  {
 	    escape |= (1 << (y - king.y() + 1 + 3 * (x - king.x() - 1)));
 	  }
-	  if (state.hasEffectBy(osl::alt(player), pos) ||
-	      !(state.hasEffectBy(player, pos) ||
+	  if (state.hasEffectAt(osl::alt(player), pos) ||
+	      !(state.hasEffectAt(player, pos) ||
 		state.pieceAt(pos).isOnBoardByOwner(player)))
 	  {
 	    goto done;
@@ -834,13 +834,13 @@ struct KingEscapeRoute : public Base
 	  if (!pos.isValid())
 	    continue;
 	  if (state.pieceAt(pos).isEmpty() &&
-	      !state.hasEffectBy(osl::alt(player), pos))
+	      !state.hasEffectAt(osl::alt(player), pos))
 	  {
 	    escape |= (1 << (y - king.y() + 1 + 3 * (king.x() - x - 1)));
 	    //std::cout << "2 " << escape << std::endl;
 	  }
-	  if (state.hasEffectBy(osl::alt(player), pos) ||
-	      !(state.hasEffectBy(player, pos) ||
+	  if (state.hasEffectAt(osl::alt(player), pos) ||
+	      !(state.hasEffectAt(player, pos) ||
 		state.pieceAt(pos).isOnBoardByOwner(player)))
 	  {
 	    return 0;
@@ -904,16 +904,16 @@ struct KnightCheck : public King8Effect
     {
       const osl::Square ul = osl::Board_Table.nextSquare(player, up, osl::UL);
       const osl::Square ur = osl::Board_Table.nextSquare(player, up, osl::UR);
-      if (ur.isValid() && !state.hasEffectBy(player, ur) &&
+      if (ur.isValid() && !state.hasEffectAt(player, ur) &&
 	  (state.countPiecesOnStand<osl::KNIGHT>(osl::alt(player)) > 0 ||
 	   state.hasEffectByPtype<osl::KNIGHT>(osl::alt(player), ur)) &&
-	  !state.hasEffectBy(player, king))
+	  !state.hasEffectAt(player, king))
 	return 1;
 
-      if (ul.isValid() && !state.hasEffectBy(player, ul) &&
+      if (ul.isValid() && !state.hasEffectAt(player, ul) &&
 	  (state.countPiecesOnStand<osl::KNIGHT>(osl::alt(player)) > 0 ||
 	  state.hasEffectByPtype<osl::KNIGHT>(osl::alt(player), ul)) &&
-	  !state.hasEffectBy(player, king))
+	  !state.hasEffectAt(player, king))
 	return 1;
     }
     return 0;
@@ -1188,7 +1188,7 @@ struct KingCheck : public Base
 	if (!pos.isValid() || pos == king)
 	  continue;
 	if (!state.pieceAt(pos).isOnBoardByOwner(defense) ||
-	    state.hasEffectBy(player, pos))
+	    state.hasEffectAt(player, pos))
 	  return 1;
       }
     }
@@ -1288,7 +1288,7 @@ struct KnightAdvance : public Base
 		  const osl::Player player, const osl::Square pos)
   {
     return (pos.isValid() && !state.pieceAt(pos).isOnBoardByOwner(player) &&
-	    !state.hasEffectBy(osl::alt(player), pos));
+	    !state.hasEffectAt(osl::alt(player), pos));
   }
 
   void knightAdvance(const osl::state::NumEffectState &state)
@@ -1461,7 +1461,7 @@ struct NoPawnDefense : public Base
 	const osl::Piece piece = state.pieceAt(pos);
 	if (piece.isOnBoardByOwner(player) && piece.ptype() == osl::PAWN)
 	  break;
-	if (piece.isEmpty() && !state.hasEffectBy(player, pos) &&
+	if (piece.isEmpty() && !state.hasEffectAt(player, pos) &&
 	    (state.isPawnMaskSet(player, x) ||
 	     !state.hasPieceOnStand(player, osl::PAWN)))
 	{
@@ -1508,7 +1508,7 @@ struct KingEscapeRoute2 : public Base
       {
 	const osl::Square pos(x, y);
 	count += state.countEffect(P, pos);
-//	if (state.hasEffectBy<P>(pos))
+//	if (state.hasEffectAt<P>(pos))
 //	  ++count;
       }
     }
@@ -1578,7 +1578,7 @@ struct KingToEnter : public Base
 	for (int y = min_y; y <= max_y; ++y)
 	{
 	  const osl::Square pos(x, y);
-	  if (state.hasEffectBy<osl::PlayerTraits<P>::opponent>(pos))
+	  if (state.hasEffectAt<osl::PlayerTraits<P>::opponent>(pos))
 	    return false;
 	}
       }

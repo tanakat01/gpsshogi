@@ -550,7 +550,7 @@ namespace gpsshogi
 	{
 	  const Square target(x, y);
 	  count += state.countEffect(attack, target);
-	  mask = mask | state.effectAt(target);
+	  mask = mask | state.effectSetAt(target);
 	}
       }
       effect = std::min(63, count);
@@ -609,7 +609,7 @@ namespace gpsshogi
 	for (int x = min_x; x <= max_x; ++x)
 	{
 	  const Square target(x, y);
-	  mask = mask | state.effectAt(target);
+	  mask = mask | state.effectSetAt(target);
 	}
       }
       mask = mask & state.piecesOnBoard(attack);
@@ -1384,7 +1384,7 @@ namespace gpsshogi
       {
 	const int y = king.y() + y_diff;
 	if (x < 1 || x > 9 || y < 1 || y > 9 ||
-	    state.hasEffectBy<PlayerTraits<Defense>::opponent>(Square(x, y)))
+	    state.hasEffectAt<PlayerTraits<Defense>::opponent>(Square(x, y)))
 	{
 	  result |= (1 << (Defense == BLACK ? y_diff + 2 : -y_diff + 2));
 	}
@@ -1447,7 +1447,7 @@ namespace gpsshogi
       {
 	const int y = king.y() + y_diff;
 	if (x < 1 || x > 9 || y < 1 || y > 9 ||
-	    state.hasEffectBy<PlayerTraits<Defense>::opponent>(Square(x, y)))
+	    state.hasEffectAt<PlayerTraits<Defense>::opponent>(Square(x, y)))
 	{
 	  result |= (1 << (Defense == BLACK ? y_diff + 2 : -y_diff + 2));
 	}
@@ -1523,7 +1523,7 @@ namespace gpsshogi
       {
 	const int y = king.y() + y_diff;
 	if (x < 1 || x > 9 || y < 1 || y > 9 ||
-	    state.hasEffectBy<PlayerTraits<Defense>::opponent>(Square(x, y)))
+	    state.hasEffectAt<PlayerTraits<Defense>::opponent>(Square(x, y)))
 	{
 	  result |= (1 << (Defense == BLACK ? y_diff + 2 : -y_diff + 2));
 	}
@@ -1625,7 +1625,7 @@ namespace gpsshogi
 	{
 	  const Square pos(x, y);
 	  const Piece piece = state.pieceAt(pos);
-	  if (!state.hasEffectBy<PlayerTraits<Defense>::opponent>(pos) &&
+	  if (!state.hasEffectAt<PlayerTraits<Defense>::opponent>(pos) &&
 	      (piece.isEmpty() || piece.owner() != Defense))
 	  result |= (1 << (Defense == BLACK ? y_diff + 2 : -y_diff + 2));
 	}
@@ -1690,7 +1690,7 @@ namespace gpsshogi
 	{
 	  const Square pos(x, y);
 	  const Piece piece = state.pieceAt(pos);
-	  if (!state.hasEffectBy<PlayerTraits<Defense>::opponent>(pos) &&
+	  if (!state.hasEffectAt<PlayerTraits<Defense>::opponent>(pos) &&
 	      (piece.isEmpty() || piece.owner() != Defense))
 	  result |= (1 << (Defense == BLACK ? y_diff + 2 : -y_diff + 2));
 	}
@@ -1763,7 +1763,7 @@ namespace gpsshogi
 	{
 	  const Square pos(x, y);
 	  const Piece piece = state.pieceAt(pos);
-	  if (!state.hasEffectBy<PlayerTraits<Defense>::opponent>(pos) &&
+	  if (!state.hasEffectAt<PlayerTraits<Defense>::opponent>(pos) &&
 	      (piece.isEmpty() || piece.owner() != Defense))
 	  result |= (1 << (Defense == BLACK ? y_diff + 2 : -y_diff + 2));
 	}
@@ -1835,7 +1835,7 @@ namespace gpsshogi
 	for (int x = min_x; x <= max_x; ++x)
 	{
 	  const Square target(x, y);
-	  mask = mask | state.effectAt(target);
+	  mask = mask | state.effectSetAt(target);
 	}
       }
       mask = mask & state.piecesOnBoard(Attack);
@@ -1863,7 +1863,7 @@ namespace gpsshogi
       while (attacked.any())
       {
 	const Piece piece = state.pieceOf(attacked.takeOneBit());
-	attacking = attacking | state.effectAt(piece.square());
+	attacking = attacking | state.effectSetAt(piece.square());
       }
       attacking = (attacking & state.piecesOnBoard(Attack) & ~mask);
       attacked_count = std::min(5, attacking.countBit());
@@ -1910,7 +1910,7 @@ namespace gpsshogi
 	for (int x = min_x; x <= max_x; ++x)
 	{
 	  const Square target(x, y);
-	  mask = mask | state.effectAt(target);
+	  mask = mask | state.effectSetAt(target);
 	}
       }
       mask = mask & state.piecesOnBoard(Attack);
@@ -1938,7 +1938,7 @@ namespace gpsshogi
       while (attacked.any())
       {
 	const Piece piece = state.pieceOf(attacked.takeOneBit());
-	attacking = attacking | state.effectAt(piece.square());
+	attacking = attacking | state.effectSetAt(piece.square());
       }
       attacking = (attacking & state.piecesOnBoard(Attack) & ~mask);
       attacked_count = std::min(5, attacking.countBit());
@@ -1976,7 +1976,7 @@ namespace gpsshogi
 	for (int x = min_x; x <= max_x; ++x)
 	{
 	  const Square target(x, y);
-	  mask = mask | state.effectAt(target);
+	  mask = mask | state.effectSetAt(target);
 	}
       }
       PieceMask attack_mask = mask & state.piecesOnBoard(Attack);

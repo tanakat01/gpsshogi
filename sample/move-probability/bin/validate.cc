@@ -105,7 +105,7 @@ void run()
       if (book_tracer.isOutOfBook() || report_even_in_book) {
 	weight_t sum = run(state, moves, j, info);
 	if (sum > 0 && moves[j].capturePtype() == PTYPE_EMPTY
-	    && ! moves[j].isPromote()) {
+	    && ! moves[j].isPromotion()) {
 	  variances[info.progress8()].add(sum);
 	  average.add(sum);
 #if 0

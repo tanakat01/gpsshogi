@@ -87,7 +87,7 @@ bool canGoUp(const osl::state::NumEffectState &state)
   {
     osl::Square target(x, king.y() - 1);
     if (!state.pieceAt(target).isOnBoardByOwner(osl::BLACK) &&
-	!state.hasEffectBy<osl::WHITE>(target))
+	!state.hasEffectAt<osl::WHITE>(target))
       return true;
   }
   return false;
@@ -103,7 +103,7 @@ bool canGoLeft(const osl::state::NumEffectState &state)
   {
     osl::Square target(king.x() + 1, y);
     if (!state.pieceAt(target).isOnBoardByOwner(osl::BLACK) &&
-	!state.hasEffectBy<osl::WHITE>(target))
+	!state.hasEffectAt<osl::WHITE>(target))
       return true;
   }
   return false;
@@ -123,7 +123,7 @@ static bool middleKnight(const osl::state::NumEffectState& state)
 				      knight.square(),
 				      osl::U);
       if (state.pieceAt(up).isEmpty() &&
-	  !state.hasEffectBy(knight.owner(), up))
+	  !state.hasEffectAt(knight.owner(), up))
       {
 	return true;
       }

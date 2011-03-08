@@ -172,7 +172,7 @@ namespace gpsshogi
 	for (int dy=0; dy<3; ++dy)
 	{
 	  const Square target(min_x+dx,min_y+dy);
-	  const NumBitmapEffect effect = state.effectAt(target);
+	  const NumBitmapEffect effect = state.effectSetAt(target);
 	  const int attack_count =
 	    effect.countEffect(PlayerTraits<Defense>::opponent);
 	  const int defense_count = effect.countEffect(Defense);
@@ -543,7 +543,7 @@ namespace gpsshogi
 	for (int x = min_x; x <= max_x; ++x)
 	{
 	  const Square target(x, y);
-	  const NumBitmapEffect effect = state.effectAt(target);
+	  const NumBitmapEffect effect = state.effectSetAt(target);
 	  mask = mask | effect;
 	  const int attack_count = effect.countEffect(Attack);
 	  const int defense_count =

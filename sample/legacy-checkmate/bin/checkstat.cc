@@ -236,7 +236,7 @@ void testWinOrLose(const char *curFilename,
   const PathEncoding path(state.turn());
   const Square my_king = state.template kingSquare<P>();
   if ((! force_attack) 
-      && ! my_king.isPieceStand() && state.hasEffectBy(alt(P), my_king))
+      && ! my_king.isPieceStand() && state.hasEffectAt(alt(P), my_king))
   {
     // 相手から王手がかかっている
     MilliSeconds timer = MilliSeconds::now();

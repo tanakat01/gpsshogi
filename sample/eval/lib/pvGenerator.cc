@@ -471,7 +471,7 @@ PVGenerator::searchSiblings(Quiesce& quiesce, int width,
       continue;
     if (! p->isPass()
 	&& osl::search::ShouldPromoteCut::canIgnoreAndNotDrop(*p)
-	&& state.hasEffectBy(alt(p->player()), p->to()))
+	&& state.hasEffectAt(alt(p->player()), p->to()))
       continue;
     pv.clear();
     int value;

@@ -140,7 +140,7 @@ int main(int argc, char **argv)
 #ifndef NDEBUG
     const Player turn = state.turn();
 #endif
-    assert(! state.hasEffectBy(turn, opponent_king));
+    assert(! state.hasEffectAt(turn, opponent_king));
     state.makeMove(moves[j]);
   }
   Move next_move = moves[position_id];

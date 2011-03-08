@@ -86,13 +86,13 @@ void processRecord(state_t& state, const osl::vector<Move>& moves)
     const Square opKingSquare=getSquare(state.pieceOf(opKingIndex));
 
     // 自分の手番で相手の王が利きがある => 直前の手が非合法手
-    if (state.hasEffectBy(turn,opKingSquare) 
+    if (state.hasEffectAt(turn,opKingSquare) 
 	|| (! state.isAlmostValidMove(moves[j]))) {
       std::cerr << "e"; // eState;
       break;
     }
     // 王手から逃げることしかできないので統計からは外す
-    if (state.hasEffectBy(alt(turn),myKingSquare))
+    if (state.hasEffectAt(alt(turn),myKingSquare))
       goto next;
     
     {
