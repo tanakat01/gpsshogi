@@ -778,9 +778,9 @@ MySession::rating2(const std::vector<std::string>& params)
   if (board->getCurrentMove().isNormal())
     history.push(board->getCurrentMove());
   osl::progress::ml::NewProgress progress(state);
+  osl::Move threatmate = osl::move_probability::StateInfo::findShortThreatmate(state, board->getCurrentMove());
   osl::move_probability::StateInfo info(state, progress.progress16(),
-					history);
-  // info.setThreatmateAuto();
+					history, threatmate);
   if (info.threatmate_move.isNormal())
     std::cout << "note: threatmate "
 	      << osl::record::csa::show(info.threatmate_move) 

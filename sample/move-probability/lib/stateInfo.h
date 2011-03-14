@@ -36,7 +36,7 @@ namespace gpsshogi
     Move threatmate_move;
     Square8 sendoffs;
     typedef FixedCapacityVector<PinnedGeneral,32> pinned_gs_t;
-    pinned_gs_t pinned_gold, pinned_silver;
+    CArray<pinned_gs_t,2> exchange_pins;
     CArray<bool,2> move_candidate_exists; // king => bool
     CArray<std::pair<Piece,Square>,2> checkmate_defender;
     unsigned int possible_threatmate_ptype;
@@ -70,6 +70,7 @@ namespace gpsshogi
     void updateAfterMove();
     void makePinOfLongPieces();
     void makeLongAttacks();
+    void updatePinnedGenerals(Player owner);
     void setThreatmateAuto();
   };
   bool operator==(const StateInfo& l, const StateInfo& r);

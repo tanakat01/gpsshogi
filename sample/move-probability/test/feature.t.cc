@@ -215,12 +215,13 @@ TEST_F(FeatureTest, blockLong)
   } 
 }
 
-TEST_F(FeatureTest, lureGold)
+TEST_F(FeatureTest, testLureDefender)
 {  
+  // gold
   vector<Move> moves;
   {
     NumEffectState state(CsaString(
-			   "P1 * -OU *  * -GI * +RY  *  * \n"
+			   "P1 * -OU-FU * -GI * +RY  *  * \n"
 			   "P2 *  *  *  * -KI *  *  *  * \n"
 			   "P3 *  *  * +FU *  *  *  *  * \n"
 			   "P4 *  *  *  *  *  * -GI *  * \n"
@@ -232,16 +233,17 @@ TEST_F(FeatureTest, lureGold)
 			   "P-00AL\n"
 			   "+\n").getInitialState());
     StateInfo info(state,moves,-1);
-    ASSERT_EQ(6, info.pinned_gold.size());
-    ASSERT_EQ(Square(5,3), info.pinned_gold[0].attack);
+    ASSERT_EQ(5, info.exchange_pins[BLACK].size());
+    ASSERT_EQ(2, info.exchange_pins[WHITE].size());
+    ASSERT_EQ(Square(5,3), info.exchange_pins[WHITE][0].attack);
     ASSERT_EQ(state.pieceOnBoard(Square(5,1)),
-	      info.pinned_gold[0].covered);
+	      info.exchange_pins[WHITE][0].covered);
 
-    ASSERT_EQ(Square(4,7), info.pinned_gold[1].attack);
-    ASSERT_EQ(Square(3,7), info.pinned_gold[2].attack);
-    ASSERT_EQ(Square(2,7), info.pinned_gold[3].attack);
+    ASSERT_EQ(Square(4,7), info.exchange_pins[BLACK][0].attack);
+    ASSERT_EQ(Square(3,7), info.exchange_pins[BLACK][1].attack);
+    ASSERT_EQ(Square(2,7), info.exchange_pins[BLACK][2].attack);
     ASSERT_EQ(state.pieceOnBoard(Square(3,9)),
-	      info.pinned_gold[1].covered);
+	      info.exchange_pins[BLACK][0].covered);
   }
   {
     NumEffectState state(CsaString(
@@ -257,7 +259,7 @@ TEST_F(FeatureTest, lureGold)
 			   "P-00KA00GI00KE00FU00FU00FU00FU\n"
 			   "-\n").getInitialState());
     StateInfo info(state,moves,-1);
-    ASSERT_TRUE(info.pinned_gold.isMember
+    ASSERT_TRUE(info.exchange_pins[BLACK].isMember
 		(PinnedGeneral(state[Square(6,8)],state[Square(6,9)],Square(5,8))));
   }
   {
@@ -275,15 +277,11 @@ TEST_F(FeatureTest, lureGold)
 			   "P-00KI00FU\n"
 			   "+\n").getInitialState());
     StateInfo info(state,moves,-1);
-    ASSERT_TRUE(info.pinned_gold.isMember
+    ASSERT_TRUE(info.exchange_pins[WHITE].isMember
 		(PinnedGeneral(state[Square(3,2)],state[Square(4,3)],Square(2,2))));
   }
-}
 
-
-TEST_F(FeatureTest, lureSilver)
-{  
-  vector<Move> moves;
+  // silver
   {
     NumEffectState state(CsaString(
 			   "P1-OU-TO *  *  * -KI * +RY * \n"
@@ -298,15 +296,16 @@ TEST_F(FeatureTest, lureSilver)
 			   "P-00AL\n"
 			   "+\n").getInitialState());
     StateInfo info(state,moves,-1);
-    ASSERT_TRUE(info.pinned_silver.isMember
+    ASSERT_TRUE(info.exchange_pins[BLACK].isMember
 		(PinnedGeneral(state[Square(5,8)], state[Square(4,9)], Square(5,7))));
-    ASSERT_TRUE(info.pinned_silver.isMember
+    ASSERT_TRUE(info.exchange_pins[BLACK].isMember
 		(PinnedGeneral(state[Square(5,8)], state[Square(4,9)], Square(4,7))));
-    ASSERT_TRUE(info.pinned_silver.isMember
+    ASSERT_TRUE(info.exchange_pins[WHITE].isMember
 		(PinnedGeneral(state[Square(5,2)], state[Square(4,1)], Square(6,3))));
-    ASSERT_TRUE(info.pinned_silver.isMember
+    ASSERT_TRUE(info.exchange_pins[WHITE].isMember
 		(PinnedGeneral(state[Square(5,2)], state[Square(4,1)], Square(4,3))));
-    ASSERT_EQ(4, info.pinned_silver.size());
+    ASSERT_EQ(2, info.exchange_pins[BLACK].size());
+    ASSERT_EQ(3, info.exchange_pins[WHITE].size());
   }
   {
     NumEffectState state(CsaString(
@@ -323,9 +322,9 @@ TEST_F(FeatureTest, lureSilver)
 			   "P-00FU00FU00FU00FU\n"
 			   "+\n").getInitialState());
     StateInfo info(state,moves,-1);
-    ASSERT_TRUE(info.pinned_silver.isMember
+    ASSERT_TRUE(info.exchange_pins[WHITE].isMember
 		(PinnedGeneral(state[Square(6,2)], state[Square(5,1)], Square(6,3))));
-    ASSERT_TRUE(info.pinned_silver.isMember
+    ASSERT_TRUE(info.exchange_pins[WHITE].isMember
 		(PinnedGeneral(state[Square(6,2)], state[Square(5,1)], Square(7,3))));
   }
   {
@@ -343,7 +342,7 @@ TEST_F(FeatureTest, lureSilver)
 			   "P-00KI00GI\n"
 			   "-\n").getInitialState());
     StateInfo info(state,moves,-1);
-    ASSERT_TRUE(info.pinned_silver.isMember
+    ASSERT_TRUE(info.exchange_pins[BLACK].isMember
 		(PinnedGeneral(state[Square(7,9)], state[Square(8,8)], Square(7,8))));
   }
   {
@@ -361,8 +360,89 @@ TEST_F(FeatureTest, lureSilver)
 			   "P-00KA00KI00FU00FU00FU00FU00FU00FU\n"
 			   "+\n").getInitialState());
     StateInfo info(state,moves,-1);
-    ASSERT_TRUE(info.pinned_silver.isMember
+    ASSERT_TRUE(info.exchange_pins[WHITE].isMember
 		(PinnedGeneral(state[Square(3,5)], state[Square(4,6)], Square(3,6))));
+  }
+
+  // others
+  {
+    NumEffectState state(CsaString(
+			   "P1-KY *  *  *  *  *  * -KE-KY\n"
+			   "P2 * -HI *  *  *  * -KI-OU * \n"
+			   "P3-FU *  *  *  * -KI-GI-FU-FU\n"
+			   "P4 * -KA *  *  * -FU-FU *  * \n"
+			   "P5 *  *  * +FU+KI *  * +FU+FU\n"
+			   "P6 * +FU-FU *  *  * +FU *  * \n"
+			   "P7+FU-FU * +GI+GI+FU+KE *  * \n"
+			   "P8 *  * +KI+KA *  *  * +HI * \n"
+			   "P9+KY+KE+OU *  *  *  *  * +KY\n"
+			   "P+00KE00FU00FU00FU\n"
+			   "P-00GI00FU\n"
+			   "-\n"
+			   ).getInitialState());
+    StateInfo info(state,moves,-1);
+    ASSERT_TRUE(info.exchange_pins[BLACK].isMember
+		(PinnedGeneral(state[Square(6,8)], state[Square(5,7)], Square(5,9))));
+  }
+
+  {
+    NumEffectState state(CsaString(
+			   "P1-KY *  *  *  *  *  * +TO-KY\n"
+			   "P2 *  *  * -KI-KI * -KI *  * \n"
+			   "P3 *  *  *  * -FU-FU-OU-FU * \n"
+			   "P4 *  *  *  * -GI * +KE * -FU\n"
+			   "P5-FU * +OU *  *  *  *  *  * \n"
+			   "P6+FU-HI *  * +FU *  *  * +FU\n"
+			   "P7 * -TO * +FU-NK+FU+FU *  * \n"
+			   "P8 *  *  *  *  *  * +GI *  * \n"
+			   "P9+KY * -TO *  * +KI * +KE+KY\n"
+			   "P+00HI00KA00KA00GI00KE00FU00FU00FU\n"
+			   "P-00GI00FU\n"
+			   "+\n"
+			   ).getInitialState());
+    StateInfo info(state,moves,-1);
+    ASSERT_TRUE(info.exchange_pins[WHITE].isMember
+		(PinnedGeneral(state[Square(8,7)], state[Square(8,6)], Square(7,7))));
+  }
+
+  {
+    NumEffectState state(CsaString(
+			   "P1-KY-KE-OU-KE+HI *  * -KE * \n"
+			   "P2 *  * -GI *  *  *  *  * -KY\n"
+			   "P3 * -FU-FU * -KY+KA * -FU * \n"
+			   "P4-FU *  * -FU *  * -FU * -FU\n"
+			   "P5 *  *  *  *  *  *  * +FU * \n"
+			   "P6+FU *  *  * +GI * +FU * +FU\n"
+			   "P7 * +FU * +FU *  *  *  *  * \n"
+			   "P8 *  * +OU+UM+KI+KI *  *  * \n"
+			   "P9+KY+KE *  * +FU * -RY *  * \n"
+			   "P+00KI00FU00FU\n"
+			   "P-00KI00GI00GI00FU00FU\n"
+			   "+\n"
+			   ).getInitialState());
+    StateInfo info(state,moves,-1);
+    ASSERT_TRUE(info.exchange_pins[WHITE].isMember
+		(PinnedGeneral(state[Square(7,2)], state[Square(6,1)], Square(6,3))));
+  }
+  
+  {
+    NumEffectState state(CsaString(
+			   "P1-KY *  *  *  * -OU * -KE-KY\n"
+			   "P2 * -HI * -GI-KI *  * -KI * \n"
+			   "P3-FU * -KE * -FU *  * -FU-FU\n"
+			   "P4 *  * +HI-FU * -FU+FU *  * \n"
+			   "P5 *  *  *  *  * -GI *  *  * \n"
+			   "P6 *  *  *  *  *  *  *  *  * \n"
+			   "P7+FU+FU * +FU * +FU *  * +FU\n"
+			   "P8 *  * +KI+GI+KI *  *  *  * \n"
+			   "P9+KY+KE+OU *  *  *  *  * +KY\n"
+			   "P+00KA00GI00FU00FU00FU00FU\n"
+			   "P-00KA00KE00FU00FU\n"
+			   "+\n"
+			   ).getInitialState());
+    StateInfo info(state,moves,-1);
+    ASSERT_TRUE(info.exchange_pins[WHITE].isMember
+		(PinnedGeneral(state[Square(6,2)], state[Square(7,3)], Square(7,1))));
   }
 }
 
@@ -496,6 +576,34 @@ TEST_F(FeatureTest, testCoverFork)
     ASSERT_EQ(((ROOK*PTYPE_SIZE)+GOLD)*PTYPE_SIZE+PROOK, out[3].first);
   }
 }
+
+TEST_F(FeatureTest, testPromotionBySacrifice)
+{
+  using gpsshogi::CoverFork;
+  vector<Move> moves;
+  { 
+    NumEffectState state(CsaString(
+			   "P1-KY * +RY * -KI-OU *  * -KY\n"
+			   "P2 *  *  *  *  * -GI-KI *  * \n"
+			   "P3-FU * +GI * +FU-FU * -FU-FU\n"
+			   "P4 * -HI *  *  *  *  * -KA * \n"
+			   "P5 * -KE+FU-FU * -KE-FU *  * \n"
+			   "P6 *  *  *  *  * +GI *  *  * \n"
+			   "P7+FU *  * +FU * +FU+FU+FU+FU\n"
+			   "P8 *  * +KI *  *  *  *  *  * \n"
+			   "P9+KY+KE * +OU * +KI+GI+KE+KY\n"
+			   "P+00FU00FU00FU\n"
+			   "P-00KA00FU\n"
+			   "-\n").getInitialState());
+    StateInfo info(state,moves,-1);
+    Move m77ke(Square(8,5),Square(7,7),KNIGHT,PTYPE_EMPTY,false,WHITE);
+    gpsshogi::PromotionBySacrifice feature;
+    gpsshogi::index_list_t out;
+    feature.match(info, gpsshogi::MoveInfo(info, m77ke), 0, out);
+    ASSERT_TRUE(out.size() > 0);
+  }
+}
+
 
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:

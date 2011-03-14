@@ -185,7 +185,6 @@ int main(int argc, char **argv)
 }
 
 const int MaxThreads = 64;
-static int cross_validation_randomness = 1;
 
 valarray_t gradient[MaxThreads], Hv[MaxThreads], v_for_Hv;
 stat::Average errors[MaxThreads];
