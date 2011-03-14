@@ -160,7 +160,7 @@ BlockLong::makeLongAttackOne(StateInfo& info,
     attack_to -= Board_Table.getOffsetForBlack(d);
   else {
     const Offset o = Board_Table.getOffsetForBlack(d);
-    attack_to2 += o;	// allow edge if neighboring
+    attack_to2 += o;	// can be edge if neighboring
     if (state.pieceAt(attack_to2).isEmpty()) {
       do { 
 	attack_to2 += o;
@@ -201,141 +201,6 @@ BlockLong::makeLongAttackOne(StateInfo& info,
 }
 
 
-
-bool gpsshogi::LureGold::
-defending(Player gold_owner, Piece candidate, const NumEffectState& state)
-{
-  return ! (! candidate.isOnBoardByOwner(gold_owner)
-	    || ! state.hasEffectAt(alt(gold_owner), candidate.square())
-	    || state.hasMultipleEffectAt(gold_owner, candidate.square()));
-}
-
-bool gpsshogi::LureGold::
-tryAttack(Player gold_owner, Square target, const NumEffectState& state)
-{
-  const Piece piece = state.pieceAt(target);
-  if (piece.isEdge() || piece.isOnBoardByOwner(alt(gold_owner)))
-    return false;
-  int count = state.countEffect(gold_owner, target);
-  if (count == 1)
-    return true;
-  if (count == 2 && state.hasEffectAt(alt(gold_owner), target)
-      && state.hasEffectByPiece(state.kingPiece(gold_owner), target))
-    return true;
-  return false;
-}
-
-void gpsshogi::LureGold::
-updateCacheOne(const NumEffectState& state, Piece gold,
-	       StateInfo& info)
-{
-  const Player owner = gold.owner();
-  StateInfo::pinned_gs_t& out = info.pinned_gold;
-  const Offset down = Board_Table.getOffset(owner,D);
-  const Piece back
-    = state.pieceAt(gold.square()+down);
-  
-  if (defending(owner, back, state)) {
-    const CArray<Direction,5> directions = {{ UL, U, UR, L, R }};
-    BOOST_FOREACH(Direction d, directions) {
-      const Square target = gold.square()
-	+Board_Table.getOffset(owner, d);
-      if (tryAttack(owner, target, state))
-	out.push_back(PinnedGeneral(gold, back, target));
-    }
-  }
-  for (int i=0; i<2; ++i) {
-    const int offset_x = (i == 0) ? 1 : -1;
-    FixedCapacityVector<Piece,2> pins;
-    CArray<Square, 2> side = {{
-	gold.square()+Offset(offset_x, 0),
-	gold.square()+Offset(offset_x, 0) - down, // up
-      }};
-    BOOST_FOREACH(Square s, side) {
-      const Piece p = state.pieceAt(s);
-      if (defending(owner, p, state))
-	pins.push_back(p);
-    }
-    if (pins.empty())
-      continue;
-    CArray<Square, 2> target = {{
-	gold.square()+Offset(-offset_x, 0),
-	gold.square()+Offset(-offset_x, 0) - down, // up
-      }};
-    BOOST_FOREACH(Square t, target) {
-      if (! tryAttack(owner, t, state))
-	continue;
-      BOOST_FOREACH(Piece p, pins)
-	out.push_back(PinnedGeneral(gold, p, t));
-    }
-  }
-}
-void gpsshogi::LureGold::
-updateCache(StateInfo& info)
-{
-  info.pinned_gold.clear();
-  const NumEffectState& state = info.state;
-  for (int i=PtypeTraits<GOLD>::indexMin; i<PtypeTraits<GOLD>::indexLimit;
-       ++i) {
-    const Piece gold = state.pieceOf(i);
-    if (! gold.isOnBoard())
-      continue;
-    updateCacheOne(state, gold, info);
-  }
-}
-
-
-void gpsshogi::LureSilver::
-updateCacheOne(const NumEffectState& state, Piece silver,
-	       StateInfo& info)
-{
-  const Player owner = silver.owner();
-  StateInfo::pinned_gs_t& out = info.pinned_silver;
-
-  FixedCapacityVector<Square, 3> front;
-  for (int d=UL; d<=UR; ++d) {
-    const Square target = silver.square()
-      +Board_Table.getOffset(owner,(Direction)d);
-    if (LureGold::tryAttack(owner, target, state))
-	front.push_back(target);
-  }
-  if (front.empty())
-    return;
-
-  const CArray<Direction,2> directions = {{ DL, DR }};
-  BOOST_FOREACH(Direction d, directions) {
-    const Square back = silver.square() + Board_Table.getOffset(owner,d);
-    const Piece piece = state.pieceAt(back);
-    if (! LureGold::defending(owner, piece, state))
-      continue;
-    BOOST_FOREACH(Square f, front)
-      out.push_back(PinnedGeneral(silver, piece, f));
-  }
-  Square su = silver.square() + Board_Table.getOffset(owner,U);
-  if (front.isMember(su)) {
-    const CArray<Direction,2> directions = {{ UL, UR }};
-    BOOST_FOREACH(Direction d, directions) {
-      const Square sq = silver.square() + Board_Table.getOffset(owner,d);
-      const Piece piece = state.pieceAt(sq);
-      if (! LureGold::defending(owner, piece, state))
-	continue;
-      out.push_back(PinnedGeneral(silver, piece, su));
-    }
-  }
-}
-void gpsshogi::LureSilver::
-updateCache(StateInfo& info)
-{
-  info.pinned_silver.clear();
-  const NumEffectState& state = info.state;
-  for (int i=PtypeTraits<SILVER>::indexMin; i<PtypeTraits<SILVER>::indexLimit;
-       ++i) {
-    const Piece silver = state.pieceOf(i);
-    if (! silver.isOnBoard())
-      continue;
-    updateCacheOne(state, silver, info);
-  }
-}
 
 
 bool gpsshogi::

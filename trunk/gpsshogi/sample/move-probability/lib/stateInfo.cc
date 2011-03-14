@@ -2,57 +2,19 @@
  */
 #include "stateInfo.h"
 #include "feature.h"
-#include "osl/checkmate/fixedDepthSearcher.h"
+#include "osl/move_probability/stateInfo.h"
 #include "osl/checkmate/immediateCheckmateTable.h"
 #include "osl/effect_util/sendOffSquare.h"
 #include "osl/ptypeTraits.h"
 #include "osl/hash/hashKey.h"
-#include "osl/stat/ratio.h"
 #include <iostream>
 
 void gpsshogi::
 StateInfo::setThreatmateAuto()
 {
-  static stat::Ratio threatmate2("threatmate2", true);
-  static stat::Ratio threatmate4("threatmate4", true);
-  static stat::Ratio threatmate6("threatmate6", true);
-  threatmate_move = Move();
-  if (state.inCheck())
-    return;
-  NumEffectState copy(state);
-  copy.changeTurn();
-  checkmate::FixedDepthSearcher searcher(copy);
-
-  Move best_move;
-  const ProofDisproof pdp
-    = searcher.hasCheckmateMoveOfTurn(2, best_move);
-  threatmate2.add(pdp.isCheckmateSuccess());
-  if (pdp.isCheckmateSuccess())
-    threatmate_move = best_move;
-  if (pdp.isFinal())
-    return;
-  if (last_move >= 0) {
-    Move last_move = moves[this->last_move];
-    if (last_move.isNormal() && Neighboring8Direct::hasEffect
-	(state, last_move.ptypeO(), last_move.to(), state.kingSquare(state.turn()))) {
-      const ProofDisproof pdp4
-	= searcher.hasCheckmateMoveOfTurn(4, best_move);
-      threatmate4.add(pdp4.isCheckmateSuccess());
-      if (pdp4.isCheckmateSuccess()) {
-	threatmate_move = best_move;
-	return;
-      }
-      if (state.hasPieceOnStand<GOLD>(alt(state.turn()))) {
-	const ProofDisproof pdp6
-	  = searcher.hasCheckmateMoveOfTurn(6, best_move);
-	threatmate6.add(pdp6.isCheckmateSuccess());
-	if (pdp6.isCheckmateSuccess()) {
-	  threatmate_move = best_move;
-	  return;
-	}
-      }
-    }
-  }
+  const Move move = last_move >= 0 ? moves[last_move] : Move();
+  threatmate_move
+    = osl::move_probability::StateInfo::findShortThreatmate(state, move);
 }
 
 void gpsshogi::
@@ -68,13 +30,12 @@ StateInfo::updateAfterMove()
 
   checkmate_defender[BLACK] = findCheckmateDefender(state, BLACK);
   checkmate_defender[WHITE] = findCheckmateDefender(state, WHITE);
+  updatePinnedGenerals(BLACK);
+  updatePinnedGenerals(WHITE);
 
   sendoffs.clear();
   const Square king = state.kingSquare(alt(turn));
   effect_util::SendOffSquare::find(turn, state, king, sendoffs);
-
-  LureGold::updateCache(*this);
-  LureSilver::updateCache(*this);
 
   makePinOfLongPieces();
   for (int d=SHORT8_DIRECTION_MIN; d<=SHORT8_DIRECTION_MAX; ++d) {
@@ -220,6 +181,43 @@ StateInfo::findCheckmateDefender(const NumEffectState& state, Player king)
   return std::make_pair(Piece::EMPTY(), Square());
 }
 
+void
+gpsshogi::StateInfo::updatePinnedGenerals(Player owner)
+{
+  exchange_pins[owner].clear();
+  PieceMask attacked = state.piecesOnBoard(owner)
+    & state.effectedMask(owner) & state.effectedMask(alt(owner));
+  while (attacked.any()) {
+    const Piece p = state.pieceOf(attacked.takeOneBit());
+    const int a = state.countEffect(alt(owner), p.square());
+    const int d = state.countEffect(owner, p.square());
+    if (d != a)
+      continue;
+    const Piece attack_p = state.findCheapAttack(alt(owner), p.square());
+    const Piece support = state.findCheapAttack(owner, p.square());
+    if (support.ptype() == PAWN || support.ptype() == LANCE)
+      continue;
+    unsigned int directions = Ptype_Table.getMoveMask(support.ptype());
+    while (directions) {
+      Direction d = static_cast<Direction>(misc::BitOp::bsf(directions));
+      directions &= directions-1;
+      Square target = support.square() + Board_Table.getOffset(owner, d);
+      if (target == p.square())
+	continue;
+      Piece tp = state.pieceAt(target);
+      if (tp.isEmpty() || tp.isOnBoardByOwner(owner)) {
+	assert(state.hasEffectByPiece(support, target));
+	if (state.countEffect(owner, target)
+	    <= state.countEffect(alt(owner), target)+1
+	    - state.hasEffectByPiece(attack_p, target)
+	    && ! state.hasEffectIf(support.ptypeO(), target, p.square()))
+	  exchange_pins[owner].push_back
+	    (PinnedGeneral(support, p, target));
+      }
+    }
+  }
+}
+
 bool gpsshogi::operator==(const StateInfo& l, const StateInfo& r)
 {
   for (int x=1; x<=9; ++x) {
@@ -242,8 +240,7 @@ bool gpsshogi::operator==(const StateInfo& l, const StateInfo& r)
     && l.last_add_effect == r.last_add_effect
     && l.pin == r.pin && l.threatmate_move == r.threatmate_move
     && l.sendoffs == r.sendoffs
-    && l.pinned_gold == r.pinned_gold
-    && l.pinned_silver == r.pinned_silver
+    && l.exchange_pins == r.exchange_pins
     && l.move_candidate_exists == r.move_candidate_exists
     && l.checkmate_defender == r.checkmate_defender
     && HashKey(l.copy) == HashKey(r.copy);

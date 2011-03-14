@@ -287,8 +287,6 @@ StandardFeatureSet()
   pushBack(new RookAttack);
   pushBack(new BreakThreatmate);
   pushBack(new SendOff);
-  pushBack(new LureGold);
-  pushBack(new LureSilver);
   pushBack(new CheckmateIfCapture);
   pushBack(new OpposingPawn);
   pushBack(new DropAfterOpposingPawn);
@@ -299,6 +297,10 @@ StandardFeatureSet()
   pushBack(new KingBlockade);
   pushBack(new CoverFork);
   pushBack(new ThreatmateByCapture);
+  pushBack(new LureDefender);
+  pushBack(new CoverPawn);
+  pushBack(new PromotionBySacrifice);
+  pushBack(new EscapeThreatened);
   addFinished();
 }
 

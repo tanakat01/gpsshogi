@@ -33,8 +33,6 @@ BishopAttack 4096
 RookAttack 12288
 BreakThreatmate 100609
 SendOff 16
-LureGold 3072
-LureSilver 3072
 CheckmateIfCapture 256
 OpposingPawn 54
 DropAfterOpposingPawn 108
@@ -45,3 +43,7 @@ King5x5Ptype 51200
 KingBlockade 320
 CoverFork 4096
 ThreatmateByCapture 256
+LureDefender 12288
+CoverPawn 4608
+PromotionBySacrifice 512
+EscapeThreatened 24576
