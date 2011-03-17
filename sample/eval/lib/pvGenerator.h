@@ -81,7 +81,7 @@ namespace gpsshogi
 				   int num_assignment, double average_records, 
 				   RecordConfig *out, int& written, bool verbose);
     virtual void init();
-    virtual void forEachPosition(int record_id, int position_id, 
+    virtual void forEachPosition(int record_id, int position_id, size_t position_size,
 				 Quiesce& quiesce, const osl::NumEffectState& state, 
 				 osl::Progress16, osl::Move best_move)=0;
     virtual bool isCrossValidation() const;
@@ -95,7 +95,7 @@ namespace gpsshogi
     ~Validator();  
 
   protected:
-    void forEachPosition(int record_id, int position_id, 
+    void forEachPosition(int record_id, int position_id, size_t position_size,
 			 Quiesce& quiesce, const osl::NumEffectState& state, 
 			 osl::Progress16, osl::Move best_move);
     bool isCrossValidation() const;
@@ -126,11 +126,12 @@ namespace gpsshogi
 		   const osl::NumEffectState& state, 
 		   osl::Progress16 progress, osl::Move best_move,
 		   int rand_seed, size_t accept_rank_threshold,
+		   int accept_piece_sacrifice_threshold,
 		   int& best_value, PVVector& best_pv, values_t& out,
 		   size_t& rank_search, size_t& rank_probability);
   protected:
     void init();
-    void forEachPosition(int record_id, int position_id, 
+    void forEachPosition(int record_id, int position_id, size_t position_size,
 			 Quiesce& quiesce, const osl::NumEffectState& state, 
 			 osl::Progress16, osl::Move best_move);
     static int limit_sibling;

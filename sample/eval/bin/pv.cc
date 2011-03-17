@@ -48,12 +48,12 @@ int main(int argc, char **argv)
      po::value<std::string>(&csa_filename)->default_value(""),
      "csa filename to be analyzed")
     ("eval,e",
-     po::value<std::string>(&eval_type)->default_value(std::string("piece")),
-     "evaluation function (king or piece)")
+     po::value<std::string>(&eval_type)->default_value(std::string("stableopenmidending")),
+     "evaluation function (king, piece, ...)")
     ("eval-data",
-     po::value<std::string>(&eval_data)->default_value(""))
+     po::value<std::string>(&eval_data)->default_value("../../../data/eval.txt"))
     ("depth",
-     po::value<size_t>(&full_width_depth)->default_value(1))
+     po::value<size_t>(&full_width_depth)->default_value(2))
     ("quiesce-depth",
      po::value<size_t>(&quiesce_depth)->default_value(4))
     ("quiesce-window",
