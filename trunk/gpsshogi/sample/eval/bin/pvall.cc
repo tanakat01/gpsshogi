@@ -30,6 +30,8 @@ int position_id, quiet;
 
 void run(NumEffectState& state, const vector<Move>& moves);
 
+unsigned long long total_cycles=0, total_node_count=0;
+
 int main(int argc, char **argv)
 {
   po::options_description options("all_options");
@@ -120,6 +122,8 @@ int main(int argc, char **argv)
   NumEffectState state(kisen_file.getInitialState());
   const vector<Move> moves=kisen_file.getMoves(record_id);
   run(state, moves);
+  std::cerr << total_cycles << " / " << total_node_count
+	    << " = " << 1.0*total_cycles/total_node_count << "\n";
 }
 
 void run(const NumEffectState& state, const vector<Move>& moves, int position)
@@ -136,12 +140,19 @@ void run(const NumEffectState& state, const vector<Move>& moves, int position)
   misc::PerfMon clock;
   const PVGenerator::SearchResult result = PVGenerator::searchSiblings
     (quiesce, width, state, progress.progress16(),
-     best_move, record_id+position_id+rand_seed, 64,
+     best_move, record_id+position_id+rand_seed, 64, 4096,
      best_value, best_pv, values,
      rank_search, rank_probability);
   const size_t consumed = clock.stop();
+  total_cycles += consumed;
+  total_node_count += quiesce.nodeCount();
+  std::sort(values.begin(), values.end()); 
+  std::reverse(values.begin(), values.end());
+  const int pv_piece = best_pv.pieceValueOfTurn();
+  const int best_piece = values.empty() ? 0 : values[0].second.pieceValueOfTurn();
+  const int piece_threshold = 256;
   if (quiet >=0 
-      && (result != PVGenerator::SearchOK || (int)rank_search >= quiet)) {
+      && (result != PVGenerator::SearchOK || (int)rank_search >= quiet || best_piece - pv_piece >= piece_threshold)) {
     std::cerr << state << "position = " << position << "\n";
     std::cout << std::setw(9) << "recorded" << "  ";
     for (size_t i=position; i<std::min((size_t)position+8, moves.size()); ++i)
@@ -151,7 +162,7 @@ void run(const NumEffectState& state, const vector<Move>& moves, int position)
       std::cout << "***" << std::setw(6) << (int)(best_value*scaling) << "  ";
       BOOST_FOREACH(Move move, best_pv)
 	std::cout << record::csa::show(move);
-      std::cout << "\n";
+      std::cout << " (" << pv_piece << ")\n";
     }
     std::cerr << "cycles/node " << (double)consumed/quiesce.nodeCount() << "\n";
     std::cerr << "node count " << quiesce.nodeCount() << "\n";  
@@ -163,9 +174,9 @@ void run(const NumEffectState& state, const vector<Move>& moves, int position)
     }
     return;
   }
-  if ((int)rank_search >= quiet && quiet>=0) {
-    std::sort(values.begin(), values.end()); 
-    std::reverse(values.begin(), values.end());
+  if (quiet>=0
+      && ((int)rank_search >= quiet
+	  || best_piece - pv_piece >= piece_threshold)) {
     std::cout << "rank probability " << rank_probability
 	      << " search " << rank_search << "\n";
     for (size_t i=0; i<values.size(); ++i) {
@@ -174,7 +185,7 @@ void run(const NumEffectState& state, const vector<Move>& moves, int position)
       BOOST_FOREACH(Move move, values[i].second) {
 	std::cout << record::csa::show(move);
       }
-      std::cout << "\n";
+      std::cout << " (" << values[i].second.pieceValueOfTurn() << ")\n";
     }  
   }
 }

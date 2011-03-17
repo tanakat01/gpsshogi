@@ -1,6 +1,5 @@
 #include "board.h"
 #include "osl/state/numEffectState.h"
-#include "osl/apply_move/applyMove.h"
 #include "osl/eval/progressEval.h"
 #include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/progress/effect5x3.h"

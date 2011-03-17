@@ -19,6 +19,7 @@
 #include "osl/move_generator/allMoves.h"
 #include "osl/move_action/store.h"
 #include "osl/move_classifier/check_.h"
+#include "osl/eval/see.h"
 #include "osl/rating/ratedMoveVector.h"
 #include "osl/record/csa.h"
 #include <boost/foreach.hpp>
@@ -34,15 +35,6 @@ const size_t debug_time = NoDebug;
 #endif
 
 #define LEARN_PVS
-
-std::ostream& 
-gpsshogi::operator<<(std::ostream& os, 
-		     const gpsshogi::PVVector& pv)
-{
-  BOOST_FOREACH(Move m, pv)
-    os << m << ' ';
-  return os << "\n";
-}
 
 gpsshogi::
 Table::Table()
@@ -112,6 +104,7 @@ Quiesce::quiesce(NumEffectState& state,
   else
     eval_value->reset(state);
   root_depth_left = all_moves_depth + quiesce_depth;
+  assert(root_depth_left < PvMaxDepth/2);
   value = search(alpha, beta, root_depth_left);
   assert(history.size() < this->pv.size());
   pv = this->pv[history.size()];
@@ -176,11 +169,13 @@ Quiesce::generateAllMoves(MoveVector& moves, int depth_left) const
   MoveStack h;
   if (! history.empty())
     h.push(history[history.size()-1]);
+  Move threatmate = move_probability::StateInfo::findShortThreatmate(*state(), h.lastMove());
   move_probability::StateInfo info(*state(), eval_value->progress16(),
-				   h);
+				   h, threatmate);
   feature_set.generateLogProb2(info, all);
 #endif
   const size_t width = (depth_left == root_depth_left) ? 8 : 4;
+  // const size_t width = (depth_left + all_moves_depth/2 >= root_depth_left) ? 8 : 4;
   for (size_t i=0; i<std::min(all.size(), width); ++i)
     moves.push_back(all[i].move());
 }
@@ -238,6 +233,7 @@ Quiesce::search(int alpha, int beta, int depth_left)
   if (state()->inCheck(alt(turn)))
     return infty(turn);
   if (history.size() > PvMaxDepth/4*3) {
+    std::cerr << history_state.initialState();
     std::cerr << "warn long pv " << history;
     return state()->inCheck() ? infty(alt(turn)) : infty(turn);
   }
@@ -327,38 +323,49 @@ Quiesce::search(int alpha, int beta, int depth_left)
   FixedCapacityVector<Move,2> first_moves;
   if (record->best_move.isNormal())
     if (full_search_depth_left 
-	|| (depth_left > 0 && record->best_move.capturePtype() != PTYPE_EMPTY))
+	|| (depth_left > 0
+	    && (history.size() - root_history_size <= root_depth_left+2)
+	    && (eval::See::see(*state(), record->best_move) >= 0)))
       first_moves.push_back(record->best_move);
   Move killer_move = killers[history.size()-root_history_size];
   if (killer_move.isNormal()
-      && state()->isAlmostValidMove<false>(killer_move))
+      && state()->isAlmostValidMove<false>(killer_move)
+      && (full_search_depth_left 
+	  || (depth_left > 0 
+	      && eval::See::see(*state(), killer_move) > 0)))
     first_moves.push_back(killer_move);
   for (size_t i=0; i<first_moves.size(); ++i) {
     const Move m = first_moves[i];
     const int reduction = m.isPass() ? 2 : 1;
     assert(eval::notLessThan(turn, alpha, best_value));
     assert(eval::notLessThan(turn, beta, alpha));
+    const bool extension = full_search_depth_left > 0
+      && ! history.empty()
+      && history.size() < PvMaxDepth/4
+      && history[history.size()-1].isNormal()
+      && m.to() == history[history.size()-1].to()
+      && eval::See::see(*state(), m) > 0;
 
     int value;
     {
       const HashKey old_hash = key;
       DoUndoMoveLock lock(history_state, m);
       history.push_back(m);
-
+      
       key = old_hash.newHashWithMove(m);
       eval_value->push(*state(), m);
 #ifdef LEARN_PVS
       if (in_pv && i > 0 && root_depth_left == depth_left) 
       {
-	value = search(alpha+eval::delta(turn), alpha, depth_left-reduction);
+	value = search(alpha+eval::delta(turn), alpha, depth_left-reduction+extension);
 	if (eval::betterThan(turn, value, alpha)) {
-	  value = search(beta, alpha, depth_left-reduction);
+	  value = search(beta, alpha, depth_left-reduction+extension);
 	}
       }
       else 
 #endif
       {
-	value = search(beta, alpha, depth_left-reduction);
+	value = search(beta, alpha, depth_left-reduction+extension);
       }
       key = old_hash;
       eval_value->pop();
@@ -384,7 +391,19 @@ Quiesce::search(int alpha, int beta, int depth_left)
   // move generation
   MoveVector moves;
   if (is_king_in_check) {
-    GenerateEscapeKing::generateCheap(*state(), moves);
+    const bool need_selection = history.size() >= 2
+      && history[history.size()-1].isNormal()
+      && history[history.size()-2].isNormal()
+      && history[history.size()-1].to() == history[history.size()-2].to()
+      && history[history.size()-2].isDrop();
+    MoveVector all;
+    GenerateEscapeKing::generateCheap(*state(), all);
+    BOOST_FOREACH(Move move, all) {
+      if (need_selection && move.isDrop()
+	  && ! state()->hasEffectAt(state()->turn(), move.to()))
+	continue;		// successive sacrifice
+      moves.push_back(move);
+    }
     if (moves.empty()) {
       record->setValue(my_time, checkmate_special_depth, -infty(turn));
       return -infty(turn);
@@ -415,6 +434,12 @@ Quiesce::search(int alpha, int beta, int depth_left)
       continue;
     if (osl::search::ShouldPromoteCut::canIgnoreAndNotDrop(*p))
       continue;
+    const bool extension = full_search_depth_left > 0
+      && reduction > 0 && ! history.empty()
+      && history.size() < PvMaxDepth/4
+      && history[history.size()-1].isNormal()
+      && p->to() == history[history.size()-1].to()
+      && See::see(*state(), *p) > 0;
 #ifdef DEBUG_QUIESCE
     if (my_time == debug_time)
       std::cerr << "try " << *p << " " << cur_pv;
@@ -433,15 +458,15 @@ Quiesce::search(int alpha, int beta, int depth_left)
 #ifdef LEARN_PVS
       if (in_pv && root_depth_left == depth_left) 
       {
-	value = search(alpha+eval::delta(turn), alpha, depth_left-reduction);
+	value = search(alpha+eval::delta(turn), alpha, depth_left-reduction+extension);
 	if (eval::betterThan(turn, value, alpha)) {
-	  value = search(beta, alpha, depth_left-reduction);
+	  value = search(beta, alpha, depth_left-reduction+extension);
 	}
       }
       else 
 #endif
       {
-	value = search(beta, alpha, depth_left-reduction);
+	value = search(beta, alpha, depth_left-reduction+extension);
       }
 #ifdef DEBUG_QUIESCE
       if (debug_time != NoDebug && time >= debug_time+1)

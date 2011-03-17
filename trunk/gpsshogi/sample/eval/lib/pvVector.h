@@ -10,6 +10,8 @@ namespace gpsshogi
   enum { PvMaxDepth = 32 };
   struct PVVector : public osl::FixedCapacityVector<osl::Move,PvMaxDepth> 
   {
+    int pieceValue() const;
+    int pieceValueOfTurn() const;
   };
   std::ostream& operator<<(std::ostream&, const PVVector&);
 }

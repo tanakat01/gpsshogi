@@ -131,7 +131,8 @@ void gpsshogi::KisenAnalyzer::operator()()
       const bool ignore = (j < 40) && ! visited.insert(key).second;
       if (! ignore
 	  && (! isCrossValidation() || (j+config.position_randomness) % 4 == 0)) {
-	forEachPosition(i, j, quiesce, state, progress.progress16(), moves[j]);
+	forEachPosition(i, j, moves.size(), quiesce,
+			state, progress.progress16(), moves[j]);
 	if (isCrossValidation())
 	  record_errors.add(result->last_error);
       }
@@ -318,7 +319,7 @@ Validator::isCrossValidation() const
 }
 
 void gpsshogi::
-Validator::forEachPosition(int /*record_id*/, int /*position_id*/, 
+Validator::forEachPosition(int /*record_id*/, int /*position_id*/, size_t,
 			   Quiesce& quiesce, const NumEffectState& state, 
 			   osl::Progress16, Move best_move)
 {
@@ -411,14 +412,16 @@ PVGenerator::searchSiblings(Quiesce& quiesce, int width,
 			    const NumEffectState& state, 
 			    osl::Progress16 progress, Move best_move,
 			    int rand_seed, size_t accept_rank_threshold,
+			    int accept_piece_sacrifice_threshold,
 			    int& best_value, PVVector& best_pv, values_t& out,
 			    size_t& rank_search, size_t& rank_probability)
 {
+  const int ext2limit = 8;
   out.clear();
-
   // generate all
   MoveVector moves;
   rank_probability = rank_search = 0;
+  size_t rank_search_sacrifice = 0; 
 #ifdef USE_ALL_MOVES
   LegalMoves::generate(state, moves);
 #else
@@ -446,7 +449,7 @@ PVGenerator::searchSiblings(Quiesce& quiesce, int width,
   const int full_depth = quiesce.fullWidthDepth(), qdepth = quiesce.quiesceDepth();
   best_pv.push_back(best_move);
   {
-    if (rank_probability < 4 && full_depth > 0)
+    if (rank_probability < 4 && full_depth > 0 && progress.value() < ext2limit)
       quiesce.setDepth(full_depth+2, qdepth);
     else if (rank_probability < 8 && full_depth > 0)
       quiesce.setDepth(full_depth+1, qdepth);
@@ -461,6 +464,7 @@ PVGenerator::searchSiblings(Quiesce& quiesce, int width,
   const int alpha = best_value - width, beta = best_value + width; // swapped in quiesce if needed
   const int turn_sign = (state.turn() == BLACK) ? 1 : -1;
   best_value *= turn_sign;
+  const int best_piece = best_pv.pieceValueOfTurn();
   // search other moves
   PVVector pv;
   size_t move_id = 0;
@@ -476,7 +480,7 @@ PVGenerator::searchSiblings(Quiesce& quiesce, int width,
     pv.clear();
     int value;
     {
-      if (move_id < 4 && rank_probability < 4 && full_depth > 0)
+      if (move_id < 4 && rank_probability < 4 && full_depth > 0 && progress.value() < ext2limit)
 	quiesce.setDepth(full_depth+2, qdepth);
       else if (move_id < 8 && rank_probability < 8 && full_depth > 0)
 	quiesce.setDepth(full_depth+1, qdepth);
@@ -489,14 +493,25 @@ PVGenerator::searchSiblings(Quiesce& quiesce, int width,
       pv.push_back(*p);
       if (! quiesce.quiesce(copy, value, pv, alpha, beta))
 	continue;
+      value *= turn_sign;
+      if (quiesce.fullWidthDepth() < full_depth && value > best_value) {
+	pv.clear();
+	pv.push_back(*p);
+	quiesce.setDepth(full_depth, qdepth);
+	if (! quiesce.quiesce(copy, value, pv, alpha, beta))
+	  continue;
+      }
     }
     if (abs(value) == quiesce.infty(BLACK))
       continue;
-    value *= turn_sign;
     if (value > best_value) {
       ++rank_search;
-      if (rank_search >= accept_rank_threshold)
-	return DifficultMove; 
+      if (pv.pieceValueOfTurn()
+	  >= best_piece + accept_piece_sacrifice_threshold) {
+	++rank_search_sacrifice;
+	if (rank_search_sacrifice >= accept_rank_threshold)
+	  return DifficultMove; 
+      }
     }
     out.push_back(std::make_pair(value, pv));
   }
@@ -506,11 +521,12 @@ PVGenerator::searchSiblings(Quiesce& quiesce, int width,
 }
 
 void gpsshogi::
-PVGenerator::forEachPosition(int record_id, int position_id, 
+PVGenerator::forEachPosition(int record_id, int position_id, size_t position_size,
 			     Quiesce& quiesce, const NumEffectState& state, 
 			     osl::Progress16 progress, Move best_move)
 {
   const int width = config.window_by_pawn*config.my_eval->pawnValue();
+  const int full_depth = quiesce.fullWidthDepth(), qdepth = quiesce.quiesceDepth();
   int best_value;
   PVVector best_pv;
   values_t values;
@@ -518,10 +534,17 @@ PVGenerator::forEachPosition(int record_id, int position_id,
   SearchResult analyses_result = searchSiblings
     (quiesce, width, state, progress, best_move,
      record_id+position_id+config.position_randomness+record.thread_id,
-     (position_id > 50) ? 16 : 64,
+     (position_size - position_id < 10) ? 1 : 16,
+     256,
      best_value, best_pv, values, rank_search, rank_probability);
-  if (analyses_result != SearchOK)
+  quiesce.setDepth(full_depth, qdepth);
+  if (analyses_result != SearchOK) {
+    if (analyses_result == DifficultMove) {
+      result->toprated.add(false);
+      result->toprated_strict.add(false);
+    }
     return;
+  }
   pw->newPosition(record_id, position_id);
   pw->addPv(best_pv);
 
