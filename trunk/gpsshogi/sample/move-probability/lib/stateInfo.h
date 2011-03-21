@@ -41,6 +41,7 @@ namespace gpsshogi
     CArray<std::pair<Piece,Square>,2> checkmate_defender;
     unsigned int possible_threatmate_ptype;
     mutable NumEffectState copy;
+    CArray<Move,2> bookmove;
     bool use_adhoc_adjust;
     
     StateInfo(const NumEffectState& s, const vector<Move>& m, int l)

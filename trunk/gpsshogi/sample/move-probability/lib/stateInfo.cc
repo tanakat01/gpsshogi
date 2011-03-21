@@ -5,6 +5,7 @@
 #include "osl/move_probability/stateInfo.h"
 #include "osl/checkmate/immediateCheckmateTable.h"
 #include "osl/effect_util/sendOffSquare.h"
+#include "osl/record/opening/bookInMemory.h"
 #include "osl/ptypeTraits.h"
 #include "osl/hash/hashKey.h"
 #include <iostream>
@@ -81,6 +82,15 @@ StateInfo::updateAfterMove()
 	if (state.hasPieceOnStand(state.turn(), static_cast<Ptype>(p)))
 	  p &= ~(1<<p);
     }
+  }
+  bookmove.fill(Move());
+  {
+    MoveVector all;
+    static const BookInMemory& book = BookInMemory::instance();
+    book.find(HashKey(state), all);
+    for (size_t i=0; i<bookmove.size(); ++i)
+      if (all.size() > i)
+	bookmove[i] = all[i];
   }
 }
 

@@ -47,3 +47,4 @@ LureDefender 12288
 CoverPawn 4608
 PromotionBySacrifice 512
 EscapeThreatened 24576
+BookMove 2
