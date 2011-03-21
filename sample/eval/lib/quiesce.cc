@@ -7,6 +7,7 @@
 #include "osl/move_probability/featureSet.h"
 #include "osl/rating/featureSet.h"
 #include "osl/rating/ratingEnv.h"
+#include "osl/record/opening/bookInMemory.h"
 #include "osl/move_order/captureSort.h"
 #include "osl/checkmate/immediateCheckmate.h"
 #include "osl/eval/evalTraits.h"
@@ -35,6 +36,7 @@ const size_t debug_time = NoDebug;
 #endif
 
 #define LEARN_PVS
+#define FOLLOW_BOOK
 
 gpsshogi::
 Table::Table()
@@ -132,6 +134,14 @@ Quiesce::selectSeePlus(const NumEffectState& state, const MoveVector& src, MoveV
 void gpsshogi::
 Quiesce::generateTacticalMoves(MoveVector& out) const
 {
+#ifdef FOLLOW_BOOK
+  static const BookInMemory& book = BookInMemory::instance();
+  book.find(key, out);
+  if (out.size() > 2)
+    out.resize(2);
+  if (! out.empty())
+    return;
+#endif
   const Player turn = state()->turn();
   MoveVector moves;
   {
@@ -154,6 +164,16 @@ Quiesce::generateTacticalMoves(MoveVector& out) const
 void gpsshogi::
 Quiesce::generateAllMoves(MoveVector& moves, int depth_left) const
 {
+#ifdef FOLLOW_BOOK
+  {
+    static const BookInMemory& book = BookInMemory::instance();
+    book.find(key, moves);
+    if (moves.size() > 4)
+      moves.resize(4);
+    if (! moves.empty())
+      return;
+  }
+#endif
   MoveLogProbVector all;
 #ifdef USE_OLD_PROBABILITY
   static const rating::FeatureSet& feature_set

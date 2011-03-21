@@ -301,6 +301,7 @@ StandardFeatureSet()
   pushBack(new CoverPawn);
   pushBack(new PromotionBySacrifice);
   pushBack(new EscapeThreatened);
+  pushBack(new BookMove);
   addFinished();
 }
 

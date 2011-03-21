@@ -1692,6 +1692,26 @@ namespace gpsshogi
       out.add(offset + t2 + move.ptype(), value);
     }
   };
+
+  class BookMove : public Feature
+  {
+  public:
+    enum {
+      DIM = 2
+    };
+    BookMove() : Feature("BookMove", DIM)
+    {
+    }
+    void match(const StateInfo& si, const MoveInfo& mi, int offset, index_list_t& out) const
+    {
+      if (! si.bookmove[0].isNormal())
+	return;
+      if (mi.move == si.bookmove[0] || mi.move == si.bookmove[1])
+	out.add(offset, 1);
+      else
+	out.add(offset+1, 1);
+    }
+  };
 }
 
 #endif /* GPSSHOGI_MOVE_PROBABILITY_FEATURE_H */
