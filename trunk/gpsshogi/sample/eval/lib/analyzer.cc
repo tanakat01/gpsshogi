@@ -39,14 +39,15 @@ Analyzer::makeLeaf(HistoryState& state, const PVVector& pv)
 void gpsshogi::
 Analyzer::analyzeLeaf(const NumEffectState& state_org, 
 		      const PVVector& pv, Eval& eval,
-		      MoveData& data)
+		      MoveData& data, bool bonanza_compatible)
 {
   HistoryState state(state_org);
   makeLeaf(state, pv);
 
-  assert(! state.state().inCheck(BLACK));
-  assert(! state.state().inCheck(WHITE));
-
+  if (! bonanza_compatible) {
+    assert(! state.state().inCheck(BLACK));
+    assert(! state.state().inCheck(WHITE));
+  }
 #ifdef DEBUG_ALL
   std::cerr << state;
   std::cerr << value << "\n";

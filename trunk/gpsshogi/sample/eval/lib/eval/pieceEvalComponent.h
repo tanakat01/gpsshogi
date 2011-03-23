@@ -27,7 +27,7 @@ namespace gpsshogi
 	out.add(diffs[i].first, diffs[i].second); // XXX
     }
     // int value(size_t index) const { return piece_eval.value(index); }
-    void setWeightScale(const double *w, const double& scale) {
+    void setWeightScale(const double *w, double scale) {
       piece_eval.setWeightScale(w, scale);
       for (size_t i=0; i<dimension(); ++i)
 	setValue(i, piece_eval.flatValue(i));

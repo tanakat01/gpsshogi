@@ -398,26 +398,32 @@ OpenMidEndingBase::save(const char *filename) const
 void gpsshogi::
 OpenMidEndingBase::setWeight(const double *w)
 {
-  double pawn = 1.0;
+  double scale = 1.0;
   // assuming we have PieceEval
-  pawn = 128.0/w[PAWN];
+  scale = 128.0/w[PAWN];
+  setWeightScale(w, scale);
+}
+
+void gpsshogi::
+OpenMidEndingBase::setWeightScale(const double *w, double scale)
+{
   int dim = 0;
   for (size_t i=0; i<flat.size(); ++i) {
-    flat[i].setWeightScale(&w[0]+dim, pawn);
+    flat[i].setWeightScale(&w[0]+dim, scale);
     dim += flat[i].dimension();
   }
   for (size_t i=0; i<legacy.size(); ++i) {
     for (size_t j=0; j<legacy[i].dimensionOne(); ++j) {
       MultiInt value;
       for (size_t s=0; s<value.size(); ++s)
-	value[s] = (int)round(w[legacy_one_dim*s + dim + j] * pawn);
+	value[s] = (int)round(w[legacy_one_dim*s + dim + j] * scale);
       legacy_weights[i].setValue(j, value);
     }
     dim += legacy[i].dimensionOne();
   }
   dim += legacy_one_dim*(MultiInt::size()-1);
   for (size_t i=0; i<triple.size(); ++i) {
-    triple[i].setWeightScale(&w[0]+dim, pawn);
+    triple[i].setWeightScale(&w[0]+dim, scale);
     dim += triple[i].dimension();
   }
 }

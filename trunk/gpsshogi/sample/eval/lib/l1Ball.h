@@ -83,7 +83,7 @@ namespace gpsshogi
   };
 }
 
-#endif /* _L1BALL_H */
+#endif /* GPSSHOGI_L1BALL_H */
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2

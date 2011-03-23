@@ -7,7 +7,7 @@
 #include "osl/misc/fixedCapacityVector.h"
 namespace gpsshogi
 {
-  enum { PvMaxDepth = 32 };
+  enum { PvMaxDepth = 48 };
   struct PVVector : public osl::FixedCapacityVector<osl::Move,PvMaxDepth> 
   {
     int pieceValue() const;

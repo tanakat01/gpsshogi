@@ -80,7 +80,7 @@ PiecePair::setRandom()
 }
 
 void gpsshogi::
-PiecePair::setWeightScale(const double *w, const double& scale)
+PiecePair::setWeightScale(const double *w, double scale)
 {
   EvalComponent::setWeightScale(w, scale);
   PiecePairFeature::sanitize(*this);

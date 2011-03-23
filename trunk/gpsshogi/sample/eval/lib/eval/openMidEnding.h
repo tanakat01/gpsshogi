@@ -33,6 +33,7 @@ namespace gpsshogi
     bool load(const char *filename);
     void save(const char *filename) const;
     void setWeight(const double*);
+    void setWeightScale(const double*, double);
     void saveWeight(double*) const;
 
     int flatValue(size_t index) const {

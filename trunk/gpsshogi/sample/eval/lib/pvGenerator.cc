@@ -22,9 +22,11 @@
 #include <sstream>
 #include <iostream>
 
+int gpsshogi::KisenAnalyzer::normal_depth = 2;
 int gpsshogi::KisenAnalyzer::quiesce_depth = 4;
 int gpsshogi::KisenAnalyzer::use_percent = 100;
 bool gpsshogi::KisenAnalyzer::compare_pass = false;
+bool gpsshogi::KisenAnalyzer::bonanza_compatible_search = false;
 int gpsshogi::PVGenerator::limit_sibling = 0;
 
 gpsshogi::KisenAnalyzer::
@@ -37,6 +39,7 @@ gpsshogi::
 KisenAnalyzer::KisenAnalyzer(const RecordConfig& r, const OtherConfig& c, Result *out)
   : record(r), config(c), result(out)
 {
+  bonanza_compatible_search = (quiesce_depth < 0);
 }
 
 gpsshogi::
@@ -106,12 +109,7 @@ void gpsshogi::KisenAnalyzer::operator()()
 
     NumEffectState state(kisen_file.getInitialState());
     const vector<Move> moves=kisen_file.getMoves(i);
-#ifdef LEARN_DEEP_SEARCH
-    Quiesce quiesce(config.my_eval, 2, 5);
-#else
-    // Quiesce quiesce(config.my_eval, 1, quiesce_depth); 
-    Quiesce quiesce(config.my_eval, 2, quiesce_depth); 
-#endif
+    Quiesce quiesce(config.my_eval, normal_depth, quiesce_depth);
     osl::progress::ml::NewProgress progress(state);
     stat::Average record_errors;
     for (size_t j=0; j<moves.size(); j++) {
@@ -435,7 +433,7 @@ PVGenerator::searchSiblings(Quiesce& quiesce, int width,
   for (; i<std::min(all.size(), (size_t)48); ++i) 
     moves.push_back(all[i].move());
   for (; i<all.size(); ++i)
-    if ((rand_seed + i) % 8 == 0)
+    if (((rand_seed + i) % 8 == 0) || bonanza_compatible_search)
       moves.push_back(all[i].move());
   const MoveLogProb *selected = all.find(best_move);
   if (!selected)
@@ -449,10 +447,12 @@ PVGenerator::searchSiblings(Quiesce& quiesce, int width,
   const int full_depth = quiesce.fullWidthDepth(), qdepth = quiesce.quiesceDepth();
   best_pv.push_back(best_move);
   {
-    if (rank_probability < 4 && full_depth > 0 && progress.value() < ext2limit)
-      quiesce.setDepth(full_depth+2, qdepth);
-    else if (rank_probability < 8 && full_depth > 0)
-      quiesce.setDepth(full_depth+1, qdepth);
+    if (! bonanza_compatible_search) {
+      if (rank_probability < 4 && full_depth > 0 && progress.value() < ext2limit)
+	quiesce.setDepth(full_depth+2, qdepth);
+      else if (rank_probability < 8 && full_depth > 0)
+	quiesce.setDepth(full_depth+1, qdepth);
+    }
     NumEffectState new_state = state;
     new_state.makeMove(best_move);
     const bool good_pv = quiesce.quiesce(new_state, best_value, best_pv);
@@ -480,14 +480,16 @@ PVGenerator::searchSiblings(Quiesce& quiesce, int width,
     pv.clear();
     int value;
     {
-      if (move_id < 4 && rank_probability < 4 && full_depth > 0 && progress.value() < ext2limit)
-	quiesce.setDepth(full_depth+2, qdepth);
-      else if (move_id < 8 && rank_probability < 8 && full_depth > 0)
-	quiesce.setDepth(full_depth+1, qdepth);
-      else if (move_id >= 24 && move_id >= rank_probability && full_depth > 0)
-	quiesce.setDepth(full_depth-1, qdepth);
-      else
-	quiesce.setDepth(full_depth, qdepth);
+      if (! bonanza_compatible_search) {
+	if (move_id < 4 && rank_probability < 4 && full_depth > 0 && progress.value() < ext2limit)
+	  quiesce.setDepth(full_depth+2, qdepth);
+	else if (move_id < 8 && rank_probability < 8 && full_depth > 0)
+	  quiesce.setDepth(full_depth+1, qdepth);
+	else if (move_id >= 24 && move_id >= rank_probability && full_depth > 0)
+	  quiesce.setDepth(full_depth-1, qdepth);
+	else
+	  quiesce.setDepth(full_depth, qdepth);
+      }
       copy.copyFrom(state);
       copy.makeMove(*p);
       pv.push_back(*p);
@@ -504,12 +506,14 @@ PVGenerator::searchSiblings(Quiesce& quiesce, int width,
     }
     if (abs(value) == quiesce.infty(BLACK))
       continue;
+    if (bonanza_compatible_search && abs(value - best_value) >= width)
+      continue;
     if (value > best_value) {
       ++rank_search;
       if (pv.pieceValueOfTurn()
 	  >= best_piece + accept_piece_sacrifice_threshold) {
 	++rank_search_sacrifice;
-	if (rank_search_sacrifice >= accept_rank_threshold)
+	if (! bonanza_compatible_search && rank_search_sacrifice >= accept_rank_threshold)
 	  return DifficultMove; 
       }
     }

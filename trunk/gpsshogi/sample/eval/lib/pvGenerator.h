@@ -57,9 +57,10 @@ namespace gpsshogi
     RecordConfig record;
     OtherConfig config;
     Result *result;
-    static int quiesce_depth;
+    static int normal_depth, quiesce_depth;
     static int use_percent;
     static bool compare_pass;
+    static bool bonanza_compatible_search;
   public:
     KisenAnalyzer(const RecordConfig&, const OtherConfig& , Result *result);
     virtual ~KisenAnalyzer();
@@ -113,7 +114,11 @@ namespace gpsshogi
 
     static const std::string pv_file(const std::string& pv_base, size_t thread_id);
     static void setLimitSibling(int new_value) { limit_sibling = new_value; }
-    static void setQuiesceDepth(int new_depth) { quiesce_depth = new_depth; }
+    static void setNormalDepth(int new_depth) { normal_depth = new_depth; }
+    static void setQuiesceDepth(int new_depth) { 
+      quiesce_depth = new_depth; 
+      bonanza_compatible_search = (quiesce_depth < 0);
+    }
     static void setUsePercent(int new_percent) { use_percent = new_percent; }
     static void setComparePass(bool new_compare) { compare_pass = new_compare; }
 

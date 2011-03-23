@@ -13,6 +13,7 @@
 #include "osl/eval/evalTraits.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/effect_util/effectUtil.h"
+#include "osl/move_generator/legalMoves.h"
 #include "osl/move_generator/capture_.h"
 #include "osl/move_generator/promote_.h"
 #include "osl/move_generator/escape_.h"
@@ -37,6 +38,10 @@ const size_t debug_time = NoDebug;
 
 #define LEARN_PVS
 #define FOLLOW_BOOK
+
+const int MT_CAP_DRAGON = 955 + 647;
+const int EFUTIL_MG1 = MT_CAP_DRAGON*2/8;
+const int EFUTIL_MG2 = MT_CAP_DRAGON*2/8;
 
 gpsshogi::
 Table::Table()
@@ -67,6 +72,7 @@ Quiesce::Quiesce(Eval *e, int a, int q)
   : eval(e), all_moves_depth(a), quiesce_depth(q),
     root_depth_left(0), root_history_size(0), time(0), pv(64), node_count(0)
 {
+  setDepth(a, q);
 }
 
 gpsshogi::
@@ -106,7 +112,10 @@ Quiesce::quiesce(NumEffectState& state,
   else
     eval_value->reset(state);
   root_depth_left = all_moves_depth + quiesce_depth;
-  assert(root_depth_left < PvMaxDepth/2);
+  if (! bonanzaCompatible())
+    assert(root_depth_left < PvMaxDepth/2);
+  else
+    assert(root_depth_left < PvMaxDepth);
   value = search(alpha, beta, root_depth_left);
   assert(history.size() < this->pv.size());
   pv = this->pv[history.size()];
@@ -127,6 +136,19 @@ Quiesce::selectSeePlus(const NumEffectState& state, const MoveVector& src, MoveV
     moves.push_back(RatedMove(src[i], see));
   }
   moves.sort();
+  if (! history.empty() && history.back().isNormal()) {
+    const Square last_to = history.back().to();
+    for (size_t i=0; i<moves.size(); ++i) {
+      if (moves[i].move().to() == last_to) {
+	dst.push_back(moves[i].move());
+	std::rotate(moves.begin()+(int)i, moves.begin()+(int)i+1,
+		    moves.end());
+	assert(moves.back().move() == dst.back());
+	moves.pop_back();
+	break;
+      }
+    }
+  }
   for (size_t i=0; i<moves.size(); ++i)
     dst.push_back(moves[i].move());
 }
@@ -135,12 +157,14 @@ void gpsshogi::
 Quiesce::generateTacticalMoves(MoveVector& out) const
 {
 #ifdef FOLLOW_BOOK
-  static const BookInMemory& book = BookInMemory::instance();
-  book.find(key, out);
-  if (out.size() > 2)
-    out.resize(2);
-  if (! out.empty())
-    return;
+  if (! bonanzaCompatible()) {
+    static const BookInMemory& book = BookInMemory::instance();
+    book.find(key, out);
+    if (out.size() > 2)
+      out.resize(2);
+    if (! out.empty())
+      return;
+  }
 #endif
   const Player turn = state()->turn();
   MoveVector moves;
@@ -156,7 +180,15 @@ Quiesce::generateTacticalMoves(MoveVector& out) const
 						store);
     }
     // promote
-    move_generator::GeneratePromote<true>::generate(turn, *state(), store);    
+    const int quiesce_height = history.size() - root_history_size - all_moves_depth;
+    if (bonanzaCompatible() && quiesce_height > 6) {
+      if (state()->turn() == BLACK)
+	move_generator::Promote<BLACK>::generateMovesPtype<move_action::Store,PAWN>(*state(), store);
+      else 
+	move_generator::Promote<WHITE>::generateMovesPtype<move_action::Store,PAWN>(*state(), store);
+    }
+    else
+      move_generator::GeneratePromote<true>::generate(turn, *state(), store);
   }
   selectSeePlus(*state(), moves, out);
 }
@@ -164,6 +196,12 @@ Quiesce::generateTacticalMoves(MoveVector& out) const
 void gpsshogi::
 Quiesce::generateAllMoves(MoveVector& moves, int depth_left) const
 {
+  if (bonanzaCompatible()) {
+    MoveVector all;
+    LegalMoves::generate(*state(), all);
+    selectSeePlus(*state(), all, moves, -40000);
+    return;
+  }
 #ifdef FOLLOW_BOOK
   {
     static const BookInMemory& book = BookInMemory::instance();
@@ -233,6 +271,11 @@ Quiesce::search(int alpha, int beta, int depth_left)
   ++node_count;
   const bool in_pv = alpha != beta;
   const size_t my_time = ++time;
+  const int full_search_depth_left
+    = std::max(0, depth_left - (root_depth_left - all_moves_depth));
+  const bool is_king_in_check = state()->inCheck();
+  const bool consider_standpat
+    = (bonanzaCompatible() || ! is_king_in_check) && ! full_search_depth_left;
 #ifdef DEBUG_QUIESCE
   if (my_time == debug_time) {
     Record *record = table.allocate(key);
@@ -246,28 +289,31 @@ Quiesce::search(int alpha, int beta, int depth_left)
     std::cerr << "\nnew node " << (in_pv ? "pv " : "") << depth_left << " t " 
 	      << my_time << " [" << alpha << " " << beta << "] " << history;
 #endif
-  const int full_search_depth_left
-    = std::max(0, depth_left - (root_depth_left - all_moves_depth));
   const Player turn = state()->turn();
   assert(! eval::betterThan(turn, alpha, beta));
   if (state()->inCheck(alt(turn)))
     return infty(turn);
-  if (history.size() > PvMaxDepth/4*3) {
+  if (history.size() > PvMaxDepth/8*7) {
     std::cerr << history_state.initialState();
-    std::cerr << "warn long pv " << history;
+    std::cerr << "warn long pv (" << alpha << ',' << beta << ")"
+	      << ' ' << eval_value->value() << ' '
+	      << (bonanzaCompatible() ? "B" : "")
+	      << (consider_standpat ? "S" : "");
+    BOOST_FOREACH(Move move, history)
+      std::cerr << ' ' << record::csa::show(move);
+    std::cerr << "\n";
     return state()->inCheck() ? infty(alt(turn)) : infty(turn);
   }
 
   const int initial_alpha = alpha;
   int best_value = -infty(turn);
-  const bool is_king_in_check = state()->inCheck();
   Move best_move;
   assert(history.size() < this->pv.size());
   PVVector& cur_pv = pv[history.size()];
   cur_pv = history;
   // TODO: tsumero?
   const int stand_pat = eval_value->value();
-  if (! is_king_in_check && ! full_search_depth_left) {
+  if (consider_standpat) {
     // assert(eval_value->value() == eval->eval(*state()));
 #ifdef DEBUG_QUIESCE
     if (my_time == debug_time)
@@ -282,6 +328,21 @@ Quiesce::search(int alpha, int beta, int depth_left)
       best_move = Move::PASS(turn);
       alpha = eval::max(turn, alpha, best_value);
     }
+  }
+  // delayed futility pruning 
+  const Move last_move = history.empty() ? Move() : history.back();
+  if (bonanzaCompatible()
+      && ! state()->inCheck() && ! state()->wasCheckEvasion(last_move)) {
+    if (full_search_depth_left == 1) {
+      const int value = stand_pat - EFUTIL_MG1 * eval::delta(turn);
+      if (eval::betterThan(turn, value, beta))
+	return value;
+    }
+    else if (full_search_depth_left == 2) {
+      const int value = stand_pat - EFUTIL_MG2 * eval::delta(turn);
+      if (eval::betterThan(turn, value, beta))
+	return value;
+    }    
   }
 
   // table
@@ -343,12 +404,12 @@ Quiesce::search(int alpha, int beta, int depth_left)
   FixedCapacityVector<Move,2> first_moves;
   if (record->best_move.isNormal())
     if (full_search_depth_left 
-	|| (depth_left > 0
+	|| (! bonanzaCompatible() && depth_left > 0
 	    && (history.size() - root_history_size <= root_depth_left+2)
 	    && (eval::See::see(*state(), record->best_move) >= 0)))
       first_moves.push_back(record->best_move);
   Move killer_move = killers[history.size()-root_history_size];
-  if (killer_move.isNormal()
+  if (! bonanzaCompatible() && killer_move.isNormal()
       && state()->isAlmostValidMove<false>(killer_move)
       && (full_search_depth_left 
 	  || (depth_left > 0 
@@ -410,7 +471,7 @@ Quiesce::search(int alpha, int beta, int depth_left)
 
   // move generation
   MoveVector moves;
-  if (is_king_in_check) {
+  if (is_king_in_check && ! bonanzaCompatible()) {
     const bool need_selection = history.size() >= 2
       && history[history.size()-1].isNormal()
       && history[history.size()-2].isNormal()
@@ -436,10 +497,11 @@ Quiesce::search(int alpha, int beta, int depth_left)
     }
     else if (depth_left > 0) {
       generateTacticalMoves(moves);
-      if (root_depth_left == all_moves_depth + depth_left
+      if (! bonanzaCompatible()
+	  && root_depth_left == all_moves_depth + depth_left
 	  && ! history.empty())
-	generateEscapeFromLastMove(moves, history.back());
-    } else {
+	generateEscapeFromLastMove(moves, last_move);
+    } else if (! bonanzaCompatible()) {
       generateTakeBack(moves, history[history.size()-1].to());
     }
   }
