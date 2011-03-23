@@ -27,7 +27,7 @@ all: libeval.a
 CC = $(CXX)
 
 OBJS = quiesce.o analyzer.o pvFile.o pvGenerator.o \
-	l1Ball.o rotateRecord.o pvVector.o loss.o \
+	l1Ball.o rand012.o rotateRecord.o pvVector.o loss.o \
 	eval/eval.o eval/evalFactory.o eval/kingEval.o \
 	eval/ptypeAttacked.o eval/piecePair.o \
 	eval/progress.o eval/pin.o eval/pieceStand.o \

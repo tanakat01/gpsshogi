@@ -57,6 +57,7 @@ namespace gpsshogi
   public:
     virtual bool load(const char *filename)=0;
     virtual void save(const char *filename) const=0;
+    virtual void setWeightScale(const double*, double)=0;
     virtual size_t lambdaStart() const=0;
     virtual int flatValue(size_t index) const=0;
     virtual boost::tuple<std::string, int, int> findFeature(size_t index) const;
@@ -87,7 +88,7 @@ namespace gpsshogi
     size_t dimension() const { return Weights::dimension(); }
     virtual size_t maxActive() const;
 
-    virtual void setWeightScale(const double*, const double& scale);
+    virtual void setWeightScale(const double*, double);
     virtual void setWeight(const double *w) { setWeightScale(w, 1.0); }
     virtual void saveWeight(double*) const;
     virtual void setRandom() { Weights::setRandom(); }
@@ -360,7 +361,8 @@ namespace gpsshogi
 
     bool load(const char *filename);
     void save(const char *filename) const;
-    void setWeight(const double*);
+    void setWeight(const double*w);
+    void setWeightScale(const double*, double);
     void saveWeight(double*) const;
 
     int flatValue(size_t index) const {
@@ -420,7 +422,7 @@ HasWeights<EvalOrEvalBase>::~HasWeights()
 
 template <class EvalOrEvalBase>
 void gpsshogi::HasWeights<EvalOrEvalBase>::
-setWeightScale(const double *w, const double& scale) 
+setWeightScale(const double *w, double scale) 
 {
   for (size_t i=0; i<dim; ++i)
     values[i] = (int)round(w[i]*scale);

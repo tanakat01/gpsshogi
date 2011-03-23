@@ -86,11 +86,18 @@ namespace gpsshogi
 		 int& value, PVVector& pv, int alpha, int beta);
     void setDepth(int all, int quiesce) 
     {
+      assert(all >= 0);
+      if (quiesce < 0)
+	quiesce = PvMaxDepth - all - 1; // quiesce = 4;
       all_moves_depth = all;
       quiesce_depth = quiesce;
     }
     int fullWidthDepth() const { return all_moves_depth; }
     int quiesceDepth() const { return quiesce_depth; }
+    bool bonanzaCompatible() const 
+    {
+      return all_moves_depth + quiesce_depth == PvMaxDepth-1;
+    }
   private:
     int search(int alpha, int beta, int depth_left);
     void generateAllMoves(MoveVector&, int depth_left) const;

@@ -53,7 +53,7 @@ namespace gpsshogi
   public:
     static void analyzeLeaf(const NumEffectState& state, 
 			    const PVVector& pv, Eval&,
-			    MoveData& data);
+			    MoveData& data, bool bonanza_compatible = false);
     static void makeLeaf(HistoryState& state, const PVVector& pv);
 
     static void

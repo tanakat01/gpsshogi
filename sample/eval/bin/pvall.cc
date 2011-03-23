@@ -109,6 +109,8 @@ int main(int argc, char **argv)
 
   rating::StandardFeatureSet::instance();
   move_probability::StandardFeatureSet::instance();
+  PVGenerator::setNormalDepth(full_width_depth);
+  PVGenerator::setQuiesceDepth(quiesce_depth);
 
   if (csa_filename != "") {
     CsaFile file(csa_filename);

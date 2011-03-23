@@ -510,20 +510,26 @@ RichEval::save(const char *filename) const
 }
 
 void gpsshogi::
-RichEval::setWeight(const double *w)
+RichEval::setWeightScale(const double*w, double scale)
 {
-  double pawn = 1.0;
-  if (fix_piece) {
-    pawn = 1.0/w[0];
-  } else {
-    pawn = 128.0/w[PAWN];
-    piece.setWeightScale(&w[0], pawn);
-  }
+  if (! fix_piece)
+    piece.setWeightScale(&w[0], scale);
   int dim = fix_piece ? 1 : piece.dimension();
   for (size_t i=0; i<others.size(); ++i) {
-    others[i].setWeightScale(&w[0]+dim, pawn);
+    others[i].setWeightScale(&w[0]+dim, scale);
     dim += others[i].dimension();
   }
+}
+
+void gpsshogi::
+RichEval::setWeight(const double *w)
+{
+  double scale = 1.0;
+  if (fix_piece)
+    scale = 1.0/w[0];
+  else 
+    scale = 128.0/w[PAWN];
+  setWeightScale(w, scale);
 }
 
 void gpsshogi::
