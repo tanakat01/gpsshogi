@@ -6,6 +6,21 @@
 #endif
 #define GPSONE
 
+#include "../../osl/lib/checkmate/immediateCheckmateTable.cc"
+#include "../../osl/lib/checkmate/proofNumberTable.cc"
+#include "../../osl/lib/checkmate/king8Info.cc"
+
+#include "../../osl/lib/checkmate/pieceCost.cc"
+#include "../../osl/lib/checkmate/fixedDepthSearcher.cc"
+#include "../../osl/lib/checkmate/proofDisproof.cc"
+#include "../../osl/lib/checkmate/limitToCheckCount.cc"
+#include "../../osl/lib/checkmate/dfpn.cc"
+#include "../../osl/lib/checkmate/dfpnParallel.cc"
+#include "../../osl/lib/checkmate/dualDfpn.cc"
+#include "../../osl/lib/checkmate/checkmateIfCapture.cc"
+#include "../../osl/lib/checkmate/immediateCheckmate.cc"
+#include "../../osl/lib/checkmate/proofTreeDepthDfpn.cc"
+
 #include "../../osl/lib/rating/feature.cc"
 #include "../../osl/lib/rating/group.cc"
 #include "../../osl/lib/rating/featureSet.cc"
@@ -147,21 +162,6 @@
 #include "../../osl/lib/effect_util/neighboring25Direct.cc"
 #include "../../osl/lib/effect_util/sendOffSquare.cc"
 #include "../../osl/lib/effect_util/neighboring8Effect.cc"
-
-#include "../../osl/lib/checkmate/immediateCheckmateTable.cc"
-#include "../../osl/lib/checkmate/proofNumberTable.cc"
-#include "../../osl/lib/checkmate/king8Info.cc"
-
-#include "../../osl/lib/checkmate/pieceCost.cc"
-#include "../../osl/lib/checkmate/fixedDepthSearcher.cc"
-#include "../../osl/lib/checkmate/proofDisproof.cc"
-#include "../../osl/lib/checkmate/limitToCheckCount.cc"
-#include "../../osl/lib/checkmate/dfpn.cc"
-#include "../../osl/lib/checkmate/dfpnParallel.cc"
-#include "../../osl/lib/checkmate/dualDfpn.cc"
-#include "../../osl/lib/checkmate/checkmateIfCapture.cc"
-#include "../../osl/lib/checkmate/immediateCheckmate.cc"
-#include "../../osl/lib/checkmate/proofTreeDepthDfpn.cc"
 
 #include "../../osl/lib/game_playing/gameState.cc"
 #include "../../osl/lib/game_playing/computerPlayer.cc"
