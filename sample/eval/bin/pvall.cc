@@ -30,7 +30,7 @@ int position_id, quiet;
 
 void run(NumEffectState& state, const vector<Move>& moves);
 
-unsigned long long total_cycles=0, total_node_count=0;
+unsigned long long total_cycles=0, total_node_count=0, total_rank=0, total_agree_count=0, total_positions=0;
 
 int main(int argc, char **argv)
 {
@@ -124,8 +124,12 @@ int main(int argc, char **argv)
   NumEffectState state(kisen_file.getInitialState());
   const vector<Move> moves=kisen_file.getMoves(record_id);
   run(state, moves);
-  std::cerr << total_cycles << " / " << total_node_count
+  std::cerr << "cycles " << total_cycles << " / " << total_node_count
 	    << " = " << 1.0*total_cycles/total_node_count << "\n";
+  std::cerr << "rank " << total_rank << " / " << total_positions
+	    << " = " << 1.0*total_rank/total_positions << "\n";
+  std::cerr << "agree " << total_agree_count << " / " << total_positions
+	    << " = " << 1.0*total_agree_count/total_positions << "\n";
 }
 
 void run(const NumEffectState& state, const vector<Move>& moves, int position)
@@ -139,6 +143,8 @@ void run(const NumEffectState& state, const vector<Move>& moves, int position)
   PVGenerator::values_t values;
   size_t rank_search, rank_probability;
   Quiesce quiesce(my_eval.get(), full_width_depth, quiesce_depth); 
+  for (size_t i=position; i+1<moves.size(); ++i)
+    quiesce.addBigram(moves[i], moves[i+1]);
   misc::PerfMon clock;
   const PVGenerator::SearchResult result = PVGenerator::searchSiblings
     (quiesce, width, state, progress.progress16(),
@@ -148,6 +154,10 @@ void run(const NumEffectState& state, const vector<Move>& moves, int position)
   const size_t consumed = clock.stop();
   total_cycles += consumed;
   total_node_count += quiesce.nodeCount();
+  ++total_positions;
+  total_rank += rank_search;
+  if (rank_search == 0)
+    ++total_agree_count;
   std::sort(values.begin(), values.end()); 
   std::reverse(values.begin(), values.end());
   const int pv_piece = best_pv.pieceValueOfTurn();

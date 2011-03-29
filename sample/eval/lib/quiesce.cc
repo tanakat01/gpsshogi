@@ -65,6 +65,25 @@ Table::clear()
   table.clear();
 }
 
+
+/* ------------------------------------------------------------------------- */
+
+gpsshogi::
+BigramTable::BigramTable()
+{
+}
+
+gpsshogi::
+BigramTable::~BigramTable()
+{
+}
+
+void gpsshogi::
+BigramTable::clear()
+{
+  table.clear();
+}
+
 /* ------------------------------------------------------------------------- */
 
 gpsshogi::
@@ -85,6 +104,7 @@ Quiesce::clear()
 {
   node_count = 0;
   table.clear();
+  bigram_table.clear();
 }
     
 bool gpsshogi::
@@ -408,6 +428,11 @@ Quiesce::search(int alpha, int beta, int depth_left)
 	    && (history.size() - root_history_size <= root_depth_left+2)
 	    && (eval::See::see(*state(), record->best_move) >= 0)))
       first_moves.push_back(record->best_move);
+  if (first_moves.empty() && full_search_depth_left && !history.empty()) {
+    Move bigram_killer = bigram_table.find(*state(), history.back());
+    if (bigram_killer.isNormal())
+      first_moves.push_back(bigram_killer);
+  }
   Move killer_move = killers[history.size()-root_history_size];
   if (! bonanzaCompatible() && killer_move.isNormal()
       && state()->isAlmostValidMove<false>(killer_move)
@@ -512,7 +537,7 @@ Quiesce::search(int alpha, int beta, int depth_left)
   // search all
   const int reduction = (is_king_in_check && moves.size() == 1) ? 0 : 1;
   for (MoveVector::const_iterator p=moves.begin(); p!=moves.end(); ++p) {
-    if (first_moves[0] == *p)
+    if (first_moves.isMember(*p))
       continue;
     if (osl::search::ShouldPromoteCut::canIgnoreAndNotDrop(*p))
       continue;
@@ -564,6 +589,10 @@ Quiesce::search(int alpha, int beta, int depth_left)
       cur_pv = pv[history.size()+1];
       if (eval::betterThan(turn, value, alpha)) {
 	killers[history.size()-root_history_size] = *p;
+#if 1
+	if (! history.empty())
+	  bigram_table.add(history.back(), *p);
+#endif
 	if (eval::notLessThan(turn, value, beta)) {
 	  record->setLowerBound(my_time, depth_left, value, in_pv);
 	  record->best_move = *p;
