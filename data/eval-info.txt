@@ -1,3 +1,4 @@
+# generated Sat Mar 26 06:11:31 2011
 #* flat
 PieceEvalComponent 16
 PiecePair 13296
@@ -217,3 +218,4 @@ BishopRookFork 4096
 BishopStandRank5 128
 KnightFork 4096
 NonPawnAttackedPtypePair 1048576
+MajorCheckWithCapture 256
