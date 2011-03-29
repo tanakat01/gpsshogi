@@ -17,7 +17,9 @@ contains(TEMPLATE, app) {
 isEmpty(TCMALLOC) {
   TCMALLOC = tcmalloc-0.93
 }
-
+isEmpty(TCMALLOC_NAME) {
+  TCMALLOC_NAME = tcmalloc
+}
 contains(OSL_MALLOC,tbb) {
   DEFINES += USE_TBB_SCALABLE_ALLOCATOR
   contains(TEMPLATE, app) {
@@ -30,7 +32,7 @@ contains(OSL_MALLOC,pool) {
 contains(OSL_MALLOC,tcmalloc) {
   contains(TEMPLATE,app) {
        LIBPATH += $$OSL_HOME_QT/lib/third_party/$$TCMALLOC
-       LIBS += -ltcmalloc
+       LIBS += -l$$TCMALLOC_NAME
   }
 }
 

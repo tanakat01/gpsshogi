@@ -20,6 +20,7 @@ macx {
   DEFINES += __WORDSIZE=32
 } else {
   LIBS += $$RPATH`pwd`/$$GPSSHOGIGUI
+  LIBS += $$RPATH`pwd`/$$OSL_HOME_QT/lib/third_party/$$TCMALLOC
 }
 
 
