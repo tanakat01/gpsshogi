@@ -59,7 +59,29 @@ namespace gpsshogi
     Record *allocate(const HashKey&);
     void clear();
   };
-
+  class BigramTable
+  {
+    typedef hash_map<int, Move> map_t;
+    map_t table;
+  public:
+    BigramTable();
+    ~BigramTable();
+    Move find(const NumEffectState& state, Move key) const {
+      map_t::const_iterator p = table.find(key.intValue());
+      if (p != table.end())
+	if (state.isAlmostValidMove<false>(p->second))
+	  return p->second;
+      return Move();
+    }
+    void add(Move key, Move value) {
+      if (! key.isNormal()
+	  || ! value.isNormal() || value.isCaptureOrPromotion())
+	return;
+      table[key.intValue()] = value;
+    }
+    void clear();
+  };
+  
   class Quiesce
   {
   private:
@@ -67,6 +89,7 @@ namespace gpsshogi
     HistoryState history_state;
     HashKey key;
     Table table;
+    BigramTable bigram_table;
     int all_moves_depth, quiesce_depth;
     int root_depth_left, root_history_size;
     PVVector history;
@@ -108,6 +131,7 @@ namespace gpsshogi
   public:
     void clear();
     size_t nodeCount() const { return node_count; }
+    void addBigram(Move key, Move value) { bigram_table.add(key, value); }
     
     static const int black_infty = 2000000000;
     static int infty(Player turn) 

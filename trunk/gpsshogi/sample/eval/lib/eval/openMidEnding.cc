@@ -785,6 +785,7 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new EvalComponentStages(new BishopStandRank5));
   triple.push_back(new EvalComponentStages(new KnightFork));
   triple.push_back(new EvalComponentStages(new NonPawnAttackedPtypePair));
+  triple.push_back(new EvalComponentStages(new MajorCheckWithCapture));
   addFinished();
 }
 
@@ -926,6 +927,7 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new EvalComponentStages(new BishopStandRank5));
   triple.push_back(new EvalComponentStages(new KnightFork));
   triple.push_back(new EvalComponentStages(new NonPawnAttackedPtypePair));
+  triple.push_back(new EvalComponentStages(new MajorCheckWithCapture));
   addFinished();
 }
 

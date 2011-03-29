@@ -1572,6 +1572,40 @@ BishopStandRank5::featuresOneNonUniq(
 }
 
 
+void gpsshogi::
+MajorCheckWithCapture::addOne(
+  Player owner,
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  const Square king = state.kingSquare(owner);
+  PieceMask pieces = state.effectedMask(alt(owner));
+  pieces &= state.piecesOnBoard(owner);
+  pieces &= ~state.effectedMask(owner);
+  while (pieces.any()) {
+    const Piece p = state.pieceOf(pieces.takeOneBit());
+    const Square sq = p.square();
+    if (state.hasLongEffectAt<ROOK>(alt(owner), sq)
+	&& state.hasEffectIf(newPtypeO(BLACK,ROOK), sq, king))
+      features.add(index(p.ptype(), true, sq.canPromote(alt(owner))),
+		   playerToMul(owner));
+    if (state.hasLongEffectAt<BISHOP>(alt(owner), sq)
+	&& state.hasEffectIf(newPtypeO(BLACK,BISHOP), sq, king))
+      features.add(index(p.ptype(), false, sq.canPromote(alt(owner))),
+		   playerToMul(owner));
+  }
+}
+
+void gpsshogi::
+MajorCheckWithCapture::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  addOne(BLACK, state, features);
+  addOne(WHITE, state, features);
+}
+
+
 namespace gpsshogi
 {
   template class MajorPieceYBase<ROOK>;

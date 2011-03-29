@@ -524,6 +524,26 @@ namespace gpsshogi
     const std::string name() const { return "BishopStandRank5"; }
     size_t maxActive() const { return 2; }
   };
+
+  class MajorCheckWithCapture : public FeaturesOneNonUniq
+  {
+    enum {
+      ONE_DIM = PTYPE_SIZE * 2/*bishop or rook*/ * 2 /*promotable*/
+    };
+  public:
+    MajorCheckWithCapture() : FeaturesOneNonUniq(ONE_DIM) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    void addOne(Player owner, const NumEffectState &state,
+		IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "MajorCheckWithCapture"; }
+    size_t maxActive() const { return 8; }
+    static size_t index(Ptype ptype, bool is_rook, bool can_promote) 
+    {
+      return ptype * 4 + is_rook * 2 + can_promote;
+    }
+  };
+
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_MAJORPIECE_H */

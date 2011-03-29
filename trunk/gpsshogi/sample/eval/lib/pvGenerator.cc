@@ -129,6 +129,8 @@ void gpsshogi::KisenAnalyzer::operator()()
       const bool ignore = (j < 40) && ! visited.insert(key).second;
       if (! ignore
 	  && (! isCrossValidation() || (j+config.position_randomness) % 4 == 0)) {
+	for (size_t k=j; k+1<moves.size(); ++k)
+	  quiesce.addBigram(moves[k], moves[k+1]);
 	forEachPosition(i, j, moves.size(), quiesce,
 			state, progress.progress16(), moves[j]);
 	if (isCrossValidation())
