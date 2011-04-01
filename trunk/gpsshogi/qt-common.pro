@@ -15,10 +15,17 @@ contains(TEMPLATE, app) {
 
 // OSL_MALLOC *= pool
 isEmpty(TCMALLOC) {
-  TCMALLOC = tcmalloc-0.93
+  TCMALLOC = google-perftools-1.7
 }
 isEmpty(TCMALLOC_NAME) {
-  TCMALLOC_NAME = tcmalloc
+  equals(TCMALLOC, google-perftools-1.7) {
+    TCMALLOC_NAME = tcmalloc_minimal
+  } else {
+    TCMALLOC_NAME = tcmalloc
+  }
+}
+equals(TCMALLOC, google-perftools-1.7) {
+  TCMALLOC = $$TCMALLOC/.libs
 }
 contains(OSL_MALLOC,tbb) {
   DEFINES += USE_TBB_SCALABLE_ALLOCATOR
