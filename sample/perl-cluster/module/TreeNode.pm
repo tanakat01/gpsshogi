@@ -136,6 +136,22 @@ sub child_count ($) {
   return @all + 0;
 }
 
+sub probe_count ($) {
+  my ($this) = @_;
+  return @{$this->{probing}} + 0;
+}
+sub probed_count ($) {
+  my ($this) = @_;
+  return @{$this->{probing_done}} + 0;
+}
+sub probe_finished($) {
+  my ($this) = @_;
+  my $moves = $this->move_count;
+  return $moves + ($this->{checkmate} ? 1 : 0) == $this->probed_count
+    if ($moves < $this->probe_count);
+  return $this->probe_count == $this->probed_count;
+}
+
 sub last_move ($) {
   my ($this) = @_;
   return undef unless $this->{parent};
@@ -246,6 +262,15 @@ sub sort_moves ($) {
 sub update_leaf ($$$) {
   my ($this, $ret, $request) = @_;
   my $now = StopWatch::current_time;
+  ### handle checkmate result (for probe/searchinfinite, possibly full root search)
+  if ($ret->{line} =~ /^checkmate\s+(.*)/) {
+    my $checkmate = $1;
+    $this->{checkmate} = $checkmate;
+    $this->{checkmate_pid} = $ret->{pid};
+    push(@{$this->{probing_done}}, $ret->{id})
+      if ($this->{probing});
+    return;
+  }
   ### full root search
   if (! $this->{parent} && !$ret->{ignores}) {
     if ($ret->{line} =~ /^bestmove\s+(.*)/) {
@@ -298,6 +323,7 @@ sub update_leaf ($$$) {
       return $this->{parent}->update($ret->{pid});
     }
   }
+  # handle bestmove
   if ($ret->{line} =~ /^bestmove\s+(.*)/) {
     my $bestmove = $1;
     if ($ret->{ignores}) {
@@ -350,6 +376,9 @@ sub update_leaf ($$$) {
 			  final=>1, update=>$now};
       }
       die unless $this->is_other_final;
+      # end of "other" move (already returned if re-search is needed)
+      push(@{$this->{probing_done}}, $ret->{id})
+	if ($this->{probing});
       return $this->update($ret->{pid});
     } else {
       $this->{final} = $bestmove;
@@ -400,8 +429,11 @@ sub update_leaf ($$$) {
 			 final=>1, update=>$now};
       }
       die unless $this->is_final;
+      push(@{$this->{parent}->{probing_done}}, $ret->{id})
+	if ($this->{parent}->{probing});
       return $this->{parent}->update($ret->{pid});
     }
+    # end of bestmove
   }
   if ($ret->{line} =~ /^info.*forced move at the root: ([A-Za-z0-9+*]+)/) {
     if ($ret->{ignores}) {
@@ -517,13 +549,13 @@ sub update ($$) {
   $this->{final} = $this->{sorted_results}->[0]->{pv}->[0]
     if ($all_final && $this->{sorted_results} && $this->{sorted_results}->[0]->{pv});
 
-  if ($this->{probing}) {
-    my $summary = sprintf "interim probe result at %s -- %s\n",
-      $this->csahistory_from_root || "root",
-	$this->is_final ? $this->csamove($this->is_final) : "not yet";
+  if ($this->{probing} && $logger && ($show_interim_probe || $this->is_final)) {
+    my $summary = sprintf "%s probe result at %s -- %s\n",
+      $this->is_final ? "final" : "interim",
+	$this->csahistory_from_root || "root",
+	  $this->is_final ? $this->csamove($this->is_final) : "not yet";
     $summary .= $this->child_summary(300);
-    print $logger $summary
-      if $logger && ($show_interim_probe || $this->is_final);
+    print $logger $summary;
   }
 
   if ($this->{parent}) {
@@ -533,15 +565,17 @@ sub update ($$) {
     # root
     if ($update) {
       my $elapsed = $now-$this->{start_time};
-      my $summary = sprintf "\nroot update %.1fk %.2fs. nps %.1fk\n", $node_count/1000.0,
-	$elapsed/1000.0, 1.0*$node_count/($now-$this->{start_time});
-      $summary .= $this->child_summary(4);
-      $summary .= "\n";
-      print STDERR $summary
-	if ($stop_pid < $pid
-	    && ((@{$this->{sorted_results}}+0) >= $this->child_count # todo: other
-		|| $this->is_final || ($bestmove_become_final && ! $this->{probing})));
-      print $logger $summary if $logger;
+      if (! $this->{probing}) {
+	my $summary = sprintf "\nroot update %.1fk %.2fs. nps %.1fk\n", $node_count/1000.0,
+	  $elapsed/1000.0, 1.0*$node_count/($now-$this->{start_time});
+	$summary .= $this->child_summary(4);
+	$summary .= "\n";
+	print STDERR $summary
+	  if ($stop_pid < $pid
+	      && ((@{$this->{sorted_results}}+0) >= $this->child_count # todo: other
+		  || $this->is_final || $bestmove_become_final));
+	print $logger $summary if $logger;
+      }
       my $bestpv = $list->[0];
       return "bestmove ".$bestpv->{pv}->[0] if ($this->is_final);
       my $is_almost_final = $bestpv->{final} && ! $this->{probing}
@@ -654,6 +688,41 @@ sub hide_children ($) {
     delete $this->{children}->{$move};
   }
 }
+
+sub has_checkmate_win ($) {
+  my ($this) = @_;
+  my $move = $this->{checkmate};
+  return $move && ($move ne "nomate") && ($move ne "timeout")
+    && ($move ne "trying");
+}
+
+sub update_checkmate_win ($) {
+  my ($this) = @_;
+  return unless $this->{checkmate};
+  my $move = $this->{checkmate};
+  my $msg = sprintf "checkmate win %s (%s) at %s\n",
+    $move, $this->csamove($move), $this->csahistory_from_root;
+  print $logger $msg if $logger;
+  print STDERR $msg;
+
+  delete $this->{sorted_results};
+  delete $this->{probing};
+  $this->{old_other} = {};
+  if ($this->{other}) {
+    $this->{old_other} = $this->{other};
+    delete $this->{old_other}->{final};
+    delete $this->{other};
+  }
+  $this->hide_children;
+  $this->{leaf} = {value=>$value_checkmate_win*$this->{sign},
+		   pv=>[$move], nodes=>$this->{nodes} || 1,
+		   final=>$move, update=>StopWatch::current_time};
+  $this->{final} = $move;
+  return "bestmove $move"
+    unless $this->{parent};
+  return $this->{parent}->update($this->{checkmate_pid});
+}
+
 
 sub child_summary ($$) {
   my ($this, $maximum) = @_;

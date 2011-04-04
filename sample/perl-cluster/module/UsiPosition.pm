@@ -7,7 +7,7 @@ sub new ($$) {
   if (defined $str) {
     chomp $str;
     $str =~ s/^(position\s+)*//;
-    if ($str =~ /(.*)\s+moves\s+((\s?[A-Za-z0-9+*])+)\s?$/) {
+    if ($str =~ /(.*)\s+moves\s?((\s?[A-Za-z0-9+*])+)*\s?$/) {
       $this->{initial} = $1;
       $this->{moves} = [split(/\s+/, $2)];
       foreach my $m (@{$this->{moves}}) {
@@ -24,7 +24,7 @@ sub new ($$) {
     $this->{initial_turn} = ($2 eq "b") ? 0 : 1;
   }
   else {
-    die "usi parse error $str";
+    die "usi parse error $str -- $this->{initial}";
   }
   bless $this;
   return $this;

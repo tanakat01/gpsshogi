@@ -68,7 +68,8 @@ sub send ($$) {
   my $ok = print $writer "$message";
   unless ($ok) {
     $errors[$this->{id}] = "write";
-    die "write $! id = $this->{id}";
+    warn "write $! id = $this->{id}";
+    threads->exit(1);
   }
 }
 
@@ -92,7 +93,8 @@ sub read ($@) {
     my $buf; $reader->sysread($buf, 65536);
     unless (defined $buf) {
       $errors[$this->{id}] = "read";
-      die "read $!";
+      warn "read $! id = $this->{id}";
+      threads->exit(1);
     }
     $this->{buf} .= $buf;
     $timeout = 0;
@@ -267,7 +269,7 @@ sub gomate ($%) {
   $this->send(sprintf("go mate %d\n", int($msec)));
   while (my $line = $this->read()) {
     chomp $line;
-    next if ($line =~ /^info/);
+    next if ($line =~ /^(info|ping)/);
     return ($1, []) if ($line =~ /^checkmate\s+(nomate|timeout)\s?$/);
     return ("checkmate", [split(/\s+/,$1)])
       if ($line =~ /^checkmate\s+((\s?[A-Za-z0-9+*])+)\s?$/);
@@ -308,7 +310,7 @@ sub receive_status_of_id ($) {
 
 sub internal_wait_search ($$) {
   my ($this, $go_command) = @_;
-  $go_count[$this->{id}]++;
+  # $go_count[$this->{id}]++;
   $this->send($go_command);
   $last_received[$this->{id}] = StopWatch::current_time;
   my ($table, $last_depth, $last_node_count) = ({}, 0, 0);
@@ -379,6 +381,8 @@ sub fullsearch_onereply_extension ($$%) {
   }
   if (@$forced_sequence+0) {
     my $leaf = $ret;
+    $leaf->{pv} = []
+      if ($this->stop_called && !$leaf->{pv});
     $ret =
       {
        leaf => $leaf, forced_sequence => $forced_sequence,
@@ -476,6 +480,26 @@ sub go_probe ($$) {
   }
   my $bestmove = sprintf "bestmove %s", $ret->{bestmove};
   $config->{out}->enqueue({%$config, line=>$bestmove});
+}
+
+sub go_mate ($$) {
+  my ($this, $config) = @_;
+  warn unless defined $config->{pid};
+  $go_count[$this->{id}] = $config->{pid}; # note: extended interface (other go methods just increments $go_count)
+  die unless $config->{position};
+  $config->{ts_go} = StopWatch::current_time;
+  my $position = new UsiPosition($config->{position});
+  $this->set_position($position);
+  my ($ret, $pv) = $this->gomate(%$config);
+  $config->{ts_go_finish} = StopWatch::current_time;
+  if (!defined $ret
+      || ($ret eq "checkmate" && (!$pv||@{$pv}==0||!$pv->[0]))) {
+    $ret = "timeout";
+    warn $ret;
+  }
+  my $line = sprintf("checkmate %s",
+		     $ret eq "checkmate" ? $pv->[0] : $ret);
+  $config->{out}->enqueue({%$config, line=>$line});
 }
 
 sub genmove ($) {
