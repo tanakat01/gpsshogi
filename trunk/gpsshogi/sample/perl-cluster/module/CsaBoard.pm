@@ -316,7 +316,7 @@ sub make_move ($$$$) {
 
 sub make_csamove ($$) {
   my ($this, $csamove) = @_;
-  return if ($csamove =~ /^%TORYO/);
+  return if ($csamove =~ /^%TORYO/ || $csamove =~ /^%KACHI/);
   if ($csamove =~ /^%PASS/) {
     $this->{turn} = alt_turn($this->{turn});
     push(@{$this->{board_history}}, [ @{$this->{board}} ]);

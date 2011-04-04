@@ -5,6 +5,7 @@ use IPC::Open2;
 use IO::Handle;
 use IO::Socket;
 use IO::Select;
+use File::Path;
 use module::CsaBoard;
 use module::StopWatch;
 
@@ -25,13 +26,14 @@ my $config = { usi_engine    => '',
 	       pawn_value    => 100,
 	       stable_ratio  => 0.4,
 	       usinewgame    => 1,
-	       resign_value  => 0
+	       resign_value  => 0,
+	       logdir        => "log"
 	     };
 GetOptions($config, 'usi_engine=s', 'csa_host=s', 'csa_port=i',
 	   'csa_id=s', 'csa_pw=s', 'sec_limit=i', 'sec_limit_up=i',
 	   'time_response=f', 'ponder!', 'verbose!', 'send_pv!',
 	   'stop_interval=f', 'pawn_value=f',
-	   'stable_ratio=f', 'usinewgame!', 'resign_value=i') || die "$!";
+	   'stable_ratio=f', 'usinewgame!', 'resign_value=i', 'logdir=s') || die "$!";
 
 die "usi_engine not specified" unless $config->{usi_engine};
 
@@ -56,12 +58,15 @@ sub keep_alive () { return 90; }
 sub default_timeout () { return 0.1; }
 
 ### initialize
-(mkdir "log" || die $!) unless -d "log";
-my $status = { id=>0, timeout=>default_timeout };
 my ($sec,$min,$hour,$mday,$mon,$year) = localtime(time);
+$config->{logdir} = sprintf("log/%d%02d%02d-%02d%02d%02d",
+			    1900+$year,$mon+1,$mday,$hour,$min,$sec)
+    if ($config->{logdir} eq "log");
+(File::Path::mkpath($config->{logdir}) || die $!) unless -d $config->{logdir};
+my $status = { id=>0, timeout=>default_timeout };
 $status->{gameid} = sprintf("%d%02d%02d-%02d%02d%02d",
 			    1900+$year,$mon+1,$mday,$hour,$min,$sec);
-open ($status->{log}, "> log/".$status->{gameid}.".log") || die $!;
+open ($status->{log}, "> ".$config->{logdir}."/".$status->{gameid}.".log") || die $!;
 $status->{log}->autoflush(1);
 init_client($status);
 print STDERR "client is $status->{client}->{id}\n";
@@ -92,7 +97,7 @@ exit 0;
 
 sub init_client ($) {
   my ($status) = @_;
-  my $command = $config->{usi_engine}." 2>log/".$status->{gameid}.".log";
+  my $command = $config->{usi_engine}." 2>".$config->{logdir}."/".$status->{gameid}.".stderr";
   my $client = { id=>"noname", type=>type_client, buf=>"" };
   $client->{log} = $status->{log};
   $client->{pid} = open2($client->{reader}, $client->{writer}, $command)
@@ -120,7 +125,7 @@ sub init_server ($) {
   $server->{log} = $status->{log};
   $server->{writer} = $server->{reader} = $server->{socket};
   write_line($server, "LOGIN $config->{csa_id} $config->{csa_pw}");
-  open ($status->{csa}, "> log/".$status->{gameid}.".csa") || die $!;
+  open ($status->{csa}, "> ".$config->{logdir}."/".$status->{gameid}.".csa") || die $!;
   $status->{csa}->autoflush(1);
   my $my_color = "+";
   my $in_game_summary = undef;
@@ -246,21 +251,18 @@ sub new_position ($) {
 		      @ignores));
     }
   }
-  write_line($status->{client}, "go infinite")
-    if ($config->{ponder} || $status->{phase} != phase_puzzling);
   assign_time($status);
   if ($status->{phase} == phase_puzzling) {
     $status->{sec_standard} /= 4.0;
     $status->{sec_hard} /= 4.0;
     $status->{sec_standard} = 1 if $status->{sec_standard} < 1;
     $status->{sec_hard} = 1 if $status->{sec_hard} < 1;
-    $status->{sec_standard} = $status->{sec_hard}
-      = ($config->{sec_limit} + $config->{sec_limit_up})*2+1
-	if (! $config->{ponder});
   }
   printf STDERR "newposition %d turn %s (%s) phase %d time %.1fs (%.1fs)\n",
     $status->{id}, $status->{board}->{turn}, $status->{my_color},
       $status->{phase}, $status->{sec_standard}, $status->{sec_hard};
+  write_line($status->{client}, sprintf("go byoyomi %d", POSIX::ceil($status->{sec_hard}*1000)))
+    if ($config->{ponder} || $status->{phase} != phase_puzzling);
 }
 
 sub valid_usi_move ($) {
@@ -485,7 +487,7 @@ sub handle_timer ($) {
       new_position($status);
     }
     elsif ($status->{phase} == phase_puzzling) {
-      if ($move !~ /^%/) {
+      if ($move !~ /^%/ && ! defined $status->{ponder}->{$move}) {
 	# start pondering
 	$status->{phase} = phase_pondering;
 	$status->{ponder}->{current} = $move;
