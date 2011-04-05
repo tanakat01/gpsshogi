@@ -1271,7 +1271,7 @@ int main(int argc, char **argv)
   }
   if (vm.count("version")) {
     std::cout << "gpsusi " << gpsshogi::gpsshogi_revision << "\n\n"
-      << "Copyright (C) 2003-2009 Team GPS, the University of Tokyo.\n";
+      << "Copyright (C) 2003-2011 Team GPS.\n";
     return 0;
   }
   osl::OslConfig::setMemoryUsePercent(memory_use_percent);
@@ -1282,6 +1282,13 @@ int main(int argc, char **argv)
   if (vm.count("benchmark")
       || vm.count("benchmark-single")
       || num_benchmark) {
+#ifdef OSL_SMP
+    if (num_cpus > 0 && num_cpus != OslConfig::numCPUs()
+	&& ! vm.count("profile")) {
+      std::cerr << "set num-cpus " << OslConfig::numCPUs() << " => " << num_cpus << "\n";
+      OslConfig::setNumCPUs(num_cpus);
+    }
+#endif
     eval::ml::OpenMidEndingEval::setUp();
     progress::ml::NewProgress::setUp();
     rating::StandardFeatureSet::instance();
@@ -1314,10 +1321,6 @@ int main(int argc, char **argv)
     std::cerr << "set num-cpus " << OslConfig::numCPUs() << " => " << num_cpus << "\n";
     OslConfig::setNumCPUs(num_cpus);
   }
-#endif
-#if OSL_WORDSIZE == 32
-  if (! OslConfig::isMemoryLimitEffective())
-    osl::OslConfig::setNumCPUs(std::min(2, osl::OslConfig::numCPUs()));
 #endif
   setvbuf(stdout, NULL, _IONBF, 0);
   setvbuf(stdin, NULL, _IONBF, 0);

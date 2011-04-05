@@ -130,7 +130,7 @@ void play(int argc,char **argv)
   }
   if (vm.count("version")) {
     std::cout << "gpsshogi " << gpsshogi::gpsshogi_revision << "\n\n"
-      << "Copyright (C) 2003-2009 Team GPS, the University of Tokyo.\n";
+      << "Copyright (C) 2003-2009 Team GPS.\n";
     return;
   }
 
