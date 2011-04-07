@@ -500,6 +500,7 @@ sub type_server () { return "Server"; }
 sub type_client () { return "client"; }
 sub keep_alive () { return 90; }
 sub default_timeout () { return 0.1; }
+sub sec_margin_csa () { return 0.5; }
 
 ### initialize
 my ($sec,$min,$hour,$mday,$mon,$year) = localtime(time);
@@ -702,6 +703,8 @@ sub new_position ($) {
     $status->{sec_standard} = 1 if $status->{sec_standard} < 1;
     $status->{sec_hard} = 1 if $status->{sec_hard} < 1;
   }
+  $status->{sec_standard} = POSIX::floor($status->{sec_standard}) + sec_margin_csa;
+  $status->{sec_hard} = POSIX::floor($status->{sec_hard}) + sec_margin_csa;
   printf STDERR "newposition %d turn %s (%s) phase %d time %.1fs (%.1fs)\n",
     $status->{id}, $status->{board}->{turn}, $status->{my_color},
       $status->{phase}, $status->{sec_standard}, $status->{sec_hard};
