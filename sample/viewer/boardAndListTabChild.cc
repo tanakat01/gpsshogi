@@ -45,7 +45,7 @@ void BoardAndListTabChild::updateBoard(Q3ListViewItem *li)
   {
     moves.push_back(item->getMove());
   }
-  osl::NumEffectState& newState(initialState);
+  osl::NumEffectState newState(initialState);
   osl::Move last_moved;
   for (int i = moves.size() - 1; i >= 0; i--)
   {

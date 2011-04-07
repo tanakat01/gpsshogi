@@ -11,6 +11,7 @@ use threads::shared;
 
 my $probe_enabled_default = 1;
 my $probe_enabled = 1;
+my $temporal_full_root_search = undef;
 my $probe_msec_max = 15*1000;
 my $kachi_enabled = 1;
 my $ssh_interval = 0.2;
@@ -153,10 +154,10 @@ sub input ($$) {
     print STDERR "$1\n";
   }
   elsif ($line =~ /^go/) {
-    $probe_enabled = $probe_enabled_default;
+    $temporal_full_root_search = undef;
     if ($line =~ /^go byoyomi (\d+)/ && $1 < $probe_msec_max) {
       print $job_queue "probe disabled since byoyomi $1 < $probe_msec_max\n";
-      $probe_enabled = undef;
+      $temporal_full_root_search = 1;
     }
     $this->{pid}++;
     printf $job_queue "GO pid %d\n", $this->{pid};
@@ -225,7 +226,7 @@ sub start_search ($) {
   $this->go_all;
   $this->{last_output} = $this->{start_time} = $this->{root}->{start_time}
     = StopWatch::current_time;
-  if ($this->num_slaves == 1) {
+  if ($this->num_slaves == 1 || $temporal_full_root_search) {
     my $job = {pid=>$this->{pid}, command=>"go", position=>$this->{position}};
     $this->{last_job}->{1} = $job;
     $this->{in}->{1}->enqueue($job);
@@ -712,6 +713,7 @@ sub finish ($) {
       $this->{objects}->{$id}->detach;
     }
   }
+  sleep 1;
 }
 
 sub show_status ($) {

@@ -34,6 +34,7 @@ unless ($logdir) {
 sub try_read ($);
 sub go_benchmark ($);
 
+die "configuration not found: \"$config_file\"" unless -r $config_file;
 my @master_and_slave = TreeSearch::read_config($config_file,1);
 $num_slaves = @master_and_slave-1 if ($num_slaves < 0);
 if ($benchmark_file && ! -r $benchmark_file) {
