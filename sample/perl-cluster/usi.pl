@@ -2560,6 +2560,7 @@ sub finish ($) {
       $this->{objects}->{$id}->detach;
     }
   }
+  sleep 1;
 }
 
 sub show_status ($) {
