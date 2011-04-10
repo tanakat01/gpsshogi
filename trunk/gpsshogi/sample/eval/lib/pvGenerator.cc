@@ -27,6 +27,7 @@ int gpsshogi::KisenAnalyzer::quiesce_depth = 4;
 int gpsshogi::KisenAnalyzer::use_percent = 100;
 bool gpsshogi::KisenAnalyzer::compare_pass = false;
 bool gpsshogi::KisenAnalyzer::bonanza_compatible_search = false;
+int gpsshogi::KisenAnalyzer::window_asymmetry = 1;
 int gpsshogi::PVGenerator::limit_sibling = 0;
 
 gpsshogi::KisenAnalyzer::
@@ -463,8 +464,9 @@ PVGenerator::searchSiblings(Quiesce& quiesce, int width,
   }
   if (abs(best_value) == quiesce.infty(BLACK))
     return PVCheckmate;
-  const int alpha = best_value - width, beta = best_value + width; // swapped in quiesce if needed
   const int turn_sign = (state.turn() == BLACK) ? 1 : -1;
+  const int alpha = best_value - width*turn_sign/window_asymmetry;
+  const int beta = best_value + width*turn_sign;
   best_value *= turn_sign;
   const int best_piece = best_pv.pieceValueOfTurn();
   // search other moves

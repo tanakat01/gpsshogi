@@ -71,7 +71,7 @@ int main(int argc, char **argv)
   int cross_start;
   int max_progress;
   bool high_rating_only, compare_pass;
-  int quiesce_depth, use_percent, limit_sibling;
+  int normal_depth=2, quiesce_depth, use_percent, limit_sibling;
 
   options.add_options()
     ("num-records,n",
@@ -231,8 +231,11 @@ int main(int argc, char **argv)
   }
   PVGenerator::setLimitSibling(limit_sibling);
   PVGenerator::setQuiesceDepth(quiesce_depth);
+  PVGenerator::setNormalDepth(normal_depth);
   PVGenerator::setUsePercent(use_percent);
   PVGenerator::setComparePass(compare_pass);
+  if (loss_function == "hinge")
+    PVGenerator::setWindowAsymmetry(4);
   if (rotate_record_mode) {
     std::string work_filename = "working.kif";
     rotate_record.reset(new RotateRecord(kisen_filenames[0], num_records, work_filename, kisen_start));

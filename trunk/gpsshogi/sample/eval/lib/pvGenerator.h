@@ -58,7 +58,7 @@ namespace gpsshogi
     OtherConfig config;
     Result *result;
     static int normal_depth, quiesce_depth;
-    static int use_percent;
+    static int use_percent, window_asymmetry;
     static bool compare_pass;
     static bool bonanza_compatible_search;
   public:
@@ -121,6 +121,7 @@ namespace gpsshogi
     }
     static void setUsePercent(int new_percent) { use_percent = new_percent; }
     static void setComparePass(bool new_compare) { compare_pass = new_compare; }
+    static void setWindowAsymmetry(int new_value) { window_asymmetry = new_value; }
 
     typedef std::pair<int,PVVector> value_and_pv_t;
     typedef osl::vector<value_and_pv_t> values_t;
