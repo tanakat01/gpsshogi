@@ -35,7 +35,7 @@ namespace gpsshogi
     CArray<PieceMask,2> pin;
     Move threatmate_move;
     Square8 sendoffs;
-    typedef FixedCapacityVector<PinnedGeneral,32> pinned_gs_t;
+    typedef FixedCapacityVector<PinnedGeneral,64> pinned_gs_t;
     CArray<pinned_gs_t,2> exchange_pins;
     CArray<bool,2> move_candidate_exists; // king => bool
     CArray<std::pair<Piece,Square>,2> checkmate_defender;

@@ -140,6 +140,7 @@ namespace gpsshogi
     }
 
     const NumEffectState *state() const { return &history_state.state(); }
+    Move makeTakeBack(Move last_move) const;
   };
   std::ostream& operator<<(std::ostream&, const gpsshogi::PVVector&);
 }

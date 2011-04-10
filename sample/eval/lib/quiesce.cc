@@ -272,6 +272,23 @@ Quiesce::generateTakeBack(MoveVector& out, Square to) const
   selectSeePlus(*state(), moves, out);
 }
 
+osl::Move gpsshogi::
+Quiesce::makeTakeBack(Move last_move) const
+{
+  if (! last_move.isNormal())
+    return Move();
+  const NumEffectState& state = *this->state();
+  const Player turn = state.turn();
+  Piece p = state.findCheapAttack(turn, last_move.to());
+  if (! p.isPiece() || state.pin(turn).test(p.number()))
+    return Move();
+  const bool promotable = last_move.to().canPromote(turn)
+    && canPromote(p.ptype());
+  return Move(p.square(), last_move.to(),
+	      promotable ? promote(p.ptype()) : p.ptype(),
+	      last_move.ptype(), promotable, turn);
+}
+
 void gpsshogi::
 Quiesce::generateEscapeFromLastMove(MoveVector& moves, Move last_move) const
 {
@@ -421,25 +438,33 @@ Quiesce::search(int alpha, int beta, int depth_left)
   }
 
   // search specials
-  FixedCapacityVector<Move,2> first_moves;
+  FixedCapacityVector<Move,4> first_moves;
   if (record->best_move.isNormal())
     if (full_search_depth_left 
 	|| (! bonanzaCompatible() && depth_left > 0
 	    && (history.size() - root_history_size <= root_depth_left+2)
 	    && (eval::See::see(*state(), record->best_move) >= 0)))
       first_moves.push_back(record->best_move);
-  if (first_moves.empty() && full_search_depth_left && !history.empty()) {
+  if (full_search_depth_left && !history.empty()) {
     Move bigram_killer = bigram_table.find(*state(), history.back());
-    if (bigram_killer.isNormal())
+    if (bigram_killer.isNormal() && !first_moves.isMember(bigram_killer))
       first_moves.push_back(bigram_killer);
   }
+  Move takeback = makeTakeBack(last_move);
+  if (takeback.isNormal()
+      && eval::See::see(*state(), takeback) >= 0
+      && ! first_moves.isMember(takeback)) {
+    assert(state()->isAlmostValidMove<false>(takeback));
+    first_moves.push_back(takeback);
+  }
   Move killer_move = killers[history.size()-root_history_size];
-  if (! bonanzaCompatible() && killer_move.isNormal()
+  if (killer_move.isNormal()
       && state()->isAlmostValidMove<false>(killer_move)
       && (full_search_depth_left 
-	  || (depth_left > 0 
+	  || (! bonanzaCompatible() && depth_left > 0 
 	      && eval::See::see(*state(), killer_move) > 0)))
-    first_moves.push_back(killer_move);
+    if (! first_moves.isMember(killer_move))
+      first_moves.push_back(killer_move);
   for (size_t i=0; i<first_moves.size(); ++i) {
     const Move m = first_moves[i];
     const int reduction = m.isPass() ? 2 : 1;

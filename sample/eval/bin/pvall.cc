@@ -111,6 +111,8 @@ int main(int argc, char **argv)
   move_probability::StandardFeatureSet::instance();
   PVGenerator::setNormalDepth(full_width_depth);
   PVGenerator::setQuiesceDepth(quiesce_depth);
+  // if (loss_function == "hinge")
+    PVGenerator::setWindowAsymmetry(4);
 
   if (csa_filename != "") {
     CsaFile file(csa_filename);
