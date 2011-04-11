@@ -649,7 +649,8 @@ sub read_line ($@) {
 
 sub assign_time ($) {
   my ($status) = @_;
-  my $left = $config->{sec_limit} - $status->{time_used}->{$status->{board}->{turn}};
+  my $turn_used = $status->{time_used}->{$status->{board}->{turn}};
+  my $left = $config->{sec_limit} - $turn_used;
   if ($left < $config->{sec_limit_up}*2) {
     $status->{sec_standard} = $status->{sec_hard}
       = $config->{sec_limit_up};
@@ -676,9 +677,44 @@ sub assign_time ($) {
     return;
   }
   my $t = ($nmoves < 125) ? (125 - $nmoves)/2+1 : 10;
-  my $a = 1.0*($left - 60) / $t + 1;
+  my $a = 0.8*($left - 60) / $t + 1;
   $status->{sec_standard} = $a;
   $status->{sec_hard} = $a*2.5 < ($left-60) ? $a*2.5 : ($left-60);
+
+  # adjustment
+  my $my_used = $status->{time_used}->{$status->{my_color}};
+  if ($status->{board}->{turn} ne $status->{my_color}) {
+    if ($my_used > $turn_used && $status->{sec_standard} > 4.0) {
+      $status->{sec_standard} = 4.0;
+      $status->{sec_hard} = 4.0;
+      print STDERR "decreased prediction time to 4s since $my_used > $turn_used\n";
+    }
+  }
+  if ($status->{board}->{turn} eq $status->{my_color}
+      && $my_used > $config->{sec_limit}*0.2
+      && $status->{sec_standard} > 5.0) {
+    my $op_color = ($status->{my_color} eq '+') ? '-' : '+';
+    my $op_used = $status->{time_used}->{$op_color};
+    my $op_left = $config->{sec_limit} - $op_used;
+    my $coef = 0;
+    if ($op_left*0.5 > $left) {
+      $coef = 0.5;
+    } elsif ($op_left*0.7 > $left) {
+      $coef = 0.4;
+    } elsif ($op_left*0.8 > $left) {
+      $coef = 0.3;
+    } elsif ($op_left*0.9 > $left) {
+      $coef = 0.2;
+    } elsif ($op_left > $left) {
+      $coef = 0.1;
+    }
+    if ($coef > 0) {
+      printf STDERR "decreased search time by %d%% (%.1fs)\n",
+	100*$coef, $status->{sec_standard} * $coef;
+      $status->{sec_standard} *= (1-$coef);
+      $status->{sec_hard} *= (1-$coef);
+    }
+  }
 }
 
 sub new_position ($) {
