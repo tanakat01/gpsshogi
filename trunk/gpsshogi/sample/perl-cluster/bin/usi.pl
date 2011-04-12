@@ -10,8 +10,10 @@ use module::TreeSearch;
 use module::CsaBoard;
 use IO::Select;
 
+$| = 1;
+
 my $options = {};
-getopts('a:c:f:l:N:S:s:v:n:DB:P:R:L:K', $options);
+getopts('a:c:f:l:N:S:s:v:n:DB:P:R:L:KW:', $options);
 my $num_slaves = $options->{N} || -1;
 my $verbose = $options->{v} || 0;
 my $config_file = $options->{c} || "config";
@@ -23,8 +25,9 @@ my $book_depth = $options->{B} || 35;
 my $root_width_option = $options->{R} || 2;
 my $leaf_width_option = $options->{L} || 3;
 my $probe_msec_option = $options->{P} || 1000;
+my $sleep_before_exit = $options->{W} || 1;
 TreeSearch::enableKachi(0) if $options->{K};
-TreeSearch::setSSHInterval($options->{s} || 0.1);
+TreeSearch::setSSHInterval($options->{s} || 1);
 my $logdir = $options->{l};
 unless ($logdir) {
     my ($sec,$min,$hour,$mday,$mon,$year) = localtime(time);
@@ -59,6 +62,7 @@ while ($benchmark_file || ($line = <>)) {
     $search->set_probe_msec($probe_msec_option);
     TreeNode::setLeafWidth($leaf_width_option);
     TreeNode::setRootWidth($root_width_option);
+    print STDERR "readyok\n";
     print "readyok\n";
     last;
   }
@@ -72,20 +76,35 @@ INPUT: while (1) {
   my $record_move = undef;
   $record_move = go_benchmark($benchmark_file) if $benchmark_file;
   my $start_time = StopWatch::current_time;
+  my $scheduled_stop = 0;
+  $scheduled_stop = $start_time + $benchmark_seconds*1000
+    if ($benchmark_file && $benchmark_seconds);
  PROBLEM: while (1) {
     if (! $wait_bestmove) {
       if (my $line = try_read(0.1)) {
 	last INPUT if ($line =~ /quit/);
+	$scheduled_stop = 0
+	  if ($line =~/stop/);
+	if ($line =~ /echo\s+(.*)/) {
+	    print $1."\n";
+	    next;
+	}
 	$search->input($line);
-	$go_count++ if ($line =~ /^go/);
+	if ($line =~ /^go/) {
+	  if ($line =~ /^go\s+byoyomi\s+(\d+)/) {
+	    $scheduled_stop = StopWatch::current_time + $1;
+	  }
+	  $go_count++ unless $line =~ /^go mate/;
+	}
 	$wait_bestmove = ($bestmove_count < $go_count) if ($line =~ /^stop/);
       }
     }
     while ($search->has_output) {
       my $ret = $search->process_output;
-      next unless $ret;
+      last unless $ret;
       print $ret."\n";
       if ($ret =~ /^bestmove\s+(.*)/) {
+	$scheduled_stop = 0;
 	$bestmove_count++;
 	$wait_bestmove = undef;
 	if ($record_move) {
@@ -99,21 +118,23 @@ INPUT: while (1) {
 	  last INPUT;
 	}
       }
+      next;
     }
     my $now = StopWatch::current_time;
     $search->idle_test
       if ($now > $search->{last_output}+1200);
-    if ($benchmark_file && $benchmark_seconds
-	&& $now > $start_time+$benchmark_seconds*1000
+    if ($scheduled_stop > 0 && $now > $scheduled_stop
 	&& !$wait_bestmove) {
       $wait_bestmove = 1;
-      print "stop\n";
+      print STDERR "scheduled stop by usi.pl\n";
       $search->input("stop");
+      $scheduled_stop = 0;
     }
   }
 }
 print STDERR "finish\n";
 $search->finish;
+sleep $sleep_before_exit;
 
 sub try_read ($) {
   my ($timeout) = @_;

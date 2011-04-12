@@ -9,6 +9,7 @@ getopts('c:R', $options);
 my $config_file = $options->{c} || "config";
 my $run = $options->{R};
 my $command = join(' ', @ARGV);
+my $prevhost = "";
 open (IN, $config_file) || die "open $! $config_file";
 while (<IN>) {
   chomp;
@@ -18,8 +19,9 @@ while (<IN>) {
     my $host=$2;
     print STDERR "ssh $host $command\n";
     system ("/usr/bin/ssh", "$host", $command)
-	if ($run);
+	if ($run && $prevhost ne $host);
     $count{$host}++;
+    $prevhost = $host;
   } elsif (/[^a-z]ssh[^a-z]/) {
     warn "unexpected ssh line $_";
   }

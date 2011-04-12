@@ -456,7 +456,7 @@ sub go_probe ($$) {
     my $bestmove = $ret->{pv}->[0];
     my $ignore = $config->{ignores} && grep { $_ eq $bestmove } @{$config->{ignores}};
     if ($ignore) {
-      warn "ignored $bestmove";
+      warn "ignored $bestmove, id = $this->{id}";
     } else {
       my $info = sprintf "info score cp %d nodes %d pv %s",
 	$ret->{value}*$position->turn_sign(), $ret->{nodecount}, join(' ',@{$ret->{pv}});
@@ -471,7 +471,7 @@ sub go_probe ($$) {
   }
   if ($ret->{bestmove} && $config->{ignores}
       && grep { $_ eq $ret->{bestmove} } @{$config->{ignores}}) {
-    warn "ignored ".$ret->{bestmove};
+    warn "ignored ".$ret->{bestmove}.", id = $this->{id}";
     $ret->{bestmove} = "resign";
   }
   unless ($ret->{bestmove}) {

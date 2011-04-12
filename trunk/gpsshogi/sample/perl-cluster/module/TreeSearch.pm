@@ -92,8 +92,8 @@ sub new ($$$$) {
   @slave_status = map {0} (0..$num_slaves);
   foreach my $i (1..$num_slaves) {
     Time::HiRes::sleep $ssh_interval
-	if ($i > 1 && $programs[$i] =~ /ssh\s+/
-	    && $programs[$i-1] =~ /ssh\s+/);
+	if ($i > 1 && $programs[$i] =~ /(ssh\s+|usi\.pl)/
+	    && $programs[$i-1] =~ /(ssh\s+|usi\.pl)/);
     my $in = new Thread::Queue;
     $this->{in}->{$i} = $in;
     $this->{objects}->{$i}
@@ -104,7 +104,7 @@ sub new ($$$$) {
   }
   bless $this;
   while (1) {
-    print "waiting ".count_ready()." / ".$num_slaves."\n";
+    print STDERR "waiting ".count_ready()." / ".$num_slaves."\n";
     if ($num_slaves - count_ready() < 3) {
       print STDERR join("", map { "  ".$_." ".$programs[$_]."\n" } enum_uninitialized());
     } elsif ($num_slaves - count_ready() < 10) {
@@ -153,21 +153,43 @@ sub input ($$) {
   elsif ($line =~ /^echo\s+(.*)/) {
     print STDERR "$1\n";
   }
+  elsif ($line =~ /^go\s+mate(\s?(\d+))/) {
+    my $msec = $2 || $probe_msec;
+    my $position = new UsiPosition($this->{position});
+    $this->{masterusi}->set_position($position);
+    my ($ret, $moves) = $this->{masterusi}->gomate(msec=>$msec);
+    if ($ret ne "checkmate") {
+      print "checkmate $ret\n";
+    } else {
+      printf "checkmate %s\n", join(' ', @$moves);
+    }
+  }
   elsif ($line =~ /^go/) {
+    my $position = new UsiPosition($this->{position});
+    $this->{masterusi}->set_position($position);
     $temporal_full_root_search = undef;
     if ($line =~ /^go byoyomi (\d+)/ && $1 < $probe_msec_max) {
       print $job_queue "probe disabled since byoyomi $1 < $probe_msec_max\n";
       $temporal_full_root_search = 1;
     }
     $this->{pid}++;
-    printf $job_queue "GO pid %d\n", $this->{pid};
-    my $position = new UsiPosition($this->{position});
-    $this->{masterusi}->set_position($position);
+    printf $job_queue "GO pid %d with $line\n", $this->{pid};
+    my $gobook = $line =~ /^go book/;
+    my $godeclarewin = $line =~ /^go declare_win/;
     my $bookmove = $position->move_count < $this->{book_depth}
       ? $this->{masterusi}->gobook($this->{book_depth}) : "pass";
-    $bookmove = $this->{masterusi}->godeclarewin()
-      if ($bookmove =~ /(resign|pass)/ && $kachi_enabled);
-    if ($bookmove !~ /(resign|pass)/) {
+    my $declaremove =
+      $kachi_enabled ? $this->{masterusi}->godeclarewin() : "pass";
+    my $bestmove = undef;
+    if ($gobook) {
+      $bestmove = $bookmove;
+    } elsif ($godeclarewin) {
+      $bestmove = $declaremove;
+    } else {
+      $bestmove = $bookmove if $bookmove !~ /(resign|pass)/;
+      $bestmove = $declaremove if $declaremove !~ /(resign|pass)/;
+    }
+    if ($bestmove) {
       $this->{out}->enqueue({pid=>$this->{pid}, id=>0, line => "bestmove $bookmove", position=>$this->{position}});
       $this->{nosearch}->{$this->{pid}} = 1;
       $this->{probing}->{$this->{pid}} = {};
@@ -198,6 +220,16 @@ sub input ($$) {
   elsif ($line =~ /^ignore_moves\s+(.*)/) {
     $this->{root}->{ignore_moves} = [split(/\s+/,$1)];
   }
+  elsif ($line =~ /^genmove_probability/) {
+    my $position = new UsiPosition($this->{position});
+    $this->{masterusi}->set_position($position);
+    my $moves = $this->{masterusi}->genmove_probability();
+    printf "genmove_probability %s\n",
+      join(' ', map { "$_->[0] $_->[1]" } sort { $a->[1] <=> $b->[1] } map { [$_, $moves->{$_}] } keys %$moves);
+  }
+  elsif ($line =~ /^setoption.*/) {
+    print $job_queue "ignored $line\n";
+  }
   else {
     print $job_queue "\nerror $line\n";
     die $line;
@@ -220,6 +252,7 @@ sub start_search ($) {
   elsif ($this->{root}->move_count == 1) {
     $this->{nosearch}->{$this->{pid}} = 1;
     my ($move) = keys %{$this->{root}->{moves}};
+    print "info string forced move at the root: $move\n"; # better to enqueue
     $this->{out}->enqueue({pid=>$this->{pid}, id=>0, line => "bestmove $move", position=>$this->{position}});
     return;
   }
@@ -228,6 +261,8 @@ sub start_search ($) {
     = StopWatch::current_time;
   if ($this->num_slaves == 1 || $temporal_full_root_search) {
     my $job = {pid=>$this->{pid}, command=>"go", position=>$this->{position}};
+    $job->{ignores} = [ @{$this->{root}->{ignore_moves}} ]
+      if ($this->{root}->{ignore_moves});
     $this->{last_job}->{1} = $job;
     $this->{in}->{1}->enqueue($job);
   }
@@ -393,7 +428,7 @@ sub start_search_infinite ($$$$) {
 
 sub stop_all ($) {
   my ($this) = @_;
-  print STDERR "stop_all $this->{pid}\n";
+  print STDERR "stop_all pid = $this->{pid}\n";
   $this->{stopping_pid} = $this->{pid};
   TreeNode::setStopPID($this->{pid});
   foreach my $i ($this->slave_list) {
@@ -431,13 +466,23 @@ sub output_msg ($$) {
 sub output_root_bestmove ($$) {
   my ($this, $bestmove_msg) = @_;
   $this->{pid_done} = $this->{pid};
+  warn "$bestmove_msg" unless $bestmove_msg =~ /^bestmove\s+(.*)/;
+  my $bestmove = $1;
   unless ($this->{nosearch}->{$this->{pid_done}}) {
+    # ensure info score is shown for the selected move
+    print STDERR "bestmove is $bestmove, last bestmove is $this->{root}->{last_bestmove}\n";
+    print $this->{root}->usi_info_pv."\n" # better to enqueue
+      if $bestmove ne "resign";
+    # make all slaves sleep (stop all if needed)
     $this->add_job_separator;
     my $finish_count = count_ready();
     if ($finish_count < $this->num_slaves) {
       print STDERR "\nwait for all slaves $finish_count < ".$this->num_slaves."\n";
-      while ($finish_count < $this->num_slaves) {
-	$finish_count = count_ready();
+      $this->stop_all
+	unless defined $this->{stopping_pid}
+	  && $this->{stopping_pid} == $this->{pid};
+      while (($finish_count = count_ready()) < $this->num_slaves) {
+	sleep 0.1;
       }
     }
   }
@@ -458,7 +503,7 @@ sub process_search_output ($$$) {
   my ($this, $now, $ret) = @_;
   my $job_queue = $this->{job_queue};
   if ($ret->{pid} != $this->{pid} || $ret->{pid} <= $this->{pid_done}) {
-    warn "$ret->{pid} != $this->{pid} || $ret->{pid} <= $this->{pid_done}, id = $ret->{id}, $ret->{line}";
+    warn "delay: pid $this->{pid}/$this->{pid_done} returned $ret->{pid}, id = $ret->{id}, $ret->{line}";
     return;
   }
   die unless $ret->{line};
@@ -494,7 +539,12 @@ sub process_search_output ($$$) {
 	    $probe_root->{checkmate} || "-";
       print $job_queue $msg;
       if ($probe_root->has_checkmate_win) {
-	return $probe_root->update_checkmate_win;
+	my $msg = $probe_root->update_checkmate_win;
+	printf "info score cp %d nodes %d pv %s\n", # better to enque but...
+	  abs($this->{root}->win_value), # relative to player
+	    $this->node_sum, $1
+	      if ($msg =~ /^bestmove\s+(.*)/);
+	return $msg;
       }
       $this->split_node($probe_root);
     }
@@ -552,14 +602,16 @@ sub process_output ($) {
 		count_busy(), $this->num_slaves,
 		  1.0 * $this->node_sum/($now - $this->{root}->{start_time});
 	print $job_queue $msg."\n";
-	print STDERR $msg."\n"
-	  if (($this->{last_node_output}||-1) == $this->{last_output});
+	if (($this->{last_statistics_output}||0)+1000*10 < $now) {
+	  print STDERR $msg."\n";
+	  $this->{last_output}=$this->{last_statistics_output}=$now;
+	}
       }
-      if (($this->{last_node_output}||-1) == $this->{last_output}) {
-	$this->{last_output} = $now;
+      if (($this->{last_pv_output}||0)+1000*5 < $now) {
+	$this->{last_output} = $this->{last_pv_output} = $now;
 	return $this->{root}->usi_info_pv;
       } else {
-	$this->{last_node_output} = $this->{last_output} = $now;
+	$this->{last_output} = $now;
 	return "info nodes ".$this->node_sum." time ".($now - $this->{root}->{start_time})
 	  ." nps ".int($this->node_sum/(($now - $this->{root}->{start_time})/1000));
       }
