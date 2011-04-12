@@ -377,7 +377,13 @@ sub stop_and_wait_bestmove ($) {
 
 sub handle_server_message ($$) {
   my ($line, $status) = @_;
-  print { $status->{csa} } $line."\n" if $line !~ /^$/;
+  if ($line !~ /^$/) {
+    if ($line =~ /([+%-].*),(T\s?\d+)$/) {
+      print { $status->{csa} } $1."\n".$2."\n";
+    } else {
+      print { $status->{csa} } $line."\n";
+    }
+  }
   return if ($line =~ /^[#%]/ || $line =~ /^$/);
   $status->{timeout} = default_timeout;
   die unless ($line =~ /^([+-])(\d{4}\w{2})(,T(\d+))?/);
