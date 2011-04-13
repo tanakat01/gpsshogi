@@ -1358,7 +1358,8 @@ sub sort_moves ($) {
       print STDERR $msg;
       $this->{moves}->{$counter} = $this->log_prob($counter.'+');
     } else {
-      warn "counter $counter invalid at ".$this->csahistory_from_root;
+      warn "counter $counter invalid at ".$this->csahistory_from_root
+	if ($counter ne "pass");
       $counter = undef;
     }
   }
@@ -1380,7 +1381,7 @@ sub update_leaf ($$$) {
     return;
   }
   ### full root search
-  if (! $this->{parent} && !$ret->{ignores}) {
+  if (! $this->{parent} && (!$ret->{ignores} || $this->{full_root_search})) {
     if ($ret->{line} =~ /^bestmove\s+(.*)/) {
       $this->{final} = $1;
       return $ret->{line};
@@ -1389,8 +1390,9 @@ sub update_leaf ($$$) {
       my ($value, $pv) = ($1*$this->{sign}, $2);
       $this->{leaf} = {value=> $value, pv=>[split(/\s+/,$pv)], nodes=>$this->{nodes},
 		       update=>$now};
+      $this->{full_root_search_last_score} = $ret->{line};
     }
-    if ($ret->{line} =~ /pv\s+[0-9A-z]/) {
+    if ($ret->{line} =~ /^info\s+/) {
       return $ret->{line};
     }
     return undef;
@@ -1465,16 +1467,17 @@ sub update_leaf ($$$) {
 	    }
 	    return;
 	  }
-	  warn "bestmove changed without pv, id = $ret->{id} $bestmove" unless defined $value;
-	  if ($this->{other} && defined $this->{other}->{value}
-	      && $this->{other}->{value}*$this->{sign} <= -$value_checkmate_win) {
-	    warn "treat bestmove as resign";
-	    $value = $this->{other}->{value};
-	    $bestmove = "resign";
-	  } elsif ($bestmove eq "resign") {
+	  if ($bestmove eq "resign") {
 	    $value = -$this->win_value;
 	  } elsif ($bestmove eq "win") {
 	    $value = $this->win_value;
+	  } elsif ($this->{other} && defined $this->{other}->{value}
+		   && $this->{other}->{value}*$this->{sign} <= -$value_checkmate_win) {
+	    warn "treat bestmove $bestmove as resign";
+	    $value = $this->{other}->{value};
+	    $bestmove = "resign";
+	  } else {
+	    warn "bestmove changed without pv, id = $ret->{id} $bestmove";
 	  }
 	  die "$this->{other_maybe_forced} $bestmove, id = $ret->{id}"
 	    if $this->{other_maybe_forced};
@@ -1518,20 +1521,20 @@ sub update_leaf ($$$) {
 	    print $logger $msg."\n" if $logger;
 	    return;
 	  }
-	  warn "bestmove changed without pv, id = $ret->{id} $bestmove pid $ret->{pid}"
-	    unless defined $value;
-	  if ($this->{leaf} && defined $this->{leaf}->{value}
-	      && $this->{leaf}->{value}*$this->{sign} <= -$value_checkmate_win) {
-	    warn "treat bestmove as resign";
+	  if ($bestmove eq "resign") {
+	    $value = -$this->win_value;
+	  } elsif ($bestmove eq "win") {
+	    $value = $this->win_value;
+	  } elsif ($this->{leaf} && defined $this->{leaf}->{value}
+		   && $this->{leaf}->{value}*$this->{sign} <= -$value_checkmate_win) {
+	    warn "treat bestmove $bestmove as resign";
 	    $value = $this->{leaf}->{value};
 	    $bestmove = "resign";
+	  } else {
+	    warn "bestmove changed without pv, id = $ret->{id} $bestmove pid $ret->{pid}";
 	  }
 	  die "$this->{maybe_forced} $bestmove, id = $ret->{id}"
 	    if $this->{maybe_forced};
-	  $value = -$this->win_value
-	    if ($bestmove eq "resign" && ! defined $value);
-	  $value = $this->win_value
-	    if ($bestmove eq "win" && ! defined $value);
 	}
 	$this->{leaf} = {value=>$value, pv=>[$bestmove], nodes=>$this->{nodes} || 1,
 			 final=>1, update=>$now};
@@ -1627,7 +1630,7 @@ sub update ($$) {
 		    final=>$cpv->{final}, update=>$cpv->{update}});
     }
   }
-  $list = [sort { my ($va, $vb) = ($a->{value}*$this->{sign}, $b->{value}*$this->{sign});
+  $list = [sort { my ($va, $vb) = (int($a->{value}*$this->{sign}), int($b->{value}*$this->{sign}));
 		  ($va != $vb) ? $vb <=> $va : $b->{update} <=> $a->{update} } @$list];
   $this->{nodes} = $node_count;
   unless ($stop_pid >= $pid) {
@@ -1718,7 +1721,7 @@ sub update ($$) {
 	elsif ($stop_pid >= $pid
 	       && $this->{last_bestmove}
 	       && $this->{last_bestmove} ne $bestmove
-	       && $this->{last_bestmove} eq "resign") {
+	       && $this->{last_bestmove} ne "resign") {
 	  my $msg = sprintf
 	    "stick to last bestmove %s rather than %s after stop",
 	      $this->{last_bestmove}, $bestmove;
@@ -1744,12 +1747,14 @@ sub update ($$) {
 	$this->{last_bestmove} = $bestpv->{pv}->[0]
 	  if ($stop_pid < $pid || ! $this->{last_bestmove}
 	      || $this->{last_bestmove} eq "resign");
+	return undef
+	  if ($is_almost_final && $this->{almost_final_bestmove});
 	if ($is_almost_final) {
-	  my $msg = "almost final situation at root\n";
-	  print $logger $msg if $logger;
-	  print STDERR $msg;
 	  $almost_final_pid = $pid;
 	  $this->{almost_final_bestmove} = $bestpv->{pv}->[0];
+	  my $msg = "almost final situation at root by ".$this->{almost_final_bestmove}."\n";
+	  print $logger $msg if $logger;
+	  print STDERR $msg;
 	}
 	return $this->usi_info_pv;
       }
@@ -1758,14 +1763,32 @@ sub update ($$) {
   return undef;
 }
 
-sub usi_info_pv ($) {
-  my ($this) = @_;
-  my $bestpv = $this->{sorted_results}->[0];
+sub usi_info_pv ($@) {
+  my ($this, $bestmove) = @_;
+  return undef if $this->{full_root_search};
+  my $list = $this->{sorted_results};
+  my $bestpv = $list->[0];
   $bestpv = $this->{leaf} unless $bestpv;
   my $elapsed = StopWatch::current_time - $this->{start_time};
   unless ($bestpv->{pv}) {
     warn "pv not found";
     $bestpv->{pv} = ["resign"];
+  } elsif ($bestmove && $bestpv->{pv}->[0] ne $bestmove) {
+    for (my $i=1; $i<@{$list}+0; ++$i) {
+      if ($list->[$i]->{pv}
+	  && $list->[$i]->{pv}->[0] eq $bestmove) {
+	unless (int($list->[$i]->{value}) != int($bestpv->{value})) {
+	  my $msg =
+	    sprintf "different value for %s (%d) %d and %s (0) %d",
+	      $bestmove, $i, $list->[$i]->{value},
+		$bestpv->{pv}->[0], $bestpv->{value};
+	  warn $msg;
+	  print $logger $msg if $logger;
+	}
+	$bestpv = $list->[$i];
+	last;
+      }
+    }
   }
   sprintf "info time %d seldepth %d score cp %d nodes %d pv %s", $elapsed,
 	  @{$bestpv->{pv}}+0, $bestpv->{value} * $this->{sign}, $this->{nodes},
@@ -2004,8 +2027,8 @@ sub new ($$$$) {
   @slave_status = map {0} (0..$num_slaves);
   foreach my $i (1..$num_slaves) {
     Time::HiRes::sleep $ssh_interval
-	if ($i > 1 && $programs[$i] =~ /(ssh\s+|usi\.pl)/
-	    && $programs[$i-1] =~ /(ssh\s+|usi\.pl)/);
+	if ($i > 1 && $programs[$i] =~ /(ssh|usi\.pl)\s+/
+	    && $programs[$i-1] =~ /(ssh|usi\.pl)\s+/);
     my $in = new Thread::Queue;
     $this->{in}->{$i} = $in;
     $this->{objects}->{$i}
@@ -2102,7 +2125,8 @@ sub input ($$) {
       $bestmove = $declaremove if $declaremove !~ /(resign|pass)/;
     }
     if ($bestmove) {
-      $this->{out}->enqueue({pid=>$this->{pid}, id=>0, line => "bestmove $bookmove", position=>$this->{position}});
+      $this->{root}->{full_root_search} = 1;
+      $this->{out}->enqueue({pid=>$this->{pid}, id=>0, line => "bestmove $bestmove", position=>$this->{position}});
       $this->{nosearch}->{$this->{pid}} = 1;
       $this->{probing}->{$this->{pid}} = {};
     }
@@ -2172,6 +2196,7 @@ sub start_search ($) {
   $this->{last_output} = $this->{start_time} = $this->{root}->{start_time}
     = StopWatch::current_time;
   if ($this->num_slaves == 1 || $temporal_full_root_search) {
+    $this->{root}->{full_root_search} = 1;
     my $job = {pid=>$this->{pid}, command=>"go", position=>$this->{position}};
     $job->{ignores} = [ @{$this->{root}->{ignore_moves}} ]
       if ($this->{root}->{ignore_moves});
@@ -2383,8 +2408,8 @@ sub output_root_bestmove ($$) {
   unless ($this->{nosearch}->{$this->{pid_done}}) {
     # ensure info score is shown for the selected move
     print STDERR "bestmove is $bestmove, last bestmove is $this->{root}->{last_bestmove}\n";
-    print $this->{root}->usi_info_pv."\n" # better to enqueue
-      if $bestmove ne "resign";
+    print $this->{root}->usi_info_pv($bestmove)."\n" # better to enqueue
+      if ($bestmove !~ /(resign|win)/ && !$this->{root}->{full_root_search});
     # make all slaves sleep (stop all if needed)
     $this->add_job_separator;
     my $finish_count = count_ready();
@@ -2443,7 +2468,19 @@ sub process_search_output ($$$) {
   $this->{nodes}->{$ret->{id}} = $1
     if ($ret->{line} =~ /^info.*nodes\s+([0-9]+)/);
   my $msg = $node->update_leaf($ret, $this->{in});
-  if ($probe_root && ! $this->stopping) {
+  if ($probe_root && ! $probe_root->{parent} && $this->stopping
+      && $probe_root->probe_finished) {
+    unless ($msg && $msg =~ /^bestmove/) { # "go mate" responded the last
+      my $bestmove = $probe_root->{last_bestmove};
+      unless ($bestmove) {
+	warn "use resign for stopped probe";
+	$bestmove = "resign";
+      }
+      $msg = "bestmove $bestmove";
+    }
+    return $msg;
+  }
+  if ($probe_root && ! $this->stopping) { # ignore "bestmove" in $msg if probing
     if ($probe_root->probe_finished) {
       my $msg = sprintf "probe finish %s => %s (%s)\n",
 	$probe_root->csahistory_from_root || "root",
@@ -2455,7 +2492,7 @@ sub process_search_output ($$$) {
 	printf "info score cp %d nodes %d pv %s\n", # better to enque but...
 	  abs($this->{root}->win_value), # relative to player
 	    $this->node_sum, $1
-	      if ($msg =~ /^bestmove\s+(.*)/);
+	      if ($msg && $msg =~ /^bestmove\s+(.*)/);
 	return $msg;
       }
       $this->split_node($probe_root);
@@ -2472,10 +2509,10 @@ sub process_search_output ($$$) {
   return $msg;
 }
 
-sub process_output ($) {
-  my ($this) = @_;
+sub process_output ($@) {
+  my ($this,$blocking_wait) = @_;
   my $job_queue = $this->{job_queue};
-  while ($this->has_output) {
+  while ($this->has_output || $blocking_wait) {
     my $ret = $this->{out}->dequeue;
     my $now = StopWatch::current_time;
     my $msg = undef;
@@ -2504,7 +2541,7 @@ sub process_output ($) {
       $this->idle_test;
       $this->{last_output} = $now;
     }
-    {
+    unless ($this->{root}->{full_root_search}) {
       my @node_count = grep { $_->[1] >= 1.0 } map { [$_, $this->{nodes}->{$_}/1000.0] } sort {$this->{nodes}->{$b} <=> $this->{nodes}->{$a}} keys %{$this->{nodes}};
       if ($this->num_slaves >= 3 && ! $this->stopping && (@node_count+0 >= 3)) {
 	my $msg = sprintf "explored max %.1fk (%d) med %.1fk (%d) min %.1fk (%d) busy %d / %d nps %.1fk",
@@ -2519,7 +2556,8 @@ sub process_output ($) {
 	  $this->{last_output}=$this->{last_statistics_output}=$now;
 	}
       }
-      if (($this->{last_pv_output}||0)+1000*5 < $now) {
+      if (($this->{last_pv_output}||0)+1000*5 < $now
+	  && $this->{root}->{last_bestmove}) {
 	$this->{last_output} = $this->{last_pv_output} = $now;
 	return $this->{root}->usi_info_pv;
       } else {
@@ -2789,8 +2827,8 @@ INPUT: while (1) {
 	$wait_bestmove = ($bestmove_count < $go_count) if ($line =~ /^stop/);
       }
     }
-    while ($search->has_output) {
-      my $ret = $search->process_output;
+    while ($search->has_output || $wait_bestmove) {
+      my $ret = $search->process_output($wait_bestmove);
       last unless $ret;
       print $ret."\n";
       if ($ret =~ /^bestmove\s+(.*)/) {

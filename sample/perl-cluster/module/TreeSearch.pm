@@ -92,8 +92,8 @@ sub new ($$$$) {
   @slave_status = map {0} (0..$num_slaves);
   foreach my $i (1..$num_slaves) {
     Time::HiRes::sleep $ssh_interval
-	if ($i > 1 && $programs[$i] =~ /(ssh\s+|usi\.pl)/
-	    && $programs[$i-1] =~ /(ssh\s+|usi\.pl)/);
+	if ($i > 1 && $programs[$i] =~ /(ssh|usi\.pl)\s+/
+	    && $programs[$i-1] =~ /(ssh|usi\.pl)\s+/);
     my $in = new Thread::Queue;
     $this->{in}->{$i} = $in;
     $this->{objects}->{$i}
@@ -190,7 +190,8 @@ sub input ($$) {
       $bestmove = $declaremove if $declaremove !~ /(resign|pass)/;
     }
     if ($bestmove) {
-      $this->{out}->enqueue({pid=>$this->{pid}, id=>0, line => "bestmove $bookmove", position=>$this->{position}});
+      $this->{root}->{full_root_search} = 1;
+      $this->{out}->enqueue({pid=>$this->{pid}, id=>0, line => "bestmove $bestmove", position=>$this->{position}});
       $this->{nosearch}->{$this->{pid}} = 1;
       $this->{probing}->{$this->{pid}} = {};
     }
@@ -260,6 +261,7 @@ sub start_search ($) {
   $this->{last_output} = $this->{start_time} = $this->{root}->{start_time}
     = StopWatch::current_time;
   if ($this->num_slaves == 1 || $temporal_full_root_search) {
+    $this->{root}->{full_root_search} = 1;
     my $job = {pid=>$this->{pid}, command=>"go", position=>$this->{position}};
     $job->{ignores} = [ @{$this->{root}->{ignore_moves}} ]
       if ($this->{root}->{ignore_moves});
@@ -471,8 +473,8 @@ sub output_root_bestmove ($$) {
   unless ($this->{nosearch}->{$this->{pid_done}}) {
     # ensure info score is shown for the selected move
     print STDERR "bestmove is $bestmove, last bestmove is $this->{root}->{last_bestmove}\n";
-    print $this->{root}->usi_info_pv."\n" # better to enqueue
-      if $bestmove ne "resign";
+    print $this->{root}->usi_info_pv($bestmove)."\n" # better to enqueue
+      if ($bestmove !~ /(resign|win)/ && !$this->{root}->{full_root_search});
     # make all slaves sleep (stop all if needed)
     $this->add_job_separator;
     my $finish_count = count_ready();
@@ -531,7 +533,19 @@ sub process_search_output ($$$) {
   $this->{nodes}->{$ret->{id}} = $1
     if ($ret->{line} =~ /^info.*nodes\s+([0-9]+)/);
   my $msg = $node->update_leaf($ret, $this->{in});
-  if ($probe_root && ! $this->stopping) {
+  if ($probe_root && ! $probe_root->{parent} && $this->stopping
+      && $probe_root->probe_finished) {
+    unless ($msg && $msg =~ /^bestmove/) { # "go mate" responded the last
+      my $bestmove = $probe_root->{last_bestmove};
+      unless ($bestmove) {
+	warn "use resign for stopped probe";
+	$bestmove = "resign";
+      }
+      $msg = "bestmove $bestmove";
+    }
+    return $msg;
+  }
+  if ($probe_root && ! $this->stopping) { # ignore "bestmove" in $msg if probing
     if ($probe_root->probe_finished) {
       my $msg = sprintf "probe finish %s => %s (%s)\n",
 	$probe_root->csahistory_from_root || "root",
@@ -543,7 +557,7 @@ sub process_search_output ($$$) {
 	printf "info score cp %d nodes %d pv %s\n", # better to enque but...
 	  abs($this->{root}->win_value), # relative to player
 	    $this->node_sum, $1
-	      if ($msg =~ /^bestmove\s+(.*)/);
+	      if ($msg && $msg =~ /^bestmove\s+(.*)/);
 	return $msg;
       }
       $this->split_node($probe_root);
@@ -560,10 +574,10 @@ sub process_search_output ($$$) {
   return $msg;
 }
 
-sub process_output ($) {
-  my ($this) = @_;
+sub process_output ($@) {
+  my ($this,$blocking_wait) = @_;
   my $job_queue = $this->{job_queue};
-  while ($this->has_output) {
+  while ($this->has_output || $blocking_wait) {
     my $ret = $this->{out}->dequeue;
     my $now = StopWatch::current_time;
     my $msg = undef;
@@ -592,7 +606,7 @@ sub process_output ($) {
       $this->idle_test;
       $this->{last_output} = $now;
     }
-    {
+    unless ($this->{root}->{full_root_search}) {
       my @node_count = grep { $_->[1] >= 1.0 } map { [$_, $this->{nodes}->{$_}/1000.0] } sort {$this->{nodes}->{$b} <=> $this->{nodes}->{$a}} keys %{$this->{nodes}};
       if ($this->num_slaves >= 3 && ! $this->stopping && (@node_count+0 >= 3)) {
 	my $msg = sprintf "explored max %.1fk (%d) med %.1fk (%d) min %.1fk (%d) busy %d / %d nps %.1fk",
@@ -607,7 +621,8 @@ sub process_output ($) {
 	  $this->{last_output}=$this->{last_statistics_output}=$now;
 	}
       }
-      if (($this->{last_pv_output}||0)+1000*5 < $now) {
+      if (($this->{last_pv_output}||0)+1000*5 < $now
+	  && $this->{root}->{last_bestmove}) {
 	$this->{last_output} = $this->{last_pv_output} = $now;
 	return $this->{root}->usi_info_pv;
       } else {

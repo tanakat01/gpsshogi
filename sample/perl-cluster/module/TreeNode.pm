@@ -255,7 +255,8 @@ sub sort_moves ($) {
       print STDERR $msg;
       $this->{moves}->{$counter} = $this->log_prob($counter.'+');
     } else {
-      warn "counter $counter invalid at ".$this->csahistory_from_root;
+      warn "counter $counter invalid at ".$this->csahistory_from_root
+	if ($counter ne "pass");
       $counter = undef;
     }
   }
@@ -277,7 +278,7 @@ sub update_leaf ($$$) {
     return;
   }
   ### full root search
-  if (! $this->{parent} && !$ret->{ignores}) {
+  if (! $this->{parent} && (!$ret->{ignores} || $this->{full_root_search})) {
     if ($ret->{line} =~ /^bestmove\s+(.*)/) {
       $this->{final} = $1;
       return $ret->{line};
@@ -286,8 +287,9 @@ sub update_leaf ($$$) {
       my ($value, $pv) = ($1*$this->{sign}, $2);
       $this->{leaf} = {value=> $value, pv=>[split(/\s+/,$pv)], nodes=>$this->{nodes},
 		       update=>$now};
+      $this->{full_root_search_last_score} = $ret->{line};
     }
-    if ($ret->{line} =~ /pv\s+[0-9A-z]/) {
+    if ($ret->{line} =~ /^info\s+/) {
       return $ret->{line};
     }
     return undef;
@@ -362,16 +364,17 @@ sub update_leaf ($$$) {
 	    }
 	    return;
 	  }
-	  warn "bestmove changed without pv, id = $ret->{id} $bestmove" unless defined $value;
-	  if ($this->{other} && defined $this->{other}->{value}
-	      && $this->{other}->{value}*$this->{sign} <= -$value_checkmate_win) {
-	    warn "treat bestmove as resign";
-	    $value = $this->{other}->{value};
-	    $bestmove = "resign";
-	  } elsif ($bestmove eq "resign") {
+	  if ($bestmove eq "resign") {
 	    $value = -$this->win_value;
 	  } elsif ($bestmove eq "win") {
 	    $value = $this->win_value;
+	  } elsif ($this->{other} && defined $this->{other}->{value}
+		   && $this->{other}->{value}*$this->{sign} <= -$value_checkmate_win) {
+	    warn "treat bestmove $bestmove as resign";
+	    $value = $this->{other}->{value};
+	    $bestmove = "resign";
+	  } else {
+	    warn "bestmove changed without pv, id = $ret->{id} $bestmove";
 	  }
 	  die "$this->{other_maybe_forced} $bestmove, id = $ret->{id}"
 	    if $this->{other_maybe_forced};
@@ -415,20 +418,20 @@ sub update_leaf ($$$) {
 	    print $logger $msg."\n" if $logger;
 	    return;
 	  }
-	  warn "bestmove changed without pv, id = $ret->{id} $bestmove pid $ret->{pid}"
-	    unless defined $value;
-	  if ($this->{leaf} && defined $this->{leaf}->{value}
-	      && $this->{leaf}->{value}*$this->{sign} <= -$value_checkmate_win) {
-	    warn "treat bestmove as resign";
+	  if ($bestmove eq "resign") {
+	    $value = -$this->win_value;
+	  } elsif ($bestmove eq "win") {
+	    $value = $this->win_value;
+	  } elsif ($this->{leaf} && defined $this->{leaf}->{value}
+		   && $this->{leaf}->{value}*$this->{sign} <= -$value_checkmate_win) {
+	    warn "treat bestmove $bestmove as resign";
 	    $value = $this->{leaf}->{value};
 	    $bestmove = "resign";
+	  } else {
+	    warn "bestmove changed without pv, id = $ret->{id} $bestmove pid $ret->{pid}";
 	  }
 	  die "$this->{maybe_forced} $bestmove, id = $ret->{id}"
 	    if $this->{maybe_forced};
-	  $value = -$this->win_value
-	    if ($bestmove eq "resign" && ! defined $value);
-	  $value = $this->win_value
-	    if ($bestmove eq "win" && ! defined $value);
 	}
 	$this->{leaf} = {value=>$value, pv=>[$bestmove], nodes=>$this->{nodes} || 1,
 			 final=>1, update=>$now};
@@ -524,7 +527,7 @@ sub update ($$) {
 		    final=>$cpv->{final}, update=>$cpv->{update}});
     }
   }
-  $list = [sort { my ($va, $vb) = ($a->{value}*$this->{sign}, $b->{value}*$this->{sign});
+  $list = [sort { my ($va, $vb) = (int($a->{value}*$this->{sign}), int($b->{value}*$this->{sign}));
 		  ($va != $vb) ? $vb <=> $va : $b->{update} <=> $a->{update} } @$list];
   $this->{nodes} = $node_count;
   unless ($stop_pid >= $pid) {
@@ -615,7 +618,7 @@ sub update ($$) {
 	elsif ($stop_pid >= $pid
 	       && $this->{last_bestmove}
 	       && $this->{last_bestmove} ne $bestmove
-	       && $this->{last_bestmove} eq "resign") {
+	       && $this->{last_bestmove} ne "resign") {
 	  my $msg = sprintf
 	    "stick to last bestmove %s rather than %s after stop",
 	      $this->{last_bestmove}, $bestmove;
@@ -641,12 +644,14 @@ sub update ($$) {
 	$this->{last_bestmove} = $bestpv->{pv}->[0]
 	  if ($stop_pid < $pid || ! $this->{last_bestmove}
 	      || $this->{last_bestmove} eq "resign");
+	return undef
+	  if ($is_almost_final && $this->{almost_final_bestmove});
 	if ($is_almost_final) {
-	  my $msg = "almost final situation at root\n";
-	  print $logger $msg if $logger;
-	  print STDERR $msg;
 	  $almost_final_pid = $pid;
 	  $this->{almost_final_bestmove} = $bestpv->{pv}->[0];
+	  my $msg = "almost final situation at root by ".$this->{almost_final_bestmove}."\n";
+	  print $logger $msg if $logger;
+	  print STDERR $msg;
 	}
 	return $this->usi_info_pv;
       }
@@ -655,14 +660,32 @@ sub update ($$) {
   return undef;
 }
 
-sub usi_info_pv ($) {
-  my ($this) = @_;
-  my $bestpv = $this->{sorted_results}->[0];
+sub usi_info_pv ($@) {
+  my ($this, $bestmove) = @_;
+  return undef if $this->{full_root_search};
+  my $list = $this->{sorted_results};
+  my $bestpv = $list->[0];
   $bestpv = $this->{leaf} unless $bestpv;
   my $elapsed = StopWatch::current_time - $this->{start_time};
   unless ($bestpv->{pv}) {
     warn "pv not found";
     $bestpv->{pv} = ["resign"];
+  } elsif ($bestmove && $bestpv->{pv}->[0] ne $bestmove) {
+    for (my $i=1; $i<@{$list}+0; ++$i) {
+      if ($list->[$i]->{pv}
+	  && $list->[$i]->{pv}->[0] eq $bestmove) {
+	unless (int($list->[$i]->{value}) != int($bestpv->{value})) {
+	  my $msg =
+	    sprintf "different value for %s (%d) %d and %s (0) %d",
+	      $bestmove, $i, $list->[$i]->{value},
+		$bestpv->{pv}->[0], $bestpv->{value};
+	  warn $msg;
+	  print $logger $msg if $logger;
+	}
+	$bestpv = $list->[$i];
+	last;
+      }
+    }
   }
   sprintf "info time %d seldepth %d score cp %d nodes %d pv %s", $elapsed,
 	  @{$bestpv->{pv}}+0, $bestpv->{value} * $this->{sign}, $this->{nodes},
