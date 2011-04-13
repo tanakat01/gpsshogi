@@ -99,8 +99,8 @@ INPUT: while (1) {
 	$wait_bestmove = ($bestmove_count < $go_count) if ($line =~ /^stop/);
       }
     }
-    while ($search->has_output) {
-      my $ret = $search->process_output;
+    while ($search->has_output || $wait_bestmove) {
+      my $ret = $search->process_output($wait_bestmove);
       last unless $ret;
       print $ret."\n";
       if ($ret =~ /^bestmove\s+(.*)/) {
