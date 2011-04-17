@@ -542,6 +542,7 @@ sub update ($$) {
       }
     }
   }
+  return undef unless @$list+0;
   if ($this->{parent}		# special treatment at the root
       && ! defined $this->{win_move}
       && ! $all_final && ! $this->{probing} && $list->[0]->{final}
@@ -593,10 +594,10 @@ sub update ($$) {
     if ($update) {
       my $elapsed = $now-$this->{start_time};
       if (! $this->{probing}) {
-	my $summary = sprintf "\nroot update %.1fk %.2fs. nps %.1fk\n", $node_count/1000.0,
-	  $elapsed/1000.0, 1.0*$node_count/($now-$this->{start_time});
+	my $summary = sprintf "\nroot update %.1fk %.2fs. nps %.1fk children %d\n", $node_count/1000.0,
+	  $elapsed/1000.0, 1.0*$node_count/($now-$this->{start_time}),
+	    $this->{sorted_results} ? @{$this->{sorted_results}}+0 : 0;
 	$summary .= $this->child_summary(4);
-	$summary .= "\n";
 	print STDERR $summary
 	  if ($stop_pid < $pid
 	      && ((@{$this->{sorted_results}}+0) >= $this->child_count # todo: other
@@ -674,7 +675,7 @@ sub usi_info_pv ($@) {
     for (my $i=1; $i<@{$list}+0; ++$i) {
       if ($list->[$i]->{pv}
 	  && $list->[$i]->{pv}->[0] eq $bestmove) {
-	unless (int($list->[$i]->{value}) != int($bestpv->{value})) {
+	if (abs($list->[$i]->{value} - $bestpv->{value}) >= 1) {
 	  my $msg =
 	    sprintf "different value for %s (%d) %d and %s (0) %d",
 	      $bestmove, $i, $list->[$i]->{value},
@@ -820,6 +821,12 @@ sub child_summary ($$) {
   foreach my $i (0..@$list-1) {
     my $pv = $list->[$i];
     my $move = $pv->{pv}->[0];
+    unless ($move) {
+      warn sprintf "move undefined at %d in %s at %s",
+	$i, join(' ', map { ($pv->{pv}->[0]||"-").":".($pv->{value}||'?') } @$list),
+	  $this->csahistory_from_root;
+      next;
+    }
     my $is_other = ! $this->child($move);
     my $pv_with_rank = $this->csamoves_with_rank(@{$pv->{pv}});
     $summary .= sprintf "%10.1f (%2d) %s (%.1fk) %s %s\n", $pv->{value}/10.0,

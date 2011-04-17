@@ -57,6 +57,7 @@ sub type_client () { return "client"; }
 sub keep_alive () { return 90; }
 sub default_timeout () { return 0.1; }
 sub sec_margin_csa () { return 0.5; }
+sub important_message ($) { my ($m) = @_; return $m =~ /(stop|bestmove|go)/; }
 
 ### initialize
 my ($sec,$min,$hour,$mday,$mon,$year) = localtime(time);
@@ -168,6 +169,11 @@ sub write_line ($$) {
   print {$object->{log}} substr($object->{type}, 0, 1), "> $message\n";
   warn unless $ok;
   $object->{last_activity} = time if $ok;
+  if ($object->{type} eq type_server || important_message($message)) {
+    my ($sec,$min,$hour,$mday,$mon,$year) = localtime($object->{last_activity});
+    printf {$object->{log}} "' %d%02d%02d-%02d%02d%02d\n",
+      1900+$year,$mon+1,$mday,$hour,$min,$sec;
+  }
 }
 
 sub read_line ($@) {
@@ -190,6 +196,11 @@ sub read_line ($@) {
 	  if ($config->{verbose} || $object->{type} eq type_server || $line !~ /^info/
 	      || $line =~ /(string)/);
       $object->{last_activity} = time;
+      if ($object->{type} eq type_server || important_message($line)) {
+	my ($sec,$min,$hour,$mday,$mon,$year) = localtime($object->{last_activity});
+	printf {$object->{log}} "' %d%02d%02d-%02d%02d%02d\n",
+	  1900+$year,$mon+1,$mday,$hour,$min,$sec;
+      }
       return $line;
     }
     return undef if ($selector && ! $selector->can_read($timeout));

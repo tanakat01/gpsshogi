@@ -608,11 +608,11 @@ sub new ($$) {
   $this->{io} = $this->{logdir}."/"."io-".$this->{id}.".txt";
   $this->{stderr} = $this->{logdir}."/"."stderr-".$this->{id}.".txt";
   die "command not specified" unless $config->{command};
-  my $command = $config->{command}." 2> ".$this->{stderr};
+  my $command = $config->{command}." 2>> ".$this->{stderr};
   $this->{command} = $command;
   print STDERR "SYSTEM:execute $this->{id} '$command'\n";
   $this->{pid} = open2($this->{reader}, $this->{writer}, $command);
-  open($this->{logger}, "> ".$this->{io}) || die "open $!";
+  open($this->{logger}, ">> ".$this->{io}) || die "open $!";
   $this->{logger}->autoflush(1);
   bless $this;
 
@@ -626,6 +626,7 @@ sub new ($$) {
       $this->{options}->{$1} = $2;
     }
     last if $line =~ /^usiok/;
+    die "usiok failed" unless $line;
   }
   return $this;
 }
@@ -977,7 +978,7 @@ sub go_infinite ($$) {
   $this->set_position(new UsiPosition($config->{position}));
   $this->set_ignore_moves($config->{ignores}) if ($config->{ignores});
   $this->send("go infinite\n");
-  $last_received[$this->{id}] = StopWatch::current_time;
+  $last_received[$this->{id}] = $config->{ts_go} = StopWatch::current_time;
   my $timeout = 0.1;
   while ((my $line = $this->read($timeout)) || $timeout) {
     my $now = StopWatch::current_time;
@@ -1006,8 +1007,8 @@ sub go_infinite ($$) {
       $line = "bestmove resign" if ($line =~ /^bestmove\s+([^ ]+)/
 				    && grep { $_ eq $1 } @{$config->{ignores}} );
     }
-    $config->{out}->enqueue({%$config, line=>$line});
-    last if ($line =~ /bestmove/);
+    $config->{out}->enqueue({%$config, line=>$line, ts_received=>$now});
+    last if ($line =~ /^bestmove/);
   }
   return undef;
 }
@@ -1020,7 +1021,7 @@ sub go_probe ($$) {
   $config->{ts_go} = StopWatch::current_time;
   my $position = new UsiPosition($config->{position});
   my $ret = $this->fullsearch_onereply_extension($position, %$config);
-  $config->{ts_go_finish} = StopWatch::current_time;
+  $config->{ts_received} = StopWatch::current_time;
   if ($ret->{pv}) {
     my $bestmove = $ret->{pv}->[0];
     my $ignore = $config->{ignores} && grep { $_ eq $bestmove } @{$config->{ignores}};
@@ -1048,7 +1049,7 @@ sub go_probe ($$) {
     $ret->{bestmove} = "resign";
   }
   my $bestmove = sprintf "bestmove %s", $ret->{bestmove};
-  $config->{out}->enqueue({%$config, line=>$bestmove});
+  $config->{out}->enqueue({%$config, line=>$bestmove, ts_received=>StopWatch::current_time});
 }
 
 sub go_mate ($$) {
@@ -1060,7 +1061,7 @@ sub go_mate ($$) {
   my $position = new UsiPosition($config->{position});
   $this->set_position($position);
   my ($ret, $pv) = $this->gomate(%$config);
-  $config->{ts_go_finish} = StopWatch::current_time;
+  $config->{ts_received} = StopWatch::current_time;
   if (!defined $ret
       || ($ret eq "checkmate" && (!$pv||@{$pv}==0||!$pv->[0]))) {
     $ret = "timeout";
@@ -1068,7 +1069,7 @@ sub go_mate ($$) {
   }
   my $line = sprintf("checkmate %s",
 		     $ret eq "checkmate" ? $pv->[0] : $ret);
-  $config->{out}->enqueue({%$config, line=>$line});
+  $config->{out}->enqueue({%$config, line=>$line, ts_received=>StopWatch::current_time});
 }
 
 sub genmove ($) {
@@ -1645,6 +1646,7 @@ sub update ($$) {
       }
     }
   }
+  return undef unless @$list+0;
   if ($this->{parent}		# special treatment at the root
       && ! defined $this->{win_move}
       && ! $all_final && ! $this->{probing} && $list->[0]->{final}
@@ -1696,10 +1698,10 @@ sub update ($$) {
     if ($update) {
       my $elapsed = $now-$this->{start_time};
       if (! $this->{probing}) {
-	my $summary = sprintf "\nroot update %.1fk %.2fs. nps %.1fk\n", $node_count/1000.0,
-	  $elapsed/1000.0, 1.0*$node_count/($now-$this->{start_time});
+	my $summary = sprintf "\nroot update %.1fk %.2fs. nps %.1fk children %d\n", $node_count/1000.0,
+	  $elapsed/1000.0, 1.0*$node_count/($now-$this->{start_time}),
+	    $this->{sorted_results} ? @{$this->{sorted_results}}+0 : 0;
 	$summary .= $this->child_summary(4);
-	$summary .= "\n";
 	print STDERR $summary
 	  if ($stop_pid < $pid
 	      && ((@{$this->{sorted_results}}+0) >= $this->child_count # todo: other
@@ -1777,7 +1779,7 @@ sub usi_info_pv ($@) {
     for (my $i=1; $i<@{$list}+0; ++$i) {
       if ($list->[$i]->{pv}
 	  && $list->[$i]->{pv}->[0] eq $bestmove) {
-	unless (int($list->[$i]->{value}) != int($bestpv->{value})) {
+	if (abs($list->[$i]->{value} - $bestpv->{value}) >= 1) {
 	  my $msg =
 	    sprintf "different value for %s (%d) %d and %s (0) %d",
 	      $bestmove, $i, $list->[$i]->{value},
@@ -1923,6 +1925,12 @@ sub child_summary ($$) {
   foreach my $i (0..@$list-1) {
     my $pv = $list->[$i];
     my $move = $pv->{pv}->[0];
+    unless ($move) {
+      warn sprintf "move undefined at %d in %s at %s",
+	$i, join(' ', map { ($pv->{pv}->[0]||"-").":".($pv->{value}||'?') } @$list),
+	  $this->csahistory_from_root;
+      next;
+    }
     my $is_other = ! $this->child($move);
     my $pv_with_rank = $this->csamoves_with_rank(@{$pv->{pv}});
     $summary .= sprintf "%10.1f (%2d) %s (%.1fk) %s %s\n", $pv->{value}/10.0,
@@ -1956,7 +1964,7 @@ my $quit_all;
 #debug
 my $debug_stopping = 0;
 # verbosity in job_queue.txt
-my $log_all = 0;
+my $log_all = 1; #0;
 my $log_pv = 0;
 
 sub status_busy { 2; }
@@ -2010,7 +2018,7 @@ sub new ($$$$) {
 	       book_depth => 30, last_output => 0, probing => {},
 	       # slave management
 	       living_slaves => [(1..$num_slaves)],
-	       last_received => {},
+	       last_received => { any => 0 },
 	       nodes => {}, last_job => {} # for each search
 	     };
   (File::Path::mkpath($logdir) || die $!) unless -d $logdir;
@@ -2094,9 +2102,9 @@ sub input ($$) {
     $this->{masterusi}->set_position($position);
     my ($ret, $moves) = $this->{masterusi}->gomate(msec=>$msec);
     if ($ret ne "checkmate") {
-      print "checkmate $ret\n";
+      print $this->output_msg("checkmate $ret")."\n";
     } else {
-      printf "checkmate %s\n", join(' ', @$moves);
+      print $this->output_msg(sprintf "checkmate %s", join(' ', @$moves))."\n";
     }
   }
   elsif ($line =~ /^go/) {
@@ -2160,8 +2168,8 @@ sub input ($$) {
     my $position = new UsiPosition($this->{position});
     $this->{masterusi}->set_position($position);
     my $moves = $this->{masterusi}->genmove_probability();
-    printf "genmove_probability %s\n",
-      join(' ', map { "$_->[0] $_->[1]" } sort { $a->[1] <=> $b->[1] } map { [$_, $moves->{$_}] } keys %$moves);
+    $this->output_msg(sprintf "genmove_probability %s",
+      join(' ', map { "$_->[0] $_->[1]" } sort { $a->[1] <=> $b->[1] } map { [$_, $moves->{$_}] } keys %$moves))."\n";
   }
   elsif ($line =~ /^setoption.*/) {
     print $job_queue "ignored $line\n";
@@ -2188,7 +2196,7 @@ sub start_search ($) {
   elsif ($this->{root}->move_count == 1) {
     $this->{nosearch}->{$this->{pid}} = 1;
     my ($move) = keys %{$this->{root}->{moves}};
-    print "info string forced move at the root: $move\n"; # better to enqueue
+    print $this->output_msg("info string forced move at the root: $move")."\n"; # better to enqueue
     $this->{out}->enqueue({pid=>$this->{pid}, id=>0, line => "bestmove $move", position=>$this->{position}});
     return;
   }
@@ -2342,6 +2350,7 @@ sub start_search_infinite ($$$$) {
   $#moves = $num_slaves-2 # 1 for other
     if($#moves > $num_slaves-1);
   print $job_queue "SPLIT infinite ".join(',',@moves)."--".join(',',@$slaves)."\n";
+  my $current_time = StopWatch::current_time;
   foreach my $i (0..$#moves) {
     my $move = $moves[$i];
     my $id = $slaves->[$i];
@@ -2349,7 +2358,8 @@ sub start_search_infinite ($$$$) {
     my $new_position = $child->{position};
     print $job_queue "split $id ".$child->csahistory_from_root."\n";
     delete $this->{probing}->{$this->{pid}}->{$id};
-    my $job = {pid=>$this->{pid}, command=>"go", position=>$new_position->to_s};
+    my $job = {pid=>$this->{pid}, command=>"go", position=>$new_position->to_s,
+	      ts_enqueue=>$current_time};
     $this->{last_job}->{$id} = $job;
     $this->{in}->{$id}->enqueue($job);
   }
@@ -2357,7 +2367,8 @@ sub start_search_infinite ($$$$) {
     my $id = $slaves->[$num_slaves-1];
     print $job_queue "split $id ".$node->csahistory_from_root." (other)\n";
     delete $this->{probing}->{$this->{pid}}->{$id};
-    my $job = {pid=>$this->{pid}, command=>"go", position=>$node->{position}->to_s, ignores=>[@moves]};
+    my $job = {pid=>$this->{pid}, command=>"go", position=>$node->{position}->to_s, ignores=>[@moves],
+	       ts_enqueue=>$current_time};
     $this->{last_job}->{$id} = $job;
     $this->{in}->{$id}->enqueue($job);
   }
@@ -2407,8 +2418,9 @@ sub output_root_bestmove ($$) {
   my $bestmove = $1;
   unless ($this->{nosearch}->{$this->{pid_done}}) {
     # ensure info score is shown for the selected move
-    print STDERR "bestmove is $bestmove, last bestmove is $this->{root}->{last_bestmove}\n";
-    print $this->{root}->usi_info_pv($bestmove)."\n" # better to enqueue
+    print STDERR "bestmove is $bestmove, last bestmove is $this->{root}->{last_bestmove}\n"
+      if ($this->{root}->{last_bestmove} && $this->{root}->{last_bestmove} ne $bestmove);
+    print $this->output_msg($this->{root}->usi_info_pv($bestmove))."\n" # better to enqueue
       if ($bestmove !~ /(resign|win)/ && !$this->{root}->{full_root_search});
     # make all slaves sleep (stop all if needed)
     $this->add_job_separator;
@@ -2449,21 +2461,32 @@ sub process_search_output ($$$) {
   my $node = $this->{root}->find($position)
     || die "tree broken ".$ret->{id}.' at '.$position."\n";
 
-  my $received = sprintf "slave %3d %s", $ret->{id}, $ret->{line};
+  my $received = sprintf "%06.2f slave %3d: %s",
+    ($now-($this->{root}->{start_time}||0))/1000.0, $ret->{id}, $ret->{line};
   my $probe_root = $this->{probing}->{$ret->{pid}}->{$ret->{id}};
-  my $timestamp_test = $ret->{line} =~ /bestmove/ && !$this->stopping && ! $this->{nosearch}->{$this->{pid}} && $probe_root;
+
+  my $timestamp_test = !$this->stopping && ! $this->{nosearch}->{$this->{pid}}
+    && $this->{root}->{start_time} && $ret->{ts_received};
+  my $need_warn = undef;
   if ($timestamp_test) {
-    $received .= sprintf " timestamp %.2f %.2f %.2f %.2f %.2f",
+    $received .= sprintf " rcv %.2f",
+      ($ret->{ts_received}-$this->{root}->{start_time})/1000.0;
+    $received .= sprintf " timestamp go (%.2f, %.2f, %.2f)",
       ($ret->{ts_enqueue}-$this->{root}->{start_time})/1000.0,
 	($ret->{ts_dequeue}-$this->{root}->{start_time})/1000.0,
-	  ($ret->{ts_go}-$this->{root}->{start_time})/1000.0,
-	    ($ret->{ts_go_finish}-$this->{root}->{start_time})/1000.0,
-	      ($now-$this->{root}->{start_time})/1000.0;
+	  ($ret->{ts_go}-$this->{root}->{start_time})/1000.0
+	    if ($ret->{line} =~ /^bestmove/ && $ret->{ts_go} && $ret->{ts_enqueue});
+    $need_warn = (($ret->{ts_go} && $ret->{ts_enqueue}
+		   && $ret->{ts_go}-$ret->{ts_enqueue} > 200)
+		  || ($now - $ret->{ts_received} > 300
+		      || ($this->{last_received}->{any}||0) - $ret->{ts_received} > 200));
   }
+  warn $received if $need_warn;
   printf $job_queue $received."\n"
-    if ($log_all || ($log_pv && $ret->{line} =~ /pv/) || $ret->{line} =~ /(string|checkmate)/);
-  warn $received if ($timestamp_test && $ret->{ts_go}-$ret->{ts_enqueue} > 200);
-
+    if ($need_warn || $log_all || ($log_pv && $ret->{line} =~ /pv/)
+	|| $ret->{line} =~ /(string|checkmate)/);
+  $this->{last_received}->{any} = $ret->{ts_received}
+    if ($ret->{ts_received});
   $this->{last_received}->{$ret->{id}} = $now;
   $this->{nodes}->{$ret->{id}} = $1
     if ($ret->{line} =~ /^info.*nodes\s+([0-9]+)/);
@@ -2489,7 +2512,7 @@ sub process_search_output ($$$) {
       print $job_queue $msg;
       if ($probe_root->has_checkmate_win) {
 	my $msg = $probe_root->update_checkmate_win;
-	printf "info score cp %d nodes %d pv %s\n", # better to enque but...
+	printf $this->output_msg("info score cp %d nodes %d pv %s")."\n", # better to enque but...
 	  abs($this->{root}->win_value), # relative to player
 	    $this->node_sum, $1
 	      if ($msg && $msg =~ /^bestmove\s+(.*)/);
@@ -2568,6 +2591,7 @@ sub process_output ($@) {
     }
     # look around health of slaves
     foreach my $id ($this->slave_list) {
+      next if $slave_status[$id] != status_busy;
       my ($received, $ping, $error) = UsiEngine::receive_status_of_id($id);
       my $last_activity = ($received > $ping) ? $received : $ping;
       if ($last_activity && $last_activity+1500 < $now) {
@@ -2749,7 +2773,7 @@ my $benchmark_file = $options->{f};
 my $benchmark_seconds = $options->{S};
 my $name = $options->{n} || "gpsshogi_expt";
 my $author = $options->{a} || "teamgps";
-my $book_depth = $options->{B} || 35;
+my $book_depth = (defined $options->{B}) ? $options->{B} : 35;
 my $root_width_option = $options->{R} || 2;
 my $leaf_width_option = $options->{L} || 3;
 my $probe_msec_option = $options->{P} || 1000;
@@ -2764,6 +2788,8 @@ unless ($logdir) {
 }
 sub try_read ($);
 sub go_benchmark ($);
+sub important_message ($) { my ($m) = @_; return $m =~ /(stop|bestmove|go)/; }
+sub log_msg ($);
 
 die "configuration not found: \"$config_file\"" unless -r $config_file;
 my @master_and_slave = TreeSearch::read_config($config_file,1);
@@ -2817,6 +2843,7 @@ INPUT: while (1) {
 	    print $1."\n";
 	    next;
 	}
+	log_msg ("> ".$line) if (important_message($line));
 	$search->input($line);
 	if ($line =~ /^go/) {
 	  if ($line =~ /^go\s+byoyomi\s+(\d+)/) {
@@ -2831,6 +2858,7 @@ INPUT: while (1) {
       my $ret = $search->process_output($wait_bestmove);
       last unless $ret;
       print $ret."\n";
+      log_msg ("< ".$ret) if (important_message($ret));
       if ($ret =~ /^bestmove\s+(.*)/) {
 	$scheduled_stop = 0;
 	$bestmove_count++;
@@ -2898,4 +2926,13 @@ sub go_benchmark ($) {
   $search->input($position->to_s);
   $search->input("go infinite");
   return $record_move;
+}
+
+sub log_msg ($) {
+  my ($msg) = @_;
+  my ($sec,$min,$hour,$mday,$mon,$year) = localtime(time);
+  printf STDERR "' %d%02d%02d-%02d%02d%02d (%d): %s\n",
+    1900+$year,$mon+1,$mday,$hour,$min,$sec,
+      StopWatch::current_time,
+	  $msg;
 }
