@@ -21,7 +21,7 @@ my $benchmark_file = $options->{f};
 my $benchmark_seconds = $options->{S};
 my $name = $options->{n} || "gpsshogi_expt";
 my $author = $options->{a} || "teamgps";
-my $book_depth = $options->{B} || 35;
+my $book_depth = (defined $options->{B}) ? $options->{B} : 35;
 my $root_width_option = $options->{R} || 2;
 my $leaf_width_option = $options->{L} || 3;
 my $probe_msec_option = $options->{P} || 1000;
@@ -36,6 +36,8 @@ unless ($logdir) {
 }
 sub try_read ($);
 sub go_benchmark ($);
+sub important_message ($) { my ($m) = @_; return $m =~ /(stop|bestmove|go)/; }
+sub log_msg ($);
 
 die "configuration not found: \"$config_file\"" unless -r $config_file;
 my @master_and_slave = TreeSearch::read_config($config_file,1);
@@ -89,6 +91,7 @@ INPUT: while (1) {
 	    print $1."\n";
 	    next;
 	}
+	log_msg ("> ".$line) if (important_message($line));
 	$search->input($line);
 	if ($line =~ /^go/) {
 	  if ($line =~ /^go\s+byoyomi\s+(\d+)/) {
@@ -103,6 +106,7 @@ INPUT: while (1) {
       my $ret = $search->process_output($wait_bestmove);
       last unless $ret;
       print $ret."\n";
+      log_msg ("< ".$ret) if (important_message($ret));
       if ($ret =~ /^bestmove\s+(.*)/) {
 	$scheduled_stop = 0;
 	$bestmove_count++;
@@ -170,4 +174,13 @@ sub go_benchmark ($) {
   $search->input($position->to_s);
   $search->input("go infinite");
   return $record_move;
+}
+
+sub log_msg ($) {
+  my ($msg) = @_;
+  my ($sec,$min,$hour,$mday,$mon,$year) = localtime(time);
+  printf STDERR "' %d%02d%02d-%02d%02d%02d (%d): %s\n",
+    1900+$year,$mon+1,$mday,$hour,$min,$sec,
+      StopWatch::current_time,
+	  $msg;
 }

@@ -39,11 +39,11 @@ sub new ($$) {
   $this->{io} = $this->{logdir}."/"."io-".$this->{id}.".txt";
   $this->{stderr} = $this->{logdir}."/"."stderr-".$this->{id}.".txt";
   die "command not specified" unless $config->{command};
-  my $command = $config->{command}." 2> ".$this->{stderr};
+  my $command = $config->{command}." 2>> ".$this->{stderr};
   $this->{command} = $command;
   print STDERR "SYSTEM:execute $this->{id} '$command'\n";
   $this->{pid} = open2($this->{reader}, $this->{writer}, $command);
-  open($this->{logger}, "> ".$this->{io}) || die "open $!";
+  open($this->{logger}, ">> ".$this->{io}) || die "open $!";
   $this->{logger}->autoflush(1);
   bless $this;
 
@@ -57,6 +57,7 @@ sub new ($$) {
       $this->{options}->{$1} = $2;
     }
     last if $line =~ /^usiok/;
+    die "usiok failed" unless $line;
   }
   return $this;
 }
@@ -408,7 +409,7 @@ sub go_infinite ($$) {
   $this->set_position(new UsiPosition($config->{position}));
   $this->set_ignore_moves($config->{ignores}) if ($config->{ignores});
   $this->send("go infinite\n");
-  $last_received[$this->{id}] = StopWatch::current_time;
+  $last_received[$this->{id}] = $config->{ts_go} = StopWatch::current_time;
   my $timeout = 0.1;
   while ((my $line = $this->read($timeout)) || $timeout) {
     my $now = StopWatch::current_time;
@@ -437,8 +438,8 @@ sub go_infinite ($$) {
       $line = "bestmove resign" if ($line =~ /^bestmove\s+([^ ]+)/
 				    && grep { $_ eq $1 } @{$config->{ignores}} );
     }
-    $config->{out}->enqueue({%$config, line=>$line});
-    last if ($line =~ /bestmove/);
+    $config->{out}->enqueue({%$config, line=>$line, ts_received=>$now});
+    last if ($line =~ /^bestmove/);
   }
   return undef;
 }
@@ -451,7 +452,7 @@ sub go_probe ($$) {
   $config->{ts_go} = StopWatch::current_time;
   my $position = new UsiPosition($config->{position});
   my $ret = $this->fullsearch_onereply_extension($position, %$config);
-  $config->{ts_go_finish} = StopWatch::current_time;
+  $config->{ts_received} = StopWatch::current_time;
   if ($ret->{pv}) {
     my $bestmove = $ret->{pv}->[0];
     my $ignore = $config->{ignores} && grep { $_ eq $bestmove } @{$config->{ignores}};
@@ -479,7 +480,7 @@ sub go_probe ($$) {
     $ret->{bestmove} = "resign";
   }
   my $bestmove = sprintf "bestmove %s", $ret->{bestmove};
-  $config->{out}->enqueue({%$config, line=>$bestmove});
+  $config->{out}->enqueue({%$config, line=>$bestmove, ts_received=>StopWatch::current_time});
 }
 
 sub go_mate ($$) {
@@ -491,7 +492,7 @@ sub go_mate ($$) {
   my $position = new UsiPosition($config->{position});
   $this->set_position($position);
   my ($ret, $pv) = $this->gomate(%$config);
-  $config->{ts_go_finish} = StopWatch::current_time;
+  $config->{ts_received} = StopWatch::current_time;
   if (!defined $ret
       || ($ret eq "checkmate" && (!$pv||@{$pv}==0||!$pv->[0]))) {
     $ret = "timeout";
@@ -499,7 +500,7 @@ sub go_mate ($$) {
   }
   my $line = sprintf("checkmate %s",
 		     $ret eq "checkmate" ? $pv->[0] : $ret);
-  $config->{out}->enqueue({%$config, line=>$line});
+  $config->{out}->enqueue({%$config, line=>$line, ts_received=>StopWatch::current_time});
 }
 
 sub genmove ($) {
