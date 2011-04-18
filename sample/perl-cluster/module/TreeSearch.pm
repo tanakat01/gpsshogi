@@ -12,7 +12,8 @@ use threads::shared;
 my $probe_enabled_default = 1;
 my $probe_enabled = 1;
 my $temporal_full_root_search = undef;
-my $probe_msec_max = 15*1000;
+my $search_msec_infinite = 3600*1000; # 1h
+my $single_search_limit_msec = 15*1000;
 my $kachi_enabled = 1;
 my $ssh_interval = 0.2;
 my $probe_msec;
@@ -21,8 +22,8 @@ my $quit_all;
 #debug
 my $debug_stopping = 0;
 # verbosity in job_queue.txt
-my $log_all = 1; #0;
-my $log_pv = 0;
+my $log_all = 0;
+my $log_pv = 1;
 
 sub status_busy { 2; }
 sub status_wait_queue { 1; }
@@ -65,6 +66,13 @@ sub setSSHInterval ($) {
   $ssh_interval = $value;
 }
 
+sub setSingleSearchLimitSec ($) {
+  my ($value) = @_;
+  die if $value < 0;
+  $single_search_limit_msec = $value*1000;
+  print STDERR "single_search_limit_msec = $single_search_limit_msec\n";
+}
+
 
 # methods
 sub new ($$$$) {
@@ -76,7 +84,8 @@ sub new ($$$$) {
 	       # slave management
 	       living_slaves => [(1..$num_slaves)],
 	       last_received => { any => 0 },
-	       nodes => {}, last_job => {} # for each search
+	       nodes => {}, last_job => {}, # for each search
+	       search_msec => $search_msec_infinite
 	     };
   (File::Path::mkpath($logdir) || die $!) unless -d $logdir;
   my ($sec,$min,$hour,$mday,$mon,$year) = localtime(time);
@@ -137,7 +146,8 @@ sub slave_list ($) {
 sub input ($$) {
   my ($this, $line) = @_;
   my $job_queue = $this->{job_queue};
-  print $job_queue "IN $line\n";
+  my $time = sprintf("time=%d", StopWatch::current_time);
+  print $job_queue "IN $line ".$time."\n";
   printf $job_queue "counts pid %d done %d ready %d busy %d\n",
     $this->{pid}, $this->{pid_done}, count_ready(), count_busy();
   if ($line =~ /^position/) {
@@ -168,9 +178,14 @@ sub input ($$) {
     my $position = new UsiPosition($this->{position});
     $this->{masterusi}->set_position($position);
     $temporal_full_root_search = undef;
-    if ($line =~ /^go byoyomi (\d+)/ && $1 < $probe_msec_max) {
-      print $job_queue "probe disabled since byoyomi $1 < $probe_msec_max\n";
-      $temporal_full_root_search = 1;
+    if ($line =~ /^go byoyomi (\d+)/) {
+      $this->{search_msec} = $1;
+      if ($this->{search_msec} < $single_search_limit_msec) {
+	print $job_queue "probe disabled since byoyomi $this->{search_msec} < $single_search_limit_msec\n";
+	$temporal_full_root_search = 1;
+      }
+    } else {
+      $this->{search_msec} = $search_msec_infinite;
     }
     $this->{pid}++;
     printf $job_queue "GO pid %d with $line\n", $this->{pid};
@@ -237,9 +252,13 @@ sub input ($$) {
   }
 }
 
+sub elapsed_msec ($) {
+  my ($this) = @_;
+  return StopWatch::current_time - $this->{start_time};
+}
 sub elapsed ($) {
   my ($this) = @_;
-  return (StopWatch::current_time - $this->{start_time}) / 1000.0;
+  return $this->elapsed_msec / 1000.0;
 }
 
 sub start_search ($) {
@@ -262,7 +281,8 @@ sub start_search ($) {
     = StopWatch::current_time;
   if ($this->num_slaves == 1 || $temporal_full_root_search) {
     $this->{root}->{full_root_search} = 1;
-    my $job = {pid=>$this->{pid}, command=>"go", position=>$this->{position}};
+    my $job = { pid=>$this->{pid}, command=>"go", position=>$this->{position},
+		msec=>$this->{search_msec}, ts_enqueue=>$this->{start_time} };
     $job->{ignores} = [ @{$this->{root}->{ignore_moves}} ]
       if ($this->{root}->{ignore_moves});
     $this->{last_job}->{1} = $job;
@@ -288,7 +308,11 @@ sub split_node ($$) {
   my $job_queue = $this->{job_queue};
   $node->{probing} = $this->select_living($node->{probing});
   my $assignments = $node->assign_by_probe;
-  my $elapsed = $this->elapsed;
+  my $current_time = StopWatch::current_time;
+  my $elapsed_msec = $current_time - $this->{start_time};
+  my $elapsed = $elapsed_msec/1000.0;
+  my $estimated_msec = $this->{search_msec} - $elapsed_msec;
+  $estimated_msec = $probe_msec if ($estimated_msec < $probe_msec);
   my $pid = $this->{pid};
   printf $job_queue "SPLIT at %s %.2fs. %s\n", $node->csahistory_from_root||"root", $elapsed,
     join('-', map {$node->csamove($_->[0]).":".join(',',@{$_->[1]})} @$assignments);
@@ -302,7 +326,8 @@ sub split_node ($$) {
       my $id = $slaves->[0];
       # print $job_queue "split $id ".$node->csahistory_from_root." [".(@done+0)."]\n";
       delete $this->{probing}->{$pid}->{$id};
-      my $job = {pid=>$this->{pid}, command=>"go", position=>$node->{position}->to_s, ignores=>[@done]};
+      my $job = {pid=>$this->{pid}, command=>"go", position=>$node->{position}->to_s,
+		 ignores=>[@done], msec=>$estimated_msec, ts_enqueue=>$current_time };
       push (@{$job->{ignores}}, @{$node->{ignore_moves}})
 	if $node->{ignore_moves};
       $this->{last_job}->{$id} = $job;
@@ -315,7 +340,8 @@ sub split_node ($$) {
       my $id = $slaves->[0];
       # print $job_queue "split $id ".$child->csahistory_from_root."\n";
       delete $this->{probing}->{$pid}->{$id};
-      my $job = {pid=>$this->{pid}, command=>"go", position=>$child->{position}->to_s};
+      my $job = {pid=>$this->{pid}, command=>"go", position=>$child->{position}->to_s,
+		 msec=>$estimated_msec, ts_enqueue=>$current_time};
       $this->{last_job}->{$id} = $job;
       $this->{in}->{$id}->enqueue($job);
     } else {
@@ -416,7 +442,7 @@ sub start_search_infinite ($$$$) {
     print $job_queue "split $id ".$child->csahistory_from_root."\n";
     delete $this->{probing}->{$this->{pid}}->{$id};
     my $job = {pid=>$this->{pid}, command=>"go", position=>$new_position->to_s,
-	      ts_enqueue=>$current_time};
+	       ts_enqueue=>$current_time, msec=>$this->{search_msec}};
     $this->{last_job}->{$id} = $job;
     $this->{in}->{$id}->enqueue($job);
   }
@@ -425,7 +451,7 @@ sub start_search_infinite ($$$$) {
     print $job_queue "split $id ".$node->csahistory_from_root." (other)\n";
     delete $this->{probing}->{$this->{pid}}->{$id};
     my $job = {pid=>$this->{pid}, command=>"go", position=>$node->{position}->to_s, ignores=>[@moves],
-	       ts_enqueue=>$current_time};
+	       ts_enqueue=>$current_time, msec=>$this->{search_msec}};
     $this->{last_job}->{$id} = $job;
     $this->{in}->{$id}->enqueue($job);
   }

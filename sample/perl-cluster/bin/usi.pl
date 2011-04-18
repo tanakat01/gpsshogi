@@ -13,7 +13,7 @@ use IO::Select;
 $| = 1;
 
 my $options = {};
-getopts('a:c:f:l:N:S:s:v:n:DB:P:R:L:KW:', $options);
+getopts('a:c:f:l:N:S:s:v:n:DB:P:Q:R:L:KW:', $options);
 my $num_slaves = $options->{N} || -1;
 my $verbose = $options->{v} || 0;
 my $config_file = $options->{c} || "config";
@@ -28,12 +28,14 @@ my $probe_msec_option = $options->{P} || 1000;
 my $sleep_before_exit = $options->{W} || 1;
 TreeSearch::enableKachi(0) if $options->{K};
 TreeSearch::setSSHInterval($options->{s} || 1);
+TreeSearch::setSingleSearchLimitSec($options->{Q}) if $options->{Q};
 my $logdir = $options->{l};
 unless ($logdir) {
     my ($sec,$min,$hour,$mday,$mon,$year) = localtime(time);
     $logdir = sprintf("log/%d%02d%02d-%02d%02d%02d",
 		      1900+$year,$mon+1,$mday,$hour,$min,$sec)
 }
+sub byoyomi_margin () { return 500; }
 sub try_read ($);
 sub go_benchmark ($);
 sub important_message ($) { my ($m) = @_; return $m =~ /(stop|bestmove|go)/; }
@@ -70,6 +72,7 @@ while ($benchmark_file || ($line = <>)) {
   }
   print STDERR "waiting isready $line\n";
 }
+log_msg("we are ready.");
 
 my ($stdin_selector, $stdin_buf) = (new IO::Select(*STDIN), "");
 my ($go_count, $bestmove_count, $wait_bestmove) = (0,0,undef,"");
@@ -95,7 +98,7 @@ INPUT: while (1) {
 	$search->input($line);
 	if ($line =~ /^go/) {
 	  if ($line =~ /^go\s+byoyomi\s+(\d+)/) {
-	    $scheduled_stop = StopWatch::current_time + $1;
+	    $scheduled_stop = StopWatch::current_time + $1 + byoyomi_margin;
 	  }
 	  $go_count++ unless $line =~ /^go mate/;
 	}
@@ -130,7 +133,7 @@ INPUT: while (1) {
     if ($scheduled_stop > 0 && $now > $scheduled_stop
 	&& !$wait_bestmove) {
       $wait_bestmove = 1;
-      print STDERR "scheduled stop by usi.pl\n";
+      log_msg("scheduled stop by usi.pl");
       $search->input("stop");
       $scheduled_stop = 0;
     }

@@ -500,7 +500,7 @@ sub type_server () { return "Server"; }
 sub type_client () { return "client"; }
 sub keep_alive () { return 90; }
 sub default_timeout () { return 0.1; }
-sub sec_margin_csa () { return 0.5; }
+sub sec_margin_csa () { return 0.3; }
 sub important_message ($) { my ($m) = @_; return $m =~ /(stop|bestmove|go)/; }
 
 ### initialize
