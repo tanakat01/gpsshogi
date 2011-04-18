@@ -613,6 +613,7 @@ sub new ($$) {
   print STDERR "SYSTEM:execute $this->{id} '$command'\n";
   $this->{pid} = open2($this->{reader}, $this->{writer}, $command);
   open($this->{logger}, ">> ".$this->{io}) || die "open $!";
+  $this->{writer}->autoflush(1);
   $this->{logger}->autoflush(1);
   bless $this;
 
@@ -951,8 +952,10 @@ sub fullsearch_onereply_extension ($$%) {
   }
   if (@$forced_sequence+0) {
     my $leaf = $ret;
-    $leaf->{pv} = []
-      if ($this->stop_called && !$leaf->{pv});
+    if (!$leaf->{pv}) {
+	$leaf->{pv} = [];
+	warn "empty pv id = $this->{id}" unless $this->stop_called;
+    }
     $ret =
       {
        leaf => $leaf, forced_sequence => $forced_sequence,
@@ -977,8 +980,17 @@ sub go_infinite ($$) {
   die unless $config->{position};
   $this->set_position(new UsiPosition($config->{position}));
   $this->set_ignore_moves($config->{ignores}) if ($config->{ignores});
-  $this->send("go infinite\n");
+  if ($config->{msec}) {
+    $this->send(sprintf("go byoyomi %d\n", int($config->{msec})));
+  } else {
+    $this->send("go infinite\n");
+  }
   $last_received[$this->{id}] = $config->{ts_go} = StopWatch::current_time;
+  warn sprintf("go delayed %d %s id = %d", $config->{ts_go}-$config->{ts_enqueue},
+	       $config->{ts_dequeue} ? ($config->{ts_dequeue}-$config->{ts_enqueue}) : "",
+	       $this->{id})
+    if ($config->{ts_enqueue} && $config->{ts_go}-$config->{ts_enqueue} > 200
+	&& (! $config->{resign_confirm} || $config->{ts_go}-$config->{ts_enqueue} > 2000));
   my $timeout = 0.1;
   while ((my $line = $this->read($timeout)) || $timeout) {
     my $now = StopWatch::current_time;
@@ -1019,6 +1031,11 @@ sub go_probe ($$) {
   $go_count[$this->{id}] = $config->{pid}; # note: extended interface (other go methods just increments $go_count)
   die unless $config->{position};
   $config->{ts_go} = StopWatch::current_time;
+  warn sprintf("go delayed %d %s id = %d", $config->{ts_go}-$config->{ts_enqueue},
+	       $config->{ts_dequeue} ? ($config->{ts_dequeue}-$config->{ts_enqueue}) : "",
+	       $this->{id})
+    if ($config->{ts_enqueue} && $config->{ts_go}-$config->{ts_enqueue} > 200
+	&& (! $config->{resign_confirm} || $config->{ts_go}-$config->{ts_enqueue} > 2000));
   my $position = new UsiPosition($config->{position});
   my $ret = $this->fullsearch_onereply_extension($position, %$config);
   $config->{ts_received} = StopWatch::current_time;
@@ -1035,9 +1052,15 @@ sub go_probe ($$) {
   }
   if ($ret->{bestmove} && $ret->{bestmove} eq "resign" && ! $ret->{nodecount}
       && ! $config->{resign_confirm}) {
-    $config->{resign_confirm} = 1;
-    $this->go_probe($config);
-    return;
+    if ($this->stop_called) {
+      warn "resign will not be confirmed in stop, id = $this->{id}";
+      $ret->{nodecount} = 1;
+    } else {
+      warn "confirmation before resign, id = $this->{id}";
+      $config->{resign_confirm} = 1;
+      $this->go_probe($config);
+      return;
+    }
   }
   if ($ret->{bestmove} && $config->{ignores}
       && grep { $_ eq $ret->{bestmove} } @{$config->{ignores}}) {
@@ -1058,6 +1081,11 @@ sub go_mate ($$) {
   $go_count[$this->{id}] = $config->{pid}; # note: extended interface (other go methods just increments $go_count)
   die unless $config->{position};
   $config->{ts_go} = StopWatch::current_time;
+  warn sprintf("go delayed %d %s id = %d", $config->{ts_go}-$config->{ts_enqueue},
+	       $config->{ts_dequeue} ? ($config->{ts_dequeue}-$config->{ts_enqueue}) : "",
+	       $this->{id})
+    if ($config->{ts_enqueue} && $config->{ts_go}-$config->{ts_enqueue} > 200
+	&& (! $config->{resign_confirm} || $config->{ts_go}-$config->{ts_enqueue} > 2000));
   my $position = new UsiPosition($config->{position});
   $this->set_position($position);
   my ($ret, $pv) = $this->gomate(%$config);
@@ -1955,7 +1983,8 @@ use threads::shared;
 my $probe_enabled_default = 1;
 my $probe_enabled = 1;
 my $temporal_full_root_search = undef;
-my $probe_msec_max = 15*1000;
+my $search_msec_infinite = 3600*1000; # 1h
+my $single_search_limit_msec = 15*1000;
 my $kachi_enabled = 1;
 my $ssh_interval = 0.2;
 my $probe_msec;
@@ -1964,8 +1993,8 @@ my $quit_all;
 #debug
 my $debug_stopping = 0;
 # verbosity in job_queue.txt
-my $log_all = 1; #0;
-my $log_pv = 0;
+my $log_all = 0;
+my $log_pv = 1;
 
 sub status_busy { 2; }
 sub status_wait_queue { 1; }
@@ -2008,6 +2037,13 @@ sub setSSHInterval ($) {
   $ssh_interval = $value;
 }
 
+sub setSingleSearchLimitSec ($) {
+  my ($value) = @_;
+  die if $value < 0;
+  $single_search_limit_msec = $value*1000;
+  print STDERR "single_search_limit_msec = $single_search_limit_msec\n";
+}
+
 
 # methods
 sub new ($$$$) {
@@ -2019,7 +2055,8 @@ sub new ($$$$) {
 	       # slave management
 	       living_slaves => [(1..$num_slaves)],
 	       last_received => { any => 0 },
-	       nodes => {}, last_job => {} # for each search
+	       nodes => {}, last_job => {}, # for each search
+	       search_msec => $search_msec_infinite
 	     };
   (File::Path::mkpath($logdir) || die $!) unless -d $logdir;
   my ($sec,$min,$hour,$mday,$mon,$year) = localtime(time);
@@ -2080,7 +2117,8 @@ sub slave_list ($) {
 sub input ($$) {
   my ($this, $line) = @_;
   my $job_queue = $this->{job_queue};
-  print $job_queue "IN $line\n";
+  my $time = sprintf("time=%d", StopWatch::current_time);
+  print $job_queue "IN $line ".$time."\n";
   printf $job_queue "counts pid %d done %d ready %d busy %d\n",
     $this->{pid}, $this->{pid_done}, count_ready(), count_busy();
   if ($line =~ /^position/) {
@@ -2111,9 +2149,14 @@ sub input ($$) {
     my $position = new UsiPosition($this->{position});
     $this->{masterusi}->set_position($position);
     $temporal_full_root_search = undef;
-    if ($line =~ /^go byoyomi (\d+)/ && $1 < $probe_msec_max) {
-      print $job_queue "probe disabled since byoyomi $1 < $probe_msec_max\n";
-      $temporal_full_root_search = 1;
+    if ($line =~ /^go byoyomi (\d+)/) {
+      $this->{search_msec} = $1;
+      if ($this->{search_msec} < $single_search_limit_msec) {
+	print $job_queue "probe disabled since byoyomi $this->{search_msec} < $single_search_limit_msec\n";
+	$temporal_full_root_search = 1;
+      }
+    } else {
+      $this->{search_msec} = $search_msec_infinite;
     }
     $this->{pid}++;
     printf $job_queue "GO pid %d with $line\n", $this->{pid};
@@ -2180,9 +2223,13 @@ sub input ($$) {
   }
 }
 
+sub elapsed_msec ($) {
+  my ($this) = @_;
+  return StopWatch::current_time - $this->{start_time};
+}
 sub elapsed ($) {
   my ($this) = @_;
-  return (StopWatch::current_time - $this->{start_time}) / 1000.0;
+  return $this->elapsed_msec / 1000.0;
 }
 
 sub start_search ($) {
@@ -2205,7 +2252,8 @@ sub start_search ($) {
     = StopWatch::current_time;
   if ($this->num_slaves == 1 || $temporal_full_root_search) {
     $this->{root}->{full_root_search} = 1;
-    my $job = {pid=>$this->{pid}, command=>"go", position=>$this->{position}};
+    my $job = { pid=>$this->{pid}, command=>"go", position=>$this->{position},
+		msec=>$this->{search_msec}, ts_enqueue=>$this->{start_time} };
     $job->{ignores} = [ @{$this->{root}->{ignore_moves}} ]
       if ($this->{root}->{ignore_moves});
     $this->{last_job}->{1} = $job;
@@ -2231,7 +2279,11 @@ sub split_node ($$) {
   my $job_queue = $this->{job_queue};
   $node->{probing} = $this->select_living($node->{probing});
   my $assignments = $node->assign_by_probe;
-  my $elapsed = $this->elapsed;
+  my $current_time = StopWatch::current_time;
+  my $elapsed_msec = $current_time - $this->{start_time};
+  my $elapsed = $elapsed_msec/1000.0;
+  my $estimated_msec = $this->{search_msec} - $elapsed_msec;
+  $estimated_msec = $probe_msec if ($estimated_msec < $probe_msec);
   my $pid = $this->{pid};
   printf $job_queue "SPLIT at %s %.2fs. %s\n", $node->csahistory_from_root||"root", $elapsed,
     join('-', map {$node->csamove($_->[0]).":".join(',',@{$_->[1]})} @$assignments);
@@ -2245,7 +2297,8 @@ sub split_node ($$) {
       my $id = $slaves->[0];
       # print $job_queue "split $id ".$node->csahistory_from_root." [".(@done+0)."]\n";
       delete $this->{probing}->{$pid}->{$id};
-      my $job = {pid=>$this->{pid}, command=>"go", position=>$node->{position}->to_s, ignores=>[@done]};
+      my $job = {pid=>$this->{pid}, command=>"go", position=>$node->{position}->to_s,
+		 ignores=>[@done], msec=>$estimated_msec, ts_enqueue=>$current_time };
       push (@{$job->{ignores}}, @{$node->{ignore_moves}})
 	if $node->{ignore_moves};
       $this->{last_job}->{$id} = $job;
@@ -2258,7 +2311,8 @@ sub split_node ($$) {
       my $id = $slaves->[0];
       # print $job_queue "split $id ".$child->csahistory_from_root."\n";
       delete $this->{probing}->{$pid}->{$id};
-      my $job = {pid=>$this->{pid}, command=>"go", position=>$child->{position}->to_s};
+      my $job = {pid=>$this->{pid}, command=>"go", position=>$child->{position}->to_s,
+		 msec=>$estimated_msec, ts_enqueue=>$current_time};
       $this->{last_job}->{$id} = $job;
       $this->{in}->{$id}->enqueue($job);
     } else {
@@ -2359,7 +2413,7 @@ sub start_search_infinite ($$$$) {
     print $job_queue "split $id ".$child->csahistory_from_root."\n";
     delete $this->{probing}->{$this->{pid}}->{$id};
     my $job = {pid=>$this->{pid}, command=>"go", position=>$new_position->to_s,
-	      ts_enqueue=>$current_time};
+	       ts_enqueue=>$current_time, msec=>$this->{search_msec}};
     $this->{last_job}->{$id} = $job;
     $this->{in}->{$id}->enqueue($job);
   }
@@ -2368,7 +2422,7 @@ sub start_search_infinite ($$$$) {
     print $job_queue "split $id ".$node->csahistory_from_root." (other)\n";
     delete $this->{probing}->{$this->{pid}}->{$id};
     my $job = {pid=>$this->{pid}, command=>"go", position=>$node->{position}->to_s, ignores=>[@moves],
-	       ts_enqueue=>$current_time};
+	       ts_enqueue=>$current_time, msec=>$this->{search_msec}};
     $this->{last_job}->{$id} = $job;
     $this->{in}->{$id}->enqueue($job);
   }
@@ -2765,7 +2819,7 @@ use IO::Select;
 $| = 1;
 
 my $options = {};
-getopts('a:c:f:l:N:S:s:v:n:DB:P:R:L:KW:', $options);
+getopts('a:c:f:l:N:S:s:v:n:DB:P:Q:R:L:KW:', $options);
 my $num_slaves = $options->{N} || -1;
 my $verbose = $options->{v} || 0;
 my $config_file = $options->{c} || "config";
@@ -2780,12 +2834,14 @@ my $probe_msec_option = $options->{P} || 1000;
 my $sleep_before_exit = $options->{W} || 1;
 TreeSearch::enableKachi(0) if $options->{K};
 TreeSearch::setSSHInterval($options->{s} || 1);
+TreeSearch::setSingleSearchLimitSec($options->{Q}) if $options->{Q};
 my $logdir = $options->{l};
 unless ($logdir) {
     my ($sec,$min,$hour,$mday,$mon,$year) = localtime(time);
     $logdir = sprintf("log/%d%02d%02d-%02d%02d%02d",
 		      1900+$year,$mon+1,$mday,$hour,$min,$sec)
 }
+sub byoyomi_margin () { return 500; }
 sub try_read ($);
 sub go_benchmark ($);
 sub important_message ($) { my ($m) = @_; return $m =~ /(stop|bestmove|go)/; }
@@ -2822,6 +2878,7 @@ while ($benchmark_file || ($line = <>)) {
   }
   print STDERR "waiting isready $line\n";
 }
+log_msg("we are ready.");
 
 my ($stdin_selector, $stdin_buf) = (new IO::Select(*STDIN), "");
 my ($go_count, $bestmove_count, $wait_bestmove) = (0,0,undef,"");
@@ -2847,7 +2904,7 @@ INPUT: while (1) {
 	$search->input($line);
 	if ($line =~ /^go/) {
 	  if ($line =~ /^go\s+byoyomi\s+(\d+)/) {
-	    $scheduled_stop = StopWatch::current_time + $1;
+	    $scheduled_stop = StopWatch::current_time + $1 + byoyomi_margin;
 	  }
 	  $go_count++ unless $line =~ /^go mate/;
 	}
@@ -2882,7 +2939,7 @@ INPUT: while (1) {
     if ($scheduled_stop > 0 && $now > $scheduled_stop
 	&& !$wait_bestmove) {
       $wait_bestmove = 1;
-      print STDERR "scheduled stop by usi.pl\n";
+      log_msg("scheduled stop by usi.pl");
       $search->input("stop");
       $scheduled_stop = 0;
     }

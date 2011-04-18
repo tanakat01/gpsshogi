@@ -44,6 +44,7 @@ sub new ($$) {
   print STDERR "SYSTEM:execute $this->{id} '$command'\n";
   $this->{pid} = open2($this->{reader}, $this->{writer}, $command);
   open($this->{logger}, ">> ".$this->{io}) || die "open $!";
+  $this->{writer}->autoflush(1);
   $this->{logger}->autoflush(1);
   bless $this;
 
@@ -382,8 +383,10 @@ sub fullsearch_onereply_extension ($$%) {
   }
   if (@$forced_sequence+0) {
     my $leaf = $ret;
-    $leaf->{pv} = []
-      if ($this->stop_called && !$leaf->{pv});
+    if (!$leaf->{pv}) {
+	$leaf->{pv} = [];
+	warn "empty pv id = $this->{id}" unless $this->stop_called;
+    }
     $ret =
       {
        leaf => $leaf, forced_sequence => $forced_sequence,
@@ -408,8 +411,17 @@ sub go_infinite ($$) {
   die unless $config->{position};
   $this->set_position(new UsiPosition($config->{position}));
   $this->set_ignore_moves($config->{ignores}) if ($config->{ignores});
-  $this->send("go infinite\n");
+  if ($config->{msec}) {
+    $this->send(sprintf("go byoyomi %d\n", int($config->{msec})));
+  } else {
+    $this->send("go infinite\n");
+  }
   $last_received[$this->{id}] = $config->{ts_go} = StopWatch::current_time;
+  warn sprintf("go delayed %d %s id = %d", $config->{ts_go}-$config->{ts_enqueue},
+	       $config->{ts_dequeue} ? ($config->{ts_dequeue}-$config->{ts_enqueue}) : "",
+	       $this->{id})
+    if ($config->{ts_enqueue} && $config->{ts_go}-$config->{ts_enqueue} > 200
+	&& (! $config->{resign_confirm} || $config->{ts_go}-$config->{ts_enqueue} > 2000));
   my $timeout = 0.1;
   while ((my $line = $this->read($timeout)) || $timeout) {
     my $now = StopWatch::current_time;
@@ -450,6 +462,11 @@ sub go_probe ($$) {
   $go_count[$this->{id}] = $config->{pid}; # note: extended interface (other go methods just increments $go_count)
   die unless $config->{position};
   $config->{ts_go} = StopWatch::current_time;
+  warn sprintf("go delayed %d %s id = %d", $config->{ts_go}-$config->{ts_enqueue},
+	       $config->{ts_dequeue} ? ($config->{ts_dequeue}-$config->{ts_enqueue}) : "",
+	       $this->{id})
+    if ($config->{ts_enqueue} && $config->{ts_go}-$config->{ts_enqueue} > 200
+	&& (! $config->{resign_confirm} || $config->{ts_go}-$config->{ts_enqueue} > 2000));
   my $position = new UsiPosition($config->{position});
   my $ret = $this->fullsearch_onereply_extension($position, %$config);
   $config->{ts_received} = StopWatch::current_time;
@@ -466,9 +483,15 @@ sub go_probe ($$) {
   }
   if ($ret->{bestmove} && $ret->{bestmove} eq "resign" && ! $ret->{nodecount}
       && ! $config->{resign_confirm}) {
-    $config->{resign_confirm} = 1;
-    $this->go_probe($config);
-    return;
+    if ($this->stop_called) {
+      warn "resign will not be confirmed in stop, id = $this->{id}";
+      $ret->{nodecount} = 1;
+    } else {
+      warn "confirmation before resign, id = $this->{id}";
+      $config->{resign_confirm} = 1;
+      $this->go_probe($config);
+      return;
+    }
   }
   if ($ret->{bestmove} && $config->{ignores}
       && grep { $_ eq $ret->{bestmove} } @{$config->{ignores}}) {
@@ -489,6 +512,11 @@ sub go_mate ($$) {
   $go_count[$this->{id}] = $config->{pid}; # note: extended interface (other go methods just increments $go_count)
   die unless $config->{position};
   $config->{ts_go} = StopWatch::current_time;
+  warn sprintf("go delayed %d %s id = %d", $config->{ts_go}-$config->{ts_enqueue},
+	       $config->{ts_dequeue} ? ($config->{ts_dequeue}-$config->{ts_enqueue}) : "",
+	       $this->{id})
+    if ($config->{ts_enqueue} && $config->{ts_go}-$config->{ts_enqueue} > 200
+	&& (! $config->{resign_confirm} || $config->{ts_go}-$config->{ts_enqueue} > 2000));
   my $position = new UsiPosition($config->{position});
   $this->set_position($position);
   my ($ret, $pv) = $this->gomate(%$config);
