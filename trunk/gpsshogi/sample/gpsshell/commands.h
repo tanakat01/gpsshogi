@@ -90,6 +90,7 @@ namespace gpsshell
     void threatmate(const std::vector<std::string>& params);
     void generateMoves(const std::vector<std::string>& params);
     void generateLegalMoves(const std::vector<std::string>& params);
+    void generateNotLosingMoves(const std::vector<std::string>& params);
     void rating(const std::vector<std::string>& params);
     void rating2(const std::vector<std::string>& params);
     void quiescemoves(const std::vector<std::string>& params);

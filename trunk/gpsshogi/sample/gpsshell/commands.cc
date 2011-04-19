@@ -104,6 +104,7 @@ void setCommandsMain(gpsshell::MySession* s)
   s->addCommand("threatmate",            &gpsshell::MySession::threatmate );
   s->addCommand("generatemoves",         &gpsshell::MySession::generateMoves );
   s->addCommand("generatelegalmoves",    &gpsshell::MySession::generateLegalMoves );
+  s->addCommand("generate_not_losing_moves",    &gpsshell::MySession::generateNotLosingMoves );
   s->addCommand("rating",                &gpsshell::MySession::rating );
   s->addCommand("rating2",               &gpsshell::MySession::rating2 );
   s->addCommand("annotate",              &gpsshell::MySession::annotate );
@@ -737,6 +738,25 @@ MySession::generateLegalMoves(const std::vector<std::string>& params)
   osl::LegalMoves::generate(state, moves);
   BOOST_FOREACH(osl::Move m, moves)
     std::cout << osl::record::csa::show(m) << "\n";
+}
+
+void gpsshell::
+MySession::generateNotLosingMoves(const std::vector<std::string>& params)
+{
+  osl::game_playing::GameState state(board->getInitialState());
+  osl::vector<osl::Move> moves(board->getMovesToCurrent());
+  BOOST_FOREACH(osl::Move move, moves)
+    state.pushMove(move);
+  osl::MoveVector normal, loss;
+  state.generateNotLosingMoves(normal, loss);
+  std::cout << "normal moves\n";
+  BOOST_FOREACH(osl::Move m, normal)
+    std::cout << osl::record::csa::show(m) << "\n";
+  if (! loss.empty()) {
+    std::cout << "losing moves\n";
+    BOOST_FOREACH(osl::Move m, loss)
+      std::cout << osl::record::csa::show(m) << "\n";
+  }
 }
 
 void gpsshell::
