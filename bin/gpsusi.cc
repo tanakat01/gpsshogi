@@ -28,6 +28,7 @@
 #include "osl/misc/ncores.h"
 #include "osl/progress/ml/newProgress.h"
 #include "osl/move_generator/legalMoves.h"
+#include "osl/move_probability/featureSet.h"
 #include "osl/rating/ratingEnv.h"
 #include "osl/oslConfig.h"
 #include "osl/sennichite.h"
@@ -69,6 +70,7 @@ int book_width_root = 16, book_width = 3;
 int book_width_root = 16, book_width = 10;
 #endif
 uint64_t node_count_hard_limit = 0;
+bool new_move_probability = false;
 
 bool is_verbose()
 {
@@ -537,9 +539,11 @@ MoveVector generate_good_moves()
 
   MoveVector normal_or_win_or_draw, loss;
   state.generateNotLosingMoves(normal_or_win_or_draw, loss);
-  if (is_verbose()) {
+  if (is_verbose() && ! loss.empty()) {
+    std::cerr << "  removed losing move ";
     BOOST_FOREACH(Move m, loss)
-      std::cerr << "  removed losing move " << record::csa::show(m) << "\n";
+      std::cerr << record::csa::show(m);
+    std::cerr << "\n";
   }
   return normal_or_win_or_draw;
 }
@@ -556,16 +560,34 @@ void genmove()
 
 void genmove_probability(int limit)
 {
-  MoveVector good_moves = generate_good_moves();
-  NumEffectState state(input_state->currentState());
-  const rating::StandardFeatureSet& feature_set
-    = rating::StandardFeatureSet::instance();
-  MoveLogProbVector moves;
-  rating::RatingEnv env;
+  game_playing::GameState gstate(input_state->initial_state);
+  BOOST_FOREACH(Move m, input_state->moves) 
+    gstate.pushMove(m);
+  const NumEffectState& state= gstate.state();
+  const MoveStack& history = gstate.moveHistory();
   progress::ml::NewProgress progress(state);
-  env.make(state, state.pin(state.turn()), state.pin(alt(state.turn())),
-	   progress.progress16());
-  feature_set.generateLogProb(state, env, limit, moves);
+  MoveLogProbVector moves;
+  if (new_move_probability) {
+    const move_probability::StandardFeatureSet& feature_set
+      = move_probability::StandardFeatureSet::instance();
+    Move threatmate = move_probability::StateInfo::findShortThreatmate
+      (state, history.lastMove());
+    move_probability::StateInfo info(state, progress.progress16(),
+				     history, threatmate);
+    feature_set.generateLogProb(info, moves);
+  } else {
+    const rating::StandardFeatureSet& feature_set
+      = rating::StandardFeatureSet::instance();
+    rating::RatingEnv env;
+    env.history = history;
+    env.make(state, state.pin(state.turn()), state.pin(alt(state.turn())),
+	     progress.progress16());
+    feature_set.generateLogProb(state, env, limit, moves);
+  }
+  for (size_t i=1; i<moves.size(); ++i)
+    if (moves[i].logProb() <= moves[i-1].logProb() && moves[i-1].logProb()+1<=limit)
+      moves[i].setLogProb(moves[i-1].logProb()+1);
+  MoveVector good_moves = generate_good_moves();
   boost::mutex::scoped_lock lk(OslConfig::lock_io);
   std::cout << "genmove_probability";
   BOOST_FOREACH(MoveLogProb move, moves)
@@ -1246,6 +1268,9 @@ int main(int argc, char **argv)
      po::value<int>(&num_cpus)->default_value(-1),
      "num cpus for parallel search")
 #endif
+    ("new-move-probability",
+     po::value<bool>(&new_move_probability)->default_value(false),
+     "use new (experimental) move probability for genmove_probability")
     ("memory-use-percent",
      po::value<double>(&memory_use_percent)->default_value(100.0),
      "percentage for memory use (normally 100)")

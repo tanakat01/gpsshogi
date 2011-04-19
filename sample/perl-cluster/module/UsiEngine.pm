@@ -23,6 +23,7 @@ BEGIN {
   share(@last_received);
   share(@errors);
 }
+sub important_message ($) { my ($m) = @_; return $m =~ /(stop|bestmove|go)/; }
 
 sub new ($$) {
   my ($pkg, $config) = @_;
@@ -45,7 +46,6 @@ sub new ($$) {
   $this->{pid} = open2($this->{reader}, $this->{writer}, $command);
   open($this->{logger}, ">> ".$this->{io}) || die "open $!";
   $this->{writer}->autoflush(1);
-  $this->{logger}->autoflush(1);
   bless $this;
 
   $this->send("usi\n");
@@ -67,6 +67,7 @@ sub send ($$) {
   my ($this, $message) = @_;
   my ($writer, $logger) = ($this->{writer}, $this->{logger});
   print $logger "> $message";
+  $logger->flush if important_message($message);
   my $ok = print $writer "$message";
   unless ($ok) {
     $errors[$this->{id}] = "write";
@@ -89,6 +90,7 @@ sub read ($@) {
       my $line = substr($this->{buf}, 0, $len+1);
       $this->{buf} = substr($this->{buf}, $len+1);
       print $logger "< $line";
+      $logger->flush if important_message($line);
       return $line;
     }
     return undef if ($selector && ! $selector->can_read($timeout));
@@ -445,6 +447,7 @@ sub go_infinite ($$) {
     next if ($line =~ /^ping/);
     next if ($line =~ /^info\s+currmove\s+[A-Za-z0-9+*]+\s*$/)
 	|| ($line =~ /^info\s+hashfull\s+[0-9]+\s*$/);
+    next if ($line =~ /^info\s+depth\s+[0-9]+\s*$/);
     if ($config->{ignores}) {
       next if ($line =~ /^info.*pv\s+([^ ]+)/ && grep { $_ eq $1 } @{$config->{ignores}});
       $line = "bestmove resign" if ($line =~ /^bestmove\s+([^ ]+)/
@@ -499,7 +502,7 @@ sub go_probe ($$) {
     $ret->{bestmove} = "resign";
   }
   unless ($ret->{bestmove}) {
-    warn;
+    warn "bestmove not defined in go_probe, id = $this->{id}";
     $ret->{bestmove} = "resign";
   }
   my $bestmove = sprintf "bestmove %s", $ret->{bestmove};

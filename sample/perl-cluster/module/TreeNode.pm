@@ -213,8 +213,10 @@ sub height ($) {
 sub create_child ($$) {
   my ($this, $move) = @_;
   $this->genmove_probability if $this->move_count == 0;
-  warn "$move not in ".join(',',keys %{$this->{moves}})."at ".$this->csahistory_from_root
-    unless defined $this->log_prob($move);
+  unless (defined $this->log_prob($move)) {
+    warn "$move not in ".join(',',keys %{$this->{moves}})."at ".$this->csahistory_from_root;
+    $this->{moves}->{$move} = 2000;
+  }
   my $new_position = $this->{position}->new_position($move);
   return $this->{children}->{$move} = new TreeNode($new_position, $this);
 }
@@ -251,7 +253,7 @@ sub sort_moves ($) {
       # todo: nopromote moves of pawn, bishop, rook
       my $msg = sprintf "pv has nopromote move %s (%s) at %s\n",
 	$counter, $this->csamove($counter), $this->csahistory_from_root;
-      print $logger $msg if $logger;
+      $logger->enqueue($msg) if $logger;
       print STDERR $msg;
       $this->{moves}->{$counter} = $this->log_prob($counter.'+');
     } else {
@@ -360,7 +362,7 @@ sub update_leaf ($$$) {
 	      my $msg = "extend $ret->{id} $bestmove (other)";
 	      $msg .= " in probe" if $this->{probing};
 	      print STDERR $msg."\n";
-	      print $logger $msg."\n" if $logger;
+	      $logger->enqueue($msg."\n") if $logger;
 	    }
 	    return;
 	  }
@@ -415,7 +417,7 @@ sub update_leaf ($$$) {
 	    my $msg = "extend $ret->{id} $bestmove";
 	    $msg .= " in probe" if $this->{probing};
 	    print STDERR $msg."\n";
-	    print $logger $msg."\n" if $logger;
+	    $logger->enqueue($msg."\n") if $logger;
 	    return;
 	  }
 	  if ($bestmove eq "resign") {
@@ -515,7 +517,7 @@ sub update ($$) {
       # todo: nopromote moves of pawn, bishop, rook
       my $msg = sprintf "nopromote move %s (%s) is returned at %s\n",
 	$move, $this->csamove($move), $this->csahistory_from_root;
-      print $logger $msg if $logger;
+      $logger->enqueue($msg) if $logger;
       print STDERR $msg;
       $this->{moves}->{$move} = $this->log_prob($move.'+');
     }
@@ -537,7 +539,7 @@ sub update ($$) {
       my $removed = shift @$list;
       if ($now - $this->root->{start_time} > 1000) {
 	my $msg = "IGNORED $removed->{pv}->[0]: $removed->{nodes} * $ignore_factor < $max_child_nodes at ".($this->csahistory_from_root||"root")."\n";
-	print $logger "$msg" if $logger && !$this->{parent};
+	$logger->enqueue($msg) if $logger && !$this->{parent};
 	print STDERR "$msg" if !$this->{parent};
       }
     }
@@ -550,7 +552,7 @@ sub update ($$) {
       && ! $list->[0]->{probing}) {
     my $msg = sprintf "win found by %s at %s\n",
       $list->[0]->{pv}->[0], $this->csahistory_from_root;
-    print $logger $msg if $logger;
+    $logger->enqueue($msg) if $logger;
     print STDERR $msg;
     # better to stop siblings here
     $all_final = 1;
@@ -583,7 +585,7 @@ sub update ($$) {
 	$this->csahistory_from_root || "root",
 	  $this->is_final ? $this->csamove($this->is_final) : "not yet";
     $summary .= $this->child_summary(300);
-    print $logger $summary;
+    $logger->enqueue($summary);
   }
 
   if ($this->{parent}) {
@@ -602,7 +604,7 @@ sub update ($$) {
 	  if ($stop_pid < $pid
 	      && ((@{$this->{sorted_results}}+0) >= $this->child_count # todo: other
 		  || $this->is_final || $bestmove_become_final));
-	print $logger $summary if $logger;
+	$logger->enqueue($summary) if $logger;
       }
       my $bestpv = $list->[0];
       if ($this->is_final) {
@@ -613,7 +615,7 @@ sub update ($$) {
 	  my $msg = sprintf "bestmove changed via stop from %s to %s",
 	    $this->{almost_final_bestmove}, $bestmove;
 	  warn $msg;
-	  print $logger $msg."\n" if $logger;
+	  $logger->enqueue($msg."\n") if $logger;
 	  $bestmove = $this->{almost_final_bestmove};
 	}
 	elsif ($stop_pid >= $pid
@@ -624,12 +626,12 @@ sub update ($$) {
 	    "stick to last bestmove %s rather than %s after stop",
 	      $this->{last_bestmove}, $bestmove;
 	  warn $msg;
-	  print $logger $msg."\n" if $logger;
+	  $logger->enqueue($msg."\n") if $logger;
 	  $bestmove = $this->{last_bestmove};
 	}
 	my $bestmove_msg = "bestmove ".$bestmove;
 	if (! $this->{probing}) {
-	  print $logger "returning ".$bestmove_msg."\n" if $logger;
+	  $logger->enqueue("returning ".$bestmove_msg."\n") if $logger;
 	  print STDERR "returning ".$bestmove_msg."\n";
 	}
 	return $bestmove_msg;
@@ -651,7 +653,7 @@ sub update ($$) {
 	  $almost_final_pid = $pid;
 	  $this->{almost_final_bestmove} = $bestpv->{pv}->[0];
 	  my $msg = "almost final situation at root by ".$this->{almost_final_bestmove}."\n";
-	  print $logger $msg if $logger;
+	  $logger->enqueue($msg) if $logger;
 	  print STDERR $msg;
 	}
 	return $this->usi_info_pv;
@@ -681,7 +683,7 @@ sub usi_info_pv ($@) {
 	      $bestmove, $i, $list->[$i]->{value},
 		$bestpv->{pv}->[0], $bestpv->{value};
 	  warn $msg;
-	  print $logger $msg if $logger;
+	  $logger->enqueue($msg) if $logger;
 	}
 	$bestpv = $list->[$i];
 	last;
@@ -791,7 +793,7 @@ sub update_checkmate_win ($) {
   my $move = $this->{checkmate};
   my $msg = sprintf "checkmate win %s (%s) at %s\n",
     $move, $this->csamove($move), $this->csahistory_from_root;
-  print $logger $msg if $logger;
+  $logger->enqueue($msg) if $logger;
   print STDERR $msg;
 
   delete $this->{sorted_results};

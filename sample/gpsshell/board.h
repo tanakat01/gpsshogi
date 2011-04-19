@@ -91,8 +91,8 @@
        {
          last_color = color;
        }
-       osl::state::NumEffectState getState() const;
-
+       osl::NumEffectState getState() const;
+       osl::NumEffectState getInitialState() const { return initial; }
      private:
        osl::record::Color black_color;
        osl::record::Color white_color;

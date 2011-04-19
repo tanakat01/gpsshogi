@@ -97,7 +97,6 @@ osl::NumEffectState gpsshell::
 Board::getState() const
 {
   osl::NumEffectState state = initial;
-  // TODO Ask Kaneko osl::NumEffectState state(osl::state::SimpleState(HIRATE)); // no function error
   for (size_t i=0; i < current_move; i++)
   {
      osl::Move move = moves[i];
