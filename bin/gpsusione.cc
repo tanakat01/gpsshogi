@@ -26,6 +26,12 @@
 #include "../../osl/lib/rating/group/escape.cc"
 #include "../../osl/lib/rating/group/king8Group.cc"
 
+#include "../../osl/lib/move_probability/feature.cc"
+#include "../../osl/lib/move_probability/moveInfo.cc"
+#include "../../osl/lib/move_probability/featureSet.cc"
+#include "../../osl/lib/move_probability/stateInfo.cc"
+#include "../../osl/lib/record/opening/bookInMemory.cc"
+
 #include "../../osl/lib/search/killerMoveTable.cc"
 #include "../../osl/lib/search/bigramKillerMove.cc"
 #include "../../osl/lib/search/quiescenceSearch2.cc"
