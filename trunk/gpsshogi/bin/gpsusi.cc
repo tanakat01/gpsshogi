@@ -70,7 +70,7 @@ int book_width_root = 16, book_width = 3;
 int book_width_root = 16, book_width = 10;
 #endif
 uint64_t node_count_hard_limit = 0;
-bool new_move_probability = false;
+bool new_move_probability = true;
 
 bool is_verbose()
 {
@@ -1268,8 +1268,8 @@ int main(int argc, char **argv)
      po::value<int>(&num_cpus)->default_value(-1),
      "num cpus for parallel search")
 #endif
-    ("new-move-probability",
-     po::value<bool>(&new_move_probability)->default_value(false),
+    ("new-move-probability-in-genmove-logprobability",
+     po::value<bool>(&new_move_probability)->default_value(true),
      "use new (experimental) move probability for genmove_probability")
     ("memory-use-percent",
      po::value<double>(&memory_use_percent)->default_value(100.0),
