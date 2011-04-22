@@ -3336,6 +3336,124 @@ void gpsshogi::King25EffectCountCombinationY::featuresOneNonUniq(
   }
 }
 
+
+
+void gpsshogi::BishopExchangeSilverKing::addOne(
+  Player king_owner,
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &diffs, int offset) const
+{
+  Square king = state.kingSquare(king_owner);
+  int king_index = indexKing(king.squareForBlack(alt(king_owner))); // rotate if king is black
+  if (king_index < 0)
+    return;
+  CArray<Piece,2> rook = {{
+      state.nth<ROOK>(0), state.nth<ROOK>(1),
+    }};
+  if (rook[0].owner() == rook[1].owner())
+    return;
+  if (rook[0].owner() == king_owner)
+    std::swap(rook[0], rook[1]);
+  int rook_index0 = indexKing(rook[0].square().squareForBlack(king_owner)); // rotate if attaking rook is black
+  if (rook_index0 < 0)
+    return;
+  int rook_index1 = indexKing(rook[1].square().squareForBlack(alt(king_owner))); // rotate if defending rook is black
+  if (rook_index1 < 0)
+    return;  
+  FixedCapacityVector<Square, 4> silver;
+  for (int i=0; i<state.nthLimit<SILVER>(); ++i) {
+    Piece p = state.nth<SILVER>(i);
+    assert(p.isOnBoard());
+    if (p.owner() == king_owner)
+      continue;
+    silver.push_back(p.square().squareForBlack(king_owner)); // rotate if silver is black
+  }
+  if (silver.size() != 2 || silver[0].x() == silver[1].x())
+    return;
+  int silver_index
+    = indexSilver((silver[0].x() > silver[1].x()) ? silver[0] : silver[1]);
+  int index = offset + (king_index*81+silver_index)*90;
+  diffs.add(index + rook_index0, playerToMul(king_owner));
+  diffs.add(index + 45 + rook_index1, playerToMul(king_owner));
+}
+
+void gpsshogi::BishopExchangeSilverKing::featuresNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &diffs, int offset) const
+{
+  if (state.promotedPieces().any())
+    return;
+  PieceMask stand_all = state.standMask(BLACK) | state.standMask(WHITE);
+  stand_all.clearBit<BISHOP>();
+  stand_all.clearBit<PAWN>();
+  if (stand_all.any())
+    return;
+  if (state.nth<BISHOP>(0).isOnBoard()
+      || state.nth<BISHOP>(1).isOnBoard()
+      || state.nth<BISHOP>(0).owner() == state.nth<BISHOP>(1).owner())
+    return;
+  addOne(BLACK, state, diffs, offset);
+  addOne(WHITE, state, diffs, offset);
+}
+
+int gpsshogi::BishopExchangeSilverKing::
+eval(const NumEffectState& state) const
+{
+  index_list_t features;
+  featuresNonUniq(state, features, 0);
+  int ret=0;
+  for (size_t i=0; i<features.size(); ++i)
+    ret += value(features[i].first) * features[i].second;
+  return ret;
+}
+
+
+
+void gpsshogi::EnterKingDefense::addOne(
+  Player king_owner,
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &diffs, int offset) const
+{
+  Square king = state.kingSquare(king_owner);
+  if (king.y() < 4 || king.y() > 6) // target: [4,6]
+    return;
+  CArray2d<int, 2, 2> count = {{{ 0 }}};
+  for (int x=std::max(1, king.x()-2); x<=std::min(9, king.x()+2); ++x) {
+    for (int y=king.y()-2*playerToMul(king_owner); 1; y-=playerToMul(king_owner)) {
+      const Piece p = state.pieceAt(Square(x, y));
+      if (p.isEdge())
+	return;
+      if (p.isEmpty())
+	continue;
+      count[p.owner() == king_owner][p.ptype() == PAWN]++;
+    }
+  }
+  int c = king.squareForBlack(king_owner).y() - 4;
+  diffs.add(offset + c*(   std::min(7, count[0][0])), playerToMul(king_owner));
+  diffs.add(offset + c*(8 +std::min(7, count[0][1])), playerToMul(king_owner));
+  diffs.add(offset + c*(16+std::min(7, count[1][0])), playerToMul(king_owner));
+  diffs.add(offset + c*(24+std::min(7, count[1][1])), playerToMul(king_owner));
+}
+
+void gpsshogi::EnterKingDefense::featuresNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &diffs, int offset) const
+{
+  addOne(BLACK, state, diffs, offset);
+  addOne(WHITE, state, diffs, offset);
+}
+
+int gpsshogi::EnterKingDefense::
+eval(const NumEffectState& state) const
+{
+  index_list_t features;
+  featuresNonUniq(state, features, 0);
+  int ret=0;
+  for (size_t i=0; i<features.size(); ++i)
+    ret += value(features[i].first) * features[i].second;
+  return ret;
+}
+
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
 // ;;; mode:c++
