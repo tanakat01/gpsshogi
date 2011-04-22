@@ -1,10 +1,11 @@
-# generated Sat Mar 26 06:11:31 2011
 #* flat
 PieceEvalComponent 16
 PiecePair 13296
 King25EffectAttack 2176
 King25EffectYAttack 19584
 PiecePairKing 1488375
+BishopExchangeSilverKing 131220
+EnterKingDefense 96
 #* opening
 PieceStand 40
 King25EffectEach 360

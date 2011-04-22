@@ -2017,6 +2017,53 @@ namespace gpsshogi
 			    IndexCacheI<MaxActiveWithDuplication> &) const;
     const std::string name() const { return "King25EffectCountCombinationY"; };
   };
+
+  class BishopExchangeSilverKing : public EvalComponent
+  {
+    static int indexKing(Square king) 
+    {
+      const int y = king.y();
+      if (y >= 3)
+	return -1;
+      return (y-1)*9 + king.x()-1;
+    }
+    static int indexRook(Square rook) 
+    {
+      assert(rook.isOnBoard());
+      const int y = rook.y();
+      if (y >= 6)
+	return -1;
+      return (y-1)*9 + rook.x()-1;
+    }
+    static int indexSilver(Square silver) 
+    {
+      return (silver.y()-1)*9 + silver.x()-1;
+    }
+  public:
+    enum { DIM = 18 * 81 * (45*2) };
+    BishopExchangeSilverKing() : EvalComponent(DIM) { }
+    size_t maxActive() const { return 4; }
+    int eval(const NumEffectState& state) const;
+    void featuresNonUniq(const NumEffectState& state, index_list_t& out, int offset) const;
+    const std::string name() const { return "BishopExchangeSilverKing"; };
+  private:
+    void addOne(Player king_owner, const NumEffectState &state,
+		IndexCacheI<MaxActiveWithDuplication> &diffs, int offset) const;
+  };
+
+  class EnterKingDefense : public EvalComponent
+  {
+  public:
+    enum { DIM = (8+8+8+8)*3 };
+    EnterKingDefense() : EvalComponent(DIM) { }
+    int eval(const NumEffectState& state) const;
+    void featuresNonUniq(const NumEffectState& state, index_list_t& out, int offset) const;
+    const std::string name() const { return "EnterKingDefense"; };
+  private:
+    void addOne(Player king_owner, const NumEffectState &state,
+		IndexCacheI<MaxActiveWithDuplication> &diffs, int offset) const;
+  };
+
 }
 
 

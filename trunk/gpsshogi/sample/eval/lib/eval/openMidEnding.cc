@@ -662,6 +662,8 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   flat.push_back(new King25EffectAttack);
   flat.push_back(new King25EffectYAttack);
   flat.push_back(new PiecePairKingFlat);
+  flat.push_back(new BishopExchangeSilverKing);
+  flat.push_back(new EnterKingDefense);
   // 
   legacy.push_back(new PieceStand);
   legacy.push_back(new King25EffectEach);
@@ -804,6 +806,8 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   flat.push_back(new King25EffectAttack);
   flat.push_back(new King25EffectYAttack);
   flat.push_back(new PiecePairKingFlat);
+  flat.push_back(new BishopExchangeSilverKing);
+  flat.push_back(new EnterKingDefense);
   // 
   legacy.push_back(new PieceStand);
   legacy.push_back(new King25EffectEach);
