@@ -466,19 +466,20 @@ void GoMateThread::operator()()
     std::cerr << "elapsed " << start.elapsedSeconds() << "\n";
   if (! result.isFinal()) {
     boost::mutex::scoped_lock lk(OslConfig::lock_io);
-    std::cout << "checkmate timeout\n";
+    std::cout << "checkmate timeout\n" << std::flush;
     return;
   }
   if (! result.isCheckmateSuccess()) {
     boost::mutex::scoped_lock lk(OslConfig::lock_io);
-    std::cout << "checkmate nomate\n";
+    std::cout << "checkmate nomate\n" << std::flush;
+;
     return;
   }
   boost::mutex::scoped_lock lk(OslConfig::lock_io);
   std::cout << "checkmate";
   for (size_t i=0; i<pv.size(); ++i)
     std::cout << " " << record::usi::show(pv[i]);
-  std::cout << "\n";
+  std::cout << "\n" << std::flush;
 }
 
 void do_checkmate(double seconds)
