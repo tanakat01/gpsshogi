@@ -48,7 +48,7 @@ sub read ($) {
     if (my $message = $this->try_read()) {
       return $message;
     } else {
-      Time::HiRes::usleep(20);
+      Time::HiRes::usleep(2000);
     }
   }
 }

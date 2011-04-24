@@ -67,6 +67,11 @@ sub new ($$) {
     return $this;
 }
 
+sub need_servertime ($) {
+    my ($this) = @_;
+    return 0;
+}
+
 sub set_logger ($$) {
     my ($this, $logger) = @_;
     $this->{logger} = $logger;

@@ -356,6 +356,7 @@ sub wait_opponent ($$@)
 	$this->send("AGREE\n");
 	system($ENV{HOME}."/bin/start_gpsshogi") if (-x $ENV{HOME}."/bin/start_gpsshogi");
     } else {
+        warn "send reject!";
 	$this->send("REJECT\n");
     }
     $line = $this->read_skip_chat();
@@ -412,7 +413,7 @@ sub play ($$) {
 	    system($ENV{HOME}."/bin/finish_gpsshogi") if (-x $ENV{HOME}."/bin/finish_gpsshogi");
 	    return;
 	}
-	$line =~ s/,T(\d+)$//;
+	$line =~ s/,T(\d+)$// unless $program->need_servertime;
 	$program->send ($line);
     }
 
@@ -430,6 +431,7 @@ sub play ($$) {
 	$this->send($line)
 	    if (defined $line);	# %TORYO¤Î»þ¤Ï undefined
 	($gameend,$line,@skip) = $this->read_or_gameend();
+	$program->send ($line) if $program->need_servertime;
 	record_move($record_handle, $line);
 	map { record_move($record_handle, $_) } @skip;
 
@@ -447,7 +449,7 @@ sub play ($$) {
 	    last;
 	}
 
-	$line =~ s/,T(\d+)$//;
+	$line =~ s/,T(\d+)$// unless $program->need_servertime;
 	$program->send ($line);
 	if ($line =~ /^%/) {
 	    ($gameend,$line,@skip) = $this->read_or_gameend();
