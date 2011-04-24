@@ -29,10 +29,10 @@ my $sleep_before_exit = $options->{W} || 1;
 TreeSearch::enableKachi(0) if $options->{K};
 TreeSearch::setSSHInterval($options->{s} || 1);
 TreeSearch::setSingleSearchLimitSec($options->{Q}) if $options->{Q};
-my $logdir = $options->{l};
-unless ($logdir) {
+my $logdir = $options->{l} || "log";
+{
     my ($sec,$min,$hour,$mday,$mon,$year) = localtime(time);
-    $logdir = sprintf("log/%d%02d%02d-%02d%02d%02d",
+    $logdir = sprintf("$logdir/%d%02d%02d-%02d%02d%02d",
 		      1900+$year,$mon+1,$mday,$hour,$min,$sec)
 }
 sub byoyomi_margin () { return 500; }
@@ -49,7 +49,6 @@ if ($benchmark_file && ! -r $benchmark_file) {
   $benchmark_file = undef;
 }
 TreeNode::setShowMovesInCSA(1) if ($options->{D});
-die unless $probe_msec_option >= 1000;
 die unless $leaf_width_option >= 1;
 
 ### main
@@ -63,7 +62,14 @@ while ($benchmark_file || ($line = <>)) {
   if ($benchmark_file || $line =~ /^isready/) {
     $search = new TreeSearch($logdir, $num_slaves, @master_and_slave);
     $search->set_book_depth($book_depth);
-    $search->set_probe_msec($probe_msec_option);
+    if ($probe_msec_option =~ /(\d+):(\d+)/) {
+      die unless ($1 >= $2 && $2 >= 1000);
+      $search->set_probe_root_msec($1);
+      $search->set_probe_msec($2);
+    } else {
+      die unless $probe_msec_option >= 1000;
+      $search->set_probe_msec($probe_msec_option);
+    }
     TreeNode::setLeafWidth($leaf_width_option);
     TreeNode::setRootWidth($root_width_option);
     print STDERR "readyok\n";

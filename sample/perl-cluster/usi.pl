@@ -1313,12 +1313,20 @@ sub csamove ($$) {
   return $this->{csa}->usi2csa($usi);
 }
 
-sub csamoves ($$) {
+sub csamoves_array ($$) {
   my ($this,$moves) = @_;
-  return join(":",@$moves) unless $show_moves_in_csa;
+  return @{$moves} unless $show_moves_in_csa;
   $this->{csa} = CsaBoard::parse_usi($this->{position}->to_s)->clone
     unless $this->{csa};
-  return join('', @{$this->{csa}->usimoves2csa($moves)});
+  return @{$this->{csa}->usimoves2csa($moves)};
+}
+
+sub csamoves_sep () {
+  return $show_moves_in_csa ? "" : ":";
+}
+sub csamoves ($$) {
+  my ($this,$moves) = @_;
+  return join(csamoves_sep, $this->csamoves_array($moves));
 }
 
 sub csamoves_with_rank ($$) {
@@ -1326,11 +1334,26 @@ sub csamoves_with_rank ($$) {
   return "" unless $head;
   if (! $this->{probing} && $this->{rank}->{$head}) {
     my $rank = "[".$this->{rank}->{$head}."]";
-    return $rank.$this->csamoves([$head,@tail]) unless $this->child($head);
+    unless ($this->child($head)) {
+      my $id = "";
+      $id = "{".$this->{leaf}->{id}."}"
+	if ( $this->{leaf} && defined $this->{leaf}->{id});
+      $id = "{*".$this->{other}->{id}."}"
+	if ($this->{other} && defined $this->{other}->{id});
+      my ($h, @t) = $this->csamoves_array([$head,@tail]);
+      return $rank.$h.$id.join(csamoves_sep, @t);
+    }
     my $csamove = $this->csamove($head);
     return $rank.$csamove.$this->child($head)->csamoves_with_rank(@tail);
   }
-  return $this->csamoves([$head,@tail]);
+  my $id = "";
+  if (! $this->{probing}) {
+    $id = "{".$this->{leaf}->{id}."}"
+      if ($this->{leaf} && defined $this->{leaf}->{id});
+    $id = "{*".$this->{other}->{id}."}"
+      if ($this->{other} && defined $this->{other}->{id});
+  }
+  return $id.$this->csamoves([$head,@tail]);
 }
 
 sub csahistory_from_root ($) {
@@ -1444,12 +1467,12 @@ sub update_leaf ($$$) {
     my ($value, $pv) = ($1*$this->{sign}, $2);
     if ($ret->{ignores}) {
       $this->{other} = {value => $value, pv => [split(/\s+/,$pv)],nodes=>$this->{other_nodes},
-			update=>$now};
+			update=>$now, id=>$ret->{id}};
       delete $this->{other_maybe_forced};
       return $this->update($ret->{pid});
     } else {
       $this->{leaf} = {value=> $value, pv=>[split(/\s+/,$pv)], nodes=>$this->{nodes},
-		       update=>$now};
+		       update=>$now, id=>$ret->{id}};
       delete $this->{maybe_forced};
       return $this->{parent}->update($ret->{pid});
     }
@@ -1457,12 +1480,12 @@ sub update_leaf ($$$) {
   if ($ret->{line} =~ /^info.*loss by checkmate/) {
     if ($ret->{ignores}) {
       $this->{other} = {value => -$this->win_value, pv => ["resign"],
-			nodes=>$this->{nodes} || 1, final=>1, update=>$now};
+			nodes=>$this->{nodes} || 1, final=>1, update=>$now, id=>$ret->{id}};
       delete $this->{other_maybe_forced};
       return $this->update($ret->{pid});
     } else {
       $this->{leaf} = {value => -$this->win_value, pv => ["resign"],
-		       nodes=>$this->{nodes} || 1, final=>1, update=>$now};
+		       nodes=>$this->{nodes} || 1, final=>1, update=>$now, id=>$ret->{id}};
       delete $this->{maybe_forced};
       return $this->{parent}->update($ret->{pid});
     }
@@ -1518,7 +1541,7 @@ sub update_leaf ($$$) {
 	}
 	warn unless $bestmove;
 	$this->{other} = {value=>$value, pv=>[$bestmove], nodes=>$this->{nodes} || 1,
-			  final=>1, update=>$now};
+			  final=>1, update=>$now, id=>$ret->{id}};
       }
       die unless $this->is_other_final;
       # end of "other" move (already returned if re-search is needed)
@@ -1734,7 +1757,7 @@ sub update ($$) {
 	my $summary = sprintf "\nroot update %.1fk %.2fs. nps %.1fk children %d\n", $node_count/1000.0,
 	  $elapsed/1000.0, 1.0*$node_count/($now-$this->{start_time}),
 	    $this->{sorted_results} ? @{$this->{sorted_results}}+0 : 0;
-	$summary .= $this->child_summary(4);
+	$summary .= $this->child_summary(4, $stop_pid >= $pid);
 	print STDERR $summary
 	  if ($stop_pid < $pid
 	      && ((@{$this->{sorted_results}}+0) >= $this->child_count # todo: other
@@ -1766,8 +1789,12 @@ sub update ($$) {
 	}
 	my $bestmove_msg = "bestmove ".$bestmove;
 	if (! $this->{probing}) {
-	  $logger->enqueue("returning ".$bestmove_msg."\n") if $logger;
-	  print STDERR "returning ".$bestmove_msg."\n";
+	  my $comment = "";
+	  $comment = $this->{last_summary}->{$bestmove}
+	    if $this->{last_summary} && $this->{last_summary}->{$bestmove};
+	  $logger->enqueue("returning ".$bestmove_msg.$comment."\n")
+	    if $logger;
+	  print STDERR "returning ".$bestmove_msg.$comment."\n";
 	}
 	return $bestmove_msg;
       }
@@ -1950,11 +1977,12 @@ sub update_checkmate_win ($) {
 }
 
 
-sub child_summary ($$) {
-  my ($this, $maximum) = @_;
+sub child_summary ($$@) {
+  my ($this, $maximum, $is_stopping) = @_;
   my $list = $this->{sorted_results};
   my $summary = "";
   return $summary unless $list;
+  $this->{last_summary} = {} unless $this->{last_summary};
   foreach my $i (0..@$list-1) {
     my $pv = $list->[$i];
     my $move = $pv->{pv}->[0];
@@ -1966,12 +1994,14 @@ sub child_summary ($$) {
     }
     my $is_other = ! $this->child($move);
     my $pv_with_rank = $this->csamoves_with_rank(@{$pv->{pv}});
-    $summary .= sprintf "%10.1f (%2d) %s (%.1fk) %s %s\n", $pv->{value}/10.0,
+    my $line = sprintf "%10.1f (%2d) %s (%.1fk) %s %s", $pv->{value}/10.0,
       @{$pv->{pv}}+0, $pv_with_rank,
 	($is_other ? $this->{other_nodes} : $this->child($move)->{nodes}) / 1000.0,
 	  $is_other ? '*' : "",
 	    ($is_other ? $this->is_other_final : $this->child($move)->is_final)
 	      ? ($this->{probing} ? "probed" : "final") : "";
+    $summary .= $line."\n";
+    $this->{last_summary}->{$move} = $line unless ($is_stopping);
     last if ($i >= $maximum);
   }
   return $summary;
@@ -1993,7 +2023,7 @@ my $search_msec_infinite = 3600*1000; # 1h
 my $single_search_limit_msec = 15*1000;
 my $kachi_enabled = 1;
 my $ssh_interval = 0.2;
-my $probe_msec;
+my ($probe_msec, $probe_msec_root);
 my @slave_status;
 my $quit_all;
 #debug
@@ -2012,7 +2042,8 @@ BEGIN {
   share(@slave_status);
   share($quit_all);
   share($probe_msec);
-  $probe_msec = 1000;
+  share($probe_msec_root);
+  $probe_msec = $probe_msec_root = 1000;
 }
 
 # functions
@@ -2111,6 +2142,10 @@ sub set_book_depth ($$) {
 sub set_probe_msec ($$) {
   my ($this, $new_msec) = @_;
   $probe_msec = $new_msec;
+}
+sub set_probe_root_msec ($$) {
+  my ($this, $new_msec) = @_;
+  $probe_msec_root = $new_msec;
 }
 
 sub num_slaves ($) {
@@ -2347,6 +2382,7 @@ sub start_probe_node ($$) {
       my $child = $node->create_child($moves[0]);
       return $this->start_probe_node($child, $slaves);
     }
+    my $msec = $node->{parent} ? $probe_msec : $probe_msec_root;
     my $current_time = StopWatch::current_time;
     $node->{start_probe} = $current_time;
     $node->{probing} = [@$slaves];
@@ -2371,7 +2407,7 @@ sub start_probe_node ($$) {
       my $new_position = $node->create_child($move)->{position};
       $msg .= sprintf " %s:%d", $node->csamove($move), $id;
       my $job = {pid=>$this->{pid}, command=>"go_probe", position=>$new_position->to_s,
-		 ts_enqueue=>$current_time};
+		 msec=>$msec, ts_enqueue=>$current_time};
       $this->{last_job}->{$id} = $job;
       $this->{in}->{$id}->enqueue($job);
       $this->{probing}->{$pid}->{$id} = $node;
@@ -2380,7 +2416,7 @@ sub start_probe_node ($$) {
       my $id = $slaves->[$i++];
       $msg .= " other:$id";
       my $job = {pid=>$this->{pid}, command=>"go_probe", position=>$node->{position}->to_s,
-		 ignores=>[@moves], ts_enqueue=>$current_time};
+		 msec=>$msec, ignores=>[@moves], ts_enqueue=>$current_time};
       push (@{$job->{ignores}}, @{$node->{ignore_moves}})
 	if $node->{ignore_moves};
       $this->{last_job}->{$id} = $job;
@@ -2392,7 +2428,7 @@ sub start_probe_node ($$) {
       my $id = $slaves->[$i++];
       $msg .= " mate:$id";
       my $job = {pid=>$this->{pid}, command=>"go_mate", position=>$node->{position}->to_s,
-		 ts_enqueue=>$current_time};
+		 msec=>$msec, ts_enqueue=>$current_time};
       $this->{last_job}->{$id} = $job;
       $this->{in}->{$id}->enqueue($job);
       $this->{probing}->{$pid}->{$id} = $node;
@@ -2530,7 +2566,7 @@ sub process_search_output ($$$) {
 
   my $timestamp_test = !$this->stopping && ! $this->{nosearch}->{$this->{pid}}
     && $this->{root}->{start_time} && $ret->{ts_received};
-  my $need_warn = undef;
+  my $need_warn = "";
   if ($timestamp_test) {
     $received .= sprintf " rcv %.2f",
       ($ret->{ts_received}-$this->{root}->{start_time})/1000.0;
@@ -2539,14 +2575,21 @@ sub process_search_output ($$$) {
 	($ret->{ts_dequeue}-$this->{root}->{start_time})/1000.0,
 	  ($ret->{ts_go}-$this->{root}->{start_time})/1000.0
 	    if ($ret->{line} =~ /^bestmove/ && $ret->{ts_go} && $ret->{ts_enqueue});
-    $need_warn = (($ret->{ts_go} && $ret->{ts_enqueue}
-		   && $ret->{ts_go}-$ret->{ts_enqueue} > 200)
-		  || ($now - $ret->{ts_received} > 300
-		      || ($this->{last_received}->{any}||0) - $ret->{ts_received} > 200));
-    $need_warn ||= ($probe_root && $now - $ret->{ts_enqueue} > $probe_msec + 1000);
+    if ($ret->{ts_go} && $ret->{ts_enqueue}
+	&& $ret->{ts_go}-$ret->{ts_enqueue} > 200) {
+      $need_warn = "delayed go after enqueue";
+    } elsif ($now - $ret->{ts_received} > 300) {
+      $need_warn = "delayed after received";
+    } elsif (($this->{last_received}->{any}||0) - $ret->{ts_received} > 200) {
+      $need_warn = "delayed message by queue congestion";
+    } elsif ($probe_root &&
+	     ($now - $ret->{ts_enqueue}
+	      > ($probe_root->{parent} ? $probe_msec : $probe_msec_root) + 1000)) {
+      $need_warn = "delayed probe result";
+    }
   }
-  warn $received if $need_warn;
-  $log_queue->enqueue($received."\n")
+  warn $received.' '.$need_warn if $need_warn;
+  $log_queue->enqueue($received.' '.$need_warn."\n")
     if ($need_warn || $log_all || ($log_pv && $ret->{line} =~ /pv/)
 	|| $ret->{line} =~ /(string|checkmate)/);
   $this->{last_received}->{any} = $ret->{ts_received}
@@ -2739,7 +2782,7 @@ sub slave_run ($$$$) {
 	$slaveusi->go_probe($data);
       }
       elsif ($data->{command} eq "go_mate") {
-	$data->{msec} = $probe_msec;
+	$data->{msec} = $probe_msec unless $data->{msec};
 	$slaveusi->go_mate($data);
       }
       else {
@@ -2861,10 +2904,10 @@ my $sleep_before_exit = $options->{W} || 1;
 TreeSearch::enableKachi(0) if $options->{K};
 TreeSearch::setSSHInterval($options->{s} || 1);
 TreeSearch::setSingleSearchLimitSec($options->{Q}) if $options->{Q};
-my $logdir = $options->{l};
-unless ($logdir) {
+my $logdir = $options->{l} || "log";
+{
     my ($sec,$min,$hour,$mday,$mon,$year) = localtime(time);
-    $logdir = sprintf("log/%d%02d%02d-%02d%02d%02d",
+    $logdir = sprintf("$logdir/%d%02d%02d-%02d%02d%02d",
 		      1900+$year,$mon+1,$mday,$hour,$min,$sec)
 }
 sub byoyomi_margin () { return 500; }
@@ -2881,7 +2924,6 @@ if ($benchmark_file && ! -r $benchmark_file) {
   $benchmark_file = undef;
 }
 TreeNode::setShowMovesInCSA(1) if ($options->{D});
-die unless $probe_msec_option >= 1000;
 die unless $leaf_width_option >= 1;
 
 ### main
@@ -2895,7 +2937,14 @@ while ($benchmark_file || ($line = <>)) {
   if ($benchmark_file || $line =~ /^isready/) {
     $search = new TreeSearch($logdir, $num_slaves, @master_and_slave);
     $search->set_book_depth($book_depth);
-    $search->set_probe_msec($probe_msec_option);
+    if ($probe_msec_option =~ /(\d+):(\d+)/) {
+      die unless ($1 >= $2 && $2 >= 1000);
+      $search->set_probe_root_msec($1);
+      $search->set_probe_msec($2);
+    } else {
+      die unless $probe_msec_option >= 1000;
+      $search->set_probe_msec($probe_msec_option);
+    }
     TreeNode::setLeafWidth($leaf_width_option);
     TreeNode::setRootWidth($root_width_option);
     print STDERR "readyok\n";
