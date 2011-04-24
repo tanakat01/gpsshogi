@@ -28,7 +28,7 @@ sub fetch ($$) {
 sub run ($$@) {
   my ($config, $levels, $num_slaves) = @_;
   show($config, $levels);
-  open (IN, $config) || die "open $! $config_file"; # todo ssh
+  open (IN, $config) || die "open $! $config"; # todo ssh
   my @lines = <IN>;
   close IN;
 

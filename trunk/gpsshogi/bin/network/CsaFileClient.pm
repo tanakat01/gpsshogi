@@ -21,8 +21,8 @@ sub new ($$) {
   if (! -d "$dir/out") {
     mkdir ($dir. "/out", 0755) || die "mkdir $dir/out";
   }
-  $this->{session_in}  = new CsaFileSession($dir."/in", 0);
-  $this->{session_out} = new CsaFileSession($dir."/out", 0);
+  $this->{session_svr} = new CsaFileSession($dir."/in", 0, 0);
+  $this->{session_clt} = new CsaFileSession($dir."/out", 0, 0);
 
   bless $this;
   $this->send("isready\n");
@@ -30,6 +30,11 @@ sub new ($$) {
   chomp $ready;
   die unless ($ready eq "readyok");
   return $this;
+}
+
+sub need_servertime ($) {
+    my ($this) = @_;
+    return 1;
 }
 
 sub set_logger ($$) {
@@ -40,7 +45,7 @@ sub set_logger ($$) {
 
 sub send ($$) {
   my ($this, $message) = @_;
-  my ($session, $logger) = ($this->{session_in}, $this->{logger});
+  my ($session, $logger) = ($this->{session_svr}, $this->{logger});
   print STDERR "TFILE ".localtime(time).": $message";
   print $logger "TFLIE ".localtime(time).": $message"
     if ($this->{logger});
@@ -49,7 +54,7 @@ sub send ($$) {
 
 sub read ($) {
   my ($this) = @_;
-  my ($session, $logger) = ($this->{session_out}, $this->{logger});
+  my ($session, $logger) = ($this->{session_clt}, $this->{logger});
   my $line = $session->read();
   if (defined $line) {
     print STDERR "FFILE ".localtime(time).": $line\n";
@@ -59,6 +64,13 @@ sub read ($) {
     die "prog_read failed";
   }
   return $line . "\n";
+}
+
+sub read_or_timeout ($$)
+{
+  my ($this, $timeout) = @_;
+  # ignore $timeout for now
+  return ($this->read, undef);
 }
 
 sub set_master_record ($$) {

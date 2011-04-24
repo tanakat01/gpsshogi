@@ -460,7 +460,7 @@ my $config = { usi_engine    => '',
 	       csa_port      => 4081,
 	       csa_id        => 'csa2usi',
 	       csa_pw        => 'yowai_gps-1500-0',
-	       sec_limit     => 300,
+	       sec_limit     => 1500,
 	       sec_limit_up  => 0,
 	       time_response => 0.5,
 	       ponder        => 1,
@@ -471,13 +471,15 @@ my $config = { usi_engine    => '',
 	       stable_ratio  => 0.4,
 	       usinewgame    => 1,
 	       resign_value  => 0,
-	       logdir        => "log"
+	       logdir        => "log",
+	       server_stdio  => ""
 	     };
 GetOptions($config, 'usi_engine=s', 'csa_host=s', 'csa_port=i',
 	   'csa_id=s', 'csa_pw=s', 'sec_limit=i', 'sec_limit_up=i',
 	   'time_response=f', 'ponder!', 'verbose!', 'send_pv!',
 	   'stop_interval=f', 'pawn_value=f',
-	   'stable_ratio=f', 'usinewgame!', 'resign_value=i', 'logdir=s') || die "$!";
+	   'stable_ratio=f', 'usinewgame!', 'resign_value=i', 'logdir=s',
+	   'server_stdio=s') || die "$!";
 
 die "usi_engine not specified" unless $config->{usi_engine};
 
@@ -562,16 +564,26 @@ sub init_client ($) {
 sub init_server ($) {
   my ($status) = @_;
   my $server = { type=>type_server, buf=>"" };
+  $server->{log} = $status->{log};
+  open ($status->{csa}, "> ".$config->{logdir}."/".$status->{gameid}.".csa") || die $!;
+  $status->{csa}->autoflush(1);
+  if ($config->{server_stdio}) {
+    $server->{writer} = \*STDOUT;
+    $server->{reader} = \*STDIN;
+    $status->{server} = $server;
+    $status->{my_color} = $config->{server_stdio};
+    die "bad color $config->{server_stdio}"
+      unless $config->{server_stdio} =~ /^[+-]$/;
+    print STDERR "use stdio with my color ".$config->{server_stdio}."\n";
+    return;
+  }
   $server->{socket}
     = new IO::Socket::INET(PeerAddr => $config->{csa_host},
 			   PeerPort => $config->{csa_port},
 			   Proto    => 'tcp');
   die $! unless $server->{socket};
-  $server->{log} = $status->{log};
   $server->{writer} = $server->{reader} = $server->{socket};
   write_line($server, "LOGIN $config->{csa_id} $config->{csa_pw}");
-  open ($status->{csa}, "> ".$config->{logdir}."/".$status->{gameid}.".csa") || die $!;
-  $status->{csa}->autoflush(1);
   my $my_color = "+";
   my $in_game_summary = undef;
   while (1) {
@@ -1008,5 +1020,6 @@ sub handle_timer ($) {
     }
   }
   write_line($status->{server}, "")
-    if ($status->{server}->{last_activity}+keep_alive < time);
+    if (!$config->{server_stdio}
+	&& $status->{server}->{last_activity}+keep_alive < time);
 }
