@@ -178,12 +178,20 @@ sub csamove ($$) {
   return $this->{csa}->usi2csa($usi);
 }
 
-sub csamoves ($$) {
+sub csamoves_array ($$) {
   my ($this,$moves) = @_;
-  return join(":",@$moves) unless $show_moves_in_csa;
+  return @{$moves} unless $show_moves_in_csa;
   $this->{csa} = CsaBoard::parse_usi($this->{position}->to_s)->clone
     unless $this->{csa};
-  return join('', @{$this->{csa}->usimoves2csa($moves)});
+  return @{$this->{csa}->usimoves2csa($moves)};
+}
+
+sub csamoves_sep () {
+  return $show_moves_in_csa ? "" : ":";
+}
+sub csamoves ($$) {
+  my ($this,$moves) = @_;
+  return join(csamoves_sep, $this->csamoves_array($moves));
 }
 
 sub csamoves_with_rank ($$) {
@@ -191,11 +199,26 @@ sub csamoves_with_rank ($$) {
   return "" unless $head;
   if (! $this->{probing} && $this->{rank}->{$head}) {
     my $rank = "[".$this->{rank}->{$head}."]";
-    return $rank.$this->csamoves([$head,@tail]) unless $this->child($head);
+    unless ($this->child($head)) {
+      my $id = "";
+      $id = "{".$this->{leaf}->{id}."}"
+	if ( $this->{leaf} && defined $this->{leaf}->{id});
+      $id = "{*".$this->{other}->{id}."}"
+	if ($this->{other} && defined $this->{other}->{id});
+      my ($h, @t) = $this->csamoves_array([$head,@tail]);
+      return $rank.$h.$id.join(csamoves_sep, @t);
+    }
     my $csamove = $this->csamove($head);
     return $rank.$csamove.$this->child($head)->csamoves_with_rank(@tail);
   }
-  return $this->csamoves([$head,@tail]);
+  my $id = "";
+  if (! $this->{probing}) {
+    $id = "{".$this->{leaf}->{id}."}"
+      if ($this->{leaf} && defined $this->{leaf}->{id});
+    $id = "{*".$this->{other}->{id}."}"
+      if ($this->{other} && defined $this->{other}->{id});
+  }
+  return $id.$this->csamoves([$head,@tail]);
 }
 
 sub csahistory_from_root ($) {
@@ -309,12 +332,12 @@ sub update_leaf ($$$) {
     my ($value, $pv) = ($1*$this->{sign}, $2);
     if ($ret->{ignores}) {
       $this->{other} = {value => $value, pv => [split(/\s+/,$pv)],nodes=>$this->{other_nodes},
-			update=>$now};
+			update=>$now, id=>$ret->{id}};
       delete $this->{other_maybe_forced};
       return $this->update($ret->{pid});
     } else {
       $this->{leaf} = {value=> $value, pv=>[split(/\s+/,$pv)], nodes=>$this->{nodes},
-		       update=>$now};
+		       update=>$now, id=>$ret->{id}};
       delete $this->{maybe_forced};
       return $this->{parent}->update($ret->{pid});
     }
@@ -322,12 +345,12 @@ sub update_leaf ($$$) {
   if ($ret->{line} =~ /^info.*loss by checkmate/) {
     if ($ret->{ignores}) {
       $this->{other} = {value => -$this->win_value, pv => ["resign"],
-			nodes=>$this->{nodes} || 1, final=>1, update=>$now};
+			nodes=>$this->{nodes} || 1, final=>1, update=>$now, id=>$ret->{id}};
       delete $this->{other_maybe_forced};
       return $this->update($ret->{pid});
     } else {
       $this->{leaf} = {value => -$this->win_value, pv => ["resign"],
-		       nodes=>$this->{nodes} || 1, final=>1, update=>$now};
+		       nodes=>$this->{nodes} || 1, final=>1, update=>$now, id=>$ret->{id}};
       delete $this->{maybe_forced};
       return $this->{parent}->update($ret->{pid});
     }
@@ -383,7 +406,7 @@ sub update_leaf ($$$) {
 	}
 	warn unless $bestmove;
 	$this->{other} = {value=>$value, pv=>[$bestmove], nodes=>$this->{nodes} || 1,
-			  final=>1, update=>$now};
+			  final=>1, update=>$now, id=>$ret->{id}};
       }
       die unless $this->is_other_final;
       # end of "other" move (already returned if re-search is needed)
@@ -599,7 +622,7 @@ sub update ($$) {
 	my $summary = sprintf "\nroot update %.1fk %.2fs. nps %.1fk children %d\n", $node_count/1000.0,
 	  $elapsed/1000.0, 1.0*$node_count/($now-$this->{start_time}),
 	    $this->{sorted_results} ? @{$this->{sorted_results}}+0 : 0;
-	$summary .= $this->child_summary(4);
+	$summary .= $this->child_summary(4, $stop_pid >= $pid);
 	print STDERR $summary
 	  if ($stop_pid < $pid
 	      && ((@{$this->{sorted_results}}+0) >= $this->child_count # todo: other
@@ -631,8 +654,12 @@ sub update ($$) {
 	}
 	my $bestmove_msg = "bestmove ".$bestmove;
 	if (! $this->{probing}) {
-	  $logger->enqueue("returning ".$bestmove_msg."\n") if $logger;
-	  print STDERR "returning ".$bestmove_msg."\n";
+	  my $comment = "";
+	  $comment = $this->{last_summary}->{$bestmove}
+	    if $this->{last_summary} && $this->{last_summary}->{$bestmove};
+	  $logger->enqueue("returning ".$bestmove_msg.$comment."\n")
+	    if $logger;
+	  print STDERR "returning ".$bestmove_msg.$comment."\n";
 	}
 	return $bestmove_msg;
       }
@@ -815,11 +842,12 @@ sub update_checkmate_win ($) {
 }
 
 
-sub child_summary ($$) {
-  my ($this, $maximum) = @_;
+sub child_summary ($$@) {
+  my ($this, $maximum, $is_stopping) = @_;
   my $list = $this->{sorted_results};
   my $summary = "";
   return $summary unless $list;
+  $this->{last_summary} = {} unless $this->{last_summary};
   foreach my $i (0..@$list-1) {
     my $pv = $list->[$i];
     my $move = $pv->{pv}->[0];
@@ -831,12 +859,14 @@ sub child_summary ($$) {
     }
     my $is_other = ! $this->child($move);
     my $pv_with_rank = $this->csamoves_with_rank(@{$pv->{pv}});
-    $summary .= sprintf "%10.1f (%2d) %s (%.1fk) %s %s\n", $pv->{value}/10.0,
+    my $line = sprintf "%10.1f (%2d) %s (%.1fk) %s %s", $pv->{value}/10.0,
       @{$pv->{pv}}+0, $pv_with_rank,
 	($is_other ? $this->{other_nodes} : $this->child($move)->{nodes}) / 1000.0,
 	  $is_other ? '*' : "",
 	    ($is_other ? $this->is_other_final : $this->child($move)->is_final)
 	      ? ($this->{probing} ? "probed" : "final") : "";
+    $summary .= $line."\n";
+    $this->{last_summary}->{$move} = $line unless ($is_stopping);
     last if ($i >= $maximum);
   }
   return $summary;

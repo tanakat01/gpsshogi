@@ -17,7 +17,7 @@ my $search_msec_infinite = 3600*1000; # 1h
 my $single_search_limit_msec = 15*1000;
 my $kachi_enabled = 1;
 my $ssh_interval = 0.2;
-my $probe_msec;
+my ($probe_msec, $probe_msec_root);
 my @slave_status;
 my $quit_all;
 #debug
@@ -36,7 +36,8 @@ BEGIN {
   share(@slave_status);
   share($quit_all);
   share($probe_msec);
-  $probe_msec = 1000;
+  share($probe_msec_root);
+  $probe_msec = $probe_msec_root = 1000;
 }
 
 # functions
@@ -135,6 +136,10 @@ sub set_book_depth ($$) {
 sub set_probe_msec ($$) {
   my ($this, $new_msec) = @_;
   $probe_msec = $new_msec;
+}
+sub set_probe_root_msec ($$) {
+  my ($this, $new_msec) = @_;
+  $probe_msec_root = $new_msec;
 }
 
 sub num_slaves ($) {
@@ -371,6 +376,7 @@ sub start_probe_node ($$) {
       my $child = $node->create_child($moves[0]);
       return $this->start_probe_node($child, $slaves);
     }
+    my $msec = $node->{parent} ? $probe_msec : $probe_msec_root;
     my $current_time = StopWatch::current_time;
     $node->{start_probe} = $current_time;
     $node->{probing} = [@$slaves];
@@ -395,7 +401,7 @@ sub start_probe_node ($$) {
       my $new_position = $node->create_child($move)->{position};
       $msg .= sprintf " %s:%d", $node->csamove($move), $id;
       my $job = {pid=>$this->{pid}, command=>"go_probe", position=>$new_position->to_s,
-		 ts_enqueue=>$current_time};
+		 msec=>$msec, ts_enqueue=>$current_time};
       $this->{last_job}->{$id} = $job;
       $this->{in}->{$id}->enqueue($job);
       $this->{probing}->{$pid}->{$id} = $node;
@@ -404,7 +410,7 @@ sub start_probe_node ($$) {
       my $id = $slaves->[$i++];
       $msg .= " other:$id";
       my $job = {pid=>$this->{pid}, command=>"go_probe", position=>$node->{position}->to_s,
-		 ignores=>[@moves], ts_enqueue=>$current_time};
+		 msec=>$msec, ignores=>[@moves], ts_enqueue=>$current_time};
       push (@{$job->{ignores}}, @{$node->{ignore_moves}})
 	if $node->{ignore_moves};
       $this->{last_job}->{$id} = $job;
@@ -416,7 +422,7 @@ sub start_probe_node ($$) {
       my $id = $slaves->[$i++];
       $msg .= " mate:$id";
       my $job = {pid=>$this->{pid}, command=>"go_mate", position=>$node->{position}->to_s,
-		 ts_enqueue=>$current_time};
+		 msec=>$msec, ts_enqueue=>$current_time};
       $this->{last_job}->{$id} = $job;
       $this->{in}->{$id}->enqueue($job);
       $this->{probing}->{$pid}->{$id} = $node;
@@ -554,7 +560,7 @@ sub process_search_output ($$$) {
 
   my $timestamp_test = !$this->stopping && ! $this->{nosearch}->{$this->{pid}}
     && $this->{root}->{start_time} && $ret->{ts_received};
-  my $need_warn = undef;
+  my $need_warn = "";
   if ($timestamp_test) {
     $received .= sprintf " rcv %.2f",
       ($ret->{ts_received}-$this->{root}->{start_time})/1000.0;
@@ -563,14 +569,21 @@ sub process_search_output ($$$) {
 	($ret->{ts_dequeue}-$this->{root}->{start_time})/1000.0,
 	  ($ret->{ts_go}-$this->{root}->{start_time})/1000.0
 	    if ($ret->{line} =~ /^bestmove/ && $ret->{ts_go} && $ret->{ts_enqueue});
-    $need_warn = (($ret->{ts_go} && $ret->{ts_enqueue}
-		   && $ret->{ts_go}-$ret->{ts_enqueue} > 200)
-		  || ($now - $ret->{ts_received} > 300
-		      || ($this->{last_received}->{any}||0) - $ret->{ts_received} > 200));
-    $need_warn ||= ($probe_root && $now - $ret->{ts_enqueue} > $probe_msec + 1000);
+    if ($ret->{ts_go} && $ret->{ts_enqueue}
+	&& $ret->{ts_go}-$ret->{ts_enqueue} > 200) {
+      $need_warn = "delayed go after enqueue";
+    } elsif ($now - $ret->{ts_received} > 300) {
+      $need_warn = "delayed after received";
+    } elsif (($this->{last_received}->{any}||0) - $ret->{ts_received} > 200) {
+      $need_warn = "delayed message by queue congestion";
+    } elsif ($probe_root &&
+	     ($now - $ret->{ts_enqueue}
+	      > ($probe_root->{parent} ? $probe_msec : $probe_msec_root) + 1000)) {
+      $need_warn = "delayed probe result";
+    }
   }
-  warn $received if $need_warn;
-  $log_queue->enqueue($received."\n")
+  warn $received.' '.$need_warn if $need_warn;
+  $log_queue->enqueue($received.' '.$need_warn."\n")
     if ($need_warn || $log_all || ($log_pv && $ret->{line} =~ /pv/)
 	|| $ret->{line} =~ /(string|checkmate)/);
   $this->{last_received}->{any} = $ret->{ts_received}
@@ -763,7 +776,7 @@ sub slave_run ($$$$) {
 	$slaveusi->go_probe($data);
       }
       elsif ($data->{command} eq "go_mate") {
-	$data->{msec} = $probe_msec;
+	$data->{msec} = $probe_msec unless $data->{msec};
 	$slaveusi->go_mate($data);
       }
       else {

@@ -505,9 +505,8 @@ sub important_message ($) { my ($m) = @_; return $m =~ /(stop|bestmove|go)/; }
 
 ### initialize
 my ($sec,$min,$hour,$mday,$mon,$year) = localtime(time);
-$config->{logdir} = sprintf("log/%d%02d%02d-%02d%02d%02d",
-			    1900+$year,$mon+1,$mday,$hour,$min,$sec)
-    if ($config->{logdir} eq "log");
+$config->{logdir} = sprintf("%s/%d%02d%02d-%02d%02d%02d", $config->{logdir},
+			    1900+$year,$mon+1,$mday,$hour,$min,$sec);
 (File::Path::mkpath($config->{logdir}) || die $!) unless -d $config->{logdir};
 my $status = { id=>0, timeout=>default_timeout };
 $status->{gameid} = sprintf("%d%02d%02d-%02d%02d%02d",
