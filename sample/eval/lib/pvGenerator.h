@@ -61,6 +61,7 @@ namespace gpsshogi
     static int use_percent, window_asymmetry;
     static bool compare_pass;
     static bool bonanza_compatible_search;
+    static osl::vector<int> priority_record;
   public:
     KisenAnalyzer(const RecordConfig&, const OtherConfig& , Result *result);
     virtual ~KisenAnalyzer();
@@ -74,6 +75,11 @@ namespace gpsshogi
      */
     static void distributeJob(size_t n, RecordConfig *out, size_t start, size_t num_records,
 			      const std::vector<std::string>& files, size_t min_rating);
+    static void setPriorityRecord(const osl::vector<int>& record) 
+    {
+      priority_record = record;
+      std::sort(priority_record.begin(), priority_record.end());
+    }
   protected:
     static void splitFile(const std::string& file, size_t first, size_t last,
 			  int num_assignment, double average_records, 

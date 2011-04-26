@@ -4,7 +4,7 @@ PiecePair 13296
 King25EffectAttack 2176
 King25EffectYAttack 19584
 PiecePairKing 1488375
-BishopExchangeSilverKing 131220
+BishopExchangeSilverKing 393660
 EnterKingDefense 96
 #* opening
 PieceStand 40
@@ -220,3 +220,4 @@ BishopStandRank5 128
 KnightFork 4096
 NonPawnAttackedPtypePair 1048576
 MajorCheckWithCapture 256
+SilverAdvance26 4

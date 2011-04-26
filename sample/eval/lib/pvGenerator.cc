@@ -29,6 +29,7 @@ bool gpsshogi::KisenAnalyzer::compare_pass = false;
 bool gpsshogi::KisenAnalyzer::bonanza_compatible_search = false;
 int gpsshogi::KisenAnalyzer::window_asymmetry = 1;
 int gpsshogi::PVGenerator::limit_sibling = 0;
+osl::vector<int> gpsshogi::KisenAnalyzer::priority_record;
 
 gpsshogi::KisenAnalyzer::
 RecordConfig::RecordConfig(size_t tid, size_t f, size_t l, const std::string& kisen, bool a)
@@ -82,7 +83,25 @@ void gpsshogi::KisenAnalyzer::operator()()
     orders[i] = i + record.first;
   if (use_percent < 100) {
     std::random_shuffle(orders.begin(), orders.end());
-    orders.resize(orders.size()*use_percent/100);
+    const size_t limit = orders.size()*use_percent/100;
+    if (! priority_record.empty()) {
+      size_t p = 0, q = limit;
+      while (p < limit && q < orders.size()) {
+	if (std::binary_search(priority_record.begin(), priority_record.end(), 
+			       orders[p])) {
+	  ++p;
+	  continue;
+	}
+	if (! std::binary_search(priority_record.begin(), priority_record.end(),
+				 orders[q])) {
+	  ++q;
+	  continue;
+	}
+	std::swap(orders[p], orders[q]);
+	++p, ++q;
+      }
+    }
+    orders.resize(limit);
   }
   hash_set<HashKey,osl::stl::hash<HashKey> > visited;
   BOOST_FOREACH(size_t i, orders) {

@@ -134,7 +134,40 @@ TEST_F(EvalTest, testStableOpenMidEndingEval)
       ASSERT_EQ(test_eval.progressIndependentValue(), eval.progressIndependentValue(state)) << state << m;
       ASSERT_NEAR(test_eval.value(), eval.eval(state), 2.0) << state << m;
     }
-  } 
+  }
+  // additional positions
+  {
+    const NumEffectState state(CsaString(
+				 "P1-KY *  *  *  * -OU * -KE-KY\n"
+				 "P2 * -HI *  *  *  * -KI *  * \n"
+				 "P3 *  * -KE-FU * -KI-GI-FU * \n"
+				 "P4 * -GI-FU-KA-FU-FU-FU * -FU\n"
+				 "P5-FU-FU *  *  *  *  * +FU * \n"
+				 "P6 *  * +FU+FU+FU * +FU * +FU\n"
+				 "P7+FU+FU+GI+KI+KA+FU+GI * +KY\n"
+				 "P8 * +OU+KI *  *  *  *  * +HI\n"
+				 "P9+KY+KE *  *  *  *  * +KE * \n"
+				 "+\n").getInitialState());
+    osl::eval::ml::OpenMidEndingEval test_eval(state);
+    ASSERT_NEAR(test_eval.value(), eval.eval(state), 2.0) << state;
+  }
+  {
+    const NumEffectState state(CsaString(
+				 "P1-KY-HI *  *  *  *  *  *  * \n"
+				 "P2 *  *  *  * +GI *  *  *  * \n"
+				 "P3-FU * -FU *  * +FU-KE * -KY\n"
+				 "P4 *  * +FU *  * -KI-OU-FU-FU\n"
+				 "P5 *  *  *  *  * -FU *  *  * \n"
+				 "P6 * +GI * +KI+FU-GI-UM-KA * \n"
+				 "P7+FU+FU *  * -FU * -TO * +KE\n"
+				 "P8+OU+KI * +FU *  * -FU *  * \n"
+				 "P9+KY+KE *  *  *  *  * +HI+KY\n"
+				 "P+00KI00GI00KE00FU00FU\n"
+				 "P-00FU00FU\n"
+				 "+\n").getInitialState());
+    osl::eval::ml::OpenMidEndingEval test_eval(state);
+    ASSERT_NEAR(test_eval.value(), eval.eval(state), 2.0) << state;
+  }
 }
 TEST_F(EvalTest, testAllDifferential)
 {

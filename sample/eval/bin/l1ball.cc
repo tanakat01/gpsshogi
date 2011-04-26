@@ -65,8 +65,7 @@ int main(int argc, char **argv)
   nice(20);
   
   size_t kisen_start, num_records;
-  std::string output_prefix;
-  std::string initial_value;
+  std::string output_prefix, initial_value, priority_record_text;
   po::options_description options("all_options");
   int cross_start;
   int max_progress;
@@ -188,6 +187,9 @@ int main(int argc, char **argv)
     ("decay-sibling-weight",
      po::value<double>(&decay_sibling_weight)->default_value(1.0),
      "decrease learning weight for siblings based on the difference of evaluation (need --limit-sibling=n for sort siblings")
+    ("priority-record-text",
+     po::value<std::string>(&priority_record_text)->default_value(""),
+     "specify a filename contaiting record ids that will be given priority when --record-coverage x < 100.")
     ("help", "produce help message")
     ;
 
@@ -243,6 +245,20 @@ int main(int argc, char **argv)
     kisen_filenames[0] = work_filename;
     cross_start = 0;
   }
+  if (! priority_record_text.empty()) {
+    std::ifstream is(priority_record_text.c_str());
+    if (! is) {
+      std::cerr << "open failed " << priority_record_text << "\n";
+      return 1;
+    }
+    vector<int> priority;
+    int value;
+    while (is >> value)
+      priority.push_back(value);
+    KisenAnalyzer::setPriorityRecord(priority);
+    std::cerr << "priority record " << priority.size()
+	      << " in " << priority_record_text << "\n";
+  } 
   analyze(output_prefix, kisen_start, num_records,
 	  initial_value, cross_start, 
 	  max_progress, high_rating_only);

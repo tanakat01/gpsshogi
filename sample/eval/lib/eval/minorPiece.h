@@ -691,6 +691,16 @@ namespace gpsshogi
 			    2 * support))));
     }
   };
+
+  class SilverAdvance26 : public FeaturesOneNonUniq
+  {
+    enum { DIM = 1 };
+  public:
+    SilverAdvance26() : FeaturesOneNonUniq(DIM) { }
+    void featuresOneNonUniq
+    (const NumEffectState &state, IndexCacheI<MaxActiveWithDuplication> &features) const;
+    const std::string name() const { return "SilverAdvance26"; };
+  };
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_MINORPIECE_H */
