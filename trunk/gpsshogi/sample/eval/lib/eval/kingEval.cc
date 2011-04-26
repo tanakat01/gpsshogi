@@ -3388,10 +3388,16 @@ void gpsshogi::BishopExchangeSilverKing::featuresNonUniq(
   stand_all.clearBit<PAWN>();
   if (stand_all.any())
     return;
-  if (state.nth<BISHOP>(0).isOnBoard()
-      || state.nth<BISHOP>(1).isOnBoard()
-      || state.nth<BISHOP>(0).owner() == state.nth<BISHOP>(1).owner())
+  if (state.nth<BISHOP>(0).owner() == state.nth<BISHOP>(1).owner())
     return;
+  if (state.nth<BISHOP>(0).isOnBoard() != state.nth<BISHOP>(1).isOnBoard())
+    return;
+  if (state.nth<BISHOP>(0).isOnBoard()) {
+    offset += BISHOP_ONE_DIM;
+    if (state.hasEffectByPiece(state.nth<BISHOP>(0),
+			       state.nth<BISHOP>(1).square()))
+      offset += BISHOP_ONE_DIM;
+  }
   addOne(BLACK, state, diffs, offset);
   addOne(WHITE, state, diffs, offset);
 }
@@ -3422,7 +3428,7 @@ void gpsshogi::EnterKingDefense::addOne(
     for (int y=king.y()-2*playerToMul(king_owner); 1; y-=playerToMul(king_owner)) {
       const Piece p = state.pieceAt(Square(x, y));
       if (p.isEdge())
-	return;
+	break;
       if (p.isEmpty())
 	continue;
       count[p.owner() == king_owner][p.ptype() == PAWN]++;

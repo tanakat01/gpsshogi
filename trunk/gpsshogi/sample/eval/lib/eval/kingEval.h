@@ -2040,7 +2040,7 @@ namespace gpsshogi
       return (silver.y()-1)*9 + silver.x()-1;
     }
   public:
-    enum { DIM = 18 * 81 * (45*2) };
+    enum { BISHOP_ONE_DIM = 18 * 81 * (45*2), DIM = BISHOP_ONE_DIM*3 };
     BishopExchangeSilverKing() : EvalComponent(DIM) { }
     size_t maxActive() const { return 4; }
     int eval(const NumEffectState& state) const;

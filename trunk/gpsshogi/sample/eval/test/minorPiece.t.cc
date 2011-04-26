@@ -129,3 +129,8 @@ TEST(PromotedMinorPiecesTest, features)
     EXPECT_EQ(-1, features[0].second);
   }
 }
+
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

@@ -2081,6 +2081,45 @@ PawnAttackBase::featuresOneNonUniq(
   }
 }
 
+
+
+void gpsshogi::
+SilverAdvance26::featuresOneNonUniq
+(const NumEffectState &state, IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  const CArray<std::pair<Square,Ptype>,5> pattern = {{
+      std::make_pair( Square(2,6), SILVER ),
+      std::make_pair( Square(1,5), PAWN ),
+      std::make_pair( Square(3,7), KNIGHT ),
+      std::make_pair( Square(2,5), PAWN ),
+      std::make_pair( Square(3,6), PAWN ),
+    }};
+  bool match = state.kingSquare(BLACK).x() >= 5;
+  if (match) {
+    for (size_t i=0; i<pattern.size(); ++i) {
+      const Piece p = state.pieceAt(pattern[i].first);
+      if (p.ptype() != pattern[i].second || p.owner() != BLACK) {
+	match = false;
+	break;
+      }
+    }
+    if (match)
+      features.add(0, 1);
+  }
+  match = state.kingSquare(WHITE).x() <= 5;
+  if (match) {
+    for (size_t i=0; i<pattern.size(); ++i) {
+      const Piece p = state.pieceAt(pattern[i].first.rotate180());
+      if (p.ptype() != pattern[i].second || p.owner() != WHITE) {
+	match = false;
+	break;
+      }
+    }
+    if (match)
+      features.add(0, -1);
+  }
+}
+
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2
