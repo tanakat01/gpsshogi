@@ -15,7 +15,12 @@ sub new ($$$) {
 		 password => $password,
 		 verbose => 0,
 		 in_game => 0,
+		 lockfile => $ENV{HOME}."/gpsshogi-in-use",
+		 start_hook => $ENV{HOME}."/bin/start_gpsshogi",
+		 finish_hook => $ENV{HOME}."/bin/finish_gpsshogi"
 	       };
+    delete $this->{start_hook} unless (-x $this->{start_hook});
+    delete $this->{finish_hook} unless (-x $this->{finish_hook});
     bless $this;
     return $this;
 }
@@ -352,17 +357,18 @@ sub wait_opponent ($$@)
     }
     sleep 2;
     if ($allow_multiple_invocation
-	|| symlink($$, $ENV{HOME}."/gpsshogi-in-use")) {
+	|| symlink($$, $this->{lockfile})) {
 	$this->send("AGREE\n");
-	system($ENV{HOME}."/bin/start_gpsshogi") if (-x $ENV{HOME}."/bin/start_gpsshogi");
+	system($this->{start_hook}) if $this->{start_hook};
     } else {
         warn "send reject!";
 	$this->send("REJECT\n");
     }
     $line = $this->read_skip_chat();
-    $sente = -2
-	if ($line =~ /^REJECT/);
-
+    if ($line =~ /^REJECT/) {
+	$sente = -2;
+	unlink($this->{lockfile});
+    }
     $this->{in_game} = 1
 	if ($sente >= 0);
     $this->{sente} = $sente;
@@ -391,8 +397,8 @@ sub play ($$) {
     my ($this, $program) = @_;
     if (! $this->{in_game}) {
 	warn "CsaClient: cannot play not in_game status\n";
-	unlink($ENV{HOME}."/gpsshogi-in-use");
-	system($ENV{HOME}."/bin/contl1ball") if (-x $ENV{HOME}."/bin/contl1ball");
+	unlink($this->{lockfile});
+	system($this->{finish_hook}) if ($this->{finish_hook});
 	return;
     }
     $program->set_master_record($this->{record_file});
@@ -409,8 +415,8 @@ sub play ($$) {
 	map { record_move($record_handle, $_) } @skip;
 	if ($gameend) {
 	    $program->send ('%TORYO'."\n");
-	    unlink($ENV{HOME}."/gpsshogi-in-use");
-	    system($ENV{HOME}."/bin/finish_gpsshogi") if (-x $ENV{HOME}."/bin/finish_gpsshogi");
+	    unlink($this->{lockfile});
+	    system($this->{finish_hook}) if ($this->{finish_hook});
 	    return;
 	}
 	$line =~ s/,T(\d+)$// unless $program->need_servertime;
@@ -460,8 +466,8 @@ sub play ($$) {
 	}
     }
     close $record_handle;
-    unlink($ENV{HOME}."/gpsshogi-in-use");
-    system($ENV{HOME}."/bin/finish_gpsshogi") if (-x $ENV{HOME}."/bin/finish_gpsshogi");
+    unlink($this->{lockfile});
+    system($this->{finish_hook}) if ($this->{finish_hook});
 }
 
 # END
