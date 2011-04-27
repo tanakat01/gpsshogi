@@ -30,6 +30,7 @@
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/quiescenceSearch2.h"
 #include "osl/search/quiescenceGenerator.h"
+#include "osl/search/quiescenceRecord.h"
 #include "osl/rating/featureSet.h"
 #include "osl/rating/ratingEnv.h"
 #include "osl/move_probability/featureSet.h"
@@ -549,6 +550,21 @@ MySession::search(const std::vector<std::string>& params)
   std::cout << move << std::endl;
 }
 
+void show(const osl::search::QuiescenceRecord& qrecord)
+{
+  std::cerr << "best move " << osl::record::csa::show(qrecord.bestMove()) << "\n";
+  std::cerr << "upper bound " << qrecord.upperBound() 
+	    << " (" << qrecord.upperDepth() << ")\n";
+  std::cerr << "lower bound " << qrecord.lowerBound() 
+	    << " (" << qrecord.lowerDepth() << ")\n";
+  std::cerr << "static value " << qrecord.staticValue() 
+	    << " " << qrecord.staticThreat(0).value
+	    << " " << osl::record::csa::show(qrecord.staticThreat(0).move)
+	    << " " << qrecord.staticThreat(1).value
+	    << " " << osl::record::csa::show(qrecord.staticThreat(1).move)
+	    << "\n";
+}
+
 /**
  * Show an evaluation value after quiecense search.
  */
@@ -572,7 +588,7 @@ MySession::qsearch(const std::vector<std::string>& params)
       std::cerr << "USAGE: qsearch [depth]\n"
                 << "  depth: depth [default=" << depth_default << "]\n"
                 << "\n"
-                << "Queicense-search the current state\n"
+                << "Quiescence-search the current state\n"
                 << std::endl;
       return;
     }
@@ -589,6 +605,15 @@ MySession::qsearch(const std::vector<std::string>& params)
   const int val = qs.search(state.turn(), ev, last_move, 4);
   const int normalized_val = static_cast<int>(val*200.0/eval::ml::OpenMidEndingEval::captureValue(newPtypeO(WHITE,PAWN)));
   std::cout << normalized_val << std::endl;
+  HashKey key = HashKey(state);
+  const SimpleHashRecord *record = table.find(key);
+  while (record) {
+    show(record->qrecord);
+    if (! record->qrecord.bestMove().isNormal()) 
+      break;
+    key = key.newMakeMove(record->qrecord.bestMove());
+    record = table.find(key);
+  }
 }
 
 void gpsshell::
