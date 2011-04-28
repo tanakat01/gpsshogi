@@ -601,7 +601,9 @@ MySession::qsearch(const std::vector<std::string>& params)
   qsearch_t qs(core, table);
   eval::ml::OpenMidEndingEval ev(state);
 
-  const Move last_move = board->getCurrentMove();
+  Move last_move = board->getCurrentMove();
+  if (! last_move.isNormal())
+    last_move = Move::PASS(alt(state.turn()));
   const int val = qs.search(state.turn(), ev, last_move, 4);
   const int normalized_val = static_cast<int>(val*200.0/eval::ml::OpenMidEndingEval::captureValue(newPtypeO(WHITE,PAWN)));
   std::cout << normalized_val << std::endl;
