@@ -1341,6 +1341,7 @@ int main(int argc, char **argv)
   }
 
   OslConfig::setUsiMode();
+  OslConfig::setSearchExactValueInOneReply(true); // todo: option
   read_config_file();
 #ifdef OSL_SMP
   if (num_cpus > 0 && num_cpus != OslConfig::numCPUs()) {
