@@ -48,6 +48,7 @@ my $usi2ptype;
 my $csa_promote;
 my $csa_unpromote;
 my $csaturn2usi = { '+'=>'b', '-'=>'w' };
+my %hand_order = ( HI=>1, KA=>2, KI=>3, GI=>4, KE=>5, KY=>6, FU=>7 );
 BEGIN {
   $usi2ptype
     = { P=>"FU", L=>"KY", N=>"KE", S=>"GI", G=>"KI", B=>"KA", R=>"HI", K=>"OU" };
@@ -386,7 +387,7 @@ sub unmake_move ($@) {
 sub csa_hand_line ($$) {
   my ($this, $owner) = @_;
   my $ret = "";
-  foreach my $ptype (keys %{$this->{hand}->{$owner}}) {
+  foreach my $ptype (sort { $hand_order{$a} <=> $hand_order{$b} } keys %{$this->{hand}->{$owner}}) {
     foreach my $i (1 .. $this->{hand}->{$owner}->{$ptype}) {
       $ret .= "00".$ptype;
     }
@@ -439,6 +440,25 @@ sub usi_show ($) {
 			      $moves % 2 ? alt_turn($this->{turn}) : $this->{turn});
   $ret .= " moves ".join(' ', @{$this->{move_history}});
   return $ret;
+}
+
+sub count_hand_other_than_pawn ($) {
+  my ($this) = @_;
+  my $sum = 0;
+  foreach my $ptype (keys %{$this->{hand}->{'+'}}) {
+    $sum += $this->{hand}->{'+'}->{$ptype};
+  }
+  $sum -= ($this->{hand}->{'+'}->{"FU"} || 0);
+  foreach my $ptype (keys %{$this->{hand}->{'-'}}) {
+    $sum += $this->{hand}->{'-'}->{$ptype};
+  }
+  $sum -= ($this->{hand}->{'-'}->{"FU"} || 0);
+  return $sum;
+}
+sub count_hand_pawn ($) {
+  my ($this) = @_;
+  return ($this->{hand}->{'+'}->{"FU"} || 0)
+    + ($this->{hand}->{'-'}->{"FU"} || 0);
 }
 
 
@@ -592,7 +612,7 @@ BEGIN {
   share(@last_received);
   share(@errors);
 }
-sub important_message ($) { my ($m) = @_; return $m =~ /(stop|bestmove|go)/; }
+sub important_message ($) { my ($m) = @_; return $m =~ /(stop|bestmove|go|quit)/; }
 
 sub new ($$) {
   my ($pkg, $config) = @_;
@@ -887,7 +907,7 @@ sub internal_wait_search ($$) {
   $this->send($go_command);
   $last_received[$this->{id}] = StopWatch::current_time;
   my ($table, $last_depth, $last_node_count) = ({}, 0, 0);
-  my $timeout = 0.1;
+  my $timeout = 0.05;
   my $stop_by_outside = undef;
   while ((my $line = $this->read($timeout)) || $timeout) {
     my $now = StopWatch::current_time;
@@ -993,7 +1013,7 @@ sub go_infinite ($$) {
 	       $this->{id})
     if ($config->{ts_enqueue} && $config->{ts_go}-$config->{ts_enqueue} > 200
 	&& (! $config->{resign_confirm} || $config->{ts_go}-$config->{ts_enqueue} > 2000));
-  my $timeout = 0.1;
+  my $timeout = 0.05;
   while ((my $line = $this->read($timeout)) || $timeout) {
     my $now = StopWatch::current_time;
     if ($timeout) {
@@ -2188,7 +2208,58 @@ sub input ($$) {
       print $this->output_msg(sprintf "checkmate %s", join(' ', @$moves))."\n";
     }
   }
+  elsif ($line =~ /^go\s+benchmark\s*(id=([^\s]*))?\s*(msec=(\d+))?/) {
+    die if $this->{benchmark};
+    $this->{benchmark} = 1;
+    $this->{pid}++;
+    $this->go_all;
+    my $prefix = $2 || "1";
+    my $current_time = StopWatch::current_time;
+    print "info string $prefix expanding\n";
+    my $msec = $4 || 20*1000;
+    my $job = {pid=>$this->{pid}, command=>"go_benchmark",
+	       msec=>$msec, ts_enqueue=>$current_time};
+    foreach my $id ($this->slave_list) {
+      my $rank = $prefix.".".$id;
+      $this->{in}->{$id}->enqueue({%$job, prefix=>$rank});
+    }
+    my ($results, $info, $bestmoves) = ([], [], []);
+    while ((grep {$_} @$bestmoves) < ($this->slave_list+0)) {
+      my $ret = $this->{out}->dequeue;
+      # printf STDERR "rcv %d %d %s\n", (@$bestmoves+0), ($this->slave_list+0), $ret->{line};
+      if ($ret->{line} =~ /^info\s+string\s+(.*)/) {
+	if ($ret->{line} =~ /expanding/) {
+	  print $ret->{line}."\n";
+	} else {
+	  $info->[$ret->{id}] .= $ret->{line}."\n";
+	}
+      } elsif ($ret->{line} =~ /^bestmove\s+(.*)/) {
+	$bestmoves->[$ret->{id}] = $1;
+      } else {
+	warn unless ($ret->{line} =~ /^info.*nodes\s+(\d+)/);
+	$results->[$ret->{id}] = $1;
+      }
+    }
+    my $sum = 0.0;
+    foreach my $id ($this->slave_list) {
+      my $rank = $prefix.".".$id;
+      my $nps = $results->[$id]*1.0/$msec;
+      printf "info string %5s nps = %5.1fk %s\n",
+	$rank, $nps, $this->{programs}->[$id];
+      print $info->[$id] if $info->[$id];
+      $sum += $nps;
+    }
+    $this->add_job_separator;
+    while (count_ready() < $this->num_slaves) {
+      sleep 0.05;
+    }
+    printf "info string %s sum nps = %.1fk\n", $prefix, $sum;
+    $this->{benchmark} = undef;
+    printf "info nodes %d\nbestmove pass\n", $sum*$msec
+      if ($prefix ne "1");
+  }
   elsif ($line =~ /^go/) {
+    die if $this->{benchmark};
     my $position = new UsiPosition($this->{position});
     $this->{masterusi}->set_position($position);
     $temporal_full_root_search = undef;
@@ -2529,7 +2600,7 @@ sub output_root_bestmove ($$) {
 	unless defined $this->{stopping_pid}
 	  && $this->{stopping_pid} == $this->{pid};
       while (($finish_count = count_ready()) < $this->num_slaves) {
-	sleep 0.1;
+	sleep 0.05;
       }
     }
   }
@@ -2785,6 +2856,22 @@ sub slave_run ($$$$) {
 	$data->{msec} = $probe_msec unless $data->{msec};
 	$slaveusi->go_mate($data);
       }
+      elsif ($data->{command} eq "go_benchmark") {
+	$data->{position}
+	  = "position sfen ln5nk/3+Bls1sl/5p3/2ppp3p/pN1P5/5PP1P/PP2G1NP1/4P1SK1/+rr3G2L b B2G2Ps2p 1"
+	    unless $data->{position};
+	if ($program =~ /usi\.pl/) {
+	  $slaveusi->send("go benchmark id=$data->{prefix} msec=$data->{msec}\n");
+	  while (1) {
+	    my $line = $slaveusi->read();
+	    chomp $line;
+	    $out->enqueue({id=>$id, line=>$line});
+	    last if ($line =~ /^bestmove/);
+	  }
+	} else {
+	  $slaveusi->go_probe($data);
+	}
+      }
       else {
 	# todo probe
 	die "$data->{command}";
@@ -2953,6 +3040,7 @@ while ($benchmark_file || ($line = <>)) {
   }
   print STDERR "waiting isready $line\n";
 }
+$search->input("position startpos");
 log_msg("we are ready.");
 
 my ($stdin_selector, $stdin_buf) = (new IO::Select(*STDIN), "");
@@ -2981,7 +3069,7 @@ INPUT: while (1) {
 	  if ($line =~ /^go\s+byoyomi\s+(\d+)/) {
 	    $scheduled_stop = StopWatch::current_time + $1 + byoyomi_margin;
 	  }
-	  $go_count++ unless $line =~ /^go mate/;
+	  $go_count++ unless $line =~ /^go\s+(mate|benchmark)/;
 	}
 	$wait_bestmove = ($bestmove_count < $go_count) if ($line =~ /^stop/);
       }
