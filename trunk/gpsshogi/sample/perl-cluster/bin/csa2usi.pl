@@ -94,6 +94,7 @@ while (1) {
   }
   handle_timer($status);
 }
+print STDERR "finish\n";
 write_line($status->{client}, "quit");
 waitpid $status->{client}->{pid}, 0;
 exit 0;
@@ -239,7 +240,8 @@ sub assign_time ($) {
       if $status->{phase} != phase_puzzling;
   if ($config->{sec_limit_up} > 0) {
     my $a = $config->{sec_limit_up}*2;
-    my $t = ($nmoves < 125) ? (125 - $nmoves)/2+1 : 10;
+    my $tt = 120 + $nmoves/5;
+    my $t = ($nmoves < $tt) ? ($tt - $nmoves)/2+1 : 10;
     $a = 1.0 * $left / $t if $a < 1.0 * $left / $t;
     $status->{sec_standard} = $a;
     $status->{sec_hard} = $a*2 < $left ? $a*2 : $left;
@@ -259,6 +261,18 @@ sub assign_time ($) {
   $status->{sec_hard} = $a*2.5 < ($left-60) ? $a*2.5 : ($left-60);
 
   # adjustment
+  ## increase
+  if ($status->{board}->{turn} eq $status->{my_color}
+      && $left > $config->{sec_limit}/2
+      && ($status->{board}->count_hand_other_than_pawn > 0
+	  || $status->{board}->count_hand_pawn > 2)
+      && $status->{sec_standard} < $config->{sec_limit}/60.0) {
+    my $a = $config->{sec_limit}/60.0;
+    printf STDERR "increased %.1f => %.1f\n", $status->{sec_standard}, $a;
+    $status->{sec_standard} = $a;
+    $status->{sec_hard} = $a*2.5 < ($left-60) ? $a*2.5 : ($left-60);
+  }
+  ## decrease
   my $my_used = $status->{time_used}->{$status->{my_color}};
   if ($status->{board}->{turn} ne $status->{my_color}) {
     if ($my_used > $turn_used && $status->{sec_standard} > 4.0) {
@@ -405,6 +419,7 @@ sub handle_server_message ($$) {
       print { $status->{csa} } $line."\n";
     }
   }
+  print STDERR "received: ".$line."\n" if $line =~ /^[#%]/;
   return if ($line =~ /^[#%]/ || $line =~ /^$/);
   $status->{timeout} = default_timeout;
   die unless ($line =~ /^([+-])(\d{4}\w{2})(,T(\d+))?/);
@@ -436,12 +451,14 @@ sub handle_server_message ($$) {
     # ponder hit, move immediately
     my $my_move = $search->{bestmove};
     my $msg = $my_move;
+    $status->{prev_value} = undef;
     if ($search->{$my_move}->{pv}) {
       $msg .= sprintf ",'* %d %s", $search->{$my_move}->{score},
 	join(' ', @{$search->{$my_move}->{pv}})
 	  if ($config->{send_pv});
       $status->{prev_pv} = sprintf "%d %s", $search->{$my_move}->{score},
 	join(' ', @{$search->{$my_move}->{pv}});
+      $status->{prev_value} = $search->{$my_move}->{score};
     }
     write_line($status->{server}, $msg);
     $status->{phase} = phase_puzzling;
@@ -514,6 +531,14 @@ sub handle_client_message ($$) {
   }
 }
 
+sub is_stable ($$$) {
+  my ($sign, $a, $b) = @_;
+  return 1 if ! defined $a || ! defined !$b;
+  $a *= $sign;
+  $b *= $sign;
+  return ($b >= 1000) || ($b - $a > -100) || ($b - $a > -abs($a)/4);
+}
+
 sub handle_timer ($) {
   my ($status) = @_;
   my $now = StopWatch::current_time;
@@ -525,11 +550,15 @@ sub handle_timer ($) {
       || ($elapsed > $status->{sec_standard}*1000
 	  && ($now - $status->{search}->{$move}->{last_changed}
 	      + $status->{search}->{$move}->{total}
-	      >= $elapsed*$config->{stable_ratio}))) {
+	      >= $elapsed*$config->{stable_ratio})
+	  && ($status->{phase} != phase_thinking
+	      || is_stable($status->{board}->sign, $status->{prev_value},
+			   $status->{search}->{$move}->{score})))) {
     stop_and_wait_bestmove($status);
     if ($status->{phase} == phase_thinking) {
       # make my move
       my $msg = $move;
+      $status->{prev_value} = undef;
       if ($status->{search}->{$move}->{pv}) {
 	$msg .= sprintf ",'* %d %s", $status->{search}->{$move}->{score},
 	  join(' ', @{$status->{search}->{$move}->{pv}})
@@ -537,6 +566,7 @@ sub handle_timer ($) {
 	$status->{prev_pv} = sprintf "%d %s",
 	  $status->{search}->{$move}->{score},
 	    join(' ', @{$status->{search}->{$move}->{pv}});
+	$status->{prev_value} = $status->{search}->{$move}->{score};
 	if ($config->{resign_value} > 0 && $status->{search}->{$move}->{score}
 	   && $move =~ /^([+-])/) {
 	  my $sign = ($1 eq "+") ? 1 : -1;

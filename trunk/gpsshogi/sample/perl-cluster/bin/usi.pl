@@ -78,6 +78,7 @@ while ($benchmark_file || ($line = <>)) {
   }
   print STDERR "waiting isready $line\n";
 }
+$search->input("position startpos");
 log_msg("we are ready.");
 
 my ($stdin_selector, $stdin_buf) = (new IO::Select(*STDIN), "");
@@ -106,7 +107,7 @@ INPUT: while (1) {
 	  if ($line =~ /^go\s+byoyomi\s+(\d+)/) {
 	    $scheduled_stop = StopWatch::current_time + $1 + byoyomi_margin;
 	  }
-	  $go_count++ unless $line =~ /^go mate/;
+	  $go_count++ unless $line =~ /^go\s+(mate|benchmark)/;
 	}
 	$wait_bestmove = ($bestmove_count < $go_count) if ($line =~ /^stop/);
       }

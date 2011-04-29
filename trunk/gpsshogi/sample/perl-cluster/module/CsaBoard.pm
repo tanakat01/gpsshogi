@@ -6,6 +6,7 @@ my $usi2ptype;
 my $csa_promote;
 my $csa_unpromote;
 my $csaturn2usi = { '+'=>'b', '-'=>'w' };
+my %hand_order = ( HI=>1, KA=>2, KI=>3, GI=>4, KE=>5, KY=>6, FU=>7 );
 BEGIN {
   $usi2ptype
     = { P=>"FU", L=>"KY", N=>"KE", S=>"GI", G=>"KI", B=>"KA", R=>"HI", K=>"OU" };
@@ -344,7 +345,7 @@ sub unmake_move ($@) {
 sub csa_hand_line ($$) {
   my ($this, $owner) = @_;
   my $ret = "";
-  foreach my $ptype (keys %{$this->{hand}->{$owner}}) {
+  foreach my $ptype (sort { $hand_order{$a} <=> $hand_order{$b} } keys %{$this->{hand}->{$owner}}) {
     foreach my $i (1 .. $this->{hand}->{$owner}->{$ptype}) {
       $ret .= "00".$ptype;
     }
@@ -397,6 +398,25 @@ sub usi_show ($) {
 			      $moves % 2 ? alt_turn($this->{turn}) : $this->{turn});
   $ret .= " moves ".join(' ', @{$this->{move_history}});
   return $ret;
+}
+
+sub count_hand_other_than_pawn ($) {
+  my ($this) = @_;
+  my $sum = 0;
+  foreach my $ptype (keys %{$this->{hand}->{'+'}}) {
+    $sum += $this->{hand}->{'+'}->{$ptype};
+  }
+  $sum -= ($this->{hand}->{'+'}->{"FU"} || 0);
+  foreach my $ptype (keys %{$this->{hand}->{'-'}}) {
+    $sum += $this->{hand}->{'-'}->{$ptype};
+  }
+  $sum -= ($this->{hand}->{'-'}->{"FU"} || 0);
+  return $sum;
+}
+sub count_hand_pawn ($) {
+  my ($this) = @_;
+  return ($this->{hand}->{'+'}->{"FU"} || 0)
+    + ($this->{hand}->{'-'}->{"FU"} || 0);
 }
 
 

@@ -182,7 +182,58 @@ sub input ($$) {
       print $this->output_msg(sprintf "checkmate %s", join(' ', @$moves))."\n";
     }
   }
+  elsif ($line =~ /^go\s+benchmark\s*(id=([^\s]*))?\s*(msec=(\d+))?/) {
+    die if $this->{benchmark};
+    $this->{benchmark} = 1;
+    $this->{pid}++;
+    $this->go_all;
+    my $prefix = $2 || "1";
+    my $current_time = StopWatch::current_time;
+    print "info string $prefix expanding\n";
+    my $msec = $4 || 20*1000;
+    my $job = {pid=>$this->{pid}, command=>"go_benchmark",
+	       msec=>$msec, ts_enqueue=>$current_time};
+    foreach my $id ($this->slave_list) {
+      my $rank = $prefix.".".$id;
+      $this->{in}->{$id}->enqueue({%$job, prefix=>$rank});
+    }
+    my ($results, $info, $bestmoves) = ([], [], []);
+    while ((grep {$_} @$bestmoves) < ($this->slave_list+0)) {
+      my $ret = $this->{out}->dequeue;
+      # printf STDERR "rcv %d %d %s\n", (@$bestmoves+0), ($this->slave_list+0), $ret->{line};
+      if ($ret->{line} =~ /^info\s+string\s+(.*)/) {
+	if ($ret->{line} =~ /expanding/) {
+	  print $ret->{line}."\n";
+	} else {
+	  $info->[$ret->{id}] .= $ret->{line}."\n";
+	}
+      } elsif ($ret->{line} =~ /^bestmove\s+(.*)/) {
+	$bestmoves->[$ret->{id}] = $1;
+      } else {
+	warn unless ($ret->{line} =~ /^info.*nodes\s+(\d+)/);
+	$results->[$ret->{id}] = $1;
+      }
+    }
+    my $sum = 0.0;
+    foreach my $id ($this->slave_list) {
+      my $rank = $prefix.".".$id;
+      my $nps = $results->[$id]*1.0/$msec;
+      printf "info string %5s nps = %5.1fk %s\n",
+	$rank, $nps, $this->{programs}->[$id];
+      print $info->[$id] if $info->[$id];
+      $sum += $nps;
+    }
+    $this->add_job_separator;
+    while (count_ready() < $this->num_slaves) {
+      sleep 0.05;
+    }
+    printf "info string %s sum nps = %.1fk\n", $prefix, $sum;
+    $this->{benchmark} = undef;
+    printf "info nodes %d\nbestmove pass\n", $sum*$msec
+      if ($prefix ne "1");
+  }
   elsif ($line =~ /^go/) {
+    die if $this->{benchmark};
     my $position = new UsiPosition($this->{position});
     $this->{masterusi}->set_position($position);
     $temporal_full_root_search = undef;
@@ -523,7 +574,7 @@ sub output_root_bestmove ($$) {
 	unless defined $this->{stopping_pid}
 	  && $this->{stopping_pid} == $this->{pid};
       while (($finish_count = count_ready()) < $this->num_slaves) {
-	sleep 0.1;
+	sleep 0.05;
       }
     }
   }
@@ -778,6 +829,22 @@ sub slave_run ($$$$) {
       elsif ($data->{command} eq "go_mate") {
 	$data->{msec} = $probe_msec unless $data->{msec};
 	$slaveusi->go_mate($data);
+      }
+      elsif ($data->{command} eq "go_benchmark") {
+	$data->{position}
+	  = "position sfen ln5nk/3+Bls1sl/5p3/2ppp3p/pN1P5/5PP1P/PP2G1NP1/4P1SK1/+rr3G2L b B2G2Ps2p 1"
+	    unless $data->{position};
+	if ($program =~ /usi\.pl/) {
+	  $slaveusi->send("go benchmark id=$data->{prefix} msec=$data->{msec}\n");
+	  while (1) {
+	    my $line = $slaveusi->read();
+	    chomp $line;
+	    $out->enqueue({id=>$id, line=>$line});
+	    last if ($line =~ /^bestmove/);
+	  }
+	} else {
+	  $slaveusi->go_probe($data);
+	}
       }
       else {
 	# todo probe
