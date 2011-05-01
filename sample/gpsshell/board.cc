@@ -170,6 +170,7 @@ Board::showEval(const std::string& name) const
 	      << eval.midgameValue()*progress.maxProgress() << " "
 	      << eval.midgame2Value()*progress.maxProgress() << " "
 	      << eval.endgameValue()*progress.maxProgress() << ")"
+	      << " (" << eval.progressIndependentValue() << ")"
 	      << std::endl;
     std::cout << IconvConvert::eucToLang("¿Ê¹ÔÅÙ: ")
 	      << progress.progress() << " / "
