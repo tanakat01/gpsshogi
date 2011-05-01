@@ -157,7 +157,7 @@ sub read_or_gameend ($)
 		return (1,$line0,@skipped);
 	    }
 	    $line = $this->read_skip_chat();
-	} while ($line =~ /\#/);
+	} while ($line =~ /^\#/ || $line =~ /^\%KACHI/);
 	print STDERR "CsaClient: unknown path $line\n";
 	return (1, $line,@skipped);	# このパスなんだろう
     }
