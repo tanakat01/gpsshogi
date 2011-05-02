@@ -13,7 +13,7 @@ use IO::Select;
 $| = 1;
 
 my $options = {};
-getopts('a:c:f:l:N:S:s:v:n:DB:P:Q:R:L:KW:', $options);
+getopts('a:c:f:l:N:S:s:v:n:DB:P:Q:R:L:KW:w:', $options);
 my $num_slaves = $options->{N} || -1;
 my $verbose = $options->{v} || 0;
 my $config_file = $options->{c} || "config";
@@ -29,6 +29,8 @@ my $sleep_before_exit = $options->{W} || 1;
 TreeSearch::enableKachi(0) if $options->{K};
 TreeSearch::setSSHInterval($options->{s} || 1);
 TreeSearch::setSingleSearchLimitSec($options->{Q}) if $options->{Q};
+TreeNode::setSplitNearWidth($options->{w})
+    if defined $options->{w};
 my $logdir = $options->{l} || "log";
 {
     my ($sec,$min,$hour,$mday,$mon,$year) = localtime(time);

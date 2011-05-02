@@ -14,7 +14,8 @@ my $probe_enabled_default = 1;
 my $probe_enabled = 1;
 my $temporal_full_root_search = undef;
 my $search_msec_infinite = 3600*1000; # 1h
-my $single_search_limit_msec = 15*1000;
+my $single_search_limit_msec = 5*1000*2.5;
+my $root_split_limit_msec = 13*1000*2.5;
 my $kachi_enabled = 1;
 my $ssh_interval = 0.2;
 my ($probe_msec, $probe_msec_root);
@@ -158,7 +159,7 @@ sub input ($$) {
   $log_queue->enqueue("IN $line ".$time."\n");
   $log_queue->enqueue(sprintf "counts pid %d done %d ready %d busy %d\n",
 		      $this->{pid}, $this->{pid_done}, count_ready(), count_busy());
-  if ($line =~ /^position/) {
+  if ($line =~ /^(position|sfen)/) {
     $log_queue->enqueue("\n\nnew position $line\n\n");
     $this->{position} = $line;
     $this->{root} = new TreeNode(new UsiPosition($line), undef);
@@ -236,12 +237,16 @@ sub input ($$) {
     die if $this->{benchmark};
     my $position = new UsiPosition($this->{position});
     $this->{masterusi}->set_position($position);
+    $probe_enabled = $probe_enabled_default;
     $temporal_full_root_search = undef;
     if ($line =~ /^go byoyomi (\d+)/) {
       $this->{search_msec} = $1;
       if ($this->{search_msec} < $single_search_limit_msec) {
-	$log_queue->enqueue("probe disabled since byoyomi $this->{search_msec} < $single_search_limit_msec\n");
+	$log_queue->enqueue("probe disabled and search by 1 client since byoyomi $this->{search_msec} < $single_search_limit_msec\n");
 	$temporal_full_root_search = 1;
+      } elsif ($this->{search_msec} < $root_split_limit_msec) {
+	$log_queue->enqueue("probe disabled and split at root since byoyomi $this->{search_msec} < $root_split_limit_msec\n");
+	$probe_enabled = undef;
       }
     } else {
       $this->{search_msec} = $search_msec_infinite;
@@ -494,10 +499,13 @@ sub start_search_infinite ($$$$) {
     if($#moves > $num_slaves-1);
   $log_queue->enqueue("SPLIT infinite ".join(',',@moves)."--".join(',',@$slaves)."\n");
   my $current_time = StopWatch::current_time;
+  my $rank = 1;
+  $node->{rank} = {};
   foreach my $i (0..$#moves) {
     my $move = $moves[$i];
     my $id = $slaves->[$i];
     my $child = $node->create_child($move);
+    $node->{rank}->{$move} = $rank++;
     my $new_position = $child->{position};
     $log_queue->enqueue("split $id ".$child->csahistory_from_root."\n");
     delete $this->{probing}->{$this->{pid}}->{$id};
