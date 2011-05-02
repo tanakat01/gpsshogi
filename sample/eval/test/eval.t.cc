@@ -132,7 +132,21 @@ TEST_F(EvalTest, testStableOpenMidEndingEval)
 #endif
       ASSERT_EQ(test_eval.endgameValue(), eval.endgameValue(state)) << state << m;
       ASSERT_EQ(test_eval.progressIndependentValue(), eval.progressIndependentValue(state)) << state << m;
-      ASSERT_NEAR(test_eval.value(), eval.eval(state), 2.0) << state << m;
+      if (abs(test_eval.value() - eval.eval(state)) > 2.0) {
+	const int progress = eval.progress(state);
+	MultiInt stage_value;
+	stage_value[0] = eval.openingValue(state);
+	stage_value[1] = eval.midgameValue(state);
+	stage_value[2] = eval.midgame2Value(state);
+	stage_value[3] = eval.endgameValue(state);
+	int flat = test_eval.progressIndependentValueAdjusted
+	  (eval.progressIndependentValue(state),progress,eval.progressMax());
+	ASSERT_NEAR(test_eval.value(),
+		    eval.compose(flat, stage_value, progress),
+		    2.0) << state << m;
+      }
+      else
+	ASSERT_NEAR(test_eval.value(), eval.eval(state), 2.0) << state << m;
     }
   }
   // additional positions
