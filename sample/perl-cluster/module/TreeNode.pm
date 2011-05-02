@@ -18,6 +18,8 @@ my $value_checkmate_win = 10000000; # todo: dependency to pawn value
 my $almost_final_pid = -1;
 my $leaf_width = 3;
 my $root_width = 2;
+my $split_near_width = 1000;	# todo: dependency to pawn value
+
 # debug
 my $show_interim_probe = 0;
 
@@ -54,6 +56,10 @@ sub clearAlmostFinal () {
 sub setShowMovesInCSA ($) {
   my ($value) = @_;
   $show_moves_in_csa = $value;
+}
+sub setSplitNearWidth ($) {
+  my ($value) = @_;
+  $split_near_width = $value;
 }
 
 # methods
@@ -772,6 +778,14 @@ sub assign_by_probe ($) {
   }
   # todo bestmove is "win" or checkmate
   my $width = $this->{parent} ? 2 : $root_width;
+  my $top = $list->[0]->{value};
+  my $near = 1;
+  foreach my $i (1..((@$list)-1)) {
+    my $e = $list->[$i];
+    last if (!$e || abs($e->{value} - $top) > $split_near_width);
+    ++$near;
+  }
+  $width = $near if $near > $width;
   $width = $#slaves if $width > $#slaves;
   my @moves = map { $list->[$_] && $list->[$_]->{pv}->[0] } (0..$width-1);
   foreach my $i (0..$#moves) {

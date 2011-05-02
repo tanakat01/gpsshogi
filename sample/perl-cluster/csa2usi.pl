@@ -523,6 +523,7 @@ sub type_client () { return "client"; }
 sub keep_alive () { return 90; }
 sub default_timeout () { return 0.1; }
 sub sec_margin_csa () { return 0.3; }
+sub stable_margin () { return 80; }
 sub important_message ($) { my ($m) = @_; return $m =~ /(stop|bestmove|go)/; }
 
 ### initialize
@@ -719,12 +720,16 @@ sub assign_time ($) {
     $status->{sec_hard} = 2;
     return;
   }
-  my $t = ($nmoves < 125) ? (125 - $nmoves)/2+1 : 10;
-  my $a = 0.8*($left - 60) / $t + 1;
+  my $p = $config->{ponder} ? 2.2 : 2.0;
+  my $t = ($nmoves < 112) ? ((125 - $nmoves)/$p+1) : $nmoves/8;
+  my $a = 0.85*($left - 60) / $t + 1;
   $status->{sec_standard} = $a;
   $status->{sec_hard} = $a*2.5 < ($left-60) ? $a*2.5 : ($left-60);
 
   # adjustment
+  ## limit
+  $maximum = 24.0 * $config->{sec_limit} / 1500;
+  $a = $maximum if ($a > $maximum);
   ## increase
   if ($status->{board}->{turn} eq $status->{my_color}
       && $left > $config->{sec_limit}/2
@@ -1000,7 +1005,7 @@ sub is_stable ($$$) {
   return 1 if ! defined $a || ! defined !$b;
   $a *= $sign;
   $b *= $sign;
-  return ($b >= 1000) || ($b - $a > -100) || ($b - $a > -abs($a)/4);
+  return ($b >= 1000) || ($b - $a > - &stable_margin) || ($b - $a > -abs($a)/4);
 }
 
 sub handle_timer ($) {
