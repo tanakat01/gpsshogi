@@ -721,14 +721,14 @@ sub assign_time ($) {
     return;
   }
   my $p = $config->{ponder} ? 2.2 : 2.0;
-  my $t = ($nmoves < 112) ? ((125 - $nmoves)/$p+1) : $nmoves/8;
+  my $t = ($nmoves < 104) ? ((125 - $nmoves)/$p+1) : $nmoves/8;
   my $a = 0.85*($left - 60) / $t + 1;
   $status->{sec_standard} = $a;
   $status->{sec_hard} = $a*2.5 < ($left-60) ? $a*2.5 : ($left-60);
 
   # adjustment
   ## limit
-  $maximum = 24.0 * $config->{sec_limit} / 1500;
+  my $maximum = 24.0 * $config->{sec_limit} / 1500;
   $a = $maximum if ($a > $maximum);
   ## increase
   if ($status->{board}->{turn} eq $status->{my_color}
@@ -801,9 +801,10 @@ sub new_position ($) {
   }
   $status->{sec_standard} = POSIX::floor($status->{sec_standard}) + sec_margin_csa;
   $status->{sec_hard} = POSIX::floor($status->{sec_hard}) + sec_margin_csa;
-  printf STDERR "newposition %d turn %s (%s) phase %d time %.1fs (%.1fs)\n",
+  printf STDERR "newposition %d turn %s (%s) phase %d time %.1fs (%.1fs) moves %d\n",
     $status->{id}, $status->{board}->{turn}, $status->{my_color},
-      $status->{phase}, $status->{sec_standard}, $status->{sec_hard};
+      $status->{phase}, $status->{sec_standard}, $status->{sec_hard},
+	$status->{board}->count_moves;
   write_line($status->{client}, sprintf("go byoyomi %d", POSIX::ceil($status->{sec_hard}*1000)))
     if ($config->{ponder} || $status->{phase} != phase_puzzling);
 }

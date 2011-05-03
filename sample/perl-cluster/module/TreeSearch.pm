@@ -16,6 +16,7 @@ my $temporal_full_root_search = undef;
 my $search_msec_infinite = 3600*1000; # 1h
 my $single_search_limit_msec = 5*1000*2.5;
 my $root_split_limit_msec = 13*1000*2.5;
+my $root_split_width_limit = 16;
 my $kachi_enabled = 1;
 my $ssh_interval = 0.2;
 my ($probe_msec, $probe_msec_root);
@@ -171,6 +172,8 @@ sub input ($$) {
   }
   elsif ($line =~ /^echo\s+(.*)/) {
     print STDERR "$1\n";
+    $this->health_test
+      if ($this->{pid} && $this->{pid} != $this->{pid_done});
   }
   elsif ($line =~ /^go\s+mate(\s?(\d+))/) {
     my $msec = $2 || $probe_msec;
@@ -492,6 +495,8 @@ sub start_probe_node ($$) {
 sub start_search_infinite ($$$$) {
   my ($this, $node, $moves_ref, $slaves) = @_;
   $slaves = $this->select_living($slaves);
+  splice (@$slaves, $root_split_width_limit)
+    if ((@$slaves + 0) > $root_split_width_limit);
   my $log_queue = $this->{log_queue};
   my $num_slaves = @$slaves + 0;
   my @moves = @$moves_ref;
@@ -594,10 +599,32 @@ sub output_root_bestmove ($$) {
 
 sub idle_test ($) {
   my ($this) = @_;
-  return unless $this->{pid} < $this->{pid_done};
+  return unless $this->{pid} > $this->{pid_done};
+  print STDERR "idle_test\n";
   my $now = StopWatch::current_time;
   $this->{log_queue}->enqueue("ping $now\n");
   $this->{out}->enqueue({ping=>1, ts_ping=>$now});
+  $this->health_test
+    if ($this->{pid} && $this->{pid} != $this->{pid_done});
+}
+
+sub test_win_or_split_node ($$) {
+  my ($this, $probe_root) = @_;
+  my $msg = sprintf "probe finish %s => %s (%s)\n",
+    $probe_root->csahistory_from_root || "root",
+      $probe_root->csamove($probe_root->is_final),
+	$probe_root->{checkmate} || "-";
+  $this->{log_queue}->enqueue($msg);
+  if ($probe_root->has_checkmate_win) {
+    my $msg = $probe_root->update_checkmate_win;
+    printf $this->output_msg("info score cp %d nodes %d pv %s")."\n", # better to enque but...
+      abs($this->{root}->win_value), # relative to player
+	$this->node_sum, $1
+	  if ($msg && $msg =~ /^bestmove\s+(.*)/);
+    return $msg;
+  }
+  $this->split_node($probe_root);
+  return undef;
 }
 
 sub process_search_output ($$$) {
@@ -611,7 +638,7 @@ sub process_search_output ($$$) {
   return if ($ret->{line} =~ /^info\s+depth\s+[0-9]+\s*$/);
   my $position = new UsiPosition($ret->{position});
   my $node = $this->{root}->find($position)
-    || die "tree broken ".$ret->{id}.' at '.$position."\n";
+    || die "tree broken ".$ret->{line}." id ".$ret->{id}.' at '.$position->to_s;
 
   my $received = sprintf "%06.2f slave %3d: %s",
     ($now-($this->{root}->{start_time}||0))/1000.0, $ret->{id}, $ret->{line};
@@ -665,20 +692,7 @@ sub process_search_output ($$$) {
   }
   if ($probe_root && ! $this->stopping) { # ignore "bestmove" in $msg if probing
     if ($probe_root->probe_finished) {
-      my $msg = sprintf "probe finish %s => %s (%s)\n",
-	$probe_root->csahistory_from_root || "root",
-	  $probe_root->csamove($probe_root->is_final),
-	    $probe_root->{checkmate} || "-";
-      $log_queue->enqueue($msg);
-      if ($probe_root->has_checkmate_win) {
-	my $msg = $probe_root->update_checkmate_win;
-	printf $this->output_msg("info score cp %d nodes %d pv %s")."\n", # better to enque but...
-	  abs($this->{root}->win_value), # relative to player
-	    $this->node_sum, $1
-	      if ($msg && $msg =~ /^bestmove\s+(.*)/);
-	return $msg;
-      }
-      $this->split_node($probe_root);
+      return $this->test_win_or_split_node($probe_root);
     }
     return;
   }
@@ -690,6 +704,75 @@ sub process_search_output ($$$) {
     }
   }
   return $msg;
+}
+
+sub health_test ($) {
+  my ($this) = @_;
+  # print STDERR "health test\n";
+  my $now = StopWatch::current_time;
+  my $log_queue = $this->{log_queue};
+  foreach my $id ($this->slave_list) {
+    my $job = $this->{last_job}->{$id};
+    next if $slave_status[$id] != status_busy;
+    my ($received, $ping, $error) = UsiEngine::receive_status_of_id($id);
+    my $last_activity = ($received > $ping) ? $received : $ping;
+    unless ($job->{ts_enqueue}) {
+      warn;
+      next;
+    }
+    $last_activity = $job->{ts_enqueue} if $job->{ts_enqueue} > $last_activity;
+    my $idle = $now - $last_activity;
+    if ($idle > 1500) {
+      my $node = $this->{root}->find(new UsiPosition($job->{position}))
+	|| die "tree broken ".$id.' at '.$job->{position}."\n";
+      my $history = $node->csahistory_from_root || "root";
+      my $msg = sprintf "health %d %s %d idle %d position %s %s\n",
+	$id, $job->{command}, $slave_status[$id], $idle,
+	  $node->csahistory_from_root || "root", $this->{programs}->[$id];
+      print STDERR $msg;
+      $log_queue->enqueue($msg);
+    }
+    if ($idle > 3500 || $error) {
+      my $node = $this->{root}->find(new UsiPosition($job->{position}))
+	|| die "tree broken ".$id.' at '.$job->{position}."\n";
+      my $history = $node->csahistory_from_root || "root";
+      my $msg = sprintf "SLAVE %2d was REMOVED by %s (%s) %s\a\n",
+	$id, ($error || ($now-$last_activity)/1000.0."s"),
+	  $this->{programs}->[$id], $job->{command};
+      $msg .= sprintf "  working on %s\n", $history;
+      print STDERR $msg;
+      $log_queue->enqueue($msg);
+      $this->{living_slaves} = [ grep { $_ != $id } $this->slave_list ];
+      if ($job) {
+	my $probe_root = $this->{probing}->{$this->{pid}}->{$id};
+	push(@{$probe_root->{probing_done}}, $id) if ($probe_root);
+	if ($job->{ignores}) {
+	  $node->{other}->{final} = 1;
+	} else {
+	  warn unless $node->{parent};
+	  if ($node->{parent}) {
+	    $node->{final} = $node->{leaf}->{final} = $node->{leaf}->{pv}
+	      ? $node->{leaf}->{pv}->[0] : "resign";
+	    warn unless $node->{leaf};
+	    if ($node->{leaf}) {
+	      my $msg = sprintf "REMOVED last update: value %s nodes %s update %s pv %s\n",
+		$node->{leaf}->{value} || "-", $node->{leaf}->{nodes} || "-",
+		  $node->{leaf}->{update} || "-",
+		    $node->{leaf}->{pv} ? join(":",@{$node->{leaf}->{pv}}) : "";
+	      print STDERR $msg;
+	      $log_queue->enqueue($msg);
+	    }
+	  }
+	}
+	my $win_by_checkmate = $this->test_win_or_split_node($probe_root)
+	  if $probe_root;
+	return $win_by_checkmate if $win_by_checkmate;
+      }
+      $this->show_status;
+      print STDERR "\nROOT\n".$this->{root}->child_summary(300);
+      $log_queue->enqueue("flush");
+    }
+  }				# foreach slave
 }
 
 sub process_output ($@) {
@@ -724,6 +807,10 @@ sub process_output ($@) {
       $this->idle_test;
       $this->{last_output} = $now;
     }
+    # look around health of slaves
+    my $may_win = $this->health_test;
+    return $may_win if $may_win;
+    # info nodes
     unless ($this->{root}->{full_root_search}) {
       my @node_count = grep { $_->[1] >= 1.0 } map { [$_, $this->{nodes}->{$_}/1000.0] } sort {$this->{nodes}->{$b} <=> $this->{nodes}->{$a}} keys %{$this->{nodes}};
       if ($this->num_slaves >= 3 && ! $this->stopping && (@node_count+0 >= 3)) {
@@ -747,51 +834,6 @@ sub process_output ($@) {
 	$this->{last_output} = $now;
 	return "info nodes ".$this->node_sum." time ".($now - $this->{root}->{start_time})
 	  ." nps ".int($this->node_sum/(($now - $this->{root}->{start_time})/1000));
-      }
-    }
-    # look around health of slaves
-    foreach my $id ($this->slave_list) {
-      next if $slave_status[$id] != status_busy;
-      my $job = $this->{last_job}->{$id};
-      my ($received, $ping, $error) = UsiEngine::receive_status_of_id($id);
-      my $last_activity = ($received > $ping) ? $received : $ping;
-      unless ($job->{ts_enqueue}) {
-	warn;
-	next;
-      }
-      $last_activity = $job->{ts_enqueue} if $job->{ts_enqueue} > $last_activity;
-      if ($last_activity && $last_activity+1500 < $now) {
-	my $msg = sprintf "slave %2d does not respond in %.1fs. (%s)\n",
-	  $id, ($now-$last_activity)/1000.0, $this->{programs}->[$id];
-	print STDERR $msg;
-	$log_queue->enqueue($msg);
-      }
-      if ($last_activity+3500 < $now || $error) {
-	my $node = $this->{root}->find(new UsiPosition($job->{position}))
-	  || die "tree broken ".$ret->{id}.' at '.$job->{position}."\n";
-	$msg .= sprintf "  working on %s\n", $node->csahistory_from_root || "root";
-	my $msg = sprintf "SLAVE %2d was REMOVED by %s (%s)\a\n",
-	  $id, ($error || ($now-$last_activity)/1000.0."s"),
-	    $this->{programs}->[$id];
-	print STDERR $msg;
-	$log_queue->enqueue($msg);
-	$this->{living_slaves} = [ grep { $_ != $id } $this->slave_list ];
-	if ($job) {
-	  if ($job->{ignores}) {
-	    $node->{other}->{final} = 1;
-	    $node->update($this->{pid});
-	  } else {
-	    die unless $node->{parent};
-	    $node->{final} = $node->{leaf}->{final} = $node->{leaf}->{pv}
-	      ? $node->{leaf}->{pv}->[0] : "resign";
-	    $node->{parent}->update($this->{pid});
-	    foreach my $key (keys %{$node->{leaf}}) {
-	      print STDERR "$key $node->{leaf}->{$key}\n";
-	    }
-	  }
-	}
-	print STDERR "\nROOT\n".$this->{root}->child_summary(300);
-	$this->show_status;
       }
     }
   }
@@ -937,8 +979,28 @@ sub finish ($) {
 sub show_status ($) {
   my ($this) = @_;
   print STDERR "working slaves: total ".$this->num_slaves."\n";
+  my $now = StopWatch::current_time;
   foreach my $id ($this->slave_list) {
-    print STDERR "  id = $id  status = $slave_status[$id]\n";
+    my ($received, $ping, $error) = UsiEngine::receive_status_of_id($id);
+    my $last_activity = ($received > $ping) ? $received : $ping;
+    my $msg = "  id = $id  status = $slave_status[$id]";
+    if ($slave_status[$id] == status_busy) {
+      my $job = $this->{last_job}->{$id};
+      warn unless $job;
+      if ($job) {
+	$last_activity = $job->{ts_enqueue} if $job->{ts_enqueue} > $last_activity;
+	my $node = $this->{root}->find(new UsiPosition($job->{position}))
+	  || warn "tree broken ".$id.' at '.$job->{position}."\n";
+	$msg .= " ".$job->{command};
+	$msg .= " at ".($node->csahistory_from_root || "root")
+	  if $node;
+	$msg .= " enq ".$job->{ts_enqueue};
+      }
+    }
+    $msg .= " now ".$now." active ".$last_activity;
+    $msg .= " err ".$error if $error;
+    print STDERR $msg."\n";
+    $this->{log_queue}->enqueue($msg."\n");
   }
 }
 
