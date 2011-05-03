@@ -18,6 +18,7 @@ my $value_checkmate_win = 10000000; # todo: dependency to pawn value
 my $almost_final_pid = -1;
 my $leaf_width = 3;
 my $root_width = 2;
+my $split_near_width_root = 2000;	# todo: dependency to pawn value
 my $split_near_width = 1000;	# todo: dependency to pawn value
 
 # debug
@@ -780,9 +781,10 @@ sub assign_by_probe ($) {
   my $width = $this->{parent} ? 2 : $root_width;
   my $top = $list->[0]->{value};
   my $near = 1;
+  my $near_width = $this->{parent} ? $split_near_width : $split_near_width_root;
   foreach my $i (1..((@$list)-1)) {
     my $e = $list->[$i];
-    last if (!$e || abs($e->{value} - $top) > $split_near_width);
+    last if (!$e || abs($e->{value} - $top) > $near_width);
     ++$near;
   }
   $width = $near if $near > $width;

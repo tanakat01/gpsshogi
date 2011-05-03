@@ -235,6 +235,7 @@ sub input ($$) {
     $this->{benchmark} = undef;
     printf "info nodes %d\nbestmove pass\n", $sum*$msec
       if ($prefix ne "1");
+    $this->{pid_done} = $this->{pid};
   }
   elsif ($line =~ /^go/) {
     die if $this->{benchmark};
@@ -600,7 +601,6 @@ sub output_root_bestmove ($$) {
 sub idle_test ($) {
   my ($this) = @_;
   return unless $this->{pid} > $this->{pid_done};
-  print STDERR "idle_test\n";
   my $now = StopWatch::current_time;
   $this->{log_queue}->enqueue("ping $now\n");
   $this->{out}->enqueue({ping=>1, ts_ping=>$now});
@@ -765,7 +765,7 @@ sub health_test ($) {
 	  }
 	}
 	my $win_by_checkmate = $this->test_win_or_split_node($probe_root)
-	  if $probe_root;
+	  if $probe_root && $probe_root->probe_finished;
 	return $win_by_checkmate if $win_by_checkmate;
       }
       $this->show_status;
@@ -913,6 +913,7 @@ sub slave_run ($$$$) {
 sub write_log_run ($$) {
   my ($log_filename, $log_queue) = @_;
   my $log = new FileHandle "> $log_filename";
+  $log->autoflush(1) if $log_all;
   while (my $data = $log_queue->dequeue) {
     if ($data =~ /^flush$/) {
       $log->flush;
