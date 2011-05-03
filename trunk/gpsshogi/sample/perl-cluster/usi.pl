@@ -1173,6 +1173,7 @@ my $value_checkmate_win = 10000000; # todo: dependency to pawn value
 my $almost_final_pid = -1;
 my $leaf_width = 3;
 my $root_width = 2;
+my $split_near_width_root = 2000;	# todo: dependency to pawn value
 my $split_near_width = 1000;	# todo: dependency to pawn value
 
 # debug
@@ -1935,9 +1936,10 @@ sub assign_by_probe ($) {
   my $width = $this->{parent} ? 2 : $root_width;
   my $top = $list->[0]->{value};
   my $near = 1;
+  my $near_width = $this->{parent} ? $split_near_width : $split_near_width_root;
   foreach my $i (1..((@$list)-1)) {
     my $e = $list->[$i];
-    last if (!$e || abs($e->{value} - $top) > $split_near_width);
+    last if (!$e || abs($e->{value} - $top) > $near_width);
     ++$near;
   }
   $width = $near if $near > $width;
@@ -2275,6 +2277,7 @@ sub input ($$) {
     $this->{benchmark} = undef;
     printf "info nodes %d\nbestmove pass\n", $sum*$msec
       if ($prefix ne "1");
+    $this->{pid_done} = $this->{pid};
   }
   elsif ($line =~ /^go/) {
     die if $this->{benchmark};
@@ -2640,7 +2643,6 @@ sub output_root_bestmove ($$) {
 sub idle_test ($) {
   my ($this) = @_;
   return unless $this->{pid} > $this->{pid_done};
-  print STDERR "idle_test\n";
   my $now = StopWatch::current_time;
   $this->{log_queue}->enqueue("ping $now\n");
   $this->{out}->enqueue({ping=>1, ts_ping=>$now});
@@ -2805,7 +2807,7 @@ sub health_test ($) {
 	  }
 	}
 	my $win_by_checkmate = $this->test_win_or_split_node($probe_root)
-	  if $probe_root;
+	  if $probe_root && $probe_root->probe_finished;
 	return $win_by_checkmate if $win_by_checkmate;
       }
       $this->show_status;
@@ -2953,6 +2955,7 @@ sub slave_run ($$$$) {
 sub write_log_run ($$) {
   my ($log_filename, $log_queue) = @_;
   my $log = new FileHandle "> $log_filename";
+  $log->autoflush(1) if $log_all;
   while (my $data = $log_queue->dequeue) {
     if ($data =~ /^flush$/) {
       $log->flush;
