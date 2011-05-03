@@ -151,7 +151,7 @@ sub probe_count ($) {
   my ($this) = @_;
   return @{$this->{probing}} + 0;
 }
-sub probed_count ($) {
+sub probed_count ($) {		# note: probe*d*_count <=> probe_count
   my ($this) = @_;
   return @{$this->{probing_done}} + 0;
 }

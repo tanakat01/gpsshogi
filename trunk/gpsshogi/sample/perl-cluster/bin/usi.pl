@@ -99,10 +99,10 @@ INPUT: while (1) {
 	last INPUT if ($line =~ /quit/);
 	$scheduled_stop = 0
 	  if ($line =~/stop/);
-	if ($line =~ /echo\s+(.*)/) {
-	    print $1."\n";
-	    next;
-	}
+#	if ($line =~ /echo\s+(.*)/) {
+#	    print $1."\n";
+#	    next;
+#	}
 	log_msg ("> ".$line) if (important_message($line));
 	$search->input($line);
 	if ($line =~ /^go/) {
