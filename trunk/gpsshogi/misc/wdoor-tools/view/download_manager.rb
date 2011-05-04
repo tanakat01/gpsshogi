@@ -43,7 +43,7 @@ class DownloadManager
 #    ^http://www.geocities.jp/
 
   def initialize(url)
-    @url = url.sub("<", "&lt;").sub(">", "&gt;");
+    @url = url.gsub("<", "&lt;").gsub(">", "&gt;");
   end
 
   def h_url

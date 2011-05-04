@@ -18,7 +18,7 @@ my $user = undef;
 my $user_plus = undef;
 my $user_at = undef;
 my $show_self_play = 0;
-my $view = "/shogi/view/index.cgi?go_last=on&amp;csa=";
+my $view = "/shogi/view";
 my $table = "/shogi/view/latest-table.cgi?";
 my $show_player = "/shogi/view/show-player.cgi?";
 
@@ -328,11 +328,12 @@ sub show($$@) {
 	my $filename = basename $record->{file};
 	next
 	    unless $filename =~ /^($ire)\+($ire\-[0-9]+-[0-9]+)[\+:]($ire)[\+:]($ire)[\+:]([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})\.csa$/;
-	my $url = $url_base . "/". $5 ."/". $6 ."/". $7 . "/" . $filename;
+	my $path = $5 ."/". $6 ."/". $7 . "/" . $filename;
+	my $url = $url_base . "/". $path;
 	my $header = "$5-$6-$7 $8:$9:$10";
 	my $class = ($printed % 2) ? "odd" : "even";
 	++$printed;
-	print '<tr class="'.$class.'">'."<td><a href=\"".$view.uri_escape($url)."\">$header</a></td><td>(<a href=\"".$url."\">csa</a>)</td>";
+	print '<tr class="'.$class.'">'."<td><a href=\"".$view."/".$path."\">$header</a></td><td>(<a href=\"".$url."\">csa</a>)</td>";
 	# sente
 	print '<td>';
 	print '<span class="winner">'

@@ -12,7 +12,7 @@ my $event = "LATEST";
 my $filter = undef;
 my $user = undef;
 my $show_self_play = 0;
-my $view = "/shogi/view/index.cgi?go_last=on&amp;csa=";
+my $view = "/shogi/view";
 my $table = "/shogi/view/latest-table.cgi?";
 my $show_player = "/shogi/view/show-player.cgi?";
 
@@ -153,13 +153,14 @@ sub show($$@) {
 	next
 	    unless $filename =~ /^($ire)\+($ire\-[0-9]+-[0-9]+)[\+:]($ire)[\+:]($ire)[\+:]([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})\.csa$/;
 	my $header = "$5-$6-$7 $8:$9:$10";
-	my $url = $url_base . "/". $5 ."/". $6 ."/". $7 . "/" . $filename;
+	my $path = $5 ."/". $6 ."/". $7 . "/" . $filename;
+	my $url = $url_base . "/". $path;
 	my $class = ($printed % 2) ? "odd" : "even";
 	if ($filter eq "floodgate") {
 	    $class = ($9 =~ /^0/) ? "floodgate00" : "floodgate30";
 	}
 	++$printed;
-	print '<tr class="'.$class.'">'."<td><a href=\"".$view.uri_escape($url)."\">$header</a></td><td>(<a href=\"".$url."\">csa</a>)</td>";
+	print '<tr class="'.$class.'">'."<td><a href=\"".$view."/".$path."\">$header</a></td><td>(<a href=\"".$url."\">csa</a>)</td>";
 	# sente
 	print '<td>';
 	print '<span class="winner">'

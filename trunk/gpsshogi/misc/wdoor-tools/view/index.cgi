@@ -83,6 +83,8 @@ end
 
 @cgi = CGI.new()
 @cgi.header("type" => "text/html")
+@title = "CSA Viewer"
+@my_uri = "http://"+ENV["HTTP_HOST"]+ENV["REQUEST_URI"]
 
 ENV['PATH'] = "/usr/bin"
 
@@ -127,9 +129,11 @@ unless @cgi["csa"].empty?
     str = reformat_svg( open(file_svg){|f| f.read})
     open(file_svg,"w+") {|f| f << str}
   end
+  # try to parse filename
+  if %r!\+([A-Za-z0-9_@.-]+)\+([A-Za-z0-9_@.-]+)\+([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})\.csa$! =~ url
+    @title = $1+" vs. "+$2+" ("+$3+"-"+$4+"-"+$5+" "+$6+":"+$7+")"
+  end
 end
-
- 
 
 erb = ERB.new( DATA.read, nil, "%<>" )
 body = erb.result(binding)
@@ -142,14 +146,14 @@ __END__
 	 "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml" lang="ja" xml:lang="ja">
 <head>
-  <title>CSA Viewer</title>
+  <title><%= @title %></title>
   <meta http-equiv="Content-Type" content="text/html; charset=EUC-JP" />
   <meta http-equiv="Content-Script-Type" content="text/javascript" />
   <meta http-equiv="Content-Style-Type" content="text/css" />
-  <link rel="StyleSheet" type="text/css" href="../shogi.css">
+  <link rel="StyleSheet" type="text/css" href="/shogi/shogi.css">
 </head>
 <body>
-<h1><a href="<%=FILE_NAME%>">CSA Viewer</a></h1>
+<h1><%= @title %></h1>
 <% if kifu %>
 <pre id="csa" class="hidden">
 <%= h kifu %></pre>
@@ -157,24 +161,40 @@ __END__
 <div id="board" class="board">
 </div>
 
-<script type="text/javascript" src="./shogi-common.js"></script>
-<script type="text/javascript" src="./kifu.js"></script>
+<script type="text/javascript" src="/shogi/view/shogi-common.js"></script>
+<script type="text/javascript" src="/shogi/view/kifu.js"></script>
 <script type="text/javascript">makeBoard('board', 'csa' <%= parse_move(move, kifu) %>)</script>
 
 <div>
-<form method="get" action="<%=FILE_NAME%>" enctype="application/x-www-form-urlencoded">
+<% if %r!index.cgi! =~ ENV["REQUEST_URI"] %>
+<form method="get" action="<%= ENV["REQUEST_URI"] %>" enctype="application/x-www-form-urlencoded">
 <input type="hidden" name="go_last" value="on" />
 <input type="hidden" name="csa" value="<%=@cgi["csa"]%>" />
 <input type="submit" value="最新の棋譜に更新" />
 </form>
+<% end %>
+<% if %r!index.cgi! !~ ENV["REQUEST_URI"] %>
+<p><a href="<%= ENV["REQUEST_URI"].sub(/\/[0-9]+$/,"") %>">最新の棋譜に更新</a></p>
+<p>この対局にコメントする: 
+<a href="http://twitter.com/share" class="twitter-share-button" data-count="horizontal">Tweet</a><script type="text/javascript" src="http://platform.twitter.com/widgets.js"></script>
+<a href="http://b.hatena.ne.jp/entry/<%= @my_uri %>" class="hatena-bookmark-button" data-hatena-bookmark-title="<%= @title %>" data-hatena-bookmark-layout="standard" title="このエントリーをはてなブックマークに追加"><img src="http://b.st-hatena.com/images/entry-button/button-only.gif" alt="このエントリーをはてなブックマークに追加" width="20" height="20" style="border: none;" /></a>
+<script type="text/javascript" src="http://b.st-hatena.com/js/bookmark_button.js" charset="utf-8" async="async"></script>
+<a href="http://www.delicious.com/save" onclick="window.open('http://www.delicious.com/save?v=5&noui&jump=close&url='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title), 'delicious','toolbar=no,width=550,height=550'); return false;"> <img src="http://l.yimg.com/hr/img/delicious.small.gif" height="20" width="20" alt="Bookmark this on Delicious" /></a>
+<a title="Post to Google Buzz" class="google-buzz-button" href="http://www.google.com/buzz/post" data-button-style="small-count"></a>
+<script type="text/javascript" src="http://www.google.com/buzz/api/button.js"></script>
+<a href="http://www.google.com/bookmarks/mark?op=edit&bkmk=<%= CGI.escape(@my_uri) %>&title=<%= @title %>" target="_blank"><img alt="このページを Google Bookmarks に追加" src="http://www.google.co.jp/favicon.ico" border="0" width="16" height="16" /></a>
+<script src="http://connect.facebook.net/en_US/all.js#xfbml=1"></script><fb:like href="<%=@my_uri%>" send="false" layout="button_count" width="450" show_faces="false" font=""></fb:like>
+</p>
+
+<% end %>
 </div>
 
 <% if ! dm.is_kifu? %>
 <p>評価値グラフ</p>
 <div style="text-align: center" class="graph">
-<object width="800" height="500" data="<%=file_svg%>" type="image/svg+xml">
-  <param name="src" value="<%=file_svg%>" />
-<a href="<%=file_svg%>">Evaluatin value graph</a>
+<object width="800" height="500" data="<%="/shogi/view/"+file_svg%>" type="image/svg+xml">
+  <param name="src" value="<%="/shogi/view/"+file_svg%>" />
+<a href="<%="/shogi/view/"+file_svg%>">Evaluatin value graph</a>
 </object>
 </div>
 <% end %>
@@ -186,7 +206,7 @@ URL: <a href="<%= dm.h_url %>"><%= dm.h_url %></a>
 <p><a href="http://www.sodan.org/~penny/shogi/kifu.html">棋譜再生用 Javascript 将棋盤</a>を利用して棋譜を表示します。</p>
 
 <div>
-<form method="get" action="<%=FILE_NAME%>" enctype="application/x-www-form-urlencoded">
+<form method="get" action="<%="/shogi/view/"+FILE_NAME%>" enctype="application/x-www-form-urlencoded">
 URL for csa file: <input type="text" name="csa" size="80" value="<%=@cgi["csa"]%>" /><br />
 <input type="checkbox" name="go_last" value="on" <%=@cgi["go_last"] == "on" ? 'checked="checked"' : ""%> />show the last state<br />
 <fieldset>
@@ -197,7 +217,7 @@ URL for csa file: <input type="text" name="csa" size="80" value="<%=@cgi["csa"]%
 <input type="radio" name="move" value="last" />投了図<br />
 <legend>move to:</legend>
 </fieldset>
-<input type="submit" name="submit" value="show/reload" />
+<input type="submit" value="show/reload" />
 </form>
 </div>
 
