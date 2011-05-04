@@ -1173,7 +1173,7 @@ my $value_checkmate_win = 10000000; # todo: dependency to pawn value
 my $almost_final_pid = -1;
 my $leaf_width = 3;
 my $root_width = 2;
-my $split_near_width_root = 2000;	# todo: dependency to pawn value
+my $split_near_width_root = 1500;	# todo: dependency to pawn value
 my $split_near_width = 1000;	# todo: dependency to pawn value
 
 # debug
@@ -1942,6 +1942,7 @@ sub assign_by_probe ($) {
     last if (!$e || abs($e->{value} - $top) > $near_width);
     ++$near;
   }
+  $near = (@slaves+0)/4 if $near > (@slaves+0)/4;
   $width = $near if $near > $width;
   $width = $#slaves if $width > $#slaves;
   my @moves = map { $list->[$_] && $list->[$_]->{pv}->[0] } (0..$width-1);
@@ -2068,7 +2069,7 @@ my $quit_all;
 my $debug_stopping = 0;
 # verbosity in search_log.txt
 my $log_all = 0;
-my $log_pv = 1;
+my $log_pv = 0;
 
 sub status_busy { 2; }
 sub status_wait_queue { 1; }
@@ -3076,7 +3077,7 @@ my $leaf_width_option = $options->{L} || 3;
 my $probe_msec_option = $options->{P} || 1000;
 my $sleep_before_exit = $options->{W} || 1;
 TreeSearch::enableKachi(0) if $options->{K};
-TreeSearch::setSSHInterval($options->{s} || 1);
+TreeSearch::setSSHInterval($options->{s} || 2);
 TreeSearch::setSingleSearchLimitSec($options->{Q}) if $options->{Q};
 TreeNode::setSplitNearWidth($options->{w})
     if defined $options->{w};
