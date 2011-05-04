@@ -27,6 +27,7 @@ my $debug_stopping = 0;
 # verbosity in search_log.txt
 my $log_all = 0;
 my $log_pv = 0;
+my $flush_allowed = 0;
 
 sub status_busy { 2; }
 sub status_wait_queue { 1; }
@@ -77,6 +78,10 @@ sub setSingleSearchLimitSec ($) {
   print STDERR "single_search_limit_msec = $single_search_limit_msec\n";
 }
 
+sub enableLogging () {
+  $log_pv = 1;
+  $flush_allowed = 1;
+}
 
 # methods
 sub new ($$$$) {
@@ -87,7 +92,7 @@ sub new ($$$$) {
 	       pid => 0, pid_done => 0,
 	       book_depth => 30, last_output => 0, probing => {},
 	       # slave management
-	       living_slaves => [(1..$num_slaves)],
+	       living_slaves => [(1..$num_slaves)], removed_slaves => [],
 	       last_received => { any => 0 },
 	       nodes => {}, last_job => {}, # for each search
 	       search_msec => $search_msec_infinite
@@ -118,6 +123,11 @@ sub new ($$$$) {
     $this->{last_job}->{$i} = undef;
   }
   bless $this;
+  $this->{position} = "position startpos";
+  my $position = new UsiPosition($this->{position});
+  $this->{root} = new TreeNode($position, undef);
+  $this->{masterusi}->set_position($position);
+  $this->{masterusi}->genmove_probability(); # warm up up
   while (1) {
     print STDERR "waiting ".count_ready()." / ".$num_slaves."\n";
     if ($num_slaves - count_ready() < 3) {
@@ -151,6 +161,10 @@ sub num_slaves ($) {
 sub slave_list ($) {
   my ($this) = @_;
   return @{$this->{living_slaves}};
+}
+sub num_removed_slaves ($) {
+  my ($this) = @_;
+  return @{$this->{removed_slaves}}+0;
 }
 
 sub input ($$) {
@@ -229,7 +243,7 @@ sub input ($$) {
     }
     $this->add_job_separator;
     while (count_ready() < $this->num_slaves) {
-      sleep 0.05;
+      sleep 0.1;
     }
     printf "info string %s sum nps = %.1fk\n", $prefix, $sum;
     $this->{benchmark} = undef;
@@ -526,6 +540,8 @@ sub start_search_infinite ($$$$) {
     delete $this->{probing}->{$this->{pid}}->{$id};
     my $job = {pid=>$this->{pid}, command=>"go", position=>$node->{position}->to_s, ignores=>[@moves],
 	       ts_enqueue=>$current_time, msec=>$this->{search_msec}};
+    push(@{$job->{ignores}}, @{$this->{root}->{ignore_moves}})
+      if (! $node->{parent} && $this->{root}->{ignore_moves});
     $this->{last_job}->{$id} = $job;
     $this->{in}->{$id}->enqueue($job);
   }
@@ -588,7 +604,7 @@ sub output_root_bestmove ($$) {
 	unless defined $this->{stopping_pid}
 	  && $this->{stopping_pid} == $this->{pid};
       while (($finish_count = count_ready()) < $this->num_slaves) {
-	sleep 0.05;
+	sleep 0.1;
       }
     }
   }
@@ -644,7 +660,8 @@ sub process_search_output ($$$) {
     ($now-($this->{root}->{start_time}||0))/1000.0, $ret->{id}, $ret->{line};
   my $probe_root = $this->{probing}->{$ret->{pid}}->{$ret->{id}};
 
-  my $timestamp_test = !$this->stopping && ! $this->{nosearch}->{$this->{pid}}
+  my $timestamp_test = ($log_pv || $log_all)
+    && !$this->stopping && ! $this->{nosearch}->{$this->{pid}}
     && $this->{root}->{start_time} && $ret->{ts_received};
   my $need_warn = "";
   if ($timestamp_test) {
@@ -732,17 +749,18 @@ sub health_test ($) {
       print STDERR $msg;
       $log_queue->enqueue($msg);
     }
-    if ($idle > 3500 || $error) {
+    if ($idle > 3500 + ($this->{search_msec}||0)/16 || $error) {
       my $node = $this->{root}->find(new UsiPosition($job->{position}))
 	|| die "tree broken ".$id.' at '.$job->{position}."\n";
       my $history = $node->csahistory_from_root || "root";
       my $msg = sprintf "SLAVE %2d was REMOVED by %s (%s) %s\a\n",
 	$id, ($error || ($now-$last_activity)/1000.0."s"),
 	  $this->{programs}->[$id], $job->{command};
-      $msg .= sprintf "  working on %s\n", $history;
-      print STDERR $msg;
-      $log_queue->enqueue($msg);
+      $msg .= sprintf "  working on %s", $history;
+      warn $msg;
+      $log_queue->enqueue($msg."\n");
       $this->{living_slaves} = [ grep { $_ != $id } $this->slave_list ];
+      push(@{$this->{removed_slaves}}, $id);
       if ($job) {
 	my $probe_root = $this->{probing}->{$this->{pid}}->{$id};
 	push(@{$probe_root->{probing_done}}, $id) if ($probe_root);
@@ -814,11 +832,11 @@ sub process_output ($@) {
     unless ($this->{root}->{full_root_search}) {
       my @node_count = grep { $_->[1] >= 1.0 } map { [$_, $this->{nodes}->{$_}/1000.0] } sort {$this->{nodes}->{$b} <=> $this->{nodes}->{$a}} keys %{$this->{nodes}};
       if ($this->num_slaves >= 3 && ! $this->stopping && (@node_count+0 >= 3)) {
-	my $msg = sprintf "explored max %.1fk (%d) med %.1fk (%d) min %.1fk (%d) busy %d / %d nps %.1fk",
+	my $msg = sprintf "explored max %.1fk (%d) med %.1fk (%d) min %.1fk (%d) busy %d / %d (%d) nps %.1fk",
 	  $node_count[0]->[1], $node_count[0]->[0],
 	    $node_count[@node_count/2]->[1], $node_count[@node_count/2]->[0],
 	      $node_count[$#node_count]->[1], $node_count[$#node_count]->[0],
-		count_busy(), $this->num_slaves,
+		count_busy(), $this->num_slaves, $this->num_removed_slaves,
 		  1.0 * $this->node_sum/($now - $this->{root}->{start_time});
 	$log_queue->enqueue($msg."\n");
 	if (($this->{last_statistics_output}||0)+1000*10 < $now) {
@@ -916,7 +934,7 @@ sub write_log_run ($$) {
   $log->autoflush(1) if $log_all;
   while (my $data = $log_queue->dequeue) {
     if ($data =~ /^flush$/) {
-      $log->flush;
+      $log->flush if $flush_allowed;
       next;
     }
     print $log $data;

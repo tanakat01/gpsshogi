@@ -9,6 +9,7 @@ use threads::shared;
 
 my $default_msec = 5000;
 my $default_depth = 10;
+my $flush_allowed_usi = 0;
 my @stop_flag;
 my @go_count;
 my @last_ping;
@@ -23,7 +24,7 @@ BEGIN {
   share(@last_received);
   share(@errors);
 }
-sub important_message ($) { my ($m) = @_; return $m =~ /(stop|bestmove|go|quit)/; }
+sub important_message ($) { my ($m) = @_; return $flush_allowed_usi && $m =~ /(stop|bestmove|go|quit)/; }
 
 sub new ($$) {
   my ($pkg, $config) = @_;
@@ -318,7 +319,7 @@ sub internal_wait_search ($$) {
   $this->send($go_command);
   $last_received[$this->{id}] = StopWatch::current_time;
   my ($table, $last_depth, $last_node_count) = ({}, 0, 0);
-  my $timeout = 0.05;
+  my $timeout = 0.1;
   my $stop_by_outside = undef;
   while ((my $line = $this->read($timeout)) || $timeout) {
     my $now = StopWatch::current_time;
@@ -424,7 +425,7 @@ sub go_infinite ($$) {
 	       $this->{id})
     if ($config->{ts_enqueue} && $config->{ts_go}-$config->{ts_enqueue} > 200
 	&& (! $config->{resign_confirm} || $config->{ts_go}-$config->{ts_enqueue} > 2000));
-  my $timeout = 0.05;
+  my $timeout = 0.1;
   while ((my $line = $this->read($timeout)) || $timeout) {
     my $now = StopWatch::current_time;
     if ($timeout) {
