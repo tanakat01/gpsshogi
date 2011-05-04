@@ -26,7 +26,7 @@ my $quit_all;
 my $debug_stopping = 0;
 # verbosity in search_log.txt
 my $log_all = 0;
-my $log_pv = 1;
+my $log_pv = 0;
 
 sub status_busy { 2; }
 sub status_wait_queue { 1; }
