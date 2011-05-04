@@ -13,7 +13,7 @@ use IO::Select;
 $| = 1;
 
 my $options = {};
-getopts('a:c:f:l:N:S:s:v:n:DB:P:Q:R:L:KW:w:', $options);
+getopts('a:c:f:l:N:S:s:v:n:DB:P:Q:R:L:KW:w:Z', $options);
 my $num_slaves = $options->{N} || -1;
 my $verbose = $options->{v} || 0;
 my $config_file = $options->{c} || "config";
@@ -22,7 +22,7 @@ my $benchmark_seconds = $options->{S};
 my $name = $options->{n} || "gpsshogi_expt";
 my $author = $options->{a} || "teamgps";
 my $book_depth = (defined $options->{B}) ? $options->{B} : 35;
-my $root_width_option = $options->{R} || 2;
+my $root_width_option = $options->{R} || 1;
 my $leaf_width_option = $options->{L} || 3;
 my $probe_msec_option = $options->{P} || 1000;
 my $sleep_before_exit = $options->{W} || 1;
@@ -31,6 +31,7 @@ TreeSearch::setSSHInterval($options->{s} || 2);
 TreeSearch::setSingleSearchLimitSec($options->{Q}) if $options->{Q};
 TreeNode::setSplitNearWidth($options->{w})
     if defined $options->{w};
+TreeSearch::enableLogging() if defined $options->{Z};
 my $logdir = $options->{l} || "log";
 {
     my ($sec,$min,$hour,$mday,$mon,$year) = localtime(time);

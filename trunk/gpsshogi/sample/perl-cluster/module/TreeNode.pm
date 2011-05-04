@@ -105,11 +105,12 @@ sub log_prob ($$) {
   return $this->{moves}->{$move};
 }
 
-sub genmove_probability ($) {
-  my ($this) = @_;
+sub genmove_probability ($@) {
+  my ($this, $usi) = @_;
+  $usi = $master_usi unless $usi;
   unless ($this->move_count()) {
-    $master_usi->set_position($this->{position});
-    $this->{moves} = $master_usi->genmove_probability();
+    $usi->set_position($this->{position});
+    $this->{moves} = $usi->genmove_probability();
   }
   if ($this->{ignore_moves}) {
     foreach my $move (@{$this->{ignore_moves}}) {
