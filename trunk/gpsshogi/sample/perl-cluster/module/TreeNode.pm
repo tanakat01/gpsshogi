@@ -18,7 +18,7 @@ my $value_checkmate_win = 10000000; # todo: dependency to pawn value
 my $almost_final_pid = -1;
 my $leaf_width = 3;
 my $root_width = 2;
-my $split_near_width_root = 2000;	# todo: dependency to pawn value
+my $split_near_width_root = 1500;	# todo: dependency to pawn value
 my $split_near_width = 1000;	# todo: dependency to pawn value
 
 # debug
