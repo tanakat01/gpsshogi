@@ -27,7 +27,7 @@ my $leaf_width_option = $options->{L} || 3;
 my $probe_msec_option = $options->{P} || 1000;
 my $sleep_before_exit = $options->{W} || 1;
 TreeSearch::enableKachi(0) if $options->{K};
-TreeSearch::setSSHInterval($options->{s} || 1);
+TreeSearch::setSSHInterval($options->{s} || 2);
 TreeSearch::setSingleSearchLimitSec($options->{Q}) if $options->{Q};
 TreeNode::setSplitNearWidth($options->{w})
     if defined $options->{w};
