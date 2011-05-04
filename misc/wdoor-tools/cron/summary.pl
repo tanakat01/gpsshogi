@@ -7,7 +7,8 @@ use FileHandle;
 my $db = '/home/shogi-server/www/x/finished.txt';
 my $db_cur = '/home/shogi-server/www/x/playing.txt';
 my $dir = '/home/shogi-server/www/x/';
-my $cgi_base = "/shogi/tools/view/index.cgi?go_last=on&csa=";
+#my $cgi_base = "/shogi/tools/view/index.cgi?go_last=on&csa=";
+my $cgi_base = "/shogi/view";
 my $top_url = "/shogi/";
 my $record_base = "http://wdoor.c.u-tokyo.ac.jp/shogi/x/";
 my $css = '<link rel="StyleSheet" type="text/css" href="/shogi/shogi.css">';
@@ -23,8 +24,10 @@ my %user_month;
 
 sub make_filename ($) {
     my ($name) = @_;
-    $name =~ s|\.\./||g;
-    return uri_escape($record_base . $name);
+    #$name =~ s|\.\./||g;
+    #return uri_escape($record_base . $name);
+    $name =~ s/^[^0-9]+//;
+    return $name;
 }
 
 sub write_footer($){
@@ -71,7 +74,7 @@ sub write_match_of ($$$)
 	foreach my $record (sort {&make_date_time($b) cmp &make_date_time($a)} @$records) {
 	    $latest = &make_date_time($record)
 		unless $latest;
-	    my $url = $cgi_base . make_filename($record->{file});
+	    my $url = $cgi_base . "/" . make_filename($record->{file});
 	    my $class = ($printed++ % 2) ? "odd" : "even";
 	    print $fh '<tr class="'.$class.'"><td><a href="' . $url . '">' 
 		. &make_date_time($record) . "</a>\n";
