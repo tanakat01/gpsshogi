@@ -1,0 +1,7 @@
+#* all
+Effect5x3Features 5000
+ProgressPieceStand 40
+Effect5x5Features 16950
+ProgressPieceKingRelative 4284
+ProgressNonPawnAttackedPtypePair 262144
+MaxProgress 1
