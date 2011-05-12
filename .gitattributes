@@ -6,3 +6,4 @@
 /branches/penguin7_gpsshogi/data/joseki.dat filter=lfs diff=lfs merge=lfs -text
 /branches/penguin7/data/joseki.dat filter=lfs diff=lfs merge=lfs -text
 /tags/wcsc21/data/joseki.dat filter=lfs diff=lfs merge=lfs -text
+/branches/binaryio/data/joseki.dat filter=lfs diff=lfs merge=lfs -text
