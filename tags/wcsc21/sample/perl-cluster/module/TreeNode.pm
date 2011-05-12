@@ -788,7 +788,7 @@ sub assign_by_probe ($) {
     last if (!$e || abs($e->{value} - $top) > $near_width);
     ++$near;
   }
-  $near = (@slaves+0)/4 if $near > (@slaves+0)/4;
+  $near = (@slaves+0)/4 if $near > (@slaves+0)/8;
   $width = $near if $near > $width;
   $width = $#slaves if $width > $#slaves;
   my @moves = map { $list->[$_] && $list->[$_]->{pv}->[0] } (0..$width-1);

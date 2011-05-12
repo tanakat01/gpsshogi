@@ -16,7 +16,7 @@ my $temporal_full_root_search = undef;
 my $search_msec_infinite = 3600*1000; # 1h
 my $single_search_limit_msec = 5*1000*2.5;
 my $root_split_limit_msec = 13*1000*2.5;
-my $root_split_width_limit = 16;
+my $root_split_width_limit = 32;
 my $kachi_enabled = 1;
 my $ssh_interval = 0.2;
 my ($probe_msec, $probe_msec_root);
@@ -79,7 +79,7 @@ sub setSingleSearchLimitSec ($) {
 }
 
 sub enableLogging () {
-  $log_pv = 1;
+  # $log_pv = 1;
   $flush_allowed = 1;
 }
 

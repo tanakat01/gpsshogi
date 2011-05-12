@@ -1944,7 +1944,7 @@ sub assign_by_probe ($) {
     last if (!$e || abs($e->{value} - $top) > $near_width);
     ++$near;
   }
-  $near = (@slaves+0)/4 if $near > (@slaves+0)/4;
+  $near = (@slaves+0)/4 if $near > (@slaves+0)/8;
   $width = $near if $near > $width;
   $width = $#slaves if $width > $#slaves;
   my @moves = map { $list->[$_] && $list->[$_]->{pv}->[0] } (0..$width-1);
@@ -2061,7 +2061,7 @@ my $temporal_full_root_search = undef;
 my $search_msec_infinite = 3600*1000; # 1h
 my $single_search_limit_msec = 5*1000*2.5;
 my $root_split_limit_msec = 13*1000*2.5;
-my $root_split_width_limit = 16;
+my $root_split_width_limit = 32;
 my $kachi_enabled = 1;
 my $ssh_interval = 0.2;
 my ($probe_msec, $probe_msec_root);
@@ -2124,7 +2124,7 @@ sub setSingleSearchLimitSec ($) {
 }
 
 sub enableLogging () {
-  $log_pv = 1;
+  # $log_pv = 1;
   $flush_allowed = 1;
 }
 
