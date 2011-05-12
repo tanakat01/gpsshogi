@@ -6,10 +6,10 @@ contains(TEMPLATE, app) {
  OSL_LIB *= lib
  equals(OSL_LIB, lib) {
  LIBPATH += $$OSL_HOME_QT/lib
- LIBS += -losl_search -losl_board -lboost_filesystem$$BOOST_POSTFIX
+ LIBS += -losl_search -losl_board -lboost_filesystem$$BOOST_POSTFIX -lboost_serialization$$BOOST_POSTFIX -lboost_iostreams$$BOOST_POSTFIX
  } else {
  LIBPATH += $$OSL_HOME_QT/release 
- LIBS += -losl_search -losl_board -lboost_filesystem$$BOOST_POSTFIX
+ LIBS += -losl_search -losl_board -lboost_filesystem$$BOOST_POSTFIX -lboost_serialization$$BOOST_POSTFIX -lboost_iostreams$$BOOST_POSTFIX
  }
 }
 

@@ -93,9 +93,8 @@ TEST_F(EvalTest, testStableOpenMidEndingEval)
 {  
   gpsshogi::StableOpenMidEnding eval;
   {
-    std::string filename = OslConfig::home();
-    filename += "/data/eval.txt";
-    eval.load(filename.c_str());
+    const char *filename = "../stable-eval.txt";
+    eval.load(filename);
   }
   using namespace osl;
   std::ifstream ifs(OslConfig::testCsaFile("FILES"));
@@ -465,9 +464,8 @@ TEST_F(EvalTest, testStableProgress)
 
   gpsshogi::StableOpenMidEnding eval;
   {
-    std::string filename = OslConfig::home();
-    filename += "/data/eval.txt";
-    eval.load(filename.c_str());
+    const char *filename = "../stable-eval.txt";
+    eval.load(filename);
   }
   ASSERT_NEAR(progress.pawnValue() / osl_progress_scale, eval.pawnValue(),
     eval.pawnValue() / 10);
