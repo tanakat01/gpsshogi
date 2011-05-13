@@ -20,9 +20,8 @@ TEST_F(FeatureSetTest, initialize)
 {
   gpsshogi::StandardFeatureSet feature_set;
   std::valarray<double> weights;
-  std::string filename = osl::OslConfig::home();
-  filename += "/data/move-order";
-  feature_set.load(filename.c_str(), weights);
+  const char *filename = "../stable-move-order";
+  feature_set.load(filename, weights);
   /* const osl::move_probability::StandardFeatureSet& osl_feature_set
      = */ osl::move_probability::StandardFeatureSet::instance();
 }
@@ -33,9 +32,8 @@ TEST_F(FeatureSetTest, testPass)
   osl::OslConfig::setUp();
   gpsshogi::StandardFeatureSet feature_set;
   std::valarray<double> weights;
-  std::string filename = osl::OslConfig::home();
-  filename += "/data/move-order";
-  feature_set.load(filename.c_str(), weights);
+  const char *filename = "../stable-move-order";
+  feature_set.load(filename, weights);
   const osl::move_probability::StandardFeatureSet& osl_feature_set
     = osl::move_probability::StandardFeatureSet::instance();
 
@@ -70,9 +68,8 @@ TEST_F(FeatureSetTest, generateLogProb)
   osl::OslConfig::setUp();
   gpsshogi::StandardFeatureSet feature_set;
   std::valarray<double> weights, tweights;
-  std::string filename = osl::OslConfig::home();
-  filename += "/data/move-order";
-  feature_set.load(filename.c_str(), weights);
+  const char *filename = "../stable-move-order";
+  feature_set.load(filename, weights);
   {
     std::string tfilename = osl::OslConfig::home();
     tfilename += "/data/move-tactical.txt";

@@ -128,6 +128,7 @@
 #include "../../osl/lib/misc/ncores.cc"
 #include "../../osl/lib/misc/ctime.cc"
 #include "../../osl/lib/misc/align16New.cc"
+#include "../../osl/lib/misc/binaryIO.cc"
 #include "../../osl/lib/enter_king/enterKing.cc"
 
 #include "../../osl/lib/move_generator/open.cc"
