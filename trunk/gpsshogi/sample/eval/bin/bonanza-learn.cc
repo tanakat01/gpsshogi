@@ -93,7 +93,7 @@ int main(int argc, char **argv)
      "evaluation function (piece, rich0, rich1)")
     ("sigmoid-scaling-pawn",
      po::value<double>(&sigmoid_scaling_pawn)->default_value(3),
-     "scalinf factor for sigmoid loss function, relative to pawn value")
+     "scaling factor for sigmoid loss function, relative to pawn value")
     ("window-abs",
      po::value<double>(&search_window_abs)->default_value(256),
      "absolute search window")
@@ -466,12 +466,16 @@ boost::tuple<double,double,double> run_cross_validation(int cross_start, int cro
     threads.push_back(new boost::thread(Validator(cross_configs[j], config, results+j)));
   }
   stat::Average werror, toprated, toprated_strict;
+  size_t total_node_count = 0;
   for (size_t j=0; j<num_cpus; ++j) {
     threads[j].join();
     werror.merge(results[j].werrors);
     toprated.merge(results[j].toprated);
     toprated_strict.merge(results[j].toprated_strict);
+    total_node_count += results[j].node_count;
   }
+  std::cerr << "positions " << werror.numElements()
+	    << " node count " << total_node_count << "\n";	    
   return boost::make_tuple(werror.getAverage(), toprated.getAverage(), toprated_strict.getAverage());
 }
 
@@ -588,6 +592,7 @@ void analyze(const std::string& output_prefix,
       std::cerr << "  cpu time " << consumed / CLOCKS_PER_SEC 
 		<< "  skip by rating " << skip_by_rating << "\n";
       os << "\n  mean errors in search (training data) " << werror.getAverage()
+	 << " positions " << werror.numElements()
 	 << " top " << toprated.getAverage()*100.0
 	 << "% (" << toprated_strict.getAverage()*100.0 << "%)" << "\n";
       os.flush();
