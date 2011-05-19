@@ -132,7 +132,7 @@ namespace gpsshogi
     typedef std::pair<int,PVVector> value_and_pv_t;
     typedef osl::vector<value_and_pv_t> values_t;
     
-    enum SearchResult { SearchOK, DifficultMove, OneReply, BestMoveNotFound, PVCheckmate, BestmoveSearchFailed };
+    enum SearchResult { SearchOK, DifficultMove, OneReply, OneReplyBySearch, BestMoveNotFound, PVCheckmate, BestmoveSearchFailed };
     static SearchResult
     searchSiblings(Quiesce& quiesce, int width,
 		   const osl::NumEffectState& state, 
