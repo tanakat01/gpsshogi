@@ -358,9 +358,7 @@ OpenMidEndingBase::save(const char *filename) const
     for (size_t j=0; j<triple[i].dimension(); ++j)
       os << triple[i].value(j) << std::endl;
   }
-  std::string f = filename;
-  std::cerr << f << " " << f.find(".txt") << " " << f.substr(0, f.find(".txt")) + "-info.txt" << std::endl;
-  
+  std::string f = filename;  
   if (f.find(".txt") != f.npos) {
     f = f.substr(0, f.find(".txt")) + "-info.txt";
     std::ofstream os(f.c_str());

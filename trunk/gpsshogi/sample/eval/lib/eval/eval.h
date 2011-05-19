@@ -72,6 +72,7 @@ namespace gpsshogi
     {
       features(state, value, out, 0);
     }
+    virtual int roundUp() const { return 0; }
   };
 
   typedef osl::eval::ml::Weights Weights;

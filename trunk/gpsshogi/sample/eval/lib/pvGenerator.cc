@@ -434,10 +434,12 @@ PVGenerator::searchSiblings(Quiesce& quiesce, int width,
 			    int rand_seed, size_t accept_rank_threshold,
 			    int accept_piece_sacrifice_threshold,
 			    int& best_value, PVVector& best_pv, values_t& out,
-			    size_t& rank_search, size_t& rank_probability)
+			    size_t& rank_search, size_t& rank_probability,
+			    int & ignored_better_move)
 {
   const int ext2limit = 8;
   out.clear();
+  ignored_better_move = 0;
   // generate all
   MoveVector moves;
   rank_probability = rank_search = 0;
@@ -529,8 +531,11 @@ PVGenerator::searchSiblings(Quiesce& quiesce, int width,
     }
     if (abs(value) == quiesce.infty(BLACK))
       continue;
-    if (bonanza_compatible_search && abs(value - best_value) >= width)
+    if (bonanza_compatible_search && abs(value - best_value) >= width){
+      if (value > best_value) 
+	++ignored_better_move;
       continue;
+    }
     if (value > best_value) {
       ++rank_search;
       if (pv.pieceValueOfTurn()
@@ -554,7 +559,7 @@ PVGenerator::forEachPosition(int record_id, int position_id, size_t position_siz
 {
   const int width = config.window_by_pawn*config.my_eval->pawnValue();
   const int full_depth = quiesce.fullWidthDepth(), qdepth = quiesce.quiesceDepth();
-  int best_value;
+  int best_value, ignored_better_move;
   PVVector best_pv;
   values_t values;
   size_t rank_search, rank_probability;
@@ -563,7 +568,8 @@ PVGenerator::forEachPosition(int record_id, int position_id, size_t position_siz
      record_id+position_id+config.position_randomness+record.thread_id,
      (position_size - position_id < 10) ? 1 : 16,
      256,
-     best_value, best_pv, values, rank_search, rank_probability);
+     best_value, best_pv, values, rank_search, rank_probability,
+     ignored_better_move);
   quiesce.setDepth(full_depth, qdepth);
   if (analyses_result != SearchOK) {
     if (analyses_result == DifficultMove) {
@@ -580,7 +586,8 @@ PVGenerator::forEachPosition(int record_id, int position_id, size_t position_siz
     cur_errors += SigmoidUtil::tx(p.first - best_value,
 				  config.my_eval->pawnValue());
   }
-
+  cur_errors += ignored_better_move;
+  
   if (limit_sibling <= 0) 
   {
     values_t::const_iterator p

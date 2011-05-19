@@ -2,12 +2,14 @@
 #include "eval/progress.h"
 #include "eval/progressFeature.h"
 #include "eval/openMidEnding.h"
+#include "eval/progressEval.h"
 #include "analyzer.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/record/csaString.h"
 #include "osl/record/csaRecord.h"
 #include "osl/oslConfig.h"
 #include "osl/eval/ml/openMidEndingEval.h"
+#include "osl/eval/progressEval.h"
 #include "osl/progress/ml/newProgress.h"
 #include <ext/algorithm>
 #include <fstream>
@@ -27,6 +29,7 @@ protected:
   {
     osl::eval::ml::OpenMidEndingEval::setUp();
     osl::progress::ml::NewProgress::setUp();
+    osl::eval::ProgressEval::setUp();
   }
   int Gold() { return gpsshogi::PieceEval().value(GOLD); }
   int Rook() { return gpsshogi::PieceEval().value(ROOK); }
@@ -81,8 +84,8 @@ protected:
 			<< "  " << evals[j].flatValue(diffs[k].first) << "\n";
 	    std::cerr << "inequality " << value << " " << total(evals[j], diffs) << "\n";
 	  }
-	  EXPECT_EQ(value, total(evals[j], diffs));
-	  EXPECT_NEAR(value, features_value, error);
+	  ASSERT_NEAR(value, total(evals[j], diffs), evals[j].roundUp());
+	  ASSERT_NEAR(value, features_value, error);
 	}
       }
     }
@@ -287,6 +290,7 @@ TEST_F(EvalTest, testConsistentProgress)
 #endif
   evals.push_back(new gpsshogi::OpenMidEndingForTest(1));
   evals.push_back(new gpsshogi::KOpenMidEnding());
+  evals.push_back(new gpsshogi::KProgressEval());
   testConsistentBase(evals, 0.1 * 16);
 }
 
@@ -301,6 +305,7 @@ TEST_F(EvalTest, testConsistentUpdate)
 #endif
   evals.push_back(new gpsshogi::OpenMidEndingForTest(1));
   evals.push_back(new gpsshogi::KOpenMidEnding());
+  evals.push_back(new gpsshogi::KProgressEval());
 
   osl::vector<int> values(evals.size());
   for (size_t j=0; j<evals.size(); ++j) {
@@ -365,6 +370,7 @@ TEST_F(EvalTest, testSaveWeight)
 #endif
   evals.push_back(new gpsshogi::OpenMidEndingForTest(1));
   evals.push_back(new gpsshogi::KOpenMidEnding());
+  evals.push_back(new gpsshogi::KProgressEval());
 
   osl::vector<int> values(evals.size());
   for (size_t j=0; j<evals.size(); ++j) {
@@ -387,6 +393,7 @@ TEST_F(EvalTest, testSymmetry)
 #endif
   evals.push_back(new gpsshogi::OpenMidEndingForTest(1));
   evals.push_back(new gpsshogi::KOpenMidEnding());
+  evals.push_back(new gpsshogi::KProgressEval());
 
   for (size_t j=0; j<evals.size(); ++j) {
     evals[j].setRandom();
@@ -417,7 +424,8 @@ TEST_F(EvalTest, testSymmetry)
 	  std::cerr << "\n";
 	  evals[j].showEvalSummary(state_r);
 	}
-	EXPECT_EQ(evals[j].eval(state), -evals[j].eval(state_r));  
+	ASSERT_NEAR(evals[j].eval(state), -evals[j].eval(state_r),
+		    evals[j].roundUp()*2);
       }
     }
   } 
@@ -455,7 +463,7 @@ TEST_F(EvalTest, testStableProgress)
       const Move m = moves[i];
       state.makeMove(m);
       test_progress.update(state, m);
-      EXPECT_EQ(test_progress.progress(),
+      ASSERT_EQ(test_progress.progress(),
 		std::max(std::min(progress.progress(state),
 				  progress.maxProgress() - osl_progress_scale), 0) / osl_progress_scale)
 	<< state << m;
@@ -471,6 +479,73 @@ TEST_F(EvalTest, testStableProgress)
     eval.pawnValue() / 10);
 }
 #endif
+
+TEST_F(EvalTest, testStableProgressEval)
+{  
+  osl::eval::ProgressEval::setUp();
+  gpsshogi::StableProgressEval eval;
+  {
+    const char *filename = "../stable-progresseval.txt";
+    eval.load(filename);
+  }
+  using namespace osl;
+  std::ifstream ifs(OslConfig::testCsaFile("FILES"));
+  ASSERT_TRUE(ifs);
+  std::string file_name;
+
+  for (int i=0;i<(isShortTest ? 10 : 200) && (ifs >> file_name) ; i++)
+  {
+    if (file_name == "")
+      break;
+    file_name = OslConfig::testCsaFile(file_name);
+    const Record rec=CsaFile(file_name).getRecord();
+    const vector<osl::Move> moves=rec.getMoves();
+    NumEffectState state(rec.getInitialState());
+    osl::eval::ProgressEval osl_eval(state);
+    for (unsigned int i=0; i<moves.size(); i++){
+      const Move m = moves[i];
+      state.makeMove(m);
+      osl_eval.update(state, m);
+      ASSERT_EQ(osl_eval.openingValue(), eval.openingValue(state)) << state << m << " progress " << eval.progress(state)
+								    << " progress max " << eval.progressMax();
+      ASSERT_EQ(osl_eval.endgameValue(), eval.endgameValue(state)) << state << m;
+      ASSERT_NEAR(osl_eval.value(), eval.eval(state), 2.0) << state << m;
+    }
+  }
+  // additional positions
+  {
+    const NumEffectState state(CsaString(
+				 "P1-KY *  *  *  * -OU * -KE-KY\n"
+				 "P2 * -HI *  *  *  * -KI *  * \n"
+				 "P3 *  * -KE-FU * -KI-GI-FU * \n"
+				 "P4 * -GI-FU-KA-FU-FU-FU * -FU\n"
+				 "P5-FU-FU *  *  *  *  * +FU * \n"
+				 "P6 *  * +FU+FU+FU * +FU * +FU\n"
+				 "P7+FU+FU+GI+KI+KA+FU+GI * +KY\n"
+				 "P8 * +OU+KI *  *  *  *  * +HI\n"
+				 "P9+KY+KE *  *  *  *  * +KE * \n"
+				 "+\n").getInitialState());
+    osl::eval::ProgressEval osl_eval(state);
+    ASSERT_NEAR(osl_eval.value(), eval.eval(state), 2.0) << state;
+  }
+  {
+    const NumEffectState state(CsaString(
+				 "P1-KY-HI *  *  *  *  *  *  * \n"
+				 "P2 *  *  *  * +GI *  *  *  * \n"
+				 "P3-FU * -FU *  * +FU-KE * -KY\n"
+				 "P4 *  * +FU *  * -KI-OU-FU-FU\n"
+				 "P5 *  *  *  *  * -FU *  *  * \n"
+				 "P6 * +GI * +KI+FU-GI-UM-KA * \n"
+				 "P7+FU+FU *  * -FU * -TO * +KE\n"
+				 "P8+OU+KI * +FU *  * -FU *  * \n"
+				 "P9+KY+KE *  *  *  *  * +HI+KY\n"
+				 "P+00KI00GI00KE00FU00FU\n"
+				 "P-00FU00FU\n"
+				 "+\n").getInitialState());
+    osl::eval::ProgressEval osl_eval(state);
+    ASSERT_NEAR(osl_eval.value(), eval.eval(state), 2.0) << state;
+  }
+}
 
 /* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
