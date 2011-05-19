@@ -148,7 +148,8 @@ void gpsshogi::KisenAnalyzer::operator()()
       key[1] += moves[j].intValue();
       const bool ignore = (j < 40) && ! visited.insert(key).second;
       if (! ignore
-	  && (! isCrossValidation() || (j+config.position_randomness) % 4 == 0)) {
+	  && (! (isCrossValidation() && record.allow_skip_in_cross_validation)
+	      || (j+config.position_randomness) % 4 == 0)) {
 	for (size_t k=j; k+1<moves.size(); ++k)
 	  quiesce.addBigram(moves[k], moves[k+1]);
 	forEachPosition(i, j, moves.size(), quiesce,
@@ -360,7 +361,9 @@ Validator::forEachPosition(int /*record_id*/, int /*position_id*/, size_t,
 
   MoveVector moves;
   LegalMoves::generate(state, moves);
-  if (compare_pass && ! state.inCheck())
+  if (moves.size() < 2 || ! moves.isMember(best_move))
+    return;
+  if (! bonanza_compatible_search && compare_pass && ! state.inCheck())
     moves.push_back(Move::PASS(state.turn()));
 
   size_t move_id = 0;
@@ -435,11 +438,12 @@ PVGenerator::searchSiblings(Quiesce& quiesce, int width,
 			    int accept_piece_sacrifice_threshold,
 			    int& best_value, PVVector& best_pv, values_t& out,
 			    size_t& rank_search, size_t& rank_probability,
-			    int & ignored_better_move)
+			    int & outrange_better_move)
 {
   const int ext2limit = 8;
   out.clear();
-  ignored_better_move = 0;
+  outrange_better_move = 0;
+  int outrange_other_move = 0;
   // generate all
   MoveVector moves;
   rank_probability = rank_search = 0;
@@ -462,9 +466,11 @@ PVGenerator::searchSiblings(Quiesce& quiesce, int width,
   const MoveLogProb *selected = all.find(best_move);
   if (!selected)
     return BestMoveNotFound;
+  if (moves.size() == 1)
+    return OneReply;
   rank_probability = selected - &*all.begin();
 #endif
-  if (compare_pass && ! state.inCheck())
+  if (! bonanza_compatible_search && compare_pass && ! state.inCheck())
     moves.push_back(Move::PASS(state.turn()));
 
   // search bestmove
@@ -533,7 +539,9 @@ PVGenerator::searchSiblings(Quiesce& quiesce, int width,
       continue;
     if (bonanza_compatible_search && abs(value - best_value) >= width){
       if (value > best_value) 
-	++ignored_better_move;
+	++outrange_better_move;
+      else
+	++outrange_other_move;
       continue;
     }
     if (value > best_value) {
@@ -547,8 +555,8 @@ PVGenerator::searchSiblings(Quiesce& quiesce, int width,
     }
     out.push_back(std::make_pair(value, pv));
   }
-  if (out.empty())
-    return OneReply;
+  if (out.empty() && outrange_better_move + outrange_other_move == 0)
+    return OneReplyBySearch;
   return SearchOK;
 }
 
@@ -559,7 +567,7 @@ PVGenerator::forEachPosition(int record_id, int position_id, size_t position_siz
 {
   const int width = config.window_by_pawn*config.my_eval->pawnValue();
   const int full_depth = quiesce.fullWidthDepth(), qdepth = quiesce.quiesceDepth();
-  int best_value, ignored_better_move;
+  int best_value, outrange_better_move;
   PVVector best_pv;
   values_t values;
   size_t rank_search, rank_probability;
@@ -569,24 +577,34 @@ PVGenerator::forEachPosition(int record_id, int position_id, size_t position_siz
      (position_size - position_id < 10) ? 1 : 16,
      256,
      best_value, best_pv, values, rank_search, rank_probability,
-     ignored_better_move);
+     outrange_better_move);
   quiesce.setDepth(full_depth, qdepth);
   if (analyses_result != SearchOK) {
     if (analyses_result == DifficultMove) {
       result->toprated.add(false);
       result->toprated_strict.add(false);
+    } else if (analyses_result == OneReplyBySearch) {
+      result->werrors.add(0);
+      result->toprated.add(true);
+      result->toprated_strict.add(true);
     }
     return;
   }
-  pw->newPosition(record_id, position_id);
-  pw->addPv(best_pv);
 
   double cur_errors = 0.0;
   BOOST_FOREACH(const value_and_pv_t& p, values) {
     cur_errors += SigmoidUtil::tx(p.first - best_value,
 				  config.my_eval->pawnValue());
   }
-  cur_errors += ignored_better_move;
+  cur_errors += outrange_better_move;
+  if (values.empty()) {
+    result->werrors.add(cur_errors);
+    result->toprated.add(outrange_better_move == 0);
+    result->toprated_strict.add(outrange_better_move == 0);
+    return;
+  }
+  pw->newPosition(record_id, position_id);
+  pw->addPv(best_pv);
   
   if (limit_sibling <= 0) 
   {
