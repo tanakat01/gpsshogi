@@ -140,7 +140,8 @@ namespace gpsshogi
 		   int rand_seed, size_t accept_rank_threshold,
 		   int accept_piece_sacrifice_threshold,
 		   int& best_value, PVVector& best_pv, values_t& out,
-		   size_t& rank_search, size_t& rank_probability);
+		   size_t& rank_search, size_t& rank_probability,
+		   int &ignored_better_move);
   protected:
     void init();
     void forEachPosition(int record_id, int position_id, size_t position_size,

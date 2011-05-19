@@ -231,13 +231,13 @@ void ProcessPVBase::operator()() const
     if (!has_best_move)
       return;
     MoveData selected, sibling;
-    Analyzer::analyzeLeaf(state, pv, *my_eval, selected);
+    Analyzer::analyzeLeaf(state, pv, *my_eval, selected, true);
     const int turn_coef = (state.turn() == BLACK) ? 1 : -1;
     beginPosition(turn_coef, selected);
     int num_sibling = 0;
     while (pr.readPv(pv)) {
       ++num_pv; ++num_sibling;
-      Analyzer::analyzeLeaf(state, pv, *my_eval, sibling);
+      Analyzer::analyzeLeaf(state, pv, *my_eval, sibling, true);
       processInstance(turn_coef, selected, sibling);
     }
     endPosition();
@@ -507,6 +507,7 @@ void analyze(const std::string& output_prefix,
     os << "iteration " << i << "\n";
     time_t now = time(0);
     os << " weight analyses for watch " << ctime(&now);
+    if (eval_type != "progresseval")
     {
       if (watch_threshold_seed >= 0)
 	watch_threshold = watch_threshold_seed;
