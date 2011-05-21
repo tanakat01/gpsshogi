@@ -96,6 +96,9 @@ elsif ($ENV{'ISGOTE'}) {
 my $loop_limit = $ENV{'LOOP'} ? $ENV{'LOOP'} : 1;
 
 for (my $i=0; $loop_limit < 0 || $i<$loop_limit; ++$i) {
+    if ($i > 0 && $host =~ /81dojo/) {
+	$client->send("CLOSE\n");
+    }
     $client->offer_game_x1($gamename, $sente_string);
     my ($sente, $initial_filename, $opname, $timeleft, $byoyomi)
 	= $client->wait_opponent($csafile_basename);

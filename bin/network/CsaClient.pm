@@ -82,7 +82,8 @@ sub read ($)
     while (1) {
         my $timeout = $this->{x1} ? 90.0 : 531.0;
 	return $line
-	    if (defined ($line = $this->try_read_in_sec($timeout)));
+	    if (defined ($line = $this->try_read_in_sec($timeout))
+		&& $line !~ /^%%%/ && $line !~ /^#+\[LOBBY/);
 	$this->send("\n");
     }
 }
@@ -118,7 +119,10 @@ sub read_skip_chat ($)
     while (1) {
 	my $line = $this->read();
 	return $line
-	    unless ((defined $line) && ($line =~ /^\#\#\[CHAT\]/));
+	    unless ((defined $line) && ($line =~ /^\#\#/));
+	return $line
+	  if ($line =~ /^(\#\#\[CHALLENGE\])/);
+	print STDERR "IGNORED ".$line;
 	$line =~ s/\#\#\[CHAT\]\[[A-Za-z0-9_@-]+\]\s+//;
 	if ($line =~ /^([A-Za-z0-9_@-])+\s+(verbose|silent)/) {
 	    my $command = $2;
@@ -300,6 +304,10 @@ sub wait_opponent ($$@)
 	    if (! defined $line);
 
 	if ($line =~ /^\#/) {
+	  if ($line =~ /^\#\#\[CHALLENGE/) {
+	    $this->send("ACCEPT\n");
+	    next;
+	  }
 	    warn "unexpected $line";
 	    next;
 	}
