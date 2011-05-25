@@ -148,12 +148,12 @@ void run(const NumEffectState& state, const vector<Move>& moves, int position)
   for (size_t i=position; i+1<moves.size(); ++i)
     quiesce.addBigram(moves[i], moves[i+1]);
   misc::PerfMon clock;
-  int ignored_better_move;
+  int outrange_better_move, outrange_other_move;
   const PVGenerator::SearchResult result = PVGenerator::searchSiblings
     (quiesce, width, state, progress.progress16(),
      best_move, record_id+position_id+rand_seed, 64, 4096,
      best_value, best_pv, values,
-     rank_search, rank_probability, ignored_better_move);
+     rank_search, rank_probability, outrange_better_move, outrange_other_move);
   const size_t consumed = clock.stop();
   total_cycles += consumed;
   total_node_count += quiesce.nodeCount();

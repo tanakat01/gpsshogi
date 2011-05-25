@@ -392,7 +392,7 @@ int main(int argc, char **argv)
 
   std::vector<osl::Move> moves;
   osl::state::NumEffectState state(kisen.getInitialState());
-  size_t matched = 0;
+  size_t matched = 0, num_positions=0, num_pv=0;
   for (size_t i = 0; i < pv_filenames.size(); ++i)
   {
     gpsshogi::PVFileReader pr(pv_filenames[i].c_str());
@@ -401,6 +401,7 @@ int main(int argc, char **argv)
     int cur_position = 0;
     while (pr.newPosition(record, position))
     {
+      ++num_positions;
       if (record != cur_record)
       {
 	cur_record = record;
@@ -422,6 +423,7 @@ int main(int argc, char **argv)
       PVVector pv;
       while (pr.readPv(pv))
       {
+	++num_pv;
 	osl::NumEffectState current_state(state);
 	for (size_t j = 0; j < pv.size(); ++j)
 	{
@@ -449,6 +451,8 @@ int main(int argc, char **argv)
     }
   }
   std::cout << "match " << matched << "\n";
+  std::cout << "positions " << num_positions << "\n";
+  std::cout << "pv " << num_pv << "\n";
   return 0;
 }
 // ;;; Local Variables:

@@ -26,7 +26,8 @@ static void validate(double search_window_for_validation,
 {
   const KisenAnalyzer::OtherConfig config =
     {
-      search_window_for_validation, max_progress, cross_validation_randomness,
+      search_window_for_validation, 3.0/eval->pawnValue(),
+      max_progress, cross_validation_randomness,
       min_rating, eval
     };
   boost::ptr_vector<boost::thread> threads;

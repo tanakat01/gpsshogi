@@ -68,7 +68,7 @@ void gpsshogi::KisenAnalyzer::operator()()
   result->order_lb.clear();
   result->order_ub.clear();
   result->record_processed = result->skip_by_rating = 0;
-  result->node_count = 0;
+  result->node_count = result->siblings = 0;
   result->all_errors.clear();
 
   init();
@@ -385,7 +385,8 @@ Validator::forEachPosition(int /*record_id*/, int /*position_id*/, size_t,
     if (abs(value) == quiesce.infty(BLACK))
       continue;
     values.push_back(value*turn_sign);
-    cur_errors += SigmoidUtil::tx((value - best_value)*turn_sign, config.my_eval->pawnValue());
+    cur_errors += SigmoidUtil::alphax((value - best_value)*turn_sign, config.sigmoid_alpha);
+    result->siblings += 1;
   }
   std::sort(values.begin(), values.end());
   result->toprated.add(values.back()== best_value*turn_sign); // top?
@@ -438,12 +439,12 @@ PVGenerator::searchSiblings(Quiesce& quiesce, int width,
 			    int accept_piece_sacrifice_threshold,
 			    int& best_value, PVVector& best_pv, values_t& out,
 			    size_t& rank_search, size_t& rank_probability,
-			    int & outrange_better_move)
+			    int & outrange_better_move,
+			    int & outrange_other_move)
 {
   const int ext2limit = 8;
   out.clear();
-  outrange_better_move = 0;
-  int outrange_other_move = 0;
+  outrange_better_move = outrange_other_move = 0;
   // generate all
   MoveVector moves;
   rank_probability = rank_search = 0;
@@ -567,7 +568,7 @@ PVGenerator::forEachPosition(int record_id, int position_id, size_t position_siz
 {
   const int width = config.window_by_pawn*config.my_eval->pawnValue();
   const int full_depth = quiesce.fullWidthDepth(), qdepth = quiesce.quiesceDepth();
-  int best_value, outrange_better_move;
+  int best_value, outrange_better_move, outrange_other_move;
   PVVector best_pv;
   values_t values;
   size_t rank_search, rank_probability;
@@ -577,7 +578,7 @@ PVGenerator::forEachPosition(int record_id, int position_id, size_t position_siz
      (position_size - position_id < 10) ? 1 : 16,
      256,
      best_value, best_pv, values, rank_search, rank_probability,
-     outrange_better_move);
+     outrange_better_move, outrange_other_move);
   quiesce.setDepth(full_depth, qdepth);
   if (analyses_result != SearchOK) {
     if (analyses_result == DifficultMove) {
@@ -593,10 +594,12 @@ PVGenerator::forEachPosition(int record_id, int position_id, size_t position_siz
 
   double cur_errors = 0.0;
   BOOST_FOREACH(const value_and_pv_t& p, values) {
-    cur_errors += SigmoidUtil::tx(p.first - best_value,
-				  config.my_eval->pawnValue());
+    cur_errors += SigmoidUtil::alphax(p.first - best_value,
+				      config.sigmoid_alpha);
   }
-  cur_errors += outrange_better_move;
+  result->siblings += values.size();
+  cur_errors += outrange_better_move + outrange_other_move;
+  result->siblings += outrange_better_move;
   if (values.empty()) {
     result->werrors.add(cur_errors);
     result->toprated.add(outrange_better_move == 0);
