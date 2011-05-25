@@ -289,6 +289,10 @@ void ProcessPVCount::finishRecord() const
 }
 
 /* ------------------------------------------------------------------------- */
+double sigmoid_alpha()
+{
+  return 1.0/(search_window_abs/7.0);
+}
 
 struct ProcessPV : public ProcessPVBase
 {
@@ -298,7 +302,7 @@ struct ProcessPV : public ProcessPVBase
   ProcessPV(int tid, const valarray_t& iw) 
     : ProcessPVBase(tid, 0), w(new valarray_t(iw))
   {
-    *w /= (256/7.0); // iw[PAWN]*sigmoid_scaling_pawn; //  
+    *w *= sigmoid_alpha(); // iw[PAWN]*sigmoid_scaling_pawn; //  
   }
   void beginPosition(double turn_coef, MoveData& selected) const;
   void processInstance(double, MoveData&, MoveData&) const;
@@ -452,7 +456,7 @@ boost::tuple<double,double,double> run_cross_validation(int cross_start, int cro
 {
   const KisenAnalyzer::OtherConfig config = 
     {
-      search_window_for_validation_abs / my_eval->pawnValue(),
+      search_window_for_validation_abs / my_eval->pawnValue(), sigmoid_alpha(),
       max_progress, position_randomness,
       min_rating, my_eval.get()
     };
@@ -466,16 +470,18 @@ boost::tuple<double,double,double> run_cross_validation(int cross_start, int cro
     threads.push_back(new boost::thread(Validator(cross_configs[j], config, results+j)));
   }
   stat::Average werror, toprated, toprated_strict;
-  size_t total_node_count = 0;
+  size_t total_node_count = 0, siblings = 0;
   for (size_t j=0; j<num_cpus; ++j) {
     threads[j].join();
     werror.merge(results[j].werrors);
     toprated.merge(results[j].toprated);
     toprated_strict.merge(results[j].toprated_strict);
     total_node_count += results[j].node_count;
+    siblings += results[j].siblings;
   }
   std::cerr << "positions " << werror.numElements()
-	    << " node count " << total_node_count << "\n";	    
+	    << " siblings " << siblings
+	    << " node count " << total_node_count << "\n";
   return boost::make_tuple(werror.getAverage(), toprated.getAverage(), toprated_strict.getAverage());
 }
 
@@ -561,12 +567,12 @@ void analyze(const std::string& output_prefix,
     now = time(0);
     os << " start search " << ctime(&now);
     MilliSeconds timer = MilliSeconds::now();
-    double total_node_count = 0.0, skip_by_rating = 0;
+    unsigned long long total_node_count = 0.0, skip_by_rating = 0, siblings = 0;
     {
       double consumed = clock();
       const KisenAnalyzer::OtherConfig config = 
 	{
-	  search_window_abs / my_eval->pawnValue(),
+	  search_window_abs / my_eval->pawnValue(), sigmoid_alpha(),
 	  max_progress, position_randomness+osl::random(),
 	  min_rating, my_eval.get()
 	};
@@ -585,6 +591,7 @@ void analyze(const std::string& output_prefix,
 	toprated_strict.merge(results[j].toprated_strict);
 	total_node_count += results[j].node_count;
 	skip_by_rating += results[j].skip_by_rating;
+	siblings += results[j].siblings;
       }
       consumed = clock() - consumed;
       std::cerr << "\n  " << total_node_count << " nodes " << timer.elapsedSeconds() << " sec "
@@ -592,9 +599,11 @@ void analyze(const std::string& output_prefix,
       std::cerr << "  cpu time " << consumed / CLOCKS_PER_SEC 
 		<< "  skip by rating " << skip_by_rating << "\n";
       os << "\n  mean errors in search (training data) " << werror.getAverage()
-	 << " positions " << werror.numElements()
 	 << " top " << toprated.getAverage()*100.0
-	 << "% (" << toprated_strict.getAverage()*100.0 << "%)" << "\n";
+	 << "% (" << toprated_strict.getAverage()*100.0 << "%)"
+	 << " positions " << werror.numElements()
+	 << " siblings " << siblings
+	 << "\n";
       os.flush();
     }
     

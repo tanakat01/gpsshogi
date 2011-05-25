@@ -187,7 +187,7 @@ ProgressEvalBase::setWeight(const double *w)
 void gpsshogi::
 ProgressEvalBase::setWeightScale(const double *w, double scale)
 {
-  assert(scale == 1.0);
+  assert(abs(scale-1.0)<0.001);
   std::copy(w, w+dimension(), &values[0]);
   osl::eval::ProgressEval::resetWeights(&values[0]);
   values[dimension()-1] = 1;

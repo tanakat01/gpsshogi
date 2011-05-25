@@ -36,14 +36,14 @@ namespace gpsshogi
     struct OtherConfig
     {
       /** search window relative to pawn value */
-      double window_by_pawn;
+      double window_by_pawn, sigmoid_alpha;
       int max_progress, position_randomness;
       size_t min_rating;
       Eval *my_eval;
     };
     struct Result
     {
-      double node_count;
+      unsigned long long node_count, siblings;
       int record_processed, skip_by_rating;
       osl::stat::Average werrors, order_lb, order_ub, toprated, toprated_strict;
       /** validation による棋譜並べ替えのためのみのデータ */
@@ -141,7 +141,7 @@ namespace gpsshogi
 		   int accept_piece_sacrifice_threshold,
 		   int& best_value, PVVector& best_pv, values_t& out,
 		   size_t& rank_search, size_t& rank_probability,
-		   int &ignored_better_move);
+		   int &outrange_better_move, int& outrange_other_move);
   protected:
     void init();
     void forEachPosition(int record_id, int position_id, size_t position_size,

@@ -725,11 +725,16 @@ struct AggregateStream
   }
 };
 
+double sigmoid_alpha()
+{
+  return 3.0/my_eval->pawnValue();
+}
+
 boost::tuple<double,double,double> run_cross_validation(int cross_start, int cross_num, int max_progress, bool allow_skip)
 {
   const KisenAnalyzer::OtherConfig config = 
     {
-      search_window_for_validation,
+      search_window_for_validation, sigmoid_alpha(),
       max_progress, position_randomness,
       min_rating, my_eval.get()
     };
@@ -872,7 +877,8 @@ void analyze(const std::string& output_prefix,
       double consumed = clock();
       const KisenAnalyzer::OtherConfig config = 
 	{
-	  search_window, max_progress, position_randomness+osl::random(),
+	  search_window, sigmoid_alpha(),
+	  max_progress, position_randomness+osl::random(),
 	  min_rating, my_eval.get()
 	};
       boost::ptr_vector<boost::thread> threads;
