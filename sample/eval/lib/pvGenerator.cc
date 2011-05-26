@@ -528,7 +528,8 @@ PVGenerator::searchSiblings(Quiesce& quiesce, int width,
       if (! quiesce.quiesce(copy, value, pv, alpha, beta))
 	continue;
       value *= turn_sign;
-      if (quiesce.fullWidthDepth() < full_depth && value > best_value) {
+      if (! bonanza_compatible_search
+	  && quiesce.fullWidthDepth() < full_depth && value > best_value) {
 	pv.clear();
 	pv.push_back(*p);
 	quiesce.setDepth(full_depth, qdepth);
@@ -597,9 +598,9 @@ PVGenerator::forEachPosition(int record_id, int position_id, size_t position_siz
     cur_errors += SigmoidUtil::alphax(p.first - best_value,
 				      config.sigmoid_alpha);
   }
+  cur_errors += outrange_better_move;
   result->siblings += values.size();
-  cur_errors += outrange_better_move + outrange_other_move;
-  result->siblings += outrange_better_move;
+  result->siblings += outrange_better_move + outrange_other_move;
   if (values.empty()) {
     result->werrors.add(cur_errors);
     result->toprated.add(outrange_better_move == 0);
@@ -613,14 +614,14 @@ PVGenerator::forEachPosition(int record_id, int position_id, size_t position_siz
   {
     values_t::const_iterator p
       = std::max_element(values.begin(), values.end());
-    result->toprated.add(p->first <= best_value);
-    result->toprated_strict.add(p->first < best_value);    
+    result->toprated.add(outrange_better_move == 0 && p->first <= best_value);
+    result->toprated_strict.add(outrange_better_move == 0 && p->first < best_value);
   }
   else
   {
     std::sort(values.begin(), values.end()); // ascending order
-    result->toprated.add(values.back().first <= best_value);
-    result->toprated_strict.add(values.back().first < best_value);
+    result->toprated.add(outrange_better_move ==0 && values.back().first <= best_value);
+    result->toprated_strict.add(outrange_better_move == 0 && values.back().first < best_value);
     size_t i=0;
     for (;i<values.size(); ++i) 
       if (values[i].first > best_value)
@@ -629,7 +630,7 @@ PVGenerator::forEachPosition(int record_id, int position_id, size_t position_siz
   }
   for (size_t i=0; i<values.size(); ++i) {
     bool good_move = values[i].first > best_value - config.window_by_pawn*config.my_eval->pawnValue();
-    if (good_move || ((record_id + position_id + i) % 8 == 0))
+    if (good_move || ((record_id + position_id + i + config.position_randomness) % 8 == 0))
       pw->addPv(values[i].second);
   }
   result->werrors.add(cur_errors);
