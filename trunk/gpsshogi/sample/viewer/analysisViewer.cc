@@ -871,29 +871,45 @@ void AnalysisViewer::saveSearchValue(const SearchDialogImpl& dialog)
 void AnalysisViewer::bestMoves(const osl::NumEffectState& state, 
 			       const osl::search::SimpleHashTable& table)
 {
-  {
-    const osl::HashKey key(state);
-    osl::MoveVector moves;
-    osl::LegalMoves::generate(state, moves);
-    for (osl::MoveVector::const_iterator p=moves.begin();
-	 p!=moves.end(); ++p) {
-      if (table.find(key.newHashWithMove(*p))) {
-	osl::MoveVector pv;
-	const osl::HashKey new_hash = key.newHashWithMove(*p);
-	table.getPV(new_hash, pv);
-	QString best_moves;
-	for (size_t i=0; i<pv.size(); ++i) {
-	  if (best_moves != "")
-	    best_moves.append(", ");
-	  best_moves.append(gpsshogi::gui::Util::moveToString(pv[i]));
-	}
-	const int value = getRecordValue(table.find(new_hash), 
-					 p->player());
-	new MoveListItem(moveList, *p, value, best_moves);
+  const osl::HashKey key(state);
+  osl::MoveVector moves;
+  osl::LegalMoves::generate(state, moves);
+  for (osl::MoveVector::const_iterator p=moves.begin();
+       p!=moves.end(); ++p) {
+    if (table.find(key.newHashWithMove(*p))) {
+      osl::MoveVector pv;
+      const osl::HashKey new_hash = key.newHashWithMove(*p);
+      table.getPV(new_hash, pv);
+      QString best_moves;
+      for (size_t i=0; i<pv.size(); ++i) {
+	if (best_moves != "")
+	  best_moves.append(", ");
+	best_moves.append(gpsshogi::gui::Util::moveToString(pv[i]));
       }
+      const int value = getRecordValue(table.find(new_hash), 
+				       p->player());
+      new MoveListItem(moveList, *p, value, best_moves);
     }
-    return;
   }
+
+  {
+    const osl::Move pass = osl::Move::PASS(state.turn());
+    if (table.find(key.newHashWithMove(pass))) {
+      osl::MoveVector pv;
+      const osl::HashKey new_hash = key.newHashWithMove(pass);
+      table.getPV(new_hash, pv);
+      QString best_moves;
+      for (size_t i=0; i<pv.size(); ++i) {
+	if (best_moves != "")
+	  best_moves.append(", ");
+	best_moves.append(gpsshogi::gui::Util::moveToString(pv[i]));
+      }
+      const int value = getRecordValue(table.find(new_hash), 
+				       pass.player());
+      new MoveListItem(moveList, pass, value, best_moves);
+    }
+  }
+  return;
 }
 
 int AnalysisViewer::getRecordValue(const osl::search::SimpleHashRecord *r,
