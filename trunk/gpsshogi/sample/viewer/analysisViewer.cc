@@ -123,12 +123,13 @@ int MoveListItem::compare(Q3ListViewItem *i, int col, bool ascending) const
   else if (col == 1)
   {
     MoveListItem *mi = (MoveListItem *)i;
+    const int w = (getMove().player() == osl::BLACK) ? 1 : -1;
     if (value == mi->value)
       return 0;
     else if (value < mi->value)
-      return -1;
+      return -1 * w;
     else
-      return 1;
+      return 1 * w;
   }
   else
     return key(col, ascending).compare(i->key(col, ascending));
