@@ -38,7 +38,7 @@ namespace gpsshogi
 
     size_t maxActive() const;
     int pawnValue() const;
-    int roundUp() const { return 16; }
+    int roundUp() const { return 64*16; }
 
     class Stack;
     friend class Stack;
