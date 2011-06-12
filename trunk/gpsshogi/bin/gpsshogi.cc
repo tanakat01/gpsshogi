@@ -99,7 +99,7 @@ void play(int argc,char **argv)
      po::value<int>(&num_benchmark)->default_value(0),
      "number of problems for benchmark")
     ("sleep-at-exit", 
-     po::value<int>(&sleep_seconds)->default_value(10),
+     po::value<int>(&sleep_seconds)->default_value(0),
      "seconds of sleeping at exit")
     ("help,h", "produce help message")
     ("verbose,v", "produce verbose output")

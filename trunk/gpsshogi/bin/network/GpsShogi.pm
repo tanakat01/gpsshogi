@@ -169,6 +169,22 @@ sub finish ($) {
   print STDERR "wait done\n";
 }
 
+sub newsearch_for_study ($$$) {
+  my ($this, $filename, $turn) = @_;
+  my $config =
+    { initial_filename => $filename,
+      sente => ($turn eq "+"), limit => 800, byoyomi => 10,
+      log_filename => "/dev/null", record_filename => "/dev/null",
+      base_command => $this->{config}->{base_command},
+      other_options => $this->{config}->{other_options}
+    };
+  my $program = new GpsShogi($config);
+  my $line = $program->read;
+  $program->send("%TORYO\n");
+  $program->finish;
+  return $line;
+}
+
 # utility
 sub make_time_string() {
     my ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst) = localtime(time);
@@ -184,6 +200,7 @@ sub make_record_filename($$$) {
     $record_filename .= "-$black-$white.csa";
     return $record_filename;
 }
+
 
 # END
 return 1;

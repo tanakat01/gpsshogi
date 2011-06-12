@@ -80,7 +80,8 @@ sub set_config ($$$$$)
 }
 
 #--- Main routine
-my $client = new CsaClient($user, $pass);
+my $config = { sleep_before_move => $ENV{GPSSHOGI_SLEEP} };
+my $client = new CsaClient($user, $pass, $config);
 $client->connect($host, $port);
 $client->login_x1();
 
@@ -96,13 +97,9 @@ elsif ($ENV{'ISGOTE'}) {
 my $loop_limit = $ENV{'LOOP'} ? $ENV{'LOOP'} : 1;
 
 for (my $i=0; $loop_limit < 0 || $i<$loop_limit; ++$i) {
-    if ($i > 0 && $host =~ /81dojo/) {
-	$client->send("CLOSE\n");
-    }
     $client->offer_game_x1($gamename, $sente_string);
     my ($sente, $initial_filename, $opname, $timeleft, $byoyomi)
-	= $client->wait_opponent($csafile_basename);
-    $client->chat_com("yoroshiku-onegai-simasu > $opname-san");
+	= $client->wait_opponent($csafile_basename,$ENV{'MULTIGPS'});
     if ($sente == -1) {
 	$client->logout();
 	$client->disconnect();
@@ -113,6 +110,12 @@ for (my $i=0; $loop_limit < 0 || $i<$loop_limit; ++$i) {
 	next;
     }
 
+    $client->chat_com("yoroshiku-onegai-simasu > $opname-san");
+    if ($host =~ /81dojo/) {
+        my $msg = sprintf("I'm a computer program, GPSShogi Level=%d", $limit/200);
+	$client->game_chat($msg);
+	$client->game_chat("$opname san, yoroshiku onegai-shimasu");
+    }
     my $time_string = GpsShogi::make_time_string();
     my $logfilename = "$logfile_basename$time_string-$opname-comm.log";
     my $log_handle;
@@ -129,6 +132,14 @@ for (my $i=0; $loop_limit < 0 || $i<$loop_limit; ++$i) {
     print STDERR "end game\n";
     close $log_handle;
     $program->finish();
+
+    if ($host =~ /81dojo/) {
+	$client->game_chat("Arigatou gozaimashita");
+	$client->study($program);
+	$client->game_chat("going to the next game");
+	$client->send("CLOSE\n");
+    }
+
     last
 	unless ($ENV{'LOOP'});
     sleep 10;			# cpu cool down
