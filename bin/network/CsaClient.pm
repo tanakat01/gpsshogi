@@ -8,8 +8,8 @@ use POSIX;
 ### CSA or X1
 ### logging or not
 
-sub new ($$$) {
-    my ($pkg, $name, $password) = @_;
+sub new ($$$@) {
+    my ($pkg, $name, $password, $config) = @_;
 
     my $this = { name => $name,
 		 password => $password,
@@ -17,7 +17,8 @@ sub new ($$$) {
 		 in_game => 0,
 		 lockfile => $ENV{HOME}."/gpsshogi-in-use",
 		 start_hook => $ENV{HOME}."/bin/start_gpsshogi",
-		 finish_hook => $ENV{HOME}."/bin/finish_gpsshogi"
+		 finish_hook => $ENV{HOME}."/bin/finish_gpsshogi",
+		 config => ($config || {})
 	       };
     delete $this->{start_hook} unless (-x $this->{start_hook});
     delete $this->{finish_hook} unless (-x $this->{finish_hook});
@@ -63,8 +64,10 @@ sub try_read_in_sec ($$)
 	else {
 	    $read_error = 0;
 	}
-	return $line
-	    unless ($line eq "\n");
+	unless ($line eq "\n") {
+	  $this->{last_opmove_time} = time;
+	  return $line;
+	}
 	# print STDERR "read again\n";
     }
 }
@@ -85,6 +88,13 @@ sub read ($)
 	    if (defined ($line = $this->try_read_in_sec($timeout))
 		&& $line !~ /^%%%/ && $line !~ /^#+\[LOBBY/);
 	$this->send("\n");
+	if ($this->{host} =~ /81dojo/ && $this->{in_game}) {
+	  if (time > $this->{totaltime}+$this->{byoyomi}
+	      + $this->{last_opmove_time}) {
+	    # 81dojo will not handle timeup for disconnected opponent
+	    $this->send("%%%DECLARE\n");
+	  }
+	}
     }
 }
 
@@ -122,6 +132,8 @@ sub read_skip_chat ($)
 	    unless ((defined $line) && ($line =~ /^\#\#/));
 	return $line
 	  if ($line =~ /^(\#\#\[CHALLENGE\])/);
+	return $line
+	  if ($line =~ /^(\#\#\[STUDY\])/ && ! $this->{in_game});
 	print STDERR "IGNORED ".$line;
 	$line =~ s/\#\#\[CHAT\]\[[A-Za-z0-9_@-]+\]\s+//;
 	if ($line =~ /^([A-Za-z0-9_@-])+\s+(verbose|silent)/) {
@@ -188,6 +200,8 @@ sub connect ($$$)
     print STDERR "SYSTEM:connected\n";
 
     sleep 1;
+    $this->{host} = $host;
+    $this->{port} = $port;
 }
 
 sub login_x1 ($)
@@ -266,6 +280,26 @@ sub chat_com ($$)
     $this->chat("com: $message")
 	if ($this->{verbose});
 }
+
+sub game_chat ($$)
+{
+  my ($this, $message) = @_;
+  return unless $this->{host} =~ /81dojo/;
+  $message = '%%GAMECHAT'.sprintf(" %s %s\n", $this->{gameid}, $message);
+  $this->send($message);
+}
+
+sub csa2arrow ($$)
+{
+  my ($this, $move) = @_;
+  return unless $move && $move =~ /^[+-][0-9]{4}[A-Z]{2}/;
+  my ($t, $f0, $f1, $t0, $t1) = split(//, $move);
+  my $msg = sprintf("[##ARROW]%d,%d,%d,%d,%d,%s",
+		    $f0 ? -1 : ($t eq '+' ? 0 : 1),
+		    $f0, $f1, $t0, $t1, "0xfefefe");
+  $this->game_chat($msg);
+}
+
 
 sub offer_game_x1 ($$$)
 {
@@ -364,6 +398,7 @@ sub wait_opponent ($$@)
 	    if ($line =~ /^END Game_Summary/);
     }
     sleep 2;
+    my $my_reject = 0;
     if ($allow_multiple_invocation
 	|| symlink($$, $this->{lockfile})) {
 	$this->send("AGREE\n");
@@ -371,17 +406,25 @@ sub wait_opponent ($$@)
     } else {
         warn "send reject!";
 	$this->send("REJECT\n");
+	$my_reject = 1;
     }
     $line = $this->read_skip_chat();
     if ($line =~ /^REJECT/) {
 	$sente = -2;
-	unlink($this->{lockfile});
+	unlink($this->{lockfile}) unless $my_reject;
     }
-    $this->{in_game} = 1
-	if ($sente >= 0);
-    $this->{sente} = $sente;
-    return ($sente, $csafilename, ($sente ? $gote_name : $sente_name),
-	   $timeleft, $byoyomi);
+    if ($sente >= 0) {
+      $this->{in_game} = 1;
+      $this->{sente} = $sente;
+      chomp $line;
+      $this->{gameid} = ($line =~ /^START:([^:]+)/) ? $1 : "";
+    }
+    $this->{last_eval} = 0;
+    $this->{totaltime} = $timeleft;
+    $this->{byoyomi} = $byoyomi;
+    $this->{opname} = ($sente ? $gote_name : $sente_name);
+    return ($sente, $csafilename, $this->{opname},
+	    $timeleft, $byoyomi);
 }
 
 sub record_move ($$) {
@@ -442,8 +485,29 @@ sub play ($$) {
 	last
 	    if (! defined $line);
 
-	$this->send($line)
-	    if (defined $line);	# %TORYOの時は undefined
+	if (defined $line && $line !~ /^%CHUDAN/) { # %TORYOの時は undefined
+	  sleep $this->{config}->{sleep_before_move}
+	    if $this->{config}->{sleep_before_move};
+	  $this->send($line);
+	  if ($this->{host} =~ /81dojo/
+	      && $line =~ /^[+-][0-9]{4}[A-Z]{2},\s*\'\*\s+(-?[0-9]+)(\s+.*)?/) {
+	    my ($eval, $pv) = ($1, $2);
+	    if ($this->{gameid} =~ /\+nr_/ # non rated
+		&& defined $this->{last_eval} && abs($eval-$this->{last_eval}) > 150
+		&& ((abs($eval) < 500 && abs($this->{last_eval}) < 500)
+		    || abs($eval-$this->{last_eval}) >= 1000)) {
+	      my $sym = (($eval-$this->{last_eval})*($this->{sente}?1:-1)<-100) ? "!" : "?";
+	      $this->game_chat(sprintf("%s (%d => %d)", $sym, $this->{last_eval}, $eval));
+	    }
+	    if ($pv) {
+	      $pv =~ s/^\s*//;
+	      my ($pv1, $pv2) = split(/\s+/, $pv);
+	      $this->csa2arrow($pv1);
+	      $this->csa2arrow($pv2) if $pv2;
+	    }
+	    $this->{last_eval} = $eval;
+	  }
+	}
 	($gameend,$line,@skip) = $this->read_or_gameend();
 	$program->send ($line) if $program->need_servertime;
 	record_move($record_handle, $line);
@@ -477,6 +541,70 @@ sub play ($$) {
     unlink($this->{lockfile});
     system($this->{finish_hook}) if ($this->{finish_hook});
 }
+
+sub study ($$) {
+  my ($this, $program) = @_;
+  $this->game_chat("[##GIVEHOST]$this->{opname}");
+  $this->{last_study} = time;
+  my $id = 0; while (1) {
+    my $line = $this->try_read_in_sec(120.0);
+    return unless $line;
+    return if $line =~ /^\[\#\#(LEAVE|DISCONNECT)\]$this->{opname}$/;
+    while (my $tmp = $this->try_read_in_sec(0.1)) {
+      return if $tmp =~ /^\[\#\#(LEAVE|DISCONNECT)\]$this->{opname}$/;
+      $line = $tmp if $tmp =~ /\[\#\#STUDY\]/;
+    }
+    unless ($line =~ /^\#\#\[GAMECHAT\]\[.*\]\s*\[\#\#STUDY\]\s*([0-9]+)\/(\*|([0-9A-Z\/+-]+))$/) {
+      return if time > $this->{last_study}+300;
+      next;
+    }
+    $this->{last_study} = time;
+    ++$id;
+    $this->game_chat("[##ARROW]CLEAR");
+    my ($moves, $additonal) = ($1, $2);
+    my ($turn, $filename) = $this->make_studyfile($id, $moves, $additonal);
+    my $ret = $program->newsearch_for_study($filename, $turn);
+    if ($ret =~ /^([+-][0-9]{4}[A-Z]{2})/) {
+      my $response = $1;
+      $this->csa2arrow($response);
+      if ($ret =~ /^[+-][0-9]{4}[A-Z]{2},\s*\'\*\s+(-?[0-9]+)\s+(.+)/) {
+	my $pv = $2;
+	if ($pv) {
+	  $pv =~ s/^\s*//;
+	  my ($pv1) = split(/\s+/, $pv);
+	  $this->csa2arrow($pv1);
+	}
+      }
+    }
+  }
+}
+
+
+sub make_studyfile ($$$$) {
+  my ($this, $id, $moves, $additonal) = @_;
+  my $filename = $this->{record_file};
+  $filename =~ s/-comm-[0-9]+.csa$/-study-$id.csa/;
+  open (IN, $this->{record_file}) || die "open $!";
+  open (OUT, ">".$filename) || die "open $!";
+  my $count = 0;
+  my $last_move = undef;
+  while (<IN>) {
+    chomp;
+    next if /^%/;
+    if (/^[+-][0-9]/) {
+      last if $count++ >= $moves;
+      $last_move = $_;
+    }
+    print OUT $_."\n";
+  }
+  close IN;
+  map { $last_move = $_; print OUT $_."\n" } split(/\//, $additonal)
+    if ($additonal ne '*');
+  close OUT;
+  my $turn = ($last_move && $last_move =~ /^\+/) ? "-" : "+";
+  return ($turn, $filename);
+}
+
 
 # END
 return 1;
