@@ -115,6 +115,7 @@ for (my $i=0; $loop_limit < 0 || $i<$loop_limit; ++$i) {
         my $msg = sprintf("I'm a computer program, GPSShogi Level=%d", $limit/200);
 	$client->game_chat($msg);
 	$client->game_chat("$opname san, yoroshiku onegai-shimasu");
+	$byoyomi-= 5 if ($byoyomi >= 30);
     }
     my $time_string = GpsShogi::make_time_string();
     my $logfilename = "$logfile_basename$time_string-$opname-comm.log";

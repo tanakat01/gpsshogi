@@ -178,6 +178,8 @@ sub newsearch_for_study ($$$) {
       base_command => $this->{config}->{base_command},
       other_options => $this->{config}->{other_options}
     };
+  $config->{limit} = $this->{config}->{limit} - 400
+    if ($this->{config}->{limit}>1200);
   my $program = new GpsShogi($config);
   my $line = $program->read;
   $program->send("%TORYO\n");
