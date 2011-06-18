@@ -114,7 +114,7 @@ TEST_F(EvalTest, testStableOpenMidEndingEval)
     const Record rec=CsaFile(file_name).getRecord();
     const vector<osl::Move> moves=rec.getMoves();
     NumEffectState state(rec.getInitialState());
-    osl::eval::ml::OpenMidEndingEval test_eval(state);
+    osl::eval::ml::OpenMidEndingEval test_eval(state, false);
     for (unsigned int i=0; i<moves.size(); i++){
       const Move m = moves[i];
       state.makeMove(m);
@@ -164,7 +164,7 @@ TEST_F(EvalTest, testStableOpenMidEndingEval)
 				 "P8 * +OU+KI *  *  *  *  * +HI\n"
 				 "P9+KY+KE *  *  *  *  * +KE * \n"
 				 "+\n").getInitialState());
-    osl::eval::ml::OpenMidEndingEval test_eval(state);
+    osl::eval::ml::OpenMidEndingEval test_eval(state, false);
     ASSERT_NEAR(test_eval.value(), eval.eval(state), 2.0) << state;
   }
   {
@@ -181,7 +181,24 @@ TEST_F(EvalTest, testStableOpenMidEndingEval)
 				 "P+00KI00GI00KE00FU00FU\n"
 				 "P-00FU00FU\n"
 				 "+\n").getInitialState());
-    osl::eval::ml::OpenMidEndingEval test_eval(state);
+    osl::eval::ml::OpenMidEndingEval test_eval(state, false);
+    ASSERT_NEAR(test_eval.value(), eval.eval(state), 2.0) << state;
+  }
+  {
+    const NumEffectState state(CsaString(
+				 "P1 *  *  * +UM *  *  * -OU-KY\n"
+				 "P2+TO *  *  *  *  * +UM *  * \n"
+				 "P3 *  *  *  *  *  *  * -FU * \n"
+				 "P4 *  * -FU *  * -FU-FU * -FU\n"
+				 "P5 *  *  * -GI * -KE *  *  * \n"
+				 "P6-KY+FU+FU *  *  * +FU+FU+FU\n"
+				 "P7 *  *  *  *  *  * -KE *  * \n"
+				 "P8 *  *  *  * +GI *  * +OU * \n"
+				 "P9 *  *  *  *  * +KI * +KE+KY\n"
+				 "P+00HI00HI00KI00KI00GI\n"
+				 "P-00KI00GI00KE00KY00FU00FU00FU00FU00FU00FU00FU\n"
+				 "-\n").getInitialState());
+    osl::eval::ml::OpenMidEndingEval test_eval(state, false);
     ASSERT_NEAR(test_eval.value(), eval.eval(state), 2.0) << state;
   }
 }
