@@ -14,12 +14,14 @@
 #include "osl/progress/ml/newProgress.h"
 #include "osl/misc/milliSeconds.h"
 #include "osl/misc/ncores.h"
+#include "osl/misc/binaryIO.h"
 
 #include <boost/ptr_container/ptr_vector.hpp>
 #include <boost/scoped_ptr.hpp>
 #include <boost/program_options.hpp>
 #include <boost/thread/thread.hpp>
 #include <boost/tuple/tuple.hpp>
+#include <boost/foreach.hpp>
 #include <ext/algorithm>
 #include <vector>
 #include <algorithm>
@@ -777,7 +779,7 @@ void analyze(const std::string& output_prefix,
       std::cerr << "load failed\n";
   }
 
-  std::string log_filename = output_prefix + eval_type + "-l1ball-log.txt";
+  std::string log_filename = output_prefix + eval_type + "-learn-log.txt";
   std::ofstream olog(log_filename.c_str());
   AggregateStream os(std::cerr, olog);
 
@@ -940,7 +942,7 @@ void analyze(const std::string& output_prefix,
       os << "  cleared " << cleared << "\n";
     }
     now = time(0);
-    os << " start l1ball " << ctime(&now);
+    os << " start update " << ctime(&now);
     double consumed = clock();
     learn(w);
     consumed = clock() - consumed;
@@ -950,9 +952,23 @@ void analyze(const std::string& output_prefix,
     my_eval->showSummary(std::cerr);
     my_eval->showSummary(olog);
     {
+      // write text
       std::ostringstream ss;
-      ss << output_prefix << eval_type + "-l1ball-" << i << ".txt";
-      my_eval->save(ss.str().c_str());
+      ss << output_prefix << eval_type + "-learn-" << i << ".txt";
+      std::string text_name = ss.str();
+      my_eval->save(text_name.c_str());
+      // write binary
+      FILE *fp = fopen(text_name.c_str(), "r");
+      if (fp) {
+	std::ostringstream ss;
+	ss << output_prefix << eval_type + "-learn-" << i << ".bin";
+	std::ofstream os(ss.str().c_str());
+	osl::vector<int> data(my_eval->dimension());
+	BOOST_FOREACH(int& d, data)
+	  fscanf(fp, "%d", &d);
+	fclose(fp);
+	osl::misc::BinaryWriter::write(os, data);
+      }
     }
     my_eval->saveWeight(&scaled_w[0]);	// after scaling
     if (! watch_list.empty()) {
