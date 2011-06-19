@@ -1143,8 +1143,8 @@ OslOpenMidEnding::setWeight(const double *w)
 void gpsshogi::
 OslOpenMidEnding::setWeightScale(const double *w, double scale)
 {
-  assert(abs(scale-1.0)<0.001);
-  std::copy(w, w+dimension(), &values[0]);
+  for (size_t i=0; i<dimension(); ++i)
+    values[i] = round(w[i]*scale);
   osl::eval::ml::OpenMidEndingEval::resetWeights(&values[0], dimension());
   stable_eval->setWeightScale(w, scale);
 }
