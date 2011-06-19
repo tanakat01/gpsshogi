@@ -45,5 +45,8 @@ gpsshogi::EvalFactory::newEval(const std::string &name)
   else if (name == "stableopenmidending") {
     return new gpsshogi::StableOpenMidEnding();
   }
+  else if (name == "oslopenmidending") {
+    return new gpsshogi::OslOpenMidEnding();
+  }
   return NULL;
 }

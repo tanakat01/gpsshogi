@@ -16,8 +16,12 @@
 #include "eval/ptypeEval.h"
 #include "eval/piecePairKing.h"
 #include "osl/progress/ml/newProgress.h"
+#include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/stl/stack.h"
+#include "osl/misc/binaryIO.h"
+#include "osl/oslConfig.h"
 
+#include <boost/filesystem.hpp>
 #include <iomanip>
 #include <fstream>
 #include <iostream>
@@ -544,6 +548,9 @@ OpenMidEndingBase::features(const NumEffectState& state, double& value,
   }
   value = compose(value, multi_sum, progress);
   assert(out.size() <= maxActive());
+  if (c0 == w2)
+    for (size_t i = 0; i < out.size(); ++i) 
+      out[i].second /= c0;
 }
 
 void gpsshogi::
@@ -938,6 +945,252 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
 gpsshogi::StableOpenMidEnding::
 ~StableOpenMidEnding()
 {
+}
+
+/* ------------------------------------------------------------------------- */
+
+gpsshogi::
+OslOpenMidEnding::OslOpenMidEnding()
+  : stable_eval(new StableOpenMidEnding), values(new int[dimension()])
+{
+  static bool initialized = false;
+  if (! initialized) {
+    initialized = true;
+    osl::eval::ml::OpenMidEndingEval::setUp();
+  }
+  std::fill(&values[0], &values[0]+dimension(), 0);
+  std::string filename = OslConfig::home();
+  filename += "/data/eval.bin";
+
+  if (boost::filesystem::exists(filename.c_str())) {
+    std::cerr << "loading " << filename << "\n";
+    std::ifstream is(filename.c_str());
+    vector<double> w(dimension());
+    typedef osl::misc::BinaryElementReader<int> reader_t;
+    reader_t reader(is);
+    for (size_t i=0; i<dimension(); ++i) {
+      if (! reader.hasNext()) {
+	std::cerr << filename << " read failed " << i << "\n";
+	break;
+      }
+      w[i] = values[i] = reader.read();
+    }
+    stable_eval->setWeightScale(&w[0], 1.0);
+  }  
+}
+
+gpsshogi::
+OslOpenMidEnding::~OslOpenMidEnding()
+{
+}
+
+int gpsshogi::OslOpenMidEnding::progressMax() const
+{
+  return progress::ml::NewProgress::maxProgress();
+}
+
+
+int gpsshogi::OslOpenMidEnding::progress(const NumEffectState &state) const
+{
+  progress::ml::NewProgress progress(state);
+  return this->progress(progress.progress());
+}
+
+int gpsshogi::OslOpenMidEnding::progress(int progress_value) const
+{
+  return progress_value;
+}
+
+size_t gpsshogi::
+OslOpenMidEnding::maxActive() const
+{
+  return stable_eval->maxActive();
+}
+
+class gpsshogi::OslOpenMidEnding::Stack : public EvalValueStack
+{
+  struct Entry
+  {
+    osl::eval::ml::OpenMidEndingEval osl_eval;
+    Entry() : osl_eval(NumEffectState()) {}
+  };
+  osl::stack<Entry> values;
+public:  
+  Stack(OslOpenMidEnding *ev, const NumEffectState& state) { 
+    reset(state);
+  }
+  void push(const NumEffectState& new_state, Move moved)
+  {
+    Entry e = values.top();
+    e.osl_eval.update(new_state, moved);
+    values.push(e);
+  }
+  void pop() { assert(! values.empty()); values.pop(); }
+  int value() const {
+    assert(! values.empty()); return values.top().osl_eval.value(); 
+  }
+  Progress16 progress16() const {
+    assert(! values.empty());
+    return values.top().osl_eval.progress16();
+  }
+  void reset(const NumEffectState& state)
+  {
+    while(! values.empty())
+      pop();
+    Entry e;
+    e.osl_eval = osl::eval::ml::OpenMidEndingEval(state);
+    values.push(e);
+  }
+};
+
+gpsshogi::EvalValueStack * gpsshogi::
+OslOpenMidEnding::newStack(const NumEffectState& state)
+{
+  return new Stack(this, state);
+}
+
+int gpsshogi::
+OslOpenMidEnding::pawnValue() const
+{
+  const int scale = progressMax();
+  return 128 * scale;
+}
+
+int gpsshogi::
+OslOpenMidEnding::openingValue(const NumEffectState& state) const
+{
+  osl::eval::ml::OpenMidEndingEval osl_eval(state);
+  return osl_eval.openingValue();
+}
+int gpsshogi::
+OslOpenMidEnding::midgameValue(const NumEffectState& state) const
+{
+  osl::eval::ml::OpenMidEndingEval osl_eval(state);
+  return osl_eval.midgameValue();
+}
+#ifdef EVAL_QUAD
+int gpsshogi::
+OslOpenMidEnding::midgame2Value(const NumEffectState& state) const
+{
+  osl::eval::ml::OpenMidEndingEval osl_eval(state);
+  return osl_eval.midgame2Value();
+}
+#endif
+int gpsshogi::
+OslOpenMidEnding::endgameValue(const NumEffectState& state) const
+{
+  osl::eval::ml::OpenMidEndingEval osl_eval(state);
+  return osl_eval.endgameValue();
+}
+int gpsshogi::
+OslOpenMidEnding::progressIndependentValue(const NumEffectState& state) const
+{
+  osl::eval::ml::OpenMidEndingEval osl_eval(state);
+  return osl_eval.progressIndependentValue();
+}
+
+int gpsshogi::
+OslOpenMidEnding::eval(const NumEffectState& state) const
+{
+  osl::eval::ml::OpenMidEndingEval osl_eval(state, false);
+  return osl_eval.value();
+}
+
+size_t gpsshogi::
+OslOpenMidEnding::dimension() const
+{
+  return stable_eval->dimension();
+}
+int gpsshogi::
+OslOpenMidEnding::flatValue(size_t index) const 
+{
+  if (index >= dimension())
+    std::cerr << "flatValue " << index << ' ' << dimension() << "\n";
+  assert(index < dimension());
+  return values[index];
+}
+
+bool gpsshogi::
+OslOpenMidEnding::load(const char *filename)
+{
+  std::ifstream is(filename);
+  boost::scoped_array<double> values(new double[dimension()]);
+  for (size_t i=0; i<dimension(); ++i)
+    is >> values[i];
+  setWeight(&values[0]);
+  return is;
+}
+
+void gpsshogi::
+OslOpenMidEnding::save(const char *filename) const
+{
+  stable_eval->save(filename);	// for "-info.txt"
+  std::ofstream os(filename);
+  for (size_t i=0; i<dimension(); ++i)
+    os << values[i] << "\n";
+  std::string f = filename;  
+}
+
+void gpsshogi::
+OslOpenMidEnding::setWeight(const double *w)
+{
+  double scale = 1.0;
+  // assuming we have PieceEval
+  scale = 128.0/w[PAWN];
+  setWeightScale(w, scale);
+}
+
+void gpsshogi::
+OslOpenMidEnding::setWeightScale(const double *w, double scale)
+{
+  assert(abs(scale-1.0)<0.001);
+  std::copy(w, w+dimension(), &values[0]);
+  osl::eval::ml::OpenMidEndingEval::resetWeights(&values[0], dimension());
+  stable_eval->setWeightScale(w, scale);
+}
+
+void gpsshogi::
+OslOpenMidEnding::saveWeight(double *w) const
+{
+  std::copy(&values[0], &values[0]+dimension(), w);
+}
+
+void gpsshogi::
+OslOpenMidEnding::features(const NumEffectState& state, double& value,
+			   vector<std::pair<int, double> >& out,
+			   int offset) const
+{
+  assert(stable_eval->progressMax() == progressMax());
+  stable_eval->features(state, value, out, offset);
+}
+
+void gpsshogi::
+OslOpenMidEnding::showSummary(std::ostream& os) const
+{
+  stable_eval->showSummary(os);
+}
+
+void gpsshogi::
+OslOpenMidEnding::showAll(std::ostream& os) const
+{
+  stable_eval->showAll(os);
+}
+
+void gpsshogi::
+OslOpenMidEnding::setRandom()
+{
+}
+
+bool gpsshogi::
+OslOpenMidEnding::hasPieceValue() const
+{
+  return false;
+}
+
+boost::tuple<std::string, int, int> gpsshogi::
+OslOpenMidEnding::findFeature(size_t index) const
+{
+  return stable_eval->findFeature(index);
 }
 
 /* ------------------------------------------------------------------------- */
