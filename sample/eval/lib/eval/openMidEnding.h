@@ -151,8 +151,57 @@ namespace gpsshogi
   class StableOpenMidEnding : public OpenMidEndingBase
   {
   public:
-    StableOpenMidEnding();
+    explicit StableOpenMidEnding();
     ~StableOpenMidEnding();
+  };
+
+  
+  class OslOpenMidEnding : public Eval
+  {
+    boost::scoped_ptr<StableOpenMidEnding> stable_eval;
+    boost::scoped_array<int> values;
+  public:
+    OslOpenMidEnding();
+    ~OslOpenMidEnding();
+
+    int progressMax() const;
+    int progress(const NumEffectState &state) const;
+    int progress(int progress_value) const;
+
+    int eval(const NumEffectState&) const;
+    int newValue(const NumEffectState& new_state, Move moved, int old_value) const;
+
+    bool load(const char *filename);
+    void save(const char *filename) const;
+    void setWeight(const double*);
+    void setWeightScale(const double*, double);
+    void saveWeight(double*) const;
+    int flatValue(size_t index) const;
+    size_t dimension() const;
+    size_t lambdaStart() const { return osl::PTYPE_SIZE; };
+    void features(const NumEffectState&, double& value,
+		  vector<std::pair<int, double> >&, int) const;
+    void showSummary(std::ostream&) const;
+    void showAll(std::ostream&) const;
+    bool hasPieceValue() const;
+    void setRandom();
+
+    size_t maxActive() const;
+    int pawnValue() const;
+
+    class Stack;
+    friend class Stack;
+    EvalValueStack *newStack(const NumEffectState& state);
+    int roundUp() const { return 2; }
+    // for debug
+    int openingValue(const NumEffectState& state) const;
+    int midgameValue(const NumEffectState& state) const;
+#ifdef EVAL_QUAD
+    int midgame2Value(const NumEffectState& state) const;
+#endif
+    int endgameValue(const NumEffectState& state) const;
+    int progressIndependentValue(const NumEffectState& state) const;
+    boost::tuple<std::string, int, int> findFeature(size_t index) const;
   };
 }
 

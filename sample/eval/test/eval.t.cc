@@ -77,12 +77,13 @@ protected:
 #ifndef L1BALL_NO_SORT
           ASSERT_TRUE(__gnu_cxx::is_sorted(diffs.begin(), diffs.end()));
 #endif
-	  if (value != total(evals[j], diffs)) {
+	  if (abs(value - total(evals[j], diffs)) > evals[j].roundUp()) {
 	    std::cerr << "eval " << j << "\n" << state << m << " " << features_value << "\n";
 	    for (size_t k=0; k<diffs.size(); ++k)
 	      std::cerr << diffs[k].first << " " << diffs[k].second
 			<< "  " << evals[j].flatValue(diffs[k].first) << "\n";
-	    std::cerr << "inequality " << value << " " << total(evals[j], diffs) << "\n";
+	    std::cerr << "inequality " << value << " " << total(evals[j], diffs)
+		      << ' ' << features_value << "\n";
 	  }
 	  ASSERT_NEAR(value, total(evals[j], diffs), evals[j].roundUp());
 	  ASSERT_NEAR(value, features_value, error);
@@ -308,6 +309,7 @@ TEST_F(EvalTest, testConsistentProgress)
   evals.push_back(new gpsshogi::OpenMidEndingForTest(1));
   evals.push_back(new gpsshogi::KOpenMidEnding());
   evals.push_back(new gpsshogi::KProgressEval());
+  evals.push_back(new gpsshogi::OslOpenMidEnding());
   testConsistentBase(evals, 0.1 * 16);
 }
 
