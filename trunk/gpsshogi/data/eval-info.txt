@@ -1,3 +1,4 @@
+# generated Mon Jul  4 18:05:06 2011
 #* flat
 PieceEvalComponent 16
 PiecePair 13296
@@ -221,3 +222,4 @@ KnightFork 4096
 NonPawnAttackedPtypePair 1048576
 MajorCheckWithCapture 256
 SilverAdvance26 4
+RookSilverKnight 1180980
