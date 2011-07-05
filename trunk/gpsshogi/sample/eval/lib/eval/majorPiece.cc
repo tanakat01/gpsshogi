@@ -1597,12 +1597,86 @@ MajorCheckWithCapture::addOne(
 }
 
 void gpsshogi::
-MajorCheckWithCapture::featuresOneNonUniq(
-  const NumEffectState &state,
+MajorCheckWithCapture::featuresOneNonUniq(const NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &features) const
 {
   addOne(BLACK, state, features);
   addOne(WHITE, state, features);
+}
+
+
+void gpsshogi::
+RookSilverKnight::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int i = PtypeTraits<ROOK>::indexMin;
+       i < PtypeTraits<ROOK>::indexLimit;
+       ++i)
+  {
+    const Piece rook = state.pieceOf(i);
+    if (!rook.isOnBoard())
+    {
+      continue;
+    }
+    for (int i = PtypeTraits<SILVER>::indexMin;
+       i < PtypeTraits<SILVER>::indexLimit;
+       ++i)
+    {
+      const Piece silver = state.pieceOf(i);
+      if (!silver.isOnBoard() || silver.isPromoted() ||
+          silver.owner() != rook.owner())
+      {
+        continue;
+      }
+      for (int i = PtypeTraits<KNIGHT>::indexMin;
+           i < PtypeTraits<KNIGHT>::indexLimit;
+           ++i)
+      {
+        const Piece knight = state.pieceOf(i);
+        if (!knight.isOnBoard() || knight.isPromoted() ||
+            knight.owner() != rook.owner())
+        {
+          continue;
+        }
+
+        if (rook.owner() == BLACK)
+        {
+          if (rook.square().x() > 5)
+          {
+            features.add(index(9 - rook.square().x(), rook.square().y() - 1,
+                               9 - silver.square().x(), silver.square().y() - 1,
+                               9 - knight.square().x(), knight.square().y() - 1),
+                         1);
+          }
+          else
+          {
+            features.add(index(rook.square().x() - 1, rook.square().y() - 1,
+                               silver.square().x() - 1, silver.square().y() - 1,
+                               knight.square().x() - 1, knight.square().y() - 1),
+                         1);
+          }
+        }
+        else
+        {
+          if (rook.square().x() >= 5)
+          {
+            features.add(index(9 - rook.square().x(), 9 - rook.square().y(),
+                               9 - silver.square().x(), 9 - silver.square().y(),
+                               9 - knight.square().x(), 9 - knight.square().y()),
+                         -1);
+          }
+          else
+          {
+            features.add(index(rook.square().x() - 1, 9 - rook.square().y(),
+                               silver.square().x() - 1, 9 - silver.square().y(),
+                               knight.square().x() - 1, 9 - knight.square().y()),
+                         -1);
+          }
+        }
+      }
+    }
+  }
 }
 
 
