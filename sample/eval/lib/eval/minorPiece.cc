@@ -1896,15 +1896,15 @@ KnightHead::featuresOneNonUniq(
     if (knight.isOnBoard() && !knight.isPromoted())
     {
       const Square up = Board_Table.nextSquare(knight.owner(),
-						   knight.square(), U);
+					       knight.square(), U);
       const Piece up_piece = state.pieceAt(up);
-      if ((up_piece.isEmpty() && state.hasPieceOnStand<PAWN>(knight.owner()) &&
-	   !state.isPawnMaskSet(knight.owner(), knight.square().x()) &&
-	   state.countEffect(knight.owner(), up) >=
+      if ((up_piece.isEmpty() && state.hasPieceOnStand<PAWN>(alt(knight.owner())) &&
+	   !state.isPawnMaskSet(alt(knight.owner()), knight.square().x()) &&
+	   state.countEffect(knight.owner(), up) <=
 	   state.countEffect(alt(knight.owner()), up)) ||
-	  (state.hasEffectByPtypeStrict<PAWN>(knight.owner(), up) &&
-	   (up_piece.isEmpty() || up_piece.owner() != knight.owner()) &&
-	   state.countEffect(knight.owner(), up) >
+	  (state.hasEffectByPtypeStrict<PAWN>(alt(knight.owner()), up) &&
+	   (up_piece.isEmpty() || up_piece.owner() == knight.owner()) &&
+	   state.countEffect(knight.owner(), up) <
 	   state.countEffect(alt(knight.owner()), up)))
       {
 	const int y = (knight.owner() == BLACK ? knight.square().y() :

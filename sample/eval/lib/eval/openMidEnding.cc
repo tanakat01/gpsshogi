@@ -794,6 +794,7 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new EvalComponentStages(new NonPawnAttackedPtypePair));
   triple.push_back(new EvalComponentStages(new MajorCheckWithCapture));
   triple.push_back(new EvalComponentStages(new SilverAdvance26));
+  triple.push_back(new EvalComponentStages(new RookSilverKnight));
   addFinished();
 }
 
@@ -939,6 +940,7 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new EvalComponentStages(new NonPawnAttackedPtypePair));
   triple.push_back(new EvalComponentStages(new MajorCheckWithCapture));
   triple.push_back(new EvalComponentStages(new SilverAdvance26));
+  triple.push_back(new EvalComponentStages(new RookSilverKnight));
   addFinished();
 }
 

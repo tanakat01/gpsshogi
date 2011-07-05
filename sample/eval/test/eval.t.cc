@@ -308,7 +308,7 @@ TEST_F(EvalTest, testConsistentProgress)
 #endif
   evals.push_back(new gpsshogi::OpenMidEndingForTest(1));
   evals.push_back(new gpsshogi::KOpenMidEnding());
-  evals.push_back(new gpsshogi::KProgressEval());
+  //evals.push_back(new gpsshogi::KProgressEval());
   evals.push_back(new gpsshogi::OslOpenMidEnding());
   testConsistentBase(evals, 0.1 * 16);
 }
