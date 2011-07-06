@@ -294,22 +294,25 @@ namespace gpsshogi
 	{
 	  diffs.push_back(std::make_pair(values[i].first + offset,
 					 values[i].second * w2 * (c0 - progress)));
-	  diffs.push_back(std::make_pair(values[i].first + offset + one_dim,
-					 values[i].second * w2 * progress));
+	  if (progress > 0)
+	    diffs.push_back(std::make_pair(values[i].first + offset + one_dim,
+					   values[i].second * w2 * progress));
 	}
 	else if (progress < c1) 
 	{
 	  diffs.push_back(std::make_pair(values[i].first + offset + one_dim,
 					 values[i].second * w2 * (c1 - progress)));
-	  diffs.push_back(std::make_pair(values[i].first + offset + one_dim*2,
-					 values[i].second * w2 * (progress - c0)));
+	  if (progress > c0)
+	    diffs.push_back(std::make_pair(values[i].first + offset + one_dim*2,
+					   values[i].second * w2 * (progress - c0)));
 	}
 	else 
 	{
 	  diffs.push_back(std::make_pair(values[i].first + offset + one_dim*2,
 					 values[i].second * c0 * (progress_max - progress)));
-	  diffs.push_back(std::make_pair(values[i].first + offset + one_dim*3,
-					 values[i].second * c0 * (progress - c1)));
+	  if (progress > c1)
+	    diffs.push_back(std::make_pair(values[i].first + offset + one_dim*3,
+					   values[i].second * c0 * (progress - c1)));
 	}
 #else
 	const int c = progress_max/2;
