@@ -80,7 +80,9 @@ protected:
 	  if (abs(value - total(evals[j], diffs)) > evals[j].roundUp()) {
 	    std::cerr << "eval " << j << "\n" << state << m << " " << features_value << "\n";
 	    for (size_t k=0; k<diffs.size(); ++k)
-	      std::cerr << diffs[k].first << " " << diffs[k].second
+	      std::cerr << diffs[k].first << " "
+			<< evals[j].findFeature(diffs[k].first).get<0>()
+			<< " " << diffs[k].second
 			<< "  " << evals[j].flatValue(diffs[k].first) << "\n";
 	    std::cerr << "inequality " << value << " " << total(evals[j], diffs)
 		      << ' ' << features_value << "\n";
@@ -308,8 +310,9 @@ TEST_F(EvalTest, testConsistentProgress)
 #endif
   evals.push_back(new gpsshogi::OpenMidEndingForTest(1));
   evals.push_back(new gpsshogi::KOpenMidEnding());
-  //evals.push_back(new gpsshogi::KProgressEval());
+  evals.push_back(new gpsshogi::StableOpenMidEnding());
   evals.push_back(new gpsshogi::OslOpenMidEnding());
+  //evals.push_back(new gpsshogi::KProgressEval());
   testConsistentBase(evals, 0.1 * 16);
 }
 

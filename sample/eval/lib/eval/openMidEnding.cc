@@ -501,22 +501,25 @@ OpenMidEndingBase::features(const NumEffectState& state, double& value,
       {
 	out.push_back(std::make_pair(his_features[j].first + offset + dim,
 				     his_features[j].second * w2 * (c0 - progress)));
-	out.push_back(std::make_pair(his_features[j].first + offset + dim + legacy_one_dim,
-				     his_features[j].second * w2 * progress));
+	if (progress > 0)
+	  out.push_back(std::make_pair(his_features[j].first + offset + dim + legacy_one_dim,
+				       his_features[j].second * w2 * progress));
       }
       else if (progress < c1) 
       {
 	out.push_back(std::make_pair(his_features[j].first + offset + dim + legacy_one_dim,
 				     his_features[j].second * w2 * (c1 - progress)));
-	out.push_back(std::make_pair(his_features[j].first + offset + dim + legacy_one_dim*2,
-				     his_features[j].second * w2 * (progress - c0)));
+	if (progress > c0)
+	  out.push_back(std::make_pair(his_features[j].first + offset + dim + legacy_one_dim*2,
+				       his_features[j].second * w2 * (progress - c0)));
       }
       else 
       {
 	out.push_back(std::make_pair(his_features[j].first + offset + dim + legacy_one_dim*2,
 				     his_features[j].second * c0 * (progress_max - progress)));
-	out.push_back(std::make_pair(his_features[j].first + offset + dim + legacy_one_dim*3,
-				     his_features[j].second * c0 * (progress - c1)));
+	if (progress > c1)
+	  out.push_back(std::make_pair(his_features[j].first + offset + dim + legacy_one_dim*3,
+				       his_features[j].second * c0 * (progress - c1)));
       }
 #else
       if (progress < c) 
@@ -548,9 +551,11 @@ OpenMidEndingBase::features(const NumEffectState& state, double& value,
   }
   value = compose(value, multi_sum, progress);
   assert(out.size() <= maxActive());
+#ifdef EVAL_QUAD
   if (c0 == w2)
     for (size_t i = 0; i < out.size(); ++i) 
       out[i].second /= c0;
+#endif
 }
 
 void gpsshogi::
@@ -978,6 +983,12 @@ OslOpenMidEnding::OslOpenMidEnding()
       w[i] = values[i] = reader.read();
     }
     stable_eval->setWeightScale(&w[0], 1.0);
+
+    for (size_t i=0; i<dimension(); ++i) {
+      if (findFeature(i).get<0>() == "PiecePair")
+	values[i] = stable_eval->flatValue(i);
+      assert(values[i] == stable_eval->flatValue(i));
+    }
   }  
 }
 
