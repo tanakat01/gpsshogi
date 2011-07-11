@@ -158,6 +158,7 @@ sub read_or_gameend ($)
     my $line = $line0;
     my @skipped;
     if ($line =~ /^\#/ || $line =~ /^\%/ ) {
+        $this->{in_game} = 0;
 	do
 	{
 	    push(@skipped, $line);
@@ -169,13 +170,12 @@ sub read_or_gameend ($)
 		} elsif ($line =~ /^\#LOSE/) {
 		    $this->chat_com("make-mashita");
 		}
-		$this->{in_game} = 0;
 		return (1,$line0,@skipped);
 	    }
 	    $line = $this->read_skip_chat();
 	} while ($line =~ /^\#/ || $line =~ /^\%KACHI/);
 	print STDERR "CsaClient: unknown path $line\n";
-	return (1, $line,@skipped);	# このパスなんだろう
+	return (1, $line,@skipped);	# このパスなんだろう, timeup?
     }
     return (0, $line);
 }
