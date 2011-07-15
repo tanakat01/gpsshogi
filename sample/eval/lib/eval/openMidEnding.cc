@@ -800,6 +800,7 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new EvalComponentStages(new MajorCheckWithCapture));
   triple.push_back(new EvalComponentStages(new SilverAdvance26));
   triple.push_back(new EvalComponentStages(new RookSilverKnight));
+  triple.push_back(new EvalComponentStages(new BishopSilverKnight));
   addFinished();
 }
 
@@ -946,6 +947,7 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new EvalComponentStages(new MajorCheckWithCapture));
   triple.push_back(new EvalComponentStages(new SilverAdvance26));
   triple.push_back(new EvalComponentStages(new RookSilverKnight));
+  triple.push_back(new EvalComponentStages(new BishopSilverKnight));
   addFinished();
 }
 
