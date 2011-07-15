@@ -1678,6 +1678,80 @@ RookSilverKnight::featuresOneNonUniq(
     }
   }
 }
+
+void gpsshogi::
+BishopSilverKnight::featuresOneNonUniq(
+  const NumEffectState &state,
+  IndexCacheI<MaxActiveWithDuplication> &features) const
+{
+  for (int i = PtypeTraits<BISHOP>::indexMin;
+       i < PtypeTraits<BISHOP>::indexLimit;
+       ++i)
+  {
+    const Piece bishop = state.pieceOf(i);
+    if (!bishop.isOnBoard())
+    {
+      continue;
+    }
+    for (int i = PtypeTraits<SILVER>::indexMin;
+       i < PtypeTraits<SILVER>::indexLimit;
+       ++i)
+    {
+      const Piece silver = state.pieceOf(i);
+      if (!silver.isOnBoard() || silver.isPromoted() ||
+          silver.owner() != bishop.owner())
+      {
+        continue;
+      }
+      for (int i = PtypeTraits<KNIGHT>::indexMin;
+           i < PtypeTraits<KNIGHT>::indexLimit;
+           ++i)
+      {
+        const Piece knight = state.pieceOf(i);
+        if (!knight.isOnBoard() || knight.isPromoted() ||
+            knight.owner() != bishop.owner())
+        {
+          continue;
+        }
+
+        if (bishop.owner() == BLACK)
+        {
+          if (bishop.square().x() > 5)
+          {
+            features.add(index(9 - bishop.square().x(), bishop.square().y() - 1,
+                               9 - silver.square().x(), silver.square().y() - 1,
+                               9 - knight.square().x(), knight.square().y() - 1),
+                         1);
+          }
+          else
+          {
+            features.add(index(bishop.square().x() - 1, bishop.square().y() - 1,
+                               silver.square().x() - 1, silver.square().y() - 1,
+                               knight.square().x() - 1, knight.square().y() - 1),
+                         1);
+          }
+        }
+        else
+        {
+          if (bishop.square().x() >= 5)
+          {
+            features.add(index(9 - bishop.square().x(), 9 - bishop.square().y(),
+                               9 - silver.square().x(), 9 - silver.square().y(),
+                               9 - knight.square().x(), 9 - knight.square().y()),
+                         -1);
+          }
+          else
+          {
+            features.add(index(bishop.square().x() - 1, 9 - bishop.square().y(),
+                               silver.square().x() - 1, 9 - silver.square().y(),
+                               knight.square().x() - 1, 9 - knight.square().y()),
+                         -1);
+          }
+        }
+      }
+    }
+  }
+}
 
 
 namespace gpsshogi

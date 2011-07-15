@@ -562,6 +562,25 @@ namespace gpsshogi
       return knight_y + 9 * (knight_x + 9 * (silver_y + 9 * (silver_x + 9 * (rook_y + 9 * rook_x))));
     }
   };
+
+  class BishopSilverKnight : public FeaturesOneNonUniq
+  {
+    enum {
+      ONE_DIM = 5 * 9 * 9 * 9 * 9 * 9
+    };
+  public:
+    BishopSilverKnight() : FeaturesOneNonUniq(ONE_DIM) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "BishopSilverKnight"; }
+    size_t maxActive() const { return 2 * 4 * 4; }
+  private:
+    static size_t index(int bishop_x, int bishop_y, int silver_x, int silver_y,
+			int knight_x, int knight_y)
+    {
+      return knight_y + 9 * (knight_x + 9 * (silver_y + 9 * (silver_x + 9 * (bishop_y + 9 * bishop_x))));
+    }
+  };
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_MAJORPIECE_H */
