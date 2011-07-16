@@ -53,7 +53,7 @@ int main(int argc, char **argv)
     ("root-info,i",
      po::value<bool>(&root_info)->default_value(false),
      "analyze characteristics of root position and the previous move (do not search best move)")
-    ("multi-pv", po::value<size_t>(&multi_pv)->default_value(150),
+    ("multi-pv", po::value<size_t>(&multi_pv)->default_value(100),
      "specify move number")
     ("version", "Show revision number")
     ("help,h", "Show help message");
@@ -229,8 +229,8 @@ void analyze(const NumEffectState& src, const vector<Move>& moves, size_t move_n
     ret << " (" << forced_move_in_japanese << ")";
     ret_en << " (forced move)";
   }
-  ret << " (" << (int)consumed << "sec)";
-  ret_en << " (" << (int)consumed << "sec)";
+  ret << " (" << (int)consumed << "s)";
+  ret_en << " (" << (int)consumed << "s)";
 
   // other moves
   if (move.move.isNormal() && root_info.last_pv.size() > 1)
