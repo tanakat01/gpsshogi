@@ -10,6 +10,8 @@
 #include "osl/game_playing/csaLogger.h"
 #include "osl/game_playing/weightTracer.h"
 #include "osl/game_playing/recordTracer.h"
+#include "osl/rating/featureSet.h"
+#include "osl/move_probability/featureSet.h"
 #include "osl/record/opening/openingBook.h"
 #include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/progressEval.h"
@@ -101,6 +103,7 @@ void play(int argc,char **argv)
     ("sleep-at-exit", 
      po::value<int>(&sleep_seconds)->default_value(0),
      "seconds of sleeping at exit")
+    ("health-check", "test whether data files are properly placed")
     ("help,h", "produce help message")
     ("verbose,v", "produce verbose output")
     ("version", "show version info")
@@ -124,13 +127,21 @@ void play(int argc,char **argv)
     std::cerr << command_line_options << std::endl;
     throw;
   }
+  if (vm.count("health-check")) {
+    bool ok = OslConfig::healthCheck();
+    ok &= rating::StandardFeatureSet::healthCheck();
+    ok &= move_probability::StandardFeatureSet::healthCheck();
+    if (! ok)
+      throw std::runtime_error("health check failed");
+    return;
+  }
   if (vm.count("help")) {
     std::cout << command_line_options << std::endl;
     return;
   }
   if (vm.count("version")) {
     std::cout << "gpsshogi " << gpsshogi::gpsshogi_revision << "\n\n"
-      << "Copyright (C) 2003-2009 Team GPS.\n";
+      << "Copyright (C) 2003-2011 Team GPS.\n";
     return;
   }
 

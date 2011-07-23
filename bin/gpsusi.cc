@@ -1275,6 +1275,7 @@ int main(int argc, char **argv)
     ("memory-use-percent",
      po::value<double>(&memory_use_percent)->default_value(100.0),
      "percentage for memory use (normally 100)")
+    ("health-check", "test whether data files are properly placed")
     ("help,h", "produce help message")
     ("version", "show version info")
     ;
@@ -1290,6 +1291,14 @@ int main(int argc, char **argv)
 	      << e.what() << std::endl;
     std::cerr << options << std::endl;
     throw;
+  }
+  if (vm.count("health-check")) {
+    bool ok = OslConfig::healthCheck();
+    ok &= rating::StandardFeatureSet::healthCheck();
+    ok &= move_probability::StandardFeatureSet::healthCheck();
+    if (! ok) 
+      std::cerr << "health check failed\n";
+    return ok ? 0 : 1;
   }
   if (vm.count("help")) {
     std::cout << options << std::endl;
