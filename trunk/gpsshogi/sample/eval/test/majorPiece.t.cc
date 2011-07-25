@@ -142,3 +142,58 @@ TEST(BishopBishopPieceTest, feature)
     ASSERT_EQ(0, features.size());
   }
 }
+
+TEST(AttackMajorsInBaseTest, feature)
+{
+  {
+    const NumEffectState state(CsaString(
+				 "P1-KY *  *  *  *  * -OU-KE-KY\n"
+				 "P2 * -HI *  *  *  * -KI *  * \n"
+				 "P3-FU * -KE * -GI * -GI-FU-FU\n"
+				 "P4 * -KA+KA * -FU-FU *  *  * \n"
+				 "P5 * -FU-FU *  *  *  *  *  * \n"
+				 "P6 *  *  * +FU *  *  * +FU * \n"
+				 "P7+FU+FU+GI+KI * +FU *  * +FU\n"
+				 "P8 *  * +KI *  *  *  * +HI * \n"
+				 "P9+KY+KE * +OU *  *  * +KE+KY\n"
+				 "P+00KI00FU00FU\n"
+				 "P-00GI00FU00FU00FU\n"
+				 "+\n").getInitialState());
+    gpsshogi::AttackMajorsInBase amib;
+    gpsshogi::IndexCacheI<gpsshogi::MaxActiveWithDuplication> features;
+    amib.featuresOneNonUniq(state, features);
+    ASSERT_EQ(2, features.size());
+    ASSERT_EQ(amib.index(ROOK, BISHOP, true, false, false), features[0].first);
+    ASSERT_EQ(-1, features[0].second);
+    ASSERT_EQ( 0, features[1].first);
+    ASSERT_EQ(-1, features[1].second);
+  }
+
+  {
+    const NumEffectState state(CsaString(
+				 "P1-KY *  *  *  *  * -OU-KE-KY\n"
+				 "P2 *  * -HI *  * -KI-KI *  * \n"
+				 "P3-FU * -KE * -GI * -GI-FU-FU\n"
+				 "P4 * -KA+KA * -FU-FU *  *  * \n"
+				 "P5 * -FU-FU *  *  *  *  *  * \n"
+				 "P6 *  *  * +FU *  *  * +FU * \n"
+				 "P7+FU+FU+GI+KI * +FU *  * +FU\n"
+				 "P8 *  * +KI *  *  *  * +HI * \n"
+				 "P9+KY+KE * +OU *  *  * +KE+KY\n"
+				 "P+00FU00FU\n"
+				 "P-00GI00FU00FU00FU\n"
+				 "+\n").getInitialState());
+    gpsshogi::AttackMajorsInBase amib;
+    gpsshogi::IndexCacheI<gpsshogi::MaxActiveWithDuplication> features;
+    amib.featuresOneNonUniq(state, features);
+    ASSERT_EQ(2, features.size());
+    ASSERT_EQ(amib.index(PTYPE_EMPTY, BISHOP, false, false, false), features[0].first);
+    ASSERT_EQ(-1, features[0].second);
+    ASSERT_EQ( 0, features[1].first);
+    ASSERT_EQ(-1, features[1].second);
+  }
+}
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

@@ -581,6 +581,25 @@ namespace gpsshogi
       return knight_y + 9 * (knight_x + 9 * (silver_y + 9 * (silver_x + 9 * (bishop_y + 9 * bishop_x))));
     }
   };
+
+  class AttackMajorsInBase : public FeaturesOneNonUniq
+  {
+    enum {
+      ONE_DIM = PTYPE_SIZE * PTYPE_SIZE * 2 * 2 * 2
+    };
+  public:
+    AttackMajorsInBase() : FeaturesOneNonUniq(ONE_DIM) { }
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+    const std::string name() const { return "AttackMajorsInBase"; }
+    size_t maxActive() const { return 4; }
+    static int index(Ptype support, Ptype attack, bool has_gold, 
+		     bool rook_support, bool bishop_support)
+    {
+      return (unpromoteSafe(support)*16 + unpromoteSafe(attack))*8+has_gold*4
+	+rook_support*2+bishop_support;
+    }
+  };
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_MAJORPIECE_H */
