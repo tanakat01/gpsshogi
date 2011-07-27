@@ -293,10 +293,16 @@ sub csa2arrow ($$)
 {
   my ($this, $move) = @_;
   return unless $move && $move =~ /^[+-][0-9]{4}[A-Z]{2}/;
-  my ($t, $f0, $f1, $t0, $t1) = split(//, $move);
-  my $msg = sprintf("[##ARROW]%d,%d,%d,%d,%d,%s",
-		    $f0 ? -1 : ($t eq '+' ? 0 : 1),
-		    $f0, $f1, $t0, $t1, "0xfefefe");
+  my ($t, $f0, $f1, $t0, $t1, $ptype) = split(//, $move, 6);
+  my $msg;
+  if ($f0) {
+    $msg = sprintf("[##ARROW]%d,%d,%d,%d,%d,%s", -1,
+		   $f0, $f1, $t0, $t1, "0xfefefe");
+  } else {
+    my $ptype_id = { HI=>1, KA=>2, KI=>3, GI=>4, KE=>5, KY=>6, FU=>7 };
+    $msg = sprintf("[##ARROW]%d,%d,%d,%d,%d,%s", ($t eq '+' ? 0 : 1),
+		   $ptype_id->{$ptype}, 0, $t0, $t1, "0xfefefe");
+  }
   $this->game_chat($msg);
 }
 
