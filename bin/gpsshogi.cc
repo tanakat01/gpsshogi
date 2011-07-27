@@ -130,7 +130,9 @@ void play(int argc,char **argv)
   if (vm.count("health-check")) {
     bool ok = OslConfig::healthCheck();
     ok &= rating::StandardFeatureSet::healthCheck();
+#ifndef GPSONE
     ok &= move_probability::StandardFeatureSet::healthCheck();
+#endif
     if (! ok)
       throw std::runtime_error("health check failed");
     return;
