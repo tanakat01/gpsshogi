@@ -406,20 +406,15 @@ int main(int argc, char **argv)
       {
 	cur_record = record;
 	moves = kisen.getMoves(cur_record);
-      }
-      if (position == 0)
-      {
-	state = osl::state::NumEffectState(kisen.getInitialState());
 	cur_position = 0;
+	state = NumEffectState(kisen.getInitialState());
       }
-      else
+      assert(position > cur_position || cur_position == 0);
+      while (position > cur_position)
       {
-	while (position > cur_position)
-	{
-	  state.makeMove(moves[cur_position]);
-	  ++cur_position;
-	} 
-      }
+	state.makeMove(moves[cur_position]);
+	++cur_position;
+      } 
       PVVector pv;
       while (pr.readPv(pv))
       {
