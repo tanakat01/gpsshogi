@@ -561,7 +561,7 @@ void analyze(const std::string& output_prefix,
        << "% (" << error.get<2>()*100.0 << "%)" << "\n";
     os.flush();
 
-    if (i == num_iteration)
+    if (i == num_iteration && i > 0)
       break;
 
     now = time(0);
@@ -606,6 +606,8 @@ void analyze(const std::string& output_prefix,
 	 << "\n";
       os.flush();
     }
+    if (i == num_iteration)
+      break;
     
     now = time(0);
     os << " count " << ctime(&now);
