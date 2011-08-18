@@ -11,9 +11,11 @@
 #include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/progress/ml/newProgress.h"
 #include "osl/stat/average.h"
+#include "osl/move_generator/legalMoves.h"
 
 #include <boost/program_options.hpp>
 #include <boost/scoped_ptr.hpp>
+#include <boost/foreach.hpp>
 #include <functional>
 #include <algorithm>
 #include <iostream>
@@ -156,21 +158,104 @@ public:
   }
 };
 
+class EqualValue : public PVCompare
+{
+  typedef vector<int> vector_t;
+  vector_t values;
+  int selected_value, cur_move;
+  Player turn;
+  Move next_move;
+  stat::Average mean_count, mean_order, mean_siblings, mean_legals;
+  vector<stat::Average> stage_count, stage_order, stage_siblings, stage_legals;
+public:
+  EqualValue()
+  {
+    const int length = 200;
+    stage_count.resize(length);
+    stage_order.resize(length);
+    stage_siblings.resize(length);
+    stage_legals.resize(length);
+  }
+  ~EqualValue()
+  {
+    std::cout << "all eqcount " << mean_count.getAverage()
+	      << " order " << mean_order.getAverage()
+	      << " siblings " << mean_siblings.getAverage()
+	      << " legals " << mean_legals.getAverage()
+	      << " total " << mean_count.numElements() << "\n";
+    for (size_t i=0; i<stage_count.size(); ++i) {
+      std::cout << i << ' ' << stage_count[i].getAverage()
+		<< ' ' << stage_order[i].getAverage()
+		<< ' ' << stage_siblings[i].getAverage()
+		<< ' ' << stage_legals[i].getAverage()
+		<< ' ' << stage_count[i].numElements()
+		<< "\n";
+    }
+    std::cout << std::flush;
+  }
+  void add(int cur_move, int count, int order, int siblings)
+  {
+    mean_count.add(count);
+    mean_order.add(order);
+    mean_siblings.add(siblings);
+    if (cur_move < (int)stage_count.size()) {
+      stage_count[cur_move].add(count);
+      stage_order[cur_move].add(order);
+      stage_siblings[cur_move].add(siblings);
+    }
+  }
+  void init(const NumEffectState& state, const vector<Move>& moves, int next) 
+  { 
+    this->state = &state;
+    values.clear();
+    turn = state.turn();
+    cur_move = next;
+    next_move = moves[next];
+    MoveVector all;
+    LegalMoves::generate(state, all);
+    mean_legals.add(all.size());
+    if (cur_move < (int)stage_legals.size())
+      stage_legals[cur_move].add(all.size());
+  }
+  void add(const gpsshogi::PVVector& pv)
+  {
+    const int eval = evaluate(*state, pv);
+    values.push_back(eval);
+    if (!pv.empty() && pv[0] == next_move)
+      selected_value = eval;
+  }
+  void finish() 
+  {    
+    if (values.size() <= 1)
+      return;
+    std::sort(values.begin(), values.end()); // bad move first
+    vector_t::iterator p = std::find(values.begin(), values.end(), selected_value);
+    const int count = std::count(p, values.end(), selected_value);
+    const int order = (turn == WHITE)
+      ? (p - values.begin()) : (values.size() - (p - values.begin() + 1));
+    if (0)
+      std::cout << cur_move << ' ' << count << ' ' << order << ' ' << values.size() << "\n";
+    add(cur_move, count, order, values.size());
+  }
+};
+
 int main(int argc, char **argv)
 {
   std::string eval_type, eval_data, kisen_filename, predicate_name;
   std::vector<std::string> pv_filenames;
   bool show_record_move, quiet;
-
+  size_t num_records;
+  
   boost::program_options::options_description command_line_options;
   command_line_options.add_options()
+    ("num-records,n",
+     po::value<size_t>(&num_records)->default_value(0),
+     "number of records to be analyzed (all if 0)")
     ("predicate",
      boost::program_options::value<std::string>(&predicate_name)->
      default_value("pass_is_better"),
      "Predicate to use.  Valid options are pass_is_better, "
      "move_after_pass, and eval_range")
-    ("pv-file", po::value<std::vector<std::string> >(),
-     "filename containing PVs")
     ("kisen-file,k",
      po::value<std::string>(&kisen_filename)->default_value(""),
      "Kisen filename corresponding to pv file")
@@ -186,13 +271,28 @@ int main(int argc, char **argv)
      po::value<bool>(&quiet)->default_value(false),
      "counting only.  do not show positions matched.")
     ;
+  po::options_description hidden("Hidden options");
+  hidden.add_options()
+    ("pv-file", po::value<std::vector<std::string> >(),
+     "filename containing PVs");
+  po::options_description all_options;
+  all_options.add(command_line_options).add(hidden);
+  po::positional_options_description p;
+  p.add("pv-file", -1);
   po::variables_map vm;
   try
   {
-    po::store(po::parse_command_line(argc, argv, command_line_options), vm);
+    po::store(po::command_line_parser(argc, argv).
+	      options(all_options).positional(p).run(), vm);
     po::notify(vm);
-    if (vm.count("pv-file"))
+    if (vm.count("pv-file")) 
+    {
       pv_filenames = vm["pv-file"].as<std::vector<std::string> >();
+      std::cerr << "file(s):";
+      BOOST_FOREACH(std::string file, pv_filenames)
+	std::cerr << ' ' << file;
+      std::cerr << "\n";
+    }
     else
     {
       std::cerr << "PV file wasn't specified" << std::endl;
@@ -239,6 +339,10 @@ int main(int argc, char **argv)
   {
     compare.reset(new MoveAfterPass);
   }
+  else if (predicate_name == "equal_value")
+  {
+    compare.reset(new EqualValue);
+  }
   else
   {
     std::cerr << "Unknown predicate "  << predicate_name;
@@ -247,6 +351,7 @@ int main(int argc, char **argv)
 
   osl::vector<osl::Move> moves;
   osl::state::NumEffectState state(kisen.getInitialState());
+  size_t num_processed = 0;
   for (size_t i = 0; i < pv_filenames.size(); ++i)
   {
     gpsshogi::PVFileReader pr(pv_filenames[i].c_str());
@@ -259,24 +364,22 @@ int main(int argc, char **argv)
       {
 	cur_record = record;
 	moves = kisen.getMoves(cur_record);
-      }
-      if (position == 0)
-      {
-	state = osl::state::NumEffectState(kisen.getInitialState());
 	cur_position = 0;
+	state = NumEffectState(kisen.getInitialState());
+	if (++num_processed >= num_records && num_records > 0)
+	  break;
       }
-      else
+      assert(position > cur_position || cur_position == 0);
+      while (position > cur_position)
       {
-	while (position > cur_position)
-	{
-	  state.makeMove(moves[cur_position]);
-	  ++cur_position;
-	} 
-      }
+	state.makeMove(moves[cur_position]);
+	++cur_position;
+      } 
       if (cur_position >= (int)moves.size())
 	continue;
       
       compare->init(state, moves, cur_position);
+      
       gpsshogi::PVVector pv;
       while (pr.readPv(pv))
       {
@@ -285,6 +388,8 @@ int main(int argc, char **argv)
       }
       compare->finish();
     }
+    if (num_processed >= num_records && num_records > 0)
+      break;
   }
   return 0;
 }
