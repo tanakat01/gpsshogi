@@ -58,7 +58,9 @@ namespace gpsshogi
     static void analyzeLeaf(const NumEffectState& state, 
 			    const PVVector& pv, Eval&,
 			    MoveData& data, bool bonanza_compatible = false);
-    static void makeLeaf(HistoryState& state, const PVVector& pv);
+    static int leafValue(const NumEffectState& state, 
+			 const PVVector& pv, Eval&);
+    static void makeLeaf(NumEffectState& state, const PVVector& pv);
 
     static void
     makeInstanceSorted(double turn_coef, 

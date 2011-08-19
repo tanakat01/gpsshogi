@@ -30,7 +30,7 @@ std::ostream& gpsshogi::operator<<(std::ostream& os, const gpsshogi::MoveData& m
 /* ------------------------------------------------------------------------- */
 
 void gpsshogi::
-Analyzer::makeLeaf(HistoryState& state, const PVVector& pv)
+Analyzer::makeLeaf(NumEffectState& state, const PVVector& pv)
 {
   BOOST_FOREACH(Move m, pv)
     state.makeMove(m);
@@ -41,12 +41,12 @@ Analyzer::analyzeLeaf(const NumEffectState& state_org,
 		      const PVVector& pv, Eval& eval,
 		      MoveData& data, bool bonanza_compatible)
 {
-  HistoryState state(state_org);
+  NumEffectState state(state_org);
   makeLeaf(state, pv);
 
   if (! bonanza_compatible) {
-    assert(! state.state().inCheck(BLACK));
-    assert(! state.state().inCheck(WHITE));
+    assert(! state.inCheck(BLACK));
+    assert(! state.inCheck(WHITE));
   }
 #ifdef DEBUG_ALL
   std::cerr << state;
@@ -62,6 +62,16 @@ Analyzer::analyzeLeaf(const NumEffectState& state_org,
 #ifdef DEBUG_ALL
   std::cerr << "\n";
 #endif
+}
+
+int gpsshogi::
+Analyzer::leafValue(const NumEffectState& state_org, 
+		    const PVVector& pv, Eval& eval)
+{
+  NumEffectState state(state_org);
+  makeLeaf(state, pv);
+
+  return eval.eval(state);
 }
 
 void gpsshogi::

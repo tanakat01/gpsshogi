@@ -27,6 +27,7 @@
 #include <valarray>
 #include <string>
 #include <iostream>
+#include <iomanip>
 #include <ctime>
 #include <unistd.h>
 
@@ -35,11 +36,15 @@ using namespace osl;
 using namespace gpsshogi;
 typedef std::valarray<double> valarray_t;
 
-void analyze(const std::string& output_prefix, 
-	     size_t start_id, size_t num_records,
-	     const std::string& initial_file,
-	     int cross_start,
-	     int max_progress);
+void learn_main(const std::string& output_prefix, 
+		size_t start_id, size_t num_records,
+		int cross_start,
+		int max_progress);
+void analyze_gradient(const std::string& output_prefix,
+		      size_t kisen_start, size_t num_records);
+void analyze_loss(const std::string& output_prefix,
+		  size_t kisen_start, size_t num_records,
+		  const std::string& gradient_filename);
 
 boost::scoped_ptr<gpsshogi::Eval> my_eval;
 std::string eval_type;
@@ -61,11 +66,12 @@ int main(int argc, char **argv)
   
   size_t kisen_start, num_records;
   std::string output_prefix;
-  std::string initial_value;
+  std::string initial_value, loss_analyses;
   po::options_description options("all_options");
   int cross_start;
   int max_progress=16;
-  int search_depth, quiesce_depth, use_percent;
+  int search_depth, quiesce_depth;
+  bool analyze_pv;
 
   options.add_options()
     ("num-records,n",
@@ -115,9 +121,12 @@ int main(int argc, char **argv)
     ("quiesce-depth",
      po::value<int>(&quiesce_depth)->default_value(-1),
      "adjust quiescence depth")
-    ("record-coverage",
-     po::value<int>(&use_percent)->default_value(100),
-     "randomlly skip (100 - this)% of specified records")
+    ("analyze-pv",
+     po::value<bool>(&analyze_pv)->default_value(0),
+     "analyze existing pv")
+    ("loss-analyses",
+     po::value<std::string>(&loss_analyses)->default_value(""),
+     "analyze loss in existing pv, given filename of gradient as argument")
     ("help", "produce help message")
     ;
 
@@ -157,9 +166,26 @@ int main(int argc, char **argv)
   }
   PVGenerator::setNormalDepth(search_depth);
   PVGenerator::setQuiesceDepth(quiesce_depth);
-  analyze(output_prefix, kisen_start, num_records,
-	  initial_value, cross_start, 
-	  max_progress);
+  my_eval.reset(gpsshogi::EvalFactory::newEval(eval_type));
+  if (my_eval == NULL) {
+    std::cerr << "unknown eval type " << eval_type << "\n";
+    throw std::runtime_error("unknown eval type");
+  }
+  std::cerr << "dimension " << my_eval->dimension() << " max-active " << my_eval->maxActive() << " pawn value " << my_eval->pawnValue() << "\n";
+  if (!initial_value.empty()) {
+    std::cerr << "loading " << initial_value << "\n";
+    bool ok = my_eval->load(initial_value.c_str());
+    if (! ok)
+      std::cerr << "load failed\n";
+  }
+  pv_base = output_prefix + "pv";
+  if (analyze_pv)
+    analyze_gradient(output_prefix, kisen_start, num_records);
+  else if (loss_analyses != "")
+    analyze_loss(output_prefix, kisen_start, num_records, loss_analyses);
+  else
+    learn_main(output_prefix, kisen_start, num_records,
+	       cross_start, max_progress);
 }
 
 const int MaxThreads = 64;
@@ -329,6 +355,62 @@ void ProcessPV::processInstance(double turn_coef, MoveData& selected, MoveData& 
 }
 
 /* ------------------------------------------------------------------------- */
+struct LossOfPV
+{
+  int thread_id;
+  LossOfPV(int tid) : thread_id(tid)
+  {
+  }
+  void operator()() const;
+};
+
+void LossOfPV::operator()() const
+{
+  std::string filename = PVGenerator::pv_file(pv_base, thread_id);
+
+  int num_pv = 0, num_position = 0;
+  const std::string kisen_filename = record_configs[thread_id].kisen_filename;
+  KisenFile kisen_file(kisen_filename.c_str());
+
+  PVFileReader pr(filename.c_str());
+  int record, position;
+  PVVector pv_best, pv;
+
+  int cur_record=-1, cur_position=-1;
+  NumEffectState state(kisen_file.getInitialState());
+  vector<Move> moves;
+
+  while (pr.newPosition(record, position)) {
+    ++num_position;
+    if (record != cur_record) {
+      cur_record = record;
+      moves = kisen_file.getMoves(cur_record);
+      cur_position = 0;
+      state = NumEffectState(kisen_file.getInitialState());
+    }
+    assert(position > cur_position || cur_position == 0);
+    while (position > cur_position) {
+      state.makeMove(moves[cur_position]);
+      ++cur_position;
+    }
+    
+    bool has_best_move = pr.readPv(pv);
+    assert(has_best_move);
+    if (!has_best_move)
+      return;
+    int selected_value = Analyzer::leafValue(state, pv, *my_eval);
+    const int turn_coef = (state.turn() == BLACK) ? 1 : -1;
+    int num_sibling = 0;
+    while (pr.readPv(pv)) {
+      ++num_pv; ++num_sibling;
+      int value = Analyzer::leafValue(state, pv, *my_eval);
+      double loss = SigmoidUtil::alphax((value - selected_value)*turn_coef,
+					sigmoid_alpha());
+      errors[thread_id].add(loss);
+    }
+  }
+}
+/* ------------------------------------------------------------------------- */
 class GradientDescent : public gpsshogi::Rand012
 {
   double prev_error, min_error;
@@ -384,6 +466,25 @@ public:
 	errors[0].merge(errors[i]);
     }
     error = errors[0].getAverage();
+  }
+  double computeLoss(const valarray_t& w)
+  {
+    for (size_t i=0; i<num_cpus; ++i) {
+      gradient[i].resize(w.size());
+      gradient[i] = 0.0;
+      errors[i].clear();
+    }
+    boost::ptr_vector<boost::thread> threads;
+    for (size_t i=0; i<num_cpus; ++i)
+      threads.push_back(new boost::thread(LossOfPV(i)));
+    for (size_t i=0; i<num_cpus; ++i)
+      threads[i].join();
+
+    for (size_t i=0; i<num_cpus; ++i) {
+      if (i)
+	errors[0].merge(errors[i]);
+    }
+    return errors[0].getAverage();
   }
   double lastError() const { return prev_error; }
 };
@@ -485,31 +586,86 @@ boost::tuple<double,double,double> run_cross_validation(int cross_start, int cro
   return boost::make_tuple(werror.getAverage(), toprated.getAverage(), toprated_strict.getAverage());
 }
 
-void analyze(const std::string& output_prefix, 
-	     size_t kisen_start, size_t num_records,
-	     const std::string& initial_file,
-	     int cross_start, 
-	     int max_progress)
+void analyze_gradient(const std::string& output_prefix,
+		      size_t kisen_start, size_t num_records)
 {
-  my_eval.reset(gpsshogi::EvalFactory::newEval(eval_type));
-  if (my_eval == NULL) {
-    std::cerr << "unknown eval type " << eval_type << "\n";
-    throw std::runtime_error("unknown eval type");
-  }
-  std::cerr << "dimension " << my_eval->dimension() << " max-active " << my_eval->maxActive() << " pawn value " << my_eval->pawnValue() << "\n";
-  if (!initial_file.empty()) {
-    std::cerr << "loading " << initial_file << "\n";
-    bool ok = my_eval->load(initial_file.c_str());
-    if (! ok)
-      std::cerr << "load failed\n";
-  }
+  KisenAnalyzer::distributeJob(num_cpus, &record_configs[0], kisen_start, num_records,
+			       kisen_filenames, min_rating);
 
+  valarray_t w(my_eval->dimension()), gradient(w.size());
+  my_eval->saveWeight(&w[0]);
+  GradientDescent solver;
+  double error = 0;
+  time_t now = time(0);
+  std::cerr << "make gradient " << ctime(&now);
+  solver.makeGradient(w, gradient, error);
+  now = time(0);
+  std::cerr << "error =" << error << " writing gradient" << ctime(&now);
+  {
+    std::string log_filename = output_prefix + eval_type + "-rand012-analysis.txt";
+    std::ofstream os(log_filename.c_str());
+    os << "loss " << std::setprecision(10) << error << "\n";
+  }
+  {
+    std::string gradient_filename = output_prefix + eval_type + "-rand012-gradient.txt";
+    std::ofstream os(gradient_filename.c_str());
+    os << std::setprecision(10);
+    for (size_t i=0; i<gradient.size(); ++i)
+      os << gradient[i] << "\n";
+  }  
+}
+
+void analyze_loss(const std::string& output_prefix,
+		  size_t kisen_start, size_t num_records,
+		  const std::string& gradient_filename)
+{
+  KisenAnalyzer::distributeJob(num_cpus, &record_configs[0], kisen_start, num_records,
+			       kisen_filenames, min_rating);
+
+  valarray_t w(my_eval->dimension()), gradient(w.size());
+  my_eval->saveWeight(&w[0]);
+  {
+    std::ifstream is(gradient_filename.c_str());
+    for (size_t i=0; i<gradient.size(); ++i)
+      is >> gradient[i];
+    if (!is)
+      throw std::runtime_error("read error "+gradient_filename);
+  }
+  GradientDescent solver;
+  time_t now = time(0);
+  std::cerr << "comute loss " << ctime(&now);
+  double loss = solver.computeLoss(w);
+  now = time(0);
+  std::cerr << "error =" << loss << ctime(&now);
+  std::cout << "0 0 0 0 " << std::setprecision(10) << loss << "\n" << std::flush;
+
+  valarray_t modified = w;
+  for (int i=0; i<2048; ++i) {
+    int id = osl::random() % w.size();
+    while (w[id] == 0 || gradient[id] == 0)
+      id = osl::random() % w.size();
+    for (int d=1; d<=8; d*=2) {
+      modified[id] = w[id] + d*((gradient[id]>0) ? -1 : 1);
+      my_eval->setWeightScale(&modified[0], 1.0);
+      
+      double loss = solver.computeLoss(modified);
+      std::cout << id << ' ' << d << ' ' << gradient[id] << ' ' << w[id]
+		<< ' ' << loss << "\n" << std::flush;
+    }
+    modified[id] = w[id];
+  }
+  my_eval->setWeightScale(&w[0], 1.0);
+}
+
+void learn_main(const std::string& output_prefix, 
+		size_t kisen_start, size_t num_records,
+		int cross_start, 
+		int max_progress)
+{
   std::string log_filename = output_prefix + eval_type + "-rand012-log.txt";
   std::ofstream olog(log_filename.c_str());
   AggregateStream os(std::cerr, olog);
-
-  pv_base = output_prefix + "pv";
-
+ 
   valarray_t w(my_eval->dimension()), old_w(my_eval->dimension()), scaled_w(my_eval->dimension());
   my_eval->saveWeight(&old_w[0]);
   w = old_w;
