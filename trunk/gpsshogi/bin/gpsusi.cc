@@ -975,6 +975,7 @@ void play(std::istream& is, std::ostream& os)
     }
     if (line.find("go") == 0) {
       boost::mutex::scoped_lock lk(go_stop_mutex);
+      OslConfig::setDfpnMaxDepth(256);
       while (go_count > bestmove_count) {
 	std::cerr << "delay go (go " << go_count
 		  << " times, bestmove " << bestmove_count << " times)\n";
@@ -992,6 +993,7 @@ void play(std::istream& is, std::ostream& os)
 	boost::mutex::scoped_lock lk(go_stop_mutex);
 	++go_count;
 	last_go_is_checkmate = true;
+	OslConfig::setDfpnMaxDepth(1600);
       }
       do_checkmate(seconds);
       continue;
