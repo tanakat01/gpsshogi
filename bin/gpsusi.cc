@@ -406,6 +406,9 @@ void GoMateThread::operator()()
   }
 #endif  
   checkmate::DfpnTable table(state.turn());
+#ifndef MINIMAL
+  table.setGrowthLimit(3000000ull*OslConfig::memoryUseLimit()/(1024*1024*1024));
+#endif
   const PathEncoding path(state.turn());
   Move checkmate_move;
   vector<Move> pv;
