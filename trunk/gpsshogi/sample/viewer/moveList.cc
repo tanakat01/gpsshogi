@@ -5,7 +5,7 @@
 #include <numeric>
 
 MoveList::MoveList(QWidget *parent)
-  : Q3ListBox(parent), state(osl::state::SimpleState(osl::HIRATE))
+  : QListWidget(parent), state(osl::state::SimpleState(osl::HIRATE))
 {
 }
 
@@ -53,7 +53,7 @@ void MoveList::setState(const osl::state::SimpleState& initialState,
       text += QString(" %1").arg(t[i], 6);
     if (i < c.size() && c[i].size() > 0)
       text += QString("*");
-    insertItem(new Q3ListBoxText(text));
+    new QListWidgetItem(text, this);
     s.makeMove(m[i]);
   }
 }
@@ -66,9 +66,10 @@ void MoveList::pushMove(osl::Move move)
 
   QString moveNumber;
   moveNumber.sprintf("%3d  ", (int)moves.size());
-  insertItem(new Q3ListBoxText(moveNumber
-			       + gpsshogi::gui::Util::moveToString(move)
-			       + ",          " + QString("%1").arg(time)));
+  new QListWidgetItem(moveNumber
+                      + gpsshogi::gui::Util::moveToString(move)
+                      + ",          " + QString("%1").arg(time),
+                      this);
 }
 // ;;; Local Variables:
 // ;;; mode:c++
