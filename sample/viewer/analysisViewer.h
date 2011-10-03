@@ -28,10 +28,7 @@ class Q3ListViewItem;
 class SearchMoveTree;
 class SearchMoveTreeItem;
 class SearchDialogImpl;
-#if QT_VERSION < 0x040000
-#define Q3PopupMenu QPopupMenu
-#endif
-class Q3PopupMenu;
+class QContextMenuEvent;
 
 class AnalysisViewer : public BoardAndListTabChild
 {
@@ -97,7 +94,7 @@ public:
   const osl::state::SimpleState initialState() const { return initial_state; }
   const osl::search::SimpleHashTable& getTable() const { return *table; }
 protected:
-  void showContextMenu(Q3PopupMenu *);
+  void contextMenuEvent(QContextMenuEvent *);
 private slots:
   void showQuiescenceRecord();
   void showSubtree();

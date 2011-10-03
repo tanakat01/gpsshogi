@@ -23,22 +23,12 @@
 #include "gpsshogi/gui/util.h"
 #include "gpsshogi/gui/board.h"
 
+#include <QtGui>
 #include <qlayout.h>
 #include <qlistview.h>
 #include <qspinbox.h>
 #include <qcombobox.h>
-#if QT_VERSION >= 0x040000
-#include <Q3PopupMenu>
-#include <Q3Action>
-#include <Q3ProgressDialog>
-#else
-#include <qpopupmenu.h>
-#include <qaction.h>
-#include <qprogressdialog.h>
-#define Q3PopupMenu QPopupMenu
-#define Q3Action QAction
-#define Q3ProgressDialog QProgressDialog
-#endif
+#include <QProgressDialog>
 #include <qpushbutton.h>
 #include <qmessagebox.h>
 #include <qthread.h>
@@ -569,39 +559,37 @@ void SearchMoveTree::showSubtree()
   dialog->exec();
 }
 
-void SearchMoveTree::showContextMenu(Q3PopupMenu * contextMenu)
+void SearchMoveTree::contextMenuEvent(QContextMenuEvent *event)
 {
-  contextMenu->insertSeparator();
-  Q3Action *showQRecordAction = new Q3Action("Show Quiescence Record", 0,
-					     contextMenu);
-  showQRecordAction->addTo(contextMenu);
+  QMenu menu(this);
+  menu.insertSeparator();
+  QAction *showQRecordAction = new QAction(tr("Show Quiescence Record"), this);
+  menu.addAction(showQRecordAction);
   connect(showQRecordAction, SIGNAL(activated()),
 	  this, SLOT(showQuiescenceRecord()));
 
-  Q3Action *showTreeAction = new Q3Action("Show This Subtree", 0,
-					  contextMenu);
-  showTreeAction->addTo(contextMenu);
+  QAction *showTreeAction = new QAction(tr("Show This Subtree"), this);
+  menu.addAction(showTreeAction);
   connect(showTreeAction, SIGNAL(activated()),
 	  this, SLOT(showSubtree()));
 
-  contextMenu->insertSeparator();
-  Q3Action *showRecordAction = new Q3Action("Dump Record Data", 0,
-					    contextMenu);
-  showRecordAction->addTo(contextMenu);
+  menu.insertSeparator();
+  QAction *showRecordAction = new QAction(tr("Dump Record Data"), this);
+  menu.addAction(showRecordAction);
   connect(showRecordAction, SIGNAL(activated()),
 	  this, SLOT(showRecord()));
 
-  Q3Action *showMovesAction = new Q3Action("Show moves to this node", 0,
-					    contextMenu);
-  showMovesAction->addTo(contextMenu);
+  QAction *showMovesAction = new QAction(tr("Show moves to this node"), this);
+  menu.addAction(showMovesAction);
   connect(showMovesAction, SIGNAL(activated()),
 	  this, SLOT(showMoves()));
 
-  Q3Action *showMovesInKanjiAction = new Q3Action("Show moves to this node in Kanji", 0,
-					    contextMenu);
-  showMovesInKanjiAction->addTo(contextMenu);
+  QAction *showMovesInKanjiAction =
+    new QAction(tr("Show moves to this node in Kanji"), this);
+  menu.addAction(showMovesInKanjiAction);
   connect(showMovesInKanjiAction, SIGNAL(activated()),
 	  this, SLOT(showMovesInKanji()));
+  menu.exec(event->globalPos());
 }
 
 
@@ -801,9 +789,10 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
 #ifdef OSL_NOTHREADS
   player->selectBestMove(gameState, 0, 0, time);
 #else
-  Q3ProgressDialog progress("Searching...........................................", "Abort Search", time*8,
-			    this, 0, true);
-  QLabel *search_info = new QLabel(QString::fromUtf8("Searching"));
+  QProgressDialog progress(tr("Searching..........................................."),
+                           tr("Abort Search"), 0, time*8,
+                           this);
+  QLabel *search_info = new QLabel(tr("Searching"));
   progress.setLabel(search_info);
   
   boost::shared_ptr<osl::search::SearchMonitor> monitor
@@ -817,14 +806,14 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
     timespec rq = { 0, 125000000 }, rm;
     while (nanosleep(&rq, &rm) == -1) 
       rq = rm;
-    progress.setProgress(i);
+    progress.setValue(i);
     qApp->processEvents();
 
     if (progress.wasCanceled())
     {
       player->stopSearchNow();
       thread.wait();
-      progress.setProgress(time);
+      progress.setValue(time);
       break;
     }
 #if QT_VERSION >= 0x040000
@@ -837,7 +826,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   }
 
   thread.wait();
-  progress.setProgress(time*4);
+  progress.setValue(time*4);
 #endif
   const osl::search::SimpleHashTable& table = *player->table();
   const osl::HashKey key(gameState.state());

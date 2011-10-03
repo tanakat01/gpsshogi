@@ -28,7 +28,7 @@ private slots:
   void showMovesInKanji();
 protected:
   void showRecord(const osl::checkmate::DfpnRecord& record);
-  void showContextMenu(Q3PopupMenu *);
+  void contextMenuEvent(QContextMenuEvent *);
 private:
   enum check_state
   {

@@ -8,11 +8,9 @@
 #include <qlistview.h>
 #define Q3ListView QListView
 #define Q3ListViewItem QListViewItem
-#define Q3PopupMenu QPopupMenu
 #endif
 
 class MoveTreeItem;
-class Q3PopupMenu;
 
 class MoveTree : public Q3ListView
 {
@@ -22,7 +20,6 @@ public:
     setRootIsDecorated(true);
   }
   virtual ~MoveTree();
-  void contextMenuEvent(QContextMenuEvent *event);
 public slots:
   void expandBest();
   void expandAll();
@@ -31,7 +28,7 @@ signals:
   void moveGenerate();
 protected:
   void expandBestChildren(MoveTreeItem *item);
-  virtual void showContextMenu(Q3PopupMenu *);
+  virtual void contextMenuEvent(QContextMenuEvent *);
 };
 
 class MoveTreeItem : public Q3ListViewItem
