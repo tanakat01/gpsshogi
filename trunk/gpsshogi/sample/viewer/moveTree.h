@@ -11,6 +11,7 @@
 #endif
 
 class MoveTreeItem;
+class QMenu;
 
 class MoveTree : public Q3ListView
 {
@@ -29,6 +30,7 @@ signals:
 protected:
   void expandBestChildren(MoveTreeItem *item);
   virtual void contextMenuEvent(QContextMenuEvent *);
+  virtual void buildContextMenu(QMenu *menu);
 };
 
 class MoveTreeItem : public Q3ListViewItem

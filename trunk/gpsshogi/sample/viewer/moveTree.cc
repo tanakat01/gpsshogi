@@ -14,27 +14,32 @@ MoveTree::~MoveTree()
 {
 }
 
-void MoveTree::contextMenuEvent(QContextMenuEvent *event)
+void MoveTree::buildContextMenu(QMenu *menu)
 {
-  QMenu menu(this);
   QAction *expandBestAction = new QAction(tr("Expand Best"), this);
   connect(expandBestAction, SIGNAL(activated()),
 	  this, SLOT(expandBest()));
-  menu.addAction(expandBestAction);
+  menu->addAction(expandBestAction);
   QAction *expandAllAction = new QAction(tr("Expand All"), this);
   connect(expandAllAction, SIGNAL(activated()),
 	  this, SLOT(expandAll()));
-  menu.addAction(expandAllAction);
+  menu->addAction(expandAllAction);
   QAction *closeAllAction = new QAction(tr("Close All"), this);
   connect(closeAllAction, SIGNAL(activated()),
 	  this, SLOT(closeAll()));
-  menu.addAction(closeAllAction);
+  menu->addAction(closeAllAction);
 
-  menu.insertSeparator();
+  menu->insertSeparator();
   QAction *moveGenerateAction = new QAction(tr("Show Generated &Moves"), this);
   connect(moveGenerateAction, SIGNAL(activated()),
 	  this, SIGNAL(moveGenerate()));
-  menu.addAction(moveGenerateAction);
+  menu->addAction(moveGenerateAction);
+}
+
+void MoveTree::contextMenuEvent(QContextMenuEvent *event)
+{
+  QMenu menu(this);
+  buildContextMenu(&menu);
 
   if (! selectedItem())
   {

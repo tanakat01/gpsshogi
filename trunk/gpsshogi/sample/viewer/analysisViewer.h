@@ -25,6 +25,7 @@ namespace osl
 
 class Q3ListView;
 class Q3ListViewItem;
+class QMenu;
 class SearchMoveTree;
 class SearchMoveTreeItem;
 class SearchDialogImpl;
@@ -94,7 +95,7 @@ public:
   const osl::state::SimpleState initialState() const { return initial_state; }
   const osl::search::SimpleHashTable& getTable() const { return *table; }
 protected:
-  void contextMenuEvent(QContextMenuEvent *);
+  void buildContextMenu(QMenu *);
 private slots:
   void showQuiescenceRecord();
   void showSubtree();
