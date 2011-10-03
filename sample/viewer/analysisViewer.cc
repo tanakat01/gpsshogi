@@ -559,37 +559,36 @@ void SearchMoveTree::showSubtree()
   dialog->exec();
 }
 
-void SearchMoveTree::contextMenuEvent(QContextMenuEvent *event)
+void SearchMoveTree::buildContextMenu(QMenu *menu)
 {
-  QMenu menu(this);
-  menu.insertSeparator();
+  MoveTree::buildContextMenu(menu);
+  menu->insertSeparator();
   QAction *showQRecordAction = new QAction(tr("Show Quiescence Record"), this);
-  menu.addAction(showQRecordAction);
+  menu->addAction(showQRecordAction);
   connect(showQRecordAction, SIGNAL(activated()),
 	  this, SLOT(showQuiescenceRecord()));
 
   QAction *showTreeAction = new QAction(tr("Show This Subtree"), this);
-  menu.addAction(showTreeAction);
+  menu->addAction(showTreeAction);
   connect(showTreeAction, SIGNAL(activated()),
 	  this, SLOT(showSubtree()));
 
-  menu.insertSeparator();
+  menu->insertSeparator();
   QAction *showRecordAction = new QAction(tr("Dump Record Data"), this);
-  menu.addAction(showRecordAction);
+  menu->addAction(showRecordAction);
   connect(showRecordAction, SIGNAL(activated()),
 	  this, SLOT(showRecord()));
 
   QAction *showMovesAction = new QAction(tr("Show moves to this node"), this);
-  menu.addAction(showMovesAction);
+  menu->addAction(showMovesAction);
   connect(showMovesAction, SIGNAL(activated()),
 	  this, SLOT(showMoves()));
 
   QAction *showMovesInKanjiAction =
     new QAction(tr("Show moves to this node in Kanji"), this);
-  menu.addAction(showMovesInKanjiAction);
+  menu->addAction(showMovesInKanjiAction);
   connect(showMovesInKanjiAction, SIGNAL(activated()),
 	  this, SLOT(showMovesInKanji()));
-  menu.exec(event->globalPos());
 }
 
 
