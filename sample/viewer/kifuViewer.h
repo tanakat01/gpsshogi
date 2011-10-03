@@ -9,12 +9,11 @@
 #include <boost/thread/mutex.hpp>
 
 #if QT_VERSION < 0x040000
-#define Q3ListBox QListBox
 #define Q3ListView QListView
 #endif
 
 class MoveList;
-class Q3ListBox;
+class QListWidget;
 class Q3ListView;
 class QTimer;
 class QTextBrowser;
@@ -76,8 +75,8 @@ private:
 
   MoveList *list;
   Q3ListView *timeView;
-  Q3ListBox *players;
-  Q3ListBox *moveInfoView;
+  QListWidget *players;
+  QListWidget *moveInfoView;
   QTextBrowser *commentView;
   QTimer *timer;
   uint lastReadTime;

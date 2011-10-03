@@ -16,8 +16,8 @@
 #include "gpsshogi/gui/util.h"
 
 #include <qlayout.h>
+#include <QListWidget>
 #if QT_VERSION >= 0x040000
-#include <Q3ListBox>
 #include <Q3ListView>
 #include <QDateTime>
 #else
@@ -34,8 +34,6 @@
 #include <qmessagebox.h>
 #include <qlabel.h>
 #include <qpushbutton.h>
-#include <qlayout.h>
-#include <qtextcodec.h>
 
 volatile bool KifuViewer::analyzeOnlineEnabled = false;
 volatile bool KifuViewer::stateForAnalysisChanged = false;
@@ -51,13 +49,13 @@ KifuViewer::KifuViewer(QWidget *parent, const char *name)
     watchFileEnabled(false)
 {
   list = new MoveList(this);
-  players = new Q3ListBox(this);
+  players = new QListWidget(this);
   timeView = new Q3ListView(this);
   timeView->addColumn("");
   timeView->addColumn(QString::fromUtf8("消費時間"));
   timeView->setColumnAlignment(1, Qt::AlignRight);
   timeView->setSorting(-1);
-  moveInfoView = new Q3ListBox(this);
+  moveInfoView = new QListWidget(this);
   commentView = new QTextBrowser(this);
   updateTime();
 
@@ -73,7 +71,7 @@ KifuViewer::KifuViewer(QWidget *parent, const char *name)
 
   timer = new QTimer(this);
 
-  connect(list, SIGNAL(selected(int)),
+  connect(list, SIGNAL(currentRowChanged(int)),
 	  this, SLOT(updateIndex(int)));
   connect(board, SIGNAL(moved(osl::Move)),
 	  this, SLOT(boardMoved(osl::Move)));
@@ -117,11 +115,10 @@ void KifuViewer::forward()
 
   if (!move.isPass())
   {
-    list->setSelected(index, true);
-    list->ensureCurrentVisible();
     ignoreMoveSignal = true;
     board->move(move);
     ignoreMoveSignal = false;
+    list->setCurrentItem(list->item(index));
   }
   manualIndex = -1;
   emit indexUpdate(index);
@@ -163,8 +160,7 @@ void KifuViewer::updateStateToIndex(int n)
       state.makeMove(list->getMove(i));
     }
     board->setState(state, list->getMove(n));
-    list->setSelected(index, true);
-    list->ensureCurrentVisible();
+    list->setCurrentItem(list->item(index));
   }
 }
 
@@ -185,11 +181,12 @@ void KifuViewer::updateState()
     board->setState(state);
   if (index == -1)
   {
-    list->setSelected(0, true);
-    list->ensureCurrentVisible();
+    list->setCurrentItem(list->item(0));
   }
-  list->setSelected(index, true);
-  list->ensureCurrentVisible();
+  else
+  {
+    list->setCurrentItem(list->item(index));
+  }
 }
 
 void KifuViewer::boardMoved(osl::Move move)
@@ -223,11 +220,12 @@ void KifuViewer::updateTime()
     if (index < (int) move_info.size())
     {
       const osl::record::SearchInfo& info = move_info[index];
-      moveInfoView->insertItem
-	(new Q3ListBoxText(QString::fromUtf8("評価値 ")
-			   +QString("%1").arg(info.value)));
-      for (size_t i=0; i<info.moves.size(); ++i)
-	moveInfoView->insertItem(gpsshogi::gui::Util::moveToString(info.moves[i]));
+      new QListWidgetItem(QString::fromUtf8("評価値 ") +
+                          QString("%1").arg(info.value), moveInfoView);
+      for (size_t i = 0; i < info.moves.size(); ++i) {
+        new QListWidgetItem(gpsshogi::gui::Util::moveToString(info.moves[i]),
+                            moveInfoView);
+      }
     }
   }
 }
@@ -710,12 +708,13 @@ void KifuViewer::open(KifuFile *file)
   board->setState(initialState);
   list->setState(initialState, file->getMoves(), file->getTime(), file->getComments());
   filename = file->getFilename();
-  players->insertItem(new Q3ListBoxText(QString::fromUtf8("先手: ") +
-					file->getPlayerName(osl::BLACK)));
-  players->insertItem(new Q3ListBoxText(QString::fromUtf8("後手: ") +
-					file->getPlayerName(osl::WHITE)));
-  for (size_t i=0; i<file->getInitialComment().size(); ++i)
-    players->insertItem(new Q3ListBoxText(file->getInitialComment()[i]));
+  new QListWidgetItem(QString::fromUtf8("先手: ") +
+                      file->getPlayerName(osl::BLACK), players);
+  new QListWidgetItem(QString::fromUtf8("後手: ") +
+                      file->getPlayerName(osl::WHITE), players);
+  for (size_t i = 0; i < file->getInitialComment().size(); ++i) {
+    new QListWidgetItem(file->getInitialComment()[i], players);
+  }
   comments = file->getComments();
   move_info = file->getSearchInfo();
   if (file != kifuFile.get())
