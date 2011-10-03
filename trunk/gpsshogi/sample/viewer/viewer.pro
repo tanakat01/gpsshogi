@@ -55,7 +55,7 @@ HEADERS += mainwindow.h viewer.h moveList.h analysisViewer.h checkmateViewer.h \
 	tabchild.h kifuViewer.h boardTabChild.h \
 	moveTree.h boardAndListTabChild.h searchdialogimpl.h piecePair.h \
 	piecePairDialog.h moveGeneratorDialog.h quiescenceViewer.h \
-	quiescenceTree.h problemAnalyzer.h copyLabel.h \
+	quiescenceTree.h copyLabel.h \
         kifuAnalyzer.h networkViewer.h dualEvaluationDialog.h \
         network/networkClient.h network/networkBoard.h\
         kifuFile.h boardEditor2.h evalDebug.h clickableLabel.h \
@@ -64,7 +64,7 @@ SOURCES += main.cc mainwindow.cc viewer.cc moveList.cc analysisViewer.cc \
 	checkmateViewer.cc kifuViewer.cc boardTabChild.cc \
 	moveTree.cc boardAndListTabChild.cc searchdialogimpl.cc piecePair.cc \
 	piecePairDialog.cc moveGeneratorDialog.cc quiescenceViewer.cc \
-	quiescenceTree.cc problemAnalyzer.cc copyLabel.cc \
+	quiescenceTree.cc copyLabel.cc \
         kifuAnalyzer.cc networkViewer.cc dualEvaluationDialog.cc \
         network/networkClient.cc network/networkBoard.cc\
         kifuFile.cc boardEditor2.cc evalDebug.cc clickableLabel.cc\
