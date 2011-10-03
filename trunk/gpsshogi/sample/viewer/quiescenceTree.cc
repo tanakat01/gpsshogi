@@ -6,16 +6,8 @@
 
 #include "gpsshogi/gui/util.h"
 
+#include <QtGui>
 #include <qmessagebox.h>
-#if QT_VERSION >= 0x040000
-#include <Q3PopupMenu>
-#include <Q3Action>
-#else
-#include <qpopupmenu.h>
-#include <qaction.h>
-#define Q3PopupMenu QPopupMenu
-#define Q3Action QAction
-#endif
 #include <sstream>
 
 static bool hasChildAfterMove(const osl::SimpleState& state,
@@ -272,14 +264,14 @@ void QuiescenceTree::addItem(int depth, QuiescenceItem *parent,
   }
 }
 
-void QuiescenceTree::showContextMenu(Q3PopupMenu * contextMenu)
+void QuiescenceTree::contextMenuEvent(QContextMenuEvent *event)
 {
-  contextMenu->insertSeparator();
-  Q3Action *showRecordAction = new Q3Action("Dump Record Data", 0,
-					    contextMenu);
-  showRecordAction->addTo(contextMenu);
+  QMenu menu(this);
+  QAction *showRecordAction = new QAction(tr("Dump Record Data"), this);
+  menu.addAction(showRecordAction);
   connect(showRecordAction, SIGNAL(activated()),
 	  this, SLOT(showRecord()));
+  menu.exec(event->globalPos());
 }
 
 void QuiescenceTree::showRecord()

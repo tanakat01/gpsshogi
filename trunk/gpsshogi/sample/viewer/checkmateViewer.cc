@@ -8,19 +8,11 @@
 #include "osl/record/csa.h"
 #include "osl/record/ki2.h"
 
+#include <QtGui>
 #include <qtextcodec.h>
 #include <qmessagebox.h>
 #include <qtooltip.h>
 #include <qlayout.h>
-#if QT_VERSION >= 0x040000
-# include <Q3PopupMenu>
-# include <Q3Action>
-#else
-# include <qpopupmenu.h>
-# include <qaction.h>
-# define Q3PopupMenu QPopupMenu
-# define Q3Action QAction
-#endif
 #include <sstream>
 
 static const bool show_side_nodes = false;
@@ -378,26 +370,25 @@ CheckMoveViewer::check_state CheckMoveViewer::analyze(const osl::state::NumEffec
   return result;
 }
 
-void CheckMoveViewer::showContextMenu(Q3PopupMenu *contextMenu)
+void CheckMoveViewer::contextMenuEvent(QContextMenuEvent *event)
 {
-  contextMenu->insertSeparator();
-  Q3Action *showRecordAction = new Q3Action("Dump Record Data", 0,
-					    contextMenu);
-  showRecordAction->addTo(contextMenu);
+  QMenu menu(this);
+  QAction *showRecordAction = new QAction(tr("Dump Record Data"), this);
+  menu.addAction(showRecordAction);
   connect(showRecordAction, SIGNAL(activated()),
 	  this, SLOT(showRecord()));
 
-  Q3Action *showMovesAction = new Q3Action("Show moves to this node", 0,
-					    contextMenu);
-  showMovesAction->addTo(contextMenu);
+  QAction *showMovesAction = new QAction(tr("Show moves to this node"), this);
+  menu.addAction(showMovesAction);
   connect(showMovesAction, SIGNAL(activated()),
 	  this, SLOT(showMoves()));
 
-  Q3Action *showMovesInKanjiAction = new Q3Action("Show moves to this node in Kanji", 0,
-					    contextMenu);
-  showMovesInKanjiAction->addTo(contextMenu);
+  QAction *showMovesInKanjiAction =
+    new QAction(tr("Show moves to this node in Kanji"), this);
+  menu.addAction(showMovesInKanjiAction);
   connect(showMovesInKanjiAction, SIGNAL(activated()),
 	  this, SLOT(showMovesInKanji()));
+  menu.exec(event->globalPos());
 }
 
 void CheckMoveViewer::showRecord(const osl::checkmate::DfpnRecord& /*record*/)

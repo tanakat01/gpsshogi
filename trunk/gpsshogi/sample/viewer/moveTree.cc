@@ -2,16 +2,10 @@
 #include "viewer.h"
 #include "osl/eval/pieceEval.h"
 
+#include <QtGui>
 #if QT_VERSION >= 0x040000
-#include <Q3PopupMenu>
-#include <Q3Action>
-#include <QContextMenuEvent>
 #include <Q3Header>
 #else
-#include <qpopupmenu.h>
-#include <qaction.h>
-#define Q3PopupMenu QPopupMenu
-#define Q3Action QAction
 #define Q3ListViewItemIterator QListViewItemIterator
 #include <qheader.h>
 #endif
@@ -20,33 +14,28 @@ MoveTree::~MoveTree()
 {
 }
 
-void MoveTree::showContextMenu(Q3PopupMenu *)
-{
-}
-
 void MoveTree::contextMenuEvent(QContextMenuEvent *event)
 {
-  Q3PopupMenu contextMenu(this);
-  Q3Action *expandBestAction = new Q3Action("Expand Best", 0, &contextMenu);
+  QMenu menu(this);
+  QAction *expandBestAction = new QAction(tr("Expand Best"), this);
   connect(expandBestAction, SIGNAL(activated()),
 	  this, SLOT(expandBest()));
-  expandBestAction->addTo(&contextMenu);
-  Q3Action *expandAllAction = new Q3Action("Expand All", 0, &contextMenu);
+  menu.addAction(expandBestAction);
+  QAction *expandAllAction = new QAction(tr("Expand All"), this);
   connect(expandAllAction, SIGNAL(activated()),
 	  this, SLOT(expandAll()));
-  expandAllAction->addTo(&contextMenu);
-  Q3Action *closeAllAction = new Q3Action("Close All", 0, &contextMenu);
+  menu.addAction(expandAllAction);
+  QAction *closeAllAction = new QAction(tr("Close All"), this);
   connect(closeAllAction, SIGNAL(activated()),
 	  this, SLOT(closeAll()));
-  closeAllAction->addTo(&contextMenu);
+  menu.addAction(closeAllAction);
 
-  contextMenu.insertSeparator();
-  Q3Action *moveGenerateAction = new Q3Action("Show Generated &Moves", 0, this);
+  menu.insertSeparator();
+  QAction *moveGenerateAction = new QAction(tr("Show Generated &Moves"), this);
   connect(moveGenerateAction, SIGNAL(activated()),
 	  this, SIGNAL(moveGenerate()));
-  moveGenerateAction->addTo(&contextMenu);
+  menu.addAction(moveGenerateAction);
 
-  showContextMenu(&contextMenu);
   if (! selectedItem())
   {
     QPoint pos(event->x(), event->y() - header()->height());
@@ -56,7 +45,7 @@ void MoveTree::contextMenuEvent(QContextMenuEvent *event)
       setSelected(item, true);
     }
   }
-  contextMenu.exec(event->globalPos());
+  menu.exec(event->globalPos());
 }
 
 void MoveTree::expandAll()

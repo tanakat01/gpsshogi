@@ -34,7 +34,7 @@ LIBS += $$ADDITIONAL_LIBS
 
 qt_version = $$[QT_VERSION]
 qt4 = $$find(qt_version, "^4")
-CONFIG += debug
+CONFIG -= debug
 count (qt4, 1) {
   QT += qt3support xml network
   RESOURCES = viewer.qrc
