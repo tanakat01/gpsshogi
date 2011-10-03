@@ -5,10 +5,10 @@ isEmpty(OSL_HOME_QT) {
 contains(TEMPLATE, app) {
  OSL_LIB *= lib
  equals(OSL_LIB, lib) {
- LIBPATH += $$OSL_HOME_QT/lib
+ QMAKE_LIBDIR += $$OSL_HOME_QT/lib
  LIBS += -losl_search -losl_board -lboost_filesystem$$BOOST_POSTFIX -lboost_serialization$$BOOST_POSTFIX -lboost_iostreams$$BOOST_POSTFIX
  } else {
- LIBPATH += $$OSL_HOME_QT/release 
+ QMAKE_LIBDIR += $$OSL_HOME_QT/release 
  LIBS += -losl_search -losl_board -lboost_filesystem$$BOOST_POSTFIX -lboost_serialization$$BOOST_POSTFIX -lboost_iostreams$$BOOST_POSTFIX
  }
 }
@@ -38,7 +38,7 @@ contains(OSL_MALLOC,pool) {
 }
 contains(OSL_MALLOC,tcmalloc) {
   contains(TEMPLATE,app) {
-       LIBPATH += $$OSL_HOME_QT/lib/third_party/$$TCMALLOC
+       QMAKE_LIBDIR += $$OSL_HOME_QT/lib/third_party/$$TCMALLOC
        LIBS += -l$$TCMALLOC_NAME
   }
 }
