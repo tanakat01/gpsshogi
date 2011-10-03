@@ -199,11 +199,6 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(analyzeInNewTabAction, SIGNAL(activated()), viewer,
 	  SLOT(analyzeInNewTab()));
   analyzeInNewTabAction->addTo(analysisMenu);
-#ifndef OSL_PUBLIC_RELEASE
-  QAction *analyzeProblemsAction = new QAction(tr("Analy&ze Problems"), this);
-  connect(analyzeProblemsAction, SIGNAL(activated()), viewer, SLOT(analyzeProblems()));
-  analyzeProblemsAction->addTo(analysisMenu);
-#endif
   QAction *checkmateAction = new QAction(tr("&Checkmate Search"), this);
   connect(checkmateAction, SIGNAL(activated()), viewer, SLOT(checkmateSearch()));
   checkmateAction->addTo(analysisMenu);

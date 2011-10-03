@@ -1,7 +1,6 @@
 #include "viewer.h"
 #include "tabchild.h"
 #include "analysisViewer.h"
-#include "problemAnalyzer.h"
 #include "checkmateViewer.h"
 #ifdef ENABLE_NTESUKI
 #include "ntesukiViewer.h"
@@ -579,27 +578,6 @@ void Viewer::analyze(bool newTab)
   }
 }
 
-void Viewer::analyzeProblems()
-{
-  ProblemAnalyzer *analyzer;
-
-  analyzer = new ProblemAnalyzer(this);
-  connect(analyzer, SIGNAL(statusChanged()),
-	  this, SIGNAL(statusChanged()));
-
-  bool success = analyzer->analyze();
-
-  if (success)
-  {
-    addTab(analyzer, "Problem Analyze");
-    showPage(analyzer);
-  }
-  else
-  {
-    delete analyzer;
-  }
-}
-
 void Viewer::checkmateSearch()
 {
   TabChild *child = (TabChild *)currentPage();
@@ -783,8 +761,7 @@ void Viewer::closeTab()
     }
     delete widget;
   }
-  else if ((widget != kifuViewer && widget->inherits("KifuViewer"))
-	   || widget->inherits("ProblemAnalyzer"))
+  else if (widget != kifuViewer && widget->inherits("KifuViewer"))
   {
     removePage(widget);
     delete widget;
