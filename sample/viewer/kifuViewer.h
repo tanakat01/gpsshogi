@@ -7,6 +7,7 @@
 #include "kifuFile.h"
 #include <boost/scoped_ptr.hpp>
 #include <boost/thread/mutex.hpp>
+#include <QMutex>
 
 class MoveList;
 class QTableWidget;
@@ -83,7 +84,7 @@ private:
   osl::stl::vector<osl::record::SearchInfo> move_info;
   QString filename;
   boost::scoped_ptr<KifuFile> kifuFile;
-  boost::mutex kifuFileMutex;
+  QMutex kifuFileMutex;
   bool ignoreMoveSignal;
   static volatile bool analyzeOnlineEnabled, stateForAnalysisChanged;
   volatile bool watchFileEnabled;
