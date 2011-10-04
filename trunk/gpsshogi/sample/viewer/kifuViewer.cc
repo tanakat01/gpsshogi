@@ -18,6 +18,7 @@
 #include <qlayout.h>
 #include <QListWidget>
 #include <QTableWidget>
+#include <QThread>
 #if QT_VERSION >= 0x040000
 #include <Q3ListView>
 #include <QDateTime>
@@ -41,7 +42,7 @@ volatile bool KifuViewer::stateForAnalysisChanged = false;
 boost::scoped_ptr<osl::NumEffectState> KifuViewer::stateForAnalysis;
 boost::scoped_ptr<KifuViewer::AnalysisOnlineThread> KifuViewer::thread;
 KifuViewer::AnalysisOnlineDialog *KifuViewer::analysisOnlineDialog = 0;
-static boost::mutex analysisOnlineMutex;
+static QMutex analysisOnlineMutex;
 
 
 KifuViewer::KifuViewer(QWidget *parent, const char *name)
@@ -284,7 +285,7 @@ void KifuViewer::reloadFile()
 {
   if (! watchFileEnabled)
     return;
-  boost::mutex::scoped_lock lk(kifuFileMutex);
+  QMutexLocker lk(&kifuFileMutex);
   if (kifuFile->reloadIfChanged())
   {
     open(kifuFile.get());
@@ -369,7 +370,7 @@ public:
   {
     if (! cur_move.isNormal() || closed)
       return;
-    boost::mutex::scoped_lock lk(analysisOnlineMutex);
+    QMutexLocker lk(&analysisOnlineMutex);
     std::string euc_move = osl::record::ki2::show(cur_move, root);
     status->setText(QString::fromUtf8("探索中 %1 %2秒 NPS %3 Memory %4%")
 		    .arg(codec->toUnicode(euc_move.c_str(), euc_move.length()))
@@ -395,7 +396,7 @@ public:
       return;
     std::string euc_pv = osl::record::ki2::show(&*pv.begin(), &*pv.end(), root);
     {
-      boost::mutex::scoped_lock lk(analysisOnlineMutex);
+      QMutexLocker lk(&analysisOnlineMutex);
       pvList->setUpdatesEnabled(false);
       Q3ListViewItem *item =
 	new OnlineViewItem(pvList, depth, elapsed, node_count, 
@@ -521,78 +522,61 @@ public:
   }	      
 };
 
-struct KifuViewer::AnalysisOnlineThread
+struct KifuViewer::AnalysisOnlineThread : public QThread, public osl::misc::Align16New
 {
-  struct Work : public osl::misc::Align16New
-  {
-    osl::NumEffectState input;
-    boost::scoped_ptr<osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer> player;
-    boost::mutex mutex;
-    volatile bool stop;
-    boost::shared_ptr<boost::thread> thread;
-    boost::shared_ptr<OnlineSearchMonitor> monitor;
-    osl::HashKey key;
-    Work() : stop(false)
-    {
-    }
-    ~Work()
-    {
-      stop = true;
-      if (thread) 
-	thread->join();
-    }
-  };
+  osl::NumEffectState input;
+  boost::scoped_ptr<osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer> player;
+  QMutex mutex;
+  volatile bool stop;
+  boost::shared_ptr<OnlineSearchMonitor> monitor;
+  osl::HashKey key;
   AnalysisOnlineThread(const osl::NumEffectState& initial) 
+    : input(initial), stop(false), key(initial)
   {
-    work.reset(new Work);
-    work->input = initial;
-    work->key = osl::HashKey(initial);
-    work->thread.reset(new boost::thread(*this));
   }
-  void operator()()
+  void run()
   {
-    while (! work->stop) {
+    while (! stop) {
       boost::scoped_ptr<osl::game_playing::GameState> state;
-      osl::HashKey key;
+      osl::HashKey last_key;
       {
-	boost::mutex::scoped_lock lk(work->mutex);
-	state.reset(new osl::game_playing::GameState(work->input));
-	work->player.reset(new osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer);
-	work->monitor.reset(new OnlineSearchMonitor(analysisOnlineDialog, work->key));
-	work->player->addMonitor(work->monitor);
-	work->player->setDepthLimit(2000, 400, 200);
-	work->player->setNodeLimit(std::numeric_limits<size_t>::max());
-	work->player->setTableLimit(std::numeric_limits<size_t>::max(), 200);
-	work->player->enableMultiPV(100);
-	work->player->setVerbose(0);
-	key = work->key;
+	QMutexLocker lk(&mutex);
+	state.reset(new osl::game_playing::GameState(input));
+	player.reset(new osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer);
+	monitor.reset(new OnlineSearchMonitor(analysisOnlineDialog, key));
+	player->addMonitor(monitor);
+	player->setDepthLimit(2000, 400, 200);
+	player->setNodeLimit(std::numeric_limits<size_t>::max());
+	player->setTableLimit(std::numeric_limits<size_t>::max(), 200);
+	player->enableMultiPV(100);
+	player->setVerbose(0);
+	last_key = key;
       }
       osl::MoveWithComment ret
-	= work->player->selectBestMove(*state, 0,0,3600);
-      while (! work->stop && key == work->key)
+	= player->selectBestMove(*state, 0,0,3600);
+      while (! stop && last_key == key)
 	boost::this_thread::sleep(boost::posix_time::milliseconds(500));
     }
   }
   void setState(const osl::NumEffectState& state)
   {
-    boost::mutex::scoped_lock lk(work->mutex);
-    if (work->key == osl::HashKey(state))
+    const osl::HashKey new_key(state);
+    QMutexLocker lk(&mutex);
+    if (key == new_key)
       return;
-    work->input = state;
-    work->key = osl::HashKey(state);
-    if (work->player && work->player->canStopSearch())
-      work->player->stopSearchNow();
+    input = state;
+    key = new_key;
+    if (player && player->canStopSearch())
+      player->stopSearchNow();
   }
   void finish()
   {
-    boost::mutex::scoped_lock lk(work->mutex);
-    work->stop = true;
-    if (work->player && work->player->canStopSearch())
-      work->player->stopSearchNow();
-    if (work->thread)
-      work->thread->join();
+    QMutexLocker lk(&mutex);
+    stop = true;
+    if (player && player->canStopSearch())
+      player->stopSearchNow();
+    wait();
   }
-  boost::shared_ptr<Work> work;
 };
 
 void KifuViewer::prepareUpdateForAnalysis(const osl::state::SimpleState &origin,
@@ -604,7 +588,7 @@ void KifuViewer::prepareUpdateForAnalysis(const osl::state::SimpleState &origin,
   osl::state::NumEffectState state(origin);
   for (size_t i = 0; i < moves.size(); i++)
     state.makeMove(moves[i]);
-  boost::mutex::scoped_lock lk(analysisOnlineMutex);
+  QMutexLocker lk(&analysisOnlineMutex);
   if (! stateForAnalysis)
     stateForAnalysis.reset(new osl::NumEffectState(state));
   else
@@ -616,7 +600,7 @@ void KifuViewer::updateStatusForAnalysis()
 {
   if (! analyzeOnlineEnabled)
     return;
-  boost::mutex::scoped_lock lk(analysisOnlineMutex);
+  QMutexLocker lk(&analysisOnlineMutex);
   if (! stateForAnalysisChanged)
     return;
   static time_t prev = 0;
@@ -633,8 +617,10 @@ void KifuViewer::updateStatusForAnalysis()
     analysisOnlineDialog->show();
   }
 
-  if (! thread)
+  if (! thread) {
     thread.reset(new AnalysisOnlineThread(*stateForAnalysis));
+    thread->start();
+  }
   else
     thread->setState(*stateForAnalysis);
   stateForAnalysisChanged = false;
@@ -655,7 +641,7 @@ void KifuViewer::setAnalyzeOnline(bool enable)
     thread.reset();
   }
   if (analysisOnlineDialog && !enable) {
-    boost::mutex::scoped_lock lk(analysisOnlineMutex);
+    QMutexLocker lk(&analysisOnlineMutex);
     AnalysisOnlineDialog *dialog = analysisOnlineDialog;
     dialog->closed = true;
     analysisOnlineDialog = 0;
@@ -709,7 +695,7 @@ void KifuViewer::open(const osl::state::SimpleState& state,
 
 void KifuViewer::open(KifuFile *file)
 {
-  boost::mutex::scoped_lock lk(kifuFileMutex);
+  QMutexLocker lk(&kifuFileMutex);
   clearState();
   initialState.copyFrom(osl::NumEffectState(file->getInitialState()));
   board->setState(initialState);
@@ -823,7 +809,7 @@ void KifuViewer::analyze()
 
 const KifuFile *KifuViewer::getKifuFile()
 {
-  boost::mutex::scoped_lock lk(kifuFileMutex);
+  QMutexLocker lk(&kifuFileMutex);
   return kifuFile.get();
 }
 
