@@ -17,6 +17,7 @@
 
 #include <qlayout.h>
 #include <QListWidget>
+#include <QTableWidget>
 #if QT_VERSION >= 0x040000
 #include <Q3ListView>
 #include <QDateTime>
@@ -50,11 +51,7 @@ KifuViewer::KifuViewer(QWidget *parent, const char *name)
 {
   list = new MoveList(this);
   players = new QListWidget(this);
-  timeView = new Q3ListView(this);
-  timeView->addColumn("");
-  timeView->addColumn(QString::fromUtf8("消費時間"));
-  timeView->setColumnAlignment(1, Qt::AlignRight);
-  timeView->setSorting(-1);
+  timeView = new QTableWidget(2, 1, this);
   moveInfoView = new QListWidget(this);
   commentView = new QTextBrowser(this);
   updateTime();
@@ -207,10 +204,20 @@ void KifuViewer::boardMoved(osl::Move move)
 void KifuViewer::updateTime()
 {
   timeView->clear();
-  new Q3ListViewItem(timeView, QString::fromUtf8("後手  "),
-		     secondToTime(consumedTime(osl::WHITE)));
-  new Q3ListViewItem(timeView, QString::fromUtf8("先手  "),
-		     secondToTime(consumedTime(osl::BLACK)));
+  QStringList headers, vheaders;
+  headers << QString::fromUtf8("消費時間");
+  vheaders << QString::fromUtf8("先手  ") << QString::fromUtf8("後手  ");
+  timeView->setHorizontalHeaderLabels(headers);
+  timeView->setVerticalHeaderLabels(vheaders);
+  QTableWidgetItem *white_time = new QTableWidgetItem(secondToTime(consumedTime(osl::WHITE)));
+  white_time->setFlags(Qt::NoItemFlags);
+  white_time->setTextAlignment(Qt::AlignRight);
+  QTableWidgetItem *black_time = new QTableWidgetItem(secondToTime(consumedTime(osl::BLACK)));
+  black_time->setFlags(Qt::NoItemFlags);
+  black_time->setTextAlignment(Qt::AlignRight);
+  timeView->setItem(0, 0, black_time);
+  timeView->setItem(1, 0, white_time);
+
   moveInfoView->clear();
   commentView->clear();
   if (0 <= index && manualIndex == -1)

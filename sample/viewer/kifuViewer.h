@@ -8,13 +8,9 @@
 #include <boost/scoped_ptr.hpp>
 #include <boost/thread/mutex.hpp>
 
-#if QT_VERSION < 0x040000
-#define Q3ListView QListView
-#endif
-
 class MoveList;
+class QTableWidget;
 class QListWidget;
-class Q3ListView;
 class QTimer;
 class QTextBrowser;
 
@@ -74,7 +70,7 @@ private:
   void clearState();
 
   MoveList *list;
-  Q3ListView *timeView;
+  QTableWidget *timeView;
   QListWidget *players;
   QListWidget *moveInfoView;
   QTextBrowser *commentView;
