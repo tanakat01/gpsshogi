@@ -1,4 +1,5 @@
 #include "pvModel.h"
+#include "osl/move_generator/legalMoves.h"
 #include "osl/hash/hashKey.h"
 #include "osl/search/fixedEval.h"
 #include "osl/search/simpleHashRecord.h"
