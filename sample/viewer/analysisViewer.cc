@@ -34,6 +34,7 @@
 #include <qthread.h>
 #include <qapplication.h>
 #include <qtextcodec.h>
+#include <QTableView>
 
 #include <boost/scoped_ptr.hpp>
 #include <sstream>
@@ -84,46 +85,6 @@ static bool hasChildAfterMove(const osl::SimpleState& state,
   return false;
 }
 
-
-
-class MoveListItem : public Q3ListViewItem
-{
-public:
-  MoveListItem(Q3ListView *parent, osl::Move m, int v, QString best_moves)
-    : Q3ListViewItem(parent, gpsshogi::gui::Util::moveToString(m),
-		    QString("%1").arg(v), best_moves),
-      move(m), value(v) {
-  }
-  int compare(Q3ListViewItem *i, int col, bool ascending) const;
-  osl::Move getMove() const {
-    return move;
-  }
-private:
-  osl::Move move;
-  int value;
-};
-
-int MoveListItem::compare(Q3ListViewItem *i, int col, bool ascending) const
-{
-  if (col == 0)
-  {
-    osl::Move m2 = ((MoveListItem *)i)->getMove();
-    return gpsshogi::gui::Util::compare(getMove(), m2);
-  }
-  else if (col == 1)
-  {
-    MoveListItem *mi = (MoveListItem *)i;
-    const int w = (getMove().player() == osl::BLACK) ? 1 : -1;
-    if (value == mi->value)
-      return 0;
-    else if (value < mi->value)
-      return -1 * w;
-    else
-      return 1 * w;
-  }
-  else
-    return key(col, ascending).compare(i->key(col, ascending));
-}
 
 
 class QuiescenceDialog : public QDialog
@@ -625,22 +586,22 @@ AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
 {
   moveTree = new SearchMoveTree(this);
 
-  moveList = new Q3ListView(this);
-  moveList->addColumn("Move");
-  moveList->addColumn("Value");
-  moveList->addColumn("Principal Variation");
-  moveList->setColumnAlignment(1, Qt::AlignRight);
-
+  pvView = new QTableView(this);
+  pvView->verticalHeader()->hide();
+  pvView->setShowGrid(false);
+  pvView->setSortingEnabled(true);
+  sortedPvModel.reset(new PvProxyModel);
+  
   QVBoxLayout *moveLayout = new QVBoxLayout;
   moveLayout->addWidget(moveTree, 2);
-  moveLayout->addWidget(moveList, 1);
+  moveLayout->addWidget(pvView, 1);
 
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(board);
   mainLayout->addLayout(moveLayout);
 
-  connect(moveList, SIGNAL(doubleClicked(Q3ListViewItem *, const QPoint&, int)),
-	  this, SLOT(openMoves(Q3ListViewItem *)));
+  connect(pvView, SIGNAL(doubleClicked(const QModelIndex &)),
+          this, SLOT(openMoves(const QModelIndex &)));
   connect(board, SIGNAL(statusChanged()),
 	  this, SLOT(notifyState()));
 
@@ -741,7 +702,6 @@ public:
 bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
 					   const osl::stl::vector<osl::Move> &moves)
 {
-  moveList->clear();
   moveTree->clear();
   initialState.copyFrom(s);
   osl::game_playing::GameState gameState(s);  
@@ -859,45 +819,11 @@ void AnalysisViewer::saveSearchValue(const SearchDialogImpl& dialog)
 void AnalysisViewer::bestMoves(const osl::NumEffectState& state, 
 			       const osl::search::SimpleHashTable& table)
 {
-  const osl::HashKey key(state);
-  osl::MoveVector moves;
-  osl::LegalMoves::generate(state, moves);
-  for (osl::MoveVector::const_iterator p=moves.begin();
-       p!=moves.end(); ++p) {
-    if (table.find(key.newHashWithMove(*p))) {
-      osl::MoveVector pv;
-      const osl::HashKey new_hash = key.newHashWithMove(*p);
-      table.getPV(new_hash, pv);
-      QString best_moves;
-      for (size_t i=0; i<pv.size(); ++i) {
-	if (best_moves != "")
-	  best_moves.append(", ");
-	best_moves.append(gpsshogi::gui::Util::moveToString(pv[i]));
-      }
-      const int value = getRecordValue(table.find(new_hash), 
-				       p->player());
-      new MoveListItem(moveList, *p, value, best_moves);
-    }
-  }
-
-  {
-    const osl::Move pass = osl::Move::PASS(state.turn());
-    if (table.find(key.newHashWithMove(pass))) {
-      osl::MoveVector pv;
-      const osl::HashKey new_hash = key.newHashWithMove(pass);
-      table.getPV(new_hash, pv);
-      QString best_moves;
-      for (size_t i=0; i<pv.size(); ++i) {
-	if (best_moves != "")
-	  best_moves.append(", ");
-	best_moves.append(gpsshogi::gui::Util::moveToString(pv[i]));
-      }
-      const int value = getRecordValue(table.find(new_hash), 
-				       pass.player());
-      new MoveListItem(moveList, pass, value, best_moves);
-    }
-  }
-  return;
+  pvModel.reset(new PvModel(state, table, this));
+  sortedPvModel->setSourceModel(pvModel.get());
+  pvView->setModel(sortedPvModel.get());
+  pvView->resizeColumnsToContents();
+  pvView->sortByColumn(0, Qt::AscendingOrder);
 }
 
 int AnalysisViewer::getRecordValue(const osl::search::SimpleHashRecord *r,
@@ -922,13 +848,10 @@ const osl::search::SimpleHashRecord *AnalysisViewer::selectedRecord()
   return 0;
 }
 
-void AnalysisViewer::openMoves(Q3ListViewItem *i)
+void AnalysisViewer::openMoves(const QModelIndex &index)
 {
-  SearchMoveTreeItem *item = (SearchMoveTreeItem *)i;
-  if (!item)
-    return;
-
-  osl::Move move = item->getMove();
+  QVariant v = pvModel->data(index, PvModel::FirstMoveRole);
+  osl::Move move = osl::Move::makeDirect(v.toInt());
 
   for (SearchMoveTreeItem *child = (SearchMoveTreeItem *)moveTree->firstChild();
        child; child = (SearchMoveTreeItem *)child->nextSibling())
