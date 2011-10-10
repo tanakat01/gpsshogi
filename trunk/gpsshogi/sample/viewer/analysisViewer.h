@@ -2,6 +2,7 @@
 #define _ANALYSIS_VIEWER_H
 #include "boardAndListTabChild.h"
 #include "moveTree.h"
+#include "pvModel.h"
 
 #include "osl/state/simpleState.h"
 #include "osl/state/numEffectState.h"
@@ -23,9 +24,8 @@ namespace osl
   }
 }
 
-class Q3ListView;
-class Q3ListViewItem;
 class QMenu;
+class QTableView;
 class SearchMoveTree;
 class SearchMoveTreeItem;
 class SearchDialogImpl;
@@ -49,11 +49,7 @@ public:
 public slots:
   QWidget *moveGenerateDialog();
 private slots:
-#if QT_VERSION >= 0x040000
-  void openMoves(Q3ListViewItem *item);
-#else
-  void openMoves(QListViewItem *item);
-#endif
+  void openMoves(const QModelIndex &);
 private:
   void bestMoves(const osl::NumEffectState&, 
 		 const osl::search::SimpleHashTable&);
@@ -61,7 +57,9 @@ private:
 		     osl::Player turn);
   void saveSearchValue(const SearchDialogImpl& dialog);
 
-  Q3ListView *moveList;
+  QTableView *pvView;
+  boost::scoped_ptr<QAbstractItemModel> pvModel;
+  boost::scoped_ptr<QSortFilterProxyModel> sortedPvModel;
   boost::scoped_ptr<osl::game_playing::SearchPlayer> player;
   const osl::search::SimpleHashRecord *record;
 
