@@ -69,6 +69,7 @@ SOURCES += main.cc mainwindow.cc viewer.cc moveList.cc analysisViewer.cc \
         network/networkClient.cc network/networkBoard.cc\
         kifuFile.cc boardEditor2.cc evalDebug.cc clickableLabel.cc\
         pvModel.cc $$QT3_ONLY_SOURCES
+TRANSLATIONS = viewer_ja.ts
 !isEmpty(NTESUKI) {
   FORMS3 += ntesukisearchdialog.ui
   HEADERS += ntesukiViewer.h
