@@ -9,6 +9,7 @@
 #include "osl/state/numEffectState.h"
 
 class PvModel : public QAbstractTableModel {
+  Q_OBJECT
 public:
   PvModel(const osl::NumEffectState&, 
           const osl::search::SimpleHashTable&,

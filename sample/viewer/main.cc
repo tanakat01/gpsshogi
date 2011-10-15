@@ -1,6 +1,9 @@
 #include "mainwindow.h"
 #include "gpsshogi/revision.h"
 #include <qapplication.h>
+#include <QLibraryInfo>
+#include <QLocale>
+#include <QTranslator>
 #include <iostream>
 #include <string>
 
@@ -22,6 +25,14 @@ int main(int argc, char **argv)
       " --help     show this help message\n";
     return 0;
   }
+  QTranslator qtTranslator;
+  qtTranslator.load("qt_" + QLocale::system().name(),
+                    QLibraryInfo::location(QLibraryInfo::TranslationsPath));
+  app.installTranslator(&qtTranslator);
+
+  QTranslator translator;
+  translator.load("viewer_" + QLocale::system().name());
+  app.installTranslator(&translator);
   MainWindow mainWin;
   app.setMainWidget(&mainWin);
   mainWin.show();
