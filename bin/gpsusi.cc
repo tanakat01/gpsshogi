@@ -11,6 +11,7 @@
 #include "osl/record/opening/openingBook.h"
 #include "osl/record/csaRecord.h"
 #include "osl/record/csaIOError.h"
+#include "osl/record/ki2.h"
 #include "osl/state/numEffectState.h"
 #include "osl/game_playing/speculativeSearchPlayer.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
@@ -616,6 +617,77 @@ void csamove(std::string str)
   std::cout << "csamove " << record::csa::show(move) << "\n";
 }
 
+/**
+ * Convert a usi moves string to a ki2 (Kanji) moves string. 
+ */
+void ki2moves(const std::string& moves_str)
+{
+  NumEffectState state(input_state->currentState());
+  vector<Move> moves;
+  std::istringstream is(moves_str);
+  std::string s;
+  while (is >> s) {
+    const Move move = record::usi::strToMove(s, state);
+    moves.push_back(move);
+    state.makeMove(move);
+  }
+  assert(!moves.empty());
+  
+  Move last_move;
+  if (!input_state->moves.empty()) {
+    last_move = input_state->moves.back();
+  }
+  const std::string out = record::ki2::show(&*moves.begin(),
+                                            &*moves.end(),
+                                            input_state->currentState(),
+                                            last_move);
+  boost::mutex::scoped_lock lk(OslConfig::lock_io);
+  std::cout << "ki2moves " << out << "\n";
+}
+
+/**
+ * Outputs the number of moves and the last move in the ki2 format.
+ */
+void ki2currentinfo()
+{
+  Move last_last_move, last_move;
+  if (1 <= input_state->moves.size()) {
+    last_move = input_state->moves.back();
+  }
+  if (2 <= input_state->moves.size()) {
+    last_last_move = input_state->moves[input_state->moves.size()-2];
+  }
+ 
+  boost::mutex::scoped_lock lk(OslConfig::lock_io);
+  if (last_move.isValid()) {
+    const std::string out = record::ki2::show(last_move,
+                                              input_state->currentState(),
+                                              last_last_move);
+    std::cout << "ki2currentinfo " << input_state->moves.size() <<
+                 " " << out << "\n";
+  } else {
+    std::cout << "ki2currentinfo\n";
+  }
+}
+
+void isValidPosition(const std::string& line)
+{
+  std::string out = "invalid";
+  if (line.find("position") == 0) {
+    try {
+      SimpleState initial_state;
+      vector<Move> moves;
+      record::usi::parse(line.substr(8), initial_state, moves);
+      out = "valid";
+    }
+    catch (std::exception& e) {
+      // fall through
+    }
+  }
+  boost::mutex::scoped_lock lk(OslConfig::lock_io);
+  std::cout << out << "\n";
+}
+
 std::string make_filename()
 {
   return OslConfig::gpsusiConf();
@@ -947,6 +1019,18 @@ void play(std::istream& is, std::ostream& os)
     }
     if (line.find("csamove ") == 0) {
       csamove(line.substr(8));
+      continue;
+    }
+    if (line.find("ki2moves ") == 0) {
+      ki2moves(line.substr(9));
+      continue;
+    }
+    if (line.find("ki2currentinfo") == 0) {
+      ki2currentinfo();
+      continue;
+    }
+    if (line.find("isvalidposition ") == 0) {
+      isValidPosition(line.substr(16));
       continue;
     }
     if (line.find("echo ") == 0) {
