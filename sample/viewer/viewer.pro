@@ -59,7 +59,7 @@ HEADERS += mainwindow.h viewer.h moveList.h analysisViewer.h checkmateViewer.h \
         kifuAnalyzer.h networkViewer.h dualEvaluationDialog.h \
         network/networkClient.h network/networkBoard.h\
         kifuFile.h boardEditor2.h evalDebug.h clickableLabel.h \
-        pvModel.h $$QT3_ONLY_HEADERS
+        pvModel.h kisenModel.h $$QT3_ONLY_HEADERS
 SOURCES += main.cc mainwindow.cc viewer.cc moveList.cc analysisViewer.cc \
 	checkmateViewer.cc kifuViewer.cc boardTabChild.cc \
 	moveTree.cc boardAndListTabChild.cc searchdialogimpl.cc piecePair.cc \
@@ -68,7 +68,7 @@ SOURCES += main.cc mainwindow.cc viewer.cc moveList.cc analysisViewer.cc \
         kifuAnalyzer.cc networkViewer.cc dualEvaluationDialog.cc \
         network/networkClient.cc network/networkBoard.cc\
         kifuFile.cc boardEditor2.cc evalDebug.cc clickableLabel.cc\
-        pvModel.cc $$QT3_ONLY_SOURCES
+        pvModel.cc kisenModel.cc $$QT3_ONLY_SOURCES
 TRANSLATIONS = viewer_ja.ts
 !isEmpty(NTESUKI) {
   FORMS3 += ntesukisearchdialog.ui
