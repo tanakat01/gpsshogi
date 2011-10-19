@@ -14,6 +14,7 @@
 #include "ui_networkdialog4.h"
 #include "kifuFile.h"
 #include "evalDebug.h"
+#include "kisenModel.h"
 
 #if QT_VERSION < 0x040000
 #include "boardEditor.h"
@@ -256,37 +257,6 @@ void Viewer::openEvalGraph()
   showPage(kifuViewer);
 }
 
-class KisenItem : Q3ListViewItem
-{
-public:
-  KisenItem(Q3ListView *parent, int index, QString str1, QString str2,
-	    QString str3, QString str4, QString str5)
-    : Q3ListViewItem(parent, str1, str2, str3, str4, str5), index(index) {
-  }
-  int getIndex() const {
-    return index;
-  }
-  int compare(Q3ListViewItem *i, int col, bool ascending) const;
-private:
-  int index;
-};
-
-int KisenItem::compare(Q3ListViewItem *i, int col, bool ascending) const
-{
-  KisenItem *item = (KisenItem *)i;
-  if (col == 0)
-  {
-    if (getIndex() < item->getIndex())
-      return -1;
-    else if (getIndex() == item->getIndex())
-      return 0;
-    else
-      return 1;
-  }
-  else
-    return key(col, ascending).compare(i->key(col, ascending));
-}
-
 void Viewer::open()
 {
   QFileDialog *dialog = new QFileDialog(this);
@@ -344,32 +314,21 @@ void Viewer::open()
       else
       {
 	boost::scoped_ptr<QDialog> qdialog(new QDialog(this));
-	boost::scoped_ptr<Ui::KisenDialog> dialog(new Ui::KisenDialog());
+	boost::scoped_ptr<Ui_kisenDialog> dialog(new Ui_kisenDialog());
         dialog->setupUi(qdialog.get());
-	QTextCodec *codec = QTextCodec::codecForName("Shift-JIS");
-	for (size_t i = 0; i < ipx.size(); i++)
-	{
-	  std::string black = ipx.getPlayer(i, osl::BLACK);
-	  std::string white = ipx.getPlayer(i, osl::WHITE);
-	  std::string black_title = ipx.getTitle(i, osl::BLACK);
-	  std::string white_title = ipx.getTitle(i, osl::WHITE);
-	  new KisenItem(dialog->player,
-			i,
-			QString("%1").arg(i),
-			codec->toUnicode(black_title.c_str(),
-					 black_title.length()),
-			codec->toUnicode(black.c_str(), black.length()),
-			codec->toUnicode(white_title.c_str(),
-					 white_title.length()),
-			codec->toUnicode(white.c_str(), white.length()));
-	}
+        boost::scoped_ptr<KisenModel> kisen_model(new KisenModel(&ipx, this));
+        dialog->tableView->setModel(kisen_model.get());
+        dialog->tableView->verticalHeader()->hide();
+        dialog->tableView->resizeColumnsToContents();
+        dialog->tableView->setShowGrid(false);
 	int ret = qdialog->exec();
 	if (ret == QDialog::Accepted)
 	{
-	  KisenItem *item = (KisenItem *)dialog->player->selectedItem();
-	  if (item)
+          QModelIndexList selected =
+            dialog->tableView->selectionModel()->selection().indexes();
+	  if (!selected.empty())
 	  {
-	    open(fileName, item->getIndex());
+	    open(fileName, selected.first().row());
 	  }
 	}
       }
