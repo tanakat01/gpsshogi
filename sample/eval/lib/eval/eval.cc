@@ -71,6 +71,12 @@ Eval::maxActive() const
   return dimension();
 }    
 
+const std::string gpsshogi::
+Eval::describe(const std::string& feature, size_t local_index) const
+{
+  return "not implemented";
+}
+
 boost::tuple<std::string, int, int> 
 gpsshogi::Eval::findFeature(size_t /*index*/) const
 {
@@ -277,6 +283,12 @@ EvalComponent::showSummary(std::ostream& os) const
      << " ave(abs) " << 1.0*sum/count << " " << 1.0*sum/dimension() << "\n";
 }
 
+const std::string gpsshogi::
+EvalComponent::describe(size_t local_index) const
+{
+  return "EvalComponent not implemented";
+}
+
 
 
 
@@ -338,6 +350,12 @@ osl::MultiInt gpsshogi::
 EvalComponentMulti::pieceValue(const NumEffectState&, Piece, const MultiWeights&) const
 {
   return MultiInt();
+}
+
+const std::string gpsshogi::
+EvalComponentMulti::describe(size_t local_index) const
+{
+  return "EvalComponentMulti";
 }
 
 /* ------------------------------------------------------------------------- */
@@ -676,6 +694,12 @@ EvalComponentStages::makeValue(const index_list_t& features) const
     result += multiply(weight, features[i].second);
   }
   return  result;
+}
+
+const std::string gpsshogi::
+EvalComponentStages::describe(size_t local_index) const
+{
+  return "EvalComponentStages";
 }
 
 
