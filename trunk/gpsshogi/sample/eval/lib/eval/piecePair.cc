@@ -4,7 +4,9 @@
 #include "eval/indexCache.h"
 #include "osl/centering5x3.h"
 #include "osl/stat/average.h"
+#include "osl/record/csa.h"
 #include <iostream>
+#include <boost/lexical_cast.hpp>
 #include <iomanip>
 
 
@@ -84,6 +86,50 @@ PiecePair::setWeightScale(const double *w, double scale)
 {
   EvalComponent::setWeightScale(w, scale);
   PiecePairFeature::sanitize(*this);
+}
+
+std::string csaOwnerOrEmpty(osl::PtypeO ptypeo) 
+{
+  if (! osl::isPiece(ptypeo))
+    return "?";
+  return osl::record::csa::show(osl::getOwner(ptypeo));
+}
+
+const std::string gpsshogi::
+PiecePair::describe(size_t local_index) const
+{
+  if (local_index < PiecePairFeature::plain_table_size) {
+    static CArray<std::string, PiecePairFeature::plain_table_size>
+      dictionary;
+    static bool initialized = false;
+    if (! initialized) {
+      initialized = true;
+      for (int i=0; i<12; ++i) {
+	for (int j=PTYPE_MIN; j<=PTYPE_MAX; ++j) {
+	  const PtypeO p0 = newPtypeO(BLACK,static_cast<Ptype>(j));
+	  for (int k=PTYPEO_MIN; k<=PTYPEO_MAX; ++k) {
+	    const PtypeO p1 = static_cast<PtypeO>(k);
+	    const Offset o = PiecePairFeature::offsets[i];
+	    const int index = PiecePairFeature::plain_table[i][ptypeOIndex(p0)][ptypeOIndex(p1)];
+	    if (index < 0)
+	      continue;
+	    dictionary[index] = '(' + boost::lexical_cast<std::string>(o.dx())
+	      + ',' + boost::lexical_cast<std::string>(o.dy())
+	      + ") " + csaOwnerOrEmpty(p0) + record::csa::show(getPtype(p0))
+	      +':' + csaOwnerOrEmpty(p1) + record::csa::show(getPtype(p1));
+	  }
+	}
+      }
+    }
+    return "plain " + dictionary[local_index];
+  }
+  local_index -= PiecePairFeature::plain_table_size;
+  if (local_index < PiecePairFeature::x_table_size)
+    return "x_table";
+  local_index -= PiecePairFeature::x_table_size;
+  if (local_index < PiecePairFeature::y_table_size)
+    return "y_table";
+  return "PiecePair error";
 }
 
 

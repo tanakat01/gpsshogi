@@ -491,6 +491,7 @@ namespace gpsshogi
 		  int offset) const;
     void showSummary(std::ostream &os, const MultiWeights& weights) const;
     const std::string name() const { return "PtypeY"; };
+    const std::string describe(size_t local_index) const;
   };
 
   class PtypeX : public EvalComponentMulti

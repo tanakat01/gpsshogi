@@ -1,5 +1,7 @@
 #include "eval/minorPiece.h"
 #include "osl/container/pieceVector.h"
+#include "osl/record/csa.h"
+#include <boost/lexical_cast.hpp>
 
 bool gpsshogi::
 SilverRetreat::canRetreat(const osl::state::NumEffectState &state,
@@ -1529,6 +1531,12 @@ int gpsshogi::PtypeY::index(const Player player,
   const int y = (player == BLACK ? pos.y() : 10 - pos.y()) - 1;
   return ptype * 9 + y;
 }
+const std::string gpsshogi::PtypeY::
+describe(size_t local_index) const
+{
+  return osl::record::csa::show(static_cast<Ptype>(local_index/9))
+    + " y=" + boost::lexical_cast<std::string>((local_index%9)+1);
+}
 
 osl::MultiInt gpsshogi::PtypeY::eval(const NumEffectState &state, const MultiWeights& weights,
 				     CArray<MultiInt,2>& /*saved_state*/) const
@@ -2124,4 +2132,5 @@ SilverAdvance26::featuresOneNonUniq
 // ;;; mode:c++
 // ;;; c-basic-offset:2
 // ;;; End:
+
 

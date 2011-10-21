@@ -25,6 +25,7 @@ namespace gpsshogi
     void setRandom();
     void setWeightScale(const double*, double);
     const std::string name() const { return "PiecePair"; };
+    const std::string describe(size_t local_index) const;
   };
 }
 

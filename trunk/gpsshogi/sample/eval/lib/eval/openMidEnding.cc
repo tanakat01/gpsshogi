@@ -22,6 +22,7 @@
 #include "osl/oslConfig.h"
 
 #include <boost/filesystem.hpp>
+#include <boost/lexical_cast.hpp>
 #include <iomanip>
 #include <fstream>
 #include <iostream>
@@ -644,6 +645,31 @@ OpenMidEndingBase::debug(const NumEffectState& state) const
   CArray<MultiInt,2> tmp;
   for (size_t i = 0; i < triple.size(); ++i)
     std::cerr << triple[i].name() << " " << triple[i].evalMulti(state, tmp)[0] << "\n";
+}
+
+const std::string gpsshogi::
+OpenMidEndingBase::describe(const std::string& feature, size_t local_index) const
+{
+  for (size_t i=0; i<flat.size(); ++i) {
+    if (flat[i].name() == feature)
+      return flat[i].describe(local_index)
+	+ " value " + boost::lexical_cast<std::string>(flat[i].value(local_index));
+  }
+  for (size_t i=0; i<legacy.size(); ++i) {
+    if (legacy[i].name() == feature) {
+      const int dim = legacy[i].dimensionOne();
+      const int value = legacy_weights[i].value(local_index%dim)
+	[local_index/dim];	  
+      return legacy[i].describe(local_index)
+	+ " value " + boost::lexical_cast<std::string>(value);
+    }
+  }
+  for (size_t i=0; i<triple.size(); ++i) {
+    if (triple[i].name() == feature)
+      return triple[i].describe(local_index)
+	 + " value " + boost::lexical_cast<std::string>(triple[i].value(local_index));
+  }
+  return "not found";
 }
 
 /* ------------------------------------------------------------------------- */
