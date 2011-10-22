@@ -203,6 +203,7 @@ namespace gpsshogi
     int endgameValue(const NumEffectState& state) const;
     int progressIndependentValue(const NumEffectState& state) const;
     boost::tuple<std::string, int, int> findFeature(size_t index) const;
+    const std::string describe(const std::string& feature, size_t local_index) const;
   };
 }
 

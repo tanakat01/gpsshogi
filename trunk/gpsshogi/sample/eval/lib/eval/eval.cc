@@ -8,6 +8,7 @@
 #include "osl/eval/progressEval.h"
 #include "osl/misc/fixedCapacityVector.h"
 #include "osl/stl/stack.h"
+#include <boost/lexical_cast.hpp>
 #include <fstream>
 #include <iostream>
 #include <iomanip>
@@ -403,6 +404,12 @@ FeaturesOneNonUniq::pieceValue(const NumEffectState&, Piece, const MultiWeights&
   return MultiInt();
 }
 
+const std::string gpsshogi::
+FeaturesOneNonUniq::describe(size_t local_index) const
+{
+  return "FeaturesOneNonUniq";
+}
+
 /* ------------------------------------------------------------------------- */
 
 gpsshogi::
@@ -699,7 +706,8 @@ EvalComponentStages::makeValue(const index_list_t& features) const
 const std::string gpsshogi::
 EvalComponentStages::describe(size_t local_index) const
 {
-  return "EvalComponentStages";
+  return delegate->describe(local_index % one_dim) + " stage "
+    + boost::lexical_cast<std::string>(local_index/one_dim);
 }
 
 
