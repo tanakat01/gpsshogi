@@ -191,6 +191,7 @@ namespace gpsshogi
 			    int n,
 			    std::ostream &os) const;
     virtual MultiInt pieceValue(const NumEffectState&, Piece, const MultiWeights&) const;
+    virtual const std::string describe(size_t local_index) const;
   };
 
   /** MultiIntを使うfeature 重みは自分で持つ FeaturesOneNonUniq を活用 */
@@ -337,7 +338,7 @@ namespace gpsshogi
       }
     }
     MultiInt makeValue(const index_list_t&) const;
-    virtual const std::string describe(size_t local_index) const;
+    const std::string describe(size_t local_index) const;
   };
 
   class EvalComponentStagesBW : public EvalComponentStages

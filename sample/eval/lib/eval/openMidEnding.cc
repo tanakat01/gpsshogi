@@ -651,23 +651,32 @@ const std::string gpsshogi::
 OpenMidEndingBase::describe(const std::string& feature, size_t local_index) const
 {
   for (size_t i=0; i<flat.size(); ++i) {
-    if (flat[i].name() == feature)
+    if (flat[i].name() == feature) {
+      if (local_index >= flat[i].dimension())
+	return "index error";
       return flat[i].describe(local_index)
 	+ " value " + boost::lexical_cast<std::string>(flat[i].value(local_index));
+    }
   }
   for (size_t i=0; i<legacy.size(); ++i) {
     if (legacy[i].name() == feature) {
       const int dim = legacy[i].dimensionOne();
+      if (local_index * EvalStages >= dim)
+	return "index error";
       const int value = legacy_weights[i].value(local_index%dim)
 	[local_index/dim];	  
       return legacy[i].describe(local_index)
+	+ " stage " + boost::lexical_cast<std::string>(local_index/dim)
 	+ " value " + boost::lexical_cast<std::string>(value);
     }
   }
   for (size_t i=0; i<triple.size(); ++i) {
-    if (triple[i].name() == feature)
+    if (triple[i].name() == feature) {
+      if (local_index >= triple[i].dimension())
+	return "index error";
       return triple[i].describe(local_index)
-	 + " value " + boost::lexical_cast<std::string>(triple[i].value(local_index));
+	+ " value " + boost::lexical_cast<std::string>(triple[i].value(local_index));
+    }
   }
   return "not found";
 }
@@ -1234,6 +1243,12 @@ boost::tuple<std::string, int, int> gpsshogi::
 OslOpenMidEnding::findFeature(size_t index) const
 {
   return stable_eval->findFeature(index);
+}
+
+const std::string gpsshogi::
+OslOpenMidEnding::describe(const std::string& feature, size_t local_index) const
+{
+  return stable_eval->describe(feature, local_index);
 }
 
 /* ------------------------------------------------------------------------- */
