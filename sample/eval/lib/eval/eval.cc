@@ -78,6 +78,12 @@ Eval::describe(const std::string& feature, size_t local_index) const
   return "not implemented";
 }
 
+const std::string gpsshogi::
+Eval::describeAll(const std::string& feature) const
+{
+  return "not implemented";
+}
+
 boost::tuple<std::string, int, int> 
 gpsshogi::Eval::findFeature(size_t /*index*/) const
 {

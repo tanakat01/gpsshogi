@@ -681,6 +681,38 @@ OpenMidEndingBase::describe(const std::string& feature, size_t local_index) cons
   return "not found";
 }
 
+const std::string gpsshogi::
+OpenMidEndingBase::describeAll(const std::string& feature) const
+{
+  for (size_t i=0; i<flat.size(); ++i) {
+    if (flat[i].name() == feature) {
+      std::string all;
+      for (size_t j=0; j<flat[i].dimension(); ++j)
+	all += describe(feature, j) + "\n";
+      return all;
+    }
+  }
+  for (size_t i=0; i<legacy.size(); ++i) {
+    if (legacy[i].name() == feature) {
+      const int dim = legacy[i].dimensionOne();
+      std::string all;
+      for (int s=0; s<EvalStages; ++s) 
+	for (int j=0; j<dim; ++j)
+	  all += describe(feature, s*dim + j) + "\n";
+      return all;
+    }
+  }
+  for (size_t i=0; i<triple.size(); ++i) {
+    if (triple[i].name() == feature) {
+      std::string all;
+      for (int j=0; j<triple[i].dimension(); ++j)
+	all += describe(feature, j) + "\n";
+      return all;
+    }
+  }
+  return "not found";
+}
+
 /* ------------------------------------------------------------------------- */
 
 gpsshogi::OpenMidEndingForTest::

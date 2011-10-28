@@ -37,6 +37,7 @@ namespace gpsshogi
     void saveWeight(double*) const;
 
     const std::string describe(const std::string& feature, size_t local_index) const;
+    const std::string describeAll(const std::string& feature) const;
     int flatValue(size_t index) const {
       for (size_t i=0; i<flat.size(); ++i) {
 	if (index < flat[i].dimension())
