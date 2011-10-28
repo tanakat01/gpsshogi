@@ -61,6 +61,7 @@ namespace gpsshogi
     virtual size_t lambdaStart() const=0;
     virtual int flatValue(size_t index) const=0;
     virtual const std::string describe(const std::string& feature, size_t local_index) const;
+    virtual const std::string describeAll(const std::string& feature) const;
     virtual boost::tuple<std::string, int, int> findFeature(size_t index) const;
     virtual size_t dimension() const=0;
     virtual size_t maxActive() const;

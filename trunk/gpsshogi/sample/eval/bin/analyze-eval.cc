@@ -31,7 +31,7 @@ int main(int argc, char *argv[])
      po::value<std::string>(&feature_name)->default_value("PieceEvalComponent"),
      "feature name to show")
     ("index,i",
-     po::value<int>(&feature_index)->default_value(7),
+     po::value<int>(&feature_index)->default_value(-1),
      "local index inside feature")
     ("help", "produce help message")
     ;
@@ -66,7 +66,10 @@ int main(int argc, char *argv[])
   }
 
   std::cerr << feature_name << ' ' << feature_index << "\n";
-  std::cout << my_eval->describe(feature_name, feature_index) << "\n";
+  if (feature_index >= 0)
+    std::cout << my_eval->describe(feature_name, feature_index) << "\n";
+  else
+    std::cout << my_eval->describeAll(feature_name) << "\n";
 }
 
 /* ------------------------------------------------------------------------- */
