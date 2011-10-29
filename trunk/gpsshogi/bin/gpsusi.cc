@@ -1328,6 +1328,7 @@ int main(int argc, char **argv)
   int num_cpus;
 #endif
   double memory_use_percent;
+  bool extended_usi;
   options.add_options()
     ("benchmark", "test search performance")
     ("benchmark-single", "test search performance")
@@ -1364,6 +1365,9 @@ int main(int argc, char **argv)
     ("memory-use-percent",
      po::value<double>(&memory_use_percent)->default_value(100.0),
      "percentage for memory use (normally 100)")
+    ("extended-usi",
+     po::value<bool>(&extended_usi)->default_value(false),
+     "use extended usi (currently, pv will be shown in extended format)")
     ("health-check", "test whether data files are properly placed")
     ("help,h", "produce help message")
     ("version", "show version info")
@@ -1438,7 +1442,7 @@ int main(int argc, char **argv)
     return 0;
   }
 
-  OslConfig::setUsiMode();
+  OslConfig::setUsiMode(extended_usi ? OslConfig::ExtendedUSI : OslConfig::PortableUSI);
   OslConfig::setSearchExactValueInOneReply(true); // todo: option
   read_config_file();
 #ifdef OSL_SMP
