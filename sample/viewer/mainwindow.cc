@@ -15,9 +15,6 @@
 #include "copyLabel.h"
 #include "clickableLabel.h"
 #include "gpsshogi/revision.h"
-#ifdef USE_TOKYO_CABINET
-#  include "gpsshogi/recorddb/facade.h"
-#endif
 MainWindow::MainWindow(QWidget *parent, const char *name)
   : QMainWindow(parent, name)
 {
@@ -325,24 +322,6 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   filenameLabel->setMinimumSize(filenameLabel->sizeHint());
   statusBar()->addWidget(filenameLabel);
 
-#ifdef USE_TOKYO_CABINET
-  proDBLabel = new CopyRateLabel(QString::fromUtf8("プロ 123-123 55.5%"), 
-				 statusBar());
-  proDBLabel->setToolTip(QString::fromUtf8("先手勝 後手勝 先手勝率"));
-  blackGpsDBLabel = new CopyRateLabel(QString::fromUtf8("GPS 12-12 55.5%"), 
-				      statusBar());
-  blackGpsDBLabel->setToolTip(QString::fromUtf8("GPS-Bonanza 先手勝 後手勝 先手勝率"));
-  whiteGpsDBLabel = new CopyRateLabel(QString::fromUtf8("12-12 55.5%"), 
-				      statusBar());
-  whiteGpsDBLabel->setToolTip(QString::fromUtf8("Bonanza-GPS 先手勝 後手勝 先手勝率"));
-  proDBLabel->setColor(QColor(255, 50, 50), QColor(50, 50, 255));
-  blackGpsDBLabel->setColor(QColor(255, 50, 50), QColor(50, 50, 255));
-  whiteGpsDBLabel->setColor(QColor(50, 50, 255), QColor(255, 50, 50));
-  statusBar()->addWidget(proDBLabel);
-  statusBar()->addWidget(blackGpsDBLabel);
-  statusBar()->addWidget(whiteGpsDBLabel);
-#endif
-
   std::string gpsname = "gpsshogi ";
 #ifdef OSL_SMP
   gpsname += "(smp) ";
@@ -389,23 +368,6 @@ void MainWindow::updateStatusBar()
 			   .arg(threatmate_probability.second*100,0,'g',3));
   threatmateLabel->setRate(threatmate_probability.first);
   filenameLabel->setText(viewer->getFilename());
-
-#ifdef USE_TOKYO_CABINET
-  int win, loss, gps_win, gps_loss, bonanza_win, bonanza_loss;
-  gpsshogi::recorddb::query(viewer->getState(), win, loss, gps_win, gps_loss, bonanza_win, bonanza_loss);
-  double rate = (win+loss) ? (1.0*win/(win+loss)) : 0.5;
-  proDBLabel->setText(QString::fromUtf8("プロ %1-%2 %3%") 
-		      .arg(win).arg(loss).arg(100.0*rate,0,'g',3));
-  proDBLabel->setRate(rate*2-1.0);
-  rate = (gps_win+gps_loss) ? (1.0*gps_win/(gps_win+gps_loss)) : 0.5;
-  blackGpsDBLabel->setText(QString::fromUtf8("GPS %1-%2 %3%")
-			   .arg(gps_win).arg(gps_loss).arg(100.0*rate,0,'g',3));
-  blackGpsDBLabel->setRate(rate*2-1.0);
-  rate = (bonanza_win+bonanza_loss) ? (1.0*bonanza_win/(bonanza_win+bonanza_loss)) : 0.5;
-  whiteGpsDBLabel->setText(QString::fromUtf8("%1-%2 %3%") 
-			 .arg(bonanza_win).arg(bonanza_loss).arg(100.0*rate,0,'g',3));
-  whiteGpsDBLabel->setRate(rate*2-1.0);
-#endif
 }
 
 void MainWindow::updateFlipButton(bool sente)
