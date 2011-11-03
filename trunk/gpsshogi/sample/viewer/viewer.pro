@@ -10,12 +10,6 @@ DEPENDPATH  += . $$OSL_HOME_QT/include ../../include
 isEmpty(GPSSHOGIGUI) {
 GPSSHOGIGUI = ../../lib/gui
 }
-isEmpty(GPSSHOGIRECORDDB) {
-GPSSHOGIRECORDDB = ../../lib/recorddb
-}
-isEmpty(GPSSHOGIDBM) {
-GPSSHOGIDBM = ../../lib/dbm
-}
 macx {
   DEFINES += __WORDSIZE=32
 } else {
@@ -25,10 +19,6 @@ macx {
 
 QMAKE_LIBDIR += $$GPSSHOGIGUI 
 LIBS += -lgpsshogigui -lboost_thread$$BOOST_POSTFIX_MT -lboost_system$$BOOST_POSTFIX_MT
-equals(USE_TOKYO_CABINET,1) {
-  QMAKE_LIBDIR += $$GPSSHOGIRECORDDB $$GPSSHOGIDBM 
-  LIBS += -lgpsshogirecorddb  -lgpsshogidbm -ltokyocabinet $$OSL_HOME_QT/lib/third_party/$$PROTOBUF/src/.libs/libprotobuf.a $$LIBS
-}
 LIBS += $$ADDITIONAL_LIBS
 
 qt_version = $$[QT_VERSION]
