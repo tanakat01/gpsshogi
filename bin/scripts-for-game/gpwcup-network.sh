@@ -2,7 +2,7 @@
 # policy: comment out/in 
 echo $0
 
-server='192.168.14.1' # for gpw
+server='192.168.20.1' # for gpw
 #server='wdoor.c.u-tokyo.ac.jp' # for test
 
 #table_size=150000 # for 1GB
@@ -16,7 +16,8 @@ export SHOGIPASS=os4QRTvls
 
 #export CHALLENGE=t
 export SERVER=$server;
-export LIMIT=1400
+export LIMIT=1600
 export GPSOPTS="-a -P -m35"
+export GPSNAME="./gpsone -vc"
 
 exec ./network.pl
