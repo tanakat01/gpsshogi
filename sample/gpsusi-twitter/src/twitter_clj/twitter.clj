@@ -94,21 +94,32 @@
   (log-message (moves-file str) str))
 
 
+(defn trancate-140-characters
+  "Trancate a string str if it includes too many characters."
+  [str]
+  (if (< 140 (count str))
+   (let [to-str (subs str 0 140)]
+     (log/warn (format "Trancated characters from %s to %s" str to-str))
+     to-str)
+   str))
+
+
 (defn post-twitter
   "Tweet a message."
   [logger str]
-  (log/debug (format "Tweeting...  %s" str))
-  (if (logger str)
-    (try
-      (if-not (:dry-run @common/options)
-        (let [twitter (twitter-instance)
-              status (.updateStatus twitter str)]
-          (when (.isTruncated status)
-            (log/warn "Message was truncated"))
-          (log/debug (format "Tweeted: %s" (.getText status)))
-          status))
-      (catch TwitterException e
-        (log/warn (format "Failed to tweet: %s %s" str e))))))
+  (let [str (trancate-140-characters str)]
+    (log/debug (format "Tweeting...  %s" str))
+    (if (logger str)
+      (try
+        (if-not (:dry-run @common/options)
+          (let [twitter (twitter-instance)
+                status (.updateStatus twitter str)]
+            (when (.isTruncated status)
+              (log/warn "Message was truncated"))
+            (log/debug (format "Tweeted: %s" (.getText status)))
+            status))
+        (catch TwitterException e
+          (log/warn (format "Failed to tweet: %s %s" str e)))))))
 
 
 (defn post-move
