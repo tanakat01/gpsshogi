@@ -87,7 +87,7 @@ target_link_libraries (gpsusi ${Boost_THREAD_WIN32_LIBRARY})
 set (CPACK_PACKAGE_VENDOR "TeamGPS")
 set (CPACK_PACKAGE_DESCRIPTION_SUMMARY "GPSShogi by TeamGPS")
 set (CPACK_PACKAGE_DESCRIPTION_FILE "${CMAKE_CURRENT_SOURCE_DIR}/../sample/binary-dist/gpsshogi_setup/README.ja.txt")
-set (CPACK_PACKAGE_VERSION_MAJOR "20111112")
+set (CPACK_PACKAGE_VERSION_MAJOR "20111117")
 set (CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/../sample/binary-dist/GPL-2")
 #set (CPACK_PACKAGE_EXECUTABLES gpsshogi;gpsshogi) # do not create start menu
 set (CPACK_PACKAGE_INSTALL_DIRECTORY "gpsshogi")
