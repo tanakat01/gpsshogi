@@ -226,12 +226,7 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(kifuAnalyzeAction, SIGNAL(activated()), viewer, SLOT(kifuAnalyze()));
   kifuAnalyzeAction->addTo(analysisMenu);
 
-  QAction *evalDebugAction = new QAction(tr("Analyze &Evaluation Function (Progress)"),
-					 this);
-  connect(evalDebugAction, SIGNAL(activated()), viewer, SLOT(evalDebug()));
-  evalDebugAction->addTo(analysisMenu);
-
-  QAction *testEvalDebugAction = new QAction(tr("Analyze Evaluation Function (Test)"),
+  QAction *testEvalDebugAction = new QAction(tr("Analyze Evaluation Function (OpenMidEndingEvavl)"),
 					 this);
   connect(testEvalDebugAction, SIGNAL(activated()), viewer,
 	  SLOT(testEvalDebug()));
@@ -302,7 +297,7 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   evalLabel->setAlignment(Qt::AlignHCenter);
   evalLabel->setMinimumSize(evalLabel->sizeHint());
   statusBar()->addWidget(evalLabel);
-  connect(evalLabel, SIGNAL(clicked()), viewer, SLOT(evalDebug()));
+  connect(evalLabel, SIGNAL(clicked()), viewer, SLOT(testEvalDebug()));
 
   progressLabel = new CopyRateLabel(QString::fromUtf8("進行度: 12 (12 12) (-8 -8 -8 -8)"),
 				    statusBar());

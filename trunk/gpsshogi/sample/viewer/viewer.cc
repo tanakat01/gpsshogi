@@ -834,26 +834,6 @@ void Viewer::editState()
   showPage(editor);
 }
 
-void Viewer::evalDebug()
-{
-  TabChild *child = (TabChild *)currentPage();
-  EvalDebugDialog *dialog = new EvalDebugDialog(child->getState(),
-						this);
-  if (child->inherits("BoardTabChild"))
-  {
-    BoardTabChild *board_tab_child = (BoardTabChild *)child;
-    connect(board_tab_child,
-	    SIGNAL(statusChanged(const osl::state::SimpleState &,
-				 const osl::stl::vector<osl::Move> &,
-				 int, osl::Move)),
-	    dialog, SLOT(setStatus(const osl::state::SimpleState &,
-				   const osl::stl::vector<osl::Move> &,
-				   int, osl::Move)));
-  }
-  dialog->show();
-  dialog->raise();
-}
-
 void Viewer::testEvalDebug()
 {
   TabChild *child = (TabChild *)currentPage();

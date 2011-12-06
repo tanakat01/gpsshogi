@@ -102,7 +102,6 @@ public slots:
   void kifuAnalyze();
   void openEvalGraph();
   void editState();
-  void evalDebug();
   void testEvalDebug();
 private slots:
   void closeTab();
