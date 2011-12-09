@@ -1,5 +1,6 @@
 #include "evalDebug.h"
 
+#include <cstdlib>
 #include <QAbstractTableModel>
 #include <QTableView>
 #include <QTreeView>
@@ -17,39 +18,10 @@
 
 using namespace osl::eval::ml;
 
-class OpenMidEndingEvalDebugModel : public QAbstractTableModel
+QStringList OpenMidEndingEvalUtil::featureName()
 {
-public:
-  OpenMidEndingEvalDebugModel(const osl::state::NumEffectState &s,
-                              QObject *parent = 0);
-  int rowCount(const QModelIndex &parent = QModelIndex()) const;
-  int columnCount(const QModelIndex &parent = QModelIndex()) const;
-  QVariant data(const QModelIndex &index, int role) const;
-  QVariant headerData(int section, Qt::Orientation orientation,
-		      int role = Qt::DisplayRole) const;
-  void setStatus(const osl::state::SimpleState &state);
-  const osl::state::NumEffectState &getState() const { return state; }
-private:
-  int progressAdjustedValue(int progress_stage,
-                            int index) const;
-  int progressAdjustedTotal(int index) const;
-  QStringList headers;
-  QStringList row_headers;
-  int progress_value;
-  osl::eval::ml::OpenMidEndingEvalDebugInfo debug_info;
-  osl::state::NumEffectState state;
-};
-
-OpenMidEndingEvalDebugModel::OpenMidEndingEvalDebugModel(
-  const osl::state::NumEffectState &s,
-  QObject *parent)
-  : QAbstractTableModel(parent), state(s)
-{
-  osl::eval::ml::OpenMidEndingEval eval(state);
-  debug_info = eval.debugInfo(s);
-  osl::progress::ml::NewProgress new_progress(state);
-  progress_value = new_progress.progress();
-  headers <<
+  QStringList list;
+  list <<
     "PIECE" <<
     "BISHOP_EXCHANGE_SILVER_KING" <<
     "ENTER_KING_DEFENSE" <<
@@ -117,27 +89,16 @@ OpenMidEndingEvalDebugModel::OpenMidEndingEvalDebugModel(
     "KING25_EFFECT_COUNT_COMBINATION" <<
     "NON_PAWN_ATTACKED_PTYPE_PAIR" <<
     "ATTACK_MAJORS_IN_BASE";
-
-  row_headers << "opening" << "mid1" << "mid2" << "ending"
-              << "opening (adjusted)" << "mid1 (adjusted)" << "mid2 (adjusted)"
-              << "ending (adjusted)" << "Adjusted total";
+  return list;
 }
 
-int OpenMidEndingEvalDebugModel::rowCount(const QModelIndex &) const
-{
-  return headers.size();
-}
-
-int OpenMidEndingEvalDebugModel::columnCount(const QModelIndex &) const
-{
-  return row_headers.size();
-}
-
-int OpenMidEndingEvalDebugModel::progressAdjustedValue(int progress_stage,
-                                                       int index) const
+int OpenMidEndingEvalUtil::progressAdjustedValue(
+  const osl::eval::ml::OpenMidEndingEvalDebugInfo &debug_info,
+  int progress,
+  int progress_stage,
+  int index)
 {
   const int progress_max = osl::progress::ml::NewProgress::maxProgress();
-  const int progress = progress_value;
   const int c0 = progress_max/3, c1 = c0*2;
 
   if (index < osl::eval::ml::OpenMidEndingEvalDebugInfo::PROGRESS_INDEPENDENT_FEATURE_LIMIT)
@@ -189,14 +150,63 @@ int OpenMidEndingEvalDebugModel::progressAdjustedValue(int progress_stage,
   }
 }
 
-int OpenMidEndingEvalDebugModel::progressAdjustedTotal(int index) const
+int OpenMidEndingEvalUtil::progressAdjustedTotal(
+  const osl::eval::ml::OpenMidEndingEvalDebugInfo &debug_info,
+  int progress,
+  int index)
 {
   int result = 0;
   for (int i = 0; i < 4; ++i)
   {
-    result += progressAdjustedValue(i, index);
+    result += progressAdjustedValue(debug_info, progress, i, index);
   }
   return result;
+}
+
+class OpenMidEndingEvalDebugModel : public QAbstractTableModel
+{
+public:
+  OpenMidEndingEvalDebugModel(const osl::state::NumEffectState &s,
+                              QObject *parent = 0);
+  int rowCount(const QModelIndex &parent = QModelIndex()) const;
+  int columnCount(const QModelIndex &parent = QModelIndex()) const;
+  QVariant data(const QModelIndex &index, int role) const;
+  QVariant headerData(int section, Qt::Orientation orientation,
+		      int role = Qt::DisplayRole) const;
+  void setStatus(const osl::state::SimpleState &state);
+  const osl::state::NumEffectState &getState() const { return state; }
+private:
+  QStringList headers;
+  QStringList row_headers;
+  int progress_value;
+  osl::eval::ml::OpenMidEndingEvalDebugInfo debug_info;
+  osl::state::NumEffectState state;
+};
+
+OpenMidEndingEvalDebugModel::OpenMidEndingEvalDebugModel(
+  const osl::state::NumEffectState &s,
+  QObject *parent)
+  : QAbstractTableModel(parent), state(s)
+{
+  osl::eval::ml::OpenMidEndingEval eval(state);
+  debug_info = eval.debugInfo(s);
+  osl::progress::ml::NewProgress new_progress(state);
+  progress_value = new_progress.progress();
+  headers = OpenMidEndingEvalUtil::featureName();
+
+  row_headers << "opening" << "mid1" << "mid2" << "ending"
+              << "opening (adjusted)" << "mid1 (adjusted)" << "mid2 (adjusted)"
+              << "ending (adjusted)" << "Adjusted total";
+}
+
+int OpenMidEndingEvalDebugModel::rowCount(const QModelIndex &) const
+{
+  return headers.size();
+}
+
+int OpenMidEndingEvalDebugModel::columnCount(const QModelIndex &) const
+{
+  return row_headers.size();
 }
 
 QVariant OpenMidEndingEvalDebugModel::data(const QModelIndex &index, int role) const
@@ -221,11 +231,11 @@ QVariant OpenMidEndingEvalDebugModel::data(const QModelIndex &index, int role) c
   {
     if (column == 8)
     {
-      return progressAdjustedTotal(row);
+      return OpenMidEndingEvalUtil::progressAdjustedTotal(debug_info, progress_value, row);
     }
     else if (column >= 4)
     {
-      return progressAdjustedValue(column - 4, row);
+      return OpenMidEndingEvalUtil::progressAdjustedValue(debug_info, progress_value, column - 4, row);
     }
     if (row < osl::eval::ml::OpenMidEndingEvalDebugInfo::PROGRESS_INDEPENDENT_FEATURE_LIMIT)
     {
@@ -314,3 +324,134 @@ void OpenMidEndingEvalDebugDialog::setStatus(
   debug->setStatus(state);
 }
 
+
+class OpenMidEndingEvalDiffModel : public QAbstractTableModel
+{
+public:
+  OpenMidEndingEvalDiffModel(const osl::state::NumEffectState &s1,
+                             const osl::state::NumEffectState &s2,
+                             QObject *parent = 0);
+  int rowCount(const QModelIndex &parent = QModelIndex()) const;
+  int columnCount(const QModelIndex &parent = QModelIndex()) const;
+  QVariant data(const QModelIndex &index, int role) const;
+  QVariant headerData(int section, Qt::Orientation orientation,
+		      int role = Qt::DisplayRole) const;
+private:
+  QStringList headers;
+  QStringList row_headers;
+  int progress_value1, progress_value2;
+  osl::eval::ml::OpenMidEndingEvalDebugInfo debug_info1, debug_info2;
+  osl::state::NumEffectState state1, state2;
+};
+
+OpenMidEndingEvalDiffModel::OpenMidEndingEvalDiffModel(
+  const osl::state::NumEffectState &s1,
+  const osl::state::NumEffectState &s2,
+  QObject *parent)
+  : QAbstractTableModel(parent), state1(s1), state2(s2)
+{
+  osl::eval::ml::OpenMidEndingEval eval1(state1);
+  debug_info1 = eval1.debugInfo(s1);
+  osl::progress::ml::NewProgress new_progress1(state1);
+  progress_value1 = new_progress1.progress();
+
+  osl::eval::ml::OpenMidEndingEval eval2(state2);
+  debug_info2 = eval2.debugInfo(s2);
+  osl::progress::ml::NewProgress new_progress2(state2);
+  progress_value2 = new_progress1.progress();
+
+  headers = OpenMidEndingEvalUtil::featureName();
+
+  row_headers << "diff (second - first)" << "diff (abs)";
+}
+
+int OpenMidEndingEvalDiffModel::rowCount(const QModelIndex &) const
+{
+  return headers.size();
+}
+
+int OpenMidEndingEvalDiffModel::columnCount(const QModelIndex &) const
+{
+  return row_headers.size();
+}
+
+QVariant OpenMidEndingEvalDiffModel::data(const QModelIndex &index, int role) const
+{
+  if (!index.isValid())
+  {
+    return QVariant();
+  }
+  const int column = index.column();
+  const int row = index.row();
+  if (row > rowCount() ||
+      column >  columnCount())
+  {
+    return QVariant();
+  }
+
+  if (role == Qt::TextAlignmentRole)
+  {
+    return Qt::AlignRight;
+  }
+  else if (role == Qt::DisplayRole)
+  {
+    if (column == 0)
+    {
+      return OpenMidEndingEvalUtil::progressAdjustedTotal(debug_info2, progress_value2, row) - OpenMidEndingEvalUtil::progressAdjustedTotal(debug_info1, progress_value1, row);
+    }
+    else if (column == 1)
+    {
+      return abs(OpenMidEndingEvalUtil::progressAdjustedTotal(debug_info2, progress_value2, row) - OpenMidEndingEvalUtil::progressAdjustedTotal(debug_info1, progress_value1, row));
+    }
+  }
+  return QVariant();
+}
+
+QVariant OpenMidEndingEvalDiffModel::headerData(int section,
+                                                 Qt::Orientation orientation,
+                                                 int role) const
+{
+  if (role != Qt::DisplayRole)
+  {
+    return QVariant();
+  }
+
+  if (orientation == Qt::Vertical && section < headers.size())
+  {
+    return headers[section];
+  }
+  else if (orientation == Qt::Horizontal && section < row_headers.size())
+  {
+    return row_headers[section];
+  }
+  return QVariant();
+}
+
+OpenMidEndingEvalDiff::OpenMidEndingEvalDiff(const osl::state::NumEffectState &s1,
+                                             const osl::state::NumEffectState &s2,
+                                             QWidget *parent)
+  : QWidget(parent) {
+  model = new OpenMidEndingEvalDiffModel(s1, s2, this);
+  QTableView *view = new QTableView(this);
+  view->setSortingEnabled(true);
+  QSortFilterProxyModel *proxy_model = new QSortFilterProxyModel(this);
+  proxy_model->setSourceModel(model);
+  view->setModel(proxy_model);
+  QHBoxLayout *layout = new QHBoxLayout(this);
+  layout->addWidget(view);
+}
+
+OpenMidEndingEvalDiffDialog::OpenMidEndingEvalDiffDialog(
+  const osl::state::NumEffectState &s1,
+  const osl::state::NumEffectState &s2,
+  QWidget *parent) : QDialog(parent)
+{
+  QVBoxLayout *layout = new QVBoxLayout(this);
+  debug = new OpenMidEndingEvalDiff(s1, s2, this);
+  layout->addWidget(debug);
+
+  QPushButton *button = new QPushButton(this);
+  button->setText("&OK");
+  layout->addWidget(button);
+  connect(button, SIGNAL(clicked()), this, SLOT(accept()));
+}

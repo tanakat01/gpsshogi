@@ -25,7 +25,6 @@
 
 #include "osl/search/simpleHashTable.h"
 #include "osl/eval/progressEval.h"
-#include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/state/numEffectState.h"
 #include "osl/progress/effect5x3.h"
 #include "osl/record/kisen.h"
@@ -852,6 +851,30 @@ void Viewer::testEvalDebug()
   }
   dialog->show();
   dialog->raise();
+}
+
+void Viewer::setState1()
+{
+  TabChild *child = (TabChild *)currentPage();
+  state1.reset(new osl::state::SimpleState(child->getState()));
+}
+
+void Viewer::setState2()
+{
+  TabChild *child = (TabChild *)currentPage();
+  state2.reset(new osl::state::SimpleState(child->getState()));
+}
+
+void Viewer::showEvalDiff()
+{
+  if (state1.get() != NULL && state2.get() != NULL)
+  {
+    OpenMidEndingEvalDiffDialog *dialog =
+      new OpenMidEndingEvalDiffDialog(osl::state::NumEffectState(*state1),
+                                      osl::state::NumEffectState(*state2), this);
+    dialog->show();
+    dialog->raise();
+  }
 }
 
 // ;;; Local Variables:
