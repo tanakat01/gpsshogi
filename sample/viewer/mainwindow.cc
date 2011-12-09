@@ -226,11 +226,28 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(kifuAnalyzeAction, SIGNAL(activated()), viewer, SLOT(kifuAnalyze()));
   kifuAnalyzeAction->addTo(analysisMenu);
 
-  QAction *testEvalDebugAction = new QAction(tr("Analyze Evaluation Function (OpenMidEndingEvavl)"),
+  QMenu *evalDebugMenu = new QMenu(this);
+
+  QAction *evalDebugAction = new QAction(tr("Analyze Evaluation Function (OpenMidEndingEvavl)"),
 					 this);
-  connect(testEvalDebugAction, SIGNAL(activated()), viewer,
+  connect(evalDebugAction, SIGNAL(activated()), viewer,
 	  SLOT(testEvalDebug()));
-  testEvalDebugAction->addTo(analysisMenu);
+  evalDebugAction->addTo(evalDebugMenu);
+  evalDebugMenu->addSeparator();
+
+  QAction *evalDebugSetStatus1Action = new QAction(tr("Set first status to be analyzed"), this);
+  QAction *evalDebugSetStatus2Action = new QAction(tr("Set second status to be analyzed"), this);
+  QAction *evalDebugDiffAction = new QAction(tr("Show Eval Diff"), this);
+  evalDebugSetStatus1Action->addTo(evalDebugMenu);
+  connect(evalDebugSetStatus1Action, SIGNAL(activated()), viewer,
+          SLOT(setState1()));
+  evalDebugSetStatus2Action->addTo(evalDebugMenu);
+  connect(evalDebugSetStatus2Action, SIGNAL(activated()), viewer,
+          SLOT(setState2()));
+  evalDebugDiffAction->addTo(evalDebugMenu);
+  connect(evalDebugDiffAction, SIGNAL(activated()), viewer,
+          SLOT(showEvalDiff()));
+
 #endif
   analyzeOnlineAction = new QAction(tr("Analyze &Online"), this);
   connect(analyzeOnlineAction, SIGNAL(toggled(bool)), viewer,
@@ -264,6 +281,9 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   menuBar()->insertItem(tr("&Edit"), editMenu);
   menuBar()->insertItem(tr("&Go"), goMenu);
   menuBar()->insertItem(tr("&Analysis"), analysisMenu);
+#ifndef OSL_PUBLIC_RELEASE
+  menuBar()->insertItem(tr("&Debug Eval"), evalDebugMenu);
+#endif
   menuBar()->insertItem(tr("&View"), viewMenu);
 
   QToolBar *toolbar = addToolBar(tr("Go"));

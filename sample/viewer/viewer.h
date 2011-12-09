@@ -1,6 +1,7 @@
 #ifndef _VIEWER_H
 #define _VIEWER_H
 #include <qtabwidget.h>
+#include <boost/scoped_ptr.hpp>
 #include "osl/state/simpleState.h"
 #include "osl/stl/vector.h"
 #include <utility>
@@ -103,6 +104,9 @@ public slots:
   void openEvalGraph();
   void editState();
   void testEvalDebug();
+  void setState1();
+  void setState2();
+  void showEvalDiff();
 private slots:
   void closeTab();
   void notifyOrientation(QWidget *widget);
@@ -128,6 +132,8 @@ private:
   BoardEditor2 *editor;
 
   bool chatIcon;
+
+  boost::scoped_ptr<osl::state::SimpleState> state1, state2;
 };
 #endif // _VIEWER_H
 // ;;; Local Variables:
