@@ -31,8 +31,8 @@ namespace viewer
 struct EvalInfo
 {
   int total;
-  int opening, mid, ending;
-  EvalInfo() : total(0), opening(0), mid(0), ending(0)
+  int opening, mid1, mid2, ending, tension;
+  EvalInfo() : total(0), opening(0), mid1(0), mid2(0), ending(0), tension(0)
   {
   }
 };
