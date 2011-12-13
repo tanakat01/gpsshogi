@@ -127,11 +127,20 @@ const viewer::EvalInfo Viewer::evalState()
       nState.kingPiece(osl::WHITE).isOnBoard())
   {
     osl::eval::ml::OpenMidEndingEval eval(nState);
-    result.total =
-      eval.value() / osl::progress::ml::NewProgress::maxProgress();;
+#ifdef EVAL_QUAD
+    const int piece_scale = osl::progress::ml::NewProgress::maxProgress()/3;
+#else
+    const int piece_scale = osl::progress::ml::NewProgress::maxProgress();
+#endif
+    result.total = eval.value() / piece_scale;
     result.opening = eval.openingValue();
-    result.mid = eval.midgameValue();
+    result.mid1 = eval.midgameValue();
+#ifdef EVAL_QUAD
+    result.mid2 = eval.midgame2Value();
+#endif
     result.ending  = eval.endgameValue();
+    osl::eval::PieceEval piece(nState);
+    result.tension = result.total - piece.value();
   }
   return result;
 }
@@ -139,6 +148,7 @@ const viewer::EvalInfo Viewer::evalState()
 void Viewer::progressOfState(osl::stl::vector<int>& out)
 {
   TabChild *child = (TabChild *)currentPage();
+  out.clear();
   // TODO: better abstraction needed
   if (currentPage() == editor)
   {
@@ -154,20 +164,11 @@ void Viewer::progressOfState(osl::stl::vector<int>& out)
     out.push_back(progress.progress16().value());
     out.push_back(progress.progress16(osl::BLACK).value());
     out.push_back(progress.progress16(osl::WHITE).value());
-    out.push_back(progress.progressAttack(osl::BLACK).value()-8);
-    out.push_back(progress.progressDefense(osl::BLACK).value()-8);
-    out.push_back(progress.progressAttack(osl::WHITE).value()-8);
-    out.push_back(progress.progressDefense(osl::WHITE).value()-8);
   }
   else
   {
-    out.push_back(0);
-    out.push_back(0);
-    out.push_back(0);
-    out.push_back(0);
-    out.push_back(0);
-    out.push_back(0);
-    out.push_back(0);
+    for (int i = 0; i < 3; i++)
+      out.push_back(0);
   }
 }
 

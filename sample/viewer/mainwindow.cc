@@ -310,22 +310,23 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   turnLabel->setMinimumSize(turnLabel->sizeHint());
   statusBar()->addWidget(turnLabel);
 
-  evalLabel = new ClickableLabel(QString::fromUtf8("評価値: -1234 (-1234 -1234 -1234)"),
+  evalLabel = new ClickableLabel(QString::fromUtf8("評価値: -1234 (-1234 -1234 -1234 -1234) -1234"),
 				 statusBar());
-  evalLabel->setToolTip(QString::fromUtf8("評価値: 合計 (序盤 中盤 終盤"
-					  ")"));
+  evalLabel->setToolTip(QString::fromUtf8("評価値: 合計 (序盤 中盤1 中盤2 終盤"
+					  ") 緊張度"));
   evalLabel->setAlignment(Qt::AlignHCenter);
   evalLabel->setMinimumSize(evalLabel->sizeHint());
   statusBar()->addWidget(evalLabel);
   connect(evalLabel, SIGNAL(clicked()), viewer, SLOT(testEvalDebug()));
 
-  progressLabel = new CopyRateLabel(QString::fromUtf8("進行度: 12 (12 12) (-8 -8 -8 -8)"),
+  progressLabel = new CopyRateLabel(QString::fromUtf8("進行度: 12 (12 12)"),
 				    statusBar());
+  progressLabel->setToolTip(QString::fromUtf8("進行度: 総合 (先手 後手)"));
   progressLabel->setAlignment(Qt::AlignHCenter);
   progressLabel->setMinimumSize(progressLabel->sizeHint());
   statusBar()->addWidget(progressLabel);
 
-  threatmateLabel = new CopyRateLabel(QString::fromUtf8("詰めろ確率: 1234"),
+  threatmateLabel = new CopyRateLabel(QString::fromUtf8("詰めろ? 12.3 34.5"),
 				      statusBar());
   threatmateLabel->setAlignment(Qt::AlignHCenter);
   threatmateLabel->setMinimumSize(threatmateLabel->sizeHint());
@@ -367,18 +368,17 @@ void MainWindow::updateStatusBar()
     turnLabel->setText(QString::fromUtf8("後手"));
 
   const viewer::EvalInfo eval = viewer->evalState();
-  evalLabel->setText(QString::fromUtf8("評価値: %1 (%2 %3 %4)")
-		     .arg(eval.total).arg(eval.opening).arg(eval.mid)
-		     .arg(eval.ending));
+  evalLabel->setText(QString::fromUtf8("評価値: %1 (%2 %3 %4 %5) %6")
+		     .arg(eval.total).arg(eval.opening).arg(eval.mid1)
+		     .arg(eval.mid2).arg(eval.ending).arg(eval.tension));
   evalLabel->setRate(eval.total / 3000.0);
   osl::stl::vector<int> progress;
   viewer->progressOfState(progress);
-  progressLabel->setText(QString::fromUtf8("進行度: %1 (%2 %3) (%4 %5 %6 %7)")
-			 .arg(progress[0]).arg(progress[1]).arg(progress[2])
-			 .arg(progress[3]).arg(progress[4]).arg(progress[5]).arg(progress[6]));
+  progressLabel->setText(QString::fromUtf8("進行度: %1 (%2 %3)")
+			 .arg(progress[0]).arg(progress[1]).arg(progress[2]));
   progressLabel->setRate(progress[0]/16.0);
   const std::pair<double,double> threatmate_probability = viewer->checkmateProbability();
-  threatmateLabel->setText(QString::fromUtf8("詰めろ確率: %1 %2")
+  threatmateLabel->setText(QString::fromUtf8("詰めろ? %1 %2")
 			   .arg(threatmate_probability.first*100,0,'g',3)
 			   .arg(threatmate_probability.second*100,0,'g',3));
   threatmateLabel->setRate(threatmate_probability.first);
