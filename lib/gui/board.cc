@@ -73,8 +73,7 @@ Board::mousePressEvent(QMouseEvent *e)
   }
   if (!selectedPiece.isEmpty())
   {
-    QCursor cursor(pieceToImage(selectedPiece));
-    setCursor(cursor);
+    mousePoint = e->pos();
     update();
   }
 }

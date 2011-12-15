@@ -248,6 +248,22 @@ AbstractBoard::paintEvent(QPaintEvent *)
                        BOX_SIZE, BOX_SIZE, Qt::AlignCenter,
 		       QString("%1").arg(count));
   }
+  if (!selectedPiece.isEmpty())
+  {
+    if (selectedPiece.owner() == osl::BLACK)
+    {
+      painter.drawText(mousePoint.x() - 10, mousePoint.y() + 10,
+                       pieceString(selectedPiece));
+    }
+    else
+    {
+      painter.save();
+      painter.translate(mousePoint.x() + 10, mousePoint.y() + 10);
+      painter.rotate(180);
+      painter.drawText(0, 10, pieceString(selectedPiece));
+      painter.restore();
+    }
+  }
   painter.end();
 }
 
@@ -341,4 +357,14 @@ AbstractBoard::positionToPoint(osl::Square position) const
   }
   return QPoint(STAND_SIZE + BOX_SIZE * (9 - x),
 		BOX_SIZE * (y - 1) + MARGIN_HEAD);
+}
+
+void gpsshogi::gui::
+AbstractBoard::mouseMoveEvent(QMouseEvent *e)
+{
+  mousePoint = e->pos();
+  if (!selectedPiece.isEmpty())
+  {
+    update();
+  }
 }
