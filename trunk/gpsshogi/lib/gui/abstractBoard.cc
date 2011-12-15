@@ -1,9 +1,10 @@
 #include "gpsshogi/gui/abstractBoard.h"
 #include "osl/pieceStand.h"
 #include <QPainter>
+#include <QResizeEvent>
 
 gpsshogi::gui::AbstractBoard::AbstractBoard(QWidget *parent)
-  : QWidget(parent), selectedPiece(osl::Piece::EMPTY())
+  : QWidget(parent), selectedPiece(osl::Piece::EMPTY()), scale_mult(1.0)
 {
   QFont new_font = font();
   new_font.setPixelSize(20);
@@ -14,6 +15,12 @@ QSize gpsshogi::gui::
 AbstractBoard::sizeHint() const
 {
   return QSize(520, 520);
+}
+
+QSize gpsshogi::gui::
+AbstractBoard::minimumSize() const
+{
+  return QSize(260, 260);
 }
 
 const QPixmap gpsshogi::gui::
@@ -141,9 +148,18 @@ AbstractBoard::paintPiece(QPainter *painter, int x, int y, osl::Piece piece)
 }
 
 void gpsshogi::gui::
+AbstractBoard::resizeEvent(QResizeEvent *event)
+{
+  const QSize new_size = event->size();
+
+  scale_mult = std::min(new_size.width(), new_size.height()) / 520.0;
+}
+
+void gpsshogi::gui::
 AbstractBoard::paintEvent(QPaintEvent *)
 {
   QPainter painter(this);
+  painter.scale(scale_mult, scale_mult);
 
   for (int i = 0; i < 10; i++)
   {

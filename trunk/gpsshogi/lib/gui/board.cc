@@ -24,7 +24,6 @@ gpsshogi::gui::Board::Board(const osl::state::NumEffectState& state,
   palette.setColor(QPalette::Window, color); 
   setPalette(palette); 
   setAutoFillBackground(true);
-  setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 }
 
 void gpsshogi::gui::
