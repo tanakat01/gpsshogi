@@ -36,6 +36,7 @@ namespace gpsshogi
       const osl::Piece getPiece(int x, int y);
       const QPoint positionToPoint(const osl::Square position) const;
       const QPixmap pieceToImage(osl::Piece) const;
+      const QString pieceString(osl::Piece) const;
       osl::Piece selectedPiece;
       static const int STAND_SIZE = 80;
       static const int BOX_SIZE = 40;

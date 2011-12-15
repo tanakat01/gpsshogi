@@ -5,6 +5,9 @@
 gpsshogi::gui::AbstractBoard::AbstractBoard(QWidget *parent)
   : QWidget(parent), selectedPiece(osl::Piece::EMPTY())
 {
+  QFont new_font = font();
+  new_font.setPixelSize(20);
+  setFont(new_font);
 }
 
 QSize gpsshogi::gui::
@@ -81,10 +84,60 @@ AbstractBoard::pieceToImage(osl::Piece p) const
 #endif
 }
 
+const QString gpsshogi::gui::
+AbstractBoard::pieceString(osl::Piece p) const
+{
+  switch (p.ptype())
+  {
+  case osl::PAWN:
+    return QString::fromUtf8("歩");
+  case osl::LANCE:
+    return QString::fromUtf8("香");
+  case osl::KNIGHT:
+    return QString::fromUtf8("桂");
+  case osl::SILVER:
+    return QString::fromUtf8("銀");
+  case osl::GOLD:
+    return QString::fromUtf8("金");
+  case osl::BISHOP:
+    return QString::fromUtf8("角");
+  case osl::ROOK:
+    return QString::fromUtf8("飛");
+  case osl::KING:
+    return QString::fromUtf8("王");
+  case osl::PPAWN:
+    return QString::fromUtf8("と");
+  case osl::PLANCE:
+    return QString::fromUtf8("杏");
+  case osl::PKNIGHT:
+    return QString::fromUtf8("圭");
+  case osl::PSILVER:
+    return QString::fromUtf8("全");
+  case osl::PBISHOP:
+    return QString::fromUtf8("馬");
+  case osl::PROOK:
+    return QString::fromUtf8("竜");
+  default:
+    abort();
+  }
+}
+
 void gpsshogi::gui::
 AbstractBoard::paintPiece(QPainter *painter, int x, int y, osl::Piece piece)
 {
-  painter->drawPixmap(x, y, pieceToImage(piece));
+  QString str = pieceString(piece);
+  if (piece.owner() == osl::WHITE)
+  {
+    painter->save();
+    painter->translate(x + BOX_SIZE, y + BOX_SIZE);
+    painter->rotate(180);
+    painter->drawText(0, 0, BOX_SIZE, BOX_SIZE, Qt::AlignCenter, pieceString(piece));
+    painter->restore();
+  }
+  else
+  {
+    painter->drawText(x, y, BOX_SIZE, BOX_SIZE, Qt::AlignCenter, pieceString(piece));
+  }
 }
 
 void gpsshogi::gui::
@@ -112,9 +165,9 @@ AbstractBoard::paintEvent(QPaintEvent *)
     else if (p.isOnBoard() && p != selectedPiece)
     {
       QPoint point = positionToPoint(p.square());
-      int x = point.x() + 10; // magic number to center pieces
-      int y = point.y() + 10;
 
+      int x = point.x();
+      int y = point.y();
       paintPiece(&painter, x, y, p);
     }
   }
@@ -132,9 +185,9 @@ AbstractBoard::paintEvent(QPaintEvent *)
     if (count > 0)
     {
       osl::Piece p(player, pt, 0, osl::Square::STAND());
-      painter.drawPixmap(BLACK_STAND_X + 10, y + 10, pieceToImage(p));
+      painter.drawText(BLACK_STAND_X + 10, y + 10, 20, 20, Qt::AlignCenter, pieceString(p));
       if (count != 1)
-	painter.drawText(BLACK_STAND_X + 20, y + 30, QString(" %1").arg(count));
+	painter.drawText(BLACK_STAND_X + 10, y + 30, 20, 20, Qt::AlignCenter, QString("%1").arg(count));
     }
   }
   // White
@@ -152,9 +205,13 @@ AbstractBoard::paintEvent(QPaintEvent *)
     if (count > 0)
     {
       osl::Piece p(player, pt, 0, osl::Square::STAND());
-      painter.drawPixmap(x + 10, y + 10, pieceToImage(p));
+      painter.save();
+      painter.translate(x + BOX_SIZE, y + BOX_SIZE);
+      painter.rotate(180);
+      painter.drawText(-10, 10, 20, 20, Qt::AlignCenter, pieceString(p));
       if (count != 1)
-	painter.drawText(x + 20, y + 30, QString(" %1").arg(count));
+	painter.drawText(-10, 30, 20, 20, Qt::AlignHCenter, QString("%1").arg(count));
+      painter.restore();
     }
   }
   // Edit pieces
@@ -166,10 +223,12 @@ AbstractBoard::paintEvent(QPaintEvent *)
 	&& !selectedPiece.ptype() == osl::KING)
       count--;
     osl::Piece p(osl::BLACK, osl::KING, 0, osl::Square::STAND());
-    painter.drawPixmap(STAND_SIZE + 10, 10 * BOX_SIZE + 10,
-		       pieceToImage(p));
+    painter.drawText(STAND_SIZE, 10 * BOX_SIZE,
+                     BOX_SIZE, BOX_SIZE, Qt::AlignCenter,
+                     pieceString(p));
     if (count != 1)
-      painter.drawText(STAND_SIZE + 10, 11 * BOX_SIZE + 10,
+      painter.drawText(STAND_SIZE, 11 * BOX_SIZE,
+                       BOX_SIZE, BOX_SIZE, Qt::AlignCenter,
 		       QString("%1").arg(count));
   }
   for (unsigned int i = 0; i < osl::PieceStand::order.size(); i++)
@@ -181,10 +240,12 @@ AbstractBoard::paintEvent(QPaintEvent *)
       count--;
     osl::Piece p(osl::BLACK, osl::PieceStand::order[i], 0, osl::Square::STAND());
     if (count > 0)
-      painter.drawPixmap(STAND_SIZE + 10 + BOX_SIZE * (i + 1), 10 * BOX_SIZE + 10,
-			 pieceToImage(p));
+      painter.drawText(STAND_SIZE + BOX_SIZE * (i + 1), 10 * BOX_SIZE,
+                       BOX_SIZE, BOX_SIZE, Qt::AlignCenter,
+                       pieceString(p));
     if (count > 1)
-      painter.drawText(STAND_SIZE + 20 + BOX_SIZE * (i + 1), 11 * BOX_SIZE + 10,
+      painter.drawText(STAND_SIZE + BOX_SIZE * (i + 1), 11 * BOX_SIZE,
+                       BOX_SIZE, BOX_SIZE, Qt::AlignCenter,
 		       QString("%1").arg(count));
   }
   painter.end();
