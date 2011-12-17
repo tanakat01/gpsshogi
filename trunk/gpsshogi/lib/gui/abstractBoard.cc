@@ -133,7 +133,8 @@ void gpsshogi::gui::
 AbstractBoard::paintPiece(QPainter *painter, int x, int y, osl::Piece piece)
 {
   QString str = pieceString(piece);
-  if (piece.owner() == osl::WHITE)
+  if ((piece.owner() == osl::WHITE && !reversed()) ||
+      (piece.owner() == osl::BLACK && reversed()))
   {
     painter->save();
     painter->translate(x + BOX_SIZE, y + BOX_SIZE);
@@ -266,7 +267,8 @@ AbstractBoard::paintEvent(QPaintEvent *)
   }
   if (!selectedPiece.isEmpty())
   {
-    if (selectedPiece.owner() == osl::BLACK)
+    if ((selectedPiece.owner() == osl::BLACK && !reversed()) ||
+        (selectedPiece.owner() == osl::WHITE && reversed()))
     {
       painter.drawText((mousePoint.x() - 10) / scale_mult,
                        (mousePoint.y() + 10) / scale_mult,
