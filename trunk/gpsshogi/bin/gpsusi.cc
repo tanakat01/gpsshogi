@@ -19,6 +19,7 @@
 #include "osl/game_playing/weightTracer.h"
 #include "osl/game_playing/bookPlayer.h"
 #include "osl/game_playing/csaLogger.h"
+#include "osl/search/usiReporter.h"
 #include "osl/checkmate/dfpn.h"
 #include "osl/checkmate/dfpnParallel.h"
 #include "osl/eval/ml/openMidEndingEval.h"
@@ -39,6 +40,9 @@
 #include <boost/thread/mutex.hpp>
 #include <boost/program_options.hpp>
 #include <boost/foreach.hpp>
+#include <boost/algorithm/string/split.hpp>
+#include <boost/algorithm/string/classification.hpp>
+#include <boost/asio.hpp>
 namespace po = boost::program_options;
 #include <string>
 #include <sstream>
@@ -134,13 +138,14 @@ class StatefulPlayer
   boost::scoped_ptr<game_playing::ComputerPlayer> player;
   CArray<int,2> initial_time;
   Player my_turn;
+  std::ostream& os;
 public:
   mutable boost::mutex mutex;
   StatefulPlayer(const UsiState& initial_state,
 		 game_playing::ComputerPlayer *p,
-		 Player turn)
+		 Player turn, std::ostream& o)
     : usi_state(initial_state), state(initial_state.initial_state),
-      player(p), my_turn(turn)
+      player(p), my_turn(turn), os(o)
   {
     initial_time.fill(-1);
     if (csa_logger) {
@@ -211,11 +216,10 @@ public:
     }
     player->setRootIgnoreMoves(0, false);
     ignore_moves.clear();
-    OslConfig::resetRootWindow();
     std::string result = "bestmove " + record::usi::show(ret.move);
     {
       boost::mutex::scoped_lock lk(OslConfig::lock_io);
-      std::cout << result << "\n" << std::flush;
+      os << result << "\n" << std::flush;
     }
     if (is_verbose())
       std::cerr << "sent: " << result << "\n";
@@ -308,7 +312,7 @@ struct ThreadRun
 boost::scoped_ptr<UsiState> input_state;
 boost::scoped_ptr<boost::thread> search_thread;
 
-game_playing::ComputerPlayer *makePlayer(Player turn, const SimpleState&);
+game_playing::ComputerPlayer *makePlayer(Player turn, const SimpleState&, std::ostream&);
 Player input_turn() 
 {
   Player turn = input_state->initial_state.turn();
@@ -316,7 +320,7 @@ Player input_turn()
     turn = alt(input_state->moves.back().player());
   return turn;
 }
-void do_search()
+void do_search(std::ostream& os)
 {
   if (search_thread && input_state->isSuccessorOf(player->current())) {
     if (debug)
@@ -338,8 +342,8 @@ void do_search()
     csa_stream.reset(new std::ofstream(csa_file.c_str()));
     csa_logger.reset(new game_playing::CsaLogger(*csa_stream));
   } 
-  game_playing::ComputerPlayer *searcher = makePlayer(turn, input_state->initial_state);
-  player.reset(new StatefulPlayer(*input_state, searcher, turn));
+  game_playing::ComputerPlayer *searcher = makePlayer(turn, input_state->initial_state, os);
+  player.reset(new StatefulPlayer(*input_state, searcher, turn, os));
   search_thread.reset(new boost::thread(ThreadRun()));  
 
   boost::mutex::scoped_lock lk(go_stop_mutex);
@@ -389,7 +393,8 @@ struct GoMateThread
     }
   };
   double seconds;
-  explicit GoMateThread(double s) : seconds(s)
+  std::ostream& os;
+  explicit GoMateThread(double s, std::ostream& o) : seconds(s), os(o)
   {
   }
   void operator()();
@@ -402,7 +407,7 @@ void GoMateThread::operator()()
 #if (! defined ALLOW_KING_ABSENCE)
   if (state.kingSquare(state.turn()).isPieceStand()) {
     boost::mutex::scoped_lock lk(OslConfig::lock_io);
-    std::cout << "checkmate notimplemented\n";
+    os << "checkmate notimplemented\n";
     return;
   }
 #endif  
@@ -434,9 +439,9 @@ void GoMateThread::operator()()
     if (i % 4 == 0) {
       double memory = OslConfig::memoryUseRatio();
       boost::mutex::scoped_lock lk(OslConfig::lock_io);
-      std::cout << "info time " << static_cast<int>(elapsed*1000)
-		<< " nodes " << node_count << " nps " << static_cast<int>(node_count/elapsed)
-		<< " hashfull " << static_cast<int>(memory*1000) << "\n";
+      os << "info time " << static_cast<int>(elapsed*1000)
+	 << " nodes " << node_count << " nps " << static_cast<int>(node_count/elapsed)
+	 << " hashfull " << static_cast<int>(memory*1000) << "\n";
     }
     if ((seconds*0.94-elapsed)*1000 < 110 || stop_checkmate)
       break;
@@ -455,9 +460,9 @@ void GoMateThread::operator()()
     uint64_t node_count = dfpn.nodeCount();
     total += limit;
     boost::mutex::scoped_lock lk(OslConfig::lock_io);
-    std::cout << "info time " << static_cast<int>(elapsed*1000)
-	      << " nodes " << node_count << " nps " << static_cast<int>(node_count/elapsed)
-	      << " hashfull " << static_cast<int>(memory*1000) << "\n";
+    os << "info time " << static_cast<int>(elapsed*1000)
+       << " nodes " << node_count << " nps " << static_cast<int>(node_count/elapsed)
+       << " hashfull " << static_cast<int>(memory*1000) << "\n";
     if (result.isFinal() || elapsed >= seconds || memory > 0.9 || stop_checkmate)
       break;
     // estimate: total * std::min(seconds/elapsed, 1.0/memory)
@@ -470,28 +475,28 @@ void GoMateThread::operator()()
     std::cerr << "elapsed " << start.elapsedSeconds() << "\n";
   if (! result.isFinal()) {
     boost::mutex::scoped_lock lk(OslConfig::lock_io);
-    std::cout << "checkmate timeout\n" << std::flush;
+    os << "checkmate timeout\n" << std::flush;
     return;
   }
   if (! result.isCheckmateSuccess()) {
     boost::mutex::scoped_lock lk(OslConfig::lock_io);
-    std::cout << "checkmate nomate\n" << std::flush;
+    os << "checkmate nomate\n" << std::flush;
 ;
     return;
   }
   boost::mutex::scoped_lock lk(OslConfig::lock_io);
-  std::cout << "checkmate";
+  os << "checkmate";
   for (size_t i=0; i<pv.size(); ++i)
-    std::cout << " " << record::usi::show(pv[i]);
-  std::cout << "\n" << std::flush;
+    os << " " << record::usi::show(pv[i]);
+  os << "\n" << std::flush;
 }
 
-void do_checkmate(double seconds)
+void do_checkmate(double seconds, std::ostream& os)
 {
-  boost::shared_ptr<boost::thread> (new boost::thread(GoMateThread(seconds)));
+  boost::shared_ptr<boost::thread> (new boost::thread(GoMateThread(seconds, os)));
 }
 
-void play_by_book(int depth_limit)
+void play_by_book(int depth_limit, std::ostream& os)
 {
   static osl::record::opening::WeightedBook book(OslConfig::openingBook());
   if (HashKey(input_state->initial_state)
@@ -511,7 +516,7 @@ void play_by_book(int depth_limit)
 	  && (! state.isIllegal(best_move))) {
 	boost::mutex::scoped_lock lk(OslConfig::lock_io);
 	std::string result = "bestmove " + record::usi::show(best_move);
-	std::cout << result << "\n" << std::flush;
+	os << result << "\n" << std::flush;
 	if (is_verbose())
 	  std::cerr << "sent: " << result << "\n";
 	return;
@@ -519,19 +524,19 @@ void play_by_book(int depth_limit)
     }
   }
   boost::mutex::scoped_lock lk(OslConfig::lock_io);
-  std::cout << "bestmove pass\n" << std::flush;
+  os << "bestmove pass\n" << std::flush;
   if (is_verbose())
     std::cerr << "sent: " << "bestmove pass\n";
 }
 
-void play_declare_win()
+void play_declare_win(std::ostream& os)
 {
   const bool can_declare_win
     = EnterKing::canDeclareWin(input_state->currentState());
   const std::string msg = std::string("bestmove ")
     + (can_declare_win ? "win" : "pass") + "\n" ;
   boost::mutex::scoped_lock lk(OslConfig::lock_io);
-  std::cout << msg << std::flush;
+  os << msg << std::flush;
   if (is_verbose())
     std::cerr << "sent: " << msg;
 }
@@ -553,17 +558,17 @@ MoveVector generate_good_moves()
   return normal_or_win_or_draw;
 }
 
-void genmove()
+void genmove(std::ostream& os)
 {
   MoveVector moves = generate_good_moves();
   boost::mutex::scoped_lock lk(OslConfig::lock_io);
-  std::cout << "genmove";
+  os << "genmove";
   BOOST_FOREACH(Move move, moves)
-    std::cout << " " << record::usi::show(move);
-  std::cout << "\n";
+    os << " " << record::usi::show(move);
+  os << "\n";
 }
 
-void genmove_probability(int limit)
+void genmove_probability(int limit, std::ostream& os)
 {
   game_playing::GameState gstate(input_state->initial_state);
   BOOST_FOREACH(Move m, input_state->moves) 
@@ -594,33 +599,33 @@ void genmove_probability(int limit)
       moves[i].setLogProb(moves[i-1].logProb()+1);
   MoveVector good_moves = generate_good_moves();
   boost::mutex::scoped_lock lk(OslConfig::lock_io);
-  std::cout << "genmove_probability";
+  os << "genmove_probability";
   BOOST_FOREACH(MoveLogProb move, moves)
     if (good_moves.isMember(move.move()))
-      std::cout << " " << record::usi::show(move.move()) << " " << move.logProb();
-  std::cout << "\n";
+      os << " " << record::usi::show(move.move()) << " " << move.logProb();
+  os << "\n";
 }
 
-void csashow()
+void csashow(std::ostream& os)
 {
   NumEffectState state(input_state->currentState());
   boost::mutex::scoped_lock lk(OslConfig::lock_io);
-  std::cout << state;
-  std::cout << "csashowok\n";
+  os << state;
+  os << "csashowok\n";
 }
 
-void csamove(std::string str)
+void csamove(std::string str, std::ostream& os)
 {
   const NumEffectState state(input_state->currentState());
   const Move move = record::usi::strToMove(str, state);
   boost::mutex::scoped_lock lk(OslConfig::lock_io);
-  std::cout << "csamove " << record::csa::show(move) << "\n";
+  os << "csamove " << record::csa::show(move) << "\n";
 }
 
 /**
  * Convert a usi moves string to a ki2 (Kanji) moves string. 
  */
-void ki2moves(const std::string& moves_str)
+void ki2moves(const std::string& moves_str, std::ostream& os)
 {
   NumEffectState state(input_state->currentState());
   vector<Move> moves;
@@ -642,13 +647,13 @@ void ki2moves(const std::string& moves_str)
                                             input_state->currentState(),
                                             last_move);
   boost::mutex::scoped_lock lk(OslConfig::lock_io);
-  std::cout << "ki2moves " << out << "\n";
+  os << "ki2moves " << out << "\n";
 }
 
 /**
  * Outputs the number of moves and the last move in the ki2 format.
  */
-void ki2currentinfo()
+void ki2currentinfo(std::ostream& os)
 {
   Move last_last_move, last_move;
   if (1 <= input_state->moves.size()) {
@@ -663,14 +668,14 @@ void ki2currentinfo()
     const std::string out = record::ki2::show(last_move,
                                               input_state->currentState(),
                                               last_last_move);
-    std::cout << "ki2currentinfo " << input_state->moves.size() <<
-                 " " << out << "\n";
+    os << "ki2currentinfo " << input_state->moves.size() <<
+      " " << out << "\n";
   } else {
-    std::cout << "ki2currentinfo\n";
+    os << "ki2currentinfo\n";
   }
 }
 
-void isValidPosition(const std::string& line)
+void isValidPosition(const std::string& line, std::ostream& os)
 {
   std::string out = "invalid";
   if (line.find("position") == 0) {
@@ -685,7 +690,7 @@ void isValidPosition(const std::string& line)
     }
   }
   boost::mutex::scoped_lock lk(OslConfig::lock_io);
-  std::cout << out << "\n";
+  os << out << "\n";
 }
 
 std::string make_filename()
@@ -1006,37 +1011,37 @@ void play(std::istream& is, std::ostream& os)
       std::istringstream is(line.substr(std::string("genmove_probability").size()));
       if (is >> value)
 	limit = value;
-      genmove_probability(limit);
+      genmove_probability(limit, os);
       continue;
     }
     if (line.find("genmove") == 0) {
-      genmove();
+      genmove(os);
       continue;
     }
     if (line.find("csashow") == 0) {
-      csashow();
+      csashow(os);
       continue;
     }
     if (line.find("csamove ") == 0) {
-      csamove(line.substr(8));
+      csamove(line.substr(8), os);
       continue;
     }
     if (line.find("ki2moves ") == 0) {
-      ki2moves(line.substr(9));
+      ki2moves(line.substr(9), os);
       continue;
     }
     if (line.find("ki2currentinfo") == 0) {
-      ki2currentinfo();
+      ki2currentinfo(os);
       continue;
     }
     if (line.find("isvalidposition ") == 0) {
-      isValidPosition(line.substr(16));
+      isValidPosition(line.substr(16), os);
       continue;
     }
     if (line.find("echo ") == 0) {
       boost::mutex::scoped_lock lk(OslConfig::lock_io);
-      std::cout << line.substr(5) << "\n";
-      std::cerr << line.substr(5) << "\n";
+      os << line.substr(5) << "\n";
+      os << line.substr(5) << "\n";
       continue;
     }
 
@@ -1082,7 +1087,7 @@ void play(std::istream& is, std::ostream& os)
 	last_go_is_checkmate = true;
 	OslConfig::setDfpnMaxDepth(1600);
       }
-      do_checkmate(seconds);
+      do_checkmate(seconds, os);
       continue;
     }
     if (line.find("go book") == 0) {
@@ -1090,11 +1095,11 @@ void play(std::istream& is, std::ostream& os)
       std::istringstream is(line.substr(std::string("go book").size()));
       if (is >> value)
 	limit = value;
-      play_by_book(limit);
+      play_by_book(limit, os);
       continue;
     }
     if (line.find("go declare_win") == 0) {
-      play_declare_win();
+      play_declare_win(os);
       continue;
     }
     if (line.find("go window ") == 0) {
@@ -1134,9 +1139,8 @@ void play(std::istream& is, std::ostream& os)
 	}
       }
       byoyomi_extension = byoyomi;
-      OslConfig::setRootWindow(alpha, beta);
       suspend_reading = true;
-      do_search();
+      do_search(os);
       boost::mutex::scoped_lock lk(go_stop_mutex);
       ++go_count;
       continue;
@@ -1169,7 +1173,7 @@ void play(std::istream& is, std::ostream& os)
 	byoyomi_extension = 0;
       }
       suspend_reading = true;
-      do_search();
+      do_search(os);
       boost::mutex::scoped_lock lk(go_stop_mutex);
       ++go_count;
       continue;
@@ -1290,13 +1294,13 @@ void play(std::istream& is, std::ostream& os)
       }
       if (ok) {
 	boost::mutex::scoped_lock lk(OslConfig::lock_io);
-	std::cout << "position "
-		  << record::usi::show(input_state->initial_state)
-		  << " moves";
+	os << "position "
+	   << record::usi::show(input_state->initial_state)
+	   << " moves";
 	BOOST_FOREACH(Move move, input_state->moves)
-	  std::cout << " " << record::usi::show(move);
-	std::cout << "\n";
-	std::cout << "openok\n";	
+	  os << " " << record::usi::show(move);
+	os << "\n";
+	os << "openok\n";	
       }
       if (! ok)
 	std::cerr << "open failed " << line << "\n";
@@ -1320,7 +1324,7 @@ int main(int argc, char **argv)
 {
   int num_benchmark, benchmark_seconds;
   po::options_description options("Options");
-  std::string input_file;
+  std::string io_stream;
 #ifndef MINIMAL
   unsigned int eval_random;
 #endif
@@ -1339,7 +1343,7 @@ int main(int argc, char **argv)
      po::value<int>(&benchmark_seconds)->default_value(30),
      "seconds for benchmark")
     ("profile", "profile mode (run in 1 thread even when OSL_SMP is defined)")
-    ("read-from-file", po::value<std::string>(&input_file)->default_value(""), "input for debug")
+    ("io-stream", po::value<std::string>(&io_stream)->default_value(""), "input for debug")
     ("book-width", 
      po::value<int>(&book_width)->default_value(book_width),
      "relative width of book")
@@ -1453,10 +1457,22 @@ int main(int argc, char **argv)
 #endif
   setvbuf(stdout, NULL, _IONBF, 0);
   setvbuf(stdin, NULL, _IONBF, 0);
-  if (input_file != "") 
+  if (io_stream.find("tcp:") == 0
+      && std::count(io_stream.begin(), io_stream.end(), ':') == 2) {
+    std::vector<std::string> elements;
+    boost::algorithm::split(elements, io_stream, boost::algorithm::is_any_of(":"));
+    assert(elements.size() == 3);
+    boost::asio::ip::tcp::iostream s(elements[1], elements[2]);
+    if (! s) {
+      std::cerr << "connection failed\n";
+      return 1;
+    }
+    play(s, s);
+  }
+  else if (io_stream != "") 
   {
     read_from_file = true;
-    std::ifstream is(input_file.c_str());
+    std::ifstream is(io_stream.c_str());
     play(is, std::cout);
   }
   else 
@@ -1477,7 +1493,7 @@ bool ThreadRun::goodAlignment()
   return true;
 }
 
-game_playing::ComputerPlayer *makePlayer(Player turn, const SimpleState& initial_state)
+game_playing::ComputerPlayer *makePlayer(Player turn, const SimpleState& initial_state, std::ostream& os)
 {
   static osl::record::opening::WeightedBook book(OslConfig::openingBook());
   game_playing::SearchPlayer *search_player = new game_playing::AlphaBeta2OpenMidEndingEvalPlayer;
@@ -1499,6 +1515,9 @@ game_playing::ComputerPlayer *makePlayer(Player turn, const SimpleState& initial
   if (node_count_hard_limit)
     search_player->setNodeCountHardLimit(node_count_hard_limit);
 #endif
+  const bool extended_usi = OslConfig::usiMode() == OslConfig::ExtendedUSI;
+  search_player->addMonitor
+    (boost::shared_ptr<SearchMonitor>(new UsiMonitor(extended_usi, os)));
   bool use_book = book_depth > 0;
   {
     const SimpleState usual(HIRATE);
