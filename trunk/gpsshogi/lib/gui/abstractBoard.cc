@@ -268,15 +268,17 @@ AbstractBoard::paintEvent(QPaintEvent *)
   {
     if (selectedPiece.owner() == osl::BLACK)
     {
-      painter.drawText(mousePoint.x() - 10, mousePoint.y() + 10,
+      painter.drawText((mousePoint.x() - 10) / scale_mult,
+                       (mousePoint.y() + 10) / scale_mult,
                        pieceString(selectedPiece));
     }
     else
     {
       painter.save();
-      painter.translate(mousePoint.x() + 10, mousePoint.y() + 10);
+      painter.translate((mousePoint.x() + 10) / scale_mult,
+                        (mousePoint.y() + 10) / scale_mult);
       painter.rotate(180);
-      painter.drawText(0, 10, pieceString(selectedPiece));
+      painter.drawText(0, 10 / scale_mult, pieceString(selectedPiece));
       painter.restore();
     }
   }

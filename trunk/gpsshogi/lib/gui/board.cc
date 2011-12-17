@@ -29,9 +29,11 @@ gpsshogi::gui::Board::Board(const osl::state::NumEffectState& state,
 void gpsshogi::gui::
 Board::mousePressEvent(QMouseEvent *e)
 {
+  const int x = e->x() / scale_mult;
+  const int y = e->y() / scale_mult;
   if (!allowManualMovement)
     return;
-  osl::Square pos = getSquare(e->x(), e->y());
+  osl::Square pos = getSquare(x, y);
   if (!pos.isValid())
     return;
   if (! pos.isPieceStand())
@@ -45,15 +47,15 @@ Board::mousePressEvent(QMouseEvent *e)
     int pieceNum = -1;
     if (((state.turn() == osl::BLACK && senteView)
 	 || (state.turn() == osl::WHITE && !senteView))
-	&& BLACK_STAND_X <= e->x() && e->x() <= BLACK_STAND_X + BOX_SIZE)
+	&& BLACK_STAND_X <= x && y <= BLACK_STAND_X + BOX_SIZE)
     {
-      pieceNum = (e->y() - BOX_SIZE * 2) / BOX_SIZE;
+      pieceNum = (y - BOX_SIZE * 2) / BOX_SIZE;
     }
     if (((state.turn() == osl::WHITE && senteView)
 	 || (state.turn() == osl::BLACK && !senteView))
-	&& 0 <= e->x() && e->x() <= 0 + BOX_SIZE)
+	&& 0 <= x && x <= 0 + BOX_SIZE)
     {
-      pieceNum = 9 - (e->y() / BOX_SIZE);
+      pieceNum = 9 - (y / BOX_SIZE);
     }
     if (0 <= pieceNum && pieceNum < (int)osl::PieceStand::order.size())
     {
@@ -80,9 +82,11 @@ Board::mousePressEvent(QMouseEvent *e)
 void gpsshogi::gui::
 Board::mouseReleaseEvent(QMouseEvent *e)
 {
+  const int x = e->x() / scale_mult;
+  const int y = e->y() / scale_mult;
   if (!selectedPiece.isEmpty())
   {
-    osl::Square pos = getSquare(e->x(), e->y());
+    osl::Square pos = getSquare(x, y);
     if (pos.isValid() && pos.isOnBoard() && pieceAt(pos).ptype() != osl::KING)
     {
       osl::Move mv = osl::Move::INVALID();
@@ -207,6 +211,7 @@ osl::Piece gpsshogi::gui::Board::getStandPiece(osl::Player p, osl::Ptype ptype)
 void gpsshogi::gui::Board::paintEvent(QPaintEvent *pe)
 {
   QPainter painter(this);
+  painter.scale(scale_mult, scale_mult);
   if (effect != NONE)
   {
     osl::state::NumEffectState nState(state);
