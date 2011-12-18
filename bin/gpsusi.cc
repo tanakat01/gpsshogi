@@ -900,6 +900,27 @@ void setOption(std::string& line)
   write_config_file();
 }
 
+void do_stop() 
+{
+  {
+    boost::mutex::scoped_lock lk(go_stop_mutex);
+    if (go_count <= bestmove_count) {
+      std::cerr << "warning stop ignored (go " << go_count
+		<< " times, bestmove " << bestmove_count << " times)\n";
+      return;
+    }
+  }
+  if (last_go_is_checkmate)
+    stop_checkmate = true;
+  else {
+    player->stopSearchNow();
+    player->needRestartNext();
+  }
+  boost::mutex::scoped_lock lk(go_stop_mutex);
+  while (go_count > bestmove_count)
+    go_stop_condition.wait(lk);
+}
+
 #ifdef _WIN32
 void play(std::istream& is, std::ostream& os) __attribute__((noinline, force_align_arg_pointer));
 #endif
@@ -974,23 +995,7 @@ void play(std::istream& is, std::ostream& os)
     if (line.find("usinewgame") == 0)
       continue;
     if (line.find("stop") == 0) {
-      {
-	boost::mutex::scoped_lock lk(go_stop_mutex);
-	if (go_count <= bestmove_count) {
-	  std::cerr << "warning stop ignored (go " << go_count
-		    << " times, bestmove " << bestmove_count << " times)\n";
-	  continue;
-	}
-      }
-      if (last_go_is_checkmate)
-	stop_checkmate = true;
-      else {
-	player->stopSearchNow();
-	player->needRestartNext();
-      }
-      boost::mutex::scoped_lock lk(go_stop_mutex);
-      while (go_count > bestmove_count)
-	go_stop_condition.wait(lk);
+      do_stop();
       continue;
     }
     if (line.find("quit") == 0) {
@@ -1310,14 +1315,18 @@ void play(std::istream& is, std::ostream& os)
   }
   if (read_from_file) {
     std::cerr << "end of input\n";
-    boost::this_thread::sleep(boost::posix_time::seconds(60));
-    if (search_thread) {
-      queue.push(Move());
-      search_thread->join();
-    }
   } else {
-    std::cerr << "stdin closed\n";
+    std::cerr << "input stream closed\n";
   }
+  const int sleep_seconds = 10;
+  std::cerr << "--- trying safe shutdown in "
+	    << sleep_seconds << "s. ---\n";
+  do_stop();
+  if (search_thread) {
+    queue.push(Move());
+    search_thread->join();
+  }
+  boost::this_thread::sleep(boost::posix_time::seconds(sleep_seconds));
 }
 
 int main(int argc, char **argv)
@@ -1458,16 +1467,25 @@ int main(int argc, char **argv)
   setvbuf(stdout, NULL, _IONBF, 0);
   setvbuf(stdin, NULL, _IONBF, 0);
   if (io_stream.find("tcp:") == 0
-      && std::count(io_stream.begin(), io_stream.end(), ':') == 2) {
-    std::vector<std::string> elements;
-    boost::algorithm::split(elements, io_stream, boost::algorithm::is_any_of(":"));
-    assert(elements.size() == 3);
-    boost::asio::ip::tcp::iostream s(elements[1], elements[2]);
-    if (! s) {
-      std::cerr << "connection failed\n";
-      return 1;
+      && std::count(io_stream.begin(), io_stream.end(), ':') == 2)
+  {
+    std::vector<std::string> args;
+    boost::algorithm::split(args, io_stream, boost::algorithm::is_any_of(":"));
+    assert(args.size() == 3);
+    while (1) {
+      std::cerr << "connecting " << std::flush;
+      using boost::asio::ip::tcp;
+      boost::scoped_ptr<tcp::iostream> s
+	(new tcp::iostream(args[1], args[2]));
+      while (! *s) {
+	std::cerr << "." << std::flush;
+	boost::this_thread::sleep(boost::posix_time::seconds(15));
+	s.reset(new tcp::iostream(args[1], args[2]));
+      }
+      std::cerr << "\n" << std::flush;
+      play(*s, *s);
+      // fall back to reconnect in case of server down
     }
-    play(s, s);
   }
   else if (io_stream != "") 
   {
