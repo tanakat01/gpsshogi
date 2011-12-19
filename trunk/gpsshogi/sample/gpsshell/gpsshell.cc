@@ -93,6 +93,8 @@ int parseCommandLine(int argc, char **argv,
                 "Specify three comma-separated colors to show colorful pieces for BLACK, WHITE and the last move, respectively. eX. --color blue,brown,red")
     ("stdin",   bp::value<std::string>(),
                 "Read a file from a specified type from the stdin.")
+    ("eval-data",   bp::value<std::string>(),
+                "data for evaluation function.")
     ("version", "Show version information")
     ("help,h",  "Show help message");
   bp::positional_options_description p;
@@ -180,15 +182,18 @@ int main(int argc, char **argv)
 #ifndef MINIMAL_GPSSHELL
   Poco::Net::HTTPStreamFactory::registerFactory();
 #endif
-  osl::eval::ProgressEval::setUp();
-  osl::eval::ml::OpenMidEndingEval::setUp();
-  osl::progress::ml::NewProgress::setUp();
-  board.reset(new gpsshell::Board());
-
   namespace bp = boost::program_options;
   bp::variables_map vm;
   if (!parseCommandLine(argc, argv, vm))
     exit(1);
+
+  osl::eval::ProgressEval::setUp();
+  if (vm.count("eval-data"))
+    osl::eval::ml::OpenMidEndingEval::setUp(vm["eval-data"].as<std::string>().c_str());
+  else
+    osl::eval::ml::OpenMidEndingEval::setUp();
+  osl::progress::ml::NewProgress::setUp();
+  board.reset(new gpsshell::Board());
   
   const static size_t max_stored_commands = 32;
   boost::filesystem::path readline_home;
