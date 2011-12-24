@@ -42,7 +42,7 @@ void explain(const osl::NumEffectState& state, const osl::annotate::AnalysesResu
   {
     using namespace osl::record;
     japanese_euc += (state.turn() == BLACK) ? K_BLACK : K_WHITE;
-    japanese_euc += K_KING + "は危険になってきたが";
+    japanese_euc += K_KING "は危険になってきたが";
     english += (state.turn() == BLACK) ? "Sente" : "Gote";
     english += "'s king seems to be in danger, ";
     if (shared.threatmate == False)
@@ -65,7 +65,7 @@ void explain(const osl::NumEffectState& state, const osl::annotate::AnalysesResu
       japanese_euc += "王手を回避して，";
     }
     japanese_euc += (state.turn() == BLACK) ? K_BLACK : K_WHITE;
-    japanese_euc += K_KING + "は";
+    japanese_euc += K_KING "は";
     japanese_euc += record::ki2::show(shared.threatmate_move, state) + "(以下)の詰めろ． ";
     english += (state.turn() == BLACK) ? "Sente" : "Gote";
     english += " is in threatmate (" + record::psn::showXP(shared.threatmate_move) + ").  ";
@@ -111,7 +111,7 @@ void explain(const osl::NumEffectState& state, const osl::annotate::AnalysesResu
       japanese_euc += "のいずれか";
     japanese_euc += "を渡すと";
     japanese_euc += (state.turn() == BLACK) ? K_BLACK : K_WHITE;
-    japanese_euc += K_KING + "に詰が発生． ";
+    japanese_euc += K_KING "に詰が発生． ";
     english += (state.turn() == BLACK) ? "Sente" : "Gote";
     english += " would be in threatmate if ";
     english += (state.turn() == BLACK) ? "Gote" : "Sente";
@@ -146,7 +146,7 @@ void explain(const osl::NumEffectState& state, const osl::annotate::AnalysesResu
     japanese_euc += (state.turn() == BLACK) ? K_WHITE : K_BLACK;
     japanese_euc += "の持駒であれば";
     japanese_euc += (state.turn() == BLACK) ? K_BLACK : K_WHITE;
-    japanese_euc += K_KING + "に詰がある． ";
+    japanese_euc += K_KING "に詰がある． ";
     const std::string turn = (state.turn() == BLACK) ? "Sente" : "Gote";
     english += turn;
     english += " will be in threatmate if the opponent captures ";
