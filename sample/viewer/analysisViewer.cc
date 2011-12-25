@@ -857,7 +857,7 @@ const osl::search::SimpleHashRecord *AnalysisViewer::selectedRecord()
 
 void AnalysisViewer::openMoves(const QModelIndex &index)
 {
-  QVariant v = pvModel->data(index, PvModel::FirstMoveRole);
+  QVariant v = sortedPvModel->data(index, PvModel::FirstMoveRole);
   osl::Move move = osl::Move::makeDirect(v.toInt());
 
   for (SearchMoveTreeItem *child = (SearchMoveTreeItem *)moveTree->firstChild();
