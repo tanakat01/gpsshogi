@@ -338,7 +338,7 @@ AbstractBoard::getPiece(int x, int y)
   }
   else if (STAND_SIZE <= x &&
 	   x <= STAND_SIZE + BOX_SIZE * ((int)osl::PieceStand::order.size()  + 1) &&
-	   y >= 10 * BOX_SIZE && y <= 11 * BOX_SIZE)
+	   y >= 9 * BOX_SIZE && y <= 11 * BOX_SIZE)
   {
     if (x <= STAND_SIZE + BOX_SIZE)
     {
