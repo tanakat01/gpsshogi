@@ -100,6 +100,7 @@ void gpsshogi::gui::EditBoard2::mousePressEvent(QMouseEvent *e)
   selectedPiece = piece;
   if (!selectedPiece.isEmpty())
   {
+    mousePoint = e->pos();
     update();
   }
 }
