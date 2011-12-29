@@ -21,24 +21,13 @@ QMAKE_LIBDIR += $$GPSSHOGIGUI
 LIBS += -lgpsshogigui -lboost_thread$$BOOST_POSTFIX_MT -lboost_system$$BOOST_POSTFIX_MT
 LIBS += $$ADDITIONAL_LIBS
 
-qt_version = $$[QT_VERSION]
-qt4 = $$find(qt_version, "^4")
 CONFIG -= debug
-count (qt4, 1) {
-  QT += qt3support xml network
-  RESOURCES = viewer.qrc
-  # FIXME
-  FORMS += searchdialog4.ui kisendialog4.ui networkdialog4.ui
-  HEADERS += httpwindow.h
-  SOURCES += httpwindow.cpp
-} else {
-  IMAGES += images/forward.png images/backward.png images/beginning.png \
-          images/close.png images/end.png
-  INTERFACES += searchdialog.ui quiescencesearchdialog.ui kisendialog.ui networkdialog.ui
-#  Modules that are still not QT4 ready
-QT3_ONLY_HEADERS = boardEditor.h
-QT3_ONLY_SOURCES = boardEditor.cc
-}
+QT += qt3support xml network
+RESOURCES = viewer.qrc
+# FIXME
+FORMS += searchdialog4.ui kisendialog4.ui networkdialog4.ui
+HEADERS += httpwindow.h
+SOURCES += httpwindow.cpp
 
 # Input
 HEADERS += mainwindow.h viewer.h moveList.h analysisViewer.h checkmateViewer.h \
@@ -60,9 +49,3 @@ SOURCES += main.cc mainwindow.cc viewer.cc moveList.cc analysisViewer.cc \
         kifuFile.cc boardEditor2.cc evalDebug.cc clickableLabel.cc\
         pvModel.cc kisenModel.cc $$QT3_ONLY_SOURCES
 TRANSLATIONS = viewer_ja.ts
-!isEmpty(NTESUKI) {
-  FORMS3 += ntesukisearchdialog.ui
-  HEADERS += ntesukiViewer.h
-  SOURCES += ntesukiViewer.cc
-  DEFINES += ENABLE_NTESUKI
-}

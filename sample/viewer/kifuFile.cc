@@ -15,10 +15,8 @@
 #include <qstringlist.h>
 #include <qtextcodec.h>
 #include <qregexp.h>
-#if QT_VERSION >= 0x040000
-#  include <QDateTime>
-#  include <QTextStream>
-#endif
+#include <QDateTime>
+#include <QTextStream>
 
 #include <sstream>
 

@@ -2,9 +2,6 @@
 #include "tabchild.h"
 #include "analysisViewer.h"
 #include "checkmateViewer.h"
-#ifdef ENABLE_NTESUKI
-#include "ntesukiViewer.h"
-#endif
 #include "kifuViewer.h"
 #include "quiescenceViewer.h"
 #include "networkViewer.h"
@@ -16,11 +13,7 @@
 #include "evalDebug.h"
 #include "kisenModel.h"
 
-#if QT_VERSION < 0x040000
-#include "boardEditor.h"
-#else
 #include "httpwindow.h"
-#endif
 #include "boardEditor2.h"
 
 #include "osl/search/simpleHashTable.h"
@@ -58,26 +51,14 @@ Viewer::Viewer(QWidget *parent, const char *name)
   analysisViewer = 0;
   checkmateViewer = new CheckmateViewer(this);
   addTab(checkmateViewer, "Check Search");
-#ifdef ENABLE_NTESUKI
-  ntesukiViewer = new NtesukiViewer(this);
-  addTab(ntesukiViewer, "Ntesuki Search");
-#endif
   quiescenceViewer = new QuiescenceViewer(this);
   addTab(quiescenceViewer, "Quiescence Search");
   networkViewer = new NetworkViewer(this);
   addTab(networkViewer, "Network");
-#if QT_VERSION < 0x040000
-  boardEditor = new BoardEditor(this);
-  addTab(boardEditor, "Edit");
-#endif
   editor = new BoardEditor2(this);
   addTab(editor, "Edit Board");
 
-#if QT_VERSION >= 0x040000
   QPixmap close = QPixmap(":/images/close.png");
-#else
-  QPixmap close = QPixmap::fromMimeSource("close.png");
-#endif
 
   QPushButton *closeButton = new QPushButton(close, "", this);
   setCornerWidget(closeButton);
@@ -90,19 +71,10 @@ Viewer::Viewer(QWidget *parent, const char *name)
 	  this, SIGNAL(analyzeOnlineDisabled()));
   connect(checkmateViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
-#ifdef ENABLE_NTESUKI
-  connect(ntesukiViewer, SIGNAL(statusChanged()),
-	  this, SIGNAL(statusChanged()));
-#endif
   connect(quiescenceViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
   connect(networkViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
-#if QT_VERSION < 0x040000
-  connect(boardEditor, SIGNAL(statusChanged()),
-	  this, SIGNAL(statusChanged()));
-#endif
-
   connect(closeButton, SIGNAL(clicked()),
 	  this, SLOT(closeTab()));
   connect(this, SIGNAL(currentChanged(QWidget *)),
@@ -379,7 +351,6 @@ void Viewer::watchFile(bool enable)
 
 void Viewer::openUrl(bool reload)
 {
-#if QT_VERSION >= 0x040000
   HttpWindow *http = new HttpWindow(this, reload);
   http->show();
   if (http->exec() == QDialog::Accepted)
@@ -395,7 +366,6 @@ void Viewer::openUrl(bool reload)
       open(filename);
     kifuViewer->toLastState();
   }
-#endif
 }
 
 void Viewer::openUrl()
@@ -561,16 +531,6 @@ void Viewer::checkmateSimulation()
   bool success = checkmateViewer->analyze(child->getState(), 0);
   if (success)
     showPage(checkmateViewer);
-}
-
-void Viewer::ntesukiSearch()
-{
-#ifdef ENABLE_NTESUKI
-  TabChild *child = (TabChild *)currentPage();
-  bool success = ntesukiViewer->analyze(child->getState());
-  if (success)
-    showPage(ntesukiViewer);
-#endif
 }
 
 void Viewer::quiescenceSearch()
@@ -797,14 +757,14 @@ void Viewer::kifuAnalyze()
 
 void Viewer::resetIcon()
 {
-#if QT_VERSION >= 0x040000 && (defined(__APPLE__) || defined(__FreeBSD__))
+#if defined(__APPLE__) || defined(__FreeBSD__)
   qApp->setWindowIcon(QIcon(":/images/icon.png"));
 #endif
 }
 
 void Viewer::setChatIcon()
 {
-#if QT_VERSION >= 0x040000 && (defined(__APPLE__) || defined(__FreeBSD__))
+#if defined(__APPLE__) || defined(__FreeBSD__)
   qApp->setWindowIcon(QIcon(":/images/icon-chat.png"));
 #endif
 }

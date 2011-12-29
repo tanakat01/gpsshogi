@@ -20,9 +20,6 @@ class NtesukiViewer;
 class KifuViewer;
 class QuiescenceViewer;
 class NetworkViewer;
-#if QT_VERSION < 0x040000
-class BoardEditor;
-#endif
 class BoardEditor2;
 class QPixmap;
 
@@ -84,7 +81,6 @@ public slots:
   void checkmateSearch();
   void altCheckmateSearch();
   void checkmateSimulation();
-  void ntesukiSearch();
   void quiescenceSearch();
   void quiescenceSearchHalf();
   void piecePairDialog();
@@ -126,9 +122,6 @@ private:
   QuiescenceViewer *quiescenceViewer;
   KifuViewer *kifuViewer;
   NetworkViewer *networkViewer;
-#if QT_VERSION < 0x040000
-  BoardEditor *boardEditor;
-#endif
   BoardEditor2 *editor;
 
   bool chatIcon;

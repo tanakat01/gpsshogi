@@ -7,9 +7,7 @@
 #include <qstatusbar.h>
 #include <qtooltip.h>
 
-#if QT_VERSION >= 0x040000
-#  include "httpwindow.h"
-#endif
+#include "httpwindow.h"
 
 #include "viewer.h"
 #include "copyLabel.h"
@@ -65,7 +63,6 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 	viewer->openUsi(fileName);
       }
     }
-#if QT_VERSION >= 0x040000
     else if (strcmp("-url", qApp->argv()[i]) == 0)
     {
       if (i + 1 < qApp->argc() && qApp->argv()[i + 1][0] != '-')
@@ -74,7 +71,6 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 	viewer->reloadUrl();
       }
     }
-#endif
   }
 
   QMenu *fileMenu = menuBar()->addMenu(tr("&File"));
@@ -204,11 +200,6 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(altCheckmateAction, SIGNAL(activated()), viewer, SLOT(altCheckmateSearch()));
   altCheckmateAction->addTo(analysisMenu);
 
-#ifdef ENABLE_NTESUKI
-  QAction *ntesukiAction = new QAction(tr("&Ntesuki Search"), this);
-  connect(ntesukiAction, SIGNAL(activated()), viewer, SLOT(ntesukiSearch()));
-  ntesukiAction->addTo(analysisMenu);
-#endif
 #ifndef OSL_PUBLIC_RELEASE
   QAction *quiescenceHalfAction = new QAction(tr("Q&uiescence Search Half Depth"), this);
   connect(quiescenceHalfAction, SIGNAL(activated()), viewer, SLOT(quiescenceSearchHalf()));
