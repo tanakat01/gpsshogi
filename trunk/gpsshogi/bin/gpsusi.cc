@@ -9,7 +9,6 @@
 
 #include "osl/record/usi.h"
 #include "osl/record/opening/openingBook.h"
-#include "osl/record/csaRecord.h"
 #include "osl/record/csaIOError.h"
 #include "osl/state/numEffectState.h"
 #include "osl/game_playing/usiState.h"
@@ -26,15 +25,15 @@
 #include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/eval/progressEval.h"
 #include "osl/rating/featureSet.h"
-#include "osl/misc/pointerQueue.h"
-#include "osl/misc/ctime.h"
-#include "osl/misc/ncores.h"
 #include "osl/progress/ml/newProgress.h"
 #include "osl/move_generator/legalMoves.h"
 #include "osl/move_probability/featureSet.h"
 #include "osl/oslConfig.h"
 #include "osl/sennichite.h"
 #include "osl/enter_king/enterKing.h"
+#include "osl/misc/pointerQueue.h"
+#include "osl/misc/ctime.h"
+#include "osl/misc/ncores.h"
 #include <boost/scoped_ptr.hpp>
 #include <boost/thread/thread.hpp>
 #include <boost/thread/mutex.hpp>
@@ -856,7 +855,7 @@ void play(std::istream& is, std::ostream& os)
 
     if (line.find("position") == 0) {
       try {
-	record::usi::parse(line.substr(8), input_state->initial_state, input_state->moves);
+	input_state->parseUsi(line);
 	if (is_verbose())
 	  std::cerr << "new position " << input_state->moves.size()
 		    << " " << line << "\n";
@@ -880,7 +879,7 @@ void play(std::istream& is, std::ostream& os)
     if (line.find("go mate") == 0) {
       double seconds = 60, millisec;
       std::string option;
-      std::istringstream is(line.substr(std::string("go mate").size()));
+      std::istringstream is(line.substr(strlen("go mate")));
       if (is >> millisec)
 	seconds = std::max(std::min(seconds, millisec/1000.0), 0.5);
       {
@@ -894,7 +893,7 @@ void play(std::istream& is, std::ostream& os)
     }
     if (line.find("go book") == 0) {
       int limit = book_depth, value;
-      std::istringstream is(line.substr(std::string("go book").size()));
+      std::istringstream is(line.substr(strlen("go book")));
       if (is >> value)
 	limit = value;
       play_by_book(limit, os);
@@ -943,29 +942,17 @@ void play(std::istream& is, std::ostream& os)
     // non-standard commands
     if (line.find("ignore_moves") == 0) {
       assert(ignore_moves.empty());
-      assert(input_state);
-      if (! input_state) {
-	std::cerr << "error ignore_moves without position\n";
-	continue;
-      }
       if (book_depth > 0) {
 	std::cerr << "error ignore_moves not supported with book\n";
 	continue;
       }
-      std::istringstream is(line);
-      std::string word;
-      is >> word;
-      NumEffectState state(input_state->currentState());
-      while (is >> word) {
- 	ignore_moves.push_back(record::usi::strToMove(word, state));
-      }
+      input_state->parseIgnoreMoves(line, ignore_moves);
       std::cerr << "accept ignore_moves\n";
       if (player)
 	player->needRestartNext();
       continue;
     }
     if (line.find("query progress") == 0) {
-      assert(input_state);
       if (input_state) {
 	NumEffectState state(input_state->currentState());
 	const osl::progress::Effect5x3 progress(state);
@@ -982,7 +969,6 @@ void play(std::istream& is, std::ostream& os)
       continue;
     }
     if (line.find("query eval") == 0) {
-      assert(input_state);
       if (input_state) {
 	NumEffectState state(input_state->currentState());
 	const osl::eval::ml::OpenMidEndingEval eval(state);
@@ -1003,7 +989,6 @@ void play(std::istream& is, std::ostream& os)
       continue;
     }
     if (line.find("query searchtime ") == 0) {
-      assert(input_state);
       if (input_state) {
 	std::istringstream is(line);
 	std::string dummy;
@@ -1034,22 +1019,13 @@ void play(std::istream& is, std::ostream& os)
       continue;      
     }    
     if (line.find("open ") == 0) {
-      if (! input_state)
-	input_state.reset(new UsiState);
-      std::istringstream is(line);
-      std::string dummy, filename;
       bool ok = true;
-      ok &= static_cast<bool>(is >> dummy >> filename);
-      if (ok) {
-	try {
-	  CsaFile csa(filename.c_str());
-	  input_state->initial_state = csa.getInitialState();
-	  input_state->moves = csa.getRecord().getMoves();
-	}
-	catch (record::csa::CsaIOError& e) {
-	  std::cerr << e.what() << "\n";
-	  ok = false;
-	}
+      try {
+	input_state->openFile(line.substr(5));
+      }
+      catch (record::csa::CsaIOError& e) {
+	std::cerr << e.what() << "\n";
+	ok = false;
       }
       if (ok) {
 	boost::mutex::scoped_lock lk(OslConfig::lock_io);
