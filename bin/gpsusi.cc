@@ -11,14 +11,15 @@
 #include "osl/record/opening/openingBook.h"
 #include "osl/record/csaRecord.h"
 #include "osl/record/csaIOError.h"
-#include "osl/record/ki2.h"
 #include "osl/state/numEffectState.h"
+#include "osl/game_playing/usiState.h"
 #include "osl/game_playing/speculativeSearchPlayer.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/game_playing/gameState.h"
 #include "osl/game_playing/weightTracer.h"
 #include "osl/game_playing/bookPlayer.h"
 #include "osl/game_playing/csaLogger.h"
+#include "osl/game_playing/usiResponse.h"
 #include "osl/search/usiReporter.h"
 #include "osl/checkmate/dfpn.h"
 #include "osl/checkmate/dfpnParallel.h"
@@ -31,7 +32,6 @@
 #include "osl/progress/ml/newProgress.h"
 #include "osl/move_generator/legalMoves.h"
 #include "osl/move_probability/featureSet.h"
-#include "osl/rating/ratingEnv.h"
 #include "osl/oslConfig.h"
 #include "osl/sennichite.h"
 #include "osl/enter_king/enterKing.h"
@@ -89,29 +89,6 @@ volatile bool last_go_is_checkmate = false;
 volatile bool stop_checkmate = false;
 boost::mutex go_stop_mutex;
 boost::condition go_stop_condition;
-
-struct UsiState
-{
-  SimpleState initial_state;
-  vector<Move> moves;
-  volatile bool aborted;
-  UsiState() : aborted(false) {}
-
-  bool isSuccessorOf(const UsiState& parent)
-  {
-    return ! aborted && ! parent.aborted
-      && initial_state == parent.initial_state
-      && moves.size() == parent.moves.size()+1
-      && std::equal(parent.moves.begin(), parent.moves.end(), moves.begin());
-  }
-  const NumEffectState currentState() const
-  {
-    NumEffectState state(initial_state);
-    BOOST_FOREACH(Move m, moves)
-      state.makeMove(m);
-    return state;
-  }
-};
 
 boost::scoped_ptr<std::ofstream> csa_stream;
 boost::scoped_ptr<game_playing::CsaLogger> csa_logger;
@@ -541,158 +518,6 @@ void play_declare_win(std::ostream& os)
     std::cerr << "sent: " << msg;
 }
 
-MoveVector generate_good_moves()
-{
-  game_playing::GameState state(input_state->initial_state);
-  BOOST_FOREACH(Move m, input_state->moves) 
-    state.pushMove(m);
-
-  MoveVector normal_or_win_or_draw, loss;
-  state.generateNotLosingMoves(normal_or_win_or_draw, loss);
-  if (is_verbose() && ! loss.empty()) {
-    std::cerr << "  removed losing move ";
-    BOOST_FOREACH(Move m, loss)
-      std::cerr << record::csa::show(m);
-    std::cerr << "\n";
-  }
-  return normal_or_win_or_draw;
-}
-
-void genmove(std::ostream& os)
-{
-  MoveVector moves = generate_good_moves();
-  boost::mutex::scoped_lock lk(OslConfig::lock_io);
-  os << "genmove";
-  BOOST_FOREACH(Move move, moves)
-    os << " " << record::usi::show(move);
-  os << "\n";
-}
-
-void genmove_probability(int limit, std::ostream& os)
-{
-  game_playing::GameState gstate(input_state->initial_state);
-  BOOST_FOREACH(Move m, input_state->moves) 
-    gstate.pushMove(m);
-  const NumEffectState& state= gstate.state();
-  const MoveStack& history = gstate.moveHistory();
-  progress::ml::NewProgress progress(state);
-  MoveLogProbVector moves;
-  if (new_move_probability) {
-    const move_probability::StandardFeatureSet& feature_set
-      = move_probability::StandardFeatureSet::instance();
-    Move threatmate = move_probability::StateInfo::findShortThreatmate
-      (state, history.lastMove());
-    move_probability::StateInfo info(state, progress.progress16(),
-				     history, threatmate);
-    feature_set.generateLogProb(info, moves);
-  } else {
-    const rating::StandardFeatureSet& feature_set
-      = rating::StandardFeatureSet::instance();
-    rating::RatingEnv env;
-    env.history = history;
-    env.make(state, state.pin(state.turn()), state.pin(alt(state.turn())),
-	     progress.progress16());
-    feature_set.generateLogProb(state, env, limit, moves);
-  }
-  for (size_t i=1; i<moves.size(); ++i)
-    if (moves[i].logProb() <= moves[i-1].logProb() && moves[i-1].logProb()+1<=limit)
-      moves[i].setLogProb(moves[i-1].logProb()+1);
-  MoveVector good_moves = generate_good_moves();
-  boost::mutex::scoped_lock lk(OslConfig::lock_io);
-  os << "genmove_probability";
-  BOOST_FOREACH(MoveLogProb move, moves)
-    if (good_moves.isMember(move.move()))
-      os << " " << record::usi::show(move.move()) << " " << move.logProb();
-  os << "\n";
-}
-
-void csashow(std::ostream& os)
-{
-  NumEffectState state(input_state->currentState());
-  boost::mutex::scoped_lock lk(OslConfig::lock_io);
-  os << state;
-  os << "csashowok\n";
-}
-
-void csamove(std::string str, std::ostream& os)
-{
-  const NumEffectState state(input_state->currentState());
-  const Move move = record::usi::strToMove(str, state);
-  boost::mutex::scoped_lock lk(OslConfig::lock_io);
-  os << "csamove " << record::csa::show(move) << "\n";
-}
-
-/**
- * Convert a usi moves string to a ki2 (Kanji) moves string. 
- */
-void ki2moves(const std::string& moves_str, std::ostream& os)
-{
-  NumEffectState state(input_state->currentState());
-  vector<Move> moves;
-  std::istringstream is(moves_str);
-  std::string s;
-  while (is >> s) {
-    const Move move = record::usi::strToMove(s, state);
-    moves.push_back(move);
-    state.makeMove(move);
-  }
-  assert(!moves.empty());
-  
-  Move last_move;
-  if (!input_state->moves.empty()) {
-    last_move = input_state->moves.back();
-  }
-  const std::string out = record::ki2::show(&*moves.begin(),
-                                            &*moves.end(),
-                                            input_state->currentState(),
-                                            last_move);
-  boost::mutex::scoped_lock lk(OslConfig::lock_io);
-  os << "ki2moves " << out << "\n";
-}
-
-/**
- * Outputs the number of moves and the last move in the ki2 format.
- */
-void ki2currentinfo(std::ostream& os)
-{
-  Move last_last_move, last_move;
-  if (1 <= input_state->moves.size()) {
-    last_move = input_state->moves.back();
-  }
-  if (2 <= input_state->moves.size()) {
-    last_last_move = input_state->moves[input_state->moves.size()-2];
-  }
- 
-  boost::mutex::scoped_lock lk(OslConfig::lock_io);
-  if (last_move.isValid()) {
-    const std::string out = record::ki2::show(last_move,
-                                              input_state->currentState(),
-                                              last_last_move);
-    os << "ki2currentinfo " << input_state->moves.size() <<
-      " " << out << "\n";
-  } else {
-    os << "ki2currentinfo\n";
-  }
-}
-
-void isValidPosition(const std::string& line, std::ostream& os)
-{
-  std::string out = "invalid";
-  if (line.find("position") == 0) {
-    try {
-      SimpleState initial_state;
-      vector<Move> moves;
-      record::usi::parse(line.substr(8), initial_state, moves);
-      out = "valid";
-    }
-    catch (std::exception& e) {
-      // fall through
-    }
-  }
-  boost::mutex::scoped_lock lk(OslConfig::lock_io);
-  os << out << "\n";
-}
-
 std::string make_filename()
 {
   return OslConfig::gpsusiConf();
@@ -959,7 +784,12 @@ void play(std::istream& is, std::ostream& os)
     input_log_stream.reset(new std::ofstream(input_log_file.c_str()));
     *input_log_stream << line << "\n" << std::flush;
   }
-    
+  input_state.reset(new UsiState);  
+  UsiResponse lightweight_commands(*input_state,
+				   new_move_probability,
+				   is_verbose());
+  std::string response;
+  response.reserve(2000);
   while (true) {
     if (debug)
       std::cerr << "readyinput\n";
@@ -981,6 +811,7 @@ void play(std::istream& is, std::ostream& os)
 	eval::ml::OpenMidEndingEval::setUp();
 	progress::ml::NewProgress::setUp();
 	rating::StandardFeatureSet::instance();
+	lightweight_commands.hasImmediateResponse("genmove_probability", response); // setup
 	initalized = true;
       }
       os << "readyok\n";
@@ -1011,53 +842,19 @@ void play(std::istream& is, std::ostream& os)
       boost::this_thread::sleep(boost::posix_time::seconds(60));
       continue;
     }
-    if (line.find("genmove_probability") == 0) {
-      int limit = 2000, value;
-      std::istringstream is(line.substr(std::string("genmove_probability").size()));
-      if (is >> value)
-	limit = value;
-      genmove_probability(limit, os);
-      continue;
-    }
-    if (line.find("genmove") == 0) {
-      genmove(os);
-      continue;
-    }
-    if (line.find("csashow") == 0) {
-      csashow(os);
-      continue;
-    }
-    if (line.find("csamove ") == 0) {
-      csamove(line.substr(8), os);
-      continue;
-    }
-    if (line.find("ki2moves ") == 0) {
-      ki2moves(line.substr(9), os);
-      continue;
-    }
-    if (line.find("ki2currentinfo") == 0) {
-      ki2currentinfo(os);
-      continue;
-    }
-    if (line.find("isvalidposition ") == 0) {
-      isValidPosition(line.substr(16), os);
-      continue;
-    }
-    if (line.find("echo ") == 0) {
+
+    if (lightweight_commands.hasImmediateResponse(line, response)) {
       boost::mutex::scoped_lock lk(OslConfig::lock_io);
-      os << line.substr(5) << "\n";
-      os << line.substr(5) << "\n";
+      os << response << "\n" << std::flush;
       continue;
     }
 
-    // searc related commands 
+    // search related commands 
     // do not read next search command while previous search is in progress
     while (read_from_file && suspend_reading)
       boost::this_thread::sleep(boost::posix_time::milliseconds(200));
 
     if (line.find("position") == 0) {
-      if (! input_state)
-	input_state.reset(new UsiState);
       try {
 	record::usi::parse(line.substr(8), input_state->initial_state, input_state->moves);
 	if (is_verbose())
@@ -1105,49 +902,6 @@ void play(std::istream& is, std::ostream& os)
     }
     if (line.find("go declare_win") == 0) {
       play_declare_win(os);
-      continue;
-    }
-    if (line.find("go window ") == 0) {
-      if (ponder_enabled) {
-	std::string err
-	  = "go window not supported if ponder enabled";
-	std::cerr << err << "\n";
-	  throw std::runtime_error(err);
-      }
-      bwtime.fill(1000);
-      byoyomi = 1000;
-      std::string option;
-      std::istringstream is(line.substr(strlen("go window ")));
-      int alpha, beta;
-      if (! (is >> alpha >> beta)) {
-	std::string err
-	  = "go window: window error ";
-	std::cerr << err << "\n";
-	  throw std::runtime_error(err);
-      }
-      std::cerr <<"window is " << alpha << ' ' << beta << " "
-		<< (bool)is << ' ' << input_turn() << "\n";
-      if (input_turn() == WHITE) {
-	std::swap(alpha, beta);
-	alpha = -alpha;
-	beta = -beta;
-	std::cerr <<"window adjustment " << alpha << ' ' << beta << " " << (bool)is << "\n";
-      }
-      while (is >> option) {
-	if (option == "byoyomi")
-	  is >> byoyomi;
-	else {
-	  std::string err
-	    = "unknown option in go window " + option;
-	  std::cerr << err << "\n";
-	  throw std::runtime_error(err);
-	}
-      }
-      byoyomi_extension = byoyomi;
-      suspend_reading = true;
-      do_search(os);
-      boost::mutex::scoped_lock lk(go_stop_mutex);
-      ++go_count;
       continue;
     }
     if (line.find("go ") == 0) {
@@ -1485,6 +1239,7 @@ int main(int argc, char **argv)
       std::cerr << "\n" << std::flush;
       play(*s, *s);
       // fall back to reconnect in case of server down
+      boost::this_thread::sleep(boost::posix_time::seconds(15));
     }
   }
   else if (io_stream != "") 
