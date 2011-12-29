@@ -70,8 +70,13 @@ public:
     const osl::state::NumEffectState &s1,
     const osl::state::NumEffectState &s2,
     QWidget *parent = 0);
+  QSize sizeHint() const;
+private slots:
+  void selectTab(int);
 private:
   OpenMidEndingEvalDiff *debug;
+  OpenMidEndingEvalDebug *debug1;
+  OpenMidEndingEvalDebug *debug2;
 };
 
 #endif // _EVAL_DEBUG_H

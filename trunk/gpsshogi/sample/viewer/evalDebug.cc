@@ -7,6 +7,7 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 #include <QTableWidget>
+#include <QTabBar>
 #include <QPushButton>
 #include <QSortFilterProxyModel>
 #include "osl/state/numEffectState.h"
@@ -447,11 +448,50 @@ OpenMidEndingEvalDiffDialog::OpenMidEndingEvalDiffDialog(
   QWidget *parent) : QDialog(parent)
 {
   QVBoxLayout *layout = new QVBoxLayout(this);
+  QTabBar *tab = new QTabBar(this);
+  layout->addWidget(tab);
   debug = new OpenMidEndingEvalDiff(s1, s2, this);
   layout->addWidget(debug);
+  debug1 = new OpenMidEndingEvalDebug(osl::state::NumEffectState(s1), this);
+  layout->addWidget(debug1);
+  debug1->setVisible(false);
+  debug2 = new OpenMidEndingEvalDebug(osl::state::NumEffectState(s2), this);
+  layout->addWidget(debug2);
+  debug2->setVisible(false);
+  connect(tab, SIGNAL(currentChanged(int)), this, SLOT(selectTab(int)));
+  tab->addTab("EvalDebug");
+  tab->addTab("Eval 1");
+  tab->addTab("Eval 2");
 
   QPushButton *button = new QPushButton(this);
   button->setText("&OK");
   layout->addWidget(button);
   connect(button, SIGNAL(clicked()), this, SLOT(accept()));
+}
+
+void OpenMidEndingEvalDiffDialog::selectTab(int index)
+{
+  if (index == 0)
+  {
+    debug1->setVisible(false);
+    debug2->setVisible(false);
+    debug->setVisible(true);
+  }
+  else if (index == 1)
+  {
+    debug->setVisible(false);
+    debug2->setVisible(false);
+    debug1->setVisible(true);
+  }
+  else if (index == 2)
+  {
+    debug->setVisible(false);
+    debug1->setVisible(false);
+    debug2->setVisible(true);
+  }
+}
+
+QSize OpenMidEndingEvalDiffDialog::sizeHint() const
+{
+  return QSize(640, 480);
 }
