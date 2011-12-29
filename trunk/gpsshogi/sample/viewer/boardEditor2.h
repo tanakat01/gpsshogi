@@ -45,6 +45,8 @@ private slots:
   void processText();
   void reserveToBlack();
   void reserveToWhite();
+  void blackTurn(bool);
+  void whiteTurn(bool);
 private:
   osl::NumEffectState state;
   osl::Player player;
@@ -52,3 +54,7 @@ private:
   QLineEdit *line_edit;
 };
 #endif // _BOARDEDITOR2_H
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
