@@ -22,11 +22,7 @@ SearchDialogImpl::SearchDialogImpl(const QStringList *list,
     searchTime(searchTime)
 {
   setupUi(this);
-#if QT_VERSION >= 0x040000
   searchPlayerComboBox->insertItems(0, *list);
-#else
-  searchPlayerComboBox->insertStringList(*list);
-#endif
   connect(defaultButton, SIGNAL(clicked()), this, SLOT(setDefaultValue()));
   connect(resetButton, SIGNAL(clicked()), this, SLOT(resetValue()));
   resetValue();

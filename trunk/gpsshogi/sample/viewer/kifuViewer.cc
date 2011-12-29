@@ -19,14 +19,8 @@
 #include <QListWidget>
 #include <QTableWidget>
 #include <QThread>
-#if QT_VERSION >= 0x040000
 #include <Q3ListView>
 #include <QDateTime>
-#else
-#include <qlistbox.h>
-#include <qlistview.h>
-#define Q3ListViewItem QListViewItem
-#endif
 #include <qtextcodec.h>
 #include <qtimer.h>
 #include <qfile.h>

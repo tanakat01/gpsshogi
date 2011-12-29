@@ -5,10 +5,8 @@
 #include <qpainter.h>
 #include <qpushbutton.h>
 #include <qlayout.h>
-#if QT_VERSION >= 0x040000
 #include <QMouseEvent>
 #include <QShortcut>
-#endif
 
 QRect DualEvaluationDialog::lastGeometry(100, 100, 640, 300);
 
@@ -16,12 +14,10 @@ DualEvaluationGraph::DualEvaluationGraph(DualEvaluationDialog *parent,
 					 const char *name)
   : QWidget(parent, name), cursor(0), dialog(parent)
 {
-#if QT_VERSION >= 0x040000
   QShortcut *forwardShortcut = new QShortcut(QKeySequence("Ctrl+F"), this);
   connect(forwardShortcut, SIGNAL(activated()), this, SLOT(forward()));
   QShortcut *backwardShortcut = new QShortcut(QKeySequence("Ctrl+B"), this);
   connect(backwardShortcut, SIGNAL(activated()), this, SLOT(backward()));
-#endif
 }
 
 void DualEvaluationGraph::forward()

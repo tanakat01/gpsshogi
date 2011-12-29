@@ -4,13 +4,7 @@
 #include "osl/search/simpleHashTable.h"
 #include "gpsshogi/gui/util.h"
 
-#if QT_VERSION >= 0x040000
 #include <Q3ListView>
-#else
-#include <qlistview.h>
-#define Q3ListView QListView
-#define Q3ListViewItem QListViewItem
-#endif
 
 #include <qlayout.h>
 #include <qpushbutton.h>
