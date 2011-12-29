@@ -9,7 +9,7 @@
 #include <sstream>
 
 gpsshogi::gui::EditBoard2::EditBoard2(QWidget *parent)
-  : AbstractBoard(parent), modifiers(Qt::NoModifier)
+  : AbstractBoard(parent), modifiers(Qt::NoModifier), turn(osl::BLACK)
 {
   initPieces<osl::PAWN>();
   initPieces<osl::LANCE>();
@@ -219,8 +219,7 @@ osl::state::SimpleState gpsshogi::gui::EditBoard2::getState()
   {
     sstream << "P-" << white_stand.str() << std::endl;
   }
-  // TODO: white turn
-  sstream << "+" << std::endl;
+  sstream << (turn == osl::BLACK ? "+" : "-") << std::endl;
   const std::string &board = sstream.str();
   osl::record::csa::CsaString csa(board.c_str());
   try
@@ -298,4 +297,9 @@ void gpsshogi::gui::EditBoard2::reserveToStand(osl::Player player)
     }
   }
   update();
+}
+
+void gpsshogi::gui::EditBoard2::setTurn(osl::Player player)
+{
+  turn = player;
 }
