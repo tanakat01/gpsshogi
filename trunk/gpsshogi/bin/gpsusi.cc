@@ -434,13 +434,13 @@ void GoMateThread::operator()()
     double elapsed = start.elapsedSeconds();
     double memory = OslConfig::memoryUseRatio();
     uint64_t node_count = dfpn.nodeCount();
-    total += limit;
     boost::mutex::scoped_lock lk(OslConfig::lock_io);
     os << "info time " << static_cast<int>(elapsed*1000)
-       << " nodes " << node_count << " nps " << static_cast<int>(node_count/elapsed)
+       << " nodes " << total+node_count << " nps " << static_cast<int>(node_count/elapsed)
        << " hashfull " << static_cast<int>(memory*1000) << "\n";
     if (result.isFinal() || elapsed >= seconds || memory > 0.9 || stop_checkmate)
       break;
+    total += limit;
     // estimate: total * std::min(seconds/elapsed, 1.0/memory)
     // next: (estimate - total) / 2 + total
     scale = (total * std::min(seconds/elapsed, 1.0/memory) - total) / 2.0 / step;
