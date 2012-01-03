@@ -83,7 +83,6 @@ public slots:
   void checkmateSimulation();
   void quiescenceSearch();
   void quiescenceSearchHalf();
-  void piecePairDialog();
   void moveGenerateDialog();
   void toggleOrientation();
   void saveMovesToCurrent();

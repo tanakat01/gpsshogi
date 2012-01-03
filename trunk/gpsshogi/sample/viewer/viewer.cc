@@ -5,7 +5,6 @@
 #include "kifuViewer.h"
 #include "quiescenceViewer.h"
 #include "networkViewer.h"
-#include "piecePairDialog.h"
 #include "moveGeneratorDialog.h"
 #include "ui_kisendialog4.h"
 #include "ui_networkdialog4.h"
@@ -551,14 +550,6 @@ void Viewer::quiescenceSearchHalf()
   bool success = quiescenceViewer->analyzeHalfDepth(state, moves);
   if (success)
     showPage(quiescenceViewer);
-}
-
-void Viewer::piecePairDialog()
-{
-  TabChild *child = (TabChild *)currentPage();
-  PiecePairDialog *dialog = new PiecePairDialog(child->getState(), this);
-  dialog->show();
-  dialog->raise();
 }
 
 void Viewer::moveGenerateDialog()
