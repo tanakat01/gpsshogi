@@ -1,6 +1,8 @@
 #ifndef _EVAL_DEBUG_H
 #define _EVAL_DEBUG_H
 
+#include "itemDelegate.h"
+#include <boost/scoped_ptr.hpp>
 #include <QWidget>
 #include <QDialog>
 #include <QModelIndex>
@@ -36,6 +38,7 @@ public:
   void setStatus(const osl::state::SimpleState &state);
 private:
   OpenMidEndingEvalDebugModel *model;
+  boost::scoped_ptr<DoubleItemDelegate> delegate;
 };
 
 class OpenMidEndingEvalDiff : public QWidget
@@ -46,6 +49,7 @@ public:
                         QWidget *parent = 0);
 private:
   OpenMidEndingEvalDiffModel *model;
+  boost::scoped_ptr<DoubleItemDelegate> delegate;
 };
 
 class OpenMidEndingEvalDebugDialog : public QDialog
