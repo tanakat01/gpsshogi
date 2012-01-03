@@ -34,7 +34,7 @@ endif
 endif
 
 CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
-OBJS = redis.o
+OBJS = redis.o searchResult.o
 SRCS = $(OBJS:.o=.cc)
 
 -include $(patsubst %.cc,.deps/%.cc.d,$(SRCS))

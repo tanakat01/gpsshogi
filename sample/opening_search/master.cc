@@ -1,5 +1,5 @@
 #include "gpsshogi/redis/redis.h"
-#include "searchResult.h"
+#include "gpsshogi/redis/searchResult.h"
 #include "osl/move.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/hash/hashKey.h"
@@ -72,7 +72,7 @@ const Node nextNode(const Node current_node,
                     int next_state_index,
                     const std::string& next_state_str,
                     const osl::Move move) {
-  moves_t moves = current_node.moves;
+  Node::moves_t moves = current_node.moves;
   moves.push_back(move);
   return Node(next_state_index, next_state_str, moves);
 }
@@ -80,7 +80,7 @@ const Node nextNode(const Node current_node,
 
 const std::string getStateKey(const osl::SimpleState& state) {
   const osl::record::CompactBoard cb(state);
-  return compactBoardToString(cb);
+  return gpsshogi::redis::compactBoardToString(cb);
 }
 
 const std::string getMovesStr(const Node::moves_t& moves) {

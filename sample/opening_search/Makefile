@@ -18,6 +18,7 @@ LDFLAGS += $(PROF)
 endif
 
 LOADLIBES += $(GPSSHOGI_LIB_DIR)/redis/libgpsshogiredis.a \
+             $(FILE_OSL_ALL) \
              -lhiredis -lglog \
 	     -lboost_thread$(BOOST_POSTFIX_MT) -lboost_program_options$(BOOST_POSTFIX) -lpthread
 
@@ -47,11 +48,11 @@ CC = $(CXX)
 PROGRAMS = $(PROGRAM_SRCS:.cc=)
 OSL_HOME_FLAGS = -DOSL_HOME=\"$(shell dirname `dirname \`pwd\``)/osl\"
 
-master: searchResult.o $(FILE_OSL_ALL) 
+master:
 
-client: searchResult.o $(FILE_OSL_ALL) 
+client:
 
-histogram: searchResult.o $(FILE_OSL_ALL) 
+histogram:
 
 clean: light-clean
 	-rm *.o $(PROGRAMS)
