@@ -2,6 +2,8 @@
 #include "osl/sennichite.h"
 #include "osl/search/simpleHashRecord.h"
 #include "osl/search/simpleHashTable.h"
+#include "osl/state/numEffectState.h"
+#include "osl/eval/ml/openMidEndingEval.h"
 #include "gpsshogi/gui/util.h"
 
 #include <Q3ListView>
@@ -16,41 +18,48 @@
 class EvaluationGraph : public QWidget
 {
 public:
-  EvaluationGraph(QWidget *parent = 0, const char *name = 0);
+  EvaluationGraph(int pawn_value, QWidget *parent = 0, const char *name = 0);
   void setResult(const osl::stl::vector<Result>& r) {
     result = r;
   }
 protected:
   void paintEvent(QPaintEvent *);
 private:
+  int pawnValue;
   osl::stl::vector<Result> result;
 };
 
-EvaluationGraph::EvaluationGraph(QWidget *parent, const char *name)
-  : QWidget(parent, name)
+EvaluationGraph::EvaluationGraph(int pawn_value, QWidget *parent, const char *name)
+  : QWidget(parent, name), pawnValue(pawn_value)
 {
-  resize(640, 400);
+  resize(700, 400);
 }
 
 void EvaluationGraph::paintEvent(QPaintEvent *)
 {
-  QPixmap pixmap(width(), height());
-
-  QPainter painter(&pixmap);
+  QPainter painter(this);
   QBrush brush(QColor("white"));
   painter.fillRect(0, 0, width(), height(), brush);
   painter.setPen(QColor("grey"));
-  painter.drawLine(0, 100, 640, 100);
-  painter.drawLine(0, 200, 640, 200);
-  painter.drawLine(0, 300, 640, 300);
+  painter.drawLine(60, 100, 640, 100);
+  painter.drawLine(60, 200, 640, 200);
+  painter.drawLine(60, 300, 640, 300);
   painter.setPen(QColor("black"));
   for (size_t i = 0; i < result.size() - 1; i++)
   {
-    painter.drawLine(4 * i, 200 + result[i].value / 200,
-		     4 * (i + 1), 200 + result[i + 1].value / 200);
+    int left = std::max(std::min(200 - result[i].value / pawnValue * 10, 400), 0);
+    int right = std::max(std::min(200 - result[i + 1].value / pawnValue * 10, 400), 0);
+    painter.drawLine(60 + 4 * i,  left,
+		     60 + 4 * (i + 1), right);
   }
+  painter.drawText(0, 200 - 30, 50, 60, Qt::AlignRight | Qt::AlignVCenter, QString("%1").arg(0));
+  painter.drawText(0, 100 - 30, 50, 60, Qt::AlignRight | Qt::AlignVCenter, QString("%1").arg(1000));
+  painter.drawText(0, 300 - 30, 50, 60, Qt::AlignRight | Qt::AlignVCenter, QString("%1").arg(-1000));
 
-  bitBlt(this, 0, 0, &pixmap, 0, 0, width(), height());
+  painter.drawText(60 + 4 * (50 - 1), 200 - 30, 60, 60,
+                   Qt::AlignLeft | Qt::AlignVCenter, QString("%1").arg(50));
+  painter.drawText(60 + 4 * (100 - 1), 200 - 30, 60, 60,
+                   Qt::AlignLeft | Qt::AlignVCenter, QString("%1").arg(100));
 }
 
 class AnalyzeItem : public Q3ListViewItem
@@ -104,7 +113,11 @@ KifuAnalyzer::KifuAnalyzer(const osl::state::SimpleState &state,
   list->setColumnAlignment(0, Qt::AlignRight);
   list->setColumnAlignment(3, Qt::AlignRight);
   list->setColumnAlignment(4, Qt::AlignRight);
-  EvaluationGraph *graph = new EvaluationGraph(tab);
+  osl::state::NumEffectState estate(initial_state);
+  osl::eval::ml::OpenMidEndingEval eval(estate);
+  EvaluationGraph *graph =
+    new EvaluationGraph(eval.captureValue(osl::newPtypeO(osl::WHITE, osl::PAWN)) / 2,
+                        tab);
 
   QVBoxLayout *layout = new QVBoxLayout(this);
   tab->addTab(graph, "Graph");
