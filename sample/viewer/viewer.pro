@@ -26,8 +26,8 @@ QT += qt3support xml network
 RESOURCES = viewer.qrc
 # FIXME
 FORMS += searchdialog4.ui kisendialog4.ui networkdialog4.ui
-HEADERS += httpwindow.h
-SOURCES += httpwindow.cpp
+HEADERS += httpwindow.h itemDelegate.h
+SOURCES += httpwindow.cpp itemDelegate.cc
 
 # Input
 HEADERS += mainwindow.h viewer.h moveList.h analysisViewer.h checkmateViewer.h \
@@ -49,3 +49,4 @@ SOURCES += main.cc mainwindow.cc viewer.cc moveList.cc analysisViewer.cc \
         kifuFile.cc boardEditor2.cc evalDebug.cc clickableLabel.cc\
         pvModel.cc kisenModel.cc $$QT3_ONLY_SOURCES
 TRANSLATIONS = viewer_ja.ts
+

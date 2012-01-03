@@ -302,6 +302,8 @@ OpenMidEndingEvalDebug::OpenMidEndingEvalDebug(const osl::state::NumEffectState 
   view->setModel(proxy_model);
   QHBoxLayout *layout = new QHBoxLayout(this);
   layout->addWidget(view);
+  delegate.reset(new DoubleItemDelegate);
+  view->setItemDelegate(delegate.get());
 }
 
 OpenMidEndingEvalDebugDialog::OpenMidEndingEvalDebugDialog(
@@ -445,6 +447,8 @@ OpenMidEndingEvalDiff::OpenMidEndingEvalDiff(const osl::state::NumEffectState &s
   view->setModel(proxy_model);
   QHBoxLayout *layout = new QHBoxLayout(this);
   layout->addWidget(view);
+  delegate.reset(new DoubleItemDelegate);
+  view->setItemDelegate(delegate.get());
 }
 
 OpenMidEndingEvalDiffDialog::OpenMidEndingEvalDiffDialog(
