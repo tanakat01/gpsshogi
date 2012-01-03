@@ -6,6 +6,11 @@
 #include "osl/state/simpleState.h"
 #include "osl/stl/vector.h"
 #include <qdialog.h>
+#include <Q3ListView>
+#include <boost/scoped_ptr.hpp>
+
+class AnalyzeThread;
+class EvaluationGraph;
 
 struct Result
 {
@@ -25,14 +30,21 @@ class KifuAnalyzer : public QDialog
 public:
   KifuAnalyzer(const osl::state::SimpleState &state,
 	       const osl::stl::vector<osl::Move> &moves,
-	       QWidget *parent = 0, const char *name = 0);
+	       QWidget *parent = 0);
+  virtual ~KifuAnalyzer();
 private:
+  friend class AnalyzeThread;
+  bool shouldSearch() const {
+    return search;
+  }
   void addResult(const osl::Move move,
 		 const osl::game_playing::SearchPlayer& player,
 		 const osl::game_playing::GameState& state);
-  osl::state::SimpleState initial_state;
-  const osl::stl::vector<osl::Move> moves;
+  boost::scoped_ptr<AnalyzeThread> thread;
+  EvaluationGraph *graph;
+  Q3ListView *list;
   osl::stl::vector<Result> result;
+  bool search;
 };
 
 #endif // _KIFU_ANALIZER_H

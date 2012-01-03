@@ -6,7 +6,7 @@
 #include "osl/eval/ml/openMidEndingEval.h"
 #include "gpsshogi/gui/util.h"
 
-#include <Q3ListView>
+#include <QThread>
 
 #include <qlayout.h>
 #include <qpushbutton.h>
@@ -21,6 +21,7 @@ public:
   EvaluationGraph(int pawn_value, QWidget *parent = 0, const char *name = 0);
   void setResult(const osl::stl::vector<Result>& r) {
     result = r;
+    update();
   }
 protected:
   void paintEvent(QPaintEvent *);
@@ -44,14 +45,15 @@ void EvaluationGraph::paintEvent(QPaintEvent *)
   painter.drawLine(60, 100, 640, 100);
   painter.drawLine(60, 200, 640, 200);
   painter.drawLine(60, 300, 640, 300);
-  painter.setPen(QColor("black"));
-  for (size_t i = 0; i < result.size() - 1; i++)
+  painter.setPen(QColor("blue"));
+  for (int i = 0; i < (int)result.size() - 1; i++)
   {
     int left = std::max(std::min(200 - result[i].value / pawnValue * 10, 400), 0);
     int right = std::max(std::min(200 - result[i + 1].value / pawnValue * 10, 400), 0);
     painter.drawLine(60 + 4 * i,  left,
 		     60 + 4 * (i + 1), right);
   }
+  painter.setPen(QColor("black"));
   painter.drawText(0, 200 - 30, 50, 60, Qt::AlignRight | Qt::AlignVCenter, QString("%1").arg(0));
   painter.drawText(0, 100 - 30, 50, 60, Qt::AlignRight | Qt::AlignVCenter, QString("%1").arg(1000));
   painter.drawText(0, 300 - 30, 50, 60, Qt::AlignRight | Qt::AlignVCenter, QString("%1").arg(-1000));
@@ -94,17 +96,41 @@ int AnalyzeItem::compare(Q3ListViewItem *i, int, bool) const
     return 1;
 }
 
+class AnalyzeThread : public QThread
+{
+public:
+  AnalyzeThread(KifuAnalyzer *w, const osl::state::SimpleState &s,
+                const osl::stl::vector<osl::Move> &ms) : widget(w), moves(ms)
+  {
+    player.reset(new osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer());
+    player->setDepthLimit(1200, 400, 200);
+    game_state.reset(new osl::game_playing::GameState(s));
+  }
+  void run()
+  {
+    for (size_t i = 0; i < moves.size() && widget->shouldSearch(); i++)
+    {
+      player->selectBestMove(*game_state, 0, 0, 5);
+      widget->addResult(moves[i], *player, *game_state);
+      game_state->pushMove(moves[i]);
+    }
+  }
+private:
+  KifuAnalyzer *widget;
+  const osl::stl::vector<osl::Move> moves;
+  boost::scoped_ptr<osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer> player;
+  boost::scoped_ptr<osl::game_playing::GameState> game_state;
+};
+
 KifuAnalyzer::KifuAnalyzer(const osl::state::SimpleState &state,
 			   const osl::stl::vector<osl::Move> &moves,
-			   QWidget *parent, const char *name)
-  : QDialog(parent, name), initial_state(state), moves(moves)
+			   QWidget *parent)
+  : QDialog(parent), search(true)
 {
-  boost::scoped_ptr<osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer>
-    player(new osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer());
-
+  setAttribute(Qt::WA_DeleteOnClose);
   QTabWidget *tab = new QTabWidget(this);
 
-  Q3ListView *list = new Q3ListView(tab);
+  list = new Q3ListView(tab);
   list->addColumn("");
   list->addColumn("Move");
   list->addColumn("Computed Move");
@@ -113,9 +139,9 @@ KifuAnalyzer::KifuAnalyzer(const osl::state::SimpleState &state,
   list->setColumnAlignment(0, Qt::AlignRight);
   list->setColumnAlignment(3, Qt::AlignRight);
   list->setColumnAlignment(4, Qt::AlignRight);
-  osl::state::NumEffectState estate(initial_state);
+  osl::state::NumEffectState estate(state);
   osl::eval::ml::OpenMidEndingEval eval(estate);
-  EvaluationGraph *graph =
+  graph =
     new EvaluationGraph(eval.captureValue(osl::newPtypeO(osl::WHITE, osl::PAWN)) / 2,
                         tab);
 
@@ -127,24 +153,16 @@ KifuAnalyzer::KifuAnalyzer(const osl::state::SimpleState &state,
   button->setText("&OK");
   layout->addWidget(button);
   connect(button, SIGNAL(clicked()), this, SLOT(accept()));
-  resize(640, 480);
+  resize(700, 480);
 
-  boost::scoped_ptr<osl::game_playing::GameState>
-    game_state(new osl::game_playing::GameState(state));
-  player->setDepthLimit(1200, 600, 200);
+  thread.reset(new AnalyzeThread(this, state, moves));;
+  thread->start();
+}
 
-  for (size_t i = 0; i < moves.size(); i++)
-  {
-    player->selectBestMove(*game_state, 0, 0, 5);
-    addResult(moves[i], *player, *game_state);
-    game_state->pushMove(moves[i]);
-  }
-
-  graph->setResult(result);
-  for (size_t i = 0; i < result.size(); i++)
-  {
-    new AnalyzeItem(list, i + 1, result[i]);
-  }
+KifuAnalyzer::~KifuAnalyzer()
+{
+  search = false;
+  thread->wait();
 }
 
 void KifuAnalyzer::addResult(const osl::Move move,
@@ -161,5 +179,9 @@ void KifuAnalyzer::addResult(const osl::Move move,
 			    record->lowerBound(), record->lowerLimit()));
   }
   else
+  {
     result.push_back(Result(move, osl::Move::INVALID(), 0, -1));
+  }
+  graph->setResult(result);
+  new AnalyzeItem(list, result.size(), result.back());
 }
