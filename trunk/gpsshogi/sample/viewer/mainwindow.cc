@@ -184,11 +184,11 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 
   QMenu *analysisMenu = new QMenu(this);
 
-  QAction *analyzeAction = new QAction(tr("&Analyze"), this);
+  QAction *analyzeAction = new QAction(tr("&Search"), this);
   connect(analyzeAction, SIGNAL(activated()), viewer, SLOT(analyze()));
   analyzeAction->addTo(analysisMenu);
 
-  QAction *analyzeInNewTabAction = new QAction(tr("Analyze In New &Tab"), this);
+  QAction *analyzeInNewTabAction = new QAction(tr("Search In New &Tab"), this);
   connect(analyzeInNewTabAction, SIGNAL(activated()), viewer,
 	  SLOT(analyzeInNewTab()));
   analyzeInNewTabAction->addTo(analysisMenu);
@@ -205,13 +205,17 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(quiescenceHalfAction, SIGNAL(activated()), viewer, SLOT(quiescenceSearchHalf()));
   quiescenceHalfAction->addTo(analysisMenu);
 
-  QAction *piecePairAction = new QAction(tr("Show &PiecePair Dialog"), this);
+  analysisMenu->addSeparator();
+
+  QAction *piecePairAction = new QAction(tr("Show &PiecePair"), this);
   connect(piecePairAction, SIGNAL(activated()), viewer, SLOT(piecePairDialog()));
   piecePairAction->addTo(analysisMenu);
 
-  QAction *moveGenerateAction = new QAction(tr("Show Generated &Moves Dialog"), this);
+  QAction *moveGenerateAction = new QAction(tr("Show &Moves"), this);
   connect(moveGenerateAction, SIGNAL(activated()), viewer, SLOT(moveGenerateDialog()));
   moveGenerateAction->addTo(analysisMenu);
+
+  analysisMenu->addSeparator();
 
   QAction *kifuAnalyzeAction = new QAction(tr("Analyze &Kifu"), this);
   connect(kifuAnalyzeAction, SIGNAL(activated()), viewer, SLOT(kifuAnalyze()));
@@ -271,7 +275,7 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   menuBar()->insertItem(tr("&File"), fileMenu);
   menuBar()->insertItem(tr("&Edit"), editMenu);
   menuBar()->insertItem(tr("&Go"), goMenu);
-  menuBar()->insertItem(tr("&Analysis"), analysisMenu);
+  menuBar()->insertItem(tr("&Analyze"), analysisMenu);
 #ifndef OSL_PUBLIC_RELEASE
   menuBar()->insertItem(tr("&Debug Eval"), evalDebugMenu);
 #endif
