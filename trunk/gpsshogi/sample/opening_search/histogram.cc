@@ -1,5 +1,5 @@
 #include "gpsshogi/redis/redis.h"
-#include "searchResult.h"
+#include "gpsshogi/redis/searchResult.h"
 #include "osl/record/compactBoard.h"
 #include "osl/record/csa.h"
 #include "osl/record/kanjiPrint.h"
@@ -58,7 +58,7 @@ void getAllBoards(std::vector<osl::record::CompactBoard>& boards)
   }
 }
 
-void dump_score(const std::vector<SearchResult>& results, osl::Player player)
+void dump_score(const std::vector<gpsshogi::redis::SearchResult>& results, osl::Player player)
 {
   const std::string file_name = "score_" + the_player_str + ".csv";
   std::ofstream out(file_name.c_str(), std::ios_base::trunc);
@@ -70,7 +70,7 @@ void dump_score(const std::vector<SearchResult>& results, osl::Player player)
   out << "EVAL" << std::endl;
 
   /* Rows */
-  BOOST_FOREACH(const SearchResult& sr, results) {
+  BOOST_FOREACH(const gpsshogi::redis::SearchResult& sr, results) {
     const osl::SimpleState state = sr.board.getState();
     /* Filter results */
     if (sr.depth >= depth) {
@@ -83,7 +83,7 @@ void dump_score(const std::vector<SearchResult>& results, osl::Player player)
   LOG(INFO) << "  misses: " << missed;
 }
 
-void dump_position(const std::vector<SearchResult>& results, osl::Player player)
+void dump_position(const std::vector<gpsshogi::redis::SearchResult>& results, osl::Player player)
 {
   const std::string file_name = "position_" + the_player_str + ".txt";
   std::ofstream out(file_name.c_str(), std::ios_base::trunc);
@@ -92,7 +92,7 @@ void dump_position(const std::vector<SearchResult>& results, osl::Player player)
   size_t missed = 0;
 
   /* Rows */
-  BOOST_FOREACH(const SearchResult& sr, results) {
+  BOOST_FOREACH(const gpsshogi::redis::SearchResult& sr, results) {
     if (sr.depth < depth) {
       missed += 1;
       continue;
@@ -125,7 +125,7 @@ void dump_position(const std::vector<SearchResult>& results, osl::Player player)
     assert(!pv_moves.empty());
 
     out << "score: " << sr.score << "\n" <<
-           stateToString(state, last_move) <<
+           gpsshogi::redis::stateToString(state, last_move) <<
            "moves("<< sr.moves.size() << "): " <<
                         osl::record::ki2::show(&*sr.moves.begin(), &*sr.moves.end(),
                                                osl::NumEffectState()) << "\n" <<
@@ -143,7 +143,7 @@ void dump_position(const std::vector<SearchResult>& results, osl::Player player)
 void doMain()
 {
   /* Retreive search results */
-  std::vector<SearchResult> results;
+  std::vector<gpsshogi::redis::SearchResult> results;
   {
     std::vector<osl::record::CompactBoard> boards;
     getAllBoards(boards);
@@ -151,15 +151,15 @@ void doMain()
 
     results.reserve(boards.size());
     BOOST_FOREACH(const osl::record::CompactBoard& cb, boards) {
-      results.push_back(SearchResult(cb));
+      results.push_back(gpsshogi::redis::SearchResult(cb));
     }
-    querySearchResult(c, results);
+    gpsshogi::redis::querySearchResult(c, results);
   }
 
   if (the_player_str == "black")
-    std::sort(results.begin(), results.end(), SearchResultCompare());
+    std::sort(results.begin(), results.end(), gpsshogi::redis::SearchResultCompare());
   else
-    std::sort(results.rbegin(), results.rend(), SearchResultCompare());
+    std::sort(results.rbegin(), results.rend(), gpsshogi::redis::SearchResultCompare());
 
   dump_score(results, the_player);
   dump_position(results, the_player);

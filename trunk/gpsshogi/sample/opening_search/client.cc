@@ -1,5 +1,5 @@
 #include "gpsshogi/redis/redis.h"
-#include "searchResult.h"
+#include "gpsshogi/redis/searchResult.h"
 #include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/game_playing/gameState.h"
@@ -38,7 +38,7 @@ int verbose = 2;
  * Functions
  */
 
-void search(const osl::NumEffectState& src, SearchResult& sr)
+void search(const osl::NumEffectState& src, gpsshogi::redis::SearchResult& sr)
 {
   osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer player;
   player.setNextIterationCoefficient(3.0);
@@ -99,9 +99,9 @@ int popPosition(osl::record::CompactBoard& cb)
 }
 
 
-int setResult(const SearchResult& sr)
+int setResult(const gpsshogi::redis::SearchResult& sr)
 {
-  const std::string key = compactBoardToString(sr.board);
+  const std::string key = gpsshogi::redis::compactBoardToString(sr.board);
   gpsshogi::redis::redisReplyPtr reply(
                       (redisReply*)redisCommand(c, "HMSET %b depth %d score %d consumed %d pv %b timestamp %d",
                                                 key.c_str(), key.size(),
@@ -126,9 +126,9 @@ int doPosition()
     return 1;
   }
 
-  SearchResult sr(cb);
+  gpsshogi::redis::SearchResult sr(cb);
   /* Check the current (i.e. previous) result */
-  if (!querySearchResult(c, sr)) {
+  if (!gpsshogi::redis::querySearchResult(c, sr)) {
     if (sr.depth >= depth) {
       DLOG(INFO) << "Do not update the current search result.";
       return 0;
