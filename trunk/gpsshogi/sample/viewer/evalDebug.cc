@@ -182,6 +182,7 @@ private:
   int progress_value;
   osl::eval::ml::OpenMidEndingEvalDebugInfo debug_info;
   osl::state::NumEffectState state;
+  double pawn_value;
 };
 
 OpenMidEndingEvalDebugModel::OpenMidEndingEvalDebugModel(
@@ -198,6 +199,7 @@ OpenMidEndingEvalDebugModel::OpenMidEndingEvalDebugModel(
   row_headers << "opening" << "mid1" << "mid2" << "ending"
               << "opening (adjusted)" << "mid1 (adjusted)" << "mid2 (adjusted)"
               << "ending (adjusted)" << "Adjusted total";
+  pawn_value = eval.captureValue(osl::newPtypeO(osl::WHITE, osl::PAWN)) / 2;
 }
 
 int OpenMidEndingEvalDebugModel::rowCount(const QModelIndex &) const
@@ -232,19 +234,19 @@ QVariant OpenMidEndingEvalDebugModel::data(const QModelIndex &index, int role) c
   {
     if (column == 8)
     {
-      return OpenMidEndingEvalUtil::progressAdjustedTotal(debug_info, progress_value, row);
+      return OpenMidEndingEvalUtil::progressAdjustedTotal(debug_info, progress_value, row) / pawn_value * 100;
     }
     else if (column >= 4)
     {
-      return OpenMidEndingEvalUtil::progressAdjustedValue(debug_info, progress_value, column - 4, row);
+      return OpenMidEndingEvalUtil::progressAdjustedValue(debug_info, progress_value, column - 4, row) / pawn_value * 100;
     }
     if (row < osl::eval::ml::OpenMidEndingEvalDebugInfo::PROGRESS_INDEPENDENT_FEATURE_LIMIT)
     {
-      return debug_info.progress_independent_values[row];
+      return debug_info.progress_independent_values[row] / 128.0 * 100;
     }
     else
     {
-      return debug_info.stage_values[row - osl::eval::ml::OpenMidEndingEvalDebugInfo::PROGRESS_INDEPENDENT_FEATURE_LIMIT][column];
+      return debug_info.stage_values[row - osl::eval::ml::OpenMidEndingEvalDebugInfo::PROGRESS_INDEPENDENT_FEATURE_LIMIT][column] / 128.0 * 100;
     }
   }
   else
@@ -343,6 +345,7 @@ private:
   int progress_value1, progress_value2;
   osl::eval::ml::OpenMidEndingEvalDebugInfo debug_info1, debug_info2;
   osl::state::NumEffectState state1, state2;
+  double pawn_value;
 };
 
 OpenMidEndingEvalDiffModel::OpenMidEndingEvalDiffModel(
@@ -364,6 +367,8 @@ OpenMidEndingEvalDiffModel::OpenMidEndingEvalDiffModel(
   headers = OpenMidEndingEvalUtil::featureName();
 
   row_headers << "diff (second - first)" << "diff (abs)";
+
+  pawn_value = eval1.captureValue(osl::newPtypeO(osl::WHITE, osl::PAWN)) / 2;
 }
 
 int OpenMidEndingEvalDiffModel::rowCount(const QModelIndex &) const
@@ -398,11 +403,11 @@ QVariant OpenMidEndingEvalDiffModel::data(const QModelIndex &index, int role) co
   {
     if (column == 0)
     {
-      return OpenMidEndingEvalUtil::progressAdjustedTotal(debug_info2, progress_value2, row) - OpenMidEndingEvalUtil::progressAdjustedTotal(debug_info1, progress_value1, row);
+      return (OpenMidEndingEvalUtil::progressAdjustedTotal(debug_info2, progress_value2, row) - OpenMidEndingEvalUtil::progressAdjustedTotal(debug_info1, progress_value1, row)) / pawn_value * 100;
     }
     else if (column == 1)
     {
-      return abs(OpenMidEndingEvalUtil::progressAdjustedTotal(debug_info2, progress_value2, row) - OpenMidEndingEvalUtil::progressAdjustedTotal(debug_info1, progress_value1, row));
+      return abs(OpenMidEndingEvalUtil::progressAdjustedTotal(debug_info2, progress_value2, row) - OpenMidEndingEvalUtil::progressAdjustedTotal(debug_info1, progress_value1, row)) / pawn_value * 100;
     }
   }
   return QVariant();
