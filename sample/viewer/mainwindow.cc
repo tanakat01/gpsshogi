@@ -207,10 +207,6 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 
   analysisMenu->addSeparator();
 
-  QAction *piecePairAction = new QAction(tr("Show &PiecePair"), this);
-  connect(piecePairAction, SIGNAL(activated()), viewer, SLOT(piecePairDialog()));
-  piecePairAction->addTo(analysisMenu);
-
   QAction *moveGenerateAction = new QAction(tr("Show &Moves"), this);
   connect(moveGenerateAction, SIGNAL(activated()), viewer, SLOT(moveGenerateDialog()));
   moveGenerateAction->addTo(analysisMenu);

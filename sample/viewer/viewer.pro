@@ -32,8 +32,8 @@ SOURCES += httpwindow.cpp itemDelegate.cc
 # Input
 HEADERS += mainwindow.h viewer.h moveList.h analysisViewer.h checkmateViewer.h \
 	tabchild.h kifuViewer.h boardTabChild.h \
-	moveTree.h boardAndListTabChild.h searchdialogimpl.h piecePair.h \
-	piecePairDialog.h moveGeneratorDialog.h quiescenceViewer.h \
+	moveTree.h boardAndListTabChild.h searchdialogimpl.h \
+        moveGeneratorDialog.h quiescenceViewer.h \
 	quiescenceTree.h copyLabel.h \
         kifuAnalyzer.h networkViewer.h dualEvaluationDialog.h \
         network/networkClient.h network/networkBoard.h\
@@ -41,8 +41,8 @@ HEADERS += mainwindow.h viewer.h moveList.h analysisViewer.h checkmateViewer.h \
         pvModel.h kisenModel.h $$QT3_ONLY_HEADERS
 SOURCES += main.cc mainwindow.cc viewer.cc moveList.cc analysisViewer.cc \
 	checkmateViewer.cc kifuViewer.cc boardTabChild.cc \
-	moveTree.cc boardAndListTabChild.cc searchdialogimpl.cc piecePair.cc \
-	piecePairDialog.cc moveGeneratorDialog.cc quiescenceViewer.cc \
+	moveTree.cc boardAndListTabChild.cc searchdialogimpl.cc \
+	moveGeneratorDialog.cc quiescenceViewer.cc \
 	quiescenceTree.cc copyLabel.cc \
         kifuAnalyzer.cc networkViewer.cc dualEvaluationDialog.cc \
         network/networkClient.cc network/networkBoard.cc\
