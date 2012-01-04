@@ -45,6 +45,7 @@ private:
   Q3ListView *list;
   osl::stl::vector<Result> result;
   bool search;
+  int pawnValue;
 };
 
 #endif // _KIFU_ANALIZER_H
