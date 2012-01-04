@@ -1,6 +1,7 @@
 #include "kifuAnalyzer.h"
 #include "osl/sennichite.h"
 #include "osl/search/simpleHashRecord.h"
+#include "osl/search/fixedEval.h"
 #include "osl/search/simpleHashTable.h"
 #include "osl/state/numEffectState.h"
 #include "osl/eval/ml/openMidEndingEval.h"
@@ -18,7 +19,7 @@
 class EvaluationGraph : public QWidget
 {
 public:
-  EvaluationGraph(int pawn_value, QWidget *parent = 0, const char *name = 0);
+  EvaluationGraph(QWidget *parent = 0, const char *name = 0);
   void setResult(const osl::stl::vector<Result>& r) {
     result = r;
     update();
@@ -29,12 +30,11 @@ public:
 protected:
   void paintEvent(QPaintEvent *);
 private:
-  int pawnValue;
   osl::stl::vector<Result> result;
 };
 
-EvaluationGraph::EvaluationGraph(int pawn_value, QWidget *parent, const char *name)
-  : QWidget(parent, name), pawnValue(pawn_value)
+EvaluationGraph::EvaluationGraph(QWidget *parent, const char *name)
+  : QWidget(parent, name)
 {
 }
 
@@ -50,8 +50,8 @@ void EvaluationGraph::paintEvent(QPaintEvent *)
   painter.setPen(QColor("blue"));
   for (int i = 0; i < (int)result.size() - 1; i++)
   {
-    int left = std::max(std::min(200 - result[i].value / pawnValue * 10, 400), 0);
-    int right = std::max(std::min(200 - result[i + 1].value / pawnValue * 10, 400), 0);
+    int left = std::max(std::min(200 - result[i].value / 10, 400), 0);
+    int right = std::max(std::min(200 - result[i + 1].value / 10, 400), 0);
     painter.drawLine(60 + 4 * i,  left,
 		     60 + 4 * (i + 1), right);
   }
@@ -143,9 +143,8 @@ KifuAnalyzer::KifuAnalyzer(const osl::state::SimpleState &state,
   list->setColumnAlignment(4, Qt::AlignRight);
   osl::state::NumEffectState estate(state);
   osl::eval::ml::OpenMidEndingEval eval(estate);
-  graph =
-    new EvaluationGraph(eval.captureValue(osl::newPtypeO(osl::WHITE, osl::PAWN)) / 2,
-                        tab);
+  graph = new EvaluationGraph(tab);
+  pawnValue = eval.captureValue(osl::newPtypeO(osl::WHITE, osl::PAWN)) / 2;
 
   QVBoxLayout *layout = new QVBoxLayout(this);
   tab->addTab(graph, "Graph");
@@ -176,8 +175,11 @@ void KifuAnalyzer::addResult(const osl::Move move,
 
   if (record)
   {
+    int value = record->hasLowerBound(0) ? record->lowerBound() : 0;
+    int limit = (record->lowerLimit() > record->upperLimit()) ?
+      record->lowerLimit() : record->upperLimit();
     result.push_back(Result(move, record->bestMove().move(),
-			    record->lowerBound(), record->lowerLimit()));
+                            value * 100L / pawnValue, limit));
   }
   else
   {
