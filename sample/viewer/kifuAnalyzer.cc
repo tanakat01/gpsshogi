@@ -190,15 +190,17 @@ void KifuAnalyzer::addResult(const osl::Move move,
 
   if (record)
   {
-    int value = record->hasLowerBound(0) ? record->lowerBound() : 0;
+    int value = record->hasLowerBound(0) ? record->lowerBound()  * 100L / pawnValue :
+      (result.empty() ? 0 : result.back().value);
     int limit = (record->lowerLimit() > record->upperLimit()) ?
       record->lowerLimit() : record->upperLimit();
     result.push_back(Result(move, record->bestMove().move(),
-                            value * 100L / pawnValue, limit));
+                            value, limit));
   }
   else
   {
-    result.push_back(Result(move, osl::Move::INVALID(), 0, -1));
+    int value = result.empty() ? 0 : result.back().value;
+    result.push_back(Result(move, osl::Move::INVALID(), value, -1));
   }
   graph->setResult(result);
   new AnalyzeItem(list, result.size(), result.back());
