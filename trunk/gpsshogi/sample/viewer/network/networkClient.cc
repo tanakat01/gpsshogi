@@ -104,7 +104,7 @@ NetworkClient(QWidget *parent)
   mainLayout->addLayout(chatLayout);
 
   /* socket */
-  socket = new Q3Socket();
+  socket = new QTcpSocket();
   connected = false;
   monitoring = false;
   last_player = "*";
@@ -115,8 +115,8 @@ NetworkClient(QWidget *parent)
 	  SLOT(socketConnectionClosed()));
   connect(socket, SIGNAL(readyRead()),
 	  SLOT(socketReadyRead()));
-  connect(socket, SIGNAL(error(int)),
-	  SLOT(socketError(int)));
+  connect(socket, SIGNAL(error(QAbstractSocket::SocketError)),
+	  SLOT(socketError(QAbstractSocket::SocketError)));
 }
 
 void NetworkClient::
@@ -219,7 +219,7 @@ closeConnection()
   os << "LOGOUT\n";
   socket->close();
 
-  if (socket->state() == Q3Socket::Closing)
+  if (socket->state() == QAbstractSocket::ClosingState)
   {
     // We have a delayed close.
     connect(socket, SIGNAL(delayedCloseFinished()),
@@ -384,7 +384,7 @@ socketClosed()
 }
 
 void NetworkClient::
-socketError(int e)
+socketError(QAbstractSocket::SocketError e)
 {
   info_text->append(tr("Socket error %1\n").arg(e));
 }
@@ -420,6 +420,11 @@ show_game()
   if (!connected)
   {
     info_text->append("NOT CONNECTED");
+    return;
+  }
+  if (games->currentText().isEmpty())
+  {
+    info_text->append("GAME NOT SELECTED");
     return;
   }
   show(games->currentText());

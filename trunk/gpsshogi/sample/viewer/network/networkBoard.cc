@@ -5,38 +5,39 @@
 /* The format we will be expected:
  *
  * BEGIN Game_Summary
- * Protocol_Version:1.0
+ * Protocol_Version:1.1
  * Protocol_Mode:Server
  * Format:Shogi 1.0
- * Game_ID:wdoor+bg_71-0-30+gps2p+gps4p_bg+20051103211852
- * Name+:gps2p
- * Name-:gps4p_bg
+ * Declaration:Jishogi 1.1
+ * Game_ID:wdoor+floodgate-900-0+gps_normal+simk+20120104210001
+ * Name+:gps_normal
+ * Name-:simk
  * Rematch_On_Draw:NO
  * To_Move:+
  * BEGIN Time
  * Time_Unit:1sec
- * Total_Time:0
- * Byoyomi:30
+ * Total_Time:900
+ * Byoyomi:0
  * Least_Time_Per_Move:1
- * Remaining_Time+:0
- * Remaining_Time-:0
- * Last_Move:-0068KA,T24
- * Current_Turn:158
+ * Remaining_Time+:397
+ * Remaining_Time-:312
+ * Last_Move:+6453UM,T20
+ * Current_Turn:77
  * END Time
- * BEGIN Square
- * Jishogi_Declaration:1.1
- * P1-KY-HI *  *  *  *  *  * -RY
- * P2 *  *  *  *  *  *  *  *  * 
- * P3 * -OU *  * +GI+TO+TO *  * 
- * P4-FU-FU * +KI-FU *  * +KI+FU
- * P5 *  * -FU *  * -FU *  *  * 
- * P6+FU+FU * -FU+FU *  *  *  * 
- * P7+OU+GI *  * -NY+FU *  * -UM
- * P8+KY+GI * -KA *  *  *  *  * 
- * P9 * +KE * -GI+KY *  * -TO * 
- * P-00FU00FU00FU00FU00KE00KE00KE00KI00KI
- * +
- * END Square
+ * BEGIN Position
+ * P1-KY *  *  *  *  *  *  * -KY
+ * P2 *  *  *  *  *  * -KI-OU *
+ * P3-FU *  *  * +UM-KI-KE-GI *
+ * P4 *  *  *  *  * -GI * -FU *
+ * P5 *  * +HI *  *  *  *  * -FU
+ * P6 *  * +FU+FU+FU+FU * +KE *
+ * P7+FU+FU *  *  *  * +FU+FU+FU
+ * P8 *  * +KI *  * -FU+GI+OU *
+ * P9+KY * +GI-UM * +KI * +KE+KY
+ * P+00FU00FU00FU00FU00FU00HI
+ * P-00KE
+ * -
+ * END Position
  * END Game_Summary
  */
 NetworkBoard::
@@ -53,22 +54,21 @@ NetworkBoard(const QString& str)
     const QString& line = *line_it;
     if (line_re.search(line) == -1)
     {
-      if (line.find("BEGIN Square") != -1) break;
+      if (line.find("BEGIN Position") != -1) break;
     }
     values[line_re.cap(1)] = line_re.cap(2);
     header.append(line);
   }
 
-  line_it++; //BEGIN Square
-  // line_it++; //Jishogi delcaration
+  line_it++; //BEGIN Position
 
   //read board
   for (;line_it != lines.end(); line_it++)
   {
     const QString& line = *line_it;
-    if (line.find("END") != -1)
+    if (line.find("END Position") != -1)
     {
-      continue;
+      break;
     }
     board.append(line);
     board.append("\n");
@@ -105,6 +105,7 @@ getCsa() const
   csa.append("\n");
   csa.append(board);
 
+#if 0 // this causes osl to segfault
   //a bug in shogi server 2005/11/4
   if (values["Last_Move"].find("+") != -1)
   {
@@ -113,6 +114,7 @@ getCsa() const
 
   csa.append("'LAST ");
   csa.append(values["Last_Move"]);
+#endif
 
   return csa;
 }
