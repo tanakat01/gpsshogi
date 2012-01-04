@@ -23,6 +23,9 @@ public:
     result = r;
     update();
   }
+  virtual QSize sizeHint() const {
+    return QSize(700, 400);
+  }
 protected:
   void paintEvent(QPaintEvent *);
 private:
@@ -33,7 +36,6 @@ private:
 EvaluationGraph::EvaluationGraph(int pawn_value, QWidget *parent, const char *name)
   : QWidget(parent, name), pawnValue(pawn_value)
 {
-  resize(700, 400);
 }
 
 void EvaluationGraph::paintEvent(QPaintEvent *)
@@ -153,7 +155,6 @@ KifuAnalyzer::KifuAnalyzer(const osl::state::SimpleState &state,
   button->setText("&OK");
   layout->addWidget(button);
   connect(button, SIGNAL(clicked()), this, SLOT(accept()));
-  resize(700, 480);
 
   thread.reset(new AnalyzeThread(this, state, moves));;
   thread->start();
