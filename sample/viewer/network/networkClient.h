@@ -1,12 +1,7 @@
 #ifndef _NETWORK_CLIENT_H
 #define _NETWORK_CLIENT_H
 #include <qglobal.h>
-#if QT_VERSION >= 0x040000
-#include <Q3Socket>
-#else
-#include <qsocket.h>
-#define Q3Socket QSocket
-#endif
+#include <QTcpSocket>
 #include <qtextedit.h>
 #include <qlineedit.h>
 #include <qlabel.h>
@@ -46,7 +41,7 @@ class NetworkClient : public QWidget
   void socketConnected();
   void socketConnectionClosed();
   void socketClosed();
-  void socketError(int e);
+  void socketError(QAbstractSocket::SocketError e);
 
   void send_chat();
   void show_game();
@@ -60,7 +55,7 @@ private:
 
   void handle_command(QString com, QString arg);
 
-  Q3Socket *socket;
+  QTcpSocket *socket;
   QString who_str, games_str, board_str;
   QString monitoring_game, last_player;
   QComboBox *who, *games;
