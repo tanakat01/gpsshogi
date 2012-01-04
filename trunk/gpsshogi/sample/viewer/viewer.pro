@@ -26,8 +26,8 @@ QT += qt3support xml network
 RESOURCES = viewer.qrc
 # FIXME
 FORMS += searchdialog4.ui kisendialog4.ui networkdialog4.ui
-HEADERS += httpwindow.h itemDelegate.h
-SOURCES += httpwindow.cpp itemDelegate.cc
+HEADERS += httpwindow.h itemDelegate.h searchMonitor.h
+SOURCES += httpwindow.cpp itemDelegate.cc searchMonitor.cc
 
 # Input
 HEADERS += mainwindow.h viewer.h moveList.h analysisViewer.h checkmateViewer.h \
