@@ -464,7 +464,6 @@ public:
 };
 
 QRect KifuViewer::AnalysisOnlineDialog::lastGeometry(100, 100, 700, 300);
-#include <iostream>
 class OnlineSearchMonitor : public osl::search::SearchMonitor
 {
   KifuViewer::AnalysisOnlineDialog *dialog;

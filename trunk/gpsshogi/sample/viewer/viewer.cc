@@ -37,7 +37,6 @@
 #include <boost/scoped_ptr.hpp>
 
 #include <stdexcept>
-#include <iostream>
 
 Viewer::Viewer(QWidget *parent, const char *name)
   : QTabWidget(parent, name), chatIcon(false)

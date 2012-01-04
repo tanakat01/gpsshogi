@@ -8,7 +8,6 @@
 
 #include <qcombobox.h>
 #include <qlayout.h>
-#include <iostream>
 
 QuiescenceViewer::QuiescenceViewer(QWidget *parent, const char *name)
   : BoardAndListTabChild(parent, name)

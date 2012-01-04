@@ -9,7 +9,6 @@
 #include <QLineEdit>
 #include <QRegExp>
 #include <QRadioButton>
-#include <iostream>
 
 BoardEditor2::BoardEditor2(QWidget *parent)
   : TabChild(parent), state(), player(osl::BLACK)
