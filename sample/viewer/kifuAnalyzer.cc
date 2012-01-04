@@ -14,8 +14,6 @@
 #include <qtabwidget.h>
 #include <qpainter.h>
 
-#include <boost/scoped_ptr.hpp>
-
 class EvaluationGraph : public QWidget
 {
 public:
@@ -106,6 +104,11 @@ public:
   {
     player.reset(new osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer());
     player->setDepthLimit(1200, 400, 200);
+    if (osl::OslConfig::isMemoryLimitEffective()) 
+    {
+      player->setTableLimit(std::numeric_limits<size_t>::max(), 0);
+      player->setNodeLimit(std::numeric_limits<size_t>::max());
+    }
     game_state.reset(new osl::game_playing::GameState(s));
   }
   void run()
