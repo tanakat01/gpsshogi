@@ -1,4 +1,5 @@
 #include "kifuAnalyzer.h"
+#include "searchMonitor.h"
 #include "osl/sennichite.h"
 #include "osl/search/simpleHashRecord.h"
 #include "osl/search/fixedEval.h"
@@ -8,6 +9,7 @@
 #include "gpsshogi/gui/util.h"
 
 #include <QThread>
+#include <QLabel>
 
 #include <qlayout.h>
 #include <qpushbutton.h>
@@ -110,21 +112,27 @@ public:
       player->setNodeLimit(std::numeric_limits<size_t>::max());
     }
     game_state.reset(new osl::game_playing::GameState(s));
+    monitor.reset(new ViewerSearchMonitor(widget->currentStatus,
+                                          game_state->state()));
+    player->addMonitor(monitor);
   }
   void run()
   {
     for (size_t i = 0; i < moves.size() && widget->shouldSearch(); i++)
     {
+      monitor->setState(game_state->state());
       player->selectBestMove(*game_state, 0, 0, 5);
       widget->addResult(moves[i], *player, *game_state);
       game_state->pushMove(moves[i]);
     }
+    widget->currentStatus->setText("");
   }
 private:
   KifuAnalyzer *widget;
   const osl::stl::vector<osl::Move> moves;
   boost::scoped_ptr<osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer> player;
   boost::scoped_ptr<osl::game_playing::GameState> game_state;
+  boost::shared_ptr<ViewerSearchMonitor> monitor;
 };
 
 KifuAnalyzer::KifuAnalyzer(const osl::state::SimpleState &state,
@@ -153,6 +161,10 @@ KifuAnalyzer::KifuAnalyzer(const osl::state::SimpleState &state,
   tab->addTab(graph, "Graph");
   tab->addTab(list, "List");
   layout->addWidget(tab);
+
+  currentStatus = new QLabel(this);
+  layout->addWidget(currentStatus);
+
   QPushButton *button = new QPushButton(this);
   button->setText("&OK");
   layout->addWidget(button);
