@@ -11,6 +11,7 @@
 
 class AnalyzeThread;
 class EvaluationGraph;
+class QLabel;
 
 struct Result
 {
@@ -43,6 +44,7 @@ private:
   boost::scoped_ptr<AnalyzeThread> thread;
   EvaluationGraph *graph;
   Q3ListView *list;
+  QLabel *currentStatus;
   osl::stl::vector<Result> result;
   bool search;
   int pawnValue;

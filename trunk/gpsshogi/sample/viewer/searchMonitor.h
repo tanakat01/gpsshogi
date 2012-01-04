@@ -12,7 +12,7 @@ class ViewerSearchMonitor : public osl::search::SearchMonitor
 {
   QLabel *label;
   QTextCodec *codec;
-  const osl::state::NumEffectState &root;
+  osl::state::NumEffectState root;
   osl::Move root_move;
   size_t node_count;
   double elapsed;
@@ -21,6 +21,9 @@ class ViewerSearchMonitor : public osl::search::SearchMonitor
   std::vector<char> pv_threatmate;
 public:
   ViewerSearchMonitor(QLabel *l, const osl::NumEffectState& state);
+  void setState(const osl::NumEffectState &state) {
+    root = state;
+  }
   void showPV(int depth, size_t node_count, double elapsed, int value,
               osl::Move cur, const osl::Move *first, const osl::Move *last,
 	      const bool *threatmate_first, const bool *threatmate_last);
