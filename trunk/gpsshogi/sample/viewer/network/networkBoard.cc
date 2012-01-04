@@ -105,7 +105,6 @@ getCsa() const
   csa.append("\n");
   csa.append(board);
 
-#if 0 // this causes osl to segfault
   //a bug in shogi server 2005/11/4
   if (values["Last_Move"].find("+") != -1)
   {
@@ -114,7 +113,6 @@ getCsa() const
 
   csa.append("'LAST ");
   csa.append(values["Last_Move"]);
-#endif
 
   return csa;
 }
