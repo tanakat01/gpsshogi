@@ -191,7 +191,7 @@ AbstractBoard::paintEvent(QPaintEvent *)
   // Black
   for (unsigned int i = 0; i < osl::PieceStand::order.size(); i++)
   {
-    int y = BOX_SIZE * 2 + i * BOX_SIZE;
+    int y = BOX_SIZE + i * BOX_SIZE;
     osl::Ptype pt = osl::PieceStand::order[i];
     osl::Player player = !reversed() ? osl::BLACK : osl::WHITE;
     int count = countPiecesOnStand(player, pt);
@@ -321,6 +321,7 @@ AbstractBoard::getSquare(int x, int y) const
     return osl::Square::STAND();
 }
 
+#include <iostream>
 const osl::Piece gpsshogi::gui::
 AbstractBoard::getPiece(int x, int y)
 {
@@ -347,16 +348,16 @@ AbstractBoard::getPiece(int x, int y)
     return getReservePiece(osl::PieceStand::order[(x - STAND_SIZE) / BOX_SIZE - 1]);
   }
   else if (BLACK_STAND_X <= x && x <= BLACK_STAND_X + BOX_SIZE &&
-	   y >= BOX_SIZE * 2 && y <= BOX_SIZE * 11)
+	   y >= 0 && y < BOX_SIZE * 7)
   {
     return getStandPiece(osl::BLACK,
-			 osl::PieceStand::order[(y - BOX_SIZE * 2) / BOX_SIZE]);
+			 osl::PieceStand::order[y / BOX_SIZE]);
   }
   else if (0 <= x && x <= BOX_SIZE &&
-	   y >= BOX_SIZE * 2 && y <= BOX_SIZE * 11)
+	   y >= BOX_SIZE * 2 && y < BOX_SIZE * 9)
   {
     return getStandPiece(osl::WHITE,
-			 osl::PieceStand::order[osl::PieceStand::order.size() -
+			 osl::PieceStand::order[osl::PieceStand::order.size() - 1 -
 						(y - BOX_SIZE * 2) / BOX_SIZE]);
   }
 

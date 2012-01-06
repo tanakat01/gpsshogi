@@ -47,9 +47,9 @@ Board::mousePressEvent(QMouseEvent *e)
     int pieceNum = -1;
     if (((state.turn() == osl::BLACK && senteView)
 	 || (state.turn() == osl::WHITE && !senteView))
-	&& BLACK_STAND_X <= x && y <= BLACK_STAND_X + BOX_SIZE)
+	&& BLACK_STAND_X <= x && x <= BLACK_STAND_X + BOX_SIZE)
     {
-      pieceNum = (y - BOX_SIZE * 2) / BOX_SIZE;
+      pieceNum = (y - BOX_SIZE) / BOX_SIZE;
     }
     if (((state.turn() == osl::WHITE && senteView)
 	 || (state.turn() == osl::BLACK && !senteView))
