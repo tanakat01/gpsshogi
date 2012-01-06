@@ -789,15 +789,20 @@ void play(std::istream& is, std::ostream& os)
 				   is_verbose());
   std::string response;
   response.reserve(2000);
+  bool show_date = false;
   while (true) {
-    if (debug)
+    const bool prompt = (debug || &is != &std::cin);
+    if (prompt && show_date)
       std::cerr << "readyinput\n";
     if (! std::getline(is, line))
       break;
-    if (debug) {
-      const time_t now = time(0);
-      char ctime_buf[64];
-      std::cerr << osl::ctime_r(&now, ctime_buf);
+    if (prompt) {
+      show_date = line.find("echo")>0 && line.find("setoption")>0;
+      if (show_date) {
+	const time_t now = time(0);
+	char ctime_buf[64];
+	std::cerr << osl::ctime_r(&now, ctime_buf);
+      }
       std::cerr << "recv: " << line << "\n" << std::flush;
     }
     if (input_log_stream)
