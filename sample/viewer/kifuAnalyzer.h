@@ -16,14 +16,15 @@ class QLabel;
 struct Result
 {
   Result(osl::Move move, osl::Move computed_move,
-	 int value, int depth)
+         int value, int depth, const osl::container::MoveVector moves)
     : move(move), computed_move(computed_move),
-      value(value), depth(depth) {
+      value(value), depth(depth), pvs(moves) {
   }
   osl::Move move;
   osl::Move computed_move;
   int value;
   int depth;
+  osl::container::MoveVector pvs;
 };
 
 class KifuAnalyzer : public QDialog
