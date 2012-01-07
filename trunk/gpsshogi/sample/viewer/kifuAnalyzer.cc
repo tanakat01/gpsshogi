@@ -85,6 +85,16 @@ AnalyzeItem::AnalyzeItem(Q3ListView *parent, int n, const Result& result)
   setText(i++, gpsshogi::gui::Util::moveToString(result.computed_move));
   setText(i++, QString("%1").arg(result.value));
   setText(i++, QString("%1").arg(result.depth));
+  QString pv;
+  for (size_t i = 0; i < result.pvs.size(); ++i)
+  {
+    if (!pv.isEmpty())
+    {
+      pv.append(", ");
+    }
+    pv.append(gpsshogi::gui::Util::moveToString(result.pvs[i]));
+  }
+  setText(i++, pv);
 }
 
 int AnalyzeItem::compare(Q3ListViewItem *i, int, bool) const
@@ -149,6 +159,7 @@ KifuAnalyzer::KifuAnalyzer(const osl::state::SimpleState &state,
   list->addColumn("Computed Move");
   list->addColumn("Value");
   list->addColumn("Depth");
+  list->addColumn("PV");
   list->setColumnAlignment(0, Qt::AlignRight);
   list->setColumnAlignment(3, Qt::AlignRight);
   list->setColumnAlignment(4, Qt::AlignRight);
@@ -188,19 +199,30 @@ void KifuAnalyzer::addResult(const osl::Move move,
   const osl::HashKey key(state.state());
   const osl::search::SimpleHashRecord *record = table.find(key);
 
+  osl::container::MoveVector moves;
   if (record)
   {
     int value = record->hasLowerBound(0) ? record->lowerBound()  * 100L / pawnValue :
       (result.empty() ? 0 : result.back().value);
     int limit = (record->lowerLimit() > record->upperLimit()) ?
       record->lowerLimit() : record->upperLimit();
+    const osl::Move best_move = record->bestMove().move();
+    if (best_move.isValid())
+    {
+      const osl::HashKey new_key = key.newHashWithMove(best_move);
+      if (table.find(new_key))
+      {
+        moves.push_back(best_move);
+        table.getPV(new_key, moves);
+      }
+    }
     result.push_back(Result(move, record->bestMove().move(),
-                            value, limit));
+                            value, limit, moves));
   }
   else
   {
     int value = result.empty() ? 0 : result.back().value;
-    result.push_back(Result(move, osl::Move::INVALID(), value, -1));
+    result.push_back(Result(move, osl::Move::INVALID(), value, -1, moves));
   }
   graph->setResult(result);
   new AnalyzeItem(list, result.size(), result.back());
