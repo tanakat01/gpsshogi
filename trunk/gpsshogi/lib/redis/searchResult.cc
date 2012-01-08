@@ -117,9 +117,7 @@ querySearchResult(redisContext *c, SearchResult& sr)
   const std::string key = compactBoardToString(sr.board);
   redisReplyPtr reply((redisReply*)redisCommand(c, "HGETALL %b", key.c_str(), key.size()),
                       freeRedisReply);
-  parseSearchResultReply(reply, sr);
-
-  return 0;
+  return parseSearchResultReply(reply, sr);
 }
 
 int gpsshogi::redis::

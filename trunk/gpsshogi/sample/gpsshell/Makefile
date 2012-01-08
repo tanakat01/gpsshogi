@@ -10,13 +10,6 @@ LDFLAGS += $(PROF)
 endif
 
 
-ifeq ($(USE_TOKYO_CABINET),1)
-LOADLIBES += -ltokyocabinet $(OSL_HOME)/lib/third_party/$(PROTOBUF)/src/.libs/libprotobuf.a
-endif
-LOADLIBES += -lboost_thread$(BOOST_POSTFIX_MT) -lboost_program_options$(BOOST_POSTFIX_MT) \
-	     -lPocoNet -lPocoFoundation -lreadline -lgsl -lgslcblas -lpthread 
-INCLUDES += -I. -I/usr/include/gsl
-
 ## #gcc
 OTHERFLAGS = -pipe $(CPUOPTION)
 ifdef DEBUG
@@ -32,6 +25,18 @@ ifndef PROF
 CXXOPTFLAGS += -fomit-frame-pointer
 endif
 endif
+
+ifeq ($(USE_TOKYO_CABINET),1)
+LOADLIBES += -ltokyocabinet $(OSL_HOME)/lib/third_party/$(PROTOBUF)/src/.libs/libprotobuf.a
+endif
+ifeq ($(MINIMAL_GPSSHELL),)
+LOADLIBES += $(GPSSHOGI_LIB_DIR)/redis/libgpsshogiredis.a -lhiredis -lglog
+else
+OTHERFLAGS += -DMINIMAL_GPSSHELL=t
+endif
+LOADLIBES += -lboost_thread$(BOOST_POSTFIX_MT) -lboost_program_options$(BOOST_POSTFIX_MT) \
+	     -lPocoNet -lPocoFoundation -lreadline -lgsl -lgslcblas -lpthread 
+INCLUDES += -I. -I/usr/include/gsl
 
 CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
 
