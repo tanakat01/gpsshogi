@@ -147,7 +147,7 @@ int parseCommandLine(int argc, char **argv,
       redis_server_port = boost::lexical_cast<int>(getenv("GPS_REDIS_PORT"));
     }
     if (vm.count("redis-password")) {
-      redis_server_host.assign(vm["redis-password"].as<std::string>());
+      redis_password.assign(vm["redis-password"].as<std::string>());
     } else if (getenv("GPS_REDIS_PASSWORD")) {
       redis_password.assign(getenv("GPS_REDIS_PASSWORD"));
     }

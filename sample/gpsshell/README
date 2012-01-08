@@ -6,6 +6,13 @@ PREREQUIRES
 - The GNU Scientific Library (GSL): http://www.gnu.org/software/gsl
   (For Debian, install by $ sudo aptitude install libgsl0-dev)
 
+Unless $ make MINIMAL_GPSSHELL=t,
+
+- Redis C++ Client (hiredis): https://github.com/antirez/hiredis
+  (For Debian, $ sudo aptitude install libhiredis-dev)
+- Google Logging (glog): http://code.google.com/p/google-glog/
+  (For Debian, $ sudo aptitude install libgoogle-glog-dev)   
+
 
 RECOMMEDATIONS
 ==============
