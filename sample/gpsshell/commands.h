@@ -1,6 +1,10 @@
 #ifndef _GPSSHOGI_GPSSHELL_COMMANDS_H
 #define _GPSSHOGI_GPSSHELL_COMMANDS_H
 
+#ifndef MINIMAL_GPSSHELL
+#  include "gpsshogi/redis/redis.h"
+#  include <hiredis/hiredis.h>
+#endif
 #include <list>
 #include <vector>
 #include <string>
@@ -49,10 +53,12 @@ namespace gpsshell
     bool expandTildaInPath(const std::string& in,
                            std::string& out);
 
+#ifndef MINIMAL_GPSSHELL
+    redisContext *redis_context;
+#endif
   public:
-    MySession()
-      : verbose(1)
-    {}
+    MySession();
+    virtual ~MySession();
 
     const MyContainer& getContainer() const { return advanced_completers; }
     /**

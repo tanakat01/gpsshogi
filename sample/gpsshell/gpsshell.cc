@@ -15,7 +15,9 @@
 
 #ifndef MINIMAL_GPSSHELL
 #  include <Poco/Net/HTTPStreamFactory.h>
+#  include <glog/logging.h>
 #endif
+#include <boost/lexical_cast.hpp>
 #include <boost/scoped_ptr.hpp>
 #include <boost/filesystem/path.hpp>
 #include <boost/filesystem/convenience.hpp>
@@ -43,6 +45,11 @@ using namespace swift;
 boost::filesystem::path cache_dir;
 boost::scoped_ptr<gpsshell::Board> board;
 boost::scoped_ptr<gpsshell::Book> the_book;
+// For MINIMAL_GPSSHELL, redis_server_host, redis_server_port and
+// redis_password should be empty, zero and empty respectively.
+std::string redis_server_host;
+int redis_server_port=0;
+std::string redis_password;
     
 
 /*========== Classes and Funcitons ==========*/
@@ -95,6 +102,14 @@ int parseCommandLine(int argc, char **argv,
                 "Read a file from a specified type from the stdin.")
     ("eval-data",   bp::value<std::string>(),
                 "data for evaluation function.")
+#ifndef MINIMAL_GPSSHELL
+    ("redis-host",     bp::value<std::string>(),
+                       "IP of the redis server")
+    ("redis-password", bp::value<std::string>(),
+                       "password to connect to the redis server")
+    ("redis-port",     bp::value<int>(),
+                       "port number of the redis server")
+#endif
     ("version", "Show version information")
     ("help,h",  "Show help message");
   bp::positional_options_description p;
@@ -120,6 +135,23 @@ int parseCommandLine(int argc, char **argv,
         << gpsshogi::gpsshogi_copyright << "\n";
       return 0;
     }
+#ifndef MINIMAL_GPSSHELL
+    if (vm.count("redis-host")) {
+      redis_server_host.assign(vm["redis-host"].as<std::string>());
+    } else if (getenv("GPS_REDIS_HOST")) {
+      redis_server_host.assign(getenv("GPS_REDIS_HOST"));
+    }
+    if (vm.count("redis-port")) {
+      redis_server_port = vm["redis-port"].as<int>();
+    } else if (getenv("GPS_REDIS_PORT")) {
+      redis_server_port = boost::lexical_cast<int>(getenv("GPS_REDIS_PORT"));
+    }
+    if (vm.count("redis-password")) {
+      redis_server_host.assign(vm["redis-password"].as<std::string>());
+    } else if (getenv("GPS_REDIS_PASSWORD")) {
+      redis_password.assign(getenv("GPS_REDIS_PASSWORD"));
+    }
+#endif
   }
   catch (std::exception &e)
   {
@@ -181,6 +213,7 @@ int main(int argc, char **argv)
 {
 #ifndef MINIMAL_GPSSHELL
   Poco::Net::HTTPStreamFactory::registerFactory();
+  google::InitGoogleLogging(argv[0]);
 #endif
   namespace bp = boost::program_options;
   bp::variables_map vm;
@@ -195,11 +228,11 @@ int main(int argc, char **argv)
   osl::progress::ml::NewProgress::setUp();
   board.reset(new gpsshell::Board());
   
-  const static size_t max_stored_commands = 32;
   boost::filesystem::path readline_home;
   processGpsshellHome(readline_home);
   gpsshell::MySession session;
 #ifndef MINIMAL_GPSSHELL
+  const static size_t max_stored_commands = 32;
   SReadline reader(readline_home.native_file_string(), max_stored_commands);
   setCommands(reader, &session);
 #else
@@ -238,7 +271,7 @@ int main(int argc, char **argv)
     std::cerr << "> " << std::flush;
     tokens.clear();
     std::string line, word;
-    std::getline(cin, line);
+    std::getline(std::cin, line);
     std::istringstream is(line);
     while (is >> word) 
       tokens.push_back(word);

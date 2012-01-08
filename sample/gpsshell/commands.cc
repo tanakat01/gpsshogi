@@ -7,11 +7,15 @@
 #ifdef USE_TOKYO_CABINET
 #  include "gpsshogi/recorddb/facade.h"
 #endif
+#ifndef MINIMAL_GPSSHELL
+#  include "gpsshogi/redis/searchResult.h"
+#endif
 #include "osl/eval/pieceEval.h"
 #include "osl/eval/progressEval.h"
 #include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/state/numEffectState.h"
 #include "osl/record/csa.h"
+#include "osl/record/compactBoard.h"
 #include "osl/record/usi.h"
 #include "osl/record/csaRecord.h"
 #include "osl/record/csaIOError.h"
@@ -53,6 +57,9 @@
 extern boost::filesystem::path cache_dir;
 extern boost::scoped_ptr<gpsshell::Board> board;
 extern boost::scoped_ptr<gpsshell::Book> the_book;
+extern std::string redis_server_host;
+extern int redis_server_port;
+extern std::string redis_password;
 
 static gpsshell::IgnoreList the_ignorelist;
 /* The stack of the boards the have ever been seen*/
@@ -140,6 +147,37 @@ void setCommandsMain(gpsshell::MySession* s)
   s->addCommand("set_num_cpus",          &gpsshell::MySession::setNumCPUs );
 #endif
 }
+
+gpsshell::
+MySession::MySession()
+      : verbose(1)
+{
+#ifndef MINIMAL_GPSSHELL
+  redis_context = NULL;
+  if (!redis_server_host.empty() &&
+      redis_server_port>0) {
+    gpsshogi::redis::connectRedisServer(&redis_context, redis_server_host, redis_server_port);
+    if (!redis_context) {
+      std::cerr << "Failed to connect to the Redis server" << std::endl;
+    } else if (!redis_password.empty()) {
+      if (!gpsshogi::redis::authenticate(redis_context, redis_password)) {
+        std::cerr << "Failed to authenticate to the Redis server" << std::endl;
+        redisFree(redis_context);
+        redis_context = NULL;
+      }
+    }
+  }
+#endif
+}
+
+gpsshell::
+MySession::~MySession()
+{
+#ifndef MINIMAL_GPSSHELL
+  redisFree(redis_context);
+#endif
+}
+
 
 void gpsshell::
 MySession::addCommand(const std::string& arg1, MemberFunc arg2)
@@ -1028,6 +1066,17 @@ MySession::openingShow(const std::vector<std::string>& params)
   if (params.size() == 2)
     opeing_show_count = boost::lexical_cast<int>(params[1]);
   the_book->showState(board->getState(), board->getMovesToCurrent(), opeing_show_count);
+#ifndef MINIMAL_GPSSHELL
+  if (redis_context) {
+    const osl::record::CompactBoard cb(board->getState());
+    gpsshogi::redis::SearchResult sr(cb);
+    if (gpsshogi::redis::querySearchResult(redis_context, sr)) {
+
+    } else {
+      std::cout << sr.toString() << std::endl;
+    }
+  }
+#endif
 }
 
 void gpsshell::
