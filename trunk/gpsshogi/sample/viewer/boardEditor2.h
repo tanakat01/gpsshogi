@@ -35,7 +35,7 @@ public:
   virtual void toggleOrientation() {
   }
   virtual osl::NumEffectState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &/*moves*/) {
-    return state;
+    return getState();
   }
   virtual QWidget *moveGenerateDialog() {
     return NULL;
