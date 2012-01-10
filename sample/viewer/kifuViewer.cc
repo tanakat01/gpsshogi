@@ -1,10 +1,12 @@
 #include "kifuViewer.h"
 #include "moveList.h"
 
-#include "gpsshogi/gui/board.h"
 #include "moveGeneratorDialog.h"
 #include "kifuAnalyzer.h"
 #include "dualEvaluationDialog.h"
+
+#include "gpsshogi/gui/board.h"
+#include "gpsshogi/gui/util.h"
 
 #include "osl/search/searchMonitor.h"
 #include "osl/record/csaRecord.h"
@@ -12,8 +14,6 @@
 #include "osl/record/csaIOError.h"
 #include "osl/record/kisen.h"
 #include "osl/record/ki2.h"
-
-#include "gpsshogi/gui/util.h"
 
 #include <qlayout.h>
 #include <QListWidget>
@@ -30,6 +30,8 @@
 #include <qmessagebox.h>
 #include <qlabel.h>
 #include <qpushbutton.h>
+
+#include <iostream>
 
 volatile bool KifuViewer::analyzeOnlineEnabled = false;
 volatile bool KifuViewer::stateForAnalysisChanged = false;
