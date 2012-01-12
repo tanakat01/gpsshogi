@@ -224,6 +224,10 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(evalDebugAction, SIGNAL(activated()), viewer,
 	  SLOT(testEvalDebug()));
   evalDebugAction->addTo(evalDebugMenu);
+  QAction *progressDebugAction = new QAction(tr("Analyze Progress"), this);
+  progressDebugAction->addTo(evalDebugMenu);
+  connect(progressDebugAction, SIGNAL(activated()), viewer,
+          SLOT(showProgressDebug()));
   evalDebugMenu->addSeparator();
 
   QAction *evalDebugSetStatus1Action = new QAction(tr("Set first status to be analyzed"), this);
@@ -238,7 +242,6 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   evalDebugDiffAction->addTo(evalDebugMenu);
   connect(evalDebugDiffAction, SIGNAL(activated()), viewer,
           SLOT(showEvalDiff()));
-
 #endif
   analyzeOnlineAction = new QAction(tr("Analyze &Online"), this);
   connect(analyzeOnlineAction, SIGNAL(toggled(bool)), viewer,
@@ -273,7 +276,7 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   menuBar()->insertItem(tr("&Go"), goMenu);
   menuBar()->insertItem(tr("&Analyze"), analysisMenu);
 #ifndef OSL_PUBLIC_RELEASE
-  menuBar()->insertItem(tr("&Debug Eval"), evalDebugMenu);
+  menuBar()->insertItem(tr("&Debug"), evalDebugMenu);
 #endif
   menuBar()->insertItem(tr("&View"), viewMenu);
 

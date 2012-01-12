@@ -102,6 +102,7 @@ public slots:
   void setState1();
   void setState2();
   void showEvalDiff();
+  void showProgressDebug();
 private slots:
   void closeTab();
   void notifyOrientation(QWidget *widget);
