@@ -11,6 +11,7 @@
 #include "kifuFile.h"
 #include "evalDebug.h"
 #include "kisenModel.h"
+#include "progressDebug.h"
 
 #include "httpwindow.h"
 #include "boardEditor2.h"
@@ -826,6 +827,16 @@ void Viewer::showEvalDiff()
     dialog->show();
     dialog->raise();
   }
+}
+
+void Viewer::showProgressDebug()
+{
+  TabChild *child = (TabChild *)currentPage();
+  osl::state::NumEffectState state(child->getState());
+  NewProgressDebugDialog *dialog = new NewProgressDebugDialog(state, this);
+  dialog->setAttribute(Qt::WA_DeleteOnClose);
+  dialog->show();
+  dialog->raise();
 }
 
 // ;;; Local Variables:
