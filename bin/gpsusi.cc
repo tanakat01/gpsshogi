@@ -75,6 +75,11 @@ int book_width_root = 16, book_width = 10;
 #endif
 uint64_t node_count_hard_limit = 0;
 bool new_move_probability = true;
+std::string udp_log = "";
+boost::asio::io_service io_service;
+using boost::asio::ip::udp;
+boost::scoped_ptr<udp::socket> udp_socket;
+boost::scoped_ptr<udp::endpoint> udp_endpoint;
 
 bool is_verbose()
 {
@@ -750,6 +755,18 @@ void play(std::istream& is, std::ostream& os) __attribute__((noinline, force_ali
 #endif
 void play(std::istream& is, std::ostream& os)
 {
+  if (udp_log != "" && ! udp_socket) {
+    std::vector<std::string> args;
+    boost::algorithm::split(args, udp_log, boost::algorithm::is_any_of(":"));
+
+    using boost::asio::ip::udp;
+    udp::resolver resolver(io_service);
+    udp::resolver::query query(udp::v4(), args[0], args[1]);
+
+    udp_socket.reset(new udp::socket(io_service));
+    udp_socket->open(udp::v4());
+    udp_endpoint.reset(new udp::endpoint(*resolver.resolve(query)));
+  }
   std::string line;
   std::getline(is, line);
 #ifdef GPSUSIONE
@@ -807,6 +824,14 @@ void play(std::istream& is, std::ostream& os)
     }
     if (input_log_stream)
       *input_log_stream << line << "\n" << std::flush;
+    if (udp_socket) {
+      boost::system::error_code ignored_error;
+      line += "\n";
+      udp_socket->send_to(boost::asio::buffer(line.c_str()), *udp_endpoint, 0,
+			  ignored_error);
+      line.resize(line.size()-1);
+    }  
+    
     if (line == "isready") {
       static bool initalized = false;
       if (! initalized) {
@@ -1088,6 +1113,7 @@ int main(int argc, char **argv)
      "seconds for benchmark")
     ("profile", "profile mode (run in 1 thread even when OSL_SMP is defined)")
     ("io-stream", po::value<std::string>(&io_stream)->default_value(""), "input for debug")
+    ("udp-logging", po::value<std::string>(&udp_log)->default_value(""), "host:port for udp logging")
     ("book-width", 
      po::value<int>(&book_width)->default_value(book_width),
      "relative width of book")
@@ -1270,8 +1296,11 @@ game_playing::ComputerPlayer *makePlayer(Player turn, const SimpleState& initial
     search_player->setNodeCountHardLimit(node_count_hard_limit);
 #endif
   const bool extended_usi = OslConfig::usiMode() == OslConfig::ExtendedUSI;
-  search_player->addMonitor
-    (boost::shared_ptr<SearchMonitor>(new UsiMonitor(extended_usi, os)));
+  boost::shared_ptr<UsiMonitor> monitor(new UsiMonitor(extended_usi, os));
+  if (udp_socket)
+    monitor->setUdpLogging(udp_socket.get(), udp_endpoint.get());
+
+  search_player->addMonitor(monitor);
   bool use_book = book_depth > 0;
   {
     const SimpleState usual(HIRATE);
