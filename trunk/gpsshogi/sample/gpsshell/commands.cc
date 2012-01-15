@@ -8,7 +8,9 @@
 #  include "gpsshogi/recorddb/facade.h"
 #endif
 #ifndef MINIMAL_GPSSHELL
+#ifndef ENABLE_REDIS
 #  include "gpsshogi/redis/searchResult.h"
+#endif
 #endif
 #include "osl/eval/pieceEval.h"
 #include "osl/eval/progressEval.h"
@@ -153,6 +155,7 @@ MySession::MySession()
       : verbose(1)
 {
 #ifndef MINIMAL_GPSSHELL
+#ifdef ENABLE_REDIS
   redis_context = NULL;
   if (!redis_server_host.empty() &&
       redis_server_port>0) {
@@ -168,13 +171,16 @@ MySession::MySession()
     }
   }
 #endif
+#endif
 }
 
 gpsshell::
 MySession::~MySession()
 {
 #ifndef MINIMAL_GPSSHELL
+#ifdef ENABLE_REDIS
   redisFree(redis_context);
+#endif
 #endif
 }
 
@@ -1067,6 +1073,7 @@ MySession::openingShow(const std::vector<std::string>& params)
     opeing_show_count = boost::lexical_cast<int>(params[1]);
   the_book->showState(board->getState(), board->getMovesToCurrent(), opeing_show_count);
 #ifndef MINIMAL_GPSSHELL
+#ifdef ENABLE_REDIS
   if (redis_context) {
     const osl::record::CompactBoard cb(board->getState());
     gpsshogi::redis::SearchResult sr(cb);
@@ -1076,6 +1083,7 @@ MySession::openingShow(const std::vector<std::string>& params)
       std::cout << sr.toString() << std::endl;
     }
   }
+#endif
 #endif
 }
 

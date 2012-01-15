@@ -38,6 +38,8 @@ public:
   }
   virtual void highlightLastMove(bool) {
   }
+  virtual void highlightBookMove(bool) {
+  }
   virtual QWidget *moveGenerateDialog() = 0;
 };
 

@@ -731,6 +731,10 @@ void Viewer::highlightLastMove(bool on)
 {
   ((TabChild *)currentPage())->highlightLastMove(on);
 }
+void Viewer::highlightBookMove(bool on)
+{
+  ((TabChild *)currentPage())->highlightBookMove(on);
+}
 
 void Viewer::notifyEffect(QWidget *widget)
 {

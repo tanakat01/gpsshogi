@@ -2,8 +2,10 @@
 #define _GPSSHOGI_GPSSHELL_COMMANDS_H
 
 #ifndef MINIMAL_GPSSHELL
+#ifdef ENABLE_REDIS
 #  include "gpsshogi/redis/redis.h"
 #  include <hiredis/hiredis.h>
+#endif
 #endif
 #include <list>
 #include <vector>
@@ -54,7 +56,9 @@ namespace gpsshell
                            std::string& out);
 
 #ifndef MINIMAL_GPSSHELL
+#ifdef ENABLE_REDIS
     redisContext *redis_context;
+#endif
 #endif
   public:
     MySession();

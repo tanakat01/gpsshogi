@@ -28,6 +28,7 @@ public:
   void enableEffect(bool on);
   bool effectEnabled();
   void highlightLastMove(bool on);
+  void highlightBookMove(bool on);
   virtual osl::NumEffectState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves) = 0;
   virtual int getLimit() { return 1000; };
 public slots:
