@@ -30,7 +30,10 @@ ifeq ($(USE_TOKYO_CABINET),1)
 LOADLIBES += -ltokyocabinet $(OSL_HOME)/lib/third_party/$(PROTOBUF)/src/.libs/libprotobuf.a
 endif
 ifeq ($(MINIMAL_GPSSHELL),)
-LOADLIBES += $(GPSSHOGI_LIB_DIR)/redis/libgpsshogiredis.a -lhiredis -lglog
+ifeq ($(ENABLE_REDIS),1)
+LOADLIBES += $(GPSSHOGI_LIB_DIR)/redis/libgpsshogiredis.a -lhiredis
+endif
+LOADLIBES += -lglog
 else
 OTHERFLAGS += -DMINIMAL_GPSSHELL=t
 endif

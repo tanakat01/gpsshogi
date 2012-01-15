@@ -4,14 +4,17 @@
 #include <qcursor.h>
 
 #include "gpsshogi/gui/board.h"
-#include "osl/pieceStand.h"
+#include "osl/record/opening/bookInMemory.h"
 #include "osl/state/numEffectState.h"
+#include "osl/pieceStand.h"
+#include <boost/foreach.hpp>
 
 #if QT_VERSION >= 0x040000
 #include <QMouseEvent>
 #endif
 
 bool gpsshogi::gui::Board::highlight_enabled = false;
+bool gpsshogi::gui::Board::highlight_book = false;
 
 gpsshogi::gui::Board::Board(const osl::state::NumEffectState& state,
 			    QWidget *parent)
@@ -136,12 +139,21 @@ Board::mouseReleaseEvent(QMouseEvent *e)
   update();
 }
 
+void gpsshogi::gui::
+Board::updateBook()
+{
+  static const osl::BookInMemory& book = osl::BookInMemory::instance();
+  book_moves.clear();
+  book.find(osl::HashKey(state), book_moves);
+}
 
 void gpsshogi::gui::
 Board::move(osl::Move m)
 {
   state.makeMove(m);  
   highlight = m.to();
+  updateBook();
+  
   emit moved(m);
   emit statusChanged();
   update();
@@ -154,6 +166,8 @@ Board::setState(const osl::state::NumEffectState& sstate, osl::Move last_move)
   {
     state = sstate;
     highlight = last_move.isNormal() ? last_move.to() : osl::Square();
+    updateBook();
+
     update();
     emit statusChanged();
   }
@@ -247,6 +261,18 @@ void gpsshogi::gui::Board::paintEvent(QPaintEvent *pe)
     QBrush brush(QColor(255, 230, 200));
     painter.fillRect(point.x(), point.y(), BOX_SIZE, BOX_SIZE, brush);
   }
+  if (highlight_book)
+  {
+    BOOST_FOREACH(osl::Move move, book_moves) {
+      QPoint point = positionToPoint(move.to());
+      QBrush brush(QColor(230, 255, 200));
+      painter.fillRect(point.x(), point.y(), BOX_SIZE, BOX_SIZE, brush);
+    }
+  }
   painter.end();
   AbstractBoard::paintEvent(pe);
 }
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

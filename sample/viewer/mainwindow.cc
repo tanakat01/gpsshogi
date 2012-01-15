@@ -271,6 +271,13 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   lastMoveAction->addTo(viewMenu);
   lastMoveAction->toggle();
 
+  bookMoveAction = new QAction(tr("Highlight &Book Move"), this);
+  connect(bookMoveAction, SIGNAL(toggled(bool)), viewer,
+	  SLOT(highlightBookMove(bool)));
+  bookMoveAction->setToggleAction(true);
+  bookMoveAction->addTo(viewMenu);
+  bookMoveAction->toggle();
+
   menuBar()->insertItem(tr("&File"), fileMenu);
   menuBar()->insertItem(tr("&Edit"), editMenu);
   menuBar()->insertItem(tr("&Go"), goMenu);
