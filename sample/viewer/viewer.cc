@@ -23,6 +23,7 @@
 #include "osl/record/kisen.h"
 #include "osl/record/kakinoki.h"
 #include "osl/record/csa.h"
+#include "osl/record/csaString.h"
 #include "osl/search/simpleHashRecord.h"
 #include "osl/threatmate/mlPredictor.h"
 #include "osl/threatmate/treePredictor.h"
@@ -34,6 +35,7 @@
 #include <qtextcodec.h>
 #include <qlistview.h>
 #include <qpushbutton.h>
+#include <QClipboard>
 
 #include <boost/scoped_ptr.hpp>
 
@@ -56,6 +58,8 @@ Viewer::Viewer(QWidget *parent, const char *name)
   addTab(networkViewer, "Network");
   editor = new BoardEditor2(this);
   addTab(editor, "Edit Board");
+  game = new GameView(this);
+  addTab(game, "Game");
 
   QPixmap close = QPixmap(":/images/close.png");
 
@@ -637,6 +641,28 @@ void Viewer::copyBoardAndMovesUsi()
 {
   TabChild *child = (TabChild *)currentPage();
   child->copyBoardAndMovesUsi();
+}
+
+void Viewer::paste()
+{
+  QWidget *widget = currentPage();
+  if (widget->inherits("KifuViewer"))
+  {
+    QClipboard *clipboard = QApplication::clipboard();
+    QString text = clipboard->text();
+    if (!text.isEmpty())
+    {
+      try
+      {
+        osl::record::csa::CsaString csa(text.toUtf8());
+        osl::stl::vector<osl::Move> board_moves;
+        ((KifuViewer *)widget)->open(csa.getInitialState(), board_moves);
+      }
+      catch(...)
+      {
+      }
+    }
+  }  
 }
 
 QString Viewer::getFilename()

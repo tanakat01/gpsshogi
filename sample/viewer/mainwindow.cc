@@ -153,6 +153,13 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 	  viewer, SLOT(copyBoardAndMovesUsi()));
   copyBoardAndMovesUsiAction->addTo(editMenu);
 
+  QAction *pasteAction = new QAction(tr("&Paste"), this);
+  pasteAction->setShortcut(tr("Ctrl+v"));
+  connect(pasteAction, SIGNAL(activated()), viewer, SLOT(paste()));
+  pasteAction->addTo(editMenu);
+
+  editMenu->addSeparator();
+
   QAction *editStateAction = new QAction(tr("Edit B&oard"), this);
   connect(editStateAction, SIGNAL(activated()),
 	  viewer, SLOT(editState()));
