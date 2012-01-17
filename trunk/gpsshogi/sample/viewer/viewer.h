@@ -91,6 +91,7 @@ public slots:
   void copyBoardAndMoves();
   void copyUsi();
   void copyBoardAndMovesUsi();
+  void paste();
   void setOrientation(bool gote);
   void enableEffect(bool on);
   void highlightLastMove(bool on);
