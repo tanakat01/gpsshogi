@@ -827,7 +827,8 @@ void play(std::istream& is, std::ostream& os)
     if (udp_socket) {
       boost::system::error_code ignored_error;
       line += "\n";
-      udp_socket->send_to(boost::asio::buffer(line.c_str()), *udp_endpoint, 0,
+      udp_socket->send_to(boost::asio::buffer(line.c_str(), line.length()),
+                          *udp_endpoint, 0,
 			  ignored_error);
       line.resize(line.size()-1);
     }  
