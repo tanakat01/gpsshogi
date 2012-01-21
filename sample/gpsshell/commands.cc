@@ -8,7 +8,7 @@
 #  include "gpsshogi/recorddb/facade.h"
 #endif
 #ifndef MINIMAL_GPSSHELL
-#ifndef ENABLE_REDIS
+#ifdef ENABLE_REDIS
 #  include "gpsshogi/redis/searchResult.h"
 #endif
 #endif

@@ -30,12 +30,14 @@ ifeq ($(USE_TOKYO_CABINET),1)
 LOADLIBES += -ltokyocabinet $(OSL_HOME)/lib/third_party/$(PROTOBUF)/src/.libs/libprotobuf.a
 endif
 ifeq ($(MINIMAL_GPSSHELL),)
-ifeq ($(ENABLE_REDIS),1)
-LOADLIBES += $(GPSSHOGI_LIB_DIR)/redis/libgpsshogiredis.a -lhiredis
-endif
-LOADLIBES += -lglog
+  ifeq ($(ENABLE_REDIS),)
+  else
+    LOADLIBES += $(GPSSHOGI_LIB_DIR)/redis/libgpsshogiredis.a -lhiredis -lglog
+    OTHERFLAGS += -DENABLE_REDIS=t
+    INCLUDES += $(GPSSHOGI_HOME)/include
+  endif
 else
-OTHERFLAGS += -DMINIMAL_GPSSHELL=t
+  OTHERFLAGS += -DMINIMAL_GPSSHELL=t
 endif
 LOADLIBES += -lboost_thread$(BOOST_POSTFIX_MT) -lboost_program_options$(BOOST_POSTFIX_MT) \
 	     -lPocoNet -lPocoFoundation -lreadline -lgsl -lgslcblas -lpthread 
