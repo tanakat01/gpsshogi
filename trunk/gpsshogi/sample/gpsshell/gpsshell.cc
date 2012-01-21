@@ -15,7 +15,9 @@
 
 #ifndef MINIMAL_GPSSHELL
 #  include <Poco/Net/HTTPStreamFactory.h>
+#ifdef ENABLE_REDIS
 #  include <glog/logging.h>
+#endif
 #endif
 #include <boost/lexical_cast.hpp>
 #include <boost/scoped_ptr.hpp>
@@ -217,7 +219,9 @@ int main(int argc, char **argv)
 {
 #ifndef MINIMAL_GPSSHELL
   Poco::Net::HTTPStreamFactory::registerFactory();
+#ifdef ENABLE_REDIS
   google::InitGoogleLogging(argv[0]);
+#endif
 #endif
   namespace bp = boost::program_options;
   bp::variables_map vm;
