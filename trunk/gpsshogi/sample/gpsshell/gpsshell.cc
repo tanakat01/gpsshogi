@@ -103,12 +103,14 @@ int parseCommandLine(int argc, char **argv,
     ("eval-data",   bp::value<std::string>(),
                 "data for evaluation function.")
 #ifndef MINIMAL_GPSSHELL
+#ifdef ENABLE_REDIS
     ("redis-host",     bp::value<std::string>(),
                        "IP of the redis server")
     ("redis-password", bp::value<std::string>(),
                        "password to connect to the redis server")
     ("redis-port",     bp::value<int>(),
                        "port number of the redis server")
+#endif
 #endif
     ("version", "Show version information")
     ("help,h",  "Show help message");
@@ -136,6 +138,7 @@ int parseCommandLine(int argc, char **argv,
       return 0;
     }
 #ifndef MINIMAL_GPSSHELL
+#ifdef ENABLE_REDIS
     if (vm.count("redis-host")) {
       redis_server_host.assign(vm["redis-host"].as<std::string>());
     } else if (getenv("GPS_REDIS_HOST")) {
@@ -151,6 +154,7 @@ int parseCommandLine(int argc, char **argv,
     } else if (getenv("GPS_REDIS_PASSWORD")) {
       redis_password.assign(getenv("GPS_REDIS_PASSWORD"));
     }
+#endif
 #endif
   }
   catch (std::exception &e)

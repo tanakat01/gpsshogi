@@ -1,12 +1,14 @@
 PREREQUIRES
 ===========
 
+Unless $ make MINIMAL_GPSSHELL=t
+
 - readline: ftp.gnu.org:/pub/gnu/readline/readline-5.0.tar.gz
 - Poco: http://poco.sourceforge.net/
 - The GNU Scientific Library (GSL): http://www.gnu.org/software/gsl
   (For Debian, install by $ sudo aptitude install libgsl0-dev)
 
-Unless $ make MINIMAL_GPSSHELL=t,
+For $ make ENABLE_REDIS=t,
 
 - Redis C++ Client (hiredis): https://github.com/antirez/hiredis
   (For Debian, $ sudo aptitude install libhiredis-dev)
