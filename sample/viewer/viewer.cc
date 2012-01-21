@@ -58,8 +58,6 @@ Viewer::Viewer(QWidget *parent, const char *name)
   addTab(networkViewer, "Network");
   editor = new BoardEditor2(this);
   addTab(editor, "Edit Board");
-  game = new GameView(this);
-  addTab(game, "Game");
 
   QPixmap close = QPixmap(":/images/close.png");
 
