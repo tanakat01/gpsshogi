@@ -29,6 +29,7 @@
 #include <valarray>
 #include <string>
 #include <iostream>
+#include <iomanip>
 #include <ctime>
 #include <unistd.h>
 
@@ -152,7 +153,7 @@ int main(int argc, char **argv)
      po::value<int>(&limit_sibling)->default_value(0),
      "consider only at most n moves that have higher evaluation values than that of recorded move for each position")
     ("accelerate-minor-features",
-     po::value<bool>(&accelerate_minor_features)->default_value(1),
+     po::value<bool>(&accelerate_minor_features)->default_value(0),
      "try larger step size in update the weights of less frequent features (only effective when smd == 0)")
     ("frequency-min",
      po::value<size_t>(&min_frequency)->default_value(200),
@@ -583,13 +584,6 @@ void GradientDescentUtil::iterationHead(int i, const valarray_t& w, double error
   prev_error = error;
   if (i % 10 == 0)
     std::cerr << error;
-  if (i % 50 == 49)
-    std::cerr << std::endl << ' ';
-  if (i % 50 == 49) {
-    for (int i=0; i<std::min(16, (int)w.size()); ++i)
-      std::cerr << "  " << w[i];
-    std::cerr << "\n";
-  }
 }
 
 class GradientDescent : public gpsshogi::L1Ball, GradientDescentUtil
@@ -851,8 +845,9 @@ void analyze(const std::string& output_prefix,
 	if (abs(my_eval->flatValue(i)) > watch_threshold) {
 	  os << "  " << i << " " << my_eval->flatValue(i);
 	  boost::tuple<std::string, int, int> name_index_dim = my_eval->findFeature(i);
-	  os << "  " << name_index_dim.get<0>() << " " << name_index_dim.get<1>()
-	     << " / " << name_index_dim.get<2>() << "  ";
+	  os << " " << std::setw(14) <<name_index_dim.get<0>()
+	     << " "  << std::setw(4) << name_index_dim.get<1>()
+	     << " / " << std::setw(4) << name_index_dim.get<2>() << "  ";
 	  os << my_eval->describe(name_index_dim.get<0>(), name_index_dim.get<1>())
 	     << "\n";
 	  watch_list.push_back(i);
@@ -937,8 +932,10 @@ void analyze(const std::string& output_prefix,
       os << " watch list\n";
       for (size_t i=0; i<watch_list.size(); ++i) {
 	const size_t index = watch_list[i];
-	os << "  " << index << " " << my_eval->findFeature(index).get<0>() 
-	   << " count " << count[index] << " record " << count_by_record[0][index] << "\n";
+	os << "  " << index << " "
+	   << std::setw(14) << my_eval->findFeature(index).get<0>() 
+	   << " count " << std::setw(5) << count[index]
+	   << " record " << std::setw(5) << count_by_record[0][index] << "\n";
       }
     }
     if (clear_infrequent) {

@@ -205,6 +205,7 @@ TEST_F(EvalTest, testStableOpenMidEndingEval)
     ASSERT_NEAR(test_eval.value(), eval.eval(state), 2.0) << state;
   }
 }
+
 TEST_F(EvalTest, testAllDifferential)
 {
   gpsshogi::PieceEval eval;

@@ -253,6 +253,10 @@ namespace gpsshogi
       const int stage = index / one_dim;
       return weight.value(index_one)[stage]; 
     }
+    MultiInt valueMulti(size_t index_one) const
+    {
+      return weight.value(index_one); 
+    }
     const Weights convertToWeights() const;
     void setRandom() { weight.setRandom(); }
     static MultiInt multiply(const MultiInt& a, int b)

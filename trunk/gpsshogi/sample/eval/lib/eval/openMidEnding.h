@@ -7,6 +7,7 @@
 
 namespace gpsshogi
 {
+  template <class Eval> struct OMDStackBase;
   class OpenMidEndingBase : public Eval
   {
   protected:
@@ -22,13 +23,17 @@ namespace gpsshogi
     ~OpenMidEndingBase();
     /** call once in constructor of subclass, after all EvalComponents added */
     void addFinished();
+    size_t legacyOneDim() const { return legacy_one_dim; }
   public:
     int progressMax() const;
     int progress(const NumEffectState &state) const;
     int progress(int progress_value) const;
 
+    friend class OMDStackBase<OpenMidEndingBase>;
+    EvalValueStack *newStack(const NumEffectState& state);
+    int pawnValue() const;
     int eval(const NumEffectState&) const;
-    int newValue(const NumEffectState& new_state, Move moved, int old_value) const;
+
 
     bool load(const char *filename);
     void save(const char *filename) const;
@@ -76,11 +81,7 @@ namespace gpsshogi
     int pieceValue(const NumEffectState& state, Piece p) const;
     bool hasPieceValue() const;
     void showEvalSummary(const NumEffectState&) const;
-    int pawnValue() const;
 
-    class Stack;
-    friend class Stack;
-    EvalValueStack *newStack(const NumEffectState& state);
     // for debug
     int progressIndependentValue(const NumEffectState& state) const;
     int openingValue(const NumEffectState& state) const;
@@ -192,7 +193,6 @@ namespace gpsshogi
     int pawnValue() const;
 
     class Stack;
-    friend class Stack;
     EvalValueStack *newStack(const NumEffectState& state);
     int roundUp() const { return 2; }
     // for debug
