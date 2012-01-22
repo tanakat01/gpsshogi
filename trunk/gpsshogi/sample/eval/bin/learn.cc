@@ -8,6 +8,7 @@
 #include "pvVector.h"
 #include "pvGenerator.h"
 #include "rotateRecord.h"
+#include "osl/record/csaRecord.h"
 #include "osl/record/kisen.h"
 #include "osl/state/numEffectState.h"
 #include "osl/eval/ml/openMidEndingEval.h"
@@ -50,6 +51,7 @@ double lambda;
 size_t min_rating = 1500, min_frequency, min_frequency_record;
 double search_window, search_window_for_validation;
 std::vector<std::string> kisen_filenames;
+std::vector<std::string> csa_filenames;
 double scaling_factor, eta_increment, sigmoid_asymmetry;
 size_t num_cpus;
 std::string pv_base;
@@ -94,6 +96,8 @@ int main(int argc, char **argv)
      po::value<size_t>(&kisen_start)->default_value(0),
      "start id of kisen records")
     ("kisen-file,k", po::value<std::vector<std::string> >(),
+     "filename for records to be analyzed")
+    ("csa-file", po::value<std::vector<std::string> >(&csa_filenames)->multitoken(),
      "filename for records to be analyzed")
     ("eval,e",
      po::value<std::string>(&eval_type)->default_value(std::string("piece")),
@@ -321,10 +325,19 @@ void ProcessPVBase::operator()() const
     ++num_position;
     if (record != cur_record) {
       cur_record = record;
-      moves = kisen_file.getMoves(cur_record);
-      finishRecord();
+      if (record >= 0)
+      {
+        moves = kisen_file.getMoves(cur_record);
+        state = NumEffectState(kisen_file.getInitialState());
+      }
+      else
+      {
+        CsaFile csa(record_configs[thread_id].csa_filenames[-record - 1]);
+        state = csa.getInitialState();
+        moves = csa.getRecord().getMoves();
+      }
       cur_position = 0;
-      state = NumEffectState(kisen_file.getInitialState());
+      finishRecord();
     }
     assert(position > cur_position || cur_position == 0);
     while (position > cur_position) {
@@ -349,6 +362,10 @@ void ProcessPVBase::operator()() const
       if (weight_winner && moves.size() < 256 
 	  && (((int)moves.size() % 2) == (cur_position % 2))) // moves[size] corresponds to toryo
 	weight = std::min(0.5, weight);
+      if (record < 0)
+      {
+        weight *= 5;
+      }
       processInstance(turn_coef, selected, sibling, weight, progress);
     }
     endPosition();
@@ -744,7 +761,8 @@ boost::tuple<double,double,double> run_cross_validation(int cross_start, int cro
       
   KisenAnalyzer::RecordConfig cross_configs[MaxThreads];
   KisenAnalyzer::distributeJob(num_cpus, &cross_configs[0], cross_start, cross_num,
-			       kisen_filenames, min_rating);
+			       kisen_filenames, min_rating,
+                               csa_filenames);
   for (size_t j=0; j<num_cpus; ++j) {
     cross_configs[j].allow_skip_in_cross_validation = allow_skip;
     threads.push_back(new boost::thread(Validator(cross_configs[j], config, results+j)));
@@ -887,7 +905,7 @@ void analyze(const std::string& output_prefix,
 	};
       boost::ptr_vector<boost::thread> threads;
       KisenAnalyzer::distributeJob(num_cpus, &record_configs[0], kisen_start, num_records,
-				   kisen_filenames, min_rating);
+				   kisen_filenames, min_rating, csa_filenames);
       for (size_t j=0; j<num_cpus; ++j) {
 	threads.push_back(new boost::thread(PVGenerator(pv_base, 
 							record_configs[j], config, results+j)));

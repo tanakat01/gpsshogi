@@ -40,11 +40,13 @@ static void validate(double search_window_for_validation,
     };
   boost::ptr_vector<boost::thread> threads;
       
+  std::vector<std::string> csa_files;
   KisenAnalyzer::RecordConfig cross_configs[MaxThreads];
   PVGenerator::Result results[MaxThreads];
   KisenAnalyzer::distributeJob(split, &cross_configs[0], cross_start,
 			       num_records,
-			       kisen_filenames, min_rating);
+			       kisen_filenames, min_rating,
+			       csa_files);
   for (size_t j=0; j<split; ++j) {
     cross_configs[j].allow_skip_in_cross_validation = (bonanza_compatible == 0);
     threads.push_back(new boost::thread(Validator(cross_configs[j], config, results+j)));
