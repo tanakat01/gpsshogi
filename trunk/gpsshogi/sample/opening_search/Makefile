@@ -40,7 +40,7 @@ endif
 
 CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
 
-PROGRAM_SRCS = master.cc client.cc histogram.cc
+PROGRAM_SRCS = master.cc client.cc histogram.cc book_traverser.cc
 SRCS = $(PROGRAM_SRCS) 
 OBJS = $(patsubst %.cc,%.o,$(SRCS))
 
@@ -48,7 +48,7 @@ CC = $(CXX)
 PROGRAMS = $(PROGRAM_SRCS:.cc=)
 OSL_HOME_FLAGS = -DOSL_HOME=\"$(shell dirname `dirname \`pwd\``)/osl\"
 
-master:
+master: book_traverser.o
 
 client:
 
@@ -57,7 +57,7 @@ histogram:
 clean: light-clean
 	-rm *.o $(PROGRAMS)
 	-rm -f core
-	-rm *.txt *.png *.csv
+	-rm *.png *.csv
 
 light-clean:
 	-rm -rf .deps .objs .gch 

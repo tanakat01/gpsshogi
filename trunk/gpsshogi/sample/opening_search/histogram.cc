@@ -7,6 +7,7 @@
 #include "osl/state/simpleState.h"
 #include <hiredis/hiredis.h>
 #include <glog/logging.h>
+#include <boost/algorithm/string/join.hpp>
 #include <boost/foreach.hpp>
 #include <boost/program_options.hpp>
 #include <algorithm>
@@ -26,6 +27,7 @@ bp::variables_map vm;
 osl::Player the_player = osl::BLACK;
 std::string the_player_str = "black";
 int depth = 900;
+int ban_criteria = 150;
 
 redisContext *c = NULL;
 
@@ -140,6 +142,52 @@ void dump_position(const std::vector<gpsshogi::redis::SearchResult>& results, os
   LOG(INFO) << "  misses: " << missed;
 }
 
+bool isDisadvantaged(const gpsshogi::redis::SearchResult& sr, osl::Player player)
+{
+  assert(ban_criteria >= 0);
+
+  /**
+   * 黒の手をbanする <=> 黒が指し終わった局面 <=> 白手番の局面
+   */
+  if (sr.board.turn() == player)
+    return false;
+
+  if (sr.depth >= depth &&
+      ( (player == osl::BLACK && sr.score < (ban_criteria * -1)) ||
+        (player == osl::WHITE && sr.score > ban_criteria))) {
+    return true;
+  }
+
+  return false;
+}
+
+void appendBanFile(std::ostream& out, const gpsshogi::redis::SearchResult& sr)
+{
+  std::vector<std::string> csa_moves;
+  csa_moves.reserve(sr.moves.size());
+  BOOST_FOREACH(osl::Move move, sr.moves) {
+    csa_moves.push_back(osl::record::csa::show(move));
+  }
+  out << "# score: " << sr.score << ", " <<
+         "depth: "   << sr.depth << ", " <<
+         "secs: "    << sr.consumed_seconds << "\n";
+  out << boost::algorithm::join(csa_moves, " ") << std::endl;
+}
+
+void dump_ban_positions(const std::vector<gpsshogi::redis::SearchResult>& results, osl::Player player)
+{
+  const std::string file_name = "ban_" + the_player_str + ".txt";
+  std::ofstream out(file_name.c_str(), std::ios_base::trunc);
+
+  LOG(INFO) << "Writing to " << file_name << "...";
+  BOOST_FOREACH(const gpsshogi::redis::SearchResult& sr, results) {
+    /* Filter results */
+    if (isDisadvantaged(sr, player)) {
+      appendBanFile(out, sr);
+    }
+  }  
+}
+
 void doMain()
 {
   /* Retreive search results */
@@ -156,13 +204,16 @@ void doMain()
     gpsshogi::redis::querySearchResult(c, results);
   }
 
+  LOG(INFO) << "Sorting search results...";
   if (the_player_str == "black")
     std::sort(results.begin(), results.end(), gpsshogi::redis::SearchResultCompare());
   else
     std::sort(results.rbegin(), results.rend(), gpsshogi::redis::SearchResultCompare());
 
+  LOG(INFO) << "Dumping to files...";
   dump_score(results, the_player);
   dump_position(results, the_player);
+  dump_ban_positions(results, the_player);
 }
 
 void printUsage(std::ostream& out, 
@@ -188,6 +239,8 @@ int main(int argc, char **argv)
   /* Parse command line options */
   bp::options_description command_line_options;
   command_line_options.add_options()
+    ("ban-criteria", bp::value<int>(&ban_criteria)->default_value(ban_criteria),
+     "list up positions which eval value is worse than ban-criteria in a black list file")
     ("depth", bp::value<int>(&depth)->default_value(depth),
      "depth to filter")
     ("player,p", bp::value<std::string>(&the_player_str)->default_value(the_player_str),
@@ -222,6 +275,12 @@ int main(int argc, char **argv)
   else if (the_player_str == "white")
     the_player = osl::WHITE;
   else {
+    printUsage(std::cerr, argv, command_line_options);
+    return 1;
+  }
+
+  if (ban_criteria < 0) {
+    std::cerr << "Ban criteria should be positive." << std::endl;
     printUsage(std::cerr, argv, command_line_options);
     return 1;
   }
