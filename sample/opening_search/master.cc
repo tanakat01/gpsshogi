@@ -1,29 +1,18 @@
+#include "book_traverser.h"
 #include "gpsshogi/redis/redis.h"
 #include "gpsshogi/redis/searchResult.h"
 #include "osl/move.h"
-#include "osl/eval/pieceEval.h"
-#include "osl/hash/hashKey.h"
-#include "osl/misc/math.h"
-#include "osl/record/compactBoard.h"
-#include "osl/record/csa.h"
-#include "osl/record/csaRecord.h"
-#include "osl/record/kanjiPrint.h"
+#include "osl/player.h"
 #include "osl/record/record.h"
 #include "osl/record/opening/openingBook.h"
-#include "osl/search/fixedEval.h"
-#include "osl/search/simpleHashTable.h"
-#include "osl/state/numEffectState.h"
-#include "osl/stl/vector.h"
 #include <hiredis/hiredis.h>
 #include <glog/logging.h>
 #include <boost/foreach.hpp>
 #include <boost/format.hpp>
 #include <boost/program_options.hpp>
 #include <boost/shared_ptr.hpp>
-#include <deque>
 #include <iostream>
 #include <sstream>
-#include <vector>
 
 
 namespace bp = boost::program_options;
@@ -31,57 +20,12 @@ bp::variables_map vm;
 
 redisContext *c = NULL;
 
-typedef std::vector<osl::record::opening::WMove> WMoveContainer;
 
 osl::Player the_player = osl::BLACK;
 int is_determinate = 0;	   // test only top n moves.  0 for all
 int max_depth, non_determinate_depth;
 double ratio;		   // use moves[n+1] when the weight[n+1] >= ratio*weight[n]
 
-
-struct Node
-{
-  typedef osl::stl::vector<osl::Move> moves_t;
-
-  int state_index;
-  std::string state_key;
-  moves_t moves;
-
-  Node(int _state_index,
-       const std::string& _state_key)
-    : state_index(_state_index),
-      state_key(_state_key)
-  {}
-
-  Node(int _state_index,
-       const std::string& _state_key,
-       const moves_t& _moves)
-    : state_index(_state_index),
-      state_key(_state_key),
-      moves(_moves)
-  {}
-
-  // depth-1手目からdepth手目のstate。depth手目はまだ指されていない（これか
-  // らdepth手目）
-  int getDepth() const {
-    return moves.size() + 1;
-  }
-};
-
-const Node nextNode(const Node current_node,
-                    int next_state_index,
-                    const std::string& next_state_str,
-                    const osl::Move move) {
-  Node::moves_t moves = current_node.moves;
-  moves.push_back(move);
-  return Node(next_state_index, next_state_str, moves);
-}
-
-
-const std::string getStateKey(const osl::SimpleState& state) {
-  const osl::record::CompactBoard cb(state);
-  return gpsshogi::redis::compactBoardToString(cb);
-}
 
 const std::string getMovesStr(const Node::moves_t& moves) {
   std::ostringstream ss;
@@ -119,25 +63,12 @@ bool isFinished(const std::string& state_key) {
 }
 
 
-int appendPosition(osl::Player player, const Node& node) {
+int debug_appendPosition(osl::Player player, const Node& node) {
   const std::string state_key = node.state_key;
   const std::string moves_str = getMovesStr(node.moves);
-
-  redisAppendCommand(c, "SADD %s %b", "tag:new-queue", state_key.c_str(), state_key.size());
-  
-  if (player == osl::BLACK) {
-    redisAppendCommand(c, "SADD %s %b", "tag:black-positions", state_key.c_str(), state_key.size());
-  } else {
-    redisAppendCommand(c, "SADD %s %b", "tag:white-positions", state_key.c_str(), state_key.size());
-  }
-
-  redisAppendCommand(c, "HMSET %b moves %b",
-                     state_key.c_str(), state_key.size(),
-                     moves_str.c_str(), moves_str.size());
-
+  std::cerr << player << ", " << state_key << ", " << moves_str << std::endl;
   return 3; // two commands
 }
-
 
 void printUsage(std::ostream& out, 
                 char **argv,
@@ -149,104 +80,62 @@ void printUsage(std::ostream& out,
 }
 
 
+class AppendRedisVisitor : public AbstractVisitor
+{
+  int counter;
+
+public:
+  static const int ncommands_per_position = 3;
+
+  AppendRedisVisitor(osl::Player _player)
+    : AbstractVisitor(_player),
+      counter(0)
+  {}
+  ~AppendRedisVisitor() {}
+
+  int getCounter() const         {return counter;}
+  int getPositionCounter() const {return getCounter()/ncommands_per_position;}
+
+  void notify(const Node& node);
+};
+
+void AppendRedisVisitor::notify(const Node& node)
+{
+  const std::string state_key = node.state_key;
+  const std::string moves_str = getMovesStr(node.moves);
+
+  redisAppendCommand(c, "SADD %s %b", "tag:new-queue", state_key.c_str(), state_key.size());
+  
+  if (getPlayer() == osl::BLACK) {
+    redisAppendCommand(c, "SADD %s %b", "tag:black-positions", state_key.c_str(), state_key.size());
+  } else {
+    redisAppendCommand(c, "SADD %s %b", "tag:white-positions", state_key.c_str(), state_key.size());
+  }
+
+  redisAppendCommand(c, "HMSET %b moves %b",
+                     state_key.c_str(), state_key.size(),
+                     moves_str.c_str(), moves_str.size());
+
+  counter += ncommands_per_position;
+}
+
 void doMain(const std::string& file_name) {
   LOG(INFO) << boost::format("Opening... %s") % file_name;
   osl::record::opening::WeightedBook book(file_name.c_str());
 
-  LOG(INFO) << boost::format("Total states: %d") % book.getTotalState();
-  bool states[book.getTotalState()]; // mark states that have been visited.
-  memset(states, 0, sizeof(states));
-
   setupServer(the_player);
 
-  std::vector<Node> stateToVisit;
-
-  LOG(INFO) << boost::format("Start index: %d") % book.getStartState();
-  const Node root_node(book.getStartState(),
-                       getStateKey(book.getBoard(book.getStartState())));
-  stateToVisit.push_back(root_node);
-
-  typedef std::pair<int, int> eval_depth_t;
-  std::deque<eval_depth_t> evals;
-
-  /* Append positions to the server in the pipelined mode */
-  int counter = 0;
-
-  while (!stateToVisit.empty()) {
-    const Node node = stateToVisit.back();
-    DLOG(INFO) << boost::format("Visiting... %d") % node.state_index;
-    stateToVisit.pop_back();
-    states[node.state_index] = true;
-
-    /* この局面を処理する */
-    const osl::SimpleState state(book.getBoard(node.state_index));
-    if (state.turn() == osl::alt(the_player)) {
-      // 黒の定跡を評価したい -> 黒の手が指されたあとの局面
-      //                      -> 白手番の局面をサーバに登録する
-      counter += appendPosition(the_player, node);
-    }
-
-    WMoveContainer moves = book.getMoves(node.state_index);
-    std::sort(moves.begin(), moves.end(), osl::record::opening::WMoveSort());
-
-    /*
-     * 自分（the_player）の手番では、有望な手(weight>0)のみ抽出する
-     * 相手はどんな手を指すか分からないので、特にfilterせずに、そのまま。
-     */
-    if (!moves.empty() && state.turn() == the_player) {
-      int min = 1;
-      if (is_determinate) {
-	min = moves.at(0).getWeight();
-	if (node.getDepth() <= non_determinate_depth) {
-	  for (int i=1; i<=std::min(is_determinate, (int)moves.size()-1); ++i) {
-	    const int weight = moves.at(i).getWeight();
-	    if ((double)weight < (double)moves.at(i-1).getWeight()*ratio)
-	      break;
-	    min = weight;
-	  }
-	}
-      }
-      // Do not play 0-weighted moves.
-      if (min == 0) min = 1;
-
-      WMoveContainer::iterator each = moves.begin();
-      for (; each != moves.end(); ++each) {
-        if (each->getWeight() < min)
-          break;
-      }
-      moves.erase(each, moves.end());
-    }
-    DLOG(INFO) << boost::format("  #moves... %d\n") % moves.size();
-    
-    /* leaf nodes */
-    if (moves.empty() || node.getDepth() > max_depth) {
-      continue;
-    }
-
-    // recursively search the tree
-    for (std::vector<osl::record::opening::WMove>::const_iterator each = moves.begin();
-         each != moves.end(); ++each) {
-      // consistancy check
-      const osl::hash::HashKey hash(state);
-      const int nextIndex = each->getStateIndex();
-      const osl::SimpleState next_state(book.getBoard(nextIndex));
-      const osl::hash::HashKey next_hash(next_state);
-      const osl::hash::HashKey moved_hash = hash.newMakeMove(each->getMove());
-      if (moved_hash != next_hash)
-        throw std::string("Illegal move found.");
-
-      if (!states[nextIndex]) {
-	stateToVisit.push_back(nextNode(node,
-                                        nextIndex,
-                                        getStateKey(next_state),
-                                        each->getMove()));
-      }
-    } // each wmove
-  } // while loop
+  AppendRedisVisitor visitor(the_player);
+  BookTraverser traverser(book,
+                          visitor,
+                          is_determinate, max_depth, non_determinate_depth, ratio);
+  traverser.traverse();
 
   /* check results */
-  LOG(INFO) << "Checking processed positions...: " << counter/3;
-  for (int i=0; i<counter; ++i) {
+  LOG(INFO) << "Checking processed positions...: " << visitor.getPositionCounter();
+  if (c->err)
+    LOG(ERROR) << c->errstr;
+  for (int i=0; i<visitor.getCounter(); ++i) {
     void *r;
     redisGetReply(c, &r);
     gpsshogi::redis::redisReplyPtr reply((redisReply*)r,
