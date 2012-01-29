@@ -18,7 +18,7 @@ macx {
 }
 
 QMAKE_LIBDIR += $$GPSSHOGIGUI 
-LIBS = -lgpsshogigui -lboost_thread$$BOOST_POSTFIX_MT -lboost_system$$BOOST_POSTFIX_MT $$LIBS
+LIBS = -lgpsshogigui -lboost_thread$$BOOST_POSTFIX_MT -lboost_system$$BOOST_POSTFIX_MT -lboost_date_time$$BOOST_POSTFIX_MT $$LIBS
 LIBS += $$ADDITIONAL_LIBS
 
 CONFIG -= debug
@@ -26,11 +26,11 @@ QT += qt3support xml network
 RESOURCES = viewer.qrc
 # FIXME
 FORMS += searchdialog4.ui kisendialog4.ui networkdialog4.ui \
-    progressdebugdialog.ui
+    progressdebugdialog.ui gamedialog.ui
 HEADERS += httpwindow.h itemDelegate.h searchMonitor.h \
-    progressDebug.h
+    progressDebug.h gameView.h
 SOURCES += httpwindow.cpp itemDelegate.cc searchMonitor.cc \
-    progressDebug.cc
+    progressDebug.cc gameView.cc
 
 # Input
 HEADERS += mainwindow.h viewer.h moveList.h analysisViewer.h checkmateViewer.h \
@@ -52,7 +52,4 @@ SOURCES += main.cc mainwindow.cc viewer.cc moveList.cc analysisViewer.cc \
         kifuFile.cc boardEditor2.cc evalDebug.cc clickableLabel.cc\
         pvModel.cc kisenModel.cc $$QT3_ONLY_SOURCES
 TRANSLATIONS = viewer_ja.ts
-
-
-
 
