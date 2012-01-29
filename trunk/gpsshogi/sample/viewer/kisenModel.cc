@@ -51,7 +51,7 @@ QVariant KisenModel::data(const QModelIndex &index, int role) const {
     if (index.column() == 0) {
       return QString("%1").arg(index.row());
     }
-    QTextCodec *codec = QTextCodec::codecForName("Shift-JIS");
+    QTextCodec *codec = QTextCodec::codecForName("euc-jp");
     if (index.column() == 1) {
       std::string black_title = ipxFile->getTitle(index.row(), osl::BLACK);
       return codec->toUnicode(black_title.c_str(), black_title.length());
