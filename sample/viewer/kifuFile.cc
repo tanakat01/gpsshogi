@@ -292,7 +292,7 @@ bool KisenFile::loadData()
     QString ipxName(filename);
     ipxName.replace(QRegExp("\\.(kif|kpf)$"), ".ipx");
     osl::record::KisenIpxFile ipx(ipxName.ascii());
-    QTextCodec *codec = QTextCodec::codecForName("Shift-JIS");
+    QTextCodec *codec = QTextCodec::codecForName("euc-jp");
     std::string black = ipx.getPlayer(index, osl::BLACK);
     std::string white = ipx.getPlayer(index, osl::WHITE);
     playerName[playerToIndex(osl::BLACK)] = codec->toUnicode(black.c_str(), black.length());
