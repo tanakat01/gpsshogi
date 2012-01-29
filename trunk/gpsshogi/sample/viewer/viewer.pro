@@ -26,11 +26,11 @@ QT += qt3support xml network
 RESOURCES = viewer.qrc
 # FIXME
 FORMS += searchdialog4.ui kisendialog4.ui networkdialog4.ui \
-    progressdebugdialog.ui gamedialog.ui
+    progressdebugdialog.ui
 HEADERS += httpwindow.h itemDelegate.h searchMonitor.h \
-    progressDebug.h gameView.h
+    progressDebug.h
 SOURCES += httpwindow.cpp itemDelegate.cc searchMonitor.cc \
-    progressDebug.cc gameView.cc
+    progressDebug.cc
 
 # Input
 HEADERS += mainwindow.h viewer.h moveList.h analysisViewer.h checkmateViewer.h \
