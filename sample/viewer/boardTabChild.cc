@@ -142,6 +142,10 @@ void BoardTabChild::highlightBookMove(bool on)
 {
   board->highlightBookMove(on);
 }
+void BoardTabChild::showArrowMove(bool on)
+{
+  board->showArrowMove(on);
+}
 
 QWidget *BoardTabChild::moveGenerateDialog()
 {

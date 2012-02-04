@@ -285,6 +285,13 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   bookMoveAction->addTo(viewMenu);
   bookMoveAction->toggle();
 
+  arrowMoveAction = new QAction(tr("Show &Arrows for Moves"), this);
+  connect(arrowMoveAction, SIGNAL(toggled(bool)), viewer,
+	  SLOT(showArrowMove(bool)));
+  arrowMoveAction->setToggleAction(true);
+  arrowMoveAction->addTo(viewMenu);
+  arrowMoveAction->toggle();
+
   menuBar()->insertItem(tr("&File"), fileMenu);
   menuBar()->insertItem(tr("&Edit"), editMenu);
   menuBar()->insertItem(tr("&Go"), goMenu);

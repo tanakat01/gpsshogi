@@ -759,6 +759,10 @@ void Viewer::highlightBookMove(bool on)
 {
   ((TabChild *)currentPage())->highlightBookMove(on);
 }
+void Viewer::showArrowMove(bool on)
+{
+  ((TabChild *)currentPage())->showArrowMove(on);
+}
 
 void Viewer::notifyEffect(QWidget *widget)
 {
