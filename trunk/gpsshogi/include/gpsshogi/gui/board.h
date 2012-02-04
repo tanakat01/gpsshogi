@@ -46,6 +46,7 @@ namespace gpsshogi
       void mousePressEvent(QMouseEvent *);
       void mouseReleaseEvent(QMouseEvent *);
       void updateBook();
+      void drawArrow(QPainter&, osl::Move m);
     public slots:
       void move(osl::Move m);
       void setState(const osl::state::NumEffectState& state, osl::Move last_move=osl::Move());
@@ -65,7 +66,7 @@ namespace gpsshogi
       osl::state::NumEffectState state;
     private:
       bool allowManualMovement;
-      osl::Square highlight;
+      osl::Move last_move;
       EffectType effect;
       osl::MoveVector book_moves;
       static bool highlight_enabled, highlight_book;
