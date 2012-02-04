@@ -6,6 +6,8 @@
 #include "gpsshogi/gui/board.h"
 #include "osl/record/opening/bookInMemory.h"
 #include "osl/state/numEffectState.h"
+#include "osl/search/simpleHashTable.h"
+#include "osl/search/simpleHashRecord.h"
 #include "osl/pieceStand.h"
 #include <boost/foreach.hpp>
 
@@ -21,7 +23,7 @@ gpsshogi::gui::Board::Board(const osl::state::NumEffectState& state,
 			    QWidget *parent)
   : AbstractBoard(parent),
     senteView(true), state(state), allowManualMovement(true),
-    effect(NONE)
+    effect(NONE), table(0)
 {
   QColor color(255, 255, 223); 
   QPalette palette; 
@@ -279,6 +281,17 @@ void gpsshogi::gui::Board::paintEvent(QPaintEvent *pe)
       drawArrow(painter, move);
     }
   }
+  if (table) 
+  {
+    using namespace osl::search;
+    const SimpleHashRecord *record = table->find(osl::HashKey(state));
+    if (record)
+    {
+      osl::Move best_move = record->bestMove().move();
+      painter.setPen(QPen(QColor("blue"), 2));
+      drawArrow(painter, best_move);
+    }
+  }
   painter.end();
   AbstractBoard::paintEvent(pe);
 }
@@ -298,6 +311,11 @@ void gpsshogi::gui::Board::drawArrow(QPainter& painter, osl::Move move)
   painter.drawLine(to_x, to_y, from.x()+BOX_SIZE/2+dx/8, from.y()+BOX_SIZE/2+dy/8);
   painter.drawLine(to_x, to_y, to_x + dy/8 - dx/4, to_y - dx/8 - dy/4);
   painter.drawLine(to_x, to_y, to_x - dy/8 - dx/4, to_y + dx/8 - dy/4);
+}
+
+void gpsshogi::gui::Board::setTable(const osl::search::SimpleHashTable *t)
+{
+  table = t;
 }
 
 // ;;; Local Variables:

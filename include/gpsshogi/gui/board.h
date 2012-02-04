@@ -4,6 +4,14 @@
 #include "osl/state/numEffectState.h"
 #include "osl/container/moveVector.h"
 
+namespace osl
+{
+  namespace search
+  {
+    class SimpleHashTable;
+  }
+}
+
 namespace gpsshogi
 {
   namespace gui
@@ -41,6 +49,7 @@ namespace gpsshogi
 	updateBook();
 	update();
       }
+      void setTable(const osl::search::SimpleHashTable *);
     protected:
       void paintEvent(QPaintEvent *);
       void mousePressEvent(QMouseEvent *);
@@ -69,6 +78,7 @@ namespace gpsshogi
       osl::Move last_move;
       EffectType effect;
       osl::MoveVector book_moves;
+      const osl::search::SimpleHashTable *table;
       static bool highlight_enabled, highlight_book;
     };
   }

@@ -735,7 +735,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
 					    gameState.moveHistory());
   }
   bestMoves(gameState.state(), table);
-
+  board->setTable(&table);
   return true;
 }
 
