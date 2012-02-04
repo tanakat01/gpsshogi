@@ -9,6 +9,7 @@
 #include "gpsshogi/gui/util.h"
 
 #include "osl/search/searchMonitor.h"
+#include "osl/eval/ml/openMidEndingEval.h"
 #include "osl/record/csaRecord.h"
 #include "osl/record/csaString.h"
 #include "osl/record/csaIOError.h"
@@ -31,6 +32,7 @@
 #include <qlabel.h>
 #include <qpushbutton.h>
 
+#include <boost/foreach.hpp>
 #include <iostream>
 
 volatile bool KifuViewer::analyzeOnlineEnabled = false;
@@ -660,6 +662,8 @@ void KifuViewer::clearState()
 {
   comments.clear();
   move_info.clear();
+  move_eval.clear();
+  move_progress.clear();
   players->clear();
   list->clear();
   manualMoves.clear();
@@ -686,6 +690,8 @@ void KifuViewer::openEvalGraph(bool force)
   {
     DualEvaluationDialog *eval = new DualEvaluationDialog(this);
     eval->setInfo(move_info);
+    eval->setRawValues(move_eval, move_progress);
+
     connect(this, SIGNAL(indexUpdate(int)), eval, SLOT(setIndex(int)));
     connect(eval, SIGNAL(selected(int)), this, SLOT(updateIndex(int)));
     connect(this, SIGNAL(stateReset()), eval, SLOT(accept()));
@@ -712,11 +718,27 @@ void KifuViewer::open(KifuFile *file)
                       file->getPlayerName(osl::BLACK), players);
   new QListWidgetItem(QString::fromUtf8("後手: ") +
                       file->getPlayerName(osl::WHITE), players);
+  if (file->getYear() > 0)
+    new QListWidgetItem(QString::fromUtf8("対局日: ")
+			+ QString("%1").arg(file->getYear())
+			+ QString::fromUtf8("年"), players);
   for (size_t i = 0; i < file->getInitialComment().size(); ++i) {
     new QListWidgetItem(file->getInitialComment()[i], players);
   }
   comments = file->getComments();
   move_info = file->getSearchInfo();
+  {
+    osl::NumEffectState state(initialState);
+    osl::eval::ml::OpenMidEndingEval eval(state);
+    const double scale = 200.0
+      / eval.captureValue(osl::newPtypeO(osl::WHITE,osl::PAWN));
+    BOOST_FOREACH(osl::Move move, file->getMoves()) {
+      state.makeMove(move);
+      eval.update(state, move);
+      move_eval.push_back(eval.value()*scale);
+      move_progress.push_back(1.0*eval.progressValue()/eval.progressMax());
+    }
+  }
   if (file != kifuFile.get())
   {
     kifuFile.reset(file);

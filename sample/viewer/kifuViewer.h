@@ -80,8 +80,10 @@ private:
   int index;
   osl::stl::vector<osl::Move> manualMoves;
   int manualIndex;
-  osl::stl::vector<QString> comments;
-  osl::stl::vector<osl::record::SearchInfo> move_info;
+  osl::vector<QString> comments;
+  osl::vector<osl::record::SearchInfo> move_info;
+  osl::vector<int> move_eval;
+  osl::vector<double> move_progress;
   QString filename;
   boost::scoped_ptr<KifuFile> kifuFile;
   QMutex kifuFileMutex;

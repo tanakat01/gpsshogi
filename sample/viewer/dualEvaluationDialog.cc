@@ -77,6 +77,20 @@ void DualEvaluationGraph::paintEvent(QPaintEvent *)
     painter.drawLine(x(i-2), yvalue(i-2, 1),
 		     x(i),   yvalue(i, 1));
   }
+  painter.setPen(QColor("gray"));
+  for (size_t i = 1; i < eval.size(); ++i)
+  {
+    painter.drawLine(x(i-1), yeval(i-1),
+		     x(i),   yeval(i));
+  }
+  painter.setPen(QColor("green"));
+  painter.drawText(width()-50, height()-5, QString::fromUtf8("序盤"));
+  painter.drawText(width()-50, 20, QString::fromUtf8("終盤"));
+  for (size_t i = 1; i < progress.size(); ++i)
+  {
+    painter.drawLine(x(i-1), yprogress(i-1),
+		     x(i),   yprogress(i));
+  }
 
   bitBlt(this, 0, 0, &pixmap, 0, 0, width(), height());
 }
@@ -116,6 +130,12 @@ setInfo(const osl::stl::vector<osl::record::SearchInfo>& info)
   graph->setInfo(info);
 }
 
+void DualEvaluationDialog::
+setRawValues(const osl::vector<int>& eval, const osl::vector<double>& progress)
+{
+  graph->setRawValues(eval, progress);
+}
+
 void DualEvaluationDialog::setIndex(int index)
 {
   graph->setCursor(index);
@@ -125,4 +145,5 @@ void DualEvaluationDialog::setIndex(int index)
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2
+// ;;; coding:utf-8
 // ;;; End:

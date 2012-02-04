@@ -268,7 +268,7 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 	  SLOT(enableEffect(bool)));
   effectAction->setToggleAction(true);
   effectAction->addTo(viewMenu);
-  QAction *evalGraphAction = new QAction(tr("Evaluation Graph"), this);
+  QAction *evalGraphAction = new QAction(tr("Evaluation &Graph"), this);
   evalGraphAction->addTo(viewMenu);
   connect(evalGraphAction, SIGNAL(activated()), viewer, SLOT(openEvalGraph()));  
   lastMoveAction = new QAction(tr("Highlight &Last Move"), this);
