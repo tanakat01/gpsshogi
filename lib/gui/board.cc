@@ -12,6 +12,7 @@
 #if QT_VERSION >= 0x040000
 #include <QMouseEvent>
 #endif
+#include <complex>
 
 bool gpsshogi::gui::Board::highlight_enabled = false;
 bool gpsshogi::gui::Board::highlight_book = false;
@@ -151,7 +152,7 @@ void gpsshogi::gui::
 Board::move(osl::Move m)
 {
   state.makeMove(m);  
-  highlight = m.to();
+  last_move = m;
   updateBook();
   
   emit moved(m);
@@ -160,12 +161,12 @@ Board::move(osl::Move m)
 }
 
 void gpsshogi::gui::
-Board::setState(const osl::state::NumEffectState& sstate, osl::Move last_move)
+Board::setState(const osl::state::NumEffectState& sstate, osl::Move l)
 {
   if (!(state == sstate))
   {
     state = sstate;
-    highlight = last_move.isNormal() ? last_move.to() : osl::Square();
+    last_move = l;
     updateBook();
 
     update();
@@ -255,23 +256,50 @@ void gpsshogi::gui::Board::paintEvent(QPaintEvent *pe)
       }
     }
   }
-  if (highlight_enabled && highlight.isOnBoard()) 
+  if (highlight_enabled && last_move.isNormal()) 
   {
-    QPoint point = positionToPoint(highlight);
+    QPoint point = positionToPoint(last_move.to());
     QBrush brush(QColor(255, 230, 200));
     painter.fillRect(point.x(), point.y(), BOX_SIZE, BOX_SIZE, brush);
+    painter.setPen(QPen(QColor("red"), 2));
+    drawArrow(painter, last_move);
   }
   if (highlight_book)
   {
     BOOST_FOREACH(osl::Move move, book_moves) {
+      if (last_move.isNormal() && move.to() == last_move.to())
+	continue;
       QPoint point = positionToPoint(move.to());
       QBrush brush(QColor(230, 255, 200));
       painter.fillRect(point.x(), point.y(), BOX_SIZE, BOX_SIZE, brush);
+    }
+    
+    painter.setPen(QPen(QColor("green"), 2));
+    BOOST_FOREACH(osl::Move move, book_moves) {
+      drawArrow(painter, move);
     }
   }
   painter.end();
   AbstractBoard::paintEvent(pe);
 }
+
+void gpsshogi::gui::Board::drawArrow(QPainter& painter, osl::Move move)
+{
+  QPoint point = positionToPoint(move.to());
+  const QPoint from = move.isDrop()
+    ? standToPoint(move.player(), move.ptype())
+    : positionToPoint(move.from());
+  int to_x = point.x()+BOX_SIZE/2, to_y = point.y()+BOX_SIZE/2;
+  std::complex<double> v(point.x() - from.x(), point.y() - from.y());
+  v *= 1.0*BOX_SIZE/abs(v);
+  const int dx = v.real(), dy = v.imag();
+  to_x -= dx/8;
+  to_y -= dy/8;
+  painter.drawLine(to_x, to_y, from.x()+BOX_SIZE/2+dx/8, from.y()+BOX_SIZE/2+dy/8);
+  painter.drawLine(to_x, to_y, to_x + dy/8 - dx/4, to_y - dx/8 - dy/4);
+  painter.drawLine(to_x, to_y, to_x - dy/8 - dx/4, to_y + dx/8 - dy/4);
+}
+
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2

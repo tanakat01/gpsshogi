@@ -65,25 +65,25 @@ void DualEvaluationGraph::paintEvent(QPaintEvent *)
   painter.drawText(5, y(+2000), QString("+%1").arg(2000));
   painter.drawText(5, y(-2000), QString("-%1").arg(2000));
 
-  painter.setPen(QColor("blue"));
+  painter.setPen(QPen(QColor("blue"), 2));
   for (size_t i = 2; i < info.size(); i+=2)
   {
     painter.drawLine(x(i-2), yvalue(i-2),
 		     x(i),   yvalue(i));
   }
-  painter.setPen(QColor("red"));
+  painter.setPen(QPen(QColor("red"), 2));
   for (size_t i = 3; i < info.size(); i+=2)
   {
     painter.drawLine(x(i-2), yvalue(i-2, 1),
 		     x(i),   yvalue(i, 1));
   }
-  painter.setPen(QColor("gray"));
+  painter.setPen(QPen(QColor("gray"), 1));
   for (size_t i = 1; i < eval.size(); ++i)
   {
     painter.drawLine(x(i-1), yeval(i-1),
 		     x(i),   yeval(i));
   }
-  painter.setPen(QColor("green"));
+  painter.setPen(QPen(QColor("green"), 1));
   painter.drawText(width()-50, height()-5, QString::fromUtf8("序盤"));
   painter.drawText(width()-50, 20, QString::fromUtf8("終盤"));
   for (size_t i = 1; i < progress.size(); ++i)
