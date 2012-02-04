@@ -40,6 +40,8 @@ public:
   }
   virtual void highlightBookMove(bool) {
   }
+  virtual void showArrowMove(bool) {
+  }
   virtual QWidget *moveGenerateDialog() = 0;
 };
 

@@ -96,6 +96,7 @@ public slots:
   void enableEffect(bool on);
   void highlightLastMove(bool on);
   void highlightBookMove(bool on);
+  void showArrowMove(bool on);
   void setAnalyzeOnline(bool enable);
   void kifuAnalyze();
   void openEvalGraph();

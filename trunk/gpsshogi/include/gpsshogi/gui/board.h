@@ -3,12 +3,17 @@
 #include "gpsshogi/gui/abstractBoard.h"
 #include "osl/state/numEffectState.h"
 #include "osl/container/moveVector.h"
+#include "osl/hash/hashKey.h"
 
 namespace osl
 {
   namespace search
   {
     class SimpleHashTable;
+  }
+  namespace state
+  {
+    class HistoryState;
   }
 }
 
@@ -49,6 +54,10 @@ namespace gpsshogi
 	updateBook();
 	update();
       }
+      void showArrowMove(bool on) { 
+	arrow_enabled = on; 
+	update();
+      }
       void setTable(const osl::search::SimpleHashTable *);
     protected:
       void paintEvent(QPaintEvent *);
@@ -56,6 +65,10 @@ namespace gpsshogi
       void mouseReleaseEvent(QMouseEvent *);
       void updateBook();
       void drawArrow(QPainter&, osl::Move m);
+      struct MoveSet;
+      struct HashSet;
+      void showRecursive(QPainter&, osl::state::HistoryState&, const osl::HashKey&,
+			 MoveSet& pv, HashSet& visited, int level);
     public slots:
       void move(osl::Move m);
       void setState(const osl::state::NumEffectState& state, osl::Move last_move=osl::Move());
@@ -79,7 +92,7 @@ namespace gpsshogi
       EffectType effect;
       osl::MoveVector book_moves;
       const osl::search::SimpleHashTable *table;
-      static bool highlight_enabled, highlight_book;
+      static bool highlight_enabled, highlight_book, arrow_enabled;
     };
   }
 }

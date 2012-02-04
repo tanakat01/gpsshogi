@@ -5,10 +5,12 @@
 
 #include "gpsshogi/gui/board.h"
 #include "osl/record/opening/bookInMemory.h"
-#include "osl/state/numEffectState.h"
+#include "osl/state/historyState.h"
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
+#include "osl/move_generator/legalMoves.h"
 #include "osl/pieceStand.h"
+#include "osl/stl/hash_set.h"
 #include <boost/foreach.hpp>
 
 #if QT_VERSION >= 0x040000
@@ -18,6 +20,7 @@
 
 bool gpsshogi::gui::Board::highlight_enabled = false;
 bool gpsshogi::gui::Board::highlight_book = false;
+bool gpsshogi::gui::Board::arrow_enabled = false;
 
 gpsshogi::gui::Board::Board(const osl::state::NumEffectState& state,
 			    QWidget *parent)
@@ -225,6 +228,13 @@ osl::Piece gpsshogi::gui::Board::getStandPiece(osl::Player p, osl::Ptype ptype)
   return osl::Piece::EMPTY();
 }
 
+struct gpsshogi::gui::Board::MoveSet : public osl::hash_set<osl::Move>
+{
+};
+struct gpsshogi::gui::Board::HashSet : public osl::hash_set<osl::HashKey>
+{
+};
+
 void gpsshogi::gui::Board::paintEvent(QPaintEvent *pe)
 {
   QPainter painter(this);
@@ -281,34 +291,85 @@ void gpsshogi::gui::Board::paintEvent(QPaintEvent *pe)
       drawArrow(painter, move);
     }
   }
-  if (table) 
+  if (table && arrow_enabled) 
   {
     using namespace osl::search;
-    const SimpleHashRecord *record = table->find(osl::HashKey(state));
-    if (record)
-    {
-      osl::Move best_move = record->bestMove().move();
-      painter.setPen(QPen(QColor("blue"), 2));
-      drawArrow(painter, best_move);
-    }
+    osl::HistoryState state(this->state);
+    osl::HashKey key(this->state);
+    MoveSet pv;
+    HashSet visited;
+    showRecursive(painter, state, key, pv, visited, 0);
   }
   painter.end();
   AbstractBoard::paintEvent(pe);
 }
 
+void gpsshogi::gui::
+Board::showRecursive(QPainter& painter, osl::HistoryState& state,
+		     const osl::HashKey& key,
+		     MoveSet& pv, HashSet& visited, int level)
+{
+  const osl::search::SimpleHashRecord *record = table->find(key);
+  if (! record || record->nodeCount() < 10 || (level>0 && ! visited.insert(key).second))
+    return;
+  osl::Move best_move = record->bestMove().move();
+  if (! best_move.isNormal()) 
+    return;
+  if (level > 0) {
+    drawArrow(painter, best_move);
+    state.makeMove(best_move);
+    showRecursive(painter, state, key.newMakeMove(best_move), pv, visited, level);
+    state.unmakeMove();
+  }
+
+  if (++level >= 2)
+    return;
+  if (level == 1) {
+    QPen wpen(QColor(230, 230, 255), 1);
+    wpen.setStyle(Qt::DotLine);
+    painter.setPen(wpen);
+  }
+  osl::MoveVector moves;
+  osl::LegalMoves::generate(state, moves);
+  BOOST_FOREACH(osl::Move move, moves) {
+    if (move == best_move)
+      continue;
+    state.makeMove(move);
+    showRecursive(painter, state, key.newMakeMove(move), pv, visited, level);
+    state.unmakeMove();
+  }
+
+  if (--level == 0) {
+    QPen bpen(QColor("blue"), 2);
+    bpen.setStyle(Qt::SolidLine);
+    painter.setPen(bpen);
+    drawArrow(painter, best_move);
+    state.makeMove(best_move);
+    showRecursive(painter, state, key.newMakeMove(best_move), pv, visited, level);
+    state.unmakeMove();
+  }
+}
+
+
 void gpsshogi::gui::Board::drawArrow(QPainter& painter, osl::Move move)
 {
+  if (! arrow_enabled)
+    return;
   QPoint point = positionToPoint(move.to());
   const QPoint from = move.isDrop()
     ? standToPoint(move.player(), move.ptype())
     : positionToPoint(move.from());
-  int to_x = point.x()+BOX_SIZE/2, to_y = point.y()+BOX_SIZE/2;
+  const int w = BOX_SIZE/8;
+  int to_x = point.x() + BOX_SIZE/2 + random()%w;
+  int to_y = point.y() + BOX_SIZE/2 + random()%w;
   std::complex<double> v(point.x() - from.x(), point.y() - from.y());
   v *= 1.0*BOX_SIZE/abs(v);
   const int dx = v.real(), dy = v.imag();
   to_x -= dx/8;
   to_y -= dy/8;
-  painter.drawLine(to_x, to_y, from.x()+BOX_SIZE/2+dx/8, from.y()+BOX_SIZE/2+dy/8);
+  painter.drawLine(to_x, to_y, 
+		   from.x()+BOX_SIZE/2+dx/8+random()%w,
+		   from.y()+BOX_SIZE/2+dy/8+random()%w);
   painter.drawLine(to_x, to_y, to_x + dy/8 - dx/4, to_y - dx/8 - dy/4);
   painter.drawLine(to_x, to_y, to_x - dy/8 - dx/4, to_y + dx/8 - dy/4);
 }
