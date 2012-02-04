@@ -48,6 +48,10 @@ void KifuFile::getRecordData(const osl::record::Record &record)
     comments.push_back(codec->toUnicode(comment.c_str(),
 					comment.length()));
   }
+
+  boost::gregorian::date date = record.getDate();
+  if (! date.is_special())
+    year = date.year();
 }
 
 
@@ -293,10 +297,15 @@ bool KisenFile::loadData()
     ipxName.replace(QRegExp("\\.(kif|kpf)$"), ".ipx");
     osl::record::KisenIpxFile ipx(ipxName.ascii());
     QTextCodec *codec = QTextCodec::codecForName("euc-jp");
-    std::string black = ipx.getPlayer(index, osl::BLACK);
-    std::string white = ipx.getPlayer(index, osl::WHITE);
+    std::string black = ipx.getPlayer(index, osl::BLACK)
+      + ipx.getTitle(index, osl::BLACK);
+    std::string white = ipx.getPlayer(index, osl::WHITE)
+      + ipx.getTitle(index, osl::WHITE);
     playerName[playerToIndex(osl::BLACK)] = codec->toUnicode(black.c_str(), black.length());
     playerName[playerToIndex(osl::WHITE)] = codec->toUnicode(white.c_str(), white.length());
+    boost::gregorian::date date = ipx.getStartDate(index);
+    if (! date.is_special())
+      year = date.year();
   }
   return true;
 }

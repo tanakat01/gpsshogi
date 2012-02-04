@@ -43,10 +43,11 @@ public:
   }
   virtual bool loadData() = 0;
   virtual QString getFilename() { return filename; }
+  virtual int getYear() const { return year; }
   virtual bool reloadIfChanged() { return false; }
   void getRecordData(const osl::Record& record);
 protected:
-  KifuFile(QString f) : filename(f) {}
+  KifuFile(QString f) : filename(f), year(0) {}
 
   QString filename;
   osl::misc::CArray<QString,2> playerName;
@@ -56,6 +57,7 @@ protected:
   osl::stl::vector<QString> comments;
   osl::stl::vector<osl::record::SearchInfo> searchInfo;
   osl::vector<QString> initial_comment;
+  int year;
 };
 
 class CsaFile : public KifuFile
