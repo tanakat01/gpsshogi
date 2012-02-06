@@ -64,7 +64,7 @@ namespace gpsshogi
       void mousePressEvent(QMouseEvent *);
       void mouseReleaseEvent(QMouseEvent *);
       void updateBook();
-      void drawArrow(QPainter&, osl::Move m);
+      void drawArrow(QPainter&, osl::Move m, bool random=true);
       struct MoveSet;
       struct HashSet;
       void showRecursive(QPainter&, osl::state::HistoryState&, const osl::HashKey&,

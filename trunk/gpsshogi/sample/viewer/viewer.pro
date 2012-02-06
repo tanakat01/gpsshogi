@@ -18,7 +18,7 @@ macx {
 }
 
 QMAKE_LIBDIR += $$GPSSHOGIGUI 
-LIBS = -lgpsshogigui -lboost_thread$$BOOST_POSTFIX_MT -lboost_system$$BOOST_POSTFIX_MT -lboost_date_time$$BOOST_POSTFIX_MT $$LIBS
+LIBS = -lgpsshogigui $$LIBS -lboost_thread$$BOOST_POSTFIX_MT -lboost_system$$BOOST_POSTFIX_MT -lboost_date_time$$BOOST_POSTFIX_MT 
 LIBS += $$ADDITIONAL_LIBS
 
 CONFIG -= debug
