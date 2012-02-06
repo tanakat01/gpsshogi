@@ -350,7 +350,7 @@ Board::showRecursive(QPainter& painter, osl::HistoryState& state,
   }
 }
 
-
+#include <iostream>
 void gpsshogi::gui::Board::drawArrow(QPainter& painter, osl::Move move,
 				     bool randomness)
 {
@@ -364,13 +364,26 @@ void gpsshogi::gui::Board::drawArrow(QPainter& painter, osl::Move move,
   int to_x = point.x() + BOX_SIZE/2 + (randomness ? random()%w : 0);
   int to_y = point.y() + BOX_SIZE/2 + (randomness ? random()%w : 0);
   std::complex<double> v(point.x() - from.x(), point.y() - from.y());
-  v *= 1.0*BOX_SIZE/abs(v);
+  const double distance = abs(v);
+  v *= 1.0*BOX_SIZE/distance;
   const int dx = v.real(), dy = v.imag();
   to_x -= dx/8;
   to_y -= dy/8;
-  painter.drawLine(to_x, to_y, 
-		   from.x()+BOX_SIZE/2+dx/8+(randomness ? random()%w : 0),
-		   from.y()+BOX_SIZE/2+dy/8+(randomness ? random()%w : 0));
+  int from_x = from.x()+BOX_SIZE/2+dx/8+(randomness ? random()%w : 0);
+  int from_y = from.y()+BOX_SIZE/2+dy/8+(randomness ? random()%w : 0);
+  if (distance > BOX_SIZE*2) {
+    QRectF rect(std::min(to_x, from_x), std::min(to_y, from_y),
+		std::max(BOX_SIZE,abs(to_x-from_x)),
+		std::max(BOX_SIZE,abs(to_y - from_y)));
+    QPainterPath path;
+    path.moveTo(from_x, from_y);
+    const int cx = (from_x+to_x)/2, cy = (from_y+to_y)/2;
+    path.quadTo(cx+dy/2, cy-dx/2, to_x, to_y);
+    painter.drawPath(path);
+  }
+  else {
+    painter.drawLine(to_x, to_y, from_x, from_y);
+  }
   painter.drawLine(to_x, to_y, to_x + dy/8 - dx/4, to_y - dx/8 - dy/4);
   painter.drawLine(to_x, to_y, to_x - dy/8 - dx/4, to_y + dx/8 - dy/4);
 }
