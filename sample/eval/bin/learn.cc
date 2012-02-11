@@ -843,11 +843,11 @@ void analyze(const std::string& output_prefix,
       watch_list.clear();
       for (size_t i=my_eval->lambdaStart(); i<my_eval->dimension(); ++i) {
 	if (abs(my_eval->flatValue(i)) > watch_threshold) {
-	  os << "  " << i << " " << my_eval->flatValue(i);
+	  os << " " << std::setw(6) << i << " " << std::setw(3) << my_eval->flatValue(i);
 	  boost::tuple<std::string, int, int> name_index_dim = my_eval->findFeature(i);
 	  os << " " << std::setw(14) <<name_index_dim.get<0>()
-	     << " "  << std::setw(4) << name_index_dim.get<1>()
-	     << " / " << std::setw(4) << name_index_dim.get<2>() << "  ";
+	     << " "  << std::setw(6) << name_index_dim.get<1>()
+	     << " / " << std::setw(6) << name_index_dim.get<2>() << "  ";
 	  os << my_eval->describe(name_index_dim.get<0>(), name_index_dim.get<1>())
 	     << "\n";
 	  watch_list.push_back(i);
