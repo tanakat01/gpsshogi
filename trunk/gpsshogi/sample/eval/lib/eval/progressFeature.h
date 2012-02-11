@@ -50,6 +50,7 @@ namespace gpsshogi
     void showSummary(std::ostream&) const;
     void showAll(std::ostream&) const;
     void setRandom();
+    int roundUp() const { return 1; }
 
     size_t maxActive() const;
     int pawnValue() const;
@@ -60,23 +61,9 @@ namespace gpsshogi
     class Stack;
     friend class Stack;
     EvalValueStack *newStack(const NumEffectState& state);
-    static int compose(int progress, int progress_max, int independent, int opening, int midgame, int endgame)
-    {
-      const int c = progress_max/2;
-      progress = std::max(std::min(progress, progress_max), 0);
-      int sum = independent * progress_max;
-      if (progress < c) 
-      {
-	sum += opening * 2*(c - progress);
-	sum += midgame * 2*progress;
-      }
-      else 
-      {
-	sum += midgame * 2*(progress_max - progress);
-	sum += endgame * 2*(progress - c);
-      }
-      return sum;
-    }
+    static int compose(int progress, int progress_max, int independent, const MultiInt& stage_value);
+    const std::string describe(const std::string& feature, size_t local_index) const;
+    const std::string describeAll(const std::string& feature) const;
   };
   
   class NullProgressFeatureEval : public ProgressFeatureBase

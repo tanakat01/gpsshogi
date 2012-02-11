@@ -4,6 +4,7 @@
 #include "eval/evalFactory.h"
 #include "eval/progress.h"
 #include "osl/progress/ml/newProgress.h"
+#include "osl/oslConfig.h"
 #include <boost/scoped_ptr.hpp>
 #include <boost/program_options.hpp>
 #include <iostream>
@@ -54,9 +55,9 @@ int main(int argc, char *argv[])
     return 0;
   }
 
-  osl::progress::ml::NewProgress::setUp();
+  osl::OslConfig::setUp();
   my_eval.reset(gpsshogi::EvalFactory::newEval(eval_type));
-  if (my_eval == NULL) {
+  if (! my_eval) {
     std::cerr << "unknown eval type " << eval_type << "\n";
     throw std::runtime_error("unknown eval type");
   }

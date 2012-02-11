@@ -94,8 +94,12 @@ namespace gpsshogi
 
     int compose(int flat, MultiInt value, int progress) const
     {
+      return compose(flat, value, progress, progressMax(), progress_max_16);
+    }
+    static int compose(int flat, MultiInt value, int progress, int progress_max,
+		       bool progress_max_16)
+    {
 #ifdef EVAL_QUAD
-      const int progress_max = progressMax();
       const int c0 = progress_max/3, c1 = c0*2, w2 = progress_max - c1;
       int c0_c = c0, w2_c = w2;
       if (! progress_max_16) {
@@ -121,7 +125,7 @@ namespace gpsshogi
       }
       return sum;
 #else
-      const int progress_max = progressMax(), c = progress_max/2;
+      const int progress_max/2;
       if (progress < c) 
       {
 	return flat * progress_max + value[0] * 2*(c - progress) + value[1] * 2*progress;

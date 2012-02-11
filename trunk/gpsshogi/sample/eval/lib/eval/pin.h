@@ -110,6 +110,22 @@ namespace gpsshogi
 			 IndexCacheI<MaxActiveWithDuplication> &) const;
   };
 
+  class CheckShadowPtype : public FeaturesOneNonUniq
+  {
+  public:
+    // rook v, rook h, bishop u, bishop d, lance
+    CheckShadowPtype() : FeaturesOneNonUniq(PTYPE_SIZE * 5) { }
+    const std::string name() const { return "CheckShadowPtype"; }
+    size_t maxActive() const { return 16; }
+  protected:
+    void featuresOneNonUniq(const NumEffectState &state,
+			    IndexCacheI<MaxActiveWithDuplication> &) const;
+  private:
+    template <Player Defense>
+    void featuresOneKing(const NumEffectState &state,
+			 IndexCacheI<MaxActiveWithDuplication> &) const;
+  };
+
 }
 
 #endif /* _GPSSSHOGI_SAMPLE_EVAL_LIB_PIN_H */
