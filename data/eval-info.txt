@@ -224,3 +224,4 @@ SilverAdvance26 4
 RookSilverKnight 1180980
 BishopSilverKnight 1180980
 AttackMajorsInBase 8192
+CheckShadowPtype 320
