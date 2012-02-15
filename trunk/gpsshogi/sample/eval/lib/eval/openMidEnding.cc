@@ -872,6 +872,7 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new EvalComponentStages(new RookSilverKnight));
   triple.push_back(new EvalComponentStages(new BishopSilverKnight));
   triple.push_back(new EvalComponentStages(new AttackMajorsInBase));
+  triple.push_back(new EvalComponentStages(new CheckShadowPtype));
   addFinished();
 }
 
@@ -1020,6 +1021,7 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new EvalComponentStages(new RookSilverKnight));
   triple.push_back(new EvalComponentStages(new BishopSilverKnight));
   triple.push_back(new EvalComponentStages(new AttackMajorsInBase));
+  triple.push_back(new EvalComponentStages(new CheckShadowPtype));
   addFinished();
 }
 

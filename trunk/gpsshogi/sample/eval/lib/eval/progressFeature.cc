@@ -793,6 +793,7 @@ gpsshogi::EffectProgressFeatureEval::EffectProgressFeatureEval()
   all.push_back(new Effect5x5Features);
   all.push_back(new ProgressPieceKingRelative);
   all.push_back(new ProgressNonPawnAttackedPtypePair);
+  all.push_back(new ProgressPawnFacing);
   addFinished();
 }
 
@@ -808,6 +809,7 @@ gpsshogi::StableEffectProgressFeatureEval::StableEffectProgressFeatureEval()
   all.push_back(new Effect5x5Features);
   all.push_back(new ProgressPieceKingRelative);
   all.push_back(new ProgressNonPawnAttackedPtypePair);
+  all.push_back(new ProgressPawnFacing);
   addFinished();
 }
 
