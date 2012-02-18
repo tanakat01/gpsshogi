@@ -598,6 +598,14 @@ void Viewer::saveMovesToCurrent()
   }
 }
 
+void Viewer::autoSaveMoves()
+{
+  const QString fileName = 
+    QFileDialog::getSaveFileName(this,
+                                 tr("Auto Save file"), "", tr("Usi (*.usi)"));
+  kifuViewer->setAutoSaveFile(fileName);
+}
+
 void Viewer::exportCurrent()
 {
   QString s = getFilenameToSave();

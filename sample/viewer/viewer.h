@@ -86,6 +86,7 @@ public slots:
   void moveGenerateDialog();
   void toggleOrientation();
   void saveMovesToCurrent();
+  void autoSaveMoves();
   void exportCurrent();
   void copy();
   void copyBoardAndMoves();

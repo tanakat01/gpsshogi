@@ -15,6 +15,7 @@
 #include "osl/record/csaIOError.h"
 #include "osl/record/kisen.h"
 #include "osl/record/ki2.h"
+#include "osl/record/usi.h"
 
 #include <qlayout.h>
 #include <QListWidget>
@@ -198,6 +199,8 @@ void KifuViewer::boardMoved(osl::Move move)
     manualMoves.push_back(move);
     manualIndex = manualMoves.size() - 1;
   }
+
+  doAutoSaveMoves();
 }
 
 void KifuViewer::updateTime()
@@ -842,6 +845,40 @@ const KifuFile *KifuViewer::getKifuFile()
   return kifuFile.get();
 }
 
+void KifuViewer::setAutoSaveFile(const QString& filename)
+{
+  if (filename.endsWith(".usi"))
+  {
+    autoSaveFile.reset(new QFile(filename));
+  }
+  else
+  {
+    autoSaveFile.reset(NULL);
+  }
+}
+
+void KifuViewer::doAutoSaveMoves()
+{
+  if (!autoSaveFile)
+    return;
+
+  osl::stl::vector<osl::Move> moves;
+  getStateAndMovesToCurrent(moves);
+
+  if (autoSaveFile->fileName().endsWith(".usi"))
+  {
+    autoSaveFile->open(QIODevice::WriteOnly | QIODevice::Append);
+    autoSaveFile->write("position startpos moves ");
+    QStringList slist;
+    for (size_t i=0; i<moves.size(); ++i)
+    {
+      slist << (osl::record::usi::show(moves[i]).c_str());
+    }
+    autoSaveFile->write(slist.join(" "));
+    autoSaveFile->write("\n");
+    autoSaveFile->close();
+  }
+}
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2
