@@ -122,6 +122,11 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
   connect(saveToAction, SIGNAL(activated()), viewer, SLOT(saveMovesToCurrent()));
   saveToAction->addTo(fileMenu);
 
+  QAction *autoSaveMovesAction = new QAction(tr("&Auto Save Moves..."), this);
+  connect(autoSaveMovesAction, SIGNAL(activated()), viewer, SLOT(autoSaveMoves()));
+  autoSaveMovesAction->addTo(fileMenu);
+  autoSaveMovesAction->setWhatsThis(tr("Select a file where moves played in the Kifu viewer are saved automatically."));
+
   QAction *exportAction = new QAction(tr("&Export"), this);
   connect(exportAction, SIGNAL(activated()), viewer, SLOT(exportCurrent()));
   exportAction->addTo(fileMenu);
