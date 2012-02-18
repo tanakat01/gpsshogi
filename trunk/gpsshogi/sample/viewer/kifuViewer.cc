@@ -284,7 +284,7 @@ void KifuViewer::reloadFile()
   if (! watchFileEnabled)
     return;
   QMutexLocker lk(&kifuFileMutex);
-  if (kifuFile->reloadIfChanged())
+  if (kifuFile && kifuFile->reloadIfChanged())
   {
     open(kifuFile.get());
     toLastState();
