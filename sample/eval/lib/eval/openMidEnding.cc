@@ -873,6 +873,7 @@ KOpenMidEnding() : OpenMidEndingBase(true)
   triple.push_back(new EvalComponentStages(new BishopSilverKnight));
   triple.push_back(new EvalComponentStages(new AttackMajorsInBase));
   triple.push_back(new EvalComponentStages(new CheckShadowPtype));
+  triple.push_back(new EvalComponentStages(new Promotion37));
   addFinished();
 }
 
@@ -1022,6 +1023,7 @@ StableOpenMidEnding() : OpenMidEndingBase(false)
   triple.push_back(new EvalComponentStages(new BishopSilverKnight));
   triple.push_back(new EvalComponentStages(new AttackMajorsInBase));
   triple.push_back(new EvalComponentStages(new CheckShadowPtype));
+  triple.push_back(new EvalComponentStages(new Promotion37));
   addFinished();
 }
 
