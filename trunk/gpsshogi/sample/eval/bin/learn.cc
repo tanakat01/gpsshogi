@@ -75,7 +75,7 @@ int main(int argc, char **argv)
   int cross_start;
   int max_progress;
   bool high_rating_only, compare_pass;
-  int normal_depth=2, quiesce_depth, use_percent, limit_sibling;
+  int normal_depth, quiesce_depth, use_percent, limit_sibling;
 
   options.add_options()
     ("num-records,n",
@@ -137,7 +137,7 @@ int main(int argc, char **argv)
      "scale to modify eta")
     ("loss-function,l",
      po::value<std::string>(&loss_function)->default_value(std::string("log")),
-     "loss function (log, hinge, exp, sigmoid)")
+     "loss function (log, hinge, exp, sigmoid, halfsigmoid)")
 #ifndef L1BALL_NO_SORT
     ("smd",
      po::value<bool>(&smd)->default_value(0),
@@ -173,6 +173,9 @@ int main(int argc, char **argv)
     ("watch-threshold",
      po::value<int>(&watch_threshold_seed)->default_value(-10),
      "report details about features whose absolute value is greater than this, or negative value for top-k values")
+    ("depth",
+     po::value<int>(&normal_depth)->default_value(2),
+     "adjust quiescence depth")
     ("quiesce-depth",
      po::value<int>(&quiesce_depth)->default_value(4),
      "adjust quiescence depth")
@@ -458,6 +461,8 @@ void ProcessPV::endPosition() const
 #ifdef L1BALL_NO_SORT
   if (loss_function == "sigmoid")
     SigmoidLoss::addGradientSep(selected.diffs, count, min_count, agsum, gradient[thread_id]);
+  else if (loss_function == "halfsigmoid")
+    HalfSigmoidLoss::addGradientSep(selected.diffs, count, min_count, agsum, gradient[thread_id]);
   else if (loss_function == "hinge")
     HingeLoss::addGradientSep(selected.diffs, count, min_count, agsum, gradient[thread_id]);
   else
@@ -478,6 +483,10 @@ void ProcessPV::processInstance(double turn_coef, MoveData& selected, MoveData& 
     loss = SigmoidLoss::addGradientSep(w, adot, this->selected.diffs, sibling.diffs, turn_coef, count, min_count,
 				       gradient[thread_id], agsum, weight,
 				       margin);
+  else if (loss_function == "halfsigmoid")
+    loss = HalfSigmoidLoss::addGradientSep(w, adot, this->selected.diffs, sibling.diffs, turn_coef, count, min_count,
+				       gradient[thread_id], agsum, weight,
+				       margin);
   else if (loss_function == "hinge")
     loss = HingeLoss::addGradientSep(w, adot, this->selected.diffs, sibling.diffs, turn_coef, count, min_count,
 				       gradient[thread_id], agsum, weight,
@@ -488,6 +497,7 @@ void ProcessPV::processInstance(double turn_coef, MoveData& selected, MoveData& 
 				   margin);
   if ((loss_function == "hinge" && loss > 0.0)
       || (loss_function == "sigmoid" && loss > 0.5)
+      || (loss_function == "halfsigmoid" && loss > 0.5)
       || (loss_function == "log" && loss > log(2.0)))
     instance_weight *= decay_sibling_weight;
 #else

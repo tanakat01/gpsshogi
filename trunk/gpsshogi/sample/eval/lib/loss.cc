@@ -344,6 +344,45 @@ double gpsshogi::HingeLoss::addGradient(const valarray_t& w, const InstanceData&
 }
 
 /* ------------------------------------------------------------------------- */
+double gpsshogi::HalfSigmoidLoss::
+addGradientSep(const valarray_t& w, double adot, const sparse_vector_t& a,
+	       const sparse_vector_t& b, double turn_coef,
+	       const osl::vector<size_t>& frequency, int min_frequency,
+	       valarray_t& gradient, double& agsum,
+	       double instance_weight, double margin)
+{
+  const double y = -turn_coef;
+  assert(y == 1 || y == -1);
+  // x = b-a
+  assert(abs(dot(a, w, frequency, min_frequency) - adot) < 0.01);
+  assert(gradient.size() == w.size());
+  const double d = dot(b, w, frequency, min_frequency) - adot;
+  const double B = y*d - margin;
+  if (B > 0)
+    return 0.0;
+  
+  const double err = 1.0/(1.0+exp(B)), A = err*(1.0-err);
+
+  for (size_t i=0; i<b.size(); ++i) {
+    const size_t j = b[i].first;
+    const double v = b[i].second;
+    if (min_frequency && frequency[j] < min_frequency)
+      continue;
+    gradient[j] += A * (-y)*v*instance_weight;
+  }
+  agsum += A*y*instance_weight;
+  return err;
+}
+
+void gpsshogi::HalfSigmoidLoss::
+addGradientSep(const sparse_vector_t& a, 
+		    const osl::vector<size_t>& frequency, int min_frequency,
+		    double agsum, valarray_t& gradient)
+{
+  LogLoss::addGradientSep(a, frequency, min_frequency, agsum, gradient);
+}
+
+/* ------------------------------------------------------------------------- */
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2
