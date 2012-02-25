@@ -58,6 +58,9 @@
 
 #include "../../osl/lib/stl/pool_allocator.cc"
 #include "../../osl/lib/hash/boardKey.cc"
+#ifndef OSL_LONG_HASH_KEY
+#  include "../../osl/lib/hash/boardKey128.cc"
+#endif
 #include "../../osl/lib/hash/hashKey.cc"
 #include "../../osl/lib/hash/hashKeyStack.cc"
 #include "../../osl/lib/effect/numBitmapEffect.cc"
