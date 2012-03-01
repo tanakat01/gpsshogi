@@ -146,7 +146,7 @@ void gpsshogi::KisenAnalyzer::operator()()
       }
       assert(j < moves.size());
       HashKey key(state);
-      key[1] += moves[j].intValue();
+      key.add(moves[j]);
       const bool ignore = (j < 40) && ! visited.insert(key).second;
       if (! ignore
 	  && (! (isCrossValidation() && record.allow_skip_in_cross_validation)
