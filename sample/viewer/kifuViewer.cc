@@ -746,8 +746,8 @@ void KifuViewer::open(KifuFile *file)
   {
     kifuFile.reset(file);
   }
-  openEvalGraph(false);
   emit stateReset();
+  openEvalGraph(false);
 }
 
 void KifuViewer::open(const osl::state::SimpleState& state,
