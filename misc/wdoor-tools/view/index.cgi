@@ -179,10 +179,14 @@ __END__
 <a href="http://twitter.com/share" class="twitter-share-button" data-count="horizontal">Tweet</a><script type="text/javascript" src="http://platform.twitter.com/widgets.js"></script>
 <a href="http://b.hatena.ne.jp/entry/<%= @my_uri %>" class="hatena-bookmark-button" data-hatena-bookmark-title="<%= @title %>" data-hatena-bookmark-layout="standard" title="このエントリーをはてなブックマークに追加"><img src="http://b.st-hatena.com/images/entry-button/button-only.gif" alt="このエントリーをはてなブックマークに追加" width="20" height="20" style="border: none;" /></a>
 <script type="text/javascript" src="http://b.st-hatena.com/js/bookmark_button.js" charset="utf-8" async="async"></script>
-<a href="http://www.delicious.com/save" onclick="window.open('http://www.delicious.com/save?v=5&noui&jump=close&url='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title), 'delicious','toolbar=no,width=550,height=550'); return false;"> <img src="http://l.yimg.com/hr/img/delicious.small.gif" height="20" width="20" alt="Bookmark this on Delicious" /></a>
-<a title="Post to Google Buzz" class="google-buzz-button" href="http://www.google.com/buzz/post" data-button-style="small-count"></a>
+<!-- <a href="http://www.delicious.com/save" onclick="window.open('http://www.delicious.com/save?v=5&noui&jump=close&url='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title), 'delicious','toolbar=no,width=550,height=550'); return false;"> <img src="http://l.yimg.com/hr/img/delicious.small.gif" height="20" width="20" alt="Bookmark this on Delicious" /></a>-->
+<!-- <a title="Post to Google Buzz" class="google-buzz-button" href="http://www.google.com/buzz/post" data-button-style="small-count"></a> -->
 <script type="text/javascript" src="http://www.google.com/buzz/api/button.js"></script>
+<script type="text/javascript" src="https://apis.google.com/js/plusone.js"></script>
+<g:plusone></g:plusone>
+<!--
 <a href="http://www.google.com/bookmarks/mark?op=edit&bkmk=<%= CGI.escape(@my_uri) %>&title=<%= @title %>" target="_blank"><img alt="このページを Google Bookmarks に追加" src="http://www.google.co.jp/favicon.ico" border="0" width="16" height="16" /></a>
+-->
 <script src="http://connect.facebook.net/en_US/all.js#xfbml=1"></script><fb:like href="<%=@my_uri%>" send="false" layout="button_count" width="450" show_faces="false" font=""></fb:like>
 </p>
 
