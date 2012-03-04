@@ -55,10 +55,12 @@
     (reset! common/pv [])
     (loop [lines (line-seq stdin)]
       (if-let [line (first lines)]
-        (if (or (re-find #"bestmove" line)
-                (re-find #"warning stop ignored" line))
-          (common/sort-pv @common/pv) ;; base
-          (if-let [m (parse-line line)]
+        (condp (comp seq re-seq) line
+          #"warning stop ignored" (common/sort-pv @common/pv) ; base
+          #"bestmove (.*)"        :>> #(if (empty @common/pv) ; base
+                                         (reset! common/pv [{:cp 0 :pv (-> % first (nth 1))}])
+                                         (common/sort-pv @common/pv))
+          (if-let [m (parse-line line)]                       ; else
             (let [current-depth (or (:depth (first @common/pv)) 0)
                   depth (:depth m)]
               (if (< current-depth depth)
@@ -115,9 +117,10 @@
       (ki2/start-ki2-engine (:gpsusi @common/options)) ;; normal mode
       (twitter/post-version (:id-name @common/options))
       (twitter/post-title)
-      (loop [lines (line-seq (java.io.BufferedReader. *in*))
-             monitor nil
-             snapshot-thread nil]
+      (loop [monitor         nil
+             snapshot-thread nil
+             dummy           nil
+             lines           (line-seq (java.io.BufferedReader. *in*))]
         (if (and (seq lines)
                  (not= "resign" (first lines)))
           (let [line (first lines)
@@ -136,27 +139,27 @@
                      (not (:force-update @common/options)))
               (do
                 (log/info "Found a twitter log file for this move. Skip it.")
-                (recur (rest lines) nil nil))
+                (recur nil nil dummy (rest lines)))
               (do
                 (log/debug "Sending the move to the engine...")
                 (if-not (ki2/is-valid-position line)
                   (do
                     (log/warn (format "Read an invalid position. Skip it: %s" line))
-                    (recur (rest lines) nil nil))
+                    (recur nil nil dummy (rest lines)))
                   (do
                     (ki2/set-position line)
                     (sub/write stdout line)
-                    (sub/write stdout "go infinite")
-                    (recur (rest lines)
-                           (start-monitor stdin)
-                           (snapshot/start-snapshot-thread)))))))
+                    (recur (start-monitor stdin)
+                           (snapshot/start-snapshot-thread)
+                           (sub/write stdout "go infinite")
+                           (rest lines)))))))
           (do ; else
             (log/info "Finished reading.")
             (when snapshot-thread
               (interrupt-thread snapshot-thread))
             (when monitor
               (stop-monitor stdout monitor))
-            nil)))
+            nil))) ; end loop
       (ki2/stop-ki2-engine)
       (engine/stop-engine proc stdin stdout stderr))
     (shutdown-agents)))
