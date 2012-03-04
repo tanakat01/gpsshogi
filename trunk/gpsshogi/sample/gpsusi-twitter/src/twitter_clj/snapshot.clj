@@ -26,6 +26,7 @@
 ;; ==================================================
 
 (def timers
+;  (concat [0 30] (iterate #(+ % 60) 90))) ; for NHK
   (concat [0 60 300] (iterate #(+ % 900) 900)))
 
 
@@ -69,9 +70,9 @@
                 s))
             (thread-main []
               (let [i (atom 0)]
-                (try
-                  (log/debug "Started a new snapshot thread")
-                  (loop [last-pv ""]
+                (log/debug "Started a new snapshot thread")
+                (loop [last-pv ""]
+                  (try
                     (let [[t1 t2] (take 2 (drop @i timers))
                           interval (- t2 t1)]
                       (log/debug (format "Sleeping a while: %d secs..." interval))
@@ -85,9 +86,11 @@
                             (recur pv))
                           (do
                             (tweet (nth timers @i))
-                            (recur pv))))))
-                  (catch InterruptedException e
-                    (tweet (interval-seconds start-time)))))
+                            (recur pv)))))
+                    (catch InterruptedException e
+                      (if (= last-pv (take-pv nmove))
+                        (log/info "Snapshot thread interrupted. But the pv is still unchanged. Skipped tweeting it.")
+                        (tweet (interval-seconds start-time)))))))
               (log/debug "The snapshot thread finished"))]
       (let [thread (Thread. thread-main)]
         (.start thread)
