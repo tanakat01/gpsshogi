@@ -220,11 +220,15 @@ sub pickup ($$$$$$) {
 		       year => $5, month => $6, date => $7, hour => $8,
 		       minute => $9, second => $10, file => $file_base."/".$file,
 		     };
-	last
+	if ($range >= 365) {
+	  last unless $record->{year} >= $year-($range+364)/365;
+	} else {
+	  last
 	    unless (($record->{year} == $year)
 		    || ($record->{year} == $year-1
 			&& ($record->{month} >= $mon))
 		   );
+	}
 	next
 	    if ($user
 		&& $record->{sente} !~ /^$user(@.*)*$/

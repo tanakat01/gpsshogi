@@ -12,6 +12,7 @@ my $event = "LATEST";
 my $filter = undef;
 my $user = undef;
 my $show_self_play = 0;
+my $range = 364;
 my $view = "/shogi/view";
 my $table = "/shogi/view/latest-table.cgi?";
 my $show_player = "/shogi/view/show-player.cgi?";
@@ -82,7 +83,9 @@ sub pickup_index ($$$) {
 	$record->{result} = $result;
 	$record->{reason} = $reason;
 	if ($filter =~ /-9000/ || $filter =~ /-10800/) {
-	  last unless $record->{year} >= $year-2;
+	  last unless $record->{year} >= $year-10;
+	} elsif ($range >= 365) {
+	  last unless $record->{year} >= $year-($range+364)/365;
 	} else {
 	  last
 	    unless (($record->{year} == $year
@@ -230,6 +233,9 @@ if ($query->param) {
     }
     if (defined $query->param('show_self_play')) {
 	$show_self_play = 1;
+    }
+    if (defined $query->param('range') && $query->param('range') =~ /^[0-9]+$/) {
+	$range = $query->param('range');
     }
 }
 $url_base .= $event . "/";
