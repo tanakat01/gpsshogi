@@ -3,8 +3,9 @@
 #include "eval/progressFeature.h"
 #include "eval/openMidEnding.h"
 #include "osl/eval/ml/openMidEndingEval.h"
-#include "osl/stl/stack.h"
 #include "osl/progress/effect5x3.h"
+#include "osl/effect_util/additionalEffect.h"
+#include "osl/stl/stack.h"
 #include "osl/container/pieceVector.h"
 #include "osl/pieceStand.h"
 #include "osl/record/csa.h"
@@ -547,7 +548,7 @@ namespace gpsshogi
     void countOne(PieceMask attacked, const NumEffectState& state,
 		  index_list_t &features, int offset) const
     {
-      // É¾²Á´Ø¿ôÍÑ¤È¤Î°ã¤¤¤Ï¡¢¸å¼êÈÖ¤ÎÉä¹æ
+      // è©•ä¾¡é–¢æ•°ç”¨ã¨ã®é•ã„ã¯ã€å¾Œæ‰‹ç•ªã®ç¬¦å·
       PieceVector pieces;
       while (attacked.any())
       {
@@ -583,7 +584,7 @@ namespace gpsshogi
     const std::string name() const { return "ProgressNonPawnAttackedPtypePair"; }
     size_t maxActive() const { return 40*40*2; }
 
-    // ½ÅÊ£
+    // é‡è¤‡
     int eval(const NumEffectState &state) const
     {
       index_list_t values;
@@ -673,6 +674,71 @@ namespace gpsshogi
     void showSummary(std::ostream &os) const
     {
       os << "PawnFacing ";
+      for (size_t i = 0; i < dimension(); ++i)
+	os << this->value(i) << " ";
+      os << std::endl;
+    }
+  };
+  // 
+  class ProgressPromotion37 : public EvalComponent
+  {
+  public:
+    ProgressPromotion37() : EvalComponent(PTYPE_SIZE)
+    { 
+      for (size_t i = 0; i < dimension(); ++i)
+	values[i] = 1;
+    }
+    void addFeatures(const NumEffectState &state,
+		     index_list_t &features, int offset,
+		     Player attack, int rank) const
+    {
+      CArray<int,PTYPE_SIZE> count = {{ 0 }};
+      for (int x=1; x<=9; ++x) {
+	const Square target(x, rank);
+	if (! state[target].isEmpty())
+	  continue;
+	int a = state.countEffect(attack, target);
+	const int d = state.countEffect(alt(attack), target);
+	if (a > 0 && a == d)
+	  a += AdditionalEffect::hasEffect(state, target, attack);
+	if (a < d)
+	  continue;
+	const Ptype ptype = state.findCheapAttack(attack, target).ptype();
+	if (isPiece(ptype) && ! isPromoted(ptype))
+	  count[ptype]++;
+      }
+      for (int p=PTYPE_BASIC_MIN; p<=PTYPE_MAX; ++p) {
+	if (count[p] > 0)
+	  features.add(offset+p, 1);
+	if (count[p] > 1)
+	  features.add(offset+p-8, (count[p]-1));
+      }
+    }
+    void featuresNonUniq(const NumEffectState &state,
+			 index_list_t &features, int offset) const
+    {
+      // black
+      addFeatures(state, features, offset, BLACK, 3);
+      // white
+      addFeatures(state, features, offset, WHITE, 7);
+    }
+    const std::string name() const { return "ProgressPromotion37"; }
+    size_t maxActive() const { return PTYPE_SIZE*2; }
+
+    int eval(const NumEffectState &state) const
+    {
+      index_list_t values;
+      int result = 0;
+      featuresNonUniq(state, values, 0);
+      for (size_t i = 0; i < values.size(); ++i)
+      {
+	result += this->value(values[i].first) * values[i].second;
+      }
+      return result;
+    }
+    void showSummary(std::ostream &os) const
+    {
+      os << "ProgressPromotion37 ";
       for (size_t i = 0; i < dimension(); ++i)
 	os << this->value(i) << " ";
       os << std::endl;
@@ -794,6 +860,7 @@ gpsshogi::EffectProgressFeatureEval::EffectProgressFeatureEval()
   all.push_back(new ProgressPieceKingRelative);
   all.push_back(new ProgressNonPawnAttackedPtypePair);
   all.push_back(new ProgressPawnFacing);
+  all.push_back(new ProgressPromotion37);
   addFinished();
 }
 
@@ -810,6 +877,7 @@ gpsshogi::StableEffectProgressFeatureEval::StableEffectProgressFeatureEval()
   all.push_back(new ProgressPieceKingRelative);
   all.push_back(new ProgressNonPawnAttackedPtypePair);
   all.push_back(new ProgressPawnFacing);
+  all.push_back(new ProgressPromotion37);
   addFinished();
 }
 
