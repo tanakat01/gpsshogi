@@ -1216,9 +1216,12 @@ int main(int argc, char **argv)
       << "Copyright (C) 2003-2011 Team GPS.\n";
     return 0;
   }
-  char name[32] = {0};
-  if (gethostname(name, 16) == 0)
+  char name[128] = {0};
+  if (gethostname(name, 100) == 0) {
     hostname = name;
+    if (hostname.find(".") != hostname.npos)
+      hostname.resize(hostname.find("."));
+  }
   osl::OslConfig::setMemoryUsePercent(memory_use_percent);
 #ifndef MINIMAL
   if (eval_random)
