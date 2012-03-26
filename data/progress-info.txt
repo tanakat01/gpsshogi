@@ -6,4 +6,5 @@ ProgressPieceKingRelative 4284
 ProgressNonPawnAttackedPtypePair 262144
 ProgressPawnFacing 10
 ProgressPromotion37 16
+ProgressPieceStand7 56
 MaxProgress 1
