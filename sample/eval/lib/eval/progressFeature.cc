@@ -10,6 +10,7 @@
 #include "osl/pieceStand.h"
 #include "osl/record/csa.h"
 #include <boost/lexical_cast.hpp>
+#include <boost/foreach.hpp>
 #include <functional>
 #include <numeric>
 #include <fstream>
@@ -744,6 +745,71 @@ namespace gpsshogi
       os << std::endl;
     }
   };
+  // 
+  class ProgressPieceStand7 : public EvalComponent
+  {
+  public:
+    enum { StandRank = 8 };
+    ProgressPieceStand7() : EvalComponent(StandRank*7)
+    { 
+      for (size_t i = 0; i < dimension(); ++i)
+	values[i] = 1;
+    }
+    void addFeatures(const NumEffectState &state,
+		     index_list_t &features, int offset,
+		     Player attack) const
+    {
+      CArray<int,7> stand = {{ 0 }};
+      int filled = 0;
+      BOOST_FOREACH(Ptype ptype, PieceStand::order)
+	if (state.hasPieceOnStand(attack, ptype))
+	  stand[filled++] = ptype-PTYPE_BASIC_MIN;
+      for (int i=0; i<std::min(7,filled+1); ++i) {
+	assert(stand[i] < StandRank);
+	features.add(offset+(stand[i] + StandRank*i), 1);
+      }
+    }
+    void featuresNonUniq(const NumEffectState &state,
+			 index_list_t &features, int offset) const
+    {
+      // black
+      addFeatures(state, features, offset, BLACK);
+      // white
+      addFeatures(state, features, offset, WHITE);
+    }
+    const std::string name() const { return "ProgressPieceStand7"; }
+    size_t maxActive() const { return 7*2; }
+
+    int eval(const NumEffectState &state) const
+    {
+      index_list_t values;
+      int result = 0;
+      featuresNonUniq(state, values, 0);
+      for (size_t i = 0; i < values.size(); ++i)
+      {
+	result += this->value(values[i].first) * values[i].second;
+      }
+      return result;
+    }
+    void showSummary(std::ostream &os) const
+    {
+      os << "ProgressPieceStand7\n";
+      for (int i=0; i<7; ++i) {
+	BOOST_FOREACH(Ptype ptype, PieceStand::order)
+	  os << "  " << record::csa::show(ptype) << ' '
+	     << this->value(ptype-PTYPE_BASIC_MIN + StandRank*i);
+	os << "\n";
+      }
+    }
+    const std::string describeOne(size_t index) const
+    {
+      Ptype ptype = static_cast<Ptype>((index%StandRank)+PTYPE_PIECE_MIN);
+      if (ptype == KING)
+	ptype = PTYPE_EMPTY;
+      return record::csa::show(ptype)
+	+ "(" + static_cast<char>('0'+(index/StandRank)) + ")";
+    }
+  };
 }
 
 int gpsshogi::ProgressPieceStand::evalWithUpdate(
@@ -861,6 +927,7 @@ gpsshogi::EffectProgressFeatureEval::EffectProgressFeatureEval()
   all.push_back(new ProgressNonPawnAttackedPtypePair);
   all.push_back(new ProgressPawnFacing);
   all.push_back(new ProgressPromotion37);
+  all.push_back(new ProgressPieceStand7);
   addFinished();
 }
 
@@ -878,6 +945,7 @@ gpsshogi::StableEffectProgressFeatureEval::StableEffectProgressFeatureEval()
   all.push_back(new ProgressNonPawnAttackedPtypePair);
   all.push_back(new ProgressPawnFacing);
   all.push_back(new ProgressPromotion37);
+  all.push_back(new ProgressPieceStand7);
   addFinished();
 }
 
