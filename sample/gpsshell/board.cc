@@ -165,14 +165,14 @@ Board::showEval(const std::string& name) const
     osl::progress::ml::NewProgress progress(state);
     osl::eval::ml::OpenMidEndingEval eval(state);
     std::cout << IconvConvert::eucToLang("É¾²ÁÃÍ: ")
-	      << eval.value() << " ("
-	      << eval.value()/(eval.captureValue(newPtypeO(osl::WHITE,osl::PAWN))/2)
-	      << ")" << " ("
-	      << eval.openingValue()*progress.maxProgress() << " "
-	      << eval.midgameValue()*progress.maxProgress() << " "
-	      << eval.midgame2Value()*progress.maxProgress() << " "
-	      << eval.endgameValue()*progress.maxProgress() << ")"
-	      << " (" << eval.progressIndependentValue() << ")"
+	      << eval.value() << " (centipawn "
+	      << round(100.0*eval.value()/(eval.captureValue(newPtypeO(osl::WHITE,osl::PAWN))/2))
+	      << ")" << " open "
+	      << eval.openingValue()*progress.maxProgress()/3 << " mid1 "
+	      << eval.midgameValue()*progress.maxProgress()/3 << " mid2 "
+	      << eval.midgame2Value()*progress.maxProgress()/3 << " endg "
+	      << eval.endgameValue()*progress.maxProgress()/3 << " inde "
+	      << eval.progressIndependentValue()*progress.maxProgress()/3
 	      << std::endl;
     std::cout << IconvConvert::eucToLang("¿Ê¹ÔÅÙ: ")
 	      << progress.progress() << " / "
