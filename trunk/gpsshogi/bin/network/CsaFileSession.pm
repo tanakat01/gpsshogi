@@ -2,14 +2,15 @@ package CsaFileSession;
 use strict;
 use IO::Handle;
 use Time::HiRes;
+use Time::Piece;
 
 BEGIN {
   $| = 1;
 }
 
 sub new ($$$) {
-  my ($pkg, $directory, $initial) = @_;
-  my $this = { directory => $directory, cur => $initial, };
+  my ($pkg, $path, $initial) = @_;
+  my $this = { path => $path, cur => $initial, };
 
   bless $this;
   return $this;
@@ -17,25 +18,28 @@ sub new ($$$) {
 
 sub write ($$) {
   my ($this, $message) = @_;
-  my ($directory, $id) = ($this->{directory}, sprintf("%03d", $this->{cur}));
+  my ($path, $id) = ($this->{path}, sprintf("%04d", $this->{cur}));
+  my $now = Time::Piece::localtime;
   chomp $message;
-  open (OUT, "> $directory/$id.part") || die "open $directory/$id $!";
+  open (OUT, "> $path/$id.part") || die "open $path/$id $!";
   print OUT $message."\n";
   close OUT;
-  print STDERR "write $directory/$id\n";
-  system("mv", "$directory/$id.part", "$directory/$id.txt") == 0 || die "mv $id $!";
-  print STDERR "finish $directory/$id\n";
+  print STDERR $now->datetime." W $id $message\n";
+  rename("$path/$id.part", "$path/$id.txt") || die "mv $id $!";
+  # print STDERR "finish $id\n";
   $this->{cur} += 1;
 }
 
 sub try_read ($) {
+  # todo: inotify
   my ($this) = @_;
-  my ($directory, $id) = ($this->{directory}, sprintf("%03d", $this->{cur}));
-  if (open (IN, "$directory/$id.txt")) {
+  my ($path, $id) = ($this->{path}, sprintf("%04d", $this->{cur}));
+  if (open (IN, "$path/$id.txt")) {
+    my $now = Time::Piece::localtime;
     my $message = <IN>;
     chomp $message;
     close IN;
-    print STDERR "read $id $message.\n";
+    print STDERR $now->datetime." R $id $message\n";
     $this->{cur} += 1;
     return $message;
   }
@@ -48,7 +52,7 @@ sub read ($) {
     if (my $message = $this->try_read()) {
       return $message;
     } else {
-      Time::HiRes::usleep(2000);
+      Time::HiRes::usleep(50000);
     }
   }
 }

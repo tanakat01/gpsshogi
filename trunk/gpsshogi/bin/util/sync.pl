@@ -1,6 +1,7 @@
 #!/usr/bin/perl -w
 use strict;
 use Getopt::Std;
+use File::Path;
 
 # sync.pl -l localdir -h host -r remotedir
 # -- localdir/in -> remotedir@host/in
@@ -11,18 +12,19 @@ getopts("l:h:r:",\%options);
 
 my ($localdir, $host, $remotedir, $lpath, $rpath)
   = ($options{l} || "local-csa",
-     $options{h} || "macpro",
-     $options{r} || "/home/wcsc21/remote-csa",
+     $options{h} || "komaba",
+     $options{r} || "/home/wcsc22/remote-csa",
      $options{L} || "..",
-     $options{R} || "/home/wcsc21",
+     $options{R} || "/home/wcsc22",
     );
 
-system "mkdir", "-p", "$localdir/in";
-system "mkdir", "-p", "$localdir/out";
+mkpath("$localdir/in", 1, 0755);
+mkpath("$localdir/out", 1, 0755);
+
 system "ssh $host mkdir -p $remotedir/in";
 system "ssh $host mkdir -p $remotedir/out";
-system "ssh $host chmod 777 $remotedir/in";
-system "ssh $host chmod 777 $remotedir/out";
+system "ssh $host chmod 755 $remotedir/in";
+system "ssh $host chmod 755 $remotedir/out";
 
 {
   my $pid=fork;
