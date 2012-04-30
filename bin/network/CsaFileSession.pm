@@ -3,6 +3,7 @@ use strict;
 use IO::Handle;
 use Time::HiRes;
 use Time::Piece;
+use Sys::Hostname;
 
 BEGIN {
   $| = 1;
@@ -16,6 +17,12 @@ sub new ($$$) {
   return $this;
 }
 
+sub host() {
+  my $n = hostname();
+  $n =~ s/\..*//;
+  return $n;
+}
+
 sub write ($$) {
   my ($this, $message) = @_;
   my ($path, $id) = ($this->{path}, sprintf("%04d", $this->{cur}));
@@ -24,7 +31,7 @@ sub write ($$) {
   open (OUT, "> $path/$id.part") || die "open $path/$id $!";
   print OUT $message."\n";
   close OUT;
-  print STDERR $now->datetime." W $id $message\n";
+  print STDERR $now->datetime." ".host()." W $id $message\n";
   rename("$path/$id.part", "$path/$id.txt") || die "mv $id $!";
   # print STDERR "finish $id\n";
   $this->{cur} += 1;
@@ -39,7 +46,7 @@ sub try_read ($) {
     my $message = <IN>;
     chomp $message;
     close IN;
-    print STDERR $now->datetime." R $id $message\n";
+    print STDERR $now->datetime." ".host()." R $id $message\n";
     $this->{cur} += 1;
     return $message;
   }

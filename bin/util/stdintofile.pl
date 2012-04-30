@@ -18,7 +18,7 @@ while (<>) {
     print STDERR "(nop)\n";
     next;
   }
-  my $now = Time::Piece::localtime;
-  print STDERR $now->datetime."read $_ ";
+#  my $now = Time::Piece::localtime;
+#  print STDERR $now->datetime." > $_\n";
   $session->write($_);
 }
