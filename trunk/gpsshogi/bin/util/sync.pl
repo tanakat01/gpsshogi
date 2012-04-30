@@ -52,7 +52,7 @@ system "ssh", $host, $initialize;
   }
 }
 sleep(3);
-print STDERR "hopefully ready"
+print STDERR "hopefully ready\n";
 
 wait;
 wait;
