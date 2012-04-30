@@ -6,7 +6,7 @@
 
 namespace gpsshogi
 {
-  const std::string gpsshogi_revision = "r2733";
+  const std::string gpsshogi_revision = "r2734";
   const std::string gpsshogi_copyright = "Copyright (C) 2003-2012 Team GPS";
 }
 

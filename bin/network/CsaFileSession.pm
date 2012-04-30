@@ -20,7 +20,7 @@ sub new ($$$) {
 sub host() {
   my $n = hostname();
   $n =~ s/\..*//;
-  return $n;
+  return sprintf("%8s", $n);
 }
 
 sub write ($$) {
