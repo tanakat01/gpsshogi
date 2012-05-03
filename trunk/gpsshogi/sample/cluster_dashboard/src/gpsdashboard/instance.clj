@@ -91,6 +91,7 @@
         cols  (filter-fresh-data since)
         s     (format "server go id %s" msg)]
     (dump/dump cols)
+    (reset-instances)
     (dump/write-log s)))
 
 ;; ==================================================
