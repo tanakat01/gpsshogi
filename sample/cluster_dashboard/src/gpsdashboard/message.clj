@@ -65,10 +65,11 @@
       (if-not (seq xs)
         ret
         (condp = (first xs)
-          "info"   (recur ret (rest xs))
-          "time"   (parse-integer "time"  ret xs)
-          "nodes"  (parse-integer "nodes" ret xs)
-          "nps"    (parse-integer "nps"   ret xs)
+          "info"     (recur ret (rest xs))
+          "time"     (parse-integer "time"  ret xs)
+          "nodes"    (parse-integer "nodes" ret xs)
+          "nps"      (parse-integer "nps"   ret xs)
+          "hashfull" (recur ret (rest (rest xs))) ; TODO ignored
           (log/error (str "Unknown attributes for InfoTimeMessage: " xs)))))))
 
 (defn parse-info-depth-message
@@ -134,6 +135,8 @@
       #"^\S+? server go id "                (parse-go-id-message)
       #"^\S+? go "                          nil
       #"^\S+? stop"                         nil
+      #"^\S+? checkmate"                    nil
+      #"^\S+? server game finished"         nil
       (do
         (log/debug (format "Received a message of unknown type [%d bytes, from %d]: %s"
                            (count message) ip message))
