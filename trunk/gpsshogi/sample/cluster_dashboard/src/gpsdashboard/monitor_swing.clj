@@ -192,7 +192,8 @@
           (if (and (usi/is-osl-available?) tree-node-future)
             (if-let [child (first (.children ^UsiTreeNode @tree-node-future))]
               (let [usi-moves (drop-last (util/parse-moves-str (.getUsiMovesStr ^UsiTreeNode child)))]
-                (update-position (usi/usi-to-position (util/join-moves usi-moves)))))))))
+                (if-not (empty? usi-moves)
+                  (update-position (usi/usi-to-position (util/join-moves usi-moves))))))))))
     true))
 
 (defn show-message
