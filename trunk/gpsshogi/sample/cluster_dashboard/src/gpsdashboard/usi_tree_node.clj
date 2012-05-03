@@ -82,7 +82,8 @@
   (getUpdated [this] updated)
   (getDepth [this] depth)
   (getScore [this]
-    (if (odd? (count (.getMoves this))) score (* -1 score)))
+    ; 76fu 34fu -> even moves -> black's teban
+    (if (even? (count (.getMoves this))) score (* -1 score)))
   (getPvStr [this] pv-str)
   (getPv [this] (util/parse-moves-str pv-str))
   (getIgnoreMovesStr [this] ignore-moves-str)
