@@ -10,26 +10,52 @@ many gpsusi's -- UDP --> Server <-- TCP --> GUI or CUI clients
 
 ### Server
 
-    $ % java -d64 -server -classpath gpsdashboard-*-standalone.jar gpsdashboard.core [-h]
+If you have a binary,
+
+    gopteron0% java -d64 -server -classpath gpsdashboard-*-standalone.jar gpsdashboard.core [-h]
    
-or
+or you can build and run from source by using lein,
 
-    $ lein run
-    % lein run --dump-interval 1
+    gopteron0% lein compile
+    gopteron0% lein run --dump-interval 1
 
-### Client
+### GUI Client
 
-    $ LANG=ja_JP.EUC-JP java -d64 -server -classpath gpsdashboard-*-standalone.jar gpsdashboard.monitor_swing [-h]
+If you have a binary,
 
-or
+    notepc% LANG=ja_JP.EUC-JP java -d64 -server -classpath gpsdashboard-*-standalone.jar gpsdashboard.monitor_swing [-h]
 
-    $ LANG=ja_JP.EUC-JP lein run :gui
+or you can build and run from source by using lein,
+
+    notepc% LANG=ja_JP.EUC-JP lein compile
+    notepc% LANG=ja_JP.EUC-JP lein run :gui -h
+
+### libosl.so
+
+libosl.so allows the client display position boards and moves in Japanese.
+Note that LANG should ja_JP.EUC-JP
+
+    notepc% cd /path/to/osl/release-so
+    notepc% make make-directories && make libosl.so.1.0
+    notepc% export LD_LIBRARY_PATH=/path/to/osl/release-so
+
+The client works without the shared library.
 
 ### ssh tunneling
 
-    $ % ssh [-f] -L 8240:macpro:8240 macpro -N
+    notepc% ssh [-f] -L 8240:macpro:8240 macpro -N
 
-### Client with libosl.so
+### leiningen ("lein" command)
+
+For Debian sid/wheezy,
+
+    % sudo aptitude install leiningen
+
+or you can install it from the original repository: https://github.com/technomancy/leiningen
+
+    % wget https://raw.github.com/technomancy/leiningen/stable/bin/lein
+    % chmod 755 lein
+    % mv lein ~/bin
 
 ## Release
 
