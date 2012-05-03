@@ -14,7 +14,10 @@
                  [net.java.dev.jna/jna "3.2.4"]
                  [log4j "1.2.16"]
                  [midje "1.3.1"]]
-  :aot [gpsdashboard.benchmark
+  :aot [gpsdashboard.usi_tree_node       ; deftype
+        gpsdashboard.usi_tree_node_info  ; deftype
+        net.n01se.clojure_jna
+        gpsdashboard.benchmark
         gpsdashboard.ema
         gpsdashboard.collector
         gpsdashboard.common
@@ -31,10 +34,7 @@
         gpsdashboard.server_protocol
         gpsdashboard.subscriber
         gpsdashboard.time
-        gpsdashboard.treemap
-        gpsdashboard.usi_tree_node
-        gpsdashboard.usi_tree_node_info
-        net.n01se.clojure_jna]
+        gpsdashboard.treemap]
   :run-aliases {:benchmark gpsdashboard.benchmark
                 :cui gpsdashboard.monitor_console
                 :gui gpsdashboard.monitor_swing}
