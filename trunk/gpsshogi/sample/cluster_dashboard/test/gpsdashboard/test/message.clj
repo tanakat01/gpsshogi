@@ -28,5 +28,5 @@
     (parse-info-depth-message 1 s) => (contains {:ip 1 :host "macpro" :depth 4 :seldepth 7 :time 408 :score -1281 :nodes 17028 :nps 41735 :pv-str "4b3c 6g6f 7c7d 6h7i 8a7c 5h6g 4c4d"})))
 
 (fact "test-go-id-message"
-  (let [s "macpro go id 12345 msec 987654 abcdefg"]
-    (parse-go-id-message 1 s) => (contains {:ip 1, :host "macpro", :id "12345", :msec 987654, :position "abcdefg"})))
+  (let [s "server go id 12345 dummy"]
+    (parse-go-id-message 1 s) => (contains {:ip 1, :host "server", :msg "server go id 12345 dummy"})))

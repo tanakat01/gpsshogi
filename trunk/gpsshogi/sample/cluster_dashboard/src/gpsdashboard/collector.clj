@@ -22,7 +22,7 @@
         since (gt/now-long-before-sec expiration-sec)
         cols  (instance/filter-fresh-data since)
         pps   (packet/reset-packets)]
-    (log/debug (format "% 9.2f packets/sec" pps))
+    (log/debug (format "% 9.2f packets/sec" (double pps)))
     (dump/dump cols)))
 
 (defn new-collector

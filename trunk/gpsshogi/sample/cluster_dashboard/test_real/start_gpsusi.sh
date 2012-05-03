@@ -1,10 +1,10 @@
 #!/usr/bin/zsh
 
 
-coproc ../../../bin/gpsusi -N 2 --udp-logging localhost:4120
+coproc ../../../bin/gpsusi --udp-logging localhost:4120
 
 print -p "usi"
-for i in {1..12}
+for i in {1..11}
 do
   read -ep
 done
