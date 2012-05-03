@@ -135,7 +135,7 @@
       #"^\S+? server go id "                (parse-go-id-message)
       #"^\S+? go "                          nil
       #"^\S+? stop"                         nil
-      #"^\S+? checkmate"                    nil
+      #"^\S+? checkmate"                    nil ; checkmate node
       #"^\S+? server game finished"         nil
       (do
         (log/debug (format "Received a message of unknown type [%d bytes, from %d]: %s"

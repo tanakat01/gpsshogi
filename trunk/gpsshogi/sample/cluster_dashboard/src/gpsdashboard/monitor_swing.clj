@@ -8,11 +8,12 @@
            [javax.swing.border BevelBorder]
            [javax.swing.text JTextComponent]
            [javax.imageio ImageIO]
-           [org.jfree.chart JFreeChart ChartPanel ChartUtilities]
+           [org.jfree.chart JFreeChart ChartFactory ChartPanel ChartUtilities]
            [org.jfree.chart.axis DateAxis NumberAxis]
-           [org.jfree.chart.plot CombinedDomainXYPlot XYPlot]
-           [org.jfree.chart.renderer.xy XYLineAndShapeRenderer]
+           [org.jfree.chart.plot CombinedDomainXYPlot XYPlot PlotOrientation]
+           [org.jfree.chart.renderer.xy StandardXYBarPainter XYLineAndShapeRenderer]
            [org.jfree.data.time TimeSeries TimeSeriesCollection Millisecond]
+           [org.jfree.data.statistics HistogramDataset]
            [org.jfree.ui RectangleInsets])
   (:require [gpsdashboard.instance :as instance]
             [gpsdashboard.subscriber :as sub]
@@ -33,6 +34,8 @@
 
 (def main-frame (promise))
 (def position-label (promise))
+(def west-panel (promise))
+(def histogram-panel (atom nil))
 (def dump-file (atom nil))
 (def dump-file-index (atom -1))
 
@@ -76,7 +79,7 @@
         ds-coll2 (doto
                    (TimeSeriesCollection.)
                    (.addSeries ds2))
-        domain (doto (DateAxis. "Time")
+        domain (doto (DateAxis. "")
                  (.setAutoRange true)
                  (.setLowerMargin 0.0)
                  (.setUpperMargin 0.0)
@@ -110,6 +113,25 @@
                   (ImageIO/read))]
     (.setIconImage frame image)))
 
+(defn make-histogram
+  [xs]
+  (let [data-set (if (seq xs)
+                   (double-array xs)
+                   (double-array [0]))
+        dataset (doto (HistogramDataset.)
+                  (.addSeries "NPS" data-set 10))
+        chart   (ChartFactory/createHistogram "" nil nil
+                                              dataset
+                                              PlotOrientation/VERTICAL
+                                              false false false)
+        plot     (.getPlot chart)
+        renderer (doto (.getRenderer plot)
+                       (.setDrawBarOutline false)
+                       (.setBarPainter (StandardXYBarPainter.))
+                       (.setShadowVisible false))]
+    (doto (ChartPanel. chart)
+      (.setPreferredSize (Dimension. 200 200)))))
+
 (defn layout
   [^JFrame frame]
   (set-application-icon frame)
@@ -122,17 +144,19 @@
                                      false)      ; legend
                         (ChartUtilities/applyCurrentTheme))
             chart-panel (doto (ChartPanel. chart true)
-                              (.setPreferredSize (Dimension. 300 300)))
-            west-panel (JPanel.)]
-        (.setLayout west-panel (BoxLayout. west-panel BoxLayout/PAGE_AXIS))
-        (.add west-panel chart-panel)
+                              (.setPreferredSize (Dimension. 300 300)))]
+        (deliver west-panel (JPanel.))
+        (.setLayout @west-panel (BoxLayout. @west-panel BoxLayout/PAGE_AXIS))
         (when (usi/is-osl-available?)
           (deliver position-label (doto (JTextArea. "Current Position")
                                     (.setEditable false)
-                                    (.setFont (Font. "Monospaced" Font/PLAIN 15))
+                                    (.setFont (Font. "Monospaced" Font/PLAIN 14))
                                     (.setMaximumSize (Dimension. 300 300))))
-          (.add west-panel ^Component @position-label))
-        (.add pane west-panel BorderLayout/LINE_START)))
+          (.add @west-panel ^Component @position-label))
+        (.add @west-panel chart-panel)
+        (reset! histogram-panel (make-histogram nil))
+        (.add @west-panel @histogram-panel)
+        (.add pane @west-panel BorderLayout/LINE_START)))
     (let [bar-panel (doto (JPanel. (FlowLayout. FlowLayout/LEFT))
                           (.setBorder (BevelBorder. BevelBorder/LOWERED))
                           (.add (JLabel.)))]
@@ -144,6 +168,14 @@
     (javax.swing.SwingUtilities/invokeLater
       (fn []
         (.setText ^JTextComponent @position-label text)))))
+
+(defn update-histogram
+  [xs]
+  (when (and (realized? west-panel)
+             (not (nil? @histogram-panel)))
+    (.remove @west-panel @histogram-panel)
+    (reset! histogram-panel (make-histogram xs))
+    (.add @west-panel @histogram-panel)))
 
 (defn show-status-bar
   [ts-str body]
@@ -163,6 +195,16 @@
                     (.format nf nps)
                     (.format nf ips))]
     (show-status-bar ts-str body)))
+
+(defn alert-low-nps-nodes
+  [cols]
+  ;(let [nodes (take 3 (sort-by :nps cols))]
+  (let [nodes (sort-by :nps (filter #(< 0 (:nps %) 60000) cols))]
+    (doseq [n nodes]
+      (log/warn (format "low nps: %s+GMT Host: %s NPS: %d" (gt/now-string (:updated n))
+                                               (:host n)
+                                               (:nps n))))))
+
 ;; ==================================================
 ;; Functions
 ;; ==================================================
@@ -182,8 +224,10 @@
         ips (instance/count-unique-ips cols)]
     (log/trace (format "%s  % 3d IPs  % ,8d nps" (gt/now-string) nps ips))
     (when (realized? main-frame)
+      (alert-low-nps-nodes cols)
       (update-nps nps)
       (update-ips ips)
+      (update-histogram (map :nps cols))
       (showStatusNumbers (gt/now-string) nps ips)
       (when (not-empty cols)
         (let [tree-node-future (treemap/treemap-panel @main-frame

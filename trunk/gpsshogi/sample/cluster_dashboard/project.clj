@@ -9,7 +9,7 @@
                  [org.clojure/clojure-contrib "1.2.0"]
                  [org.clojure/data.json "0.1.2"]
                  [clj-time/clj-time "0.4.2"]
-                 [incanter "1.2.4"]
+                 [jfree/jfreechart "1.0.13"]
                  [ch.randelshofer/treeviz "1.0.4"]
                  [net.java.dev.jna/jna "3.2.4"]
                  [log4j "1.2.16"]
