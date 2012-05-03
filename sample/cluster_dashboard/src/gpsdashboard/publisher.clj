@@ -2,10 +2,10 @@
   (:require [gpsdashboard.common :as common]
             [gpsdashboard.instance :as instance]
             [gpsdashboard.time :as gt]
-            [clojure.java.io :as io]
+            [clojure.data.json :as json]
             [clojure.contrib.logging :as log])
   (:use gpsdashboard.server_protocol)
-  (:import [java.io ByteArrayOutputStream DataOutputStream BufferedOutputStream ObjectOutputStream]
+  (:import [java.io ByteArrayOutputStream OutputStreamWriter PrintWriter DataOutputStream BufferedOutputStream]
            [java.util.zip GZIPOutputStream]
            [java.util.concurrent Executors ExecutorService RejectedExecutionException]
            [java.net ServerSocket Socket SocketException]))
@@ -25,10 +25,12 @@
 (defn obj-to-byte-array
   "Serialize and compress an object by using Java's Serialize."
   [obj]
-  (with-open [baos (ByteArrayOutputStream.)]
-    (with-open [os (-> (GZIPOutputStream. baos)
-                       (ObjectOutputStream.))]
-      (.writeObject os obj))
+  (with-open [baos   (ByteArrayOutputStream.)]
+    (with-open [writer (-> (GZIPOutputStream. baos)
+                           (OutputStreamWriter. "UTF-8")
+                           (PrintWriter.))]
+      (json/write-json obj writer false)
+      (.close writer)) ; required
     (.toByteArray baos)))
 
 (defn get-data

@@ -1,9 +1,10 @@
 (ns gpsdashboard.subscriber
   (:require [gpsdashboard.common :as common]
+            [clojure.data.json :as json]
             [clojure.contrib.logging :as log])
   (:use gpsdashboard.server_protocol)
-  (:import [java.io ByteArrayInputStream BufferedInputStream DataInputStream
-                    IOException ObjectInputStream]
+  (:import [java.io ByteArrayInputStream InputStreamReader BufferedInputStream DataInputStream
+                    IOException]
            [java.util.concurrent Executors ExecutorService RejectedExecutionException]
            [java.util.zip GZIPInputStream]
            [java.net Socket InetSocketAddress SocketException SocketTimeoutException]))
@@ -17,10 +18,10 @@
   [data]
   (if (nil? data)
     nil
-    (with-open [is (-> (ByteArrayInputStream. data)
-                       (GZIPInputStream.)
-                       (ObjectInputStream.))]
-      (.readObject is))))
+    (let [reader (-> (ByteArrayInputStream. data)
+                     (GZIPInputStream.)
+                     (InputStreamReader. "UTF-8"))]
+      (json/read-json-from reader true false ""))))
 
 (defn read-data
   "Receives data from socket, then call a callback function with the data"
