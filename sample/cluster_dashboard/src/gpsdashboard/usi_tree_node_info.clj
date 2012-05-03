@@ -27,7 +27,7 @@
   (str "<b>" s "</b>"))
 
 (defn sigmoid
-  ([x] (sigmoid 0.01 x))
+  ([x] (sigmoid 0.002 x))
   ([a x]
     (/ 1.0 (+ 1.0 (Math/exp (* -1.0 a x))))))
 
