@@ -1,0 +1,50 @@
+# gpsdashboard
+
+GPSShogi Cluster Dashboard, providing a server collecting UDP packets and GUI monitor.
+
+## Architecture
+
+many gpsusi's -- UDP --> Server <-- TCP --> GUI or CUI clients
+
+## Usage
+
+### Server
+
+    $ % java -d64 -server -classpath gpsdashboard-*-standalone.jar gpsdashboard.core [-h]
+   
+or
+
+    $ lein run
+    % lein run --dump-interval 1
+
+### Client
+
+    $ LANG=ja_JP.EUC-JP java -d64 -server -classpath gpsdashboard-*-standalone.jar gpsdashboard.monitor_swing [-h]
+
+or
+
+    $ LANG=ja_JP.EUC-JP lein run :gui
+
+### ssh tunneling
+
+    $ % ssh [-f] -L 8240:macpro:8240 macpro -N
+
+### Client with libosl.so
+
+## Release
+
+### Check
+
+- Use clojure.jar downloaded from the official repository. Debian's library depends on the ASM library.
+- INFO logging.
+
+    $ % mvn install:install-file -DgroupId=ch.randelshofer -DartifactId=treeviz -Dversion=1.0.4 -Dpackaging=jar -DgeneratePom=true -Dfile=Treeviz.jar
+    $ lein deps
+    $ lein ubjerjar
+    $ java -classpath ./gpsdashboard-*-standalone.jar ...
+
+## License
+
+Copyright (C) 2012 Team GPS.
+
+Distributed under the GPLv2 or later, the same as gpsshogi.
