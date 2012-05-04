@@ -34,7 +34,7 @@
 (defn usi-to-kanji
   [usi-moves]
   (if is-osl-available?
-    (let [buf-size 1024
+    (let [buf-size 16384
           buf (make-cbuf buf-size)
           out-size (osl-usi-moves-to-kanji (str "ki2moves " usi-moves)
                                            (pointer buf)
