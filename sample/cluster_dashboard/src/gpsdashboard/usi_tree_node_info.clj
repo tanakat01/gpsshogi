@@ -13,6 +13,13 @@
   [^TreePath2 path]
   (.getLastPathComponent path))
 
+(defn get-parent
+  [^TreePath2 path]
+  (let [num-nodes (.getPathCount path)]
+    (if (<= 2 num-nodes)
+      (.getPathComponent path (- num-nodes 2))
+      nil)))
+
 (defn path-to-array
   "Convert TreePath2 into array (parent to child)"
   [^TreePath2 path]
@@ -64,9 +71,15 @@
   NodeInfo
   (init [this root] (set! root-node root))
   (getName [this path]
-    (-> (get-leaf path)
-      .getMoves
-      last))
+    (let [leaf-node (get-leaf path)
+          move      (last (.getMoves leaf-node))
+          num-nodes (.getPathCount path)]
+      (if-let [parent-node (get-parent path)]
+        (if (and (= (.getScore parent-node) (.getScore leaf-node))
+                 (not (zero? (.getScore leaf-node))))
+          (str move "^")
+          move)
+        move)))
   (getColor [this path]
     (let [v (.getWeight score-weighter path)]
       (.get colorizer v)))
