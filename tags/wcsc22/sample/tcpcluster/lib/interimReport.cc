@@ -1,0 +1,188 @@
+/* interimReport.cc
+ */
+#include "interimReport.h"
+#include "logging.h"
+#include "usiStatus.h"
+#include <boost/algorithm/string/trim.hpp>
+#include <boost/algorithm/string/classification.hpp>
+#include <boost/algorithm/string/predicate.hpp>
+#include <boost/algorithm/string/split.hpp>
+#include <boost/algorithm/string/join.hpp>
+#include <boost/bind/bind.hpp>
+#include <boost/functional.hpp>
+#include <iostream>
+#include <sstream>
+#include <cassert>
+
+gpsshogi::InterimReport::
+InterimReport(int o)
+  : owner(o), best_value(0), depth_of_bestmove(0), depth_head(0),
+    node_count(0), elapsed(0.0), stopped(false), aborted(false)
+{
+}
+
+gpsshogi::InterimReport::
+~InterimReport()
+{
+}
+
+void gpsshogi::InterimReport::
+finished(const std::string& line)
+{
+  assert(line.find("checkmate ") == 0 || line.find("bestmove ") == 0);
+  result_line = line;
+  if (node_count == 0 && best_value == 0
+      && line.find("checkmate ") != 0) {
+    Logging::info("$ finish without info, owner "+to_s(owner)+" "+line);
+    if (line == "bestmove resign") {
+      best_value = -usi_win_value;
+      pv.clear();
+      pv.push_back("resign");
+    }
+    else if (line == "bestmove win") {
+      best_value = usi_win_value;
+      pv.clear();
+      pv.push_back("win");
+    }
+    else {
+      Logging::error("$ unexpected finish without info, owner "+to_s(owner)
+		     +" "+line);
+    }
+  }
+}
+
+bool gpsshogi::InterimReport::
+updateByInfo(const std::string& line)
+{
+  const bool verbose = false;
+  if (verbose)
+    std::cerr << "$ " << line << "\n";
+  bool important = false;
+  std::istringstream is(line);
+  std::string key, value;
+  int64_t int_value;
+  is >> key;
+  assert(key == "info");
+  while (is >> key) {
+    if (key == "depth") {
+      is >> int_value;
+      assert(is && int_value >= depth_head);
+      depth_head = int_value;
+    }
+    else if (key == "time") {
+      is >> int_value;
+      assert(is && int_value > elapsed*1000-100);
+      if (int_value == 0)
+	int_value = 1;
+      elapsed = int_value / 1000.0;
+    }
+    else if (key == "nodes") {
+      is >> int_value;
+      if (int_value < node_count)
+	Logging::error("$node count decreased " + to_s(int_value) + ' '
+		       + to_s(node_count) + " in " + line);
+      assert(is && int_value >= node_count);
+      node_count = int_value;
+    }
+    else if (key == "pv") {
+      if (getline(is, value)) {
+	pv.clear();
+	boost::algorithm::trim(value);
+	boost::algorithm::trim_left(value);
+	boost::algorithm::split(pv, value, boost::algorithm::is_any_of(" "));
+	important = true;
+      }
+      else if (! pv.empty()) {
+	Logging::error("$warn empty pv: " + line);
+      }
+    }
+    else if (key == "score") {
+      is >> key >> int_value;
+      assert(is);
+      if (key == "cp") {
+	best_value = int_value;
+	important = true;
+      }
+    }
+    else if (key == "seldepth" || key == "multipv"
+	     || key.find("currmove") == 0 || key == "hashfull"
+	     || key == "nps" || key == "cpuload") {
+      is >> value;		// ignore
+      assert(is);
+    }
+    else if (key == "string") {
+      getline(is, value);
+      last_string = value;
+      if (last_string == " loss by checkmate") {
+	best_value = -usi_win_value;
+	pv.clear();
+	pv.push_back("resign");
+	important = true;
+      }
+      else {
+	Logging::error("$warn string not supported yet " + line);
+	// todo? important = true;
+      }
+    }
+    else {
+      Logging::error("$warn unknown info key " + key + " in " + line);
+      assert(0);
+    }
+  }
+  return important;
+}
+
+std::string gpsshogi::InterimReport::
+composeInfo(bool negate_score) const
+{
+  std::ostringstream msg;
+  msg << "info";
+  if (depth_head > 0)
+    msg << " depth " << depth_head;
+  if (elapsed > 0.0)
+    msg << " time " << static_cast<int>(elapsed*1000);
+  msg << " score cp " << (negate_score ? -best_value : best_value);
+  if (node_count > 0) {
+    msg << " nodes " << node_count;
+    if (elapsed > 0.0)
+      msg << " nps " << static_cast<int>(node_count/elapsed);
+  }
+  if (! pv.empty())
+    msg << " pv " << joinPV();
+  return msg.str();
+}
+
+std::string gpsshogi::InterimReport::
+joinPV() const
+{
+  boost::function<bool(const std::string)>
+    f = boost::bind(boost::algorithm::starts_with
+		    <const std::string,const std::string>,
+		    _1, "ignore_moves");
+  return boost::algorithm::join_if(pv, " ", boost::not1(f));
+}
+
+std::string gpsshogi::InterimReport::
+makeSearchResult() const
+{
+  std::string result = "bestmove ";
+  if (pv.empty())
+    return result + "resign";
+  if (pv[0].find("ignore_moves") == 0)
+    return result + pv[1];
+  return result + pv[0];
+}
+
+void gpsshogi::InterimReport::
+set(osl::Player turn, const InterimReport& src)
+{
+  if (this == &src)
+    return;
+  *this = src;
+  best_value *= playerToMul(turn);
+}
+
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

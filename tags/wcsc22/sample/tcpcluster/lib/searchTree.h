@@ -1,0 +1,177 @@
+/* searchTree.h
+ */
+#ifndef GPSSHOGI_SEARCHTREE_H
+#define GPSSHOGI_SEARCHTREE_H
+
+#include "interimReport.h"
+#include "timeCondition.h"
+#include "searchNode.h"
+#include "osl/game_playing/usiState.h"
+#include "osl/misc/milliSeconds.h"
+#include <boost/asio/io_service.hpp>
+#include <boost/function/function1.hpp>
+#include <map>
+#include <set>
+#include <deque>
+
+namespace gpsshogi
+{
+  class UsiSlave;
+  typedef boost::shared_ptr<UsiSlave> UsiSlavePtr;
+  struct SearchStatus
+  {
+    int position_id, msec_standard, msec_max;
+    std::string position;
+    bool stopped, finished, early_win_needed, in_check;
+    osl::MilliSeconds started, info;
+    std::string info_string;
+    std::vector<osl::MilliSeconds> restarted;
+    TimeCondition config;
+    uint64_t node_count, node_count_best;
+    int value, last_status;
+    SearchStatus() : position_id(0), msec_standard(0), msec_max(0),
+		     stopped(0), finished(0), early_win_needed(0),
+		     in_check(0), started(osl::MilliSeconds::now()), 
+		     node_count(0), node_count_best(0), 
+		     value(0), last_status(0)
+    {
+    }
+    osl::MilliSeconds::Interval elapsedBeforeLastRestart() const
+    {
+      return (restarted.empty() ? started : restarted.back()) - started;
+    }
+  };
+  struct SearchStatistics
+  {
+    std::vector<int> values;
+    int selected_other, extended, prepared;
+    SearchStatistics() : selected_other(0), extended(0), prepared(0)
+    {
+    }
+  };
+  class SearchTree
+  {
+    boost::asio::io_service& usi_queue;
+    osl::UsiState state;
+    boost::shared_ptr<SearchNode> root;
+    std::vector<SearchStatus> history;
+    boost::function<void(std::string)> progress;
+    boost::function<void(std::string)> finish;
+    slave_set_t stopped_slave; // ignore node finish
+    slave_set_t scheduled_slave; // split_waiting
+    std::map<int,SearchNodePtr> restart_other_waiting;
+    std::set<UsiSlavePtr> current_idle; // ready for tree growth
+    std::set<UsiSlavePtr> mate_idle;
+    slave_set_t all_slave;
+    int split_width;
+    bool ponder;
+    enum Task
+    {
+      WaitSlave,
+      Think,
+      GrowTree,
+      ExpandOther,
+    };
+    std::deque<Task> task_queue;
+    enum Status
+    {
+      TreeIdle, 
+      Thinking,
+      /** using panic time (reason: other move has the highest score) */
+      PanicTimeOther,
+      /** just after output bestmove (before any moveRoot) */
+      Pondering0,
+      /** after one (possibly two when waiting go) moveRoot */
+      Pondering1,
+    } status;
+    SearchStatistics statistics;
+  public:
+    explicit SearchTree(boost::asio::io_service& queue);
+    ~SearchTree();
+
+    /** @return stop handler */
+    boost::function<void(void)> 
+    go(int id, const std::string& position, 
+       int active, const std::vector<UsiSlavePtr>& slaves, 
+       boost::function<void(std::string)> progress,
+       boost::function<void(std::string)> finish,
+       const TimeCondition& seconds,
+       const std::vector<UsiSlavePtr>& mate_solvers);
+    void moveRoot(const std::string& move, 
+		  const std::vector<UsiSlavePtr>& slaves);
+    
+    // run in usi_queue 
+    void nodeProgress(UsiSlavePtr slave, std::string position, InterimReport);
+    void nodeFinish(UsiSlavePtr slave, std::string position, InterimReport); 
+    void probeProgress(UsiSlavePtr, std::string position, InterimReport);
+    void probeFinish(UsiSlavePtr, std::string position, InterimReport);
+    void stopTree();
+
+    void showStatus(std::ostream&);
+    /** called periodically by timer in Coordinator */
+    void finishIfStable(int position_id);
+    void periodic();
+    void gameFinished();
+  private:
+    SearchStatus& searching() { return history.back(); }
+    const SearchStatus& searching() const { return history.back(); }
+    const SearchStatus& prev() const { return history[history.size()-2]; }
+    void goNode(const UsiSlavePtr& slave, SearchNode& child, int millisec);
+    void goProbe(const UsiSlavePtr&, SearchNode&);
+    void flatSplit(SearchNode& node, const std::vector<std::string>& moves,
+		   const std::vector<UsiSlavePtr>& slaves);
+    void probeAndSplit(SearchNode& node, std::vector<UsiSlavePtr> slaves);
+    void splitTree(SearchNode& node);
+    void internalFinish(int id);
+    void ponderProgress(std::string);
+    bool wasStopped(int slave) const
+    {
+      return stopped_slave.count(slave);
+    }
+    void addReady(UsiSlavePtr);
+    void growTree(bool in_thinking=false);
+    void growTree(SearchNode& node, std::vector<UsiSlavePtr> slaves);
+    void growTreeOther(SearchNode& node, const std::string& move,
+		       std::vector<UsiSlavePtr> slaves);
+    void startThinking();
+    void finishIfStable();
+    void expandOther();
+
+    osl::MilliSeconds started() const { return searching().started; }
+    int msec() const { return searching().msec_standard; }
+    int msecMax() const { return searching().msec_max; }
+    int msecRestart() const 
+    { 
+      return msec() + searching().elapsedBeforeLastRestart().value();
+    }
+    static const std::string uptimeString();
+    std::vector<UsiSlavePtr> idleSlaves();
+    std::vector<UsiSlavePtr> idleMateSolvers()
+    { 
+      return selectIdle(mate_idle);
+    }
+    std::vector<UsiSlavePtr> selectIdle(std::set<UsiSlavePtr>&);
+    void restartOther(SearchNodePtr node);
+    void scheduleOther(SearchNodePtr node, UsiSlavePtr slave);
+    void divideSlaves(const std::vector<UsiSlavePtr>& all,
+		      std::vector<UsiSlavePtr>& out0,
+		      std::vector<UsiSlavePtr>& out1);
+    int splitWidth(int depth) const;
+    void adjustSplitWidth(int active, int msec);
+    static std::string fancyString(const SearchNode& node, const std::vector<std::string>& moves, size_t size_limit);
+    void tryExpandOther(double elapsed);
+    void stopSubTree(SearchNode& node);
+    void setUpHeuristic(SearchNode& node);
+    void logStatus(const std::string& filename="");
+    void assignMate();
+    bool assignMate(SearchNode& node, UsiSlavePtr solver);
+    void mateResult(UsiSlavePtr slave, std::string node_id, std::string msg);
+    uint64_t recentNodeCountBest() const;
+  };
+}
+
+#endif /* GPSSHOGI_SEARCHTREE_H */
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:

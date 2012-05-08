@@ -1,0 +1,3 @@
+bin/
+usiserver:
+stdio-bridge: shell (sdtio) <-> one tcp client (for debug)
