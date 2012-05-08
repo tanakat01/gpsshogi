@@ -1,0 +1,88 @@
+/* csaServer.h
+ */
+#ifndef GPSHSOGI_CSASERVER_H
+#define GPSHSOGI_CSASERVER_H
+#include "upStream.h"
+#include "interimReport.h"
+#include "osl/state/historyState.h"
+#include <boost/scoped_ptr.hpp>
+#include <vector>
+#include <iostream>
+namespace gpsshogi
+{
+  struct CsaConfig
+  {
+    std::string servername, portnumber;
+    std::string username, password;
+    std::string stdio_config;
+    int games;
+    int book_width_root, book_width, book_depth;
+    bool ponder;
+    int wcsc;
+    CsaConfig() : portnumber("4081"), games(1),
+		  book_width_root(16), book_width(10), book_depth(35),
+		  ponder(false), wcsc(0)
+    {
+    }
+  };
+  struct CsaGameCondition
+  {
+    osl::NumEffectState initial_state;
+    osl::vector<osl::Move> initial_moves;
+    osl::Player my_turn;    
+    std::string csa_filename;
+    int seconds, byoyomi;
+    std::string csalines;
+    boost::scoped_ptr<std::ostream> csafile;
+    osl::HistoryState state;
+    osl::CArray<int,2> time_used;
+    void addToCsaFile(const std::string& msg);
+    void csaFileFlush();
+  };
+  class CsaServer : public UpStream
+  {
+  public:
+    class Connection
+    {
+    public:
+      virtual ~Connection();
+      virtual bool loginWithRetry(const CsaConfig& config)=0;
+      virtual bool readLine(std::string&)=0;
+      virtual void writeLine(const std::string&)=0;
+    };
+    class TcpIp;
+    class StdIO;
+    class FileStream;
+  private:
+    boost::scoped_ptr<Connection> connection;
+    std::vector<std::string> go_positions;
+    std::vector<osl::Move> bestmove_history;
+    bool verbose;
+    CsaConfig config;
+    CsaGameCondition game;
+    InterimReport info;
+    std::string last_pv;
+    osl::Move my_last_move;
+    std::string deffered_input;
+  public:
+    explicit CsaServer(const CsaConfig&);
+    ~CsaServer();
+    void start();
+    void playGames(int num_games);
+
+    void outputSearchProgress(int position_id, const std::string& msg);
+    void outputSearchResult(int position_id, const std::string& msg);
+  private:
+    bool waitOpponent(int game);
+    void logDisconnected();
+    bool makeMoveFromServer();
+    osl::Move searchBestMove();
+  };
+
+}
+
+#endif /* GPSHSOGI_CSASERVER_H */
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
