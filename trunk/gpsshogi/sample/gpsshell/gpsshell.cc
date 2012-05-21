@@ -8,6 +8,7 @@
 #include "osl/oslConfig.h"
 #include "osl/eval/progressEval.h"
 #include "osl/eval/ml/openMidEndingEval.h"
+#include "osl/misc/filePath.h"
 #include "osl/record/csa.h"
 #include "osl/record/csaRecord.h"
 #include "osl/record/record.h"
@@ -241,7 +242,7 @@ int main(int argc, char **argv)
   gpsshell::MySession session;
 #ifndef MINIMAL_GPSSHELL
   const static size_t max_stored_commands = 32;
-  SReadline reader(readline_home.native_file_string(), max_stored_commands);
+  SReadline reader(osl::misc::file_string(readline_home), max_stored_commands);
   setCommands(reader, &session);
 #else
   setCommandsMain(&session);
