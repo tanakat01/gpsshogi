@@ -78,7 +78,7 @@ void saveFile(zmq::context_t *context,
       continue;
 
     const bf::path f = dir / filename;
-    std::ofstream out(f.file_string().c_str(), std::ios_base::binary | std::ios_base::trunc);
+    std::ofstream out(f.string().c_str(), std::ios_base::binary | std::ios_base::trunc);
     out.write(&binary[0], binary.size());
   }
 }
