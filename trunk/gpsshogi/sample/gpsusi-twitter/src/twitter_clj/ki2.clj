@@ -108,6 +108,7 @@
                        (str (subs moves 0 p) TSUMERO (subs moves p)) ;; base
                        (recur (inc p) (dec i)))
                      (recur (inc p) i))))))]
+    (log/debug (format "Converting usi moves to Kanji: %s" usi-moves))
     (let [[moves indexes] (filter-threatmate usi-moves)] 
       (sub/write @stdout (format "ki2moves %s" moves))
       (let [line (.readLine @stdin)
