@@ -65,6 +65,7 @@
                   depth (:depth m)]
               (if (< current-depth depth)
                 (do
+                  (log/debug (format "PV deepened: %s" m))
                   (reset! common/pv [m])
                   (recur (rest lines)))
                 (do

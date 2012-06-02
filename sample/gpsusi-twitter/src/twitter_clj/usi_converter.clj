@@ -123,7 +123,7 @@
                   nil ;; base
                 (< (count moves) nstart)
                   (let [sec 10]
-                    (log/debug (format "Sleeping for %d seconds..." sec))
+                    (log/trace (format "Sleeping for %d seconds..." sec))
                     (Thread/sleep (* sec 1000))
                     (recur nstart nend))
                 :else
