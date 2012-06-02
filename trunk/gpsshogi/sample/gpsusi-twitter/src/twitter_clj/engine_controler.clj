@@ -57,7 +57,7 @@
       (if-let [line (first lines)]
         (condp (comp seq re-seq) line
           #"warning stop ignored" (common/sort-pv @common/pv) ; base
-          #"bestmove (.*)"        :>> #(if (empty @common/pv) ; base
+          #"bestmove (.*)"        :>> #(if (empty? @common/pv) ; base
                                          (reset! common/pv [{:cp 0 :pv (-> % first (nth 1))}])
                                          (common/sort-pv @common/pv))
           (if-let [m (parse-line line)]                       ; else
