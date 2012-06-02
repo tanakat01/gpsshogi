@@ -105,7 +105,7 @@
   (cmd/with-command-line args
     "lein trampoline run [--dry-run]"
     [[dry-run?      "Do not tweet" false]
-     [force-think   "Think at least n seconds for each move" 0]
+     [force-think   "Think at least n seconds for each move" 20]
      [force-update? "Update possile exisiting tweets" false]
      [gpsusi        "Path to gpsusi" "../../gpsshogi/bin/gpsusi"]
      remains]
@@ -129,7 +129,7 @@
             (log/info (format ">>> [%d] %s" nmove line))
             (when (and snapshot-thread
                        (pos? (:force-think @common/options)))
-              (log/debug "wait for test")
+              (log/debug (format "Force to think for %d secs..." (:force-think @common/options)))
               (Thread/sleep (* 1000 (:force-think @common/options))))
             (when snapshot-thread
               (interrupt-thread snapshot-thread))
