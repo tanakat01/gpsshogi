@@ -113,7 +113,7 @@
     (swap! common/options assoc :force-think (Integer. force-think))
     (swap! common/options assoc :force-update force-update?)
     (swap! common/options assoc :gpsusi gpsusi)
-    (let [gpsusi-cmd (str (:gpsusi @common/options) " --extended-usi 1") ;; extended mode
+    (let [gpsusi-cmd (str (:gpsusi @common/options) " --extended-usi 1 -N 7") ;; extended mode
           [proc stdin stdout stderr] (engine/start-engine gpsusi-cmd)]   ;; search engine
       (ki2/start-ki2-engine (:gpsusi @common/options)) ;; normal mode
       (twitter/post-version (:id-name @common/options))
