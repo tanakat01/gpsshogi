@@ -43,7 +43,7 @@ LOADLIBES += -lboost_thread$(BOOST_POSTFIX_MT) -lboost_program_options$(BOOST_PO
 	     -lPocoNet -lPocoFoundation -lreadline -lgsl -lgslcblas -lpthread 
 INCLUDES += -I. -I/usr/include/gsl
 
-CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
+CXXFLAGS += $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
 
 SRCS = gpsshell.cc board.cc book.cc commands.cc httpclient.cc ignorelist.cc
 OBJS = $(patsubst %.cc,%.o,$(SRCS))
