@@ -42,7 +42,7 @@
 #include "osl/rating/ratingEnv.h"
 #include "osl/move_probability/featureSet.h"
 #include "osl/move_generator/legalMoves.h"
-#include "osl/misc/iconvConvert.h"
+#include "osl/misc/eucToLang.h"
 #include "osl/c/facade.h"
 #include "osl/oslConfig.h"
 
@@ -549,19 +549,19 @@ MySession::recorddb(const std::vector<std::string>& params)
   int win, loss, gps_win, gps_loss, bonanza_win, bonanza_loss;
   gpsshogi::recorddb::query(state, win, loss, gps_win, gps_loss, bonanza_win, bonanza_loss);
   if (win + loss)
-    std::cout << osl::IconvConvert::eucToLang("¥×¥í ")
-	      << win << osl::IconvConvert::eucToLang("¾¡")
-	      << loss << osl::IconvConvert::eucToLang("ÇÔ ")
+    std::cout << osl::misc::eucToLang("¥×¥í ")
+	      << win << osl::misc::eucToLang("¾¡")
+	      << loss << osl::misc::eucToLang("ÇÔ ")
 	      << 100.0*win/(win+loss) << "%" << std::endl;
   if (gps_win + gps_loss)
     std::cout << "GPS v.s. Bonanza "
-	      << gps_win << osl::IconvConvert::eucToLang("¾¡")
-	      << gps_loss << osl::IconvConvert::eucToLang("ÇÔ ")
+	      << gps_win << osl::misc::eucToLang("¾¡")
+	      << gps_loss << osl::misc::eucToLang("ÇÔ ")
 	      << 100.0*gps_win/(gps_win+gps_loss) << "%" << std::endl;
   if (bonanza_win + bonanza_loss)
     std::cout << "Bonanza v.s. GPS "
-	      << bonanza_win << osl::IconvConvert::eucToLang("¾¡")
-	      << bonanza_loss << osl::IconvConvert::eucToLang("ÇÔ ")
+	      << bonanza_win << osl::misc::eucToLang("¾¡")
+	      << bonanza_loss << osl::misc::eucToLang("ÇÔ ")
 	      << 100.0*bonanza_win/(bonanza_win+bonanza_loss) << "%" << std::endl;
 #endif
 }
