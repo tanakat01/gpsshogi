@@ -830,9 +830,13 @@ sub valid_usi ($) {
   my ($line) = @_;
   if ($line =~ /^info /) {
     $line =~ s/\s+score cp\s+-?[0-9]+(\s|$)/ /g;
+    $line =~ s/\s+score mate\s+-?[0-9]+(\s|$)/ /g;
     $line =~ s/\s+time\s+[0-9]+(\s|$)/ /g;
     $line =~ s/\s+seldepth\s+[0-9]+(\s|$)/ /g;
     $line =~ s/\s+depth\s+[0-9]+(\s|$)/ /g;
+    $line =~ s/\s+upperbound/ /g;
+    $line =~ s/\s+lowerbound/ /g;
+    $line =~ s/\s+multipv\s+-?[0-9.]+(\s|$)/ /g;
     $line =~ s/\s+nodes\s+-?[0-9]+(\s|$)/ /g;
     $line =~ s/\s+nps\s+-?[0-9.]+(\s|$)/ /g;
     $line =~ s/\s+hashfull\s+[0-9]+(\s|$)/ /g;
@@ -954,6 +958,10 @@ sub handle_client_message ($$) {
     die "unknown syntax $line" unless (valid_usi($line));
     my $depth = ($line =~ /\s+depth\s+([0-9]+)/) && $1;
     my $score = ($line =~ /\s+score cp\s+(-?[0-9.]+)/) && $1;
+    if($line =~ /\s+score mate\s+(-?[0.9].+)/){
+      if($1 > 0){ $score = 30000-$1; }
+      else { $score = -30000-$1; }
+    }
     my $nodes = ($line =~ /\s+nodes\s+([0-9.]+)/) && $1;
     my ($usimove,@pv) = ($line =~ /\s+pv\s+(.+)/) && split(/\s+/, $1);
     return if (!$usimove || $usimove =~ /resign/); # ignore resign unless final decision
@@ -990,6 +998,7 @@ sub handle_client_message ($$) {
   }
   elsif ($line =~ /^bestmove\s+(.+)/) {
     my $move = $1;
+    $move =~ s/\s+ponder\s+.*//;
     die "unknown syntax $line" unless (valid_usi_move($move));
     $status->{bestmove} = $status->{id};
     my $csa = $status->{board}->usi2csa($move);
