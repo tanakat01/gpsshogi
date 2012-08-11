@@ -27,6 +27,7 @@
 #include "osl/record/kakinoki.h"
 #include "osl/record/myshogi.h"
 #include "osl/record/opening/openingBook.h"
+#include "osl/record/opening/bookInMemory.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/game_playing/gameState.h"
 #include "osl/misc/filePath.h"
@@ -138,6 +139,7 @@ void setCommandsMain(gpsshell::MySession* s)
   s->addCommand("onext_random_weight",   &gpsshell::MySession::openingNextRandomWeight );
   s->addCommand("oinclude",              &gpsshell::MySession::openingInclude );
   s->addCommand("oshow_shortest_lines",  &gpsshell::MySession::openingShowShortestLines);
+  s->addCommand("book_in_memory",	 &gpsshell::MySession::showBookInMemory);
   // --- commands rerated with ignore lists
   s->addCommand("set_ignorelists %file", &gpsshell::MySession::setIgnoreList );
   s->addCommand("ignorelist_show",       &gpsshell::MySession::ignoreListShow );
@@ -1443,6 +1445,18 @@ MySession::ignoreListShowAll(const std::vector<std::string>& params)
 
     std::cout << "\n";
   }
+}
+
+void gpsshell::
+MySession::showBookInMemory(const std::vector<std::string>& params)
+{
+  const osl::BookInMemory& book = osl::BookInMemory::instance();
+  osl::HashKey key(board->getState());
+  osl::MoveVector moves;
+  book.find(key, moves);
+  BOOST_FOREACH(osl::Move move, moves)
+    std::cout << osl::record::csa::show(move) << std::endl;
+  std::cout << "BookInMemory has " << moves.size() << std::endl;  
 }
 
 #ifdef OSL_SMP
