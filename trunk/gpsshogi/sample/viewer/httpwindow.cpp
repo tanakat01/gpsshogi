@@ -26,9 +26,7 @@
 
 #include "httpwindow.h"
 
-QString HttpWindow::lastUrl(
-    "http://live3.shogi.or.jp/kisei/kifu/data/kisei20090717.kif"
-    );
+QString HttpWindow::lastUrl;
 
 HttpWindow::HttpWindow(QWidget *parent, bool reload)
     : QDialog(parent)
