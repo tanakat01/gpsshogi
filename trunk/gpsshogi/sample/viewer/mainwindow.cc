@@ -295,7 +295,6 @@ MainWindow::MainWindow(QWidget *parent, const char *name)
 	  SLOT(showArrowMove(bool)));
   arrowMoveAction->setToggleAction(true);
   arrowMoveAction->addTo(viewMenu);
-  arrowMoveAction->toggle();
 
   menuBar()->insertItem(tr("&File"), fileMenu);
   menuBar()->insertItem(tr("&Edit"), editMenu);
