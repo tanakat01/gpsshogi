@@ -108,17 +108,17 @@ sub find_rating ($$) {
     my ($filename, $user) = @_;
     my $rating = read_rating($filename);
     $user =~ s/@[^+]*//;
-    $user =~ s/\+(.*)//;
-    my $trip = $1;
+    my $user_short = $user;
+    $user_short =~ s/\+.*//;
+    my ($rate, $record, $player_found) = (-3000, undef, undef);
     foreach my $player (keys %$rating) {
-	return ($rating->{$player},$player)
-	    if ($player =~ /^$user\+$trip$/);
+      return ($rating->{$player},$player)
+	if ($player eq $user);
+      ($rate, $record, $player_found)
+	= ($rating->{$player}->{rate}, $rating->{$player},$player)
+	  if ($player =~ /^$user_short\+/ && $rate < $rating->{$player}->{rate});
     }
-    foreach my $player (keys %$rating) {
-	return ($rating->{$player},$player)
-	    if ($player =~ /^$user\+/);
-    }
-    return (undef,undef);
+    return ($record,$player_found);
 }
 
 sub uniq (@) {
