@@ -178,7 +178,7 @@ Quiesce::generateTacticalMoves(MoveVector& out) const
 {
 #ifdef FOLLOW_BOOK
   if (! bonanzaCompatible()) {
-    static const BookInMemory& book = BookInMemory::instance();
+    static const BookInMemory& book = BookInMemory::instance("joseki-wide.dat");
     book.find(key, out);
     if (out.size() > 2)
       out.resize(2);
