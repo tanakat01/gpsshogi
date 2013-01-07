@@ -492,6 +492,7 @@ my $config = { usi_engine    => '',
 	       usinewgame    => 1,
 	       resign_value  => 0,
 	       logdir        => "log",
+	       startup_usi   => '',
 	       server_stdio  => ""
 	     };
 GetOptions($config, 'usi_engine=s', 'csa_host=s', 'csa_port=i',
@@ -499,6 +500,7 @@ GetOptions($config, 'usi_engine=s', 'csa_host=s', 'csa_port=i',
 	   'time_response=f', 'ponder!', 'verbose!', 'send_pv!',
 	   'stop_interval=f', 'pawn_value=f',
 	   'stable_ratio=f', 'usinewgame!', 'resign_value=i', 'logdir=s',
+	   'startup_usi=s',
 	   'server_stdio=s') || die "$!";
 
 die "usi_engine not specified" unless $config->{usi_engine};
@@ -580,6 +582,8 @@ sub init_client ($) {
       if ($line =~ /^option name UsiOutputPawnValue type spin default ([0-9]+)/);
     last if ($line =~ /^readyok/);
   }
+  write_line($client, $config->{startup_usi})
+    if ($config->{startup_usi});
   $status->{client} = $client;
 }
 
@@ -722,14 +726,18 @@ sub assign_time ($) {
   }
   my $p = $config->{ponder} ? 2.2 : 2.0;
   my $t = ($nmoves < 104) ? ((125 - $nmoves)/$p+1) : $nmoves/8;
-  my $a = 0.85*($left - 60) / $t + 1;
+  my $reduce = ($config->{sec_limit_up} < 30) ? 0.85 : 1.0;
+  my $a = $reduce*($left - 60) / $t + 1;
+  my $scale = ($config->{sec_limit_up} < 30) ? 2.5 : 5;
   $status->{sec_standard} = $a;
-  $status->{sec_hard} = $a*2.5 < ($left-60) ? $a*2.5 : ($left-60);
+  $status->{sec_hard} = $a*$scale < ($left-60) ? $a*$scale : ($left-60);
 
   # adjustment
   ## limit
-  my $maximum = 24.0 * $config->{sec_limit} / 1500;
-  $a = $maximum if ($a > $maximum);
+  if ($config->{sec_limit_up} < 30) {
+    my $maximum = 24.0 * $config->{sec_limit} / 1500;
+    $a = $maximum if ($a > $maximum);
+  }
   ## increase
   if ($status->{board}->{turn} eq $status->{my_color}
       && $left > $config->{sec_limit}/2
