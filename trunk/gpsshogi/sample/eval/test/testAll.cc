@@ -1,10 +1,12 @@
-#include <iostream>
 #include "gtest/gtest.h"
+#include "osl/oslConfig.h"
+#include <iostream>
 
 bool isShortTest = false;
 int main(int argc, char **argv)
 {
   testing::InitGoogleTest(&argc, argv);
+  osl::OslConfig::setInUnitTest(1);
   extern int optind;
   bool error_flag = false;
   char c;

@@ -1,3 +1,4 @@
+#include "moveData.h"
 #include "eval/eval.h"
 #include "eval/progress.h"
 #include "eval/progressFeature.h"
@@ -33,7 +34,8 @@ protected:
   }
   int Gold() { return gpsshogi::PieceEval().value(GOLD); }
   int Rook() { return gpsshogi::PieceEval().value(ROOK); }
-  int total(const gpsshogi::Eval& eval, osl::vector<std::pair<int, double> >& diff) 
+  int total(const gpsshogi::Eval& eval,
+	    const osl::vector<std::pair<int, double> >& diff) 
   {
     int sum = 0;
     for (size_t i=0; i<diff.size(); ++i) {
@@ -71,9 +73,10 @@ protected:
 	for (size_t j=0; j<evals.size(); ++j) {
 	  const int value = evals[j].eval(state);
 	
-	  double features_value = -1;
-	  vector<std::pair<int, double> > diffs;
-	  evals[j].features(state, features_value, diffs, 0);
+	  gpsshogi::MoveData data;
+	  const int& features_value = data.value;
+	  const vector<std::pair<int, double> >& diffs = data.diffs;
+	  evals[j].features(state, data, 0);
 #ifndef L1BALL_NO_SORT
           ASSERT_TRUE(__gnu_cxx::is_sorted(diffs.begin(), diffs.end()));
 #endif
@@ -109,6 +112,11 @@ TEST_F(EvalTest, testStableOpenMidEndingEval)
 
   osl::eval::ml::OpenMidEndingEval::setUp();
   osl::progress::ml::NewProgress::setUp();
+
+  ASSERT_EQ(osl::progress::ml::NewProgress::maxProgress(), eval.progressMax());
+  std::cerr << "debug " << osl::progress::ml::NewProgress::maxProgress()
+	    << " " << eval.progressMax() << "\n";
+
   for (int i=0;i<(isShortTest ? 10 : 200) && (ifs >> file_name) ; i++)
   {
     if (file_name == "")
@@ -209,7 +217,6 @@ TEST_F(EvalTest, testStableOpenMidEndingEval)
 TEST_F(EvalTest, testAllDifferential)
 {
   gpsshogi::PieceEval eval;
-  double value;
   {
     const NumEffectState state(CsaString(
 				 "P1-KY-KE-GI-KI-OU-KI-GI-KE-KY\n"
@@ -223,7 +230,7 @@ TEST_F(EvalTest, testAllDifferential)
 				 "P9+KY+KE+GI * +OU+KI+GI+KE+KY\n"
 				 "+\n").getInitialState());
     gpsshogi::MoveData md;
-    eval.features(state, value, md.diffs, 0);
+    eval.features(state, md, 0);
   }
   {
     const NumEffectState state(CsaString(
@@ -239,7 +246,7 @@ TEST_F(EvalTest, testAllDifferential)
 				 "P+00FU\n"
 				 "-\n").getInitialState());
     gpsshogi::MoveData md;
-    eval.features(state, value, md.diffs, 0);
+    eval.features(state, md, 0);
   }
 }
 
@@ -270,10 +277,9 @@ TEST_F(EvalTest, testConstruct)
     EXPECT_EQ(-Gold()*2, eval.eval(state));
     EXPECT_EQ(-Gold()*2, reval.eval(state));
 
-    double value = -1;
-    vector<std::pair<int, double> > diffs;
-    reval.features(state, value, diffs, 0);
-    EXPECT_EQ(-Gold()*2, static_cast<int>(value));
+    gpsshogi::MoveData data;
+    reval.features(state, data, 0);
+    EXPECT_EQ(-Gold()*2, static_cast<int>(data.value));
   }
 
   {

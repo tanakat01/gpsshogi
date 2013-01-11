@@ -231,10 +231,10 @@ ProgressFeatureBase::compose(int progress, int progress_max,
 }
 
 void gpsshogi::
-ProgressFeatureBase::features(const NumEffectState& state, double& value,
-			      vector<std::pair<int, double> >& out,
-			      int offset) const
+ProgressFeatureBase::features(const NumEffectState& state, 
+			      MoveData& data, int offset) const
 {
+  osl::vector<std::pair<int,double> >& out = data.diffs;
   ome_eval_t eval(state);
   int dim = 0, progress = 0;
   for (size_t i=0; i<all.size(); ++i) {
@@ -270,7 +270,8 @@ ProgressFeatureBase::features(const NumEffectState& state, double& value,
     out.push_back(std::make_pair(dimension()-1, (stage_value[2]*3-stage_value[3]*2 +flat_value)/3.0));
   }
 
-  value = compose(progress, progress_max, flat_value, stage_value);
+  data.value = compose(progress, progress_max, flat_value, stage_value);
+  data.progress = progress;
 }
 
 void gpsshogi::

@@ -456,10 +456,10 @@ OpenMidEndingBase::saveWeight(double *w) const
 }
 
 void gpsshogi::
-OpenMidEndingBase::features(const NumEffectState& state, double& value,
-			    vector<std::pair<int, double> >& out,
-			    int offset) const
+OpenMidEndingBase::features(const NumEffectState& state, 
+			    MoveData& data, int offset) const
 {
+  osl::vector<std::pair<int,double> >& out = data.diffs;
   const int progress_max = progressMax();
   const osl::progress::ml::NewProgress raw_progress(state);
   const int progress = this->progress(raw_progress.progress());
@@ -470,7 +470,7 @@ OpenMidEndingBase::features(const NumEffectState& state, double& value,
   const int c = progress_max/2;
   const int flat_scale = progress_max;
 #endif
-  value = 0.0;
+  double value = 0.0;
   int dim = 0;
   for (size_t i=0; i<flat.size(); ++i) {
     double his_value = 0.0;
@@ -553,13 +553,15 @@ OpenMidEndingBase::features(const NumEffectState& state, double& value,
     multi_sum += his_value;
     dim += triple[i].dimension();
   }
-  value = compose(value, multi_sum, progress);
   assert(out.size() <= maxActive());
 #ifdef EVAL_QUAD
   if (c0 == w2)
     for (size_t i = 0; i < out.size(); ++i) 
       out[i].second /= c0;
 #endif
+
+  data.value = compose(value, multi_sum, progress);
+  data.progress = progress;
 }
 
 void gpsshogi::
@@ -1247,12 +1249,11 @@ OslOpenMidEnding::saveWeight(double *w) const
 }
 
 void gpsshogi::
-OslOpenMidEnding::features(const NumEffectState& state, double& value,
-			   vector<std::pair<int, double> >& out,
+OslOpenMidEnding::features(const NumEffectState& state, MoveData& out,
 			   int offset) const
 {
   assert(stable_eval->progressMax() == progressMax());
-  stable_eval->features(state, value, out, offset);
+  stable_eval->features(state, out, offset);
 }
 
 void gpsshogi::
