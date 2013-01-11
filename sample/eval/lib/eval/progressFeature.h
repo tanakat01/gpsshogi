@@ -45,8 +45,7 @@ namespace gpsshogi
     }
     size_t dimension() const { return dim; }
     size_t lambdaStart() const { return osl::PTYPE_SIZE; };
-    void features(const NumEffectState&, double& value,
-		  vector<std::pair<int, double> >&, int) const;
+    void features(const NumEffectState&, MoveData&, int) const;
     void showSummary(std::ostream&) const;
     void showAll(std::ostream&) const;
     void setRandom();

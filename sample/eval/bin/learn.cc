@@ -16,6 +16,7 @@
 #include "osl/misc/milliSeconds.h"
 #include "osl/misc/ncores.h"
 #include "osl/misc/binaryIO.h"
+#include "osl/stat/histogram.h"
 
 #include <boost/ptr_container/ptr_vector.hpp>
 #include <boost/scoped_ptr.hpp>
@@ -282,6 +283,7 @@ static int position_randomness = 1;
 
 valarray_t gradient[MaxThreads], Hv[MaxThreads], v_for_Hv;
 stat::Average errors[MaxThreads];
+boost::scoped_ptr<Histogram> progress_count[MaxThreads];
 /** feature の出現率 */
 valarray_t frequency[MaxThreads];
 /** feature の出現回数 */
@@ -386,6 +388,7 @@ struct ProcessPVCount : public ProcessPVBase
   }
   void beginPosition(double /*turn_coef*/, MoveData& selected) const
   {
+    progress_count[thread_id]->add(selected.progress);
 #ifdef L1BALL_NO_SORT
     std::sort(selected.diffs.begin(), selected.diffs.end());
 #endif
@@ -396,6 +399,7 @@ struct ProcessPVCount : public ProcessPVBase
 
 void ProcessPVCount::processInstance(double turn_coef, MoveData& selected, MoveData& sibling, double, double) const
 {
+  progress_count[thread_id]->add(sibling.progress);
   assert(__gnu_cxx::is_sorted(selected.diffs.begin(), selected.diffs.end()));
   std::sort(sibling.diffs.begin(), sibling.diffs.end());
   instance.clear();
@@ -667,8 +671,10 @@ void count_all()
     count_by_record[i] = 0.0;
   }
   boost::ptr_vector<boost::thread> threads;
-  for (size_t i=0; i<num_cpus; ++i)
+  for (size_t i=0; i<num_cpus; ++i) {
+    progress_count[i].reset(new Histogram(1, my_eval->progressMax()));
     threads.push_back(new boost::thread(ProcessPVCount(i)));
+  }
   for (size_t i=0; i<num_cpus; ++i) {
     threads[i].join();
     if (i == 0)
@@ -676,6 +682,7 @@ void count_all()
     frequency[0] += frequency[i];
     total[0] += total[i];
     count_by_record[0] += count_by_record[i];
+    progress_count[i]->merge(*progress_count[i]);
   }
   count.resize(frequency[0].size());
   copy(&frequency[0][0], &frequency[0][0]+frequency[0].size(), count.begin());
@@ -905,7 +912,7 @@ void analyze(const std::string& output_prefix,
       const KisenAnalyzer::OtherConfig config = 
 	{
 	  search_window, sigmoid_alpha(),
-	  max_progress, position_randomness+osl::random(),
+	  max_progress, (int)(position_randomness+osl::time_seeded_random()),
 	  min_rating, my_eval.get()
 	};
       boost::ptr_vector<boost::thread> threads;
@@ -938,6 +945,14 @@ void analyze(const std::string& output_prefix,
     now = time(0);
     os << " count " << ctime(&now);
     count_all();
+    {
+      // write progress histogram
+      std::ostringstream ss;
+      ss << output_prefix << eval_type + "-progress-histogram-" << i << ".txt";
+      std::string text_name = ss.str();
+      std::ofstream os(text_name.c_str());
+      progress_count[0]->show(os);
+    }
     if (! watch_list.empty()) {
       os << " watch list\n";
       for (size_t i=0; i<watch_list.size(); ++i) {

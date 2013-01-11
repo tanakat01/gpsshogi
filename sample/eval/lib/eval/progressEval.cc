@@ -200,13 +200,14 @@ ProgressEvalBase::saveWeight(double *w) const
 }
 
 void gpsshogi::
-ProgressEvalBase::features(const NumEffectState& state, double& value,
-			   vector<std::pair<int, double> >& out,
+ProgressEvalBase::features(const NumEffectState& state, MoveData& data,
 			   int offset) const
 {
+  osl::vector<std::pair<int,double> >& out = data.diffs;
+  
   using namespace osl::eval::endgame;
   osl::eval::ProgressEval osl_eval(state);
-  value = osl_eval.value();
+  data.value = osl_eval.value();
   double opening_weight = (16-osl_eval.progress16().value());
   double endgame_weight = osl_eval.progress16().value();
   // pieces
@@ -256,7 +257,7 @@ ProgressEvalBase::features(const NumEffectState& state, double& value,
     }
   }
   int estimate = opening*opening_weight + endgame*endgame_weight;
-  out.push_back(std::make_pair(offset+dimension()-1, value-estimate));
+  out.push_back(std::make_pair(offset+dimension()-1, data.value-estimate));
 #if 0
   std::cerr << state << "osl " << osl_eval.value()
 	    << " opening " << osl_eval.openingValue() << ' ' << opening 

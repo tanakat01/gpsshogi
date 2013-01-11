@@ -20,11 +20,10 @@ namespace gpsshogi
     }
     void featuresNonUniq(const NumEffectState& state, 
 			 index_list_t &out, int offset) const {
-      vector<std::pair<int, double> > diffs;
-      double value;
-      piece_eval.features(state, value, diffs, offset);
-      for (size_t i=0; i<diffs.size(); ++i)
-	out.add(diffs[i].first, diffs[i].second); // XXX
+      MoveData data;
+      piece_eval.features(state, data, offset);
+      for (size_t i=0; i<data.diffs.size(); ++i)
+	out.add(data.diffs[i].first, data.diffs[i].second); // XXX
     }
     // int value(size_t index) const { return piece_eval.value(index); }
     void setWeightScale(const double *w, double scale) {
