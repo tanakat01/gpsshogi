@@ -1,0 +1,774 @@
+/* searchNode.cc
+ */
+#include "searchNode.h"
+#include "usiSlave.h"
+#include "usiStatus.h"
+#include "logging.h"
+#include "osl/eval/evalTraits.h"
+#include "osl/record/usi.h"
+#include "osl/record/csa.h"
+#include "osl/game_playing/usiResponse.h"
+#include "osl/game_playing/gameState.h"
+#include "osl/checkmate/fixedDepthSearcher.h"
+#include "osl/enter_king/enterKing.h"
+#include "osl/container/moveStack.h"
+#include "osl/progress/ml/newProgress.h"
+#include "osl/move_probability/featureSet.h"
+#include "osl/sennichite.h"
+#include <boost/algorithm/string/classification.hpp>
+#include <boost/algorithm/string/split.hpp>
+#include <boost/algorithm/string/trim.hpp>
+#include <boost/algorithm/string/join.hpp>
+#include <boost/range/iterator_range.hpp>
+#include <boost/foreach.hpp>
+#include <iostream>
+#include <iomanip>
+using boost::algorithm::join;
+
+void gpsshogi::ProbeData::
+addFinish(const UsiSlavePtr& slave, const InterimReport& report)
+{
+  assert(probing.count(slave->id()));
+  probing.erase(slave->id());
+  if (! report.aborted)
+    split_waiting.push_back(slave);
+}    
+
+
+int gpsshogi::SearchNode::draw_value = 0;
+
+gpsshogi::SearchNode::
+SearchNode(const std::string& po, const osl::HashKey& k,
+	   SearchNode *pa, const std::string& pm, const std::string& i)
+  : position(po), ignore_moves(i), key(k), parent(pa), parent_move(pm),
+    scheduled_slave(-1), heuristic_cost(0), has_workers(false),
+    mate_tested(false)
+{
+}
+
+gpsshogi::SearchNode::
+~SearchNode()
+{
+  typedef successor_table_t::value_type value_type;
+  BOOST_FOREACH(value_type& c, succ)
+    if (c.second) {
+      if (c.second->parent && c.second->parent != this)
+	Logging::error("parent inconsistent "+path()+" -- "+c.first);
+      c.second->parent = 0;
+    }
+}
+
+osl::Move gpsshogi::SearchNode::findMove(const std::string& move) const
+{
+  const size_t i = std::find(moves.usi.begin(), moves.usi.end(), move)
+    - moves.usi.begin();
+  if (i >= moves.usi.size())
+    return osl::Move();
+  return moves.all[i];
+}
+
+gpsshogi::SearchNodePtr gpsshogi::SearchNode::
+successor(const std::string& move)
+{
+  osl::Move osl_move = findMove(move);
+  if (osl_move.isInvalid()) {
+    Logging::error("| "+path()+" no osl move " + move);
+    assert(0);
+  }
+  assert(! osl_move.isInvalid()); // not always isNormal e.g., %KACHI
+  boost::shared_ptr<SearchNode>& node = succ[move];
+  if (! node) {
+    if (probe.probed.count(move)) 
+      node = probe.probed[move];
+    else {
+      node.reset(new SearchNode(append(position, move),
+				key.newMakeMove(osl_move), this, move));
+      // migration of pv_hint
+      if (! leaf.pv_hint.empty() && leaf.pv_hint[0] == move) {
+	node->leaf.pv_hint = leaf.pv_hint;
+	node->leaf.pv_hint.erase(node->leaf.pv_hint.begin());
+      }
+      if (! pv().empty() && pv()[0] == move) {
+	node->leaf.pv_hint = pv();
+	node->leaf.pv_hint.erase(node->leaf.pv_hint.begin());
+	if (node->leaf.pv_hint.size() > 2)
+	  node->leaf.pv_hint.resize(2);
+      }
+      // reuse probed data
+      if (probe.probed.count("other")) {
+	SearchNode& other = *probe.probed["other"];
+	if (!other.pv().empty() && other.pv()[0] == move) {
+	  node->sub = other.report();
+	  if (! node->sub.pv.empty())
+	    node->sub.pv.erase(node->sub.pv.begin());
+	}
+      }
+    }
+  }
+  return node;
+}
+
+gpsshogi::SearchNodePtr gpsshogi::SearchNode::
+successorOther() 
+{
+  typedef successor_table_t::value_type value_type;
+  std::string ignore_moves = "";
+  BOOST_FOREACH(value_type& v, succ) 
+    if (v.first != "other")
+      ignore_moves += " "+v.first;
+  boost::shared_ptr<SearchNode>& node = succ["other"];
+  if (! node) 
+    node.reset(new SearchNode(position, key, this, "other", ignore_moves));
+  else if (node->ignore_moves != ignore_moves) {
+    Logging::info("|adjust other " + path() + ' ' +toCSA(node->ignore_moves)
+		  + " => " + toCSA(ignore_moves));
+    if (node->leaf.working[0])
+      Logging::error("|adjust other in working"
+		     +node->leaf.working[0]->idMark());
+    node->ignore_moves = ignore_moves;
+    // node->sub = node->main;
+    node->main = InterimReport();
+  }
+  return node;
+}
+
+void gpsshogi::SearchNode::
+prepareProbe(slave_set_t& stopped) 
+{
+  if (hasWorker()) {
+    slave_set_t worked, restart_cancelled, waited;
+    stopSubTree(worked, restart_cancelled, waited);
+    std::string msg = "|conflict in probe " + path();
+    BOOST_FOREACH(int id, worked)
+      msg += " "+to_s(id);
+    Logging::error(msg+" restartcancel "+to_s(restart_cancelled.size())+" "+to_s(waited.size()));
+    stopped.insert(worked.begin(), worked.end());
+  }
+  probe.clear();
+  probe.start = osl::MilliSeconds::now();
+
+  if (moves.empty())
+    generateMoves();  
+  if (succ.empty())
+    probe.target = moves.normal;
+  else {
+    probe.target.reserve(moves.normal.size());
+    std::string first = leaf.pv_hint.empty() ? "" : leaf.pv_hint[0];
+    if (findMove(first).isNormal())
+      probe.target.push_back(first);
+    BOOST_FOREACH(const std::string& move, moves.normal)
+      if (succ.count(move) == 0 && move != first)
+	probe.target.push_back(move);
+  }
+}
+
+gpsshogi::SearchNode *gpsshogi::SearchNode::
+findLeaf(const std::string& position)
+{
+  SearchNode *ret = find(position);
+  if (ret && ! ret->isLeaf()) {
+    Logging::error("|findLeaf failed " + position + " in "
+		   + ret->position + "ignore_moves " + ret->ignore_moves);
+    return 0;
+  }
+  return ret;
+}
+
+gpsshogi::SearchNode * gpsshogi::SearchNode::
+find(const std::string& target)
+{
+  if (target == position) 
+    return this;
+  if (target.find(position) != 0
+      || target.size() < position.size()+1)
+    return 0;
+  std::string rest = target.substr(position.size()+1);
+  boost::algorithm::trim(rest);
+  boost::algorithm::trim_left(rest);
+  std::vector<std::string> moves;
+  boost::algorithm::split(moves, rest,
+			  boost::algorithm::is_any_of(" "));
+  if (moves.empty())
+    return 0;
+  size_t cur = 0;
+  if (moves[0] == "moves")
+    ++cur;
+  if (cur >= moves.size() || succ.count(moves[cur]) == 0)
+    return 0;
+  return succ[moves[cur]]->find(moves, cur+1);
+}
+
+gpsshogi::SearchNode * gpsshogi::SearchNode::
+find(const std::vector<std::string>& moves, size_t cur)
+{
+  if (moves.size() == cur)
+    return this;
+  successor_table_t::iterator p = succ.find(moves[cur]);
+  if (p == succ.end())
+    return 0;
+  return p->second->find(moves, cur+1);
+}
+
+std::string gpsshogi::SearchNode::
+append(const std::string& position, std::string move)
+{
+  std::string ret = position;
+  boost::algorithm::trim(ret);
+  if (ret.find("moves") == ret.npos)
+    ret += " moves";
+  ret += " " + move;
+  return ret;
+}
+
+bool gpsshogi::SearchNode::
+update(boost::function<void(std::string)> progress)
+{
+  if (! parent) {
+    progress(report().composeInfo(key.isPlayerOfTurn(osl::WHITE)));
+    return true;
+  }
+  return parent->update(parent_move, report(), progress);
+}
+
+uint64_t gpsshogi::SearchNode::
+recalculateNodeCount() const
+{
+  uint64_t sum = 0;
+  typedef successor_table_t::value_type pair_t;
+  BOOST_FOREACH(const pair_t& v, succ) 
+    sum += v.second->nodeCount();;
+  return sum;
+}
+
+bool gpsshogi::SearchNode::
+betterThan(int a, int b) const
+{
+  return osl::eval::betterThan(turn(), a, b);
+}
+
+int gpsshogi::SearchNode::
+infty() const
+{
+  return osl::eval::EvalTraits<osl::BLACK>::MAX_VALUE*playerToMul(turn());
+}
+int gpsshogi::SearchNode::
+winValue() const
+{
+  return usi_win_value*playerToMul(turn());
+}
+
+bool gpsshogi::SearchNode::
+update(const std::string& move, const InterimReport& child,
+       boost::function<void(std::string)> progress)
+{
+  main.node_count = recalculateNodeCount();
+  main.elapsed = std::max(main.elapsed, child.elapsed);
+  if (&report() == &main && ! pv().empty() && pv()[0] != move
+      && move != "other"
+      && ! isWinValue(abs(child.best_value)) // to determine solved
+      && ! betterThan(child.best_value, value()))
+    return false;
+  const int old_value = value();
+  std::string best_move = "", old_bestmove = bestMove();
+  main.best_value = -infty();
+  if (! moves.draw.empty()) {
+    main.best_value = draw_value;
+    best_move = *moves.draw.begin();
+    Logging::info("|"+path()+" has draw move " + best_move);
+  }
+  main.pv.clear();
+  // find maximum value among children
+  bool forced_win = false, solved_all = !probe.onGoing();
+  typedef successor_table_t::value_type pair_t;
+  uint64_t best_node_count = 0;
+  BOOST_FOREACH(const pair_t& v, succ) {
+    if (! v.second->isSolved())
+      solved_all = false;
+    if (v.second->pv().empty()
+	|| ! (betterThan(v.second->value(), main.best_value)
+	      || (v.second->value() == main.best_value
+		  && v.second->nodeCount() > best_node_count)))
+      continue;
+    main.best_value = v.second->value();
+    best_move = v.first;
+    best_node_count = v.second->nodeCount();
+    if (v.second->isSolved() && isWinValue(main.best_value)) {
+      forced_win = true;
+      solved_all = false;
+      break;
+    }
+  }
+  // retrieve pv
+  if (best_move != "") {
+    if (succ.count(best_move)) 
+      main.pv = succ[best_move]->pv();
+    if (best_move != "other")
+      main.pv.insert(main.pv.begin(), best_move);
+  }
+  // solved?
+  if (forced_win || solved_all)
+    solved = main;
+
+  // update parent
+  const int changed = value() - old_value;
+  if (parent) 
+    return changed && parent->update(parent_move, report(), progress);
+
+  // root
+  if (probe.start.value() > split_time.value())
+    return false;
+  const int report_threshold = usi_pawn_value/2;
+  if (old_bestmove != bestMove() || abs(changed) > report_threshold || isSolved()) {
+    progress(report().composeInfo(key.isPlayerOfTurn(osl::WHITE)));
+    return true;
+  }
+  return false;
+}
+
+void gpsshogi::SearchNode::
+prepareSplit()
+{
+  setWorking();
+  if (main.node_count < sub.node_count/2)
+    Logging::info("|"+path()+" node_count main < sub " + to_s(main.node_count)
+		  + " " + to_s(sub.node_count));
+  sub = main;
+  main = InterimReport();
+  split_time = osl::MilliSeconds::now();
+
+  BOOST_FOREACH(const std::string& move, probe.target)
+    if (succ.count(move)) {
+      SearchNodePtr node = succ[move];
+      assert(! node->leaf.working[0]);
+      if (node->leaf.working[1]) {
+	Logging::info("|node moved when mate solver working"
+		      + node->leaf.working[1]->idMark());
+	node->leaf.working[1].reset();
+      }
+      probe.probed[move] = node;
+      std::swap(node->main, node->sub);
+      probe.probed[move]->main = InterimReport();
+      succ.erase(move);
+    }
+  if (succ.count("other")) {
+    probe.probed["other"] = succ["other"];
+    succ.erase("other");
+  }
+}
+
+osl::Move gpsshogi::SearchNode::
+parseMove(const osl::HistoryState& state, std::string usi_move)
+{
+  if (usi_move == "other")
+    return osl::Move();
+  return osl::record::usi::strToMove(usi_move, state.state());
+}
+
+std::string gpsshogi::SearchNode::toCSA(const std::string& str) const
+{
+  std::vector<std::string> moves;
+  boost::algorithm::split(moves, str, boost::algorithm::is_any_of(" "));
+  BOOST_FOREACH(std::string& move, moves) {
+    const osl::Move osl_move = findMove(move);
+    if (osl_move.isNormal())
+      move = osl::record::csa::show(osl_move);
+  }
+  return join(moves, "");
+}
+
+std::string gpsshogi::SearchNode::
+toCSA(osl::HistoryState& state, std::string usi_moves_string,
+      int limit)
+{
+  boost::algorithm::trim(usi_moves_string);
+  boost::algorithm::trim_left(usi_moves_string);
+  if (usi_moves_string == "")
+    return "";
+  std::vector<std::string> string_moves;
+  boost::algorithm::split(string_moves, usi_moves_string,
+			  boost::algorithm::is_any_of(" "));
+  if (limit >= 0 && (int)string_moves.size() > limit)
+    string_moves.resize(limit);
+  std::vector<osl::Move> moves;
+  moves.reserve(string_moves.size());
+  bool error = false;
+  BOOST_FOREACH(const std::string& usi, string_moves) {
+    try {
+      osl::Move move = parseMove(state, usi);
+      if (! move.isNormal() && ! move.isPass())
+	break;
+      if (move.isNormal() && ! state.state().isValidMove(move))
+	throw std::runtime_error("not valid move "+to_s(move));
+      moves.push_back(move);
+      state.makeMove(move);      
+    }
+    catch (std::exception& e) {
+      error = true;
+      Logging::error("|toCSA failed "+usi_moves_string+" "+e.what()+" in \n"
+		     +to_s(state.state()));
+    }
+  }
+  BOOST_FOREACH(osl::Move move, moves) 
+    state.unmakeMove();
+  const std::string (*f)(osl::Move) = osl::record::csa::show;
+  std::transform(moves.begin(), moves.end(), string_moves.begin(), f);
+  return join(string_moves, "")+(error ? "csaerror" : "");
+}
+
+std::vector<std::string> gpsshogi::SearchNode::
+sortByProbe() const 
+{
+  std::vector<std::string> result = sortByTable(probe.probed);
+  BOOST_FOREACH(std::string move, moves.normal) {
+    if (succ.count(move) == 0 &&
+	std::count(result.begin(), result.end(), move) == 0)
+      result.push_back(move);
+  }
+  return result;
+}
+
+std::vector<std::string> gpsshogi::SearchNode::
+sortByTable(const successor_table_t& table) const
+{
+  std::vector<std::pair<int, std::string> > sorted;
+  sorted.reserve(table.size());
+  typedef successor_table_t::value_type pair_t;
+  BOOST_FOREACH(const pair_t& v, table) {
+    const int neg_preference = -v.second->value()*playerToMul(turn());
+    if (v.first == "other" && v.second->pv().empty()) {
+      Logging::info("|"+path()+" skipped other of empty pv");
+      continue;
+    }
+    const std::string move = v.first == "other"
+      ? v.second->pv()[0] : v.first;
+    if (move == "resign")
+      continue;
+    if (move == "pass" || move == "win") {
+      Logging::error("|sortByTable unexpected move " + move + ' ' + v.first);
+      continue;
+    }
+    sorted.push_back(std::make_pair(neg_preference, move));
+  }
+  std::sort(sorted.begin(), sorted.end());  
+  std::vector<std::string> ret;
+  ret.reserve(moves.usi.size());
+  for (size_t i=0; i<sorted.size(); ++i) {    
+    std::string move = sorted[i].second;
+    if (std::count(ret.begin(), ret.end(), move))
+      Logging::info("|"+path()+" duplicated moves "+move);
+    else
+      ret.push_back(move);
+  }
+  if (sorted.size() < 2)
+    Logging::info("|sortByTable " + to_s(sorted.size()) + ' ' + to_s(ret.size())
+		  +' '+to_s(moves.normal.size())+' '+to_s(moves.usi.size()));
+  return ret;
+}
+
+void gpsshogi::SearchNode::
+showStatus(std::ostream& os, osl::HistoryState& state,
+	   osl::MilliSeconds now, int indent)
+{
+  assert(state.state().turn() == turn());
+  const std::string spacer(indent*2, ' ');
+  const InterimReport& data = report();
+  os << spacer;
+  if (parent_move.find("other") == 0)
+    os << "others ";
+  else if (parent_move != "")
+    os << osl::record::csa::show(state.history().back());
+  else
+    os << "root";
+  os << ' ' << turn() << ' '
+	    << std::setw(5) << data.best_value*100/usi_pawn_value;
+  os << ' ' << toCSA(state, data.joinPV(), indent ? 4 : -1)
+     << " (" << to_s(data.pv.size()) << " " << to_s(data.depth_head) << ")"
+     << ' ' << nodeCount()/1000 << "k";
+  // os << ' ' << main.node_count << ' ' << sub.node_count;
+  if (data.owner >= 0)
+    os << " [" << data.owner << "]";
+  for (size_t i=0; i<leaf.working.size(); ++i)
+    if (leaf.working[i])
+      os << " w" << i << '=' << leaf.working[i]->id();
+  if (heuristic_cost)
+    os << " h=" << heuristic_cost;
+  if (hasScheduledSlave())
+    os << " res=" << scheduledSlave();
+  if (&data == &sub)
+    os << " sub";
+  else if (&data == &solved)
+    os << " solved";
+  if (! (split_time == osl::MilliSeconds()))
+    os << " " << (now - split_time).toSeconds() << "s";
+  os << "\n";
+  if (&data == &main && leaf.working[0] && leaf.working[0]->id() != data.owner)
+    Logging::warn("|worker inconsistent "+path()+' '
+		  +to_s(leaf.working[0]->id())+" != "+to_s(data.owner));
+
+  if (parent && isSolved())
+    return;
+  
+  typedef std::pair<int,int64_t> key_t;
+  typedef std::pair<key_t,SearchNodePtr> key_ptr_t;
+  std::vector<key_ptr_t> sorted;
+  sorted.reserve(succ.size());
+  typedef successor_table_t::value_type pair_t;
+  BOOST_FOREACH(const pair_t& v, succ) {
+    if (v.second->pv().empty())
+      continue;
+    const int neg_preference = -v.second->value()*playerToMul(turn());
+    const key_t key(neg_preference, -v.second->nodeCount());
+    sorted.push_back(std::make_pair(key, v.second));
+  }
+  std::sort(sorted.begin(), sorted.end());  
+  BOOST_FOREACH(const key_ptr_t& c, sorted) {
+    try {
+      std::string usi = c.second->parent_move;
+      const osl::Move move = (usi == "other")
+	? osl::Move() : parseMove(state, c.second->parent_move);
+      if (move.isNormal()) {
+	if (! state.state().isValidMove(move))
+	  throw std::runtime_error("invalid move "+to_s(move));
+	state.makeMove(move);
+      }
+      c.second->showStatus(os, state, now, indent+1);
+      if (move.isNormal())
+	state.unmakeMove();
+    }
+    catch (std::exception& e) {
+      Logging::error("|showStatus tree corruption "+c.second->parent_move+" "+e.what()+" in \n"
+		     +to_s(state.state()));
+    }
+  }
+  assert(state.state().turn() == turn());
+}
+
+void gpsshogi::SearchNode::
+stopSubTree(slave_set_t& stopped, slave_set_t& restart_cancelled,
+	    slave_set_t& waited)
+{
+  has_workers = false;
+  BOOST_FOREACH(UsiSlavePtr& slave, leaf.working) {
+    if (slave) {
+      if (slave->stop(id()))	   // node id
+	stopped.insert(slave->id()); // slave id
+      else
+	Logging::warn("|stop send failure"+slave->idMark());
+      slave.reset();
+    }
+  }
+  // clear data on this node
+  stopProbe(waited);
+  if (hasScheduledSlave()) {
+    restart_cancelled.insert(scheduledSlave());
+    resetScheduledSlave();
+  }
+  // recursively stop descendants
+  typedef successor_table_t::value_type value_type;
+  BOOST_FOREACH(value_type& c, succ)
+    if (c.second)
+      c.second->stopSubTree(stopped, restart_cancelled, waited);
+}
+
+void gpsshogi::SearchNode::
+stopProbe(slave_set_t& waited)
+{
+  const std::string path=this->path();
+  std::vector<std::string> ps, pp;
+  if (! probe.split_waiting.empty()) {
+    BOOST_FOREACH(UsiSlavePtr slave, probe.split_waiting) {
+      waited.insert(slave->id());
+      ps.push_back(to_s(slave->id()));
+    }
+    probe.split_waiting.clear();
+  }
+  if (! probe.probing.empty()) {
+    BOOST_FOREACH(int pid, probe.probing)
+      pp.push_back(to_s(pid));
+    probe.probing.clear();
+  }
+  if (! ps.empty() || ! pp.empty())
+    Logging::info("| stop "+path+(ps.empty() ? "" : " split_waiting "+join(ps, " "))
+		  +(pp.empty() ? "" : " probing "+ join(pp, " ")));
+}
+
+void gpsshogi::SearchNode::
+generateMoves()
+{
+  if (! moves.empty()) {
+    Logging::info("| moves already generated "+path());
+    return;
+  }
+  osl::UsiState usi_state;
+  usi_state.parseUsi(position);
+  osl::game_playing::GameState gstate(usi_state.initial_state);
+  BOOST_FOREACH(osl::Move m, usi_state.moves) 
+    gstate.pushMove(m);
+
+  osl::MoveVector normal, win, draw, loss;
+  gstate.generateMoves(normal, win, draw, loss);
+
+  const osl::NumEffectState& state= gstate.state();
+  const osl::MoveStack& history = gstate.moveHistory();
+  osl::progress::ml::NewProgress progress(state);
+  osl::MoveLogProbVector rmoves;
+
+  const osl::move_probability::StandardFeatureSet& feature_set
+    = osl::move_probability::StandardFeatureSet::instance();
+  osl::Move threatmate = osl::move_probability::StateInfo::findShortThreatmate
+    (state, history.lastMove());
+  osl::move_probability::StateInfo info(state, progress.progress16(),
+				   history, threatmate);
+  feature_set.generateLogProb(info, rmoves);
+
+  BOOST_FOREACH(osl::MoveLogProb m, rmoves) {
+    const std::string usi = osl::record::usi::show(m.move());
+    moves.all.push_back(m.move());
+    moves.usi.push_back(usi);
+    if (std::count(win.begin(), win.end(), m.move()))
+      moves.win.insert(usi);
+    else if (std::count(draw.begin(), draw.end(), m.move()))
+      moves.draw.insert(usi);
+    else if (std::count(loss.begin(), loss.end(), m.move()))
+      moves.loss.insert(usi);
+    else {
+      moves.normal.push_back(usi);
+      assert(state.inCheck() || ! m.move().ignoreUnpromote());
+      if (!state.inCheck() && m.move().hasIgnoredUnpromote()) {
+	osl::Move nopromote = m.move().unpromote();
+	std::string nopromote_usi = osl::record::usi::show(nopromote);
+	moves.all.push_back(nopromote);
+	moves.usi.push_back(nopromote_usi);
+	moves.nopromote.insert(nopromote_usi);
+      }
+    }
+  }
+
+  // Is there any simple winning move?
+  int drops_required;
+  if (osl::EnterKing::canDeclareWin(state, drops_required)) 
+    moves.win.insert("win");
+  else if (drops_required <= 10) {
+    heuristic_cost
+      = (11 - drops_required)*usi_pawn_value*playerToMul(turn())/2;
+    Logging::info("*near enter heuristic "+path()+" "+to_s(heuristic_cost));
+  }
+  if (moves.win.empty()) {
+    osl::NumEffectState s = usi_state.currentState();
+    osl::checkmate::FixedDepthSearcher solver(s);
+    osl::Move checkmate_move; 
+    if (solver.hasCheckmateMoveOfTurn(2, checkmate_move)
+	.isCheckmateSuccess())
+      moves.win.insert(osl::record::usi::show(checkmate_move));
+  }
+  if (! moves.win.empty() && solved.node_count == 0) {
+    solved.node_count = 1;
+    solved.best_value = winValue();
+    solved.pv.push_back(*moves.win.begin());
+    return;
+  }
+
+  // no legal moves => loss
+  if (moves.normal.empty() && ! moves.hasDraw()) {
+    solved.node_count = 1;
+    solved.best_value = -winValue();
+    solved.pv.clear();
+    solved.pv.push_back("resign");
+  }
+}
+
+std::string gpsshogi::SearchNode::
+path(const std::string& sofar) const
+{
+  std::string my_parent
+    = (parent_move == "other")
+    ? "(+i)" : (parent ? parent->toCSA(parent_move) : parent_move);
+  if (parent)
+    return parent->path(my_parent+sofar);
+  return my_parent+sofar;
+}
+
+void gpsshogi::SearchNode::
+searchInLeaf(boost::function<void(InterimReport)> progress,
+	     boost::function<void(InterimReport)> finish,
+	     int msec, UsiSlavePtr slave,
+	     slave_set_t& stopped_slave)
+{
+  if (hasWorker())
+    Logging::error("|searchInLeaf slave conflict "+path()
+		   +leaf.working[0]->idMark()+slave->idMark());
+  if (! succ.empty() || hasWorker()) {
+    slave_set_t restart_cancelled, waited;
+    stopSubTree(stopped_slave, restart_cancelled, waited);
+    std::string msg ="|searchInLeaf cleanup "+path()+' '+to_s(succ.size())
+		    +' '+to_s(stopped_slave.size())+" "
+      +to_s(restart_cancelled.size())+" "+to_s(waited.size());
+    if (!waited.empty() || !restart_cancelled.empty())
+      Logging::error(msg);
+    else
+      Logging::notice(msg);
+    succ.clear();
+  }
+  if (main.owner != -1 && main.owner != slave->id()) {
+    Logging::info("|ownership changed "+path()+" "+to_s(main.owner)
+		  +" =>"+slave->idMark());
+    main.owner = slave->id();
+  }
+  leaf.working[0] = slave;
+  slave->go(id(), position, ignoreMoves(), msec, progress, finish,
+	    playerToMul(turn())*draw_value);
+}
+
+void gpsshogi::SearchNode::
+runMate(boost::function<void(std::string)> finish,
+	int msec, UsiSlavePtr solver)
+{
+  if (leaf.working[1]) {
+    Logging::error("|run mate slave conflict "+path()
+		   +leaf.working[1]->idMark()+solver->idMark());
+    return;
+  }
+  leaf.working[1] = solver;
+  solver->goMate(id(), position, msec, finish);
+}
+
+std::string gpsshogi::SearchNode::ignoreMoves() const
+{
+  std::string ret = ignore_moves;
+  const MoveData *moves = (parent_move == "other")
+    ? (parent ? &parent->moves : 0)
+    : &this->moves;
+  if (parent) {
+    BOOST_FOREACH(std::string move, moves->draw)
+      ret += " " + move;
+    BOOST_FOREACH(std::string move, moves->loss)
+      ret += " " + move;
+    BOOST_FOREACH(std::string move, moves->nopromote)
+      ret += " " + move;
+  }
+  return ret == "" ? ret : ("ignore_moves" + ret);
+}
+
+int gpsshogi::SearchNode::depth8(int cur) const
+{
+  if (!parent || cur >= 8)
+    return cur;
+  return parent->depth8(cur+1);
+}
+
+uint64_t gpsshogi::SearchNode::
+nodeCountForMove(const std::string& move) const
+{
+  if (isSolved())
+    return std::max((uint64_t)1, nodeCount());
+  if (succ.count(move))
+    return succ.find(move)->second->nodeCount();
+  if (succ.count("other") && succ.find("other")->second->bestMove() == move)
+    return succ.find("other")->second->nodeCount();
+  return nodeCount();
+}
+
+// ;;; Local Variables:
+// ;;; mode:c++
+// ;;; c-basic-offset:2
+// ;;; End:
