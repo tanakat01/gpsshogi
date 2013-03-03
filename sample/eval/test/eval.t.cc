@@ -113,10 +113,7 @@ TEST_F(EvalTest, testStableOpenMidEndingEval)
   osl::eval::ml::OpenMidEndingEval::setUp();
   osl::progress::ml::NewProgress::setUp();
 
-  ASSERT_EQ(osl::progress::ml::NewProgress::maxProgress(), eval.progressMax());
-  std::cerr << "debug " << osl::progress::ml::NewProgress::maxProgress()
-	    << " " << eval.progressMax() << "\n";
-
+  ASSERT_EQ(osl::progress::ml::NewProgress::maxProgress(), eval.maxProgress());
   for (int i=0;i<(isShortTest ? 10 : 200) && (ifs >> file_name) ; i++)
   {
     if (file_name == "")
@@ -138,7 +135,7 @@ TEST_F(EvalTest, testStableOpenMidEndingEval)
 	eval.debug(state);
       }
       ASSERT_EQ(test_eval.openingValue(), eval.openingValue(state)) << state << m << " progress " << eval.progress(state)
-								    << " progress max " << eval.progressMax();
+								    << " progress max " << eval.maxProgress();
       ASSERT_EQ(test_eval.midgameValue(), eval.midgameValue(state)) << state << m;
 #ifdef EVAL_QUAD
       ASSERT_EQ(test_eval.midgame2Value(), eval.midgame2Value(state)) << state << m;
@@ -153,7 +150,7 @@ TEST_F(EvalTest, testStableOpenMidEndingEval)
 	stage_value[2] = eval.midgame2Value(state);
 	stage_value[3] = eval.endgameValue(state);
 	int flat = test_eval.progressIndependentValueAdjusted
-	  (eval.progressIndependentValue(state),progress,eval.progressMax());
+	  (eval.progressIndependentValue(state),progress,eval.maxProgress());
 	ASSERT_NEAR(test_eval.value(),
 		    eval.compose(flat, stage_value, progress),
 		    2.0) << state << m;
@@ -536,7 +533,7 @@ TEST_F(EvalTest, testStableProgressEval)
       state.makeMove(m);
       osl_eval.update(state, m);
       ASSERT_EQ(osl_eval.openingValue(), eval.openingValue(state)) << state << m << " progress " << eval.progress(state)
-								    << " progress max " << eval.progressMax();
+								    << " progress max " << eval.maxProgress();
       ASSERT_EQ(osl_eval.endgameValue(), eval.endgameValue(state)) << state << m;
       ASSERT_NEAR(osl_eval.value(), eval.eval(state), 2.0) << state << m;
     }
