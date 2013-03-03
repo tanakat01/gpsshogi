@@ -14,7 +14,7 @@ namespace gpsshogi
     ProgressEvalBase();
     ~ProgressEvalBase();
   public:
-    int progressMax() const;
+    int maxProgress() const;
     int progress(const NumEffectState &state) const;
     int progress(int progress_value) const;
 

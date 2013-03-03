@@ -66,6 +66,9 @@ bool rotate_record_mode;
 
 boost::scoped_ptr<RotateRecord> rotate_record;
 
+/** 進行度が後半まで分布するよう重みを加える */
+double force_progress;
+
 int main(int argc, char **argv)
 {
   nice(20);
@@ -201,6 +204,9 @@ int main(int argc, char **argv)
     ("priority-record-text",
      po::value<std::string>(&priority_record_text)->default_value(""),
      "specify a filename contaiting record ids that will be given priority when --record-coverage x < 100.")
+    ("force-progress",
+     po::value<double>(&force_progress)->default_value(0.0),
+     "experimental feature only for effectprogress")
     ("help", "produce help message")
     ;
 
@@ -284,6 +290,8 @@ static int position_randomness = 1;
 valarray_t gradient[MaxThreads], Hv[MaxThreads], v_for_Hv;
 stat::Average errors[MaxThreads];
 boost::scoped_ptr<Histogram> progress_count[MaxThreads];
+boost::scoped_ptr<Histogram> progress_count_prev;
+vector<int> progress_count_sum;
 /** feature の出現率 */
 valarray_t frequency[MaxThreads];
 /** feature の出現回数 */
@@ -295,6 +303,29 @@ long long total[MaxThreads];
 /** 監視対象の重み */
 vector<int> watch_list;
 
+void init_progress_count()
+{
+  for (size_t i=0; i<num_cpus; ++i)
+    progress_count[i].reset(new Histogram(1, my_eval->maxProgress()));
+}
+void merge_progress_count()
+{
+  progress_count_prev.reset(new Histogram(1, my_eval->maxProgress()));
+  for (size_t i=0; i<num_cpus; ++i)
+    progress_count_prev->merge(*progress_count[i]);
+  progress_count_sum.resize(my_eval->maxProgress());
+  for (int i=0; i<my_eval->maxProgress(); ++i) {
+    progress_count_sum[i] = progress_count_prev->frequency(i);
+    if (i>0)
+      progress_count_sum[i] += progress_count_sum[i-1];
+  }
+}
+void write_progress_count(const std::string& text_name)
+{
+  std::ofstream os(text_name.c_str());
+  progress_count_prev->show(os);
+}
+
 struct ProcessPVBase
 {
   int thread_id, min_count;
@@ -305,8 +336,11 @@ struct ProcessPVBase
   virtual ~ProcessPVBase() {}
   void operator()() const;
   virtual void beginPosition(double turn_coef, MoveData& selected) const {}
+  virtual void beginPositionProgress(double turn_coef, MoveData& selected) const {}
   virtual void processInstance(double turn_coef, MoveData& selected, MoveData& sibling,
 			       double weight, double progress) const=0;
+  virtual void processInstanceProgress(double turn_coef, MoveData& selected, MoveData& sibling,
+				       double weight, double progress) const {}
   virtual void endPosition() const {}
   virtual void finishRecord() const {}
 };
@@ -355,14 +389,30 @@ void ProcessPVBase::operator()() const
     assert(has_best_move);
     if (!has_best_move)
       return;
-    MoveData selected, sibling;
-    Analyzer::analyzeLeaf(state, pv, *my_eval, selected);
+    MoveData selected, sibling, progress_selected, progress_sibling;
+    // analyze_leaf
+    {
+      NumEffectState leaf_state(state);
+      Analyzer::makeLeaf(leaf_state, pv);
+      my_eval->features(leaf_state, selected);
+      if (force_progress)
+	my_eval->featuresProgress(leaf_state, progress_selected);	
+    }
     const int turn_coef = (state.turn() == BLACK) ? 1 : -1;
     beginPosition(turn_coef, selected);
+    if (force_progress)
+      beginPositionProgress(turn_coef, progress_selected);
     int num_sibling = 0;
     while (pr.readPv(pv)) {
       ++num_pv; ++num_sibling;
-      Analyzer::analyzeLeaf(state, pv, *my_eval, sibling);
+      // analyze_leaf
+      {
+	NumEffectState leaf_state(state);
+	Analyzer::makeLeaf(leaf_state, pv);
+	my_eval->features(leaf_state, sibling);
+	if (force_progress)
+	  my_eval->featuresProgress(leaf_state, progress_sibling);	
+      }
       double progress = 1.0*cur_position/moves.size(); // [0,1]
       double weight = weight_midgame ? (1.0 - abs(0.5-progress)) : 1.0;
       if (weight_winner && moves.size() < 256 
@@ -373,6 +423,9 @@ void ProcessPVBase::operator()() const
         weight *= 5;
       }
       processInstance(turn_coef, selected, sibling, weight, progress);
+      if (force_progress)
+	processInstanceProgress(turn_coef, progress_selected,
+				progress_sibling, weight, progress);
     }
     endPosition();
   }
@@ -446,7 +499,10 @@ struct ProcessPV : public ProcessPVBase
   {
   }
   void beginPosition(double turn_coef, MoveData& selected) const;
+  void beginPositionProgress(double turn_coef, MoveData& selected) const;
   void processInstance(double, MoveData&, MoveData&, double, double) const;
+  void processInstanceProgress(double turn_coef, MoveData& selected, MoveData& sibling,
+			       double weight, double progress) const;
   void endPosition() const;
 };
 
@@ -458,6 +514,20 @@ void ProcessPV::beginPosition(double turn_coef, MoveData& selected) const {
   this->selected = selected;
   adot = ValarrayUtil::dot(this->selected.diffs, w, count, min_count);
 #endif
+}
+
+void ProcessPV::beginPositionProgress(double turn_coef, MoveData& selected) const { 
+  if (force_progress) {
+    // progress_count[thread_id]->add(selected.progress);
+    sparse_vector_t empty_a;
+    double agsum_dummy;
+    double progress = ValarrayUtil::dot(selected.diffs, w, count, min_count);
+    double error = std::max(0.0, my_eval->maxProgress()/scaling_factor-progress);
+    HingeLoss::addGradientSep(w, error, empty_a,
+			      selected.diffs, -1, count, min_count,
+			      gradient[thread_id], agsum_dummy, force_progress);
+    errors[thread_id].add(error*force_progress);
+  }
 }
 
 void ProcessPV::endPosition() const
@@ -537,6 +607,21 @@ void ProcessPV::processInstance(double turn_coef, MoveData& selected, MoveData& 
   }
 #endif
   errors[thread_id].add(loss);
+}
+
+void ProcessPV::processInstanceProgress(double turn_coef, MoveData& selected, MoveData& sibling, double instance_weight, double progress) const
+{
+  if (force_progress) {
+    // progress_count[thread_id]->add(sibling.progress);
+    sparse_vector_t empty_a;
+    double agsum_dummy;
+    double progress = ValarrayUtil::dot(sibling.diffs, w, count, min_count);
+    double error = std::max(0.0, my_eval->maxProgress()/scaling_factor-progress);
+    HingeLoss::addGradientSep(w, error, empty_a,
+			      sibling.diffs, -1, count, min_count,
+			      gradient[thread_id], agsum_dummy, force_progress);
+    errors[thread_id].add(error*force_progress);
+  }
 }
 
 /* ------------------------------------------------------------------------- */
@@ -670,9 +755,9 @@ void count_all()
     count_by_record[i].resize(my_eval->dimension());
     count_by_record[i] = 0.0;
   }
+  init_progress_count();
   boost::ptr_vector<boost::thread> threads;
   for (size_t i=0; i<num_cpus; ++i) {
-    progress_count[i].reset(new Histogram(1, my_eval->progressMax()));
     threads.push_back(new boost::thread(ProcessPVCount(i)));
   }
   for (size_t i=0; i<num_cpus; ++i) {
@@ -682,8 +767,8 @@ void count_all()
     frequency[0] += frequency[i];
     total[0] += total[i];
     count_by_record[0] += count_by_record[i];
-    progress_count[i]->merge(*progress_count[i]);
   }
+  merge_progress_count();
   count.resize(frequency[0].size());
   copy(&frequency[0][0], &frequency[0][0]+frequency[0].size(), count.begin());
   frequency[0] /= total[0];
@@ -716,6 +801,7 @@ void count_all()
 static double eta = 1e-9;
 void learn(valarray_t& w)
 {
+  valarray_t old_w = w;
   boost::scoped_ptr<L1BallBase> solver;
   if (smd)
     solver.reset(new GradientDescentSMD);
@@ -726,7 +812,7 @@ void learn(valarray_t& w)
     solver.reset(l);
   }
   solver->setMeanAbsWeight(lambda);
-  solver->setTolerance(1e-4);
+  solver->setTolerance(1e-8);
   solver->setEta0(eta);
   solver->setEtaIncrement(eta_increment);
   solver->setMaxIteration(num_iteration_internal);
@@ -734,6 +820,8 @@ void learn(valarray_t& w)
   eta = L1Ball::l1norm(solver->lastEta())/solver->lastEta().size()/2.0;
   std::cerr << " finished " << solver->lastError() << " " << eta
 	    << "(" << solver->lastEta().max() << ")" << "\n";
+  old_w -= w;
+  std::cerr << "changed " << old_w.min() << ' ' << old_w.max() << "\n";
 }
 
 struct AggregateStream
@@ -949,9 +1037,7 @@ void analyze(const std::string& output_prefix,
       // write progress histogram
       std::ostringstream ss;
       ss << output_prefix << eval_type + "-progress-histogram-" << i << ".txt";
-      std::string text_name = ss.str();
-      std::ofstream os(text_name.c_str());
-      progress_count[0]->show(os);
+      write_progress_count(ss.str());
     }
     if (! watch_list.empty()) {
       os << " watch list\n";

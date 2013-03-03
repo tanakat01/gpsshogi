@@ -97,6 +97,10 @@ void gpsshogi::Eval::features(const NumEffectState& state, MoveData& out) const
   features(state, out, 0);
 }
 
+void gpsshogi::Eval::featuresProgress(const NumEffectState&, MoveData&) const
+{
+}
+
 /* ------------------------------------------------------------------------- */
 
 gpsshogi::

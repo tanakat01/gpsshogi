@@ -107,7 +107,7 @@ double gpsshogi::LogLoss::addGradientSep(const valarray_t& w, double adot, const
   assert(y == 1 || y == -1);
   assert(margin >= 0.0);
   // x = b-a
-  assert(abs(dot(a, w, frequency, min_frequency) - adot) < 0.01);
+  assert(a.empty()||abs(dot(a, w, frequency, min_frequency) - adot) < 0.01);
   assert(gradient.size() == w.size());
   const double d = dot(b, w, frequency, min_frequency) - adot;
   const double B = -y*d + margin, A = exp(B), err = log(1.0+A);
@@ -236,7 +236,7 @@ addGradientSep(const valarray_t& w, double adot, const sparse_vector_t& a,
   const double y = -turn_coef;
   assert(y == 1 || y == -1);
   // x = b-a
-  assert(abs(dot(a, w, frequency, min_frequency) - adot) < 0.01);
+  assert(a.empty()||abs(dot(a, w, frequency, min_frequency) - adot) < 0.01);
   assert(gradient.size() == w.size());
   const double d = dot(b, w, frequency, min_frequency) - adot;
   const double B = y*d - margin, err = 1.0/(1.0+exp(B)), A = err*(1.0-err);
@@ -318,7 +318,7 @@ addGradientSep(const valarray_t& w, double adot, const sparse_vector_t& a,
   const double y = -turn_coef;
   assert(y == 1 || y == -1);
   // x = b-a
-  assert(abs(dot(a, w, frequency, min_frequency) - adot) < 0.01);
+  assert(a.empty()||abs(dot(a, w, frequency, min_frequency) - adot) < 0.01);
   assert(gradient.size() == w.size());
   const double d = dot(b, w, frequency, min_frequency) - adot;
   const double err = margin-y*d;
@@ -354,7 +354,7 @@ addGradientSep(const valarray_t& w, double adot, const sparse_vector_t& a,
   const double y = -turn_coef;
   assert(y == 1 || y == -1);
   // x = b-a
-  assert(abs(dot(a, w, frequency, min_frequency) - adot) < 0.01);
+  assert(a.empty()||abs(dot(a, w, frequency, min_frequency) - adot) < 0.01);
   assert(gradient.size() == w.size());
   const double d = dot(b, w, frequency, min_frequency) - adot;
   const double B = y*d - margin;

@@ -70,8 +70,10 @@ namespace gpsshogi
     virtual EvalValueStack *newStack(const NumEffectState& state)=0;
     virtual void features(const NumEffectState&, MoveData&, int offset) const=0;
     void features(const NumEffectState& state, MoveData& out) const;
+    /** 進行度に対する偏微分 */
+    virtual void featuresProgress(const NumEffectState&, MoveData&) const;
     virtual int roundUp() const { return 0; }
-    virtual int progressMax() const { return 1; }
+    virtual int maxProgress() const { return 1; }
   };
 
   typedef osl::eval::ml::Weights Weights;

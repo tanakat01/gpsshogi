@@ -25,7 +25,7 @@ namespace gpsshogi
     void addFinished();
     size_t legacyOneDim() const { return legacy_one_dim; }
   public:
-    int progressMax() const;
+    int maxProgress() const;
     int progress(const NumEffectState &state) const;
     int progress(int progress_value) const;
 
@@ -93,7 +93,7 @@ namespace gpsshogi
 
     int compose(int flat, MultiInt value, int progress) const
     {
-      return compose(flat, value, progress, progressMax(), progress_max_16);
+      return compose(flat, value, progress, maxProgress(), progress_max_16);
     }
     static int compose(int flat, MultiInt value, int progress, int progress_max,
 		       bool progress_max_16)
@@ -170,7 +170,7 @@ namespace gpsshogi
     OslOpenMidEnding();
     ~OslOpenMidEnding();
 
-    int progressMax() const;
+    int maxProgress() const;
     int progress(const NumEffectState &state) const;
     int progress(int progress_value) const;
 

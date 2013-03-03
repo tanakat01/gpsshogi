@@ -40,7 +40,7 @@ ProgressEvalBase::~ProgressEvalBase()
 {
 }
 
-int gpsshogi::ProgressEvalBase::progressMax() const
+int gpsshogi::ProgressEvalBase::maxProgress() const
 {
   return 16;
 }
@@ -108,7 +108,7 @@ ProgressEvalBase::newStack(const NumEffectState& state)
 int gpsshogi::
 ProgressEvalBase::pawnValue() const
 {
-  const int scale = progressMax();
+  const int scale = maxProgress();
   return 128 * scale;
 }
 

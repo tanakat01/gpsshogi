@@ -62,7 +62,7 @@ OpenMidEndingBase::addFinished()
   }
 }
 
-int gpsshogi::OpenMidEndingBase::progressMax() const
+int gpsshogi::OpenMidEndingBase::maxProgress() const
 {
   if (progress_max_16)
     return 16;
@@ -210,7 +210,7 @@ int gpsshogi::
 OpenMidEndingBase::pawnValue() const
 {
 #ifdef EVAL_QUAD
-  const int progress_max = progressMax();
+  const int progress_max = maxProgress();
   const int c0 = progress_max/3, c1 = c0*2, w2 = progress_max - c1;
   int c0_c = c0, w2_c = w2;
   if (! progress_max_16) {
@@ -219,7 +219,7 @@ OpenMidEndingBase::pawnValue() const
   }
   const int scale = c0_c * w2;
 #else
-  const int scale = progressMax();
+  const int scale = maxProgress();
 #endif
   return 128.0 * scale;
 }
@@ -294,7 +294,7 @@ int gpsshogi::
 OpenMidEndingBase::eval(const NumEffectState& state) const
 {
   // TODO: optimize this to use "tri" more effectively.
-  const int progress_max = progressMax();
+  const int progress_max = maxProgress();
   const int progress = this->progress(state);
 #ifdef EVAL_QUAD
   const int c0 = progress_max/3, c1 = c0*2, w2 = progress_max - c1;
@@ -460,7 +460,7 @@ OpenMidEndingBase::features(const NumEffectState& state,
 			    MoveData& data, int offset) const
 {
   osl::vector<std::pair<int,double> >& out = data.diffs;
-  const int progress_max = progressMax();
+  const int progress_max = maxProgress();
   const osl::progress::ml::NewProgress raw_progress(state);
   const int progress = this->progress(raw_progress.progress());
 #ifdef EVAL_QUAD
@@ -1077,7 +1077,7 @@ OslOpenMidEnding::~OslOpenMidEnding()
 {
 }
 
-int gpsshogi::OslOpenMidEnding::progressMax() const
+int gpsshogi::OslOpenMidEnding::maxProgress() const
 {
   return progress::ml::NewProgress::maxProgress();
 }
@@ -1145,7 +1145,7 @@ OslOpenMidEnding::newStack(const NumEffectState& state)
 int gpsshogi::
 OslOpenMidEnding::pawnValue() const
 {
-  const int scale = progressMax();
+  const int scale = maxProgress();
   return 128 * scale;
 }
 
@@ -1252,7 +1252,7 @@ void gpsshogi::
 OslOpenMidEnding::features(const NumEffectState& state, MoveData& out,
 			   int offset) const
 {
-  assert(stable_eval->progressMax() == progressMax());
+  assert(stable_eval->maxProgress() == maxProgress());
   stable_eval->features(state, out, offset);
 }
 
