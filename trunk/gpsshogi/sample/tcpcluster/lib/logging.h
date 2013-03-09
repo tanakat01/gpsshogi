@@ -30,6 +30,7 @@ namespace gpsshogi
     static void udpLine(std::string log);
     static void enableSlaveUdp(bool enable);
     static void slaveUdp(const std::string& name, std::string msg);
+    static void flush();
     static void quit();
     static std::string makeAndSetNewDirectory();
     static std::string path() { return directory+"/"; }

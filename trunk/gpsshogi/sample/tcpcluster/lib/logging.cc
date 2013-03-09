@@ -176,6 +176,14 @@ Logging::slaveUdp(const std::string& name, std::string msg)
 }
 
 void gpsshogi::
+Logging::flush()
+{
+  boost::mutex::scoped_lock lk(log_mutex);
+  if (os)
+    *os << std::flush;
+}
+
+void gpsshogi::
 Logging::quit()
 {
   boost::mutex::scoped_lock lk(log_mutex);
