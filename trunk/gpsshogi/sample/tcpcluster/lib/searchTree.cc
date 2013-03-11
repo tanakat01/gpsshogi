@@ -168,7 +168,7 @@ probeProgress(UsiSlavePtr slave, std::string node_id, InterimReport report)
 		   + slave->idMark());
     return;
   }
-  node->sub.set(node->turn(), report);
+  node->main.set(node->turn(), report);
   if (node->update(progress)
       && last_report.elapsedSeconds() > probe_msec*5.0/1000) {
     logStatus();
@@ -337,10 +337,15 @@ go(int id, const std::string& position,
     new_status.msec_max = seconds_max*1000;
   }
   BOOST_FOREACH(UsiSlavePtr slave, slaves) {
-    all_slave.insert(slave->id());
-    if (scheduled_slave.count(slave->id()) == 0
-	&& restart_other_waiting.count(slave->id()) == 0)
-      current_idle.insert(slave);
+    if (all_slave.insert(slave->id()).second) {
+      if (scheduled_slave.count(slave->id()) == 0 
+	  && restart_other_waiting.count(slave->id()) == 0) {
+	// these conditions should be true as slave->id() is unique
+	current_idle.insert(slave);
+      }
+      else
+	Logging::error("*inconsistency in slave id "+to_s(slave->id()));
+    }
   }
   history.push_back(new_status);
   this->ponder = config.allow_ponder;
@@ -493,7 +498,7 @@ selectIdle(std::set<UsiSlavePtr>& idle)
 void gpsshogi::SearchTree::
 startThinking()
 {
-  Logging::info("*start thinking\n");
+  Logging::info("*start thinking\n", true);
   std::vector<UsiSlavePtr> slaves = idleSlaves();
   if (slaves.empty()) {
     task_queue.push_back(Think);
@@ -644,11 +649,14 @@ probeAndSplit(SearchNode& node, std::vector<UsiSlavePtr> slaves)
 }
 
 std::string gpsshogi::SearchTree::
-fancyString(const SearchNode& node, const std::vector<std::string>& moves, size_t size_limit)
+fancyString(const SearchNode& node, const std::vector<std::string>& moves, size_t size_limit, const std::vector<int> *evals)
 {
   std::string leaves;
-  for (size_t i=0; i<std::min(moves.size(), size_limit); ++i)
+  for (size_t i=0; i<std::min(moves.size(), size_limit); ++i) {
     leaves += node.toCSA(moves[i]);
+    if (evals && i < evals->size())
+      leaves += "("+to_s((*evals)[i])+")";
+  }
   if (moves.size() > size_limit)
     leaves += "...";
   return leaves;
@@ -681,7 +689,8 @@ void gpsshogi::SearchTree::splitTree(SearchNode& node)
   node.prepareSplit();
   searching().last_tree_change = node.split_time;
   std::vector<UsiSlavePtr> slaves;
-  std::vector<std::string> moves = node.sortByProbe();
+  std::vector<int> evals;
+  std::vector<std::string> moves = node.sortByProbe(&evals);
   {
     std::string msg
       = "*split " + path + " " + to_s((node.split_time - started()).value())
@@ -706,7 +715,7 @@ void gpsshogi::SearchTree::splitTree(SearchNode& node)
       slaves.erase(std::unique(slaves.begin(), slaves.end()), slaves.end());
     }  
 
-    msg += " "+fancyString(node, moves, slaves.size());
+    msg += " "+fancyString(node, moves, slaves.size(), &evals);
     Logging::info(msg);
     if (! node.parent) {
       logStatus();
@@ -816,7 +825,7 @@ logStatus(const std::string& filename)
     return;
   std::ostringstream ss;
   showStatus(ss);
-  Logging::info(ss.str());
+  Logging::info(ss.str(), true);
   if (filename != "") {
     std::ofstream os((Logging::path()+filename).c_str());
     os << ss.str();

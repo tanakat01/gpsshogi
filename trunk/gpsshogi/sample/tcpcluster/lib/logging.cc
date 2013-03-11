@@ -8,6 +8,7 @@
 #include <boost/bind/bind.hpp>
 #include <boost/thread/mutex.hpp>
 #include <boost/asio/ip/udp.hpp>
+#include <boost/asio/strand.hpp>
 #include <boost/foreach.hpp>
 #include <boost/filesystem/operations.hpp>
 #include <iostream>
@@ -23,6 +24,7 @@ static boost::asio::io_service *log_queue = 0;
 static boost::scoped_ptr<boost::asio::ip::udp::socket> udp_socket;
 static boost::scoped_ptr<boost::asio::ip::udp::endpoint> udp_endpoint;
 static bool slave_udp = false;
+static boost::scoped_ptr<boost::asio::strand> log_strand;
 std::string gpsshogi::Logging::directory = ".";
 
 void gpsshogi::
@@ -34,6 +36,10 @@ void gpsshogi::
 Logging::setQueue(boost::asio::io_service& queue)
 {
   log_queue = &queue;
+  if (log_queue)
+    log_strand.reset(new boost::asio::strand(*log_queue));
+  else
+    log_strand.reset();
 }
 
 const std::string gpsshogi::
@@ -92,7 +98,8 @@ Logging::schedule(const std::string& msg,
 		  bool to_file, bool important)
 {
   if (log_queue && !debug)
-    log_queue->post(boost::bind(&Logging::writeLineTo, msg, to_file, important));
+    log_queue->post(log_strand->wrap(boost::bind(&Logging::writeLineTo,
+						 msg, to_file, important)));
   else
     Logging::writeLineTo(msg, to_file, important);
 }

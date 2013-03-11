@@ -416,25 +416,32 @@ toCSA(osl::HistoryState& state, std::string usi_moves_string,
 }
 
 std::vector<std::string> gpsshogi::SearchNode::
-sortByProbe() const 
+sortByProbe(std::vector<int> *evals) const 
 {
-  std::vector<std::string> result = sortByTable(probe.probed);
+  std::vector<std::string> result
+    = sortByTable(probe.probed, evals);
   BOOST_FOREACH(std::string move, moves.normal) {
     if (succ.count(move) == 0 &&
-	std::count(result.begin(), result.end(), move) == 0)
+	std::count(result.begin(), result.end(), move) == 0) {
       result.push_back(move);
+      if (evals)
+	evals->push_back(0);
+    }
   }
   return result;
 }
 
 std::vector<std::string> gpsshogi::SearchNode::
-sortByTable(const successor_table_t& table) const
+sortByTable(const successor_table_t& table, std::vector<int> *evals) const
 {
+  if (evals)
+    evals->clear();
   std::vector<std::pair<int, std::string> > sorted;
   sorted.reserve(table.size());
   typedef successor_table_t::value_type pair_t;
+  const int sign = playerToMul(turn());
   BOOST_FOREACH(const pair_t& v, table) {
-    const int neg_preference = -v.second->value()*playerToMul(turn());
+    const int neg_preference = -v.second->value()*sign;
     if (v.first == "other" && v.second->pv().empty()) {
       Logging::info("|"+path()+" skipped other of empty pv");
       continue;
@@ -456,8 +463,11 @@ sortByTable(const successor_table_t& table) const
     std::string move = sorted[i].second;
     if (std::count(ret.begin(), ret.end(), move))
       Logging::info("|"+path()+" duplicated moves "+move);
-    else
+    else {
       ret.push_back(move);
+      if (evals)
+	evals->push_back(-sorted[i].first*sign);
+    }
   }
   if (sorted.size() < 2)
     Logging::info("|sortByTable " + to_s(sorted.size()) + ' ' + to_s(ret.size())

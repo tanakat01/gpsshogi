@@ -133,7 +133,7 @@ namespace gpsshogi
     {
       return !isLeaf() && (succ.count(bestMove()) == 0) && (bestMove() != ""); 
     }
-    std::vector<std::string> sortByProbe() const;
+    std::vector<std::string> sortByProbe(std::vector<int> *evals=0) const;
     std::vector<std::string> sortBySearchValue() const
     {
       return sortByTable(succ);
@@ -185,7 +185,7 @@ namespace gpsshogi
   private:
     SearchNode *find(const std::vector<std::string>& moves, size_t cur);
     void stopProbe(slave_set_t& waited);
-    std::vector<std::string> sortByTable(const successor_table_t& table) const;
+    std::vector<std::string> sortByTable(const successor_table_t& table, std::vector<int> *evals=0) const;
     static int draw_value;
   };
 }

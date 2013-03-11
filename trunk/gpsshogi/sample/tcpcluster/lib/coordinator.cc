@@ -27,7 +27,7 @@ Coordinator(UpStream *u, int e, int p, const std::string& udp_dst,
     boost::filesystem::create_directory(slave_log_dir);
   
   u->bind(*this, search_io);
-  Logging::setQueue(search_io);
+  Logging::setQueue(slave_io);
   Logging::rebind(log_file.get());
   if (udp_dst != "")
     Logging::startUdpLogging(udp_dst, slave_io);
