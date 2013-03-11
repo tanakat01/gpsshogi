@@ -194,8 +194,7 @@ handleOptions(const boost::system::error_code& ec)
     if (is >> option >> name) {
       if (option == "id" && name == "name" && getline(is, client_name)) {
 	Logging::info("$connection from " + to_s(socket.remote_endpoint())
-		      + idMark() + client_name);
-	Logging::flush();
+		      + idMark() + client_name, true);
       }
       else if ((option == "option" && name == "name" && is >> key >> type)
 	  && type == "type") {

@@ -1,6 +1,7 @@
 #include "coordinator.h"
 #include "csaServer.h"
 #include "usiSlave.h"
+#include "slaveManager.h"
 #include <boost/asio.hpp>
 #include <boost/bind.hpp>
 #include <boost/algorithm/string/trim.hpp>
@@ -44,7 +45,7 @@ int main(int argc, char **argv)
   int parallel_io, slave_tlp;
   bool slave_udp_log = false;
   std::string udp_log = "", slave_log_dir="", multi_login_config,
-    mate_solver_key;
+    mate_solver_key, accept_multi_slaves;
 
   namespace po = boost::program_options;
   po::options_description options("Options");
@@ -106,6 +107,9 @@ int main(int argc, char **argv)
     ("mate-solver-key", 
      po::value<std::string>(&mate_solver_key)->default_value("gpsshogi"),
      "if a slave's `id name' contains this keyword, the server treat him as a mate solver")
+    ("accept-multiple-slaves-filename",
+     po::value<std::string>(&accept_multi_slaves)->default_value(""),
+     "filename of ip address where multiple slaves may login from, even when slave-tlp == 0")
     ("help,h", "produce help message")
     ;
   po::variables_map vm;
@@ -153,6 +157,9 @@ int main(int argc, char **argv)
       config.password = "os4QRTvls";
     }
   }
+
+  if (accept_multi_slaves != "")
+    gpsshogi::SlaveManager::acceptMultipleSlaves(accept_multi_slaves);
 
   // option upstream(tcp or stdio), threading  
   gpsshogi::Coordinator world

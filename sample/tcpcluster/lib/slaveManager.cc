@@ -3,12 +3,14 @@
 #include "slaveManager.h"
 #include "tcpcluster.h"
 #include "logging.h"
+#include "osl/misc/carray.h"
 #include <boost/algorithm/string/join.hpp>
 #include <boost/bind/bind.hpp>
 #include <boost/date_time/posix_time/posix_time.hpp>
 #include <boost/range/iterator_range.hpp>
 #include <boost/foreach.hpp>
 #include <iostream>
+#include <fstream>
 using namespace boost::asio::ip;
 gpsshogi::SlaveManager::
 SlaveManager(boost::asio::io_service &i,
@@ -46,6 +48,22 @@ sourceAlreadyUsed(const boost::asio::ip::address& address) const
   return false;
 }
 
+static std::vector<std::string> accept_multiple_slaves;
+void gpsshogi::SlaveManager::
+acceptMultipleSlaves(const std::string& filename) 
+{
+  std::ifstream is(filename.c_str());
+  std::string ip;
+  while (is >> ip)
+    accept_multiple_slaves.push_back(ip);
+}
+bool gpsshogi::SlaveManager::
+allowMultipleLogin(const boost::asio::ip::address& address) 
+{
+  return std::count(accept_multiple_slaves.begin(),
+		    accept_multiple_slaves.end(), gpsshogi::to_s(address));
+}
+
 void gpsshogi::SlaveManager::
 handleAccept(const boost::system::error_code& ec,
 	     UsiSlavePtr slave)
@@ -60,7 +78,8 @@ handleAccept(const boost::system::error_code& ec,
   usi_queue.post(boost::bind(&SlaveManager::newAccept, this));
   boost::asio::ip::address address
     = slave->socket.remote_endpoint().address();
-  if (slave_tlp == 0 && sourceAlreadyUsed(address)) {
+  if (slave_tlp == 0 && sourceAlreadyUsed(address)
+      && ! allowMultipleLogin(address)) {
     Logging::error("%accept refused as "+ to_s(address)+" already used.  "
 		   + "give slave_tlp>=1 to skip this test.");
     return;
@@ -121,7 +140,8 @@ addActiveSlaveInQueue(UsiSlavePtr slave)
   // must be called within usi_queue::run
   boost::asio::ip::address address
     = slave->socket.remote_endpoint().address();
-  if (slave_tlp == 0 && sourceAlreadyUsed(address)) {
+  if (slave_tlp == 0 && sourceAlreadyUsed(address)
+      && ! allowMultipleLogin(address)) {
     Logging::error("%connection refused as "+ to_s(address)+" already used.  "
 		   + "give slave_tlp>=1 to skip this test.");
     slave->prepareQuit();
@@ -152,7 +172,7 @@ addActiveMateSolverInQueue(UsiSlavePtr slave)
     slave->prepareQuit();
     return;
   }
-  Logging::info("%mate solver from "+ to_s(address)+slave->idMark());
+  Logging::info("%mate solver from "+ to_s(address)+slave->idMark(), true);
   active_mate.push_back(slave);
   ++num_slave;
   boost::mutex::scoped_lock lk(mutex);
@@ -165,7 +185,8 @@ waitSlaves(int number)
   boost::mutex::scoped_lock lk(mutex);
   while ((int)(active.size()+active_mate.size())-dead_slave.size() < number
 	 || active.empty()) {
-    Logging::info("%waiting clients " + to_s(active.size()) + " < " + to_s(number));
+    Logging::info("%waiting clients " + to_s(active.size()) + " < " + to_s(number),
+		  true);
     condition.wait(mutex);
   }
 }
@@ -203,7 +224,7 @@ void gpsshogi::SlaveManager::
 showStatus(std::ostream& os)
 {
   if (quitting) {
-    Logging::info("%quitting");
+    Logging::info("%quitting", true);
     return;
   }
   std::vector<std::pair<int,UsiSlavePtr> > slaves;
