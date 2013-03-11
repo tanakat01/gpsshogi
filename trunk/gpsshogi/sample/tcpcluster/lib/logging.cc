@@ -80,10 +80,10 @@ Logging::notice(const std::string& msg)
 }
 
 void gpsshogi::
-Logging::info(const std::string& msg)
+Logging::info(const std::string& msg, bool important)
 {
   const std::string now = time();
-  schedule(now + " info " + msg, log_queue, os);
+  schedule(now + " info " + msg, log_queue, os, important);
 }
 
 void gpsshogi::
@@ -173,14 +173,6 @@ Logging::slaveUdp(const std::string& name, std::string msg)
     udp_socket->send_to(boost::asio::buffer(line.c_str(), line.length()),
 			*udp_endpoint, 0, ignored_error);
   }
-}
-
-void gpsshogi::
-Logging::flush()
-{
-  boost::mutex::scoped_lock lk(log_mutex);
-  if (os)
-    *os << std::flush;
 }
 
 void gpsshogi::

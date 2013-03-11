@@ -53,6 +53,9 @@ namespace gpsshogi
     void periodic();
     int slavesEstimated() const { return num_slave; }
 
+    static void acceptMultipleSlaves(const std::string& filename);
+    bool allowMultipleLogin(const boost::asio::ip::address& address);
+
     mutable boost::mutex mutex;
     boost::condition condition;
   private:

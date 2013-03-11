@@ -12,7 +12,7 @@ namespace gpsshogi
     static void error(const std::string& msg);
     static void warn(const std::string& msg);
     static void notice(const std::string& msg);
-    static void info(const std::string& msg);
+    static void info(const std::string& msg, bool important=false);
 
     static void rebind(std::ostream *os);
     static void setQueue(boost::asio::io_service& queue);
@@ -30,7 +30,6 @@ namespace gpsshogi
     static void udpLine(std::string log);
     static void enableSlaveUdp(bool enable);
     static void slaveUdp(const std::string& name, std::string msg);
-    static void flush();
     static void quit();
     static std::string makeAndSetNewDirectory();
     static std::string path() { return directory+"/"; }
