@@ -57,11 +57,15 @@ namespace gpsshogi
     std::vector<SearchStatus> history;
     boost::function<void(std::string)> progress;
     boost::function<void(std::string)> finish;
-    slave_set_t stopped_slave; // ignore node finish
-    slave_set_t scheduled_slave; // split_waiting
+    /** slaves that are just stopped where their node-finish or mateResult will be ignored */
+    slave_set_t stopped_slave;
+    /** slaves waiting for next split */
+    slave_set_t scheduled_slave; 
     std::map<int,SearchNodePtr> restart_other_waiting;
-    std::set<UsiSlavePtr> current_idle; // ready for tree growth
+    /** slaves ready for tree growth */
+    std::set<UsiSlavePtr> current_idle; 
     std::set<UsiSlavePtr> mate_idle;
+    /** slaves under control, removed in case of disconnect */
     slave_set_t all_slave;
     int split_width;
     bool ponder;
@@ -158,7 +162,8 @@ namespace gpsshogi
 		      std::vector<UsiSlavePtr>& out1);
     int splitWidth(int depth) const;
     void adjustSplitWidth(int active, int msec);
-    static std::string fancyString(const SearchNode& node, const std::vector<std::string>& moves, size_t size_limit);
+    static std::string fancyString(const SearchNode& node, const std::vector<std::string>& moves, size_t size_limit,
+				   const std::vector<int> *evals=0);
     void tryExpandOther(double elapsed);
     void stopSubTree(SearchNode& node);
     void setUpHeuristic(SearchNode& node);

@@ -134,7 +134,7 @@ int main(int argc, char **argv)
   unsigned int expected_slaves;
   int parallel_io = 2, slave_tlp = 0, seconds;
   bool slave_udp_log = false, last_position = false;
-  std::string udp_log = "", slave_log_dir="";
+  std::string udp_log = "", slave_log_dir="", accept_multi_slaves;
 
   namespace po = boost::program_options;
   po::options_description options("Options");
@@ -158,6 +158,9 @@ int main(int argc, char **argv)
     ("last-position", 
      po::value<bool>(&last_position)->default_value(false),
      "search after position all moves played")
+    ("accept-multiple-slaves-filename",
+     po::value<std::string>(&accept_multi_slaves)->default_value(""),
+     "filename of ip address where multiple slaves may login from, even when slave-tlp == 0")
     ("help,h", "produce help message")
     ;
   po::options_description hidden("Hidden options");
@@ -189,6 +192,9 @@ int main(int argc, char **argv)
     std::cerr << options << std::endl;
     throw;
   }
+
+  if (accept_multi_slaves != "")
+    gpsshogi::SlaveManager::acceptMultipleSlaves(accept_multi_slaves);
   
   // option upstream(tcp or stdio), threading
   gpsshogi::Coordinator world
