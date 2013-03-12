@@ -85,7 +85,7 @@ namespace gpsshogi
     /** 1s probe */
     ProbeData probe;
     std::vector<std::vector<std::string> > expanded_other_pv;
-    osl::MilliSeconds split_time;
+    osl::MilliSeconds split_time, last_tree_change;
     int scheduled_slave;
     /** adjustment of evaluation */
     int heuristic_cost;
@@ -182,7 +182,18 @@ namespace gpsshogi
 		 int msec, UsiSlavePtr slave);
     static void setDrawValue(int new_value) { draw_value = new_value; }
     int depth8(int cur=0) const;
+    osl::MilliSeconds lastTreeChange() const {
+      return last_tree_change;
+    }
+    osl::MilliSeconds lastTreeChangeForBestMove() const {
+      const std::string best_move = bestMove();
+      if (isLeaf() || bestMoveIsOther() || !succ.count(best_move)
+	  || ! succ.find(best_move)->second)
+	return last_tree_change;
+      return succ.find(best_move)->second->lastTreeChange();
+    }
   private:
+    void propagateTreeChangeTime();
     SearchNode *find(const std::vector<std::string>& moves, size_t cur);
     void stopProbe(slave_set_t& waited);
     std::vector<std::string> sortByTable(const successor_table_t& table, std::vector<int> *evals=0) const;

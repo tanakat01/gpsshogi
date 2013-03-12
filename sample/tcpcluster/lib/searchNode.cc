@@ -21,6 +21,7 @@
 #include <boost/algorithm/string/join.hpp>
 #include <boost/range/iterator_range.hpp>
 #include <boost/foreach.hpp>
+#include <boost/format.hpp>
 #include <iostream>
 #include <iomanip>
 using boost::algorithm::join;
@@ -326,6 +327,16 @@ update(const std::string& move, const InterimReport& child,
 }
 
 void gpsshogi::SearchNode::
+propagateTreeChangeTime()
+{
+  SearchNode *node = this->parent;
+  while (node) {
+    node->last_tree_change = this->last_tree_change;
+    node = node->parent;
+  }
+}
+
+void gpsshogi::SearchNode::
 prepareSplit()
 {
   setWorking();
@@ -334,7 +345,8 @@ prepareSplit()
 		  + " " + to_s(sub.node_count));
   sub = main;
   main = InterimReport();
-  split_time = osl::MilliSeconds::now();
+  last_tree_change = split_time = osl::MilliSeconds::now();
+  propagateTreeChangeTime();
 
   BOOST_FOREACH(const std::string& move, probe.target)
     if (succ.count(move)) {
@@ -508,8 +520,16 @@ showStatus(std::ostream& os, osl::HistoryState& state,
     os << " sub";
   else if (&data == &solved)
     os << " solved";
+  // seconds search on this node
   if (! (split_time == osl::MilliSeconds()))
-    os << " " << (now - split_time).toSeconds() << "s";
+    os << " "
+       << boost::format("%.1f") % (now - split_time).toSeconds()
+       << "s";
+  // stability of subtree
+  if (! (last_tree_change == osl::MilliSeconds()))
+    os << " ("
+       << boost::format("%.1f") % (now - last_tree_change).toSeconds()
+       << "s)";
   os << "\n";
   if (&data == &main && leaf.working[0] && leaf.working[0]->id() != data.owner)
     Logging::warn("|worker inconsistent "+path()+' '
@@ -727,6 +747,10 @@ searchInLeaf(boost::function<void(InterimReport)> progress,
   leaf.working[0] = slave;
   slave->go(id(), position, ignoreMoves(), msec, progress, finish,
 	    playerToMul(turn())*draw_value);
+  if (msec > probe_msec) {
+    last_tree_change = osl::MilliSeconds::now();
+    propagateTreeChangeTime();
+  }
 }
 
 void gpsshogi::SearchNode::

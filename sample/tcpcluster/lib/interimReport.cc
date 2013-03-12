@@ -136,7 +136,8 @@ updateByInfo(const std::string& line, int id)
   }
   // gpsfish sometimes reaches depth 100 within 0.3ms in case of easy win,
   // reporting the same move and value
-  if (depth_head > 20 && same_best_move && same_value) {
+  if (depth_head > 20 && same_best_move && same_value
+      && abs(best_value) > 1000) {
     if (! last_message_ignored) {
       Logging::info("$ignored repeated massages from " +to_s(id)
 		    + " " + to_s(best_value));
