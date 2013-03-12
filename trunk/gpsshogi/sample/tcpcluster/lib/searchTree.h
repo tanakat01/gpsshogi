@@ -23,7 +23,7 @@ namespace gpsshogi
     int position_id, msec_standard, msec_max;
     std::string position;
     bool stopped, finished, early_win_needed, in_check;
-    osl::MilliSeconds started, info, last_tree_change;
+    osl::MilliSeconds started, info;
     std::string info_string;
     std::vector<osl::MilliSeconds> restarted;
     TimeCondition config;

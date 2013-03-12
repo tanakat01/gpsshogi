@@ -529,7 +529,6 @@ probeAndSplit(SearchNode& node, std::vector<UsiSlavePtr> slaves)
   }  
   const std::string path = node.path();
   node.prepareProbe(stopped_slave); 
-  searching().last_tree_change = node.probe.start;
   {
     std::string msg
       = "*probe " + path+" "+ to_s((node.probe.start - started()).value())
@@ -687,7 +686,6 @@ void gpsshogi::SearchTree::splitTree(SearchNode& node)
 {
   const std::string path = node.path();
   node.prepareSplit();
-  searching().last_tree_change = node.split_time;
   std::vector<UsiSlavePtr> slaves;
   std::vector<int> evals;
   std::vector<std::string> moves = node.sortByProbe(&evals);
@@ -976,6 +974,18 @@ uint64_t gpsshogi::SearchTree::recentNodeCountBest() const {
   std::sort(ret.begin(), ret.end());
   return ret[ret.size()/2];
 }
+
+std::string treeFileName(const std::string& type, int move_number,
+			 const std::string& additional="")
+{
+  char s[256];
+  sprintf(s, "%03d", move_number);
+  std::string result = gpsshogi::to_s(s) + "-" + type;
+  if (additional != "")
+    result += "-" + additional;
+  return result+".txt";
+}
+
 void gpsshogi::SearchTree::
 finishIfStable()
 {
@@ -985,15 +995,17 @@ finishIfStable()
   int elapsed = (now-started()).value();
   bool finish_search = false;
   if (status == Thinking
-      && (now-searching().last_tree_change).value() > msec()*3/4
+      && (now-root->lastTreeChangeForBestMove()).value() > msec()*3/4
       && root->betterThan(root->value()+usi_pawn_value/2, prev().value)
       && root->nodeCountBestMove() > recentNodeCountBest()) {
     if (! root->bestMoveIsOther()) {
-      Logging::info("*finish by node count "
-		    + to_s(root->nodeCountBestMove())
-		    + " > " + to_s(recentNodeCountBest())
-		    + " " + to_s(elapsed) +"ms "+to_s(msec())+"ms");
-      finish_search = true;
+      if (msec() < msecMax()) {
+	Logging::info("*finish by node count "
+		      + to_s(root->nodeCountBestMove())
+		      + " > " + to_s(recentNodeCountBest())
+		      + " " + to_s(elapsed) +"ms "+to_s(msec())+"ms");
+	finish_search = true;
+      }
     }
     else if (msec()>probe_msec*12 && elapsed > msec()/3) {
       Logging::info("*early expand other by node count " + to_s(elapsed)
@@ -1030,7 +1042,9 @@ finishIfStable()
       stopTree();
       status = TreeIdle;
     }
-    std::string filename = "tree"+to_s(searching().position_id)+".txt";
+    std::string filename = treeFileName
+      ("gps", state.moves.size()+1,
+       root->toCSA(root->bestMove()).substr(1));
     logStatus(filename);
     std::ofstream os((Logging::path()+filename).c_str(), std::ios::app);
     os << state.currentState();
@@ -1220,7 +1234,6 @@ growTree(bool in_thinking)
 		+to_s(round(1000*(finished - started)))+"ms."
 		+" ( "+to_s(round(1000*started))
 		+" "+to_s(round(1000*finished))+" )");
-  searching().last_tree_change = now;
 }
 
 void gpsshogi::SearchTree::
@@ -1424,6 +1437,8 @@ moveRoot(const std::string& move,
   SearchNodePtr new_root = root->successor(move);
   if (new_root->nodeCount() == 0)
     Logging::notice("*no subtree for "+move);
+
+  // stop if needed
   if (ponder) {
     typedef successor_table_t::value_type value_type;
     BOOST_FOREACH(value_type& child, root->succ)
@@ -1435,27 +1450,39 @@ moveRoot(const std::string& move,
   }
   BOOST_FOREACH(UsiSlavePtr slave, idles)
     current_idle.insert(slave);
-  state.moves.push_back(root->findMove(move));
-  assert(state.usiString() == new_root->position);
+
   if (root->hasScheduledSlave()) {
     Logging::info("*cancel restart "+root->path());
     restart_other_waiting.erase(root->scheduledSlave());
     root->resetScheduledSlave();
   }
+
+  // log tree (status of opponent move prediction)
+  std::string filename = "";
+  if (searching().position_id >= 0
+      && root->turn() != searching().config.my_turn) {
+    const std::string last_move_csa = root->toCSA(move);
+    filename = treeFileName("opp", state.moves.size()+1,
+			    last_move_csa.substr(1));
+  }
+  if (filename != "") {
+    logStatus(filename);
+    std::ofstream os((Logging::path()+filename).c_str(), std::ios::app);
+    os << state.currentState();
+  }
+
+  // set up new root
+  state.moves.push_back(root->findMove(move));
+  assert(state.usiString() == new_root->position);
   new_root->parent = 0;
   new_root->parent_move = "";
   if (new_root->moves.empty())
     new_root->generateMoves();
   root = new_root;
-  std::string filename = "";
-  if (searching().position_id >= 0
-      && root->turn() != searching().config.my_turn)
-    filename = "moved"+to_s(searching().position_id)+".txt";
-  logStatus(filename);
-  if (filename != "") {
-    std::ofstream os((Logging::path()+filename).c_str(), std::ios::app);
-    os << state.currentState();
-  }
+
+  if (filename == "")
+    logStatus();
+
   if (ponder && (stopped_slave.size()+current_idle.size())>1)
     task_queue.push_back(GrowTree);
   {
