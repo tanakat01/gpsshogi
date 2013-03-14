@@ -35,6 +35,7 @@ namespace gpsshogi
     {
       return ! stopped && ! aborted;
     }
+    int bestValue() const { return best_value; }
   };
 }
 

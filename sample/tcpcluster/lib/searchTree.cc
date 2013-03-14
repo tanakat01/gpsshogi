@@ -257,14 +257,15 @@ SearchTree::ponderProgress(std::string msg)
   info.set(copy.state().turn(), relative);
   std::string pv = SearchNode::toCSA(copy, info.joinPV());
   static int last_value = 0;
-  if (info.best_value != last_value
+  if (info.bestValue() != last_value
       && last_report.elapsedSeconds() > probe_msec*5.0/1000) {
     std::ostringstream ss;
     ss << "ponder " << std::setfill(' ') << std::setw(5)
-       << info.best_value*100/usi_pawn_value
-       << ' ' << pv << " (" << info.pv.size() << ")";
+       << info.bestValue()*100/usi_pawn_value
+       << ' ' << pv << " (" << info.pv.size()
+       << ' ' << info.depth_head << ")";
     Logging::notice(ss.str());
-    last_value = info.best_value;
+    last_value = info.bestValue();
     last_report = osl::MilliSeconds::now();
   }
 }
@@ -376,12 +377,6 @@ go(int id, const std::string& position,
        << " draw " << root->moves.draw.size()
        << " loss " << root->moves.loss.size()
        << " nopromote " << root->moves.nopromote.size() << "\n";
-    if (root->moves.draw.size()) 
-      ss << " draw " + join(root->moves.draw, " ") << "\n";
-    if (root->moves.loss.size()) 
-      ss << " loss " + join(root->moves.loss, " ") << "\n";
-    if (root->moves.nopromote.size()) 
-      ss << " nopromote " + join(root->moves.nopromote, " ") << "\n";
     ss << state.currentState();
     if (! state.moves.empty())
       ss << "last move " << osl::record::csa::show(state.moves.back());
@@ -398,7 +393,16 @@ go(int id, const std::string& position,
        << uptimeString();
     Logging::notice(ss.str());
   }
-
+  {
+    std::ostringstream ss;
+    if (root->moves.draw.size()) 
+      ss << " draw " + join(root->moves.draw, " ") << "\n";
+    if (root->moves.loss.size()) 
+      ss << " loss " + join(root->moves.loss, " ") << "\n";
+    if (root->moves.nopromote.size()) 
+      ss << " nopromote " + join(root->moves.nopromote, " ") << "\n";
+    Logging::info(ss.str(), true);
+  }
 
   // start thinking or continue ponder
   if (root_ready && pondered) {
@@ -1436,7 +1440,11 @@ moveRoot(const std::string& move,
   }
   SearchNodePtr new_root = root->successor(move);
   if (new_root->nodeCount() == 0)
-    Logging::notice("*no subtree for "+move);
+    Logging::notice("*no subtree for "+to_s(state.moves.size()+1)
+		    +"th "+root->toCSA(move)
+		    +" pv "+to_s
+		    (std::max(new_root->pv().size(),
+			      new_root->leaf.pv_hint.size())));
 
   // stop if needed
   if (ponder) {
