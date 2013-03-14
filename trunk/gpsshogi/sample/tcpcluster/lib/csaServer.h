@@ -80,7 +80,9 @@ namespace gpsshogi
     InterimReport info;
     std::string last_pv;
     osl::Move my_last_move;
+    int my_last_score;
     std::string deffered_input;
+    std::vector<std::pair<int,osl::Move> > game_history;
   public:
     explicit CsaServer(const CsaConfig&);
     ~CsaServer();

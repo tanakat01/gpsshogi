@@ -70,7 +70,7 @@ namespace gpsshogi
     const int slave_id;
     std::string message_waiting;
     volatile bool sending_message;
-    std::string client_name;
+    std::string client_name, multi_pv_key;
     boost::scoped_ptr<std::ostream> local_log;
     int slave_tlp;
     boost::asio::deadline_timer timer;

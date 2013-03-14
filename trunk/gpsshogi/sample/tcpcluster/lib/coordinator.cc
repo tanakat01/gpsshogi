@@ -157,6 +157,11 @@ void gpsshogi::Coordinator::
 handleGo(int id, std::string position, int millisec)
 {
   TimeCondition seconds;
+  {
+    osl::UsiState state;
+    state.parseUsi(position);
+    seconds.my_turn = state.currentState().turn();
+  }
   seconds.byoyomi_msec = millisec;
   stop_handler[id]
     = assignGo(id, position, 

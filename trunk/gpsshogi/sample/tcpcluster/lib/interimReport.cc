@@ -55,6 +55,7 @@ finished(const std::string& line)
 bool gpsshogi::InterimReport::
 updateByInfo(const std::string& line, int id)
 {
+  const bool overwrite = id < 0;
   const bool verbose = false;
   if (verbose)
     std::cerr << "$ " << line << "\n";
@@ -68,7 +69,8 @@ updateByInfo(const std::string& line, int id)
   while (is >> key) {
     if (key == "depth") {
       is >> int_value;
-      assert(is && int_value >= depth_head);
+      if (! (overwrite || (is && int_value >= depth_head)))
+	Logging::error("$depth decreased "+to_s(id)+" "+line);
       depth_head = int_value;
     }
     else if (key == "time") {

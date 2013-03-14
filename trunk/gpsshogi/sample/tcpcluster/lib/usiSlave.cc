@@ -159,8 +159,10 @@ handleOptions(const boost::system::error_code& ec)
 	ss << "setoption name LimitDepth value 10\n";
       if (options.count("BookDepth"))
 	ss << "setoption name BookDepth value 0\n";
-      if (options.count("MultiPVWidth"))
+      if (options.count("MultiPVWidth")) {
+	// multi_pv_key = "MultiPVWidth"; // todo: 0 or 1?
 	ss << "setoption name MultiPVWidth value 0\n";
+      }
       if (options.count("InputLogFile"))
 	ss << "setoption name InputLogFile value\n";
       if (options.count("ErrorLogFile"))
@@ -177,6 +179,10 @@ handleOptions(const boost::system::error_code& ec)
 	ss << "setoption name Hash value 128\n"; // do not use to much memory
       if (options.count("Threads") && slave_tlp)
 	ss << "setoption name Threads value " << slave_tlp << "\n";
+      if (options.count("MultiPV")) {
+	multi_pv_key = "MultiPV";
+	ss << "setoption name MultiPV value 1\n";
+      }
       ss << "isready\n";
     }
     std::ostream os(&buffer_w);

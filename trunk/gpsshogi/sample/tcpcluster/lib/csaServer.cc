@@ -518,8 +518,24 @@ CsaServer::makeMoveFromServer()
 	    move = my_last_move;
 	    seconds = 1;
 	  }
+	  game_history.push_back
+	    (std::make_pair(my_last_score, my_last_move));
+	  my_last_score = 0;
 	}
+	game_history.push_back(std::make_pair(my_last_score, move));
+	std::ostringstream ss;
+	for (int i=0; i<std::min(8,(int)game_history.size()); ++i) {
+	  const int id = game_history.size()-i-1;
+	  const std::pair<int,osl::Move> data = game_history[id];
+	  ss << (id+1) << "."
+	     << osl::record::csa::show(data.second);
+	  if (data.first)
+	    ss << '<' << data.first << '>';
+	  ss << ' ';
+	}
+	Logging::notice(ss.str());
 	my_last_move = osl::Move();
+	my_last_score = 0;
 	game.state.makeMove(move);
 	game.time_used[move.player()] += seconds;
 	io->post(boost::bind(&Coordinator::moveRoot, coordinator,
@@ -566,6 +582,7 @@ playGames(int num_games)
       return;
     }
     current_status = Initializing;
+    game_history.clear();
     if (! waitOpponent(i)) 
       goto cleanup;
     current_status = Idle;
@@ -580,13 +597,14 @@ playGames(int num_games)
       if (current.turn() == game.my_turn) {
 	osl::Move move = searchBestMove(); // may block
 	my_last_move = move;
+	my_last_score = info.bestValue();
 	std::string msg = osl::record::csa::show(move);
 	std::string csa_info = "";
-	if (info.best_value || ! info.pv.empty()) {
+	if (info.bestValue() || ! info.pv.empty()) {
 	  boost::algorithm::replace_all(last_pv, "+", " +"); 
 	  boost::algorithm::replace_all(last_pv, "-", " -"); 
 	  boost::algorithm::replace_all(last_pv, "%", " %");
-	  csa_info = to_s(info.best_value*100/usi_pawn_value) + last_pv;
+	  csa_info = to_s(info.bestValue()*100/usi_pawn_value) + last_pv;
 	}
 	if (csa_info != "" && config.send_info)
 	  msg += ",'* " + csa_info;
@@ -700,8 +718,9 @@ outputSearchProgress(int position_id, const std::string& msg)
   last_pv = SearchNode::toCSA(copy, info.joinPV());
   std::ostringstream ss;
   ss << std::setfill(' ') << std::setw(5)
-     << info.best_value*100/usi_pawn_value
-     << ' ' << last_pv << " (" << info.pv.size() << ")";
+     << info.bestValue()*100/usi_pawn_value
+     << ' ' << last_pv << " (" << info.pv.size()
+     << ' ' << info.depth_head << ")";
   if ((now - last_report).value() >= 5000)
     Logging::notice(ss.str());
   else

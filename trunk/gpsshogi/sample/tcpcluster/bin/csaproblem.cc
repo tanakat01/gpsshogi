@@ -102,7 +102,7 @@ namespace gpsshogi
       osl::HistoryState copy(state);
       info.set(copy.state().turn(), report);
       std::cerr << std::setfill(' ') << std::setw(5)
-		<< info.best_value*100/usi_pawn_value
+		<< info.bestValue()*100/usi_pawn_value
 		<< ' ' << SearchNode::toCSA(copy, info.joinPV()) << "\n";
     }
     void outputSearchResult(int position_id, const std::string& msg)
