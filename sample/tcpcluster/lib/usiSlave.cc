@@ -434,7 +434,7 @@ go(int id, const std::string& position,
    const std::string& ignore_moves, int millisec,
    boost::function<void(InterimReport)> progress_handler,
    boost::function<void(InterimReport)> finish_handler,
-   int draw_value)
+   int draw_value, int multi_pv)
 {
   // Logging::info("$go" + idMark() + ' ' + position + ' ' + to_s(millisec));
   if (status.usi != Idle)
@@ -445,6 +445,8 @@ go(int id, const std::string& position,
   std::string msg = "";
   if (options.count("DrawValue") && draw_value)
     msg += "setoption name DrawValue value "+to_s(draw_value)+"\n";
+  if (multi_pv_key != "")
+    msg += "setoption name "+multi_pv_key+" value "+to_s(multi_pv)+"\n";
   msg += position+"\n";
   if (ignore_moves != "")
     msg += ignore_moves+"\n";

@@ -66,8 +66,8 @@ updateByInfo(const std::string& line, int id)
   int64_t int_value;
   is >> key;
   assert(key == "info");
-  bool same_best_move = false, same_value = false,
-    has_score = false;
+  bool same_best_move = false, same_score = false, better_score = false,
+    has_score = false, enter_new_depth = false;
   int new_score = 0;
   std::vector<std::string> new_pv;
   while (is >> key) {
@@ -75,6 +75,7 @@ updateByInfo(const std::string& line, int id)
       is >> int_value;
       if (! (overwrite || (is && int_value >= depth_head)))
 	Logging::error("$depth decreased "+to_s(id)+" "+line);
+      enter_new_depth = (int_value > pv.depth);
       depth_head = int_value;
     }
     else if (key == "time") {
@@ -108,8 +109,9 @@ updateByInfo(const std::string& line, int id)
       is >> key >> int_value;
       assert(is);
       if (key == "cp") {
-	same_value = (bestValue() == int_value);
 	has_score = true;
+	better_score = (int_value > pv.score); // negamax at this point
+	same_score = (pv.score == int_value);
 	new_score = int_value;
       }
     }
@@ -138,25 +140,36 @@ updateByInfo(const std::string& line, int id)
       assert(0);
     }
   }
-  // update pv
-  if (! new_pv.empty()) {
-    if (! same_best_move) {
-      if (!pv.empty())
-	alternatives[pv[0]] = pv;
+
+  if (enter_new_depth || better_score || same_best_move || overwrite) {
+    if (has_score && ! new_pv.empty()
+	&& ! pv.empty() && ! same_best_move) {
+      alternatives[pv[0]] = pv;
     }
-    pv.depth = depth_head;
-    pv.moves = new_pv;
-    pv.elapsed = elapsed;
-    important = true;
+    if (has_score) {
+      pv.depth = depth_head;
+      pv.score = new_score;
+      pv.elapsed = elapsed;
+      important = true;
+    }
+    if (! new_pv.empty()) {
+      pv.depth = depth_head;
+      pv.moves.swap(new_pv);
+      pv.elapsed = elapsed;
+      important = true;
+    }
+  } else if (has_score && !new_pv.empty()) {
+    // Logging::info("subpv from "+to_s(id)+ " " + line);
+    PVInfo& data = alternatives[new_pv[0]];
+    data.depth = depth_head;
+    data.score = new_score;
+    data.moves = new_pv;
+    data.elapsed = elapsed;
   }
-  if (has_score) {
-    pv.score = new_score;
-    pv.elapsed = elapsed;
-    important = true;
-  }
+
   // gpsfish sometimes reaches depth 100 within 0.3ms in case of easy win,
   // reporting the same move and value
-  if (depth_head > 20 && same_best_move && same_value
+  if (depth_head > 20 && same_best_move && same_score
       && abs(pv.score) > 1000) {
     if (! last_message_ignored) {
       Logging::info("$ignored repeated massages from " +to_s(id)

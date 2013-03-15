@@ -787,12 +787,17 @@ void gpsshogi::SearchTree::
 goNode(const UsiSlavePtr& slave, SearchNode& node, int millisec)
 {
   setUpHeuristic(node);
+  int multi_pv = 1;
+  if (searching().config.my_turn != node.turn()
+      && node.parent_move == "other"
+      && node.parent == root.get())
+    multi_pv = 2;
   node.searchInLeaf
     (boost::bind(&SearchTree::nodeProgress, this, slave,
 		 node.pathId(), _1),
      boost::bind(&SearchTree::nodeFinish, this, slave,
 		 node.pathId(), _1),
-     millisec, slave, stopped_slave);
+     millisec, slave, stopped_slave, multi_pv);
 }
 
 void gpsshogi::SearchTree::
@@ -804,7 +809,7 @@ goProbe(const UsiSlavePtr& slave, SearchNode& child)
 		 child.pathId(), _1),
      boost::bind(&SearchTree::probeFinish, this, slave,
 		 child.pathId(), _1),
-     probe_msec, slave, stopped_slave);
+     probe_msec, slave, stopped_slave, 1);
 }
 
 void gpsshogi::SearchTree::
@@ -1012,7 +1017,8 @@ finishIfStable()
 	finish_search = true;
       }
     }
-    else if (msec()>probe_msec*12 && elapsed > msec()/3) {
+    else if (msec()>probe_msec*12 && elapsed > msec()/3
+	     && elapsed + msec()/3 < msecMax()) {
       Logging::info("*early expand other by node count " + to_s(elapsed)
 		    +" "+to_s(msec()));
       tryExpandOther(elapsed);
@@ -1263,7 +1269,11 @@ growTree(SearchNode& node, std::vector<UsiSlavePtr> slaves)
     current_idle.insert(slaves.begin(), slaves.end());
     return;
   }
-  if (&node == root.get() && root->turn() != searching().config.my_turn
+  // special case: pondering at root with not so many slaves
+  // focus on best prediction to save time
+  if (&node == root.get()
+      // && msecMax() > msec()
+      && root->turn() != searching().config.my_turn
       && slaves.size() < 8
       && root->findMove(root->bestMove()).isNormal()) {
     std::string best_move = root->bestMove();
@@ -1279,6 +1289,11 @@ growTree(SearchNode& node, std::vector<UsiSlavePtr> slaves)
       stopSubTree(*root);
       root->prepareSplit();
       scheduleOther(root, slave);
+    }
+    else {
+      if (root->hasOther()
+	  && root->successorOther()->hasLeafWorker())
+	restartOther(root->successorOther());
     }
     growTree(*root->successor(root->bestMove()), slaves);
     return;
@@ -1323,7 +1338,7 @@ growTree(SearchNode& node, std::vector<UsiSlavePtr> slaves)
 
   std::vector<std::string> moves = node.sortBySearchValue();
   std::string other_move = "";
-  if (node.succ.count("other")) {
+  if (node.hasOther()) {
     if (node.succ["other"]->pv().size()) {
       other_move = node.succ["other"]->pv()[0];
       if (std::count(moves.begin(), moves.end(), other_move) == 0)
@@ -1340,7 +1355,7 @@ growTree(SearchNode& node, std::vector<UsiSlavePtr> slaves)
   const int other_rank = 
     std::find(moves.begin(), moves.end(), other_move)-moves.begin();
   if (other_rank < std::min((int)moves.size(), splitWidth(node.depth8()))) {
-    if (node.succ.count(other_move) && node.succ[other_move]->hasWorker()) {
+    if (node.hasMove(other_move) && node.succ[other_move]->hasWorker()) {
       // "other" move has already been extended.
       // no need to expand, other node seems to have too much value
       Logging::info("not expand other "+node.toCSA(other_move));
@@ -1368,7 +1383,7 @@ growTree(SearchNode& node, std::vector<UsiSlavePtr> slaves)
   if (slaves.empty())
     return;
   if (moves.size() == 1
-      || (node.succ.count(moves[1]) && node.succ[moves[1]]->isSolved())) {
+      || (node.hasMove(moves[1]) && node.succ[moves[1]]->isSolved())) {
     growTree(*node.successor(moves[0]), slaves);
     return;
   }
@@ -1377,6 +1392,14 @@ growTree(SearchNode& node, std::vector<UsiSlavePtr> slaves)
   growTree(*node.successor(moves[0]), half);
   if (! half2.empty())
     growTree(*node.successor(moves[1]), half2);
+
+  // restart other and increase MultiPV when pondering at root
+  if (&node == root.get()
+      && root->turn() != searching().config.my_turn) {
+    if (root->hasOther()
+	&& root->successorOther()->hasLeafWorker())
+      restartOther(root->successorOther());
+  }
 }
 
 void gpsshogi::SearchTree::

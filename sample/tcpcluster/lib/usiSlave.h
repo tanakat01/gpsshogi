@@ -114,7 +114,7 @@ namespace gpsshogi
 	    const std::string& ignore_moves, int millisec,
 	    boost::function<void(InterimReport)> progress_handler,
 	    boost::function<void(InterimReport)> finish_handler,
-	    int draw_value);
+	    int draw_value, int multi_pv=1);
     void handleSearchMessage(const std::string& msg);
 
     /** usi thread */
