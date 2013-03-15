@@ -111,7 +111,7 @@ nodeProgress(UsiSlavePtr slave, std::string node_id, InterimReport report)
     return;
   }
   node->main.set(node->turn(), report);
-  node->main.best_value += node->heuristic_cost; // adjust only leaf
+  node->main.pv.score += node->heuristic_cost; // adjust only at leaf
   
   if (node->update(progress)) {
     searching().info = osl::MilliSeconds::now();
@@ -812,7 +812,8 @@ showStatus(std::ostream& os)
 {
   if (! root)
     return;
-  os << "status=" << to_s(status) << " elapsed "
+  os << Logging::datetime()
+     << " status=" << to_s(status) << " elapsed "
      << (osl::MilliSeconds::now()-started()).value()
      << " msec-max " << msecMax() << "\n";
   osl::HistoryState copy(state.currentState());
@@ -957,9 +958,9 @@ mateResult(UsiSlavePtr slave, std::string node_id, std::string msg)
   }
   // mate found
   node->solved.node_count = 1;	// todo
-  node->solved.best_value = node->winValue();
-  node->solved.pv = moves;
-  node->solved.pv.erase(node->solved.pv.begin());
+  node->solved.pv.score = node->winValue();
+  node->solved.pv.moves = moves;
+  node->solved.pv.moves.erase(node->solved.pv.moves.begin());
   if (!node->parent || !node->parent->probe.onGoing()) {
     Logging::info("*stop by mate "+node->path());
     stopSubTree(*node);
@@ -1088,7 +1089,7 @@ void gpsshogi::SearchTree::tryExpandOther(double elapsed)
   task_queue.push_back(WaitSlave);
   if (nslaves >= 2) {
     task_queue.push_back(ExpandOther);
-    root->expanded_other_pv.push_back(root->pv());
+    root->expanded_other_pv.push_back(root->pv().moves);
     statistics.extended++;
     Logging::info("*extend other " + to_s(elapsed) + ' '
 		  + root->toCSA(root->bestMove())
@@ -1181,12 +1182,8 @@ expandOther()
   }
   // expand n
   SearchNode& n = *root->successor(pv[0]);
-  if (n.leaf.pv_hint.empty()) {
-    n.leaf.pv_hint = pv;
-    n.leaf.pv_hint.erase(n.leaf.pv_hint.begin());
-    if (n.leaf.pv_hint.size() > 4)
-      n.leaf.pv_hint.resize(4);
-  }
+  if (n.pv().empty()) 
+    Logging::error("extend: pv migration failed");
   std::string msg = "*extended "+pv[0]+' '+to_s(n.value())
     +' '+to_s(n.pv().size()) + ' '+n.report().joinPV();
   Logging::info(msg);
@@ -1328,7 +1325,7 @@ growTree(SearchNode& node, std::vector<UsiSlavePtr> slaves)
   std::string other_move = "";
   if (node.succ.count("other")) {
     if (node.succ["other"]->pv().size()) {
-      other_move = node.succ["other"]->pv().front();
+      other_move = node.succ["other"]->pv()[0];
       if (std::count(moves.begin(), moves.end(), other_move) == 0)
 	other_move = "";
     }
@@ -1347,7 +1344,7 @@ growTree(SearchNode& node, std::vector<UsiSlavePtr> slaves)
       // "other" move has already been extended.
       // no need to expand, other node seems to have too much value
       Logging::info("not expand other "+node.toCSA(other_move));
-      node.succ["other"]->main.best_value = -node.winValue();
+      node.succ["other"]->main.pv.score = -node.winValue();
     }
     else if (node.succ["other"]->isSolved()) {
       Logging::info("ignore solved other "+node.toCSA(other_move));
@@ -1434,19 +1431,11 @@ moveRoot(const std::string& move,
     Logging::notice("*no root for moveRoot");
     return;
   }  
+  // stop if needed
   if (root->hasLeafWorker()) {
     Logging::notice("*stop root in moveRoot");
     stopTree();
   }
-  SearchNodePtr new_root = root->successor(move);
-  if (new_root->nodeCount() == 0)
-    Logging::notice("*no subtree for "+to_s(state.moves.size()+1)
-		    +"th "+root->toCSA(move)
-		    +" pv "+to_s
-		    (std::max(new_root->pv().size(),
-			      new_root->leaf.pv_hint.size())));
-
-  // stop if needed
   if (ponder) {
     typedef successor_table_t::value_type value_type;
     BOOST_FOREACH(value_type& child, root->succ)
@@ -1464,6 +1453,16 @@ moveRoot(const std::string& move,
     restart_other_waiting.erase(root->scheduledSlave());
     root->resetScheduledSlave();
   }
+
+  // make new root (note: stop "other" before possibly creating new node)
+  SearchNodePtr new_root = root->successor(move);
+  if (new_root->nodeCount() == 0)
+    Logging::notice("*no subtree for "+to_s(state.moves.size()+1)
+		    +"th "+root->toCSA(move)
+		    +" pv "+to_s
+		    (std::max(new_root->pv().size(),
+			      new_root->leaf.pv_hint.size())));
+
 
   // log tree (status of opponent move prediction)
   std::string filename = "";

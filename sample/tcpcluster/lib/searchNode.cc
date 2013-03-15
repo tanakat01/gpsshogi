@@ -89,20 +89,67 @@ successor(const std::string& move)
 	node->leaf.pv_hint = leaf.pv_hint;
 	node->leaf.pv_hint.erase(node->leaf.pv_hint.begin());
       }
-      if (! pv().empty() && pv()[0] == move) {
-	node->leaf.pv_hint = pv();
+      if (pv().size() > 1 && pv()[0] == move) {
+	node->leaf.pv_hint = pv().moves;
 	node->leaf.pv_hint.erase(node->leaf.pv_hint.begin());
-	if (node->leaf.pv_hint.size() > 2)
-	  node->leaf.pv_hint.resize(2);
+	double elapsed = std::max(pv().elapsed, report().elapsed);
+	int hint_max = (elapsed > 4*probe_msec/1000.0) ? 4 : 2;
+	if (node->leaf.pv_hint.size() > hint_max)
+	  node->leaf.pv_hint.resize(hint_max);
+	if (node->leaf.pv_hint.size() >= 4)
+	  Logging::info("|set long pv_hint at "+path()+" for "+toCSA(move)
+			+ " " +to_s(round(elapsed*2)/2.0) + "s "
+			+ boost::algorithm::join(node->leaf.pv_hint, " "));
       }
-      // reuse probed data
-      if (probe.probed.count("other")) {
+      if (node->leaf.pv_hint.empty()) {
+	PVInfo new_pv = findAlternative(move);
+	if (! new_pv.empty() && new_pv[0] != move) {
+	  Logging::error("|error1 at " + path() + " " + move + "!="+new_pv[0]);
+	  new_pv.clear();
+	}
+	if (new_pv.empty()) {
+	  new_pv = findAlternativeInOther(move);
+	  if (! new_pv.empty() && new_pv[0] != move) {
+	    Logging::error("|error2 at " + path() + " " + move
+			   + "!="+new_pv[0]);
+	    new_pv.clear();
+	  }	  
+	}
+	if (! new_pv.empty()) {
+	  if (new_pv[0] == move) {
+	    new_pv.moves.erase(new_pv.moves.begin());
+	    int hint_max = (new_pv.elapsed > 4*probe_msec/1000.0) ? 4 : 2;
+	    if (new_pv.size() > hint_max)
+	      new_pv.moves.resize(hint_max);
+	    Logging::info("|migration from subpv at "+path()+" for "+move
+			  + " " +to_s(round(new_pv.elapsed*2)/2.0) + "s "
+			  + boost::algorithm::join(new_pv.moves, " "));
+	    node->leaf.pv_hint = new_pv.moves;
+	  }
+	}
+      }
+      // migration from "other" data
+      bool migration_from_other = false;
+      if (succ.count("other")) {
+	SearchNodePtr other = succ["other"];
+	if (other->bestMove() == move) {
+	  node->sub = other->report();
+	  migration_from_other = true;
+	}
+      }
+      else if (probe.probed.count("other")) {
 	SearchNode& other = *probe.probed["other"];
 	if (!other.pv().empty() && other.pv()[0] == move) {
 	  node->sub = other.report();
-	  if (! node->sub.pv.empty())
-	    node->sub.pv.erase(node->sub.pv.begin());
+	  migration_from_other = true;
 	}
+      }
+      if (migration_from_other) {
+	std::vector<std::string>& pv = node->sub.pv.moves;
+	if (! pv.empty())
+	  pv.erase(pv.begin());
+	node->sub.alternatives.clear();
+	node->sub.node_count /= 2;
       }
     }
   }
@@ -263,17 +310,17 @@ update(const std::string& move, const InterimReport& child,
        boost::function<void(std::string)> progress)
 {
   main.node_count = recalculateNodeCount();
-  main.elapsed = std::max(main.elapsed, child.elapsed);
+  main.pv.elapsed = main.elapsed = std::max(main.elapsed, child.elapsed);
   if (&report() == &main && ! pv().empty() && pv()[0] != move
       && move != "other"
-      && ! isWinValue(abs(child.best_value)) // to determine solved
-      && ! betterThan(child.best_value, value()))
+      && ! isWinValue(abs(child.bestValue())) // to determine solved
+      && ! betterThan(child.bestValue(), value()))
     return false;
   const int old_value = value();
   std::string best_move = "", old_bestmove = bestMove();
-  main.best_value = -infty();
+  main.pv.score = -infty();
   if (! moves.draw.empty()) {
-    main.best_value = draw_value;
+    main.pv.score = draw_value;
     best_move = *moves.draw.begin();
     Logging::info("|"+path()+" has draw move " + best_move);
   }
@@ -286,14 +333,17 @@ update(const std::string& move, const InterimReport& child,
     if (! v.second->isSolved())
       solved_all = false;
     if (v.second->pv().empty()
-	|| ! (betterThan(v.second->value(), main.best_value)
-	      || (v.second->value() == main.best_value
+	|| ! (betterThan(v.second->value(), main.pv.score)
+	      || (v.second->value() == main.pv.score
 		  && v.second->nodeCount() > best_node_count)))
       continue;
-    main.best_value = v.second->value();
+    main.pv.score = v.second->value();
+    main.pv.depth = v.second->pvDepth();
+    main.depth_head
+      = v.second->isLeaf() ? 1 : (v.second->depthHead()+1);
     best_move = v.first;
     best_node_count = v.second->nodeCount();
-    if (v.second->isSolved() && isWinValue(main.best_value)) {
+    if (v.second->isSolved() && isWinValue(main.pv.score)) {
       forced_win = true;
       solved_all = false;
       break;
@@ -301,10 +351,10 @@ update(const std::string& move, const InterimReport& child,
   }
   // retrieve pv
   if (best_move != "") {
-    if (succ.count(best_move)) 
-      main.pv = succ[best_move]->pv();
+    if (succ.count(best_move))
+      main.pv.moves = succ[best_move]->pv().moves;
     if (best_move != "other")
-      main.pv.insert(main.pv.begin(), best_move);
+      main.pv.moves.insert(main.pv.moves.begin(), best_move);
   }
   // solved?
   if (forced_win || solved_all)
@@ -502,9 +552,9 @@ showStatus(std::ostream& os, osl::HistoryState& state,
   else
     os << "root";
   os << ' ' << turn() << ' '
-	    << std::setw(5) << data.best_value*100/usi_pawn_value;
+     << std::setw(5) << data.bestValue()*100/usi_pawn_value;
   os << ' ' << toCSA(state, data.joinPV(), indent ? 4 : -1)
-     << " (" << to_s(data.pv.size()) << " " << to_s(data.depth_head) << ")"
+     << " (" << data.pv.size() << " " << data.depth_head << ")"
      << ' ' << nodeCount()/1000 << "k";
   // os << ' ' << main.node_count << ' ' << sub.node_count;
   if (data.owner >= 0)
@@ -520,7 +570,7 @@ showStatus(std::ostream& os, osl::HistoryState& state,
     os << " sub";
   else if (&data == &solved)
     os << " solved";
-  // seconds search on this node
+  // seconds searched on this node
   if (! (split_time == osl::MilliSeconds()))
     os << " "
        << boost::format("%.1f") % (now - split_time).toSeconds()
@@ -537,7 +587,20 @@ showStatus(std::ostream& os, osl::HistoryState& state,
 
   if (parent && isSolved())
     return;
-  
+  // show sub-pv if any
+  if (isLeaf()) {
+    BOOST_FOREACH(const pv_table::value_type& v, data.alternatives) {
+      if (v.second.depth + 1 < data.depth_head)
+	continue;
+      os << spacer << "    alt " << turn() << ' '
+	 << std::setw(5) << v.second.score << ' '
+	 << toCSA(state, boost::algorithm::join(v.second.moves, " "), indent?4:-1)
+	 << " (" << v.second.size()
+	 << ' ' << v.second.depth << ")" << "\n";
+    }
+  }
+
+  // recursively show subtree
   typedef std::pair<int,int64_t> key_t;
   typedef std::pair<key_t,SearchNodePtr> key_ptr_t;
   std::vector<key_ptr_t> sorted;
@@ -693,7 +756,7 @@ generateMoves()
   }
   if (! moves.win.empty() && solved.node_count == 0) {
     solved.node_count = 1;
-    solved.best_value = winValue();
+    solved.pv.score = winValue();
     solved.pv.push_back(*moves.win.begin());
     return;
   }
@@ -701,7 +764,7 @@ generateMoves()
   // no legal moves => loss
   if (moves.normal.empty() && ! moves.hasDraw()) {
     solved.node_count = 1;
-    solved.best_value = -winValue();
+    solved.pv.score = -winValue();
     solved.pv.clear();
     solved.pv.push_back("resign");
   }

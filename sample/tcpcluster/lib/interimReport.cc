@@ -10,13 +10,14 @@
 #include <boost/algorithm/string/join.hpp>
 #include <boost/bind/bind.hpp>
 #include <boost/functional.hpp>
+#include <boost/foreach.hpp>
 #include <iostream>
 #include <sstream>
 #include <cassert>
 
 gpsshogi::InterimReport::
 InterimReport(int o)
-  : owner(o), best_value(0), depth_of_bestmove(0), depth_head(0),
+  : owner(o), depth_head(0),
     node_count(0), elapsed(0.0), stopped(false), aborted(false), 
     last_message_ignored(false)
 {
@@ -32,16 +33,16 @@ finished(const std::string& line)
 {
   assert(line.find("checkmate ") == 0 || line.find("bestmove ") == 0);
   result_line = line;
-  if (node_count == 0 && best_value == 0
+  if (node_count == 0 && pv.score == 0
       && line.find("checkmate ") != 0) {
     Logging::info("$ finish without info, owner "+to_s(owner)+" "+line);
     if (line == "bestmove resign") {
-      best_value = -usi_win_value;
+      pv.score = -usi_win_value;
       pv.clear();
       pv.push_back("resign");
     }
     else if (line == "bestmove win") {
-      best_value = usi_win_value;
+      pv.score = usi_win_value;
       pv.clear();
       pv.push_back("win");
     }
@@ -65,7 +66,10 @@ updateByInfo(const std::string& line, int id)
   int64_t int_value;
   is >> key;
   assert(key == "info");
-  bool same_best_move = false, same_value = false;
+  bool same_best_move = false, same_value = false,
+    has_score = false;
+  int new_score = 0;
+  std::vector<std::string> new_pv;
   while (is >> key) {
     if (key == "depth") {
       is >> int_value;
@@ -91,14 +95,12 @@ updateByInfo(const std::string& line, int id)
     else if (key == "pv") {
       if (getline(is, value)) {
 	std::string prev_best = pv.empty() ? "" : pv[0];
-	pv.clear();
 	boost::algorithm::trim(value);
 	boost::algorithm::trim_left(value);
-	boost::algorithm::split(pv, value, boost::algorithm::is_any_of(" "));
-	same_best_move = !pv.empty() && (prev_best == pv[0]);
-	important = true;
+	boost::algorithm::split(new_pv, value, boost::algorithm::is_any_of(" "));
+	same_best_move = !new_pv.empty() && (prev_best == new_pv[0]);
       }
-      else if (! pv.empty()) {
+      else if (! new_pv.empty()) {
 	Logging::error("$warn empty pv: " + line);
       }
     }
@@ -106,9 +108,9 @@ updateByInfo(const std::string& line, int id)
       is >> key >> int_value;
       assert(is);
       if (key == "cp") {
-	same_value = (best_value == int_value);
-	best_value = int_value;
-	important = true;
+	same_value = (bestValue() == int_value);
+	has_score = true;
+	new_score = int_value;
       }
     }
     else if (key == "seldepth" || key == "multipv"
@@ -121,7 +123,7 @@ updateByInfo(const std::string& line, int id)
       getline(is, value);
       last_string = value;
       if (last_string == " loss by checkmate") {
-	best_value = -usi_win_value;
+	pv.score = -usi_win_value;
 	pv.clear();
 	pv.push_back("resign");
 	important = true;
@@ -136,13 +138,29 @@ updateByInfo(const std::string& line, int id)
       assert(0);
     }
   }
+  // update pv
+  if (! new_pv.empty()) {
+    if (! same_best_move) {
+      if (!pv.empty())
+	alternatives[pv[0]] = pv;
+    }
+    pv.depth = depth_head;
+    pv.moves = new_pv;
+    pv.elapsed = elapsed;
+    important = true;
+  }
+  if (has_score) {
+    pv.score = new_score;
+    pv.elapsed = elapsed;
+    important = true;
+  }
   // gpsfish sometimes reaches depth 100 within 0.3ms in case of easy win,
   // reporting the same move and value
   if (depth_head > 20 && same_best_move && same_value
-      && abs(best_value) > 1000) {
+      && abs(pv.score) > 1000) {
     if (! last_message_ignored) {
       Logging::info("$ignored repeated massages from " +to_s(id)
-		    + " " + to_s(best_value));
+		    + " " + to_s(pv.score));
       last_message_ignored = true;
     }
     return false;
@@ -157,11 +175,11 @@ composeInfo(bool negate_score) const
 {
   std::ostringstream msg;
   msg << "info";
-  if (depth_head > 0)
-    msg << " depth " << depth_head;
+  if (std::max(depth_head, pv.depth) > 0)
+    msg << " depth " << std::max(depth_head, pv.depth);
   if (elapsed > 0.0)
     msg << " time " << static_cast<int>(elapsed*1000);
-  msg << " score cp " << (negate_score ? -best_value : best_value);
+  msg << " score cp " << (negate_score ? -pv.score : pv.score);
   if (node_count > 0) {
     msg << " nodes " << node_count;
     if (elapsed > 0.0)
@@ -179,7 +197,7 @@ joinPV() const
     f = boost::bind(boost::algorithm::starts_with
 		    <const std::string,const std::string>,
 		    _1, "ignore_moves");
-  return boost::algorithm::join_if(pv, " ", boost::not1(f));
+  return boost::algorithm::join_if(pv.moves, " ", boost::not1(f));
 }
 
 std::string gpsshogi::InterimReport::
@@ -199,7 +217,10 @@ set(osl::Player turn, const InterimReport& src)
   if (this == &src)
     return;
   *this = src;
-  best_value *= playerToMul(turn);
+  pv.score *= playerToMul(turn);
+  BOOST_FOREACH(pv_table::value_type& v, alternatives) {
+    v.second.score *= playerToMul(turn);
+  }
 }
 
 // ;;; Local Variables:

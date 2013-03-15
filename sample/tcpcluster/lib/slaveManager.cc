@@ -244,9 +244,9 @@ showStatus(std::ostream& os)
     if (slave.usiStatus() != Idle)
       os << " n=" << slave.work_space.interim_report.node_count;
     if (slave.usiStatus() == Go || slave.usiStatus() == SearchStop) {
-      os << " s=" << slave.work_space.interim_report.best_value;
+      os << " s=" << slave.work_space.interim_report.bestValue();
       const std::vector<std::string>& pv
-	= slave.work_space.interim_report.pv;
+	= slave.work_space.interim_report.pv.moves;
       os << " p=" << boost::algorithm::join
 	(boost::make_iterator_range(pv.begin(), pv.begin()+std::min((size_t)4, pv.size())), " ");
     }
