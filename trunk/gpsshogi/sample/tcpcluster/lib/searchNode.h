@@ -186,7 +186,7 @@ namespace gpsshogi
     void searchInLeaf(boost::function<void(InterimReport)> progress,
 		      boost::function<void(InterimReport)> finish,
 		      int msec, UsiSlavePtr slave, 
-		      slave_set_t& stopped_slave);
+		      slave_set_t& stopped_slave, int multi_pv);
     void runMate(boost::function<void(std::string)> finish,
 		 int msec, UsiSlavePtr slave);
     static void setDrawValue(int new_value) { draw_value = new_value; }

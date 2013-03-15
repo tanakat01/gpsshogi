@@ -205,7 +205,7 @@ prepareProbe(slave_set_t& stopped)
     if (findMove(first).isNormal())
       probe.target.push_back(first);
     BOOST_FOREACH(const std::string& move, moves.normal)
-      if (succ.count(move) == 0 && move != first)
+      if (! hasMove(move) && move != first)
 	probe.target.push_back(move);
   }
 }
@@ -241,7 +241,7 @@ find(const std::string& target)
   size_t cur = 0;
   if (moves[0] == "moves")
     ++cur;
-  if (cur >= moves.size() || succ.count(moves[cur]) == 0)
+  if (cur >= moves.size() || ! hasMove(moves[cur]))
     return 0;
   return succ[moves[cur]]->find(moves, cur+1);
 }
@@ -399,7 +399,7 @@ prepareSplit()
   propagateTreeChangeTime();
 
   BOOST_FOREACH(const std::string& move, probe.target)
-    if (succ.count(move)) {
+    if (hasMove(move)) {
       SearchNodePtr node = succ[move];
       assert(! node->leaf.working[0]);
       if (node->leaf.working[1]) {
@@ -412,7 +412,7 @@ prepareSplit()
       probe.probed[move]->main = InterimReport();
       succ.erase(move);
     }
-  if (succ.count("other")) {
+  if (hasOther()) {
     probe.probed["other"] = succ["other"];
     succ.erase("other");
   }
@@ -483,8 +483,8 @@ sortByProbe(std::vector<int> *evals) const
   std::vector<std::string> result
     = sortByTable(probe.probed, evals);
   BOOST_FOREACH(std::string move, moves.normal) {
-    if (succ.count(move) == 0 &&
-	std::count(result.begin(), result.end(), move) == 0) {
+    if (! hasMove(move)
+	&& std::count(result.begin(), result.end(), move) == 0) {
       result.push_back(move);
       if (evals)
 	evals->push_back(0);
@@ -785,7 +785,7 @@ void gpsshogi::SearchNode::
 searchInLeaf(boost::function<void(InterimReport)> progress,
 	     boost::function<void(InterimReport)> finish,
 	     int msec, UsiSlavePtr slave,
-	     slave_set_t& stopped_slave)
+	     slave_set_t& stopped_slave, int multi_pv)
 {
   if (hasWorker())
     Logging::error("|searchInLeaf slave conflict "+path()
@@ -809,7 +809,7 @@ searchInLeaf(boost::function<void(InterimReport)> progress,
   }
   leaf.working[0] = slave;
   slave->go(id(), position, ignoreMoves(), msec, progress, finish,
-	    playerToMul(turn())*draw_value);
+	    playerToMul(turn())*draw_value, multi_pv);
   if (msec > probe_msec) {
     last_tree_change = osl::MilliSeconds::now();
     propagateTreeChangeTime();
@@ -858,9 +858,9 @@ nodeCountForMove(const std::string& move) const
 {
   if (isSolved())
     return std::max((uint64_t)1, nodeCount());
-  if (succ.count(move))
+  if (hasMove(move))
     return succ.find(move)->second->nodeCount();
-  if (succ.count("other") && succ.find("other")->second->bestMove() == move)
+  if (hasOther() && succ.find("other")->second->bestMove() == move)
     return succ.find("other")->second->nodeCount();
   return nodeCount();
 }
