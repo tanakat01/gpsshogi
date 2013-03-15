@@ -7,15 +7,34 @@
 #include "osl/player.h"
 #include <string>
 #include <vector>
+#include <map>
 namespace gpsshogi
 {
+  struct PVInfo
+  {
+    volatile int depth, score;
+    volatile double elapsed;
+    std::vector<std::string> moves;
+    PVInfo() : depth(0), score(0), elapsed(0.0) {}
+
+    void clear() { moves.clear(); }
+    void push_back(const std::string& m) { moves.push_back(m); }
+    bool empty() const { return moves.empty(); }
+    size_t size() const { return moves.size(); }
+    const std::string& operator[](size_t i) const {
+      assert(i<size());
+      return moves[i]; 
+    }
+  };
+  typedef std::map<std::string,PVInfo> pv_table;
   struct InterimReport
   {
     int owner;
-    std::vector<std::string> pv;
+    PVInfo pv;
+    pv_table alternatives;
     std::string last_string, result_line;
     /** sign of best_value: relative in UsiSlave, fixed in SearchNode */
-    volatile int best_value, depth_of_bestmove, depth_head;
+    volatile int depth_head;
     volatile uint64_t node_count;
     volatile double elapsed;
     volatile bool stopped, aborted, last_message_ignored;
@@ -35,7 +54,7 @@ namespace gpsshogi
     {
       return ! stopped && ! aborted;
     }
-    int bestValue() const { return best_value; }
+    int bestValue() const { return pv.score; }
   };
 }
 

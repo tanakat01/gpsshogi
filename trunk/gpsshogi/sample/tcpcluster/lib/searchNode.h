@@ -100,6 +100,10 @@ namespace gpsshogi
 
     int id() const { return key.signature() + ignore_moves.size(); }
     bool isLeaf() const { return succ.empty(); }
+    bool hasMove(const std::string& move) const { 
+      return succ.count(move) && succ.find(move)->second;
+    }
+    bool hasOther() const { return hasMove("other"); }
     osl::Player turn() const { return key.turn(); }
     SearchNode *findLeaf(const std::string& position);
     SearchNode *find(const std::string& position);
@@ -122,12 +126,17 @@ namespace gpsshogi
 	return solved;
       return (main.node_count >= sub.node_count) ? main : sub;
     }
+    /** base depth where the corresponding pv was obtained */
+    int pvDepth() const { return report().pv.depth; }
+    /** base depth at leaf or height in internal tree */
+    int depthHead() const { return report().depth_head; }
     uint64_t nodeCount() const { return report().node_count; }
     uint64_t nodeCountBestMove() const { return nodeCountForMove(bestMove()); }
     uint64_t nodeCountForMove(const std::string& move) const;
-    int value() const { return report().best_value; }
+    int value() const { return report().pv.score; }
     int relativeValue() const { return playerToMul(turn())*value(); }
-    const std::vector<std::string>& pv() const { return report().pv; }
+    const PVInfo& pv() const { return report().pv; }
+    const pv_table& alternatives() const { return report().alternatives; }
     std::string bestMove() const { return pv().empty() ? "" : pv()[0]; }
     bool bestMoveIsOther() const 
     {
@@ -191,6 +200,36 @@ namespace gpsshogi
 	  || ! succ.find(best_move)->second)
 	return last_tree_change;
       return succ.find(best_move)->second->lastTreeChange();
+    }
+    bool hasAlternative(const std::string& move) const
+    {
+      const InterimReport& info = report();
+      return info.alternatives.count(move);
+    }
+    const PVInfo findAlternative(const std::string& move, int allow_behind=1) const
+    {
+      const InterimReport& info = report();
+      pv_table::const_iterator p = info.alternatives.find(move);
+      if (p == info.alternatives.end())
+	return PVInfo();
+      if (p->second.depth+allow_behind < depthHead())
+	return PVInfo();
+      return p->second;
+    }
+    bool hasAlternativeInOther(const std::string& move) const
+    {
+      return hasOther()
+	&& succ.find("other")->second->hasAlternative(move);
+    }
+    const PVInfo findAlternativeInOther(const std::string& move) const
+    {
+      successor_table_t::const_iterator p = succ.find("other");
+      if (p == succ.end())
+	return PVInfo();
+      const SearchNodePtr& node = p->second;
+      if (! node)
+	return PVInfo();
+      return node->findAlternative(move);
     }
   private:
     void propagateTreeChangeTime();
