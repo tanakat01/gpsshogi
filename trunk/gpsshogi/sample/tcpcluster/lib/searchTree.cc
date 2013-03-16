@@ -68,7 +68,7 @@ stopSubTree(SearchNode& node)
   BOOST_FOREACH(int slave, waited)
     msg += " "+to_s(slave);
   if (msg != "")
-    Logging::info("*collected waited"+msg);
+    Logging::info("*collected waiting"+msg);
 
   msg = "";
   BOOST_FOREACH(int slave, restart_cancelled) {
@@ -135,9 +135,14 @@ void gpsshogi::SearchTree::
 nodeFinish(UsiSlavePtr slave, std::string node_id, InterimReport report) 
 {
   if (slave->error()) {
-    Logging::error("*ignored finish by disconnected slave " + node_id
-		   + slave->idMark());
+    Logging::notice("*ignored finish by disconnected slave " + node_id
+		    + slave->idMark());
     all_slave.erase(slave->id());
+    stopped_slave.erase(slave->id());
+    restart_other_waiting.erase(slave->id());
+    SearchNode *node = root ? root->findLeaf(node_id) : 0;
+    if (node)
+      node->leaf.working[0].reset();
     return;
   }
   if (wasStopped(slave->id())) {
@@ -183,6 +188,10 @@ probeFinish(UsiSlavePtr slave, std::string node_id, InterimReport report)
     Logging::error("*ignored probe by disconnected slave " + node_id
 		   + slave->idMark());
     all_slave.erase(slave->id());
+    stopped_slave.erase(slave->id());
+    SearchNode *node = root ? root->findLeaf(node_id) : 0;
+    if (node)
+      node->leaf.working[0].reset();
     return;
   }
   if (wasStopped(slave->id())) {
@@ -329,6 +338,8 @@ go(int id, const std::string& position,
     seconds = std::max(std::min(seconds, 30*config.total/1500), 1);
     if (id > 20 && left>=90)
       seconds = std::max(6*config.total/900, seconds);
+    if (config.byoyomi_msec > 0)
+      seconds = std::max(seconds, 2*config.byoyomi_msec/1000);
     seconds = std::max(seconds, config.byoyomi_msec/1000);
     seconds = std::min(seconds, left+config.byoyomi_msec/1000);
     const int seconds_max = (config.byoyomi_msec && (left<config.byoyomi_msec/1000))
@@ -1512,6 +1523,19 @@ moveRoot(const std::string& move,
 
   if (filename == "")
     logStatus();
+
+  const osl::MilliSeconds now = osl::MilliSeconds::now();
+  bool ponder_success = searching().position_id >= 0
+    && msec() < msecMax()
+    && root->turn() == searching().config.my_turn
+    && (now-root->lastTreeChangeForBestMove()).value() > msec()*3/4
+    && root->betterThan(root->value()+usi_pawn_value/2, prev().value)
+    && root->nodeCountBestMove() > recentNodeCountBest()
+    && ! root->bestMoveIsOther();
+  if (ponder_success) {
+    Logging::notice("ponder sufficient " +root->toCSA(root->bestMove()));
+  }
+
 
   if (ponder && (stopped_slave.size()+current_idle.size())>1)
     task_queue.push_back(GrowTree);

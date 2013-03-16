@@ -471,17 +471,27 @@ waitOpponent(int gameid)
     if (in_position)
       position += line + "\n";
   } // end while
-  if (config.limit_seconds >= 0
-      && game.seconds > config.limit_seconds) {
-    Logging::notice("limit seconds: " + to_s(game.seconds)
-		    + " => " + to_s(config.limit_seconds));
-    game.seconds = config.limit_seconds;
+  if (config.limit_seconds >= 0) {
+    if (game.seconds > config.limit_seconds) {
+      Logging::notice("limit seconds: " + to_s(game.seconds)
+		      + " => " + to_s(config.limit_seconds));
+      game.seconds = config.limit_seconds;
+    }
+    else if (game.seconds < config.limit_seconds) {
+      Logging::warn("not limit seconds " + to_s(game.seconds)
+		    + " < " + to_s(config.limit_seconds));
+    }
   }
-  if (config.limit_byoyomi >= 0
-      && game.byoyomi > config.limit_byoyomi) {
-    Logging::notice("limit byoyomi: " + to_s(game.byoyomi)
-		    + " => " + to_s(config.limit_byoyomi));
-    game.byoyomi = config.limit_byoyomi;
+  if (config.limit_byoyomi >= 0) {
+    if (game.byoyomi > config.limit_byoyomi) {
+      Logging::notice("limit byoyomi: " + to_s(game.byoyomi)
+		      + " => " + to_s(config.limit_byoyomi));
+      game.byoyomi = config.limit_byoyomi;
+    }
+    else if (game.byoyomi < config.limit_byoyomi) {
+      Logging::warn("not limit byoyomi " + to_s(game.byoyomi)
+		    + " < " + to_s(config.limit_byoyomi));
+    }
   }
   return true;
 }
@@ -658,7 +668,7 @@ searchBestMove()
   }
 
   // search
-  coordinator->waitReady();
+  // do not block even when some slaves have gone .. //coordinator->waitReady();
   osl::UsiState usi_state;
   usi_state.reset(game.state.initialState(), game.state.history());
   TimeCondition seconds;
