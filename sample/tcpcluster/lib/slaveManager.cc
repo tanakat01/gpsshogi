@@ -112,8 +112,7 @@ void gpsshogi::SlaveManager::
 removeSlaveInQueue(UsiSlave *slave)
 {
   // must be called within usi_queue::run
-  Logging::error("%disconnect "+to_s((void*)slave));
-  Logging::error("%disconnect " + (" [" + to_s(slave->id())) + "]");
+  Logging::error("%disconnect [" + to_s(slave->id()) + "]");
   if (quitting)
     return;
   if (slave->work_space.fail_handler) {
