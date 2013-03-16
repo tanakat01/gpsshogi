@@ -90,6 +90,7 @@ namespace gpsshogi
     /** adjustment of evaluation */
     int heuristic_cost;
     bool has_workers, mate_tested;
+    int take_back_moves;
 
     SearchNode(const std::string& po, const osl::HashKey& k,
 	       SearchNode *pa, const std::string& pm, const std::string& i="");
@@ -231,6 +232,7 @@ namespace gpsshogi
 	return PVInfo();
       return node->findAlternative(move);
     }
+    bool isPrimaryTakeBack(const std::string&) const;
   private:
     void propagateTreeChangeTime();
     SearchNode *find(const std::vector<std::string>& moves, size_t cur);

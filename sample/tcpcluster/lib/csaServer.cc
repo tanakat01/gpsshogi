@@ -529,18 +529,20 @@ CsaServer::makeMoveFromServer()
 	    seconds = 1;
 	  }
 	  game_history.push_back
-	    (std::make_pair(my_last_score, my_last_move));
+	    (boost::make_tuple(my_last_score, my_last_move, 1));
 	  my_last_score = 0;
 	}
-	game_history.push_back(std::make_pair(my_last_score, move));
+	game_history.push_back(boost::make_tuple
+			       (my_last_score, move, seconds));
 	std::ostringstream ss;
 	for (int i=0; i<std::min(8,(int)game_history.size()); ++i) {
 	  const int id = game_history.size()-i-1;
-	  const std::pair<int,osl::Move> data = game_history[id];
+	  const boost::tuple<int,osl::Move,int> data = game_history[id];
 	  ss << (id+1) << "."
-	     << osl::record::csa::show(data.second);
-	  if (data.first)
-	    ss << '<' << data.first << '>';
+	     << osl::record::csa::show(data.get<1>())
+	     << ",T" << data.get<2>();
+	  if (data.get<0>())
+	    ss << '<' << data.get<0>() << '>';
 	  ss << ' ';
 	}
 	Logging::notice(ss.str());

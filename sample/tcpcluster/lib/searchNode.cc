@@ -43,7 +43,7 @@ SearchNode(const std::string& po, const osl::HashKey& k,
 	   SearchNode *pa, const std::string& pm, const std::string& i)
   : position(po), ignore_moves(i), key(k), parent(pa), parent_move(pm),
     scheduled_slave(-1), heuristic_cost(0), has_workers(false),
-    mate_tested(false)
+    mate_tested(false), take_back_moves(0)
 {
 }
 
@@ -708,13 +708,16 @@ generateMoves()
 
   const osl::move_probability::StandardFeatureSet& feature_set
     = osl::move_probability::StandardFeatureSet::instance();
+  osl::Move prev = history.lastMove();
   osl::Move threatmate = osl::move_probability::StateInfo::findShortThreatmate
-    (state, history.lastMove());
+    (state, prev);
   osl::move_probability::StateInfo info(state, progress.progress16(),
-				   history, threatmate);
+					history, threatmate);
   feature_set.generateLogProb(info, rmoves);
-
+  take_back_moves = 0;
   BOOST_FOREACH(osl::MoveLogProb m, rmoves) {
+    if (prev.isNormal() && m.move().to() == prev.to())
+      ++take_back_moves;
     const std::string usi = osl::record::usi::show(m.move());
     moves.all.push_back(m.move());
     moves.usi.push_back(usi);
@@ -863,6 +866,20 @@ nodeCountForMove(const std::string& move) const
   if (hasOther() && succ.find("other")->second->bestMove() == move)
     return succ.find("other")->second->nodeCount();
   return nodeCount();
+}
+
+bool gpsshogi::SearchNode::isPrimaryTakeBack(const std::string& move) const
+{
+  if (! parent || parent_move == "other" || take_back_moves != 1)
+    return false;
+  const osl::Move osl_move = findMove(move);
+  if (! osl_move.isNormal() || ! osl_move.isCapture()
+      || osl_move.capturePtype() == osl::PAWN)
+    return false;
+  const osl::Move osl_prev = parent->findMove(parent_move);
+  if (! osl_prev.isNormal() || ! osl_prev.isCapture())
+    return false;
+  return osl_prev.to() == osl_move.to();
 }
 
 // ;;; Local Variables:
