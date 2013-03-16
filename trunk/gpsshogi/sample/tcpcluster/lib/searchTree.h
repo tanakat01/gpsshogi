@@ -29,6 +29,7 @@ namespace gpsshogi
     TimeCondition config;
     uint64_t node_count, node_count_best;
     int value, last_status;
+    std::string sufficient_ponder;
     SearchStatus() : position_id(0), msec_standard(0), msec_max(0),
 		     stopped(0), finished(0), early_win_needed(0),
 		     in_check(0), started(osl::MilliSeconds::now()), 

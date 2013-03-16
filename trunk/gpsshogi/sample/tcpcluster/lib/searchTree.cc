@@ -306,6 +306,7 @@ go(int id, const std::string& position,
   SearchStatus new_status;
   new_status.position_id = id;
   new_status.config = config;
+  new_status.sufficient_ponder = searching().sufficient_ponder;
   if (config.used >= config.total) {
     new_status.msec_standard = config.byoyomi_msec;
     new_status.msec_max = config.byoyomi_msec;
@@ -321,7 +322,7 @@ go(int id, const std::string& position,
     if (config.byoyomi_msec > 0)
       seconds = seconds*4/5;
     else
-      seconds = seconds*2/3;
+      seconds = seconds*3/4;
     if (!root->needProbe()) {
       if (config.byoyomi_msec > 0)
 	seconds = seconds*4/5;
@@ -602,10 +603,13 @@ probeAndSplit(SearchNode& node, std::vector<UsiSlavePtr> slaves)
     }
     else {
       std::vector<UsiSlavePtr> half;
-      if (node.moves.normal.size() == 2) { // almost all and other
+      if (node.moves.normal.size() == 2
+	  || node.isPrimaryTakeBack(split_move)) { // almost all and other
 	std::swap(half, slaves);
 	slaves.push_back(half[0]);
 	half.erase(half.begin());
+	if (node.isPrimaryTakeBack(split_move))
+	  Logging::info("*primary takeback "+path+" "+node.toCSA(split_move));
       }
       else {
 	for (size_t i=1; i<slaves.size(); i+=splitWidth(node.depth8())) // reserve [0]
@@ -877,6 +881,8 @@ periodic()
   if (status == Thinking || status == PanicTimeOther) {
     finishIfStable();
   }
+  if (searching().finished)
+    return;
   osl::misc::MilliSeconds now = osl::misc::MilliSeconds::now();
   int elapsed=(status==Thinking) ? (now-searching().started).value() : 0;
   static osl::misc::MilliSeconds last_assign;
@@ -1015,7 +1021,16 @@ finishIfStable()
   osl::MilliSeconds now = osl::MilliSeconds::now();
   int elapsed = (now-started()).value();
   bool finish_search = false;
-  if (status == Thinking
+  if (searching().sufficient_ponder != ""
+      && searching().sufficient_ponder == root->bestMove()) {
+    finish_search = true;
+    std::string info = root->report().composeInfo(root->key.isPlayerOfTurn(osl::WHITE));
+    progress(info);
+    searching().info = osl::MilliSeconds::now();
+    searching().info_string = info;
+  }
+  if (! finish_search
+      && status == Thinking
       && (now-root->lastTreeChangeForBestMove()).value() > msec()*3/4
       && root->betterThan(root->value()+usi_pawn_value/2, prev().value)
       && root->nodeCountBestMove() > recentNodeCountBest()) {
@@ -1365,7 +1380,10 @@ growTree(SearchNode& node, std::vector<UsiSlavePtr> slaves)
   }
   const int other_rank = 
     std::find(moves.begin(), moves.end(), other_move)-moves.begin();
-  if (other_rank < std::min((int)moves.size(), splitWidth(node.depth8()))) {
+  int width = std::min((int)moves.size(), splitWidth(node.depth8()));
+  if (node.isPrimaryTakeBack(node.bestMove()))
+    width = std::min(width, 2);
+  if (other_rank < width) {
     if (node.hasMove(other_move) && node.succ[other_move]->hasWorker()) {
       // "other" move has already been extended.
       // no need to expand, other node seems to have too much value
@@ -1467,7 +1485,7 @@ moveRoot(const std::string& move,
   }  
   // stop if needed
   if (root->hasLeafWorker()) {
-    Logging::notice("*stop root in moveRoot");
+    Logging::info("*stop root in moveRoot");
     stopTree();
   }
   if (ponder) {
@@ -1533,16 +1551,20 @@ moveRoot(const std::string& move,
     && root->nodeCountBestMove() > recentNodeCountBest()
     && ! root->bestMoveIsOther();
   if (ponder_success) {
-    Logging::notice("ponder sufficient " +root->toCSA(root->bestMove()));
+    Logging::notice("ponder sufficient " +to_s(state.moves.size()+1)
+		    +"th "+ root->toCSA(root->bestMove()));
+    searching().sufficient_ponder = root->bestMove();
   }
 
-
-  if (ponder && (stopped_slave.size()+current_idle.size())>1)
+  if (ponder && (stopped_slave.size()+current_idle.size())>1
+      && searching().sufficient_ponder == "")
     task_queue.push_back(GrowTree);
   {
     std::ostringstream ss;
     if (! state.moves.empty())
-      ss << "last move " << osl::record::csa::show(state.moves.back());
+      ss << "last move "
+	 << to_s(state.moves.size()+1) << "th "
+	 << osl::record::csa::show(state.moves.back());
     ss << " other/extended/prepared/search " << statistics.selected_other
        << "/" << statistics.extended << "/" << statistics.prepared
        << "/" << statistics.values.size()
