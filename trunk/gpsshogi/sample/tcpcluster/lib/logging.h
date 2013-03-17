@@ -33,7 +33,9 @@ namespace gpsshogi
     static void quit();
     static std::string makeAndSetNewDirectory();
     static std::string path() { return directory+"/"; }
+    static void setPrefix(std::string);
   private:
+    static void setPrefixInQueue(std::string);
     static std::string directory;
   };
   template <class T> inline const std::string to_s(const T& a) 

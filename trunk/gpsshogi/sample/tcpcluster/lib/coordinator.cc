@@ -12,12 +12,15 @@
 
 static const boost::posix_time::time_duration msec100
 = boost::posix_time::microseconds(100*1000);
+static const boost::posix_time::time_duration msec25
+= boost::posix_time::microseconds(25*1000);
+static const boost::posix_time::time_duration poll_interval = msec25;
 
 gpsshogi::Coordinator::
 Coordinator(UpStream *u, int e, int p, const std::string& udp_dst,
 	    bool slave_udp, const std::string& slave_log_dir,
 	    int slave_tlp)
-  : timer(search_io, msec100), upstream(u),
+  : timer(search_io, poll_interval), upstream(u),
     manager((p>1) ? slave_io : search_io, search_io, slave_log_dir, slave_tlp), 
     expected_slaves(e), parallel_io(p),
     log_file(new std::ofstream("cluster.log", std::ios::app)),
@@ -90,14 +93,14 @@ handleTimer(const boost::system::error_code& ec)
     return;
   if (ec) {
     Logging::error("%timer! " + ec.message());
-    timer.expires_at(timer.expires_at() + msec100);
+    timer.expires_at(timer.expires_at() + poll_interval);
     timer.async_wait(boost::bind(&Coordinator::handleTimer, this, _1));
     return;
   }
   if (tree)
     tree->periodic();
   manager.periodic();
-  timer.expires_at(timer.expires_at() + msec100);
+  timer.expires_at(timer.expires_at() + poll_interval);
   timer.async_wait(boost::bind(&Coordinator::handleTimer, this, _1));
 }
 

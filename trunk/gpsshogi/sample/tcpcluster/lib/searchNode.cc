@@ -870,7 +870,12 @@ nodeCountForMove(const std::string& move) const
 
 bool gpsshogi::SearchNode::isPrimaryTakeBack(const std::string& move) const
 {
-  if (! parent || parent_move == "other" || take_back_moves != 1)
+  return take_back_moves == 1 && isTakeBack(move);
+}
+
+bool gpsshogi::SearchNode::isTakeBack(const std::string& move) const
+{
+  if (! parent || parent_move == "other" || take_back_moves == 0)
     return false;
   const osl::Move osl_move = findMove(move);
   if (! osl_move.isNormal() || ! osl_move.isCapture()

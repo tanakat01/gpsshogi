@@ -9,6 +9,7 @@
 #include <boost/date_time/posix_time/posix_time.hpp>
 #include <boost/range/iterator_range.hpp>
 #include <boost/foreach.hpp>
+#include <boost/format.hpp>
 #include <iostream>
 #include <fstream>
 using namespace boost::asio::ip;
@@ -232,6 +233,7 @@ showStatus(std::ostream& os)
     if (dead_slave.count(slave.get()) == 0)
       slaves.push_back(std::make_pair(slave->id(), slave));
   std::sort(slaves.begin(), slaves.end());
+  double nps_sum = 0.0;
   for (size_t i=0; i<slaves.size(); ++i) {
     const UsiSlave& slave = *slaves[i].second;
     os << "[" << slave.id() << "] "
@@ -240,6 +242,7 @@ showStatus(std::ostream& os)
        << " nps=" << slave.status.nps()
        << " (" << slave.status.elapsed << ")"
        << " " << slave.usiStatus();
+    nps_sum += slave.status.nps();
     if (slave.usiStatus() != Idle)
       os << " n=" << slave.work_space.interim_report.node_count;
     if (slave.usiStatus() == Go || slave.usiStatus() == SearchStop) {
@@ -260,6 +263,7 @@ showStatus(std::ostream& os)
        << " " << slave->usiStatus()
        << "\n";
   }
+  os << "NPS = " << boost::format("%.2f") % (nps_sum / 1e6) << "M\n";
 }
 
 void gpsshogi::SlaveManager::

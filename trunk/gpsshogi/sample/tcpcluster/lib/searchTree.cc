@@ -27,6 +27,7 @@
 using boost::algorithm::join;
 
 const int msec_max = 24*60*60*1000; // 1 day
+const int csa_1sec = 400; // 1000 - rtt - margin
 const int SplitWidthDefault = 2;
 static osl::MilliSeconds last_report;
 
@@ -100,6 +101,19 @@ gameFinished()
 }
 
 void gpsshogi::SearchTree::
+showRootInfo()
+{
+  if (searching().info.elapsedSeconds() > probe_msec*5.0/1000) {
+    std::string info = root->report().composeInfo(root->key.isPlayerOfTurn(osl::WHITE));
+    if (info != searching().info_string) {
+      searching().info = osl::MilliSeconds::now();
+      progress(info);
+      searching().info_string = info;
+    }
+  }
+}
+
+void gpsshogi::SearchTree::
 nodeProgress(UsiSlavePtr slave, std::string node_id, InterimReport report)
 {
   if (wasStopped(slave->id()))
@@ -121,13 +135,8 @@ nodeProgress(UsiSlavePtr slave, std::string node_id, InterimReport report)
       logStatus();
     }
   }
-  else if (searching().info.elapsedSeconds() > probe_msec*5.0/1000) {
-    std::string info = root->report().composeInfo(root->key.isPlayerOfTurn(osl::WHITE));
-    if (info != searching().info_string) {
-      searching().info = osl::MilliSeconds::now();
-      progress(info);
-      searching().info_string = info;
-    }
+  else {
+    showRootInfo();
   }
 }
 
@@ -319,15 +328,19 @@ go(int id, const std::string& position,
     int seconds = osl::game_playing::SearchPlayer::
       secondsForThisMove(game_state, config.total, config.used,
 			 config.byoyomi_msec/1000, false);
+#if 0
     if (config.byoyomi_msec > 0)
       seconds = seconds*4/5;
     else
       seconds = seconds*3/4;
+#endif
     if (!root->needProbe()) {
+#if 0
       if (config.byoyomi_msec > 0)
 	seconds = seconds*4/5;
       else 
 	seconds = seconds*2/3;
+#endif
       statistics.prepared++;
     }
     if (left*2 < (config.total - config.opponent_used))
@@ -346,8 +359,8 @@ go(int id, const std::string& position,
     const int seconds_max = (config.byoyomi_msec && (left<config.byoyomi_msec/1000))
       ? (std::max(left,0) + config.byoyomi_msec/1000)
       : std::min((int)(seconds*2.5), std::max(seconds, left/2));
-    new_status.msec_standard = seconds*1000;
-    new_status.msec_max = seconds_max*1000;
+    new_status.msec_standard = seconds*1000+csa_1sec;
+    new_status.msec_max = seconds_max*1000+csa_1sec;
   }
   BOOST_FOREACH(UsiSlavePtr slave, slaves) {
     if (all_slave.insert(slave->id()).second) {
@@ -612,7 +625,8 @@ probeAndSplit(SearchNode& node, std::vector<UsiSlavePtr> slaves)
 	  Logging::info("*primary takeback "+path+" "+node.toCSA(split_move));
       }
       else {
-	for (size_t i=1; i<slaves.size(); i+=splitWidth(node.depth8())) // reserve [0]
+	int width = std::min(3, splitWidth(node.depth8()));
+	for (size_t i=1; i<slaves.size(); i+=width) // reserve [0]
 	  half.push_back(slaves[i]); 
 	BOOST_FOREACH(UsiSlavePtr slave, half)
 	  std::remove(slaves.begin(), slaves.end(), slave);
@@ -751,7 +765,14 @@ void gpsshogi::SearchTree::splitTree(SearchNode& node)
     return;
   }
   // split tree
-  const int width = std::min((int)slaves.size()-1, std::min((int)moves.size(), splitWidth(node.depth8())));
+  int width = std::min((int)slaves.size()-1, std::min((int)moves.size(), splitWidth(node.depth8())));
+  for (int i=1; i<width; ++i) {
+    if (abs(evals[0] - evals[i]) > 100+100*sqrt(slaves.size())) {
+      Logging::info("*narrowing width "+to_s(width)+" to "+to_s(i));
+      width = i;
+      break;
+    }
+  }   
   const bool need_other = (moves.size() > width);
   std::vector<std::vector<UsiSlavePtr> > p(width);
   for (int i=0; i<width; ++i)
@@ -880,9 +901,9 @@ periodic()
   }
   if (status == Thinking || status == PanicTimeOther) {
     finishIfStable();
+    if (searching().finished)
+      return;
   }
-  if (searching().finished)
-    return;
   osl::misc::MilliSeconds now = osl::misc::MilliSeconds::now();
   int elapsed=(status==Thinking) ? (now-searching().started).value() : 0;
   static osl::misc::MilliSeconds last_assign;
@@ -1009,7 +1030,8 @@ std::string treeFileName(const std::string& type, int move_number,
   sprintf(s, "%03d", move_number);
   std::string result = gpsshogi::to_s(s) + "-" + type;
   if (additional != "")
-    result += "-" + additional;
+    result += "-"
+      + (isalnum(additional[0]) ? additional : additional.substr(1));
   return result+".txt";
 }
 
@@ -1024,10 +1046,6 @@ finishIfStable()
   if (searching().sufficient_ponder != ""
       && searching().sufficient_ponder == root->bestMove()) {
     finish_search = true;
-    std::string info = root->report().composeInfo(root->key.isPlayerOfTurn(osl::WHITE));
-    progress(info);
-    searching().info = osl::MilliSeconds::now();
-    searching().info_string = info;
   }
   if (! finish_search
       && status == Thinking
@@ -1067,6 +1085,7 @@ finishIfStable()
     Logging::info(msg);
   }
   if (finish_search) {
+    showRootInfo();
     finish(root->report().makeSearchResult());
     internalFinish(searching().position_id);
     statistics.values.push_back(root->value());
@@ -1080,8 +1099,7 @@ finishIfStable()
       status = TreeIdle;
     }
     std::string filename = treeFileName
-      ("gps", state.moves.size()+1,
-       root->toCSA(root->bestMove()).substr(1));
+      ("gps", state.moves.size()+1, root->toCSA(root->bestMove()));
     logStatus(filename);
     std::ofstream os((Logging::path()+filename).c_str(), std::ios::app);
     os << state.currentState();
@@ -1214,10 +1232,11 @@ expandOther()
   }
   // expand n
   SearchNode& n = *root->successor(pv[0]);
-  if (n.pv().empty()) 
+  if (n.pv().empty() && n.leaf.pv_hint.empty()) 
     Logging::error("extend: pv migration failed");
-  std::string msg = "*extended "+pv[0]+' '+to_s(n.value())
-    +' '+to_s(n.pv().size()) + ' '+n.report().joinPV();
+  std::string msg = "*extended "+pv[0]+" nodecount "+to_s(n.nodeCount())
+    +" pv "+to_s(n.pv().size()) + ' '+n.report().joinPV()
+    +" pvhint "+to_s(n.leaf.pv_hint.size());
   Logging::info(msg);
   probeAndSplit(n, slaves);
 }
@@ -1383,6 +1402,8 @@ growTree(SearchNode& node, std::vector<UsiSlavePtr> slaves)
   int width = std::min((int)moves.size(), splitWidth(node.depth8()));
   if (node.isPrimaryTakeBack(node.bestMove()))
     width = std::min(width, 2);
+  else if (node.isTakeBack(node.bestMove()))
+    width = std::min(width, node.take_back_moves);
   if (other_rank < width) {
     if (node.hasMove(other_move) && node.succ[other_move]->hasWorker()) {
       // "other" move has already been extended.
@@ -1521,8 +1542,7 @@ moveRoot(const std::string& move,
   if (searching().position_id >= 0
       && root->turn() != searching().config.my_turn) {
     const std::string last_move_csa = root->toCSA(move);
-    filename = treeFileName("opp", state.moves.size()+1,
-			    last_move_csa.substr(1));
+    filename = treeFileName("opp", state.moves.size()+1, last_move_csa);
   }
   if (filename != "") {
     logStatus(filename);
@@ -1556,6 +1576,7 @@ moveRoot(const std::string& move,
     searching().sufficient_ponder = root->bestMove();
   }
 
+  Logging::setPrefix(to_s(state.moves.size()+1)+"th");
   if (ponder && (stopped_slave.size()+current_idle.size())>1
       && searching().sufficient_ponder == "")
     task_queue.push_back(GrowTree);

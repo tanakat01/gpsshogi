@@ -233,6 +233,7 @@ namespace gpsshogi
       return node->findAlternative(move);
     }
     bool isPrimaryTakeBack(const std::string&) const;
+    bool isTakeBack(const std::string&) const;
   private:
     void propagateTreeChangeTime();
     SearchNode *find(const std::vector<std::string>& moves, size_t cur);

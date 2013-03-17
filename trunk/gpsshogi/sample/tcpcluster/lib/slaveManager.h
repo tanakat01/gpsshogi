@@ -24,6 +24,7 @@ namespace gpsshogi
     /** if > 0, force #threads for each slave. */
     int slave_tlp;
     std::set<UsiSlave*> dead_slave;
+    double nps_sum;
   public:
     SlaveManager(boost::asio::io_service &i,
 		 boost::asio::io_service &u,
@@ -55,6 +56,7 @@ namespace gpsshogi
 
     static void acceptMultipleSlaves(const std::string& filename);
     bool allowMultipleLogin(const boost::asio::ip::address& address);
+    double npsSum() const { return nps_sum; }
 
     mutable boost::mutex mutex;
     boost::condition condition;
