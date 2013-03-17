@@ -25,6 +25,7 @@ static boost::scoped_ptr<boost::asio::ip::udp::socket> udp_socket;
 static boost::scoped_ptr<boost::asio::ip::udp::endpoint> udp_endpoint;
 static bool slave_udp = false;
 static boost::scoped_ptr<boost::asio::strand> log_strand;
+static std::string prefix;
 std::string gpsshogi::Logging::directory = ".";
 
 void gpsshogi::
@@ -47,7 +48,10 @@ Logging::datetime()
 {
   boost::posix_time::ptime now
     = boost::posix_time::microsec_clock::local_time();
-  return to_iso_extended_string(now);
+  std::string ret = to_iso_extended_string(now);
+  if (prefix != "")
+    ret += " " + prefix;
+  return ret;
 }
 
 const std::string gpsshogi::
@@ -55,7 +59,10 @@ Logging::time()
 {
   boost::posix_time::ptime now
     = boost::posix_time::microsec_clock::local_time();
-  return to_simple_string(now.time_of_day());
+  std::string ret = to_simple_string(now.time_of_day());
+  if (prefix != "")
+    ret += " " + prefix;
+  return ret;
 }
 
 void gpsshogi::
@@ -205,6 +212,22 @@ Logging::makeAndSetNewDirectory()
   directory = year+"/"+monthday+"/"+time;
   boost::filesystem::create_directory(directory);
   return directory;
+}
+
+void gpsshogi::
+Logging::setPrefix(std::string new_prefix)
+{
+  if (log_queue)
+    log_queue->post(log_strand->wrap(boost::bind(&Logging::setPrefixInQueue,
+						 new_prefix)));
+  else
+    setPrefixInQueue(new_prefix);
+}
+
+void gpsshogi::
+Logging::setPrefixInQueue(std::string new_prefix)
+{
+  prefix = new_prefix;
 }
 
 // ;;; Local Variables:

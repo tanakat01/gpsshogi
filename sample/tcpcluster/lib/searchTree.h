@@ -173,6 +173,7 @@ namespace gpsshogi
     bool assignMate(SearchNode& node, UsiSlavePtr solver);
     void mateResult(UsiSlavePtr slave, std::string node_id, std::string msg);
     uint64_t recentNodeCountBest() const;
+    void showRootInfo();
   };
 }
 
