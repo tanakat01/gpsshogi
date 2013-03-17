@@ -288,6 +288,121 @@ SearchTree::ponderProgress(std::string msg)
   }
 }
 
+std::pair<int,int> gpsshogi::SearchTree::
+assignTimeOSL(const TimeCondition& config,
+	      const osl::game_playing::GameState& game_state) const
+{
+  const int left = config.total - config.used;
+  int seconds = osl::game_playing::SearchPlayer::
+    secondsForThisMove(game_state, config.total, config.used,
+		       config.byoyomi(), false);
+  if (left*2 < (config.total - config.opponent_used))
+    seconds = seconds/2;
+  else if (left*3 < (config.total - config.opponent_used)*2)
+    seconds = seconds*2/3;
+  else if (left*5 < (config.total - config.opponent_used)*4)
+    seconds = seconds*4/5;
+  seconds = std::max(std::min(seconds, 30*config.total/1500), 1);
+  if (state.moves.size() > 30 && left>=90)
+    seconds = std::max(6*config.total/900, seconds);
+  if (config.byoyomi_msec > 0)
+    seconds = std::max(seconds, 2*config.byoyomi());
+  seconds = std::max(seconds, config.byoyomi());
+  seconds = std::min(seconds, left+config.byoyomi());
+  const int seconds_max = (config.byoyomi_msec && (left<config.byoyomi()))
+    ? (std::max(left,0) + config.byoyomi())
+    : std::min((int)(seconds*2.5), std::max(seconds, left/2));
+  return std::make_pair(seconds, seconds_max);
+}
+
+bool sufficientHandPieces(const osl::NumEffectState& state) 
+{
+  int pawns = 
+    state.countPiecesOnStand(osl::BLACK, osl::PAWN)
+    + state.countPiecesOnStand(osl::WHITE, osl::PAWN);
+  if (pawns > 2)
+    return true;
+  int sum = 0;
+  BOOST_FOREACH(osl::Ptype ptype, osl::PieceStand::order) {
+    sum += state.countPiecesOnStand(osl::BLACK, ptype)
+      + state.countPiecesOnStand(osl::WHITE, ptype);
+  }
+  return (sum - pawns) > 0;
+}
+
+std::pair<int,int> gpsshogi::SearchTree::
+assignTime(const TimeCondition& config,
+	   const osl::game_playing::GameState& game_state) const
+{
+  int left = config.total - config.used;
+  if (left < config.byoyomi()*2)
+    return std::make_pair(config.byoyomi(), config.byoyomi());
+  
+  double nmoves = state.moves.size();
+  if (config.byoyomi_msec > 0) {
+    double a = config.byoyomi()*2;
+    double tt = 120 + nmoves/5; // horizon
+    double t = (nmoves < tt) ? (tt - nmoves)/2+1 : 10; // distance to horizon
+    if (a < 1.0 * left / t)
+      a = 1.0 * left / t;
+    int hard = a*2 < left ? a*2 : left;
+    return std::make_pair(a, hard);
+  }
+  if (left < 20) {
+    return std::make_pair(1,1);
+  } else if (left < 60) {
+    return std::make_pair(1,2);
+  }
+  double p = this->ponder ? 2.2 : 2.0;
+  double t = (nmoves < 104) ? ((125 - nmoves)/p+1) : nmoves/8;
+  double reduce = (config.byoyomi() < 30) ? 0.85 : 1.0;
+  double a = reduce*(left - 60) / t + 1;
+  double scale = (config.byoyomi() < 30) ? 2.5 : 5;
+  double standard = a;
+  double hard = a*scale < (left-60) ? a*scale : (left-60);
+
+  // adjustment
+  // limit
+  if (config.byoyomi() < 30) {
+    double maximum = 24.0 * config.total / 1500;
+    a = std::min(a, maximum);
+  }
+  // increase
+  osl::NumEffectState state = game_state.state();
+  if (left > config.total/2
+      && sufficientHandPieces(state)
+      && standard < config.total/60.0) {
+    double a = config.total/60.0;
+    standard = a;
+    hard = a*2.5 < (left-60) ? a*2.5 : (left-60);
+    Logging::info("increased " + to_s((int)standard) + " => " + to_s((int)a));
+  }
+  // decrease
+  if (config.used > config.total*0.2
+      && standard > 5.0) {
+    double op_left = config.total - config.opponent_used;
+    double coef = 0;
+    if (op_left*0.5 > left) {
+      coef = 0.5;
+    } else if (op_left*0.7 > left) {
+      coef = 0.4;
+    } else if (op_left*0.8 > left) {
+      coef = 0.3;
+    } else if (op_left*0.9 > left) {
+      coef = 0.2;
+    } else if (op_left > left) {
+      coef = 0.1;
+    }
+    if (coef > 0) {
+      Logging::info("decreased search time by "+to_s((int)(100*coef))
+		    + "% " + to_s((int)standard * coef));
+      standard *= (1-coef);
+      hard *= (1-coef);
+    }
+  }
+  return std::pair<int,int>(standard, hard);
+}
+
 boost::function<void(void)> gpsshogi::SearchTree::
 go(int id, const std::string& position, 
    int active, const std::vector<UsiSlavePtr>& slaves,
@@ -324,43 +439,12 @@ go(int id, const std::string& position,
     osl::game_playing::GameState game_state(state.initial_state);
     BOOST_FOREACH(osl::Move move, state.moves)
       game_state.pushMove(move);
-    const int left = config.total - config.used;
-    int seconds = osl::game_playing::SearchPlayer::
-      secondsForThisMove(game_state, config.total, config.used,
-			 config.byoyomi_msec/1000, false);
-#if 0
-    if (config.byoyomi_msec > 0)
-      seconds = seconds*4/5;
-    else
-      seconds = seconds*3/4;
-#endif
-    if (!root->needProbe()) {
-#if 0
-      if (config.byoyomi_msec > 0)
-	seconds = seconds*4/5;
-      else 
-	seconds = seconds*2/3;
-#endif
-      statistics.prepared++;
-    }
-    if (left*2 < (config.total - config.opponent_used))
-      seconds = seconds/2;
-    else if (left*3 < (config.total - config.opponent_used)*2)
-      seconds = seconds*2/3;
-    else if (left*5 < (config.total - config.opponent_used)*4)
-      seconds = seconds*4/5;
-    seconds = std::max(std::min(seconds, 30*config.total/1500), 1);
-    if (id > 20 && left>=90)
-      seconds = std::max(6*config.total/900, seconds);
-    if (config.byoyomi_msec > 0)
-      seconds = std::max(seconds, 2*config.byoyomi_msec/1000);
-    seconds = std::max(seconds, config.byoyomi_msec/1000);
-    seconds = std::min(seconds, left+config.byoyomi_msec/1000);
-    const int seconds_max = (config.byoyomi_msec && (left<config.byoyomi_msec/1000))
-      ? (std::max(left,0) + config.byoyomi_msec/1000)
-      : std::min((int)(seconds*2.5), std::max(seconds, left/2));
-    new_status.msec_standard = seconds*1000+csa_1sec;
-    new_status.msec_max = seconds_max*1000+csa_1sec;
+    std::pair<int,int> time = assignTime(config, game_state);
+    new_status.msec_standard = std::max(1,time.first)*1000+csa_1sec;
+    new_status.msec_max = std::max(1,time.second)*1000+csa_1sec;
+  }
+  if (!root->needProbe()) {
+    statistics.prepared++;
   }
   BOOST_FOREACH(UsiSlavePtr slave, slaves) {
     if (all_slave.insert(slave->id()).second) {
@@ -430,7 +514,7 @@ go(int id, const std::string& position,
   }
 
   // start thinking or continue ponder
-  if (root_ready && pondered) {
+  if (root_ready && pondered && root->hasWorker()) {
     if (stopped_slave.empty())
       while (! task_queue.empty() && task_queue.front() == WaitSlave)
 	task_queue.pop_front();
@@ -652,7 +736,8 @@ probeAndSplit(SearchNode& node, std::vector<UsiSlavePtr> slaves)
   // enough time ?
   int elapsed=(status==Thinking) ? (node.probe.start-started()).value() : 0;
   if ((msec() - elapsed) < probe_msec*4) {
-    Logging::info("*split by probability");
+    Logging::info("*split by probability " + node.moves.normal[0]
+		  + " at " + node.path());
     node.probe.split_waiting.insert(node.probe.split_waiting.end(),
 				    slaves.begin(), slaves.end());
     splitTree(node);
@@ -909,7 +994,7 @@ periodic()
   static osl::misc::MilliSeconds last_assign;
   if ((status == Thinking || this->ponder)
       && (now-last_assign).value() > probe_msec*2
-      && msec() > 4000
+      && (msec() > 4000 || !root->hasWorker())
       && elapsed*2 < msec()
       && ! root->probe.onGoing()
       && current_idle.size()*4 >= all_slave.size()) {
@@ -1068,14 +1153,27 @@ finishIfStable()
       tryExpandOther(elapsed);
     }
   }
+  if (! finish_search
+      && msec() < msecMax()
+      && status == Thinking
+      && root->isPrimaryTakeBack(root->bestMove())
+      && (now-root->lastTreeChangeForBestMove()).value() > msec()/2
+      && root->betterThan(root->value()+usi_pawn_value/2, prev().value)
+      && root->nodeCountBestMove() > recentNodeCountBest()/2) {
+    Logging::info("*early finish for takeback "+root->toCSA(root->bestMove())
+		  + " " + to_s(elapsed) +"ms "+to_s(msec())+"ms");
+    finish_search = true;
+  }
   if (! finish_search && (status == Thinking || status == PanicTimeOther)
       && (searching().stopped || root->isSolved() || elapsed > msecMax()
 	  || (elapsed > msecRestart() && ! root->bestMoveIsOther()
 	      && std::count(task_queue.begin(), task_queue.end(),
 			    ExpandOther) == 0
+	      && root->bestMove() != ""
 	      && root->bestMove() != "resign"))) {
     finish_search = true;
-    std::string msg = "*finish search " + to_s(elapsed);
+    std::string msg = "*finish search " + to_s(elapsed)
+      + " " + root->bestMove();
     std::deque<Task>::iterator p
       = std::remove(task_queue.begin(), task_queue.end(), ExpandOther);
     if (p != task_queue.end()) {
@@ -1530,7 +1628,7 @@ moveRoot(const std::string& move,
   // make new root (note: stop "other" before possibly creating new node)
   SearchNodePtr new_root = root->successor(move);
   if (new_root->nodeCount() == 0)
-    Logging::notice("*no subtree for "+to_s(state.moves.size()+1)
+    Logging::notice("*not expected move "+to_s(state.moves.size()+1)
 		    +"th "+root->toCSA(move)
 		    +" pv "+to_s
 		    (std::max(new_root->pv().size(),
@@ -1563,16 +1661,22 @@ moveRoot(const std::string& move,
     logStatus();
 
   const osl::MilliSeconds now = osl::MilliSeconds::now();
-  bool ponder_success = searching().position_id >= 0
+  bool time_management = searching().position_id >= 0
     && msec() < msecMax()
-    && root->turn() == searching().config.my_turn
+    && root->turn() == searching().config.my_turn;
+  bool ponder_success = time_management
     && (now-root->lastTreeChangeForBestMove()).value() > msec()*3/4
     && root->betterThan(root->value()+usi_pawn_value/2, prev().value)
     && root->nodeCountBestMove() > recentNodeCountBest()
     && ! root->bestMoveIsOther();
+  if (time_management
+      && root->moves.normal.size() == 1 && root->moves.draw.empty()
+      && root->bestMove() == root->moves.normal[0]) {
+    Logging::notice("one reply at root " + root->toCSA(root->bestMove()));
+    ponder_success = true;
+  }
   if (ponder_success) {
-    Logging::notice("ponder sufficient " +to_s(state.moves.size()+1)
-		    +"th "+ root->toCSA(root->bestMove()));
+    Logging::notice("ponder sufficient " + root->toCSA(root->bestMove()));
     searching().sufficient_ponder = root->bestMove();
   }
 

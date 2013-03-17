@@ -7,6 +7,7 @@
 #include "timeCondition.h"
 #include "searchNode.h"
 #include "osl/game_playing/usiState.h"
+#include "osl/game_playing/gameState.h"
 #include "osl/misc/milliSeconds.h"
 #include <boost/asio/io_service.hpp>
 #include <boost/function/function1.hpp>
@@ -174,6 +175,10 @@ namespace gpsshogi
     void mateResult(UsiSlavePtr slave, std::string node_id, std::string msg);
     uint64_t recentNodeCountBest() const;
     void showRootInfo();
+    std::pair<int,int> assignTime(const TimeCondition&,
+				  const osl::game_playing::GameState&) const;
+    std::pair<int,int> assignTimeOSL
+    (const TimeCondition&, const osl::game_playing::GameState&) const;
   };
 }
 

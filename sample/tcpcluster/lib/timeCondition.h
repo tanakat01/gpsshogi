@@ -14,6 +14,7 @@ namespace gpsshogi
 		      allow_ponder(false), my_turn(osl::BLACK)
     {
     }
+    int byoyomi() const { return byoyomi_msec/1000; }
   };
 }
 
