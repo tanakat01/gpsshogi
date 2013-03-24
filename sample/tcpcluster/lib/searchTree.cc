@@ -31,6 +31,11 @@ const int csa_1sec = 400; // 1000 - rtt - margin
 const int SplitWidthDefault = 2;
 static osl::MilliSeconds last_report;
 
+int grow_tree_margin(size_t slaves) 
+{
+  return 100+100*sqrt(slaves);
+}
+
 gpsshogi::SearchTree::
 SearchTree(boost::asio::io_service& queue)
   : usi_queue(queue), split_width(SplitWidthDefault),
@@ -551,7 +556,7 @@ go(int id, const std::string& position,
       (root->moves.normal.end(), root->moves.nopromote.begin(), root->moves.nopromote.end());
     root->moves.nopromote.clear();
   }
-  if (root->moves.normal.size() == 1 && root->moves.draw.empty()) {
+  if (root->moves.all.size() == 1 && root->moves.draw.empty()) {
     usi_queue.post(boost::bind
 		   (progress, "info string forced move at the root: "
 		    + root->moves.normal[0]));
@@ -565,7 +570,7 @@ go(int id, const std::string& position,
       task_queue.pop_front();
   if (! task_queue.empty()) {
     task_queue.push_back(Think);
-    Logging::notice("*defer startThinking() in 200ms");
+    Logging::notice("*defer startThinking() in 50ms");
     return boost::bind(&SearchTree::stopTree, this);
   }
   startThinking();
@@ -852,8 +857,9 @@ void gpsshogi::SearchTree::splitTree(SearchNode& node)
   // split tree
   int width = std::min((int)slaves.size()-1, std::min((int)moves.size(), splitWidth(node.depth8())));
   for (int i=1; i<width; ++i) {
-    if (abs(evals[0] - evals[i]) > 100+100*sqrt(slaves.size())) {
-      Logging::info("*narrowing width "+to_s(width)+" to "+to_s(i));
+    if (abs(evals[0] - evals[i]) > grow_tree_margin(slaves.size())) {
+      Logging::info("*narrowing split width "+to_s(width)+" to "+to_s(i)
+		    +" at "+node.path());
       width = i;
       break;
     }
@@ -989,6 +995,10 @@ periodic()
     if (searching().finished)
       return;
   }
+  if (std::count(task_queue.begin(), task_queue.end(), GrowTree)
+      || std::count(task_queue.begin(), task_queue.end(), Think)
+      || std::count(task_queue.begin(), task_queue.end(), ExpandOther))
+    return;
   osl::misc::MilliSeconds now = osl::misc::MilliSeconds::now();
   int elapsed=(status==Thinking) ? (now-searching().started).value() : 0;
   static osl::misc::MilliSeconds last_assign;
@@ -1479,7 +1489,8 @@ growTree(SearchNode& node, std::vector<UsiSlavePtr> slaves)
     return;
   }
 
-  std::vector<std::string> moves = node.sortBySearchValue();
+  std::vector<int> evals;
+  std::vector<std::string> moves = node.sortBySearchValue(&evals);
   std::string other_move = "";
   if (node.hasOther()) {
     if (node.succ["other"]->pv().size()) {
@@ -1502,6 +1513,18 @@ growTree(SearchNode& node, std::vector<UsiSlavePtr> slaves)
     width = std::min(width, 2);
   else if (node.isTakeBack(node.bestMove()))
     width = std::min(width, node.take_back_moves);
+  if (node.parent || node.turn() == searching().config.my_turn) {
+    for (int i=2; i<width; ++i) {
+      if (abs(evals[0] - evals[i]) > grow_tree_margin(slaves.size())) {
+	if (! node.parent)
+	  Logging::info("*narrowing grow width "+to_s(width)+" to "+to_s(i)
+			+" at "+node.path());
+	width = i;
+	break;
+      }
+    }   
+  }
+
   if (other_rank < width) {
     if (node.hasMove(other_move) && node.succ[other_move]->hasWorker()) {
       // "other" move has already been extended.
@@ -1627,7 +1650,9 @@ moveRoot(const std::string& move,
 
   // make new root (note: stop "other" before possibly creating new node)
   SearchNodePtr new_root = root->successor(move);
-  if (new_root->nodeCount() == 0)
+  if (new_root->isSolved())
+    Logging::notice("root solved");
+  else if (new_root->nodeCount() == 0)
     Logging::notice("*not expected move "+to_s(state.moves.size()+1)
 		    +"th "+root->toCSA(move)
 		    +" pv "+to_s

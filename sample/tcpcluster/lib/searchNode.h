@@ -144,9 +144,9 @@ namespace gpsshogi
       return !isLeaf() && (succ.count(bestMove()) == 0) && (bestMove() != ""); 
     }
     std::vector<std::string> sortByProbe(std::vector<int> *evals=0) const;
-    std::vector<std::string> sortBySearchValue() const
+    std::vector<std::string> sortBySearchValue(std::vector<int> *evals=0) const
     {
-      return sortByTable(succ);
+      return sortByTable(succ, evals);
     }
     uint64_t recalculateNodeCount() const;
 

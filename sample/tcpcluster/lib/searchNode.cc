@@ -26,6 +26,8 @@
 #include <iomanip>
 using boost::algorithm::join;
 
+const int accept_other_margin = 35;
+
 void gpsshogi::ProbeData::
 addFinish(const UsiSlavePtr& slave, const InterimReport& report)
 {
@@ -337,6 +339,16 @@ update(const std::string& move, const InterimReport& child,
 	      || (v.second->value() == main.pv.score
 		  && v.second->nodeCount() > best_node_count)))
       continue;
+    if (v.first == "other"
+	&& best_move != ""
+	&& abs(main.pv.score - v.second->value()) < accept_other_margin) {
+      if (! parent) 
+	Logging::info("rejected other "+best_move+" "+to_s(main.pv.score)
+		      +" v.s. other "
+		      +(v.second->pv().empty() ? "" : v.second->pv()[0])
+		      +" "+to_s(v.second->value()));
+      continue;
+    }
     main.pv.score = v.second->value();
     main.pv.depth = v.second->pvDepth();
     main.depth_head
