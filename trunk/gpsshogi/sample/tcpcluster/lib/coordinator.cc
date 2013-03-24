@@ -12,9 +12,11 @@
 
 static const boost::posix_time::time_duration msec100
 = boost::posix_time::microseconds(100*1000);
+static const boost::posix_time::time_duration msec50
+= boost::posix_time::microseconds(50*1000);
 static const boost::posix_time::time_duration msec25
 = boost::posix_time::microseconds(25*1000);
-static const boost::posix_time::time_duration poll_interval = msec25;
+static const boost::posix_time::time_duration poll_interval = msec50;
 
 gpsshogi::Coordinator::
 Coordinator(UpStream *u, int e, int p, const std::string& udp_dst,
