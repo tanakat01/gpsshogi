@@ -71,6 +71,12 @@ SearchPlayer *makePlayer(const std::string& eval_type, bool use_alpha_beta)
     if (OslConfig::verbose())
       std::cerr << "using alpha beta\n";
 #ifndef MINIMAL
+    if (eval_type == "test3")
+      return new AlphaBeta3OpenMidEndingEvalPlayer();
+    if (eval_type == "test4")
+      return new AlphaBeta4Player();
+#endif
+#ifndef MINIMAL
     if (eval_type == "test")
 #endif
       return new AlphaBeta2OpenMidEndingEvalPlayer();
@@ -185,6 +191,8 @@ void play(int argc,char **argv)
   const bool load_success 
 #ifndef MINIMAL
     = (eval_options.eval_type == "test"
+       || eval_options.eval_type == "test3"
+       || eval_options.eval_type == "test4"
 #else
     = ( true
 #endif
@@ -204,7 +212,9 @@ void play(int argc,char **argv)
     throw std::runtime_error("evaluation function setup failure");
   }
 #ifndef MINIMAL
-  if (eval_options.eval_type == "test")
+  if (eval_options.eval_type == "test"
+      || eval_options.eval_type == "test3"
+      || eval_options.eval_type == "test4")
 #endif
   {
     const bool load_success 

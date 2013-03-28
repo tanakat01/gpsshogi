@@ -30,6 +30,8 @@
 #include "osl/record/opening/bookInMemory.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/game_playing/gameState.h"
+#include "osl/search/alphaBeta3.h"
+#include "osl/search/searchRecorder.h"
 #include "osl/misc/filePath.h"
 #include "osl/misc/random.h"
 #include "osl/misc/sjis2euc.h"
@@ -111,6 +113,7 @@ void setCommandsMain(gpsshell::MySession* s)
   s->addCommand("recorddb",              &gpsshell::MySession::recorddb );
   s->addCommand("search",                &gpsshell::MySession::search );
   s->addCommand("qsearch",               &gpsshell::MySession::qsearch );
+  s->addCommand("search4",               &gpsshell::MySession::search4 );
   s->addCommand("checkmate_attack",      &gpsshell::MySession::checkmate_attack );
   s->addCommand("checkmate_escape",      &gpsshell::MySession::checkmate_escape );
   s->addCommand("threatmate",            &gpsshell::MySession::threatmate );
@@ -597,6 +600,38 @@ MySession::search(const std::vector<std::string>& params)
   std::cout << move << std::endl;
 }
 
+void gpsshell::
+MySession::search4(const std::vector<std::string>& params)
+{
+  static const size_t time_default = 30;
+  static size_t time = time_default;
+  if (params.size() >= 2) 
+  {
+    try 
+    {
+      time = boost::lexical_cast<size_t>(params[1]);
+    } 
+    catch (boost::bad_lexical_cast& blc) 
+    {
+      std::cerr << blc.what() << std::endl;
+      std::cerr << "USAGE: search <time_in_sec>" << std::endl
+                << "time is now " << time << " "
+                << "(default: " << time_default << ")"
+                << std::endl;
+      return;
+    }
+  }
+
+  osl::search::SearchState2::checkmate_t solver;
+  osl::search::CountRecorder recorder;
+  osl::SimpleHashTable table;
+  table.setVerbose(true);    
+  osl::NumEffectState state(board->getState());
+  osl::search4::AlphaBeta4 search(state,solver,&table,recorder);
+  osl::Move best_move = search.computeBestMoveIteratively(2000,100);
+  std::cout << best_move << std::endl;
+}
+
 void show(const osl::search::QuiescenceRecord& qrecord)
 {
   std::cerr << "best move " << osl::record::csa::show(qrecord.bestMove()) << "\n";
@@ -860,14 +895,21 @@ MySession::rating(const std::vector<std::string>& params)
 void gpsshell::
 MySession::rating2(const std::vector<std::string>& params)
 {
+  const osl::NumEffectState state = board->getState();
   static int min_rate = -200;
+  osl::Move single_move;
   if (params.size() > 1) {
-    std::istringstream is(params[1]);
-    is >> min_rate;
+    std::string option_string = params[1];
+    try {
+      single_move = osl::record::csa::strToMove(option_string, state);
+    }
+    catch (...) {
+      std::istringstream is(option_string);
+      is >> min_rate;
+    }
   }
   static const osl::move_probability::StandardFeatureSet&
     fs = osl::move_probability::StandardFeatureSet::instance();
-  const osl::NumEffectState state = board->getState();
   osl::MoveStack history;
   if (board->getCurrentMove().isNormal())
     history.push(board->getCurrentMove());
@@ -879,6 +921,10 @@ MySession::rating2(const std::vector<std::string>& params)
     std::cout << "note: threatmate "
 	      << osl::record::csa::show(info.threatmate_move) 
 	      << "\n";
+  if (single_move.isNormal()) {
+    double p = fs.matchExp(info, single_move);
+    std::cout << p << ' ' << log(p) << '\n';
+  }
   osl::MoveLogProbVector moves;
   fs.generateLogProb2(info, moves);
   for (size_t i=0; i<moves.size(); ++i) {
