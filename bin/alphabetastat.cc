@@ -117,7 +117,7 @@ int main(int argc, char **argv)
   const bool use_alphabeta4 = (eval_options.eval_type == "test4");
   const bool use_test_eval = (eval_options.eval_type == "test");
 
-  if (use_test_eval || use_alphabeta3)
+  if (use_test_eval || use_alphabeta3 || use_alphabeta4)
   {
     const bool load_success 
       = eval_options.eval_filename.empty() 
