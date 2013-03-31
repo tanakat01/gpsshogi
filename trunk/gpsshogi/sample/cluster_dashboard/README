@@ -38,7 +38,8 @@ If you have a binary,
 or you can build and run from source by using lein,
 
     notepc% LANG=ja_JP.EUC-JP lein compile
-    notepc% LANG=ja_JP.EUC-JP lein run :gui -h
+    notepc% LANG=ja_JP.EUC-JP lein run -m gpsdashboard.monitor_swing --read-dump-file dump.log.20130331_111437
+    notepc% LANG=ja_JP.EUC-JP lein run -m gpsdashboard.monitor_swing --host 127.0.0.1
 
 ### libosl.so
 
