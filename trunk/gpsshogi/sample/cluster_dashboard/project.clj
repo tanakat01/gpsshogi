@@ -1,4 +1,4 @@
-(defproject gpsdashboard "1.1.1"
+(defproject gpsdashboard "1.1.2"
   :description "GPSShogi Clustor Dashboard"
   :warn-on-reflection true
   :jvm-opts ["-d64" "-server"]
@@ -9,7 +9,7 @@
                  [org.clojure/clojure-contrib "1.2.0"]
                  [org.clojure/data.json "0.2.1"]
                  [clj-time/clj-time "0.4.4"]
-                 [jfree/jfreechart "1.0.14"]
+                 [org.jfree/jfreechart "1.0.14"]
                  [ch.randelshofer/treeviz "1.1.1"]
                  [net.java.dev.jna/jna "3.2.4"]
                  [log4j "1.2.17"]
