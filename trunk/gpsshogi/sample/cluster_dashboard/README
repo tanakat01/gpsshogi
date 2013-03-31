@@ -2,6 +2,16 @@
 
 GPSShogi Cluster Dashboard, providing a server collecting UDP packets and GUI monitor.
 
+## Pre-require
+
+### Treeviz
+
+version 1.1.1
+http://www.randelshofer.ch/treeviz/
+
+% cd Treeviz/dist
+% mvn install:install-file -DgroupId=ch.randelshofer -DartifactId=treeviz -Dversion=1.1.1 -Dpackaging=jar -DgeneratePom=true -Dfile=Treeviz.jar
+
 ## Architecture
 
 many gpsusi's -- UDP --> Server <-- TCP --> GUI or CUI clients
