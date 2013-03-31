@@ -1,19 +1,19 @@
-(defproject gpsdashboard "1.1.0"
+(defproject gpsdashboard "1.1.1"
   :description "GPSShogi Clustor Dashboard"
   :warn-on-reflection true
   :jvm-opts ["-d64" "-server"]
   ;:repositories {"LocalDebian" "file:///usr/share/maven-repo"}
   :dev-dependencies [[lein-midje "1.0.8"]
                      [org.clojars.ibdknox/lein-nailgun "1.1.1"]]
-  :dependencies [[org.clojure/clojure "1.3.0"]
+  :dependencies [[org.clojure/clojure "1.4.0"]
                  [org.clojure/clojure-contrib "1.2.0"]
-                 [org.clojure/data.json "0.1.2"]
-                 [clj-time/clj-time "0.4.2"]
-                 [jfree/jfreechart "1.0.13"]
-                 [ch.randelshofer/treeviz "1.0.4"]
+                 [org.clojure/data.json "0.2.1"]
+                 [clj-time/clj-time "0.4.4"]
+                 [jfree/jfreechart "1.0.14"]
+                 [ch.randelshofer/treeviz "1.1.1"]
                  [net.java.dev.jna/jna "3.2.4"]
-                 [log4j "1.2.16"]
-                 [midje "1.3.1"]]
+                 [log4j "1.2.17"]
+                 [midje "1.5.0"]]
   :aot [gpsdashboard.usi_tree_node       ; deftype
         gpsdashboard.usi_tree_node_info  ; deftype
         net.n01se.clojure_jna
