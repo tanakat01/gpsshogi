@@ -29,7 +29,7 @@
     (with-open [writer (-> (GZIPOutputStream. baos)
                            (OutputStreamWriter. "UTF-8")
                            (PrintWriter.))]
-      (json/write-json obj writer false)
+      (json/write obj writer :escape-unicode false)
       (.close writer)) ; required
     (.toByteArray baos)))
 

@@ -35,8 +35,6 @@
         gpsdashboard.subscriber
         gpsdashboard.time
         gpsdashboard.treemap]
-  :run-aliases {:benchmark gpsdashboard.benchmark
-                :cui gpsdashboard.monitor_console
-                :gui gpsdashboard.monitor_swing}
+  :aliases {"gui" ["run" "-m" "gpsdashboard.monitor_swing"]}
   :main gpsdashboard.core)
 

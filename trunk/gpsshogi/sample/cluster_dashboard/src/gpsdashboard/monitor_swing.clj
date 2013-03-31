@@ -254,7 +254,7 @@
           (re-find #"go id (\S*) msec (\S*) (.*)" body)
             (show-status-bar ts-str body) 
           :else
-            (let [cols (kanji-converter (json/read-json body))
+            (let [cols (kanji-converter (json/read-str body))
                   nps  (instance/count-nps cols)
                   ips  (instance/count-unique-ips cols)]
               (showStatusNumbers ts-str nps ips)

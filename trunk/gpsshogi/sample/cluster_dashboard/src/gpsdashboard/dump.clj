@@ -36,7 +36,7 @@
 (defn dump
   "Write the current state cols to the dump log file."
   [cols]
-  (let [s (json/json-str cols)]
+  (let [s (json/write-str cols)]
     (write-log s)))
 
 
