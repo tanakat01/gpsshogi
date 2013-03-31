@@ -21,7 +21,7 @@
     (let [reader (-> (ByteArrayInputStream. data)
                      (GZIPInputStream.)
                      (InputStreamReader. "UTF-8"))]
-      (json/read-json-from reader true false ""))))
+      (json/read-json reader true false ""))))
 
 (defn read-data
   "Receives data from socket, then call a callback function with the data"
