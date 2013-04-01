@@ -26,7 +26,7 @@
 #include <iomanip>
 using boost::algorithm::join;
 
-const int accept_other_margin = 35;
+const int accept_other_margin = 35*gpsshogi::usi_pawn_value/100;
 
 void gpsshogi::ProbeData::
 addFinish(const UsiSlavePtr& slave, const InterimReport& report)
@@ -324,7 +324,6 @@ update(const std::string& move, const InterimReport& child,
   if (! moves.draw.empty()) {
     main.pv.score = draw_value;
     best_move = *moves.draw.begin();
-    Logging::info("|"+path()+" has draw move " + best_move);
   }
   main.pv.clear();
   // find maximum value among children
@@ -376,6 +375,11 @@ update(const std::string& move, const InterimReport& child,
   const int changed = value() - old_value;
   if (parent) 
     return changed && parent->update(parent_move, report(), progress);
+
+  if (! moves.draw.empty() && main.pv.score == draw_value
+      && best_move == *moves.draw.begin())
+    Logging::info("|"+path()+" preferred draw " + best_move
+		  + " " + to_s(draw_value));
 
   // root
   if (probe.start.value() > split_time.value())
@@ -750,6 +754,10 @@ generateMoves()
 	moves.nopromote.insert(nopromote_usi);
       }
     }
+  }
+
+  if (! moves.draw.empty()) {
+    Logging::info("|"+path()+" has draw move(s) " + *moves.draw.begin());
   }
 
   // Is there any simple winning move?

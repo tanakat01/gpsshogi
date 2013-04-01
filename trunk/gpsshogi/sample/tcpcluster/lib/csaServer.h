@@ -53,6 +53,12 @@ namespace gpsshogi
     boost::scoped_ptr<std::ostream> csafile;
     osl::HistoryState state;
     osl::CArray<int,2> time_used;
+
+    CsaGameCondition()
+      : my_turn(osl::BLACK), seconds(0), byoyomi(0)
+    {
+      time_used.fill(0);
+    }
     void addToCsaFile(const std::string& msg);
     void csaFileFlush();
   };

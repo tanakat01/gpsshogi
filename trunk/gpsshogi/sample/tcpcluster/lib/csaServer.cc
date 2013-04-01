@@ -327,6 +327,7 @@ gpsshogi::CsaServer::
 void gpsshogi::CsaServer::
 start()
 {
+  // todo: use its own io_service and remove boost::condition
   boost::thread(boost::bind(&CsaServer::playGames, this, config.games));
 }
 
@@ -395,6 +396,7 @@ waitOpponent(int gameid)
       in_game_summary = false;
       game.csaFileFlush();
       try {
+	std::cerr << position << "\n";
 	osl::CsaString csa(position.c_str());
 	game.initial_state = csa.getInitialState();
 	game.initial_moves = csa.getRecord().getMoves();

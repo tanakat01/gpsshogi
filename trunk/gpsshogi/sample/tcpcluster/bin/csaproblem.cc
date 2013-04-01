@@ -1,5 +1,6 @@
 #include "coordinator.h"
 #include "searchNode.h"
+#include "searchTree.h"
 #include "logging.h"
 #include "osl/state/historyState.h"
 #include "osl/record/csaRecord.h"
@@ -135,6 +136,7 @@ int main(int argc, char **argv)
   int parallel_io = 2, slave_tlp = 0, seconds;
   bool slave_udp_log = false, last_position = false;
   std::string udp_log = "", slave_log_dir="", accept_multi_slaves;
+  int draw_value_cp;
 
   namespace po = boost::program_options;
   po::options_description options("Options");
@@ -161,6 +163,9 @@ int main(int argc, char **argv)
     ("accept-multiple-slaves-filename",
      po::value<std::string>(&accept_multi_slaves)->default_value(""),
      "filename of ip address where multiple slaves may login from, even when slave-tlp == 0")
+    ("draw-value-cp",
+     po::value<int>(&draw_value_cp)->default_value(0),
+     "preference of draw in centi pawn (prefers if positive)")
     ("help,h", "produce help message")
     ;
   po::options_description hidden("Hidden options");
@@ -193,6 +198,7 @@ int main(int argc, char **argv)
     throw;
   }
 
+  gpsshogi::SearchTree::setDrawValueCP(draw_value_cp);
   if (accept_multi_slaves != "")
     gpsshogi::SlaveManager::acceptMultipleSlaves(accept_multi_slaves);
   
