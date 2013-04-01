@@ -2002,6 +2002,7 @@ namespace gpsshogi
 			       state.countPiecesOnStand<GOLD>(Defense) +
 			       state.countPiecesOnStand<SILVER>(Defense));
     }
+    const std::string describe(size_t local_index) const;
   };
 
   class King25EffectCountCombinationY : public FeaturesOneNonUniq

@@ -162,6 +162,7 @@ namespace gpsshogi
 			    IndexCacheI<MaxActiveWithDuplication>&) const;
     const std::string name() const { return "PieceStandCombinationBoth"; };
     size_t maxActive() const { return 1; };
+    const std::string describe(size_t local_index) const;
   };
 
   class PieceStandOnBoard : public FeaturesOneNonUniq
