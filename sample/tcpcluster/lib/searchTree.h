@@ -118,6 +118,8 @@ namespace gpsshogi
     void finishIfStable(int position_id);
     void periodic();
     void gameFinished();
+
+    static void setDrawValueCP(int new_value) { draw_value_cp = new_value; }
   private:
     SearchStatus& searching() { return history.back(); }
     const SearchStatus& searching() const { return history.back(); }
@@ -179,6 +181,7 @@ namespace gpsshogi
 				  const osl::game_playing::GameState&) const;
     std::pair<int,int> assignTimeOSL
     (const TimeCondition&, const osl::game_playing::GameState&) const;
+    static int draw_value_cp;
   };
 }
 

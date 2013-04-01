@@ -30,6 +30,7 @@ const int msec_max = 24*60*60*1000; // 1 day
 const int csa_1sec = 400; // 1000 - rtt - margin
 const int SplitWidthDefault = 2;
 static osl::MilliSeconds last_report;
+int gpsshogi::SearchTree::draw_value_cp = 0;
 
 int grow_tree_margin(size_t slaves) 
 {
@@ -470,9 +471,9 @@ go(int id, const std::string& position,
   adjustSplitWidth(active, new_status.msec_standard);
 
   // draw value
-  int draw_value = 0; // usi_pawn_value/2; // -usi_pawn_value/2;
+  int draw_value = draw_value_cp*usi_pawn_value/100;
   if (config.total - config.used <= 10 && config.byoyomi_msec == 0)
-    draw_value = usi_pawn_value*10;
+    draw_value = std::max(draw_value, usi_pawn_value*10);
   SearchNode::setDrawValue(draw_value*playerToMul(root->turn()));
   searching().early_win_needed
     = osl::inaniwa::InaniwaDetection::IsInaniwa
@@ -1513,9 +1514,12 @@ growTree(SearchNode& node, std::vector<UsiSlavePtr> slaves)
     width = std::min(width, 2);
   else if (node.isTakeBack(node.bestMove()))
     width = std::min(width, node.take_back_moves);
+
   if (node.parent || node.turn() == searching().config.my_turn) {
+    int margin = std::min(350*usi_pawn_value/100,
+			  grow_tree_margin(slaves.size()));
     for (int i=2; i<width; ++i) {
-      if (abs(evals[0] - evals[i]) > grow_tree_margin(slaves.size())) {
+      if (abs(evals[0] - evals[i]) > margin) {
 	if (! node.parent)
 	  Logging::info("*narrowing grow width "+to_s(width)+" to "+to_s(i)
 			+" at "+node.path());

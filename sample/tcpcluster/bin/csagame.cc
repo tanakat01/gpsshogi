@@ -2,6 +2,7 @@
 #include "csaServer.h"
 #include "usiSlave.h"
 #include "slaveManager.h"
+#include "searchTree.h"
 #include <boost/asio.hpp>
 #include <boost/bind.hpp>
 #include <boost/algorithm/string/trim.hpp>
@@ -12,6 +13,7 @@
 #include <string>
 #include <stdexcept>
 #include <vector>
+#include <signal.h>
 
 bool read_multi_login(const std::string& multi_login_config, 
 		      gpsshogi::CsaConfig& config)
@@ -46,6 +48,7 @@ int main(int argc, char **argv)
   bool slave_udp_log = false;
   std::string udp_log = "", slave_log_dir="", multi_login_config,
     mate_solver_key, accept_multi_slaves;
+  int draw_value_cp;
 
   namespace po = boost::program_options;
   po::options_description options("Options");
@@ -110,6 +113,9 @@ int main(int argc, char **argv)
     ("accept-multiple-slaves-filename",
      po::value<std::string>(&accept_multi_slaves)->default_value(""),
      "filename of ip address where multiple slaves may login from, even when slave-tlp == 0")
+    ("draw-value-cp",
+     po::value<int>(&draw_value_cp)->default_value(0),
+     "preference of draw in centi pawn (prefers if positive)")
     ("help,h", "produce help message")
     ;
   po::variables_map vm;
@@ -142,6 +148,7 @@ int main(int argc, char **argv)
     }
   }
   gpsshogi::UsiSlave::setMateSolverKey(mate_solver_key);
+  gpsshogi::SearchTree::setDrawValueCP(draw_value_cp);
   
   if (config.wcsc) {
     config.servername = "";		// do not send pv
@@ -166,6 +173,8 @@ int main(int argc, char **argv)
     (new gpsshogi::CsaServer(config), expected_slaves, parallel_io, udp_log,
      slave_udp_log, slave_log_dir, slave_tlp);
   try {
+    std::cerr << "From now on, this program ignores SIGINT\n";
+    signal(SIGINT, SIG_IGN);
     world.start();
   }
   catch (std::exception& e) {
