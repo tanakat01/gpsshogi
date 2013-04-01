@@ -146,6 +146,7 @@ namespace gpsshogi
 	ptypes[p.owner()] |= (1 << index);
       }
     }
+    const std::string describe(size_t local_index) const;
   };
 
   class PtypeCombinationY : public FeaturesOneNonUniq

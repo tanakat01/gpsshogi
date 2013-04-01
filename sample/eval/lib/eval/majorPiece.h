@@ -200,6 +200,7 @@ namespace gpsshogi
   public:
     static void featuresOneNonUniq(int piece_number, const NumEffectState &state,
 				   IndexCacheI<MaxActiveWithDuplication> &);
+    const std::string describe(size_t local_index) const;
   };
   template <osl::Ptype MajorPiece>
   class MajorEffectPieceStages : public EvalComponentStages

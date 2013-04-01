@@ -655,6 +655,21 @@ featuresOneNonUniq(const NumEffectState &state,
   diffs.add(ptypes[1], -1);
 }
 
+const std::string gpsshogi::PtypeCombination::
+describe(size_t local_index) const
+{
+  static const CArray<const char *, 13> pieces = {{
+      "G", "PR", "PB", "PS", "PN", "PL", "PP",
+      "R", "B", "S", "K", "L", "P"
+    }};
+  std::string ret;
+  for (size_t i=0; i<pieces.size(); ++i)
+    if ((1<<i)&local_index)
+      ret += pieces[i];
+  return ret;
+}
+
+
 void gpsshogi::PtypeCombinationY::
 featuresOneNonUniq(const NumEffectState &state,
 		   IndexCacheI<MaxActiveWithDuplication>&diffs) const

@@ -3316,6 +3316,13 @@ void gpsshogi::King25EffectCountCombination::featuresOneNonUniq(
   }
 }
 
+const std::string gpsshogi::
+King25EffectCountCombination::describe(size_t local_index) const
+{
+  return "atk="+std::string(1,(char)('0'+local_index%10))
+    +",def="+std::string(1,(char)('0'+local_index/10));
+}
+
 void gpsshogi::King25EffectCountCombinationY::featuresOneNonUniq(
   const NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &diffs) const
