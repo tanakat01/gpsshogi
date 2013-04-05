@@ -591,10 +591,11 @@ std::vector<gpsshogi::UsiSlavePtr> gpsshogi::SearchTree::
 selectIdle(std::set<UsiSlavePtr>& idle)
 {
   std::vector<UsiSlavePtr> slaves;
+  std::string reserved="";
   BOOST_FOREACH(UsiSlavePtr p, idle) {
     if (restart_other_waiting.count(p->id())
 	|| scheduled_slave.count(p->id())) {
-      Logging::info("*reserved slave " + to_s(p->id()));
+      reserved += " "+to_s(p->id());
       continue;
     }
 
@@ -609,6 +610,8 @@ selectIdle(std::set<UsiSlavePtr>& idle)
       slaves.push_back(p);
     }
   }
+  if (reserved != "")
+    Logging::info("*reserved slave(s)" + reserved);
   idle.clear();
   std::sort(slaves.begin(), slaves.end(), NpsCompare());
   return slaves;
