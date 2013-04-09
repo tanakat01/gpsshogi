@@ -849,7 +849,9 @@ void play(std::istream& is, std::ostream& os)
 #endif
   if (hostname != "")
     name += hostname + " ";
-  os << name << gpsshogi::gpsshogi_revision << "\n";
+  os << name << gpsshogi::gpsshogi_revision
+     << " " << OslConfig::configuration()
+     << "\n";
   os << "id author teamgps\n";
   os << "option name LimitDepth type spin default " << limit_depth << " min 4 max 10\n";
   os << "option name BookDepth type spin default " << book_depth << " min 0 max 100\n";
@@ -1244,6 +1246,7 @@ int main(int argc, char **argv)
   if (vm.count("version")) {
     std::cout << "gpsusi " << gpsshogi::gpsshogi_revision << "\n\n"
       << "Copyright (C) 2003-2011 Team GPS.\n";
+    std::cout << "osl " << OslConfig::configuration() << '\n';
     return 0;
   }
   char name[128] = {0};

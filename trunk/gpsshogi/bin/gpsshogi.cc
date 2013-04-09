@@ -150,6 +150,7 @@ void play(int argc,char **argv)
   if (vm.count("version")) {
     std::cout << "gpsshogi " << gpsshogi::gpsshogi_revision << "\n\n"
       << "Copyright (C) 2003-2011 Team GPS.\n";
+    std::cout << "osl " << OslConfig::configuration() << '\n';
     return;
   }
 
