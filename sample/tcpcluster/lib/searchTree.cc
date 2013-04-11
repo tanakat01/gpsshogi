@@ -385,7 +385,8 @@ assignTime(const TimeCondition& config,
     Logging::info("increased " + to_s((int)standard) + " => " + to_s((int)a));
   }
   // decrease
-  if (config.used > config.total*0.2
+  if (human_rounding == 0	// opponent's time is not always accurately measured when playing against human
+      && config.used > config.total*0.2
       && standard > 5.0) {
     double op_left = config.total - config.opponent_used;
     double coef = 0;
@@ -485,7 +486,8 @@ go(int id, const std::string& position,
     draw_value = std::max(draw_value, usi_pawn_value*10);
   SearchNode::setDrawValue(draw_value*playerToMul(root->turn()));
   searching().early_win_needed
-    = osl::inaniwa::InaniwaDetection::IsInaniwa
+    = (config.byoyomi_msec > 0) ? false
+    : osl::inaniwa::InaniwaDetection::IsInaniwa
     (state.currentState(), config.total, config.total,
      (config.total-config.used),
      (config.total-config.opponent_used));
