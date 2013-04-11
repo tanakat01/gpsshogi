@@ -49,6 +49,7 @@ int main(int argc, char **argv)
   std::string udp_log = "", slave_log_dir="", multi_login_config,
     mate_solver_key, accept_multi_slaves;
   int draw_value_cp;
+  bool human_rounding=false;
 
   namespace po = boost::program_options;
   po::options_description options("Options");
@@ -116,6 +117,9 @@ int main(int argc, char **argv)
     ("draw-value-cp",
      po::value<int>(&draw_value_cp)->default_value(0),
      "preference of draw in centi pawn (prefers if positive)")
+    ("human-rounding",
+     po::value<bool>(&human_rounding)->default_value(0),
+     "specify true when time is measured in minutes, droping seconds)")
     ("help,h", "produce help message")
     ;
   po::variables_map vm;
@@ -149,6 +153,7 @@ int main(int argc, char **argv)
   }
   gpsshogi::UsiSlave::setMateSolverKey(mate_solver_key);
   gpsshogi::SearchTree::setDrawValueCP(draw_value_cp);
+  gpsshogi::SearchTree::setHumanRounding(human_rounding);
   
   if (config.wcsc) {
     config.servername = "";		// do not send pv

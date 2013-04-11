@@ -27,10 +27,11 @@
 using boost::algorithm::join;
 
 const int msec_max = 24*60*60*1000; // 1 day
-const int csa_1sec = 400; // 1000 - rtt - margin
 const int SplitWidthDefault = 2;
 static osl::MilliSeconds last_report;
+int gpsshogi::SearchTree::human_rounding = 0; // only effective for human v.s. computer
 int gpsshogi::SearchTree::draw_value_cp = 0;
+const int rounding_msec = 400; // 1000 - rtt - margin
 
 int grow_tree_margin(size_t slaves) 
 {
@@ -446,8 +447,16 @@ go(int id, const std::string& position,
     BOOST_FOREACH(osl::Move move, state.moves)
       game_state.pushMove(move);
     std::pair<int,int> time = assignTime(config, game_state);
-    new_status.msec_standard = std::max(1,time.first)*1000+csa_1sec;
-    new_status.msec_max = std::max(1,time.second)*1000+csa_1sec;
+    new_status.msec_standard = std::max(1,time.first);
+    new_status.msec_max = std::max(1,time.second);
+    if (human_rounding > 0) {
+      new_status.msec_standard
+	= (new_status.msec_standard/60*60 + human_rounding);
+      new_status.msec_max
+	= (new_status.msec_max/60*60 + human_rounding);
+    }
+    new_status.msec_standard = new_status.msec_standard*1000 + rounding_msec;
+    new_status.msec_max = new_status.msec_max*1000 + rounding_msec;
   }
   if (!root->needProbe()) {
     statistics.prepared++;
@@ -1779,6 +1788,13 @@ adjustSplitWidth(int active, int msec)
     split_width = std::max(SplitWidthDefault, (int)ceil(sqrt(sqrt(active))));
   else
     split_width = SplitWidthDefault;
+}
+
+void gpsshogi::SearchTree::setHumanRounding(bool enable) { 
+  if (enable)
+    human_rounding = 55; 
+  else
+    human_rounding = 0;
 }
 
 // ;;; Local Variables:

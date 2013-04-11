@@ -120,6 +120,7 @@ namespace gpsshogi
     void gameFinished();
 
     static void setDrawValueCP(int new_value) { draw_value_cp = new_value; }
+    static void setHumanRounding(bool enable);
   private:
     SearchStatus& searching() { return history.back(); }
     const SearchStatus& searching() const { return history.back(); }
@@ -181,7 +182,7 @@ namespace gpsshogi
 				  const osl::game_playing::GameState&) const;
     std::pair<int,int> assignTimeOSL
     (const TimeCondition&, const osl::game_playing::GameState&) const;
-    static int draw_value_cp;
+    static int draw_value_cp, human_rounding;
   };
 }
 
