@@ -121,6 +121,7 @@ namespace gpsshogi
 
     static void setDrawValueCP(int new_value) { draw_value_cp = new_value; }
     static void setHumanRounding(bool enable);
+    static int humanRounding() { return human_rounding; }
   private:
     SearchStatus& searching() { return history.back(); }
     const SearchStatus& searching() const { return history.back(); }
