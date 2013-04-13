@@ -1,6 +1,7 @@
 /* searchNode.cc
  */
 #include "searchNode.h"
+#include "searchTree.h"
 #include "usiSlave.h"
 #include "usiStatus.h"
 #include "logging.h"
@@ -762,7 +763,8 @@ generateMoves()
 
   // Is there any simple winning move?
   int drops_required;
-  if (osl::EnterKing::canDeclareWin(state, drops_required)) 
+  bool win_by_declaration = osl::EnterKing::canDeclareWin(state, drops_required);
+  if (win_by_declaration && SearchTree::humanRounding() == 0) 
     moves.win.insert("win");
   else if (drops_required <= 10) {
     heuristic_cost

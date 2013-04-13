@@ -137,6 +137,7 @@ int main(int argc, char **argv)
   bool slave_udp_log = false, last_position = false;
   std::string udp_log = "", slave_log_dir="", accept_multi_slaves;
   int draw_value_cp;
+  bool human_rounding=false;
 
   namespace po = boost::program_options;
   po::options_description options("Options");
@@ -166,6 +167,9 @@ int main(int argc, char **argv)
     ("draw-value-cp",
      po::value<int>(&draw_value_cp)->default_value(0),
      "preference of draw in centi pawn (prefers if positive)")
+    ("human-rounding",
+     po::value<bool>(&human_rounding)->default_value(0),
+     "specify true when time is measured in minutes, droping seconds)")
     ("help,h", "produce help message")
     ;
   po::options_description hidden("Hidden options");
@@ -199,6 +203,7 @@ int main(int argc, char **argv)
   }
 
   gpsshogi::SearchTree::setDrawValueCP(draw_value_cp);
+  gpsshogi::SearchTree::setHumanRounding(human_rounding);
   if (accept_multi_slaves != "")
     gpsshogi::SlaveManager::acceptMultipleSlaves(accept_multi_slaves);
   
