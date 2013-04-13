@@ -131,7 +131,7 @@ updateByInfo(const std::string& line, int id)
 	important = true;
       }
       else {
-	Logging::error("$warn string not supported yet " + line);
+	// Logging::warn("$warn string not supported yet " + line);
 	// todo? important = true;
       }
     }
