@@ -74,7 +74,7 @@ updateByInfo(const std::string& line, int id)
     if (key == "depth") {
       is >> int_value;
       if (! (overwrite || (is && int_value >= depth_head)))
-	Logging::error("$depth decreased "+to_s(id)+" "+line);
+	Logging::info("$depth decreased "+to_s(id)+" "+line);
       enter_new_depth = (int_value > pv.depth);
       depth_head = int_value;
     }
