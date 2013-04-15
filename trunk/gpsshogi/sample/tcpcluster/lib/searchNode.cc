@@ -16,6 +16,7 @@
 #include "osl/progress/ml/newProgress.h"
 #include "osl/move_probability/featureSet.h"
 #include "osl/sennichite.h"
+#include "osl/enter_king/simplePredictor.h"
 #include <boost/algorithm/string/classification.hpp>
 #include <boost/algorithm/string/split.hpp>
 #include <boost/algorithm/string/trim.hpp>
@@ -760,6 +761,13 @@ generateMoves()
   if (! moves.draw.empty()) {
     Logging::info("|"+path()+" has draw move(s) " + *moves.draw.begin());
   }
+  // win by enter king?
+  osl::enter_king::SimplePredictor predictior;
+  double winning_probability = predictior.getProbability(state, state.turn());
+  if (state.kingSquare(state.turn()).squareForBlack(state.turn()).y() <7
+      && winning_probability > 0.7)
+    Logging::info("*near enter king for "+to_s(state.turn())+" "
+		  +to_s(winning_probability)+" "+position);
 
   // Is there any simple winning move?
   int drops_required;
