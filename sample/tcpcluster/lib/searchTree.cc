@@ -1670,7 +1670,7 @@ moveRoot(const std::string& move,
   SearchNodePtr new_root = root->successor(move);
   if (new_root->isSolved())
     Logging::notice("root solved");
-  else if (new_root->nodeCount() == 0)
+  else if (new_root->nodeCount() == 0 && root->nodeCount() > 0)
     Logging::notice("*not expected move "+to_s(state.moves.size()+1)
 		    +"th "+root->toCSA(move)
 		    +" pv "+to_s
