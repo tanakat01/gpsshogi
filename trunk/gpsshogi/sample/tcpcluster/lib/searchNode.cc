@@ -12,6 +12,7 @@
 #include "osl/game_playing/gameState.h"
 #include "osl/checkmate/fixedDepthSearcher.h"
 #include "osl/enter_king/enterKing.h"
+#include "osl/eval/pieceEval.h"
 #include "osl/container/moveStack.h"
 #include "osl/progress/ml/newProgress.h"
 #include "osl/move_probability/featureSet.h"
@@ -29,6 +30,42 @@
 using boost::algorithm::join;
 
 const int accept_other_margin = 35*gpsshogi::usi_pawn_value/100;
+
+namespace gpsshogi 
+{
+  using namespace osl;
+  int enterKingBonus24(const NumEffectState& state) {
+    static enter_king::SimplePredictor Predictor;
+    static const int enter_king_prob_weight
+      = PieceEval::value(newPtypeO(BLACK, ROOK));
+    static const int enter_king_major_weight
+      = PieceEval::value(newPtypeO(BLACK, SILVER));
+    static const int pawn
+      = PieceEval::value(newPtypeO(BLACK, PAWN));
+    double pb = Predictor.getProbability<BLACK>(state);
+    double pw = Predictor.getProbability<WHITE>(state);
+
+    if (pb < 0.5 && pw < 0.5)
+      return 0;
+    if (pb < 0.5)
+      pb = 0.0;
+    if (pw < 0.5)
+      pw = 0.0;
+
+    int black_major_count = 0;
+    for (int i=0; i<state.nthLimit<ROOK>(); ++i) {
+      if (state.nth<ROOK>(i).owner() == BLACK)
+	++black_major_count;
+    }
+    for (int i=0; i<state.nthLimit<BISHOP>(); ++i) {
+      if (state.nth<BISHOP>(i).owner() == BLACK)
+	++black_major_count;
+    }
+    return 100.0/pawn
+      * (((pb - pw) * enter_king_prob_weight) // *NOT* relative value for turn
+	 + (black_major_count - 2) * enter_king_major_weight);
+  }
+}
 
 void gpsshogi::ProbeData::
 addFinish(const UsiSlavePtr& slave, const InterimReport& report)
@@ -301,12 +338,14 @@ betterThan(int a, int b) const
 int gpsshogi::SearchNode::
 infty() const
 {
-  return osl::eval::EvalTraits<osl::BLACK>::MAX_VALUE*playerToMul(turn());
+  return osl::eval::EvalTraits<osl::BLACK>::MAX_VALUE*sign();
 }
 int gpsshogi::SearchNode::
-winValue() const
+winValue(int mate_length) const
 {
-  return usi_win_value*playerToMul(turn());
+  if (mate_length > 100)
+    mate_length = 100;
+  return (usi_win_value-mate_length)*sign();
 }
 
 bool gpsshogi::SearchNode::
@@ -519,7 +558,7 @@ sortByTable(const successor_table_t& table, std::vector<int> *evals) const
   std::vector<std::pair<int, std::string> > sorted;
   sorted.reserve(table.size());
   typedef successor_table_t::value_type pair_t;
-  const int sign = playerToMul(turn());
+  const int sign = this->sign();
   BOOST_FOREACH(const pair_t& v, table) {
     const int neg_preference = -v.second->value()*sign;
     if (v.first == "other" && v.second->pv().empty()) {
@@ -627,7 +666,7 @@ showStatus(std::ostream& os, osl::HistoryState& state,
   BOOST_FOREACH(const pair_t& v, succ) {
     if (v.second->pv().empty())
       continue;
-    const int neg_preference = -v.second->value()*playerToMul(turn());
+    const int neg_preference = -v.second->value()*sign();
     const key_t key(neg_preference, -v.second->nodeCount());
     sorted.push_back(std::make_pair(key, v.second));
   }
@@ -770,14 +809,21 @@ generateMoves()
 		  +to_s(winning_probability)+" "+position);
 
   // Is there any simple winning move?
-  int drops_required;
-  bool win_by_declaration = osl::EnterKing::canDeclareWin(state, drops_required);
-  if (win_by_declaration && SearchTree::humanRounding() == 0) 
-    moves.win.insert("win");
-  else if (drops_required <= 10) {
-    heuristic_cost
-      = (11 - drops_required)*usi_pawn_value*playerToMul(turn())/2;
-    Logging::info("*near enter heuristic "+path()+" "+to_s(heuristic_cost));
+  if (SearchTree::humanRounding() == 0) {
+    int drops_required;
+    bool win_by_declaration = osl::EnterKing::canDeclareWin(state, drops_required);
+    if (win_by_declaration)
+      moves.win.insert("win");
+    else if (drops_required <= 10) {
+      heuristic_cost
+	= (11 - drops_required)*usi_pawn_value*sign()/2;
+      Logging::info("*near enter heuristic "+path()+" "+to_s(heuristic_cost));
+    }
+  }
+  else {
+    heuristic_cost = enterKingBonus24(state); // absolute value
+    if (heuristic_cost)
+      Logging::info("*near enter24 heuristic "+path()+" "+to_s(heuristic_cost));
   }
   if (moves.win.empty()) {
     osl::NumEffectState s = usi_state.currentState();
@@ -842,7 +888,7 @@ searchInLeaf(boost::function<void(InterimReport)> progress,
   }
   leaf.working[0] = slave;
   slave->go(id(), position, ignoreMoves(), msec, progress, finish,
-	    playerToMul(turn())*draw_value, multi_pv);
+	    sign()*draw_value, multi_pv);
   if (msec > probe_msec) {
     last_tree_change = osl::MilliSeconds::now();
     propagateTreeChangeTime();

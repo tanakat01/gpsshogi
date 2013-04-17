@@ -14,7 +14,7 @@ namespace gpsshogi
 
   const int usi_keep_alive = 30;
   const int usi_pawn_value = 100;
-  const int usi_win_value = usi_pawn_value*10000;
+  const int usi_win_value = usi_pawn_value*300;
   const int probe_msec = 1000;
 }
 

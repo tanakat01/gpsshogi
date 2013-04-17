@@ -1111,13 +1111,14 @@ mateResult(UsiSlavePtr slave, std::string node_id, std::string msg)
   }
   // mate found
   node->solved.node_count = 1;	// todo
-  node->solved.pv.score = node->winValue();
+  node->solved.pv.score = node->winValue(moves.size());
   node->solved.pv.moves = moves;
   node->solved.pv.moves.erase(node->solved.pv.moves.begin());
   if (!node->parent || !node->parent->probe.onGoing()) {
     Logging::info("*stop by mate "+node->path());
     stopSubTree(*node);
   }
+  node->update(progress);
 }
 
 uint64_t gpsshogi::SearchTree::recentNodeCountBest() const {
@@ -1475,12 +1476,13 @@ growTree(SearchNode& node, std::vector<UsiSlavePtr> slaves)
   }
   if (node.isLeaf() && node.leaf.working[0] && slaves.size() == 1
       && node.hasNormalPV()) {
+    PVInfo pv = node.pv();
     UsiSlavePtr slave = node.leaf.working[0];
     Logging::info("*grow leaf single" + slave->idMark()
-		  + slaves[0]->idMark() + node.toCSA(node.pv()[0]));
+		  + slaves[0]->idMark() + node.toCSA(pv[0]));
     stopSubTree(node);
     node.prepareSplit();
-    SearchNode& n = *node.successor(node.pv()[0]);
+    SearchNode& n = *node.successor(pv[0]);
     goNode(slaves[0], n, msec_max);
     scheduleOther(node.shared_from_this(), slave);
     return;

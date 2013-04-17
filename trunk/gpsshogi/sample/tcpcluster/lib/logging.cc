@@ -108,7 +108,7 @@ Logging::schedule(const std::string& msg,
     log_queue->post(log_strand->wrap(boost::bind(&Logging::writeLineTo,
 						 msg, to_file, important)));
   else
-    Logging::writeLineTo(msg, to_file, important);
+    Logging::writeLineTo(msg, to_file && !debug, important);
 }
 
 void gpsshogi::
