@@ -135,7 +135,8 @@ namespace gpsshogi
     uint64_t nodeCountBestMove() const { return nodeCountForMove(bestMove()); }
     uint64_t nodeCountForMove(const std::string& move) const;
     int value() const { return report().pv.score; }
-    int relativeValue() const { return playerToMul(turn())*value(); }
+    int sign() const { return playerToMul(turn()); }
+    int relativeValue() const { return sign()*value(); }
     const PVInfo& pv() const { return report().pv; }
     const pv_table& alternatives() const { return report().alternatives; }
     std::string bestMove() const { return pv().empty() ? "" : pv()[0]; }
@@ -155,7 +156,7 @@ namespace gpsshogi
     /** @return a > b w.r.t. turn() */
     bool betterThan(int a, int b) const;
     int infty() const;
-    int winValue() const;
+    int winValue(int mate_length=100) const;
     int isWinValue(int value) const { return !betterThan(winValue(), value); }
     static osl::Move parseMove(const osl::HistoryState& state,
 			       std::string usi_move);
