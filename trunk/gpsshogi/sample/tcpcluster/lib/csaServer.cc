@@ -399,7 +399,14 @@ waitOpponent(int gameid)
 	std::cerr << position << "\n";
 	osl::CsaString csa(position.c_str());
 	game.initial_state = csa.getInitialState();
-	game.initial_moves = csa.getRecord().getMoves();
+	osl::record::Record record = csa.getRecord();
+	osl::vector<int> times;
+	record.getMoves(game.initial_moves, times);
+	for (size_t i=0; i<times.size(); ++i) {
+	  game.time_used[osl::indexToPlayer(i%2)] += times[i];
+	}
+	std::cerr << "used BLACK " << game.time_used[osl::BLACK]
+		  << " WHITE " << game.time_used[osl::WHITE] << '\n';
 	game.state = osl::HistoryState(game.initial_state);
 	BOOST_FOREACH(osl::Move move, game.initial_moves) {
 	  if (! game.state.state().isValidMove(move))
