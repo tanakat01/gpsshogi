@@ -108,3 +108,6 @@ foreach my $file (@ARGV) {
     say(join("", @contents));
   }
 }
+while (<STDIN>) {
+    say($_);
+}
