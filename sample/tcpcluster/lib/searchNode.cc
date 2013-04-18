@@ -45,6 +45,13 @@ namespace gpsshogi
     double pb = Predictor.getProbability<BLACK>(state);
     double pw = Predictor.getProbability<WHITE>(state);
 
+    Square kb = state.kingSquare(BLACK);
+    Square kw = state.kingSquare(WHITE).rotate180();
+    if (kb.y() > 5)      pb = 0.0;
+    else if (kb.y() > 3) pb *= (7-kb.y())/4.0;
+    if (kw.y() > 5)      pw = 0.0;
+    else if (kw.y() > 3) pw *= (7-kw.y())/4.0;
+
     if (pb < 0.5 && pw < 0.5)
       return 0;
     if (pb < 0.5)
