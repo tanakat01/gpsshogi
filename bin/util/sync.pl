@@ -14,9 +14,9 @@ getopts("l:h:r:N",\%options);
 my ($localdir, $host, $remotedir, $lpath, $rpath, $newgame)
   = ($options{l} || "local-csa",
      $options{h} || "komaba",
-     $options{r} || "/home/wcsc22/remote-csa",
+     $options{r} || "/home/wcsc23/remote-csa",
      $options{L} || "..",
-     $options{R} || "/home/wcsc22",
+     $options{R} || "/home/wcsc23",
      $options{N},
     );
 
