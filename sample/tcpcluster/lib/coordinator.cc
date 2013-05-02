@@ -118,6 +118,7 @@ newGameStart()
 {
   Logging::udpLine("new game started");
   Logging::makeAndSetNewDirectory();
+  Logging::setPrefix("0th");
   log_file_in_game.reset
     (new std::ofstream((Logging::path()+"cluster-game.log").c_str()));
   Logging::rebind(log_file_in_game.get());

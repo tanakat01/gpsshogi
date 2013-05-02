@@ -83,6 +83,22 @@ addFinish(const UsiSlavePtr& slave, const InterimReport& report)
     split_waiting.push_back(slave);
 }    
 
+const std::string gpsshogi::ProbeData::
+status() const
+{
+  std::string msg 
+    = to_s(probing.size()) + "/"+to_s(split_waiting.size());
+  int number = 0;
+  BOOST_FOREACH(int id, probing) {
+    if (++number > 10) {
+      msg += "...";
+      break;
+    }
+    msg += " " + to_s(id);
+  }
+  return msg;
+}
+
 
 int gpsshogi::SearchNode::draw_value = 0;
 
@@ -91,7 +107,7 @@ SearchNode(const std::string& po, const osl::HashKey& k,
 	   SearchNode *pa, const std::string& pm, const std::string& i)
   : position(po), ignore_moves(i), key(k), parent(pa), parent_move(pm),
     scheduled_slave(-1), heuristic_cost(0), has_workers(false),
-    mate_tested(false), take_back_moves(0)
+    mate_tested(false), committed(false), take_back_moves(0)
 {
 }
 
@@ -248,13 +264,27 @@ prepareProbe(slave_set_t& stopped)
   if (succ.empty())
     probe.target = moves.normal;
   else {
+    std::string ignored="";
     probe.target.reserve(moves.normal.size());
-    std::string first = leaf.pv_hint.empty() ? "" : leaf.pv_hint[0];
-    if (findMove(first).isNormal())
-      probe.target.push_back(first);
     BOOST_FOREACH(const std::string& move, moves.normal)
-      if (! hasMove(move) && move != first)
+      if (! hasMove(move))
 	probe.target.push_back(move);
+      else
+	ignored += " "+move;
+    Logging::info("|prepareProbe " + path() + " with children #"
+		  + to_s(succ.size()) + ignored);    
+  }
+  if (! leaf.pv_hint.empty()) {
+    std::string first = leaf.pv_hint[0];
+    if (findMove(first).isNormal()) {
+      std::vector<std::string>::iterator p
+	= std::find(probe.target.begin(), probe.target.end(), first);
+      if (p != probe.target.end()) {
+	std::rotate(probe.target.begin(), p, p+1);
+	if (probe.target[0] != first)
+	  Logging::error("rotate failed "+first);
+      }
+    }
   }
 }
 
@@ -453,6 +483,7 @@ propagateTreeChangeTime()
 void gpsshogi::SearchNode::
 prepareSplit()
 {
+  committed = true;
   setWorking();
   if (main.node_count < sub.node_count/2)
     Logging::info("|"+path()+" node_count main < sub " + to_s(main.node_count)
@@ -617,7 +648,7 @@ showStatus(std::ostream& os, osl::HistoryState& state,
     os << "root";
   os << ' ' << turn() << ' '
      << std::setw(5) << data.bestValue()*100/usi_pawn_value;
-  os << ' ' << toCSA(state, data.joinPV(), indent ? 4 : -1)
+  os << ' ' << toCSA(state, data.joinPV(), indent ? 6 : -1)
      << " (" << data.pv.size() << " " << data.depth_head << ")"
      << ' ' << nodeCount()/1000 << "k";
   // os << ' ' << main.node_count << ' ' << sub.node_count;
@@ -630,6 +661,10 @@ showStatus(std::ostream& os, osl::HistoryState& state,
     os << " h=" << heuristic_cost;
   if (hasScheduledSlave())
     os << " res=" << scheduledSlave();
+  if (probe.onGoing())
+    os << " p " << probe.onGoingCount();
+  if (!committed)
+    os << " NC";
   if (&data == &sub)
     os << " sub";
   else if (&data == &solved)
@@ -807,12 +842,19 @@ generateMoves()
   if (! moves.draw.empty()) {
     Logging::info("|"+path()+" has draw move(s) " + *moves.draw.begin());
   }
+  if (moves.normal.empty()) {
+    Logging::info("|"+path()+" has no normal move");
+    moves.normal.insert(moves.normal.end(),
+			moves.loss.begin(), moves.loss.end());
+    moves.normal.insert(moves.normal.end(),
+			moves.nopromote.begin(), moves.nopromote.end());
+  }
   // win by enter king?
   osl::enter_king::SimplePredictor predictior;
   double winning_probability = predictior.getProbability(state, state.turn());
   if (state.kingSquare(state.turn()).squareForBlack(state.turn()).y() <7
       && winning_probability > 0.7)
-    Logging::info("*near enter king for "+to_s(state.turn())+" "
+    Logging::info("|near enter king for "+to_s(state.turn())+" "
 		  +to_s(winning_probability)+" "+position);
 
   // Is there any simple winning move?
@@ -824,13 +866,13 @@ generateMoves()
     else if (drops_required <= 10) {
       heuristic_cost
 	= (11 - drops_required)*usi_pawn_value*sign()/2;
-      Logging::info("*near enter heuristic "+path()+" "+to_s(heuristic_cost));
+      Logging::info("|near enter heuristic "+path()+" "+to_s(heuristic_cost));
     }
   }
   else {
     heuristic_cost = enterKingBonus24(state); // absolute value
     if (heuristic_cost)
-      Logging::info("*near enter24 heuristic "+path()+" "+to_s(heuristic_cost));
+      Logging::info("|near enter24 heuristic "+path()+" "+to_s(heuristic_cost));
   }
   if (moves.win.empty()) {
     osl::NumEffectState s = usi_state.currentState();
@@ -841,18 +883,27 @@ generateMoves()
       moves.win.insert(osl::record::usi::show(checkmate_move));
   }
   if (! moves.win.empty() && solved.node_count == 0) {
+    Logging::info("|"+path()+" winning node");
     solved.node_count = 1;
     solved.pv.score = winValue();
     solved.pv.push_back(*moves.win.begin());
     return;
   }
 
-  // no legal moves => loss
-  if (moves.normal.empty() && ! moves.hasDraw()) {
+  // no legal moves => loss or draw
+  if (moves.normal.empty()) {
     solved.node_count = 1;
-    solved.pv.score = -winValue();
     solved.pv.clear();
-    solved.pv.push_back("resign");
+    if (! moves.hasDraw()) {
+      Logging::info("|"+path()+" losing node");
+      solved.pv.score = -winValue();
+      solved.pv.push_back("resign");
+    }
+    else {
+      Logging::info("|"+path()+" draw node");
+      solved.pv.score = draw_value;
+      solved.pv.push_back(*moves.draw.begin());
+    }
   }
 }
 
@@ -873,6 +924,8 @@ searchInLeaf(boost::function<void(InterimReport)> progress,
 	     int msec, UsiSlavePtr slave,
 	     slave_set_t& stopped_slave, int multi_pv)
 {
+  if (msec > probe_msec)
+    committed = true;
   if (hasWorker())
     Logging::error("|searchInLeaf slave conflict "+path()
 		   +leaf.working[0]->idMark()+slave->idMark());
@@ -948,7 +1001,7 @@ nodeCountForMove(const std::string& move) const
     return succ.find(move)->second->nodeCount();
   if (hasOther() && succ.find("other")->second->bestMove() == move)
     return succ.find("other")->second->nodeCount();
-  return nodeCount();
+  return (bestMove() == move) ? nodeCount() : 0;
 }
 
 bool gpsshogi::SearchNode::isPrimaryTakeBack(const std::string& move) const
