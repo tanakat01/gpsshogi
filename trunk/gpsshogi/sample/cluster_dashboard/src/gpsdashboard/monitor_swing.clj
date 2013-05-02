@@ -201,9 +201,10 @@
   ;(let [nodes (take 3 (sort-by :nps cols))]
   (let [nodes (sort-by :nps (filter #(< 0 (:nps %) 60000) cols))]
     (doseq [n nodes]
-      (log/warn (format "low nps: %s+GMT Host: %s NPS: %d" (gt/now-string (:updated n))
-                                               (:host n)
-                                               (:nps n))))))
+      (if (not (.startsWith (:host n) "192.168.0"))
+        (log/warn (format "low nps: %s+GMT Host: %s NPS: %d" (gt/now-string (:updated n))
+                                                 (:host n)
+                                                 (:nps n)))))))
 
 ;; ==================================================
 ;; Functions
