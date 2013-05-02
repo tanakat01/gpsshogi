@@ -176,6 +176,7 @@ namespace gpsshogi
     void logStatus(const std::string& filename="");
     void assignMate();
     bool assignMate(SearchNode& node, UsiSlavePtr solver);
+    void healthTest(SearchNode& node, const osl::misc::MilliSeconds &now);
     void mateResult(UsiSlavePtr slave, std::string node_id, std::string msg);
     uint64_t recentNodeCountBest() const;
     void showRootInfo();

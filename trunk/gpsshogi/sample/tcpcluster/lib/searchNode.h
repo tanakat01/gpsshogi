@@ -47,6 +47,7 @@ namespace gpsshogi
       target.erase(std::remove(target.begin(), target.end(), move),
 		   target.end());
     }
+    const std::string status() const;
   };
   struct LeafData
   {
@@ -84,12 +85,14 @@ namespace gpsshogi
     InterimReport main, /** e.g., for probe */ sub, solved;
     /** 1s probe */
     ProbeData probe;
+    /** this node (once) has permanent (not probing) worker(s) */
     std::vector<std::vector<std::string> > expanded_other_pv;
     osl::MilliSeconds split_time, last_tree_change;
     int scheduled_slave;
     /** adjustment of evaluation */
     int heuristic_cost;
     bool has_workers, mate_tested;
+    bool committed;
     int take_back_moves;
 
     SearchNode(const std::string& po, const osl::HashKey& k,

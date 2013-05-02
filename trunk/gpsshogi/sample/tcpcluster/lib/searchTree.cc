@@ -54,7 +54,7 @@ gpsshogi::SearchTree::
 ~SearchTree()
 {
   if (root)
-    stopSubTree(*root);
+    stopTree();
   task_queue.clear();
   if (! stopped_slave.empty()) {
     std::string msg = "*waiting some slave at gameFinished";
@@ -162,6 +162,7 @@ nodeFinish(UsiSlavePtr slave, std::string node_id, InterimReport report)
     return;
   }
   if (wasStopped(slave->id())) {
+    Logging::info("*stopped nodeFinish " + slave->idMark());
     addReady(slave);
     return;
   }
@@ -200,21 +201,29 @@ probeProgress(UsiSlavePtr slave, std::string node_id, InterimReport report)
 void gpsshogi::SearchTree::
 probeFinish(UsiSlavePtr slave, std::string node_id, InterimReport report) 
 {
+  SearchNode *node = root ? root->findLeaf(node_id) : 0;
   if (slave->error()) {
     Logging::error("*ignored probe by disconnected slave " + node_id
 		   + slave->idMark());
     all_slave.erase(slave->id());
     stopped_slave.erase(slave->id());
-    SearchNode *node = root ? root->findLeaf(node_id) : 0;
-    if (node)
+    if (node) {
       node->leaf.working[0].reset();
+      if (node && node->parent)
+	node->parent->probe.probing.erase(slave->id());
+    }
     return;
   }
   if (wasStopped(slave->id())) {
+    Logging::info("*stopped probeFinish " + slave->idMark());
+    if (node) {
+      node->leaf.working[0].reset();
+      if (node && node->parent)
+	node->parent->probe.probing.erase(slave->id());
+    }
     addReady(slave);
     return;
   }
-  SearchNode *node = root ? root->findLeaf(node_id) : 0;
   if (! node || ! node->parent) {
     Logging::error("*node not found in probeFinish " + node_id);
     return;
@@ -224,8 +233,11 @@ probeFinish(UsiSlavePtr slave, std::string node_id, InterimReport report)
   assert(parent);
   parent->probe.addFinish(slave, report);
   scheduled_slave.insert(slave->id());
-  if (! parent->probe.probing.empty() || searching().stopped) 
+  if (! parent->probe.probing.empty() || searching().stopped) {
+    if (searching().stopped) 
+      Logging::info("*split cancelled by global stop");
     return;
+  }
   splitTree(*parent);
 }
 
@@ -264,6 +276,8 @@ SearchTree::internalFinish(int id)
   searching().finished = true;
   searching().node_count = root->nodeCount();
   searching().node_count_best = root->nodeCountBestMove();
+  if (searching().node_count_best == 0)
+    searching().node_count_best = root->nodeCount();
   searching().value = root->value();
   finish = 0;
   progress = boost::bind(&SearchTree::ponderProgress, this, _1);
@@ -602,8 +616,12 @@ std::vector<gpsshogi::UsiSlavePtr> gpsshogi::SearchTree::
 selectIdle(std::set<UsiSlavePtr>& idle)
 {
   std::vector<UsiSlavePtr> slaves;
-  std::string reserved="";
+  std::string reserved="", stopped="";
   BOOST_FOREACH(UsiSlavePtr p, idle) {
+    if (!p) {
+      Logging::error("*slave null");
+      continue;
+    }
     if (restart_other_waiting.count(p->id())
 	|| scheduled_slave.count(p->id())) {
       reserved += " "+to_s(p->id());
@@ -616,6 +634,8 @@ selectIdle(std::set<UsiSlavePtr>& idle)
       else if (p->usiStatus() != Idle || ! p->isMateSolver())
 	Logging::info("*slave not idle " + to_s(p->id()) + ' '
 		      + to_s(p->usiStatus()));
+      if (wasStopped(p->id()))
+	stopped += p->idMark();
     }
     else {
       slaves.push_back(p);
@@ -623,8 +643,10 @@ selectIdle(std::set<UsiSlavePtr>& idle)
   }
   if (reserved != "")
     Logging::info("*reserved slave(s)" + reserved);
+  if (stopped != "")
+    Logging::info("*stopped slave(s)" + stopped);
   idle.clear();
-  std::sort(slaves.begin(), slaves.end(), NpsCompare());
+  std::stable_sort(slaves.begin(), slaves.end(), NpsCompare());
   return slaves;
 }
 
@@ -646,18 +668,21 @@ startThinking()
 std::vector<gpsshogi::UsiSlavePtr> gpsshogi::SearchTree::idleSlaves() 
 {
   std::vector<UsiSlavePtr> ret = selectIdle(current_idle);
+#if 0
+  // need to make consistency with grow tree etc.
   if (msec() <= 2000 && ret.size()>8)
-    ret.resize(8);
+    ret.resize(64);
+#endif
   return ret;
 }
 
 void gpsshogi::SearchTree::
 probeAndSplit(SearchNode& node, std::vector<UsiSlavePtr> slaves)
 {
-  if (! stopped_slave.empty()) {
+  if (! current_idle.empty()) {
     std::vector<UsiSlavePtr> more_slaves = idleSlaves();
     slaves.insert(slaves.end(), more_slaves.begin(), more_slaves.end());
-    std::sort(slaves.begin(), slaves.end(), NpsCompare());
+    std::stable_sort(slaves.begin(), slaves.end(), NpsCompare());
     slaves.erase(std::unique(slaves.begin(), slaves.end()), slaves.end());
   }  
   const std::string path = node.path();
@@ -688,6 +713,7 @@ probeAndSplit(SearchNode& node, std::vector<UsiSlavePtr> slaves)
   if (node.moves.normal.size() == 1) {
     Logging::info("*probe "+path+" one-reply");
     node.split_time = node.probe.start;
+    node.committed = true;
     node.setWorking();
     SearchNode& n = *node.successor(node.moves.normal[0]);
     probeAndSplit(n, slaves);
@@ -708,8 +734,11 @@ probeAndSplit(SearchNode& node, std::vector<UsiSlavePtr> slaves)
     return;
   }
   if (! node.succ.empty()) {
-    Logging::info("*probe "+path+" cleared "+to_s(node.succ.size()));
+    Logging::warn("*probe "+path+" cleared "+to_s(node.succ.size()));
     node.succ.clear();
+    // moves in succ are ignored in prepareProbe() 
+    node.probe.target = node.moves.normal; 
+    node.committed = false;
   }
   // pv_hint?
   if (node.leaf.pv_hint.size() || node.pv().size()) {
@@ -737,13 +766,15 @@ probeAndSplit(SearchNode& node, std::vector<UsiSlavePtr> slaves)
 	slaves.resize(slaves.size()-half.size());
       }
       Logging::info("*early split "+path+" "+node.toCSA(split_move)
-		    + half[0]->idMark() +"+#" + to_s(half.size())
-		    + " probe #"+to_s(slaves.size()));
+		    + "#" + to_s(half.size())
+		    + " and other #"+to_s(slaves.size()));
+      node.committed = true;
       probeAndSplit(*node.successor(split_move), half);
       if (slaves.size() == 1) {
 	SearchNode& other = *node.successorOther();
-	Logging::info("*single slave left for others "
-		      +node.toCSA(other.ignore_moves));
+	Logging::info("*single slave left for others "+path+" "
+		      +node.toCSA(other.ignore_moves)
+		      +" "+slaves[0]->idMark());
 	node.setWorking();
 	node.split_time = node.probe.start;
 	goNode(slaves[0], other, msec_max);
@@ -757,7 +788,7 @@ probeAndSplit(SearchNode& node, std::vector<UsiSlavePtr> slaves)
   int elapsed=(status==Thinking) ? (node.probe.start-started()).value() : 0;
   if ((msec() - elapsed) < probe_msec*4) {
     Logging::info("*split by probability " + node.moves.normal[0]
-		  + " at " + node.path());
+		  + " at " + path);
     node.probe.split_waiting.insert(node.probe.split_waiting.end(),
 				    slaves.begin(), slaves.end());
     splitTree(node);
@@ -768,7 +799,7 @@ probeAndSplit(SearchNode& node, std::vector<UsiSlavePtr> slaves)
   const size_t nslaves = slaves.size();
   const bool need_others = moves.size() > nslaves;
   const size_t first_n = std::min(moves.size(), nslaves-need_others);
-  Logging::info("*probe normal #"+to_s(nslaves)+"/"+to_s(need_others)
+  Logging::info("*probe normal "+path+" #"+to_s(nslaves)+"/"+to_s(need_others)
 		+"/"+to_s(first_n)+" "+fancyString(node, moves, first_n));
   size_t i=0;
   for (; i<first_n; ++i) {
@@ -847,7 +878,7 @@ void gpsshogi::SearchTree::splitTree(SearchNode& node)
     if (! stopped_slave.empty()) {
       std::vector<UsiSlavePtr> more_slaves = idleSlaves();
       slaves.insert(slaves.end(), more_slaves.begin(), more_slaves.end());
-      std::sort(slaves.begin(), slaves.end(), NpsCompare());
+      std::stable_sort(slaves.begin(), slaves.end(), NpsCompare());
       slaves.erase(std::unique(slaves.begin(), slaves.end()), slaves.end());
     }  
 
@@ -860,6 +891,12 @@ void gpsshogi::SearchTree::splitTree(SearchNode& node)
   }
   assert(node.probe.start.value()); // called after probe
   node.probe.split_waiting.clear();
+  if (node.isSolved()) {
+    Logging::warn("*split cancelled at solved node "+node.path());
+    node.update(progress);
+    current_idle.insert(slaves.begin(), slaves.end());
+    return;
+  }
   if (moves.size() == 1) {
     SearchNode& n = *node.successor(moves[0]);
     probeAndSplit(n, slaves);
@@ -945,6 +982,11 @@ goNode(const UsiSlavePtr& slave, SearchNode& node, int millisec)
 void gpsshogi::SearchTree::
 goProbe(const UsiSlavePtr& slave, SearchNode& child)
 {
+  if (wasStopped(slave->id())) {
+    Logging::error("*go probe with stopped slave "+slave->idMark());
+    stopped_slave.erase(slave->id());
+  }
+    
   child.parent->probe.probing.insert(slave->id());
   child.searchInLeaf
     (boost::bind(&SearchTree::probeProgress, this, slave,
@@ -1016,7 +1058,7 @@ periodic()
     return;
   osl::misc::MilliSeconds now = osl::misc::MilliSeconds::now();
   int elapsed=(status==Thinking) ? (now-searching().started).value() : 0;
-  static osl::misc::MilliSeconds last_assign;
+  static osl::misc::MilliSeconds last_assign, last_health_test;
   if ((status == Thinking || this->ponder)
       && (now-last_assign).value() > probe_msec*2
       && (msec() > 4000 || !root->hasWorker())
@@ -1025,10 +1067,42 @@ periodic()
       && current_idle.size()*4 >= all_slave.size()) {
     Logging::info("*reassign idles #"+to_s(current_idle.size()));
     growTree(status == Thinking || status == PanicTimeOther);
-    last_assign = osl::misc::MilliSeconds::now();
+    last_assign = now = osl::misc::MilliSeconds::now();
   }
   if (! mate_idle.empty() && task_queue.empty() && status != TreeIdle)
     assignMate();
+  if (status != TreeIdle
+      && root && (now-last_health_test).value() > probe_msec) {
+    Logging::info("*run health test");
+    last_health_test = now = osl::misc::MilliSeconds::now();
+    healthTest(*root, now);
+  }
+}
+
+void gpsshogi::SearchTree::healthTest(SearchNode& node,
+				      const osl::misc::MilliSeconds &now) 
+{
+  if (node.moves.empty() || node.isSolved())
+    return;
+  if (node.probe.onGoing()) {
+    int elapsed_msec = (now-node.probe.start).value();
+    if (elapsed_msec >= probe_msec*2) {
+      std::string msg = "*delay in split "+to_s(elapsed_msec)
+	+" msec "+node.path()
+	+" "+node.probe.status();
+      Logging::warn(msg);
+      if (node.probe.probing.empty() && node.probe.split_waiting.size()>0) {
+	Logging::warn("*forced split "+node.path()); // should not come here
+	splitTree(node);
+      }
+    }
+  }
+
+  typedef successor_table_t::value_type value_type;
+  BOOST_FOREACH(value_type& child, node.succ) {
+    if (child.first != "other" && child.second)
+      healthTest(*child.second, now);
+  }
 }
 
 void gpsshogi::SearchTree::assignMate() 
@@ -1418,7 +1492,7 @@ growTree(SearchNode& node, std::vector<UsiSlavePtr> slaves)
   if (! stopped_slave.empty()) {
     std::vector<UsiSlavePtr> more_slaves = idleSlaves();
     slaves.insert(slaves.end(), more_slaves.begin(), more_slaves.end());
-    std::sort(slaves.begin(), slaves.end(), NpsCompare());
+    std::stable_sort(slaves.begin(), slaves.end(), NpsCompare());
     slaves.erase(std::unique(slaves.begin(), slaves.end()), slaves.end());
   }
   if (node.moves.empty())
@@ -1489,10 +1563,33 @@ growTree(SearchNode& node, std::vector<UsiSlavePtr> slaves)
   }
   if (node.isLeaf() || node.hasLeafWorker()) {
     std::string msg = "*grow leaf " + node.path();
-    if (node.probe.onGoingCount() > slaves.size()) {
-      Logging::info(msg+" cancelled "+to_s(slaves.size())
-		    +" < "+to_s(node.probe.onGoingCount()));
-      current_idle.insert(slaves.begin(), slaves.end());
+    PVInfo pv = node.pv();
+    if (node.probe.onGoing()) {
+      if (! pv.empty() && node.succ.count(pv[0])
+	  && (node.succ[pv[0]]->committed
+	      || node.succ[pv[0]]->probe.onGoing())) {
+	// we have both probing slaves and commited nodes (early split)
+	std::vector<UsiSlavePtr> half;
+	if (slaves.size() < 3)
+	  half.swap(slaves);
+	else {
+	  int width = std::min(3, splitWidth(node.depth8()));
+	  for (size_t i=0; i<slaves.size(); i+=width)
+	    half.push_back(slaves[i]); 
+	  BOOST_FOREACH(UsiSlavePtr slave, half)
+	    std::remove(slaves.begin(), slaves.end(), slave);
+	  slaves.resize(slaves.size()-half.size());
+	}
+	growTree(*node.succ[pv[0]], half);
+	msg += " assign "+pv[0]+" "+to_s(half.size());
+	// fall through	
+      }
+      Logging::info(msg+" merged into split_waiting "+to_s(slaves.size())
+		    +" => "+to_s(node.probe.onGoingCount()));
+      BOOST_FOREACH(UsiSlavePtr slave, slaves) {
+	scheduled_slave.insert(slave->id());
+	node.probe.split_waiting.push_back(slave);
+      }
       return;
     }
     if (node.leaf.working[0]) {
@@ -1648,7 +1745,7 @@ moveRoot(const std::string& move,
   // stop if needed
   if (root->hasLeafWorker()) {
     Logging::info("*stop root in moveRoot");
-    stopTree();
+    stopSubTree(*root);
   }
   if (ponder) {
     typedef successor_table_t::value_type value_type;
@@ -1721,7 +1818,9 @@ moveRoot(const std::string& move,
     ponder_success = true;
   }
   if (ponder_success) {
-    Logging::notice("ponder sufficient " + root->toCSA(root->bestMove()));
+    Logging::notice("ponder sufficient " + root->toCSA(root->bestMove())
+		    +" "+to_s(root->nodeCountBestMove())
+		    +" "+to_s(recentNodeCountBest()));
     searching().sufficient_ponder = root->bestMove();
   }
 
