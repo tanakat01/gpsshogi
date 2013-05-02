@@ -1,4 +1,4 @@
-(defproject gpsdashboard "1.1.2"
+(defproject gpsdashboard "1.1.3"
   :description "GPSShogi Clustor Dashboard"
   :warn-on-reflection true
   :jvm-opts ["-d64" "-server"]
