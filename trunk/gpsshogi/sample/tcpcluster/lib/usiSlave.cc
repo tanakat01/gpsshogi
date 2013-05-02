@@ -99,7 +99,7 @@ UsiSlave(SlaveManager& m,
     timer(io)
 {
   if (client_log_dir != "" && id < logging_id_limit)
-    local_log.reset(new std::ofstream((client_log_dir+"/"+to_s(id)+".log").c_str()));
+    local_log.reset(new std::ofstream((client_log_dir+"/"+to_s(id)+".log").c_str(), std::ios::app));
 }
 
 gpsshogi::UsiSlave::
