@@ -72,6 +72,33 @@ namespace gpsshogi
       * (((pb - pw) * enter_king_prob_weight) // *NOT* relative value for turn
 	 + (black_major_count - 2) * enter_king_major_weight);
   }
+
+  int enter_king_bonus_csa(const NumEffectState& state) {
+    static enter_king::SimplePredictor Predictor;
+    static const int enter_king_weight = PieceEval::value(newPtypeO(BLACK, ROOK));
+    double pb = Predictor.getProbability27<BLACK>(state);
+    double pw = Predictor.getProbability27<WHITE>(state);
+    if (pb < 0.25 && pw < 0.25) return 0;
+    if (pb < 0.25) pb = 0.0;
+    if (pw < 0.25) pw = 0.0;
+
+    static const int enter_king_major_weight =
+      PieceEval::value(newPtypeO(BLACK,SILVER));
+
+    int black_major_count = 0;
+    for (int i=0; i<state.nthLimit<ROOK>(); ++i) {
+      if (state.nth<ROOK>(i).owner() == BLACK)
+	++black_major_count;
+    }
+    for (int i=0; i<state.nthLimit<BISHOP>(); ++i) {
+      if (state.nth<BISHOP>(i).owner() == BLACK)
+	++black_major_count;
+    }
+
+    return (int)((pb - pw) * enter_king_weight + (black_major_count - 2)
+		 * enter_king_major_weight);
+  }
+
 }
 
 void gpsshogi::ProbeData::
@@ -850,24 +877,22 @@ generateMoves()
 			moves.nopromote.begin(), moves.nopromote.end());
   }
   // win by enter king?
-  osl::enter_king::SimplePredictor predictior;
-  double winning_probability = predictior.getProbability(state, state.turn());
-  if (state.kingSquare(state.turn()).squareForBlack(state.turn()).y() <7
-      && winning_probability > 0.7)
-    Logging::info("|near enter king for "+to_s(state.turn())+" "
-		  +to_s(winning_probability)+" "+position);
-
   // Is there any simple winning move?
   if (SearchTree::humanRounding() == 0) {
     int drops_required;
     bool win_by_declaration = osl::EnterKing::canDeclareWin(state, drops_required);
     if (win_by_declaration)
       moves.win.insert("win");
+    else {
+      heuristic_cost = enter_king_bonus_csa(state);
+    }
+#if 0
     else if (drops_required <= 10) {
       heuristic_cost
 	= (11 - drops_required)*usi_pawn_value*sign()/2;
       Logging::info("|near enter heuristic "+path()+" "+to_s(heuristic_cost));
     }
+#endif
   }
   else {
     heuristic_cost = enterKingBonus24(state); // absolute value
