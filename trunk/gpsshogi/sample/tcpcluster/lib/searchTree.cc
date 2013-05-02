@@ -897,7 +897,7 @@ void gpsshogi::SearchTree::splitTree(SearchNode& node)
   assert(node.probe.start.value()); // called after probe
   node.probe.split_waiting.clear();
   if (node.isSolved()) {
-    Logging::warn("*split cancelled at solved node "+node.path());
+    Logging::info("*split cancelled at solved node "+node.path());
     node.update(progress);
     current_idle.insert(slaves.begin(), slaves.end());
     return;
