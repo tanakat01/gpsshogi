@@ -770,6 +770,12 @@ probeAndSplit(SearchNode& node, std::vector<UsiSlavePtr> slaves)
 		    + " and other #"+to_s(slaves.size()));
       node.committed = true;
       probeAndSplit(*node.successor(split_move), half);
+      node.probe.removeTarget(split_move);
+      node.probe.removeTarget(split_move);
+      Logging::info("*removed target "+split_move+" "
+		    +to_s(std::count(node.probe.target.begin(), 
+				     node.probe.target.end(), split_move))
+		    + " "+node.path());
       if (slaves.size() == 1) {
 	SearchNode& other = *node.successorOther();
 	Logging::info("*single slave left for others "+path+" "
@@ -780,7 +786,6 @@ probeAndSplit(SearchNode& node, std::vector<UsiSlavePtr> slaves)
 	goNode(slaves[0], other, msec_max);
 	return;
       }
-      node.probe.removeTarget(split_move);
     }
     // fall through
   }

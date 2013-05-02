@@ -219,6 +219,7 @@ assignGo(int id, const std::string& position,
   std::vector<UsiSlavePtr> slaves = manager.idleSlavesInQueue();
   BOOST_FOREACH(UsiSlavePtr p, slaves)
     p->send("echo ping new position id "+to_s(id)+" "+position);
+  Logging::udpLine("info start new master position "+position);
   return tree->go(id, position, manager.slavesEstimated(), slaves,
 		  progress, finish, seconds,
 		  manager.idleMateSolversInQueue());

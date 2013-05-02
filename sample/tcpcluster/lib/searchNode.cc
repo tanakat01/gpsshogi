@@ -532,7 +532,10 @@ prepareSplit()
       probe.probed[move] = node;
       std::swap(node->main, node->sub);
       probe.probed[move]->main = InterimReport();
-      succ.erase(move);
+      if (succ.count(move)) {
+	Logging::info("|erase from successor "+path()+" "+move);
+	succ.erase(move);
+      }
     }
   if (hasOther()) {
     probe.probed["other"] = succ["other"];
@@ -885,6 +888,8 @@ generateMoves()
       moves.win.insert("win");
     else {
       heuristic_cost = enter_king_bonus_csa(state);
+      if (heuristic_cost)
+	Logging::info("|near enter heuristic "+path()+" "+to_s(heuristic_cost));
     }
 #if 0
     else if (drops_required <= 10) {

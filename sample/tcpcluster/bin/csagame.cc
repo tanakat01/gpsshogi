@@ -163,6 +163,8 @@ int main(int argc, char **argv)
     config.ponder = 1;
     slave_udp_log = true;
     udp_log = "gopteron0:4120";
+    if (accept_multi_slaves == "")
+      accept_multi_slaves = "multiple-slaves.txt";
     if (config.wcsc == 1) {
       expected_slaves = 600;
       config.username = "TeamGPS";
