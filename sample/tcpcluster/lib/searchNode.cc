@@ -520,10 +520,21 @@ prepareSplit()
   last_tree_change = split_time = osl::MilliSeconds::now();
   propagateTreeChangeTime();
 
-  BOOST_FOREACH(const std::string& move, probe.target)
+  if (! probe.probed.empty()) {
+    std::string msg = "";
+    typedef successor_table_t::value_type pair_t;
+    BOOST_FOREACH(pair_t& v, probe.probed)
+      msg += " "+v.first;
+    Logging::info("|has past probe "+path()+msg);
+  }
+  BOOST_FOREACH(const std::string& move, probe.target) {
     if (hasMove(move)) {
       SearchNodePtr node = succ[move];
-      assert(! node->leaf.working[0]);
+      if (node->leaf.working[0]) {
+	Logging::warn("|inconsistent probe management"
+		      + node->path() + " "+node->leaf.working[0]->idMark());
+	continue;
+      }
       if (node->leaf.working[1]) {
 	Logging::info("|node moved when mate solver working"
 		      + node->leaf.working[1]->idMark());
@@ -537,6 +548,7 @@ prepareSplit()
 	succ.erase(move);
       }
     }
+  }
   if (hasOther()) {
     probe.probed["other"] = succ["other"];
     succ.erase("other");
@@ -958,7 +970,8 @@ searchInLeaf(boost::function<void(InterimReport)> progress,
     committed = true;
   if (hasWorker())
     Logging::error("|searchInLeaf slave conflict "+path()
-		   +leaf.working[0]->idMark()+slave->idMark());
+		   +(leaf.working[0] ? leaf.working[0]->idMark() : "?"
+		     +(slave ? slave->idMark() : "?")));
   if (! succ.empty() || hasWorker()) {
     slave_set_t restart_cancelled, waited;
     stopSubTree(stopped_slave, restart_cancelled, waited);
