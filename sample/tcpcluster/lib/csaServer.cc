@@ -560,9 +560,13 @@ CsaServer::makeMoveFromServer()
 	game.state.makeMove(move);
 	game.time_used[move.player()] += seconds;
 	if (move.player() != game.my_turn) {
-	  if (last_move_time.elapsedSeconds() < 1.0) {
-	    Logging::notice("sleep a bit for "+osl::record::csa::show(move));
-	    boost::this_thread::sleep(boost::posix_time::milliseconds(300));
+	  double margin = 0.8;
+	  double elapsed = last_move_time.elapsedSeconds();
+	  if (elapsed < margin) {
+	    Logging::notice("sleep "+to_s((int)((margin-elapsed)*1000))
+			    +"ms for "+osl::record::csa::show(move));
+	    boost::this_thread::sleep(boost::posix_time::milliseconds
+				      ((margin-elapsed)*1000));
 	  }
 	}
 	else
