@@ -31,7 +31,7 @@ const int SplitWidthDefault = 2;
 static osl::MilliSeconds last_report;
 int gpsshogi::SearchTree::human_rounding = 0; // only effective for human v.s. computer
 int gpsshogi::SearchTree::draw_value_cp = 0;
-const int rounding_msec = 400; // 1000 - rtt - margin
+const int rounding_msec = 300; // 1000 - rtt - margin
 
 int grow_tree_margin(size_t slaves) 
 {
@@ -278,6 +278,8 @@ SearchTree::internalFinish(int id)
   searching().node_count_best = root->nodeCountBestMove();
   if (searching().node_count_best == 0)
     searching().node_count_best = root->nodeCount();
+  if (root->isSolved() || root->moves.normal.size()<2)
+    searching().forced_move_or_similar = true;
   searching().value = root->value();
   finish = 0;
   progress = boost::bind(&SearchTree::ponderProgress, this, _1);
@@ -562,19 +564,25 @@ go(int id, const std::string& position,
 
   // construct root
   if (root->isSolved() && root->isWinValue(root->value())) {
+    Logging::notice("immediate response "+root->bestMove());
     usi_queue.post(boost::bind(finish, "bestmove "+root->bestMove()));
+    searching().forced_move_or_similar = true;
     internalFinish(id);
     return 0;      
   }
   if (root->moves.normal.empty()) {
     if (! root->moves.draw.empty()) {
+      Logging::notice("no normal moves other than draw");
       usi_queue.post(boost::bind(finish, "bestmove "
 				 +*root->moves.draw.begin()));
+      searching().forced_move_or_similar = true;
       internalFinish(id);
       return 0;
     }
-    if (root->moves.all.empty() || root->moves.nopromote.empty()) {
+    if (root->moves.all.empty() && root->moves.nopromote.empty()) {
+      Logging::notice("no not-losing moves");
       usi_queue.post(boost::bind(finish, "bestmove resign"));
+      searching().forced_move_or_similar = true;
       internalFinish(id);
       return 0;
     }
@@ -583,11 +591,13 @@ go(int id, const std::string& position,
     root->moves.nopromote.clear();
   }
   if (root->moves.all.size() == 1 && root->moves.draw.empty()) {
+    Logging::notice("forced move");
     usi_queue.post(boost::bind
 		   (progress, "info string forced move at the root: "
 		    + root->moves.normal[0]));
     usi_queue.post(boost::bind
 		   (finish, "bestmove "+root->moves.normal[0]));
+    searching().forced_move_or_similar = true;
     internalFinish(id);
     return 0;
   }
@@ -595,8 +605,11 @@ go(int id, const std::string& position,
     while (! task_queue.empty() && task_queue.front() == WaitSlave)
       task_queue.pop_front();
   if (! task_queue.empty()) {
+    task_queue.push_back(WaitSlave);
+    task_queue.push_back(WaitSlave);
+    task_queue.push_back(WaitSlave);
     task_queue.push_back(Think);
-    Logging::notice("*defer startThinking() in 50ms");
+    Logging::notice("*defer startThinking() in 150ms");
     return boost::bind(&SearchTree::stopTree, this);
   }
   startThinking();
@@ -1205,6 +1218,8 @@ uint64_t gpsshogi::SearchTree::recentNodeCountBest() const {
   std::vector<uint64_t> ret;
   for (size_t i=0; i+3<std::min(stable_size+3,history.size()); ++i)
     if (history[history.size()-i-1].last_status != PanicTimeOther
+	&& ! history[history.size()-i-1].forced_move_or_similar
+	&& history[history.size()-i-1].sufficient_ponder == ""
 	&& ! history[history.size()-i-1].in_check)
       ret.push_back(history[history.size()-i-1].node_count_best);
   if (ret.size() <= 1)
