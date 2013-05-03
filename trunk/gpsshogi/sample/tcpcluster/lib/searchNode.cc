@@ -103,8 +103,10 @@ namespace gpsshogi
 	++black_major_count;
     }
 
-    return (int)((pb - pw) * enter_king_weight + (black_major_count - 2)
-		 * enter_king_major_weight)
+    return (int)((pb - pw) * enter_king_weight
+		 + (std::max(pb,pw)
+		    * (black_major_count - 2)
+		    * enter_king_major_weight))
       / 2;
   }
 
