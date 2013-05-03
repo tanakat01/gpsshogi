@@ -78,6 +78,14 @@ namespace gpsshogi
     static const int enter_king_weight = PieceEval::value(newPtypeO(BLACK, ROOK));
     double pb = Predictor.getProbability27<BLACK>(state);
     double pw = Predictor.getProbability27<WHITE>(state);
+
+    Square kb = state.kingSquare(BLACK);
+    Square kw = state.kingSquare(WHITE).rotate180();
+    if (kb.y() > 5)      pb = 0.0;
+    else if (kb.y() > 3) pb *= (7-kb.y())/4.0;
+    if (kw.y() > 5)      pw = 0.0;
+    else if (kw.y() > 3) pw *= (7-kw.y())/4.0;
+
     if (pb < 0.25 && pw < 0.25) return 0;
     if (pb < 0.25) pb = 0.0;
     if (pw < 0.25) pw = 0.0;
@@ -96,7 +104,8 @@ namespace gpsshogi
     }
 
     return (int)((pb - pw) * enter_king_weight + (black_major_count - 2)
-		 * enter_king_major_weight);
+		 * enter_king_major_weight)
+      / 2;
   }
 
 }
@@ -896,26 +905,22 @@ generateMoves()
   if (SearchTree::humanRounding() == 0) {
     int drops_required;
     bool win_by_declaration = osl::EnterKing::canDeclareWin(state, drops_required);
-    if (win_by_declaration)
+    if (win_by_declaration) {
       moves.win.insert("win");
-    else {
-      heuristic_cost = enter_king_bonus_csa(state);
-      if (heuristic_cost)
-	Logging::info("|near enter heuristic "+path()+" "+to_s(heuristic_cost));
     }
-#if 0
     else if (drops_required <= 10) {
       heuristic_cost
 	= (11 - drops_required)*usi_pawn_value*sign()/2;
-      Logging::info("|near enter heuristic "+path()+" "+to_s(heuristic_cost));
     }
-#endif
+    else {
+      heuristic_cost = enter_king_bonus_csa(state); // absolute value
+    }
   }
   else {
     heuristic_cost = enterKingBonus24(state); // absolute value
-    if (heuristic_cost)
-      Logging::info("|near enter24 heuristic "+path()+" "+to_s(heuristic_cost));
   }
+  if (heuristic_cost)
+    Logging::info("|near enter heuristic "+path()+" "+to_s(heuristic_cost));
   if (moves.win.empty()) {
     osl::NumEffectState s = usi_state.currentState();
     osl::checkmate::FixedDepthSearcher solver(s);
