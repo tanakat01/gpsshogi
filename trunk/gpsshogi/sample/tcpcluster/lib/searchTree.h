@@ -31,11 +31,12 @@ namespace gpsshogi
     uint64_t node_count, node_count_best;
     int value, last_status;
     std::string sufficient_ponder;
+    bool forced_move_or_similar;
     SearchStatus() : position_id(0), msec_standard(0), msec_max(0),
 		     stopped(0), finished(0), early_win_needed(0),
 		     in_check(0), started(osl::MilliSeconds::now()), 
 		     node_count(0), node_count_best(0), 
-		     value(0), last_status(0)
+		     value(0), last_status(0), forced_move_or_similar(false)
     {
     }
     osl::MilliSeconds::Interval elapsedBeforeLastRestart() const

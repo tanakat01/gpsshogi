@@ -5,6 +5,7 @@
 #include "upStream.h"
 #include "interimReport.h"
 #include "osl/state/historyState.h"
+#include "osl/misc/milliSeconds.h"
 #include <boost/scoped_ptr.hpp>
 #include <boost/tuple/tuple.hpp>
 #include <vector>
@@ -90,6 +91,7 @@ namespace gpsshogi
     int my_last_score;
     std::string deffered_input;
     std::vector<boost::tuple<int,osl::Move,int> > game_history;
+    osl::MilliSeconds last_move_time;
   public:
     explicit CsaServer(const CsaConfig&);
     ~CsaServer();

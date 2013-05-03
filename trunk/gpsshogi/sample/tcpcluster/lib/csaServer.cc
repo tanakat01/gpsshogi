@@ -559,6 +559,14 @@ CsaServer::makeMoveFromServer()
 	my_last_score = 0;
 	game.state.makeMove(move);
 	game.time_used[move.player()] += seconds;
+	if (move.player() != game.my_turn) {
+	  if (last_move_time.elapsedSeconds() < 1.0) {
+	    Logging::notice("sleep a bit for "+osl::record::csa::show(move));
+	    boost::this_thread::sleep(boost::posix_time::milliseconds(300));
+	  }
+	}
+	else
+	  last_move_time = osl::MilliSeconds::now();
 	io->post(boost::bind(&Coordinator::moveRoot, coordinator,
 			     osl::record::usi::show(move)));
 	return true;
