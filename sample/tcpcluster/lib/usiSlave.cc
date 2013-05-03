@@ -514,9 +514,8 @@ finishedGoOrGoMate(const std::string& line)
   status.update(work_space.interim_report);
   boost::function<void(void)> f = work_space.bindFinished();
   work_space.reset(this->id());
-  status.usi = SearchStop;
-  f();
   status.usi = Idle;
+  f();
 }
 
 void gpsshogi::UsiSlave::
