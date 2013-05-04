@@ -538,6 +538,7 @@ prepareSplit()
       msg += " "+v.first;
     Logging::info("|has past probe "+path()+msg);
   }
+  std::string added = "";
   BOOST_FOREACH(const std::string& move, probe.target) {
     if (hasMove(move)) {
       SearchNodePtr node = succ[move];
@@ -555,11 +556,12 @@ prepareSplit()
       std::swap(node->main, node->sub);
       probe.probed[move]->main = InterimReport();
       if (succ.count(move)) {
-	Logging::info("|erase from successor "+path()+" "+move);
+	added += " "+move;
 	succ.erase(move);
       }
     }
   }
+  Logging::info("|erase from successor "+path()+added);
   if (hasOther()) {
     probe.probed["other"] = succ["other"];
     succ.erase("other");
@@ -628,8 +630,23 @@ toCSA(osl::HistoryState& state, std::string usi_moves_string,
 std::vector<std::string> gpsshogi::SearchNode::
 sortByProbe(std::vector<int> *evals) const 
 {
+  successor_table_t new_probed;
+  std::string excluded = "";
+  typedef successor_table_t::value_type pair_t;
+  BOOST_FOREACH(const pair_t& v, probe.probed) {
+    if (! hasMove(v.first)) {
+      new_probed[v.first] = v.second;
+    }
+    else {
+      excluded += " "+v.first;
+    }
+  }
+  if (new_probed.size() != probe.probed.size()) {
+    Logging::info("|sortByProbe "+to_s(new_probed.size())
+		  +" "+to_s(probe.probed.size())+" excluded "+excluded);
+  }
   std::vector<std::string> result
-    = sortByTable(probe.probed, evals);
+    = sortByTable(new_probed, evals);
   BOOST_FOREACH(std::string move, moves.normal) {
     if (! hasMove(move)
 	&& std::count(result.begin(), result.end(), move) == 0) {

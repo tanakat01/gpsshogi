@@ -559,7 +559,7 @@ CsaServer::makeMoveFromServer()
 	my_last_score = 0;
 	game.state.makeMove(move);
 	game.time_used[move.player()] += seconds;
-	double margin = 0.8;
+	double margin = (game_history.size() > 30) ? 1.8 : 0.8;
 	double elapsed = last_move_time.elapsedSeconds();
 	if (elapsed < margin) {
 	  Logging::notice("sleep "+to_s((int)((margin-elapsed)*1000))
