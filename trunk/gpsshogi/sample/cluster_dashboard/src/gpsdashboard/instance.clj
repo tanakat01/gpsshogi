@@ -4,7 +4,8 @@
             [gpsdashboard.time :as gt]
             [clojure.contrib.logging :as log])
   (:import  [gpsdashboard.message GoIdMessage InfoTimeMessage StartposMessage
-                                  InfoDepthMessage IgnoreMovesMessage]))
+                                  InfoDepthMessage InfoStartNewMasterPositionMessage
+                                  IgnoreMovesMessage]))
 
 
 ;; ==================================================
@@ -83,6 +84,12 @@
     (swap! instances update-in [host] #(merge % {:updated (gt/now-long) :depth depth :seldepth seldepth
                                                :score score :nps nps :pv-str pv-str}))
     (log/warn (str "Found no instance for host: " host))))
+
+(defmethod add-instance InfoStartNewMasterPositionMessage
+  [{:keys [ip host moves-str]}]
+  (log/info (str "INFO START NEW MASTER POSITION: " moves-str))
+  (let [instance (new-instance ip host {:moves-str moves-str})]
+    (swap! instances assoc host instance)))
 
 (defmethod add-instance GoIdMessage
   [{:keys [ip host msg]}]

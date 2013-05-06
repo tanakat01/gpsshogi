@@ -27,6 +27,11 @@
   []
   (InfoDepthMessage. 0 "" 0 0 0 0 0 0 ""))
 
+;; ========== InfoStartNewMasterPositionMessage
+
+(defrecord InfoStartNewMasterPositionMessage [^long ip ^String host
+                                              ^String moves-str])
+
 ;; ========== IgnoreMovesMessage
 
 (defrecord IgnoreMovesMessage [^long ip ^String host
@@ -95,6 +100,14 @@
                             nil)
           (log/error (str "Unknown attributes for InfoDepthMessage: " xs)))))))
 
+(defn parse-info-start-new-master-position-message
+  [ip msg]
+  (let [matched (re-find #"(.*?) info start new master position position startpos moves (.*)" msg)]
+    (InfoStartNewMasterPositionMessage.
+      ip
+      (get matched 1)
+      (get matched 2))))
+
 (defn parse-ignore-moves-message
   [ip msg]
   (let [matched (re-find #"(.*?) ignore_moves (.*)" msg)
@@ -123,6 +136,7 @@
       #"^\S+? info nodes"                   (parse-info-time-message ip message)
       #"^\S+? info depth (\d+)$"            nil
       #"^\S+? info depth (\d+) "            (parse-info-depth-message ip message)
+      #"^\S+? info start new master position (.*)$" (parse-info-start-new-master-position-message ip message)
       #"^\S+? position startpos moves (.*)" (parse-startpos-message ip message)
       #"^\S+? ignore_moves"                 (parse-ignore-moves-message ip message)
       #"^\S+? bestmove"                     nil ;; TODO
