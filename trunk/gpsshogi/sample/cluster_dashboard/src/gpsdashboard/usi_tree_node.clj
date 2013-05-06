@@ -1,7 +1,18 @@
 (ns gpsdashboard.usi_tree_node
-  (:require [gpsdashboard.util :as util] 
+  (:require [gpsdashboard.network_util :as network_util]
+            [gpsdashboard.util :as util] 
             [clojure.contrib.logging :as log])
   (:import [ch.randelshofer.tree TreeNode]))
+
+(defn server-instance?
+  "Check whether a col (map) is the server instance."
+  [col]
+  (= "server" (:host col)))
+
+(defn find-server
+  "Find the server instance from cols."
+  [cols]
+  (first (filter server-instance? cols)))
 
 (defn count<?
   "Compare counts of sequeces."
@@ -12,14 +23,13 @@
   "Returns differences in an array of moves from root-moves to this-moves."
   [root-moves this-moves]
   (letfn [(throw-error []
-           (let [msg (str root-moves " and " this-moves)]
-             (log/error msg)
-             (throw (IllegalArgumentException. msg))))]
+           (log/warn (format "Unmatched diff moves: %s and %s." root-moves this-moves))
+            nil)]
     (cond
       (= [] root-moves this-moves)    []
       (empty? root-moves)             (throw-error)
       (empty? this-moves)             (throw-error)
-      (count<? this-moves root-moves) (throw-error)
+      (count<? this-moves root-moves) []
       (= root-moves
          (take (count root-moves) this-moves))
                                       (drop (count root-moves) this-moves)
@@ -40,10 +50,12 @@
   (getUpdated [this])
   (getDepth [this])
   (getScore [this])
+  (setScore [this s])
   (getPvStr [this])
   (getPv [this])
   (getIgnoreMovesStr [this])
-  (getIgnoreMoves [this]))
+  (getIgnoreMoves [this])
+  (blackOnMove? [this]))
 
 (deftype UsiTreeNode [^{:unsynchronized-mutable true} children
                       ^String moves-str
@@ -54,7 +66,7 @@
                       ^String host-name
                       ^long updated
                       ^int depth
-                      ^int score
+                      ^{:unsynchronized-mutable true :tag int} score
                       ^String pv-str
                       ^String ignore-moves-str]
   TreeNode
@@ -83,11 +95,18 @@
   (getDepth [this] depth)
   (getScore [this]
     ; 76fu 34fu -> even moves -> black's teban
-    (if (even? (count (.getMoves this))) score (* -1 score)))
+    (if (.blackOnMove? this) score (* -1 score)))
+  (setScore [this s]
+    (set! score (int s)))
   (getPvStr [this] pv-str)
   (getPv [this] (util/parse-moves-str pv-str))
   (getIgnoreMovesStr [this] ignore-moves-str)
-  (getIgnoreMoves [this] (util/parse-moves-str ignore-moves-str)))
+  (getIgnoreMoves [this] (util/parse-moves-str ignore-moves-str))
+  (blackOnMove? [this]
+    (let [c (count (.getMoves this))]
+      (even? (if (empty? (.getIgnoreMovesStr this))
+               c
+               (dec c))))))
    
 (defn ^UsiTreeNode new-usi-tree-node
   "Constructor for UsiTreeNode"
@@ -142,27 +161,34 @@
 (defn add-node
   "Add a (new) node for col under root-node."
   [^UsiTreeNode root-node col]
-  (letfn [(throw-error [s]
-           (let [msg (str "Duplicated nodes found: " s)]
-             (log/error msg)))]
-    (loop [parent    root-node
-           moves     (.getMoves root-node)
-           relatives (diff-moves (.getMoves root-node)
-                                 (util/parse-moves-str (:moves-str col)))]
-      (case (count relatives)
-        0 (throw-error "")
-        1 (let [next-move (first relatives)
-                new-node (new-usi-tree-node col)]
+  (letfn [(throw-error [col]
+           (if-not (server-instance? col)
+             (let [ip  (network_util/long-to-ip-string (:ip col))
+                   msg (str "Duplicated or shorter nodes found: " ip)]
+               (log/error msg))))
+          (append-others [col]
+            (if (not-empty (:ignore-moves-str col))
+              (update-in col [:moves-str] str " others")
+              col))]
+    (let [col (append-others col)]
+      (loop [parent    root-node
+             moves     (.getMoves root-node)
+             relatives (diff-moves (.getMoves root-node)
+                                   (util/parse-moves-str (:moves-str col)))]
+        (case (count relatives)
+          0 (throw-error col)
+          1 (let [next-move (first relatives)
+                  new-node (new-usi-tree-node col)]
+              (if-let [child (.getChild parent next-move)]
+                (.replaceChild parent next-move new-node)
+                (.addChild     parent next-move new-node)))
+          (let [next-move (first relatives)
+                moves     (conj moves next-move)]
             (if-let [child (.getChild parent next-move)]
-              (.replaceChild parent next-move new-node)
-              (.addChild     parent next-move new-node)))
-        (let [next-move (first relatives)
-              moves     (conj moves next-move)]
-          (if-let [child (.getChild parent next-move)]
-            (recur child moves (rest relatives))
-            (let [new-node (new-usi-tree-node {:moves-str (util/join-moves moves)})]
-              (.addChild parent next-move new-node)
-              (recur new-node moves (rest relatives)))))))))
+              (recur child moves (rest relatives))
+              (let [new-node (new-usi-tree-node {:moves-str (util/join-moves moves)})]
+                (.addChild parent next-move new-node)
+                (recur new-node moves (rest relatives))))))))))
 
 (defn construct-nodes
   "Construct a tree of nodes"
@@ -184,15 +210,31 @@
       (.setCumulativeNPS node (.getNPS node)))
     node))
 
+(defn ^UsiTreeNode min-max-score
+  "Applies min-max on the tree to calculate evaluation values."
+  [^UsiTreeNode node]
+  (if (empty? (.children node))
+    (.getScore node)
+    (let [mm    (if (.blackOnMove? node) max min)
+          score (apply mm (map min-max-score (.children node)))]
+      (.setScore node (if (.blackOnMove? node) score (* -1 score)))
+      score)))
+
 (defn ^UsiTreeNode make-tree
   "Make a tree from instances then returns the root node"
   [cols]
   {:pre [(not-empty cols)]}
   (let [sorted-cols    (sort-by-moves-str cols)
         first-instance (first sorted-cols)
-        root-moves-str (estimate-root (:moves-str first-instance) sorted-cols)]
-    (let [root (doto
-                 (make-root-node root-moves-str)
+        root-moves-str (if-let [server (find-server cols)]
+                         (do
+                           (log/debug (str "INFO START NEW MASTER POSITION: " (:moves-str server)))
+                           (:moves-str server))
+                         (do
+                           (log/debug "Estimating the root node...")
+                           (estimate-root (:moves-str first-instance) sorted-cols)))]
+    (let [root (doto (make-root-node root-moves-str)
                  (construct-nodes sorted-cols)
-                 (calc-cumulative-nps))]
+                 (calc-cumulative-nps)
+                 (min-max-score))]
       root)))
