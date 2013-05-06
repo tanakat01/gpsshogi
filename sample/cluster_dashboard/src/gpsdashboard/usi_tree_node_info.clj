@@ -74,9 +74,8 @@
     (let [leaf-node (get-leaf path)
           move      (last (.getMoves leaf-node))
           num-nodes (.getPathCount path)]
-      (if-let [parent-node (get-parent path)]
-        (if (and (= (.getScore parent-node) (.getScore leaf-node))
-                 (not (zero? (.getScore leaf-node))))
+      (if-let [^UsiTreeNode parent-node (get-parent path)]
+        (if (= (.getScore parent-node) (.getScore leaf-node))
           (str move "^")
           move)
         move)))
@@ -107,6 +106,7 @@
            (bold "score")        ": " (.getScore node) "<br>"
            (bold "pv")           ": " (partition-moves (.getPv node)) "<br>"
            (bold "ignore moves") ": " (partition-moves (.getIgnoreMoves node)) "<br>"
+           (bold "#children")    ": " (count (.children node)) "<br>"
            "</html>")))
   (getActions [this path] [])
   (getImage [this path] nil)

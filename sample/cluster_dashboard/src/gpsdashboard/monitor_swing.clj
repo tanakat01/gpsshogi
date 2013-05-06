@@ -150,7 +150,7 @@
         (when (usi/is-osl-available?)
           (deliver position-label (doto (JTextArea. "Current Position")
                                     (.setEditable false)
-                                    (.setFont (Font. "Monospaced" Font/PLAIN 14))
+                                    (.setFont (Font. "Monospaced" Font/PLAIN 17))
                                     (.setMaximumSize (Dimension. 300 300))))
           (.add @west-panel ^Component @position-label))
         (.add @west-panel chart-panel)
@@ -179,7 +179,8 @@
 
 (defn show-status-bar
   [ts-str body]
-  (let [msg (format "[%s] %s" ts-str body)]
+  (let [msg (format "[%s] %s                     (Color Blue: first player / Red: second player, Height: nodes, Width: depth)"
+                    ts-str body)]
     (javax.swing.SwingUtilities/invokeLater
       (fn []
         (let [pane (.getContentPane ^JFrame @main-frame)
@@ -201,7 +202,7 @@
   ;(let [nodes (take 3 (sort-by :nps cols))]
   (let [nodes (sort-by :nps (filter #(< 0 (:nps %) 60000) cols))]
     (doseq [n nodes]
-      (if (not (.startsWith (:host n) "192.168.0"))
+      (if (not (.startsWith ^String (:host n) "192.168.0"))
         (log/warn (format "low nps: %s+GMT Host: %s NPS: %d" (gt/now-string (:updated n))
                                                  (:host n)
                                                  (:nps n)))))))
@@ -235,11 +236,13 @@
                                                       (.getContentPane ^JFrame @main-frame)
                                                       cols)]
           (if (and (usi/is-osl-available?) tree-node-future)
-            (if-let [child (first (.children ^UsiTreeNode @tree-node-future))]
-              (let [usi-moves (drop-last (util/parse-moves-str (.getUsiMovesStr ^UsiTreeNode child)))]
-                (if-not (empty? usi-moves)
-                  (update-position (usi/usi-to-position (util/join-moves usi-moves))))))))))
-    true))
+            (if-let [master (gpsdashboard.usi_tree_node/find-server cols)]
+              (let [usi-moves (:usi-moves-str master)]
+                (if (empty? usi-moves)
+                  (log/warn "No usi moves to update a position")
+                  (update-position (usi/usi-to-position usi-moves))))
+              (log/debug "No master found. Position is not updated.")))))))
+    true)
 
 (defn show-message
   "Show data in the off-line mode."
@@ -321,6 +324,9 @@
      [port "port" 8240]
      [read-dump-file "read a dump file" nil]
      remaining]
+    (if (usi/is-osl-available?)
+      (log/info "OSL library is available.")
+      (log/info "OSL library is not available."))
     (if read-dump-file
       (do
         (log/info (format "Off-line mode to read %s" read-dump-file))

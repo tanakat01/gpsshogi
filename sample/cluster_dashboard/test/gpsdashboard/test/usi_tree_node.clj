@@ -8,8 +8,8 @@
   (diff-moves ["a" "b"] ["a" "b" "c"]) => ["c"]
   (diff-moves ["a" "b"] ["a" "b"]) => []
   (diff-moves [] []) => []
-  (diff-moves ["a" "b"] ["a" "c" "d"]) => (throws IllegalArgumentException)
-  (diff-moves ["a" "b"] ["x" "b"]) => (throws IllegalArgumentException)) 
+  (diff-moves ["a" "b"] ["a" "c" "d"]) => nil
+  (diff-moves ["a" "b"] ["x" "b"]) => nil) 
 
 (def i123 (instance/new-instance 123 "macpro123" {:updated 1 :nps 1230 :moves-str "a1 b1 c1"}))
 (def i124 (instance/new-instance 124 "macpro124" {:updated 1 :nps 1240 :moves-str "a1 b1 c2"}))

@@ -1,5 +1,6 @@
 (ns gpsdashboard.usi
-  (:require [clojure.contrib.logging :as log])
+  (:require [clojure.contrib.logging :as log]
+            [gpsdashboard.util :as util])
   (:import [java.nio ByteBuffer Buffer]
            [java.nio.charset Charset CharsetEncoder CharsetDecoder])
   (:use [clojure.string :only (join split)]
@@ -31,17 +32,37 @@
     (-> (.decode charset buf)
         (.toString))))
 
+(defn end-with-others?
+  [usi-moves]
+  (let [moves (util/parse-moves-str usi-moves)]
+    (= "others" (last moves))))
+
+(defn remove-others
+  "Remove 'others' in usi-moves."
+  [usi-moves]
+  (if (end-with-others? usi-moves)
+    (util/join-moves (butlast (util/parse-moves-str usi-moves)))
+    usi-moves))
+
+(defn append-others
+  "Append 'others' to converted moves if orig ends with 'others'."
+  [orig converted]
+  (if (end-with-others? orig)
+    (str converted " others")
+    converted))
+
 (defn usi-to-kanji
   [usi-moves]
   (if is-osl-available?
     (let [buf-size 16384
           buf (make-cbuf buf-size)
-          out-size (osl-usi-moves-to-kanji (str "ki2moves " usi-moves)
+          out-size (osl-usi-moves-to-kanji (str "ki2moves " (remove-others usi-moves))
                                            (pointer buf)
                                            buf-size)
           out (buf-to-string buf out-size)]
-      (join " " (rest (split (subs out (count "ki2moves "))
-                             #"[▲△]"))))
+      (append-others usi-moves
+                     (join " " (rest (split (subs out (count "ki2moves "))
+                                            #"[▲△]")))))
     usi-moves))
 
 (defn usi-to-position
