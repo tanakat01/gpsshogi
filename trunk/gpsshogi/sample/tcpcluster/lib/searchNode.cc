@@ -951,7 +951,7 @@ generateMoves()
   if (! moves.win.empty() && solved.node_count == 0) {
     Logging::info("|"+path()+" winning node");
     solved.node_count = 1;
-    solved.pv.score = winValue();
+    solved.pv.score = winValue(1);
     solved.pv.push_back(*moves.win.begin());
     return;
   }
@@ -962,7 +962,7 @@ generateMoves()
     solved.pv.clear();
     if (! moves.hasDraw()) {
       Logging::info("|"+path()+" losing node");
-      solved.pv.score = -winValue();
+      solved.pv.score = -winValue(1);
       solved.pv.push_back("resign");
     }
     else {

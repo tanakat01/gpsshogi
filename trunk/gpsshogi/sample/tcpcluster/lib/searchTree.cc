@@ -881,10 +881,10 @@ void gpsshogi::SearchTree::splitTree(SearchNode& node)
       = "*split " + path + " " + to_s((node.split_time - started()).value())
       + "ms probe " + to_s((node.probe.start - started()).value())
       + "ms #";
+    std::string slave_error="";
     BOOST_FOREACH(UsiSlavePtr slave, node.probe.split_waiting) {
       if (slave->usiStatus() != Idle)
-	Logging::error("*slave not idle" + slave->idMark()
-		       + to_s(slave->usiStatus()));
+	slave_error += " "+slave->idMark()+to_s(slave->usiStatus());
       else {
 	scheduled_slave.erase(slave->id());
 	current_idle.erase(slave);
@@ -892,7 +892,8 @@ void gpsshogi::SearchTree::splitTree(SearchNode& node)
 	msg += " "+to_s(slave->id());
       }
     }
-
+    if (slave_error != "")
+      Logging::error("*slave not idle" + slave_error);
     if (! stopped_slave.empty()) {
       std::vector<UsiSlavePtr> more_slaves = idleSlaves();
       slaves.insert(slaves.end(), more_slaves.begin(), more_slaves.end());
