@@ -11,6 +11,10 @@ contains(TEMPLATE, app) {
  QMAKE_LIBDIR += $$OSL_HOME_QT/release 
  LIBS += -losl_search -losl_board -lboost_filesystem$$BOOST_POSTFIX -lboost_serialization$$BOOST_POSTFIX -lboost_iostreams$$BOOST_POSTFIX
  }
+
+ macx {
+   LIBS += -liconv
+ }
 }
 
 // OSL_MALLOC *= pool
