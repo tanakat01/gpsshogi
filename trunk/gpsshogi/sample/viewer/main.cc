@@ -1,5 +1,6 @@
 #include "mainwindow.h"
 #include "gpsshogi/revision.h"
+#include "osl/oslConfig.h"
 #include <qapplication.h>
 #include <QLibraryInfo>
 #include <QLocale>
@@ -11,10 +12,12 @@ int main(int argc, char **argv)
 {
   QApplication app(argc, argv);
   Q_INIT_RESOURCE(gui);
+
   QStringList opts = app.arguments();
   if (opts.contains("--version")) {
     std::cout << "viewer "  << gpsshogi::gpsshogi_revision << "\n\n"
        << gpsshogi::gpsshogi_copyright << "\n";
+    osl::OslConfig::healthCheck();
     return 0;
   } else if (opts.contains("--help")) {
     std::cout << 
