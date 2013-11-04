@@ -2,7 +2,7 @@
 use strict;
 use FileHandle;
 
-my $prepare_rating = "/home/shogi-server/bin/mk_rate-grep";
+my $prepare_rating = "/home/shogi-server/bin/mk_game_results";
 
 my %finished;
 my %playing;
@@ -14,11 +14,11 @@ $finished_fh = new FileHandle "> finished.txt" || die "open $!";
 $finished_fh->autoflush(1);
 
 my $floodgate_rating_fh;
-$floodgate_rating_fh = new FileHandle "|$prepare_rating > floodgate-results.txt" || die "open $!";
+$floodgate_rating_fh = new FileHandle "|$prepare_rating >> floodgate-results.txt" || die "open $!";
 $floodgate_rating_fh->autoflush(1);
 
 my $others_rating_fh;
-$others_rating_fh = new FileHandle "|$prepare_rating > others-results.txt" || die "open $!";
+$others_rating_fh = new FileHandle "|$prepare_rating >> others-results.txt" || die "open $!";
 $others_rating_fh->autoflush(1);
 
 my $finished_store = "../tmp";
