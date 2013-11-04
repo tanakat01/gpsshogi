@@ -82,7 +82,7 @@ sub pickup_index ($$$) {
 	$record->{time}   = [$time_black, $time_white];
 	$record->{result} = $result;
 	$record->{reason} = $reason;
-	if ($filter =~ /-9000/ || $filter =~ /-10800/) {
+	if ($filter =~ /-9000/ || $filter =~ /-[0-9]{5}/) {
 	  last unless $record->{year} >= $year-10;
 	} elsif ($range >= 365) {
 	  last unless $record->{year} >= $year-($range+364)/365;
