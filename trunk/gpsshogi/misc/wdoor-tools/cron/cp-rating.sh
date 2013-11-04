@@ -1,4 +1,5 @@
 #!/bin/sh -
+umask 002
 event=LATEST
 HOME=/home/shogi-server
 cd $HOME/www/$event
