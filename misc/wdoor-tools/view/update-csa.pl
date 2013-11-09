@@ -14,11 +14,11 @@ $finished_fh = new FileHandle "> finished.txt" || die "open $!";
 $finished_fh->autoflush(1);
 
 my $floodgate_rating_fh;
-$floodgate_rating_fh = new FileHandle "|$prepare_rating >> floodgate-results.txt" || die "open $!";
+$floodgate_rating_fh = new FileHandle "|$prepare_rating > floodgate-results.txt" || die "open $!";
 $floodgate_rating_fh->autoflush(1);
 
 my $others_rating_fh;
-$others_rating_fh = new FileHandle "|$prepare_rating >> others-results.txt" || die "open $!";
+$others_rating_fh = new FileHandle "|$prepare_rating > others-results.txt" || die "open $!";
 $others_rating_fh->autoflush(1);
 
 my $finished_store = "../tmp";
@@ -110,12 +110,21 @@ sub add_record ($$$) {
 }
 
 sub update ($$$) {
+    my @list = ();
+
     %playing = ();
     my ($dir, $verbose, $refresh_playing) = @_;
     opendir(DIR, $dir) || warn "opendir $dir !";
-    while (my $file=readdir(DIR)) {
+    @list = readdir(DIR);
+    closedir(DIR)
+      || warn "closedir $dir: $!";
+    foreach my $file (sort @list) {
 	next
 	    if $file =~ /^\./;
+	if ( -d "$dir/$file" ) {
+	    print STDERR "$dir/$file\n";
+            update("$dir/$file", $verbose, $refresh_playing);
+        }
 	next
 	    if -z $file;
 	next
@@ -136,8 +145,6 @@ sub update ($$$) {
 	    $playing{$file} = $record;
 	}
     }
-    closedir(DIR)
-      || warn "closedir $dir: $!";
     my $playing_fh;
     if ($refresh_playing) {
       $playing_fh = (new FileHandle "> playing.txt") || die "open $!";
