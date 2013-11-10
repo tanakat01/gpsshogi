@@ -5,7 +5,7 @@ moves (PVs).
 
 ## Install
 
-    $ sudo aptitude install clojure1.3 leiningen
+    $ sudo aptitude install clojure1.4 leiningen
 
 ## Usage
 
@@ -33,6 +33,8 @@ Chain of the USI converter and Twitter bot
    % lein trampoline run --help
    % lein trampoline run :usi_converter --start 31 -f ./target.kif | \
      lein trampoline run --gpsusi ../../gpsshogi/bin/gpsusi
+   % lein trampoline run :usi_converter --start 13 -f ./target.kif | \
+     lein trampoline run --force-think 45 --gpsfish ../../../gpsfish_dev/src/gpsfish --gpsusi ../../../gpsshogi/bin/gpsusi
 
 ## License
 

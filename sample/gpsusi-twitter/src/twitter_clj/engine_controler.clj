@@ -82,7 +82,7 @@
                                 append-first-move)
       nil)
     (catch Exception e
-      (log/error (str "Failed to parse message: " message))
+      (log/error (str e "\nFailed to parse message: " message))
       nil)))
 
 (defn start-monitor
@@ -125,8 +125,10 @@
 (defn interrupt-thread
   [thread]
   {:pre [(not (nil? thread))]}
+  (log/debug "Interrupting a thread...")
   (.interrupt thread)
-  (.join thread))
+  (.join thread)
+  (log/debug "  done."))
   
 
 (defn stop-monitor
@@ -145,13 +147,17 @@
     [[dry-run?      "Do not tweet" false]
      [force-think   "Think at least n seconds for each move" 20]
      [force-update? "Update possile exisiting tweets" false]
-     [gpsusi        "Path to gpsusi" "../../gpsshogi/bin/gpsusi"]
+     [gpsusi        "Path to gpsusi"             "../../gpsshogi/bin/gpsusi"]
+     [gpsfish       "Path to gpsfish (optional)" nil]
      remains]
     (swap! common/options assoc :dry-run dry-run?)
     (swap! common/options assoc :force-think (Integer. force-think))
     (swap! common/options assoc :force-update force-update?)
     (swap! common/options assoc :gpsusi gpsusi)
-    (let [gpsusi-cmd (str (:gpsusi @common/options) " --extended-usi 1 -N 7") ;; extended mode
+    (swap! common/options assoc :gpsfish gpsfish)
+    (let [gpsusi-cmd (if (:gpsfish @common/options)
+                       (:gpsfish @common/options)
+                       (str (:gpsusi @common/options) " --extended-usi 1 -N 7")) ;; extended mode
           [proc stdin stdout stderr] (engine/start-engine gpsusi-cmd)]   ;; search engine
       (ki2/start-ki2-engine (:gpsusi @common/options)) ;; normal mode
       (twitter/post-version (:id-name @common/options))

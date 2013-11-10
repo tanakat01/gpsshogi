@@ -5,10 +5,10 @@
             :comments "Copyright (C) 2011 Team GPS."}
   :repositories {"debian" {:url "file:///usr/share/maven-repo"}}
   :jvm-opts ["-server"]
-  :dependencies [[org.clojure/clojure "1.3.0"]
+  :dependencies [[org.clojure/clojure "1.4.0"]
                  [org.clojure/clojure-contrib "1.2.0"]
-                 [log4j "1.2.15"]
-                 [org.twitter4j/twitter4j-core "2.2.4"]]
+                 [log4j "1.2.17"]
+                 [org.twitter4j/twitter4j-core "3.0.3"]]
   :aot [twitter_clj.common
         twitter_clj.engine
         twitter_clj.engine_controler

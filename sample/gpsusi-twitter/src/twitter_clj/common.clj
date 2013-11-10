@@ -33,11 +33,8 @@
   "Sort PV lines that gpsusi produces"
   [coll]
   (letfn [(unique-first-move [coll]
-           (loop [coll coll
-                  ret {}]
-             (if-let [line (first coll)]
-               (recur (rest coll) (assoc ret (:first-move line) line))
-               (vals ret))))
+            (-> (reduce #(assoc %1 (:first-move %2) %2) {} coll)
+              vals))
           (sort-by-cp [coll]
             (vals (apply sorted-map-by > (mapcat (fn [line]
                                                    [(:cp line) line])

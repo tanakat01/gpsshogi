@@ -136,7 +136,7 @@
                       (put-queue "resign"))))))] ;; base
     (if-not (.exists (io/as-file (:file @options)))
       (do
-        (log/fatal "Kifu file not found")
+        (log/fatal (str "Kifu file not found: " (:file @options)))
         (throw (java.io.FileNotFoundException. (:file @options))))
       (let [thread (Thread. #(main-loop nstart nend))]
         (.start thread)
