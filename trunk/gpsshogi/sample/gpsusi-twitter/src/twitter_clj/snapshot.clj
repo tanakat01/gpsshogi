@@ -27,30 +27,36 @@
 
 (def timers
 ;  (concat [0 30] (iterate #(+ % 60) 90))) ; for NHK
-  (concat [0 60 300] (iterate #(+ % 900) 900)))
+  (concat [0 300] (iterate #(+ % 900) 900)))
 
 
 ;; ==================================================
 ;; Functions
 ;; ==================================================
 
+(defn up-to-moves
+  "Take at most up-to moves from moves-str delimitted by space"
+  [up-to moves-str]
+  (->> (str/split moves-str #" ")
+    (take up-to)
+    (str/join " ")))
+
 (defn take-pv
   [nmove]
   (letfn [(format-pv [m]
             (let [ki2moves (if (= "resign" (:pv m))
                              ""
-                             (ki2/show (:pv m)))]
+                             (ki2/show (->> (:pv m)
+                                         (up-to-moves 11))))]
               (format "%d %s"
                       (* (:cp m) (if (odd? (inc nmove)) 1 -1))
                       ki2moves)))]
     (let [coll (common/sort-pv @common/pv)]
       (str/join " / " (map format-pv coll)))))
   
-
-(defn take-snapshot
+(defn prn-snapshot
   [nmove last-move sec]
   (format "[(%d) %s] <%ds> %s" nmove last-move sec (take-pv nmove)))
-
 
 (defn interval-seconds
   "Returns an interval in seconds from a start time to now."
@@ -59,38 +65,47 @@
         interval (quot (- (.getTime now) (.getTime start)) 1000)]
     interval))
 
+(defn sleep-while
+  "Sleep the current thread for millis"
+  [millis]
+  (log/debug (format "Sleeping a while: %d secs..." (/ millis 1000)))
+  (Thread/sleep millis)
+  (log/debug "Awake!!!"))
 
 (defn start-snapshot-thread
   []
   (let [[nmove last-move] (ki2/current-info)
         start-time (java.util.Date.)]
     (letfn [(tweet [sec]
-              (let [s (take-snapshot nmove last-move sec)]
-                (twitter/post-move s)
-                s))
+              (let [s (prn-snapshot nmove last-move sec)]
+                (twitter/post-move s)))
+            (pv-changed? [last-pv]
+              "If the current pv is changed from the last-pv, returns the new
+              one; nil otherwise"
+              (let [pv (take-pv nmove)]
+                (if (= @last-pv pv)
+                  nil
+                  pv)))
+            (takePVandTweet [last-pv this-time]
+              (if-let [pv (pv-changed? last-pv)]
+                (do 
+                  (tweet this-time)
+                  (reset! last-pv pv))
+                (log/info "The pv is still unchanged. Skipped tweeting it.")))
             (thread-main []
-              (let [i (atom 0)]
-                (log/debug "Started a new snapshot thread")
-                (loop [last-pv ""]
-                  (try
-                    (let [[t1 t2] (take 2 (drop @i timers))
+              (log/debug "Started a new snapshot thread")
+              (let [last-pv (atom "")] ; to be seen in the catch block
+                (try
+                  (loop [i 0]
+                    (let [[t1 t2]  (take 2 (drop i timers))
                           interval (- t2 t1)]
-                      (log/debug (format "Sleeping a while: %d secs..." interval))
-                      (Thread/sleep (* interval 1000))
-                      (log/debug "Awake!!!")
-                      (swap! i inc)
-                      (let [pv (take-pv nmove)]
-                        (if (= last-pv pv)
-                          (do
-                            (log/info "The pv is still unchanged. Skipped tweeting it.")
-                            (recur pv))
-                          (do
-                            (tweet (nth timers @i))
-                            (recur pv)))))
-                    (catch InterruptedException e
-                      (if (= last-pv (take-pv nmove))
-                        (log/info "Snapshot thread interrupted. But the pv is still unchanged. Skipped tweeting it.")
-                        (tweet (interval-seconds start-time)))))))
+                      (sleep-while (* interval 1000))
+                      (takePVandTweet last-pv (nth timers (inc i)))
+                      (recur (inc i))))
+                  (catch InterruptedException e
+                    (if (= @last-pv (take-pv nmove))
+                      (log/info "Snapshot thread interrupted. But the pv is still unchanged. Skipped tweeting it.")
+                      (tweet (interval-seconds start-time))))))
               (log/debug "The snapshot thread finished"))]
       (let [thread (Thread. thread-main)]
         (.start thread)
