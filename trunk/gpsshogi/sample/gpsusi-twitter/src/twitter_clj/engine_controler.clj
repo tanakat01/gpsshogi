@@ -40,7 +40,7 @@
   `(let [symbl# (keyword ~key-str)
          ret# ~ret
          xs#  ~xs]
-     (recur (merge ret# {symbl# (Integer/parseInt (second xs#))}) (rest (rest xs#)))))
+     (recur (merge ret# {symbl# (Long/parseLong (second xs#))}) (rest (rest xs#)))))
 
 (defn- append-first-move
   "For a map col with :pv, return a new map with :first-move"
