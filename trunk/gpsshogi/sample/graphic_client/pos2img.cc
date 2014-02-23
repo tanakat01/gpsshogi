@@ -70,6 +70,8 @@ namespace {
     std::string ret;
     const osl::record::StandardCharacters kanji;
 
+    ret += (move.player() == osl::BLACK) ? K_BLACK_SIGN : K_WHITE_SIGN;
+
     const osl::Square to = move.to();
     ret += kanji.getSuji(to.x());
     ret += kanji.getDan(to.y());
