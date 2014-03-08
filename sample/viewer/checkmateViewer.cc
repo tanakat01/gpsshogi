@@ -74,8 +74,6 @@ namespace
     const osl::HashKey key(state);
     for (osl::MoveVector::const_iterator p=moves.begin();
 	 p!=moves.end(); ++p) {
-      osl::HashKey new_key = key.newHashWithMove(*p);
-
       int solution_depth = -1;
       osl::checkmate::DfpnRecord child
 	= table.probe(osl::HashKey(state).newHashWithMove(*p),
