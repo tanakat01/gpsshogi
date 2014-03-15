@@ -13,6 +13,9 @@ HttpWindow::HttpWindow(QWidget *parent, bool reload)
     : QDialog(parent)
 {
     setModal(true);
+    progressDialog = new QProgressDialog(this);
+    progressDialog->setMinimumDuration(1000); // msec
+
     urlLineEdit = new QLineEdit(lastUrl);
 
     urlLabel = new QLabel(tr("&URL:"));
@@ -23,11 +26,9 @@ HttpWindow::HttpWindow(QWidget *parent, bool reload)
     downloadButton = new QPushButton(tr("Open"));
     downloadButton->setDefault(true);
 
-    progressDialog = new QProgressDialog(this);
     http = new QNetworkAccessManager(this);
     connect(http, SIGNAL(finished(QNetworkReply*)),
                   this, SLOT(httpRequestFinished(QNetworkReply*)));
-
     connect(urlLineEdit, SIGNAL(textChanged(const QString &)),
             this, SLOT(enableDownloadButton()));
     connect(downloadButton, SIGNAL(clicked()), this, SLOT(downloadFile()));
@@ -105,7 +106,6 @@ void HttpWindow::httpRequestFinished(QNetworkReply *reply)
             file = 0;
         }
 
-        progressDialog->hide();
         QMessageBox::information(this, tr("HTTP"),
                                  tr("Download failed: %1.")
                                  .arg(reply->error()));
@@ -114,7 +114,6 @@ void HttpWindow::httpRequestFinished(QNetworkReply *reply)
       QTextStream out(file);
       out << reply->readAll();
 
-      progressDialog->hide();
       file->close();
       delete file;
       file = 0;
