@@ -14,7 +14,7 @@ class BoardTabChild : public TabChild
 {
   Q_OBJECT
 public:
-  BoardTabChild(QWidget *parent = 0, const char *name = 0);
+  BoardTabChild(QWidget *parent = 0);
   void toInitialState();
   osl::Player turn() const;
   const osl::NumEffectState& getState();

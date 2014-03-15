@@ -65,7 +65,7 @@ void BoardEditor2::processText()
     osl::Ptype ptype;
     try
     {
-      ptype = osl::record::csa::strToPtype(regex.cap(3).toUpper().ascii());
+      ptype = osl::record::csa::strToPtype(regex.cap(3).toUpper().toStdString());
     }
     catch (osl::CsaIOError &)
     {

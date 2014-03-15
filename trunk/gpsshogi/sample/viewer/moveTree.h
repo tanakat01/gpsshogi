@@ -11,7 +11,7 @@ class MoveTree : public Q3ListView
 {
 Q_OBJECT
 public:
-  MoveTree(QWidget *parent = 0, const char *name = 0) : Q3ListView(parent, name) {
+  MoveTree(QWidget *parent = 0) : Q3ListView(parent) {
     setRootIsDecorated(true);
   }
   virtual ~MoveTree();

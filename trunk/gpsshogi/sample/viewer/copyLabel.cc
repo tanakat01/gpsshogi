@@ -29,8 +29,8 @@ void CopyLabel::copy()
 }
 
   
-CopyRateLabel::CopyRateLabel(const QString &text, QWidget *parent, const char *name)
-  : CopyLabel(text, parent, name) 
+CopyRateLabel::CopyRateLabel(const QString &text, QWidget *parent)
+  : CopyLabel(text, parent) 
 {
   setColor(QColor(255, 255, 0), QColor(0, 128, 255));
   setRate(0.0);

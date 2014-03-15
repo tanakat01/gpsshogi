@@ -43,7 +43,7 @@
 NetworkBoard::
 NetworkBoard(const QString& str)
 {
-  QStringList lines = QStringList::split("\n", str);
+  QStringList lines = str.split("\n");
   QRegExp line_re("(.+)\\:(.*)");
 
   QStringList::iterator line_it = lines.begin();
@@ -52,9 +52,9 @@ NetworkBoard(const QString& str)
   for (;line_it != lines.end(); line_it++)
   {
     const QString& line = *line_it;
-    if (line_re.search(line) == -1)
+    if (line_re.indexIn(line) == -1)
     {
-      if (line.find("BEGIN Position") != -1) break;
+      if (line.indexOf("BEGIN Position") != -1) break;
     }
     values[line_re.cap(1)] = line_re.cap(2);
     header.append(line);
@@ -66,7 +66,7 @@ NetworkBoard(const QString& str)
   for (;line_it != lines.end(); line_it++)
   {
     const QString& line = *line_it;
-    if (line.find("END Position") != -1)
+    if (line.indexOf("END Position") != -1)
     {
       break;
     }
@@ -106,9 +106,9 @@ getCsa() const
   csa.append(board);
 
   //a bug in shogi server 2005/11/4
-  if (values["Last_Move"].find("+") != -1)
+  if (values["Last_Move"].indexOf("+") != -1)
   {
-    csa.replace(csa.findRev('+'), 1, '-');
+    csa.replace(csa.lastIndexOf('+'), 1, '-');
   }
 
   csa.append("'LAST ");

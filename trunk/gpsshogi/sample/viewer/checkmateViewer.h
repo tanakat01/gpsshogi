@@ -16,7 +16,7 @@ class CheckMoveViewer : public MoveTree
 {
   Q_OBJECT
 public:
-  CheckMoveViewer(QWidget *parent = 0, const char *name = 0);
+  CheckMoveViewer(QWidget *parent = 0);
   ~CheckMoveViewer();
   bool analyze(const osl::state::NumEffectState &state, int node_limit,
 	       bool change_turn);
@@ -50,7 +50,7 @@ private:
 class CheckmateViewer : public BoardAndListTabChild
 {
 public:
-  CheckmateViewer(QWidget *parent = 0, const char *name = 0);
+  CheckmateViewer(QWidget *parent = 0);
   bool analyze(const osl::state::NumEffectState &state, int node_limit,
 	       bool change_turn=false);
 };

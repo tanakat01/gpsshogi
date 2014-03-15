@@ -20,7 +20,7 @@ class KifuViewer : public BoardTabChild
 {
 Q_OBJECT
 public:
-  KifuViewer(QWidget *parent = 0, const char *name = 0);
+  KifuViewer(QWidget *parent = 0);
   ~KifuViewer();
   void forward();
   void backward();

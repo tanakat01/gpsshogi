@@ -68,7 +68,7 @@ bool CsaFile::loadData()
     boost::scoped_ptr<osl::record::csa::CsaFile> csaFile;
     try
     {
-      csaFile.reset(new osl::record::csa::CsaFile(filename.ascii()));
+      csaFile.reset(new osl::record::csa::CsaFile(filename.toStdString()));
     }
     catch (osl::CsaIOError&)
     {
@@ -92,13 +92,13 @@ bool CsaFile::reloadIfChanged()
     lastLoadedTime = last_time;
   else
     return false;
-  if (! f.open(IO_ReadOnly))
+  if (! f.open(QIODevice::ReadOnly))
     return false;
 
   QTextStream stream(&f);
-  QString content = stream.read();
-  content.truncate(content.findRev('\n') + 1);
-  osl::record::csa::CsaString csa(content.ascii());
+  QString content = stream.readAll();
+  content.truncate(content.lastIndexOf('\n') + 1);
+  osl::record::csa::CsaString csa(content.toStdString().c_str());
   getRecordData(csa.getRecord());
   return true;
 }
@@ -106,16 +106,16 @@ bool CsaFile::reloadIfChanged()
 KifuFile *CsaFile::nextFile() const
 {
   QFileInfo fileInfo(filename);
-  QDir dir = fileInfo.dirPath(true);
+  QDir dir = fileInfo.absolutePath();
 
   QString name = fileInfo.fileName();
-  QStringList files = dir.entryList("*.csa");
+  QStringList files = dir.entryList(QStringList{"*.csa"});
 
   for (size_t i = 0; i < (size_t)files.size(); i++)
   {
     if (files[i] == name && i + 1 < (size_t)files.size())
     {
-      return new CsaFile(dir.absPath() + "/" + files[i+1]);
+      return new CsaFile(dir.absolutePath() + "/" + files[i+1]);
     }
   }
   return NULL;
@@ -124,16 +124,16 @@ KifuFile *CsaFile::nextFile() const
 KifuFile *CsaFile::prevFile() const
 {
   QFileInfo fileInfo(filename);
-  QDir dir = fileInfo.dirPath(true);
+  QDir dir = fileInfo.absolutePath();
 
   QString name = fileInfo.fileName();
-  QStringList files = dir.entryList("*.csa");
+  QStringList files = dir.entryList(QStringList{"*.csa"});
 
   for (size_t i = 0; i < (size_t)files.size(); i++)
   {
     if (files[i] == name && i > 0)
     {
-      return new CsaFile(dir.absPath() + "/" + files[i-1]);
+      return new CsaFile(dir.absolutePath() + "/" + files[i-1]);
     }
   }
   return NULL;
@@ -152,7 +152,7 @@ bool KakinokiFile::loadData()
     boost::scoped_ptr<osl::KakinokiFile> file;
     try
     {
-      file.reset(new osl::KakinokiFile(filename.ascii()));
+      file.reset(new osl::KakinokiFile(filename.toStdString()));
     }
     catch (osl::KakinokiIOError&)
     {
@@ -168,16 +168,16 @@ bool KakinokiFile::loadData()
 KifuFile *KakinokiFile::nextFile() const
 {
   QFileInfo fileInfo(filename);
-  QDir dir = fileInfo.dirPath(true);
+  QDir dir = fileInfo.absolutePath();
 
   QString name = fileInfo.fileName();
-  QStringList files = dir.entryList("*.kif");
+  QStringList files = dir.entryList(QStringList{"*.kif"});
 
   for (size_t i = 0; i < (size_t)files.size(); i++)
   {
     if (files[i] == name && i + 1 < (size_t)files.size())
     {
-      return new KakinokiFile(dir.absPath() + "/" + files[i+1]);
+      return new KakinokiFile(dir.absolutePath() + "/" + files[i+1]);
     }
   }
   return NULL;
@@ -186,16 +186,16 @@ KifuFile *KakinokiFile::nextFile() const
 KifuFile *KakinokiFile::prevFile() const
 {
   QFileInfo fileInfo(filename);
-  QDir dir = fileInfo.dirPath(true);
+  QDir dir = fileInfo.absolutePath();
 
   QString name = fileInfo.fileName();
-  QStringList files = dir.entryList("*.kif");
+  QStringList files = dir.entryList(QStringList{"*.kif"});
 
   for (size_t i = 0; i < (size_t)files.size(); i++)
   {
     if (files[i] == name && i > 0)
     {
-      return new KakinokiFile(dir.absPath() + "/" + files[i-1]);
+      return new KakinokiFile(dir.absolutePath() + "/" + files[i-1]);
     }
   }
   return NULL;
@@ -214,7 +214,7 @@ bool Ki2File::loadData()
     boost::scoped_ptr<osl::Ki2File> file;
     try
     {
-      file.reset(new osl::Ki2File(filename.ascii()));
+      file.reset(new osl::Ki2File(filename.toStdString()));
     }
     catch (osl::Ki2IOError&)
     {
@@ -230,16 +230,16 @@ bool Ki2File::loadData()
 KifuFile *Ki2File::nextFile() const
 {
   QFileInfo fileInfo(filename);
-  QDir dir = fileInfo.dirPath(true);
+  QDir dir = fileInfo.absolutePath();
 
   QString name = fileInfo.fileName();
-  QStringList files = dir.entryList("*.kif");
+  QStringList files = dir.entryList(QStringList{"*.kif"});
 
   for (size_t i = 0; i < (size_t)files.size(); i++)
   {
     if (files[i] == name && i + 1 < (size_t)files.size())
     {
-      return new Ki2File(dir.absPath() + "/" + files[i+1]);
+      return new Ki2File(dir.absolutePath() + "/" + files[i+1]);
     }
   }
   return NULL;
@@ -248,16 +248,16 @@ KifuFile *Ki2File::nextFile() const
 KifuFile *Ki2File::prevFile() const
 {
   QFileInfo fileInfo(filename);
-  QDir dir = fileInfo.dirPath(true);
+  QDir dir = fileInfo.absolutePath();
 
   QString name = fileInfo.fileName();
-  QStringList files = dir.entryList("*.kif");
+  QStringList files = dir.entryList(QStringList{"*.kif"});
 
   for (size_t i = 0; i < (size_t)files.size(); i++)
   {
     if (files[i] == name && i > 0)
     {
-      return new Ki2File(dir.absPath() + "/" + files[i-1]);
+      return new Ki2File(dir.absolutePath() + "/" + files[i-1]);
     }
   }
   return NULL;
@@ -277,13 +277,13 @@ bool KisenFile::loadData()
     {
       if (filename.endsWith(".kpf"))
       {
-	osl::record::KisenPlusFile kisenPlusFile(filename.ascii());
+	osl::record::KisenPlusFile kisenPlusFile(filename.toStdString());
 	kisenPlusFile.getMoves(index, moves, time);
 	state = kisenPlusFile.getInitialState();
       }
       else
       {
-	osl::record::KisenFile kisenFile(filename.ascii());
+	osl::record::KisenFile kisenFile(filename.toStdString());
 	moves = kisenFile.getMoves(index);
 	time =  osl::stl::vector<int>(moves.size(), 1);
 	state = kisenFile.getInitialState();
@@ -295,7 +295,7 @@ bool KisenFile::loadData()
     }
     QString ipxName(filename);
     ipxName.replace(QRegExp("\\.(kif|kpf)$"), ".ipx");
-    osl::record::KisenIpxFile ipx(ipxName.ascii());
+    osl::record::KisenIpxFile ipx(ipxName.toStdString());
     QTextCodec *codec = QTextCodec::codecForName("euc-jp");
     std::string black = ipx.getPlayer(index, osl::BLACK)
       + ipx.getTitle(index, osl::BLACK);
@@ -316,7 +316,7 @@ KifuFile *KisenFile::nextFile() const
   {
     if (filename.endsWith(".kpf"))
     {
-      osl::record::KisenPlusFile kisenPlusFile(filename.ascii());
+      osl::record::KisenPlusFile kisenPlusFile(filename.toStdString());
       if (index < (int)kisenPlusFile.size() - 1)
       {
 	return new KisenFile(filename, index + 1);
@@ -324,7 +324,7 @@ KifuFile *KisenFile::nextFile() const
     }
     else
     {
-      osl::record::KisenFile kisenFile(filename.ascii());
+      osl::record::KisenFile kisenFile(filename.toStdString());
       if (index < (int)kisenFile.size() - 1)
       {
 	return new KisenFile(filename, index + 1);
@@ -343,7 +343,7 @@ KifuFile *KisenFile::prevFile() const
   {
     if (filename.endsWith(".kpf"))
     {
-      osl::record::KisenPlusFile kisenPlusFile(filename.ascii());
+      osl::record::KisenPlusFile kisenPlusFile(filename.toStdString());
       if (index > 0)
       {
 	return new KisenFile(filename, index - 1);
@@ -351,7 +351,7 @@ KifuFile *KisenFile::prevFile() const
     }
     else
     {
-      osl::record::KisenFile kisenFile(filename.ascii());
+      osl::record::KisenFile kisenFile(filename.toStdString());
       if (index > 0)
       {
 	return new KisenFile(filename, index - 1);
@@ -377,7 +377,7 @@ bool UsiFile::loadData()
     boost::scoped_ptr<osl::UsiFile> file;
     try
     {
-      file.reset(new osl::UsiFile(filename.ascii()));
+      file.reset(new osl::UsiFile(filename.toStdString()));
     }
     catch (osl::record::usi::ParseError&)
     {
@@ -393,16 +393,16 @@ bool UsiFile::loadData()
 KifuFile *UsiFile::nextFile() const
 {
   QFileInfo fileInfo(filename);
-  QDir dir = fileInfo.dirPath(true);
+  QDir dir = fileInfo.absolutePath();
 
   QString name = fileInfo.fileName();
-  QStringList files = dir.entryList("*.usi");
+  QStringList files = dir.entryList(QStringList{"*.usi"});
 
   for (size_t i = 0; i < (size_t)files.size(); i++)
   {
     if (files[i] == name && i + 1 < (size_t)files.size())
     {
-      return new UsiFile(dir.absPath() + "/" + files[i+1]);
+      return new UsiFile(dir.absolutePath() + "/" + files[i+1]);
     }
   }
   return NULL;
@@ -411,16 +411,16 @@ KifuFile *UsiFile::nextFile() const
 KifuFile *UsiFile::prevFile() const
 {
   QFileInfo fileInfo(filename);
-  QDir dir = fileInfo.dirPath(true);
+  QDir dir = fileInfo.absolutePath();
 
   QString name = fileInfo.fileName();
-  QStringList files = dir.entryList("*.usi");
+  QStringList files = dir.entryList(QStringList{"*.usi"});
 
   for (size_t i = 0; i < (size_t)files.size(); i++)
   {
     if (files[i] == name && i > 0)
     {
-      return new UsiFile(dir.absPath() + "/" + files[i-1]);
+      return new UsiFile(dir.absolutePath() + "/" + files[i-1]);
     }
   }
   return NULL;

@@ -7,8 +7,8 @@
 #include "moveGeneratorDialog.h"
 #include <qinputdialog.h>
 
-BoardAndListTabChild::BoardAndListTabChild(QWidget *parent, const char *name)
-  : BoardTabChild(parent, name), numMoves(0)
+BoardAndListTabChild::BoardAndListTabChild(QWidget *parent)
+  : BoardTabChild(parent), numMoves(0)
 {
 }
 

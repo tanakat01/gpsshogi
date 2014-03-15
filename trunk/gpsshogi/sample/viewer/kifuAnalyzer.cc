@@ -19,7 +19,7 @@
 class EvaluationGraph : public QWidget
 {
 public:
-  EvaluationGraph(QWidget *parent = 0, const char *name = 0);
+  EvaluationGraph(QWidget *parent = 0);
   void setResult(const osl::stl::vector<Result>& r) {
     result = r;
     update();
@@ -33,8 +33,8 @@ private:
   osl::stl::vector<Result> result;
 };
 
-EvaluationGraph::EvaluationGraph(QWidget *parent, const char *name)
-  : QWidget(parent, name)
+EvaluationGraph::EvaluationGraph(QWidget *parent)
+  : QWidget(parent)
 {
 }
 

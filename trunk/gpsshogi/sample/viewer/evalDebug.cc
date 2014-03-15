@@ -291,8 +291,8 @@ void OpenMidEndingEvalDebug::setStatus(const osl::state::SimpleState &state)
 }
 
 OpenMidEndingEvalDebug::OpenMidEndingEvalDebug(const osl::state::NumEffectState &s,
-			     QWidget *parent, const char *name)
-  : QWidget(parent, name)
+			     QWidget *parent)
+  : QWidget(parent)
 {
   model = new OpenMidEndingEvalDebugModel(s, this);
   QTableView *view = new QTableView(this);
@@ -308,8 +308,8 @@ OpenMidEndingEvalDebug::OpenMidEndingEvalDebug(const osl::state::NumEffectState 
 
 OpenMidEndingEvalDebugDialog::OpenMidEndingEvalDebugDialog(
   const osl::state::SimpleState &s,
-  QWidget *parent, const char *name)
-  : QDialog(parent, name)
+  QWidget *parent)
+  : QDialog(parent)
 {
   QVBoxLayout *layout = new QVBoxLayout(this);
   debug = new OpenMidEndingEvalDebug(osl::state::NumEffectState(s), this);

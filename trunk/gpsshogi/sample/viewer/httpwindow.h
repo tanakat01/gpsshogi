@@ -27,12 +27,12 @@
 #include <QDialog>
 
 class QFile;
-class QHttp;
-class QHttpResponseHeader;
 class QLabel;
 class QLineEdit;
 class QProgressDialog;
 class QPushButton;
+class QNetworkAccessManager;
+class QNetworkReply;
 
 class HttpWindow : public QDialog
 {
@@ -46,9 +46,8 @@ public:
 private slots:
     void downloadFile();
     void cancelDownload();
-    void httpRequestFinished(int requestId, bool error);
-    void readResponseHeader(const QHttpResponseHeader &responseHeader);
-    void updateDataReadProgress(int bytesRead, int totalBytes);
+    void httpRequestFinished(QNetworkReply *);
+    void updateDataReadProgress(qint64 bytesRead, qint64 totalBytes);
     void enableDownloadButton();
 
 private:
@@ -59,9 +58,9 @@ private:
     QPushButton *quitButton;
     QPushButton *downloadButton;
 
-    QHttp *http;
+    QNetworkAccessManager *http;
+    QNetworkReply *reply;
     QFile *file;
-    int httpGetId;
     bool httpRequestAborted;
     QString fileName;
     static QString lastUrl;

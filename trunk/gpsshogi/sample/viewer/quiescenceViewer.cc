@@ -10,8 +10,8 @@
 #include <qlayout.h>
 #include <iostream>
 
-QuiescenceViewer::QuiescenceViewer(QWidget *parent, const char *name)
-  : BoardAndListTabChild(parent, name)
+QuiescenceViewer::QuiescenceViewer(QWidget *parent)
+  : BoardAndListTabChild(parent)
 {
   moveTree = new QuiescenceTree(this);
 

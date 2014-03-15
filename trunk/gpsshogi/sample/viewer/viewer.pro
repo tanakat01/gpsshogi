@@ -22,6 +22,7 @@ LIBS = -lgpsshogigui $$LIBS -lboost_thread$$BOOST_POSTFIX_MT -lboost_system$$BOO
 LIBS += $$ADDITIONAL_LIBS
 
 CONFIG -= debug
+greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 QT += qt3support xml network
 RESOURCES = viewer.qrc
 # FIXME

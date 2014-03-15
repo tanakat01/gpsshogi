@@ -19,7 +19,7 @@ class QuiescenceTree : public MoveTree
 {
   Q_OBJECT
 public:
-  QuiescenceTree(QWidget *parent = 0, const char *name = 0);
+  QuiescenceTree(QWidget *parent = 0);
   const osl::state::SimpleState initialState() const { return initial_state; }
   void showRecord(const osl::hash::HashKey& key, const osl::SimpleState&,
 		  const osl::search::SimpleHashTable *table);

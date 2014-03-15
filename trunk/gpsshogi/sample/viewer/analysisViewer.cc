@@ -93,8 +93,8 @@ public:
   QuiescenceDialog(const osl::hash::HashKey& key, 
 		   const osl::SimpleState& state,
 		   const osl::search::SimpleHashTable *table,
-		   QWidget *parent = 0, const char *name = 0)
-    : QDialog(parent, name) {
+		   QWidget *parent = 0)
+    : QDialog(parent) {
     QuiescenceTree *tree = new QuiescenceTree(this);
     tree->showRecord(key, state, table);
     QVBoxLayout *layout = new QVBoxLayout(this);
@@ -134,7 +134,7 @@ public:
   bool isBestMove() const {
     return bestMove;
   }
-  void paintCell(QPainter *p, const QColorGroup &cg,
+  void paintCell(QPainter *p, const QPalette &cg,
 		 int column, int width, int align);
   int compare(Q3ListViewItem *i, int col, bool ascending) const;
   MoveTreeItem *bestChild() const;
@@ -265,13 +265,13 @@ void SearchMoveTreeItem::setOpen(bool open)
   Q3ListViewItem::setOpen(open);
 }
 
-void SearchMoveTreeItem::paintCell(QPainter *p, const QColorGroup &cg,
+void SearchMoveTreeItem::paintCell(QPainter *p, const QPalette &cg,
 				   int column, int width, int align)
 {
   if (column == 0)
   {
-    QColorGroup colorGroup(cg);
-    QColor bestColor(colorGroup.text());
+    QPalette colorGroup(cg);
+    QColor bestColor(colorGroup.text().color());
     if (winState == CHECKMATE_WIN)
     {
       bestColor =  QColor("red");
@@ -290,7 +290,7 @@ void SearchMoveTreeItem::paintCell(QPainter *p, const QColorGroup &cg,
     {
       bestColor =  QColor("blue");
     }
-    colorGroup.setColor(QColorGroup::Text, bestColor);
+    colorGroup.setColor(QPalette::Text, bestColor);
     Q3ListViewItem::paintCell(p, colorGroup, column, width, align);
   }
   else
@@ -335,8 +335,8 @@ int SearchMoveTreeItem::compare(Q3ListViewItem *i, int col, bool ascending) cons
     return MoveTreeItem::compare(i, col, ascending);
 }
 
-SearchMoveTree::SearchMoveTree(QWidget *parent, const char *name)
-  : MoveTree(parent, name)
+SearchMoveTree::SearchMoveTree(QWidget *parent)
+  : MoveTree(parent)
 {
   addColumn("Move");
   addColumn("Probability");
@@ -570,8 +570,8 @@ private:
   const int time;
 };
 
-AnalysisViewer::AnalysisViewer(QWidget *parent, const char *name)
-  : BoardAndListTabChild(parent, name),
+AnalysisViewer::AnalysisViewer(QWidget *parent)
+  : BoardAndListTabChild(parent),
     record(0),
     algorithm(TEST_ALPHA_BETA),
     algorithmIndex(0),
@@ -742,7 +742,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
 void AnalysisViewer::saveSearchValue(const SearchDialogImpl& dialog)
 {
   algorithm = dialog.searchPlayerComboBox->currentText();
-  algorithmIndex = dialog.searchPlayerComboBox->currentItem();
+  algorithmIndex = dialog.searchPlayerComboBox->currentIndex();
   depthLimit = dialog.depthLimitBox->value();
   initialDepthLimit = dialog.initialDepthLimitBox->value();
   deepningStep = dialog.deepningStepBox->value();
