@@ -41,7 +41,7 @@ class Viewer : public QTabWidget
 Q_OBJECT
 public:
   QString dirPath;
-  Viewer(QWidget *parent = 0, const char *name = 0);
+  Viewer(QWidget *parent = 0);
   const viewer::EvalInfo evalState();
   void progressOfState(osl::stl::vector<int>&);
   std::pair<double,double> checkmateProbability();

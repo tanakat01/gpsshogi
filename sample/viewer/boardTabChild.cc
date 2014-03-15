@@ -10,8 +10,8 @@
 #include <qinputdialog.h>
 #include <sstream>
 
-BoardTabChild::BoardTabChild(QWidget *parent, const char *name)
- : TabChild(parent, name)
+BoardTabChild::BoardTabChild(QWidget *parent)
+ : TabChild(parent)
 {
   board = new gpsshogi::gui::Board(initialState, this);
   connect(board, SIGNAL(statusChanged()),

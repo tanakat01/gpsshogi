@@ -50,7 +50,7 @@ public:
   {
     setUpText(m, record);
   }
-  void paintCell(QPainter *p, const QColorGroup &cg,
+  void paintCell(QPainter *p, const QPalette &cg,
 		 int column, int width, int align);
   void setOpen(bool);
   bool isBestMove() const {
@@ -83,18 +83,18 @@ private:
   QuiescenceTree *tree;
 };
 
-void QuiescenceItem::paintCell(QPainter *p, const QColorGroup &cg,
+void QuiescenceItem::paintCell(QPainter *p, const QPalette &cg,
 			       int column, int width, int align)
 {
   if (column == 0)
   {
-    QColorGroup colorGroup(cg);
-    QColor bestColor(colorGroup.text());
+    QPalette colorGroup(cg);
+    QColor bestColor(colorGroup.text().color());
     if (bestMove)
     {
       bestColor =  QColor("blue");
     }
-    colorGroup.setColor(QColorGroup::Text, bestColor);
+    colorGroup.setColor(QPalette::Text, bestColor);
     MoveTreeItem::paintCell(p, colorGroup, column, width, align);
   }
   else
@@ -184,8 +184,8 @@ void QuiescenceItem::setOpen(bool open)
 }
 
 
-QuiescenceTree::QuiescenceTree(QWidget *parent, const char *name)
-  : MoveTree(parent, name)
+QuiescenceTree::QuiescenceTree(QWidget *parent)
+  : MoveTree(parent)
 {
   addColumn("Move");
   addColumn("Lower Bound");

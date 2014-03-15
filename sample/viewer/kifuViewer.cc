@@ -21,7 +21,6 @@
 #include <QListWidget>
 #include <QTableWidget>
 #include <QThread>
-#include <Q3ListView>
 #include <QDateTime>
 #include <qtextcodec.h>
 #include <qtimer.h>
@@ -44,8 +43,8 @@ KifuViewer::AnalysisOnlineDialog *KifuViewer::analysisOnlineDialog = 0;
 static QMutex analysisOnlineMutex;
 
 
-KifuViewer::KifuViewer(QWidget *parent, const char *name)
-  : BoardTabChild(parent, name), lastReadTime(0),
+KifuViewer::KifuViewer(QWidget *parent)
+  : BoardTabChild(parent), lastReadTime(0),
     index(-1), manualIndex(-1), ignoreMoveSignal(false),
     watchFileEnabled(false)
 {
@@ -88,7 +87,8 @@ KifuViewer::KifuViewer(QWidget *parent, const char *name)
 					      int, osl::Move)));
   connect(this, SIGNAL(analyzeOnlineDisabled()), this, SLOT(stopAnalysisOnline()));
 
-  timer->start(1000, false);
+  timer->setSingleShot(false);
+  timer->start(1000);
 }
 
 KifuViewer::~KifuViewer()
@@ -339,8 +339,8 @@ class KifuViewer::AnalysisOnlineDialog
 public:
   volatile bool closed;
   explicit AnalysisOnlineDialog(const osl::NumEffectState& state, 
-				QWidget *parent = 0, const char *name = 0)
-    : QDialog(parent, name), status(0), pvList(0),
+				QWidget *parent = 0)
+    : QDialog(parent), status(0), pvList(0),
       codec(QTextCodec::codecForName("EUC-JP")), 
       root(state), root_key(state), 
       node_count(0), elapsed(0), memory(0), closed(false)

@@ -21,8 +21,9 @@ NetworkClient(QWidget *parent)
   QVBoxLayout *mainLayout = new QVBoxLayout(this);
   QHBoxLayout *usersLayout = new QHBoxLayout;
   QLabel *lbu = new QLabel(tr("USERS:"), this);
-  who = new QComboBox(this, "Users");
-  who->insertItem("(Not logged in)");
+  who = new QComboBox(this);
+  who->setObjectName("Users");
+  who->insertItem(-1, "(Not logged in)");
   connect(this, SIGNAL(gotWho(QString)),
 	  SLOT(update_who(QString)));
   usersLayout->addWidget(lbu);
@@ -31,8 +32,9 @@ NetworkClient(QWidget *parent)
 
   QHBoxLayout *gamesLayout = new QHBoxLayout;
   QLabel *lbg = new QLabel(tr("GAMES:"), this);
-  games = new QComboBox(this, "Games");
-  games->insertItem("(Not logged in)");
+  games = new QComboBox(this);
+  games->setObjectName("Games");
+  games->insertItem(-1, "(Not logged in)");
   connect(this, SIGNAL(gotGames(QString)),
 	  SLOT(update_games(QString)));
   gamesLayout->addWidget(lbg);
@@ -157,20 +159,20 @@ openConnection()
   QString hostname_combined = hostname->text();
   QRegExp host_re("^(.+):(.+)$");
  
-  if (host_re.search(hostname_combined) == -1)
+  if (host_re.indexIn(hostname_combined) == -1)
   {
     error = true;
     message.append("Server should be given in host:port\n");
   }
 
   QRegExp invalid_str("\\s|^$");
-  if (invalid_str.search(username->text()) != -1)
+  if (invalid_str.indexIn(username->text()) != -1)
   {
     error = true;
     message.append(tr("Invalid username %1\n").arg(username->text()));
   }
 
-  if (invalid_str.search(password->text()) != -1)
+  if (invalid_str.indexIn(password->text()) != -1)
   {
     error = true;
     message.append(tr("Invalid password\n"));
@@ -195,9 +197,21 @@ openConnection()
   hostname->setReadOnly(true);
   username->setReadOnly(true);
   password->setReadOnly(true);
-  hostname->setPaletteBackgroundColor(Qt::darkGray);
-  username->setPaletteBackgroundColor(Qt::darkGray);
-  password->setPaletteBackgroundColor(Qt::darkGray);
+  {
+    QPalette palette;
+    palette.setColor(hostname->backgroundRole(), Qt::darkGray);
+    hostname->setPalette(palette);
+  }
+  {
+    QPalette palette;
+    palette.setColor(username->backgroundRole(), Qt::darkGray);
+    username->setPalette(palette);
+  }
+  {
+    QPalette palette;
+    palette.setColor(password->backgroundRole(), Qt::darkGray);
+    password->setPalette(palette);
+  }
 
   connected = true;
   retr_who = false;
@@ -297,7 +311,7 @@ socketReadyRead()
     line.truncate(line.length() - 1);
     QTime now = QTime::currentTime();
 
-    if (chat_re.search(line) != -1)
+    if (chat_re.indexIn(line) != -1)
     {
       info_text->append(QString("%1 %2 %3")
 			.arg(now.toString("hh:mm:ss"))
@@ -305,7 +319,7 @@ socketReadyRead()
 			.arg(chat_re.cap(3)));
       emit chatReceived();
     }
-    else if (monitor_re.search(line) != -1)
+    else if (monitor_re.indexIn(line) != -1)
     {
       if (handle_message(retr_board, board_str, monitor_re.cap(3)))
       {
@@ -335,7 +349,7 @@ socketReadyRead()
 	  
       }
     }
-    else if (command_re.search(line) != -1)
+    else if (command_re.indexIn(line) != -1)
     {
       handle_command(command_re.cap(1),
 		     command_re.cap(2));
@@ -376,9 +390,21 @@ socketClosed()
   update->setEnabled(false);
   shownow->setEnabled(false);
   monitor->setEnabled(false);
-  hostname->setPaletteBackgroundColor(Qt::white);
-  username->setPaletteBackgroundColor(Qt::white);
-  password->setPaletteBackgroundColor(Qt::white);
+  {
+    QPalette palette;
+    palette.setColor(hostname->backgroundRole(), Qt::white);
+    hostname->setPalette(palette);
+  }
+  {
+    QPalette palette;
+    palette.setColor(username->backgroundRole(), Qt::white);
+    username->setPalette(palette);
+  }
+  {
+    QPalette palette;
+    palette.setColor(password->backgroundRole(), Qt::white);
+    password->setPalette(palette);
+  }
 
   info_text->append(tr("Connection closed\n"));
 }
@@ -400,7 +426,7 @@ send_chat()
 
   // write to the server
   QTextStream os(socket);
-  os.setEncoding(QTextStream::UnicodeUTF8);
+  os.setCodec("UTF-8");
   QString line = input->text();
 
   if (line.startsWith("%"))
@@ -464,14 +490,14 @@ void NetworkClient::
 update_who(QString str)
 {
   who->clear();
-  who->insertStringList(QStringList::split("\n", str));
+  who->insertItems(-1, str.split("\n"));
 }
 
 void NetworkClient::
 update_games(QString str)
 {
   games->clear();
-  games->insertStringList(QStringList::split("\n", str));
+  games->insertItems(-1, str.split("\n"));
 }
 
 void NetworkClient::

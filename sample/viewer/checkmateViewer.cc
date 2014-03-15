@@ -123,7 +123,7 @@ public:
     return MoveTreeItem::compare(i, col, ascending);
   }
   void setOpen(bool);
-  void paintCell(QPainter *p, const QColorGroup &cg,
+  void paintCell(QPainter *p, const QPalette &cg,
 		 int column, int width, int align);
 
   const osl::checkmate::DfpnRecord getRecord() const { return record; }
@@ -201,22 +201,22 @@ void CheckMoveItem::setOpen(bool open)
   Q3ListViewItem::setOpen(open);
 }
 
-void CheckMoveItem::paintCell(QPainter *p, const QColorGroup &cg,
+void CheckMoveItem::paintCell(QPainter *p, const QPalette &cg,
 			      int column, int width, int align)
 {
   if (column == 0 && numMoves < 0)
   {
-    QColorGroup color_group(cg);
+    QPalette color_group(cg);
     QColor side_color("gray");
-    color_group.setColor(QColorGroup::Text, side_color);
+    color_group.setColor(QPalette::Text, side_color);
     MoveTreeItem::paintCell(p, color_group, column, width, align);
   }
   else
     MoveTreeItem::paintCell(p, cg, column, width, align);
 }
 
-CheckMoveViewer::CheckMoveViewer(QWidget *parent, const char *name)
-  : MoveTree(parent, name)
+CheckMoveViewer::CheckMoveViewer(QWidget *parent)
+  : MoveTree(parent)
 {
   setRootIsDecorated(true);
   addColumn("Move");
@@ -422,8 +422,8 @@ void CheckMoveViewer::showMovesInKanji()
 			   moves_text, QMessageBox::Ok);
 }
 
-CheckmateViewer::CheckmateViewer(QWidget *parent, const char *name)
-  : BoardAndListTabChild(parent, name)
+CheckmateViewer::CheckmateViewer(QWidget *parent)
+  : BoardAndListTabChild(parent)
 {
   moveTree = new CheckMoveViewer(this);
 

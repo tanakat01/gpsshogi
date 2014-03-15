@@ -10,7 +10,7 @@ class BoardAndListTabChild : public BoardTabChild
 {
 Q_OBJECT
 public:
-  BoardAndListTabChild(QWidget *parent = 0, const char *name = 0);
+  BoardAndListTabChild(QWidget *parent = 0);
   void forward();
   void backward();
   int moveCount() const {

@@ -22,7 +22,7 @@ class QuiescenceItem;
 class QuiescenceViewer : public BoardAndListTabChild
 {
 public:
-  QuiescenceViewer(QWidget *parent = 0, const char *name = 0);
+  QuiescenceViewer(QWidget *parent = 0);
   bool analyze(const osl::state::SimpleState& s,
 	       const osl::stl::vector<osl::Move>& moves);
   bool analyzeHalfDepth(const osl::state::SimpleState& s,

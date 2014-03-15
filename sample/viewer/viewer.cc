@@ -41,8 +41,8 @@
 
 #include <stdexcept>
 
-Viewer::Viewer(QWidget *parent, const char *name)
-  : QTabWidget(parent, name), chatIcon(false)
+Viewer::Viewer(QWidget *parent)
+  : QTabWidget(parent), chatIcon(false)
 {
   osl::eval::ProgressEval::setUp();
   osl::eval::ml::OpenMidEndingEval::setUp();
@@ -94,7 +94,7 @@ Viewer::Viewer(QWidget *parent, const char *name)
 const viewer::EvalInfo Viewer::evalState()
 {
   viewer::EvalInfo result;
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   osl::state::NumEffectState nState(child->getState());
   if (nState.kingPiece(osl::BLACK).isOnBoard() &&
       nState.kingPiece(osl::WHITE).isOnBoard())
@@ -120,10 +120,10 @@ const viewer::EvalInfo Viewer::evalState()
 
 void Viewer::progressOfState(osl::stl::vector<int>& out)
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   out.clear();
   // TODO: better abstraction needed
-  if (currentPage() == editor)
+  if (currentWidget() == editor)
   {
     for (int i = 0; i < 3; i++)
       out.push_back(0);
@@ -147,7 +147,7 @@ void Viewer::progressOfState(osl::stl::vector<int>& out)
 
 std::pair<double,double> Viewer::checkmateProbability()
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   osl::stl::vector<osl::Move> moves;
   osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
 
@@ -171,63 +171,63 @@ std::pair<double,double> Viewer::checkmateProbability()
 void Viewer::forward()
 {
   setChatIcon();
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   child->forward();
 }
 
 void Viewer::backward()
 {
   resetIcon();
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   child->backward();
 }
 
 void Viewer::toInitialState()
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   child->toInitialState();
 }
 
 void Viewer::toLastState()
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   child->toLastState();
 }
 
 void Viewer::open(const std::string &fileName)
 {
   kifuViewer->open(new CsaFile(fileName.c_str()));
-  showPage(kifuViewer);
+  setCurrentIndex(indexOf(kifuViewer));
 }
 
 void Viewer::openKakinoki(const std::string &fileName)
 {
   kifuViewer->open(new KakinokiFile(fileName.c_str()));
-  showPage(kifuViewer);
+  setCurrentIndex(indexOf(kifuViewer));
 }
 
 void Viewer::openKi2(const std::string &fileName)
 {
   kifuViewer->open(new Ki2File(fileName.c_str()));
-  showPage(kifuViewer);
+  setCurrentIndex(indexOf(kifuViewer));
 }
 
 void Viewer::openUsi(const std::string &fileName)
 {
   kifuViewer->open(new UsiFile(fileName.c_str()));
-  showPage(kifuViewer);
+  setCurrentIndex(indexOf(kifuViewer));
 }
 
 void Viewer::open(const std::string &fileName, int index)
 {
   kifuViewer->open(new KisenFile(fileName.c_str(), index));
-  showPage(kifuViewer);
+  setCurrentIndex(indexOf(kifuViewer));
 }
 
 void Viewer::openEvalGraph()
 {
   kifuViewer->openEvalGraph(true);
-  showPage(kifuViewer);
+  setCurrentIndex(indexOf(kifuViewer));
 }
 
 void Viewer::open()
@@ -237,7 +237,7 @@ void Viewer::open()
   if (!filename.isNull())
   {
     QFileInfo fileInfo(filename);
-    dialog->setDir(fileInfo.dir());
+    dialog->setDirectory(fileInfo.dir());
   }
     
   QStringList filters = dialog->filters();
@@ -249,8 +249,11 @@ void Viewer::open()
   dialog->setFilters(filters);
   if (dialog->exec() == QDialog::Accepted)
   {
-    const QString& selectedFile = dialog->selectedFile();
-    std::string fileName(selectedFile.ascii());
+    const QStringList files = dialog->selectedFiles();
+    QString selectedFile;
+    if (!files.isEmpty())
+      selectedFile = files[0];
+    std::string fileName(selectedFile.toStdString());
     if (selectedFile.endsWith(".csa"))
     {
       open(fileName);
@@ -272,13 +275,13 @@ void Viewer::open()
     {
       QString ipxFile(selectedFile);
       ipxFile.replace(ipxFile.length() - 3, 3, "ipx");
-      osl::record::KisenIpxFile ipx(ipxFile.ascii());
+      osl::record::KisenIpxFile ipx(ipxFile.toStdString());
       if (ipx.size() > 1000)
       {
 	bool ok;
-	int index = QInputDialog::getInteger("Kisen Index",
+	int index = QInputDialog::getInteger(this, "Kisen Index",
 					     QString("Choose Kisen Index %1").arg(ipx.size()),
-					     0, 0, ipx.size(), 1, &ok, this);
+					     0, 0, ipx.size(), 1, &ok);
 	if (ok)
 	{
 	  open(fileName, index);
@@ -325,7 +328,7 @@ void Viewer::nextFile()
   if (next_file)
   {
     kifuViewer->open(next_file);
-    showPage(kifuViewer);
+    setCurrentIndex(indexOf(kifuViewer));
     emit statusChanged();
   }
 }
@@ -339,7 +342,7 @@ void Viewer::prevFile()
   if (prev_file)
   {
     kifuViewer->open(prev_file);
-    showPage(kifuViewer);
+    setCurrentIndex(indexOf(kifuViewer));
     emit statusChanged();
   }
 }
@@ -381,7 +384,7 @@ void Viewer::reloadUrl()
 
 void Viewer::hirate()
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   if (!child->inherits("KifuViewer"))
     return;
   KifuViewer *kifu = (KifuViewer *)child;
@@ -389,7 +392,7 @@ void Viewer::hirate()
   osl::stl::vector<osl::Move> moves;
   osl::state::SimpleState state(osl::HIRATE);
   kifu->open(state, moves);
-  showPage(kifu);
+  setCurrentIndex(indexOf(kifu));
 }
 
 void Viewer::network()
@@ -405,12 +408,12 @@ void Viewer::network()
   networkViewer->setPassword(dialog->password->text());
   networkViewer->connect();
 
-  showPage(networkViewer);
+  setCurrentIndex(indexOf(networkViewer));
 }
 
 void Viewer::view()
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   if (child == kifuViewer)
     return;
 
@@ -418,12 +421,12 @@ void Viewer::view()
   osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
   kifuViewer->open(state, moves);
   kifuViewer->toLastState();
-  showPage(kifuViewer);
+  setCurrentIndex(indexOf(kifuViewer));
 }
 
 void Viewer::viewInNewTab()
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
 
   KifuViewer *viewer = new KifuViewer(this);
   connect(viewer, SIGNAL(statusChanged()), this, SIGNAL(statusChanged()));
@@ -434,24 +437,24 @@ void Viewer::viewInNewTab()
   viewer->open(state, moves);
   viewer->toLastState();
   addTab(viewer, "Kifu");
-  showPage(viewer);
+  setCurrentIndex(indexOf(viewer));
 }
 
 int Viewer::moveCount() const
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   return child->moveCount();
 }
 
 osl::Player Viewer::turn() const
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   return child->turn();
 }
 
 const osl::state::SimpleState& Viewer::getState()
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   return child->getState();
 }
 
@@ -468,7 +471,7 @@ void Viewer::analyzeInNewTab()
 void Viewer::analyze(bool newTab)
 {
   bool tabCreated = false;
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   osl::stl::vector<osl::Move> moves;
   osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
   AnalysisViewer *av;
@@ -497,7 +500,7 @@ void Viewer::analyze(bool newTab)
 	analysisViewer = av;
       addTab(av, "Analyze position");
     }
-    showPage(av);
+    setCurrentIndex(indexOf(av));
   }
   else
   {
@@ -510,75 +513,74 @@ void Viewer::analyze(bool newTab)
 
 void Viewer::checkmateSearch()
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   const int node_limit = 100000;
   bool success = checkmateViewer->analyze(child->getState(), node_limit);
   if (success)
-    showPage(checkmateViewer);
+    setCurrentIndex(indexOf(checkmateViewer));
 }
 
 void Viewer::altCheckmateSearch()
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   const int node_limit = 100000;
   bool success = checkmateViewer->analyze(child->getState(), node_limit, true);
   if (success)
-    showPage(checkmateViewer);
+    setCurrentIndex(indexOf(checkmateViewer));
 }
 
 void Viewer::checkmateSimulation()
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   bool success = checkmateViewer->analyze(child->getState(), 0);
   if (success)
-    showPage(checkmateViewer);
+    setCurrentIndex(indexOf(checkmateViewer));
 }
 
 void Viewer::quiescenceSearch()
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   osl::stl::vector<osl::Move> moves;
   osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
   bool success = quiescenceViewer->analyze(state, moves);
   if (success)
-    showPage(quiescenceViewer);
+    setCurrentIndex(indexOf(quiescenceViewer));
 }
 
 void Viewer::quiescenceSearchHalf()
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   osl::stl::vector<osl::Move> moves;
   osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
   bool success = quiescenceViewer->analyzeHalfDepth(state, moves);
   if (success)
-    showPage(quiescenceViewer);
+    setCurrentIndex(indexOf(quiescenceViewer));
 }
 
 void Viewer::moveGenerateDialog()
 {
-  if (currentPage()->inherits("BoardAndListTabChild"))
+  if (currentWidget()->inherits("BoardAndListTabChild"))
   {
-    ((BoardAndListTabChild *)currentPage())->moveGenerateDialog();
+    ((BoardAndListTabChild *)currentWidget())->moveGenerateDialog();
     return;
   }
 
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   child->moveGenerateDialog();
 }
 
 void Viewer::toggleOrientation()
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   child->toggleOrientation();
 }
 
 QString Viewer::getFilenameToSave()
 {
-  QString s = QFileDialog::getSaveFileName(0,
-					   "CSA (*.csa)",
-					   this,
-					   "save file",
-					   "Save moves up to current state");
+  QString s = QFileDialog::getSaveFileName(this, 
+                                           "Save moves up to current state",
+                                           "",
+					   "CSA (*.csa)");
   return s;
 }
 
@@ -587,10 +589,10 @@ void Viewer::saveMovesToCurrent()
   QString s = getFilenameToSave();
   if (s.isNull())
     return;
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   osl::stl::vector<osl::Move> moves;
   osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
-  std::ofstream os(s.ascii());
+  std::ofstream os(s.toStdString().c_str());
   os << state;
   for (int i = 0; i < (int)moves.size(); i++)
   {
@@ -611,14 +613,14 @@ void Viewer::exportCurrent()
   QString s = getFilenameToSave();
   if (s.isNull())
     return;
-  TabChild *child = (TabChild *)currentPage();
-  std::ofstream os(s.ascii());
+  TabChild *child = (TabChild *)currentWidget();
+  std::ofstream os(s.toStdString().c_str());
   os << child->getState();
 }
 
 void Viewer::moveTo(int index)
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   if (child == kifuViewer)
   {
     kifuViewer->updateIndex(index);
@@ -627,31 +629,31 @@ void Viewer::moveTo(int index)
 
 void Viewer::copy()
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   child->copy();
 }
 
 void Viewer::copyBoardAndMoves()
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   child->copyBoardAndMoves();
 }
 
 void Viewer::copyUsi()
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   child->copyUsi();
 }
 
 void Viewer::copyBoardAndMovesUsi()
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   child->copyBoardAndMovesUsi();
 }
 
 void Viewer::paste()
 {
-  QWidget *widget = currentPage();
+  QWidget *widget = currentWidget();
   if (widget->inherits("KifuViewer"))
   {
     QClipboard *clipboard = QApplication::clipboard();
@@ -673,7 +675,7 @@ void Viewer::paste()
 
 QString Viewer::getFilename()
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   QString filename = child->getFilename();
   if (filename.isNull())
     return "";
@@ -684,16 +686,16 @@ QString Viewer::getFilename()
 
 void Viewer::closeTab()
 {
-  QWidget *widget = currentPage();
+  QWidget *widget = currentWidget();
   if (widget->inherits("AnalysisViewer"))
   {
-    removePage(widget);
+    removeTab(indexOf(widget));
     if (widget == analysisViewer)
     {
       analysisViewer = 0;
       for (int i = 0; i < count(); i++)
       {
-	QWidget *child = page(i);
+	QWidget *child = this->widget(i);
 	if (child->inherits("AnalysisViewer"))
 	{
 	  analysisViewer = (AnalysisViewer *)child;
@@ -705,25 +707,25 @@ void Viewer::closeTab()
   }
   else if (widget != kifuViewer && widget->inherits("KifuViewer"))
   {
-    removePage(widget);
+    removeTab(indexOf(widget));
     delete widget;
   }
 }
 
 bool Viewer::isSenteView() const
 {
-  if (currentPage()->inherits("BoardTabChild"))
+  if (currentWidget()->inherits("BoardTabChild"))
   {
-    return ((BoardTabChild *)currentPage())->isSenteView();
+    return ((BoardTabChild *)currentWidget())->isSenteView();
   }
   return true;
 }
 
 void Viewer::setOrientation(bool gote)
 {
-  if (currentPage()->inherits("BoardTabChild"))
+  if (currentWidget()->inherits("BoardTabChild"))
   {
-    return ((BoardTabChild *)currentPage())->setOrientation(!gote);
+    return ((BoardTabChild *)currentWidget())->setOrientation(!gote);
   }
 }
 
@@ -732,14 +734,14 @@ void Viewer::setAnalyzeOnline(bool enable)
   KifuViewer::setAnalyzeOnline(enable);
   if (enable)
   {
-    if (currentPage()->inherits("KifuViewer")) {
+    if (currentWidget()->inherits("KifuViewer")) {
       osl::state::SimpleState s;
       osl::stl::vector<osl::Move> m;
-      s = ((KifuViewer *)currentPage())->getStateAndMovesToCurrent(m);
-      ((KifuViewer *)currentPage())->prepareUpdateForAnalysis(s, m, 0, osl::Move());
+      s = ((KifuViewer *)currentWidget())->getStateAndMovesToCurrent(m);
+      ((KifuViewer *)currentWidget())->prepareUpdateForAnalysis(s, m, 0, osl::Move());
     }
     else
-      showPage(kifuViewer);
+      setCurrentIndex(indexOf(kifuViewer));
   }
 }
 
@@ -756,20 +758,20 @@ void Viewer::notifyOrientation(QWidget *widget)
 
 void Viewer::enableEffect(bool on)
 {
-  ((TabChild *)currentPage())->enableEffect(on);
+  ((TabChild *)currentWidget())->enableEffect(on);
 }
 
 void Viewer::highlightLastMove(bool on)
 {
-  ((TabChild *)currentPage())->highlightLastMove(on);
+  ((TabChild *)currentWidget())->highlightLastMove(on);
 }
 void Viewer::highlightBookMove(bool on)
 {
-  ((TabChild *)currentPage())->highlightBookMove(on);
+  ((TabChild *)currentWidget())->highlightBookMove(on);
 }
 void Viewer::showArrowMove(bool on)
 {
-  ((TabChild *)currentPage())->showArrowMove(on);
+  ((TabChild *)currentWidget())->showArrowMove(on);
 }
 
 void Viewer::notifyEffect(QWidget *widget)
@@ -780,9 +782,9 @@ void Viewer::notifyEffect(QWidget *widget)
 
 void Viewer::kifuAnalyze()
 {
-  if (((TabChild *)currentPage())->inherits("KifuViewer"))
+  if (((TabChild *)currentWidget())->inherits("KifuViewer"))
   {
-    ((KifuViewer *)currentPage())->analyze();
+    ((KifuViewer *)currentWidget())->analyze();
   }
 }
 
@@ -820,14 +822,14 @@ void Viewer::chatDisplayed()
 
 void Viewer::editState()
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   editor->setState(child->getState());
-  showPage(editor);
+  setCurrentIndex(indexOf(editor));
 }
 
 void Viewer::testEvalDebug()
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   OpenMidEndingEvalDebugDialog *dialog =
     new OpenMidEndingEvalDebugDialog(child->getState(), this);
   if (child->inherits("BoardTabChild"))
@@ -847,13 +849,13 @@ void Viewer::testEvalDebug()
 
 void Viewer::setState1()
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   state1.reset(new osl::state::SimpleState(child->getState()));
 }
 
 void Viewer::setState2()
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   state2.reset(new osl::state::SimpleState(child->getState()));
 }
 
@@ -871,7 +873,7 @@ void Viewer::showEvalDiff()
 
 void Viewer::showProgressDebug()
 {
-  TabChild *child = (TabChild *)currentPage();
+  TabChild *child = (TabChild *)currentWidget();
   osl::state::NumEffectState state(child->getState());
   NewProgressDebugDialog *dialog = new NewProgressDebugDialog(state, this);
   dialog->setAttribute(Qt::WA_DeleteOnClose);

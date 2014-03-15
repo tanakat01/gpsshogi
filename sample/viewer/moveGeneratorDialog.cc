@@ -179,8 +179,8 @@ public:
 MoveGeneratorDialog::MoveGeneratorDialog(const osl::state::SimpleState &state,
 					 const osl::stl::vector<osl::Move> &moves,
 					 int limit, osl::Move next,
-					 QWidget *parent, const char *name)
-  : QDialog(parent, name), limit(limit), state(state), moves(moves),
+					 QWidget *parent)
+  : QDialog(parent), limit(limit), state(state), moves(moves),
     next_move(next)
 {
   osl::search::analyzer::CategoryMoveVector category_moves;

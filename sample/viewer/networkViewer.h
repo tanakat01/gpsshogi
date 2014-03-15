@@ -11,7 +11,7 @@ class NetworkViewer : public BoardTabChild
   NetworkClient* networkClient;
 
 public:
-  NetworkViewer(QWidget *parent = 0, const char *name = 0);
+  NetworkViewer(QWidget *parent = 0);
   void forward();
   void backward();
   void toLastState();

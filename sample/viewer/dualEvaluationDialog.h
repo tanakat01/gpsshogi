@@ -13,7 +13,7 @@ class DualEvaluationDialog : public QDialog
 {
 Q_OBJECT
 public:
-  DualEvaluationDialog(QWidget *parent = 0, const char *name = 0);
+  DualEvaluationDialog(QWidget *parent = 0);
   void setInfo(const osl::vector<osl::record::SearchInfo>& info);
   void setRawValues(const osl::vector<int>& eval, const osl::vector<double>& progress);
   void emitSelected(int index) { // XXX
@@ -34,7 +34,7 @@ class DualEvaluationGraph : public QWidget
 {
 Q_OBJECT
 public:
-  DualEvaluationGraph(DualEvaluationDialog *parent, const char *name = 0);
+  DualEvaluationGraph(DualEvaluationDialog *parent);
   void setInfo(const osl::vector<osl::record::SearchInfo>& info) {
     this->info = info;
   }

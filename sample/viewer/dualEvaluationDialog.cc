@@ -10,9 +10,8 @@
 
 QRect DualEvaluationDialog::lastGeometry(100, 100, 640, 300);
 
-DualEvaluationGraph::DualEvaluationGraph(DualEvaluationDialog *parent, 
-					 const char *name)
-  : QWidget(parent, name), cursor(0), dialog(parent)
+DualEvaluationGraph::DualEvaluationGraph(DualEvaluationDialog *parent)
+  : QWidget(parent), cursor(0), dialog(parent)
 {
   QShortcut *forwardShortcut = new QShortcut(QKeySequence("Ctrl+F"), this);
   connect(forwardShortcut, SIGNAL(activated()), this, SLOT(forward()));
@@ -96,8 +95,8 @@ void DualEvaluationGraph::paintEvent(QPaintEvent *)
 }
 
 DualEvaluationDialog::
-DualEvaluationDialog(QWidget *parent, const char *name)
-  : QDialog(parent, name)
+DualEvaluationDialog(QWidget *parent)
+  : QDialog(parent)
 {
   QVBoxLayout *layout = new QVBoxLayout(this);
   graph = new DualEvaluationGraph(this);

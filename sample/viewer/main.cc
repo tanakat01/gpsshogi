@@ -35,7 +35,6 @@ int main(int argc, char **argv)
   translator.load("viewer_" + QLocale::system().name());
   app.installTranslator(&translator);
   MainWindow mainWin;
-  app.setMainWidget(&mainWin);
   mainWin.show();
   return app.exec();
 }

@@ -35,7 +35,7 @@ class AnalysisViewer : public BoardAndListTabChild
 {
 Q_OBJECT
 public:
-  AnalysisViewer(QWidget *parent = 0, const char *name = 0);
+  AnalysisViewer(QWidget *parent = 0);
   virtual QSize sizeHint() const;
   bool analyze(const osl::state::SimpleState& s,
 	       const osl::stl::vector<osl::Move>& moves);
@@ -84,7 +84,7 @@ class SearchMoveTree : public MoveTree
 {
   Q_OBJECT
 public:
-  SearchMoveTree(QWidget *parent = 0, const char *name = 0);
+  SearchMoveTree(QWidget *parent = 0);
   void addRecord(const osl::state::SimpleState& state,
 		 const osl::search::SimpleHashTable *table,
 		 const osl::search::SimpleHashRecord *record,

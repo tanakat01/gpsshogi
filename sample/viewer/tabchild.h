@@ -8,8 +8,8 @@
 class TabChild : public QWidget
 {
 public:
-  TabChild(QWidget *parent = 0, const char *name = 0) :
-    QWidget(parent, name) {
+  TabChild(QWidget *parent = 0) :
+    QWidget(parent) {
   }
   virtual void forward() = 0;
   virtual void backward() = 0;

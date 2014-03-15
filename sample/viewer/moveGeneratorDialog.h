@@ -14,7 +14,7 @@ public:
 		      const osl::stl::vector<osl::Move> &moves,
 		      int limit, 
 		      osl::Move next = osl::Move::INVALID(),
-		      QWidget *parent = 0, const char *name = 0);
+		      QWidget *parent = 0);
 public slots:
   void setStatus(const osl::state::SimpleState &state,
 		 const osl::stl::vector<osl::Move> &moves,

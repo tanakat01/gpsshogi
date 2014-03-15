@@ -20,8 +20,8 @@ using gpsshogi::gui::Util;
  *  the viewer, with the board on the left and chat screen on the right
  */
 NetworkViewer::
-NetworkViewer(QWidget *parent, const char *name)
-  : BoardTabChild(parent, name), index(0)
+NetworkViewer(QWidget *parent)
+  : BoardTabChild(parent), index(0)
 {
   board->setManualMovement(false);
 
@@ -76,7 +76,7 @@ NetworkViewer::
 receive_board(QString content)
 {
   try {
-    osl::record::csa::CsaString csa(content.ascii());
+    osl::record::csa::CsaString csa(content.toStdString().c_str());
     osl::stl::vector<osl::Move> moves;
     osl::stl::vector<int> consumed_time;
     csa.getRecord().getMoves(moves, consumed_time);
@@ -85,7 +85,7 @@ receive_board(QString content)
     board->setState(csa.getInitialState());
     moveList->setState(initialState, moves, consumed_time, osl::vector<QString>());
   } catch (osl::CsaIOError& e) {
-    std::cerr << "receive_board " << e.what() << "\n" << content.ascii() << "\n";
+    std::cerr << "receive_board " << e.what() << "\n" << content.toStdString() << "\n";
   }
 }
 
@@ -93,7 +93,7 @@ void
 NetworkViewer::
 receive_last_move(QString content)
 {
-  osl::Move move = osl::record::csa::strToMove(content.ascii(), board->getState());
+  osl::Move move = osl::record::csa::strToMove(content.toStdString(), board->getState());
   moveList->pushMove(move);
   toLastState();
 }
