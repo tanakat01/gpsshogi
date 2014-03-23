@@ -42,9 +42,10 @@ void DualEvaluationGraph::mouseReleaseEvent(QMouseEvent *e)
 
 void DualEvaluationGraph::paintEvent(QPaintEvent *)
 {
-  QPixmap pixmap(width(), height());
+  QImage image(this->size(), QImage::Format_ARGB32_Premultiplied); // empty image
+  QPainter painter(&image);
+  painter.setRenderHint(QPainter::Antialiasing, true);
 
-  QPainter painter(&pixmap);
   QBrush brush(QColor("white"));
   painter.fillRect(0, 0, width(), height(), brush);
   painter.setPen(QColor("grey"));
@@ -91,7 +92,9 @@ void DualEvaluationGraph::paintEvent(QPaintEvent *)
 		     x(i),   yprogress(i));
   }
 
-  bitBlt(this, 0, 0, &pixmap, 0, 0, width(), height());
+  // Draw the image onto the widget
+  QPainter widgetPainter(this);
+  widgetPainter.drawImage(0, 0, image);
 }
 
 DualEvaluationDialog::

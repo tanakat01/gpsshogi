@@ -10,6 +10,7 @@
 
 #include <QThread>
 #include <QLabel>
+#include <QTreeWidget>
 
 #include <qlayout.h>
 #include <qpushbutton.h>
@@ -66,18 +67,18 @@ void EvaluationGraph::paintEvent(QPaintEvent *)
                    Qt::AlignLeft | Qt::AlignVCenter, QString("%1").arg(100));
 }
 
-class AnalyzeItem : public Q3ListViewItem
+class AnalyzeItem : public QTreeWidgetItem
 {
 public:
-  AnalyzeItem(Q3ListView *parent, int i, const Result& result);
-  int compare(Q3ListViewItem *i, int col, bool ascending) const;
+  AnalyzeItem(QTreeWidget *parent, int i, const Result& result);
+  bool operator<(const QTreeWidgetItem& other) const;
   int getNumber() const { return number; }
 private:
   int number;
 };
 
-AnalyzeItem::AnalyzeItem(Q3ListView *parent, int n, const Result& result)
-  : Q3ListViewItem(parent), number(n)
+AnalyzeItem::AnalyzeItem(QTreeWidget *parent, int n, const Result& result)
+  : QTreeWidgetItem(parent), number(n)
 {
   int i = 0;
   setText(i++, QString("%1").arg(number));
@@ -95,17 +96,16 @@ AnalyzeItem::AnalyzeItem(Q3ListView *parent, int n, const Result& result)
     pv.append(gpsshogi::gui::Util::moveToString(result.pvs[i]));
   }
   setText(i++, pv);
+
+  setTextAlignment(0, Qt::AlignRight);
+  setTextAlignment(3, Qt::AlignRight);
+  setTextAlignment(4, Qt::AlignRight);
 }
 
-int AnalyzeItem::compare(Q3ListViewItem *i, int, bool) const
+bool AnalyzeItem::operator<(const QTreeWidgetItem& other) const
 {
-  AnalyzeItem *item = (AnalyzeItem *)i;
-  if (number == item->getNumber())
-    return 0;
-  else if (number < item->getNumber())
-    return -1;
-  else
-    return 1;
+  const AnalyzeItem& item = (const AnalyzeItem&)other;
+  return number < item.getNumber();
 }
 
 class AnalyzeThread : public QThread
@@ -153,16 +153,14 @@ KifuAnalyzer::KifuAnalyzer(const osl::state::SimpleState &state,
   setAttribute(Qt::WA_DeleteOnClose);
   QTabWidget *tab = new QTabWidget(this);
 
-  list = new Q3ListView(tab);
-  list->addColumn("");
-  list->addColumn("Move");
-  list->addColumn("Computed Move");
-  list->addColumn("Value");
-  list->addColumn("Depth");
-  list->addColumn("PV");
-  list->setColumnAlignment(0, Qt::AlignRight);
-  list->setColumnAlignment(3, Qt::AlignRight);
-  list->setColumnAlignment(4, Qt::AlignRight);
+  list = new QTreeWidget(tab);
+  list->setColumnCount(6);
+  list->setHeaderLabels(QStringList() << "" <<
+                                         "Move" <<
+                                         "Computed Move" <<
+                                         "Value" <<
+                                         "Depth" <<
+                                         "PV");
   osl::state::NumEffectState estate(state);
   osl::eval::ml::OpenMidEndingEval eval(estate);
   graph = new EvaluationGraph(tab);

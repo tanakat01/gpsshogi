@@ -16,21 +16,21 @@ void BoardAndListTabChild::init()
 {
   board->setManualMovement(false);
   moveTree->setRootIsDecorated(true);
-  connect(moveTree, SIGNAL(clicked(Q3ListViewItem *, const QPoint&, int)),
-	  this, SLOT(updateBoardSlot(Q3ListViewItem *)));
-  connect(moveTree, SIGNAL(returnPressed(Q3ListViewItem *)),
-	  this, SLOT(updateBoardSlot(Q3ListViewItem *)));
+  connect(moveTree, SIGNAL(itemClicked(QTreeWidgetItem *, int)),
+	  this, SLOT(updateBoardSlot(QTreeWidgetItem *)));
+  connect(moveTree, SIGNAL(itemActivated(QTreeWidgetItem *, int)),
+	  this, SLOT(updateBoardSlot(QTreeWidgetItem *)));
   connect(moveTree, SIGNAL(moveGenerate()),
 	  this, SLOT(moveGenerateDialog()));
 }
 
-void BoardAndListTabChild::updateBoardSlot(Q3ListViewItem *item)
+void BoardAndListTabChild::updateBoardSlot(QTreeWidgetItem *item)
 {
   if (item)
     updateBoard(item);
 }
 
-void BoardAndListTabChild::updateBoard(Q3ListViewItem *li)
+void BoardAndListTabChild::updateBoard(QTreeWidgetItem *li)
 {
   MoveTreeItem *item = (MoveTreeItem *)li;
   osl::stl::vector<osl::Move> moves;
@@ -59,22 +59,34 @@ void BoardAndListTabChild::forward()
 
 bool BoardAndListTabChild::tryForward()
 {
-  MoveTreeItem *item = (MoveTreeItem *)moveTree->selectedItem();
-  if (item)
-  {
-    item->setOpen(true);
-  }
-  for (MoveTreeItem *child =
-	 (MoveTreeItem *)(item ? item->firstChild() : moveTree->firstChild());
-       child;
-       child = (MoveTreeItem *)child->nextSibling())
-  {
-    if (child->isBestMove())
+  QList<QTreeWidgetItem *> selected = moveTree->selectedItems();
+  if (!selected.empty()) {
+    MoveTreeItem *item = (MoveTreeItem *)selected[0];
+    item->setNextMove();
+    item->setExpanded(true);
+
+    for (int i=0; i<item->childCount(); ++i)
     {
-      updateBoard(child);
-      moveTree->setSelected(child, true);
-      moveTree->ensureItemVisible(child);
-      return true;
+      MoveTreeItem *c = (MoveTreeItem *)item->child(i);
+      if (c->isBestMove())
+      {
+        updateBoard(c);
+        moveTree->setCurrentItem(c);
+        moveTree->scrollToItem(c);
+        return true;
+      }
+    }
+  } else {
+    for (int i=0; i<moveTree->topLevelItemCount(); ++i)
+    {
+      MoveTreeItem *c = (MoveTreeItem *)moveTree->topLevelItem(i);
+      if (c->isBestMove())
+      {
+        updateBoard(c);
+        moveTree->setCurrentItem(c);
+        moveTree->scrollToItem(c);
+        return true;
+      }
     }
   }
   return false;
@@ -82,27 +94,32 @@ bool BoardAndListTabChild::tryForward()
 
 void BoardAndListTabChild::backward()
 {
-  MoveTreeItem *item = (MoveTreeItem *)moveTree->selectedItem();
+  QList<QTreeWidgetItem *> selected = moveTree->selectedItems();
+  
+  if (selected.empty())
+    return;
+
+  MoveTreeItem *item = (MoveTreeItem *)selected[0];
   if (item && item->parent())
   {
     updateBoard((MoveTreeItem *)item->parent());
-    moveTree->setSelected(item->parent(), true);
-    moveTree->ensureItemVisible(item->parent());
+    moveTree->setCurrentItem(item->parent());
+    moveTree->scrollToItem(item->parent());
   }
   else
   {
     updateBoard(0);
-    if (item)
-    {
-      moveTree->setSelected(item, false);
-      moveTree->ensureItemVisible(item);
-    }
+    item->setSelected(false);
   }
 }
 
 osl::NumEffectState BoardAndListTabChild::getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves)
 {
-  MoveTreeItem *item = (MoveTreeItem *)moveTree->selectedItem();
+  QList<QTreeWidgetItem *> selected = moveTree->selectedItems();
+  if (selected.empty())
+    return initialState;
+
+  MoveTreeItem *item = (MoveTreeItem *)selected[0];
   if (item && item->getMove().isInvalid())
     return initialState;
   osl::stl::vector<osl::Move> movesOnTree;

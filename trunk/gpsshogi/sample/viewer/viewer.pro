@@ -23,7 +23,7 @@ LIBS += $$ADDITIONAL_LIBS
 
 CONFIG -= debug
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
-QT += qt3support xml network
+QT += xml network
 RESOURCES = viewer.qrc
 # FIXME
 FORMS += searchdialog4.ui kisendialog4.ui networkdialog4.ui \

@@ -27,6 +27,7 @@ PvModel::PvModel(const osl::NumEffectState &state,
   }
 }
 
+// TODO: odd evaluation value
 int PvModel::getRecordValue(const osl::search::SimpleHashRecord *r,
                             osl::Player turn)
 {
