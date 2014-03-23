@@ -1,51 +1,39 @@
 #ifndef _MOVE_TREE_H
 #define _MOVE_TREE_H
 #include "osl/move.h"
-#include <qglobal.h>
-#include <Q3ListView>
+#include <QTreeWidget>
 
 class MoveTreeItem;
 class QMenu;
 
-class MoveTree : public Q3ListView
+class MoveTree : public QTreeWidget
 {
 Q_OBJECT
 public:
-  MoveTree(QWidget *parent = 0) : Q3ListView(parent) {
-    setRootIsDecorated(true);
-  }
+  MoveTree(QWidget *parent = 0);
   virtual ~MoveTree();
 public slots:
   void expandBest();
-  void expandAll();
   void closeAll();
 signals:
   void moveGenerate();
 protected:
   void expandBestChildren(MoveTreeItem *item);
-  virtual void contextMenuEvent(QContextMenuEvent *);
+  void contextMenuEvent(QContextMenuEvent *event);
   virtual void buildContextMenu(QMenu *menu);
 };
 
-class MoveTreeItem : public Q3ListViewItem
+class MoveTreeItem : public QTreeWidgetItem
 {
   // Str1 must correspond to m.
 public:
-  MoveTreeItem(MoveTree *parent, osl::Move m,
-	       QString str1 = QString::null, QString str2 = QString::null,
-	       QString str3 = QString::null, QString str4 = QString::null,
-	       QString str5 = QString::null, QString str6 = QString::null,
-	       QString str7 = QString::null, QString str8 = QString::null)
-    : Q3ListViewItem(parent, str1, str2, str3, str4, str5, str6, str7, str8),
-      move(m) {
+  MoveTreeItem(MoveTree *parent, osl::Move m, const QString& s1 = "")
+    : QTreeWidgetItem(parent, QStringList(s1)), move(m), depth(1)
+  {
   }
-  MoveTreeItem(MoveTreeItem *parent, osl::Move m,
-	       QString str1 = QString::null, QString str2 = QString::null,
-	       QString str3 = QString::null, QString str4 = QString::null,
-	       QString str5 = QString::null, QString str6 = QString::null,
-	       QString str7 = QString::null, QString str8 = QString::null)
-    : Q3ListViewItem(parent, str1, str2, str3, str4, str5, str6, str7, str8),
-      move(m) {
+  MoveTreeItem(MoveTreeItem *parent, osl::Move m, const QString& s1 = "")
+    : QTreeWidgetItem(parent, QStringList(s1)), move(m), depth(parent->getDepth() + 1)
+  {
   }
   osl::Move getMove() const {
     return move;
@@ -53,9 +41,17 @@ public:
   virtual bool isBestMove() const {
     return true;
   }
-  int compare(Q3ListViewItem *i, int col, bool ascending) const;
+  virtual void setNextMove() = 0;
+  bool operator<(const QTreeWidgetItem& other) const;
+  int getDepth() const
+  {
+    return depth;
+  }
+protected:
+  virtual void setCellColor() = 0;
 private:
-  osl::Move move;
+  const osl::Move move;
+  const int depth;
 };
 
 #endif // _MOVE_TREE_H

@@ -19,6 +19,86 @@ static const bool show_side_nodes = false;
 
 using gpsshogi::gui::Util;
 
+class CheckMoveItem : public MoveTreeItem
+{
+public:
+  CheckMoveItem(CheckMoveViewer *parent, osl::Move move, int moves, 
+		const osl::checkmate::DfpnRecord& pr,
+		const osl::checkmate::DfpnRecord& mr, bool attack) :
+    MoveTreeItem(parent, move, move.isPass() ? "PASS" : Util::moveToString(move)),
+    numMoves(moves), parent_record(pr), record(mr), is_attack(attack), tree(parent), parent_item(0) {
+    setRecord();
+    setCellColor();
+  }
+  CheckMoveItem(CheckMoveItem *parent, osl::Move move, int moves,
+		const osl::checkmate::DfpnRecord& pr, 
+		const osl::checkmate::DfpnRecord& mr, bool attack) :
+    MoveTreeItem(parent, move, move.isPass() ? "PASS" : Util::moveToString(move)),
+    numMoves(moves), parent_record(pr), record(mr), is_attack(attack), tree(parent->tree), parent_item(parent) {
+    setRecord();
+    setCellColor();
+  }
+  bool isBestMove() const {
+    return numMoves >= 0;
+  }
+  int getNumMoves() const {
+    return numMoves;
+  }
+  bool operator<(const QTreeWidgetItem& other) const
+  {
+    const CheckMoveItem& item = (const CheckMoveItem&)other;
+    return numMoves > item.getNumMoves();
+  }
+  const osl::checkmate::DfpnRecord getRecord() const { return record; }
+  bool isAttack() const { return is_attack; }
+
+  static const QString proofString(const osl::checkmate::DfpnRecord record)
+  {
+    const int proof = record.proof_disproof.proof();
+    if (proof > osl::ProofDisproof::PROOF_LIMIT)
+      return QString("INF");
+    return QString::number(proof);
+  }
+  static const QString disproofString(const osl::checkmate::DfpnRecord record)
+  {
+    const int disproof = record.proof_disproof.disproof();
+    if (disproof > osl::ProofDisproof::DISPROOF_LIMIT)
+      return QString("INF");
+    return QString::number(disproof);
+  }
+private:
+  void setRecord()
+  {
+    setExpanded(true);
+    if (show_side_nodes) {
+      setText(1, proofString(record));
+      setText(2, disproofString(record));
+    }
+    for (int i=1; i<=2; ++i) {
+      setTextAlignment(i, Qt::AlignRight);
+    }
+  }
+public:
+  void getMovesToCurrent(osl::MoveVector& moves) 
+  {
+    CheckMoveItem *i = this;
+    while (i) {
+      moves.push_back(i->getMove());
+      i = i->parent_item;
+    }
+    std::reverse(moves.begin(), moves.end());
+  }
+  void setNextMove();
+protected:
+  void setCellColor();
+private:
+  int numMoves;
+  const osl::checkmate::DfpnRecord parent_record, record;
+  bool is_attack;
+  CheckMoveViewer *tree;
+  CheckMoveItem *parent_item;
+};
+
 namespace
 {
   template <class Parent>
@@ -41,7 +121,8 @@ namespace
       osl::checkmate::DfpnRecord child
 	= table.probe(key.newHashWithMove(best_move),
 		      osl::PieceStand(osl::WHITE,state).nextStand(osl::WHITE,best_move));
-      new CheckMoveItem(parent, best_move, solution_depth, record, child, true);
+      CheckMoveItem *item = new CheckMoveItem(parent, best_move, solution_depth, record, child, true);
+      item->setNextMove();
     }
 #if 0
     if (! show_side_nodes)
@@ -85,147 +166,62 @@ namespace
 	new_state.makeMove(*p);
 	solution_depth = depth_analyzer.depth(osl::HashKey(new_state), new_state, true)+1;
       }
-      new CheckMoveItem(parent, *p, solution_depth, record, child, false);
+      CheckMoveItem *item = new CheckMoveItem(parent, *p, solution_depth, record, child, false);
+      item->setNextMove();
     }
   }
 }
 
-class CheckMoveItem : public MoveTreeItem
+void CheckMoveItem::setNextMove()
 {
-public:
-  CheckMoveItem(CheckMoveViewer *parent, osl::Move move, int moves, 
-		const osl::checkmate::DfpnRecord& pr,
-		const osl::checkmate::DfpnRecord& mr, bool attack) :
-    MoveTreeItem(parent, move, move.isPass() ? "PASS" : Util::moveToString(move)),
-    numMoves(moves), parent_record(pr), record(mr), is_attack(attack), tree(parent), parent_item(0) {
-    setRecord();
-  }
-  CheckMoveItem(CheckMoveItem *parent, osl::Move move, int moves,
-		const osl::checkmate::DfpnRecord& pr, 
-		const osl::checkmate::DfpnRecord& mr, bool attack) :
-    MoveTreeItem(parent, move, move.isPass() ? "PASS" : Util::moveToString(move)),
-    numMoves(moves), parent_record(pr), record(mr), is_attack(attack), tree(parent->tree), parent_item(parent) {
-    setRecord();
-  }
-  bool isBestMove() const {
-    return numMoves >= 0;
-  }
-  int getNumMoves() const {
-    return numMoves;
-  }
-  int compare(Q3ListViewItem *i, int col, bool ascending) const {
-    CheckMoveItem *item = (CheckMoveItem *)i;
-    if (numMoves < item->getNumMoves())
-      return 1;
-    else if (numMoves > item->getNumMoves())
-      return -1;
+  if (!childCount())
+  {
+    treeWidget()->setUpdatesEnabled(false);
 
-    return MoveTreeItem::compare(i, col, ascending);
-  }
-  void setOpen(bool);
-  void paintCell(QPainter *p, const QPalette &cg,
-		 int column, int width, int align);
-
-  const osl::checkmate::DfpnRecord getRecord() const { return record; }
-  bool isAttack() const { return is_attack; }
-
-  static const QString proofString(const osl::checkmate::DfpnRecord record)
-  {
-    const int proof = record.proof_disproof.proof();
-    if (proof > osl::ProofDisproof::PROOF_LIMIT)
-      return QString("INF");
-    return QString::number(proof);
-  }
-  static const QString disproofString(const osl::checkmate::DfpnRecord record)
-  {
-    const int disproof = record.proof_disproof.disproof();
-    if (disproof > osl::ProofDisproof::DISPROOF_LIMIT)
-      return QString("INF");
-    return QString::number(disproof);
-  }
-private:
-  void setRecord()
-  {
-    setExpandable(true);
-    if (show_side_nodes) {
-      setText(1, proofString(record));
-      setText(2, disproofString(record));
-    }
-  }
-public:
-  void getMovesToCurrent(osl::MoveVector& moves) 
-  {
-    CheckMoveItem *i = this;
-    while (i) {
-      moves.push_back(i->getMove());
-      i = i->parent_item;
-    }
-    std::reverse(moves.begin(), moves.end());
-  }
-private:
-  int numMoves;
-  const osl::checkmate::DfpnRecord parent_record, record;
-  bool is_attack;
-  CheckMoveViewer *tree;
-  CheckMoveItem *parent_item;
-};
-
-void CheckMoveItem::setOpen(bool open)
-{
-  if (open && childCount() == 0)
-  {
     osl::MoveVector history;
     getMovesToCurrent(history);
     osl::NumEffectState state(tree->initialState());
     for (size_t i=0; i<history.size(); ++i)
       state.makeMove(history[i]);
 
-    if (depth() >= 256)
+    if (getDepth() >= 256)
     {
-      setExpandable(false);
+      setExpanded(false);
       return;
     }
-#if 0
-    // FIXME: sometimes, this makes some nodes disabled even after
-    // setUpdatesEnabled(true) called.
-    listView()->setUpdatesEnabled(false);
-#endif
+
     if (is_attack)
       addItemDefense(this, record, state, tree->getTable());
     else
       addItemAttack(this, record, state, tree->getTable());
-#if 0
-    listView()->setUpdatesEnabled(true);
-#endif
+
+    treeWidget()->setUpdatesEnabled(true);
   }
-  Q3ListViewItem::setOpen(open);
 }
 
-void CheckMoveItem::paintCell(QPainter *p, const QPalette &cg,
-			      int column, int width, int align)
+void CheckMoveItem::setCellColor()
 {
-  if (column == 0 && numMoves < 0)
+  static int column = 0;
+  if (numMoves < 0)
   {
-    QPalette color_group(cg);
-    QColor side_color("gray");
-    color_group.setColor(QPalette::Text, side_color);
-    MoveTreeItem::paintCell(p, color_group, column, width, align);
+    QBrush brush(foreground(column));
+    brush.setColor(QColor("gray"));
+    setForeground(column, brush);
   }
-  else
-    MoveTreeItem::paintCell(p, cg, column, width, align);
 }
 
 CheckMoveViewer::CheckMoveViewer(QWidget *parent)
   : MoveTree(parent)
 {
   setRootIsDecorated(true);
-  addColumn("Move");
+
+  QStringList headers;
+  headers << "Move";
   if (show_side_nodes) {
-    addColumn("proof");
-    addColumn("disproof");
-    setColumnAlignment(1, Qt::AlignRight);
-    setColumnAlignment(2, Qt::AlignRight);
+    headers << "proof" << "disproof";
   }
+  setColumnCount(headers.size());
+  setHeaderLabels(headers);
 }
 
 CheckMoveViewer::~CheckMoveViewer()
@@ -320,6 +316,7 @@ CheckMoveViewer::check_state CheckMoveViewer::analyze(const osl::state::NumEffec
 					      osl::Move::PASS(osl::alt(path.turn())), 
 					      0, osl::checkmate::DfpnRecord(), record, false);
       addItemAttack(item, record, state, *table);
+      item->setNextMove();
     }
   }
 
@@ -373,17 +370,21 @@ void CheckMoveViewer::showRecord(const osl::checkmate::DfpnRecord& /*record*/)
 
 void CheckMoveViewer::showRecord()
 {
-  CheckMoveItem *item = dynamic_cast<CheckMoveItem*>(selectedItem());
-  if (!item)
+  QList<QTreeWidgetItem *> selected = selectedItems();
+  if (selected.empty())
     return;
+
+  CheckMoveItem *item = (CheckMoveItem *)selected[0];
   showRecord(item->getRecord());
 }
 
 void CheckMoveViewer::showMoves()
 {
-  CheckMoveItem *item = dynamic_cast<CheckMoveItem*>(selectedItem());
-  if (!item)
+  QList<QTreeWidgetItem *> selected = selectedItems();
+  if (selected.empty())
     return;
+
+  CheckMoveItem *item = (CheckMoveItem *)selected[0];
 
   osl::MoveVector moves;
   item->getMovesToCurrent(moves);
@@ -399,9 +400,11 @@ void CheckMoveViewer::showMoves()
 
 void CheckMoveViewer::showMovesInKanji()
 {
-  CheckMoveItem *item = dynamic_cast<CheckMoveItem*>(selectedItem());
-  if (!item)
+  QList<QTreeWidgetItem *> selected = selectedItems();
+  if (selected.empty())
     return;
+
+  CheckMoveItem *item = (CheckMoveItem *)selected[0];
 
   osl::MoveVector moves;
   item->getMovesToCurrent(moves);
@@ -422,6 +425,8 @@ void CheckMoveViewer::showMovesInKanji()
 			   moves_text, QMessageBox::Ok);
 }
 
+
+
 CheckmateViewer::CheckmateViewer(QWidget *parent)
   : BoardAndListTabChild(parent)
 {
@@ -430,6 +435,10 @@ CheckmateViewer::CheckmateViewer(QWidget *parent)
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(board);
   mainLayout->addWidget(moveTree);
+
+
+  connect(moveTree, SIGNAL(itemExpanded(QTreeWidgetItem*)),
+          this, SLOT(expandMove(QTreeWidgetItem*)));
 
   init();
 }
@@ -441,6 +450,19 @@ bool CheckmateViewer::analyze(const osl::state::NumEffectState &state,
   board->setState(state);
   return ((CheckMoveViewer *)moveTree)->analyze(state, node_limit,
 						change_turn);
+}
+
+void CheckmateViewer::expandMove(QTreeWidgetItem *item)
+{
+  moveTree->setSortingEnabled(false);
+
+  for (int i=0; i<item->childCount(); ++i)
+  {
+    CheckMoveItem *c = (CheckMoveItem *)item->child(i);
+    c->setNextMove();
+  }
+
+  moveTree->setSortingEnabled(true);
 }
 // ;;; Local Variables:
 // ;;; mode:c++

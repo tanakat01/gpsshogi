@@ -155,24 +155,40 @@ openConnection()
 
   bool error = false;
   QString message;
-  
-  QString hostname_combined = hostname->text();
-  QRegExp host_re("^(.+):(.+)$");
- 
-  if (host_re.indexIn(hostname_combined) == -1)
+  QString host_str;
+  QString port_str = "4081";
+
+  if (hostname->text().isEmpty())
   {
     error = true;
-    message.append("Server should be given in host:port\n");
+    message.append(tr("Server should be given in host:port\n"));
+  }
+
+  if (!error)
+  {
+    const QStringList host_and_port = hostname->text().trimmed().split(":");
+    host_str = host_and_port[0];
+    if (host_and_port.size() == 2)
+    {
+      port_str = host_and_port[1];
+    }
+    else if (host_and_port.size() > 2)
+    {
+      error = true;
+      message.append(tr("Server should be given in host:port\n"));
+    }
   }
 
   QRegExp invalid_str("\\s|^$");
-  if (invalid_str.indexIn(username->text()) != -1)
+  if (!error &&
+      invalid_str.indexIn(username->text()) != -1)
   {
     error = true;
     message.append(tr("Invalid username %1\n").arg(username->text()));
   }
 
-  if (invalid_str.indexIn(password->text()) != -1)
+  if (!error &&
+      invalid_str.indexIn(password->text()) != -1)
   {
     error = true;
     message.append(tr("Invalid password\n"));
@@ -185,8 +201,6 @@ openConnection()
     return;
   }
 
-  QString host_str = host_re.cap(1);
-  QString port_str = host_re.cap(2);
   int port_num = port_str.toInt();
 
   info_text->append(tr("Trying %1 at port %2...")

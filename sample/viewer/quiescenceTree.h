@@ -27,6 +27,7 @@ protected:
   void contextMenuEvent(QContextMenuEvent *);
 private slots:
   void showRecord();
+  void expandMove(QTreeWidgetItem *item);
 private:
   void addItem(int depth, QuiescenceItem *parent,
 	       const osl::hash::HashKey& key, const osl::SimpleState&,

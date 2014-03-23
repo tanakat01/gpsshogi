@@ -6,12 +6,12 @@
 #include "osl/state/simpleState.h"
 #include "osl/stl/vector.h"
 #include <qdialog.h>
-#include <Q3ListView>
 #include <boost/scoped_ptr.hpp>
 
 class AnalyzeThread;
 class EvaluationGraph;
 class QLabel;
+class QTreeWidget;
 
 struct Result
 {
@@ -44,7 +44,7 @@ private:
 		 const osl::game_playing::GameState& state);
   boost::scoped_ptr<AnalyzeThread> thread;
   EvaluationGraph *graph;
-  Q3ListView *list;
+  QTreeWidget *list;
   QLabel *currentStatus;
   osl::stl::vector<Result> result;
   bool search;

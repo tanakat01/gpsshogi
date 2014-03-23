@@ -38,7 +38,8 @@ NetworkViewer(QWidget *parent)
   QObject::connect(networkClient, SIGNAL(chatReceived()),
 		   this, SIGNAL(chatReceived()));
 
-  QVBoxLayout *sideLayout = new QVBoxLayout(mainLayout);
+  QVBoxLayout *sideLayout = new QVBoxLayout(this);
+  mainLayout->addLayout(sideLayout);
 
   sideLayout->addWidget(networkClient);
 }

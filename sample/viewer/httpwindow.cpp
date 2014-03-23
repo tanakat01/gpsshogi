@@ -50,6 +50,12 @@ HttpWindow::HttpWindow(QWidget *parent, bool reload)
     setLayout(mainLayout);
 
     setWindowTitle(tr("HTTP"));
+    const QClipboard *clipboard = QApplication::clipboard();
+    const QString text = clipboard->text();
+    if (!text.isEmpty())
+    {
+      urlLineEdit->setText(text);
+    }
     urlLineEdit->setFocus();
     if (reload)
       downloadFile();
@@ -58,7 +64,7 @@ HttpWindow::HttpWindow(QWidget *parent, bool reload)
 void HttpWindow::downloadFile()
 {
     httpRequestAborted = false;
-    QUrl url(urlLineEdit->text());
+    const QUrl url(urlLineEdit->text());
     lastUrl = url.toString();
     QFileInfo fileInfo(url.path());
     fileName = fileInfo.fileName();

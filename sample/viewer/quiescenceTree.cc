@@ -29,30 +29,31 @@ class QuiescenceItem : public MoveTreeItem
 {
 public:
   QuiescenceItem(QuiescenceTree *parent, osl::Move m,
-		 bool bestMove,
-		 const osl::search::SimpleHashRecord *record,
-		 const osl::hash::HashKey& key,
-		 const osl::search::SimpleHashTable *table)
+                 bool _bestMove,
+                 const osl::search::SimpleHashRecord *_record,
+                 const osl::hash::HashKey& _key,
+                 const osl::search::SimpleHashTable *_table)
     : MoveTreeItem(parent, m),
-      bestMove(bestMove), record(record), key(key), table(table),
+      bestMove(_bestMove), record(_record), key(_key), table(_table),
       parent_item(0), tree(parent)
   {
     setUpText(m, record);
+    setCellColor();
   }
   QuiescenceItem(QuiescenceItem *parent, osl::Move m,
-		 bool bestMove,
-		 const osl::search::SimpleHashRecord *record,
-		 const osl::hash::HashKey& key,
-		 const osl::search::SimpleHashTable *table)
+		 bool _bestMove,
+		 const osl::search::SimpleHashRecord *_record,
+		 const osl::hash::HashKey& _key,
+		 const osl::search::SimpleHashTable *_table)
     : MoveTreeItem(parent, m),
-      bestMove(bestMove), record(record), key(key), table(table),
+      bestMove(_bestMove), record(_record), key(_key), table(_table),
       parent_item(parent), tree(parent->tree)
   {
     setUpText(m, record);
+    setCellColor();
   }
-  void paintCell(QPainter *p, const QPalette &cg,
-		 int column, int width, int align);
-  void setOpen(bool);
+  void setCellColor();
+  void setNextMove();
   bool isBestMove() const {
     return bestMove;
   }
@@ -83,22 +84,16 @@ private:
   QuiescenceTree *tree;
 };
 
-void QuiescenceItem::paintCell(QPainter *p, const QPalette &cg,
-			       int column, int width, int align)
+void QuiescenceItem::setCellColor()
 {
-  if (column == 0)
+  static int column = 0;
+
+  QBrush brush(foreground(column));
+  if (bestMove)
   {
-    QPalette colorGroup(cg);
-    QColor bestColor(colorGroup.text().color());
-    if (bestMove)
-    {
-      bestColor =  QColor("blue");
-    }
-    colorGroup.setColor(QPalette::Text, bestColor);
-    MoveTreeItem::paintCell(p, colorGroup, column, width, align);
+    brush.setColor(QColor("blue"));
   }
-  else
-    MoveTreeItem::paintCell(p, cg, column, width, align);
+  setForeground(column, brush);
 }
 
 void QuiescenceItem::setUpText(osl::Move move,
@@ -117,10 +112,13 @@ void QuiescenceItem::setUpText(osl::Move move,
   setText(column++, QString("%1").arg(record->qrecord.upperDepth()));
   setText(column++, staticValueType());
   setText(column++, staticValue());
+
+  for (int i=1; i<columnCount(); ++i) {
+    setTextAlignment(i, Qt::AlignRight);
+  }
 }
 
-const char *QuiescenceItem::
-staticValueType()
+const char *QuiescenceItem::staticValueType()
 {
   if (! record)
     return "*";
@@ -128,8 +126,7 @@ staticValueType()
     toString(record->qrecord.staticValueType());
 }
 
-QString QuiescenceItem::
-staticValue()
+QString QuiescenceItem::staticValue()
 {
   if (! record)
     return "*";
@@ -138,17 +135,11 @@ staticValue()
 	  : "*");
 }
 
-void QuiescenceItem::setOpen(bool open)
+void QuiescenceItem::setNextMove()
 {
-  if (open && depth() >= 32)
+  if (!childCount() && record)
   {
-    setExpandable(false);
-    return;
-  }
-
-  if (open && ! childCount() && record)
-  {
-    listView()->setUpdatesEnabled(false);
+    treeWidget()->setUpdatesEnabled(false);
 
     const osl::search::QuiescenceRecord& qrecord = record->qrecord;
     osl::MoveVector history, moves;
@@ -162,7 +153,6 @@ void QuiescenceItem::setOpen(bool open)
 
     for (size_t i = 0; i < moves.size(); i++)
     {
-      QuiescenceItem *item;
       const osl::Move move = moves[i];
       const osl::hash::HashKey newKey = key.newHashWithMove(move);
       const osl::search::SimpleHashRecord *newRecord = table->find(newKey);
@@ -170,36 +160,37 @@ void QuiescenceItem::setOpen(bool open)
       if (! newRecord) 
 	continue;
       
-      item = new QuiescenceItem(this, move,
-				qrecord.bestMove() == move,
-				newRecord,
-				newKey,
-				table);
-      item->setExpandable(hasChildAfterMove(state, *table, 
-					    newKey, move));
+      new QuiescenceItem(this,
+                         move,
+                         qrecord.bestMove() == move,
+                         newRecord,
+                         newKey,
+                         table);
     }
-    listView()->setUpdatesEnabled(true);
+    treeWidget()->setUpdatesEnabled(true);
   }
-  Q3ListViewItem::setOpen(open);
 }
 
 
+
 QuiescenceTree::QuiescenceTree(QWidget *parent)
   : MoveTree(parent)
 {
-  addColumn("Move");
-  addColumn("Lower Bound");
-  addColumn("Upper Bound");
-  addColumn("Lower Limit");
-  addColumn("Upper Limit");
-  addColumn("Static Value Type");
-  addColumn("Static Value");
-
-  for (int i = 1; i < columns(); i++)
+  setColumnCount(7);
+  setHeaderLabels(QStringList() << "Move" <<
+                                   "Lower Bound" <<
+                                   "Upper Bound" <<
+                                   "Lower Limit" <<
+                                   "Upper Limit" <<
+                                   "Static Value Type" <<
+                                   "Static Value");
+  for (int i = 1; i < columnCount(); i++)
   {
-    setColumnAlignment(i, Qt::AlignRight);
     setColumnWidth(i, columnWidth(i) / 2);
   }
+
+  connect(this, SIGNAL(itemExpanded(QTreeWidgetItem*)),
+          this, SLOT(expandMove(QTreeWidgetItem*)));
 }
 
 void QuiescenceTree::showRecord(const osl::hash::HashKey& key, 
@@ -259,8 +250,8 @@ void QuiescenceTree::addItem(int depth, QuiescenceItem *parent,
 				newRecord,
 				newKey,
 				table);
-    item->setExpandable(hasChildAfterMove(state, *table, 
-					  newKey, move));
+    item->setNextMove();
+    item->setExpanded(hasChildAfterMove(state, *table, newKey, move));
   }
 }
 
@@ -276,7 +267,10 @@ void QuiescenceTree::contextMenuEvent(QContextMenuEvent *event)
 
 void QuiescenceTree::showRecord()
 {
-  QuiescenceItem *item = (QuiescenceItem *) selectedItem();
+  QList<QTreeWidgetItem *> selected = selectedItems();
+  if (selected.empty())
+    return;
+  QuiescenceItem *item = (QuiescenceItem *)selected[0];
   if (!item || !item->getRecord())
     return;
 
@@ -286,6 +280,19 @@ void QuiescenceTree::showRecord()
   const std::string &record_string = oss.str();
   QMessageBox::information(this, "QuiescenceRecord Dump",
 			   QString(record_string.c_str()), QMessageBox::Ok);
+}
+
+void QuiescenceTree::expandMove(QTreeWidgetItem *item)
+{
+  setSortingEnabled(false);
+
+  for (int i=0; i<item->childCount(); ++i)
+  {
+    QuiescenceItem *c = (QuiescenceItem *)item->child(i);
+    c->setNextMove();
+  }
+
+  setSortingEnabled(true);
 }
 // ;;; Local Variables:
 // ;;; mode:c++

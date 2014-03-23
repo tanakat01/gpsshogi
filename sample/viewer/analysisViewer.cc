@@ -66,6 +66,7 @@ static void generateMoves(const osl::SimpleHashRecord *record,
   if (! record->inCheck())
     moves.push_back(osl::MoveLogProb(osl::Move::PASS(state.turn()), 200));
 }
+
 static bool hasChildAfterMove(const osl::SimpleState& state,
 			      const osl::search::SimpleHashTable& table,
 			      const osl::MoveStack& history,
@@ -80,8 +81,10 @@ static bool hasChildAfterMove(const osl::SimpleState& state,
   osl::MoveLogProbVector moves;
   generateMoves(child_record, child_state, new_history, moves);
   for (size_t i=0; i<moves.size(); ++i)
+  {
     if (table.find(child_key.newHashWithMove(moves[i].move())))
       return true;
+  }
   return false;
 }
 
@@ -113,30 +116,30 @@ class SearchMoveTreeItem : public MoveTreeItem
 {
 public:
   SearchMoveTreeItem(SearchMoveTree *parent, osl::Move m, int v,
-		     bool bestMove, int winState,
-		     const osl::search::SimpleHashRecord *record)
+		     bool _bestMove, int _winState,
+		     const osl::search::SimpleHashRecord *_record)
     : MoveTreeItem(parent, m),
-      value(v), bestMove(bestMove), winState(winState), record(record),
+      value(v), bestMove(_bestMove), winState(_winState), record(_record),
       parent_item(0), tree(parent)
   {
     setupText(m, v, record);
+    setCellColor();
   }
-  SearchMoveTreeItem(SearchMoveTreeItem *parent, osl::Move m, int v, bool bestMove,
-		     int winState,
-		     const osl::search::SimpleHashRecord *record)
+  SearchMoveTreeItem(SearchMoveTreeItem *parent, osl::Move m, int v,
+                     bool _bestMove, int _winState,
+                     const osl::search::SimpleHashRecord *_record)
     : MoveTreeItem(parent, m),
-      value(v), bestMove(bestMove), winState(winState), record(record),
+      value(v), bestMove(_bestMove), winState(_winState), record(_record),
       parent_item(parent), tree(parent->tree)
   {
     setupText(m, v, record);
+    setCellColor();
   }
-  void setOpen(bool);
+  void setNextMove();
   bool isBestMove() const {
     return bestMove;
   }
-  void paintCell(QPainter *p, const QPalette &cg,
-		 int column, int width, int align);
-  int compare(Q3ListViewItem *i, int col, bool ascending) const;
+  bool operator<(const QTreeWidgetItem& other) const;
   MoveTreeItem *bestChild() const;
   const osl::search::SimpleHashRecord *getRecord() const {
     return record;
@@ -151,6 +154,7 @@ public:
     std::reverse(moves.begin(), moves.end());
   }
 private:
+  void setCellColor();
   void setupText(osl::Move m, int v,
 		 const osl::search::SimpleHashRecord *record) {
     setText(0, Util::moveToString(m));
@@ -178,17 +182,10 @@ private:
       setText(5, record ? QString("%1").arg(record->lowerLimit()) : "*");
       setText(6, record ? QString("%1").arg(record->nodeCount()) : "");
     }
+    for (int i=1; i<columnCount(); ++i) {
+      setTextAlignment(i, Qt::AlignRight);
+    }
   }
-  int compareInt(int a, int b) const
-  {
-    if (a == b)
-      return 0;
-    else if (a < b)
-      return -1;
-    else
-      return 1;
-  }
-
   int value;
   bool bestMove;
   int winState;
@@ -201,16 +198,11 @@ public:
   static const int NO_CHECKMATE = 2;
 };
 
-void SearchMoveTreeItem::setOpen(bool open)
+void SearchMoveTreeItem::setNextMove()
 {
-  if (open && depth() >= 32)
+  if (!childCount() && record)
   {
-    setExpandable(false);
-    return;
-  }
-  if (open && ! childCount() && record)
-  {
-    listView()->setUpdatesEnabled(false);
+    treeWidget()->setUpdatesEnabled(false);
 
     osl::MoveVector history;
     getMovesToCurrent(history);
@@ -230,6 +222,10 @@ void SearchMoveTreeItem::setOpen(bool open)
     for (size_t i=0; i<moves.size(); ++i)
     {
       const osl::Move move = moves[i].move();
+      if (!move.isNormal())
+      {
+        continue;
+      }
       const osl::HashKey child_key = key.newHashWithMove(move);
       const osl::SimpleHashRecord *child_record = tree->getTable().find(child_key);
       if (record->threatmate().maybeThreatmate(move.player()) &&
@@ -248,106 +244,102 @@ void SearchMoveTreeItem::setOpen(bool open)
 	       child_record->bestMove().isNormal())
 	winState = CHECKMATE_LOSE;
 
-      SearchMoveTreeItem *item =
-	new SearchMoveTreeItem(this,
-			       move,
-			       moves[i].logProb(),
-			       move == record->bestMove().move(),
-			       winState,
-			       child_record);
-      if (child_record)
-	item->setExpandable(hasChildAfterMove(state, tree->getTable(), move_history, 
-					      child_key, child_record, move));
+      new SearchMoveTreeItem(this,
+                             move,
+                             moves[i].logProb(),
+                             move == record->bestMove().move(),
+                             winState,
+                             child_record);
     }
 
-    listView()->setUpdatesEnabled(true);
+    treeWidget()->setUpdatesEnabled(true);
   }
-  Q3ListViewItem::setOpen(open);
 }
 
-void SearchMoveTreeItem::paintCell(QPainter *p, const QPalette &cg,
-				   int column, int width, int align)
+
+void SearchMoveTreeItem::setCellColor()
 {
-  if (column == 0)
+  static int column = 0;
+  QBrush brush(foreground(column));
+  if (winState == CHECKMATE_WIN)
   {
-    QPalette colorGroup(cg);
-    QColor bestColor(colorGroup.text().color());
-    if (winState == CHECKMATE_WIN)
-    {
-      bestColor =  QColor("red");
-    }
-    else if (winState == CHECKMATE_LOSE)
-    {
-      bestColor = QColor("gray");
-    }
-    else if (record 
-	     && (record->threatmate().maybeThreatmate(osl::BLACK)
-		 || record->threatmate().maybeThreatmate(osl::WHITE)))
-    {
-      bestColor = QColor("purple");
-    }
-    else if (bestMove)
-    {
-      bestColor =  QColor("blue");
-    }
-    colorGroup.setColor(QPalette::Text, bestColor);
-    Q3ListViewItem::paintCell(p, colorGroup, column, width, align);
+    brush.setColor(QColor("red"));
   }
-  else
-    Q3ListViewItem::paintCell(p, cg, column, width, align);
+  else if (winState == CHECKMATE_LOSE)
+  {
+    brush.setColor(QColor("gray"));
+  }
+  else if (record 
+           && (record->threatmate().maybeThreatmate(osl::BLACK)
+               || record->threatmate().maybeThreatmate(osl::WHITE)))
+  {
+    brush.setColor(QColor("purple"));
+  }
+  else if (bestMove)
+  {
+    brush.setColor(QColor("blue"));
+  }
+  setForeground(column, brush);
 }
 
-int SearchMoveTreeItem::compare(Q3ListViewItem *i, int col, bool ascending) const
+bool SearchMoveTreeItem::operator<(const QTreeWidgetItem& other) const
 {
-  if (col == 0 && isBestMove())
-    return -1;
-  else if (col == 0 && ((SearchMoveTreeItem *)i)->isBestMove())
-    return 1;
-  else if (col == 2)
+  const int col = treeWidget()->sortColumn();
+  const SearchMoveTreeItem& item = (const SearchMoveTreeItem&)other;
+
+  if (col == 0)
   {
-    SearchMoveTreeItem *item = (SearchMoveTreeItem *)i;
-    if (!record || !item || !item->getRecord())
-      return MoveTreeItem::compare(i, col, ascending);
-    return compareInt(record->lowerBound(), item->getRecord()->lowerBound());
-  }
-  else if (col == 3)
-  {
-    SearchMoveTreeItem *item = (SearchMoveTreeItem *)i;
-    if (!record || !item || !item->getRecord())
-      return MoveTreeItem::compare(i, col, ascending);
-    return compareInt(record->upperBound(), item->getRecord()->upperBound());
-  }
-  else if (col == 4)
-  {
-    SearchMoveTreeItem *item = (SearchMoveTreeItem *)i;
-    if (!record || !item || !item->getRecord())
-      return MoveTreeItem::compare(i, col, ascending);
-    return compareInt(record->lowerLimit(), item->getRecord()->lowerLimit());
-  }
-  else if (col == 5)
-  {
-    SearchMoveTreeItem *item = (SearchMoveTreeItem *)i;
-    if (!record || !item || !item->getRecord())
-      return MoveTreeItem::compare(i, col, ascending);
-    return compareInt(record->upperLimit(), item->getRecord()->upperLimit());
+    if (isBestMove())
+    {
+      return true;
+    }
+    else if (item.isBestMove())
+    {
+      return false;
+    }
+    else
+    {
+      return MoveTreeItem::operator<(other);
+    }
   }
   else
-    return MoveTreeItem::compare(i, col, ascending);
+  {
+    bool b1 = true;
+    const int i1 = text(col).toInt(&b1); // true for integer
+    bool b2 = true;
+    const int i2 = item.text(col).toInt(&b2);
+    if (b1 && b2)
+    {
+      return i1 < i2;
+    }
+    else if (!b1 && !b2)
+    {
+      return text(col) < item.text(col);
+
+    }
+    else if (b1)
+    {
+      return true;
+    }
+    else
+    {
+      return false;
+    }
+  }
 }
 
 SearchMoveTree::SearchMoveTree(QWidget *parent)
   : MoveTree(parent)
 {
-  addColumn("Move");
-  addColumn("Probability");
-  addColumn("Lower Bound");
-  addColumn("Upper Bound");
-  addColumn("Lower Limit");
-  addColumn("Upper Limit");
-  addColumn("Node Count");
-  for (int i = 1; i < columns(); i++)
-  {
-    setColumnAlignment(i, Qt::AlignRight);
+  setColumnCount(7);
+  setHeaderLabels(QStringList() << "Move" <<
+                                   "Probability" <<
+                                   "Lower Bound" <<
+                                   "Upper Bound" <<
+                                   "Lower Limit" <<
+                                   "Upper Limit" <<
+                                   "Node Count");
+  for (int i = 1; i < columnCount(); i++) {
     setColumnWidth(i, columnWidth(i) / 2);
   }
 }
@@ -368,6 +360,8 @@ void SearchMoveTree::addRecord(const osl::state::SimpleState& state,
 void SearchMoveTree::addRootItem(const osl::search::SimpleHashRecord *root_record, 
 				 const osl::MoveStack& history)
 {
+  setSortingEnabled(false);
+
   osl::MoveLogProbVector moves;
   generateMoves(root_record, initial_state, history, moves);
   const osl::HashKey key(initial_state);
@@ -387,24 +381,29 @@ void SearchMoveTree::addRootItem(const osl::search::SimpleHashRecord *root_recor
 	     record->bestMove().isPass())
       winState = SearchMoveTreeItem::CHECKMATE_LOSE;
 
-    Q3ListViewItem *item =
-      new SearchMoveTreeItem(this,
-			     moves[i].move(),
-			     moves[i].logProb(),
-			     moves[i].move() == root_record->bestMove().move(),
-			     winState,
-			     record);
+    SearchMoveTreeItem *item = new SearchMoveTreeItem(this,
+                                  moves[i].move(),
+                                  moves[i].logProb(),
+                                  moves[i].move() == root_record->bestMove().move(),
+                                  winState,
+                                  record);
     if (record && hasChildAfterMove(initial_state, *table, history, 
 				    child_key, record, moves[i].move()))
-      item->setExpandable(true);
+    {
+      item->setNextMove();
+    }
   }
+
+  setSortingEnabled(true);
 }
 
 void SearchMoveTree::showQuiescenceRecord()
 {
-  SearchMoveTreeItem *item = (SearchMoveTreeItem *) selectedItem();
-  if (!item)
+  QList<QTreeWidgetItem *> selected = selectedItems();
+  if (selected.empty())
     return;
+
+  SearchMoveTreeItem *item = (SearchMoveTreeItem *)selected[0];
 
   osl::stl::vector<osl::Move> moves;
   for (; item; item = (SearchMoveTreeItem *)item->parent())
@@ -427,7 +426,11 @@ void SearchMoveTree::showQuiescenceRecord()
 
 void SearchMoveTree::showRecord()
 {
-  SearchMoveTreeItem *item = (SearchMoveTreeItem *) selectedItem();
+  QList<QTreeWidgetItem *> selected = selectedItems();
+  if (selected.empty())
+    return;
+
+  SearchMoveTreeItem *item = (SearchMoveTreeItem *)selected[0];
   if (!item || !item->getRecord())
     return;
 
@@ -441,9 +444,11 @@ void SearchMoveTree::showRecord()
 
 void SearchMoveTree::showMoves()
 {
-  SearchMoveTreeItem *item = (SearchMoveTreeItem *) selectedItem();
-  if (!item)
+  QList<QTreeWidgetItem *> selected = selectedItems();
+  if (selected.empty())
     return;
+
+  SearchMoveTreeItem *item = (SearchMoveTreeItem *)selected[0];
 
   osl::MoveVector moves;
   item->getMovesToCurrent(moves);
@@ -459,9 +464,11 @@ void SearchMoveTree::showMoves()
 
 void SearchMoveTree::showMovesInKanji()
 {
-  SearchMoveTreeItem *item = (SearchMoveTreeItem *) selectedItem();
-  if (!item)
+  QList<QTreeWidgetItem *> selected = selectedItems();
+  if (selected.empty())
     return;
+
+  SearchMoveTreeItem *item = (SearchMoveTreeItem *)selected[0];
 
   osl::MoveVector moves;
   item->getMovesToCurrent(moves);
@@ -484,9 +491,11 @@ void SearchMoveTree::showMovesInKanji()
 
 void SearchMoveTree::showSubtree()
 {
-  SearchMoveTreeItem *item = (SearchMoveTreeItem *) selectedItem();
-  if (!item)
+  QList<QTreeWidgetItem *> selected = selectedItems();
+  if (selected.empty())
     return;
+
+  SearchMoveTreeItem *item = (SearchMoveTreeItem *)selected[0];
 
   osl::stl::vector<osl::Move> moves;
   for (; item; item = (SearchMoveTreeItem *)item->parent())
@@ -523,7 +532,7 @@ void SearchMoveTree::showSubtree()
 void SearchMoveTree::buildContextMenu(QMenu *menu)
 {
   MoveTree::buildContextMenu(menu);
-  menu->insertSeparator();
+  menu->addSeparator();
   QAction *showQRecordAction = new QAction(tr("Show Quiescence Record"), this);
   menu->addAction(showQRecordAction);
   connect(showQRecordAction, SIGNAL(activated()),
@@ -534,7 +543,7 @@ void SearchMoveTree::buildContextMenu(QMenu *menu)
   connect(showTreeAction, SIGNAL(activated()),
 	  this, SLOT(showSubtree()));
 
-  menu->insertSeparator();
+  menu->addSeparator();
   QAction *showRecordAction = new QAction(tr("Dump Record Data"), this);
   menu->addAction(showRecordAction);
   connect(showRecordAction, SIGNAL(activated()),
@@ -602,8 +611,8 @@ AnalysisViewer::AnalysisViewer(QWidget *parent)
 
   connect(pvView, SIGNAL(doubleClicked(const QModelIndex &)),
           this, SLOT(openMoves(const QModelIndex &)));
-  connect(board, SIGNAL(statusChanged()),
-	  this, SLOT(notifyState()));
+  connect(moveTree, SIGNAL(itemExpanded(QTreeWidgetItem*)),
+          this, SLOT(expandMove(QTreeWidgetItem*)));
 
   init();
 }
@@ -776,7 +785,11 @@ int AnalysisViewer::getRecordValue(const osl::search::SimpleHashRecord *r,
 
 const osl::search::SimpleHashRecord *AnalysisViewer::selectedRecord()
 {
-  SearchMoveTreeItem *item = (SearchMoveTreeItem *)moveTree->selectedItem();
+  QList<QTreeWidgetItem *> selected = moveTree->selectedItems();
+  if (selected.empty())
+    return 0;
+
+  SearchMoveTreeItem *item = (SearchMoveTreeItem *)selected[0];
   if (item)
   {
     return item->getRecord();
@@ -785,19 +798,18 @@ const osl::search::SimpleHashRecord *AnalysisViewer::selectedRecord()
   return 0;
 }
 
-void AnalysisViewer::openMoves(const QModelIndex &index)
+void AnalysisViewer::openMoves(const QModelIndex & index)
 {
   QVariant v = sortedPvModel->data(index, PvModel::FirstMoveRole);
   osl::Move move = osl::Move::makeDirect(v.toInt());
 
-  for (SearchMoveTreeItem *child = (SearchMoveTreeItem *)moveTree->firstChild();
-       child; child = (SearchMoveTreeItem *)child->nextSibling())
-  {
+  for (int i=0; i < moveTree->topLevelItemCount(); ++i) {
+    SearchMoveTreeItem *child = (SearchMoveTreeItem *)moveTree->topLevelItem(i);
     if (child->getMove() == move)
     {
-      moveTree->setSelected(child, true);
+      child->setSelected(true);
       moveTree->expandBest();
-      moveTree->ensureItemVisible(child);
+      moveTree->scrollToItem(child);
       return;
     }
   }
@@ -828,6 +840,19 @@ int AnalysisViewer::getLimit()
   }
   else
     return 1000;
+}
+
+void AnalysisViewer::expandMove(QTreeWidgetItem *item)
+{
+  moveTree->setSortingEnabled(false);
+
+  for (int i=0; i<item->childCount(); ++i)
+  {
+    SearchMoveTreeItem *c = (SearchMoveTreeItem *)item->child(i);
+    c->setNextMove();
+  }
+
+  moveTree->setSortingEnabled(true);
 }
 
 // ;;; Local Variables:
