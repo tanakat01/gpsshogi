@@ -1,7 +1,11 @@
 #include "copyLabel.h"
 
 #include <qclipboard.h>
-#include <QtGui>
+#if QT_VERSION >= 0x050000
+#  include <QtWidgets>
+#else
+#  include <QtGui>
+#endif
 #include <qapplication.h>
 #include <cmath>
 
@@ -12,7 +16,7 @@ void CopyLabel::contextMenuEvent(QContextMenuEvent *e)
 
   QMenu menu(this);
   QAction *copyAction = new QAction("&Copy", this);
-  connect(copyAction, SIGNAL(activated()),
+  connect(copyAction, SIGNAL(triggered()),
           this, SLOT(copy()));
   menu.addAction(copyAction);
   menu.exec(e->globalPos());

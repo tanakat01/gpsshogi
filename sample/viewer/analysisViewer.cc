@@ -23,7 +23,11 @@
 #include "gpsshogi/gui/util.h"
 #include "gpsshogi/gui/board.h"
 
-#include <QtGui>
+#if QT_VERSION >= 0x050000
+#  include <QtWidgets>
+#else
+#  include <QtGui>
+#endif
 #include <qlayout.h>
 #include <qlistview.h>
 #include <qspinbox.h>
@@ -535,29 +539,29 @@ void SearchMoveTree::buildContextMenu(QMenu *menu)
   menu->addSeparator();
   QAction *showQRecordAction = new QAction(tr("Show Quiescence Record"), this);
   menu->addAction(showQRecordAction);
-  connect(showQRecordAction, SIGNAL(activated()),
+  connect(showQRecordAction, SIGNAL(triggered()),
 	  this, SLOT(showQuiescenceRecord()));
 
   QAction *showTreeAction = new QAction(tr("Show This Subtree"), this);
   menu->addAction(showTreeAction);
-  connect(showTreeAction, SIGNAL(activated()),
+  connect(showTreeAction, SIGNAL(triggered()),
 	  this, SLOT(showSubtree()));
 
   menu->addSeparator();
   QAction *showRecordAction = new QAction(tr("Dump Record Data"), this);
   menu->addAction(showRecordAction);
-  connect(showRecordAction, SIGNAL(activated()),
+  connect(showRecordAction, SIGNAL(triggered()),
 	  this, SLOT(showRecord()));
 
   QAction *showMovesAction = new QAction(tr("Show moves to this node"), this);
   menu->addAction(showMovesAction);
-  connect(showMovesAction, SIGNAL(activated()),
+  connect(showMovesAction, SIGNAL(triggered()),
 	  this, SLOT(showMoves()));
 
   QAction *showMovesInKanjiAction =
     new QAction(tr("Show moves to this node in Kanji"), this);
   menu->addAction(showMovesInKanjiAction);
-  connect(showMovesInKanjiAction, SIGNAL(activated()),
+  connect(showMovesInKanjiAction, SIGNAL(triggered()),
 	  this, SLOT(showMovesInKanji()));
 }
 

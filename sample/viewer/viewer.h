@@ -109,8 +109,8 @@ public slots:
   void showProgressDebug();
 private slots:
   void closeTab();
-  void notifyOrientation(QWidget *widget);
-  void notifyEffect(QWidget *widget);
+  void notifyOrientation(int index);
+  void notifyEffect(int index);
   void chatReceived();
   void chatDisplayed();
 private:

@@ -6,7 +6,11 @@
 
 #include "gpsshogi/gui/util.h"
 
-#include <QtGui>
+#if QT_VERSION >= 0x050000
+#  include <QtWidgets>
+#else
+#  include <QtGui>
+#endif
 #include <qmessagebox.h>
 #include <sstream>
 
@@ -260,7 +264,7 @@ void QuiescenceTree::contextMenuEvent(QContextMenuEvent *event)
   QMenu menu(this);
   QAction *showRecordAction = new QAction(tr("Dump Record Data"), this);
   menu.addAction(showRecordAction);
-  connect(showRecordAction, SIGNAL(activated()),
+  connect(showRecordAction, SIGNAL(triggered()),
 	  this, SLOT(showRecord()));
   menu.exec(event->globalPos());
 }
