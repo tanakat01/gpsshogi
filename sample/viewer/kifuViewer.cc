@@ -222,7 +222,11 @@ void KifuViewer::updateTime()
 
   timeView->resizeColumnsToContents();
   timeView->resizeRowsToContents();
+#if QT_VERSION >= 0x050000
+  timeView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+#else
   timeView->horizontalHeader()->setResizeMode(QHeaderView::Stretch);
+#endif
 
   moveInfoView->clear();
   commentView->clear();
