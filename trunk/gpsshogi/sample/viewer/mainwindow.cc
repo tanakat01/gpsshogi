@@ -19,55 +19,55 @@ MainWindow::MainWindow(QWidget *parent)
   viewer = new Viewer(this);
   setCentralWidget(viewer);
   resize(QSize(1000, 600));
-  for (int i = 0; i < qApp->argc(); i++)
+  for (int i = 0; i < qApp->arguments().size(); i++)
   {
-    if (strcmp("-csa", qApp->argv()[i]) == 0)
+    if (qApp->arguments()[i] == "-csa")
     {
-      if (i + 1 < qApp->argc() && qApp->argv()[i + 1][0] != '-')
+      if (i + 1 < qApp->arguments().size() && qApp->arguments()[i + 1][0] != '-')
       {
-	const QString fileName(qApp->argv()[i + 1]);
+	const QString fileName(qApp->arguments()[i + 1]);
 	viewer->open(fileName);
       }
-      if (i + 2 < qApp->argc() && qApp->argv()[i + 2][0] != '-')
+      if (i + 2 < qApp->arguments().size() && qApp->arguments()[i + 2][0] != '-')
       {
 	bool ok;
-	int index = QString(qApp->argv()[i + 2]).toInt(&ok);
+	int index = QString(qApp->arguments()[i + 2]).toInt(&ok);
 	if (ok)
 	  viewer->moveTo(index - 1);
       }
     }
-    else if (strcmp("-kisen", qApp->argv()[i]) == 0)
+    else if (qApp->arguments()[i] == "-kisen")
     {
-      if (i + 2 < qApp->argc() && qApp->argv()[i + 2][0] != '-')
+      if (i + 2 < qApp->arguments().size() && qApp->arguments()[i + 2][0] != '-')
       {
-	const QString fileName(qApp->argv()[i + 1]);
+	const QString fileName(qApp->arguments()[i + 1]);
 	bool ok;
-	int index = QString(qApp->argv()[i + 2]).toInt(&ok);
+	int index = QString(qApp->arguments()[i + 2]).toInt(&ok);
 	if (ok)
 	  viewer->open(fileName, index);
       }
     }
-    else if (strcmp("-kif", qApp->argv()[i]) == 0)
+    else if (qApp->arguments()[i] == "-kif")
     {
-      if (i + 1 < qApp->argc() && qApp->argv()[i + 1][0] != '-')
+      if (i + 1 < qApp->arguments().size() && qApp->arguments()[i + 1][0] != '-')
       {
-	const QString fileName(qApp->argv()[i + 1]);
+	const QString fileName(qApp->arguments()[i + 1]);
 	viewer->openKakinoki(fileName);
       }
     }
-    else if (strcmp("-usi", qApp->argv()[i]) == 0)
+    else if (qApp->arguments()[i] == "-usi")
     {
-      if (i + 1 < qApp->argc() && qApp->argv()[i + 1][0] != '-')
+      if (i + 1 < qApp->arguments().size() && qApp->arguments()[i + 1][0] != '-')
       {
-	const QString fileName(qApp->argv()[i + 1]);
+	const QString fileName(qApp->arguments()[i + 1]);
 	viewer->openUsi(fileName);
       }
     }
-    else if (strcmp("-url", qApp->argv()[i]) == 0)
+    else if (qApp->arguments()[i] == "-url")
     {
-      if (i + 1 < qApp->argc() && qApp->argv()[i + 1][0] != '-')
+      if (i + 1 < qApp->arguments().size() && qApp->arguments()[i + 1][0] != '-')
       {
-	HttpWindow::setLastUrl(qApp->argv()[i + 1]);
+	HttpWindow::setLastUrl(qApp->arguments()[i + 1]);
 	viewer->reloadUrl();
       }
     }
@@ -76,41 +76,41 @@ MainWindow::MainWindow(QWidget *parent)
   QMenu *fileMenu = menuBar()->addMenu(tr("&File"));
   QAction *openAction = new QAction(tr("&Open"), this);
   openAction->setShortcut(tr("Ctrl+o"));
-  connect(openAction, SIGNAL(activated()), viewer, SLOT(open()));
+  connect(openAction, SIGNAL(triggered()), viewer, SLOT(open()));
   fileMenu->addAction(openAction);
 
   QAction *nextAction = new QAction(tr("Open &Next"), this);
-  connect(nextAction, SIGNAL(activated()), viewer, SLOT(nextFile()));
+  connect(nextAction, SIGNAL(triggered()), viewer, SLOT(nextFile()));
   fileMenu->addAction(nextAction);
 
   QAction *prevAction = new QAction(tr("Open &Previous"), this);
-  connect(prevAction, SIGNAL(activated()), viewer, SLOT(prevFile()));
+  connect(prevAction, SIGNAL(triggered()), viewer, SLOT(prevFile()));
   fileMenu->addAction(prevAction);
 
   QAction *urlAction = new QAction(tr("Open &Url"), this);
   urlAction->setShortcut(tr("Ctrl+u"));
-  connect(urlAction, SIGNAL(activated()), viewer, SLOT(openUrl()));
+  connect(urlAction, SIGNAL(triggered()), viewer, SLOT(openUrl()));
   fileMenu->addAction(urlAction);
 
   QAction *reloadUrlAction = new QAction(tr("&Reload Url"), this);
   reloadUrlAction->setShortcut(tr("Ctrl+r"));
-  connect(reloadUrlAction, SIGNAL(activated()), viewer, SLOT(reloadUrl()));
+  connect(reloadUrlAction, SIGNAL(triggered()), viewer, SLOT(reloadUrl()));
   fileMenu->addAction(reloadUrlAction);
 
   QAction *hirateAction = new QAction(tr("&Hirate"), this);
-  connect(hirateAction, SIGNAL(activated()), viewer, SLOT(hirate()));
+  connect(hirateAction, SIGNAL(triggered()), viewer, SLOT(hirate()));
   fileMenu->addAction(hirateAction);
 
   QAction *networkAction = new QAction(tr("Open Network &Connection"), this);
-  connect(networkAction, SIGNAL(activated()), viewer, SLOT(network()));
+  connect(networkAction, SIGNAL(triggered()), viewer, SLOT(network()));
   fileMenu->addAction(networkAction);
 
   QAction *viewAction = new QAction(tr("&View"), this);
-  connect(viewAction, SIGNAL(activated()), viewer, SLOT(view()));
+  connect(viewAction, SIGNAL(triggered()), viewer, SLOT(view()));
   fileMenu->addAction(viewAction);
 
   QAction *viewInNewTabAction = new QAction(tr("View In New &Tab"), this);
-  connect(viewInNewTabAction, SIGNAL(activated()), viewer, SLOT(viewInNewTab()));
+  connect(viewInNewTabAction, SIGNAL(triggered()), viewer, SLOT(viewInNewTab()));
   fileMenu->addAction(viewInNewTabAction);
 
   QAction *watchFileAction = new QAction(tr("&Watch File"), this);
@@ -119,127 +119,127 @@ MainWindow::MainWindow(QWidget *parent)
   fileMenu->addAction(watchFileAction);
 
   QAction *saveToAction = new QAction(tr("Save &Moves To Now"), this);
-  connect(saveToAction, SIGNAL(activated()), viewer, SLOT(saveMovesToCurrent()));
+  connect(saveToAction, SIGNAL(triggered()), viewer, SLOT(saveMovesToCurrent()));
   fileMenu->addAction(saveToAction);
 
   QAction *autoSaveMovesAction = new QAction(tr("&Auto Save Moves..."), this);
-  connect(autoSaveMovesAction, SIGNAL(activated()), viewer, SLOT(autoSaveMoves()));
+  connect(autoSaveMovesAction, SIGNAL(triggered()), viewer, SLOT(autoSaveMoves()));
   fileMenu->addAction(autoSaveMovesAction);
   autoSaveMovesAction->setWhatsThis(tr("Select a file where moves played in the Kifu viewer are saved automatically."));
 
   QAction *exportAction = new QAction(tr("&Export"), this);
-  connect(exportAction, SIGNAL(activated()), viewer, SLOT(exportCurrent()));
+  connect(exportAction, SIGNAL(triggered()), viewer, SLOT(exportCurrent()));
   fileMenu->addAction(exportAction);
 
   QAction *exitAction = new QAction(tr("&Quit"), this);
   exitAction->setShortcut(tr("Ctrl+q"));
-  connect(exitAction, SIGNAL(activated()), qApp, SLOT(quit()));
+  connect(exitAction, SIGNAL(triggered()), qApp, SLOT(quit()));
   fileMenu->addAction(exitAction);
 
   QMenu *editMenu = menuBar()->addMenu(tr("&Edit"));
   QAction *copyAction = new QAction(tr("&Copy"), this);
   copyAction->setShortcut(tr("Ctrl+c"));
-  connect(copyAction, SIGNAL(activated()), viewer, SLOT(copy()));
+  connect(copyAction, SIGNAL(triggered()), viewer, SLOT(copy()));
   editMenu->addAction(copyAction);
 
   QAction *copyBoardAndMovesAction =
     new QAction(tr("Copy &Board and Moves"), this);
-  connect(copyBoardAndMovesAction, SIGNAL(activated()),
+  connect(copyBoardAndMovesAction, SIGNAL(triggered()),
 	  viewer, SLOT(copyBoardAndMoves()));
   editMenu->addAction(copyBoardAndMovesAction);
 
   QAction *copyUsiAction = new QAction(tr("Copy &USI"), this);
-  connect(copyUsiAction, SIGNAL(activated()), viewer, SLOT(copyUsi()));
+  connect(copyUsiAction, SIGNAL(triggered()), viewer, SLOT(copyUsi()));
   editMenu->addAction(copyUsiAction);
 
   QAction *copyBoardAndMovesUsiAction =
     new QAction(tr("Copy Board and Moves USI"), this);
-  connect(copyBoardAndMovesUsiAction, SIGNAL(activated()),
+  connect(copyBoardAndMovesUsiAction, SIGNAL(triggered()),
 	  viewer, SLOT(copyBoardAndMovesUsi()));
   editMenu->addAction(copyBoardAndMovesUsiAction);
 
   QAction *pasteAction = new QAction(tr("&Paste"), this);
   pasteAction->setShortcut(tr("Ctrl+v"));
-  connect(pasteAction, SIGNAL(activated()), viewer, SLOT(paste()));
+  connect(pasteAction, SIGNAL(triggered()), viewer, SLOT(paste()));
   editMenu->addAction(pasteAction);
 
   editMenu->addSeparator();
 
   QAction *editStateAction = new QAction(tr("Edit B&oard"), this);
-  connect(editStateAction, SIGNAL(activated()),
+  connect(editStateAction, SIGNAL(triggered()),
 	  viewer, SLOT(editState()));
   editMenu->addAction(editStateAction);
 
   QMenu *goMenu = menuBar()->addMenu(tr("&Go"));
 
   QAction *initialAction = new QAction(tr("&Initial State"), this);
-  connect(initialAction, SIGNAL(activated()), viewer, SLOT(toInitialState()));
+  connect(initialAction, SIGNAL(triggered()), viewer, SLOT(toInitialState()));
   initialAction->setIcon(loadPixmap("beginning.png"));
   goMenu->addAction(initialAction);
 
   QAction *forwardAction = new QAction(tr("&Forward"), this);
   forwardAction->setShortcut(tr("Ctrl+f"));
   forwardAction->setIcon(loadPixmap("forward.png"));
-  connect(forwardAction, SIGNAL(activated()), viewer, SLOT(forward()));
+  connect(forwardAction, SIGNAL(triggered()), viewer, SLOT(forward()));
   goMenu->addAction(forwardAction);
 
   QAction *backAction = new QAction(tr("&Backward"), this);
   backAction->setShortcut(tr("Ctrl+b"));
   backAction->setIcon(loadPixmap("backward.png"));
-  connect(backAction, SIGNAL(activated()), viewer, SLOT(backward()));
+  connect(backAction, SIGNAL(triggered()), viewer, SLOT(backward()));
   goMenu->addAction(backAction);
 
   QAction *lastAction = new QAction(tr("&Last"), this);
   lastAction->setIcon(loadPixmap("end.png"));
-  connect(lastAction, SIGNAL(activated()), viewer, SLOT(toLastState()));
+  connect(lastAction, SIGNAL(triggered()), viewer, SLOT(toLastState()));
   goMenu->addAction(lastAction);
 
   QMenu *analysisMenu = menuBar()->addMenu(tr("&Analyze"));
 
   QAction *analyzeAction = new QAction(tr("&Search"), this);
-  connect(analyzeAction, SIGNAL(activated()), viewer, SLOT(analyze()));
+  connect(analyzeAction, SIGNAL(triggered()), viewer, SLOT(analyze()));
   analysisMenu->addAction(analyzeAction);
 
   QAction *analyzeInNewTabAction = new QAction(tr("Search In New &Tab"), this);
-  connect(analyzeInNewTabAction, SIGNAL(activated()), viewer,
+  connect(analyzeInNewTabAction, SIGNAL(triggered()), viewer,
 	  SLOT(analyzeInNewTab()));
   analysisMenu->addAction(analyzeInNewTabAction);
   QAction *checkmateAction = new QAction(tr("&Checkmate Search"), this);
-  connect(checkmateAction, SIGNAL(activated()), viewer, SLOT(checkmateSearch()));
+  connect(checkmateAction, SIGNAL(triggered()), viewer, SLOT(checkmateSearch()));
   analysisMenu->addAction(checkmateAction);
 
   QAction *altCheckmateAction = new QAction(tr("C&heckmate Search (alt)"), this);
-  connect(altCheckmateAction, SIGNAL(activated()), viewer, SLOT(altCheckmateSearch()));
+  connect(altCheckmateAction, SIGNAL(triggered()), viewer, SLOT(altCheckmateSearch()));
   analysisMenu->addAction(altCheckmateAction);
 
 #ifndef OSL_PUBLIC_RELEASE
   QAction *quiescenceHalfAction = new QAction(tr("Q&uiescence Search Half Depth"), this);
-  connect(quiescenceHalfAction, SIGNAL(activated()), viewer, SLOT(quiescenceSearchHalf()));
+  connect(quiescenceHalfAction, SIGNAL(triggered()), viewer, SLOT(quiescenceSearchHalf()));
   analysisMenu->addAction(quiescenceHalfAction);
 
   analysisMenu->addSeparator();
 
   QAction *moveGenerateAction = new QAction(tr("Show &Moves"), this);
-  connect(moveGenerateAction, SIGNAL(activated()), viewer, SLOT(moveGenerateDialog()));
+  connect(moveGenerateAction, SIGNAL(triggered()), viewer, SLOT(moveGenerateDialog()));
   analysisMenu->addAction(moveGenerateAction);
 
   analysisMenu->addSeparator();
 
   QAction *kifuAnalyzeAction = new QAction(tr("Analyze &Kifu"), this);
-  connect(kifuAnalyzeAction, SIGNAL(activated()), viewer, SLOT(kifuAnalyze()));
+  connect(kifuAnalyzeAction, SIGNAL(triggered()), viewer, SLOT(kifuAnalyze()));
   analysisMenu->addAction(kifuAnalyzeAction);
 
   QMenu *evalDebugMenu = menuBar()->addMenu(tr("&Debug"));
 
   QAction *evalDebugAction = new QAction(tr("Analyze Evaluation Function (OpenMidEndingEvavl)"),
 					 this);
-  connect(evalDebugAction, SIGNAL(activated()), viewer,
+  connect(evalDebugAction, SIGNAL(triggered()), viewer,
 	  SLOT(testEvalDebug()));
   evalDebugMenu->addAction(evalDebugAction);
 
   QAction *progressDebugAction = new QAction(tr("Analyze Progress"), this);
   evalDebugMenu->addAction(progressDebugAction);
-  connect(progressDebugAction, SIGNAL(activated()), viewer,
+  connect(progressDebugAction, SIGNAL(triggered()), viewer,
           SLOT(showProgressDebug()));
   evalDebugMenu->addSeparator();
 
@@ -247,13 +247,13 @@ MainWindow::MainWindow(QWidget *parent)
   QAction *evalDebugSetStatus2Action = new QAction(tr("Set second status to be analyzed"), this);
   QAction *evalDebugDiffAction = new QAction(tr("Show Eval Diff"), this);
   evalDebugMenu->addAction(evalDebugSetStatus1Action);
-  connect(evalDebugSetStatus1Action, SIGNAL(activated()), viewer,
+  connect(evalDebugSetStatus1Action, SIGNAL(triggered()), viewer,
           SLOT(setState1()));
   evalDebugMenu->addAction(evalDebugSetStatus2Action);
-  connect(evalDebugSetStatus2Action, SIGNAL(activated()), viewer,
+  connect(evalDebugSetStatus2Action, SIGNAL(triggered()), viewer,
           SLOT(setState2()));
   evalDebugMenu->addAction(evalDebugDiffAction);
-  connect(evalDebugDiffAction, SIGNAL(activated()), viewer,
+  connect(evalDebugDiffAction, SIGNAL(triggered()), viewer,
           SLOT(showEvalDiff()));
 #endif
   analyzeOnlineAction = new QAction(tr("Analyze &Online"), this);
@@ -276,7 +276,7 @@ MainWindow::MainWindow(QWidget *parent)
   viewMenu->addAction(effectAction);
   QAction *evalGraphAction = new QAction(tr("Evaluation &Graph"), this);
   viewMenu->addAction(evalGraphAction);
-  connect(evalGraphAction, SIGNAL(activated()), viewer, SLOT(openEvalGraph()));  
+  connect(evalGraphAction, SIGNAL(triggered()), viewer, SLOT(openEvalGraph()));
   lastMoveAction = new QAction(tr("Highlight &Last Move"), this);
   connect(lastMoveAction, SIGNAL(toggled(bool)), viewer,
 	  SLOT(highlightLastMove(bool)));

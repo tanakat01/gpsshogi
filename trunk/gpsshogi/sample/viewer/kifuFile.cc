@@ -109,7 +109,7 @@ KifuFile *CsaFile::nextFile() const
   QDir dir = fileInfo.absolutePath();
 
   QString name = fileInfo.fileName();
-  QStringList files = dir.entryList(QStringList{"*.csa"});
+  QStringList files = dir.entryList(QStringList() << "*.csa");
 
   for (size_t i = 0; i < (size_t)files.size(); i++)
   {
@@ -127,7 +127,7 @@ KifuFile *CsaFile::prevFile() const
   QDir dir = fileInfo.absolutePath();
 
   QString name = fileInfo.fileName();
-  QStringList files = dir.entryList(QStringList{"*.csa"});
+  QStringList files = dir.entryList(QStringList() << "*.csa");
 
   for (size_t i = 0; i < (size_t)files.size(); i++)
   {
@@ -171,7 +171,7 @@ KifuFile *KakinokiFile::nextFile() const
   QDir dir = fileInfo.absolutePath();
 
   QString name = fileInfo.fileName();
-  QStringList files = dir.entryList(QStringList{"*.kif"});
+  QStringList files = dir.entryList(QStringList() << "*.kif");
 
   for (size_t i = 0; i < (size_t)files.size(); i++)
   {
@@ -189,7 +189,7 @@ KifuFile *KakinokiFile::prevFile() const
   QDir dir = fileInfo.absolutePath();
 
   QString name = fileInfo.fileName();
-  QStringList files = dir.entryList(QStringList{"*.kif"});
+  QStringList files = dir.entryList(QStringList() << "*.kif");
 
   for (size_t i = 0; i < (size_t)files.size(); i++)
   {
@@ -233,7 +233,7 @@ KifuFile *Ki2File::nextFile() const
   QDir dir = fileInfo.absolutePath();
 
   QString name = fileInfo.fileName();
-  QStringList files = dir.entryList(QStringList{"*.kif"});
+  QStringList files = dir.entryList(QStringList() << "*.kif");
 
   for (size_t i = 0; i < (size_t)files.size(); i++)
   {
@@ -251,7 +251,7 @@ KifuFile *Ki2File::prevFile() const
   QDir dir = fileInfo.absolutePath();
 
   QString name = fileInfo.fileName();
-  QStringList files = dir.entryList(QStringList{"*.kif"});
+  QStringList files = dir.entryList(QStringList() << "*.kif");
 
   for (size_t i = 0; i < (size_t)files.size(); i++)
   {
@@ -396,7 +396,7 @@ KifuFile *UsiFile::nextFile() const
   QDir dir = fileInfo.absolutePath();
 
   QString name = fileInfo.fileName();
-  QStringList files = dir.entryList(QStringList{"*.usi"});
+  QStringList files = dir.entryList(QStringList() << "*.usi");
 
   for (size_t i = 0; i < (size_t)files.size(); i++)
   {
@@ -414,7 +414,7 @@ KifuFile *UsiFile::prevFile() const
   QDir dir = fileInfo.absolutePath();
 
   QString name = fileInfo.fileName();
-  QStringList files = dir.entryList(QStringList{"*.usi"});
+  QStringList files = dir.entryList(QStringList() << "*.usi");
 
   for (size_t i = 0; i < (size_t)files.size(); i++)
   {

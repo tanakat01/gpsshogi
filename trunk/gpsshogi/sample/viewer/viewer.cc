@@ -64,7 +64,7 @@ Viewer::Viewer(QWidget *parent)
   QPushButton *closeButton = new QPushButton(close, "", this);
   setCornerWidget(closeButton);
 
-  connect(this, SIGNAL(currentChanged(QWidget *)),
+  connect(this, SIGNAL(currentChanged(int)),
 	  this, SIGNAL(statusChanged()));
   connect(kifuViewer, SIGNAL(statusChanged()),
 	  this, SIGNAL(statusChanged()));
@@ -78,10 +78,10 @@ Viewer::Viewer(QWidget *parent)
 	  this, SIGNAL(statusChanged()));
   connect(closeButton, SIGNAL(clicked()),
 	  this, SLOT(closeTab()));
-  connect(this, SIGNAL(currentChanged(QWidget *)),
-	  this, SLOT(notifyOrientation(QWidget *)));
-  connect(this, SIGNAL(currentChanged(QWidget *)),
-	  this, SLOT(notifyEffect(QWidget *)));
+  connect(this, SIGNAL(currentChanged(int)),
+	  this, SLOT(notifyOrientation(int)));
+  connect(this, SIGNAL(currentChanged(int)),
+	  this, SLOT(notifyEffect(int)));
 
   connect(networkViewer, SIGNAL(chatReceived()),
 	  this, SLOT(chatReceived()));
@@ -240,13 +240,11 @@ void Viewer::open()
     dialog->setDirectory(fileInfo.dir());
   }
     
-  QStringList filters = dialog->filters();
-  filters << "Kisen (*.kpf *.kif)";
-  filters << "CSA (*.csa)";
-  filters << "Kakinoki (*.kif)";
-  filters << "Usi (*.usi)";
-  filters << "Shogi files (*.csa *.kpf *.kif *.ki2 *.usi)";
-  dialog->setFilters(filters);
+  dialog->setNameFilter("Kisen (*.kpf *.kif)");
+  dialog->setNameFilter("CSA (*.csa)");
+  dialog->setNameFilter("Kakinoki (*.kif)");
+  dialog->setNameFilter("Usi (*.usi)");
+  dialog->setNameFilter("Shogi files (*.csa *.kpf *.kif *.ki2 *.usi)");
   if (dialog->exec() == QDialog::Accepted)
   {
     const QStringList files = dialog->selectedFiles();
@@ -278,9 +276,9 @@ void Viewer::open()
       if (ipx.size() > 1000)
       {
 	bool ok;
-	int index = QInputDialog::getInteger(this, "Kisen Index",
-					     QString("Choose Kisen Index %1").arg(ipx.size()),
-					     0, 0, ipx.size(), 1, &ok);
+	int index = QInputDialog::getInt(this, "Kisen Index",
+					 QString("Choose Kisen Index %1").arg(ipx.size()),
+					 0, 0, ipx.size(), 1, &ok);
 	if (ok)
 	{
 	  open(selectedFile, index);
@@ -743,11 +741,12 @@ void Viewer::setAnalyzeOnline(bool enable)
   }
 }
 
-void Viewer::notifyOrientation(QWidget *widget)
+void Viewer::notifyOrientation(int index)
 {
+  QWidget *w = widget(index);
   bool sente;
-  if (widget->inherits("BoardTabChild"))
-    sente = ((BoardTabChild *)widget)->isSenteView();
+  if (w->inherits("BoardTabChild"))
+    sente = ((BoardTabChild *)w)->isSenteView();
   else
     sente = true;
 
@@ -772,10 +771,11 @@ void Viewer::showArrowMove(bool on)
   ((TabChild *)currentWidget())->showArrowMove(on);
 }
 
-void Viewer::notifyEffect(QWidget *widget)
+void Viewer::notifyEffect(int index)
 {
-  if (widget->inherits("BoardTabChild"))
-    emit effectChanged(((BoardTabChild *)widget)->effectEnabled());
+  QWidget *w = widget(index);
+  if (w->inherits("BoardTabChild"))
+    emit effectChanged(((BoardTabChild *)w)->effectEnabled());
 }
 
 void Viewer::kifuAnalyze()

@@ -25,23 +25,24 @@ NetworkViewer(QWidget *parent)
 {
   board->setManualMovement(false);
 
-  moveList = new MoveList(this);
-  QHBoxLayout *mainLayout = new QHBoxLayout(this);
+  QHBoxLayout *mainLayout = new QHBoxLayout();
+  moveList = new MoveList();
   mainLayout->addWidget(moveList);
   mainLayout->addWidget(board);
 
-  networkClient = new NetworkClient(this);
+  QVBoxLayout *sideLayout = new QVBoxLayout();
+  networkClient = new NetworkClient();
   QObject::connect(networkClient, SIGNAL(gotBoard(QString)),
 		   SLOT(receive_board(QString)));
   QObject::connect(networkClient, SIGNAL(gotLastMove(QString)),
 		   SLOT(receive_last_move(QString)));
   QObject::connect(networkClient, SIGNAL(chatReceived()),
 		   this, SIGNAL(chatReceived()));
+  sideLayout->addWidget(networkClient);
 
-  QVBoxLayout *sideLayout = new QVBoxLayout(this);
   mainLayout->addLayout(sideLayout);
 
-  sideLayout->addWidget(networkClient);
+  setLayout(mainLayout);
 }
 
 void
