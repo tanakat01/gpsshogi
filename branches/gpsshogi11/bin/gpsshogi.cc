@@ -12,16 +12,15 @@
 #include "osl/game_playing/recordTracer.h"
 #include "osl/rating/featureSet.h"
 #include "osl/move_probability/featureSet.h"
-#include "osl/record/opening/openingBook.h"
+#include "osl/book/openingBook.h"
 #include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/progressEval.h"
-#include "osl/eval/ml/openMidEndingEval.h"
-#include "osl/progress/ml/newProgress.h"
+#include "osl/eval/openMidEndingEval.h"
+#include "osl/progress.h"
 #include "osl/search/searchRecorder.h"
+#include "osl/csa.h"
 #include "osl/oslConfig.h"
 
-#include <boost/shared_ptr.hpp>
-#include <boost/lexical_cast.hpp>
 #include <memory>
 #include <iostream>
 #include <fstream>
@@ -37,7 +36,7 @@
 #endif
 
 using namespace osl;
-using namespace osl::record::opening;
+using namespace osl::book;
 using namespace osl::game_playing;
 
 const char *ignore_time_in_csa_file = getenv("IGNORE_TIME_IN_CSA_FILE");
@@ -238,14 +237,14 @@ void play(int argc,char **argv)
     return;
   }
   if (num_benchmark) {
-    std::auto_ptr<SearchPlayer> player
+    std::unique_ptr<SearchPlayer> player
       (makePlayer(eval_options.eval_type, match_options.use_alpha_beta));
     search_options.setConfig(*player);
     benchmark_more(*player, num_benchmark, match_options.byoyomi ? match_options.byoyomi : 30);
     return;
   }
 
-  std::auto_ptr<OpeningBookTracer> black_book, white_book;
+  std::unique_ptr<OpeningBookTracer> black_book, white_book;
 
   if (! opening_options.use_opening_book)
   {
@@ -263,12 +262,12 @@ void play(int argc,char **argv)
   }
   else if (!opening_options.csa_filename.empty())
   {
-    record::csa::CsaFile csa(opening_options.csa_filename);
-    if (!(csa.getInitialState() == state::SimpleState(HIRATE)))
+    CsaFileMinimal csa(opening_options.csa_filename);
+    if (!(csa.initialState() == SimpleState(HIRATE)))
     {
       throw std::runtime_error("Initial state of CSA file must be HIRATE");
     }
-    RecordTracer tracer(csa.getRecord().getMoves(), verbose);
+    RecordTracer tracer(csa.moves(), verbose);
     black_book.reset(new RecordTracer(tracer));
     white_book.reset(new RecordTracer(tracer));
   }
@@ -295,8 +294,8 @@ void play(int argc,char **argv)
     }
   }
 
-  boost::scoped_ptr<BookPlayer> black;
-  boost::scoped_ptr<BookPlayer> white;
+  std::unique_ptr<BookPlayer> black;
+  std::unique_ptr<BookPlayer> white;
   if (match_options.random_player)
   {
     black.reset(new BookPlayer(black_book.release(), new RandomPlayer()));
@@ -304,9 +303,9 @@ void play(int argc,char **argv)
   }
   else
   {
-    std::auto_ptr<SearchPlayer> black_search
+    std::unique_ptr<SearchPlayer> black_search
       (makePlayer(eval_options.eval_type, match_options.use_alpha_beta));
-    std::auto_ptr<SearchPlayer> white_search
+    std::unique_ptr<SearchPlayer> white_search
       (makePlayer(eval_options.eval_type, match_options.use_alpha_beta));
 
     black_search->setVerbose(match_options.sente ? verbose*2 : 0);
@@ -342,7 +341,7 @@ void play(int argc,char **argv)
 			record_id);
   std::auto_ptr<CsaLogger> logger(new CsaLogger(*output));
 
-  boost::scoped_ptr<CuiClient> client;
+  std::unique_ptr<CuiClient> client;
 #ifndef MINIMAL
   if (match_options.csa_mode)
 #endif

@@ -7,9 +7,9 @@
 #include "timeCondition.h"
 #include <boost/asio/io_service.hpp>
 #include <boost/asio/ip/tcp.hpp>
-#include <boost/thread/mutex.hpp>
-#include <boost/thread/condition.hpp>
-#include <boost/function/function1.hpp>
+#include <mutex>
+#include <condition_variable>
+#include <functional>
 namespace gpsshogi
 {
   class SlaveManager
@@ -58,8 +58,8 @@ namespace gpsshogi
     bool allowMultipleLogin(const boost::asio::ip::address& address);
     double npsSum() const { return nps_sum; }
 
-    mutable boost::mutex mutex;
-    boost::condition condition;
+    mutable std::mutex mutex;
+    std::condition_variable condition;
   private:
     void newAccept();
     void removeSlaveInQueue(UsiSlave *slave);

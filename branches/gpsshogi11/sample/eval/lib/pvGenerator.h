@@ -3,12 +3,11 @@
 #ifndef GPSSHOGI_EVAL_PVGENERATOR_H
 #define GPSSHOGI_EVAL_PVGENERATOR_H
 
-#include "osl/state/numEffectState.h"
-#include "osl/progress/progress16.h"
+#include "osl/numEffectState.h"
+#include "osl/progress.h"
 #include "osl/stat/average.h"
-#include "osl/stl/vector.h"
-#include <boost/shared_ptr.hpp>
-#include <boost/tuple/tuple.hpp>
+#include <tuple>
+#include <memory>
 #include <string>
 #include <vector>
 #include <iosfwd>
@@ -48,7 +47,7 @@ namespace gpsshogi
       int record_processed, skip_by_rating;
       osl::stat::Average werrors, order_lb, order_ub, toprated, toprated_strict;
       /** validation による棋譜並べ替えのためのみのデータ */
-      osl::vector<boost::tuple<int,double> > all_errors;
+      std::vector<std::tuple<int,double> > all_errors;
       double last_error;
       Result() : node_count(0), skip_by_rating(0)
       {
@@ -62,7 +61,7 @@ namespace gpsshogi
     static int use_percent, window_asymmetry;
     static bool compare_pass;
     static bool bonanza_compatible_search;
-    static osl::vector<int> priority_record;
+    static std::vector<int> priority_record;
   public:
     KisenAnalyzer(const RecordConfig&, const OtherConfig& , Result *result);
     virtual ~KisenAnalyzer();
@@ -77,7 +76,7 @@ namespace gpsshogi
     static void distributeJob(size_t n, RecordConfig *out, size_t start, size_t num_records,
 			      const std::vector<std::string>& files, size_t min_rating,
                               const std::vector<std::string>& csa_files);
-    static void setPriorityRecord(const osl::vector<int>& record) 
+    static void setPriorityRecord(const std::vector<int>& record) 
     {
       priority_record = record;
       std::sort(priority_record.begin(), priority_record.end());
@@ -115,7 +114,7 @@ namespace gpsshogi
   class PVGenerator : public KisenAnalyzer
   {
     std::string pv_filename, stat_filename;
-    boost::shared_ptr<PVFileWriter> pw;
+    std::shared_ptr<PVFileWriter> pw;
   public:
     PVGenerator(const std::string& pv_base, 
 		const RecordConfig&, const OtherConfig& , Result *result);
@@ -133,7 +132,7 @@ namespace gpsshogi
     static void setWindowAsymmetry(int new_value) { window_asymmetry = new_value; }
 
     typedef std::pair<int,PVVector> value_and_pv_t;
-    typedef osl::vector<value_and_pv_t> values_t;
+    typedef std::vector<value_and_pv_t> values_t;
     
     enum SearchResult { SearchOK, DifficultMove, OneReply, OneReplyBySearch, BestMoveNotFound, PVCheckmate, BestmoveSearchFailed };
     static SearchResult

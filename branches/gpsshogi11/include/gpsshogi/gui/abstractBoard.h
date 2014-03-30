@@ -4,10 +4,7 @@
 #include <QPixmap>
 #include <QMouseEvent>
 
-#include "osl/piece.h"
-#include "osl/ptype.h"
-#include "osl/player.h"
-#include "osl/square.h"
+#include "osl/basic_type.h"
 
 class QResizeEvent;
 

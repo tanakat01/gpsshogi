@@ -2,22 +2,21 @@
 #define _PROGRESS_H
 
 #include "eval/pieceFeature.h"
-#include "osl/state/numEffectState.h"
-#include "osl/stl/vector.h"
-#include "osl/progress/progress16.h"
-#include "osl/progress/ml/newProgress.h"
+#include "osl/numEffectState.h"
+#include "osl/progress.h"
+#include <vector>
 
 namespace gpsshogi
 {
   class ProgressBonus : public EvalComponent
   {
   private:
-    int effectValue(const osl::state::NumEffectState &state) const;
+    int effectValue(const osl::NumEffectState &state) const;
   public:
     ProgressBonus() : EvalComponent(1) {
     }
-    int eval(const osl::state::NumEffectState &state) const;
-    void featuresNonUniq(const osl::state::NumEffectState &state, 
+    int eval(const osl::NumEffectState &state) const;
+    void featuresNonUniq(const osl::NumEffectState &state, 
 			 index_list_t&diffs,
 			 int offset) const;
     void showSummary(std::ostream &os) const;
@@ -30,7 +29,7 @@ namespace gpsshogi
     typedef const osl::progress::ml::NewProgress progress_t;
     virtual ~EvalProgress();
     virtual int eval(const osl::NumEffectState&, const osl::progress::ml::NewProgress&) const=0;
-    virtual void featuresNonUniq(const osl::state::NumEffectState &state, 
+    virtual void featuresNonUniq(const osl::NumEffectState &state, 
 				 const progress_t& progress,
 				 index_list_t &diffs,
 				 int offset) const=0;
@@ -46,12 +45,12 @@ namespace gpsshogi
     }
   public:
     ProgressBonus2() : EvalComponent(256) { }
-    int eval(const osl::state::NumEffectState &state) const;
+    int eval(const osl::NumEffectState &state) const;
     int eval(const osl::NumEffectState&, const progress_t&) const;
-    void featuresNonUniq(const osl::state::NumEffectState &state, 
+    void featuresNonUniq(const osl::NumEffectState &state, 
 		  index_list_t &diffs,
 		  int offset) const;
-    void featuresNonUniq(const osl::state::NumEffectState &state, 
+    void featuresNonUniq(const osl::NumEffectState &state, 
 			 const progress_t& progress,
 			 index_list_t &diffs,
 			 int offset) const;
@@ -69,12 +68,12 @@ namespace gpsshogi
     }
   public:
     ProgressBonusAttackDefense() : EvalComponent(256) { }
-    int eval(const osl::state::NumEffectState &state) const;
+    int eval(const osl::NumEffectState &state) const;
     int eval(const osl::NumEffectState&, const progress_t&) const;
-    void featuresNonUniq(const osl::state::NumEffectState &state, 
+    void featuresNonUniq(const osl::NumEffectState &state, 
 			 index_list_t&diffs,
 			 int offset) const;
-    void featuresNonUniq(const osl::state::NumEffectState &state, 
+    void featuresNonUniq(const osl::NumEffectState &state, 
 			 const progress_t& progress,
 			 index_list_t &diffs,
 			 int offset) const;
@@ -93,12 +92,12 @@ namespace gpsshogi
     }
   public:
     ProgressBonusAttackDefenseAll() : EvalComponent(65536) { }
-    int eval(const osl::state::NumEffectState &state) const;
+    int eval(const osl::NumEffectState &state) const;
     int eval(const osl::NumEffectState&, const progress_t&) const;
-    void featuresNonUniq(const osl::state::NumEffectState &state, 
+    void featuresNonUniq(const osl::NumEffectState &state, 
 			 index_list_t&diffs,
 			 int offset) const;
-    void featuresNonUniq(const osl::state::NumEffectState &state, 
+    void featuresNonUniq(const osl::NumEffectState &state, 
 			 const progress_t& progress,
 			 index_list_t &diffs,
 			 int offset) const;

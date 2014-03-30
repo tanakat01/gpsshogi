@@ -4,12 +4,11 @@
 #define GPSSHOGI_SEARCHNODE_H
 
 #include "interimReport.h"
-#include "osl/hash/hashKey.h"
+#include "osl/hashKey.h"
 #include "osl/state/historyState.h"
 #include "osl/misc/milliSeconds.h"
-#include <boost/shared_ptr.hpp>
-#include <boost/function/function0.hpp>
-#include <boost/enable_shared_from_this.hpp>
+#include <memory>
+#include <functional>
 #include <map>
 #include <set>
 #include <vector>
@@ -18,9 +17,9 @@ namespace gpsshogi
 {
   typedef std::set<int> slave_set_t;
   class UsiSlave;
-  typedef boost::shared_ptr<UsiSlave> UsiSlavePtr;
+  typedef std::shared_ptr<UsiSlave> UsiSlavePtr;
   struct SearchNode;
-  typedef boost::shared_ptr<SearchNode> SearchNodePtr;
+  typedef std::shared_ptr<SearchNode> SearchNodePtr;
   typedef std::map<std::string, SearchNodePtr> successor_table_t;
   struct ProbeData
   {
@@ -72,7 +71,7 @@ namespace gpsshogi
    * - working
    * - working + probing
    */
-  struct SearchNode : public boost::enable_shared_from_this<SearchNode>
+  struct SearchNode : public std::enable_shared_from_this<SearchNode>
   {
     const std::string position;
     std::string ignore_moves;
@@ -118,9 +117,9 @@ namespace gpsshogi
     void resetScheduledSlave() { scheduled_slave=-1; }
 
     /** @return progress reported */
-    bool update(boost::function<void(std::string)> progress);
+    bool update(std::function<void(std::string)> progress);
     bool update(const std::string& move, const InterimReport& child,
-		boost::function<void(std::string)> progress);
+		std::function<void(std::string)> progress);
     static std::string append(const std::string& position,
 			      std::string move);
     bool isSolved() const { return solved.node_count > 0; }
@@ -138,7 +137,7 @@ namespace gpsshogi
     uint64_t nodeCountBestMove() const { return nodeCountForMove(bestMove()); }
     uint64_t nodeCountForMove(const std::string& move) const;
     int value() const { return report().pv.score; }
-    int sign() const { return playerToMul(turn()); }
+    int sign() const { return osl::sign(turn()); }
     int relativeValue() const { return sign()*value(); }
     const PVInfo& pv() const { return report().pv; }
     const pv_table& alternatives() const { return report().alternatives; }
@@ -188,11 +187,11 @@ namespace gpsshogi
       return parent_move == "other" ? (position + " other") : position;
     }
     std::string ignoreMoves() const;
-    void searchInLeaf(boost::function<void(InterimReport)> progress,
-		      boost::function<void(InterimReport)> finish,
+    void searchInLeaf(std::function<void(InterimReport)> progress,
+		      std::function<void(InterimReport)> finish,
 		      int msec, UsiSlavePtr slave, 
 		      slave_set_t& stopped_slave, int multi_pv);
-    void runMate(boost::function<void(std::string)> finish,
+    void runMate(std::function<void(std::string)> finish,
 		 int msec, UsiSlavePtr slave);
     static void setDrawValue(int new_value) { draw_value = new_value; }
     int depth8(int cur=0) const;

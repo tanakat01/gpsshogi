@@ -43,7 +43,7 @@ IgnoreList::openFile(const std::string& file)
       // parent_path for boost 1.36.0 or later
     size_t i;
     ss >> i;
-    lines.push_back(boost::make_tuple(p, i, previous_comment));
+    lines.push_back(std::make_tuple(p, i, previous_comment));
     previous_comment.clear();
   }
   std::cout << boost::format("Loaded %d games\n")

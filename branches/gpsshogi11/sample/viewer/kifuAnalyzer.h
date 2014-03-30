@@ -3,10 +3,9 @@
 #include "osl/game_playing/alphaBetaPlayer.h"
 #include "osl/game_playing/gameState.h"
 
-#include "osl/state/simpleState.h"
-#include "osl/stl/vector.h"
+#include "osl/simpleState.h"
+#include <vector>
 #include <qdialog.h>
-#include <boost/scoped_ptr.hpp>
 
 class AnalyzeThread;
 class EvaluationGraph;
@@ -16,7 +15,7 @@ class QTreeWidget;
 struct Result
 {
   Result(osl::Move move, osl::Move computed_move,
-         int value, int depth, const osl::container::MoveVector moves)
+         int value, int depth, const osl::MoveVector moves)
     : move(move), computed_move(computed_move),
       value(value), depth(depth), pvs(moves) {
   }
@@ -24,14 +23,14 @@ struct Result
   osl::Move computed_move;
   int value;
   int depth;
-  osl::container::MoveVector pvs;
+  osl::MoveVector pvs;
 };
 
 class KifuAnalyzer : public QDialog
 {
 public:
-  KifuAnalyzer(const osl::state::SimpleState &state,
-	       const osl::stl::vector<osl::Move> &moves,
+  KifuAnalyzer(const osl::SimpleState &state,
+	       const std::vector<osl::Move> &moves,
 	       QWidget *parent = 0);
   virtual ~KifuAnalyzer();
 private:
@@ -42,11 +41,11 @@ private:
   void addResult(const osl::Move move,
 		 const osl::game_playing::SearchPlayer& player,
 		 const osl::game_playing::GameState& state);
-  boost::scoped_ptr<AnalyzeThread> thread;
+  std::unique_ptr<AnalyzeThread> thread;
   EvaluationGraph *graph;
   QTreeWidget *list;
   QLabel *currentStatus;
-  osl::stl::vector<Result> result;
+  std::vector<Result> result;
   bool search;
   int pawnValue;
 };

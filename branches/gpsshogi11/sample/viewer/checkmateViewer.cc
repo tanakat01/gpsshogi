@@ -4,8 +4,7 @@
 #include "osl/effect_util/effectUtil.h"
 #include "osl/checkmate/dfpnRecord.h"
 #include "osl/checkmate/proofTreeDepthDfpn.h"
-#include "osl/move_generator/legalMoves.h"
-#include "osl/record/csa.h"
+#include "osl/csa.h"
 #include "osl/record/ki2.h"
 
 #include <QtGui>
@@ -151,7 +150,7 @@ namespace
     if (! record.proof_disproof.isFinal())
       return;
     osl::MoveVector moves;
-    osl::LegalMoves::generate(state, moves);
+    state.generateLegal(moves);
     const osl::HashKey key(state);
     for (osl::MoveVector::const_iterator p=moves.begin();
 	 p!=moves.end(); ++p) {
@@ -228,7 +227,7 @@ CheckMoveViewer::~CheckMoveViewer()
 {
 }
 
-bool CheckMoveViewer::analyze(const osl::state::NumEffectState &sstate,
+bool CheckMoveViewer::analyze(const osl::NumEffectState &sstate,
 			      int limit, bool change_turn)
 {
   int table_size = 20000000;
@@ -278,7 +277,7 @@ bool CheckMoveViewer::analyze(const osl::state::NumEffectState &sstate,
   return result == CHECKMATE;
 }
 
-CheckMoveViewer::check_state CheckMoveViewer::analyze(const osl::state::NumEffectState &sstate,
+CheckMoveViewer::check_state CheckMoveViewer::analyze(const osl::NumEffectState &sstate,
 						      int table_size,
 						      int limit, bool change_turn)
 {
@@ -286,7 +285,7 @@ CheckMoveViewer::check_state CheckMoveViewer::analyze(const osl::state::NumEffec
   searcher.reset(new searcher_t(table_size));
 
   osl::Move checkmateMove;
-  osl::state::NumEffectState state(sstate);
+  osl::NumEffectState state(sstate);
   const bool king_in_check = state.inCheck();
   if (change_turn && (!king_in_check))
     state.changeTurn();
@@ -391,7 +390,7 @@ void CheckMoveViewer::showMoves()
   QString moves_text;
   for (size_t i = 0; i < moves.size(); ++i)
   {
-    moves_text.append(osl::record::csa::show(moves[i]).c_str()).append("\n");
+    moves_text.append(osl::csa::show(moves[i]).c_str()).append("\n");
   }
   
   QMessageBox::information(this, "Moves",
@@ -414,8 +413,8 @@ void CheckMoveViewer::showMovesInKanji()
   for (size_t i = 0; i < moves.size(); ++i)
   {
     std::string euc_move = i 
-      ? osl::record::ki2::show(moves[i], state, moves[i-1])
-      : osl::record::ki2::show(moves[i], state);
+      ? osl::ki2::show(moves[i], state, moves[i-1])
+      : osl::ki2::show(moves[i], state);
     moves_text.append(codec->toUnicode(euc_move.c_str(), euc_move.length()))
       .append("\n");
     state.makeMove(moves[i]);
@@ -443,7 +442,7 @@ CheckmateViewer::CheckmateViewer(QWidget *parent)
   init();
 }
 
-bool CheckmateViewer::analyze(const osl::state::NumEffectState &state,
+bool CheckmateViewer::analyze(const osl::NumEffectState &state,
 			      int node_limit, bool change_turn)
 {
   initialState = state;

@@ -5,8 +5,8 @@ CONFIG += debug
 include(../../qt-common-local.pro)
 include(../../qt-common.pro)
 
-INCLUDEPATH += . $$OSL_HOME_QT/include ../../include
-DEPENDPATH  += . $$OSL_HOME_QT/include ../../include
+INCLUDEPATH += . $$OSL_HOME_QT/full $$OSL_HOME_QT/std $$OSL_HOME_QT/core ../../include
+DEPENDPATH  += . $$OSL_HOME_QT/full $$OSL_HOME_QT/std $$OSL_HOME_QT/core ../../include
 isEmpty(GPSSHOGIGUI) {
 GPSSHOGIGUI = ../../lib/gui
 }

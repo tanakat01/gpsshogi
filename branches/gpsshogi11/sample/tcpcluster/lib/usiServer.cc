@@ -5,9 +5,8 @@
 #include "logging.h"
 #include "osl/game_playing/usiState.h"
 #include "osl/game_playing/usiResponse.h"
-#include "osl/record/usi.h"
-#include <boost/bind/bind.hpp>
-#include <boost/thread/thread.hpp>
+#include "osl/usi.h"
+#include <thread>
 #include <iostream>
 
 gpsshogi::UsiServer::
@@ -25,7 +24,7 @@ gpsshogi::UsiServer::
 void gpsshogi::UsiServer::
 start()
 {
-  boost::thread(boost::bind(&UsiServer::watchInput, this));
+  std::thread(std::bind(&UsiServer::watchInput, this));
 }
 
 void gpsshogi::UsiServer::
@@ -57,18 +56,18 @@ watchInput()
       osl::MoveLogProbVector moves;
       lightweight_commands.genmoveProbability(2000, moves);
       coordinator->waitReady();
-      boost::mutex::scoped_lock lk(mutex);
+      std::lock_guard<std::mutex> lk(mutex);
       os << "readyok\n" << std::flush;
       continue;
     }
     Logging::info("S< " + line);
     if (line == "quit") {
       quit_by_command = true;
-      io->post(boost::bind(&Coordinator::prepareQuit, coordinator));
+      io->post(std::bind(&Coordinator::prepareQuit, coordinator));
       break;
     }
     if (lightweight_commands.hasImmediateResponse(line, response)) {
-      boost::mutex::scoped_lock lk(mutex);
+      std::lock_guard<std::mutex> lk(mutex);
       os << response << "\n" << std::flush;
       continue;
     }
@@ -78,7 +77,7 @@ watchInput()
 	if (verbose)
 	  Logging::notice("^new position " + to_s(positions.size())
 			  + " " + line);
-	boost::mutex::scoped_lock lk(mutex);
+	std::lock_guard<std::mutex> lk(mutex);
 	positions.push_back(line);
       }
       catch (std::exception& e) {
@@ -88,29 +87,29 @@ watchInput()
       continue;
     }
     if (line.find("stop") == 0) {
-      boost::mutex::scoped_lock lk(mutex);
+      std::unique_lock<std::mutex> lk(mutex);
       if (bestmove_history.size() < go_history.size()) {
 	assert(current_status == Go || current_status == GoMate);
 	current_status = (current_status == Go)
 	  ? SearchStop : CheckmateStop;
-	io->post(boost::bind(&Coordinator::handleStop, coordinator,
+	io->post(std::bind(&Coordinator::handleStop, coordinator,
 			    go_history.back().first));
       }
       const bool block_when_stop = false;
       if (block_when_stop) {
 	while (bestmove_history.size() < go_history.size())
-	  condition.wait(mutex);
+	  condition.wait(lk);
       }
       continue;
     }
     if (line.find("go") == 0) {
       {
-	boost::mutex::scoped_lock lk(mutex);
+	std::unique_lock<std::mutex> lk(mutex);
 	// block if needed
 	if (bestmove_history.size() < go_history.size()) {
 	  Logging::error("^warn block go until bestmove reported for the last go");
 	  while (bestmove_history.size() < go_history.size())
-	    condition.wait(mutex);
+	    condition.wait(lk);
 	}
       }
       // go mate
@@ -121,11 +120,11 @@ watchInput()
 	if (is >> msec)
 	  msec = std::max(std::min(limit, msec), 500);
 	const int position_id = positions.size()-1;
-	boost::mutex::scoped_lock lk(mutex);
+	std::lock_guard<std::mutex> lk(mutex);
 	current_status = GoMate;
 	go_history.push_back(std::make_pair(position_id, true));
 
-	io->post(boost::bind(&Coordinator::handleGoMate, coordinator,
+	io->post(std::bind(&Coordinator::handleGoMate, coordinator,
 			    position_id, positions[position_id], msec));
 	continue;
       }
@@ -146,17 +145,17 @@ watchInput()
 	  Logging::error("^unknown option in go " + option);
       }
       const int position_id = positions.size()-1;
-      boost::mutex::scoped_lock lk(mutex);
+      std::lock_guard<std::mutex> lk(mutex);
       current_status = Go;
       go_history.push_back(std::make_pair(position_id, false));
-      io->post(boost::bind(&Coordinator::handleGo, coordinator,
+      io->post(std::bind(&Coordinator::handleGo, coordinator,
 			  position_id, positions[position_id], msec));
       continue;
     }
     // non-standard commands
     if (line.find("status") == 0) {
-      io->post(boost::bind(&Coordinator::showStatus, coordinator,
-			   boost::ref(std::cerr)));
+      io->post(std::bind(&Coordinator::showStatus, coordinator,
+			 std::ref(std::cerr)));
       continue;
     }
     if (line.find("ignore_moves") == 0) {
@@ -169,7 +168,7 @@ watchInput()
 	if (verbose)
 	  Logging::notice("^new position " + to_s(positions.size())
 			  + " " + input_state.usiString());
-	boost::mutex::scoped_lock lk(mutex);
+	std::lock_guard<std::mutex> lk(mutex);
 	positions.push_back(input_state.usiString());
       }
       catch (std::exception& e) {
@@ -180,7 +179,7 @@ watchInput()
     }
     Logging::error("^unknown server message " + line);
   }
-  boost::this_thread::sleep(boost::posix_time::seconds(5));
+  std::this_thread::sleep_for(std::chrono::seconds(5));
 finish:
   current_status = Disconnected;
   if (! quit_by_command)
@@ -190,14 +189,14 @@ finish:
 const std::string gpsshogi::UsiServer::
 position(int pid) const
 {
-  boost::mutex::scoped_lock lk(mutex);
+  std::lock_guard<std::mutex> lk(mutex);
   return positions.at(pid);
 }
 
 void gpsshogi::UsiServer::
 outputSearchResult(int postion_id, const std::string& msg)
 {
-  boost::mutex::scoped_lock lk(mutex);
+  std::lock_guard<std::mutex> lk(mutex);
   assert(bestmove_history.size() < go_history.size());
   assert(go_history.back().first == postion_id);
   bestmove_history.push_back(msg);
@@ -210,7 +209,7 @@ outputSearchResult(int postion_id, const std::string& msg)
 void gpsshogi::UsiServer::
 outputSearchProgress(int postion_id, const std::string& msg)
 {
-  boost::mutex::scoped_lock lk(mutex);
+  std::lock_guard<std::mutex> lk(mutex);
   assert(bestmove_history.size() < go_history.size());
   assert(go_history.back().first == postion_id);
   os << msg << "\n" << std::flush;

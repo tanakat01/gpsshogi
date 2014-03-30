@@ -11,13 +11,11 @@
 #include "osl/search/fixedEval.h"
 #include "osl/search/searchState2.h"
 #include "osl/search/analyzer/recordSet_.h"
-#include "osl/eval/ml/openMidEndingEval.h"
+#include "osl/eval/openMidEndingEval.h"
 #include "osl/game_playing/alphaBetaPlayer.h"
-#include "osl/move_generator/legalMoves.h"
-#include "osl/container/moveVector.h"
 #include "osl/effect_util/effectUtil.h"
 #include "osl/sennichite.h"
-#include "osl/record/csa.h"
+#include "osl/csa.h"
 #include "osl/record/ki2.h"
 
 #include "gpsshogi/gui/util.h"
@@ -344,7 +342,7 @@ SearchMoveTree::SearchMoveTree(QWidget *parent)
   }
 }
 
-void SearchMoveTree::addRecord(const osl::state::SimpleState& state,
+void SearchMoveTree::addRecord(const osl::SimpleState& state,
 			       const osl::search::SimpleHashTable *t,
 			       const osl::search::SimpleHashRecord *record,
 			       const osl::game_playing::SearchPlayer *p,
@@ -405,12 +403,12 @@ void SearchMoveTree::showQuiescenceRecord()
 
   SearchMoveTreeItem *item = (SearchMoveTreeItem *)selected[0];
 
-  osl::stl::vector<osl::Move> moves;
+  std::vector<osl::Move> moves;
   for (; item; item = (SearchMoveTreeItem *)item->parent())
   {
     moves.push_back(item->getMove());
   }
-  osl::state::NumEffectState newState(initial_state);
+  osl::NumEffectState newState(initial_state);
   for (int i = moves.size() - 1; i >= 0; i--)
   {
     if (moves[i].isInvalid())
@@ -455,7 +453,7 @@ void SearchMoveTree::showMoves()
   QString moves_text;
   for (size_t i = 0; i < moves.size(); ++i)
   {
-    moves_text.append(osl::record::csa::show(moves[i]).c_str()).append("\n");
+    moves_text.append(osl::csa::show(moves[i]).c_str()).append("\n");
   }
   
   QMessageBox::information(this, "Moves",
@@ -478,8 +476,8 @@ void SearchMoveTree::showMovesInKanji()
   for (size_t i = 0; i < moves.size(); ++i)
   {
     std::string euc_move = i 
-      ? osl::record::ki2::show(moves[i], state, moves[i-1])
-      : osl::record::ki2::show(moves[i], state);
+      ? osl::ki2::show(moves[i], state, moves[i-1])
+      : osl::ki2::show(moves[i], state);
     moves_text.append(codec->toUnicode(euc_move.c_str(), euc_move.length()))
       .append("\n");
     state.makeMove(moves[i]);
@@ -497,7 +495,7 @@ void SearchMoveTree::showSubtree()
 
   SearchMoveTreeItem *item = (SearchMoveTreeItem *)selected[0];
 
-  osl::stl::vector<osl::Move> moves;
+  std::vector<osl::Move> moves;
   for (; item; item = (SearchMoveTreeItem *)item->parent())
   {
     moves.push_back(item->getMove());
@@ -622,15 +620,15 @@ QSize AnalysisViewer::sizeHint() const
   return moveTree->sizeHint();
 }
 
-bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
-			     const osl::stl::vector<osl::Move> &moves)
+bool AnalysisViewer::analyze(const osl::SimpleState& s,
+			     const std::vector<osl::Move> &moves)
 {
   QStringList strList;
   strList
     << TEST_ALPHA_BETA
     << PROGRESS_ALPHA_BETA
     ;
-  boost::scoped_ptr<SearchDialogImpl>
+  std::unique_ptr<SearchDialogImpl>
     dialog(new SearchDialogImpl(&strList,
 				algorithmIndex,
 				depthLimit,
@@ -650,8 +648,8 @@ bool AnalysisViewer::analyze(const osl::state::SimpleState& s,
   return analyzeWithSavedValue(s, moves);
 }
 
-bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
-					   const osl::stl::vector<osl::Move> &moves)
+bool AnalysisViewer::analyzeWithSavedValue(const osl::SimpleState& s,
+					   const std::vector<osl::Move> &moves)
 {
   moveTree->clear();
   initialState.copyFrom(s);
@@ -705,7 +703,7 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::state::SimpleState& s,
   QLabel *search_info = new QLabel(tr("Searching"));
   progress.setLabel(search_info);
   
-  boost::shared_ptr<osl::search::SearchMonitor> monitor
+  std::shared_ptr<osl::search::SearchMonitor> monitor
     (new ViewerSearchMonitor(search_info, gameState.state()));
   player->addMonitor(monitor);
 
@@ -821,11 +819,11 @@ QWidget *AnalysisViewer::moveGenerateDialog()
     = (MoveGeneratorDialog *)BoardAndListTabChild::moveGenerateDialog();
 
   if (dialog)
-    connect(this, SIGNAL(statusChanged(const osl::state::SimpleState &,
-				       const osl::stl::vector<osl::Move> &,
+    connect(this, SIGNAL(statusChanged(const osl::SimpleState &,
+				       const std::vector<osl::Move> &,
 				       int, osl::Move)),
-	    dialog, SLOT(setStatus(const osl::state::SimpleState &,
-				   const osl::stl::vector<osl::Move> &,
+	    dialog, SLOT(setStatus(const osl::SimpleState &,
+				   const std::vector<osl::Move> &,
 				   int, osl::Move)));
   return dialog;
 }

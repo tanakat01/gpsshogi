@@ -10,7 +10,7 @@
 #include "osl/game_playing/gameState.h"
 #include "osl/misc/milliSeconds.h"
 #include <boost/asio/io_service.hpp>
-#include <boost/function/function1.hpp>
+#include <functional>
 #include <map>
 #include <set>
 #include <deque>
@@ -18,7 +18,7 @@
 namespace gpsshogi
 {
   class UsiSlave;
-  typedef boost::shared_ptr<UsiSlave> UsiSlavePtr;
+  typedef std::shared_ptr<UsiSlave> UsiSlavePtr;
   struct SearchStatus
   {
     int position_id, msec_standard, msec_max;
@@ -56,10 +56,10 @@ namespace gpsshogi
   {
     boost::asio::io_service& usi_queue;
     osl::UsiState state;
-    boost::shared_ptr<SearchNode> root;
+    std::shared_ptr<SearchNode> root;
     std::vector<SearchStatus> history;
-    boost::function<void(std::string)> progress;
-    boost::function<void(std::string)> finish;
+    std::function<void(std::string)> progress;
+    std::function<void(std::string)> finish;
     /** slaves that are just stopped where their node-finish or mateResult will be ignored */
     slave_set_t stopped_slave;
     /** slaves waiting for next split */
@@ -97,11 +97,11 @@ namespace gpsshogi
     ~SearchTree();
 
     /** @return stop handler */
-    boost::function<void(void)> 
+    std::function<void(void)> 
     go(int id, const std::string& position, 
        int active, const std::vector<UsiSlavePtr>& slaves, 
-       boost::function<void(std::string)> progress,
-       boost::function<void(std::string)> finish,
+       std::function<void(std::string)> progress,
+       std::function<void(std::string)> finish,
        const TimeCondition& seconds,
        const std::vector<UsiSlavePtr>& mate_solvers);
     void moveRoot(const std::string& move, 

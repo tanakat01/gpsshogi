@@ -7,9 +7,8 @@
 
 #include "osl/oslConfig.h"
 #include "osl/eval/progressEval.h"
-#include "osl/eval/ml/openMidEndingEval.h"
+#include "osl/eval/openMidEndingEval.h"
 #include "osl/misc/filePath.h"
-#include "osl/record/csa.h"
 #include "osl/record/csaRecord.h"
 #include "osl/record/record.h"
 #include "gpsshogi/revision.h"
@@ -20,13 +19,12 @@
 #  include <glog/logging.h>
 #endif
 #endif
-#include <boost/lexical_cast.hpp>
-#include <boost/scoped_ptr.hpp>
 #include <boost/filesystem/path.hpp>
 #include <boost/filesystem/convenience.hpp>
 #include <boost/program_options.hpp>
 #include <boost/tokenizer.hpp>
 
+#include <memory>
 #include <iostream>
 #include <vector>
 #include <string>
@@ -46,8 +44,8 @@ using namespace swift;
 /*========== Global variables ==========*/
 
 boost::filesystem::path cache_dir;
-boost::scoped_ptr<gpsshell::Board> board;
-boost::scoped_ptr<gpsshell::Book> the_book;
+std::unique_ptr<gpsshell::Board> board;
+std::unique_ptr<gpsshell::Book> the_book;
 // For MINIMAL_GPSSHELL, redis_server_host, redis_server_port and
 // redis_password should be empty, zero and empty respectively.
 std::string redis_server_host;
@@ -57,28 +55,6 @@ std::string redis_password;
 
 /*========== Classes and Funcitons ==========*/
 
-
-class MyObserver : public osl::record::RecordVisitorObserver
-{
-  gpsshell::MySession& session;
-public:
-  MyObserver(gpsshell::MySession& _session)
-    : session(_session)
-  {}
-  ~MyObserver() {}
-  void update(osl::record::RecordVisitor* rv);
-};
-
-void MyObserver::update(osl::record::RecordVisitor* rv)
-{
-  const osl::record::MoveRecord *move_record = rv->getLastMove();
-  const osl::Move& new_move = move_record->getMove();
-  std::vector<std::string> params;
-  params.push_back("move");
-  params.push_back(osl::record::csa::show(new_move));
-  session.move(params);
-  std::cout << "time: " << move_record->getTime() << std::endl;
-}
 
 
 /*========== MAIN ==========*/
@@ -231,11 +207,12 @@ int main(int argc, char **argv)
 
   osl::eval::ProgressEval::setUp();
   if (vm.count("eval-data"))
-    osl::eval::ml::OpenMidEndingEval::setUp(vm["eval-data"].as<std::string>().c_str());
+    osl::OpenMidEndingEval::setUp(vm["eval-data"].as<std::string>().c_str());
   else
-    osl::eval::ml::OpenMidEndingEval::setUp();
-  osl::progress::ml::NewProgress::setUp();
+    osl::OpenMidEndingEval::setUp();
+  osl::NewProgress::setUp();
   board.reset(new gpsshell::Board());
+  osl::OslConfig::setUp();
   
   boost::filesystem::path readline_home;
   processGpsshellHome(readline_home);
@@ -253,11 +230,21 @@ int main(int argc, char **argv)
     const std::string& file_type = vm["stdin"].as<std::string>();
     if ("csa" == file_type)
     {
-      boost::shared_ptr<osl::record::RecordVisitor> rv(new osl::record::RecordVisitor());
-      rv->addObserver(new MyObserver(session)); // ptr_vector
-      osl::record::Record record;
-      osl::record::csa::InputStream is(std::cin, rv);
-      is.load(&record);
+      std::string line ;
+      osl::SimpleState work;
+      osl::Record record;
+      size_t prev_move = 0, prev_time = 0;
+      while (getline(std::cin, line)) {
+	osl::CsaFile::parseLine(work, record, line);
+	if (record.moves().size() > prev_move) {
+	  session.move({ "move", osl::csa::show(record.moves().back()) });
+	  prev_move = record.moves().size();
+	}
+	if (record.times.size() > prev_time) {
+	  std::cout << "time: " << record.times.back() << std::endl;
+	  prev_time = record.times.size();
+	}
+      }
       return 0;
     }
     else

@@ -21,11 +21,11 @@ int main(int argc, char **argv) {
   }
   osl::KisenFile kisen_file(argv[1]);
   for (size_t i=0; i<kisen_file.size(); ++i) {
-    osl::NumEffectState state(kisen_file.getInitialState());
-    osl::vector<osl::Move> moves = kisen_file.getMoves(i);
+    osl::NumEffectState state(kisen_file.initialState());
+    std::vector<osl::Move> moves = kisen_file.moves(i);
 
     gpsshogi::MoveData data;
-    BOOST_FOREACH(osl::Move move, moves) {
+    for (osl::Move move: moves) {
       data.clear();
       eval.features(state, data, 0);      
       std::cerr << data.value << ' ' << data.value-data.diffs.back().second

@@ -1,7 +1,6 @@
 #include "boardEditor2.h"
 #include "gpsshogi/gui/editBoard2.h"
-#include "osl/record/csa.h"
-#include "osl/record/csaIOError.h"
+#include "osl/csa.h"
 
 #include <QHBoxLayout>
 #include <QVBoxLayout>
@@ -52,7 +51,7 @@ const osl::NumEffectState& BoardEditor2::getState()
   return state;
 }
 
-void BoardEditor2::setState(const osl::state::SimpleState &state)
+void BoardEditor2::setState(const osl::SimpleState &state)
 {
   board->setState(state);
 }
@@ -65,7 +64,7 @@ void BoardEditor2::processText()
     osl::Ptype ptype;
     try
     {
-      ptype = osl::record::csa::strToPtype(regex.cap(3).toUpper().toStdString());
+      ptype = osl::csa::strToPtype(regex.cap(3).toUpper().toStdString());
     }
     catch (osl::CsaIOError &)
     {

@@ -270,7 +270,7 @@ int main(int argc, char **argv)
 
   try
   {
-    boost::scoped_ptr<NextState> next_state;
+    std::unique_ptr<NextState> next_state;
     boost::mutex mutex;
     if (!files.empty())
     {

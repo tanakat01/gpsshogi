@@ -1,32 +1,23 @@
-#include "gtest/gtest.h"
 #include "osl/oslConfig.h"
+#define BOOST_TEST_DYN_LINK
+#include <boost/test/unit_test.hpp>
 #include <iostream>
 
-bool isShortTest = false;
+bool long_test = false;
+bool init_unit_test()
+{
+  osl::OslConfig::setInUnitTest(long_test ? 2 : 1);
+  osl::OslConfig::showOslHome();
+  osl::OslConfig::setVerbose(false);
+  osl::OslConfig::setUp();
+  return true;
+}
+
 int main(int argc, char **argv)
 {
-  testing::InitGoogleTest(&argc, argv);
-  osl::OslConfig::setInUnitTest(1);
-  extern int optind;
-  bool error_flag = false;
-  char c;
-  while ((c = getopt(argc, argv, "s")) != EOF)
-  {
-    switch (c)
-    {
-    case 's':	isShortTest = true;
-      break;
-    default:	error_flag = true;
-    }
-  }
-  argc -= optind;
-  argv += optind;
-  if (error_flag)
-  {
-    std::cerr << "unknown option\n";
-    return 1;
-  } 
-  return RUN_ALL_TESTS();
+  if (argc >= 2 && argv[1] == std::string("--long"))
+    long_test = true;
+  return boost::unit_test::unit_test_main( init_unit_test, argc, argv );
 }
 // ;;; Local Variables:
 // ;;; mode:c++

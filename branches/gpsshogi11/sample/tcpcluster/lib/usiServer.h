@@ -4,8 +4,8 @@
 #define GPSHSOGI_USISERVER_H
 #include "upStream.h"
 #include <boost/asio/io_service.hpp>
-#include <boost/thread/mutex.hpp>
-#include <boost/thread/condition.hpp>
+#include <mutex>
+#include <condition_variable>
 #include <vector>
 namespace gpsshogi
 {

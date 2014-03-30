@@ -7,8 +7,8 @@
 #include "slaveManager.h"
 #include "interimReport.h"
 #include "logging.h"
-#include "osl/record/usi.h"
-#include "osl/record/csa.h"
+#include "osl/usi.h"
+#include "osl/csa.h"
 #include "osl/game_playing/gameState.h"
 #include "osl/game_playing/searchPlayer.h"
 #include "osl/sennichite.h"
@@ -16,11 +16,9 @@
 #include <boost/algorithm/string/split.hpp>
 #include <boost/algorithm/string/join.hpp>
 #include <boost/algorithm/string/trim.hpp>
-#include <boost/lambda/lambda.hpp>
 #include <boost/range/iterator_range.hpp>
-#include <boost/bind/bind.hpp>
-#include <boost/foreach.hpp>
 #include <iostream>
+#include <iomanip>
 #include <fstream>
 #include <sstream>
 #include <limits>
@@ -58,7 +56,7 @@ gpsshogi::SearchTree::
   task_queue.clear();
   if (! stopped_slave.empty()) {
     std::string msg = "*waiting some slave at gameFinished";
-    BOOST_FOREACH(int pid, stopped_slave)
+    for (int pid: stopped_slave)
       msg += " " + to_s(pid);
     Logging::error(msg);
   }
@@ -69,17 +67,17 @@ stopSubTree(SearchNode& node)
 {
   slave_set_t restart_cancelled, waited;
   node.stopSubTree(stopped_slave, restart_cancelled, waited);
-  BOOST_FOREACH(int slave, waited)
+  for (int slave: waited)
     scheduled_slave.erase(slave);
 
   std::string msg = "";
-  BOOST_FOREACH(int slave, waited)
+  for (int slave: waited)
     msg += " "+to_s(slave);
   if (msg != "")
     Logging::info("*collected waiting"+msg);
 
   msg = "";
-  BOOST_FOREACH(int slave, restart_cancelled) {
+  for (int slave: restart_cancelled) {
     msg += " "+to_s(slave);
     restart_other_waiting.erase(slave);
   }
@@ -101,7 +99,7 @@ gameFinished()
   task_queue.clear();
   if (! stopped_slave.empty()) {
     std::string msg = "*waiting some slave at gameFinished";
-    BOOST_FOREACH(int pid, stopped_slave)
+    for (int pid: stopped_slave)
       msg += " " + to_s(pid);
     Logging::warn(msg);
   }
@@ -252,7 +250,7 @@ stopTree()
   for (size_t i=0; i<task_queue.size(); ++i) {
     if (task_queue[i] == Think) {
       task_queue.erase(task_queue.begin()+i);
-      usi_queue.post(boost::bind(finish, "bestmove resign"));
+      usi_queue.post(std::bind(finish, "bestmove resign"));
       internalFinish(searching().position_id);
       return;
     }
@@ -282,7 +280,7 @@ SearchTree::internalFinish(int id)
     searching().forced_move_or_similar = true;
   searching().value = root->value();
   finish = 0;
-  progress = boost::bind(&SearchTree::ponderProgress, this, _1);
+  progress = [=](std::string msg){ this->ponderProgress(msg); };
 }
 
 void gpsshogi::
@@ -346,7 +344,7 @@ bool sufficientHandPieces(const osl::NumEffectState& state)
   if (pawns > 2)
     return true;
   int sum = 0;
-  BOOST_FOREACH(osl::Ptype ptype, osl::PieceStand::order) {
+  for (osl::Ptype ptype: osl::PieceStand::order) {
     sum += state.countPiecesOnStand(osl::BLACK, ptype)
       + state.countPiecesOnStand(osl::WHITE, ptype);
   }
@@ -427,11 +425,11 @@ assignTime(const TimeCondition& config,
   return std::pair<int,int>(standard, hard);
 }
 
-boost::function<void(void)> gpsshogi::SearchTree::
+std::function<void(void)> gpsshogi::SearchTree::
 go(int id, const std::string& position, 
    int active, const std::vector<UsiSlavePtr>& slaves,
-   boost::function<void(std::string)> p,
-   boost::function<void(std::string)> f,
+   std::function<void(std::string)> p,
+   std::function<void(std::string)> f,
    const TimeCondition& config,
    const std::vector<UsiSlavePtr>& mate_solvers)
 {
@@ -461,7 +459,7 @@ go(int id, const std::string& position,
   }
   else {
     osl::game_playing::GameState game_state(state.initial_state);
-    BOOST_FOREACH(osl::Move move, state.moves)
+    for (osl::Move move: state.moves)
       game_state.pushMove(move);
     std::pair<int,int> time = assignTime(config, game_state);
     new_status.msec_standard = std::max(1,time.first);
@@ -478,7 +476,7 @@ go(int id, const std::string& position,
   if (!root->needProbe()) {
     statistics.prepared++;
   }
-  BOOST_FOREACH(UsiSlavePtr slave, slaves) {
+  for (UsiSlavePtr slave: slaves) {
     if (all_slave.insert(slave->id()).second) {
       if (scheduled_slave.count(slave->id()) == 0 
 	  && restart_other_waiting.count(slave->id()) == 0) {
@@ -500,7 +498,7 @@ go(int id, const std::string& position,
   int draw_value = draw_value_cp*usi_pawn_value/100;
   if (config.total - config.used <= 10 && config.byoyomi_msec == 0)
     draw_value = std::max(draw_value, usi_pawn_value*10);
-  SearchNode::setDrawValue(draw_value*playerToMul(root->turn()));
+  SearchNode::setDrawValue(draw_value*sign(root->turn()));
   searching().early_win_needed
     = (config.byoyomi_msec > 0) ? false
     : osl::inaniwa::InaniwaDetection::IsInaniwa
@@ -521,7 +519,7 @@ go(int id, const std::string& position,
        << " nopromote " << root->moves.nopromote.size() << "\n";
     ss << state.currentState();
     if (! state.moves.empty())
-      ss << "last move " << osl::record::csa::show(state.moves.back());
+      ss << "last move " << osl::csa::show(state.moves.back());
     ss << " used " << config.used << ' ' << config.opponent_used
        << " time " << msec()/1000 << ' ' << msecMax()/1000
        << " other/ext/pre/all " << statistics.selected_other
@@ -529,7 +527,7 @@ go(int id, const std::string& position,
        << "/" << statistics.values.size()
        << " width " << splitWidth(/*leaf*/128)
        << " # " + to_s(all_slave.size())
-       << " draw " << draw_value*playerToMul(root->turn())
+       << " draw " << draw_value*sign(root->turn())
        << " status " << to_s(status)
        << " ina " << to_s(searching().early_win_needed)
        << uptimeString();
@@ -556,16 +554,16 @@ go(int id, const std::string& position,
     else
       status = Thinking;
     std::string msg = "*pondering => thinking ";
-    BOOST_FOREACH(Task task, task_queue)
+    for (Task task: task_queue)
       msg += " "+to_s(task);
     Logging::info(msg);
-    return boost::bind(&SearchTree::stopTree, this);
+    return std::bind(&SearchTree::stopTree, this);
   }
 
   // construct root
   if (root->isSolved() && root->isWinValue(root->value())) {
     Logging::notice("immediate response "+root->bestMove());
-    usi_queue.post(boost::bind(finish, "bestmove "+root->bestMove()));
+    usi_queue.post(std::bind(finish, "bestmove "+root->bestMove()));
     searching().forced_move_or_similar = true;
     internalFinish(id);
     return 0;      
@@ -573,7 +571,7 @@ go(int id, const std::string& position,
   if (root->moves.normal.empty()) {
     if (! root->moves.draw.empty()) {
       Logging::notice("no normal moves other than draw");
-      usi_queue.post(boost::bind(finish, "bestmove "
+      usi_queue.post(std::bind(finish, "bestmove "
 				 +*root->moves.draw.begin()));
       searching().forced_move_or_similar = true;
       internalFinish(id);
@@ -581,7 +579,7 @@ go(int id, const std::string& position,
     }
     if (root->moves.all.empty() && root->moves.nopromote.empty()) {
       Logging::notice("no not-losing moves");
-      usi_queue.post(boost::bind(finish, "bestmove resign"));
+      usi_queue.post(std::bind(finish, "bestmove resign"));
       searching().forced_move_or_similar = true;
       internalFinish(id);
       return 0;
@@ -592,10 +590,10 @@ go(int id, const std::string& position,
   }
   if (root->moves.all.size() == 1 && root->moves.draw.empty()) {
     Logging::notice("forced move");
-    usi_queue.post(boost::bind
+    usi_queue.post(std::bind
 		   (progress, "info string forced move at the root: "
 		    + root->moves.normal[0]));
-    usi_queue.post(boost::bind
+    usi_queue.post(std::bind
 		   (finish, "bestmove "+root->moves.normal[0]));
     searching().forced_move_or_similar = true;
     internalFinish(id);
@@ -610,10 +608,10 @@ go(int id, const std::string& position,
     task_queue.push_back(WaitSlave);
     task_queue.push_back(Think);
     Logging::notice("*defer startThinking() in 150ms");
-    return boost::bind(&SearchTree::stopTree, this);
+    return std::bind(&SearchTree::stopTree, this);
   }
   startThinking();
-  return boost::bind(&SearchTree::stopTree, this);
+  return std::bind(&SearchTree::stopTree, this);
 }
 
 struct NpsCompare
@@ -630,7 +628,7 @@ selectIdle(std::set<UsiSlavePtr>& idle)
 {
   std::vector<UsiSlavePtr> slaves;
   std::string reserved="", stopped="";
-  BOOST_FOREACH(UsiSlavePtr p, idle) {
+  for (UsiSlavePtr p: idle) {
     if (!p) {
       Logging::error("*slave null");
       continue;
@@ -704,7 +702,7 @@ probeAndSplit(SearchNode& node, std::vector<UsiSlavePtr> slaves)
     std::string msg
       = "*probe " + path+" "+ to_s((node.probe.start - started()).value())
       + "ms #";
-    BOOST_FOREACH(UsiSlavePtr slave, slaves) {
+    for (UsiSlavePtr slave: slaves) {
       current_idle.erase(slave);
       msg += " "+to_s(slave->id());
     }
@@ -774,7 +772,7 @@ probeAndSplit(SearchNode& node, std::vector<UsiSlavePtr> slaves)
 	int width = std::min(3, splitWidth(node.depth8()));
 	for (size_t i=1; i<slaves.size(); i+=width) // reserve [0]
 	  half.push_back(slaves[i]); 
-	BOOST_FOREACH(UsiSlavePtr slave, half)
+	for (UsiSlavePtr slave: half)
 	  std::remove(slaves.begin(), slaves.end(), slave);
 	slaves.resize(slaves.size()-half.size());
       }
@@ -882,7 +880,7 @@ void gpsshogi::SearchTree::splitTree(SearchNode& node)
       + "ms probe " + to_s((node.probe.start - started()).value())
       + "ms #";
     std::string slave_error="";
-    BOOST_FOREACH(UsiSlavePtr slave, node.probe.split_waiting) {
+    for (UsiSlavePtr slave: node.probe.split_waiting) {
       if (slave->usiStatus() != Idle)
 	slave_error += " "+slave->idMark()+to_s(slave->usiStatus());
       else {
@@ -972,9 +970,9 @@ setUpHeuristic(SearchNode& node)
     osl::NumEffectState state = usi_state.currentState();
     osl::Player turn = searching().config.my_turn;
     int count = 0;
-    BOOST_FOREACH(osl::Ptype ptype, osl::PieceStand::order)
+    for (osl::Ptype ptype: osl::PieceStand::order)
       count += state.countPiecesOnStand(turn, ptype);
-    node.heuristic_cost = count*usi_pawn_value*playerToMul(turn);
+    node.heuristic_cost = count*usi_pawn_value*sign(turn);
     if (node.heuristic_cost)
       Logging::info("*short time heuristic "+node.path()
 		    +" "+to_s(node.heuristic_cost));
@@ -991,10 +989,8 @@ goNode(const UsiSlavePtr& slave, SearchNode& node, int millisec)
       && node.parent == root.get())
     multi_pv = 2;
   node.searchInLeaf
-    (boost::bind(&SearchTree::nodeProgress, this, slave,
-		 node.pathId(), _1),
-     boost::bind(&SearchTree::nodeFinish, this, slave,
-		 node.pathId(), _1),
+    ([=](InterimReport r) { this->nodeProgress(slave, node.pathId(), r); },
+     [=](InterimReport r) { this->nodeFinish(slave, node.pathId(), r); },
      millisec, slave, stopped_slave, multi_pv);
 }
 
@@ -1008,10 +1004,8 @@ goProbe(const UsiSlavePtr& slave, SearchNode& child)
     
   child.parent->probe.probing.insert(slave->id());
   child.searchInLeaf
-    (boost::bind(&SearchTree::probeProgress, this, slave,
-		 child.pathId(), _1),
-     boost::bind(&SearchTree::probeFinish, this, slave,
-		 child.pathId(), _1),
+    ([=](InterimReport r) { this->probeProgress(slave, child.pathId(), r); },
+     [=](InterimReport r) { this->probeFinish(slave, child.pathId(), r); },
      probe_msec, slave, stopped_slave, 1);
 }
 
@@ -1118,7 +1112,7 @@ void gpsshogi::SearchTree::healthTest(SearchNode& node,
   }
 
   typedef successor_table_t::value_type value_type;
-  BOOST_FOREACH(value_type& child, node.succ) {
+  for (value_type& child: node.succ) {
     if (child.first != "other" && child.second)
       healthTest(*child.second, now);
   }
@@ -1143,13 +1137,12 @@ bool gpsshogi::SearchTree::assignMate(SearchNode& node, UsiSlavePtr solver)
   if (node.isSolved())
     return false;
   if (! node.mate_tested && ! node.leaf.working[1]) {
-    node.runMate(boost::bind(&SearchTree::mateResult, this, solver,
-			     node.pathId(), _1),
+    node.runMate([=](std::string msg) { this->mateResult(solver, node.pathId(), msg);},
 		 std::min(msec(),probe_msec*10), solver);
     return true;
   }
   typedef successor_table_t::value_type value_type;
-  BOOST_FOREACH(value_type& child, node.succ) {
+  for (value_type& child: node.succ) {
     if (child.first != "other" && child.second
 	&& assignMate(*child.second, solver))
       return true;
@@ -1349,7 +1342,7 @@ void gpsshogi::SearchTree::tryExpandOther(double elapsed)
   const std::string best_move2 = (best_moves.size() < 2)
     ? "" : best_moves[1]; // i.e., best move among normal children
   typedef successor_table_t::value_type value_type;
-  BOOST_FOREACH(value_type& child, root->succ)
+  for (value_type& child: root->succ)
     if (child.first != best_move2 && child.first != "other")
       stopSubTree(*child.second);
   const int nslaves = stopped_slave.size()+current_idle.size();
@@ -1520,7 +1513,7 @@ growTree(SearchNode& node, std::vector<UsiSlavePtr> slaves)
     node.generateMoves();
   {
     std::string msg = "*grow " + node.path() + " #";
-    BOOST_FOREACH(UsiSlavePtr slave, slaves)
+    for (UsiSlavePtr slave: slaves)
       msg += " "+to_s(slave->id());
     if (node.isSolved()) 
       msg += " already solved";
@@ -1545,7 +1538,7 @@ growTree(SearchNode& node, std::vector<UsiSlavePtr> slaves)
 		  +" #slaves " +to_s(slaves.size()));
     if (root->hasLeafWorker()) {
       if (root->probe.onGoing()) {
-	BOOST_FOREACH(UsiSlavePtr slave, slaves)
+	for (UsiSlavePtr slave: slaves)
 	  root->probe.split_waiting.push_back(slave);
 	return;
       }
@@ -1597,7 +1590,7 @@ growTree(SearchNode& node, std::vector<UsiSlavePtr> slaves)
 	  int width = std::min(3, splitWidth(node.depth8()));
 	  for (size_t i=0; i<slaves.size(); i+=width)
 	    half.push_back(slaves[i]); 
-	  BOOST_FOREACH(UsiSlavePtr slave, half)
+	  for (UsiSlavePtr slave: half)
 	    std::remove(slaves.begin(), slaves.end(), slave);
 	  slaves.resize(slaves.size()-half.size());
 	}
@@ -1607,7 +1600,7 @@ growTree(SearchNode& node, std::vector<UsiSlavePtr> slaves)
       }
       Logging::info(msg+" merged into split_waiting "+to_s(slaves.size())
 		    +" => "+to_s(node.probe.onGoingCount()));
-      BOOST_FOREACH(UsiSlavePtr slave, slaves) {
+      for (UsiSlavePtr slave: slaves) {
 	scheduled_slave.insert(slave->id());
 	node.probe.split_waiting.push_back(slave);
       }
@@ -1770,14 +1763,14 @@ moveRoot(const std::string& move,
   }
   if (ponder) {
     typedef successor_table_t::value_type value_type;
-    BOOST_FOREACH(value_type& child, root->succ)
+    for (value_type& child: root->succ)
       if (child.first != move)
 	stopSubTree(*child.second);
     task_queue.push_back(WaitSlave);
     task_queue.push_back(WaitSlave);
     task_queue.push_back(WaitSlave);
   }
-  BOOST_FOREACH(UsiSlavePtr slave, idles)
+  for (UsiSlavePtr slave: idles)
     current_idle.insert(slave);
 
   if (root->hasScheduledSlave()) {
@@ -1854,7 +1847,7 @@ moveRoot(const std::string& move,
     if (! state.moves.empty())
       ss << "last move "
 	 << to_s(state.moves.size()+1) << "th "
-	 << osl::record::csa::show(state.moves.back());
+	 << osl::csa::show(state.moves.back());
     ss << " other/extended/prepared/search " << statistics.selected_other
        << "/" << statistics.extended << "/" << statistics.prepared
        << "/" << statistics.values.size()

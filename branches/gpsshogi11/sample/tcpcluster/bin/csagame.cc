@@ -4,7 +4,6 @@
 #include "slaveManager.h"
 #include "searchTree.h"
 #include <boost/asio.hpp>
-#include <boost/bind.hpp>
 #include <boost/algorithm/string/trim.hpp>
 #include <boost/program_options.hpp>
 #include <iostream>
