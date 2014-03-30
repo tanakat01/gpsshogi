@@ -48,11 +48,11 @@ public:
   int moveCount() const;
   osl::Player turn() const;
   const osl::state::SimpleState& getState();
-  void open(const std::string& fileName); // csa
-  void openUsi(const std::string& fileName);
-  void openKakinoki(const std::string& fileName); // kakinoki
-  void openKi2(const std::string& fileName); // ki2
-  void open(const std::string& fileName, int index); // kisen
+  void open(const QString& fileName); // csa
+  void openUsi(const QString& fileName);
+  void openKakinoki(const QString& fileName); // kakinoki
+  void openKi2(const QString& fileName); // ki2
+  void open(const QString& fileName, int index); // kisen
   void moveTo(int index); // only works on kifuView for now
   bool isSenteView() const;
   QString getFilename();

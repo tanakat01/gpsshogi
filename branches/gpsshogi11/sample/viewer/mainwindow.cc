@@ -25,7 +25,7 @@ MainWindow::MainWindow(QWidget *parent)
     {
       if (i + 1 < qApp->argc() && qApp->argv()[i + 1][0] != '-')
       {
-	std::string fileName(qApp->argv()[i + 1]);
+	const QString fileName(qApp->argv()[i + 1]);
 	viewer->open(fileName);
       }
       if (i + 2 < qApp->argc() && qApp->argv()[i + 2][0] != '-')
@@ -40,7 +40,7 @@ MainWindow::MainWindow(QWidget *parent)
     {
       if (i + 2 < qApp->argc() && qApp->argv()[i + 2][0] != '-')
       {
-	std::string fileName(qApp->argv()[i + 1]);
+	const QString fileName(qApp->argv()[i + 1]);
 	bool ok;
 	int index = QString(qApp->argv()[i + 2]).toInt(&ok);
 	if (ok)
@@ -51,7 +51,7 @@ MainWindow::MainWindow(QWidget *parent)
     {
       if (i + 1 < qApp->argc() && qApp->argv()[i + 1][0] != '-')
       {
-	std::string fileName(qApp->argv()[i + 1]);
+	const QString fileName(qApp->argv()[i + 1]);
 	viewer->openKakinoki(fileName);
       }
     }
@@ -59,7 +59,7 @@ MainWindow::MainWindow(QWidget *parent)
     {
       if (i + 1 < qApp->argc() && qApp->argv()[i + 1][0] != '-')
       {
-	std::string fileName(qApp->argv()[i + 1]);
+	const QString fileName(qApp->argv()[i + 1]);
 	viewer->openUsi(fileName);
       }
     }
