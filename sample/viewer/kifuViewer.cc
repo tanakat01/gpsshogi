@@ -21,7 +21,9 @@
 #include <QListWidget>
 #include <QTableWidget>
 #include <QThread>
+#include <QTreeWidget>
 #include <QDateTime>
+#include <QHeaderView>
 #include <qtextcodec.h>
 #include <qtimer.h>
 #include <qfile.h>
@@ -45,7 +47,7 @@ static QMutex analysisOnlineMutex;
 
 KifuViewer::KifuViewer(QWidget *parent)
   : BoardTabChild(parent), lastReadTime(0),
-    index(-1), manualIndex(-1), ignoreMoveSignal(false),
+    index(-1), manualIndex(-1), kifuFileMutex(QMutex::Recursive), ignoreMoveSignal(false),
     watchFileEnabled(false)
 {
   list = new MoveList(this);
@@ -56,10 +58,10 @@ KifuViewer::KifuViewer(QWidget *parent)
   updateTime();
 
   QVBoxLayout *eastLayout = new QVBoxLayout;
-  eastLayout->addWidget(players, 2);
-  eastLayout->addWidget(timeView, 2);
-  eastLayout->addWidget(moveInfoView, 5);
-  eastLayout->addWidget(commentView, 6);
+  eastLayout->addWidget(players, 4);
+  eastLayout->addWidget(timeView, 3);
+  eastLayout->addWidget(moveInfoView, 6);
+  eastLayout->addWidget(commentView, 2);
   QHBoxLayout *mainLayout = new QHBoxLayout(this);
   mainLayout->addWidget(list, 1);
   mainLayout->addWidget(board, 4);
@@ -220,6 +222,10 @@ void KifuViewer::updateTime()
   timeView->setItem(0, 0, black_time);
   timeView->setItem(1, 0, white_time);
 
+  timeView->resizeColumnsToContents();
+  timeView->resizeRowsToContents();
+  timeView->horizontalHeader()->setResizeMode(QHeaderView::Stretch);
+
   moveInfoView->clear();
   commentView->clear();
   if (0 <= index && manualIndex == -1)
@@ -294,33 +300,29 @@ void KifuViewer::reloadFile()
   }
 }
 
-class OnlineViewItem : public Q3ListViewItem
+class OnlineViewItem : public QTreeWidgetItem
 {
   int depth;
   int relative_value;
 public:
-  OnlineViewItem(Q3ListView *pvList, int depth, double elapsed, size_t node_count, 
+  OnlineViewItem(QTreeWidget *pvList, int _depth, double elapsed, size_t node_count,
 		 int value, QString pv, osl::Player turn)
-    : Q3ListViewItem(pvList, QString("%1").arg(depth, 2),
-		     QString("%1").arg(elapsed, 0, 'f', 1),
-		     QString("%1").arg(node_count, 6),
-		     QString("%1").arg(value*osl::playerToMul(turn), 5), 
-		     pv),
-      depth(depth), relative_value(value)
+    : QTreeWidgetItem(pvList,
+                      QStringList() << QString("%1").arg(_depth, 2) <<
+		                       QString("%1").arg(elapsed, 0, 'f', 1) <<
+		                       QString("%1").arg(node_count, 6) <<
+		                       QString("%1").arg(value*osl::playerToMul(turn), 5) <<
+		                       pv),
+      depth(_depth), relative_value(value)
   {
   }
-  int compare(Q3ListViewItem *i, int col, bool ascending) const
+  bool operator<(const QTreeWidgetItem& other_item) const
   {
-    if (col == 0) {
-      const double me = depth*1e6 + relative_value;
-      const double other = ((OnlineViewItem*)i)->depth*1e6+((OnlineViewItem*)i)->relative_value;
-      if (me < other)
-	return 1;
-      if (me == other)
-	return 0;
-      return -1;
-    }
-    return Q3ListViewItem::compare(i, col, ascending);
+    const OnlineViewItem& item = (const OnlineViewItem&)other_item;
+
+    const double me = depth*1e6 + relative_value;
+    const double other = item.depth*1e6 + item.relative_value;
+    return me > other;
   }
 };
 
@@ -328,7 +330,7 @@ class KifuViewer::AnalysisOnlineDialog
   : public QDialog, public osl::misc::Align16New
 {
   QLabel *status;
-  Q3ListView *pvList;
+  QTreeWidget *pvList;
   QTextCodec *codec;
   osl::NumEffectState root;
   osl::HashKey root_key;
@@ -349,16 +351,13 @@ public:
     status = new QLabel("Searching");
     layout->addWidget(status);
 
-    pvList = new Q3ListView(this);
-    pvList->addColumn("Depth");
-    pvList->addColumn("Elapsed");
-    pvList->addColumn("Node");
-    pvList->addColumn("Value");
-    pvList->addColumn("Principal Variation");
-    pvList->setColumnAlignment(0, Qt::AlignRight);
-    pvList->setColumnAlignment(1, Qt::AlignRight);
-    pvList->setColumnAlignment(2, Qt::AlignRight);
-    pvList->setColumnAlignment(3, Qt::AlignRight);
+    pvList = new QTreeWidget(this);
+    pvList->setColumnCount(5);
+    pvList->setHeaderLabels(QStringList() << "Depth" <<
+                                             "Elapsed" <<
+                                             "Node" <<
+                                             "Value" <<
+                                             "Principal Variation");
     pvList->setAllColumnsShowFocus(true) ;
     layout->addWidget(pvList);
 
@@ -404,14 +403,21 @@ public:
     {
       QMutexLocker lk(&analysisOnlineMutex);
       pvList->setUpdatesEnabled(false);
-      Q3ListViewItem *item =
+      pvList->setSortingEnabled(false);
+
+      QTreeWidgetItem *item =
 	new OnlineViewItem(pvList, depth, elapsed, node_count, 
 			   value,
 			   codec->toUnicode(euc_pv.c_str(), euc_pv.length())+additional_message,
 			   root.turn());
-      pvList->sort();
+      for (int i=0; i<=3; ++i)
+      {
+        item->setTextAlignment(i, Qt::AlignRight);
+      }
+
+      pvList->scrollToItem(item);
+      pvList->setSortingEnabled(true);
       pvList->setUpdatesEnabled(true);
-      pvList->ensureItemVisible(item);
     }
     this->node_count = node_count;
     this->elapsed = elapsed;
@@ -691,7 +697,8 @@ void KifuViewer::openEvalGraph(bool force)
   }
   if (force || move_info_count > 0)
   {
-    DualEvaluationDialog *eval = new DualEvaluationDialog(this);
+    DualEvaluationDialog *eval = new DualEvaluationDialog(); // no parent
+    eval->setAttribute(Qt::WA_DeleteOnClose); // delete the pointer on close
     eval->setInfo(move_info);
     eval->setRawValues(move_eval, move_progress);
 
@@ -874,7 +881,7 @@ void KifuViewer::doAutoSaveMoves()
     {
       slist << (osl::record::usi::show(moves[i]).c_str());
     }
-    autoSaveFile->write(slist.join(" "));
+    autoSaveFile->write(slist.join(" ").toStdString().c_str());
     autoSaveFile->write("\n");
     autoSaveFile->close();
   }

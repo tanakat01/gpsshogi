@@ -49,10 +49,13 @@ private:
 
 class CheckmateViewer : public BoardAndListTabChild
 {
+Q_OBJECT
 public:
   CheckmateViewer(QWidget *parent = 0);
   bool analyze(const osl::state::NumEffectState &state, int node_limit,
 	       bool change_turn=false);
+private slots:
+  void expandMove(QTreeWidgetItem *_item);
 };
 #endif // _CHECKMATE_VIEWER_H
 // ;;; Local Variables:

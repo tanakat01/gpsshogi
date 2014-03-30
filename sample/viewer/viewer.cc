@@ -194,33 +194,33 @@ void Viewer::toLastState()
   child->toLastState();
 }
 
-void Viewer::open(const std::string &fileName)
+void Viewer::open(const QString& fileName)
 {
-  kifuViewer->open(new CsaFile(fileName.c_str()));
+  kifuViewer->open(new CsaFile(fileName.toLocal8Bit().constData()));
   setCurrentIndex(indexOf(kifuViewer));
 }
 
-void Viewer::openKakinoki(const std::string &fileName)
+void Viewer::openKakinoki(const QString& fileName)
 {
-  kifuViewer->open(new KakinokiFile(fileName.c_str()));
+  kifuViewer->open(new KakinokiFile(fileName.toLocal8Bit().constData()));
   setCurrentIndex(indexOf(kifuViewer));
 }
 
-void Viewer::openKi2(const std::string &fileName)
+void Viewer::openKi2(const QString& fileName)
 {
-  kifuViewer->open(new Ki2File(fileName.c_str()));
+  kifuViewer->open(new Ki2File(fileName.toLocal8Bit().constData()));
   setCurrentIndex(indexOf(kifuViewer));
 }
 
-void Viewer::openUsi(const std::string &fileName)
+void Viewer::openUsi(const QString& fileName)
 {
-  kifuViewer->open(new UsiFile(fileName.c_str()));
+  kifuViewer->open(new UsiFile(fileName.toLocal8Bit().constData()));
   setCurrentIndex(indexOf(kifuViewer));
 }
 
-void Viewer::open(const std::string &fileName, int index)
+void Viewer::open(const QString& fileName, int index)
 {
-  kifuViewer->open(new KisenFile(fileName.c_str(), index));
+  kifuViewer->open(new KisenFile(fileName.toLocal8Bit().constData(), index));
   setCurrentIndex(indexOf(kifuViewer));
 }
 
@@ -253,25 +253,24 @@ void Viewer::open()
     QString selectedFile;
     if (!files.isEmpty())
       selectedFile = files[0];
-    std::string fileName(selectedFile.toStdString());
-    if (selectedFile.endsWith(".csa"))
+    if (selectedFile.endsWith(".csa", Qt::CaseInsensitive))
     {
-      open(fileName);
+      open(selectedFile);
     }
-    else if (selectedFile.endsWith(".usi"))
+    else if (selectedFile.endsWith(".usi", Qt::CaseInsensitive))
     {
-      openUsi(fileName);
+      openUsi(selectedFile);
     }
-    else if ( selectedFile.endsWith(".ki2") || selectedFile.endsWith(".KI2") )
+    else if (selectedFile.endsWith(".ki2", Qt::CaseInsensitive))
     {
-      openKi2(fileName);
+      openKi2(selectedFile);
     }
-    else if (selectedFile.endsWith(".kif")
-	     && osl::KakinokiFile::isKakinokiFile(fileName))
+    else if (selectedFile.endsWith(".kif", Qt::CaseInsensitive)
+	     && osl::KakinokiFile::isKakinokiFile(selectedFile.toLocal8Bit().constData()))
     {
-      openKakinoki(fileName);
+      openKakinoki(selectedFile);
     }
-    else if (selectedFile.endsWith(".kif") || selectedFile.endsWith(".kpf"))
+    else if (selectedFile.endsWith(".kif", Qt::CaseInsensitive))
     {
       QString ipxFile(selectedFile);
       ipxFile.replace(ipxFile.length() - 3, 3, "ipx");
@@ -284,7 +283,7 @@ void Viewer::open()
 					     0, 0, ipx.size(), 1, &ok);
 	if (ok)
 	{
-	  open(fileName, index);
+	  open(selectedFile, index);
 	}
       }
       else
@@ -304,7 +303,7 @@ void Viewer::open()
             dialog->tableView->selectionModel()->selection().indexes();
 	  if (!selected.empty())
 	  {
-	    open(fileName, selected.first().row());
+	    open(selectedFile, selected.first().row());
 	  }
 	}
       }
@@ -359,15 +358,14 @@ void Viewer::openUrl(bool reload)
   http->show();
   if (http->exec() == QDialog::Accepted)
   {
-    std::string filename = http->getFilename().toStdString();
-    if (http->getFilename().endsWith(".kif"))
-      openKakinoki(filename);
-    else if (http->getFilename().endsWith(".ki2") || http->getFilename().endsWith(".KI2"))
-      openKi2(filename);
-    else if (http->getFilename().endsWith(".usi"))
-      openUsi(filename);
+    if (http->getFilename().endsWith(".kif", Qt::CaseInsensitive))
+      openKakinoki(http->getFilename());
+    else if (http->getFilename().endsWith(".ki2", Qt::CaseInsensitive))
+      openKi2(http->getFilename());
+    else if (http->getFilename().endsWith(".usi", Qt::CaseInsensitive))
+      openUsi(http->getFilename());
     else
-      open(filename);
+      open(http->getFilename());
     kifuViewer->toLastState();
   }
 }

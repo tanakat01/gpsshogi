@@ -50,6 +50,7 @@ public slots:
   QWidget *moveGenerateDialog();
 private slots:
   void openMoves(const QModelIndex &);
+  void expandMove(QTreeWidgetItem *_item);
 private:
   void bestMoves(const osl::NumEffectState&, 
 		 const osl::search::SimpleHashTable&);

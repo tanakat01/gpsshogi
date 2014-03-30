@@ -4,7 +4,7 @@
 #define QListViewItem Q3ListViewItem
 
 class MoveTree;
-class Q3ListViewItem;
+class QTreeWidgetItem;
 
 class BoardAndListTabChild : public BoardTabChild
 {
@@ -19,10 +19,10 @@ public:
   osl::NumEffectState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves);
   void toLastState();
 private slots:
-  void updateBoardSlot(Q3ListViewItem *item);
+  void updateBoardSlot(QTreeWidgetItem *item);
 
 protected:
-  virtual void updateBoard(Q3ListViewItem *item);
+  virtual void updateBoard(QTreeWidgetItem *item);
   void init();
   bool tryForward();
 
