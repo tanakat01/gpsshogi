@@ -1,10 +1,9 @@
 #ifndef _VIEWER_H
 #define _VIEWER_H
 #include <qtabwidget.h>
-#include <boost/scoped_ptr.hpp>
-#include "osl/state/simpleState.h"
-#include "osl/stl/vector.h"
+#include "osl/simpleState.h"
 #include <utility>
+#include <vector>
 namespace gpsshogi
 {
   namespace gui
@@ -43,11 +42,11 @@ public:
   QString dirPath;
   Viewer(QWidget *parent = 0);
   const viewer::EvalInfo evalState();
-  void progressOfState(osl::stl::vector<int>&);
+  void progressOfState(std::vector<int>&);
   std::pair<double,double> checkmateProbability();
   int moveCount() const;
   osl::Player turn() const;
-  const osl::state::SimpleState& getState();
+  const osl::SimpleState& getState();
   void open(const QString& fileName); // csa
   void openUsi(const QString& fileName);
   void openKakinoki(const QString& fileName); // kakinoki
@@ -130,7 +129,7 @@ private:
 
   bool chatIcon;
 
-  boost::scoped_ptr<osl::state::SimpleState> state1, state2;
+  std::unique_ptr<osl::SimpleState> state1, state2;
 };
 #endif // _VIEWER_H
 // ;;; Local Variables:

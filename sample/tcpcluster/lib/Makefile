@@ -3,24 +3,6 @@ GPSSHOGI_HOME = ../../..
 -include makefile.local
 include $(GPSSHOGI_HOME)/makefile.conf
 
-OTHERFLAGS = -g -pipe $(CPUOPTION)
-ifdef DEBUG
-CXXOPTFLAGS = -O0
-OTHERFLAGS += -DDEBUG
-else
-CXXOPTFLAGS = -O2
-WARNING_FLAGS += $(WARN_INLINE)
-ifdef RELEASE
-OTHERFLAGS +=  -DNDEBUG
-endif
-ifdef PROFILE
-OTHERFLAGS +=  -DNDEBUG
-endif
-endif
-
-WARNING_FLAGS += -Wno-sign-compare
-
-CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
 INCLUDES += -I.
 
 all: libtcpcluster.a

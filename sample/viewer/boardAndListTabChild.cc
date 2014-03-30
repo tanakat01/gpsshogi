@@ -1,11 +1,11 @@
 #include "boardAndListTabChild.h"
 #include "moveTree.h"
 
-#include "osl/stl/vector.h"
 
 #include "gpsshogi/gui/board.h"
 #include "moveGeneratorDialog.h"
 #include <qinputdialog.h>
+#include <vector>
 
 BoardAndListTabChild::BoardAndListTabChild(QWidget *parent)
   : BoardTabChild(parent), numMoves(0)
@@ -33,7 +33,7 @@ void BoardAndListTabChild::updateBoardSlot(QTreeWidgetItem *item)
 void BoardAndListTabChild::updateBoard(QTreeWidgetItem *li)
 {
   MoveTreeItem *item = (MoveTreeItem *)li;
-  osl::stl::vector<osl::Move> moves;
+  std::vector<osl::Move> moves;
   for (; item; item = (MoveTreeItem *)item->parent())
   {
     moves.push_back(item->getMove());
@@ -113,7 +113,7 @@ void BoardAndListTabChild::backward()
   }
 }
 
-osl::NumEffectState BoardAndListTabChild::getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves)
+osl::NumEffectState BoardAndListTabChild::getStateAndMovesToCurrent(std::vector<osl::Move> &moves)
 {
   QList<QTreeWidgetItem *> selected = moveTree->selectedItems();
   if (selected.empty())
@@ -122,7 +122,7 @@ osl::NumEffectState BoardAndListTabChild::getStateAndMovesToCurrent(osl::stl::ve
   MoveTreeItem *item = (MoveTreeItem *)selected[0];
   if (item && item->getMove().isInvalid())
     return initialState;
-  osl::stl::vector<osl::Move> movesOnTree;
+  std::vector<osl::Move> movesOnTree;
   for (; item; item = (MoveTreeItem *)item->parent())
   {
     movesOnTree.push_back(item->getMove());

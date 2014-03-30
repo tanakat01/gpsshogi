@@ -138,7 +138,7 @@ namespace gpsshell
      * command: oshow_shortest_lines [top_n]
      */
     void openingShowShortestLines(const std::vector<std::string>& params);
-    /** show contents in osl::record::opening::BookInMemory */
+    /** show contents in osl::book::BookInMemory */
     void showBookInMemory(const std::vector<std::string>& params);
 
     void setIgnoreList(const std::vector<std::string>& params);

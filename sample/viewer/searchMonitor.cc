@@ -23,7 +23,7 @@ void ViewerSearchMonitor::showPV(
   }
   pv.insert(pv.end(), first, last);
   pv_threatmate.insert(pv_threatmate.end(), threatmate_first, threatmate_last);
-  pv_value = value * osl::playerToMul(root.turn());
+  pv_value = value * osl::sign(root.turn());
   this->node_count = node_count;
   this->elapsed = elapsed;
   update();
@@ -35,9 +35,9 @@ void ViewerSearchMonitor::update()
   {
     return;
   }
-  std::string euc_pv = osl::record::ki2::show
+  std::string euc_pv = osl::ki2::show
     (&*pv.begin(), &*pv.end(), &*pv_threatmate.begin(), &*pv_threatmate.end(), root);
-  std::string euc_move = osl::record::ki2::show(root_move, root);
+  std::string euc_move = osl::ki2::show(root_move, root);
   label->setText(QString::fromUtf8("探索中 %1 節点 %2 %3秒\n%4 %5")
                  .arg(codec->toUnicode(euc_move.c_str(), euc_move.length()))
                  .arg(node_count).arg(elapsed, 0, 'g', 3)

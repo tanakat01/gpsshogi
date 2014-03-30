@@ -16,7 +16,7 @@ public:
   int moveCount() const {
     return numMoves;
   }
-  osl::NumEffectState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves);
+  osl::NumEffectState getStateAndMovesToCurrent(std::vector<osl::Move> &moves);
   void toLastState();
 private slots:
   void updateBoardSlot(QTreeWidgetItem *item);

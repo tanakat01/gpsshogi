@@ -116,7 +116,7 @@ const CArray<int,N> Width = {{ 2, 4, 8, 16, 32, 64 }};
 CArray<int,7> order_by_search(const NumEffectState& state,
 			      const MoveLogProbVector& moves, Move next)
 {
-  const int sign = -playerToMul(state.turn());
+  const int sign = -sign(state.turn());
   MoveLogProbVector values(moves.size());
   for (size_t i=0; i<moves.size(); ++i) {
     boost::shared_ptr<InputData> job(new InputData(state, i));

@@ -180,7 +180,7 @@ void verify(const FeatureSet& f)
 
 void analyze()
 {
-  boost::scoped_ptr<FeatureSet> f;
+  std::unique_ptr<FeatureSet> f;
   if (feature_type == "standard") 
     f.reset(new StandardFeatureSet(true));
   else if (feature_type == "capture")

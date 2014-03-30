@@ -4,13 +4,11 @@
 #include <boost/date_time/posix_time/posix_time.hpp>
 #include <boost/algorithm/string/split.hpp>
 #include <boost/algorithm/string/classification.hpp>
-#include <boost/scoped_ptr.hpp>
-#include <boost/bind/bind.hpp>
-#include <boost/thread/mutex.hpp>
 #include <boost/asio/ip/udp.hpp>
 #include <boost/asio/strand.hpp>
-#include <boost/foreach.hpp>
 #include <boost/filesystem/operations.hpp>
+#include <memory>
+#include <mutex>
 #include <iostream>
 #include <fstream>
 #include <ostream>
@@ -18,13 +16,13 @@
 // static const int debug = true;
 static const int debug = false;
 static const bool flush_log = false;
-static boost::mutex log_mutex;
+static std::mutex log_mutex;
 static std::ostream *os = 0;
 static boost::asio::io_service *log_queue = 0;
-static boost::scoped_ptr<boost::asio::ip::udp::socket> udp_socket;
-static boost::scoped_ptr<boost::asio::ip::udp::endpoint> udp_endpoint;
+static std::unique_ptr<boost::asio::ip::udp::socket> udp_socket;
+static std::unique_ptr<boost::asio::ip::udp::endpoint> udp_endpoint;
 static bool slave_udp = false;
-static boost::scoped_ptr<boost::asio::strand> log_strand;
+static std::unique_ptr<boost::asio::strand> log_strand;
 static std::string prefix;
 std::string gpsshogi::Logging::directory = ".";
 
@@ -105,7 +103,7 @@ Logging::schedule(const std::string& msg,
 		  bool to_file, bool important)
 {
   if (log_queue && !debug)
-    log_queue->post(log_strand->wrap(boost::bind(&Logging::writeLineTo,
+    log_queue->post(log_strand->wrap(std::bind(&Logging::writeLineTo,
 						 msg, to_file, important)));
   else
     Logging::writeLineTo(msg, to_file && !debug, important);
@@ -133,10 +131,10 @@ Logging::udpLine(std::string msg)
   std::vector<std::string> lines;
   boost::algorithm::split(lines, msg, boost::algorithm::is_any_of("\n"));
 
-  boost::mutex::scoped_lock lk(log_mutex);
+  std::lock_guard<std::mutex> lk(log_mutex);
   if (! udp_socket)
     return;
-  BOOST_FOREACH(std::string line, lines) {
+  for (std::string line: lines) {
     boost::system::error_code ignored_error;
     line = "server " + line + "\n";
     udp_socket->send_to(boost::asio::buffer(line.c_str(), line.length()),
@@ -151,7 +149,7 @@ Logging::startUdpLogging(const std::string& host_port,
 {
   if (host_port == "")
     return;
-  boost::mutex::scoped_lock lk(log_mutex);
+  std::lock_guard<std::mutex> lk(log_mutex);
   std::vector<std::string> args;
   boost::algorithm::split(args, host_port, boost::algorithm::is_any_of(":"));
 
@@ -178,10 +176,10 @@ Logging::slaveUdp(const std::string& name, std::string msg)
   std::vector<std::string> lines;
   boost::algorithm::split(lines, msg, boost::algorithm::is_any_of("\n"));
   
-  boost::mutex::scoped_lock lk(log_mutex);
+  std::lock_guard<std::mutex> lk(log_mutex);
   if (! udp_socket)
     return;
-  BOOST_FOREACH(std::string line, lines) {
+  for (std::string line: lines) {
     line = name + ' ' + line + "\n";
     boost::system::error_code ignored_error;
     udp_socket->send_to(boost::asio::buffer(line.c_str(), line.length()),
@@ -192,7 +190,7 @@ Logging::slaveUdp(const std::string& name, std::string msg)
 void gpsshogi::
 Logging::quit()
 {
-  boost::mutex::scoped_lock lk(log_mutex);
+  std::lock_guard<std::mutex> lk(log_mutex);
   udp_socket.reset();
   udp_endpoint.reset();
   os = 0;
@@ -218,7 +216,7 @@ void gpsshogi::
 Logging::setPrefix(std::string new_prefix)
 {
   if (log_queue)
-    log_queue->post(log_strand->wrap(boost::bind(&Logging::setPrefixInQueue,
+    log_queue->post(log_strand->wrap(std::bind(&Logging::setPrefixInQueue,
 						 new_prefix)));
   else
     setPrefixInQueue(new_prefix);

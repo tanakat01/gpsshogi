@@ -1,9 +1,9 @@
 #include "eval/progressEval.h"
 #include "osl/eval/progressEval.h"
-#include "osl/stl/stack.h"
 #include "osl/oslConfig.h"
 
 #include <boost/filesystem.hpp>
+#include <stack>
 #include <iomanip>
 #include <fstream>
 #include <iostream>
@@ -70,7 +70,7 @@ class gpsshogi::ProgressEvalBase::Stack : public EvalValueStack
     osl::eval::ProgressEval osl_eval;
     Entry() : osl_eval(NumEffectState()) {}
   };
-  osl::stack<Entry> values;
+  std::stack<Entry> values;
 public:  
   Stack(ProgressEvalBase *ev, const NumEffectState& state) { 
     reset(state);
@@ -203,7 +203,7 @@ void gpsshogi::
 ProgressEvalBase::features(const NumEffectState& state, MoveData& data,
 			   int offset) const
 {
-  osl::vector<std::pair<int,double> >& out = data.diffs;
+  std::vector<std::pair<int,double> >& out = data.diffs;
   
   using namespace osl::eval::endgame;
   osl::eval::ProgressEval osl_eval(state);
@@ -215,7 +215,7 @@ ProgressEvalBase::features(const NumEffectState& state, MoveData& data,
   CArray<int, PTYPE_SIZE> pieces = {{0}};
   for (int i=0; i<Piece::SIZE; ++i) {
     const Piece p = state.pieceOf(i);
-    pieces[p.ptype()] += playerToMul(p.owner());
+    pieces[p.ptype()] += sign(p.owner());
   }
   for (size_t i=0; i<pieces.size(); ++i)
     if (pieces[i]) {

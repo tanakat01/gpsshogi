@@ -3,11 +3,9 @@
 #include "boardAndListTabChild.h"
 #include "moveTree.h"
 
-#include "osl/state/numEffectState.h"
+#include "osl/numEffectState.h"
 #include "osl/checkmate/dualDfpn.h"
 #include "osl/checkmate/dfpn.h"
-
-#include <boost/scoped_ptr.hpp>
 
 class CheckMoveItem;
 class MoveCountTip;
@@ -18,9 +16,9 @@ class CheckMoveViewer : public MoveTree
 public:
   CheckMoveViewer(QWidget *parent = 0);
   ~CheckMoveViewer();
-  bool analyze(const osl::state::NumEffectState &state, int node_limit,
+  bool analyze(const osl::NumEffectState &state, int node_limit,
 	       bool change_turn);
-  const osl::state::NumEffectState initialState() const { return initial_state; }
+  const osl::NumEffectState initialState() const { return initial_state; }
   const osl::checkmate::DfpnTable& getTable() const { return *table; }
 private slots:
   void showRecord();
@@ -38,12 +36,12 @@ private:
     UNKNOWN
   };
 
-  check_state analyze(const osl::state::NumEffectState &state, int table_size,
+  check_state analyze(const osl::NumEffectState &state, int table_size,
 		      int node_limit, bool change_turn);
 
   typedef osl::checkmate::DualDfpn searcher_t;
-  boost::scoped_ptr<searcher_t> searcher;
-  osl::state::NumEffectState initial_state;
+  std::unique_ptr<searcher_t> searcher;
+  osl::NumEffectState initial_state;
   const osl::checkmate::DfpnTable *table; // acquaintance
 };
 
@@ -52,7 +50,7 @@ class CheckmateViewer : public BoardAndListTabChild
 Q_OBJECT
 public:
   CheckmateViewer(QWidget *parent = 0);
-  bool analyze(const osl::state::NumEffectState &state, int node_limit,
+  bool analyze(const osl::NumEffectState &state, int node_limit,
 	       bool change_turn=false);
 private slots:
   void expandMove(QTreeWidgetItem *_item);

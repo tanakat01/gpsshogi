@@ -10,12 +10,11 @@
 #include "osl/misc/perfmon.h"
 #include "osl/record/kanjiPrint.h"
 #include "osl/record/csaRecord.h"
-#include "osl/record/csa.h"
 #include "osl/record/kakinoki.h"
 #include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/eval/progressEval.h"
-#include "osl/progress/ml/newProgress.h"
+#include "osl/progress.h"
 #include "osl/moveLogProb.h"
 #include "osl/misc/log/htmlPerformanceLog.h"
 #include "osl/misc/log/textPerformanceLog.h"
@@ -43,7 +42,7 @@ int seconds;
 int verbose = 2;
 bool show_pv = false;
 unsigned int multi_pv;
-boost::scoped_ptr<misc::log::PerformanceLog> logger;
+std::unique_ptr<misc::log::PerformanceLog> logger;
 int main(int argc, char **argv)
 {
   OslConfig::setVerbose(true);
@@ -193,10 +192,10 @@ void showPVWithMove(const char *name, const Move move, const MoveWithComment& pv
     std::cout << "' " << name << "\t" << pv.value << "\t";
   else
     std::cout << "\t";
-  std::cout << record::csa::show(move) << " ";
+  std::cout << csa::show(move) << " ";
   for (size_t i = 0; i < pv.moves.size(); ++i)
   {
-    std::cout << record::csa::show(pv.moves[i]) << " ";
+    std::cout << csa::show(pv.moves[i]) << " ";
   }
   std::cout << std::endl;
 }
@@ -212,10 +211,10 @@ void showPVWithMove(const char *name, const SimpleHashTable &table,
     std::cout << "' " << name << "\t" << record->lowerBound() << "\t";
   else
     std::cout << "\t";
-  std::cout << record::csa::show(move) << " ";
+  std::cout << csa::show(move) << " ";
   for (size_t i = 0; i < pv.size(); ++i)
   {
-    std::cout << record::csa::show(pv[i]) << " "; 
+    std::cout << csa::show(pv[i]) << " "; 
   }
   std::cout << std::endl;
 }
@@ -245,16 +244,16 @@ void processFile(const char *filename)
   if (std::string(filename).rfind(".kif") == std::string(filename).size()-4)
   {
     KakinokiFile file(filename);
-    sstate.copyFrom(NumEffectState(file.getInitialState()));
-    r = file.getRecord();
+    sstate.copyFrom(NumEffectState(file.initialState()));
+    r = file.load();
   }
   else
   {
     CsaFile file(filename);
-    sstate.copyFrom(NumEffectState(file.getInitialState()));
-    r = file.getRecord();
+    sstate.copyFrom(NumEffectState(file.initialState()));
+    r = file.load();
   }
-  const osl::vector<osl::Move> moves=r.getMoves();
+  const auto moves=r.moves();
 
   MoveStack history;
   go_forward = std::min(go_forward, moves.size());

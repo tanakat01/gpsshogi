@@ -4,13 +4,11 @@
 #include "logging.h"
 #include "osl/state/historyState.h"
 #include "osl/record/csaRecord.h"
-#include "osl/record/usi.h"
+#include "osl/usi.h"
 #include <boost/asio.hpp>
-#include <boost/bind.hpp>
 #include <boost/algorithm/string/trim.hpp>
 #include <boost/algorithm/string/split.hpp>
 #include <boost/program_options.hpp>
-#include <boost/foreach.hpp>
 #include <iostream>
 #include <iomanip>
 #include <string>
@@ -27,8 +25,8 @@ namespace gpsshogi
     int msec;
     bool last_position;
     size_t cur, ok;
-    boost::mutex mutex;
-    boost::condition condition;
+    std::mutex mutex;
+    std::condition_variable condition;
   public:
     ProblemStream(const std::vector<std::string>& f, int m, bool l)
       : filenames(f), msec(m), last_position(l), cur(0), ok(0)
@@ -39,48 +37,48 @@ namespace gpsshogi
     }
     void start()
     {
-      boost::thread thread(boost::bind(&ProblemStream::run, this));
+      std::thread thread(&ProblemStream::run, this);
     }
     void run()
     {
       coordinator->waitReady();
       while (output.size() < filenames.size()) {
-	boost::this_thread::sleep(boost::posix_time::seconds(1));
+	std::this_thread::sleep_for(std::chrono::seconds(1));
 	nextProblem();
-	boost::mutex::scoped_lock lk(mutex);
+	std::unique_lock<std::mutex> lk(mutex);
 	while (output.size() < expected.size())
 	  condition.wait(lk);
       }
-      boost::this_thread::sleep(boost::posix_time::seconds(5));
+      std::this_thread::sleep_for(std::chrono::seconds(5));
       Logging::notice("done "+to_s(ok)+" / "+to_s(output.size()));
-      io->post(boost::bind(&Coordinator::prepareQuit, coordinator));
+      io->post(std::bind(&Coordinator::prepareQuit, coordinator));
     }
     void nextProblem()
     {
       while (cur < filenames.size()) {
-	io->post(boost::bind(&Coordinator::showStatus, coordinator,
+	io->post(std::bind(&Coordinator::showStatus, coordinator,
 			     boost::ref(std::cerr)));
 	std::string filename = filenames[cur++];
 	Logging::notice("next problem "+filename);
 	try {
 	  osl::CsaFile file(filename);
-	  state.copyFrom(osl::NumEffectState(file.getInitialState()));
-	  const osl::vector<osl::Move> moves=file.getRecord().getMoves();
+	  state.copyFrom(file.initialState());
+	  const auto moves=file.moves();
 	  osl::Move solution
 	    = (!last_position && moves.size()) ? moves[0] : osl::Move();
 	  expected.push_back(solution);
-	  std::string usi = osl::record::usi::show(state);
+	  std::string usi = osl::usi::show(state);
 	  if (last_position && moves.size()) {
 	    usi += " moves";
-	    BOOST_FOREACH(osl::Move m, moves) {
+	    for (osl::Move m: moves) {
 	      state.makeMove(m);
-	      usi += " "+osl::record::usi::show(m);
+	      usi += " "+osl::usi::show(m);
 	    }
 	  }
 	  if (usi.find("position") != 0)
 	    usi = "position "+usi;
 	  std::cerr << usi << "\n";
-	  io->post(boost::bind(&Coordinator::handleGo, coordinator,
+	  io->post(std::bind(&Coordinator::handleGo, coordinator,
 			       cur, usi, msec));
 	  return;
 	}
@@ -112,17 +110,17 @@ namespace gpsshogi
       try {
 	std::vector<std::string> elements;
 	boost::algorithm::split(elements, msg, boost::algorithm::is_any_of(" "));
-	move = osl::record::usi::strToMove(elements[1], state);
+	move = osl::usi::strToMove(elements[1], state);
       }
       catch (...) {
 	Logging::error("parse failed: " + msg);
       }
-      boost::mutex::scoped_lock lk(mutex);
+      std::lock_guard<std::mutex> lk(mutex);
       output.push_back(move);
       if (move == expected.back())
 	++ok;
-      std::cout << filenames[cur-1] << " " << osl::record::csa::show(move)
-		<< " " << osl::record::csa::show(expected.back()) << " "
+      std::cout << filenames[cur-1] << " " << osl::csa::show(move)
+		<< " " << osl::csa::show(expected.back()) << " "
 		<< (move == expected.back() ? "OK" : "NG") << "\n";
       condition.notify_all();
     }

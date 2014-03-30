@@ -8,9 +8,7 @@
 #include <boost/algorithm/string/predicate.hpp>
 #include <boost/algorithm/string/split.hpp>
 #include <boost/algorithm/string/join.hpp>
-#include <boost/bind/bind.hpp>
-#include <boost/functional.hpp>
-#include <boost/foreach.hpp>
+#include <functional>
 #include <iostream>
 #include <sstream>
 #include <cassert>
@@ -206,11 +204,11 @@ composeInfo(bool negate_score) const
 std::string gpsshogi::InterimReport::
 joinPV() const
 {
-  boost::function<bool(const std::string)>
-    f = boost::bind(boost::algorithm::starts_with
-		    <const std::string,const std::string>,
-		    _1, "ignore_moves");
-  return boost::algorithm::join_if(pv.moves, " ", boost::not1(f));
+  return boost::algorithm::join_if
+    (pv.moves, " ", [](std::string s){
+      return !boost::algorithm::starts_with
+	<const std::string,const std::string>(s, "ignore_moves");
+    });				   
 }
 
 std::string gpsshogi::InterimReport::
@@ -230,9 +228,9 @@ set(osl::Player turn, const InterimReport& src)
   if (this == &src)
     return;
   *this = src;
-  pv.score *= playerToMul(turn);
-  BOOST_FOREACH(pv_table::value_type& v, alternatives) {
-    v.second.score *= playerToMul(turn);
+  pv.score *= sign(turn);
+  for (pv_table::value_type& v: alternatives) {
+    v.second.score *= sign(turn);
   }
 }
 

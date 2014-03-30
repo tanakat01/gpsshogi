@@ -6,29 +6,26 @@
 #include "eval/eval.h"
 #include "eval/evalFactory.h"
 #include "osl/record/kisen.h"
-#include "osl/state/numEffectState.h"
-#include "osl/move_generator/legalMoves.h"
+#include "osl/numEffectState.h"
 #include "osl/move_probability/featureSet.h"
 #include "osl/record/csaRecord.h"
 #include "osl/misc/perfmon.h"
-#include "osl/eval/ml/openMidEndingEval.h"
-#include "osl/progress/ml/newProgress.h"
+#include "osl/eval/openMidEndingEval.h"
+#include "osl/progress.h"
 #include "osl/rating/featureSet.h"
 #include <boost/program_options.hpp>
-#include <boost/scoped_ptr.hpp>
-#include <boost/foreach.hpp>
 #include <iostream>
 #include <iomanip>
 
 namespace po = boost::program_options;
 using namespace osl;
 using namespace gpsshogi;
-boost::scoped_ptr<gpsshogi::Eval> my_eval;
+std::unique_ptr<gpsshogi::Eval> my_eval;
 std::string eval_type, kisen_filename, csa_filename, eval_data;
 size_t record_id, rand_seed, full_width_depth, quiesce_depth, quiesce_window;
 int position_id, quiet;
 
-void run(NumEffectState& state, const vector<Move>& moves);
+void run(NumEffectState& state, const std::vector<Move>& moves);
 
 unsigned long long total_cycles=0, total_node_count=0, total_rank=0, total_agree_count=0, total_positions=0;
 
@@ -116,15 +113,15 @@ int main(int argc, char **argv)
 
   if (csa_filename != "") {
     CsaFile file(csa_filename);
-    const vector<osl::Move> moves = file.getRecord().getMoves();
-    NumEffectState state(file.getInitialState());
+    const std::vector<osl::Move> moves = file.moves();
+    NumEffectState state(file.initialState());
     run(state, moves);
     return 0;
   }
 
   KisenFile kisen_file(kisen_filename.c_str());
-  NumEffectState state(kisen_file.getInitialState());
-  const vector<Move> moves=kisen_file.getMoves(record_id);
+  NumEffectState state(kisen_file.initialState());
+  const std::vector<Move> moves=kisen_file.moves(record_id);
   run(state, moves);
   std::cerr << "cycles " << total_cycles << " / " << total_node_count
 	    << " = " << 1.0*total_cycles/total_node_count << "\n";
@@ -134,7 +131,7 @@ int main(int argc, char **argv)
 	    << " = " << 1.0*total_agree_count/total_positions << "\n";
 }
 
-void run(const NumEffectState& state, const vector<Move>& moves, int position)
+void run(const NumEffectState& state, const std::vector<Move>& moves, int position)
 {
   const Move best_move = moves[position];
   const double scaling = 100.0/my_eval->pawnValue();
@@ -171,12 +168,12 @@ void run(const NumEffectState& state, const vector<Move>& moves, int position)
     std::cerr << state << "position = " << position << "\n";
     std::cout << std::setw(9) << "recorded" << "  ";
     for (size_t i=position; i<std::min((size_t)position+8, moves.size()); ++i)
-      std::cout << record::csa::show(moves[i]);
+      std::cout << csa::show(moves[i]);
     std::cout << "\n";
     if (! best_pv.empty()) {	
       std::cout << "***" << std::setw(6) << (int)(best_value*scaling) << "  ";
-      BOOST_FOREACH(Move move, best_pv)
-	std::cout << record::csa::show(move);
+      for (Move move: best_pv)
+	std::cout << csa::show(move);
       std::cout << " (" << pv_piece << ")\n";
     }
     std::cerr << "cycles/node " << (double)consumed/quiesce.nodeCount() << "\n";
@@ -197,15 +194,15 @@ void run(const NumEffectState& state, const vector<Move>& moves, int position)
     for (size_t i=0; i<values.size(); ++i) {
       std::cout << std::setw(3) << i << std::setw(6)
 		<< (int)(values[i].first*scaling) << "  ";
-      BOOST_FOREACH(Move move, values[i].second) {
-	std::cout << record::csa::show(move);
+      for (Move move: values[i].second) {
+	std::cout << csa::show(move);
       }
       std::cout << " (" << values[i].second.pieceValueOfTurn() << ")\n";
     }  
   }
 }
 
-void run(NumEffectState& state, const vector<Move>& moves)
+void run(NumEffectState& state, const std::vector<Move>& moves)
 {
   if (position_id >= 0 && (size_t)position_id >= moves.size()) {
     std::cerr << "position_id too large " << position_id << " " << moves.size() << "\n";

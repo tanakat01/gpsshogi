@@ -6,8 +6,6 @@
 #include <boost/asio/write.hpp>
 #include <boost/asio/read_until.hpp>
 #include <boost/algorithm/string/predicate.hpp>
-#include <boost/bind/bind.hpp>
-#include <boost/lexical_cast.hpp>
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -38,16 +36,16 @@ failed()
 
 void gpsshogi::WorkSpace::
 reset(int owner, const std::string& po, int id,
-      boost::function<void(InterimReport)> pr, 
-      boost::function<void(InterimReport)> s, 
-      boost::function<void(std::string)> l)
+      std::function<void(InterimReport)> pr, 
+      std::function<void(InterimReport)> s, 
+      std::function<void(std::string)> l)
 {
   position = po;
   position_id = id;
   interim_report = InterimReport(owner);
   job_progress = pr;
   job_finished = s;
-  fail_handler = boost::bind(&WorkSpace::failed, this);
+  fail_handler = std::bind(&WorkSpace::failed, this);
   listener = l;
 }
 
@@ -57,16 +55,16 @@ reset(int owner)
   reset(owner, "", 0, 0, 0, 0);
 }
 
-boost::function<void(void)> gpsshogi::WorkSpace::
+std::function<void(void)> gpsshogi::WorkSpace::
 bindProgress()
 {
-  return boost::bind(job_progress, interim_report);
+  return std::bind(job_progress, interim_report);
 }
 
-boost::function<void(void)> gpsshogi::WorkSpace::
+std::function<void(void)> gpsshogi::WorkSpace::
 bindFinished()
 {
-  return boost::bind(job_finished, interim_report);
+  return std::bind(job_finished, interim_report);
 }
 
 
@@ -118,7 +116,8 @@ start()
   sending_message = true;
   boost::asio::async_write
     (socket, buffer_w,
-     strand.wrap(boost::bind(&UsiSlave::sentUsi, this, _1)));
+     strand.wrap([=](boost::system::error_code ec, size_t)
+		 { this->sentUsi(ec); }));
   if (local_log)
     *local_log << Logging::datetime() << "> " << "usi" << "\n" << std::flush;
 }
@@ -135,7 +134,8 @@ sentUsi(const boost::system::error_code& ec)
   sending_message = false;
   boost::asio::async_read_until
     (socket, buffer_r, "\n",
-     strand.wrap(boost::bind(&UsiSlave::handleOptions, this, _1)));
+     strand.wrap([=](boost::system::error_code ec, size_t){
+	 this->handleOptions(ec); }));
 }
 
 void gpsshogi::UsiSlave::
@@ -190,7 +190,8 @@ handleOptions(const boost::system::error_code& ec)
     sending_message = true;
     boost::asio::async_write
       (socket, buffer_w,
-       strand.wrap(boost::bind(&UsiSlave::sentIsReady, this, _1)));
+       strand.wrap([=](boost::system::error_code ec, size_t)
+		   {this->sentIsReady(ec);}));
     if (local_log)
       *local_log << Logging::datetime() << "> " << ss.str() << std::flush;
   }
@@ -213,7 +214,8 @@ handleOptions(const boost::system::error_code& ec)
     }
     boost::asio::async_read_until
       (socket, buffer_r, "\n",
-       strand.wrap(boost::bind(&UsiSlave::handleOptions, this, _1)));
+       strand.wrap([=](boost::system::error_code ec, size_t)
+		   {this->handleOptions(ec);}));
   }
 }
 
@@ -229,7 +231,8 @@ sentIsReady(const boost::system::error_code& ec)
   sending_message = false;
   boost::asio::async_read_until
     (socket, buffer_r, "\n",
-     strand.wrap(boost::bind(&UsiSlave::handleReadyOK, this, _1)));
+     strand.wrap([=](boost::system::error_code ec, size_t){
+	 this->handleReadyOK(ec);}));
 }
 
 void gpsshogi::UsiSlave::
@@ -257,13 +260,13 @@ handleReadyOK(const boost::system::error_code& ec)
     sending_message = true;
     boost::asio::async_write
       (socket, buffer_w,
-       strand.wrap(boost::bind(&UsiSlave::sentInitialGo, this, _1)));
+       [=](boost::system::error_code ec, size_t){this->sentInitialGo(ec);});
   }
   else {
     Logging::error("$warn expected readyok got " + line);
     boost::asio::async_read_until
       (socket, buffer_r, "\n",
-       strand.wrap(boost::bind(&UsiSlave::handleReadyOK, this, _1)));
+       [=](boost::system::error_code ec, size_t){this->handleReadyOK(ec);});
   }
 }
 
@@ -279,7 +282,7 @@ sentInitialGo(const boost::system::error_code& ec)
   sending_message = false;
   boost::asio::async_read_until
     (socket, buffer_r, "\n",
-     strand.wrap(boost::bind(&UsiSlave::handleInitialBestMove, this, _1)));
+     [=](boost::system::error_code ec, size_t){this->handleInitialBestMove(ec);});
 }
 
 void gpsshogi::UsiSlave::
@@ -307,12 +310,12 @@ handleInitialBestMove(const boost::system::error_code& ec)
       manager.addActiveSlave(shared_from_this());
     boost::asio::async_read_until
       (socket, buffer_r, "\n",
-       strand.wrap(boost::bind(&UsiSlave::handleMessage, this, _1)));
+       [=](boost::system::error_code ec, size_t){this->handleMessage(ec);});
   }
   else {
     boost::asio::async_read_until
       (socket, buffer_r, "\n",
-       strand.wrap(boost::bind(&UsiSlave::handleInitialBestMove, this, _1)));
+       [=](boost::system::error_code ec, size_t){this->handleInitialBestMove(ec);});
   }
 }
 
@@ -353,7 +356,7 @@ handleMessage(const boost::system::error_code& ec)
 
   boost::asio::async_read_until
     (socket, buffer_r, "\n",
-     strand.wrap(boost::bind(&UsiSlave::handleMessage, this, _1)));
+     [=](boost::system::error_code ec, size_t){this->handleMessage(ec);});
 }
 
 void gpsshogi::UsiSlave::
@@ -390,7 +393,7 @@ stop(int stop_id)
 }
 
 void gpsshogi::UsiSlave::
-mateResult(boost::function<void(std::string)> output, InterimReport report)
+mateResult(std::function<void(std::string)> output, InterimReport report)
 {
   if (report.result_line.empty())
     output("checkmate timeout");
@@ -400,12 +403,12 @@ mateResult(boost::function<void(std::string)> output, InterimReport report)
 
 void gpsshogi::UsiSlave::
 goMate(int id, const std::string& position, int millisec,
-       boost::function<void(std::string)> finish_handler)
+       std::function<void(std::string)> finish_handler)
 {
   status.usi = GoMate;
   work_space.reset(this->id(), position, id, 0,
-		   boost::bind(&UsiSlave::mateResult, finish_handler, _1),
-		   boost::bind(&UsiSlave::handleMateMessage, this, _1));
+		   [=](InterimReport r){ UsiSlave::mateResult(finish_handler, r); },
+		   [=](std::string s){ this->handleMateMessage(s); });
   send(position+"\n"
        +"go mate " + to_s(millisec));
 }
@@ -421,7 +424,7 @@ handleMateMessage(const std::string& line)
   if (line.find("checkmate ") == 0) {
     // finished
     work_space.interim_report.finished(line);
-    usi_queue.post(boost::bind(&UsiSlave::finishedGoOrGoMate, this, line));
+    usi_queue.post(std::bind(&UsiSlave::finishedGoOrGoMate, this, line));
   }
   else {
     Logging::error("$unknown mate message" + idMark() + line);
@@ -432,8 +435,8 @@ handleMateMessage(const std::string& line)
 void gpsshogi::UsiSlave::
 go(int id, const std::string& position,
    const std::string& ignore_moves, int millisec,
-   boost::function<void(InterimReport)> progress_handler,
-   boost::function<void(InterimReport)> finish_handler,
+   std::function<void(InterimReport)> progress_handler,
+   std::function<void(InterimReport)> finish_handler,
    int draw_value, int multi_pv)
 {
   // Logging::info("$go" + idMark() + ' ' + position + ' ' + to_s(millisec));
@@ -441,7 +444,7 @@ go(int id, const std::string& position,
     Logging::error("$go not in idle" + idMark() + ' ' + to_s(status.usi));
   status.usi = Go;
   work_space.reset(this->id(), position, id, progress_handler, finish_handler,
-		   boost::bind(&UsiSlave::handleSearchMessage, this, _1));
+		   [=](std::string s) { this->handleSearchMessage(s); });
   std::string msg = "";
   if (options.count("DrawValue") && draw_value)
     msg += "setoption name DrawValue value "+to_s(draw_value)+"\n";
@@ -455,7 +458,7 @@ go(int id, const std::string& position,
     Logging::error("|go last timer active? " + idMark());
   timer.expires_from_now(msec500);
   timer.async_wait(strand.wrap
-		   (boost::bind(&UsiSlave::updateInfoByTimer, this)));
+		   (std::bind(&UsiSlave::updateInfoByTimer, this)));
   status.timer_waiting = true;
 }
 
@@ -499,7 +502,7 @@ handleSearchMessage(const std::string& line)
       status.timer_waiting = false;
       timer.cancel();
     }
-    usi_queue.post(boost::bind(&UsiSlave::finishedGoOrGoMate, this, line));
+    usi_queue.post(std::bind(&UsiSlave::finishedGoOrGoMate, this, line));
   }
   else {
     Logging::error("$unknown search message from" + idMark()
@@ -512,7 +515,7 @@ void gpsshogi::UsiSlave::
 finishedGoOrGoMate(const std::string& line)
 {
   status.update(work_space.interim_report);
-  boost::function<void(void)> f = work_space.bindFinished();
+  std::function<void(void)> f = work_space.bindFinished();
   work_space.reset(this->id());
   status.usi = Idle;
   f();
@@ -530,7 +533,7 @@ echoIfIdle(osl::MilliSeconds now)
 void gpsshogi::UsiSlave::
 send(const std::string& msg)
 {
-  local_queue.post(strand.wrap(boost::bind(&UsiSlave::sendLocal, this, msg)));
+  local_queue.post(std::bind(&UsiSlave::sendLocal, this, msg));
 }
 
 void gpsshogi::UsiSlave::
@@ -561,8 +564,8 @@ sendLocal(const std::string& msg)
   message_waiting = "";
   boost::asio::async_write
     (socket, buffer_w,
-     strand.wrap(boost::bind(&UsiSlave::messageSent, this,
-			     message_waiting+msg, _1)));
+     [=](boost::system::error_code ec, size_t){
+      this->messageSent(message_waiting+msg, ec);});
   if (local_log)
     *local_log << Logging::datetime() << "> " << sent << "\n";
 }
@@ -586,7 +589,7 @@ messageSent(std::string msg, const boost::system::error_code& ec)
   status.last_access = osl::MilliSeconds::now();
   sending_message = false;  
   if (! message_waiting.empty()) 
-    usi_queue.post(boost::bind(&UsiSlave::send, this, ""));
+    usi_queue.post(std::bind(&UsiSlave::send, this, ""));
 }
 
 void gpsshogi::UsiSlave::

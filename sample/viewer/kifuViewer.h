@@ -1,14 +1,13 @@
 #ifndef _KIFU_VIEWER_H
 #define _KIFU_VIEWER_H
 #include "boardTabChild.h"
-#include "osl/state/simpleState.h"
+#include "osl/numEffectState.h"
 #include "osl/record/searchInfo.h"
-#include "osl/stl/vector.h"
 #include "kifuFile.h"
-#include <boost/scoped_ptr.hpp>
-#include <boost/thread/mutex.hpp>
 #include <QFile>
 #include <QMutex>
+#include <vector>
+#include <mutex>
 
 class MoveList;
 class QTableWidget;
@@ -24,11 +23,11 @@ public:
   ~KifuViewer();
   void forward();
   void backward();
-  void open(const osl::state::SimpleState& state,
-	    const osl::stl::vector<osl::Move>& board_moves);
-  void open(const osl::state::SimpleState& state,
-	    const osl::stl::vector<osl::Move>& board_moves,
-	    const osl::stl::vector<int>& consumed_time);
+  void open(const osl::SimpleState& state,
+	    const std::vector<osl::Move>& board_moves);
+  void open(const osl::SimpleState& state,
+	    const std::vector<osl::Move>& board_moves,
+	    const std::vector<int>& consumed_time);
   void open(KifuFile *file);
   void toInitialState();
   void toLastState();
@@ -37,7 +36,7 @@ public:
   int moveCount() const {
     return index + 1;
   }
-  osl::NumEffectState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves);
+  osl::NumEffectState getStateAndMovesToCurrent(std::vector<osl::Move> &moves);
   const KifuFile *getKifuFile();
   QString getFilename() {
     return filename;
@@ -50,8 +49,8 @@ public slots:
   void updateIndex(int i);
   void openEvalGraph(bool force);
   void updateStatusForAnalysis();
-  void prepareUpdateForAnalysis(const osl::state::SimpleState &state,
-				const osl::stl::vector<osl::Move> &moves,
+  void prepareUpdateForAnalysis(const osl::SimpleState &state,
+				const std::vector<osl::Move> &moves,
 				int limit, osl::Move next_move);
 protected:
   osl::Move getNextMove();
@@ -81,22 +80,22 @@ private:
   QTimer *timer;
   uint lastReadTime;
   int index;
-  osl::stl::vector<osl::Move> manualMoves;
+  std::vector<osl::Move> manualMoves;
   int manualIndex;
-  osl::vector<QString> comments;
-  osl::vector<osl::record::SearchInfo> move_info;
-  osl::vector<int> move_eval;
-  osl::vector<double> move_progress;
+  std::vector<QString> comments;
+  std::vector<osl::record::SearchInfo> move_info;
+  std::vector<int> move_eval;
+  std::vector<double> move_progress;
   QString filename;
-  boost::scoped_ptr<KifuFile> kifuFile;
+  std::unique_ptr<KifuFile> kifuFile;
   QMutex kifuFileMutex;
-  boost::scoped_ptr<QFile> autoSaveFile;
+  std::unique_ptr<QFile> autoSaveFile;
   bool ignoreMoveSignal;
   static volatile bool analyzeOnlineEnabled, stateForAnalysisChanged;
   volatile bool watchFileEnabled;
   struct AnalysisOnlineThread;
-  static boost::scoped_ptr<AnalysisOnlineThread> thread;
-  static boost::scoped_ptr<osl::NumEffectState> stateForAnalysis;
+  static std::unique_ptr<AnalysisOnlineThread> thread;
+  static std::unique_ptr<osl::NumEffectState> stateForAnalysis;
 public:
   class AnalysisOnlineDialog;
   static AnalysisOnlineDialog *analysisOnlineDialog;

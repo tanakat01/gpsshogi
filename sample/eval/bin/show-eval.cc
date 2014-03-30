@@ -5,16 +5,16 @@
 #include "eval/progress.h"
 #include "osl/record/csaRecord.h"
 #include "osl/eval/progressEval.h"
-#include "osl/progress/ml/newProgress.h"
-#include <boost/scoped_ptr.hpp>
+#include "osl/progress.h"
 #include <boost/program_options.hpp>
+#include <memory>
 #include <iostream>
 
 namespace po = boost::program_options;
 using namespace osl;
 using namespace gpsshogi;
 
-boost::scoped_ptr<gpsshogi::Eval> my_eval;
+std::unique_ptr<gpsshogi::Eval> my_eval;
 std::string eval_type, filename, csa_filename;
 
 int main(int argc, char *argv[])
@@ -67,10 +67,10 @@ int main(int argc, char *argv[])
   {
     osl::eval::ProgressEval::setUp();
 
-    CsaFile file(csa_filename);
-    NumEffectState state(file.getInitialState());
-    Record r = file.getRecord();
-    const osl::vector<osl::Move> moves=r.getMoves();
+    CsaFileMinimal file(csa_filename);
+    NumEffectState state(file.initialState());
+    auto r = file.load();
+    const auto moves=r.moves;
     for (size_t i=0; i<moves.size(); ++i) {
       std::cerr << state;
       osl::eval::ProgressEval peval(state);

@@ -1,10 +1,10 @@
 #include "board.h"
-#include "osl/state/numEffectState.h"
+#include "osl/numEffectState.h"
 #include "osl/eval/progressEval.h"
-#include "osl/eval/ml/openMidEndingEval.h"
+#include "osl/eval/openMidEndingEval.h"
 #include "osl/progress/effect5x3.h"
-#include "osl/record/csa.h"
-#include "osl/record/usi.h"
+#include "osl/csa.h"
+#include "osl/usi.h"
 #include "osl/threatmate/richPredictor.h"
 #include "osl/misc/eucToLang.h"
 #include <iostream>
@@ -108,7 +108,7 @@ void gpsshell::
 Board::showHistory() const
 {
   for (size_t i=0; i<current_move; ++i) {
-    std::cout << " " << osl::record::csa::show(moves[i]);
+    std::cout << " " << osl::csa::show(moves[i]);
   }
   std::cout << std::endl;
 }
@@ -117,10 +117,10 @@ void gpsshell::
 Board::showUsiHistory() const
 {
   std::cout << "position "
-	    << osl::record::usi::show(initial)
+	    << osl::usi::show(initial)
 	    << " moves";
   for (size_t i=0; i<current_move; ++i) {
-    std::cout << " " << osl::record::usi::show(moves[i]);
+    std::cout << " " << osl::usi::show(moves[i]);
   }
   std::cout << std::endl;
 }
@@ -130,7 +130,7 @@ Board::showState() const
 {
   const osl::NumEffectState state = getState();
   const osl::Move move = getCurrentMove();
-  const boost::shared_ptr<osl::record::KIFCharacters> characters(new osl::record::KIFCharacters());
+  const std::shared_ptr<osl::record::KIFCharacters> characters(new osl::record::KIFCharacters());
   osl::record::KanjiPrint printer(std::cout, characters);
   printer.setBlackColor(black_color);
   printer.setWhiteColor(white_color);
@@ -138,7 +138,7 @@ Board::showState() const
   printer.print(state, &move);
 
   if (move.isNormal())
-    std::cout << osl::record::csa::show(move) << std::endl;
+    std::cout << osl::csa::show(move) << std::endl;
   if (current_move > 0) {
     const size_t id = current_move-1;
     if (id < time.size())
@@ -146,7 +146,7 @@ Board::showState() const
     if (id < search_info.size()) {
       std::cout << "eval " << search_info[id].value;
       for (size_t i=0; i<search_info[id].moves.size(); ++i) {
-	std::cout << ' ' << osl::record::csa::show(search_info[id].moves[i]);
+	std::cout << ' ' << osl::csa::show(search_info[id].moves[i]);
       }
       std::cout << std::endl;
     }

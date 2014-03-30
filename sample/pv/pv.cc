@@ -201,7 +201,7 @@ int main(int argc, char **argv)
   gpsshogi::dbm::TokyoCabinetWrapper wrapper("pvs.tch",
 					     HDBOWRITER | HDBOCREAT);
 
-  boost::scoped_ptr<NextState> next_state;
+  std::unique_ptr<NextState> next_state;
   boost::mutex mutex;
   if (!files.empty())
   {

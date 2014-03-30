@@ -30,14 +30,14 @@ public:
   void highlightLastMove(bool on);
   void highlightBookMove(bool on);
   void showArrowMove(bool on);
-  virtual osl::NumEffectState getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves) = 0;
+  virtual osl::NumEffectState getStateAndMovesToCurrent(std::vector<osl::Move> &moves) = 0;
   virtual int getLimit() { return 1000; };
 public slots:
   QWidget *moveGenerateDialog();
 signals:
   void statusChanged();
-  void statusChanged(const osl::state::SimpleState &state,
-		     const osl::stl::vector<osl::Move> &moves,
+  void statusChanged(const osl::SimpleState &state,
+		     const std::vector<osl::Move> &moves,
 		     int limit, osl::Move next);
 protected:
   virtual osl::Move getNextMove() { return osl::Move::INVALID(); }

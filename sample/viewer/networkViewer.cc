@@ -5,8 +5,6 @@
 #include "gpsshogi/gui/board.h"
 
 #include "osl/record/csaRecord.h"
-#include "osl/record/csaString.h"
-#include "osl/record/csaIOError.h"
 
 #include <qmessagebox.h>
 #include <qlayout.h>
@@ -77,14 +75,15 @@ NetworkViewer::
 receive_board(QString content)
 {
   try {
-    osl::record::csa::CsaString csa(content.toStdString().c_str());
-    osl::stl::vector<osl::Move> moves;
-    osl::stl::vector<int> consumed_time;
-    csa.getRecord().getMoves(moves, consumed_time);
+    std::istringstream is(content.toStdString());
+    osl::CsaFile csa(is);
+    std::vector<osl::Move> moves;
+    std::vector<int> consumed_time;
+    csa.load().load(moves, consumed_time);
 
-    initialState = csa.getInitialState();
-    board->setState(csa.getInitialState());
-    moveList->setState(initialState, moves, consumed_time, osl::vector<QString>());
+    initialState = csa.initialState();
+    board->setState(csa.initialState());
+    moveList->setState(initialState, moves, consumed_time, std::vector<QString>());
   } catch (osl::CsaIOError& e) {
     std::cerr << "receive_board " << e.what() << "\n" << content.toStdString() << "\n";
   }
@@ -94,7 +93,7 @@ void
 NetworkViewer::
 receive_last_move(QString content)
 {
-  osl::Move move = osl::record::csa::strToMove(content.toStdString(), board->getState());
+  osl::Move move = osl::csa::strToMove(content.toStdString(), board->getState());
   moveList->pushMove(move);
   toLastState();
 }
@@ -137,7 +136,7 @@ int NetworkViewer::moveCount() const
 }
 
 osl::NumEffectState NetworkViewer::
-getStateAndMovesToCurrent(osl::stl::vector<osl::Move> &moves)
+getStateAndMovesToCurrent(std::vector<osl::Move> &moves)
 {
   moves.reserve(index);
   for (int i = 0; i < index; i++)

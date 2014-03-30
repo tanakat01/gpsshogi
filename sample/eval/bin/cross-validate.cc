@@ -2,13 +2,13 @@
 #include "pvGenerator.h"
 #include "eval/evalFactory.h"
 #include "eval/eval.h"
-#include "osl/eval/ml/openMidEndingEval.h"
-#include "osl/progress/ml/newProgress.h"
+#include "osl/eval/openMidEndingEval.h"
+#include "osl/progress.h"
 
 #include <boost/ptr_container/ptr_vector.hpp>
 #include <boost/program_options.hpp>
-#include <boost/thread/thread.hpp>
-#include <boost/scoped_ptr.hpp>
+#include <thread>
+#include <memory>
 
 #include <iostream>
 
@@ -38,7 +38,7 @@ static void validate(double search_window_for_validation,
       max_progress, cross_validation_randomness,
       (size_t)min_rating, eval
     };
-  boost::ptr_vector<boost::thread> threads;
+  boost::ptr_vector<std::thread> threads;
       
   std::vector<std::string> csa_files;
   KisenAnalyzer::RecordConfig cross_configs[MaxThreads];
@@ -49,7 +49,7 @@ static void validate(double search_window_for_validation,
 			       csa_files);
   for (size_t j=0; j<split; ++j) {
     cross_configs[j].allow_skip_in_cross_validation = (bonanza_compatible == 0);
-    threads.push_back(new boost::thread(Validator(cross_configs[j], config, results+j)));
+    threads.push_back(new std::thread(Validator(cross_configs[j], config, results+j)));
   }
   stat::Average werror, order_lb, order_ub, toprated, toprated_strict;
   size_t total_node_count = 0, siblings = 0;
@@ -65,11 +65,11 @@ static void validate(double search_window_for_validation,
     total_node_count += results[j].node_count;
     siblings += results[j].siblings;
   }
-  os << "\n  mean errors in search " << werror.getAverage() << "\n";
-  os << "  average order (lb) " << order_lb.getAverage() << "\n";
-  os << "  average order (ub) " << order_ub.getAverage() << "\n";
-  os << "  ratio that best move is recorded move " << toprated.getAverage() << "\n";
-  os << "  ratio that best move is recorded move (strict) " << toprated_strict.getAverage() << "\n";
+  os << "\n  mean errors in search " << werror.average() << "\n";
+  os << "  average order (lb) " << order_lb.average() << "\n";
+  os << "  average order (ub) " << order_ub.average() << "\n";
+  os << "  ratio that best move is recorded move " << toprated.average() << "\n";
+  os << "  ratio that best move is recorded move (strict) " << toprated_strict.average() << "\n";
   os << "  (#records) " << record_processed << "\n";
   os << "positions " << werror.numElements()
      << " siblings " << siblings
@@ -145,7 +145,7 @@ int main(int argc, char **argv)
     return 0;
   }
 
-  boost::scoped_ptr<gpsshogi::Eval>
+  std::unique_ptr<gpsshogi::Eval>
     eval(gpsshogi::EvalFactory::newEval(eval_type));
   if (eval == NULL)
   {

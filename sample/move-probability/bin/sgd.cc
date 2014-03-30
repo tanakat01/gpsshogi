@@ -31,7 +31,7 @@
 namespace po = boost::program_options;
 using namespace osl;
 using namespace gpsshogi;
-boost::scoped_ptr<FeatureSet> feature_set;
+std::unique_ptr<FeatureSet> feature_set;
 
 size_t num_cpus, min_frequency, min_frequency_record;
 size_t kisen_start, num_records;
@@ -173,7 +173,7 @@ void run(bool learn_order)
   partial.resize(learn_order ? feature_set->dimension() : PredictionModelLight::dimension());
   partial = 0.0;
   KisenFile kisen_file(kisen_filename.c_str());
-  boost::scoped_ptr<KisenIpxFile> ipx;
+  std::unique_ptr<KisenIpxFile> ipx;
   if (min_rating)
     ipx.reset(new KisenIpxFile(KisenFile::ipxFileName(kisen_filename)));
 

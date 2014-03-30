@@ -16,7 +16,7 @@ public:
   void backward();
   void toLastState();
   int moveCount() const;
-  osl::NumEffectState getStateAndMovesToCurrent(osl::stl::vector<osl::Move>&);
+  osl::NumEffectState getStateAndMovesToCurrent(std::vector<osl::Move>&);
   MoveList *moveList;
 
 signals:

@@ -3,8 +3,7 @@
 #ifndef GPSSHOGI_INTERIMREPORT_H
 #define GPSSHOGI_INTERIMREPORT_H
 
-#include "osl/misc/cstdint.h"
-#include "osl/player.h"
+#include "osl/basic_type.h"
 #include <string>
 #include <vector>
 #include <map>

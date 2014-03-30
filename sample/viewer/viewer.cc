@@ -18,12 +18,11 @@
 
 #include "osl/search/simpleHashTable.h"
 #include "osl/eval/progressEval.h"
-#include "osl/state/numEffectState.h"
+#include "osl/numEffectState.h"
 #include "osl/progress/effect5x3.h"
 #include "osl/record/kisen.h"
 #include "osl/record/kakinoki.h"
-#include "osl/record/csa.h"
-#include "osl/record/csaString.h"
+#include "osl/csa.h"
 #include "osl/search/simpleHashRecord.h"
 #include "osl/threatmate/mlPredictor.h"
 #include "osl/threatmate/treePredictor.h"
@@ -95,7 +94,7 @@ const viewer::EvalInfo Viewer::evalState()
 {
   viewer::EvalInfo result;
   TabChild *child = (TabChild *)currentWidget();
-  osl::state::NumEffectState nState(child->getState());
+  osl::NumEffectState nState(child->getState());
   if (nState.kingPiece(osl::BLACK).isOnBoard() &&
       nState.kingPiece(osl::WHITE).isOnBoard())
   {
@@ -118,7 +117,7 @@ const viewer::EvalInfo Viewer::evalState()
   return result;
 }
 
-void Viewer::progressOfState(osl::stl::vector<int>& out)
+void Viewer::progressOfState(std::vector<int>& out)
 {
   TabChild *child = (TabChild *)currentWidget();
   out.clear();
@@ -129,7 +128,7 @@ void Viewer::progressOfState(osl::stl::vector<int>& out)
       out.push_back(0);
     return;
   }
-  osl::state::NumEffectState nState(child->getState());
+  osl::NumEffectState nState(child->getState());
   if (nState.kingPiece(osl::BLACK).isOnBoard() &&
       nState.kingPiece(osl::WHITE).isOnBoard())
   {
@@ -148,8 +147,8 @@ void Viewer::progressOfState(osl::stl::vector<int>& out)
 std::pair<double,double> Viewer::checkmateProbability()
 {
   TabChild *child = (TabChild *)currentWidget();
-  osl::stl::vector<osl::Move> moves;
-  osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
+  std::vector<osl::Move> moves;
+  osl::SimpleState state = child->getStateAndMovesToCurrent(moves);
 
   if ((moves.size() == 0) || (! moves.back().isNormal()))
     return std::make_pair(0.0, 0.0);
@@ -158,7 +157,7 @@ std::pair<double,double> Viewer::checkmateProbability()
       !state.kingPiece(osl::WHITE).isOnBoard())
     return std::make_pair(0.0, 0.0);
 
-  osl::state::NumEffectState nState(state);
+  osl::NumEffectState nState(state);
   for (size_t i=0; i<moves.size(); ++i)
     nState.makeMove(moves[i]);
   osl::threatmate::MlPredictor predictor;
@@ -288,10 +287,10 @@ void Viewer::open()
       }
       else
       {
-	boost::scoped_ptr<QDialog> qdialog(new QDialog(this));
-	boost::scoped_ptr<Ui_kisenDialog> dialog(new Ui_kisenDialog());
+	std::unique_ptr<QDialog> qdialog(new QDialog(this));
+	std::unique_ptr<Ui_kisenDialog> dialog(new Ui_kisenDialog());
         dialog->setupUi(qdialog.get());
-        boost::scoped_ptr<KisenModel> kisen_model(new KisenModel(&ipx, this));
+        std::unique_ptr<KisenModel> kisen_model(new KisenModel(&ipx, this));
         dialog->tableView->setModel(kisen_model.get());
         dialog->tableView->verticalHeader()->hide();
         dialog->tableView->resizeColumnsToContents();
@@ -387,16 +386,16 @@ void Viewer::hirate()
     return;
   KifuViewer *kifu = (KifuViewer *)child;
 
-  osl::stl::vector<osl::Move> moves;
-  osl::state::SimpleState state(osl::HIRATE);
+  std::vector<osl::Move> moves;
+  osl::SimpleState state(osl::HIRATE);
   kifu->open(state, moves);
   setCurrentIndex(indexOf(kifu));
 }
 
 void Viewer::network()
 {
-  boost::scoped_ptr<QDialog> qdialog(new QDialog(this));
-  boost::scoped_ptr<Ui::NetworkDialog> dialog(new Ui::NetworkDialog());
+  std::unique_ptr<QDialog> qdialog(new QDialog(this));
+  std::unique_ptr<Ui::NetworkDialog> dialog(new Ui::NetworkDialog());
   dialog->setupUi(qdialog.get());
 
   qdialog->exec();
@@ -415,8 +414,8 @@ void Viewer::view()
   if (child == kifuViewer)
     return;
 
-  osl::stl::vector<osl::Move> moves;
-  osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
+  std::vector<osl::Move> moves;
+  osl::SimpleState state = child->getStateAndMovesToCurrent(moves);
   kifuViewer->open(state, moves);
   kifuViewer->toLastState();
   setCurrentIndex(indexOf(kifuViewer));
@@ -430,8 +429,8 @@ void Viewer::viewInNewTab()
   connect(viewer, SIGNAL(statusChanged()), this, SIGNAL(statusChanged()));
   connect(viewer, SIGNAL(analyzeOnlineDisabled()),
 	  this, SIGNAL(analyzeOnlineDisabled()));
-  osl::stl::vector<osl::Move> moves;
-  osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
+  std::vector<osl::Move> moves;
+  osl::SimpleState state = child->getStateAndMovesToCurrent(moves);
   viewer->open(state, moves);
   viewer->toLastState();
   addTab(viewer, "Kifu");
@@ -450,7 +449,7 @@ osl::Player Viewer::turn() const
   return child->turn();
 }
 
-const osl::state::SimpleState& Viewer::getState()
+const osl::SimpleState& Viewer::getState()
 {
   TabChild *child = (TabChild *)currentWidget();
   return child->getState();
@@ -470,8 +469,8 @@ void Viewer::analyze(bool newTab)
 {
   bool tabCreated = false;
   TabChild *child = (TabChild *)currentWidget();
-  osl::stl::vector<osl::Move> moves;
-  osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
+  std::vector<osl::Move> moves;
+  osl::SimpleState state = child->getStateAndMovesToCurrent(moves);
   AnalysisViewer *av;
 
   if (!analysisViewer || newTab)
@@ -538,8 +537,8 @@ void Viewer::checkmateSimulation()
 void Viewer::quiescenceSearch()
 {
   TabChild *child = (TabChild *)currentWidget();
-  osl::stl::vector<osl::Move> moves;
-  osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
+  std::vector<osl::Move> moves;
+  osl::SimpleState state = child->getStateAndMovesToCurrent(moves);
   bool success = quiescenceViewer->analyze(state, moves);
   if (success)
     setCurrentIndex(indexOf(quiescenceViewer));
@@ -548,8 +547,8 @@ void Viewer::quiescenceSearch()
 void Viewer::quiescenceSearchHalf()
 {
   TabChild *child = (TabChild *)currentWidget();
-  osl::stl::vector<osl::Move> moves;
-  osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
+  std::vector<osl::Move> moves;
+  osl::SimpleState state = child->getStateAndMovesToCurrent(moves);
   bool success = quiescenceViewer->analyzeHalfDepth(state, moves);
   if (success)
     setCurrentIndex(indexOf(quiescenceViewer));
@@ -588,13 +587,13 @@ void Viewer::saveMovesToCurrent()
   if (s.isNull())
     return;
   TabChild *child = (TabChild *)currentWidget();
-  osl::stl::vector<osl::Move> moves;
-  osl::state::SimpleState state = child->getStateAndMovesToCurrent(moves);
+  std::vector<osl::Move> moves;
+  osl::SimpleState state = child->getStateAndMovesToCurrent(moves);
   std::ofstream os(s.toStdString().c_str());
   os << state;
   for (int i = 0; i < (int)moves.size(); i++)
   {
-    os << osl::record::csa::show(moves[i]) << std::endl;
+    os << osl::csa::show(moves[i]) << std::endl;
   }
 }
 
@@ -660,9 +659,9 @@ void Viewer::paste()
     {
       try
       {
-        osl::record::csa::CsaString csa(text.toUtf8());
-        osl::stl::vector<osl::Move> board_moves;
-        ((KifuViewer *)widget)->open(csa.getInitialState(), board_moves);
+        osl::CsaString csa(text.toUtf8().data());
+        std::vector<osl::Move> board_moves;
+        ((KifuViewer *)widget)->open(csa.initialState(), board_moves);
       }
       catch(...)
       {
@@ -733,8 +732,8 @@ void Viewer::setAnalyzeOnline(bool enable)
   if (enable)
   {
     if (currentWidget()->inherits("KifuViewer")) {
-      osl::state::SimpleState s;
-      osl::stl::vector<osl::Move> m;
+      osl::SimpleState s;
+      std::vector<osl::Move> m;
       s = ((KifuViewer *)currentWidget())->getStateAndMovesToCurrent(m);
       ((KifuViewer *)currentWidget())->prepareUpdateForAnalysis(s, m, 0, osl::Move());
     }
@@ -834,11 +833,11 @@ void Viewer::testEvalDebug()
   {
     BoardTabChild *board_tab_child = (BoardTabChild *)child;
     connect(board_tab_child,
-	    SIGNAL(statusChanged(const osl::state::SimpleState &,
-				 const osl::stl::vector<osl::Move> &,
+	    SIGNAL(statusChanged(const osl::SimpleState &,
+				 const std::vector<osl::Move> &,
 				 int, osl::Move)),
-	    dialog, SLOT(setStatus(const osl::state::SimpleState &,
-				   const osl::stl::vector<osl::Move> &,
+	    dialog, SLOT(setStatus(const osl::SimpleState &,
+				   const std::vector<osl::Move> &,
 				   int, osl::Move)));
   }
   dialog->show();
@@ -848,13 +847,13 @@ void Viewer::testEvalDebug()
 void Viewer::setState1()
 {
   TabChild *child = (TabChild *)currentWidget();
-  state1.reset(new osl::state::SimpleState(child->getState()));
+  state1.reset(new osl::SimpleState(child->getState()));
 }
 
 void Viewer::setState2()
 {
   TabChild *child = (TabChild *)currentWidget();
-  state2.reset(new osl::state::SimpleState(child->getState()));
+  state2.reset(new osl::SimpleState(child->getState()));
 }
 
 void Viewer::showEvalDiff()
@@ -862,8 +861,8 @@ void Viewer::showEvalDiff()
   if (state1.get() != NULL && state2.get() != NULL)
   {
     OpenMidEndingEvalDiffDialog *dialog =
-      new OpenMidEndingEvalDiffDialog(osl::state::NumEffectState(*state1),
-                                      osl::state::NumEffectState(*state2), this);
+      new OpenMidEndingEvalDiffDialog(osl::NumEffectState(*state1),
+                                      osl::NumEffectState(*state2), this);
     dialog->show();
     dialog->raise();
   }
@@ -872,7 +871,7 @@ void Viewer::showEvalDiff()
 void Viewer::showProgressDebug()
 {
   TabChild *child = (TabChild *)currentWidget();
-  osl::state::NumEffectState state(child->getState());
+  osl::NumEffectState state(child->getState());
   NewProgressDebugDialog *dialog = new NewProgressDebugDialog(state, this);
   dialog->setAttribute(Qt::WA_DeleteOnClose);
   dialog->show();
