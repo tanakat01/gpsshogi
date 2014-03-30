@@ -2,7 +2,11 @@
 #include "viewer.h"
 #include "osl/eval/pieceEval.h"
 
-#include <QtGui>
+#if QT_VERSION >= 0x050000
+#  include <QtWidgets>
+#else
+#  include <QtGui>
+#endif
 
 MoveTree::MoveTree(QWidget *parent)
   : QTreeWidget(parent)
@@ -17,17 +21,17 @@ MoveTree::~MoveTree()
 void MoveTree::buildContextMenu(QMenu *menu)
 {
   QAction *expandBestAction = new QAction(tr("Expand Best"), this);
-  connect(expandBestAction, SIGNAL(activated()),
+  connect(expandBestAction, SIGNAL(triggered()),
 	  this, SLOT(expandBest()));
   menu->addAction(expandBestAction);
   QAction *closeAllAction = new QAction(tr("Close All"), this);
-  connect(closeAllAction, SIGNAL(activated()),
+  connect(closeAllAction, SIGNAL(triggered()),
 	  this, SLOT(closeAll()));
   menu->addAction(closeAllAction);
 
   menu->addSeparator();
   QAction *moveGenerateAction = new QAction(tr("Show Generated &Moves"), this);
-  connect(moveGenerateAction, SIGNAL(activated()),
+  connect(moveGenerateAction, SIGNAL(triggered()),
 	  this, SIGNAL(moveGenerate()));
   menu->addAction(moveGenerateAction);
 }

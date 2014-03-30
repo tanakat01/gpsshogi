@@ -7,7 +7,11 @@
 #include "osl/csa.h"
 #include "osl/record/ki2.h"
 
-#include <QtGui>
+#if QT_VERSION >= 0x050000
+#  include <QtWidgets>
+#else
+#  include <QtGui>
+#endif
 #include <qtextcodec.h>
 #include <qmessagebox.h>
 #include <qtooltip.h>
@@ -337,18 +341,18 @@ void CheckMoveViewer::contextMenuEvent(QContextMenuEvent *event)
   QMenu menu(this);
   QAction *showRecordAction = new QAction(tr("Dump Record Data"), this);
   menu.addAction(showRecordAction);
-  connect(showRecordAction, SIGNAL(activated()),
+  connect(showRecordAction, SIGNAL(triggered()),
 	  this, SLOT(showRecord()));
 
   QAction *showMovesAction = new QAction(tr("Show moves to this node"), this);
   menu.addAction(showMovesAction);
-  connect(showMovesAction, SIGNAL(activated()),
+  connect(showMovesAction, SIGNAL(triggered()),
 	  this, SLOT(showMoves()));
 
   QAction *showMovesInKanjiAction =
     new QAction(tr("Show moves to this node in Kanji"), this);
   menu.addAction(showMovesInKanjiAction);
-  connect(showMovesInKanjiAction, SIGNAL(activated()),
+  connect(showMovesInKanjiAction, SIGNAL(triggered()),
 	  this, SLOT(showMovesInKanji()));
   menu.exec(event->globalPos());
 }

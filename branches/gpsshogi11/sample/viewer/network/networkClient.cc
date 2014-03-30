@@ -113,7 +113,7 @@ NetworkClient(QWidget *parent)
 
   connect(socket, SIGNAL(connected()),
 	  SLOT(socketConnected()));
-  connect(socket, SIGNAL(connectionClosed()),
+  connect(socket, SIGNAL(disconnected()),
 	  SLOT(socketConnectionClosed()));
   connect(socket, SIGNAL(readyRead()),
 	  SLOT(socketReadyRead()));
