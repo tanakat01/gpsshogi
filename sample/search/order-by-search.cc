@@ -31,7 +31,7 @@ namespace po = boost::program_options;
 #endif
 using namespace osl;
 
-int seconds=1, skip_moves=0, num_cpus = OslConfig::numCPUs();
+int seconds=1, skip_moves=0, num_cpus = OslConfig::concurrency();
 
 struct InputData
 {

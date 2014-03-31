@@ -3,6 +3,7 @@
 #include "osl/search/alphaBeta2.h"
 #include "osl/search/alphaBeta3.h"
 #include "osl/search/alphaBeta4.h"
+#include "osl/search/usiProxy.h"
 #include "osl/search/searchRecorder.h"
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
@@ -47,6 +48,7 @@ int main(int argc, char **argv)
 {
   OslConfig::setVerbose(true);
   OslConfig::showOslHome();
+  OslConfig::setUp();
 
   std::string html_filename;
 
@@ -114,9 +116,10 @@ int main(int argc, char **argv)
 #endif
   const bool use_alphabeta3 = (eval_options.eval_type == "test3");
   const bool use_alphabeta4 = (eval_options.eval_type == "test4");
+  const bool use_usiproxy = (eval_options.eval_type == "usi");
   const bool use_test_eval = (eval_options.eval_type == "test");
 
-  if (use_test_eval || use_alphabeta3 || use_alphabeta4)
+  if (use_test_eval || use_alphabeta3 || use_alphabeta4 || use_usiproxy)
   {
     const bool load_success 
       = eval_options.eval_filename.empty() 
@@ -173,8 +176,10 @@ int main(int argc, char **argv)
 #ifndef MINIMAL
     if (use_alphabeta3)
       processFile<AlphaBeta3>(filename);
-    if (use_alphabeta4)
+    else if (use_alphabeta4)
       processFile<AlphaBeta4>(filename);
+    else if (use_usiproxy) 
+      processFile<search::UsiProxy>(filename);
     else if (use_test_eval)
 #endif
       processFile<AlphaBeta2OpenMidEndingEval>(filename);
