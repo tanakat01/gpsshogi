@@ -10,6 +10,7 @@
 #include "osl/game_playing/csaLogger.h"
 #include "osl/game_playing/weightTracer.h"
 #include "osl/game_playing/recordTracer.h"
+#include "osl/search/usiProxy.h"
 #include "osl/rating/featureSet.h"
 #include "osl/move_probability/featureSet.h"
 #include "osl/book/openingBook.h"
@@ -70,6 +71,8 @@ SearchPlayer *makePlayer(const std::string& eval_type, bool use_alpha_beta)
     if (OslConfig::verbose())
       std::cerr << "using alpha beta\n";
 #ifndef MINIMAL
+    if (eval_type == "usi")
+      return new UsiProxyPlayer();
     if (eval_type == "test3")
       return new AlphaBeta3OpenMidEndingEvalPlayer();
     if (eval_type == "test4")
@@ -193,6 +196,7 @@ void play(int argc,char **argv)
     = (eval_options.eval_type == "test"
        || eval_options.eval_type == "test3"
        || eval_options.eval_type == "test4"
+       || eval_options.eval_type == "usi"
 #else
     = ( true
 #endif
@@ -214,7 +218,8 @@ void play(int argc,char **argv)
 #ifndef MINIMAL
   if (eval_options.eval_type == "test"
       || eval_options.eval_type == "test3"
-      || eval_options.eval_type == "test4")
+      || eval_options.eval_type == "test4"
+      || eval_options.eval_type == "usi")
 #endif
   {
     const bool load_success 
@@ -416,6 +421,7 @@ void sleep_before_exit()
 
 int main(int argc, char **argv)
 {
+  OslConfig::setUp();
   try
   {
     play(argc, argv);

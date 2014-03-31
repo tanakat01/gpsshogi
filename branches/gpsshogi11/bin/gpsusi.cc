@@ -495,7 +495,7 @@ void GoMateThread::operator()()
   std::vector<Move> pv;
   if (debug)
     std::cerr << state;
-  checkmate::DfpnParallel dfpn(std::min(OslConfig::numCPUs(), 8));
+  checkmate::DfpnParallel dfpn(std::min(OslConfig::concurrency(), 8));
   dfpn.setTable(&table);
   time_point start = clock::now();
 
@@ -687,8 +687,8 @@ void read_config_file()
 #  ifndef MINIMAL
 	OslConfig::setNumCPUs(value);
 #  else
-	if (value != OslConfig::numCPUs())
-	  std::cerr << "ignored Thread config " << value << ' ' << OslConfig::numCPUs()
+	if (value != OslConfig::concurrency())
+	  std::cerr << "ignored Thread config " << value << ' ' << OslConfig::concurrency()
 		    << "\n";
 #  endif
       }
@@ -710,7 +710,7 @@ void write_config_file()
   os << "ErrorLogFile " << error_log_file << "\n";
   os << "Verbose " << verbose << "\n";
   os << "UsiOutputPawnValue " << OslConfig::usiOutputPawnValue() << "\n";
-  os << "Thread " << OslConfig::numCPUs() << "\n";
+  os << "Thread " << OslConfig::concurrency() << "\n";
 }
 
 void setOption(std::string& line) 
@@ -811,9 +811,9 @@ void setOption(std::string& line)
 #ifndef MINIMAL
       OslConfig::setNumCPUs(value);
 #else
-      if (value != OslConfig::numCPUs())
+      if (value != OslConfig::concurrency())
 	std::cerr << "ignored Thread config " << value 
-		  << " v.s. " << OslConfig::numCPUs()
+		  << " v.s. " << OslConfig::concurrency()
 		  << "\n";
 #endif
     } else {
@@ -889,7 +889,7 @@ void play(std::istream& is, std::ostream& os)
   os << "option name Verbose type spin default " << verbose << " min 0 max 1\n";
   os << "option name UsiOutputPawnValue type spin default " << OslConfig::usiOutputPawnValue() << " min 100 max 10000\n";
 #  ifdef OSL_SMP
-  os << "option name Thread type spin default " << OslConfig::numCPUs() << " min 1 max "
+  os << "option name Thread type spin default " << OslConfig::concurrency() << " min 1 max "
      << std::max(1u, std::thread::hardware_concurrency()) << "\n";
 #  endif
   os << "usiok\n" << std::flush;
@@ -1187,6 +1187,7 @@ void play(std::istream& is, std::ostream& os)
 
 int main(int argc, char **argv)
 {
+  OslConfig::setUp();
   int num_benchmark, benchmark_seconds;
   po::options_description options("Options");
   std::string io_stream;
@@ -1288,9 +1289,9 @@ int main(int argc, char **argv)
       || vm.count("benchmark-single")
       || num_benchmark) {
 #ifdef OSL_SMP
-    if (num_cpus > 0 && num_cpus != OslConfig::numCPUs()
+    if (num_cpus > 0 && num_cpus != OslConfig::concurrency()
 	&& ! vm.count("profile")) {
-      std::cerr << "set num-cpus " << OslConfig::numCPUs() << " => " << num_cpus << "\n";
+      std::cerr << "set num-cpus " << OslConfig::concurrency() << " => " << num_cpus << "\n";
       OslConfig::setNumCPUs(num_cpus);
     }
 #endif
@@ -1323,8 +1324,8 @@ int main(int argc, char **argv)
   OslConfig::setSearchExactValueInOneReply(true); // todo: option
   read_config_file();
 #ifdef OSL_SMP
-  if (num_cpus > 0 && num_cpus != OslConfig::numCPUs()) {
-    std::cerr << "set num-cpus " << OslConfig::numCPUs() << " => " << num_cpus << "\n";
+  if (num_cpus > 0 && num_cpus != OslConfig::concurrency()) {
+    std::cerr << "set num-cpus " << OslConfig::concurrency() << " => " << num_cpus << "\n";
     OslConfig::setNumCPUs(num_cpus);
   }
 #endif
