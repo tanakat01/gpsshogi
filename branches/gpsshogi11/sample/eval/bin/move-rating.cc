@@ -593,13 +593,13 @@ void analyze(const std::string& output_prefix,
       break;
     now = time(0);
     os << " start search " << ctime(&now);
-    MilliSeconds timer = MilliSeconds::now();
+    time_point timer = clock::now();
     
     now = time(0);
     os << " start l1ball " << ctime(&now);
-    double consumed = clock();
+    double consumed = ::clock();
     learn(w);
-    consumed = clock() - consumed;
+    consumed = ::clock() - consumed;
     std::cerr << "  cpu time " << consumed / CLOCKS_PER_SEC << "\n";
     size_t total_skip = 0;
     {

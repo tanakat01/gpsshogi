@@ -233,11 +233,11 @@ ProcessBoard::eliminateSfen(const std::string& sfen) const
   return sfen;
 }
 
-boost::shared_ptr<BoardImage>
+std::shared_ptr<BoardImage>
 ProcessBoard::generate_image(const std::string& line,
                              std::string& file_name) const
 {
-  boost::shared_ptr<BoardImage> ret; // NULL
+  std::shared_ptr<BoardImage> ret; // NULL
 
   std::string board_id, move_str;
   if (!splitMove(line, board_id, move_str))
@@ -287,7 +287,7 @@ ProcessBoard::generate(const std::string& line,
                        const boost::filesystem::path& dir) const
 {
   std::string file_name;
-  boost::shared_ptr<BoardImage> image
+  std::shared_ptr<BoardImage> image
     = generate_image(line, file_name);
   if (image) {
     assert(!file_name.empty());
@@ -303,7 +303,7 @@ ProcessBoard::generate(const std::string& line,
                        Magick::Blob& blob) const
 {
   std::string file_name;
-  boost::shared_ptr<BoardImage> image
+  std::shared_ptr<BoardImage> image
     = generate_image(line, file_name);
   if (image)
     image->write(blob, "PNG");

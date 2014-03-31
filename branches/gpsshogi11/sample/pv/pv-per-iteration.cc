@@ -126,7 +126,7 @@ struct ComputePV
     searcher.computeMoves(
       limit, 200, 400,
       std::numeric_limits<size_t>::max(),
-      search::TimeAssigned(MilliSeconds::Interval(240*120)),
+      search::TimeAssigned(milliseconds(240*120)),
       pv_moves);
     record::CompactBoard board(state);
     std::ostringstream oss(std::ostringstream::out);

@@ -17,7 +17,7 @@ namespace gpsshogi
     boost::asio::io_service &io, &usi_queue;  
     boost::asio::ip::tcp::acceptor acceptor;
     std::vector<UsiSlavePtr> connections, active, active_mate;
-    osl::MilliSeconds last_ping;
+    osl::time_point last_ping;
     std::string client_log_dir;
     volatile int num_slave;
     volatile bool quitting;

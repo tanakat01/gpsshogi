@@ -24,9 +24,9 @@ namespace gpsshogi
     int position_id, msec_standard, msec_max;
     std::string position;
     bool stopped, finished, early_win_needed, in_check;
-    osl::MilliSeconds started, info;
+    osl::time_point started, info;
     std::string info_string;
-    std::vector<osl::MilliSeconds> restarted;
+    std::vector<osl::time_point> restarted;
     TimeCondition config;
     uint64_t node_count, node_count_best;
     int value, last_status;
@@ -34,14 +34,15 @@ namespace gpsshogi
     bool forced_move_or_similar;
     SearchStatus() : position_id(0), msec_standard(0), msec_max(0),
 		     stopped(0), finished(0), early_win_needed(0),
-		     in_check(0), started(osl::MilliSeconds::now()), 
+		     in_check(0), started(osl::clock::now()), 
 		     node_count(0), node_count_best(0), 
 		     value(0), last_status(0), forced_move_or_similar(false)
     {
     }
-    osl::MilliSeconds::Interval elapsedBeforeLastRestart() const
+    osl::milliseconds elapsedBeforeLastRestart() const
     {
-      return (restarted.empty() ? started : restarted.back()) - started;
+      return osl::duration_cast<osl::milliseconds>
+	((restarted.empty() ? started : restarted.back()) - started);
     }
   };
   struct SearchStatistics
@@ -148,12 +149,12 @@ namespace gpsshogi
     void finishIfStable();
     void expandOther();
 
-    osl::MilliSeconds started() const { return searching().started; }
+    osl::time_point started() const { return searching().started; }
     int msec() const { return searching().msec_standard; }
     int msecMax() const { return searching().msec_max; }
     int msecRestart() const 
     { 
-      return msec() + searching().elapsedBeforeLastRestart().value();
+      return msec() + searching().elapsedBeforeLastRestart().count();
     }
     static const std::string uptimeString();
     std::vector<UsiSlavePtr> idleSlaves();
@@ -177,7 +178,7 @@ namespace gpsshogi
     void logStatus(const std::string& filename="");
     void assignMate();
     bool assignMate(SearchNode& node, UsiSlavePtr solver);
-    void healthTest(SearchNode& node, const osl::misc::MilliSeconds &now);
+    void healthTest(SearchNode& node, const osl::time_point &now);
     void mateResult(UsiSlavePtr slave, std::string node_id, std::string msg);
     uint64_t recentNodeCountBest() const;
     void showRootInfo();

@@ -19,7 +19,7 @@ SlaveManager(boost::asio::io_service &i,
     client_log_dir(c), num_slave(0), quitting(false), slave_tlp(s)
 {
   usi_queue.post(std::bind(&SlaveManager::newAccept, this));
-  last_ping = osl::MilliSeconds::now();
+  last_ping = osl::clock::now();
   connections.reserve(1024);
   active.reserve(1024);
   active_mate.reserve(128);
@@ -235,7 +235,7 @@ showStatus(std::ostream& os)
     const UsiSlave& slave = *slaves[i].second;
     os << "[" << slave.id() << "] "
        << slave.socket.remote_endpoint()
-       << " e=" << slave.status.last_access.elapsedSeconds()
+       << " e=" << osl::elapsedSeconds(slave.status.last_access)
        << " nps=" << slave.status.nps()
        << " (" << slave.status.elapsed << ")"
        << " " << slave.usiStatus();
@@ -268,8 +268,8 @@ periodic()
 {
   if (quitting)
     return;
-  osl::MilliSeconds now = osl::MilliSeconds::now();
-  if ((now - last_ping).toSeconds() > usi_keep_alive) {
+  osl::time_point now = osl::clock::now();
+  if (osl::toSeconds(now - last_ping) > usi_keep_alive) {
     last_ping = now;
     Logging::info("%.");
     for (UsiSlavePtr slave: active)

@@ -42,7 +42,7 @@ namespace gpsshogi
   };
   struct SlaveStatus
   {
-    osl::MilliSeconds last_access;
+    osl::time_point last_access;
     volatile uint64_t node_count;
     volatile double elapsed;
     volatile UsiStatus usi;
@@ -116,7 +116,7 @@ namespace gpsshogi
     void handleSearchMessage(const std::string& msg);
 
     /** usi thread */
-    void echoIfIdle(osl::MilliSeconds now);
+    void echoIfIdle(osl::time_point now);
     void send(const std::string& msg);
     void sendLocal(const std::string& msg);
 

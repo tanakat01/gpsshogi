@@ -91,7 +91,7 @@ namespace gpsshogi
     int my_last_score;
     std::string deffered_input;
     std::vector<std::tuple<int,osl::Move,int> > game_history;
-    osl::MilliSeconds last_move_time;
+    osl::time_point last_move_time;
   public:
     explicit CsaServer(const CsaConfig&);
     ~CsaServer();

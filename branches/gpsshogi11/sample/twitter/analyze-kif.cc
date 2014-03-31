@@ -7,11 +7,10 @@
 #include "osl/search/alphaBeta2.h"
 #include "osl/search/searchMonitor.h"
 #include "osl/search/simpleHashTable.h"
-#include "osl/eval/ml/openMidEndingEval.h"
+#include "osl/eval/openMidEndingEval.h"
 #include "osl/record/kakinoki.h"
 #include "osl/record/record.h"
 #include "osl/record/ki2.h"
-#include "osl/record/psn.h"
 #include "osl/record/csaRecord.h"
 #include "osl/misc/iconvConvert.h"
 #include <boost/program_options.hpp>
@@ -24,8 +23,8 @@
 namespace po = boost::program_options;
 using namespace osl;
 
-void analyze(const NumEffectState& state, const vector<Move>& moves, size_t move_number);
-void analyze_root(const NumEffectState& state, const vector<Move>& moves, size_t move_number);
+void analyze(const NumEffectState& state, const std::vector<Move>& moves, size_t move_number);
+void analyze_root(const NumEffectState& state, const std::vector<Move>& moves, size_t move_number);
 size_t multi_pv, skip_first_moves;
 int seconds, min_seconds;
 bool root_info, analyze_all_moves;
@@ -82,27 +81,27 @@ int main(int argc, char **argv)
   }
   if (filename.empty())
     return 1;
-  vector<Move> moves;
+  std::vector<Move> moves;
   NumEffectState state;
   try 
   {
     if (filename.find(".kif") == filename.size()-4) 
     {
       KakinokiFile file(filename);
-      moves = file.getRecord().getMoves();
-      state = file.getRecord().getInitialState();
+      moves = file.moves();
+      state = file.initialState();
     } 
     else if (filename.find(".ki2") == filename.size()-4) 
     {
       Ki2File file(filename);
-      moves = file.getRecord().getMoves();
-      state = file.getRecord().getInitialState();
+      moves = file.moves();
+      state = file.initialState();
     }
     else if (filename.find(".csa") == filename.size()-4) 
     {
       CsaFile file(filename);
-      moves = file.getRecord().getMoves();
-      state = file.getRecord().getInitialState();
+      moves = file.moves();
+      state = file.initialState();
     }
   }
   catch (KakinokiIOError&) 
@@ -151,11 +150,11 @@ bool is_threatmate(const NumEffectState& state,
     && record->threatmate().isThreatmate(state.turn());
 }
 
-void analyze(const NumEffectState& src, const vector<Move>& moves, size_t move_number)
+void analyze(const NumEffectState& src, const std::vector<Move>& moves, size_t move_number)
 {
   static double scale = eval::ml::OpenMidEndingEval::captureValue(newPtypeO(WHITE,PAWN))/200.0;
   std::cerr << src;
-  const boost::shared_ptr<ForcedMoveMonitor> monitor(new ForcedMoveMonitor);
+  const std::shared_ptr<ForcedMoveMonitor> monitor(new ForcedMoveMonitor);
   game_playing::AlphaBeta2OpenMidEndingEvalPlayer player;
   player.addMonitor(monitor);
   player.setNextIterationCoefficient(3.0);
@@ -173,14 +172,14 @@ void analyze(const NumEffectState& src, const vector<Move>& moves, size_t move_n
 
   game_playing::GameState state(src);
   const int sec = (moves.size() == move_number) ? seconds : min_seconds;
-  search::TimeAssigned time(MilliSeconds::Interval(sec*1000));
+  search::TimeAssigned time(milliseconds(sec*1000));
 
-  const MilliSeconds start_time = MilliSeconds::now();
+  const time_point start_time = clock::now();
   search::AlphaBeta2SharedRoot root_info;
   player.enableMultiPV(multi_pv);
   MoveWithComment move = player.analyzeWithSeconds(state, time, root_info);
-  const MilliSeconds finish_time = MilliSeconds::now();
-  const double consumed = (finish_time - start_time).toSeconds();
+  const time_point finish_time = clock::now();
+  const double consumed = toSeconds(finish_time - start_time);
 
   std::ostringstream ret, ret_en;
   ret << "[(" << move_number << ") ";
@@ -190,8 +189,8 @@ void analyze(const NumEffectState& src, const vector<Move>& moves, size_t move_n
   {
     for (size_t i=0; i<move_number-1; ++i)
       s.makeMove(moves[i]);
-    ret << record::ki2::show(moves[move_number-1], s) << "]";
-    ret_en << record::psn::showXP(moves[move_number-1]) << "]";
+    ret << ki2::show(moves[move_number-1], s) << "]";
+    ret_en << psn::showXP(moves[move_number-1]) << "]";
     s.makeMove(moves[move_number-1]);
   }
   if (monitor->forced_move) 
@@ -208,8 +207,8 @@ void analyze(const NumEffectState& src, const vector<Move>& moves, size_t move_n
   const Move last_move = move_number ? moves[move_number-1] : Move();
   if (move.move.isNormal())
   {
-    ret << ' ' << record::ki2::show(move.move, s, last_move);
-    ret_en << ' ' << record::psn::showXP(move.move);
+    ret << ' ' << ki2::show(move.move, s, last_move);
+    ret_en << ' ' << psn::showXP(move.move);
     s.makeMove(move.move);
     size_t max_pv_length = move.moves.size();
     if (multi_pv)
@@ -219,8 +218,8 @@ void analyze(const NumEffectState& src, const vector<Move>& moves, size_t move_n
 	ret << "(" K_TSUMERO ")";
 	ret_en << " (threatmate) ";
       }
-      ret << record::ki2::show(move.moves[i], s, i ? move.moves[i-1] : move.move);
-      ret_en << ' ' << record::psn::showXP(move.moves[i]);
+      ret << ki2::show(move.moves[i], s, i ? move.moves[i-1] : move.move);
+      ret_en << ' ' << psn::showXP(move.moves[i]);
       s.makeMove(move.moves[i]);      
     }
   }
@@ -236,10 +235,10 @@ void analyze(const NumEffectState& src, const vector<Move>& moves, size_t move_n
   if (move.move.isNormal() && root_info.last_pv.size() > 1)
   {
     const int root_limit = root_info.last_pv.back().depth;
-    const vector<search::RootPV>& last_pv = root_info.last_pv;
+    const std::vector<search::RootPV>& last_pv = root_info.last_pv;
 
     // sort by evaluation values
-    vector<std::pair<int,search::SearchState2::PVVector> > others;
+    std::vector<std::pair<int,search::SearchState2::PVVector> > others;
     for (int i=last_pv.size()-1; 
 	 i>=0 && last_pv[i].depth == root_limit && last_pv.size()-i <= 6;
 	 --i) {
@@ -262,8 +261,8 @@ void analyze(const NumEffectState& src, const vector<Move>& moves, size_t move_n
 	ret_en << " / " << static_cast<int>(others[i].first*eval::delta(src.turn()));
 	s = src;
 	const Move move = others[i].second[0];
-	ret << ' ' << record::ki2::show(move, s, last_move);
-	ret_en << ' ' << record::psn::showXP(move);
+	ret << ' ' << ki2::show(move, s, last_move);
+	ret_en << ' ' << psn::showXP(move);
 	s.makeMove(move);      
 	for (size_t j=1; j<std::min((size_t)4, others[i].second.size()); ++j) {
 	  if (is_threatmate(s, table)) {
@@ -271,8 +270,8 @@ void analyze(const NumEffectState& src, const vector<Move>& moves, size_t move_n
 	    ret_en << " (threatmate) ";
 	  }
 	  const Move move = others[i].second[j];
-	  ret << record::ki2::show(move, s, others[i].second[j-1]);
-	  ret_en << ' ' << record::psn::showXP(move);
+	  ret << ki2::show(move, s, others[i].second[j-1]);
+	  ret_en << ' ' << psn::showXP(move);
 	  s.makeMove(move);      
 	}
       }
@@ -293,7 +292,7 @@ void analyze(const NumEffectState& src, const vector<Move>& moves, size_t move_n
 }
 
 
-void analyze_root(const NumEffectState& src, const vector<Move>& moves, size_t move_number)
+void analyze_root(const NumEffectState& src, const std::vector<Move>& moves, size_t move_number)
 {
   std::ostringstream ret, ret_en;
   ret << "[(" << move_number << ") ";
@@ -303,8 +302,8 @@ void analyze_root(const NumEffectState& src, const vector<Move>& moves, size_t m
   {
     for (size_t i=0; i<move_number-1; ++i)
       s.makeMove(moves[i]);
-    ret << record::ki2::show(moves[move_number-1], s);
-    ret_en << record::psn::showXP(moves[move_number-1]);
+    ret << ki2::show(moves[move_number-1], s);
+    ret_en << psn::showXP(moves[move_number-1]);
     s.makeMove(moves[move_number-1]);
   }
   ret << "]\n* ";

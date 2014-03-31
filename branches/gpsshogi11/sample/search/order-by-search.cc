@@ -73,7 +73,7 @@ struct ThreadRun
     player.setNodeLimit(std::numeric_limits<size_t>::max());
 
     while (1) {
-      boost::shared_ptr<InputData> in = queue_in.pop_front();
+      std::shared_ptr<InputData> in = queue_in.pop_front();
       if (!in)
 	break;
       game_playing::GameState gstate(in->state);
@@ -81,11 +81,11 @@ struct ThreadRun
 	player.setRootIgnoreMoves(&(in->ignore_moves), false);
       else
 	player.setRootIgnoreMoves(0, false);
-      const osl::MilliSeconds::Interval b(seconds*1000);
+      const osl::milliseconds b(seconds*1000);
       osl::search::TimeAssigned msec(b, b);
       MoveWithComment ret = player.selectBestMoveInTime(gstate, msec);
       
-      boost::shared_ptr<OutputData> out 
+      std::shared_ptr<OutputData> out 
 	(new OutputData(ret.move, in->last_move, ret.value, in->order));
       queue_out.push_back(out);
     }
@@ -119,13 +119,13 @@ CArray<int,7> order_by_search(const NumEffectState& state,
   const int sign = -sign(state.turn());
   MoveLogProbVector values(moves.size());
   for (size_t i=0; i<moves.size(); ++i) {
-    boost::shared_ptr<InputData> job(new InputData(state, i));
+    std::shared_ptr<InputData> job(new InputData(state, i));
     ApplyMoveOfTurn::doMove(job->state, moves[i].getMove());
     job->last_move = moves[i].getMove();
     queue_in.push_back(job);
   }
   for (size_t i=0; i<moves.size(); ++i) {
-    boost::shared_ptr<OutputData> result = queue_out.pop_front();
+    std::shared_ptr<OutputData> result = queue_out.pop_front();
     values[result->order] = MoveLogProb(result->last_move, result->value*sign);
   }
   CArray<MoveLogProb,N> others;
@@ -140,12 +140,12 @@ CArray<int,7> order_by_search(const NumEffectState& state,
       ignore_moves.push_back(values[j].getMove());
     if (ignore_moves.isMember(next))
       break;
-    boost::shared_ptr<InputData> job(new InputData(state, i));
+    std::shared_ptr<InputData> job(new InputData(state, i));
     job->ignore_moves = ignore_moves;
     queue_in.push_back(job);
   }
   for (size_t j=0; j<i; ++j) {
-    boost::shared_ptr<OutputData> result = queue_out.pop_front();
+    std::shared_ptr<OutputData> result = queue_out.pop_front();
     others[result->order] = MoveLogProb(result->move, result->value*sign);
   }
   CArray<int, N+1> ret;

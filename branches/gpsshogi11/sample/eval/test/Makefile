@@ -4,7 +4,7 @@ include $(GPSSHOGI_HOME)/makefile.conf
 
 LDFLAGS += -L../osl -L../../std/osl -L../../core/osl
 LOADLIBES += -lboost_unit_test_framework $(LDLIBS) -lz
-INCLUDES += -I../lib -I$(OSL_HOME)/full -I$(OSL_HOME)/std -I$(OSL_HOME)/core
+INCLUDES += -I../lib
 
 PROGRAMS = testAll
 LIB_EVAL = ../lib/libeval.a

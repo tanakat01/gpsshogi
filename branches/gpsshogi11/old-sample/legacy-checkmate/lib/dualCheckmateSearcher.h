@@ -74,7 +74,7 @@ namespace osl
 	prover_t prover;
 	disprover_t disprover;
 	int num_cleared;
-	boost::shared_ptr<SharedOracles> shared;
+	std::shared_ptr<SharedOracles> shared;
 
 	CheckmatorWithOracle(Player attacker, size_t total_nodelimit);
 	/** shared をshareする以外は新規に作る */

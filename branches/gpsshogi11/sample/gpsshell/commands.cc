@@ -625,8 +625,8 @@ MySession::search4(const std::vector<std::string>& params)
   table.setVerbose(true);    
   osl::NumEffectState state(board->getState());
   osl::search4::AlphaBeta4 search(state,solver,&table,recorder);
-  osl::search::TimeAssigned assign(osl::MilliSeconds::Interval(time*1000),
-				   osl::MilliSeconds::Interval(time*1000));
+  osl::search::TimeAssigned assign(osl::milliseconds(time*1000),
+				   osl::milliseconds(time*1000));
   osl::Move best_move = search.computeBestMoveIteratively(2000,100,0,0,assign);
   std::cout << best_move << std::endl;
 }

@@ -79,7 +79,7 @@ int main(int argc, char **argv)
 
   const char *FILES = 0;
   treeOut = &std::cout;
-  boost::scoped_ptr<std::ofstream> treefs, treesizefs;
+  std::unique_ptr<std::ofstream> treefs, treesizefs;
     
   char c;
   while ((c = getopt(argc, argv, "A:a:Dd:F:EL:l:Oo:T:Pptvh")) != EOF)
@@ -239,7 +239,7 @@ void testWinOrLose(const char *curFilename,
       && ! my_king.isPieceStand() && state.hasEffectAt(alt(P), my_king))
   {
     // 相手から王手がかかっている
-    MilliSeconds timer = MilliSeconds::now();
+    time_point timer = clock::now();
     misc::PerfMon clock;
     const bool lose
       = searcher.template isLosingState<P>(limit, state, HashKey(state), path);
@@ -318,7 +318,7 @@ void testWinOrLose(const char *curFilename,
   else
   {
     Move checkmateMove;
-    MilliSeconds timer=MilliSeconds::now();
+    time_point timer=clock::now();
     PerfMon clock;
     AttackOracleAges age;
     const bool win = searcher.

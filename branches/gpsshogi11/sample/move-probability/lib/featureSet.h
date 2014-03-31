@@ -5,9 +5,8 @@
 
 #include "indexList.h"
 #include "stateInfo.h"
-#include "osl/state/numEffectState.h"
+#include "osl/numEffectState.h"
 #include "osl/container/moveLogProbVector.h"
-#include "osl/stl/vector.h"
 #include <boost/ptr_container/ptr_vector.hpp>
 #include <valarray>
 namespace gpsshogi
@@ -20,7 +19,7 @@ namespace gpsshogi
   class FeatureSet
   {
     boost::ptr_vector<Feature> features;
-    osl::vector<int> offsets, light_features;
+    std::vector<int> offsets, light_features;
   protected:
     FeatureSet();
   public:

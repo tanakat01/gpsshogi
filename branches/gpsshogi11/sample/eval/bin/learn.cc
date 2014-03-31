@@ -990,10 +990,10 @@ void analyze(const std::string& output_prefix,
 
     now = time(0);
     os << " start search " << ctime(&now);
-    MilliSeconds timer = MilliSeconds::now();
+    time_point timer = clock::now();
     double total_node_count = 0.0, skip_by_rating = 0;
     {
-      double consumed = clock();
+      double consumed = ::clock();
       const KisenAnalyzer::OtherConfig config = 
 	{
 	  search_window, sigmoid_alpha(),
@@ -1016,9 +1016,9 @@ void analyze(const std::string& output_prefix,
 	total_node_count += results[j].node_count;
 	skip_by_rating += results[j].skip_by_rating;
       }
-      consumed = clock() - consumed;
-      std::cerr << "\n  " << total_node_count << " nodes " << timer.elapsedSeconds() << " sec "
-		<< total_node_count / timer.elapsedSeconds() << " nodes/sec\n";
+      consumed = ::clock() - consumed;
+      std::cerr << "\n  " << total_node_count << " nodes " << elapsedSeconds(timer) << " sec "
+		<< total_node_count / elapsedSeconds(timer) << " nodes/sec\n";
       std::cerr << "  cpu time " << consumed / CLOCKS_PER_SEC 
 		<< "  skip by rating " << skip_by_rating << "\n";
       os << "\n  mean errors in search (training data) " << werror.average()
@@ -1068,9 +1068,9 @@ void analyze(const std::string& output_prefix,
     }
     now = time(0);
     os << " start update " << ctime(&now);
-    double consumed = clock();
+    double consumed = ::clock();
     learn(w);
-    consumed = clock() - consumed;
+    consumed = ::clock() - consumed;
     std::cerr << "  cpu time " << consumed / CLOCKS_PER_SEC << "\n";
 
     my_eval->setWeight(&w[0]);

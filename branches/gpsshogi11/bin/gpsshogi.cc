@@ -53,7 +53,7 @@ WeightedBook& makeWeightedBook()
   return book;
 }
 
-boost::shared_ptr<std::ofstream> makeOutput(bool ignore_id,
+std::shared_ptr<std::ofstream> makeOutput(bool ignore_id,
 					    std::string filename, int id)
 {
   if (! ignore_id)
@@ -62,7 +62,7 @@ boost::shared_ptr<std::ofstream> makeOutput(bool ignore_id,
     sprintf(&number[0], ".%02d", id % 100);
     filename += number;
   }
-  boost::shared_ptr<std::ofstream> result(new std::ofstream(filename.c_str()));
+  std::shared_ptr<std::ofstream> result(new std::ofstream(filename.c_str()));
   return result;
 }
 SearchPlayer *makePlayer(const std::string& eval_type, bool use_alpha_beta)
@@ -154,7 +154,7 @@ void play(int argc,char **argv)
   }
 
   if (verbose)
-    std::cerr << "start up in " << (double)clock()/CLOCKS_PER_SEC
+    std::cerr << "start up in " << (double)::clock()/CLOCKS_PER_SEC
 	      << "sec" << std::endl;
   if (match_options.csa_mode
       || vm.count("benchmark") || vm.count("benchmark-single")
@@ -335,7 +335,7 @@ void play(int argc,char **argv)
   white->setBookLimit(opening_options.book_moves);
 
   int record_id = 0;
-  boost::shared_ptr<std::ofstream> 
+  std::shared_ptr<std::ofstream> 
     output = makeOutput(match_options.csa_mode, 
 			match_options.output_filename,
 			record_id);
@@ -392,7 +392,7 @@ void play(int argc,char **argv)
     
     // log 取り替え
     ++record_id;
-    boost::shared_ptr<std::ofstream> 
+    std::shared_ptr<std::ofstream> 
       new_output = makeOutput(match_options.csa_mode, 
 			      match_options.output_filename, record_id);
     client->resetLogger(new CsaLogger(*new_output)); // 古いloggerを利用不可にしてから

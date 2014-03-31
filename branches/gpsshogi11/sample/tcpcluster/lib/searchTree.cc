@@ -26,7 +26,7 @@ using boost::algorithm::join;
 
 const int msec_max = 24*60*60*1000; // 1 day
 const int SplitWidthDefault = 2;
-static osl::MilliSeconds last_report;
+static osl::time_point last_report;
 int gpsshogi::SearchTree::human_rounding = 0; // only effective for human v.s. computer
 int gpsshogi::SearchTree::draw_value_cp = 0;
 const int rounding_msec = 300; // 1000 - rtt - margin
@@ -108,10 +108,10 @@ gameFinished()
 void gpsshogi::SearchTree::
 showRootInfo()
 {
-  if (searching().info.elapsedSeconds() > probe_msec*5.0/1000) {
+  if (osl::elapsedSeconds(searching().info) > probe_msec*5.0/1000) {
     std::string info = root->report().composeInfo(root->key.isPlayerOfTurn(osl::WHITE));
     if (info != searching().info_string) {
-      searching().info = osl::MilliSeconds::now();
+      searching().info = osl::clock::now();
       progress(info);
       searching().info_string = info;
     }
@@ -133,9 +133,9 @@ nodeProgress(UsiSlavePtr slave, std::string node_id, InterimReport report)
   node->main.pv.score += node->heuristic_cost; // adjust only at leaf
   
   if (node->update(progress)) {
-    searching().info = osl::MilliSeconds::now();
-    if (searching().started.elapsedSeconds()*5000 > msec()
-	&& last_report.elapsedSeconds() > probe_msec*5.0/1000) {
+    searching().info = osl::clock::now();
+    if (osl::elapsedSeconds(searching().started)*5000 > msec()
+	&& osl::elapsedSeconds(last_report) > probe_msec*5.0/1000) {
       last_report = searching().info;
       logStatus();
     }
@@ -190,9 +190,9 @@ probeProgress(UsiSlavePtr slave, std::string node_id, InterimReport report)
   }
   node->main.set(node->turn(), report);
   if (node->update(progress)
-      && last_report.elapsedSeconds() > probe_msec*5.0/1000) {
+      && osl::elapsedSeconds(last_report) > probe_msec*5.0/1000) {
     logStatus();
-    last_report = osl::MilliSeconds::now();
+    last_report = osl::clock::now();
   }
 }
 
@@ -297,7 +297,7 @@ SearchTree::ponderProgress(std::string msg)
   std::string pv = SearchNode::toCSA(copy, info.joinPV());
   static int last_value = 0;
   if (info.bestValue() != last_value
-      && last_report.elapsedSeconds() > probe_msec*5.0/1000) {
+      && osl::elapsedSeconds(last_report) > probe_msec*5.0/1000) {
     std::ostringstream ss;
     ss << "ponder " << std::setfill(' ') << std::setw(5)
        << info.bestValue()*100/usi_pawn_value
@@ -305,7 +305,7 @@ SearchTree::ponderProgress(std::string msg)
        << ' ' << info.depth_head << ")";
     Logging::notice(ss.str());
     last_value = info.bestValue();
-    last_report = osl::MilliSeconds::now();
+    last_report = osl::clock::now();
   }
 }
 
@@ -700,7 +700,7 @@ probeAndSplit(SearchNode& node, std::vector<UsiSlavePtr> slaves)
   node.prepareProbe(stopped_slave); 
   {
     std::string msg
-      = "*probe " + path+" "+ to_s((node.probe.start - started()).value())
+      = "*probe " + path+" "+ to_s(osl::msec(node.probe.start - started()))
       + "ms #";
     for (UsiSlavePtr slave: slaves) {
       current_idle.erase(slave);
@@ -801,7 +801,7 @@ probeAndSplit(SearchNode& node, std::vector<UsiSlavePtr> slaves)
     // fall through
   }
   // enough time ?
-  int elapsed=(status==Thinking) ? (node.probe.start-started()).value() : 0;
+  int elapsed=(status==Thinking) ? osl::msec(node.probe.start-started()) : 0;
   if ((msec() - elapsed) < probe_msec*4) {
     Logging::info("*split by probability " + node.moves.normal[0]
 		  + " at " + path);
@@ -876,8 +876,8 @@ void gpsshogi::SearchTree::splitTree(SearchNode& node)
   std::vector<std::string> moves = node.sortByProbe(&evals);
   {
     std::string msg
-      = "*split " + path + " " + to_s((node.split_time - started()).value())
-      + "ms probe " + to_s((node.probe.start - started()).value())
+      = "*split " + path + " " + to_s(osl::msec(node.split_time - started()))
+      + "ms probe " + to_s(osl::msec(node.probe.start - started()))
       + "ms #";
     std::string slave_error="";
     for (UsiSlavePtr slave: node.probe.split_waiting) {
@@ -903,10 +903,10 @@ void gpsshogi::SearchTree::splitTree(SearchNode& node)
     Logging::info(msg);
     if (! node.parent) {
       logStatus();
-      last_report = osl::MilliSeconds::now();
+      last_report = osl::clock::now();
     }
   }
-  assert(node.probe.start.value()); // called after probe
+  assert(node.probe.start != osl::time_point()); // called after probe
   node.probe.split_waiting.clear();
   if (node.isSolved()) {
     Logging::info("*split cancelled at solved node "+node.path());
@@ -1016,11 +1016,11 @@ showStatus(std::ostream& os)
     return;
   os << Logging::datetime()
      << " status=" << to_s(status) << " elapsed "
-     << (osl::MilliSeconds::now()-started()).value()
+     << osl::msec(osl::clock::now()-started())
      << " msec-max " << msecMax() << "\n";
   osl::HistoryState copy(state.currentState());
   assert(copy.state().turn() == root->turn());
-  root->showStatus(os, copy, osl::MilliSeconds::now());
+  root->showStatus(os, copy, osl::clock::now());
 }
 
 void gpsshogi::SearchTree::
@@ -1069,36 +1069,36 @@ periodic()
       || std::count(task_queue.begin(), task_queue.end(), Think)
       || std::count(task_queue.begin(), task_queue.end(), ExpandOther))
     return;
-  osl::misc::MilliSeconds now = osl::misc::MilliSeconds::now();
-  int elapsed=(status==Thinking) ? (now-searching().started).value() : 0;
-  static osl::misc::MilliSeconds last_assign, last_health_test;
+  osl::time_point now = osl::clock::now();
+  int elapsed=(status==Thinking) ? osl::msec(now-searching().started) : 0;
+  static osl::time_point last_assign, last_health_test;
   if ((status == Thinking || this->ponder)
-      && (now-last_assign).value() > probe_msec*2
+      && osl::msec(now-last_assign) > probe_msec*2
       && (msec() > 4000 || !root->hasWorker())
       && elapsed*2 < msec()
       && ! root->probe.onGoing()
       && current_idle.size()*4 >= all_slave.size()) {
     Logging::info("*reassign idles #"+to_s(current_idle.size()));
     growTree(status == Thinking || status == PanicTimeOther);
-    last_assign = now = osl::misc::MilliSeconds::now();
+    last_assign = now = osl::clock::now();
   }
   if (! mate_idle.empty() && task_queue.empty() && status != TreeIdle)
     assignMate();
   if (status != TreeIdle
-      && root && (now-last_health_test).value() > probe_msec) {
+      && root && osl::msec(now-last_health_test) > probe_msec) {
     Logging::info("*run health test");
-    last_health_test = now = osl::misc::MilliSeconds::now();
+    last_health_test = now = osl::misc::clock::now();
     healthTest(*root, now);
   }
 }
 
 void gpsshogi::SearchTree::healthTest(SearchNode& node,
-				      const osl::misc::MilliSeconds &now) 
+				      const osl::time_point &now) 
 {
   if (node.moves.empty() || node.isSolved())
     return;
   if (node.probe.onGoing()) {
-    int elapsed_msec = (now-node.probe.start).value();
+    int elapsed_msec = osl::msec(now-node.probe.start);
     if (elapsed_msec >= probe_msec*2) {
       std::string msg = "*delay in split "+to_s(elapsed_msec)
 	+" msec "+node.path()
@@ -1239,8 +1239,8 @@ finishIfStable()
 {
   assert(root && !searching().finished);
   // finish if stable
-  osl::MilliSeconds now = osl::MilliSeconds::now();
-  int elapsed = (now-started()).value();
+  osl::time_point now = osl::clock::now();
+  int elapsed = osl::msec(now-started());
   bool finish_search = false;
   if (searching().sufficient_ponder != ""
       && searching().sufficient_ponder == root->bestMove()) {
@@ -1248,7 +1248,7 @@ finishIfStable()
   }
   if (! finish_search
       && status == Thinking
-      && (now-root->lastTreeChangeForBestMove()).value() > msec()*3/4
+      && osl::msec(now-root->lastTreeChangeForBestMove()) > msec()*3/4
       && root->betterThan(root->value()+usi_pawn_value/2, prev().value)
       && root->nodeCountBestMove() > recentNodeCountBest()) {
     if (! root->bestMoveIsOther()) {
@@ -1271,7 +1271,7 @@ finishIfStable()
       && msec() < msecMax()
       && status == Thinking
       && root->isPrimaryTakeBack(root->bestMove())
-      && (now-root->lastTreeChangeForBestMove()).value() > msec()/2
+      && osl::msec(now-root->lastTreeChangeForBestMove()) > msec()/2
       && root->betterThan(root->value()+usi_pawn_value/2, prev().value)
       && root->nodeCountBestMove() > recentNodeCountBest()/2) {
     Logging::info("*early finish for takeback "+root->toCSA(root->bestMove())
@@ -1326,7 +1326,7 @@ finishIfStable()
 void gpsshogi::SearchTree::tryExpandOther(double elapsed)
 {
   logStatus();
-  last_report = osl::MilliSeconds::now();
+  last_report = osl::clock::now();
 
   const std::vector<std::string> best_moves = root->sortBySearchValue();
   if (! root->findMove(root->bestMove()).isNormal()
@@ -1428,7 +1428,7 @@ expandOther()
   assert(! root->expanded_other_pv.back().empty());
   const std::vector<std::string>& pv = root->expanded_other_pv.back();
   status = PanicTimeOther;
-  searching().restarted.push_back(osl::MilliSeconds::now());
+  searching().restarted.push_back(osl::clock::now());
   std::vector<UsiSlavePtr> slaves = idleSlaves();
   Logging::notice("*panic time extension for "
 		  +root->toCSA(root->expanded_other_pv.back()[0])
@@ -1458,7 +1458,7 @@ expandOther()
 void gpsshogi::SearchTree::
 growTree(bool in_thinking)
 {
-  double started = searching().started.elapsedSeconds();
+  double started = osl::elapsedSeconds(searching().started);
   Logging::info("*grow tree status="+to_s(status)
 		+" idle "+to_s(current_idle.size())
 		+" mateidle "+to_s(mate_idle.size())
@@ -1491,9 +1491,9 @@ growTree(bool in_thinking)
   }
 
   logStatus();
-  const osl::MilliSeconds now = osl::MilliSeconds::now();
+  const osl::time_point now = osl::clock::now();
   last_report = now;
-  double finished = searching().started.elapsedSeconds();
+  double finished = osl::elapsedSeconds(searching().started);
   Logging::info("*grow tree done "
 		+to_s(round(1000*(finished - started)))+"ms."
 		+" ( "+to_s(round(1000*started))
@@ -1816,12 +1816,12 @@ moveRoot(const std::string& move,
   if (filename == "")
     logStatus();
 
-  const osl::MilliSeconds now = osl::MilliSeconds::now();
+  const osl::time_point now = osl::clock::now();
   bool time_management = searching().position_id >= 0
     && msec() < msecMax()
     && root->turn() == searching().config.my_turn;
   bool ponder_success = time_management
-    && (now-root->lastTreeChangeForBestMove()).value() > msec()*3/4
+    && osl::msec(now-root->lastTreeChangeForBestMove()) > msec()*3/4
     && root->betterThan(root->value()+usi_pawn_value/2, prev().value)
     && root->nodeCountBestMove() > recentNodeCountBest()
     && ! root->bestMoveIsOther();

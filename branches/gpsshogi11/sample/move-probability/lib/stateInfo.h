@@ -4,13 +4,10 @@
 #define GPSSHOGI_MOVE_PROBABILITY_STATEINFO_H
 
 #include "osl/move_probability/pinnedGeneral.h"
-#include "osl/state/numEffectState.h"
-#include "osl/progress/ml/newProgress.h"
-#include "osl/checkmate/king8Info.h"
-#include "osl/stl/vector.h"
-#include "osl/misc/fixedCapacityVector.h"
+#include "osl/numEffectState.h"
+#include "osl/progress.h"
+#include "osl/bits/king8Info.h"
 #include "osl/container/square8.h"
-#include "osl/container/pieceVector.h"
 #include <algorithm>
 
 namespace gpsshogi
@@ -20,7 +17,7 @@ namespace gpsshogi
   struct StateInfo
   {
     const NumEffectState& state;
-    const vector<Move>& moves;
+    const std::vector<Move>& moves;
     PieceVector pin_by_opposing_sliders, king8_long_pieces;
     int last_move;
     CArray<Piece,2> threatened;
@@ -44,7 +41,7 @@ namespace gpsshogi
     CArray<Move,2> bookmove;
     bool use_adhoc_adjust;
     
-    StateInfo(const NumEffectState& s, const vector<Move>& m, int l)
+    StateInfo(const NumEffectState& s, const std::vector<Move>& m, int l)
       : state(s), moves(m), last_move(l), progress(s),
 	possible_threatmate_ptype(0), use_adhoc_adjust(false)
     {
