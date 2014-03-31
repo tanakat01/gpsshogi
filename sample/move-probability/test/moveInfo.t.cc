@@ -1,20 +1,13 @@
 #include "feature.h"
-#include "osl/record/csaString.h"
+#include "osl/csa.h"
 #include "osl/oslConfig.h"
-#include "gtest/gtest.h"
-
-using namespace osl;
-struct MoveInfoTest : public testing::Test
-{
-  void SetUp()
-  {
-    OslConfig::setUp();
-  }
-};
+#include <boost/test/unit_test.hpp>
 
 using gpsshogi::MoveInfo;
 using gpsshogi::StateInfo;
-TEST_F(MoveInfoTest, adhocAdjustSlider)
+using namespace osl;
+
+BOOST_AUTO_TEST_CASE(MoveInfoTestAdhocAdjustSlider)
 {
   NumEffectState state(CsaString(
 			 "P1-KY-KE * -KI-OU-KI-GI-KE-KY\n"
@@ -28,17 +21,17 @@ TEST_F(MoveInfoTest, adhocAdjustSlider)
 			 "P9+KY+KE+GI+KI+OU+KI+GI+KE+KY\n"
 			 "P+00KA\n"
 			 "P-00AL\n"
-			 "+\n").getInitialState());
-  const vector<Move> moves;
+			 "+\n").initialState());
+  const std::vector<Move> moves;
   const Move m45ka(Square(4,5),BISHOP,BLACK);
   const StateInfo si(state,moves,-1);
   const MoveInfo mi(si, m45ka);
-  ASSERT_TRUE(mi.adhocAdjustSlider(si));
+  BOOST_CHECK(mi.adhocAdjustSlider(si));
 }
 
-TEST_F(MoveInfoTest, adhocAdjustBishopFork)
+BOOST_AUTO_TEST_CASE(MoveInfoTestAdhocAdjustBishopFork)
 {
-  const vector<Move> moves;
+  const std::vector<Move> moves;
   {
     NumEffectState state(CsaString(
 			   "P1 * +HI * +RY *  *  * -KE-KY\n"
@@ -52,12 +45,12 @@ TEST_F(MoveInfoTest, adhocAdjustBishopFork)
 			   "P9+KY *  *  *  *  *  *  *  * \n"
 			   "P+00KE00KY00FU00FU00FU00FU00FU\n"
 			   "P-00KA00KI00GI00FU\n"
-			   "-\n").getInitialState());
+			   "-\n").initialState());
     const Move m45ka(Square(5,1),GOLD,WHITE);
     const StateInfo si(state,moves,-1);
     const MoveInfo mi(si, m45ka);
-    ASSERT_TRUE(! mi.adhocAdjustSlider(si));
-    ASSERT_TRUE(mi.adhocAdjustBishopFork(si));
+    BOOST_CHECK(! mi.adhocAdjustSlider(si));
+    BOOST_CHECK(mi.adhocAdjustBishopFork(si));
   }
   {
     NumEffectState state(CsaString(
@@ -72,11 +65,11 @@ TEST_F(MoveInfoTest, adhocAdjustBishopFork)
 			   "P9+KY+KE *  *  *  *  *  * +KY\n"
 			   "P+00KA00KA00KI00GI00GI00KE00KE00FU00FU00FU\n"
 			   "P-00KI00FU00FU00FU00FU00FU\n"
-			   "+\n").getInitialState());
+			   "+\n").initialState());
     const Move m45ke(Square(4,5),KNIGHT,BLACK);
     const StateInfo si(state,moves,-1);
     const MoveInfo mi(si, m45ke);
-    ASSERT_TRUE(mi.adhocAdjustBishopFork(si));
+    BOOST_CHECK(mi.adhocAdjustBishopFork(si));
   }
   {
     NumEffectState state(CsaString(
@@ -91,18 +84,18 @@ TEST_F(MoveInfoTest, adhocAdjustBishopFork)
 			   "P9+KY *  * +OU * -TO *  *  * \n"
 			   "P+00KA00KI00GI\n"
 			   "P-00KA00GI00GI00KE00KE00KY00FU00FU00FU00FU00FU\n"
-			   "+\n").getInitialState());
+			   "+\n").initialState());
     const Move m46gi(Square(4,6),SILVER,BLACK);
     const StateInfo si(state,moves,-1);
     const MoveInfo mi(si, m46gi);
     // supported yet.
-    // ASSERT_TRUE(mi.adhocAdjustBishopFork(si));
+    // BOOST_CHECK(mi.adhocAdjustBishopFork(si));
   }
 }
 
-TEST_F(MoveInfoTest, adhocAdjustBreakThreatmate)
+BOOST_AUTO_TEST_CASE(MoveInfoTestAdhocAdjustBreakThreatmate)
 {
-  const vector<Move> moves;
+  const std::vector<Move> moves;
   {
     NumEffectState state(CsaString(
 			   "P1 * -KE *  *  *  * -KI *  * \n"
@@ -116,17 +109,17 @@ TEST_F(MoveInfoTest, adhocAdjustBreakThreatmate)
 			   "P9+KY+KE-TO *  *  * +OU+KE+KY\n"
 			   "P+00KI00KE00KY00FU00FU00FU00FU\n"
 			   "P-00KA00KI00FU00FU00FU00FU00FU\n"
-			   "+\n").getInitialState());
+			   "+\n").initialState());
     const Move m86ka(Square(9,5),Square(8,6),BISHOP,PTYPE_EMPTY,false,BLACK);
     StateInfo si(state,moves,-1);
     const MoveInfo mi(si, m86ka);
-    ASSERT_TRUE(mi.adhocAdjustBreakThreatmate(si));
+    BOOST_CHECK(mi.adhocAdjustBreakThreatmate(si));
   }
 }
 
-TEST_F(MoveInfoTest, adhocAdjustAttackCheckmateDefender)
+BOOST_AUTO_TEST_CASE(MoveInfoTestAdhocAdjustAttackCheckmateDefender)
 {
-  const vector<Move> moves;
+  const std::vector<Move> moves;
   {
     NumEffectState state(CsaString(
 			   "P1-KY-KE *  *  *  * +GI-KE-KY\n"
@@ -140,18 +133,18 @@ TEST_F(MoveInfoTest, adhocAdjustAttackCheckmateDefender)
 			   "P9+KY+KE * -GI *  *  * +KE * \n"
 			   "P+00HI00KI00KI00GI00FU\n"
 			   "P-00FU00FU00FU00FU00FU\n"
-			   "+\n").getInitialState());
+			   "+\n").initialState());
     const Move m35hi(Square(3,5),ROOK,BLACK);
     const StateInfo si(state,moves,-1);
     const MoveInfo mi(si, m35hi);
-    ASSERT_TRUE(mi.adhocAdjustAttackCheckmateDefender(si));
+    BOOST_CHECK(mi.adhocAdjustAttackCheckmateDefender(si));
     // todo: cases PAWN at 56 instead of 55 => bishop fork at 44 after exchanges
   }
 }
 
-TEST_F(MoveInfoTest, adhocAdjustKeepCheckmateDefender)
+BOOST_AUTO_TEST_CASE(MoveInfoTestAdhocAdjustKeepCheckmateDefender)
 {
-  const vector<Move> moves;
+  const std::vector<Move> moves;
   {
     NumEffectState state(CsaString(
 			   "P1+RY+HI *  * -FU *  *  * -KY\n"
@@ -165,11 +158,11 @@ TEST_F(MoveInfoTest, adhocAdjustKeepCheckmateDefender)
 			   "P9+KY+KE-UM *  *  *  * +KE+KY\n"
 			   "P+00KE00KE00KY\n"
 			   "P-00KI00KI00FU00FU00FU00FU00FU\n"
-			   "+\n").getInitialState());
+			   "+\n").initialState());
     const Move m79um(Square(8,8),Square(7,9),PBISHOP,PBISHOP,false,BLACK);
     const StateInfo si(state,moves,-1);
     const MoveInfo mi(si, m79um);
-    ASSERT_TRUE(mi.adhocAdjustKeepCheckmateDefender(si));
+    BOOST_CHECK(mi.adhocAdjustKeepCheckmateDefender(si));
   }
   {
     NumEffectState state(CsaString(
@@ -184,11 +177,11 @@ TEST_F(MoveInfoTest, adhocAdjustKeepCheckmateDefender)
 			   "P9+KY+KE *  *  *  *  * +KE+KY\n"
 			   "P+00KE00KE00KY\n"
 			   "P-00KI00KI00FU00FU00FU00FU00FU\n"
-			   "+\n").getInitialState());
+			   "+\n").initialState());
     const Move m78um(Square(8,8),Square(7,8),PBISHOP,PBISHOP,false,BLACK);
     const StateInfo si(state,moves,-1);
     const MoveInfo mi(si, m78um);
-    ASSERT_TRUE(! mi.adhocAdjustKeepCheckmateDefender(si));
+    BOOST_CHECK(! mi.adhocAdjustKeepCheckmateDefender(si));
   }
 }
 

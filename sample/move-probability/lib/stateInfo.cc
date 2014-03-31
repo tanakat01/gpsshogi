@@ -5,9 +5,9 @@
 #include "osl/move_probability/stateInfo.h"
 #include "osl/checkmate/immediateCheckmateTable.h"
 #include "osl/effect_util/sendOffSquare.h"
-#include "osl/record/opening/bookInMemory.h"
-#include "osl/ptypeTraits.h"
-#include "osl/hash/hashKey.h"
+#include "osl/book/bookInMemory.h"
+#include "osl/bits/ptypeTraits.h"
+#include "osl/hashKey.h"
 #include <iostream>
 
 void gpsshogi::
@@ -69,7 +69,7 @@ StateInfo::updateAfterMove()
       = checkmate::Immediate_Checkmate_Table.dropPtypeMask(king8Info(alt(state.turn())));
     const Square king = state.kingSquare(alt(state.turn()));
     const CArray<Direction,2> directions = {{ UUL, UUR }};
-    BOOST_FOREACH(Direction d, directions) {
+    for (Direction d: directions) {
       Square knight_attack = king - Board_Table.getOffset(state.turn(), d);
       if (state.pieceAt(knight_attack).isEmpty()
 	  && ! state.hasEffectAt(alt(state.turn()), knight_attack)) {

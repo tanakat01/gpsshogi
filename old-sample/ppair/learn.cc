@@ -72,7 +72,7 @@ void consume();
 
 SiblingPolicy policy = CHAIN;
 
-boost::scoped_ptr<InstanceGenerator> generator;
+std::unique_ptr<InstanceGenerator> generator;
 
 int main(int argc, char **argv)
 {
@@ -267,8 +267,8 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
     assert(numMatchesLoaded % numMatches == 0);
 
     recorder.write(iteration, dim(), weights);
-    boost::scoped_array<unsigned int> indices(new unsigned int[dim()]);
-    boost::scoped_array<double> values(new double[dim()]);
+    std::unique_array<unsigned int> indices(new unsigned int[dim()]);
+    std::unique_array<double> values(new double[dim()]);
 
     stat::TwoDimensionalStatistics stat;
     do 
@@ -293,8 +293,8 @@ struct PPairMultiplier : public stat::SparseRegressionMultiplier
    */
   void computeXtY(double *xty, double *diag_inv)
   {
-    boost::scoped_array<unsigned int> indices(new unsigned int[dim()]);
-    boost::scoped_array<double> values(new double[dim()]);
+    std::unique_array<unsigned int> indices(new unsigned int[dim()]);
+    std::unique_array<double> values(new double[dim()]);
 	
     std::fill(&xty[0], &xty[dim()], 0.0);
     std::fill(&diag_inv[0], &diag_inv[dim()], 0.0);

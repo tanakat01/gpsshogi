@@ -293,7 +293,7 @@ prepareProbe(slave_set_t& stopped)
     stopped.insert(worked.begin(), worked.end());
   }
   probe.clear();
-  probe.start = osl::MilliSeconds::now();
+  probe.start = osl::clock::now();
 
   if (moves.empty())
     generateMoves();  
@@ -496,7 +496,7 @@ update(const std::string& move, const InterimReport& child,
 		  + " " + to_s(draw_value));
 
   // root
-  if (probe.start.value() > split_time.value())
+  if (probe.start > split_time)
     return false;
   const int report_threshold = usi_pawn_value/2;
   if (old_bestmove != bestMove() || abs(changed) > report_threshold || isSolved()) {
@@ -526,7 +526,7 @@ prepareSplit()
 		  + " " + to_s(sub.node_count));
   sub = main;
   main = InterimReport();
-  last_tree_change = split_time = osl::MilliSeconds::now();
+  last_tree_change = split_time = osl::clock::now();
   propagateTreeChangeTime();
 
   if (! probe.probed.empty()) {
@@ -702,7 +702,7 @@ sortByTable(const successor_table_t& table, std::vector<int> *evals) const
 
 void gpsshogi::SearchNode::
 showStatus(std::ostream& os, osl::HistoryState& state,
-	   osl::MilliSeconds now, int indent)
+	   osl::time_point now, int indent)
 {
   assert(state.state().turn() == turn());
   const std::string spacer(indent*2, ' ');
@@ -738,14 +738,14 @@ showStatus(std::ostream& os, osl::HistoryState& state,
   else if (&data == &solved)
     os << " solved";
   // seconds searched on this node
-  if (! (split_time == osl::MilliSeconds()))
+  if (! (split_time == osl::time_point()))
     os << " "
-       << boost::format("%.1f") % (now - split_time).toSeconds()
+       << boost::format("%.1f") % osl::toSeconds(now - split_time)
        << "s";
   // stability of subtree
-  if (! (last_tree_change == osl::MilliSeconds()))
+  if (! (last_tree_change == osl::time_point()))
     os << " ("
-       << boost::format("%.1f") % (now - last_tree_change).toSeconds()
+       << boost::format("%.1f") % osl::toSeconds(now - last_tree_change)
        << "s)";
   os << "\n";
   if (&data == &main && leaf.working[0] && leaf.working[0]->id() != data.owner)
@@ -1015,7 +1015,7 @@ searchInLeaf(std::function<void(InterimReport)> progress,
   slave->go(id(), position, ignoreMoves(), msec, progress, finish,
 	    sign()*draw_value, multi_pv);
   if (msec > probe_msec) {
-    last_tree_change = osl::MilliSeconds::now();
+    last_tree_change = osl::clock::now();
     propagateTreeChangeTime();
   }
 }

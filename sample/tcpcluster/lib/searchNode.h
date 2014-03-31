@@ -26,7 +26,7 @@ namespace gpsshogi
     std::vector<std::string> target;
     std::set<int> probing;
     std::vector<UsiSlavePtr> split_waiting;
-    osl::MilliSeconds start;
+    osl::time_point start;
     successor_table_t probed;
     int onGoingCount() const
     {
@@ -86,7 +86,7 @@ namespace gpsshogi
     ProbeData probe;
     /** this node (once) has permanent (not probing) worker(s) */
     std::vector<std::vector<std::string> > expanded_other_pv;
-    osl::MilliSeconds split_time, last_tree_change;
+    osl::time_point split_time, last_tree_change;
     int scheduled_slave;
     /** adjustment of evaluation */
     int heuristic_cost;
@@ -154,7 +154,7 @@ namespace gpsshogi
     uint64_t recalculateNodeCount() const;
 
     void showStatus(std::ostream&, osl::HistoryState&,
-		    osl::MilliSeconds now, int indent=0);
+		    osl::time_point now, int indent=0);
     /** @return a > b w.r.t. turn() */
     bool betterThan(int a, int b) const;
     int infty() const;
@@ -172,7 +172,7 @@ namespace gpsshogi
 		     slave_set_t& waited);
     void generateMoves();
 
-    bool needProbe() const { return split_time == osl::MilliSeconds(); }
+    bool needProbe() const { return split_time == osl::time_point(); }
     std::string path(const std::string& sofar="") const;
     void setWorking(bool add=true) { has_workers = add; }
     bool hasLeafWorker() const { return leaf.working[0] || probe.onGoing(); }
@@ -195,10 +195,10 @@ namespace gpsshogi
 		 int msec, UsiSlavePtr slave);
     static void setDrawValue(int new_value) { draw_value = new_value; }
     int depth8(int cur=0) const;
-    osl::MilliSeconds lastTreeChange() const {
+    osl::time_point lastTreeChange() const {
       return last_tree_change;
     }
-    osl::MilliSeconds lastTreeChangeForBestMove() const {
+    osl::time_point lastTreeChangeForBestMove() const {
       const std::string best_move = bestMove();
       if (isLeaf() || bestMoveIsOther() || !succ.count(best_move)
 	  || ! succ.find(best_move)->second)

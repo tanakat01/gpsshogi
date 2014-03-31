@@ -18,7 +18,7 @@ namespace po = boost::program_options;
 using namespace osl;
 using namespace gpsshogi;
 
-boost::scoped_ptr<RecordDB> db;
+std::unique_ptr<RecordDB> db;
 
 void run(const std::string& filename, int move_number);
 void run_kisen(const std::string& filename, int id, int move_number);

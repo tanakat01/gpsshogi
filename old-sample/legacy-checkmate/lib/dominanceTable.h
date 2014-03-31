@@ -26,9 +26,9 @@ namespace osl
     class DominanceTable : public TwinTableHolder, public VisitedCounter
     {
       class Table;
-      boost::scoped_ptr<Table> table;
+      std::unique_ptr<Table> table;
       const Player attacker;
-      boost::scoped_ptr<CheckHashRecord> rootNode;
+      std::unique_ptr<CheckHashRecord> rootNode;
     public:
       typedef hash::HashKey HashKey;
 

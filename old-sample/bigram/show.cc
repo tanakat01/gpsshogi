@@ -11,8 +11,8 @@
 using namespace osl;
 using namespace osl::category;
 
-boost::scoped_ptr<KingNeighborBigramTable> table;
-boost::scoped_ptr<BigramHelper> helper;
+std::unique_ptr<KingNeighborBigramTable> table;
+std::unique_ptr<BigramHelper> helper;
 
 void testFile(const char *file_name);
 

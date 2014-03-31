@@ -49,12 +49,12 @@ void search(const osl::NumEffectState& src, gpsshogi::redis::SearchResult& sr)
 
   osl::game_playing::GameState state(src);
   const int sec = max_thingking_seconds;
-  osl::search::TimeAssigned time(osl::MilliSeconds::Interval(sec*1000));
+  osl::search::TimeAssigned time(osl::milliseconds(sec*1000));
 
-  const osl::MilliSeconds start_time = osl::MilliSeconds::now();
+  const osl::time_point start_time = osl::clock::now();
   osl::search::AlphaBeta2SharedRoot root_info;
   osl::MoveWithComment move = player.analyzeWithSeconds(state, time, root_info);
-  const osl::MilliSeconds finish_time = osl::MilliSeconds::now();
+  const osl::time_point finish_time = osl::clock::now();
   const double consumed = (finish_time - start_time).toSeconds();
   sr.consumed_seconds = (int)consumed;
   sr.score = move.value;

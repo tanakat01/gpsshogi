@@ -20,7 +20,7 @@ namespace osl
     class TwinTable
     {
       class Table;
-      boost::scoped_ptr<Table> table;
+      std::unique_ptr<Table> table;
     public:
       TwinTable();
       ~TwinTable();
@@ -35,7 +35,7 @@ namespace osl
 
     class TwinTableHolder : private TwinTable
     {
-      boost::scoped_ptr<CheckMoveListProvider> list_provider;
+      std::unique_ptr<CheckMoveListProvider> list_provider;
     protected:
       ~TwinTableHolder();
     public:

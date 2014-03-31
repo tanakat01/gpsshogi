@@ -557,14 +557,14 @@ CsaServer::makeMoveFromServer()
 	game.state.makeMove(move);
 	game.time_used[move.player()] += seconds;
 	double margin = (game_history.size() > 30) ? 1.8 : 0.8;
-	double elapsed = last_move_time.elapsedSeconds();
+	double elapsed = osl::elapsedSeconds(last_move_time);
 	if (elapsed < margin) {
 	  Logging::notice("sleep "+to_s((int)((margin-elapsed)*1000))
 			  +"ms for "+osl::csa::show(move));
 	  std::this_thread::sleep_for(std::chrono::milliseconds
 				      ((int)((margin-elapsed)*1000)));
 	}
-	last_move_time = osl::MilliSeconds::now();
+	last_move_time = osl::clock::now();
 	io->post(std::bind(&Coordinator::moveRoot, coordinator,
 			     osl::usi::show(move)));
 	return true;
@@ -735,8 +735,8 @@ outputSearchResult(int position_id, const std::string& msg)
 void gpsshogi::CsaServer::
 outputSearchProgress(int position_id, const std::string& msg)
 {
-  static osl::MilliSeconds last_report;
-  osl::MilliSeconds now = osl::MilliSeconds::now();
+  static osl::time_point last_report;
+  osl::time_point now = osl::clock::now();
   InterimReport report;
   report.updateByInfo(msg, -1);
   osl::HistoryState copy(game.state);
@@ -748,7 +748,7 @@ outputSearchProgress(int position_id, const std::string& msg)
      << info.bestValue()*100/usi_pawn_value
      << ' ' << last_pv << " (" << info.pv.size()
      << ' ' << info.depth_head << ")";
-  if ((now - last_report).value() >= 5000)
+  if (now - last_report >= osl::milliseconds(5000))
     Logging::notice(ss.str());
   else
     Logging::info(ss.str());

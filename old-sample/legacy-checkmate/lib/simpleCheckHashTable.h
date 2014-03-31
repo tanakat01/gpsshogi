@@ -25,7 +25,7 @@ namespace osl
     class SimpleCheckHashTable : public TwinTableHolder, public VisitedCounter
     {
       class Table;
-      boost::scoped_ptr<Table> table;
+      std::unique_ptr<Table> table;
       const Player attacker;
       CheckHashRecord rootNode;
     public:

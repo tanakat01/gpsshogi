@@ -303,7 +303,7 @@ handleInitialBestMove(const boost::system::error_code& ec)
   }
   if (line.find("bestmove") == 0) {
     status.usi = Idle;
-    status.last_access = osl::MilliSeconds::now();
+    status.last_access = osl::clock::now();
     if (isMateSolver())
       manager.addActiveMateSolver(shared_from_this());
     else
@@ -343,7 +343,7 @@ handleMessage(const boost::system::error_code& ec)
 	|| line.find("info")==line.npos
 	|| line.find("score")!=line.npos)
       *local_log << Logging::time() << "< " << line << "\n"; // avoid flush
-  status.last_access = osl::MilliSeconds::now();
+  status.last_access = osl::clock::now();
   if (line.find("ping") == 0) {
     ;
   }
@@ -522,9 +522,9 @@ finishedGoOrGoMate(const std::string& line)
 }
 
 void gpsshogi::UsiSlave::
-echoIfIdle(osl::MilliSeconds now)
+echoIfIdle(osl::time_point now)
 {
-  const double interval = (now - status.last_access).toSeconds();
+  const double interval = osl::toSeconds(now - status.last_access);
   if (interval+5 < usi_keep_alive)
     return;
   send("echo ping");
@@ -586,7 +586,7 @@ messageSent(std::string msg, const boost::system::error_code& ec)
     return;
   }
   Logging::slaveUdp(to_s(socket.remote_endpoint()), msg);
-  status.last_access = osl::MilliSeconds::now();
+  status.last_access = osl::clock::now();
   sending_message = false;  
   if (! message_waiting.empty()) 
     usi_queue.post(std::bind(&UsiSlave::send, this, ""));

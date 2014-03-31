@@ -26,7 +26,7 @@ namespace osl
     class OraclePoolLastMove
     {
       class Table;
-      boost::scoped_ptr<Table> oracles;
+      std::unique_ptr<Table> oracles;
     public:
       explicit OraclePoolLastMove(Player attacker);
       ~OraclePoolLastMove();

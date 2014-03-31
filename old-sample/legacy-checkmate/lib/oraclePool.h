@@ -17,8 +17,8 @@ namespace osl
     class OraclePool
     {
       class Table;
-      boost::scoped_ptr<Table> proof_oracles;
-      boost::scoped_ptr<Table> disproof_oracles;
+      std::unique_ptr<Table> proof_oracles;
+      std::unique_ptr<Table> disproof_oracles;
     public:
       explicit OraclePool(Player attacker);
       ~OraclePool();

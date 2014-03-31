@@ -135,15 +135,15 @@ std::unique_ptr<std::ofstream> csa_stream;
 std::unique_ptr<game_playing::CsaLogger> csa_logger;
 struct StopWatch
 {
-  MilliSeconds prev;
+  time_point prev;
   void init()
   {
-    prev = MilliSeconds::now();
+    prev = clock::now();
   }
   int elapsedCSA() 
   {
-    MilliSeconds now = MilliSeconds::now();
-    int result = std::max(1, (int)floor((now - prev).toSeconds()));
+    time_point now = clock::now();
+    int result = std::max(1, (int)floor(toSeconds(now - prev)));
     prev = now;
     return result;
   }
@@ -199,8 +199,8 @@ public:
       }
       if (byoyomi_extension > 0) {
 	assert(byoyomi > 0);
-	const osl::MilliSeconds::Interval b(byoyomi);
-	const osl::MilliSeconds::Interval bmax(byoyomi_extension);
+	const osl::milliseconds b(byoyomi);
+	const osl::milliseconds bmax(byoyomi_extension);
 	osl::search::TimeAssigned msec(b, bmax);
 	if (osl::game_playing::ComputerPlayerSelectBestMoveInTime *p
 	    = dynamic_cast<osl::game_playing::ComputerPlayerSelectBestMoveInTime *>(player.get()))
@@ -497,7 +497,7 @@ void GoMateThread::operator()()
     std::cerr << state;
   checkmate::DfpnParallel dfpn(std::min(OslConfig::numCPUs(), 8));
   dfpn.setTable(&table);
-  MilliSeconds start = MilliSeconds::now();
+  time_point start = clock::now();
 
   auto future = std::async
     (std::launch::async,
@@ -510,7 +510,7 @@ void GoMateThread::operator()()
     if (future.wait_for(std::chrono::milliseconds((int)wait))
 	!=std::future_status::timeout)
       break;
-    double elapsed = start.elapsedSeconds();
+    double elapsed = elapsedSeconds(start);
     size_t node_count = dfpn.nodeCount();
     if (i % 4 == 0) {
       double memory = OslConfig::memoryUseRatio();
@@ -527,7 +527,7 @@ void GoMateThread::operator()()
   ProofDisproof result = future.get();
 
   if (is_verbose())
-    std::cerr << "elapsed " << start.elapsedSeconds() << "\n";
+    std::cerr << "elapsed " << elapsedSeconds(start) << "\n";
   if (! result.isFinal()) {
     const char *msg = "checkmate timeout";
     {
@@ -1126,8 +1126,8 @@ void play(std::istream& is, std::ostream& os)
 	  const osl::search::TimeAssigned assigned
 	    = osl::game_playing::SearchPlayer::assignTime(state, amount, elapsed, byoyomi, 0);
 	  std::lock_guard<std::mutex> lk(OslConfig::lock_io);
-	  os << "answer searchtime " << assigned.standard.value()
-	     << ' ' << assigned.max.value() << "\n";
+	  os << "answer searchtime " << assigned.standard.count()
+	     << ' ' << assigned.max.count() << "\n";
 	}
 	else {
 	  std::lock_guard<std::mutex> lk(OslConfig::lock_io);
