@@ -174,7 +174,7 @@ PieceEval::load(const char *filename)
   std::ifstream is(filename);
   for (size_t i=0; i<dimension(); ++i)
     is >> values[i];
-  return is;
+  return !is.fail();
 }
 
 void gpsshogi::
@@ -531,7 +531,7 @@ RichEval::load(const char *filename)
   for (size_t i=0; i<dimension(); ++i)
     is >> values[i];
   setWeight(&values[0]);
-  return is;
+  return !is.fail();
 }
 
 void gpsshogi::

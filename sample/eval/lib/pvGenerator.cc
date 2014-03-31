@@ -101,7 +101,7 @@ void gpsshogi::KisenAnalyzer::operator()()
     }
     orders.resize(limit);
   }
-  std::unordered_set<HashKey> visited;
+  std::unordered_set<HashKey, std::hash<HashKey>> visited;
   for (size_t i: orders) {
     if (record.allow_skip_in_cross_validation && isCrossValidation()) {
       if (i % 4)

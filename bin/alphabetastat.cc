@@ -270,8 +270,8 @@ void processFile(const char *filename)
 
   if (OslConfig::isMemoryLimitEffective()) 
   {
-    search_options.table_size = std::numeric_limits<size_t>::max();
-    search_options.node_limit = std::numeric_limits<size_t>::max();
+    search_options.table_size = std::numeric_limits<int>::max();
+    search_options.node_limit = std::numeric_limits<int>::max();
   }
   
   NumEffectState state(sstate);

@@ -154,7 +154,7 @@ ProgressFeatureBase::load(const char *filename)
   for (size_t i=0; i<dimension(); ++i)
     is >> values[i];
   setWeight(&values[0]);
-  return is;
+  return !is.fail();
 }
 
 void gpsshogi::
@@ -199,7 +199,7 @@ ProgressFeatureBase::setWeightScale(const double *w, double scale)
 void gpsshogi::
 ProgressFeatureBase::setWeight(const double *w)
 {
-  if (! w[dimension()-1] > 0)
+  if (! (w[dimension()-1] > 0))
     std::cerr << "error ProgressFeatureBase::setWeight max_progress is not positive.\n" << " " << w[dimension()-1] << "\n";
   assert(w[dimension()-1] > 0);
   setWeightScale(w, maxProgressConstraint()/w[dimension()-1]);
