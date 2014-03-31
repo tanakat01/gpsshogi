@@ -7,6 +7,8 @@
 #include "osl/csa.h"
 #include <iostream>
 #include <iomanip>
+#include <cmath>
+#include <cstdlib>
 
 
 gpsshogi::

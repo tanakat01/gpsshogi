@@ -48,7 +48,7 @@ namespace gpsshogi
   };
   class Table
   {
-    typedef std::unordered_map<HashKey, Record> map_t;
+    typedef std::unordered_map<HashKey, Record, std::hash<HashKey>> map_t;
     map_t table;
   public:
     Table();

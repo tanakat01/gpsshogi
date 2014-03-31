@@ -225,10 +225,12 @@ osl::Piece gpsshogi::gui::Board::getStandPiece(osl::Player p, osl::Ptype ptype)
   return osl::Piece::EMPTY();
 }
 
-struct gpsshogi::gui::Board::MoveSet : public std::unordered_set<osl::Move>
+struct gpsshogi::gui::Board::MoveSet
+  : public std::unordered_set<osl::Move,std::hash<osl::Move>>
 {
 };
-struct gpsshogi::gui::Board::HashSet : public std::unordered_set<osl::HashKey>
+struct gpsshogi::gui::Board::HashSet
+  : public std::unordered_set<osl::HashKey,std::hash<osl::HashKey>>
 {
 };
 

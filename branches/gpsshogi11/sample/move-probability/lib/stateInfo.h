@@ -9,6 +9,7 @@
 #include "osl/bits/king8Info.h"
 #include "osl/container/square8.h"
 #include <algorithm>
+#include <vector>
 
 namespace gpsshogi
 {
