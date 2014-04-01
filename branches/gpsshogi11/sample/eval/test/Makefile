@@ -2,7 +2,6 @@ GPSSHOGI_HOME = ../../..
 include $(GPSSHOGI_HOME)/makefile.conf
 -include makefile.local
 
-LDFLAGS += -L../osl -L../../std/osl -L../../core/osl
 LOADLIBES += -lboost_unit_test_framework $(LDLIBS) -lz
 INCLUDES += -I../lib
 
