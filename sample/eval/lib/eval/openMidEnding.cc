@@ -343,7 +343,7 @@ OpenMidEndingBase::load(const char *filename)
   for (size_t i=0; i<dimension(); ++i)
     is >> values[i];
   setWeight(&values[0]);
-  return !is.fail();
+  return static_cast<bool>(is);
 }
 
 void gpsshogi::
@@ -1209,7 +1209,7 @@ OslOpenMidEnding::load(const char *filename)
   for (size_t i=0; i<dimension(); ++i)
     is >> values[i];
   setWeight(&values[0]);
-  return !is.fail();
+  return static_cast<bool>(is);
 }
 
 void gpsshogi::

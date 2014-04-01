@@ -219,7 +219,7 @@ load(const char *base_filename, valarray_t& weights) const
       break;
     }
   }
-  return is;
+  return static_cast<bool>(is);
 }
 
 void gpsshogi::FeatureSet::
@@ -329,7 +329,7 @@ load(const char *filename, valarray_t& weights)
       break;
     }
   }
-  return is;
+  return static_cast<bool>(is);
 }
 
 gpsshogi::weight_t gpsshogi::PredictionModelLight::

@@ -1,6 +1,6 @@
 GPSSHOGI_HOME = ../..
--include makefile.local
 include $(GPSSHOGI_HOME)/makefile.conf
+-include makefile.local
 
 programs: gpsshell
 
@@ -10,11 +10,8 @@ OBJS = $(patsubst %.cc,%.o,$(SRCS))
 CC = $(CXX)
 PROGRAMS = gpsshell
 
-LOADLIBES += -lboost_thread$(BOOST_POSTFIX_MT) -lboost_program_options$(BOOST_POSTFIX_MT) \
-	     -lPocoNet -lPocoFoundation -lreadline -lgsl -lgslcblas -lpthread 
+LOADLIBES += -lPocoNet -lPocoFoundation -lreadline -lgsl -lgslcblas -lpthread 
 INCLUDES += -I. -I/usr/include/gsl
-
-CXXFLAGS += $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
 
 SRCS = gpsshell.cc board.cc book.cc commands.cc httpclient.cc ignorelist.cc
 OBJS = $(patsubst %.cc,%.o,$(SRCS))

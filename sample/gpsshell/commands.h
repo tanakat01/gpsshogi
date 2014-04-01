@@ -96,6 +96,7 @@ namespace gpsshell
     void search(const std::vector<std::string>& params);
     void qsearch(const std::vector<std::string>& params);
     void search4(const std::vector<std::string>& params);
+    void search_usi(const std::vector<std::string>& params);
     void checkmate_attack(const std::vector<std::string>& params);
     void checkmate_escape(const std::vector<std::string>& params);
     void threatmate(const std::vector<std::string>& params);

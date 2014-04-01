@@ -29,6 +29,7 @@
 #include "osl/game_playing/gameState.h"
 #include "osl/search/alphaBeta3.h"
 #include "osl/search/alphaBeta4.h"
+#include "osl/search/usiProxy.h"
 #include "osl/search/searchRecorder.h"
 #include "osl/misc/filePath.h"
 #include "osl/random.h"
@@ -110,6 +111,7 @@ void setCommandsMain(gpsshell::MySession* s)
   s->addCommand("search",                &gpsshell::MySession::search );
   s->addCommand("qsearch",               &gpsshell::MySession::qsearch );
   s->addCommand("search4",               &gpsshell::MySession::search4 );
+  s->addCommand("search_usi",            &gpsshell::MySession::search_usi );
   s->addCommand("checkmate_attack",      &gpsshell::MySession::checkmate_attack );
   s->addCommand("checkmate_escape",      &gpsshell::MySession::checkmate_escape );
   s->addCommand("threatmate",            &gpsshell::MySession::threatmate );
@@ -625,6 +627,40 @@ MySession::search4(const std::vector<std::string>& params)
   table.setVerbose(true);    
   osl::NumEffectState state(board->getState());
   osl::search4::AlphaBeta4 search(state,solver,&table,recorder);
+  osl::search::TimeAssigned assign(osl::milliseconds(time*1000),
+				   osl::milliseconds(time*1000));
+  osl::Move best_move = search.computeBestMoveIteratively(2000,100,0,0,assign);
+  std::cout << best_move << std::endl;
+}
+
+void gpsshell::
+MySession::search_usi(const std::vector<std::string>& params)
+{
+  static const size_t time_default = 30;
+  static size_t time = time_default;
+  if (params.size() >= 2) 
+  {
+    try 
+    {
+      time = boost::lexical_cast<size_t>(params[1]);
+    } 
+    catch (boost::bad_lexical_cast& blc) 
+    {
+      std::cerr << blc.what() << std::endl;
+      std::cerr << "USAGE: search_usi <time_in_sec>" << std::endl
+                << "time is now " << time << " "
+                << "(default: " << time_default << ")"
+                << std::endl;
+      return;
+    }
+  }
+
+  osl::search::SearchState2::checkmate_t solver;
+  osl::search::CountRecorder recorder;
+  osl::SimpleHashTable table;
+  table.setVerbose(true);    
+  osl::NumEffectState state(board->getState());
+  osl::search::UsiProxy search(state,solver,&table,recorder);
   osl::search::TimeAssigned assign(osl::milliseconds(time*1000),
 				   osl::milliseconds(time*1000));
   osl::Move best_move = search.computeBestMoveIteratively(2000,100,0,0,assign);
@@ -1371,7 +1407,7 @@ MySession::openingShowShortestLines(const std::vector<std::string>& params)
 
     for (const osl::book::WMove& wmove: wmoves) {
       const int next_index = wmove.stateIndex();
-      if (! history[next_index] == gpsshell::UNVISITED)
+      if (history[next_index] != gpsshell::UNVISITED)
         continue;
 
       gpsshell::VisitState next(next_index);

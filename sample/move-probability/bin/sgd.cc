@@ -162,7 +162,7 @@ void add_statistics(const NumEffectState& state, Move selected, const StateInfo&
 void run(bool learn_order)
 {
   static WeightedBook book(OslConfig::openingBook());
-  std::unordered_set<HashKey> visited;
+  std::unordered_set<HashKey,std::hash<HashKey>> visited;
   // partial.resize(feature_set->dimension());
   partial.resize(learn_order ? feature_set->dimension() : PredictionModelLight::dimension());
   partial = 0.0;

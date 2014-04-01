@@ -55,9 +55,13 @@ PiecePair::showSummary(std::ostream& os) const
     a.add(values[i]);
     a_abs.add(abs(values[i]));
   }
-  
+#ifndef __APPLE__
+  int avsum = std::abs(values).sum();
+#else
+  int avsum = 0;
+#endif
   os << "PiecePair min. " << values.min() 
-     << " abs(ave.) " << abs(values).sum()/(double)dimension()
+     << " abs(ave.) " << avsum/(double)dimension()
      << " ave. " << values.sum()/(double)dimension() << " max. " << values.max() << "\n";
   os << "  ave. (nonzero) " << a.average() << " abs(ave., nonzero) " << a_abs.average()
      << " #nonzero " << a.numElements() << "\n";
@@ -138,4 +142,5 @@ PiecePair::describe(size_t local_index) const
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2
+// ;;; coding:utf-8
 // ;;; End:
