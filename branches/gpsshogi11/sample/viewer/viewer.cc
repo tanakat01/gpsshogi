@@ -36,8 +36,6 @@
 #include <qpushbutton.h>
 #include <QClipboard>
 
-#include <boost/scoped_ptr.hpp>
-
 #include <stdexcept>
 
 Viewer::Viewer(QWidget *parent)
