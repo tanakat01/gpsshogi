@@ -6,8 +6,6 @@
 #include "osl/record/ki2IOError.h"
 #include "osl/record/usiRecord.h"
 
-#include <boost/scoped_ptr.hpp>
-
 #include <qfileinfo.h>
 #include <qdir.h>
 #include <qstringlist.h>

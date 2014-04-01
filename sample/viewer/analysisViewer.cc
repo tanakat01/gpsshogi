@@ -38,7 +38,6 @@
 #include <qtextcodec.h>
 #include <QTableView>
 
-#include <boost/scoped_ptr.hpp>
 #include <sstream>
 #include <unistd.h>
 #include <time.h>
@@ -47,6 +46,7 @@ using gpsshogi::gui::Util;
 
 const QString AnalysisViewer::PROGRESS_ALPHA_BETA = QString("Progress Alpha Beta2");
 const QString AnalysisViewer::TEST_ALPHA_BETA = QString("OpenMidEndingEval Alpha Beta2");
+const QString AnalysisViewer::USI_PROXY = QString("USI Engine (gpsfish)");
 
 
 static void generateMoves(const osl::SimpleHashRecord *record,
@@ -630,6 +630,7 @@ bool AnalysisViewer::analyze(const osl::SimpleState& s,
   QStringList strList;
   strList
     << TEST_ALPHA_BETA
+    << USI_PROXY
     << PROGRESS_ALPHA_BETA
     ;
   std::unique_ptr<SearchDialogImpl>
@@ -675,6 +676,11 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::SimpleState& s,
   {
     player.reset(new osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer());
     dynamic_cast<osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer&>(*player).enableMultiPV(multiPVWidth);
+  }
+  else if (algorithm == USI_PROXY)
+  {
+    player.reset(new osl::game_playing::UsiProxyPlayer());
+    dynamic_cast<osl::game_playing::UsiProxyPlayer&>(*player).enableMultiPV(multiPVWidth);
   }
  else
   {

@@ -32,7 +32,6 @@
 #include <qlabel.h>
 #include <qpushbutton.h>
 
-#include <boost/foreach.hpp>
 #include <iostream>
 
 volatile bool KifuViewer::analyzeOnlineEnabled = false;
@@ -328,158 +327,130 @@ public:
   }
 };
 
-class KifuViewer::AnalysisOnlineDialog
-  : public QDialog, public osl::misc::Align16New
+
+
+KifuViewer::AnalysisOnlineDialog::AnalysisOnlineDialog(const osl::NumEffectState& state, 
+			      QWidget *parent)
+  : QDialog(parent), status(0), pvList(0),
+    codec(QTextCodec::codecForName("EUC-JP")), 
+    root(state), root_key(state), 
+    node_count(0), elapsed(0), memory(0), closed(false)
 {
-  QLabel *status;
-  QTreeWidget *pvList;
-  QTextCodec *codec;
-  osl::NumEffectState root;
-  osl::HashKey root_key;
-  osl::Move cur_move;
-  size_t node_count;
-  double elapsed, memory;
-  static QRect lastGeometry;
-public:
-  volatile bool closed;
-  explicit AnalysisOnlineDialog(const osl::NumEffectState& state, 
-				QWidget *parent = 0)
-    : QDialog(parent), status(0), pvList(0),
-      codec(QTextCodec::codecForName("EUC-JP")), 
-      root(state), root_key(state), 
-      node_count(0), elapsed(0), memory(0), closed(false)
-  {
-    QVBoxLayout *layout = new QVBoxLayout(this);
-    status = new QLabel("Searching");
-    layout->addWidget(status);
+  QVBoxLayout *layout = new QVBoxLayout(this);
+  status = new QLabel("Searching");
+  layout->addWidget(status);
 
-    pvList = new QTreeWidget(this);
-    pvList->setColumnCount(5);
-    pvList->setHeaderLabels(QStringList() << "Depth" <<
-                                             "Elapsed" <<
-                                             "Node" <<
-                                             "Value" <<
-                                             "Principal Variation");
-    pvList->setAllColumnsShowFocus(true) ;
-    layout->addWidget(pvList);
+  pvList = new QTreeWidget(this);
+  pvList->setColumnCount(5);
+  pvList->setHeaderLabels(QStringList() << "Depth" <<
+			  "Elapsed" <<
+			  "Node" <<
+			  "Value" <<
+			  "Principal Variation");
+  pvList->setAllColumnsShowFocus(true) ;
+  layout->addWidget(pvList);
 
-    QPushButton *button = new QPushButton(this);
-    button->setText("&Finish");
-    layout->addWidget(button);
-    connect(button, SIGNAL(clicked()), this, SLOT(accept()));
-  }
-  void updateStatus()
+  QPushButton *button = new QPushButton(this);
+  button->setText("&Finish");
+  layout->addWidget(button);
+  connect(button, SIGNAL(clicked()), this, SLOT(accept()));
+
+  connect(this, SIGNAL(rootMoveSignal(unsigned long,int)),
+	  this, SLOT(rootMove(unsigned long, int)));
+  connect(this, SIGNAL(timeInfoSignal(unsigned long,unsigned long,double)),
+	  this, SLOT(timeInfo(unsigned long,unsigned long,double)));
+  connect(this, SIGNAL(hashInfoSignal(unsigned long,double)),
+	  this, SLOT(hashInfo(unsigned long, double)));
+  connect(this, SIGNAL(rootForcedMoveSignal(unsigned long,int)),
+	  this, SLOT(rootForcedMove(unsigned long, int)));
+  connect(this, SIGNAL(rootLossByCheckmateSignal(unsigned long)),
+	  this, SLOT(rootLossByCheckmate(unsigned long)));
+  connect(this, SIGNAL(showPVSignal(unsigned long, int, unsigned long, double, int,
+				    QString)),
+	  this, SLOT(showPVInt(unsigned long, int, unsigned long, double, int,
+			       QString)));
+}
+
+void KifuViewer::AnalysisOnlineDialog::
+emitShowPV(const osl::HashKey& key,
+	   int depth, unsigned long node_count, double elapsed, int value,
+	   const std::vector<osl::Move>& pv) {
+  std::string pv_str;
+  for (auto move:pv)
+    pv_str += std::to_string(move.intValue())+" ";
+  if (! pv.empty())
+    pv_str.resize(pv_str.size()-1);
+  emit showPVSignal(key.signature(), depth, node_count, elapsed, value,
+		    QString(pv_str.c_str()));
+}
+
+void KifuViewer::AnalysisOnlineDialog::updateStatus()
+{
+  if (! cur_move.isNormal() || closed)
+    return;
+  QMutexLocker lk(&analysisOnlineMutex);
+  std::string euc_move = osl::ki2::show(cur_move, root);
+  status->setText(QString::fromUtf8("探索中 %1 %2秒 NPS %3 Memory %4%")
+		  .arg(codec->toUnicode(euc_move.c_str(), euc_move.length()))
+		  .arg(elapsed, 0, 'g', 3).arg((int)(node_count/elapsed))
+		  .arg((int)memory)
+    );
+}
+
+void KifuViewer::AnalysisOnlineDialog::showPVInt(unsigned long key,
+	    int depth, size_t node_count, double elapsed, int value,
+	    QString pv_qstr)
+{
+  std::vector<osl::Move> pv;
+  std::string pv_str(pv_qstr.toStdString());
+  std::istringstream is(pv_str);
+  int move;
+  while (is >> move)
+    pv.push_back(osl::Move::makeDirect(move));
+  showPV(key, depth, node_count, elapsed, value, pv, "", nullptr);
+}
+void KifuViewer::AnalysisOnlineDialog::
+showPV(unsigned long key,
+       int depth, size_t node_count, double elapsed, int value,
+       const std::vector<osl::Move>& pv, const char *additional_message,
+       const std::vector<char> *pv_threatmate)
+{
+  if (closed || key != root_key.signature())
+    return;
+  std::string euc_pv = pv_threatmate
+    ? osl::ki2::show(&*pv.begin(), &*pv.end(),
+		     &*pv_threatmate->begin(), &*pv_threatmate->end(),
+		     root)
+    : osl::ki2::show(&*pv.begin(), &*pv.end(), root);
   {
-    if (! cur_move.isNormal() || closed)
-      return;
     QMutexLocker lk(&analysisOnlineMutex);
-    std::string euc_move = osl::ki2::show(cur_move, root);
-    status->setText(QString::fromUtf8("探索中 %1 %2秒 NPS %3 Memory %4%")
-		    .arg(codec->toUnicode(euc_move.c_str(), euc_move.length()))
-		    .arg(elapsed, 0, 'g', 3).arg((int)(node_count/elapsed))
-		    .arg((int)memory)
-		    );
-  }
-  void setState(const osl::NumEffectState& state)
-  {
-    root = state;
-    root_key = osl::HashKey(state), 
-    node_count = 0;
-    elapsed = memory = 0;
     pvList->setUpdatesEnabled(false);
-    pvList->clear();
+    pvList->setSortingEnabled(false);
+
+    QTreeWidgetItem *item =
+      new OnlineViewItem(pvList, depth, elapsed, node_count, 
+			 value,
+			 codec->toUnicode(euc_pv.c_str(), euc_pv.length())+additional_message,
+			 root.turn());
+    for (int i=0; i<=3; ++i)
+    {
+      item->setTextAlignment(i, Qt::AlignRight);
+    }
+
+    pvList->scrollToItem(item);
+    pvList->setSortingEnabled(true);
     pvList->setUpdatesEnabled(true);
   }
-  void showPV(const osl::HashKey& key,
-	      int depth, size_t node_count, double elapsed, int value,
-	      const std::vector<osl::Move>& pv, const char *additional_message="",
-	      const std::vector<char> *pv_threatmate=0)
-  {
-    if (closed || key != root_key)
-      return;
-    std::string euc_pv = pv_threatmate
-      ? osl::ki2::show(&*pv.begin(), &*pv.end(),
-			       &*pv_threatmate->begin(), &*pv_threatmate->end(),
-			       root)
-      : osl::ki2::show(&*pv.begin(), &*pv.end(), root);
-    {
-      QMutexLocker lk(&analysisOnlineMutex);
-      pvList->setUpdatesEnabled(false);
-      pvList->setSortingEnabled(false);
+  this->node_count = node_count;
+  this->elapsed = elapsed;
+  updateStatus();
+}
 
-      QTreeWidgetItem *item =
-	new OnlineViewItem(pvList, depth, elapsed, node_count, 
-			   value,
-			   codec->toUnicode(euc_pv.c_str(), euc_pv.length())+additional_message,
-			   root.turn());
-      for (int i=0; i<=3; ++i)
-      {
-        item->setTextAlignment(i, Qt::AlignRight);
-      }
 
-      pvList->scrollToItem(item);
-      pvList->setSortingEnabled(true);
-      pvList->setUpdatesEnabled(true);
-    }
-    this->node_count = node_count;
-    this->elapsed = elapsed;
-    updateStatus();
-  }
-  void rootMove(const osl::HashKey& key, osl::Move cur)
-  {
-    if (closed || key != root_key)
-      return;
-    cur_move = cur;
-    // Too many rootMove() can be called in a short period.
-    // Thus, updateStatus() will be delayed until timeInfo() comes.
-    // updateStatus();
-  }
-  void rootForcedMove(const osl::HashKey& key, osl::Move the_move)
-  {
-    if (closed || key != root_key)
-      return;
-    std::vector<osl::Move> pv;
-    pv.push_back(the_move);
-    showPV(key, 100, this->node_count, this->elapsed, 0, pv, " (forced move)");
-  }
-  void rootLossByCheckmate(const osl::HashKey& key)
-  {
-    if (closed || key != root_key)
-      return;
-    std::vector<osl::Move> pv;
-    showPV(key, 100, this->node_count, this->elapsed, -10000000, pv, "(loss by checkmate)");
-  }	      
-  void timeInfo(const osl::HashKey& key, size_t node_count, double elapsed)
-  {
-    if (closed || key != root_key)
-      return;
-    this->node_count = node_count;
-    this->elapsed = elapsed;
-    updateStatus();
-  }
-  void hashInfo(const osl::HashKey& key, double ratio)
-  {
-    if (closed || key != root_key)
-      return;
-    memory = ratio*100;
-  }
-  void showEvent(QShowEvent *event)
-  {
-    setGeometry(lastGeometry);
-    if (geometry().width() < 100 || geometry().height() < 100)
-      resize(std::max(geometry().width(), 100), 
-	     std::max(geometry().height(),100));
-    QDialog::showEvent(event);
-  }
-  void hideEvent(QHideEvent *event)
-  {
-    lastGeometry = geometry();
-    QDialog::hideEvent(event);
-  }
-};
+
 
 QRect KifuViewer::AnalysisOnlineDialog::lastGeometry(100, 100, 700, 300);
-class OnlineSearchMonitor : public osl::search::SearchMonitor
+class OnlineSearchMonitor : public osl::search::SearchMonitor, public QObject
 {
   KifuViewer::AnalysisOnlineDialog *dialog;
   QTextCodec *codec;
@@ -488,64 +459,73 @@ class OnlineSearchMonitor : public osl::search::SearchMonitor
   enum { MinimumDepth = 4 };
 public:
   OnlineSearchMonitor(KifuViewer::AnalysisOnlineDialog *d, 
-		      const osl::HashKey& k)
-    : dialog(d), codec(QTextCodec::codecForName("EUC-JP")), key(k),
-      cur_depth(0)
-  {
-  }
+		      const osl::HashKey& k);
   void showPV(int depth, size_t node_count, double elapsed, int value, osl::Move cur, const osl::Move *first, const osl::Move *last,
-	      const bool *threatmate_first, const bool *threatmate_last)
-  {
-    std::vector<osl::Move> pv;
-    std::vector<char> pv_threatmate;
-    if (first == 0 || *first != cur) {
-      pv.push_back(cur);
-      pv_threatmate.push_back(false);
-    }
-    while (first != last) {
-      pv.push_back(*first++);
-      if (threatmate_first != threatmate_last)
-	pv_threatmate.push_back(*threatmate_first++);
-    }
-    cur_depth = std::max(cur_depth, depth);
-    if (cur_depth >= MinimumDepth || abs(value) >= 1000000)
-      dialog->showPV(key, depth, node_count, elapsed, value, pv, "", &pv_threatmate);
-  }
+	      const bool *threatmate_first, const bool *threatmate_last);
   void rootMove(osl::Move cur)
   {
     if (cur_depth >= MinimumDepth)
-      dialog->rootMove(key, cur);    
+      dialog->emitRootMoveSignal(key, cur);
   }
   void rootFirstMove(osl::Move cur)
   {
     if (cur_depth >= MinimumDepth)
-      dialog->rootMove(key, cur);    
+      dialog->emitRootMoveSignal(key, cur);
   }
   void timeInfo(size_t node_count, double elapsed)
   {
     if (cur_depth >= MinimumDepth)
-      dialog->timeInfo(key, node_count, elapsed);
+      dialog->emitTimeInfoSignal(key, node_count, elapsed);
   }		      
   void hashInfo(double ratio)
   {
     if (cur_depth >= MinimumDepth)
-      dialog->hashInfo(key, ratio);
+      dialog->emitHashInfoSignal(key, ratio);
   }
   void rootForcedMove(osl::Move the_move)
   {
-    dialog->rootForcedMove(key, the_move);
+    dialog->emitRootForcedMoveSignal(key, the_move);
   }
   void rootLossByCheckmate()
   {
-    std::cerr << "rootLossByCheckmate\n";
-    dialog->rootLossByCheckmate(key);
+    dialog->emitRootLossByCheckmateSignal(key);
   }	      
 };
+
+OnlineSearchMonitor::
+OnlineSearchMonitor(KifuViewer::AnalysisOnlineDialog *d, 
+		    const osl::HashKey& k)
+  : dialog(d), codec(QTextCodec::codecForName("EUC-JP")), key(k),
+    cur_depth(0)
+{
+}
+
+void OnlineSearchMonitor::
+showPV(int depth, size_t node_count, double elapsed, int value, osl::Move cur, const osl::Move *first, const osl::Move *last,
+	    const bool *threatmate_first, const bool *threatmate_last)
+{
+  std::vector<osl::Move> pv;
+  std::vector<char> pv_threatmate;
+  if (first == 0 || *first != cur) {
+    pv.push_back(cur);
+    pv_threatmate.push_back(false);
+  }
+  while (first != last) {
+    pv.push_back(*first++);
+    if (threatmate_first != threatmate_last)
+      pv_threatmate.push_back(*threatmate_first++);
+  }
+  cur_depth = std::max(cur_depth, depth);
+  if (cur_depth >= MinimumDepth || abs(value) >= 1000000)
+    dialog->emitShowPV(key, depth, node_count, elapsed, value, pv);
+}
+
+
 
 struct KifuViewer::AnalysisOnlineThread : public QThread, public osl::misc::Align16New
 {
   osl::NumEffectState input;
-  std::unique_ptr<osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer> player;
+  std::unique_ptr<osl::game_playing::UsiProxyPlayer> player;
   QMutex mutex;
   volatile bool stop;
   std::shared_ptr<OnlineSearchMonitor> monitor;
@@ -562,7 +542,7 @@ struct KifuViewer::AnalysisOnlineThread : public QThread, public osl::misc::Alig
       {
 	QMutexLocker lk(&mutex);
 	state.reset(new osl::game_playing::GameState(input));
-	player.reset(new osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer);
+	player.reset(new osl::game_playing::UsiProxyPlayer);
 	monitor.reset(new OnlineSearchMonitor(analysisOnlineDialog, key));
 	player->addMonitor(monitor);
 	player->setDepthLimit(2000, 400, 200);
@@ -744,7 +724,7 @@ void KifuViewer::open(KifuFile *file)
     osl::eval::ml::OpenMidEndingEval eval(state);
     const double scale = 200.0
       / eval.captureValue(osl::newPtypeO(osl::WHITE,osl::PAWN));
-    BOOST_FOREACH(osl::Move move, file->getMoves()) {
+    for (osl::Move move: file->getMoves()) {
       state.makeMove(move);
       eval.update(state, move);
       move_eval.push_back(eval.value()*scale);

@@ -74,10 +74,9 @@ private:
   int multiPVWidth;
   int searchTime;
 
-  static const QString PROGRESS_MTDF;
-  static const QString PLAIN_MTDF;
   static const QString PROGRESS_ALPHA_BETA;
   static const QString TEST_ALPHA_BETA;
+  static const QString USI_PROXY;
 };
 
 class SearchMoveTree : public MoveTree
