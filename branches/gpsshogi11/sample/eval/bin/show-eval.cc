@@ -6,6 +6,7 @@
 #include "osl/record/csaRecord.h"
 #include "osl/eval/progressEval.h"
 #include "osl/progress.h"
+#include "osl/oslConfig.h"
 #include <boost/program_options.hpp>
 #include <memory>
 #include <iostream>
@@ -52,6 +53,7 @@ int main(int argc, char *argv[])
     return 0;
   }
 
+  OslConfig::setUp();
   osl::progress::ml::NewProgress::setUp();
   my_eval.reset(gpsshogi::EvalFactory::newEval(eval_type));
   if (my_eval == NULL) {

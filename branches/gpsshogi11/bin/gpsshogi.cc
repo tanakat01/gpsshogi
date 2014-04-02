@@ -185,7 +185,12 @@ void play(int argc,char **argv)
     std::cerr << "use cpu " << search_options.num_cpus << "\n";
 #endif
   osl::OslConfig::setMemoryUsePercent(search_options.memory_use_percent);
-
+  if (eval_options.eval_type == "usi") {
+    if (!eval_options.eval_filename.empty() || !eval_options.progress_filename.empty())
+      throw std::logic_error("usi proxy has its own data file");
+    if (eval_options.usi_proxy != "")
+      search::UsiProxy::setUp(eval_options.usi_proxy);
+  }
 #ifndef MINIMAL
   if (eval_options.eval_random)
     OslConfig::setEvalRandom(eval_options.eval_random);

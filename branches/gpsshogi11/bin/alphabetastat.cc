@@ -118,6 +118,12 @@ int main(int argc, char **argv)
   const bool use_alphabeta4 = (eval_options.eval_type == "test4");
   const bool use_usiproxy = (eval_options.eval_type == "usi");
   const bool use_test_eval = (eval_options.eval_type == "test");
+  if (use_usiproxy) {
+    if (!eval_options.eval_filename.empty() || !eval_options.progress_filename.empty())
+      throw std::logic_error("usi proxy has its own data file");
+    if (eval_options.usi_proxy != "")
+      search::UsiProxy::setUp(eval_options.usi_proxy);
+  }
 
   if (use_test_eval || use_alphabeta3 || use_alphabeta4 || use_usiproxy)
   {
