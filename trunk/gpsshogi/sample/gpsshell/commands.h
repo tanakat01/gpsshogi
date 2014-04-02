@@ -96,6 +96,7 @@ namespace gpsshell
     void search(const std::vector<std::string>& params);
     void qsearch(const std::vector<std::string>& params);
     void search4(const std::vector<std::string>& params);
+    void search_usi(const std::vector<std::string>& params);
     void checkmate_attack(const std::vector<std::string>& params);
     void checkmate_escape(const std::vector<std::string>& params);
     void threatmate(const std::vector<std::string>& params);
@@ -138,7 +139,7 @@ namespace gpsshell
      * command: oshow_shortest_lines [top_n]
      */
     void openingShowShortestLines(const std::vector<std::string>& params);
-    /** show contents in osl::record::opening::BookInMemory */
+    /** show contents in osl::book::BookInMemory */
     void showBookInMemory(const std::vector<std::string>& params);
 
     void setIgnoreList(const std::vector<std::string>& params);

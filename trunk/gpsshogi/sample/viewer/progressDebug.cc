@@ -1,13 +1,13 @@
 #include "progressDebug.h"
 #include "ui_progressdebugdialog.h"
-#include "osl/progress/ml/newProgress.h"
+#include "osl/progress.h"
 
 #include <QAbstractTableModel>
 
 class NewProgressDebugModel : public QAbstractTableModel
 {
 public:
-  NewProgressDebugModel(const osl::state::NumEffectState &state,
+  NewProgressDebugModel(const osl::NumEffectState &state,
                         QObject *parent = 0);
   int rowCount(const QModelIndex &parent = QModelIndex()) const;
   int columnCount(const QModelIndex &parent = QModelIndex()) const;
@@ -20,7 +20,7 @@ private:
 };
 
 NewProgressDebugModel::NewProgressDebugModel(
-  const osl::state::NumEffectState &state,
+  const osl::NumEffectState &state,
   QObject *parent)
   : QAbstractTableModel(parent)
 {
@@ -100,7 +100,7 @@ QVariant NewProgressDebugModel::data(const QModelIndex &index, int role) const
   return QVariant();
 }
 
-NewProgressDebugDialog::NewProgressDebugDialog(const osl::state::NumEffectState &state,
+NewProgressDebugDialog::NewProgressDebugDialog(const osl::NumEffectState &state,
                                                QWidget *parent)
   : QDialog(parent), ui(new Ui::ProgressDebugDialog)
 {

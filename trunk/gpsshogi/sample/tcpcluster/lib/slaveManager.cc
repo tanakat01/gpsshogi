@@ -3,12 +3,9 @@
 #include "slaveManager.h"
 #include "tcpcluster.h"
 #include "logging.h"
-#include "osl/misc/carray.h"
+#include "osl/numEffectState.h"
 #include <boost/algorithm/string/join.hpp>
-#include <boost/bind/bind.hpp>
-#include <boost/date_time/posix_time/posix_time.hpp>
 #include <boost/range/iterator_range.hpp>
-#include <boost/foreach.hpp>
 #include <boost/format.hpp>
 #include <iostream>
 #include <fstream>
@@ -21,8 +18,8 @@ SlaveManager(boost::asio::io_service &i,
     acceptor(io, tcp::endpoint(tcp::v4(), gpsshogi::cluster_port)),
     client_log_dir(c), num_slave(0), quitting(false), slave_tlp(s)
 {
-  usi_queue.post(boost::bind(&SlaveManager::newAccept, this));
-  last_ping = osl::MilliSeconds::now();
+  usi_queue.post(std::bind(&SlaveManager::newAccept, this));
+  last_ping = osl::clock::now();
   connections.reserve(1024);
   active.reserve(1024);
   active_mate.reserve(128);
@@ -36,12 +33,12 @@ gpsshogi::SlaveManager::
 bool gpsshogi::SlaveManager::
 sourceAlreadyUsed(const boost::asio::ip::address& address) const
 {
-  BOOST_FOREACH(UsiSlavePtr slave, active) {
+  for (UsiSlavePtr slave: active) {
     if (dead_slave.count(slave.get()) == 0
 	&& slave->socket.remote_endpoint().address() == address)
       return true;
   }
-  BOOST_FOREACH(UsiSlavePtr slave, active_mate) {
+  for (UsiSlavePtr slave: active_mate) {
     if (dead_slave.count(slave.get()) == 0
 	&& slave->socket.remote_endpoint().address() == address)
       return true;
@@ -76,7 +73,7 @@ handleAccept(const boost::system::error_code& ec,
     // should we exit here?
     return;
   }
-  usi_queue.post(boost::bind(&SlaveManager::newAccept, this));
+  usi_queue.post(std::bind(&SlaveManager::newAccept, this));
   boost::asio::ip::address address
     = slave->socket.remote_endpoint().address();
   if (slave_tlp == 0 && sourceAlreadyUsed(address)
@@ -99,13 +96,13 @@ newAccept()
   connections.push_back(slave);   
   acceptor.async_accept
     (slave->socket,
-     boost::bind(&SlaveManager::handleAccept, this, _1, slave));
+     [=](boost::system::error_code ec){this->handleAccept(ec, slave);});
 }
 
 void gpsshogi::SlaveManager::
 removeSlave(UsiSlave *slave)
 {
-  usi_queue.post(boost::bind(&SlaveManager::removeSlaveInQueue,
+  usi_queue.post(std::bind(&SlaveManager::removeSlaveInQueue,
 			     this, slave));
 }
 
@@ -123,14 +120,14 @@ removeSlaveInQueue(UsiSlave *slave)
   --num_slave;
   // xxx: workaround: remove UsiSlavePtr often throws exception by unidentified reason
   dead_slave.insert(slave);
-  boost::mutex::scoped_lock lk(mutex);
+  std::lock_guard<std::mutex> lk(mutex);
   condition.notify_all();
 }
 
 void gpsshogi::SlaveManager::
 addActiveSlave(UsiSlavePtr slave)
 {
-  usi_queue.post(boost::bind(&SlaveManager::addActiveSlaveInQueue,
+  usi_queue.post(std::bind(&SlaveManager::addActiveSlaveInQueue,
 			     this, slave));
 }
 
@@ -149,14 +146,14 @@ addActiveSlaveInQueue(UsiSlavePtr slave)
   }
   active.push_back(slave);
   ++num_slave;
-  boost::mutex::scoped_lock lk(mutex);
+  std::lock_guard<std::mutex> lk(mutex);
   condition.notify_all();
 }
 
 void gpsshogi::SlaveManager::
 addActiveMateSolver(UsiSlavePtr slave)
 {
-  usi_queue.post(boost::bind(&SlaveManager::addActiveMateSolverInQueue,
+  usi_queue.post(std::bind(&SlaveManager::addActiveMateSolverInQueue,
 			     this, slave));
 }
 
@@ -175,19 +172,19 @@ addActiveMateSolverInQueue(UsiSlavePtr slave)
   Logging::info("%mate solver from "+ to_s(address)+slave->idMark(), true);
   active_mate.push_back(slave);
   ++num_slave;
-  boost::mutex::scoped_lock lk(mutex);
+  std::lock_guard<std::mutex> lk(mutex);
   condition.notify_all();
 }
 
 void gpsshogi::SlaveManager::
 waitSlaves(int number)
 {
-  boost::mutex::scoped_lock lk(mutex);
+  std::unique_lock<std::mutex> lk(mutex);
   while ((int)(active.size()+active_mate.size())-dead_slave.size() < number
 	 || active.empty()) {
     Logging::info("%waiting clients " + to_s(active.size()) + " < " + to_s(number),
 		  true);
-    condition.wait(mutex);
+    condition.wait(lk);
   }
 }
 
@@ -197,7 +194,7 @@ selectIdleInQueue(const std::vector<gpsshogi::UsiSlavePtr>& src,
 {
   std::vector<UsiSlavePtr> ret;
   ret.reserve(src.size());
-  BOOST_FOREACH(UsiSlavePtr slave, src) {
+  for (UsiSlavePtr slave: src) {
     if (dead_slave.count(slave.get())==0
 	&& ! slave->error() && slave->usiStatus() == Idle)
       ret.push_back(slave);
@@ -211,11 +208,11 @@ prepareQuit()
   quitting = true;
   acceptor.cancel();
   acceptor.close();
-  boost::mutex::scoped_lock lk(mutex);
-  BOOST_FOREACH(UsiSlavePtr slave, active) {
+  std::lock_guard<std::mutex> lk(mutex);
+  for (UsiSlavePtr slave: active) {
     slave->prepareQuit();
   }
-  BOOST_FOREACH(UsiSlavePtr slave, active_mate) {
+  for (UsiSlavePtr slave: active_mate) {
     slave->prepareQuit();
   }
 }
@@ -229,7 +226,7 @@ showStatus(std::ostream& os)
   }
   std::vector<std::pair<int,UsiSlavePtr> > slaves;
   slaves.reserve(active.size());
-  BOOST_FOREACH(UsiSlavePtr slave, active)
+  for (UsiSlavePtr slave: active)
     if (dead_slave.count(slave.get()) == 0)
       slaves.push_back(std::make_pair(slave->id(), slave));
   std::sort(slaves.begin(), slaves.end());
@@ -238,7 +235,7 @@ showStatus(std::ostream& os)
     const UsiSlave& slave = *slaves[i].second;
     os << "[" << slave.id() << "] "
        << slave.socket.remote_endpoint()
-       << " e=" << slave.status.last_access.elapsedSeconds()
+       << " e=" << osl::elapsedSeconds(slave.status.last_access)
        << " nps=" << slave.status.nps()
        << " (" << slave.status.elapsed << ")"
        << " " << slave.usiStatus();
@@ -255,7 +252,7 @@ showStatus(std::ostream& os)
     os << "\n";
   }
 
-  BOOST_FOREACH(UsiSlavePtr slave, active_mate) {
+  for (UsiSlavePtr slave: active_mate) {
     if (dead_slave.count(slave.get()))
       continue;
     os << "M [" << slave->id() << "] "
@@ -271,14 +268,14 @@ periodic()
 {
   if (quitting)
     return;
-  osl::MilliSeconds now = osl::MilliSeconds::now();
-  if ((now - last_ping).toSeconds() > usi_keep_alive) {
+  osl::time_point now = osl::clock::now();
+  if (osl::toSeconds(now - last_ping) > usi_keep_alive) {
     last_ping = now;
     Logging::info("%.");
-    BOOST_FOREACH(UsiSlavePtr slave, active)
+    for (UsiSlavePtr slave: active)
       if (! dead_slave.count(slave.get()))
 	slave->echoIfIdle(now);
-    BOOST_FOREACH(UsiSlavePtr slave, active_mate)
+    for (UsiSlavePtr slave: active_mate)
       if (! dead_slave.count(slave.get()))
 	slave->echoIfIdle(now);
   }

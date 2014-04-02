@@ -58,7 +58,7 @@ namespace osl
       class DotWriter : public TreeWriter
       {
 	std::ostream& os;
-	boost::scoped_ptr<RecordSet> visited;
+	std::unique_ptr<RecordSet> visited;
 	/**
 	 * 小さい証明数/反証数のノードを無視
 	 */

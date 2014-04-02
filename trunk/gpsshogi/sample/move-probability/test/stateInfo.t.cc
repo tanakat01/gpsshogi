@@ -1,24 +1,17 @@
 #include "stateInfo.h"
-#include "osl/record/csaString.h"
+#include "osl/csa.h"
 #include "osl/oslConfig.h"
-#include "gtest/gtest.h"
+#include <boost/test/unit_test.hpp>
 
 using namespace osl;
-struct StateInfoTest : public testing::Test
-{
-  void SetUp()
-  {
-    OslConfig::setUp();
-  }
-};
 
-TEST_F(StateInfoTest, testStateInfo)
+BOOST_AUTO_TEST_CASE(StateInfoTestStateInfo)
 {  
-  vector<Move> history;
+  std::vector<Move> history;
   {
     NumEffectState state;
     gpsshogi::StateInfo info(state, history, -1);
-    ASSERT_TRUE(info.pin_by_opposing_sliders.empty());    
+    BOOST_CHECK(info.pin_by_opposing_sliders.empty());    
   }
   {
     NumEffectState state(CsaString(
@@ -33,14 +26,14 @@ TEST_F(StateInfoTest, testStateInfo)
 			   "P9 *  *  * -RY+FU * +KE+KE+OU\n"
 			   "P+00KA00KI00KY\n"
 			   "P-00KI00GI00KE00FU00FU00FU00FU00FU\n"
-			   "+\n").getInitialState());
+			   "+\n").initialState());
     gpsshogi::StateInfo info(state, history, -1);
-    ASSERT_TRUE(info.pin_by_opposing_sliders.size() == 1);    
-    ASSERT_EQ(state.pieceOnBoard(Square(6,5)), info.pin_by_opposing_sliders[0]);
+    BOOST_CHECK(info.pin_by_opposing_sliders.size() == 1);    
+    BOOST_CHECK_EQUAL(state.pieceOnBoard(Square(6,5)), info.pin_by_opposing_sliders[0]);
   }
 }
 
-TEST_F(StateInfoTest, testEquality)
+BOOST_AUTO_TEST_CASE(StateInfoTestEquality)
 {  
   {
     NumEffectState state(CsaString(
@@ -55,24 +48,24 @@ TEST_F(StateInfoTest, testEquality)
 			   "P9 *  *  * -RY+FU * +KE+KE+OU\n"
 			   "P+00KA00KI00KY\n"
 			   "P-00KI00GI00KE00FU00FU00FU00FU00FU\n"
-			   "+\n").getInitialState());
-    vector<Move> history;
+			   "+\n").initialState());
+    std::vector<Move> history;
     const Move m33ky(Square(3,3),LANCE,BLACK);
     history.push_back(m33ky);
     gpsshogi::StateInfo info(state, history, -1);
     gpsshogi::StateInfo info2(state, history, -1);
-    ASSERT_TRUE(info == info2);
+    BOOST_CHECK(info == info2);
     state.makeMove(m33ky);
     info.update(m33ky);
-    ASSERT_TRUE(!(info == info2));
+    BOOST_CHECK(!(info == info2));
     gpsshogi::StateInfo info3(state, history, 0);
-    ASSERT_TRUE(info == info3);
+    BOOST_CHECK(info == info3);
   }
 }
 
-TEST_F(StateInfoTest, findCheckmateDefender)
+BOOST_AUTO_TEST_CASE(StateInfoTestFindCheckmateDefender)
 {
-  const vector<Move> moves;
+  const std::vector<Move> moves;
   {
     NumEffectState state(CsaString(
 			   "P1-KY-KE *  *  *  * +GI-KE-KY\n"
@@ -86,8 +79,8 @@ TEST_F(StateInfoTest, findCheckmateDefender)
 			   "P9+KY+KE * -GI *  *  * +KE * \n"
 			   "P+00HI00KI00KI00GI00FU\n"
 			   "P-00FU00FU00FU00FU00FU\n"
-			   "+\n").getInitialState());
-    ASSERT_TRUE(std::make_pair(state.pieceAt(Square(3,2)), Square(2,2))
+			   "+\n").initialState());
+    BOOST_CHECK(std::make_pair(state.pieceAt(Square(3,2)), Square(2,2))
 		== gpsshogi::StateInfo::findCheckmateDefender(state, WHITE));
     // todo: cases PAWN at 56 instead of 55 => +0035HI, bishop fork at 44 after exchanges
   }
@@ -104,15 +97,15 @@ TEST_F(StateInfoTest, findCheckmateDefender)
 			   "P9+KY+KE-UM *  *  *  * +KE+KY\n"
 			   "P+00KE00KE00KY\n"
 			   "P-00KI00KI00FU00FU00FU00FU00FU\n"
-			   "+\n").getInitialState());
-    ASSERT_TRUE(std::make_pair(state.pieceAt(Square(8,8)), Square(8,7))
+			   "+\n").initialState());
+    BOOST_CHECK(std::make_pair(state.pieceAt(Square(8,8)), Square(8,7))
 		== gpsshogi::StateInfo::findCheckmateDefender(state, BLACK));
   }
 }
 
-TEST_F(StateInfoTest, testThreatmateByCapture)
+BOOST_AUTO_TEST_CASE(StateInfoTestThreatmateByCapture)
 {
-  vector<Move> moves;
+  std::vector<Move> moves;
   { 
     NumEffectState state(CsaString(
 			   "P1+UM *  *  *  *  *  *  * -KY\n"
@@ -126,9 +119,9 @@ TEST_F(StateInfoTest, testThreatmateByCapture)
 			   "P9+KY-KI *  *  *  *  *  * +KY\n"
 			   "P+00KY00FU00FU\n"
 			   "P-00KA00KI00FU00FU00FU00FU\n"
-			   "+\n").getInitialState());
+			   "+\n").initialState());
     gpsshogi::StateInfo info(state, moves, -1);
-    ASSERT_EQ(((1<<(KNIGHT-PTYPE_BASIC_MIN))
+    BOOST_CHECK_EQUAL(((1<<(KNIGHT-PTYPE_BASIC_MIN))
 	       | (1<<(SILVER-PTYPE_BASIC_MIN))
 	       | (1<<(GOLD-PTYPE_BASIC_MIN))
 	       | (1<<(BISHOP-PTYPE_BASIC_MIN))

@@ -383,7 +383,7 @@ void MainWindow::updateStatusBar()
 		     .arg(eval.total).arg(eval.opening).arg(eval.mid1)
 		     .arg(eval.mid2).arg(eval.ending).arg(eval.tension));
   evalLabel->setRate(eval.total / 3000.0);
-  osl::stl::vector<int> progress;
+  std::vector<int> progress;
   viewer->progressOfState(progress);
   progressLabel->setText(QString::fromUtf8("進行度: %1 (%2 %3)")
 			 .arg(progress[0]).arg(progress[1]).arg(progress[2]));

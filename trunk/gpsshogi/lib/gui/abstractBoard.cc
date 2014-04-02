@@ -1,5 +1,5 @@
 #include "gpsshogi/gui/abstractBoard.h"
-#include "osl/pieceStand.h"
+#include "osl/numEffectState.h"
 #include <QPainter>
 #include <QResizeEvent>
 
@@ -170,7 +170,7 @@ AbstractBoard::paintEvent(QPaintEvent *)
 		     STAND_SIZE + i * BOX_SIZE, BOX_SIZE * 9 + MARGIN_HEAD);
   }
 
-  osl::misc::CArray<int, osl::PTYPE_MAX + 1> edit_pieces;
+  osl::CArray<int, osl::PTYPE_MAX + 1> edit_pieces;
   edit_pieces.fill(0);
   for (int i = 0; i < 40; i++)
   {

@@ -6,8 +6,8 @@
 #include "interimReport.h"
 #include "osl/state/historyState.h"
 #include "osl/misc/milliSeconds.h"
-#include <boost/scoped_ptr.hpp>
-#include <boost/tuple/tuple.hpp>
+#include <memory>
+#include <tuple>
 #include <vector>
 #include <iostream>
 namespace gpsshogi
@@ -46,12 +46,12 @@ namespace gpsshogi
   struct CsaGameCondition
   {
     osl::NumEffectState initial_state;
-    osl::vector<osl::Move> initial_moves;
+    std::vector<osl::Move> initial_moves;
     osl::Player my_turn;    
     std::string csa_filename;
     int seconds, byoyomi;
     std::string csalines;
-    boost::scoped_ptr<std::ostream> csafile;
+    std::unique_ptr<std::ostream> csafile;
     osl::HistoryState state;
     osl::CArray<int,2> time_used;
 
@@ -79,7 +79,7 @@ namespace gpsshogi
     class StdIO;
     class FileStream;
   private:
-    boost::scoped_ptr<Connection> connection;
+    std::unique_ptr<Connection> connection;
     std::vector<std::string> go_positions;
     std::vector<osl::Move> bestmove_history;
     bool verbose;
@@ -90,8 +90,8 @@ namespace gpsshogi
     osl::Move my_last_move;
     int my_last_score;
     std::string deffered_input;
-    std::vector<boost::tuple<int,osl::Move,int> > game_history;
-    osl::MilliSeconds last_move_time;
+    std::vector<std::tuple<int,osl::Move,int> > game_history;
+    osl::time_point last_move_time;
   public:
     explicit CsaServer(const CsaConfig&);
     ~CsaServer();

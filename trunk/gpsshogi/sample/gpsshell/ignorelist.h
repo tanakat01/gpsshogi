@@ -3,7 +3,6 @@
 
 #include <boost/filesystem.hpp>
 #include <boost/filesystem/fstream.hpp>
-#include <boost/tuple/tuple.hpp>
 #include <string>
 #include <vector>
 
@@ -18,7 +17,7 @@
       /**
        * A set of a csa file path, n-th move and comment message.
        */
-      typedef boost::tuple<boost::filesystem::path, size_t, std::string> index_t;
+      typedef std::tuple<boost::filesystem::path, size_t, std::string> index_t;
 
     private:
       boost::filesystem::path index_path; /**< current ignore list file */

@@ -10,10 +10,8 @@
 #include <boost/asio/streambuf.hpp>
 #include <boost/asio/strand.hpp>
 #include <boost/asio/deadline_timer.hpp>
-#include <boost/shared_ptr.hpp>
-#include <boost/enable_shared_from_this.hpp>
-#include <boost/function/function0.hpp>
-#include <boost/function/function1.hpp>
+#include <memory>
+#include <functional>
 #include <set>
 
 namespace gpsshogi
@@ -22,29 +20,29 @@ namespace gpsshogi
   struct WorkSpace
   {
     InterimReport interim_report;
-    boost::function<void(InterimReport)> job_progress, job_finished;
+    std::function<void(InterimReport)> job_progress, job_finished;
     /** invoked when error */
-    boost::function<void(void)> fail_handler;
+    std::function<void(void)> fail_handler;
     /** message listener */
-    boost::function<void(std::string)> listener;
+    std::function<void(std::string)> listener;
     std::string position;
     volatile int position_id;
 
     WorkSpace();
     ~WorkSpace();
     void reset(int owner, const std::string& position, int id,
-	       boost::function<void(InterimReport)> progress, 
-	       boost::function<void(InterimReport)> finished, 
-	       boost::function<void(std::string)> listener);
+	       std::function<void(InterimReport)> progress, 
+	       std::function<void(InterimReport)> finished, 
+	       std::function<void(std::string)> listener);
     void reset(int owner);
 
-    boost::function<void(void)> bindProgress();
-    boost::function<void(void)> bindFinished();
+    std::function<void(void)> bindProgress();
+    std::function<void(void)> bindFinished();
     void failed();
   };
   struct SlaveStatus
   {
-    osl::MilliSeconds last_access;
+    osl::time_point last_access;
     volatile uint64_t node_count;
     volatile double elapsed;
     volatile UsiStatus usi;
@@ -54,7 +52,7 @@ namespace gpsshogi
     double nps() const;
     void update(const InterimReport&);
   };
-  class UsiSlave : public boost::enable_shared_from_this<UsiSlave>
+  class UsiSlave : public std::enable_shared_from_this<UsiSlave>
   {
   private:
     friend class SlaveManager;
@@ -71,7 +69,7 @@ namespace gpsshogi
     std::string message_waiting;
     volatile bool sending_message;
     std::string client_name, multi_pv_key;
-    boost::scoped_ptr<std::ostream> local_log;
+    std::unique_ptr<std::ostream> local_log;
     int slave_tlp;
     boost::asio::deadline_timer timer;
   public:
@@ -104,21 +102,21 @@ namespace gpsshogi
     UsiStatus usiStatus() const { return status.usi; }
     /** usi thread */
     void goMate(int id, const std::string& position, int millisec,
-		boost::function<void(std::string)> finish_handler);
+		std::function<void(std::string)> finish_handler);
     void handleMateMessage(const std::string& msg);
-    static void mateResult(boost::function<void(std::string)> output,
+    static void mateResult(std::function<void(std::string)> output,
 			   InterimReport report);
 
     /** usi thread */
     void go(int go_id, const std::string& position, 
 	    const std::string& ignore_moves, int millisec,
-	    boost::function<void(InterimReport)> progress_handler,
-	    boost::function<void(InterimReport)> finish_handler,
+	    std::function<void(InterimReport)> progress_handler,
+	    std::function<void(InterimReport)> finish_handler,
 	    int draw_value, int multi_pv=1);
     void handleSearchMessage(const std::string& msg);
 
     /** usi thread */
-    void echoIfIdle(osl::MilliSeconds now);
+    void echoIfIdle(osl::time_point now);
     void send(const std::string& msg);
     void sendLocal(const std::string& msg);
 
@@ -143,7 +141,7 @@ namespace gpsshogi
     void finishedGoOrGoMate(const std::string& line);
     static std::string mate_solver_key;
   };
-  typedef boost::shared_ptr<UsiSlave> UsiSlavePtr;
+  typedef std::shared_ptr<UsiSlave> UsiSlavePtr;
 }
 
 

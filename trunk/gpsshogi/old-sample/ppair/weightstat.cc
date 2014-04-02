@@ -352,7 +352,7 @@ int main(int argc, char **argv)
   assert(success);
   if (! success)
     abort();
-  boost::scoped_ptr<RecordTest> tester;
+  std::unique_ptr<RecordTest> tester;
   if (isOrderTest)
     tester.reset(new OrderTest(verbose));
   else

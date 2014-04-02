@@ -2,24 +2,6 @@ GPSSHOGI_HOME = ../../..
 include $(GPSSHOGI_HOME)/makefile.conf
 -include makefile.local
 
-OTHERFLAGS = -g -pipe $(CPUOPTION)
-ifdef DEBUG
-CXXOPTFLAGS = -O0
-OTHERFLAGS += -DDEBUG
-else
-CXXOPTFLAGS = $(RELEASE_CXX_OPTFLAGS)
-WARNING_FLAGS += $(WARN_INLINE)
-ifdef RELEASE
-OTHERFLAGS +=  -DNDEBUG
-endif
-ifdef PROFILE
-OTHERFLAGS +=  -DNDEBUG
-endif
-endif
-
-WARNING_FLAGS += -Wno-sign-compare
-
-CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
 INCLUDES += -I.
 
 all: libeval.a

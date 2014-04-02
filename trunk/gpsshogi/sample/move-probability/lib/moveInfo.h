@@ -4,7 +4,6 @@
 #define GPSSHOGI_MOVEINFO_H
 
 #include "stateInfo.h"
-#include "osl/pieceStand.h"
 
 namespace gpsshogi
 {

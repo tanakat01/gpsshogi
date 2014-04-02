@@ -2,26 +2,8 @@ GPSSHOGI_HOME = ../../..
 include $(GPSSHOGI_HOME)/makefile.conf
 -include makefile.local
 
-OTHERFLAGS = -pipe $(CPUOPTION)
-ifdef DEBUG
-CXXOPTFLAGS ?= -O0
-OTHERFLAGS += -g -DDEBUG
-else
-CXXOPTFLAGS = $(RELEASE_CXX_OPTFLAGS)
-WARNING_FLAGS += $(WARN_INLINE)
-ifdef RELEASE
-OTHERFLAGS +=  -DNDEBUG
-endif
-endif
-
-ifdef PROFILE
-PROF = $(PROFILE_FLAGS)
-LDFLAGS += $(PROF)
-endif
-
 INCLUDES += -I../lib
-CXXFLAGS = $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
-LOADLIBES += -lboost_program_options$(BOOST_POSTFIX) -lboost_thread$(BOOST_POSTFIX_MT) -lz
+LOADLIBES += 
 
 SRCS = sgd.cc validate.cc
 PROGRAMS = $(SRCS:.cc=)

@@ -4,17 +4,13 @@
 #include "eval/eval.h"
 #include "quiesce.h"
 #include "osl/progress/effect5x3.h"
-#include "osl/move_generator/legalMoves.h"
 #include "osl/eval/pieceEval.h"
-#include <boost/thread/mutex.hpp>
-#include <boost/foreach.hpp>
-#include <ext/algorithm>
 #include <iostream>
 #include <cstdio>
 
 // #define DEBUG_ALL
 
-const double gpsshogi::SigmoidUtil::eps;
+constexpr double gpsshogi::SigmoidUtil::eps;
 
 /* ------------------------------------------------------------------------- */
 
@@ -32,7 +28,7 @@ std::ostream& gpsshogi::operator<<(std::ostream& os, const gpsshogi::MoveData& m
 void gpsshogi::
 Analyzer::makeLeaf(NumEffectState& state, const PVVector& pv)
 {
-  BOOST_FOREACH(Move m, pv)
+  for (Move m: pv)
     state.makeMove(m);
 }
 
@@ -72,10 +68,10 @@ void gpsshogi::
 Analyzer::makeInstanceSorted
 (double turn_coef, 
  const sparse_vector_t& selected, const sparse_vector_t& sibling,
- const vector<size_t>& frequency, int min_frequency, InstanceData& instance)
+ const std::vector<size_t>& frequency, int min_frequency, InstanceData& instance)
 {
-  assert(__gnu_cxx::is_sorted(selected.begin(), selected.end()));
-  assert(__gnu_cxx::is_sorted(sibling.begin(), sibling.end()));
+  assert(std::is_sorted(selected.begin(), selected.end()));
+  assert(std::is_sorted(sibling.begin(), sibling.end()));
 
   instance.index.reserve(selected.size()+sibling.size()+1);
   instance.value.reserve(selected.size()+sibling.size()+1);

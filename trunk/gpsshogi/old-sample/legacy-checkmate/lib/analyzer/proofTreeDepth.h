@@ -22,7 +22,7 @@ namespace osl
       class ProofTreeDepth
       {
 	class Table;
-	boost::scoped_ptr<Table> table;
+	std::unique_ptr<Table> table;
       public:
 	ProofTreeDepth();
 	~ProofTreeDepth();

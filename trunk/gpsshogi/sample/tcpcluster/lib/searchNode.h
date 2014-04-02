@@ -4,12 +4,11 @@
 #define GPSSHOGI_SEARCHNODE_H
 
 #include "interimReport.h"
-#include "osl/hash/hashKey.h"
+#include "osl/hashKey.h"
 #include "osl/state/historyState.h"
 #include "osl/misc/milliSeconds.h"
-#include <boost/shared_ptr.hpp>
-#include <boost/function/function0.hpp>
-#include <boost/enable_shared_from_this.hpp>
+#include <memory>
+#include <functional>
 #include <map>
 #include <set>
 #include <vector>
@@ -18,16 +17,16 @@ namespace gpsshogi
 {
   typedef std::set<int> slave_set_t;
   class UsiSlave;
-  typedef boost::shared_ptr<UsiSlave> UsiSlavePtr;
+  typedef std::shared_ptr<UsiSlave> UsiSlavePtr;
   struct SearchNode;
-  typedef boost::shared_ptr<SearchNode> SearchNodePtr;
+  typedef std::shared_ptr<SearchNode> SearchNodePtr;
   typedef std::map<std::string, SearchNodePtr> successor_table_t;
   struct ProbeData
   {
     std::vector<std::string> target;
     std::set<int> probing;
     std::vector<UsiSlavePtr> split_waiting;
-    osl::MilliSeconds start;
+    osl::time_point start;
     successor_table_t probed;
     int onGoingCount() const
     {
@@ -72,7 +71,7 @@ namespace gpsshogi
    * - working
    * - working + probing
    */
-  struct SearchNode : public boost::enable_shared_from_this<SearchNode>
+  struct SearchNode : public std::enable_shared_from_this<SearchNode>
   {
     const std::string position;
     std::string ignore_moves;
@@ -87,7 +86,7 @@ namespace gpsshogi
     ProbeData probe;
     /** this node (once) has permanent (not probing) worker(s) */
     std::vector<std::vector<std::string> > expanded_other_pv;
-    osl::MilliSeconds split_time, last_tree_change;
+    osl::time_point split_time, last_tree_change;
     int scheduled_slave;
     /** adjustment of evaluation */
     int heuristic_cost;
@@ -118,9 +117,9 @@ namespace gpsshogi
     void resetScheduledSlave() { scheduled_slave=-1; }
 
     /** @return progress reported */
-    bool update(boost::function<void(std::string)> progress);
+    bool update(std::function<void(std::string)> progress);
     bool update(const std::string& move, const InterimReport& child,
-		boost::function<void(std::string)> progress);
+		std::function<void(std::string)> progress);
     static std::string append(const std::string& position,
 			      std::string move);
     bool isSolved() const { return solved.node_count > 0; }
@@ -138,7 +137,7 @@ namespace gpsshogi
     uint64_t nodeCountBestMove() const { return nodeCountForMove(bestMove()); }
     uint64_t nodeCountForMove(const std::string& move) const;
     int value() const { return report().pv.score; }
-    int sign() const { return playerToMul(turn()); }
+    int sign() const { return osl::sign(turn()); }
     int relativeValue() const { return sign()*value(); }
     const PVInfo& pv() const { return report().pv; }
     const pv_table& alternatives() const { return report().alternatives; }
@@ -155,7 +154,7 @@ namespace gpsshogi
     uint64_t recalculateNodeCount() const;
 
     void showStatus(std::ostream&, osl::HistoryState&,
-		    osl::MilliSeconds now, int indent=0);
+		    osl::time_point now, int indent=0);
     /** @return a > b w.r.t. turn() */
     bool betterThan(int a, int b) const;
     int infty() const;
@@ -173,7 +172,7 @@ namespace gpsshogi
 		     slave_set_t& waited);
     void generateMoves();
 
-    bool needProbe() const { return split_time == osl::MilliSeconds(); }
+    bool needProbe() const { return split_time == osl::time_point(); }
     std::string path(const std::string& sofar="") const;
     void setWorking(bool add=true) { has_workers = add; }
     bool hasLeafWorker() const { return leaf.working[0] || probe.onGoing(); }
@@ -188,18 +187,18 @@ namespace gpsshogi
       return parent_move == "other" ? (position + " other") : position;
     }
     std::string ignoreMoves() const;
-    void searchInLeaf(boost::function<void(InterimReport)> progress,
-		      boost::function<void(InterimReport)> finish,
+    void searchInLeaf(std::function<void(InterimReport)> progress,
+		      std::function<void(InterimReport)> finish,
 		      int msec, UsiSlavePtr slave, 
 		      slave_set_t& stopped_slave, int multi_pv);
-    void runMate(boost::function<void(std::string)> finish,
+    void runMate(std::function<void(std::string)> finish,
 		 int msec, UsiSlavePtr slave);
     static void setDrawValue(int new_value) { draw_value = new_value; }
     int depth8(int cur=0) const;
-    osl::MilliSeconds lastTreeChange() const {
+    osl::time_point lastTreeChange() const {
       return last_tree_change;
     }
-    osl::MilliSeconds lastTreeChangeForBestMove() const {
+    osl::time_point lastTreeChangeForBestMove() const {
       const std::string best_move = bestMove();
       if (isLeaf() || bestMoveIsOther() || !succ.count(best_move)
 	  || ! succ.find(best_move)->second)

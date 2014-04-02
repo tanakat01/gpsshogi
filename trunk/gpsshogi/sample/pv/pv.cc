@@ -108,7 +108,7 @@ struct ComputePV
       const Move best_move = searcher.computeBestMoveIteratively(
 	limit, 200, 400,
 	std::numeric_limits<size_t>::max(),
-	search::TimeAssigned(MilliSeconds::Interval(120*120)),
+	search::TimeAssigned(milliseconds(120*120)),
 	&pv);
       Moves pv_moves;
       pv_moves.add_moves(best_move.intValue());
@@ -201,7 +201,7 @@ int main(int argc, char **argv)
   gpsshogi::dbm::TokyoCabinetWrapper wrapper("pvs.tch",
 					     HDBOWRITER | HDBOCREAT);
 
-  boost::scoped_ptr<NextState> next_state;
+  std::unique_ptr<NextState> next_state;
   boost::mutex mutex;
   if (!files.empty())
   {

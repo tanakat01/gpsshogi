@@ -1,11 +1,11 @@
-/* simpleCheckHashTable.h
+/* dominanceTable.h
  */
-#ifndef _SIMPLE_CHECK_HASHTABLE_H
-#define _SIMPLE_CHECK_HASHTABLE_H
+#ifndef _DOMINANCE_TABLE_H
+#define _DOMINANCE_TABLE_H
 
-#include "checkHashRecord.h"
 #include "twinTable.h"
 #include "visitedCounter.h"
+#include "osl/player.h"
 #include <boost/scoped_ptr.hpp>
 
 namespace osl
@@ -14,31 +14,34 @@ namespace osl
   {
     class HashKey;
   }
-
+  class PathEncoding;
+  class PieceStand;
   namespace checkmate
   {
-    using hash::HashKey;
+    class CheckHashRecord;
     /**
      * 詰将棋用のテーブル.
-     * DominanceTable, ArrayCheckHashTable と違って類似局面の利用はできない
+     * ArrayCheckHashTable の簡易版
      */
-    class SimpleCheckHashTable : public TwinTableHolder, public VisitedCounter
+    class DominanceTable : public TwinTableHolder, public VisitedCounter
     {
       class Table;
-      boost::scoped_ptr<Table> table;
+      std::unique_ptr<Table> table;
       const Player attacker;
-      CheckHashRecord rootNode;
+      std::unique_ptr<CheckHashRecord> rootNode;
     public:
-      explicit SimpleCheckHashTable(Player attacker);
-      ~SimpleCheckHashTable();
+      typedef hash::HashKey HashKey;
+
+      explicit DominanceTable(Player attacker);
+      ~DominanceTable();
 
       CheckHashRecord *find(const HashKey& key);
       CheckHashRecord *allocate(const HashKey& key, 
 				const PieceStand& white_stand,
-				const PathEncoding&);
+				const PathEncoding& path);
 
       void clear();
-      CheckHashRecord *root() { return &rootNode; }
+      CheckHashRecord *root() { return rootNode.get(); }
 
       const CheckHashRecord *find(const HashKey& key) const;
       size_t size() const;
@@ -49,7 +52,7 @@ namespace osl
   } // namespace checkmate
 } // namespace osl
 
-#endif /* _SIMPLE_CHECK_HASHTABLE_H_ */
+#endif /* _DOMINANCE_TABLE_H_ */
 // ;;; Local Variables:
 // ;;; mode:c++
 // ;;; c-basic-offset:2

@@ -8,10 +8,10 @@
 #include "loss.h"
 #include "pvVector.h"
 #include "osl/state/historyState.h"
-#include "osl/container/moveVector.h"
+#include "osl/container.h"
 #include "osl/stat/average.h"
 
-#include <boost/shared_ptr.hpp>
+#include <memory>
 #include <cmath>
 
 namespace gpsshogi
@@ -22,7 +22,7 @@ namespace gpsshogi
   class Quiesce;
   struct SigmoidUtil
   {
-    static const double eps = 0.00001;
+    static constexpr double eps = 0.00001;
     static double alphax(double x, double alpha) 
     {
       return 1.0/(1.0+exp(-x*alpha));
@@ -53,7 +53,7 @@ namespace gpsshogi
     static void
     makeInstanceSorted(double turn_coef, 
 		       const sparse_vector_t& selected, const sparse_vector_t& sibling,
-		       const osl::vector<size_t>& frequency, int min_frequency, InstanceData& out);
+		       const std::vector<size_t>& frequency, int min_frequency, InstanceData& out);
   };
 }
 

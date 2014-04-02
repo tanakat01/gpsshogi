@@ -3,13 +3,12 @@
 #include "pvVector.h"
 #include "eval/eval.h"
 #include "eval/evalFactory.h"
-#include "osl/state/numEffectState.h"
+#include "osl/numEffectState.h"
 #include "osl/record/kisen.h"
-#include "osl/eval/ml/openMidEndingEval.h"
-#include "osl/progress/ml/newProgress.h"
+#include "osl/eval/openMidEndingEval.h"
+#include "osl/progress.h"
 
 #include <boost/program_options.hpp>
-#include <boost/scoped_ptr.hpp>
 #include <valarray>
 #include <iostream>
 
@@ -64,6 +63,7 @@ int main(int argc, char **argv)
     return 1;
   }
 
+  OslConfig::setUp();
   if (!osl::eval::ml::OpenMidEndingEval::setUp()) {
     std::cerr << "OpenMidEndingEval set up failed";
     return 1;
@@ -73,7 +73,7 @@ int main(int argc, char **argv)
     return 1;
   }
 
-  boost::scoped_ptr<gpsshogi::Eval> my_eval;
+  std::unique_ptr<gpsshogi::Eval> my_eval;
   my_eval.reset(gpsshogi::EvalFactory::newEval(eval_type));
   if (my_eval == NULL)
   {
@@ -89,7 +89,7 @@ int main(int argc, char **argv)
 
   osl::record::KisenFile kisen(kisen_filename);
   std::vector<osl::Move> moves;
-  osl::state::NumEffectState state(kisen.getInitialState());
+  osl::NumEffectState state(kisen.initialState());
   std::valarray<int> positive_position_count(my_eval->dimension());
   std::valarray<int> negative_position_count(my_eval->dimension());
   positive_position_count = 0;
@@ -106,11 +106,11 @@ int main(int argc, char **argv)
       if (record != cur_record)
       {
 	cur_record = record;
-	moves = kisen.getMoves(cur_record);
+	moves = kisen.moves(cur_record);
       }
       if (position == 0)
       {
-	state = osl::state::NumEffectState(kisen.getInitialState());
+	state = osl::NumEffectState(kisen.initialState());
 	cur_position = 0;
       }
       else
@@ -165,7 +165,7 @@ int main(int argc, char **argv)
       if (ratio < negative_ratio || ratio > positive_ratio)
       {
 	std::cout << "index " << i << " "
-		  << my_eval->findFeature(i).get<0>()
+		  << std::get<0>(my_eval->findFeature(i))
 		  << " " << ratio
 		  << " " << sum
 		  << " " << positive_position_count[i]

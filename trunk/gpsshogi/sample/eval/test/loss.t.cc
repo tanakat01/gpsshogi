@@ -2,9 +2,7 @@
  */
 #include "loss.h"
 #include "analyzer.h"
-#include "osl/misc/carray.h"
-#include "gtest/gtest.h"
-#include <iostream>
+#include <boost/test/unit_test.hpp>
 #include <iostream>
 #include <cmath>
 
@@ -14,7 +12,7 @@ typedef ValarrayUtil::valarray_t valarray_t;
 static const size_t dim = 1024;
 
 static const InstanceData make(const sparse_vector_t& selected, const sparse_vector_t& sibling,
-			       const vector<size_t>& frequency, int min_frequency)
+			       const std::vector<size_t>& frequency, int min_frequency)
 {
   sparse_vector_t  s0 = selected, s1 = sibling;
   std::sort(s0.begin(), s0.end());
@@ -26,7 +24,7 @@ static const InstanceData make(const sparse_vector_t& selected, const sparse_vec
 
 static void separation_test(double weight, double margin)
 {
-  const osl::vector<size_t> count(dim, (size_t)1);
+  const std::vector<size_t> count(dim, (size_t)1);
   const int min_count = 0;
   valarray_t w(dim);
   sparse_vector_t selected, sibling;
@@ -56,9 +54,9 @@ static void separation_test(double weight, double margin)
       = SigmoidLoss::addGradient(w, combined, gradient_naive, weight, margin);
     
     const double eps = 1e-12;
-    ASSERT_NEAR(loss, loss_naive, eps);
+    BOOST_CHECK_SMALL(loss - loss_naive, eps);
     for (size_t i=0; i<dim; ++i)
-      ASSERT_NEAR(gradient_sep[i], gradient_naive[i], eps);
+      BOOST_CHECK_SMALL(gradient_sep[i] - gradient_naive[i], eps);
   }
   // logloss
   for (int z=0; z<2; ++z)
@@ -78,13 +76,13 @@ static void separation_test(double weight, double margin)
       = LogLoss::addGradient(w, combined, gradient_naive, weight, margin);
     
     const double eps = 1e-8;
-    ASSERT_NEAR(loss, loss_naive, eps);
+    BOOST_CHECK_SMALL(loss - loss_naive, eps);
     for (size_t i=0; i<dim; ++i)
-      ASSERT_NEAR(gradient_sep[i], gradient_naive[i], eps);
+      BOOST_CHECK_SMALL(gradient_sep[i] - gradient_naive[i], eps);
   }
 }
 
-TEST(LossTest, separationTest)
+BOOST_AUTO_TEST_CASE(LossTestSeparationTest)
 {
   separation_test(1.0, 0.0);
   separation_test(200.0, 0.0);

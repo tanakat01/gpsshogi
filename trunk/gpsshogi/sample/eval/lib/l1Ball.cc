@@ -2,7 +2,7 @@
  */
 #include "l1Ball.h"
 #include "instanceData.h"
-#include "osl/stl/vector.h"
+#include <vector>
 #include <iostream>
 #include <cassert>
 #include <cmath>
@@ -23,7 +23,7 @@ L1BallBase::~L1BallBase()
 {
 }
 
-inline int pick(const gpsshogi::L1Ball::valarray_t& v, const osl::vector<int>& U) 
+inline int pick(const gpsshogi::L1Ball::valarray_t& v, const std::vector<int>& U) 
 {
   // better to use random()?
   double k[3] = { v[U.front()], v[U[U.size()/2]], v[U.back()] };
@@ -34,7 +34,7 @@ inline int pick(const gpsshogi::L1Ball::valarray_t& v, const osl::vector<int>& U
 }
 double gpsshogi::L1BallBase::findTheta(const valarray_t& v, double z)
 {
-  osl::vector<int> U(v.size()), G, L;
+  std::vector<int> U(v.size()), G, L;
   for (size_t i=0; i<v.size(); ++i)
     U[i] = i;
   double s = 0;
@@ -161,7 +161,7 @@ L1Ball::solve(valarray_t& w)
   const double initial_norm = l2norm(w);
   valarray_t best_w(w), best_w_gradient(w.size()), initial_w(w);
   valarray_t eta(w.size()), prev_sign(w.size());
-  osl::vector<int> same_signs(w.size()), sign_changes(w.size());
+  std::vector<int> same_signs(w.size()), sign_changes(w.size());
   int max_same_signs = 0;
 
   double prev_error = 0, min_error = 1e8;
@@ -242,7 +242,7 @@ L1Ball::solve(valarray_t& w)
   last_eta = eta;
 #ifdef L1BALL_VERBOSE
   // stat: large max_same_signs and #features without changes of sign indicate that we should increase eta_increment 
-  osl::vector<int>::iterator non_zero_end = std::remove(sign_changes.begin(), sign_changes.end(), 0);  
+  std::vector<int>::iterator non_zero_end = std::remove(sign_changes.begin(), sign_changes.end(), 0);  
   std::sort(sign_changes.begin(), non_zero_end);
   std::cerr << "$" << max_same_signs << '%' << sign_changes.end() - non_zero_end - std::count(&w[0], &w[0]+w.size(), 0.0);
   for (size_t i=0; i<std::min((size_t)4, sign_changes.size()); ++i)

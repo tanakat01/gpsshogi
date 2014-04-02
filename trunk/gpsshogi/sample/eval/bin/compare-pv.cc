@@ -3,19 +3,16 @@
 #include "eval/eval.h"
 #include "eval/evalFactory.h"
 
-#include "osl/state/numEffectState.h"
+#include "osl/numEffectState.h"
 #include "osl/state/historyState.h"
-#include "osl/search/shouldPromoteCut.h"
+#include "osl/move_classifier/shouldPromoteCut.h"
 #include "osl/record/kisen.h"
 #include "osl/eval/evalTraits.h"
-#include "osl/eval/ml/openMidEndingEval.h"
-#include "osl/progress/ml/newProgress.h"
+#include "osl/eval/openMidEndingEval.h"
+#include "osl/progress.h"
 #include "osl/stat/average.h"
-#include "osl/move_generator/legalMoves.h"
 
 #include <boost/program_options.hpp>
-#include <boost/scoped_ptr.hpp>
-#include <boost/foreach.hpp>
 #include <functional>
 #include <algorithm>
 #include <iostream>
@@ -23,7 +20,7 @@
 namespace po = boost::program_options;
 using namespace osl;
 
-boost::scoped_ptr<gpsshogi::Eval> my_eval;
+std::unique_ptr<gpsshogi::Eval> my_eval;
 int evaluate(const NumEffectState& src, const gpsshogi::PVVector& pv)
 {
   HistoryState state(src);
@@ -40,7 +37,7 @@ public:
   virtual ~PVCompare()
   {
   }
-  virtual void init(const NumEffectState& state, const vector<Move>&, int next) { this->state = &state; }
+  virtual void init(const NumEffectState& state, const std::vector<Move>&, int next) { this->state = &state; }
   virtual void add(const gpsshogi::PVVector& pv)=0;
   virtual void finish() {}
 };
@@ -50,7 +47,7 @@ class PassIsBetter : public PVCompare
   gpsshogi::PVVector pv_main, pv_pass;
   Move next_move;
 public:
-  void init(const NumEffectState& state, const vector<Move>& moves, int next) { 
+  void init(const NumEffectState& state, const std::vector<Move>& moves, int next) { 
     this->state = &state;
     next_move = moves[next];
     pv_main.clear(); pv_pass.clear(); 
@@ -83,7 +80,7 @@ class MoveAfterPass : public PVCompare
   gpsshogi::PVVector pv_pass;
   Move next2_move;
 public:
-  void init(const NumEffectState& state, const vector<Move>& moves, int next) { 
+  void init(const NumEffectState& state, const std::vector<Move>& moves, int next) { 
     this->state = &state;
     next2_move = Move();
     if (next+1 < (int)moves.size())
@@ -110,16 +107,16 @@ public:
 
 class EvalRange : public PVCompare
 {
-  vector<double> values;
+  std::vector<double> values;
   double selected_value;
-  CArray<stat::Average,16> best2, best10, best20, median, worst, selected;
+  CArray<Average,16> best2, best10, best20, median, worst, selected;
   Player turn;
   Move next_move;
 public:
   ~EvalRange() 
   {
   }
-  void init(const NumEffectState& state, const vector<Move>& moves, int next) 
+  void init(const NumEffectState& state, const std::vector<Move>& moves, int next) 
   { 
     this->state = &state;
     values.clear();
@@ -148,11 +145,11 @@ public:
     selected[p].add(values[0]-selected_value);
     if ((best2[0].numElements() % 1024) == 0) {
       for (int i=0; i<16; ++i) {
-	std::cout << i << ' ' << best2[i].getAverage()
-		  << ' ' << best10[i].getAverage()
-		  << ' ' << best20[i].getAverage()
-		  << ' ' << median[i].getAverage() << ' ' << worst[i].getAverage()
-		  << ' ' << selected[i].getAverage() << "\n" << std::flush;
+	std::cout << i << ' ' << best2[i].average()
+		  << ' ' << best10[i].average()
+		  << ' ' << best20[i].average()
+		  << ' ' << median[i].average() << ' ' << worst[i].average()
+		  << ' ' << selected[i].average() << "\n" << std::flush;
       }
     }
   }
@@ -160,13 +157,13 @@ public:
 
 class EqualValue : public PVCompare
 {
-  typedef vector<int> vector_t;
+  typedef std::vector<int> vector_t;
   vector_t values;
   int selected_value, cur_move;
   Player turn;
   Move next_move;
-  stat::Average mean_count, mean_order, mean_siblings, mean_legals;
-  vector<stat::Average> stage_count, stage_order, stage_siblings, stage_legals;
+  Average mean_count, mean_order, mean_siblings, mean_legals;
+  std::vector<Average> stage_count, stage_order, stage_siblings, stage_legals;
 public:
   EqualValue()
   {
@@ -178,16 +175,16 @@ public:
   }
   ~EqualValue()
   {
-    std::cout << "all eqcount " << mean_count.getAverage()
-	      << " order " << mean_order.getAverage()
-	      << " siblings " << mean_siblings.getAverage()
-	      << " legals " << mean_legals.getAverage()
+    std::cout << "all eqcount " << mean_count.average()
+	      << " order " << mean_order.average()
+	      << " siblings " << mean_siblings.average()
+	      << " legals " << mean_legals.average()
 	      << " total " << mean_count.numElements() << "\n";
     for (size_t i=0; i<stage_count.size(); ++i) {
-      std::cout << i << ' ' << stage_count[i].getAverage()
-		<< ' ' << stage_order[i].getAverage()
-		<< ' ' << stage_siblings[i].getAverage()
-		<< ' ' << stage_legals[i].getAverage()
+      std::cout << i << ' ' << stage_count[i].average()
+		<< ' ' << stage_order[i].average()
+		<< ' ' << stage_siblings[i].average()
+		<< ' ' << stage_legals[i].average()
 		<< ' ' << stage_count[i].numElements()
 		<< "\n";
     }
@@ -204,7 +201,7 @@ public:
       stage_siblings[cur_move].add(siblings);
     }
   }
-  void init(const NumEffectState& state, const vector<Move>& moves, int next) 
+  void init(const NumEffectState& state, const std::vector<Move>& moves, int next) 
   { 
     this->state = &state;
     values.clear();
@@ -212,7 +209,7 @@ public:
     cur_move = next;
     next_move = moves[next];
     MoveVector all;
-    LegalMoves::generate(state, all);
+    state.generateLegal(all);
     mean_legals.add(all.size());
     if (cur_move < (int)stage_legals.size())
       stage_legals[cur_move].add(all.size());
@@ -289,7 +286,7 @@ int main(int argc, char **argv)
     {
       pv_filenames = vm["pv-file"].as<std::vector<std::string> >();
       std::cerr << "file(s):";
-      BOOST_FOREACH(std::string file, pv_filenames)
+      for (std::string file: pv_filenames)
 	std::cerr << ' ' << file;
       std::cerr << "\n";
     }
@@ -307,6 +304,7 @@ int main(int argc, char **argv)
     return 1;
   }
 
+  OslConfig::setUp();
   if (!osl::eval::ml::OpenMidEndingEval::setUp()) {
     std::cerr << "OpenMidEndingEval set up failed";
     // fall through as this might not be fatal depending on eval type used
@@ -326,7 +324,7 @@ int main(int argc, char **argv)
 
   osl::record::KisenFile kisen(kisen_filename);
 
-  boost::scoped_ptr<PVCompare> compare;
+  std::unique_ptr<PVCompare> compare;
   if (predicate_name == "pass_is_better")
   {
     compare.reset(new PassIsBetter);
@@ -349,8 +347,8 @@ int main(int argc, char **argv)
     return 1;
   }
 
-  osl::vector<osl::Move> moves;
-  osl::state::NumEffectState state(kisen.getInitialState());
+  std::vector<osl::Move> moves;
+  osl::NumEffectState state(kisen.initialState());
   size_t num_processed = 0;
   for (size_t i = 0; i < pv_filenames.size(); ++i)
   {
@@ -363,9 +361,9 @@ int main(int argc, char **argv)
       if (record != cur_record)
       {
 	cur_record = record;
-	moves = kisen.getMoves(cur_record);
+	moves = kisen.moves(cur_record);
 	cur_position = 0;
-	state = NumEffectState(kisen.getInitialState());
+	state = NumEffectState(kisen.initialState());
 	if (record < 0)
 	{
 	  continue;

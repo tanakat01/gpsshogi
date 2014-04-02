@@ -1,9 +1,7 @@
 #ifndef GPSSHOGI_SAMPLE_VIEWER_KIFUFILE_H
 #define GPSSHOGI_SAMPLE_VIEWER_KIFUFILE_H
 #include <qstring.h>
-#include "osl/state/simpleState.h"
-#include "osl/stl/vector.h"
-#include "osl/misc/carray.h"
+#include "osl/numEffectState.h"
 #include "osl/record/searchInfo.h"
 #include "osl/record/record.h"
 
@@ -13,15 +11,15 @@ public:
   virtual KifuFile *nextFile() const = 0;
   virtual KifuFile *prevFile() const = 0;
   virtual ~KifuFile() {}
-  const osl::state::SimpleState &getInitialState() {
+  const osl::SimpleState &getInitialState() {
     loadData();
     return state;
   }
-  const osl::stl::vector<osl::Move> &getMoves() {
+  const std::vector<osl::Move> &getMoves() {
     loadData();
     return moves;
   }
-  const osl::stl::vector<int> &getTime() {
+  const std::vector<int> &getTime() {
     loadData();
     return time;
   }
@@ -29,15 +27,15 @@ public:
     loadData();
     return playerName[playerToIndex(player)];
   }
-  const osl::stl::vector<QString> &getComments() {
+  const std::vector<QString> &getComments() {
     loadData();
     return comments;
   }
-  const osl::stl::vector<osl::record::SearchInfo> &getSearchInfo() {
+  const std::vector<osl::record::SearchInfo> &getSearchInfo() {
     loadData();
     return searchInfo;
   }
-  const osl::vector<QString>& getInitialComment() const 
+  const std::vector<QString>& getInitialComment() const 
   {  
     return initial_comment; 
   }
@@ -50,13 +48,13 @@ protected:
   KifuFile(QString f) : filename(f), year(0) {}
 
   QString filename;
-  osl::misc::CArray<QString,2> playerName;
-  osl::state::SimpleState state;
-  osl::stl::vector<osl::Move> moves;
-  osl::stl::vector<int> time;
-  osl::stl::vector<QString> comments;
-  osl::stl::vector<osl::record::SearchInfo> searchInfo;
-  osl::vector<QString> initial_comment;
+  osl::CArray<QString,2> playerName;
+  osl::SimpleState state;
+  std::vector<osl::Move> moves;
+  std::vector<int> time;
+  std::vector<QString> comments;
+  std::vector<osl::record::SearchInfo> searchInfo;
+  std::vector<QString> initial_comment;
   int year;
 };
 

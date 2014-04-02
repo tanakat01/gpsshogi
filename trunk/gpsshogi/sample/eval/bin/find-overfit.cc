@@ -3,14 +3,13 @@
 #include "quiesce.h"
 #include "eval/eval.h"
 #include "eval/evalFactory.h"
-#include "osl/state/numEffectState.h"
+#include "osl/numEffectState.h"
 #include "osl/record/kisen.h"
-#include "osl/eval/ml/openMidEndingEval.h"
-#include "osl/progress/ml/newProgress.h"
-#include "osl/stl/hash_set.h"
+#include "osl/eval/openMidEndingEval.h"
+#include "osl/progress.h"
 
 #include <boost/program_options.hpp>
-#include <boost/scoped_ptr.hpp>
+#include <unordered_set>
 #include <valarray>
 #include <iostream>
 
@@ -61,6 +60,8 @@ int main(int argc, char **argv)
     return 1;
   }
 
+  OslConfig::setUp();
+
   if (!osl::eval::ml::OpenMidEndingEval::setUp()) {
     std::cerr << "OpenMidEndingEval set up failed";
     return 1;
@@ -70,7 +71,7 @@ int main(int argc, char **argv)
     return 1;
   }
 
-  boost::scoped_ptr<gpsshogi::Eval> my_eval;
+  std::unique_ptr<gpsshogi::Eval> my_eval;
   my_eval.reset(gpsshogi::EvalFactory::newEval(eval_type));
   if (my_eval == NULL)
   {
@@ -86,9 +87,9 @@ int main(int argc, char **argv)
 
   osl::record::KisenFile kisen(kisen_filename);
   std::vector<osl::Move> moves;
-  osl::state::NumEffectState state(kisen.getInitialState());
+  osl::NumEffectState state(kisen.initialState());
 
-  osl::stl::hash_set<int> watch_indices;
+  std::unordered_set<int> watch_indices;
   {
     std::valarray<double> tmp(my_eval->dimension());
     my_eval->saveWeight(&tmp[0]);
@@ -125,11 +126,11 @@ int main(int argc, char **argv)
       if (record != cur_record)
       {
 	cur_record = record;
-	moves = kisen.getMoves(cur_record);
+	moves = kisen.moves(cur_record);
       }
       if (position == 0)
       {
-	state = osl::state::NumEffectState(kisen.getInitialState());
+	state = osl::NumEffectState(kisen.initialState());
 	cur_position = 0;
       }
       else
@@ -142,7 +143,7 @@ int main(int argc, char **argv)
       }
       gpsshogi::PVVector pv;
       gpsshogi::MoveData data;
-      hash_set<int> found_features;
+      std::unordered_set<int> found_features;
       while (pr.readPv(pv))
       {
 	osl::NumEffectState current_state(state);
@@ -151,7 +152,7 @@ int main(int argc, char **argv)
 	  current_state.makeMove(pv[j]);
 	}
 	const int& value = data.value;
-	const vector<std::pair<int, double> >& diffs = data.diffs;
+	const auto& diffs = data.diffs;
 	my_eval->features(current_state, data);
 	for (size_t j = 0; j < diffs.size(); ++j)
 	{
@@ -164,7 +165,7 @@ int main(int argc, char **argv)
 	}
 	const Move first_move = pv[0];
 	data.clear();
-	for (hash_set<int>::const_iterator it = found_features.begin();
+	for (auto it = found_features.begin();
 	     it != found_features.end();
 	     ++it)
 	{
@@ -200,12 +201,11 @@ int main(int argc, char **argv)
     }
   }
 
-  for (hash_set<int>::const_iterator it = watch_indices.begin();
-       it != watch_indices.end(); ++it)
+  for (auto it = watch_indices.begin(); it != watch_indices.end(); ++it)
   {
     std::cout << "Index: " << *it
 	      << " "
-	      << my_eval->findFeature(*it).get<0>()
+	      << std::get<0>(my_eval->findFeature(*it))
 	      << " Original count: " << original_count[*it]
 	      << " Cleared count: " << new_count[*it] << std::endl;
   }

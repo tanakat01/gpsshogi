@@ -7,8 +7,8 @@
 #include "timeCondition.h"
 #include <boost/asio/deadline_timer.hpp>
 #include <boost/ptr_container/ptr_vector.hpp>
-#include <boost/thread/thread.hpp>
-#include <boost/function/function1.hpp>
+#include <thread>
+#include <functional>
 #include <fstream>
 namespace gpsshogi
 {
@@ -17,14 +17,14 @@ namespace gpsshogi
   {
     boost::asio::io_service slave_io, search_io;
     boost::asio::deadline_timer timer;
-    boost::scoped_ptr<UpStream> upstream;
+    std::unique_ptr<UpStream> upstream;
     SlaveManager manager;
-    boost::scoped_ptr<boost::asio::io_service::work> work_u, work_c;
-    boost::ptr_vector<boost::thread> threads;
-    std::map<int,boost::function<void(void)> > stop_handler;
+    std::unique_ptr<boost::asio::io_service::work> work_u, work_c;
+    boost::ptr_vector<std::thread> threads;
+    std::map<int,std::function<void(void)> > stop_handler;
     int expected_slaves, parallel_io;
-    boost::scoped_ptr<std::ostream> log_file, log_file_in_game;
-    boost::scoped_ptr<SearchTree> tree;
+    std::unique_ptr<std::ostream> log_file, log_file_in_game;
+    std::unique_ptr<SearchTree> tree;
     int last_position;
     volatile bool quitting;
   public:
@@ -57,10 +57,10 @@ namespace gpsshogi
     void prepareQuit();
     void handleTimer(const boost::system::error_code& ec);
   private:
-    boost::function<void(void)> 
+    std::function<void(void)> 
     assignGo(int id, const std::string& position, 
-	     boost::function<void(std::string)> progress,
-	     boost::function<void(std::string)> finish,
+	     std::function<void(std::string)> progress,
+	     std::function<void(std::string)> finish,
 	     const TimeCondition& seconds);
   };
 }

@@ -127,13 +127,13 @@ void DualEvaluationDialog::hideEvent(QHideEvent *event)
 }
 
 void DualEvaluationDialog::
-setInfo(const osl::stl::vector<osl::record::SearchInfo>& info)
+setInfo(const std::vector<osl::record::SearchInfo>& info)
 {
   graph->setInfo(info);
 }
 
 void DualEvaluationDialog::
-setRawValues(const osl::vector<int>& eval, const osl::vector<double>& progress)
+setRawValues(const std::vector<int>& eval, const std::vector<double>& progress)
 {
   graph->setRawValues(eval, progress);
 }

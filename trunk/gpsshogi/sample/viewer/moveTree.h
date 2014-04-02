@@ -1,6 +1,6 @@
 #ifndef _MOVE_TREE_H
 #define _MOVE_TREE_H
-#include "osl/move.h"
+#include "osl/basic_type.h"
 #include <QTreeWidget>
 
 class MoveTreeItem;

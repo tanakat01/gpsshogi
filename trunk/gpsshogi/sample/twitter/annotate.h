@@ -7,9 +7,8 @@
 
 #include "osl/annotate/facade.h"
 #include "osl/record/ki2.h"
-#include "osl/record/psn.h"
 #include "osl/record/kanjiCode.h"
-#include <boost/lexical_cast.hpp>
+#include "osl/usi.h"
 #include <sstream>
 
 void explain(const osl::NumEffectState& state, const osl::annotate::AnalysesResult& shared,
@@ -46,9 +45,9 @@ void explain(const osl::NumEffectState& state, const osl::annotate::AnalysesResu
   {
     japanese_euc += (state.turn() == BLACK) ? K_WHITE : K_BLACK;
     japanese_euc += K_KING;
-    japanese_euc += "は"+record::ki2::show(shared.checkmate_move, state)+"(以下)詰み． ";
+    japanese_euc += "は"+ki2::show(shared.checkmate_move, state)+"(以下)詰み． ";
     english += (state.turn() == BLACK) ? "Sente" : "Gote";
-    english += " wins by checkmate (" + record::psn::showXP(shared.checkmate_move) + ").  ";
+    english += " wins by checkmate (" + psn::showXP(shared.checkmate_move) + ").  ";
   }
   // threatmate
   if (shared.threatmate != True
@@ -81,9 +80,9 @@ void explain(const osl::NumEffectState& state, const osl::annotate::AnalysesResu
     }
     japanese_euc += (state.turn() == BLACK) ? K_BLACK : K_WHITE;
     japanese_euc += K_KING "は";
-    japanese_euc += record::ki2::show(shared.threatmate_move, state) + "(以下)の詰めろ． ";
+    japanese_euc += ki2::show(shared.threatmate_move, state) + "(以下)の詰めろ． ";
     english += (state.turn() == BLACK) ? "Sente" : "Gote";
-    english += " is in threatmate (" + record::psn::showXP(shared.threatmate_move) + ").  ";
+    english += " is in threatmate (" + psn::showXP(shared.threatmate_move) + ").  ";
   }
   // checkmate for capture
   if (shared.checkmate_for_capture.checkmate_count)
@@ -181,7 +180,7 @@ void explain(const osl::NumEffectState& state, const osl::annotate::AnalysesResu
   }
   if (! shared.vision.pv.empty())
   {
-    const vector<Move>& pv = shared.vision.pv;
+    const auto& pv = shared.vision.pv;
     japanese_euc += "次の狙いはたぶん";
     english += "Threat to ";
     english += ((state.turn() == BLACK) ? "Sente: " : "Gote: ");
@@ -189,18 +188,18 @@ void explain(const osl::NumEffectState& state, const osl::annotate::AnalysesResu
     s.changeTurn();
     for (size_t i=0; i<std::min(pv.size(), (size_t)3); ++i) {
       if (i == 0)
-	japanese_euc += record::ki2::show(pv[i], s);
+	japanese_euc += ki2::show(pv[i], s);
       else
-	japanese_euc += record::ki2::show(pv[i], s, pv[i-1]);
-      english += record::psn::showXP(pv[i])+' ';
+	japanese_euc += ki2::show(pv[i], s, pv[i-1]);
+      english += psn::showXP(pv[i])+' ';
       s.makeMove(pv[i]);
     }
-    japanese_euc += "("+boost::lexical_cast<std::string>(shared.vision.cur_eval);
+    japanese_euc += "("+std::to_string(shared.vision.cur_eval);
     japanese_euc += " → ";
-    japanese_euc += boost::lexical_cast<std::string>(shared.vision.eval)+"). "; 
-    english += "("+boost::lexical_cast<std::string>(shared.vision.cur_eval); 
+    japanese_euc += std::to_string(shared.vision.eval)+"). "; 
+    english += "("+std::to_string(shared.vision.cur_eval); 
     english += " -> ";
-    english += boost::lexical_cast<std::string>(shared.vision.eval)+").  "; 
+    english += std::to_string(shared.vision.eval)+").  "; 
   }
 }
 

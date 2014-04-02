@@ -4,7 +4,7 @@
 #include "osl/move_classifier/moveAdaptor.h"
 #include "osl/move_classifier/check_.h"
 #include "osl/eval/see.h"
-#include "osl/eval/ml/minorPiece.h" // todo
+#include "osl/eval/minorPiece.h" // todo
 using namespace osl::move_classifier;
 
 gpsshogi::

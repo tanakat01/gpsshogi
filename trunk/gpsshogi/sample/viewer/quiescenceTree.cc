@@ -2,7 +2,6 @@
 
 #include "osl/search/simpleHashRecord.h"
 #include "osl/search/simpleHashTable.h"
-#include "osl/move_generator/legalMoves.h"
 
 #include "gpsshogi/gui/util.h"
 
@@ -22,7 +21,7 @@ static bool hasChildAfterMove(const osl::SimpleState& state,
   osl::NumEffectState child_state(state);
   child_state.makeMove(move);
   osl::MoveVector moves;
-  osl::LegalMoves::generate(child_state, moves);
+  child_state.generateLegal(moves);
   for (size_t i=0; i<moves.size(); ++i)
     if (table.find(child_key.newHashWithMove(moves[i])))
       return true;
@@ -151,7 +150,7 @@ void QuiescenceItem::setNextMove()
     osl::NumEffectState state(tree->initialState());
     for (size_t i=0; i<history.size(); ++i)
       state.makeMove(history[i]);
-    osl::move_generator::LegalMoves::generate(state, moves);
+    state.generateLegal(moves);
   
     const osl::HashKey key(state);
 
@@ -232,7 +231,7 @@ void QuiescenceTree::addItem(int depth, QuiescenceItem *parent,
   const osl::search::QuiescenceRecord& qrecord = record->qrecord;
   osl::MoveVector moves;
   osl::NumEffectState initial(initial_state);
-  osl::LegalMoves::generate(initial, moves);
+  initial.generateLegal(moves);
 
   for (size_t i = 0; i < moves.size(); i++)
   {

@@ -1,12 +1,12 @@
 #include "kifuAnalyzer.h"
 #include "searchMonitor.h"
+#include "gpsshogi/gui/util.h"
 #include "osl/sennichite.h"
 #include "osl/search/simpleHashRecord.h"
 #include "osl/search/fixedEval.h"
 #include "osl/search/simpleHashTable.h"
-#include "osl/state/numEffectState.h"
-#include "osl/eval/ml/openMidEndingEval.h"
-#include "gpsshogi/gui/util.h"
+#include "osl/numEffectState.h"
+#include "osl/eval/openMidEndingEval.h"
 
 #include <QThread>
 #include <QLabel>
@@ -21,7 +21,7 @@ class EvaluationGraph : public QWidget
 {
 public:
   EvaluationGraph(QWidget *parent = 0);
-  void setResult(const osl::stl::vector<Result>& r) {
+  void setResult(const std::vector<Result>& r) {
     result = r;
     update();
   }
@@ -31,7 +31,7 @@ public:
 protected:
   void paintEvent(QPaintEvent *);
 private:
-  osl::stl::vector<Result> result;
+  std::vector<Result> result;
 };
 
 EvaluationGraph::EvaluationGraph(QWidget *parent)
@@ -111,8 +111,8 @@ bool AnalyzeItem::operator<(const QTreeWidgetItem& other) const
 class AnalyzeThread : public QThread
 {
 public:
-  AnalyzeThread(KifuAnalyzer *w, const osl::state::SimpleState &s,
-                const osl::stl::vector<osl::Move> &ms) : widget(w), moves(ms)
+  AnalyzeThread(KifuAnalyzer *w, const osl::SimpleState &s,
+                const std::vector<osl::Move> &ms) : widget(w), moves(ms)
   {
     player.reset(new osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer());
     player->setDepthLimit(1200, 400, 200);
@@ -139,14 +139,14 @@ public:
   }
 private:
   KifuAnalyzer *widget;
-  const osl::stl::vector<osl::Move> moves;
-  boost::scoped_ptr<osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer> player;
-  boost::scoped_ptr<osl::game_playing::GameState> game_state;
-  boost::shared_ptr<ViewerSearchMonitor> monitor;
+  const std::vector<osl::Move> moves;
+  std::unique_ptr<osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer> player;
+  std::unique_ptr<osl::game_playing::GameState> game_state;
+  std::shared_ptr<ViewerSearchMonitor> monitor;
 };
 
-KifuAnalyzer::KifuAnalyzer(const osl::state::SimpleState &state,
-			   const osl::stl::vector<osl::Move> &moves,
+KifuAnalyzer::KifuAnalyzer(const osl::SimpleState &state,
+			   const std::vector<osl::Move> &moves,
 			   QWidget *parent)
   : QDialog(parent), search(true)
 {
@@ -161,7 +161,7 @@ KifuAnalyzer::KifuAnalyzer(const osl::state::SimpleState &state,
                                          "Value" <<
                                          "Depth" <<
                                          "PV");
-  osl::state::NumEffectState estate(state);
+  osl::NumEffectState estate(state);
   osl::eval::ml::OpenMidEndingEval eval(estate);
   graph = new EvaluationGraph(tab);
   pawnValue = eval.captureValue(osl::newPtypeO(osl::WHITE, osl::PAWN)) / 2;
@@ -197,7 +197,7 @@ void KifuAnalyzer::addResult(const osl::Move move,
   const osl::HashKey key(state.state());
   const osl::search::SimpleHashRecord *record = table.find(key);
 
-  osl::container::MoveVector moves;
+  osl::MoveVector moves;
   if (record)
   {
     int value = record->hasLowerBound(0) ? record->lowerBound()  * 100L / pawnValue :
