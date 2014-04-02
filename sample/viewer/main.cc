@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 #include "gpsshogi/revision.h"
 #include "osl/oslConfig.h"
+#include "osl/search/usiProxy.h"
 #include <qapplication.h>
 #include <QLibraryInfo>
 #include <QLocale>
@@ -37,5 +38,6 @@ int main(int argc, char **argv)
   MainWindow mainWin;
   mainWin.show();
   osl::OslConfig::setUp();
+  osl::search::UsiProxy::setUp("", {"setoption name OwnBook value false"});
   return app.exec();
 }

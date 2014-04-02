@@ -10,7 +10,7 @@ all: libtcpcluster.a
 CC = $(CXX)
 
 OBJS = slaveManager.o coordinator.o usiSlave.o usiServer.o usiStatus.o \
-  interimReport.o searchTree.o searchNode.o logging.o upStream.o csaServer.o \
+  searchTree.o searchNode.o logging.o upStream.o csaServer.o \
   inaniwa.o
 SRCS = $(OBJS:.o=.cc)
 

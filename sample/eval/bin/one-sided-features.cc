@@ -63,6 +63,7 @@ int main(int argc, char **argv)
     return 1;
   }
 
+  OslConfig::setUp();
   if (!osl::eval::ml::OpenMidEndingEval::setUp()) {
     std::cerr << "OpenMidEndingEval set up failed";
     return 1;

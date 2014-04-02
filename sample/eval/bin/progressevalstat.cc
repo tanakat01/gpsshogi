@@ -12,6 +12,7 @@ using namespace std;
 int main(int argc, char **argv) {
   if (argc <= 1)
     return 1;
+  osl::OslConfig::setUp();
   std::string filename = osl::OslConfig::home()+"/data/progresseval.txt";
   osl::eval::ProgressEval::setUp(filename.c_str());
   gpsshogi::StableProgressEval eval;

@@ -145,6 +145,8 @@ int main(int argc, char **argv)
     return 0;
   }
 
+  OslConfig::setUp();
+
   std::unique_ptr<gpsshogi::Eval>
     eval(gpsshogi::EvalFactory::newEval(eval_type));
   if (eval == NULL)
@@ -154,6 +156,7 @@ int main(int argc, char **argv)
   }
   if (! eval->load(initial_value.c_str()))
     std::cerr << "load failed " << initial_value << "\n";
+
   if (!osl::eval::ml::OpenMidEndingEval::setUp()) {
     std::cerr << "OpenMidEndingEval set up failed";
     // fall through as this might not be fatal depending on eval type used
