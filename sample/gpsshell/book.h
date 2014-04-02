@@ -1,9 +1,9 @@
 #ifndef _GPS_GPSSHELL_BOOK_H
 #define _GPS_GPSSHELL_BOOK_H
 
-#include "osl/state/simpleState.h"
-#include "osl/record/opening/openingBook.h"
-#include <boost/shared_ptr.hpp>
+#include "osl/numEffectState.h"
+#include "osl/book/openingBook.h"
+#include <memory>
 #include <string>
 #include <cmath>
 
@@ -11,16 +11,16 @@
   {
     class WMoveStats;
 
-    typedef std::vector<osl::record::opening::WMove> WMoveContainer;
+    typedef std::vector<osl::book::WMove> WMoveContainer;
     typedef std::vector<WMoveStats> WMoveStatsContainer;
     
     class Book
     {
-      boost::shared_ptr<osl::record::opening::WeightedBook> the_book;
+      std::shared_ptr<osl::book::WeightedBook> the_book;
     public:
       Book(const std::string& filename)
       {
-        the_book.reset(new osl::record::opening::WeightedBook(filename.c_str()));
+        the_book.reset(new osl::book::WeightedBook(filename.c_str()));
       }
       /**
        * Find a state index for a state. The moves from the initial position
@@ -31,7 +31,7 @@
        * @return state index; if it is not found, return -1.
        */
       int getStateIndex(const osl::SimpleState& state, 
-                        const osl::vector<osl::Move>& moves) const;
+                        const std::vector<osl::Move>& moves) const;
       /**
        * Show a state in the book.
        *
@@ -41,7 +41,7 @@
        *        next states. 
        */
       void showState(const osl::SimpleState& state, 
-                     const osl::vector<osl::Move>& moves,
+                     const std::vector<osl::Move>& moves,
                      int max_count) const;
       /**
        * Return wmoves in the book from a state. The wmoves are sorted by a
@@ -51,7 +51,7 @@
        * @param moves moves from the initial position to the state
        */
       WMoveContainer getMoves(const osl::SimpleState& state, 
-                              const osl::vector<osl::Move>& moves) const;
+                              const std::vector<osl::Move>& moves) const;
       /**
        * Return an array of WMoveStats in the book from a state. The items
        * are sorted by weight and wins (desc).
@@ -60,11 +60,11 @@
        * @param moves moves from the initial position to the state
        */
       WMoveStatsContainer getWMoveStats(const osl::SimpleState& state, 
-                                        const osl::vector<osl::Move>& moves) const;
+                                        const std::vector<osl::Move>& moves) const;
       /**
        * Return a WeightedBook object.
        */
-      const boost::shared_ptr<osl::record::opening::WeightedBook> getWeightedBook() const
+      const std::shared_ptr<osl::book::WeightedBook> getWeightedBook() const
       {
         return the_book;
       }
@@ -73,12 +73,12 @@
 
     class WMoveStats
     {
-      osl::record::opening::WMove wmove;
+      osl::book::WMove wmove;
       int black_wins;
       int white_wins;    
 
     public:
-      WMoveStats(const osl::record::opening::WMove& wmove,
+      WMoveStats(const osl::book::WMove& wmove,
                  const int black_wins,
                  const int white_wins)
         : wmove(wmove),
@@ -86,17 +86,17 @@
           white_wins(white_wins)
       {} 
 
-      const osl::record::opening::WMove& getWmove() const { return wmove; } 
+      const osl::book::WMove& getWmove() const { return wmove; } 
       int blackWins() const { return black_wins; }
       int whiteWins() const { return white_wins; }
       int trials() const { return black_wins + white_wins; }
       double nwins() const
       {
-        return (wmove.getMove().player() == osl::BLACK ? black_wins : white_wins);
+        return (wmove.move.player() == osl::BLACK ? black_wins : white_wins);
       }
       double nlosses() const
       {
-        return (wmove.getMove().player() == osl::BLACK ? white_wins : black_wins);
+        return (wmove.move.player() == osl::BLACK ? white_wins : black_wins);
       }
       double winRate() const
       {
@@ -113,7 +113,7 @@
     {
       bool operator()(const WMoveStats& l, const WMoveStats& r) const 
       {
-        return l.getWmove().getWeight() > r.getWmove().getWeight();
+        return l.getWmove().weight > r.getWmove().weight;
       }
     };
 
@@ -135,7 +135,7 @@
     struct VisitState
     {
       int state_index;
-      osl::vector<osl::Move> moves;
+      std::vector<osl::Move> moves;
       
       explicit VisitState(const int state_index) 
         : state_index(state_index)

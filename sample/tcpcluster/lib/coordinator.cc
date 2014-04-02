@@ -4,10 +4,9 @@
 #include "searchTree.h"
 #include "usiServer.h"
 #include "logging.h"
+#include "osl/oslConfig.h"
 #include <boost/filesystem/operations.hpp>
-#include <boost/thread/thread.hpp>
-#include <boost/bind/bind.hpp>
-#include <boost/foreach.hpp>
+#include <thread>
 #include <iostream>
 
 static const boost::posix_time::time_duration msec100
@@ -28,6 +27,11 @@ Coordinator(UpStream *u, int e, int p, const std::string& udp_dst,
     log_file(new std::ofstream("cluster.log", std::ios::app)),
     last_position(-1), quitting(false)
 {
+  osl::OslConfig::setUp();
+  osl::search::InterimReport::info = [](std::string msg) { Logging::info(msg); };
+  osl::search::InterimReport::warn = [](std::string msg) { Logging::warn(msg); };
+  osl::search::InterimReport::error = [](std::string msg) { Logging::error(msg); };
+
   if (slave_log_dir != "")
     boost::filesystem::create_directory(slave_log_dir);
   
@@ -37,7 +41,8 @@ Coordinator(UpStream *u, int e, int p, const std::string& udp_dst,
   if (udp_dst != "")
     Logging::startUdpLogging(udp_dst, slave_io);
   Logging::enableSlaveUdp(slave_udp);
-  timer.async_wait(boost::bind(&Coordinator::handleTimer, this, _1));
+  timer.async_wait(
+    [=](boost::system::error_code ec){this->handleTimer(ec);});
 }
 
 gpsshogi::Coordinator::
@@ -56,7 +61,7 @@ start()
 
   for (int i=1; i<parallel_io; ++i)
     threads.push_back
-      (new boost::thread(boost::bind(&boost::asio::io_service::run, &slave_io)));
+      (new std::thread([=]() { slave_io.run(); }));
   search_io.run();
   Logging::quit();
 }
@@ -83,7 +88,7 @@ void gpsshogi::Coordinator::prepareQuit()
   timer.cancel();
   work_c.reset();
   manager.prepareQuit();
-  BOOST_FOREACH(boost::thread& thread, threads)
+  for (std::thread& thread: threads)
     thread.join();
   work_u.reset();
 }
@@ -96,14 +101,14 @@ handleTimer(const boost::system::error_code& ec)
   if (ec) {
     Logging::error("%timer! " + ec.message());
     timer.expires_at(timer.expires_at() + poll_interval);
-    timer.async_wait(boost::bind(&Coordinator::handleTimer, this, _1));
+    timer.async_wait([this](boost::system::error_code ec){ this->handleTimer(ec);});
     return;
   }
   if (tree)
     tree->periodic();
   manager.periodic();
   timer.expires_at(timer.expires_at() + poll_interval);
-  timer.async_wait(boost::bind(&Coordinator::handleTimer, this, _1));
+  timer.async_wait([this](boost::system::error_code ec){ this->handleTimer(ec);});
 }
 
 void gpsshogi::Coordinator::
@@ -147,10 +152,10 @@ handleGoMate(int id, std::string position, int millisec)
     return;
   }
   assert(slaves[0]);
-  slaves[0]->goMate(id, position, millisec, boost::bind
-		     (&Coordinator::mateResult, this, id, _1));
+  slaves[0]->goMate(id, position, millisec, 
+		    [=](std::string msg){ this->mateResult(id, msg); });
   stop_handler[id]
-    = boost::bind(&UsiSlave::stop, slaves[0].get(), id);
+    = std::bind(&UsiSlave::stop, slaves[0].get(), id);
 }
 void gpsshogi::Coordinator::
 mateResult(int position_id, std::string msg)
@@ -171,10 +176,9 @@ handleGo(int id, std::string position, int millisec)
   seconds.byoyomi_msec = millisec;
   stop_handler[id]
     = assignGo(id, position, 
-	       boost::bind(&UpStream::outputSearchProgress,
-			   upstream.get(), id, _1),
-	       boost::bind(&Coordinator::searchResult,
-			   this, id, _1), seconds);
+	       [=](std::string s){ upstream->outputSearchProgress(id, s); },
+	       [=](std::string s){ this->searchResult(id, s); },
+	       seconds);
   Logging::udpLine("go id " + to_s(id) + " msec " + to_s(millisec)
 		   + " " + position);
 }
@@ -200,24 +204,23 @@ handleGoInGame(int id, std::string position, const TimeCondition& seconds)
   
   stop_handler[id]
     = assignGo(id, position, 
-	       boost::bind(&UpStream::outputSearchProgress,
-			   upstream.get(), id, _1),
-	       boost::bind(&Coordinator::searchResult,this, id, _1),
+	       [=](std::string msg){ upstream->outputSearchProgress(id, msg); },
+	       [=](std::string msg){ this->searchResult(id, msg); },
 	       seconds);
   Logging::udpLine(msg);
 }
 
-boost::function<void(void)> gpsshogi::Coordinator::
+std::function<void(void)> gpsshogi::Coordinator::
 assignGo(int id, const std::string& position, 
-	 boost::function<void(std::string)> progress,
-	 boost::function<void(std::string)> finish,
+	 std::function<void(std::string)> progress,
+	 std::function<void(std::string)> finish,
 	 const TimeCondition& seconds)
 {
   if (! tree)
     tree.reset(new SearchTree(search_io));
   last_position = id;
   std::vector<UsiSlavePtr> slaves = manager.idleSlavesInQueue();
-  BOOST_FOREACH(UsiSlavePtr p, slaves)
+  for (UsiSlavePtr p: slaves)
     p->send("echo ping new position id "+to_s(id)+" "+position);
   Logging::udpLine("info start new master position "+position);
   return tree->go(id, position, manager.slavesEstimated(), slaves,

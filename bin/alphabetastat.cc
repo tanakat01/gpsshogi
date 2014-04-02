@@ -3,6 +3,7 @@
 #include "osl/search/alphaBeta2.h"
 #include "osl/search/alphaBeta3.h"
 #include "osl/search/alphaBeta4.h"
+#include "osl/search/usiProxy.h"
 #include "osl/search/searchRecorder.h"
 #include "osl/search/simpleHashTable.h"
 #include "osl/search/simpleHashRecord.h"
@@ -10,12 +11,11 @@
 #include "osl/misc/perfmon.h"
 #include "osl/record/kanjiPrint.h"
 #include "osl/record/csaRecord.h"
-#include "osl/record/csa.h"
 #include "osl/record/kakinoki.h"
 #include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/pieceEval.h"
 #include "osl/eval/progressEval.h"
-#include "osl/progress/ml/newProgress.h"
+#include "osl/progress.h"
 #include "osl/moveLogProb.h"
 #include "osl/misc/log/htmlPerformanceLog.h"
 #include "osl/misc/log/textPerformanceLog.h"
@@ -43,11 +43,12 @@ int seconds;
 int verbose = 2;
 bool show_pv = false;
 unsigned int multi_pv;
-boost::scoped_ptr<misc::log::PerformanceLog> logger;
+std::unique_ptr<misc::log::PerformanceLog> logger;
 int main(int argc, char **argv)
 {
   OslConfig::setVerbose(true);
   OslConfig::showOslHome();
+  OslConfig::setUp();
 
   std::string html_filename;
 
@@ -115,9 +116,16 @@ int main(int argc, char **argv)
 #endif
   const bool use_alphabeta3 = (eval_options.eval_type == "test3");
   const bool use_alphabeta4 = (eval_options.eval_type == "test4");
+  const bool use_usiproxy = (eval_options.eval_type == "usi");
   const bool use_test_eval = (eval_options.eval_type == "test");
+  if (use_usiproxy) {
+    if (!eval_options.eval_filename.empty() || !eval_options.progress_filename.empty())
+      throw std::logic_error("usi proxy has its own data file");
+    if (eval_options.usi_proxy != "")
+      search::UsiProxy::setUp(eval_options.usi_proxy);
+  }
 
-  if (use_test_eval || use_alphabeta3 || use_alphabeta4)
+  if (use_test_eval || use_alphabeta3 || use_alphabeta4 || use_usiproxy)
   {
     const bool load_success 
       = eval_options.eval_filename.empty() 
@@ -174,8 +182,10 @@ int main(int argc, char **argv)
 #ifndef MINIMAL
     if (use_alphabeta3)
       processFile<AlphaBeta3>(filename);
-    if (use_alphabeta4)
+    else if (use_alphabeta4)
       processFile<AlphaBeta4>(filename);
+    else if (use_usiproxy) 
+      processFile<search::UsiProxy>(filename);
     else if (use_test_eval)
 #endif
       processFile<AlphaBeta2OpenMidEndingEval>(filename);
@@ -193,10 +203,10 @@ void showPVWithMove(const char *name, const Move move, const MoveWithComment& pv
     std::cout << "' " << name << "\t" << pv.value << "\t";
   else
     std::cout << "\t";
-  std::cout << record::csa::show(move) << " ";
+  std::cout << csa::show(move) << " ";
   for (size_t i = 0; i < pv.moves.size(); ++i)
   {
-    std::cout << record::csa::show(pv.moves[i]) << " ";
+    std::cout << csa::show(pv.moves[i]) << " ";
   }
   std::cout << std::endl;
 }
@@ -212,10 +222,10 @@ void showPVWithMove(const char *name, const SimpleHashTable &table,
     std::cout << "' " << name << "\t" << record->lowerBound() << "\t";
   else
     std::cout << "\t";
-  std::cout << record::csa::show(move) << " ";
+  std::cout << csa::show(move) << " ";
   for (size_t i = 0; i < pv.size(); ++i)
   {
-    std::cout << record::csa::show(pv[i]) << " "; 
+    std::cout << csa::show(pv[i]) << " "; 
   }
   std::cout << std::endl;
 }
@@ -245,16 +255,16 @@ void processFile(const char *filename)
   if (std::string(filename).rfind(".kif") == std::string(filename).size()-4)
   {
     KakinokiFile file(filename);
-    sstate.copyFrom(NumEffectState(file.getInitialState()));
-    r = file.getRecord();
+    sstate.copyFrom(NumEffectState(file.initialState()));
+    r = file.load();
   }
   else
   {
     CsaFile file(filename);
-    sstate.copyFrom(NumEffectState(file.getInitialState()));
-    r = file.getRecord();
+    sstate.copyFrom(NumEffectState(file.initialState()));
+    r = file.load();
   }
-  const osl::vector<osl::Move> moves=r.getMoves();
+  const auto moves=r.moves();
 
   MoveStack history;
   go_forward = std::min(go_forward, moves.size());
@@ -266,8 +276,8 @@ void processFile(const char *filename)
 
   if (OslConfig::isMemoryLimitEffective()) 
   {
-    search_options.table_size = std::numeric_limits<size_t>::max();
-    search_options.node_limit = std::numeric_limits<size_t>::max();
+    search_options.table_size = std::numeric_limits<int>::max();
+    search_options.node_limit = std::numeric_limits<int>::max();
   }
   
   NumEffectState state(sstate);
@@ -293,7 +303,7 @@ void processFile(const char *filename)
 	      << " progress " << eval.progress32().value() << "\n";
   }
 #endif
-  const MilliSeconds started = MilliSeconds::now();
+  const time_point started = clock::now();
     
   AlphaBetaType searcher(state,checker,&table,recorder);
   searcher.setNextIterationCoefficient(3.0);
@@ -306,11 +316,11 @@ void processFile(const char *filename)
      search_options.deepening_step, 
      search_options.initial_limit, 
      search_options.node_limit,
-     search::TimeAssigned(MilliSeconds::Interval(seconds*1000)),
+     search::TimeAssigned(milliseconds(seconds*1000)),
      &pv);
   nodes = recorder.nodeCount();
   qnodes = recorder.quiescenceCount();
-  double consumed = started.elapsedSeconds();
+  double consumed = elapsedSeconds(started);
 
   std::cerr << best_move << "\n";
   

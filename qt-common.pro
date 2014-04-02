@@ -1,3 +1,4 @@
+CONFIG += c++11
 isEmpty(OSL_HOME_QT) {
   OSL_HOME_QT = ../../../osl
 }
@@ -5,11 +6,11 @@ isEmpty(OSL_HOME_QT) {
 contains(TEMPLATE, app) {
  OSL_LIB *= lib
  equals(OSL_LIB, lib) {
- QMAKE_LIBDIR += $$OSL_HOME_QT/lib
- LIBS += -losl_search -losl_board -lboost_filesystem$$BOOST_POSTFIX -lboost_serialization$$BOOST_POSTFIX -lboost_iostreams$$BOOST_POSTFIX
+ QMAKE_LIBDIR += $$OSL_HOME_QT/full/osl $$OSL_HOME_QT/std/osl $$OSL_HOME_QT/core/osl
+ LIBS += -losl_full -losl_std -losl_core -lboost_filesystem$$BOOST_POSTFIX -lboost_serialization$$BOOST_POSTFIX -lboost_iostreams$$BOOST_POSTFIX
  } else {
- QMAKE_LIBDIR += $$OSL_HOME_QT/release 
- LIBS += -losl_search -losl_board -lboost_filesystem$$BOOST_POSTFIX -lboost_serialization$$BOOST_POSTFIX -lboost_iostreams$$BOOST_POSTFIX
+ QMAKE_LIBDIR += $$OSL_HOME_QT/full/osl $$OSL_HOME_QT/std/osl $$OSL_HOME_QT/core/osl
+ LIBS += -losl_full -losl_std -losl_core -lboost_filesystem$$BOOST_POSTFIX -lboost_serialization$$BOOST_POSTFIX -lboost_iostreams$$BOOST_POSTFIX
  }
 
  macx {

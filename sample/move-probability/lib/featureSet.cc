@@ -2,9 +2,7 @@
  */
 #include "featureSet.h"
 #include "feature.h"
-#include "osl/move_generator/legalMoves.h"
-#include "osl/container/moveVector.h"
-#include "osl/record/csa.h"
+#include "osl/csa.h"
 #include "osl/eval/see.h"
 #include "osl/eval/pieceEval.h"
 #include <boost/accumulators/accumulators.hpp>
@@ -12,7 +10,6 @@
 #include <boost/accumulators/statistics/mean.hpp>
 #include <boost/accumulators/statistics/min.hpp>
 #include <boost/accumulators/statistics/max.hpp>
-#include <boost/foreach.hpp>
 #include <boost/format.hpp>
 #include <fstream>
 #include <iomanip>
@@ -83,7 +80,7 @@ matchLight(const StateInfo& state, Move move, index_list_t& out,
   MoveInfo info(state, move);
   assert(offsets.size() == features.size()+1);
   out.clear();
-  BOOST_FOREACH(size_t i, light_features) {
+  for (size_t i: light_features) {
     features[i].match(state, info, offsets[i], out);
   }
   return accumulate(out, weights);
@@ -95,8 +92,8 @@ analyze(const StateInfo& state, Move move, const valarray_t& weights) const
 {
   MoveInfo info(state, move);
   index_list_t matched;
-  std::cerr << record::csa::show(move) << "\n";
-  vector<std::pair<double, std::string> > out;
+  std::cerr << csa::show(move) << "\n";
+  std::vector<std::pair<double, std::string> > out;
   for (size_t i=0; i<features.size(); ++i) {
     matched.clear();
     features[i].match(state, info, offsets[i], matched);
@@ -119,7 +116,7 @@ gpsshogi::weight_t gpsshogi::FeatureSet::
 accumulate(const index_list_t& features, const valarray_t& weights)
 {
   weight_t sum = 0.0;
-  BOOST_FOREACH(const index_list_t::value_type& p, features) {
+  for (const index_list_t::value_type& p: features) {
     assert(p.first < weights.size());
     sum += weights[p.first] * p.second;
   }
@@ -138,9 +135,9 @@ generateRating(const StateInfo& state, WeightedMoveVector& out,
 	       const valarray_t& weights) const
 {
   MoveVector moves;
-  LegalMoves::generate(state.state, moves);
+  state.state.generateLegal(moves);
   weight_t sum = 0.0;
-  BOOST_FOREACH(Move move, moves) {
+  for (Move move: moves) {
     index_list_t dummy;
     weight_t score = match(state, move, dummy, weights);
     out.push_back(WeightedMove(score, move));
@@ -155,7 +152,7 @@ ratingToLogProb(const WeightedMoveVector& rating,
 		MoveLogProbVector& out)
 {
   static const double scale = 100.0 / log(0.5);
-  BOOST_FOREACH(WeightedMove move, rating) {
+  for (WeightedMove move: rating) {
     weight_t p = exp(move.first)/sum;
     if (std::isnan(p) || p <= 1.0/(1<<12)) 
       p = 1.0/(1<<12);
@@ -194,7 +191,7 @@ save(const char *base_filename, const valarray_t& weights) const
   {
     std::ofstream os(info_filename.c_str());
     os << "#* all\n";
-    BOOST_FOREACH(const Feature& f, features)
+    for (const Feature& f: features)
       os << f.name() << ' ' << f.dimension() << "\n";
   }
   std::string filename = std::string(base_filename) + ".txt";
@@ -222,7 +219,7 @@ load(const char *base_filename, valarray_t& weights) const
       break;
     }
   }
-  return is;
+  return static_cast<bool>(is);
 }
 
 void gpsshogi::FeatureSet::
@@ -332,7 +329,7 @@ load(const char *filename, valarray_t& weights)
       break;
     }
   }
-  return is;
+  return static_cast<bool>(is);
 }
 
 gpsshogi::weight_t gpsshogi::PredictionModelLight::

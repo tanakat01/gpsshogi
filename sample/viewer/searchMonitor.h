@@ -2,7 +2,7 @@
 #define _SEARCH_MONITOR_H
 
 #include "osl/search/searchMonitor.h"
-#include "osl/state/numEffectState.h"
+#include "osl/numEffectState.h"
 #include <vector>
 
 class QLabel;
@@ -12,7 +12,7 @@ class ViewerSearchMonitor : public osl::search::SearchMonitor
 {
   QLabel *label;
   QTextCodec *codec;
-  osl::state::NumEffectState root;
+  osl::NumEffectState root;
   osl::Move root_move;
   size_t node_count;
   double elapsed;

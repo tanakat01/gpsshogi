@@ -2,9 +2,8 @@
  */
 #include "eval/kingEval.h"
 #include "eval/indexCache.h"
-#include "osl/centering5x3.h"
-#include "osl/misc/fixedCapacityVector.h"
-#include "osl/checkmate/king8Info.h"
+#include "osl/bits/centering5x3.h"
+#include "osl/bits/king8Info.h"
 #include <iostream>
 #include <iomanip>
 
@@ -61,7 +60,7 @@ PieceKingRelativeFeature::featuresOne(const NumEffectState &state,
 }
 
 template <int N>
-osl::misc::CArray<int, N> gpsshogi::
+osl::CArray<int, N> gpsshogi::
 PieceKingRelativeFeature::evalWithUpdateMulti(const NumEffectState& state,
 					      Move moved,
 					      const CArray<int, N> &last_values,
@@ -215,7 +214,7 @@ int gpsshogi::PieceKingRelativeAbsBase<DIM, is_x>::eval(
 
 template <int DIM, bool is_x>
 int gpsshogi::PieceKingRelativeAbsBase<DIM, is_x>::evalWithUpdate(
-  const osl::state::NumEffectState &state,
+  const osl::NumEffectState &state,
   osl::Move moved, int last_value) const
 {
   if (moved.isPass())
@@ -246,7 +245,7 @@ int gpsshogi::PieceKingRelativeAbsBase<DIM, is_x>::evalWithUpdate(
 template <int DIM, bool is_x>
 void gpsshogi::
 PieceKingRelativeAbsBase<DIM, is_x>::features(
-  const osl::state::NumEffectState &state, double& value,
+  const osl::NumEffectState &state, double& value,
   osl::stl::vector<std::pair<int, double> >&diffs,
   int offset) const
 {
@@ -328,7 +327,7 @@ int gpsshogi::PieceKingRelativeAbs::eval(
 }
 
 int gpsshogi::PieceKingRelativeAbs::evalWithUpdate(
-  const osl::state::NumEffectState &state,
+  const osl::NumEffectState &state,
   osl::Move moved, int last_value) const
 {
   if (moved.isPass())
@@ -358,7 +357,7 @@ int gpsshogi::PieceKingRelativeAbs::evalWithUpdate(
 
 void gpsshogi::
 PieceKingRelativeAbs::features(
-  const osl::state::NumEffectState &state, double& value,
+  const osl::NumEffectState &state, double& value,
   osl::stl::vector<std::pair<int, double> >&diffs,
   int offset) const
 {
@@ -430,7 +429,7 @@ int gpsshogi::SimpleAttackKing::index(const osl::Square king,
 }
 
 int gpsshogi::SimpleAttackKing::pieceValue(
-  const osl::state::NumEffectState &state,
+  const osl::NumEffectState &state,
   const osl::Piece piece) const
 {
   const osl::Player p = is_attack ? osl::alt(piece.owner()) : piece.owner();
@@ -444,7 +443,7 @@ int gpsshogi::SimpleAttackKing::pieceValue(
 }
 
 int gpsshogi::SimpleAttackKing::eval(
-  const osl::state::NumEffectState &state) const
+  const osl::NumEffectState &state) const
 {
   int result = 0;
   for (int i = 0; i < osl::Piece::SIZE; ++i)
@@ -458,7 +457,7 @@ int gpsshogi::SimpleAttackKing::eval(
 }
 
 int gpsshogi::SimpleAttackKing::evalWithUpdate(
-  const osl::state::NumEffectState &state, osl::Move moved,
+  const osl::NumEffectState &state, osl::Move moved,
   int last_value) const
 {
   if (moved.isPass())
@@ -486,14 +485,14 @@ int gpsshogi::SimpleAttackKing::evalWithUpdate(
 }
 
 void gpsshogi::SimpleAttackKing::features(
-  const osl::state::NumEffectState &state, double& value,
+  const osl::NumEffectState &state, double& value,
   osl::stl::vector<std::pair<int, double> >&diffs,
   int offset) const
 {
   value = 0.0;
   for (int i = osl::PTYPE_PIECE_MIN; i <= osl::PTYPE_MAX; ++i)
   {
-    osl::misc::CArray<int, 8> distance;
+    osl::CArray<int, 8> distance;
     distance.fill(0);
     osl::Ptype ptype = static_cast<osl::Ptype>(i);
     if (ptype == osl::KING)
@@ -561,7 +560,7 @@ pieceValue(const osl::Square king,const osl::Piece piece) const
 
 inline
 int gpsshogi::PieceKingRelativeBase::pieceValue(
-  const osl::state::NumEffectState &state,
+  const osl::NumEffectState &state,
   const osl::Piece piece) const
 {
   const osl::Player p = is_attack ? osl::alt(piece.owner()) : piece.owner();
@@ -570,7 +569,7 @@ int gpsshogi::PieceKingRelativeBase::pieceValue(
 }
 
 int gpsshogi::PieceKingRelativeBase::eval(
-  const osl::state::NumEffectState &state) const
+  const osl::NumEffectState &state) const
 {
   int result = 0;
   const CArray<Square,2> kings = {{ 
@@ -591,7 +590,7 @@ int gpsshogi::PieceKingRelativeBase::eval(
 }
 
 int gpsshogi::PieceKingRelativeBase::evalWithUpdate(
-  const osl::state::NumEffectState &state, osl::Move moved,
+  const osl::NumEffectState &state, osl::Move moved,
   int last_value) const
 {
   if (moved.isPass())
@@ -619,7 +618,7 @@ int gpsshogi::PieceKingRelativeBase::evalWithUpdate(
 }
 
 void gpsshogi::PieceKingRelativeBase::features(
-  const osl::state::NumEffectState &state, double& value,
+  const osl::NumEffectState &state, double& value,
   osl::stl::vector<std::pair<int, double> >&diffs,
   int offset) const
 {
@@ -718,7 +717,7 @@ gpsshogi::King8EffectBase::effectState(
 }
 
 int gpsshogi::
-King8EffectBase::eval(const osl::state::NumEffectState &state) const
+King8EffectBase::eval(const osl::NumEffectState &state) const
 {
   int result = 0;
   King8Info black_king = state.king8Info(BLACK);
@@ -747,7 +746,7 @@ King8EffectBase::eval(const osl::state::NumEffectState &state) const
 
 void gpsshogi::
 King8EffectBase::featuresNonUniq(
-  const osl::state::NumEffectState &state, 
+  const osl::NumEffectState &state, 
   index_list_t&diffs,
   int offset) const
 {
@@ -928,7 +927,7 @@ gpsshogi::King8EffectDefenseSquare::effectState(
 
 void gpsshogi::King25EffectCommon::countEffectAndPieces(
   bool is_attack,
-  const osl::state::NumEffectState &state,
+  const osl::NumEffectState &state,
   const osl::Player player,
   int &effect,
   int &piece)
@@ -962,7 +961,7 @@ int gpsshogi::King25EffectCommon::index(int effect, int piece_count)
 
 void gpsshogi::King25EffectCommon::featuresNonUniq(
   bool is_attack,
-  const osl::state::NumEffectState &state, 
+  const osl::NumEffectState &state, 
   index_list_t&diffs,
   int offset)
 {
@@ -987,7 +986,7 @@ void gpsshogi::King25EffectCommon::featuresNonUniq(
   }
 }
 
-int gpsshogi::King25EffectAttack::eval(const osl::state::NumEffectState &state) const
+int gpsshogi::King25EffectAttack::eval(const osl::NumEffectState &state) const
 {
   int black_effect, black_piece, white_effect, white_piece;
   countEffectAndPieces(true, state, osl::BLACK, black_effect, black_piece);
@@ -996,7 +995,7 @@ int gpsshogi::King25EffectAttack::eval(const osl::state::NumEffectState &state) 
 }
 
 void gpsshogi::King25EffectAttack::featuresNonUniq(
-  const osl::state::NumEffectState &state, 
+  const osl::NumEffectState &state, 
   index_list_t&diffs,
   int offset) const
 {
@@ -1017,7 +1016,7 @@ void gpsshogi::King25EffectAttack::showAll(std::ostream &os) const
   }
 }
 
-osl::MultiInt gpsshogi::King25EffectDefense::eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
+osl::MultiInt gpsshogi::King25EffectDefense::eval(const osl::NumEffectState &state, const MultiWeights& weights,
 						  CArray<MultiInt,2>& /*saved_state*/) const
 {
   int black_effect, black_piece, white_effect, white_piece;
@@ -1027,7 +1026,7 @@ osl::MultiInt gpsshogi::King25EffectDefense::eval(const osl::state::NumEffectSta
 }
 
 void gpsshogi::King25EffectDefense::featuresNonUniq(
-  const osl::state::NumEffectState &state, 
+  const osl::NumEffectState &state, 
   index_list_t&diffs,
   int offset) const
 {
@@ -1053,7 +1052,7 @@ void gpsshogi::King25EffectDefense::showAll(std::ostream &os, const MultiWeights
 
 void gpsshogi::King25EffectYCommon::countEffectAndPieces(
   bool is_attack,
-  const osl::state::NumEffectState &state,
+  const osl::NumEffectState &state,
   const osl::Player player,
   int &effect,
   int &piece,
@@ -1094,7 +1093,7 @@ int gpsshogi::King25EffectYCommon::index(int king_y, int effect,
 
 void gpsshogi::King25EffectYCommon::featuresNonUniq(
   bool is_attack,
-  const osl::state::NumEffectState &state, 
+  const osl::NumEffectState &state, 
   index_list_t&diffs,
   int offset)
 {
@@ -1122,7 +1121,7 @@ void gpsshogi::King25EffectYCommon::featuresNonUniq(
   }
 }
 
-int gpsshogi::King25EffectYAttack::eval(const osl::state::NumEffectState &state) const
+int gpsshogi::King25EffectYAttack::eval(const osl::NumEffectState &state) const
 {
   int black_effect, black_piece, white_effect, white_piece;
   int king_y_to_black, king_y_to_white;
@@ -1135,7 +1134,7 @@ int gpsshogi::King25EffectYAttack::eval(const osl::state::NumEffectState &state)
 }
 
 void gpsshogi::King25EffectYAttack::featuresNonUniq(
-  const osl::state::NumEffectState &state, 
+  const osl::NumEffectState &state, 
   index_list_t&diffs,
   int offset) const
 {
@@ -1161,7 +1160,7 @@ void gpsshogi::King25EffectYAttack::showAll(std::ostream &os) const
 }
 
 osl::MultiInt gpsshogi::King25EffectYDefense::eval(
-  const osl::state::NumEffectState &state, const MultiWeights& weights,
+  const osl::NumEffectState &state, const MultiWeights& weights,
   CArray<MultiInt,2>& /*saved_state*/) const
 {
   int black_effect, black_piece, white_effect, white_piece;
@@ -1175,7 +1174,7 @@ osl::MultiInt gpsshogi::King25EffectYDefense::eval(
 }
 
 void gpsshogi::King25EffectYDefense::featuresNonUniq(
-  const osl::state::NumEffectState &state, 
+  const osl::NumEffectState &state, 
   index_list_t&diffs,
   int offset) const
 {
@@ -1205,7 +1204,7 @@ void gpsshogi::King25EffectYDefense::showAll(std::ostream &os, const MultiWeight
 
 
 void gpsshogi::King25EffectXY::countEffectAndPieces(
-  const osl::state::NumEffectState &state,
+  const osl::NumEffectState &state,
   const osl::Player player,
   int &effect,
   int &piece,
@@ -1256,7 +1255,7 @@ int gpsshogi::King25EffectXY::indexX(int king_x, int effect,
   return effect + 128 * piece_count + 128 * 17 * (king_x - 1);
 }
 
-int gpsshogi::King25EffectXY::eval(const osl::state::NumEffectState &state) const
+int gpsshogi::King25EffectXY::eval(const osl::NumEffectState &state) const
 {
   int black_effect, black_piece, white_effect, white_piece;
   int king_x_to_black, king_x_to_white;
@@ -1272,7 +1271,7 @@ int gpsshogi::King25EffectXY::eval(const osl::state::NumEffectState &state) cons
 }
 
 void gpsshogi::King25EffectXY::featuresNonUniq(
-  const osl::state::NumEffectState &state, 
+  const osl::NumEffectState &state, 
   index_list_t&diffs,
   int offset) const
 {
@@ -1467,7 +1466,7 @@ int gpsshogi::King25Empty::eval(const NumEffectState &state) const
 }
 
 void gpsshogi::King25Empty::featuresNonUniq(
-  const osl::state::NumEffectState &state, 
+  const osl::NumEffectState &state, 
   index_list_t&diffs,
   int offset) const
 {
@@ -1550,7 +1549,7 @@ int gpsshogi::King25EmptyAbs::index(Square king,
 
 template <osl::Player Defense>
 int gpsshogi::King25EmptyAbs::evalOne(
-  const osl::state::NumEffectState &state) const
+  const osl::NumEffectState &state) const
 {
   int result = 0;
   const Square king = state.kingSquare<Defense>();
@@ -1576,13 +1575,13 @@ int gpsshogi::King25EmptyAbs::evalOne(
 }
 
 int gpsshogi::King25EmptyAbs::eval(
-  const osl::state::NumEffectState &state) const
+  const osl::NumEffectState &state) const
 {
   return evalOne<BLACK>(state) + evalOne<WHITE>(state);
 }
 
 int gpsshogi::King25EmptyAbs::evalWithUpdate(
-  const osl::state::NumEffectState &state, osl::Move moved,
+  const osl::NumEffectState &state, osl::Move moved,
   int last_value) const
 {
   if (moved.isPass())
@@ -1635,7 +1634,7 @@ int gpsshogi::King25EmptyAbs::evalWithUpdate(
 
 template <osl::Player Defense>
 void gpsshogi::King25EmptyAbs::oneFeature(
-  const osl::state::NumEffectState &state,
+  const osl::NumEffectState &state,
   CArray<int, DIM> &features) const
 {
   const Square king = state.kingSquare<Defense>();
@@ -1660,7 +1659,7 @@ void gpsshogi::King25EmptyAbs::oneFeature(
 }
 
 void gpsshogi::King25EmptyAbs::features(
-  const osl::state::NumEffectState &state, double& value,
+  const osl::NumEffectState &state, double& value,
   osl::stl::vector<std::pair<int, double> >&diffs,
   int offset) const
 {
@@ -1719,7 +1718,7 @@ int gpsshogi::King25EffectEach::index(
 
 template <osl::Player Defense, typename Integer, class W>
 Integer gpsshogi::King25EffectEach::evalOne(
-  const osl::state::NumEffectState &state, Integer initial, const W& weights)
+  const osl::NumEffectState &state, Integer initial, const W& weights)
 {
   Integer result = initial;
   const Square king = state.kingSquare<Defense>();
@@ -1768,7 +1767,7 @@ King25EffectEach::evalWithUpdate(
 
 template <osl::Player Defense>
 void gpsshogi::King25EffectEach::featureOne(
-  const osl::state::NumEffectState &state,
+  const osl::NumEffectState &state,
   CArray<int, DIM> &feature_count) const
 {
   const Square king = state.kingSquare<Defense>();
@@ -1790,7 +1789,7 @@ void gpsshogi::King25EffectEach::featureOne(
 }
 
 void gpsshogi::King25EffectEach::featuresNonUniq(
-  const osl::state::NumEffectState &state, 
+  const osl::NumEffectState &state, 
   index_list_t&diffs,
   int offset) const
 {
@@ -1810,7 +1809,7 @@ void gpsshogi::King25EffectEach::featuresNonUniq(
 
 template <osl::Player Defense>
 void gpsshogi::King25EffectEachYFeatures::featureOne(
-  const osl::state::NumEffectState &state,
+  const osl::NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &features)
 {
   const Square king = state.kingSquare<Defense>();
@@ -1895,7 +1894,7 @@ osl::MultiInt gpsshogi::King25EffectEachYStages::evalWithUpdateMulti(
 
 template <osl::Player Defense>
 void gpsshogi::King25EffectEachXFeatures::featureOne(
-  const osl::state::NumEffectState &state,
+  const osl::NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &features)
 {
   const Square king = state.kingSquare<Defense>();
@@ -1944,7 +1943,7 @@ osl::MultiInt gpsshogi::King25EffectEachXStages::evalWithUpdateMulti(
 
 template <osl::Player Defense>
 void gpsshogi::King25EffectEachXYFeatures::featureOne(
-  const osl::state::NumEffectState &state,
+  const osl::NumEffectState &state,
   IndexCacheI<MaxActiveWithDuplication> &features)
 {
   const Square king = state.kingSquare<Defense>();
@@ -2047,7 +2046,7 @@ bool gpsshogi::KingXBlocked::isBlocked(const NumEffectState &state,
   {
     Square p(target_x, y);
     if (p.isOnBoard() && !state.pieceAt(p).isOnBoardByOwner<P>() &&
-	!state.hasEffectAt<PlayerTraits<P>::opponent>(p))
+	!state.hasEffectAt<alt(P)>(p))
 
     {
       return false;
@@ -2355,13 +2354,13 @@ void gpsshogi::AnagumaEmpty::featureOne(const NumEffectState &state,
     const int y = (Defense == BLACK ? 8 : 2);
     if (state.pieceAt(Square(king.x(), y)).isEmpty())
       features[index(state, king, Square(king.x(), y))] +=
-	PlayerTraits<Defense>::offsetMul;
+	sign(Defense);
     if (state.pieceAt(Square(x, y)).isEmpty())
       features[index(state, king, Square(x, y))] +=
-	PlayerTraits<Defense>::offsetMul;
+	sign(Defense);
     if (state.pieceAt(Square(x, king.y())).isEmpty())
       features[index(state, king, Square(x, king.y()))] +=
-	PlayerTraits<Defense>::offsetMul;
+	sign(Defense);
   }
 }
 
@@ -2492,7 +2491,7 @@ void gpsshogi::PtypeYYFeatures::featuresOneNonUniq(
 }
 
 template <int N>
-osl::misc::CArray<int, N> gpsshogi::PtypeYYFeatures::evalWithUpdateMulti(
+osl::CArray<int, N> gpsshogi::PtypeYYFeatures::evalWithUpdateMulti(
   const NumEffectState& state,
   Move moved,
   const CArray<int, N> &last_values, const Weights& w)
@@ -3380,8 +3379,8 @@ void gpsshogi::BishopExchangeSilverKing::addOne(
   int silver_index
     = indexSilver((silver[0].x() > silver[1].x()) ? silver[0] : silver[1]);
   int index = offset + (king_index*81+silver_index)*90;
-  diffs.add(index + rook_index0, playerToMul(king_owner));
-  diffs.add(index + 45 + rook_index1, playerToMul(king_owner));
+  diffs.add(index + rook_index0, sign(king_owner));
+  diffs.add(index + 45 + rook_index1, sign(king_owner));
 }
 
 void gpsshogi::BishopExchangeSilverKing::featuresNonUniq(
@@ -3432,7 +3431,7 @@ void gpsshogi::EnterKingDefense::addOne(
     return;
   CArray2d<int, 2, 2> count = {{{ 0 }}};
   for (int x=std::max(1, king.x()-2); x<=std::min(9, king.x()+2); ++x) {
-    for (int y=king.y()-2*playerToMul(king_owner); 1; y-=playerToMul(king_owner)) {
+    for (int y=king.y()-2*sign(king_owner); 1; y-=sign(king_owner)) {
       const Piece p = state.pieceAt(Square(x, y));
       if (p.isEdge())
 	break;
@@ -3442,10 +3441,10 @@ void gpsshogi::EnterKingDefense::addOne(
     }
   }
   int c = king.squareForBlack(king_owner).y() - 4;
-  diffs.add(offset + c*(   std::min(7, count[0][0])), playerToMul(king_owner));
-  diffs.add(offset + c*(8 +std::min(7, count[0][1])), playerToMul(king_owner));
-  diffs.add(offset + c*(16+std::min(7, count[1][0])), playerToMul(king_owner));
-  diffs.add(offset + c*(24+std::min(7, count[1][1])), playerToMul(king_owner));
+  diffs.add(offset + c*(   std::min(7, count[0][0])), sign(king_owner));
+  diffs.add(offset + c*(8 +std::min(7, count[0][1])), sign(king_owner));
+  diffs.add(offset + c*(16+std::min(7, count[1][0])), sign(king_owner));
+  diffs.add(offset + c*(24+std::min(7, count[1][1])), sign(king_owner));
 }
 
 void gpsshogi::EnterKingDefense::featuresNonUniq(

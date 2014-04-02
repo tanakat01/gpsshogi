@@ -2,18 +2,9 @@ GPSSHOGI_HOME = ../../..
 include $(GPSSHOGI_HOME)/makefile.conf
 -include makefile.local
 
-LOADLIBES += -lboost_thread$(BOOST_POSTFIX_MT) $(LDLIBS) -lz
-INCLUDES += -I../lib -I$(OSL_HOME)/lib/third_party/$(GTEST)/include
-GTEST_LIBES += $(OSL_HOME)/lib/third_party/$(GTEST)/lib/.libs/libgtest.a
-
-WARNING_FLAGS += -Wno-sign-compare
-
-CXXOPTFLAGS ?= -O -DDEBUG
-ifneq ($(CXX),icc)
-OTHERFLAGS = -pipe $(DEBUGFLAGS) $(CPUOPTION)
-endif
-CXXFLAGS = $(CXXOPTFLAGS) $(OTHERFLAGS) \
-	$(WARNING_FLAGS) $(GCH_INCLUDES) $(INCLUDES)
+LDFLAGS += -L../osl -L../../std/osl -L../../core/osl
+LOADLIBES += -lboost_unit_test_framework $(LDLIBS)
+INCLUDES += -I../lib
 
 PROGRAMS = testAll
 LIB_MOVEPROB = ../lib/libmoveprob.a

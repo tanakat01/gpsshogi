@@ -1,21 +1,21 @@
 #include "eval/pin.h"
 #include "eval/indexCache.h"
 #include "osl/effect_util/pin.h"
-#include "osl/record/csa.h"
+#include "osl/csa.h"
 
 template <int DIM, class IndexFunc>
 osl::MultiInt gpsshogi::PinBase<DIM, IndexFunc>::
-eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
+eval(const osl::NumEffectState &state, const MultiWeights& weights,
      CArray<MultiInt,2>& /*saved_state*/) const
 {
   MultiInt result;
-  osl::container::PieceMask black_mask = state.pin(BLACK);
+  osl::PieceMask black_mask = state.pin(BLACK);
   while (black_mask.any())
   {
     const osl::Piece piece = state.pieceOf(black_mask.takeOneBit());
     result += weights.value(f(state.kingSquare<BLACK>(), piece));
   }
-  osl::container::PieceMask white_mask = state.pin(WHITE);
+  osl::PieceMask white_mask = state.pin(WHITE);
   while (white_mask.any())
   {
     const osl::Piece piece = state.pieceOf(white_mask.takeOneBit());
@@ -26,18 +26,18 @@ eval(const osl::state::NumEffectState &state, const MultiWeights& weights,
 
 template <int DIM, class IndexFunc>
 void gpsshogi::PinBase<DIM, IndexFunc>::
-featuresNonUniq(const osl::state::NumEffectState &state, 
+featuresNonUniq(const osl::NumEffectState &state, 
 	 index_list_t&values,
 	 int offset) const
 {
-  osl::container::PieceMask black_mask = state.pin(BLACK);
+  osl::PieceMask black_mask = state.pin(BLACK);
   while (black_mask.any())
   {
     const osl::Piece piece = state.pieceOf(black_mask.takeOneBit());
     const int idx = f(state.kingSquare<BLACK>(), piece);
     values.add(offset + idx, 1);
   }
-  osl::container::PieceMask white_mask = state.pin(WHITE);
+  osl::PieceMask white_mask = state.pin(WHITE);
   while (white_mask.any())
   {
     const osl::Piece piece = state.pieceOf(white_mask.takeOneBit());
@@ -88,7 +88,7 @@ PinPtype::featuresOneKing(
 {
   const Square king = state.kingSquare<Defense>();
   const int weight = (Defense == BLACK ? 1 : -1);
-  osl::container::PieceMask pin_mask = state.pin(Defense);
+  osl::PieceMask pin_mask = state.pin(Defense);
   while (pin_mask.any())
   {
     const Piece piece = state.pieceOf(pin_mask.takeOneBit());
@@ -100,7 +100,7 @@ PinPtype::featuresOneKing(
     }
     else if (king.x() == piece.square().x())
     {
-      if (state.hasEffectByPtypeStrict<LANCE>(PlayerTraits<Defense>::opponent,
+      if (state.hasEffectByPtypeStrict<LANCE>(alt(Defense),
 					      piece.square())) // lance
       {
 	features.add(piece.ptype() + PTYPE_SIZE * 4, weight);
@@ -141,7 +141,7 @@ PinPtypeDistance::featuresOneKing(
 {
   const Square king = state.kingSquare<Defense>();
   const int weight = (Defense == BLACK ? 1 : -1);
-  osl::container::PieceMask pin_mask = state.pin(Defense);
+  osl::PieceMask pin_mask = state.pin(Defense);
   while (pin_mask.any())
   {
     const Piece piece = state.pieceOf(pin_mask.takeOneBit());
@@ -154,7 +154,7 @@ PinPtypeDistance::featuresOneKing(
     }
     else if (king.x() == piece.square().x())
     {
-      if (state.hasEffectByPtypeStrict<LANCE>(PlayerTraits<Defense>::opponent,
+      if (state.hasEffectByPtypeStrict<LANCE>(alt(Defense),
 					      piece.square())) // lance
       {
 	features.add((piece.ptype() + PTYPE_SIZE * 4) * 7 +
@@ -199,7 +199,7 @@ PinPtypePawnAttack::featuresOneKing(
 {
   const Square king = state.kingSquare<Defense>();
   const int weight = (Defense == BLACK ? 1 : -1);
-  osl::container::PieceMask pin_mask = state.pin(Defense);
+  osl::PieceMask pin_mask = state.pin(Defense);
   while (pin_mask.any())
   {
     const Piece piece = state.pieceOf(pin_mask.takeOneBit());
@@ -208,9 +208,9 @@ PinPtypePawnAttack::featuresOneKing(
     const Square up =
       piece.square() + DirectionPlayerTraits<U, Defense>::offset();
     if (!up.isOnBoard() ||
-	(!state.hasEffectByPtypeStrict<PAWN>(PlayerTraits<Defense>::opponent,
+	(!state.hasEffectByPtypeStrict<PAWN>(alt(Defense),
 					     up) &&
-	 (state.isPawnMaskSet(PlayerTraits<Defense>::opponent,
+	 (state.isPawnMaskSet(alt(Defense),
 			      piece.square().x()) ||
 	  !state.pieceAt(up).isEmpty())))
     {
@@ -258,7 +258,7 @@ CheckShadowPtype::featuresOneKing(
 {
   const Square king = state.kingSquare<Defense>();
   const int weight = (Defense == BLACK ? 1 : -1);
-  osl::container::PieceMask open_mask = state.checkShadow(alt(Defense));
+  osl::PieceMask open_mask = state.checkShadow(alt(Defense));
   while (open_mask.any())
   {
     const Piece piece = state.pieceOf(open_mask.takeOneBit());

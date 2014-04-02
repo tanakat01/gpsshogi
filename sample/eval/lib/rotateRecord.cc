@@ -23,10 +23,10 @@ RotateRecord(const std::string& src, int w, const std::string& work, int start)
   }
 
   std::ofstream os(work_filename.c_str());
-  osl::record::OKisenStream out(os);
+  osl::KisenWriter out(os);
   for (int i=0; i<window; ++i) {
-    osl::vector<osl::Move> moves = kisen.getMoves((i+start)%kisen.size());
-    out.save(kisen.getInitialState(), moves);
+    auto moves = kisen.moves((i+start)%kisen.size());
+    out.save({kisen.initialState(), moves});
   }
   cur = start+window;
 }
@@ -36,14 +36,14 @@ gpsshogi::RotateRecord::
 }
 
 void gpsshogi::RotateRecord::
-rotate(const osl::vector<boost::tuple<int,double> >& all, double average)
+rotate(const std::vector<std::tuple<int,double> >& all, double average)
 {
   assert((int)all.size() == window);
-  osl::vector<int> used;
+  std::vector<int> used;
   used.reserve(window);
   for (size_t i=0; i<all.size(); ++i)
-    if (all[i].get<1>() > average)
-      used.push_back(all[i].get<0>());
+    if (std::get<1>(all[i]) > average)
+      used.push_back(std::get<0>(all[i]));
   std::sort(used.begin(), used.end());
   osl::record::KisenFile kisen(src_filename);
   int sorted = used.size();
@@ -56,15 +56,15 @@ rotate(const osl::vector<boost::tuple<int,double> >& all, double average)
   }
   std::random_shuffle(used.begin(), used.end());
   std::ofstream os(work_filename.c_str());
-  osl::record::OKisenStream out(os);
-  osl::stat::Average average_moves;
+  osl::KisenWriter out(os);
+  osl::Average average_moves;
   for (int i=0; i<window; ++i) {
-    osl::vector<osl::Move> moves = kisen.getMoves(used[i]);
-    out.save(kisen.getInitialState(), moves);
+    auto moves = kisen.moves(used[i]);
+    out.save({kisen.initialState(), moves});
     average_moves.add(moves.size());
   }
   std::cerr << "  preserved " << sorted << " records, add " << window - sorted << " records"
-	    << ", cur " << cur << ", moves " << average_moves.getAverage() << "\n";  
+	    << ", cur " << cur << ", moves " << average_moves.average() << "\n";  
 }
 
 // ;;; Local Variables:

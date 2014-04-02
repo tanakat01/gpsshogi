@@ -3,7 +3,7 @@
 #include "inaniwa.h"
 
 namespace {
-  int CountPieceOnEnemyCamp(const osl::state::NumEffectState& state, osl::Player Enemy) {
+  int CountPieceOnEnemyCamp(const osl::NumEffectState& state, osl::Player Enemy) {
     int countPiece = 0;
     const int enemyCampMin = (Enemy==osl::BLACK) ? 8 : 1;
     const int enemyCampMax = enemyCampMin + 1;
@@ -17,7 +17,7 @@ namespace {
       }
     return countPiece;
   }
-  int CountPawnOnEnemyFront(const osl::state::NumEffectState& state, osl::Player Enemy) {
+  int CountPawnOnEnemyFront(const osl::NumEffectState& state, osl::Player Enemy) {
     int countPiece = 0;
     const int enemyFront = (Enemy==osl::BLACK) ? 7 : 3;
     for (int i=2; i<=8; i++){
@@ -29,7 +29,7 @@ namespace {
   }
 }
 
-bool osl::inaniwa::InaniwaDetection::IsInaniwa(const osl::state::NumEffectState& state, int my_total_sec, int op_total_sec, 
+bool osl::inaniwa::InaniwaDetection::IsInaniwa(const osl::NumEffectState& state, int my_total_sec, int op_total_sec, 
 			     int my_remain_sec, int op_remain_sec) {
   // 検出条件: 
   // 残り時間が持時間の1/5 未満 (900 -> 180, 2500 -> 500)

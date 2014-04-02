@@ -255,7 +255,7 @@ showProofTree(const CheckHashRecord *record,
 	      const HashKey& key, const PathEncoding& path,
 	      bool orNode, std::ostream& os, bool isPartialStack) const
 {
-  boost::scoped_ptr<TreeWriter> writer;
+  std::unique_ptr<TreeWriter> writer;
   if (useOutlineFormat)
     writer.reset(new TreeStreamWriter(&os, true));
   else 

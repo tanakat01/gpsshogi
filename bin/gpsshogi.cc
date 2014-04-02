@@ -10,18 +10,18 @@
 #include "osl/game_playing/csaLogger.h"
 #include "osl/game_playing/weightTracer.h"
 #include "osl/game_playing/recordTracer.h"
+#include "osl/search/usiProxy.h"
 #include "osl/rating/featureSet.h"
 #include "osl/move_probability/featureSet.h"
-#include "osl/record/opening/openingBook.h"
+#include "osl/book/openingBook.h"
 #include "osl/eval/ppair/piecePairRawEval.h"
 #include "osl/eval/progressEval.h"
-#include "osl/eval/ml/openMidEndingEval.h"
-#include "osl/progress/ml/newProgress.h"
+#include "osl/eval/openMidEndingEval.h"
+#include "osl/progress.h"
 #include "osl/search/searchRecorder.h"
+#include "osl/csa.h"
 #include "osl/oslConfig.h"
 
-#include <boost/shared_ptr.hpp>
-#include <boost/lexical_cast.hpp>
 #include <memory>
 #include <iostream>
 #include <fstream>
@@ -37,7 +37,7 @@
 #endif
 
 using namespace osl;
-using namespace osl::record::opening;
+using namespace osl::book;
 using namespace osl::game_playing;
 
 const char *ignore_time_in_csa_file = getenv("IGNORE_TIME_IN_CSA_FILE");
@@ -54,7 +54,7 @@ WeightedBook& makeWeightedBook()
   return book;
 }
 
-boost::shared_ptr<std::ofstream> makeOutput(bool ignore_id,
+std::shared_ptr<std::ofstream> makeOutput(bool ignore_id,
 					    std::string filename, int id)
 {
   if (! ignore_id)
@@ -63,7 +63,7 @@ boost::shared_ptr<std::ofstream> makeOutput(bool ignore_id,
     sprintf(&number[0], ".%02d", id % 100);
     filename += number;
   }
-  boost::shared_ptr<std::ofstream> result(new std::ofstream(filename.c_str()));
+  std::shared_ptr<std::ofstream> result(new std::ofstream(filename.c_str()));
   return result;
 }
 SearchPlayer *makePlayer(const std::string& eval_type, bool use_alpha_beta)
@@ -71,6 +71,8 @@ SearchPlayer *makePlayer(const std::string& eval_type, bool use_alpha_beta)
     if (OslConfig::verbose())
       std::cerr << "using alpha beta\n";
 #ifndef MINIMAL
+    if (eval_type == "usi")
+      return new UsiProxyPlayer();
     if (eval_type == "test3")
       return new AlphaBeta3OpenMidEndingEvalPlayer();
     if (eval_type == "test4")
@@ -155,7 +157,7 @@ void play(int argc,char **argv)
   }
 
   if (verbose)
-    std::cerr << "start up in " << (double)clock()/CLOCKS_PER_SEC
+    std::cerr << "start up in " << (double)::clock()/CLOCKS_PER_SEC
 	      << "sec" << std::endl;
   if (match_options.csa_mode
       || vm.count("benchmark") || vm.count("benchmark-single")
@@ -183,7 +185,12 @@ void play(int argc,char **argv)
     std::cerr << "use cpu " << search_options.num_cpus << "\n";
 #endif
   osl::OslConfig::setMemoryUsePercent(search_options.memory_use_percent);
-
+  if (eval_options.eval_type == "usi") {
+    if (!eval_options.eval_filename.empty() || !eval_options.progress_filename.empty())
+      throw std::logic_error("usi proxy has its own data file");
+    if (eval_options.usi_proxy != "")
+      search::UsiProxy::setUp(eval_options.usi_proxy);
+  }
 #ifndef MINIMAL
   if (eval_options.eval_random)
     OslConfig::setEvalRandom(eval_options.eval_random);
@@ -194,6 +201,7 @@ void play(int argc,char **argv)
     = (eval_options.eval_type == "test"
        || eval_options.eval_type == "test3"
        || eval_options.eval_type == "test4"
+       || eval_options.eval_type == "usi"
 #else
     = ( true
 #endif
@@ -215,7 +223,8 @@ void play(int argc,char **argv)
 #ifndef MINIMAL
   if (eval_options.eval_type == "test"
       || eval_options.eval_type == "test3"
-      || eval_options.eval_type == "test4")
+      || eval_options.eval_type == "test4"
+      || eval_options.eval_type == "usi")
 #endif
   {
     const bool load_success 
@@ -238,14 +247,14 @@ void play(int argc,char **argv)
     return;
   }
   if (num_benchmark) {
-    std::auto_ptr<SearchPlayer> player
+    std::unique_ptr<SearchPlayer> player
       (makePlayer(eval_options.eval_type, match_options.use_alpha_beta));
     search_options.setConfig(*player);
     benchmark_more(*player, num_benchmark, match_options.byoyomi ? match_options.byoyomi : 30);
     return;
   }
 
-  std::auto_ptr<OpeningBookTracer> black_book, white_book;
+  std::unique_ptr<OpeningBookTracer> black_book, white_book;
 
   if (! opening_options.use_opening_book)
   {
@@ -263,12 +272,12 @@ void play(int argc,char **argv)
   }
   else if (!opening_options.csa_filename.empty())
   {
-    record::csa::CsaFile csa(opening_options.csa_filename);
-    if (!(csa.getInitialState() == state::SimpleState(HIRATE)))
+    CsaFileMinimal csa(opening_options.csa_filename);
+    if (!(csa.initialState() == SimpleState(HIRATE)))
     {
       throw std::runtime_error("Initial state of CSA file must be HIRATE");
     }
-    RecordTracer tracer(csa.getRecord().getMoves(), verbose);
+    RecordTracer tracer(csa.moves(), verbose);
     black_book.reset(new RecordTracer(tracer));
     white_book.reset(new RecordTracer(tracer));
   }
@@ -295,8 +304,8 @@ void play(int argc,char **argv)
     }
   }
 
-  boost::scoped_ptr<BookPlayer> black;
-  boost::scoped_ptr<BookPlayer> white;
+  std::unique_ptr<BookPlayer> black;
+  std::unique_ptr<BookPlayer> white;
   if (match_options.random_player)
   {
     black.reset(new BookPlayer(black_book.release(), new RandomPlayer()));
@@ -304,9 +313,9 @@ void play(int argc,char **argv)
   }
   else
   {
-    std::auto_ptr<SearchPlayer> black_search
+    std::unique_ptr<SearchPlayer> black_search
       (makePlayer(eval_options.eval_type, match_options.use_alpha_beta));
-    std::auto_ptr<SearchPlayer> white_search
+    std::unique_ptr<SearchPlayer> white_search
       (makePlayer(eval_options.eval_type, match_options.use_alpha_beta));
 
     black_search->setVerbose(match_options.sente ? verbose*2 : 0);
@@ -336,13 +345,13 @@ void play(int argc,char **argv)
   white->setBookLimit(opening_options.book_moves);
 
   int record_id = 0;
-  boost::shared_ptr<std::ofstream> 
+  std::shared_ptr<std::ofstream> 
     output = makeOutput(match_options.csa_mode, 
 			match_options.output_filename,
 			record_id);
   std::auto_ptr<CsaLogger> logger(new CsaLogger(*output));
 
-  boost::scoped_ptr<CuiClient> client;
+  std::unique_ptr<CuiClient> client;
 #ifndef MINIMAL
   if (match_options.csa_mode)
 #endif
@@ -393,7 +402,7 @@ void play(int argc,char **argv)
     
     // log 取り替え
     ++record_id;
-    boost::shared_ptr<std::ofstream> 
+    std::shared_ptr<std::ofstream> 
       new_output = makeOutput(match_options.csa_mode, 
 			      match_options.output_filename, record_id);
     client->resetLogger(new CsaLogger(*new_output)); // 古いloggerを利用不可にしてから
@@ -417,6 +426,7 @@ void sleep_before_exit()
 
 int main(int argc, char **argv)
 {
+  OslConfig::setUp();
   try
   {
     play(argc, argv);

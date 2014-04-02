@@ -2,19 +2,15 @@
  */
 #include "featureSet.h"
 #include "osl/record/kisen.h"
-#include "osl/record/opening/openingBook.h"
+#include "osl/book/openingBook.h"
 #include "osl/game_playing/weightTracer.h"
-#include "osl/state/numEffectState.h"
-#include "osl/move_generator/legalMoves.h"
-#include "osl/container/moveVector.h"
+#include "osl/numEffectState.h"
 #include "osl/stat/variance.h"
-#include "osl/record/csa.h"
+#include "osl/csa.h"
 #include "osl/eval/see.h"
 #include "osl/oslConfig.h"
 
-#include <boost/scoped_ptr.hpp>
 #include <boost/program_options.hpp>
-#include <boost/foreach.hpp>
 #include <valarray>
 #include <iostream>
 #include <iomanip>
@@ -26,7 +22,7 @@
 namespace po = boost::program_options;
 using namespace osl;
 using namespace gpsshogi;
-boost::scoped_ptr<FeatureSet> feature_set;
+std::unique_ptr<FeatureSet> feature_set;
 
 size_t kisen_start, num_records;
 int threshold, threshold_rank, randomize;
@@ -36,7 +32,7 @@ bool report_even_in_book;
 valarray_t weight_order;
 stat::Average llikelihood, top_score;
 
-weight_t run(const NumEffectState& state, const vector<Move>& history, int next_id, const StateInfo& info)
+weight_t run(const NumEffectState& state, const std::vector<Move>& history, int next_id, const StateInfo& info)
 {
   const Move next(history[next_id]);
   MoveLogProbVector moves;
@@ -58,7 +54,7 @@ weight_t run(const NumEffectState& state, const vector<Move>& history, int next_
     feature_set->analyze(info, moves[0].move(), weight_order);
   }
   top_score.add(moves.front().move() == next);
-  assert(std::isnormal(llikelihood.getAverage()));
+  assert(std::isnormal(llikelihood.average()));
 #if 0
   std::cerr << state;
   for (size_t i=0; i<std::min(8u, moves.size()); ++i) {
@@ -80,12 +76,11 @@ weight_t run(const NumEffectState& state, const vector<Move>& history, int next_
 
 void run()
 {
-  using record::opening::WeightedBook;
   static WeightedBook book(OslConfig::openingBook());
   KisenFile kisen_file(kisen_filename.c_str());
   if (num_records == 0)
     num_records = kisen_file.size();
-  vector<size_t> orders;
+  std::vector<size_t> orders;
   orders.reserve(num_records);
   for (size_t i=kisen_start; i<std::min(kisen_start+num_records, kisen_file.size()); ++i)
     orders.push_back(i);
@@ -95,8 +90,8 @@ void run()
   stat::Average average;
   for (size_t i=0; i<orders.size(); ++i) {
     game_playing::WeightTracer book_tracer(book);
-    NumEffectState state(kisen_file.getInitialState());
-    const vector<Move> moves=kisen_file.getMoves(orders[i]);
+    NumEffectState state(kisen_file.initialState());
+    const auto moves=kisen_file.moves(orders[i]);
     StateInfo info(state, moves, -1);
     info.use_adhoc_adjust = true;
     for (size_t j=0; j<moves.size(); ++j) {
@@ -120,13 +115,13 @@ void run()
       book_tracer.update(moves[j]);
     }
     if (i % 64 == 0) {
-      assert(std::isnormal(llikelihood.getAverage()));
+      assert(std::isnormal(llikelihood.average()));
       std::cerr << std::setprecision(4) << std::setw(6)
-		<< top_score.getAverage()*100.0 << '%'
-		<< std::setw(6) << llikelihood.getAverage();
-      std::cerr << " average sum " << average.getAverage();
-      BOOST_FOREACH(stat::Variance& v, variances) {
-	std::cerr << " " << v.getAverage() << " (" << sqrt(v.variance())
+		<< top_score.average()*100.0 << '%'
+		<< std::setw(6) << llikelihood.average();
+      std::cerr << " average sum " << average.average();
+      for (stat::Variance& v: variances) {
+	std::cerr << " " << v.average() << " (" << sqrt(v.variance())
 		  << ')';
       }
       std::cerr << "\n";

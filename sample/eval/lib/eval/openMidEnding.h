@@ -64,7 +64,7 @@ namespace gpsshogi
       assert(0);
       return 0;
     }
-    boost::tuple<std::string, int, int> findFeature(size_t index) const;
+    std::tuple<std::string, int, int> findFeature(size_t index) const;
     
     size_t dimension() const {
       return dim;
@@ -164,7 +164,7 @@ namespace gpsshogi
   
   class OslOpenMidEnding : public Eval
   {
-    boost::scoped_ptr<StableOpenMidEnding> stable_eval;
+    std::unique_ptr<StableOpenMidEnding> stable_eval;
     boost::scoped_array<int> values;
   public:
     OslOpenMidEnding();
@@ -205,7 +205,7 @@ namespace gpsshogi
 #endif
     int endgameValue(const NumEffectState& state) const;
     int progressIndependentValue(const NumEffectState& state) const;
-    boost::tuple<std::string, int, int> findFeature(size_t index) const;
+    std::tuple<std::string, int, int> findFeature(size_t index) const;
     const std::string describe(const std::string& feature, size_t local_index) const;
   };
 }

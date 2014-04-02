@@ -1,14 +1,10 @@
 #include "kifuFile.h"
 #include "osl/record/csaRecord.h"
-#include "osl/record/csaIOError.h"
-#include "osl/record/csaString.h"
 #include "osl/record/kisen.h"
 #include "osl/record/kakinoki.h"
 #include "osl/record/ki2.h"
 #include "osl/record/ki2IOError.h"
-#include "osl/record/usi.h"
-
-#include <boost/scoped_ptr.hpp>
+#include "osl/record/usiRecord.h"
 
 #include <qfileinfo.h>
 #include <qdir.h>
@@ -26,14 +22,14 @@ void KifuFile::getRecordData(const osl::record::Record &record)
   time.clear();
   searchInfo.clear();
     
-  osl::stl::vector<std::string> rawComments;
-  record.getMoves(moves, time, rawComments, searchInfo);
+  std::vector<std::string> rawComments;
+  record.load(moves, time, rawComments, searchInfo);
   QTextCodec *codec = QTextCodec::codecForName("EUC-JP");
-  const std::string black = record.getPlayer(osl::BLACK);
-  const std::string white = record.getPlayer(osl::WHITE);
+  const std::string black = record.player[osl::BLACK];
+  const std::string white = record.player[osl::WHITE];
   playerName[playerToIndex(osl::BLACK)] = codec->toUnicode(black.c_str(), black.length());
   playerName[playerToIndex(osl::WHITE)] = codec->toUnicode(white.c_str(), white.length());
-  std::string s = record.getInitialComment();
+  std::string s = record.initial_comment;
   if (! s.empty()) 
   {
     std::istringstream is(s);
@@ -49,7 +45,7 @@ void KifuFile::getRecordData(const osl::record::Record &record)
 					comment.length()));
   }
 
-  boost::gregorian::date date = record.getDate();
+  boost::gregorian::date date = record.start_date;
   if (! date.is_special())
     year = date.year();
 }
@@ -65,17 +61,17 @@ bool CsaFile::loadData()
 {
   if (!loaded)
   {
-    boost::scoped_ptr<osl::record::csa::CsaFile> csaFile;
+    std::unique_ptr<osl::CsaFile> csaFile;
     try
     {
-      csaFile.reset(new osl::record::csa::CsaFile(filename.toStdString()));
+      csaFile.reset(new osl::CsaFile(filename.toStdString()));
     }
     catch (osl::CsaIOError&)
     {
       return false;
     }
-    state = csaFile->getInitialState();
-    getRecordData(csaFile->getRecord());
+    state = csaFile->initialState();
+    getRecordData(csaFile->load());
     QFileInfo fileInfo(filename);
     lastLoadedTime = fileInfo.lastModified().toTime_t();
     loaded = true;
@@ -98,8 +94,9 @@ bool CsaFile::reloadIfChanged()
   QTextStream stream(&f);
   QString content = stream.readAll();
   content.truncate(content.lastIndexOf('\n') + 1);
-  osl::record::csa::CsaString csa(content.toStdString().c_str());
-  getRecordData(csa.getRecord());
+  std::istringstream is(content.toStdString());
+  osl::CsaFile csa(is);
+  getRecordData(csa.load());
   return true;
 }
 
@@ -149,7 +146,7 @@ bool KakinokiFile::loadData()
 {
   if (!loaded)
   {
-    boost::scoped_ptr<osl::KakinokiFile> file;
+    std::unique_ptr<osl::KakinokiFile> file;
     try
     {
       file.reset(new osl::KakinokiFile(filename.toStdString()));
@@ -158,8 +155,8 @@ bool KakinokiFile::loadData()
     {
       return false;
     }
-    state = file->getInitialState();
-    getRecordData(file->getRecord());
+    state = file->initialState();
+    getRecordData(file->load());
     loaded = true;
   }
   return true;
@@ -211,7 +208,7 @@ bool Ki2File::loadData()
 {
   if (!loaded)
   {
-    boost::scoped_ptr<osl::Ki2File> file;
+    std::unique_ptr<osl::Ki2File> file;
     try
     {
       file.reset(new osl::Ki2File(filename.toStdString()));
@@ -220,8 +217,8 @@ bool Ki2File::loadData()
     {
       return false;
     }
-    state = file->getInitialState();
-    getRecordData(file->getRecord());
+    state = file->initialState();
+    getRecordData(file->load());
     loaded = true;
   }
   return true;
@@ -278,15 +275,15 @@ bool KisenFile::loadData()
       if (filename.endsWith(".kpf"))
       {
 	osl::record::KisenPlusFile kisenPlusFile(filename.toStdString());
-	kisenPlusFile.getMoves(index, moves, time);
-	state = kisenPlusFile.getInitialState();
+	kisenPlusFile.load(index, moves, time);
+	state = kisenPlusFile.initialState();
       }
       else
       {
 	osl::record::KisenFile kisenFile(filename.toStdString());
-	moves = kisenFile.getMoves(index);
-	time =  osl::stl::vector<int>(moves.size(), 1);
-	state = kisenFile.getInitialState();
+	moves = kisenFile.moves(index);
+	time =  std::vector<int>(moves.size(), 1);
+	state = kisenFile.initialState();
       }
     }
     catch (osl::CsaIOError&)
@@ -297,13 +294,13 @@ bool KisenFile::loadData()
     ipxName.replace(QRegExp("\\.(kif|kpf)$"), ".ipx");
     osl::record::KisenIpxFile ipx(ipxName.toStdString());
     QTextCodec *codec = QTextCodec::codecForName("euc-jp");
-    std::string black = ipx.getPlayer(index, osl::BLACK)
-      + ipx.getTitle(index, osl::BLACK);
-    std::string white = ipx.getPlayer(index, osl::WHITE)
-      + ipx.getTitle(index, osl::WHITE);
+    std::string black = ipx.player(index, osl::BLACK)
+      + ipx.title(index, osl::BLACK);
+    std::string white = ipx.player(index, osl::WHITE)
+      + ipx.title(index, osl::WHITE);
     playerName[playerToIndex(osl::BLACK)] = codec->toUnicode(black.c_str(), black.length());
     playerName[playerToIndex(osl::WHITE)] = codec->toUnicode(white.c_str(), white.length());
-    boost::gregorian::date date = ipx.getStartDate(index);
+    boost::gregorian::date date = ipx.startDate(index);
     if (! date.is_special())
       year = date.year();
   }
@@ -374,17 +371,17 @@ bool UsiFile::loadData()
 {
   if (!loaded)
   {
-    boost::scoped_ptr<osl::UsiFile> file;
+    std::unique_ptr<osl::UsiFile> file;
     try
     {
       file.reset(new osl::UsiFile(filename.toStdString()));
     }
-    catch (osl::record::usi::ParseError&)
+    catch (osl::usi::ParseError&)
     {
       return false;
     }
-    state = file->getInitialState();
-    getRecordData(file->getRecord());
+    state = file->initialState();
+    getRecordData(file->load());
     loaded = true;
   }
   return true;

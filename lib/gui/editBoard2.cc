@@ -1,8 +1,6 @@
 #include "gpsshogi/gui/editBoard2.h"
-#include "osl/ptypeTraits.h"
-#include "osl/record/csa.h"
-#include "osl/record/csaString.h"
-#include "osl/record/csaIOError.h"
+#include "osl/bits/ptypeTraits.h"
+#include "osl/csa.h"
 #include <QMouseEvent>
 #include <QKeyEvent>
 #include <iostream>
@@ -188,7 +186,7 @@ void gpsshogi::gui::EditBoard2::keyReleaseEvent(QKeyEvent *e)
   modifiers = e->modifiers();
 }
 
-osl::state::SimpleState gpsshogi::gui::EditBoard2::getState()
+osl::SimpleState gpsshogi::gui::EditBoard2::getState()
 {
   std::ostringstream sstream;
   for (int y = 1; y <= 9; ++y)
@@ -196,7 +194,7 @@ osl::state::SimpleState gpsshogi::gui::EditBoard2::getState()
     sstream << "P" << y;
     for (int x = 1; x <= 9; ++x)
     {
-      sstream << osl::record::csa::show(pieceAt(osl::Square(10 - x, y)));
+      sstream << osl::csa::show(pieceAt(osl::Square(10 - x, y)));
     }
     sstream << std::endl;
   }
@@ -206,9 +204,9 @@ osl::state::SimpleState gpsshogi::gui::EditBoard2::getState()
     if (pieces[i].square().isValid() && pieces[i].square().isPieceStand())
     {
       if (pieces[i].owner() == osl::BLACK)
-	black_stand << "00" << osl::record::csa::show(pieces[i].ptype());
+	black_stand << "00" << osl::csa::show(pieces[i].ptype());
       else
-	white_stand << "00" << osl::record::csa::show(pieces[i].ptype());
+	white_stand << "00" << osl::csa::show(pieces[i].ptype());
     }
   }
   if (!black_stand.str().empty())
@@ -221,18 +219,18 @@ osl::state::SimpleState gpsshogi::gui::EditBoard2::getState()
   }
   sstream << (turn == osl::BLACK ? "+" : "-") << std::endl;
   const std::string &board = sstream.str();
-  osl::record::csa::CsaString csa(board.c_str());
+  osl::CsaString csa(board.c_str());
   try
   {
-    return csa.getInitialState();
+    return csa.initialState();
   }
   catch (osl::CsaIOError &)
   {
-    return osl::state::SimpleState(osl::HIRATE);
+    return osl::SimpleState(osl::HIRATE);
   }
 }
 
-void gpsshogi::gui::EditBoard2::setState(const osl::state::SimpleState &state)
+void gpsshogi::gui::EditBoard2::setState(const osl::SimpleState &state)
 {
   for (int i = 0; i < (int)board.size(); ++i)
   {

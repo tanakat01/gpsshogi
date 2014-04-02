@@ -112,8 +112,8 @@ struct Converter
     const int pawn = ome_eval_t::captureValue(newPtypeO(WHITE, PAWN))/2;
     // typedef search::SearchState2::checkmate_t checkmate_t;
     typedef DualDfpn checkmate_t;
-    boost::scoped_ptr<checkmate_t> checkmate(new checkmate_t);
-    boost::scoped_ptr<search::SimpleHashTable> table(new search::SimpleHashTable(1000000, 400));
+    std::unique_ptr<checkmate_t> checkmate(new checkmate_t);
+    std::unique_ptr<search::SimpleHashTable> table(new search::SimpleHashTable(1000000, 400));
     search::CountRecorder recorder;
     std::pair<record::MiniBoardChar50, SquareInfo> data;
     for (size_t i=0; true; ++i)
@@ -197,7 +197,7 @@ void initialize()
     converters.push_back(new boost::thread(Converter()));
 
   size_t all = 0;
-  MilliSeconds start = MilliSeconds::now();
+  time_point start = clock::now();
   while (dbin.next(key, value)) 
   {
     ++all;
@@ -224,8 +224,8 @@ struct Searcher
     typedef eval::ml::OpenMidEndingEval ome_eval_t;
     typedef search::SearchState2::checkmate_t checkmate_t;
     // typedef DualDfpn checkmate_t;
-    boost::scoped_ptr<checkmate_t> checkmate(new checkmate_t);
-    boost::scoped_ptr<search::SimpleHashTable> table(new search::SimpleHashTable(1000000, 400));
+    std::unique_ptr<checkmate_t> checkmate(new checkmate_t);
+    std::unique_ptr<search::SimpleHashTable> table(new search::SimpleHashTable(1000000, 400));
     search::CountRecorder recorder;
     std::pair<record::MiniBoardChar50, EvalInfo> data;
     for (size_t i=0; true; ++i)
@@ -251,7 +251,7 @@ struct Searcher
 	search::AlphaBeta2<ome_eval_t> search(state, *checkmate, &*table, recorder);
 	search::MoveWithComment additional_info;
 	Move best_move = search.computeBestMoveIteratively
-	  (0, 200, 400, 1000000, search::TimeAssigned(MilliSeconds::Interval(60*1000)),
+	  (0, 200, 400, 1000000, search::TimeAssigned(milliseconds(60*1000)),
 	   &additional_info);
 	EvalInfo::Info *qinfo = data.second.add_info();
 	qinfo->set_depth(4);
@@ -274,7 +274,7 @@ struct Searcher
 	search::AlphaBeta2<ome_eval_t> search(state, *checkmate, &*table, recorder);
 	search::MoveWithComment additional_info;
 	Move best_move = search.computeBestMoveIteratively
-	  (depth, 200, 400, 1000000, search::TimeAssigned(MilliSeconds::Interval(60*1000)),
+	  (depth, 200, 400, 1000000, search::TimeAssigned(milliseconds(60*1000)),
 	   &additional_info);
 	EvalInfo::Info *info = data.second.add_info();
 	info->set_depth(depth);
@@ -307,7 +307,7 @@ void evaluate()
   boost::ptr_vector<boost::thread> searchers;
   for (size_t i=0; i<num_threads; ++i)
     searchers.push_back(new boost::thread(Searcher()));
-  MilliSeconds start = MilliSeconds::now();
+  time_point start = clock::now();
 
   while (db.next(key, value)) 
   {

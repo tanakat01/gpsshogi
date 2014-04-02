@@ -2,10 +2,8 @@
  */
 #include "rand012.h"
 #include "instanceData.h"
-#include "osl/ptype.h"
-#include "osl/stl/vector.h"
-#include "osl/misc/random.h"
-#include "osl/misc/fixedCapacityVector.h"
+#include "osl/container.h"
+#include "osl/random.h"
 #include <iostream>
 #include <cassert>
 #include <cmath>

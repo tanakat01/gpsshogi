@@ -3,7 +3,7 @@
 #ifndef GPSSHOGI_RAND012_H
 #define GPSSHOGI_RAND012_H
 
-#include "osl/stl/vector.h"
+#include <vector>
 #include <valarray>
 
 namespace gpsshogi

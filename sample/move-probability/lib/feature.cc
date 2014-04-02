@@ -2,7 +2,6 @@
  */
 #include "feature.h"
 #include "osl/checkmate/checkmateIfCapture.h"
-#include "osl/neighboring8.h"
 
 gpsshogi::
 Feature::~Feature()
@@ -175,7 +174,7 @@ BlockLong::makeLongAttackOne(StateInfo& info,
   int index = (longAttackIndex(attacking)*PTYPEO_SIZE
 	       + ptypeOIndex(attacked))*OptionSize;
   out.push_back(index);
-  if (Neighboring8::isNeighboring8(attack_to, state.kingSquare(turn)))
+  if (attack_to.isNeighboring8(state.kingSquare(turn)))
     out.push_back(index + 1); // 1,King8
   if (! state.hasEffectAt(turn, attack_to))
     out.push_back(index + 2); // 2,HasSupport;

@@ -3,23 +3,18 @@
 #include "featureSet.h"
 #include "osl/eval/see.h"
 #include "osl/record/kisen.h"
-#include "osl/record/opening/openingBook.h"
+#include "osl/book/openingBook.h"
 #include "osl/game_playing/weightTracer.h"
-#include "osl/move_generator/legalMoves.h"
-#include "osl/state/numEffectState.h"
-#include "osl/container/moveVector.h"
+#include "osl/numEffectState.h"
 #include "osl/misc/milliSeconds.h"
-#include "osl/misc/ncores.h"
 #include "osl/stat/average.h"
-#include "osl/stl/hash_set.h"
 #include "osl/eval/pieceEval.h"
-#include "osl/hash/hashKey.h"
+#include "osl/hashKey.h"
 #include "osl/oslConfig.h"
 
-#include <boost/scoped_ptr.hpp>
 #include <boost/program_options.hpp>
-#include <boost/thread/thread.hpp>
-#include <boost/foreach.hpp>
+#include <unordered_set>
+#include <thread>
 #include <valarray>
 #include <iostream>
 #include <iomanip>
@@ -31,7 +26,7 @@
 namespace po = boost::program_options;
 using namespace osl;
 using namespace gpsshogi;
-boost::scoped_ptr<FeatureSet> feature_set;
+std::unique_ptr<FeatureSet> feature_set;
 
 size_t num_cpus, min_frequency, min_frequency_record;
 size_t kisen_start, num_records;
@@ -52,17 +47,17 @@ stat::Average llikelihood, top_score, top4_score, top8_score, top16_score, order
 // \log p(y_0|x) = \sum_i w_i f_i(y_0,x) - \log(Z(x))
 // {\sum_i w_i f_i(y_0,x)}' = f_i(y_0,x)
 // {\log(Z(x))}' = 1/Z(x) \sum_y (f_i(y,x) \exp(\sum_i w_i f_i(y,x)))
-void run_order(const NumEffectState& state, const vector<Move>& history, int next_id, const StateInfo& info)
+void run_order(const NumEffectState& state, const std::vector<Move>& history, int next_id, const StateInfo& info)
 {
   const Move next(history[next_id]);
   if (! next.isNormal())
     return;
   MoveVector moves;
-  LegalMoves::generate(state, moves);
-  vector<std::pair<size_t,weight_t> > partial_a, partial_b;
+  state.generateLegal(moves);
+  std::vector<std::pair<size_t,weight_t> > partial_a, partial_b;
   index_list_t features;
   weight_t selected = feature_set->matchExp(info, next, features, weight_order);
-  BOOST_FOREACH(const index_list_t::value_type& p, features) {
+  for (const index_list_t::value_type& p: features) {
     partial_a.push_back(std::make_pair(p.first, (weight_t)p.second));
     partial_b.push_back(std::make_pair(p.first, selected*p.second));
   }
@@ -72,7 +67,7 @@ void run_order(const NumEffectState& state, const vector<Move>& history, int nex
     abort();
   }
   assert(std::isnormal(z));
-  BOOST_FOREACH(Move move, moves) {
+  for (Move move: moves) {
     if (move == next)
       continue;
     weight_t s = feature_set->matchExp(info, move, features, weight_order);
@@ -80,7 +75,7 @@ void run_order(const NumEffectState& state, const vector<Move>& history, int nex
       continue;
     best = std::max(best, s);
     z += s;
-    BOOST_FOREACH(const index_list_t::value_type& p, features) {
+    for (const index_list_t::value_type& p: features) {
       partial_b.push_back(std::make_pair(p.first, s*p.second));
     }
   }
@@ -92,13 +87,13 @@ void run_order(const NumEffectState& state, const vector<Move>& history, int nex
     partial[partial_b[i].first] -= partial_b[i].second / z;
   llikelihood.add(log(selected/z));
   top_score.add(best == selected);
-  assert(std::isnormal(llikelihood.getAverage()));
+  assert(std::isnormal(llikelihood.average()));
 }
 
 // f(x,y) = \sum_i w_i f_i(x,y) // y:move, x:position
 // p(x,y) = 1/(1 + \exp(-f(x,y))
 // p' = p(1-p)f'
-void run_prob(const NumEffectState& state, const vector<Move>& history, int next_id, const StateInfo& info)
+void run_prob(const NumEffectState& state, const std::vector<Move>& history, int next_id, const StateInfo& info)
 {
   const Move next(history[next_id]);
   if (! next.isNormal())
@@ -109,7 +104,7 @@ void run_prob(const NumEffectState& state, const vector<Move>& history, int next
     return;
   weight_t next_p = -1.0, see_best_sum = -1e9;
   Move see_best;
-  BOOST_FOREACH(MoveLogProb mp, moves) {
+  for (MoveLogProb mp: moves) {
     Move target = mp.move();
     index_list_t dummy;
     double p = -1.0, sl = feature_set->matchLight(info, target, dummy, weight_order);
@@ -166,38 +161,37 @@ void add_statistics(const NumEffectState& state, Move selected, const StateInfo&
 
 void run(bool learn_order)
 {
-  using record::opening::WeightedBook;
   static WeightedBook book(OslConfig::openingBook());
-  hash_set<HashKey,osl::stl::hash<HashKey> > visited;
+  std::unordered_set<HashKey,std::hash<HashKey>> visited;
   // partial.resize(feature_set->dimension());
   partial.resize(learn_order ? feature_set->dimension() : PredictionModelLight::dimension());
   partial = 0.0;
   KisenFile kisen_file(kisen_filename.c_str());
-  boost::scoped_ptr<KisenIpxFile> ipx;
+  std::unique_ptr<KisenIpxFile> ipx;
   if (min_rating)
     ipx.reset(new KisenIpxFile(KisenFile::ipxFileName(kisen_filename)));
 
   std::cerr << kisen_filename << ' ' << kisen_file.size() << "\n";
   if (num_records == 0)
     num_records = kisen_file.size();
-  vector<size_t> orders;
+  std::vector<size_t> orders;
   orders.reserve(std::min(num_records, kisen_file.size()));
   for (size_t i=kisen_start; i<std::min(kisen_start+num_records, kisen_file.size()); ++i)
     orders.push_back(i);
   random_shuffle(orders.begin(), orders.end());
   for (size_t i=0; i<orders.size(); ++i) {
     game_playing::WeightTracer book_tracer(book);
-    NumEffectState state(kisen_file.getInitialState());
-    const vector<Move> moves=kisen_file.getMoves(orders[i]);
+    NumEffectState state(kisen_file.initialState());
+    const auto moves=kisen_file.moves(orders[i]);
     StateInfo info(state, moves, -1);
     CArray<int,2> rating = {{ 0,0 }};
     if (min_rating) {
-      rating[BLACK] = ipx->getRating(i, BLACK);
-      rating[WHITE] = ipx->getRating(i, WHITE);
+      rating[BLACK] = ipx->rating(i, BLACK);
+      rating[WHITE] = ipx->rating(i, WHITE);
     }
     for (size_t j=0; j<moves.size(); ++j) {
       HashKey key(state);
-      key[1] += moves[j].intValue();
+      key.add(moves[j]);
       const bool first_time = j>=40||book_tracer.isOutOfBook()||visited.insert(key).second;
       if (first_time && rating[state.turn()] >= min_rating) {
 	if (learn_order)
@@ -220,15 +214,15 @@ void run(bool learn_order)
       valarray_t & target = learn_order ? weight_order : weight_prob;
       target += partial * (eta0/(1.0+(double)i/orders.size()));
       partial = 0.0;
-      assert(llikelihood.getAverage() == 0.0 || std::isnormal(llikelihood.getAverage()));
-      std::cerr << std::setw(6) << llikelihood.getAverage()* 100.0 / log(0.5)
+      assert(llikelihood.average() == 0.0 || std::isnormal(llikelihood.average()));
+      std::cerr << std::setw(6) << llikelihood.average()* 100.0 / log(0.5)
 		<< std::setprecision(4) << std::setw(6)
-		<< top_score.getAverage()*100.0 << "%"
-		<< " (4) " << top4_score.getAverage()*100.0 << "%"
-		<< " (8) " << top8_score.getAverage()*100.0 << "%"
-		<< " (16) " << top16_score.getAverage()*100.0 << "%"
-		<< "  rank " << order.getAverage()
-		<< " skip " << skip_moves.getAverage();
+		<< top_score.average()*100.0 << "%"
+		<< " (4) " << top4_score.average()*100.0 << "%"
+		<< " (8) " << top8_score.average()*100.0 << "%"
+		<< " (16) " << top16_score.average()*100.0 << "%"
+		<< "  rank " << order.average()
+		<< " skip " << skip_moves.average();
       std::cerr << "\n";
       if (! learn_order) {
 	for (size_t j=0; j<weight_prob.size(); ++j)
@@ -299,7 +293,7 @@ int main(int argc, char **argv)
     std::cerr << options << std::endl;
     return 0;
   }
-  if (num_cpus == 0 || (int)num_cpus > osl::misc::ncores()) {
+  if (num_cpus == 0 || (int)num_cpus > std::thread::hardware_concurrency()) {
     std::cerr << "do you really have so many cpus? " << num_cpus << "\n";
     return 1;
   }    
