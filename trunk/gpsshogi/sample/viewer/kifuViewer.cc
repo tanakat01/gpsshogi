@@ -312,9 +312,9 @@ public:
                       QStringList() << QString("%1").arg(_depth, 2) <<
 		                       QString("%1").arg(elapsed, 0, 'f', 1) <<
 		                       QString("%1").arg(node_count, 6) <<
-		                       QString("%1").arg(value*osl::sign(turn), 5) <<
+		                       QString("%1").arg(value, 5) <<
 		                       pv),
-      depth(_depth), relative_value(value)
+      depth(_depth), relative_value(value*osl::sign(turn))
   {
   }
   bool operator<(const QTreeWidgetItem& other_item) const
