@@ -20,6 +20,7 @@
 #include <boost/ptr_container/ptr_vector.hpp>
 #include <boost/program_options.hpp>
 #include <thread>
+#include <future>
 #include <tuple>
 #include <algorithm>
 #include <vector>
@@ -649,11 +650,11 @@ void GradientDescentUtil::makeGradient(const valarray_t& w, valarray_t& out, dou
     }
     errors[i].clear();
   }
-  boost::ptr_vector<std::thread> threads;
+  std::vector<std::future<void>> threads;
   for (size_t i=0; i<num_cpus; ++i)
-    threads.push_back(new std::thread(ProcessPV(i, w, make_hv)));
+    threads.push_back(std::async(std::launch::async, ProcessPV(i, w, make_hv)));
   for (size_t i=0; i<num_cpus; ++i)
-    threads[i].join();
+    threads[i].get();
 
   out.resize(w.size());
   out = 0.0;
@@ -754,12 +755,12 @@ void count_all()
     count_by_record[i] = 0.0;
   }
   init_progress_count();
-  boost::ptr_vector<std::thread> threads;
+  std::vector<std::future<void>> threads;
   for (size_t i=0; i<num_cpus; ++i) {
-    threads.push_back(new std::thread(ProcessPVCount(i)));
+    threads.push_back(std::async(std::launch::async, ProcessPVCount(i)));
   }
   for (size_t i=0; i<num_cpus; ++i) {
-    threads[i].join();
+    threads[i].get();
     if (i == 0)
       continue;
     frequency[0] += frequency[i];
@@ -854,7 +855,7 @@ std::tuple<double,double,double> run_cross_validation(int cross_start, int cross
       max_progress, position_randomness,
       min_rating, my_eval.get()
     };
-  boost::ptr_vector<std::thread> threads;
+  std::vector<std::future<void>> threads;
       
   KisenAnalyzer::RecordConfig cross_configs[MaxThreads];
   KisenAnalyzer::distributeJob(num_cpus, &cross_configs[0], cross_start, cross_num,
@@ -862,11 +863,11 @@ std::tuple<double,double,double> run_cross_validation(int cross_start, int cross
                                csa_filenames);
   for (size_t j=0; j<num_cpus; ++j) {
     cross_configs[j].allow_skip_in_cross_validation = allow_skip;
-    threads.push_back(new std::thread(Validator(cross_configs[j], config, results+j)));
+    threads.push_back(std::async(std::launch::async, Validator(cross_configs[j], config, results+j)));
   }
   stat::Average werror, toprated, toprated_strict;
   for (size_t j=0; j<num_cpus; ++j) {
-    threads[j].join();
+    threads[j].get();
     werror.merge(results[j].werrors);
     toprated.merge(results[j].toprated);
     toprated_strict.merge(results[j].toprated_strict);
@@ -1001,16 +1002,17 @@ void analyze(const std::string& output_prefix,
 	  max_progress, (int)(position_randomness+osl::time_seeded_random()),
 	  min_rating, my_eval.get()
 	};
-      boost::ptr_vector<std::thread> threads;
+      std::vector<std::future<void>> threads;
       KisenAnalyzer::distributeJob(num_cpus, &record_configs[0], kisen_start, num_records,
 				   kisen_filenames, min_rating, csa_filenames);
       for (size_t j=0; j<num_cpus; ++j) {
-	threads.push_back(new std::thread(PVGenerator(pv_base, 
-							record_configs[j], config, results+j)));
+	threads.push_back(std::async(std::launch::async,
+				     PVGenerator(pv_base, 
+						 record_configs[j], config, results+j)));
       }
       stat::Average werror, toprated, toprated_strict;
       for (size_t j=0; j<num_cpus; ++j) {
-	threads[j].join();
+	threads[j].get();
 	werror.merge(results[j].werrors);
 	toprated.merge(results[j].toprated);
 	toprated_strict.merge(results[j].toprated_strict);
