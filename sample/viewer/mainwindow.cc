@@ -13,12 +13,15 @@
 #include "copyLabel.h"
 #include "clickableLabel.h"
 #include "gpsshogi/revision.h"
+#include "osl/search/usiProxy.h"
+
 MainWindow::MainWindow(QWidget *parent)
   : QMainWindow(parent)
 {
   viewer = new Viewer(this);
   setCentralWidget(viewer);
   resize(QSize(1000, 600));
+  std::string usi_proxy = "";
   for (int i = 0; i < qApp->arguments().size(); i++)
   {
     if (qApp->arguments()[i] == "-csa")
@@ -71,7 +74,15 @@ MainWindow::MainWindow(QWidget *parent)
 	viewer->reloadUrl();
       }
     }
+    else if (qApp->arguments()[i] == "-usi-proxy")
+    {
+      if (i + 1 < qApp->arguments().size() && qApp->arguments()[i + 1][0] != '-')
+      {
+	usi_proxy = qApp->arguments()[i + 1].toStdString();
+      }
+    }    
   }
+  osl::search::UsiProxy::setUp(usi_proxy, {"setoption name OwnBook value false"});
 
   QMenu *fileMenu = menuBar()->addMenu(tr("&File"));
   QAction *openAction = new QAction(tr("&Open"), this);
