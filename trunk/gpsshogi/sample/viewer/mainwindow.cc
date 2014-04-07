@@ -15,13 +15,14 @@
 #include "gpsshogi/revision.h"
 #include "osl/search/usiProxy.h"
 
+#include <iostream>
+
 MainWindow::MainWindow(QWidget *parent)
-  : QMainWindow(parent)
+  : QMainWindow(parent), usiProxyAvailable(false)
 {
   viewer = new Viewer(this);
   setCentralWidget(viewer);
   resize(QSize(1000, 600));
-  std::string usi_proxy = "";
   for (int i = 0; i < qApp->arguments().size(); i++)
   {
     if (qApp->arguments()[i] == "-csa")
@@ -78,11 +79,12 @@ MainWindow::MainWindow(QWidget *parent)
     {
       if (i + 1 < qApp->arguments().size() && qApp->arguments()[i + 1][0] != '-')
       {
-	usi_proxy = qApp->arguments()[i + 1].toStdString();
+	const std::string usi_proxy = qApp->arguments()[i + 1].toStdString();
+        osl::search::UsiProxy::setUp(usi_proxy, {"setoption name OwnBook value false"});
+        setUsiProxyAvailable(true);
       }
     }    
   }
-  osl::search::UsiProxy::setUp(usi_proxy, {"setoption name OwnBook value false"});
 
   QMenu *fileMenu = menuBar()->addMenu(tr("&File"));
   QAction *openAction = new QAction(tr("&Open"), this);
@@ -426,3 +428,14 @@ QPixmap MainWindow::loadPixmap(const QString &name)
 {
   return QPixmap(":/images/" + name);
 }
+
+void MainWindow::setUsiProxyAvailable(bool b)
+{
+  usiProxyAvailable = b;
+}
+
+bool MainWindow::isUsiProxyAvailable() const
+{
+  return usiProxyAvailable;
+}
+

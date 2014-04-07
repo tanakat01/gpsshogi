@@ -2,6 +2,8 @@
 #define _BOARD_TABCHILD_H
 #include "tabchild.h"
 
+class MainWindow;
+
 namespace gpsshogi
 {
   namespace gui
@@ -30,6 +32,7 @@ public:
   void highlightLastMove(bool on);
   void highlightBookMove(bool on);
   void showArrowMove(bool on);
+  MainWindow *getMainWindow() const;
   virtual osl::NumEffectState getStateAndMovesToCurrent(std::vector<osl::Move> &moves) = 0;
   virtual int getLimit() { return 1000; };
 public slots:

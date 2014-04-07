@@ -1,5 +1,6 @@
 #include "kifuViewer.h"
 #include "moveList.h"
+#include "mainwindow.h"
 
 #include "moveGeneratorDialog.h"
 #include "kifuAnalyzer.h"
@@ -524,14 +525,15 @@ showPV(int depth, size_t node_count, double elapsed, int value, osl::Move cur, c
 
 struct KifuViewer::AnalysisOnlineThread : public QThread, public osl::misc::Align16New
 {
+  bool isUsiProxyAvailable;
   osl::NumEffectState input;
-  std::unique_ptr<osl::game_playing::UsiProxyPlayer> player;
+  std::unique_ptr<osl::game_playing::SearchPlayer> player;
   QMutex mutex;
   volatile bool stop;
   std::shared_ptr<OnlineSearchMonitor> monitor;
   osl::HashKey key;
-  AnalysisOnlineThread(const osl::NumEffectState& initial) 
-    : input(initial), stop(false), key(initial)
+  AnalysisOnlineThread(bool _isUsiProxyAvailable, const osl::NumEffectState& initial) 
+    : isUsiProxyAvailable(_isUsiProxyAvailable), input(initial), stop(false), key(initial)
   {
   }
   void run()
@@ -542,7 +544,15 @@ struct KifuViewer::AnalysisOnlineThread : public QThread, public osl::misc::Alig
       {
 	QMutexLocker lk(&mutex);
 	state.reset(new osl::game_playing::GameState(input));
-	player.reset(new osl::game_playing::UsiProxyPlayer);
+
+        if (isUsiProxyAvailable)
+        {
+          player.reset(new osl::game_playing::UsiProxyPlayer);
+        }
+        else
+        {
+          player.reset(new osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer);
+        }
 	monitor.reset(new OnlineSearchMonitor(analysisOnlineDialog, key));
 	player->addMonitor(monitor);
 	player->setDepthLimit(2000, 400, 200);
@@ -618,7 +628,7 @@ void KifuViewer::updateStatusForAnalysis()
   }
 
   if (! thread) {
-    thread.reset(new AnalysisOnlineThread(*stateForAnalysis));
+    thread.reset(new AnalysisOnlineThread(getMainWindow()->isUsiProxyAvailable(), *stateForAnalysis));
     thread->start();
   }
   else
