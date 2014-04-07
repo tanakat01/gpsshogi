@@ -1,4 +1,5 @@
 #include "boardTabChild.h"
+#include "mainwindow.h"
 
 #include "gpsshogi/gui/board.h"
 #include "moveGeneratorDialog.h"
@@ -166,6 +167,21 @@ void BoardTabChild::notifyState()
   std::vector<osl::Move> m;
   s = getStateAndMovesToCurrent(m);
   emit statusChanged(s, m, getLimit(), getNextMove());
+}
+
+MainWindow *BoardTabChild::getMainWindow() const
+{
+  MainWindow *ret = NULL;
+  foreach(QWidget *widget, qApp->topLevelWidgets())
+  {
+    if(widget->inherits("QMainWindow"))
+    {
+      ret = qobject_cast<MainWindow*>(widget);
+      break;
+    }
+  }
+  Q_CHECK_PTR(ret);
+  return ret;
 }
 // ;;; Local Variables:
 // ;;; mode:c++
