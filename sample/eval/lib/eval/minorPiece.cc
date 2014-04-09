@@ -2043,8 +2043,8 @@ SilverHeadPawnKingRelative::featuresOneNonUniq(
 	continue;
       const Piece up_piece = state.pieceAt(up);
       if (up_piece.isEmpty() &&
-	  (state.hasEffectByPtype<PAWN>(alt(p.owner()), up) ||
-	   !state.isPawnMaskSet(alt(p.owner()), p.square().x())))
+	  (state.hasEffectByPtypeStrict<PAWN>(alt(p.owner()), up)
+	   || !state.isPawnMaskSet(alt(p.owner()), p.square().x())))
       {
 	const Square king = state.kingSquare(p.owner());
 	const int x_diff = std::abs(king.x() - p.square().x());
@@ -2173,7 +2173,7 @@ Promotion37::featuresOneNonUniq
     const int d = state.countEffect(WHITE, target);
     if (a > 0 && a == d)
       a += AdditionalEffect::hasEffect(state, target, BLACK);
-    if (a < d)
+    if (a <= d)
       continue;
     const Ptype ptype = state.findCheapAttack(BLACK, target).ptype();
     if (isPiece(ptype) && ! isPromoted(ptype))
@@ -2195,7 +2195,7 @@ Promotion37::featuresOneNonUniq
     const int d = state.countEffect(BLACK, target);
     if (a > 0 && a == d)
       a += AdditionalEffect::hasEffect(state, target, WHITE);
-    if (a < d)
+    if (a <= d)
       continue;
     const Ptype ptype = state.findCheapAttack(WHITE, target).ptype();
     if (isPiece(ptype) && ! isPromoted(ptype))

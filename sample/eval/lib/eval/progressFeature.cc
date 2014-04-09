@@ -720,7 +720,7 @@ namespace gpsshogi
 	const int d = state.countEffect(alt(attack), target);
 	if (a > 0 && a == d)
 	  a += AdditionalEffect::hasEffect(state, target, attack);
-	if (a < d)
+	if (a <= d)
 	  continue;
 	const Ptype ptype = state.findCheapAttack(attack, target).ptype();
 	if (isPiece(ptype) && ! isPromoted(ptype))
