@@ -57,6 +57,7 @@ size_t num_cpus;
 std::string pv_base;
 bool smd, fix_step_size, weight_midgame, weight_winner;
 bool accelerate_minor_features, clear_infrequent, clear_infrequent_by_record;
+bool parent_child_smoothing;
 int second_cross_start;
 int watch_threshold, watch_threshold_seed;
 double endgame_margin, decay_sibling_weight;
@@ -205,6 +206,9 @@ int main(int argc, char **argv)
     ("force-progress",
      po::value<double>(&force_progress)->default_value(0.0),
      "experimental feature only for effectprogress")
+    ("parent-child-smoothing",
+     po::value<bool>(&parent_child_smoothing)->default_value(false),
+     "add penality for overestimation")
     ("help", "produce help message")
     ;
 
@@ -325,7 +329,7 @@ void write_progress_count(const std::string& text_name)
   progress_count_prev->show(os);
 }
 
-struct ProcessPVBase
+struct ProcessPVBase : public misc::Align16New
 {
   int thread_id, min_count;
   ProcessPVBase(int tid, int count) 
@@ -333,7 +337,7 @@ struct ProcessPVBase
   {
   }
   virtual ~ProcessPVBase() {}
-  void operator()() const;
+  void operator()();
   virtual void beginPosition(double turn_coef, MoveData& selected) const {}
   virtual void beginPositionProgress(double turn_coef, MoveData& selected) const {}
   virtual void processInstance(double turn_coef, MoveData& selected, MoveData& sibling,
@@ -342,9 +346,17 @@ struct ProcessPVBase
 				       double weight, double progress) const {}
   virtual void endPosition() const {}
   virtual void finishRecord() const {}
+  int curPosition() const { return cur_position; }
+  const std::vector<Move>& curMoves() const { return moves; }
+  Move curMove() const { return moves[cur_position]; }
+  Player turn() const { return state.turn(); }
+private:
+  int cur_record=-1, cur_position=-1;
+  NumEffectState state;
+  std::vector<Move> moves;
 };
 
-void ProcessPVBase::operator()() const
+void ProcessPVBase::operator()()
 {
   std::string filename = PVGenerator::pv_file(pv_base, thread_id);
 
@@ -356,9 +368,8 @@ void ProcessPVBase::operator()() const
   int record, position;
   PVVector pv_best, pv;
 
-  int cur_record=-1, cur_position=-1;
-  NumEffectState state(kisen_file.initialState());
-  std::vector<Move> moves;
+  cur_record = cur_position = -1;
+  state = kisen_file.initialState();
 
   while (pr.newPosition(record, position)) {
     ++num_position;
@@ -491,7 +502,7 @@ struct ProcessPV : public ProcessPVBase
   mutable MoveData instance;
 #endif
   mutable double sibling_weight;
-  mutable int instance_count;
+  mutable int instance_count, prev_position=-100;
   ProcessPV(int tid, const valarray_t& iw, bool hv) 
     : ProcessPVBase(tid, min_frequency), w(iw), make_hv(hv),
       sibling_weight(1.0), instance_count(0)
@@ -509,7 +520,21 @@ void ProcessPV::beginPosition(double turn_coef, MoveData& selected) const {
   sibling_weight = 1.0;
   instance_count = 0;
 #ifdef L1BALL_NO_SORT
+  if (parent_child_smoothing && prev_position +1 == curPosition()) {
+    // parent-child smoothing
+    agsum = 0;
+    const MoveData& parent = this->selected, &child = selected;
+    // parent < child: ng (an overestimation in the parent move)
+    // parent > child: ok (maybe a blunder)
+    if (parent.value*turn_coef < child.value*turn_coef) {
+      double loss = LogLoss::addGradientSep
+	(w, adot, parent.diffs, child.diffs, turn_coef, count, min_count,
+	 gradient[thread_id], agsum);
+      LogLoss::addGradientSep(parent.diffs, count, min_count, agsum, gradient[thread_id]);
+    }
+  }
   agsum = 0; 
+  prev_position = curPosition();
   this->selected = selected;
   adot = ValarrayUtil::dot(this->selected.diffs, w, count, min_count);
 #endif
