@@ -1,4 +1,11 @@
 CONFIG += c++11
+
+macx {
+  MAKE_MACOSX_DEPLOYMENT_TARGET=10.9
+  # Workaround: See http://qt-project.org/forums/viewthread/22263
+  QMAKE_CXXFLAGS_X86_64 -= -mmacosx-version-min=10.5
+}
+
 isEmpty(OSL_HOME_QT) {
   OSL_HOME_QT = ../../../osl
 }
