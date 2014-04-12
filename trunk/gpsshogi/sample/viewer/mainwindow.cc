@@ -23,6 +23,8 @@ MainWindow::MainWindow(QWidget *parent)
   viewer = new Viewer(this);
   setCentralWidget(viewer);
   resize(QSize(1000, 600));
+  std::string usi_proxy = "";
+
   for (int i = 0; i < qApp->arguments().size(); i++)
   {
     if (qApp->arguments()[i] == "-csa")
@@ -79,11 +81,27 @@ MainWindow::MainWindow(QWidget *parent)
     {
       if (i + 1 < qApp->arguments().size() && qApp->arguments()[i + 1][0] != '-')
       {
-	const std::string usi_proxy = qApp->arguments()[i + 1].toStdString();
-        osl::search::UsiProxy::setUp(usi_proxy, {"setoption name OwnBook value false"});
-        setUsiProxyAvailable(true);
+	usi_proxy = qApp->arguments()[i + 1].toStdString();
       }
     }    
+  }
+
+  try
+  {
+    if (osl::search::UsiProxy::setUp(usi_proxy, {"setoption name OwnBook value false"}))
+    {
+      setUsiProxyAvailable(true);
+      std::cout << "Enable UsiProxy: " << osl::search::UsiProxy::getProgram() << std::endl; 
+    }
+    else
+    {
+      setUsiProxyAvailable(false);
+    }
+  }
+  catch (...)
+  {
+    setUsiProxyAvailable(false);
+    std::cerr << "Failed to set up UsiProxy\n";
   }
 
   QMenu *fileMenu = menuBar()->addMenu(tr("&File"));
