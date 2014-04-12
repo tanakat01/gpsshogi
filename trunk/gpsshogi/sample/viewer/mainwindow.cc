@@ -18,7 +18,7 @@
 #include <iostream>
 
 MainWindow::MainWindow(QWidget *parent)
-  : QMainWindow(parent), usiProxyAvailable(false)
+  : QMainWindow(parent), usiProxyAvailable(true)
 {
   viewer = new Viewer(this);
   setCentralWidget(viewer);
