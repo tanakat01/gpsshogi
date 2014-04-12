@@ -14,7 +14,7 @@
 <ul>
   <li>2014-01-23 ネットワークトラブルにより、再起動しました。
   <li>2014-01-07 サーバー緊急メンテナンスのため、再起動およびアップグレードしました。
-  <li>2013-12-22 <a href="http://wdoor.c.u-tokyo.ac.jp/shogi/view/latest-table.cgi?filter=floodgate-21600-60&show_self_play=1">コンピュータ将棋順位戦(仮) 6時間版</a> 
+  <li>2013-12-22 <a href="view/latest-table.cgi?filter=floodgate-21600-60&show_self_play=1">コンピュータ将棋順位戦(仮) 6時間版</a> 
   <li>2013-12-15 復旧しました。
   <li>2013-12-11 サーバーアップグレード作業および週末の停電のため、12月13日(金)17時頃から16日(月)夜にかけて停止予定です。
   <li>2013-12-09 コンピュータ将棋順位戦(仮)のお誘い<br>
@@ -24,15 +24,12 @@
     <li>対局ルール: 毎日午前10時開始、持ち時間各6時間（チェスクロック方式）切れたら秒読み1分（休憩時間はありません）。その他の対局ルールは通常の15分版
   Floodgateと同様です。なお、接続失敗時等の予備として念のため11時にも組み合わせを行います。
     <li>対局組み合わせ方法は通常の15分版Floodgateと同様で、開始時刻に対局が組まれます。対戦相手は事前には分かりません。レートの近いプレーヤー同士が比較的組み合わされやすくなります。
-    <li>参加資格: （15分版Floodgateにて）<a href="http://wdoor.c.u-tokyo.ac.jp/shogi/logs/LATEST/players-floodgate.html">レート</a>を取得済みのプレーヤー。レートが未算出のプレーヤーが接続しても対局は組まれません。
+    <li>参加資格: （15分版Floodgateにて）<a href="logs/LATEST/players-floodgate.html">レート</a>を取得済みのプレーヤー。レートが未算出のプレーヤーが接続しても対局は組まれません。
     <li>参加方法: 開始時刻までに、gamenameを"floodgate-21600-60"として、接続してください。
   </ul>
   <li><s>2013-12-09 12月14日、サーバーアップグレード作業のため停止予定です。17時頃から2時間程度を予定しています。</s>
   <li>2013-11-04 再開しました。Floodgateの対戦組み合わせに関し、レーティングの近いプレーヤーが組まれやすい傾向を強めました（ランダムに作った10通りの組み合わせセットのうち、レーティング差の合計が最小となるセットを選ぶというのが骨子です）[<a href="http://www.sgtpepper.net/kaneko/diary/20120511.html#c01">参考</a>]。
   <li>2013-10-30 11月2日〜4日の間、サーバーアップグレード作業のため停止予定です。
-  <li>2012-12-30 <a
-  href="http://wdoor.c.u-tokyo.ac.jp/shogi/view/latest-table.cgi?filter=floodgate-14400-60&show_self_play=1">
-  コンピュータ将棋順位戦(仮,その2) 4時間版</a> 
 <!--
   <li>2013-08-22 瞬間的な停電があってから、shogi-serverが止まっています。
 近日中に復旧させる予定です。
@@ -46,17 +43,7 @@
   href="http://wdoor.c.u-tokyo.ac.jp/shogi/view/latest-table.cgi?filter=lympiad">
   コンピュータオリンピアード将棋部門非公式会場</a>
 -->
-  <li>2010-09-19 <a
-  href="http://wdoor.c.u-tokyo.ac.jp/shogi/view/latest-table.cgi?filter=floodgate-9000-45&show_self_play=1">
-  コンピュータ将棋順位戦(仮) 2時間30分版</a> (<a
-  href="http://wdoor.c.u-tokyo.ac.jp/shogi/view/latest-table.cgi?filter=floodgate-10800-60&show_self_play=1">旧3時間版</a>)
-  <li>2010-07-25 <a
-  href="http://wdoor.c.u-tokyo.ac.jp/shogi/view/latest-table.cgi?filter=floodgate-10800-60&show_self_play=1">
-  コンピュータ将棋順位戦(仮)</a>
-  <li>2010-02-23 人間用<a href="view/81SquareShogi/">フラッシュ
-      クライアント</a>設置
-  <!-- 12/12(土)に停電があります。恐らく金曜の夜から月曜の朝までサーバ
-  停止します。-->
+  <li>2010-02-23 人間用<a href="view/81SquareShogi/">フラッシュクライアント</a>設置
 </ul>
 
 <h2>概要</h2>
@@ -71,22 +58,18 @@ CSAプロトコル対応のクライアントで対局可能．
 <ul>
   <li>対局リスト: <a href="view/latest-table.cgi?filter=floodgate&show_self_play=1">floodgate</a>,
   <a href="view/latest-table.cgi?show_self_play=1">全て</a><br>
-(ウェブブラウザで見たい対局の時刻の部分をクリックする．javascriptで最
-  新の局面が表示される．自動では更新されないため時々リロードする必要が
-  ある．)
+  (ウェブブラウザで見たい対局の時刻の部分をクリックすると、最新の局面が表示されます. 自動更新されないため時々リロードする必要があります.)
+  <li>Floodgateレーティング: <a href="logs/LATEST/players-floodgate.html">長期間</a>,
+                             <a href="/shogi/LATEST/players-floodgate14.html">最近二週間</a>
   <li>便利なクライアント (disclaimer: これらのクライアントの安全性等の
   判断は使用者の責任で行ってください．)
-      <ul>
-<li>floodgate 観戦室 (<a href="http://www.geocities.jp/shogi_depot/">将棋ソフトのページ</a>)
-<li><a
-    href="http://homepage2.nifty.com/kakinoki_y/floodgate.html">floodgate 観戦プログラム『FloodGate』</a> (柿木さん)
-<li><a
-    href="http://www.shogi-chess.net/i/floodgate/watch.cgi">floodgate Live</a> (柿木さん)
-<li><a
-    href="http://www.geocities.jp/draobdoolf/">Floodboard</a>
-
-    (<a href="http://www.sgtpepper.net/kaneko/diary/20080713.html#c07">うぉっちゃ</a>さん)
-      </ul>
+  <ul>
+    <li>floodgate 観戦室 (<a href="http://www.geocities.jp/shogi_depot/">将棋ソフトのページ</a>)
+    <li><a href="http://homepage2.nifty.com/kakinoki_y/floodgate.html">floodgate 観戦プログラム『FloodGate』</a> (柿木さん)
+    <li><a href="http://www.shogi-chess.net/i/floodgate/watch.cgi">floodgate Live</a> (柿木さん)
+    <li><a href="http://www.geocities.jp/draobdoolf/">Floodboard</a>
+        (<a href="http://www.sgtpepper.net/kaneko/diary/20080713.html#c07">うぉっちゃ</a>さん)
+  </ul>
 </ul>
 
 <h2>対局</h2>
@@ -133,21 +116,30 @@ CSAプロトコル対応のクライアントで対局可能．
 
 <h2 id="resources">情報収集</h2>
 <ul>
-  <li><a href="x/shogi-server.log">shogi-server のログ</a>,
-      <a href="x/shogi-server">shogi-serverのソースコード</a>
-  <li>棋譜倉庫:
+  <li><a href="x/shogi-server.log">shogi-server のログ</a>: ログイン失敗などのさいは、まずはログをご確認ください
+  <li><a href="https://sourceforge.jp/projects/shogi-server/scm/git/shogi-server/tree/master/">shogi-serverのソースコード</a>
+    <ul>
+      <li>wdoor-stable branch: 本サイトで稼働中のバージョン. タグがgo live日付になっています.
+      <li>master branch: 開発ブランチ
+    </ul>
+  <li>棋譜倉庫: 圧縮CSAファイル(7z形式)
       <ul>
-	<li>プレイヤ別一覧: <a href="x/html/current/">今月</a>,
-	    <a href="x/html/2013">2013年</a>,
-	    <a href="x/html/2012">2012年</a>,
-	    <a href="x/html/2011">2011年</a>,
-	    <a href="x/html/2010">2010年</a>,
-	    <a href="x/html/2009">2009年</a>,
-	    <a href="x/html/2008">2008年</a>,
-	<li>日付別一覧: <a href="x/2013/">2013年</a>, <a
-	    href="x/2012/">2012年</a>, <a href="x/2011/">2011年</a>, <a
-	    href="x/2010/">2010年</a>,  <a href="x/2009/">2009年</a>, <a href="x/2008/">2008年</a> 
-	<li>圧縮CSAファイル(tar.xz形式):
+	<li><a href="x/wdoor2014.7z">2014年</a>（日次更新）
+        <li>2013年以前の棋譜は<a href="https://sourceforge.jp/projects/shogi-server/releases/">sourcefore.jp</a>からどうぞ
+          <ul>
+            <li><a href="http://sourceforge.jp/projects/shogi-server/downloads/60957/wdoor2013.7z/">2013年</a>: 113,707局
+                (md5: eae462326d9d1b79e531faff3d27e5c7  wdoor2013.7z)
+            <li><a href="http://sourceforge.jp/projects/shogi-server/downloads/60960/wdoor2012.7z/">2012年</a>: 116,441局
+                (md5: 2e6655306648c9ba8c4259b82d29aeda  wdoor2012.7z)
+            <li><a href="http://sourceforge.jp/projects/shogi-server/downloads/60961/wdoor2011.7z/">2011年</a>: 86,932局
+                (md5: 8bc4540fe23ad47f31268335ed7c13cb  wdoor2011.7z)
+            <li><a href="http://sourceforge.jp/projects/shogi-server/downloads/60962/wdoor2010.7z/">2010年</a>: 108,518局
+                (md5: d16f41d3ddee21956415a220278173fe  wdoor2010.7z)
+            <li><a href="http://sourceforge.jp/projects/shogi-server/downloads/60963/wdoor2009.7z/">2009年</a>: 73,053局
+                (md5: 65494116eb0b6f977a7543b9abc2af40  wdoor2009.7z)
+            <li><a href="http://sourceforge.jp/projects/shogi-server/downloads/60964/wdoor2008.7z/">2008年</a>: 50,617局
+                (md5: e610abcc761da054f30e0784db7e2303  wdoor2008.7z)
+          </ul>
 	    <br><a href="x/wdoor2012.tar.xz">2012年</a>
 	    (md5: f3b179af3a2ae9e4da5632bc72540712, 230256200バイト, floodgate以外の棋譜も何割か含みます。)
 	    <br><a href="x/wdoor2011.tar.xz">2011年</a>
@@ -165,12 +157,46 @@ CSAプロトコル対応のクライアントで対局可能．
 	    棋譜も含みます。floodgateの棋譜
 	    を取り出すには、展開後に "wdoor+floodgate-900-0+" で始まる
 	    棋譜を抽出してください)
+	<li>プレイヤ別一覧: <a href="x/html/current/">今月</a>,
+	    <a href="x/html/2014">2014年</a>,
+	    <a href="x/html/2013">2013年</a>,
+	    <a href="x/html/2012">2012年</a>,
+	    <a href="x/html/2011">2011年</a>,
+	    <a href="x/html/2010">2010年</a>,
+	    <a href="x/html/2009">2009年</a>,
+	    <a href="x/html/2008">2008年</a>
+         <li>日付別一覧:
+           <a href="x/2014/">2014年</a>,
+           <a href="x/2013/">2013年</a>,
+           <a href="x/2012/">2012年</a>,
+           <a href="x/2011/">2011年</a>,
+           <a href="x/2010/">2010年</a>,
+           <a href="x/2009/">2009年</a>,
+           <a href="x/2008/">2008年</a> 
       </ul>
       
       <br>
       (2008年8月4日以降(部分的にしか残っていません)と2008年2月8日以前
       (まったく残っていません)の棋譜をまとめて保存され
       ている方がもしいらっしゃいましたら御一報下さい．)
+      <li>長時間対局（コンピュータ将棋順位戦）の記録
+        <ul>
+          <li>2013-12-22 <a href="view/latest-table.cgi?filter=floodgate-21600-60&show_self_play=1">コンピュータ将棋順位戦(仮) 6時間版</a> [<a href="http://www.sgtpepper.net/hyspro/diary/20140106.html">結果集計</a>]
+          <li>2012-12-30 <a href="view/latest-table.cgi?filter=floodgate-14400-60&show_self_play=1">コンピュータ将棋順位戦(仮,その2) 4時間版</a> 
+          <li>2010-09-19
+              <a href="view/latest-table.cgi?filter=floodgate-9000-45&show_self_play=1">コンピュータ将棋順位戦(仮) 2時間30分版</a>
+          <li>2010-07-25
+              <a href="view/latest-table.cgi?filter=floodgate-10800-60&show_self_play=1">コンピュータ将棋順位戦(仮) 3時間版</a>
+        </ul>
+      <li>過去のレーティング
+        <ul>
+          <li><a href="x/rating/players-floodgate-20130514.html">2013-05-14</a>
+          <li><a href="x/rating/players-floodgate-20120514.html">2012-05-14</a>
+          <li><a href="x/rating/players-floodgate-20110514.html">2011-05-14</a>
+          <li><a href="x/rating/players-floodgate-20100514.html">2010-05-14</a>
+          <li><a href="x/rating/players-floodgate-20090528.html">2009-05-28</a>
+          <li><a href="x/rating/players-floodgate-20080516.html">2008-05-16</a>
+        </ul>
 </ul>
 
 <h2>歴史</h2>
@@ -186,6 +212,6 @@ CSAプロトコル対応のクライアントで対局可能．
 <hr>
 <address></address>
 <!-- hhmts start -->
-Last modified: Sun Dec 15 12:13:10 JST 2013
+Last modified: Sat Apr 12 12:13:51 JST 2014
 <!-- hhmts end -->
 </body> </html>
