@@ -118,6 +118,8 @@ Q_OBJECT
   size_t node_count;
   double elapsed, memory;
   static QRect lastGeometry;
+protected:
+  void contextMenuEvent(QContextMenuEvent *event);
 public:
   volatile bool closed;
   explicit AnalysisOnlineDialog(const osl::NumEffectState& state, 
@@ -210,6 +212,7 @@ public slots:
     lastGeometry = geometry();
     QDialog::hideEvent(event);
   }
+  void onCopyToClipBoard();
 signals:
   void showPVSignal(unsigned long key,
 		    int depth, unsigned long node_count, double elapsed, int value,
