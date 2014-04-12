@@ -11,10 +11,6 @@ QMAKE_LIBDIR += $$OSL_HOME_QT/lib
 LIBS += -losl_std
 RESOURCES = gui.qrc
 
-macx {
-DEFINES += __WORDSIZE=32
-}
-
 # Input
 HEADERS += ../../include/gpsshogi/gui/board.h ../../include/gpsshogi/gui/util.h \
  ../../include/gpsshogi/gui/abstractBoard.h \
