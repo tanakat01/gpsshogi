@@ -17,12 +17,15 @@
 #include "osl/usi.h"
 
 #include <qlayout.h>
+#include <QApplication>
+#include <QClipboard>
 #include <QListWidget>
 #include <QTableWidget>
 #include <QThread>
 #include <QTreeWidget>
 #include <QDateTime>
 #include <QHeaderView>
+#include <QMenu>
 #include <qtextcodec.h>
 #include <qtimer.h>
 #include <qfile.h>
@@ -439,6 +442,33 @@ showPV(unsigned long key,
   this->node_count = node_count;
   this->elapsed = elapsed;
   updateStatus();
+}
+
+void KifuViewer::AnalysisOnlineDialog::contextMenuEvent(QContextMenuEvent *event)
+{
+  QMenu menu(this);
+  QAction *copyToClipBoard = new QAction(tr("Copy to Clip Board"), this);
+  menu.addAction(copyToClipBoard);
+  connect(copyToClipBoard, SIGNAL(triggered()),
+	  this, SLOT(onCopyToClipBoard()));
+
+  menu.exec(event->globalPos());
+}
+
+void KifuViewer::AnalysisOnlineDialog::onCopyToClipBoard()
+{
+  QList<QTreeWidgetItem *> selected = pvList->selectedItems();
+  if (selected.empty())
+    return;
+
+  OnlineViewItem *item = (OnlineViewItem *)selected[0];
+  if (item)
+  {
+    QClipboard *clipboard = QApplication::clipboard();
+
+    clipboard->setText(QString("[%1] %2").arg(item->text(3))
+                                         .arg(item->text(4)));
+  }
 }
 
 
