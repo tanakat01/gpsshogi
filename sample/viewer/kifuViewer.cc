@@ -338,8 +338,6 @@ KifuViewer::AnalysisOnlineDialog::AnalysisOnlineDialog(const osl::NumEffectState
     node_count(0), elapsed(0), memory(0), closed(false)
 {
   QVBoxLayout *layout = new QVBoxLayout(this);
-  status = new QLabel("Searching");
-  layout->addWidget(status);
 
   pvList = new QTreeWidget(this);
   pvList->setColumnCount(5);
@@ -350,11 +348,6 @@ KifuViewer::AnalysisOnlineDialog::AnalysisOnlineDialog(const osl::NumEffectState
 			  "Principal Variation");
   pvList->setAllColumnsShowFocus(true) ;
   layout->addWidget(pvList);
-
-  QPushButton *button = new QPushButton(this);
-  button->setText("&Finish");
-  layout->addWidget(button);
-  connect(button, SIGNAL(clicked()), this, SLOT(accept()));
 
   connect(this, SIGNAL(rootMoveSignal(unsigned long,int)),
 	  this, SLOT(rootMove(unsigned long, int)));
@@ -436,10 +429,11 @@ showPV(unsigned long key,
     for (int i=0; i<=3; ++i)
     {
       item->setTextAlignment(i, Qt::AlignRight);
+      pvList->resizeColumnToContents(i);
     }
 
-    pvList->scrollToItem(item);
     pvList->setSortingEnabled(true);
+    pvList->scrollToItem(item);
     pvList->setUpdatesEnabled(true);
   }
   this->node_count = node_count;
