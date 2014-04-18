@@ -1,7 +1,6 @@
 #include "pos2img.h"
 #include <boost/algorithm/string/trim.hpp>
 #include <boost/filesystem.hpp>
-#include <boost/foreach.hpp>
 #include <boost/format.hpp>
 #include <boost/program_options.hpp>
 #include <fstream>
@@ -76,7 +75,7 @@ int main(int argc, char **argv)
   }
 
   ProcessBoard pb(checkmate_limit);
-  BOOST_FOREACH(std::string line, input_positions) {
+  for (std::string line : input_positions) {
     boost::trim(line);
 
 //std::cout << line << std::endl;

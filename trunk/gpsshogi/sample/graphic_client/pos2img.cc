@@ -3,12 +3,11 @@
 #include "osl/misc/iconvConvert.h"
 #include "osl/record/kanjiCode.h"
 #include "osl/record/kanjiPrint.h"
-#include "osl/record/psn.h"
-#include "osl/record/usi.h"
-#include "osl/pieceStand.h"
-#include "osl/state/numEffectState.h"
+#include "osl/usi.h"
+#include "osl/bits/pieceStand.h"
+#include "osl/numEffectState.h"
 #include <boost/algorithm/string.hpp>
-#include <boost/foreach.hpp>
+#include <boost/filesystem.hpp>
 #include <boost/program_options.hpp>
 #include <boost/regex.hpp>
 #include <iostream>
@@ -40,16 +39,16 @@ namespace {
     if (str.size() < 4)
       return Move();
   
-    const Square to = record::psn::strToPos(str.substr(2,2));
+    const Square to = psn::strToPos(str.substr(2,2));
     if (str[1] == '*') {
-      const Ptype ptype = record::psn::charToPtype(str[0]);
+      const Ptype ptype = psn::charToPtype(str[0]);
       return Move(to, ptype, s.turn());
     }
     const Ptype ptype = s.pieceOnBoard(to).ptype();
     if (! isPiece(ptype))
       return Move();
   
-    const Square from = record::psn::strToPos(str.substr(0,2));
+    const Square from = psn::strToPos(str.substr(0,2));
     const Ptype captured = PTYPE_EMPTY; // we can not decide capture.
     bool promotion = false;
     if (str.size() > 4) {
@@ -339,11 +338,11 @@ ProcessBoard::generate_image(const std::string& line,
 
   try {
     osl::NumEffectState state;
-    osl::vector<osl::Move> moves;
-    osl::record::usi::parse(line, state, moves);
+    std::vector<osl::Move> moves;
+    osl::usi::parse(line, state, moves);
     
     // Apply moves
-    BOOST_FOREACH(const osl::Move move, moves) {
+    for (const osl::Move move : moves) {
       if (!move.isNormal() || !state.isValidMove(move))
         return ret; // NULL
       state.makeMove(move);
@@ -370,7 +369,7 @@ ProcessBoard::generate_image(const std::string& line,
                              is_threatmate));
     assert(ret);
     ret->draw();
-  } catch (osl::record::usi::ParseError& pe) {
+  } catch (osl::usi::ParseError& pe) {
     std::cerr << "ERROR: Failed to parse " << line << std::endl;
     std::cerr << pe.what() << std::endl;
   } catch (std::exception& e) {
