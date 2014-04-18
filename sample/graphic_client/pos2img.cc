@@ -42,7 +42,7 @@ namespace {
     const Square to = psn::strToPos(str.substr(2,2));
     if (str[1] == '*') {
       const Ptype ptype = psn::charToPtype(str[0]);
-      return Move(to, ptype, s.turn());
+      return Move(to, ptype, alt(s.turn()));
     }
     const Ptype ptype = s.pieceOnBoard(to).ptype();
     if (! isPiece(ptype))
