@@ -1,13 +1,10 @@
 #ifndef _GPS_POS2IMG_H
 #define _GPS_POS2IMG_H
 
-#include "osl/ptype.h"
+#include "osl/basic_type.h"
 #include "osl/record/kanjiPrint.h"
-#include "osl/state/simpleState.h"
+#include "osl/simpleState.h"
 #include <Magick++.h> 
-#include <boost/filesystem.hpp>
-#include <boost/scoped_ptr.hpp>
-#include <boost/shared_ptr.hpp>
 #include <string>
 
 typedef std::shared_ptr<Magick::Image> ImagePtr;
