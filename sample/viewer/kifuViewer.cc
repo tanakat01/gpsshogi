@@ -17,20 +17,26 @@
 #include "osl/record/ki2.h"
 #include "osl/usi.h"
 
-#include <QVBoxLayout>
+#include <qlayout.h>
 #include <QApplication>
 #include <QClipboard>
 #include <QListWidget>
 #include <QTableWidget>
 #include <QThread>
 #include <QTreeWidget>
+#include <QDateTime>
 #include <QHeaderView>
 #include <QMenu>
 #include <QWidget>
-#include <QTextCodec>
-#include <QTimer>
-#include <QFile>
-#include <QTextBrowser>
+#include <qtextcodec.h>
+#include <qtimer.h>
+#include <qfile.h>
+#include <qfileinfo.h>
+#include <qtextstream.h>
+#include <qtextbrowser.h>
+#include <qmessagebox.h>
+#include <qlabel.h>
+#include <qpushbutton.h>
 
 #include <iostream>
 
@@ -442,6 +448,41 @@ void KifuViewer::AnalysisOnlineDialog::onCopyToClipBoard()
 
 QRect KifuViewer::AnalysisOnlineDialog::lastGeometry(100, 100, 700, 300);
 
+
+class OnlineSearchMonitor : public ViewerSearchMonitor
+{
+  KifuViewer::AnalysisOnlineDialog *dialog;
+public:
+  OnlineSearchMonitor(const osl::NumEffectState& state,
+                      KifuViewer::AnalysisOnlineDialog *d);
+};
+
+OnlineSearchMonitor::
+OnlineSearchMonitor(const osl::NumEffectState& state, 
+                    KifuViewer::AnalysisOnlineDialog *d)
+  : ViewerSearchMonitor(state), dialog(d)
+{
+  connect(this, SIGNAL(updated(const QString&)),
+          dialog, SLOT(updateStatus(const QString&)));
+
+  connect(this, SIGNAL(showPVSignal(unsigned long, int, unsigned long, double, int, const std::vector<int>&)),
+          dialog, SLOT(showPVInt(unsigned long, int, unsigned long, double, int, const std::vector<int>&)));
+
+  connect(this, SIGNAL(rootMoveSignal(unsigned long, int)),
+          dialog, SLOT(rootMove(unsigned long, int)));
+
+  connect(this, SIGNAL(timeInfoSignal(unsigned long, unsigned long, double)),
+          dialog, SLOT(timeInfo(unsigned long, unsigned long, double)));
+
+  connect(this, SIGNAL(rootForcedMoveSignal(unsigned long, int)),
+          dialog, SLOT(rootForcedMove(unsigned long, int)));
+
+  connect(this, SIGNAL(rootLossByCheckmateSignal(unsigned long)),
+          dialog, SLOT(rootLossByCheckmate(unsigned long)));
+}
+
+
+
 struct KifuViewer::AnalysisOnlineThread : public QThread, public osl::misc::Align16New
 {
   bool isUsiProxyAvailable;
@@ -449,7 +490,7 @@ struct KifuViewer::AnalysisOnlineThread : public QThread, public osl::misc::Alig
   std::unique_ptr<osl::game_playing::SearchPlayer> player;
   QMutex mutex;
   volatile bool stop;
-  std::shared_ptr<ViewerSearchMonitor> monitor;
+  std::shared_ptr<OnlineSearchMonitor> monitor;
   osl::HashKey key;
   AnalysisOnlineThread(bool _isUsiProxyAvailable, const osl::NumEffectState& initial) 
     : isUsiProxyAvailable(_isUsiProxyAvailable), input(initial), stop(false), key(initial)
@@ -457,8 +498,7 @@ struct KifuViewer::AnalysisOnlineThread : public QThread, public osl::misc::Alig
   }
   void run()
   {
-    while (! stop)
-    {
+    while (! stop) {
       std::unique_ptr<osl::game_playing::GameState> state;
       osl::HashKey last_key;
       {
@@ -473,21 +513,7 @@ struct KifuViewer::AnalysisOnlineThread : public QThread, public osl::misc::Alig
         {
           player.reset(new osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer);
         }
-	monitor.reset(new ViewerSearchMonitor(input));
-
-        connect(monitor.get(), SIGNAL(updated(const QString&)),
-                analysisOnlineDialog, SLOT(updateStatus(const QString&)));
-        connect(monitor.get(), SIGNAL(showPVSignal(unsigned long, int, unsigned long, double, int, const std::vector<int>&)),
-                analysisOnlineDialog, SLOT(showPVInt(unsigned long, int, unsigned long, double, int, const std::vector<int>&)));
-        connect(monitor.get(), SIGNAL(rootMoveSignal(unsigned long, int)),
-                analysisOnlineDialog, SLOT(rootMove(unsigned long, int)));
-        connect(monitor.get(), SIGNAL(timeInfoSignal(unsigned long, unsigned long, double)),
-                analysisOnlineDialog, SLOT(timeInfo(unsigned long, unsigned long, double)));
-        connect(monitor.get(), SIGNAL(rootForcedMoveSignal(unsigned long, int)),
-                analysisOnlineDialog, SLOT(rootForcedMove(unsigned long, int)));
-        connect(monitor.get(), SIGNAL(rootLossByCheckmateSignal(unsigned long)),
-                analysisOnlineDialog, SLOT(rootLossByCheckmate(unsigned long)));
-
+	monitor.reset(new OnlineSearchMonitor(input, analysisOnlineDialog));
 	player->addMonitor(monitor);
 	player->setDepthLimit(2000, 400, 200);
 	player->setNodeLimit(std::numeric_limits<size_t>::max());
@@ -532,13 +558,18 @@ void KifuViewer::prepareUpdateForAnalysis(const osl::SimpleState &origin,
   osl::NumEffectState state(origin);
   for (size_t i = 0; i < moves.size(); i++)
     state.makeMove(moves[i]);
-  stateForAnalysis.reset(new osl::NumEffectState(state));
+  if (! stateForAnalysis)
+    stateForAnalysis.reset(new osl::NumEffectState(state));
+  else
+    *stateForAnalysis = state;
   stateForAnalysisChanged = true;
 }
 
 void KifuViewer::updateStatusForAnalysis()
 {
-  if (!analyzeOnlineEnabled || !stateForAnalysisChanged)
+  if (! analyzeOnlineEnabled)
+    return;
+  if (! stateForAnalysisChanged)
     return;
   static time_t prev = 0;
   time_t now = time(0);
@@ -559,9 +590,7 @@ void KifuViewer::updateStatusForAnalysis()
     thread->start();
   }
   else
-  {
     thread->setState(*stateForAnalysis);
-  }
   stateForAnalysisChanged = false;
 }
 

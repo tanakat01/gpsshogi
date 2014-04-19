@@ -1,8 +1,6 @@
 #ifndef _KIFU_VIEWER_H
 #define _KIFU_VIEWER_H
 #include "boardTabChild.h"
-#include "osl/basic_type.h"
-#include "osl/numEffectState.h"
 #include "osl/numEffectState.h"
 #include "osl/record/searchInfo.h"
 #include "osl/hashKey.h"
@@ -10,15 +8,16 @@
 #include <QFile>
 #include <QMutex>
 #include <QTreeWidget>
-#include <QDialog.h>
+#include <qdialog.h>
+#include <qlabel.h>
 #include <vector>
+#include <mutex>
 
 class MoveList;
 class QTableWidget;
 class QListWidget;
 class QTimer;
 class QTextBrowser;
-class QWidget;
 
 class KifuViewer : public BoardTabChild
 {
@@ -126,8 +125,7 @@ public:
   void setState(const osl::NumEffectState& state)
   {
     root = state;
-    root_key = osl::HashKey(state);
-    cur_move = osl::Move();
+    root_key = osl::HashKey(state), 
     node_count = 0;
     elapsed = 0;
     pvList->setUpdatesEnabled(false);
