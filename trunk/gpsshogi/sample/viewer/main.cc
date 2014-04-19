@@ -5,8 +5,10 @@
 #include <QLibraryInfo>
 #include <QLocale>
 #include <QTranslator>
+#include <QMetaType>
 #include <iostream>
 #include <string>
+#include <vector>
 
 int main(int argc, char **argv)
 {
@@ -26,6 +28,9 @@ int main(int argc, char **argv)
       " --help     show this help message\n";
     return 0;
   }
+
+  qRegisterMetaType<std::vector<int> >("std::vector<int>"); // to use vector in Signal-Slot
+
   QTranslator qtTranslator;
   qtTranslator.load("qt_" + QLocale::system().name(),
                     QLibraryInfo::location(QLibraryInfo::TranslationsPath));

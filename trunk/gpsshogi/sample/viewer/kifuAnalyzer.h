@@ -33,6 +33,8 @@ public:
 	       const std::vector<osl::Move> &moves,
 	       QWidget *parent = 0);
   virtual ~KifuAnalyzer();
+  QLabel *getCurrentStatusLabel() const
+  { return currentStatus; }
 private:
   friend class AnalyzeThread;
   bool shouldSearch() const {

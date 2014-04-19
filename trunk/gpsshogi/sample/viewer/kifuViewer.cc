@@ -1,6 +1,7 @@
 #include "kifuViewer.h"
 #include "moveList.h"
 #include "mainwindow.h"
+#include "searchMonitor.h"
 
 #include "moveGeneratorDialog.h"
 #include "kifuAnalyzer.h"
@@ -26,6 +27,7 @@
 #include <QDateTime>
 #include <QHeaderView>
 #include <QMenu>
+#include <QWidget>
 #include <qtextcodec.h>
 #include <qtimer.h>
 #include <qfile.h>
@@ -43,7 +45,6 @@ volatile bool KifuViewer::stateForAnalysisChanged = false;
 std::unique_ptr<osl::NumEffectState> KifuViewer::stateForAnalysis;
 std::unique_ptr<KifuViewer::AnalysisOnlineThread> KifuViewer::thread;
 KifuViewer::AnalysisOnlineDialog *KifuViewer::analysisOnlineDialog = 0;
-static QMutex analysisOnlineMutex;
 
 
 KifuViewer::KifuViewer(QWidget *parent)
@@ -309,25 +310,31 @@ class OnlineViewItem : public QTreeWidgetItem
 {
   int depth;
   int relative_value;
+  size_t node_count;
 public:
-  OnlineViewItem(QTreeWidget *pvList, int _depth, double elapsed, size_t node_count,
+  OnlineViewItem(QTreeWidget *pvList, int _depth, double elapsed, size_t _node_count,
 		 int value, QString pv, osl::Player turn)
     : QTreeWidgetItem(pvList,
                       QStringList() << QString("%1").arg(_depth, 2) <<
 		                       QString("%1").arg(elapsed, 0, 'f', 1) <<
-		                       QString("%1").arg(node_count, 6) <<
+		                       QString("%1").arg(QLocale(QLocale::English).toString(static_cast<qulonglong>(_node_count))) <<
 		                       QString("%1").arg(value, 5) <<
 		                       pv),
-      depth(_depth), relative_value(value*osl::sign(turn))
+      depth(_depth), relative_value(value*osl::sign(turn)), node_count(_node_count)
   {
   }
   bool operator<(const QTreeWidgetItem& other_item) const
   {
     const OnlineViewItem& item = (const OnlineViewItem&)other_item;
-
-    const double me = depth*1e6 + relative_value;
-    const double other = item.depth*1e6 + item.relative_value;
-    return me > other;
+    
+    if (depth != item.depth)
+    {
+      return depth > item.depth;
+    }
+    else
+    {
+      return node_count > item.node_count;
+    }
   }
 };
 
@@ -335,10 +342,10 @@ public:
 
 KifuViewer::AnalysisOnlineDialog::AnalysisOnlineDialog(const osl::NumEffectState& state, 
 			      QWidget *parent)
-  : QDialog(parent), status(0), pvList(0),
+  : QDialog(parent), pvList(0),
     codec(QTextCodec::codecForName("EUC-JP")), 
     root(state), root_key(state), 
-    node_count(0), elapsed(0), memory(0), closed(false)
+    node_count(0), elapsed(0), closed(false)
 {
   QVBoxLayout *layout = new QVBoxLayout(this);
 
@@ -351,61 +358,28 @@ KifuViewer::AnalysisOnlineDialog::AnalysisOnlineDialog(const osl::NumEffectState
 			  "Principal Variation");
   pvList->setAllColumnsShowFocus(true) ;
   layout->addWidget(pvList);
-
-  connect(this, SIGNAL(rootMoveSignal(unsigned long,int)),
-	  this, SLOT(rootMove(unsigned long, int)));
-  connect(this, SIGNAL(timeInfoSignal(unsigned long,unsigned long,double)),
-	  this, SLOT(timeInfo(unsigned long,unsigned long,double)));
-  connect(this, SIGNAL(hashInfoSignal(unsigned long,double)),
-	  this, SLOT(hashInfo(unsigned long, double)));
-  connect(this, SIGNAL(rootForcedMoveSignal(unsigned long,int)),
-	  this, SLOT(rootForcedMove(unsigned long, int)));
-  connect(this, SIGNAL(rootLossByCheckmateSignal(unsigned long)),
-	  this, SLOT(rootLossByCheckmate(unsigned long)));
-  connect(this, SIGNAL(showPVSignal(unsigned long, int, unsigned long, double, int,
-				    QString)),
-	  this, SLOT(showPVInt(unsigned long, int, unsigned long, double, int,
-			       QString)));
 }
 
-void KifuViewer::AnalysisOnlineDialog::
-emitShowPV(const osl::HashKey& key,
-	   int depth, unsigned long node_count, double elapsed, int value,
-	   const std::vector<osl::Move>& pv) {
-  std::string pv_str;
-  for (auto move:pv)
-    pv_str += std::to_string(move.intValue())+" ";
-  if (! pv.empty())
-    pv_str.resize(pv_str.size()-1);
-  emit showPVSignal(key.signature(), depth, node_count, elapsed, value,
-		    QString(pv_str.c_str()));
-}
-
-void KifuViewer::AnalysisOnlineDialog::updateStatus()
+void KifuViewer::AnalysisOnlineDialog::updateStatus(const QString& status)
 {
   if (! cur_move.isNormal() || closed)
     return;
-  QMutexLocker lk(&analysisOnlineMutex);
-  std::string euc_move = osl::ki2::show(cur_move, root);
-  status->setText(QString::fromUtf8("探索中 %1 %2秒 NPS %3 Memory %4%")
-		  .arg(codec->toUnicode(euc_move.c_str(), euc_move.length()))
-		  .arg(elapsed, 0, 'g', 3).arg((int)(node_count/elapsed))
-		  .arg((int)memory)
-    );
+
+  setWindowTitle(status);
 }
 
 void KifuViewer::AnalysisOnlineDialog::showPVInt(unsigned long key,
-	    int depth, size_t node_count, double elapsed, int value,
-	    QString pv_qstr)
+      int depth, size_t node_count, double elapsed, int value, const std::vector<int>& pv_int)
 {
   std::vector<osl::Move> pv;
-  std::string pv_str(pv_qstr.toStdString());
-  std::istringstream is(pv_str);
-  int move;
-  while (is >> move)
-    pv.push_back(osl::Move::makeDirect(move));
+  pv.reserve(pv_int.size());
+  for (const int m : pv_int)
+  {
+    pv.push_back(osl::Move::makeDirect(m));
+  }
   showPV(key, depth, node_count, elapsed, value, pv, "", nullptr);
 }
+
 void KifuViewer::AnalysisOnlineDialog::
 showPV(unsigned long key,
        int depth, size_t node_count, double elapsed, int value,
@@ -420,7 +394,6 @@ showPV(unsigned long key,
 		     root)
     : osl::ki2::show(&*pv.begin(), &*pv.end(), root);
   {
-    QMutexLocker lk(&analysisOnlineMutex);
     pvList->setUpdatesEnabled(false);
     pvList->setSortingEnabled(false);
 
@@ -441,7 +414,6 @@ showPV(unsigned long key,
   }
   this->node_count = node_count;
   this->elapsed = elapsed;
-  updateStatus();
 }
 
 void KifuViewer::AnalysisOnlineDialog::contextMenuEvent(QContextMenuEvent *event)
@@ -475,74 +447,38 @@ void KifuViewer::AnalysisOnlineDialog::onCopyToClipBoard()
 
 
 QRect KifuViewer::AnalysisOnlineDialog::lastGeometry(100, 100, 700, 300);
-class OnlineSearchMonitor : public osl::search::SearchMonitor, public QObject
+
+
+class OnlineSearchMonitor : public ViewerSearchMonitor
 {
   KifuViewer::AnalysisOnlineDialog *dialog;
-  QTextCodec *codec;
-  osl::HashKey key;
-  int cur_depth;
-  enum { MinimumDepth = 4 };
 public:
-  OnlineSearchMonitor(KifuViewer::AnalysisOnlineDialog *d, 
-		      const osl::HashKey& k);
-  void showPV(int depth, size_t node_count, double elapsed, int value, osl::Move cur, const osl::Move *first, const osl::Move *last,
-	      const bool *threatmate_first, const bool *threatmate_last);
-  void rootMove(osl::Move cur)
-  {
-    if (cur_depth >= MinimumDepth)
-      dialog->emitRootMoveSignal(key, cur);
-  }
-  void rootFirstMove(osl::Move cur)
-  {
-    if (cur_depth >= MinimumDepth)
-      dialog->emitRootMoveSignal(key, cur);
-  }
-  void timeInfo(size_t node_count, double elapsed)
-  {
-    if (cur_depth >= MinimumDepth)
-      dialog->emitTimeInfoSignal(key, node_count, elapsed);
-  }		      
-  void hashInfo(double ratio)
-  {
-    if (cur_depth >= MinimumDepth)
-      dialog->emitHashInfoSignal(key, ratio);
-  }
-  void rootForcedMove(osl::Move the_move)
-  {
-    dialog->emitRootForcedMoveSignal(key, the_move);
-  }
-  void rootLossByCheckmate()
-  {
-    dialog->emitRootLossByCheckmateSignal(key);
-  }	      
+  OnlineSearchMonitor(const osl::NumEffectState& state,
+                      KifuViewer::AnalysisOnlineDialog *d);
 };
 
 OnlineSearchMonitor::
-OnlineSearchMonitor(KifuViewer::AnalysisOnlineDialog *d, 
-		    const osl::HashKey& k)
-  : dialog(d), codec(QTextCodec::codecForName("EUC-JP")), key(k),
-    cur_depth(0)
+OnlineSearchMonitor(const osl::NumEffectState& state, 
+                    KifuViewer::AnalysisOnlineDialog *d)
+  : ViewerSearchMonitor(state), dialog(d)
 {
-}
+  connect(this, SIGNAL(updated(const QString&)),
+          dialog, SLOT(updateStatus(const QString&)));
 
-void OnlineSearchMonitor::
-showPV(int depth, size_t node_count, double elapsed, int value, osl::Move cur, const osl::Move *first, const osl::Move *last,
-	    const bool *threatmate_first, const bool *threatmate_last)
-{
-  std::vector<osl::Move> pv;
-  std::vector<char> pv_threatmate;
-  if (first == 0 || *first != cur) {
-    pv.push_back(cur);
-    pv_threatmate.push_back(false);
-  }
-  while (first != last) {
-    pv.push_back(*first++);
-    if (threatmate_first != threatmate_last)
-      pv_threatmate.push_back(*threatmate_first++);
-  }
-  cur_depth = std::max(cur_depth, depth);
-  if (cur_depth >= MinimumDepth || abs(value) >= 1000000)
-    dialog->emitShowPV(key, depth, node_count, elapsed, value, pv);
+  connect(this, SIGNAL(showPVSignal(unsigned long, int, unsigned long, double, int, const std::vector<int>&)),
+          dialog, SLOT(showPVInt(unsigned long, int, unsigned long, double, int, const std::vector<int>&)));
+
+  connect(this, SIGNAL(rootMoveSignal(unsigned long, int)),
+          dialog, SLOT(rootMove(unsigned long, int)));
+
+  connect(this, SIGNAL(timeInfoSignal(unsigned long, unsigned long, double)),
+          dialog, SLOT(timeInfo(unsigned long, unsigned long, double)));
+
+  connect(this, SIGNAL(rootForcedMoveSignal(unsigned long, int)),
+          dialog, SLOT(rootForcedMove(unsigned long, int)));
+
+  connect(this, SIGNAL(rootLossByCheckmateSignal(unsigned long)),
+          dialog, SLOT(rootLossByCheckmate(unsigned long)));
 }
 
 
@@ -577,7 +513,7 @@ struct KifuViewer::AnalysisOnlineThread : public QThread, public osl::misc::Alig
         {
           player.reset(new osl::game_playing::AlphaBeta2OpenMidEndingEvalPlayer);
         }
-	monitor.reset(new OnlineSearchMonitor(analysisOnlineDialog, key));
+	monitor.reset(new OnlineSearchMonitor(input, analysisOnlineDialog));
 	player->addMonitor(monitor);
 	player->setDepthLimit(2000, 400, 200);
 	player->setNodeLimit(std::numeric_limits<size_t>::max());
@@ -622,7 +558,6 @@ void KifuViewer::prepareUpdateForAnalysis(const osl::SimpleState &origin,
   osl::NumEffectState state(origin);
   for (size_t i = 0; i < moves.size(); i++)
     state.makeMove(moves[i]);
-  QMutexLocker lk(&analysisOnlineMutex);
   if (! stateForAnalysis)
     stateForAnalysis.reset(new osl::NumEffectState(state));
   else
@@ -634,7 +569,6 @@ void KifuViewer::updateStatusForAnalysis()
 {
   if (! analyzeOnlineEnabled)
     return;
-  QMutexLocker lk(&analysisOnlineMutex);
   if (! stateForAnalysisChanged)
     return;
   static time_t prev = 0;
@@ -675,7 +609,6 @@ void KifuViewer::setAnalyzeOnline(bool enable)
     thread.reset();
   }
   if (analysisOnlineDialog && !enable) {
-    QMutexLocker lk(&analysisOnlineMutex);
     AnalysisOnlineDialog *dialog = analysisOnlineDialog;
     dialog->closed = true;
     analysisOnlineDialog = 0;
