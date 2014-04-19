@@ -710,12 +710,13 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::SimpleState& s,
   QProgressDialog progress(tr("Searching..........................................."),
                            tr("Abort Search"), 0, time*8,
                            this);
-  QLabel *search_info = new QLabel(tr("Searching"));
-  progress.setLabel(search_info);
-  
-  std::shared_ptr<osl::search::SearchMonitor> monitor
-    (new ViewerSearchMonitor(search_info, gameState.state()));
+  progress.setLabelText(tr("Searching"));
+  std::shared_ptr<ViewerSearchMonitor> monitor(new ViewerSearchMonitor(gameState.state()));
   player->addMonitor(monitor);
+
+  connect(monitor.get(), SIGNAL(updated(const QString&)),
+          &progress, SLOT(setLabelText(const QString&)));
+
 
   SearchThread thread(*player, gameState, time);
   thread.start();

@@ -122,20 +122,20 @@ public:
       player->setNodeLimit(std::numeric_limits<size_t>::max());
     }
     game_state.reset(new osl::game_playing::GameState(s));
-    monitor.reset(new ViewerSearchMonitor(widget->currentStatus,
-                                          game_state->state()));
+    monitor.reset(new ViewerSearchMonitor(game_state->state()));
+
     player->addMonitor(monitor);
+    QObject::connect(monitor.get(), SIGNAL(updated(const QString&)),
+                     w->getCurrentStatusLabel(), SLOT(setText(const QString&)));
   }
   void run()
   {
     for (size_t i = 0; i < moves.size() && widget->shouldSearch(); i++)
     {
-      monitor->setState(game_state->state());
       player->selectBestMove(*game_state, 0, 0, 5);
       widget->addResult(moves[i], *player, *game_state);
       game_state->pushMove(moves[i]);
     }
-    widget->currentStatus->setText("");
   }
 private:
   KifuAnalyzer *widget;
