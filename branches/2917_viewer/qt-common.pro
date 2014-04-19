@@ -1,5 +1,5 @@
 CONFIG += c++11
-QMAKE_CXXFLAGS += -std=c++11 -DOSL_SMP -fno-strict-aliasing -march=native -mmacosx-version-min=10.9
+QMAKE_CXXFLAGS += -std=c++11 -DOSL_SMP -fno-strict-aliasing -march=native
 
 macx {
   MAKE_MACOSX_DEPLOYMENT_TARGET=10.9
