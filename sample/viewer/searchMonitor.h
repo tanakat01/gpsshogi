@@ -1,6 +1,7 @@
 #ifndef _SEARCH_MONITOR_H
 #define _SEARCH_MONITOR_H
 
+#include "osl/basic_type.h"
 #include "osl/hashKey.h"
 #include "osl/search/searchMonitor.h"
 #include "osl/numEffectState.h"
@@ -15,7 +16,7 @@ Q_DECLARE_METATYPE(std::vector<int>);
 
 /*
  * This class translates SearchMonitor notifications to Qt events because Qt
- * allows only the event thread to update Qt widgets.
+ * allows only the event loop thread to update Qt widgets.
  */
 class ViewerSearchMonitor : public QObject, public osl::search::SearchMonitor
 {
