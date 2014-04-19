@@ -12,10 +12,10 @@
 #include <QLabel>
 #include <QTreeWidget>
 
-#include <QVBoxLayout>
-#include <QPushButton>
-#include <QTabWidget>
-#include <QPainter>
+#include <qlayout.h>
+#include <qpushbutton.h>
+#include <qtabwidget.h>
+#include <qpainter.h>
 
 class EvaluationGraph : public QWidget
 {

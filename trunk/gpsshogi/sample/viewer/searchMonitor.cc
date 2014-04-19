@@ -103,7 +103,6 @@ void ViewerSearchMonitor::
 hashInfo(double ratio)
 {
   memory = ratio * 100;
-  updateStatus();
 
   if (cur_depth > minimumDepth)
   {
