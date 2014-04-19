@@ -10,7 +10,7 @@
 #include <QFile>
 #include <QMutex>
 #include <QTreeWidget>
-#include <QDialog.h>
+#include <QDialog>
 #include <vector>
 
 class MoveList;
