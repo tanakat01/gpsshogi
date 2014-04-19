@@ -3,6 +3,12 @@
 #include <QPainter>
 #include <QResizeEvent>
 
+const int gpsshogi::gui::AbstractBoard::STAND_SIZE    = 80;
+const int gpsshogi::gui::AbstractBoard::BOX_SIZE      = 40;
+const int gpsshogi::gui::AbstractBoard::BLACK_STAND_X = gpsshogi::gui::AbstractBoard::STAND_SIZE +
+                                                        gpsshogi::gui::AbstractBoard::BOX_SIZE * 9 + 20;
+const int gpsshogi::gui::AbstractBoard::MARGIN_HEAD    = gpsshogi::gui::AbstractBoard::BOX_SIZE;
+
 gpsshogi::gui::AbstractBoard::AbstractBoard(QWidget *parent)
   : QWidget(parent), selectedPiece(osl::Piece::EMPTY()), scale_mult(1.0)
 {
