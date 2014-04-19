@@ -237,7 +237,7 @@ AbstractBoard::paintEvent(QPaintEvent *)
     int count = edit_pieces[osl::KING];
     if (! selectedPiece.isEmpty() && selectedPiece.owner() == osl::BLACK
 	&& !selectedPiece.square().isValid()
-	&& !selectedPiece.ptype() == osl::KING)
+	&& selectedPiece.ptype() != osl::KING)
       count--;
     osl::Piece p(osl::BLACK, osl::KING, 0, osl::Square::STAND());
     painter.drawText(STAND_SIZE, 10 * BOX_SIZE,
@@ -253,7 +253,7 @@ AbstractBoard::paintEvent(QPaintEvent *)
     int count = edit_pieces[osl::PieceStand::order[i]];
     if (! selectedPiece.isEmpty() && selectedPiece.owner() == osl::BLACK
 	&& !selectedPiece.square().isValid()
-	&& !selectedPiece.ptype() == osl::KING)
+	&& selectedPiece.ptype() != osl::KING)
       count--;
     osl::Piece p(osl::BLACK, osl::PieceStand::order[i], 0, osl::Square::STAND());
     if (count > 0)
