@@ -26,16 +26,15 @@
 #else
 #  include <QtGui>
 #endif
-#include <qlayout.h>
-#include <qlistview.h>
-#include <qspinbox.h>
-#include <qcombobox.h>
+#include <QVBoxLayout>
+#include <QComboBox>
 #include <QProgressDialog>
-#include <qpushbutton.h>
-#include <qmessagebox.h>
-#include <qthread.h>
-#include <qapplication.h>
-#include <qtextcodec.h>
+#include <QPushButton>
+#include <QMessageBox>
+#include <QThread>
+#include <QApplication>
+#include <QString>
+#include <QTextCodec>
 #include <QTableView>
 
 #include <sstream>
@@ -716,7 +715,6 @@ bool AnalysisViewer::analyzeWithSavedValue(const osl::SimpleState& s,
 
   connect(monitor.get(), SIGNAL(updated(const QString&)),
           &progress, SLOT(setLabelText(const QString&)));
-
 
   SearchThread thread(*player, gameState, time);
   thread.start();
