@@ -27,6 +27,8 @@ void ViewerSearchMonitor::
 showPV(int depth, size_t node_count, double elapsed, int value, osl::Move cur, const osl::Move *first, const osl::Move *last,
             const bool *threatmate_first, const bool *threatmate_last)
 {
+  cur_depth = std::max(cur_depth, depth);
+
   pv.clear();
   pv_threatmate.clear();
   if (first == last || cur != *first) {
@@ -103,6 +105,7 @@ void ViewerSearchMonitor::
 hashInfo(double ratio)
 {
   memory = ratio * 100;
+  updateStatus();
 
   if (cur_depth > minimumDepth)
   {

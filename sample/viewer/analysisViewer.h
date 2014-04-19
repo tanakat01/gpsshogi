@@ -29,6 +29,7 @@ class SearchMoveTree;
 class SearchMoveTreeItem;
 class SearchDialogImpl;
 class QContextMenuEvent;
+class QWidget;
 
 class AnalysisViewer : public BoardAndListTabChild
 {
