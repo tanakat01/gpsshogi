@@ -173,7 +173,10 @@ void KifuViewer::updateState()
   if (manualIndex >= 0 && manualIndex < (int)manualMoves.size())
     board->setState(state, manualMoves[manualIndex]);
   else
-    board->setState(state);
+  {
+    const osl::Move move = index >= 0 ? list->getMove(index) : osl::Move();
+    board->setState(state, move);
+  }
   if (index == -1)
   {
     list->setCurrentItem(list->item(0));
