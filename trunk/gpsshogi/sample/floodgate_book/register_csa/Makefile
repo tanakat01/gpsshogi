@@ -9,7 +9,7 @@ include $(GPSSHOGI_HOME)/makefile.conf
 #
 all:
 	$(MAKE) programs
-programs: regist_csa post
+programs: register_csa post
 
 ifdef PROFILE
 PROF = $(PROFILE_FLAGS)
@@ -38,7 +38,7 @@ endif
 
 CXXFLAGS += $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
 
-PROGRAM_SRCS = regist_csa.cc post.cc
+PROGRAM_SRCS = register_csa.cc post.cc
 SRCS = curl_util.cc tables.cc logging.cc
 OBJS = $(patsubst %.cc,%.o,$(SRCS))
 
@@ -47,7 +47,7 @@ PROGRAMS = $(PROGRAM_SRCS:.cc=)
 OSL_HOME_FLAGS = -DOSL_HOME=\"$(shell dirname `dirname \`pwd\``)/osl\"
 
 
-regist_csa: $(FILE_OSL_ALL) $(OBJS) regist_csa.o
+register_csa: $(FILE_OSL_ALL) $(OBJS) register_csa.o
 
 post: $(FILE_OSL_ALL) $(OBJS) post.o
 

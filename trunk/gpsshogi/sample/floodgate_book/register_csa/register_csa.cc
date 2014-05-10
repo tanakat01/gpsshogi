@@ -63,7 +63,7 @@ void convertToUsi(const std::string& csa_file,
   }
 }
 
-bool isRegisted(const Game& game, int nth)
+bool isRegistered(const Game& game, int nth)
 {
   if (selectMoves(game.game_id, nth))
     return true;
@@ -71,7 +71,7 @@ bool isRegisted(const Game& game, int nth)
     return false;
 }
 
-void registMoves(const Game& game, const std::vector<SfenMove>& sfen_moves)
+void registerMoves(const Game& game, const std::vector<SfenMove>& sfen_moves)
 {
   assert(!sfen_moves.empty());
 
@@ -138,14 +138,14 @@ void processFile(const std::string& csa_file)
     return;
   }
 
-  if (!vm.count("force-update") && isRegisted(game, moves.size())) {
-    logInfo(method, "Skipped a registed kifu file.");
+  if (!vm.count("force-update") && isRegistered(game, moves.size())) {
+    logInfo(method, "Skipped a registered kifu file.");
     return;
   }
 
   std::vector<SfenMove> sfen_moves;
   convertToUsi(csa_file, moves, sfen_moves);
-  registMoves(game, sfen_moves);
+  registerMoves(game, sfen_moves);
 
   if (vm.count("force-update")) {
     const std::pair<int,int> p = locateNewMove(game, sfen_moves);
