@@ -988,9 +988,10 @@ goNode(const UsiSlavePtr& slave, SearchNode& node, int millisec)
       && node.parent_move == "other"
       && node.parent == root.get())
     multi_pv = 2;
+  auto path = node.pathId();
   node.searchInLeaf
-    ([=](InterimReport r) { this->nodeProgress(slave, node.pathId(), r); },
-     [=](InterimReport r) { this->nodeFinish(slave, node.pathId(), r); },
+    ([=](InterimReport r) { this->nodeProgress(slave, path, r); },
+     [=](InterimReport r) { this->nodeFinish(slave, path, r); },
      millisec, slave, stopped_slave, multi_pv);
 }
 
@@ -1002,10 +1003,11 @@ goProbe(const UsiSlavePtr& slave, SearchNode& child)
     stopped_slave.erase(slave->id());
   }
     
+  auto path = child.pathId();
   child.parent->probe.probing.insert(slave->id());
   child.searchInLeaf
-    ([=](InterimReport r) { this->probeProgress(slave, child.pathId(), r); },
-     [=](InterimReport r) { this->probeFinish(slave, child.pathId(), r); },
+    ([=](InterimReport r) { this->probeProgress(slave, path, r); },
+     [=](InterimReport r) { this->probeFinish(slave, path, r); },
      probe_msec, slave, stopped_slave, 1);
 }
 
@@ -1137,7 +1139,8 @@ bool gpsshogi::SearchTree::assignMate(SearchNode& node, UsiSlavePtr solver)
   if (node.isSolved())
     return false;
   if (! node.mate_tested && ! node.leaf.working[1]) {
-    node.runMate([=](std::string msg) { this->mateResult(solver, node.pathId(), msg);},
+    auto path = node.pathId();
+    node.runMate([=](std::string msg) { this->mateResult(solver, path, msg);},
 		 std::min(msec(),probe_msec*10), solver);
     return true;
   }

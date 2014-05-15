@@ -356,7 +356,7 @@ handleMessage(const boost::system::error_code& ec)
 
   boost::asio::async_read_until
     (socket, buffer_r, "\n",
-     [=](boost::system::error_code ec, size_t){this->handleMessage(ec);});
+     strand.wrap([=](boost::system::error_code ec, size_t){this->handleMessage(ec);}));
 }
 
 void gpsshogi::UsiSlave::

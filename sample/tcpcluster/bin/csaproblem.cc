@@ -38,6 +38,7 @@ namespace gpsshogi
     void start()
     {
       std::thread thread(&ProblemStream::run, this);
+      thread.detach();
     }
     void run()
     {
