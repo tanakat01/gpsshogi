@@ -324,7 +324,7 @@ void gpsshogi::CsaServer::
 start()
 {
   // todo: use its own io_service and remove std::condition_variable
-  std::thread(&CsaServer::playGames, this, config.games);
+  std::thread(&CsaServer::playGames, this, config.games).detach();
 }
 
 bool gpsshogi::CsaServer::
