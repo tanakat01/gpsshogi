@@ -16,7 +16,7 @@
 
 (ns twitter_clj.subprocess
   (:import (java.io InputStreamReader OutputStreamWriter))
-  (:require [clojure.contrib.logging :as log]))
+  (:require [clojure.tools.logging :as log]))
 
 ;; ==================================================
 ;; Functions
@@ -25,13 +25,12 @@
 (defn fork-usi
   "Fork a new sub-process."
   [cmd]
-  (log/info (format "Starting...  %s" cmd))
-  (let [proc (.exec (Runtime/getRuntime) cmd)
+  (log/infof "Starting...  %s" cmd)
+  (let [proc   (.exec (Runtime/getRuntime) cmd)
         stdout (clojure.java.io/writer (.getOutputStream proc))
         stdin  (clojure.java.io/reader (.getInputStream proc) :encoding "EUC-JP")
         stderr (clojure.java.io/reader (.getErrorStream proc))]
     [proc stdin stdout stderr]))
-
 
 (defn write
   "Send a line to an output stream."
@@ -40,24 +39,27 @@
   (.newLine out)
   (.flush out))
 
-
 (defn wait-for
   "Read lines from an input stream until getting a line."
   [in line]
   {:pre [(not-empty line)]}
   (loop [lines (line-seq in)]
-    (if-let [str (first lines)]
-      (if (= str line)
-        str ;; base
+    (if-let [s (first lines)]
+      (if (= s line)
+        s ;; base
         (recur (rest lines))))))
-
 
 (defn re-wait-for
   "Read lines from an input stream until finding a line matched with a
    regular expression"
   [in re]
   (loop [lines (line-seq in)]
-    (if-let [str (first lines)]
-        (if-let [m (re-find re str)]
+    (if-let [s (first lines)]
+        (if-let [m (re-find re s)]
           (nth m 1) ;; base
           (recur (rest lines))))))
+
+(defn dump
+  [in]
+  (dorun
+    (map println (line-seq in))))
