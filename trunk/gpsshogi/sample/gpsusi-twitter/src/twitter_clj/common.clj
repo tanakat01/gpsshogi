@@ -16,7 +16,7 @@
 
 (ns twitter_clj.common
   (:require [clojure.string :as str]
-            [clojure.contrib.logging :as log]))
+            [clojure.tools.logging :as log]))
 
 ;; ==================================================
 ;; Global variables
@@ -24,6 +24,7 @@
 
 (def options (atom {}))
 (def pv (atom []))
+
 
 ;; ==================================================
 ;; Functions
@@ -43,4 +44,7 @@
       (sort-by-cp (unique-first-move coll))
       coll)))
 
-
+(defn nullif
+  "Returns the first non-nil value."
+  [& vals]
+  (some #(not (nil? %)) vals))

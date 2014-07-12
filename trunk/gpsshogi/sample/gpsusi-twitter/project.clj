@@ -6,7 +6,9 @@
   :repositories {"debian" {:url "file:///usr/share/maven-repo"}}
   :jvm-opts ["-server"]
   :dependencies [[org.clojure/clojure "1.6.0"]
-                 [org.clojure/clojure-contrib "1.2.0"]
+                 [org.clojure/core.async "0.1.303.0-886421-alpha"]
+                 [org.clojure/tools.logging "0.3.0"]
+                 [org.clojure/tools.cli "0.3.1"]
                  [log4j "1.2.17"]
                  [org.twitter4j/twitter4j-core "3.0.6"]]
   :aot [twitter_clj.common
@@ -17,7 +19,10 @@
         twitter_clj.subprocess
         twitter_clj.twitter
         twitter_clj.usi_converter]
+  :global-vars {*warn-on-reflection* true
+                *assert* false}
   :main twitter_clj.engine_controler
-  :run-aliases {:usi_converter twitter_clj.usi_converter
-                :tweet         twitter_clj.twitter})
+  :aliases {"usi_converter" ["trampoline" "run" "-m" "twitter_clj.usi_converter"]
+            "engine"        ["trampoline" "run" "-m" "twitter_clj.engine_controler"]
+            "tweet"         ["trampoline" "run" "-m" "twitter_clj.twitter"]})
 

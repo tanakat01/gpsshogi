@@ -17,14 +17,13 @@
 (ns twitter_clj.engine
   (:require [twitter_clj.common :as common]
             [twitter_clj.subprocess :as sub]
-            [clojure.contrib.logging :as log]))
+            [clojure.tools.logging :as log]))
 
 ;; ==================================================
 ;; Global variables
 ;; ==================================================
 
-(def multi-pv-width 5)
-
+(def multi-pv-width 3)
 
 ;; ==================================================
 ;; Functions
@@ -39,11 +38,11 @@
       (swap! common/options assoc :id-name name))
     (sub/wait-for stdin "usiok")
     (sub/write stdout (format "setoption name MultiPVWidth value %d" multi-pv-width))
+    (sub/write stdout (format "setoption name OwnBook value false"))
     (sub/write stdout "isready")
     (sub/wait-for stdin "readyok")
     (sub/write stdout "usinewgame")
     [proc stdin stdout stderr]))
-
 
 (defn stop-engine
   "Stop a gpsusi process"
