@@ -2,7 +2,8 @@
 #define _REGIST_CSA_TABLES_H
 
 #include <boost/optional.hpp>
-#include <string>
+#include <iostream>
+#include <string> 
 
 struct Game
 {
@@ -37,12 +38,23 @@ struct Moves
     : game_id(_game_id), nth(_nth), move(_move), position_id(_position_id),
       think_time(_think_time), comment(_comment)
   {}
+
+  friend std::ostream& operator<<(std::ostream& out, const Moves& m)
+  {
+    out << "game_id: " << m.game_id << ", " <<
+           "nth: " << m.nth << ", " <<
+           "move: " << m.move << ", " <<
+           "position_id: " << m.position_id;
+    return out;
+  }
 };
+
 
 struct NewMoves
 {
   uint32_t game_id;
   uint32_t nth;
+  std::string timestamp;
 };
 
 uint64_t selectLastAutoIncrementId();
@@ -52,6 +64,14 @@ Game addGame(const std::string& csa_file);
 boost::optional<uint64_t> selectPositionId(const std::string& sfen);
 uint64_t addPosition(const std::string& sfen);
 boost::optional<Moves> selectMoves(const uint32_t game_id, const uint32_t nth);
+
+/**
+ * Select a result set from MOVES which have the same position and took place before
+ * a timestamp.
+ */
+bool selectMovesByPositionId(const uint64_t position_id,
+                             const std::string& timestamp,
+                             std::vector<Moves>& ret);
 /**
  * Returns true if an insertion takes place; otherwise, false.
  */
@@ -65,6 +85,15 @@ uint32_t countGames(const Game& game, uint64_t position_id);
  */
 bool addNewMoves(uint32_t game_id, uint32_t nth);
 
+/**
+ * Select a single new game in order of timestamp.
+ */
 bool pickUpNewMoves(NewMoves& new_moves);
+
+/**
+ * Set a New Move flag since a new_moves is finished and no longer a new
+ * move. 
+ */
+bool setFlagNewMoves(const NewMoves& new_moves);
 
 #endif /* _REGIST_CSA_TABLES_H */
