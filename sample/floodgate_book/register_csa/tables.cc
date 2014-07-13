@@ -153,6 +153,31 @@ boost::optional<Moves> selectMoves(const uint32_t game_id, const uint32_t nth)
   }
 }
 
+bool selectMovesByPositionId(const uint64_t position_id,
+                             const std::string& timestamp,
+                             std::vector<Moves>& ret)
+{
+  const static std::string method = "selectMovesByPositionId";
+
+  try {
+    PreparedStatementPtr stmt(con->prepareStatement(
+      "SELECT m.game_id, m.nth, m.move FROM MOVES as m JOIN GAMES as g ON (m.game_id = g.game_id) WHERE m.position_id = ? AND g.timestamp < ?"));
+    stmt->setUInt64(1, position_id);
+    stmt->setString(2, timestamp);
+    ResultSetPtr rs(stmt->executeQuery());
+    while (rs->next()) {
+      const Moves moves(rs->getUInt(1),
+                        rs->getUInt(2),
+                        rs->getString(3),
+                        position_id);
+      ret.push_back(moves);
+    }
+  } catch (sql::SQLException& e) {
+    logError(method, e);
+    throw GpsException(e);
+  }
+}
+
 bool addMoves(const Moves& moves)
 {
   const static std::string method = "addMoves";
@@ -225,23 +250,15 @@ bool pickUpNewMoves(NewMoves& new_moves)
   const static std::string method = "pickUpNewMoves";
 
   try {
-    {
-      StatementPtr stmt(con->createStatement());
-      ResultSetPtr rs(stmt->executeQuery(
-        "SELECT game_id, nth from NEW_MOVES WHERE flag_post = 0 ORDER BY timestamp LIMIT 1;"));
-      if (!rs->next()) {
-        return false;
-      }
-      new_moves.game_id = rs->getUInt(1);
-      new_moves.nth     = rs->getUInt(2);
+    StatementPtr stmt(con->createStatement());
+    ResultSetPtr rs(stmt->executeQuery(
+      "SELECT game_id, nth, timestamp from NEW_MOVES WHERE flag_post = 0 ORDER BY timestamp LIMIT 1;"));
+    if (!rs->next()) {
+      return false;
     }
-    {
-      PreparedStatementPtr stmt(con->prepareStatement(
-        "UPDATE NEW_MOVES SET flag_post = 1 WHERE game_id = ? AND nth = ?"));
-      stmt->setUInt(1, new_moves.game_id);
-      stmt->setUInt(2, new_moves.nth);
-      stmt->execute();
-    }
+    new_moves.game_id   = rs->getUInt(1);
+    new_moves.nth       = rs->getUInt(2);
+    new_moves.timestamp = rs->getString(3);
 
     return true;
   } catch (sql::SQLException& e) {
@@ -250,4 +267,21 @@ bool pickUpNewMoves(NewMoves& new_moves)
   }
 }
 
+bool setFlagNewMoves(const NewMoves& new_moves)
+{
+  const static std::string method = "setFlagNewMoves";
+
+  try {
+    PreparedStatementPtr stmt(con->prepareStatement(
+      "UPDATE NEW_MOVES SET flag_post = 1 WHERE game_id = ? AND nth = ?"));
+    stmt->setUInt(1, new_moves.game_id);
+    stmt->setUInt(2, new_moves.nth);
+    stmt->execute();
+
+    return true;
+  } catch (sql::SQLException& e) {
+    logError(method, e);
+    throw GpsException(e);
+  }
+}
 

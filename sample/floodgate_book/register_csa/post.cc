@@ -2,8 +2,10 @@
 #include "exception.h"
 #include "logging.h"
 #include "tables.h"
+#include "osl/misc/iconvConvert.h"
 #include "osl/numEffectState.h"
 #include "osl/record/csaRecord.h"
+#include "osl/record/ki2.h"
 #include "osl/usi.h"
 #include <mysql_connection.h>
 #include <mysql_driver.h>
@@ -29,6 +31,122 @@ std::unique_ptr<sql::Connection> con;
 std::string mysql_host;
 
 CurlPtr curl;
+
+/**
+ * Used in positionStatistics
+ */
+class Results
+{
+  int black_wins;
+  int white_wins;
+  int others;
+  std::string move;
+
+public:
+  Results()
+    : black_wins(0), white_wins(0), others(0)
+  {}
+
+  int getBlackWins() const { return black_wins; }
+  int getWhiteWins() const { return white_wins; }
+  int getOthers() const { return others; }
+
+  void incBlackWins() { black_wins += 1; }
+  void incWhiteWins() { white_wins += 1; }
+  void incOthers() { others += 1; }
+
+  void setMove(const std::string& str) { move = str; }
+  std::string getMove() const { return move; }
+    
+  int getTotalGames() const
+  {
+    return black_wins + white_wins + others;
+  }
+
+  double getBlackWinRate() const
+  {
+    if (getTotalGames() == 0) {
+      return 0;
+    } else {
+      return 1.0*black_wins/getTotalGames();
+    }
+  }
+
+  bool operator< (const Results& b) const {
+    if (this->getTotalGames() != b.getTotalGames())
+      return this->getTotalGames() < b.getTotalGames();
+    else if (this->getBlackWins() != b.getBlackWins())
+      return this->getBlackWins() < b.getBlackWins();
+    else if (this->getWhiteWins() != b.getWhiteWins())
+      return this->getWhiteWins() < b.getWhiteWins();
+    else
+      return this->getOthers() < b.getOthers();
+  }
+};
+
+typedef std::map<std::string, Results> results_t;
+
+
+std::string positionStatistics(const uint64_t position_id, const std::string& timestamp)
+{
+    std::vector<Moves> tmp;
+    //selectMovesByPositionId(30, "2014-08-01 00:00:00", tmp);
+    selectMovesByPositionId(position_id, timestamp, tmp);
+
+    results_t results;
+    for (const Moves& m : tmp) {
+      const boost::optional<Game> game = selectGameById(m.game_id);
+      std::istringstream csa_file(game->kifu);
+      const osl::record::CsaFile csa(csa_file);
+
+      osl::NumEffectState state;
+      int i = 0;
+      std::string next_move_str;
+      osl::Move prev_move;
+      for (const osl::Move move : csa.moves()) {
+        if (++i == m.nth+1) {
+          next_move_str = osl::IconvConvert::convert("EUC-JP", "UTF-8",
+                                                osl::ki2::show(move, state, prev_move));
+          break;
+        }
+        state.makeMove(move);
+        prev_move = move;
+      }
+
+      Results& r = results[next_move_str];
+      switch (csa.load().result) {
+      case osl::record::Record::BlackWin:
+        r.incBlackWins();
+        break;
+      case osl::record::Record::WhiteWin:
+        r.incWhiteWins();
+        break;
+      default:
+        r.incOthers();
+        break;
+      }
+    }
+
+    std::vector<Results> sorted;
+    sorted.reserve(results.size());
+    for (auto& kv : results) {
+      kv.second.setMove(kv.first);
+      sorted.push_back(kv.second);
+    }
+    std::sort(sorted.begin(), sorted.end(),
+              [](const Results& a, const Results& b){ return b < a; });
+
+    std::ostringstream out;
+    out << "前例 | 先手勝数 | 後手勝数 | その他 | 先手勝率 \n" <<
+           "-----|----------|----------|--------|--------- \n";
+    for (const Results& r : sorted) {
+      out << boost::str(boost::format("%s|%d|%d|%d|%0.3f \n") %
+                        r.getMove() % r.getBlackWins() % r.getWhiteWins() %
+                        r.getOthers() % r.getBlackWinRate());
+    }
+
+    return out.str();
+}
 
 void tdiaryAppend(int year, int month, int day, const std::string& body)
 {
@@ -117,7 +235,18 @@ void process(const NewMoves& new_moves)
   // images
   out << boost::str(boost::format("![](http://i.kifupedia.org/%s/%d.png)\n") % game->game_name % new_moves.nth);
 
-  tdiaryAppend(year, month, day, out.str());
+  // Statistics
+  {
+    const boost::optional<Moves> moves = selectMoves(new_moves.game_id, new_moves.nth-1);
+    const boost::optional<Game> game = selectGameById(new_moves.game_id);
+    out << "\n" << positionStatistics(moves->position_id, game->timestamp) << "\n\n";
+  }
+
+  if (vm.count("dry-run")) {
+    logInfo(method, boost::format("%04d-%02d-%02d\n%s\n") % year % month % day % out.str());
+  } else {
+    tdiaryAppend(year, month, day, out.str());
+  }
 }
 
 /*========== MAIN ==========*/
@@ -137,6 +266,7 @@ int parseCommandLine(int argc, char **argv,
 {
   bp::options_description command_line_options;
   command_line_options.add_options()
+    ("dry-run",           "Dry run")
     ("httpauth-usrpwd,p", bp::value<std::string>(),
                           "user:password for HTTP Auth")
     ("mysql-host",        bp::value<std::string>(&mysql_host)->default_value("localhost:3306"),
@@ -211,6 +341,9 @@ int main(int argc, char** argv)
     while (pickUpNewMoves(new_moves)) {
       logInfo(method, boost::format("Picked up a new move: %d %d") % new_moves.game_id % new_moves.nth);
       process(new_moves);
+      if (!vm.count("dry-run")) {
+        setFlagNewMoves(new_moves);
+      }
       sleep(3);
     }
   } catch (std::exception& e) {
