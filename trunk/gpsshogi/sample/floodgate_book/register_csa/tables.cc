@@ -224,35 +224,15 @@ uint32_t countGames(const Game& game, uint64_t position_id)
   }
 }
 
-bool addNewMoves(uint32_t game_id, uint32_t nth)
+bool pickUpMoveEntry(const std::string& table, MoveEntry& new_moves)
 {
-  const static std::string method = "addNewMoves";
-
-  try {
-    PreparedStatementPtr stmt(con->prepareStatement(
-      "INSERT INTO NEW_MOVES (game_id, nth, flag_post, timestamp) VALUES (?,?,0,NOW())"));
-    stmt->setUInt(1, game_id);
-    stmt->setUInt(2, nth);
-    stmt->execute();
-    return true;
-  } catch (sql::SQLException& e) {
-    if (e.getErrorCode() == ER_DUP_ENTRY) {
-      logWarn(method, "Duplicate entry in NEW_MOVES");
-      return false;
-    }
-    logError(method, e);
-    throw GpsException(e);
-  }
-}
-
-bool pickUpNewMoves(NewMoves& new_moves)
-{
-  const static std::string method = "pickUpNewMoves";
+  const static std::string method = "pickUpMoveEntry/" + table;
 
   try {
     StatementPtr stmt(con->createStatement());
     ResultSetPtr rs(stmt->executeQuery(
-      "SELECT game_id, nth, timestamp from NEW_MOVES WHERE flag_post = 0 ORDER BY timestamp LIMIT 1;"));
+      "SELECT game_id, nth, timestamp from " + table +
+      " WHERE flag_post = 0 ORDER BY timestamp LIMIT 1;"));
     if (!rs->next()) {
       return false;
     }
@@ -267,13 +247,13 @@ bool pickUpNewMoves(NewMoves& new_moves)
   }
 }
 
-bool setFlagNewMoves(const NewMoves& new_moves)
+bool setFlagMoveEntry(const std::string& table, const MoveEntry& new_moves)
 {
-  const static std::string method = "setFlagNewMoves";
+  const static std::string method = "setFlagMoveEntry/" + table;
 
   try {
     PreparedStatementPtr stmt(con->prepareStatement(
-      "UPDATE NEW_MOVES SET flag_post = 1 WHERE game_id = ? AND nth = ?"));
+      "UPDATE " + table + " SET flag_post = 1 WHERE game_id = ? AND nth = ?"));
     stmt->setUInt(1, new_moves.game_id);
     stmt->setUInt(2, new_moves.nth);
     stmt->execute();
@@ -285,3 +265,24 @@ bool setFlagNewMoves(const NewMoves& new_moves)
   }
 }
 
+bool addMoveEntry(const std::string& table, uint32_t game_id, uint32_t nth)
+{
+  const static std::string method = "addMove/" + table;
+
+  try {
+    PreparedStatementPtr stmt(con->prepareStatement(
+      "INSERT INTO " + table +
+      " (game_id, nth, flag_post, timestamp) VALUES (?,?,0,NOW())"));
+    stmt->setUInt(1, game_id);
+    stmt->setUInt(2, nth);
+    stmt->execute();
+    return true;
+  } catch (sql::SQLException& e) {
+    if (e.getErrorCode() == ER_DUP_ENTRY) {
+      logWarn(method, "Duplicate entry in NEW_MOVES");
+      return false;
+    }
+    logError(method, e);
+    throw GpsException(e);
+  }
+}

@@ -38,18 +38,21 @@ endif
 
 CXXFLAGS += $(PROF) $(OTHERFLAGS) $(CXXOPTFLAGS) $(WARNING_FLAGS) $(INCLUDES)
 
-PROGRAM_SRCS = register_csa.cc post.cc
-SRCS = curl_util.cc tables.cc logging.cc
+PROGRAM_SRCS = register_csa.cc post.cc threat_search_main.cc
+SRCS = curl_util.cc tables.cc logging.cc threat_search.cc game.cc
 OBJS = $(patsubst %.cc,%.o,$(SRCS))
 
 CC = $(CXX)
 PROGRAMS = $(PROGRAM_SRCS:.cc=)
 OSL_HOME_FLAGS = -DOSL_HOME=\"$(shell dirname `dirname \`pwd\``)/osl\"
 
+all: $(PROGRAMS)
 
 register_csa: $(FILE_OSL_ALL) $(OBJS) register_csa.o
 
 post: $(FILE_OSL_ALL) $(OBJS) post.o
+
+threat_search_main: $(FILE_OSL_ALL) $(OBJS) threat_search_main.o
 
 clean:
 	-rm *.o $(PROGRAMS)

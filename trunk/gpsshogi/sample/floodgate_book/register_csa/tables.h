@@ -1,24 +1,12 @@
 #ifndef _REGIST_CSA_TABLES_H
 #define _REGIST_CSA_TABLES_H
 
+#include "game.h"
 #include <boost/optional.hpp>
 #include <iostream>
 #include <string> 
 
-struct Game
-{
-  std::string game_name;
-  uint32_t game_id;
-  std::string timestamp;
-  std::string kifu;
-
-  Game(const std::string& _game_name,
-       uint32_t _game_id,
-       const std::string& _timestamp,
-       const std::string& _kifu = "")
-    : game_name(_game_name), game_id(_game_id), timestamp(_timestamp), kifu(_kifu)
-  {}
-};
+class Game;
 
 struct Moves
 {
@@ -50,7 +38,7 @@ struct Moves
 };
 
 
-struct NewMoves
+struct MoveEntry
 {
   uint32_t game_id;
   uint32_t nth;
@@ -78,22 +66,23 @@ bool selectMovesByPositionId(const uint64_t position_id,
 bool addMoves(const Moves& moves);
 
 uint32_t countGames(const Game& game, uint64_t position_id);
+
 /**
- * Add a new entry in the NEW_MOVES table.
+ * Add a new entry in a table.
  *
  * nth: n-th move, starting with 1.
  */
-bool addNewMoves(uint32_t game_id, uint32_t nth);
+bool addMoveEntry(const std::string& table, uint32_t game_id, uint32_t nth);
 
 /**
  * Select a single new game in order of timestamp.
  */
-bool pickUpNewMoves(NewMoves& new_moves);
+bool pickUpMoveEntry(const std::string& table, MoveEntry& new_moves);
 
 /**
  * Set a New Move flag since a new_moves is finished and no longer a new
  * move. 
  */
-bool setFlagNewMoves(const NewMoves& new_moves);
+bool setFlagMoveEntry(const std::string& table, const MoveEntry& new_moves);
 
 #endif /* _REGIST_CSA_TABLES_H */
