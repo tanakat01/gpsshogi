@@ -1,6 +1,7 @@
 #include "exception.h"
 #include "logging.h"
 #include "tables.h"
+#include "threat_search.h"
 #include "osl/numEffectState.h"
 #include "osl/record/csaRecord.h"
 #include "osl/usi.h"
@@ -145,16 +146,32 @@ void processFile(const std::string& csa_file)
 
   std::vector<SfenMove> sfen_moves;
   convertToUsi(csa_file, moves, sfen_moves);
-  registerMoves(game, sfen_moves);
+  if (!vm.count("dry-run")) {
+    registerMoves(game, sfen_moves);
+  }
 
-  if (vm.count("force-update")) {
+  { /* New Move */
     const std::pair<int,int> p = locateNewMove(game, sfen_moves);
     const int i     = p.first;
     const int count = p.second;
 
     if (i >= 0 && count >= 20) {
-      logInfo(method, boost::format("Found new move!!!  %s %dth move (%d)") % game.game_id % (i+2) % count);
-      addNewMoves(game.game_id, i+2);
+      logInfo(method, boost::format("Found new move!!!  %s %dth move (%d)") %
+                      game.game_id % (i+2) % count);
+      if (!vm.count("dry-run")) {
+        addMoveEntry("NEW_MOVES", game.game_id, i+2);
+      }
+    }
+  }
+
+  { /* Threat Escaping Threat */
+    rc::ThreatSearch threatSearch(70);
+    threatSearch.setup();
+    const std::vector<int> results = threatSearch.search(moves);
+    for (const int i : results) {
+      logInfo(method, boost::format("Found threat-escaping-threat!!!  %s %dth move") %
+                      game.game_id % i);
+      addMoveEntry("THREAT_ESCAPING_THREAT", game.game_id, i);
     }
   }
 }
@@ -176,6 +193,7 @@ int parseCommandLine(int argc, char **argv,
 {
   bp::options_description command_line_options;
   command_line_options.add_options()
+    ("dry-run",        "Do not modify the MySQL database.")
     ("force-update,u", "force to update table records")
     ("input-file",     bp::value<std::vector<std::string> >(),
      "input files in the CSA format")
