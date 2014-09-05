@@ -222,7 +222,7 @@ void processNewMoves(const MoveEntry& new_moves)
 
   // Title
   std::ostringstream out;
-  out << boost::str(boost::format("# %s新手 %s-%s-%s %s:%s\n") % (new_moves.nth % 2 ? game->blackPlayer() : game->whitePlayer()) % year_str % month_str % day_str % hour_str % min_str);
+  out << boost::str(boost::format("# [新手] %s新手 %s-%s-%s %s:%s\n") % (new_moves.nth % 2 ? game->blackPlayer() : game->whitePlayer()) % year_str % month_str % day_str % hour_str % min_str);
 
   // Body
   const boost::format link = boost::format(
@@ -251,10 +251,26 @@ void processNewMoves(const MoveEntry& new_moves)
 void processThreatEscapingThreat(const MoveEntry& entry)
 {
   const static std::string method = "processThreatEscapingThreat";
+  boost::optional<Game> game = selectGameById(entry.game_id);
+
+  osl::NumEffectState state;
+  const std::vector<osl::Move> moves = game->moves();
+  int i=0;
+  for (; i<entry.nth-2; ++i) {
+    state.makeMove(moves[i]);
+  }
+  // Do not use the last move so that a full square appears in a move
+  // string. 
+  const std::string first_move_str =
+    osl::IconvConvert::convert("EUC-JP", "UTF-8",
+                               osl::ki2::show(moves[i], state));
+  state.makeMove(moves[++i]);
+  const std::string second_move_str =
+    osl::IconvConvert::convert("EUC-JP", "UTF-8",
+                               osl::ki2::show(moves[i], state, moves[i-1]));
 
   logInfo(method, boost::format("Processing game_id %d [%d]") % entry.game_id % entry.nth);
 
-  boost::optional<Game> game = selectGameById(entry.game_id);
   const std::string game_name = game->game_name;
 
   std::string year_str;
@@ -290,17 +306,19 @@ void processThreatEscapingThreat(const MoveEntry& entry)
   // Title
   std::ostringstream out;
   out << boost::str(boost::format(
-    "# 詰めろ逃れの詰めろ [%s vs %s戦](%s) %s-%s-%s %s:%s\n") %
+    "# [詰めろ逃れの詰めろ] [%s vs %s戦](%s) %s-%s-%s %s:%s\n") %
     game->blackPlayer() % game->whitePlayer() %
     link %
     year_str % month_str % day_str % hour_str % min_str);
 
   // Body
   out << boost::str(boost::format(
-    "%sの詰めろに対し、%d手目、%sは詰めろ逃れの詰めろで応酬した。") %
+    "%d手目、%sの%sの詰めろに対し、%sは%sの詰めろ逃れの詰めろで応酬した。") %
+    (entry.nth-1) %
     (entry.nth % 2 == 1 ? game->whitePlayer() : game->blackPlayer()) %
-    entry.nth %
-    (entry.nth % 2 == 1 ? game->blackPlayer() : game->whitePlayer()));
+    first_move_str %
+    (entry.nth % 2 == 1 ? game->blackPlayer() : game->whitePlayer()) %
+    second_move_str);
 
   if (game->winner()) {
     out << boost::str(boost::format("結果は%s%sの勝ち。") %

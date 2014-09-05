@@ -36,6 +36,15 @@ ThreatSearch::search(const std::vector<osl::Move>& moves)
       continue;
     }
 
+    { // checkmate
+      osl::annotate::AnalysesResult result;
+      osl::annotate::CheckmateWin analyzer;
+      analyzer.match(result, state, moves /* dummy */, 0 /* dummy */ );
+      if (result.checkmate_win == osl::annotate::True) {
+        break;
+      }
+    }
+
     osl::annotate::AnalysesResult current_result;
     analyzer.match(current_result, state, moves, i);
     if (current_result.threatmate != osl::annotate::True) {
@@ -44,8 +53,10 @@ ThreatSearch::search(const std::vector<osl::Move>& moves)
     }
 
     if (prev_result.threatmate == osl::annotate::True) {
-      // Found!!!
-      ret.push_back(i+1);
+      if (move.to() != moves[i-1].to()) {
+        // Found!!!
+        ret.push_back(i+1);
+      }
     }
     prev_result = current_result;
   }
