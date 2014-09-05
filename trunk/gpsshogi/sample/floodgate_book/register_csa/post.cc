@@ -66,10 +66,12 @@ public:
 
   double getBlackWinRate() const
   {
-    if (getTotalGames() == 0) {
+    // Excludes others
+    const int total = black_wins + white_wins;
+    if (total == 0) {
       return 0;
     } else {
-      return 1.0*black_wins/getTotalGames();
+      return 1.0*black_wins/total;
     }
   }
 
