@@ -50,6 +50,12 @@ struct MetaData
   std::string last_move;
 };
 
+enum Threat {
+  NONE,
+  THREATMATE,
+  CHECKMATE
+};
+
 /**
  * BoardImage reprensets an image of a board.
  */
@@ -62,7 +68,7 @@ private:
   const std::string title;
   const std::string black_name;
   const std::string white_name;
-  const bool is_threatmate;
+  const Threat threat;
   double scale; /// ratio of width to height
   double meta_line_height;
   double image_width;
@@ -99,14 +105,14 @@ public:
                       const std::string& _title,
                       const std::string& _black_name,
                       const std::string& _white_name,
-                      bool _is_threatmate=false)
+                      Threat _threat = Threat::NONE)
     : state(_state),
       standardCharacters(),
       last_move(_last_move),
       title(_title),
       black_name(_black_name),
       white_name(_white_name),
-      is_threatmate(_is_threatmate)
+      threat(_threat)
   {
     scale          = 1.1; // width-height ratio of the board
     image_width    = 297.0;
@@ -194,7 +200,8 @@ private:
    */
   std::shared_ptr<BoardImage> generate_image(const std::string& line,
                                                const MetaData& md) const;
-  bool checkmateEscape(const osl::SimpleState& state) const;
+  bool isCheckmate(const osl::SimpleState& state) const;
+  bool isThreatmate(const osl::SimpleState &state) const;
 };
 
 #endif /* _GPS_POS2IMG_H */

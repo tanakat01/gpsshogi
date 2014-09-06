@@ -1,4 +1,5 @@
 #include "pos2img.h"
+#include <osl/oslConfig.h>
 #include <boost/algorithm/string/trim.hpp>
 #include <boost/filesystem.hpp>
 #include <boost/format.hpp>
@@ -73,6 +74,8 @@ int main(int argc, char **argv)
   if (vm.count("input-positions")) {
     input_positions = vm["input-positions"].as<std::vector<std::string> >();
   }
+
+  osl::OslConfig::setUp();
 
   ProcessBoard pb(checkmate_limit);
   for (std::string line : input_positions) {
