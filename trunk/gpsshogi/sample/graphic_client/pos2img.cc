@@ -239,15 +239,23 @@ BoardImage::draw()
     if (!pos.isOnBoard())
       continue;
 
-    static const std::string threatmate_color = "violet";
+    // Color table: http://www.imagemagick.org/script/color.php
     static const std::string non_threatmate_color = "yellow";
+    static const std::string threatmate_color     = "LightBlue1";
+    static const std::string checkmate_color      = "violet";
     std::string bg_color = "white";
     if (last_move.isNormal() &&
         pos == last_move.to()) {
-      if (is_threatmate)
+      switch (threat) {
+      case Threat::THREATMATE:
         bg_color = threatmate_color;
-      else
+        break;
+      case Threat::CHECKMATE:
+        bg_color = checkmate_color;
+        break;
+      default:
         bg_color = non_threatmate_color;
+      }
     }
     const double x0 = board_origin_x + cell_width*(9-pos.x());// + cell_width*0.5;
     const double y0 = board_origin_y + cell_height*(pos.y()-1);// + cell_height*0.5;
@@ -358,15 +366,19 @@ ProcessBoard::generate_image(const std::string& line,
     }
 
     // Threatmate
-    bool is_threatmate = false;
+    Threat threat = Threat::NONE;
     if (checkmate_limit) {
-      is_threatmate = checkmateEscape(state);
+      if (isCheckmate(state)) {
+        threat = Threat::CHECKMATE;
+      } else if (isThreatmate(state)) {
+        threat = Threat::THREATMATE;
+      }
     }
 
     // Set up a BoardImage.
     ret.reset(new BoardImage(state, last_move,
                              md.title, md.black_name, md.white_name,
-                             is_threatmate));
+                             threat));
     assert(ret);
     ret->draw();
   } catch (osl::usi::ParseError& pe) {
@@ -437,15 +449,34 @@ error:
 }
 
 bool
-ProcessBoard::checkmateEscape(const osl::SimpleState& state) const
+ProcessBoard::isCheckmate(const osl::SimpleState& state) const
 {
   std::ostringstream os;
   os << state;
   const int ret = ::checkmate_escape(os.str().c_str(), checkmate_limit);
-  if (ret)
+  if (ret) {
     return true;
-  else
+  } else {
     return false;
+  }
+}
+
+bool
+ProcessBoard::isThreatmate(const osl::SimpleState& state) const
+{
+  osl::SimpleState s(state);
+  s.changeTurn();
+ 
+  std::ostringstream os;
+  os << s;
+  char dummy[32];
+  int limit = checkmate_limit;
+  const int ret = ::checkmate_attack(os.str().c_str(), limit, dummy);
+  if (ret) {
+    return true;
+  } else {
+    return false;
+  }
 }
 
 /* vim: set ts=2 sw=2 ft=cpp : */
