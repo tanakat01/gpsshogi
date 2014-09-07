@@ -72,9 +72,11 @@ Game addGame(const std::string& csa_file)
     if (game) return *game;
 
     // read file
-    bf::ifstream in(file);
-    const std::string content((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    in.close();
+    std::ifstream in(csa_file);
+    std::ostringstream ss;
+    ss << in.rdbuf();
+    const std::string content = ss.str();
+    //in.close();
 
     // Parse start time
     std::string timestamp;
@@ -89,7 +91,8 @@ Game addGame(const std::string& csa_file)
     }
 
     PreparedStatementPtr stmt(con->prepareStatement(
-      "INSERT INTO GAMES(game_name, kifu_file, timestamp) VALUES (?,?,?)"));
+      "INSERT INTO GAMES(game_name, kifu_file, timestamp) VALUES (?,?,?) "
+      "ON DUPLICATE KEY UPDATE kifu_file = VALUES(kifu_file), timestamp = VALUES(timestamp)"));
     stmt->setString(1, game_name);
     stmt->setString(2, content);
     stmt->setString(3, timestamp);

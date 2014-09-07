@@ -5,10 +5,16 @@
 #include <boost/optional.hpp>
 #include <vector>
 
+namespace osl
+{
+  class NumEffectState;
+}
+
 namespace rc
 {
   class ThreatSearch
   {
+    const static int LIMIT = 1000000;
     /**
      * Skip the first ignore_initial_moves moves since it is very less
      * likely that there are threats in the initial part of games.
@@ -23,6 +29,17 @@ namespace rc
      * starting with 1.
      */
     std::vector<int> search(const std::vector<osl::Move>& moves);
+
+  private:
+    /**
+     * Returns true if a player in turn is loosing game.
+     */
+    bool isCheckmate(const osl::NumEffectState& state) const;
+    /**
+     * Returns 0 unless the last move is a threatmate; otherwise a positive
+     * integer which was required to find it.
+     */
+    int isThreatmate(const osl::NumEffectState& state) const;
   };
 
 }
