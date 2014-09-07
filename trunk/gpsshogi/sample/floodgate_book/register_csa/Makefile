@@ -9,7 +9,7 @@ include $(GPSSHOGI_HOME)/makefile.conf
 #
 all:
 	$(MAKE) programs
-programs: register_csa post
+programs: register_csa post kifupedia
 
 ifdef PROFILE
 PROF = $(PROFILE_FLAGS)
@@ -51,6 +51,8 @@ all: $(PROGRAMS)
 register_csa: $(FILE_OSL_ALL) $(OBJS) register_csa.o
 
 post: $(FILE_OSL_ALL) $(OBJS) post.o
+
+kifupedia: $(FILE_OSL_ALL) $(OBJS) kifupedia.o 
 
 threat_search_main: $(FILE_OSL_ALL) $(OBJS) threat_search_main.o
 

@@ -1,7 +1,6 @@
 #include "threat_search.h"
-#include <osl/annotate/analysesResult.h>
-#include <osl/annotate/analyzer.h>
 #include <osl/csa.h>
+#include <osl/checkmate/dualDfpn.h>
 #include <osl/numEffectState.h>
 #include <osl/oslConfig.h>
 #include <iostream>
@@ -17,14 +16,41 @@ ThreatSearch::setup()
   osl::OslConfig::setUp();
 }
 
+bool rc::
+ThreatSearch::isCheckmate(const osl::NumEffectState& state) const
+{
+  osl::DualDfpn checkmate;
+  osl::Move dummy;
+  osl::HashKey key(state);
+  osl::PathEncoding pe(state.turn());
+  const bool win = checkmate.isWinningState(LIMIT, state, key, pe, dummy);
+  return win;
+}
+
+int rc::
+ThreatSearch::isThreatmate(const osl::NumEffectState& _state) const
+{
+  osl::DualDfpn checkmate;
+  osl::NumEffectState state(_state);
+  state.changeTurn();
+  osl::Move dummy;
+  osl::HashKey key(state);
+  osl::PathEncoding pe(state.turn());
+  const bool win = checkmate.isWinningState(LIMIT, state, key, pe, dummy);
+  if (win) {
+    return checkmate.totalNodeCount();
+  } else {
+    return 0;
+  }
+}
+
 std::vector<int> rc::
 ThreatSearch::search(const std::vector<osl::Move>& moves)
 {
   std::vector<int> ret;
 
   osl::NumEffectState state;
-  osl::annotate::ThreatmateAnalyzer analyzer;
-  osl::annotate::AnalysesResult prev_result;
+  bool prev_result = false;
   for (int i=0; i<moves.size(); ++i) {
     const osl::Move move = moves[i];
     if (!(move.isNormal() && state.isValidMove(move))) {
@@ -36,30 +62,27 @@ ThreatSearch::search(const std::vector<osl::Move>& moves)
       continue;
     }
 
-    { // checkmate
-      osl::annotate::AnalysesResult result;
-      osl::annotate::CheckmateWin analyzer;
-      analyzer.match(result, state, moves /* dummy */, 0 /* dummy */ );
-      if (result.checkmate_win == osl::annotate::True) {
-        break;
-      }
-    }
-
-    osl::annotate::AnalysesResult current_result;
-    analyzer.match(current_result, state, moves, i);
-    if (current_result.threatmate != osl::annotate::True) {
-      prev_result = osl::annotate::AnalysesResult();
+    if (state.inCheck()) {
+      prev_result = false;
       continue;
     }
 
-    if (prev_result.threatmate == osl::annotate::True) {
-      if (move.to() != moves[i-1].to()) {
-        // Found!!!
-        ret.push_back(i+1);
-      }
+    if (isCheckmate(state)) {
+      break;
     }
+
+    const int node_count = isThreatmate(state);
+    // Easy threatmantes are not counted in.
+    const bool current_result = node_count > 100;
+
+    if (current_result && prev_result &&
+        move.to() != moves[i-1].to()) {
+      // Found!!!
+      ret.push_back(i+1);
+    }
+
     prev_result = current_result;
-  }
+  } // for move
 
   return ret;
 }
