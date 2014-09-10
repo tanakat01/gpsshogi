@@ -64,3 +64,19 @@ Game::winnerName()
   }
 }
 
+boost::optional<std::string>
+Game::loserName()
+{
+  loadFile();
+  const osl::record::Record record = csa_file->load();
+  const osl::record::Record::ResultType result = record.result;
+  switch (result) {
+  case osl::record::Record::ResultType::BlackWin:
+    return boost::make_optional(whitePlayer());
+  case osl::record::Record::ResultType::WhiteWin:
+    return boost::make_optional(blackPlayer());
+  default:
+    return boost::optional<std::string>();
+  }
+}
+

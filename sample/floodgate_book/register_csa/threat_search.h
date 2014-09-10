@@ -12,6 +12,20 @@ namespace osl
 
 namespace rc
 {
+  struct ThreatSearchResult
+  {
+    /** 0 if there is no checkmate; a positive value to find a checkmate */
+    int checkmate_limit;
+    /** */
+    int checkmate_nth;
+    /** n-th moves for threat-escaping-threat, starting with 1. */
+    std::vector<int> moves;
+
+    ThreatSearchResult()
+      : checkmate_limit(0), checkmate_nth(0)
+    {}
+  };
+
   class ThreatSearch
   {
     const static int LIMIT = 1000000;
@@ -28,13 +42,13 @@ namespace rc
      * Japanese) in moves of a game and returns n-th moves,
      * starting with 1.
      */
-    std::vector<int> search(const std::vector<osl::Move>& moves);
+    ThreatSearchResult search(const std::vector<osl::Move>& moves);
 
   private:
     /**
      * Returns true if a player in turn is loosing game.
      */
-    bool isCheckmate(const osl::NumEffectState& state) const;
+    int isCheckmate(const osl::NumEffectState& state) const;
     /**
      * Returns 0 unless the last move is a threatmate; otherwise a positive
      * integer which was required to find it.

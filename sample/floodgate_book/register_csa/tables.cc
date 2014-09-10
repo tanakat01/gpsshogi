@@ -17,6 +17,22 @@ typedef std::unique_ptr<sql::ResultSet> ResultSetPtr;
 
 extern std::unique_ptr<sql::Connection> con;
 
+std::string readFile(const std::string& path)
+{
+  std::ifstream ifs(path, std::ifstream::binary);
+  std::filebuf* pbuf = ifs.rdbuf();
+  const std::size_t size = pbuf->pubseekoff (0,ifs.end,ifs.in);
+  if (size == 0) {
+    return "";
+  }
+  pbuf->pubseekpos (0, ifs.in);
+  std::vector<char> buffer(size);
+  pbuf->sgetn(&buffer[0], buffer.size());
+  ifs.close();
+
+  return std::string(&buffer[0], buffer.size()); 
+}
+
 uint64_t selectLastAutoIncrementId()
 {
   const static std::string method = "selectLastAutoIncrementId";
@@ -71,12 +87,7 @@ Game addGame(const std::string& csa_file)
     const boost::optional<Game> game = selectGameByName(game_name);
     if (game) return *game;
 
-    // read file
-    std::ifstream in(csa_file);
-    std::ostringstream ss;
-    ss << in.rdbuf();
-    const std::string content = ss.str();
-    //in.close();
+    const std::string content = readFile(csa_file);
 
     // Parse start time
     std::string timestamp;
@@ -97,6 +108,40 @@ Game addGame(const std::string& csa_file)
     stmt->setString(2, content);
     stmt->setString(3, timestamp);
     stmt->execute();
+
+    // Workaround a weird issue; a kifu string in the database sometimes
+    // gets truncated. It might be a bug of MySQL Connector. If a truncated
+    // string is found, just retry making a game record. 
+    /*
+    bool success = false;
+    std::string result_content;
+    for (int retry=0; retry<10; ++retry) {
+      PreparedStatementPtr stmt(con->prepareStatement(
+        "INSERT INTO GAMES(game_name, kifu_file, timestamp) VALUES (?,?,?) "
+        "ON DUPLICATE KEY UPDATE kifu_file = VALUES(kifu_file), timestamp = VALUES(timestamp)"));
+      stmt->setString(1, game_name);
+      stmt->setString(2, content);
+      stmt->setString(3, timestamp);
+      stmt->execute();
+
+      PreparedStatementPtr stmt2(con->prepareStatement(
+        "SELECT kifu_file FROM GAMES where game_name = ?"));
+      stmt2->setString(1, game_name);
+      ResultSetPtr rs(stmt2->executeQuery());
+      if (rs->next()) {
+        result_content = rs->getString(1);
+        if (result_content.size() >= content.size()) {
+          success = true;
+          break;
+        }
+      }
+      logWarn(method, boost::format("Retry addGame: %d") % retry);
+    } // for retry
+
+    if (!success) {
+      logError(method, boost::format("Adding a game %s cuases a kifu string truncated: %d/%d") % game_name % result_content.size() % content.size());
+    }
+    */
 
     const uint32_t game_id = selectLastAutoIncrementId();
     return Game(game_name, game_id, timestamp);

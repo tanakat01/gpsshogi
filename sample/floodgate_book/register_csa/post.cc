@@ -89,6 +89,50 @@ public:
 
 typedef std::map<std::string, Results> results_t;
 
+struct GameNameParser
+{
+  const std::string game_name;
+
+  std::string year_str;
+  std::string month_str;
+  std::string day_str;
+  std::string hour_str;
+  std::string min_str;
+  std::string sec_str;
+
+  GameNameParser(const std::string& _game_name);
+
+  int year() const {
+    return boost::lexical_cast<int>(year_str);
+  }
+  int month() const {
+    return boost::lexical_cast<int>(month_str);
+  }
+
+  int day() const {
+    return boost::lexical_cast<int>(day_str);
+  }
+};
+
+GameNameParser::GameNameParser(const std::string& _game_name)
+  : game_name(_game_name)
+{
+  const static std::string method = "GameNameParser";
+
+  boost::regex r("^wdoor\\+[^\\+]+\\+[^\\+]+\\+[^\\+]+\\+(\\d{4})(\\d{2})(\\d{2})(\\d{2})(\\d{2})(\\d{2})$");
+  boost::smatch what;
+  if (boost::regex_search(game_name.begin(), game_name.end(), what, r)) {
+    year_str.assign(what[1].first, what[1].second);
+    month_str.assign(what[2].first, what[2].second);
+    day_str.assign(what[3].first, what[3].second);
+    hour_str.assign(what[4].first, what[4].second);
+    min_str.assign(what[5].first, what[5].second);
+    sec_str.assign(what[6].first, what[6].second);
+  } else {
+    logWarn(method, boost::format("Invalid game name: %s") % game_name);
+    return;
+  }
+}
 
 std::string positionStatistics(const uint64_t position_id, const std::string& timestamp)
 {
@@ -187,6 +231,34 @@ void tdiaryAppend(int year, int month, int day, const std::string& body)
   }
 }
 
+void postBlog(const std::string& method, const GameNameParser& gn, const std::string& body)
+{
+  if (vm.count("dry-run")) {
+    logInfo(method, boost::format("%04d-%02d-%02d\n%s\n") %
+            gn.year() % gn.month() % gn.day() % body);
+  } else {
+    tdiaryAppend(gn.year(), gn.month(), gn.day(), body);
+  }
+}
+
+std::string link(const GameNameParser& gn, const int nth)
+{
+  const boost::format fmt = boost::format(
+    "http://wdoor.c.u-tokyo.ac.jp/shogi/view/index.cgi?csa=http://wdoor.c.u-tokyo.ac.jp/shogi/LATEST/%s/%s/%s/%s.csa&move_to=%d") %
+    gn.year_str % gn.month_str % gn.day_str %
+    urlEncode(gn.game_name) %
+    nth;
+
+  return boost::str(fmt);
+}
+
+std::string image(const std::string& game_name, const int nth)
+{
+  return boost::str(boost::format("![board-image](http://i.kifupedia.org/%s/%d.png)\n") %
+                    urlEncode(game_name) %
+                    nth);
+}
+
 void processNewMoves(const MoveEntry& new_moves)
 {
   const static std::string method = "processNewMoves";
@@ -195,46 +267,25 @@ void processNewMoves(const MoveEntry& new_moves)
 
   boost::optional<Game> game = selectGameById(new_moves.game_id);
   const std::string game_name = game->game_name;
-
-  std::string year_str;
-  std::string month_str;
-  std::string day_str;
-  std::string hour_str;
-  std::string min_str;
-  std::string sec_str;
-  boost::regex r("^wdoor\\+[^\\+]+\\+[^\\+]+\\+[^\\+]+\\+(\\d{4})(\\d{2})(\\d{2})(\\d{2})(\\d{2})(\\d{2})$");
-  boost::smatch what;
-  if (boost::regex_search(game_name.begin(), game_name.end(), what, r)) {
-    year_str.assign(what[1].first, what[1].second);
-    month_str.assign(what[2].first, what[2].second);
-    day_str.assign(what[3].first, what[3].second);
-    hour_str.assign(what[4].first, what[4].second);
-    min_str.assign(what[5].first, what[5].second);
-    sec_str.assign(what[6].first, what[6].second);
-  } else {
-    logWarn(method, boost::format("Invalid game name: %s") % game->game_name);
-    return;
-  }
-  const int year  = boost::lexical_cast<int>(year_str);
-  const int month = boost::lexical_cast<int>(month_str);
-  const int day   = boost::lexical_cast<int>(day_str);
+  GameNameParser gn(game_name);
 
   std::istringstream csa_file(game->kifu);
   osl::record::CsaFile csa(csa_file);
 
   // Title
   std::ostringstream out;
-  out << boost::str(boost::format("# [新手] %s新手 %s-%s-%s %s:%s\n") % (new_moves.nth % 2 ? game->blackPlayer() : game->whitePlayer()) % year_str % month_str % day_str % hour_str % min_str);
-
+  out << boost::str(boost::format("# [新手] %s新手 %s-%s-%s %s:%s\n") %
+                    urlEncode(new_moves.nth % 2 ? game->blackPlayer() : game->whitePlayer()) %
+                    gn.year_str % gn.month_str % gn.day_str % gn.hour_str % gn.min_str); 
   // Body
-  const boost::format link = boost::format(
-    "http://wdoor.c.u-tokyo.ac.jp/shogi/view/index.cgi?csa=http://wdoor.c.u-tokyo.ac.jp/shogi/LATEST/%s/%s/%s/%s.csa&move_to=%d") %
-    year_str % month_str % day_str % urlEncode(game->game_name) % new_moves.nth;
-
-  out << boost::str(boost::format("[%s 対 %s %d手目](%s)\n") % game->blackPlayer() % game->whitePlayer() % new_moves.nth% boost::str(link));
+  out << boost::str(boost::format("[%s 対 %s %d手目](%s)\n") %
+                    urlEncode(game->blackPlayer()) %
+                    urlEncode(game->whitePlayer()) %
+                    new_moves.nth %
+                    link(gn, new_moves.nth));
 
   // images
-  out << boost::str(boost::format("![](http://i.kifupedia.org/%s/%d.png)\n") % game->game_name % new_moves.nth);
+  out << image(game->game_name, new_moves.nth);
 
   // Statistics
   {
@@ -243,17 +294,16 @@ void processNewMoves(const MoveEntry& new_moves)
     out << "\n" << positionStatistics(moves->position_id, game->timestamp) << "\n\n";
   }
 
-  if (vm.count("dry-run")) {
-    logInfo(method, boost::format("%04d-%02d-%02d\n%s\n") % year % month % day % out.str());
-  } else {
-    tdiaryAppend(year, month, day, out.str());
-  }
+  postBlog(method, gn, out.str());
 }
 
 void processThreatEscapingThreat(const MoveEntry& entry)
 {
   const static std::string method = "processThreatEscapingThreat";
+  logInfo(method, boost::format("Processing game_id %d [%d]") % entry.game_id % entry.nth);
+
   boost::optional<Game> game = selectGameById(entry.game_id);
+  const GameNameParser gn(game->game_name);
 
   osl::NumEffectState state;
   const std::vector<osl::Move> moves = game->moves();
@@ -271,47 +321,16 @@ void processThreatEscapingThreat(const MoveEntry& entry)
     osl::IconvConvert::convert("EUC-JP", "UTF-8",
                                osl::ki2::show(moves[i], state, moves[i-1]));
 
-  logInfo(method, boost::format("Processing game_id %d [%d]") % entry.game_id % entry.nth);
-
-  const std::string game_name = game->game_name;
-
-  std::string year_str;
-  std::string month_str;
-  std::string day_str;
-  std::string hour_str;
-  std::string min_str;
-  std::string sec_str;
-  boost::regex r("^wdoor\\+[^\\+]+\\+[^\\+]+\\+[^\\+]+\\+(\\d{4})(\\d{2})(\\d{2})(\\d{2})(\\d{2})(\\d{2})$");
-  boost::smatch what;
-  if (boost::regex_search(game_name.begin(), game_name.end(), what, r)) {
-    year_str.assign(what[1].first, what[1].second);
-    month_str.assign(what[2].first, what[2].second);
-    day_str.assign(what[3].first, what[3].second);
-    hour_str.assign(what[4].first, what[4].second);
-    min_str.assign(what[5].first, what[5].second);
-    sec_str.assign(what[6].first, what[6].second);
-  } else {
-    logWarn(method, boost::format("Invalid game name: %s") % game->game_name);
-    return;
-  }
-  const int year  = boost::lexical_cast<int>(year_str);
-  const int month = boost::lexical_cast<int>(month_str);
-  const int day   = boost::lexical_cast<int>(day_str);
-
   std::istringstream csa_file(game->kifu);
   osl::record::CsaFile csa(csa_file);
 
-  const boost::format link = boost::format(
-    "http://wdoor.c.u-tokyo.ac.jp/shogi/view/index.cgi?csa=http://wdoor.c.u-tokyo.ac.jp/shogi/LATEST/%s/%s/%s/%s.csa&move_to=%d") %
-    year_str % month_str % day_str % urlEncode(game->game_name) % entry.nth;
-
   // Title
   std::ostringstream out;
-  out << boost::str(boost::format(
-    "# [詰めろ逃れの詰めろ] [%s vs %s戦](%s) %s-%s-%s %s:%s\n") %
-    game->blackPlayer() % game->whitePlayer() %
-    link %
-    year_str % month_str % day_str % hour_str % min_str);
+  out << boost::str(boost::format("# [詰めろ逃れの詰めろ] [%s vs %s戦](%s) %s-%s-%s %s:%s\n") %
+                    urlEncode(game->blackPlayer()) %
+                    urlEncode(game->whitePlayer()) %
+                    link(gn, entry.nth) %
+                    gn.year_str % gn.month_str % gn.day_str % gn.hour_str % gn.min_str);
 
   // Body
   out << boost::str(boost::format(
@@ -329,16 +348,53 @@ void processThreatEscapingThreat(const MoveEntry& entry)
   }
 
   // images
-  out << boost::str(boost::format(
-    "\n![](http://i.kifupedia.org/%s/%d.png)\n") %
-    game->game_name % entry.nth);
+  out << image(game->game_name, entry.nth);
 
-  if (vm.count("dry-run")) {
-    logInfo(method, boost::format("%04d-%02d-%02d\n%s\n") % year % month % day % out.str());
-  } else {
-    tdiaryAppend(year, month, day, out.str());
-  }
+  postBlog(method, gn, out.str());
 }
+
+void processCheckmate(const MoveEntry& entry)
+{
+  const static std::string method = "processCheckmate";
+  logInfo(method, boost::format("Processing game_id %d [%d]") % entry.game_id % entry.nth);
+
+  boost::optional<Game> game = selectGameById(entry.game_id);
+  const GameNameParser gn(game->game_name);
+  std::istringstream csa_file(game->kifu);
+  osl::record::CsaFile csa(csa_file);
+
+  // Title
+  std::ostringstream out;
+  out << boost::str(boost::format("# [実戦詰将棋] [%s vs %s戦](%s) %s-%s-%s %s:%s\n") %
+                    urlEncode(game->blackPlayer()) %
+                    urlEncode(game->whitePlayer()) %
+                    link(gn, entry.nth) %
+                    gn.year_str % gn.month_str % gn.day_str % gn.hour_str % gn.min_str); 
+  
+  // Body
+  out << boost::str(boost::format("%d手目を指し終えた局面、%s玉に即詰みが生じている。") %
+                    entry.nth %
+                    (entry.nth % 2 == 1 ? "先手" : "後手"));
+
+  if (game->winner()) {
+    if ((game->winner() == osl::BLACK && entry.nth % 2 == 0) ||
+        (game->winner() == osl::WHITE && entry.nth % 2 == 1)) {
+      out << boost::str(boost::format("結果は%s%sの勝ち。") %
+        (game->winner() == osl::BLACK ? "先手" : "後手") %
+        *game->winnerName());
+    } else {
+      out << boost::str(boost::format("しかし、詰みを逃し、%s%sの逆転負け。") %
+        (game->winner() == osl::BLACK ? "後手" : "先手") %
+        *game->loserName());
+    }
+  }
+
+  // images
+  out << image(game->game_name, entry.nth);
+
+  postBlog(method, gn, out.str());
+}
+
 /*========== MAIN ==========*/
 
 void printUsage(std::ostream& out, 
@@ -445,6 +501,18 @@ int main(int argc, char** argv)
       while (pickUpMoveEntry(table, entry)) {
         logInfo(method, boost::format("Picked up a threat-escaping-threat move: %d %d") % entry.game_id % entry.nth);
         processThreatEscapingThreat(entry);
+        if (!vm.count("dry-run")) {
+          setFlagMoveEntry(table, entry);
+        }
+        sleep(3);
+      }
+    }
+    { /* Difficult Checkmate */
+      const std::string table = "CHECKMATE";
+      MoveEntry entry;
+      while (pickUpMoveEntry(table, entry)) {
+        logInfo(method, boost::format("Picked up a checkmate move: %d %d") % entry.game_id % entry.nth);
+        processCheckmate(entry);
         if (!vm.count("dry-run")) {
           setFlagMoveEntry(table, entry);
         }
