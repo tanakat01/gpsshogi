@@ -26,6 +26,7 @@ struct Game
   std::vector<osl::Move> moves();
   boost::optional<osl::Player> winner();
   boost::optional<std::string> winnerName();
+  boost::optional<std::string> loserName();
 
   std::string blackPlayer();
   std::string whitePlayer();

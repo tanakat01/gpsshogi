@@ -167,11 +167,18 @@ void processFile(const std::string& csa_file)
   { /* Threat Escaping Threat */
     rc::ThreatSearch threatSearch(70);
     threatSearch.setup();
-    const std::vector<int> results = threatSearch.search(moves);
-    for (const int i : results) {
+    rc::ThreatSearchResult result = threatSearch.search(moves);
+    if (result.checkmate_limit > 400000 && !vm.count("dry-run")) {
+      logInfo(method, boost::format("Found a diffucult checkmate!!!  %s %dth move") %
+                      game.game_id % result.checkmate_nth);
+      addMoveEntry("CHECKMATE", game.game_id, result.checkmate_nth);
+    }
+    for (const int i : result.moves) {
       logInfo(method, boost::format("Found threat-escaping-threat!!!  %s %dth move") %
                       game.game_id % i);
-      addMoveEntry("THREAT_ESCAPING_THREAT", game.game_id, i);
+      if (!vm.count("dry-run")) {
+        addMoveEntry("THREAT_ESCAPING_THREAT", game.game_id, i);
+      }
     }
   }
 }

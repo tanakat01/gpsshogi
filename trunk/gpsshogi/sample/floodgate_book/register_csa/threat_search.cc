@@ -16,7 +16,7 @@ ThreatSearch::setup()
   osl::OslConfig::setUp();
 }
 
-bool rc::
+int rc::
 ThreatSearch::isCheckmate(const osl::NumEffectState& state) const
 {
   osl::DualDfpn checkmate;
@@ -24,7 +24,11 @@ ThreatSearch::isCheckmate(const osl::NumEffectState& state) const
   osl::HashKey key(state);
   osl::PathEncoding pe(state.turn());
   const bool win = checkmate.isWinningState(LIMIT, state, key, pe, dummy);
-  return win;
+  if (win) {
+    return checkmate.totalNodeCount();
+  } else {
+    return 0;
+  }
 }
 
 int rc::
@@ -44,10 +48,10 @@ ThreatSearch::isThreatmate(const osl::NumEffectState& _state) const
   }
 }
 
-std::vector<int> rc::
+rc::ThreatSearchResult rc::
 ThreatSearch::search(const std::vector<osl::Move>& moves)
 {
-  std::vector<int> ret;
+  ThreatSearchResult ret;
 
   osl::NumEffectState state;
   bool prev_result = false;
@@ -67,7 +71,9 @@ ThreatSearch::search(const std::vector<osl::Move>& moves)
       continue;
     }
 
-    if (isCheckmate(state)) {
+    ret.checkmate_limit = isCheckmate(state); 
+    if (ret.checkmate_limit > 0) {
+      ret.checkmate_nth = i+1;
       break;
     }
 
@@ -78,7 +84,7 @@ ThreatSearch::search(const std::vector<osl::Move>& moves)
     if (current_result && prev_result &&
         move.to() != moves[i-1].to()) {
       // Found!!!
-      ret.push_back(i+1);
+      ret.moves.push_back(i+1);
     }
 
     prev_result = current_result;
