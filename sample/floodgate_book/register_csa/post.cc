@@ -390,7 +390,7 @@ void processCheckmate(const MoveEntry& entry)
   }
 
   // images
-  out << image(game->game_name, entry.nth);
+  out << "\n" << image(game->game_name, entry.nth);
 
   postBlog(method, gn, out.str());
 }
