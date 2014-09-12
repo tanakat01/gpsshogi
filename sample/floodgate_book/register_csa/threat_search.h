@@ -46,11 +46,13 @@ namespace rc
      */
     ThreatSearchResult search(const std::vector<osl::Move>& moves);
 
-  private:
     /**
      * Returns true if a player in turn is loosing game.
      */
     int isCheckmate(const osl::NumEffectState& state, std::vector<osl::Move>& pv) const;
+
+  private:
+
     /**
      * Returns 0 unless the last move is a threatmate; otherwise a positive
      * integer which was required to find it.

@@ -3,6 +3,7 @@
 #include "exception.h"
 #include "logging.h"
 #include "tables.h"
+#include "threat_search.h"
 #include "osl/misc/iconvConvert.h"
 #include "osl/numEffectState.h"
 #include "osl/record/csaRecord.h"
@@ -360,8 +361,34 @@ void processCheckmate(const MoveEntry& entry)
 
   boost::optional<Game> game = selectGameById(entry.game_id);
   const GameNameParser gn(game->game_name);
+
+  // 1. Get checkmate PV moves
   std::istringstream csa_file(game->kifu);
   osl::record::CsaFile csa(csa_file);
+  rc::ThreatSearch threatSearch(70);
+  threatSearch.setup();
+
+  // 1-1. Move to the checkmate position
+  osl::NumEffectState state;
+  const std::vector<osl::Move>& moves = csa.moves();
+  for (int i=0; i<entry.nth; ++i) {
+    state.makeMove(moves[i]);
+  }
+  // 1-2. Get the checkmate PV moves
+  std::vector<osl::Move> pv;
+  const int nodes = threatSearch.isCheckmate(state, pv);
+  if (nodes == 0) {
+    logError(method, "Checkmate is not found");
+    return;
+  }
+  assert(!pv.empty());
+  // 1-3. Get a string representing the checkmate last move (as a hint)
+  for (int i=0; i<=pv.size(); ++i) {
+    state.makeMove(pv[i]);
+  }
+  std::string last_move =
+      osl::IconvConvert::convert("EUC-JP", "UTF-8",
+                                 osl::ki2::show(pv[pv.size()-1], state, osl::Move()));
 
   // Title
   std::ostringstream out;
@@ -375,6 +402,8 @@ void processCheckmate(const MoveEntry& entry)
   out << boost::str(boost::format("%d手目を指し終えた局面、%s玉に即詰みが生じている。") %
                     entry.nth %
                     (entry.nth % 2 == 1 ? "先手" : "後手"));
+  out << boost::str(boost::format("概ね%d手詰め（最終手は%s）") %
+                    pv.size() % last_move);
 
   if (game->winner()) {
     if ((game->winner() == osl::BLACK && entry.nth % 2 == 0) ||
