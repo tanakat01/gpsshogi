@@ -1,9 +1,25 @@
 #include "threat_search.h"
 #include <osl/csa.h>
-#include <osl/checkmate/dualDfpn.h>
+#include <osl/checkmate/dfpn.h>
+#include <osl/hashKey.h>
 #include <osl/numEffectState.h>
 #include <osl/oslConfig.h>
+#include "osl/pathEncoding.h"
+#include <iomanip>
 #include <iostream>
+
+void rc::
+showMoves(const std::vector<osl::Move>& moves)
+{
+  for (size_t i=0; i<moves.size(); ++i) {
+    std::cerr << std::setw(4) << std::setfill(' ') << i+1
+      << ' ' << osl::csa::show(moves[i]) << " ";
+    if (i % 6 == 5)
+      std::cerr << "\n";
+  }
+  if (moves.size() % 6 != 0)
+    std::cerr << "\n";
+}
 
 rc::
 ThreatSearch::ThreatSearch(int ignore_initial_moves_)
@@ -17,35 +33,33 @@ ThreatSearch::setup()
 }
 
 int rc::
-ThreatSearch::isCheckmate(const osl::NumEffectState& state) const
+ThreatSearch::isCheckmate(const osl::NumEffectState& state,
+                          std::vector<osl::Move>& pv) const
 {
-  osl::DualDfpn checkmate;
-  osl::Move dummy;
-  osl::HashKey key(state);
-  osl::PathEncoding pe(state.turn());
-  const bool win = checkmate.isWinningState(LIMIT, state, key, pe, dummy);
-  if (win) {
-    return checkmate.totalNodeCount();
+  osl::checkmate::Dfpn dfpn;
+  osl::checkmate::DfpnTable table(state.turn());
+  table.setGrowthLimit(TABLE_GROWTH_LIMIT);
+  dfpn.setTable(&table);
+  const osl::PathEncoding path(state.turn());
+  osl::Move checkmate_move;
+  osl::checkmate::ProofDisproof result =
+    dfpn.hasCheckmateMove(state, osl::HashKey(state), path, LIMIT, checkmate_move, osl::Move(), &pv);
+
+  if (result.isCheckmateSuccess()) {
+    std::cout << "dfpn: " << dfpn.nodeCount() << std::endl;
+    return dfpn.nodeCount();
   } else {
     return 0;
   }
 }
 
 int rc::
-ThreatSearch::isThreatmate(const osl::NumEffectState& _state) const
+ThreatSearch::isThreatmate(const osl::NumEffectState& _state,
+                           std::vector<osl::Move>& pv) const
 {
-  osl::DualDfpn checkmate;
   osl::NumEffectState state(_state);
   state.changeTurn();
-  osl::Move dummy;
-  osl::HashKey key(state);
-  osl::PathEncoding pe(state.turn());
-  const bool win = checkmate.isWinningState(LIMIT, state, key, pe, dummy);
-  if (win) {
-    return checkmate.totalNodeCount();
-  } else {
-    return 0;
-  }
+  return isCheckmate(state, pv);
 }
 
 rc::ThreatSearchResult rc::
@@ -71,13 +85,16 @@ ThreatSearch::search(const std::vector<osl::Move>& moves)
       continue;
     }
 
-    ret.checkmate_limit = isCheckmate(state); 
+    std::vector<osl::Move> dummy1;
+    ret.checkmate_limit = isCheckmate(state, dummy1); 
     if (ret.checkmate_limit > 0) {
       ret.checkmate_nth = i+1;
+showMoves(dummy1);
       break;
     }
 
-    const int node_count = isThreatmate(state);
+    std::vector<osl::Move> dummy2;
+    const int node_count = isThreatmate(state, dummy2);
     // Easy threatmantes are not counted in.
     const bool current_result = node_count > 100;
 

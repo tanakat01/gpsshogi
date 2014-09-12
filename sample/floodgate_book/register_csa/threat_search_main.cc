@@ -17,8 +17,8 @@ int main(int argc, char **argv)
     osl::record::CsaFile csa(file);
     const std::vector<osl::Move> moves = csa.moves();
 
-    const std::vector<int> results = threatSearch.search(moves);
-    for (const int i : results) {
+    rc::ThreatSearchResult result = threatSearch.search(moves);
+    for (const int i : result.moves) {
       std::cout << "### FOUND ===: " << i << "\n"; 
     }
   }

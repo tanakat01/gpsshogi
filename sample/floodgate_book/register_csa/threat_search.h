@@ -28,7 +28,9 @@ namespace rc
 
   class ThreatSearch
   {
-    const static int LIMIT = 1000000;
+    const static int LIMIT = 1200000;
+    const static size_t TABLE_GROWTH_LIMIT = 8000000;
+
     /**
      * Skip the first ignore_initial_moves moves since it is very less
      * likely that there are threats in the initial part of games.
@@ -48,14 +50,15 @@ namespace rc
     /**
      * Returns true if a player in turn is loosing game.
      */
-    int isCheckmate(const osl::NumEffectState& state) const;
+    int isCheckmate(const osl::NumEffectState& state, std::vector<osl::Move>& pv) const;
     /**
      * Returns 0 unless the last move is a threatmate; otherwise a positive
      * integer which was required to find it.
      */
-    int isThreatmate(const osl::NumEffectState& state) const;
+    int isThreatmate(const osl::NumEffectState& state, std::vector<osl::Move>& pv) const;
   };
 
+  void showMoves(const std::vector<osl::Move>& moves);
 }
 
 #endif /* _REGISTER_CSA_THREAT_SEARCH_H */
