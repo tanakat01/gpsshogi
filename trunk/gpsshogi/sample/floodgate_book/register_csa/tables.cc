@@ -224,6 +224,8 @@ bool selectMovesByPositionId(const uint64_t position_id,
     logError(method, e);
     throw GpsException(e);
   }
+
+  return true;
 }
 
 bool addMoves(const Moves& moves)
