@@ -411,8 +411,17 @@ ProcessBoard::splitMove(const std::string& source,
 {
   std::vector<std::string> strs;
   boost::split(strs, source, boost::is_any_of(" "));
-
   std::string board;
+
+  if (strs.empty()) {
+    goto error;
+  }
+
+  if (strs[0] == "position") {
+    sfen_string.assign(source);
+    move1.clear();
+    return true;
+  }
 
   switch (strs.size()) {
   case 7:

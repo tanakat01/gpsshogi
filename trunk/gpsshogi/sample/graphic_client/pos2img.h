@@ -160,15 +160,16 @@ public:
 
 private:
   /**
-   * Valid syntax (in the escaped format):
-   * 1. board only: sfen <sfenstring without moveth>
-   * 2. board and last move: sfen <sfenstring with move-th> moves <move1>
+   * Valid syntax is one of 
+   *   1. board only: sfen <sfen string without move-th>
+   *   2. board and last move: sfen <sfen string with move-th> moves <move1>
+   *   3. start position and moves: position startpos moves <move1> ...
    *
-   * For the (1) format, move1 is empty.
+   * For the (1) format, move1 gets empty.
    *
-   * ex. sfen.lnsgkgsnl_1r5b1_ppppppppp_9_9_9_PPPPPPPPP_1B5R1_LNSGKGSNL.b.-.png
-   * ex. sfen.lnsgkgsnl_1r5b1_ppppppppp_9_9_9_PPPPPPPPP_1B5R1_LNSGKGSNL.b.-.1.moves.7g7f.png
-   * ex. sfen.l4g2l_1r4sk1_p3p2pp_1p3bp2_5n1N1_3P2P2_PP2PP1PP_4K2GG_LNSG2@l1@r.w.N3Pb2sp.1.moves.B*7f.png
+   * ex. sfen 1+Pnlr1p1l/1+R4gk1/2S3np1/+B1g1GB2p/2nP2PP1/+l1K1P4/1+n3P2P/5S3/5G2L w 2S8P 1
+   * ex. sfen 1+Pnlr1p1l/1+R4gk1/2S3np1/+B1g1GB2p/2nP2PP1/+l1K1P4/1+n3P2P/5S3/5G2L w 2S8P 1 moves 7g7f
+   * ex. position startpos moves 7g7f
    *
    * @return true for a valid syntax; false otherwise.
    */
@@ -193,9 +194,11 @@ private:
    */
   bool isPossibleSfenMoveCharacters(const std::string& str) const;
   /**
-   * Generate a png image file of a board specifyed by a line.
-   * @param line an Escaped SFEN string.
-   *        ex. sfen.lnsgkgsnl_1r5b1_ppppppppp_9_9_9_PPPPPPPPP_1B5R1_LNSGKGSNL.b.-
+   * Generate a PNG image file of a board specifyed by a line.
+   * @param line an SFEN string.
+   *        ex. sfen 1+Pnlr1p1l/1+R4gk1/2S3np1/+B1g1GB2p/2nP2PP1/+l1K1P4/1+n3P2P/5S3/5G2L w 2S8P 1
+   *        ex. sfen 1+Pnlr1p1l/1+R4gk1/2S3np1/+B1g1GB2p/2nP2PP1/+l1K1P4/1+n3P2P/5S3/5G2L w 2S8P 1 moves 7g7f
+   *        ex. position startpos moves 7g7f
    * @return an instance of BoardImage. If a line is invalid, return a null pointer.
    */
   std::shared_ptr<BoardImage> generate_image(const std::string& line,
