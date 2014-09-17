@@ -589,6 +589,8 @@ sub init_client ($) {
 
 sub init_server ($) {
   my ($status) = @_;
+  $status->{board} = new CsaBoard;
+  $status->{time_used} = {'+'=>0, '-'=>0};
   my $server = { type=>type_server, buf=>"" };
   $server->{log} = $status->{log};
   open ($status->{csa}, "> ".$config->{logdir}."/".$status->{gameid}.".csa") || die $!;
@@ -613,6 +615,7 @@ sub init_server ($) {
   my $in_game_summary = undef;
   while (1) {
     my $line = read_line($server, keep_alive);
+    # print STDERR $line."\n";
     if (!$line) {
       write_line($server, "")
 	if (time - $server->{last_activity} >= keep_alive);
@@ -637,9 +640,16 @@ sub init_server ($) {
       $my_color = $1;
       next;
     }
+    if ($line =~ /^([+-])(\d{4}\w{2})(,T(\d+))?/) {
+	my ($color, $move, $sec) = ($1, $2, $4);
+	$status->{time_used}->{$color} += $sec || 1;
+	print STDERR "given ".$color.$move."\n";
+	$status->{board}->make_csamove($color.$move);
+    }
   }
   $status->{server} = $server;
   $status->{my_color} = $my_color;
+  print STDERR $status->{board}->csa_show;
 }
 
 sub write_line ($$) {
@@ -859,12 +869,10 @@ sub valid_usi ($) {
 sub start_game ($) {
   my ($status) = @_;
   printf STDERR "\nnew game %s\n\n", $status->{gameid};
-  $status->{board} = new CsaBoard;
   die unless $status->{my_color};
-  $status->{time_used} = {'+'=>0, '-'=>0};
   $status->{id} = 0;
   $status->{bestmove} = 0;
-  $status->{phase} = ($status->{my_color} eq '+')
+  $status->{phase} = ($status->{my_color} eq $status->{board}->{turn})
     ? phase_thinking : phase_puzzling;
   write_line($status->{client}, "usinewgame") if $config->{usinewgame};
   new_position($status);
