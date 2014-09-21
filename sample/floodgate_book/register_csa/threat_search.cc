@@ -1,10 +1,16 @@
 #include "threat_search.h"
+#include "logging.h"
 #include <osl/csa.h>
-#include <osl/checkmate/dfpn.h>
+#include <osl/checkmate/dfpnParallel.h>
 #include <osl/hashKey.h>
 #include <osl/numEffectState.h>
 #include <osl/oslConfig.h>
-#include "osl/pathEncoding.h"
+#include <osl/pathEncoding.h>
+#include <boost/format.hpp>
+#include <boost/chrono.hpp>
+#include <boost/date_time/posix_time/posix_time_types.hpp>
+#include <boost/thread.hpp>
+#include <boost/thread/future.hpp>
 #include <iomanip>
 #include <iostream>
 
@@ -32,28 +38,47 @@ ThreatSearch::setup()
   osl::OslConfig::setUp();
 }
 
-int rc::
+size_t rc::
 ThreatSearch::isCheckmate(const osl::NumEffectState& state,
                           std::vector<osl::Move>& pv) const
 {
-  osl::checkmate::Dfpn dfpn;
-  osl::checkmate::DfpnTable table(state.turn());
-  table.setGrowthLimit(TABLE_GROWTH_LIMIT);
-  dfpn.setTable(&table);
-  const osl::PathEncoding path(state.turn());
-  osl::Move checkmate_move;
-  osl::checkmate::ProofDisproof result =
-    dfpn.hasCheckmateMove(state, osl::HashKey(state), path, LIMIT, checkmate_move, osl::Move(), &pv);
+  const static std::string method = "isCheckmate";
 
-  if (result.isCheckmateSuccess()) {
-    std::cout << "dfpn: " << dfpn.nodeCount() << std::endl;
-    return dfpn.nodeCount();
+  osl::checkmate::DfpnParallel dfpn(1);
+
+  boost::packaged_task<size_t> task([&](){
+    osl::checkmate::DfpnTable table(state.turn());
+    table.setGrowthLimit(TABLE_GROWTH_LIMIT);
+    dfpn.setTable(&table);
+    const osl::PathEncoding path(state.turn());
+    osl::Move checkmate_move;
+    osl::checkmate::ProofDisproof result =
+      dfpn.hasCheckmateMove(state, osl::HashKey(state), path, LIMIT, checkmate_move, osl::Move(), &pv);
+
+    if (result.isCheckmateSuccess()) {
+      return dfpn.nodeCount();
+    } else {
+      return 0UL;
+    }
+  });
+
+  // Boot 1.55 boost::future
+  boost::unique_future<size_t> future = task.get_future();
+  boost::thread t(boost::move(task));
+  // Boost 1.55 t.join_for
+  if (t.timed_join(boost::posix_time::seconds(CHECKMATE_TIMELIMIT_SECONDS))) {
+    const size_t nodes = future.get();
+    logInfo(method, boost::format("checkmate nodes: %d") % nodes);
+    return nodes;
   } else {
+    logInfo(method, "checkmate timed out");
+    dfpn.stopNow();
+    t.join();
     return 0;
   }
 }
 
-int rc::
+size_t rc::
 ThreatSearch::isThreatmate(const osl::NumEffectState& _state,
                            std::vector<osl::Move>& pv) const
 {
@@ -89,7 +114,6 @@ ThreatSearch::search(const std::vector<osl::Move>& moves)
     ret.checkmate_limit = isCheckmate(state, dummy1); 
     if (ret.checkmate_limit > 0) {
       ret.checkmate_nth = i+1;
-showMoves(dummy1);
       break;
     }
 
