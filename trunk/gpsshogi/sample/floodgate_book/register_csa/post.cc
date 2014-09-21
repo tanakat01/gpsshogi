@@ -310,7 +310,12 @@ void processThreatEscapingThreat(const MoveEntry& entry)
   const std::vector<osl::Move> moves = game->moves();
   int i=0;
   for (; i<entry.nth-2; ++i) {
-    state.makeMove(moves[i]);
+    if (state.isValidMove(moves[i])) {
+      state.makeMove(moves[i]);
+    } else {
+      logWarn(method, boost::format("Found an invalid move: %d-th move") % (i+1));
+      return;
+    }
   }
   // Do not use the last move so that a full square appears in a move
   // string. 
@@ -349,7 +354,7 @@ void processThreatEscapingThreat(const MoveEntry& entry)
   }
 
   // images
-  out << image(game->game_name, entry.nth);
+  out << "\n" << image(game->game_name, entry.nth);
 
   postBlog(method, gn, out.str());
 }
@@ -372,8 +377,14 @@ void processCheckmate(const MoveEntry& entry)
   osl::NumEffectState state;
   const std::vector<osl::Move>& moves = csa.moves();
   for (int i=0; i<entry.nth; ++i) {
-    state.makeMove(moves[i]);
+    if (state.isValidMove(moves[i])) {
+      state.makeMove(moves[i]);
+    } else {
+      logWarn(method, boost::format("Found an invalid move: %d-th move") % (i+1));
+      return;
+    }
   }
+
   // 1-2. Get the checkmate PV moves
   std::vector<osl::Move> pv;
   const int nodes = threatSearch.isCheckmate(state, pv);
@@ -382,9 +393,15 @@ void processCheckmate(const MoveEntry& entry)
     return;
   }
   assert(!pv.empty());
+  std::ostringstream pvstr;
   // 1-3. Get a string representing the checkmate last move (as a hint)
-  for (int i=0; i<=pv.size(); ++i) {
-    state.makeMove(pv[i]);
+  osl::Move prev;
+  for (const osl::Move move : pv) {
+    pvstr << 
+      osl::IconvConvert::convert("EUC-JP", "UTF-8",
+                                 osl::ki2::show(move, state, prev));
+    state.makeMove(move);
+    prev = move;
   }
   std::string last_move =
       osl::IconvConvert::convert("EUC-JP", "UTF-8",
@@ -402,9 +419,8 @@ void processCheckmate(const MoveEntry& entry)
   out << boost::str(boost::format("%d手目を指し終えた局面、%s玉に即詰みが生じている。") %
                     entry.nth %
                     (entry.nth % 2 == 1 ? "先手" : "後手"));
-  out << boost::str(boost::format("概ね%d手詰め（最終手は%s）") %
+  out << boost::str(boost::format("概ね%d手詰め（最終手は%s）。") %
                     pv.size() % last_move);
-
   if (game->winner()) {
     if ((game->winner() == osl::BLACK && entry.nth % 2 == 0) ||
         (game->winner() == osl::WHITE && entry.nth % 2 == 1)) {
@@ -417,6 +433,9 @@ void processCheckmate(const MoveEntry& entry)
         *game->loserName());
     }
   }
+  const std::string id = boost::str(boost::format("cmpv%d") % entry.game_id);
+  out << boost::str(boost::format("\n<div id=\"%s\" class=\"checkmatepv\">%s</div>\n<form><input type=\"button\" value=\"詰み手順の表示/非表示\" onclick='toggleDisplay(\"%s\")'></form>") % id % pvstr.str() %id);
+
 
   // images
   out << "\n" << image(game->game_name, entry.nth);

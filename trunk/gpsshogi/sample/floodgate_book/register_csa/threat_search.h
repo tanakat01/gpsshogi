@@ -15,7 +15,7 @@ namespace rc
   struct ThreatSearchResult
   {
     /** 0 if there is no checkmate; a positive value to find a checkmate */
-    int checkmate_limit;
+    size_t checkmate_limit;
     /** */
     int checkmate_nth;
     /** n-th moves for threat-escaping-threat, starting with 1. */
@@ -30,6 +30,7 @@ namespace rc
   {
     const static int LIMIT = 1200000;
     const static size_t TABLE_GROWTH_LIMIT = 8000000;
+    const static int CHECKMATE_TIMELIMIT_SECONDS = 20;
 
     /**
      * Skip the first ignore_initial_moves moves since it is very less
@@ -49,7 +50,7 @@ namespace rc
     /**
      * Returns true if a player in turn is loosing game.
      */
-    int isCheckmate(const osl::NumEffectState& state, std::vector<osl::Move>& pv) const;
+    size_t isCheckmate(const osl::NumEffectState& state, std::vector<osl::Move>& pv) const;
 
   private:
 
@@ -57,7 +58,7 @@ namespace rc
      * Returns 0 unless the last move is a threatmate; otherwise a positive
      * integer which was required to find it.
      */
-    int isThreatmate(const osl::NumEffectState& state, std::vector<osl::Move>& pv) const;
+    size_t isThreatmate(const osl::NumEffectState& state, std::vector<osl::Move>& pv) const;
   };
 
   void showMoves(const std::vector<osl::Move>& moves);
