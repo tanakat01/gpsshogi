@@ -1,0 +1,12 @@
+### Build and Deploy
+
+$ lein ring uberwar root.war 
+$ sudo cp dist/root.war /var/lib/jetty8/webapps/
+$ sudo /etc/init.d/jetty8 restart
+
+### Jetty Cofiguration
+
+## /etc/jetty8/jetty-system-properties.xml
+
+- ID/PW to access the Shogi-server.
+- IP address of the Shogi-server
