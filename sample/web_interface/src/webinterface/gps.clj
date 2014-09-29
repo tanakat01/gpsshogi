@@ -5,7 +5,14 @@
             [clj-time.local :as tl]
             [clojure.tools.logging :as log]))
 
-(def *pid* (atom nil))
+; There is at most a single GPS process for this Web application.
+; If there already exists a running process when you try to spawn a new one,
+; the current one is destroyed before the new one is created.
+;
+; Note that since this variable resides in memory it will be cleared upon
+; restarting Jetty. In such cases, the administrator should manually kill a
+; running process if any.
+(def ^:dynamic *pid* (atom nil))
 
 
 (defn get-pid
@@ -18,6 +25,13 @@
       (.setAccessible f true)
       (.getInt f process))
     -1))
+
+(defn generate-regular-game-name
+  "Create a new regular game name."
+  []
+  (let [custom-formatter (tf/formatter "yyyyMMddHHmmss")
+        now (tf/unparse custom-formatter (tl/local-now))]
+    (format "ab_%s-1800-30" now)))
 
 (defn generate-buoy-game-name
   "Create a new buoy game name."
@@ -67,12 +81,14 @@
   "Spawn a GPS Shogi process and return a map of :out, :err, :in and :future."
   [buoyname human-turn]
   (log/info "Spawning a new GPS process...")
+  ;;; 1. If there already exists a running process, kill it first.
   (when (gps-running?)
     (log/warn (format "A GPS Shogi process is still running: %d" @*pid*))
     (kill-gps @*pid*)
     (Thread/sleep (* 2 1000))
     (if (gps-running?)
       (throw (Exception. "Failed to stop GPS process."))))
+  ;;; 2. Spawn a new GPS process
   (let [bw  (if (= human-turn "black") "W" "B")
         process (-> (ProcessBuilder. 
                       ["/home/gps/up4.9/gpsshogi/sample/perl-cluster/csa2usi.pl"

@@ -1,7 +1,7 @@
 (ns webinterface.web
-  (:import [java.io File PrintWriter]
-           [java.net Socket])
-  (:require [webinterface.gps :as gps]
+  (:import [java.io File])
+  (:require [webinterface.kifToCsa :as kifToCsa] 
+            [webinterface.gps :as gps]
             [webinterface.shogiserver :as shogiserver]
             [clojure.java.io :as io]
             [clojure.string :as str]
@@ -18,42 +18,30 @@
             [ring.middleware.multipart-params :as mp]
             [ring.adapter.jetty :as jetty]))
 
-(def *title* "GPS将棋 Web操作ページ")
+(def ^:dynamic *title* "GPS将棋 Web操作ページ")
 
 
 (defn upload-file
   [file]
-  "Save an uploaded file into a temporary file.
-   Return a temporary file as java.io.File."
-  "save as /var/cache/jetty/tmp/file.out"
+  "Saving an uploaded file into a temporary file, return the temporary file
+  as java.io.File."
   (let [tempfile (File/createTempFile "webInterface" ".tmp")]
     (io/copy file (io/as-file tempfile))
     tempfile))
-
-(defn convert-kifu
-  "Converts a kifu file in ki2 format into moves in CSA format by using an external command.
-   Retruns an array of moves in CSA format."
-  [kifufile]
-  ["+7776FU" "-8384FU"])
-
-(defn set-initial-position
-  [turn]
-  )
 
 (defn finish-html
   [params]
   (let [turn       (:turn params)
         radiomove  (:radiomove params)
-        selectmove (:selectmove params)
-        buoyname   (gps/generate-buoy-game-name)]
+        selectmove (:selectmove params)]
     (if radiomove
-      (set-initial-position turn)
+      (let [game-name (gps/generate-regular-game-name)]
+        (gps/spawn-gps game-name turn))
       (let [cut-moves (take (inc (Integer/valueOf selectmove))
-                            (str/split (:csamoves params) #"\s"))]
-        (shogiserver/set-specified-position turn cut-moves buoyname)
-        (if (gps/gps-running?)
-          (gps/kill-gps))
-        (gps/spawn-gps buoyname turn)))
+                            (str/split (:csamoves params) #"\s"))
+            game-name (gps/generate-buoy-game-name)]
+        (shogiserver/set-specified-position turn cut-moves game-name)
+        (gps/spawn-gps game-name turn)))
     (html
       [:html
         [:head
@@ -67,7 +55,7 @@
 (defn index-html
   [params]
   (let [moves (if (:kifu params)
-                (convert-kifu (get-in params [:kifu :tempfile]))
+                (kifToCsa/convert-kifu (get-in params [:kifu :tempfile]))
                 [])
         turn       (or (:turn params) "black")
         radiomove  (Integer/valueOf (or (:radiomove params) -1))
