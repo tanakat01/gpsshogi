@@ -1,5 +1,5 @@
 (ns webinterface.shogiserver
-  (:import [java.io File PrintWriter]
+  (:import [java.io PrintWriter]
            [java.net Socket])
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
@@ -22,6 +22,7 @@
      (.readLine in))))
 
 (defn set-specified-position
+  "Register a new bouy game in the Shogi-server."
   [turn moves buoy-game-name]
   (with-open [socket (Socket. (env/env :wdoor-ip) *wdoor-port*)
               in     (-> socket

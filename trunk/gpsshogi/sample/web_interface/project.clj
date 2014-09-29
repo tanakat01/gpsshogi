@@ -5,6 +5,7 @@
             :url "http://www.gnu.org/copyleft/gpl.html"}
   :dependencies [[org.clojure/clojure "1.6.0"]
                  [org.clojure/java.jdbc "0.3.5"]
+                 [org.clojure/tools.cli "0.3.1"]
                  [org.clojure/tools.logging "0.3.0"]
                  [clj-time "0.8.0"]
                  [compojure "1.1.9"]
@@ -20,6 +21,9 @@
             [lein-ring "0.8.10"]
             [lein-expectations "0.0.8"]]
   :ring {:handler webinterface.web/app}
+  :main webinterface.kifToCsa
+  :aliaces {"kifToCsa" ["run" "-m" "webinterface.kifToCsa"]}
   :aot [webinterface.gps
+        webinterface.kifToCsa
         webinterface.shogiserver
         webinterface.web])
