@@ -10,7 +10,7 @@
                  [org.clojure/tools.logging "0.3.0"]
                  [org.clojure/tools.cli "0.3.1"]
                  [log4j "1.2.17"]
-                 [org.twitter4j/twitter4j-core "3.0.6"]]
+                 [org.twitter4j/twitter4j-core "4.0.2"]]
   :aot [twitter_clj.common
         twitter_clj.draw_image
         twitter_clj.engine
