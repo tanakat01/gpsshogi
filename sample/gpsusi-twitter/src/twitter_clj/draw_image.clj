@@ -38,9 +38,9 @@
   "Generates a board image, the file name of which is board_image_<nth>.png"
   [exe nth position]
   (let [cmd  [exe "-d" "."
-                  "-t" (format "第73期順位戦Ａ級４回戦[%s手目まで]" nth)
-                  "-b" @title/black-player
-                  "-w" @title/white-player
+                  "-t" (format "%s [%s手目まで]" (:title @title/kif-info) nth)
+                  "-b" (:black @title/kif-info)
+                  "-w" (:white @title/kif-info)
                   "-o" (file-name nth)
                   position]
         proc ^Process (.exec (Runtime/getRuntime) (into-array String cmd))

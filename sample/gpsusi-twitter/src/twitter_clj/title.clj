@@ -18,20 +18,50 @@
   (:require [clojure.java.io :as io]
             [clojure.tools.logging :as log]))
 
-(def match-name   (atom ""))
-(def black-player (atom ""))
-(def white-player (atom ""))
+(def kif-info (atom {}))
 
-(defn parse
-  "Parses a title file. Returns the content of the file; or an empty string if the file not found."
+(def full-to-ascii
+  {\１ \1 \２ \2 \３ \3 \４ \4 \５ \5 \６ \6 \７ \7 \８ \8 \９ \9 \０ \0})
+
+(defn convert-full-to-ascii
+  "Convert full-with integer characters in a string into corresponding half-width characters."
+  [string]
+  (loop [coll (seq string)
+         ret  []]
+    (if (seq coll)
+      (let [c (first coll)]
+        (if-let [a (full-to-ascii c)]
+          (recur (rest coll) (conj ret a))
+          (recur (rest coll) (conj ret c))))
+      (apply str ret))))
+
+(defn swap-kif-info
+  "Update a map swap-info with a key k and value v."
+  [k v]
+  (swap! kif-info assoc k (convert-full-to-ascii v)))
+
+(defn parse-kif
+  "Parse a .kif file and stores information into kif-info."
+  [file]
+  (with-open [rdr (io/reader file :encoding "Windows-31J")]
+    (doseq [line (line-seq rdr)]
+      (condp (comp seq re-seq) line
+        #"^棋戦：(第.*?戦.*?級.*?戦)" :>> #(let [x (first %)]
+                                             (swap-kif-info :title (nth x 1)))
+        #"^棋戦：(第.*?戦).*(第.*局)" :>> #(let [x (first %)
+                                                 title (format "%s %s" (nth x 1) (nth x 2))]
+                                             (swap-kif-info :title title))
+        #"^先手：(.*)"          :>> #(let [x (first %)]
+                                       (swap-kif-info :black (nth x 1)))
+        #"^後手：(.*)"          :>> #(let [x (first %)]
+                                       (swap-kif-info :white (nth x 1)))
+        :ignore))))
+
+(defn twitter-title
+  "Return a game title for Twitter."
   []
-  (let [f (io/file "title")]
-    (if (.exists f)
-      (let [str (slurp f :encoding "EUC-JP")
-            m   (re-find #"(.*)[\(（]先手[:：]\s*(.*),.*後手[:：]\s*(.*)[\)）]" str)]
-        (reset! match-name   (nth m 1))
-        (reset! black-player (nth m 2))
-        (reset! white-player (nth m 3))
-        str)
-      "")))
+  (format "%s (先手: %s, 後手: %s) [gpsfish]"
+          (:title @kif-info)
+          (:black @kif-info)
+          (:white @kif-info)))
 
