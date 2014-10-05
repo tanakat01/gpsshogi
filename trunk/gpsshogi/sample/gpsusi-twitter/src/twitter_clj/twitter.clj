@@ -156,10 +156,9 @@
 (defn post-title
   "Tweet a title."
   []
-  (let [str (title/parse)]
-    (if (empty? str)
-      (log/warnf "Title file not found.")
-      (post-twitter (gen-logger (io/file "tweet-title.txt")) str))))
+  (title/parse-kif "target.kif")
+  (post-twitter (gen-logger (io/file "tweet-title.txt"))
+                (title/twitter-title)))
 
 (defn -main [& args]
   "To test a tweet."
