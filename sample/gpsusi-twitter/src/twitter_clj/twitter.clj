@@ -15,10 +15,12 @@
 ;;; Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 (ns twitter_clj.twitter
-  (:import (twitter4j TwitterFactory TwitterException))
+  (:import (twitter4j StatusUpdate Twitter TwitterFactory TwitterException))
   (:import (twitter4j.conf ConfigurationBuilder))
   (:import (java.io File))
-  (:require [twitter_clj.common :as common]
+  (:require [twitter_clj.draw_image :as draw]
+            [twitter_clj.common :as common]
+            [twitter_clj.title :as title]
             [clojure.java.io :as io]
             [clojure.tools.logging :as log]))
 
@@ -61,7 +63,7 @@
    Return true if writting the message is successful;
    false otherwise (ex. the file exists)"
   [f str]
-  (if (.exists f)
+  (if (.exists ^File f)
     (do
       (log/warn (format "Found an existing file: %s" f))
       false)
@@ -75,13 +77,20 @@
   (fn [str]
     (log-message f str)))
 
+(defn parse-nmove
+  "Parse a twitter message and return n-th of moves."
+  [str]
+  (let [m (re-find #"^\[\((\d+)\) .*\]" str)
+        _ (assert m)]
+    (Integer. ^String (nth m 1))))
+
 (defn moves-file
   "Return a File instance into which moves tweets are recorded."
   [str]
   (let [m (re-find #"^\[\((\d+)\) .*\] <(\d+)s>" str)
         _ (assert m)
-        nmove (Integer. (nth m 1))
-        sec   (Integer. (nth m 2))
+        nmove (Integer. ^String (nth m 1))
+        sec   (Integer. ^String (nth m 2))
         file-name (format "analyses%03d_%05d.txt" nmove sec)]
     (io/file file-name)))
 
@@ -102,25 +111,40 @@
 (defn post-twitter
   "Tweet a message. Before sending a tweet, it first attempts to log it to a file
    through a logger fn. Only if it succeeds, it then sends a tweet."
-  [logger str]
-  (let [str (trancate-140-characters str)]
+  ([logger str]
+   (post-twitter logger str nil))
+  ([logger str media-file]
+  (let [str ^String (trancate-140-characters str)]
     (log/debugf "Tweeting...  %s" str)
     (if (logger str)
       (try
         (if-not (:dry-run @common/options)
-          (let [twitter (twitter-instance)
-                status  (.updateStatus twitter str)]
-            (when (.isTruncated status)
-              (log/warn "Message was truncated"))
-            (log/debug "Tweeted: %s" (.getText status))
-            status))
+          (let [twitter ^Twitter (twitter-instance)
+                update  (StatusUpdate. str)]
+            (if (and (not (nil? media-file))
+                     (.exists ^File media-file))
+              (.media update media-file))
+            (let [status (.updateStatus twitter update)]
+              (if (.isTruncated status)
+                (log/warn "Message was truncated"))
+              (log/debug "Tweeted: %s" (.getText status))
+              status)))
         (catch TwitterException e
-          (log/warnf "Failed to tweet: %s %s" str e))))))
+          (log/warnf "Failed to tweet: %s %s" str e)))))))
 
 (defn post-move
-  "Tweet a move message."
-  [str]
-  (post-twitter (gen-logger (moves-file str)) str))
+  "Tweet a move message. If it is the first message of a position, try to
+  append a board image."
+  [str i]
+  (if (zero? i)
+    (let [image (io/file (-> (parse-nmove str)
+                            (draw/file-name)))]
+      (post-twitter (gen-logger (moves-file str))
+                    str
+                    image))
+    (post-twitter (gen-logger (moves-file str))
+                  str
+                  nil)))
 
 (defn post-version
   "Tweet an engine version"
@@ -132,11 +156,10 @@
 (defn post-title
   "Tweet a title."
   []
-  (let [f (io/file "title")]
-    (if (.exists f)
-      (post-twitter (gen-logger (io/file "tweet-title.txt"))
-                    (slurp f :encoding "EUC-JP"))
-      (log/warnf "Title file not found: %s" f))))
+  (let [str (title/parse)]
+    (if (empty? str)
+      (log/warnf "Title file not found.")
+      (post-twitter (gen-logger (io/file "tweet-title.txt")) str))))
 
 (defn -main [& args]
   "To test a tweet."
