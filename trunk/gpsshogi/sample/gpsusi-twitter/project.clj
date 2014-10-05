@@ -12,11 +12,13 @@
                  [log4j "1.2.17"]
                  [org.twitter4j/twitter4j-core "3.0.6"]]
   :aot [twitter_clj.common
+        twitter_clj.draw_image
         twitter_clj.engine
         twitter_clj.engine_controler
         twitter_clj.ki2
         twitter_clj.snapshot
         twitter_clj.subprocess
+        twitter_clj.title
         twitter_clj.twitter
         twitter_clj.usi_converter]
   :global-vars {*warn-on-reflection* true

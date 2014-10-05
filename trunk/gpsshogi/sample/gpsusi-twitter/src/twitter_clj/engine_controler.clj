@@ -17,6 +17,7 @@
 (ns twitter_clj.engine_controler
   (:import (java.io InputStreamReader OutputStreamWriter))
   (:require [twitter_clj.common :as common]
+            [twitter_clj.draw_image :as image]
             [twitter_clj.engine :as engine]
             [twitter_clj.ki2 :as ki2]
             [twitter_clj.snapshot :as snapshot]
@@ -41,7 +42,9 @@
     :default "../../gpsshogi/bin/gpsusi"]
    [nil "--gpsfish PATH" "Path to gpsfish (optional)"
     :default nil]
-   ["-h" "--help"]])
+   ["-h" "--help"]
+   [nil "--image-generator PATH" "Path to sampleImageGenerator (optional)"
+    :default nil]])
 
 ;; A channel to notify the Monitor thread to get ready for the next move.
 (def monitor-reset-channel (async/chan (async/sliding-buffer 1)))
@@ -239,6 +242,9 @@
                     (do ; think this line/position until the next line comes
                       (ki2/set-position line)
                       (sub/write stdout line)
+                      (if (:image-generator @common/options)
+                        (image/draw (:image-generator @common/options)
+                                    (get-nmove line) line))
                       (recur (start-monitor stdin (inc (get-nmove line)))
                              (snapshot/start-snapshot-thread)
                              (sub/write stdout "go infinite")

@@ -87,9 +87,10 @@
     (- t2 t1)))
 
 (defn tweet-current-pv
-  [nmove last-move sec]
+  "Send the i-th tweet of the same possition. If i is zero, it is the first tweet of a position."
+  [nmove last-move sec i]
   (let [s (prn-snapshot nmove last-move sec)]
-    (twitter/post-move s)))
+    (twitter/post-move s i)))
 
 (defn pv-changed?
   "If the current pv is changed from the last-pv, returns the new
@@ -116,12 +117,12 @@
               (let [this-time (if (= reason :timedout)
                                 (nth timers (inc i))
                                 (interval-seconds start-time))]
-                (tweet-current-pv nmove last-move this-time))
+                (tweet-current-pv nmove last-move this-time i))
               (log/info "The pv is still unchanged. Skipped tweeting it."))
             (if (= reason :timedout)
               (recur (inc i) (common/nullif pv last-pv))
               (log/debug "The snapshot thread finished")))) ; base
         (catch Exception e
-          (log/error "Snapshot thread failed: " (.getMessage e))
+          (log/error e "Snapshot thread failed.")
           (throw e))))))
 
