@@ -18,7 +18,7 @@
             [ring.middleware.multipart-params :as mp]
             [ring.adapter.jetty :as jetty]))
 
-(def ^:dynamic *title* "GPS将棋 Web操作ページ")
+(def ^:dynamic *title* "GPS将棋 Web設定ページ")
 
 
 (defn upload-file
