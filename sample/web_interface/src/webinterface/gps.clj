@@ -28,17 +28,17 @@
 
 (defn generate-regular-game-name
   "Create a new regular game name."
-  []
+  [thinktime byoyomi]
   (let [custom-formatter (tf/formatter "yyyyMMddHHmmss")
         now (tf/unparse custom-formatter (tl/local-now))]
-    (format "ab_%s-1800-30" now)))
+    (format "ab_%s-%d-%d" now thinktime byoyomi)))
 
 (defn generate-buoy-game-name
   "Create a new buoy game name."
-  []
+  [thinktime byoyomi]
   (let [custom-formatter (tf/formatter "yyyyMMddHHmmss")
         now (tf/unparse custom-formatter (tl/local-now))]
-    (format "buoy_%s-1800-30" now)))
+    (format "buoy_%s-%d-%d" now thinktime byoyomi)))
 
 (defn ps-gps
   "Return a sequence of PIDs of gps. Note that PIDs are String."
@@ -53,7 +53,7 @@
         :when (re-find #"csa2usi\.pl" command)]
     (do
       ;(log/info line)
-      (first cols))))
+      (Integer. (first cols)))))
 
 (defn gps-running?
   "Return true if a GPS process is running; otherwise, false."
@@ -66,7 +66,7 @@
    (dorun
      (map kill-gps (ps-gps))))
   ([pid]
-   (log/info (format "Killing the GPS process: %s" pid))
+   (log/info (format "Killing the GPS process: %d" pid))
    (let [process (-> (ProcessBuilder. ["kill" "-KILL" pid])
                    .start)]
      (.waitFor process)
@@ -80,7 +80,7 @@
 (defn spawn-gps
   "Spawn a GPS Shogi process and return a map of :out, :err, :in and :future."
   [buoyname human-turn]
-  (log/info "Spawning a new GPS process...")
+  (log/info (format "Spawning a new GPS process for %s" buoyname))
   ;;; 1. If there already exists a running process, kill it first.
   (when (gps-running?)
     (log/warn (format "A GPS Shogi process is still running: %d" @*pid*))

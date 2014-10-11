@@ -33,13 +33,15 @@
   [params]
   (let [turn       (:turn params)
         radiomove  (:radiomove params)
-        selectmove (:selectmove params)]
+        selectmove (:selectmove params)
+        thinktime  (* 60 (Integer. (:thinktime params))) ; seconds
+        byoyomi    (Integer. (:byoyomi params))]
     (if radiomove
-      (let [game-name (gps/generate-regular-game-name)]
+      (let [game-name (gps/generate-regular-game-name thinktime byoyomi)]
         (gps/spawn-gps game-name turn))
       (let [cut-moves (take (inc (Integer/valueOf selectmove))
                             (str/split (:csamoves params) #"\s"))
-            game-name (gps/generate-buoy-game-name)]
+            game-name (gps/generate-buoy-game-name thinktime byoyomi)]
         (shogiserver/set-specified-position turn cut-moves game-name)
         (gps/spawn-gps game-name turn)))
     (html
@@ -74,16 +76,12 @@
                          "稼働中のGPS将棋があります。「送信」すると稼働中のものは強制終了されます。"]
                   [:hr]))
               [:form {:action "post" :method "post" :enctype "multipart/form-data"}
-                [:p [:b "1. 先後の指定"] [:br]
-                  "人間が"
-                  [:select {:name "turn"}
-                    (f/select-options [["先手" "black"] ["後手" "white"]] turn)]]
-                [:p [:b "2. 局面の指定"] [:br]
+                [:p [:b "1. 局面の指定"] [:br]
                   "初形" (f/radio-button "radiomove" (<= 0 radiomove) 1) [:br]
-                  "ないしは" [:br]
+                  "ないしは"
                   (if (empty? moves)
-                    [:div "棋譜ファイル: " (f/file-upload "kifu")]
-                    [:div "棋譜: "
+                    [:div "棋譜ファイルから指定: " (f/file-upload "kifu")]
+                    [:div "局面を選択: "
                         [:select {:name "selectmove"}
                           (f/select-options (map-indexed (fn [idx itm]
                                                           [(format "% 3d: %s" (inc idx) itm) idx])
@@ -91,6 +89,13 @@
                                             selectmove)]])
                   (if (not (empty? moves))
                     (f/hidden-field "csamoves" (str/join " " moves)))]
+                [:p [:b "2. 先後の指定"] [:br]
+                  "人間が"
+                  [:select {:name "turn"}
+                    (f/select-options [["先手" "black"] ["後手" "white"]] turn)]]
+                [:p [:b "3. 対局条件の指定"] [:br]
+                   "持ち時間: " (f/text-field "thinktime" 30) "分" [:br] 
+                   "秒読み: "   (f/text-field "byoyomi"   30) "秒"]
                 [:p (f/submit-button "送信")]]
             ]])))
 
