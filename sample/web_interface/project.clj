@@ -1,4 +1,4 @@
-(defproject webinterface "0.0.2"
+(defproject webinterface "1.0.0"
   :description "GPSShogi Web Interface"
   :url "http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/"
   :license {:name "GPLv3"
