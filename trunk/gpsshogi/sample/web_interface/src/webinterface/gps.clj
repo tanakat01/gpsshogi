@@ -67,7 +67,7 @@
      (map kill-gps (ps-gps))))
   ([pid]
    (log/info (format "Killing the GPS process: %d" pid))
-   (let [process (-> (ProcessBuilder. ["kill" "-KILL" pid])
+   (let [process (-> (ProcessBuilder. ["kill" "-KILL" (str pid)])
                    .start)]
      (.waitFor process)
      (doseq [getStream [#(.getInputStream %) #(.getErrorStream %)]]
