@@ -18,6 +18,8 @@
             [ring.middleware.multipart-params :as mp]
             [ring.adapter.jetty :as jetty]))
 
+(def ^:dynamic *version* "1.0.1")
+
 (def ^:dynamic *title* "GPS将棋 Web設定ページ")
 
 
@@ -67,9 +69,11 @@
       [:html
         [:head
           [:meta {:http-equiv "Content-Type" :content "text/html; charset=utf-8"}]
+          [:style
+           "div.footer {text-align: right; font-size: 80%;}"]
           [:title *title*]]
             [:body
-              [:h1 *title*]
+              [:h1 [:a {:href "./"} *title*]]
               (if (gps/gps-running?)
                 (list
                   [:p {:style "color:red"}
@@ -97,6 +101,8 @@
                    "持ち時間: " (f/text-field "thinktime" 30) "分" [:br] 
                    "秒読み: "   (f/text-field "byoyomi"   30) "秒"]
                 [:p (f/submit-button "送信")]]
+              [:hr]
+              [:div {:class "footer"} "version " *version*]
             ]])))
 
 (defroutes main-routes

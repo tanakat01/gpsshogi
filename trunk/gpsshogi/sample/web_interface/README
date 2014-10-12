@@ -1,12 +1,17 @@
 ### Build and Deploy
 
-$ lein ring uberwar root.war 
-$ sudo cp dist/root.war /var/lib/jetty8/webapps/
+There are two places to put project version
+  * project.jar
+  * web.clj
+
+
+$ lein ring uberwar webinterface.war
+$ sudo cp dist/webinterface.war /var/lib/jetty8/webapps/
 $ sudo /etc/init.d/jetty8 restart
 
 ### Jetty Cofiguration
 
 ## /etc/jetty8/jetty-system-properties.xml
 
-- ID/PW to access the Shogi-server.
-- IP address of the Shogi-server
+  * ID/PW to access the Shogi-server.
+  * IP address of the Shogi-server
