@@ -108,43 +108,66 @@
      to-str)
    str))
 
+(defn upload-images
+  "Upload image files and return an array of their media IDs. The images
+  files can contain nil."
+  [^Twitter twitter & files]
+  (loop [files (remove nil? files)
+         ret   []]
+    (if (seq files)
+      (let [f (first files)]
+        (if (and (not (nil? f)) (.exists ^File f))
+          (let [id (-> twitter
+                  (.uploadMedia f)
+                  (.getMediaId))]
+            (log/infof "Uploaded an image %s [%d]" f id)
+            (recur (rest files) (conj ret id)))
+          (do
+            (log/warnf "File not found: %s" f)
+            (recur (rest files) ret))))
+      ret))); base
+
 (defn post-twitter
-  "Tweet a message. Before sending a tweet, it first attempts to log it to a file
-   through a logger fn. Only if it succeeds, it then sends a tweet."
-  ([logger str]
-   (post-twitter logger str nil))
-  ([logger str media-file]
+  "Tweet a message, attaching image files as a list of java.io.File. Before
+  sending a tweet, it first attempts to log it to a file through a logger
+  fn. Only if it succeeds, it then sends a tweet."
+  [logger str & media-files]
   (let [str ^String (trancate-140-characters str)]
-    (log/debugf "Tweeting...  %s" str)
+    (log/debugf "Tweeting...  %s [with %d images]" str (count media-files))
     (if (logger str)
       (try
         (if-not (:dry-run @common/options)
           (let [twitter ^Twitter (twitter-instance)
                 update  (StatusUpdate. str)]
-            (if (and (not (nil? media-file))
-                     (.exists ^File media-file))
-              (.media update media-file))
+            ; Prepare images to be sent with a message
+            (->> (apply upload-images twitter media-files)
+              (long-array)
+              (.setMediaIds update))
             (let [status (.updateStatus twitter update)]
               (if (.isTruncated status)
                 (log/warn "Message was truncated"))
-              (log/debug "Tweeted: %s" (.getText status))
+              (log/infof "Tweeted [%d]: %s" (.getId status) (.getText status))
               status)))
         (catch TwitterException e
-          (log/warnf "Failed to tweet: %s %s" str e)))))))
+          (log/warnf "Failed to tweet: %s %s" str e))))))
 
 (defn post-move
-  "Tweet a move message. If it is the first message of a position, try to
-  append a board image."
-  [str i]
-  (if (zero? i)
-    (let [image (io/file (-> (parse-nmove str)
-                            (draw/file-name)))]
-      (post-twitter (gen-logger (moves-file str))
-                    str
-                    image))
-    (post-twitter (gen-logger (moves-file str))
-                  str
-                  nil)))
+  "Tweet a move message. If this is the first message of a position, attach
+  a board image. In addition PV board images, if any, are also attached. 
+   @param msg a move message
+   @param nmove this message for the nmove-th move
+   @param sec thinking time for this move
+   @param i For this move this post is the i-th messages, starting with 0"
+  [msg nmove sec i]
+  (let [current-board-image (if (zero? i)
+                              (io/file (-> (parse-nmove msg)
+                                        (draw/file-name)))
+                              nil)
+        pv-images (common/glob "." (format "board_image_%d_%d_*.png" nmove sec))
+        image-files (cons current-board-image pv-images)]
+    (apply post-twitter (gen-logger (moves-file msg))
+                        msg
+                        image-files)))
 
 (defn post-version
   "Tweet an engine version"

@@ -67,14 +67,15 @@
   (first (str/split pv #"\s")))
 
 (defn- append-first-move
-  "For a map col with :pv, return a new map with :first-move"
+  "Append a map col with :first-move, which is the first move in :pv."
   [col]
   (assert (:pv col))
   (let [pv (:pv col)]
     (assoc col :first-move (get-first-move pv))))
 
 (defn- parse-info-depth-message
-  "Parse the info depth message and return a corresponding map"
+  "Parse an info depth message and return a corresponding map with keys:
+  :info, :depth, :seldepth, :score, :cp, :nodes, :nps, :time :pv"
   [msg]
   (loop [ret {}
          xs  (str/split msg #"\s")]
@@ -94,11 +95,13 @@
         (log/errorf "Unknown attributes for InfoDepthMessage: %s" xs)))))
 
 (defn- absolute-cp-value
-  "If it is White's tern, negiate the cp value."
+  "If it is White's tern, negiate the cp value, keeping an orvinal cp as
+  :relative-cp."
   [nthmove col]
-  (if (odd? nthmove)
-    col ; the current turn is Black
-    (update-in col [:cp] * -1)))
+  (let [col (assoc col :relative-cp (:cp col))]
+    (if (odd? nthmove)
+      col ; the current turn is Black
+      (update-in col [:cp] * -1))))
 
 (defn parse-line
   "Parse a raw line that gpsusi produces. 'cp' is adjusted to an abosulte
@@ -118,7 +121,7 @@
 
 (defn start-monitor
   "Start a monitor thread reading what gpsusi produces. The turn is a player of nth-move."
-  [stdin nthmove]
+  [stdin nthmove position]
   (log/debug "Starting a new monitor...")
   (reset! start-time (java.util.Date.))
   (future
@@ -131,29 +134,28 @@
                                          (reset! common/pv [{:cp 0 :pv (-> % first (nth 1))}])
                                          (common/sort-pv @common/pv))
           (do
-            (if-let [m (parse-line nthmove line)]              ; else
-              (let [current-depth (or (:depth (first @common/pv)) 0)
-                    depth (:depth m)]
+            (if-let [m (parse-line nthmove line)]  ; else
+              (let [m             (assoc m :position position) ; append :position
+                    current-depth (or (:depth (first @common/pv)) 0)
+                    depth         (:depth m)]
+                ; m is a map with keys: (a) keys in USI messages (:info, :depth, :seldepth,
+                ; :score, :cp, :nodes, :nps, :time and :pv) and (b) additional keys
+                ; (:first-move, :relative-cp and :position)
                 (if (< current-depth depth)
                   (do
                     (log/debug (format "PV deepened: %s" m))
                     (reset! common/pv [m]))
                   (do
+                    (log/debugf "Appended a new PV: size %d, first move %s, relative cp %d"
+                                (count (str/split (:pv m) #"\s"))
+                                (:relative-cp m)
+                                (first (str/split (:pv m) #"\s")))
                     (swap! common/pv conj m)))))
             (recur (rest lines))))))))
 
 (defn resign?
   [line]
   (= "resign" line))
-
-(defn get-nmove
-  "Counts number of moves in a USI position line."
-  [line]
-  {:pre  [(not-empty line)]
-   :post [(pos? %)]}
-  (let [m (re-find #"moves (.*)" line)]
-    (assert m)
-    (count (str/split (nth m 1) #" "))))
 
 (defn stop-monitor
   "Stop a monitor (which is a future)."
@@ -219,7 +221,7 @@
           (let [line (first lines)]
             (if (resign? line)
               (log/infof ">>> %s" line)
-              (log/infof ">>> [%d] %s" (get-nmove line) line))
+              (log/infof ">>> [%d] %s" (common/get-nmove line) line))
             (when snapshot-thread
               (force-think)
               (snapshot/interrupt)
@@ -228,7 +230,7 @@
               (stop-monitor stdout monitor)) ;; monitor has finished
             (if (resign? line)
               (recur nil nil dummy nil)      ;; Will quit at the next loop
-              (if (and (twitter/moves-file-exists? (get-nmove line))
+              (if (and (twitter/moves-file-exists? (common/get-nmove line))
                        (not (:force-update @common/options)))
                 (do
                   (log/info "Found a twitter log file for this move. Skip it.")
@@ -244,8 +246,8 @@
                       (sub/write stdout line)
                       (if (:image-generator @common/options)
                         (image/draw (:image-generator @common/options)
-                                    (get-nmove line) line))
-                      (recur (start-monitor stdin (inc (get-nmove line)))
+                                    (common/get-nmove line) line))
+                      (recur (start-monitor stdin (inc (common/get-nmove line)) line)
                              (snapshot/start-snapshot-thread)
                              (sub/write stdout "go infinite")
                              (rest lines))))))))
