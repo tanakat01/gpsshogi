@@ -15,8 +15,12 @@
 ;;; Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 (ns twitter_clj.common
-  (:require [clojure.string :as str]
-            [clojure.tools.logging :as log]))
+  (:require [clojure.java.io :as io]
+            [clojure.string :as str]
+            [clojure.tools.logging :as log])
+  (:import  [java.nio.file FileSystem FileSystems]
+            [java.io File]))
+
 
 ;; ==================================================
 ;; Global variables
@@ -25,26 +29,55 @@
 (def options (atom {}))
 (def pv (atom []))
 
+(def file-separator (System/getProperty "file.separator"))
+
 
 ;; ==================================================
 ;; Functions
 ;; ==================================================
 
-(defn sort-pv
-  "Sort PV lines that gpsusi produces"
+(defn- unique-first-move
+  "Grouping maps with the first move, take the last map in each group."
   [coll]
-  (letfn [(unique-first-move [coll]
-            (-> (reduce #(assoc %1 (:first-move %2) %2) {} coll)
-              vals))
-          (sort-by-cp [coll]
-            (vals (apply sorted-map-by > (mapcat (fn [line]
-                                                   [(:cp line) line])
-                                                 coll))))]
-    (if (seq coll)
-      (sort-by-cp (unique-first-move coll))
-      coll)))
+  (-> (reduce #(assoc %1 (:first-move %2) %2) {} coll)
+    vals))
+
+(defn- sort-by-cp [coll]
+  "Sort maps by relative cp values. The highest one is a priority."
+  (-> (apply sorted-map-by > (mapcat (fn [line]
+                                          [(:relative-cp line) line])
+                                        coll))
+    vals))
+
+(defn sort-pv
+  "Sort multi-PV lines that gpsusi produces.
+   On a same depth,
+     - if the first move of pv differs each other, sort by cp
+     - othersise, the most recent one is a priority"
+   [coll]
+  (if (seq coll)
+    (-> (unique-first-move coll)
+      (sort-by-cp))
+    coll))
 
 (defn nullif
   "Returns the first non-nil value."
   [& vals]
   (some #(not (nil? %)) vals))
+
+(defn get-nmove
+  "Counts number of moves in a USI position line."
+  [line]
+  {:pre  [(not-empty line)]
+   :post [(pos? %)]}
+  (let [m (re-find #"moves (.*)" line)]
+    (assert m)
+    (count (str/split (nth m 1) #" "))))
+
+(defn glob [dir glob]
+  (let [dir (io/as-file dir)
+        path (str "glob:" (.getPath (io/file dir glob)))
+        path (if (= file-separator "\\") (str/replace path "\\" "\\\\") path)
+        m (.. ^FileSystem (FileSystems/getDefault) (getPathMatcher path))]
+    (filter #(.matches m (.toPath ^File %)) (file-seq dir))))
+

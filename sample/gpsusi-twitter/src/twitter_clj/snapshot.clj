@@ -16,6 +16,7 @@
 
 (ns twitter_clj.snapshot
   (:require [twitter_clj.common :as common]
+            [twitter_clj.draw_image :as image]
             [twitter_clj.ki2 :as ki2]
             [twitter_clj.twitter :as twitter]
             [clojure.core.async :as async]
@@ -47,20 +48,47 @@
     (take up-to)
     (str/join " ")))
 
-(defn take-pv
+(defn format-pv
+  "Taking a map representing a PV sequence, format it into a string."
+  [m]
+  (let [ki2moves (if (= "resign" (:pv m))
+                    ""
+                    (ki2/show (->> (:pv m)
+                                (up-to-moves 11))))]
+    (format "%d %s" (:cp m) ki2moves)))
+
+(defn draw-board-for-pv
+  "Taking a map representing a PV sequence, draw a board."
+  [m nmove seconds index]
+  (let [line (str (:position m) " " (:pv m))]
+    (image/draw (:image-generator @common/options)
+                nmove
+                (-> (:pv m)
+                  (str/split  #"\s")
+                  (count))
+                seconds
+                index
+                line)))
+
+(defn take-pv-sequences
+  "Join each PV sequences"
   []
-  (letfn [(format-pv [m]
-            (let [ki2moves (if (= "resign" (:pv m))
-                             ""
-                             (ki2/show (->> (:pv m)
-                                         (up-to-moves 11))))]
-              (format "%d %s" (:cp m) ki2moves)))]
-    (let [coll (common/sort-pv @common/pv)]
-      (str/join " / " (map format-pv coll)))))
+  (->> @common/pv
+    (common/sort-pv)
+    (map format-pv)
+    (str/join " / ")))
   
 (defn prn-snapshot
+  "Generate a message to tweet for this snapshot."
   [nmove last-move sec]
-  (format "[(%d) %s] <%ds> %s" nmove last-move sec (take-pv)))
+  ; Draw board images for each pv
+  (dorun
+   (map-indexed (fn [idx m]
+                  (draw-board-for-pv m nmove sec idx)) 
+                (-> @common/pv
+                  common/sort-pv)))
+  ; Return a message tweet
+  (format "[(%d) %s] <%ds> %s" nmove last-move sec (take-pv-sequences)))
 
 (defn interval-seconds
   "Returns an interval in seconds from a start time to now."
@@ -90,13 +118,13 @@
   "Send the i-th tweet of the same possition. If i is zero, it is the first tweet of a position."
   [nmove last-move sec i]
   (let [s (prn-snapshot nmove last-move sec)]
-    (twitter/post-move s i)))
+    (twitter/post-move s nmove sec i)))
 
 (defn pv-changed?
   "If the current pv is changed from the last-pv, returns the new
   one; nil otherwise"
   [last-pv]
-  (let [pv (take-pv)]
+  (let [pv (take-pv-sequences)]
     (if (= last-pv pv)
       nil
       pv)))

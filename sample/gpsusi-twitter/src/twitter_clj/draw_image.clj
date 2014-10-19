@@ -31,22 +31,38 @@
 (defn file-name
   "Return a file name that corresponds to the n-th move.
    ex. board_image_12.png"
-  [nmove]
-  (format "board_image_%d.png" nmove))
+  ([nmove]
+   (format "board_image_%d.png" nmove))
+  ([nmove seconds index]
+   (format "board_image_%d_%d_%d.png" nmove seconds index)))
 
-(defn draw
-  "Generates a board image, the file name of which is board_image_<nth>.png"
-  [exe nth position]
-  (let [cmd  [exe "-d" "."
-                  "-t" (format "%s [%s手目まで]" (:title @title/kif-info) nth)
-                  "-b" (:black @title/kif-info)
-                  "-w" (:white @title/kif-info)
-                  "-o" (file-name nth)
-                  position]
+(defn- draw-image
+  [exe file title position]
+  (let [cmd [exe "-d" "."
+                 "-t" title
+                 "-b" (:black @title/kif-info)
+                 "-w" (:white @title/kif-info)
+                 "-o" file
+                 position]
         proc ^Process (.exec (Runtime/getRuntime) (into-array String cmd))
         stdin  (clojure.java.io/reader (.getInputStream proc))
         stderr (clojure.java.io/reader (.getErrorStream proc))]
     (log/info cmd)
     (sub/dump stdin)
     (sub/dump stderr)))
+
+(defn draw
+  "Generates a board image, the file name of which is board_image_<nth>.png"
+  ([exe nth position]
+   (let [file  (file-name nth) 
+         title (format "%s [%s手目まで]" (:title @title/kif-info) nth)]
+     (draw-image exe file title position)))
+  ([exe nth depth seconds index position]
+   (let [file  (file-name nth seconds index)
+         title (format "%s 想定図%d [%d+%d手]"
+                       (:title @title/kif-info)
+                       (inc index) ; starting with 1
+                       nth
+                       depth)]
+     (draw-image exe file title position))))
 
