@@ -1,4 +1,4 @@
-(defproject webinterface "1.0.2"
+(defproject webinterface "1.0.3"
   :description "GPSShogi Web Interface"
   :url "http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/"
   :license {:name "GPLv3"
@@ -13,6 +13,7 @@
                  [environ "1.0.0"]
                  [hiccup "1.0.5"]
                  [mysql/mysql-connector-java "5.1.25"]
+                 [ring/ring-defaults "0.1.2"]
                  [ring/ring-jetty-adapter "1.3.1"]
                  [ring/ring-devel "1.3.1"]
                  [ring.middleware.logger "0.5.0"]]
