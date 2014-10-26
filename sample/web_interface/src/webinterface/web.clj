@@ -18,7 +18,7 @@
             [ring.middleware.multipart-params :as mp]
             [ring.adapter.jetty :as jetty]))
 
-(def ^:dynamic *version* "1.0.1")
+(def ^:dynamic *version* "1.0.2")
 
 (def ^:dynamic *title* "GPS将棋 Web設定ページ")
 
@@ -84,7 +84,8 @@
                   "初形" (f/radio-button "radiomove" (<= 0 radiomove) 1) [:br]
                   "ないしは"
                   (if (empty? moves)
-                    [:div "棋譜ファイルから指定: " (f/file-upload "kifu")]
+                    [:div "棋譜ファイルから指定: " (f/file-upload "kifu")
+                      [:input {:type "submit" :name "submitkifu" :value "棋譜の送信"}]]
                     [:div "局面を選択: "
                         [:select {:name "selectmove"}
                           (f/select-options (map-indexed (fn [idx itm]
@@ -100,7 +101,7 @@
                 [:p [:b "3. 対局条件の指定"] [:br]
                    "持ち時間: " (f/text-field "thinktime" 30) "分" [:br] 
                    "秒読み: "   (f/text-field "byoyomi"   30) "秒"]
-                [:p (f/submit-button "送信")]]
+                [:p [:input {:type "submit" :name "submitall" :value "登録"}]]]
               [:hr]
               [:div {:class "footer"} "version " *version*]
             ]])))
@@ -111,17 +112,26 @@
      :headers {"Content-Type"  "text/html; charset=utf-8"}
      :body    (index-html {})})
   (mp/wrap-multipart-params 
-    (POST ["/post"] {params :params }
-      ;(kill-gps)
-      (if (and (not (nil? (:turn params)))
-               (or (not (nil? (:radiomove params)))
-                   (not (nil? (:selectmove params)))))
-        {:status  200
-        :headers {"Content-Type"  "text/html; charset=utf-8"}
-        :body    (finish-html params)}
-        {:status  200
-        :headers {"Content-Type"  "text/html; charset=utf-8"}
-        :body    (index-html params)})))
+    (POST ["/post"] {params :params}
+      (cond
+        (not (empty? (:submitkifu params))) ; Upload a kifu file
+          {:status  200
+          :headers {"Content-Type"  "text/html; charset=utf-8"}
+          :body    (index-html params)}
+        (not (empty? (:submitall params)))  ; Regist butten was pushed
+          (if (and (not (nil? (:turn params)))
+                   (or (not (nil? (:radiomove params)))
+                       (not (nil? (:selectmove params)))))
+            {:status  200
+            :headers {"Content-Type"  "text/html; charset=utf-8"}
+            :body    (finish-html params)}
+            {:status  200
+            :headers {"Content-Type"  "text/html; charset=utf-8"}
+            :body    (index-html params)})
+        :else                               ; Safety. This will never happen.
+            {:status  200
+            :headers {"Content-Type"  "text/html; charset=utf-8"}
+            :body    (index-html params)})))
   (ANY "*" []
     (route/not-found (slurp (io/resource "404.html")))))
 
