@@ -21,6 +21,9 @@
 (def ^:dynamic *version* "1.0.3")
 (def ^:dynamic *cookie-max-age* (* 3600 24)) ;; seconds of one day
 (def ^:dynamic *title* "GPS将棋 Web設定ページ")
+(def ^:dynamic *docpdf* "20141011-GPSWebInterface.pdf")
+(def ^:dynamic *thinktime* 30) ;; minutes
+(def ^:dynamic *byoyomi*   30) ;; seconds
 
 
 (defn upload-file
@@ -60,7 +63,10 @@
                ]])
      :cookies (if-not radiomove
                 {"moves"      {:value moves      :max-age *cookie-max-age*}
-                 "selectmove" {:value selectmove :max-age *cookie-max-age*}}
+                 "selectmove" {:value selectmove :max-age *cookie-max-age*}
+                 "turn"       {:value turn       :max-age *cookie-max-age*}
+                 "thinktime"  {:value (/ thinktime 60) :max-age *cookie-max-age*}
+                 "byoyomi"    {:value byoyomi    :max-age *cookie-max-age*}}
                 {})}))
 
 (defn index-html
@@ -75,7 +81,15 @@
                         (Integer/valueOf (or (:value (cookies "selectmove")) -1))]
                      :else
                        [[] -1])
-        turn       (or (:turn params) "black")
+        turn       (or (:turn params)
+                       (:value (cookies "turn"))
+                       "black")
+        thinktime  (or (:thinktime params)
+                       (:value (cookies "thinktime"))
+                       *thinktime*)
+        byoyomi    (or (:byoyomi params)
+                       (:value (cookies "byoyomi"))
+                       *byoyomi*)
         radiomove  (Integer/valueOf (or (:radiomove params) -1))]
    {:status  200
     :headers {"Content-Type"  "text/html; charset=utf-8"}
@@ -114,10 +128,11 @@
                   [:select {:name "turn"}
                     (f/select-options [["先手" "black"] ["後手" "white"]] turn)]]
                 [:p [:b "3. 対局条件の指定"] [:br]
-                   "持ち時間: " (f/text-field "thinktime" 30) "分" [:br] 
-                   "秒読み: "   (f/text-field "byoyomi"   30) "秒"]
+                   "持ち時間: " (f/text-field "thinktime" thinktime) "分" [:br]
+                   "秒読み: "   (f/text-field "byoyomi"   byoyomi)   "秒"]
                 [:p [:input {:type "submit" :name "submitall" :value "登録"}]]]
               [:hr]
+              [:div [:a {:href *docpdf*} "ドキュメント"]]
               [:div {:class "footer"} "version " *version*]
             ]])}))
 
@@ -136,6 +151,7 @@
           (index-html params cookies))
       :else                               ; Safety. This will never happen.
           (index-html params cookies)))
+  (route/resources "/")
   (ANY "*" []
     (route/not-found (slurp (io/resource "404.html")))))
 
