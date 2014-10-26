@@ -90,7 +90,8 @@
       (throw (Exception. "Failed to stop GPS process."))))
   ;;; 2. Spawn a new GPS process
   (let [bw  (if (= human-turn "black") "W" "B")
-        cmd ["/home/gps/up4.9/gpsshogi/sample/perl-cluster/csa2usi.pl"
+        cmd ["nohup"
+            "/home/gps/up4.9/gpsshogi/sample/perl-cluster/csa2usi.pl"
             "--usi_engine"
             "/home/gps/up4.9/gpsfish_dev/src/gpsfishone"
             "--csa_id=AlphaBetaNew"
