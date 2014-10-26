@@ -44,12 +44,12 @@
         moves      (:value (cookies "moves"))]
      (if radiomove
        (let [game-name (gps/generate-regular-game-name thinktime byoyomi)]
-         (gps/spawn-gps game-name turn))
+         (gps/spawn-gps game-name thinktime byoyomi turn))
        (let [cut-moves (take (inc (Integer/valueOf selectmove))
                              (str/split moves #"\s"))
              game-name (gps/generate-buoy-game-name thinktime byoyomi)]
          (shogiserver/set-specified-position turn cut-moves game-name)
-         (gps/spawn-gps game-name turn)))
+         (gps/spawn-gps game-name thinktime byoyomi turn)))
     {:status  200
      :headers {"Content-Type"  "text/html; charset=utf-8"}
      :body (html
