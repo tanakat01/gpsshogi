@@ -58,7 +58,7 @@
 (defn gps-running?
   "Return true if a GPS process is running; otherwise, false."
   []
-  (not (nil? @*pid*)))
+  (not (empty? (ps-gps))))
 
 (defn kill-gps
   "Terminate GPS process(es)."
@@ -84,17 +84,18 @@
   ;;; 1. If there already exists a running process, kill it first.
   (when (gps-running?)
     (log/warn (format "A GPS Shogi process is still running: %d" @*pid*))
-    (kill-gps @*pid*)
+    (kill-gps)
     (Thread/sleep (* 2 1000))
     (if (gps-running?)
       (throw (Exception. "Failed to stop GPS process."))))
   ;;; 2. Spawn a new GPS process
   (let [bw  (if (= human-turn "black") "W" "B")
-        cmd ["nohup"
+        cmd ["/home/gps/bin/wrapper.sh" ;; use a wrapper script to detach a child process
             "/home/gps/up4.9/gpsshogi/sample/perl-cluster/csa2usi.pl"
             "--usi_engine"
             "/home/gps/up4.9/gpsfish_dev/src/gpsfishone"
             "--csa_id=AlphaBetaNew"
+            "--logdir=/home/gps/up4.9/gpsshogi/sample/perl-cluster/log"
             (format "--csa_pw=%s-%s" buoyname bw)
             (format "--sec_limit=%d"    (max 0 (- thinktime 3)))
             (format "--sec_limit_up=%d" (max 0 (- byoyomi 3)))
@@ -117,6 +118,10 @@
               (try
                 (.waitFor process)
                 (finally
-                  (log/info (format "GPS process finished: %d" @*pid*))
+                  (log/info (format "GPS wrapper process finished: %d" @*pid*))
+                  (doseq [line (line-seq (-> process .getInputStream io/reader))]
+                    (log/info line))
+                  (doseq [line (line-seq (-> process .getErrorStream io/reader))]
+                    (log/error line))
                   (reset! *pid* nil))))}))
 
