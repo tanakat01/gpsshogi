@@ -79,7 +79,7 @@
 
 (defn spawn-gps
   "Spawn a GPS Shogi process and return a map of :out, :err, :in and :future."
-  [buoyname human-turn]
+  [buoyname thinktime byoyomi human-turn]
   (log/info (format "Spawning a new GPS process for %s" buoyname))
   ;;; 1. If there already exists a running process, kill it first.
   (when (gps-running?)
@@ -90,19 +90,19 @@
       (throw (Exception. "Failed to stop GPS process."))))
   ;;; 2. Spawn a new GPS process
   (let [bw  (if (= human-turn "black") "W" "B")
-        process (-> (ProcessBuilder. 
-                      ["/home/gps/up4.9/gpsshogi/sample/perl-cluster/csa2usi.pl"
-                       "--usi_engine"
-                       "/home/gps/up4.9/gpsfish_dev/src/gpsfishone"
-                       "--csa_id=AlphaBetaNew"
-                       (format "--csa_pw=%s-%s" buoyname bw)
-                       "--sec_limit=1799"
-                       "--sec_limit_up=27"
-                       "--startup_usi=\"setoption name Hash value 8192\""])
+        cmd ["/home/gps/up4.9/gpsshogi/sample/perl-cluster/csa2usi.pl"
+            "--usi_engine"
+            "/home/gps/up4.9/gpsfish_dev/src/gpsfishone"
+            "--csa_id=AlphaBetaNew"
+            (format "--csa_pw=%s-%s" buoyname bw)
+            (format "--sec_limit=%d"    (max 0 (- thinktime 3)))
+            (format "--sec_limit_up=%d" (max 0 (- byoyomi 3)))
+            "--startup_usi=\"setoption name Hash value 8192\""]
+        process (-> (ProcessBuilder. cmd)
                   (.directory (io/file "/home/gps/up4.9/gpsshogi/sample/perl-cluster"))
                   .start)]
     (reset! *pid* (get-pid process))
-    (log/info (format "  process started: %d" @*pid*))
+    (log/info (format "  process started: %d; %s" @*pid*, cmd))
     {:out (-> process
             .getInputStream
             io/reader)
