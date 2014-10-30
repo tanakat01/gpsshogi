@@ -28,6 +28,8 @@
 ;; Global variables
 ;; ==================================================
 
+; At most n images to tweet
+(def at-most 4)
 
 ;; ==================================================
 ;; Functions
@@ -164,7 +166,7 @@
                                         (draw/file-name)))
                               nil)
         pv-images (common/glob "." (format "board_image_%d_%d_*.png" nmove sec))
-        image-files (cons current-board-image pv-images)]
+        image-files (take at-most (cons current-board-image pv-images))]
     (apply post-twitter (gen-logger (moves-file msg))
                         msg
                         image-files)))
