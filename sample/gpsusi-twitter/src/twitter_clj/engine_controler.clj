@@ -146,10 +146,10 @@
                     (log/debug (format "PV deepened: %s" m))
                     (reset! common/pv [m]))
                   (do
-                    (log/debugf "Appended a new PV: size %d, first move %s, relative cp %d"
+                    (log/debugf "Appended a new PV: size %d, first move %s, relative cp %s"
                                 (count (str/split (:pv m) #"\s"))
-                                (:relative-cp m)
-                                (first (str/split (:pv m) #"\s")))
+                                (first (str/split (:pv m) #"\s"))
+                                (:relative-cp m))
                     (swap! common/pv conj m)))))
             (recur (rest lines))))))))
 
