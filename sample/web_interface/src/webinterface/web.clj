@@ -153,7 +153,6 @@
           (index-html params cookies))
       :else                               ; Safety. This will never happen.
           (index-html params cookies)))
-  (route/resources "/")
   (ANY "*" []
     (route/not-found (slurp (io/resource "404.html")))))
 
