@@ -24,6 +24,10 @@
 (defn set-specified-position
   "Register a new bouy game in the Shogi-server."
   [turn moves buoy-game-name]
+  (log/infof "Setting a buoy game %s: turn %s, moves: %s"
+              buoy-game-name
+              turn
+              (str/join " " moves))
   (with-open [socket (Socket. (env/env :wdoor-ip) *wdoor-port*)
               in     (-> socket
                        .getInputStream
