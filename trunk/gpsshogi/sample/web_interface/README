@@ -5,13 +5,10 @@ There are two places to put project version
   * web.clj
 
 
-$ lein ring uberwar webinterface.war
-$ sudo cp dist/webinterface.war /var/lib/jetty8/webapps/
-$ sudo /etc/init.d/jetty8 restart
+Compile a jar file:
 
-### Jetty Cofiguration
+  $ lein uberjar
 
-## /etc/jetty8/jetty-system-properties.xml
+Run a web server:
 
-  * ID/PW to access the Shogi-server.
-  * IP address of the Shogi-server
+  $ java -Dwdoor.ip=127.0.0.1 -Dshogiserver.user=username -Dshogiserver.password=password -jar webinterface-1.1.0-standalone.jar 8888

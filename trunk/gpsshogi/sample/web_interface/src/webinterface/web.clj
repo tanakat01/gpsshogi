@@ -12,13 +12,15 @@
             [environ.core :as env]
             [hiccup.core :refer [html h]]
             [hiccup.form :as f]
+            [org.httpkit.server :as hk]
             [ring.middleware.defaults   :refer [wrap-defaults site-defaults]]
             [ring.middleware.logger     :as middlelogger]
+            [ring.middleware.reload     :as reload]
             [ring.middleware.stacktrace :as trace]
-            [ring.util.anti-forgery :refer [anti-forgery-field]]
-            [ring.adapter.jetty :as jetty]))
+            [ring.util.anti-forgery :refer [anti-forgery-field]])
+  (:gen-class))
 
-(def ^:dynamic *version* "1.0.3")
+(def ^:dynamic *version* "1.1.0")
 (def ^:dynamic *cookie-max-age* (* 3600 24)) ;; seconds of one day
 (def ^:dynamic *title* "GPS将棋 Web設定ページ")
 (def ^:dynamic *docpdf* "20141011-GPSWebInterface.pdf")
@@ -109,7 +111,7 @@
                   [:p {:style "color:red"}
                     "稼働中のGPS将棋があります。「送信」すると稼働中のものは強制終了されます。"]
                   [:hr]))
-              [:form {:action "post" :method "post" :enctype "multipart/form-data"}
+              [:form {:action "./post" :method "post" :enctype "multipart/form-data"}
                 (anti-forgery-field) ;; returns the HTML for the anti-forgery field
                 [:p [:b "1. 局面の指定"] [:br]
                   "初形" (f/radio-button "radiomove" (<= 0 radiomove) 1) [:br]
@@ -155,7 +157,8 @@
   (ANY "*" []
     (route/not-found (slurp (io/resource "404.html")))))
 
-(defn wrap-error-page [handler]
+(defn wrap-error-page
+  [handler]
   (fn [req]
     (try (handler req)
          (catch Exception e
@@ -176,22 +179,32 @@
                     (str content-type "; charset=utf-8"))) 
         response)))) 
 
-(def app
+;; Handler for the production mode
+(def prod-handler
   (-> main-routes
       middlelogger/wrap-with-logger
       (wrap-defaults site-defaults)
-      ((if (env/env :production)
-        wrap-error-page
-        trace/wrap-stacktrace))))
+      wrap-error-page))
 
-;(defn -main [& [port]]
-;  (let [port (Integer. (or port (env :port) 3000))]
-;    (jetty/run-jetty (-> #'app
-;                         ((if (env :production)
-;                            wrap-error-page
-;                            trace/wrap-stacktrace)))
-;                     {:port port :join? false})))
+;; Handler for the development mode
+(def dev-handler
+  (-> main-routes
+      middlelogger/wrap-with-logger
+      (wrap-defaults site-defaults)
+      reload/wrap-reload
+      trace/wrap-stacktrace))
 
-;; For interactive development:
-;; (.stop server)
-;; (def server (-main))
+(defn dev?
+  []
+  (not (nil? (env/env :webinterface-dev))))
+
+(defn -main [& [port]]
+  (let [port (Integer. (or port (env/env :port) 8080))
+        handler (if (dev?)
+                  dev-handler
+                  prod-handler)]
+    (hk/run-server handler {:port port})
+    (if (dev?)
+      (log/info "DEV mode"))
+    (log/infof "Server started, listening at localhost@%d" port)))
+
