@@ -322,7 +322,7 @@ void processThreatEscapingThreat(const MoveEntry& entry)
   const std::string first_move_str =
     osl::IconvConvert::convert("EUC-JP", "UTF-8",
                                osl::ki2::show(moves[i], state));
-  state.makeMove(moves[++i]);
+  state.makeMove(moves[i++]);
   const std::string second_move_str =
     osl::IconvConvert::convert("EUC-JP", "UTF-8",
                                osl::ki2::show(moves[i], state, moves[i-1]));
