@@ -2,6 +2,7 @@
 use strict;
 use YAML::Tiny;
 use Date::Calc qw( Delta_Days );
+use Time::ParseDate;
 my ($players_file, $history_file) = @ARGV;
 
 my $db = '/home/shogi-server/www/x/floodgate-results.txt';
@@ -38,10 +39,12 @@ open (INDEX, "/usr/bin/tac $db|")
 while (my $line=<INDEX>) {
   next if ($line =~ /^draw/);
   chomp $line;
-  my ($ret1, $player1, $player2, $ret2, $time) = split(/\s+/,$line,5);
+  my ($time1, $time2, $how, $ret1, $player1, $player2, $ret2) = split(/\s+/,$line,7);
+  my $time = parsedate($time1." ".$time2); 
   print STDERR $line."\n" unless ($time);
   my ($sec2,$min2,$hour2,$mday2,$mon2,$year2,$wday2,$yday2,$isdst2)
     = localtime($time);
+  $year2 += 1900; $mon2 += 1;
   if ($ret1 eq "win") {
     $winpairs->{"$player1 $player2"} += 1;
   } else {
