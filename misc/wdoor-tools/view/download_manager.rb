@@ -66,7 +66,7 @@ class DownloadManager
 
   def download_contents
     # Optimize for local files
-    if %r!^http://wdoor\.c\.u-tokyo\.ac\.jp/(shogi/LATEST/\d{4}/\d{2}/\d{2}/[\w\+\-]+\.csa)$! =~ @url
+    if %r!^http://wdoor\.c\.u-tokyo\.ac\.jp/(shogi/LATEST/\d{4}/\d{2}/\d{2}/[\w@\.\+\-]+\.csa)$! =~ @url
       file = File.join("/var/www", $1)
       kifu = open(file) {|f| f.read} 
       return kifu
