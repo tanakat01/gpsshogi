@@ -29,7 +29,6 @@ require 'erb'
 require 'stringio'
 require 'digest/sha1'
 
-$KCODE='e'
 require 'download_manager'
 require 'eval_graph'
 require 'kifu2csa'
