@@ -3,7 +3,7 @@ use strict;
 use IPC::Open2;
 use IO::Handle;
 use IO::Select;
-require("ctime.pl");
+use Time::CTime;
 
 BEGIN {
   $| = 1;
