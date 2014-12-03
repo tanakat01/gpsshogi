@@ -5,7 +5,11 @@ moves (PVs).
 
 ## Install
 
-    $ sudo aptitude install clojure1.4 leiningen
+    $ sudo apt-get install openjdk-7-jdk
+
+    $ cd ~/bin
+    $ wget https://raw.githubusercontent.com/technomancy/leiningen/stable/bin/lein 
+    $ chmod u+w lein
 
 ## Usage
 
