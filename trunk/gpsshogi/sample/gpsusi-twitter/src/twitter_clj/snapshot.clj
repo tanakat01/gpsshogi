@@ -121,13 +121,17 @@
     (twitter/post-move s nmove sec i)))
 
 (defn pv-changed?
-  "If the current pv is changed from the last-pv, returns the new
-  one; nil otherwise"
+  "Checks if the current pv is changed from the last-pv. The last-pv can
+  be null in a case of the first snapshot. Returns an array of the result
+  (ture if there is any change; otherwise false) and the current pv
+  (a sequence of usi movs)."
   [last-pv]
-  (let [pv (take-pv-sequences)]
-    (if (= last-pv pv)
-      nil
-      pv)))
+  (let [current-primary-pv (->> @common/pv
+                             (common/sort-pv)
+                             first
+                             :pv
+                             (up-to-moves 3))]
+    [(not= current-primary-pv last-pv) current-primary-pv]))
 
 (defn start-snapshot-thread
   "Starts a new snapshot thread and returns a channel."
@@ -138,19 +142,18 @@
       (try
         (log/debug "Started a new snapshot thread")
         (loop [i       0
-               last-pv ""]
+               last-pv nil]
           (let [reason (sleep-while (* (next-interval i) 1000))
-                pv     (pv-changed? last-pv)]
-            (if pv
+                [result last-pv] (pv-changed? last-pv)]
+            (if result
               (let [this-time (if (= reason :timedout)
                                 (nth timers (inc i))
                                 (interval-seconds start-time))]
                 (tweet-current-pv nmove last-move this-time i))
               (log/info "The pv is still unchanged. Skipped tweeting it."))
             (if (= reason :timedout)
-              (recur (inc i) (common/nullif pv last-pv))
+              (recur (inc i) last-pv)
               (log/debug "The snapshot thread finished")))) ; base
         (catch Exception e
           (log/error e "Snapshot thread failed.")
           (throw e))))))
-
