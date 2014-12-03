@@ -25,6 +25,8 @@
 
 (def multi-pv-width 50)
 
+(def hash-in-mb 8192) ;; MB
+
 ;; ==================================================
 ;; Functions
 ;; ==================================================
@@ -37,6 +39,7 @@
     (let [name (sub/re-wait-for stdin #"^id name (.*)$")]
       (swap! common/options assoc :id-name name))
     (sub/wait-for stdin "usiok")
+    (sub/write stdout (format "setoption name Hash value %d" hash-in-mb))
     (sub/write stdout (format "setoption name MultiPVWidth value %d" multi-pv-width))
     (sub/write stdout (format "setoption name OwnBook value false"))
     (sub/write stdout "isready")
