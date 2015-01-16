@@ -90,6 +90,8 @@ sub read_rating ($) {
     my ($filename) = @_;
     my $root = $yaml_cache{$filename};
     unless ($root) {
+      return {}
+        unless (-e $filename);
       my $yaml = YAML::Tiny->new;
       $yaml = YAML::Tiny->read($filename);
       $root = $yaml_cache{$filename} = $yaml->[0]->{players};
