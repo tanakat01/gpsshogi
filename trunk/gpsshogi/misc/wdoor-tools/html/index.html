@@ -12,6 +12,16 @@
 <h2>お知らせ</h2>
 
 <ul>
+  <li>2015-01-17 Floodgateにおける対局条件の変更について<br>
+    <a href="http://www.computer-shogi.org/wcsc25/">第25回世界コンピュータ将棋選手権</a>において、通信プロトコルの更新(<a href="http://www.computer-shogi.org/protocol/tcp_ip_server_121.html">CSAサーバ プロトコル ver.1.2.1</a>)や対局条件の変更(持ち時間10分, 秒読み10秒、1秒未満の消費時間を切り捨て、256手で引き分け)がなされます。Floodgateもそれに倣い、以下のように標準ゲーム設定を変更いたします。
+      <ul>
+        <li>新gamename: floodgate-600-10 (持ち時間10分, 秒読み10秒)。floodgate-900-0は廃止。
+        <li>CSAサーバ プロトコル ver.1.2.1を使用。1秒未満の消費時間を切り捨て。256手で引き分け。
+        <li>なお、毎時0/30分開始に変更はありませんが、対局時間が30分を超えて次の開始時刻に間に合わず、ひとつ飛びに参加するプレーヤーが発生しえます。開始時刻や対局条件の見直しが必要かどうか、今後の対局状況を注視したく思います。
+      </ul>
+      1月31日(土)〜2月1日(日)までサーバーを停止し、更新作業をします。<br>
+      2月2日(月)より、新設定で稼動予定です。
+<!--
   <li>2014-12-27 23時半頃、緊急メンテナンスのため、再起動しました。
   <li>2014-12-02 <a href="http://wdoor.c.u-tokyo.ac.jp/shogi/view/latest-table.cgi?filter=floodgate-21600-60&show_self_play=1">コンピュータ将棋順位戦(仮)</a>のお誘い<br>
   2014年も師走に入り、コンピュータ将棋開発者のみなさまも、お正月のプランをたてられている頃かと思います。今年も、年末恒例となりました長時間版Floodgateを開催したいと思います。お休み中、ふだんは機会の少ない長時間の対局でマシンを活用し、棋譜を鑑賞してみませんか。
@@ -34,7 +44,6 @@
   <li>2014-01-23 ネットワークトラブルにより、再起動しました。
   <li>2014-01-07 サーバー緊急メンテナンスのため、再起動およびアップグレードしました。
   <li>2013-12-22 <a href="view/latest-table.cgi?filter=floodgate-21600-60&show_self_play=1">コンピュータ将棋順位戦(仮) 6時間版</a> 
-<!--
   <li>2013-12-15 復旧しました。
   <li>2013-12-11 サーバーアップグレード作業および週末の停電のため、12月13日(金)17時頃から16日(月)夜にかけて停止予定です。
   <li>2013-12-09 コンピュータ将棋順位戦(仮)のお誘い<br>
@@ -61,8 +70,8 @@
   <li>2010-10-01 <a
   href="http://wdoor.c.u-tokyo.ac.jp/shogi/view/latest-table.cgi?filter=lympiad">
   コンピュータオリンピアード将棋部門非公式会場</a>
--->
   <li>2010-02-23 人間用<a href="view/81SquareShogi/">フラッシュクライアント</a>設置
+-->
 </ul>
 
 <h2>概要</h2>
@@ -89,6 +98,7 @@ CSAプロトコル対応のクライアントで対局可能．
     <li><a href="http://www.geocities.jp/draobdoolf/">Floodboard</a>
         (<a href="http://www.sgtpepper.net/kaneko/diary/20080713.html#c07">うぉっちゃ</a>さん)
   </ul>
+  <li>2010-02-23 人間対局用<a href="view/81SquareShogi/">フラッシュクライアント</a>設置
 </ul>
 
 <h2>対局</h2>
@@ -197,7 +207,7 @@ CSAプロトコル対応のクライアントで対局可能．
         </ul>
       <li>過去のレーティング
         <ul>
-          <li><a href="x/rating/players-floodgate-20130514.html">2014-05-14</a>
+          <li><a href="x/rating/players-floodgate-20140514.html">2014-05-14</a>
           <li><a href="x/rating/players-floodgate-20130514.html">2013-05-14</a>
           <li><a href="x/rating/players-floodgate-20120514.html">2012-05-14</a>
           <li><a href="x/rating/players-floodgate-20110514.html">2011-05-14</a>
@@ -210,11 +220,16 @@ CSAプロトコル対応のクライアントで対局可能．
 <h2>歴史</h2>
 
 <ul>
-  <li>2009年11月 再スタート
   <li>shogi-serverは2005年頃より運用されていました．
   <li>連続対局(floodgate)モードは2008年2月9日より運用されていました．
+  <li>2009年11月 再スタート
   <li>2009年年末時点の資料: <a href="http://www.graco.c.u-tokyo.ac.jp/~kaneko/papers/floodgate-csa20.pdf">自動対戦サーバFloodgate</a>
       森脇大悟, 金子知適. コンピュータ将棋協会誌 Vol. 20, pp. 3--10 (2010). 
+  <li>2014-11-30 レーティングにおけるベンチマークプレーヤーの変更: 算出されたレートの表記にあたり、長らくgps_normalのレートを2150に固定していましたが、今後は、gpsfish_normal_1cのレートを2800として表示します。
+    <ul>
+      <li>旧環境: gps_normal (2150), AMD Opteron Processor 248 (1 coreを使用)
+      <li>新環境: gpsfish_normal_1c (2800), AMD Phenom II X6 1090T Processor (1 coreを使用)
+    </ul>
 </ul>
 
 <hr>
