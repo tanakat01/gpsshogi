@@ -613,6 +613,7 @@ playGames(int num_games)
     if (! waitOpponent(i)) 
       goto cleanup;
     current_status = Idle;
+    my_last_move = osl::Move();
     
     // new game
     Logging::notice("^new game");
