@@ -455,18 +455,11 @@ update(const std::string& move, const InterimReport& child,
     if (v.first == "other"
 	&& best_move != ""
 	&& abs(main.pv.score - v.second->value()) < accept_other_margin) {
-      if (! parent) {
-        // 2015-01-24 Daigo Moriwaki
-        // to_s(v.second->value()) causes core dump at /usr/include/boost/lexical_cast.hpp. 
-        //   - gcc version 4.7.2 
-        //   - boost 1.49.0.1
-        // To work around this issue, build a message string by using std::ostringstream.
-        std::ostringstream oss;
-        oss << "rejected other " << best_move << " " << main.pv.score <<
-               " v.s. other " << (v.second->pv().empty() ? "" : v.second->pv()[0]) <<
-               " " << v.second->value();
-        Logging::info(oss.str());
-      }
+      if (! parent) 
+	Logging::info("rejected other "+best_move+" "+to_s(main.pv.score)
+		      +" v.s. other "
+		      +(v.second->pv().empty() ? "" : v.second->pv()[0])
+		      +" "+to_s(v.second->value()));
       continue;
     }
     main.pv.score = v.second->value();
