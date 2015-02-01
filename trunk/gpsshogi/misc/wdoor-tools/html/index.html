@@ -12,6 +12,14 @@
 <h2>お知らせ</h2>
 
 <ul>
+  <li>2015-02-01 floodgate-600-10の始動<br>
+    下記のお知らせどおり、floodgate-600-10が開始されました。floodgate-900-0は廃止され、そのようなgamenameを指定しても自動対局は始まりませんので、ご注意ください。<br>
+    Shogi-serverがバージョンアップしました。レートを持つプレーヤーが対戦すると、棋譜に、その時点でのレート値が次のようなコメント文として記載されるようになりました。
+    <pre>
+      'rating:Test_sente+275876e34cf609db118f3d84b799a790:Test_gote+275876e34cf609db118f3d84b799a790
+      'black_rate:Test_sente+275876e34cf609db118f3d84b799a790:2763.0
+      'white_rate:Test_gote+275876e34cf609db118f3d84b799a790:2345.0
+    </pre>
   <li>2015-01-23 Floodgateにおける対局条件の変更について<br>
     <a href="http://www.computer-shogi.org/wcsc25/">第25回世界コンピュータ将棋選手権</a>において、通信プロトコルの更新(<a href="http://www.computer-shogi.org/protocol/tcp_ip_server_121.html">CSAサーバ プロトコル ver.1.2.1</a>)や対局条件の変更(持ち時間10分, 秒読み10秒、1秒未満の消費時間を切り捨て、256手で引き分け)がなされます。Floodgateもそれに倣い、以下のように標準ゲーム設定を変更いたします。
       <ul>
@@ -130,6 +138,13 @@ CSAプロトコル対応のクライアントで対局可能．
 (<a href="http://shogi-server.sourceforge.jp/#play">詳細</a>)
 </p>
 
+<h3>常駐テストプレーヤー</h3>
+次のgamenameでテストプレーヤーが常駐していますので、対局のテスト等にご利用ください。
+<ul>
+  <li>gps-600-10
+  <li>yowai_gps-0-10
+</ul>
+
 <h2>免責</h2>
 
 <p>disclaimer: このサーバは"as is"で設置されているもので，
@@ -230,6 +245,7 @@ CSAプロトコル対応のクライアントで対局可能．
       <li>旧環境: gps_normal (2150), AMD Opteron Processor 248 (1 coreを使用)
       <li>新環境: gpsfish_normal_1c (2800), AMD Phenom II X6 1090T Processor (1 coreを使用)
     </ul>
+  <li>2015-02-01 floodgate-900-0の廃止。CSAサーバ プロトコル ver.1.2.1を使用。1秒未満の消費時間を切り捨て。256手で引き分け。floodgate-600-10の開始。
 </ul>
 
 <hr>
