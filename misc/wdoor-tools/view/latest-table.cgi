@@ -228,7 +228,7 @@ if ($query->param) {
 	$filter = $query->param('filter');
     }
     if (defined $query->param('user')
-	&& ($query->param('user') =~ /^[A-Za-z0-9-_@]+$/)) {
+	&& ($query->param('user') =~ /^[A-Za-z0-9-_@\.]+$/)) {
 	$user = $query->param('user');
     }
     if (defined $query->param('show_self_play')) {
