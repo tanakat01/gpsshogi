@@ -55,7 +55,7 @@ std::vector<std::string> csa_filenames;
 double scaling_factor, eta_increment, sigmoid_asymmetry;
 size_t num_cpus;
 std::string pv_base;
-bool smd, fix_step_size, weight_midgame, weight_winner;
+bool smd, fix_step_size, weight_midgame, weight_winner, weight_by_branches;
 bool accelerate_minor_features, clear_infrequent, clear_infrequent_by_record;
 bool parent_child_smoothing;
 int second_cross_start;
@@ -191,6 +191,9 @@ int main(int argc, char **argv)
     ("weight-midgame",
      po::value<bool>(&weight_midgame)->default_value(true),
      "give more importance to instances in midgame than those in opening or endgame")
+    ("weight-by-branches",
+     po::value<bool>(&weight_by_branches)->default_value(false),
+     "give a weight proportional to the number of pairs")
     ("weight-winner",
      po::value<bool>(&weight_winner)->default_value(false),
      "give more importance to winner's move")
@@ -413,7 +416,11 @@ void ProcessPVBase::operator()()
     if (force_progress)
       beginPositionProgress(turn_coef, progress_selected);
     int num_sibling = 0;
+    std::vector<PVVector> pvs;
     while (pr.readPv(pv)) {
+      pvs.push_back(pv);
+    }
+    for (const auto& pv: pvs) {
       ++num_pv; ++num_sibling;
       // analyze_leaf
       {
@@ -424,10 +431,14 @@ void ProcessPVBase::operator()()
 	  my_eval->featuresProgress(leaf_state, progress_sibling);	
       }
       double progress = 1.0*cur_position/moves.size(); // [0,1]
-      double weight = weight_midgame ? (1.0 - abs(0.5-progress)) : 1.0;
+      double weight = 1.0;
+      if (weight_midgame)
+	weight = 1.0 - abs(0.5-progress);
       if (weight_winner && moves.size() < 256 
 	  && (((int)moves.size() % 2) == (cur_position % 2))) // moves[size] corresponds to toryo
 	weight = std::min(0.5, weight);
+      if (weight_by_branches)
+	weight /= std::max(20, (int)pvs.size());
       if (record < 0)
       {
         weight *= 5;
@@ -542,7 +553,6 @@ void ProcessPV::beginPosition(double turn_coef, MoveData& selected) const {
 
 void ProcessPV::beginPositionProgress(double turn_coef, MoveData& selected) const { 
   if (force_progress) {
-    // progress_count[thread_id]->add(selected.progress);
     sparse_vector_t empty_a;
     double agsum_dummy;
     double progress = ValarrayUtil::dot(selected.diffs, w, count, min_count);
@@ -636,7 +646,6 @@ void ProcessPV::processInstance(double turn_coef, MoveData& selected, MoveData& 
 void ProcessPV::processInstanceProgress(double turn_coef, MoveData& selected, MoveData& sibling, double instance_weight, double progress) const
 {
   if (force_progress) {
-    // progress_count[thread_id]->add(sibling.progress);
     sparse_vector_t empty_a;
     double agsum_dummy;
     double progress = ValarrayUtil::dot(sibling.diffs, w, count, min_count);
