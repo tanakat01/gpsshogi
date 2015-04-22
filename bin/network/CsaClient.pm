@@ -162,7 +162,7 @@ sub read_or_gameend ($)
 	do
 	{
 	    push(@skipped, $line);
-	    if ($line =~ /^\#(WIN|LOSE|DRAW|CHUDAN)/) {
+	    if ($line =~ /^\#(WIN|LOSE|DRAW|CHUDAN|MAX_MOVES)/) {
 		if ($line =~ /^\#WIN/) {
 		    $this->chat_com("kachi-mashita");
 		} elsif ($line =~ /^\#DRAW/) {
