@@ -60,7 +60,7 @@ bool accelerate_minor_features, clear_infrequent, clear_infrequent_by_record;
 bool parent_child_smoothing;
 int second_cross_start;
 int watch_threshold, watch_threshold_seed;
-double endgame_margin, decay_sibling_weight;
+double endgame_margin, decay_sibling_weight, aggressive_penalty_coef, high_king_weight;
 bool rotate_record_mode;
 
 std::unique_ptr<RotateRecord> rotate_record;
@@ -200,6 +200,12 @@ int main(int argc, char **argv)
     ("endgame-margin",
      po::value<double>(&endgame_margin)->default_value(0.0),
      "endgame margin (relative to pawn) especially for hinge-loss")
+    ("aggressive-penalty",
+     po::value<double>(&aggressive_penalty_coef)->default_value(1.0),
+     "give more penalty to aggressive moves (when > 1.0)")
+    ("high-king-coef",
+     po::value<double>(&high_king_weight)->default_value(1.0),
+     "give more weight in positions with king outside his area (when > 1.0)")
     ("decay-sibling-weight",
      po::value<double>(&decay_sibling_weight)->default_value(1.0),
      "decrease learning weight for siblings based on the difference of evaluation (need --limit-sibling=n for sort siblings")
@@ -306,6 +312,7 @@ std::vector<size_t> count;
 valarray_t count_by_record[MaxThreads];
 valarray_t variance, reduce_scale;
 long long total[MaxThreads];
+long long aggressive_penalty_moves[MaxThreads];
 /** 監視対象の重み */
 std::vector<int> watch_list;
 
@@ -409,7 +416,7 @@ void ProcessPVBase::operator()()
       Analyzer::makeLeaf(leaf_state, pv);
       my_eval->features(leaf_state, selected);
       if (force_progress)
-	my_eval->featuresProgress(leaf_state, progress_selected);	
+	my_eval->featuresProgress(leaf_state, progress_selected);
     }
     const int turn_coef = (state.turn() == BLACK) ? 1 : -1;
     beginPosition(turn_coef, selected);
@@ -420,6 +427,20 @@ void ProcessPVBase::operator()()
     while (pr.readPv(pv)) {
       pvs.push_back(pv);
     }
+    const double progress_move_number = 1.0*cur_position/moves.size(); // [0,1]
+    double weight = 1.0;
+    if (weight_midgame)
+      weight = 1.0 - abs(0.5-progress_move_number);
+    if (weight_winner && moves.size() < 256 
+	&& (((int)moves.size() % 2) == (cur_position % 2))) // moves[size] corresponds to toryo
+      weight = std::min(0.5, weight);
+    if (weight_by_branches)
+      weight /= std::max(20, (int)pvs.size());
+    if (record < 0) {
+      weight *= 5;
+    }
+    if (state.kingSquare(BLACK).y() < 7 || state.kingSquare(WHITE).y() > 3)
+      weight *= high_king_weight;
     for (const auto& pv: pvs) {
       ++num_pv; ++num_sibling;
       // analyze_leaf
@@ -428,25 +449,12 @@ void ProcessPVBase::operator()()
 	Analyzer::makeLeaf(leaf_state, pv);
 	my_eval->features(leaf_state, sibling);
 	if (force_progress)
-	  my_eval->featuresProgress(leaf_state, progress_sibling);	
+	  my_eval->featuresProgress(leaf_state, progress_sibling);
       }
-      double progress = 1.0*cur_position/moves.size(); // [0,1]
-      double weight = 1.0;
-      if (weight_midgame)
-	weight = 1.0 - abs(0.5-progress);
-      if (weight_winner && moves.size() < 256 
-	  && (((int)moves.size() % 2) == (cur_position % 2))) // moves[size] corresponds to toryo
-	weight = std::min(0.5, weight);
-      if (weight_by_branches)
-	weight /= std::max(20, (int)pvs.size());
-      if (record < 0)
-      {
-        weight *= 5;
-      }
-      processInstance(turn_coef, selected, sibling, weight, progress);
+      processInstance(turn_coef, selected, sibling, weight, progress_move_number);
       if (force_progress)
 	processInstanceProgress(turn_coef, progress_selected,
-				progress_sibling, weight, progress);
+				progress_sibling, weight, progress_move_number);
     }
     endPosition();
   }
@@ -578,15 +586,20 @@ void ProcessPV::endPosition() const
 #endif
 }
 
-void ProcessPV::processInstance(double turn_coef, MoveData& selected, MoveData& sibling, double instance_weight, double progress) const
+void ProcessPV::processInstance(double turn_coef, MoveData& selected, MoveData& sibling, double instance_weight, double progress_move_number) const
 {
   double loss = 0;
-  const double weight = instance_weight*sibling_weight;
+  double weight = instance_weight*sibling_weight;
   ++instance_count;
+  const bool better_than_selected = turn_coef*(sibling.value-this->selected.value) > 0;
 #ifdef L1BALL_NO_SORT
+  if (better_than_selected && sibling.progress > 128+this->selected.progress) {
+    weight *= aggressive_penalty_coef;
+    aggressive_penalty_moves[thread_id]++;
+  }
   double margin = 0.0;
   if (endgame_margin) 
-    margin = progress*endgame_margin*my_eval->pawnValue()/scaling_factor;
+    margin = progress_move_number*endgame_margin*my_eval->pawnValue()/scaling_factor;
   if (loss_function == "sigmoid")
     loss = SigmoidLoss::addGradientSep(w, adot, this->selected.diffs, sibling.diffs, turn_coef, count, min_count,
 				       gradient[thread_id], agsum, weight,
@@ -603,10 +616,7 @@ void ProcessPV::processInstance(double turn_coef, MoveData& selected, MoveData& 
     loss = LogLoss::addGradientSep(w, adot, this->selected.diffs, sibling.diffs, turn_coef, count, min_count,
 				   gradient[thread_id], agsum, weight,
 				   margin);
-  if ((loss_function == "hinge" && loss > 0.0)
-      || (loss_function == "sigmoid" && loss > 0.5)
-      || (loss_function == "halfsigmoid" && loss > 0.5)
-      || (loss_function == "log" && loss > log(2.0)))
+  if (better_than_selected)
     instance_weight *= decay_sibling_weight;
 #else
   instance.clear();
@@ -643,7 +653,7 @@ void ProcessPV::processInstance(double turn_coef, MoveData& selected, MoveData& 
   errors[thread_id].add(loss);
 }
 
-void ProcessPV::processInstanceProgress(double turn_coef, MoveData& selected, MoveData& sibling, double instance_weight, double progress) const
+void ProcessPV::processInstanceProgress(double turn_coef, MoveData& selected, MoveData& sibling, double instance_weight, double progress_move_number) const
 {
   if (force_progress) {
     sparse_vector_t empty_a;
@@ -683,6 +693,7 @@ void GradientDescentUtil::makeGradient(const valarray_t& w, valarray_t& out, dou
       Hv[i] = 0.0;
     }
     errors[i].clear();
+    aggressive_penalty_moves[i] = 0;
   }
   std::vector<std::future<void>> threads;
   for (size_t i=0; i<num_cpus; ++i)
@@ -694,8 +705,10 @@ void GradientDescentUtil::makeGradient(const valarray_t& w, valarray_t& out, dou
   out = 0.0;
   for (size_t i=0; i<num_cpus; ++i) {
     out += gradient[i];
-    if (i)
+    if (i) {
       errors[0].merge(errors[i]);
+      aggressive_penalty_moves[0] += aggressive_penalty_moves[i];
+    }
   }
   error = errors[0].average();
 }
@@ -1147,7 +1160,8 @@ void analyze(const std::string& output_prefix,
     os << "weight change: max " << old_w.max() << " ave. " << old_w.sum()/old_w.size()
        << "\n";
     old_w = scaled_w;
-
+    os << "aggressive moves " << aggressive_penalty_moves[0] << "\n";
+    
     size_t target = PAWN;
     while (target < scaled_w.size() && (scaled_w[target] == 0 || w[target] == 0))
       ++target;
