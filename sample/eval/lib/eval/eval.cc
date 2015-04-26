@@ -285,7 +285,7 @@ EvalComponent::convert(const index_list_t& values, double& value,
 void gpsshogi::
 EvalComponent::showSummary(std::ostream& os) const
 {
-  size_t count = 0, sum = 0;
+  size_t count = value(0)>0, sum = std::abs(value(0));
   int minw=value(0), maxw=value(0);
   for (size_t i=1; i<dimension(); ++i)
   {
