@@ -388,6 +388,9 @@ void play(int argc,char **argv)
   force_resign_flag = client->stopFlag();
   signal(SIGUSR1, force_resign);
 
+  if (eval_options.eval_type == "usi")
+    search::UsiProxy::reserveOne();
+  
   /** Ready */
   game_started = true;
   while (std::cin)
