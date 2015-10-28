@@ -9,5 +9,6 @@
 ;  #(not (nil? %)) (:process p))
 
 (expect "" (gps/ps-gps))
+(expect false (gps/gps-running?))
 
 ;(expect "" (gps/kill-gps))
