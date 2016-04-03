@@ -140,7 +140,7 @@ sub pickup ($$$$) {
 	next
 	    if ($filter && $file !~ /$filter-/);
 	next
-	    unless $file =~ /^($ire)\+($ire\-[0-9]+-[0-9]+)[\+:]($ire)[\+:]($ire)[\+:]([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})\.csa$/;
+	    unless $file =~ /^($ire)\+($ire\-[0-9]+-[0-9]+F?)[\+:]($ire)[\+:]($ire)[\+:]([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})\.csa$/;
 	my $record = { event => $1, game => $2, sente => $3, gote => $4,
 		       year => $5, month => $6, date => $7, hour => $8,
 		       minute => $9, second => $10, file => $file_base."/".$file,

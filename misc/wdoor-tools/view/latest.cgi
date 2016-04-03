@@ -30,7 +30,7 @@ sub pickup ($$) {
 	next
 	    if $file =~ /^\./;
 	next
-	    unless $file =~ /^($ire)\+($ire\-[0-9]+-[0-9]+)[\+:]($ire)[\+:]($ire)[\+:]([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})\.csa$/;
+	    unless $file =~ /^($ire)\+($ire\-[0-9]+-[0-9]+F?)[\+:]($ire)[\+:]($ire)[\+:]([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})\.csa$/;
 	my $base_file = basename $file;
 	my $record = { event => $1, game => $2, sente => $3, gote => $4,
 		       year => $5, month => $6, date => $7, hour => $8,
@@ -89,7 +89,7 @@ sub show($$@) {
     foreach my $filename (@filenames) {
 	my $url = $url_base . $filename;
 	next
-	    unless $filename =~ /^($ire)\+($ire\-[0-9]+-[0-9]+)[\+:]($ire)[\+:]($ire)[\+:]([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})\.csa$/;
+	    unless $filename =~ /^($ire)\+($ire\-[0-9]+-[0-9]+F?)[\+:]($ire)[\+:]($ire)[\+:]([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})\.csa$/;
 	my $header = "$5-$6-$7 $8:$9:$10";
 	print "<h2><a href=\"".$view.uri_escape($url)."\">$header</a> (<a href=\"".$url."\">csa</a>)</h2>\n";
 	print '<div id="board'.$i.'" class="board"></div>', "\n";
