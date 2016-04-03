@@ -6,6 +6,7 @@ use IO::Handle;
 use IO::Socket;
 use IO::Select;
 use File::Path;
+use List::Util qw(max min);
 use module::CsaBoard;
 use module::StopWatch;
 
@@ -18,6 +19,7 @@ my $config = { usi_engine    => '',
 	       csa_pw        => 'yowai_gps-1500-0',
 	       sec_limit     => 1500,
 	       sec_limit_up  => 0,
+	       sec_inc_per_move  => 0,
 	       time_response => 0.5,
 	       ponder        => 1,
 	       verbose       => '',
@@ -33,6 +35,7 @@ my $config = { usi_engine    => '',
 	     };
 GetOptions($config, 'usi_engine=s', 'csa_host=s', 'csa_port=i',
 	   'csa_id=s', 'csa_pw=s', 'sec_limit=i', 'sec_limit_up=i',
+	   'sec_inc_per_move=i',
 	   'time_response=f', 'ponder!', 'verbose!', 'send_pv!',
 	   'stop_interval=f', 'pawn_value=f',
 	   'stable_ratio=f', 'usinewgame!', 'resign_value=i', 'logdir=s',
@@ -127,6 +130,7 @@ sub init_server ($) {
   my ($status) = @_;
   $status->{board} = new CsaBoard;
   $status->{time_used} = {'+'=>0, '-'=>0};
+  $status->{time_gained} = {'+' => $config->{sec_inc_per_move}, '-'=>0};
   my $server = { type=>type_server, buf=>"" };
   $server->{log} = $status->{log};
   open ($status->{csa}, "> ".$config->{logdir}."/".$status->{gameid}.".csa") || die $!;
@@ -242,24 +246,43 @@ sub read_line ($@) {
 
 sub assign_time ($) {
   my ($status) = @_;
-  my $turn_used = $status->{time_used}->{$status->{board}->{turn}};
-  my $left = $config->{sec_limit} - $turn_used;
-  if ($left < $config->{sec_limit_up}*2) {
-    $status->{sec_standard} = $status->{sec_hard}
-      = $config->{sec_limit_up};
+  my $turn = $status->{board}->{turn};
+  my $turn_used = $status->{time_used}->{$turn};
+  my $left = $config->{sec_limit} - $turn_used + $status->{time_gained}->{$turn};
+  my $sec_limit_up = $config->{sec_limit_up} || $config->{sec_inc_per_move};
+  my $reserve = 0;
+  if ($config->{sec_inc_per_move} && $left >= $sec_limit_up*2) {
+    $reserve = max($left*0.2, $sec_limit_up);
+    $left -= $reserve;
+  }
+  if ($status->{phase} != phase_puzzling) {
+    printf STDERR "time used %ds %ds", $status->{time_used}->{'+'},
+      $status->{time_used}->{'-'};
+    printf STDERR " gained %ds %ds", $status->{time_gained}->{'+'},
+      $status->{time_gained}->{'-'}
+      if $config->{sec_inc_per_move};
+    printf STDERR " left %ds %ds",
+      $config->{sec_limit} + $status->{time_gained}->{'+'} - $status->{time_used}->{'+'},
+      $config->{sec_limit} + $status->{time_gained}->{'-'} - $status->{time_used}->{'-'};
+    print STDERR "\n";
+  }
+  if ($left <= $sec_limit_up*2) {
+    my $standard = $sec_limit_up;
+    my $saving = 0;
+    $saving = max(1, $config->{sec_inc_per_move}/10)
+      if ($config->{sec_inc_per_move}>1 && $left+$reserve < $sec_limit_up*3);
+    $status->{sec_standard} = $standard - $saving;
+    $status->{sec_hard} = $standard + $saving + $reserve*3/4;
     return;
   }
   my $nmoves = $status->{board}->count_moves;
-  printf STDERR "time used %ds %ds\n", $status->{time_used}->{'+'},
-    $status->{time_used}->{'-'}
-      if $status->{phase} != phase_puzzling;
-  if ($config->{sec_limit_up} > 0) {
-    my $a = $config->{sec_limit_up}*2;
+  if ($sec_limit_up > 0) {
+    my $a = $sec_limit_up*2;
     my $tt = 120 + $nmoves/5;
     my $t = ($nmoves < $tt) ? ($tt - $nmoves)/2+1 : 10;
     $a = 1.0 * $left / $t if $a < 1.0 * $left / $t;
     $status->{sec_standard} = $a;
-    $status->{sec_hard} = $a*2 < $left ? $a*2 : $left;
+    $status->{sec_hard} = min($a*2, $left+$reserve/2);
     return;
   }
   if ($left < 20) {
@@ -272,15 +295,15 @@ sub assign_time ($) {
   }
   my $p = $config->{ponder} ? 2.2 : 2.0;
   my $t = ($nmoves < 104) ? ((125 - $nmoves)/$p+1) : $nmoves/8;
-  my $reduce = ($config->{sec_limit_up} < 30) ? 0.85 : 1.0;
+  my $reduce = ($sec_limit_up < 30) ? 0.85 : 1.0;
   my $a = $reduce*($left - 60) / $t + 1;
-  my $scale = ($config->{sec_limit_up} < 30) ? 2.5 : 5;
+  my $scale = ($sec_limit_up < 30) ? 2.5 : 5;
   $status->{sec_standard} = $a;
-  $status->{sec_hard} = $a*$scale < ($left-60) ? $a*$scale : ($left-60);
+  $status->{sec_hard} = min($a*$scale, $left-60);
 
   # adjustment
   ## limit
-  if ($config->{sec_limit_up} < 30) {
+  if ($sec_limit_up < 30) {
     my $maximum = 24.0 * $config->{sec_limit} / 1500;
     $a = $maximum if ($a > $maximum);
   }
@@ -293,7 +316,7 @@ sub assign_time ($) {
     my $a = $config->{sec_limit}/60.0;
     printf STDERR "increased %.1f => %.1f\n", $status->{sec_standard}, $a;
     $status->{sec_standard} = $a;
-    $status->{sec_hard} = $a*2.5 < ($left-60) ? $a*2.5 : ($left-60);
+    $status->{sec_hard} = min($a*2.5, $left-60);
   }
   ## decrease
   my $my_used = $status->{time_used}->{$status->{my_color}};
@@ -451,6 +474,7 @@ sub handle_server_message ($$) {
   die unless ($line =~ /^([+-])(\d{4}\w{2})(,T(\d+))?/);
   my ($color, $move, $sec) = ($1, $2, $4);
   $status->{time_used}->{$color} += $sec || 1;
+  $status->{time_gained}->{$color} += $config->{sec_inc_per_move};
   if ($color eq $status->{my_color}) {
     print {$status->{csa}} "'** ".$status->{prev_pv}."\n"
       if $status->{prev_pv};
