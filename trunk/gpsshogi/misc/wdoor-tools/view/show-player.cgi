@@ -217,7 +217,7 @@ sub pickup ($$$$$$) {
 	next
 	    if ($filter && $file !~ /$filter-/);
 	next
-	    unless $file =~ /^($ire)\+($ire\-[0-9]+-[0-9]+)[\+:]($ire)[\+:]($ire)[\+:]([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})\.csa$/o;
+	    unless $file =~ /^($ire)\+($ire\-[0-9]+-[0-9]+F?)[\+:]($ire)[\+:]($ire)[\+:]([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})\.csa$/o;
 	my $record = { event => $1, game => $2, sente => $3, gote => $4,
 		       year => $5, month => $6, date => $7, hour => $8,
 		       minute => $9, second => $10, file => $file_base."/".$file,
@@ -333,7 +333,7 @@ sub show($$@) {
     foreach my $record (@records) {
 	my $filename = basename $record->{file};
 	next
-	    unless $filename =~ /^($ire)\+($ire\-[0-9]+-[0-9]+)[\+:]($ire)[\+:]($ire)[\+:]([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})\.csa$/;
+	    unless $filename =~ /^($ire)\+($ire\-[0-9]+-[0-9]+F?)[\+:]($ire)[\+:]($ire)[\+:]([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})\.csa$/;
 	my $path = $5 ."/". $6 ."/". $7 . "/" . $filename;
 	my $url = $url_base . "/". $path;
 	my $header = "$5-$6-$7 $8:$9:$10";
@@ -391,7 +391,7 @@ if ($query->param) {
     if (defined $query->param('filter')
 	&& ($query->param('filter') =~ /^[A-z0-9-]+$/)) {
 	$filter = $query->param('filter');
-	$filter =~ s/-[0-9]+-[0-9]+-?//;
+	$filter =~ s/-[0-9]+-[0-9]+F?-?//;
     }
     if (defined $query->param('user')
 	&& ($query->param('user') =~ /^[A-Za-z0-9-_@\+.]+$/)) {
