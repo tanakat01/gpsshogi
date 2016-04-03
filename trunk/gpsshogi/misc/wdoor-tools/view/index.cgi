@@ -39,7 +39,7 @@ FILE_NAME=File.basename(__FILE__)
 
 def first_attack(csa)
   require 'shogi-server'
-  board = Board.new
+  board = ShogiServer::Board.new
   board.initial
   csa.each_line do |line|
     board.handle_one_move(line.strip, nil)
@@ -50,7 +50,7 @@ end
 
 def first_checkmate(csa)
   require 'shogi-server'
-  board = Board.new
+  board = ShogiServer::Board.new
   board.initial
   csa.each_line do |line|
     board.handle_one_move(line.strip, nil)
