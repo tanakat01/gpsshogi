@@ -12,6 +12,26 @@
 <h2>お知らせ</h2>
 
 <ul>
+  <li>2016-04-05  Shogi-server/Floodgateのフィッシャークロックルールの導入について<br>
+  4月9〜10日、システムを停止し、次のとおり、フィッシャークロックルールの対応作業を行う予定です。
+  <ul>
+    <li>gamenameの拡張:
+      <ul>
+        <li>従来の秒読み時間指定部分の末尾に'F'を加えることで、フィッシャークロックでの加算時間を示します
+        <li>例: floodgate-600-10F。当初の持ち時間が10分、自分の手番が回ってくるごとに10秒加算
+        <li>Floodgate対局だけでなく、default-100-10Fなど、gamename一般に指定可能です
+      </ul>
+    <li>通信プロトコル上の変更: 対局開始時の通知メッセージには次のような変更があります。
+      <ul>
+        <li> "Protocol_Version 1.2" となります
+          <li> フィッシャークロックの場合、"Increment:<i>n</i>" が付加されます（nは加算秒数）
+      </ul>
+    <li>棋譜ファイル上の変更:
+      <ul>
+        <li> フィッシャークロックの場合、"'Increment:<i>n</i>" (コメント)が付加されます（nは加算秒数）
+      </ul>
+    <li>floodgate-600-10を廃止し、floodgate-600-10Fを始動します
+  </ul>
   <li>2016-02-17 22-23時頃、緊急メンテナンスのため再起動しました。
   <li>2016-01-04 10時頃よりShogi-serverが不調でしたが、20:30頃復旧しました
   <li>2015-12-19 <a href="http://wdoor.c.u-tokyo.ac.jp/shogi/view/latest-table.cgi?filter=floodgate-21600-60&show_self_play=1">コンピュータ将棋順位戦(仮)</a>のお誘い<br>
