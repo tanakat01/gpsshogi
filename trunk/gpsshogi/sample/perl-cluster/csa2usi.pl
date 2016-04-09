@@ -495,9 +495,7 @@ my $config = { usi_engine    => '',
 	       resign_value  => 0,
 	       logdir        => "log",
 	       startup_usi   => '',
-	       server_stdio  => "",
-	       threads       => 4,
-	       hash          => 512
+	       server_stdio  => ""
 	     };
 GetOptions($config, 'usi_engine=s', 'csa_host=s', 'csa_port=i',
 	   'csa_id=s', 'csa_pw=s', 'sec_limit=i', 'sec_limit_up=i',
@@ -506,7 +504,7 @@ GetOptions($config, 'usi_engine=s', 'csa_host=s', 'csa_port=i',
 	   'stop_interval=f', 'pawn_value=f',
 	   'stable_ratio=f', 'usinewgame!', 'resign_value=i', 'logdir=s',
 	   'startup_usi=s',
-	   'server_stdio=s', 'threads=i', 'hash=i') || die "$!";
+	   'server_stdio=s') || die "$!";
 
 die "usi_engine not specified" unless $config->{usi_engine};
 
@@ -579,8 +577,6 @@ sub init_client ($) {
   $client->{pid} = open2($client->{reader}, $client->{writer}, $command)
     || die "command execution failed";
   write_line($client, "usi");
-  write_line($client, "setoption name Threads value ".$config->{threads});
-  write_line($client, "setoption name Hash value ".$config->{hash});
   write_line($client, "isready");
   while (my $line = read_line($client)) {
     $line =~ s/\r?\n$//;
@@ -591,7 +587,6 @@ sub init_client ($) {
   }
   write_line($client, $config->{startup_usi})
     if ($config->{startup_usi});
-  write_line($client, "usinewgame");
   $status->{client} = $client;
 }
 
