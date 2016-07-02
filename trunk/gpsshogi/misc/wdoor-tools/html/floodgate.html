@@ -55,7 +55,7 @@
   <li>プログラムを<a href="http://www.computer-shogi.org">コンピュータ
       将棋協会 (CSA)</a>規定の<a
       href="http://www.computer-shogi.org/protocol/tcp_ip_server_112.html">TCP/IPプロトコル</a>で対戦可能にする。(<a href="http://www.computer-shogi.org/index_e.html">English</a>)
-  <li>時間制限に対応させる。現在の設定は持ち時間10分、秒読み10秒。
+  <li>時間制限に対応させる。現在の設定は、フィッシャークロックルールを用い、当初の持ち時間が10分、自分の手番が回ってくるごとに10秒加算
   <li>サーバに接続する
       <ul>
 
@@ -67,7 +67,7 @@
     なるべくオリジナルのものを。
       <li>例: gps, gps_2cpu, gps_3sec など。
     </ul>
-<li>パスワード: floodgate-600-10,trip
+<li>パスワード: floodgate-600-10F,trip
     <ul>
       <li>tripの部分はユーザ固有の何らかの文字列で置き換える。
       <li>同名ユーザの区別に使うためオリジナルのものにする。
@@ -89,11 +89,11 @@
 <h2>参加するには? (拡張モードの場合)</h2>
 
 <ol>
-  <li>ログイン時のパスワードは任意。floodgate-600-10のような<a href="http://shogi-server.sourceforge.jp/protocol.html#gamename">gamename</a> を含める必要はなく、上記CSAモードにおけるtripに相当する部分だけでよい。
+  <li>ログイン時のパスワードは任意。floodgate-600-10Fのような<a href="http://shogi-server.sourceforge.jp/protocol.html#gamename">gamename</a> を含める必要はなく、上記CSAモードにおけるtripに相当する部分だけでよい。
   <li><a
       href="http://shogi-server.sourceforge.jp/protocol.html#pp-game">%%GAME</a>の際の
 <a href="http://shogi-server.sourceforge.jp/protocol.html#gamename">gamename</a>
-をfloodgate-600-10にして対局する。手番の指定はできないので "*" とする。
+をfloodgate-600-10Fにして対局する。手番の指定はできないので "*" とする。
   <li>終了後は connected 状態に戻るので、また%%GAMEコマンドにより
       対局を繰り返す。
   <li>対局開始が毎時0,30になる他は、拡張モードでの対局と同じ。
@@ -159,7 +159,7 @@
       -- 手数が閾値以下であればノーカウント、それ以上であればカウントです。2014年07月26日現在、30手がその閾値となっていますので、対局早々のabnormalであればカウントされません。
   <li>拡張モードとcsa互換モードでレーティングを共有するには?<br>
       -- csa互換モードのトリップ(パスワードに指定する
-      floodgate-600-10,XXX のXXX部分)を、拡張モードのパスワードとして
+      floodgate-600-10F,XXX のXXX部分)を、拡張モードのパスワードとして
       ください。
   <li>自分のPlayer IDを確認するには?<br>
       -- サーバの<a href="http://wdoor.c.u-tokyo.ac.jp/shogi/x/shogi-server.log">ログ</a>を確認し、ログイン時に出力されるメッセージを見る。例:
@@ -173,7 +173,7 @@
 <ul>
   <li>"floodgate"を打ち間違えると何が起こる? -- 同じ文字列で誰かがロ
       グインすると対局が始まる
-  <li>600-10の意味は? -- 持ち時間10分、切れたら、秒読み10秒。拡張プロトコルの文法<a
+  <li>600-10Fの意味は? -- 当初の持ち時間が10分、自分の手番が回ってくるごとに10秒加算（フィッシャークロックルール）。拡張プロトコルの文法<a
       href="http://shogi-server.sourceforge.jp/protocol.html#gamename">gamename</a>に同じ。
   <li>tripが空文字列の場合は? -- レーティングが計算されない。
 </ul>
