@@ -12,6 +12,8 @@ use module::StopWatch;
 
 $| = 1;
 
+my @startupusi = ();
+
 my $config = { usi_engine    => '',
 	       csa_host      => 'wdoor.c.u-tokyo.ac.jp',
 	       csa_port      => 4081,
@@ -30,7 +32,7 @@ my $config = { usi_engine    => '',
 	       usinewgame    => 1,
 	       resign_value  => 0,
 	       logdir        => "log",
-	       startup_usi   => '',
+	       startup_usi   => \@startupusi,
 	       server_stdio  => ""
 	     };
 GetOptions($config, 'usi_engine=s', 'csa_host=s', 'csa_port=i',
@@ -39,7 +41,7 @@ GetOptions($config, 'usi_engine=s', 'csa_host=s', 'csa_port=i',
 	   'time_response=f', 'ponder!', 'verbose!', 'send_pv!',
 	   'stop_interval=f', 'pawn_value=f',
 	   'stable_ratio=f', 'usinewgame!', 'resign_value=i', 'logdir=s',
-	   'startup_usi=s',
+	   'startup_usi=s@',
 	   'server_stdio=s') || die "$!";
 
 die "usi_engine not specified" unless $config->{usi_engine};
@@ -121,8 +123,11 @@ sub init_client ($) {
       if ($line =~ /^option name UsiOutputPawnValue type spin default ([0-9]+)/);
     last if ($line =~ /^readyok/);
   }
-  write_line($client, $config->{startup_usi})
-    if ($config->{startup_usi});
+  if ($config->{startup_usi}) {
+    foreach $_ (@startupusi) {
+      write_line($client, $_);
+    }
+  }
   $status->{client} = $client;
 }
 
