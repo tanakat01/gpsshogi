@@ -115,6 +115,15 @@ sub init_client ($) {
   $client->{pid} = open2($client->{reader}, $client->{writer}, $command)
     || die "command execution failed";
   write_line($client, "usi");
+  while (my $line = read_line($client)) {
+    last if ($line =~ /^usiok/);
+  }
+  # With gpsfish_{dev,minimal} some options are supposed to be set before "isready".
+  if ($config->{startup_usi}) {
+    foreach $_ (@startupusi) {
+      write_line($client, $_);
+    }
+  }
   write_line($client, "isready");
   while (my $line = read_line($client)) {
     $line =~ s/\r?\n$//;
@@ -122,11 +131,6 @@ sub init_client ($) {
     $config->{pawn_value} = $1
       if ($line =~ /^option name UsiOutputPawnValue type spin default ([0-9]+)/);
     last if ($line =~ /^readyok/);
-  }
-  if ($config->{startup_usi}) {
-    foreach $_ (@startupusi) {
-      write_line($client, $_);
-    }
   }
   $status->{client} = $client;
 }
