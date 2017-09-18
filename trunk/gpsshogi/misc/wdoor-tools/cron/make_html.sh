@@ -1,4 +1,5 @@
 #!/bin/sh -
+# % sudo apt install liburi-perl libyaml-tiny-perl libdate-calc-perl libtime-parsedate-perl
 umask 002
 today=`date "+%Y%m%d"`
 HOME=/home/shogi-server
