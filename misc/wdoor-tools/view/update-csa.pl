@@ -13,21 +13,6 @@ my $finished_fh;
 $finished_fh = new FileHandle "> finished.txt" || die "open $!";
 $finished_fh->autoflush(1);
 
-my $floodgate_rating_fh;
-$floodgate_rating_fh = new FileHandle "|$prepare_rating > floodgate-results.txt" || die "open $!";
-$floodgate_rating_fh->autoflush(1);
-
-my $others_rating_fh;
-$others_rating_fh = new FileHandle "|$prepare_rating > others-results.txt" || die "open $!";
-$others_rating_fh->autoflush(1);
-
-my $finished_store = "../tmp";
-mkdir $finished_store."/floodgate";
-mkdir $finished_store."/others";
-
-sub store_finished ($$) {
-}
-
 sub get_record_info ($$)
 {
     my ($dir, $record) = @_;
@@ -89,19 +74,8 @@ sub add_record_finished ($$$) {
 	    $record->{moves}, $record->{time}[0], $record->{time}[1],
 		$record->{result},
 		    $record->{reason};
-    my $dst = $finished_store;
-    if ($record->{game} =~ /floodgate-/) {
-	$dst .= "/floodgate";
-    } else {
-	$dst .= "/others";
-    }
-    system "cp", "$dir/".$record->{file}, $dst;
-    if ($record->{game} =~ /floodgate-/) {
-      print $floodgate_rating_fh $dst."/".$record->{file}."\n";
-    } else {
-      print $others_rating_fh $dst."/".$record->{file}."\n";
-    }
 }
+
 sub add_record ($$$) {
     my ($fh, $dir, $record) = @_;
     printf $fh "%s %s %s %d %d %d\n",
