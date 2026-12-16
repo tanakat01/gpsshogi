@@ -14,25 +14,23 @@
 <p>stockfishとの差分をなるべく小さくする方針で作成したため、稲庭将棋対策や高速に詰みを発見する機能(df-pn) 等はありません。</p>
 
 <div class="jumpmenu"><a href="#navigator">↑</a></div><h2 id="content_1_1">Executable for Microsoft Windows<a class="anchor_super" id="m31bb2ea" href="./#m31bb2ea" title="m31bb2ea" style="user-select:none;">†</a></h2>
-<p>see <a href="../%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89/#g022c609" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/index.php?%A5%C0%A5%A6%A5%F3%A5%ED%A1%BC%A5%C9#g022c609</a></p>
+<p><a href="../%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89/#g022c609" rel="nofollow">Download GPSFish for Windows</a></p>
 
 <div class="jumpmenu"><a href="#navigator">↑</a></div><h2 id="content_1_2">Source code<a class="anchor_super" id="m3fa7c68" href="./#m3fa7c68" title="m3fa7c68" style="user-select:none;">†</a></h2>
 <p>Available under GPL version 3.</p>
 <p>元のstockfish同様GPL version 3で公開します</p>
-<ul class="list1 list-indent1"><li>安定版 <a href="https://github.com/tanakat01/gpsfish/tree/gpsfish_dev" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/cgi-bin/viewvc.cgi/branches/gpsfish_dev/?root=gpsfish</a>
-<ul class="list2 list-indent1"><li>定跡をランダムに選ぶ、オプションを指定しなくても切れ負けの設定にも対応、など</li>
-<li>(こちらを使う場合は、以下の説明中のgpsfish/ のパスを gpsfish_dev/に読み替えてください)</li></ul></li>
-<li>2012年選手権使用版 <a href="https://github.com/tanakat01/gpsfish/tree/svn/trunk" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/cgi-bin/viewvc.cgi/trunk/gpsfish/?root=gpsfish</a>
+<ul class="list1 list-indent1"><li>安定版 <a href="https://github.com/tanakat01/gpsfish/tree/gpsfish_dev" rel="nofollow"><code>gpsfish_dev</code></a>
+<ul class="list2 list-indent1"><li>定跡をランダムに選ぶ、オプションを指定しなくても切れ負けの設定にも対応、など</li></ul></li>
+<li>2012年選手権使用版 <a href="https://github.com/tanakat01/gpsfish/tree/svn/trunk" rel="nofollow"><code>svn/trunk</code></a>
 <ul class="list2 list-indent1"><li>最善手と評価値を探す思考エンジンとしては使えますが、対局プログラムとしてはあまりテストされていません。</li></ul></li></ul>
 
 <div class="jumpmenu"><a href="#navigator">↑</a></div><h2 id="content_1_3">How te use<a class="anchor_super" id="j7ac0e3f" href="./#j7ac0e3f" title="j7ac0e3f" style="user-select:none;">†</a></h2>
 <ol class="list1 list-indent1"><li>Ubuntu precise または oneiric, quantal またはDebian wheezy を用意します (C++0xのlambdaを使っているので、コンパイルにはg++ 4.5以上が必要です。前述の環境であれば標準のg++が条件を満たします。なお、gpsfish_devであればg++ 4.4 でもコンパイルできるようになっていると思われますが、動作確認は各自でお願いします。開発者は普段は、<del>Debian squeeze上でソースコードからコンパイルしたg++-4.6.3を用いて作業していることが多いです</del> 2014年現在はDebian wheezyでg++4.7.2以降を使っています)</li>
 <li>libboost-all-dev, libbz2-dev等をインストールします
 <ul class="list2 list-indent1"><li>Suggested environment: Ubuntu (precice, oneiric, quantal), or Debian wheezy with g++ version 4.5 or higher, libboost-all-dev and libbz2-dev.</li></ul></li>
-<li><a href="https://github.com/tanakat01/osl" rel="nofollow">osl</a>, <a href="https://github.com/tanakat01/gpsshogi" rel="nofollow">gpsshogi</a>, gpsfish のソースコードをそれぞれダウンロードし、兄弟ディレクトリに配置します
-<ul class="list2 list-indent1"><li>ダウンロードのリンクは、左下の"Download GNU tarball" の部分です。revisionを指定してダウンロードする場合は、先に、左上の"Sticky Revision:"の右の空欄にrevision値をキーボードから入力して"Set"ボタンを押してください。</li>
-<li>なぜか二重にgzipがかかっているので gzip -d &lt; gpsfish-gpsfish.tar.gz|tar xvzf -  等と展開してください (2012年5月12日追記)</li>
-<li>Please click "Download GNU tarball" to get each source code of OSL (basic shogi library), GPSShogi (evaluation function data and others) and GPSFish, then extract them in a same directory.</li></ul></li>
+<li><a href="https://github.com/tanakat01/osl" rel="nofollow">osl</a>、<a href="https://github.com/tanakat01/gpsshogi" rel="nofollow">gpsshogi</a>、<a href="#m3fa7c68">gpsfish</a> のソースコードをダウンロードします。
+<ul class="list2 list-indent1"><li>GitHub で対象のブランチを開き、<strong>Code → Download ZIP</strong> を選びます。展開したディレクトリをそれぞれ <code>osl</code>、<code>gpsshogi</code>、<code>gpsfish</code> に変更し、同じ親ディレクトリに置きます。</li>
+<li>On GitHub, open the branch you want and choose <strong>Code → Download ZIP</strong>. Extract the archives, rename the folders to <code>osl</code>, <code>gpsshogi</code>, and <code>gpsfish</code>, and place them in the same parent directory.</li></ul></li>
 <li>gpsshogi のデータディレクトリをosl にリンクします.  Make link from osl/data to gpsshogi/data
 <pre>(cd osl; ln -s ../gpsshogi/data .)</pre></li>
 <li>oslをコンパイルします.  Compilation of OSL
