@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ダウンロード/過去の記録 | GPS将棋</title>
+<link rel="stylesheet" href="../../../assets/site.css">
+</head><body>
+<header id="navigator"><div class="wrapper bar">
+<a class="brand" href="../../../"><img src="../../../assets/gpsshogi.png" alt="">GPS将棋</a>
+<nav aria-label="主要ページ"><a href="../../../pages/">ページ一覧</a> <a href="../">ダウンロード</a> <a href="../../../../osl/">OpenShogiLib</a> <a href="https://github.com/tanakat01/gpsshogi">GitHub</a></nav></div></header>
+<main class="wrapper"><article><div class="wiki"><p><a href="../" class="link_page_passage" data-mtime="2014-04-12T00:55:39+00:00">ダウンロード</a></p>
+<h1 id="content_1_0">ダウンロード/過去の記録<a class="anchor_super" id="q8dc6f50" href="./#q8dc6f50" title="q8dc6f50" style="user-select:none;">†</a></h1>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_1">実行ファイル (Binary)<a class="anchor_super" id="ebe6450a" href="./#ebe6450a" title="ebe6450a" style="user-select:none;">†</a></h3>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_2">2010/09/12 (Sep 12th, 2010) r2410 (osl r4210)<a class="anchor_super" id="hcd3983f" href="./#hcd3983f" title="hcd3983f" style="user-select:none;">†</a></h4>
+<div class="ie5"><div class="table-scroll"><table class="style_table" cellspacing="1" border="0"><tbody><tr><td class="style_td" colspan="2"><span style="color:BLUE">Windows 32-bit インストーラー (プログラム・データ同梱) </span></td></tr>
+<tr><td class="style_td"><a href="../../../download/setup_gpsshogi_20100912.exe" rel="nofollow">setup_gpsshogi_20100912.exe</a></td><td class="style_td">da5e124ee11a270c1e8fa13ca936dbda</td></tr>
+</tbody></table></div></div>
+<p>主な変更点</p>
+<ul class="list1 list-indent1"><li>長時間の探索(1600=8/14や1800=9/16以上)の効率改善</li>
+<li>長時間の探索で、詰み探索を必要以上に行なっていた不具合を修正</li>
+<li>局面表のGC (ガーベジコレクション)を導入して、メモリが逼迫する状況でも多少は探索を続けられるように改善</li>
+<li>評価関数を微調整</li></ul>
+<p>参考NPS</p>
+<ul class="list1 list-indent1"><li>測定環境
+<ul class="list2 list-indent1"><li>A. Windows Vista: Core2Duo T9300 2.5GHz（32-bit 2コア）</li></ul></li>
+<li>実行方法
+<ul class="list2 list-indent1"><li>$ ./gpsshogi --benchmark-single</li></ul></li></ul>
+<div class="ie5"><div class="table-scroll"><table class="style_table" cellspacing="1" border="0"><tbody><tr><td class="style_td">環境</td><td class="style_td">OS</td><td class="style_td">Instruction Set</td><td class="style_td">SMP</td><td class="style_td">NPS</td></tr>
+<tr><td class="style_td">A</td><td class="style_td">Windows</td><td class="style_td">pentium4</td><td class="style_td">single</td><td class="style_td">83,434</td></tr>
+<tr><td class="style_td">A</td><td class="style_td">Windows</td><td class="style_td">pentium4</td><td class="style_td">smp</td><td class="style_td">136,177</td></tr>
+</tbody></table></div></div>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_3">2010/03/04 (Mar 4th, 2010) r2265 (osl r4116)<a class="anchor_super" id="jdd35946" href="./#jdd35946" title="jdd35946" style="user-select:none;">†</a></h4>
+<div class="ie5"><div class="table-scroll"><table class="style_table" cellspacing="1" border="0"><tbody><tr><td class="style_td" colspan="2"><span style="color:BLUE">Windows 32-bit インストーラー (プログラム・データ同梱) </span></td></tr>
+<tr><td class="style_td"><a href="../../../download/setup_gpsshogi_20100304.exe" rel="nofollow">setup_gpsshogi_20100304.exe</a></td><td class="style_td">32e1e7417c71b693f99c0b7996f69fd3</td></tr>
+</tbody></table></div></div>
+<p>主な変更点</p>
+<ul class="list1 list-indent1"><li>メモリアロケータをIntel TBBからboost::fast_pool_allocatorに変更 (Windows版のみ)</li>
+<li>gpsusiのオプション追加
+<ul class="list2 list-indent1"><li>MultiPVWidth 0 最善手以外も手順を表示(0は最善手のみ扱う、数値が大きいほど他の手も考慮するが遅くなる。検討用。)</li>
+<li>InputLogFile usiの入力をファイルに保存する (基本的にデバッグ用途。gpsusi同士の対戦では利用できない)</li>
+<li>ErrorLogFile? 標準エラー出力をファイルに保存する (基本的にデバッグ用途。gpsusi同士の対戦では利用できない)</li></ul></li>
+<li>usiモードでパスの表記を、resign (一応将棋所版プロトコルに登場する指手以外の文字列)から pass に変更</li>
+<li>評価関数を微調整</li></ul>
+<p>参考NPS</p>
+<ul class="list1 list-indent1"><li>測定環境
+<ul class="list2 list-indent1"><li>A. Windows Vista: Core2Duo T9300 2.5GHz（32-bit 2コア）</li></ul></li>
+<li>実行方法
+<ul class="list2 list-indent1"><li>$ ./gpsshogi --benchmark</li></ul></li></ul>
+<div class="ie5"><div class="table-scroll"><table class="style_table" cellspacing="1" border="0"><tbody><tr><td class="style_td">環境</td><td class="style_td">OS</td><td class="style_td">Instruction Set</td><td class="style_td">SMP</td><td class="style_td">NPS</td></tr>
+<tr><td class="style_td">A</td><td class="style_td">Windows</td><td class="style_td">pentium4</td><td class="style_td">single</td><td class="style_td">81,341</td></tr>
+<tr><td class="style_td">A</td><td class="style_td">Windows</td><td class="style_td">pentium4</td><td class="style_td">smp</td><td class="style_td">161,071</td></tr>
+</tbody></table></div></div>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_4">2009/12/05 (Dec 5th, 2009) r2181<a class="anchor_super" id="q122213f" href="./#q122213f" title="q122213f" style="user-select:none;">†</a></h4>
+<div class="ie5"><div class="table-scroll"><table class="style_table" cellspacing="1" border="0"><tbody><tr><td class="style_td" colspan="2"><span style="color:BLUE">Windows 32-bit インストーラー (プログラム・データ同梱) </span></td></tr>
+<tr><td class="style_td"><a href="../../../download/setup_gpsshogi_20091205.exe" rel="nofollow">setup_gpsshogi_20091205.exe</a></td><td class="style_td">9d0d716c705d3e355f2e7ee4f575c707</td></tr>
+</tbody></table></div></div>
+<p>主な変更点</p>
+<ul class="list1 list-indent1"><li>USI拡張プロトコルの詰将棋コマンドに対応 ただし、深さ256手までで、攻め方最短手順は実装されていない。並列動作。</li>
+<li>USIプロトコルのGUIから探索深さや並列度を指定可能に</li>
+<li>主に並列版のメモリの節約</li>
+<li>USIプロトコルを無視したponderに対応
+<ul class="list2 list-indent1"><li>相手の時間中の思考を有効にすると、表示なしで思考する</li>
+<li>ponderを行うとメモリを約二倍使うので注意</li></ul></li></ul>
+<p>参考NPS</p>
+<ul class="list1 list-indent1"><li>測定環境
+<ul class="list2 list-indent1"><li>A. Windows Vista: Core2Duo T9300 2.5GHz（32-bit 2コア）</li></ul></li>
+<li>実行方法
+<ul class="list2 list-indent1"><li>$ ./gpsshogi --benchmark</li></ul></li></ul>
+<div class="ie5"><div class="table-scroll"><table class="style_table" cellspacing="1" border="0"><tbody><tr><td class="style_td">環境</td><td class="style_td">OS</td><td class="style_td">CPU</td><td class="style_td">SMP</td><td class="style_td">NPS</td></tr>
+<tr><td class="style_td">A</td><td class="style_td">Windows</td><td class="style_td">pentium4</td><td class="style_td">single</td><td class="style_td">92,449</td></tr>
+<tr><td class="style_td">A</td><td class="style_td">Windows</td><td class="style_td">pentium4</td><td class="style_td">smp</td><td class="style_td">172,370</td></tr>
+</tbody></table></div></div>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_5">2009/09/23 (Sep 23rd, 2009) r2130 [released at Oct 3rd]<a class="anchor_super" id="o1757c29" href="./#o1757c29" title="o1757c29" style="user-select:none;">†</a></h4>
+<div class="ie5"><div class="table-scroll"><table class="style_table" cellspacing="1" border="0"><tbody><tr><td class="style_td" colspan="2"><span style="color:BLUE">Windows 32-bit インストーラー (プログラム・データ同梱) </span></td></tr>
+<tr><td class="style_td"><a href="../../../download/setup_gpsshogi_20090923.exe" rel="nofollow">setup_gpsshogi_20090923.exe</a></td><td class="style_td">0fae42b5be26a1c6fde9bcf85248e75a</td></tr>
+<tr><td class="style_td" colspan="2"><span style="color:BLUE">データファイル (マニュアルインストール用。各環境共通) </span></td></tr>
+<tr><td class="style_td"><a href="../../../download/gpsshogi-data_20090923.zip" rel="nofollow">gpsshogi-data_20090923.zip</a></td><td class="style_td">49a0c03c812ea02fc6338b860a657a80</td></tr>
+<tr><td class="style_td" colspan="2"><span style="color:BLUE">Linux 32-bit バイナリ (Viewer付き) </span></td></tr>
+<tr><td class="style_td"><a href="../../../download/gpsshogi-bin-single-linux-pentium4_20090923.zip" rel="nofollow">gpsshogi-bin-single-linux-pentium4_20090923.zip</a></td><td class="style_td">5b40228fe0d93ed8736385c8400bb241</td></tr>
+<tr><td class="style_td"><a href="../../../download/gpsshogi-bin-smp-linux-pentium4_20090923.zip" rel="nofollow">gpsshogi-bin-smp-linux-pentium4_20090923.zip</a></td><td class="style_td">9c3c502d1519de2779dc473b54e5ddd6</td></tr>
+<tr><td class="style_td" colspan="2"><span style="color:BLUE">Linux 64-bit バイナリ (Viewer付き) </span></td></tr>
+<tr><td class="style_td"><a href="../../../download/gpsshogi-bin-single-linux-amd64_20090923.zip" rel="nofollow">gpsshogi-bin-single-linux-amd64_20090923.zip</a></td><td class="style_td">33885ce0afff2118ca353ba14bc1aa41</td></tr>
+<tr><td class="style_td"><a href="../../../download/gpsshogi-bin-smp-linux-amd64_20090923.zip" rel="nofollow">gpsshogi-bin-smp-linux-amd64_20090923.zip</a></td><td class="style_td">8f6c01737f278cddcb118b187ce5fc7f</td></tr>
+<tr><td class="style_td" colspan="2"><span style="color:BLUE">MacOSX 10.6.1 Snow Leopard (64-bit) バイナリ </span></td></tr>
+<tr><td class="style_td"><a href="../../../download/gpsshogi-bin-single-mac-core2_20090923.zip" rel="nofollow">gpsshogi-bin-single-mac-core2_20090923.zip</a></td><td class="style_td">1070741c1c97400abb737ff805fb053d</td></tr>
+<tr><td class="style_td"><a href="../../../download/gpsshogi-bin-smp-mac-core2_20090923.zip" rel="nofollow">gpsshogi-bin-smp-mac-core2_20090923.zip</a></td><td class="style_td">c5d418f2ac06e0ede60a891411c987c9</td></tr>
+</tbody></table></div></div>
+<p>主な変更点</p>
+<ul class="list1 list-indent1"><li>形勢判断の微調整, 詰み探索等での様々な細かいbugの修正</li>
+<li>読み筋中の詰み探索を強化して簡単な頓死は避ける</li>
+<li>Linux以外にも、Microsoft Windows, MacOSX でも、使用メモリの監視を行う。
+<ul class="list2 list-indent1"><li>ノード数制限を無視し、{時間、深さ、メモリ使用量}のいずれかが限界に達するまで考えつづける</li>
+<li>gpsusi は、GUIから指定されたハッシュの大きさに従う =&gt; 大きな指定の方が深く読める (対局に不具合が生じるため300MB以下に指定しても無視され、300MBに設定される)</li>
+<li>指定された秒数考えない時はハッシュの大きさの指定を増やしてください</li></ul></li>
+<li>Microsoft Windows 環境での並列動作改善 (Intel Threading Building Blocksのtbbmallocを利用)</li>
+<li>gpsshogiの細かいオプション追加 --sleep-at-exit, --node-count-hard-limit (ノード数指定で対局), --eval-randomness (主に合議向けに形勢判断に乱数を加える)</li>
+<li>ソースコードをUTF-8に変更</li></ul>
+<p>参考NPS</p>
+<ul class="list1 list-indent1"><li>測定環境
+<ul class="list2 list-indent1"><li>A. Windows Vista: Core2Duo T9300 2.5GHz（32-bit 2コア）</li>
+<li>A'. Linux pentium4: Core2Duo T9300 2.5GHz（32-bit 2コア）上のVMWare (Debian)</li>
+<li>B. Linux amd64: AMD Athron 64 X2 4200+ (2.2GHz) Debian</li>
+<li>C. Mac core2: Mac Book Core2Duo 2GHz (MacOSX 10.6.1)</li></ul></li>
+<li>実行方法
+<ul class="list2 list-indent1"><li>$ ./gpsshogi --benchmark
+<ul class="list3 list-indent1"><li>以前指定が必要だった-e testは、現在はデフォルト設定です。</li></ul></li></ul></li></ul>
+<div class="ie5"><div class="table-scroll"><table class="style_table" cellspacing="1" border="0"><tbody><tr><td class="style_td">環境</td><td class="style_td">OS</td><td class="style_td">CPU</td><td class="style_td">SMP</td><td class="style_td">NPS</td></tr>
+<tr><td class="style_td">B</td><td class="style_td">Linux</td><td class="style_td">amd64</td><td class="style_td">single</td><td class="style_td">76,366</td></tr>
+<tr><td class="style_td">B</td><td class="style_td">Linux</td><td class="style_td">amd64</td><td class="style_td">smp</td><td class="style_td">152,283</td></tr>
+<tr><td class="style_td">A'</td><td class="style_td">Linux</td><td class="style_td">pentium4</td><td class="style_td">single</td><td class="style_td">94,996</td></tr>
+<tr><td class="style_td">A'</td><td class="style_td">Linux</td><td class="style_td">pentium4</td><td class="style_td">smp</td><td class="style_td">168,785</td></tr>
+<tr><td class="style_td">A</td><td class="style_td">Windows</td><td class="style_td">pentium4</td><td class="style_td">single</td><td class="style_td">93,686</td></tr>
+<tr><td class="style_td">A</td><td class="style_td">Windows</td><td class="style_td">pentium4</td><td class="style_td">smp</td><td class="style_td">164,830</td></tr>
+<tr><td class="style_td">C</td><td class="style_td">Mac</td><td class="style_td">core2</td><td class="style_td">single</td><td class="style_td">98,597</td></tr>
+<tr><td class="style_td">C</td><td class="style_td">Mac</td><td class="style_td">core2</td><td class="style_td">smp</td><td class="style_td">169,534</td></tr>
+</tbody></table></div></div>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_6">2009/06/24 (June 24th, 2009)<a class="anchor_super" id="f6c74694" href="./#f6c74694" title="f6c74694" style="user-select:none;">†</a></h4>
+<ul class="list1 list-indent1"><li><a href="../../../download/gpsshogi-data_20090624.zip" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/gpsshogi-data_20090624.zip</a></li>
+<li><a href="../../../download/gpsshogi-bin-single-linux-amd64_20090624.zip" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/gpsshogi-bin-single-linux-amd64_20090624.zip</a></li>
+<li><a href="../../../download/gpsshogi-bin-smp-linux-amd64_20090624.zip" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/gpsshogi-bin-smp-linux-amd64_20090624.zip</a></li></ul>
+<p>主な変更点</p>
+<ul class="list1 list-indent1"><li>(linux版のみ) gpsshogi_viewerというGUIを追加 (要qt) <a href="../../%E4%BD%BF%E3%81%84%E6%96%B9/viewer/" class="link_page_passage" data-mtime="2014-04-13T11:07:33+00:00">使い方/viewer</a></li>
+<li>並列版での詰探索の不具合修正</li>
+<li>自身のメモリ使用量が分かる環境(linux版では/proc/self/statm)では、ノード数制限を無視し、{時間、深さ、メモリ使用量}のいずれかが限界に達するまで考えつづける
+<ul class="list2 list-indent1"><li>GUIから指定されたハッシュの大きさに従うようになったため、defaultの32Mバイトだとすぐに使い尽くして(早指しだったり投了したり)不安定になります。200MB以上が目安で、増やしただけ長考できます。とはいえ物理メモリの8-9割程度までが無難です。</li></ul></li>
+<li>LANG=ja_JP.eucJP 等で起動すると、読み筋を「△５八銀成」等日本語で表記 (端末の環境をeucに揃えておく必要あり)</li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_7">2009/05/26 (May 26th, 2009)<a class="anchor_super" id="hd14a15e" href="./#hd14a15e" title="hd14a15e" style="user-select:none;">†</a></h4>
+<p>インストーラーを作成しましたので、こちらをご利用いただくのが便利です。single版とSMP版の両方がC:\Program Files\gpsshogi にインストールされます。インストール後、適切な方をご使用ください。(GUIはインストールされません。各自別途インストールしていただく必要があります。)</p>
+<div class="ie5"><div class="table-scroll"><table class="style_table" cellspacing="1" border="0"><thead><tr><td class="style_td">32-bit Windows用</td><td class="style_td">md5sum</td></tr>
+</thead><tbody><tr><td class="style_td" colspan="2">インストーラー</td></tr>
+<tr><td class="style_td"><a href="../../../download/setup_gpsshogi_20090526.exe" rel="nofollow">setup_gpsshogi_20090526.exe</a></td><td class="style_td">7759ce91cc220b8ebea601dc957d4b55</td></tr>
+<tr><td class="style_td" colspan="2">以下、マニュアルインストール用です</td></tr>
+<tr><td class="style_td" colspan="2">データファイル</td></tr>
+<tr><td class="style_td"><a href="../../../download/gpsshogi-data_20090526.zip" rel="nofollow">gpsshogi-data_20090526.zip</a></td><td class="style_td">053a6427a1725dd164125f876ca45c35</td></tr>
+<tr><td class="style_td" colspan="2">バイナリ</td></tr>
+<tr><td class="style_td"><a href="../../../download/gpsshogi-bin-single-windows-pentium4_20090526.zip" rel="nofollow">gpsshogi-bin-single-windows-pentium4_20090526.zip</a></td><td class="style_td">a234bd58f8396efebba494d35fe9b302</td></tr>
+<tr><td class="style_td"><a href="../../../download/gpsshogi-bin-smp-windows-pentium4_20090526.zip" rel="nofollow">gpsshogi-bin-smp-windows-pentium4_20090526.zip</a></td><td class="style_td">4df4b8504cdc4ad788e31ff75096238c</td></tr>
+</tbody></table></div></div>
+<p>以前のバージョンをお使いのかたは、削除してからインストールされるとよいでしょう。</p>
+<ul class="list1 list-indent1"><li>データファイル, バイナリファイル</li>
+<li>OSL_HOME環境変数
+の削除が必要です。</li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_8">2009/05/17 (May 17th, 2009)<a class="anchor_super" id="sab117ef" href="./#sab117ef" title="sab117ef" style="user-select:none;">†</a></h4>
+<p>5/18 Windows版はXPで動作しないことが分かりました。現在調査中ですが、修正後改めて公開しようと思います。早速試して頂いたかたに感謝いたします。</p>
+<ul class="list1 list-indent1"><li><a href="../../../download/gpsshogi-data_20090517.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/gpsshogi-data_20090517.tar.gz</a></li>
+<li><a href="../../../download/gpsshogi-bin-single-linux-pentium4_20090517.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/gpsshogi-bin-single-linux-pentium4_20090517.tar.gz</a></li>
+<li><a href="../../../download/gpsshogi-bin-smp-linux-pentium4_20090517.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/gpsshogi-bin-smp-linux-pentium4_20090517.tar.gz</a></li></ul>
+<p>2009/05/06のLinux Pentium4 SMP版に不具合がありましたので（SMPが有効ではありませんでした）、こちらをどうぞ。</p>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_9">2009/05/06 (May 6th, 2009)<a class="anchor_super" id="n1444ab8" href="./#n1444ab8" title="n1444ab8" style="user-select:none;">†</a></h4>
+<ul class="list1 list-indent1"><li><a href="../../../download/gpsshogi-data_20090506.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/gpsshogi-data_20090506.tar.gz</a></li>
+<li><a href="../../../download/gpsshogi-bin-single-linux-amd64_20090506.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/gpsshogi-bin-single-linux-amd64_20090506.tar.gz</a></li>
+<li><a href="../../../download/gpsshogi-bin-single-linux-pentium4_20090506.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/gpsshogi-bin-single-linux-pentium4_20090506.tar.gz</a></li>
+<li><a href="../../../download/gpsshogi-bin-smp-linux-amd64_20090506.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/gpsshogi-bin-smp-linux-amd64_20090506.tar.gz</a></li>
+<li><del> <a href="../../../download/gpsshogi-bin-smp-linux-pentium4_20090506.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/gpsshogi-bin-smp-linux-pentium4_20090506.tar.gz</a> </del></li></ul>
+<p>amd64が64-bit版、pentium4が32-bit版です。</p>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_10">パフォーマンスについて<a class="anchor_super" id="m829871f" href="./#m829871f" title="m829871f" style="user-select:none;">†</a></h3>
+<p>2009/05/17日版のソースコードは、大きな変更はありませんが、2009年5月の選手権当時より多少開発が進んでいます。</p>
+<p>選手権で使用したバイナリは、ここで配布されているバイナリとは違い、プロファイルを利用した最適化をするなど、時間をかけてコンパイルされました。そのため、Linux配布版は、NPS値にして、選手権版よりも20%程度遅くなっています。さらに、Windows配布版では、一部最適化を抑制するなどしてコンパイルされていますので、Linux配布版よりも遅くなっているはずです（同一のマシン環境がないため数字での比較はできておりません）。</p>
+<p>参考NPS値をあげます。
+Core2Duo T9300 2.5GHz（32-bit 2コア）のノートPC上で実験しました。
+Windows VistaがホストOS。 その上で、VMWareのLinuxがゲストOSとして動いています。</p>
+<p>ベンチマーク方法</p>
+<p>バイナリ内部に記録されている局面に対して、次の手を探索する速度を見るものです。30秒ほどかかります。さまざまな情報が出力されますが、nodes/secの値を見ます。</p>
+<pre>./gpsshogi.exe -v -e test --benchmark</pre>
+<p>SMP版では、-Nによりコア数を指定できます。デフォルトはマシン上の全コアです。</p>
+<pre>./gpsshogi.exe -v -e test --benchmark -N 2</pre>
+<p>なお、"-e test"は、名前に反して重要で、学習による新しい評価関数を使用するモードです。</p>
+<ul class="list1 list-indent1"><li>Windows版
+<ul class="list2 list-indent1"><li>single版 95,717 nodes/sec</li>
+<li>SMP版 158,735 nodes/sec</li></ul></li></ul>
+<ul class="list1 list-indent1"><li>Linux版
+<ul class="list2 list-indent1"><li>single版 98,901 nodes/sec</li>
+<li>SMP版
+<ul class="list3 list-indent1"><li>1コア使用 108,472 nodes/sec</li>
+<li>2コア使用 175,914 nodes/sec</li></ul></li></ul></li></ul>
+<ul class="list1 list-indent1"><li>選手権仕様のビルド
+<ul class="list2 list-indent1"><li>2コア使用 218,690 nodes/sec</li></ul></li></ul>
+<ul class="list1 list-indent1"><li>上記ノートPCとは関係ありませんし、上記ベンチマークの結果でもないのですが、参考までに。
+<ul class="list2 list-indent1"><li>Floodgateで動いてるgps_l（1コア） 10万NPS程度</li>
+<li>選手権マシン 120万-190万NPS程度（局面によって異なります）（8コア。選手権仕様のビルド）</li></ul></li></ul>
+<p>NPS値の注意：</p>
+<ul class="list1 list-indent1"><li>GPS将棋が計測するNPS値には、詰将棋による局面も含まれます。他の将棋プログラムのNPS値とは意味合いが異なると思いますので、比較できません。</li>
+<li>特にSMP上では、NPS値が2倍になったからといって、&lt;強さ&gt;が2倍になるわけではありません。
+<ul class="list2 list-indent1"><li>特に現時点のGPS将棋の場合では、逐次版と並列版で詰将棋の振る舞いやノード数が異なります</li></ul></li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_11">ソースコード (Source)<a class="anchor_super" id="g912e243" href="./#g912e243" title="g912e243" style="user-select:none;">†</a></h3>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_12">2010/09/12 (Sep 12th, 2010) r2410 Windows版<a class="anchor_super" id="t2ca316a" href="./#t2ca316a" title="t2ca316a" style="user-select:none;">†</a></h4>
+<ul class="list1 list-indent1"><li><a href="../../../download/osl-source_20100912.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/osl-source_20100912.tar.gz</a></li>
+<li><a href="../../../download/gpsshogi-source_20100912.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/gpsshogi-source_20100912.tar.gz</a></li>
+<li><a href="../../../download/others/boost_1_40_0.tar.bz2" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/others/boost_1_40_0.tar.bz2</a></li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_13">2010/03/04 (Thu 4th, 2010) r2265 Windows版<a class="anchor_super" id="ccf5e64b" href="./#ccf5e64b" title="ccf5e64b" style="user-select:none;">†</a></h4>
+<ul class="list1 list-indent1"><li><a href="../../../download/osl-source_20100304.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/osl-source_20100304.tar.gz</a></li>
+<li><a href="../../../download/gpsshogi-source_20100304.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/gpsshogi-source_20100304.tar.gz</a></li>
+<li><a href="../../../download/others/boost_1_40_0.tar.bz2" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/others/boost_1_40_0.tar.bz2</a></li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_14">2009/12/05 (Dec 5th, 2009)<a class="anchor_super" id="p1243b34" href="./#p1243b34" title="p1243b34" style="user-select:none;">†</a></h4>
+<ul class="list1 list-indent1"><li><a href="../../../download/osl-source_20091205.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/osl-source_20091205.tar.gz</a></li>
+<li><a href="../../../download/gpsshogi-source_20091205.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/gpsshogi-source_20091205.tar.gz</a></li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_15">2009/09/22 (September 23th, 2009)<a class="anchor_super" id="f8e2613c" href="./#f8e2613c" title="f8e2613c" style="user-select:none;">†</a></h4>
+<ul class="list1 list-indent1"><li><a href="../../../download/osl-source_20090923.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/osl-source_20090923.tar.gz</a></li>
+<li><a href="../../../download/gpsshogi-source_20090923.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/gpsshogi-source_20090923.tar.gz</a></li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_16">2009/06/24 (June 24th, 2009)<a class="anchor_super" id="g9e50abc" href="./#g9e50abc" title="g9e50abc" style="user-select:none;">†</a></h4>
+<ul class="list1 list-indent1"><li><a href="../../../download/osl-source_20090624.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/osl-source_20090624.tar.gz</a></li>
+<li><a href="../../../download/gpsshogi-source_20090624.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/gpsshogi-source_20090624.tar.gz</a>
+</li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_17">2009/05/26 (May 26th, 2009)<a class="anchor_super" id="y7fa1ac3" href="./#y7fa1ac3" title="y7fa1ac3" style="user-select:none;">†</a></h4>
+<ul class="list1 list-indent1"><li><a href="../../../download/osl-source_20090526.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/osl-source_20090526.tar.gz</a></li>
+<li><a href="../../../download/gpsshogi-source_20090526.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/gpsshogi-source_20090526.tar.gz</a></li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_18">2009/05/17 (May 17th, 2009)<a class="anchor_super" id="j6c9c23c" href="./#j6c9c23c" title="j6c9c23c" style="user-select:none;">†</a></h4>
+<ul class="list1 list-indent1"><li><a href="../../../download/osl-source_20090517.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/osl-source_20090517.tar.gz</a></li>
+<li><a href="../../../download/gpsshogi-source_20090517.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/gpsshogi-source_20090517.tar.gz</a></li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_19">2009/05/06 (May 6th, 2009)<a class="anchor_super" id="a97ad7b4" href="./#a97ad7b4" title="a97ad7b4" style="user-select:none;">†</a></h4>
+<ul class="list1 list-indent1"><li><a href="../../../download/osl-source_20090506.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/osl-source_20090506.tar.gz</a></li>
+<li><a href="../../../download/gpsshogi-source_20090506.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/gpsshogi-source_20090506.tar.gz</a></li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_20">2009/12/05版以前の依存ライブラリ<a class="anchor_super" id="mc41ea76" href="./#mc41ea76" title="mc41ea76" style="user-select:none;">†</a></h4>
+<ul class="list1 list-indent1"><li><a href="../../../download/others/boost1.35_1.35.0.orig.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/others/boost1.35_1.35.0.orig.tar.gz</a></li>
+<li><a href="https://github.com/tanakat01/gpsshogi/releases/download/pukiwiki-archive/qt4-x11_4.4.3.orig.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/others/qt4-x11_4.4.3.orig.tar.gz</a></li>
+<li><a href="../../../download/others/tbb22_20090809oss_src.tgz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/others/tbb22_20090809oss_src.tgz</a></li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_21">依存ライブラリ<a class="anchor_super" id="mc41ea76" href="./#mc41ea76" title="mc41ea76" style="user-select:none;">†</a></h4>
+<ul class="list1 list-indent1"><li><a href="../../../download/others/boost1.35_1.35.0.orig.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/others/boost1.35_1.35.0.orig.tar.gz</a></li>
+<li><a href="https://github.com/tanakat01/gpsshogi/releases/download/pukiwiki-archive/qt4-x11_4.4.3.orig.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/others/qt4-x11_4.4.3.orig.tar.gz</a></li>
+<li><a href="../../../download/others/tbb22_20090809oss_src.tgz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/others/tbb22_20090809oss_src.tgz</a></li></ul>
+</div>
+
+</article></main><footer><div class="wrapper">最終更新 <time datetime="2012-07-08">2012-07-08</time></div></footer>
+</body></html>

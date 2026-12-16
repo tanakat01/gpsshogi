@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自己対戦 | GPS将棋</title>
+<link rel="stylesheet" href="../../assets/site.css">
+</head><body>
+<header id="navigator"><div class="wrapper bar">
+<a class="brand" href="../../"><img src="../../assets/gpsshogi.png" alt="">GPS将棋</a>
+<nav aria-label="主要ページ"><a href="../../pages/">ページ一覧</a> <a href="../%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89/">ダウンロード</a> <a href="../../../osl/">OpenShogiLib</a> <a href="https://github.com/tanakat01/gpsshogi">GitHub</a></nav></div></header>
+<main class="wrapper"><article><div class="wiki"><h1 id="content_1_0">自己対戦</h1>
+<p>パラメータを変えた gpsshogi 同士で対戦させることができます。</p>
+<ul class="list1 list-indent1"><li>二つのプログラムを別のマシンで起動可</li>
+<li>棋譜を指定して途中まで進めることができる
+などの特徴があります。</li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_1">準備</h3>
+<ul class="list1 list-indent1"><li>gpsshogi をコンパイルしておく</li>
+<li>ディレクトリを作っておく</li>
+<li>設定ファイルを作る
+<ul class="list2 list-indent1"><li>名前はconfig とする</li>
+<li>中身を作る (sample/self_play/config.sample参照)</li></ul></li></ul>
+<pre>server: wdoor.c.u-tokyo.ac.jp
+port: 4081
+gamename: auto0
+timeleft: 1500
+player0: gps0_debug_300
+player0_command: ~/gpsshogi/bin/gpsshogi -x -c -l 300
+player1: gps1_debug_400
+player1_command: ~/gpsshogi/bin/gpsshogi -x -c -l 400
+record_list: 0-5, 7
+record_file: 絶対パスでキセンファイル名を指定</pre>
+<ul class="list2 list-indent2"><li>player0と1の名前は変える</li>
+<li>gamenameは他と重ならないようにしておく</li>
+<li>record_file には開始すべき局面が入っているキセンファイルを指定する</li>
+<li>record_list で棋譜番号をコンマ区切りで指定する。ハイフンで連番の指定が可能。</li>
+<li>-x オプションは評価値と読み筋をサーバに送るため (wdoor専用)。</li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_2">実行</h3>
+<p>(設定ファイルのあるディレクトリで)</p>
+<ul class="list1 list-indent1"><li>player0を起動
+<pre>perl -Ipath/to/gpsshogi/bin path/to/gpsshogi/sample/self_play/self_play.pl 0</pre></li>
+<li>player1を起動
+<pre>perl -Ipath/to/gpsshogi/bin path/to/gpsshogi/sample/self_play/self_play.pl 1</pre></li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_3">集計</h3>
+<ul class="list1 list-indent1"><li>勝敗の集計は一晩たつとwdoorがやってくれるはず:-)</li>
+<li>棋譜は、configを置いたディレクトリの下の 0, 1 のサブディレクトリに棋譜番号毎に保存される</li></ul>
+</div>
+
+</article></main><footer><div class="wrapper">最終更新 <time datetime="2007-04-07">2007-04-07</time></div></footer>
+</body></html>

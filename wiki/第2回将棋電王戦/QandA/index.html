@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第2回将棋電王戦/QandA | GPS将棋</title>
+<link rel="stylesheet" href="../../../assets/site.css">
+</head><body>
+<header id="navigator"><div class="wrapper bar">
+<a class="brand" href="../../../"><img src="../../../assets/gpsshogi.png" alt="">GPS将棋</a>
+<nav aria-label="主要ページ"><a href="../../../pages/">ページ一覧</a> <a href="../../%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89/">ダウンロード</a> <a href="../../../../osl/">OpenShogiLib</a> <a href="https://github.com/tanakat01/gpsshogi">GitHub</a></nav></div></header>
+<main class="wrapper"><article><h1>第2回将棋電王戦/QandA</h1><div class="wiki"><p><a href="../" class="link_page_passage" data-mtime="2013-04-24T01:00:55+00:00">第2回将棋電王戦</a></p>
+<h2 id="content_1_0">QA<a class="anchor_super" id="sd19d8b0" href="./#sd19d8b0" title="sd19d8b0" style="user-select:none;">†</a></h2>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_1">GPS将棋の名前の由来<a class="anchor_super" id="v1068898" href="./#v1068898" title="v1068898" style="user-select:none;">†</a></h3>
+<p>GPS将棋は，東京大学総合文化研究科の田中哲朗研究室，金子知適研究室が中心のゼミのメンバーを母体に有志が集まって (現在6名) 開発している．
+そのゼミの名前のGPS (Game Programming Seminar) がプログラム名の由来となっている。</p>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_2">使用予定ハードウェア<a class="anchor_super" id="j5b6d3a6" href="./#j5b6d3a6" title="j5b6d3a6" style="user-select:none;">†</a></h3>
+<p>東京大学駒場キャンパスにある計算機を用いてリモート参加する．
+メインは，東京大学情報基盤センターの教育用計算機システムの学生用端末 (iMac: Intel Core i5 2.5GHz 4core, 4GB) 667台 (予定) である．
+他に数台のサーバやデスクトップPCも加える予定．</p>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_3">良い点<a class="anchor_super" id="w93e5ea0" href="./#w93e5ea0" title="w93e5ea0" style="user-select:none;">†</a></h4>
+<p>数百台の計算機を繋いだ大規模クラスタで将棋プログラムを動かすことが最大の特徴である．
+これによって広く，深く読むことができるので，数手で崩れるような悪手を避けられると期待される．
+1秒間の探索局面数は今回の構成では2億局面を超える予定であり，この数値は1997年に世界チャンピオンを破ったチェスコンピュータ Deep Blue にも並ぶ．
+プログラム内部では，利きや挟撃などの将棋の考え方を広く取り入れた形勢判断と，高速に詰みを見つける専用の探索を持つことが強みである．</p>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_4">苦労<a class="anchor_super" id="m23dea05" href="./#m23dea05" title="m23dea05" style="user-select:none;">†</a></h4>
+<p>数百台の計算機クラスタを用いる場合は，一般的に故障の心配が常にあり，また正常であっても準備の手間は一台の場合とは比べ物にならない．
+たとえば人手で電源を入れて回ると，1時間半かかる(*)．
+将棋プログラムを動かすうえでも，通信相手の機器が突然故障するなどの状況も想定して対処法をあらかじめ準備しておく必要があり，プログラムが複雑になるという難点がある．
+さらに，GPS将棋が使用する予定の計算機群は普段は学生の教育に用いられる機器であり，準備やテストのほとんどは実機では行えないところも苦労が大きい．</p>
+<p>(*)背景: 自動起動の仕組みは複雑で様々な理由で失敗しうるため，対局に影響させないためには失敗しても人手で対処可能なように予定を立てる必要がある．</p>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_5">気持ち<a class="anchor_super" id="c4f7b912" href="./#c4f7b912" title="c4f7b912" style="user-select:none;">†</a></h3>
+<p>6年ぶりの現役プロ棋士の方々とコンピュータ将棋の対局が実現することを大変嬉しく思う。出場チームの一員としては、鑑賞に堪える棋譜を残せるようしっかり準備したいと考えている。
+コンピュータ将棋プログラムは様々な開発者の貢献や研究の公開によって進歩してきた。今回の対局はこれまでの進歩を問われる場とも位置づけられるので、しっかり準備したい。</p>
+<p>コンピュータプログラムとプロ棋士の対局を一局でも多く残すことが未来への財産になると考えているので，5対5の対局が実施されることは意義深いことと感じた．GPS将棋は2011年の世界コンピュータ将棋選手権では6位だったが，2012年の世界コンピュータ将棋選手権で優勝し，結果としてプロ棋士と対局する貴重な機会を得られて光栄である．</p>
+<p>twitterで公開しているGPS将棋の指手を最近は将棋世界でも取り上げていただいているようで，研究者としてはコンピュータ将棋の強さに期待したい．</p>
+<p>勝敗とは別に、鑑賞に堪える棋譜を残せたら良い。</p>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_6">最近の改良と準備<a class="anchor_super" id="d33f9265" href="./#d33f9265" title="d33f9265" style="user-select:none;">†</a></h3>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_7">いつも通りの改良<a class="anchor_super" id="je6e08b3" href="./#je6e08b3" title="je6e08b3" style="user-select:none;">†</a></h4>
+<p>評価関数(形勢判断)と探索(先を読む深さと広さ)</p>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_8">特に気にかけていること<a class="anchor_super" id="b8b2dc29" href="./#b8b2dc29" title="b8b2dc29" style="user-select:none;">†</a></h4>
+<p>頑健さ:
+通信エラーで対局中断となれば大きな迷惑となる。機器の故障などがあっても対局に影響が生じないように、様々な障害のパターンを予想して事前に準備をする必要がある。なるべく頑張りたい。実際の計算機クラスタを使える機会は限られるので、小規模な実験を重ねるなどの必要があり、準備の難しさがある。</p>
+<p>定跡:
+定跡の暗記具合で勝負が決まるような展開よりは、「コンピュータ将棋が未知の局面でどれだけ良い/悪くない手を指せるか」が分かるような展開のほうが面白いのではないかと思う。一方で、あまりに早く乱暴に定跡を外れると、楽しみが減ってしまうかもしれない。具体的な調整は、これから試行錯誤したい。</p>
+<p>三浦八段を意識した対策:
+対局者にあわせた形勢判断の自動的な微調整などができれば興味深いが、今のところ実用には難しいと考えている。</p>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_9">研究の応用?<a class="anchor_super" id="db151f7a" href="./#db151f7a" title="db151f7a" style="user-select:none;">†</a></h3>
+<p>未来に関しては、将棋プログラムが学んだ内容を人間の言葉で表現出来るかどうか興味深い。それができれば、感想戦や解説などができるようになり、コンピュータと人間の関係が広がる。</p>
+<p>将棋プログラムは、熟達者の棋譜から形勢判断を学んで強くなったが、今のところそれは何百万個の数値列なので、人間には理解が難しい。</p>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_10">Q. 将棋プログラムの研究は将棋などのゲーム以外の分野にも応用できるか？<a class="anchor_super" id="ofad9a8a" href="./#ofad9a8a" title="ofad9a8a" style="user-select:none;">†</a></h4>
+<p><a href="http://high-school.c.u-tokyo.ac.jp/qa/QA2011w/A12_1.html" rel="nofollow">http://high-school.c.u-tokyo.ac.jp/qa/QA2011w/A12_1.html</a></p>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_11">(補足)<a class="anchor_super" id="z923db6e" href="./#z923db6e" title="z923db6e" style="user-select:none;">†</a></h4>
+<p>コンピュータに関するの研究の一つの柱は、コンピュータが役に立つ場面を増やしていくことにある。コンピュータの能力は、答えがはっきり決まった課題(例: 電卓、単語検索)で特に発揮されるが、応用のためには、はっきりした答えが分からない時にも悪くない選択をできることが重要である。ゲーム研究もその一つで、将棋でも(詰みが見つかった後を除けば)勝敗を読み切れない状況で、何らかの判断で指す必要がある。実際に、コンピュータの判断力は、熟達者の棋譜から学ぶという機械学習技術の発展とともに向上してきた。</p>
+<p>しかし現在のコンピュータの学習方法は人間が考える将棋の概念とは対応がとれていないので、コンピュータは感想戦や解説といったような言葉によるコミュニケーションが今のところできない。情報通信技術の発展に伴い社会におけるコンピュータと人間の関係の模索が続くなかで、将棋においてコンピュータと人間が指手だけでなく言葉や概念を共有できるようになるかどうかは今後の興味深い視点の一つと思われる。</p>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_12">第3回電王戦に出場しなかったのはなぜですか?<a class="anchor_super" id="w51c7df3" href="./#w51c7df3" title="w51c7df3" style="user-select:none;">†</a></h3>
+<p>(第3回電王戦のルールに対応させるなどの)準備時間が取れなかったため、見送りました。</p>
+</div>
+
+</article></main><footer><div class="wrapper">最終更新 <time datetime="2014-04-25">2014-04-25</time></div></footer>
+</body></html>

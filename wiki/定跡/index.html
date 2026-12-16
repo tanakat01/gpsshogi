@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>定跡 | GPS将棋</title>
+<link rel="stylesheet" href="../../assets/site.css">
+</head><body>
+<header><div class="wrapper bar">
+<a class="brand" href="../../"><img src="../../assets/gpsshogi.png" alt="">GPS将棋</a>
+<nav aria-label="主要ページ"><a href="../../pages/">ページ一覧</a> <a href="../%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89/">ダウンロード</a> <a href="../../../osl/">OpenShogiLib</a> <a href="https://github.com/tanakat01/gpsshogi">GitHub</a></nav></div></header>
+<main class="wrapper"><article><h1>定跡</h1><div class="wiki"><p>現時点で、定跡のフォーマットは三つあります。</p>
+<ul class="list1 list-indent1"><li>旧フォーマット (<a href="../../../osl/osl/doc/html/search.html?query=WinCountBook" title="Doxygen:WinCountBook" rel="nofollow">Doxygen:WinCountBook</a>)</li>
+<li>新フォーマット (<a href="../../../osl/osl/doc/html/search.html?query=WeightedBook" title="Doxygen:WeightedBook" rel="nofollow">Doxygen:WeightedBook</a>)</li>
+<li>編集用フォーマット</li></ul>
+<p>旧フォーマットから新フォーマットへの変換には、osl/sample/convert を使います。
+新フォーマットと編集用フォーマット間の変換には gpsshogi/sample/opening/convert を使います。</p>
+<p>編集用フォーマットは DBM 形式のため、convert のビルドには qdbm が必要です。QDBM は
+<a href="http://qdbm.sourceforge.net/" rel="nofollow">http://qdbm.sourceforge.net/</a> から取得できます。インタフェースは NBDM 互換のものを使用しているため、ヘッダのインクルードパスとリンクするライブラリを変更すれば、NBDM や他の DBM の NBDM 互換ラッパーを使うこともできます。</p>
+</div>
+
+</article></main><footer><div class="wrapper">最終更新 <time datetime="2007-04-07">2007-04-07</time></div></footer>
+</body></html>

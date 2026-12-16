@@ -1,0 +1,33 @@
+Index: search.cpp
+===================================================================
+--- search.cpp	(revision 51)
++++ search.cpp	(working copy)
+@@ -663,10 +663,11 @@
+ 
+   // UCI protol is not clear on allowing sending an empty ponder move, instead
+   // it is clear that ponder move is optional. So skip it if empty.
+-  if (ponderMove != MOVE_NONE)
+ #ifdef GPSFISH
++  if (ponderMove != MOVE_NONE && Options["Ponder"].value<bool>())
+     cout << " ponder " << move_to_uci(ponderMove);
+ #else
++  if (ponderMove != MOVE_NONE)
+       cout << " ponder " << ponderMove;
+ #endif
+ 
+Index: ucioption.cpp
+===================================================================
+--- ucioption.cpp	(revision 51)
++++ ucioption.cpp	(working copy)
+@@ -132,7 +132,11 @@
+   o["Hash"] = UCIOption(32, 4, 8192);
+ #endif
+   o["Clear Hash"] = UCIOption(false, "button");
++#ifdef GPSFISH
++  o["Ponder"] = UCIOption(false);
++#else
+   o["Ponder"] = UCIOption(true);
++#endif
+   o["OwnBook"] = UCIOption(true);
+   o["MultiPV"] = UCIOption(1, 1, 500);
+   o["Skill Level"] = UCIOption(20, 0, 20);

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>使い方/バイナリ版 | GPS将棋</title>
+<link rel="stylesheet" href="../../../assets/site.css">
+</head><body>
+<header id="navigator"><div class="wrapper bar">
+<a class="brand" href="../../../"><img src="../../../assets/gpsshogi.png" alt="">GPS将棋</a>
+<nav aria-label="主要ページ"><a href="../../../pages/">ページ一覧</a> <a href="../../%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89/">ダウンロード</a> <a href="../../../../osl/">OpenShogiLib</a> <a href="https://github.com/tanakat01/gpsshogi">GitHub</a></nav></div></header>
+<main class="wrapper"><article><h1>使い方/バイナリ版</h1><div class="wiki"><h2 id="content_1_0">バイナリ版の使い方<a class="anchor_super" id="l163fc22" href="./#l163fc22" title="l163fc22" style="user-select:none;">†</a></h2>
+<p>バイナリは環境ごとに用意されているので、適切なものを<a href="../../%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89/" class="link_page_passage" data-mtime="2014-04-12T00:55:39+00:00">ダウンロード</a>してください。</p>
+<p>以下の二つのアプリケーションと、そのためのデータが同梱されています。</p>
+<ul class="list1 list-indent1"><li>gpsshogi : コマンドラインの将棋プログラム</li>
+<li>gpsusi : USIプロトコル用の将棋プログラム</li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_1">利用準備<a class="anchor_super" id="y8396ba0" href="./#y8396ba0" title="y8396ba0" style="user-select:none;">†</a></h3>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_2">インストーラを使った場合 (Windows)<a class="anchor_super" id="x23f6946" href="./#x23f6946" title="x23f6946" style="user-select:none;">†</a></h4>
+<p>インストーラに、インストール先のディレクトリを指示します。
+自動的に必要な環境変数を設定しますので、それ以上の操作は不要です</p>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_3">インストーラを使わなかった場合 (Windows)<a class="anchor_super" id="y73993d2" href="./#y73993d2" title="y73993d2" style="user-select:none;">†</a></h4>
+<p>ダウンロードした実行ファイル(gpsshogi-bin-....zip)とデータファイル（gpsshogi-data_&lt;日付&gt;.zip等）を適当なディレクトリに展開します。</p>
+<p>次に、コントロールパネルから、環境変数を設定します。
+OSL_HOME という環境変数の値を展開したディレクトリの場所に設定してください。</p>
+<ul class="list2 list-indent2"><li>例：C:\hogeに展開すると、C:\hoge\data以下にデータファイルが置かれます。このとき、OSL_HOMEはC:\hogeとします。</li>
+<li>参考：<a href="http://www.noblab.jp/technotes/env_win/setting.html" rel="nofollow">http://www.noblab.jp/technotes/env_win/setting.html</a></li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_4">Linux<a class="anchor_super" id="d77d55ec" href="./#d77d55ec" title="d77d55ec" style="user-select:none;">†</a></h4>
+<p>展開して環境変数を設定します。</p>
+<p>例:</p>
+<pre>$ mkdir /usr/local/share/osl
+$ export OSL_HOME=/usr/local/share/osl
+$ cd $OSL_HOME
+$ tar xzvf gpsshogi-data_*.tar.gz </pre>
+<p>(環境変数はシェルの設定ファイルに書いておいた方が便利でしょう。これはあくまで例ですので各自の環境にあわせて適切に設定してください。)</p>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_5">gpsusiの使い方<a class="anchor_super" id="g31a74f8" href="./#g31a74f8" title="g31a74f8" style="user-select:none;">†</a></h3>
+<p>コマンドラインの将棋プログラムで、標準入出力をとおして、USIプロトコルを利用した対戦や検討が可能です。</p>
+<p>たとえば、<a href="http://www.geocities.jp/shogidokoro/index.html" rel="nofollow">将棋所</a>や<a href="http://www.geocities.jp/shogi_depot/" rel="nofollow">プチ将棋</a>をお使いの場合に、それらの思考プログラムの一つして利用できます。<span style="font-size:10px;display:inline-block;line-height:130%;text-indent:0">(免責:リンク先のソフトウェアの安全性や利用目的への適合性を保証するものではありません。各自の責任で判断してください。)</span> その場合、「対局」などのメニューから「エンジン管理...」を選び、gpsusi.exeを登録します。</p>
+<p>2009年9月版以降ではほとんどの環境で、gpsusiでの使用メモリの量の設定に対応しています。使用メモリ量が多いほど長考できます。性能を引き出すためには、搭載メモリの9割程度までを目安に増やしてください。25分切れ負けで一局指すと、1コアあたり600MB程度のメモリを消費するようです。また、300MB以下では対局に支障が出るためそれ以下の設定は無視されます。指定された秒数考えない時はハッシュの大きさの指定を増やしてください。</p>
+<div class="img_margin" style="text-align:left"><a href="../../../attachments/wiki/%E4%BD%BF%E3%81%84%E6%96%B9/%E3%83%90%E3%82%A4%E3%83%8A%E3%83%AA%E7%89%88/shogidokoro2_QVga.png" title="shogidokoro2_QVga.png"><img src="../../../attachments/wiki/%E4%BD%BF%E3%81%84%E6%96%B9/%E3%83%90%E3%82%A4%E3%83%8A%E3%83%AA%E7%89%88/shogidokoro2_QVga.png" alt="shogidokoro2_QVga.png" title="shogidokoro2_QVga.png" width="320" height="250" loading="lazy"></a></div>
+
+<p>gpsusiで設定可能なオプション</p>
+<ul class="list1 list-indent1"><li>LimitDepth 10 読む深さの制限</li>
+<li>BookDepth 0 定跡を参照する最大深さ</li>
+<li>CSAFile (defaultで空) 対局の棋譜を保存するファイル</li>
+<li>Thread 4 (defaultでそのPCのコア数) 並列度</li>
+<li>MultiPVWidth 0 最善手以外も手順を表示(0は最善手のみ扱う、数値が大きいほど他の手も考慮するが遅くなる)</li>
+<li>InputLogFile usiの入力をファイルに保存する (r2251以降)</li>
+<li>ErrorLogFile 標準エラー出力をファイルに保存する (r2256以降)</li></ul>
+<p>注意点</p>
+<ul class="list1 list-indent1"><li>2010年初めのあたりでパスの表記は resign から pass になりました (どちらにせよ将棋所プロトコルから逸脱しています)</li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_6">linux 版gpsusiの場合<a class="anchor_super" id="ucbebcca" href="./#ucbebcca" title="ucbebcca" style="user-select:none;">†</a></h4>
+<p>Linux上では、Monoを使用してShogidokoro.exeを実行します。
+環境によっては将棋所の画像表示がずれるようです。LANG=Cで起動すると改善する場合が報告されています。エンジン登録の際に、*.exeでフィルタされるためダイアログにファイルが表示されません。ディレクトリを開き、"gpsusi"と入力してください。</p>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_7">viewerの使い方<a class="anchor_super" id="r5d25749" href="./#r5d25749" title="r5d25749" style="user-select:none;">†</a></h3>
+<p><a href="../viewer/" class="link_page_passage" data-mtime="2014-04-13T11:07:33+00:00">使い方/viewer</a> (今のところlinux版のみ)</p>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_8">gpsshogiの使い方<a class="anchor_super" id="w6dd82e4" href="./#w6dd82e4" title="w6dd82e4" style="user-select:none;">†</a></h3>
+<p>コマンドラインの将棋プログラムです。コマンドラインから起動する場合は、gpsusiよりも多くのパラメータを制御することができます。CSAファイルを指定して探索させたり、標準入出力を通してCSA形式の対戦をすることができます。詳しくはhelpをご覧ください。</p>
+<pre>$ ./gpsshogi --help</pre>
+<p>xshogiにも対応しています。</p>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_9">xshogiを使う場合 (linux)<a class="anchor_super" id="r4334cb9" href="./#r4334cb9" title="r4334cb9" style="user-select:none;">†</a></h4>
+<pre>$ xshogi -fsp ./gpsshogi </pre>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_10">対戦サーバとの接続<a class="anchor_super" id="b188cfce" href="./#b188cfce" title="b188cfce" style="user-select:none;">†</a></h4>
+<p>通信の制御は同梱されいるPerlスクリプト（./network_x1.pl）で書かれています。起動オプションをまとめたシェルスクリプト（connect-wdoor.sh）があるので、ユーザはそれを起動するとよいでしょう。</p>
+<p>対戦サーバへの接続では、アプリケーションを識別するためにID/PWを適当に設定する必要があります。connect-wdoor.sh内のSHOGIUSERとSHOGIPASSを編集してください。</p>
+<pre>$ ./connect-wdoor.sh</pre>
+</div>
+<details class="attachments"><summary>添付ファイル（2）</summary><ul><li><a href="../../../attachments/wiki/%E4%BD%BF%E3%81%84%E6%96%B9/%E3%83%90%E3%82%A4%E3%83%8A%E3%83%AA%E7%89%88/shogidokoro2.png">shogidokoro2.png</a></li><li><a href="../../../attachments/wiki/%E4%BD%BF%E3%81%84%E6%96%B9/%E3%83%90%E3%82%A4%E3%83%8A%E3%83%AA%E7%89%88/shogidokoro2_QVga.png">shogidokoro2_QVga.png</a></li></ul></details>
+</article></main><footer><div class="wrapper">最終更新 <time datetime="2010-02-22">2010-02-22</time></div></footer>
+</body></html>

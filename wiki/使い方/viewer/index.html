@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>使い方/viewer | GPS将棋</title>
+<link rel="stylesheet" href="../../../assets/site.css">
+</head><body>
+<header id="navigator"><div class="wrapper bar">
+<a class="brand" href="../../../"><img src="../../../assets/gpsshogi.png" alt="">GPS将棋</a>
+<nav aria-label="主要ページ"><a href="../../../pages/">ページ一覧</a> <a href="../../%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89/">ダウンロード</a> <a href="../../../../osl/">OpenShogiLib</a> <a href="https://github.com/tanakat01/gpsshogi">GitHub</a></nav></div></header>
+<main class="wrapper"><article><h1>使い方/viewer</h1><div class="wiki"><p><a href="../" class="link_page_passage" data-mtime="2014-12-16T03:54:32+00:00">使い方</a></p>
+<h2 id="content_1_0">viewer<a class="anchor_super" id="r447064d" href="./#r447064d" title="r447064d" style="user-select:none;">†</a></h2>
+<div class="img_margin" style="text-align:left"><a href="../../../attachments/wiki/%E4%BD%BF%E3%81%84%E6%96%B9/viewer/viewer-s.png" title="viewer-s.png"><img src="../../../attachments/wiki/%E4%BD%BF%E3%81%84%E6%96%B9/viewer/viewer-s.png" alt="viewer-s.png" title="viewer-s.png" width="500" height="314" loading="lazy"></a></div>
+
+<div class="img_margin" style="text-align:left"><a href="../../../attachments/wiki/%E4%BD%BF%E3%81%84%E6%96%B9/viewer/viewer.jpg" title="viewer.jpg"><img src="../../../attachments/wiki/%E4%BD%BF%E3%81%84%E6%96%B9/viewer/viewer.jpg" alt="viewer.jpg" title="viewer.jpg" width="1024" height="640" loading="lazy"></a></div>
+
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_1">機能<a class="anchor_super" id="y53f92ed" href="./#y53f92ed" title="y53f92ed" style="user-select:none;">†</a></h3>
+<ul class="list1 list-indent1"><li>次の一手 + 探索木の表示 Analysis -&gt; Analyze (またはAnalyze in New Tab)</li>
+<li>詰将棋 + 探索木の表示 Analysis -&gt; Checkmate Search</li>
+<li>棋譜の表示 File -&gt; Open</li>
+<li>対戦機能はまだありません(2005/05/06現在)</li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_2">ソースコードから作る場合の手引き<a class="anchor_super" id="ief6a81b" href="./#ief6a81b" title="ief6a81b" style="user-select:none;">†</a></h3>
+<ol class="list1 list-indent1"><li>準備
+<ul class="list2 list-indent1"><li>osl/release/libosl.aを作っておく</li>
+<li>qt をインストールしておく。(OSLをコンパイルするg++とバージョンをそろえる必要があることに注意)</li></ul></li>
+<li>コンパイル
+<pre>cd gpsshogi
+make viewer-release</pre>
+sample/viewer/viewer ができている
+<ul class="list2 list-indent1"><li>手動で行う場合。
+<ol class="list3 list-indent1"><li>libgpsshogigui.so を作成
+<pre>cd gpsshogi/lib/gui
+qmake # 環境変数 QMAKESPEC を適当に設定する必要がある
+make # 環境変数QTDIRを適当に設定する必要がある</pre></li>
+<li>viewerの作成
+<pre>cd gpsshogi/sample/viewer
+qmake OSL_LIB=release
+make</pre></li></ol></li></ul></li></ol>
+</div>
+<details class="attachments"><summary>添付ファイル（3）</summary><ul><li><a href="../../../attachments/wiki/%E4%BD%BF%E3%81%84%E6%96%B9/viewer/viewer-s.png">viewer-s.png</a></li><li><a href="../../../attachments/wiki/%E4%BD%BF%E3%81%84%E6%96%B9/viewer/viewer.jpg">viewer.jpg</a></li><li><a href="../../../attachments/wiki/%E4%BD%BF%E3%81%84%E6%96%B9/viewer/viewer.png">viewer.png</a></li></ul></details>
+</article></main><footer><div class="wrapper">最終更新 <time datetime="2014-04-13">2014-04-13</time></div></footer>
+</body></html>

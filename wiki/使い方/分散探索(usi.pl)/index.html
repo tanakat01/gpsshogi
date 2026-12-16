@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>使い方/分散探索(usi.pl) | GPS将棋</title>
+<link rel="stylesheet" href="../../../assets/site.css">
+</head><body>
+<header id="navigator"><div class="wrapper bar">
+<a class="brand" href="../../../"><img src="../../../assets/gpsshogi.png" alt="">GPS将棋</a>
+<nav aria-label="主要ページ"><a href="../../../pages/">ページ一覧</a> <a href="../../%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89/">ダウンロード</a> <a href="../../../../osl/">OpenShogiLib</a> <a href="https://github.com/tanakat01/gpsshogi">GitHub</a></nav></div></header>
+<main class="wrapper"><article><h1>使い方/分散探索(usi.pl)</h1><div class="wiki"><p><a href="../" class="link_page_passage" data-mtime="2014-12-16T03:54:32+00:00">使い方</a></p>
+<p>(準備中)</p>
+<div class="contents">
+<a id="contents_1"></a>
+<ul class="list1 list-indent1"><li><a href="#q48143b4">これは何?</a></li>
+<li><a href="#f5d21cae">準備</a>
+<ul class="list2 list-indent1"><li><a href="#ie34aa28">推奨環境: (vmware等でも可)</a></li>
+<li><a href="#t929860d">GPS将棋(gpsusi)の準備</a></li></ul></li>
+<li><a href="#za5cccbc">ステップ1: gpsusiを用いた分散探索</a></li>
+<li><a href="#g97b406d">ステップ2: 探索部分を自作プログラムに置き換える</a></li>
+<li><a href="#d1acc824">ステップ3: すべてを自作プログラムに置き換える</a></li>
+<li><a href="#ud59ec48">使い方</a>
+<ul class="list2 list-indent1"><li><a href="#h434069a">問題を解く</a></li>
+<li><a href="#e3f0906e">shogi-server でyowai_gpsと対戦</a></li></ul></li>
+<li><a href="#e9dbc37c">その他</a></li></ul>
+</div>
+
+<h2 id="content_1_0">これは何?<a class="anchor_super" id="q48143b4" href="./#q48143b4" title="q48143b4" style="user-select:none;">†</a></h2>
+<p>USIプロトコルに対応したプログラムを少し改変したクライアントをsshで複数起動して、手分けして探索を行うための枠組み。</p>
+<p>参考:</p>
+<ul class="list1 list-indent1"><li><a href="http://www.graco.c.u-tokyo.ac.jp/~kaneko/papers/IPSJ-GPWS2010024-1.pdf" rel="nofollow">http://www.graco.c.u-tokyo.ac.jp/~kaneko/papers/IPSJ-GPWS2010024-1.pdf</a></li>
+<li><a href="http://www.graco.c.u-tokyo.ac.jp/~kaneko/papers/gpw2010-slide.pdf" rel="nofollow">http://www.graco.c.u-tokyo.ac.jp/~kaneko/papers/gpw2010-slide.pdf</a></li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h2 id="content_1_1">準備<a class="anchor_super" id="f5d21cae" href="./#f5d21cae" title="f5d21cae" style="user-select:none;">†</a></h2>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_2">推奨環境: (vmware等でも可)<a class="anchor_super" id="ie34aa28" href="./#ie34aa28" title="ie34aa28" style="user-select:none;">†</a></h3>
+<ul class="list1 list-indent1"><li>Ubuntu 10.04 以降</li>
+<li>Debian squeeze 以降</li>
+<li>それ以外の場合
+<ul class="list2 list-indent1"><li>perl v5.10.1 以降 (usi.plを動かす機器1台のみ)
+<ul class="list3 list-indent1"><li>ソースコードからビルドする場合はthreadを有効にする必要あり</li></ul></li>
+<li>gpsusi をコンパイルできる環境(g++4.3以降推奨、boost 1.38以降推奨)</li></ul></li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_3">GPS将棋(gpsusi)の準備<a class="anchor_super" id="t929860d" href="./#t929860d" title="t929860d" style="user-select:none;">†</a></h3>
+<ol class="list1 list-indent1"><li>ツールのインストール
+<pre>sudo apt-get install g++ libboost-xxx.dev (xxxは可能なパッケージで一番新しいもの) libcppunit-dev</pre></li>
+<li>ダウンロード
+<ul class="list2 list-indent1"><li><a href="https://github.com/tanakat01/osl/archive/refs/heads/main.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/cgi-bin/viewvc.cgi/trunk/osl.tar.gz?view=tar</a></li>
+<li><a href="https://github.com/tanakat01/gpsshogi/archive/refs/heads/main.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/cgi-bin/viewvc.cgi/trunk/gpsshogi.tar.gz?root=gpsshogi&amp;view=tar</a></li>
+<li>gzip -d &lt; osl.tar.gz | tar xvf -</li>
+<li>gzip -d &lt; gpsshogi.tar.gz | tar xvf -
+(同じディレクトリ内に兄弟で展開すると便利)</li></ul></li>
+<li>おまじない
+<pre>(cd osl; ln -s ../gpsshogi/data)</pre></li>
+<li>コンパイル (逐次版)
+<pre>n=コアの数
+(cd osl/lib/third_party/tcmalloc-0.93; make -j $n)
+(cd osl/release; make -j $n)
+(cd gpsshogi/bin; make -j $n gpsusi RELEASE=t)</pre></li>
+<li>実行
+<pre> ./gpsshogi/bin/gpsusi --benchmark</pre></li></ol>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h2 id="content_1_4">ステップ1: gpsusiを用いた分散探索<a class="anchor_super" id="za5cccbc" href="./#za5cccbc" title="za5cccbc" style="user-select:none;">†</a></h2>
+<ol class="list1 list-indent1"><li>cd gpsshogi/sample/perl-cluster</li>
+<li>config を編集 (config.sample あり)
+<ul class="list2 list-indent1"><li>#がコメント</li>
+<li>1行目が、定跡や合法手生成等の思考以外の機能のためのコマンド</li>
+<li>2行目以降に思考を行うslaveの指定 (速さが異なる場合は速い順を想定)
+たとえば、 /path/to/gpsusi を3行ほど書いておくと、2並列で探索します。</li></ul></li>
+<li>起動 ./usi.pl -c config:
+usi.pl が(一部の機能のみに対応した)USIエンジンとしてふるまいます
+<pre>usi
+isready
+position startpos
+go infinite
+stop
+quit</pre>
+等</li>
+<li>debug
+<ul class="list2 list-indent1"><li>log 以下に、各slaveとのやりとりの記録がファイルに残されます。</li>
+<li>サーバのログはstderr に出ますが、一部は log/job_queue.txt に書かれます。(ファイル名は歴史的なもので内容はqueueとは関係ありません)</li>
+<li>io-0.txt が雑要用のスレーブの入出力。io-1.txt 移行が探索用スレーブの入出力。</li></ul></li></ol>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h2 id="content_1_5">ステップ2: 探索部分を自作プログラムに置き換える<a class="anchor_super" id="g97b406d" href="./#g97b406d" title="g97b406d" style="user-select:none;">†</a></h2>
+<p>configの1行目をgpsusiにしたまま2行目以降を自作プログラムを指定すると、基本的に自作プログラムでの探索となる。ステップ1で動かした時のio-1.txtと同じ文法で応答できればOK.</p>
+<p>対応が必要な入力:</p>
+<ul class="list1 list-indent1"><li>position USI通り</li>
+<li>stop がいつ来ても複数来ても対応する (bestmoveとgoの回数を比較して、goの方が多い場合だけ止まる)</li>
+<li>echo 文字列:
+に対して、渡された文字列を標準出力に出力する (keep aliveやログの区切りのため)
+探索中でも応える必要がある。応答が2.5秒遅れると通信が切れたとみなされて探索から切り離される。
+他のinfo pv等の出力と途中で混ざらない用な仕組み(例えばロック)が必要</li>
+<li>ignore_moves 文字列:
+文字列で渡された指手を無視して探索する。ignore_moves 7g7f 2g2f などのように指し手が複数の場合は空白で区切られて一行で表現される。
+position の指定の後に最大一回与えられる。
+新たなpositionを与えられたり一度goが行わればその後は無効。</li>
+<li>go byoyomi msec:
+msecミリ秒だけ探索して、bestmoveを返す。bestmoveを返す前にinfo pvを出力する。また、合法手が一手だけでも、探索して評価値を出力する必要がある。</li>
+<li>go infinite:
+stopが来るまで探索する。</li>
+<li>go mate msec:
+msecミリ秒だけ詰みを探索し、checkmate を返す (現在のusi.plでは未使用)
+対応しない場合は常に checkmate nomateを返せばよい。</li></ul>
+<p>期待される出力:</p>
+<ul class="list1 list-indent1"><li>info
+<ul class="list2 list-indent1"><li>bestmoveが更新されたらpvを評価値等とともに出力する
+<pre>info depth 6 score cp 903 nodes 59044 pv 4b4c</pre></li>
+<li>1秒に1回程度ノード数等を出力する
+<pre>info time 827324090 nodes 411790 nps 406907</pre></li></ul></li>
+<li>bestmove move
+<ul class="list2 list-indent1"><li>moveは最善手。何を指しても詰みの時と、合法手がない時はresign</li></ul></li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h2 id="content_1_6">ステップ3: すべてを自作プログラムに置き換える<a class="anchor_super" id="d1acc824" href="./#d1acc824" title="d1acc824" style="user-select:none;">†</a></h2>
+<p>configの1行目を置き換えると、gpsusiを完全に排除した分散探索となる。1行目の担当は、定跡、合法手生成、勝ち宣言など。ステップ1で動かした時のio-0.txtと同じ文法で応答できればOK.</p>
+<ul class="list1 list-indent1"><li>go book (オプションで現在の手数)
+定跡があれば、その手をbestmove コマンドで返す。なければbestmove passを返す。</li>
+<li>go declarewin
+%KACHIを指すべき状況であれば、bestmove winを返す。そうでなければbestmove passを返す。</li>
+<li>genmove_probability
+指し手を実現確率とともに生成する。現在は確率としては使われず、指し手の探索すべき順序の予想のみに用いられるので、評価値順等適当で良い。
+<pre>&gt; genmove_probability
+&lt; genmove_probability 3b4b 100 4c4d 186 3b2b 186</pre>
+等、指し手と数値(小さいほど良い手)を空白で区切って一行で返す。
+合法手がない場合や1手のみの局面は特別な処理がなされるので、打ち不詰めや王手千日手の反則負け等を考慮して合法手のみを出力する必要がある。数値は正の整数が望ましい。
+具体的な使われ方は、splitすべき有力な指し手を1秒の探索で決める際に、現在利用可能なslaveの数nだけ並列に探索する際に
+<ul class="list2 list-indent1"><li>親の探索での最善応手手順で対応するものに一つのslave</li>
+<li>確率順に上位n-2個のslave</li>
+<li>「その他」に1つのslave
+と割り当てる。</li></ul></li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h2 id="content_1_7">使い方<a class="anchor_super" id="ud59ec48" href="./#ud59ec48" title="ud59ec48" style="user-select:none;">†</a></h2>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_8">問題を解く<a class="anchor_super" id="h434069a" href="./#h434069a" title="h434069a" style="user-select:none;">†</a></h3>
+<p>./usi.pl -f problems/001.usi</p>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_9">shogi-server でyowai_gpsと対戦<a class="anchor_super" id="e3f0906e" href="./#e3f0906e" title="e3f0906e" style="user-select:none;">†</a></h3>
+<p>./csa2usi.pl --csa_host wdoor.c.u-tokyo.ac.jp --usi_engine "./usi.pl" --csa_id your_name --csa_pw yowai_gps-1500-0 --sec_limit=1500 --sec_limit_up=0</p>
+<ul class="list1 list-indent1"><li>歩の値を1000にした場合は--pawn_value=1000等</li>
+<li>読み筋をサーバに送らない --nosend_pv</li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h2 id="content_1_10">その他<a class="anchor_super" id="e9dbc37c" href="./#e9dbc37c" title="e9dbc37c" style="user-select:none;">†</a></h2>
+<ul class="list1 list-indent1"><li>ssh接続でkeepalive例
+<pre>cat .ssh/config
+Host *
+ServerAliveInterval 15</pre></li></ul>
+<p>(後日記述追加予定)</p>
+</div>
+
+</article></main><footer><div class="wrapper">最終更新 <time datetime="2011-04-02">2011-04-02</time></div></footer>
+</body></html>

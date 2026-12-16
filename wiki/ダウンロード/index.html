@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ダウンロード | GPS将棋</title>
+<link rel="stylesheet" href="../../assets/site.css">
+</head><body>
+<header id="navigator"><div class="wrapper bar">
+<a class="brand" href="../../"><img src="../../assets/gpsshogi.png" alt="">GPS将棋</a>
+<nav aria-label="主要ページ"><a href="../../pages/">ページ一覧</a> <a href="./">ダウンロード</a> <a href="../../../osl/">OpenShogiLib</a> <a href="https://github.com/tanakat01/gpsshogi">GitHub</a></nav></div></header>
+<main class="wrapper"><article><h1>ダウンロード</h1><div class="wiki"><h2 id="content_1_0">Download<a class="anchor_super" id="a6d056ac" href="./#a6d056ac" title="a6d056ac" style="user-select:none;">†</a></h2>
+<p><span style="color:RED">GPS将棋は無保証です。詳しくは<a href="../%E3%83%A9%E3%82%A4%E3%82%BB%E3%83%B3%E3%82%B9/" class="link_page_passage" data-mtime="2009-05-29T01:32:05+00:00">ライセンス</a>をお読みください。</span></p>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_1">ダウンロードするもの<a class="anchor_super" id="ve59da17" href="./#ve59da17" title="ve59da17" style="user-select:none;">†</a></h3>
+<ul class="list1 list-indent1"><li>Microsoft Windowsの場合
+<ul class="list2 list-indent1"><li>インストーラをダウンロードして、実行してください</li>
+<li>環境変数の設定が再起動後まで有効にならない場合があるようです。動かない場合はOSを<span style="color:red">再起動</span>してみてください</li></ul></li>
+<li>Debianの場合
+<ul class="list2 list-indent1"><li>公式パッケージ(<a href="http://packages.qa.debian.org/g/gpsshogi.html" rel="nofollow">gpsshogi</a>, <a href="http://packages.qa.debian.org/libo/libosl.html" rel="nofollow">libosl</a>)になっています。次のようにインストールできます。</li>
+<li>$ sudo aptitude install gpsshogi</li>
+<li>/usr/gamesに、gpsshogi, gpsusi, gpsshogi-viewerがインストールされます（gpsfishはありません）。</li></ul></li>
+<li>Apple Macの場合
+<ul class="list2 list-indent1"><li>インストーラをダウンロードして、実行してください</li></ul></li>
+<li>その他
+<ul class="list2 list-indent1"><li>下記ソースコードをダウンロードし、ビルド手順にしたがってバイナリを作成してください。</li></ul></li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_2">制限<a class="anchor_super" id="zb10a6c6" href="./#zb10a6c6" title="zb10a6c6" style="user-select:none;">†</a></h4>
+<ul class="list1 list-indent1"><li><a href="http://ja.wikipedia.org/wiki/Streaming_SIMD_Extensions" rel="nofollow">SSE</a>/SSE2命令を利用しておりますので、それに未対応のCPU（AthlonXP・Pentium IIIなど）ではご利用いただけません。</li>
+<li>64-bit版 Windowsでの動作は開発チームでは確認していませんが、32-bit Windows用のバイナリが動作するかもしれません。(インストーラ版で64bit windowsにインストール後にcygwin上で動かした場合に環境変数が設定されておらず、手で設定する必要があったという情報が届いています)</li>
+<li>Windows XPでは動作しません。Windows Vistaにて動作確認しております。</li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_3">使い方<a class="anchor_super" id="e904d614" href="./#e904d614" title="e904d614" style="user-select:none;">†</a></h4>
+<p><a href="../%E4%BD%BF%E3%81%84%E6%96%B9/%E3%83%90%E3%82%A4%E3%83%8A%E3%83%AA%E7%89%88/" class="link_page_passage" data-mtime="2010-02-22T03:53:07+00:00">使い方/バイナリ版</a></p>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_4">実行ファイル (Binary)<a class="anchor_super" id="wdeb577c" href="./#wdeb577c" title="wdeb577c" style="user-select:none;">†</a></h3>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_5">2013/08/31 (Aug 31st, 2013) gpsfish_dev r52 (osl r4504)<a class="anchor_super" id="ae04b388" href="./#ae04b388" title="ae04b388" style="user-select:none;">†</a></h4>
+<div class="ie5"><div class="table-scroll"><table class="style_table" cellspacing="1" border="0"><tbody><tr><td class="style_td" colspan="2"><span style="color:GREEN">Windows 32-bit インストーラー (プログラム・データ同梱) </span></td></tr>
+<tr><td class="style_td"><a href="../../download/gpsfish-20130817.1.1-win32.exe" rel="nofollow">gpsfish-20130817.1.1-win32.exe</a></td><td class="style_td">3990b17ce59489d2609dd6f042d13ea1</td></tr>
+<tr><td class="style_td" colspan="2"><span style="color:GREEN">Mac OS X (Mountain Lion) インストーラー (プログラム・データ同梱) </span></td></tr>
+<tr><td class="style_td"><a href="../../download/gpsfish-20130831.1.0.dmg" rel="nofollow">gpsfish-20130831.1.0.dmg</a>  </td><td class="style_td">a5091b6202193bf05ea4ef584facfd5a</td></tr>
+</tbody></table></div></div>
+<p><a href="../GPSFish/" class="link_page_passage" data-mtime="2014-04-11T15:59:10+00:00">GPSFish</a>については(←)リンク先をご参照ください。</p>
+<p>この配布バイナリは、第23回世界コンピュータ将棋選手権において「スレーブ」として用いたものとほぼ同じです。ソースコードは<a href="https://github.com/tanakat01/gpsfish/tree/gpsfish_dev" rel="nofollow">こちら</a>。</p>
+<p>Windows版インストール方法</p>
+<ul class="list1 list-indent1"><li>上記インストーラーを実行してください。</li>
+<li>環境変数GPSFISH_HOMEが設定されますので、インストール後、OSを<span style="color:red">再起動</span>してください。</li>
+<li>標準でgpsfish固有のディレクトリ（C:\Program Files\gpsfish）にインストールされるので、gpsshogi（C\Program Files\gpsshogi）と共存可能です。</li></ul>
+<p>Mac版インストール方法</p>
+<ul class="list1 list-indent1"><li>インストーラー起動後、gpsfish.appをApplicationsへドラッグ＆ドロップしてください。</li>
+<li>実際のバイナリは、/Applications/gpsfish.app/Contents/MacOS/gpsfish にインストールされます。</li>
+<li>GUIは含まれていません。</li></ul>
+<p>機能等</p>
+<ul class="list1 list-indent1"><li>USIを理解しますが、制限があります
+<ul class="list2 list-indent1"><li>USI_Hashは見ないで搭載メモリの1/4くらいを勝手に使います</li>
+<li>オプションをファイルに保存するような機能はないので、プログラム起動後にusiで与えたもののみ有効です</li></ul></li>
+<li>USIコマンドに対応したGUIからご利用いただけると思われます。<a href="http://www.geocities.jp/shogi_depot/" rel="nofollow">USI将棋</a> では対局できていそうです。</li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_6">2012/11/02 (Nov 2nd, 2012) gpsfish_dev r24 (osl r4484)<a class="anchor_super" id="g022c609" href="./#g022c609" title="g022c609" style="user-select:none;">†</a></h4>
+<div class="ie5"><div class="table-scroll"><table class="style_table" cellspacing="1" border="0"><tbody><tr><td class="style_td" colspan="2"><span style="color:GREEN">Windows 32-bit インストーラー (プログラム・データ同梱) </span></td></tr>
+<tr><td class="style_td"><a href="../../download/gpsfish-20121102.1.1-win32.exe" rel="nofollow">gpsfish-20121102.1.1-win32.exe</a></td><td class="style_td">2fa02e9e36ee7ecd8874c0060b0bbcda</td></tr>
+</tbody></table></div></div>
+<p><a href="../GPSFish/" class="link_page_passage" data-mtime="2014-04-11T15:59:10+00:00">GPSFish</a>については(←)リンク先をご参照ください。</p>
+<p>この配布バイナリは、第22回世界コンピュータ将棋選手権において「スレーブ」として用いたとほぼ同じです。ソースコードは<a href="https://github.com/tanakat01/gpsfish/tree/gpsfish_dev" rel="nofollow">こちら</a>。</p>
+<p>インストール方法</p>
+<ul class="list1 list-indent1"><li>上記インストーラーを実行してください</li>
+<li>環境変数GPSFISH_HOMEが設定されますので、インストール後、OSを<span style="color:red">再起動</span>してください。</li>
+<li>標準でgpsfish固有のディレクトリ（C:\Program Files\gpsfish）にインストールされるので、gpsshogi（C\Program Files\gpsshogi）と共存可能です</li></ul>
+<p>機能等</p>
+<ul class="list1 list-indent1"><li>USIを理解しますが、制限があります
+<ul class="list2 list-indent1"><li>USI_Hashは見ないで搭載メモリの1/4くらいを勝手に使います</li>
+<li>オプションをファイルに保存するような機能はないので、プログラム起動後にusiで与えたもののみ有効です</li></ul></li>
+<li>USIコマンドに対応したGUIからご利用いただけると思われます。<a href="http://www.geocities.jp/shogi_depot/" rel="nofollow">USI将棋</a> では対局できていそうです。</li></ul>
+<p>参考NPS</p>
+<ul class="list1 list-indent1"><li>測定環境
+<ul class="list2 list-indent1"><li>A. Windows Vista: Core2Duo T9300 2.5GHz（32-bit 2コア）</li></ul></li>
+<li>実行方法
+<ul class="list2 list-indent1"><li>$ .\gpsfish.exe bench</li></ul></li>
+<li>結果
+<ul class="list2 list-indent1"><li>75,438 NPS</li></ul></li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_7">2012<a class="anchor_super" id="q249ebec" href="./#q249ebec" title="q249ebec" style="user-select:none;">†</a></h4>
+<p>CSA選手権で「スレーブ」として用いた特別版 <a href="../GPSFish/" class="link_page_passage" data-mtime="2014-04-11T15:59:10+00:00">GPSFish</a> (usiのみ対応、stockfishベースの探索、詰み探索なし)のソースコードを公開しました。Microsoft Windows 向けバイナリを作れるかどうかを調査中です。</p>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_8">2012/07/07 (Jul 7th, 2012) r2749M (osl r4471, gpsshogi r2766)<a class="anchor_super" id="c0cb32fd" href="./#c0cb32fd" title="c0cb32fd" style="user-select:none;">†</a></h4>
+<div class="ie5"><div class="table-scroll"><table class="style_table" cellspacing="1" border="0"><tbody><tr><td class="style_td" colspan="2"><span style="color:BLUE">Windows 32-bit インストーラー (プログラム・データ同梱) </span></td></tr>
+<tr><td class="style_td"><a href="../../download/gpsshogi-20120707.1.1-win32.exe" rel="nofollow">gpsshogi-20120707.1.1-win32.exe</a></td><td class="style_td">28a57ab8a648f79af8711085ba7e65f6</td></tr>
+</tbody></table></div></div>
+<p>インストール方法</p>
+<ul class="list1 list-indent1"><li>上記インストーラーを実行してください</li>
+<li>環境変数（OSL_HOME）を設定します。環境によっては、インストール後、OSの<span style="color:red">再起動</span>が必要な場合があるようです。</li></ul>
+<p>対応OS</p>
+<ul class="list1 list-indent1"><li>Windows Vista以降
+<ul class="list2 list-indent1"><li>Windows XPでは動作しません</li></ul></li></ul>
+<p>既知の問題</p>
+<ul class="list1 list-indent1"><li>将棋所(v2.5.2)で対局する際に、人間の投了後、gpsusi.exeプロセスが異常終了することがあります。</li></ul>
+<p>主な変更点</p>
+<ul class="list1 list-indent1"><li>WCSC2012版評価関数搭載。探索はWCSC2012版とは異なります(=古いままです)。</li>
+<li>他は後日記載します</li></ul>
+<p>参考NPS</p>
+<ul class="list1 list-indent1"><li>測定環境
+<ul class="list2 list-indent1"><li>A. Windows Vista: Core2Duo T9300 2.5GHz（32-bit 2コア）</li></ul></li>
+<li>実行方法
+<ul class="list2 list-indent1"><li>$ .\gpsshogi --benchmark-single</li></ul></li></ul>
+<div class="ie5"><div class="table-scroll"><table class="style_table" cellspacing="1" border="0"><tbody><tr><td class="style_td">環境</td><td class="style_td">OS</td><td class="style_td">Instruction Set</td><td class="style_td">SMP</td><td class="style_td">NPS</td></tr>
+<tr><td class="style_td">A</td><td class="style_td">Windows</td><td class="style_td">pentium4</td><td class="style_td">smp</td><td class="style_td">167044</td></tr>
+</tbody></table></div></div>
+<p>トラブルシューティング</p>
+<p>バージョンの表示：</p>
+<pre>C:\Program Files\gpsshogi\smp&gt;.\gpsshogi.exe --version
+gpsshogi r749M</pre>
+<p>正常にインストールされていれば、以下のようにデータファイルを読み込めるはずです。</p>
+<pre>C:\Program Files\gpsshogi\smp&gt;.\gpsshogi.exe --health-check
+health check
+using C:\Program Files\gpsshogi as OSL_HOME, word size 32
+loading C:\Program Files\gpsshogi/data/eval.bin success
+loading C:\Program Files\gpsshogi/data/progress.txt success
+loading C:\Program Files\gpsshogi/data/rating success
+loading C:\Program Files\gpsshogi/data/move-order.bin success
+loading C:\Program Files\gpsshogi/data/move-tactical.txt success</pre>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_9">2011/11/17 (Nov 17th, 2011) r2614 (osl r4391, gpsshogi r2622)<a class="anchor_super" id="ad598eac" href="./#ad598eac" title="ad598eac" style="user-select:none;">†</a></h4>
+<div class="ie5"><div class="table-scroll"><table class="style_table" cellspacing="1" border="0"><tbody><tr><td class="style_td" colspan="2"><span style="color:BLUE">Windows 32-bit インストーラー (プログラム・データ同梱) </span></td></tr>
+<tr><td class="style_td"><a href="../../download/gpsshogi-20111117.1.1-win32.exe" rel="nofollow">gpsshogi-20111117.1.1-win32.exe</a></td><td class="style_td">776a3eb6cd29718483ff236083b5826d</td></tr>
+</tbody></table></div></div>
+<p>インストール方法</p>
+<ul class="list1 list-indent1"><li>上記インストーラーを実行してください</li>
+<li>環境変数（OSL_HOME）を設定します。環境によっては、インストール後、OSの<span style="color:red">再起動</span>が必要な場合があるようです。</li></ul>
+<p>主な変更点</p>
+<ul class="list1 list-indent1"><li>SMP版のみの配布になりました (1 coreの機器でも動作可能です)</li>
+<li>詰探索の深さ制限を1600まで拡大
+<ul class="list2 list-indent1"><li>長手数の詰将棋問題を並列に探索するとメモリを浪費するので、メモリ使用量が100%に近づく場合は、"Thread"のオプションで並列度を減らしてください。</li></ul></li>
+<li>評価関数の改善
+<ul class="list2 list-indent1"><li>序盤で穴熊に組むと1000点近くになっていた現象は消えた模様</li>
+<li>対Bonanzaの勝率は一手15秒64 bit Linux, GPS将棋だけプロファイルフィードバック最適化コンパイルという有利な条件で0.47程度(1000局)</li>
+<li>Windows配布版は、上記の実験より速度が劣る分だけ弱くなります。</li></ul></li></ul>
+<p>参考NPS</p>
+<ul class="list1 list-indent1"><li>測定環境
+<ul class="list2 list-indent1"><li>A. Windows Vista: Core2Duo T9300 2.5GHz（32-bit 2コア）</li></ul></li>
+<li>実行方法
+<ul class="list2 list-indent1"><li>$ .\gpsshogi --benchmark-single</li></ul></li></ul>
+<div class="ie5"><div class="table-scroll"><table class="style_table" cellspacing="1" border="0"><tbody><tr><td class="style_td">環境</td><td class="style_td">OS</td><td class="style_td">Instruction Set</td><td class="style_td">SMP</td><td class="style_td">NPS</td></tr>
+<tr><td class="style_td">A</td><td class="style_td">Windows</td><td class="style_td">pentium4</td><td class="style_td">smp</td><td class="style_td">166,094</td></tr>
+</tbody></table></div></div>
+<p>トラブルシューティング</p>
+<p>バージョンの表示：</p>
+<pre>C:\Program Files\gpsshogi\smp&gt;.\gpsshogi.exe --version
+gpsshogi r2614</pre>
+<p>正常にインストールされていれば、以下のようにデータファイルを読み込めるはずです。</p>
+<pre>C:\Program Files\gpsshogi\smp&gt;.\gpsshogi.exe --health-check
+health check
+using C:\Program Files\gpsshogi as OSL_HOME, word size 32
+loading C:\Program Files\gpsshogi/data/eval.bin success
+loading C:\Program Files\gpsshogi/data/progress.txt success
+loading C:\Program Files\gpsshogi/data/rating success
+loading C:\Program Files\gpsshogi/data/move-order.bin success
+loading C:\Program Files\gpsshogi/data/move-tactical.txt success</pre>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_10">ソースコード (Source)<a class="anchor_super" id="bd484dab" href="./#bd484dab" title="bd484dab" style="user-select:none;">†</a></h3>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_11">開発版<a class="anchor_super" id="t2bdf3ae" href="./#t2bdf3ae" title="t2bdf3ae" style="user-select:none;">†</a></h4>
+<p>下記レポジトリからソースコードを閲覧・入手可能です。ページ下部の「Download GNU tarball」をクリックすると、tar.gzでまとめてダウンロードできます。</p>
+<ul class="list1 list-indent1"><li><a href="https://github.com/tanakat01/osl" rel="nofollow">OSL snapshot generated by VIEWCVS</a></li>
+<li><a href="https://github.com/tanakat01/gpsshogi" rel="nofollow">GPSShogi snapshot tar ball generated by VIEWCVS</a></li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_12">ダウンロードしたソースコードをビルドする<a class="anchor_super" id="f9496a13" href="./#f9496a13" title="f9496a13" style="user-select:none;">†</a></h4>
+<ul class="list1 list-indent1"><li><a href="../../../osl/wiki/Install/" class="link_page_passage" data-mtime="2014-04-12T01:09:33+00:00">osl/Install</a></li>
+<li>2012年以降は、<a href="../GPSFish/" class="link_page_passage" data-mtime="2014-04-11T15:59:10+00:00">GPSFish</a>に多くの方の興味があるかと思います。そちらも御覧ください。</li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_13">2013/08/31 (Aug 31st, 2013) gpsfish_dev r52 (osl r4504)<a class="anchor_super" id="mcadca95" href="./#mcadca95" title="mcadca95" style="user-select:none;">†</a></h4>
+<ul class="list1 list-indent1"><li><a href="../../download/osl-source_20130817.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/osl-source_20130817.tar.gz</a></li>
+<li><a href="../../download/gpsshogi-source_20130817.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/gpsshogi-source_20130817.tar.gz</a></li>
+<li><a href="../../download/gpsfish_dev-source_20130817.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/gpsfish_dev-source_20130817.tar.gz</a></li>
+<li><a href="../../download/others/20130817-noponder.diff" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/others/20130817-noponder.diff</a></li>
+<li><a href="../../download/others/boost_1_54_0.7z" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/others/boost_1_54_0.7z</a></li>
+<li><a href="../../download/others/bzip2-1.0.6.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/others/bzip2-1.0.6.tar.gz</a></li>
+<li><a href="../../download/others/zlib-1.2.8.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/others/zlib-1.2.8.tar.gz</a></li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_14">2012/11/02 (Nov 2nd, 2012) gpsfish_dev r24 (osl r4484)<a class="anchor_super" id="g35118f6" href="./#g35118f6" title="g35118f6" style="user-select:none;">†</a></h4>
+<ul class="list1 list-indent1"><li><a href="../../download/osl-source_20121102.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/osl-source_20121102.tar.gz</a></li>
+<li><a href="../../download/gpsfish_dev-source_20121102.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/gpsfish_dev-source_20121102.tar.gz</a></li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_15">2012/07/07 (Jul 7th, 2012) r2749M (osl r4471, gps r2766) Windows版<a class="anchor_super" id="g613e175" href="./#g613e175" title="g613e175" style="user-select:none;">†</a></h4>
+<ul class="list1 list-indent1"><li><a href="../../download/osl-source_20120707.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/osl-source_20120707.tar.gz</a></li>
+<li><a href="../../download/gpsshogi-source_20120707.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/gpsshogi-source_20120707.tar.gz</a></li>
+<li><a href="../../download/others/boost_1_46_1.7z" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/others/boost_1_46_1.7z</a></li>
+<li><a href="../../download/others/bzip2-1.0.6.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/others/bzip2-1.0.6.tar.gz</a></li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_16">2011/11/17 (Nov 17th, 2011) r2614 (osl r4391, gpsshogi r2622) Windows版<a class="anchor_super" id="i7b35446" href="./#i7b35446" title="i7b35446" style="user-select:none;">†</a></h4>
+<ul class="list1 list-indent1"><li><a href="../../download/osl-source_20111117.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/osl-source_20111117.tar.gz</a></li>
+<li><a href="../../download/gpsshogi-source_20111117.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/gpsshogi-source_20111117.tar.gz</a></li>
+<li><a href="../../download/others/boost_1_46_1.7z" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/others/boost_1_46_1.7z</a></li>
+<li><a href="../../download/others/bzip2-1.0.6.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/download/others/bzip2-1.0.6.tar.gz</a></li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_17">過去の記録<a class="anchor_super" id="fd2e30d7" href="./#fd2e30d7" title="fd2e30d7" style="user-select:none;">†</a></h3>
+<p><a href="%E9%81%8E%E5%8E%BB%E3%81%AE%E8%A8%98%E9%8C%B2/" title="ダウンロード/過去の記録" class="link_page_passage" data-mtime="2012-07-08T03:36:36+00:00">./過去の記録</a></p>
+</div>
+
+</article></main><footer><div class="wrapper">最終更新 <time datetime="2014-04-12">2014-04-12</time></div></footer>
+</body></html>

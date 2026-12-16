@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPSFish | GPS将棋</title>
+<link rel="stylesheet" href="../../assets/site.css">
+</head><body>
+<header id="navigator"><div class="wrapper bar">
+<a class="brand" href="../../"><img src="../../assets/gpsshogi.png" alt="">GPS将棋</a>
+<nav aria-label="主要ページ"><a href="../../pages/">ページ一覧</a> <a href="../%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89/">ダウンロード</a> <a href="../../../osl/">OpenShogiLib</a> <a href="https://github.com/tanakat01/gpsshogi">GitHub</a></nav></div></header>
+<main class="wrapper"><article><h1>GPSFish</h1><div class="wiki"><p><a href="../../" class="link_page_passage" data-mtime="2015-07-05T09:47:51+00:00">GPSshogi</a></p>
+<h2 id="content_1_0">What is this?<a class="anchor_super" id="s526d404" href="./#s526d404" title="s526d404" style="user-select:none;">†</a></h2>
+<p>GPSFish is a shogi program ported from <a href="http://www.stockfishchess.com/" rel="nofollow">Stockfish</a> combined with <a href="../GPSShogiEn/" rel="nofollow">GPSShogi</a>'s evaluation function and other shogi stuffs, to play shogi games via a part of <a href="http://www.glaurungchess.com/shogi/usi.html" rel="nofollow">USI</a>.</p>
+<p>チェスのオープンソースプログラムである<a href="http://www.stockfishchess.com/" rel="nofollow">Stockfish</a>の、ルールを将棋に変更し、指手生成、評価関数、盤面の構造体、一手詰めをGPS将棋のものに取り替えてUSIの一部のコマンドに対応しました。</p>
+<p>stockfishとの差分をなるべく小さくする方針で作成したため、稲庭将棋対策や高速に詰みを発見する機能(df-pn) 等はありません。</p>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h2 id="content_1_1">Executable for Microsoft Windows<a class="anchor_super" id="m31bb2ea" href="./#m31bb2ea" title="m31bb2ea" style="user-select:none;">†</a></h2>
+<p>see <a href="../%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89/#g022c609" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/gpsshogi/index.php?%A5%C0%A5%A6%A5%F3%A5%ED%A1%BC%A5%C9#g022c609</a></p>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h2 id="content_1_2">Source code<a class="anchor_super" id="m3fa7c68" href="./#m3fa7c68" title="m3fa7c68" style="user-select:none;">†</a></h2>
+<p>Available under GPL version 3.</p>
+<p>元のstockfish同様GPL version 3で公開します</p>
+<ul class="list1 list-indent1"><li>安定版 <a href="https://github.com/tanakat01/gpsfish/tree/gpsfish_dev" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/cgi-bin/viewvc.cgi/branches/gpsfish_dev/?root=gpsfish</a>
+<ul class="list2 list-indent1"><li>定跡をランダムに選ぶ、オプションを指定しなくても切れ負けの設定にも対応、など</li>
+<li>(こちらを使う場合は、以下の説明中のgpsfish/ のパスを gpsfish_dev/に読み替えてください)</li></ul></li>
+<li>2012年選手権使用版 <a href="https://github.com/tanakat01/gpsfish/tree/svn/trunk" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/cgi-bin/viewvc.cgi/trunk/gpsfish/?root=gpsfish</a>
+<ul class="list2 list-indent1"><li>最善手と評価値を探す思考エンジンとしては使えますが、対局プログラムとしてはあまりテストされていません。</li></ul></li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h2 id="content_1_3">How te use<a class="anchor_super" id="j7ac0e3f" href="./#j7ac0e3f" title="j7ac0e3f" style="user-select:none;">†</a></h2>
+<ol class="list1 list-indent1"><li>Ubuntu precise または oneiric, quantal またはDebian wheezy を用意します (C++0xのlambdaを使っているので、コンパイルにはg++ 4.5以上が必要です。前述の環境であれば標準のg++が条件を満たします。なお、gpsfish_devであればg++ 4.4 でもコンパイルできるようになっていると思われますが、動作確認は各自でお願いします。開発者は普段は、<del>Debian squeeze上でソースコードからコンパイルしたg++-4.6.3を用いて作業していることが多いです</del> 2014年現在はDebian wheezyでg++4.7.2以降を使っています)</li>
+<li>libboost-all-dev, libbz2-dev等をインストールします
+<ul class="list2 list-indent1"><li>Suggested environment: Ubuntu (precice, oneiric, quantal), or Debian wheezy with g++ version 4.5 or higher, libboost-all-dev and libbz2-dev.</li></ul></li>
+<li><a href="https://github.com/tanakat01/osl" rel="nofollow">osl</a>, <a href="https://github.com/tanakat01/gpsshogi" rel="nofollow">gpsshogi</a>, gpsfish のソースコードをそれぞれダウンロードし、兄弟ディレクトリに配置します
+<ul class="list2 list-indent1"><li>ダウンロードのリンクは、左下の"Download GNU tarball" の部分です。revisionを指定してダウンロードする場合は、先に、左上の"Sticky Revision:"の右の空欄にrevision値をキーボードから入力して"Set"ボタンを押してください。</li>
+<li>なぜか二重にgzipがかかっているので gzip -d &lt; gpsfish-gpsfish.tar.gz|tar xvzf -  等と展開してください (2012年5月12日追記)</li>
+<li>Please click "Download GNU tarball" to get each source code of OSL (basic shogi library), GPSShogi (evaluation function data and others) and GPSFish, then extract them in a same directory.</li></ul></li>
+<li>gpsshogi のデータディレクトリをosl にリンクします.  Make link from osl/data to gpsshogi/data
+<pre>(cd osl; ln -s ../gpsshogi/data .)</pre></li>
+<li>oslをコンパイルします.  Compilation of OSL
+<ul class="list2 list-indent1"><li><del> (cd osl/release; make -j $n) # $nはコア数など (コンパイルの並列度)</del></li>
+<li><del> (cd osl; make third-party -j $n) # ここでエラーが出た場合は、後で回避可能</del></li>
+<li>(cd osl/core/osl; make -j $n) # 2014年4月にoslは{core,std,full}に分割され、gpsfishはcoreのみ使います</li></ul></li>
+<li>(gpsfish_devを使う場合のみ) データを用意します
+<pre>(cd gpsfish/data; make)</pre></li>
+<li>gpsfishをコンパイルします.  Compilation of GPSFish
+<pre>cd gpsfish/src;
+make -j $n</pre>
+<ul class="list2 list-indent1"><li><del>前述の"(cd osl; make third-party -j $n)" で失敗していた場合は、libtcmalloc-minimal.a が存在せず、リンクに失敗します。コマンドラインのg++ -o gpsfish ... の長い行から、libtcmalloc-minimal.aの部分を消してリンクしてください。tcmallocは標準のmallocを差し替えて性能を上げるライブラリですが、gpsfishの場合はそれほど差はないと思われます。</del> 2014年4月現在、tcmallocは使いたい場合だけ、各自で用意してリンクする方針となりました</li></ul></li>
+<li>USIで動きます.  Run in USI.
+<pre>./gpsfish
+usi
+...
+isready
+readyok
+position startpos moves 9i9h
+go byoyomi 10000</pre></li></ol>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h2 id="content_1_4">その他<a class="anchor_super" id="o61b8367" href="./#o61b8367" title="o61b8367" style="user-select:none;">†</a></h2>
+<p>自動でコア数を認識しますが、hyper threadingが有効の場合は、弱くなってしまうかもしれません。無効に出来ない場合は、threads.h 内の以下の定数を、物理コア数に設定すると良いと思います。</p>
+<pre>const int MAX_THREADS = 32;</pre>
+<p>hyper threading をBIOSで無効にするのが一番良いでしょう。無効にできていれば上述の対策は不要です。</p>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h2 id="content_1_5">stockfishからの変更点詳細<a class="anchor_super" id="a3820574" href="./#a3820574" title="a3820574" style="user-select:none;">†</a></h2>
+<p>チェスではpromotionがとても大きな価値を持ちますが、将棋ではそれほどでもないため、(詳細は後日記述されます)</p>
+</div>
+
+</article></main><footer><div class="wrapper">最終更新 <time datetime="2014-04-12">2014-04-12</time></div></footer>
+</body></html>

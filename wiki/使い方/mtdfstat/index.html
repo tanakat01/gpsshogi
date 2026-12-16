@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>使い方/mtdfstat | GPS将棋</title>
+<link rel="stylesheet" href="../../../assets/site.css">
+</head><body>
+<header id="navigator"><div class="wrapper bar">
+<a class="brand" href="../../../"><img src="../../../assets/gpsshogi.png" alt="">GPS将棋</a>
+<nav aria-label="主要ページ"><a href="../../../pages/">ページ一覧</a> <a href="../../%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89/">ダウンロード</a> <a href="../../../../osl/">OpenShogiLib</a> <a href="https://github.com/tanakat01/gpsshogi">GitHub</a></nav></div></header>
+<main class="wrapper"><article><h1>使い方/mtdfstat</h1><div class="wiki"><p><a href="../" class="link_page_passage" data-mtime="2014-12-16T03:54:32+00:00">使い方</a></p>
+<h2 id="content_1_0">mtdfstat</h2>
+<ul class="list1 list-indent1"><li>局面の最善手を探すプログラム</li>
+<li>問題は<a href="http://www.computer-shogi.org/wcsc14/record.html" rel="nofollow">CSA形式</a>のファイルで与える</li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_1">コンパイル</h3>
+<ul class="list1 list-indent1"><li>osl/releaseの下に移動
+<pre>make</pre></li>
+<li>gpsshogi/binの下に移動
+<pre>make mtdfstat RELEASE=yes</pre></li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_2">実行</h3>
+<ul class="list1 list-indent1"><li>gpsshogi/binの下に移動
+<pre>./mtdfstat -i 1600 -C -f 1 -s 100 -l 4000 -t 3000 -n 10000000 ファイル名</pre>
+オプションの説明
+:-i n:反復深化の初期深さ?
+:-C : 実現確率を使う
+:-f n:n手進めた局面からスタート(デフォルト 0)
+:-s n:反復深化のステップ幅(デフォルト 200)
+:-l n:読み最大深さ, 最大(n/100)手の深さまで読む()
+:-t n:テーブルサイズ
+:-n n:最大探索ノード数</li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h4 id="content_1_3">探索木の表示</h4>
+<p>オプション-Dで深さを指定すると mtdfstat.dot というファイルに www.graphviz.org
+形式の探索木を出力する．</p>
+<pre>./mtdfstat -l 1000 -D 700 -P -C -f 1 ../data/ProblemProgress2/01.csa
+dot -Tps mtdfstat.dot -o mtdfstat.ps
+gv -scale -2 mtdfstat.ps&amp;!   </pre>
+</div>
+
+</article></main><footer><div class="wrapper">最終更新 <time datetime="2007-04-07">2007-04-07</time></div></footer>
+</body></html>

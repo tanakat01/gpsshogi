@@ -1,0 +1,74 @@
+:root {
+  color-scheme: light;
+  --paper: #faf9f5;
+  --panel: #fffefa;
+  --ink: #262b25;
+  --muted: #535c51;
+  --link: #205741;
+  --rule: #dcded3;
+  --code: #f1f0e9;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--paper);
+  font: 16px/1.75 system-ui, "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+  overflow-wrap: anywhere;
+}
+header { background: var(--panel); border-bottom: 1px solid var(--rule); }
+.wrapper { max-width: 70rem; padding-inline: clamp(1rem, 3vw, 2.5rem); margin-inline: auto; }
+.bar { min-height: 4.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .65rem 1.5rem; padding-block: .55rem; }
+.brand { display: inline-flex; align-items: center; gap: .65rem; color: var(--ink); text-decoration: none; font-weight: 750; }
+.brand img { height: 2.25rem; width: auto; }
+nav { display: flex; flex-wrap: wrap; gap: .3rem 1.15rem; font-size: .94rem; }
+main { padding-block: clamp(1.5rem, 4vw, 3.25rem); }
+article { max-width: 62rem; }
+h1, h2, h3, h4, h5 { line-height: 1.35; color: var(--ink); }
+h1 { font-size: clamp(1.85rem, 4vw, 2.7rem); margin: 0 0 1.45rem; letter-spacing: -.015em; }
+h2 { font-size: 1.48rem; margin: 2.05rem 0 .7rem; padding-bottom: .35rem; border-bottom: 1px solid var(--rule); }
+h3 { font-size: 1.19rem; margin: 1.6rem 0 .55rem; }
+h4, h5 { margin: 1.4rem 0 .5rem; }
+p, ul, ol, dl { margin: 0 0 1rem; }
+li > ul, li > ol { margin: .25rem 0 .35rem; }
+ul, ol { padding-inline-start: 1.55rem; }
+a { color: var(--link); text-underline-offset: .18em; }
+a:hover { text-decoration-thickness: .13em; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: .22em; }
+img { max-width: 100%; height: auto; }
+figure { margin: 1.55rem 0; }
+figure img { display: block; }
+hr { border: 0; border-top: 1px solid var(--rule); margin: 1.5rem 0; }
+blockquote { margin: 1rem 0; padding: .3rem 1rem; border-left: 3px solid var(--rule); }
+pre { background: var(--code); padding: .8rem 1rem; border: 1px solid var(--rule); border-radius: .3rem; overflow: auto; white-space: pre; overflow-wrap: normal; line-height: 1.5; max-width: 100%; }
+code, pre { font-family: ui-monospace, Consolas, monospace; font-size: .92em; }
+.table-scroll { overflow-x: auto; margin: 1rem 0 1.4rem; }
+table { border-collapse: collapse; background: var(--panel); max-width: 100%; font-size: .95rem; }
+td, th { border: 1px solid var(--rule); padding: .4rem .65rem; text-align: left; }
+th { background: #ebeee6; }
+dt { font-weight: 700; }
+dd { margin: 0 0 .8rem 1.1rem; }
+.contents, .archive, .page-note { margin: 0 0 1.4rem; }
+.contents, .page-note { background: var(--panel); border: 1px solid var(--rule); border-radius: .35rem; padding: .7rem 1rem; }
+.contents ul:last-child { margin-bottom: 0; }
+.anchor_super { font-size: .67em; font-weight: normal; margin-left: .25em; }
+.note_super { vertical-align: super; font-size: .72em; }
+.attachments { margin-top: 2rem; font-size: .94rem; }
+.attachments summary { cursor: pointer; }
+.attachments ul { margin: .45rem 0; }
+.archive, footer, .results-meta { color: var(--muted); font-size: .92rem; }
+footer { border-top: 1px solid var(--rule); padding-block: .9rem 1.55rem; }
+.link-columns { columns: 17rem; column-gap: 2rem; }
+.link-columns li { break-inside: avoid; }
+.query { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin-bottom: 1rem; }
+.query input, .query button { font: inherit; padding: .35rem .6rem; border: 1px solid var(--rule); border-radius: .3rem; }
+.query input { width: min(22rem, 100%); background: var(--panel); color: var(--ink); }
+.query button { background: var(--link); color: white; cursor: pointer; }
+.results { padding-left: 1.25rem; }
+.results li { margin-bottom: .4rem; }
+.error-link { color: var(--muted); text-decoration: none; }
+@media (max-width: 42rem) {
+  .bar { justify-content: flex-start; }
+  .brand { width: 100%; }
+  nav { padding-bottom: .15rem; }
+}

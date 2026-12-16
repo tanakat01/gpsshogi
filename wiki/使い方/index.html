@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>使い方 | GPS将棋</title>
+<link rel="stylesheet" href="../../assets/site.css">
+</head><body>
+<header id="navigator"><div class="wrapper bar">
+<a class="brand" href="../../"><img src="../../assets/gpsshogi.png" alt="">GPS将棋</a>
+<nav aria-label="主要ページ"><a href="../../pages/">ページ一覧</a> <a href="../%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89/">ダウンロード</a> <a href="../../../osl/">OpenShogiLib</a> <a href="https://github.com/tanakat01/gpsshogi">GitHub</a></nav></div></header>
+<main class="wrapper"><article><h1>使い方</h1><div class="wiki"><p><a href="../../" class="link_page_passage" data-mtime="2015-07-05T09:47:51+00:00">GPSshogi</a></p>
+<h2 id="content_1_0">準備<a class="anchor_super" id="q9d5e731" href="./#q9d5e731" title="q9d5e731" style="user-select:none;">†</a></h2>
+<ol class="list1 list-indent1"><li>ダウンロード: osl (<a href="../../../osl/" class="link_page_passage" data-mtime="2008-02-02T10:11:49+00:00">OpenShogiLib</a>) とgpsshogiを同じディレクトリに展開する。<a href="../GPSFish/" class="link_page_passage" data-mtime="2014-04-11T15:59:10+00:00">GPSFish</a>を使う場合も同様
+<ul class="list2 list-indent1"><li><a href="https://github.com/tanakat01/osl/archive/refs/heads/main.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/cgi-bin/viewvc.cgi/trunk/osl.tar.gz?view=tar</a></li>
+<li><a href="https://github.com/tanakat01/gpsshogi/archive/refs/heads/main.tar.gz" rel="nofollow">http://gps.tanaka.ecc.u-tokyo.ac.jp/cgi-bin/viewvc.cgi/trunk/gpsshogi.tar.gz?root=gpsshogi&amp;view=tar</a></li>
+<li>gzip -d &lt; osl.tar.gz | tar xvf -</li>
+<li>gzip -d &lt; gpsshogi.tar.gz | tar xvf -</li></ul></li>
+<li>コンパイル
+<ul class="list2 list-indent1"><li>libosl{core,std,full}.a のコンパイル: <a href="../../../osl/wiki/Install/" class="link_page_passage" data-mtime="2014-04-12T01:09:33+00:00">osl/Install</a> 参照
+<pre>(cd osl; make -j2)</pre></li>
+<li>gpsshogiのデータ設定
+<pre>(cd osl; ln -s ../gpsshogi/data)</pre></li>
+<li>sample確認
+<pre>cd osl/sample;
+make -j2
+./random_play # など</pre></li></ul></li>
+<li>gpsshogiのコンパイルと動作確認 (gpsfishだけ使う場合は不要)
+<pre>(cd gpsshogi/bin; make gpsshogi gpsusi)
+./gpsshogi/bin/gpsshogi --benchmark
+./gpsshogi/bin/gpsusi --benchmark</pre></li>
+<li>gpsfishのビルドは<a href="../GPSFish/" class="link_page_passage" data-mtime="2014-04-11T15:59:10+00:00">GPSFish</a>のページを参照</li></ol>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h2 id="content_1_1">使い方<a class="anchor_super" id="u8c8941d" href="./#u8c8941d" title="u8c8941d" style="user-select:none;">†</a></h2>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_2">思考プログラム<a class="anchor_super" id="ve7b6999" href="./#ve7b6999" title="ve7b6999" style="user-select:none;">†</a></h3>
+<ul class="list1 list-indent1"><li><a href="../GPSFish/" class="link_page_passage" data-mtime="2014-04-11T15:59:10+00:00">GPSFish</a> (usi)</li>
+<li>gpsshogi/bin/gpsusi  (usi)</li>
+<li><a href="gpsshogi/" title="使い方/gpsshogi" class="link_page_passage" data-mtime="2007-04-07T14:26:05+00:00">./gpsshogi</a> (csaプロトコル)</li>
+<li>GUIは付属していないので、利用者で用意する</li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_3">総合gui<a class="anchor_super" id="j9ade48a" href="./#j9ade48a" title="j9ade48a" style="user-select:none;">†</a></h3>
+<ul class="list1 list-indent1"><li><a href="viewer/" title="使い方/viewer" class="link_page_passage" data-mtime="2014-04-13T11:07:33+00:00">./viewer</a></li></ul>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h2 id="content_1_4">開発者向け<a class="anchor_super" id="x2b93fa4" href="./#x2b93fa4" title="x2b93fa4" style="user-select:none;">†</a></h2>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_5">分散環境での探索<a class="anchor_super" id="ic8b3045" href="./#ic8b3045" title="ic8b3045" style="user-select:none;">†</a></h3>
+<ul class="list1 list-indent1"><li>gpsshogi/sample/tcpcluster (新型)</li>
+<li><a href="%E5%88%86%E6%95%A3%E6%8E%A2%E7%B4%A2%28usi.pl%29/" title="使い方/分散探索(usi.pl)" class="link_page_passage" data-mtime="2011-04-01T17:14:43+00:00">./分散探索(usi.pl)</a> (旧型)</li></ul>
+</div>
+
+</article></main><footer><div class="wrapper">最終更新 <time datetime="2014-12-16">2014-12-16</time></div></footer>
+</body></html>

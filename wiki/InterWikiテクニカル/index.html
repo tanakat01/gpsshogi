@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InterWikiテクニカル | GPS将棋</title>
+<link rel="stylesheet" href="../../assets/site.css">
+</head><body>
+<header id="navigator"><div class="wrapper bar">
+<a class="brand" href="../../"><img src="../../assets/gpsshogi.png" alt="">GPS将棋</a>
+<nav aria-label="主要ページ"><a href="../../pages/">ページ一覧</a> <a href="../%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89/">ダウンロード</a> <a href="../../../osl/">OpenShogiLib</a> <a href="https://github.com/tanakat01/gpsshogi">GitHub</a></nav></div></header>
+<main class="wrapper"><article><div class="wiki"><h1 id="content_1_0"><a href="./" class="link_page_passage" data-mtime="2007-04-07T14:26:05+00:00">InterWikiテクニカル</a></h1>
+<div class="contents">
+<a id="contents_1"></a>
+<ul class="list1 list-indent1"><li><a href="#content_1_0">InterWikiテクニカル</a>
+<ul class="list2 list-indent1"><li><a href="#content_1_1">サーバーリストへの追加</a></li>
+<li><a href="#content_1_2">InterWikiNameの追加</a></li>
+<li><a href="#content_1_3">WikiNameの挿入位置</a></li>
+<li><a href="#content_1_4">文字コード変換タイプ</a></li>
+<li><a href="#content_1_5">YukiWiki系へのエンコーディング</a></li></ul></li></ul>
+</div>
+
+<hr class="full_hr">
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_1">サーバーリストへの追加</h3>
+<p>編集:InterWikiName のページに以下のようにサーバの定義をする。</p>
+<pre>[URL サーバ名] タイプ
+[http://pukiwiki.org/index.php pukiwiki] pw</pre>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_2">InterWikiNameの追加</h3>
+<p>サーバ名:WikiNameを<a href="../BracketName/" class="link_page_passage" data-mtime="2007-04-07T14:26:05+00:00">BracketName</a>で作ればInterWikiNameの完成</p>
+<pre>[[サーバ名:WikiName]]
+[[pukiwiki:FrontPage]]</pre>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_3">WikiNameの挿入位置</h3>
+<p>要求しようとするURLへのWikiNameの挿入位置を $1 で指定することができます。省略するとお尻にくっつきます。</p>
+<pre>-[http://pukiwiki.org/index.php?cmd=backup&amp;page=$1&amp;age=1 pukiwiki] pw</pre>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_4">文字コード変換タイプ</h3>
+<p>PukiWikiページ以外にも飛ばせます。日本語をURLに含む可能性もあるのでその場合のエンコーディングの指定をタイプとして指定できます。</p>
+<pre>-[http://pukiwiki.org/index.php?cmd=read&amp;page=$1 sng] pw</pre>
+<p>:std 省略時:内部文字エンコーディング(標準はSJIS)のままURLエンコードします。
+:raw asis:URLエンコードしないでそのまま使用。
+:sjis:文字列をSJISに変換し、URLエンコードします。(mb_stringのSJISへのエイリアスです)
+:euc:文字列を日本語EUCに変換し、URLエンコードします。(mb_stringのEUC-JPへのエイリアスです)
+:utf8:文字列をUTF-8に変換し、URLエンコードします。(mb_stringのUTF-8へのエイリアスです)
+:yw:YukiWiki系へのエンコーディング。
+:moin:MoinMoin用に変換します。</p>
+<p>その他、PHP4のmb_stringでサポートされている以下のエンコード文字が使用できます。</p>
+<p><strong>UCS-4, UCS-4BE, UCS-4LE, UCS-2, UCS-2BE, UCS-2LE, UTF-32, UTF-32BE, UTF-32LE, UCS-2LE, UTF-16, UTF-16BE, UTF-16LE, UTF-8, UTF-7, ASCII, EUC-JP, SJIS, eucJP-win, SJIS-win, ISO-2022-JP, JIS, ISO-8859-1, ISO-8859-2, ISO-8859-3, ISO-8859-4, ISO-8859-5, ISO-8859-6, ISO-8859-7, ISO-8859-8, ISO-8859-9, ISO-8859-10, ISO-8859-13, ISO-8859-14, ISO-8859-15, byte2be, byte2le, byte4be, byte4le, BASE64, 7bit, 8bit, UTF7-IMAP</strong></p>
+
+<div class="jumpmenu"><a href="#navigator">↑</a></div><h3 id="content_1_5">YukiWiki系へのエンコーディング</h3>
+<ul class="list1 list-indent1"><li>WikiNameのものへはそのままURLエンコード。</li>
+<li><a href="../BracketName/" class="link_page_passage" data-mtime="2007-04-07T14:26:05+00:00">BracketName</a>のものは[[ ]]を付加してURLエンコード。</li></ul>
+</div>
+
+</article></main><footer><div class="wrapper">最終更新 <time datetime="2007-04-07">2007-04-07</time></div></footer>
+</body></html>
